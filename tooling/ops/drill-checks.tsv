@@ -1,0 +1,12 @@
+# Restore-drill domain checks (33 §10.3). Columns (tab-separated):
+#   test_id <TAB> required_function <TAB> sql
+# The drill runs `sql` as the database superuser of the throwaway stack when `required_function`
+# exists in the restored database; `sql` must return exactly one boolean. A check whose function
+# does not exist yet is reported as `skipped` (reason not_in_schema) and makes the drill
+# `incomplete`, never `passed`. The owning module provides the function (requests in 36 §6).
+# Generic checks (restore_completes, row_counts_match_manifest, deletion_replay_applied,
+# catalogue_tests_pass, rto_within_target) are built into restore-drill.sh.
+standing.drill.dr_chain_verifies	standing.drill_verify_chain()	select standing.drill_verify_chain()
+pay.drill.journal_balanced	pay.drill_journal_balanced()	select pay.drill_journal_balanced()
+pay.drill.statements_rederive_sample	pay.drill_statements_rederive_sample(numeric)	select pay.drill_statements_rederive_sample(0.02)
+ledger.drill.frozen_snapshots_verify	ledger.drill_verify_frozen_snapshots()	select ledger.drill_verify_frozen_snapshots()

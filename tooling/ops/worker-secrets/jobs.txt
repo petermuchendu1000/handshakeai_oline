@@ -1,0 +1,6 @@
+# Secrets the jobs Worker (pantheons-jobs, pantheons-jobs-preview) may read. It only relays the
+# outbox, dispatches schedules, consumes queues and runs Workflows that call back into
+# /api/jobs (ADR-0020, 33 §2.3), so it needs the job-token secret and its own telemetry only.
+JOB_TOKEN_SECRET
+SENTRY_DSN?
+BETTERSTACK_HEARTBEAT_URL_H1?

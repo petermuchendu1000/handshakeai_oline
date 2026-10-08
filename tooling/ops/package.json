@@ -1,0 +1,23 @@
+{
+  "name": "@pantheons/ops",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Operational scripts run by CI and by hand: job-call client and CI job tokens, nightly backup, restore drill, gitleaks, Doppler and Worker secret helpers (33 \u00a72.2, \u00a710, \u00a713).",
+  "type": "module",
+  "exports": {
+    "./job-token": "./src/job-token.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test:unit": "vitest run",
+    "job-call": "node src/job-call.ts"
+  },
+  "devDependencies": {
+    "@pantheons/tsconfig": "workspace:*",
+    "@pantheons/vitest-config": "workspace:*",
+    "@types/node": "22.20.5",
+    "fast-check": "4.10.2",
+    "typescript": "5.9.3",
+    "vitest": "5.0.3"
+  }
+}

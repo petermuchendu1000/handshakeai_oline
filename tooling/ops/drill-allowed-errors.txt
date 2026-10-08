@@ -1,0 +1,5 @@
+# pg_restore / role-restore error lines the automated drill tolerates (one extended regex per
+# line). Restoring into a fresh Supabase stack recreates objects Supabase already ships (roles,
+# extensions, its own schemas). Add a pattern only after reading the error in a drill log and
+# confirming it is such a pre-existing object; every addition is reviewed in the PR.
+^psql:.*ERROR:  role "[a-z_]+" already exists$
