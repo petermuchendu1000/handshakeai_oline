@@ -1,0 +1,117 @@
+{
+  "pageId": "S-13",
+  "key": "terms",
+  "route": "/legal/terms",
+  "title": "Terms of service",
+  "description": "The general rules for using the Pantheons AI website and app. Draft, not yet in force, pending legal review.",
+  "appliesTo": "Everyone",
+  "versionLabel": "v0.1",
+  "status": "draft",
+  "lastUpdated": "2026-10-08",
+  "plainSummary": [
+    "These terms cover anyone using our website or app. They are a draft and do not apply to anyone yet.",
+    "Practitioners also sign the practitioner agreement; labs also agree the client terms. Where those differ from these terms, they win.",
+    "Use the service lawfully, keep your account secure, and don't try to break or misuse it.",
+    "English law applies. You can still rely on any consumer protection the law where you live gives you.",
+    {
+      "gate": ["C19"],
+      "key": "S-13.summary.changes",
+      "live": "We tell you about changes at least 30 days before they take effect, and changes never apply backwards.",
+      "prelive": "Planned: we will tell you about changes in advance, by email and in the app, and a change will never apply backwards. The notice period will be set with counsel."
+    }
+  ],
+  "changeSummary": "First draft, published for reading before launch.",
+  "sections": [
+    {
+      "id": "s1-who-we-are",
+      "title": "Who we are",
+      "blocks": [
+        { "p": "Pantheons AI (\"we\", \"us\") is a private company limited by shares to be registered in England and Wales. Its company number and registered office are shown in the contact block at the end of this document and will be added on incorporation." },
+        { "p": "We run an expert network: practitioners do evaluation and data work for AI labs and other organisations (\"clients\") through our website and app." }
+      ]
+    },
+    {
+      "id": "s2-which-documents",
+      "title": "Which documents apply to you",
+      "plain": "If you are a practitioner or a lab, you have a second, more specific document. That one wins where the two differ.",
+      "blocks": [
+        { "callout": { "title": "Order of precedence", "body": ["1. The practitioner agreement (for practitioners) or the client terms and data processing agreement (for clients).", "2. These terms.", "3. Our published policies, such as the privacy notice, the cookie policy and the Work log policy."] } }
+      ]
+    },
+    {
+      "id": "s3-using-the-service",
+      "title": "Using the service",
+      "blocks": [
+        { "list": [
+          "You must be old enough to form a binding contract where you live, and at least 18.",
+          "Give us accurate information, and keep it up to date.",
+          "Use the service only for lawful purposes and as these terms and the documents in section 2 allow."
+        ] }
+      ]
+    },
+    {
+      "id": "s4-acceptable-use",
+      "title": "Acceptable use",
+      "blocks": [
+        { "p": "You must not:" },
+        { "list": [
+          "access accounts, data or systems you are not authorised to access;",
+          "interfere with the service, test its security except under our responsible disclosure policy, or overload it;",
+          "copy, scrape or resell content from the service, or client material you see through it;",
+          "impersonate anyone, or misstate your credentials;",
+          "upload anything unlawful, or anything you do not have the right to share."
+        ] }
+      ]
+    },
+    {
+      "id": "s5-accounts",
+      "title": "Your account and its security",
+      "blocks": [
+        { "p": "You are responsible for activity on your account. Keep your sign-in methods to yourself, use multi-factor authentication where we offer it, and tell us at once if you think your account has been misused." }
+      ]
+    },
+    {
+      "id": "s6-content",
+      "title": "Content and intellectual property",
+      "blocks": [
+        { "p": "We own or license the service, its software and our published content. You may use them only to use the service. What you create for clients is governed by the practitioner agreement or the client terms." }
+      ]
+    },
+    {
+      "id": "s7-suspension",
+      "title": "Suspension and ending your access",
+      "plain": "For practitioners, the Good Standing terms in the practitioner agreement decide how restrictions work, not this section.",
+      "blocks": [
+        { "p": "We may restrict access to protect the service or other people, for example during a security incident. For practitioners, restrictions follow the practitioner agreement." },
+        { "p": { "gate": ["C4"], "key": "S-13.suspension.reasons", "live": "Any restriction on a practitioner's account comes in writing with the specific reason, the evidence and a route to review.", "prelive": "Planned: any restriction on a practitioner's account will come in writing with the specific reason, the evidence and a route to review." } },
+        { "p": "You can stop using the service and close your account at any time." }
+      ]
+    },
+    {
+      "id": "s8-liability",
+      "title": "Our liability",
+      "blocks": [
+        { "p": "Nothing in these terms limits liability that the law does not allow to be limited, such as for death or personal injury caused by negligence, or for fraud." },
+        { "p": "Subject to that, the service is provided with reasonable care and skill. Limits on liability between us and clients or practitioners are set in the client terms and the practitioner agreement. The general limits that apply to other users will be added after legal review." }
+      ]
+    },
+    {
+      "id": "s9-disputes",
+      "title": "Disputes",
+      "plain": "Talk to us first. If that doesn't work, the courts of England and Wales decide, and you keep any consumer rights you have where you live. There is no arbitration clause.",
+      "blocks": [
+        { "p": "Please contact us first; most problems can be fixed quickly. These terms are governed by the law of England and Wales, and the courts of England and Wales have jurisdiction. If you are a consumer living elsewhere, you keep the protection of the mandatory laws of your country and may bring proceedings there." },
+        { "p": "This draft contains no arbitration clause and no class-action waiver." }
+      ]
+    },
+    {
+      "id": "s10-changes",
+      "title": "Changes to these terms",
+      "blocks": [
+        { "p": { "gate": ["C19"], "key": "S-13.changes.notice", "live": "We give at least 30 days' notice of a material change, by email and in the app, with what changed. A change never applies backwards.", "prelive": "Planned: we will give advance notice of a material change, by email and in the app, with what changed, and a change will never apply backwards. The notice period will be set with counsel." } },
+        { "p": "Every version will stay available at this address, with its dates." }
+      ]
+    }
+  ],
+  "contact": { "role": "Questions about these terms", "email": "support@pantheonsai.com" }
+}

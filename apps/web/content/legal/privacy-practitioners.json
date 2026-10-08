@@ -1,0 +1,105 @@
+{
+  "pageId": "S-14",
+  "key": "privacy_practitioners",
+  "route": "/legal/privacy/practitioners",
+  "title": "Privacy notice for practitioners and applicants",
+  "description": "What we will hold about practitioners and applicants, why, who receives it, for how long, and how to get it deleted. Draft, pending legal review.",
+  "appliesTo": "Practitioners",
+  "versionLabel": "v0.1",
+  "status": "draft",
+  "lastUpdated": "2026-10-08",
+  "plainSummary": [
+    "This notice covers anyone who applies to or works on our panels. It is a draft; no one's data is held under it yet.",
+    "We collect what we need to check who you are, decide your application, pay you and review your work.",
+    {
+      "gate": ["C15"],
+      "key": "S-14.practitioners.summary.never-sold",
+      "live": "Your screening recordings and assessments are never sold, licensed or used to train models.",
+      "prelive": "Planned: your screening recordings and assessments will never be sold, licensed or used to train models."
+    },
+    {
+      "gate": ["C9"],
+      "key": "S-14.practitioners.summary.no-capture",
+      "live": "No screen recording, audio or keystroke capture for routine work.",
+      "prelive": "Planned: no screen recording, audio or keystroke capture for routine work."
+    },
+    "Labs see you by a pseudonym by default, never your name, country or photo.",
+    "Retention periods are pending legal review and will be stated here for every kind of data."
+  ],
+  "changeSummary": "First draft, published for reading before launch.",
+  "sections": [
+    {
+      "id": "s1-scope",
+      "title": "Who this covers and who we are",
+      "blocks": [
+        { "p": "This notice is for practitioners and applicants. Pantheons AI, a private company limited by shares to be registered in England and Wales, is the controller. The UK GDPR and the Data Protection Act 2018 apply, and the EU GDPR for people in the EU." }
+      ]
+    },
+    {
+      "id": "s2-data-table",
+      "title": "What we will hold, and why",
+      "plain": "Each row says what the data is, why we need it, who else receives it, how long we keep it, and whether it is ever used to train AI.",
+      "blocks": [
+        { "table": {
+          "caption": "Practitioner and applicant data (draft; retention pending legal review)",
+          "head": ["Data", "Why", "Legal basis", "Who receives it", "Kept for", "Used to train AI?"],
+          "rows": [
+            ["Name, email, sign-in records", "Your account and its security", "Contract; legitimate interests", "Hosting and email providers", "Pending legal review", "No"],
+            ["CV and experience", "Deciding your application and matching briefs", "Steps before a contract", "Hosting provider", "Pending legal review", "No"],
+            ["Credentials and their checks", "Confirming your credentials with the issuing body", "Contract; legitimate interests", "The issuing registry or institution", "Pending legal review", "No"],
+            ["ID document image, selfie and liveness check", "Confirming you are who you say you are", "Contract, and your explicit consent for biometric processing", "Identity verification provider", { "gate": ["C15"], "key": "S-14.practitioners.table.idv", "live": "Deleted by the provider on the published schedule", "prelive": "To be published before this step goes live" }, { "gate": ["C15"], "key": "S-14.practitioners.table.idv-train", "live": "No", "prelive": "No (planned contractual term with the provider)" }],
+            ["Qualification answers and screening conversations", "Deciding your application", "Steps before a contract; legitimate interests", "Hosting provider", "Pending legal review", { "gate": ["C15"], "key": "S-14.practitioners.table.screening-train", "live": "No, never", "prelive": "No (planned commitment)" }],
+            ["Verdicts and work you submit", "Delivering client work and paying you", "Contract", "The client, under your pseudonym", "As the client contract requires", "Clients use delivered work to train or evaluate their models; that is the work itself"],
+            ["Work log events", "Paying you for your time", "Contract", "Hosting provider", "Pending legal review", "No"],
+            ["Payment and tax details", "Paying you and meeting tax law", "Contract; legal obligation", "Payment providers", "As tax law requires", "No"],
+            ["Reviews, account reviews and their outcomes", "Peer review and Good Standing", "Contract; legitimate interests", "Hosting provider", "Pending legal review", "No"]
+          ]
+        } }
+      ]
+    },
+    {
+      "id": "s3-never",
+      "title": "What we will never do",
+      "blocks": [
+        { "list": [
+          { "gate": ["C15"], "key": "S-14.practitioners.never.sell", "live": "Sell or license your screening recordings or assessments.", "prelive": "Planned: never sell or license your screening recordings or assessments." },
+          { "gate": ["C15"], "key": "S-14.practitioners.never.train", "live": "Use your screening recordings or assessments to train models.", "prelive": "Planned: never use your screening recordings or assessments to train models." },
+          { "gate": ["C9"], "key": "S-14.practitioners.never.capture", "live": "Record your screen, audio or keystrokes for routine work.", "prelive": "Planned: never record your screen, audio or keystrokes for routine work." },
+          "Show labs your name, country, photo or your time per brief, unless you choose to be named."
+        ] }
+      ]
+    },
+    {
+      "id": "s4-decisions",
+      "title": "Decisions about you",
+      "blocks": [
+        { "p": { "gate": ["C8"], "key": "S-14.practitioners.decisions.human", "live": "A person makes or reviews every decision about your application. Software may assist, but no decision about you is made by software alone.", "prelive": "Planned: a person will make or review every decision about your application. Software may assist, but no decision about you will be made by software alone." } }
+      ]
+    },
+    {
+      "id": "s5-rights",
+      "title": "Your rights and deleting your data",
+      "blocks": [
+        { "p": "You can see, correct, delete, restrict or object to the use of your data, and take a copy with you. We will respond within one month, extendable by two months for complex requests." },
+        { "p": { "gate": ["C5"], "key": "S-14.practitioners.rights.pay-owed", "live": "If you ask us to delete your account while we owe you money, we pay you first, then delete.", "prelive": "Planned: if you ask us to delete your account while we owe you money, we will pay you first, then delete." } },
+        { "p": "Some records must be kept after deletion, such as pay and tax records for the period tax law requires. We will tell you exactly what is kept and why." }
+      ],
+      "plain": "Use the request form or email us. You can complain to the Information Commissioner's Office or your local authority at any time."
+    },
+    {
+      "id": "s6-breaches",
+      "title": "Breaches",
+      "blocks": [
+        { "p": { "gate": ["C15"], "key": "S-14.practitioners.breach.window", "live": "We notify practitioners of any breach affecting them within the published window.", "prelive": "Planned: we will notify you of any breach that affects you within a window we will publish." } }
+      ]
+    },
+    {
+      "id": "s7-transfers",
+      "title": "Where your data is processed",
+      "blocks": [
+        { "p": "Our database is hosted in the EU (Ireland). Some providers, such as payment providers, may process data in other countries, including the United States, under adequacy decisions or standard contractual clauses with the UK addendum. Each provider's location is listed on the subprocessors page." }
+      ]
+    }
+  ],
+  "contact": { "role": "Privacy requests and questions", "email": "privacy@pantheonsai.com" }
+}
