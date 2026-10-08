@@ -90,12 +90,12 @@ The envelope, delivery rules and naming are defined in `00` §9 and §6 and impl
 | 19 Record | 24 | 10 | 14 | 25 |
 | 20 Ledger | 5 | 5 | 0 | 2 (own) |
 | 21 Delivery | 12 | 9 | 3 | 5 |
-| 22 Comms | 12 | 8 | 4 | 63 |
+| 22 Comms | 12 | 8 | 4 | 64 |
 | 23 Content | 13 | 7 | 6 | 7 |
 | 24 Support | 14 | 5 | 9 | 20 |
 | 25 Ops | 22 | 15 | 7 | 23 |
 | 26 Platform | 13 | 9 | 4 | 9 |
-| **Total** | **357** | **219** | **138** | **340 (event, consumer-module) pairs** |
+| **Total** | **357** | **219** | **138** | **341 (event, consumer-module) pairs** |
 
 Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1 events such as referrals and background checks included). Of the producer-declared (event, consumer) links, 371 have no matching handler in the consumer's §5.4 (176 of them name 22 Communications, a few of which 22's generic `resolve_on_events` resolver covers; links to 20 are excluded because 20 reads views), and 64 handlers are missing from the producer's list; all are marked in §3 and listed by consumer module in §11.2.
 
@@ -335,7 +335,7 @@ One row per event type, grouped by producing module, alphabetical within a modul
 | `standing.account_review.response_due_soon` | 18 | `account_review_id`, `respond_by_at` | `account_review` · account_review_id | 22? | new |
 | `standing.appeal.assigned` | 18 | `appeal_id`, `reviewer_kind` (`internal`, `external`) | `appeal` · appeal_id | a/a only | yes |
 | `standing.appeal.deadline_extended` | 18 | `appeal_id`, `new_due_at` | `appeal` · appeal_id | 22? | new |
-| `standing.appeal.decided` | 18 | `appeal_id`, `subject{type,id}`, `outcome`, `grounds`, `dr_id`, `original_dr_id`, `fraud_finding_dr_id`, `remedies[{remedy_id, direction, effect_type, … | `appeal` · appeal_id | 12, 14, 16, 17, 19, 22, 25 | yes |
+| `standing.appeal.decided` | 18 | `appeal_id`, `subject{type,id}`, `outcome`, `grounds`, `dr_id`, `original_dr_id`, `fraud_finding_dr_id`, `remedies[{remedy_id, direction, effect_type, …}]` | `appeal` · appeal_id | 12, 14, 16, 17, 19, 22, 25 | yes |
 | `standing.appeal.escalated` | 18 | `appeal_id`, `reason` | `appeal` · appeal_id | 22?, 25? | new |
 | `standing.appeal.extension_requested` | 18 | `appeal_id`, `message_id`, `business_days` | `appeal` · appeal_id | 22? | new |
 | `standing.appeal.information_added` | 18 | `appeal_id` or `account_review_id`, `message_id` | `appeal` · appeal_id | 22? | new |
@@ -661,7 +661,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  ALL["Producers 10 to 26<br/>63 subscribed event types"]
+  ALL["Producers 10 to 26<br/>64 subscribed event types"]
   M10["10 IAM"]
   M14["14 Staffing"]
   M18["18 Standing"]
