@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | Depends on (upstream) | 11 Profile (C/S: fields, verified credentials, availability, private minimum, snooze, pseudonyms, taxonomy) · 12 Vetting (C/S: `vetting.application.decided`, qualification results, `CheckEligibility`) · 13 Labs (C/S: engagements and terms, projects, SOW schedule, engagement notices, rate raises) · 17 Pay (C/S, sync query `pay.CalculateWindDown`; payout-method readiness) · 15 Work (PL: training completion, weekly hours actuals) · 16 Quality (PL: calibration results, Referee qualification) · 18 Standing (OHS kernel `RecordDecision`, `OpenAccountReview`; PL restrictions) · 19 Record (PL: level) · 25 Ops (PL: Protected opt-in and step-away; OHS commitment parameters) · 26 Platform (SK: outbox, audit, SLA clocks, config, files) |
-| Depended on by (downstream) | 12 (sync `GetPanelCapacity`; `staffing.panel.intake_changed`) · 13 (`panel_spec.confirmed`, `ending_notice_issued` for wind-down billing) · 15 (placements gate brief issue) · 17 (locked rates, wind-down accrual, referral bonus) · 18 (ending notices into Standing history) · 19 (placement started/ended into the Record) · 20 (reporting views for LG-OFFERED, LG-WAIT, LG-NOTICE, LG-TTFE, LG-RATE-CHG, LG-SECTOR) · 22 (offer, notice, waitlist emails) · 11 (`offer.accepted` triggers client-required checks) |
+| Depended on by (downstream) | 12 (sync `GetPanelCapacity`; `staffing.panel.intake_changed`) · 13 (`panel_spec.confirmed`; wind-down billing now reads 17's accepted pay lines, `35` R-094) · 15 (placements gate brief issue) · 17 (locked rates via `GetPlacementTerms`, wind-down accrual, referral bonus) · 18 (ending notices into Standing history) · 19 (placement started/ended into the Record) · 20 (reporting views for LG-OFFERED, LG-WAIT, LG-NOTICE, LG-TTFE, LG-RATE-CHG; LG-SECTOR is 13's, `35` R-008) · 22 (offer, notice, waitlist emails) · 11 (`offer.accepted` triggers client-required checks) |
 | Commitments enforced | C2 notice or wind-down pay, fail closed · C3 Rate Lock (no decrease path), "pays less" label, offer revisions never worsen terms · C7 Work-First Intake, no forecast means waitlist only, published wait never shorter than computed, referrals only into panels with work · C13 sector label on every offer · C14 Protected opt-in gate in matching · C17 offer rate only from the published rate card, per-practitioner overrides upward only · C20 labs specify requirements, never pick or rank individuals · C9 monitoring policy and proctoring disclosure carried from the listing into the offer · C4 quality-based endings routed through an account review · C19 signatures over the hash of the exact document text |
 | Blueprint pages | Primary: E-15, E-16, E-17, E-18, E-19, E-20, E-40, E-44, M-18, M-19, L-07, L-08, L-09, A-05, A-08, A-10 · Contributes: E-05, E-23, W-07, L-04, M-03, M-04 |
 | Decisions referenced | D-02, D-03, D-07, D-11, D-17, D-27, D-33, D-38, D-39, D-41, D-47, D-56, D-69, D-70, D-74, D-78 |
@@ -54,7 +54,7 @@ It does not decide admission (12 decides; this module only applies capacity), do
 | C3 offer revisions | `ReviseOffer` rejects any revision that lowers rate, notice days or maximum wind-down, or removes a document summary | `staffing.offer_revision_never_lowers_terms` | — |
 | C7 Work-First Intake | `AdmitToPanel` takes a row lock on the panel and converts an admit beyond `places_remaining` into `waitlisted`; no current forecast ⇒ intake forced to `waitlist_only`; published expected wait `>=` computed wait (check constraint) | `staffing.admit_beyond_intake_becomes_waitlist`, `staffing.no_forecast_forces_waitlist_only`, `staffing.published_wait_never_shorter` | LG-WAIT, LG-OFFERED |
 | C7 referrals | `CreateReferralLink` only for panels with intake `open` or an open engagement; links pause automatically when intake closes | `staffing.referral_only_into_panels_with_work` | — |
-| C13 Client Clarity | Offer terms schema requires `sector_label`; `SendOffers` rejects a terms snapshot without it | `staffing.offer_requires_sector_label` | LG-SECTOR |
+| C13 Client Clarity | Offer terms schema requires `sector_label`; `SendOffers` rejects a terms snapshot without it | `staffing.offer_requires_sector_label` | LG-SECTOR (13's `labs.rv_engagements`) |
 | C14 Protected Assignments | Matching gate G9: Protected engagements only match practitioners with an active opt-in for the category and no step-away | `staffing.protected_requires_opt_in` | — |
 | C17 Pay-Setting Method | Offer rate equals the rate card amount for (brief type, field, level) or more; overrides below the card are rejected; location differences only through the published method version | `staffing.offer_rate_not_below_rate_card` | LG-PAY-MED (input) |
 | C20 / AP12 Labs direct work, not people | No lab-callable command takes a practitioner ID except v1 shortlist under a named-panel contract (D-78); lab read models return pseudonyms and suppressed counts only | `staffing.lab_commands_never_target_individuals`, `staffing.lab_read_models_pseudonymous` | — |
@@ -77,7 +77,7 @@ All tables live in schema `staffing`. Typed ID prefixes this module adds to `00_
 
 Human reference codes added to §3.3: `OF-` offer, `EN-` ending notice (6 Crockford chars, random).
 
-**Assumption A1 (cross-schema foreign keys).** Foreign keys to other modules' tables (for example `profile.practitioners`, `labs.engagements`) are declared for referential integrity only (`on delete restrict`). They are not reads; all reads go through the owning module's queries (`03` §2.6).
+**Assumption A1 (cross-schema foreign keys).** ~~Foreign keys to other modules' tables (for example `profile.practitioners`, `labs.engagements`) are declared for referential integrity only (`on delete restrict`).~~ **Resolved by `35` R-021:** no foreign key crosses a module schema. References to other modules' tables (`profile.practitioners`, `profile.fields`, `labs.engagements`, `labs.projects`) are plain `uuid` columns validated through the owner's query at command time; tenant composite keys stay within `staffing`. Foreign keys into the shared kernel (`platform.files`, `platform.sla_clocks`, and reference data such as `platform.countries`) are allowed. All reads go through the owning module's queries (`03` §2.6).
 
 ### 2.1 Entity-relationship diagram
 
@@ -93,7 +93,7 @@ erDiagram
   WAITLIST_SUBSCRIPTIONS ||--o{ WAITLIST_NOTIFICATIONS : "notified by"
   PANELS {
     uuid id PK
-    uuid field_id FK "profile.fields"
+    uuid field_id "ref profile.fields, no FK"
     text slug UK
     text intake_status "open waitlist_only closed"
     int places_remaining "atomic counter"
@@ -103,7 +103,7 @@ erDiagram
   PANEL_MEMBERSHIPS {
     uuid id PK
     uuid panel_id FK
-    uuid practitioner_id FK
+    uuid practitioner_id "logical ref, no FK"
     text status "admitted waitlisted inactive"
     uuid vetting_decision_id "source decision"
     int waitlist_position
@@ -161,8 +161,8 @@ erDiagram
   PANEL_SPECS ||--o{ MATCH_RUNS : "preferences for"
   PANEL_SPECS {
     uuid id PK
-    uuid lab_org_id FK "tenant"
-    uuid project_id FK
+    uuid lab_org_id "tenant, no FK"
+    uuid project_id "logical ref, no FK"
     int version_no
     text status "draft confirmed superseded"
     timestamptz confirmed_at
@@ -194,7 +194,7 @@ erDiagram
   MATCH_RUNS {
     uuid id PK
     uuid lab_org_id FK
-    uuid engagement_id FK
+    uuid engagement_id "logical ref, no FK"
     uuid policy_version_id FK
     text status
     char input_sha256
@@ -203,7 +203,7 @@ erDiagram
     uuid id PK
     uuid lab_org_id FK
     uuid match_run_id FK
-    uuid practitioner_id FK
+    uuid practitioner_id "logical ref, no FK"
     text eligibility "eligible ineligible"
     int rank_position
     jsonb gate_results
@@ -233,9 +233,9 @@ erDiagram
   PLACEMENTS ||--o{ ENDING_NOTICES : "ended by"
   OFFERS {
     uuid id PK
-    uuid lab_org_id FK "tenant"
-    uuid engagement_id FK
-    uuid practitioner_id FK
+    uuid lab_org_id "tenant, no FK"
+    uuid engagement_id "logical ref, no FK"
+    uuid practitioner_id "logical ref, no FK"
     text ref UK "OF-"
     text status
     int current_revision_no
@@ -254,8 +254,8 @@ erDiagram
     uuid id PK
     uuid lab_org_id FK
     uuid offer_id FK "unique"
-    uuid practitioner_id FK
-    uuid engagement_id FK
+    uuid practitioner_id "logical ref, no FK"
+    uuid engagement_id "logical ref, no FK"
     text status
     bigint locked_rate_minor "never decreases"
     char currency
@@ -302,8 +302,8 @@ erDiagram
   PANELS ||--o{ REFERRAL_CODES : "targets"
   ENDING_NOTICE_BATCHES {
     uuid id PK
-    uuid lab_org_id FK "tenant"
-    uuid project_id FK
+    uuid lab_org_id "tenant, no FK"
+    uuid project_id "logical ref, no FK"
     text scope "project cohort named"
     text reason_code "ENG-END"
     text status
@@ -336,16 +336,16 @@ erDiagram
   }
   REFERRAL_CODES {
     uuid id PK
-    uuid referrer_practitioner_id FK
+    uuid referrer_practitioner_id "logical ref, no FK"
     uuid panel_id FK
-    uuid engagement_id FK
+    uuid engagement_id "logical ref, no FK"
     text code UK
     text status
   }
   REFERRALS {
     uuid id PK
     uuid referral_code_id FK
-    uuid invitee_practitioner_id FK
+    uuid invitee_practitioner_id "logical ref, no FK"
     text status
     timestamptz attributed_at
   }
@@ -357,12 +357,12 @@ Common columns are not repeated in every table below: **mutable aggregates** als
 
 #### staffing.panels
 
-A field-based pool of admitted practitioners and its current intake state. Class: mutable aggregate. Scope: public (status, published wait) with staff-only operational columns. Retention: business record, kept.
+A field-based pool of admitted practitioners and its current intake state. Class: mutable aggregate. Scope: public (status, published wait) with staff-only operational columns. Retention: `permanent` (`35` R-121; stated before as: business record, kept).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
 | id | uuid | no | PK, default app.uuid_v7() | typed prefix `pnl` |
-| field_id | uuid | no | FK profile.fields(id) | Field or sub-field from the 11 taxonomy (D-46) |
+| field_id | uuid | no | logical ref `profile.fields` (no FK, R-021) | Field or sub-field from the 11 taxonomy (D-46) |
 | parent_panel_id | uuid | yes | FK staffing.panels(id) | Sub-field panel under a field panel |
 | slug | text | no | UK `uq_panels__slug`; kebab-case | `/panels/:field/notify` (M-19) |
 | display_name_key | text | no | | i18n key, glossary-locked "Panel" |
@@ -380,13 +380,13 @@ Indexes: `uq_panels__slug`, `uq_panels__field_id (field_id)`, `ix_panels__intake
 
 #### staffing.panel_memberships
 
-Practitioner × panel. Created only from a human vetting decision (C8) or by promotion from the waitlist under a published order rule. Class: mutable aggregate (status history in `platform.audit_log` and DRs). Scope: practitioner-private + staff. Retention: practitioner lifetime; on account deletion the row is kept with the pseudonymous practitioner ID (`00` §8.3).
+Practitioner × panel. Created only from a human vetting decision (C8) or by promotion from the waitlist under a published order rule. Class: mutable aggregate (status history in `platform.audit_log` and DRs). Scope: practitioner-private + staff. Retention: `account_core` (`35` R-121; stated before as: practitioner lifetime; on account deletion the row is kept with the pseudonymous practitioner ID (`00` §8.3)).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
 | id | uuid | no | PK | `pmb` |
 | panel_id | uuid | no | FK staffing.panels(id) | |
-| practitioner_id | uuid | no | FK profile.practitioners(id) | |
+| practitioner_id | uuid | no | logical ref `profile.practitioners` (no FK, R-021) | |
 | status | text | no | ck in (`admitted`,`waitlisted`,`inactive`) | §3.2 |
 | vetting_decision_id | uuid | no | | ID of the `vetting.vetting_decisions` row (event payload) |
 | application_id | uuid | no | | `vetting.applications` |
@@ -403,7 +403,7 @@ Indexes: `uq_panel_memberships__panel_practitioner (panel_id, practitioner_id)`,
 
 #### staffing.intake_settings
 
-Versioned intake decision per panel (A-05). Class: append-only ledger (each change is a new version; consequential, DR). Scope: staff-only. Retention: kept.
+Versioned intake decision per panel (A-05). Class: append-only ledger (each change is a new version; consequential, DR). Scope: staff-only. Retention: `permanent` (`35` R-121; stated before as: kept).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -428,7 +428,7 @@ Triggers: `intake_settings__append_only` (`platform.forbid_mutation()`).
 
 #### staffing.demand_forecasts
 
-One row per panel × ISO week × forecast run. Class: append-only ledger (forecast accuracy must be reproducible). Scope: staff-only; aggregated figures public via Ledger. Retention: 3 years.
+One row per panel × ISO week × forecast run. Class: append-only ledger (forecast accuracy must be reproducible). Scope: staff-only; aggregated figures public via Ledger. Retention: `staffing_forecast` (`35` R-121; stated before as: 3 years).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -450,7 +450,7 @@ Indexes: `uq_demand_forecasts__run_panel_week (forecast_run_id, panel_id, week_o
 
 #### staffing.expected_wait_publications
 
-Every published expected wait (A-05 → M-19, E-05, E-19, W-07). Class: append-only. Scope: public values; staff-only reason. Retention: 3 years (published wait vs realised wait is reported).
+Every published expected wait (A-05 → M-19, E-05, E-19, W-07). Class: append-only. Scope: public values; staff-only reason. Retention: `staffing_forecast` (`35` R-121; stated before as: 3 years (published wait vs realised wait is reported)).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -465,7 +465,7 @@ Every published expected wait (A-05 → M-19, E-05, E-19, W-07). Class: append-o
 
 #### staffing.waitlist_subscriptions
 
-M-19 pre-account "Notify me". Class: mutable aggregate. Scope: staff-only (masked), subscriber via token. Retention: unconfirmed rows hard-deleted after `staffing.waitlist_unconfirmed_ttl_hours`; confirmed rows until unsubscribe or `staffing.waitlist_retention_months` after last confirmation (D-08), then deleted by `app_retention`.
+M-19 pre-account "Notify me". Class: mutable aggregate. Scope: staff-only (masked), subscriber via token. Retention: `subscriber_contact` (`35` R-121; stated before as: unconfirmed rows hard-deleted after `staffing.waitlist_unconfirmed_ttl_hours`; confirmed rows until unsubscribe or `staffing.waitlist_retention_months` after last confirmation (D-08), then deleted by `app_retention`).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -485,14 +485,14 @@ M-19 pre-account "Notify me". Class: mutable aggregate. Scope: staff-only (maske
 | confirm_expires_at | timestamptz | yes | | |
 | confirmed_at | timestamptz | yes | | |
 | unsubscribed_at | timestamptz | yes | | |
-| converted_practitioner_id | uuid | yes | FK profile.practitioners | Set when the subscriber signs up with the same verified email |
+| converted_practitioner_id | uuid | yes | logical ref `profile.practitioners` (no FK, R-021) | Set when the subscriber signs up with the same verified email |
 | source_page_id | text | no | ck in (`M-19`,`M-03`,`M-04`,`M-05`,`M-13`) | |
 
 Indexes: `uq_waitlist_subscriptions__panel_email (panel_id, email_hmac) where status in ('pending_confirmation','confirmed')`, `ix_waitlist_subscriptions__panel_country (panel_id, country_code) where status = 'confirmed'`.
 
 #### staffing.waitlist_notifications
 
-One row per subscription per opening it was told about ("one email when briefs open", M-19). Class: append-only. Scope: staff-only. Retention: with the subscription.
+One row per subscription per opening it was told about ("one email when briefs open", M-19). Class: append-only. Scope: staff-only. Retention: `subscriber_contact` (`35` R-121; stated before as: with the subscription).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -505,13 +505,13 @@ One row per subscription per opening it was told about ("one email when briefs o
 
 #### staffing.panel_specs
 
-A project's practitioner requirements (L-07), one row per version. Class: versioned document (immutable from `confirmed`). Scope: tenant. Retention: SOW retention (C16).
+A project's practitioner requirements (L-07), one row per version. Class: versioned document (immutable from `confirmed`). Scope: tenant. Retention: `tenant_content` (`35` R-121; stated before as: SOW retention (C16)).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
 | id | uuid | no | PK | `psp` |
 | lab_org_id | uuid | no | | tenant; `uq_panel_specs__tenant_id (lab_org_id, id)` |
-| project_id | uuid | no | FK (lab_org_id, project_id) → labs.projects(lab_org_id, id) | |
+| project_id | uuid | no | logical ref `labs.projects` (no FK, R-021) | |
 | version_no | int | no | UK (project_id, version_no) | |
 | status | text | no | ck in (`draft`,`confirmed`,`superseded`) | §3.5 |
 | places_needed | int | no | ck `> 0` | "Ready for pilot: 18 of 20 needed" |
@@ -525,7 +525,7 @@ Indexes: `uq_panel_specs__one_confirmed (project_id) where status = 'confirmed'`
 
 #### staffing.panel_spec_requirements
 
-Requirement rows of a spec version. Class: versioned document child (immutable with its parent). Scope: tenant.
+Requirement rows of a spec version. Class: versioned document child (immutable with its parent). Scope: tenant. Retention: `tenant_content` (with the parent spec, `35` R-121).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -541,7 +541,7 @@ Requirement rows of a spec version. Class: versioned document child (immutable w
 
 #### staffing.panel_spec_composition_targets
 
-Optional practice-setting mix targets (L-07 §3). Targets, never quotas on individuals. Class: versioned document child. Scope: tenant.
+Optional practice-setting mix targets (L-07 §3). Targets, never quotas on individuals. Class: versioned document child. Scope: tenant. Retention: `tenant_content` (with the parent spec, `35` R-121).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -554,7 +554,7 @@ Optional practice-setting mix targets (L-07 §3). Targets, never quotas on indiv
 
 #### staffing.matching_policy_versions
 
-The published matching method (factor order and parameters, no weights). Class: versioned document (immutable from `published`). Scope: public summary, staff detail. Retention: kept (re-explainability).
+The published matching method (factor order and parameters, no weights). Class: versioned document (immutable from `published`). Scope: public summary, staff detail. Retention: `permanent` (`35` R-121; stated before as: kept (re-explainability)).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -573,12 +573,12 @@ The published matching method (factor order and parameters, no weights). Class: 
 
 #### staffing.candidate_features
 
-Projection: one row per practitioner with the facts matching needs, refreshed from owning modules' queries when their events arrive, plus a nightly full rebuild. Contains no direct identifiers. Class: projection (truncate-and-rebuild allowed). Scope: system and writer only; staff and practitioners read it only through queries that mask it. Retention: deleted on account deletion.
+Projection: one row per practitioner with the facts matching needs, refreshed from owning modules' queries when their events arrive, plus a nightly full rebuild. Contains no direct identifiers. Class: projection (truncate-and-rebuild allowed). Scope: system and writer only; staff and practitioners read it only through queries that mask it. Retention: `projection` (`35` R-121; stated before as: deleted on account deletion).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
 | id | uuid | no | PK | `cfp` |
-| practitioner_id | uuid | no | UK, FK profile.practitioners | pii:indirect |
+| practitioner_id | uuid | no | UK; logical ref `profile.practitioners` (no FK, R-021) | pii:indirect |
 | practitioner_status | text | no | ck in (`active`,`closed`) | From 11 |
 | country_code | char(2) | yes | | pii:indirect; eligibility only, never a ranking factor |
 | time_zone | text | yes | | IANA |
@@ -603,6 +603,7 @@ Projection: one row per practitioner with the facts matching needs, refreshed fr
 | protected_stepped_away_until | timestamptz | yes | | |
 | declared_conflicts | jsonb | no | default `[]` | `[{kind:'lab_org'|'sector', ref}]` from 11 |
 | mfa_enrolled | boolean | no | default false | From 10 (Restricted-tier onboarding step) |
+| is_deletion_pending | boolean | no | default false | Set on `iam.account_deletion.scheduled`, cleared on `.cancelled`; a pending deletion fails eligibility, so no offer is sent during cooling-off (`35` R-059) |
 | admitted_panel_ids | uuid[] | no | default `{}` | Own data, denormalised |
 | first_admitted_at | timestamptz | yes | | |
 | last_offered_at | timestamptz | yes | | Any offer sent; declines and acceptances count the same (F5) |
@@ -615,13 +616,13 @@ Indexes: GIN on `fields`, `verified_credentials`, `admitted_panel_ids`; `ix_cand
 
 #### staffing.match_runs
 
-One evaluation of one engagement against the candidate pool under one policy version. Class: mutable aggregate (status only; results immutable once `completed`). Scope: tenant + staff. Retention: 2 years, then summarised.
+One evaluation of one engagement against the candidate pool under one policy version. Class: mutable aggregate (status only; results immutable once `completed`). Scope: tenant + staff. Retention: `match_run` (`35` R-121; stated before as: 2 years, then summarised).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
 | id | uuid | no | PK | `mrn` |
 | lab_org_id | uuid | no | | tenant |
-| engagement_id | uuid | no | FK (lab_org_id, engagement_id) → labs.engagements | |
+| engagement_id | uuid | no | logical ref `labs.engagements` (no FK, R-021) | |
 | project_id | uuid | no | | |
 | panel_spec_id | uuid | yes | FK (lab_org_id, panel_spec_id) | Confirmed spec version used |
 | policy_version_id | uuid | no | FK matching_policy_versions | |
@@ -640,14 +641,14 @@ Indexes: `ix_match_runs__engagement_started (engagement_id, started_at desc)`, `
 
 #### staffing.match_candidates
 
-One practitioner's evaluation in a run, with every factor value and the rendered reasons. Class: mutable aggregate (only `status`, `skip_*`, `offer_id` change). Scope: tenant (never exposed to lab users), staff, practitioner (own row through `GetMatchExplanation`). Retention: with the run.
+One practitioner's evaluation in a run, with every factor value and the rendered reasons. Class: mutable aggregate (only `status`, `skip_*`, `offer_id` change). Scope: tenant (never exposed to lab users), staff, practitioner (own row through `GetMatchExplanation`). Retention: `match_run` (`35` R-121; stated before as: with the run).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
 | id | uuid | no | PK | `mca` |
 | lab_org_id | uuid | no | | tenant |
 | match_run_id | uuid | no | FK (lab_org_id, match_run_id) | |
-| practitioner_id | uuid | no | FK profile.practitioners | pii:indirect |
+| practitioner_id | uuid | no | logical ref `profile.practitioners` (no FK, R-021) | pii:indirect |
 | eligibility | text | no | ck in (`eligible`,`ineligible`) | |
 | gate_results | jsonb | no | zod `GateResult[]` | `[{gate:'G2', passed:false, reason:{code:'needs_credential', params:{…}}}]` |
 | t2_preferred_met | smallint | no | default 0 | Count of preferred rows met |
@@ -674,16 +675,16 @@ Indexes: `uq_match_candidates__run_practitioner (match_run_id, practitioner_id)`
 
 #### staffing.offers
 
-A proposal to one practitioner to join one engagement. Class: mutable aggregate (terms are in append-only revisions). Scope: tenant + practitioner (own) + staff. Retention: 7 years with the placement or 2 years if never accepted.
+A proposal to one practitioner to join one engagement. Class: mutable aggregate (terms are in append-only revisions). Scope: tenant + practitioner (own) + staff. Retention: `placement_record` (`35` R-121; stated before as: 7 years with the placement or 2 years if never accepted; period `platform.contract_records_retention_years`, the same value as `contract_records` (`35` R-129, D-08)).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
 | id | uuid | no | PK | `ofr` |
 | ref | text | no | UK, ck `^OF-[0-9A-HJKMNP-TV-Z]{6}$` | |
 | lab_org_id | uuid | no | | tenant; `uq_offers__tenant_id (lab_org_id, id)` |
-| engagement_id | uuid | no | FK (lab_org_id, engagement_id) → labs.engagements | |
+| engagement_id | uuid | no | logical ref `labs.engagements` (no FK, R-021) | |
 | project_id | uuid | no | | |
-| practitioner_id | uuid | no | FK profile.practitioners | pii:indirect |
+| practitioner_id | uuid | no | logical ref `profile.practitioners` (no FK, R-021) | pii:indirect |
 | match_candidate_id | uuid | yes | FK staffing.match_candidates | Null for a manual offer (reason required) |
 | manual_reason_code | text | yes | ck in `MATCH-SKIP/*`; required when `match_candidate_id is null` | |
 | status | text | no | ck in (`draft`,`sent`,`accepted`,`declined`,`expired`,`withdrawn`) | §3.9 |
@@ -699,12 +700,13 @@ A proposal to one practitioner to join one engagement. Class: mutable aggregate 
 | below_minimum_override_reason_sha256 | char(64) | yes | required when `below_private_minimum` | E-17 "shouldn't happen" state |
 | place_reserved | boolean | no | default false | True while `sent` or `accepted` without placement (I-7) |
 | question_ticket_id | uuid | yes | | E-17 "Ask a question" → 24 |
+| monitoring_policy_ack_version_ref | text | yes | required from `accepted` | M-11 monitoring policy version acknowledged at acceptance (consent kind `monitoring_policy_ack`, `35` R-161) |
 
 Indexes: `uq_offers__ref`, `uq_offers__open_per_practitioner_engagement (practitioner_id, engagement_id) where status in ('draft','sent','accepted')`, `ix_offers__practitioner_status (practitioner_id, status)`, `ix_offers__expires (expires_at) where status in ('sent','accepted')`.
 
 #### staffing.offer_revisions
 
-Immutable terms snapshots. Class: append-only ledger. Scope: as offers. Retention: as offers.
+Immutable terms snapshots. Class: append-only ledger. Scope: as offers. Retention: `placement_record` (`35` R-121; stated before as: as offers; period `platform.contract_records_retention_years`, the same value as `contract_records` (`35` R-129, D-08)).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -726,7 +728,7 @@ Trigger: `offer_revisions__append_only`.
 
 #### staffing.document_signatures
 
-Typed signatures over an exact document version (E-18, C19). Class: append-only ledger. Scope: practitioner (own) + staff; tenant-visible only as "signed" boolean. Retention: 7 years after the placement ends.
+Typed signatures over an exact document version (E-18, C19). Class: append-only ledger. Scope: practitioner (own) + staff; tenant-visible only as "signed" boolean. Retention: `placement_record` (`35` R-121; stated before as: 7 years after the placement ends; period `platform.contract_records_retention_years`, the same value as `contract_records` (`35` R-129, D-08)).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -741,17 +743,28 @@ Typed signatures over an exact document version (E-18, C19). Class: append-only 
 | offer_terms_sha256 | char(64) | no | | Binds the signature to the accepted revision |
 | signer_kind | text | no | ck in (`practitioner`,`company`) | Countersignature is its own row |
 | signer_user_id | uuid | no | | |
-| typed_name | text | no | ck length 2–200 | **pii:direct**; must equal the legal name in 11 (locked, E-18) |
-| profile_confirmation | jsonb | yes | | "Your profile says you currently work at…" answer (pii:indirect) |
+| typed_name_sha256 | char(64) | no | | Hash of the typed name; the text is in `staffing.document_signature_texts` (`35` R-126). The typed name must equal the legal name in 11 (locked, E-18) |
+| profile_confirmation_sha256 | char(64) | yes | | Hash of the "Your profile says you currently work at…" answer; text in the companion (`35` R-126) |
 | signed_at | timestamptz | no | | |
 | ip_region | text | yes | | Region only, never the IP |
 | decision_record_id | uuid | no | | DR action `SIGN/engagement_document` (C19, `02` row 25) |
 
 Indexes: `uq_document_signatures__offer_doc_signer (offer_id, document_kind, signer_kind, document_sha256)`. Trigger: append-only.
 
+#### staffing.document_signature_texts
+
+Erasable companion for signer-entered text (`35` R-126, as `labs.sow_signature_texts` does). Class: append-only, erasable by `app_retention` only (`00` §8.4). Scope: practitioner (own) + staff. Retention: `placement_record` (same period as `contract_records`, `35` R-129).
+
+| Column | Type | Null | Constraint | Notes |
+|---|---|---|---|---|
+| sha256 | char(64) | no | PK | Hash referenced by `document_signatures.typed_name_sha256` or `profile_confirmation_sha256` |
+| lab_org_id | uuid | no | | tenant |
+| kind | text | no | ck in (`typed_name`,`profile_confirmation`) | |
+| body | text | yes | | **pii:direct** (typed name) or pii:indirect; nulled by `app_retention` at retention end or erasure |
+
 #### staffing.placements
 
-A practitioner's accepted participation in an engagement on locked terms. Internal name only; practitioners see "your engagement". Class: mutable aggregate with append-only rate history. Scope: tenant (lab sees pseudonymous counts only), practitioner (own), staff. Retention: 7 years after end (pay and tax evidence).
+A practitioner's accepted participation in an engagement on locked terms. Internal name only; practitioners see "your engagement". Class: mutable aggregate with append-only rate history. Scope: tenant (lab sees pseudonymous counts only), practitioner (own), staff. Retention: `placement_record` (`35` R-121; stated before as: 7 years after end (pay and tax evidence); period `platform.contract_records_retention_years`, the same value as `contract_records` (`35` R-129, D-08)).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -759,7 +772,7 @@ A practitioner's accepted participation in an engagement on locked terms. Intern
 | lab_org_id | uuid | no | | tenant; `uq_placements__tenant_id` |
 | offer_id | uuid | no | UK, FK (lab_org_id, offer_id) | |
 | accepted_revision_id | uuid | no | FK staffing.offer_revisions | The locked terms |
-| practitioner_id | uuid | no | FK profile.practitioners | pii:indirect |
+| practitioner_id | uuid | no | logical ref `profile.practitioners` (no FK, R-021) | pii:indirect |
 | engagement_id | uuid | no | FK (lab_org_id, engagement_id) | |
 | project_id | uuid | no | | |
 | field_id | uuid | no | | For "pays less" comparisons |
@@ -787,7 +800,7 @@ Indexes: `ix_placements__practitioner_status (practitioner_id, status)`, `ix_pla
 
 #### staffing.placement_rate_changes
 
-Every change to a placement's locked rate (upward only) and hours. Class: append-only ledger. Scope: practitioner (own), staff, tenant (aggregated). Retention: as placements.
+Every change to a placement's locked rate (upward only) and hours. Class: append-only ledger. Scope: practitioner (own), staff, tenant (aggregated). Retention: `placement_record` (`35` R-121; stated before as: as placements; period `platform.contract_records_retention_years`, the same value as `contract_records` (`35` R-129, D-08)).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -806,7 +819,7 @@ Every change to a placement's locked rate (upward only) and hours. Class: append
 
 #### staffing.placement_onboarding_steps
 
-The E-20 checklist for one placement. Class: mutable aggregate. Scope: practitioner (own), staff; tenant sees stage counts only. Retention: as placements.
+The E-20 checklist for one placement. Class: mutable aggregate. Scope: practitioner (own), staff; tenant sees stage counts only. Retention: `placement_record` (`35` R-121; stated before as: as placements; period `platform.contract_records_retention_years`, the same value as `contract_records` (`35` R-129, D-08)).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -828,7 +841,7 @@ The E-20 checklist for one placement. Class: mutable aggregate. Scope: practitio
 
 #### staffing.ending_notice_batches
 
-One A-10 operation: scope, reason, calculator snapshot, approvals. Class: mutable aggregate until `approved`, then only status moves. Scope: staff; tenant sees counts. Retention: 7 years.
+One A-10 operation: scope, reason, calculator snapshot, approvals. Class: mutable aggregate until `approved`, then only status moves. Scope: staff; tenant sees counts. Retention: `placement_record` (`35` R-121; stated before as: 7 years; period `platform.contract_records_retention_years`, the same value as `contract_records` (`35` R-129, D-08)).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -853,7 +866,7 @@ One A-10 operation: scope, reason, calculator snapshot, approvals. Class: mutabl
 
 #### staffing.ending_notices
 
-The per-placement notice the practitioner reads on E-40. Class: mutable aggregate for `status` and `acknowledged_at`; every term change is an amendment row. Scope: practitioner (own), staff, tenant (counts and pseudonymous status only). Retention: 7 years.
+The per-placement notice the practitioner reads on E-40. Class: mutable aggregate for `status` and `acknowledged_at`; every term change is an amendment row. Scope: practitioner (own), staff, tenant (counts and pseudonymous status only). Retention: `placement_record` (`35` R-121; stated before as: 7 years; period `platform.contract_records_retention_years`, the same value as `contract_records` (`35` R-129, D-08)).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -894,7 +907,7 @@ Indexes: `uq_ending_notices__ref`, `uq_ending_notices__one_live_per_placement (p
 
 #### staffing.ending_notice_amendments
 
-Changes after issue: only later end dates, larger amounts or added information (E-40 "Notice changed"). Class: append-only ledger. Scope: as notices.
+Changes after issue: only later end dates, larger amounts or added information (E-40 "Notice changed"). Class: append-only ledger. Scope: as notices. Retention: `placement_record` (as notices, `35` R-121, R-129).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -909,10 +922,12 @@ Changes after issue: only later end dates, larger amounts or added information (
 
 #### staffing.referral_codes (v1)
 
+Class: mutable aggregate. Scope: practitioner (own) + staff. Retention: `account_core` (`35` R-121).
+
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
 | id | uuid | no | PK | `rfc` |
-| referrer_practitioner_id | uuid | no | FK profile.practitioners | pii:indirect |
+| referrer_practitioner_id | uuid | no | logical ref `profile.practitioners` (no FK, R-021) | pii:indirect |
 | panel_id | uuid | yes | FK staffing.panels | One of panel or engagement |
 | engagement_id | uuid | yes | | ck exactly one of `panel_id`, `engagement_id` |
 | code | text | no | UK, 10 Crockford chars | `/invite/:code` (M-18) |
@@ -923,6 +938,8 @@ Changes after issue: only later end dates, larger amounts or added information (
 | bonus_terms_version_ref | text | no | | S-20 version; bonus amount shown to invitees (D-56) |
 
 #### staffing.referrals (v1)
+
+Class: mutable aggregate. Scope: practitioner (own) + staff. Retention: `placement_record` (`35` R-121, R-129); `invitee_email` and `invitee_email_hmac` are erased under `subscriber_contact`.
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -937,6 +954,19 @@ Changes after issue: only later end dates, larger amounts or added information (
 | qualified_at | timestamptz | yes | | Bonus condition met; 17 accrues |
 | decision_record_id | uuid | yes | | DR for `qualified` and `not_eligible` (money) |
 | self_rating | smallint | yes | ck between 1 and 5 | "Know them well?" optional, never shown to the invitee, never used in vetting (signal only) |
+
+#### Reporting views (`rv_*`)
+
+Row-grain views per the canonical catalogue in `34` §6.3 (`35` R-008). Each is created `with (security_invoker = true, security_barrier = true)`, granted `select` to `app_system` only (so `practitioner_id` is allowed), with a contract test that 20's `dry_run` runs in CI (`34` §6.1). Aggregates (weekly counts, compliance rates, wait accuracy) are metric definitions in 20, not views. Dropped: `rv_offers_weekly` (→ `rv_offers`), `rv_ending_notice_compliance` (→ `rv_placement_endings`), `rv_wait_published_vs_realised` (→ `rv_expected_waits`), `rv_sector_disclosure` (13 owns the sector fact: `labs.rv_engagements`) and `rv_time_to_first_engagement` (20 computes LG-TTFE from 12 and the views below).
+
+| View | Grain | Key columns | Practitioner ID | Feeds |
+|---|---|---|---|---|
+| `staffing.rv_offers` | offer | `offer_id`, `engagement_id`, `lab_org_id`, `practitioner_id`, `status`, `sent_at`, `accepted_at`, `declined_at`, `pays_less` (current revision), `below_private_minimum` | yes | `LG-OFFERED` (M-20, A-05) |
+| `staffing.rv_panel_memberships` | membership × status change | `membership_id`, `panel_id`, `practitioner_id`, `status`, `waitlisted_at`, `admitted_at`, `inactive_reason`, `recorded_at` | yes | `LG-OFFERED` denominator, admissions KPI |
+| `staffing.rv_placements` | placement | `placement_id`, `engagement_id`, `lab_org_id`, `field_id`, `practitioner_id`, `start_on`, `ready_at`, `ended_on`, `end_kind` | yes | `LG-TTFE`, fill-time KPI |
+| `staffing.rv_placement_endings` | ended placement | `placement_id`, `ending_notice_id`, `practitioner_id`, `kind`, `reason_code`, `notice_days_required`, `notice_days_given`, `shortfall_days`, `wind_down_minor`, `currency`, `issued_on`, `end_on` | yes | `LG-NOTICE` (M-20, L-18) |
+| `staffing.rv_rate_changes` | locked-rate change | `placement_rate_change_id`, `placement_id`, `change_kind`, `old_rate_minor`, `new_rate_minor`, `effective_on`, `source` | no | `LG-RATE-CHG` (M-20, L-18) |
+| `staffing.rv_expected_waits` | publication | `publication_id`, `panel_id`, `computed_expected_on`, `published_expected_on`, `horizon_weeks`, `actor_kind`, `recorded_at` | no | `LG-WAIT`, wait accuracy (M-19, M-20) |
 
 ## 3. State machines
 
@@ -1139,13 +1169,13 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | `onboarding` | `StartPlacement` (system, on last signature) | Offer `accepted`; signatures complete; engagement still `open` | Rate locked from accepted revision; onboarding steps created with reuse (§4.8); DR `PLACEMENT/start`; offer `place_reserved` → placement holds the place; `staffing.placement.started` → 15 (allow training/calibration briefs), 19 (Record entry `in_progress`), 16 (calibration need), 17 (rate snapshot) |
+| — | `onboarding` | `StartPlacement` (system, on last signature) | Offer `accepted`; signatures complete; engagement still `open` | Rate locked from accepted revision; onboarding steps created with reuse (§4.8); DR `PLACEMENT/start`; offer `place_reserved` → placement holds the place; `staffing.placement.started` → 15 (allow training/calibration briefs), 19 (Record entry `in_progress`), 16 (calibration need); 17 reads terms through `GetPlacementTerms` and does not subscribe (`35` R-046) |
 | `onboarding` | `active` | `MarkPlacementReady` (system, step events) | All `before_first_brief` steps `done`/`reused`/`not_required`; `start_on <= today` in placement time zone | `ready_at`; `staffing.placement.ready` → 15 issues production briefs |
 | `onboarding`/`active` | `ending` | `IssueEndingNotices` | §4.10 guards (wind-down computed, two-person when short) | Notice issued; `SLA-NOTICE` clock started; `staffing.placement.ending_notice_issued` |
 | `active` | `active` | `RaisePlacementRate` | `new > old`; finance approval for individual raises; automatic for `labs.engagement.rate_raised` | Rate change row; DR; `staffing.placement.rate_raised` |
 | `active` | `active` | `ReducePlacementHours` | Lost hours > `C2.hours_reduction_threshold_bps` of expected ⇒ partial ending notice with wind-down on the lost hours (D-03) | `hours_reduction` notice + rate-change row |
-| `ending` | `active` | `WithdrawEndingNotice` | Practitioner's recorded agreement (open question Q-4) | Notice `withdrawn`; clock stopped with reason; DR |
-| `ending` | `ended` | `EndPlacement` (job) | `end_on` < today in placement time zone | `ended_on`, `end_kind`; clock stopped; `staffing.placement.ended` → 15 (stop briefs), 17 (final pay), 19 (Record entry final), 18 (history), 13 (billing) |
+| `ending` | `active` | `WithdrawEndingNotice` | Practitioner's recorded agreement (`practitioner_agreement_dr_id`, `35` R-060; resolves Q-4) | Notice `withdrawn`; clock stopped with reason; DR |
+| `ending` | `ended` | `EndPlacement` (job) | `end_on` < today in placement time zone | `ended_on`, `end_kind`; clock stopped; `staffing.placement.ended` → 15 (stop briefs), 19 (Record entry final), 18 (history); 17 does not subscribe (closure covers final pay, `35` R-046) and 13 does not bill from it (`35` R-094) |
 
 ### 3.11 Onboarding step (`placement_onboarding_steps.status`)
 
@@ -1191,7 +1221,7 @@ stateDiagram-v2
 | — | `draft` | `PrepareEndingNotices` (A-10) | Placements in scope are `onboarding`/`active`; reason code valid | Calculator rows (`ending_notices.status = pending`) with wind-down from `pay.CalculateWindDown` |
 | `draft` | `approved` / `pending_approval` | `IssueEndingNotices` | Preview checklist (Ops §0.7) passed; quality reason ⇒ evidence and `qa_lead` field qualification | DR `ENG-END/approve_batch` when approved |
 | `pending_approval` | `approved` | `ApproveEndingNotices` (`finance_approver`, or `qa_lead` for quality) | Different person; not in conflict exclusions | DR with `second_approver_id` |
-| `approved` | `issuing` → `issued` / `partially_blocked` | Workflow `staffing.issue_ending_notices` | Each notice re-computes wind-down at issue time and fails closed | Per-notice DR and events |
+| `approved` | `issuing` → `issued` / `partially_blocked` | `IssueEndingNoticesWorkflow` (job `staffing.issue_ending_notices`, `35` R-134) | Each notice re-computes wind-down at issue time and fails closed | Per-notice DR and events |
 
 ### 3.13 Ending notice (`ending_notices.status`)
 
@@ -1211,11 +1241,11 @@ stateDiagram-v2
 |---|---|---|---|---|
 | — | `pending` | `PrepareEndingNotices` | — | Calculator snapshot |
 | `pending` | `blocked` | `IssueEndingNotice` | `pay.CalculateWindDown` error, missing trailing hours, or amount 0 with shortfall > 0 | `blocked_error_code`; A-10 shows it; nothing is sent (X8) |
-| `pending` | `issued` | `IssueEndingNotice` (workflow step, system actor carrying the batch approval DR as causation) | Batch `approved`; placement still `onboarding`/`active`; quality reason ⇒ `standing.OpenAccountReview` succeeds in the same transaction | DR `ENG-END/<code>` with practitioner snapshot; `platform.StartClock('SLA-NOTICE')`; placement → `ending`; `staffing.placement.ending_notice_issued` → 17 accrues wind-down, 18 Standing `notice`, 13 billing (D-33), 22 S-26 + E-40 Action needed |
-| `issued` | `issued` | `AmendEndingNotice` | `new_end_on >= old_end_on`; `new_wind_down_minor >= old_wind_down_minor` | Amendment row; DR; `staffing.placement.ending_notice_amended`; E-40 version banner |
+| `pending` | `issued` | `IssueEndingNotice` (workflow step, system actor carrying the batch approval DR as causation) | Batch `approved`; placement still `onboarding`/`active`; quality reason ⇒ `standing.OpenAccountReview` succeeds in the same transaction | DR `ENG-END/<code>` with practitioner snapshot; `platform.StartClock('SLA-NOTICE')`; placement → `ending`; `staffing.placement.ending_notice_issued` → 17 accrues wind-down, 18 Standing `notice`, 15 `work_eligibility.ends_on`, 22 S-26 + E-40 Action needed (13 bills wind-down from `pay.pay_line.accepted`, `35` R-094) |
+| `issued` | `issued` | `AmendEndingNotice` | `new_end_on >= old_end_on`; `new_wind_down_minor >= old_wind_down_minor` (a reduction is possible only by withdrawal with the practitioner's agreement, `35` R-060) | Amendment row; DR; `staffing.placement.ending_notice_amended` with `practitioner_agreement_dr_id`; E-40 version banner |
 | `issued` | `issued` | `AcknowledgeEndingNotice` (practitioner) | — | `acknowledged_at`; no effect on pay (E-40) |
 | `issued` | `effective` | `EndPlacement` | `end_on` passed | Clock stopped `met` |
-| `issued` | `withdrawn` | `WithdrawEndingNotice` | Practitioner agreement recorded (E-40 "Keep my engagement"); otherwise the notice stands | Clock stopped `withdrawn`; DR; wind-down line reversed by 17 only if it was not yet paid and the practitioner agreed |
+| `issued` | `withdrawn` | `WithdrawEndingNotice` | Practitioner agreement recorded (E-40 "Keep my engagement"); otherwise the notice stands | Clock stopped `withdrawn`; DR; event carries `practitioner_agreement_dr_id`; 17 supersedes the unpaid wind-down line only when that field is present (`35` R-060) |
 
 ### 3.14 Referral code (`referral_codes.status`, v1)
 
@@ -1282,26 +1312,25 @@ sequenceDiagram
     STF->>STF: lock panel row FOR UPDATE
     alt places_remaining greater than 0
       STF->>STF: insert membership admitted, decrement places
-      STF->>STF: RecordDecision PANEL-admit
-      STF->>OB: staffing.panel_membership.admitted
+      STF->>OB: staffing.panel_membership.admitted carrying 12's DR id
     else no place left
       STF->>STF: insert membership waitlisted with position
-      STF->>STF: RecordDecision PANEL-waitlist, rule capacity version
+      STF->>STF: RecordDecision PANEL-waitlist, capacity rule version, related_dr_id = 12's DR
       STF->>OB: staffing.panel_membership.waitlisted
       STF->>OB: staffing.panel.intake_changed reason places_filled
     end
   end
   OB->>COM: membership event
-  COM-->>COM: one admission or in-line message, never both
+  COM-->>COM: S-25.5 on admitted or S-25.7 on waitlisted, never both
   OB->>VET: staffing.panel.intake_changed
   VET-->>VET: later decisions read capacity as waitlist
 ```
 
 1. `vetting.DecideApplication` reads `GetPanelCapacity` (sync) to choose between "admit" and "waitlist"; the read is advisory.
-2. `AdmitToPanel` (subscriber) locks the panel row, re-checks `places_remaining`, and writes the membership, the DR and the event in one transaction.
-3. **The practitioner is told the outcome from this module's event**, not from `vetting.application.decided`, so a race never produces "admitted" followed by "actually waitlisted" (cross-module note for 12 and 22, open question Q-1).
+2. `AdmitToPanel` (subscriber) locks the panel row, re-checks `places_remaining`, and writes the membership and the event in one transaction. **One decision, one DR (`35` R-098):** a straight admit writes no second DR; `staffing.panel_membership.admitted` carries 12's `APP/admit` DR id. Only when the outcome differs from 12's decision (capacity race) does 14 write `PANEL/waitlist`, citing the capacity rule version and 12's DR as `related_dr_id`. The conversion is favourable-neutral (admitted to the line, not declined), so E-14 shows one decision, or one decision plus the capacity outcome.
+3. **The practitioner is told the outcome from this module's event**, not from `vetting.application.decided`, so a race never produces "admitted" followed by "actually waitlisted": 22 sends S-25.5 on `staffing.panel_membership.admitted` and S-25.7 on `staffing.panel_membership.waitlisted`; `vetting.application.decided` only triggers S-25.6 (decline) and resolves the S-25.2/S-25.4 schedules (`35` R-036; resolves Q-1).
 4. Failure: if the membership insert fails (unique violation, practitioner already a member), the consumer receipt is written and the duplicate is ignored; any other failure retries with backoff, then dead-letters with an ops alert. The vetting decision itself is unaffected.
-5. `vetting.application.decided` with `outcome = waitlist` (human-confirmed capacity waitlist, D-47) calls `WaitlistForPanel` directly.
+5. `vetting.application.decided` with `outcome = waitlist` (human-confirmed capacity waitlist, D-47) calls `WaitlistForPanel` directly. Waitlist decisions are appealable (route `appeal`, `35` R-165).
 
 ### 4.2 Forecast, intake and promotion from the waitlist (A-05)
 
@@ -1486,7 +1515,7 @@ All gates are evaluated for every candidate (so an explanation lists every unmet
 | G12 Open-offer cap (F2) | Open offers < `staffing.max_open_offers_per_practitioner` | `open_offer_limit` {limit} | Practitioner, staff |
 | G13 Conflicts | No declared conflict with the lab org or sector; if the engagement sets `exclude_concurrent_task_family`, no live placement on the same task family for another lab in the same sector (L-07 neutrality default) | `conflict_declared`, `concurrent_task_family` | Practitioner (own declaration), staff; never names the other lab |
 
-A closed account (`practitioner_status = closed`) is excluded silently from the pool.
+A closed account (`practitioner_status = closed`) is excluded silently from the pool, and so is an account in deletion cooling-off (`is_deletion_pending`, `35` R-059). Rival-lab neutrality uses the default G13 rule only (`35` R-165).
 
 #### 4.5.4 Ordering among eligible candidates (the published "Best match" rule for offers)
 
@@ -1661,7 +1690,7 @@ sequenceDiagram
   STF-->>DL: requirement bar, ranked candidates with reasons, places open
   DL->>STF: SendOffers selected candidates, composer terms, skip reasons
   STF->>LAB: GetEngagementTerms
-  STF->>PAY: GetRateCard and CalculateWindDown example mode
+  STF->>PAY: GetRateCard and CalculateWindDown mode example
   rect rgb(235,235,235)
     STF->>STF: validate terms: sector label, monitoring equals listing, rate not below card, notice not below minimum
     STF->>STF: count places: placements plus open offers plus new must not exceed places
@@ -1679,7 +1708,8 @@ sequenceDiagram
 2. Rate: the rate card amount for (brief type, field, level) from 17, or higher; a per-practitioner override is upward only and recorded (C17). Location differences only through the published method version.
 3. Notice days: at least `C2.notice_days_min` for the expected length (D-39 recommendation: ≥ 7 days for engagements over 4 weeks); the composer can raise it.
 4. `pays_less`: true when the offered rate (per hour equivalent, same unit) is below the locked rate of the practitioner's most recent placement in the same field that is live or ended within `staffing.pays_less_lookback_days`. The label "Pays less than your previous engagement ($80 vs $95)" is mandatory on E-17 and the email (C3).
-5. Expiry: `sent_at + staffing.offer_expiry_days`; a reminder at `staffing.offer_expiry_warning_hours` before (neutral colour, no countdown, E-17).
+5. Wind-down example on the offer: `pay.CalculateWindDown(mode = 'example')` for one placement, labelled "estimate"; `mode = 'notice'` is used only when a notice is issued (`35` R-103). The expected-hours basis is the default `higher_of` rule (offer hours vs trailing 4-week average, D-27); for per-unit placements the hourly equivalent is locked unit rate × 3600 ÷ midpoint of the card's estimate range, shown on the offer, the Pay sheet and the notice (`35` R-105).
+6. Expiry: `sent_at + staffing.offer_expiry_days`; a reminder at `staffing.offer_expiry_warning_hours` before (neutral colour, no countdown, E-17).
 
 ### 4.7 Accepting, signing and starting a placement (E-17 → E-18 → E-20)
 
@@ -1715,6 +1745,7 @@ sequenceDiagram
   else ok
     rect rgb(235,235,235)
       STF->>STF: re-check gates G3, G5, G11, status accepted
+      STF->>STF: record monitoring_policy_ack with the M-11 version shown
       STF->>OB: staffing.offer.accepted
     end
     OB->>PRF: start client-required checks if any
@@ -1722,7 +1753,7 @@ sequenceDiagram
     rect rgb(235,235,235)
       STF->>STF: verify document sha256 equals the revision's document hash
       STF->>STD: RecordDecision SIGN-engagement_document
-      STF->>STF: insert signature row
+      STF->>STF: insert signature row and its typed-name text row
     end
     Note over STF: after the last practitioner signature
     rect rgb(235,235,235)
@@ -1732,6 +1763,9 @@ sequenceDiagram
     end
   end
 ```
+
+- **Monitoring policy acknowledgement (`35` R-161).** `AcceptOffer` records the M-11 monitoring policy version the practitioner acknowledged (consent kind `monitoring_policy_ack` in 23's consent vocabulary) on the offer (`offers.monitoring_policy_ack_version_ref`); 14 is the recorder.
+- **Typed names (`35` R-126).** The typed signature name lives in the erasable companion `staffing.document_signature_texts`, keyed by hash; `staffing.document_signatures` stays append-only and holds only the hash.
 
 Failure paths:
 - **Revised after sending:** `AcceptOffer` with a stale `revisionNo` returns `conflict`; E-17 shows the diff and requires re-reading.
@@ -1838,8 +1872,9 @@ sequenceDiagram
 5. **Open account review** for a practitioner in scope: the A-10 row warns; the ending may wait, or proceed with only the disputed items held by 17 (A-10 edge).
 6. **Planned end** (`kind = planned_end`, §4.11): shortfall 0, wind-down "Not applicable: this engagement reached its planned end date (stated in your offer)".
 7. **Immediate stop** (legal hold, D-03): `end_on = issued_on`, full wind-down in lieu of notice.
-8. 17 accrues **the amount stated on the notice** (the practitioner was promised it); if 17's own recomputation differs, it raises an ops alert and still never accrues less (open question Q-3).
+8. 17 accrues **the amount stated on the notice** (the practitioner was promised it). The notice amount is a floor: a higher recomputation adds a top-up line and an alert; a lower one changes nothing (`35` R-102; resolves Q-3).
 9. Acknowledgement is a receipt only; job `staffing.remind_unacknowledged_notices` sends one reminder after `C2.ending_ack_reminder_days` (E-40).
+10. **Withdrawal or reduction (`35` R-060).** A notice can be withdrawn, or its amount reduced, only with the practitioner's agreement, recorded as a DR whose id travels as `practitioner_agreement_dr_id` on `staffing.placement.ending_notice_withdrawn` and `.ending_notice_amended`; otherwise the notice stands.
 
 ### 4.11 Planned ends, end of placement and client pauses
 
@@ -1850,11 +1885,12 @@ flowchart TB
   B -->|no| D["Nothing"]
   E["Hourly: staffing.end_placements"] --> F{"end_on before today in placement time zone?"}
   F -->|yes| G["EndPlacement: placement ended, notice effective, SLA-NOTICE stopped"]
-  G --> H["staffing.placement.ended to 15, 17, 18, 19, 13"]
+  G --> H["staffing.placement.ended to 10, 15, 16, 18, 19, 22"]
   I["labs.project.paused"] --> J["Flag placements, A-07 and A-10 banner with decide-by date"]
-  J --> K{"Pause beyond C2.max_client_pause_business_days without resume?"}
-  K -->|yes| L["Alert delivery lead: start wind-down in A-10, no automatic ending"]
+  J --> K{"labs.project.pause_deadline_reached before resume?"}
+  K -->|yes| L["Ending review prompt in A-10: start wind-down, no automatic ending"]
   K -->|no| M["labs.project.resumed clears the flag"]
+  W["labs.project.phase_changed to winding_down"] --> L
   N["quality.pilot.decided stop or labs.engagement.closed"] --> L
 ```
 
@@ -1902,7 +1938,7 @@ Every command validates with its zod schema, authorises in the domain layer (§6
 | `SetPanelIntake` | supply_ops (+ second approver with `intake:approve`) | panelId, intakeStatus, placesSet, waitlistOrderRule, reasoning, idleOverrideReason?, secondApproverId? | Forecast `current` to open; approver if above recommendation; idle reason if idle > 0 | New `intake_settings` version; panel status; promotions (§4.2); **DR `INTAKE/set`**; `staffing.panel.intake_changed` | `STAFFING.FORECAST_NOT_CURRENT`, `STAFFING.SECOND_APPROVER_REQUIRED`, `STAFFING.IDLE_OVERRIDE_REASON_REQUIRED`, `conflict` | idempotency_key | A-05 |
 | `PublishExpectedWait` | supply_ops; system (daily) | panelId, publishedExpectedOn?, reasoning? | `published >= computed`; lengthening by staff needs a reason | `expected_wait_publications` row; panel cache; DR `INTAKE/publish_wait` when staff lengthen; `staffing.panel.expected_wait_published` | `STAFFING.PUBLISHED_WAIT_SHORTER_THAN_COMPUTED` | (panel, computed_on, published_on) | A-05, M-19, E-05, E-19, W-07 |
 | `ComputeDemandForecasts` | system (`staffing.compute_demand_forecasts`) | runId | — | `demand_forecasts` rows; `forecast_status`; forced `waitlist_only` when none/stale (system **DR `INTAKE/forecast_lapsed`**); `staffing.panel.forecast_computed` | `dependency` (retry) | run id | A-05 |
-| `AdmitToPanel` | system (from `vetting.application.decided` admit) | applicationId, vettingDecisionId, panelId, practitionerId, deciderId | Row lock; places > 0 else waitlist | Membership; **DR `PANEL/admit`** (actor = decider, rule capacity version) or `PANEL/waitlist`; events `admitted`/`waitlisted`, maybe `intake_changed` | — | (panel, practitioner, vetting_decision_id) | E-05, E-14 |
+| `AdmitToPanel` | system (from `vetting.application.decided` admit) | applicationId, vettingDecisionId, panelId, practitionerId, deciderId | Row lock; places > 0 else waitlist | Membership; straight admit: no DR of its own, `admitted` carries 12's `APP/admit` DR id; capacity race: **DR `PANEL/waitlist`** (capacity rule version, `related_dr_id` = 12's DR) (`35` R-098); events `admitted`/`waitlisted`, maybe `intake_changed` | — | (panel, practitioner, vetting_decision_id) | E-05, E-14 |
 | `WaitlistForPanel` | system (from `vetting.application.decided` waitlist) | as above | — | Membership `waitlisted`; **DR `PANEL/waitlist`**; `staffing.panel_membership.waitlisted` | — | as above | E-05 |
 | `PromoteFromWaitlist` | system | panelId, intakeSettingId | Places available; order rule | `admitted`; **DR `PANEL/admit_from_waitlist`** (system, rule version, causation = intake DR); `admitted` with `from_waitlist` | — | (membership, intake_setting) | E-05, E-19 |
 | `LeavePanel` | practitioner (own) | panelId | Member | `inactive`; DR `PANEL/leave` (practitioner actor); `staffing.panel_membership.left` | `not_found` | membership | E-19 |
@@ -1921,7 +1957,7 @@ Every command validates with its zod schema, authorises in the domain layer (§6
 | `SendOffers` | delivery_lead | offerIds, skipReasons[] | §4.6 guards; places; skip reasons for out-of-order | `sent`; place reserved; `pays_less`; candidates `offered`/`skipped`; `staffing.offer.sent` | `STAFFING.PLACES_EXCEEDED`, `STAFFING.SECTOR_LABEL_REQUIRED`, `STAFFING.RATE_BELOW_RATE_CARD`, `STAFFING.NOTICE_BELOW_MINIMUM`, `STAFFING.MONITORING_NOT_ON_LISTING`, `STAFFING.SKIP_REASON_REQUIRED`, `STAFFING.BELOW_MINIMUM_REASON_REQUIRED` | idempotency_key | A-08 |
 | `ReviseOffer` | delivery_lead | offerId, termChanges, reasoning | `sent`; no worsening of rate, notice or wind-down | New revision; `staffing.offer.revised` | `STAFFING.REVISION_WORSENS_TERMS`, `conflict` | (offer, revision_no) | A-08, E-17 |
 | `WithdrawOffer` | delivery_lead; system (engagement closed) | offerId, reasonCode | §3.9 | `withdrawn`; place released; `staffing.offer.withdrawn` | `precondition` | offer id | A-08, E-17 |
-| `AcceptOffer` | practitioner (own) | offerId, revisionNo | §3.9 | `accepted`; `staffing.offer.accepted` | `conflict` (stale revision), `STAFFING.OFFER_CLOSED`, `STAFFING.NO_LONGER_ELIGIBLE` | offer id | E-17 |
+| `AcceptOffer` | practitioner (own) | offerId, revisionNo, monitoringPolicyVersionRef | §3.9 | `accepted`; `monitoring_policy_ack_version_ref` recorded (`35` R-161); `staffing.offer.accepted` | `conflict` (stale revision), `STAFFING.OFFER_CLOSED`, `STAFFING.NO_LONGER_ELIGIBLE` | offer id | E-17 |
 | `DeclineOffer` | practitioner (own) | offerId, reasonCodes? | `sent` | `declined`; place released; `staffing.offer.declined` | `STAFFING.OFFER_CLOSED` | offer id | E-17 |
 | `ExpireOffer` | system | offerId | `expires_at` passed | `expired`; `staffing.offer.expired` | — | offer id | E-17, E-15 |
 | `SignEngagementDocuments` | practitioner (own) | offerId, [{documentKind, documentSha256, typedName, profileConfirmation?}] | Offer `accepted`; hashes equal the accepted revision; name matches legal name | Signature rows; **DR `SIGN/engagement_document`** each; triggers `StartPlacement` after the last | `STAFFING.DOCUMENT_CHANGED`, `STAFFING.NAME_MISMATCH`, `STAFFING.OFFER_CLOSED` | (offer, document_kind, sha256) | E-18 |
@@ -1939,9 +1975,9 @@ Every command validates with its zod schema, authorises in the domain layer (§6
 | `IssueEndingNotice` (workflow step) | system | endingNoticeId | §3.13 | Notice `issued`; placement `ending`; **DR `ENG-END/<code>`**; `SLA-NOTICE` started; quality ⇒ `OpenAccountReview`; `staffing.placement.ending_notice_issued` | `STAFFING.WIND_DOWN_UNAVAILABLE` (→ `blocked`) | notice id | E-40 |
 | `RetryBlockedNotices` | delivery_lead | batchId | Blocked notices exist | Re-run step | as above | batch id | A-10 |
 | `CancelEndingNotices` | delivery_lead | batchId | `draft`/`pending_approval` | `cancelled` | — | batch id | A-10 |
-| `AmendEndingNotice` | delivery_lead | endingNoticeId, newEndOn, reasoning | Later date, amount not lower | Amendment; **DR `ENG-END/amend`**; `staffing.placement.ending_notice_amended` | `STAFFING.AMENDMENT_WORSENS_TERMS` | (notice, amendment_no) | A-10, E-40 |
+| `AmendEndingNotice` | delivery_lead | endingNoticeId, newEndOn, reasoning, practitionerAgreementDrId? | Later date, amount not lower (check constraints); any change that reduces the notice goes only through `WithdrawEndingNotice` with the practitioner's agreement (`35` R-060); `practitionerAgreementDrId` is carried on the event when given | Amendment; **DR `ENG-END/amend`**; `staffing.placement.ending_notice_amended` | `STAFFING.AMENDMENT_WORSENS_TERMS` | (notice, amendment_no) | A-10, E-40 |
 | `AcknowledgeEndingNotice` | practitioner (own) | endingNoticeId | `issued` | `acknowledged_at` | — | notice id | E-40 |
-| `WithdrawEndingNotice` | delivery_lead with practitioner agreement | endingNoticeId, agreementRef | Agreement recorded (Q-4) | `withdrawn`; placement `active`; clock stopped; **DR `ENG-END/withdraw`**; `staffing.placement.ending_notice_withdrawn` | `STAFFING.PRACTITIONER_AGREEMENT_REQUIRED` | notice id | A-10, E-40 |
+| `WithdrawEndingNotice` | delivery_lead with practitioner agreement | endingNoticeId, practitionerAgreementDrId | Agreement recorded as a DR (`35` R-060) | `withdrawn`; placement `active`; clock stopped; **DR `ENG-END/withdraw`**; `staffing.placement.ending_notice_withdrawn` | `STAFFING.PRACTITIONER_AGREEMENT_REQUIRED` | notice id | A-10, E-40 |
 | `EndPlacement` | system | placementId | `end_on` passed | `ended`; notice `effective`; clock stopped; `staffing.placement.ended` | — | placement id | E-40 |
 | `IssuePlannedEndNotices` | system | date | §4.11 | Planned-end notices with system **DR `ENG-END/engagement_complete`** | — | (placement, planned_end_on) | E-40, A-06 |
 | `CreateReferralLink` (v1) | practitioner (eligible) | panelId or engagementId, referrerDisplay, note? | C7 target check; eligibility (D-56) | Code `active`; `staffing.referral_link.created` | `STAFFING.REFERRAL_TARGET_HAS_NO_WORK`, `STAFFING.REFERRER_NOT_ELIGIBLE` | (referrer, target) | E-44 |
@@ -1963,9 +1999,13 @@ Every command validates with its zod schema, authorises in the domain layer (§6
 | `GetPanelOutlook` | practitioner; anonymous (public subset) | Per panel: status, 6-week forecast strip (actual solid, forecast hatched), confidence note, Ledger figures (20 `GetLedgerFigure` LG-OFFERED, LG-HRS-MED, LG-PAY-MED), engagements open, adjacent panels with the stated gap, own membership status and expected date | Public figures pass n ≥ 30; own status only to self | E-19, W-07, E-05, E-15 |
 | `GetPanelStatus` | anonymous | Intake status, published expected wait (labelled forecast), open engagements count, reason sentence | Public | M-03, M-04, M-19, M-18 |
 | `GetOnboarding` | practitioner (own); delivery_lead | Steps with status, paid labels and estimates, deadlines, Terms chips, "3 of 6 steps · about 55 min left · 55 min of it paid" | Own; staff scoped | E-20 |
-| `GetPlacementTerms` | 15, 17, 16 (in-process); practitioner (own) | Locked rate, unit, currency, rate method version, expected hours, notice days, start, planned end, status | Module callers: system; practitioner own | E-23, W-01 (via 15), E-29 (via 17) |
-| `ListLivePlacements` | 15, 17, 25 (in-process); delivery_lead | Placements by engagement or practitioner with status | System / staff scoped | A-07 |
-| `GetEndingNotice` | practitioner (own); delivery_lead; support_agent (masked) | Notice with key facts, timeline, wind-down formula inputs, reason category and text, amendments, Record preview link, next-work cards (via `ListBoardForPractitioner`) | Own; staff scoped | E-40 |
+| `GetPlacementTerms` | 15, 17, 16 (in-process); practitioner (own); used by 17 to price at the higher of snapshot and locked rate (`35` R-046) | Locked rate, unit, currency, rate method version, expected hours, notice days, start, planned end, status | Module callers: system; practitioner own | E-23, W-01 (via 15), E-29 (via 17) |
+| `ListActivePlacements` (renamed from `ListLivePlacements`, `35` R-070) | 10, 15, 17, 25 (in-process); delivery_lead | Placements by engagement or practitioner with status (`onboarding`, `active`, `ending`) | System / staff scoped | A-07, E-51 (via 10) |
+| `GetPlacementSummary` | 19 (in-process) | Role, field, engagement, start and end dates, end kind, ending reason category, for Record finalisation | System only; pseudonymous | E-38 (via 19) |
+| `CountDirectoryViews` (v1) | 19 (in-process) | Count of lab directory views of a practitioner's card per period (no viewer identities) | System only | E-38 (via 19) |
+| `ListReferralLinks` | 16 (conflict checks), 19 (decider exclusions) | Referrer and invitee pairs (`referrer_practitioner_id`, `invitee_practitioner_id`, status) | System only | — |
+| `ExportPractitionerData` | 10 (exporter registry) | Read-only `34` §9.4 parts for one practitioner: memberships, waitlist links, offers and revisions, signatures (texts included), placements, rate changes, onboarding steps, ending notices and amendments, referrals (`35` R-125) | `app_system`; actor-scoped to the requesting practitioner | E-49 (via 10) |
+| `GetEndingNotice` | practitioner (own); delivery_lead; support_agent (masked) | Notice with key facts, timeline, wind-down formula inputs, reason category and text, amendments, Record preview line read through 19's `record.GetRecord` (14 does not subscribe to `record.entry.finalised`, `35` R-065), next-work cards (via `ListBoardForPractitioner`) | Own; staff scoped | E-40 |
 | `GetCapacityPlanner` | supply_ops; delivery_lead (read); comms_editor (published waits) | Field table (active, admitted never offered, forecast 4/12 weeks, hours per active, utilisation, intake, published wait), field detail (forecast series by source, capacity line, gap), recommendation, idle list (pseudonyms), copy preview | Staff with `panels:read`; idle list masked | A-05 |
 | `GetPanelCapacity` | 12 (sync) | intake_status, places_remaining, as_of | System | — |
 | `GetStaffing` | delivery_lead, supply_ops | Requirement bar, places needed vs filled, latest run candidates with reasons and factor words, gate failure counts, composer defaults, accepted roster with lock DRs | Staff scoped to client (A-29); pseudonyms | A-08 |
@@ -1973,7 +2013,7 @@ Every command validates with its zod schema, authorises in the domain layer (§6
 | `GetWindDownPlan` | delivery_lead, finance_approver, qa_lead | Calculator rows (start, notice days, proposed end, given, shortfall, expected hours basis, rate, wind-down, outstanding accepted pay and holds from 17 `GetPayOwed`, final pay date), summary rail, earliest full-notice date, preview | Staff scoped | A-10 |
 | `GetPanelBuilder` | lab_project_manager, lab_admin, lab_researcher | Spec (draft or confirmed), funnel counts per must row, pool figures, ramp forecast, credential mix, forming stages (invited → qualification → calibration → ready → active) with median days, practitioner terms box | Tenant; `suppressSmallN(5)`; no individuals | L-07, L-04 |
 | `GetEngagementStaffingCounts` | lab users; 13 (listing status) | Places, open offers, onboarding, active, notice given, churn by category | Tenant; counts suppressed below 5 for churn reasons | L-04, M-04, M-05 |
-| `GetDirectory` (v1) | lab users with `network:read` | Pseudonymous cards (11 `GetPseudonymousProfile`, 19 `GetRecordSummary`) and aggregate strip | Named-panel contract only (D-78); `suppressSmallN(5)`; no country by default | L-08, L-09 |
+| `GetDirectory` (v1) | lab users with `network:read` | Pseudonymous cards (11 `GetPseudonymousProfile`, 19 `GetRecordSummary`) and aggregate strip; at MVP lab directory cards are aggregates only via 11's `CountVerifiedPool` (`35` R-165) | Named-panel contract only (D-78); `suppressSmallN(5)`; no country by default | L-08, L-09 |
 | `GetReferrals` (v1) | practitioner (own) | Open targets with bonus terms and Terms chips, link and cap, status tiles, table with bonus status (17 lines by source `referral`) | Own; invitee names as given by the referrer | E-44 |
 | `GetInvite` (v1) | anonymous | Referrer display, target status and terms, bonus disclosure, state (valid, expired, closed, invalid) | Public; never the invitee's data | M-18 |
 | `GetWaitlistContact` | 22 (system) | Email for a subscription ID at send time | `app_system` only | — |
@@ -1982,55 +2022,58 @@ Every command validates with its zod schema, authorises in the domain layer (§6
 
 All payloads carry IDs and facts only (`pii: pseudonymous`); money per `00` §7.1. `subject_practitioner_id` is set on every practitioner event.
 
+**Consumers column (`35` R-032, R-033, R-035).** Informational, regenerated from the consumers' §5.4 tables (a consumer's handler list is normative). 20 never subscribes and appears as "(20) reporting view `rv_…`" (§2.2 Reporting views, catalogue `34` §6.3); 25 for A-01 and 26 for indexing are struck; 17 is struck from `staffing.placement.started`, `.ended` and `.rate_raised` (`35` R-046); 13 is struck from every ending-notice event (it bills wind-down from `pay.pay_line.accepted`, `35` R-094). Notices previously listed for 22 without a catalogue type (membership left, waitlist opening email, offer withdrawn, placement extended, referral status) are struck pending 22 types (§11 Q-25).
+
 | Event | Version | Emitted when | Payload (key fields) | Consumers |
 |---|---|---|---|---|
-| `staffing.panel.intake_changed` | 1 | Intake status or places change | panel_id, field_id, intake_status, places_remaining, reason (`set`, `places_filled`, `forecast_lapsed`), intake_setting_id | 12 (admit → waitlist at capacity), 23 (revalidate M-03/M-04), 22 (waitlist via `notify_waitlist`), own referral codes, 20 |
-| `staffing.panel.forecast_computed` | 1 | Forecast run per panel | panel_id, run_id, forecast_status, places_recommended, computed_expected_on | 20 (LG-WAIT input), A-05 refresh; analytics |
-| `staffing.panel.expected_wait_published` | 1 | Published wait changes | panel_id, published_expected_on, computed_expected_on | 23 (M-03, M-19), 20 |
-| `staffing.panel_membership.admitted` | 1 | Member admitted | membership_id, panel_id, practitioner_id, from_waitlist, decision_record_id | 22 (admission message), 19 (qualification entry context), 12 (application closed as admitted), 20 (LG-TTFE start), own matching |
-| `staffing.panel_membership.waitlisted` | 1 | Member waitlisted | membership_id, panel_id, expected_admission_on | 22, 12, 20 |
-| `staffing.panel_membership.expected_wait_slipped` | 1 | Expected date later by more than the threshold or now unknown | membership_id, old_on, new_on | 22 (D-41 notification) |
-| `staffing.panel_membership.left` | 1 | Member leaves | membership_id, panel_id | 22, 20 |
+| `staffing.panel.intake_changed` | 1 | Intake status or places change | panel_id, field_id, intake_status, places_remaining, reason (`set`, `places_filled`, `forecast_lapsed`), intake_setting_id | 12 (admit → waitlist at capacity); own (`staffing.notify_waitlist`, referral codes) |
+| `staffing.panel.forecast_computed` | 1 | Forecast run per panel | panel_id, run_id, forecast_status, places_recommended, computed_expected_on | — (own A-05 refresh; analytics) |
+| `staffing.panel.expected_wait_published` | 1 | Published wait changes | panel_id, published_expected_on, computed_expected_on | 22 (S-26.8 per 22 §5.4); (20) reporting view `staffing.rv_expected_waits` |
+| `staffing.panel_membership.admitted` | 1 | Member admitted | membership_id, panel_id, practitioner_id, from_waitlist, decision_record_id (12's `APP/admit` DR on a straight admit; 14's `PANEL/admit_from_waitlist` DR on promotion, `35` R-098) | 22 (S-25.5, `35` R-036), 19 (qualification entry context), 12 (application closed as admitted); (20) reporting view `staffing.rv_panel_memberships`; own matching |
+| `staffing.panel_membership.waitlisted` | 1 | Member waitlisted | membership_id, panel_id, expected_admission_on | 22 (S-25.7, `35` R-036); (20) reporting view `staffing.rv_panel_memberships` |
+| `staffing.panel_membership.expected_wait_slipped` | 1 | Expected date later by more than the threshold or now unknown | membership_id, old_on, new_on | 22 (D-41 notification; 22 applies no threshold of its own, `35` R-054) |
+| `staffing.panel_membership.left` | 1 | Member leaves | membership_id, panel_id | (20) reporting view `staffing.rv_panel_memberships`; 22 struck, see note |
 | `staffing.waitlist.subscribed` | 1 | M-19 submit | subscription_id, panel_id | 22 (double opt-in) |
-| `staffing.waitlist.confirmed` | 1 | Opt-in confirmed | subscription_id, panel_id, country_code | analytics (A-05 demand), 20 |
-| `staffing.waitlist.notified` | 1 | Opening notification due | subscription_id, trigger_type, trigger_ref, scheduled_for | 22 |
-| `staffing.waitlist.demand_signal` | 1 | Free-text field | subscription_id, field_free_text_sha256 | analytics; 11 taxonomy review (audit/analytics only) |
+| `staffing.waitlist.confirmed` | 1 | Opt-in confirmed | subscription_id, panel_id, country_code | — (analytics only) |
+| `staffing.waitlist.notified` | 1 | Opening notification due | subscription_id, trigger_type, trigger_ref, scheduled_for | — (22 struck, see note) |
+| `staffing.waitlist.demand_signal` | 1 | Free-text field | subscription_id, field_free_text_sha256 | — (analytics only) |
 | `staffing.panel_spec.confirmed` | 1 | Spec confirmed | panel_spec_id, project_id, version_no, places_needed | 13 (phase `panel_forming`), own matching |
-| `staffing.matching_policy.published` | 1 | Policy published | policy_version_id, version_no, decision_record_id | 23 (method page), 20 (method note) |
+| `staffing.matching_policy.published` | 1 | Policy published | policy_version_id, version_no, decision_record_id | — (audit; 23 and 20 struck) |
 | `staffing.match_run.completed` | 1 | Run completed | match_run_id, engagement_id, eligible_n, places_open | Audit/analytics only; A-08 refresh |
-| `staffing.offer.sent` | 1 | Offer sent | offer_id, engagement_id, practitioner_id, revision_no, expires_at, pays_less | 22 (S-26 offer, E-15 Action needed), 20 (LG-OFFERED), 24 (thread context) |
+| `staffing.offer.sent` | 1 | Offer sent | offer_id, engagement_id, practitioner_id, revision_no, expires_at, pays_less | 22 (S-26 offer, E-15 Action needed), 11; (20) reporting view `staffing.rv_offers` |
 | `staffing.offer.revised` | 1 | New revision | offer_id, revision_no, changed_fields | 22 (re-read notice) |
-| `staffing.offer.accepted` | 1 | Accepted | offer_id, engagement_id, practitioner_id, revision_no | 11 (client-required checks, E-10), 22, 20 |
-| `staffing.offer.declined` | 1 | Declined | offer_id, reason_codes | 20 (aggregate decline reasons), analytics |
+| `staffing.offer.accepted` | 1 | Accepted | offer_id, engagement_id, practitioner_id, revision_no | 11 (client-required checks, E-10), 22 (resolve offer item); (20) reporting view `staffing.rv_offers` |
+| `staffing.offer.declined` | 1 | Declined | offer_id, reason_codes | 22 (resolve offer item); (20) reporting view `staffing.rv_offers` |
 | `staffing.offer.expired` | 1 | Expired | offer_id, phase (`unanswered`, `unsigned`) | 22 |
-| `staffing.offer.withdrawn` | 1 | Withdrawn | offer_id, reason_code | 22 |
-| `staffing.placement.started` | 1 | Placement created, rate locked | placement_id, engagement_id, practitioner_id, locked_rate {amount_minor, currency}, rate_unit, notice_days, start_on, decision_record_id | 15 (training/calibration access), 16 (calibration need), 17 (rate snapshot), 19 (Record entry), 20 (LG-TTFE end) |
-| `staffing.placement.ready` | 1 | Ready for production briefs | placement_id, ready_at | 15, 22 |
-| `staffing.placement.rate_raised` | 1 | Rate up | placement_id, old/new rate, effective_on, decision_record_id | 17, 15 (rate snapshot on new briefs), 22, 20 (LG-RATE-CHG stays 0 decreases) |
-| `staffing.placement.extended` | 1 | Planned end later | placement_id, old/new planned_end_on | 22, 19 |
-| `staffing.placement.ending_notice_issued` | 1 | Notice issued | ending_notice_id, placement_id, kind, reason_code, end_on, notice_days_required, notice_days_given, shortfall_days, wind_down {amount_minor, currency}, wind_down_calc_sha256, decision_record_id | 17 (accrue wind-down), 18 (history, status `notice`), 13 (wind-down billing if D-33 = billed), 22 (S-26 + E-40), 15 (stop new briefs after end), 20 (LG-NOTICE) |
-| `staffing.placement.ending_notice_amended` | 1 | Amended | ending_notice_id, old/new end_on, old/new wind_down | 17 (top-up line), 18, 22, 13 |
-| `staffing.placement.ending_notice_withdrawn` | 1 | Withdrawn with agreement | ending_notice_id, decision_record_id | 17, 18, 22, 13 |
-| `staffing.placement.ended` | 1 | End date passed | placement_id, ended_on, end_kind, ending_notice_id | 15, 17 (final pay), 18, 19 (Record entry final), 13, 20 |
-| `staffing.offer_parity.flagged` | 1 | F10 threshold crossed | panel_id, cohort_dimension, cohort_key, eligible_n, offered_n, panel_rate_bps, cohort_rate_bps, period | 25 (governance signal, A-01), 20 (internal breakdown) |
+| `staffing.offer.withdrawn` | 1 | Withdrawn | offer_id, reason_code | (20) reporting view `staffing.rv_offers`; 22 struck, see note |
+| `staffing.placement.started` | 1 | Placement created, rate locked | placement_id, engagement_id, practitioner_id, locked_rate {amount_minor, currency}, rate_unit, notice_days, start_on, decision_record_id | 15 (training and calibration access), 16 (calibration need), 19 (Record entry), 23; (20) reporting view `staffing.rv_placements`. 17 struck (`35` R-046) |
+| `staffing.placement.ready` | 1 | Ready for production briefs | placement_id, ready_at | 15 (production pools require `ready_at`, `35` R-040), 22 (S-26.3) |
+| `staffing.placement.rate_raised` | 1 | Rate up | placement_id, old/new rate, effective_on, decision_record_id | 15 (rate snapshot on new briefs), 22; (20) reporting view `staffing.rv_rate_changes`. 17 struck: it prices each time line at the higher of the session snapshot and the placement's locked rate at `closed_at` (`35` R-046) |
+| `staffing.placement.extended` | 1 | Planned end later | placement_id, old/new planned_end_on | 19; 22 struck, see note |
+| `staffing.placement.ending_notice_issued` | 1 | Notice issued | ending_notice_id, placement_id, kind, reason_code, end_on, notice_days_required, notice_days_given, shortfall_days, wind_down {amount_minor, currency}, wind_down_calc_sha256, decision_record_id | 17 (accrue wind-down), 18 (history, status `notice`), 22 (S-26 + E-40), 15 (`work_eligibility.ends_on`, `35` R-047); (20) reporting view `staffing.rv_placement_endings`. 13 struck (`35` R-094) |
+| `staffing.placement.ending_notice_amended` | 1 | Amended | ending_notice_id, old/new end_on, old/new wind_down, practitioner_agreement_dr_id (null unless the practitioner agreed, `35` R-060) | 17 (top-up line), 18, 22. 13 struck (`35` R-094) |
+| `staffing.placement.ending_notice_withdrawn` | 1 | Withdrawn with agreement | ending_notice_id, decision_record_id, practitioner_agreement_dr_id (`35` R-060) | 17, 22 (`staffing.ending_notice_withdrawn`, `35` R-045). 13 struck (`35` R-094) |
+| `staffing.placement.ended` | 1 | End date passed | placement_id, ended_on, end_kind, ending_notice_id | 10, 15, 16, 18, 19 (Record entry final), 22; (20) reporting views `staffing.rv_placements`, `rv_placement_endings`. 17 struck (closure covers final pay, `35` R-046); 13 struck |
+| `staffing.offer_parity.flagged` | 1 | F10 threshold crossed | panel_id, cohort_dimension, cohort_key, eligible_n, offered_n, panel_rate_bps, cohort_rate_bps, period | 25 (`RecordSignal`, `35` R-048) |
 | `staffing.referral_link.created` (v1) | 1 | Link created | referral_code_id, target | Audit/analytics only |
-| `staffing.referral.attributed` (v1) | 1 | Invitee signed up via link | referral_id, referral_code_id | 22 (referrer status), analytics |
-| `staffing.referral.qualified` (v1) | 1 | Bonus condition met | referral_id, referrer_practitioner_id, bonus_terms_version_ref, decision_record_id | 17 (`AccrueReferralBonus`), 22 |
-| `staffing.referral.not_eligible` (v1) | 1 | Human disqualification | referral_id, reason_code, decision_record_id | 22 |
+| `staffing.referral.attributed` (v1) | 1 | Invitee signed up via link | referral_id, referral_code_id | — (22 struck, see note) |
+| `staffing.referral.qualified` (v1) | 1 | Bonus condition met | referral_id, referrer_practitioner_id, bonus_terms_version_ref, decision_record_id | 17 (`AccrueReferralBonus`); 22 struck, see note |
+| `staffing.referral.not_eligible` (v1) | 1 | Human disqualification | referral_id, reason_code, decision_record_id | — (22 struck, see note) |
 
 ### 5.4 Events consumed
 
 | Event | Producer | Handler | Effect | Failure handling |
 |---|---|---|---|---|
-| `vetting.application.decided` | 12 | `onApplicationDecided` | `admit` → `AdmitToPanel`; `waitlist` → `WaitlistForPanel`; `decline` → none | Retry; dead-letter alert (admission must not be lost) |
+| `vetting.application.decided` | 12 | `onApplicationDecided` | `admit` → `AdmitToPanel` (no second DR on a straight admit; `PANEL/waitlist` with `related_dr_id` only on a capacity race, `35` R-098); `waitlist` → `WaitlistForPanel`; `decline` → none | Retry; dead-letter alert (admission must not be lost) |
 | `vetting.qualification_result.issued` | 12 | `refreshFeatures` | Qualification bands | Mark row stale, retry |
 | `vetting.jurisdiction.eligibility_changed` | 12 | `onEligibilityChanged` | Re-run matches for open engagements; cancel waitlist notifications for newly ineligible countries | Retry |
 | `labs.engagement.opened` | 13 | `onEngagementOpened` | `ComputeMatches`; `NotifyWaitlist` for the field and eligible countries; referral targets active | Retry |
 | `labs.engagement.closed` | 13 | `onEngagementClosed` | Withdraw `sent` offers and unsigned `accepted` offers (`engagement_closed`); lapse candidates; pause referral codes; prompt A-10 for live placements (no automatic ending) | Retry |
-| `labs.engagement.rate_raised` | 13 | `onEngagementRateRaised` | `RaisePlacementRate` (system) for live placements below the new rate; revise `sent` offers upward | Retry; alert if any placement fails (C3 parity) |
+| `labs.engagement.rate_raised` | 13 | `onEngagementRateRaised` | `RaisePlacementRate` (system) for every active placement on the engagement below the new rate (upward only, C3); revise `sent` offers upward (`35` R-052) | Retry; alert if any placement fails (C3 parity) |
 | `labs.engagement_notice.issued` | 13 | `onEngagementNotice` | `timeline_change`: move `start_on` later on onboarding placements; E-20 banner | Retry |
 | `labs.project.paused` / `labs.project.resumed` | 13 | `onProjectPaused` | Pause flag and decide-by date on A-07/A-10; reminder job (§4.11) | Retry |
-| `labs.project.phase_changed` | 13 | `onPhaseChanged` | `winding_down` → A-10 prompt | Retry |
+| `labs.project.phase_changed` | 13 | `onPhaseChanged` | `to_phase = winding_down` → wind-down plan on A-10 (`35` R-052) | Retry |
+| `labs.project.pause_deadline_reached` | 13 | `onPauseDeadlineReached` | Ending review prompt on A-10 with the decide-by date; never an automatic ending (C2, D-03; `35` R-052) | Retry; dead-letter alert to the delivery lead |
 | `labs.sow.signed` | 13 | `onSowSigned` | Trigger `ComputeDemandForecasts` for affected fields | Retry; nightly run covers misses |
 | `profile.practitioner.created`, `profile.profile.updated`, `profile.credential.verified`, `profile.credential.expired`, `profile.credential.needs_attention`, `profile.work_authorisation.declared`, `profile.identity_verification.passed` | 11 | `refreshFeatures`; identity → `CompleteOnboardingStep(verification)` | Projection; onboarding | Mark stale, retry; nightly rebuild |
 | `profile.availability.changed` | 11 | `refreshFeatures` | Capacity; re-run matches if a live run includes the practitioner | Retry |
@@ -2044,9 +2087,11 @@ All payloads carry IDs and facts only (`pii: pseudonymous`); money per `00` §7.
 | `standing.restriction.imposed` / `lifted` | 18 | `refreshFeatures` | Gate G5 (`offer_restricted`, review ref); does not touch live placements (18/15 handle scope) | Retry; matching runs fail closed on stale rows |
 | `standing.appeal.decided` | 18 | `onAppealDecided` | Remedy "restore access" → features refresh; an overturned quality ending → A-10 alert to offer reinstatement | Retry |
 | `record.level.changed` | 19 | `refreshFeatures` | Level | Retry |
-| `ops.protected.opted_in` / `stepped_away` | 25 | `refreshFeatures` | Gate G9 | Retry |
+| `ops.protected.opted_in` / `stepped_away` / `settings_changed` | 25 | `refreshFeatures` | Gate G9; matching for Protected engagements uses the current settings (`35` R-067) | Retry |
 | `iam.user.created` | 10 | `onUserCreated` (v1) | `AttributeReferral`; link waitlist subscriptions by verified email | Retry |
 | `iam.mfa_factor.enrolled` | 10 | `onMfaEnrolled` | `CompleteOnboardingStep(mfa)` | Retry |
+| `iam.account_deletion.scheduled` | 10 | `onAccountDeletionScheduled` | Set `candidate_features.is_deletion_pending = true`; excluded from matching (no offers during cooling-off, `35` R-059) | Retry |
+| `iam.account_deletion.cancelled` | 10 | `onAccountDeletionCancelled` | Clear `candidate_features.is_deletion_pending` (`35` R-059) | Retry |
 | `iam.account_deletion.completed` | 10 | `onAccountDeleted` | Delete features row; erase waitlist emails and referral emails/notes; memberships `inactive`; placements kept pseudonymously | Retry; deletion receipt |
 | `comms.message.bounced` / `complained` | 22 | `onBounce` | Waitlist subscription `suppressed` | Retry |
 
@@ -2117,7 +2162,7 @@ Columns: **Prac** practitioner · **LAdm** lab_admin · **LPM** lab_project_mana
 | `GetWindDownPlan` | — | — | — | — | — | scoped | scoped | scoped | — | — | — | — |
 | `GetPanelBuilder`, `GetEngagementStaffingCounts` | — | own tenant | own tenant | own tenant | scoped | scoped | — | — | — | — | — | ✓ |
 | `GetDirectory` (v1) | — | contract | contract | contract | — | — | — | — | — | — | — | — |
-| `GetPanelCapacity`, `GetPlacementTerms`, `ListLivePlacements`, `GetWaitlistContact` | own (`GetPlacementTerms`) | — | — | — | scoped | scoped | — | — | — | — | — | ✓ |
+| `GetPanelCapacity`, `GetPlacementTerms`, `ListActivePlacements`, `GetPlacementSummary`, `CountDirectoryViews`, `ListReferralLinks`, `ExportPractitionerData`, `GetWaitlistContact` | own (`GetPlacementTerms`) | — | — | — | scoped | scoped | — | — | — | — | — | ✓ |
 
 "Scoped" means the staff grant's client scope covers the row's `lab_org_id` (A-29). No lab role can call any command that takes a practitioner ID (C20).
 
@@ -2127,7 +2172,7 @@ Every table: `enable` and `force row level security`. Writer policies (`for inse
 
 | Table | Policy name | Command | To role | Using / with check |
 |---|---|---|---|---|
-| `panels` | `panels__select__public` | select | anon, authenticated | `is_listed` (public columns exposed through the `staffing.v_public_panels` view only) |
+| `panels` | `panels__select__public` | select | anon, authenticated | `is_listed` (public columns exposed through the access view `staffing.public_panels_v` only, created `with (security_invoker = true, security_barrier = true)`; renamed from `v_public_panels` per `35` R-007) |
 | `panels` | `panels__select__staff` | select | authenticated | `(select app.staff_can('panels:read'))` |
 | `panel_memberships` | `panel_memberships__select__owner` | select | authenticated | `practitioner_id = (select app.practitioner_id())` |
 | `panel_memberships` | `panel_memberships__select__staff` | select | authenticated | `(select app.staff_can('panels:read'))` |
@@ -2184,7 +2229,7 @@ grant execute on function staffing.raise_placement_rate(uuid, bigint, date, uuid
 
 ## 7. Background jobs and schedules
 
-Scheduling uses Cloudflare Cron Triggers dispatching to `/api/jobs/:job`; long multi-step jobs are Cloudflare Workflows (ADR-0003). All times UTC. Every job is idempotent and safely re-runnable (`01` K1).
+Every schedule below is a `platform.schedules` row declared in 14's `jobs.ts`; 26's single Cron Trigger dispatches due jobs to `/api/jobs/:job` (ADR-0020, superseding ADR-0003; `35` R-140). Staging runs `environment_scope = 'all'` schedules so event flows are exercised; money-moving and external-effect jobs are `environment_scope = 'production'` (14 has none of its own: its messages go out through 22); preview Workers run none. Long multi-step jobs are Cloudflare Workflows named by the PascalCase of the starting job (`staffing.issue_ending_notices` → `IssueEndingNoticesWorkflow`; `WindDownWorkflow` is retired, `35` R-134). All times UTC. Every job is idempotent and safely re-runnable (`01` K1).
 
 | Job | Trigger (cron in UTC, or event) | Idempotency key | What it does | Failure handling and alerts |
 |---|---|---|---|---|
@@ -2199,10 +2244,10 @@ Scheduling uses Cloudflare Cron Triggers dispatching to `/api/jobs/:job`; long m
 | `staffing.countersign_documents` | Event (signature recorded) | signature id | Company countersignature row | Retry; E-18 shows "waiting for countersignature" |
 | `staffing.mark_ready_on_start_date` | `5 * * * *` | (placement, date) | Activates ready placements whose `start_on` arrived in their time zone | Retry hourly |
 | `staffing.issue_planned_end_notices` | `20 * * * *` | (placement, planned_end_on) | Planned-end notices at `planned_end_on − notice_days` in the placement time zone | Alert to delivery lead; A-06 "End date without notice" flag |
-| `staffing.issue_ending_notices` | Workflow on batch `approved` | (batch, notice) | One step per notice in its own transaction (§4.10) | Blocked notices listed; batch `partially_blocked`; alert |
+| `staffing.issue_ending_notices` | `IssueEndingNoticesWorkflow` on batch `approved` (`35` R-134) | (batch, notice) | One step per notice in its own transaction (§4.10) | Blocked notices listed; batch `partially_blocked`; alert |
 | `staffing.end_placements` | `25 * * * *` | (placement, end_on) | `EndPlacement` after `end_on` in the placement time zone | Retry; A-07 alert if a placement is past end and still `ending` |
 | `staffing.remind_unacknowledged_notices` | `0 9 * * *` | notice id | One reminder after `C2.ending_ack_reminder_days` | Skip on failure (acknowledgement never gates pay) |
-| `staffing.check_client_pauses` | `0 8 * * 1-5` | (project, date) | Paused projects past `C2.max_client_pause_business_days` (D-03) → alert to A-07/A-10 | Alert escalates to supply ops after 1 business day |
+| `staffing.check_client_pauses` | Retired: replaced by the handler for `labs.project.pause_deadline_reached` (§5.4), so the decide-by rule lives only in 13 (`35` R-052) | — | — | — |
 | `staffing.notify_waitlist` | `staffing.panel.intake_changed` (to open), `labs.engagement.opened`; drain `50 7 * * *` | (subscription, trigger_ref) | Schedules and emits `staffing.waitlist.notified` within the daily budget | Retry; budget overflow rolls to next day |
 | `staffing.purge_unconfirmed_waitlist` | `35 1 * * *` (as `app_retention`) | date | Hard-deletes unconfirmed subscriptions past TTL and expired confirmed ones; deletion receipts | Alert on failure (retention ≤ 7 days late, `01` §3.3) |
 | `staffing.expire_referral_attributions` (v1) | `45 1 * * *` | referral id | `expired`; erases invitee email | Retry |
@@ -2216,18 +2261,18 @@ Scheduling uses Cloudflare Cron Triggers dispatching to `/api/jobs/:job`; long m
 |---|---|---|---|---|---|
 | 11 Profile | in (queries, events) | `profile.GetProfile`, `GetReusableSteps`, `CountVerifiedPool`, `GetPseudonymousProfile`, `GetTaxonomy` | Features, pool counts, pseudonyms | Stale rows fail match runs closed; board shows "unavailable since" | — |
 | 12 Vetting | in/out | `vetting.CheckEligibility`; events; we serve `GetPanelCapacity` | Decisions, eligibility | Admission events retried; never lost (dead-letter alert) | — |
-| 13 Labs | in | `labs.GetEngagementTerms`, `ListEngagementListings`, `ListDemandSchedule` (new, Q-5), `GetProject` | Terms, listings, demand | Offers cannot be composed without terms (fail closed) | — |
-| 15 Work | in | `work.GetWeeklyHoursByField` (new, Q-5), events | Actual hours, training completion | Forecast falls back to declared × default α, flagged in method note | — |
+| 13 Labs | in | `labs.GetEngagementTerms`, `ListEngagementListings`, `ListDemandSchedule` (`35` R-070), `GetProject` | Terms, listings, demand | Offers cannot be composed without terms (fail closed) | — |
+| 15 Work | in | `work.GetWeeklyHoursByField` (`35` R-070), events | Actual hours, training completion | Forecast falls back to declared × default α, flagged in method note | — |
 | 16 Quality | in | events | Calibration, Referee qualification | Onboarding step stays open | — |
-| 17 Pay | in (sync) | `pay.CalculateWindDown` (incl. example mode, Q-5), `GetRateCard`, `GetReferenceFxRate` (new), `GetPayOwed`, `GetPayOverview` | Wind-down, rates, FX | **Fail closed**: no notice without a computed amount (X8); no offer without a rate card | — |
+| 17 Pay | in (sync) | `pay.CalculateWindDown` (`mode = 'example'` and `'notice'`, `35` R-103), `GetRateCard`, `GetReferenceFxRate` (new), `GetPayOwed`, `GetPayOverview` | Wind-down, rates, FX | **Fail closed**: no notice without a computed amount (X8); no offer without a rate card | — |
 | 18 Standing | out (kernel), in (events) | `RecordDecision`, `OpenAccountReview`, `GetStandingStatus` | DRs, reviews, restrictions | Kernel failure aborts the transaction | — |
 | 22 Communications (Resend) | out (events) | `Notify` via event consumers | Offer, revision, expiry, admission, waitlist, ending-notice, slip, referral messages | Per-day budget: C2 notices take priority over waitlist mail; waitlist drains over days | Resend Free 100/day, 3,000/month: **Resend Pro ($20/month) before the first engagement with more than 60 practitioners or the first waitlist larger than 80 confirmed subscribers per field** (`02` row 9, R5) |
 | 26 Platform | out | `StartClock`/`StopClock` (`SLA-NOTICE`), `RecordAudit`, outbox, config parameters | Clocks, audit | Kernel; aborts on failure | — |
 | 25 Ops | in/out | `GetProtectedSettings`, `GetCommitmentParameter`; event `offer_parity.flagged` | Opt-ins, C-parameters | Missing parameter ⇒ command fails with `precondition` | — |
-| 20 Open Ledger | out (reporting views) | `staffing.rv_offers_weekly`, `rv_wait_published_vs_realised`, `rv_ending_notice_compliance`, `rv_time_to_first_engagement`, `rv_rate_changes`, `rv_sector_disclosure` | LG-OFFERED, LG-WAIT, LG-NOTICE, LG-TTFE, LG-RATE-CHG, LG-SECTOR | Views are read-only; schema changes versioned | — |
+| 20 Open Ledger | out (reporting views) | `staffing.rv_offers`, `rv_panel_memberships`, `rv_placements`, `rv_placement_endings`, `rv_rate_changes`, `rv_expected_waits` (§2.2; `35` R-008 replaced `rv_offers_weekly`, `rv_wait_published_vs_realised`, `rv_ending_notice_compliance`, `rv_time_to_first_engagement`, `rv_sector_disclosure`) | LG-OFFERED, LG-WAIT, LG-NOTICE, LG-TTFE, LG-RATE-CHG (LG-SECTOR moves to 13's `labs.rv_engagements`) | Views are read-only; schema changes versioned | — |
 | Cloudflare Turnstile | in | `BotCheck.verify(token)` | M-19, M-18 form tokens | Fail closed with "try again" (no silent accept) | Free, unlimited (`02` row 14) |
 | Cloudflare Workers Rate Limiting + Postgres counters | in | `RateLimiter` | Subscribe, invite lookups, referral sends | Postgres exact counter is authoritative | Included in Workers Paid (`02` row 13) |
-| Cloudflare Cron Triggers, Queues, Workflows | in | job runner port (ADR-0003) | Schedules in §7, ending-notice Workflow | Missed cron re-runs idempotently; Workflow resumes | Included: 250 crons, 1 M queue ops, 500k Workflow steps/month (`02` row 12); this module adds ~20 crons |
+| Cloudflare Cron Triggers, Queues, Workflows | in | job runner port (ADR-0020) | Schedules in §7 as `platform.schedules` rows, `IssueEndingNoticesWorkflow` | Missed slot re-runs idempotently; Workflow resumes | One platform Cron Trigger for all modules (`35` R-140); this module adds ~20 schedule rows, not crons; 1 M queue ops, 500k Workflow steps/month (`02` row 12) |
 | Supabase Postgres | — | — | All tables | — | Free 500 MB; `candidate_features` and `match_candidates` are the largest tables here: estimate ≈ 2 KB per candidate row; prune runs older than 2 years (summaries kept) |
 
 ## 9. Page mapping
@@ -2331,27 +2376,28 @@ Scheduling uses Cloudflare Cron Triggers dispatching to `/api/jobs/:job`; long m
 
 | # | Question | Refs (D-xx, page, C-xx) | Proposed answer | Blocks MVP? |
 |---|---|---|---|---|
-| Q-1 | Which event drives the admission message: `vetting.application.decided` or `staffing.panel_membership.*`? | 03 §3.3/§3.5, E-05, E-14, C7 | 22 sends admission and "in line" messages only from `staffing.panel_membership.admitted` / `waitlisted`; 12's event drives only the E-14 result page. Needs agreement in `12_*` and `22_*` | Yes |
-| Q-2 | Reason-code families this module needs beyond Ops §0.6: `INTAKE/*` (set, publish_wait, forecast_lapsed), `PANEL/*` (admit, waitlist, admit_from_waitlist, leave), `PLACEMENT/*` (start, rate_raise, extend), `MATCH-POLICY/publish`, `MATCH-SKIP/*`, `SIGN/engagement_document`, `REFERRAL/*`, `ENG-END/*` additions (hours_reduced, approve_batch, amend, withdraw, practitioner_request) | Ops §0.6, 18 | Add to `standing.reason_codes` v1 in `18_*` | Yes |
-| Q-3 | If 17's recomputation of wind-down differs from the amount on the notice, which wins? | C2, X8, D-27 | The notice amount is a promise: 17 accrues it, raises an alert, and never accrues less; a higher recomputation is added as a top-up | Yes |
-| Q-4 | May an issued ending notice be withdrawn? | C2, E-40, D-03 | Only with the practitioner's recorded agreement; otherwise it stands and they keep working until the end date | No |
-| Q-5 | New cross-module queries needed: `labs.ListDemandSchedule`, `work.GetWeeklyHoursByField`, `pay.GetReferenceFxRate`, `pay.CalculateWindDown` example mode, `pay.GetRateCard` | 03 §2.6, 13, 15, 17 | Add to `13_*`, `15_*`, `17_*` public surfaces | Yes |
+| Q-1 | Which event drives the admission message: `vetting.application.decided` or `staffing.panel_membership.*`? | 03 §3.3/§3.5, E-05, E-14, C7 | 22 sends admission and "in line" messages only from `staffing.panel_membership.admitted` / `waitlisted`; 12's event drives only the E-14 result page. Needs agreement in `12_*` and `22_*`. **Resolved by `35` R-036** (22 sends S-25.5 and S-25.7 from the membership events). | Yes |
+| Q-2 | Reason-code families this module needs beyond Ops §0.6: `INTAKE/*` (set, publish_wait, forecast_lapsed), `PANEL/*` (admit, waitlist, admit_from_waitlist, leave), `PLACEMENT/*` (start, rate_raise, extend), `MATCH-POLICY/publish`, `MATCH-SKIP/*`, `SIGN/engagement_document`, `REFERRAL/*`, `ENG-END/*` additions (hours_reduced, approve_batch, amend, withdraw, practitioner_request) | Ops §0.6, 18 | Add to `standing.reason_codes` v1 in `18_*`. **Resolved by `35` R-112** (families seeded in `standing.reason_code_families`, including `INTAKE`, `PANEL`, `PLACEMENT`, `MATCH-POLICY`, `MATCH-SKIP`, `SIGN`, `REFERRAL` and the `ENG-END` additions). | Yes |
+| Q-3 | If 17's recomputation of wind-down differs from the amount on the notice, which wins? | C2, X8, D-27 | The notice amount is a promise: 17 accrues it, raises an alert, and never accrues less; a higher recomputation is added as a top-up. **Resolved by `35` R-102** (the notice amount is a floor; top-up and alert when higher; nothing when lower). | Yes |
+| Q-4 | May an issued ending notice be withdrawn? | C2, E-40, D-03 | Only with the practitioner's recorded agreement; otherwise it stands and they keep working until the end date. **Resolved by `35` R-060** (`practitioner_agreement_dr_id` on amended and withdrawn notices). | No |
+| Q-5 | New cross-module queries needed: `labs.ListDemandSchedule`, `work.GetWeeklyHoursByField`, `pay.GetReferenceFxRate`, `pay.CalculateWindDown` example mode, `pay.GetRateCard` | 03 §2.6, 13, 15, 17 | Add to `13_*`, `15_*`, `17_*` public surfaces. **Resolved by `35` R-070** (owners add the queries) and **R-103** (`CalculateWindDown` modes). | Yes |
 | Q-6 | Named-panel shortlist for labs (L-08/L-09) | D-78, C20, D-17 | v1 only, Restricted tier, practitioner consent; shortlist is a preferred factor, never an exclusion or an assignment | No (v1) |
-| Q-7 | Practice-setting attribute for composition targets | L-07, D-46 | Add `practice_setting` to `profile.practitioner_fields` taxonomy (11); until then composition targets are hidden in L-07 | No |
-| Q-8 | Expected-hours basis for wind-down | D-27, E-17, E-40, A-10 | Higher of offer hours and trailing 4-week average (stored as `higher_of`), computed by 17 | Yes |
-| Q-9 | Is wind-down billed to the lab? | D-33, L-03 | Product shows whichever is true; 13 consumes `ending_notice_issued` either way | Yes (13) |
-| Q-10 | Minimum notice days by engagement length; acknowledgement reminder days; hours-reduction threshold; maximum client pause | D-39, D-03, C2 | `C2.notice_days_min` ≥ 7 for engagements > 4 weeks; reminder 3 days; reduction threshold 20%; max pause 10 business days | Yes |
-| Q-11 | Forecast policy: minimum data before a forecast shows; briefs or hours | D-41, E-15, E-19 | Hours internally, shown as "briefs expected" only where brief length is stable; no forecast shown for panels with < 4 weeks of demand history | Yes |
+| Q-7 | Practice-setting attribute for composition targets | L-07, D-46 | Add `practice_setting` to `profile.practitioner_fields` taxonomy (11); until then composition targets are hidden in L-07. **Resolved by `35` R-165** (accepted as proposed). | No |
+| Q-8 | Expected-hours basis for wind-down | D-27, E-17, E-40, A-10 | Higher of offer hours and trailing 4-week average (stored as `higher_of`), computed by 17. **Resolved by `35` R-105** (`higher_of` default stored with the rule version; per-unit hourly equivalent); D-27 may change the rule by version. | Yes |
+| Q-9 | Is wind-down billed to the lab? | D-33, L-03 | Product shows whichever is true; 13 consumes `ending_notice_issued` either way. **Resolved by `35` R-104** (`labs.engagements.wind_down_billing`, default `absorbed`) and **R-094** (13 bills wind-down from `pay.pay_line.accepted`, not from `ending_notice_issued`). | Yes (13) |
+| Q-10 | Minimum notice days by engagement length; acknowledgement reminder days; hours-reduction threshold; maximum client pause | D-39, D-03, C2 | `C2.notice_days_min` ≥ 7 for engagements > 4 weeks; reminder 3 days; reduction threshold 20%; max pause 10 business days. Default adopted per `35` R-166 (D-39, D-03). | Yes |
+| Q-11 | Forecast policy: minimum data before a forecast shows; briefs or hours | D-41, E-15, E-19 | Hours internally, shown as "briefs expected" only where brief length is stable; no forecast shown for panels with < 4 weeks of demand history. Default adopted per `35` R-166 (D-41). | Yes |
 | Q-12 | Owner of pipeline probability weights | D-38 | Finance | No |
-| Q-13 | Referral eligibility, bonus disclosure, cap, and classification fit | D-56, D-17, E-44, M-18 | Standing-based eligibility (no open restriction) plus ≥ 1 accepted brief; exact amount shown to invitees; Legal confirms per jurisdiction before v1 | No (v1) |
+| Q-13 | Referral eligibility, bonus disclosure, cap, and classification fit | D-56, D-17, E-44, M-18 | Standing-based eligibility (no open restriction) plus ≥ 1 accepted brief; exact amount shown to invitees; Legal confirms per jurisdiction before v1. Default adopted per `35` R-166 (D-56). | No (v1) |
 | Q-14 | "Show me everything" below the private minimum | D-69, E-04, E-16 | Board reveal only; offers below the minimum still need an ops override reason | No |
-| Q-15 | Client name at offer stage under NDA | D-74, C13, E-17 | Sector only by default; `client_name` in terms only when the contract allows | Yes |
+| Q-15 | Client name at offer stage under NDA | D-74, C13, E-17 | Sector only by default; `client_name` in terms only when the contract allows. Default adopted per `35` R-166 (D-74). | Yes |
 | Q-16 | Tier order and idle floor: should "waiting for work" outrank lab-preferred requirements? | C7, D-69, L-07 | Keep preferred band first, idle second, plus a 25% idle floor; review after the first quarter with parity and override metrics | No |
-| Q-17 | Events consumed beyond `03` §3.5's list (`vetting.qualification_result.issued`, `vetting.jurisdiction.eligibility_changed`, `labs.engagement.rate_raised`, `labs.engagement_notice.issued`, `labs.project.resumed`, `labs.project.phase_changed`, `profile.credential.*`, `profile.identity_verification.passed`, `quality.referee.qualified`, `quality.submission.accepted`, `quality.pilot.decided`, `standing.appeal.decided`, `record.level.changed`, `ops.protected.opted_in`, `iam.user.created`, `iam.mfa_factor.enrolled`, `iam.account_deletion.completed`, `comms.message.bounced/complained`) and events published beyond it (§5.3) | 03 §3.5 | Update `03` §3.5 and `31_*` consumer matrix | No |
-| Q-18 | `ending_notices` "scope" moved to a batch table; `03` lists only `ending_notices` | 03 §3.5 | Accept `ending_notice_batches` as a new entity in `03` | No |
-| Q-19 | Rival-lab neutrality rule | L-07 open question, C13 | Default G13 rule only (same task family, same sector, concurrent); no historical exclusions | No |
-| Q-20 | Paid standby during a client pause | A-07, C2 | Finance/Legal; until decided, W-07 states "Waiting time isn't paid on this engagement" | No |
-| Q-21 | Cross-schema foreign keys (Assumption A1) | `00` §2, `03` §6.5 | Allowed for integrity, never for reads; confirm in `00` | No |
-| Q-22 | Reference-code prefixes `OF-` and `EN-` and typed prefixes in §2 | `00` §3.2, §3.3 | Register in `00` | No |
+| Q-17 | Events consumed beyond `03` §3.5's list (`vetting.qualification_result.issued`, `vetting.jurisdiction.eligibility_changed`, `labs.engagement.rate_raised`, `labs.engagement_notice.issued`, `labs.project.resumed`, `labs.project.phase_changed`, `profile.credential.*`, `profile.identity_verification.passed`, `quality.referee.qualified`, `quality.submission.accepted`, `quality.pilot.decided`, `standing.appeal.decided`, `record.level.changed`, `ops.protected.opted_in`, `iam.user.created`, `iam.mfa_factor.enrolled`, `iam.account_deletion.completed`, `comms.message.bounced/complained`) and events published beyond it (§5.3) | 03 §3.5 | Update `03` §3.5 and `31_*` consumer matrix. **Resolved by `35` R-031** (`31` §3 registry, generated from code) and **R-032** (consumer §5.4 is normative); `03` is regenerated under R-024. | No |
+| Q-18 | `ending_notices` "scope" moved to a batch table; `03` lists only `ending_notices` | 03 §3.5 | Accept `ending_notice_batches` as a new entity in `03`. **Resolved by `35` R-024** (`staffing.ending_notice_batches` accepted into `03`). | No |
+| Q-19 | Rival-lab neutrality rule | L-07 open question, C13 | Default G13 rule only (same task family, same sector, concurrent); no historical exclusions. **Resolved by `35` R-165** (default G13 rule only). | No |
+| Q-20 | Paid standby during a client pause | A-07, C2 | Finance/Legal; until decided, W-07 states "Waiting time isn't paid on this engagement". Default adopted per `35` R-166 (D-35). | No |
+| Q-21 | Cross-schema foreign keys (Assumption A1) | `00` §2, `03` §6.5 | Allowed for integrity, never for reads; confirm in `00`. **Resolved by `35` R-021:** no cross-module-schema FKs; plain `uuid` references validated through the owner's query; kernel FKs allowed (A1 updated) | No |
+| Q-22 | Reference-code prefixes `OF-` and `EN-` and typed prefixes in §2 | `00` §3.2, §3.3 | Register in `00`. **Resolved by `35` R-018** (registered in `00` §3.2 and §3.3). | No |
 | Q-23 | Does LG-TTFE start at application or admission, and do waitlisted days count? | LG-TTFE, M-20 | Starts at application submission (12) and includes waitlist time, so waiting is visible | No |
-| Q-24 | Capacity waitlist when 12's rule proposes and a human confirms (D-47) vs 14 converting an admit at capacity automatically | D-47, C8 | Conversion is favourable-neutral (admitted to the line, not declined) and carries the decider's DR as causation; confirm with Ops | No |
+| Q-24 | Capacity waitlist when 12's rule proposes and a human confirms (D-47) vs 14 converting an admit at capacity automatically | D-47, C8 | Conversion is favourable-neutral (admitted to the line, not declined) and carries the decider's DR as causation; confirm with Ops. **Resolved by `35` R-098** (one DR for a straight admit; `PANEL/waitlist` with `related_dr_id` only on a capacity race). | No |
+| Q-25 | Under `35` R-032 and R-034, 22 links from 14 events without a catalogue type were struck: `staffing.panel_membership.left`, `staffing.waitlist.notified` (the M-19 "one email when briefs open" message), `staffing.offer.withdrawn`, `staffing.placement.extended`, `staffing.referral.attributed`, `.qualified`, `.not_eligible` (v1) | `35` R-034, `22` catalogue, M-19, E-17, E-23, E-44 | Raised for the next integration round (new conflict, not decided here): 22 adds types with these events in `trigger_events`, or the pages stop promising the messages. M-19's opening email is the MVP-relevant one | Yes (M-19 copy) |

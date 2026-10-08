@@ -4,8 +4,8 @@
 
 | | |
 |---|---|
-| Depends on (upstream) | Supabase Auth (CF: users, sessions, MFA factors, OTP, OAuth, SAML SSO); lab identity providers through Supabase SSO (ACL); 26 Platform (SK: outbox, `RecordAudit`, `RegisterUpload`, `IssueSignedUrl`, idempotency keys, config parameters); 17 Pay (C/S, sync query `pay.GetPayOwed`); 18 Standing (PL `standing.status.changed`, query `standing.GetStandingStatus`, kernel `RecordDecision`); 13 Labs (PL `labs.lab_org.created`, queries for org and project scope); 11 Profile (PL `profile.practitioner.created`); 22 Communications (query `comms.PreviewTemplate` to render auth emails; event-driven notices); 25 Ops (PL `ops.protective_lock.applied`) |
-| Depended on by (downstream) | Every module (OHS: `GetActorContext`, `CheckPermission`, the RLS helpers in `app`); 11 (`iam.user.created`, `iam.account_deletion.completed`); 17 (`iam.account_deletion.scheduled`); 18 (`ListEligibleStaff` for conflict-checked assignment); 19, 22, 24 (`iam.data_export.ready`), 25 (`iam.break_glass.invoked`), 26 (audit mirror to L-19) |
+| Depends on (upstream) | Supabase Auth (CF: users, sessions, MFA factors, OTP, OAuth, SAML SSO); lab identity providers through Supabase SSO (ACL); 26 Platform (SK: outbox, `RecordAudit`, `RegisterUpload`, `IssueSignedUrl`, idempotency keys, config parameters); 17 Pay (C/S, sync query `pay.GetPayOwed`); 18 Standing (PL `standing.status.changed`, query `standing.GetStandingStatus`, kernel `RecordDecision`); 13 Labs (PL `labs.lab_org.created`, queries for org and project scope); 11 Profile (PL `profile.practitioner.created`); 22 Communications (query `comms.PreviewTemplate` to render auth emails; event-driven notices); 25 Ops (PL `ops.protective_lock.applied`, `.reviewed`, `.released`, per `35` R-043); 17 Pay also PL `pay.payout_method.changed` (E-50 security event); 22 also PL `comms.message.bounced` (R-049) |
+| Depended on by (downstream) | Every module (OHS: `GetActorContext`, `CheckPermission`, `RequireRecentMfa`, the RLS helpers in `app`); 11 (`iam.user.created`); every registered eraser (`iam.account_deletion.completed`, R-123); 18, 16, 19 (`GetReportingLine`, `ListDeclaredConflicts`, R-085); 24 (`FindUserByContactHash`, R-070); 17 (`iam.account_deletion.scheduled`); 18 (`ListEligibleStaff` for conflict-checked assignment); 19, 22, 24 (`iam.data_export.ready`), 25 (`iam.break_glass.invoked`), 26 (audit mirror to L-19) |
 | Commitments enforced | C5 no account closed with pay owed (closure guard, X7) · C15 minimum PII, data export, deletion schedule · C16 least-privilege, time-bound, client-scoped staff access visible to the lab; MFA on client-data roles · C4 limited-access shell keeps Pay, Standing, Help and Data reachable under restriction (D-04) · C1 (supporting) re-authentication in place so no work or Work log time is lost (S-10) |
 | Blueprint pages | Primary: S-01, S-02, S-03, S-04, S-05, S-10, E-09, E-49, E-50, E-51, L-17, L-21, A-29 · Contributes: every authenticated page (actor context), E-05 (phone step), E-15 (deletion-scheduled banner), L-03 (guest signer access), L-19 (staff-access slice), L-20 (MFA policy line), A-01 (grants expiring), D-66 candidates "Settings index" and "Limited-access shell" |
 | Decisions referenced | D-04, D-08, D-12, D-13, D-14, D-19, D-21, D-23, D-29, D-49, D-52, D-66, D-73, D-82 |
@@ -21,15 +21,16 @@ It owns *access*, not professional identity: names, credentials and pseudonyms b
 - Passwordless sign-in through Supabase Auth: one "Continue" entry, link plus 6-digit code in the same email, Google OAuth, SAML/OIDC SSO for labs (paid trigger), passkeys in v1 (S-01–S-03, D-12).
 - First-sign-in user creation (the account exists only once a link or code is verified, S-01 "no orphan accounts", D-13 default).
 - Enumeration-safe responses and per-email, per-IP and per-account throttles with absolute retry times (S-01, S-02, S-04).
-- MFA enrolment, challenge and single-use recovery codes; policy-driven required MFA (all staff; lab Admin, Signer, Security reviewer and content roles; practitioners on Restricted-tier engagements; D-12).
+- MFA enrolment, challenge and single-use recovery codes; policy-driven required MFA per `35` R-080 (all staff roles; `lab_admin`, `lab_signer`, `lab_security_reviewer`, `lab_project_manager`, `lab_engineer`, `lab_researcher`, `lab_auditor`; `lab_guest` only when granted `content:read`; `lab_finance` nudged, not required; practitioners required on Restricted-tier engagements and for Referees, nudged otherwise; D-12 may widen, never narrow below this).
 - Session contexts: one actor kind per host session, idle and absolute expiry per policy, immediate revocation, new-device detection, "Sign out everywhere else" (E-50, S-10).
 - Contact points: verified emails and phones with separate message consents; phone is never an authentication factor (E-09, D-52).
 - Lab memberships, invitations (including time-limited guest signers for L-03), built-in roles and their permission matrix, last-admin protection, SSO connections with domain verification and enforcement, org access policy (L-21).
 - Staff members, access requests, two-person grants above "read", expiry, revocation, break-glass with 24 h post-hoc review, quarterly access reviews, and the client-visible slice of staff access (A-29, L-19 mirror).
 - Lab API keys: scopes, project restriction, mandatory expiry, IP allowlist, one-time display, rotation, revocation, last use (L-17, v1).
-- Account closure: blockers check (pay owed via `pay.GetPayOwed`, active engagements), cooling-off (D-23), cancellation, execution and the `iam.account_deletion.completed` fan-out (E-51).
-- Data export: the 48-hour E-49 promise, assembled from every module's exporter, 7-day link, recent re-authentication to download.
-- RLS helper functions in schema `app` that read IAM tables (`app.actor_kind`, `app.has_lab_permission`, `app.staff_can`) and the Supabase custom-access-token hook.
+- Account closure: blockers check (pay owed via `pay.GetPayOwed`, active engagements), cooling-off (D-23), cancellation, execution, the `iam.account_deletion.completed` fan-out to the code-declared **eraser registry** and erasure confirmation from per-module deletion receipts (E-51, `35` R-123).
+- Data export: the 48-hour E-49 promise, assembled from the code-declared **exporter registry** (every module holding practitioner data, `35` R-125), 7-day link, recent step-up to download (`iam.RequireRecentMfa`, R-081).
+- Auth throttles only (sign-in, OTP, MFA, recovery); every other rate limit is a 26 policy behind `RateLimitPort` and the kernel command `CheckRateLimit` (`35` R-088).
+- The IAM reads behind the RLS helper functions in schema `app` (`app.actor_kind`, `app.has_lab_permission`, `app.staff_can`; the helpers are owned and migrated by 26 per `35` R-086) and the Supabase custom-access-token hook.
 
 ### 1.2 Out of scope
 
@@ -46,11 +47,11 @@ It owns *access*, not professional identity: names, credentials and pseudonyms b
 
 | Commitment | Hard control in this module | Test name | Ledger metric |
 |---|---|---|---|
-| C5 Paid in Full | `ScheduleAccountDeletion` and `ExecuteAccountDeletion` call `pay.GetPayOwed` inside the command; any owed amount > 0 sets status `blocked`; a failed or timed-out query also blocks (fail closed, AP11). No other code path sets `status = 'executing'` | `iam_closure_blocked_while_pay_owed`, `iam_closure_fails_closed_when_pay_unknown`, `iam_execute_rechecks_pay_owed` | Proposed `LG-CLOSED-OWED` "accounts closed with pay outstanding" (target 0; playbook proof table) — to be defined in A-26 |
-| C15 Your Data Stays Yours | Sign-up collects an email only; phone is optional unless a stated requirement exists and is never an auth factor; `RequestDataExport` starts a 48 h `due_at`; deletion runs after the cooling-off and writes a deletion receipt; logs and events carry typed IDs only | `iam_signup_collects_email_only`, `iam_phone_not_auth_factor`, `iam_export_due_within_48h`, `iam_deletion_writes_receipt` | Internal: export on-time rate (A-26 candidate) |
-| C16 Referee Standard (labs) | Every `access_grants` row has `expires_at` ≤ `starts_at + iam.staff_grant_max_days`; client and field scope required; grants above `read` need a second approver who differs from granter and grantee; staff RLS requires `aal2`; every grant, revoke, break-glass and PII reveal writes an audit row with `client_visible = true` for the scoped tenants (L-19) | `iam_grant_requires_expiry`, `iam_grant_above_read_requires_two_people`, `iam_staff_rls_requires_aal2`, `iam_grant_mirrors_to_client_audit` | — (L-19 justification coverage, target 100%) |
-| C4 Good Standing (D-04) | The limited-access shell is a route allowlist evaluated from `users.status = 'limited'`; Pay, Standing, Help, Data and Delete routes are always on the allowlist and the list is a constant, not a flag | `iam_limited_shell_keeps_pay_and_standing` | — |
-| C1 Whole-Time Pay (supporting, S-10) | Session expiry never clears server state; re-authentication returns to the same route with `next` preserved; the pre-expiry warning offers extension | `iam_reauth_preserves_next` | — |
+| C5 Paid in Full | `ScheduleAccountDeletion` and `ExecuteAccountDeletion` call `pay.GetPayOwed` inside the command; any owed amount > 0 sets status `blocked`; a failed or timed-out query also blocks (fail closed, AP11). No other code path sets `status = 'executing'` | `iam.closure_blocked_while_pay_owed`, `iam.closure_fails_closed_when_pay_unknown`, `iam.execute_rechecks_pay_owed` | Proposed `LG-CLOSED-OWED` "accounts closed with pay outstanding" (target 0; playbook proof table) — to be defined in A-26 |
+| C15 Your Data Stays Yours | Sign-up collects an email only; phone is optional unless a stated requirement exists and is never an auth factor; `RequestDataExport` starts a 48 h `due_at`; deletion runs after the cooling-off, checks `platform.IsUnderLegalHold`, writes a deletion receipt, and the closure reaches `closed` only when every registered eraser has a receipt (R-122, R-123); logs and events carry typed IDs only | `iam.signup_collects_email_only`, `iam.phone_not_auth_factor`, `iam.export_due_within_48h`, `iam.deletion_writes_receipt` | Internal: export on-time rate (A-26 candidate) |
+| C16 Referee Standard (labs) | Every `access_grants` row has `expires_at` ≤ `starts_at + iam.staff_grant_max_days`; client and field scope required; grants above `read` need a second approver who differs from granter and grantee; staff RLS requires `aal2`; every grant, revoke, break-glass and PII reveal writes an audit row with `client_visibility = 'visible'` for the scoped tenants (L-19; `35` R-003) | `iam.grant_requires_expiry`, `iam.grant_above_read_requires_two_people`, `iam.staff_rls_requires_aal2`, `iam.grant_mirrors_to_client_audit` | — (L-19 justification coverage, target 100%) |
+| C4 Good Standing (D-04) | The limited-access shell is a route allowlist evaluated from `users.status = 'limited'`; Pay, Standing, Help, Data and Delete routes are always on the allowlist and the list is a constant, not a flag | `iam.limited_shell_keeps_pay_and_standing` | — |
+| C1 Whole-Time Pay (supporting, S-10) | Session expiry never clears server state; re-authentication returns to the same route with `next` preserved; the pre-expiry warning offers extension | `iam.reauth_preserves_next` | — |
 
 ## 2. Entities
 
@@ -87,6 +88,7 @@ erDiagram
     text phone_channel "sms whatsapp"
     boolean is_primary
     text status "unverified verified removed erased"
+    boolean is_bouncing "set from comms bounce"
     timestamptz verified_at
     timestamptz consent_security_messages_at
     timestamptz consent_alerts_at
@@ -123,7 +125,7 @@ erDiagram
   ACCOUNT_CLOSURES {
     uuid id PK
     uuid user_id FK
-    text status "blocked scheduled executing completed cancelled"
+    text status "blocked scheduled executing erasing closed cancelled"
     timestamptz cooling_off_ends_at
     jsonb blockers
     uuid deletion_receipt_id FK "platform deletion receipt"
@@ -226,12 +228,14 @@ erDiagram
   ACCESS_GRANTS ||--o| ACCESS_GRANTS : "supersedes"
   ACCESS_REVIEWS ||--|{ ACCESS_REVIEW_ITEMS : "covers"
   ACCESS_GRANTS ||--o{ ACCESS_REVIEW_ITEMS : "reviewed in"
+  USERS ||--o{ CONFLICT_DECLARATIONS : "declares"
   STAFF_MEMBERS {
     uuid id PK
     uuid user_id FK, UK
     text display_name "pii direct, shown to labs in L-19"
     text team
     boolean is_external
+    text github_login UK "nullable"
     uuid_arr field_ids "profile fields"
     text status "active suspended offboarded"
   }
@@ -280,11 +284,20 @@ erDiagram
     uuid reviewer_staff_member_id FK
     text outcome "pending confirmed revoked lapsed"
   }
+  CONFLICT_DECLARATIONS {
+    uuid id PK
+    uuid user_id FK "declarer"
+    text subject_type "user practitioner lab_org"
+    uuid subject_id
+    text kind "personal financial employment other"
+    timestamptz recorded_at
+    timestamptz ended_at
+  }
 ```
 
 ### 2.2 Tables
 
-Typed prefixes added to the registry in `00_conventions.md` §3.2 by this module: `cpt` contact point, `ses` session context, `lmb` lab membership, `inv` lab invitation, `sso` SSO connection, `stf` staff member, `acq` access request, `grt` access grant, `acr` access review, `key` API key, `cls` account closure, `dex` data export request. (`usr` is already registered.)
+Typed prefixes added to the registry in `00_conventions.md` §3.2 by this module: `cpt` contact point, `ses` session context, `lmb` lab membership, `inv` lab invitation, `sso` SSO connection, `stf` staff member, `acq` access request, `grt` access grant, `acr` access review, `key` API key, `cls` account closure, `dex` data export request, `cfd` conflict declaration. (`usr` is already registered; registration in `00` §3.2 per `35` R-018.)
 
 Common audit columns on mutable tables (`created_at`, `created_by`, `updated_at`, `updated_by`, `lock_version`) and on append-only tables (`recorded_at`, `recorded_by`) are listed once per table as "audit columns" and follow `00_conventions.md` §6.
 
@@ -306,6 +319,8 @@ The access-side mirror of `auth.users`, one row per person who has completed a s
 | first_signed_in_at | timestamptz | no | | |
 | last_signed_in_at | timestamptz | no | | Throttled update (once per session) |
 | mfa_enrolled_at | timestamptz | yes | | Mirror of first verified Supabase factor; null when no factor |
+| protective_lock_id | uuid | yes | | Set on `ops.protective_lock.applied`, cleared on `ops.protective_lock.released` (`35` R-043); while set, `CompleteSignIn` refuses new `app` sessions |
+| lock_recovery_requirements | jsonb | yes | | Set on `ops.protective_lock.reviewed` (e.g. `{mfa_reenrol: true, reverify_contact_points: true}`); checked by `CompleteSignIn` after release and cleared when met |
 | deleted_at | timestamptz | yes | check (`(status = 'deleted') = (deleted_at is not null)`) | |
 | audit columns | | | | |
 
@@ -329,6 +344,8 @@ Verified ways to reach a user. Class: mutable aggregate. Scope: owner + staff (m
 | verified_via | text | yes | check in (`magic_link`,`email_code`,`google_oauth`,`sso`,`sms_code`,`whatsapp_code`) | |
 | consent_security_messages_at | timestamptz | yes | | E-09 consent 1 (required for recovery use); null = not given |
 | consent_alerts_at | timestamptz | yes | | E-09 consent 2 (briefs and offers); 22 reads it via `GetContactPointConsents` |
+| is_bouncing | boolean | no | default false | Set by `onMessageBounced` on `comms.message.bounced` (`35` R-049); cleared when the contact point is re-verified; E-50 shows "We can't reach this address" |
+| bouncing_since | timestamptz | yes | check (`is_bouncing or bouncing_since is null`) | |
 | removed_at | timestamptz | yes | | |
 | audit columns | | | | |
 
@@ -396,7 +413,7 @@ Indexes: `uq_mfa_recovery_codes__user_id__code_sha256`; `ix_mfa_recovery_codes__
 
 #### iam.auth_throttles
 
-Exact per-key attempt counters that back the edge rate limit (02 row 13). Class: ephemeral. Scope: system only. Retention: purged hourly once `window_started_at + window` and `locked_until` have passed.
+Exact per-key attempt counters for **auth throttles only** (sign-in, OTP, MFA, recovery, phone codes); every other rate limit in the product is a 26 policy behind `RateLimitPort` and the kernel command `platform.CheckRateLimit` (`35` R-088). Class: ephemeral. Scope: system only. Retention: purged hourly once `window_started_at + window` and `locked_until` have passed.
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -482,7 +499,7 @@ Built-in lab role matrix (L-21; other modules may add permissions to these roles
 | `audit:export` | ✓ | — | — | — | ✓ | — | — | — | ✓ |
 | `security:read` (L-20) | ✓ | ✓ | — | ✓ | ✓ | — | — | — | ✓ |
 | `api_keys:configure` | ✓ | — | — | ✓ | — | — | — | — | — |
-| requires_mfa | yes | no | yes (content) | no | yes | no | yes | no | yes |
+| requires_mfa (`35` R-080) | yes | yes | yes | yes | yes | nudged (no) | yes | only when granted `content:read` | yes |
 
 API key scopes are permissions with `actor_kind = 'api_key'`: `items:write`, `deliveries:read`, `quality:read`, `standards:read` (L-17).
 
@@ -497,7 +514,7 @@ Per-tenant sign-in policy (L-21 SSO and provisioning card). Class: mutable aggre
 | id | uuid | no | PK, default `app.uuid_v7()` | |
 | lab_org_id | uuid | no | unique; FK `labs.lab_orgs(id)` | |
 | allow_email_link | boolean | no | default true | Turned off automatically for non-guests when SSO is enforced |
-| allow_google | boolean | no | default false | S-01 open question 3; default off for labs |
+| allow_google | boolean | no | default false | Off by default for labs (`35` R-084; D-12 owns the value) |
 | mfa_required_all | boolean | no | default false | When true, every member role behaves as `requires_mfa` |
 | session_max_hours | int | yes | check (`session_max_hours between 1 and 720`) | Null → `iam.lab_session_max_hours` |
 | guest_max_days | int | yes | check (`guest_max_days between 1 and 90`) | Null → `iam.guest_membership_max_days` |
@@ -605,7 +622,8 @@ People acting for Pantheons AI, including contracted external reviewers and the 
 | user_id | uuid | no | unique; FK `iam.users(id)` | |
 | display_name | text | no | check (`char_length(display_name) <= 120`) | **pii:direct**; shown to labs in L-19 for staff access to their data (by design) |
 | team | text | no | check in (`vetting`,`supply`,`delivery`,`qa`,`finance`,`trust_safety`,`welfare`,`appeals`,`data`,`comms`,`legal`,`security`,`support`,`advocacy`,`content`,`external`) | Used by "approver from a different team" rules (Ops §0.5) |
-| is_external | boolean | no | default false | Independent reviewer or auditor |
+| is_external | boolean | no | default false | Independent reviewer, auditor or external contracted approver (`appeals_reviewer`, `finance_approver`, QA/Standards approver, Advocate) with scoped grants and MFA (`35` R-087) |
+| github_login | text | yes | unique | GitHub account that approves MDX content pull requests; 23's content sync rejects approvers with no mapped staff member, so the DR has a staff actor (`35` R-089) |
 | external_affiliation | text | yes | | e.g. "Contracted independent reviewer"; pii:indirect |
 | field_ids | uuid[] | no | default `'{}'` | Field qualifications (references `profile.fields`; validated through `profile.GetTaxonomy`) |
 | manager_staff_member_id | uuid | yes | FK `iam.staff_members(id)` | Quarterly review owner |
@@ -614,7 +632,7 @@ People acting for Pantheons AI, including contracted external reviewers and the 
 | ended_on | date | yes | | |
 | audit columns | | | | |
 
-Indexes: `uq_staff_members__user_id`; `ix_staff_members__status`.
+Indexes: `uq_staff_members__user_id`; `uq_staff_members__github_login` (partial, `github_login is not null`); `ix_staff_members__status`.
 
 #### iam.access_requests
 
@@ -723,6 +741,24 @@ Quarterly access review (A-29 Reviews tab; 01 §3.1 "quarterly access review com
 
 Index: `uq_access_review_items__access_review_id__access_grant_id`.
 
+#### iam.conflict_declarations
+
+**Append-only.** A person's own declaration of a relationship that must exclude them from decisions (Ops §0.5): a staff member, Panel Lead or Referee declares a personal, financial or employment link with another user, a practitioner or a lab org. Ending a declaration is a new row with `ends_declaration_id`. Source of `iam.ListDeclaredConflicts`, which 18 (`ComputeConflictExclusions`), 16 and 19 call (`35` R-085, R-070). Class: append-only ledger. Scope: owner + staff with `staff_access:read`. Retention: `staff_record` (7 years after the declarer's staff record or account ends).
+
+| Column | Type | Null | Constraint | Notes |
+|---|---|---|---|---|
+| id | uuid | no | PK, default `app.uuid_v7()` | `cfd` |
+| user_id | uuid | no | FK `iam.users(id)` | Declarer |
+| subject_type | text | no | check in (`user`,`practitioner`,`lab_org`) | |
+| subject_id | uuid | no | | Plain `uuid`, validated through the owner's query at command time (`35` R-021) |
+| kind | text | no | check in (`personal`,`financial`,`employment`,`other`) | |
+| note | text | yes | check (`char_length(note) <= 500`) | **pii:indirect**; never shown to the subject |
+| ends_declaration_id | uuid | yes | FK `iam.conflict_declarations(id)` | Set on the row that ends an earlier declaration |
+| recorded_at | timestamptz | no | default `now()` | |
+| recorded_by | uuid | no | | |
+
+Indexes: `ix_conflict_declarations__user_id`; `ix_conflict_declarations__subject_type__subject_id`. Trigger: `conflict_declarations__append_only` (`platform.forbid_mutation()`).
+
 #### iam.api_keys · iam.api_key_projects
 
 Lab API credentials (L-17, v1; schema shipped at MVP so `ActorKind = 'api_key'` is real from day one). Class: mutable aggregate. Scope: tenant. Retention: 2 years after revocation or expiry (audit).
@@ -771,22 +807,24 @@ Scheduled deletions with cooling-off and blockers (E-51). Class: mutable aggrega
 | id | uuid | no | PK, default `app.uuid_v7()` | `cls` |
 | user_id | uuid | no | FK `iam.users(id)` | |
 | practitioner_id | uuid | yes | | Set when the user holds the practitioner actor kind |
-| status | text | no | check in (`blocked`,`scheduled`,`executing`,`completed`,`cancelled`) | |
+| status | text | no | check in (`blocked`,`scheduled`,`executing`,`erasing`,`closed`,`cancelled`) | `erasing`: IAM has executed the deletion and the eraser fan-out is running; `closed`: every registered eraser has a deletion receipt (`35` R-123; replaces `completed`) |
 | requested_at | timestamptz | no | | |
 | cooling_off_ends_at | timestamptz | no | | `requested_at + C5/C15 parameter iam.deletion_cooling_off_days` (D-23) |
-| blockers | jsonb | no | default `'[]'` | `[{kind: 'pay_owed', amount: {amount_minor, currency}, expected_on}, {kind: 'active_engagement', count}]`; zod schema `ClosureBlockersV1` |
+| blockers | jsonb | no | default `'[]'` | `[{kind: 'pay_owed', amount: {amount_minor, currency}, expected_on}, {kind: 'pay_held', amount, account_review_ref, review_by}, {kind: 'pay_unknown'}, {kind: 'active_engagement', count}]`; zod schema `ClosureBlockersV1` (`pay_held` per `35` R-114) |
 | blockers_schema_version | int | no | default 1 | |
 | last_checked_at | timestamptz | no | | Last `pay.GetPayOwed` and placement check |
 | reason_choice | text | yes | check in (`not_enough_work`,`pay`,`found_other_work`,`privacy`,`experience`,`other`) | Optional (E-51 "never delays deletion") |
 | reason_text | text | yes | check (`char_length(reason_text) <= 2000`) | **pii:indirect**; nulled at completion |
 | executed_at | timestamptz | yes | | |
-| completed_at | timestamptz | yes | | |
-| deletion_receipt_id | uuid | yes | | `platform.deletion_receipts(id)`; its `ref` is shown on the signed-out confirmation page |
+| erasing_at | timestamptz | yes | | Set by `CompleteAccountDeletion` |
+| closed_at | timestamptz | yes | | Set by `iam.confirm_account_erasures` when every registered eraser has a receipt |
+| erasure_alerted_at | timestamptz | yes | | Set when receipts are still missing after `iam.erasure_confirmation_alert_hours` |
+| deletion_receipt_id | uuid | yes | | `platform.deletion_receipts(id)` of IAM's own receipt; its `ref` is shown on the signed-out confirmation page with the per-category receipts of every eraser (`platform.deletion_receipts` by `closure_id`) |
 | cancelled_at | timestamptz | yes | | |
 | cancelled_by | text | yes | check in (`user`,`staff`) | |
 | audit columns | | | | |
 
-Indexes: `uq_account_closures__user_id__open` unique (`user_id`) where `status in ('blocked','scheduled','executing')`; `ix_account_closures__status__cooling_off_ends_at`.
+Indexes: `uq_account_closures__user_id__open` unique (`user_id`) where `status in ('blocked','scheduled','executing')`; `ix_account_closures__status__cooling_off_ends_at`; `ix_account_closures__erasing` where `status = 'erasing'`.
 
 #### iam.data_export_requests
 
@@ -816,12 +854,13 @@ Indexes: `uq_data_export_requests__user_id__open` unique (`user_id`) where `stat
 
 | Function | Reads | Behaviour |
 |---|---|---|
-| `app.actor_kind()` | JWT claim + `iam.session_contexts` | Returns the claim, **or `anonymous` when the session context is revoked or past `absolute_expires_at`**. This makes revocation immediate for browser-side PostgREST and Realtime reads, not only for server requests (amends the behaviour described in `00` §5.3; see §11 Q-10-3) |
-| `app.has_lab_permission(lab_org_id, permission)` | memberships, roles, policies; for API keys `iam.api_keys` | Lab member: active membership in that org with a role granting the permission, project scope satisfied when a project is in context (`request.project_id` setting), not past `expires_at`, and `aal2` when the role or org policy requires MFA. API key: key active, unexpired, scope includes the permission |
+| `app.actor_kind()` | JWT claim + `iam.session_contexts` | Returns the claim, **or `anonymous` when the session context is revoked or past `absolute_expires_at`**. This makes revocation immediate for Realtime private-channel authorisation as well as for server requests (browsers have no PostgREST access, `35` R-071; `00` §5.3 amended per R-075; §11 Q-10-3 resolved) |
+| `app.has_lab_permission(lab_org_id, permission, project_id default null)` | memberships, roles, policies; for API keys `iam.api_keys` | Lab member: active membership in that org with a role granting the permission, project scope satisfied for `project_id` when given, else when a project is in context (`request.project_id` setting); replaces `app.lab_project_in_scope` (`35` R-086), not past `expires_at`, and `aal2` when the role or org policy requires MFA. API key: key active, unexpired, scope includes the permission |
 | `app.staff_can(permission, lab_org_id, field_id)` | `iam.access_grants`, revocations, roles | Actor kind `staff`, session `aal2`, staff member `active`, an active grant whose role includes the permission and whose client and field scopes cover the arguments |
-| `iam.custom_access_token_hook(event jsonb)` | `iam.session_contexts` | Supabase Auth hook: adds `actor_kind`, `practitioner_id` (via `app.practitioner_id_for_user`, owned by 11) and keeps `session_id`; never adds roles or grants (`00` §5.1) |
+| `iam.custom_access_token_hook(event jsonb)` | `iam.session_contexts` | Supabase Auth hook: adds `actor_kind`, `practitioner_id` (via `app.practitioner_id_for_user`, reading 11's table, `35` R-086) and keeps `session_id`; never adds roles or grants (`00` §5.1) |
+| `app.staff_member_id()` | `iam.staff_members` | Maps `app.uid()` to the active staff member |
 
-All are `stable`, `security definer`, `set search_path = ''`, and are wrapped in `(select …)` inside policies.
+All are `stable`, `security definer`, `set search_path = ''`, and are wrapped in `(select …)` inside policies. Per `35` R-086 every `app.*` helper is owned and migrated by 26 in one namespace with one test suite; this table specifies the IAM tables each one reads, and 10 owns those semantics.
 
 ## 3. State machines
 
@@ -847,7 +886,7 @@ stateDiagram-v2
 | limited | active | `standing.status.changed` | No active account-scope restriction | Clear `access_limited_at` |
 | active, limited | deletion_scheduled | `ScheduleAccountDeletion` | Closure created in status `scheduled` (§3.11) | Derived by trigger from the closure |
 | deletion_scheduled | active or limited | `CancelAccountDeletion` | Before `cooling_off_ends_at`, or while blocked | Derived; emit `iam.account_deletion.cancelled` |
-| deletion_scheduled | deleted | `ExecuteAccountDeletion` | Closure `executing` and `pay.GetPayOwed = 0` re-checked in the same command | Erase contact values, revoke sessions, delete the Supabase user via `AuthAdminPort`, set `deleted_at`; DR `ACCOUNT/delete_on_request`; emit `iam.account_deletion.completed` |
+| deletion_scheduled | deleted | `ExecuteAccountDeletion` | Closure `executing`, `pay.GetPayOwed = 0` re-checked in the same command, and `platform.IsUnderLegalHold(practitioner)` checked before erasing (held IAM rows are deferred with a `held` receipt, `35` R-122) | Erase contact values, revoke sessions, delete the Supabase user via `AuthAdminPort` (after commit), set `deleted_at`; DR `ACCOUNT/delete_on_request`; emit `iam.account_deletion.completed` (fan-out to the eraser registry begins, R-123) |
 
 ### 3.2 contact_points
 
@@ -888,8 +927,8 @@ States here are derived (`actor_kind = 'pending'`; `revoked_at`; expiry columns)
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| pending | live | `CompleteSignIn` | Host `ops`: active `staff_members` row and Cloudflare Access assertion present; host `labs`: at least one active membership or a pending invitation token; host `app`: any user | Set `actor_kind`, `lab_org_id`, expiries; force token refresh so claims carry the actor kind; new-device check; audit `login` (client-visible for lab sessions) |
-| live | revoked | `RevokeSession`, `RevokeOtherSessions`, `ReportUnrecognisedSignIn`, `SuspendLabMember`, `RevokeStaffAccess` (when no grant remains), `ops.protective_lock.applied`, `ExecuteAccountDeletion` | — | Set `revoked_at`, `revoked_reason`; call `AuthAdminPort.signOut(session)` after commit; audit |
+| pending | live | `CompleteSignIn` | Host `ops`: active `staff_members` row and a **verified** Cloudflare Access JWT (`Cf-Access-Jwt-Assertion` signature against the team JWKS, audience, issuer, expiry) whose email is bound to that staff user (`35` R-082); host `labs`: at least one active membership or a pending invitation token; host `app`: any user | Set `actor_kind`, `lab_org_id`, expiries; force token refresh so claims carry the actor kind; new-device check; audit `login` (client-visible for lab sessions) |
+| live | revoked | `RevokeSession`, `RevokeOtherSessions`, `ReportUnrecognisedSignIn`, `SuspendLabMember`, `RevokeStaffAccess` (when no grant remains), `ops.protective_lock.applied`, `ExecuteAccountDeletion`, ops middleware Access-JWT mismatch (R-082) | — | Set `revoked_at`, `revoked_reason`; call `AuthAdminPort.signOut(session)` after commit; audit |
 | live | expired | `GetActorContext` | `now() >= idle_expires_at` or `>= absolute_expires_at` | Returns `unauthenticated`; the UI shows S-10 in place |
 
 ### 3.4 lab_memberships
@@ -978,7 +1017,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| requested | approved | `GrantStaffAccess` | Approver holds `staff_access:approve`, is not the requester, and is not in the requester's own grant scope as grantee; role not two-person | Insert `access_grants` row; DR `ACCESS/grant` (actor = approver); emit `iam.staff_access.granted`; audit mirrored to each listed tenant (`client_visible`) |
+| requested | approved | `GrantStaffAccess` | Approver holds `staff_access:approve`, is not the requester, and is not in the requester's own grant scope as grantee; role not two-person | Insert `access_grants` row; DR `ACCESS/grant` (actor = approver); emit `iam.staff_access.granted`; audit mirrored to each listed tenant (`client_visibility = 'visible'`, R-003) |
 | requested | awaiting_second_approval | `GrantStaffAccess` | Role `is_two_person_grant` | Record first approver; notify eligible second approvers (event `iam.access_request.submitted` re-emitted with stage) |
 | awaiting_second_approval | approved | `ApproveStaffAccessSecond` | Second approver ≠ first approver ≠ requester; for `finance_approver`, `ts_lead`, `appeals_lead`, `security_admin` the second approver's `team` differs from the first's (Ops §0.5) | Grant row carries both approvers; DR with `second_approver_id` |
 | requested, awaiting_second_approval | expired | job | `now() > expires_at` | Notify requester |
@@ -1000,7 +1039,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | active | `InvokeBreakGlass` | Actor is `active` staff with `aal2`; reason code from family `ACCESS/break_glass`; incident ref; no second approver required up front | Grant ≤ `iam.break_glass_max_hours`; DR; emit `iam.break_glass.invoked` (25 opens the post-hoc review; client notified per contract via 22); start clock `SLA-BREAK-GLASS-REVIEW` (proposed, §11) |
+| — | active | `InvokeBreakGlass` | Actor is `active` staff with `aal2`; reason code from family `ACCESS/break_glass`; incident ref; no second approver required up front | Grant ≤ `iam.break_glass_max_hours`; DR; emit `iam.break_glass.invoked` (25 opens the post-hoc review; client notified per contract via 22); start clock `SLA-BREAK-GLASS-REVIEW` (seeded by 26, `35` R-136) |
 | active | revoked | `RevokeStaffAccess` | `staff_access:approve`, or the grantee themselves (self-relinquish) | Revocation row; DR `ACCESS/revoke`; emit `iam.staff_access.revoked`; revoke ops sessions if no active grant remains |
 | active | expired | `iam.expire_grants` job (event only; access already ends at `expires_at` because `app.staff_can` reads the clock) | — | Emit `iam.staff_access.expired`; client-visible audit row |
 | active | superseded | `ConfirmAccessReviewItem` | Reviewer ≠ grantee | New grant row with fresh `expires_at`; DR `ACCESS/confirm` |
@@ -1056,19 +1095,21 @@ stateDiagram-v2
   scheduled --> cancelled : CancelAccountDeletion [before cooling_off_ends_at]
   scheduled --> blocked : ReevaluateAccountClosure [new pay owed]
   scheduled --> executing : ExecuteAccountDeletion [cooling off ended, pay owed is zero]
-  executing --> completed : all erasure steps acknowledged
+  executing --> erasing : CompleteAccountDeletion [Supabase user deleted, IAM receipt written]
   executing --> blocked : ExecuteAccountDeletion [pay owed found at re-check]
-  completed --> [*]
+  erasing --> closed : iam.confirm_account_erasures [every registered eraser has a receipt]
+  closed --> [*]
   cancelled --> [*]
 ```
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | blocked | `ScheduleAccountDeletion` | `pay.GetPayOwed` > 0, **or the call fails** (AP11), or an active placement exists (`staffing.ListActivePlacements`, assumed query) | Store blockers; emit `iam.account_deletion.scheduled` with `blocked = true` (17 learns a closure is pending); E-51 shows "We'll delete your account automatically once your last pay lands on [date]" |
-| — | scheduled | `ScheduleAccountDeletion` | No blockers; re-auth within `iam.sensitive_reauth_minutes`; typed confirmation "delete" | `cooling_off_ends_at`; user status `deletion_scheduled`; emit `iam.account_deletion.scheduled`; banner on every page (E-51) |
+| — | blocked | `ScheduleAccountDeletion` | `pay.GetPayOwed` > 0 (everything not yet paid that could become payable: submitted, accepted and held lines, `35` R-114), **or the call fails** (AP11), or an active placement exists (`staffing.ListActivePlacements`, R-070) | Store blockers; emit `iam.account_deletion.scheduled` with `blocked = true` (17 learns a closure is pending; 14 excludes the person from matching, R-059); E-51 shows "We'll delete your account automatically once your last pay lands on [date]"; a held amount shows "Pay held aside while AR-… is open, review by <date>"; an active engagement shows a link to end it |
+| — | scheduled | `ScheduleAccountDeletion` | No blockers; `iam.RequireRecentMfa` within `iam.step_up_max_age_seconds` (R-081); typed confirmation "delete" | `cooling_off_ends_at`; user status `deletion_scheduled`; emit `iam.account_deletion.scheduled`; banner on every page (E-51) |
 | blocked | scheduled | `pay.balance.settled` / daily `ReevaluateAccountClosure` | All blockers cleared | If `cooling_off_ends_at` already passed, execution runs at the next hourly job |
-| scheduled | executing | `ExecuteAccountDeletion` (system) | `now() >= cooling_off_ends_at`; `pay.GetPayOwed = 0` re-checked in the same command | Revoke sessions; DR `ACCOUNT/delete_on_request`; emit `iam.account_deletion.completed`; schedule erasure steps |
-| executing | completed | `CompleteAccountDeletion` (system) | Supabase user deleted, IAM PII erased, receipt written via `platform.RecordDeletionReceipt` | `deletion_receipt_id`; signed-out page shows receipt ref and what was kept (pay and tax records for the legal period, D-08) |
+| scheduled | executing | `ExecuteAccountDeletion` (system) | `now() >= cooling_off_ends_at`; `pay.GetPayOwed = 0` re-checked in the same command; `platform.IsUnderLegalHold(practitioner)` checked (R-122) | Revoke sessions; erase IAM PII not under hold; DR `ACCOUNT/delete_on_request`; emit `iam.account_deletion.completed` with `closure_id` ("IAM has executed the deletion; erasure fan-out begins", R-123); queue the after-commit `deleteUser` |
+| executing | erasing | `CompleteAccountDeletion` (system) | Supabase user deleted; IAM's own receipt written via `platform.RecordDeletionReceipt(kind = 'account_deletion', closure_id, module = 'iam', status)` | `deletion_receipt_id`, `erasing_at`; signed-out page shows the receipt ref and per-category receipts and scheduled dates as erasers report (D-08) |
+| erasing | closed | `iam.confirm_account_erasures` (system, every 15 min) | Every module in the eraser registry has a receipt for `closure_id` with status `erased`, `scheduled` or `held` | `closed_at`; emit `iam.account_deletion.erasure_confirmed`. If any receipt is missing after `iam.erasure_confirmation_alert_hours` (24): alert `data_owner`, open a C15 incident (S-12, 26), set `erasure_alerted_at`; the closure stays `erasing` |
 | executing | blocked | `ExecuteAccountDeletion` | Pay owed found at re-check | Rollback to blocked; alert finance |
 
 ### 3.12 data_export_requests
@@ -1077,7 +1118,7 @@ stateDiagram-v2
 stateDiagram-v2
   [*] --> requested : RequestDataExport [no open request]
   requested --> preparing : DataExportWorkflow started
-  preparing --> ready : all module exporters returned, archive stored
+  preparing --> ready : every registered exporter returned, archive stored
   preparing --> failed : exporter failed after retries
   failed --> preparing : RetryDataExport
   ready --> expired : iam.expire_data_export_links [link_expires_at passed]
@@ -1090,11 +1131,11 @@ stateDiagram-v2
 | — | requested | `RequestDataExport` | One open request per user; throttle `iam.data_export_min_interval_hours` | `due_at = now + 48 h`; emit `iam.data_export.requested` (added, starts the workflow); E-49 shows "Preparing, ready by [time]" |
 | preparing | ready | Workflow step `FinaliseDataExport` | Every registered exporter returned | `platform.RegisterUpload` + `FinaliseUpload`; emit `iam.data_export.ready` (22 notifies; 24 closes any linked privacy request) |
 | preparing | failed | Workflow | Exporter failed `iam.data_export_max_attempts` times | Ops alert; if `due_at` will be missed, the user sees the honest state and a support route (E-53) |
-| ready | ready | `DownloadDataExport` | Re-auth within `iam.sensitive_reauth_minutes`; link unexpired | `platform.IssueSignedUrl` (TTL `platform.signed_url_ttl_seconds`); `download_count++`; audit `export` |
+| ready | ready | `DownloadDataExport` | `iam.RequireRecentMfa` within `iam.step_up_max_age_seconds` (R-081); link unexpired | `platform.IssueSignedUrl` (TTL `platform.signed_url_ttl_seconds`); `download_count++`; audit `export` |
 
 ## 4. Key workflows
 
-Participants: `B` browser, `WEB` the Next.js route or Server Action, `IAM` this module's commands, `SA` Supabase Auth, `COM` 22 Communications, `RS` Resend, `PAY` 17, `STD` 18, `PLT` 26 Platform, `OB` the outbox, `JOB` the jobs Worker (Cron, Queues, Workflows, ADR-0003).
+Participants: `B` browser, `WEB` the Next.js route or Server Action, `IAM` this module's commands, `SA` Supabase Auth, `COM` 22 Communications, `RS` Resend, `PAY` 17, `STD` 18, `PLT` 26 Platform, `OB` the outbox, `JOB` the jobs Worker (one Cron Trigger, Queues, Workflows; ADR-0020, which supersedes ADR-0003).
 
 ### 4.1 Sign in or sign up with one "Continue" (S-01, S-02, S-03)
 
@@ -1151,9 +1192,9 @@ sequenceDiagram
 3. An `iam.sign_in_attempts` row (ephemeral) records the email hash and a browser nonce cookie, so S-03 can resend without retyping and S-02 can notice completion on another device.
 4. `SA.signInWithOtp` is called outside any database transaction. Supabase creates an unconfirmed `auth.users` row for a new address; **no `iam.users` row exists until verification** (S-01 "no orphan accounts"; D-13 default). `iam.prune_unconfirmed_auth_users` deletes unconfirmed provider rows after `iam.unconfirmed_auth_user_ttl_hours`.
 5. Supabase's Send Email Hook calls `/api/webhooks/supabase-auth/send-email`. The handler verifies the hook signature, renders template `auth.sign_in` through `comms.PreviewTemplate` (a query, allowed in any direction, `03` §2.6) with both the link and the 6-digit code, and sends through the Resend adapter. It emits `iam.auth_email.sent` (added event, payload: template version, provider message ID, no token) so 22 records the message and later matches delivery webhooks. The hook body contains the OTP, so it is **not** stored in `platform.webhook_inbox` (exception to `00` §14 "raw body stored"; only a redacted envelope is kept).
-6. Link lifetime is `iam.otp_ttl_seconds` (15 min recommended, D-12), configured in Supabase. Five wrong codes (`iam.otp_max_attempts`) invalidate the code; the user is routed to resend.
+6. Link lifetime is `iam.otp_ttl_seconds` (build default 900 s, `35` R-084; D-12 owns the value), configured in Supabase. Five wrong codes (`iam.otp_max_attempts`) invalidate the code; the user is routed to resend.
 7. `CompleteSignIn` runs in one transaction: first sign-in creates `iam.users` (with `signup_host`) and a verified primary `contact_points` row; every sign-in writes `session_contexts` (actor kind decided by host), runs new-device detection (keyed hash of the first-party device cookie; on a new device for an existing user it emits `iam.sign_in.new_device`, which 22 turns into the "New sign-in" email), records an audit `login` row (client-visible when the actor is a lab member), and emits `iam.user.created` on first sign-in.
-8. Host rules: `ops.` requires an active `staff_members` row and the Cloudflare Access JWT header (ADR-0011); otherwise the session is revoked and the user sees "This console is for Pantheons AI staff". `labs.` requires an active membership or an invitation token in `next`. A user with no membership on `labs.` sees S-05's "ask your organisation admin" state.
+8. Host rules: `ops.` requires an active `staff_members` row and a Cloudflare Access JWT that the middleware **verifies** (ADR-0011, `35` R-082): the `Cf-Access-Jwt-Assertion` signature against the team's JWKS, audience, issuer and expiry, and the Access email bound to that staff user. Header presence alone is never authentication; a missing, invalid or mismatched assertion revokes the session and the user sees "This console is for Pantheons AI staff". At MVP Access uses a one-time PIN to an allowlisted address plus Supabase TOTP; hardware keys become required when the second staff member joins and an IdP (Google Workspace) replaces the PIN at the first hire (R-083). `labs.` requires an active membership or an invitation token in `next`. A user with no membership on `labs.` sees S-05's "ask your organisation admin" state.
 9. Failure paths: Supabase `otp_expired` → S-03 `reason=expired`; already consumed → `reason=used` (or "You're already signed in" if a live session exists); malformed → `reason=invalid`. Google OAuth cancel → S-01 with a `notice` banner and `ERR-…` reference. Resend failure inside the hook → the hook returns an error, Supabase reports failure, S-01 shows `dependency` state with retry; the event is an ops alert because auth email is on the Resend 100/day free cap (`02` trap 5).
 
 ### 4.2 MFA enrolment, challenge and recovery (S-04, E-50)
@@ -1192,9 +1233,9 @@ sequenceDiagram
   end
 ```
 
-1. Methods at MVP: TOTP authenticator (Supabase MFA, free tier). Passkeys and security keys are v1 (`01` §3.1; Supabase WebAuthn factor support or our own WebAuthn credential table, decided by ADR at the time). No SMS factor (D-12).
+1. Methods at MVP: TOTP authenticator (Supabase MFA, free tier) plus recovery codes (`35` R-084). Passkeys and security keys are v1 (`01` §3.1; Supabase WebAuthn factor support or our own WebAuthn credential table, decided by ADR at the time). No SMS factor (D-12).
 2. Supabase has no recovery codes, so IAM issues ten single-use codes (`mfa_recovery_codes`, keyed hashes). Using one deletes the user's factors through `AuthAdminPort` and forces immediate re-enrolment, which returns the session to `aal2`. For staff accounts, recovery-code use also emits a `security_admin` alert and the ops session stays blocked until re-enrolled.
-3. Required MFA (`CheckMfaRequirement`, evaluated in `GetActorContext`): any staff session; lab roles with `requires_mfa` or org policy `mfa_required_all`; practitioners with an active placement on a `restricted` or `isolated` security-tier project (read through `staffing` and `labs` queries). Requirement applies from the next sign-in and never mid-brief (S-04 forced-enrolment rule).
+3. Required MFA (`CheckMfaRequirement`, evaluated in `GetActorContext`), per `35` R-080: any staff session; lab roles with `requires_mfa` (§2.2 matrix: every role that can read tenant content; `lab_guest` only when granted `content:read`; `lab_finance` nudged) or org policy `mfa_required_all`; practitioners with an active placement on a `restricted` or `isolated` security-tier project (read through `staffing` and `labs` queries) and practitioners who are Referees (16 qualification). Other practitioners and `lab_finance` are nudged, not required. D-12 may widen this set, never narrow it. Requirement applies from the next sign-in and never mid-brief (S-04 forced-enrolment rule).
 4. Wrong codes: `iam.mfa_max_attempts` (10) then lock for `iam.mfa_lock_minutes` (15) with the time stated. "Lost access to your device and codes?" opens an E-53 ticket in category `account_access` (24); a human re-verifies identity through 11's IDV before `security_admin` runs `ResetMfaForUser` (DR `ACCESS/mfa_reset`, because it changes a person's access).
 5. Practitioners whose MFA is optional may tick "Remember this device for 30 days": the trusted-device cookie skips the challenge only where policy does not require `aal2` (never on `ops.` or for roles with `requires_mfa`).
 
@@ -1209,7 +1250,7 @@ sequenceDiagram
   participant IAM as IAM
   participant DB as Postgres
   B->>MW: request with session cookie for host
-  MW->>MW: host routing, Access header on ops
+  MW->>MW: host routing, verify Access JWT on ops
   MW->>WEB: forward
   WEB->>IAM: GetActorContext from JWT
   IAM->>DB: one query: session_contexts, users, memberships or grants
@@ -1227,8 +1268,8 @@ sequenceDiagram
 ```
 
 1. JWT claims carry only `actor_kind`, `user_id`, `practitioner_id` and `session_id` (`00` §5.1). The custom-access-token hook reads `iam.session_contexts.actor_kind` by `session_id`; before `CompleteSignIn` it is `pending`, which no policy accepts.
-2. `GetActorContext` re-reads memberships, roles and grants from tables on every request (no cache), so suspension and revocation are immediate. JWT lifetime is set short (`iam.jwt_ttl_seconds`, 600 s recommended) to bound the window for Realtime subscriptions; `app.actor_kind()` also returns `anonymous` for a revoked session, so browser-side PostgREST reads stop at once.
-3. Session touch (`last_seen_at`, idle expiry) is written at most every `iam.session_touch_seconds` to keep writes low on the free database.
+2. `GetActorContext` re-reads memberships, roles and grants from tables on every request (no cache), so suspension and revocation are immediate. JWT lifetime is set short (`iam.jwt_ttl_seconds`, 600 s recommended) to bound the window for Realtime subscriptions; `app.actor_kind()` also returns `anonymous` for a revoked session, so Realtime private-channel authorisation stops at once. Browsers have no PostgREST access at all: the Data API exposes no schema and every read is a Server Component (`35` R-071, ADR-0016).
+3. Session touch (`last_seen_at`, idle expiry) is written at most every `iam.session_touch_seconds` to keep writes low on the free database. Build defaults (parameters, `35` R-084; D-12 owns the values): practitioner idle 12 h sliding and 30 days absolute; lab sessions per org policy, default 12 h; ops 8 h absolute.
 4. The limited-access shell allowlist is a constant in IAM's domain code: `/pay/*`, `/standing/*`, `/help/*`, `/support/*`, `/settings/privacy`, `/settings/security`, `/settings/delete`, `/notifications` (D-04, D-66). It cannot be edited by a flag or config parameter (invariant I-10-07).
 5. Lab sessions: the org in scope is `session_contexts.lab_org_id`; switching org (L-shell org switcher) is `SelectLabOrg`, which checks membership and rewrites the context.
 
@@ -1256,7 +1297,7 @@ flowchart TB
   O --> P
 ```
 
-1. The first admin of a new tenant is invited by the system on `labs.lab_org.created`: IAM calls `labs.GetLabOrgSetup` (assumed 13 query returning the signer or first-admin contact) and runs `InviteLabMember` as `system` with role `lab_admin`.
+1. The first admin of a new tenant is invited by the system on `labs.lab_org.created`: IAM calls `labs.GetLabOrgSetup` (13 public query, `35` R-070, returning the signer or first-admin contact) and runs `InviteLabMember` as `system` with role `lab_admin`.
 2. SSO just-in-time provisioning: a user arriving through an active connection whose email domain is verified gets an `active` membership with `jit_role_id` and `is_sso_managed = true`. If no `jit_role_id` is set, they see "Ask your admin to add you" and no membership is created.
 3. `SetSsoEnforcement` requires a successful admin sign-in through the IdP in the last 24 h, so enforcement cannot lock the tenant out. Guests (`kind = guest`) keep email-link sign-in.
 4. Last-admin protection is a database trigger as well as a domain check (`IAM.LAST_ADMIN`, L-21 state).
@@ -1282,7 +1323,7 @@ sequenceDiagram
       note over IAM,OB: one transaction
       IAM->>IAM: insert access_grants with expires_at
       IAM->>STD: RecordDecision ACCESS/grant
-      IAM->>PLT: RecordAudit client_visible per listed tenant
+      IAM->>PLT: RecordAudit visible per listed tenant
       IAM->>OB: iam.staff_access.granted
     end
   else role is two-person
@@ -1293,7 +1334,7 @@ sequenceDiagram
     else ok
       IAM->>IAM: insert grant with both approvers
       IAM->>STD: RecordDecision with second_approver_id
-      IAM->>PLT: RecordAudit client_visible
+      IAM->>PLT: RecordAudit visible per listed tenant
       IAM->>OB: iam.staff_access.granted
     end
   end
@@ -1301,11 +1342,12 @@ sequenceDiagram
 
 1. Default duration `iam.staff_grant_default_days` (90), maximum `iam.staff_grant_max_days` (90); requests above the maximum are rejected (`IAM.GRANT_TOO_LONG`). Every grant has an expiry; there is no "permanent" option (C16).
 2. Grants with client scope `all` are allowed only for roles whose permissions are entirely `read_masked` (e.g. `support_agent` for routing) or for `security_admin`; any role with `content:read`, `reveal_pii` or `decide` on tenant data must list tenants (A-29 "per-client segregation"). Enforced in the domain as rule `IAM.SCOPE_TOO_BROAD`.
-3. Client-visible audit: every grant, revocation, expiry, break-glass and (via 26) every PII reveal or tenant-data view writes a `platform.audit_log` row with `lab_org_id` set per tenant in scope and `client_visible = true`, so the lab's L-19 shows "Delivery lead · project support" with the justification reference (D-82: labs also see the staff accounts on their tenant, read-only, through `ListStaffWithTenantAccess`).
-4. Break-glass: `InvokeBreakGlass` grants immediately for at most `iam.break_glass_max_hours`, requires a reason code and incident reference, writes a DR with no second approver, emits `iam.break_glass.invoked` (25 creates the post-hoc review task; 22 notifies the affected tenants' security contacts "per contract"), and starts clock `SLA-BREAK-GLASS-REVIEW` (24 h, proposed addition to the clock catalogue).
+3. Client-visible audit: every grant, revocation, expiry, break-glass and (via 26) every PII reveal or tenant-data view writes a `platform.audit_log` row with `lab_org_id` set per tenant in scope and `client_visibility = 'visible'` (`35` R-003; 26's three-valued column), so the lab's L-19 shows "Delivery lead · project support" with the justification reference (D-82: labs also see the staff accounts on their tenant, read-only, through `ListStaffWithTenantAccess`).
+4. Break-glass: `InvokeBreakGlass` grants immediately for at most `iam.break_glass_max_hours`, requires a reason code and incident reference, writes a DR with no second approver, emits `iam.break_glass.invoked` (25 creates the post-hoc review task; 22 notifies the affected tenants' security contacts "per contract"), and starts clock `SLA-BREAK-GLASS-REVIEW` (24 h; in the `31` §9.7 catalogue and 26's seed, `35` R-136).
 5. Quarterly review: `iam.open_quarterly_access_review` (cron, first business day of each quarter) creates one `access_review_items` row per active grant, assigned to the grantee's manager or a `security_admin`. Unconfirmed items lapse at `due_at` and the grant is revoked by the system with a DR. 01 §3.1 target: review completed on time.
 6. Offboarding: `OffboardStaffMember` revokes every active grant (`kind = offboarding`), revokes sessions and sets `status = offboarded`.
 7. Bootstrap (K4): the founder's first `security_admin` grant is inserted by a migration with a DR recorded by `system` and `granted_by_staff_member_id = null`; this is the only grant without a human granter, and A-27 shows C16 as not claimable until a second `security_admin` exists to approve grants (two-person rule, Q-8).
+8. External contracted approvers (`35` R-087): two-person controls (C3 releases, C4 appeals, C5 runs, holds and forfeiture, Ledger freeze, Advocate) cannot run with one founder, so contracted people get staff accounts with `is_external = true`, scoped time-bound grants and required MFA: one `appeals_reviewer`, one `finance_approver` (fractional bookkeeper), one QA/Standards approver, and the Advocate when C4 is claimed. `ops.signoff_min_distinct_people = 2`; A-27 keeps each affected commitment `not_claimable` until two eligible humans exist for every two-person rule it depends on (D-73).
 
 ### 4.6 Lab API key: create, authenticate, rotate (L-17, v1)
 
@@ -1349,14 +1391,16 @@ sequenceDiagram
   participant IAM as IAM
   participant PAY as "PAY query"
   participant STD as "STD kernel"
+  participant PLT as "PLT kernel"
   participant OB as Outbox
+  participant MOD as "Registered erasers"
   participant JOB as "Jobs Worker"
-  P->>IAM: ScheduleAccountDeletion, recent re-auth, typed delete
-  IAM->>PAY: GetPayOwed practitioner
+  P->>IAM: ScheduleAccountDeletion, recent step-up, typed delete
+  IAM->>PAY: GetPayOwed practitioner, submitted accepted and held
   alt query fails or times out
     IAM->>IAM: closure blocked, blocker pay_unknown
-  else owed above zero
-    IAM->>IAM: closure blocked, blocker pay_owed with expected date
+  else owed or held above zero
+    IAM->>IAM: closure blocked, blocker pay_owed or pay_held with date
   else owed is zero and no active engagement
     IAM->>IAM: closure scheduled, cooling_off_ends_at
   end
@@ -1369,18 +1413,30 @@ sequenceDiagram
   rect rgb(235,235,235)
     note over IAM,OB: one transaction
     IAM->>PAY: GetPayOwed re-check
-    IAM->>IAM: executing, revoke sessions, erase contact values
+    IAM->>PLT: IsUnderLegalHold practitioner scope
+    IAM->>IAM: executing, revoke sessions, erase contact values not held
     IAM->>STD: RecordDecision ACCOUNT/delete_on_request
-    IAM->>OB: iam.account_deletion.completed
+    IAM->>OB: iam.account_deletion.completed with closure_id
   end
   JOB->>IAM: CompleteAccountDeletion after AuthAdminPort deleteUser
+  IAM->>PLT: RecordDeletionReceipt module iam, closure erasing
   IAM-->>P: signed-out page with deletion receipt ref
+  OB->>MOD: one handler per registered eraser
+  MOD->>PLT: IsUnderLegalHold, then RecordDeletionReceipt erased scheduled or held
+  JOB->>IAM: iam.confirm_account_erasures every 15 min
+  IAM->>PLT: read receipts for closure_id
+  alt every registered eraser reported
+    IAM->>OB: iam.account_deletion.erasure_confirmed, closure closed
+  else missing after 24 h
+    IAM->>PLT: alert data_owner, open C15 incident
+  end
 ```
 
-1. Blockers are facts, not opinions: pay owed (amount and expected pay date from 17), unknown pay owed (fail closed), active engagements (count; the practitioner ends them through 14's practitioner-request ending). Open account reviews or appeals **do not** block: "Deleting won't close AR-1182. You can still receive its outcome by email" (E-51); 18 keeps the case and 22 keeps a suppression-safe address for that single outcome.
+1. Blockers are facts, not opinions (`35` R-114): pay owed is everything not yet paid that could become payable (submitted, accepted and held lines from `pay.GetPayOwed`, with the expected pay date), unknown pay owed (fail closed), active engagements (count, with a link to end each one through 14's practitioner-request ending). An open account review **with a hold** blocks deletion until it is decided, because the held amount is pay owed; E-51 and the blocker list say "Pay held aside while AR-… is open, review by <date>". An open account review or appeal **without a hold** does not block: "Deleting won't close AR-1182. You can still receive its outcome by email" (E-51); 18 keeps the case and 22 keeps a suppression-safe address for that single outcome. Deletion never forfeits pay (C5).
 2. Cooling-off is the parameter `iam.deletion_cooling_off_days` (D-23; 7 days placeholder). While scheduled, every page shows the banner with the date and "Cancel deletion".
-3. Fan-out on `iam.account_deletion.completed`: 11 erases `practitioner_identities` and CV files, 19 applies the D-08/Q-2.5 rule for issued letters ("issued [date], valid at issue"), 22 suppresses the address, 24 closes linked privacy requests, 17 keeps pay and tax records for the legal period under a pseudonymous ID (`00` §8.3). Each module writes its own deletion receipt through `platform.RecordDeletionReceipt`; IAM's receipt is the one shown to the user and lists the categories kept.
+3. Fan-out on `iam.account_deletion.completed` (`35` R-122, R-123): the event means "IAM has executed the deletion; erasure fan-out begins" and carries `closure_id`. 10 keeps a **code-declared eraser registry** beside its exporter registry: 11, 12, 14, 15, 16, 17, 18, 19, 22, 23, 24, 25, 26. Each eraser's handler first calls `platform.IsUnderLegalHold(scope)` (held rows are not erased: the handler writes a receipt with `status = 'held'` and a `platform.retention_deferrals` row, and 26's executor erases them when the hold is released), then erases or redacts its own tables and calls `platform.RecordDeletionReceipt(kind = 'account_deletion', closure_id, module, status in ('erased','scheduled','held'), scheduled_for)`. Examples: 11 erases `practitioner_identities` and CV files, 19 applies the D-08 rule for issued letters ("valid at issue" with signer role only, R-132), 22 suppresses the address, 24 closes linked privacy requests, 25 erases welfare requests and protected consents (R-124), 17 keeps pay and tax records for the legal period under a pseudonymous ID (`00` §8.3). IAM's own erasure also checks `IsUnderLegalHold` first.
 4. Lab members and staff are not deleted this way: lab admins remove members (membership `removed`); staff are offboarded. Their `iam.users` row is deleted only through this flow if they also ask.
+5. Erasure confirmation: job `iam.confirm_account_erasures` (every 15 min) moves the closure from `erasing` to `closed` when every registered eraser has a receipt for the `closure_id`, and emits `iam.account_deletion.erasure_confirmed`. If any is missing after `iam.erasure_confirmation_alert_hours` (24) it alerts `data_owner` and opens a C15 incident. The signed-out receipt page lists per-category receipts and scheduled dates (D-08), so completion is a fact we can prove per module.
 
 ### 4.8 Data export within 48 hours (E-49)
 
@@ -1403,12 +1459,12 @@ sequenceDiagram
   WF->>PLT: RegisterUpload and FinaliseUpload zip
   WF->>IAM: MarkDataExportReady file_id, sha256
   IAM->>OB: iam.data_export.ready
-  P->>IAM: DownloadDataExport, re-auth within 10 minutes
+  P->>IAM: DownloadDataExport, RequireRecentMfa within 600 s
   IAM->>PLT: IssueSignedUrl short TTL, RecordAudit export
   PLT-->>P: redirect to signed URL
 ```
 
-1. Exporters are a registry: each module exposes `ExportPractitionerData(practitionerId)` as a query returning JSON parts and file IDs (11 profile and credentials, 12 applications and results, 14 offers and placements, 15 briefs, submissions and Work log, 16 review record and challenges, 17 pay lines and statements, 18 Standing history, DRs about the practitioner and appeals, 19 Record, 22 messages, 24 tickets). IAM contributes users, contact points, sessions and security events.
+1. Exporters are a code-declared registry (`35` R-125): every module holding practitioner data implements the read-only query `<schema>.ExportPractitionerData(practitioner_id)` returning the `34` §9.4 parts (JSON parts and file IDs): 11 profile and credentials, 12 applications and results (including screening transcripts, recordings still held as an encrypted part or a separate short-lived download, and AI assist summaries), 14 offers and placements, 15 briefs, submissions and Work log, 16 review record and challenges, 17 pay lines and statements, 18 Standing history, DRs about the practitioner and appeals, 19 Record, 22 messages, 23 consents and contributions, 24 tickets, 25 welfare and Protected records. IAM assembles the archive and contributes users, contact points, sessions and security events; 26 adds audit and consent rows. A registered exporter that fails blocks `ready` (the 48-hour promise depends on every part).
 2. Lab content (item text) is not exported; submissions include the practitioner's own answers and clause citations only (C16 recipe protection). This is stated in the export's README file.
 3. If the workflow will miss `due_at`, the user sees "Preparing, taking longer than promised; expected by …" and the miss is logged against the internal export metric. No silent extension.
 
@@ -1474,17 +1530,19 @@ flowchart LR
   L --> SH["Limited-access shell on next request<br/>Pay · Standing · Help · Data · Delete always reachable"]
   U --> FULL["Full app shell"]
   P1["ops.protective_lock.applied"] --> RV["RevokeAllSessions reason protective_lock"]
-  RV --> RE["Sign-in allowed again only after 25 lifts the lock<br/>practitioner notified within 1 h by 25"]
+  RV --> RW["ops.protective_lock.reviewed<br/>record recovery requirements"]
+  RW --> RE["ops.protective_lock.released<br/>sign-in allowed again"]
+  RV --> NT["22 notifies within 1 h<br/>verified contact point only"]
 ```
 
 1. IAM reflects Standing; it never decides it. The DR, notice and review route belong to 18 (C4).
-2. A protective lock (A-21 exception, account takeover) revokes sessions and makes `CompleteSignIn` refuse a new `app` session for that user until `ops.protective_lock.lifted` (assumed 25 event); Pay keeps running because payouts are independent of sessions (S-04 "your pay keeps running").
+2. A protective lock (A-21 exception, account takeover) revokes sessions and makes `CompleteSignIn` refuse a new `app` session for that user until `ops.protective_lock.released` (`35` R-043; canonical events `ops.protective_lock.applied`, `.reviewed`, `.released`). On `.reviewed` IAM records the recovery requirements the reviewer set (for example MFA re-enrolment or contact-point re-verification at the next sign-in). 22 sends the lock notice (type `ops.protective_lock_applied`, `p0_auth_security`, never to a contact point changed in the last 72 h) and 25 stops `SLA-LOCK-NOTIFY` on `comms.message.sent`. Pay keeps running because payouts are independent of sessions (S-04 "your pay keeps running"); 17 freezes payout methods changed within `pay.method_change_hold_hours`.
 
 ## 5. Commands, queries, events
 
 ### 5.1 Commands
 
-All commands validate input with zod, run inside `db.withActor`, and write through `writer_iam`. "Audit" means `platform.RecordAudit`; "client-visible" means the audit row is mirrored to the tenant's L-19 slice. Consequential commands (staff permission changes, account deletion, MFA reset by staff) write a DR through `standing.RecordDecision`; the reason-code families `ACCESS` and `ACCOUNT` are proposed additions to 18's taxonomy (§11).
+All commands validate input with zod, run inside `db.withActor`, and write through `writer_iam`. "Audit" means `platform.RecordAudit`; "client-visible" means the audit row is mirrored to the tenant's L-19 slice. Consequential commands (staff permission changes, account deletion, MFA reset by staff) write a DR through `standing.RecordDecision`; the reason-code families `ACCESS` (grant, revoke, confirm, break_glass, mfa_reset, db_break_glass, key_destroyed) and `ACCOUNT` are seeded rows of 18's `standing.reason_code_families` (`35` R-112; §11 Q-10-1). "Recent step-up" below always means `iam.RequireRecentMfa(actor)` within `iam.step_up_max_age_seconds` (600; module parameters may only be shorter, `35` R-081).
 
 | Command | Actor(s) | Input (key fields) | Preconditions and guards | Effects (state, events, DR, clocks) | Errors | Idempotency | Pages |
 |---|---|---|---|---|---|---|---|
@@ -1492,9 +1550,9 @@ All commands validate input with zod, run inside `db.withActor`, and write throu
 | `CompleteSignIn` | anonymous (verified OTP, OAuth or SSO) | host, next, inviteToken? | Supabase session valid; host rules (4.1 step 8); protective lock absent | First sign-in: `users`, `contact_points`; `session_contexts`; audit `login`; `iam.user.created` (first), `iam.sign_in.new_device` (new device) | `IAM.HOST_NOT_ALLOWED` (403), `IAM.ACCOUNT_LOCKED` (412) | Supabase session id unique | S-01–S-05, S-10 |
 | `SelectLabOrg` | lab_member | labOrgId | Active membership in org | Update `session_contexts.lab_org_id`; audit | `IAM.NOT_A_MEMBER` (404) | natural | L-shell |
 | `EnrollMfaFactor` | any user | factorId (Supabase), confirm | Factor verified (session `aal2`) | New recovery batch (old superseded); `users.mfa_enrolled_at`; `iam.mfa_factor.enrolled`; audit | `IAM.MFA_NOT_VERIFIED` | factorId | S-04, E-50 |
-| `RemoveMfaFactor` | any user | factorId | Recent re-auth (`iam.sensitive_reauth_minutes`); not allowed when policy requires MFA and it is the last factor | `AuthAdminPort.deleteFactor`; `iam.mfa_factor.removed`; audit | `IAM.MFA_REQUIRED_BY_POLICY` (412), `IAM.REAUTH_REQUIRED` (401) | factorId | E-50 |
+| `RemoveMfaFactor` | any user | factorId | Recent step-up; not allowed when policy requires MFA and it is the last factor | `AuthAdminPort.deleteFactor`; `iam.mfa_factor.removed`; audit | `IAM.MFA_REQUIRED_BY_POLICY` (412), `IAM.REAUTH_REQUIRED` (401) | factorId | E-50 |
 | `UseRecoveryCode` | anonymous (aal1 session) | code | Throttle `recovery:user`; code live | Mark used; delete factors via `AuthAdminPort`; force enrolment; `iam.mfa_factor.removed` (`reason = recovery_code`); staff: security alert | `IAM.CODE_INVALID`, `IAM.RATE_LIMITED` | code hash | S-04 |
-| `RegenerateRecoveryCodes` | any user | — | `aal2`; recent re-auth | New batch, old superseded; audit | `IAM.REAUTH_REQUIRED` | per request key | E-50 |
+| `RegenerateRecoveryCodes` | any user | — | `aal2`; recent step-up | New batch, old superseded; audit | `IAM.REAUTH_REQUIRED` | per request key | E-50 |
 | `ResetMfaForUser` | security_admin | userId, ticketRef, reasonCode | Identity re-verified (11 IDV result referenced); actor ≠ subject | Delete factors; revoke sessions; DR `ACCESS/mfa_reset`; audit | `IAM.SELF_ACTION` (412) | ticketRef | E-53 follow-up |
 | `RevokeSession` | owner; security_admin | sessionContextId | Own session or staff permission | `revoked_at`; `AuthAdminPort.signOut` after commit; audit | `IAM.NOT_FOUND` | natural | E-50 |
 | `RevokeOtherSessions` | owner | — | — | Revoke all but current; audit | — | natural | E-50, S-10 |
@@ -1518,7 +1576,7 @@ All commands validate input with zod, run inside `db.withActor`, and write throu
 | `RotateApiKey` | lab_admin, lab_engineer | apiKeyId | `active` | New key; old key overlap expiry; `iam.api_key.created` | `IAM.INVALID_STATE` | Idempotency-Key | L-17 |
 | `RevokeApiKey` | lab_admin, lab_engineer; security_admin (incident) | apiKeyId, reason | — | `revoked`; `iam.api_key.revoked`; client audit | — | natural | L-17 |
 | `AuthenticateApiKey` | api caller | bearer key, ip | Prefix found; hash match; active; unexpired; IP allowed | Returns `ActorContext`; throttled `last_used_at`; denied attempts audited | `UNAUTHENTICATED` (401) | n/a (read-mostly) | `/api/v1/*` |
-| `CreateStaffMember` | security_admin | userId, displayName, team, isExternal, fieldIds, managerId | User exists; not already staff | Row `active`; `actor_kinds_held` += `staff`; audit (no grant yet) | `IAM.ALREADY_STAFF` | userId | A-29 |
+| `CreateStaffMember` | security_admin | userId, displayName, team, isExternal, fieldIds, managerId, githubLogin? | User exists; not already staff; `githubLogin` unique (R-089) | Row `active`; `actor_kinds_held` += `staff`; audit (no grant yet) | `IAM.ALREADY_STAFF` | userId | A-29 |
 | `OffboardStaffMember` | security_admin | staffMemberId, endedOn | Actor ≠ subject | Revoke all grants (DR each), revoke sessions, `offboarded` | `IAM.SELF_ACTION` | natural | A-29 |
 | `RequestStaffAccess` | any staff | roleCode, clientScope, labOrgIds, fieldScope, fieldIds, days, justification, justificationRef | Days ≤ max; scope rule `IAM.SCOPE_TOO_BROAD` | Request `requested`; `iam.access_request.submitted` | `IAM.GRANT_TOO_LONG`, `IAM.SCOPE_TOO_BROAD` (422) | Idempotency-Key | A-29, any ops page |
 | `WithdrawStaffAccessRequest` | requester | requestId | `requested` | `withdrawn` | `IAM.INVALID_STATE` | natural | A-29 |
@@ -1531,13 +1589,17 @@ All commands validate input with zod, run inside `db.withActor`, and write throu
 | `ConfirmAccessReviewItem` / `RevokeAccessReviewItem` | reviewer | itemId, days? / reasonCode | Reviewer ≠ grantee; item `pending` | Superseding grant or revocation; DR; client audit | `IAM.SELF_ACTION`, `IAM.INVALID_STATE` | itemId | A-29 |
 | `RequestDataExport` | practitioner (any user) | — | No open request; min interval | Request `requested`, `due_at`; `iam.data_export.requested` | `IAM.EXPORT_IN_PROGRESS` (409), `IAM.RATE_LIMITED` | open-request unique index | E-49, E-51 |
 | `MarkDataExportReady` / `MarkDataExportFailed` | system (workflow) | requestId, fileId, sha256 / failureCode | `preparing` | `ready` + `iam.data_export.ready` / `failed` + alert | — | requestId + step key | E-49 |
-| `DownloadDataExport` | owner | requestId | Recent re-auth; `ready`; unexpired | Signed URL; `download_count`; audit `export` | `IAM.REAUTH_REQUIRED`, `IAM.LINK_EXPIRED` (410 as `precondition`) | n/a | E-49 |
-| `ScheduleAccountDeletion` | owner | reasonChoice?, reasonText?, confirmText | Recent re-auth; `confirmText = 'delete'`; sync `pay.GetPayOwed`; active placements check | Closure `blocked` or `scheduled`; `iam.account_deletion.scheduled` | `IAM.CONFIRMATION_MISMATCH` (422), `IAM.REAUTH_REQUIRED` | open-closure unique index | E-51 |
+| `DownloadDataExport` | owner | requestId | Recent step-up; `ready`; unexpired | Signed URL; `download_count`; audit `export` | `IAM.REAUTH_REQUIRED`, `IAM.LINK_EXPIRED` (410 as `precondition`) | n/a | E-49 |
+| `ScheduleAccountDeletion` | owner | reasonChoice?, reasonText?, confirmText | Recent step-up; `confirmText = 'delete'`; sync `pay.GetPayOwed` (submitted, accepted and held, R-114); active placements check (`staffing.ListActivePlacements`) | Closure `blocked` or `scheduled`; `iam.account_deletion.scheduled` | `IAM.CONFIRMATION_MISMATCH` (422), `IAM.REAUTH_REQUIRED` | open-closure unique index | E-51 |
 | `CancelAccountDeletion` | owner; support_agent on request | closureId | `blocked` or `scheduled` | `cancelled`; user status re-derived; `iam.account_deletion.cancelled` | `IAM.INVALID_STATE` | natural | E-51, every page banner |
 | `ReevaluateAccountClosure` | system (event, daily job) | closureId | `blocked` or `scheduled` | Re-run blockers; may move `blocked` ↔ `scheduled` | — | closureId + day | E-51 |
-| `ExecuteAccountDeletion` | system (hourly) | closureId | `scheduled`; cooling-off ended; `GetPayOwed = 0` | `executing`; revoke sessions; erase IAM PII; DR `ACCOUNT/delete_on_request`; `iam.account_deletion.completed` | `IAM.CLOSURE_BLOCKED_PAY_OWED` (412, moves back to `blocked`) | closureId | — |
-| `CompleteAccountDeletion` | system | closureId | Supabase user deleted (after-commit step succeeded) | `completed`; `users.deleted_at`; `platform.RecordDeletionReceipt` | — | closureId | E-51 confirmation |
+| `ExecuteAccountDeletion` | system (hourly) | closureId | `scheduled`; cooling-off ended; `GetPayOwed = 0`; `platform.IsUnderLegalHold(practitioner)` read (R-122) | `executing`; revoke sessions; erase IAM PII not under hold (held rows deferred with a `held` receipt); DR `ACCOUNT/delete_on_request`; `iam.account_deletion.completed` with `closure_id` (R-123) | `IAM.CLOSURE_BLOCKED_PAY_OWED` (412, moves back to `blocked`) | closureId | — |
+| `CompleteAccountDeletion` | system | closureId | Supabase user deleted (after-commit step succeeded) | `erasing`; `users.deleted_at`; `platform.RecordDeletionReceipt(kind = 'account_deletion', closure_id, module = 'iam', status)` | — | closureId | E-51 confirmation |
+| `ConfirmAccountErasures` | system (job `iam.confirm_account_erasures`) | — | Closures in `erasing` | Per closure: every module in the eraser registry has a receipt → `closed`, `iam.account_deletion.erasure_confirmed`; missing after `iam.erasure_confirmation_alert_hours` → alert `data_owner`, C15 incident through 26, `erasure_alerted_at` (`35` R-123) | — | closureId + run | E-51 receipt page |
 | `SetAccessLimited` / `ClearAccessLimited` | system (event) | userId, sourceEventId | From `standing.status.changed` | Update `access_limited_at`; audit | — | consumer receipt | limited-access shell |
+| `DeclareConflict` / `EndConflictDeclaration` | staff; practitioner acting as Panel Lead or Referee | subjectType, subjectId, kind, note? / declarationId | Subject exists (owner query); declarer is the actor | Append `conflict_declarations` row; audit (R-085) | `VALIDATION`, `IAM.NOT_FOUND` | Idempotency-Key | A-29, E-45 |
+| `MarkContactPointBouncing` | system (event) | contactPointId, sourceEventId | From `comms.message.bounced` | `is_bouncing = true`, `bouncing_since`; audit (R-049) | — | consumer receipt | E-50 |
+| `RecordProtectiveLockRequirements` | system (event) | userId, lockId, requirements | From `ops.protective_lock.reviewed` | Stores the recovery requirements checked by `CompleteSignIn` after release (R-043) | — | consumer receipt | S-01, S-04 |
 
 ### 5.2 Queries
 
@@ -1565,39 +1627,46 @@ All commands validate input with zod, run inside `db.withActor`, and write throu
 | `ListEligibleStaff` | 18 (`AssignAppealReviewer`), 16, 12 | Staff holding a permission in a client and field scope, active, aal2-capable | System and staff callers | A-24, A-14 |
 | `GetContactPointConsents` | 22 | Channel availability and consent timestamps per user | System (22) only | E-48, S-29 |
 | `GetDeliveryAddress` | 22 | The verified primary email or phone for one message | System (22) only; each call audited at `pii:direct` read | S-24–S-30 |
-| `ExportPractitionerData` | `DataExportWorkflow` | IAM part of the export | System | E-49 |
+| `ExportPractitionerData` | `DataExportWorkflow` | IAM part of the export (`34` §9.4) | System | E-49 |
+| `RequireRecentMfa(actor, maxAgeSeconds?)` | every module's step-up checks (21 restricted downloads, 26 audit export, 10's own sensitive commands) | ok, or `IAM.REAUTH_REQUIRED` with the step-up route; `maxAgeSeconds` may only be shorter than `iam.step_up_max_age_seconds` (600) (`35` R-081) | Own session | E-49, E-50, E-51, L-17, L-19, L-23 |
+| `FindUserByContactHash(kind, value_sha256)` | 24 (`OpenTicketFromEmail` sender match) | A user id only when exactly one **verified** contact point matches; otherwise null (`35` R-070) | System only; audited | A-31 |
+| `GetReportingLine(staff_member_id)` | 18 (`ComputeConflictExclusions`), 16, 19 | Manager chain of a staff member from `staff_members.manager_staff_member_id` (`35` R-085) | System and staff callers | A-24, A-12 |
+| `ListDeclaredConflicts(user_id or subject)` | 18, 16, 19 | Active `conflict_declarations` for a declarer or about a subject (kinds only; no note text to other modules) (`35` R-085) | System and staff callers | A-24, A-12, E-45 |
 
 ### 5.3 Events published
 
-Events marked *added* are not in `03` §3.1 and are proposed for the merged catalogue in `31`.
+Events marked *added* were not in `03` §3.1; `31` §3 is now the canonical registry (`35` R-031) and lists them all. **Consumers columns follow `35` R-032 to R-035:** the consumer's §5.4 (in code its `subscribers.ts`) is normative and this column is informational, regenerated from the subscriber registries; links with no handler in the consumer were struck; handlers the consumer runs were added. "22" means a notification type in 22's catalogue lists the event in `trigger_events` or `resolve_on_events` (22 is catalogue-driven, R-034; deploy check `comms.catalogue_complete` fails if a notice documented here has no type); staff alerts are `staff.` types. 25 is not a subscriber for A-01 tiles (queries, R-035).
 
 | Event | Version | Emitted when | Payload (key fields) | Consumers |
 |---|---|---|---|---|
-| `iam.user.created` | 1 | First verified sign-in | `user_id`, `signup_host`, `locale` | 11 (create practitioner when `signup_host = app`), 22 (welcome only if a template exists), analytics |
-| `iam.mfa_factor.enrolled` | 1 | Factor verified | `user_id`, `factor_type` | 22 (security notice), 25 (MFA coverage health) |
-| `iam.mfa_factor.removed` | 1 | Factor removed, recovery code used, staff reset | `user_id`, `reason` (`user`, `recovery_code`, `staff_reset`) | 22 (security notice to all verified emails), 25 |
+| `iam.user.created` | 1 | First verified sign-in | `user_id`, `signup_host`, `locale` | 11 (create practitioner when `signup_host = app`), 14; `is_urgent = true` so the after-commit relay nudge delivers it within seconds (`35` R-069) |
+| `iam.mfa_factor.enrolled` | 1 | Factor verified | `user_id`, `factor_type` | 14, 22 (security notice) |
+| `iam.mfa_factor.removed` | 1 | Factor removed, recovery code used, staff reset | `user_id`, `reason` (`user`, `recovery_code`, `staff_reset`) | 22 (security notice to all verified emails), 25 (`RecordSignal`, R-048) |
 | `iam.lab_member.invited` | 1 | Invitation created or resent | `lab_org_id`, `membership_id`, `invitation_id`, `role_code`, `kind`, `resend` | 22 (invite email; reads the address through `GetDeliveryAddress`) |
-| `iam.lab_member.joined` | 1 | Invitation accepted or JIT | `lab_org_id`, `membership_id`, `user_id`, `role_code` | 22 (admin notice), 13 (first-admin onboarding checklist) |
-| `iam.lab_member.role_changed` | 1 | Role or scope changed | `lab_org_id`, `membership_id`, `from_role_code`, `to_role_code`, `project_scope` | 22, audit/analytics |
-| `iam.lab_member.suspended` | 1 | Suspended, guest expired or removed | `lab_org_id`, `membership_id`, `removed` | 22, 13 (signer list) |
-| `iam.api_key.created` | 1 | Key created or rotated | `lab_org_id`, `api_key_id`, `scopes`, `expires_at`, `rotated_from_id` | 22 (admin notice), audit/analytics |
-| `iam.api_key.revoked` | 1 | Revoked or expired | `lab_org_id`, `api_key_id`, `reason` | 22, 21 (pause API delivery pulls with that key) |
-| `iam.staff_access.granted` | 1 | Grant inserted | `grant_id`, `staff_member_id`, `role_code`, `client_scope`, `client_lab_org_ids`, `field_scope`, `field_ids`, `expires_at`, `is_break_glass` | 22 (grantee notice), 25 (A-27 two-person coverage), 24 (account team view) |
-| `iam.staff_access.revoked` | 1 | Revocation inserted | `grant_id`, `staff_member_id`, `kind` | 22, 25 |
-| `iam.staff_access.expired` | 1 | Grant passed `expires_at` | `grant_id`, `staff_member_id` | 22, 25 |
-| `iam.break_glass.invoked` | 1 | Break-glass grant | `grant_id`, `staff_member_id`, `client_lab_org_ids`, `incident_ref`, `clock_id` | 25 (post-hoc review, consumes per `03`), 22 (client security contacts) |
-| `iam.contact_point.verified` | 1 | Email or phone verified | `user_id`, `contact_point_id`, `kind`, `channel`, `consent_security_messages`, `consent_alerts` | 12 (checklist step), 22 (channel routing) |
-| `iam.data_export.requested` *added* | 1 | Export requested | `request_id`, `user_id`, `due_at` | IAM `DataExportWorkflow` |
-| `iam.data_export.ready` | 1 | Archive stored | `request_id`, `user_id`, `link_expires_at` | 22 (notice), 24 (closes linked privacy request, per `03`) |
-| `iam.account_deletion.scheduled` | 1 | Closure created | `closure_id`, `user_id`, `practitioner_id`, `blocked`, `cooling_off_ends_at` | 17 (closure guard context, per `03`), 22 (confirmation email), 14 (stop new offers) |
-| `iam.account_deletion.cancelled` | 1 | Closure cancelled | `closure_id`, `user_id` | 17, 22, 14 |
-| `iam.account_deletion.completed` | 1 | Execution committed | `closure_id`, `user_id`, `practitioner_id` | 11 (erase PII), 19 (Record rule), 22 (suppress), 24, 26 (search and analytics purge), 17 (pseudonymise payee view) |
-| `iam.auth_email.sent` *added* | 1 | Sign-in email handed to Resend | `user_id` (null for new addresses), `template_version_id`, `provider_message_id`, `attempt_id` | 22 (message log and delivery matching) |
-| `iam.sign_in.new_device` *added* | 1 | Sign-in from an unseen device | `user_id`, `session_context_id`, `device_label`, `city_region` | 22 ("New sign-in" email, E-50 entry point) |
-| `iam.unrecognised_sign_in.reported` *added* | 1 | User answers "No, this wasn't me" | `user_id`, `session_context_id` | 25 (may apply a protective lock), 22 |
-| `iam.access_request.submitted` *added* | 1 | Staff request created or reaches second stage | `request_id`, `role_code`, `stage` | 22 (approver notice) |
-| `iam.access_review.opened` *added* | 1 | Quarterly review opened | `review_id`, `period_label`, `due_at` | 22 (reviewer notices), 25 |
-| `iam.sso_connection.changed` *added* | 1 | SSO connection activated, enforced or disabled | `lab_org_id`, `sso_connection_id`, `status`, `is_enforced` | 22 (admin notice), 26 (L-20 profile refresh) |
+| `iam.lab_member.joined` | 1 | Invitation accepted or JIT | `lab_org_id`, `membership_id`, `user_id`, `role_code` | 22 (admin notice) |
+| `iam.lab_member.role_changed` | 1 | Role or scope changed | `lab_org_id`, `membership_id`, `from_role_code`, `to_role_code`, `project_scope` | 22 |
+| `iam.lab_member.suspended` | 1 | Suspended, guest expired or removed | `lab_org_id`, `membership_id`, `removed` | 22, 24 |
+| `iam.api_key.created` | 1 | Key created or rotated | `lab_org_id`, `api_key_id`, `scopes`, `expires_at`, `rotated_from_id` | 22 (admin notice) |
+| `iam.api_key.revoked` | 1 | Revoked or expired | `lab_org_id`, `api_key_id`, `reason` | 22 |
+| `iam.staff_access.granted` | 1 | Grant inserted | `grant_id`, `staff_member_id`, `role_code`, `client_scope`, `client_lab_org_ids`, `field_scope`, `field_ids`, `expires_at`, `is_break_glass` | 22 (grantee notice), 25 (A-27 two-person coverage) |
+| `iam.staff_access.revoked` | 1 | Revocation inserted | `grant_id`, `staff_member_id`, `kind` | 18, 22, 24, 25 |
+| `iam.staff_access.expired` | 1 | Grant passed `expires_at` | `grant_id`, `staff_member_id` | 18, 22, 24, 25 |
+| `iam.break_glass.invoked` | 1 | Break-glass grant | `grant_id`, `staff_member_id`, `client_lab_org_ids`, `incident_ref`, `clock_id` | 25 (post-hoc review), 22 (client security contacts) |
+| `iam.contact_point.verified` | 1 | Email or phone verified | `user_id`, `contact_point_id`, `kind`, `channel`, `consent_security_messages`, `consent_alerts` | 12 (checklist step) |
+| `iam.data_export.requested` *added* | 1 | Export requested | `request_id`, `user_id`, `due_at` | own (`DataExportWorkflow`) |
+| `iam.data_export.ready` | 1 | Archive stored | `request_id`, `user_id`, `link_expires_at` | 22 (notice), 24 (closes linked privacy request) |
+| `iam.account_deletion.scheduled` | 1 | Closure created | `closure_id`, `user_id`, `practitioner_id`, `blocked`, `cooling_off_ends_at` | 14 (`is_deletion_pending`, excluded from matching, `35` R-059), 17 (closure guard context), 22 (confirmation email) |
+| `iam.account_deletion.cancelled` | 1 | Closure cancelled | `closure_id`, `user_id` | 14 (clear `is_deletion_pending`, R-059), 17, 22 |
+| `iam.account_deletion.completed` | 1 | IAM has executed the deletion; erasure fan-out begins (`35` R-123) | `closure_id`, `user_id`, `practitioner_id` | Generated from the eraser registry (R-124): 11, 12, 14, 15, 16, 17, 18, 19, 22, 23, 24, 25, 26 |
+| `iam.account_deletion.erasure_confirmed` *added* | 1 | Every registered eraser has a deletion receipt for the closure | `closure_id`, `receipt_count`, `held_count`, `scheduled_count` | a/a only (A-27 C15 evidence reads closures through queries) |
+| `iam.auth_email.sent` *added* | 1 | Sign-in email handed to Resend | `user_id` (null for new addresses), `template_version_id`, `provider_message_id`, `attempt_id` | 22 (message log and delivery matching; `35` R-165) |
+| `iam.sign_in.new_device` *added* | 1 | Sign-in from an unseen device | `user_id`, `session_context_id`, `device_label`, `city_region` | 22 ("New sign-in" email, E-50 entry point; `35` R-044) |
+| `iam.unrecognised_sign_in.reported` *added* | 1 | User answers "No, this wasn't me" | `user_id`, `session_context_id` | 25 (`RecordSignal`, may apply a protective lock, R-048), 22 (security notice) |
+| `iam.access_request.submitted` *added* | 1 | Staff request created or reaches second stage | `request_id`, `role_code`, `stage` | 22 (staff type, approver notice) |
+| `iam.access_review.opened` *added* | 1 | Quarterly review opened | `review_id`, `period_label`, `due_at` | 22 (staff type, reviewer notices) |
+| `iam.sso_connection.changed` *added* | 1 | SSO connection activated, enforced or disabled | `lab_org_id`, `sso_connection_id`, `status`, `is_enforced` | 22 (admin notice), 26 (`RefreshTenantSecurityProfile`, `35` R-022) |
+
+Struck per R-032 (no handler in the consumer): 22 from `iam.user.created` and `iam.contact_point.verified` (22 re-reads consents at send time); 13 from `iam.lab_member.joined` and `.suspended`; 21 from `iam.api_key.revoked` (authentication already refuses a revoked key); 24 from `iam.staff_access.granted`; 25 from `iam.mfa_factor.enrolled` and `iam.access_review.opened` (A-01 and A-27 read through queries, R-035).
 
 ### 5.4 Events consumed
 
@@ -1608,9 +1677,14 @@ Events marked *added* are not in `03` §3.1 and are proposed for the merged cata
 | `pay.balance.settled` | 17 | `onPayBalanceSettled` | `ReevaluateAccountClosure` for a `blocked` closure | Retry; the daily re-evaluation job is the backstop |
 | `profile.practitioner.created` *added* | 11 | `onPractitionerCreated` | Add `practitioner` to `users.actor_kinds_held` | Retry; idempotent |
 | `staffing.placement.ended` *added* | 14 | `onPlacementEnded` | `ReevaluateAccountClosure` when an `active_engagement` blocker exists | Retry; daily job backstop |
-| `ops.protective_lock.applied` *added* | 25 | `onProtectiveLockApplied` | Revoke all sessions (`protective_lock`); refuse new `app` sessions while locked | Retry immediately (high priority queue); dead letter pages the founder |
-| `ops.protective_lock.lifted` *added, assumed name* | 25 | `onProtectiveLockLifted` | Allow sign-in again | Retry |
+| `ops.protective_lock.applied` *added* | 25 | `onProtectiveLockApplied` | Set `users.protective_lock_id`; revoke all sessions (`protective_lock`); refuse new `app` sessions while locked | Retry immediately (high-priority, `is_urgent`); dead letter pages the founder |
+| `ops.protective_lock.reviewed` *added* | 25 | `onProtectiveLockReviewed` | `RecordProtectiveLockRequirements`: store the recovery requirements the reviewer set (`35` R-043) | Retry; until it succeeds the lock stays applied (fail closed) |
+| `ops.protective_lock.released` *added* | 25 | `onProtectiveLockReleased` | Clear `users.protective_lock_id`; sign-in allowed again, subject to `lock_recovery_requirements` (`35` R-043; replaces the assumed `ops.protective_lock.lifted`) | Retry; dead letter alerts `ts_lead` (a person kept out after release is a harm) |
+| `pay.payout_method.changed` *added* | 17 | `onPayoutMethodChanged` | Record an E-50 security event (audit row on the user object, `action = payout_method_changed`, no account details) (`35` R-049) | Retry; idempotent on event id |
+| `comms.message.bounced` *added* | 22 | `onMessageBounced` | `MarkContactPointBouncing`: `contact_points.is_bouncing = true` (`35` R-049) | Retry; idempotent |
 | `iam.data_export.requested` | 10 (self) | `DataExportWorkflow.start` | Starts the workflow | Workflow retries per step |
+
+Not consumed (struck per `35` R-049): `support.privacy_request.opened` (staff fulfil privacy requests through 10's commands) and `content.legal_document.published` / `.effective` (legal acknowledgement prompts are v1).
 
 ## 6. Permissions and RLS policies
 
@@ -1638,15 +1712,17 @@ Columns: `prac` practitioner; `l_adm` lab_admin; `l_eng` lab_engineer; `l_sec` l
 | ListStaffGrants, GetRolesMatrix (staff) | — | — | — | — | — | — | ✓ | ✓ | own grants | ✓ |
 | RequestDataExport, DownloadDataExport | own | own | own | own | own | — | — | — | — | — |
 | Schedule/CancelAccountDeletion | own | own | own | own | own | cancel on request | — | — | — | — |
-| Execute/CompleteAccountDeletion, ReevaluateAccountClosure | — | — | — | — | — | — | — | — | — | ✓ |
+| Execute/CompleteAccountDeletion, ReevaluateAccountClosure, ConfirmAccountErasures | — | — | — | — | — | — | — | — | — | ✓ |
 | GetAccountClosureStatus | own | own | own | own | own | masked | masked | — | — | ✓ |
-| ListEligibleStaff, GetDeliveryAddress, GetContactPointConsents | — | — | — | — | — | — | — | — | — | ✓ |
+| ListEligibleStaff, GetDeliveryAddress, GetContactPointConsents, FindUserByContactHash | — | — | — | — | — | — | — | — | — | ✓ |
+| GetReportingLine, ListDeclaredConflicts | — | — | — | — | — | — | ✓ | ✓ | — | ✓ |
+| DeclareConflict, EndConflictDeclaration | own (Panel Lead, Referee) | — | — | — | — | own | own | own | own | — |
 
 Staff role → IAM permission mapping: `security_admin` holds `staff_access:approve`, `staff_access:configure`, `accounts:reveal_pii`, `accounts:write`; `support_agent` holds `accounts:read_masked`, `accounts:write` (cancel deletion on request, resend invitation), `lab_members:read` (scoped); every staff role holds `staff_access:write` and `staff_access:read` for their own grants. A manager receives `staff_access:approve` through a grant like any other permission (time-bound).
 
 ### 6.2 RLS policies
 
-Every table: `enable row level security` and `force row level security`. Writer policies (`for insert/update to writer_iam`) exist on every mutable table and are omitted below except where unusual; append-only tables have only insert grants and the `platform.forbid_mutation()` trigger. `app_system` has `select using (true)` on all IAM tables (jobs).
+Every table: `enable row level security` and `force row level security`. These policies apply to server queries only: `db.withActor` sets role and claims, and browsers never query tables because the Data API exposes no schema (`35` R-071). Writer policies (`for insert/update to writer_iam`) exist on every mutable table and are omitted below except where unusual; append-only tables have only insert grants and the `platform.forbid_mutation()` trigger. `app_system` has `select using (true)` on all IAM tables (jobs).
 
 | Table | Policy name | Command | To role | Using / with check |
 |---|---|---|---|---|
@@ -1661,7 +1737,7 @@ Every table: `enable row level security` and `force row level security`. Writer 
 | iam.session_contexts | session_contexts__select__staff | select | authenticated | `(select app.staff_can('accounts:read_masked'))` |
 | iam.mfa_recovery_codes | mfa_recovery_codes__select__none | select | authenticated | `false` |
 | iam.auth_throttles, iam.sign_in_attempts | `<table>__select__none` | select | authenticated, anon | `false` |
-| iam.roles, iam.permissions, iam.role_permissions | `<table>__select__authenticated` | select | authenticated | `status = 'active'` (roles); `true` (others); built-in rows written only by migration (`service_role`) |
+| iam.roles, iam.permissions, iam.role_permissions | `<table>__select__authenticated` | select | authenticated | `status = 'active'` (roles); `true` (others); built-in rows written only by migration (login role `migrator`, `35` R-073) |
 | iam.lab_access_policies | lab_access_policies__select__tenant | select | authenticated | `(select app.has_lab_permission(lab_org_id, 'members:read')) or (select app.has_lab_permission(lab_org_id, 'security:read'))` |
 | iam.lab_memberships | lab_memberships__select__self | select | authenticated | `user_id = (select app.uid())` |
 | iam.lab_memberships | lab_memberships__select__tenant | select | authenticated | `(select app.has_lab_permission(lab_org_id, 'members:read'))` |
@@ -1682,12 +1758,15 @@ Every table: `enable row level security` and `force row level security`. Writer 
 | iam.account_closures | account_closures__select__owner | select | authenticated | `user_id = (select app.uid())` |
 | iam.account_closures | account_closures__select__staff | select | authenticated | `(select app.staff_can('accounts:read_masked'))` |
 | iam.data_export_requests | data_export_requests__select__owner | select | authenticated | `user_id = (select app.uid())` |
+| iam.conflict_declarations | conflict_declarations__select__owner | select | authenticated | `user_id = (select app.uid())` |
+| iam.conflict_declarations | conflict_declarations__select__staff | select | authenticated | `(select app.staff_can('staff_access:read'))` |
+| iam.conflict_declarations | conflict_declarations__insert__writer | insert | writer_iam | `true`; no update/delete policy; trigger `conflict_declarations__append_only` |
 
 Cross-tenant denial tests exist for every tenant table (`lab_memberships`, `lab_membership_projects`, `lab_invitations`, `lab_access_policies`, `sso_connections`, `sso_connection_domains`, `api_keys`, `api_key_projects`). A helper `app.staff_member_id()` (stable, security definer) maps `app.uid()` to the active staff member.
 
 ## 7. Background jobs and schedules
 
-All jobs run as actor `system` through IAM commands (`01` §8 schedule path), are registered in `platform.schedules` and dispatched by 26's minute dispatcher (`26_platform.md` §4.4). Cron expressions are UTC; daily jobs use jittered minutes.
+All jobs run as actor `system` through IAM commands (`01` §8 schedule path), are `platform.schedules` rows declared in `jobs.ts` and dispatched by 26's single minute dispatcher (`26_platform.md` §4.4, ADR-0020, `35` R-140). Cron expressions are UTC; daily jobs use jittered minutes. Workflow classes are the PascalCase of the starting job name (`DataExportWorkflow` is kept as the alias of `iam.data_export`); the queue `iam-after-commit` is declared once by 26 with its own DLQ, and each IAM consumer's `maxAttempts` is at most 10 (`platform.consumer_max_attempts`, `35` R-134).
 
 | Job | Trigger (cron in UTC, or event) | Idempotency key | What it does | Failure handling and alerts |
 |---|---|---|---|---|
@@ -1702,39 +1781,40 @@ All jobs run as actor `system` through IAM commands (`01` §8 schedule path), ar
 | `iam.notify_expiring_api_keys` | `31 7 * * *` | key id + threshold | 14-day notice to creator and admins (L-17 banner reads the date directly) | Retry |
 | `iam.reevaluate_account_closures` | `21 5 * * *` and on `pay.balance.settled`, `staffing.placement.ended` | closure id + day | `ReevaluateAccountClosure` | Retry; a closure stuck in `blocked` > 60 days raises a support task |
 | `iam.execute_account_deletions` | `25 * * * *` | closure id | `ExecuteAccountDeletion` for `scheduled` closures past cooling-off | `CLOSURE_BLOCKED_PAY_OWED` is a normal outcome (back to `blocked`); other failures alert |
-| `iam.complete_account_deletions` | queue `iam-after-commit` | closure id | `AuthAdminPort.deleteUser`, then `CompleteAccountDeletion` | Exponential retry 24 h; dead letter pages the founder (account half-deleted is a C15 incident) |
+| `iam.complete_account_deletions` | queue `iam-after-commit` | closure id | `AuthAdminPort.deleteUser`, then `CompleteAccountDeletion` | Exponential retry, at most 10 attempts spread over 24 h (R-134); dead letter pages the founder (account half-deleted is a C15 incident) |
+| `iam.confirm_account_erasures` | `*/15 * * * *` | closure id + run | `ConfirmAccountErasures`: `erasing` → `closed` when every registered eraser has a receipt; emits `iam.account_deletion.erasure_confirmed` (`35` R-123) | Missing receipts after `iam.erasure_confirmation_alert_hours` (24) alert `data_owner` and open a C15 incident; covered by heartbeat H3 as commitment-critical |
 | `iam.after_commit_auth_calls` | queue `iam-after-commit` | outbox event id | `signOut(session)`, `deleteFactor`, SSO provider changes requested by committed commands | Retry; until it succeeds, `app.actor_kind()` already treats revoked sessions as anonymous |
-| `DataExportWorkflow` | event `iam.data_export.requested` | request id + exporter step key | Calls every exporter, zips, registers file, `MarkDataExportReady` | Per-step retry; `MarkDataExportFailed` after `iam.data_export_max_attempts`; alert |
+| `iam.data_export` (`DataExportWorkflow`) | event `iam.data_export.requested` | request id + exporter step key | Calls every registered exporter (R-125), zips, registers file, `MarkDataExportReady` | Per-step retry; `MarkDataExportFailed` after `iam.data_export_max_attempts`; alert |
 | `iam.watch_data_export_due` | `*/15 * * * *` | request id | Alerts ops 6 h before `due_at` for any request not `ready` | — |
 | `iam.expire_data_export_links` | `35 * * * *` | request id | `ready` past `link_expires_at` → `expired` (file deletion is 26's retention policy `data_export`) | Retry |
 | `iam.verify_sso_domains` | `41 * * * *` | domain id + hour | Re-checks DNS for domains in `verifying`, up to 72 h | Stops after 72 h with an admin notice |
 | `iam.prune_unconfirmed_auth_users` | `17 3 * * *` | auth user id | Deletes Supabase users unconfirmed for > `iam.unconfirmed_auth_user_ttl_hours` (S-01 no orphan accounts) | Retry next day |
 | `iam.reconcile_auth_users` | `27 3 * * *` | date | Reports confirmed `auth.users` without `iam.users`, and the reverse; never auto-deletes | Ops alert on any mismatch |
 | `iam.purge_ephemeral` | `47 * * * *` | table + hour | Hard-deletes expired `auth_throttles`, `sign_in_attempts`, `contact_point_challenges`, superseded recovery codes, ended `session_contexts` older than retention | Retry |
-| `iam.mfa_policy_audit` | `37 6 1 * *` | month | Lists staff, required-MFA lab roles and Restricted-tier practitioners without a factor (01 §3.1 monthly check) | Report to `security_admin`; feeds A-27 C16 evidence |
+| `iam.mfa_policy_audit` | `37 6 1 * *` | month | Lists staff, required-MFA lab roles, Referees and Restricted-tier practitioners without a factor (01 §3.1 monthly check; R-080) | Report to `security_admin`; feeds A-27 C16 evidence |
 
 ## 8. Integrations
 
 | External system or module | Direction | Port (interface) | Data exchanged | Failure mode and fallback | Free-tier limit / upgrade trigger (ref `02`) |
 |---|---|---|---|---|---|
 | Supabase Auth (OTP, Google OAuth, TOTP MFA) | out and in | `AuthPort` (client SDK on the server) | Email OTP request and verification, OAuth, MFA enrol and verify, sessions | Provider down → S-07 with the `dependency` state on S-01; existing sessions keep working until JWT expiry | Free: 50,000 MAU, basic MFA, auth hooks; built-in SMTP is 2/hour so the Send Email Hook is mandatory (`02` trap 4). Pro at first pay run (row 5/6) |
-| Supabase Auth admin API | out | `AuthAdminPort` | `deleteUser`, `mfa.deleteFactor`, `signOut`, SSO provider CRUD | Retries from the after-commit queue; revocation is already effective through `app.actor_kind()` | Requires the service-role key **for Auth admin endpoints only** (see Q-10-2) |
+| Supabase Auth admin API | out | `AuthAdminPort` | `deleteUser`, `mfa.deleteFactor`, `signOut`, SSO provider CRUD; called only from after-commit jobs and the Send Email Hook handler; every call writes `RecordAudit` | Retries from the after-commit queue; revocation is already effective through `app.actor_kind()` | Per-purpose Supabase secret key `SUPABASE_AUTH_ADMIN_KEY`, loaded only inside this adapter; never used for PostgREST, RPC, SQL or Realtime; the legacy `service_role` JWT is disabled when per-purpose keys exist **[verify at project creation]**, otherwise one key is loaded by both ports (10's `AuthAdminPort`, 26's `StorageAdminPort`) only. CI import fence fails if the key name or the admin client constructor appears outside the two adapters (`35` R-072, ADR-0016; Q-10-2 resolved) |
 | Supabase custom access token hook | in | `iam.custom_access_token_hook` (SQL function) | `session_id` → `actor_kind`, `practitioner_id` | Hook error blocks token issuance: fail closed, S-07 | Included on Free |
 | Supabase Send Email Hook | in | `/api/webhooks/supabase-auth/send-email` | Link, OTP, email (transient, not stored) | Error returned to Supabase; S-01 shows retry | Included on Free |
 | Supabase SAML SSO | out and in | `AuthAdminPort` + Supabase SSO flow | IdP metadata, assertions mapped to memberships (ACL) | IdP error shown with its message (L-21) | Pro only, 50 SSO MAU included then $0.015/MAU (`02` row 6, OI-2); flag `iam.lab_sso` |
 | Resend (sign-in email only; other mail goes through 22) | out | `EmailPort` (shared adapter, owned by 22's infra) | Rendered sign-in email | Send failure → hook error, user retries; alert | 3,000/month and **100/day** on Free (`02` row 9, trap 5): sign-in emails count. Trigger: Resend Pro when daily sends > 80 (already in `02`) |
 | Cloudflare Turnstile | in | `BotCheckPort` | Token verification on S-01 and E-09 | Verification API down → allow with stricter throttle (logged) | Free, unlimited (`02` row 14) |
-| Cloudflare Workers rate-limit binding + KV | internal | `RateLimitPort` | Per-IP and per-email counters at the edge | Eventual consistency; Postgres `auth_throttles` is authoritative | Included in Workers Paid (`02` row 13) |
+| Cloudflare Workers rate-limit binding + KV | internal | `RateLimitPort` (26's port, `35` R-088) | Per-IP and per-email auth counters at the edge | Eventual consistency; Postgres `auth_throttles` is authoritative for auth throttles; all other limits are 26 policies through `CheckRateLimit` | Included in Workers Paid (`02` row 13) |
 | Cloudflare request geolocation (`request.cf`) | in | `GeoPort` | Country and city for `ip_city_region`; the IP itself is never stored | Missing → "Unknown location" | Free |
-| Cloudflare Access (ops host) | in | Edge middleware header check | Access JWT for `ops.` and previews | Missing header → session refused on `ops.` | Free up to 50 users [3P] (`02` row 4); ADR-0011 proposed |
+| Cloudflare Access (ops host) | in | Edge middleware JWT verification | `Cf-Access-Jwt-Assertion` for `ops.` and previews, verified against the team JWKS (signature, audience, issuer, expiry) and bound to the staff user's email (`35` R-082); MVP login is a one-time PIN to an allowlisted address plus Supabase TOTP (R-083) | Missing, invalid or mismatched assertion → session revoked on `ops.` | Free up to 50 users [3P] (`02` row 4); ADR-0011. Hardware keys when the second staff member joins; IdP (Google Workspace) at the first hire |
 | DNS over HTTPS (Cloudflare 1.1.1.1) | out | `DnsPort` | TXT lookups for SSO domain verification | Retry hourly for 72 h | Free |
 | SMS / WhatsApp provider (v1) | out | `SmsPort` | Phone verification codes | Flag off until contracted; E-09 step hidden or optional | Pay-per-use, chosen by ADR (`02` row 34, D-52) |
 | 17 Pay | sync query | `pay.GetPayOwed` | Owed amount, currency, expected pay date | Error or timeout → closure `blocked` (fail closed, C5) | — |
 | 18 Standing | sync query + kernel | `standing.GetStandingStatus`, `standing.RecordDecision` | Account-scope restriction flag; DRs for `ACCESS/*`, `ACCOUNT/*` | Kernel failure aborts the command | — |
-| 13 Labs | sync query | `labs.GetLabOrgSetup` (assumed), `labs.ListProjects` | First admin contact; project list for scope pickers | Retry on event; L-21 shows projects unavailable | — |
-| 14 Staffing | sync query | `staffing.ListActivePlacements` (assumed) | Active placement count for closure blockers and MFA tier rule | Error → blocker `engagements_unknown` (fail closed) | — |
+| 13 Labs | sync query | `labs.GetLabOrgSetup` (13 §5.2, `35` R-070), `labs.ListProjects` | First admin contact; project list for scope pickers | Retry on event; L-21 shows projects unavailable | — |
+| 14 Staffing | sync query | `staffing.ListActivePlacements` (14 §5.2, `35` R-070) | Active placement count for closure blockers and MFA tier rule | Error → blocker `engagements_unknown` (fail closed) | — |
 | 22 Communications | sync query | `comms.PreviewTemplate` | Rendered sign-in email | Template missing → fallback plain template compiled into the app, logged | — |
-| 26 Platform | kernel | `RecordAudit`, `RegisterUpload`, `FinaliseUpload`, `IssueSignedUrl`, `StartClock`, `RecordDeletionReceipt`, `getParameter` | Audit rows, export files, signed URLs, break-glass clock, receipts, parameters | Kernel failure aborts the command | — |
+| 26 Platform | kernel | `RecordAudit`, `RegisterUpload`, `FinaliseUpload`, `IssueSignedUrl`, `StartClock`, `RecordDeletionReceipt`, `IsUnderLegalHold`, `CheckRateLimit`, `getParameter` | Audit rows, export files, signed URLs, break-glass clock, receipts, legal-hold checks before erasure (R-122), parameters | Kernel failure aborts the command | — |
 
 ## 9. Page mapping
 
@@ -1766,25 +1846,29 @@ All jobs run as actor `system` through IAM commands (`01` §8 schedule path), ar
 
 ### 10.1 Invariants
 
+Test IDs use the canonical `<owner>.<segments>` form (`iam.…`; ADR-0027, `35` R-146); the registry normalises the legacy `iam_` spelling with a warning.
+
 | ID | Invariant | Enforced by (domain, DB, job) | Test name |
 |---|---|---|---|
-| I-10-01 | No account reaches `executing` or `deleted` while `pay.GetPayOwed` is above zero or unknown (C5, X7) | Domain (`ScheduleAccountDeletion`, `ExecuteAccountDeletion` re-check), state machine | `iam_closure_blocked_while_pay_owed`, `iam_closure_fails_closed_when_pay_unknown`, `iam_execute_rechecks_pay_owed` |
-| I-10-02 | Every staff grant has an expiry no later than `starts_at + iam.staff_grant_max_days` (break-glass: `iam.break_glass_max_hours`) | DB not null + check; domain cap | `iam_grant_requires_expiry`, `iam_grant_capped_at_max_days` |
-| I-10-03 | Granting a two-person role needs two distinct approvers, neither of whom is the grantee | DB checks on `access_grants`; domain | `iam_grant_above_read_requires_two_people`, `iam_no_self_grant` |
-| I-10-04 | Grants and revocations are never updated or deleted | Append-only trigger, insert-only grants | `iam_access_grants_append_only` |
-| I-10-05 | Staff permissions apply only to `aal2` sessions on the `ops.` host with an active staff member | `app.staff_can` | `iam_staff_rls_requires_aal2` |
-| I-10-06 | Revocation is immediate for server requests and browser PostgREST reads | `GetActorContext` + `app.actor_kind()` | `iam_revoked_session_reads_nothing` |
-| I-10-07 | Under an account-scope restriction, Pay, Standing, Help, Data and Delete routes stay reachable (C4, D-04) | Constant allowlist in domain; no flag reads | `iam_limited_shell_keeps_pay_and_standing` |
-| I-10-08 | A tenant always has at least one active `lab_admin` | Trigger `lab_memberships__last_admin_guard` + domain | `iam_last_admin_cannot_be_removed` |
-| I-10-09 | Sign-in responses do not reveal whether an email has an account | Identical S-02 rendering and timing padding | `iam_sign_in_enumeration_safe` |
-| I-10-10 | No `iam.users` row exists without a verified sign-in | `CompleteSignIn` is the only insert path | `iam_user_created_only_after_verification` |
-| I-10-11 | Phone numbers are never accepted as an authentication factor (D-12, D-52) | No phone OTP sign-in path; Supabase phone auth disabled | `iam_phone_not_auth_factor` |
-| I-10-12 | API keys always expire and never carry a scope outside the four L-17 scopes | DB check + not null | `iam_api_key_requires_expiry_and_scopes` |
-| I-10-13 | API key secrets, OTPs, recovery codes and invitation tokens are stored only as keyed hashes and never logged or emitted | Domain + log scrubber + event schema lint | `iam_secrets_never_persisted_in_clear` |
-| I-10-14 | A lab membership cannot reference a project of another tenant | Composite FK | `iam_membership_project_cross_tenant_denied` |
-| I-10-15 | Every grant, revocation, expiry and break-glass covering a tenant appears in that tenant's L-19 slice (C16) | `RecordAudit` in the same transaction | `iam_grant_mirrors_to_client_audit` |
-| I-10-16 | The data export is due within 48 h of request and the user always sees the honest state | `due_at`, watcher job | `iam_export_due_within_48h` |
-| I-10-17 | Enforcing SSO cannot lock a tenant out | `SetSsoEnforcement` guard | `iam_sso_enforcement_requires_tested_admin` |
+| I-10-01 | No account reaches `executing` or `deleted` while `pay.GetPayOwed` is above zero or unknown (C5, X7) | Domain (`ScheduleAccountDeletion`, `ExecuteAccountDeletion` re-check), state machine | `iam.closure_blocked_while_pay_owed`, `iam.closure_fails_closed_when_pay_unknown`, `iam.execute_rechecks_pay_owed` |
+| I-10-02 | Every staff grant has an expiry no later than `starts_at + iam.staff_grant_max_days` (break-glass: `iam.break_glass_max_hours`) | DB not null + check; domain cap | `iam.grant_requires_expiry`, `iam.grant_capped_at_max_days` |
+| I-10-03 | Granting a two-person role needs two distinct approvers, neither of whom is the grantee | DB checks on `access_grants`; domain | `iam.grant_above_read_requires_two_people`, `iam.no_self_grant` |
+| I-10-04 | Grants and revocations are never updated or deleted | Append-only trigger, insert-only grants | `iam.access_grants_append_only` |
+| I-10-05 | Staff permissions apply only to `aal2` sessions on the `ops.` host with an active staff member | `app.staff_can` | `iam.staff_rls_requires_aal2` |
+| I-10-06 | Revocation is immediate for server requests and Realtime (`35` R-071; browsers have no PostgREST access) | `GetActorContext` + `app.actor_kind()` | `iam.revoked_session_reads_nothing` |
+| I-10-07 | Under an account-scope restriction, Pay, Standing, Help, Data and Delete routes stay reachable (C4, D-04) | Constant allowlist in domain; no flag reads | `iam.limited_shell_keeps_pay_and_standing` |
+| I-10-08 | A tenant always has at least one active `lab_admin` | Trigger `lab_memberships__last_admin_guard` + domain | `iam.last_admin_cannot_be_removed` |
+| I-10-09 | Sign-in responses do not reveal whether an email has an account | Identical S-02 rendering and timing padding | `iam.sign_in_enumeration_safe` |
+| I-10-10 | No `iam.users` row exists without a verified sign-in | `CompleteSignIn` is the only insert path | `iam.user_created_only_after_verification` |
+| I-10-11 | Phone numbers are never accepted as an authentication factor (D-12, D-52) | No phone OTP sign-in path; Supabase phone auth disabled | `iam.phone_not_auth_factor` |
+| I-10-12 | API keys always expire and never carry a scope outside the four L-17 scopes | DB check + not null | `iam.api_key_requires_expiry_and_scopes` |
+| I-10-13 | API key secrets, OTPs, recovery codes and invitation tokens are stored only as keyed hashes and never logged or emitted | Domain + log scrubber + event schema lint | `iam.secrets_never_persisted_in_clear` |
+| I-10-14 | A lab membership cannot reference a project of another tenant | Composite FK | `iam.membership_project_cross_tenant_denied` |
+| I-10-15 | Every grant, revocation, expiry and break-glass covering a tenant appears in that tenant's L-19 slice (C16) | `RecordAudit` in the same transaction | `iam.grant_mirrors_to_client_audit` |
+| I-10-16 | The data export is due within 48 h of request and the user always sees the honest state | `due_at`, watcher job | `iam.export_due_within_48h` |
+| I-10-17 | Enforcing SSO cannot lock a tenant out | `SetSsoEnforcement` guard | `iam.sso_enforcement_requires_tested_admin` |
+| I-10-18 | An account closure reaches `closed` only when every module in the eraser registry has a deletion receipt for it; IAM never erases a row under legal hold (`35` R-122, R-123) | `ConfirmAccountErasures`, `IsUnderLegalHold` in `ExecuteAccountDeletion` | `iam.closure_closed_only_with_all_receipts`, `iam.deletion_respects_legal_hold` |
+| I-10-19 | No `ops.` session exists without a verified Cloudflare Access JWT bound to the staff user (`35` R-082) | Ops middleware | `iam.ops_requires_verified_access_jwt` |
 
 ### 10.2 Edge cases
 
@@ -1799,11 +1883,14 @@ All jobs run as actor `system` through IAM commands (`01` §8 schedule path), ar
 | Practitioner restricted at account scope while deletion is scheduled | Status stays `deletion_scheduled`; `access_limited_at` is set; cancelling returns to `limited` | D-04, E-51 |
 | Pay owed in two currencies | Blocker lists each amount; deletion waits for all | E-51, C5 |
 | `pay.GetPayOwed` times out | Closure `blocked` with `pay_unknown`; E-51 says "We couldn't confirm your pay yet. We'll check again and delete once everything is paid"; daily re-evaluation | AP11 |
-| Practitioner has an open account review when deleting | Not a blocker; E-51 states the review continues and the outcome is emailed | E-51 |
+| Practitioner has an open account review when deleting | Without a hold: not a blocker; E-51 states the review continues and the outcome is emailed. With a hold: blocker "Pay held aside while AR-… is open, review by <date>" until the review is decided (`35` R-114) | E-51 |
+| An eraser module fails to write its receipt | Closure stays `erasing`; after 24 h `data_owner` is alerted and a C15 incident opens; the receipt page shows that category as pending | `35` R-123 |
+| A legal hold covers the practitioner at deletion | IAM and every eraser defer held rows with a `held` receipt; the receipt page says which categories are held, not why | `35` R-122 |
+| Payout method changed shortly before a protective lock | 17 freezes the method (`FreezeRecentPayoutMethods`); E-50 lists the change as a security event | `35` R-043, R-049 |
 | Practitioner loses device and recovery codes | E-53 ticket `account_access`; IDV re-verification (11); `ResetMfaForUser` by `security_admin`; pay keeps running | S-04, E-50 |
 | Last recovery code used | After re-enrolment, banner "You have no recovery codes left. Create new ones" | S-04 |
 | Staff member is also a practitioner (Panel Lead) | Separate host sessions; `ListEligibleStaff` excludes the person for cases about themselves (18 conflict exclusions) | D-17, Ops §0.5 |
-| Break-glass used by the only security admin | Allowed; post-hoc review clock starts; A-27 shows C16 two-person control "not met" until an external reviewer exists | K4, Q-8 |
+| Break-glass used by the only security admin | Allowed; post-hoc review clock starts; A-27 shows C16 two-person control "not met" until an external contracted reviewer exists (`35` R-087) | K4, Q-8 |
 | Guest signer link forwarded to someone else | Acceptance requires a verified email whose hash matches the invitation; otherwise `IAM.INVITE_EMAIL_MISMATCH` | L-03, S-05 |
 | API key used from an address outside the allowlist | 401; audit `denied` visible in L-19; no automatic revocation | L-17 |
 | A user requests a second export while one is preparing | `IAM.EXPORT_IN_PROGRESS`; E-49 shows the existing "ready by" time | E-49 |
@@ -1815,22 +1902,22 @@ All jobs run as actor `system` through IAM commands (`01` §8 schedule path), ar
 
 | # | Question | Refs (D-xx, page, C-xx) | Proposed answer | Blocks MVP? |
 |---|---|---|---|---|
-| Q-10-1 | Reason-code families `ACCESS` (grant, revoke, confirm, break_glass, mfa_reset) and `ACCOUNT` (delete_on_request) are needed for IAM's DRs but are not in Ops §0.6 | A-29, `00` §12.1, 18 | Add both families to 18's versioned taxonomy; practitioner labels only for `ACCOUNT` | Yes |
-| Q-10-2 | Supabase Auth admin endpoints (delete user, delete factor, sign out, SSO providers) need the service-role key, but `00` §5.2 says `service_role` is never used by request or job code paths | `00` §5.2, A-29 | Amend `00`: the service-role key may be used only inside `AuthAdminPort`, only against Auth admin endpoints (never PostgREST or SQL), only from after-commit jobs and the hook handler, each call audited | Yes |
-| Q-10-3 | `app.actor_kind()` returning `anonymous` for revoked sessions changes a helper defined in `00` §5.3 | `00` §5.3 | Amend `00` §5.3 with this behaviour (ADR) | Yes |
-| Q-10-4 | Entities and events added here (`session_contexts`, `sign_in_attempts`, `mfa_recovery_codes`, `auth_throttles`, `lab_access_policies`, `permissions`, `sso_connection_domains`, `lab_membership_projects`, `api_key_projects`, `access_grant_revocations`, `access_review_items`; seven added events; membership status `removed`) | `03` §3.1 | Add to `03` §3.1 and the merged catalogue in `31` | No |
-| Q-10-5 | When is the account created on E-01 (at submit, or after link confirmation)? | D-13, E-01, S-01 | After confirmation (this design); E-01 holds the form in a signed, short-lived draft until then | Yes (D-13) |
-| Q-10-6 | Session lengths, link lifetime, MFA requirement for practitioners | D-12, S-01–S-04, S-10 | Parameters: `iam.otp_ttl_seconds` = 900; practitioner idle 12 h sliding, absolute 30 days; lab per org policy, default 12 h; ops 8 h absolute; MFA required for staff, lab Admin/Signer/Security/content roles, Restricted-tier practitioners | Yes (D-12) |
-| Q-10-7 | Cooling-off length before deletion | D-23, E-51 | `iam.deletion_cooling_off_days` = 7 (placeholder) | No |
-| Q-10-8 | The sign-in email is sent by IAM's hook handler (rendered by a 22 query) rather than by 22, because the Send Email Hook is synchronous. Is that acceptable to 22's "every message goes through us"? | `03` §3.13, S-24 | Yes: 22 owns the template version and the delivery record (`iam.auth_email.sent`); the shared `EmailPort` adapter is 22's | No |
-| Q-10-9 | Auth emails count against Resend's 100/day free cap | `02` trap 5, row 9 | Add "sign-in emails > 50/day for 3 days" as an explicit Resend Pro trigger in `02` | No |
-| Q-10-10 | New clocks `SLA-BREAK-GLASS-REVIEW` (24 h) and an E-49 export clock are not in the Ops §0.4 catalogue | A-29, E-49, `00` §12.2 | Add `SLA-BREAK-GLASS-REVIEW` to the catalogue (internal, no practitioner display); keep the export as `due_at` plus watcher unless Legal wants a statutory clock (24 owns statutory ones) | No |
-| Q-10-11 | Ops console access: blueprint asks for SSO-only, hardware keys, device posture; MVP uses Cloudflare Access + Supabase TOTP | A §0.1, OI-3, ADR-0011 | Accept for MVP; hardware keys required when the second staff member joins | No |
-| Q-10-12 | Passkeys appear first in S-01/S-04 but are v1 in `01` §3.1 | S-01, S-04, D-12 | Ship TOTP + recovery codes at MVP; passkeys in v1 with an ADR on Supabase WebAuthn support vs our own credential table | No |
+| Q-10-1 | Reason-code families `ACCESS` (grant, revoke, confirm, break_glass, mfa_reset) and `ACCOUNT` (delete_on_request) are needed for IAM's DRs but are not in Ops §0.6 | A-29, `00` §12.1, 18 | Add both families to 18's versioned taxonomy; practitioner labels only for `ACCOUNT`. **Resolved by `35` R-112** (seeded rows of `standing.reason_code_families`; `ACCESS` also gains `db_break_glass`, `key_destroyed`) | Yes |
+| Q-10-2 | Supabase Auth admin endpoints (delete user, delete factor, sign out, SSO providers) need the service-role key, but `00` §5.2 says `service_role` is never used by request or job code paths | `00` §5.2, A-29 | Amend `00`: the service-role key may be used only inside `AuthAdminPort`, only against Auth admin endpoints (never PostgREST or SQL), only from after-commit jobs and the hook handler, each call audited. **Resolved by `35` R-072** (ADR-0016): per-purpose key `SUPABASE_AUTH_ADMIN_KEY` inside `AuthAdminPort` only; CI import fence (§8) | Yes |
+| Q-10-3 | `app.actor_kind()` returning `anonymous` for revoked sessions changes a helper defined in `00` §5.3 | `00` §5.3 | Amend `00` §5.3 with this behaviour (ADR). **Resolved by `35` R-075** (ADR-0016) | Yes |
+| Q-10-4 | Entities and events added here (`session_contexts`, `sign_in_attempts`, `mfa_recovery_codes`, `auth_throttles`, `lab_access_policies`, `permissions`, `sso_connection_domains`, `lab_membership_projects`, `api_key_projects`, `access_grant_revocations`, `access_review_items`; seven added events; membership status `removed`) | `03` §3.1 | Add to `03` §3.1 and the merged catalogue in `31`. **Resolved by `35` R-024 and R-031** (module document is authoritative; `03` and `31` §3 regenerated) | No |
+| Q-10-5 | When is the account created on E-01 (at submit, or after link confirmation)? | D-13, E-01, S-01 | After confirmation (this design); E-01 holds the form in a signed, short-lived draft until then. Default adopted per `35` R-166 (D-13 may change it) | Yes (D-13) |
+| Q-10-6 | Session lengths, link lifetime, MFA requirement for practitioners | D-12, S-01–S-04, S-10 | Parameters: `iam.otp_ttl_seconds` = 900; practitioner idle 12 h sliding, absolute 30 days; lab per org policy, default 12 h; ops 8 h absolute; MFA required for staff, lab Admin/Signer/Security/content roles, Restricted-tier practitioners. **Resolved by `35` R-080 and R-084** as build defaults (MFA set widened to every content-reading lab role and Referees; no device draft cache on Restricted tier, 15); default adopted per R-166, D-12 owns the values | Yes (D-12) |
+| Q-10-7 | Cooling-off length before deletion | D-23, E-51 | `iam.deletion_cooling_off_days` = 7 (placeholder). Default adopted per `35` R-166 (D-23) | No |
+| Q-10-8 | The sign-in email is sent by IAM's hook handler (rendered by a 22 query) rather than by 22, because the Send Email Hook is synchronous. Is that acceptable to 22's "every message goes through us"? | `03` §3.13, S-24 | Yes: 22 owns the template version and the delivery record (`iam.auth_email.sent`); the shared `EmailPort` adapter is 22's. **Resolved by `35` R-165** (accepted as proposed) | No |
+| Q-10-9 | Auth emails count against Resend's 100/day free cap | `02` trap 5, row 9 | Add "sign-in emails > 50/day for 3 days" as an explicit Resend Pro trigger in `02`. **Resolved by `35` R-150** | No |
+| Q-10-10 | New clocks `SLA-BREAK-GLASS-REVIEW` (24 h) and an E-49 export clock are not in the Ops §0.4 catalogue | A-29, E-49, `00` §12.2 | Add `SLA-BREAK-GLASS-REVIEW` to the catalogue (internal, no practitioner display); keep the export as `due_at` plus watcher unless Legal wants a statutory clock (24 owns statutory ones). **Resolved by `35` R-136** (`SLA-BREAK-GLASS-REVIEW` seeded by 26) | No |
+| Q-10-11 | Ops console access: blueprint asks for SSO-only, hardware keys, device posture; MVP uses Cloudflare Access + Supabase TOTP | A §0.1, OI-3, ADR-0011 | Accept for MVP; hardware keys required when the second staff member joins. **Resolved by `35` R-083**: Cloudflare Access one-time PIN to an allowlisted address plus Supabase TOTP; hardware keys when the second staff member joins; an IdP (Google Workspace) at the first hire; the Access JWT is verified, not just present (R-082) | No |
+| Q-10-12 | Passkeys appear first in S-01/S-04 but are v1 in `01` §3.1 | S-01, S-04, D-12 | Ship TOTP + recovery codes at MVP; passkeys in v1 with an ADR on Supabase WebAuthn support vs our own credential table. **Resolved by `35` R-084** | No |
 | Q-10-13 | Do labs see Pantheons AI staff accounts on their tenant in L-21? | D-82, L-21 | Yes, read-only (`ListStaffWithTenantAccess`) | No |
-| Q-10-14 | Does an active engagement block deletion, or does deletion itself act as a practitioner-request ending? | E-51, C2 | Block, with a link to end the engagement (14 issues the practitioner-request ending with its own terms); revisit after first deletions | No |
-| Q-10-15 | Google sign-in for lab users | S-01 Q3, L-21 | Off by default; per-org toggle `allow_google` | No |
+| Q-10-14 | Does an active engagement block deletion, or does deletion itself act as a practitioner-request ending? | E-51, C2 | Block, with a link to end the engagement (14 issues the practitioner-request ending with its own terms); revisit after first deletions. **Resolved by `35` R-114** | No |
+| Q-10-15 | Google sign-in for lab users | S-01 Q3, L-21 | Off by default; per-org toggle `allow_google`. **Resolved by `35` R-084** | No |
 | Q-10-16 | Is phone ever required at MVP, and which SMS/WhatsApp vendor? | D-52, E-09, `02` row 34 | Not required at MVP; flag off until a vendor ADR | No |
-| Q-10-17 | Queries assumed from other modules: `labs.GetLabOrgSetup` (13), `staffing.ListActivePlacements` (14), `ops.protective_lock.lifted` event (25), `app.practitioner_id_for_user` helper (11) | 13, 14, 25, 11 | Confirm names in those module docs | No |
-| Q-10-18 | What counts as "pay owed" for the closure guard: accepted lines only, or submitted lines too? | D-26, C5, E-51 | Everything not yet paid that could become payable (submitted + accepted + held), so deletion never forfeits pay | Yes (D-26) |
-| Q-10-19 | Should `iam.users` creation for practitioners make 11 create the practitioner synchronously (E-01/E-02 need it at once) instead of through `iam.user.created`? | `03` §3.2, E-01 | Keep the event (no cross-module command), and have the relay "nudge" deliver latency-sensitive events within seconds (`26_platform.md` §4.1); E-01 tolerates a short "setting up" state | No |
+| Q-10-17 | Queries assumed from other modules: `labs.GetLabOrgSetup` (13), `staffing.ListActivePlacements` (14), `ops.protective_lock.lifted` event (25), `app.practitioner_id_for_user` helper (11) | 13, 14, 25, 11 | Confirm names in those module docs. **Resolved by `35` R-070** (`labs.GetLabOrgSetup`, `staffing.ListActivePlacements` are public queries), **R-043** (the events are `ops.protective_lock.reviewed` and `.released`; `.lifted` does not exist) and **R-086** (`app.practitioner_id_for_user` is an `app` helper owned by 26) | No |
+| Q-10-18 | What counts as "pay owed" for the closure guard: accepted lines only, or submitted lines too? | D-26, C5, E-51 | Everything not yet paid that could become payable (submitted + accepted + held), so deletion never forfeits pay. **Resolved by `35` R-114**; default adopted per R-166 (D-26 confirms) | Yes (D-26) |
+| Q-10-19 | Should `iam.users` creation for practitioners make 11 create the practitioner synchronously (E-01/E-02 need it at once) instead of through `iam.user.created`? | `03` §3.2, E-01 | Keep the event (no cross-module command), and have the relay "nudge" deliver latency-sensitive events within seconds (`26_platform.md` §4.1); E-01 tolerates a short "setting up" state. **Resolved by `35` R-069** (`iam.user.created` is `is_urgent`) | No |

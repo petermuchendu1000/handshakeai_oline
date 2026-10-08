@@ -1,6 +1,6 @@
 # 01 · System overview
 
-*Principal architecture · 8 October 2026 · Status: baseline v1 · Owner: founder (architecture) · Reads with: `00_conventions.md`, `03_domain_model.md`, `02_stack_and_services.md`*
+*Principal architecture · 8 October 2026 · Status: baseline v1, amended by integration round 1 (`35_integration_resolutions.md`) · Owner: founder (architecture) · Reads with: `00_conventions.md`, `03_domain_model.md`, `02_stack_and_services.md`*
 
 This document says what the Pantheons AI platform is, what it must be good at, what limits it, who uses it, and how it splits into containers. It does not choose vendors: where a box below says "provider", `02_stack_and_services.md` names it and records the free-tier limit and the paid-upgrade trigger.
 
@@ -79,12 +79,12 @@ Targets apply from MVP launch unless marked. "Measured by" names the control or 
 |---|---|---|
 | Row-level security | 100% of tables have RLS enabled and at least one explicit policy; a table with RLS off fails CI | Migration linter in CI (`33`) |
 | Authentication | Passwordless (email link or 6-digit code), Google OAuth, passkeys (v1); no SMS for authentication (D-12 recommendation) | Auth config review |
-| MFA | Required for 100% of staff accounts and for lab Admin, Signer and Security reviewer roles; required for practitioners on Restricted-tier engagements; nudged elsewhere (D-12) | Access review job (monthly) |
+| MFA | `iam.lab_access_policies.requires_mfa` covers 100% of staff roles; lab roles `lab_admin`, `lab_signer`, `lab_security_reviewer`, `lab_project_manager`, `lab_engineer`, `lab_researcher`, `lab_auditor`; `lab_guest` only when granted `content:read`; `lab_finance` nudged, not required. Practitioners: required on Restricted-tier engagements and for Referees; nudged otherwise. Every role that can read tenant content needs MFA; D-12 may widen this, never narrow it (per `35` R-080, ADR-0011) | Access review job (monthly) |
 | Staff access | 100% of grants time-bound (default 90 days), client- and field-scoped; quarterly access review completed on time | A-29 report |
 | Secrets | 0 secrets in the repository; secret scanning on every push | CI secret scan |
 | Supply chain | Lockfile pinned; SBOM generated per release and downloadable from L-20 | Release pipeline |
 | Vulnerability response | Critical: fix or mitigate ≤ 72 h; high ≤ 14 days | Dependency alerts log |
-| Breach notification | Practitioners and labs notified within the published window (target 72 h; C15, L-20) | Incident runbook |
+| Breach notification | Practitioners notified within `C15.breach_notice_hours` and labs within `C16.lab_breach_notice_hours` (never longer than a signed DPA); supervisory authority within `platform.breach_authority_notice_hours` (72, statutory default). Tracked by clocks `SLA-BREACH-NOTICE` and `SLA-BREACH-AUTHORITY`, with a `platform.breach_assessments` record per `personal_data_breach` incident; notices sent through 22. Window values are a legal decision (D-84) (per `35` R-131, ADR-0019) | Incident runbook (`30` §12); breach clocks |
 | Tenant isolation | 0 cross-tenant reads in automated RLS tests (every tenant table has a "foreign tenant cannot read" test) | RLS test suite |
 
 ### 3.2 Auditability
@@ -93,8 +93,8 @@ Targets apply from MVP launch unless marked. "Measured by" names the control or 
 |---|---|---|
 | Decision coverage | 100% of consequential actions (Ops §0.2 definition) write a DR in the same transaction | Command wrapper + contract tests per command |
 | Tamper evidence | DR chain verified daily; daily root hash anchored to an external timestamping service within 24 h; 0 unexplained mismatches | `standing.verify_chain` job (`31`) |
-| Pay reproducibility | 100% of published statements re-derivable from pay lines; nightly reconciliation of Work log totals vs pay lines | `pay.reconcile` job |
-| Access logging | 100% of PII reveals, exports and staff views of client data logged with purpose; client-relevant events visible in L-19 within 5 minutes | Audit log consumer lag metric |
+| Pay reproducibility | 100% of published statements re-derivable from pay lines; nightly reconciliation of Work log totals vs pay lines | 17's reconciliation jobs `pay.reconcile_ledger_integrity`, `pay.reconcile_subledger`, `pay.reconcile_work_log`, `pay.rederive_statements` (per `35` R-142) |
+| Access logging | 100% of PII reveals, exports and staff views of client data logged with purpose; L-19 rows are committed in the same transaction as the action, so they are visible immediately; daily rollups are fresh within 1 hour (per `35` R-142) | `platform.rollup_audit_daily` freshness |
 | Practitioner-visible snapshot | 100% of notices store the exact rendered text and template version sent | DR schema constraint |
 | Ledger freeze | Each quarter's published figures match the frozen snapshot hash | A-26 freeze check |
 
@@ -161,7 +161,7 @@ Targets apply from MVP launch unless marked. "Measured by" names the control or 
 | K1 | **One founder plus Claude.** No ops team, no on-call rota at launch | One deployable and one database; managed services only; boring technology; runbooks for every irreversible operation (pay runs, Ledger freeze); every job idempotent and safely re-runnable |
 | K2 | **Zero budget: free tiers and generous trials first**, with a recorded paid-upgrade trigger for each service | Ports and adapters (AP10); quota metering; vendor choices in `02`. Some blueprint features are paid on most vendors (SAML SSO, SCIM, SIEM streaming, PITR backups) and are scheduled behind triggers |
 | K3 | **Settled stack:** TypeScript strict everywhere; PostgreSQL on Supabase (Postgres, Auth, Storage, Realtime, RLS) as the system of record; Next.js App Router; modular monolith; append-only ledgers; transactional outbox; free-tier job runner; email via Resend | Not relitigated here. Hosting, CDN, job runner, IDV, payouts, analytics and error monitoring are chosen in `02` |
-| K4 | **Separation of duties needs more than one human.** C4 requires a reviewer "not involved in the original decision"; Ops §0.5 requires two-person approval for restrictions, holds, fraud findings, pay runs, standards publishes and early endings | **Flagged blocker for claiming C4/C5 publicly.** The system supports external reviewer and approver accounts (contracted independent reviewer, advisory Panel Lead) with scoped access. A-27 cannot mark C4 or C5 claimable until at least two eligible humans exist per two-person control. Until then the gated copy renders its pre-live variant (D-73) |
+| K4 | **Separation of duties needs more than one human.** C4 requires a reviewer "not involved in the original decision"; Ops §0.5 requires two-person approval for restrictions, holds, fraud findings, pay runs, standards publishes and early endings | **Flagged blocker for claiming C4/C5 publicly.** The system supports external reviewer and approver accounts (contracted independent reviewer, advisory Panel Lead) with scoped access. A-27 cannot mark C4 or C5 claimable until at least two eligible humans exist per two-person control. Until then the gated copy renders its pre-live variant (D-73). Resolved by `35` R-087: external contracted people get staff accounts (`iam.staff_members.is_external = true`, scoped grants, MFA): one `appeals_reviewer`, one `finance_approver` (fractional bookkeeper), one QA/Standards approver, and an Advocate when C4 is claimed; `ops.signoff_min_distinct_people = 2` |
 | K5 | **Jurisdictions and contracting model are undecided** (D-02, C20) | Eligibility, contracting entity, tax forms and pay rails are data (per-jurisdiction configuration), not code branches |
 | K6 | **Many MVP-blocking business decisions are open** (43 blocking rows in `09`) | Every N value (SLA days, notice days, grace periods, caps, thresholds) is a versioned configuration parameter with an owner, read at runtime and shown in UI from the same source (Ops §0.4, A-27) |
 | K7 | **English only at v1** | i18n-ready message catalogues from day one; glossary-locked terms; no locale ships without human-reviewed C2/C4/C5 templates (D-58) |
@@ -181,7 +181,7 @@ Targets apply from MVP launch unless marked. "Measured by" names the control or 
 | **Practitioner** | Applicant (pre-admission) · Practitioner · Senior Practitioner · **Referee** · **Standards Author** · **Panel Lead** (C18 ladder) | Practitioner app, Workspace | Global (not tenant-scoped). Level gates capabilities: Referees review in qualified fields (W-05, E-45); second Referees decide challenges (A-14); Standards Authors draft Standards (E-46, v2); Panel Leads sign reference letters (E-37) and may decide applications in their field |
 | **Record verifier** | Employer, licensing body, anyone with a link | Public Practice Record, verify page | Unauthenticated, read-only, rate-limited |
 | **Lab user** | Admin · Project manager · Researcher (content access) · Engineer (API, deliveries) · Security reviewer (audit, no content) · Finance (billing, no content) · Signer (SOW) · Guest (single project, time-limited) · Auditor (v1, D-07) | Lab portal, lab API | Tenant-scoped to one or more lab organisations (L-21) |
-| **Ops staff** | Vetting reviewer (field-qualified) · Verification officer · Supply ops · Delivery lead · QA lead · Finance ops (preparer) · Finance approver · T&S investigator · T&S lead · Welfare lead · Independent appeal reviewer · Appeals lead · Data owner · Comms editor · Legal approver · Security admin · Support agent · Practitioner Advocate (D-49) · Content designer | Ops console | SSO-only host, MFA mandatory, time-bound scoped grants (A-29). At launch one person may hold several roles, but conflict checks still exclude them per case (K4) |
+| **Ops staff** | Vetting reviewer (field-qualified) · Verification officer · Supply ops · Delivery lead · QA lead · Finance ops (preparer) · Finance approver · T&S investigator · T&S lead · Welfare lead · Independent appeal reviewer · Appeals lead · Data owner · Comms editor · Legal approver · Security admin · Support agent · Practitioner Advocate (D-49) · Content designer | Ops console | Cloudflare Access with verified JWT plus TOTP at MVP (IdP at the first hire, R-083), MFA mandatory, time-bound scoped grants (A-29). At launch one person may hold several roles, but conflict checks still exclude them per case (K4) |
 | **External reviewer / approver** | Contracted independent appeal reviewer; external auditor (C6, year two) | Ops console (scoped) | Exists so C4's independence and the two-person rule can be met by a small team |
 
 ### 5.2 System actors
@@ -299,7 +299,7 @@ flowchart TB
     APP["Practitioner app<br/>app.pantheonsai.com"]
     WS["Workspace<br/>app.pantheonsai.com/w<br/>autosave · Work log meter · IndexedDB mirror"]
     LAB["Lab portal<br/>labs.pantheonsai.com"]
-    OPS["Ops console<br/>ops.pantheonsai.com<br/>staff SSO only"]
+    OPS["Ops console<br/>ops.pantheonsai.com<br/>Cloudflare Access plus TOTP"]
     API["API layer<br/>Server Actions · Route Handlers<br/>/api/v1 lab API · /api/webhooks · /api/jobs"]
     CORE["Domain modules · modular monolith<br/>17 bounded contexts<br/>commands · queries · outbox writer"]
   end
@@ -453,9 +453,9 @@ Detailed sequences live in module docs and `32_end_to_end_journeys.md`. The flow
 
 | # | Issue | Refs | Proposed handling |
 |---|---|---|---|
-| OI-1 | Separation of duties with one founder (K4) blocks honest C4/C5 claims | C4, C5, D-73, A-24, Ops §0.5 | Contract at least one external independent reviewer before MVP launch; A-27 gate enforces it |
+| OI-1 | Separation of duties with one founder (K4) blocks honest C4/C5 claims | C4, C5, D-73, A-24, Ops §0.5 | **Resolved by `35` R-087.** External contracted staff accounts (`iam.staff_members.is_external = true`): one `appeals_reviewer`, one `finance_approver`, one QA/Standards approver, an Advocate when C4 is claimed; `ops.signoff_min_distinct_people = 2`. A-27 keeps each affected commitment `not_claimable` (copy pre-live) until two eligible humans exist for every two-person rule it depends on; D-73 owns which commitments go live |
 | OI-2 | SAML SSO for labs is MVP in L-21 but not on the free auth tier | L-21, D-12 | MVP: email link + MFA for lab users; SSO switched on when the first lab requires it (paid trigger in `02` row 6) |
-| OI-3 | Ops console "SSO-only, hardware keys" (A §0.1) on free tiers | A §0.1, D-12 | MVP: an identity-aware edge gate in front of `ops.` (chosen in `02` row 4) plus staff accounts with mandatory WebAuthn/TOTP MFA; hardware keys when a second staff member joins |
+| OI-3 | Ops console "SSO-only, hardware keys" (A §0.1) on free tiers | A §0.1, D-12 | **Resolved by `35` R-083 (and R-082, ADR-0011).** MVP: Cloudflare Access (one-time PIN to an allowlisted address) in front of `ops.`, with the `Cf-Access-Jwt-Assertion` signature, audience, issuer and expiry verified by middleware and the Access email bound to the staff user, plus Supabase TOTP; hardware keys required when the second staff member joins; an IdP (Google Workspace) at the first hire |
 | OI-4 | Free database tier lacks PITR and may pause | K9 | Nightly dumps from day one; paid tier at first signed SOW |
 | OI-5 | Isolated security tier (client-hosted) | L-02 | Not offered until v2; the scoping wizard shows it as "on request" |
-| OI-6 | Two Ledger metric ID schemes in the blueprint (`LG-*` in M §0.6, `LED-*` in A-26) | M §0.6, A-26 | Canonical IDs are `LG-*`; see `03_domain_model.md` glossary |
+| OI-6 | Two Ledger metric ID schemes in the blueprint (`LG-*` in M §0.6, `LED-*` in A-26) | M §0.6, A-26 | **Resolved by `35` R-016.** Canonical IDs are `LG-*`; A-26 `LED-*` examples map 1:1; registry in `20` §2.3; see `03_domain_model.md` glossary |

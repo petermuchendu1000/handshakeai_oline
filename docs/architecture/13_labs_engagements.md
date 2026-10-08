@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Depends on (upstream) | 10 Identity & Access (OHS: actor context, `CheckPermission`, lab memberships, re-auth) · 11 Profile (OHS: `GetTaxonomy`, `CountVerifiedPool`) · 12 Vetting (OHS: `CheckEligibility`) · 14 Staffing (OHS sync reads `GetStaffing`, `GetPanelCapacity`, `GetPanelBuilder`; PL events `staffing.panel_spec.confirmed`, `staffing.placement.ending_notice_issued`) · 15 Work (PL: `work.brief.submitted`; OHS `GetEngagementQueue` counts) · 16 Quality (PL: `quality.pilot.decided`, `quality.item.finalised`, `quality.lab_issue.resolved`) · 17 Pay (OHS: `GetRateTables`, `CalculateWindDown`) · 18 Standing (OHS kernel: `RecordDecision`) · 20 Open Ledger (OHS: `GetLedgerFigure`) · 21 Delivery (PL: `delivery.batch.accepted`; OHS `ListDeliveries`) · 25 Ops (OHS: `GetCommitmentParameter`) · 26 Platform (SK) · Stripe Invoicing, Documenso, Cal.com, Turnstile (ACL) |
+| Depends on (upstream) | 10 Identity & Access (OHS: actor context, `CheckPermission`, lab memberships, re-auth) · 11 Profile (OHS: `GetTaxonomy`, `CountVerifiedPool`) · 12 Vetting (OHS: `CheckEligibility`) · 14 Staffing (OHS sync reads `GetStaffing`, `GetPanelCapacity`, `GetPanelBuilder`; PL event `staffing.panel_spec.confirmed`) · 15 Work (PL: `work.work_session.closed`, `work.time_correction.decided`; OHS `GetEngagementQueue`, `CountTrainingInProgress`) · 16 Quality (PL: `quality.pilot.decided`, `quality.item.finalised`, `quality.lab_issue.resolved`) · 17 Pay (OHS: `GetRateCard`, `CalculateWindDown`; PL: `pay.pay_line.accepted` for `wind_down` lines only, per `35` R-094, R-100) · 18 Standing (OHS kernel: `RecordDecision`) · 20 Open Ledger (OHS: `GetLedgerFigure`) · 21 Delivery (PL: `delivery.batch.accepted`, `delivery.batch.rework_requested`, `delivery.batch.superseded`; OHS `ListDeliveries`) · 25 Ops (OHS: `GetCommitmentParameter`) · 26 Platform (SK) · Stripe Invoicing, Documenso, Cal.com, Turnstile (ACL) |
 | Depended on by (downstream) | 14 (C/S: engagements, terms, phase), 15 (C/S: Standard versions, pinned Standard, training modules, pause), 16 (C/S: workflow and review policy, clauses, releases), 21 (C/S: SOW schedule and acceptance criteria), 20 (PL: reporting views), 22 (CF: events), 23 (OHS: listings), 12 (OHS: engagement requirements), 10 (PL: `labs.lab_org.created`), 24 (PL: project and org context) |
 | Commitments enforced | C3 Rule Lock (release guards, immutable scheduled versions) and Rate Lock at engagement level (no decrease path) · C2 (minimum notice days on every engagement, SOW states the wind-down cost, pause decide-by) · C13 (sector label mandatory, client name only with written permission) · C9 (monitoring policy and proctoring disclosed before apply) · C14 (Protected flag requires categories and premium) · C1 (training modules carry a paid estimate; required refreshers published before release) · C10 (workflow validation: in-field Referees, challenge path) · C16 (tenant segregation, recipe access audited) · C5 (lab invoices never gate practitioner pay) · C17 (engagement rate from the published rate card) · C20 (labs direct the work, not the people) |
 | Blueprint pages | Primary: M-04, M-05, M-43, E-21, E-24, E-25, E-46, L-01, L-02, L-03, L-04, L-05, L-06, L-22, A-06, A-07, A-09 · Contributes: E-16, E-17, E-20, E-23, L-07, L-10, M-03, W-01, W-05, A-08, A-10 |
@@ -41,18 +41,18 @@ Module 13 owns everything a lab owns or signs, and every offering a practitioner
 
 | Commitment | Hard control in this module | Test name | Ledger metric |
 |---|---|---|---|
-| C3 Rule Lock | `standard_versions` immutable from `scheduled` (trigger); `PublishStandardRelease` rejects `effective_at` earlier than `C3.min_grace_days.<change_type>`; both-side approvals bound to the content hash; release becomes effective only through `MakeReleaseEffective`, which emits the event 15 uses to pin only *new* briefs (X2) | `labs_c3_release_rejects_grace_below_minimum`, `labs_c3_scheduled_version_is_immutable_for_every_role`, `labs_c3_approval_invalidated_by_content_change` | LG-RULE-GRACE (proposed, §11 Q-12) |
-| C3 Rate Lock (engagement) and "pays less" label | Trigger `engagements__rate_never_decreases` blocks any decrease, unit or currency change after `draft`; `RaiseEngagementRate` requires strictly greater rate and finance approval; `pays_less_than_predecessor` computed at definition and passed to 14's offer label | `labs_c3_engagement_rate_cannot_decrease_any_role`, `labs_c3_pays_less_flag_computed` | LG-RATE-CHG |
-| C2 Notice and Wind-Down Pay | `DefineEngagement` rejects `notice_days` below `C2.min_notice_days.*` for the engagement length; trigger blocks notice-days decrease after open; `SendSow` blocked without a computed wind-down estimate; pause sets `pause_decide_by_at` and alerts at the deadline (D-03) | `labs_c2_notice_days_minimum_by_length`, `labs_c2_sow_requires_wind_down_estimate`, `labs_c2_pause_deadline_alert_fires` | LG-NOTICE (input) |
-| C13 Client Clarity | `engagements.sector_label` not null; listing cannot go live without it; `client_name_shown` requires `lab_orgs.client_name_disclosure = 'permitted'` with a permission file | `labs_c13_listing_requires_sector`, `labs_c13_client_name_requires_permission_file` | LG-SECTOR |
-| C9 Output, Not Keystrokes | `monitoring_policy` required; `proctored_disclosed` only when flag `labs.proctored_engagements` is on (D-72) and `proctoring_scope` is set, and the listing facts header renders it before Apply | `labs_c9_proctoring_requires_flag_and_scope` | none (disclosure audit in 25) |
-| C14 Protected Assignments | `is_protected` requires `protected_categories` and a premium from 17's method; listing requires the consent line | `labs_c14_protected_requires_categories_and_premium` | none (25 owns welfare metrics) |
-| C1 Whole-Time Pay | Training modules cannot publish without an estimate range and cap; a release that requires retraining cannot publish until its refresher module is published; no "unpaid" option exists in the schema | `labs_c1_training_module_requires_estimate`, `labs_c1_retraining_release_requires_published_module` | LG-QUAL-PAID (input) |
-| C10 Peer Review | `SaveWorkflowVersion` validation: challenge path routes to a different Referee, Referee nodes are field-locked, rework capped then escalated | `labs_c10_workflow_requires_challenge_path`, `labs_c10_referee_node_field_lock` | LG-REF-REV (input) |
-| C16 Referee Standard (labs) | Composite tenant FKs on every child table; RLS tenant policies; every lab or staff read of Standard content writes an audit event (L-19) | `labs_c16_cross_tenant_denial_<table>`, `labs_c16_standard_read_is_audited` | none |
-| C5 Paid in Full, On Time | Architecture rule: no module subscribes to `labs.invoice.*` to change pay; overdue invoices never create holds (D-31) | `labs_c5_pay_has_no_dependency_on_invoice_status` (module-graph test) | LG-ONTIME |
-| C17 Pay-Setting Method | `DefineEngagement` reads `pay.GetRateTables`; offered rate must be at or above the card amount for the brief type, field and level | `labs_c17_engagement_rate_at_or_above_rate_card` | LG-PAY-MED (indirect) |
-| C20 Classification Review (AP12) | No lab-actor command accepts a practitioner identifier; invoices and lab read models carry no per-practitioner rows (X10) | `labs_c20_lab_commands_have_no_practitioner_inputs`, `labs_x10_lab_read_models_have_no_identifiers` | none |
+| C3 Rule Lock | `standard_versions` immutable from `scheduled` (trigger); `PublishStandardRelease` rejects `effective_at` earlier than `C3.min_grace_days.<change_type>`; both-side approvals bound to the content hash; release becomes effective only through `MakeReleaseEffective`, which emits the event 15 uses to pin only *new* briefs (X2) | `labs.c3_release_rejects_grace_below_minimum`, `labs.c3_scheduled_version_is_immutable_for_every_role`, `labs.c3_approval_invalidated_by_content_change` | LG-RULE-GRACE (registered by `35` R-029; view `labs.rv_standard_releases`) |
+| C3 Rate Lock (engagement) and "pays less" label | Trigger `engagements__rate_never_decreases` blocks any decrease, unit or currency change after `draft`; `RaiseEngagementRate` requires strictly greater rate and finance approval; `pays_less_than_predecessor` computed at definition and passed to 14's offer label | `labs.c3_engagement_rate_cannot_decrease_any_role`, `labs.c3_pays_less_flag_computed` | LG-RATE-CHG |
+| C2 Notice and Wind-Down Pay | `DefineEngagement` rejects `notice_days` below `C2.min_notice_days.*` for the engagement length; trigger blocks notice-days decrease after open; `SendSow` blocked without a computed wind-down estimate; pause sets `pause_decide_by_at` and alerts at the deadline (D-03) | `labs.c2_notice_days_minimum_by_length`, `labs.c2_sow_requires_wind_down_estimate`, `labs.c2_pause_deadline_alert_fires` | LG-NOTICE (input) |
+| C13 Client Clarity | `engagements.sector_label` not null; listing cannot go live without it; `client_name_shown` requires `lab_orgs.client_name_disclosure = 'permitted'` with a permission file | `labs.c13_listing_requires_sector`, `labs.c13_client_name_requires_permission_file` | LG-SECTOR |
+| C9 Output, Not Keystrokes | `monitoring_policy` required; `proctored_disclosed` only when flag `labs.proctored_engagements` is on (D-72) and `proctoring_scope` is set, and the listing facts header renders it before Apply | `labs.c9_proctoring_requires_flag_and_scope` | none (disclosure audit in 25) |
+| C14 Protected Assignments | `is_protected` requires `protected_categories` and a premium from 17's method; listing requires the consent line | `labs.c14_protected_requires_categories_and_premium` | none (25 owns welfare metrics) |
+| C1 Whole-Time Pay | Training modules cannot publish without an estimate range and cap; a release that requires retraining cannot publish until its refresher module is published; no "unpaid" option exists in the schema | `labs.c1_training_module_requires_estimate`, `labs.c1_retraining_release_requires_published_module` | LG-QUAL-PAID (input) |
+| C10 Peer Review | `SaveWorkflowVersion` validation: challenge path routes to a different Referee, Referee nodes are field-locked, rework capped then escalated | `labs.c10_workflow_requires_challenge_path`, `labs.c10_referee_node_field_lock` | LG-REF-REV (input) |
+| C16 Referee Standard (labs) | Composite tenant FKs on every child table; RLS tenant policies; every lab or staff read of Standard content writes an audit event (L-19) | `labs.c16_cross_tenant_denial_<table>`, `labs.c16_standard_read_is_audited` | none |
+| C5 Paid in Full, On Time | Architecture rule: no module subscribes to `labs.invoice.*` to change pay; overdue invoices never create holds (D-31) | `pay.c5.pay_independent_of_invoice` (owned by 17; 13 cites it, per `35` R-120) | LG-ONTIME |
+| C17 Pay-Setting Method | `DefineEngagement` reads `pay.GetRateCard` (per `35` R-100); offered rate must be at or above the card amount for the brief type, field and level | `labs.c17_engagement_rate_at_or_above_rate_card` | LG-PAY-MED (indirect) |
+| C20 Classification Review (AP12) | No lab-actor command accepts a practitioner identifier; invoices and lab read models carry no per-practitioner rows (X10) | `labs.c20_lab_commands_have_no_practitioner_inputs`, `labs.x10_lab_read_models_have_no_identifiers` | none |
 
 ---
 
@@ -277,6 +277,7 @@ erDiagram
     text sector_label "C13"
     boolean is_protected "C14"
     boolean pays_less_than_predecessor "C3 label"
+    text wind_down_billing "absorbed or billed_at_cost, D-33"
   }
   ENGAGEMENT_LISTING {
     uuid id PK "prefix lst"
@@ -365,7 +366,7 @@ Conventions for every table below unless stated: `id uuid primary key default ap
 
 **New typed ID prefixes** registered by this module (to be added to `00_conventions.md` §3.2): `lea` lead, `scp` project scope, `phc` phase change, `sowd` SOW, `sig` SOW signature, `swc` SOW comment, `stn` Standard, `cls` clause, `stc` Standard clause comment, `sva` Standard version approval, `trm` training module, `wfl` workflow, `wfv` workflow version, `lst` engagement listing, `ntc` engagement notice, `nak` notice acknowledgement, `bac` billing account, `usg` usage record, `inv` invoice, `inl` invoice line, `ipy` invoice payment. Already registered: `lab`, `prj`, `eng`, `sow` (SOW version), `std` (Standard version), `rel` (Standard release).
 
-**Retention categories** (periods are parameters in `platform.retention_policies`, D-08): `lead_data` (`labs.lead_retention_days` after last activity for unconverted leads), `tenant_content` (SOW retention days after project `complete`, C16, L-20: content redacted, metadata kept, deletion certificate), `contract_records` (`labs.contract_retention_years`), `finance_records` (`labs.finance_retention_years`, tax law), `operational` (life of the tenant).
+**Retention categories** (periods are parameters in `platform.retention_policies`, D-08): `lead_data` (`labs.lead_retention_days` after last activity for unconverted leads), `tenant_content` (SOW retention days after project `complete`, C16, L-20: content redacted, metadata kept, deletion certificate), `contract_records` (one period, `platform.contract_records_retention_years`, shared with 11, 14 and 23 per `35` R-129; replaces `labs.contract_retention_years`), `finance_records` (`labs.finance_retention_years`, tax law), `operational` (life of the tenant). Codes are from the canonical list in `34` §4.2 (`35` R-121).
 
 **Shared enumerations** (reused by several tables; values are the check constraint lists):
 
@@ -424,7 +425,7 @@ M-43 progressive form submissions. Class: mutable aggregate. Scope: staff-only (
 | disqualified_reason | text | yes | check in (`practitioner_misrouted`,`not_a_fit`,`no_response`,`spam`) | |
 | owner_staff_user_id | uuid | yes | | delivery lead |
 | booking_ref | text | yes | | Cal.com booking UID |
-| sla_clock_id | uuid | yes | | `SLA-LEAD-REPLY` (proposed, §11 Q-9) |
+| sla_clock_id | uuid | yes | | `SLA-LEAD-REPLY` (seeded per `35` R-136) |
 | converted_lab_org_id | uuid | yes | FK `labs.lab_orgs` | |
 | submitted_at | timestamptz | no | | |
 
@@ -447,7 +448,7 @@ The L-02 wizard draft. Class: mutable aggregate. Scope: tenant. Retention: `tena
 | reviewer_staff_user_id | uuid | yes | | delivery lead |
 | returned_reason | text | yes | `<= 2000` | `tenant:confidential` |
 | accepted_at | timestamptz | yes | | set by the first `DraftSowVersion` |
-| sla_clock_id | uuid | yes | | `SLA-SOW-DRAFT` (proposed, §11 Q-9) |
+| sla_clock_id | uuid | yes | | `SLA-SOW-DRAFT` (seeded per `35` R-136) |
 
 #### labs.project_scope_steps
 One row per wizard step, so co-editors conflict per step, not per wizard. Class: mutable aggregate (child). Scope: tenant. Retention: `tenant_content`.
@@ -572,7 +573,7 @@ Class: versioned document (mutable while `draft`; immutable from `sent`, trigger
 | monitoring_policy | text | no | check in (`output_only`,`proctored_disclosed`) | |
 | has_protected_assignments | boolean | no | default false | |
 | lab_ending_notice_days | int | no | `>= 0` | notice the lab must give us |
-| wind_down_billing | text | no | check in (`billed_at_cost`,`absorbed`) | D-33 |
+| wind_down_billing | text | no | check in (`billed_at_cost`,`absorbed`), default `absorbed` | D-33; the contractual clause, copied to `labs.engagements.wind_down_billing` (`35` R-104) |
 | wind_down_estimate_minor | bigint | yes | not null from `sent` | "Ending with less than N days' notice costs up to …" (C2), from 17 |
 | wind_down_estimate_as_of | timestamptz | yes | | |
 | pay_share_disclosure | text | no | check in (`value`,`band`,`ledger_only`,`not_shown`) | D-32 |
@@ -869,6 +870,7 @@ Class: mutable aggregate with locked terms after `draft` (trigger `engagements__
 | protected_premium_bps | int | yes | required iff `is_protected` | from 17's method |
 | predecessor_engagement_id | uuid | yes | composite FK self | same work family |
 | pays_less_than_predecessor | boolean | no | default false | computed at definition (C3 label input for 14) |
+| wind_down_billing | text | no | check in (`absorbed`,`billed_at_cost`), default `absorbed` | D-33; copied from the signed SOW version at `DefineEngagement` and frozen after `draft`; `absorbed` until D-33 is decided; the SOW and L-22 show whichever is true (`35` R-104). Read by the wind-down billing handler (§5.4) |
 | opened_at, closed_at, ended_at | timestamptz | yes | | |
 | close_reason | text | yes | check in (`places_filled`,`closes_on_reached`,`client_paused`,`project_winding_down`,`staff_decision`) | |
 
@@ -964,12 +966,12 @@ What happened that may be billed. Class: append-only ledger. Scope: staff-only (
 | project_id | uuid | no | composite FK → `labs.projects` | |
 | engagement_id | uuid | yes | composite FK → `labs.engagements` | |
 | line_type | text | no | check `billing_line_type` | |
-| source_type | text | no | check in (`brief_submitted`,`item_finalised`,`batch_accepted`,`ending_notice`,`milestone`,`manual`) | |
+| source_type | text | no | check in (`work_session_closed`,`time_correction`,`item_finalised`,`batch_accepted`,`batch_rework_requested`,`batch_superseded`,`pay_line_accepted`,`milestone`,`manual`) | one source per line type, no double count (`35` R-094, R-041); `brief_submitted` and `ending_notice` are retired |
 | source_id | uuid | no | `uq_usage_records__source` (`source_type`,`source_id`,`line_type`) | idempotent accrual |
 | source_event_id | uuid | yes | | |
 | quantity | bigint | no | `>= 0` | |
-| quantity_unit | text | no | check in (`item`,`second`,`batch`,`fixed`) | |
-| amount_minor | bigint | yes | `>= 0` | fixed amounts (wind-down, milestones) |
+| quantity_unit | text | no | check in (`item`,`second`,`batch`,`fixed`) | hours: `focused_seconds + credited_seconds` from the closed work session, corrected by `work.time_correction.decided` |
+| amount_minor | bigint | yes | `>= 0` | fixed amounts (wind-down from the accepted pay line, milestones) |
 | currency | char(3) | yes | required with `amount_minor` | |
 | occurred_at | timestamptz | no | | |
 | billing_period_on | date | no | first day of the period in the contracting entity's zone | |
@@ -1052,6 +1054,16 @@ Class: append-only ledger. Scope: tenant (finance). Retention: `finance_records`
 | webhook_inbox_id | uuid | yes | | `platform.webhook_inbox` ref |
 | received_at | timestamptz | no | | |
 
+#### Reporting views (`rv_*`)
+
+Added per `35` R-008 to match the canonical catalogue in `34` §6.3. Each is created `with (security_invoker = true, security_barrier = true)`, granted `select` to `app_system` only, row grain (not pre-aggregated), pseudonymous, with a contract test that 20's `dry_run` runs in CI (`34` §6.1). 13 owns the sector fact, so 14's `rv_sector_disclosure` is dropped in favour of `labs.rv_engagements`.
+
+| View | Grain | Key columns | Practitioner ID | Feeds |
+|---|---|---|---|---|
+| `labs.rv_engagements` | engagement | `engagement_id`, `lab_org_id`, `project_id`, `sector_label`, `client_name_shown`, `rate_unit`, `notice_days`, `expected_length_days`, `is_protected`, `opened_at`, `closed_at`, `ended_at` | no | `LG-SECTOR` (M-20, A-26) |
+| `labs.rv_standard_releases` | release | `standard_release_id`, `lab_org_id`, `project_id`, `change_type`, `published_at`, `effective_at`, `grace_ends_at`, `min_grace_days_applied`, `status`, `withdrawn_at` | no | `LG-RULE-GRACE` (L-18, M-20, A-26) |
+| `labs.rv_invoices` | invoice line | `invoice_line_id`, `invoice_id`, `lab_org_id`, `project_id`, `engagement_id`, `line_type`, `amount_minor`, `currency`, `status`, `issued_at`, `paid_at` | no | `LG-PAY-SHARE` (internal), revenue KPI (L-18 per D-32, staff) |
+
 ---
 ## 3. State machines
 
@@ -1097,7 +1109,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | `new` | `SubmitLead` | Turnstile token valid; rate limit; no open lead with the same email | insert; clock `SLA-LEAD-REPLY` (proposed); `labs.lead.submitted` (22 confirmation email with the reply-by date and booking link; internal alert) |
+| — | `new` | `SubmitLead` | Turnstile token valid; rate limit; no open lead with the same email | insert; clock `SLA-LEAD-REPLY` (`35` R-136); `labs.lead.submitted` (22 confirmation email with the reply-by date and booking link; internal alert) |
 | — | `duplicate` | `SubmitLead` | open lead exists | no new clock; response returns the existing ref and contact ("We already have your request from …", M-43) |
 | `new` | `contacted` | `RecordLeadContact` | delivery lead | stop `SLA-LEAD-REPLY` |
 | `contacted` | `qualified` | `QualifyLead` | | audit |
@@ -1295,7 +1307,7 @@ stateDiagram-v2
 |---|---|---|---|---|
 | — | `draft` | `DraftTrainingModule` | | |
 | `draft` | `published` | `PublishTrainingModule` | estimate min/max and `cap_seconds` set; linked version not `withdrawn` or `superseded` | `content_sha256`; `labs.training_module.published` (22 notifies placements that must take a required refresher) |
-| `published` | `retired` | `RetireTrainingModule` | no practitioner has it in progress (count read from 15's `training_progress` through a 15 query, §11 Q-10) | audit |
+| `published` | `retired` | `RetireTrainingModule` | no practitioner has it in progress (count from 15's `work.CountTrainingInProgress`, `35` R-070) | audit |
 
 ### 3.12 Workflow version (`workflow_versions.status`)
 
@@ -1425,7 +1437,7 @@ sequenceDiagram
       LAB->>OB: labs.lead.submitted
     end
     LAB-->>MK: confirmation with reply-by date and booking link
-    OB-->>COM: confirmation email and internal alert
+    OB-->>COM: confirmation email and internal alert, pending a 22 type per Q-24
   end
   V->>CAL: books a scoping call
   CAL-->>LAB: booking webhook via platform inbox
@@ -1436,15 +1448,15 @@ sequenceDiagram
     LAB->>LAB: lead converted
     LAB->>OB: labs.lab_org.created and labs.project.created
   end
-  OB-->>IAM: first admin invite after GetFirstAdminContact
+  OB-->>IAM: first admin invite after GetLabOrgSetup
 ```
 
 1. The form keeps answers client-side until **Send**; nothing personal is stored for abandoned forms (C15 minimum PII).
 2. `SubmitLead` verifies Turnstile and the rate limit (Workers binding plus an exact Postgres counter per email) *before* opening the transaction.
-3. In one transaction: dedupe (an open lead with the same email returns its `ref` and contact instead of a new row), insert, `platform.StartClock('SLA-LEAD-REPLY')` (proposed clock, §11 Q-9), outbox `labs.lead.submitted`.
+3. In one transaction: dedupe (an open lead with the same email returns its `ref` and contact instead of a new row), insert, `platform.StartClock('SLA-LEAD-REPLY')` (operational clock, `35` R-136), outbox `labs.lead.submitted`.
 4. The confirmation shows the reply-by **date** (from the clock's target, P5) and the Cal.com booking link (`02` row 26).
 5. A Cal.com webhook lands in `platform.webhook_inbox`; the ACL calls `AttachLeadBooking`.
-6. `ConvertLead` creates the tenant, a project (`origin = lead_conversion`) and a scope whose steps are prefilled from the lead's answers (organisation type → objective, needs → brief types, fields → fields step, security need → tier). 10 reacts to `labs.lab_org.created` by calling the system-only query `GetFirstAdminContact` and inviting the first admin (no email in the event payload, `00` §9.1).
+6. `ConvertLead` creates the tenant, a project (`origin = lead_conversion`) and a scope whose steps are prefilled from the lead's answers (organisation type → objective, needs → brief types, fields → fields step, security need → tier). 10 reacts to `labs.lab_org.created` by calling the system-only query `GetLabOrgSetup` and inviting the first admin (no email in the event payload, `00` §9.1).
 7. Failure paths: Resend down → 22 retries, the page already showed the date; a practitioner who reaches the form uses the early fork to M-02, and a misrouted lead is disqualified with `practitioner_misrouted`.
 
 ### 4.2 Scoping wizard (L-02)
@@ -1487,7 +1499,7 @@ sequenceDiagram
 2. The "What this means" panel calls `GetScopeImpact`, which composes 11 (`CountVerifiedPool`: verified, active in 30 days, available ≥ 10 h/week), 14 (`GetPanelCapacity`: ramp forecast with band and method note, C7) and 20 (`GetLedgerFigure`: typical minutes per item, expert ceiling). Each figure carries its as-of time; when a source fails the panel shows "unavailable since hh:mm" and the wizard keeps saving (AP13).
 3. A quality target above the ceiling, a pool below the volume, or harmful-content categories (C14 note) produce advisories, not errors.
 4. Example item uploads (`RegisterUpload` to `t/<lab_org_id>/labs/project_scope/...`) are refused with `LABS.DPA_REQUIRED` until `dpa_accepted_version_id` is set (L-02 Q2).
-5. `SubmitScopeForReview` checks each step's zod schema and returns a checklist of missing items (`LABS.SCOPE_INCOMPLETE`). It starts the proposed lab-facing clock `SLA-SOW-DRAFT` (L-02 "within 2 business days") and emits `labs.project_scope.submitted` (22 notifies the delivery lead; A-06 shows the project under "Scoping").
+5. `SubmitScopeForReview` checks each step's zod schema and returns a checklist of missing items (`LABS.SCOPE_INCOMPLETE`). It starts the lab-facing operational clock `SLA-SOW-DRAFT` (`35` R-136) (L-02 "within 2 business days") and emits `labs.project_scope.submitted` (22 notifies the delivery lead; A-06 shows the project under "Scoping").
 6. The delivery lead either returns the scope (`ReturnScopeForChanges`, clock paused with reason `waiting_on_lab`) or accepts it implicitly by creating the first SOW draft (§4.3).
 
 ### 4.3 SOW negotiation and signature (L-03)
@@ -1538,7 +1550,7 @@ sequenceDiagram
   LAB->>LAB: ApplySignatureEnvelopeResult verifies document hash
 ```
 
-1. **Draft.** `DraftSowVersion` builds the body from the accepted scope and the SOW template. It calls `pay.CalculateWindDown` in projection mode (planned panel size × expected hours × planned rate × shortfall between `lab_ending_notice_days` and `practitioner_notice_days`) to fill the "Ending the project early" clause. If 17 cannot compute, the estimate stays null and the draft can be saved but not sent (fail closed, AP11). Projection mode is a capability 17 must expose (§11 Q-7).
+1. **Draft.** `DraftSowVersion` builds the body from the accepted scope and the SOW template. It calls `pay.CalculateWindDown` in projection mode (planned panel size × expected hours × planned rate × shortfall between `lab_ending_notice_days` and `practitioner_notice_days`) to fill the "Ending the project early" clause. If 17 cannot compute, the estimate stays null and the draft can be saved but not sent (fail closed, AP11). The call is `pay.CalculateWindDown(mode = 'projection')` with planned panel size, expected hours, planned rate and shortfall days; the result is labelled "estimate" in the clause; `mode = 'notice'` remains the only input to an ending notice (`35` R-103; resolves §11 Q-7).
 2. **Send.** `SendSow` checks: banned-word and placeholder lint; required clause sections present (scope, panel requirements, quality with ceiling and acceptance remedy, Standards governance citing C3 grace, security and data with retention and deletion date, practitioner terms, commercials, ending early with the wind-down estimate, provenance and IP); `practitioner_notice_days` at or above the C2 minimum for the planned engagement length; `pay_share_disclosure` set (D-32; `not_shown` allowed until Finance decides). It computes `content_sha256` over the canonical body plus term columns, supersedes the previous open version, moves the project to `contracting` on the first send, and stops `SLA-SOW-DRAFT`.
 3. **Comment and request changes.** `CommentOnSowClause` threads are keyed by `clause_key`, so they carry across versions. `RequestSowChanges` locks Sign for that version and emits `labs.sow.changes_requested`.
 4. **Sign in app.** `SignSow` requires a session re-authenticated within `labs.signature_reauth_max_age_seconds` and MFA (mandatory for the Signer role, `01` §3.1). The client submits the hash it rendered; a mismatch returns `conflict` with the newer version.
@@ -1595,19 +1607,18 @@ sequenceDiagram
   end
   OB-->>WRK: stop issuing new briefs, open briefs keep their time
   OB-->>STF: prompt wind-down review
-  OB-->>COM: practitioner notices S-26 and lab confirmation
+  OB-->>COM: practitioner notices S-26 from engagement_notice.issued
   JOB->>LAB: hourly scan of pause_decide_by_at
   alt decide-by passed and still paused
     LAB->>OB: labs.project.pause_deadline_reached
-    OB-->>STF: A-10 review item
-    OB-->>COM: alert lab admin and delivery lead
+    OB-->>STF: A-10 ending review prompt
   end
   DL->>LAB: ResumeProject or AdvanceProjectPhase to winding_down
 ```
 
 1. The lab (or the delivery lead on the lab's written instruction) pauses; the DR records the lab member as actor (lab-actor DRs exist already, e.g. 16's `DecidePilot`).
 2. `pause_decide_by_at` uses the contracting entity's business calendar (`platform.business_calendars`). The banner on L-04, A-07 and E-23 states the date, not a countdown (P5).
-3. At the deadline, the job emits `labs.project.pause_deadline_reached`; nothing ends automatically. A human decides: resume, or wind down with notice and wind-down pay (C2). Whether paused time is paid standby is D-35 (17 reads the pause from the event).
+3. At the deadline, the job emits `labs.project.pause_deadline_reached`; nothing ends automatically. A human decides: resume, or wind down with notice and wind-down pay (C2). Whether paused time is paid standby is D-35; 17 does not subscribe to `labs.project.paused` until D-35 introduces standby pay (`35` R-046). 14 consumes `labs.project.pause_deadline_reached` and raises the ending review prompt on A-10 (`35` R-052).
 4. Idempotency: the job's key is `pause_deadline:<project_id>:<paused_at>`, so a deadline fires once per pause.
 
 ### 4.6 Standards: authoring, approval and release under Rule Lock (L-05, A-09, E-24)
@@ -1702,7 +1713,7 @@ sequenceDiagram
   participant STF as STF
   participant CNT as CNT
   DL->>LAB: DefineEngagement terms
-  LAB->>PAY: GetRateTables for brief type, field, level
+  LAB->>PAY: GetRateCard for pay subject, field, level, location group
   LAB->>VET: CheckEligibility for each country
   LAB->>OTS: GetCommitmentParameter C2 minimum notice days
   alt rate below card, notice below minimum, sector missing, proctoring not allowed
@@ -1721,7 +1732,7 @@ sequenceDiagram
   OB-->>CNT: revalidate M-03 and M-04 pages
 ```
 
-1. **Terms guards (`DefineEngagement`).** Rate at or above the rate card for the brief type, field and level, under the published method (C17); unit and currency from the card; `notice_days >= C2.min_notice_days.long` when `expected_length_days > C2.long_engagement_threshold_days`, else `C2.min_notice_days.short` (D-39 recommends 7 days for engagements over 4 weeks); sector label present (C13); `client_name_shown` only if the lab org is `permitted`; every eligible country `eligible` in 12; `proctored_disclosed` only with flag `labs.proctored_engagements` (default off, D-72) and a scope; Protected requires categories and the premium from 17 (C14); `pays_less_than_predecessor` computed against the predecessor's rate in the same unit (C3 label, consumed by 14's offer composer).
+1. **Terms guards (`DefineEngagement`).** Rate at or above the rate card resolved by `pay.GetRateCard(pay_subject, field_id, level, pay_location_group, at)` for the brief type, field and level, under the published method (C17; `pay.GetRateTables` is the A-20 table view only, `35` R-100); `wind_down_billing` copied from the signed SOW version (`35` R-104); unit and currency from the card; `notice_days >= C2.min_notice_days.long` when `expected_length_days > C2.long_engagement_threshold_days`, else `C2.min_notice_days.short` (D-39 recommends 7 days for engagements over 4 weeks); sector label present (C13); `client_name_shown` only if the lab org is `permitted`; every eligible country `eligible` in 12; `proctored_disclosed` only with flag `labs.proctored_engagements` (default off, D-72) and a scope; Protected requires categories and the premium from 17 (C14); `pays_less_than_predecessor` computed against the predecessor's rate in the same unit (C3 label, consumed by 14's offer composer).
 2. **Open guards.** Listing facts complete (rate, hours, length, notice, eligibility, monitoring, sector: M-05 says a listing with "To be confirmed" cannot publish); description sections complete; project phase allows and not paused; SOW signed; Standard has a `live` or `scheduled` version; workflow `active`.
 3. **Listing.** M-04 and M-05 render facts from the engagement row at request time (SSR, cached with tag `listing:<id>`; 23 revalidates on events). "New" (posted < `labs.listing_new_days`) and "Closing soon" (≤ `labs.listing_closing_soon_days`) are computed with the published rule. Status line counts come from 14 (`GetPanelCapacity`, places left); with `show_places_count = false` the line says "Limited intake" (D-70).
 4. **Close.** `CloseEngagement` by the delivery lead, the `closes_on` job, or `winding_down`. Closed listings stay as read-only pages (D-70) unless `labs.closed_listing_redirect_days` is set (M-05 proposes 30 days then 301, §11 Q-6).
@@ -1754,9 +1765,9 @@ sequenceDiagram
   end
 ```
 
-1. There is no command, API route or migration path that lowers `rate_minor`; the trigger raises `APPEND_ONLY_VIOLATION`-class error `LABS.RATE_DECREASE_FORBIDDEN` for every role, including `service_role` paths used by migrations (CI test `labs_c3_engagement_rate_cannot_decrease_any_role`).
+1. There is no command, API route or migration path that lowers `rate_minor`; the trigger raises `APPEND_ONLY_VIOLATION`-class error `LABS.RATE_DECREASE_FORBIDDEN` for every role, including `service_role` paths used by migrations (CI test `labs.c3_engagement_rate_cannot_decrease_any_role`).
 2. A lower rate for the same work is a **new** engagement with `predecessor_engagement_id`, whose offers carry the "Pays less than your previous engagement" label (C3, A-08).
-3. 14 must consume `labs.engagement.rate_raised` to raise placements' locked rates (§11 Q-3); until then, the rate raise affects new offers only, which the notice text must say.
+3. 14 consumes `labs.engagement.rate_raised` and runs `RaisePlacementRate` for every active placement on the engagement (upward only, C3), so the raise reaches people already working (`35` R-052; resolves §11 Q-3). 17 needs no handler: it prices each time line at the higher of the session's rate snapshot and the placement's locked rate at `closed_at` (`35` R-046).
 
 ### 4.10 Engagement notices and acknowledgement (E-25)
 
@@ -1785,7 +1796,7 @@ sequenceDiagram
   P->>LAB: ListEngagementNotices merged with 14 ending notices
   P->>LAB: AcknowledgeEngagementNotice
   LAB->>OB: labs.engagement_notice.acknowledged
-  OB-->>COM: resolve the Action needed item
+  OB-->>COM: resolve the Action needed item, pending a 22 type per Q-24
   P->>SUP: I don't agree, ticket linked to the notice
 ```
 
@@ -1831,16 +1842,16 @@ Validation rules come from L-06 and C10/C20: every path ends in Accepted; a chal
 sequenceDiagram
   participant WRK as WRK and QUA events
   participant DLV as DLV events
-  participant STF as STF events
+  participant PAY as PAY events
   participant LAB as LAB
   participant FP as Finance preparer
   participant OB as Outbox
   participant JOB as Jobs
   participant STR as Stripe
   participant LF as Lab finance L-22
-  WRK-->>LAB: brief submitted, item finalised
-  DLV-->>LAB: batch accepted
-  STF-->>LAB: ending notice issued with wind-down amount
+  WRK-->>LAB: work session closed, time correction decided, item finalised
+  DLV-->>LAB: batch accepted, rework requested, superseded
+  PAY-->>LAB: pay line accepted, wind_down lines only
   LAB->>LAB: RecordUsage idempotent on source
   JOB->>LAB: PrepareInvoiceDraft on the billing cadence
   LAB->>LAB: aggregate unallocated usage per project, engagement, line type
@@ -1860,7 +1871,7 @@ sequenceDiagram
   Note over LAB: daily job marks overdue invoices, practitioner pay unaffected
 ```
 
-1. **Usage.** Subscribers turn events into `usage_records` with `uq_usage_records__source`, so redelivery is harmless. Per-item SOWs bill `quality.item.finalised`; per-hour SOWs bill submitted brief time from `work.brief.submitted` (its payload must carry `logged_seconds` and `is_rework`, §11 Q-10); per-batch SOWs bill `delivery.batch.accepted`; wind-down is billed only when the SOW says `billed_at_cost` (D-33); fixed fees (pilot, calibration, standards authoring, minimum true-up) are milestones added by `AddBillingMilestone` with the SOW clause.
+1. **Usage.** Subscribers turn events into `usage_records` with `uq_usage_records__source`, so redelivery is harmless. One source per line, no double count (`35` R-094): **hours** from `work.work_session.closed` (`focused_seconds + credited_seconds`, `engagement_id`, `lab_org_id`, `is_rework`) and `work.time_correction.decided` (a corrected session adds a correcting usage row); rework sessions become zero-cost lines when the SOW says rework is our cost; **items** from `quality.item.finalised`; **batches** from `delivery.batch.accepted`; `delivery.batch.rework_requested` records a zero-cost rework line for L-22 and `delivery.batch.superseded` an invoice adjustment line (`35` R-041); **wind-down** only when the engagement's `wind_down_billing = 'billed_at_cost'` (D-33, `35` R-104), from `pay.pay_line.accepted` with `line_type = wind_down`, the amount actually owed to practitioners. The `work.brief.submitted` hours path and `staffing.placement.ending_notice_*` as a billing source are retired. `pay.ListBillableCost` is an L-22 reconciliation check, never an invoice source. Fixed fees (pilot, calibration, standards authoring, minimum true-up) are milestones added by `AddBillingMilestone` with the SOW clause.
 2. **Draft.** `PrepareInvoiceDraft` groups unallocated usage per project, engagement and line type, prices it from `sow_versions.unit_prices` (hours: `amount = (unit_price × seconds + 1800) / 3600`, per line, `00` §7.1), adds zero-cost "Rework at our cost" lines for visibility, and bands the practitioner count on wind-down lines (`fewer_than_5`, D-19 small-n). No line identifies a practitioner (X10).
 3. **Issue.** `IssueInvoice` takes a row lock on the contracting entity's counter for a gapless `INV-YYYY-NNNNNN`, sets `due_on`, inserts `usage_allocations` (each usage billed once), and emits `labs.invoice.issued`.
 4. **Collect.** The sync job creates and finalises the Stripe invoice (ACH Direct Debit or card, `02` row 24), stores the provider ref and hosted URL, and renders the PDF. A Stripe failure leaves the invoice `issued` with "payment link pending" and retries; the PDF and bank-transfer details are still available.
@@ -1968,7 +1979,9 @@ sequenceDiagram
 
 ### 5.2 Queries
 
-Lab-facing queries never select practitioner identities or per-person time (X10, D-07); aggregates pass through `suppressSmallN` (n < 5).
+Lab-facing queries never select practitioner identities or per-person time (X10, D-07); aggregates pass through `suppressSmallN` (n < 5). Queries other modules call are part of the public surface (`35` R-070: `ListDemandSchedule`, `GetLabOrgSetup`, `GetEngagementTerms` with `client_name_disclosure`).
+
+**Practitioner data export (`35` R-125).** 13 is not in the R-125 exporter list. Its only practitioner-keyed rows are `labs.engagement_notice_acknowledgements` (§11 Q-23).
 
 | Query | Caller(s) | Returns | Visibility rule | Pages |
 |---|---|---|---|---|
@@ -1985,52 +1998,56 @@ Lab-facing queries never select practitioner identities or per-person time (X10,
 | `labs.ListStandardVersions` | lab, staff | Versions with state, effective date, author role, approvals | tenant | A-09, L-05 |
 | `labs.GetTrainingModule` | engaged practitioners; staff | Lessons, knowledge check (no scoring), estimate range, paid basis, version taught, "What changed" lesson when a refresher | `app.can_read_standard` | E-21, E-20 |
 | `labs.GetWorkflow` | lab `projects:read`; staff; 16 (system) | Active and draft versions, validation errors, live node counts (15, 16 aggregates) | tenant | L-06, A-07 |
-| `labs.GetEngagementTerms` | engaged practitioners (offer or placement), lab `projects:read`, staff, 14 and 12 (system) | All term facts with Rate Lock, notice, wind-down example inputs, monitoring, sector (client name only if permitted), Protected, Standard name and version, review rate from the workflow | `app.is_engaged_on` / tenant / staff | E-17, E-23, A-08, L-07, L-04 |
+| `labs.GetEngagementTerms` | engaged practitioners (offer or placement), lab `projects:read`, staff, 14, 12 and 19 (system) | All term facts with Rate Lock, notice, wind-down example inputs, `wind_down_billing`, monitoring, sector (client name only if permitted), the lab org's `client_name_disclosure` (19's Record-description approval, `35` R-159), Protected, Standard name and version, review rate from the workflow | `app.is_engaged_on` / tenant / staff | E-17, E-23, A-08, L-07, L-04 |
 | `labs.ListEngagementListings` | anonymous, practitioners, 14 (E-16 twin) | Live listing cards with facts, Terms chips, computed badges, filters (field, commitment, country eligibility, pay basis, length, terms), "Recently closed" toggle | public rows only | M-04, M-03, E-16 |
 | `labs.GetEngagementListing` | anonymous, practitioners | Listing with facts header, description, contract summary, status variant (open, limited, closing soon, closed, paused by client), similar listings by taxonomy, `JobPosting` structured data inputs | public rows only | M-05 |
 | `labs.ListEngagementNotices` | engaged practitioners; lab `projects:read`; staff | Notices for the engagement merged with 14's ending notices for the viewer and 24's linked tickets (disputed); viewer's acknowledgement state; lab and staff see aggregated acknowledgement counts | per audience | E-25, E-23, A-07, L-04 |
 | `labs.ListProjects` | staff (`projects:read` scoped) | Code name, client (masked unless assigned, A-29), sector, phase, practitioners active, throughput vs plan, κ vs target, notice exposure (14), Standards changes in grace, pay share (20 internal metric), delivery lead, flags | staff client scope | A-06 |
-| `labs.ListLeads` / `labs.GetLead` | delivery_lead | Leads with status, SLA clock, booking | staff only | A-06 (Leads view, proposed) |
-| `labs.GetControlRoom` | staff | Obligations timeline (practitioner lane: grace dates from 13, end dates and notice deadlines from 14 `GetWindDownPlan`, pay run dates from 17 `ListPayRuns`; client lane: batches from 21, pilot decision from 16, SOW milestones), health tiles (15, 16, 20), alerts, staffing summary (14), tabs (Standards, Workflow, Quality, Pay, Notices, Audit) | staff client scope | A-07 |
+| `labs.ListLeads` / `labs.GetLead` | delivery_lead | Leads with status, SLA clock, booking | staff only | A-06 ("Leads" saved view, `35` R-158) |
+| `labs.ListDemandSchedule` | 14 (system) | Signed-SOW planned hours per field and ISO week, from `sow_versions.delivery_schedule` and planned panel size of signed SOWs; no practitioner data | `app.is_system()` | (14 capacity forecast, A-05) |
+| `labs.GetControlRoom` | staff | Obligations timeline (practitioner lane: grace dates from 13, end dates and notice deadlines from 14 `GetWindDownPlan`, pay run dates from 17 `ListPayRuns`; client lane: batches from 21, pilot decision from 16, SOW milestones), health tiles (15, 16, 20), alerts, staffing summary (14), tabs (Standards, Workflow, Quality, Pay, Notices, Deliveries per `35` R-160, Audit) | staff client scope | A-07 |
 | `labs.ListInvoices` / `labs.GetInvoice` | `billing:read` holders; finance staff | Invoices with lines by type, PDF link, hosted payment link | tenant | L-22 |
 | `labs.GetBillingSummary` | `billing:read` holders; staff | Spend this month, committed (SOW totals), remaining, next invoice date and amount, spend by project and month | tenant | L-22, L-01 |
-| `labs.GetFirstAdminContact` | 10 (system only) | Contact captured at conversion | `app.is_system()` | (S-01 invite) |
+| `labs.GetLabOrgSetup` | 10 (system only) | First-admin (or signer) contact captured at conversion, data region, default security tier (replaces the earlier `GetFirstAdminContact`, `35` R-070) | `app.is_system()` | (S-01 invite) |
 
 ### 5.3 Events published
 
 Envelope per `00` §9.1; `tenant_id = lab_org_id` except for leads. Events marked **new** are additions to `03_domain_model.md` §3.4 (§11 Q-2).
 
+**Consumers column (`35` R-032, R-033, R-035).** The column is informational and regenerated from the consumers' §5.4 tables; a consumer's handler list is normative. Links that no consumer handles were struck: 20 never subscribes and is shown as "(20) reporting view `rv_…`" (catalogue `34` §6.3); 25 for A-01 tiles and 26 for search indexing are struck (A-01 reads queries; indexing is the synchronous kernel `platform.IndexDocument`); 17 is struck from `labs.project.paused` (no standby pay until D-35) and `labs.invoice.overdue` (`35` R-046). Notices that 22 previously appeared to send from 13 events (lead confirmation and internal alert, scope submitted and returned, SOW changes requested, Standard version submitted and approved, training module published, notice acknowledged, invoice paid, project paused lab confirmation, pause deadline alert) have no notification type in 22's catalogue yet; under `35` R-034 they exist only once 22 adds a type with the event in `trigger_events` (open, §11 Q-24).
+
 | Event | Version | Emitted when | Payload (key fields) | Consumers |
 |---|---|---|---|---|
-| `labs.lead.submitted` | 1 | `SubmitLead` | `lead_id`, `organisation_type`, `needs[]`, `sla_clock_id` | 22 (confirmation, internal alert) |
+| `labs.lead.submitted` | 1 | `SubmitLead` | `lead_id`, `organisation_type`, `needs[]`, `sla_clock_id` | — (22 struck: no catalogue type yet, see note) |
 | `labs.lab_org.created` | 1 | `ConvertLead`, `CreateProject` (new tenant) | `lab_org_id`, `sector_label`, `source_lead_id` | 10 (first admin invite), 24 (account team) |
-| `labs.project.created` | 1 | `CreateProjectScope`, `ConvertLead`, `CreateProject` | `project_id`, `lab_org_id`, `origin` | 24, 20 (reporting), 26 search |
-| `labs.project_scope.submitted` **new** | 1 | `SubmitScopeForReview` | `scope_id`, `project_id`, `sla_clock_id` | 22 (delivery lead) |
-| `labs.project_scope.returned` **new** | 1 | `ReturnScopeForChanges` | `scope_id`, `project_id` | 22 (lab PM) |
-| `labs.project.phase_changed` | 1 | every phase transition | `project_id`, `from_phase`, `to_phase`, `cause`, `phase_change_id` | 21 (03 lists it), 14 (wind-down planning, **gap**), 22, 20 |
-| `labs.project.paused` | 1 | `PauseProject` | `project_id`, `pause_reason`, `pause_decide_by_at` | 14, 15, 17 (standby per D-35), 22 |
-| `labs.project.resumed` | 1 | `ResumeProject` | `project_id`, `paused_seconds` | 15, 14, 22 |
-| `labs.project.pause_deadline_reached` **new** | 1 | pause deadline job | `project_id`, `paused_at`, `pause_decide_by_at` | 14 (A-10 review item), 22, 25 (A-01 queue) |
-| `labs.sow.sent` | 1 | `SendSow` | `sow_id`, `sow_version_id`, `version_no`, `content_sha256` | 22 (signers), jobs (PDF, Documenso) |
-| `labs.sow.changes_requested` **new** | 1 | `RequestSowChanges` | `sow_version_id` | 22 (delivery lead) |
-| `labs.sow.signed` | 1 | SOW fully executed | `sow_id`, `sow_version_id`, `project_id`, `kind` | 14 (forecast), 21 (schedule and criteria via `GetSow`), 22, 20 |
-| `labs.standard_version.submitted` **new** | 1 | `SubmitStandardVersionForApproval` | `standard_version_id`, `standard_id`, `proposed_change_type` | 22 (approvers) |
-| `labs.standard_version.approved` | 1 | both sides approved the hash | `standard_version_id`, `content_sha256` | 22 (A-09 queue for the delivery lead) |
-| `labs.standard_release.published` | 1 | `PublishStandardRelease` | `standard_release_id`, `standard_version_id`, `previous_version_id`, `change_type`, `effective_at`, `grace_ends_at`, `engagement_ids[]`, `requires_retraining`, `recalibration_requested` | 22 (S-26 via notices), 16 (calibration offer, gold set impact), 20 (LG-RULE-GRACE) |
-| `labs.standard_release.effective` | 1 | `MakeReleaseEffective` | `standard_release_id`, `standard_version_id`, `superseded_version_id`, `grace_ends_at`, `engagement_ids[]` | 15 (pin new briefs, return stale reservations after grace), 16 (grandfathering), 22 |
-| `labs.standard_release.withdrawn` **new** | 1 | `WithdrawStandardRelease` | `standard_release_id`, `standard_version_id` | 22, 16, 20 |
-| `labs.training_module.published` | 1 | `PublishTrainingModule` | `training_module_id`, `standard_version_id`, `kind`, `is_required` | 22 (refresher notices), 14 (onboarding step content ready) |
+| `labs.project.created` | 1 | `CreateProjectScope`, `ConvertLead`, `CreateProject` | `project_id`, `lab_org_id`, `origin` | 26 (`RefreshTenantSecurityProfile`, `35` R-022) |
+| `labs.project_scope.submitted` **new** | 1 | `SubmitScopeForReview` | `scope_id`, `project_id`, `sla_clock_id` | — (22 struck, see note) |
+| `labs.project_scope.returned` **new** | 1 | `ReturnScopeForChanges` | `scope_id`, `project_id` | — (22 struck, see note) |
+| `labs.project.phase_changed` | 1 | every phase transition | `project_id`, `from_phase`, `to_phase`, `cause`, `phase_change_id` | 14 (wind-down plan on `winding_down`, `35` R-052), 16, 21, 26 (`RefreshTenantSecurityProfile`, R-022) |
+| `labs.project.paused` | 1 | `PauseProject` | `project_id`, `pause_reason`, `pause_decide_by_at` | 14, 15 |
+| `labs.project.resumed` | 1 | `ResumeProject` | `project_id`, `paused_seconds` | 15, 14 |
+| `labs.project.pause_deadline_reached` **new** | 1 | pause deadline job | `project_id`, `paused_at`, `pause_decide_by_at` | 14 (A-10 ending review prompt, `35` R-052) |
+| `labs.sow.sent` | 1 | `SendSow` | `sow_id`, `sow_version_id`, `version_no`, `content_sha256` | 13 jobs (PDF, Documenso; own) |
+| `labs.sow.changes_requested` **new** | 1 | `RequestSowChanges` | `sow_version_id` | — (22 struck, see note) |
+| `labs.sow.signed` | 1 | SOW fully executed | `sow_id`, `sow_version_id`, `project_id`, `kind` | 14 (forecast), 21 (schedule and criteria via `GetSow`) |
+| `labs.standard_version.submitted` **new** | 1 | `SubmitStandardVersionForApproval` | `standard_version_id`, `standard_id`, `proposed_change_type` | — (22 struck, see note) |
+| `labs.standard_version.approved` | 1 | both sides approved the hash | `standard_version_id`, `content_sha256` | — (22 struck, see note) |
+| `labs.standard_release.published` | 1 | `PublishStandardRelease` | `standard_release_id`, `standard_version_id`, `previous_version_id`, `change_type`, `effective_at`, `grace_ends_at`, `engagement_ids[]`, `requires_retraining`, `recalibration_requested` | 22 (S-26 via notices); (20) reporting view `labs.rv_standard_releases` |
+| `labs.standard_release.effective` | 1 | `MakeReleaseEffective` | `standard_release_id`, `standard_version_id`, `superseded_version_id`, `grace_ends_at`, `engagement_ids[]` | 15 (pin new briefs, return stale reservations after grace), 16 (grandfathering) |
+| `labs.standard_release.withdrawn` **new** | 1 | `WithdrawStandardRelease` | `standard_release_id`, `standard_version_id` | 15, 22 (`labs.standards_change_withdrawn`, `35` R-045); (20) reporting view `labs.rv_standard_releases` |
+| `labs.training_module.published` | 1 | `PublishTrainingModule` | `training_module_id`, `standard_version_id`, `kind`, `is_required` | — (22, 14 struck, see note) |
 | `labs.workflow_version.saved` | 1 | workflow version activated | `workflow_version_id`, `project_id`, `sample_rate_bps`, `rework_cap_rounds`, `blind_first` | 16 (review policies) |
-| `labs.engagement.opened` | 1 | `OpenEngagement` | `engagement_id`, `project_id`, `listing_slug`, `field_ids[]` | 14, 12, 23 (revalidate), 22 (waitlist notify through 14) |
-| `labs.engagement.closed` | 1 | `CloseEngagement` | `engagement_id`, `close_reason` | 14, 12, 23 |
-| `labs.engagement_listing.revised` **new** | 1 | `ReviseEngagementListing` | `engagement_id`, `listing_id` | 23 (revalidate) |
-| `labs.engagement.rate_raised` | 1 | `RaiseEngagementRate` | `engagement_id`, `previous_rate`, `new_rate` (money), `rate_unit`, `effective_at`, `apply_to_active_placements` | 14 (`RaisePlacementRate`, **gap**), 22, 20 (LG-RATE-CHG counts increases separately) |
-| `labs.engagement_notice.issued` | 1 | any notice created | `engagement_notice_id`, `engagement_id`, `notice_type`, `effective_at`, `requires_acknowledgement` | 22 (fan-out to placements), 20 (LG-NOTICE inputs) |
-| `labs.engagement_notice.withdrawn` **new** | 1 | notice withdrawn | `engagement_notice_id`, `engagement_id` | 22 |
-| `labs.engagement_notice.acknowledged` **new** | 1 | `AcknowledgeEngagementNotice` | `engagement_notice_id`, `subject_practitioner_id` (envelope) | 22 (resolve Action needed), 20 (acknowledgement latency) |
-| `labs.invoice.issued` | 1 | `IssueInvoice`, `IssueCreditNote` | `invoice_id`, `kind`, `total` (money), `due_on` | jobs (Stripe, PDF), 22 (billing contacts), 20 (internal pay share) |
-| `labs.invoice.overdue` **new** | 1 | overdue job | `invoice_id`, `due_on` | 22 (lab finance, delivery lead). Not consumed by 17 (C5) |
-| `labs.invoice.paid` | 1 | settled | `invoice_id`, `paid_at` | 22, 20 |
+| `labs.engagement.opened` | 1 | `OpenEngagement` | `engagement_id`, `project_id`, `listing_slug`, `field_ids[]` | 14, 19, 23 (revalidate) |
+| `labs.engagement.closed` | 1 | `CloseEngagement` | `engagement_id`, `close_reason` | 14, 12, 15, 23 |
+| `labs.engagement_listing.revised` **new** | 1 | `ReviseEngagementListing` | `engagement_id`, `listing_id` | — (23 struck, see note) |
+| `labs.engagement.rate_raised` | 1 | `RaiseEngagementRate` | `engagement_id`, `previous_rate`, `new_rate` (money), `rate_unit`, `effective_at`, `apply_to_active_placements` | 14 (`RaisePlacementRate`, `35` R-052); (20) reporting view `staffing.rv_rate_changes` (14) |
+| `labs.engagement.requirements_changed` **new** | 1 | the engagement's `requirements` (client-required checks) change | `engagement_id`, `requirement_version_no` (aggregate `engagement`) | 12 (refresh open applications' checklists, `35` R-053) |
+| `labs.engagement_notice.issued` | 1 | any notice created | `engagement_notice_id`, `engagement_id`, `notice_type`, `effective_at`, `requires_acknowledgement` | 22 (fan-out to placements), 14 |
+| `labs.engagement_notice.withdrawn` **new** | 1 | notice withdrawn | `engagement_notice_id`, `engagement_id` | 22 (`labs.engagement_notice_withdrawn`, `35` R-045) |
+| `labs.engagement_notice.acknowledged` **new** | 1 | `AcknowledgeEngagementNotice` | `engagement_notice_id`, `subject_practitioner_id` (envelope) | — (22 struck, see note) |
+| `labs.invoice.issued` | 1 | `IssueInvoice`, `IssueCreditNote` | `invoice_id`, `kind`, `total` (money), `due_on` | 13 jobs (Stripe, PDF; own), 22 (billing contacts); (20) reporting view `labs.rv_invoices` |
+| `labs.invoice.overdue` **new** | 1 | overdue job | `invoice_id`, `due_on` | 22 (`labs.invoice_overdue`, `lab_billing`, `35` R-045). Not consumed by 17 (C5, `35` R-046) |
+| `labs.invoice.paid` | 1 | settled | `invoice_id`, `paid_at` | (20) reporting view `labs.rv_invoices`; 22 struck, see note |
 | `labs.billing_account.changed` **new** | 1 | `SetBillingAccount` | `billing_account_id`, `lock_version` | internal only: `labs.sync_billing_customer` job (no other consumer; audit) |
 
 ### 5.4 Events consumed
@@ -2039,9 +2056,12 @@ Envelope per `00` §9.1; `tenant_id = lab_org_id` except for leads. Events marke
 |---|---|---|---|---|
 | `quality.pilot.decided` | 16 | `onPilotDecided` | `go` → `AdvanceProjectPhase(production)`; `stop` → `AdvanceProjectPhase(winding_down)`; `revise` → audit only | Retries with backoff; a guard failure (e.g. project paused) dead-letters with an A-07 alert, never a silent skip |
 | `staffing.panel_spec.confirmed` | 14 | `onPanelSpecConfirmed` | sets `projects.panel_spec_confirmed_at` (setup checklist; guard for `pilot`) | idempotent overwrite with the earliest confirmation |
-| `staffing.placement.ending_notice_issued` | 14 | `onEndingNoticeIssued` | when the signed SOW has `wind_down_billing = 'billed_at_cost'`: `RecordUsage(wind_down, amount from 14 GetEndingNotice)` (D-33) | re-query failure retries; amounts amended later arrive as `staffing.placement.ending_notice_amended` (proposed consumer, §11 Q-3) |
+| `pay.pay_line.accepted` | 17 | `onWindDownPayLineAccepted` | only `line_type = wind_down` and only when the engagement's `wind_down_billing = 'billed_at_cost'` (D-33): `RecordUsage(wind_down, amount_minor = the accepted line amount)`, so the lab is billed what we actually pay; every other line type is ignored (`35` R-094; replaces the former `staffing.placement.ending_notice_issued` handler, whose amended and withdrawn variants are no longer a billing source) | idempotent on pay line ID and revision; retries with backoff; dead letter alerts finance_preparer |
 | `delivery.batch.accepted` | 21 | `onBatchAccepted` | `RecordUsage(production_items or batch)` for per-batch or accepted-item price models | idempotent on batch ID |
-| `work.brief.submitted` | 15 | `onBriefSubmitted` | per-hour SOWs: `RecordUsage(production_hours, seconds)`; rework submissions: zero-cost usage; ignores briefs without `lab_org_id` (platform qualification sets) | idempotent on submission ID |
+| `work.work_session.closed` | 15 | `onWorkSessionClosed` | per-hour SOWs: `RecordUsage(production_hours, focused_seconds + credited_seconds)` keyed on `work_session_id`; `is_rework = true` → `rework_zero_cost` line when the SOW has `rework_at_our_cost`; ignores sessions with `lab_org_id` null (platform-owned sets) (`35` R-094) | idempotent on `work_session_id`; retries with backoff |
+| `work.time_correction.decided` | 15 | `onTimeCorrectionDecided` | per-hour SOWs: a correcting usage row for the corrected session (positive or zero-cost, never an edit of the original row); already-invoiced usage is corrected on the next invoice or a credit note (§4.13 step 7) (`35` R-094) | idempotent on correction ID |
+| `delivery.batch.rework_requested` | 21 | `onBatchReworkRequested` | records a zero-cost rework line (`rework_zero_cost`) for L-22 visibility (`35` R-041) | idempotent on batch ID and rework round |
+| `delivery.batch.superseded` | 21 | `onBatchSuperseded` | an `adjustment` usage line referencing the superseded batch, released into the next invoice or a credit note (`35` R-041) | idempotent on batch ID |
 | `quality.item.finalised` | 16 | `onItemFinalised` | per-item SOWs: `RecordUsage(production_items, 1)` | idempotent on item verdict version |
 | `quality.lab_issue.resolved` | 16 | `onLabIssueResolved` | resolution `standard_unclear` → `clarification_request` clause comment on the live version (L-05 outline dot) | idempotent on issue ID |
 | Stripe webhooks (`invoice.paid`, `invoice.payment_failed`, `charge.refunded`) | Stripe via `platform.webhook_inbox` | `stripeInvoiceAcl` | `RecordLabPayment`; failed payment → note on the invoice and 22 alert; refunds → finance task (no automatic state change) | signature verified by 26 first; replay-safe on provider event ID |
@@ -2106,7 +2126,7 @@ Lab-side and public actions (`✓` allowed, `own` own rows only, `proj` only on 
 | `SetBillingAccount`, `SetProjectBillingRef` | — | — | ✓ | — | — | — | — | ✓ | — | — |
 | `UpdateLabOrg` | — | — | ✓ | — | — | — | — | — | — | — |
 
-No lab action takes a practitioner identifier as input (C20, AP12); test `labs_c20_lab_commands_have_no_practitioner_inputs` walks every command schema whose `authorize` admits `lab_member`.
+No lab action takes a practitioner identifier as input (C20, AP12); test `labs.c20_lab_commands_have_no_practitioner_inputs` walks every command schema whose `authorize` admits `lab_member`.
 
 Staff and system actions (`scoped` within the grant's client scope, `2p` requires a second approver, `—` not allowed):
 
@@ -2143,10 +2163,11 @@ Separation of duties: `standard_releases.second_approver_user_id <> published_by
 
 ### 6.2 RLS policies
 
-Proposed helper additions (installed in `app`, `security definer`, owned by 10 and 26, §11 Q-4):
-- `app.has_lab_permission(lab_org_id uuid, permission text, project_id uuid)`: overload honouring project-scoped memberships (guests, project-restricted members).
+RLS helpers used here (schema `app`, owned and migrated by 26, `stable`, `security definer`, `set search_path = ''`, reading owner tables; `35` R-086, resolves §11 Q-4):
+- `app.has_lab_permission(lab_org_id uuid, permission text, project_id uuid default null)`: honours project-scoped memberships (guests, project-restricted members); replaces `app.lab_project_in_scope`.
 - `app.is_engaged_on(engagement_id uuid)`: the current practitioner holds an offer (any status after `sent`) or a placement (any status) on the engagement; reads 14's tables inside the helper.
 - `app.can_read_standard(standard_id uuid)`: `is_engaged_on` any engagement whose `standard_id` matches, or the practitioner holds a brief pinned to one of its versions (15), or is an assigned Referee on the project (16), or is a Standards Author assigned to the project (v2).
+- `app.is_standards_author_for(standard_id uuid)` (v2): the practitioner is the Standards Author assigned to the Standard's project.
 
 | Table | Policy name | Command | To role | Using / with check |
 |---|---|---|---|---|
@@ -2174,7 +2195,7 @@ Proposed helper additions (installed in `app`, `security definer`, owned by 10 a
 | `labs.standard_versions`, `labs.standard_clauses`, `labs.standard_clause_comments` | `<t>__select__tenant_content` | select | authenticated | `app.has_lab_permission(lab_org_id, 'standards:read', <project_id via standard>)` |
 | | `<t>__select__staff_content` | select | authenticated | `app.staff_can('content:read', lab_org_id)` |
 | | `standard_versions__select__practitioner`, `standard_clauses__select__practitioner` | select | authenticated | `app.can_read_standard(standard_id)` and `status in ('scheduled','live','superseded')` (drafts never reach practitioners) |
-| | `standard_clauses__select__standards_author` | select | authenticated | v2: Standards Author assignment on the project |
+| | `standard_clauses__select__standards_author` | select | authenticated | v2: `app.is_standards_author_for(<standard of version>)` |
 | `labs.training_modules` | `training_modules__select__practitioner` | select | authenticated | `status = 'published'` and `app.can_read_standard(<standard of version>)` |
 | | `__select__staff` | select | authenticated | `app.staff_can('content:read', lab_org_id)` |
 | `labs.workflows`, `labs.workflow_versions` | `<t>__select__tenant` / `__staff` | select | authenticated | `projects:read` / `app.staff_can('projects:read', lab_org_id)` |
@@ -2251,7 +2272,7 @@ end $$;
 
 ## 7. Background jobs and schedules
 
-Jobs run on Cloudflare Cron Triggers, Queues and Workflows calling `/api/jobs/:job` as the `system` actor (ADR-0003); each run is recorded in `platform.job_runs`.
+Every schedule below is a `platform.schedules` row declared in 13's `jobs.ts`, not a Cron Trigger of its own; 26's one Cron Trigger dispatches due jobs to `/api/jobs/:job` as the `system` actor (ADR-0020, which supersedes ADR-0003; `35` R-140). Each run is recorded in `platform.job_runs`. Staging runs the `environment_scope = 'all'` schedules; the money-moving and external-effect jobs (`labs.sync_invoice_to_provider`, `labs.reconcile_provider_invoices`, `labs.sync_billing_customer`, `labs.manage_sow_envelopes`) are `environment_scope = 'production'`; preview Workers run none.
 
 | Job | Trigger (cron in UTC, or event) | Idempotency key | What it does | Failure handling and alerts |
 |---|---|---|---|---|
@@ -2269,7 +2290,7 @@ Jobs run on Cloudflare Cron Triggers, Queues and Workflows calling `/api/jobs/:j
 | `labs.schedule_content_deletion` | event `labs.project.phase_changed` with `to_phase = complete` | `content_deletion:<project_id>` | Registers the project's tenant content (scope answers, Standard clause bodies, SOW drafts' comments, training content, item content via 15) with `platform.ExecuteRetention` at `complete + content_retention_days`; on execution sets `content_deleted_at` and requests the deletion certificate (L-20) | Retention failures alert Security; a certificate is never issued before all owning modules report deletion |
 | `labs.expire_stale_leads` | `0 3 * * 1` | `leads:<week>` | Hands unconverted leads past `labs.lead_retention_days` to `platform.ExecuteRetention` | Retries |
 
-SLA clocks used: `SLA-RULE-GRACE` (catalogue, C3) started by `PublishStandardRelease`, stopped by `MakeReleaseEffective` or withdrawal. Proposed lab-facing clocks `SLA-LEAD-REPLY` (M-43) and `SLA-SOW-DRAFT` (L-02) (§11 Q-9).
+SLA clocks used: `SLA-RULE-GRACE` (catalogue, C3) started by `PublishStandardRelease`, stopped by `MakeReleaseEffective` or withdrawal. Lab-facing operational clocks `SLA-LEAD-REPLY` (M-43) and `SLA-SOW-DRAFT` (L-02) are seeded by 26 in the canonical clock catalogue (`31` §9.7) with no C-ID (`35` R-136; resolves §11 Q-9).
 
 ---
 
@@ -2285,12 +2306,12 @@ SLA clocks used: `SLA-RULE-GRACE` (catalogue, C3) started by `PublishStandardRel
 | 11 Profile | sync query | `CountVerifiedPool`, `GetTaxonomy` | counts by criteria, field tree | Pool panel shows "unavailable since" | — |
 | 12 Vetting | sync query | `CheckEligibility` | country eligibility | `DefineEngagement` fails closed | — |
 | 14 Staffing | sync query + events | `GetStaffing`, `GetPanelCapacity`, `GetPanelBuilder`, `GetEndingNotice`, `GetWindDownPlan` | placement counts, forecasts, ending notices | Phase guards fail closed; dashboards show stale-data banners | — |
-| 15 Work | events + sync query | `GetEngagementQueue`, training progress | in-flight brief counts, submissions | Impact panel shows "unavailable"; release publish still allowed (counts are informative) | — |
+| 15 Work | events + sync query | `GetEngagementQueue`, `CountTrainingInProgress`; events `work.work_session.closed`, `work.time_correction.decided` | in-flight brief counts, training in progress, billable session seconds (`35` R-094) | Impact panel shows "unavailable"; release publish still allowed (counts are informative) | — |
 | 16 Quality | events + sync query | `GetPilot`, `ListLabIssues` | pilot decisions, lab issues | Event retries; A-07 alert on dead letter | — |
-| 17 Pay | sync query | `GetRateTables`, `CalculateWindDown` (projection) | rate card amounts, wind-down estimate | Fail closed: no engagement without a valid rate; no SOW sent without an estimate | — |
+| 17 Pay | sync query + event | `GetRateCard` (`35` R-100), `CalculateWindDown` (`mode = 'projection'` or `'example'`, R-103); event `pay.pay_line.accepted` (`wind_down` lines only, R-094) | rate card amounts, wind-down estimate, wind-down amount owed | Fail closed: no engagement without a valid rate; no SOW sent without an estimate | — |
 | 18 Standing | kernel command | `RecordDecision` | DRs for releases, notices, rate raises, phase changes, pauses | Transaction rolls back if the DR cannot be written | — |
 | 20 Open Ledger | sync query | `GetLedgerFigure` | figures with definition, as-of, n | Figure shows "unavailable" with as-of; never a hand-typed number | — |
-| 21 Delivery | events + sync query | `ListDeliveries`, `GetDeliverySchedule` | batch status | `complete` guard fails closed | — |
+| 21 Delivery | events + sync query | `ListDeliveries`, `GetDeliverySchedule`; events `delivery.batch.accepted`, `.rework_requested`, `.superseded` (`35` R-041) | batch status, rework and supersession | `complete` guard fails closed | — |
 | 22 Communications | events (CF) | — | notices, invoices, SOW emails | 22 retries; notices remain on E-25 regardless of email | Resend Free 100/day: a release notice to a large panel plus pay emails can exceed it; Pro $20/month when any day needs > 80 sends (`02` row 9) |
 | 23 Content | events | — | listing revalidation | Stale page until revalidation; SSR fallback reads live rows | — |
 | 25 Ops | sync query | `GetCommitmentParameter` | C2, C3 parameters | Fail closed (guard cannot evaluate → precondition error) | — |
@@ -2315,18 +2336,18 @@ SLA clocks used: `SLA-RULE-GRACE` (catalogue, C3) started by `PublishStandardRel
 | E-46 | Standards authoring (level-gated) | v2 | primary | `ListStandardVersions`, `GetStandardVersion`, `GetStandardDiff`, `GetStandardChangeImpact` | `DraftStandardVersion`, `SaveStandardClause`, `CommentOnStandardClause`, `SubmitStandardVersionForApproval`, `ApproveStandardVersion` (platform side) |
 | W-01 | Workspace standards panel | MVP | contributes (15 primary) | `GetPinnedStandard` | — |
 | W-05 | Referee review mode | MVP | contributes (16 primary): clause list for citations | `GetPinnedStandard` | — |
-| L-01 | Organisation home | MVP | primary (composite) | `GetOrgHome`, `GetBillingSummary` (Finance only, D-82) | `CreateProjectScope` |
+| L-01 | Organisation home | MVP | primary (composite); v1: "Action needed" row for Record descriptions awaiting lab approval (19, `35` R-159) | `GetOrgHome`, `GetBillingSummary` (Finance only, D-82) | `CreateProjectScope` |
 | L-02 | Scoping wizard | MVP | primary | `GetProjectScope`, `GetScopeImpact` | `CreateProjectScope`, `SaveScopeStep`, `SubmitScopeForReview`, `WithdrawScope` |
 | L-03 | SOW and approval | MVP | primary | `GetSow`, `GetSowDiff` | `CommentOnSowClause`, `ResolveSowComment`, `RequestSowChanges`, `SignSow` |
-| L-04 | Project overview | MVP | primary (composite) | `GetProject`, `GetEngagementTerms`, `ListEngagementNotices` | `PauseProject`, `ResumeProject` |
+| L-04 | Project overview | MVP | primary (composite); v1: "Record descriptions" panel backed by 19's `ApproveRecordDescription` (`35` R-159) | `GetProject`, `GetEngagementTerms`, `ListEngagementNotices` | `PauseProject`, `ResumeProject` |
 | L-05 | Standards editor | MVP | primary | `ListStandardVersions`, `GetStandardVersion`, `GetStandardDiff`, `GetStandardChangeImpact` | `DraftStandardVersion`, `SaveStandardClause`, `ReorderStandardClauses`, `RemoveStandardClause`, `CommentOnStandardClause`, `SubmitStandardVersionForApproval`, `ApproveStandardVersion` (lab side) |
 | L-06 | Workflow designer | v1 (MVP read-only) | primary | `GetWorkflow` | `SaveWorkflowVersion` (v1, flag `labs.workflow_designer`) |
 | L-07 | Panel builder | MVP | contributes (14 primary): practitioner terms box, scope fields carried over | `GetEngagementTerms`, `GetProjectScope` | — |
 | L-10 | Pilot / calibration batch | MVP | contributes (16 primary): exit criteria from the SOW, phase effect of the decision | `GetSow` | — (16 `DecidePilot`; 13 consumes `quality.pilot.decided`) |
 | L-19 | Audit log | MVP | contributes (26 primary): recipe reads and every 13 command appear as audit rows | — | — (`RecordAudit` from 13 commands and Standard reads) |
 | L-22 | Billing and invoices | MVP | primary | `ListInvoices`, `GetInvoice`, `GetBillingSummary` | `SetBillingAccount`, `SetProjectBillingRef` (pay via Stripe hosted page) |
-| A-06 | Projects list | MVP | primary | `ListProjects`, `ListLeads`, `GetLead` | `CreateProject`, `ConvertLead`, `RecordLeadContact`, `QualifyLead`, `DisqualifyLead`, `ArchiveProject`, `StartScopeReview` |
-| A-07 | Project control room | MVP | primary (composite) | `GetControlRoom`, `GetProject`, `GetProjectScope`, `GetSow`, `GetWorkflow`, `ListEngagementNotices` | `ReturnScopeForChanges`, `DraftSowVersion`, `EditSowDraft`, `SendSow`, `WithdrawSowVersion`, `RecordExternalSignature`, `AdvanceProjectPhase`, `PauseProject`, `ResumeProject`, `DefineEngagement`, `OpenEngagement`, `ReviseEngagementListing`, `CloseEngagement`, `RaiseEngagementRate`, `IssueEngagementNotice`, `WithdrawEngagementNotice`, `SaveWorkflowVersion` (activate), `AddBillingMilestone`, `IssueInvoice`, `VoidInvoice`, `IssueCreditNote` |
+| A-06 | Projects list (with the "Leads" saved view, `35` R-158) | MVP | primary | `ListProjects`, `ListLeads`, `GetLead` | `CreateProject`, `ConvertLead`, `RecordLeadContact`, `QualifyLead`, `DisqualifyLead`, `ArchiveProject`, `StartScopeReview` |
+| A-07 | Project control room (tabs include "Deliveries": 21's `ListDeliveries` and its prepare, release and supersede commands, `35` R-160) | MVP | primary (composite) | `GetControlRoom`, `GetProject`, `GetProjectScope`, `GetSow`, `GetWorkflow`, `ListEngagementNotices`, 21 `ListDeliveries` | `ReturnScopeForChanges`, `DraftSowVersion`, `EditSowDraft`, `SendSow`, `WithdrawSowVersion`, `RecordExternalSignature`, `AdvanceProjectPhase`, `PauseProject`, `ResumeProject`, `DefineEngagement`, `OpenEngagement`, `ReviseEngagementListing`, `CloseEngagement`, `RaiseEngagementRate`, `IssueEngagementNotice`, `WithdrawEngagementNotice`, `SaveWorkflowVersion` (activate), `AddBillingMilestone`, `IssueInvoice`, `VoidInvoice`, `IssueCreditNote` |
 | A-08 | Staffing and offers | MVP | contributes (14 primary): requirement bar, rate and terms, pays-less input | `GetEngagementTerms` | — |
 | A-09 | Standards release manager | MVP | primary | `ListStandardVersions`, `GetStandardDiff`, `GetStandardChangeImpact`, `GetTrainingModule` | `ApproveStandardVersion` (platform side), `PublishStandardRelease`, `WithdrawStandardRelease`, `DraftTrainingModule`, `PublishTrainingModule`, `RetireTrainingModule`, `RetireStandard` |
 | A-10 | Engagement wind-down planner | MVP | contributes (14 primary): lab-side ending terms and wind-down billing from the SOW, pause deadline | `GetSow`, `GetProject` | — |
@@ -2337,32 +2358,34 @@ SLA clocks used: `SLA-RULE-GRACE` (catalogue, C3) started by `PublishStandardRel
 
 ### 10.1 Invariants
 
+Test IDs use the canonical `<owner>.<segments>` form (`35` R-146, ADR-0027); the former `labs_…` spellings are renamed in place.
+
 | ID | Invariant | Enforced by (domain, DB, job) | Test name |
 |---|---|---|---|
-| L1 | A Standard version is immutable from `scheduled`; its `content_sha256` equals the hash of its clauses (C3 Rule Lock) | DB triggers `standard_versions__immutable_after_review`, `standard_clauses__parent_mutable`; domain hash check | `labs_c3_scheduled_version_is_immutable_for_every_role` |
-| L2 | No release becomes `published` with `effective_at` earlier than `published_at + C3.min_grace_days.<change_type>`, except `initial` with no placements or offers, and `safety_urgent` with Legal approval | Domain guard in `PublishStandardRelease`; `min_grace_days_applied` stored | `labs_c3_release_rejects_grace_below_minimum`, `labs_c3_urgent_release_requires_three_people` |
-| L3 | At most one `live`, one `scheduled` and one open (`draft`/`in_review`) version per Standard | Partial unique indexes | `labs_standard_single_live_version` |
-| L4 | Approvals count only for the version's current `content_sha256`, one lab side and one platform side, from different people | Domain + unique index on approvals | `labs_c3_approval_invalidated_by_content_change` |
-| L5 | A release that requires retraining references a `published` refresher module for the new version (C1) | Domain guard | `labs_c1_retraining_release_requires_published_module` |
-| L6 | Withdrawal is possible only before `effective_at`; after that, change is a new release | Domain guard + status trigger | `labs_c3_release_not_withdrawable_after_effect` |
-| L7 | An engagement's `rate_minor` never decreases; unit and currency are fixed after `draft`; every increase has a same-transaction `rate_increase` notice and a DR (C3, mirrors X1) | Trigger `engagements__terms_locked`; domain `RaiseEngagementRate` | `labs_c3_engagement_rate_cannot_decrease_any_role`, `labs_c3_rate_increase_requires_notice` |
-| L8 | `notice_days` is at least the C2 minimum for the engagement's length and never decreases after `draft`; `expected_end_on` only moves later through a notice | Domain guard + trigger | `labs_c2_notice_days_minimum_by_length`, `labs_c2_end_date_only_extends` |
-| L9 | No listing is `live` without rate, hours, length, notice, eligibility, monitoring policy and sector label; proctoring appears in the facts header before Apply (C9, C13, M-05) | Domain guard in `OpenEngagement`; facts are read from the engagement, never copied | `labs_c13_listing_requires_sector`, `labs_c9_proctoring_requires_flag_and_scope` |
-| L10 | A client name reaches practitioners only when the lab org is `permitted` with a stored permission file (C13, D-74) | Check constraint + domain + public view | `labs_c13_client_name_requires_permission_file` |
-| L11 | A SOW version is immutable from `sent`; every signature's `signed_content_sha256` equals the version hash; the lineage is `signed` only with all required lab signatures and the countersignature | Triggers `sow_versions__immutable_after_draft`, `sow_signatures__hash_matches_version`; domain completion check | `labs_sow_signature_binds_to_hash`, `labs_sow_signed_requires_all_parties` |
-| L12 | No SOW is sent without a computed wind-down estimate and the practitioner notice terms (C2 lab-side cost) | Domain guard in `SendSow` | `labs_c2_sow_requires_wind_down_estimate` |
-| L13 | Project phase changes follow §3.4 only; each change has an append-only row; `winding_down`, `complete`, pause and resume carry a DR | Trigger `projects__phase_transition_guard`; check on `project_phase_changes` | `labs_project_phase_transitions_exhaustive`, `labs_phase_change_dr_required` |
-| L14 | Entering `winding_down` never ends a placement by itself; endings go through 14 with notice or wind-down pay (C2, X8) | Module boundary: 13 has no write path to `staffing.*`; event only | `labs_c2_wind_down_phase_does_not_end_placements` |
-| L15 | A pause always has a decide-by date, and the deadline produces an event and a human task, never an automatic ending (D-03, AP4) | Check constraint + job | `labs_c2_pause_deadline_alert_fires` |
-| L16 | Lab-facing rows and read models never contain practitioner identifiers, per-person time or per-person amounts (X10, C20, D-07) | Schema (no such columns in lab-visible tables; acknowledgements and usage have no tenant policy); read-model contract tests | `labs_x10_lab_read_models_have_no_identifiers` |
-| L17 | No lab-actor command accepts a practitioner identifier (AP12) | Command schema test | `labs_c20_lab_commands_have_no_practitioner_inputs` |
-| L18 | Each usage record is billed at most once; invoice numbers are gapless per contracting entity; issued invoices never change except status and payment fields | Unique `usage_allocations.usage_record_id`; counter row lock; trigger `invoices__immutable_after_issue` | `labs_usage_billed_once`, `labs_invoice_numbers_gapless`, `labs_invoice_immutable_after_issue` |
-| L19 | Practitioner pay never depends on invoice status (C5, D-31) | Module-graph test: 17 subscribes to no `labs.invoice.*` event and calls no billing query | `labs_c5_pay_has_no_dependency_on_invoice_status` |
-| L20 | Every child row's tenant equals its parent's (C16) | Composite FKs `(lab_org_id, parent_id)`; cross-tenant denial tests per table | `labs_c16_cross_tenant_denial_<table>` |
-| L21 | Every lab or staff read of Standard content writes an audit event (recipe access, L-19) | `GetStandardVersion`, `GetStandardDiff`, `GetPinnedStandard` (non-practitioner actors) call `RecordAudit` | `labs_c16_standard_read_is_audited` |
-| L22 | An active workflow version has a challenge path to a different Referee, field-locked Referee nodes and a rework cap within `quality.rework_cap_rounds` (C10, C1) | Validation in `SaveWorkflowVersion`; `is_valid` required for activation | `labs_c10_workflow_requires_challenge_path`, `labs_c10_referee_node_field_lock` |
-| L23 | Training modules always carry an estimate range and a cap; there is no unpaid flag (C1) | Not-null columns + publish guard | `labs_c1_training_module_requires_estimate` |
-| L24 | An engagement's rate is at or above the published rate card for its brief type, field and level (C17) | Domain guard with `pay.GetRateTables` | `labs_c17_engagement_rate_at_or_above_rate_card` |
+| L1 | A Standard version is immutable from `scheduled`; its `content_sha256` equals the hash of its clauses (C3 Rule Lock) | DB triggers `standard_versions__immutable_after_review`, `standard_clauses__parent_mutable`; domain hash check | `labs.c3_scheduled_version_is_immutable_for_every_role` |
+| L2 | No release becomes `published` with `effective_at` earlier than `published_at + C3.min_grace_days.<change_type>`, except `initial` with no placements or offers, and `safety_urgent` with Legal approval | Domain guard in `PublishStandardRelease`; `min_grace_days_applied` stored | `labs.c3_release_rejects_grace_below_minimum`, `labs.c3_urgent_release_requires_three_people` |
+| L3 | At most one `live`, one `scheduled` and one open (`draft`/`in_review`) version per Standard | Partial unique indexes | `labs.standard_single_live_version` |
+| L4 | Approvals count only for the version's current `content_sha256`, one lab side and one platform side, from different people | Domain + unique index on approvals | `labs.c3_approval_invalidated_by_content_change` |
+| L5 | A release that requires retraining references a `published` refresher module for the new version (C1) | Domain guard | `labs.c1_retraining_release_requires_published_module` |
+| L6 | Withdrawal is possible only before `effective_at`; after that, change is a new release | Domain guard + status trigger | `labs.c3_release_not_withdrawable_after_effect` |
+| L7 | An engagement's `rate_minor` never decreases; unit and currency are fixed after `draft`; every increase has a same-transaction `rate_increase` notice and a DR (C3, mirrors X1) | Trigger `engagements__terms_locked`; domain `RaiseEngagementRate` | `labs.c3_engagement_rate_cannot_decrease_any_role`, `labs.c3_rate_increase_requires_notice` |
+| L8 | `notice_days` is at least the C2 minimum for the engagement's length and never decreases after `draft`; `expected_end_on` only moves later through a notice | Domain guard + trigger | `labs.c2_notice_days_minimum_by_length`, `labs.c2_end_date_only_extends` |
+| L9 | No listing is `live` without rate, hours, length, notice, eligibility, monitoring policy and sector label; proctoring appears in the facts header before Apply (C9, C13, M-05) | Domain guard in `OpenEngagement`; facts are read from the engagement, never copied | `labs.c13_listing_requires_sector`, `labs.c9_proctoring_requires_flag_and_scope` |
+| L10 | A client name reaches practitioners only when the lab org is `permitted` with a stored permission file (C13, D-74) | Check constraint + domain + public view | `labs.c13_client_name_requires_permission_file` |
+| L11 | A SOW version is immutable from `sent`; every signature's `signed_content_sha256` equals the version hash; the lineage is `signed` only with all required lab signatures and the countersignature | Triggers `sow_versions__immutable_after_draft`, `sow_signatures__hash_matches_version`; domain completion check | `labs.sow_signature_binds_to_hash`, `labs.sow_signed_requires_all_parties` |
+| L12 | No SOW is sent without a computed wind-down estimate and the practitioner notice terms (C2 lab-side cost) | Domain guard in `SendSow` | `labs.c2_sow_requires_wind_down_estimate` |
+| L13 | Project phase changes follow §3.4 only; each change has an append-only row; `winding_down`, `complete`, pause and resume carry a DR | Trigger `projects__phase_transition_guard`; check on `project_phase_changes` | `labs.project_phase_transitions_exhaustive`, `labs.phase_change_dr_required` |
+| L14 | Entering `winding_down` never ends a placement by itself; endings go through 14 with notice or wind-down pay (C2, X8) | Module boundary: 13 has no write path to `staffing.*`; event only | `labs.c2_wind_down_phase_does_not_end_placements` |
+| L15 | A pause always has a decide-by date, and the deadline produces an event and a human task, never an automatic ending (D-03, AP4) | Check constraint + job | `labs.c2_pause_deadline_alert_fires` |
+| L16 | Lab-facing rows and read models never contain practitioner identifiers, per-person time or per-person amounts (X10, C20, D-07) | Schema (no such columns in lab-visible tables; acknowledgements and usage have no tenant policy); read-model contract tests | `labs.x10_lab_read_models_have_no_identifiers` |
+| L17 | No lab-actor command accepts a practitioner identifier (AP12) | Command schema test | `labs.c20_lab_commands_have_no_practitioner_inputs` |
+| L18 | Each usage record is billed at most once; invoice numbers are gapless per contracting entity; issued invoices never change except status and payment fields | Unique `usage_allocations.usage_record_id`; counter row lock; trigger `invoices__immutable_after_issue` | `labs.usage_billed_once`, `labs.invoice_numbers_gapless`, `labs.invoice_immutable_after_issue` |
+| L19 | Practitioner pay never depends on invoice status (C5, D-31) | Module-graph test: 17 subscribes to no `labs.invoice.*` event and calls no billing query | `pay.c5.pay_independent_of_invoice` (one test owned by 17; 13 cites it, per `35` R-120) |
+| L20 | Every child row's tenant equals its parent's (C16) | Composite FKs `(lab_org_id, parent_id)`; cross-tenant denial tests per table | `labs.c16_cross_tenant_denial_<table>` |
+| L21 | Every lab or staff read of Standard content writes an audit event (recipe access, L-19) | `GetStandardVersion`, `GetStandardDiff`, `GetPinnedStandard` (non-practitioner actors) call `RecordAudit` | `labs.c16_standard_read_is_audited` |
+| L22 | An active workflow version has a challenge path to a different Referee, field-locked Referee nodes and a rework cap within `quality.rework_cap_rounds` (C10, C1) | Validation in `SaveWorkflowVersion`; `is_valid` required for activation | `labs.c10_workflow_requires_challenge_path`, `labs.c10_referee_node_field_lock` |
+| L23 | Training modules always carry an estimate range and a cap; there is no unpaid flag (C1) | Not-null columns + publish guard | `labs.c1_training_module_requires_estimate` |
+| L24 | An engagement's rate is at or above the published rate card for its brief type, field and level (C17) | Domain guard with `pay.GetRateCard` (`35` R-100) | `labs.c17_engagement_rate_at_or_above_rate_card` |
 
 ### 10.2 Edge cases
 
@@ -2413,7 +2436,7 @@ All read through `getParameter(key, at)` (`00` §12.3); C-prefixed values live i
 | `labs.sow_draft_business_days`, `labs.lead_response_business_days` | Proposed lab-facing clocks | 2 bd (L-02, M-43) |
 | `labs.signature_reauth_max_age_seconds` | Re-auth freshness for signing | none stated (proposal: 300) |
 | `labs.listing_new_days`, `labs.listing_closing_soon_days`, `labs.closed_listing_redirect_days` | Listing badges and closed-page policy | 7, 5, null (D-70) or 30 (M-05) |
-| `labs.default_content_retention_days`, `labs.contract_retention_years`, `labs.finance_retention_years`, `labs.lead_retention_days` | Retention | D-08 (Legal) |
+| `labs.default_content_retention_days`, `platform.contract_records_retention_years` (26; replaces `labs.contract_retention_years`, `35` R-129), `labs.finance_retention_years`, `labs.lead_retention_days` | Retention | D-08 (Legal) |
 | `labs.default_payment_terms_days` | Invoice terms | none stated |
 | `quality.rework_cap_rounds` (16) | Workflow validation | 2 (L-06), D-48 |
 
@@ -2423,25 +2446,27 @@ All read through `getParameter(key, at)` (`00` §12.3); C-prefixed values live i
 
 | # | Question | Refs (D-xx, page, C-xx) | Proposed answer | Blocks MVP? |
 |---|---|---|---|---|
-| Q-1 | `03` lists Standard version states `draft`, `in_review`, `scheduled`, `live`, `superseded`. A scheduled release can be withdrawn before effect (E-25 "superseded … withdrawn with reason"), which needs a terminal state | E-25, A-09, `03` §3.4 | Add `withdrawn` to `standard_versions.status` and update `03` §3.4 | No |
-| Q-2 | New events not in `03` §3.4: `labs.project_scope.submitted`, `labs.project_scope.returned`, `labs.project.pause_deadline_reached`, `labs.sow.changes_requested`, `labs.standard_version.submitted`, `labs.standard_release.withdrawn`, `labs.engagement_listing.revised`, `labs.engagement_notice.withdrawn`, `labs.engagement_notice.acknowledged`, `labs.invoice.overdue`, `labs.billing_account.changed` (internal) | `03` §3.4, `31` | Add to `03` and to the merged catalogue in `31` | No |
-| Q-3 | Consumer gaps in 14: `03` §3.5 does not list `labs.engagement.rate_raised` (raise placement rates), `labs.project.phase_changed` (wind-down planning on `winding_down`), `labs.project.pause_deadline_reached`; 13 would also consume `staffing.placement.ending_notice_amended` for wind-down billing | `03` §3.5, A-10, C2, C3 | Add these to 14's consumes list; until then a rate raise applies to new offers only and the notice says so | Yes (C3 rate raise for active placements; C2 wind-down after pilot stop) |
-| Q-4 | RLS helpers needed beyond `00` §5.3: `app.is_engaged_on(engagement_id)`, `app.can_read_standard(standard_id)`, and a project-scoped overload of `app.has_lab_permission` for guests and project-restricted members | `00` §5.3, L-21, E-24 | Add to `00` §5.3; helpers owned by 26 and read 14/15/16 tables as `security definer` | Yes |
-| Q-5 | Reason-code families used here are not in 18's list: `STD-CHANGE` (per change type, `withdraw`, `workflow_change`), `ENG-TERMS` (`client_pause`, `client_resume`, `rate_increase`, `notice`), `BILLING/manual_line`; `ENG-END` gains `project_wind_down`, `project_complete` | `07` §0.6, `18` | Register in `standing.reason_codes` with practitioner labels | Yes |
+| Q-1 | `03` lists Standard version states `draft`, `in_review`, `scheduled`, `live`, `superseded`. A scheduled release can be withdrawn before effect (E-25 "superseded … withdrawn with reason"), which needs a terminal state | E-25, A-09, `03` §3.4 | Add `withdrawn` to `standard_versions.status` and update `03` §3.4. **Resolved by `35` R-011** (`withdrawn` is terminal, from `scheduled` only). | No |
+| Q-2 | New events not in `03` §3.4: `labs.project_scope.submitted`, `labs.project_scope.returned`, `labs.project.pause_deadline_reached`, `labs.sow.changes_requested`, `labs.standard_version.submitted`, `labs.standard_release.withdrawn`, `labs.engagement_listing.revised`, `labs.engagement_notice.withdrawn`, `labs.engagement_notice.acknowledged`, `labs.invoice.overdue`, `labs.billing_account.changed` (internal) | `03` §3.4, `31` | Add to `03` and to the merged catalogue in `31`. **Resolved by `35` R-031** (`31` §3 is the registry, regenerated from code) and R-024. | No |
+| Q-3 | Consumer gaps in 14: `03` §3.5 does not list `labs.engagement.rate_raised` (raise placement rates), `labs.project.phase_changed` (wind-down planning on `winding_down`), `labs.project.pause_deadline_reached`; 13 would also consume `staffing.placement.ending_notice_amended` for wind-down billing | `03` §3.5, A-10, C2, C3 | Add these to 14's consumes list; until then a rate raise applies to new offers only and the notice says so. **Resolved by `35` R-052** (14 consumes all three) and **R-094** (wind-down billed from `pay.pay_line.accepted`, so 13 no longer consumes ending notices). | Yes (C3 rate raise for active placements; C2 wind-down after pilot stop) |
+| Q-4 | RLS helpers needed beyond `00` §5.3: `app.is_engaged_on(engagement_id)`, `app.can_read_standard(standard_id)`, and a project-scoped overload of `app.has_lab_permission` for guests and project-restricted members | `00` §5.3, L-21, E-24 | Add to `00` §5.3; helpers owned by 26 and read 14/15/16 tables as `security definer`. **Resolved by `35` R-086** (helpers in `app`, owned by 26; `has_lab_permission` gains `project_id default null`). | Yes |
+| Q-5 | Reason-code families used here are not in 18's list: `STD-CHANGE` (per change type, `withdraw`, `workflow_change`), `ENG-TERMS` (`client_pause`, `client_resume`, `rate_increase`, `notice`), `BILLING/manual_line`; `ENG-END` gains `project_wind_down`, `project_complete` | `07` §0.6, `18` | Register in `standing.reason_codes` with practitioner labels. **Resolved by `35` R-112** (families seeded as data in `standing.reason_code_families`). | Yes |
 | Q-6 | Closed listings: M-05 says stay live 30 days then 301 to M-03; D-70 recommends keeping closed briefs as read-only pages | M-05, D-70 | Parameter `labs.closed_listing_redirect_days`, default null (keep), per D-70 | No |
-| Q-7 | 17 must expose `CalculateWindDown` in projection mode (panel size, expected hours, planned rate, shortfall) for the SOW "Ending early" clause; `03` defines it per ending notice only | L-03, C2, D-27 | Add a projection input variant in 17; result labelled "estimate at planned panel size" | Yes (SOW is MVP) |
-| Q-8 | Who pays wind-down pay: billed at cost or absorbed? Pay-share disclosure: value, band or Ledger-only? | D-33, D-32, L-03, L-22 | Model both (`wind_down_billing`, `pay_share_disclosure`); ship with `absorbed` and `not_shown` until Finance decides, and the SOW shows whichever is true | Yes |
-| Q-9 | Lab-facing promise clocks are not in the Ops §0.4 catalogue: lead reply (M-43 "by [date]") and SOW draft (L-02 "within 2 business days") | M-43, L-02, Ops §0.4 | Add `SLA-LEAD-REPLY` and `SLA-SOW-DRAFT` to the catalogue as non-commitment clocks (like `SLA-SUPPORT-HUMAN`) | No |
-| Q-10 | Hourly lab billing needs `logged_seconds` and `is_rework` in `work.brief.submitted`, or a 15 billing query; retiring a training module needs a 15 count of in-progress training | `03` §3.6, L-22 | Add both fields to the event payload (facts only, no PII) and a `work.CountTrainingInProgress` query | No (per-item SOWs need neither) |
-| Q-11 | E-25 "I don't agree with this change" opens a thread; for terms changes the blueprint routes it "to the Standing centre" | E-25, D-53 | A 24 ticket linked to the notice (24 `ticket_links` gains link type `engagement_notice`); escalation to the Practitioner Advocate; 18 is involved only if a decision about the practitioner follows | No |
-| Q-12 | No Ledger metric measures Rule Lock compliance; E-24 says "C3 Ledger metric: target zero unannounced" | E-24, C3, C6, M §0.6 | Define `LG-RULE-GRACE` (share of releases with at least the minimum grace; count of urgent releases) and internal `LG-PAY-SHARE` for A-06 | No |
-| Q-13 | Minimum grace: one value or by change category? Who chooses the version during grace? Can labs publish directly? | D-44, L-05, A-09, E-24 | By category (parameters above); practitioners do not choose: the pin at reservation decides (X2), with `grace_ends_at` for old pins; labs draft and approve, never publish | Yes |
-| Q-14 | Maximum pause before wind-down, and whether paused time is paid standby | D-03, D-35, A-07 | 10 bd decide-by as a parameter; standby is 17's rule reading `labs.project.paused` | Yes |
-| Q-15 | Proctored engagements at MVP | D-72, M-05, C9 | Flag off by default; schema supports disclosure in the facts header | Yes (copy) |
-| Q-16 | Client naming at offer stage and on listings | D-74, C13, E-17 | Sector only unless written permission is stored on the lab org | Yes (copy) |
+| Q-7 | 17 must expose `CalculateWindDown` in projection mode (panel size, expected hours, planned rate, shortfall) for the SOW "Ending early" clause; `03` defines it per ending notice only | L-03, C2, D-27 | Add a projection input variant in 17; result labelled "estimate at planned panel size". **Resolved by `35` R-103** (`mode = projection` and `example`). | Yes (SOW is MVP) |
+| Q-8 | Who pays wind-down pay: billed at cost or absorbed? Pay-share disclosure: value, band or Ledger-only? | D-33, D-32, L-03, L-22 | Model both (`wind_down_billing`, `pay_share_disclosure`); ship with `absorbed` and `not_shown` until Finance decides, and the SOW shows whichever is true. Wind-down part **resolved by `35` R-104** (`labs.engagements.wind_down_billing`, default `absorbed`); pay-share disclosure stays with D-32. | Yes |
+| Q-9 | Lab-facing promise clocks are not in the Ops §0.4 catalogue: lead reply (M-43 "by [date]") and SOW draft (L-02 "within 2 business days") | M-43, L-02, Ops §0.4 | Add `SLA-LEAD-REPLY` and `SLA-SOW-DRAFT` to the catalogue as non-commitment clocks (like `SLA-SUPPORT-HUMAN`) **Resolved by `35` R-136** (both seeded as operational clocks in `31` §9.7). | No |
+| Q-10 | Hourly lab billing needs `logged_seconds` and `is_rework` in `work.brief.submitted`, or a 15 billing query; retiring a training module needs a 15 count of in-progress training | `03` §3.6, L-22 | Add both fields to the event payload (facts only, no PII) and a `work.CountTrainingInProgress` query. **Resolved by `35` R-094** (hours from `work.work_session.closed` and `work.time_correction.decided`, not `work.brief.submitted`) and **R-070** (`work.CountTrainingInProgress`). | No (per-item SOWs need neither) |
+| Q-11 | E-25 "I don't agree with this change" opens a thread; for terms changes the blueprint routes it "to the Standing centre" | E-25, D-53 | A 24 ticket linked to the notice (24 `ticket_links` gains link type `engagement_notice`); escalation to the Practitioner Advocate; 18 is involved only if a decision about the practitioner follows. **Resolved by `35` R-161** (`ticket_links.link_type` gains `engagement_notice`). | No |
+| Q-12 | No Ledger metric measures Rule Lock compliance; E-24 says "C3 Ledger metric: target zero unannounced" | E-24, C3, C6, M §0.6 | Define `LG-RULE-GRACE` (share of releases with at least the minimum grace; count of urgent releases) and internal `LG-PAY-SHARE` for A-06. **Resolved by `35` R-029** and R-016 (`LG-RULE-GRACE`, `LG-PAY-SHARE` registered). | No |
+| Q-13 | Minimum grace: one value or by change category? Who chooses the version during grace? Can labs publish directly? | D-44, L-05, A-09, E-24 | By category (parameters above); practitioners do not choose: the pin at reservation decides (X2), with `grace_ends_at` for old pins; labs draft and approve, never publish. Default adopted per `35` R-166 (D-44). | Yes |
+| Q-14 | Maximum pause before wind-down, and whether paused time is paid standby | D-03, D-35, A-07 | 10 bd decide-by as a parameter; standby is 17's rule reading `labs.project.paused`. Default adopted per `35` R-166 (D-03); 17 does not subscribe to `labs.project.paused` until D-35 decides standby pay (`35` R-046). | Yes |
+| Q-15 | Proctored engagements at MVP | D-72, M-05, C9 | Flag off by default; schema supports disclosure in the facts header. Default adopted per `35` R-166 (D-72). | Yes (copy) |
+| Q-16 | Client naming at offer stage and on listings | D-74, C13, E-17 | Sector only unless written permission is stored on the lab org. Default adopted per `35` R-166 (D-74). | Yes (copy) |
 | Q-17 | Indicative price band in L-02 and SOW turnaround copy | D-79, L-02 | Behind flag `labs.scope_price_band`, off at MVP | No |
 | Q-18 | Who writes training at MVP, and are refreshers for minor changes paid? | D-45, E-21 | Delivery lead or QA lead at MVP; every required refresher is paid (C1), and the schema has no unpaid option | No |
-| Q-19 | Leads have no ops page in the blueprint | M-43, A-06 | A "Leads" saved view on A-06 using `ListLeads`; promote to its own page if volume grows | No |
-| Q-20 | Countersignature: L-03 moves the phase on the lab's signature; contracts normally need our signature too | L-03 | Phase moves on full execution; company signatory countersigns the same day; page shows "Countersignature pending" | No |
-| Q-21 | Spend on L-01 visible to all lab roles or Finance only? | D-82, L-01 Q1 | Finance and admin (`billing:read`); PM sees it read-only on L-22 only | No |
-| Q-22 | Separation of duties for releases and rate raises with one founder | D-73, `01` K4, Ops §0.5 | External approver account (contracted QA reviewer) before the first non-initial release; A-27 keeps C3 copy pre-live until two eligible humans exist | Yes (C3 claim) |
+| Q-19 | Leads have no ops page in the blueprint | M-43, A-06 | A "Leads" saved view on A-06 using `ListLeads`; promote to its own page if volume grows. **Resolved by `35` R-158** (A-06 "Leads" saved view). | No |
+| Q-20 | Countersignature: L-03 moves the phase on the lab's signature; contracts normally need our signature too | L-03 | Phase moves on full execution; company signatory countersigns the same day; page shows "Countersignature pending". Default adopted per `35` R-166. | No |
+| Q-21 | Spend on L-01 visible to all lab roles or Finance only? | D-82, L-01 Q1 | Finance and admin (`billing:read`); PM sees it read-only on L-22 only. Default adopted per `35` R-166 (D-82). | No |
+| Q-22 | Separation of duties for releases and rate raises with one founder | D-73, `01` K4, Ops §0.5 | External approver account (contracted QA reviewer) before the first non-initial release; A-27 keeps C3 copy pre-live until two eligible humans exist. **Resolved by `35` R-087** (external contracted staff accounts; `ops.signoff_min_distinct_people = 2`; D-73 owns go-live). | Yes (C3 claim) |
+| Q-23 | `35` R-125 lists the modules that implement `ExportPractitionerData`; 13 is not among them, but `labs.engagement_notice_acknowledgements` is keyed by `practitioner_id` (practitioner-private, C20) and is not in any eraser or exporter path | `35` R-123, R-125, `34` §9.4, E-49 | Raised for the next integration round (new conflict, not decided here): either 13 joins the exporter and eraser registries for acknowledgements, or 15 or 22 carries the acknowledgement fact | No |
+| Q-24 | Under `35` R-032 and R-034, 22 links from 13 events without a catalogue type were struck: lead confirmation and internal alert, scope submitted and returned, SOW changes requested, Standard version submitted and approved, training module published, notice acknowledged (resolve "Action needed"), invoice paid, project paused (lab confirmation), pause deadline reached (lab admin and delivery lead alert) | `35` R-034, `22` catalogue, M-43, L-02, L-03, A-09 | Raised for the next integration round (new conflict): 22 adds types with these events in `trigger_events` or `resolve_on_events`, or the pages drop the promised messages | No |

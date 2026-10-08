@@ -753,7 +753,7 @@ PII: `pii:indirect`.
 
 #### work.work_eligibility
 
-Projection that answers "may this practitioner reserve on this engagement now?" without synchronous calls, built from 14, 18, 25 and 13 events. Class: projection (rebuildable from the owners' queries). Scope: practitioner-private; system. Retention: rebuilt.
+Projection that answers "may this practitioner reserve on this engagement now?", built from 14, 18, 25 and 13 events. Restriction columns serve the UI and the "restricted" banner only; `ReserveNextBrief` reads restrictions synchronously from `standing.GetActiveRestrictions` (`35` R-096). Class: projection (rebuildable from the owners' queries). Scope: practitioner-private; system. Retention: rebuilt.
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -763,6 +763,8 @@ Projection that answers "may this practitioner reserve on this engagement now?" 
 | lab_org_id | uuid | no | | |
 | placement_id | uuid | yes | | |
 | placement_status | text | no | in (`active`,`ended`,`none`) | |
+| ready_at | timestamptz | yes | | From `staffing.placement.ready`; production pools require it not null; training and calibration pools need only a started placement (`35` R-040) |
+| ends_on | date | yes | | From `staffing.placement.ending_notice_issued` (`35` R-047) |
 | locked_rate_minor | bigint | yes | | From `staffing.placement.started` / `rate_raised` |
 | rate_unit | text | yes | | |
 | currency | char(3) | yes | | |
@@ -772,6 +774,7 @@ Projection that answers "may this practitioner reserve on this engagement now?" 
 | protected_opted_in | boolean | no | default false | From 25 |
 | protected_cap_reached_until | timestamptz | yes | | End of the cap week (25) |
 | project_paused | boolean | no | default false | |
+| protective_lock_active | boolean | no | default false | Set on `ops.protective_lock.applied`, cleared on `.released`; reservations suspended while set, in-flight briefs keep their time, paid (`35` R-043) |
 | source_event_id | uuid | no | | Last applied outbox event |
 | updated_at | timestamptz | no | | |
 
@@ -1073,11 +1076,14 @@ stateDiagram-v2
   submitted --> accepted : quality.submission.accepted
   in_review --> accepted : quality.submission.accepted
   in_review --> rework_requested : quality.review.rework_requested
+  submitted --> not_accepted : MarkBriefNotAccepted on quality.submission.not_accepted
+  in_review --> not_accepted : MarkBriefNotAccepted on quality.submission.not_accepted
   rework_requested --> in_progress : OpenBrief [rework round + 1]
   rework_requested --> accepted : quality.submission.accepted [challenge overturned]
   submitted --> voided : VoidBrief [item withdrawn after submit]
   in_review --> voided : VoidBrief [item withdrawn after submit]
   accepted --> [*]
+  not_accepted --> [*]
   skipped --> [*]
   voided --> [*]
 ```
@@ -1086,7 +1092,7 @@ stateDiagram-v2
 |---|---|---|---|---|
 | — | `reserved` | `ReserveNextBrief` | §4.1 guards (placement active, not restricted, project not paused, Protected opt-in and under cap, item never issued to this practitioner) | Pin Standard / type / config versions, estimate, rate snapshot, cap; set `reserved_until`; create empty `brief_drafts`; emit `work.brief.reserved` |
 | — | `reserved` | `IssueQualificationBriefs` (system, from `vetting.qualification_attempt.started`) | Attempt active; qualification item set has items | N briefs, `purpose = qualification`, reservation `work.qualification_reservation_days`; emit `work.brief.reserved` each |
-| — | `reserved` | `IssueCalibrationBriefs` (system, from `quality.calibration_round.started`, §11 Q-C4) | Placement active | Briefs over the round's gold items, `purpose = calibration` |
+| — | `reserved` | `IssueCalibrationBriefs` (system, from `quality.calibration_round.issued`, `35` R-037) | Placement started | Briefs over the round's gold items, `purpose = calibration` |
 | `reserved` | `in_progress` | `OpenBrief` | Actor owns brief; reservation not lapsed; lease claimed (§4.3) | Open `work_sessions` (seq 1), first `opened` event; `first_opened_at`; emit `work.brief.opened` |
 | `reserved`/`in_progress` | `returned` | `ReturnBrief` (system: `work.return_expired_reservations`; or restriction, placement ended, stepped away) | Expiry: `reserved_until < now()` and not frozen | Close session (`returned`, time paid); free item slot; `brief_drafts.expires_at = now() + work.returned_draft_retention_days`; emit `work.brief.returned` (+ `work.work_session.closed`); notify (in-app) "went back to the queue … Your N min are paid" |
 | `in_progress` | `submitted` | `SubmitBrief` | Lease holder or idempotent replay; plugin `validateSubmission` has no blocking issue; attestation if required; reservation valid or offline plausibility (§4.4) | Insert `submissions` + `submission_payloads`; delete draft; close session (`submitted`); item counters; emit `work.brief.submitted` and `work.work_session.closed` |
@@ -1100,6 +1106,7 @@ stateDiagram-v2
 | `submitted` | `in_review` | `quality.submission.sampled` | Submission is current | — (E-31 status "In review") |
 | `submitted`/`in_review`/`rework_requested` | `accepted` | `quality.submission.accepted` | Submission is current | `accepted_at`; terminal (C5) |
 | `in_review` | `rework_requested` | `quality.review.rework_requested` | — | `rework_review_id` noted; Action-needed notification via 22; reservation **not** applied (rework window is 16's rework policy) |
+| `submitted`/`in_review` | `not_accepted` | `MarkBriefNotAccepted` (system, from `quality.submission.not_accepted`) | Submission is current | Terminal; item slot re-queued per required authorings; no money change under `pay.submitted_time_payable_policy = on_submission` (17); 22 sends `quality.submission_not_accepted` (`35` R-039) |
 | `rework_requested` | `in_progress` | `OpenBrief` | — | `rework_round += 1`; new session `seq = round + 1` (paid, C1) |
 | `in_progress` (rework) | `submitted` | `ResubmitBrief` | As `SubmitBrief`; `kind = rework` | Submission `revision_no + 1`, `supersedes_submission_id`; emit `work.brief.resubmitted` |
 | `reserved`/`in_progress`/`submitted`/`in_review` | `voided` | `VoidBrief` (delivery lead; or `WithdrawItems`) | Reason code | Close session if open (`voided`, paid); submissions kept; emit `work.brief.voided` (17 pays, 16 excludes) |
@@ -1249,6 +1256,7 @@ sequenceDiagram
   participant API as API Server Action
   participant WRK as WRK
   participant LAB as LAB query
+  participant STD as STD query
   participant OPS as OPS query
   participant OB as Outbox
   PR->>API: Open next brief on E-23 or W-06
@@ -1256,7 +1264,9 @@ sequenceDiagram
   rect rgb(235, 240, 248)
   note over WRK: one transaction, actor practitioner then writer_work
   WRK->>WRK: read work_eligibility for practitioner and engagement
-  alt no active placement, restricted, or project paused
+  WRK->>STD: GetActiveRestrictions practitionerId, same transaction
+  STD-->>WRK: active restrictions and scopes
+  alt no ready placement for production, restricted, locked, or project paused
     WRK-->>API: precondition WORK.NOT_ELIGIBLE or WORK.RESTRICTED or WORK.PROJECT_PAUSED
   end
   WRK->>WRK: existing reserved or in_progress brief on this engagement? return it
@@ -1286,10 +1296,10 @@ sequenceDiagram
 
 Steps and failure handling:
 1. `ReserveNextBrief` first returns the practitioner's existing `reserved`/`in_progress` brief on the engagement, if any ("Continue brief"), so double clicks and two tabs never reserve twice (one-active-brief-per-engagement rule, param `work.max_active_briefs_per_engagement`, default 1).
-2. Eligibility comes from the `work_eligibility` projection (14, 18, 25, 13 events, §5.4). If the projection is older than `work.eligibility_max_staleness_seconds` or missing, the command falls back to the owners' queries (fail closed, AP11).
+2. Eligibility comes from the `work_eligibility` projection (14, 25, 13 events, §5.4) for placement, Protected and pause state; production pools require `ready_at is not null` (the placement finished onboarding, `staffing.placement.ready`), while training and calibration pools need only `started` (`35` R-040). **Restrictions are read synchronously:** `ReserveNextBrief` calls `standing.GetActiveRestrictions(practitioner_id)` (indexed, read-only, same transaction) in both directions, so a restriction is effective at commit and so is a lift (C4, `35` R-096); the projection's restriction columns serve the UI banner only. A protective lock (`ops.protective_lock.applied`, until `.released`) also refuses reservations (`35` R-043). If the projection is older than `work.eligibility_max_staleness_seconds` or missing, the command falls back to the owners' queries (fail closed, AP11).
 3. Item selection: `select … from work.items where pool_type = 'engagement' and pool_id = $eng and status = 'queued' and authorings_reserved < authorings_required and not exists (select 1 from work.briefs b where b.item_id = items.id and b.practitioner_id = $prc) order by priority desc, id limit 1 for update skip locked`. Concurrency is handled by `SKIP LOCKED`; no two practitioners take the same slot.
 4. Protected items (X12): opt-in and remaining exposure are checked against 25's authoritative query; the projection only short-circuits obvious refusals. A Protected brief is never offered to a practitioner who has not opted in; the item stays queued for someone who has.
-5. Rate snapshot: `placement.locked_rate` from the projection (fed by `staffing.placement.started` and `staffing.placement.rate_raised`); `cap_seconds` from 17's published rate card for the brief type (`pay.GetRateTables` read once per engagement and cached for `work.rate_card_cache_seconds`). If no cap can be resolved the reservation fails closed (`WORK.RATE_UNRESOLVED`) rather than issuing a brief whose overrun pay is unknown (C1, AP11).
+5. Rate snapshot: `placement.locked_rate` from the projection (fed by `staffing.placement.started` and `staffing.placement.rate_raised`); `cap_seconds` from 17's published rate card for the brief type (`pay.GetRateCard(pay_subject, field_id, level, pay_location_group, at)`, the single resolution path, read once per engagement and cached for `work.rate_card_cache_seconds`; `35` R-100). If no cap can be resolved the reservation fails closed (`WORK.RATE_UNRESOLVED`) rather than issuing a brief whose overrun pay is unknown (C1, AP11).
 6. The response navigates to `/w/:briefId`; the Server Component renders facts with JavaScript off (AP8). With JS on, the shell claims the draft lease (§4.3) and sends `opened`.
 7. Mobile: if `brief_config_versions.mobile_ok` is false or the plugin's `mobileOk(config, content)` is false on a small viewport, the page renders the "needs a larger screen" interstitial with "Email me a link"; the reservation stays (W §0.12).
 
@@ -1750,16 +1760,22 @@ sequenceDiagram
 
 | Event | Handler | Effect on reservations | Effect on in-flight briefs | Work log |
 |---|---|---|---|---|
-| `standing.restriction.imposed` scope `new_briefs` | `ApplyRestrictionToWork` | Blocked on the scoped engagements (or all) | `reserved` (not yet opened) returned, cause `restriction`; `in_progress` may be submitted | Unchanged |
-| `standing.restriction.imposed` scope `engagement` or `account` | same | Blocked | `reserved` and `in_progress` returned, time paid, drafts retained 7 days (D-04 least restrictive; §11 Q-4) | Sessions closed `returned` |
+| `standing.restriction.imposed`, template `in_flight_policy = finish_and_pay` (default for scope `new_briefs`) | `ApplyRestrictionToWork` | Blocked on the scoped engagements (or all); the reservation check itself reads `standing.GetActiveRestrictions` synchronously (`35` R-096) | `reserved` (not yet opened) returned, cause `restriction`; `in_progress` may be finished and submitted, time paid | Unchanged |
+| `standing.restriction.imposed`, template `in_flight_policy = return_and_pay` (scope `engagement` or `account`) | same | Blocked | `reserved` and `in_progress` returned, time paid, drafts retained 7 days (D-04 least restrictive; `35` R-110 resolves §11 Q-4) | Sessions closed `returned` |
 | `standing.restriction.lifted` | `LiftRestrictionFromWork` | Restored | — | — |
 | `staffing.placement.ended` | `EndPlacementWork` | Blocked | All unsubmitted briefs returned, cause `placement_ended`, time paid | Closed |
 | `ops.protected.stepped_away` | `ReleaseProtectedBriefs` | Protected items skipped until opted in again | Reserved and in-progress Protected briefs returned, cause `stepped_away`, **no skip record, never scored** (C14) | Closed, paid |
 | `ops.protected.cap_reached` | `MarkExposureCap` | Protected items skipped until `cap_reached_until` | In-flight brief may finish (cap is checked at reservation, X12) | — |
 | `labs.project.paused` | `FreezeProjectWork` | Blocked, W-01 and W-07 "Engagement paused" with reason and expected resume | `reservation_frozen_at` set; open sessions get `focus_lost/project_paused` | Suspended |
 | `labs.project.resumed` | `UnfreezeProjectWork` | Restored | `reserved_until += pause duration` | Shell may resume |
+| `ops.protective_lock.applied` | `SuspendReservationsForLock` | Suspended (`work_eligibility.protective_lock_active`) | In-flight briefs keep their time and are paid (`35` R-043) | Sessions closed by the sign-out; time kept |
+| `ops.protective_lock.released` | `ResumeReservationsAfterLock` | Restored | — | — |
+| `staffing.placement.ending_notice_issued` | `SetEligibilityEnd` | Reservations allowed until `work_eligibility.ends_on` | — | — |
+| `quality.referee.status_changed`, `ops.protected.settings_changed`, `profile.credential.expired` | `RecheckEligibility` | Re-evaluated against the engagement's requirements | In-flight briefs finish and are paid (`35` R-047) | — |
+| `platform.maintenance_window.changed` | `ShiftDeadlinesForMaintenance` | Reservation expiries and due dates inside the window move past it (D-58, `35` R-047) | Same | — |
+| `vetting.qualification.retired`, `vetting.qualification_attempt.expired`, `.withdrawn`, `vetting.application.withdrawn` | `VoidBrief` (qualification briefs) | — | Open qualification briefs voided, time paid (C1, `35` R-047) | Closed, paid |
 
-All handlers are idempotent through `platform.consumer_receipts` and write `work_eligibility.source_event_id`.
+Restriction templates carry `in_flight_policy` in (`finish_and_pay`, `return_and_pay`); time is always paid, and 18's scope catalogue never covers Help, Contact, Pay, Standing or Data routes (`35` R-110). All handlers are idempotent through `platform.consumer_receipts` and write `work_eligibility.source_event_id`.
 
 ### 4.16 Paid Standards training (E-21)
 
@@ -1784,7 +1800,12 @@ Commands marked † are additions to the `03` §3.6 list (§11 Q-C5). Every comm
 | `ActivateBriefTypeVersion` / `DeprecateBriefTypeVersion` / `RetireBriefTypeVersion` † | staff `brief_types:configure` | versionId | §3.5 | Status change; audit | `RENDERER_UNRESOLVED`, `CONFIGS_STILL_PUBLISHED` | Status guard | A-09 |
 | `ReserveNextBrief` | practitioner | engagementId, idempotencyKey | X12, placement active, not restricted, project not paused, rate and cap resolvable | Brief `reserved` with pins and snapshots; draft; item slot; `work.brief.reserved` | `NOT_ELIGIBLE`, `RESTRICTED`, `PROJECT_PAUSED`, `PROTECTED_OPT_IN_REQUIRED`, `PROTECTED_CAP_REACHED`, `RATE_UNRESOLVED` (no briefs is an `ok` empty result → W-07) | `platform.idempotency_keys`; existing active brief returned | E-23, W-06, W-07, E-15 |
 | `IssueQualificationBriefs` † | system | attemptId | Attempt active; pool has unseen items | N briefs `reserved`; events | `POOL_EXHAUSTED` (12 alerted) | `(qualification_attempt_id, slot_no)` unique | E-12 |
-| `IssueCalibrationBriefs` † | system | calibrationRoundId, practitionerId | Placement active | Briefs `purpose = calibration` | `NOT_ELIGIBLE` | `(calibration_round_id, item_id, practitioner_id)` | E-20, E-22 |
+| `IssueCalibrationBriefs` † | system (on `quality.calibration_round.issued`, `35` R-037) | calibrationRoundId, practitionerId | Placement started (training and calibration pools do not need `ready_at`) | Briefs `purpose = calibration` | `NOT_ELIGIBLE` | `(calibration_round_id, item_id, practitioner_id)` | E-20, E-22 |
+| `IssueCeilingBriefs` † | system (on `quality.ceiling_sample.requested`) | sampleRequestId, practitionerIds[], itemIds[] | Practitioners eligible as `ceiling_rater` | Briefs with role `ceiling_rater`, `purpose = ceiling` (`35` R-047, R-070) | `NOT_ELIGIBLE` | `(sample_request_id, item_id, practitioner_id)` | (16 ceiling study) |
+| `RefreshGoldCheckPool` † | system (on `quality.gold_set.published`, `quality.gold_item.retired`) | goldSetId | — | `gold_check` items added to or removed from engagement pools (`35` R-047) | — | `(gold_set_id, version)` | — |
+| `OpenReviewSession` † | system (on `quality.review.started` → `review_kind = review`, `quality.challenge.assigned` → `challenge`, `quality.adjudication.assigned` → `adjudication`) | reviewKind, subjectId, refereePractitionerId, engagementId?, labOrgId? | Referee assigned in 16 | `work_sessions` row with `subject_type = review`, `review_kind`; Referee time is logged by the same Work log rules; qualification grading is a review of a qualification submission and uses this path (`35` R-038) | — | `(review_kind, subject_id)` unique (idempotent) | W-05, E-27 |
+| `CloseReviewSession` † | system (on `quality.review.approved`, `.rework_requested`, `.escalated`, `quality.submission.not_accepted`, `quality.challenge.decided`, `quality.gold_item.adjudicated`) or idle rules | reviewKind, subjectId | Session open | Session closed `decided`; `work.work_session.closed` with `subject_type = review` and `review_kind` reaches 17, which accrues `review_time` (`35` R-038) | — | Status guard | W-05 |
+| `MarkBriefNotAccepted` † | system (on `quality.submission.not_accepted`) | submissionId | Brief `in_review` or `submitted`, submission current | Brief → `not_accepted`; the item slot is re-queued per required authorings; time already logged stays paid under `pay.submitted_time_payable_policy = on_submission` (`35` R-039, R-101) | — | Status guard | W-06, E-31 |
 | `ExtendReservation` † | practitioner | briefId | Status `reserved`/`in_progress`; not frozen | `reserved_until = now() + work.reservation_extend_minutes` | `RESERVATION_EXPIRED` | Natural | W-01 |
 | `ClaimDraftLease` † | practitioner | briefId, tabId, force | Owns brief; status allows editing | Lease moved; old tab's counting interval ended (`lease_lost`); Realtime broadcast | `LEASE_HELD_ELSEWHERE` | Natural (same tab) | W-01–W-04, S-09 |
 | `OpenBrief` | practitioner | briefId, tabId | Status `reserved`, `rework_requested` or `set_aside` (after `fixed_continue`); lease held | `in_progress`; session opened (`seq`); rework draft seeded from last submission; `work.brief.opened` | `RESERVATION_EXPIRED`, `INVALID_TRANSITION` | Re-open of `in_progress` is a no-op | W-01, E-12 |
@@ -1811,7 +1832,7 @@ Commands marked † are additions to the `03` §3.6 list (§11 Q-C5). Every comm
 | `SaveTrainingProgress` † | practitioner | progressId, lessonKey, kcAnswers?, resumePoint | `in_progress` | Progress updated | — | `lock_version` | E-21 |
 | `CompleteTrainingModule` | practitioner | progressId | All required lessons done | `completed`; session closed; `work.training.completed` | `LESSONS_INCOMPLETE` | Status guard | E-21 |
 | `CreditOutageTime` | system | incidentId, window | Flag `work.outage_auto_credit` on | `outage_credit` events; **DR** `TIME-CREDIT/outage` (system actor, favourable); `work.work_session.credited` | — | `(session_id, incident_ref)` unique on events | S-09, S-10, S-12 |
-| `ApplyRestrictionToWork` / `LiftRestrictionFromWork` / `EndPlacementWork` / `ReleaseProtectedBriefs` / `MarkExposureCap` / `FreezeProjectWork` / `UnfreezeProjectWork` † | system (event handlers) | event payload | — | §4.15 | — | `platform.consumer_receipts` | — |
+| `ApplyRestrictionToWork` / `LiftRestrictionFromWork` / `EndPlacementWork` / `ReleaseProtectedBriefs` / `MarkExposureCap` / `FreezeProjectWork` / `UnfreezeProjectWork` / `SuspendReservationsForLock` / `ResumeReservationsAfterLock` / `SetEligibilityEnd` / `RecheckEligibility` / `ShiftDeadlinesForMaintenance` † | system (event handlers) | event payload | — | §4.15 (`35` R-043, R-047) | — | `platform.consumer_receipts` | — |
 | `SyncBriefTypeRegistry` † | system (deploy job) | plugin manifests | Hash unchanged for existing versions | `brief_type_versions` rows | `PLUGIN_HASH_CHANGED` (fails deploy) | Natural | — |
 
 ### 5.2 Queries

@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | Depends on (upstream) | 10 Identity & Access (CF: actor context, `iam.user.created`, `iam.account_deletion.completed`; contact points stay in 10) · 12 Vetting & Qualification (C/S: sync query `vetting.CheckEligibility`, `vetting.GetPendingApplicationIntent`) · 14 Panels, Matching & Staffing (PL: `staffing.offer.sent`, `staffing.offer.accepted`) · 17 Pay & Payouts (PL: `pay.pay_line.accrued` for pool activity) · 18 Standing & Appeals (OHS kernel: `RecordDecision`, `AttachEvidence`) · 26 Platform (SK: outbox, `RegisterUpload`, SLA clocks, audit, config) · Didit identity verification (ACL) · credential registries (ACL) · Anthropic API for CV parsing (ACL) |
-| Depended on by (downstream) | 12 (verification status, reusable steps), 13 (taxonomy), 14 (availability, pseudonyms, pool), 15 and 16 (pseudonyms, field eligibility), 19 (verified credentials as Record facts), 20 (reporting views `LG-CRED-VER`, pool), 22 (notifications), 25 (forgery and discipline signals) |
+| Depended on by (downstream) | 12 (verification status, reusable steps), 13 (taxonomy), 14 (availability, pseudonyms, pool), 15 and 16 (pseudonyms, field eligibility), 19 (credentials rendered live through `ListRecordCredentials`, `35` R-068), 20 (reporting views `profile.rv_credentials`, `rv_practitioner_dimensions` and the others in §2.2, `34` §6.3), 16 (`GetCohortAttributes`), 21 (`GetCredentialMix`), 15 (`profile.lab_pseudonyms_v`), 22 (notifications), 25 (forgery and discipline signals) |
 | Commitments enforced | C16 credential checks against primary records (method and evidence mandatory) · C15 minimum PII, no training on CVs, no biometric images stored, vendor deletion on schedule · C4 no automated adverse outcome from identity or credential checks · C20 availability is a forecast input, never a schedule · C11 only verified credentials become Record facts |
 | Blueprint pages | Primary: E-02, E-03, E-04, E-06, E-07, E-08, E-10, E-47, A-04 · Contributes: E-05, E-20, L-02, L-07, L-08, L-09, M-37 |
 | Decisions referenced | D-01, D-02, D-08, D-13, D-18, D-19, D-21, D-42, D-43, D-46, D-51, D-52, D-69, D-78 |
@@ -18,15 +18,15 @@ It does not decide admission (12), does not own sign-in, email or phone contact 
 
 ### 1.1 Responsibilities
 - Create the practitioner aggregate on first practitioner sign-up and close it on account deletion, erasing the PII tables (D-08).
-- CV upload, malware scan, LLM-assisted parse into *unconfirmed* entries, and practitioner confirmation (E-02).
+- CV upload, structural file scan (26; `clean` or `blocked`, `35` R-023), LLM-assisted parse into *unconfirmed* entries, and practitioner confirmation (E-02).
 - Fields of practice with years (computed or declared, D-69) and current-practice flag; languages; professional links with per-link visibility (E-47).
 - Credentials: claim capture, duplicate detection, registry lookups, manual verification desk (A-04), result recording with method and evidence, expiry and scheduled re-checks, forgery and discipline referrals to T&S.
-- Identity verification sessions with Didit (E-06), QR hand-off state, mapping vendor results, manual review after repeated failure (never an automatic lockout), vendor data deletion on the retention date.
+- Identity verification sessions with Didit (E-06), QR hand-off state, mapping vendor results, manual review after repeated failure (never an automatic lockout) through a second Didit session in a document-only or assisted flow or an unrecorded live video check (no identity-document images stored, `35` R-091), vendor data deletion on the retention date.
 - Work authorisation and tax-residency declarations with an eligibility snapshot (E-08).
-- Background checks for client-required engagements (E-10, v1).
+- Background checks for client-required engagements (E-10, v1); the practitioner's time is a fixed paid unit priced by 17 (`pay_subject = background_check`, `35` R-111).
 - Availability, working windows, preferred engagement types, private minimum rate, "looking for work" pause (E-04, E-47).
 - Pseudonyms per audience scope (`P-XXXX` per lab tenant, `RF-XXXX` in the Referee network).
-- Expertise taxonomy and registry coverage, versioned, with practitioner suggestions routed to Ops.
+- Expertise taxonomy (fields, credential types, practice settings, `35` R-165) and registry coverage, versioned, with practitioner suggestions routed to Ops.
 - Pool projection and counts with small-n suppression for lab-facing sizing (L-02, L-07, L-08) and reporting views for the Ledger (M-37).
 
 ### 1.2 Out of scope
@@ -41,14 +41,14 @@ It does not decide admission (12), does not own sign-in, email or phone contact 
 
 | Commitment | Hard control in this module | Test name | Ledger metric |
 |---|---|---|---|
-| C16 Credential checks against primary records | `RecordCredentialVerification` rejects a `verified` result without `method`, `source_registry_id` or a document-review evidence item, and without a hashed evidence snapshot; `credential_verifications` is append-only | `prf_c16_verification_requires_method_and_evidence` | `LG-CRED-VER` |
-| C16 Only primary-source verification counts as verified | Employer letters are recorded as `method = document_review` with `evidence_grade = secondary` and never count toward `LG-CRED-VER` (D-42) | `prf_c16_secondary_evidence_excluded_from_cred_ver` | `LG-CRED-VER` |
-| C15 Minimum PII, no biometric images | No column or bucket stores identity document images or selfies; the IDV port returns normalised results only; a CI schema check fails on columns tagged `pii:sensitive` outside the allow-list | `prf_c15_no_biometric_storage` | — |
-| C15 Vendor deletion on schedule | `profile.purge_vendor_identity_data` job calls `deleteSubjectData` on or before `vendor_data_delete_on` and writes a deletion receipt; a missed deletion raises an ops alert | `prf_c15_vendor_deletion_on_schedule` | — |
-| C15 No training on CVs | The CV parse adapter is only callable with the no-training contract flag set (`ADR-0012`); parse output is stored as unconfirmed entries labelled "From your CV" | `prf_c15_cv_parse_adapter_requires_no_training_terms` | — |
-| C4 No automated adverse outcome | Failed identity attempts never lock the account: at `profile.idv_max_attempts` failures a manual review is opened; `unverifiable` and forgery referral results require a human staff actor (and a second approver for forgery) | `prf_c4_idv_failure_routes_to_person`, `prf_c4_unverifiable_requires_human` | `LG-REMOVALS` (input) |
-| C20 Availability is not a schedule | Availability has no command that assigns work times; working windows are stored as a forecast mask and are not readable by lab roles | `prf_c20_availability_not_lab_visible` | — |
-| C11 Verified facts only | `profile.credential.verified` is the only event 19 uses to write credential facts; unverified claims never reach the Record | `prf_c11_only_verified_credentials_published` | — |
+| C16 Credential checks against primary records | `RecordCredentialVerification` rejects a `verified` result without `method`, `source_registry_id` or a document-review evidence item, and without a hashed evidence snapshot; `credential_verifications` is append-only | `profile.c16_verification_requires_method_and_evidence` | `LG-CRED-VER` |
+| C16 Only primary-source verification counts as verified | Employer letters are recorded as `method = document_review` with `evidence_grade = secondary` and never count toward `LG-CRED-VER` (D-42) | `profile.c16_secondary_evidence_excluded_from_cred_ver` | `LG-CRED-VER` |
+| C15 Minimum PII, no biometric images | No column or bucket stores identity document images or selfies; the IDV port returns normalised results only; a CI schema check fails on columns tagged `pii:sensitive` outside the allow-list | `profile.c15_no_biometric_storage` | — |
+| C15 Vendor deletion on schedule | `profile.purge_vendor_identity_data` job calls `deleteSubjectData` on or before `vendor_data_delete_on` and writes a deletion receipt; a missed deletion raises an ops alert | `profile.c15_vendor_deletion_on_schedule` | — |
+| C15 No training on CVs | The CV parse adapter is only callable with the no-training contract flag set (`ADR-0012`); parse output is stored as unconfirmed entries labelled "From your CV" | `profile.c15_cv_parse_adapter_requires_no_training_terms` | — |
+| C4 No automated adverse outcome | Failed identity attempts never lock the account: at `profile.idv_max_attempts` failures a manual review is opened; `unverifiable` and forgery referral results require a human staff actor (and a second approver for forgery) | `profile.c4_idv_failure_routes_to_person`, `profile.c4_unverifiable_requires_human` | `LG-REMOVALS` (input) |
+| C20 Availability is not a schedule | Availability has no command that assigns work times; working windows are stored as a forecast mask and are not readable by lab roles | `profile.c20_availability_not_lab_visible` | — |
+| C11 Verified facts only | 19 renders credentials live from `profile.ListRecordCredentials`, which returns only `verified` credentials with primary or secondary method shown; signed Record PDFs snapshot the credentials shown at issue (`35` R-068); unverified claims never reach the Record | `profile.c11_only_verified_credentials_published` | — |
 
 ## 2. Entities
 
@@ -194,6 +194,7 @@ erDiagram
   PRACTITIONERS ||--o{ IDENTITY_VERIFICATIONS : "completes"
   PRACTITIONERS ||--o{ WORK_AUTHORISATIONS : "declares"
   PRACTITIONERS ||--o{ BACKGROUND_CHECKS : "consents to"
+  WORK_AUTHORISATIONS }o--o| WORK_AUTHORISATION_TEXTS : "details in"
   IDENTITY_VERIFICATIONS ||--o| IDENTITY_VERIFICATIONS : "manual review of"
   IDENTITY_VERIFICATIONS {
     uuid id PK
@@ -213,7 +214,14 @@ erDiagram
     char residence_country
     char tax_residence_country
     text eligibility_status "snapshot from vetting"
+    char details_sha256 "companion text key"
     text status "current or superseded"
+  }
+  WORK_AUTHORISATION_TEXTS {
+    char details_sha256 PK
+    text residence_city "pii direct"
+    text postal_code "pii direct"
+    jsonb jurisdiction_answers
   }
   BACKGROUND_CHECKS {
     uuid id PK
@@ -239,7 +247,7 @@ Aggregate root, one per practitioner user. Class: mutable aggregate. Scope: prac
 |---|---|---|---|---|
 | id | uuid | no | PK, default app.uuid_v7() | typed prefix `prc` |
 | user_id | uuid | no | UK `uq_practitioners__user_id` | `iam.users.id`; no FK across schemas, checked by command |
-| handle | text | yes | UK `uq_practitioners__handle` (lower), `ck_practitioners__handle` `^[a-z0-9-]{3,40}$` | Claimed via `ClaimHandle`; 19 owns its public visibility (`record.public_handles`) |
+| handle | text | yes | UK `uq_practitioners__handle` (lower), `ck_practitioners__handle` `^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$` (3–30 characters, E-36; `35` R-014) | Claimed via `ClaimHandle`; 11 owns the string and its uniqueness; 19 owns publication, indexability and redirects (`record.public_handles`) and mirrors this check |
 | professional_name | text | yes | `char_length <= 120` | D-69 verified professional name; `pii:direct`; nulled on erasure |
 | status | text | no | check in (`active`,`closed`) | See §3.1 |
 | profile_confirmed_at | timestamptz | yes | | Set by `ConfirmParsedProfile`; drives E-05 "Your profile" step |
@@ -282,7 +290,7 @@ Uploaded CVs and parse results. Class: mutable aggregate. Scope: practitioner-pr
 | mime_type | text | no | check in (`application/pdf`, `application/vnd.openxmlformats-officedocument.wordprocessingml.document`) | |
 | size_bytes | int | no | check `<= profile.cv_max_bytes` (enforced in command; 20 MB) | |
 | parse_status | text | no | check in (`uploaded`,`scanning`,`parsing`,`parsed`,`parse_failed`,`rejected`,`confirmed`,`superseded`,`deleted`) | §3.2 |
-| failure_code | text | yes | check in (`no_text_layer`,`unsupported_language`,`timeout`,`provider_error`,`malware`,`too_large`) | Mapped to E-02 copy |
+| failure_code | text | yes | check in (`no_text_layer`,`unsupported_language`,`timeout`,`provider_error`,`malware`,`too_large`) | Mapped to E-02 copy; `malware` is set when 26's structural scan returns `blocked` (`35` R-023); copy never says "antivirus" |
 | parser_version | text | yes | | Adapter + prompt version, e.g. `anthropic:claude-opus-5-5:cv-v3` |
 | parsed_payload | jsonb | yes | | zod `CvParseV1`; per-field confidence; `pii:direct` |
 | parsed_payload_schema_version | int | yes | | |
@@ -326,6 +334,7 @@ Fields of current practice and years. Class: mutable aggregate rows. Scope: prac
 | years_in_practice | int | yes | check 0..70 | |
 | years_source | text | no | check in (`declared`,`computed`) | D-69: computed from experience rows by default, declared override allowed |
 | is_current_practice | bool | no | default true | Lexicon "Practitioner" = practises now |
+| practice_setting_code | text | yes | FK-like to `profile.practice_settings.code` | Where the practitioner practises this field (`35` R-165); required before L-07 composition targets by practice setting are shown |
 | confirmed_at | timestamptz | yes | | |
 | removed_at | timestamptz | yes | | |
 
@@ -414,12 +423,12 @@ One row per vendor session attempt or manual review. Class: mutable aggregate (s
 |---|---|---|---|---|
 | id | uuid | no | PK | typed prefix `idv` |
 | practitioner_id | uuid | no | FK practitioners | |
-| method | text | no | check in (`provider`,`manual_review`) | |
+| method | text | no | check in (`provider`,`manual_review`) | A manual review is decided from a second Didit session (document-only or assisted flow, no liveness) or an unrecorded live video check (`35` R-091) |
 | reviews_id | uuid | yes | FK identity_verifications | Manual review → the failed attempts' latest row |
 | attempt_no | int | no | check `>= 1` | Provider attempts counted per practitioner since the last pass |
 | status | text | no | check in (`started`,`processing`,`in_review`,`passed`,`failed`,`abandoned`,`referred`) | §3.4 |
 | provider | text | yes | check in (`didit`,`persona`,`stripe_identity`) | Adapter key (ADR-0005) |
-| vendor_session_ref | text | yes | UK (`provider`, `vendor_session_ref`) | |
+| vendor_session_ref | text | yes | UK (`provider`, `vendor_session_ref`) | On a manual review: the reference of the document-only or assisted Didit session the officer relied on (null for a live video check) |
 | handoff_state | text | yes | check in (`none`,`qr_shown`,`on_phone`,`returned`) | E-06 desktop live status |
 | failure_code | text | yes | check in (`blurred`,`glare`,`document_expired`,`document_unsupported`,`liveness_failed`,`face_mismatch`,`name_mismatch`,`vendor_error`) | Mapped to plain-language copy |
 | document_country | char(2) | yes | | Result only; `pii:indirect` |
@@ -429,8 +438,8 @@ One row per vendor session attempt or manual review. Class: mutable aggregate (s
 | vendor_data_delete_on | date | yes | | From `C15.idv_vendor_retention_days`; shown on E-06 |
 | vendor_data_deleted_at | timestamptz | yes | | Set by purge job with a deletion receipt |
 | manual_review_reason | text | yes | check in (`max_attempts`,`accessibility`,`unsupported_country`,`name_mismatch`,`practitioner_request`) | |
-| request_document_code | text | yes | | "what else would verify this" (one named document, A-04 pattern) |
-| sla_due_at | timestamptz | yes | | Manual review promise (`profile.idv_manual_review_business_days`); see open question 3 |
+| requested_check_code | text | yes | check in (`didit_document_only`,`didit_assisted`,`live_video_check`) | "What else would verify this": the one named check the practitioner is asked to complete (A-04 pattern); replaces `request_document_code` (`35` R-091). No identity-document image is ever uploaded to us |
+| sla_due_at | timestamptz | yes | | Manual review promise (`profile.idv_manual_review_business_days`), mirrored by clock `SLA-IDV-REVIEW` (seeded by 26, `35` R-136) |
 | decided_by | uuid | yes | | Staff for manual outcomes |
 | decision_record_id | uuid | yes | | For `passed` (system or staff) and `referred` |
 | started_at, completed_at | timestamptz | | | |
@@ -439,7 +448,7 @@ Indexes: `ix_identity_verifications__practitioner_id__created_at`; partial `ix_i
 
 #### profile.work_authorisations
 
-The practitioner's declaration of residence, tax residence and right to work (E-08). Class: **append-only versions** (a move or correction is a new row; the previous row becomes `superseded` through a status-only update allowed by trigger). Scope: practitioner-private; staff `profiles:read_masked`. Retention: D-08 (contract records; legal period).
+The practitioner's declaration of residence, tax residence and right to work (E-08). Class: **append-only versions** (a move or correction is a new row; the previous row becomes `superseded` through a status-only update allowed by trigger). Direct personal details of the declaration (region, city, postal code, jurisdiction answers) live in the companion table `profile.work_authorisation_texts` keyed by hash, so erasure never edits the version row (`35` R-126; the `labs.sow_signature_texts` pattern). Scope: practitioner-private; staff `profiles:read_masked`. Retention: category `contract_records`, period `platform.contract_records_retention_years` (D-08; `35` R-129).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -447,19 +456,30 @@ The practitioner's declaration of residence, tax residence and right to work (E-
 | practitioner_id | uuid | no | FK practitioners | |
 | version_no | int | no | UK (`practitioner_id`, `version_no`) | |
 | residence_country | char(2) | no | | `pii:indirect` |
-| residence_region | text | yes | `<= 100` | `pii:indirect` |
-| residence_city | text | yes | `<= 100` | `pii:direct` |
-| postal_code | text | yes | `<= 20` | `pii:direct` |
+| details_sha256 | char(64) | yes | | Hash of the canonical declaration details in `profile.work_authorisation_texts` (region, city, postal code, jurisdiction answers); the hash survives erasure of the text row |
 | tax_residence_country | char(2) | no | | `pii:indirect` |
 | declarations | jsonb | no | | zod `WorkAuthDeclarationsV1`: one entry per checkbox with `key`, `accepted`, `copy_version_sha256` |
 | declarations_schema_version | int | no | | |
-| jurisdiction_answers | jsonb | yes | | Region-dependent questions (e.g. IR35-equivalent), zod per jurisdiction |
 | eligibility_status | text | no | check in (`eligible`,`not_yet`,`not_possible`) | Snapshot of `vetting.CheckEligibility` at declaration |
 | eligibility_rule_version | int | no | | `vetting.jurisdiction_eligibility` version used |
 | status | text | no | check in (`current`,`superseded`) | One `current` per practitioner (partial UK) |
 | declared_at | timestamptz | no | | |
 
 Trigger `work_authorisations__append_only_except_supersede`: rejects any update other than `status: current → superseded`; rejects deletes.
+
+#### profile.work_authorisation_texts
+
+Companion text rows for `work_authorisations` (`35` R-126). Class: **append-only, retention-deletable** (`00` §8.1): insert-only, never edited, whole-row delete by `app_retention` with a receipt at the end of the retention period or on account erasure. Scope: practitioner-private; staff `profiles:read_masked` (city and postcode masked). Retention: `contract_records` for the declaration's lifetime, erased early on account deletion when no legal hold applies.
+
+| Column | Type | Null | Constraint | Notes |
+|---|---|---|---|---|
+| details_sha256 | char(64) | no | PK | SHA-256 of the canonical JSON of the columns below |
+| practitioner_id | uuid | no | FK practitioners | For erasure by practitioner |
+| residence_region | text | yes | `<= 100` | `pii:indirect` |
+| residence_city | text | yes | `<= 100` | `pii:direct` |
+| postal_code | text | yes | `<= 20` | `pii:direct` |
+| jurisdiction_answers | jsonb | yes | | Region-dependent questions (e.g. IR35-equivalent), zod per jurisdiction |
+| recorded_at | timestamptz | no | default `now()` | |
 
 #### profile.background_checks (v1)
 
@@ -536,6 +556,8 @@ Shared expertise taxonomy (D-46, Q-5). `taxonomy_versions` is a **versioned docu
 | retired_in_version | int | yes | | Retired fields remain readable for history |
 | status | text | no | check in (`active`,`retired`) | |
 
+`practice_settings` (`35` R-165): reference rows in the same versioned taxonomy, `code text` UK (seed: `hospital`, `outpatient_clinic`, `private_practice`, `academic`, `industry`, `government`, `independent`, `other`), `label`, `introduced_in_version`, `retired_in_version`, `status`. Practitioners pick one per field (`practitioner_fields.practice_setting_code`); L-07 composition targets by practice setting show only once the taxonomy version containing them is published.
+
 `credential_types`: `id` (`cty`), `code text` UK (e.g. `medical_licence`, `board_certification`, `bar_admission`, `degree_phd`, `employment_senior_engineer`), `label`, `category text check in ('licence','board_certification','degree','bar_admission','professional_certification','employment','other')`, `has_expiry bool`, `requires_number bool`, `default_field_ids uuid[]`, `counts_for_cred_ver bool` (false for `employment`, D-42), `introduced_in_version`, `retired_in_version`, `status`.
 
 #### profile.registries and profile.registry_coverages
@@ -574,7 +596,7 @@ Projection for pool counts (L-02, L-07, L-08) and Ledger reporting views. Class:
 | max_years_in_practice | int | yes | |
 | language_codes | text[] | no | |
 | hours_band | text | yes | |
-| country_group | text | yes | From `platform.countries.region_group`; never the country itself in lab results |
+| region_group | text | yes | From `platform.countries.region_group` (`35` R-004; one column, changed only with a published Ledger method version); never the country itself in lab results |
 | is_identity_verified | bool | no | |
 | is_looking | bool | no | `looking_paused_until` null or past |
 | last_paid_at | timestamptz | yes | From `pay.pay_line.accrued` (`LG-ACTIVE` definition) |
@@ -582,9 +604,20 @@ Projection for pool counts (L-02, L-07, L-08) and Ledger reporting views. Class:
 
 GIN indexes on `field_ids`, `verified_credential_type_ids`, `language_codes`.
 
-**Reporting views (PL for module 20).** `profile.rv_credential_mix` (credential type × field × verified primary count, per day), `profile.rv_credential_verification_turnaround` (method × submitted → result seconds), `profile.rv_pool_by_field` (counts only). Views never expose practitioner IDs.
+**Reporting views (PL for module 20; catalogue `34` §6.3, `35` R-008).** Every view is created `with (security_invoker = true, security_barrier = true)`; reporting views are `rv_<name>`, access views `<name>_v` (`35` R-007).
 
-**Languages.** `03` §3.2 lists `languages` under this module and §3.17 lists it under 26. This document uses `platform.languages` as the reference table and owns only `practitioner_languages`; see open question 1.
+| View | Grain | Practitioner ID | Grant | Feeds |
+|---|---|---|---|---|
+| `profile.rv_practitioner_dimensions` | practitioner × validity interval: primary field and ancestors, `region_group` (never the country), current-practice flag, identity-verified flag, practice setting | yes | `app_system` only | 20 person-metric breakdowns |
+| `profile.rv_credentials` | credential × status change: type, field, method, `evidence_grade`, status, `changed_at` | yes | `app_system` only | `LG-CRED-VER` (primary grade only) |
+| `profile.rv_availability` | practitioner × snooze interval | yes | `app_system` only | `LG-OFFERED` denominator |
+| `profile.rv_credential_mix` | credential type × field × day, verified primary counts | no | reporting | datasheet "Who" (21) |
+| `profile.rv_credential_verification_turnaround` | verification: method, submitted → result seconds | no | reporting | A-26 |
+| `profile.rv_pool_by_field` | field × day, counts only | no | reporting | A-05 |
+
+`practitioner_id` appears only in views granted solely to `app_system` (20's metric functions run there); views granted more widely never expose it. Access view **`profile.lab_pseudonyms_v`** (`35` R-070, requested by 15): `(lab_org_id, practitioner_id, code)` for `audience_type = 'lab_org'` rows, granted to `app_system` and used only inside other modules' lab-facing views that then drop `practitioner_id` (15's `lab_submission_v` contract test).
+
+**Languages.** `platform.languages` is the reference table (26) and this module owns only `practitioner_languages`; `03` §3.2 drops `languages` from 11's entity list (`35` R-006; open question 1 resolved).
 
 ## 3. State machines
 
@@ -608,7 +641,7 @@ stateDiagram-v2
 stateDiagram-v2
   [*] --> uploaded : ImportCv
   uploaded --> scanning : platform scan started
-  scanning --> rejected : platform.file.scanned infected
+  scanning --> rejected : platform.file.scanned blocked
   scanning --> parsing : platform.file.scanned clean
   parsing --> parsed : ApplyCvParseResult ok
   parsing --> parse_failed : ApplyCvParseResult failed or timeout
@@ -627,7 +660,7 @@ stateDiagram-v2
 |---|---|---|---|---|
 | — | `uploaded` | `ImportCv` | MIME in allow-list; size ≤ `profile.cv_max_bytes`; practitioner `active` | `platform.RegisterUpload` (bucket `cv-documents`); emit `profile.cv.uploaded` |
 | `uploaded` | `scanning` | upload finalised (`platform.FinaliseUpload`) | — | none (scan runs in 26) |
-| `scanning` | `rejected` | `platform.file.scanned` (infected) | — | `failure_code = malware`; file quarantined by 26; E-02 shows "Try another file" |
+| `scanning` | `rejected` | `platform.file.scanned` (`blocked`, `35` R-023) | — | `failure_code = malware`; file quarantined by 26; E-02 shows "Try another file" |
 | `scanning` | `parsing` | `platform.file.scanned` (clean) | — | Enqueue `profile.parse_cv` |
 | `parsing` | `parsed` | `ApplyCvParseResult` (system) | Payload validates against `CvParseV1` | Insert unconfirmed experience, education, language rows and field suggestions; emit `profile.cv.parsed` |
 | `parsing` | `parse_failed` | `ApplyCvParseResult` failure, or timeout after `profile.cv_parse_timeout_seconds` | — | `failure_code` set; E-02 offers "Fill in by hand" |
@@ -674,7 +707,7 @@ Forgery referral is not a practitioner-visible state: the credential stays `chec
 | `needs_attention` | `checking` | `ResolveCredentialAttention` (practitioner: confirm name with explanation, upload name-change document, correct number) | — | `ResumeClock`; new `resubmission` verification row; emit `profile.credential.updated` |
 | `verified` | `expired` | `ExpireCredential` (system job) | `expires_on < today` or registry reports lapsed | DR `CRED/expire` (system actor, factual rule); emit `profile.credential.expired`; notify with "Renewed? Update it" (never framed as an account review, D-42) |
 | `verified`, `expired`, `unverifiable` | `checking` | `UpdateCredential` (practitioner) or `profile.recheck_credentials` job | Changed number, dates or new evidence | New clock; new verification row (`resubmission` or `scheduled_recheck`); a scheduled re-check keeps the credential counted as verified until the new result |
-| any non-terminal | `withdrawn` | `WithdrawCredential` (practitioner) | — | `StopClock` if running; emit `profile.credential.withdrawn`; 19 supersedes the Record fact |
+| any non-terminal | `withdrawn` | `WithdrawCredential` (practitioner) | — | `StopClock` if running; emit `profile.credential.withdrawn`; the Record stops showing it at once because 19 reads credentials live through `ListRecordCredentials` (`35` R-068) |
 
 ### 3.4 Identity verification
 
@@ -689,7 +722,7 @@ stateDiagram-v2
   abandoned --> [*]
   [*] --> in_review : RequestManualIdentityReview
   in_review --> passed : DecideManualIdentityReview pass
-  in_review --> in_review : DecideManualIdentityReview request document
+  in_review --> in_review : DecideManualIdentityReview request check
   in_review --> referred : DecideManualIdentityReview refer to T and S
   passed --> [*]
   referred --> [*]
@@ -703,8 +736,8 @@ stateDiagram-v2
 | `processing` | `passed` | `ApplyIdentityVerificationResult(pass)` | Vendor checks passed; `name_match` not `none` | DR `IDV/pass` (system actor, positive outcome); set `legal_name` if empty and lock it; set `vendor_data_delete_on`; emit `profile.identity_verification.passed` |
 | `processing` | `failed` | `ApplyIdentityVerificationResult(fail)` | — | `failure_code` mapped to copy; emit `profile.identity_verification.failed` (with `attempt_no`); if `attempt_no = profile.idv_max_attempts` the handler also issues `RequestManualIdentityReview(reason = max_attempts)` in the same transaction. No lockout (C4) |
 | — | `in_review` | `RequestManualIdentityReview` (practitioner, or system at max attempts, or `name_mismatch` result) | — | Queue row on A-04 identity tab; `sla_due_at` set; notify "A person will review your attempts by [date]"; emit `profile.identity_verification.manual_review_requested` |
-| `in_review` | `passed` | `DecideManualIdentityReview(pass)` | Staff `identity_checks:decide`; not in conflict exclusions | DR `IDV/manual_pass`; emit `profile.identity_verification.passed` |
-| `in_review` | `in_review` | `DecideManualIdentityReview(request_document)` | One named document (`request_document_code`) | DR `IDV/request_document`; notify with the single named document; `sla_due_at` re-based on response |
+| `in_review` | `passed` | `DecideManualIdentityReview(pass)` | Staff `identity_checks:decide`; not in conflict exclusions; outcome based on a document-only or assisted Didit session (reference recorded) or a live video check with no recording (`35` R-091) | DR `IDV/manual_pass`; emit `profile.identity_verification.passed` |
+| `in_review` | `in_review` | `DecideManualIdentityReview(request_check)` | One named check (`requested_check_code` in `didit_document_only`, `didit_assisted`, `live_video_check`) | DR `IDV/request_check`; notify with the single named check and its link or booking; `sla_due_at` re-based on response |
 | `in_review` | `referred` | `DecideManualIdentityReview(refer)` | Staff + second approver (impersonation suspicion is a C4 path) | DR `IDV/refer_ts`; emit `profile.identity_verification.referred` (25 `RecordSignal`); practitioner sees "under review" until 18 opens an account review with reasons |
 
 ### 3.5 Work authorisation
@@ -741,7 +774,7 @@ stateDiagram-v2
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
 | — | `required` | `RequireBackgroundCheck` (consumer of `staffing.offer.accepted`) | Engagement requires a check; no reusable `clear` check under D-20 | Onboarding step created by 14 from `profile.background_check.required` |
-| `required` | `consented` | `StartBackgroundCheck` | Consent copy hash recorded | Time paid (C1, via a 15 work session of subject `background_check`, see open question 6) |
+| `required` | `consented` | `StartBackgroundCheck` | Consent copy hash recorded | Time paid (C1) as a fixed paid unit: 17 accrues `pay_subject = background_check` from its rate card on `profile.background_check.completed`, with no work session (`35` R-111) |
 | `required` | `declined` | `DeclineBackgroundCheck` | — | Emit `profile.background_check.declined`; 14 explains "other engagements are unaffected" |
 | `in_progress` | `clear` / `needs_review` | `ApplyBackgroundCheckResult` (ACL) | — | Emit `profile.background_check.completed`; `needs_review` never ends anything by itself: any adverse action goes through 18 with the legal pre-adverse notice (C4) |
 | `needs_review` | `clear` | `DecideBackgroundCheckReview` (staff) | — | DR `BGC/clear` |
@@ -975,10 +1008,11 @@ sequenceDiagram
 
 1. The vendor flow is skinned with our tokens and opened in a modal or on the phone via QR; `handoff_state` drives the desktop live status through a Realtime signal (re-read by query, `00` §10).
 2. Retention and purpose are rendered on the page from `C15.idv_vendor_retention_days` and the vendor name in config, the same source as the privacy notice (S-14, ADR-0005 decision 3).
-3. Webhooks are verified and stored raw by 26 before 11 parses them; the handler maps vendor statuses to ours (ACL) and is idempotent on (`provider`, `vendor_session_ref`, vendor event ID).
+3. Webhooks are verified by 26's `platform.ReceiveWebhook`, which applies an **ingest-time allowlist** for Didit (provider marked `pii:sensitive`): only the verified envelope with session reference, status, event ID and check outcomes is stored, under retention category `webhook_payload_didit` (short, D-08). When 11 needs more detail, the ACL fetches it from the vendor API and never persists it (`35` R-092). The handler maps vendor statuses to ours and is idempotent on (`provider`, `vendor_session_ref`, vendor event ID).
 4. If the webhook never arrives, `profile.reconcile_identity_sessions` polls `getResult` for sessions in `started`/`processing` older than `profile.idv_poll_after_minutes`.
 5. Name mismatch with the profile (E-06 state) opens a choice: edit the profile name, or request manual review with `name_mismatch`.
 6. Accessibility route: "Can't complete a video selfie? Choose manual review" calls `RequestManualIdentityReview(accessibility)` directly (E-06 accessibility).
+7. Manual and accessibility reviews never store identity-document images (`35` R-091, ADR-0025): the officer asks for a second Didit session in a document-only or assisted flow (no liveness), or runs a live video check with no recording, then records the outcome and the Didit session reference. If the D-43 review shows Didit cannot run a document-only flow, the fallback is an encrypted, officer-only bucket with `C15.manual_idv_document_retention_days`, recorded as an amendment to ADR-0005.
 
 ### 4.6 Work authorisation and eligibility (E-08)
 
@@ -1030,16 +1064,19 @@ sequenceDiagram
   participant PRF as "11 PRF"
   participant RET as "app_retention executor"
   participant IDV as "Didit"
-  IAM->>OB: iam.account_deletion.completed
+  participant PLT as "26 PLT kernel"
+  IAM->>OB: iam.account_deletion.completed with closure_id
   OB->>PRF: ClosePractitioner
+  PRF->>PLT: IsUnderLegalHold practitioner scope
   PRF->>OB: profile.practitioner.closed
   PRF->>RET: enqueue profile.erase_practitioner_pii
-  RET->>RET: null PII columns, delete CV files, delete credential documents
+  RET->>RET: null PII columns, delete CV files and credential documents not held
   RET->>IDV: deleteSubjectData for every session ref
-  RET->>RET: retire pseudonyms, write deletion receipts
+  RET->>RET: retire pseudonyms
+  RET->>PLT: RecordDeletionReceipt account_deletion, closure_id, erased or held
 ```
 
-1. Erased: `practitioner_identities` values, `professional_name`, CV files and parsed payloads, experience and education rows, links, credential numbers and documents, `name_on_credential`, pool index row.
+1. Erased: `practitioner_identities` values, `professional_name`, CV files and parsed payloads, experience and education rows, links, credential numbers and documents, `name_on_credential`, `work_authorisation_texts` rows, pool index row. 11 is a registered eraser (`35` R-123): it checks `platform.IsUnderLegalHold` first (held rows are deferred with a `held` receipt and a `platform.retention_deferrals` row, R-122) and reports `platform.RecordDeletionReceipt(kind = 'account_deletion', closure_id, module = 'profile', status)` so 10 can close the account.
 2. Kept (pseudonymous, for ledgers): `practitioners.id`, credential type, field and verification result rows (needed for Record verify codes issued before deletion, D-08 "valid at issue"), DR references.
 3. Retention for evidence snapshots follows D-08; the companion text rows in 18 are deleted by `app_retention` (`00` §8.4).
 
@@ -1087,7 +1124,7 @@ Error codes use the prefix `PROFILE.`. All commands validate input with zod and 
 | `profile.StartIdentityVerification` | practitioner | `vendor_session_ref`, `provider`, `handoff` | No open session; attempts below limit or re-verification required | `identity_verifications` (`started`); emit `profile.identity_verification.started` | `PROFILE.IDV_SESSION_OPEN`, `PROFILE.IDV_ALREADY_VERIFIED`, `PROFILE.IDV_ATTEMPTS_EXHAUSTED` (routes to manual review) | (`provider`, `vendor_session_ref`) | E-06, E-20 |
 | `profile.ApplyIdentityVerificationResult` | system (ACL from `platform.webhook_inbox` or poll) | `provider`, `vendor_session_ref`, vendor event ID, normalised result | Session exists and not terminal | Status per §3.4; on pass **DR** `IDV/pass`; lock legal name; set `vendor_data_delete_on`; emits; auto manual review at limit | `PROFILE.IDV_SESSION_UNKNOWN` (dead-letter + alert) | Vendor event ID | E-06 |
 | `profile.RequestManualIdentityReview` | practitioner, system | `reason` | No open manual review | `in_review` row; due date; emit `profile.identity_verification.manual_review_requested` | `PROFILE.IDV_REVIEW_OPEN` | `idempotency_key` | E-06 |
-| `profile.DecideManualIdentityReview` | staff `verification_officer` (+ second approver for `refer`) | `identity_verification_id`, `outcome` (`pass`, `request_document`, `refer`), `request_document_code`, `reasoning`, `evidence_file_id` | Status `in_review`; not excluded | Per §3.4; **DR** family `IDV` (`IDV/manual_pass`, `IDV/request_document`, `IDV/refer_ts`) | `PROFILE.SAME_APPROVER`, `PROFILE.EVIDENCE_REQUIRED` | `idempotency_key` | A-04 (identity tab) |
+| `profile.DecideManualIdentityReview` | staff `verification_officer` (+ second approver for `refer`) | `identity_verification_id`, `outcome` (`pass`, `request_check`, `refer`), `requested_check_code`, `reasoning`, `check_reference` (Didit session ref, or live-video-check note; never an image) | Status `in_review`; not excluded | Per §3.4; **DR** family `IDV` (`IDV/manual_pass`, `IDV/request_check`, `IDV/refer_ts`) (`35` R-091) | `PROFILE.SAME_APPROVER`, `PROFILE.EVIDENCE_REQUIRED` | `idempotency_key` | A-04 (identity tab) |
 | `profile.RequestLegalNameChange` | practitioner | `new_legal_name`, `reason` | Legal name locked | Store `pending_legal_name`; require a new IDV session (`StartIdentityVerification` allowed again) | `PROFILE.NAME_CHANGE_PENDING` | `lock_version` | E-08, E-47 |
 | `profile.ApplyLegalNameChange` | system (on IDV pass with matching name), staff (manual) | `practitioner_id`, `identity_verification_id` | Pending name matches the verified document, or staff decided | Legal name updated; **DR** `IDV/name_change`; emit `profile.profile.updated` (`sections = identity`) | `PROFILE.NAME_MISMATCH` | (`practitioner_id`, `identity_verification_id`) | E-08 |
 | `profile.DeclareWorkAuthorisation` | practitioner | residence, tax residence, declarations with copy hashes, jurisdiction answers | Required declarations accepted; answers valid for jurisdiction | New `current` version; supersede previous; eligibility snapshot (sync `vetting.CheckEligibility`); emit `profile.work_authorisation.declared` | `PROFILE.DECLARATION_REQUIRED`, `PROFILE.JURISDICTION_ANSWERS_INVALID` | `idempotency_key` | E-08 |
@@ -1100,7 +1137,7 @@ Error codes use the prefix `PROFILE.`. All commands validate input with zod and 
 | `profile.SetPrivateMinimumRate` | practitioner | `amount_minor`, `currency` or clear | Currency in `platform.currencies` | Update; emit `profile.availability.changed` (`min_rate_changed = true`, no amount in payload) | — | `lock_version` | E-04, E-47 |
 | `profile.PauseLookingForWork` | practitioner | `until`, `reason` | `until` in the future, ≤ `profile.max_pause_days` | Set pause; emit `profile.looking_for_work.paused` | — | `lock_version` | E-47, E-48 |
 | `profile.ResumeLookingForWork` | practitioner, system (job at `until`) | — | Paused | Clear pause; emit `profile.looking_for_work.resumed` | — | `lock_version` | E-47 |
-| `profile.ClaimHandle` | practitioner | `handle` | Pattern; not reserved (`platform.config_parameters` `profile.reserved_handles`); unique | Set handle; emit `profile.handle.claimed` (19 creates `public_handles` visibility, default not indexed) | `PROFILE.HANDLE_TAKEN`, `PROFILE.HANDLE_RESERVED` | `lock_version` | E-36 (via 19), E-47 |
+| `profile.ClaimHandle` | practitioner | `handle` | Pattern `^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$` (`35` R-014); not reserved (`platform.config_parameters` `profile.reserved_handles`); unique | Set handle; emit `profile.handle.claimed` (19 creates `public_handles` visibility, default not indexed) | `PROFILE.HANDLE_TAKEN`, `PROFILE.HANDLE_RESERVED` | `lock_version` | E-36 (via 19), E-47 |
 | `profile.EnsurePseudonym` | system (consumer of `staffing.offer.sent`; batch job) | `practitioner_id`, `audience_type`, `scope_id` | Practitioner `active` | Insert if missing (retry on code collision); emit nothing (internal) | `PROFILE.PSEUDONYM_SPACE_EXHAUSTED` (alert; length parameter raised) | Natural key | — |
 | `profile.DraftTaxonomyVersion` / `profile.PublishTaxonomyVersion` | staff `taxonomy:configure` (+ approver for retirements) | changes; `change_summary` | §3.7 guards | Version published; `RecordAudit`; emit `profile.taxonomy_version.published` | `PROFILE.TAXONOMY_SLUG_CONFLICT`, `PROFILE.FIELD_IN_USE` | `lock_version` | A-04 (coverage tab), admin |
 | `profile.ResolveTaxonomySuggestion` | staff `taxonomy:configure` | `suggestion_id`, outcome, `field_id` | Open | Status; notify the practitioner | — | `lock_version` | A-04 |
@@ -1127,51 +1164,60 @@ Error codes use the prefix `PROFILE.`. All commands validate input with zod and 
 | `profile.CountVerifiedPool` | lab members (`projects:read`), 13, 14, 20 | Counts: matching verified, active in last 30 days, available ≥ N h/week, per-requirement funnel | `suppressSmallN(n, 5)` for lab callers (`00` §4) | L-02, L-07, L-08 |
 | `profile.GetTaxonomy` | public, all modules | Current published fields and credential types (with version) | Public | E-02, E-03, L-02, M-03, M-04 |
 | `profile.GetIdentitySummary` | 12, 17 (sync) | Legal name presence, residence and tax residence countries, IDV status | System | E-05, E-33 |
+| `profile.ListRecordCredentials` | 19 (sync) | The practitioner's `verified` credentials for the Record: type, issuer type, field, method, `evidence_grade`, verified date, status (`expired` shown as "Was active until"); 19 renders them live and snapshots them into signed PDFs (`35` R-068, R-070) | Owner or system; respects 19's entry visibility | E-35, E-36, `/r/<handle>` |
+| `profile.GetCohortAttributes` | 16 (sync, cohort fairness checks) | Per practitioner: field, sub-field, `region_group` (never the country) and practice setting; level comes from 19 (`35` R-070) | System only; results never returned to lab actors | A-11 |
+| `profile.GetCredentialMix(lab_org_id, pseudonym set)` | 21 (sync, datasheet "Who" section) | Credential type × verification method counts, years-in-practice distribution, languages and practice-setting mix, with `suppressSmallN` (cells under k merged) (`35` R-070) | System; aggregates only | L-16 via 21 |
+| `profile.ExportPractitionerData(practitioner_id)` | 10 (`DataExportWorkflow`) | This module's `34` §9.4 parts: profile, CV files, credentials and verification history, identity verification results (no images), work-authorisation versions with their texts, availability, pseudonyms (`35` R-125) | System | E-49 |
 
 ### 5.3 Events published
 
+**Consumers columns follow `35` R-032 to R-035:** the consumer's §5.4 (`subscribers.ts`) is normative and this column is informational, regenerated from the subscriber registries; links with no handler in the consumer were struck and handlers the consumer runs were added. "(20)" means 20 reads the fact through a reporting view and does not subscribe (R-033). "22" means a notification type in 22's catalogue lists the event (R-034). 25 receives T&S signal sources through `RecordSignal` (R-048).
+
 | Event | Version | Emitted when | Payload (key fields) | Consumers |
 |---|---|---|---|---|
-| `profile.practitioner.created` | 1 | Practitioner created | `practitioner_id`, `user_id` | 12 (convert intent), 14, 22, 20 (analytics) |
-| `profile.practitioner.closed` | 1 | Account deletion completed | `practitioner_id` | 12, 14, 19 |
+| `profile.practitioner.created` | 1 | Practitioner created | `practitioner_id`, `user_id` | 10 (`actor_kinds_held`), 12 (convert intent), 14, (20) `profile.rv_practitioner_dimensions`; `is_urgent` |
+| `profile.practitioner.closed` | 1 | Account deletion completed | `practitioner_id` | 12 |
 | `profile.cv.uploaded` | 1 | CV registered | `cv_document_id` | audit/analytics only |
-| `profile.cv.parsed` | 1 | Parse succeeded | `cv_document_id`, `fields_found_count`, `parser_version` | 12 (refresh checklist), analytics |
-| `profile.cv.parse_failed` | 1 | Parse failed | `cv_document_id`, `failure_code` | analytics, 22 (only if the practitioner left the page) |
-| `profile.profile.updated` | 1 | Profile sections changed or confirmed | `practitioner_id`, `sections[]`, `confirmed` bool | 12, 14 (matching), 20 |
-| `profile.credential.added` | 1 | Credential submitted | `credential_id`, `credential_type_id`, `field_id`, `jurisdiction_code` | 11 (start check), 12 |
+| `profile.cv.parsed` | 1 | Parse succeeded | `cv_document_id`, `fields_found_count`, `parser_version` | 12 (refresh checklist) |
+| `profile.cv.parse_failed` | 1 | Parse failed | `cv_document_id`, `failure_code` | 22 (only if the practitioner left the page) |
+| `profile.profile.updated` | 1 | Profile sections changed or confirmed | `practitioner_id`, `sections[]`, `confirmed` bool | 12, 14 (matching), (20) `profile.rv_practitioner_dimensions` |
+| `profile.credential.added` | 1 | Credential submitted | `credential_id`, `credential_type_id`, `field_id`, `jurisdiction_code` | own (start check), 12 |
 | `profile.credential.updated` | 1 | Credential changed or attention resolved | `credential_id`, `status` | 12 |
-| `profile.credential.verified` | 1 | Verified (any method) | `credential_id`, `credential_type_id`, `field_id`, `method`, `evidence_grade`, `verified_at`, `expires_on` | 12, 14, 19 (Record fact), 20, 22 |
-| `profile.credential.needs_attention` | 1 | Practitioner action needed | `credential_id`, `attention_code` | 12, 22 |
+| `profile.credential.verified` | 1 | Verified (any method) | `credential_id`, `credential_type_id`, `field_id`, `method`, `evidence_grade`, `verified_at`, `expires_on` | 12, 14, 19 (capability cache; the Record reads credentials live, R-068), (20) `profile.rv_credentials`, 22 |
+| `profile.credential.needs_attention` | 1 | Practitioner action needed | `credential_id`, `attention_code` | 12, 14, 22 |
 | `profile.credential.unverifiable` | 1 | Staff could not verify | `credential_id`, `decision_record_id` | 12, 22 |
 | `profile.credential.forgery_suspected` | 1 | Two-person referral approved | `credential_id`, `decision_record_id` | 25 (`RecordSignal`, open case) |
-| `profile.credential.discipline_flag_found` | 1 | Registry shows a discipline flag | `credential_id`, `registry_id` | 25 (`RecordSignal`) |
-| `profile.credential.duplicate_detected` | 1 | Same normalised number on another account | `credential_id`, `other_credential_id` | 25 (`RecordSignal`) |
-| `profile.credential.expired` | 1 | Expired by date or registry | `credential_id`, `basis`, `decision_record_id` | 12, 14, 15 (eligibility), 19, 22 |
-| `profile.credential.withdrawn` | 1 | Practitioner withdrew | `credential_id` | 12, 19 |
+| `profile.credential.discipline_flag_found` | 1 | Registry shows a discipline flag | `credential_id`, `registry_id` | 25 (`RecordSignal`, R-048) |
+| `profile.credential.duplicate_detected` | 1 | Same normalised number on another account | `credential_id`, `other_credential_id` | 25 (`RecordSignal`, R-048) |
+| `profile.credential.expired` | 1 | Expired by date or registry | `credential_id`, `basis`, `decision_record_id` | 12, 14, 15 (`RecheckEligibility`, R-047), 19, 22 |
+| `profile.credential.withdrawn` | 1 | Practitioner withdrew | `credential_id` | 12 (19 struck: it reads credentials live, R-068) |
 | `profile.identity_verification.started` | 1 | Session started | `identity_verification_id`, `attempt_no` | analytics only |
 | `profile.identity_verification.passed` | 1 | Provider or manual pass | `identity_verification_id`, `method`, `document_country` | 12, 14, 22 |
-| `profile.identity_verification.failed` | 1 | Provider fail | `identity_verification_id`, `attempt_no`, `failure_code` | 12 (step status), analytics |
+| `profile.identity_verification.failed` | 1 | Provider fail | `identity_verification_id`, `attempt_no`, `failure_code` | 12 (step status), 25 |
 | `profile.identity_verification.manual_review_requested` | 1 | Manual review opened | `identity_verification_id`, `reason`, `due_at` | 12 (step shows "with a person"), 22 |
-| `profile.identity_verification.referred` | 1 | Two-person referral to T&S | `identity_verification_id`, `decision_record_id` | 25 |
+| `profile.identity_verification.referred` | 1 | Two-person referral to T&S | `identity_verification_id`, `decision_record_id` | 25 (`RecordSignal`, R-048) |
 | `profile.work_authorisation.declared` | 1 | New declaration | `work_authorisation_id`, `residence_country`, `tax_residence_country`, `eligibility_status` | 12, 14, 17 (rail and contracting entity) |
-| `profile.background_check.required` / `.started` / `.declined` / `.completed` / `.expired` (v1) | 1 | Per §3.6 | `background_check_id`, `engagement_id`, `status` | 14 (onboarding step), 12, 22 |
-| `profile.availability.changed` | 1 | Availability or minimum rate changed | `practitioner_id`, `hours_band`, `min_rate_changed` bool | 14 (matching), 20 |
+| `profile.background_check.required` / `.started` / `.declined` / `.expired` (v1) | 1 | Per §3.6 | `background_check_id`, `engagement_id`, `status` | 12, 22 |
+| `profile.background_check.completed` (v1) | 1 | Per §3.6 | `background_check_id`, `engagement_id`, `status` | 12, 17 (fixed paid unit `background_check`, R-111), 22 |
+| `profile.availability.changed` | 1 | Availability or minimum rate changed | `practitioner_id`, `hours_band`, `min_rate_changed` bool | 14 (matching), (20) `profile.rv_availability` |
 | `profile.looking_for_work.paused` / `.resumed` | 1 | Snooze set or cleared | `practitioner_id`, `until` | 14 |
 | `profile.handle.claimed` | 1 | Handle set | `practitioner_id`, `handle` | 19 |
-| `profile.taxonomy_version.published` | 1 | Taxonomy published | `version_no`, `added`, `retired` counts | 13, 14, 23 (field pages), 20 |
-| `profile.registry_coverage.changed` | 1 | Coverage changed | `credential_type_id`, `jurisdiction_code` | 23 (M-37 "How we verify" revalidate), analytics |
+| `profile.taxonomy_version.published` | 1 | Taxonomy published | `version_no`, `added`, `retired` counts | (20) reporting views |
+| `profile.registry_coverage.changed` | 1 | Coverage changed | `credential_type_id`, `jurisdiction_code` | audit/analytics only |
 
-Events added beyond `03_domain_model.md` §3.2: `profile.practitioner.closed`, `profile.cv.uploaded`, `profile.cv.parse_failed`, `profile.credential.updated`, `profile.credential.withdrawn`, `profile.credential.discipline_flag_found`, `profile.credential.duplicate_detected`, `profile.identity_verification.started`, `profile.identity_verification.manual_review_requested`, `profile.identity_verification.referred`, the background-check lifecycle events, `profile.handle.claimed`, `profile.taxonomy_version.published`, `profile.registry_coverage.changed` (see open question 2).
+Struck per R-032 (no handler in the consumer): 22 from `profile.practitioner.created`; 14 and 19 from `profile.practitioner.closed` (both erase on `iam.account_deletion.completed`); 14 from the background-check events (14 must add a handler before E-10 ships, v1); 13, 14 and 23 from `profile.taxonomy_version.published` and 23 from `profile.registry_coverage.changed` (they read `GetTaxonomy` and `GetRegistryCoverage` at render time).
+
+Events added beyond `03_domain_model.md` §3.2: `profile.practitioner.closed`, `profile.cv.uploaded`, `profile.cv.parse_failed`, `profile.credential.updated`, `profile.credential.withdrawn`, `profile.credential.discipline_flag_found`, `profile.credential.duplicate_detected`, `profile.identity_verification.started`, `profile.identity_verification.manual_review_requested`, `profile.identity_verification.referred`, the background-check lifecycle events, `profile.handle.claimed`, `profile.taxonomy_version.published`, `profile.registry_coverage.changed` (open question 2, resolved by `35` R-024 and R-031: `31` §3 is the registry).
 
 ### 5.4 Events consumed
 
 | Event | Producer | Handler | Effect | Failure handling |
 |---|---|---|---|---|
-| `iam.user.created` | 10 | `CreatePractitioner` | Creates the aggregate for practitioner sign-ups (§4.1) | Retry with backoff; idempotent on `user_id`; dead letter alerts (sign-up blocked) |
-| `iam.account_deletion.completed` | 10 | `ClosePractitioner` → `ErasePractitionerPii` | §4.8 | Retry; erasure job is resumable per table; missed deadline alerts (D-08) |
+| `iam.user.created` | 10 | `CreatePractitioner` | Creates the aggregate for practitioner sign-ups (§4.1); the event is `is_urgent`, so it arrives within seconds (`35` R-069) | Retry with backoff; idempotent on `user_id`; dead letter alerts (sign-up blocked) |
+| `iam.account_deletion.completed` | 10 | `ClosePractitioner` → `ErasePractitionerPii` | §4.8; registered eraser: `IsUnderLegalHold` check, then `RecordDeletionReceipt` with `closure_id` (`35` R-122, R-123) | Retry; erasure job is resumable per table; missed deadline alerts (D-08); a missing receipt keeps 10's closure in `erasing` |
 | `staffing.offer.sent` | 14 | `EnsurePseudonym(lab_org)` | Tenant pseudonym exists before lab views | Retry; lab views show "pending" on miss |
 | `staffing.offer.accepted` | 14 | `RequireBackgroundCheck` (v1) | Client-required check row | Retry |
-| `platform.file.scanned` | 26 | CV and credential-document scan results | CV → `parsing` or `rejected`; credential document → available to A-04 | Retry |
+| `platform.file.scanned` | 26 | CV and credential-document scan results | CV → `parsing` (`clean`) or `rejected` (`blocked`, `35` R-023); credential document → available to A-04 | Retry |
 | `pay.pay_line.accrued` | 17 | `RefreshPoolActivity` | `pool_index.last_paid_at` | Retry; nightly rebuild corrects drift |
 
 Not consumed: `vetting.jurisdiction.eligibility_changed`. The `eligibility_status` on a work authorisation is a historical snapshot (the rule in force when the practitioner declared); current eligibility is always read live from `vetting.CheckEligibility`, and 12 re-evaluates its own open applications.
@@ -1206,12 +1252,14 @@ Permissions introduced by this module: `profiles:read_masked`, `profiles:reveal_
 | CountVerifiedPool | — | ✓ | — | ✓ | — | — | ✓ (suppressed) | ✓ |
 | GetPseudonymousProfile (v1) | — | — | — | — | — | — | ✓ (`network:read`, own tenant) | — |
 | GetTaxonomy, GetRegistryCoverage | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| ListRecordCredentials | own | — | — | — | — | — | — | ✓ (19) |
+| GetCohortAttributes, GetCredentialMix, ExportPractitionerData | — | — | — | — | — | — | — | ✓ |
 
 Field-qualification gate: `RecordCredentialVerification` is not a judgment of expert work, so it does not need a field qualification, but the grant's field scope must cover the credential's field (A §0.5 applies to vetting decisions in 12). Conflict exclusions from `standing.ComputeConflictExclusions` apply to every staff decision above (a staff member who is also a practitioner can never act on their own rows, `00` §5.1).
 
 ### 6.2 RLS policies
 
-Every table: `enable` and `force row level security`. Writer role `writer_profile` gets `INSERT`/`UPDATE` on mutable tables and `INSERT` only on `credential_verifications` and `work_authorisations` (plus the status-only supersede permitted by trigger). The `profile` schema is not in the API gateway's exposed schemas, so browsers cannot query it directly; RLS is still the enforcing control for every server read (assumption, confirmed in `30`).
+Every table: `enable` and `force row level security`. Writer role `writer_profile` gets `INSERT`/`UPDATE` on mutable tables and `INSERT` only on `credential_verifications` and `work_authorisations` (plus the status-only supersede permitted by trigger). The Data API exposes no schema, so browsers cannot query `profile` directly; RLS is still the enforcing control for every server read because `db.withActor` sets role and claims (`35` R-071, ADR-0016). Every view is created `with (security_invoker = true, security_barrier = true)` (`35` R-007).
 
 | Table | Policy name | Command | To role | Using / with check |
 |---|---|---|---|---|
@@ -1221,7 +1269,7 @@ Every table: `enable` and `force row level security`. Writer role `writer_profil
 | practitioners | `practitioners__insert__writer`, `__update__writer` | insert, update | writer_profile | `true` |
 | practitioners | `practitioners__select__system` | select | app_system | `true` |
 | practitioner_identities | `practitioner_identities__select__owner` | select | authenticated | `practitioner_id = (select app.practitioner_id())` |
-| practitioner_identities | (no staff select policy) | — | — | Staff read `profile.v_identities_masked` (security barrier view: initials, country, `has_dob`); full values only via `profile.reveal_identity(practitioner_id, purpose)` `security definer`, which calls `platform.record_audit` |
+| practitioner_identities | (no staff select policy) | — | — | Staff read `profile.identities_masked_v` (access view, renamed from `v_identities_masked` per `35` R-007; initials, country, `has_dob`); full values only via `profile.reveal_identity(practitioner_id, purpose)` `security definer`, which calls `platform.record_audit` |
 | practitioner_identities | `practitioner_identities__insert__writer`, `__update__writer` | insert, update | writer_profile | `true` |
 | cv_documents, experience_entries, education_entries, practitioner_fields, practitioner_languages, professional_links | `<table>__select__owner` | select | authenticated | owner pattern |
 | same | `<table>__select__staff` | select | authenticated | `(select app.staff_can('profiles:read_masked'))` |
@@ -1239,6 +1287,9 @@ Every table: `enable` and `force row level security`. Writer role `writer_profil
 | work_authorisations | `work_authorisations__select__owner` | select | authenticated | owner pattern |
 | work_authorisations | `work_authorisations__select__staff` | select | authenticated | `(select app.staff_can('profiles:read_masked'))` (city and postcode masked in view) |
 | work_authorisations | `work_authorisations__insert__writer`, `__update__writer` | insert, update | writer_profile | `true`; trigger allows only `current → superseded` |
+| work_authorisation_texts | `work_authorisation_texts__select__owner` | select | authenticated | owner pattern |
+| work_authorisation_texts | `work_authorisation_texts__select__staff` | select | authenticated | `(select app.staff_can('profiles:read_masked'))` (city and postcode masked in view) |
+| work_authorisation_texts | `work_authorisation_texts__insert__writer`; `__delete__retention` | insert; delete | writer_profile; app_retention | `true`; no update policy (append-only, retention-deletable, `35` R-126) |
 | background_checks (v1) | `background_checks__select__owner`, `__select__staff` | select | authenticated | owner; `app.staff_can('background_checks:read')` |
 | availability | `availability__select__owner` | select | authenticated | owner pattern |
 | availability | `availability__select__staff` | select | authenticated | `(select app.staff_can('profiles:read_masked'))`; `min_rate_*` excluded by column grant |
@@ -1246,7 +1297,7 @@ Every table: `enable` and `force row level security`. Writer role `writer_profil
 | pseudonyms | `pseudonyms__select__owner` | select | authenticated | owner pattern (the practitioner may see their own codes, E-36) |
 | pseudonyms | `pseudonyms__select__staff` | select | authenticated | `(select app.staff_can('profiles:read_masked'))` |
 | pseudonyms | `pseudonyms__insert__writer`, `__update__writer` | insert, update | writer_profile | `true` |
-| pseudonyms | (no lab policy) | — | — | Lab-facing queries resolve codes through `profile.lab_pseudonyms(lab_org_id, ids uuid[])`, `security definer`, which checks `app.has_lab_permission(lab_org_id, 'projects:read')` and returns `(ref_key, code)` pairs keyed by the caller's own row IDs, never `practitioner_id` |
+| pseudonyms | (no lab policy) | — | — | Lab-facing queries resolve codes through `profile.lab_pseudonyms(lab_org_id, ids uuid[])`, `security definer`, which checks `app.has_lab_permission(lab_org_id, 'projects:read')` and returns `(ref_key, code)` pairs keyed by the caller's own row IDs, never `practitioner_id`. Other modules' lab-facing views join the access view `profile.lab_pseudonyms_v` (granted to `app_system` only) and drop `practitioner_id` (`35` R-070) |
 | taxonomy_versions, fields, credential_types, registries, registry_coverages | `<table>__select__public` | select | anon, authenticated | `status <> 'draft'` (versions) or `true` (rows of published versions) |
 | same | `<table>__insert__writer`, `__update__writer` | insert, update | writer_profile | `true`; published rows immutable except `status` (trigger) |
 | taxonomy_suggestions | `taxonomy_suggestions__select__owner`, `__select__staff` | select | authenticated | owner; `app.staff_can('taxonomy:configure')` |
@@ -1288,7 +1339,7 @@ create trigger credential_verifications__append_only
 
 | External system or module | Direction | Port (interface) | Data exchanged | Failure mode and fallback | Free-tier limit / upgrade trigger (ref `02`) |
 |---|---|---|---|---|---|
-| Didit (identity verification) | out (session) / in (webhook) | `IdentityVerification` (`startSession`, `getResult`, `handleWebhook`, `deleteSubjectData`), ADR-0005 | Session ref, QR link; result: status, checks passed, document country and type, name match; never images | Vendor down → E-06 "taking longer than usual, we'll email you"; reconcile job; manual review route always available; fallback adapter Persona (ADR-0005) | 500 full KYC/month free; alert at 350/month; then $0.33 per check (`02` row 21) |
+| Didit (identity verification) | out (session) / in (webhook) | `IdentityVerification` (`startSession`, `getResult`, `handleWebhook`, `deleteSubjectData`), ADR-0005 as amended by ADR-0025 | Session ref, QR link; result: status, checks passed, document country and type, name match; never images. 26's `ReceiveWebhook` stores only the allowlisted envelope (session ref, status, event ID, check outcomes; category `webhook_payload_didit`); full detail is fetched from the vendor API when needed and never persisted (`35` R-092). Manual reviews use a second document-only or assisted session (R-091) | Vendor down → E-06 "taking longer than usual, we'll email you"; reconcile job; manual review route always available; fallback adapter Persona (ADR-0005) | 500 full KYC/month free; alert at 350/month; then $0.33 per check (`02` row 21) |
 | Credential registries | out | `CredentialRegistry` (`lookup(claim) → RegistryResponse`, `health()`), one adapter per registry; manual registries use the capture tool | Claim (name, number, jurisdiction); response fields, status, discipline flags, registry timestamp | Down → retry schedule, A-04 surfacing; clock keeps running | Free public lookups at MVP; paid API contracts flagged per registry (`requires_paid_contract`, D-42) |
 | Anthropic API (CV parsing) | out | `CvParser` (`parse(file) → CvParseV1`) | CV document; structured JSON | Error or timeout → manual entry path; no retry storm | No free tier; ~$0.08 per CV; spend > $50/month → evals, Batches, smaller model (`02` row 29, ADR-0012) |
 | Background check provider (v1) | out / in | `BackgroundCheck` (`startCheck`, `getResult`, `handleWebhook`) | Consent, provider-collected data, result `clear`/`review` | Provider down → status "in progress" with expected date | Client-paid per check; ADR when E-10 is scheduled (`02` row 34, D-20) |
@@ -1324,21 +1375,23 @@ create trigger credential_verifications__append_only
 
 ### 10.1 Invariants
 
+Test IDs use the canonical `<owner>.<segments>` form (`profile.…`; ADR-0027, `35` R-146); the registry normalises the legacy `prf_` spelling with a warning.
+
 | ID | Invariant | Enforced by (domain, DB, job) | Test name |
 |---|---|---|---|
-| PRF-1 | A credential is `verified` only with a method, an evidence item with SHA-256 and a DR | DB check on `credential_verifications`; domain guard | `prf_c16_verification_requires_method_and_evidence` |
-| PRF-2 | `unverifiable`, forgery referral and identity referral are never recorded by a system actor; referrals have two different humans | DB check `ck_credential_verifications__human_adverse`; domain two-person check | `prf_c4_unverifiable_requires_human`, `prf_two_person_referral` |
-| PRF-3 | No identity document image, selfie or liveness video is stored in our database or storage | Port contract returns no media; schema CI allow-list; storage bucket policy has no IDV path | `prf_c15_no_biometric_storage` |
-| PRF-4 | Identity failures never lock an account; at the attempt limit a manual review exists | Domain handler + test | `prf_c4_idv_failure_routes_to_person` |
-| PRF-5 | Credential verification rows and work-authorisation versions are never updated or deleted (except the supersede status flip) | Triggers, grants | `prf_append_only_credential_verifications`, `prf_work_authorisation_versions_immutable` |
-| PRF-6 | Lab-facing reads never return `practitioner_id`, names, country of residence, contact data or availability windows | `profile.lab_pseudonyms` function shape; read-model contract tests (X10) | `prf_x10_lab_reads_pseudonymous` |
-| PRF-7 | Pool counts shown to lab actors are suppressed below n = 5 | `profile.count_verified_pool` applies `suppressSmallN` | `prf_small_n_suppression` |
-| PRF-8 | A pseudonym code is unique within its audience scope and never reused | Unique index; retired codes kept | `prf_pseudonym_unique_never_reused` |
-| PRF-9 | Only primary-grade verified credentials count toward `LG-CRED-VER` and pool "verified" counts | `pool_index` builder; reporting view filter | `prf_c16_secondary_evidence_excluded_from_cred_ver` |
-| PRF-10 | Legal name cannot change after identity verification without a new verification or a staff DR | Trigger `practitioner_identities__lock_legal_name` | `prf_legal_name_locked_after_idv` |
-| PRF-11 | Every running `SLA-CRED-VERIFY` clock belongs to a credential in `checking` or `needs_attention` (paused) | Nightly reconciliation job | `prf_cred_clock_consistency` |
-| PRF-12 | Vendor identity data is deleted on or before its date | Purge job + A-27 enforcement result | `prf_c15_vendor_deletion_on_schedule` |
-| PRF-13 | The private minimum rate is never exposed to lab actors or included in event payloads | Column grants; event schema lint | `prf_min_rate_private` |
+| PRF-1 | A credential is `verified` only with a method, an evidence item with SHA-256 and a DR | DB check on `credential_verifications`; domain guard | `profile.c16_verification_requires_method_and_evidence` |
+| PRF-2 | `unverifiable`, forgery referral and identity referral are never recorded by a system actor; referrals have two different humans | DB check `ck_credential_verifications__human_adverse`; domain two-person check | `profile.c4_unverifiable_requires_human`, `profile.two_person_referral` |
+| PRF-3 | No identity document image, selfie or liveness video is stored in our database or storage, including for manual and accessibility reviews (`35` R-091) | Port contract returns no media; schema CI allow-list; no `identity-documents` bucket exists in the bucket catalogue (R-093); webhook ingest allowlist (R-092) | `profile.c15_no_biometric_storage` |
+| PRF-4 | Identity failures never lock an account; at the attempt limit a manual review exists | Domain handler + test | `profile.c4_idv_failure_routes_to_person` |
+| PRF-5 | Credential verification rows and work-authorisation versions are never updated or deleted (except the supersede status flip) | Triggers, grants | `profile.append_only_credential_verifications`, `profile.work_authorisation_versions_immutable` |
+| PRF-6 | Lab-facing reads never return `practitioner_id`, names, country of residence, contact data or availability windows | `profile.lab_pseudonyms` function shape; read-model contract tests (X10) | `profile.x10_lab_reads_pseudonymous` |
+| PRF-7 | Pool counts shown to lab actors are suppressed below n = 5 | `profile.count_verified_pool` applies `suppressSmallN` | `profile.small_n_suppression` |
+| PRF-8 | A pseudonym code is unique within its audience scope and never reused | Unique index; retired codes kept | `profile.pseudonym_unique_never_reused` |
+| PRF-9 | Only primary-grade verified credentials count toward `LG-CRED-VER` and pool "verified" counts | `pool_index` builder; reporting view filter | `profile.c16_secondary_evidence_excluded_from_cred_ver` |
+| PRF-10 | Legal name cannot change after identity verification without a new verification or a staff DR | Trigger `practitioner_identities__lock_legal_name` | `profile.legal_name_locked_after_idv` |
+| PRF-11 | Every running `SLA-CRED-VERIFY` clock belongs to a credential in `checking` or `needs_attention` (paused) | Nightly reconciliation job | `profile.cred_clock_consistency` |
+| PRF-12 | Vendor identity data is deleted on or before its date | Purge job + A-27 enforcement result | `profile.c15_vendor_deletion_on_schedule` |
+| PRF-13 | The private minimum rate is never exposed to lab actors or included in event payloads | Column grants; event schema lint | `profile.min_rate_private` |
 
 ### 10.2 Edge cases
 
@@ -1370,18 +1423,18 @@ create trigger credential_verifications__append_only
 
 | # | Question | Refs (D-xx, page, C-xx) | Proposed answer | Blocks MVP? |
 |---|---|---|---|---|
-| 1 | `03` lists `languages` both in 11 (§3.2) and in 26 (§3.17) | `03` §3.2, §3.17 | Keep `platform.languages` as reference data; 11 owns only `practitioner_languages`. Amend `03` §3.2 | No |
-| 2 | Events added beyond `03` §3.2 (listed in §5.3) and the new reason-code families `CRED-VERIFY`, `IDV`, `BGC` | `03` §3.2, `18_standing_appeals.md`, A §0.6 | Add the events to `03` and the merged catalogue in `31`; add the families to 18's reason-code taxonomy | Yes (18 taxonomy must contain the codes before go-live) |
-| 3 | The manual identity review promise ("within 2 business days", E-06) has no clock in the SLA catalogue | E-06, Ops §0.4 | Add `SLA-IDV-REVIEW` to the catalogue (26) with `profile.idv_manual_review_business_days`; until then `sla_due_at` is tracked here without Ledger reporting | No |
-| 4 | May `SLA-CRED-VERIFY` pause while T&S investigates a forgery referral? A-04 says the clock does not pause for vendor outages but is silent on T&S | A-04, Ops §0.4 | Allow pause reason `referred_to_trust_and_safety` (a DR), reported separately so breach rates are not gamed | No |
+| 1 | `03` lists `languages` both in 11 (§3.2) and in 26 (§3.17) | `03` §3.2, §3.17 | Keep `platform.languages` as reference data; 11 owns only `practitioner_languages`. Amend `03` §3.2. **Resolved by `35` R-006** | No |
+| 2 | Events added beyond `03` §3.2 (listed in §5.3) and the new reason-code families `CRED-VERIFY`, `IDV`, `BGC` | `03` §3.2, `18_standing_appeals.md`, A §0.6 | Add the events to `03` and the merged catalogue in `31`; add the families to 18's reason-code taxonomy. **Resolved by `35` R-024, R-031** (events) **and R-112** (seeded families `CRED` absorbing `CRED-VERIFY`, `IDV`, `BGC`) | Yes (18 taxonomy must contain the codes before go-live) |
+| 3 | The manual identity review promise ("within 2 business days", E-06) has no clock in the SLA catalogue | E-06, Ops §0.4 | Add `SLA-IDV-REVIEW` to the catalogue (26) with `profile.idv_manual_review_business_days`; until then `sla_due_at` is tracked here without Ledger reporting. **Resolved by `35` R-136** (`SLA-IDV-REVIEW` seeded by 26) | No |
+| 4 | May `SLA-CRED-VERIFY` pause while T&S investigates a forgery referral? A-04 says the clock does not pause for vendor outages but is silent on T&S | A-04, Ops §0.4 | Allow pause reason `referred_to_trust_and_safety` (a DR), reported separately so breach rates are not gamed. **Resolved by `35` R-136** | No |
 | 5 | Is an automatic, date-based `expired` acceptable under AP4 (no automated adverse decisions)? | AP4, D-42 | Yes: it records a fact from the issuer, not a judgment; the DR names the rule and the practitioner can update in one step. Ops to confirm | No |
-| 6 | Background-check time is paid (E-10, C1): which module creates the paid time? | E-10, C1, D-20 | 15 opens a work session of subject `background_check` when E-10 starts; 17 prices it at the qualification rate. Needs 15 and 17 to add the subject | No (v1) |
-| 7 | Registries per field and country for the MVP fields, paid API contracts, re-check cadence, employer letters | D-42 | Employer letters secondary (excluded from `LG-CRED-VER`); re-check every `profile.credential_recheck_days` (proposed 90) for licences; coverage table seeded for the three MVP fields | Yes (D-42) |
-| 8 | Taxonomy ownership and approval | D-46, Q-5 | 11 holds it; `supply_ops` edits; retirements need a second approver | Yes (D-46) |
-| 9 | Biometric retention period and DPA with Didit; CV parser no-training terms | D-08, D-43, ADR-0005, ADR-0012 | Copy renders from `C15.idv_vendor_retention_days`; E-06 cannot ship without the contracted value | Yes (D-43) |
-| 10 | Account created at E-01 submit or after the magic link | D-13 | Model supports both; intent table in 12 bridges the gap | Yes (D-13) |
-| 11 | `ClaimHandle` lives in 11 (`03` §3.2) while `public_handles` lives in 19 (`03` §3.10) | `03` §3.2, §3.10 | 11 owns the handle string and uniqueness; 19 owns visibility and indexability, created from `profile.handle.claimed` | No |
+| 6 | Background-check time is paid (E-10, C1): which module creates the paid time? | E-10, C1, D-20 | 15 opens a work session of subject `background_check` when E-10 starts; 17 prices it at the qualification rate. Needs 15 and 17 to add the subject. **Resolved by `35` R-111**: a fixed paid unit from 17's rate card (`pay_subject = background_check`, source `profile.background_check.completed`), no work session | No (v1) |
+| 7 | Registries per field and country for the MVP fields, paid API contracts, re-check cadence, employer letters | D-42 | Employer letters secondary (excluded from `LG-CRED-VER`); re-check every `profile.credential_recheck_days` (proposed 90) for licences; coverage table seeded for the three MVP fields. Default adopted per `35` R-166 (D-42) | Yes (D-42) |
+| 8 | Taxonomy ownership and approval | D-46, Q-5 | 11 holds it; `supply_ops` edits; retirements need a second approver. Default adopted per `35` R-166 (D-46) | Yes (D-46) |
+| 9 | Biometric retention period and DPA with Didit; CV parser no-training terms | D-08, D-43, ADR-0005, ADR-0012 | Copy renders from `C15.idv_vendor_retention_days`; E-06 cannot ship without the contracted value. Default adopted per `35` R-166 (D-43); no identity-document images stored by us (R-091) | Yes (D-43) |
+| 10 | Account created at E-01 submit or after the magic link | D-13 | Model supports both; intent table in 12 bridges the gap. Default adopted per `35` R-166 (D-13) | Yes (D-13) |
+| 11 | `ClaimHandle` lives in 11 (`03` §3.2) while `public_handles` lives in 19 (`03` §3.10) | `03` §3.2, §3.10 | 11 owns the handle string and uniqueness; 19 owns visibility and indexability, created from `profile.handle.claimed`. **Resolved by `35` R-014** (check `^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$`, 19 mirrors it) | No |
 | 12 | Years in practice computed or declared | D-69, E-02 Q3 | Computed by default from confirmed experience rows; declared override allowed and labelled for reviewers | No |
 | 13 | Can a practitioner hide a verified credential from the public Record but keep it for matching? | D-18 | Yes: visibility belongs to 19 (`entry_visibilities`); 11 always uses it for matching | No (v1) |
 | 14 | LinkedIn sign-in and LinkedIn data import | D-21 | Not at MVP; LinkedIn is a URL only | No |
-| 15 | Directory cards for labs (L-08) | D-78, D-19 | Aggregates only at MVP via `CountVerifiedPool`; `GetPseudonymousProfile` behind `network:read` for contracts with named panels | No (v1) |
+| 15 | Directory cards for labs (L-08) | D-78, D-19 | Aggregates only at MVP via `CountVerifiedPool`; `GetPseudonymousProfile` behind `network:read` for contracts with named panels. **Resolved by `35` R-165** (accepted as proposed; `practice_setting` added to the taxonomy before L-07 composition targets show) | No (v1) |

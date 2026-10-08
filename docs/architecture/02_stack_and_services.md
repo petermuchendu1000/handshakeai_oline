@@ -1,10 +1,10 @@
 # 02 · Stack and services
 
-*Platform architecture · 8 October 2026 · Status: baseline v1 (proposed, pending founder sign-off) · Owner: founder (architecture) · Reads with: `01_system_overview.md` (containers, quality targets, constraints K1–K10, open issues OI-1–OI-6), `docs/decisions/ADR-0001`–`ADR-0005`*
+*Platform architecture · 8 October 2026 · Status: baseline v1 (proposed, pending founder sign-off; integration round 1 applied per `35`) · Owner: founder (architecture) · Reads with: `01_system_overview.md` (containers, quality targets, constraints K1–K10, open issues OI-1–OI-6), `33_observability_testing_devops.md` (environments, CI/CD, backups, monitoring), `35_integration_resolutions.md`, `docs/decisions/ADR-0001`–`ADR-0032` (§11)*
 
 This document picks a vendor for every capability the platform needs, at zero or near-zero cost, and records the exact event that makes each one paid. `01_system_overview.md` §3.6 sets the rule: **no paid service without a recorded trigger here and an ADR in `docs/decisions/`.**
 
-**How the limits were checked.** Every limit, price and term below was read from the vendor's own pricing, limits or terms page on **8 October 2026** (URLs in §12). Figures marked **[3P]** could not be read from an official page (JavaScript-only page, blocked fetch or no public page) and come from third-party sources; confirm them at signup. Figures marked **[est]** are our own estimates. Nothing here is legal or tax advice; rows that touch tax, classification or money transmission name the decision-register item (D-xx) that Legal or Finance must close.
+**How the limits were checked.** Every limit, price and term below was read from the vendor's own pricing, limits or terms page on **8 October 2026** (URLs in §12). Figures marked **[3P]** could not be read from an official page (JavaScript-only page, blocked fetch or no public page) and come from third-party sources; confirm them at signup. Figures marked **[est]** are our own estimates. Items marked **[verify]** are collected in one week-1 spike checklist in ADR-0001; each outcome is written back here (`35` R-157). Nothing here is legal or tax advice; rows that touch tax, classification or money transmission name the decision-register item (D-xx) that Legal or Finance must close.
 
 ---
 
@@ -35,22 +35,22 @@ This document picks a vendor for every capability the platform needs, at zero or
 | 2 | DNS, CDN, TLS, DDoS | **Cloudflare Free plan** | DNS, CDN, universal TLS, unmetered L3/4 and L7 DDoS protection | Already the hosting vendor; one control plane | Netlify/Vercel built-in CDN | None expected. Cloudflare Pro only if we need managed WAF rulesets (price not checked in this pass) |
 | 3 | Domain registrar | **Cloudflare Registrar** | At-cost registration and renewal, no markup | Same account as DNS | Current registrar of `pantheonsai.com` (transfer is optional) | ~$11/year for a .com **[est]** |
 | 4 | Edge access gate for `ops.` and previews | **Cloudflare Zero Trust (Access) Free** | Up to 50 users **[3P]**; 24 h log retention **[3P]** | Puts a second, identity-aware gate in front of the ops console and preview URLs at $0 (OI-3) | Google Workspace OAuth restricted to our domain (needs paid Workspace) | 51st staff/reviewer user → pay-as-you-go $7/user/month **[3P]** |
-| 5 | Database (system of record) | **Supabase Postgres** (settled; tier plan in ADR-0002) | Free: 500 MB database, shared CPU/500 MB RAM, 5 GB egress, **2 active projects, paused after 1 week of inactivity, no automatic backups**, 1-day log retention | Settled direction (K3); RLS + Auth + Realtime in one service | Neon Free (1 GB/project, 100 CU-hours/project, scale-to-zero after 5 min) + Better Auth | **Pro $25/month at the first signed SOW or before the first pay run** (K9, OI-4), or when DB > 350 MB or egress > 3.5 GB/month, whichever comes first. Pro includes $10 compute credit (Micro, 1 GB). Small compute $15 (net +$5) when app p95 > 500 ms. PITR $100/month per 7 days only when a lab contract requires RPO < 24 h |
+| 5 | Database (system of record) | **Supabase Postgres** (settled; tier plan in ADR-0002) | Free: 500 MB database, shared CPU/500 MB RAM, 5 GB egress, **2 active projects, paused after 1 week of inactivity, no automatic backups**, 1-day log retention | Settled direction (K3); RLS + Auth + Realtime in one service | Neon Free (1 GB/project, 100 CU-hours/project, scale-to-zero after 5 min) + Better Auth | **Pro $25/month at the first signed SOW or before the first pay run** (K9, OI-4), or when DB > 350 MB (`platform.check_quota_usage` measures `pg_database_size` daily; the job-run no-op rollup keeps growth down, `35` R-139, R-150) or egress > 3.5 GB/month, whichever comes first. The two Free projects are staging and prod; restore drills run in a CI-local Supabase stack, not a third project (R-130). Pro includes $10 compute credit (Micro, 1 GB). Small compute $15 (net +$5) when app p95 > 500 ms. PITR $100/month per 7 days only when a lab contract requires RPO < 24 h |
 | 6 | Authentication | **Supabase Auth** (settled) | Free: 50,000 MAU, social OAuth, basic MFA, custom SMTP, Auth Hooks (custom access token, custom email/SMS). Not on Free: leaked-password protection, auth audit logs beyond 1 hour, SAML SSO | Settled; email link/code + Google + MFA match `01` §3.1 | Better Auth (library; managed on Neon Free up to 60k MAU) | Comes with Pro (row 5): 100k MAU, 7-day auth audit logs. SAML for a lab (OI-2): 50 SSO MAU included on Pro, then $0.015/MAU |
 | 7 | Private file storage (CVs, evidence, deliveries) | **Supabase Storage** (settled) | Free: 1 GB, 50 MB max upload, 5 GB cached egress. Pro: 100 GB, 500 GB max upload, 250 GB cached egress | Storage policies sit next to RLS; signed URLs after an RLS-checked query (`01` §7.2) | Cloudflare R2 for everything | Comes with Pro. Move a bucket class to R2 if Storage egress passes 200 GB/month |
-| 8 | Object storage for backups, exports, ISR cache, public assets | **Cloudflare R2** | 10 GB-month storage, 1 M Class A and 10 M Class B operations per month free; **egress free** | Off-platform copy of the database (RPO ≤ 24 h, `01` §3.4); zero-egress lab exports | Supabase Storage (egress-metered) | > 10 GB stored → $0.015/GB-month (Standard class) |
-| 9 | Transactional email | **Resend** (settled) | Free: 3,000 emails/month, **100/day**, 3 domains, 30-day data retention; inbound emails count against the quota | Settled; React Email templates; inbound parsing | Cloudflare Email Service (Workers Paid: 3,000/month included, then $0.35 per 1,000; still beta) | **Pro $20/month** (50,000/month, no daily cap, $0.90 per extra 1,000) when any day needs > 80 sends or a month > 2,400, expected before the first wind-down notice or pay-statement batch |
-| 10 | Inbound support email and helpdesk | **Help Scout Free**, fed by `support@` | 5 users, 1 inbox, 1 Docs site | Shared inbox with assignment and history at $0; help-centre content stays in our MDX (one source for M-16 and in-app help, Q-5.6) | Chatwoot Cloud Free (2 agents, 500 conversations/month) | Second inbox (labs vs practitioners) or 6th user → Standard $25/user/month |
+| 8 | Object storage for backups, exports, ISR cache, public assets | **Cloudflare R2** | 10 GB-month storage, 1 M Class A and 10 M Class B operations per month free; **egress free** | Off-platform copy of the database and of the seven non-rebuildable Storage buckets, plus the deletion replay log (RPO ≤ 24 h, `01` §3.4; ADR-0028, `35` R-130); bucket `pantheons-backups` with a 30-day bucket lock **[verify]**; zero-egress lab exports | Supabase Storage (egress-metered) | Alert at 7 GB stored (70%); > 10 GB stored → $0.015/GB-month (Standard class). Dumps + object copies fit the free 10 GB until the database passes ~350 MB **[est]** |
+| 9 | Transactional email | **Resend** (settled) | Free: 3,000 emails/month, **100/day**, 3 domains, 30-day data retention; inbound emails count against the quota. The budget counts sign-in emails (10's Send Email Hook) and inbound support mail; 22's send budget counts per email per UTC day **[verify Resend daily-cap semantics]** (`35` R-150) | Settled; React Email templates; inbound parsing | Cloudflare Email Service (Workers Paid: 3,000/month included, then $0.35 per 1,000; still beta) | **Pro $20/month** (50,000/month, no daily cap, $0.90 per extra 1,000) when any day needs > 80 sends, a month > 2,400, or sign-in emails exceed 50/day for 3 days running (R-150), expected before the first wind-down notice or pay-statement batch |
+| 10 | Inbound support email and helpdesk | **No third-party helpdesk at MVP: built-in support desk** (ADR-0021, `35` R-149). 24's tickets are the only inbox; staff work in the ops desk (A-31). Inbound mail reaches a static Resend inbound route `support@in.pantheonsai.com`; the public `support@pantheonsai.com` is a Zoho alias forwarding to it **[verify Zoho Mail Free forwarding]**; fallback: MX for `help.pantheonsai.com` → Resend inbound, published address `support@help.pantheonsai.com` | n/a (inbound mail counts against Resend, row 9) | One system of record; Help Scout Free (chosen earlier) is reported by third-party 2026 summaries to have no API or webhooks and ~100 contacts/month **[3P]**, which would force a fragile email bridge; one fewer subprocessor (C15). Help-centre content stays in our MDX (one source for M-16 and in-app help, Q-5.6) | Chatwoot (Cloud Free: 2 agents, 500 conversations/month; or self-hosted) behind a `ChatPort` when live chat is scheduled (v1, D-53) | None at MVP. Live chat scheduled (D-53) → Chatwoot Cloud Free, then its paid plan or self-hosting |
 | 11 | Human mailboxes on our domain | **Zoho Mail Forever Free** | Up to 5 users, 1 domain, 5 GB/user, web and mobile apps; **no IMAP/POP/ActiveSync** | Real business tenant at $0 (keeps company mail out of personal accounts) | Google Workspace Business Starter: $7/user/month annual, $8.40 flexible **[3P]** | First staff hire, or when ops staff sign-in should be Google OAuth restricted to our domain (OI-3) → Google Workspace ~$8.40/user/month |
-| 12 | Background jobs, outbox relay, schedules | **Postgres outbox + Cloudflare Cron Triggers + Queues + Workflows** (ADR-0003); Supabase `pg_cron` for in-database maintenance | Included in Workers Paid: Queues 1 M operations/month (+$0.40/M), Workflows 500,000 steps/month (+$0.80 per 100k) and 1 GB state, 250 cron triggers. (Workers Free: 10,000 queue ops/day, 3,000 steps/day, 5 crons) | $0 incremental; durable steps, sleeps up to a year, retries; no second vendor | Inngest Free (50,000 executions/month, 5 concurrent steps, 24 h traces; next plan $99/month) | > 1 M queue operations/month → $0.40 per M; > 500k Workflow steps → $0.80 per 100k |
+| 12 | Background jobs, outbox relay, schedules | **Postgres outbox + one Cloudflare Cron Trigger + Queues + Workflows** (ADR-0020, which supersedes ADR-0003; `35` R-133): every schedule is a `platform.schedules` row, the only exceptions being GitHub Actions `backup.yml` and `restore-drill.yml` (R-140); Supabase `pg_cron` for in-database maintenance | Included in Workers Paid: Queues 1 M operations/month (+$0.40/M), Workflows 500,000 steps/month (+$0.80 per 100k) and 1 GB state, 250 cron triggers. (Workers Free: 10,000 queue ops/day, 3,000 steps/day, 5 crons) | $0 incremental; durable steps, sleeps up to a year, retries; no second vendor | Inngest Free (50,000 executions/month, 5 concurrent steps, 24 h traces; next plan $99/month) | > 1 M queue operations/month → $0.40 per M; > 500k Workflow steps → $0.80 per 100k |
 | 13 | Cache and rate limiting | **Workers Rate Limiting binding + Workers KV**; exact per-account counters in Postgres; Supabase Auth's own rate limits | Rate-limit binding: per-location, eventually consistent, 10 s or 60 s periods. KV on Paid: 10 M reads, 1 M writes, 1 GB included | Included; edge abuse control without another vendor | Upstash Redis Free (256 MB, 500k commands/month; PAYG $0.20 per 100k) | Need exact global counters at high request rates → Upstash pay-as-you-go |
 | 14 | Bot protection | **Cloudflare Turnstile Free** | Unlimited challenges, up to 20 widgets, 10 hostnames per widget, 7-day analytics | Free for production; Supabase Auth supports a CAPTCHA token on sign-in | hCaptcha (not checked) | None expected (Enterprise only adds ephemeral IDs and branding removal) |
-| 15 | Error monitoring | **Sentry Developer (free)** | 1 user, 5k errors, 5 M spans, 5 GB logs, 50 replays (we disable replay), 1 uptime monitor, 1 cron monitor | Best Next.js support; PII scrubbing | Better Stack Free (100,000 exceptions/month in its free bundle) | Second engineer, or > 4k errors/month for two months → Team $26/month (annual billing) |
-| 16 | Product analytics and feature flags | **PostHog Cloud Free**, **session replay off**, cookieless or consent-gated, reverse-proxied through our domain; **Cloudflare Web Analytics** (free, cookieless) for marketing pages | 1 M events, 1 M flag requests, 5k recordings (unused), **1 project**, 1-year retention; usage stops at the limit (no surprise bill) | Flags + funnels + events in one tool; replay off satisfies "no session replay on any surface" (`01` §3.3, C9) | Self-hosted PostHog (needs a server); Plausible (paid) | > 800k events/month → apply to PostHog for Startups ($50k credits, see §8), then pay-as-you-go |
-| 17 | Uptime checks and status page (S-12) | **Better Stack Free** | 10 monitors and heartbeats, 1 status page, Slack and email alerts | Status page + cron heartbeats (pay-run job) at $0 | OpenStatus Hobby (1 monitor, 10-minute interval, 1 page with 3 components) | Lab SLA or phone on-call needed → responder licence $29/month annual, $34 monthly |
+| 15 | Error monitoring | **Sentry Developer (free)** | 1 user, 5k errors, 5 M spans, 5 GB logs, 50 replays (we disable replay), 1 uptime monitor, 1 cron monitor. Both monitors are used as the second alert channel: the cron monitor watches the dispatcher (H1) and the uptime monitor watches U2's target (ADR-0030, `35` R-138, R-150) | Best Next.js support; PII scrubbing | Better Stack Free (100,000 exceptions/month in its free bundle) | Second engineer, or > 4k errors/month for two months → Team $26/month (annual billing) |
+| 16 | Product analytics (feature flags are not here: they are `platform.feature_flags`, ADR-0029, `35` R-144) | **PostHog EU Cloud Free** (ADR-0008, `35` R-155), analytics only, **session replay off**, consent-gated in the app (opt-in), reverse-proxied through our domain; only keyed hashes and registered properties leave; **Cloudflare Web Analytics** (free, cookieless, no banner) for marketing pages | 1 M events, 1 M flag requests (unused), 5k recordings (unused), **1 project**, 1-year retention; usage stops at the limit (no surprise bill) | Funnels + events in one tool; replay off satisfies "no session replay on any surface" (`01` §3.3, C9); flags stay server-evaluated in Platform so kill switches have no third-party dependency and no consent question; experiment exposure is a `TrackEvent`. EU region simplifies EU/UK transfer terms (revisit only if D-43 finds a contractual blocker) | Self-hosted PostHog (needs a server); Plausible (paid) | > 800k events/month → apply to PostHog for Startups ($50k credits, see §8), then pay-as-you-go |
+| 17 | Uptime checks and status page (S-12) | **Better Stack Free** | 10 monitors and heartbeats, 1 status page, Slack and email alerts. **Allocation (ADR-0030, `35` R-138): 7 of 10 used**: U1 `pantheonsai.com` keyword, U2 `app.…/api/health/deep`, U3 `labs.…/api/health`; H1 dispatcher, H2 pay day (`pay.prepare_deadline_check`), H3 composite `platform.check_critical_schedules` (every commitment-critical schedule), H4 nightly backup; three slots spare | Status page + uptime + heartbeats at $0; the composite H3 covers every commitment-critical job in one slot | OpenStatus Hobby (1 monitor, 10-minute interval, 1 page with 3 components) | An 11th monitor, a lab 24×7 SLA, or phone on-call needed → responder licence $29/month annual, $34 monthly |
 | 18 | Logs | **Cloudflare Workers Logs** + Supabase logs. Audit-relevant facts are **not** logs: they live in Postgres ledgers and Decision Records | Workers Free: 200,000 log events/day, 3-day retention. Paid: 20 M/month included, 7-day retention, +$0.60 per M. **Workers Logs moves to "Cloudflare Observability" pricing on 1 Dec 2026.** Supabase: 1 day (Free), 7 days (Pro) | Included; nothing to wire | Axiom Personal (500 GB/month loading, 25 GB storage, 30-day retention); Better Stack (3 GB, 3 days) | Searchable retention > 7 days needed (SOC 2 evidence) → Axiom Cloud $25/month or Logpush |
-| 19 | Secrets management | **Doppler Developer (free)** syncing to Cloudflare Workers and GitHub Actions; `doppler run` locally | Free for 3 users, non-human identities free, 5 config syncs, 3-day activity logs | One source of truth with cheap growth ($8 per extra user) | Infisical Free (5 identities including machines, unlimited projects; open source) | 4th human user → $8/user/month; secret-access audit retention needed (SOC 2) → Team $21/user/month |
-| 20 | CI/CD | **GitHub Actions** (private repo, GitHub Free) | 2,000 Linux minutes/month, 500 MB artifact storage, 10 GB cache per repository; self-hosted runners free | Already where the code lives | Cloudflare Workers Builds (not checked) | > 1,800 min/month → tune caching first; overage $0.006/min (Linux 2-core) |
+| 19 | Secrets management | **Doppler Developer (free)** as the source of truth; **zero config syncs** (ADR-0031, `35` R-151): each GitHub Actions workflow holds one Doppler service token and pushes Worker secrets with `wrangler secret bulk` at deploy; `doppler run` locally. Also holds the KEK families `KEK_PII_V<n>` and `KEK_SECRETS_V<n>` for application-layer envelope encryption (no cloud KMS at MVP, ADR-0017, `35` R-077) and the `migrator` password (`prd`/`preview`) and `backup_reader` password (`backup`) (R-073) | Free for 3 users, non-human identities free, 5 config syncs (none used), 3-day activity logs | One source of truth with cheap growth ($8 per extra user) | Infisical Free (5 identities including machines, unlimited projects; open source) | 4th human user → $8/user/month; secret-access audit retention needed (SOC 2) → Team $21/user/month. A lab contract or SOC 2 control that requires HSM-backed keys → AWS KMS behind the same `KeyWrapPort` (per-key monthly fee **[verify]**; R-077) |
+| 20 | CI/CD | **GitHub Actions** (private repo, GitHub Free). Workflows enforce their own gates (founder-dispatched production deploys, required checks verified inside the workflow, deploy guard) and gitleaks replaces secret scanning, because Free private repositories lack protected branches, environment secrets and reviewers, and secret scanning **[verify]** (`35` R-151) | 2,000 Linux minutes/month, 500 MB artifact storage, 10 GB cache per repository; self-hosted runners free. Budget ≈ 1,450 min/month after levers (`33` §5.5, R-150) | Already where the code lives | Cloudflare Workers Builds (not checked) | > 1,800 min/month two months running, or any month where Actions stop → $10/month spending limit (overage $0.006/min, Linux 2-core). A second human with write access, or a lab asking for branch-protection evidence → GitHub Pro or Team (~$4/user/month **[verify]**) |
 | 21 | Identity verification (E-06) | **Didit** (ADR-0005) | **500 full KYC checks per month, free, permanently** (ID document + liveness + face match + device and IP); then $0.33 per full KYC; à-la-carte ID $0.15, liveness $0.10, face match $0.05 | Only permanent free tier with liveness; no minimums or contracts | Persona Startup Program (500/month free for up to 12 months, then deactivated unless on a paid plan; Essential from $250/month, 12-month term **[3P]**) | > 500 checks/month → $0.33 each, pay-as-you-go |
 | 22 | Practitioner payouts (E-33, A-16) | **Stripe Connect (Express)** for US/UK/EEA/CA/CH + **Stripe Global Payouts** for other listed countries + **Wise Business** as gap rail (ADR-0004) | No fixed fee. Connect: $2 per monthly active account + 0.25% + $0.25 per payout. Global Payouts (US sender): $1.50 per payout + 0.25–1.25% cross-border + 1% FX (0.5% between USD/EUR/GBP). Wise Business: one-time $31 setup, transfer fees from 0.23% depending on currency | One vendor for payee onboarding, payout tokens (no raw bank numbers in our DB, `01` §3.3) and 1099s; covers ~90 countries | Trolley (Pay $49/month + Tax $150/month **[3P]**); Deel $49/contractor/month; Remote $29/contractor/month | Variable only (see §6.3). Contractor-of-Record (Deel $325/contractor/month) only where D-02 says classification risk demands it |
 | 23 | Tax forms (W-9, W-8BEN, 1099) | **Stripe Connect tax reporting** for US persons; **in-app W-8BEN** (E-33) stored as a signed, hashed document | 1099: $2.99 per form e-filed with the IRS, $1.49 per state e-file, $2.99 per mailed copy | No subscription; W-8BEN is a form we can render in our tokens (E-33 spec) | Trolley Tax module | > 200 treaty-claim W-8BENs/year or any 1042-S obligation → Trolley Tax (Legal/Finance to confirm, D-29) |
@@ -65,6 +65,8 @@ This document picks a vendor for every capability the platform needs, at zero or
 | 32 | SOC 2 tooling (M-32, D-14) | **Comp AI open source** (AGPL), self-hosted only when needed; M-32 says "SOC 2: not started" until true | Free (self-host) | Policies and control tracking without a subscription | Vanta / Drata / Comp AI cloud (quote-only, no public price) | First lab that requires a SOC 2 report → platform + auditor quotes, ADR |
 | 33 | Legal templates | **Common Paper** standards (CC BY 4.0: mutual NDA, cloud service agreement, DPA) for the lab side; **Termly Free** for cookie banner basics; practitioner agreement (S-15, C19) drafted with a lawyer | Free | Lawyer-maintained, free to adapt | Generators only (not enough for C19/C20) | Lawyer review of S-13–S-16 before launch (quote) |
 | 34 | Deferred (v1+) | Background checks (E-10): client-paid per check; SMS (S-29): pay-per-use vendor, never for authentication; web push: free | — | Not MVP | — | Chosen by ADR when the v1 page is scheduled |
+| 35 | PDF rendering (pay statements, notices, Record and Ledger PDFs) | **Cloudflare Browser Rendering** (headless Chromium from a Worker, called from a Workflow step) behind 26's `PdfRenderer` port, rendering our own HTML templates; fallback adapter `pdf-lib` for simple tabular documents (`35` R-152) | Included browser time on Workers Paid **[verify]** | Same runtime, no new vendor, one template source; HTML is canonical, PDFs are signed with `ArtifactSigner` (R-079) | `pdf-lib` only (no HTML layout) | Included browser time exceeded → Browser Rendering usage pricing **[verify]** |
+| 36 | Reference FX rates (display and estimates only) | **ECB daily euro reference rates** (`35` R-153) | Free, public | Free, citable source; the provider's actual rate is stored on each payout attempt, so the reference rate never sets pay | Provider quote APIs (Stripe, Wise) | None expected |
 
 ---
 
@@ -105,12 +107,16 @@ flowchart LR
     EDGE["CDN · TLS · DDoS<br/>Turnstile · Web Analytics"]
     ZT["Zero Trust Access<br/>gate for ops. and previews"]
     WEB["Worker: pantheons-web<br/>Next.js via OpenNext<br/>marketing · app · labs · ops · /api"]
-    JOB["Worker: pantheons-jobs<br/>cron · queue consumers · Workflows"]
-    Q["Queues<br/>domain-events · email · webhooks"]
+    JOB["Worker: pantheons-jobs<br/>one cron · queue consumers · Workflows"]
+    Q["Queues<br/>domain-events · iam-after-commit · email<br/>webhooks-in · webhooks-out"]
     WF["Workflows<br/>pay run · wind-down · exports"]
     KV["KV + rate-limit binding"]
     HD["Hyperdrive<br/>pooled Postgres from Workers"]
-    R2[("R2<br/>DB backups · exports<br/>ISR cache · public assets")]
+    R2[("R2<br/>DB and object backups · deletion replay<br/>exports · ISR cache · public assets")]
+  end
+
+  subgraph gh["GitHub Actions"]
+    BK["backup.yml 03:17 UTC<br/>restore-drill.yml"]
   end
 
   subgraph supa["Supabase · prod project · Pro from first pay run"]
@@ -132,7 +138,7 @@ flowchart LR
     BS["Better Stack<br/>uptime · status page"]
     LK["LiveKit Cloud · v1"]
     TSA["FreeTSA + OpenTimestamps"]
-    OTH["Cal.com · Documenso<br/>Help Scout · Zoho Mail"]
+    OTH["Cal.com · Documenso<br/>Zoho Mail"]
   end
 
   V --> DNS
@@ -147,18 +153,22 @@ flowchart LR
   WEB -->|"SQL in actor-bound transactions"| HD
   HD --> PG
   WEB -->|"session, JWT"| AUTH
-  WEB -->|"signed URLs"| STO
-  P -.->|"subscribe"| RT
+  WEB -->|"issues signed URLs"| STO
+  P -.->|"upload and download via signed URL"| STO
+  P -.->|"private channels, user JWT"| RT
   WEB --> KV
   WEB -->|"enqueue"| Q
   WEB --> R2
 
-  JOB -->|"cron: relay outbox every minute"| HD
+  JOB -->|"one cron: relay outbox and dispatch jobs every minute"| HD
   JOB --> Q
   Q --> JOB
   JOB --> WF
   WF -->|"signed calls to /api/jobs"| WEB
-  JOB -->|"nightly pg_dump"| R2
+  BK -->|"pg_dump as backup_reader via session pooler"| PG
+  BK -->|"bucket object copies"| STO
+  BK -->|"age-encrypted dumps and copies"| R2
+  JOB -->|"deletion replay log"| R2
   JOB -->|"daily DR root"| TSA
 
   WEB --> RS
@@ -176,32 +186,41 @@ flowchart LR
 
 **Hosts.** One Worker (`pantheons-web`) serves `pantheonsai.com`, `app.`, `labs.` and `ops.` through custom domains; Next.js host routing picks the shell (`01` §2.1). `status.pantheonsai.com` is a CNAME to the Better Stack status page. Email: MX for `pantheonsai.com` goes to Zoho (human mailboxes). Resend sends from `mail.pantheonsai.com` (SPF/DKIM/DMARC on that subdomain) and receives inbound replies on `in.pantheonsai.com`, so the two never compete for the apex MX.
 
-**Database access from Workers.** Two paths, both through RLS:
-- Browser reads and Realtime use `supabase-js` with the user's JWT (PostgREST and Realtime).
-- Server commands use `postgres.js` through **Hyperdrive** (Cloudflare docs recommend the Supabase *direct* connection string; Supabase's direct connection is IPv6. Verify reachability in the first spike, or fall back to the Supavisor session pooler). Each command opens a transaction that sets `role authenticated` and the request's JWT claims before running module code (`01` §8 command path).
+**Database access: server-only** (ADR-0016, `35` R-071). Supabase API settings expose no schema (empty exposed-schema list), so PostgREST serves nothing. Browsers reach Supabase only for:
+1. **Realtime private channels**, with the user's JWT and the publishable key;
+2. **Storage uploads and downloads through server-issued signed URLs** (TTL 60 s; 300 s for delivery files; 120 s for Restricted tier);
+3. **Supabase Auth's own sign-in endpoints**, driven by 10's flows.
+
+All reads are Server Components; all writes are Server Actions or Route Handlers. They use `postgres.js` through **Hyperdrive** (Cloudflare docs recommend the Supabase *direct* connection string; Supabase's direct connection is IPv6. Verify reachability in the week-1 spike (ADR-0001), or fall back to the Supavisor session pooler). The Workers connect as the login role **`app_server`** (`noinherit`, `nobypassrls`, owns nothing; statement timeouts 15 s / 120 s). Each command opens a transaction in which `db.withActor` (the only code allowed to issue `set local role`, enforced by lint) switches to `authenticated`, `anon`, `writer_<schema>`, `app_system` or `app_retention` and sets the request's JWT claims before running module code (`01` §8 command path), so RLS applies to every server query. Two other login roles exist (R-073): **`migrator`** (owner roles; password in Doppler `prd`/`preview`, used only by the CI migration step) and **`backup_reader`** (`LOGIN`, `BYPASSRLS`, select-only on all schemas; password only in Doppler `backup`; **[verify `BYPASSRLS` on Supabase; fallback: the `postgres` password held in Doppler `backup` only]**). Supabase admin keys are used only inside `AuthAdminPort` and `StorageAdminPort` (ADR-0016).
 
 **Region.** Supabase project in `us-east-1` and Workers Smart Placement near it **[assumption]**: the first labs and the contracting entity are expected to be US-based (D-02). GDPR transfer terms and per-category retention (D-08) are Legal's call; the topology does not change if the region does.
 
-### 3.2 Jobs and events (detail of ADR-0003)
+### 3.2 Jobs and events (detail of ADR-0020, which supersedes ADR-0003)
 
 ```mermaid
 flowchart TB
-  CMD["Module command<br/>in one Postgres transaction"] -->|"INSERT state + DR + outbox row"| OB[("platform.outbox_events<br/>id · aggregate · seq · payload · created_at")]
-  CR["Cron Trigger · every minute"] --> RL["Relay in pantheons-jobs<br/>SELECT ... FOR UPDATE SKIP LOCKED<br/>ordered per aggregate"]
-  RL --> OB
-  RL -->|"send batch"| QE["Queue: domain-events"]
-  QE --> CON["Queue consumer<br/>idempotent via platform.consumer_receipts"]
+  CMD["Module command<br/>in one Postgres transaction"] -->|"INSERT state + DR + outbox row + pending row"| OB[("platform.outbox_events<br/>strictly insert-only<br/>id · aggregate_id · payload · recorded_at")]
+  CMD --> PEND[("platform.outbox_pending<br/>ephemeral work table<br/>event id · recorded_at · lease")]
+  CR["One Cron Trigger · every minute"] --> RL["RelayOutbox in pantheons-jobs<br/>claim pending rows in recorded_at, id order<br/>FOR UPDATE SKIP LOCKED · 60 s lease"]
+  CR --> DSP["DispatchDueJobs<br/>over platform.schedules"]
+  RL --> PEND
+  RL -->|"send event ids only, then delete pending row"| QE["Queue: domain-events"]
+  QE --> CON["DeliverEvent<br/>loads payload from Postgres<br/>ordering guard per aggregate<br/>receipt is first statement of the handler transaction"]
   CON -->|"short work"| API["POST /api/jobs/:job<br/>signed token · system actor"]
   CON -->|"long or multi-step work"| WFL["Workflow instance<br/>step.do · step.sleep · retries"]
+  DSP --> API
+  DSP --> WFL
   WFL --> API
   API --> MOD["Module commands<br/>never raw SQL"]
-  QE -->|"after max retries"| DLQ["Dead-letter queue<br/>alert to Better Stack and Sentry"]
-  RL -->|"marks relayed_at"| OB
+  API --> RUNS[("platform.job_runs")]
+  QE -->|"after maxAttempts, at most 10"| DLQ["Dead-letter queue<br/>MarkConsumerDead · alert · RequestEventReplay"]
 ```
 
-- The relay is the only reader of the outbox. Consumers record the event ID in a per-consumer `platform.consumer_receipts` table, so re-delivery is harmless (`01` §8 event path).
-- Workflows handle anything with waits or many steps: the pay run (A-16), wind-down schedules (A-10), dataset exports, Ledger freezes. A Workflow calls back into the monolith through `/api/jobs/:job`, so all domain logic stays in the Next.js deployable (`01` §7.2).
-- **Pay-run safety (C5).** A Better Stack heartbeat expects the pay-run Workflow to report by 10:00 on pay day. A missed heartbeat pages the founder, and the manual runbook (`33`) still sends the same day.
+- `platform.outbox_events` is strictly insert-only (no `relayed_at` column); the relay works from the ephemeral `platform.outbox_pending` table and sends event ids only, so no personal or tenant data sits in a queue. Events marked `is_urgent` get an after-commit relay nudge (ADR-0020, `35` R-133).
+- Per-aggregate order is enforced at the consumer by the ordering guard, not by the relay. Each consumer's `(consumer, event_id)` receipt in `platform.consumer_receipts` is the first statement of its handler's own transaction, so re-delivery is harmless and "processed" means "effects committed" (`01` §8 event path).
+- **One** Cron Trigger (`* * * * *`) runs `RelayOutbox` and `DispatchDueJobs`; every schedule is a `platform.schedules` row declared in `jobs.ts`, so adding a job needs no Worker redeploy. Runs are recorded in `platform.job_runs` (unique `job_name, idempotency_key, attempt`).
+- Workflows handle anything with waits or many steps: the pay run (A-16), wind-down schedules (A-10), dataset exports, Ledger freezes. A Workflow is named after the job that starts it and calls back into the monolith through `/api/jobs/:job`, so all domain logic stays in the Next.js deployable (`01` §7.2).
+- **Pay-run safety (C5).** Better Stack heartbeat H2 (`pay.prepare_deadline_check`) expects the pay day to be on track, and the composite H3 covers `pay.close_cycle` and the other commitment-critical jobs (ADR-0030). A missed heartbeat pages the founder. If the pay run fails, the founder runs it by hand the same day (RB-01) whenever the database is available; if it is not, the run is late and late-pay compensation applies automatically (C5, D-28). There are no out-of-band payouts at MVP (`35` R-118).
 
 ---
 
@@ -218,8 +237,10 @@ flowchart TB
 | Payments | Stripe test mode + `stripe listen` | Stripe test mode | Stripe live |
 | Analytics / errors | PostHog off; Sentry off | PostHog `environment=preview`; Sentry `environment=preview` | `environment=production` |
 | Access | Developer machine | **Cloudflare Access** (staff and reviewers only); `noindex` | Public hosts; `ops.` behind Access + Supabase MFA |
-| Secrets | `doppler run --config dev` | Doppler `preview` config synced to the preview Worker and GitHub environment | Doppler `prd` config synced to production Workers and the GitHub `production` environment (required reviewer: founder) |
-| Jobs | Workflows and Queues run locally in `wrangler dev`; cron fired by hand | Preview jobs Worker with crons **disabled** (5 crons max on Free, and no duplicate pay runs) | Production crons enabled |
+| Secrets | `doppler run --config dev` | Doppler `preview` config, fetched at run time by the workflow's Doppler service token and pushed to the preview/staging Workers with `wrangler secret bulk` at deploy; no config syncs (ADR-0031, `35` R-151) | Doppler `prd` config, same mechanism (`DOPPLER_TOKEN_PRD` held only by the production workflow). Production deploys are founder-dispatched and the workflow verifies its own gates; no GitHub environment or required reviewer is assumed (GitHub Free private repositories lack them **[verify]**, R-151) |
+| Jobs | Workflows and Queues run locally in `wrangler dev`; cron fired by hand | Preview versions run **no crons**. The staging jobs Worker (`pantheons-jobs-preview`, deployed from `main`) keeps its one cron on, and `SyncSchedules` registers only `environment_scope = 'all'` schedules there; money-moving and external-effect jobs are `environment_scope = 'production'`, so staging exercises event flows without paying anyone or mailing anyone outside the allowlist (`35` R-140) | `pantheons-jobs`: one cron (`* * * * *`), all schedules |
+
+Staging is the merged-`main` deploy of the preview Worker on its own hosts (`staging.`, `staging-app.`, `staging-labs.`, `staging-ops.`), against the same staging project; `33` §4 extends this table with the CI and staging columns. Every schedule is a `platform.schedules` row declared in `jobs.ts`; modules do not declare their own Cron Triggers, and the only schedules outside it are the GitHub Actions workflows `backup.yml` and `restore-drill.yml` (R-140).
 
 The staging project may pause after a week without use. That is acceptable: restore it from the dashboard. Production never relies on a keep-alive (§9).
 
@@ -230,7 +251,7 @@ The staging project may pause after a week without use. That is acceptable: rest
 ```mermaid
 flowchart LR
   subgraph pr["Pull request · GitHub Actions"]
-    A1["Install<br/>pnpm with cache"] --> A2["Lint · typecheck<br/>banned-word lint · secret scan"]
+    A1["Install<br/>pnpm with cache"] --> A2["Lint · typecheck<br/>banned-word lint · gitleaks"]
     A2 --> A3["Unit tests"]
     A3 --> A4["supabase start in CI<br/>apply migrations<br/>RLS linter + RLS tests"]
     A4 --> A5["Integration tests<br/>outbox · ledgers · DR chain"]
@@ -239,13 +260,15 @@ flowchart LR
     A7 --> A8["Playwright smoke<br/>JS-off checks on MVP pages"]
   end
 
-  subgraph main["Merge to main · production pipeline"]
-    B1["Migrations to staging<br/>supabase db push"] --> B2["Smoke on staging"]
-    B2 --> B3{"Founder approval<br/>GitHub environment: production"}
-    B3 --> B4["Nightly-style backup<br/>pg_dump to R2"]
+  subgraph main["Merge to main · main.yml, then deploy-production.yml"]
+    B1["Migrations to staging<br/>as migrator · supabase db push"] --> B2["Deploy and smoke on staging"]
+    B2 --> B3{"Founder dispatches deploy-production<br/>workflow gate: approver · provenance<br/>green build · migration safety · deploy guard"}
+    B3 --> B4["Pre-migration backup<br/>backup.yml to R2 db/predeploy/sha"]
     B4 --> B5["Migrations to prod<br/>expand then contract"]
-    B5 --> B6["wrangler deploy<br/>web + jobs"]
-    B6 --> B7["Post-deploy smoke<br/>Sentry release · Better Stack check"]
+    B5 --> B5a["release_preflight<br/>validate catalogues"]
+    B5a --> B6["wrangler secret bulk · wrangler deploy<br/>web + jobs"]
+    B6 --> B6a["release_sync<br/>failure rolls the Worker back"]
+    B6a --> B7["Post-deploy smoke<br/>Sentry release · Better Stack check"]
   end
 
   A8 -->|"all checks green, review"| B1
@@ -253,10 +276,11 @@ flowchart LR
 ```
 
 Rules:
-- `main` is production (CLAUDE.md). Branch protection requires every PR check.
+- `main` is production (CLAUDE.md). GitHub Free private repositories lack protected branches, environment secrets and required reviewers, and secret scanning **[verify]**, so the workflows enforce their own gates (`33` §5.4, `35` R-151): production deploys are dispatched by the founder; the `gate` job verifies approver, provenance, a green `main` build, migration safety and the deploy guard; `main.yml` fails loudly if a push to `main` did not come from a merged PR with a green `ci.yml`. gitleaks replaces secret scanning; Dependabot stays on. These gate logs are the SOC 2 CC8.1 change-management evidence. Trigger: a second human with write access, or a lab asking for branch-protection evidence → GitHub Pro or Team (row 20).
 - **Migrations are expand-then-contract** so the previous Worker version keeps working after the schema changes, and `wrangler rollback` is always safe. Migrations that touch ledger tables can only add; `UPDATE`/`DELETE` grants on ledgers are never issued (`01` AP3, CLAUDE.md rule 2).
-- **Minute budget:** about 8 minutes per PR run × 150 runs + 6 minutes × 60 deploys ≈ 1,560 of the 2,000 free minutes **[est]**. Levers: path filters (docs-only changes skip tests), `concurrency: cancel-in-progress`, dependency and Playwright browser caching.
-- Sentry source maps upload on deploy; Doppler syncs secrets, so no secret is ever pasted into a workflow file.
+- **Minute budget** (`33` §5.5, `35` R-150): ≈ 1,950 of the 2,000 free minutes before levers, ≈ 1,450 after them **[est]**. Levers are part of the design: path filters (docs-only changes skip tests), `concurrency: cancel-in-progress`, pnpm/turbo/Playwright caching, preview and e2e on demand for PRs, full e2e smoke on every `main` build. `platform.check_quota_usage` alerts at 70% (1,400 minutes). Trigger: > 1,800 minutes two months running, or any month where Actions stop → $10/month spending limit.
+- **Release sync is two-phase** (ADR-0032, `35` R-143): `platform.release_preflight` validates every catalogue against production before the traffic switch and can fail the deploy cleanly; `platform.release_sync` applies after the switch, and a failure there rolls the Worker back.
+- Sentry source maps upload on deploy. Secrets reach CI through one Doppler service token per workflow and reach Workers through `wrangler secret bulk` at deploy (ADR-0031); no secret is ever pasted into a workflow file, and no Doppler config sync is used.
 
 ---
 
@@ -295,19 +319,21 @@ LLM unit costs come from the Opus 5.5 rates in row 29. A CV import is about 6.5k
 | Sentry | 0 | 0 | 0 | 26.00 (Team) |
 | Better Stack | 0 | 0 | 0 | 34.00 (responder, monthly) |
 | Doppler | 0 | 0 | 0 | 8.00 (4th user) |
-| Help Scout | 0 | 0 | 0 | ~75.00 (3 × Standard) |
+| Support desk (built in, ADR-0021; no helpdesk vendor) | 0 | 0 | 0 | 0 |
 | Human mailboxes | 0 (Zoho) | 0 (Zoho) | ~25.20 (Google Workspace × 3, if adopted at first hire **[3P]**) | ~67.20 (× 8) |
 | LiveKit (E-13, v1) | 0 | 0 | 0 | 50.00 (Ship) |
 | Documenso | 0 | 0 | 0 | 40.00 (Teams, annual) |
-| GitHub Actions | 0 | 0 | 0 | ~6.00 (overage) |
+| GitHub Actions | 0 | 0 | 0 | ~6.00 (overage, under the $10 spending limit) |
 | Domain (amortised) | ~0.92 | ~0.92 | ~0.92 | ~0.92 |
-| **Total** | **~$0.92** | **~$49** | **~$150–155** | **~$1,235** |
-| Total without LLM | ~$0.92 | ~$31 | ~$76–81 | ~$680 |
+| **Total** | **~$0.92** | **~$49** | **~$150–155** | **~$1,160** |
+| Total without LLM | ~$0.92 | ~$31 | ~$76–81 | ~$605 |
 
 How to read it:
 - **At public launch (applications open, no SOW signed, no pay run yet): about $6/month**, which is Workers Paid $5 plus the domain. Supabase stays Free with nightly R2 backups until the first signed SOW or pay run.
 - **From the first paid engagement: about $31/month** ($5 + $25 + domain), plus Anthropic usage if the AI-assist features are switched on (~$18 at 100 practitioners).
 - At 10,000 practitioners, **two lines are per-applicant variable costs**: LLM (~$555) and identity checks (~$231). Both scale with applicants, not with revenue. The LLM line falls substantially if the founder moves routes to Sonnet 5.5 or Haiku 5.5 after an eval, or uses Batches (50%) for the asynchronous CV and summary jobs. That is a quality decision, not an infrastructure one.
+
+The 10,000 column dropped by ~$75 when Help Scout was replaced by the built-in support desk (ADR-0021, `35` R-149).
 
 ### 6.3 Payment pass-through costs (not infrastructure; paid from gross margin)
 
@@ -321,7 +347,24 @@ Per practitioner paid **$1,200 in a month in two payouts** (bi-weekly; weekly do
 | Stripe Global Payouts, Philippines (1.00%) | 2 × $1.50 + 1.00% + 1% FX | $27.00 | 2.25% |
 | Wise Business (gap countries) | per-currency fee from 0.23%, plus fixed fee per payment | check per currency | — |
 
+Reference FX rates shown to practitioners (estimates only) come from the ECB daily reference rates (row 36); the provider's actual rate is stored on each payout attempt (`35` R-153).
+
 Plus **1099-NEC**: $2.99 (IRS) + $1.49 (state) per US practitioner per year. Labs paying by ACH: 0.8% capped at $5 per invoice. Cross-border fees are a material margin item for Asia, Africa and LatAm practitioners. Finance should set the payout cadence and minimum payout (D-25, D-29) with this table in hand, and publish the method on M-10 (no "up to").
+
+### 6.4 Free-tier budgets and alerts
+
+Every free quota has a budget, a 70% alert raised by `platform.check_quota_usage` (`26` §7) and a paid trigger recorded in §1 (`35` R-150).
+
+| Service | Free quota | Budgeted use | Alert | Paid trigger (§1 row) |
+|---|---|---|---|---|
+| Better Stack | 10 monitors and heartbeats | 7 (U1–U3, H1–H4; ADR-0030, R-138) | n/a (fixed allocation) | 11th monitor or a lab 24×7 SLA → responder licence (row 17) |
+| Supabase database | 500 MB | Job-run no-op rollup keeps runs small (R-139) | 350 MB | 350 MB is also the Pro trigger (row 5, ADR-0002) |
+| Supabase projects | 2 | staging + prod; restore drills run in a CI-local stack (R-130) | n/a | A third hosted environment → Pro (row 5) |
+| GitHub Actions | 2,000 Linux minutes | ≈ 1,450 after levers (§5, `33` §5.5) | 1,400 minutes | > 1,800 minutes two months running, or any month where Actions stop → $10/month spending limit (row 20) |
+| Doppler | 5 config syncs | 0 (service tokens and `wrangler secret bulk`, ADR-0031, R-151) | n/a | 4th human user (row 19) |
+| Resend | 100/day, 3,000/month (sign-in emails and inbound support mail count) | 22's per-day send budget **[verify daily-cap semantics]** | 70/day; 2,100/month | Any day > 80 sends, a month > 2,400, or sign-in emails > 50/day for 3 days → Pro (row 9) |
+| Cloudflare R2 | 10 GB-month | Dumps + object copies + deletion replay log (R-130) | 7 GB | > 10 GB → $0.015/GB-month (row 8) |
+| Sentry | 1 cron + 1 uptime monitor; 5k errors | Both monitors used as the second alert channel (R-138) | 3,500 errors | > 4k errors/month for two months → Team (row 15) |
 
 ---
 
@@ -333,17 +376,17 @@ Needs: **Card** = payment card required; **Entity** = a registered business (and
 
 | # | Account | Card | Entity | Domain | What to do |
 |---|---|---|---|---|---|
-| 1 | GitHub (private repo, branch protection on `main`) | No | No | No | Enable secret scanning and Dependabot |
-| 2 | Cloudflare (Free plan) | No | No | Yes | Add the zone, move nameservers, optionally transfer the domain to Cloudflare Registrar (at cost). Create R2 bucket `pantheons-backups` (R2 activation may ask for a card even within the free allowance **[assumption]**) |
-| 3 | Zoho Mail Forever Free | No | No | Yes (MX, SPF, DKIM) | Mailboxes: `founder@`; aliases `support@`, `security@` (S-21), `press@`, `privacy@` |
-| 4 | Doppler Developer | No | No | No | Project `pantheons` with configs `dev`, `preview`, `prd` |
-| 5 | Supabase (Free) | No | No | No | Projects `pantheons-staging` and `pantheons-prod` in `us-east-1` **[assumption]**; enable MFA (TOTP); wire custom SMTP to Resend once step 6 is done |
-| 6 | Resend (Free) | No | No | Yes (subdomain `mail.` and `in.`) | Verify domain; DMARC `p=quarantine` after a clean week |
+| 1 | GitHub (private repo, GitHub Free) | No | No | No | Enable Dependabot; add gitleaks to `ci.yml` (secret scanning on private repos is paid **[verify]**); set repository variable `RELEASE_APPROVERS`; workflows enforce their own gates instead of branch protection and environment reviewers (`35` R-151) |
+| 2 | Cloudflare (Free plan) | No | No | Yes | Add the zone, move nameservers, optionally transfer the domain to Cloudflare Registrar (at cost). Create R2 bucket `pantheons-backups` with a 30-day bucket lock **[verify]** for dumps, object copies and the deletion replay log (ADR-0028, `35` R-130) (R2 activation may ask for a card even within the free allowance **[assumption]**) |
+| 3 | Zoho Mail Forever Free | No | No | Yes (MX, SPF, DKIM) | Mailboxes: `founder@`; aliases `security@` (S-21), `press@`, `privacy@`; `support@` is an alias forwarding to the Resend inbound route `support@in.pantheonsai.com` **[verify Zoho Free forwarding]**; fallback: MX for `help.pantheonsai.com` → Resend inbound (ADR-0021, `35` R-149) |
+| 4 | Doppler Developer | No | No | No | Project `pantheons` with configs `dev`, `preview`, `prd`, `backup`; one service token per GitHub workflow (`DOPPLER_TOKEN_PREVIEW`, `DOPPLER_TOKEN_PRD`, `DOPPLER_TOKEN_BACKUP`), zero config syncs (ADR-0031); KEKs `KEK_PII_V1`, `KEK_SECRETS_V1`, each escrowed to the offline `age` identity (ADR-0017) |
+| 5 | Supabase (Free) | No | No | No | Projects `pantheons-staging` and `pantheons-prod` in `us-east-1` **[assumption]**; enable MFA (TOTP); wire custom SMTP to Resend once step 6 is done; set the exposed-schema list to empty (no PostgREST, ADR-0016); create login roles `app_server`, `migrator`, `backup_reader` (`35` R-073) and per-purpose secret keys for `AuthAdminPort` and `StorageAdminPort` **[verify]** |
+| 6 | Resend (Free) | No | No | Yes (subdomain `mail.` and `in.`) | Verify domain; DMARC `p=quarantine` after a clean week; inbound route `support@in.pantheonsai.com` (`target_type = support_inbox`) for the built-in support desk |
 | 7 | Sentry (Developer) | No | No | No | Turn on server-side PII scrubbing; **session replay disabled** |
-| 8 | PostHog Cloud (Free) | No | No | Yes (reverse-proxy subdomain) | Disable session recording and autocapture in the workspace routes; set billing limits |
-| 9 | Better Stack (Free) | No | No | Yes (`status.` CNAME) | Monitors for each host; heartbeat for the pay-run Workflow |
+| 8 | PostHog **EU** Cloud (Free) | No | No | Yes (reverse-proxy subdomain) | Choose the EU region at signup (ADR-0008); disable session recording and autocapture in the workspace routes; do not use its feature flags (ADR-0029); set billing limits |
+| 9 | Better Stack (Free) | No | No | Yes (`status.` CNAME) | Seven monitors per ADR-0030: uptime U1–U3, heartbeats H1 dispatcher, H2 pay day, H3 composite critical schedules, H4 nightly backup **[verify heartbeat periods]** |
 | 10 | Didit (Free) | No | No | No | Sandbox first; confirm biometric retention settings and DPA for D-08/D-43 before live |
-| 11 | Cal.com, Help Scout, Documenso (Free) | No | No | Help Scout forwarding from `support@` | Event types for M-43 scoping calls |
+| 11 | Cal.com, Documenso (Free) | No | No | No | Event types for M-43 scoping calls (no helpdesk account: ADR-0021) |
 | 12 | Cloudflare Zero Trust (Free) | No [3P] | No | Yes | Access application for `ops.` and preview hosts; allow staff emails only |
 
 ### Phase 1: entity and first spend (before public launch)
@@ -364,6 +407,7 @@ Needs: **Card** = payment card required; **Entity** = a registered business (and
 |---|---|---|---|---|---|
 | 20 | Supabase **Pro** ($25/month) on `pantheons-prod` | Yes | No | No | At the first signed SOW or before the first pay run; turn on leaked-password protection; keep the nightly R2 dumps anyway |
 | 21 | Resend **Pro** ($20/month) | Yes | No | No | Before the first wind-down or pay-statement batch exceeding 80/day |
+| 22 | AWS account (free; **v1**, not MVP) | Yes (account verification) | No | No | Only when lab delivery to a lab's own S3 bucket is scheduled: one IAM user allowed only `sts:AssumeRole` with an external id; no AWS spend. MVP delivery is download only (`35` R-154, `21`) |
 
 ---
 
@@ -392,20 +436,23 @@ Ranked by value for this stack and by how realistic approval is. Credits are a b
 | # | Risk | Likelihood / impact | Mitigation |
 |---|---|---|---|
 | R1 | **Supabase Free project pauses** after 1 week of inactivity | Low in production once users exist; certain for staging | **No keep-alive pinger.** Supabase's Terms and Acceptable Use Policy (read 8 Oct 2026) contain no clause that forbids one, but the Terms reserve the right to apply "usage caps, or throttling mechanisms" and to suspend accounts. A keep-alive is an attempt to defeat a stated plan limit, which is the sort of thing fair-use clauses target. Production moves to Pro before money is owed (ADR-0002); staging may pause and is restored by hand |
-| R2 | **No backups on Supabase Free**; ledgers are irreplaceable | Low / catastrophic | Nightly `pg_dump` (custom format, encrypted with an age key held offline) to R2 from day one, 30 daily + 12 monthly copies; monthly restore test into a scratch project (`01` §3.4 RPO ≤ 24 h). Kept after the move to Pro as an off-platform copy |
+| R2 | **No backups on Supabase Free**; ledgers and evidence are irreplaceable; erased data could come back after a restore | Low / catastrophic | ADR-0028 (`35` R-130): GitHub Actions `backup.yml` at 03:17 UTC (Workers cannot run `pg_dump`) and before every production migration: `pg_dump -Fc` of the whole database plus a role dump as `backup_reader`, and incremental per-object copies of the seven non-rebuildable buckets (`evidence`, `statements`, `tax-forms`, `record-documents`, `certificates`, `diligence`, `cv-documents`); `age`-encrypted to two recipients (the founder's offline identity and a drill key in Doppler `backup`); R2 `pantheons-backups/` with a 30-day bucket lock **[verify]**; 30 daily + 12 monthly copies. A deletion replay log (400 days) is replayed before any restore or drill reopens. Monthly unattended restore drill into a local Supabase stack inside the runner (no third project), quarterly founder drill with the offline identity (`01` §3.4 RPO ≤ 24 h). Kept after the move to Pro as an off-platform copy |
 | R3 | **Workers Free CPU cap (10 ms)** breaks SSR | High / medium | Workers Paid ($5) at launch; preview runs on Paid too, since Paid is account-wide |
 | R4 | **OpenNext gap** (Node middleware unsupported; adapter community-maintained) | Medium / medium | Edge middleware only; week-1 spike deploys a skeleton with auth, Server Actions, ISR and `after()`; exit path to Vercel Pro ($20/month) needs no code changes beyond the adapter (ADR-0001) |
-| R5 | **Resend 100/day cap** drops a batch of notices | Medium / high (C2/C5 notices are commitments) | Communications module queues sends with a per-day budget and alerts at 70; Resend Pro before the first engagement with > 60 practitioners |
+| R5 | **Resend 100/day cap** drops a batch of notices; sign-in emails and inbound support mail share the cap | Medium / high (C2/C5 notices are commitments) | Communications module queues sends with a per-day budget (per email per UTC day **[verify]**) and alerts at 70; Resend Pro before the first engagement with > 60 practitioners, or when sign-in emails exceed 50/day for 3 days (§6.4) |
 | R6 | **Vendor changes a free tier** (Didit, PostHog, Better Stack, Doppler) | Medium / low–medium | Every vendor sits behind a port (`01` AP10); runner-ups in §1 are pre-chosen; quotas are metered and alert at 70% |
 | R7 | **Concentration on Cloudflare** (DNS, hosting, jobs, R2, Access) | Low / high | Portable building blocks: Next.js, a Postgres outbox, S3-compatible R2, standard cron. Documented exit: Vercel Pro + Inngest + S3. Domain registrar lock and Cloudflare account 2FA with hardware key |
 | R8 | **Payout gaps in Stripe's country list** | High for Africa and South Asia / medium | Rail table per country is data (K5); Wise Business gap rail; M-13 shows the rail and fees per country from that table |
 | R9 | **Money transmission and tax exposure** | Low / high | We pay our own contractors from our own account (not holding third-party funds). W-8BEN collection, 1042-S and treaty questions go to Legal/Finance (D-29) before the first non-US payout |
 | R10 | **Free plans lack DPAs or retention controls** needed for C15 / D-08 | Medium / medium | D-43 vendor review before go-live: DPA, subprocessor list, retention and no-training terms for Supabase, Resend, Didit, Anthropic, PostHog, Sentry, LiveKit; S-18 lists each one |
 | R11 | **Analytics drift into surveillance** (C9) | Low / high | PostHog replay off at project level, autocapture off on `/w/*`, no keystroke or input capture; CSP blocks third-party scripts; quarterly check in A-27 |
-| R12 | **Single-user free plans** (Sentry Developer, Zoho 5 users, Help Scout 5 users) | Certain on first hire / low | Triggers in §1 rows 10, 11 and 15; the cost is already in §6 |
+| R12 | **Single-user free plans** (Sentry Developer, Zoho 5 users, GitHub Free gates) | Certain on first hire / low | Triggers in §1 rows 11, 15 and 20; the cost is already in §6. No helpdesk seats exist: the support desk is built in (ADR-0021) |
 | R13 | **Credit expiry** creates a surprise bill | Medium / low | Calendar reminder 30 days before each expiry; billing limits wherever offered (PostHog, Anthropic, Cloudflare notifications) |
 | R14 | **Cloudflare pricing changes** (Workers Logs on 1 Dec 2026; Workflows step billing since 10 Aug 2026) | Certain / low | Re-check in December; Workflows usage stays far below the 500k included steps at all four sizes in §6 |
-| R15 | **Hyperdrive to Supabase over IPv6** may not connect | Medium / medium | Spike in week 1; fallback is the Supavisor session pooler (IPv4) or Supabase's IPv4 add-on (price not checked) |
+| R15 | **Hyperdrive to Supabase over IPv6** may not connect | Medium / medium | Spike in week 1 (ADR-0001 spike checklist, `35` R-157); fallback is the Supavisor session pooler (IPv4) or Supabase's IPv4 add-on (price not checked) |
+| R16 | **GitHub Actions minutes run out**, stopping CI and the backup workflow | Medium / high (backups) | Levers keep use ≈ 1,450 minutes (§5); 70% alert; $10/month spending limit at the §1 row 20 trigger; `backup.yml` has a fallback (`33` §10.2) |
+| R17 | **Supabase Free database reaches 500 MB** (job-run history, outbox) | Medium / medium | No-op runs of short-cadence jobs are rolled into `platform.job_run_daily_counts` after 7 days (R-139); `platform.check_quota_usage` alerts at 350 MB, which is the Pro trigger |
+| R18 | **Unverified vendor assumptions** (items marked **[verify]**) | Medium / medium | One week-1 spike checklist in ADR-0001 (`35` R-157): Hyperdrive to Supabase (IPv6), `realtime.send()`, per-purpose Supabase secret keys, `BYPASSRLS` role creation, R2 bucket lock, `pgaudit`, Zoho Free forwarding, Resend daily-cap semantics, Browser Rendering quota, Sentry SDK on OpenNext, Workers preview aliases, GitHub Free private-repo features, Better Stack heartbeat periods; each outcome is written back into this document |
 
 ---
 
@@ -474,19 +521,21 @@ Short matrices for the choices in §1. Prices are monthly unless stated.
 
 | Need | Chosen | Alternatives checked |
 |---|---|---|
-| Product analytics + flags | PostHog Free (1 M events, 1 project) | Cloudflare Web Analytics (marketing only, cookieless, free) |
+| Product analytics | PostHog EU Cloud Free (1 M events, 1 project), analytics only (ADR-0008) | Cloudflare Web Analytics (marketing only, cookieless, free) |
+| Feature flags | `platform.feature_flags` (server-evaluated, versioned, audited; ADR-0029) | PostHog flags (rejected: third-party dependency on kill switches, consent question) |
 | Errors | Sentry Developer (1 user, 5k errors) | Better Stack Free (100k exceptions); Sentry Team $26 |
-| Uptime + status | Better Stack Free (10 monitors, 1 page) | OpenStatus Hobby (1 monitor, 10 min); OpenStatus Starter $30 |
+| Uptime + status | Better Stack Free (10 monitors, 1 page; 7 allocated, ADR-0030) | OpenStatus Hobby (1 monitor, 10 min); OpenStatus Starter $30 |
 | Logs | Workers Logs + Supabase logs | Axiom Personal (30-day retention); Better Stack (3 GB, 3 days) |
 
 ### 10.8 Secrets, CI
 
 | Need | Chosen | Alternatives checked |
 |---|---|---|
-| Secrets | Doppler Developer (3 users free, machine identities free) | Infisical Free (5 identities total); GitHub Environments only (write-only, no local sync) |
+| Secrets | Doppler Developer (3 users free, machine identities free; service tokens, zero config syncs, ADR-0031) | Infisical Free (5 identities total); GitHub Environments only (write-only, no local sync; not available on Free private repos **[verify]**) |
+| Key management | Doppler-held KEKs with WebCrypto envelope encryption (ADR-0017) | AWS KMS (paid trigger: HSM-backed keys required by a lab or SOC 2 control) |
 | CI | GitHub Actions (2,000 min) | Self-hosted runner (free minutes, but our machine has to run it) |
 
-### 10.9 E-signature, scheduling, CMS, search, video, email domain, helpdesk
+### 10.9 E-signature, scheduling, CMS, search, video, email domain, helpdesk, PDF
 
 | Need | Chosen | Alternatives checked |
 |---|---|---|
@@ -496,32 +545,52 @@ Short matrices for the choices in §1. Prices are monthly unless stated.
 | Search | Postgres FTS | Meilisearch Cloud ($20+ after trial); Typesense Cloud (no permanent free tier found) |
 | Video | LiveKit Build (5,000 min) | Daily (not checked); Jitsi |
 | Domain mail | Zoho Mail Free | Google Workspace $7–8.40 **[3P]**; Cloudflare Email Routing (forwarding only; cannot share the apex MX with a mailbox host) |
-| Helpdesk | Help Scout Free | Chatwoot Free (2 agents, 500 conversations); Freshdesk (paid tiers from $19/agent annual; free tier not confirmed); Zoho Desk (trial) |
+| Helpdesk | Built-in support desk (ADR-0021) with a static Resend inbound route | Help Scout Free (dropped: no API or webhooks on Free **[3P]**); Chatwoot Free (2 agents, 500 conversations; v1 live-chat runner-up); Freshdesk (paid tiers from $19/agent annual; free tier not confirmed); Zoho Desk (trial) |
+| PDF rendering | Cloudflare Browser Rendering behind `PdfRenderer` (row 35) | `pdf-lib` (fallback adapter for tabular documents) |
 
 ---
 
 ## 11. ADR-worthy decisions
 
-Written now (`docs/decisions/`):
+ADR numbers are fixed by `35` §10 (R-156): ADR-0006, 0009, 0012, 0013, 0014 and 0015 stay reserved for the topics below; ADR-0007, 0008, 0010 and 0011 are written on this document's topics; ADR-0016 to 0019 carry `30`'s topics; ADR-0020 onward are new; `33`'s seven are ADR-0026 to 0032.
+
+Written (`docs/decisions/`):
 
 | ADR | Decision |
 |---|---|
-| ADR-0001 | Host the Next.js app on Cloudflare Workers via OpenNext (Workers Paid from launch), not Vercel |
-| ADR-0002 | Supabase tier plan: Free until the first pay run, Pro before money is owed; nightly off-platform backups to R2; no keep-alive |
-| ADR-0003 | Background jobs: Postgres transactional outbox relayed by Cloudflare Cron into Queues and Workflows |
+| ADR-0001 | Host the Next.js app on Cloudflare Workers via OpenNext (Workers Paid from launch), not Vercel; holds the week-1 spike checklist (R-157) |
+| ADR-0002 | Supabase tier plan: Free until the first pay run, Pro before money is owed; no keep-alive. Decision 4 (backups) superseded by ADR-0028 |
+| ADR-0003 | Background jobs: Postgres transactional outbox relayed by Cloudflare Cron into Queues and Workflows. **Superseded by ADR-0020** |
 | ADR-0004 | Practitioner payouts: Stripe Connect + Stripe Global Payouts + Wise as gap rail; W-8BEN in-app, 1099 via Stripe |
-| ADR-0005 | Identity verification: Didit behind a vendor-neutral port; Persona as fallback |
+| ADR-0005 | Identity verification: Didit behind a vendor-neutral port; Persona as fallback. Amended by ADR-0025 |
+| ADR-0007 | Object storage split (Supabase Storage for private RLS objects, R2 for backups, exports, ISR cache and public assets) and the bucket catalogue |
+| ADR-0008 | Analytics, consent and PostHog region: PostHog EU Cloud without replay, consent-gated in the app; Cloudflare Web Analytics for marketing (D-22, C9) |
+| ADR-0010 | Secrets: Doppler as the source of truth, one secret per purpose |
+| ADR-0011 | Ops console access: Cloudflare Access + Supabase MFA and step-up (deviation from OI-3's Google Workspace OAuth until the first hire) |
+| ADR-0016 | Database access model (server-only), login roles and Supabase admin keys |
+| ADR-0017 | Application-layer encryption and key management without a cloud KMS |
+| ADR-0018 | One Ed25519 signing-key registry for Record and artifacts |
+| ADR-0019 | Incident and personal-data breach notification model |
+| ADR-0020 | Outbox, relay, jobs and run records (supersedes ADR-0003) |
+| ADR-0021 | Built-in support desk; no third-party helpdesk at MVP |
+| ADR-0022 | Event registry and consumer contract |
+| ADR-0023 | Retention catalogue, erasure orchestration and legal holds |
+| ADR-0024 | Amendments to the conventions and domain model (integration round 1) |
+| ADR-0025 | Identity verification data minimisation (amends ADR-0005) |
+| ADR-0026 | Monorepo and module packages |
+| ADR-0027 | Test IDs as commitment evidence |
+| ADR-0028 | Backups, restore drills and deletion replay (supersedes ADR-0002 decision 4) |
+| ADR-0029 | Feature flags live in Platform only |
+| ADR-0030 | Monitoring allocation on free plans |
+| ADR-0031 | Secrets delivery without Doppler config syncs |
+| ADR-0032 | Release process |
 
-Proposed next (write when the work starts):
+Reserved (write when the work starts):
 
 | Proposed ADR | Decision to record | Trigger to write it |
 |---|---|---|
 | ADR-0006 | In-house typed e-signature for practitioner documents; Documenso for lab documents (answers E-18 open question, D-43) | Before E-17/E-18 build |
-| ADR-0007 | Object storage split: Supabase Storage for private RLS objects, R2 for backups, exports, ISR cache and public assets | Before the first upload feature |
-| ADR-0008 | Analytics policy: PostHog without replay, cookieless or consent-gated, reverse-proxied; Cloudflare Web Analytics for marketing (D-22, C9) | Before analytics code lands |
 | ADR-0009 | Email domains: Zoho on the apex MX; Resend on `mail.` and `in.`; DMARC policy | At DNS setup |
-| ADR-0010 | Secrets: Doppler as source of truth, synced to Cloudflare and GitHub | At repository bootstrap |
-| ADR-0011 | Ops console access: Cloudflare Access + Supabase MFA (deviation from OI-3's Google Workspace OAuth until the first hire) | Before A-pages ship |
 | ADR-0012 | LLM use: Anthropic API, labelled AI assist only, no-training terms, per-route model choice by eval (C8, C15) | Before E-02 CV import |
 | ADR-0013 | DR chain anchoring with FreeTSA + OpenTimestamps | With the `standing.verify_chain` job |
 | ADR-0014 | Search on Postgres FTS; Meilisearch trigger | When M-04 filters are built |
