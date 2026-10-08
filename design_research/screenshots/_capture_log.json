@@ -1,0 +1,2774 @@
+[
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/ar",
+  "url": "https://alignerr.com/ar",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/ar",
+  "url": "https://alignerr.com/ar",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/ar/about",
+  "url": "https://alignerr.com/ar/about",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/ar/jobs",
+  "url": "https://alignerr.com/ar/jobs",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/ar/faqs",
+  "url": "https://alignerr.com/ar/faqs",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/ar/privacy",
+  "url": "https://alignerr.com/ar/privacy",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/ar/process",
+  "url": "https://alignerr.com/ar/process",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/ar/rules",
+  "url": "https://alignerr.com/ar/rules",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/de",
+  "url": "https://alignerr.com/de",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/ar/stories",
+  "url": "https://alignerr.com/ar/stories",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/de",
+  "url": "https://alignerr.com/de",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/de/about",
+  "url": "https://alignerr.com/de/about",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/de/faqs",
+  "url": "https://alignerr.com/de/faqs",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/de/privacy",
+  "url": "https://alignerr.com/de/privacy",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/de/jobs",
+  "url": "https://alignerr.com/de/jobs",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/de/process",
+  "url": "https://alignerr.com/de/process",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/de/rules",
+  "url": "https://alignerr.com/de/rules",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/en",
+  "url": "https://alignerr.com/en",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/en",
+  "url": "https://alignerr.com/en",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/de/stories",
+  "url": "https://alignerr.com/de/stories",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/en/about",
+  "url": "https://alignerr.com/en/about",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/en/faqs",
+  "url": "https://alignerr.com/en/faqs",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/en/process",
+  "url": "https://alignerr.com/en/process",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/en/jobs",
+  "url": "https://alignerr.com/en/jobs",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/en/privacy",
+  "url": "https://alignerr.com/en/privacy",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/en/stories",
+  "url": "https://alignerr.com/en/stories",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/en/rules",
+  "url": "https://alignerr.com/en/rules",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/es",
+  "url": "https://alignerr.com/es",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/es",
+  "url": "https://alignerr.com/es",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/es/about",
+  "url": "https://alignerr.com/es/about",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/es/faqs",
+  "url": "https://alignerr.com/es/faqs",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/es/jobs",
+  "url": "https://alignerr.com/es/jobs",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/es/process",
+  "url": "https://alignerr.com/es/process",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/es/privacy",
+  "url": "https://alignerr.com/es/privacy",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/it",
+  "url": "https://alignerr.com/it",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/es/stories",
+  "url": "https://alignerr.com/es/stories",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/es/rules",
+  "url": "https://alignerr.com/es/rules",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/it/about",
+  "url": "https://alignerr.com/it/about",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/it/faqs",
+  "url": "https://alignerr.com/it/faqs",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/it",
+  "url": "https://alignerr.com/it",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/it/privacy",
+  "url": "https://alignerr.com/it/privacy",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/it/jobs",
+  "url": "https://alignerr.com/it/jobs",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/it/process",
+  "url": "https://alignerr.com/it/process",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/it/rules",
+  "url": "https://alignerr.com/it/rules",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/it/stories",
+  "url": "https://alignerr.com/it/stories",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/ja",
+  "url": "https://alignerr.com/ja",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/ja",
+  "url": "https://alignerr.com/ja",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/ja/jobs",
+  "url": "https://alignerr.com/ja/jobs",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/ja/privacy",
+  "url": "https://alignerr.com/ja/privacy",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/ja/about",
+  "url": "https://alignerr.com/ja/about",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/ja/faqs",
+  "url": "https://alignerr.com/ja/faqs",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/ja/process",
+  "url": "https://alignerr.com/ja/process",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/ja/stories",
+  "url": "https://alignerr.com/ja/stories",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/ja/rules",
+  "url": "https://alignerr.com/ja/rules",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/zh",
+  "url": "https://alignerr.com/zh",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/zh",
+  "url": "https://alignerr.com/zh",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/zh/about",
+  "url": "https://alignerr.com/zh/about",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/zh/faqs",
+  "url": "https://alignerr.com/zh/faqs",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/zh/privacy",
+  "url": "https://alignerr.com/zh/privacy",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/zh/jobs",
+  "url": "https://alignerr.com/zh/jobs",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/zh/rules",
+  "url": "https://alignerr.com/zh/rules",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/zh/process",
+  "url": "https://alignerr.com/zh/process",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "alignerr.com/zh/stories",
+  "url": "https://alignerr.com/zh/stories",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com",
+  "url": "https://labelbox.com/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com",
+  "url": "https://labelbox.com/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com/ai-glossary",
+  "url": "https://labelbox.com/ai-glossary//",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com/ai-glossary",
+  "url": "https://labelbox.com/ai-glossary//",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com/blog",
+  "url": "https://labelbox.com/blog//",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com/blog",
+  "url": "https://labelbox.com/blog//",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com/company/*",
+  "url": "https://labelbox.com/company/about/",
+  "group_size": 5,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com/company/*",
+  "url": "https://labelbox.com/company/careers/",
+  "group_size": 5,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com/company/*",
+  "url": "https://labelbox.com/company/jobs/",
+  "group_size": 5,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com/company/*",
+  "url": "https://labelbox.com/company/security/",
+  "group_size": 5,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com/company/*",
+  "url": "https://labelbox.com/company/press/",
+  "group_size": 5,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com/customers",
+  "url": "https://labelbox.com/customers//",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com/customers",
+  "url": "https://labelbox.com/customers//",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com/education",
+  "url": "https://labelbox.com/education/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com/generate",
+  "url": "https://labelbox.com/generate/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com/education",
+  "url": "https://labelbox.com/education/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com/generate",
+  "url": "https://labelbox.com/generate/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com/guides",
+  "url": "https://labelbox.com/guides//",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com/leaderboards",
+  "url": "https://labelbox.com/leaderboards//",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com/leaderboards",
+  "url": "https://labelbox.com/leaderboards//",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com/guides",
+  "url": "https://labelbox.com/guides//",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com/products/*",
+  "url": "https://labelbox.com/products/alignerr//",
+  "group_size": 4,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com/products/*",
+  "url": "https://labelbox.com/products/horizon//",
+  "group_size": 4,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com/products/*",
+  "url": "https://labelbox.com/products/recursion//",
+  "group_size": 4,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com/recorded-demo",
+  "url": "https://labelbox.com/recorded-demo/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com/products/*",
+  "url": "https://labelbox.com/products/terra//",
+  "group_size": 4,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com/recorded-demo",
+  "url": "https://labelbox.com/recorded-demo/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com/rl-data/rubrics",
+  "url": "https://labelbox.com/rl-data/rubrics/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com/rl-data/environments",
+  "url": "https://labelbox.com/rl-data/environments/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com/sales",
+  "url": "https://labelbox.com/sales/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/about",
+  "url": "https://joinhandshake.com/about/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/about",
+  "url": "https://joinhandshake.com/about/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "alignerr",
+  "template": "labelbox.com/sales",
+  "url": "https://labelbox.com/sales/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/ai",
+  "url": "https://joinhandshake.com/ai/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/ai/data-partnerships/*",
+  "url": "https://joinhandshake.com/ai/data-partnerships/license/",
+  "group_size": 2,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/ai/data-partnerships",
+  "url": "https://joinhandshake.com/ai/data-partnerships/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/ai",
+  "url": "https://joinhandshake.com/ai/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/ai/data-partnerships/*",
+  "url": "https://joinhandshake.com/ai/data-partnerships/referral/",
+  "group_size": 2,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/ai/datagallery",
+  "url": "https://joinhandshake.com/ai/datagallery/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/ai/faq",
+  "url": "https://joinhandshake.com/ai/faq/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/ai/enterprise",
+  "url": "https://joinhandshake.com/ai/enterprise/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/ai/opportunities/*",
+  "url": "https://joinhandshake.com/ai/opportunities/2d-design-expert/",
+  "group_size": 231,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/ai/opportunities",
+  "url": "https://joinhandshake.com/ai/opportunities/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/ai/fellow-stories",
+  "url": "https://joinhandshake.com/ai/fellow-stories/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/ai/opportunities/*",
+  "url": "https://joinhandshake.com/ai/opportunities/cad-tool-expert/",
+  "group_size": 231,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/ai/opportunities/*",
+  "url": "https://joinhandshake.com/ai/opportunities/digital-illustrator/",
+  "group_size": 231,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/ai/opportunities/*",
+  "url": "https://joinhandshake.com/ai/opportunities/fpa-analyst/",
+  "group_size": 231,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/ai/opportunities/*",
+  "url": "https://joinhandshake.com/ai/opportunities/private-detectives-ai-trainer/",
+  "group_size": 231,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/ai/opportunities/*",
+  "url": "https://joinhandshake.com/ai/opportunities/music-expert-ai-trainer-(master-s)/",
+  "group_size": 231,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/ai/opportunities/*",
+  "url": "https://joinhandshake.com/ai/opportunities/retail-marketing-manager/",
+  "group_size": 231,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/ai/opportunities/*",
+  "url": "https://joinhandshake.com/ai/opportunities/learning-development-expert/",
+  "group_size": 231,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/ai/referral",
+  "url": "https://joinhandshake.com/ai/referral/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/blog/*",
+  "url": "https://joinhandshake.com/blog/employers/pnnl-ai-sourcing-specialized-talent/",
+  "group_size": 67,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/blog/*",
+  "url": "https://joinhandshake.com/blog/career-centers/ai-skills-studio-office-hours-september-2026/",
+  "group_size": 67,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/blog/*",
+  "url": "https://joinhandshake.com/blog/network-trends/foundation-of-trustworthy-ai/",
+  "group_size": 67,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/blog/*",
+  "url": "https://joinhandshake.com/blog/network-trends/handshakes-third-annual-campus-to-career-report/",
+  "group_size": 67,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/blog/*",
+  "url": "https://joinhandshake.com/blog/network-trends/college-students-need-mentors-alumni-can-help/",
+  "group_size": 67,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/blog/*",
+  "url": "https://joinhandshake.com/blog/network-trends/is-college-worth-it/",
+  "group_size": 67,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/blog/*",
+  "url": "https://joinhandshake.com/blog/network-trends/trends-in-resources-gen-z-uses-for-job-hunting/",
+  "group_size": 67,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/blog/*",
+  "url": "https://joinhandshake.com/blog/our-team/my-journey-to-handshake-ai-jonathan-quartin/",
+  "group_size": 67,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/employers/resources/codex-creator-challenge-ai-showcase",
+  "url": "https://joinhandshake.com/employers/resources/codex-creator-challenge-ai-showcase/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/careers",
+  "url": "https://joinhandshake.com/careers/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/careers",
+  "url": "https://joinhandshake.com/careers/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/employers/resources/advancing-learning-expanding-opportunity-ai-and-early-talent",
+  "url": "https://joinhandshake.com/employers/resources/advancing-learning-expanding-opportunity-ai-and-early-talent/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/employers/resources/early-talent-in-the-ai-economy",
+  "url": "https://joinhandshake.com/employers/resources/early-talent-in-the-ai-economy/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/employers/resources/from-uncertainty-to-advantage-how-todays-leaders-navigate-the-ai-shift",
+  "url": "https://joinhandshake.com/employers/resources/from-uncertainty-to-advantage-how-todays-leaders-navigate-the-ai-shift/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/employers/resources/gen-zs-ai-advantage-building-skill-ready-pathways-for-early-talent",
+  "url": "https://joinhandshake.com/employers/resources/gen-zs-ai-advantage-building-skill-ready-pathways-for-early-talent/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/employers/resources/insider-look-handshakes-ai-driven-employer-roadmap",
+  "url": "https://joinhandshake.com/employers/resources/insider-look-handshakes-ai-driven-employer-roadmap/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/employers/resources/insider-look-handshakes-career-services-roadmap-for-the-ai-era",
+  "url": "https://joinhandshake.com/employers/resources/insider-look-handshakes-career-services-roadmap-for-the-ai-era/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/employers/resources/student-ai-spotlight",
+  "url": "https://joinhandshake.com/employers/resources/student-ai-spotlight/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/employers/resources/watch-now-gen-z-and-ai-s-impact-on-recruiting",
+  "url": "https://joinhandshake.com/employers/resources/watch-now-gen-z-and-ai-s-impact-on-recruiting/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/learn/*",
+  "url": "https://joinhandshake.com/learn/careers/ai-for-marketing/",
+  "group_size": 9,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/employers/resources/the-early-talent-paradox-will-ai-disrupt-or-amplify-entry-level-careers",
+  "url": "https://joinhandshake.com/employers/resources/the-early-talent-paradox-will-ai-disrupt-or-amplify-entry-level-careers/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/employers/resources/unfiltered-how-gen-z-is-rewriting-the-rules-of-work-with-a-little-help-from-ai",
+  "url": "https://joinhandshake.com/employers/resources/unfiltered-how-gen-z-is-rewriting-the-rules-of-work-with-a-little-help-from-ai/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/learn/*",
+  "url": "https://joinhandshake.com/learn/careers/ai-for-teaching/",
+  "group_size": 9,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/employers/resources/watch-now-episode-2-gen-z-and-ai-s-impact-on-recruiting",
+  "url": "https://joinhandshake.com/employers/resources/watch-now-episode-2-gen-z-and-ai-s-impact-on-recruiting/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/learn/*",
+  "url": "https://joinhandshake.com/learn/careers/ai-in-sales/",
+  "group_size": 9,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/learn/*",
+  "url": "https://joinhandshake.com/learn/how-evals-improve-ai-models-b23f255c/",
+  "group_size": 9,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/learn/*",
+  "url": "https://joinhandshake.com/learn/teach-ai-to-write-in-your-voice-517b1ea8/",
+  "group_size": 9,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/learn/*",
+  "url": "https://joinhandshake.com/learn/create-custom-images-and-videos-with-ai-29cd7564/",
+  "group_size": 9,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/learn/*",
+  "url": "https://joinhandshake.com/learn/topics/ai-assistants/",
+  "group_size": 9,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/learn/*",
+  "url": "https://joinhandshake.com/learn/topics/ai-for-data-analysis/",
+  "group_size": 9,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/legal/research",
+  "url": "https://joinhandshake.com/legal/research/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/network-trends/*",
+  "url": "https://joinhandshake.com/network-trends/2023-forges-ahead/",
+  "group_size": 12,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/network-trends/*",
+  "url": "https://joinhandshake.com/network-trends/class-of-2025-career-outlook-report/",
+  "group_size": 12,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/network-trends/*",
+  "url": "https://joinhandshake.com/network-trends/class-of-2024-graduation/",
+  "group_size": 12,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/network-trends/*",
+  "url": "https://joinhandshake.com/network-trends/class-of-2025-graduation/",
+  "group_size": 12,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/network-trends/*",
+  "url": "https://joinhandshake.com/network-trends/class-of-2026-outlook/",
+  "group_size": 12,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/network-trends/*",
+  "url": "https://joinhandshake.com/network-trends/events/",
+  "group_size": 12,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/network-trends/*",
+  "url": "https://joinhandshake.com/network-trends/gen-z-hiring-trends/",
+  "group_size": 12,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/network-trends/*",
+  "url": "https://joinhandshake.com/network-trends/gen-z-career-goals-ai-economy/",
+  "group_size": 12,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/newsroom",
+  "url": "https://joinhandshake.com/newsroom/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/newsroom",
+  "url": "https://joinhandshake.com/newsroom/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/newsroom/press",
+  "url": "https://joinhandshake.com/newsroom/press/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/research/*",
+  "url": "https://joinhandshake.com/research/ai/deepswe-reward-hacking/",
+  "group_size": 12,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/research/*",
+  "url": "https://joinhandshake.com/research/ai/",
+  "group_size": 12,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/research/*",
+  "url": "https://joinhandshake.com/research/ai/gandalf-the-grader/",
+  "group_size": 12,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/research/*",
+  "url": "https://joinhandshake.com/research/benchmarks/",
+  "group_size": 12,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/research/*",
+  "url": "https://joinhandshake.com/research/benchmarks/articles/atlas-finance-evaluating-ai-agents-inside-a-bank/",
+  "group_size": 12,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/research/*",
+  "url": "https://joinhandshake.com/research/benchmarks/studentbench/",
+  "group_size": 12,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/research/*",
+  "url": "https://joinhandshake.com/research/benchmarks/carebench/",
+  "group_size": 12,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "handshake",
+  "template": "joinhandshake.com/research/*",
+  "url": "https://joinhandshake.com/research/benchmarks/bankertool-bench/",
+  "group_size": 12,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com",
+  "url": "https://work.mercor.com",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/action-confirm",
+  "url": "https://work.mercor.com/action-confirm",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com",
+  "url": "https://work.mercor.com",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/account/delete",
+  "url": "https://work.mercor.com/account/delete",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/arena",
+  "url": "https://work.mercor.com/arena",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/action-confirm",
+  "url": "https://work.mercor.com/action-confirm",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/arena",
+  "url": "https://work.mercor.com/arena",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/arena/leaderboard",
+  "url": "https://work.mercor.com/arena/leaderboard",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/explore",
+  "url": "https://work.mercor.com/explore",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/auth/linkedin/verify",
+  "url": "https://work.mercor.com/auth/linkedin/verify",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/get-app",
+  "url": "https://work.mercor.com/get-app",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/explore",
+  "url": "https://work.mercor.com/explore",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/get-app",
+  "url": "https://work.mercor.com/get-app",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/jobs/*",
+  "url": "https://work.mercor.com/jobs/list_AAABl9JyG7KVgJVmjv9Dioxa/expert-senior-swe",
+  "group_size": 297,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/jobs/*",
+  "url": "https://work.mercor.com/jobs/list_AAABn8oFAwRyb1dh995LHLBV/senior-software-engineer-full-stack-python-java-rust-c-c",
+  "group_size": 297,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/jobs/*",
+  "url": "https://work.mercor.com/jobs/list_AAABn_cBCuQM7WBSR_BNoqrS/preclinical-r-d-expert-adc-bispecifics",
+  "group_size": 297,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/jobs/*",
+  "url": "https://work.mercor.com/jobs/list_AAABoBt9Gyyhs3BhJitBYYIf/business-sales-operations-domain-expert",
+  "group_size": 297,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/jobs/*",
+  "url": "https://work.mercor.com/jobs/list_AAABoGooH80BbOEfTJlNVYkp/bilingual-turkish-generalist-expert-ai-safety",
+  "group_size": 297,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/learn",
+  "url": "https://work.mercor.com/learn",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/jobs/*",
+  "url": "https://work.mercor.com/jobs/list_AAABoKFxrfgCCKpkF81C8rGq/public-defenders-paid-research-study",
+  "group_size": 297,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/jobs/*",
+  "url": "https://work.mercor.com/jobs/list_AAABoLisIUHmi29LQupO77BO/rn-annotators",
+  "group_size": 297,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/jobs/*",
+  "url": "https://work.mercor.com/jobs/list_AAABoKMhfQur1DCRx9tAD7Jq/investment-banking-expert",
+  "group_size": 297,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/learn",
+  "url": "https://work.mercor.com/learn",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/login",
+  "url": "https://work.mercor.com/login",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/maven",
+  "url": "https://work.mercor.com/maven",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/maven",
+  "url": "https://work.mercor.com/maven",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/login",
+  "url": "https://work.mercor.com/login",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/refer",
+  "url": "https://work.mercor.com/refer",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/m/finishSignIn",
+  "url": "https://work.mercor.com/m/finishSignIn",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/refer",
+  "url": "https://work.mercor.com/refer",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/refer/connections",
+  "url": "https://work.mercor.com/refer/connections",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/shortlist-confirm",
+  "url": "https://work.mercor.com/shortlist-confirm",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/verify-ip",
+  "url": "https://work.mercor.com/verify-ip",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/shortlist-confirm",
+  "url": "https://work.mercor.com/shortlist-confirm",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "work.mercor.com/verify-ip",
+  "url": "https://work.mercor.com/verify-ip",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com",
+  "url": "https://www.mercor.com/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/apex",
+  "url": "https://www.mercor.com/apex/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com",
+  "url": "https://www.mercor.com/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/apex",
+  "url": "https://www.mercor.com/apex/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/apex/*",
+  "url": "https://www.mercor.com/apex/ace-leaderboard/diy/",
+  "group_size": 104,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/apex/*",
+  "url": "https://www.mercor.com/apex/apex-v1-leaderboard/",
+  "group_size": 104,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/apex/*",
+  "url": "https://www.mercor.com/apex/news/subscribe/",
+  "group_size": 104,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/apex/*",
+  "url": "https://www.mercor.com/apex/mercor-extended/ots-held-out-hle-leaderboard/",
+  "group_size": 104,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/apex/*",
+  "url": "https://www.mercor.com/apex/oss-benchmarks/oss-aa-lcr-leaderboard/sample-task/",
+  "group_size": 104,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/apex/*",
+  "url": "https://www.mercor.com/apex/oss-benchmarks/oss-deepresearch-bench-ii-leaderboard/",
+  "group_size": 104,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/apex/*",
+  "url": "https://www.mercor.com/apex/oss-benchmarks/oss-mmlu-pro-leaderboard/sample-task/",
+  "group_size": 104,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/apex/*",
+  "url": "https://www.mercor.com/apex/oss-benchmarks/oss-swe-bench-multilingual-leaderboard/",
+  "group_size": 104,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/blog",
+  "url": "https://www.mercor.com/blog/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/blog",
+  "url": "https://www.mercor.com/blog/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/blog/*",
+  "url": "https://www.mercor.com/blog/ai-underwriting-evals/",
+  "group_size": 44,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/blog/*",
+  "url": "https://www.mercor.com/blog/1/",
+  "group_size": 44,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/blog/*",
+  "url": "https://www.mercor.com/blog/generalization-results-from-training-on-the-apex-agents-dev-set/",
+  "group_size": 44,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/blog/*",
+  "url": "https://www.mercor.com/blog/introducing-apex-ai-productivity-index/",
+  "group_size": 44,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/blog/*",
+  "url": "https://www.mercor.com/blog/mercor-graduate-fellowship-finalists-and-winners/",
+  "group_size": 44,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/blog/*",
+  "url": "https://www.mercor.com/blog/scaling-data-apex-agents/",
+  "group_size": 44,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/blog/*",
+  "url": "https://www.mercor.com/blog/when-volume-grew-10x-in-a-month-and-we-had-one-week-to-fix-it/",
+  "group_size": 44,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/blog/*",
+  "url": "https://www.mercor.com/blog/the-economy-will-become-an-rl-environment-machine/",
+  "group_size": 44,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/brand",
+  "url": "https://www.mercor.com/brand/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/careers",
+  "url": "https://www.mercor.com/careers/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/brand",
+  "url": "https://www.mercor.com/brand/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/careers",
+  "url": "https://www.mercor.com/careers/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/data",
+  "url": "https://www.mercor.com/data/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/docs",
+  "url": "https://www.mercor.com/docs/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/data",
+  "url": "https://www.mercor.com/data/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/docs",
+  "url": "https://www.mercor.com/docs/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/docs/*",
+  "url": "https://www.mercor.com/docs/blackbox-vs-open-box/",
+  "group_size": 6,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/docs/*",
+  "url": "https://www.mercor.com/docs/designing-a-data-pipeline/",
+  "group_size": 6,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/docs/*",
+  "url": "https://www.mercor.com/docs/types-of-data/",
+  "group_size": 6,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/docs/*",
+  "url": "https://www.mercor.com/docs/why-humans-are-needed/",
+  "group_size": 6,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/docs/*",
+  "url": "https://www.mercor.com/docs/incentive-structure/",
+  "group_size": 6,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/docs/*",
+  "url": "https://www.mercor.com/docs/writing-great-instructions/",
+  "group_size": 6,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "ok h=12408"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/enterprise/ai-summit",
+  "url": "https://www.mercor.com/enterprise/ai-summit/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "ok h=4955"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/experts",
+  "url": "https://www.mercor.com/experts/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/enterprise-evals",
+  "url": "https://www.mercor.com/enterprise-evals/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "ok h=7774"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/experts/business-operations",
+  "url": "https://www.mercor.com/experts/business-operations/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/experts/creative",
+  "url": "https://www.mercor.com/experts/creative/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/experts/finance",
+  "url": "https://www.mercor.com/experts/finance/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/experts/healthcare",
+  "url": "https://www.mercor.com/experts/healthcare/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/enterprise-evals",
+  "url": "https://www.mercor.com/enterprise-evals/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "ok h=6451"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/experts/lawyers",
+  "url": "https://www.mercor.com/experts/lawyers/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/experts/management-consultants",
+  "url": "https://www.mercor.com/experts/management-consultants/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/enterprise",
+  "url": "https://www.mercor.com/enterprise/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "ok h=12007"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/incentive-terms",
+  "url": "https://www.mercor.com/incentive-terms/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/experts/software-engineers",
+  "url": "https://www.mercor.com/experts/software-engineers/",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/incentive-terms",
+  "url": "https://www.mercor.com/incentive-terms/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/newsroom",
+  "url": "https://www.mercor.com/newsroom/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/mission",
+  "url": "https://www.mercor.com/mission/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/mission",
+  "url": "https://www.mercor.com/mission/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/partner",
+  "url": "https://www.mercor.com/partner/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/partner",
+  "url": "https://www.mercor.com/partner/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/newsroom",
+  "url": "https://www.mercor.com/newsroom/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/privacy-notice",
+  "url": "https://www.mercor.com/privacy-notice/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/privacy-notice",
+  "url": "https://www.mercor.com/privacy-notice/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/referrals",
+  "url": "https://www.mercor.com/referrals/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/research",
+  "url": "https://www.mercor.com/research/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/research",
+  "url": "https://www.mercor.com/research/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/referrals",
+  "url": "https://www.mercor.com/referrals/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/resources",
+  "url": "https://www.mercor.com/resources/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/resources/*",
+  "url": "https://www.mercor.com/resources/apex/",
+  "group_size": 69,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/resources",
+  "url": "https://www.mercor.com/resources/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/experts",
+  "url": "https://www.mercor.com/experts/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "ok h=10113"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/resources/*",
+  "url": "https://www.mercor.com/resources/apex/ai-performance-metrics/",
+  "group_size": 69,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/resources/*",
+  "url": "https://www.mercor.com/resources/apex/how-to-test-ai-models/",
+  "group_size": 69,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/resources/*",
+  "url": "https://www.mercor.com/resources/apex/best-ai-models-for-management-consulting/",
+  "group_size": 69,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/resources/*",
+  "url": "https://www.mercor.com/resources/apex/will-ai-replace-software-engineers/",
+  "group_size": 69,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/resources/*",
+  "url": "https://www.mercor.com/resources/apex/what-are-llm-benchmarks/",
+  "group_size": 69,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/resources/*",
+  "url": "https://www.mercor.com/resources/experts/career-exploration/",
+  "group_size": 69,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/resources/*",
+  "url": "https://www.mercor.com/resources/experts/new-artificial-intelligence-job-opportunities/",
+  "group_size": 69,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/sales-interest-form",
+  "url": "https://www.mercor.com/sales-interest-form/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/robotics",
+  "url": "https://www.mercor.com/robotics/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/robotics",
+  "url": "https://www.mercor.com/robotics/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/sales-interest-form",
+  "url": "https://www.mercor.com/sales-interest-form/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/stories",
+  "url": "https://www.mercor.com/stories/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/stories/*",
+  "url": "https://www.mercor.com/stories/chandu-quant-trader-expert/",
+  "group_size": 13,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/stories",
+  "url": "https://www.mercor.com/stories/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/stories/*",
+  "url": "https://www.mercor.com/stories/jared/",
+  "group_size": 13,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/stories/*",
+  "url": "https://www.mercor.com/stories/jay-international-business-consultant/",
+  "group_size": 13,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/stories/*",
+  "url": "https://www.mercor.com/stories/making-ai-reason-like-an-investor/",
+  "group_size": 13,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/stories/*",
+  "url": "https://www.mercor.com/stories/making-ai-sound-human/",
+  "group_size": 13,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/stories/*",
+  "url": "https://www.mercor.com/stories/matt-simmons/",
+  "group_size": 13,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/stories/*",
+  "url": "https://www.mercor.com/stories/matt/",
+  "group_size": 13,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/stories/*",
+  "url": "https://www.mercor.com/stories/michael-corporate-attorney/",
+  "group_size": 13,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/supported-countries",
+  "url": "https://www.mercor.com/supported-countries/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/supported-countries",
+  "url": "https://www.mercor.com/supported-countries/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/sweepstakes-rules",
+  "url": "https://www.mercor.com/sweepstakes-rules/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/sweepstakes-rules",
+  "url": "https://www.mercor.com/sweepstakes-rules/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/terms-of-service",
+  "url": "https://www.mercor.com/terms-of-service/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/terms-of-service",
+  "url": "https://www.mercor.com/terms-of-service/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "outlier",
+  "template": "outlier.ai",
+  "url": "https://outlier.ai/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "outlier",
+  "template": "outlier.ai",
+  "url": "https://outlier.ai/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "outlier",
+  "template": "outlier.ai/about-us",
+  "url": "https://outlier.ai/about-us",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "outlier",
+  "template": "outlier.ai/about-us",
+  "url": "https://outlier.ai/about-us",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "outlier",
+  "template": "outlier.ai/faq",
+  "url": "https://outlier.ai/faq",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "outlier",
+  "template": "outlier.ai/faq",
+  "url": "https://outlier.ai/faq",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "outlier",
+  "template": "outlier.ai/legal/community-guidelines",
+  "url": "https://outlier.ai/legal/community-guidelines",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "outlier",
+  "template": "outlier.ai/legal/cookies-policy",
+  "url": "https://outlier.ai/legal/cookies-policy",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "outlier",
+  "template": "outlier.ai/legal/data-processing-addendum",
+  "url": "https://outlier.ai/legal/data-processing-addendum",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "outlier",
+  "template": "outlier.ai/legal/flexible-working-guidelines",
+  "url": "https://outlier.ai/legal/flexible-working-guidelines",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "outlier",
+  "template": "outlier.ai/legal/privacy-policy",
+  "url": "https://outlier.ai/legal/privacy-policy",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "outlier",
+  "template": "outlier.ai/meet-our-experts",
+  "url": "https://outlier.ai/meet-our-experts",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "outlier",
+  "template": "outlier.ai/legal/terms-of-use",
+  "url": "https://outlier.ai/legal/terms-of-use",
+  "group_size": 1,
+  "mobile": false,
+  "mode": "desktop",
+  "result": "cached"
+ },
+ {
+  "site": "outlier",
+  "template": "outlier.ai/meet-our-experts",
+  "url": "https://outlier.ai/meet-our-experts",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "cached"
+ },
+ {
+  "site": "mercor",
+  "template": "www.mercor.com/enterprise",
+  "url": "https://www.mercor.com/enterprise/",
+  "group_size": 1,
+  "mobile": true,
+  "mode": "mobile",
+  "result": "ok h=15310"
+ }
+]
