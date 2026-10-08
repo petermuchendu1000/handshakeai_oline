@@ -83,4 +83,10 @@ describe('module manifest checks (33 §2.5)', () => {
     expect(out.filter((x) => x.startsWith('6 '))).toEqual(['6 page-ids-exist|pay|page E-99 is not in design_research/blueprint/00_README.md']);
     expect(out.filter((x) => x.startsWith('7 '))).toHaveLength(2);
   });
+
+  test('7: REC-3 allows only the level-ladder exception', () => {
+    const pay = manifest('pay', 17, { publishes: [{ type: 'pay.rate_method.published', version: 1, auditOnly: false }] });
+    const record = manifest('record', 19, { consumes: [{ type: 'pay.rate_method.published', version: 1, handler: 'onRateMethodPublished' }] });
+    expect(checks([pay, record]).filter((x) => x.startsWith('7 '))).toEqual([]);
+  });
 });

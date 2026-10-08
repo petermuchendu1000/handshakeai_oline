@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { eventNamesInCell, splitRow, splitTopLevel, stripParens, tables } from '../src/docs';
-import { decisionInfo } from '../src/generate/module-doc';
-import { parsePayloadCell } from '../src/generate/registry';
+import { decisionInfo, operationNames } from '../src/generate/module-doc';
+import { orderingKeyOf, parsePayloadCell } from '../src/generate/registry';
 import { eventConstName, fieldExpression } from '../src/generate/contracts';
 
 describe('markdown helpers', () => {
@@ -55,5 +55,19 @@ describe('Decision Record detection', () => {
     expect(decisionInfo('DR 2p; `pay.hold.created` | `PAY.SECOND_APPROVER_REQUIRED`, `CONFLICT`')).toEqual({ consequential: true, reasonFamily: null });
     expect(decisionInfo('No DR: routing decides nothing about the person')).toEqual({ consequential: false, reasonFamily: null });
     expect(decisionInfo('verifies the DR chain for the day')).toEqual({ consequential: false, reasonFamily: null });
+  });
+});
+
+describe('operation names and ordering keys', () => {
+  test('struck-through operations are history, not commands', () => {
+    expect(operationNames('~~`record.RotateSigningKey`~~', 'record')).toEqual([]);
+    expect(operationNames('`ApproveHold` / ~~`OldHold`~~ / `RejectHold`', 'pay')).toEqual(['pay.ApproveHold', 'pay.RejectHold']);
+  });
+
+  test('the ordering key is the first key named, or the natural key of uuid_v5', () => {
+    expect(orderingKeyOf('`pay_run` · pay_run_id')).toBe('pay_run_id');
+    expect(orderingKeyOf('`ops_case` · project_id (run_id when unscoped)')).toBe('project_id');
+    expect(orderingKeyOf("`signing_key` · `app.uuid_v5('platform.signing_key', key_ref)`")).toBe('key_ref');
+    expect(orderingKeyOf('`entry`')).toBeNull();
   });
 });

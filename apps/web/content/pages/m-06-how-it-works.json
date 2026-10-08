@@ -1,0 +1,257 @@
+{
+  "pageId": "M-06",
+  "meta": {
+    "title": "How it works",
+    "description": "Every step from application to your first paid brief: what you do, whether it is paid, who is involved, and what happens if the answer is no."
+  },
+  "hero": {
+    "eyebrow": "How it works",
+    "title": "From application to your first paid brief",
+    "lede": [
+      "Every step below shows what you do, whether it is paid, and who else is involved. Nothing is hidden behind sign-up.",
+      "Applications are not open yet. This is the process we are building; where a step depends on a commitment that is not in force, it says so."
+    ],
+    "primary": { "href": "/briefs", "label": "Join a panel" },
+    "secondary": { "href": "/help/practitioners", "label": "Questions about the process" }
+  },
+  "sections": [
+    {
+      "id": "steps",
+      "eyebrow": "The steps",
+      "title": "Seven steps, in order",
+      "lede": "Time estimates will be shown on each brief once panels open. A conditional step is numbered with the others and marked as conditional.",
+      "layout": "steps",
+      "steps": [
+        {
+          "id": "start",
+          "title": "Start an application",
+          "body": ["Your name, your email, and a professional profile link or a CV."],
+          "facts": [
+            { "term": "Paid?", "def": "Unpaid. It takes a few minutes." },
+            { "term": "Who is involved", "def": "Only us." },
+            { "term": "What you get back", "def": "An email to continue, so you never need a password." }
+          ]
+        },
+        {
+          "id": "profile",
+          "title": "Profile and credentials",
+          "body": ["Your experience, and the credentials the brief requires."],
+          "facts": [
+            {
+              "term": "How we check",
+              "def": {
+                "gate": ["C16"],
+                "key": "M-06.steps.credentials",
+                "live": "Credentials are checked with the issuing registry or institution.",
+                "prelive": "Planned: credentials will be checked with the issuing registry or institution. The sources per field will be listed on each field page."
+              }
+            },
+            { "term": "Who is involved", "def": "The registry or institution that issued the credential." }
+          ]
+        },
+        {
+          "id": "identity",
+          "title": "Identity check",
+          "body": ["A one-time check that you are who you say you are, using a government ID and a selfie."],
+          "facts": [
+            { "term": "Who is involved", "def": "An identity verification provider, named on the subprocessors page before this step goes live." },
+            {
+              "term": "What they keep",
+              "def": {
+                "gate": ["C15"],
+                "key": "M-06.steps.identity-retention",
+                "live": "Images are deleted on the published schedule and never used to train models.",
+                "prelive": "Planned: images will be deleted on a schedule published before this step goes live, and never used to train models."
+              }
+            }
+          ]
+        },
+        {
+          "id": "qualification",
+          "title": "Paid qualification",
+          "body": ["A qualification brief in your field, judged against the field's standard."],
+          "facts": [
+            {
+              "term": "Paid?",
+              "def": {
+                "gate": ["C1"],
+                "key": "M-06.steps.qualification-paid",
+                "live": "Paid at the stated rate for the actual time, up to a published cap.",
+                "prelive": "Planned: paid at a stated rate for the actual time, up to a published cap. If it takes longer than our estimate, the actual time will be paid."
+              }
+            },
+            { "term": "What you get back", "def": "A score band and the reasons behind it." }
+          ]
+        },
+        {
+          "id": "screening",
+          "title": "Screening conversation",
+          "conditional": "Only if the brief requires it",
+          "body": ["A short conversation with a person about your field."],
+          "facts": [
+            {
+              "term": "Paid?",
+              "def": {
+                "gate": ["C1"],
+                "key": "M-06.steps.screening-paid",
+                "live": "Paid, like every step we require.",
+                "prelive": "Planned: paid, like every step we require."
+              }
+            },
+            {
+              "term": "Recordings",
+              "def": {
+                "gate": ["C15"],
+                "key": "M-06.steps.screening-recording",
+                "live": "Your screening conversation is for your application. It is not training data, and it is not for sale.",
+                "prelive": "Planned: a screening conversation will be used only for your application, never sold or used as training data, and deleted on a published schedule."
+              }
+            }
+          ]
+        },
+        {
+          "id": "decision",
+          "title": "Decision",
+          "body": [
+            {
+              "gate": ["C8"],
+              "key": "M-06.steps.decision",
+              "live": "A person decides. Software can help, but it doesn't get the final word. You get a score band and the reasons, whatever the answer.",
+              "prelive": "Planned: a person will decide. Software may help, but a person makes or reviews every decision, and you will get a score band and reasons whatever the answer."
+            }
+          ],
+          "facts": [{ "term": "If the answer is no", "def": "See the next section: the decline route is part of the process, not an afterthought." }]
+        },
+        {
+          "id": "offer",
+          "title": "Offer, agreement and first brief",
+          "body": ["An offer with the engagement's schedule: rate, expected hours, length, notice period and client sector. You sign the agreement, complete pay and tax details, and start your first brief."],
+          "facts": [
+            {
+              "term": "Rate",
+              "def": {
+                "gate": ["C3"],
+                "key": "M-06.steps.rate-lock",
+                "live": "The rate you start at is the rate you finish at.",
+                "prelive": "Planned: the rate in your offer will not go down during the engagement."
+              }
+            },
+            {
+              "term": "Client",
+              "def": {
+                "gate": ["C13"],
+                "key": "M-06.steps.client",
+                "live": "You know what kind of client you are serving from day one, and the name as soon as we're allowed to say it.",
+                "prelive": "Planned: the offer will state the client's sector, and the name as soon as contracts allow."
+              }
+            },
+            { "term": "Who is involved", "def": "A payment provider for your pay details, named on the subprocessors page." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "if-no",
+      "eyebrow": "If the answer is no",
+      "title": "What a decline will look like",
+      "layout": "text",
+      "tone": "sunk",
+      "blocks": [
+        {
+          "list": [
+            {
+              "gate": ["C8"],
+              "key": "M-06.decline.reasons",
+              "live": "A score band and the reasons, with the role of the person who decided.",
+              "prelive": "Planned: a score band and the reasons, with the role of the person who decided."
+            },
+            {
+              "gate": ["C4"],
+              "key": "M-06.decline.review",
+              "live": "A route to ask for a review of the decision.",
+              "prelive": "Planned: a route to ask for a review of the decision."
+            },
+            "When you can apply again.",
+            {
+              "gate": ["C1"],
+              "key": "M-06.decline.unpaid",
+              "live": "No unpaid time was asked of you along the way.",
+              "prelive": "Planned: no step we required of you will have been unpaid."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "eyebrow": "Tools you'll touch",
+      "title": "Every third party, named before you meet it",
+      "lede": "Each provider will be listed with its purpose, the data it receives, and how long it keeps it, on the subprocessors page.",
+      "layout": "cards",
+      "cards": [
+        { "title": "Identity verification", "body": ["Receives your ID document and selfie for a one-time check."] },
+        { "title": "Payment providers", "body": ["Receive the details needed to pay you in your country."] },
+        { "title": "Email delivery", "body": ["Receives your email address and the messages we send you."] }
+      ],
+      "links": [{ "href": "/legal/subprocessors", "label": "Subprocessors (draft)" }]
+    },
+    {
+      "id": "after",
+      "eyebrow": "After your first brief",
+      "title": "What comes next",
+      "layout": "cards",
+      "cards": [
+        { "title": "Reviews and challenges", "body": ["How Referees will review your work and how you can challenge a review."], "link": { "href": "/help/practitioners#reviews", "label": "Read the answers" } },
+        { "title": "Pay schedule", "body": ["When pay will arrive and how."], "link": { "href": "/pay", "label": "Pay sheet" } },
+        { "title": "Endings and Good Standing", "body": ["What will happen when an engagement ends."], "link": { "href": "/good-standing", "label": "Good Standing" } }
+      ]
+    },
+    {
+      "id": "faq",
+      "eyebrow": "Questions",
+      "title": "Questions about the process",
+      "layout": "faq",
+      "faq": [
+        {
+          "id": "how-long-wait",
+          "q": "How long will I wait after I apply?",
+          "a": [
+            {
+              "gate": ["C7"],
+              "key": "M-06.faq.wait",
+              "live": "Each panel publishes its expected wait, labelled as a forecast. We only open a panel when we have work to fill it.",
+              "prelive": "Planned: each panel will publish its expected wait, labelled as a forecast, and panels will open only when there is work to fill them. No panel is open yet."
+            }
+          ]
+        },
+        {
+          "id": "fail-qualification",
+          "q": "What if I don't pass the qualification?",
+          "a": [
+            {
+              "gate": ["C8"],
+              "key": "M-06.faq.fail",
+              "live": "You get a score band and the reasons, and the date you can try again.",
+              "prelive": "Planned: you will get a score band and the reasons, and the date you can try again."
+            }
+          ]
+        },
+        {
+          "id": "several-briefs",
+          "q": "Can I apply to several briefs?",
+          "a": ["Yes. Steps you have completed once, such as your profile and identity check, will be reused rather than repeated."]
+        },
+        {
+          "id": "mid-application",
+          "q": "I'm already mid-application. Where do I check it?",
+          "a": ["Applications are not open yet. When they are, you will check yours by signing in."]
+        }
+      ]
+    }
+  ],
+  "closing": {
+    "title": "Read the terms, then decide",
+    "primary": { "href": "/briefs", "label": "Join a panel" },
+    "secondary": { "href": "/agreement", "label": "Read the draft agreement" }
+  }
+}
