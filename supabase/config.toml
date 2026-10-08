@@ -1,0 +1,149 @@
+# Pantheons AI: local development stack (Supabase CLI 2.120.0).
+# Reference: https://supabase.com/docs/guides/local-development/cli/config
+# Production and staging settings are configured on the hosted project; this file drives
+# `pnpm exec supabase start`, `db reset` and `test db` only.
+
+project_id = "pantheons"
+
+[api]
+enabled = true
+port = 54321
+# Server-only database access (ADR-0016, 00 §5.2, 30 §4.6): the Data API exposes no schema.
+schemas = []
+extra_search_path = []
+max_rows = 1000
+# New tables are never reachable through the Data API roles without explicit grants.
+auto_expose_new_tables = false
+
+[api.tls]
+enabled = false
+
+[db]
+port = 54322
+shadow_port = 54320
+health_timeout = "2m"
+# Matches the staging project (Postgres 17).
+major_version = 17
+orioledb_version = ""
+
+[db.pooler]
+enabled = false
+port = 54329
+pool_mode = "transaction"
+default_pool_size = 20
+max_client_conn = 100
+
+[db.migrations]
+enabled = true
+schema_paths = []
+
+[db.seed]
+# Reference data lives in migrations; fixtures come from the seeder (33 §3.2).
+enabled = false
+sql_paths = []
+
+[db.network_restrictions]
+enabled = false
+allowed_cidrs = ["0.0.0.0/0"]
+allowed_cidrs_v6 = ["::/0"]
+
+[realtime]
+enabled = true
+
+[studio]
+enabled = true
+port = 54323
+api_url = "http://127.0.0.1"
+
+# Local mail catcher for sign-in emails (33 §3.3).
+[local_smtp]
+enabled = true
+port = 54324
+
+[storage]
+enabled = true
+file_size_limit = "50MiB"
+
+[storage.s3_protocol]
+enabled = false
+
+[storage.analytics]
+enabled = false
+
+[storage.vector]
+enabled = false
+
+[auth]
+enabled = true
+# Host-routed surfaces locally (33 §3.4).
+site_url = "http://localhost:3000"
+additional_redirect_urls = [
+  "http://localhost:3000",
+  "http://app.localhost:3000",
+  "http://labs.localhost:3000",
+  "http://ops.localhost:3000",
+]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+enable_signup = true
+enable_anonymous_sign_ins = false
+enable_manual_linking = false
+# There are no passwords (30 §4.1); the minimum is irrelevant but kept strict.
+minimum_password_length = 12
+password_requirements = "lower_upper_letters_digits_symbols"
+
+[auth.rate_limit]
+email_sent = 30
+sms_sent = 0
+anonymous_users = 0
+token_refresh = 150
+sign_in_sign_ups = 30
+token_verifications = 30
+web3 = 0
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = true
+secure_password_change = true
+max_frequency = "1s"
+# Email link or 6-digit code (10, 30 §4.1).
+otp_length = 6
+otp_expiry = 3600
+
+# Phone numbers are never an authentication factor (D-12, D-52, 10 I-10-11).
+[auth.sms]
+enable_signup = false
+enable_confirmations = false
+template = "Your code is {{ .Code }}"
+max_frequency = "5s"
+
+[auth.mfa]
+max_enrolled_factors = 10
+
+# TOTP MFA: required for staff (aal2) and for MFA-required lab roles (30 §4.11).
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+[auth.mfa.phone]
+enroll_enabled = false
+verify_enabled = false
+otp_length = 6
+template = "Your code is {{ .Code }}"
+max_frequency = "5s"
+
+[auth.web3.solana]
+enabled = false
+
+[edge_runtime]
+enabled = false
+policy = "per_worker"
+inspector_port = 8083
+deno_version = 2
+
+[analytics]
+enabled = false
+port = 54327
+backend = "postgres"
