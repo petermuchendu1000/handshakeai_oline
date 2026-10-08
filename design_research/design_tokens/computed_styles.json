@@ -1,0 +1,3834 @@
+{
+ "https://www.mercor.com/": {
+  "title": "Mercor | Organizing human intelligence to power the AI economy",
+  "fonts": [
+   [
+    "Inter",
+    147
+   ]
+  ],
+  "fontSizes": [
+   [
+    "14px",
+    40
+   ],
+   [
+    "15px",
+    39
+   ],
+   [
+    "13px",
+    25
+   ],
+   [
+    "24px",
+    13
+   ],
+   [
+    "48px",
+    8
+   ],
+   [
+    "12px",
+    7
+   ],
+   [
+    "16px",
+    6
+   ],
+   [
+    "33.6px",
+    3
+   ],
+   [
+    "18px",
+    3
+   ],
+   [
+    "64px",
+    2
+   ],
+   [
+    "17px",
+    1
+   ]
+  ],
+  "weights": [
+   [
+    "400",
+    128
+   ],
+   [
+    "500",
+    18
+   ],
+   [
+    "300",
+    1
+   ]
+  ],
+  "textColors": [
+   [
+    "rgb(75, 85, 99)",
+    37
+   ],
+   [
+    "rgb(17, 24, 39)",
+    34
+   ],
+   [
+    "rgb(107, 114, 128)",
+    18
+   ],
+   [
+    "rgb(255, 255, 255)",
+    15
+   ],
+   [
+    "rgb(2, 8, 23)",
+    12
+   ],
+   [
+    "rgb(156, 163, 175)",
+    12
+   ],
+   [
+    "rgba(255, 255, 255, 0.8)",
+    7
+   ],
+   [
+    "rgb(0, 0, 0)",
+    5
+   ],
+   [
+    "rgba(255, 255, 255, 0.7)",
+    3
+   ],
+   [
+    "rgb(100, 116, 139)",
+    2
+   ],
+   [
+    "rgb(79, 70, 229)",
+    2
+   ]
+  ],
+  "bgColors": [
+   [
+    "rgb(243, 244, 246)",
+    10
+   ],
+   [
+    "rgb(229, 231, 235)",
+    9
+   ],
+   [
+    "rgb(255, 255, 255)",
+    4
+   ],
+   [
+    "rgb(249, 250, 251)",
+    4
+   ],
+   [
+    "rgb(79, 70, 229)",
+    2
+   ],
+   [
+    "rgba(255, 255, 255, 0.4)",
+    2
+   ],
+   [
+    "rgb(23, 19, 16)",
+    1
+   ],
+   [
+    "rgba(0, 0, 0, 0.3)",
+    1
+   ],
+   [
+    "rgba(255, 255, 255, 0.2)",
+    1
+   ]
+  ],
+  "radii": [
+   [
+    "9999px",
+    22
+   ],
+   [
+    "6px",
+    14
+   ],
+   [
+    "2px",
+    9
+   ],
+   [
+    "8px",
+    4
+   ],
+   [
+    "8px 0px 0px 8px",
+    1
+   ],
+   [
+    "0px 8px 8px 0px",
+    1
+   ]
+  ],
+  "shadows": [
+   [
+    "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0",
+    2
+   ],
+   [
+    "rgba(1, 1, 63, 0.1) 0px 2px 19px -4px",
+    1
+   ]
+  ],
+  "lineHeights": [
+   [
+    "22.5px",
+    36
+   ],
+   [
+    "20px",
+    27
+   ],
+   [
+    "19.5px",
+    25
+   ],
+   [
+    "24px",
+    18
+   ],
+   [
+    "32px",
+    13
+   ],
+   [
+    "16px",
+    7
+   ]
+  ],
+  "letterSpacing": [
+   [
+    "normal",
+    134
+   ],
+   [
+    "-1.2px",
+    11
+   ],
+   [
+    "-2.56px",
+    2
+   ]
+  ],
+  "buttons": [
+   {
+    "text": "Log in",
+    "bg": "rgb(255, 255, 255)",
+    "color": "rgb(0, 0, 0)",
+    "radius": "6px",
+    "padding": "8px 24px",
+    "font": "14px 400"
+   },
+   {
+    "text": "Find workJoin our network of experts sol",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(0, 0, 0)",
+    "radius": "0px",
+    "padding": "0px 0px 24px",
+    "font": "16px 400"
+   },
+   {
+    "text": "View all roles",
+    "bg": "rgba(255, 255, 255, 0.2)",
+    "color": "rgb(255, 255, 255)",
+    "radius": "6px",
+    "padding": "8px 20px",
+    "font": "14px 400"
+   },
+   {
+    "text": "Book demo",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(79, 70, 229)",
+    "radius": "6px",
+    "padding": "8px 24px",
+    "font": "14px 400"
+   },
+   {
+    "text": "AI startup Mercor now valued at $10 bill",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(0, 0, 0)",
+    "radius": "0px",
+    "padding": "0px",
+    "font": "16px 400"
+   },
+   {
+    "text": "24 AI startups to watch in 2026Bloomberg",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(0, 0, 0)",
+    "radius": "0px",
+    "padding": "0px",
+    "font": "16px 400"
+   },
+   {
+    "text": "Find work",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(75, 85, 99)",
+    "radius": "0px",
+    "padding": "0px",
+    "font": "15px 400"
+   },
+   {
+    "text": "Explore listings",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(75, 85, 99)",
+    "radius": "0px",
+    "padding": "0px",
+    "font": "15px 400"
+   },
+   {
+    "text": "Contact sales",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(75, 85, 99)",
+    "radius": "0px",
+    "padding": "0px",
+    "font": "15px 400"
+   }
+  ],
+  "headings": [
+   {
+    "tag": "H1",
+    "text": "Mercor is organizing human intelligence to power the AI economy.",
+    "size": "64px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "Latest roles",
+    "size": "14px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H1",
+    "text": "APEX Benchmarks",
+    "size": "48px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H1",
+    "text": "Frontier AI, built on your expertise",
+    "size": "48px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "Human data & evals",
+    "size": "24px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "Data monetization",
+    "size": "24px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "Enterprise AI",
+    "size": "24px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "Mercor to acquire Deeptune",
+    "size": "48px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "Part 3: When AI Strengthens the Investment Thesis",
+    "size": "24px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "Why AI Agents Get Stuck in POC",
+    "size": "24px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "Your AI should earn underwriting authority the way a new underwriter does",
+    "size": "24px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "AI startup Mercor now valued at $10 billion with new $350 million funding round",
+    "size": "16px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "AI's next job? Recruiting people to train more AI",
+    "size": "16px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "AI is learning to do the jobs of doctors, lawyers, and consultants",
+    "size": "16px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "24 AI startups to watch in 2026",
+    "size": "16px",
+    "font": "Inter"
+   }
+  ],
+  "nav": [
+   "Research",
+   "Enterprise",
+   "Experts",
+   "Company",
+   "Log in",
+   "Get in touch"
+  ],
+  "footer": [],
+  "cssVars": {
+   "--toastify-color-light": "#fff",
+   "--toastify-color-dark": "#121212",
+   "--toastify-color-info": "#3498db",
+   "--toastify-color-success": "#07bc0c",
+   "--toastify-color-warning": "#f1c40f",
+   "--toastify-color-error": "#e74c3c",
+   "--toastify-color-transparent": "rgba(255,255,255,0.7)",
+   "--toastify-icon-color-info": "var(--toastify-color-info)",
+   "--toastify-icon-color-success": "var(--toastify-color-success)",
+   "--toastify-icon-color-warning": "var(--toastify-color-warning)",
+   "--toastify-icon-color-error": "var(--toastify-color-error)",
+   "--toastify-toast-bd-radius": "6px",
+   "--toastify-font-family": "sans-serif",
+   "--toastify-text-color-light": "#757575",
+   "--toastify-text-color-dark": "#fff",
+   "--toastify-text-color-info": "#fff",
+   "--toastify-text-color-success": "#fff",
+   "--toastify-text-color-warning": "#fff",
+   "--toastify-text-color-error": "#fff",
+   "--toastify-spinner-color": "#616161",
+   "--toastify-spinner-color-empty-area": "#e0e0e0",
+   "--toastify-color-progress-light": "linear-gradient(90deg,#4cd964,#5ac8fa,#007aff,#34aadc,#5856d6,#ff2d55)",
+   "--toastify-color-progress-dark": "#bb86fc",
+   "--toastify-color-progress-info": "var(--toastify-color-info)",
+   "--toastify-color-progress-success": "var(--toastify-color-success)",
+   "--toastify-color-progress-warning": "var(--toastify-color-warning)",
+   "--toastify-color-progress-error": "var(--toastify-color-error)",
+   "--toastify-color-progress-bgo": "0.2",
+   "--radius": "0.5rem",
+   "--shiki-color-text": "#fff"
+  }
+ },
+ "https://www.mercor.com/experts/": {
+  "title": "Find AI Training Roles That Fit You | Join Mercor Experts",
+  "fonts": [
+   [
+    "Inter",
+    190
+   ]
+  ],
+  "fontSizes": [
+   [
+    "14px",
+    49
+   ],
+   [
+    "16px",
+    44
+   ],
+   [
+    "8px",
+    30
+   ],
+   [
+    "15px",
+    24
+   ],
+   [
+    "20px",
+    12
+   ],
+   [
+    "12px",
+    10
+   ],
+   [
+    "24px",
+    9
+   ],
+   [
+    "18px",
+    5
+   ],
+   [
+    "40px",
+    4
+   ],
+   [
+    "48px",
+    2
+   ],
+   [
+    "11px",
+    1
+   ]
+  ],
+  "weights": [
+   [
+    "400",
+    144
+   ],
+   [
+    "600",
+    37
+   ],
+   [
+    "500",
+    9
+   ]
+  ],
+  "textColors": [
+   [
+    "rgb(107, 114, 128)",
+    64
+   ],
+   [
+    "rgb(255, 255, 255)",
+    41
+   ],
+   [
+    "rgb(2, 8, 23)",
+    24
+   ],
+   [
+    "rgb(75, 85, 99)",
+    24
+   ],
+   [
+    "rgb(0, 0, 0)",
+    15
+   ],
+   [
+    "rgb(79, 57, 246)",
+    9
+   ],
+   [
+    "rgb(17, 24, 39)",
+    4
+   ],
+   [
+    "rgb(100, 116, 139)",
+    3
+   ],
+   [
+    "rgb(99, 102, 241)",
+    3
+   ],
+   [
+    "rgb(79, 70, 229)",
+    2
+   ],
+   [
+    "rgb(156, 163, 175)",
+    1
+   ]
+  ],
+  "bgColors": [
+   [
+    "rgb(255, 255, 255)",
+    24
+   ],
+   [
+    "rgb(79, 70, 229)",
+    6
+   ],
+   [
+    "rgb(198, 95, 118)",
+    6
+   ],
+   [
+    "rgb(251, 198, 130)",
+    6
+   ],
+   [
+    "rgb(230, 131, 108)",
+    5
+   ],
+   [
+    "rgb(130, 116, 255)",
+    5
+   ],
+   [
+    "rgb(150, 85, 235)",
+    4
+   ],
+   [
+    "rgb(249, 250, 251)",
+    3
+   ],
+   [
+    "rgb(243, 244, 246)",
+    3
+   ],
+   [
+    "rgba(255, 255, 255, 0.1)",
+    2
+   ],
+   [
+    "rgb(98, 95, 255)",
+    1
+   ],
+   [
+    "rgba(255, 255, 255, 0.15)",
+    1
+   ]
+  ],
+  "radii": [
+   [
+    "9999px",
+    31
+   ],
+   [
+    "8px",
+    20
+   ],
+   [
+    "6px",
+    9
+   ],
+   [
+    "8px 8px 0px 0px",
+    3
+   ],
+   [
+    "16px",
+    3
+   ],
+   [
+    "88px",
+    1
+   ]
+  ],
+  "shadows": [
+   [
+    "rgb(255, 255, 255) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 1px, rgba(0, 0,",
+    10
+   ],
+   [
+    "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0",
+    3
+   ],
+   [
+    "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(79, 57,",
+    1
+   ],
+   [
+    "rgba(1, 1, 63, 0.1) 0px 2px 19px -4px",
+    1
+   ]
+  ],
+  "lineHeights": [
+   [
+    "20px",
+    76
+   ],
+   [
+    "22px",
+    27
+   ],
+   [
+    "22.5px",
+    24
+   ],
+   [
+    "24px",
+    19
+   ],
+   [
+    "28px",
+    11
+   ],
+   [
+    "16px",
+    10
+   ]
+  ],
+  "letterSpacing": [
+   [
+    "normal",
+    189
+   ],
+   [
+    "-1.2px",
+    1
+   ]
+  ],
+  "buttons": [
+   {
+    "text": "Log in",
+    "bg": "rgb(255, 255, 255)",
+    "color": "rgb(0, 0, 0)",
+    "radius": "6px",
+    "padding": "8px 24px",
+    "font": "14px 400"
+   },
+   {
+    "text": "Start working",
+    "bg": "rgb(79, 70, 229)",
+    "color": "rgb(255, 255, 255)",
+    "radius": "6px",
+    "padding": "8px 16px",
+    "font": "14px 500"
+   },
+   {
+    "text": "Expert Senior SWE$150-$210/hrEVN17 hired",
+    "bg": "rgb(255, 255, 255)",
+    "color": "rgb(0, 0, 0)",
+    "radius": "8px",
+    "padding": "12px 16px 16px",
+    "font": "16px 400"
+   },
+   {
+    "text": "Data Science Expert$100-$150/hrTMG99 hir",
+    "bg": "rgb(255, 255, 255)",
+    "color": "rgb(0, 0, 0)",
+    "radius": "8px",
+    "padding": "12px 16px 16px",
+    "font": "16px 400"
+   },
+   {
+    "text": "Finance Expert$100-$150/hrFAP55 hired re",
+    "bg": "rgb(255, 255, 255)",
+    "color": "rgb(0, 0, 0)",
+    "radius": "8px",
+    "padding": "12px 16px 16px",
+    "font": "16px 400"
+   },
+   {
+    "text": "Clinicians$120-$150/hrGBR14 hired recent",
+    "bg": "rgb(255, 255, 255)",
+    "color": "rgb(0, 0, 0)",
+    "radius": "8px",
+    "padding": "12px 16px 16px",
+    "font": "16px 400"
+   },
+   {
+    "text": "Medical and Health Services Managers$100",
+    "bg": "rgb(255, 255, 255)",
+    "color": "rgb(0, 0, 0)",
+    "radius": "8px",
+    "padding": "12px 16px 16px",
+    "font": "16px 400"
+   },
+   {
+    "text": "Stanford Youth Study — US Parents & Kids",
+    "bg": "rgb(255, 255, 255)",
+    "color": "rgb(0, 0, 0)",
+    "radius": "8px",
+    "padding": "12px 16px 16px",
+    "font": "16px 400"
+   },
+   {
+    "text": "Clinicians Survey – Ambulatory & Communi",
+    "bg": "rgb(255, 255, 255)",
+    "color": "rgb(0, 0, 0)",
+    "radius": "8px",
+    "padding": "12px 16px 16px",
+    "font": "16px 400"
+   },
+   {
+    "text": "Applied Physics Benchmark Specialist$61-",
+    "bg": "rgb(255, 255, 255)",
+    "color": "rgb(0, 0, 0)",
+    "radius": "8px",
+    "padding": "12px 16px 16px",
+    "font": "16px 400"
+   }
+  ],
+  "headings": [
+   {
+    "tag": "H1",
+    "text": "Get paid to work on AI projects",
+    "size": "48px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "Latest roles",
+    "size": "14px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "Expert Senior SWE",
+    "size": "16px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "Data Science Expert",
+    "size": "16px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "Finance Expert",
+    "size": "16px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "Clinicians",
+    "size": "16px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "Medical and Health Services Managers",
+    "size": "16px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "Stanford Youth Study — US Parents & Kids (Age 9–13)",
+    "size": "16px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "Clinicians Survey – Ambulatory & Community Care Insights",
+    "size": "16px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "Applied Physics Benchmark Specialist",
+    "size": "16px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "Nuclear Engineering & Safeguards Experts for Red Team",
+    "size": "16px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "Spanish Tutors",
+    "size": "16px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "Why experts work with Mercor",
+    "size": "40px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "Work remotely",
+    "size": "24px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "Earn competitively",
+    "size": "24px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "Advance AI",
+    "size": "24px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "Where experts power AI innovation",
+    "size": "40px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "How it works",
+    "size": "40px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "Expert resources",
+    "size": "40px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "New jobs emerging due to AI in 2026",
+    "size": "24px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "14 best entry-level AI jobs: A beginner’s guide",
+    "size": "24px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "DPO vs. RLHF: Comparison and when to use each",
+    "size": "24px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "FAQs",
+    "size": "48px",
+    "font": "Inter"
+   }
+  ],
+  "nav": [
+   "Research",
+   "Enterprise",
+   "Experts",
+   "Company",
+   "Log in",
+   "Start working"
+  ],
+  "footer": [],
+  "cssVars": {
+   "--toastify-color-light": "#fff",
+   "--toastify-color-dark": "#121212",
+   "--toastify-color-info": "#3498db",
+   "--toastify-color-success": "#07bc0c",
+   "--toastify-color-warning": "#f1c40f",
+   "--toastify-color-error": "#e74c3c",
+   "--toastify-color-transparent": "rgba(255,255,255,0.7)",
+   "--toastify-icon-color-info": "var(--toastify-color-info)",
+   "--toastify-icon-color-success": "var(--toastify-color-success)",
+   "--toastify-icon-color-warning": "var(--toastify-color-warning)",
+   "--toastify-icon-color-error": "var(--toastify-color-error)",
+   "--toastify-toast-bd-radius": "6px",
+   "--toastify-font-family": "sans-serif",
+   "--toastify-text-color-light": "#757575",
+   "--toastify-text-color-dark": "#fff",
+   "--toastify-text-color-info": "#fff",
+   "--toastify-text-color-success": "#fff",
+   "--toastify-text-color-warning": "#fff",
+   "--toastify-text-color-error": "#fff",
+   "--toastify-spinner-color": "#616161",
+   "--toastify-spinner-color-empty-area": "#e0e0e0",
+   "--toastify-color-progress-light": "linear-gradient(90deg,#4cd964,#5ac8fa,#007aff,#34aadc,#5856d6,#ff2d55)",
+   "--toastify-color-progress-dark": "#bb86fc",
+   "--toastify-color-progress-info": "var(--toastify-color-info)",
+   "--toastify-color-progress-success": "var(--toastify-color-success)",
+   "--toastify-color-progress-warning": "var(--toastify-color-warning)",
+   "--toastify-color-progress-error": "var(--toastify-color-error)",
+   "--toastify-color-progress-bgo": "0.2",
+   "--radius": "0.5rem",
+   "--shiki-color-text": "#fff"
+  }
+ },
+ "https://work.mercor.com/": {
+  "title": "Explore Opportunities | Mercor",
+  "fonts": [
+   [
+    "Inter",
+    107
+   ]
+  ],
+  "fontSizes": [
+   [
+    "14px",
+    38
+   ],
+   [
+    "15px",
+    20
+   ],
+   [
+    "16px",
+    18
+   ],
+   [
+    "12px",
+    15
+   ],
+   [
+    "9px",
+    9
+   ],
+   [
+    "10px",
+    6
+   ],
+   [
+    "24px",
+    1
+   ]
+  ],
+  "weights": [
+   [
+    "400",
+    67
+   ],
+   [
+    "500",
+    30
+   ],
+   [
+    "600",
+    10
+   ]
+  ],
+  "textColors": [
+   [
+    "rgb(75, 85, 99)",
+    30
+   ],
+   [
+    "rgb(2, 8, 23)",
+    28
+   ],
+   [
+    "rgb(79, 70, 229)",
+    17
+   ],
+   [
+    "rgb(107, 114, 128)",
+    17
+   ],
+   [
+    "rgb(255, 255, 255)",
+    10
+   ],
+   [
+    "rgb(0, 0, 0)",
+    5
+   ]
+  ],
+  "bgColors": [
+   [
+    "rgb(241, 245, 249)",
+    36
+   ],
+   [
+    "rgb(255, 255, 255)",
+    19
+   ],
+   [
+    "rgba(249, 250, 251, 0.5)",
+    15
+   ],
+   [
+    "rgb(150, 85, 235)",
+    3
+   ],
+   [
+    "rgb(198, 95, 118)",
+    3
+   ],
+   [
+    "rgb(230, 131, 108)",
+    2
+   ],
+   [
+    "rgba(255, 255, 255, 0.05)",
+    1
+   ],
+   [
+    "rgb(238, 242, 255)",
+    1
+   ],
+   [
+    "rgb(79, 70, 229)",
+    1
+   ],
+   [
+    "rgb(130, 116, 255)",
+    1
+   ]
+  ],
+  "radii": [
+   [
+    "6px",
+    46
+   ],
+   [
+    "9999px",
+    23
+   ],
+   [
+    "4px",
+    20
+   ]
+  ],
+  "shadows": [
+   [
+    "rgb(255, 255, 255) 0px 0px 0px 0px, rgb(229, 231, 235) 0px 0px 0px 1px, rgba(0, ",
+    15
+   ],
+   [
+    "rgb(255, 255, 255) 0px 0px 0px 0px, rgba(59, 130, 246, 0.5) 0px 0px 0px 0px, rgb",
+    11
+   ],
+   [
+    "rgba(1, 1, 63, 0.1) 0px 2px 19px -4px",
+    1
+   ]
+  ],
+  "lineHeights": [
+   [
+    "20px",
+    38
+   ],
+   [
+    "22.5px",
+    20
+   ],
+   [
+    "24px",
+    18
+   ],
+   [
+    "16px",
+    15
+   ],
+   [
+    "13.5px",
+    9
+   ],
+   [
+    "15px",
+    6
+   ]
+  ],
+  "letterSpacing": [
+   [
+    "normal",
+    107
+   ]
+  ],
+  "buttons": [
+   {
+    "text": "Explore",
+    "bg": "rgb(238, 242, 255)",
+    "color": "rgb(2, 8, 23)",
+    "radius": "0px",
+    "padding": "11px 12px",
+    "font": "16px 400"
+   },
+   {
+    "text": "Generalist (Must own MacBook)Apply $50 -",
+    "bg": "rgb(255, 255, 255)",
+    "color": "rgb(2, 8, 23)",
+    "radius": "6px",
+    "padding": "4px 12px 10px",
+    "font": "16px 400"
+   },
+   {
+    "text": "Multimodal Image ExpertApply $30 / hourN",
+    "bg": "rgb(255, 255, 255)",
+    "color": "rgb(2, 8, 23)",
+    "radius": "6px",
+    "padding": "4px 12px 10px",
+    "font": "16px 400"
+   },
+   {
+    "text": "B2B Sales Expert (3+ YOE, US Only)Apply ",
+    "bg": "rgb(255, 255, 255)",
+    "color": "rgb(2, 8, 23)",
+    "radius": "6px",
+    "padding": "4px 12px 10px",
+    "font": "16px 400"
+   },
+   {
+    "text": "Builders & Developers: Share Your AI Cod",
+    "bg": "rgb(255, 255, 255)",
+    "color": "rgb(2, 8, 23)",
+    "radius": "6px",
+    "padding": "4px 12px 10px",
+    "font": "16px 400"
+   },
+   {
+    "text": "Quality AnalystApply $20 - $50 / hourBRK",
+    "bg": "rgb(255, 255, 255)",
+    "color": "rgb(2, 8, 23)",
+    "radius": "6px",
+    "padding": "4px 12px 10px",
+    "font": "16px 400"
+   },
+   {
+    "text": "Forensic / Toxicological ChemistApply $6",
+    "bg": "rgb(255, 255, 255)",
+    "color": "rgb(2, 8, 23)",
+    "radius": "6px",
+    "padding": "4px 12px 10px",
+    "font": "16px 400"
+   },
+   {
+    "text": "Industrial Hygienist / Process Safety En",
+    "bg": "rgb(255, 255, 255)",
+    "color": "rgb(2, 8, 23)",
+    "radius": "6px",
+    "padding": "4px 12px 10px",
+    "font": "16px 400"
+   },
+   {
+    "text": "Analytical ChemistApply $65 - $75 / task",
+    "bg": "rgb(255, 255, 255)",
+    "color": "rgb(2, 8, 23)",
+    "radius": "6px",
+    "padding": "4px 12px 10px",
+    "font": "16px 400"
+   },
+   {
+    "text": "Synthetic / Process ChemistApply $65 - $",
+    "bg": "rgb(255, 255, 255)",
+    "color": "rgb(2, 8, 23)",
+    "radius": "6px",
+    "padding": "4px 12px 10px",
+    "font": "16px 400"
+   }
+  ],
+  "headings": [
+   {
+    "tag": "H1",
+    "text": "Explore opportunities",
+    "size": "24px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "Generalist (Must own MacBook)",
+    "size": "16px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "Multimodal Image Expert",
+    "size": "16px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "B2B Sales Expert (3+ YOE, US Only)",
+    "size": "16px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "Builders & Developers: Share Your AI Coding Sessions",
+    "size": "16px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "Quality Analyst",
+    "size": "16px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "Forensic / Toxicological Chemist",
+    "size": "16px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "Industrial Hygienist / Process Safety Engineer",
+    "size": "16px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "Analytical Chemist",
+    "size": "16px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "Synthetic / Process Chemist",
+    "size": "16px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "Chemical Defense Researcher",
+    "size": "16px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "Commercial Blasting Engineer",
+    "size": "16px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "Propulsion & Effects Engineer",
+    "size": "16px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "Federal Certified Materials Specialist / Incident Analyst",
+    "size": "16px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "Specialty Materials Chemist — Pyrotechnics or Propulsion",
+    "size": "16px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "Hazardous Device Specialist / Public Safety Professional",
+    "size": "16px",
+    "font": "Inter"
+   }
+  ],
+  "nav": [
+   "Previous",
+   "Next"
+  ],
+  "footer": [],
+  "cssVars": {
+   "--radius": "0.5rem"
+  }
+ },
+ "https://joinhandshake.com/ai/": {
+  "title": "Handshake AI Program | Paid, Remote AI Training Work for Experts and Generalists",
+  "fonts": [
+   [
+    "Noi Grotesk Regular",
+    154
+   ],
+   [
+    "sans-serif",
+    18
+   ],
+   [
+    "Noi Grotesk Medium",
+    12
+   ],
+   [
+    "Arial",
+    9
+   ]
+  ],
+  "fontSizes": [
+   [
+    "16px",
+    114
+   ],
+   [
+    "14px",
+    20
+   ],
+   [
+    "32px",
+    14
+   ],
+   [
+    "20px",
+    12
+   ],
+   [
+    "24px",
+    11
+   ],
+   [
+    "28px",
+    8
+   ],
+   [
+    "12px",
+    6
+   ],
+   [
+    "56px",
+    4
+   ],
+   [
+    "18px",
+    2
+   ],
+   [
+    "72px",
+    1
+   ],
+   [
+    "40px",
+    1
+   ]
+  ],
+  "weights": [
+   [
+    "400",
+    177
+   ],
+   [
+    "500",
+    12
+   ],
+   [
+    "600",
+    3
+   ],
+   [
+    "700",
+    1
+   ]
+  ],
+  "textColors": [
+   [
+    "rgba(20, 21, 28, 0.6)",
+    61
+   ],
+   [
+    "rgb(37, 38, 48)",
+    38
+   ],
+   [
+    "rgb(20, 21, 28)",
+    36
+   ],
+   [
+    "rgb(255, 255, 255)",
+    24
+   ],
+   [
+    "rgb(123, 123, 133)",
+    14
+   ],
+   [
+    "rgba(255, 255, 255, 0.5)",
+    10
+   ],
+   [
+    "rgb(67, 68, 73)",
+    4
+   ],
+   [
+    "rgb(0, 0, 0)",
+    2
+   ],
+   [
+    "rgb(46, 106, 255)",
+    1
+   ],
+   [
+    "rgb(0, 153, 255)",
+    1
+   ],
+   [
+    "rgba(0, 0, 0, 0.8)",
+    1
+   ],
+   [
+    "rgba(18, 18, 18, 0.9)",
+    1
+   ]
+  ],
+  "bgColors": [
+   [
+    "rgb(248, 248, 248)",
+    21
+   ],
+   [
+    "rgb(20, 21, 28)",
+    10
+   ],
+   [
+    "rgb(255, 255, 255)",
+    6
+   ],
+   [
+    "rgb(122, 243, 255)",
+    5
+   ],
+   [
+    "rgba(20, 21, 28, 0.1)",
+    4
+   ],
+   [
+    "rgba(255, 255, 255, 0)",
+    4
+   ],
+   [
+    "rgb(0, 211, 216)",
+    2
+   ],
+   [
+    "rgb(225, 255, 255)",
+    1
+   ],
+   [
+    "rgba(247, 247, 247, 0)",
+    1
+   ],
+   [
+    "rgb(153, 238, 255)",
+    1
+   ],
+   [
+    "rgb(5, 35, 38)",
+    1
+   ]
+  ],
+  "radii": [
+   [
+    "100%",
+    44
+   ],
+   [
+    "8px",
+    28
+   ],
+   [
+    "24px",
+    21
+   ],
+   [
+    "16px",
+    20
+   ],
+   [
+    "12px",
+    9
+   ],
+   [
+    "40px",
+    5
+   ],
+   [
+    "99px",
+    5
+   ],
+   [
+    "48px",
+    2
+   ],
+   [
+    "4px",
+    2
+   ],
+   [
+    "11px",
+    1
+   ],
+   [
+    "20px",
+    1
+   ],
+   [
+    "24px 24px 0px 0px",
+    1
+   ]
+  ],
+  "shadows": [
+   [
+    "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0",
+    10
+   ],
+   [
+    "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(7, 26, ",
+    1
+   ],
+   [
+    "rgb(255, 255, 255) 0px 24px 0px 0px",
+    1
+   ]
+  ],
+  "lineHeights": [
+   [
+    "22.4px",
+    56
+   ],
+   [
+    "22px",
+    42
+   ],
+   [
+    "16px",
+    25
+   ],
+   [
+    "35.2px",
+    14
+   ],
+   [
+    "21px",
+    8
+   ],
+   [
+    "20px",
+    8
+   ]
+  ],
+  "letterSpacing": [
+   [
+    "-0.32px",
+    38
+   ],
+   [
+    "-0.24px",
+    36
+   ],
+   [
+    "normal",
+    33
+   ],
+   [
+    "-0.48px",
+    19
+   ],
+   [
+    "-0.96px",
+    14
+   ]
+  ],
+  "buttons": [
+   {
+    "text": "Log in",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(0, 0, 238)",
+    "radius": "8px",
+    "padding": "0px",
+    "font": "12px 400"
+   },
+   {
+    "text": "Sign up",
+    "bg": "rgb(20, 21, 28)",
+    "color": "rgb(0, 0, 238)",
+    "radius": "8px",
+    "padding": "0px",
+    "font": "12px 400"
+   },
+   {
+    "text": "Sign up now",
+    "bg": "rgb(20, 21, 28)",
+    "color": "rgb(0, 0, 238)",
+    "radius": "16px",
+    "padding": "0px",
+    "font": "12px 400"
+   },
+   {
+    "text": "Apply",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(0, 0, 238)",
+    "radius": "8px",
+    "padding": "0px",
+    "font": "12px 400"
+   },
+   {
+    "text": "Apply",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(0, 0, 238)",
+    "radius": "8px",
+    "padding": "0px",
+    "font": "12px 400"
+   },
+   {
+    "text": "Apply",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(0, 0, 238)",
+    "radius": "8px",
+    "padding": "0px",
+    "font": "12px 400"
+   },
+   {
+    "text": "Apply",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(0, 0, 238)",
+    "radius": "8px",
+    "padding": "0px",
+    "font": "12px 400"
+   },
+   {
+    "text": "Apply",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(0, 0, 238)",
+    "radius": "8px",
+    "padding": "0px",
+    "font": "12px 400"
+   },
+   {
+    "text": "Apply",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(0, 0, 238)",
+    "radius": "8px",
+    "padding": "0px",
+    "font": "12px 400"
+   },
+   {
+    "text": "Apply",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(0, 0, 238)",
+    "radius": "8px",
+    "padding": "0px",
+    "font": "12px 400"
+   }
+  ],
+  "headings": [
+   {
+    "tag": "H3",
+    "text": "Your Privacy Choices",
+    "size": "20px",
+    "font": "Arial"
+   },
+   {
+    "tag": "H1",
+    "text": "Get paid to advance AI",
+    "size": "72px",
+    "font": "\"Noi Grotesk Regular\""
+   },
+   {
+    "tag": "H1",
+    "text": "What you can expect",
+    "size": "56px",
+    "font": "\"Noi Grotesk Regular\""
+   },
+   {
+    "tag": "H2",
+    "text": "How it works",
+    "size": "56px",
+    "font": "\"Noi Grotesk Regular\""
+   },
+   {
+    "tag": "H2",
+    "text": "FAQs",
+    "size": "56px",
+    "font": "\"Noi Grotesk Regular\""
+   },
+   {
+    "tag": "H2",
+    "text": "Join a community of 750k+ shaping the future of AI",
+    "size": "56px",
+    "font": "\"Noi Grotesk Regular\""
+   }
+  ],
+  "nav": [],
+  "footer": [],
+  "cssVars": {
+   "--k-banner-buttons-primary-cornerRadius": "8px",
+   "--k-banner-buttons-primary-background-color": "rgba(20, 21, 28, 1)",
+   "--k-banner-buttons-primary-text-color": "rgba(255, 255, 255, 1)",
+   "--k-banner-buttons-secondary-cornerRadius": "8px",
+   "--k-banner-buttons-secondary-background-color": "rgba(177, 179, 206, 1)",
+   "--k-banner-buttons-secondary-text-color": "rgba(20, 21, 28, 1)",
+   "--k-banner-buttons-tertiary-cornerRadius": "8px",
+   "--k-banner-buttons-tertiary-background-color": "rgba(177, 179, 206, 1)",
+   "--k-banner-buttons-tertiary-text-color": "rgba(20, 21, 28, 1)",
+   "--k-banner-container-backdrop-background-color": "rgba(0, 0, 0, 0.24)",
+   "--k-banner-container-background-color": "rgba(255, 255, 255, 1)",
+   "--k-banner-container-cornerRadius": "11px",
+   "--k-banner-description-link-color": "rgba(46, 106, 255, 1)",
+   "--k-banner-description-text-color": "rgba(67, 68, 73, 1)",
+   "--k-banner-header-returnButton-cornerRadius": "0",
+   "--k-banner-header-returnButton-background-color": "rgba(255, 255, 255, 1)",
+   "--k-banner-header-returnButton-icon-color": "rgba(20, 21, 28, 1)",
+   "--k-banner-header-title-color": "rgba(20, 21, 28, 1)",
+   "--k-banner-gpcBanner-fill-color": "rgba(243, 244, 250, 1)",
+   "--k-banner-gpcBanner-outline-color": "rgba(255, 255, 255, 1)",
+   "--k-banner-gpcBanner-cornerRadius": "11px",
+   "--k-banner-gpcBanner-title-text-color": "rgba(0, 0, 0, 1)",
+   "--k-banner-gpcBanner-description-text-color": "rgba(0, 0, 0, 1)",
+   "--k-banner-gpcBanner-link-text-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-container-backdrop-background-color": "rgba(0, 0, 0, 0.24)",
+   "--k-modal-container-background-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-container-cornerRadius": "11px",
+   "--k-modal-description-link-color": "rgba(46, 106, 255, 1)",
+   "--k-modal-description-text-color": "rgba(67, 68, 73, 1)",
+   "--k-modal-description-title-color": "rgba(20, 21, 28, 1)",
+   "--k-modal-footer-actionButton-cornerRadius": "8px",
+   "--k-modal-footer-actionButton-background-color": "rgba(19, 21, 28, 1)",
+   "--k-modal-footer-actionButton-text-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-footer-background-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-header-background-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-header-returnButton-cornerRadius": "0",
+   "--k-modal-header-returnButton-background-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-header-returnButton-icon-color": "rgba(20, 21, 28, 1)",
+   "--k-modal-header-title-color": "rgba(20, 21, 28, 1)",
+   "--k-modal-gpcBanner-fill-color": "rgba(243, 244, 250, 1)",
+   "--k-modal-gpcBanner-outline-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-gpcBanner-cornerRadius": "16px",
+   "--k-modal-gpcBanner-title-text-color": "rgba(20, 21, 28, 1)",
+   "--k-modal-gpcBanner-description-text-color": "rgba(67, 68, 73, 1)",
+   "--k-modal-gpcBanner-link-text-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-purposeList-purposeListItems-purposeContent-color": "rgba(19, 21, 28, 1)",
+   "--k-modal-purposeList-purposeListItems-purposeFill-color": "rgba(243, 244, 250, 1)",
+   "--k-modal-purposeList-purposeListItems-purposeOutline-color": "rgba(235, 237, 237, 1)",
+   "--k-modal-purposeList-purposeListItems-purposeCornerRadius": "16px",
+   "--k-modal-purposeList-purposeListItems-arrowIcon-color": "rgba(19, 21, 28, 1)",
+   "--k-modal-purposeList-purposeListItems-purposeLinks-color": "rgba(46, 106, 255, 1)",
+   "--k-modal-purposeList-switchButtons-on-background-color": "rgba(19, 21, 28, 1)",
+   "--k-modal-purposeList-switchButtons-off-background-color": "rgba(204, 206, 219, 1)",
+   "--k-modal-purposeList-switchButtons-on-icon-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-purposeList-switchButtons-off-icon-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-purposeList-switchButtons-on-thumb-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-purposeList-switchButtons-off-thumb-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-purposeList-switchButtons-off-text-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-purposeList-checkbox-selected-background-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-purposeList-checkbox-selected-label-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-purposeList-checkbox-selected-icon-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-purposeList-checkbox-unselected-outline-color": "rgba(193, 198, 200, 1)",
+   "--k-modal-purposeList-checkbox-unselected-background-color": "rgba(193, 198, 200, 1)",
+   "--k-modal-purposeList-checkbox-unselected-label-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-purposeList-actionButton-selected-background-color": "rgba(193, 198, 200, 1)",
+   "--k-modal-purposeList-actionButton-selected-outline-color": "rgba(193, 198, 200, 1)",
+   "--k-modal-purposeList-actionButton-selected-text-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-purposeList-actionButton-unselected-background-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-purposeList-actionButton-unselected-outline-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-purposeList-actionButton-unselected-text-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-purposeList-actionButton-iconColor-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-purposeList-actionButton-cornerRadius": "0px",
+   "--k-modal-purposeList-switchButtons-on-text-color": "rgba(3, 3, 3, 1)",
+   "--k-modal-purposeListHeader-acceptAllButton-cornerRadius": "8px",
+   "--k-modal-purposeListHeader-acceptAllButton-background-color": "rgba(19, 21, 28, 1)",
+   "--k-modal-purposeListHeader-acceptAllButton-text-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-purposeListHeader-rejectAllButton-cornerRadius": "8px",
+   "--k-modal-purposeListHeader-rejectAllButton-background-color": "rgba(177, 179, 206, 1)",
+   "--k-modal-purposeListHeader-rejectAllButton-text-color": "rgba(19, 21, 28, 1)",
+   "--k-modal-purposeListHeader-title-color": "rgba(19, 21, 28, 1)",
+   "--k-preference-container-background-color": "rgba(255, 255, 255, 1)",
+   "--k-preference-exitButton-background-color": "rgba(255, 255, 255, 1)",
+   "--k-preference-exitButton-text-color": "rgba(20, 21, 28, 1)",
+   "--k-preference-exitButton-iconColor-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-exitButton-cornerRadius": "undefined",
+   "--k-preference-header-background-color": "rgba(255, 255, 255, 1)",
+   "--k-preference-header-title-color": "rgba(19, 21, 28, 1)",
+   "--k-preference-navigation-layout-background-color": "rgba(243, 244, 250, 1)",
+   "--k-preference-navigation-layout-cornerRadius": "8px",
+   "--k-preference-navigation-layout-item-selectedBackground-color": "rgba(19, 21, 28, 1)",
+   "--k-preference-navigation-layout-item-selectedText-color": "rgba(255, 255, 255, 1)",
+   "--k-preference-navigation-layout-item-unselectedBackground-color": "rgba(230, 232, 233, 1)",
+   "--k-preference-navigation-layout-item-unselectedText-color": "rgba(19, 21, 28, 1)",
+   "--k-preference-navigation-layout-item-cornerRadius": "8px",
+   "--k-preference-navigation-layout-item-arrowIcon-color": "rgba(255, 255, 255, 1)",
+   "--k-preference-tabs-profile-header-title-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-profile-header-description-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-footer-actionButton-cornerRadius": "8px",
+   "--k-preference-tabs-purposes-footer-actionButton-background-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-footer-actionButton-text-color": "rgba(255, 255, 255, 1)",
+   "--k-preference-tabs-purposes-footer-background-color": "rgba(255, 255, 255, 1)",
+   "--k-preference-tabs-purposes-header-description-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-header-link-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-header-title-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-gpcBanner-fill-color": "rgba(235, 237, 237, 1)",
+   "--k-preference-tabs-purposes-gpcBanner-outline-color": "rgba(255, 255, 255, 1)",
+   "--k-preference-tabs-purposes-gpcBanner-cornerRadius": "11px",
+   "--k-preference-tabs-purposes-gpcBanner-title-text-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-gpcBanner-description-text-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-gpcBanner-link-text-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-purposeList-purposeListItems-purposeContent-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-purposeList-purposeListItems-purposeFill-color": "rgba(243, 243, 243, 1)",
+   "--k-preference-tabs-purposes-purposeList-purposeListItems-purposeOutline-color": "rgba(235, 237, 237, 1)",
+   "--k-preference-tabs-purposes-purposeList-purposeListItems-purposeCornerRadius": "8px",
+   "--k-preference-tabs-purposes-purposeList-purposeListItems-arrowIcon-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-purposeList-purposeListItems-purposeLinks-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-purposeList-checkbox-selected-background-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-purposeList-checkbox-selected-label-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-purposeList-checkbox-selected-icon-color": "rgba(255, 255, 255, 1)",
+   "--k-preference-tabs-purposes-purposeList-checkbox-unselected-outline-color": "rgba(193, 198, 200, 1)"
+  }
+ },
+ "https://joinhandshake.com/ai/opportunities/": {
+  "title": "Handshake AI Fellowship Opportunities | Paid, Remote AI Work for Experts",
+  "fonts": [
+   [
+    "Noi Grotesk Regular",
+    144
+   ],
+   [
+    "sans-serif",
+    46
+   ],
+   [
+    "Noi Grotesk Medium",
+    18
+   ],
+   [
+    "Arial",
+    9
+   ]
+  ],
+  "fontSizes": [
+   [
+    "16px",
+    142
+   ],
+   [
+    "14px",
+    53
+   ],
+   [
+    "20px",
+    19
+   ],
+   [
+    "40px",
+    2
+   ],
+   [
+    "72px",
+    1
+   ]
+  ],
+  "weights": [
+   [
+    "400",
+    195
+   ],
+   [
+    "500",
+    18
+   ],
+   [
+    "600",
+    3
+   ],
+   [
+    "700",
+    1
+   ]
+  ],
+  "textColors": [
+   [
+    "rgba(20, 21, 28, 0.6)",
+    128
+   ],
+   [
+    "rgb(20, 21, 28)",
+    82
+   ],
+   [
+    "rgb(67, 68, 73)",
+    4
+   ],
+   [
+    "rgb(255, 255, 255)",
+    2
+   ],
+   [
+    "rgb(46, 106, 255)",
+    1
+   ]
+  ],
+  "bgColors": [
+   [
+    "rgba(255, 255, 255, 0)",
+    34
+   ],
+   [
+    "rgb(248, 248, 248)",
+    16
+   ],
+   [
+    "rgb(255, 255, 255)",
+    11
+   ],
+   [
+    "rgb(20, 21, 28)",
+    2
+   ],
+   [
+    "rgb(211, 251, 82)",
+    1
+   ]
+  ],
+  "radii": [
+   [
+    "8px",
+    78
+   ],
+   [
+    "4px",
+    34
+   ],
+   [
+    "12px",
+    20
+   ],
+   [
+    "16px",
+    17
+   ],
+   [
+    "11px",
+    1
+   ]
+  ],
+  "shadows": [
+   [
+    "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0",
+    10
+   ],
+   [
+    "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(7, 26, ",
+    1
+   ],
+   [
+    "rgb(255, 255, 255) 0px 24px 0px 0px",
+    1
+   ]
+  ],
+  "lineHeights": [
+   [
+    "22px",
+    94
+   ],
+   [
+    "16px",
+    64
+   ],
+   [
+    "19.6px",
+    34
+   ],
+   [
+    "14px",
+    9
+   ],
+   [
+    "21px",
+    8
+   ],
+   [
+    "7px",
+    2
+   ]
+  ],
+  "letterSpacing": [
+   [
+    "-0.24px",
+    78
+   ],
+   [
+    "normal",
+    67
+   ],
+   [
+    "-0.28px",
+    37
+   ],
+   [
+    "-0.5px",
+    16
+   ],
+   [
+    "-0.21px",
+    6
+   ]
+  ],
+  "buttons": [
+   {
+    "text": "Log in",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(0, 0, 238)",
+    "radius": "8px",
+    "padding": "0px",
+    "font": "12px 400"
+   },
+   {
+    "text": "Sign up",
+    "bg": "rgb(20, 21, 28)",
+    "color": "rgb(0, 0, 238)",
+    "radius": "8px",
+    "padding": "0px",
+    "font": "12px 400"
+   },
+   {
+    "text": "Apply",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(0, 0, 238)",
+    "radius": "8px",
+    "padding": "0px",
+    "font": "12px 400"
+   },
+   {
+    "text": "Apply",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(0, 0, 238)",
+    "radius": "8px",
+    "padding": "0px",
+    "font": "12px 400"
+   },
+   {
+    "text": "Apply",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(0, 0, 238)",
+    "radius": "8px",
+    "padding": "0px",
+    "font": "12px 400"
+   },
+   {
+    "text": "Apply",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(0, 0, 238)",
+    "radius": "8px",
+    "padding": "0px",
+    "font": "12px 400"
+   },
+   {
+    "text": "Apply",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(0, 0, 238)",
+    "radius": "8px",
+    "padding": "0px",
+    "font": "12px 400"
+   },
+   {
+    "text": "Apply",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(0, 0, 238)",
+    "radius": "8px",
+    "padding": "0px",
+    "font": "12px 400"
+   },
+   {
+    "text": "Apply",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(0, 0, 238)",
+    "radius": "8px",
+    "padding": "0px",
+    "font": "12px 400"
+   },
+   {
+    "text": "Apply",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(0, 0, 238)",
+    "radius": "8px",
+    "padding": "0px",
+    "font": "12px 400"
+   }
+  ],
+  "headings": [
+   {
+    "tag": "H3",
+    "text": "Your Privacy Choices",
+    "size": "20px",
+    "font": "Arial"
+   }
+  ],
+  "nav": [],
+  "footer": [],
+  "cssVars": {
+   "--k-banner-buttons-primary-cornerRadius": "8px",
+   "--k-banner-buttons-primary-background-color": "rgba(20, 21, 28, 1)",
+   "--k-banner-buttons-primary-text-color": "rgba(255, 255, 255, 1)",
+   "--k-banner-buttons-secondary-cornerRadius": "8px",
+   "--k-banner-buttons-secondary-background-color": "rgba(177, 179, 206, 1)",
+   "--k-banner-buttons-secondary-text-color": "rgba(20, 21, 28, 1)",
+   "--k-banner-buttons-tertiary-cornerRadius": "8px",
+   "--k-banner-buttons-tertiary-background-color": "rgba(177, 179, 206, 1)",
+   "--k-banner-buttons-tertiary-text-color": "rgba(20, 21, 28, 1)",
+   "--k-banner-container-backdrop-background-color": "rgba(0, 0, 0, 0.24)",
+   "--k-banner-container-background-color": "rgba(255, 255, 255, 1)",
+   "--k-banner-container-cornerRadius": "11px",
+   "--k-banner-description-link-color": "rgba(46, 106, 255, 1)",
+   "--k-banner-description-text-color": "rgba(67, 68, 73, 1)",
+   "--k-banner-header-returnButton-cornerRadius": "0",
+   "--k-banner-header-returnButton-background-color": "rgba(255, 255, 255, 1)",
+   "--k-banner-header-returnButton-icon-color": "rgba(20, 21, 28, 1)",
+   "--k-banner-header-title-color": "rgba(20, 21, 28, 1)",
+   "--k-banner-gpcBanner-fill-color": "rgba(243, 244, 250, 1)",
+   "--k-banner-gpcBanner-outline-color": "rgba(255, 255, 255, 1)",
+   "--k-banner-gpcBanner-cornerRadius": "11px",
+   "--k-banner-gpcBanner-title-text-color": "rgba(0, 0, 0, 1)",
+   "--k-banner-gpcBanner-description-text-color": "rgba(0, 0, 0, 1)",
+   "--k-banner-gpcBanner-link-text-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-container-backdrop-background-color": "rgba(0, 0, 0, 0.24)",
+   "--k-modal-container-background-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-container-cornerRadius": "11px",
+   "--k-modal-description-link-color": "rgba(46, 106, 255, 1)",
+   "--k-modal-description-text-color": "rgba(67, 68, 73, 1)",
+   "--k-modal-description-title-color": "rgba(20, 21, 28, 1)",
+   "--k-modal-footer-actionButton-cornerRadius": "8px",
+   "--k-modal-footer-actionButton-background-color": "rgba(19, 21, 28, 1)",
+   "--k-modal-footer-actionButton-text-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-footer-background-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-header-background-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-header-returnButton-cornerRadius": "0",
+   "--k-modal-header-returnButton-background-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-header-returnButton-icon-color": "rgba(20, 21, 28, 1)",
+   "--k-modal-header-title-color": "rgba(20, 21, 28, 1)",
+   "--k-modal-gpcBanner-fill-color": "rgba(243, 244, 250, 1)",
+   "--k-modal-gpcBanner-outline-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-gpcBanner-cornerRadius": "16px",
+   "--k-modal-gpcBanner-title-text-color": "rgba(20, 21, 28, 1)",
+   "--k-modal-gpcBanner-description-text-color": "rgba(67, 68, 73, 1)",
+   "--k-modal-gpcBanner-link-text-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-purposeList-purposeListItems-purposeContent-color": "rgba(19, 21, 28, 1)",
+   "--k-modal-purposeList-purposeListItems-purposeFill-color": "rgba(243, 244, 250, 1)",
+   "--k-modal-purposeList-purposeListItems-purposeOutline-color": "rgba(235, 237, 237, 1)",
+   "--k-modal-purposeList-purposeListItems-purposeCornerRadius": "16px",
+   "--k-modal-purposeList-purposeListItems-arrowIcon-color": "rgba(19, 21, 28, 1)",
+   "--k-modal-purposeList-purposeListItems-purposeLinks-color": "rgba(46, 106, 255, 1)",
+   "--k-modal-purposeList-switchButtons-on-background-color": "rgba(19, 21, 28, 1)",
+   "--k-modal-purposeList-switchButtons-off-background-color": "rgba(204, 206, 219, 1)",
+   "--k-modal-purposeList-switchButtons-on-icon-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-purposeList-switchButtons-off-icon-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-purposeList-switchButtons-on-thumb-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-purposeList-switchButtons-off-thumb-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-purposeList-switchButtons-off-text-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-purposeList-checkbox-selected-background-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-purposeList-checkbox-selected-label-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-purposeList-checkbox-selected-icon-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-purposeList-checkbox-unselected-outline-color": "rgba(193, 198, 200, 1)",
+   "--k-modal-purposeList-checkbox-unselected-background-color": "rgba(193, 198, 200, 1)",
+   "--k-modal-purposeList-checkbox-unselected-label-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-purposeList-actionButton-selected-background-color": "rgba(193, 198, 200, 1)",
+   "--k-modal-purposeList-actionButton-selected-outline-color": "rgba(193, 198, 200, 1)",
+   "--k-modal-purposeList-actionButton-selected-text-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-purposeList-actionButton-unselected-background-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-purposeList-actionButton-unselected-outline-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-purposeList-actionButton-unselected-text-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-purposeList-actionButton-iconColor-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-purposeList-actionButton-cornerRadius": "0px",
+   "--k-modal-purposeList-switchButtons-on-text-color": "rgba(3, 3, 3, 1)",
+   "--k-modal-purposeListHeader-acceptAllButton-cornerRadius": "8px",
+   "--k-modal-purposeListHeader-acceptAllButton-background-color": "rgba(19, 21, 28, 1)",
+   "--k-modal-purposeListHeader-acceptAllButton-text-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-purposeListHeader-rejectAllButton-cornerRadius": "8px",
+   "--k-modal-purposeListHeader-rejectAllButton-background-color": "rgba(177, 179, 206, 1)",
+   "--k-modal-purposeListHeader-rejectAllButton-text-color": "rgba(19, 21, 28, 1)",
+   "--k-modal-purposeListHeader-title-color": "rgba(19, 21, 28, 1)",
+   "--k-preference-container-background-color": "rgba(255, 255, 255, 1)",
+   "--k-preference-exitButton-background-color": "rgba(255, 255, 255, 1)",
+   "--k-preference-exitButton-text-color": "rgba(20, 21, 28, 1)",
+   "--k-preference-exitButton-iconColor-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-exitButton-cornerRadius": "undefined",
+   "--k-preference-header-background-color": "rgba(255, 255, 255, 1)",
+   "--k-preference-header-title-color": "rgba(19, 21, 28, 1)",
+   "--k-preference-navigation-layout-background-color": "rgba(243, 244, 250, 1)",
+   "--k-preference-navigation-layout-cornerRadius": "8px",
+   "--k-preference-navigation-layout-item-selectedBackground-color": "rgba(19, 21, 28, 1)",
+   "--k-preference-navigation-layout-item-selectedText-color": "rgba(255, 255, 255, 1)",
+   "--k-preference-navigation-layout-item-unselectedBackground-color": "rgba(230, 232, 233, 1)",
+   "--k-preference-navigation-layout-item-unselectedText-color": "rgba(19, 21, 28, 1)",
+   "--k-preference-navigation-layout-item-cornerRadius": "8px",
+   "--k-preference-navigation-layout-item-arrowIcon-color": "rgba(255, 255, 255, 1)",
+   "--k-preference-tabs-profile-header-title-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-profile-header-description-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-footer-actionButton-cornerRadius": "8px",
+   "--k-preference-tabs-purposes-footer-actionButton-background-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-footer-actionButton-text-color": "rgba(255, 255, 255, 1)",
+   "--k-preference-tabs-purposes-footer-background-color": "rgba(255, 255, 255, 1)",
+   "--k-preference-tabs-purposes-header-description-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-header-link-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-header-title-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-gpcBanner-fill-color": "rgba(235, 237, 237, 1)",
+   "--k-preference-tabs-purposes-gpcBanner-outline-color": "rgba(255, 255, 255, 1)",
+   "--k-preference-tabs-purposes-gpcBanner-cornerRadius": "11px",
+   "--k-preference-tabs-purposes-gpcBanner-title-text-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-gpcBanner-description-text-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-gpcBanner-link-text-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-purposeList-purposeListItems-purposeContent-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-purposeList-purposeListItems-purposeFill-color": "rgba(243, 243, 243, 1)",
+   "--k-preference-tabs-purposes-purposeList-purposeListItems-purposeOutline-color": "rgba(235, 237, 237, 1)",
+   "--k-preference-tabs-purposes-purposeList-purposeListItems-purposeCornerRadius": "8px",
+   "--k-preference-tabs-purposes-purposeList-purposeListItems-arrowIcon-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-purposeList-purposeListItems-purposeLinks-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-purposeList-checkbox-selected-background-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-purposeList-checkbox-selected-label-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-purposeList-checkbox-selected-icon-color": "rgba(255, 255, 255, 1)",
+   "--k-preference-tabs-purposes-purposeList-checkbox-unselected-outline-color": "rgba(193, 198, 200, 1)"
+  }
+ },
+ "https://joinhandshake.com/ai/enterprise/": {
+  "title": "Handshake Enterprise AI: Own your own intelligence",
+  "fonts": [
+   [
+    "Helvetica Neue Regular",
+    30
+   ],
+   [
+    "Geist Mono",
+    12
+   ],
+   [
+    "Arial",
+    9
+   ],
+   [
+    "Geist Pixel",
+    3
+   ],
+   [
+    "Inter",
+    3
+   ],
+   [
+    "DM Mono",
+    2
+   ]
+  ],
+  "fontSizes": [
+   [
+    "24px",
+    15
+   ],
+   [
+    "14px",
+    13
+   ],
+   [
+    "16px",
+    11
+   ],
+   [
+    "12px",
+    5
+   ],
+   [
+    "18px",
+    4
+   ],
+   [
+    "40px",
+    3
+   ],
+   [
+    "90px",
+    3
+   ],
+   [
+    "13px",
+    2
+   ],
+   [
+    "20px",
+    1
+   ],
+   [
+    "110px",
+    1
+   ],
+   [
+    "64px",
+    1
+   ]
+  ],
+  "weights": [
+   [
+    "400",
+    42
+   ],
+   [
+    "600",
+    11
+   ],
+   [
+    "300",
+    3
+   ],
+   [
+    "500",
+    2
+   ],
+   [
+    "700",
+    1
+   ]
+  ],
+  "textColors": [
+   [
+    "rgb(255, 255, 255)",
+    17
+   ],
+   [
+    "rgb(0, 0, 0)",
+    11
+   ],
+   [
+    "rgb(249, 79, 0)",
+    6
+   ],
+   [
+    "rgba(0, 0, 0, 0.5)",
+    5
+   ],
+   [
+    "rgb(67, 68, 73)",
+    4
+   ],
+   [
+    "rgba(0, 0, 0, 0.7)",
+    4
+   ],
+   [
+    "rgb(20, 21, 28)",
+    3
+   ],
+   [
+    "rgba(255, 255, 255, 0.5)",
+    3
+   ],
+   [
+    "rgb(46, 106, 255)",
+    1
+   ],
+   [
+    "rgba(255, 255, 255, 0.698)",
+    1
+   ],
+   [
+    "rgba(0, 0, 0, 0.698)",
+    1
+   ],
+   [
+    "rgba(0, 0, 0, 0.6)",
+    1
+   ]
+  ],
+  "bgColors": [
+   [
+    "rgb(15, 15, 15)",
+    8
+   ],
+   [
+    "rgb(255, 255, 255)",
+    7
+   ],
+   [
+    "rgb(249, 79, 0)",
+    7
+   ],
+   [
+    "rgb(32, 32, 32)",
+    6
+   ],
+   [
+    "rgb(0, 0, 0)",
+    4
+   ],
+   [
+    "rgb(247, 247, 247)",
+    3
+   ],
+   [
+    "rgb(20, 21, 28)",
+    1
+   ],
+   [
+    "rgb(161, 148, 148)",
+    1
+   ],
+   [
+    "rgba(255, 255, 255, 0.06)",
+    1
+   ],
+   [
+    "rgb(153, 153, 153)",
+    1
+   ],
+   [
+    "rgba(15, 15, 15, 0.78)",
+    1
+   ]
+  ],
+  "radii": [
+   [
+    "8px",
+    3
+   ],
+   [
+    "999px",
+    3
+   ],
+   [
+    "11px",
+    1
+   ],
+   [
+    "10px",
+    1
+   ]
+  ],
+  "shadows": [
+   [
+    "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0",
+    10
+   ],
+   [
+    "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(7, 26, ",
+    1
+   ],
+   [
+    "rgb(255, 255, 255) 0px 24px 0px 0px",
+    1
+   ]
+  ],
+  "lineHeights": [
+   [
+    "26.4px",
+    11
+   ],
+   [
+    "19.2px",
+    11
+   ],
+   [
+    "21px",
+    8
+   ],
+   [
+    "12px",
+    5
+   ],
+   [
+    "16.8px",
+    5
+   ],
+   [
+    "21.6px",
+    4
+   ]
+  ],
+  "letterSpacing": [
+   [
+    "-0.48px",
+    12
+   ],
+   [
+    "-0.32px",
+    11
+   ],
+   [
+    "-0.13px",
+    5
+   ],
+   [
+    "-0.12px",
+    5
+   ],
+   [
+    "-0.14px",
+    5
+   ]
+  ],
+  "buttons": [],
+  "headings": [
+   {
+    "tag": "H3",
+    "text": "Your Privacy Choices",
+    "size": "20px",
+    "font": "Arial"
+   },
+   {
+    "tag": "H1",
+    "text": "Own yourown intelligence",
+    "size": "110px",
+    "font": "\"Helvetica Neue Regular\""
+   },
+   {
+    "tag": "H2",
+    "text": "We train the leading frontier LLMs, with a proven data factory and world class technical AI talent.",
+    "size": "40px",
+    "font": "\"Helvetica Neue Regular\""
+   },
+   {
+    "tag": "H2",
+    "text": "Delivering growth and efficiency in core operations",
+    "size": "40px",
+    "font": "\"Helvetica Neue Regular\""
+   },
+   {
+    "tag": "H2",
+    "text": "Book a scoping session",
+    "size": "64px",
+    "font": "\"Helvetica Neue Regular\""
+   }
+  ],
+  "nav": [
+   "Research",
+   "Benchmarks"
+  ],
+  "footer": [],
+  "cssVars": {
+   "--k-banner-buttons-primary-cornerRadius": "8px",
+   "--k-banner-buttons-primary-background-color": "rgba(20, 21, 28, 1)",
+   "--k-banner-buttons-primary-text-color": "rgba(255, 255, 255, 1)",
+   "--k-banner-buttons-secondary-cornerRadius": "8px",
+   "--k-banner-buttons-secondary-background-color": "rgba(177, 179, 206, 1)",
+   "--k-banner-buttons-secondary-text-color": "rgba(20, 21, 28, 1)",
+   "--k-banner-buttons-tertiary-cornerRadius": "8px",
+   "--k-banner-buttons-tertiary-background-color": "rgba(177, 179, 206, 1)",
+   "--k-banner-buttons-tertiary-text-color": "rgba(20, 21, 28, 1)",
+   "--k-banner-container-backdrop-background-color": "rgba(0, 0, 0, 0.24)",
+   "--k-banner-container-background-color": "rgba(255, 255, 255, 1)",
+   "--k-banner-container-cornerRadius": "11px",
+   "--k-banner-description-link-color": "rgba(46, 106, 255, 1)",
+   "--k-banner-description-text-color": "rgba(67, 68, 73, 1)",
+   "--k-banner-header-returnButton-cornerRadius": "0",
+   "--k-banner-header-returnButton-background-color": "rgba(255, 255, 255, 1)",
+   "--k-banner-header-returnButton-icon-color": "rgba(20, 21, 28, 1)",
+   "--k-banner-header-title-color": "rgba(20, 21, 28, 1)",
+   "--k-banner-gpcBanner-fill-color": "rgba(243, 244, 250, 1)",
+   "--k-banner-gpcBanner-outline-color": "rgba(255, 255, 255, 1)",
+   "--k-banner-gpcBanner-cornerRadius": "11px",
+   "--k-banner-gpcBanner-title-text-color": "rgba(0, 0, 0, 1)",
+   "--k-banner-gpcBanner-description-text-color": "rgba(0, 0, 0, 1)",
+   "--k-banner-gpcBanner-link-text-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-container-backdrop-background-color": "rgba(0, 0, 0, 0.24)",
+   "--k-modal-container-background-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-container-cornerRadius": "11px",
+   "--k-modal-description-link-color": "rgba(46, 106, 255, 1)",
+   "--k-modal-description-text-color": "rgba(67, 68, 73, 1)",
+   "--k-modal-description-title-color": "rgba(20, 21, 28, 1)",
+   "--k-modal-footer-actionButton-cornerRadius": "8px",
+   "--k-modal-footer-actionButton-background-color": "rgba(19, 21, 28, 1)",
+   "--k-modal-footer-actionButton-text-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-footer-background-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-header-background-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-header-returnButton-cornerRadius": "0",
+   "--k-modal-header-returnButton-background-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-header-returnButton-icon-color": "rgba(20, 21, 28, 1)",
+   "--k-modal-header-title-color": "rgba(20, 21, 28, 1)",
+   "--k-modal-gpcBanner-fill-color": "rgba(243, 244, 250, 1)",
+   "--k-modal-gpcBanner-outline-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-gpcBanner-cornerRadius": "16px",
+   "--k-modal-gpcBanner-title-text-color": "rgba(20, 21, 28, 1)",
+   "--k-modal-gpcBanner-description-text-color": "rgba(67, 68, 73, 1)",
+   "--k-modal-gpcBanner-link-text-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-purposeList-purposeListItems-purposeContent-color": "rgba(19, 21, 28, 1)",
+   "--k-modal-purposeList-purposeListItems-purposeFill-color": "rgba(243, 244, 250, 1)",
+   "--k-modal-purposeList-purposeListItems-purposeOutline-color": "rgba(235, 237, 237, 1)",
+   "--k-modal-purposeList-purposeListItems-purposeCornerRadius": "16px",
+   "--k-modal-purposeList-purposeListItems-arrowIcon-color": "rgba(19, 21, 28, 1)",
+   "--k-modal-purposeList-purposeListItems-purposeLinks-color": "rgba(46, 106, 255, 1)",
+   "--k-modal-purposeList-switchButtons-on-background-color": "rgba(19, 21, 28, 1)",
+   "--k-modal-purposeList-switchButtons-off-background-color": "rgba(204, 206, 219, 1)",
+   "--k-modal-purposeList-switchButtons-on-icon-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-purposeList-switchButtons-off-icon-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-purposeList-switchButtons-on-thumb-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-purposeList-switchButtons-off-thumb-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-purposeList-switchButtons-off-text-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-purposeList-checkbox-selected-background-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-purposeList-checkbox-selected-label-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-purposeList-checkbox-selected-icon-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-purposeList-checkbox-unselected-outline-color": "rgba(193, 198, 200, 1)",
+   "--k-modal-purposeList-checkbox-unselected-background-color": "rgba(193, 198, 200, 1)",
+   "--k-modal-purposeList-checkbox-unselected-label-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-purposeList-actionButton-selected-background-color": "rgba(193, 198, 200, 1)",
+   "--k-modal-purposeList-actionButton-selected-outline-color": "rgba(193, 198, 200, 1)",
+   "--k-modal-purposeList-actionButton-selected-text-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-purposeList-actionButton-unselected-background-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-purposeList-actionButton-unselected-outline-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-purposeList-actionButton-unselected-text-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-purposeList-actionButton-iconColor-color": "rgba(0, 0, 0, 1)",
+   "--k-modal-purposeList-actionButton-cornerRadius": "0px",
+   "--k-modal-purposeList-switchButtons-on-text-color": "rgba(3, 3, 3, 1)",
+   "--k-modal-purposeListHeader-acceptAllButton-cornerRadius": "8px",
+   "--k-modal-purposeListHeader-acceptAllButton-background-color": "rgba(19, 21, 28, 1)",
+   "--k-modal-purposeListHeader-acceptAllButton-text-color": "rgba(255, 255, 255, 1)",
+   "--k-modal-purposeListHeader-rejectAllButton-cornerRadius": "8px",
+   "--k-modal-purposeListHeader-rejectAllButton-background-color": "rgba(177, 179, 206, 1)",
+   "--k-modal-purposeListHeader-rejectAllButton-text-color": "rgba(19, 21, 28, 1)",
+   "--k-modal-purposeListHeader-title-color": "rgba(19, 21, 28, 1)",
+   "--k-preference-container-background-color": "rgba(255, 255, 255, 1)",
+   "--k-preference-exitButton-background-color": "rgba(255, 255, 255, 1)",
+   "--k-preference-exitButton-text-color": "rgba(20, 21, 28, 1)",
+   "--k-preference-exitButton-iconColor-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-exitButton-cornerRadius": "undefined",
+   "--k-preference-header-background-color": "rgba(255, 255, 255, 1)",
+   "--k-preference-header-title-color": "rgba(19, 21, 28, 1)",
+   "--k-preference-navigation-layout-background-color": "rgba(243, 244, 250, 1)",
+   "--k-preference-navigation-layout-cornerRadius": "8px",
+   "--k-preference-navigation-layout-item-selectedBackground-color": "rgba(19, 21, 28, 1)",
+   "--k-preference-navigation-layout-item-selectedText-color": "rgba(255, 255, 255, 1)",
+   "--k-preference-navigation-layout-item-unselectedBackground-color": "rgba(230, 232, 233, 1)",
+   "--k-preference-navigation-layout-item-unselectedText-color": "rgba(19, 21, 28, 1)",
+   "--k-preference-navigation-layout-item-cornerRadius": "8px",
+   "--k-preference-navigation-layout-item-arrowIcon-color": "rgba(255, 255, 255, 1)",
+   "--k-preference-tabs-profile-header-title-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-profile-header-description-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-footer-actionButton-cornerRadius": "8px",
+   "--k-preference-tabs-purposes-footer-actionButton-background-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-footer-actionButton-text-color": "rgba(255, 255, 255, 1)",
+   "--k-preference-tabs-purposes-footer-background-color": "rgba(255, 255, 255, 1)",
+   "--k-preference-tabs-purposes-header-description-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-header-link-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-header-title-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-gpcBanner-fill-color": "rgba(235, 237, 237, 1)",
+   "--k-preference-tabs-purposes-gpcBanner-outline-color": "rgba(255, 255, 255, 1)",
+   "--k-preference-tabs-purposes-gpcBanner-cornerRadius": "11px",
+   "--k-preference-tabs-purposes-gpcBanner-title-text-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-gpcBanner-description-text-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-gpcBanner-link-text-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-purposeList-purposeListItems-purposeContent-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-purposeList-purposeListItems-purposeFill-color": "rgba(243, 243, 243, 1)",
+   "--k-preference-tabs-purposes-purposeList-purposeListItems-purposeOutline-color": "rgba(235, 237, 237, 1)",
+   "--k-preference-tabs-purposes-purposeList-purposeListItems-purposeCornerRadius": "8px",
+   "--k-preference-tabs-purposes-purposeList-purposeListItems-arrowIcon-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-purposeList-purposeListItems-purposeLinks-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-purposeList-checkbox-selected-background-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-purposeList-checkbox-selected-label-color": "rgba(0, 0, 0, 1)",
+   "--k-preference-tabs-purposes-purposeList-checkbox-selected-icon-color": "rgba(255, 255, 255, 1)",
+   "--k-preference-tabs-purposes-purposeList-checkbox-unselected-outline-color": "rgba(193, 198, 200, 1)"
+  }
+ },
+ "https://www.alignerr.com/": {
+  "title": "Alignerr | Powered by Labelbox",
+  "fonts": [
+   [
+    "IBM Plex Sans",
+    59
+   ],
+   [
+    "The Future",
+    14
+   ]
+  ],
+  "fontSizes": [
+   [
+    "14px",
+    25
+   ],
+   [
+    "16px",
+    15
+   ],
+   [
+    "24px",
+    11
+   ],
+   [
+    "12px",
+    9
+   ],
+   [
+    "18px",
+    8
+   ],
+   [
+    "60px",
+    2
+   ],
+   [
+    "36px",
+    2
+   ],
+   [
+    "96px",
+    1
+   ]
+  ],
+  "weights": [
+   [
+    "400",
+    49
+   ],
+   [
+    "500",
+    24
+   ]
+  ],
+  "textColors": [
+   [
+    "rgb(42, 38, 34)",
+    35
+   ],
+   [
+    "rgba(42, 38, 34, 0.74)",
+    26
+   ],
+   [
+    "rgb(54, 112, 127)",
+    6
+   ],
+   [
+    "rgb(255, 255, 255)",
+    4
+   ],
+   [
+    "rgb(177, 94, 58)",
+    2
+   ]
+  ],
+  "bgColors": [
+   [
+    "rgb(244, 221, 208)",
+    8
+   ],
+   [
+    "color(srgb 0.962745 0.95098 0.931373)",
+    6
+   ],
+   [
+    "rgb(54, 112, 127)",
+    5
+   ],
+   [
+    "rgba(67, 126, 142, 0.22)",
+    4
+   ],
+   [
+    "color(srgb 0.929725 0.948784 0.917098)",
+    3
+   ],
+   [
+    "rgb(241, 237, 230)",
+    2
+   ],
+   [
+    "color(srgb 0.902274 0.936157 0.92698)",
+    2
+   ],
+   [
+    "color(srgb 0.967059 0.937804 0.867686)",
+    2
+   ],
+   [
+    "color(srgb 0.970353 0.918588 0.879765)",
+    2
+   ],
+   [
+    "rgb(127, 174, 147)",
+    1
+   ],
+   [
+    "rgb(77, 151, 165)",
+    1
+   ],
+   [
+    "rgb(195, 154, 57)",
+    1
+   ]
+  ],
+  "radii": [
+   [
+    "9999px",
+    20
+   ],
+   [
+    "16px",
+    17
+   ],
+   [
+    "8px",
+    15
+   ]
+  ],
+  "shadows": [
+   [
+    "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(42, 38,",
+    5
+   ]
+  ],
+  "lineHeights": [
+   [
+    "20px",
+    25
+   ],
+   [
+    "16px",
+    14
+   ],
+   [
+    "32px",
+    11
+   ],
+   [
+    "28px",
+    8
+   ],
+   [
+    "26px",
+    6
+   ],
+   [
+    "24px",
+    4
+   ]
+  ],
+  "letterSpacing": [
+   [
+    "normal",
+    65
+   ],
+   [
+    "-0.35px",
+    3
+   ],
+   [
+    "-1.5px",
+    2
+   ],
+   [
+    "-0.9px",
+    2
+   ],
+   [
+    "-2.4px",
+    1
+   ]
+  ],
+  "buttons": [
+   {
+    "text": "Apply now",
+    "bg": "rgb(54, 112, 127)",
+    "color": "rgb(255, 255, 255)",
+    "radius": "8px",
+    "padding": "12px 24px",
+    "font": "16px 500"
+   },
+   {
+    "text": "Apply to Alignerr",
+    "bg": "rgb(54, 112, 127)",
+    "color": "rgb(255, 255, 255)",
+    "radius": "8px",
+    "padding": "12px 24px",
+    "font": "16px 500"
+   },
+   {
+    "text": "View all roles",
+    "bg": "rgba(0, 0, 0, 0)",
+    "color": "rgb(177, 94, 58)",
+    "radius": "8px",
+    "padding": "12px 24px",
+    "font": "16px 500"
+   },
+   {
+    "text": "Trading Operations SpecialistPut your tr",
+    "bg": "color(srgb 0.929725 0.948784 0.917098)",
+    "color": "rgb(42, 38, 34)",
+    "radius": "16px",
+    "padding": "28px",
+    "font": "16px 400"
+   },
+   {
+    "text": "English Writing GeneralistPut your way w",
+    "bg": "color(srgb 0.970353 0.918588 0.879765)",
+    "color": "rgb(42, 38, 34)",
+    "radius": "16px",
+    "padding": "28px",
+    "font": "16px 400"
+   },
+   {
+    "text": "Content Strategist – MarketingShape bran",
+    "bg": "color(srgb 0.967059 0.937804 0.867686)",
+    "color": "rgb(42, 38, 34)",
+    "radius": "16px",
+    "padding": "28px",
+    "font": "16px 400"
+   },
+   {
+    "text": "AI Training SpecialistGet paid up to $12",
+    "bg": "color(srgb 0.895686 0.910902 0.923137)",
+    "color": "rgb(42, 38, 34)",
+    "radius": "16px",
+    "padding": "28px",
+    "font": "16px 400"
+   },
+   {
+    "text": "Tamil Language ExpertPut your Tamil flue",
+    "bg": "color(srgb 0.929725 0.948784 0.917098)",
+    "color": "rgb(42, 38, 34)",
+    "radius": "16px",
+    "padding": "28px",
+    "font": "16px 400"
+   },
+   {
+    "text": "Video Shot Annotation ArtistTurn your ey",
+    "bg": "color(srgb 0.970353 0.918588 0.879765)",
+    "color": "rgb(42, 38, 34)",
+    "radius": "16px",
+    "padding": "28px",
+    "font": "16px 400"
+   },
+   {
+    "text": "Apply to Alignerr",
+    "bg": "rgb(54, 112, 127)",
+    "color": "rgb(255, 255, 255)",
+    "radius": "8px",
+    "padding": "12px 32px",
+    "font": "16px 500"
+   }
+  ],
+  "headings": [
+   {
+    "tag": "H1",
+    "text": "Where experts get paid to train AI",
+    "size": "96px",
+    "font": "\"The Future\""
+   },
+   {
+    "tag": "H2",
+    "text": "Hiring across all skills and domains.",
+    "size": "60px",
+    "font": "\"The Future\""
+   },
+   {
+    "tag": "H3",
+    "text": "Trading Operations Specialist",
+    "size": "24px",
+    "font": "\"The Future\""
+   },
+   {
+    "tag": "H3",
+    "text": "English Writing Generalist",
+    "size": "24px",
+    "font": "\"The Future\""
+   },
+   {
+    "tag": "H3",
+    "text": "Content Strategist – Marketing",
+    "size": "24px",
+    "font": "\"The Future\""
+   },
+   {
+    "tag": "H3",
+    "text": "AI Training Specialist",
+    "size": "24px",
+    "font": "\"The Future\""
+   },
+   {
+    "tag": "H3",
+    "text": "Tamil Language Expert",
+    "size": "24px",
+    "font": "\"The Future\""
+   },
+   {
+    "tag": "H3",
+    "text": "Video Shot Annotation Artist",
+    "size": "24px",
+    "font": "\"The Future\""
+   },
+   {
+    "tag": "H2",
+    "text": "“My work evaluating programming code on Alignerr significantly helped me secure my current role as a",
+    "size": "36px",
+    "font": "\"The Future\""
+   },
+   {
+    "tag": "H2",
+    "text": "FAQs",
+    "size": "60px",
+    "font": "\"The Future\""
+   },
+   {
+    "tag": "H3",
+    "text": "What is Alignerr?",
+    "size": "24px",
+    "font": "\"IBM Plex Sans\""
+   },
+   {
+    "tag": "H3",
+    "text": "Who are Alignerrs?",
+    "size": "24px",
+    "font": "\"IBM Plex Sans\""
+   },
+   {
+    "tag": "H3",
+    "text": "What does the onboarding process look like?",
+    "size": "24px",
+    "font": "\"IBM Plex Sans\""
+   },
+   {
+    "tag": "H3",
+    "text": "Is it safe to provide my information?",
+    "size": "24px",
+    "font": "\"IBM Plex Sans\""
+   },
+   {
+    "tag": "H3",
+    "text": "What qualifications do I need to become an Alignerr?",
+    "size": "24px",
+    "font": "\"IBM Plex Sans\""
+   },
+   {
+    "tag": "H2",
+    "text": "Join 100,000+ Experts Earning by Training AI",
+    "size": "36px",
+    "font": "\"The Future\""
+   },
+   {
+    "tag": "H2",
+    "text": "Footer",
+    "size": "16px",
+    "font": "\"IBM Plex Sans\""
+   }
+  ],
+  "nav": [
+   "Jobs",
+   "Process",
+   "Stories",
+   "FAQs",
+   "Apply now"
+  ],
+  "footer": [
+   "Home",
+   "Jobs",
+   "Process",
+   "Stories",
+   "FAQs",
+   "Community rules",
+   "Terms of use & privacy",
+   "X",
+   "LinkedIn"
+  ],
+  "cssVars": {
+   "--lb-color-primary-50": "#eff6f8",
+   "--lb-color-primary-100": "#dcecef",
+   "--lb-color-primary-200": "#bcd9e0",
+   "--lb-color-primary-300": "#9cc6d1",
+   "--lb-color-primary-400": "#7eb3c1",
+   "--lb-color-primary-500": "#5a98a7",
+   "--lb-color-primary-600": "#36707f",
+   "--lb-color-primary-700": "#2b5965",
+   "--lb-color-primary-800": "#21454e",
+   "--lb-color-primary-900": "#173138",
+   "--lb-color-secondary-50": "#fbf1eb",
+   "--lb-color-secondary-100": "#f4ddd0",
+   "--lb-color-secondary-200": "#e7bda4",
+   "--lb-color-secondary-300": "#dba47f",
+   "--lb-color-secondary-400": "#d09372",
+   "--lb-color-secondary-500": "#c1764f",
+   "--lb-color-secondary-600": "#b15e3a",
+   "--lb-color-secondary-700": "#8f4a2d",
+   "--lb-color-secondary-800": "#6d3922",
+   "--lb-color-secondary-900": "#4b2718",
+   "--lb-color-error-50": "#fbeef0",
+   "--lb-color-error-100": "#f3d4da",
+   "--lb-color-error-200": "#e8aeb8",
+   "--lb-color-error-300": "#df97a4",
+   "--lb-color-error-400": "#db8090",
+   "--lb-color-error-500": "#bd5e72",
+   "--lb-color-error-600": "#9e3b52",
+   "--lb-color-error-700": "#7e2f42",
+   "--lb-color-error-800": "#5e2331",
+   "--lb-color-error-900": "#3f1721",
+   "--lb-color-warning-50": "#fdf3e4",
+   "--lb-color-warning-100": "#f9e2bf",
+   "--lb-color-warning-200": "#f4cd8f",
+   "--lb-color-warning-300": "#efb162",
+   "--lb-color-warning-400": "#e89a3e",
+   "--lb-color-warning-500": "#e0892a",
+   "--lb-color-warning-600": "#c2701a",
+   "--lb-color-warning-700": "#9b5614",
+   "--lb-color-warning-800": "#74400f",
+   "--lb-color-warning-900": "#4e2b0a",
+   "--lb-color-info-50": "#eef5fa",
+   "--lb-color-info-100": "#d4e7f2",
+   "--lb-color-info-200": "#b3d3e6",
+   "--lb-color-info-300": "#9cc3df",
+   "--lb-color-info-400": "#7bb0d4",
+   "--lb-color-info-500": "#5390bb",
+   "--lb-color-info-600": "#2f6f9e",
+   "--lb-color-info-700": "#275d84",
+   "--lb-color-info-800": "#1f4a6a",
+   "--lb-color-info-900": "#163750",
+   "--lb-color-success-50": "#eef7f2",
+   "--lb-color-success-100": "#d3ece0",
+   "--lb-color-success-200": "#aedcc4",
+   "--lb-color-success-300": "#8fcdab",
+   "--lb-color-success-400": "#74bd97",
+   "--lb-color-success-500": "#519a76",
+   "--lb-color-success-600": "#3a785c",
+   "--lb-color-success-700": "#2f6149",
+   "--lb-color-success-800": "#244a38",
+   "--lb-color-success-900": "#183227",
+   "--lb-color-grey-50": "#faf8f5",
+   "--lb-color-grey-100": "#f1ede6",
+   "--lb-color-grey-200": "#e5dfd5",
+   "--lb-color-grey-300": "#d4ccbf",
+   "--lb-color-grey-400": "#b0a89b",
+   "--lb-color-grey-500": "#847c70",
+   "--lb-color-grey-600": "#5f574d",
+   "--lb-color-grey-700": "#46403a",
+   "--lb-color-grey-800": "#2b2724",
+   "--lb-color-grey-900": "#1a1714",
+   "--lb-color-grey-a100": "#efe9e0",
+   "--lb-color-grey-a200": "#e0d8cc",
+   "--lb-color-grey-a400": "#b0a89b",
+   "--lb-color-grey-a700": "#6b6359",
+   "--lb-font-sans": "\"IBM Plex Sans\",\"Segoe UI\",Roboto,\"Helvetica Neue\",Arial,sans-serif",
+   "--lb-font-display": "\"The Future\",\"IBM Plex Sans\",sans-serif",
+   "--lb-font-mono": "\"IBM Plex Mono\",\"JetBrains Mono\",\"SFMono-Regular\",Menlo,Consolas,\"Courier New\",monospace",
+   "--lb-radius": "8px"
+  }
+ },
+ "https://labelbox.com/": {
+  "title": "",
+  "fonts": [
+   [
+    "monospace",
+    1
+   ]
+  ],
+  "fontSizes": [
+   [
+    "13px",
+    1
+   ]
+  ],
+  "weights": [
+   [
+    "400",
+    1
+   ]
+  ],
+  "textColors": [
+   [
+    "rgb(0, 0, 0)",
+    1
+   ]
+  ],
+  "bgColors": [],
+  "radii": [],
+  "shadows": [],
+  "lineHeights": [
+   [
+    "normal",
+    1
+   ]
+  ],
+  "letterSpacing": [
+   [
+    "normal",
+    1
+   ]
+  ],
+  "buttons": [],
+  "headings": [],
+  "nav": [],
+  "footer": [],
+  "cssVars": {}
+ },
+ "https://outlier.ai/": {
+  "title": "Train the Next Generation of AI as a Freelancer | Outlier AI",
+  "fonts": [
+   [
+    "Inter",
+    120
+   ],
+   [
+    "sans-serif",
+    6
+   ]
+  ],
+  "fontSizes": [
+   [
+    "20px",
+    57
+   ],
+   [
+    "16px",
+    39
+   ],
+   [
+    "24px",
+    8
+   ],
+   [
+    "28px",
+    8
+   ],
+   [
+    "40px",
+    6
+   ],
+   [
+    "13.008px",
+    6
+   ],
+   [
+    "54px",
+    1
+   ],
+   [
+    "36px",
+    1
+   ]
+  ],
+  "weights": [
+   [
+    "600",
+    49
+   ],
+   [
+    "500",
+    42
+   ],
+   [
+    "400",
+    33
+   ],
+   [
+    "700",
+    2
+   ]
+  ],
+  "textColors": [
+   [
+    "rgb(0, 0, 0)",
+    55
+   ],
+   [
+    "rgb(255, 255, 255)",
+    27
+   ],
+   [
+    "rgb(51, 51, 51)",
+    19
+   ],
+   [
+    "rgb(112, 122, 117)",
+    6
+   ],
+   [
+    "rgb(186, 86, 29)",
+    5
+   ],
+   [
+    "rgb(68, 68, 68)",
+    4
+   ],
+   [
+    "rgb(207, 99, 37)",
+    3
+   ],
+   [
+    "rgb(119, 119, 119)",
+    2
+   ],
+   [
+    "rgb(59, 118, 165)",
+    2
+   ],
+   [
+    "rgb(102, 102, 102)",
+    1
+   ],
+   [
+    "rgb(105, 105, 105)",
+    1
+   ],
+   [
+    "rgb(27, 0, 48)",
+    1
+   ]
+  ],
+  "bgColors": [
+   [
+    "rgb(255, 255, 255)",
+    8
+   ],
+   [
+    "rgb(247, 128, 60)",
+    4
+   ],
+   [
+    "rgba(0, 0, 0, 0.12)",
+    4
+   ],
+   [
+    "rgb(221, 221, 221)",
+    2
+   ],
+   [
+    "rgb(27, 0, 48)",
+    2
+   ],
+   [
+    "rgb(99, 221, 255)",
+    1
+   ],
+   [
+    "rgb(247, 199, 200)",
+    1
+   ],
+   [
+    "rgb(245, 245, 245)",
+    1
+   ],
+   [
+    "rgb(0, 0, 0)",
+    1
+   ],
+   [
+    "rgba(0, 0, 0, 0.5)",
+    1
+   ]
+  ],
+  "radii": [
+   [
+    "12px",
+    64
+   ],
+   [
+    "120px",
+    16
+   ],
+   [
+    "100%",
+    11
+   ],
+   [
+    "8px",
+    5
+   ],
+   [
+    "9999px",
+    4
+   ],
+   [
+    "16px",
+    2
+   ],
+   [
+    "40px",
+    2
+   ],
+   [
+    "48px",
+    1
+   ],
+   [
+    "24px",
+    1
+   ],
+   [
+    "36px",
+    1
+   ]
+  ],
+  "shadows": [
+   [
+    "rgba(153, 153, 153, 0.12) 0px 0px 24px 0px",
+    1
+   ],
+   [
+    "rgba(0, 0, 0, 0.2) 0px 0px 18px 0px",
+    1
+   ]
+  ],
+  "lineHeights": [
+   [
+    "19.2px",
+    34
+   ],
+   [
+    "24px",
+    27
+   ],
+   [
+    "36px",
+    25
+   ],
+   [
+    "30px",
+    8
+   ],
+   [
+    "32.4px",
+    8
+   ],
+   [
+    "36.4px",
+    8
+   ]
+  ],
+  "letterSpacing": [
+   [
+    "-0.1px",
+    70
+   ],
+   [
+    "-0.2px",
+    17
+   ],
+   [
+    "-0.5px",
+    8
+   ],
+   [
+    "-0.4px",
+    7
+   ],
+   [
+    "-1px",
+    6
+   ]
+  ],
+  "buttons": [
+   {
+    "text": "View Opportunities",
+    "bg": "rgb(247, 128, 60)",
+    "color": "rgb(0, 0, 238)",
+    "radius": "120px",
+    "padding": "12px 20px",
+    "font": "12px 400"
+   },
+   {
+    "text": "View Opportunities",
+    "bg": "rgb(247, 128, 60)",
+    "color": "rgb(0, 0, 238)",
+    "radius": "120px",
+    "padding": "16px 24px",
+    "font": "12px 400"
+   },
+   {
+    "text": "View Opportunities",
+    "bg": "rgb(247, 128, 60)",
+    "color": "rgb(0, 0, 238)",
+    "radius": "120px",
+    "padding": "20px 54px",
+    "font": "12px 400"
+   }
+  ],
+  "headings": [
+   {
+    "tag": "H1",
+    "text": "Become the expert thatAI learns from",
+    "size": "54px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "How real experts like youimprove AI models",
+    "size": "40px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "Write a Challenging Prompt",
+    "size": "36px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "Gain hands-on experience. More freedom.And an extra paycheck.",
+    "size": "40px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "Outlier experts growing theircareers in tech and AI",
+    "size": "40px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "Start in 4 simple steps",
+    "size": "40px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "FAQs",
+    "size": "40px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "Ready to impact the future of AI?",
+    "size": "40px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "Privacy Preference Center",
+    "size": "18px",
+    "font": "sans-serif"
+   },
+   {
+    "tag": "H3",
+    "text": "Manage Consent Preferences",
+    "size": "18px",
+    "font": "sans-serif"
+   },
+   {
+    "tag": "H3",
+    "text": "Cookie List",
+    "size": "16px",
+    "font": "sans-serif"
+   }
+  ],
+  "nav": [],
+  "footer": [],
+  "cssVars": {}
+ },
+ "https://outlier.ai/faq": {
+  "title": "Train the Next Generation of AI as a Freelancer | Outlier AI",
+  "fonts": [
+   [
+    "Inter",
+    91
+   ],
+   [
+    "sans-serif",
+    6
+   ]
+  ],
+  "fontSizes": [
+   [
+    "20px",
+    66
+   ],
+   [
+    "16px",
+    18
+   ],
+   [
+    "36px",
+    6
+   ],
+   [
+    "13.008px",
+    6
+   ],
+   [
+    "54px",
+    1
+   ]
+  ],
+  "weights": [
+   [
+    "400",
+    45
+   ],
+   [
+    "500",
+    38
+   ],
+   [
+    "600",
+    12
+   ],
+   [
+    "700",
+    2
+   ]
+  ],
+  "textColors": [
+   [
+    "rgb(0, 0, 0)",
+    65
+   ],
+   [
+    "rgb(51, 51, 51)",
+    11
+   ],
+   [
+    "rgb(207, 99, 37)",
+    10
+   ],
+   [
+    "rgb(68, 68, 68)",
+    4
+   ],
+   [
+    "rgb(59, 118, 165)",
+    2
+   ],
+   [
+    "rgb(255, 255, 255)",
+    2
+   ],
+   [
+    "rgb(102, 102, 102)",
+    1
+   ],
+   [
+    "rgb(105, 105, 105)",
+    1
+   ],
+   [
+    "rgb(27, 0, 48)",
+    1
+   ]
+  ],
+  "bgColors": [
+   [
+    "rgb(153, 153, 153)",
+    25
+   ],
+   [
+    "rgb(255, 255, 255)",
+    3
+   ],
+   [
+    "rgb(27, 0, 48)",
+    2
+   ],
+   [
+    "rgb(99, 221, 255)",
+    1
+   ],
+   [
+    "rgb(247, 199, 200)",
+    1
+   ],
+   [
+    "rgb(247, 128, 60)",
+    1
+   ],
+   [
+    "rgba(0, 0, 0, 0.5)",
+    1
+   ]
+  ],
+  "radii": [
+   [
+    "120px",
+    5
+   ],
+   [
+    "9999px",
+    4
+   ],
+   [
+    "100%",
+    2
+   ]
+  ],
+  "shadows": [
+   [
+    "rgba(0, 0, 0, 0.2) 0px 0px 18px 0px",
+    1
+   ]
+  ],
+  "lineHeights": [
+   [
+    "36px",
+    40
+   ],
+   [
+    "24px",
+    25
+   ],
+   [
+    "19.2px",
+    16
+   ],
+   [
+    "48.6px",
+    6
+   ],
+   [
+    "19.512px",
+    3
+   ],
+   [
+    "15.6096px",
+    3
+   ]
+  ],
+  "letterSpacing": [
+   [
+    "-0.1px",
+    57
+   ],
+   [
+    "-0.2px",
+    25
+   ],
+   [
+    "-0.8px",
+    6
+   ],
+   [
+    "normal",
+    3
+   ],
+   [
+    "0.13008px",
+    3
+   ]
+  ],
+  "buttons": [
+   {
+    "text": "View Opportunities",
+    "bg": "rgb(247, 128, 60)",
+    "color": "rgb(0, 0, 238)",
+    "radius": "120px",
+    "padding": "12px 20px",
+    "font": "12px 400"
+   }
+  ],
+  "headings": [
+   {
+    "tag": "H1",
+    "text": "Frequently asked questions",
+    "size": "54px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "About Outlier",
+    "size": "36px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "Working on Outlier",
+    "size": "36px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "Getting Started",
+    "size": "36px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "Payment",
+    "size": "36px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "Expert Reviews",
+    "size": "36px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H3",
+    "text": "Support",
+    "size": "36px",
+    "font": "Inter"
+   },
+   {
+    "tag": "H2",
+    "text": "Privacy Preference Center",
+    "size": "18px",
+    "font": "sans-serif"
+   },
+   {
+    "tag": "H3",
+    "text": "Manage Consent Preferences",
+    "size": "18px",
+    "font": "sans-serif"
+   },
+   {
+    "tag": "H3",
+    "text": "Cookie List",
+    "size": "16px",
+    "font": "sans-serif"
+   }
+  ],
+  "nav": [],
+  "footer": [],
+  "cssVars": {}
+ }
+}
