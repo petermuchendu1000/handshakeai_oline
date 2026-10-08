@@ -1171,7 +1171,6 @@ Registry rows (initial version). "From" is the blueprint source; "Basis" is the 
 | `marketing.audience_fork.switched` | M §0.5 `segment_switch` | `from_audience`, `to_audience` | consented | Fork clarity |
 | `marketing.cta.clicked` | M §0.5 `cta_click` | `cta_id`, `position` | consented | CTA performance |
 | `marketing.section.viewed` | M §0.5 section-view | `section_id` | aggregate_only | Are Good Standing blocks seen |
-| `marketing.page.scrolled` | M §0.5 scroll depth | `depth_bucket` (25/50/75/100) | aggregate_only | Page length |
 | `marketing.ledger_figure.opened` | M §0.5 `ledger_figure_open` | `metric_key` | aggregate_only | Trust behaviour: definitions checked |
 | `marketing.ledger_link.clicked` | M §0.5 `ledger_link_click` | `metric_key` | aggregate_only | Ledger reach |
 | `marketing.faq.opened` | M §0.5 `faq_open` | `question_id` | aggregate_only | FAQ demand |
@@ -1200,7 +1199,7 @@ Registry rows (initial version). "From" is the blueprint source; "Basis" is the 
 | `system.not_found.broken_link_reported` | 26 S-06 | `referrer_page_id` | aggregate_only | Broken links |
 | `system.command.precondition_failed` | `00` §11, A §0.10 control-bypass | `error_code`, `page_id` | aggregate_only | Control-bypass attempts as a product metric (bad defaults) |
 
-Not registered (blueprint asks, this taxonomy refuses, §11 X-2): `ws_question_answered` and time-to-first-answer (per-answer process timing), `ws_shortcut_used` (key telemetry, even "key id only"), `ws_clause_cited`, `ws_worklog_held`, `ws_time_added`, `ws_paused`, `ws_skip`, `ws_problem_reported`, `ws_submitted` (domain facts already in `work.*` tables, measured through 20), `faq_search` query text, ops "time on page per role" at person level, and S-page `reference_code`.
+Not registered (blueprint asks, this taxonomy refuses, §11 X-2): M §0.5 scroll depth, even as aggregate-only depth buckets (`marketing.page.scrolled` was removed in integration round 2 because `35` R-128 makes this refusal list binding and names scroll depth; page length is judged from `marketing.section.viewed`), `ws_question_answered` and time-to-first-answer (per-answer process timing), `ws_shortcut_used` (key telemetry, even "key id only"), `ws_clause_cited`, `ws_worklog_held`, `ws_time_added`, `ws_paused`, `ws_skip`, `ws_problem_reported`, `ws_submitted` (domain facts already in `work.*` tables, measured through 20), `faq_search` query text, ops "time on page per role" at person level, and S-page `reference_code`.
 
 ### 7.5 Derived product metrics and their sources
 
