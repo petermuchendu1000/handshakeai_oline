@@ -1,38 +1,9 @@
 // @vitest-environment node
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { lintBannedWords } from '@pantheons/lexicon';
 import { defaultMessages } from '../src/messages';
 import { Gallery, ShellPreview, gallerySections, shellNames } from '../src/gallery';
-
-/** Practitioner-copy banned words: 22 LINT-BANNED and playbook §5.2 (until @pantheons/lexicon exists). */
-const banned = [
-  /\bcontributors?\b/i,
-  /\btaskers?\b/i,
-  /\blabell?ers?\b/i,
-  /\bannotators?\b/i,
-  /\bfellows?(hip)?\b/i,
-  /\belite\b/i,
-  /\bup to [$£€]/i,
-  /\boffboard/i,
-  /\bdeactivat/i,
-  /decision is final/i,
-  /\bno appeal\b/i,
-  /\btransparent\b/i,
-  /irregular activity/i,
-  /\bpayouts?\b/i,
-  /\bgigs?\b/i,
-  /side hustle/i,
-  /\bhiring\b/i,
-  /\bdismissal\b/i,
-  /\bseverance\b/i,
-  /\bour team\b/i,
-  /empty queue/i,
-  /waiting list/i,
-  /millions of experts/i,
-  /best-in-class/i,
-  /\bworkforce\b/i,
-  /data factory/i,
-];
 
 const text = (html: string) =>
   html
@@ -77,7 +48,8 @@ describe('gallery (server render, no DOM: what JS-off visitors get)', () => {
   it('uses no banned lexicon in any rendered copy or default message', () => {
     const corpus =
       [...pages, ...shells].map(text).join('\n') + Object.values(defaultMessages).join('\n');
-    const hits = banned.filter((re) => re.test(corpus)).map(String);
+    // @pantheons/lexicon is the single banned-word source (22 LINT-BANNED, 23 CNT-BANNED).
+    const hits = lintBannedWords(corpus, { audience: 'public', standing: true }).map((f) => `${f.termId}: ${f.match}`);
     expect(hits).toEqual([]);
   });
 

@@ -1330,6 +1330,9 @@ importers:
       '@eslint/js':
         specifier: 9.39.5
         version: 9.39.5
+      '@pantheons/lexicon':
+        specifier: workspace:*
+        version: link:../lexicon
       '@testing-library/dom':
         specifier: 10.4.2
         version: 10.4.2

@@ -31,14 +31,14 @@ export function ShellPreview({
   name,
   theme,
   galleryHref,
-  environment = 'local',
+  environment,
 }: {
   name: ShellName;
   theme?: ThemeName;
   galleryHref: string;
   environment?: Environment;
 }) {
-  const banner = <EnvironmentBanner environment={environment} />;
+  const banner = environment ? <EnvironmentBanner environment={environment} /> : null;
   const back = (
     <div>
       <Button href={galleryHref} variant="tertiary" iconStart="arrow-left">

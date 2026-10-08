@@ -123,7 +123,7 @@ export type GalleryProps = {
  * Every @pantheons/ui component on one page, in one theme. Server-rendered; only the
  * Tabs, dialog and toast demos hydrate. All values are labelled samples.
  */
-export function Gallery({ theme, themeHrefs, shellHref, environment = 'local' }: GalleryProps) {
+export function Gallery({ theme, themeHrefs, shellHref, environment }: GalleryProps) {
   const contrast = checkContrast([theme]);
   const failures = contrast.filter((r) => !r.pass).length;
   const lowestText = Math.min(...contrast.filter((r) => r.min === 4.5).map((r) => r.ratio));
@@ -132,7 +132,7 @@ export function Gallery({ theme, themeHrefs, shellHref, environment = 'local' }:
       <a className="pa-skip-link" href="#main">
         Skip to content
       </a>
-      <EnvironmentBanner environment={environment} />
+      {environment ? <EnvironmentBanner environment={environment} /> : null}
       <header className="g-header">
         <div>
           <p className="pa-eyebrow">Design system</p>
