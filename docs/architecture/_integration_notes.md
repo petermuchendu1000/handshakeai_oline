@@ -214,3 +214,5 @@ E-57 Annual tax documents (v1), L-27 Lab notification settings (v1), A-31 Suppor
 ### Test ID
 
 `ids.prefixes_unique` → `platform.ids_prefixes_unique` (the `33` §7.2 form) in `00` §3.2 and §3.3 and in `packages/kernel/test/ids.test.ts`; `35` R-018 keeps the old spelling as the round-1 record (ADR-0033).
+
+**Results.** `generate` is deterministic (a second run leaves no diff). `check`: 2 errors (the two `StreamDecryptedFile` calls, until `packages/kernel/src/kernel-commands.ts` carries the round-3 kernel list) and 0 warnings. Event schema snapshots for the seven v1 events whose payloads changed (`labs.sow.changes_requested`, `staffing.placement.ending_notice_amended` / `.ending_notice_withdrawn`, `work.brief.resubmitted`, `work.item.withdrawn`, `ops.case.fraud_finding_reversed`, `ops.commitment.parameter_changed`) were rewritten with `contracts:write`; no module code produces or consumes them yet, so no version bump is needed (`00` §9.1 applies once a producer ships).

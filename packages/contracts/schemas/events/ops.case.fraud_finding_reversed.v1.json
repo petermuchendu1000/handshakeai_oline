@@ -5,6 +5,9 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
     "properties": {
+      "case_id": {
+        "$ref": "#/$defs/EntityId"
+      },
       "fraud_finding_id": {
         "$ref": "#/$defs/EntityId"
       },
@@ -13,6 +16,7 @@
       }
     },
     "required": [
+      "case_id",
       "fraud_finding_id",
       "reverses_decision_record_id"
     ],

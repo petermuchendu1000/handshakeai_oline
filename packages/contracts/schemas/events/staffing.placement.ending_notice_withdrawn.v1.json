@@ -8,6 +8,9 @@
       "ending_notice_id": {
         "$ref": "#/$defs/EntityId"
       },
+      "placement_id": {
+        "$ref": "#/$defs/EntityId"
+      },
       "decision_record_id": {
         "$ref": "#/$defs/EntityId"
       },
@@ -17,6 +20,7 @@
     },
     "required": [
       "ending_notice_id",
+      "placement_id",
       "decision_record_id",
       "practitioner_agreement_dr_id"
     ],

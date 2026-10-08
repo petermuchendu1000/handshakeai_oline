@@ -5,11 +5,8 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
     "properties": {
-      "item_ids": {
-        "type": "array",
-        "items": {
-          "$ref": "#/$defs/EntityId"
-        }
+      "item_id": {
+        "$ref": "#/$defs/EntityId"
       },
       "engagement_id": {
         "$ref": "#/$defs/EntityId"
@@ -17,7 +14,7 @@
       "reason_code": {}
     },
     "required": [
-      "item_ids",
+      "item_id",
       "engagement_id",
       "reason_code"
     ],

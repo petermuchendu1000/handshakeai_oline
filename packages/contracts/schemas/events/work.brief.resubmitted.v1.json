@@ -5,6 +5,51 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
     "properties": {
+      "brief_id": {
+        "$ref": "#/$defs/EntityId"
+      },
+      "submission_id": {
+        "$ref": "#/$defs/EntityId"
+      },
+      "revision_no": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      },
+      "item_id": {
+        "$ref": "#/$defs/EntityId"
+      },
+      "engagement_id": {
+        "$ref": "#/$defs/EntityId"
+      },
+      "brief_type_code": {},
+      "purpose": {},
+      "qualification_attempt_id": {
+        "$ref": "#/$defs/EntityId"
+      },
+      "calibration_round_id": {
+        "$ref": "#/$defs/EntityId"
+      },
+      "standard_version_id": {
+        "$ref": "#/$defs/EntityId"
+      },
+      "submitted_at": {
+        "type": "string",
+        "format": "date-time",
+        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+      },
+      "client_submitted_at": {
+        "type": "string",
+        "format": "date-time",
+        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+      },
+      "is_offline_queued": {
+        "type": "boolean"
+      },
+      "is_late_offline": {
+        "type": "boolean"
+      },
+      "rework_round": {},
       "supersedes_submission_id": {
         "$ref": "#/$defs/EntityId"
       },
@@ -13,6 +58,19 @@
       }
     },
     "required": [
+      "brief_id",
+      "submission_id",
+      "revision_no",
+      "item_id",
+      "engagement_id",
+      "brief_type_code",
+      "purpose",
+      "standard_version_id",
+      "submitted_at",
+      "client_submitted_at",
+      "is_offline_queued",
+      "is_late_offline",
+      "rework_round",
       "supersedes_submission_id",
       "rework_review_id"
     ],

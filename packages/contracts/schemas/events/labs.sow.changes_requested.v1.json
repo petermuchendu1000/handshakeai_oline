@@ -5,11 +5,15 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
     "properties": {
+      "sow_id": {
+        "$ref": "#/$defs/EntityId"
+      },
       "sow_version_id": {
         "$ref": "#/$defs/EntityId"
       }
     },
     "required": [
+      "sow_id",
       "sow_version_id"
     ],
     "additionalProperties": {},
