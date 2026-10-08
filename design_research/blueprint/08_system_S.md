@@ -496,7 +496,7 @@ All use the Error / state shell (§0.1): the domain's own chrome stays; content 
 **Layout (Document shell variant, single column 880px, no marketing nav).**
 1. **Overall banner**: "All systems working" (`standing`) / "Some systems affected" (`notice`) / "Major outage" (`restricted`), with last-checked time.
 2. **Component list** grouped: *Practitioner app* (Sign-in, Briefs and workspace, Work log, Pay pages, Notifications) · *Pay runs* (see 3) · *Client portal* (Projects, Deliveries API, Data downloads) · *Public site*. Each row: name · status chip · 90-day uptime bar (daily cells, accessible as a table toggle) · uptime % (Ledger-figure style with definition).
-3. **Pay runs panel** (new; no competitor publishes this): table of the next 2 and last 6 scheduled runs — *Run date* · *Covers period* · *Status* (Scheduled / Sent on time / Late by N hours / Partially late) · *Share paid on time* · *Late-payment compensation applied* (Yes/N/A). Note: "Arrival time depends on your bank or payout provider after we send." Links to M-10 pay method and E-34 late-payment log (signed-in).
+3. **Pay runs panel** (new; no competitor publishes this; **signed-in only until A-27 marks C5 live**, then public, per `35_integration_resolutions.md` R-164): table of the next 2 and last 6 scheduled runs — *Run date* · *Covers period* · *Status* (Scheduled / Sent on time / Late by N hours / Partially late) · *Share paid on time* · *Late-payment compensation applied* (Yes/N/A). Note: "Arrival time depends on your bank or payout provider after we send." Links to M-10 pay method and E-34 late-payment log (signed-in).
 4. **Active incidents** at top when present: title, affected components, timeline of updates (time-stamped, newest first), plain "What this means for you" line (e.g. "Pay is not affected" / "Work log time lost will be credited").
 5. **Past incidents** (90 days) with post-incident summaries for anything over 30 min.
 6. **Scheduled maintenance** list (feeds S-08 banner).
@@ -513,7 +513,7 @@ All use the Error / state shell (§0.1): the domain's own chrome stays; content 
 
 **Instrument.** Subscribers, incident MTTA/MTTR, traffic spikes vs support tickets, pay-run on-time rate (this *is* a Ledger metric).
 
-**Open questions.** Is publishing aggregate pay-run timeliness publicly safe before C5 is live? (Recommendation: launch the pay-runs panel only once C5 is signed off; until then, show it signed-in only.) Off-the-shelf status vendor vs our own (we need the custom Pay runs panel).
+**Open questions.** Is publishing aggregate pay-run timeliness publicly safe before C5 is live? **Resolved by `35_integration_resolutions.md` R-164:** the pay-runs panel is signed-in only until A-27 marks C5 live; it becomes public only then. Off-the-shelf status vendor vs our own (we need the custom Pay runs panel).
 
 ---
 ## C. Legal, policy and corporate utility pages (S-13 … S-23)
@@ -1097,7 +1097,7 @@ Flow position: an event in the product or ops console (A-08 offer, A-09 standard
 
 1. **Email detail level for Standing and ending notices** (S-05, S-24, S-26.6, S-28): category in email + full reasons in-app (recommended) vs full text by email. Needs Legal view on C4 "in writing".
 2. **Paying time lost to our outages** (S-07, S-09, S-10): automatic Work log credit is the recommendation (C1).
-3. **Publishing pay-run timeliness on the public status page** (S-12) before C5 sign-off: recommend signed-in only until live.
+3. **Publishing pay-run timeliness on the public status page** (S-12) before C5 sign-off: signed-in only until A-27 marks C5 live (resolved by `35_integration_resolutions.md` R-164).
 4. **Arbitration / class waiver** in S-13 and S-15 vs the trust positioning.
 5. **High-security engagements**: offline caching (S-09), MFA requirement (S-04) and lock-screen content (S-29) need one client-tier policy owned by Security.
 6. **Cookieless analytics** to remove the consent banner on most pages (S-17).

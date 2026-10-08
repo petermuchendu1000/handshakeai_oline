@@ -225,9 +225,11 @@ Accepted work is settled for pay purposes (C5). A brief that later fails referen
 
 ### 0.14 Shared instrumentation (event names; dimensions: engagement, brief type, Standard version, practitioner level, device class)
 
-`ws_brief_opened`, `ws_question_answered`, `ws_standard_search` (query length, results count, clicked clause), `ws_clause_cited`, `ws_panel_toggled`, `ws_shortcut_used` (key id only), `ws_autosave_failed` / `ws_offline_queue_size`, `ws_worklog_held` / `ws_time_added` (minutes), `ws_paused`, `ws_skip` (reason), `ws_problem_reported` (category), `ws_submit_attempt_blocked` (missing items), `ws_submitted` (time vs estimate ratio).
+*Replaced by the architecture's registered event list (`docs/architecture/34_data_lifecycle_analytics.md` §7.4; `35_integration_resolutions.md` R-128, R-164; ADR-0008). That list is binding.* Workspace events sent to analytics, consented, named `workspace.<component>.<past_tense_verb>`: `workspace.brief.opened`, `workspace.standard_search.performed` (query-length and result-count buckets and whether a clause was clicked; never the query), `workspace.panel.toggled`, `workspace.autosave.failed`, `workspace.offline_queue.reported` (size bucket), `workspace.autosave_conflict.shown`, `workspace.submit.blocked` (missing-count bucket). The workspace otherwise sends lifecycle events only.
 
-Derived metrics: estimate accuracy per brief type (actual ÷ estimate upper bound; feeds C1 and the Ledger "median realised hourly pay"); Standards search-to-cite rate (proxy for guideline findability); rework rate and reversal rate (C10); problem-report rate per 100 briefs by category (brief quality signal for labs); time-to-first-answer (orientation cost).
+**Not collected as analytics:** per-answer events and time-to-first-answer, shortcut use (even key id only), clause-cited, Work log held, time added, paused, skip, problem reported and submitted events. These are domain facts already recorded in `work.*` tables and are measured from the database through the Open Ledger (20), not from page telemetry (no worker spyware, C9).
+
+Derived metrics, computed from database facts: estimate accuracy per brief type (actual ÷ estimate upper bound; feeds C1 and the Ledger "median realised hourly pay"); Standards search-to-cite rate (proxy for guideline findability); rework rate and reversal rate (C10); problem-report rate per 100 briefs by category (brief quality signal for labs).
 
 What we **do not** instrument: keystroke timings, mouse paths, per-character typing patterns, other-tab activity. This is stated in M-11 and is a C9/C20 design constraint (monitoring that could imply employment control).
 
@@ -304,7 +306,7 @@ Per §0.12. W-01 renders the Brief · Verdict · Standard segmented control only
 Per §0.13. Specific to W-01: the orientation strip is a `region` with a heading and is skipped by the "Skip to questions" link (first focusable element in the page). Rework pins are buttons in reading order inside the artefact, each with an accessible name ("Issue 2 of 3, on Response A paragraph 4: unsupported dosage claim").
 
 ### Data / metrics
-Shared set (§0.14) plus: orientation strip dismiss rate and re-open rate; time from open to first answer; skip rate by reason; reservation expiry rate; artefact load failure rate; share of submissions with time added after a hold (and median minutes added). Alert threshold: estimate accuracy ratio > 1.3 for a brief type over 50 submissions triggers an A-07 prompt to re-estimate (so C1 "estimate" stays honest).
+Shared set (§0.14) plus: orientation strip dismiss rate and re-open rate; skip rate by reason (from `work.skips`, not page events; time to first answer is not measured, R-128); reservation expiry rate; artefact load failure rate; share of submissions with time added after a hold (and median minutes added). Alert threshold: estimate accuracy ratio > 1.3 for a brief type over 50 submissions triggers an A-07 prompt to re-estimate (so C1 "estimate" stays honest).
 
 ### Open questions
 1. Idle hold threshold: 10 minutes for all types, or per brief type (long reading briefs may need 20)? Needs research with physicians/lawyers on "thinking time".

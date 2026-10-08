@@ -1199,6 +1199,8 @@ Lexicon note: in the UI these are **paid qualifications**, never "assessments", 
 
 **Differentiators surfaced.** C3 Rule Lock (the whole page is its product form), C10 (clauses cited in reviews link back here).
 
+**Ledger figure (per `35_integration_resolutions.md` R-029, R-164).** The page's Rule Lock claim cites `LG-RULE-GRACE` (share of Standard releases with at least the minimum grace; count of urgent releases) through the Ledger figure component, with definition, as-of and n. Until the metric is live the line renders its pre-live variant (copy gate on C3); no hand-typed figure.
+
 **Mobile.** TOC as a top "Jump to clause" sheet; diff view shows one clause at a time with "Before / After" tabs; acknowledge is a sticky bottom button when a change is pending.
 
 **Accessibility.** Headings per clause; diff uses `<ins>`/`<del>` with visually hidden "Added"/"Removed" labels (never colour alone); clause anchors announced on copy.

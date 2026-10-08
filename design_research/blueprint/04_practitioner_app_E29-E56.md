@@ -1081,7 +1081,7 @@ This is the Good Standing core and the lead expert promise (Pillar 2). BP1 §4 i
    - "$420.00 for the two submissions is held aside. Everything else ($1,860.00) pays on schedule on 16 Oct." *(gated by C5)*
    - "If the review finds in your favour, the held amount is released in the next pay run. Your account will not be closed while pay is owed." *(gated by C5)*
    - Links to E-32 for line detail.
-6. **Respond** (cols 1–8): a two-option block. "Ask for a review" (primary, to E-42, which carries the statement and evidence) and "Accept the finding" (secondary, a confirm dialog that explains what accepting means and that held pay for the specific items is then not released; other pay is unaffected). Below it: "Not sure? Talk to [Advocate name] first."
+6. **Respond** (cols 1–8): a two-option block. "Ask for a review" (primary, to E-42, which carries the statement and evidence) and "Accept the finding" (secondary, a confirm dialog that explains what accepting means: "Held pay is decided with the review; only a fraud finding can stop it being paid." Accepting a finding never forfeits pay by itself; other pay is unaffected (per `35_integration_resolutions.md` R-107, R-164; C5, D-05). Below it: "Not sure? Talk to [Advocate name] first."
 7. **Right rail (cols 9–12)**: key dates card · who decided (role, level, with the name where policy allows) · who will review (role only: "a senior reviewer from Trust & Safety not involved in this decision") · contact the advocate · "Your rights" mini card · Download (PDF of this notice and its evidence).
 
 **States**
@@ -1655,7 +1655,8 @@ This is the Good Standing core and the lead expert promise (Pillar 2). BP1 §4 i
 3. **What we keep, why, and for how long.** Pay and tax records for [N] years, required by law and never used to contact you. Issued reference letters stay verifiable only if the practitioner chooses (Q-2.5).
 4. **Before you delete.** A live check list with status:
    - Pay owed: "$1,240.00 scheduled 16 Oct". **Deletion waits until paid.** *(C5)*
-   - Open disputes or account reviews: "Deleting won't close AR-1182. You can still receive its outcome by email."
+   - Open account reviews with a hold: "Pay held aside while AR-1182 is open, review by [date]." **Deletion waits until the review is decided**, because held pay is still owed and deletion must never forfeit pay (C5; per `35_integration_resolutions.md` R-114, R-164).
+   - Open disputes or account reviews without a hold: "Deleting won't close AR-1182. You can still receive its outcome by email." These do not block deletion.
    - Active engagements: "You'll need to end or hand over [engagement]" with a link.
    - Pattern from Mercor's "deletion is blocked while an active contract, pending payout or open offer is outstanding" (`mercor_work.md §5`; `screenshots/mercor/work_mercor_com_account_delete__desktop.jpg`).
 5. **Download your data first.** Links to E-49.

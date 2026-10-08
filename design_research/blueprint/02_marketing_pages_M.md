@@ -69,13 +69,12 @@
 - **404 inside a template** (retired field, closed brief, retired case): 301 to a stub that explains the change and links to the successor (contrast silent aliasing, `mercor_content.md §2`).
 
 ### 0.5 Instrumentation baseline (all pages)
-- Page view with `audience` (practitioner / lab / unknown), `entry_source` (search, referral code, email, direct, social), `segment_switch` events on the audience fork.
-- `cta_click` with `cta_id`, `position` (header / hero / mid / closing / sticky), `page_id`.
-- `ledger_figure_open` (definition popover opened) with `metric_id`; `ledger_link_click`.
-- `faq_open` with `question_id`; `faq_search` with query and result count (zero-result queries are a weekly content review input).
-- Scroll depth at 25/50/75/100 and **section-view events** keyed by section ID (so we can tell whether Good Standing blocks are actually seen).
-- Core Web Vitals per template; JS-error rate; share of sessions with reduced-motion set.
-- Privacy: analytics are first-party, consent-gated per S-17; no session replay on any page (consistent with C9's stance, and with how we ask practitioners to trust us).
+*Replaced by the architecture's analytics taxonomy (`docs/architecture/34_data_lifecycle_analytics.md` §7.3–§7.4; `35_integration_resolutions.md` R-128, R-164; ADR-0008). The registered event list there is binding; the earlier list here asked for events the architecture refuses.*
+- Event names are `marketing.<page_or_component>.<past_tense_verb>` with `page_id` (for example `marketing.cta.clicked`, `marketing.ledger_figure.opened`, `marketing.faq.opened`, `marketing.faq_search.performed`).
+- Marketing pages use cookieless Cloudflare Web Analytics for page views (no banner). Registered marketing events are forwarded `aggregate_only` (no cookie, no ID); person-level events only after consent through S-17's single consent store.
+- **Not collected:** scroll depth, search query text (search reports result-count and query-length buckets only; zero-result terms go to the content team's search-miss counter, not analytics), per-answer timing, shortcut or key telemetry. Domain facts are measured from the database through the Open Ledger, not from page events.
+- Core Web Vitals per template and JS-error rate come from Cloudflare Web Analytics and Sentry, not from per-person events.
+- No session replay on any page (consistent with C9's stance, and with how we ask practitioners to trust us).
 
 ### 0.6 Ledger metric IDs referenced below
 (Definitions live in A-26 and render on M-21. Names here are working IDs.)
@@ -614,7 +613,7 @@
 2. **Hero (split).** Left: H1 direction E22/E23 "Every engagement adds to a record that's verified, portable and yours." (gated: C11). Lede: "Written at the level of detail NDAs allow. Shared only when you choose." Right: a **specimen record** (full real-screen frame of `/r/:handle`, labelled "Specimen"): name, fields, level with brass seal, engagement entries ("Clinical reasoning evaluation for a frontier lab · 9 weeks · 214 briefs · review record above target"), qualifications, Referee duties, verify code and QR.
 3. **"What's on it, and what isn't"**: two-column table. On it: engagement type and client sector, duration, volume, level, review outcomes summary, qualifications passed, named credit where the client permits. Not on it: client names under NDA, brief content, your pay (unless you choose to show it), any account-review details unless you choose to.
 4. **"You control who sees it"**: three cards: private by default; share a link (per-item visibility toggles); download a signed PDF. Real-screen frame of E-36 sharing settings.
-5. **"How a third party verifies it"**: an **inline verify tool**: input "Verification code" → result card (valid: name, issue date, entries count, last updated; invalid: "We couldn't find this code. Codes are case-sensitive; check with the practitioner." ; revoked by owner: "The holder has withdrawn this record from sharing"). Precedent: Mercor certificate verify URL (`app_screens/mercor/75_…`, Part 1 §2.1).
+5. **"How a third party verifies it"**: an **inline verify tool**: input "Verification code" → result card (valid: name, issue date, entries count, last updated; invalid: "We couldn't find this code. Codes are not case-sensitive; check with the practitioner." (per `35` R-015: codes are Crockford base32, case-insensitive on input); revoked by owner: "The holder has withdrawn this record from sharing"). Precedent: Mercor certificate verify URL (`app_screens/mercor/75_…`, Part 1 §2.1).
 6. **"Reference letters on request"** (E24, gated: C11): what a reference contains, who signs it (Panel Lead), turnaround.
 7. **"Credit where clients allow it"**: how opt-in named credit works (M5 direction), with an example of a credited line.
 8. **FAQ** (5): What if a client forbids any mention? Can I delete my record? (yes, with consequences explained) Does it survive if I leave? Can employers contact you? Is my level shown?
@@ -697,7 +696,7 @@
 **Layout.**
 1. **Header.**
 2. **Hero.** H1 direction E19 "We measure your output, not your keystrokes." (gated: C9). Status line: "Policy version, in force since, next review date".
-3. **"Captured / never captured" table (the core).** Two columns with row items: Captured: time a brief was open in the workspace, submissions and their timestamps, autosave events, the Work log start/pause/stop you control, estimate vs actual time. Never captured for routine work: screen recording, screenshots, webcam, microphone, keystrokes, mouse movement, other browser tabs, installed apps. Each row has a "Why" note.
+3. **"Captured / never captured" table (the core).** Rendered from `work.GetWorkLogPolicy` so the published policy cannot drift from the schema (per `35` R-164). Two columns with row items: Captured: time a brief was open in the workspace, submissions and their timestamps, autosave events, the Work log start/pause/stop you control, estimate vs actual time. Never captured for routine work: screen recording, screenshots, webcam, microphone, keystrokes, mouse movement, other browser tabs, installed apps. Each row has a "Why" note. The table states **how pauses are captured** (the Work log event types the policy query returns: opened, focus gained or lost, paused, resumed, held after idle, time added, submitted, closed, outage credit) and that **paste logging is off** (paste-size logging stays switched off unless D-06 decides otherwise, and the page says so from the same policy query).
 4. **"How the Work log works"**: real-screen frame of the Work log meter in W-01 (visible, pausable, calm, estimate vs actual) and E-31 (time per brief, edit-with-reason). Contrast the active/inactive bars and idle deductions in competitors (`app_screens/mercor/52_…`, `app_screens/handshake/23_…`).
 5. **"When a client requires proctoring"**: the three rules (disclosed on the brief before you apply, scoped to that brief, switched off afterwards) with a frame of how it appears in the M-05 facts header; LG figure: count of proctored briefs this quarter.
 6. **"Authenticity without spyware"**: how we check that verdicts are a person's own work using process evidence (draft history in the workspace, timing consistency, Referee review), not detectors alone and not screen capture ([PB §9] item 8; C16 tension acknowledged). Careful tone: this section speaks to practitioners as professionals, never "we assume you cheat" ([PB §7.4] L6 watch-list).
