@@ -1,0 +1,31 @@
+{
+  "name": "@pantheons/vitest-config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./setup-fast-check": "./setup-fast-check.js"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "test:unit": "vitest run"
+  },
+  "dependencies": {
+    "fast-check": "4.10.2"
+  },
+  "peerDependencies": {
+    "vitest": "5.0.3"
+  },
+  "devDependencies": {
+    "@pantheons/tsconfig": "workspace:*",
+    "@types/node": "22.20.5",
+    "eslint": "9.39.5",
+    "typescript": "5.9.3",
+    "vitest": "5.0.3"
+  }
+}

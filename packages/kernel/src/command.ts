@@ -1,0 +1,146 @@
+/**
+ * Commands (00 §10, §12.1). `defineCommand` declares a command; `executeCommand` runs it with the
+ * kernel guards every module gets for free: input validation, authorisation, writer-role fencing,
+ * producer fencing for events, and the Decision Record rule for consequential commands.
+ */
+import type { z } from 'zod';
+import type { ActorContext } from './actor';
+import type { CommitmentId, DecisionRecorder, RecordDecisionInput, RecordedDecision } from './decision';
+import type { EmitFn, EmitMeta } from './events';
+import type { FlagsClient } from './flags';
+import type { ParameterReader } from './parameters';
+import { moduleOfQualifiedName, type QueryCaller } from './query';
+import { err, kernelError, ok, type ErrorCode, type Result } from './result';
+import type { SchemaName } from './schemas';
+import type { Clock, Instant } from './time';
+import type { DbTransaction } from './transaction';
+
+export interface CommandContext {
+  readonly actor: ActorContext;
+  readonly tx: DbTransaction;
+  /** One consistent instant per command (00 §7.2). */
+  readonly now: Instant;
+  readonly clock: Clock;
+  /** Qualified name of the running command. */
+  readonly command: string;
+  readonly query: QueryCaller;
+  readonly emit: EmitFn;
+  recordDecision(input: RecordDecisionInput): Promise<Result<RecordedDecision>>;
+  /** `set local role writer_<schema>` for the callback; only the command's own schema. */
+  asWriter<T>(schema: SchemaName, fn: (writer: DbTransaction) => Promise<T>): Promise<T>;
+  readonly getParameter: ParameterReader['getParameter'];
+  readonly flags: FlagsClient;
+}
+
+/** What the composition root supplies to run a command (everything except per-command tracking). */
+export interface CommandEnvironment {
+  readonly actor: ActorContext;
+  readonly tx: DbTransaction;
+  readonly clock: Clock;
+  readonly query: QueryCaller;
+  readonly emit: EmitFn;
+  readonly decisions: DecisionRecorder;
+  readonly parameters: ParameterReader;
+  readonly flags: FlagsClient;
+}
+
+interface CommandSpecBase<TName extends string, TIn extends z.ZodType, TOut> {
+  name: TName;
+  input: TIn;
+  output?: z.ZodType<TOut>;
+  commitments?: readonly CommitmentId[];
+  errors?: readonly ErrorCode[];
+  authorize(actor: ActorContext, input: z.output<TIn>): boolean | Promise<boolean>;
+  handler(ctx: CommandContext, input: z.output<TIn>): Promise<Result<TOut>>;
+}
+
+/** A consequential command forces a Decision Record and declares its reason-code family (33 §2.5 check 5). */
+export type CommandSpec<TName extends string, TIn extends z.ZodType, TOut> =
+  | (CommandSpecBase<TName, TIn, TOut> & { consequential: true; reasonFamily: string })
+  | (CommandSpecBase<TName, TIn, TOut> & { consequential: false; reasonFamily?: undefined });
+
+export type CommandDefinition<TName extends string = string, TIn extends z.ZodType = z.ZodType, TOut = unknown> = CommandSpec<TName, TIn, TOut> & {
+  readonly kind: 'command';
+  readonly module: SchemaName;
+};
+
+export type AnyCommandDefinition = CommandDefinition<string, z.ZodType, unknown>;
+
+export function defineCommand<const TName extends string, TIn extends z.ZodType, TOut>(
+  spec: CommandSpec<TName, TIn, TOut>,
+): CommandDefinition<TName, TIn, TOut> {
+  const module = moduleOfQualifiedName(spec.name);
+  if (spec.consequential && !/^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*$/.test(spec.reasonFamily)) {
+    throw new Error(`${spec.name}: reasonFamily ${spec.reasonFamily} is not a reason-code family`);
+  }
+  return { ...spec, kind: 'command', module };
+}
+
+function issues(error: z.ZodError): { path: string; code: string }[] {
+  return error.issues.map((i) => ({ path: i.path.join('.'), code: i.code }));
+}
+
+/**
+ * Runs a command. The caller owns the transaction and must roll it back when the result is not ok
+ * (`@pantheons/db` `transaction()` does).
+ */
+export async function executeCommand<TName extends string, TIn extends z.ZodType, TOut>(
+  definition: CommandDefinition<TName, TIn, TOut>,
+  env: CommandEnvironment,
+  rawInput: unknown,
+): Promise<Result<TOut>> {
+  const module = definition.module;
+  const parsed = definition.input.safeParse(rawInput);
+  if (!parsed.success) {
+    return err(kernelError(module, 'inputInvalid', { command: definition.name, issues: issues(parsed.error) }));
+  }
+  const input = parsed.data;
+  if (!(await definition.authorize(env.actor, input))) {
+    return err(kernelError(module, env.actor.kind === 'anonymous' ? 'unauthenticated' : 'forbidden', { command: definition.name }));
+  }
+
+  const decisions: RecordedDecision[] = [];
+  const now = env.clock.now();
+  const ctx: CommandContext = {
+    actor: env.actor,
+    tx: env.tx,
+    now,
+    clock: env.clock,
+    command: definition.name,
+    query: env.query,
+    emit: (descriptor, payload, meta: EmitMeta) => {
+      const last = decisions.at(-1);
+      const withDecision: EmitMeta =
+        meta.decisionRecordId === undefined && last !== undefined ? { ...meta, decisionRecordId: last.decisionRecordId } : meta;
+      if (descriptor.producer !== module) {
+        return Promise.resolve(err(kernelError(module, 'eventProducerMismatch', { command: definition.name, type: descriptor.type })));
+      }
+      return env.emit(descriptor, payload, withDecision);
+    },
+    recordDecision: async (decisionInput) => {
+      const recorded = await env.decisions.recordDecision(decisionInput);
+      if (recorded.ok) decisions.push(recorded.value);
+      return recorded;
+    },
+    asWriter: (schema, fn) => {
+      if (schema !== module) {
+        return Promise.reject(new Error(`${definition.name} may write only through writer_${module}, not writer_${schema} (00 §2, B6)`));
+      }
+      return env.tx.asWriter(schema, fn);
+    },
+    getParameter: (key, at) => env.parameters.getParameter(key, at),
+    flags: env.flags,
+  };
+
+  const result = await definition.handler(ctx, input);
+  if (!result.ok) return result;
+  if (definition.consequential && decisions.length === 0) {
+    return err(kernelError(module, 'decisionRecordMissing', { command: definition.name }));
+  }
+  if (definition.output) {
+    const output = definition.output.safeParse(result.value);
+    if (!output.success) return err(kernelError(module, 'outputInvalid', { command: definition.name, issues: issues(output.error) }));
+    return ok(output.data);
+  }
+  return result;
+}

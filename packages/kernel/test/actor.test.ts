@@ -1,0 +1,35 @@
+import { describe, expect, test } from 'vitest';
+import { actorClaims, actorContextSchema, baseRoleFor, hasStaffRole, systemActor, type ActorContext } from '../src/index';
+
+const U = '0192f1c4-7a3e-7c21-9b8e-2f6d0c1a9e55';
+const P = '0192f1c4-7a3e-7c21-9b8e-2f6d0c1a9e56';
+const C = '0192f1c4-7a3e-7c21-9b8e-2f6d0c1a9e57';
+
+const practitioner: ActorContext = { kind: 'practitioner', userId: U, practitionerId: P, correlationId: C, locale: 'en', timeZone: 'Europe/London', sessionId: U };
+
+describe('ActorContext (00 §5.1)', () => {
+  test('each actor kind carries the fields 00 §5.1 requires', () => {
+    expect(actorContextSchema.safeParse(practitioner).success).toBe(true);
+    expect(actorContextSchema.safeParse({ ...practitioner, practitionerId: undefined }).success).toBe(false);
+    expect(actorContextSchema.safeParse(systemActor('pay.prepare_pay_run', C)).success).toBe(true);
+    expect(actorContextSchema.safeParse({ ...systemActor('pay.prepare_pay_run', C), userId: U }).success).toBe(false);
+    expect(actorContextSchema.safeParse({ ...practitioner, onBehalfOf: U }).success).toBe(false);
+  });
+
+  test('claims carry actor_kind, user_id, practitioner_id, session_id plus sub and role', () => {
+    expect(actorClaims(practitioner)).toEqual({ sub: U, role: 'authenticated', actor_kind: 'practitioner', user_id: U, practitioner_id: P, session_id: U });
+  });
+
+  test('base database role: anon, app_system for jobs, authenticated otherwise (00 §5.2)', () => {
+    expect(baseRoleFor({ kind: 'anonymous', userId: null, correlationId: C, locale: 'en', timeZone: 'UTC' })).toBe('anon');
+    expect(baseRoleFor(systemActor('platform.relay_outbox', C))).toBe('app_system');
+    expect(baseRoleFor(practitioner)).toBe('authenticated');
+  });
+
+  test('hasStaffRole only for staff actors', () => {
+    const staff: ActorContext = { kind: 'staff', userId: U, staffRoles: ['finance_approver'], correlationId: C, locale: 'en', timeZone: 'UTC' };
+    expect(hasStaffRole(staff, 'finance_approver')).toBe(true);
+    expect(hasStaffRole(staff, 'finance_preparer')).toBe(false);
+    expect(hasStaffRole(practitioner, 'finance_approver')).toBe(false);
+  });
+});
