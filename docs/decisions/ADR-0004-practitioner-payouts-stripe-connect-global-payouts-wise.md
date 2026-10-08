@@ -27,7 +27,7 @@ Checked on 8 Oct 2026:
 
 ## Decision
 
-1. **Rail table as data (K5).** `pay.rails(country, rail, currency, fee_formula, speed, status)` drives E-33, M-13 and M-10. No country logic in code.
+1. **Rail table as data (K5).** `pay.pay_rails(country, rail, currency, fee_formula, speed, status)` drives E-33, M-13 and M-10. No country logic in code. (Table renamed from `pay.rails` to match `17_pay_payouts.md`, because table names are unique across schemas (`00` §6); per `35_integration_resolutions.md` R-002.)
 2. **Stripe Connect (Express accounts, platform-controlled pricing)** for practitioners resident in the **US, UK, EEA, Canada and Switzerland**.
    - Stripe hosts onboarding (identity, bank account, W-9/TIN for US persons).
    - We store only Stripe account IDs.
