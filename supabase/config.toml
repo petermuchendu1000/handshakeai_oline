@@ -147,3 +147,8 @@ deno_version = 2
 enabled = false
 port = 54327
 backend = "postgres"
+
+# Custom access token hook (10 §2.2, §4.3): adds actor_kind, user_id and practitioner_id to the JWT.
+[auth.hook.custom_access_token]
+enabled = true
+uri = "pg-functions://postgres/iam/custom_access_token_hook"
