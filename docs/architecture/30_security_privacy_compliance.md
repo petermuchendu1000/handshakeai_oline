@@ -447,7 +447,7 @@ flowchart TB
 | Layer | Fails closed when | Owner | Test family |
 |---|---|---|---|
 | L1 | Access JWT absent, expired, wrong audience or bad signature | Edge config + middleware | `sec.ops_requires_access_jwt` |
-| L3 | Session revoked, past absolute expiry, actor kind not allowed on host, user `deleted` | 10 | `iam_revoked_session_reads_nothing` |
+| L3 | Session revoked, past absolute expiry, actor kind not allowed on host, user `deleted` | 10 | `iam.revoked_session_reads_nothing` |
 | L4 | Any permission check or grant scope fails; required MFA missing | 10 + owning module | per-command contract tests |
 | L5 | A commitment guard or precondition fails | Owning module | commitment control tests (A-27) |
 | L7 | No policy matches | Owning module | RLS linter, cross-tenant denial tests |
@@ -687,8 +687,8 @@ flowchart TB
 | Channel | Isolation control | Where | Test |
 |---|---|---|---|
 | Tables | `lab_org_id not null` on client-segregated rows; `unique (lab_org_id, id)` on parents; composite foreign keys on children; tenant RLS policies | `00` §4 | Cross-tenant denial test per table |
-| Project scope inside a tenant | `iam.lab_membership_projects` + project-scoped `app.has_lab_permission` overload | `10`, `13` Q-4 | `iam_membership_project_cross_tenant_denied` |
-| Storage | Path prefix `t/<lab_org_id>/…` built by Platform; check constraint `ck_files__prefix_matches_scope`; no direct object read policy; signed URLs after an RLS-checked owner read | `26` §4.3 | `plt_storage_prefix_matches_tenant`, `plt_signed_url_requires_rls_read` |
+| Project scope inside a tenant | `iam.lab_membership_projects` + project-scoped `app.has_lab_permission` overload | `10`, `13` Q-4 | `iam.membership_project_cross_tenant_denied` |
+| Storage | Path prefix `t/<lab_org_id>/…` built by Platform; check constraint `ck_files__prefix_matches_scope`; no direct object read policy; signed URLs after an RLS-checked owner read | `26` §4.3 | `platform.storage_prefix_matches_tenant`, `platform.signed_url_requires_rls_read` |
 | Pseudonyms | Per-tenant random codes; lab queries resolve codes through `profile.lab_pseudonyms`, which never returns `practitioner_id` | `11` §4.9 | Lab read-model contract tests (X10) |
 | Aggregates | `suppressSmallN(n, 5)` on lab views; 30 on the public Ledger | `00` §4 | Suppression tests |
 | Search | `search_documents.visibility = 'tenant'` rows carry `lab_org_id` and `required_permission` | `26` §6.2 | `search_documents` cross-tenant test |
@@ -700,8 +700,8 @@ flowchart TB
 | KV and Queues | Keys and messages hold IDs and version stamps only, never tenant content | `26` §8 | Code review checklist §13 |
 | LLM prompts | No lab content is sent to the LLM at MVP; lab support routes have `ai_answer_allowed = false` (`24` Q-24-17); a future feature that sends lab content needs the lab's written consent and an ADR | ADR-0012 | Route config test |
 | Logs and errors | Typed IDs only; Sentry request bodies scrubbed | `00` §14 | Log scrubber unit test |
-| Staff | Grants list tenants for any role with `content:read`, `reveal_pii` or `decide` on tenant data | `10` §4.5 | `iam_grant_scope_too_broad` |
-| API keys | One tenant per key; project list optional; scopes are a closed set | `10` | `iam_api_key_requires_expiry_and_scopes` |
+| Staff | Grants list tenants for any role with `content:read`, `reveal_pii` or `decide` on tenant data | `10` §4.5 | `iam.grant_scope_too_broad` |
+| API keys | One tenant per key; project list optional; scopes are a closed set | `10` | `iam.api_key_requires_expiry_and_scopes` |
 | Practitioners across tenants | Access only through an active brief or Referee assignment on that item; a practitioner's own submission history lists items by brief ref, never other tenants' content | `00` §5.3 | `wrk` RLS tests |
 
 ### 5.3 Tenant isolation test suite
@@ -712,14 +712,14 @@ Runs in CI on every PR that touches a migration or a query (`33`), against a see
 |---|---|
 | `sec_cross_tenant_select_<schema>_<table>` (generated for every table with `lab_org_id`) | A `lab_a` member reading with `role authenticated` sees zero `lab_b` rows |
 | `sec_cross_tenant_write_<schema>_<table>` | Writer commands invoked with a `lab_a` actor and a `lab_b` ID fail with `NOT_FOUND` |
-| `sec_cross_tenant_storage_prefix` | Signed URL issuance for a `t/<lab_b>/…` file refused for `lab_a` actors and for staff without `lab_b` scope |
-| `sec_cross_tenant_api_404` | Every `/api/v1` route returns 404 (not 403) for another tenant's typed ID |
-| `sec_practitioner_without_brief_denied` | A practitioner with no active brief on an item cannot read its content, verdicts or files |
-| `sec_staff_out_of_scope_denied` | Staff with a `lab_a` grant cannot read `lab_b` content, even with `content:read` |
-| `sec_lab_read_models_pseudonymous` | Every lab-facing query result contains no column in the direct-identifier list (name, email, phone, country of residence, `practitioner_id`, `user_id`) and no per-person duration (X10) |
-| `sec_pseudonym_not_correlatable` | The same practitioner has different codes in `lab_a` and `lab_b` |
-| `sec_no_cached_authenticated_routes` | The build manifest has no ISR or cached route under an authenticated host |
-| `sec_webhook_tenant_routing` | An event with `tenant_id = lab_a` is never queued for a `lab_b` endpoint |
+| `sec.cross_tenant_storage_prefix` | Signed URL issuance for a `t/<lab_b>/…` file refused for `lab_a` actors and for staff without `lab_b` scope |
+| `sec.cross_tenant_api_404` | Every `/api/v1` route returns 404 (not 403) for another tenant's typed ID |
+| `sec.practitioner_without_brief_denied` | A practitioner with no active brief on an item cannot read its content, verdicts or files |
+| `sec.staff_out_of_scope_denied` | Staff with a `lab_a` grant cannot read `lab_b` content, even with `content:read` |
+| `sec.lab_read_models_pseudonymous` | Every lab-facing query result contains no column in the direct-identifier list (name, email, phone, country of residence, `practitioner_id`, `user_id`) and no per-person duration (X10) |
+| `sec.pseudonym_not_correlatable` | The same practitioner has different codes in `lab_a` and `lab_b` |
+| `sec.no_cached_authenticated_routes` | The build manifest has no ISR or cached route under an authenticated host |
+| `sec.webhook_tenant_routing` | An event with `tenant_id = lab_a` is never queued for a `lab_b` endpoint |
 
 A migration that adds a table with `lab_org_id` and no generated test fails the RLS linter.
 
@@ -887,7 +887,7 @@ stateDiagram-v2
 | Personal, sensitive | `pii:sensitive` | `pii_sensitive` | ID verification results, date of birth, credential and tax numbers, tax forms, screening recordings and transcripts, welfare data, Protected opt-ins, background checks | Allow-listed tables only (CI); application-layer encryption (§6.3, §6.4) | Never | Never, except screening transcripts to the AI-assist summary job when flag `vetting.ai_assist` is on (`12`) — a DPIA item (§8.6) | Practitioner export (own data) | Reveal with purpose, two-person where the module says so |
 | Secret | (not stored as data) | — | Keys, peppers, tokens | Doppler only; hashes or ciphertext in the database | Never | Never | Never | Founder via Doppler |
 
-CI rules (`33`): a column in a table holding personal data must carry one tag (`00` §14); `pii:sensitive` columns are allowed only in tables on the allow-list below (`11` `prf_c15_no_biometric_storage` generalised); a new allow-list entry needs a DPIA reference (§8.6).
+CI rules (`33`): a column in a table holding personal data must carry one tag (`00` §14); `pii:sensitive` columns are allowed only in tables on the allow-list below (`11` `profile.c15_no_biometric_storage` generalised); a new allow-list entry needs a DPIA reference (§8.6).
 
 ### 7.2 Sensitive data allow-list
 
@@ -997,7 +997,7 @@ flowchart LR
 
 | Setting | Default | Source |
 |---|---|---|
-| Sign-up data | Email only; phone optional and never an auth factor | `10` `iam_signup_collects_email_only`, D-52 |
+| Sign-up data | Email only; phone optional and never an auth factor | `10` `iam.signup_collects_email_only`, D-52 |
 | Lab visibility of practitioners | Pseudonym only; no name, country, photo or per-person time | X10, D-07, D-19 |
 | Public Practice Record | Off until the practitioner turns it on; per-entry visibility (`19`) | C11, D-18 |
 | Product analytics in the app and workspace | Off until consent; workspace limited to lifecycle events | `26` §4.11, D-22 |
@@ -1136,13 +1136,13 @@ Time that counts is focused time on an open brief, closed at the last input inst
 
 | Mechanism | What it stops | Where | Test |
 |---|---|---|---|
-| Closed event-type list for `work_log_events` and `work_process_events`; schema CI column whitelist | Adding content or keystroke columns | `15` I12 | `wrk_c9_no_content_columns`, `wrk_c9_event_schema_matches_policy` |
+| Closed event-type list for `work_log_events` and `work_process_events`; schema CI column whitelist | Adding content or keystroke columns | `15` I12 | `work.c9_no_content_columns`, `work.c9_event_schema_matches_policy` |
 | `ops.signal_input_catalogue` with `forbidden` inputs seeded by name; trigger on `ts_rules.inputs` | A rule reading a forbidden input, or a `disclosure_required` input not on M-11 | `25` | `ops.c9.rule_inputs_allowed_only` |
 | Authenticity signal allowlist | Quality signals drifting into behaviour capture | `16` | `quality.c9.signal_sources_allowlist` |
-| `TrackEvent` registered schemas reject keystroke, pointer, timing-per-keystroke, clipboard and form-value properties | Analytics creep | `26` §4.11 | `plt_analytics_rejects_unregistered_properties` |
-| PostHog replay, autocapture and IP capture off; Sentry replay off and DOM input breadcrumbs disabled on `/w/*` | Vendor defaults capturing interaction | `02` rows 15–16 | `plt_no_replay_config`; **proposed** `sec_sentry_no_input_breadcrumbs` |
-| `Permissions-Policy` denies camera, microphone, display-capture, clipboard-read on our origins | Any script requesting capture | §3.5 | `sec_permissions_policy_header` |
-| CSP: no third-party script on `/w/*` | Injected trackers | §3.5 | `sec_workspace_csp_no_third_party` |
+| `TrackEvent` registered schemas reject keystroke, pointer, timing-per-keystroke, clipboard and form-value properties | Analytics creep | `26` §4.11 | `platform.analytics_rejects_unregistered_properties` |
+| PostHog replay, autocapture and IP capture off; Sentry replay off and DOM input breadcrumbs disabled on `/w/*` | Vendor defaults capturing interaction | `02` rows 15–16 | `platform.no_replay_config`; **proposed** `sec.sentry_no_input_breadcrumbs` |
+| `Permissions-Policy` denies camera, microphone, display-capture, clipboard-read on our origins | Any script requesting capture | §3.5 | `sec.permissions_policy_header` |
+| CSP: no third-party script on `/w/*` | Injected trackers | §3.5 | `sec.workspace_csp_no_third_party` |
 | Quarterly C9 check in A-27 | Configuration drift at vendors | `02` R11 | A-27 enforcement test result |
 
 ---
@@ -1402,7 +1402,7 @@ All adopted by `35` R-131 (ADR-0019); 26 owns the tables and commands, 25 the co
 ---
 ## 13. Security checklist for every pull request
 
-The PR template includes this list. Items marked **[CI]** are enforced by an automated check (`33` owns the pipeline); the rest are reviewer checks. A box that does not apply is ticked with "n/a" and a reason.
+The PR template includes this list. Items marked **[CI]** are enforced by an automated check (`33` owns the pipeline); the rest are reviewer checks. Test IDs cited in this document use the canonical `<owner>.<segments>` form (`sec.…`, `iam.…`, `profile.…`, `work.…`, `platform.…`; ADR-0027, `35` R-146); the registry normalises the legacy underscore spellings with a warning, and a registered test missing from a CI run is an `error`. A box that does not apply is ticked with "n/a" and a reason.
 
 **Schema and data**
 - [ ] [CI] Every new table has `enable` and `force row level security` and at least one `select` policy; tables nobody reads from a session have an explicit `using (false)` policy.
@@ -1473,13 +1473,14 @@ Introduced or relied on by this document. Commitment parameters live in `ops.com
 
 | Key | Default (proposed) | Owner | Status | Used in |
 |---|---|---|---|---|
-| `iam.step_up_max_age_seconds` | 600 | 10 | **proposed** | §4.2, §13 |
-| `C15.breach_notice_hours` | 72 **[Legal]** | 25 (commitment) | **proposed** | §12.5 |
-| `C16.lab_breach_notice_hours` | 72 or the DPA term if shorter **[Legal]** | 25 (commitment) | **proposed** | §12.5 |
-| `C15.manual_idv_document_retention_days` | 30 (only if C-4 keeps the bucket) | 25 (commitment) | **proposed** | §6.4, §7.2 |
+| `iam.step_up_max_age_seconds` | 600 | 10 | adopted (`35` R-081) | §4.2, §13 |
+| `C15.breach_notice_hours` | 72 **[Legal]** | 25 (commitment) | adopted (`35` R-131); value D-84 | §12.5 |
+| `C16.lab_breach_notice_hours` | 72 or the DPA term if shorter **[Legal]** | 25 (commitment) | adopted (`35` R-131); value D-84 | §12.5 |
+| `platform.breach_authority_notice_hours` | 72 (statutory default) | 26 | adopted (`35` R-131) | §12.5 |
+| `C15.manual_idv_document_retention_days` | 30, only if the D-43 fallback revives an encrypted manual-review bucket (`35` R-091) | 25 (commitment) | fallback only | §6.4 |
 | `content.subprocessor_notice_days` | 30 | 23 | **proposed** | §11.2 |
 | `platform.kek_rotation_days` | 365 | 26 | **proposed** | §6.3 |
-| `platform.signing_key_rotation_days` | 365 | 26 (artifact) and 19 (record) | **proposed** | §6.5 |
+| `platform.signing_key_rotation_days` | 365 | 26 (one registry, both purposes, `35` R-079) | **proposed** | §6.5 |
 | `platform.provider_secret_rotation_days` | 180 | 26 | **proposed** | §6.2 |
 | `iam.jwt_ttl_seconds` | 600 | 10 | existing | §3.4.9 |
 | `iam.staff_grant_max_days`, `iam.break_glass_max_hours` | 90, per `10` | 10 | existing | §4.8 |
@@ -1493,29 +1494,29 @@ Introduced or relied on by this document. Commitment parameters live in `ops.com
 
 ## 15. Cross-module conflicts
 
-Each row is a disagreement between documents on a security or privacy point. None is silently resolved here: the proposed resolution needs the owning document (and an ADR where `00` changes) to adopt it.
+Each row is a disagreement between documents on a security or privacy point. None was silently resolved here; every row is now settled by `35_integration_resolutions.md`, and the last column names the R-id (the original text is kept).
 
 | # | Conflict | Documents | Proposed resolution | Blocks MVP? |
 |---|---|---|---|---|
-| C-1 | **Service-role key use.** `00` §5.2 says `service_role` is never used by request or job code paths. `10` needs it for Auth admin (Q-10-2). `26` needs it implicitly: private buckets deny all direct reads, so `IssueSignedUrl`, `RegisterUpload`, `FinaliseUpload`, `ScanFile` and object deletion require Storage admin rights, which no module doc states | `00` §5.2, `10` §8 and Q-10-2, `26` §4.3 and §6.2 | Amend `00` §5.2 (ADR-0016 proposed): admin keys allowed only inside `AuthAdminPort` and a new `StorageAdminPort` (26), never for PostgREST, RPC or SQL; separate keys per port; import fence in CI; Data API exposes no schema (§4.6) | Yes |
-| C-2 | **Does the browser query Postgres?** `02` §3.1 says browser reads use `supabase-js` (PostgREST and Realtime) and `10` I-10-06 tests "browser PostgREST reads". `00` §10 says reads are Server Components and RPC is never called from the browser except via Realtime; `11` §6.2 assumes the `profile` schema is not exposed ("confirmed in `30`") | `02` §3.1, `10` §4.3 and I-10-06, `00` §10, `11` §6.2 | Browsers never use the Data API. Exposed schemas: none. Browser-to-Supabase traffic is Realtime private channels and Storage signed URLs only. `10` keeps `app.actor_kind()` returning `anonymous` for revoked sessions (still needed for Realtime authorisation); rename I-10-06 to "server requests and Realtime". Amend `02` §3.1 | Yes |
-| C-3 | **What break-glass means.** `00` §5.2 lists `service_role` as used by "break-glass (A-29)". `10` implements break-glass as `InvokeBreakGlass`, a time-boxed application grant with a DR and post-hoc review | `00` §5.2, `10` §4.5 | Application break-glass is `InvokeBreakGlass` only. Database break-glass (superuser via the Supabase dashboard) is a separate incident procedure with DR `ACCESS/db_break_glass` (§4.9). Amend `00` §5.2 | No |
-| C-4 | **Identity documents at rest.** `11` (C15 control, PRF-3) and ADR-0005 say no identity document image is ever stored on our side. `26` lists bucket `identity-documents` and retention category `identity_document`. `11`'s manual review asks for "one named document" (`request_document_code`) but gives it no storage path | `11` §1.3, PRF-3, §3.4; ADR-0005; `26` §2.2 `files.bucket`, `retention_policies` | Preferred: manual and accessibility reviews use the vendor's document-only flow (no liveness) or a live video check without recording, so nothing is stored; remove `identity-documents` from `26`'s bucket list. Fallback if D-43 shows the vendor cannot: keep the bucket, `age`-encrypted, officer-reveal only, deleted `C15.manual_idv_document_retention_days` after the decision, and amend PRF-3 to "no biometric media; ID documents only for manual review, encrypted and short-lived" | Yes (E-06 manual review) |
-| C-5 | **Signing keys.** `19` keeps Record keys in `record.signing_keys`, secret `RECORD_SIGNING_KEY_<key_ref>`, published at `/r/keys.json`, with rotation and compromise flows. `20`, `21` and `26` use one `ARTIFACT_SIGNING_KEY` with no version in its name, published at `/.well-known/pantheons-signing-keys.json`, with no registry, rotation or compromise flow (`20` Q-20.9 defers rotation to `30`) | `19` §2.2, §4.11; `20` §8, Q-20.9; `21` §4, Q-21.12; `26` §8, Q-26-7 | Two families, one publication: keep `record.signing_keys`; add `platform.signing_keys` (same shape plus `purpose`) for artifacts; rename the secret to `ARTIFACT_SIGNING_KEY_<key_ref>`; `/.well-known/pantheons-signing-keys.json` lists both families with `purpose`; `/r/keys.json` stays as the Record view; shared state machine and compromise runbook (§6.5) | No |
-| C-6 | **"KMS" and "module KEK" without a KMS.** `22` stores `secret_key_id` as a "KMS key reference"; `21` encrypts with "the module KEK"; `02` chooses no KMS | `21` §4.1, `22` §2.2, `00` §14, `02` | Doppler-held, versioned KEK families `KEK_PII_V<n>` and `KEK_SECRETS_V<n>` with AES-KW-wrapped per-value DEKs and AAD binding (§6.3); `secret_key_id` holds the KEK id; a re-wrap job rotates; escrowed offline. ADR-0017 proposed | Yes (first encrypted column) |
-| C-7 | **Sensitive files stored in plaintext.** `00` §14 requires tax IDs to be encrypted at the application layer, but `17` stores the signed W-8BEN (foreign TIN, address, date of birth) as a plain object in `tax-forms`, and `12` stores screening recordings and transcripts as plain objects in `screening` | `00` §14, `17` §2.2 tax profiles, `12` §2.2 screening conversations | Application-layer `age` encryption for every object in a `pii:sensitive` bucket, with a decrypting download route that audits like `IssueSignedUrl` (§6.4); `17` and `12` change their read paths accordingly | Yes for `tax-forms` (first non-US payout); v1 for `screening` |
-| C-8 | **Which roles need MFA.** `01` §3.1: staff plus lab Admin, Signer, Security reviewer. `10` role matrix: also researcher and auditor, but not project manager (who holds `content:read`) or engineer — inconsistent with `10`'s own text "content roles". D-12 recommends all lab and ops roles. `21` and `26` require MFA recency for engineer actions (destinations) that `10` does not require MFA for | `01` §3.1, `10` §2.2 role matrix and §1.1, D-12, `21` §3.3, `26` §4.6 | Matrix in §4.11: add `lab_project_manager` and `lab_engineer` to `requires_mfa`; `lab_finance` nudged; guests only with `content:read`. Update `01` §3.1 and `10`; D-12 to confirm | Yes (D-12) |
-| C-9 | **Step-up recency windows differ.** `10` export download: re-auth within 10 minutes. `21`: `delivery.restricted_reauth_max_age_seconds` = 900 and destination configuration "MFA within 15 min". `26`: audit export "MFA ≤ 15 min" | `10` §4.8, `21` §3.3 and §5.1, `26` §4.6 | One parameter `iam.step_up_max_age_seconds` (600) read through `iam.RequireRecentMfa`; module parameters may only be shorter; `21` keeps its key as an override capped by the IAM value | No |
-| C-10 | **Which commitment owns the breach window.** `01` §3.1 ties breach notice to C15 and L-20; `26` §4.13 says the window "comes from a commitment parameter (C16)"; no parameter exists in any document | `01` §3.1, `26` §4.13, playbook C15 | Two parameters: `C15.breach_notice_hours` (practitioners) and `C16.lab_breach_notice_hours` (labs, never longer than a signed DPA); clocks `SLA-BREACH-AUTHORITY` and `SLA-BREACH-NOTICE` (§12.5–§12.6) | Yes (C15 copy) |
-| C-11 | **Screening data and the right of access.** `12` withholds `transcript_file_id` and `recording_file_id` from the practitioner by column grant, and `10`'s exporter list names "12 applications and results" only; GDPR access covers the transcript, the recording while held, and the AI summary (which `12` already says is exported) | `12` §2.2, §6.2; `10` §4.8 | `vetting.ExportPractitionerData` includes the transcript, the recording if not yet deleted (as an encrypted part of the export or a separate short-lived download), and AI summaries; the column grant stays for in-app reads | No (v1) |
-| C-12 | **Raw Didit payloads.** `11` says the IDV port returns normalised results only and nothing sensitive is stored beyond them; `26` stores every provider's raw webhook body in `platform.webhook_inbox`, tagging Didit rows `pii:sensitive` and relying on a masked view | `11` §1.3, §8; `26` §4.2 | Ingest-time allowlist for `pii:sensitive` providers: `ReceiveWebhook` stores the verified envelope with only the allow-listed fields (session ref, status, event ID, check outcomes); full detail is fetched by the ACL from the vendor API when needed and never persisted; retention `webhook_payload_didit` short | No |
-| C-13 | **Classification label sets.** `00` §14 tags are `pii:direct`, `pii:sensitive`, `pii:indirect`, `tenant:confidential`, `public`; `26` `files.classification` uses `public`, `internal`, `tenant_confidential`, `pii_direct`, `pii_sensitive` (adds `internal`, lacks `pii_indirect`, which `26` itself uses for `original_filename`) | `00` §14, `26` §2.2 | Add `internal` to `00` §14 and `pii_indirect` to the files enum; §7.1 is the mapping | No |
-| C-14 | **Malware scanning wording.** `00` §14 promises "virus/malware scan status"; `11` expects `infected`; `26` provides structural checks only and emits `blocked` | `00` §14, `11` §3.2, `26` §4.3, Q-26-5, Q-26-9 | Already tracked in `26` Q-26-5/Q-26-9. Amend `00` §14 to "structural scan status (signature antivirus by trigger)"; never claim antivirus in copy | No |
-| C-15 | **No database login role is defined.** `00` §5.2 defines only non-login roles; `02` §3.1 connects through Hyperdrive without naming the login role; nothing states which roles that login may assume | `00` §5.2, `02` §3.1 | Define `app_server` (`noinherit`, `nobypassrls`, may `set local role` to `authenticated`, `anon`, writer roles, `app_system`, `app_retention`) and `migrator` (CI only), as in §4.5. Amend `00` §5.2 | Yes |
-| C-16 | **Storage policies vs prefix helpers.** `00` §4 says "Storage RLS checks the prefix with the same helper functions as table RLS" (implying direct reads by prefix); `26` §6.2 denies all direct reads on private buckets and uses signed URLs only | `00` §4, `26` §6.2 | Keep `26`'s stricter rule; amend `00` §4 to "storage insert policies check the prefix; reads only through signed URLs or the decrypting route" | No |
-| C-17 | **Cloudflare Access check strength.** `10` §8 treats a missing Access header as the failure condition; header presence alone can be forged on any path that bypasses Access | `10` §8, `02` row 4 | Middleware verifies the Access JWT signature, audience, issuer and expiry, and binds the Access email to the staff user (§4.7) | Yes (ops host) |
-| C-18 | **Ops console identity strength.** Blueprint A §0.1 and `01` §5.1 say "SSO-only, hardware keys"; MVP uses Access one-time PIN plus Supabase TOTP | `01` §5.1, OI-3, `10` Q-10-11, `02` §11 | Already tracked (OI-3, Q-10-11, proposed ADR-0011): accept for MVP; hardware keys at the second staff member; IdP at first hire | No |
-| C-19 | **Audit column name.** `10` writes `client_visible = true`; `26` defines `client_visibility` with three values | `10` §4.5, `26` §4.6 | Already resolved by `26` Q-26-8 (`visible`); `10` text to be updated | No |
+| C-1 | **Service-role key use.** `00` §5.2 says `service_role` is never used by request or job code paths. `10` needs it for Auth admin (Q-10-2). `26` needs it implicitly: private buckets deny all direct reads, so `IssueSignedUrl`, `RegisterUpload`, `FinaliseUpload`, `ScanFile` and object deletion require Storage admin rights, which no module doc states | `00` §5.2, `10` §8 and Q-10-2, `26` §4.3 and §6.2 | Amend `00` §5.2 (ADR-0016 proposed): admin keys allowed only inside `AuthAdminPort` and a new `StorageAdminPort` (26), never for PostgREST, RPC or SQL; separate keys per port; import fence in CI; Data API exposes no schema (§4.6). **Resolved by `35` R-072** (ADR-0016) | Yes |
+| C-2 | **Does the browser query Postgres?** `02` §3.1 says browser reads use `supabase-js` (PostgREST and Realtime) and `10` I-10-06 tests "browser PostgREST reads". `00` §10 says reads are Server Components and RPC is never called from the browser except via Realtime; `11` §6.2 assumes the `profile` schema is not exposed ("confirmed in `30`") | `02` §3.1, `10` §4.3 and I-10-06, `00` §10, `11` §6.2 | Browsers never use the Data API. Exposed schemas: none. Browser-to-Supabase traffic is Realtime private channels and Storage signed URLs only. `10` keeps `app.actor_kind()` returning `anonymous` for revoked sessions (still needed for Realtime authorisation); rename I-10-06 to "server requests and Realtime". Amend `02` §3.1. **Resolved by `35` R-071** (ADR-0016) | Yes |
+| C-3 | **What break-glass means.** `00` §5.2 lists `service_role` as used by "break-glass (A-29)". `10` implements break-glass as `InvokeBreakGlass`, a time-boxed application grant with a DR and post-hoc review | `00` §5.2, `10` §4.5 | Application break-glass is `InvokeBreakGlass` only. Database break-glass (superuser via the Supabase dashboard) is a separate incident procedure with DR `ACCESS/db_break_glass` (§4.9). Amend `00` §5.2. **Resolved by `35` R-074** | No |
+| C-4 | **Identity documents at rest.** `11` (C15 control, PRF-3) and ADR-0005 say no identity document image is ever stored on our side. `26` lists bucket `identity-documents` and retention category `identity_document`. `11`'s manual review asks for "one named document" (`request_document_code`) but gives it no storage path | `11` §1.3, PRF-3, §3.4; ADR-0005; `26` §2.2 `files.bucket`, `retention_policies` | Preferred: manual and accessibility reviews use the vendor's document-only flow (no liveness) or a live video check without recording, so nothing is stored; remove `identity-documents` from `26`'s bucket list. Fallback if D-43 shows the vendor cannot: keep the bucket, `age`-encrypted, officer-reveal only, deleted `C15.manual_idv_document_retention_days` after the decision, and amend PRF-3 to "no biometric media; ID documents only for manual review, encrypted and short-lived". **Resolved by `35` R-091** (preferred option; ADR-0025 amends ADR-0005; `identity-documents` removed; fallback only if D-43 shows Didit cannot) | Yes (E-06 manual review) |
+| C-5 | **Signing keys.** `19` keeps Record keys in `record.signing_keys`, secret `RECORD_SIGNING_KEY_<key_ref>`, published at `/r/keys.json`, with rotation and compromise flows. `20`, `21` and `26` use one `ARTIFACT_SIGNING_KEY` with no version in its name, published at `/.well-known/pantheons-signing-keys.json`, with no registry, rotation or compromise flow (`20` Q-20.9 defers rotation to `30`) | `19` §2.2, §4.11; `20` §8, Q-20.9; `21` §4, Q-21.12; `26` §8, Q-26-7 | Two families, one publication: keep `record.signing_keys`; add `platform.signing_keys` (same shape plus `purpose`) for artifacts; rename the secret to `ARTIFACT_SIGNING_KEY_<key_ref>`; `/.well-known/pantheons-signing-keys.json` lists both families with `purpose`; `/r/keys.json` stays as the Record view; shared state machine and compromise runbook (§6.5). **Resolved by `35` R-079** with one registry `platform.signing_keys` for both purposes (19 drops `record.signing_keys`; ADR-0018) | No |
+| C-6 | **"KMS" and "module KEK" without a KMS.** `22` stores `secret_key_id` as a "KMS key reference"; `21` encrypts with "the module KEK"; `02` chooses no KMS | `21` §4.1, `22` §2.2, `00` §14, `02` | Doppler-held, versioned KEK families `KEK_PII_V<n>` and `KEK_SECRETS_V<n>` with AES-KW-wrapped per-value DEKs and AAD binding (§6.3); `secret_key_id` holds the KEK id; a re-wrap job rotates; escrowed offline. ADR-0017 proposed. **Resolved by `35` R-077** (ADR-0017) | Yes (first encrypted column) |
+| C-7 | **Sensitive files stored in plaintext.** `00` §14 requires tax IDs to be encrypted at the application layer, but `17` stores the signed W-8BEN (foreign TIN, address, date of birth) as a plain object in `tax-forms`, and `12` stores screening recordings and transcripts as plain objects in `screening` | `00` §14, `17` §2.2 tax profiles, `12` §2.2 screening conversations | Application-layer `age` encryption for every object in a `pii:sensitive` bucket, with a decrypting download route that audits like `IssueSignedUrl` (§6.4); `17` and `12` change their read paths accordingly. **Resolved by `35` R-078** | Yes for `tax-forms` (first non-US payout); v1 for `screening` |
+| C-8 | **Which roles need MFA.** `01` §3.1: staff plus lab Admin, Signer, Security reviewer. `10` role matrix: also researcher and auditor, but not project manager (who holds `content:read`) or engineer — inconsistent with `10`'s own text "content roles". D-12 recommends all lab and ops roles. `21` and `26` require MFA recency for engineer actions (destinations) that `10` does not require MFA for | `01` §3.1, `10` §2.2 role matrix and §1.1, D-12, `21` §3.3, `26` §4.6 | Matrix in §4.11: add `lab_project_manager` and `lab_engineer` to `requires_mfa`; `lab_finance` nudged; guests only with `content:read`. Update `01` §3.1 and `10`; D-12 to confirm. **Resolved by `35` R-080** (also Referees) | Yes (D-12) |
+| C-9 | **Step-up recency windows differ.** `10` export download: re-auth within 10 minutes. `21`: `delivery.restricted_reauth_max_age_seconds` = 900 and destination configuration "MFA within 15 min". `26`: audit export "MFA ≤ 15 min" | `10` §4.8, `21` §3.3 and §5.1, `26` §4.6 | One parameter `iam.step_up_max_age_seconds` (600) read through `iam.RequireRecentMfa`; module parameters may only be shorter; `21` keeps its key as an override capped by the IAM value. **Resolved by `35` R-081** | No |
+| C-10 | **Which commitment owns the breach window.** `01` §3.1 ties breach notice to C15 and L-20; `26` §4.13 says the window "comes from a commitment parameter (C16)"; no parameter exists in any document | `01` §3.1, `26` §4.13, playbook C15 | Two parameters: `C15.breach_notice_hours` (practitioners) and `C16.lab_breach_notice_hours` (labs, never longer than a signed DPA); clocks `SLA-BREACH-AUTHORITY` and `SLA-BREACH-NOTICE` (§12.5–§12.6). **Resolved by `35` R-131** (values: D-84) | Yes (C15 copy) |
+| C-11 | **Screening data and the right of access.** `12` withholds `transcript_file_id` and `recording_file_id` from the practitioner by column grant, and `10`'s exporter list names "12 applications and results" only; GDPR access covers the transcript, the recording while held, and the AI summary (which `12` already says is exported) | `12` §2.2, §6.2; `10` §4.8 | `vetting.ExportPractitionerData` includes the transcript, the recording if not yet deleted (as an encrypted part of the export or a separate short-lived download), and AI summaries; the column grant stays for in-app reads. **Resolved by `35` R-125** | No (v1) |
+| C-12 | **Raw Didit payloads.** `11` says the IDV port returns normalised results only and nothing sensitive is stored beyond them; `26` stores every provider's raw webhook body in `platform.webhook_inbox`, tagging Didit rows `pii:sensitive` and relying on a masked view | `11` §1.3, §8; `26` §4.2 | Ingest-time allowlist for `pii:sensitive` providers: `ReceiveWebhook` stores the verified envelope with only the allow-listed fields (session ref, status, event ID, check outcomes); full detail is fetched by the ACL from the vendor API when needed and never persisted; retention `webhook_payload_didit` short. **Resolved by `35` R-092** | No |
+| C-13 | **Classification label sets.** `00` §14 tags are `pii:direct`, `pii:sensitive`, `pii:indirect`, `tenant:confidential`, `public`; `26` `files.classification` uses `public`, `internal`, `tenant_confidential`, `pii_direct`, `pii_sensitive` (adds `internal`, lacks `pii_indirect`, which `26` itself uses for `original_filename`) | `00` §14, `26` §2.2 | Add `internal` to `00` §14 and `pii_indirect` to the files enum; §7.1 is the mapping. **Resolved by `35` R-023** | No |
+| C-14 | **Malware scanning wording.** `00` §14 promises "virus/malware scan status"; `11` expects `infected`; `26` provides structural checks only and emits `blocked` | `00` §14, `11` §3.2, `26` §4.3, Q-26-5, Q-26-9 | Already tracked in `26` Q-26-5/Q-26-9. Amend `00` §14 to "structural scan status (signature antivirus by trigger)"; never claim antivirus in copy. **Resolved by `35` R-023** (`clean`/`blocked`; 11 maps `blocked` to `malware`) | No |
+| C-15 | **No database login role is defined.** `00` §5.2 defines only non-login roles; `02` §3.1 connects through Hyperdrive without naming the login role; nothing states which roles that login may assume | `00` §5.2, `02` §3.1 | Define `app_server` (`noinherit`, `nobypassrls`, may `set local role` to `authenticated`, `anon`, writer roles, `app_system`, `app_retention`) and `migrator` (CI only), as in §4.5. Amend `00` §5.2. **Resolved by `35` R-073** (adds `backup_reader`; ADR-0016) | Yes |
+| C-16 | **Storage policies vs prefix helpers.** `00` §4 says "Storage RLS checks the prefix with the same helper functions as table RLS" (implying direct reads by prefix); `26` §6.2 denies all direct reads on private buckets and uses signed URLs only | `00` §4, `26` §6.2 | Keep `26`'s stricter rule; amend `00` §4 to "storage insert policies check the prefix; reads only through signed URLs or the decrypting route". **Resolved by `35` R-076** | No |
+| C-17 | **Cloudflare Access check strength.** `10` §8 treats a missing Access header as the failure condition; header presence alone can be forged on any path that bypasses Access | `10` §8, `02` row 4 | Middleware verifies the Access JWT signature, audience, issuer and expiry, and binds the Access email to the staff user (§4.7). **Resolved by `35` R-082** (ADR-0011) | Yes (ops host) |
+| C-18 | **Ops console identity strength.** Blueprint A §0.1 and `01` §5.1 say "SSO-only, hardware keys"; MVP uses Access one-time PIN plus Supabase TOTP | `01` §5.1, OI-3, `10` Q-10-11, `02` §11 | Already tracked (OI-3, Q-10-11, proposed ADR-0011): accept for MVP; hardware keys at the second staff member; IdP at first hire. **Resolved by `35` R-083** (ADR-0011) | No |
+| C-19 | **Audit column name.** `10` writes `client_visible = true`; `26` defines `client_visibility` with three values | `10` §4.5, `26` §4.6 | Already resolved by `26` Q-26-8 (`visible`); `10` text to be updated. **Resolved by `35` R-003** (`10` updated) | No |
 
 ---
 
@@ -1525,35 +1526,39 @@ Each row is a disagreement between documents on a security or privacy point. Non
 
 | # | Question | Refs | Proposed answer | Blocks MVP? |
 |---|---|---|---|---|
-| Q-30-1 | Adopt the narrow service-role rule and Storage admin port | C-1, `00` §5.2 | Yes; ADR-0016 | Yes |
-| Q-30-2 | Can Realtime broadcasts be sent from Postgres (`realtime.send`) on our plan, so no server key is needed for Realtime? | §4.6 | Verify in the week-1 spike with the Hyperdrive connection; fallback is broadcasting with the acting user's JWT | Yes (spike) |
-| Q-30-3 | Does the Supabase project support per-purpose secret API keys so the legacy `service_role` JWT can be disabled? | §4.6, §6.2 | Verify at project creation; if not, one admin key held only by the two ports | No |
-| Q-30-4 | Keep or remove the `identity-documents` bucket | C-4, D-43, D-08, E-06 | Remove if Didit supports a document-only manual flow | Yes |
-| Q-30-5 | Platform signing-key registry and secret rename | C-5, `20` Q-20.9, `26` Q-26-7 | `platform.signing_keys` + `ARTIFACT_SIGNING_KEY_<key_ref>`; ADR-0018 | No |
-| Q-30-6 | Envelope-encryption design, KEK families, `encryptedFields.ts` registry, `platform.rewrap_ciphertexts` job | C-6, `00` §14 | As §6.3; ADR-0017 before the first encrypted column ships | Yes |
-| Q-30-7 | MFA scope for lab roles and practitioners | C-8, D-12 | §4.11 | Yes (D-12) |
-| Q-30-8 | Breach-notice windows, `BREACH` reason family, `platform.breach_assessments`, `incidents.kind`, two clocks | C-10, §12.6 | Add to 25, 18 and 26 | Yes (C15 copy) |
-| Q-30-9 | EU and UK representative, lead supervisory authority, SCC module per contracting entity | D-02, §8.2, §8.4 | Decide with D-02 before the first EEA or UK practitioner is admitted | Yes for EEA/UK admission |
-| Q-30-10 | Does the EU Platform Work Directive apply to practitioners (self-employed) and from when in each member state? | §9.2 | Legal to confirm before EU admissions; design already meets the data-protection chapter except the per-person "systems that affect you" view (v1) | Yes for EU admission |
-| Q-30-11 | BIPA-style written release on E-06 for Illinois (and Texas, Washington) residents | §8.2, E-06, ADR-0005 | Add the consent step and retention statement rendered from `C15.idv_vendor_retention_days` | Yes (E-06) |
+| Q-30-1 | Adopt the narrow service-role rule and Storage admin port | C-1, `00` §5.2 | Yes; ADR-0016. **Resolved by `35` R-072** | Yes |
+| Q-30-2 | Can Realtime broadcasts be sent from Postgres (`realtime.send`) on our plan, so no server key is needed for Realtime? | §4.6 | Verify in the week-1 spike with the Hyperdrive connection; fallback is broadcasting with the acting user's JWT. **Resolved by `35` R-075** (design) **and R-157** (on the ADR-0001 week-1 spike checklist) | Yes (spike) |
+| Q-30-3 | Does the Supabase project support per-purpose secret API keys so the legacy `service_role` JWT can be disabled? | §4.6, §6.2 | Verify at project creation; if not, one admin key held only by the two ports. **Resolved by `35` R-072** (rule) **and R-157** (spike checklist) | No |
+| Q-30-4 | Keep or remove the `identity-documents` bucket | C-4, D-43, D-08, E-06 | Remove if Didit supports a document-only manual flow. **Resolved by `35` R-091** (removed; fallback only if the D-43 review shows Didit cannot) | Yes |
+| Q-30-5 | Platform signing-key registry and secret rename | C-5, `20` Q-20.9, `26` Q-26-7 | `platform.signing_keys` + `ARTIFACT_SIGNING_KEY_<key_ref>`; ADR-0018. **Resolved by `35` R-079** (one registry, two purposes) | No |
+| Q-30-6 | Envelope-encryption design, KEK families, `encryptedFields.ts` registry, `platform.rewrap_ciphertexts` job | C-6, `00` §14 | As §6.3; ADR-0017 before the first encrypted column ships. **Resolved by `35` R-077** | Yes |
+| Q-30-7 | MFA scope for lab roles and practitioners | C-8, D-12 | §4.11. **Resolved by `35` R-080** | Yes (D-12) |
+| Q-30-8 | Breach-notice windows, `BREACH` reason family, `platform.breach_assessments`, `incidents.kind`, two clocks | C-10, §12.6 | Add to 25, 18 and 26. **Resolved by `35` R-131** (window values: D-84) | Yes (C15 copy) |
+| Q-30-9 | EU and UK representative, lead supervisory authority, SCC module per contracting entity | D-02, §8.2, §8.4 | Decide with D-02 before the first EEA or UK practitioner is admitted. Default adopted per `35` R-166 (D-02) | Yes for EEA/UK admission |
+| Q-30-10 | Does the EU Platform Work Directive apply to practitioners (self-employed) and from when in each member state? | §9.2 | Legal to confirm before EU admissions; design already meets the data-protection chapter except the per-person "systems that affect you" view (v1). Default adopted per `35` R-166 (D-43) | Yes for EU admission |
+| Q-30-11 | BIPA-style written release on E-06 for Illinois (and Texas, Washington) residents | §8.2, E-06, ADR-0005 | Add the consent step and retention statement rendered from `C15.idv_vendor_retention_days`. Default adopted per `35` R-166 (D-43, D-08) | Yes (E-06) |
 | Q-30-12 | Paid log sink to cover the SOC 2 audit window | RR5, `02` row 18 | Trigger: SOC 2 Type II window scheduled; until then weekly exports | No |
-| Q-30-13 | Is `pgaudit` (or equivalent) available on our Supabase plan for DDL and role changes? | §3.4.8 | Verify; if not, rely on migrations-from-CI only and weekly schema drift checks | No |
+| Q-30-13 | Is `pgaudit` (or equivalent) available on our Supabase plan for DDL and role changes? | §3.4.8 | Verify; if not, rely on migrations-from-CI only and weekly schema drift checks. **Resolved by `35` R-157** (on the ADR-0001 week-1 spike checklist) | No |
 | Q-30-14 | AI Act, NYC Local Law 144, Colorado AI Act and the Illinois video interview law for AI summaries and AI-assisted screening | §9.2, D-76 | Keep flags off for affected applicants until Legal confirms duties | No (flags off) |
-| Q-30-15 | DPIA-01 to DPIA-04 and DPIA-08 | §8.6 | Write before the related features go live | Yes |
-| Q-30-16 | R2 object versioning or lock for backups | §3.4.13 | Verify; otherwise rely on write-only tokens and monthly off-account copy | No |
-| Q-30-17 | Practitioner acknowledgement of the M-11 monitoring policy version at offer acceptance | §9.2, `14` | Add to `14` offer acceptance as a recorded consent (`content.consents`) | No |
+| Q-30-15 | DPIA-01 to DPIA-04 and DPIA-08 | §8.6 | Write before the related features go live. Default adopted per `35` R-166 (D-08, D-43) | Yes |
+| Q-30-16 | R2 object versioning or lock for backups | §3.4.13 | Verify; otherwise rely on write-only tokens and monthly off-account copy. **Resolved by `35` R-130** (30-day bucket lock, ADR-0028) **and R-157** (spike checklist) | No |
+| Q-30-17 | Practitioner acknowledgement of the M-11 monitoring policy version at offer acceptance | §9.2, `14` | Add to `14` offer acceptance as a recorded consent (`content.consents`). **Resolved by `35` R-161** (consent kind `monitoring_policy_ack`, recorded by 14) | No |
 | Q-30-18 | Sub-processor change notice period and lab right to object | §11.2, S-16 DPA | 30 days default; DPA may set longer | No |
 
-### 16.2 Proposed ADRs
+### 16.2 ADRs
+
+Numbers fixed by `35` R-156: ADR-0016 to ADR-0019 keep this document's topics and were written on 8 Oct 2026 (status Proposed, Accepted on founder sign-off).
 
 | ADR | Decision | Write when |
 |---|---|---|
-| ADR-0016 | Supabase admin key usage: `AuthAdminPort` and `StorageAdminPort` only; Data API exposes no schema; login roles `app_server` and `migrator` (C-1, C-2, C-15) | Before the first upload feature |
-| ADR-0017 | Application-layer encryption: KEK families in Doppler, per-value DEKs, AAD binding, object encryption with `age`, rotation and escrow (C-6, C-7) | Before the first `*_ciphertext` column |
-| ADR-0018 | Signing-key registry, publication and compromise handling for Record and artifact keys (C-5) | With `20` or `21` signing work |
-| ADR-0019 | Incident and breach notification model (C-10, §12.6) | Before public launch |
+| ADR-0016 | Supabase admin key usage: `AuthAdminPort` and `StorageAdminPort` only; Data API exposes no schema; login roles `app_server`, `migrator` and `backup_reader` (C-1, C-2, C-15) | Written (`35` R-071 to R-075) |
+| ADR-0017 | Application-layer encryption: KEK families in Doppler, per-value DEKs, AAD binding, object encryption with `age`, rotation and escrow (C-6, C-7) | Written (`35` R-077, R-078) |
+| ADR-0018 | One signing-key registry with purposes `record` and `artifact`, one publication, one rotation and compromise flow (C-5) | Written (`35` R-079) |
+| ADR-0019 | Incident and breach notification model (C-10, §12.6) | Written (`35` R-131, R-064) |
 
 ### 16.3 Proposed additions to other documents
+
+All rows below were taken up by `35_integration_resolutions.md` (see the R-ids in §15 and §16.1) and are applied in the named documents through `35` §11's edit batches.
 
 | Document | Addition |
 |---|---|
