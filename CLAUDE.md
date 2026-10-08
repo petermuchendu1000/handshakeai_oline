@@ -9,6 +9,7 @@ tiers first, and record every paid-upgrade trigger in `docs/architecture/02_stac
 
 ## Where things are
 
+- `docs/working_agreement.md` — how we work (maximum concurrency, zero guesswork, screenshots for every UI change), decided business facts, and which services are connected. Read it first.
 - `docs/architecture/` — the system architecture (source of truth for how the system is built). Start at its `README.md`.
 - `docs/decisions/` — architecture decision records (ADR-NNNN). Add one for every significant choice.
 - `design_research/blueprint/` — product blueprint: 189 page specs with IDs (M marketing, E practitioner app, W workspace, L lab portal, A ops, S system) and `09_decision_register.md` (open business decisions).
