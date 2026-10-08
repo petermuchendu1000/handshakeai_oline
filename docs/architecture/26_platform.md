@@ -1940,7 +1940,7 @@ sequenceDiagram
 | `PlaceLegalHold` / `ReleaseLegalHold` *(added)* | `legal_approver` | scope, categories, reason, reference | — | Hold row; audit | — | `lock_version` | (ops legal tools) |
 | `ExecuteRetention` (job) | system as `app_retention` | `asOf` | — | §4.7; receipts; `platform.retention.executed` | per target, retried | (policy, target, as-of day, batch) | E-49, L-20 |
 | `RecordDeletionReceipt` (kernel) | writer roles, `app_retention` | kind, category, counts, digest, subject or tenant, visibility flags | — | Receipt with `DEL-` ref | — | caller's natural key | E-49, E-51, L-15, L-20 |
-| `IssueDeletionCertificate` *(added)* | system | `receiptId` | Receipt `is_lab_visible` | Signed PDF in `certificates`; `certificate_file_id` set through a new receipt row of kind `tenant_content_deletion` referencing the first (receipts are append-only) | `DEPENDENCY` (signer) → retry | receipt id | L-20, L-15 |
+| `IssueDeletionCertificate` *(added)* | system | `receiptId` | Receipt `is_lab_visible` | Pre-allocates the receipt ID and `DEL-` ref, renders and signs the PDF, registers it in `certificates` (`owner_type = deletion_receipt`), then inserts the receipt with `certificate_file_id` in the same step. If rendering fails the receipt is inserted without it and the certificate is attached later as a file owned by the receipt (L-20 reads files by owner; receipts stay append-only) | `DEPENDENCY` (signer) → retry | receipt id | L-20, L-15 |
 
 **SLA clocks and calendars**
 
@@ -2035,3 +2035,186 @@ sequenceDiagram
 | `iam.account_deletion.completed` | 10 | `EraseAnalyticsSubject` | PostHog person deletion; consent rows erased after evidence period; receipt | Exponential retry 24 h; dead letter is a C15 incident |
 | `platform.incident.updated`, `platform.retention.executed` | 26 | `RefreshTenantSecurityProfile` | `incident_state`, deletion dates | Retry |
 | `platform.config_parameter.changed`, `platform.feature_flag.changed` | 26 | `BumpConfigStamp` | KV version stamp | Retry; 30 s TTL bounds staleness |
+
+## 6. Permissions and RLS policies
+
+### 6.1 Role × action matrix
+
+Columns: `anon` anonymous; `prac` practitioner; `l_sec` lab_admin, lab_security_reviewer and lab_auditor (the roles holding `audit:read`/`audit:export`/`security:read`, `10_identity_access.md` §2.2); `l_oth` other lab roles (`security:read` only where 10's matrix grants it); `sup` support_agent; `sec` security_admin; `dat` data_owner; `leg` legal_approver; `own` the staff role that owns a clock's queue (e.g. `appeals_lead`, `qa_lead`, `finance_approver`, `vetting_reviewer`); `fnd` founder (holds `security_admin` and `data_owner` grants, but is still subject to two-person rules); `mod` an owning module's command (kernel call under its writer role); `system`.
+
+| Action | anon | prac | l_sec | l_oth | sup | sec | dat | leg | own | mod | system |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| AppendOutbox, RecordAudit, ClaimIdempotencyKey, CheckRateLimit | — | — | — | — | — | — | — | — | — | ✓ | ✓ |
+| RelayOutbox, DeliverEvent, MarkConsumerDead, DispatchDueJobs, SweepStuckJobRuns, SweepClocks, ExecuteRetention, ScanFile, ForwardAnalytics | — | — | — | — | — | — | — | — | — | — | ✓ |
+| RequestEventReplay | — | — | — | — | — | ✓ | — | — | — | — | — |
+| TriggerJobManually | — | — | — | — | — | ✓ | ✓ (non-critical) | — | — | — | — |
+| SetScheduleEnabled (critical) | — | — | — | — | — | 2p | 2p | — | — | — | — |
+| ReceiveWebhook | provider signature | — | — | — | — | — | — | — | — | — | — |
+| RegisterUpload, FinaliseUpload, IssueSignedUrl, RequestFileDeletion, SetFileRetention | — | via owner | via owner | via owner | via owner | via owner | — | — | via owner | ✓ | ✓ |
+| ResolveQuarantine | — | — | — | — | — | 2p | — | — | — | — | lapse |
+| ExportAuditLog | — | — | ✓ (own tenant) | — | — | ✓ | — | ✓ | — | — | — |
+| GetAuditLog, GetAuditSummary | — | — | ✓ (own tenant) | — | scoped (masked) | ✓ | — | ✓ | — | — | ✓ |
+| GetAuditTrail | — | own account events | — | — | scoped | ✓ | — | ✓ | scoped | — | ✓ |
+| DraftRetentionPolicy | — | — | — | — | — | — | ✓ | ✓ | — | — | — |
+| PublishRetentionPolicy | — | — | — | — | — | — | 2p | 2p | — | — | — |
+| PlaceLegalHold, ReleaseLegalHold | — | — | — | — | — | — | — | ✓ | — | — | — |
+| ListRetentionPolicies | ✓ (visible) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ |
+| ListDeletionReceipts | — | own | own tenant | — | masked | ✓ | ✓ | ✓ | — | — | ✓ |
+| StartClock, PauseClock, ResumeClock, StopClock | — | — | — | — | — | — | — | — | — | ✓ (owner module only) | ✓ |
+| ExplainBreach | — | — | — | — | — | — | — | — | ✓ | — | — |
+| ListAtRiskClocks | — | — | — | — | scoped | ✓ | ✓ | — | scoped | — | ✓ |
+| GetClock | — | own subjects | own tenant | own tenant (`projects:read`) | scoped | ✓ | ✓ | — | scoped | ✓ | ✓ |
+| ActivateSlaDefinition | — | — | — | — | — | — | ✓ (non-C; C needs 25 sign-off) | — | — | — | migration |
+| UpsertCalendarHolidays | — | — | — | — | — | — | ✓ | — | — | — | migration |
+| SetFeatureFlag | — | — | — | — | — | ✓ | ✓ | — | — | — | — |
+| SetConfigParameter, ProposeChange | — | — | — | — | — | ✓ | ✓ | — | — | — | — |
+| ApproveChange | — | — | — | — | — | 2p (not own) | 2p (not own) | — | — | — | — |
+| EvaluateFlags, getParameter | ✓ (public) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| IndexDocument, RemoveDocument | — | — | — | — | — | — | — | — | — | ✓ | ✓ |
+| Search | ✓ (public) | ✓ | ✓ (tenant) | ✓ (tenant) | ✓ (staff docs) | ✓ | ✓ | ✓ | ✓ | — | — |
+| RecordAnalyticsConsent, TrackEvent | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — | — |
+| DeclareIncident, PostIncidentUpdate, ResolveIncident | — | — | — | — | — | ✓ | — | — | — | — | pay-run incidents |
+| Schedule/Extend/CancelMaintenanceWindow | — | — | — | — | — | ✓ | — | — | — | — | — |
+| GetServiceStatus | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| GetTenantSecurity | public subset | — | ✓ | ✓ (`security:read`) | scoped | ✓ | ✓ | ✓ | — | — | ✓ |
+| SetTenantSecurityProfile, RecordSecurityFinding, UpdateSecurityFinding | — | — | — | — | — | ✓ | — | — | — | — | — |
+| AcceptSecurityRisk | — | — | — | — | — | 2p | — | 2p | — | — | — |
+| LookupErrorReference | — | — | — | — | ✓ | ✓ | — | — | — | — | — |
+| ListJobRuns, ListSchedules, ListDeadLetters | — | — | — | — | — | ✓ | ✓ | — | — | — | ✓ |
+
+"via owner" means the actor never calls the file command directly: the owning module's command or query authorises them and then calls the kernel function. Staff permissions introduced by this module (added to `iam.permissions` by 26's migration, mapped to roles by 10): `audit_log:read`, `audit_log:export`, `outbox:read`, `outbox:write`, `jobs:read`, `jobs:write`, `jobs:configure`, `webhook_inbox:read`, `retention:read`, `retention:configure`, `legal_holds:write`, `flags:configure`, `config:read`, `config:configure`, `incidents:write`, `security:configure`, `analytics:read`, `support:read`. Mapping: `security_admin` holds all except `retention:configure` and `legal_holds:write`; `data_owner` holds `retention:configure`, `config:*`, `flags:configure`, `jobs:*`, `analytics:read`; `legal_approver` holds `retention:configure`, `legal_holds:write`, `audit_log:read`, `audit_log:export`; `support_agent` holds `support:read` and `audit_log:read` (masked, scoped). Lab permissions used: `audit:read`, `audit:export`, `security:read` (defined in 10). API key scope added in v1: `audit:read` (§4.6 step 6).
+
+### 6.2 RLS policies
+
+Every table: `enable row level security` and `force row level security`. Writes come only through `security definer` kernel functions (owned by role `platform_owner`, which no login uses) or through `writer_platform` for Platform's own commands; no `authenticated` insert/update policy exists on any Platform table except the two self-service ones listed. `app_system` has `select using (true)` on every Platform table. Append-only tables (`outbox_events`, `webhook_inbox`, `audit_log`, `deletion_receipts`, `sla_clock_events`, `feature_flag_versions`, `config_parameter_versions`, `analytics_consents`, `incident_updates`) have only insert grants and the `platform.forbid_mutation()` trigger; `app_retention` is the only role with `DELETE`, and only on the erasable tables named in §2.2.
+
+| Table | Policy name | Command | To role | Using / with check |
+|---|---|---|---|---|
+| outbox_events, outbox_pending, consumer_receipts | `<table>__select__staff` | select | authenticated | `(select app.staff_can('outbox:read'))` |
+| outbox_events | outbox_events__insert__kernel | insert | platform_owner | `true` (only through `platform.append_outbox`) |
+| job_runs, schedules | `<table>__select__staff` | select | authenticated | `(select app.staff_can('jobs:read'))` |
+| webhook_inbox | webhook_inbox__select__staff | select | authenticated | `(select app.staff_can('webhook_inbox:read'))`; `payload` column grant withheld for `provider = 'didit'` rows through view `v_webhook_inbox_masked` |
+| idempotency_keys, rate_limit_counters | `<table>__select__none` | select | authenticated, anon | `false` |
+| reference_codes | reference_codes__select__support | select | authenticated | `(select app.staff_can('support:read'))` |
+| audit_log | audit_log__select__tenant | select | authenticated | `client_visibility = 'visible' and lab_org_id is not null and (select app.has_lab_permission(lab_org_id, 'audit:read'))` (read through `v_audit_log_tenant`) |
+| audit_log | audit_log__select__staff | select | authenticated | `(select app.staff_can('audit_log:read', lab_org_id))` (null `lab_org_id` needs a grant with client scope `all`) |
+| audit_log | audit_log__select__own_security | select | authenticated | `subject_user_id = (select app.uid()) and action in ('login','logout','permission_change','key_use','export')` (E-50 security events) |
+| audit_log | audit_log__insert__kernel | insert | platform_owner | `true` |
+| audit_daily_rollups | audit_daily_rollups__select__tenant | select | authenticated | `(select app.has_lab_permission(lab_org_id, 'audit:read'))` |
+| files | files__select__practitioner_owner | select | authenticated | `path_scope = 'practitioner' and practitioner_id = (select app.practitioner_id())` |
+| files | files__select__tenant | select | authenticated | `path_scope = 'tenant' and (select app.has_lab_permission(lab_org_id, access_permission))` |
+| files | files__select__staff | select | authenticated | `(select app.staff_can(access_permission, lab_org_id))` |
+| files | files__select__public | select | anon, authenticated | `path_scope = 'public' and status = 'available'` |
+| storage.objects (private buckets) | objects__select__none | select | anon, authenticated | `false` — private objects are reachable only through signed URLs issued by `IssueSignedUrl` |
+| storage.objects (private buckets) | objects__insert__signed | insert | authenticated | Upload only with a signed upload token whose path equals a `pending_upload` row for the caller (`app.upload_token_matches(name)`) |
+| storage.objects (`public-assets`) | objects__select__public | select | anon | `bucket_id = 'public-assets'` |
+| retention_policies | retention_policies__select__public | select | anon, authenticated | `status in ('published','superseded') and (is_practitioner_visible or is_lab_visible)` |
+| retention_policies, retention_targets, legal_holds | `<table>__select__staff` | select | authenticated | `(select app.staff_can('retention:read'))`; legal holds: `(select app.staff_can('legal_holds:write'))` |
+| deletion_receipts | deletion_receipts__select__practitioner | select | authenticated | `is_practitioner_visible and subject_practitioner_id = (select app.practitioner_id())` |
+| deletion_receipts | deletion_receipts__select__tenant | select | authenticated | `is_lab_visible and (select app.has_lab_permission(lab_org_id, 'security:read'))` |
+| deletion_receipts | deletion_receipts__select__staff | select | authenticated | `(select app.staff_can('retention:read', lab_org_id))` |
+| deletion_receipts | deletion_receipts__select__closed_account | select | anon | none; the signed-out E-51 confirmation renders the ref from the closing request, not from a table read |
+| sla_definitions, business_calendars, business_calendar_holidays | `<table>__select__authenticated` | select | authenticated | `true` (definitions: `status <> 'draft'`) |
+| sla_clocks, sla_clock_events | sla_clocks__select__practitioner | select | authenticated | `subject_practitioner_id = (select app.practitioner_id())` (events: via `clock_id` join) |
+| sla_clocks, sla_clock_events | sla_clocks__select__tenant | select | authenticated | `lab_org_id is not null and (select app.has_lab_permission(lab_org_id, 'projects:read'))` |
+| sla_clocks, sla_clock_events | sla_clocks__select__staff | select | authenticated | `(select app.staff_can(owner_module || ':read', lab_org_id))` |
+| sla_clocks | sla_clocks__write__kernel | insert, update | platform_owner | `true`; update allowed only by the clock functions (column grants) |
+| feature_flags, feature_flag_versions, config_parameters, config_parameter_versions, change_proposals | `<table>__select__staff` | select | authenticated | `(select app.staff_can('config:read'))` |
+| config_parameters, config_parameter_versions | config__select__public | select | anon, authenticated | `is_public` (versions via parameter join) |
+| countries, currencies, languages | `<table>__select__public` | select | anon, authenticated | `true` |
+| search_documents | search_documents__select__public | select | anon, authenticated | `visibility = 'public' and published_at <= now()` |
+| search_documents | search_documents__select__practitioner | select | authenticated | `visibility = 'practitioner' and (select app.actor_kind()) = 'practitioner'` |
+| search_documents | search_documents__select__tenant | select | authenticated | `visibility = 'tenant' and (select app.has_lab_permission(lab_org_id, required_permission))` |
+| search_documents | search_documents__select__staff | select | authenticated | `visibility = 'staff' and (select app.staff_can(required_permission, lab_org_id))` |
+| analytics_consents | analytics_consents__select__own | select | authenticated | `subject_sha256 = (select app.analytics_subject_hash())` |
+| analytics_consents | analytics_consents__insert__self | insert | anon, authenticated | `subject_sha256 = (select app.analytics_subject_hash())` (self-service; the hash is computed server-side from the session or first-party device cookie) |
+| analytics_events | analytics_events__select__none | select | anon, authenticated | `false` (system only; staff analyse in PostHog) |
+| analytics_events | analytics_events__insert__system | insert | app_system | `true` (`TrackEvent` runs as system after validation) |
+| tenant_security_profiles | tenant_security_profiles__select__tenant | select | authenticated | `(select app.has_lab_permission(lab_org_id, 'security:read'))` |
+| security_assessments, security_findings | `<table>__select__staff` | select | authenticated | `(select app.staff_can('security:configure'))`; tenants read counts and summaries through `GetTenantSecurity` only |
+| incidents, incident_updates, maintenance_windows | `<table>__select__public` | select | anon, authenticated | `true` for public columns (`affected_lab_org_ids` withheld by column grant; tenant-specific state via `GetTenantSecurity`) |
+
+Cross-tenant denial tests: `audit_log`, `audit_daily_rollups`, `files` (and `storage.objects` by prefix), `deletion_receipts`, `sla_clocks`, `search_documents`, `tenant_security_profiles`. Helper `app.analytics_subject_hash()` (stable, security definer) returns the keyed hash for the current session or device cookie; `app.upload_token_matches(name)` checks a signed upload against `files`.
+
+## 7. Background jobs and schedules
+
+All jobs below are registered in `platform.schedules` (or are queue consumers) and run through the minute dispatcher (§4.4) as actor `system`. Cron expressions are UTC; daily jobs use jittered minutes. ★ marks commitment-critical jobs (Better Stack heartbeat, two-person disable).
+
+| Job | Trigger (cron in UTC, or event) | Idempotency key | What it does | Failure handling and alerts |
+|---|---|---|---|---|
+| `platform.dispatch_due_jobs` ★ | Cloudflare Cron `* * * * *` (the only cron trigger) | slot minute | §4.4 dispatcher | Heartbeat every minute; a missed heartbeat pages the founder |
+| `platform.relay_outbox` ★ | same tick, plus after-commit nudge | `claim_token` | §4.1 relay | Lag > 300 s or `relay_attempts ≥ 5` alerts |
+| `platform.deliver_event` | queue `domain-events` | (consumer, event id) | Runs subscribers with receipts | Backoff, 10 attempts, DLQ |
+| `platform.mark_consumer_dead` | queue `domain-events-dlq` | event id | Receipts `dead`; alert | Founder paged for critical consumers |
+| `platform.process_webhook` | queue `webhooks` | (consumer, inbox id) | Provider ACLs | Backoff, 10 attempts, `webhooks-dlq` |
+| `platform.requeue_webhooks` | `*/5 * * * *` | inbox id | Re-enqueues inbox rows with no receipt after 2 min | Alert if > 0 for 15 min |
+| `platform.sweep_clocks` ★ | `*/5 * * * *` | (clock id, event type) | At-risk and breach detection | Heartbeat; a sweep gap > 15 min alerts (clock events would be late) |
+| `platform.sweep_stuck_job_runs` | `*/5 * * * *` | run id | `timed_out` | Alert |
+| `platform.scan_file` | event (after `FinaliseUpload`) | file id | Structural scan | 3 retries; `scanning` > 30 min alerts |
+| `platform.delete_file_objects` | `*/10 * * * *` | file id | Storage deletes for `deletion_pending` | Retry; > 24 h pending alerts `data_owner` |
+| `platform.expire_abandoned_uploads` | `23 * * * *` | file id | Rejects stale `pending_upload` | Retry |
+| `platform.execute_retention` (`RetentionWorkflow`) ★ | `17 2 * * *` | (policy, target, as-of day, batch) | §4.7 | Per-step retry; lag over `platform.retention_max_lag_days` alerts `data_owner` |
+| `platform.recompute_retain_until` | event (policy published, owner trigger date set) | (policy id, owner) | Recomputes `files.retain_until` | Retry |
+| `platform.archive_outbox` | `41 3 * * *` | day | Archive and delete outbox and receipts older than 400 days | Retry; never deletes without an R2 object and receipt |
+| `platform.forward_analytics` | `*/5 * * * *` | batch id | PostHog capture | Retry; events older than buffer days dropped and counted |
+| `platform.rollup_audit_daily` | `pg_cron` `11 0 * * *` | day | `audit_daily_rollups` for yesterday; today's partial row every hour (`pg_cron` `5 * * * *`) | Retry; L-19 shows "as of" time |
+| `platform.create_audit_partitions` | `pg_cron` `0 4 1 * *` | month | Creates partitions three months ahead | Alert if fewer than two future partitions exist |
+| `platform.purge_ephemeral` | `pg_cron` `47 * * * *` | table + hour | Deletes expired `idempotency_keys`, `rate_limit_counters`, `reference_codes`, `outbox_pending` orphans | Retry |
+| `platform.expire_change_proposals` | `13 * * * *` | proposal id | `pending` past `expires_at` → `expired` | Retry |
+| `platform.sweep_maintenance` | `* * * * *` (dispatcher) | window id + minute | Starts due windows, marks overruns, completes ended ones on provider signal | Alert on overrun; founder paged if a pay run is now inside |
+| `platform.refresh_tenant_security_profiles` | `29 1 * * *` and on events (§5.4) | lab org id + day | Rebuild projection | Retry |
+| `platform.write_status_fallback` | `*/5 * * * *` | minute | Static S-12 fallback page to R2 | Alert after 3 failures |
+| `platform.check_calendar_coverage` | `7 9 1 11 *` | year | Lists calendars without next-year holidays | Alert `data_owner`; clocks fail closed in that year until filled |
+| `platform.check_quota_usage` | `53 6 * * *` | day | Reads Cloudflare, Supabase, PostHog, Better Stack, Resend usage APIs; alerts at 70% of any quota (`01` §3.6) | Alert to founder |
+| `platform.reconcile_files` | `3 5 * * 0` | week | Storage objects without `files` rows and rows without objects | Report; never auto-deletes tenant objects |
+| `platform.sync_schedules` | deploy step | release SHA | §4.4 step 2 | Deploy fails if a critical schedule would be removed without a change proposal |
+
+## 8. Integrations
+
+| External system or module | Direction | Port (interface) | Data exchanged | Failure mode and fallback | Free-tier limit / upgrade trigger (ref `02`) |
+|---|---|---|---|---|---|
+| Supabase Postgres (`pg_cron`, FTS, `pg_trgm`) | internal | `db` | All Platform tables | Down → S-07 / S-08; outbox keeps events safe | `02` row 5: Pro at first SOW or first pay run; DB > 350 MB. Audit log and outbox are the largest tables; partitioning and the 400-day archive keep them in budget |
+| Supabase Storage | out | `ObjectStore` | Objects in private buckets; signed upload and download URLs | Dependency error with retry; scan job retries | Free 1 GB, 50 MB max upload; Pro 100 GB (`02` row 7). Move a bucket class to R2 if egress > 200 GB/month |
+| Cloudflare Queues (`domain-events`, `webhooks`, DLQs) | out and in | `EventBus` | Event and inbox IDs only | Send failure → pending row kept, backoff; consumer failure → retry, DLQ | Included in Workers Paid: 1 M operations/month, then $0.40/M (`02` row 12). Roughly 3 operations per message; alert at 70% |
+| Cloudflare Workflows | out | `DurableProcess` | Instance per long job, step calls to `/api/jobs` | Step retry; instance ID dedupes | 500k steps/month included, then $0.80/100k; billing active since 10 Aug 2026 (`02` trap 13) |
+| Cloudflare Cron Triggers | in | `JobScheduler` | One trigger per minute | Missed tick → next tick catches up; heartbeat pages | 5 crons on Free, 250 on Paid; we use 1 |
+| Cloudflare KV | internal | `EdgeState` | `maintenance:<host>`, config version stamp, rate-limit config snapshot | Read failure → treat as no maintenance, fall back to DB check | Paid: 10 M reads, 1 M writes included (`02` row 13) |
+| Cloudflare Workers rate-limit binding | internal | `RateLimitPort` | Per-route counters at the edge | Eventual consistency; Postgres counters authoritative for money and data paths | Included (`02` row 13); Upstash pay-as-you-go if exact global counters are needed at high rates |
+| Cloudflare R2 | out | `ArchiveStore` | Outbox archive, static status fallback, public assets | Retry; archive never deletes source without object | 10 GB-month free (`02` row 8) |
+| Better Stack | out and in | `StatusPort`, `HeartbeatPort` | Incidents, maintenance, status page components; heartbeats; incident webhooks | Better Stack down → static R2 fallback page; heartbeats lost → alert by e-mail from a Sentry cron monitor as second channel | Free: 10 monitors and heartbeats, 1 status page (`02` row 17). We need 7 heartbeats + 4 uptime monitors = 11: **over by one at launch** → merge the relay into the dispatcher heartbeat (as specified in §7) to stay at 10, or responder licence $29/month. Free-plan commercial wording is a risk (`02` trap 12; fallback OpenStatus) |
+| PostHog Cloud | out | `AnalyticsSink` | Validated events with keyed IDs; person deletion | Down → buffer up to `platform.analytics_buffer_days`, then drop (analytics is never a source of truth) | 1 M events/month, one project (`02` row 16, trap 9). > 800k/month → PostHog for Startups. DPA via D-43 |
+| Sentry | out | `ErrorSink` | Errors tagged with correlation ID and `ERR-` code; DLQ alerts | Down → Workers Logs only | Developer free: 5k errors (`02` row 15); > 4k/month for two months → Team $26 |
+| Signature-based malware scanning | out (v1) | `MalwareScanner` | File stream or hash | Not at MVP; `structural_v1` only | Trigger: first lab or vendor requirement for AV scanning, or untrusted third-party uploads (S-21 attachments) → paid scanning API by ADR (§11 Q-26-5) |
+| `ArtifactSigner` (Ed25519, key in Doppler) | internal | `ArtifactSigner` | Signatures for audit exports and deletion certificates (shared with 20, 21) | Signing failure blocks the export or certificate, retried | $0 (proposed home: Platform, §11 Q-26-7) |
+| 25 Ops | sync query | `ops.GetCommitmentParameter` | C-prefixed parameter values and versions for `getParameter` | Missing or unreachable → fail closed (`PLATFORM.PARAMETER_MISSING`) | — |
+| 17 Pay | sync query + events | `pay.ListUpcomingPayRuns`; `pay.pay_run.*` | Run dates and windows for the maintenance guard; S-12 panel | Unreachable → `ScheduleMaintenanceWindow` refuses (fail closed); S-12 panel shows "unavailable" with as-of | — |
+| 20 Open Ledger | sync query + view | `GetLedgerFigure`; reads `rv_sla_clock_history` | S-12 "share paid on time"; clock outcomes | Figure unavailable → the cell shows "—" with the definition link, never a computed number | — |
+| 13 Labs | sync query | `labs.ListProjects` | Project tiers for L-20 | L-20 shows tiers unavailable | — |
+| 23 Content | sync query | diligence documents, subprocessors, `legal_document_versions`, copy gates | L-20 cards, consent policy version, S-12 gated copy | Fallback to pre-live copy variant | — |
+| 10 IAM | sync query | `GetActorContext`, staff display names for L-19, `app.*` helpers | Actor, grants | Fail closed | — |
+| 18 Standing | kernel | `RecordDecision` | DRs for consequential config, retention publish and critical schedule changes | Kernel failure aborts the command | — |
+
+## 9. Page mapping
+
+| Page ID | Page | Priority | This module's role (primary or contributes) | Queries used | Commands issued |
+|---|---|---|---|---|---|
+| L-19 | Audit log | MVP | Primary | `GetAuditLog`, `GetAuditSummary`, `GetAuditTrail` (event drawer related events) | `ExportAuditLog`; v1 SIEM pull API |
+| L-20 | Security and data handling | MVP | Primary | `GetTenantSecurity`, `ListRetentionPolicies`, `ListDeletionReceipts`; 13 `ListProjects`; 21 `ListDeletionCertificates`; 23 diligence and subprocessors | `IssueSignedUrl` (certificates, pack), security pack workflow; "Request under NDA" is 23's `RequestDocument` |
+| S-06 | 404 | MVP | Primary | `SuggestForMissingRoute`, `Search` | `TrackEvent` (`system.not_found.broken_link_reported`, aggregate-only, rate-limited) |
+| S-07 | 500 / something broke | MVP | Primary | `GetServiceStatus(component)` | `RecordErrorReference`, `TrackEvent` (safety line variant shown) |
+| S-08 | Maintenance | v1 | Primary | `GetServiceStatus` (banner from `announce_from`, page during window from KV) | — (subscribe is Better Stack's subscription) |
+| S-12 | Status page | v1 | Primary | Better Stack page + `GetPayRunStatusPanel` (17 runs, 20 figure) | `DeclareIncident`, `PostIncidentUpdate`, `ResolveIncident`, `ApplyStatusProviderUpdate` (ops side) |
+| A-01 | Ops home | MVP | Contributes (at-risk clocks, platform health tile: relay lag, dead letters, failed critical jobs) | `ListAtRiskClocks`, `ListDeadLetters`, `ListJobRuns` | `ExplainBreach` |
+| A-29 | Staff access and audit | MVP | Contributes (Access log tab; Platform tab for jobs, dead letters, flags, parameters, proposals) | `GetAuditLog`, `ListJobRuns`, `ListSchedules`, `ListDeadLetters` | `RequestEventReplay`, `TriggerJobManually`, `SetFeatureFlag`, `SetConfigParameter`, `ProposeChange`, `ApproveChange` |
+| A-27 | Commitment Register | MVP | Contributes (operational parameter log, clock definitions and sign-off refs, overdue security findings) | `GetSlaDefinition`, `getParameter` | `ActivateSlaDefinition` (after 25 sign-off) |
+| A-26 | Ledger operations | MVP | Contributes (internal metric "deletions executed on time") | `ListDeletionReceipts`, retention lag | — |
+| E-49 | Privacy and data | MVP | Contributes (retention schedule, deletion receipts) | `ListRetentionPolicies`, `ListDeletionReceipts` | — |
+| E-50 | Security settings | MVP | Contributes (security events, analytics consent) | `GetAuditTrail(object = user)`, `GetAnalyticsConsent` | `RecordAnalyticsConsent` |
+| E-51 | Account deletion | MVP | Contributes (receipt shown after deletion) | `GetDeletionReceipt` | `RecordDeletionReceipt` (by 10) |
+| M-32 | Security and trust centre | MVP | Contributes (public subset of tenant security, incident badge) | `GetTenantSecurity` public subset, `GetServiceStatus` | — |
+| S-17 | Cookie policy and consent banner | MVP | Contributes (consent records) | `GetAnalyticsConsent` | `RecordAnalyticsConsent` |
+| Ops detail pages (A-03, A-14, A-17, A-22, A-24…) | Audit trail drawer (Ops §0.3) | MVP | Contributes | `GetAuditTrail` (merged with 18's `GetDecisionTrail`) | — |
+| E-05, E-14, E-28, E-32, E-41, E-42 | Pages stating a clock's due date | MVP | Contributes (due dates and pause history through the owning module's query) | `GetClock`, `ComputeDueAt` | — |
+| Lab and ops headers, M-04, M-16, E-16, E-52 | Global and section search | MVP | Contributes | `Search` | — |
+| Every page | Flags, parameters in copy, error references, incident card | MVP | Contributes | `EvaluateFlags`, `getParameter`, `GetServiceStatus` | `TrackEvent`, `RecordErrorReference` |
+| Every upload or download | Files | MVP | Contributes | — | `RegisterUpload`, `FinaliseUpload`, `IssueSignedUrl` (through owners) |
