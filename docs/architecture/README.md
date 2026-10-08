@@ -64,6 +64,8 @@ Status: **Complete** = written in full (baseline v1), integrated in round 1 (`35
 | File | Title | Description | Status |
 |---|---|---|---|
 | [`90_roadmap.md`](90_roadmap.md) | Roadmap | Build plan from an empty repository to MVP launch and beyond: milestone order and content, gates, the business decisions (D-xx) each milestone needs, and when each free tier becomes a bill; follows `35` where a module document has not caught up | Complete |
+| [`91_fast_track_plan.md`](91_fast_track_plan.md) | Delivery option | Founding Beta in week 24 and public MVP in week 36 by concierge operations and a narrower first engagement; superseded in pace by `docs/working_agreement.md` (one-week build target) | Proposed |
+| [`36_infrastructure_setup_plan.md`](36_infrastructure_setup_plan.md) | Infrastructure | Current vs target state of every external service, and the exact ordered API calls to configure them | Awaiting founder approval |
 
 ### Architecture decision records (`docs/decisions/`)
 
