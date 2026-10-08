@@ -64,6 +64,7 @@ pantheons/
 │  │  ├─ src/server/env.ts          # zod schema of every env var and binding; fails boot if invalid
 │  │  ├─ messages/en/*.json         # ICU catalogues, keys <pageId>.<section>.<name> (00 §13)
 │  │  ├─ content/                   # MDX for module 23 (marketing, help, guides, legal); linted by content:lint
+│  │  ├─ test/journeys/             # e2e.j1–j7 journey suites on the L5 harness (§7.9)
 │  │  ├─ open-next.config.ts  next.config.ts  wrangler.jsonc  sentry.*.ts
 │  ├─ jobs/                         # Worker pantheons-jobs: one cron, queue consumers, Workflows (ADR-0003, 26 §4.4)
 │  │  ├─ src/index.ts               # scheduled() → relay + dispatcher; queue() → deliver_event / process_webhook
@@ -229,6 +230,8 @@ ESLint custom rules (`eslint-plugin-pantheons`):
 | `pantheons/consequential-has-dr` | `defineCommand({ consequential: true })` handlers must call `ctx.recordDecision` on every success path (type-assisted; backed by the integration test in §7.6) |
 | `pantheons/no-free-text-log` | Logger calls accept only the typed `LogFields` shape (§8.2) |
 | `pantheons/flag-registered` | `evaluateFlag('x.y')` keys must exist in some module's `flags.ts` and not be archived (`26` §2.2 "fail CI if still referenced") |
+| `pantheons/no-set-role-outside-db` | The strings `set role` / `set local role` appear only in `@pantheons/db`'s `withActor`/`asWriter` (`30` §4.5) |
+| `pantheons/admin-client-fence` | The Supabase admin client constructor and the admin key names appear only in `AuthAdminPort` and `StorageAdminPort` adapters (`30` §4.6 item 3) |
 
 Module manifest checks (`pnpm arch:graph`):
 
@@ -430,7 +433,7 @@ Extends `02` §4 with the CI environment and a named staging deploy. Preview ver
 
 ### 4.3 Configuration and secrets
 
-1. **One schema for configuration.** `apps/web/src/server/env.ts` and `apps/jobs/src/env.ts` declare every variable and binding with zod (`ENVIRONMENT`, `RELEASE_SHA`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (migrations and admin adapters only), `JOB_TOKEN_SECRET`, `CI_JOB_TOKEN_SECRET`, `ANALYTICS_ID_PEPPER`, `SENTRY_DSN`, provider keys, heartbeat URLs, binding names). A Worker fails its first request with a logged `CONFIG_INVALID` rather than run half-configured.
+1. **One schema for configuration.** `apps/web/src/server/env.ts` and `apps/jobs/src/env.ts` declare every variable and binding with zod (`ENVIRONMENT`, `RELEASE_SHA`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_AUTH_ADMIN_KEY` and `SUPABASE_STORAGE_ADMIN_KEY` (only their two ports, `30` §4.6), the Hyperdrive binding for the `app_server` login role (`30` §4.5), `JOB_TOKEN_SECRET`, `CI_JOB_TOKEN_SECRET`, `ANALYTICS_ID_PEPPER`, `SENTRY_DSN`, provider keys, heartbeat URLs, binding names). A Worker fails its first request with a logged `CONFIG_INVALID` rather than run half-configured.
 2. **Build once (DV5).** No `NEXT_PUBLIC_*` values. Public configuration the browser needs (Sentry DSN for the browser SDK, environment name, hosts, Turnstile site key) is rendered by the root layout from server environment into a `<script type="application/json" id="public-config">` tag. The same `.open-next` artefact therefore runs in CI, staging and production.
 3. **Secrets flow without Doppler config syncs.** Doppler's free plan allows five config syncs (`02` row 19), and the topology needs more than five targets (two Workers in two environments plus GitHub). Instead: each GitHub Actions workflow holds one **Doppler service token** for the config it needs (`DOPPLER_TOKEN_PREVIEW`, `DOPPLER_TOKEN_PRD`, `DOPPLER_TOKEN_BACKUP`), downloads the secrets at run time (`doppler secrets download --no-file --format env`), and pushes Worker secrets with `wrangler secret bulk` as part of each deploy. Non-human identities are free on Doppler's Developer plan. Secret changes therefore take effect on the next deploy; an urgent rotation runs `deploy-production.yml` with the current SHA (§13 RB-09).
 4. **Least privilege per workflow.** The PR workflow sees no production secret at all. Pull requests from forks never receive secrets (GitHub default). The Cloudflare API token for production is scoped to the two production Workers, their routes and KV; the preview token to the preview Workers.
@@ -479,11 +482,11 @@ gitGraph
 | Workflow | Trigger | Jobs | Secrets it can read | Typical billed minutes |
 |---|---|---|---|---|
 | `ci.yml` | `pull_request` (opened, synchronize, ready_for_review, labeled); path filter skips docs-only changes (`docs/**`, `design_research/**`, `*.md` outside `apps/web/content`) | `verify` (always) · `db` (non-draft and DB-affecting) · `e2e` (label `e2e` or `apps/web/app/**` changed in a non-draft PR) · `preview` (non-draft, after `verify`) | `DOPPLER_TOKEN_PREVIEW` (preview upload only), `CI_JOB_TOKEN` (content preflight) | 3 / 6 / 7 / 3 |
-| `main.yml` | `push` to `main` | `build-test` (build once, pgTAP, integration, e2e smoke on workerd) → `staging` (migrate staging, deploy, smoke) → `report` (enforcement results to A-27) | `DOPPLER_TOKEN_PREVIEW`, `CI_JOB_TOKEN` | 10 + 3 + 1 |
+| `main.yml` | `push` to `main` | `build-test` (build once, pgTAP, integration, journey suites, e2e smoke on workerd) → `staging` (migrate staging, deploy, smoke) → `report` (enforcement results to A-27) | `DOPPLER_TOKEN_PREVIEW`, `CI_JOB_TOKEN` | 10 + 3 + 1 |
 | `deploy-production.yml` | `workflow_dispatch` with input `sha` (default: last green `main`) | `gate` → `backup` (calls `backup.yml`) → `migrate` → `deploy` → `verify` | `DOPPLER_TOKEN_PRD`, `DOPPLER_TOKEN_BACKUP`, `CI_JOB_TOKEN` | 6 |
 | `backup.yml` | `schedule` `17 3 * * *`; `workflow_call` | `dump` → `encrypt` → `upload` → `verify` → heartbeat | `DOPPLER_TOKEN_BACKUP` | 3 |
-| `restore-drill.yml` | `schedule` `23 5 3 * *` (monthly); `workflow_dispatch` | Restore the latest dump into an ephemeral local Supabase and run the drill checks (§10.4) | `DOPPLER_TOKEN_BACKUP` | 10 |
-| `weekly.yml` | `schedule` `41 4 * * 0` | Full e2e on Chromium, Firefox, WebKit and JS-off; journeys; property tests at 10× runs; sandbox provider tests; dependency audit; docs drift report | `DOPPLER_TOKEN_PREVIEW` (sandbox keys) | 20 |
+| `restore-drill.yml` | `schedule` `23 5 3 * *` (monthly); `workflow_dispatch` | Restore the latest dump into an ephemeral local Supabase and run the drill checks (§10.3) | `DOPPLER_TOKEN_BACKUP` | 10 |
+| `weekly.yml` | `schedule` `41 4 * * 0` | Full e2e on Chromium, Firefox, WebKit and JS-off; browser journeys; property tests at 10,000 runs; sandbox provider tests; dependency audit; docs drift report | `DOPPLER_TOKEN_PREVIEW` (sandbox keys) | 20 |
 | `staging-reset.yml` | `schedule` `11 2 * * 1`; `workflow_dispatch` | Reset staging (guarded by project ref) and run `pnpm seed --profile=demo` against it | `DOPPLER_TOKEN_PREVIEW` | 3 |
 | Dependabot | Weekly, grouped | Version updates grouped into one PR per ecosystem per week (npm, GitHub Actions); security updates immediately | — | (counts as `ci.yml` runs) |
 
@@ -501,7 +504,7 @@ flowchart TB
   D -->|"no"| DBQ{"migrations, modules<br/>or packages/db changed?"}
   DBQ -->|"yes"| DB["db<br/>supabase start · migrations from zero<br/>pgTAP catalogue and RLS · integration tests<br/>types drift check"]
   DBQ -->|"no"| PV
-  DB --> PV["preview<br/>OpenNext build · size check<br/>wrangler versions upload pr-n · comment URL"]
+  DB --> PV["preview, on demand<br/>label preview or first ready push<br/>OpenNext build · size check<br/>wrangler versions upload pr-n · comment URL"]
   PV --> EQ{"label e2e or app routes changed?"}
   EQ -->|"yes"| E2E["e2e<br/>Playwright smoke on workerd + local DB<br/>Chromium and JS-off · axe · canary scan"]
   EQ -->|"no"| DONE2["ready to merge when green"]
@@ -518,7 +521,7 @@ flowchart TB
 | Architecture | `pnpm arch:deps && pnpm arch:graph` | Boundary rules (§2.5) |
 | Copy | `pnpm copy:lint` (catalogues, MDX via `content:lint` with 23's preflight, seeded templates) | Banned words, raw numbers, ungated commitment phrases, placeholders |
 | Test IDs | `pnpm test:ids` | Unknown or missing test IDs for built modules (§7.2) |
-| Migrations | `pnpm db:lint` (Squawk + custom rules, §6.4), immutability check (no merged migration file modified) | Unsafe DDL, naming, ledger mutations |
+| Migrations | `pnpm db:lint` (Squawk + custom rules, §6.3), immutability check (no merged migration file modified) | Unsafe DDL, naming, ledger mutations |
 | Contracts | `pnpm contracts:check` (regenerate JSON Schemas, diff) | Breaking event change without a version bump (§7.5) |
 | Secrets | `gitleaks git --log-opts="origin/main..HEAD"` (CLI binary, not the licensed action) | Any finding not in `.gitleaks.toml` allowlist |
 | Dependencies | `pnpm audit --prod --audit-level=critical`; license allowlist check; Workers-compatibility list (no native modules, `02` ADR-0001 consequences) | Critical advisory; disallowed licence (GPL/AGPL in shipped code); denied package |
@@ -539,7 +542,7 @@ sequenceDiagram
   participant CF as Cloudflare prod Workers
   GH->>BT: push to main, squash commit
   BT->>BT: build once, upload .open-next artefact
-  BT->>BT: supabase start, pgTAP, integration, e2e smoke on workerd
+  BT->>BT: supabase start, pgTAP, integration, journey suites, e2e smoke on workerd
   BT->>ST: artefact and SHA
   ST->>ST: supabase db push to staging via session pooler
   ST->>ST: secrets bulk, versions upload and deploy preview Worker
@@ -550,7 +553,7 @@ sequenceDiagram
   DP->>R2: pre-migration backup via backup.yml
   DP->>PG: supabase db push, expand migrations only
   DP->>CF: secrets bulk, versions upload of the same artefact
-  DP->>CF: release sync preflight against new version
+  DP->>CF: release sync preflight, manifest checked by current production
   DP->>CF: versions deploy 100 percent
   DP->>CF: release sync apply, post-deploy smoke
   alt smoke or sync apply fails
@@ -562,7 +565,7 @@ sequenceDiagram
 Steps that need more than the diagram:
 
 1. **Artefact.** `build-test` uploads `.open-next/` and `apps/jobs/dist/` as one artefact named `release-<sha>` (retention 14 days; the free 500 MB artefact storage holds roughly ten of them, **[est]**). `deploy-production.yml` downloads it by SHA; if it has expired it rebuilds from the tag and re-runs `build-test` first.
-2. **Migrations reach staging from `main` only** (`02` §4) and use the Supabase **session pooler** connection string: GitHub-hosted runners have no IPv6 and Supabase's direct connection is IPv6-only (`02` R15).
+2. **Migrations reach staging from `main` only** (`02` §4), run as the `migrator` login role (`30` §4.5; its password is in Doppler `preview`/`prd`, fetched by the workflow's service token, §4.3) and use the Supabase **session pooler** connection string: GitHub-hosted runners have no IPv6 and Supabase's direct connection is IPv6-only (`02` R15).
 3. **Production gate (§5.4)** runs before anything touches production.
 4. **Order: backup → migrate → deploy.** The schema is expanded first; the old Worker version keeps working with it (DV6); if the deploy step fails, production simply keeps the old code on the new, compatible schema.
 5. **Release sync (§11.3)** runs in two phases around the traffic switch.
@@ -578,7 +581,7 @@ Because branch protection, required checks and environment reviewers may be unav
 | Provenance | The SHA is an ancestor of `origin/main` | Stop |
 | Green build | The `main.yml` run for that SHA concluded `success` (queried with `gh run list --commit <sha>`) and the artefact exists | Stop (or rebuild, step 1 above) |
 | Migration safety | Every migration between the production version and the SHA is classified `expand` (or `contract` with its precondition met, §6.2) by `pnpm db:lint --classify` | Stop with the offending file |
-| Deploy guard | `GET /api/jobs/platform.deploy_guard` (CI token) returns no blocking window: no pay run between `pay.prepare` and `sent` and none due within `platform.deploy_freeze_before_pay_hours`, no Ledger freeze Workflow running, no maintenance window, no open `critical` incident unless the deploy is its fix (`--incident INC-…`) | Stop with the window and its end time |
+| Deploy guard | `GET /api/jobs/platform.deploy_guard` (CI token) returns no blocking window: no pay run in `approved` or `sending`, none in `draft`, `ready` or `late` within `pay.prepare_deadline_hours` of its `send_not_before_at` (`17` §3.5), and none due within `platform.deploy_freeze_before_pay_hours`, no Ledger freeze Workflow running, no maintenance window, no open `critical` incident unless the deploy is its fix (`--incident INC-…`) | Stop with the window and its end time |
 | Backup freshness | `backup.yml` (called) uploaded and verified a dump in this run | Stop |
 
 The same checks run in `main.yml` before the staging deploy, minus the approver and deploy guard. Until GitHub Pro is adopted, merging to `main` is also policed after the fact: `main.yml` fails loudly (and Sentry alerts) if a push to `main` did not come from a merged PR whose `ci.yml` run was green.
@@ -609,7 +612,7 @@ That is too close to the cap, so the levers below are part of the design, not op
 4. Caches: pnpm store, `.turbo`, Playwright browsers (`~/.cache/ms-playwright`), and Supabase images (`docker save` cache only if image pulls exceed 90 s **[verify]**).
 5. `supabase start -x` with only the services tests need (Postgres, Auth, Storage, REST, Realtime off unless an integration test needs it).
 
-`platform.check_quota_usage` (`26` §7) reads GitHub's billing API for Actions minutes and alerts at 70% (1,400). The paid trigger is in §15: an Actions spending limit of $10/month (overage is $0.006/minute) rather than slowing delivery. With a $0 spending limit, GitHub stops running workflows when minutes run out, which would also stop backups; `backup.yml` therefore has a fallback (§10.2).
+`platform.check_quota_usage` (`26` §7) reads GitHub's billing API for Actions minutes and alerts at 70% (1,400); at the expected 1,450 that P3 alert fires near month-end and prompts batching merges rather than spending. The paid trigger is in §15: an Actions spending limit of $10/month (overage is $0.006/minute) rather than slowing delivery. With a $0 spending limit, GitHub stops running workflows when minutes run out, which would also stop backups; `backup.yml` therefore has a fallback (§10.2).
 
 ### 5.6 Workflow skeletons
 
@@ -792,12 +795,13 @@ Custom rules (TypeScript over the Postgres parser output; IDs stable):
 
 | Helper | Does |
 |---|---|
-| `tests.make_tenant(name text) → uuid` | A lab org with one member per lab role; returns `lab_org_id` |
+| `tests.make_tenant(name text) → uuid` | A lab org with one member per lab role; returns `lab_org_id`; `tests.lab_admin(lab_org_id)` returns its admin user |
 | `tests.make_practitioner(level text default 'practitioner') → uuid` | `auth.users`, `iam.users`, `profile.practitioners` rows with canary PII |
 | `tests.make_staff(roles text[], client_scope uuid[] default null, field_scope uuid[] default null) → uuid` | Staff user with an expiring grant |
 | `tests.act_as_practitioner(practitioner_id)` / `tests.act_as_lab(user_id, lab_org_id)` / `tests.act_as_staff(user_id)` | `set local role authenticated` and `set_config('request.jwt.claims', …, true)` with `actor_kind`, `user_id`, `practitioner_id`, `session_id` (`00` §5.1) |
 | `tests.act_as_anon()` / `tests.act_as_writer(schema)` / `tests.act_as_system()` / `tests.act_as_retention()` / `tests.reset_actor()` | Role switches matching `00` §5.2 |
-| `tests.assert_cross_tenant_denied(tbl regclass, own_lab uuid, foreign_lab uuid)` | As a full-permission member of the foreign tenant: `select` returns 0 rows of the own tenant; `insert` with the own tenant's `lab_org_id` raises; same for a staff user whose grant scope excludes the tenant |
+| `tests.assert_cross_tenant_denied(tbl regclass, own_lab uuid, foreign_lab uuid)` | As a full-permission member of the foreign tenant: `select` returns 0 rows of the own tenant; `insert` with the own tenant's `lab_org_id` raises; same for a staff user whose grant scope excludes the tenant. Emits the assertions `30` §5.3 names, in canonical form: `sec.cross_tenant_select_<schema>_<table>` and `sec.cross_tenant_write_<schema>_<table>` |
+| `tests.seed_isolation_world()` | The fixture `30` §5.3 specifies: tenants `lab_a` and `lab_b`, one practitioner placed on each, one placed on both, staff with grants on `lab_a` only |
 | `tests.assert_append_only(tbl regclass)` | Update and delete fail for every role with `APPEND_ONLY_VIOLATION` or a privilege error |
 
 Per-table file `supabase/tests/database/<schema>/<table>.test.sql`, generated by `pnpm gen:rls-test <schema>.<table>` from the module document's §6.2 policy table and then edited:
@@ -835,18 +839,18 @@ rollback;
 Coverage rules, checked by `pnpm test:rls-coverage` (part of `test:ids`) against the live catalogue of the CI database:
 
 1. Every table has a per-table file.
-2. Every table with `lab_org_id` calls `tests.assert_cross_tenant_denied` (`01` §3.1 "every tenant table has a foreign-tenant-cannot-read test", C16).
+2. Every table with `lab_org_id` calls `tests.assert_cross_tenant_denied` (`01` §3.1 "every tenant table has a foreign-tenant-cannot-read test", C16; `30` §5.3 "a table with `lab_org_id` and no generated test fails the RLS linter"). The rest of `30` §5.3's suite (`sec_cross_tenant_storage_prefix`, `sec_cross_tenant_api_404`, `sec_lab_read_models_pseudonymous`, `sec_pseudonym_not_correlatable`, `sec_no_cached_authenticated_routes`, `sec_webhook_tenant_routing`, …) runs at L5 and L7 with the same IDs.
 3. Every append-only table calls `tests.assert_append_only` (`00` §8.2 item 5).
 4. Every policy in `pg_policies` is exercised by at least one assertion whose description names its audience (`owner`, `tenant`, `staff`, `public`, `writer`, `system`).
 5. Storage: every bucket has a file under `supabase/tests/database/storage/` testing read and write by prefix for owner, foreign tenant and anon.
 
 ### 6.6 Generated types and drift
 
-`pnpm db:types` writes `packages/db/src/database.types.ts` from the local database. CI regenerates it in the `db` job and fails on any diff, so the types always match the migrations. Typed rows are used by `supabase-js` reads and as row types for `postgres.js` helpers; zod schemas in `contracts` remain the source of truth at module boundaries.
+`pnpm db:types` writes `packages/db/src/database.types.ts` from the local database. CI regenerates it in the `db` job and fails on any diff, so the types always match the migrations. Typed rows are the row types of `postgres.js` helpers (the Data API exposes no schema, `30` §4.6, so browsers never query tables); zod schemas in `contracts` remain the source of truth at module boundaries.
 
 ### 6.7 Data fixes in production
 
-There are no ad-hoc SQL fixes. A wrong value in a mutable table is corrected by a command (with a DR if consequential) or by a `data` migration reviewed like code. A wrong ledger row is corrected only by the module's correction command (`corrects_id`, `reverses_dr_id`). `service_role` access is break-glass only (A-29), every use is an audit event (`00` §5.2), and its procedure is RB-13 in §13.
+There are no ad-hoc SQL fixes. A wrong value in a mutable table is corrected by a command (with a DR if consequential) or by a `data` migration reviewed like code. A wrong ledger row is corrected only by the module's correction command (`corrects_id`, `reverses_dr_id`). Superuser access is break-glass only, with the procedure of `30` §4.9 (RB-13 in §13).
 
 ---
 
@@ -893,10 +897,10 @@ Module documents name tests in their §1.3 and §10.1 tables, and 25 stores the 
 
 | Rule | Detail |
 |---|---|
-| Canonical form | `<schema>.<segment>[.<segment>…]`, lower-case snake segments, regex `^(iam|profile|vetting|labs|staffing|work|quality|pay|standing|record|ledger|delivery|comms|content|support|ops|platform)(\.[a-z0-9_]+)+$`. Example: `pay.c5.no_negative_without_fraud_finding` |
-| Legacy spelling | Modules 10, 11, 12, 13, 15 and 26 wrote IDs as `<code>_<rest>` (`plt_outbox_atomic_with_state`, `prf_c4_unverifiable_requires_human`, `vet_…`, `labs_…`, `wrk_…`, `iam_…`). The registry normalises the prefix (`plt_`→`platform.`, `prf_`→`profile.`, `vet_`→`vetting.`, `labs_`→`labs.`, `wrk_`→`work.`, `iam_`→`iam.`) and reports a rename warning; code and `ops.enforcement_controls` use the canonical form only (§16 OBS-C1) |
+| Canonical form | `<owner>.<segment>[.<segment>…]`, lower-case snake segments, regex `^(iam|profile|vetting|labs|staffing|work|quality|pay|standing|record|ledger|delivery|comms|content|support|ops|platform|sec|e2e)(\.[a-z0-9_]+)+$`. Owners are the 17 module schemas plus two cross-cutting owners: `sec` (the security suites of `30`, e.g. §5.3) and `e2e` (the journey suites of `32` §12.3). Example: `pay.c5.no_negative_without_fraud_finding` |
+| Legacy spelling | Modules 10, 11, 12, 13, 15 and 26, and `30`, wrote IDs as `<code>_<rest>` (`plt_outbox_atomic_with_state`, `prf_c4_unverifiable_requires_human`, `vet_…`, `labs_…`, `wrk_…`, `iam_…`, `sec_…`). The registry normalises the prefix (`plt_`→`platform.`, `prf_`→`profile.`, `vet_`→`vetting.`, `labs_`→`labs.`, `wrk_`→`work.`, `iam_`→`iam.`, `sec_`→`sec.`) and reports a rename warning; code and `ops.enforcement_controls` use the canonical form only (§16 OBS-C1) |
 | Carrying the ID | Vitest: the test or `describe` title starts with the ID (`test('pay.c5.no_negative_without_fraud_finding', …)`); several cases may share one ID. pgTAP: the assertion description starts with the ID, optionally followed by `: detail`. Playwright: the title starts with the ID; commitment controls also carry the tag `@control` |
-| Collection | `pnpm test:ids` reads the ID columns of every module document (`docs/architecture/1*.md`, `2*.md`), this document's catalogue tests, `vitest list --json`, pgTAP descriptions and `playwright test --list` |
+| Collection | `pnpm test:ids` reads the ID columns of every module document (`docs/architecture/1*.md`, `2*.md`), the test tables of `30` and `32` §12.3, this document's catalogue and drill tests, `vitest list --json`, pgTAP descriptions and `playwright test --list` |
 | Errors | An ID named in a document whose module is marked built (`manifest.status = 'built'`) or whose command exists in a manifest, with no test carrying it; two tests in different modules claiming one control (§16 OBS-C2); an ID that does not match the canonical regex in code |
 | Warnings | Test IDs in code with no document row (docs drift); legacy spellings in documents |
 | Output | `test-ids.json` (ID → layer, file, module, commitment) uploaded as a CI artefact; it is also what the A-27 reporter uses |
@@ -974,6 +978,7 @@ sequenceDiagram
 | Schema compatibility | `pnpm contracts:check` regenerates `packages/contracts/schemas/events/<type>.v<n>.json` (zod's JSON Schema output) and diffs against the committed files. Removing or renaming a field, narrowing a type, or making a field required is **breaking**: allowed only as a new `v<n+1>` file while the old version stays published for one release (`00` §9.1) | Consumers declare the versions they read; `arch:graph` fails if a consumer reads a version no longer published |
 | Read-model privacy (X10) | Lab-facing and public query output schemas are scanned: no field whose zod metadata says `pii:direct`, no names `email`, `name`, `country`, `photo`, per-person time fields (D-07) | Integration test `<schema>.lab_read_models_have_no_direct_identifiers` per module with lab queries: runs each lab-facing query on the `demo` seed and fails if any response contains a canary token (§3.5) |
 | Lab API (v1) | OpenAPI document generated from the zod route schemas, snapshotted and diffed like events | — |
+| Journey hand-offs (`32` Q-32-1) | — | One generated test per row of `32` §3.12, §4.11 and the fan-out tables: the named consumer has a registered subscriber for the event type and version, and every payload field the handler reads exists in the producer's schema. Test IDs `e2e.handoff_<nn>`; runs in `verify` from `subscribers.ts` registrations, no database |
 
 ### 7.6 Integration tests against real Postgres
 
@@ -1024,8 +1029,10 @@ Run against the OpenNext build in workerd (`opennextjs-cloudflare preview`) with
 | `a11y` | Chromium | with `smoke` | `@axe-core/playwright` with WCAG 2.0/2.1/2.2 A and AA tags on every visited page: 0 violations (`01` §3.7) |
 | `privacy` | Chromium | with `smoke` | On every `labs.` page the HTML and every response body contain no canary token (X10, C15); on `/w/*` every network request goes to our hosts only (`platform.csp_blocks_third_party_on_workspace`, PLT-20, C9); no analytics request before consent (`platform.analytics_requires_consent`) |
 | `resilience` | Chromium | weekly | Workspace autosave with `context.setOffline(true)` mid-answer, reload, recovery from the IndexedDB mirror: 0 lost verdicts, ≤ 1 field lost (`01` §3.4); Work log time does not count while offline beyond the heartbeat timeout |
-| `journeys` | Chromium | weekly and before releases that touch them | The cross-module journeys in `32` (apply → qualify → admit; scope → SOW → panel → pilot → production; brief → review → challenge → pay; ending with wind-down; account review → appeal → outcome; quarterly Ledger freeze) driven through the UI and job calls |
+| `journeys` | Chromium | weekly and before releases that touch them | One browser walk-through per journey of `32` (practitioner lifecycle, lab lifecycle, money flow, Good Standing, wind-down, deletion and export, pay-run incident) on the screens a person sees |
 | `cross-browser` | Firefox, WebKit | weekly | `smoke` and `js-off` |
+
+**Journey suites (`32` §12.3).** `e2e.j1_practitioner_lifecycle`, `e2e.j2_lab_lifecycle`, `e2e.j3_money_flow`, `e2e.j4_good_standing`, `e2e.j5_wind_down`, `e2e.j6_deletion_export` and `e2e.j7_pay_run_incident` run below the browser, in `apps/web/test/journeys/` (the composition root is the only package allowed to load every module) on the L5 harness: commands are called as the personas, the outbox is drained synchronously after each step (`drainOutbox()` runs the relay and every subscriber in-process with receipts), providers are fakes with injected faults, and each suite asserts the per-step facts `32` lists (hand-offs fired once, DR counts, journal balanced after each step, statement before payout, no duplicate transfer). They run on every `main` build (about 2 minutes **[est]**) and are the cheapest proof that modules still compose; the browser `journeys` project above runs weekly.
 
 Authentication in e2e: personas sign in once per run through Supabase's admin `generateLink` (local service key) and reuse stored `storageState`; staff personas complete TOTP with their seeded secret. Tests never sleep: they wait for visible state, and pages expose stable `data-testid`s only where roles and labels are not enough.
 
@@ -1186,11 +1193,11 @@ There is no metrics database. Each SLI is read from the system that already hold
 | U3 | Uptime | `https://labs.pantheonsai.com/api/health` (v1: `/api/v1/health`) | 200, every 3 min | P1 |
 | H1 | Heartbeat | Dispatcher (`platform.dispatch_due_jobs`, withheld when relay lag is over threshold) | Every minute, grace 3 min | P1 |
 | H2 | Heartbeat | Pay day: pinged daily by `pay.prepare_deadline_check` when no run is due today, and on a pay day only when every run due today is `sent` | Every 24 h by 10:00 in `pay.reference_time_zone`, grace 1 h | P1, runbook RB-01 |
-| H3 | Heartbeat | Critical-jobs watchdog `platform.watch_critical_jobs` (new, §17 R-4): pings every 5 minutes only if every `is_commitment_critical` schedule's latest due slot succeeded within its declared grace (covers `platform.sweep_clocks`, `standing.seal_chain_day`, `standing.anchor_chain_day`, `platform.execute_retention`, `pay.close_cycle`, `pay.resolve_unknown_payouts`, `pay.detect_late_pay`, `pay.enforce_hold_limits`, `comms.rights_delivery_watch`, `ops.run_control_probes`, …) | Every 5 min, grace 10 min | P1; A-29 shows which job is late |
+| H3 | Heartbeat | Composite critical-schedules heartbeat `platform.check_critical_schedules` (the name and rule `31` §9.4 and X-25 propose): pings every 5 minutes only if every `is_commitment_critical` schedule has `last_succeeded_at` within its expected interval plus grace and no commitment-critical consumer is `dead` (covers `platform.sweep_clocks`, `platform.execute_retention`, `standing.verify_chain` (which succeeds only if yesterday is sealed and anchored, `31` X-13), `pay.close_cycle`, `pay.resolve_unknown_payouts`, `pay.detect_late_pay`, `pay.enforce_hold_limits`, `comms.rights_delivery_watch`, `ops.run_control_probes`, `support.helpdesk_bridge_probe`, and the restore drill record) | Every 5 min, grace 10 min | P1; A-01 and A-29 show which schedule broke it |
 | H4 | Heartbeat | Nightly backup (`backup.yml`, after verification) | Every 24 h, grace 3 h | P2 |
 | — | spare | v1 lab API host, status-page fallback writer, SIEM endpoint | — | — |
 
-Non-critical heartbeats (for example 24's weekly helpdesk bridge probe) do not take a slot: the job records its outcome in `platform.job_runs` and a miss raises an A-01 alert and an email through 22. The 11th slot remains the paid trigger in `02` row 17.
+Every other job records its outcome in `platform.job_runs`; a failure raises an A-01 alert and, for P2 and above, an email. `31` §9.4 (X-25) reaches the same allocation of heartbeats independently; this section adds the uptime monitors and the spare slots. The 11th slot remains the paid trigger in `02` row 17.
 
 ### 8.8 Where to look
 
@@ -1243,6 +1250,8 @@ Internal objectives, not public promises (`01` §3.4). Commitment-backed objecti
 | P2 | Degradation without a commitment at risk | Email and Slack | Same business day |
 | P3 | Hygiene: quota at 70%, new non-critical Sentry issue, flaky test | Email digest; GitHub issue | Weekly review |
 
+P-levels classify **alerts**; `30` §12.1's SEV-1 to SEV-4 classify **security and data incidents**. An alert that may indicate a SEV-1 or SEV-2 (for example AL-08 chain mismatch, AL-17 break-glass use) is always P1, and the incident then follows `30` §12.3 (containment, evidence, breach assessment) as well as the runbook named here. A user-visible P1 opens one `platform.incidents` record that serves both (`30` §12).
+
 ```mermaid
 flowchart LR
   SRC1["Better Stack<br/>uptime and heartbeats"] --> SEV{"severity"}
@@ -1265,7 +1274,7 @@ flowchart LR
 |---|---|---|---|---|
 | AL-01 | Pay-day heartbeat H2 missed | Better Stack | P1 | RB-01 |
 | AL-02 | Dispatcher heartbeat H1 missed (> 3 min) | Better Stack + Sentry cron monitor | P1 | RB-02 |
-| AL-03 | Critical-jobs watchdog H3 missed | Better Stack | P1 | RB-02 |
+| AL-03 | Composite critical-schedules heartbeat H3 missed | Better Stack | P1 | RB-02 |
 | AL-04 | U2 deep health failing 3 consecutive checks, or U1/U3 down | Better Stack | P1 | RB-04 |
 | AL-05 | 5xx rate > 2% over 10 min (P1) or > 0.5% over 1 h (P2) | Sentry metric alert / `evaluate_slos` | P1/P2 | RB-04 |
 | AL-06 | Critical consumer dead-lettered (`pay.*`, `standing.*`, `comms.notify` for C2/C4/C5) | `platform.mark_consumer_dead` → Better Stack + Sentry | P1 | RB-03 |
@@ -1274,7 +1283,7 @@ flowchart LR
 | AL-09 | Pay ledger unbalanced, statement re-derivation mismatch, reconciliation blocking exception (`17` §7) | 17 jobs | P1 | RB-12 |
 | AL-10 | Rights message not sent within 60 min (`22` §7) | 22 job | P1 | RB-10 |
 | AL-11 | Enforcement control test failed in production (`ops.enforcement_test.failed`) | 25 probes | P1 | RB-11 |
-| AL-12 | Clock sweep gap > 15 min | watchdog / `evaluate_slos` | P1 | RB-02 |
+| AL-12 | Clock sweep gap > 15 min | H3 / `evaluate_slos` | P1 | RB-02 |
 | AL-13 | No verified backup in 27 h (H4) or restore drill failed/overdue > 35 days | Better Stack / `restore-drill.yml` | P2 | RB-06 |
 | AL-14 | Resend daily sends ≥ 70, or rights mail deferred by the daily cap | 22 budget | P2 | RB-10 |
 | AL-15 | Any free-tier quota ≥ 70% (DB size, egress, MAU, emails, Workers CPU, queue ops, Workflow steps, Sentry errors, PostHog events, Actions minutes, R2 storage) | `platform.check_quota_usage` | P3 | §15 |
@@ -1291,15 +1300,17 @@ flowchart LR
 
 ### 10.1 What is backed up
 
-| Data | Method | Where | Retention | Notes |
+**Split of ownership.** `34` §5 owns *what* is backed up, for how long, and what a restore must re-apply (inventory, ages, erasure disclosure, residency). This section owns *how*: the runner, credentials, encryption mechanics, verification, drills and runbooks. Where the two documents disagree today, §16 OBS-C5, C6 and C16 record it.
+
+| Data (inventory and ages from `34` §5.1) | Method (this document) | Where | Retention (`34`) | Notes |
 |---|---|---|---|---|
-| Postgres: roles, schema, data (all module schemas, `app`, `auth`, `storage` metadata) | Supabase CLI logical dump in three files (`--role-only`, schema, `--data-only --use-copy`), the documented path for restoring into a new Supabase project; plus a custom-format `pg_dump -Fc` of the 17 module schemas and `app` for selective restores (ADR-0002) | R2 `pantheons-backups/db/daily/YYYY/MM/DD/` | 31 days; the dump of the 1st is copied to `db/monthly/YYYY-MM/` and kept 12 months (ADR-0002) | Nightly at `17 3 * * *` UTC from `backup.yml`; also before every production migration (`db/predeploy/<sha>/`, 30 days) |
-| Storage objects (CVs, evidence, statements, item content, deliveries) | `rclone copy --immutable` from Supabase Storage's S3-compatible endpoint into an rclone `crypt` remote on R2 (objects are never overwritten: `upsert: false`, `21` DLV-4); weekly `rclone sync --backup-dir storage-deleted/<date>` propagates deletions | R2 `pantheons-backups/storage/` | Current mirror; `storage-deleted/<date>/` kept 30 days | Erased or retention-deleted files therefore leave backups within about 37 days (§17 Q-2) |
-| Deletion receipts mirror | 26's retention executor and account-deletion path append each receipt (pseudonymous IDs, scope digest, policy) as JSON lines to R2 after commit (§17 R-7) | R2 `pantheons-backups/receipts/YYYY/MM/DD.jsonl` | 400 days | Lets a restore re-apply erasures that happened after the dump (§10.4) |
-| Repository | Weekly `git bundle --all` | R2 `pantheons-backups/repo/` | 90 days | Insurance against GitHub account loss |
-| Cloudflare DNS zone | Monthly zone export through the API | R2 `pantheons-backups/config/` | 12 months | Everything else on Cloudflare is code (`wrangler.jsonc`) |
-| Secrets | Doppler keeps versions; no export (an exported secrets file is a liability) | — | — | Rotation runbook RB-09 |
-| R2-only data (outbox archive, SBOMs, status fallback, exports) | Not copied elsewhere at MVP; R2 is itself the off-platform copy of the database | — | — | Trigger: SOC 2 work or a lab contract requiring a second provider → copy to a second object store (§15) |
+| Postgres: all schemas including `auth` and `storage` metadata | `pg_dump -Fc` (custom format, ADR-0002) of the whole database, plus `supabase db dump --role-only` for roles, so the dump restores into a fresh Supabase project | R2 `pantheons-backups/db/daily/YYYY/MM/DD/` | 30 daily + 12 monthly (`platform.backup_monthly_copies`, proposed by `34`); the dump of the 1st is copied to `db/monthly/YYYY-MM/` | Nightly from `backup.yml` and before every production migration (`db/predeploy/<sha>/`, 30 days) |
+| Storage objects that cannot be rebuilt: buckets `evidence`, `statements`, `tax-forms`, `record-documents`, `certificates`, `diligence`, `cv-documents` (`34` §5.1) | Incremental: objects whose `platform.files` row is `available` and newer than the last run are streamed from Supabase Storage, `age`-encrypted per object, and written once (objects never change: `upsert: false`) | R2 `pantheons-backups/storage/<bucket>/<file id>.age` | Same ages as the dumps; objects deleted at source are removed from the copy by the deletion replay (`34` §5.3) | `item-content`, `deliveries`, `screening` and exports are not backed up by design (`34` §5.1: re-supplied by the lab or rebuilt) |
+| Deletion replay log | Written by 26 with every deletion receipt (`34` §5.1, §17 R-7) | R2 `pantheons-backups/deletion-replay/` | 13 months | Read by every restore and every drill (§10.4) |
+| Repository | Weekly `git bundle --all` (this document) | R2 `pantheons-backups/repo/` | 90 days | Insurance against GitHub account loss |
+| Cloudflare DNS zone | Monthly zone export through the API (this document) | R2 `pantheons-backups/config/` | 12 months | Everything else on Cloudflare is code (`wrangler.jsonc`) |
+| Secrets | Doppler keeps versions; no export (an exported secrets file is a liability) | — | — | Rotation runbook RB-09; key escrow per `30` §6 |
+| R2-only data (outbox archive, SBOMs, status fallback) | Not copied to a second provider at MVP; R2 is itself the off-platform copy | — | — | Trigger: SOC 2 work or a lab contract requiring a second provider (§15) |
 
 **Not backed up:** Workers Logs, Sentry, PostHog, Better Stack and Help Scout data. None of them is a record (DV7).
 
@@ -1311,17 +1322,17 @@ sequenceDiagram
   participant GA as GitHub Actions backup.yml
   participant DP as Doppler backup config
   participant PG as Supabase prod via session pooler
-  participant ST as Supabase Storage S3 endpoint
+  participant ST as Supabase Storage, S3 protocol
   participant R2 as R2 pantheons-backups
   participant BS as Better Stack H4
   GA->>DP: service token, download secrets
-  GA->>PG: supabase db dump roles, schema, data as backup_reader
-  GA->>PG: pg_dump -Fc module schemas
+  GA->>PG: supabase db dump role-only, pg_dump -Fc whole database as backup_reader
   GA->>PG: manifest facts: row counts of ledger tables, max recorded_at, last sealed DR day root, migration version
   GA->>GA: zstd, age encrypt to two recipients, sha256 each file
   GA->>R2: upload files and manifest.json under db/daily/date
-  GA->>ST: rclone copy new objects through crypt remote
-  GA->>R2: storage objects
+  GA->>PG: list platform.files available since last run in backed-up buckets
+  GA->>ST: stream each new object
+  GA->>R2: age-encrypted objects under storage/bucket
   GA->>R2: read back, verify sha256 and age header, pg_restore --list after decrypt
   GA->>BS: heartbeat only when every step passed
 ```
@@ -1329,9 +1340,11 @@ sequenceDiagram
 | Rule | Detail |
 |---|---|
 | Runner | GitHub Actions, not the jobs Worker: Workers cannot run `pg_dump` (no subprocesses), and ADR-0002 allows Actions. The backup therefore does not sit in `platform.schedules` (§16 OBS-C5) |
+| Time | `17 3 * * *` UTC: after `platform.execute_retention` (02:17) and `standing.verify_chain` (02:30) in `31` §9.5's nightly window, so each dump already excludes that night's deletions and follows a verified chain (`34` proposes 01:47, §16 OBS-C5) |
 | Connection | Supabase session pooler (IPv4): GitHub-hosted runners have no IPv6 and the direct connection is IPv6 (`02` R15). `pg_dump`'s major version must be ≥ the server's; the workflow reads `server_version` and installs the matching client |
 | Credential | Role `backup_reader`: `LOGIN`, `BYPASSRLS` (with RLS forced, `pg_dump` otherwise refuses or dumps filtered rows), `SELECT` on all schemas, no write privileges, password only in Doppler `backup`. **[verify in the week-1 spike that a `BYPASSRLS` role can be created on Supabase; fallback: the `postgres` role's password in Doppler `backup` only]** |
-| Encryption | `age` to two recipients: the founder's offline key (ADR-0002) and a **drill key** held in Doppler `backup` so the monthly drill can run unattended (§10.3, §16 OBS-C6). Anyone who can read Doppler `backup` can already read the live database through `backup_reader`, so the drill key adds no new reader |
+| Encryption | `age` to two recipients: the founder's offline key (ADR-0002) and a **drill key** held in Doppler `backup` so the monthly drill can run unattended (§10.3, §16 OBS-C6). Anyone who can read Doppler `backup` can already read the live database through `backup_reader`, so the drill key adds no new reader; columns encrypted at the application layer (`30` §6.3) stay ciphertext for the drill key because their key-encryption keys are escrowed to the offline identity only |
+| Storage credential | A Supabase Storage S3 access key held only in Doppler `backup`, used read-only by the workflow. `30` §4.6 confines admin keys to two application ports, so this third holder must be added there (§17 R-19) |
 | Integrity | `manifest.json` per run: file names, sizes, SHA-256 of encrypted files, row counts of every append-only table, `max(recorded_at)` per ledger, the last sealed DR day and its root hash (`18`), the latest migration version, the production release SHA |
 | Immutability | R2 bucket lock rule on `db/` prefixes for 30 days, so a leaked token cannot delete recent backups **[verify R2 bucket-lock availability]**; lifecycle rules delete `db/daily/` after 31 days and `db/monthly/` after 366 |
 | Token scope | R2 API token limited to `pantheons-backups` with object read and write (R2 has no write-only token); separate from the Workers' R2 bindings |
@@ -1355,13 +1368,17 @@ Automated drill checks (each is a named test so A-27 can cite them):
 | `standing.drill.dr_chain_verifies` | The chain verification function passes over every day in the restored database and the last day root equals the manifest |
 | `pay.drill.journal_balanced` | Every journal entry balances per currency and balances equal the fold of postings (PAY-I2, I3) |
 | `pay.drill.statements_rederive_sample` | A 2% sample of statements re-derives to its `document_sha256` (PAY-I21) |
+| `platform.drill.deletion_replay_applied` | Every `deletion-replay/` entry executed after the dump time is re-applied before any check reads data, and the count is recorded; a drill that skips the replay fails (`34` §5.2 item 5) |
+| `ledger.drill.frozen_snapshots_verify` | `ledger.verify_frozen_snapshots` passes: every frozen quarter re-hashes to its `snapshot_sha256` (`34` §5.2 item 3, LED-4) |
 | `platform.drill.catalogue_tests_pass` | §6.4 catalogue pgTAP tests pass on the restored database (RLS, policies and grants survived) |
 | `platform.drill.app_boots` | The `release-<sha>` artefact boots in workerd against the restored database and `/api/health/deep` is OK; three read-only smoke pages render for a synthetic staff user created in the restored copy |
 | `platform.drill.rto_within_target` | Elapsed time from download to `app_boots` ≤ 8 h (in practice minutes; the target matters for a full project rebuild) |
 
-Results are posted to `POST /api/jobs/platform.record_restore_drill` (CI token, §17 R-8), stored as a `platform.job_runs` row for `platform.restore_drill`, shown on A-29, and checked by the watchdog (H3): no successful drill in 35 days raises AL-13.
+Results are posted to `POST /api/jobs/platform.record_restore_drill` (CI token, §17 R-8), stored as a `platform.job_runs` row for `platform.restore_drill`, shown on A-29, and checked by the composite heartbeat (H3): no successful drill in 35 days raises AL-13.
 
 ### 10.4 Restore procedure (summary of RB-06)
+
+`34` §5.2 defines the data steps of a restore (restore point, deletion replay, integrity checks, outbox). RB-06 is the operational runbook that carries them out together with the provider-side reconciliation below.
 
 ```mermaid
 sequenceDiagram
@@ -1377,8 +1394,8 @@ sequenceDiagram
   F->>NEW: restore roles, schema, data, replica mode
   F->>NEW: supabase db push newer migrations
   F->>CF: repoint Hyperdrive and secrets if the project changed, redeploy same release
+  F->>APP: replay deletion-replay log after dump time, run retention executor
   F->>APP: run drill checks against the restored database
-  F->>APP: replay deletion receipts after dump time, run retention executor
   F->>PROV: ingest provider reports and events since dump time
   F->>APP: reconcile payouts, IDV results, webhooks, record gaps as findings
   F->>CF: cancel Workflow instances started after dump time
@@ -1390,9 +1407,364 @@ Post-restore reconciliation is where a logical restore is dangerous; these rules
 
 1. **Money first.** `pay.payouts_enabled` (kill switch) stays off until every provider transfer since the dump time is matched: ingest provider reports for the gap (`IngestProviderReport`, `ReconcileProviderAccount`, `17` §4); unmatched provider lines become reconciliation exceptions resolved by finance with a DR. A pay run is never re-sent while any of its attempts might exist at a provider (Stripe idempotency keys expire after 24 h; Wise's `customerTransactionId` dedupes).
 2. **Decisions after the dump are lost**, along with their DRs (RPO 24 h is the accepted bound; PITR is the paid trigger in ADR-0002). Staff re-record each affected decision as a new DR that cites the incident, using the evidence that survives outside the database (sent emails in Resend's 30-day log, Help Scout threads, provider records). The missing chain days are recorded as a finding; their external anchors (`18`) prove what roots existed.
-3. **Erasure is re-applied.** Replay the deletion-receipt mirror for the gap, then run `platform.execute_retention` at once, so no erased personal data comes back (C15).
+3. **Erasure is re-applied before reopening.** Replay `34`'s deletion replay log for every entry after the dump time, then run `platform.execute_retention` once with `as_of = now`, so no erased personal data or deleted tenant content comes back (C15, C16; `34` §5.2 item 2).
 4. **Inbound gaps.** Replay provider webhooks for the gap from provider event APIs (Stripe lists past events), re-fetch Didit results by vendor reference, and run `platform.reconcile_files` to find storage objects without `files` rows (quarantined, never auto-deleted).
 5. **Queues and Workflows.** Messages still in Cloudflare Queues may name events that no longer exist; `DeliverEvent` treats an unknown event ID as a no-op (§17 R-9). Workflow instances created after the dump time are terminated before the dispatcher is re-enabled.
 6. **Tell people.** An S-12 incident with the time window; notices through 22 to practitioners and labs whose actions in the window were lost; L-20 incident status for affected tenants; `30`'s breach assessment if personal data was exposed rather than lost.
 
 ---
+
+## 11. Release process
+
+### 11.1 Release lifecycle
+
+A release is one commit on `main`, identified by its short SHA (the `producer.release` field of every event, `00` §9.1).
+
+```mermaid
+stateDiagram-v2
+  [*] --> built : main.yml build-test green / artefact release-sha
+  built --> on_staging : staging job / migrations, deploy, sync, smoke
+  on_staging --> superseded : a newer SHA reaches staging first
+  on_staging --> approved : founder dispatches deploy-production [gates pass]
+  approved --> migrating : pre-migration backup verified
+  migrating --> uploaded : supabase db push ok / versions upload
+  uploaded --> deployed : release sync preflight ok / versions deploy 100 percent
+  deployed --> verified : release sync apply ok and post-deploy smoke ok
+  deployed --> rolled_back : sync apply or smoke fails / wrangler rollback
+  migrating --> failed : migration error / production keeps old code
+  uploaded --> failed : preflight rejects / nothing switched
+  verified --> rolled_back : regression found later / wrangler rollback
+  verified --> [*]
+  rolled_back --> [*]
+  failed --> [*]
+  superseded --> [*]
+```
+
+### 11.2 Steps and freeze windows
+
+1. **Merge** a green PR; `main.yml` builds the artefact, tests it, deploys it to staging and reports control test results (§5.3).
+2. **Look at staging.** The founder (or a reviewer) checks the staging smoke result and anything the PR description asks to be checked by hand.
+3. **Dispatch** `deploy-production.yml` with the SHA. Batch merges: dispatch the newest green SHA, not each merge (saves minutes, §5.5).
+4. The workflow runs the gates (§5.4), the backup, migrations, upload, release sync preflight, traffic switch, release sync apply, smoke, and the release record (§11.5).
+5. **Watch** for 30 minutes: Sentry release health and new issues, A-01 platform tile, U2. Deploy only when that is possible; a dispatch outside waking hours needs a reason in the input.
+
+Deploy freeze windows, enforced by `platform.deploy_guard` (§17 R-1):
+
+| Window | Source | Why |
+|---|---|---|
+| From `pay.prepare_deadline_hours` before a run's `send_not_before_at` until the run is `sent` (and `platform.deploy_freeze_before_pay_hours`, default 12, before any scheduled pay date) | 17 `ListUpcomingPayRuns` | C5: the run should not meet a new release mid-flight |
+| While a `LedgerFreezeWorkflow` instance runs, and on publication day | 20 | C6 reproducibility of the freeze |
+| During a maintenance window | 26 | S-08 |
+| While a `critical` incident is open, unless the deploy names it | 26 | Change only what fixes the incident |
+
+A data release (a Standard version, a rate method, a parameter, a template) is **not** a code release: it follows its own versioned, two-person path in its module (C3, C17, A-27) and is never shipped as a migration or a code constant.
+
+### 11.3 Release sync (two phases)
+
+Several modules mirror code-declared catalogues into tables at deploy time, and some say the deploy must fail when the catalogue is invalid (`15` brief-type registry, `20` metric consumers, `22` notification catalogue, `24` contact routes, `26` schedules), while `23` runs its content sync after deploy and blocks the next deploy on failure. One mechanism covers all of them (§16 OBS-C12):
+
+| Phase | When | How | On failure |
+|---|---|---|---|
+| **Build manifest** | `main.yml` build | The build writes `release-manifest.json` into the artefact: schedules (`jobs.ts`), flags (`flags.ts`), brief-type plugin hashes (15), Ledger metric keys used by pages (20), notification types (22), contact routes (24), content manifest (23) | Build fails on an internally inconsistent manifest |
+| **Preflight** (read-only) | Before the traffic switch | CI posts the manifest to the **current** production `POST /api/jobs/platform.release_preflight` (CI token). Each owning module validates its part against production data: unknown metric keys (`LEDGER.UNKNOWN_KEY`), changed plugin hash for an existing brief-type version (`PLUGIN_HASH_CHANGED`), notification type without a published template (`comms.catalogue_complete`), contact route without a clock definition (`support.routes_have_clock_definitions`), critical schedule removed without a change proposal (`26`), content consents and gates (`23` preflight) | Deploy stops before any traffic moves; nothing changed |
+| **Apply** | Right after `versions deploy` | CI calls `POST /api/jobs/platform.release_sync` with the release SHA, now served by the new version. It runs, in order and each in its own transaction, idempotent by release SHA: `platform.sync_schedules`, `platform.sync_flags`, `work.sync_brief_type_registry`, `ledger.sync_metric_consumers`, `comms.sync_catalogue`, `support.sync_contact_routes`, then `content.sync_release` | Steps before `content.sync_release`: automatic `wrangler rollback` and the release is `rolled_back` (the syncs are upserts that never delete, so the previous version keeps working with what was applied). `content.sync_release`: retried ×5, release marked `content_unsynced`, next deploy blocked until it succeeds (`23` §4.1 step 6) |
+
+The dispatcher must not run a schedule whose job the running release does not register (after a rollback, a newly synced schedule may name a job the old code lacks): it records `skipped` with reason `not_in_release` (§17 R-1).
+
+### 11.4 Rollback and forward fix
+
+```mermaid
+flowchart TB
+  P["Problem after deploy"] --> K{"Can a kill switch or<br/>release flag contain it?"}
+  K -->|"yes"| FLAG["Flip the flag<br/>26 SetFeatureFlag, audited"]
+  K -->|"no"| C{"Code or schema?"}
+  C -->|"code"| RB["wrangler rollback web and jobs<br/>to previous version ids"]
+  C -->|"schema"| FF["Forward-fix migration<br/>expand only, through the normal pipeline"]
+  RB --> D{"Wrong data written?"}
+  FLAG --> D
+  FF --> D
+  D -->|"mutable tables"| CMD["Correct through module commands<br/>DR if consequential"]
+  D -->|"ledger rows"| COR["Correction rows only<br/>corrects_id, reverses_dr_id"]
+  D -->|"no"| PIR["Post-incident review"]
+  CMD --> PIR
+  COR --> PIR
+```
+
+- Code rollback is always safe because migrations are expand-only until contract (DV6). The deploy job records both Workers' previous version IDs so the rollback targets a known pair.
+- There is no schema rollback. A bad migration is followed by a forward-fix migration; the pre-migration dump (`db/predeploy/<sha>/`) exists for inspection and, in the worst case, RB-06.
+- Data is never rolled back. Ledgers are corrected by new rows; DRs are reversed by new DRs (`00` §8, §12.1).
+
+### 11.5 Versioning and release records
+
+| Item | Rule |
+|---|---|
+| Release ID | Short SHA (7 characters) in `RELEASE_SHA`, events, logs, Sentry release, `/api/health` |
+| Tag | `rel-YYYY-MM-DD-<sha7>` pushed by `deploy-production.yml` after `verified` |
+| Notes | GitHub Release generated from Conventional Commits since the previous tag, grouped by module scope; plus migrations applied (with class), flags created or archived, events added or version-bumped (from `contracts:check`), and the SBOM |
+| Sentry | Release created at upload with commits; deploy recorded at `verified`; source maps uploaded |
+| A-27 | Control test results for the SHA were posted by `main.yml`; production probes follow |
+| Lab-visible changes | Lab API changes (v1) and anything L-20 lists follow 22/23 notice rules, not release notes |
+
+---
+
+## 12. Feature flags
+
+Flags are Platform's (`26` §2.2 `platform.feature_flags`, §4.8): server-side, versioned, audited, evaluated in Server Components so they work with JavaScript off, and propagated within seconds through the KV version stamp. PostHog's feature flags are **not** used (§16 OBS-C4).
+
+### 12.1 Kinds and rules
+
+| Kind (`26`) | Use | Default | Removal | Changes |
+|---|---|---|---|---|
+| `release` | Hide an unfinished or v1 surface while code merges to `main` (AP14) | Off in production; on in local and staging when the owner says so | `removeBy` date required (≤ 90 days after reaching 100%); CI warns 14 days before and fails after | One person |
+| `kill_switch` | Stop a feature fast in an incident | Declares a `safeState`; permanent | Never removed while the feature exists | To the safe state: one person; away from the safe state where that disables a protection: two people (`26` §4.8 item 4) |
+| `experiment` | Variant tests on non-commitment surfaces | Control | Ends with a decision recorded in the flag's last version reason | One person |
+| `ops` | Operational toggles (for example AI assist on a route) | As declared | When no longer needed | One person; audited |
+
+Starter kill switches (owners add theirs in `flags.ts`):
+
+| Flag | Safe state | Effect when safe | Needs |
+|---|---|---|---|
+| `pay.payouts_enabled` | `false` | `SendPayRun` and `ExecutePayoutAttempt` refuse with `PAY.PAYOUTS_PAUSED`; runs wait (late-pay compensation still applies, C5) | 17 to honour it (§17 R-10) |
+| `iam.signups_enabled` | `false` | New sign-ups show a waitlist message; existing users unaffected | 10 |
+| `support.ai_answers` | `false` | Already defined by `24` §7 (`support.ai_spend_check` turns it off at the hard cap) | — |
+| `profile.cv_import_ai` | `false` | E-02 falls back to manual entry | 11 |
+| `comms.non_rights_email_enabled` | `false` | Non-rights emails deferred; rights messages (C2, C4, C5) are never behind a flag (COM-2) | 22 |
+
+**Two rules that protect commitments.** (1) A flag can switch a feature off, never a protection off: commands registered as enforcement controls in 25 may read only kill switches whose safe state *blocks* the action (fail closed, AP11). (2) No experiments on pay, rates, notices, Standing, appeals or anything stated by a commitment; the manifest check rejects an `experiment` flag owned by `pay`, `standing` or referenced from a gated copy string.
+
+### 12.2 Declaring and using flags
+
+```ts
+// modules/labs/src/flags.ts
+export const flags = defineFlags({
+  'labs.workflow_designer': {
+    kind: 'release', owner: 'labs', default: false,
+    removeBy: '2027-03-31', pages: ['L-06'],
+    description: 'Lab-editable workflow graphs (v1); MVP uses the seeded default',
+  },
+});
+```
+
+1. Keys follow `00` §6 (`<schema>.<feature_snake>`); `arch:graph` checks them.
+2. The release sync (`platform.sync_flags`, §11.3) creates a missing flag with version 1 equal to the code default and never changes an existing flag's rules (staff own them after creation, through `SetFeatureFlag`).
+3. Evaluation: `await ctx.flags.evaluate(['labs.workflow_designer'])` inside Server Components, actions and commands; client components receive booleans as props. No flag is evaluated in the browser.
+4. Tests: release flags are tested in both states (`describe.each(flagStates('labs.workflow_designer'))`); e2e runs production defaults, and `weekly.yml` adds a `flags-on` project with every flag that is in rollout.
+5. Preview and staging have their own flag tables, so turning a v1 surface on there does not touch production.
+
+### 12.3 Lifecycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> declared : flags.ts in a PR
+  declared --> created : release sync creates version 1 from the code default
+  created --> internal : rules on for staff and named testers
+  internal --> rolling_out : named labs or rollout_bps
+  rolling_out --> fully_on : default true in production
+  fully_on --> code_removed : PR deletes the branch and the flag reference
+  code_removed --> archived : staff archive, CI fails if still referenced
+  archived --> [*]
+  created --> archived : abandoned
+  note right of created
+    kill_switch flags stay in created
+    with their safe state documented
+  end note
+```
+
+---
+
+## 13. Runbooks
+
+Runbooks live in `docs/runbooks/RB-NN-<slug>.md` (created when the repository is scaffolded); every alert in §9.3 links to one. Each runbook has: trigger, impact and commitments at risk, first five minutes, diagnosis, fix, verification, communication (S-12, 22 templates, L-20), and the post-incident record. The essentials:
+
+| ID | Runbook | Trigger | Essential steps |
+|---|---|---|---|
+| RB-01 | **Manual pay run** (C5) | AL-01, AL-18, or a run not `sent` by mid-morning of pay day | (1) Open A-16: run status and blocking exceptions (`17` §3.5). (2) Blocked by an exception (funding shortfall, Work log mismatch): resolve it through 17's commands with the two required people. (3) Workflow failed or jobs Worker down: from the founder's machine run `pnpm ops:job pay.send_pay_run --run run_… --env production`; the tool mints a 5-minute job token from Doppler `prd` (founder access with hardware-key 2FA) and calls `/api/jobs/…` directly, so the same commands, idempotency keys and records apply. (4) Web Worker broken: `wrangler rollback`, then step 3. (5) Database down past the end of the pay day: the run becomes `late`, late-pay compensation applies automatically when it completes (C5, D-28), S-12 incident "pay run late"; paying from provider dashboards is not a supported path (§17 Q-1). (6) Verify H2, close the incident, review |
+| RB-02 | Jobs down or a critical job late | AL-02, AL-03, AL-12, AL-20 | Check `pantheons-jobs` in Cloudflare (deploy, errors, CPU); A-29 `job_runs` for the late job; `wrangler rollback` of the jobs Worker if a release broke it; `pnpm ops:job <job> --slot <instant>` to run a missed slot (the slot key prevents doubles, PLT-6); clocks: run `platform.sweep_clocks` by hand so at-risk and breach events are not later than necessary |
+| RB-03 | Dead letters and relay lag | AL-06, AL-07 | Identify consumer and error in A-29 and Sentry (trace by correlation ID); fix forward; `RequestEventReplay` by consumer and time range (`26` §4.1 step 9); confirm receipts `processed`; for rights notices check 22's delivery state and notice clocks |
+| RB-04 | App outage, error spike, bad release | AL-04, AL-05, AL-19 | Is it us or a provider (Cloudflare, Supabase status pages)? If a recent release: kill switch or `wrangler rollback` (§11.4); S-12 incident with components and "what it means for you"; if workspace was affected, mark the incident `work_log_credit` (D-35) |
+| RB-05 | DR chain verification mismatch | AL-08 | P1. Never "repair" a DR (`18` §10.1). Compare the day with the latest backups' manifest root hashes and the external anchors; record a finding; if a row was changed, treat as a security incident (`30`); publish the finding in the Ledger audit trail per `18` |
+| RB-06 | Restore from backup | Data loss or corruption | §10.4 procedure and reconciliation rules |
+| RB-07 | Retention or file deletion lagging | AL-16 | Check legal holds and executor errors; never delete by hand outside `app_retention`; every manual action gets a receipt (`26` §4.7) |
+| RB-08 | Provider outage | Provider status page or adapter errors | Degradation matrix: Supabase down → S-07/S-08, pay runs wait (RB-01 step 5); Resend down → 22 queues and retries, in-app notices still issued; Stripe/Wise down → payouts stay `submitting`/`unknown` and `pay.resolve_unknown_payouts` resolves them later; Didit down → E-06 shows the honest state, no auto-rejection (C8); Better Stack down → Sentry cron and uptime monitors, R2 static status page (`26` §4.12 item 7) |
+| RB-09 | Secret leak or rotation | AL-17, gitleaks on `main`, vendor notice | Revoke at the provider first; rotate in Doppler; `deploy-production.yml` with the current SHA pushes the new Worker secrets (§4.3); rotate `JOB_TOKEN_SECRET` and `CI_JOB_TOKEN_SECRET` by deploying a dual-accept window; purge the secret from Git history only after rotation; `30` incident assessment |
+| RB-10 | Email budget or rights-message delay | AL-10, AL-14 | 22's budget view; defer non-rights mail (`comms.non_rights_email_enabled`); upgrade Resend at the `02` row 9 trigger; confirm in-app notices exist and notice clocks started at issuance (`22` §10.2) |
+| RB-11 | Enforcement control failing in production | AL-11 | Claimability already auto-revoked and copy gates fell back (25, 23); find the failing control's test in CI and the probe result; fix; the next passing CI and probe results let the owner re-sign in A-27 |
+| RB-12 | Pay integrity alarm | AL-09; suspected duplicate payout | Stop further sends (`pay.payouts_enabled` to safe state); `pay.reconcile_ledger_integrity` and statement re-derivation reports; never edit a statement, issue corrections (`17` §10.2); duplicate payout: request provider reversal and post the return per `17` |
+| RB-13 | Break-glass database access | A fix impossible through commands (for example a failed migration) | Follow `30` §4.9: open an incident, record intent in `platform.incidents`, run only a reviewed script from the SQL editor, never touch a ledger (disabling a trigger is a SEV-1 event), record the DR `ACCESS/db_break_glass` within 24 h; then add a regression test or migration so the path is never needed again |
+| RB-14 | Signing-key rotation (`ArtifactSigner`) | Scheduled yearly or on suspicion | New key in Doppler; publish both keys at `/.well-known/pantheons-signing-keys.json`; sign with the new key; keep the old key published for verification (`26` Q-26-7, `19`, `20`, `21`) |
+| RB-15 | Wise funding blocked by strong customer authentication | `17` §4.5 Wise fallback | Fund the batch in the Wise UI; transfers stay keyed by `customerTransactionId`; record funding in 17 (`17` §8) |
+| RB-16 | Staging or pre-launch production project paused (Supabase Free) | Health check failing, dashboard shows paused | Restore from the Supabase dashboard; no keep-alive automation (ADR-0002) |
+| RB-17 | Deploy without GitHub Actions | Actions minutes exhausted or GitHub down while a fix must ship (`30` §3.4 "emergency manual deploy runbook") | From the founder's machine: `pnpm ops:deploy --sha <sha> --env production` runs the same gate script as §5.4 (approver is the local Doppler identity), the same backup script, `supabase db push` as `migrator`, `wrangler versions upload/deploy` of a local build of the tagged SHA, and the release sync; the run is recorded as a GitHub release afterwards |
+
+---
+
+## 14. Definition of Done for every pull request
+
+`.github/pull_request_template.md` is this checklist. A box that does not apply is ticked with "n/a — reason". CI enforces what it can (marked **CI**); the rest is the author's and the reviewer's job.
+
+**Scope and traceability**
+- [ ] One concern; title in Conventional Commit form with the module scope (`feat(pay): …`).
+- [ ] Links: blueprint page IDs, module document section, decision IDs (D-xx) and commitments (C-xx) the change touches.
+- [ ] If behaviour differs from the module document, the document is updated in this PR or an open question is added to its §11.
+
+**Code and boundaries**
+- [ ] Lint, typecheck (strict), architecture rules, copy lint and test-ID check pass. **CI**
+- [ ] Other modules are reached only through `@pantheons/contracts`; no new cross-module dependency. **CI**
+- [ ] Domain code is pure (injected clock and randomness). **CI**
+- [ ] Every N value is a parameter read with `getParameter(key, at)`; no literal thresholds (`00` §12.3).
+- [ ] New provider calls go through a port; none inside a database transaction (`00` §10).
+
+**Data**
+- [ ] Migrations follow §6.2: header and class, one schema, RLS enabled and forced, named policies, PII comments, append-only trigger where the table is a ledger, no mutation of ledgers. **CI** (`db:lint`)
+- [ ] pgTAP: a per-table file for each new table, with cross-tenant denial for tenant tables and `assert_append_only` for ledgers. **CI** (coverage rules)
+- [ ] Generated types updated. **CI**
+- [ ] The change is expand-only, or it is a contract migration whose `contract-after` release has been live long enough. **CI** (production gate)
+
+**Behaviour and tests**
+- [ ] Tests at the right layer (§7.1) for every new rule; every invariant or commitment control this PR implements carries the exact test ID from the module document. **CI** (`test:ids`)
+- [ ] Every consequential command declares `consequential: true` and a reason-code family, and writes its DR (`00` §12.1). **CI** (generic integration test)
+- [ ] Every new event has a zod schema, a version, a JSON Schema snapshot, at least one consumer or `auditOnly`, and `pii` of `none` or `pseudonymous`; consumers are idempotent. **CI**
+- [ ] Error paths return `AppError` codes listed in the module document; `precondition` errors name what is missing (`00` §11).
+- [ ] New pages export `pageId`, render facts with JavaScript off, pass axe, and keep lab views pseudonymous (canary scan). **CI** where e2e ran
+
+**Copy and privacy**
+- [ ] UI strings are in the catalogues; lexicon terms used; no banned words; commitment statements behind a copy gate; no hand-typed figures (`00` §13, CLAUDE.md principle 5). **CI**
+- [ ] No personal data in logs, events, analytics properties or Sentry context; new analytics events are registered with a schema and respect C9. **CI** (logger types, analytics registry)
+- [ ] No new PII store outside the tables listed in `30`.
+
+**Operations**
+- [ ] New jobs are declared in `jobs.ts` with idempotency key, `maxRuntimeSeconds` and `isCommitmentCritical`; critical ones declare their grace for the composite heartbeat (H3) and have a runbook.
+- [ ] New alerts are in §9.3 with a runbook; new free-tier usage is metered; a new vendor or paid trigger is recorded in `02` and an ADR.
+- [ ] Unfinished user-facing work is behind a `release` flag with `removeBy`; kill switches declare their safe state.
+- [ ] Rollback is `wrangler rollback` plus, where needed, a written forward fix in the migration header.
+
+**Security** (the PR template also appends `30` §13's security checklist verbatim; the items below are the ones this document's pipeline enforces)
+- [ ] No secrets in code, fixtures or logs (gitleaks). **CI**
+- [ ] New environment variables are in `env.ts` and in Doppler `dev`, `ci`, `preview` and `prd`.
+- [ ] New runtime dependencies are Workers-compatible, licence-allowed and justified in the PR description. **CI** (denylist and licences)
+
+---
+
+## 15. Free-tier limits and paid-upgrade triggers raised here
+
+Recorded here and to be copied into `02_stack_and_services.md` §1 (CLAUDE.md requires every trigger there; §17 R-12).
+
+| Service | Free limit in play | Our use | Alert | Paid-upgrade trigger and cost |
+|---|---|---|---|---|
+| GitHub Actions (private repo) | 2,000 Linux minutes/month; 500 MB artefacts; 10 GB cache | ≈ 1,450 min/month after levers (§5.5); ~10 release artefacts | 70% of minutes (1,400) via `platform.check_quota_usage` | > 1,800 minutes in two consecutive months, or any month in which workflows stop → set an Actions spending limit of $10/month (overage $0.006/minute) |
+| GitHub plan | Free private repositories lack protected branches, rulesets, environment secrets and environment reviewers **[verify]** | Gates enforced inside workflows (§5.4) | — | Second human with write access, or a lab security review that asks for branch-protection evidence → GitHub Pro or Team (~$4 per user/month **[verify]**). Environment required reviewers would need Enterprise or a public repository; not planned |
+| Better Stack | 10 monitors and heartbeats | 7 (§8.7) | 9 used | 11th monitor, or phone paging for a lab SLA (24×7 P1, `24` §4.6) → responder licence ($29/month annual, `02` row 17) |
+| Sentry Developer | 5k errors, 5 M spans, 1 cron monitor, 1 uptime monitor | Errors only for `internal`/`dependency`; 10% traces | 3,500 errors; 3.5 M spans | As `02` row 15 (second engineer, or > 4k errors/month for two months → Team $26/month) |
+| Workers Logs | 20 M events/month, 7-day retention (Paid) | ~3 lines per request | 70% of events | Searchable retention > 7 days for SOC 2 evidence → Logpush or Axiom (`02` row 18) |
+| R2 (backups) | 10 GB-month free | 31 daily + 12 monthly dumps, storage mirror | 7 GB | > 10 GB → $0.015/GB-month (`02` row 8); a second provider for R2-only data when SOC 2 or a lab contract requires it |
+| Doppler | 5 config syncs; non-human identities free | 0 syncs; 4 service tokens | — | Unchanged from `02` row 19 (4th human user) |
+| Turborepo cache | GitHub Actions cache (10 GB) | `.turbo` per lockfile | Cache hit rate < 50% for a month | Self-hosted remote cache on R2 (free tier), not Vercel |
+| Supabase | 2 active projects | staging + prod; drills use a local stack in CI | — | Unchanged (ADR-0002); PITR only with its own ADR |
+
+---
+
+## 16. Cross-module conflicts
+
+Conflicts found between module documents (and between them and `00`/`02`/ADRs) on this document's topics. Each has a proposed resolution; none has been silently applied to the other documents. Sibling documents `30`, `31`, `32` and `34` were read in their in-progress state on 8 Oct 2026; `31` X-13 and X-25 independently reach the same resolution as OBS-C3.
+
+| # | Conflict | Where | Proposed resolution |
+|---|---|---|---|
+| OBS-C1 | **Test-ID spelling.** 10, 11, 12, 13, 15, 26 and `30` name tests `iam_…`, `prf_…`, `vet_…`, `labs_…`, `wrk_…`, `plt_…`, `sec_…`; 14, 16, 17, 18, 19, 20, 21, 22, 23, 25 and `32` use dotted `<owner>.…`. 25 requires `enforcement_controls.test_name` to be "the same string as the test in the repo" | `10`–`26` §1.3 and §10.1; `25` §2.2.22; `30` §5.3, §9.3; `32` §12.3 | Canonical dotted form `<owner>.<segments>` with owners = 17 schemas + `sec` + `e2e` (§7.2). The registry normalises the seven legacy prefixes and warns; documents rename on their next edit; 25 stores canonical names only |
+| OBS-C2 | **One control, two tests.** 13 names `labs_c5_pay_has_no_dependency_on_invoice_status` (L19) and 17 names `pay.c5.pay_independent_of_invoice` (PAY-I19) for the same rule | `13` §1.3, §10.1 L19; `17` §10.1 PAY-I19 | One architecture test `pay.c5.pay_independent_of_invoice` (dependency-cruiser rule plus manifest subscription check, §2.5), owned by 17; 13 cites it |
+| OBS-C3 | **Monitor budget and heartbeats.** 26 allocates all 10 Better Stack slots (six heartbeats + four uptime). 17 says each of its six "critical" jobs sends a Better Stack heartbeat; 24 adds a heartbeat for the helpdesk bridge probe; 25 one for daily control probes. 26 also lists `standing.anchor_dr_chain`, while 18 names `standing.seal_chain_day`, `standing.anchor_chain_day` and `standing.verify_chain` | `26` §4.4 step 5, §8; `17` §7; `24` §7; `25` §7; `18` §7; also raised by `31` X-13, X-25 | §8.7, consistent with `31` X-25: three uptime monitors, four heartbeats (dispatcher, pay day, composite `platform.check_critical_schedules`, backup), three spare. "Critical" keeps its meaning in 26 (two-person disable, catch-up) and is watched through H3, not a slot each. 26 adopts 18's job names |
+| OBS-C4 | **Who provides feature flags.** `02` row 16 chooses PostHog for "product analytics and feature flags"; 26 defines server-side `platform.feature_flags` with versioning, two-person kill switches and KV propagation | `02` §1 row 16, §10.7; `30` §11.1 (PostHog "analytics and flags"); `26` §2.2, §4.8 | 26's flags only (SSR and JS-off safe, audited, no consent issue, no third-party dependency on kill switches). PostHog is analytics only; experiment exposures are `TrackEvent`s. Amend `02` row 16 and `30` §11.1 |
+| OBS-C5 | **Where and when the nightly backup runs.** ADR-0002 allows the jobs Worker or GitHub Actions; 26 counts "nightly backup" among the dispatcher's heartbeat jobs; `34` §5.1 assigns it to `pantheons-jobs` as job `platform.backup_database` at 01:47 UTC with Actions as fallback; `30` TB8 and §3.4.13 assume a write-only jobs-Worker token and that no plaintext dump leaves the jobs Worker | ADR-0002 decision 4; `26` §4.4 step 5; `34` §5.1; `30` §3.3 TB8, §3.4.13 | GitHub Actions `backup.yml` at 03:17 UTC (§10.2): Workers cannot run `pg_dump`; 03:17 follows retention and chain verification. Not a `platform.schedules` job; heartbeat H4 is sent by the workflow. Plaintext exists only inside the ephemeral runner before `age` encryption; R2 has no write-only tokens, so deletion protection comes from the bucket lock |
+| OBS-C6 | **Restore-drill target and key.** ADR-0002, `34` §5.2 item 5 and `30` §10.2 A1.3 say monthly restore "into a scratch project"; ADR-0002 and `30` §6 keep the backup `age` identity offline only ("identity never online"). Supabase Free allows two active projects and both are in use, and an offline-only identity prevents an unattended drill | ADR-0002 decision 4; `02` §1 row 5; `30` §6.2, §10.2; `34` §5.2 | Monthly automated drill into a local Supabase stack inside the runner (§10.3) with a second `age` recipient (drill key in Doppler `backup`, whose readers can already read the live database; application-encrypted columns stay ciphertext because KEKs are escrowed to the offline identity only); quarterly founder drill with the offline identity. If the founder declines the drill key, the monthly drill becomes manual (§17 Q-4) |
+| OBS-C7 | **Erasure versus restore.** 26's deletion receipts live in the database a restore replaces, so erasures after the dump time would silently come back. `34` §5.1–5.3 proposes the fix (a deletion replay log in R2, replayed before reopening) but 26 does not implement it yet | `26` §4.7; `34` §5; `00` §8.3–8.4 | Adopt `34`'s deletion replay log in 26 (§17 R-7); every restore and every drill replays it (§10.3, §10.4) |
+| OBS-C8 | **GitHub features assumed on a free private repository.** `02` §4 (GitHub `production` environment with required reviewer), §5 (branch protection requiring every PR check) and §7 step 1 (secret scanning), and `30` §3.4 (secret scanning and push protection), §4.5 (`migrator` secret in the GitHub `production` environment), §10.2 CC8.1 (required checks, environment approval) rely on features GitHub restricts on free private repositories **[verify]** | `02` §4, §5, §7; `30` §3.4, §4.5, §10.2 | Workflows enforce the gates themselves (§5.4); secrets come from Doppler through service tokens (§4.3); gitleaks replaces secret scanning; GitHub Pro is a recorded trigger (§15). SOC 2 evidence for CC8.1 is the workflow gate logs |
+| OBS-C9 | **Doppler config syncs.** `02` row 19 and §4 sync Doppler configs to Cloudflare Workers and GitHub; the free plan allows five syncs and the topology needs seven or more targets | `02` §1 row 19, §4 | Service tokens per workflow plus `wrangler secret bulk` at deploy (§4.3); zero syncs |
+| OBS-C10 | **Module layout and import surface.** `00` §2 says other modules import only `src/modules/<schema>/index.ts`; module documents cite paths under `src/modules/…` and `src/lexicon/banned.ts`; a package-per-module monorepo cannot let modules import each other (cyclic package graph) | `00` §2; `03` §2.6; `22` §2.2; `23` §4.1; `24` §2.2; `25` §4.12 | Modules import `@pantheons/contracts/<schema>` (types, descriptors, pure policies); the module's `index.ts` is for the composition root only; path mapping in §2.3. Changing `00` needs an ADR (§18) |
+| OBS-C11 | **Crons outside production.** `02` §4 disables preview crons and 26 runs `SyncSchedules` in production only, but staging cannot exercise event-driven flows (notifications, projections, clocks) without the relay and dispatcher | `02` §4; `26` §2.2 `schedules.environment_scope`, §4.4 step 2 | Staging jobs Worker runs its one cron; `SyncSchedules` also runs in staging for `environment_scope = 'all'` schedules; money-moving and external-effect jobs stay `production` (§4.1, §17 R-2) |
+| OBS-C12 | **Deploy-time syncs.** 15, 20, 22, 24 and 26 say an invalid catalogue "fails the deploy"; 23 syncs after deploy and "blocks the next deploy"; none says how a post-traffic failure is undone | `15` §7, `20` §7, `22` §7, `23` §4.1, `24` §7, `26` §7 | Two-phase release sync (§11.3): preflight against production before the traffic switch (can fail the deploy cleanly), apply after it (rollback for all but content, which keeps 23's rule) |
+| OBS-C13 | **"The manual runbook still pays the same day."** `02` §3.2, ADR-0003 and 26 promise it; 17 has no command to record a payout made outside the system, so the runbook can only drive 17's own commands, which need the database | `02` §3.2; ADR-0003 decision 7; `26` §4.4 step 5; `17` §4.5 | RB-01 pays the same day whenever the database is available; if it is not, the run is late and compensation applies (C5, D-28). Reword the promise in `02`, ADR-0003 and 26, or add an out-of-band payout command to 17 (§17 Q-1) |
+| OBS-C14 | **Where adapters live.** ADR-0003 says adapters "live in one infrastructure package"; 17 places payout-rail adapters in `pay/infra/rails/` | ADR-0003 decision 8; `17` §8 | Shared runtime adapters (Cloudflare bindings, Sentry, PostHog, Better Stack, R2, transports) in `@pantheons/adapters`; single-consumer provider adapters in the owning module's `infra/` (§2.3) |
+| OBS-C15 | **PR pipeline cost.** `02` §5 builds, uploads a preview and runs Playwright on every PR; with the minute budget that does not fit beside nightly backups and `main` runs | `02` §5 | Preview and e2e on demand for PRs; full e2e smoke on every `main` build before staging (§5.2, §5.5) |
+| OBS-C16 | **Who owns backups and the restore runbook.** `31` ("What it does not own") puts runbooks, alert routing and backups in `33`; `34` says it owns "backup, restore and residency rules" and includes a restore runbook (§5.2) | `31` header; `34` header, §5 | `34` owns what is backed up, ages, erasure semantics, disclosure and the data steps of a restore; `33` owns runner, schedule, credentials, encryption mechanics, verification, drills, alerting and the operational runbook RB-06, which embeds `34` §5.2 by reference (§10.1, §10.4) |
+
+---
+
+## 17. Requests to other documents and open questions
+
+### 17.1 Requests
+
+| # | To | Request |
+|---|---|---|
+| R-1 | 26 | Add `platform.deploy_guard` (query plus CI-callable job endpoint returning blocking windows, §11.2), `platform.release_preflight`, `platform.release_sync` and `platform.sync_flags` (§11.3, §12.2); make the dispatcher skip schedules whose job is not registered in the running release (`not_in_release`) |
+| R-2 | 26, `02` | Run `SyncSchedules` in staging for `environment_scope = 'all'` schedules; keep the staging jobs Worker's cron on (OBS-C11) |
+| R-3 | 26, 30 | A separate `CI_JOB_TOKEN_SECRET`, accepted only for: `content.preflight`, `ops.list_enforcement_tests`, `ops.record_enforcement_tests`, `platform.release_preflight`, `platform.release_sync`, `platform.deploy_guard`, `platform.record_restore_drill` (§4.3) |
+| R-4 | 26, 17, 24, 25, 18 | Composite heartbeat job `platform.check_critical_schedules` (as `31` X-25) and a `graceSeconds` per critical schedule (replacing `heartbeatRef` for all but the dispatcher and pay day); update 26 §8 to §8.7's allocation; 17's, 24's and 25's "sends a Better Stack heartbeat" becomes "covered by H3"; 26 uses 18's job names (OBS-C3) |
+| R-5 | 26 | `platform.evaluate_slos` (hourly) writing an append-only `platform.slo_measurements` (slo_id, window_start, sli_value, target, met), and `GetOpsHealth` for A-01/A-29 and `/api/health/deep` (§8.5, §9.1) |
+| R-6 | 26, 23 | Include the release SBOM in the L-20 security pack (`01` §3.1) |
+| R-7 | 26 | Implement `34` §5.1's deletion replay log (one JSON line per deletion receipt, pseudonymous IDs only, R2 `pantheons-backups/deletion-replay/`, 13 months) and a replay command that restores and drills call before reopening (OBS-C7) |
+| R-8 | 26 | `platform.record_restore_drill` (CI token) storing a `job_runs` row for `platform.restore_drill`; H3 breaks when no successful drill in 35 days |
+| R-9 | 26 | Confirm `DeliverEvent` treats an unknown event ID as a no-op with a log line (needed after a restore, §10.4 item 5) |
+| R-10 | 17 | Honour kill switch `pay.payouts_enabled` in `SendPayRun` and `ExecutePayoutAttempt` (`PAY.PAYOUTS_PAUSED`); give `pay.prepare_deadline_check` the daily pay-day heartbeat semantics of H2 (§8.7) |
+| R-11 | 10, 11, 12, 13, 15, 26, 30 | Rename legacy test IDs to the canonical form (OBS-C1); 13 cites 17's test for L19 (OBS-C2) |
+| R-12 | `02` | Amend row 16 (flags, OBS-C4), row 19 and §4 (Doppler service tokens, OBS-C9), row 20 and §§4, 5, 7 (GitHub Free features and triggers, OBS-C8; pipeline per §5 here, OBS-C15), §4 (CI environment, staging hosts `staging-*.`, staging crons), and add §15's triggers |
+| R-13 | ADR-0002, `30`, `34` | Amend ADR-0002, `30` TB8/§3.4.13/§10.2 and `34` §5.1–5.2: backups run in GitHub Actions at 03:17 UTC, two-recipient encryption with a drill key, drills in a CI-local stack (OBS-C5, C6) |
+| R-14 | `00` §2 | Amend the module layout and import rule to the contracts package (OBS-C10), by ADR |
+| R-15 | 25 | Provide `ops.list_enforcement_tests` (read-only, CI token); store canonical test IDs; treat a registered test missing from a CI run as `error` (§7.2) |
+| R-16 | 32 | `32` §12.3's suites are adopted as `e2e.j1_…`–`e2e.j7_…` (§7.9) and Q-32-1's hand-off tests as `e2e.handoff_<nn>` (§7.5); each journey should name its seeded starting state so the suites run deterministically |
+| R-17 | 30 | The incident and breach runbook referenced by RB-05, RB-09, RB-13 and AL-17; confirm that §6.5's cross-tenant tests satisfy the tenant isolation policy |
+| R-18 | 23, 22 | Export the content and template lint rules as library functions so `pnpm copy:lint` runs them in CI without a database (23 preflight stays for consent, gate and metric keys) |
+| R-19 | 30 | Add to §4.5 the login role `backup_reader` (`BYPASSRLS`, select-only, Doppler `backup` only) and to §4.6 the Storage S3 access key used read-only by `backup.yml`; record that `migrator`'s password lives in Doppler `preview`/`prd`, not a GitHub environment (OBS-C8) |
+| R-20 | 34 | Replace job `platform.backup_database` in §5.1 with `backup.yml` (OBS-C5); keep the inventory, ages and replay rules, which §10 implements as written |
+
+### 17.2 Open questions
+
+| # | Question | Refs | Proposed answer | Blocks MVP? |
+|---|---|---|---|---|
+| Q-1 | Should 17 support an out-of-band payout (sent from a provider dashboard while our database is down) recorded afterwards, to honour "pays the same day" literally? | C5, D-28, OBS-C13 | No at MVP: integrity and duplicate risk outweigh it; the run is late and compensated automatically. Reword the promise | No (wording change needed before launch copy) |
+| Q-2 | Backups keep erased personal data until they age out (`34` §5.3: up to 13 months, disclosed on E-49, S-14 and L-20 from `platform.backup_monthly_copies`). Does Legal accept that period? | D-08, C15, `34` §5.3, ADR-0002 | Yes, with replay-on-restore (R-7); Legal may shorten the monthly copies, which is a parameter change, not a design change | Yes (privacy notice text, owned by `34`/23) |
+| Q-3 | L-25 offers lab P1 "24×7" with a 1-hour response (`24` §4.6) but MVP alerting is email, Slack and push to one founder | `24` §4.6, L-25, K1 | L-25 shows the out-of-hours P1 target as a parameter set to what can be met (for example "next 8 hours, best effort") until the responder licence trigger fires | Yes for lab-facing copy |
+| Q-4 | Does the founder accept a drill key (second `age` recipient in Doppler `backup`) so monthly drills run unattended? | ADR-0002, OBS-C6 | Yes; the readers of that config can already read the live database | No |
+| Q-5 | GitHub Pro now, or rely on workflow-enforced gates until a second human has write access? | OBS-C8 | Workflow gates now; Pro at the §15 trigger | No |
+| Q-6 | Items to verify in the ADR-0001 week-1 spike: Sentry SDK choice on OpenNext; Workers preview aliases; creating a `BYPASSRLS` role on Supabase; R2 bucket locks; Supabase CLI transaction handling for concurrent indexes; Better Stack heartbeat periods and mobile push on the free plan; GitHub Free private-repo feature list; `*.localhost` cookies per host | ADR-0001, §§3, 4, 8, 10 | Run them in the spike; record outcomes in ADR-0001 and here | Some (Sentry, backups) |
+
+---
+
+## 18. Proposed ADRs
+
+Numbers are provisional (ADR-0006 to ADR-0015 are reserved by `02` §11); the integrator assigns the final numbers.
+
+| Proposed ADR | Decision | Amends |
+|---|---|---|
+| Monorepo and module packages | pnpm workspaces + Turborepo; one package per bounded context; `@pantheons/contracts` as the only cross-module import; six-layer boundary enforcement (§2) | `00` §2 |
+| Test IDs as evidence | Canonical test-ID form, registry check, CI evidence posted to A-27, missing test = `error` (§7.2) | `25` §4.10 conventions |
+| Backups and drills | Nightly logical dumps and storage-object copies from GitHub Actions to R2, two-recipient `age`, bucket lock, monthly drill in an ephemeral local stack, receipts mirror (§10) | ADR-0002 |
+| Flags in Platform only | `platform.feature_flags` for all flags; PostHog for analytics only (§12) | `02` row 16 |
+| Monitoring allocation | Three uptime monitors, four heartbeats including the composite critical-schedules heartbeat, Sentry as second channel (§8.7) | `26` §8 |
+| Secrets delivery | Doppler service tokens per workflow and `wrangler secret bulk` at deploy; no config syncs (§4.3) | proposed ADR-0010 in `02` §11 |
+| Release process | Build once and promote; founder-dispatched production deploys with workflow-enforced gates; deploy guard around pay runs and Ledger freezes; two-phase release sync (§§5, 11) | `02` §5 |
+
+---
+
+## 19. Scaffold order
+
+The order in which to create the repository from this document. Each step ends green in CI before the next starts.
+
+| Step | Create | Done when |
+|---|---|---|
+| 1 | Root: `package.json` (`packageManager`), `pnpm-workspace.yaml`, `turbo.json`, `tsconfig.base.json`, `.node-version`, `.npmrc`, ESLint and Prettier configs, `lefthook.yml` (gitleaks pre-commit), `.gitleaks.toml`, PR template (§14) | `pnpm install && pnpm check` passes on an empty workspace |
+| 2 | `packages/kernel`, `packages/contracts`, `packages/db`, `packages/observability`, `packages/testing`, `packages/lexicon`, `packages/tooling/*` with unit tests for typed IDs, money and time (§7.4 properties included) | Property tests for money and typed IDs pass |
+| 3 | `tooling/arch` (dependency-cruiser config, manifest checks, test-ID registry), and a generator `pnpm gen:module <schema>` that creates `modules/<schema>` with `manifest.ts`, empty folders and a contracts namespace; generate all 17 | `arch:deps`, `arch:graph`, `test:ids` pass; a deliberate cross-module import fails |
+| 4 | `supabase/` init: `config.toml`; first migrations (`app.uuid_v7`, RLS helpers, `platform.forbid_mutation`, roles `writer_<schema>`, `app_system`, `app_retention`, `backup_reader`); `tests/database/000_setup.sql` and the catalogue tests (§6.4); `db:lint` | `pnpm test:db` passes and fails on a table without RLS |
+| 5 | `apps/web` (OpenNext, middleware host routing and `/__surface` chooser, `env.ts`, public-config script, health endpoints, Sentry init, error pages S-06/S-07) and `apps/jobs` (one cron calling relay and dispatcher stubs, queue consumer stubs, `/health`); `wrangler.jsonc` for production and preview | `pnpm preview:worker` serves `/api/health`; `wrangler deploy --dry-run` size check passes |
+| 6 | `.github/workflows`: `ci.yml`, `main.yml`, `deploy-production.yml`, `backup.yml`, `restore-drill.yml`, `weekly.yml`, `staging-reset.yml`; `dependabot.yml` | A PR runs `verify`; `main` deploys to staging |
+| 7 | Accounts and wiring per `02` §7 Phase 0; Doppler configs `dev`, `ci`, `preview`, `prd`, `backup` and service tokens; Better Stack monitors U1–U3 and H1–H4; Sentry projects and the cron and uptime monitors; Cloudflare Access on staging and previews | Heartbeats and monitors show green; a test alert reaches the founder |
+| 8 | `tooling/seed` (profiles `minimal`, `demo`, `e2e`, canaries) and `apps/e2e` (projects `smoke`, `js-off`, `a11y`, `privacy`) against the skeleton pages | e2e smoke passes on `main` |
+| 9 | First production backup and first drill, before the first real user's data exists | `restore-drill.yml` passes; H4 green |
+| 10 | Week-1 spike verifications (§17 Q-6) recorded in ADR-0001 and here | Each `[verify]` in this document resolved or carried as an open question |
+
+---
+
+## Change log
+
+| Date | Change |
+|---|---|
+| 8 Oct 2026 | First draft: repository and boundaries, local development, environments, CI/CD within free minutes, migrations and RLS tests, test strategy, observability, SLOs and alerts, backups and drills, releases, flags, runbooks, Definition of Done; 16 cross-module conflicts recorded; aligned with sibling drafts `30`, `31`, `32`, `34` |
