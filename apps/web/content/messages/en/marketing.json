@@ -50,6 +50,8 @@
   "component.mfooter.entity": "© {year} Pantheons AI",
   "component.mfooter.ledgerTitle": "The Open Ledger",
   "component.mfooter.ledgerLink": "What it will contain",
+  "component.mfooter.ledger.live": "Quarterly figures on who got work, for how long, for how much, and how account reviews ended. Every figure carries its definition, its date and its sample size.",
+  "component.mfooter.ledger.prelive": "No Open Ledger has been published yet, so no figure on this site is a measured result. The first edition will report what practitioners actually earned, how much work there was, and how account reviews ended.",
   "component.prelive.label": "Planned · not yet in force",
   "component.notOpen.title": "This form is not open yet",
   "component.notOpen.body": "Nothing you entered was sent or stored. We will open this form when the service behind it is running, and we will not ask you to fill it in twice.",
