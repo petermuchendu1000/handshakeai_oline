@@ -439,3 +439,275 @@ Unlabelled score scales; no dates or sample sizes; meaningless tint rotation; a 
 **Scores:** Clarity 3.5 · Credibility 3 · Conversion 2.5 · Visual craft 3.5 · Mobile 2.5
 
 ---
+
+## 14. Alignerr product page (lab-facing) — `labelbox.com/products/alignerr`
+
+**Purpose:** sell the Alignerr expert network **to labs** (this is the buyer-side twin of alignerr.com, which recruits experts). **Primary audience:** frontier-lab post-training and eval leads. **IA:** reachable from the homepage Alignerr card and footer (Company ▸ Alignerr). Notably **not** in the footer "Products" column, which lists only Recursion, Horizon and Terra.
+
+### Wireframe (desktop, as captured)
+1. Header.
+2. **Hero:** centred 3-line H1 "Real-world grounding signal, at the scale frontier AI demands." (about 64px light geometric, the largest headline on the site), a 4-line subhead ("…across 200+ knowledge domains, 40+ countries, 2.6M+ contributors…").
+3. **Hero visual:** a full-bleed **isometric "keyboard" of tilted tiles** in saturated green/orange/red/yellow/blue, each with a line icon (fx, </>, flask, scales, chart, people…) representing domains. A few tiles lift out of the plane as if being selected. It is the most saturated, playful graphic on labelbox.com, an intentional visual echo of the Alignerr consumer brand.
+4. **Then about 3.5 viewport-heights of blank blush** in the capture. All body sections failed to render (scroll-triggered reveal never fired in the headless capture), followed by a footer with **no logo mark** (another footer variant).
+
+### Intended content (from page text — not visible in capture)
+- Problem framing: "The most valuable training signal is the hardest to generate. Verifiable rewards tell models what's correct. They can't tell a model whether a legal argument is sound…"
+- 4 pillars: **Domain matching / Signal quality / Scale / Pipeline integration** (preference pairs, ranked trajectories, rubric-graded assessments).
+- **Stat block:** 2.6M+ contributors · **50K+ PhDs** · **200K+ Master's** · **85K+ licensed professionals** · 40+ countries · 75+ languages · 200+ professional domains.
+- **Domain grid (9):** AI & ML research, Quantitative finance, Cybersecurity, Life sciences & drug discovery, Software engineering, Legal & regulatory, Medicine & clinical practice, Mathematics & formal reasoning, Physics & advanced engineering. Each lists concrete expert job titles ("M&A attorneys, IP lawyers, securities counsel").
+- **Country flag row** (US, India, UK, Germany, Canada, France, Japan, Brazil, South Korea, Australia) plus "50 additional countries".
+- Trust: Credential verification / Continuous calibration / Deep filtering / Enterprise security (SOC 2 Type II, NDAs).
+- CTA: "Talk to us".
+
+### Issues
+- **Render-dependent page:** if JS animation fails (slow device, reduced motion, crawler), the buyer sees a hero and then nothing. This is the single most important page for our competitive set, and it is the most fragile.
+- **Inconsistent claims:** "40+ countries" in the hero and stats vs. "10 flagged countries + 50 additional countries" (= 60) in the geography block.
+- Copy slip: "Signal quality degrades before it reaches your pipeline — not after" (it means problems are *caught* before, but reads as the opposite).
+- No proof specific to Alignerr (no expert profiles, sample tasks, quality metrics such as inter-rater agreement, or turnaround times), only aggregate counts.
+- No link across to alignerr.com for experts, so a visiting expert has no path.
+
+### Patterns worth adopting (for our lab-facing page)
+- **Credential-mix stat block** (PhDs / Master's / licensed professionals). It is far more persuasive to labs than a single headcount. We should publish verified counts per credential and per domain.
+- **Domain cards listing real expert job titles**: it shows depth concretely.
+- The **domain-tile hero** is a good metaphor for routing tasks to specialists.
+
+### Avoid
+Scroll-reveal for core content; unreconciled numbers.
+
+**Scores:** Clarity 3.5 (copy) / 1.5 (as rendered) · Credibility 3 · Conversion 2 · Visual craft 3.5 · Mobile n/a
+
+---
+
+## 15. Horizon — `labelbox.com/products/horizon`
+
+**Capture failed** (desktop shows "upstream request failed" in black monospace on white; there is no mobile capture). The notes below are based on page text only.
+
+**Content structure (from text):** H1 "Environments for post-training, at scale" → "RL environments for the hardest problems in AI" (software-generated RL environments, calibrated reward signals, pass@k targets) → **WorldSim** (simulated GitLab, Jira, CRM, email and chat with realistic business data; hundreds of MCP tools) → "The reward signal problem, solved at scale" → **"Teaching models taste"** (a Robert Pirsig *Quality* reference; preference labels across agent trajectories) → 6 domain blocks (Autonomous AI research, Agent coding & SWE, Multimodal knowledge work, Voice with agentic tool use, Computer use, Cybersecurity) → reused Meta GIM case study with full PSR text → 3 case cards → "Experience the difference with Labelbox / Get started with high-quality RL data today / Contact us".
+
+**Observations:** this is the core lab product, yet its page reuses generic case studies and ends with a generic CTA. The "taste" framing is a strong, quotable idea for expert-preference work. The intermittent 5xx on a primary product URL is a reliability and credibility risk.
+
+**Scores (text only):** Clarity 3.5 · Credibility 3.5 · Conversion 2 · Visual craft n/a · Mobile n/a
+
+---
+
+## 16. Recursion — `labelbox.com/products/recursion`
+
+**Purpose:** flagship page for the new enterprise managed-agents product. **Audience:** engineering, ops and research leaders.
+
+### As captured (10 slices)
+Almost entirely **blank**: header, then about 3 screens of empty blush, then the use-case filter chips with an empty carousel area (scrubber and arrows visible, no cards), more blank, a **dark iPhone mock-up** of the "Agent Sessions" app (a grid of coloured squares in a dark UI, with Sessions / Agents / Settings tab bar) floating in a soft radial glow, more blank, a lone footnote "Other managed agents: the leading AI labs' agent platforms, based on their public documentation as of September 2026" (it implies a **competitor comparison table** that did not render), and a reduced footer.
+
+### Intended structure (from text)
+Hero "Managed AI agents for every team" with [Contact us] [Get started] → interactive 4-step story (01 The job / 02 The team / 03 The fleet / 04 Better every run) using a scripted incident (INC-4821 checkout errors; 8 agents, 4 models; "mitigated in 26 min"; integration counters for PagerDuty, Datadog, GitHub, LaunchDarkly, Stripe, Zendesk, Statuspage, Slack) → animated word-by-word headline "One goal in. A fleet of specialists out." → 4 capability cards (Works across your stack 100+, Runs on its own for days or weeks, Multi-agent by design, Every outcome graded) → a coordinator/specialist/grader diagram (ENG-2291 latency task → "Ship int8 with a 4 ms batch window: p95 −38%") → use-case carousel → mobile app → comparison vs. other labs' agent platforms → CTA.
+
+### Takeaways
+- Very ambitious **scripted-scenario storytelling** (real-looking incident IDs, timings, tool counters) is persuasive when it runs, and **invisible when it does not**.
+- The rubric-graded-outcome framing ("satisfied 5/5") is the same expert-rubric idea as Alignerr, turned into a product. It is useful vocabulary for us.
+- **Severe progressive-enhancement failure**: the content is not in the DOM until animated in, which hurts SEO, accessibility and reduced-motion users.
+
+**Scores:** Clarity 1.5 (as rendered) · Credibility 2.5 · Conversion 2 · Visual craft 3 (what rendered) · Mobile n/a
+
+---
+
+## 17. Terra — `labelbox.com/products/terra`
+
+**Purpose:** robotics / physical-AI data product. **Audience:** robotics foundation-model teams. This is the **best-executed product page** on the site.
+
+### Wireframe (desktop)
+1. **Header over a soft blue-to-blush gradient wash** (top-right), the only product page with an atmospheric gradient.
+2. Centred 2-line H1 "Robots learn from what people do. We turn it into training data at scale." plus a 3-line subhead.
+3. **Hero product visual — a coded "episode viewer":** a top bar ("Terra · episode ep-48211 · ego + 2 wrist + overhead · warehouse · 00:42", "QA passed"); a left panel with a grey mannequin wearing a head rig at a table (camera frustums drawn); a 2×2 grid of synchronized camera views (ego-head, wrist-L, wrist-R, overhead) with bounding boxes and labels; and a bottom **timeline** with action segments (reach / grasp / transport / place) and gripper-L/R state waveforms with a playhead at 00:26. It feels like a real tool.
+4. **4-up stat strip** between hairlines: 1PB+ produced as of January 2026 · 7 capture rig configurations · Up to 4 synced camera streams per episode · Pre-training → evals.
+5. **"WHY THIS IS HARD"**: H2 "Physical AI is blocked by data, not models" left, and a numbered list right (01 Scale, 02 Diversity, 03 Ground truth) separated by hairlines.
+6. **"WHAT SHIPS"** card: "One pipeline, pre-training to evals", 3 columns (Pre-training / Post-training / Evals) with rig-type pills (ego mono, ego stereo, teleop, trio + gripper, overhead…).
+7. **"CAPTURE RIGS"**: H2 "Seven ways to see a task" left; a **spec table** right (Rig / Cameras / Modality / Best for), 7 rows.
+8. **"HOW IT WORKS"** card: "An engine that knows what it has not seen yet", a 4-step numbered list (Ingest, Categorize, Validate, Steer), and a **coverage heat-grid** (environments × tasks, bars showing collected vs. target, dashed cells = below target).
+9. **"SAMPLE EPISODES"**: "Five episodes from the corpus", with 2 large + 3 small **dark video tiles** (play icon, pill label such as "BIMANUAL STATIONARY", caption "Stacking plates / Packing garments / Washing dishes / Groceries / Folding clothes"). **The posters did not load**: all tiles are flat black.
+10. **"INSIDE THE LAB"** card: an empty grey image or video placeholder left; "Dwarkesh visits the San Francisco robotics lab" plus copy right.
+11. **FAQ**: H2 "Questions robotics teams ask us" left (sticky-style column), a 5-item accordion right with the first item open ("Does Labelbox build robots? No…").
+12. CTA: "Tell us what your robots need to learn" plus [Talk to us], then footer.
+
+### Visual design
+Exemplary information design: eyebrow labels (WHY THIS IS HARD / WHAT SHIPS / CAPTURE RIGS / HOW IT WORKS / SAMPLE EPISODES / FAQ), alternating left-heading/right-content splits, real tables, and coded diagrams in a desaturated teal ramp. The type hierarchy is consistent.
+
+### Issues
+- Video posters and the Dwarkesh embed are blank (lazy media), so the "proof" section looks empty.
+- The coverage heat-grid has tiny 9px labels and a low-contrast teal ramp.
+- One primary CTA only, at the very bottom; there is no sticky or mid-page CTA after the rig table.
+
+### Patterns worth adopting
+- **Eyebrow-labelled section rhythm** that answers buyer questions in order: why hard → what ships → options (table) → how it works → samples → FAQ → CTA. Copy this exact narrative arc for our "Expert data for labs" page.
+- **Spec table for offering variants** (for us: Task types × Expert tier × Turnaround × Best for).
+- **Coverage grid "steering" visual** (for us: domain × task-type coverage of our expert pool, with dashed cells = recruiting now).
+- **Coded "episode viewer" hero** (for us: a coded "task viewer" showing prompt, expert rubric, scores and reviewer notes).
+
+**Scores:** Clarity 4.5 · Credibility 4 · Conversion 3 · Visual craft 4.5 · Mobile n/a
+
+---
+
+## 18. RL data: Environments and Rubrics — `labelbox.com/rl-data/environments`, `/rl-data/rubrics` (template-level)
+
+**Purpose:** solution landing pages for RL environments and rubric-based rewards. **Audience:** post-training researchers. **IA:** legacy solution pages, not in the current nav.
+
+### Wireframe (shared dark template)
+1. **Dark (#1C1B1A-ish) header and hero.** **The H1 is near-invisible:** "RL environments for faster, better learning" is rendered in very dark grey on near-black (about 1.3:1 contrast), and the Labelbox logo in the header is likewise dark-on-dark. On Rubrics, the **entire hero is blank** (H1 "Knowledge work rubrics for frontier RL" and the CTA did not render; only the empty dark band shows).
+2. Environments hero right: a floating UI collage (Agent "thinking…" ring → checklist of Environment constraints / Action exploration / Trajectory evaluation / Environment feedback with green bars → Reward card "+85" with stars → green "Reward-driven improvement" chip, plus a "Return path" connector).
+3. 50/50 split: a white card with a **radar chart** (Accuracy, Similarity, Efficiency, Adherence, Tool Balance, Precision; 3 overlaid series in lilac/blue/green) and copy "Supercharge your RL objectives" with a "Learn more" link.
+   - Rubrics equivalent: a "Rubric: Financial analysis" table mock (criteria rows with purple/blue score chips 5/5/3) overlaid by a "Rating" legend (5 Fully satisfied / 3 Partially / 1 Minimal / 0 Failed, coloured chips), on a dotted-pattern backdrop.
+4. "The Labelbox difference": a centred H2 and paragraph, and 3 dark cards with bright-green icon tiles and a glowing warm drop shadow (Real-time dashboards / Continuous scoring / Visibility). On Rubrics the cards read Fast SME onboarding and training / SME + Labelbox review team pairing / Real-time scoring and visibility.
+5. **A blank cream band** (a light section whose content failed to render) interrupts the dark page, a jarring light/dark flash.
+6. Dark domain cards: Agentic & tool-use / Code RL & judges / Code & software engineering, each with hairline-divided bullet lists. Rubrics has 5 square domain tiles (Finance DCF, Science & technical reasoning, Coding & constraint programming, Legal & long-horizon reasoning, General knowledge and LH tasks) whose icon areas are empty, and a summary line.
+7. Another empty dark band (a missing CTA), then a dark footer (the Rubrics footer is the reduced variant).
+
+### Issues
+- **Accessibility failures:** invisible H1 and logo (dark-on-dark); unrendered hero on Rubrics.
+- **Brand split:** a dark "legacy" theme with neon-green accents vs. the warm-light current brand. It reads as a different company.
+- Empty sections and icon slots; the "LH tasks" abbreviation is unexplained.
+- Dark cards with warm outer glow look muddy.
+
+### Patterns worth adopting
+- **Rubric table plus rating legend mock**. It is exactly how our expert-rubric product should be visualised for labs (criterion rows, 0/1/3/5 scale with colour chips).
+- **SME + reviewer pairing** as an explicit service model ("Experts define what matters, and [we] turn those signals into consistent, learnable scorecards").
+- Radar chart for multi-criteria quality (use sparingly, with labels).
+
+**Scores:** Clarity 2.5 · Credibility 2 · Conversion 2 · Visual craft 2 · Mobile n/a
+
+---
+
+## 19. Recorded demo — `labelbox.com/recorded-demo`
+
+**Wireframe:** a dark legacy template. The H1 "See Labelbox in action" is **near-invisible** (dark grey on near-black). An embedded 18:55 video ("Labelbox Demo", a navy poster with a glowing icosahedron and holographic UI) is flanked by two **floating blue 3D blob shapes** that bleed off the edges. Under it, a description paragraph is **also near-invisible** (about 1.2:1 contrast), then the reduced dark footer.
+
+**Mobile:** the video player shows **"Player error — The player is having trouble… [Send Error Log] [Reload Player]"** in bright cyan vendor buttons. The H1 and body text are near-invisible as on desktop.
+
+**Issues:** it describes the **old labeling-platform product** ("converting raw data into structured labeled data…"), which contradicts the current positioning. It has no CTA after the video, no chapters and no transcript. Contrast fails WCAG badly. The broken player on mobile makes it a dead end.
+
+**Scores:** Clarity 2 · Credibility 1.5 · Conversion 1 · Visual craft 1.5 · Mobile 1
+
+---
+
+## 20. Contact sales — `labelbox.com/sales`
+
+**Purpose:** primary lead-capture form. **Audience:** all buyers (and, inadvertently, experts).
+
+### Wireframe (desktop)
+- **50/50 split, no global nav or footer** (a focused conversion page). **Left (blush):** centred logo, H1 "Contact us", and a bordered value card "The RL data engine for AI teams" with 3 icon columns (teal rounded-square icons): Build datasets for AI training and fine-tuning / Connect your existing data pipelines / Scale expert feedback on demand. A **perspective grid floor** in pale teal lines at the bottom-left (a "lab floor" motif).
+- **Right (off-white):** a stacked form: Work email (focused, with a teal double ring), First name, Last name, Company name, Project type (select), Project budget (select), a multi-line "Tell us about your data and use case…", then **toggle "Are you an Alignerr or looking to become one?"**, consent text with 4 policy links, and a [Submit] teal button.
+- There are no labels above fields (placeholders only) and no expected-response-time or calendar booking, although the meta description says "instantly schedule a meeting".
+
+### Mobile (4 slices)
+Stacks the value card (with 3 columns collapsed into a 2+1 grid with awkward wrapping: "Build / datasets for / AI training / and fine-tuning"), then the grid floor, then the form. The form starts about 2.5 screens down. Large touch targets; the Submit button is not full-width.
+
+### Issues
+- **Placeholder-only labels** disappear on input (an a11y and usability problem).
+- The value card still says "RL data engine" and does not mention Recursion, which is the header CTA product. A Recursion lead lands on an RL-data form.
+- **The "Are you an Alignerr?" toggle on the sales form** is a telling admission that experts land here by mistake. Better IA would route them before the form.
+- Budget select up front adds friction for early-stage leads.
+- The raw text shows a "Thank You" state baked into the page.
+
+### Patterns worth adopting
+- **Nav-less split contact page** with a value reminder on the left.
+- **Audience-routing question inside the form**, but done better: put "I'm an expert looking for work → go to [expert site]" as a first-step fork, not a toggle at the bottom.
+
+**Scores:** Clarity 3.5 · Credibility 3 · Conversion 3.5 · Visual craft 3.5 · Mobile 3
+
+---
+
+# Site-level synthesis
+
+## IA / sitemap (as observed)
+
+```
+labelbox.com
+├── Header: [Products ▾] [Resources ▾] [Company ▾]   [Try Recursion | ▾]  (split button)
+├── / (Home) ── segmented fork: For Enterprises (Recursion) | For Frontier AI (Horizon)
+├── Products
+│   ├── /products/recursion        Recursion Managed Agents (enterprise)
+│   ├── /products/horizon          RL environments & evals (labs)   [5xx at capture]
+│   ├── /products/terra            Robotics / physical-AI data (labs)
+│   └── /products/alignerr         Expert network, lab-facing      [not in footer "Products"]
+├── Solutions (legacy, dark theme, not in nav)
+│   ├── /rl-data/environments
+│   └── /rl-data/rubrics
+├── Resources
+│   ├── /blog                      (11 pages; categories: Applied research, Releases, Announcements, Use cases, Engineering)
+│   ├── /guides                    (legacy, 10 pages)            [not in footer]
+│   ├── /customers                 (= "Case Studies", ~40 stories)
+│   ├── /leaderboards              (10 benchmark boards)
+│   ├── /ai-glossary               (~100 terms)                  [not in footer]
+│   ├── /recorded-demo             (legacy video)                [not in footer]
+│   ├── Documentation / Product tours / Support / Lbx Research   (external or other subdomains)
+├── Company
+│   ├── /company/about
+│   ├── /company/careers ── /company/jobs
+│   ├── /company/press             ("Newsroom")
+│   ├── /company/security          ("Privacy & Security")
+│   ├── Brand kit / Community / Alignerr (→ alignerr.com) / Prism / "For Dwarkesh listeners"
+├── /sales                         nav-less contact form (with "Are you an Alignerr?" toggle)
+├── /education                     academic license form (orphan)
+└── /generate                      internal image-generation tool (publicly reachable)
+```
+
+**IA observations:** Labelbox is mid-pivot. The **current IA** (warm light theme, Recursion/Horizon/Terra) sits on top of **two older layers**: a dark-theme RL-data/demo layer and a legacy "labeling platform" content layer (guides, glossary, education, demo). These layers are still indexed and reachable, and they contradict the homepage. **Alignerr is both a product and a separate brand.** Its lab-facing page is hidden from the Products footer column and listed under "Company" instead, so the network that supplies "2.6M+ experts" is IA-orphaned on the parent site.
+
+## Design-system summary (inferred; no computed tokens captured)
+
+| Token | Observation |
+|---|---|
+| **Display type** | Geometric sans (Futura-like), light/regular, tight leading. H1 about 52–64px (960 render), H2 about 40–56px, card H3 about 18–24px. Used for headings, card titles and big numerals. **Falls back to Arial on several desktop pages** (Careers, Education, Leaderboards). |
+| **Body type** | Humanist grotesque (IBM Plex Sans-like), 15–18px, line-height about 1.6, warm grey (about #6B6460). |
+| **Eyebrows** | 10–11px uppercase, +10–15% tracking, grey or teal ("WHY THIS IS HARD", "PROBLEM"). |
+| **Ground** | Warm blush/oat (about #F2ECE8); cards off-white (about #F7F4EF / #FBFAF6); hairlines in sage-grey (about #D9DED8). |
+| **Action colour** | Petrol teal (about #2F6E7B) for primary buttons and text links; white text; 6–8px radius; ghost buttons with a 1px teal-grey border. |
+| **Accent tints** | Sage (#EEF2EC), blush (#F6E9E3), sand (#F5EEDD), lilac (#F1ECF4), pale blue (#E6F0F0) for product, research and leaderboard cards. |
+| **Data colours** | Pink, teal, orange, lilac, mustard squares (fleet grid); desaturated teal ramp for heat-grids; taupe bars on leaderboards. |
+| **Legacy dark theme** | #1C1B1A ground, neon-green (#3DDC84-ish) icon tiles, glow shadows, blue 3D blobs. |
+| **Shape** | Cards 12–20px radius, 1px border, almost no shadow; pills fully rounded; segmented control is a 40px-radius capsule. |
+| **Imagery** | (1) Coded live UI diagrams; (2) generative topographic gradient art for blog and case thumbnails; (3) sparse office photography (careers only); (4) one flat illustration (Golden Gate); (5) legacy AI-generated thumbnails on guides. |
+| **Motion** | Autoplay demos with pause control, carousels with scrubbers, scroll-reveal sections (frequently fail), word-by-word headline animation. |
+| **Grid** | About 1100–1200px container, 12-col; common splits 25/75 (index pages with left rail), 40/60 (featured case), 50/50 (forms, trust). |
+| **Footer** | Three variants: full 4-column (Products with descriptors / Resources / Company / Follow), reduced (logo plus social plus legal), and dark. |
+
+## The 10 best patterns (to adopt)
+
+1. **Audience fork as a hero control.** A pill segmented switch ("FOR ENTERPRISES / Recursion" vs "FOR FRONTIER AI / Horizon") makes audience choice tactile and instantly re-themes the demo below. **For us:** "For AI labs | For experts" at the top of the homepage, swapping the demo panel (lab: task/rubric viewer; expert: earnings/task feed).
+2. **Coded product diagrams instead of screenshots** (fleet grid, Terra episode viewer, rubric table with rating legend, coverage heat-grid). They are crisp, themable, and feel like a real system. Always ship a static SSR fallback.
+3. **Terra's buyer-question narrative arc**: WHY THIS IS HARD → WHAT SHIPS → OPTIONS (spec table) → HOW IT WORKS (numbered steps plus diagram) → SAMPLES → FAQ → CTA, each with an eyebrow label. Use it verbatim as the template for our lab-facing service pages.
+4. **Credential-mix stat block** (2.6M contributors / 50K PhDs / 200K Master's / 85K licensed pros / 75 languages / 200 domains). It is more persuasive than one big number. Publish verified, reconciled figures.
+5. **PROBLEM / SOLUTION / RESULT case excerpts** with hard numbers (820 expert-authored problems, 229 multimodal, 22 models benchmarked) and **outcome-titled case cards** with a logo or an industry-pill fallback for NDA clients.
+6. **Top-5 leaderboard card** (crown for #1, right-aligned score, bar, "View full report"). Reuse it for public model-weakness reports or an expert "top contributors by domain" board, with the scale, n and date labelled.
+7. **Rubric visualisation** (criteria rows × 0/1/3/5 score chips plus a colour legend). It is the clearest way to show labs what "expert judgment as training signal" means.
+8. **5-up fact strip plus chapters timeline on About** (founded / HQ / raised / profitable / market share; 01–03 chapters with the current one highlighted).
+9. **Compact trust strip**: a one-line security promise plus compliance pills plus a "Security at …" link, and a data-plane/control-plane diagram on the trust page.
+10. **Generative on-brand thumbnail system** (topographic art from one palette, generated per post or case). It makes 40+ cards cohesive at zero photo cost. Keep the generator private.
+
+## The 10 worst problems (to avoid)
+
+1. **Core content depends on scroll-reveal JS and renders blank** (Alignerr product page about 3.5 screens empty, Recursion about 8 screens empty, homepage mobile diagram about 2.5 screens empty, RL Rubrics hero blank). This hurts crawlers, reduced-motion users and slow devices.
+2. **Brand and positioning split across three eras**: warm-light agent company vs. dark-neon RL-data pages vs. legacy "AI data factory / labeling platform" pages (education, demo, guides, glossary). All are live and indexed.
+3. **The expert network is IA-orphaned**: Alignerr (the source of the 2.6M experts) is absent from the Products footer, About chapters and nav. It appears only as one link-less homepage card and a fragile product page. Experts arriving on labelbox.com end up at a sales-form toggle.
+4. **Contrast and accessibility failures**: near-invisible H1s and body copy on dark pages (about 1.2–1.3:1), dark logo on a dark header, placeholder-only form labels, about 11px grey eyebrows, low-contrast leaderboard bars.
+5. **Broken media and images**: empty logo tiles in the marquee, blank case-study images on mobile, broken logo alt text ("logo", "labe logo"), broken blog/guide thumbnails showing alt text, black video posters, a mobile video "Player error".
+6. **Webfont fallback to Arial** on several desktop pages (Careers, Education, Leaderboards), visibly off-brand.
+7. **Inconsistent or incorrect claims**: 40+ vs. ~60 countries; ISO 27001 cited but not badged; HIPAA shown on security but not on the homepage strip; "Transformers: a procedure that modifies a dataset"; leaderboards mixing 0–100 and Elo scales with stale models and no dates.
+8. **Generic, mismatched CTAs**: "Try Labelbox today / Contact us" on glossary, blog, guides and customers; the header pushes "Try Recursion" sitewide (including on the Terra and Alignerr pages); there is no hero CTA on the homepage; the leaderboard ask is a mailto only.
+9. **Mobile neglect**: filters dropped on blog and customers, a cropped hero demo, no gutters on some CTAs, 15–27-screen pages with no jump links, a 3-screen uncollapsed footer, a failed Guides response ("upstream request failed").
+10. **Template drift and exposed internals**: three footer variants, inconsistent card button alignment, a public internal `/generate` tool with an overlapping-label bug, a stray "For Dwarkesh listeners" footer link, and intermittent 5xx on a primary product URL (Horizon).
+
+## What this means for our platform (design implications)
+
+- **Win on clarity where Labelbox is muddled:** one brand, two clearly forked audiences (labs and experts), each with its own nav CTA, and no legacy layers.
+- **Match Labelbox's best craft** (coded diagrams, eyebrow-led narrative, rubric visuals, credential stats) but **ship it server-rendered with static fallbacks**, and test every page at mobile width and with JS/motion disabled.
+- **Give experts first-class status** on the lab-facing site (expert profiles, domain depth, quality metrics), which turns Labelbox's IA gap into our differentiator.
+- **Reconcile every number** across pages from a single source of truth (one stats JSON feeding all pages).
+
+## Overall scores (labelbox.com)
+
+| Dimension | Score | Rationale |
+|---|---|---|
+| Clarity | **3.0** | Excellent copy on new pages, but a two-business homepage, legacy layers, and blank renders confuse the story. |
+| Credibility | **3.5** | Strong logos, funding, research, leaderboards and compliance, undercut by broken media, inconsistent numbers and stale pages. |
+| Conversion design | **2.5** | Strong dual closing CTAs on home, but no hero CTA, generic CTAs elsewhere, a mailto-only leaderboard ask, and a sales form with placeholder labels. |
+| Visual craft | **3.5** | Best-in-set typography and diagrams on Home, Terra and About; dragged down by font fallbacks, dark-theme legacy and empty sections. |
+| Mobile | **2.0** | Readable type and the segmented control survive, but blank diagrams, missing filters, cropped demos, broken images and very long pages. |
+| **Overall** | **2.9 / 5** | A beautifully designed new system that is unevenly deployed and fragile in rendering. |

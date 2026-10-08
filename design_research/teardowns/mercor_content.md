@@ -190,3 +190,70 @@ Global chrome on every page in this set (described once here, then referenced):
 **Scores**: Clarity 4 · Credibility 4 · Conversion 1 · Visual craft 4 · Mobile n/a
 
 ---
+
+## 8. Resource Center index: `/resources` (desktop 3 slices, mobile 17 slices)
+
+**Purpose / audience / IA**: An SEO content library (about 70 articles across two tracks: **APEX** for enterprise and labs, **Experts** for contractors) plus Stories. It is linked from the footer under Experts > Resources (despite being half enterprise content). There is no breadcrumb on the index.
+
+**Wireframe (desktop)**
+1. Title row: "Resource Center" H1 (about 40px) on the left and an indigo **"Get in touch"** button on the right (a sales CTA on an index that also serves experts).
+2. **Featured split**: on the left (about 55%), a large abstract **indigo bar-gradient illustration** (vertical bars fading to white, like a stylised leaderboard), then the category tag (indigo, 12px) + "11 mins read" (grey), H2 "How to collect training data for AI models" (about 30px) and a grey 3-line dek. On the right, a stacked list of 3 text items (tag + read time, H3 about 20px, 6-line grey dek), with no dividers.
+3. **"Latest Expert resources"** H2 with "View Expert resources" (indigo, no arrow) on the right, then a 3x2 grid of bordered text cards (tag + read time / title about 20px / 4-6 line grey dek).
+4. **"Latest APEX resources"**: the same 3x2 grid.
+5. **"Stories"**: 3 video-still portrait cards plus "View all stories ->" (the same module as on the blog).
+6. Footer.
+
+**Visual design**: Clean and editorial. Indigo category tags are the only colour on the cards. Title type is regular weight at about 20px, so it reads calmly. The dek text is #6B7280 at 13px, which is low contrast and long.
+
+**Mobile**: Works correctly (unlike the blog). The H1 is about 44px, the CTA is a full-size indigo button, the featured image is full-bleed in the gutter, and the cards stack with generous padding. Very long: about 17 screens with no "jump to section", and every dek is shown in full (6-8 lines each on mobile).
+
+**Issues**: The two audiences are mixed on one index with a single sales CTA. Expert visitors get no "Find work" CTA here. There is no search, which is a real gap for a 70-article library. "View Expert resources" has no arrow while "View all stories ->" does (inconsistent). The decks are too long for cards.
+**Adopt**: Dual-track shelves ("for experts" / "for AI teams") on one index; category tag + read-time meta; abstract on-brand generated illustrations as a scalable thumbnail system (no stock photos).
+**Avoid**: One-size CTA for two audiences; no search; overlong card decks.
+
+**Scores**: Clarity 3 · Credibility 3 · Conversion 2 · Visual craft 4 · Mobile 3
+
+---
+
+## 9. Resource category/hub template: `/resources/apex` (APEX Resources) and `/resources/experts/career-exploration` (desktop 2 + 2 slices)
+
+**Wireframe**: A breadcrumb (Home > APEX Resources, or Home > Expert Resources > Career Exploration). An H1 (about 40px, wraps to 2 lines for "APEX Resources") **inline with a text-tab filter row** (All / Agents / Benchmarks / Evaluation Concepts / Future of work / Industry / Models / **Newsletters** wrapping to a second line). The APEX hub has a right-aligned "Get in touch" button; the Experts hub has none. Then a featured split (large image + 3 stacked list items), then a "Latest resources" 3-column card grid (APEX) or 2 orphan cards on a 3-column grid (Career Exploration has only 6 articles, leaving the right third empty).
+- Featured imagery differs by track: APEX uses a **Mercor wordmark on a pale lavender field** (a placeholder-like default thumbnail). Experts uses an **isometric lavender 3D illustration** (bar chart + pie on a platform), friendlier and more "career" in tone.
+**Issues**: The filter row wraps awkwardly beside the H1. The default "MERCOR" logo thumbnail is used as the hero of the featured article (it looks unfinished). The Experts hub has **no recruiting CTA** at the category level. Sparse categories create grid holes. The category tabs are plain text with only a colour change for the active state (weak affordance).
+**Adopt**: Track-specific illustration styles (enterprise = abstract data gradients; experts = friendly isometric objects); category tabs plus a breadcrumb for two-level taxonomy.
+**Avoid**: A logo as the featured image; inline wrapping tab rows; unbalanced grids.
+
+**Scores**: Clarity 3 · Credibility 3 · Conversion 2 · Visual craft 3 · Mobile n/a
+
+---
+
+## 10. Resource article template (SEO guide): `/resources/apex/ai-performance-metrics`, `/resources/apex/best-ai-models-for-management-consulting`, `/resources/apex/how-to-test-ai-models`, `/resources/apex/what-are-llm-benchmarks`, `/resources/apex/will-ai-replace-software-engineers`, `/resources/experts/new-artificial-intelligence-job-opportunities` (desktop 7 / 6 / 7 / 10 / 8 / 7 slices)
+
+**Purpose / audience**: Long-form, search-intent articles (8-28 min reads), each with a question-shaped H2 structure for featured snippets and AI-answer extraction. APEX-track articles target enterprise evaluators and convert to "Build an eval" / "Get in touch". Expert-track articles target job seekers and convert to "Sign up now" / "apply to train AI on Mercor".
+
+**Wireframe (3-column docs layout, about 1100px container)**
+1. A 4-level breadcrumb (Home > APEX Resources > Evaluation Concepts > Article).
+2. **Header in the right two-thirds**: H1 (about 44px, near-black #111827, 2-3 lines), a hairline, then "Updated On: Oct 7, 2026" on the left (a freshness signal; no author) and "Share:" with LinkedIn / X / Facebook glyphs on the right.
+3. **Left sidebar (about 170px)**: an **accordion tree of every category** (Agents / Benchmarks / Evaluation Concepts / Future of work / Industry / Models). The current category is expanded, listing all sibling articles (13 links for Evaluation Concepts) with the current one not highlighted. Below that sits a **lavender promo card**: "APEX Benchmarks — Find out how well frontier AI models perform... [Learn more]" for APEX articles, or "**Join Mercor today** — apply now and help build the future of AI [Sign up now]" for expert articles. **The sidebar is not sticky**, so after the first screen the left third is blank for 6-9 screens.
+4. **Hero image** (about 520x290, 8px radius): an abstract indigo gradient (bars, rising staircase, diamond tiles), a Mercor wordmark placeholder ("Best AI models" articles), or an isometric illustration (experts).
+5. **Table of Contents card** (bordered, a grey pill tab "Table of Contents"). On the "Best AI models..." variant it is a **2-tab switcher: "Key Takeaways" (default, bulleted summary) / "Table of Contents"**, which is an excellent TL;DR pattern.
+6. **Body**: about 520px column at 15px/28px. Question-form H2s (about 20px), H3 subheads, bold-lead bullet lists ("**Verify** how well..."), and numbered "N simple steps" lists. **Bordered HTML tables** are used heavily (metric / what it shows / when it misleads; role x exposed tasks x durable responsibilities x near-term impact x preparation priority; benchmark taxonomy; top-10 leaderboard table with Rank / Agent / Mean Score). Outbound citations go to NIST, OWASP, Stack Overflow, DORA, METR, BLS, Stanford HELM, WEF and Hugging Face, plus internal links to APEX leaderboards, "View full leaderboard (Loop, Pass@1) ->" deep links and job listings ("Explore: Legal Expert - Transactional / Corporate | Radiology Expert | Hedge Fund Expert..." on the experts article, a strong content-to-job bridge).
+7. **End-of-article CTA card** (lavender-50 fill, 8px radius): H3 plus a 2-line grey description and an indigo button. Labels vary: "Explore enterprise evals", "Get In Touch" (title case, inconsistent), "Build an eval with Mercor", "Build your engineering eval". Some articles also have a mid-article "Get the full dataset — For teams that need more [Get in touch]".
+8. **FAQ accordion** (5-7 questions, first open), on most APEX articles. One page shows a stray "." artefact below the FAQ.
+9. **"Related articles"**: 3 cards (tag + read time, title, dek).
+10. Footer. On the experts article the "Your Privacy Choices" toggle icon is missing, a small inconsistency.
+
+**Visual design**: Documentation-site calm. Inter only, black body text (good contrast), indigo links, and lavender (#EEF0FB-ish) callout fills. Generous whitespace. Tables use 1px #E5E7EB borders and 13-14px text, which works but is plain (no zebra striping, no sticky headers, no numeric alignment).
+
+**Data/credibility issues**
+- The Management-consulting article's Key Takeaways say Opus 5.5 "leads at 84.7%", then a later bullet says "the top agent scores 84.2% Mean Score", which **contradicts itself**. The leaderboard table header reads "Mean Score (ReAct)" while the caption says "Loop harness".
+- Leaderboard data is **duplicated as static text** (tables and numbered lists) and drifts from the live leaderboards (rankings "as of June 2026" in the dek vs "Updated Sep 23").
+- There is no author or reviewer on any guide (only "Updated On"), which is weak E-E-A-T compared with the blog's named authors.
+- The experts "New jobs" article is a generic listicle. "Explore:" job links are the only Mercor-specific value, and the final CTA is a plain sentence with two inline links (no card), weaker than the sidebar.
+
+**Adopt**: (a) **Key Takeaways / TOC tab switcher** at the top of long guides. (b) Question-form H2s mirrored in an FAQ block (snippet and AI-overview friendly). (c) Comparison tables as the core content unit. (d) Inline "Explore: [role] | [role] @ Mercor" job links inside career content: we should render these as live job chips with pay ranges. (e) Track-specific sidebar promo (experts: "Join"; buyers: "Learn more"). (f) Visible "Updated On" date.
+**Avoid**: A non-sticky sidebar (make the TOC sticky with scroll-spy instead); static copies of live data; contradictory numbers; anonymous guides; inconsistent CTA casing.
+
+**Scores**: Clarity 4 · Credibility 3 · Conversion 3 · Visual craft 4 · Mobile n/a
+
+---

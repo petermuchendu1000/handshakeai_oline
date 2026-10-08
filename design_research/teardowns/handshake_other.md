@@ -272,3 +272,83 @@ Samples: create-custom-images-and-videos-with-ai (with Google), how-evals-improv
 **Scores:** Clarity 4 · Credibility 3 · Conversion 3 (press goal) · Visual craft 4 · Mobile 3
 
 ---
+
+## 12. Research hub (AI) — `/research/ai` (desktop)
+
+**Purpose / audience / IA:** Primary-nav "Research" destination; positions Handshake AI as a research lab to frontier-lab buyers, researchers and expert recruits. Category rail: AI / Economic / Benchmarks.
+
+**Visual switch:** The entire Research section is **dark mode** (#14151C page, white text, lime #D4F85A accent) — the global header inverts (lime italic wordmark, white nav, outlined "Log in", lime-filled "Sign up"). This is a deliberate "lab" register distinct from the white career-network site.
+
+**Wireframe (2 slices):**
+1. Header (dark).
+2. Hero: giant white condensed "RESEARCH" (~110px) with tiny grey "AI" tag superscript; subtitle 18px "Handshake's expert take on the AI economy"; full-width hairline.
+3. Featured post (7/5 split): left = rich **figure card** reproducing an agent trace (dark grey panels: "STEP 143 — The agent proves its implementation is wrong" with blue left rule, arrow, "STEP 166 — The agent decides by predicting the grader" with yellow rule, Option A/D highlighted in yellow, italic caption); right = "AI" tag, title 28px, grey 13px abstract, authors, date.
+4. "Latest research": left sticky category pills (active = dark grey fill); right list rows separated by hairlines: title 20px + abstract 13px grey (left 60%), tag chips (AI, AI training, Human expertise, Training data) centre, authors stacked + date right. 4 entries (Sep 2026, May 2026, Jan 2026, Dec 2025).
+5. Footer (dark teal, joins seamlessly).
+
+**Issues:** Only 4 posts — thin; no search/filter beyond 3 categories; category labels "AI" tag on every item is redundant; abstract grey (#9CA3AF on #14151C) is ok (~7:1) but 13px is small.
+
+**Adopt:** Featured figure-as-hero (show the actual artefact — an agent trace/rubric — instead of stock art); arXiv-style list rows with authors and dates; dark "lab" theme for research to separate audiences while sharing type and components.
+
+**Scores:** Clarity 4 · Credibility 5 · Conversion 2 · Visual craft 5 · Mobile n/a
+
+---
+
+## 13. Research article template — `/research/ai/<slug>` (2 samples: deepswe-reward-hacking, gandalf-the-grader)
+
+**Wireframe:** Dark page. Left sticky **table of contents** (13px, active section highlighted with dark-grey pill) + share icon row (link, Facebook, X, LinkedIn as small outlined squares). Centre column (~460px measure, 15px/1.6 grey-white body): date centred, H1 regular-weight Noi Grotesk 36px centred (not the condensed display face — reads as academic), dek, then a hero figure breaking wider than the column (~620px): DeepSWE = annotated agent-trace card; Gandalf = **white** matplotlib-style Pareto scatter "Gandalf is a Pareto-optimal verifier…" (F1 vs cost, log scale, annotations "Cheapest Gandalf F1 0.633", "Strongest non-Gandalf baseline F1 0.604").
+Body furniture: "TL;DR" bullet block with bold lead-ins; lime-highlighted inline links/terms (DeepSWE, Gandalf, BankerToolBench); monospace inline code (task IDs like `katex-multicolumn-array-spans__rbqnjPj`); **native `<details>` disclosure rows** ("▸ GPT-5.6 Sol optimizes error messages for hidden tests", "▸ Claude Opus 5 makes the gzip small…") — each failure example per model is collapsible, letting a long audit stay scannable; numbered H2 sections; white-background figures (Gemini 3 family vs GPT-5.4 family cost-vs-F1 panels; OpenClaw chart) with "Figure N." captions; a 5-step "Gandalf in Action" pipeline figure (Locate → Read footnote → Fetch source → Compare → Verdict "MET" with evidence trail); "Get started" with GitHub and Hugging Face links in lime; Tags; **author card** grid (avatar, name, title e.g. "Member of Technical Staff", "Director, AI Research"); "Keep reading" 3-column row; footer.
+
+**Credibility mechanics:** Named researchers with titles, open-sourced code and datasets, inter-annotator agreement (89.5%), sample sizes (3,204 expert-graded judgments), confidence framing, explicit limitations ("Gandalf's advantage is specific to semi-verifiable tasks…"). Model-by-model call-outs name competitors' models directly.
+
+**Issues:** Figures switch between dark cards and white matplotlib PNGs (visual jolt in dark mode; white plots glare); chart text is small and image-based (not accessible); TOC truncates long headings; no estimated read time; no citation block here (unlike the blog essay which had BibTeX).
+
+**Adopt:** Sticky TOC + collapsible per-example evidence rows + TL;DR + author cards + "Get started" with code/data links. For our platform's research/quality pages, use this exact pattern to prove **expert judgement quality** (IAA %, number of expert labels, rubric examples).
+**Avoid:** Mixing light raster charts into dark pages — theme charts natively.
+
+**Scores:** Clarity 4 · Credibility 5 · Conversion 2 · Visual craft 4 · Mobile n/a
+
+---
+
+## 14. Benchmarks hub — `/research/benchmarks` (desktop) — "ATLAS"
+
+**Wireframe:** Dark. Hero: white condensed "ATLAS" + "Benchmarks" chip; 20px grey statement "Most AI benchmarks test general capability. ATLAS tests whether AI can actually do the job. Profession by profession, role by role." Then a stack of benchmark rows (hairline-separated), each a 5/7 split: left = name (24px: ATLAS-Education, ATLAS - Visual Life Sciences (VIALS), ATLAS - Investment Banking (BankerToolBench), ATLAS - Child Safety (CAREBench)), 2–4-line description, three **lime pill buttons "Paper / Dataset / Code"**, "Read more →" at bottom; right = mini **leaderboard card** (dark grey #23252E, 24px radius) with model logo + name, gradient bar (lime→cyan) with CI whisker and value, optional Pass@1/Pass@3 columns. Then "Related blogs" (1 card: ATLAS-Finance with pipeline thumbnail), footer.
+
+**Issues:** Naming inconsistency ("ATLAS-Education" vs "ATLAS - Visual Life Sciences (VIALS)" spacing/format). VIALS card is a **static screenshot** of a chart (tiny unreadable text, no card frame) unlike the native cards. ATLAS-Education mini-chart plots **cost per point** but has no axis/legend on the hub, so it reads as "all models score ~0 vs human tutor" — misleading out of context. Only 4 benchmarks + 1 related post; ATLAS-Finance itself isn't listed as a row.
+
+**Adopt:** The benchmark-row pattern (claim + Paper/Dataset/Code + inline mini-leaderboard) is the single most transferable component for an expert-data company: it converts expert work into visible, citable proof. Model logos + CI whiskers signal rigour.
+**Avoid:** Unlabelled mini-charts; screenshot charts mixed with native ones.
+
+**Scores:** Clarity 4 · Credibility 5 · Conversion 3 · Visual craft 4 · Mobile n/a
+
+---
+
+## 15. Benchmark detail template — `/research/benchmarks/<bench>` (3 samples: bankertool-bench, carebench, studentbench)
+
+**Wireframe:** Dark. "← Back" top-left; centred "ATLAS" chip; centred H1 36px regular; 1–2-line dek. Then 6/6 split (BTB, CARE): left = question-style H2 ("Can AI produce deliverables that are client-ready in a high-stakes, labor-intensive domain?"), 4–5 paragraphs naming expert contributors ("collaborated with 502 investment bankers from … Bank of America, Centerview, Citi, Evercore, Goldman Sachs, JPMorgan, Lazard, Moelis, Morgan Stanley, PJT, and UBS"; "response annotations from parents and clinicians"), bolded key numbers ("100+ rubric criteria", "multi-file deliverables"), Paper/Dataset/Code lime pills; right = leaderboard card (BTB: 9 models with Pass@1/Pass@3 and mean rubric score with CI; CAREBench: failure rate ± CI for 5 models, lower = better) and for CAREBench, **chat-bubble example cards** (grey "Prompt" bubble right-aligned with user icon, lime "LLM Response" bubble showing a harmful completion). "Follow us" X/LinkedIn; footer.
+**StudentBench** is long-form single column: abstract with p-values, "Explore key results" anchor list (→ arrows), then five full-width chart cards: cost-per-learning-point bars with USD/point, cost multiple and learning gain columns and green checkmarks for equivalence-passing models; line chart of domain gains (AI pooled / Human tutor / No tutor / Highest AI per topic) with model-logo annotations at peaks; three dot-and-whisker leaderboards (Lesson planning, Practice design — Bradley-Terry scores; Conversational pedagogy) with model logos; captions explain methodology ("9,577 pairwise ratings across 381 pre-tests").
+
+**Issues:** BTB/CARE pages are short with no methodology section, no date, no version; dot-whisker charts lack axis titles (what is −1.5…1.5?); CAREBench shows real harmful model outputs inline without content warning; "Back" goes to unclear parent; no author list on benchmark pages (unlike research articles).
+
+**Adopt:** Naming the **expert pool and their institutions** next to the leaderboard — the most powerful trust device seen across Handshake for an expert-network business. Pass@1/Pass@3 dual columns; CI whiskers; example prompt/response bubbles to make abstract risk concrete; checkmark for statistical equivalence.
+**Avoid:** Unlabelled axes, no dates/versions on leaderboards (leaderboards must show "last updated" and harness/version).
+
+**Scores:** Clarity 4 · Credibility 5 · Conversion 3 · Visual craft 5 · Mobile n/a
+
+---
+
+## 16. Benchmark article — `/research/benchmarks/articles/atlas-finance-evaluating-ai-agents-inside-a-bank` (desktop, 10 slices)
+
+**Wireframe:** Dark. Left-aligned condensed white H1 (~80px, 2 lines) — uses the marketing display face, unlike research articles. Full-width **pipeline diagram** card: four columns Staffing → Environment → Delivery → Grading with arrows; inside: quoted MD email, cyan "The task starts as a request from an MD" chip, app tiles (Outlook, Drive, Slack, OneNote, Calendar, Workstation), lime "Input figures and assumptions can be revised mid-task", "≥20 registered source inputs per task", Delivery = "Live-formula workbook" + "Submission email: exact recipients/subject/filename", Grading = "Up to 400+ criteria per task", "Criteria weighted by relevance", "Gates that can zero their section", "Penalties for specific errors", footer chips "100 tasks", "Excel deliverable, delivered via email", "State-of-the-art agentic grading".
+Body (centred ~540px with left share icons only, no TOC): TL;DR (The gap / Our benchmark / Pushing the frontier / What we found / Why it matters) → "1. What's different" + **comparison table** (ATLAS Finance vs BTB, APEX (Mercor), BFB, ALE, FAB, FinB, FF, GDPval) with ✓ rows (Interactive multi-step tool use, Expert-authored criterion rubrics, Multi-app workspace, Information seeking required, Conflicting sources, Mid-task events…) and rubric criteria per task (146 vs 150, 3, 17…), header separated by a lime→cyan gradient rule → Table 2 workflow families with share-of-tasks → "2. Headline results" horizontal bar chart (Pass@1 with 95% CI; Claude Opus 5 12.3%, Claude Fable 5.1 12.0%, GPT-6 Astra 11.3% … Gemini 3.1 Pro Preview 0.3%) → "3. Example task" (Project Osprey LBO) with step-by-step narrative of a 73-step agent run → Figure 2 timeline (Discovery / Shadow model / Build / Validate / Delivery segments with call-outs) + stacked rubric bar ("where the 1,460 points landed") → Figure 3 "One label, three moments" (email excerpt with ✓/✗, code diff with the wrong line highlighted in cyan, label rewrite) → Table 3 rubric section scores (490/1,460 = 0.336) → "4. Failure mode analysis" Table 4 (model × failure category %) + Table 5 verified examples → "5. Next steps" with GitHub/Hugging Face links → Follow us → footer.
+
+**Credibility:** "Built by bankers up to VP-level from … Morgan Stanley, Bank of America, UBS, Rothschild & Co"; "tasks typically take human finance experts 15–30 hours"; 14,600 expert-verified rubric criteria; explicit comparison naming competitor Mercor's APEX — Handshake positions directly against Mercor here.
+
+**Issues:** No author, no date on a flagship benchmark article (research/ai posts have both); figure/table cards are wider than the text column and **clipped/flush against the right viewport edge** (asymmetric overflow at 1440); long page (10 slices) with no TOC; tiny 10–11px table text in Table 5; table header gradient rule is decorative noise when repeated 5×.
+
+**Adopt:** Pipeline diagram explaining how an expert task is staffed, executed and graded — for us, a "How a task flows: brief → expert → QA → delivery" diagram; competitor comparison table with ✓ grid; rubric-score breakdown table showing exactly where points were lost (excellent for explaining QA to customers and to contributors); named-expert provenance line.
+**Avoid:** Unattributed/undated research; overflowing figures.
+
+**Scores:** Clarity 4 · Credibility 4 · Conversion 2 · Visual craft 4 · Mobile n/a
+
+---

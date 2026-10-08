@@ -269,3 +269,138 @@ Pages viewed: `blackbox-vs-open-box` (2 slices), `designing-a-data-pipeline` (4)
 **Scores.** Clarity 5 · Credibility 4 · Conversion design 4 · Visual craft 5 · Mobile 3
 
 ---
+## 10. Experts hub: `https://www.mercor.com/experts`
+
+**Purpose / audience / IA.** **The main talent-acquisition landing page** and the page most directly comparable to what we are building. Experts menu → "Find work". The nav CTA changes to **"Start working"** (solid indigo) and the actual signup and job board live at `work.mercor.com`.
+
+**Wireframe (desktop, 4 slices).**
+1. **Gradient hero** (full-bleed, about 440px): an indigo top that fades to **pink/magenta then white**, a soft aurora. Centred **stat pill-bar** (a glassy segmented capsule: "Average contracted rate **$108/hr** | Roles created **510.4K** | Daily payouts **$4M+**"). 40px white H1 "**Get paid to work on AI projects**", a two-line white lede ("Join thousands of professionals working remotely… Get matched to high-paying contract opportunities…"), and a **white pill button "Search roles" with an indigo "5k" count badge** on its corner.
+2. **"Latest roles" carousel straddling the hero edge**: label left, ‹ › arrows right, 2 rows × 4 white cards (8px radius, light shadow). Each card has a title (truncated "Medical and Health Services…"), a pay range in grey, a **3-avatar initial stack + "N hired recently"** and a text "Apply". The second row is partly hidden under the cookie bar in the capture.
+3. **"Why experts work with Mercor"**: centred H2 and 3 cards with isometric illustrations (laptop + cursor, $ + chart, server stack): Work remotely / Earn competitively ("Get paid weekly…") / Advance AI.
+4. **"Where experts power AI innovation"**: left H2 + lede ("Doctors. Lawyers. Engineers. Creators. Operators. Hobbyists…"), right "View all stories →". Then **3 video-still cards with real people** in warm home settings (Meet Ruby: Biotech research scientist / Matt: PhD candidate, literature / Natasha: Finance leader). This is high-production testimonial video.
+5. **"How it works / Get your first offer instantly in 3 easy steps"**: left a vertical step accordion (1. Create a profile, active with description; 2. Take AI assessments; 3. Find opportunities). Right, a **product mock panel that changes per step** (step 1: a profile sidebar Resume/Work authorization/Work preferences/Availability/Communication/Account plus a "CV.pdf" upload with progress bar; step 3 on mobile: a Current listings/Talent network listings tab with role rows and Apply).
+6. **(Missing on desktop)**: per the raw text and the mobile capture there should be a **"Join the Mercor talent network / Apply once and receive offers that match your qualifications." band with "Sign up →"** and a list of talent-network cards with a ✦ "New opportunity" badge. On desktop it rendered as **a large empty white gap**, a lazy-load failure.
+7. **"Expert resources"** with "View all resources": 3 text cards (indigo category label + read time, 20px title, 3-line excerpt): "New jobs emerging due to AI in 2026", "14 best entry-level AI jobs", "DPO vs. RLHF".
+8. **FAQs**, centred: lede "We love that you are curious… support@mercor.com". Accordion with **+/– icons** (a different icon from the chevrons elsewhere), first item open ("What is Mercor?"), 10 questions including "What is the AI interview?" and "How much do I get paid?".
+9. Footer.
+
+**Visual design.** The warmest page: the indigo→pink aurora hero, real-people video stills, and initial-avatar stacks in warm colours (red/orange/yellow). The stat pill-bar is a reusable trust device. Cards are white with an 8px radius and subtle shadow; type is the usual light Inter.
+
+**Copy & CTA.** The primary is "Search roles" (hero) and "Start working" (nav); the secondary is "Sign up" (talent network) and per-card "Apply". **Three different verbs for entry** (Start working / Search roles / Sign up) plus "Apply" might go to three different destinations. "Get your first offer instantly" is a strong but risky claim given the AI-interview step. Proof is strong: pay stats, live hire counts, named video testimonials.
+
+**Mobile (19 slices).** The cookie modal covers the hero below the H1. **The stat pill-bar collapses to a single stat ("Average contracted rate $108/hr")**, which is a good prioritisation. Role cards become a vertical stack of 2 (the carousel turns into a list, and the hidden ones are lost). Why-cards each take about 1.2 screens (illustration-heavy). Story cards become tall crops, one per screen. **The How-it-works accordion keeps the active-step mock under the steps.** The talent-network section renders on mobile with 9 "New opportunity" cards (about 3 screens). Resources and FAQ stack. Total length is acceptable for a key page, but the illustrations are wasteful.
+
+**Issues.** The lazy-loaded section failed on desktop (an empty gap where the main signup band should be). There is no sticky CTA on mobile despite a 19-screen page. Several entry verbs. "Roles created 510.4K" vs homepage "510k" (rounding inconsistency only). Truncated role titles on cards. Avatar-initial stacks are decorative, not real people, which reads as fake social proof on close inspection. "Hobbyists" in the lede undercuts the "expert" positioning.
+
+**Adopt.** (a) The **glassy stat pill-bar** in the hero (collapse to the single best stat on mobile). (b) **A primary CTA with a live count badge** ("Search roles · 5k"). (c) **Role cards with pay range + hires-recently + Apply** directly in the hero zone. (d) **Step accordion with a synced product mock** (shows the actual onboarding UI and reduces fear of the AI interview). (e) **Real expert video testimonials** with role labels. (f) FAQ with a support email in the intro.
+**Avoid.** Lazy-loaded critical sections; multiple CTA verbs; decorative fake avatars; no sticky mobile CTA.
+
+**Scores.** Clarity 5 · Credibility 4 · Conversion design 4 · Visual craft 4 · Mobile 3
+
+---
+## 11. Expert vertical landing template: `/experts/{business-operations, creative, finance, healthcare}`
+
+**Purpose / audience / IA.** SEO-driven, domain-specific recruiting pages ("Explore AI training roles for finance experts") under the Experts menu. They are siblings of `/experts/lawyers`, `/management-consultants` and `/software-engineers` (covered in mercor_core_2.md). Meta descriptions are pay-led ("Earn $60-$120/hr putting your creative skills to work training AI… Apply for free today!"). **The nav right side shows only "Log in"**, with no nav CTA on these acquisition pages.
+
+**Template wireframe (desktop, 4 slices each; no mobile capture).**
+1. **Split hero**: left, a 40px 2–3 line H1 ("Explore open AI roles for healthcare & clinical experts"), a 3–4 line domain-specific lede written in the voice of the profession ("Taste isn't innate—it's earned…", "The most valuable finance professionals don't predict the future…", "Medicine is built on judgment…"), and solid **"Apply to the network →"**. Right: a **blurred stack of translucent indigo glass panes** (a motion-blur "prism"). It is identical across all four verticals, so it carries no domain imagery.
+2. **"{Domain} opportunities" role carousel**: centred H2, lede ("Get matched to remote, paid projects starting at $50/hr"), ‹ › arrows, 2×4 role cards (title truncated, pay range, ✦ "New opportunity" badge or avatar stack + "370 hired recently", "Apply"). **It rendered only on Finance.** On Business Operations, Creative and Healthcare the raw text contains the roles but the screenshots go straight from hero to "Why Mercor": a client-render failure (same as the Software Engineers page in Part 2).
+3. **"Why Mercor"** on a pale slate band: 4 cards with isometric illustrations breaking out of the top (gears/flow, $ + chart, grid + check, server). Titles and copy are tailored per domain ("Your rubric becomes the grading standard", "Improve patient outcomes", "Earn competitive rates: $60–$120/hr, paid weekly via Stripe or Wise", "Most engagements run 15–20 hours per week").
+4. **"The work"**: 4 small-icon cards (Evaluate / Create / Test / Review), each with domain-specific copy ("Write gold-standard clinical responses, realistic patient cases and evaluation rubrics…"). This consistent 4-verb task taxonomy is shared across all verticals.
+5. **Testimonials** (3-col grid, varying count): **quote cards** (large indigo “ glyph, 14px grey quote, a **lilac gradient circle in place of a photo**, and a role-only attribution such as "Senior Lighting TD, 16 years in film and VFX" or "Internal Medicine Physician") mixed with **video cards** (washed-out still with a play button, "Meet Milton / Interventional radiologist"). Healthcare has 4 cards in a 3-col grid, leaving **one orphan card on a second row**. Finance has 6 (3 quotes, 3 videos). Video stills appear greyed or desaturated.
+6. **Dark navy band "How Mercor uses {domain} expertise"** (`#1F2433`-ish): an optional lede, then 5–6 rows split by hairlines, each with a sub-domain title + 2–3 line description on the left and **outline uppercase tracked pill tags** right-aligned (e.g. "INTERNAL MEDICINE · EMERGENCY MEDICINE · FAMILY MEDICINE · SPECIALTY CARE"). This is the most distinctive and useful component: it lets a visitor find themselves by specialty. The copy is unusually specific ("A change that clears Title VII and FLSA in the US can still trigger consultation obligations under EU labor directives").
+7. **FAQ** (centred, +/– icons, first open): the open answer often contains **Evaluate / Create / Test / Review sub-headed bullet lists**. Questions repeat across verticals ("Is this prompt engineering?", "What makes a strong {domain} expert?", "How much does the work pay?").
+8. Footer. **There is no closing CTA band**: the only "Apply to the network" is in the hero (plus per-card Apply where the carousel renders).
+
+**Visual design.** A consistent light/dark rhythm: white hero → slate why → white work → white testimonials → **navy expertise band** → white FAQ. Light Inter type; 12px uppercase tracked pill tags in the dark band; 8px card radii; illustration family reused from the hub.
+
+**Copy & CTA.** The domain-voiced ledes are excellent and make each page feel written for that profession. **Pay claims conflict within a page**: Finance says "starting at $50/hr" and "Rates range from $50–$180/hour", but its cards show $150–$250/hr. Healthcare says "$50–$180/hour", while the hub ticker shows Clinicians at $120–$150/hr and the Physician Talent Network at $110–$250/hr. Testimonials are anonymous (role only, no name or photo) except for the videos.
+
+**Issues.** The role carousel fails to render on 3 of 4 pages, so the most concrete proof (live roles and pay) is missing. The generic hero art is identical per domain. There is a single CTA with no repeat at the bottom (the user finishes the FAQ and hits the footer). The orphan testimonial row, faceless gradient-dot avatars and washed-out video thumbnails all weaken the proof. Pay ranges are inconsistent.
+
+**Adopt.** (a) **Domain-voiced hero ledes.** (b) **"How we use {domain} expertise" navy band with specialty pill tags**, the best self-identification pattern in the competitor set, which should become our vertical-page backbone. (c) **The Evaluate / Create / Test / Review task taxonomy** to explain the work. (d) **Domain-specific FAQ with structured answers.** (e) A concrete pay + hours + payout-rail fact ("15–20 hours per week", "paid weekly via Stripe or Wise").
+**Avoid.** Client-rendered role lists without SSR fallback; identical abstract hero art; anonymous gradient-dot testimonials; conflicting pay numbers; no closing CTA.
+
+**Scores (template).** Clarity 4 · Credibility 3 · Conversion design 3 · Visual craft 4 · Mobile n/a (not captured; the hub suggests 3)
+
+---
+## 12. Site-level synthesis (batch 1; read alongside mercor_core_2.md and mercor_work.md)
+
+### 12.1 IA / sitemap as observed
+
+```
+www.mercor.com  (marketing; Inter + indigo; 4 nav dropdowns + Log in + contextual CTA)
+├── /                         Homepage: 4-audience router (Find work / Evaluate AI / Build evals / Deploy agents)
+├── Research ▾
+│   ├── APEX Benchmarks (+ APEX-Agents, APEX-Accounting, APEX-SWE)   [footer]
+│   └── Off-the-shelf data                                           [footer; label collides with /data]
+├── Enterprise ▾
+│   ├── /enterprise           Enterprise AI (Discover → Deploy → Improve → Monetize)
+│   ├── /enterprise/evals     Evals (expert staffing, production rubrics, APEX)
+│   ├── /enterprise/ai-summit Frontier Summit (unlinked, invite-only event)
+│   ├── /data                 Data monetization (license your company data)
+│   ├── Human data, Robotics, Contact sales                          [footer]
+│   └── /docs  ──► separate docs app "Mercor Guides" (own header, no global nav/footer)
+│         ├── when-humans-are-needed (= /docs, duplicate)
+│         ├── blackbox-vs-open-box · types-of-data · designing-a-data-pipeline
+│         └── incentive-structure · writing-great-instructions
+├── Experts ▾
+│   ├── /experts              Talent hub (stats, latest roles, stories, how it works, FAQ)
+│   ├── /experts/{business-operations, creative, finance, healthcare, lawyers,
+│   │             management-consultants, software-engineers}   vertical landers
+│   ├── Explore listings, Help center, Resources, Stories             [footer → work.mercor.com / blog]
+│   └── "Start working" / "Search roles" / "Apply" ──► work.mercor.com (job board + signup)
+└── Company ▾
+    ├── /careers (FT jobs; contractor-deflection bar) · /brand (press kit)
+    └── Mission, Security, Newsroom, Blog                             [footer]
+Legal: Terms, Privacy Notice, Your Privacy Choices (OneTrust)
+```
+
+The IA is **audience-first** (Research = labs, Enterprise = companies, Experts = supply, Company). The expert product is split out to a subdomain, so marketing pages act as feeders. Enterprise has grown into three overlapping offers (Enterprise AI, Evals, Data monetization) plus an off-nav event. Docs is an orphaned sub-app.
+
+### 12.2 Design-system summary
+
+- **Type**: Inter only. Display at weight 300–400 with negative tracking (64px/-2.56px H1; 48px/-1.2px H2). Section H2s are 32–48px, card titles 18–24px, body 14–16px, meta 12–13px. Weight 500 is used sparingly; bold appears only in the docs app. Monospace appears only for hex values and code chips.
+- **Colour**: Mercor Indigo `#4F46E5` (sole action colour), Mercor Black `#020817`/`#111827`, greys `#4B5563` / `#6B7280` / `#9CA3AF`, surfaces `#FFFFFF` / `#F8FAFC` / `#F3F4F6`, a dark navy band `~#1F2433`. Accent gradients run indigo → violet → pink (experts hero, news art). Status green/amber/red appear only in product mocks. Model-brand colours (Anthropic orange, Google blue) appear in the benchmark bars.
+- **Shape and depth**: 6px buttons, 8px cards, 12px large containers, 9999px pills and tags. Hairline `#E5E7EB` borders do most of the work; shadows are rare and soft (`0 2px 19px -4px rgba(1,1,63,.1)`).
+- **Illustration system** (strongest asset): (1) **isometric lilac 3D icons** in pale-gradient cards, the same set reused everywhere; (2) **large translucent glass-slab / staircase / keycap / prism hero art** in indigo; (3) **engraved blueprint illustrations** for blog cards; (4) **hi-fi faux-product mocks** on indigo gradient panels; (5) a small amount of real photography and video (team photo, expert testimonials, summit venue).
+- **Recurring components**: sticky top nav with a contextual solid CTA; split hero; centred section header (eyebrow, H2, lede); 3- or 4-up isometric-icon cards; numbered step accordion with synced visual; outcome-metric case cards; FAQ accordion (two icon styles: chevrons and +/–); dark navy "expertise rows + pill tags" band; newsletter card; news/blog cards; 4-col footer with a privacy-choices toggle; OneTrust cookie bar (desktop strip / mobile bottom sheet / docs floating card).
+- **Spacing**: very airy, with 120–160px between sections on desktop and long single-column stacks on mobile (15–29 screens per page).
+
+### 12.3 The 10 best patterns (to adopt, adapted)
+
+1. **Text-only homepage hero plus a 4-row audience router** (label + chevron + one-line description). Instant self-routing without carousels.
+2. **Glassy stat pill-bar** ("$108/hr | 510.4K roles | $4M+ daily payouts") that collapses to the single strongest stat on mobile.
+3. **Live role cards with pay range, "N hired recently" and inline Apply** right in the hero zone. **A primary CTA with a live count badge** ("Search roles · 5k").
+4. **Step accordion with a synced product mock** (profile → AI assessment → listings), which demystifies onboarding before signup.
+5. **The "How we use {domain} expertise" dark band** with sub-domain rows and specialty pill tags, the best "find yourself" pattern for multi-domain expert recruiting.
+6. **The Evaluate / Create / Test / Review work taxonomy**, repeated consistently, plus domain-voiced hero ledes.
+7. **Named, quantified case cards** (Ramp, Cognition: tasks built, weeks to suite, ×faster) and anonymised outcome-metric cards with a frosted "View more".
+8. **Annotated explanatory charts** (price-performance frontier with "your quality bar") and **benchmark mini-leaderboards**. Data-viz as persuasion.
+9. **Hi-fi faux-product mocks on gradient panels, re-cropped for mobile.**
+10. **Practitioner docs/guides** (pro/con bold-lead bullets, comparison tables, info callouts, ⌘K search), plus small details: the **contractor-deflection bar on Careers** and the **press tiles that show the actual headline**.
+
+### 12.4 The 10 worst problems (to avoid)
+
+1. **Broken or failed media in production**: homepage video "Player error" overlay; empty `<img>` diagrams in docs; broken docs logo on mobile; role carousels not rendering on 3 of 4 vertical pages; the "Join the talent network" band blank on desktop `/experts`.
+2. **Contradictory scale and pay claims**: 30k+ vs 300k+ vs "five million" experts; "$50–$180/hr" next to $150–$250/hr cards; Ramp as both "partner" and "customer".
+3. **Inconsistent CTA vocabulary**: nav CTA changes per page (Get in touch / Get a quote / Book a demo / Talk to our team / Start working / none). Expert entry uses Start working / Search roles / Apply to the network / Sign up / Apply.
+4. **The cookie consent owns the first mobile viewport** on most pages (a full-width sheet over the hero CTAs) and overlaps content on desktop.
+5. **Mobile drops the key visuals** (hero art on /data, /enterprise and /evals; the cost-performance chart on /evals), while keeping ~300px decorative isometric icons per card, which leads to 15–29-screen pages with no sticky CTA.
+6. **Anonymous or decorative social proof**: gradient-dot avatars, initial-letter avatar stacks, unnamed enterprise case studies, superlatives ("largest and most diverse network", "fastest-growing company in the world") with no sourcing.
+7. **Dead ends**: the Summit page with no CTA; docs articles with no next step or CTA; the brand page with no press contact; the data-tool configurator whose selection goes nowhere.
+8. **A docs sub-app that breaks the IA**: no global nav or footer, a duplicate `/docs` URL, sidebar labels that don't match H1s, undated and unauthored 2023-era content.
+9. **Label and slug collisions**: `/data` = monetisation vs footer "Off-the-shelf data"; "Estimate payout" (enterprise) reads like an expert CTA; ATS roles misfiled under Engineering.
+10. **Low-contrast meta text and pale icons** (`#9CA3AF` tags, pale social icons, washed-out video stills) and component inconsistencies (two FAQ icon styles, missing privacy icon on some footers, orphan grid rows).
+
+### 12.5 Overall scores (batch 1)
+
+| Dimension | Score | Note |
+|---|---|---|
+| Clarity | **4.3** | Audience routing and per-page messaging are very clear; enterprise offers overlap |
+| Credibility | **3.2** | Strong proof (APEX, Ramp/Cognition, press, video) undercut by broken media and contradictory numbers |
+| Conversion design | **3.4** | Good expert hub; inconsistent CTA labels, missing closing CTAs, cookie-blocked mobile heroes |
+| Visual craft | **4.5** | Cohesive, premium indigo-glass system; best-in-class mocks and illustration |
+| Mobile | **3.0** | Stacks cleanly but drops key visuals, keeps decorative ones, very long pages, no sticky CTA |
+
+**Takeaway for our platform.** Match Mercor's restraint and illustration quality, and beat it on **reliability** (server-render role lists and pay, so nothing depends on a client widget), **consistency** (one expert CTA verb, one verified set of numbers, named proof), and **mobile** (sticky "Find work" CTA, a compact consent banner, key diagrams kept and decoration dropped).
