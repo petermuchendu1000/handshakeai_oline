@@ -484,7 +484,7 @@ export const manifest = defineManifest({
       "name": "platform.ExtendClock",
       "kernel": true,
       "job": false,
-      "consequential": true,
+      "consequential": false,
       "reasonFamily": null,
       "calls": [],
       "pages": [
@@ -496,8 +496,8 @@ export const manifest = defineManifest({
       "name": "platform.PauseClock",
       "kernel": true,
       "job": false,
-      "consequential": true,
-      "reasonFamily": "ALLOWED",
+      "consequential": false,
+      "reasonFamily": null,
       "calls": [],
       "pages": []
     },
@@ -601,7 +601,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": "APPROVAL",
+      "reasonFamily": null,
       "calls": [],
       "pages": [
         "A-29"
@@ -612,7 +612,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": "APPROVAL",
+      "reasonFamily": null,
       "calls": [],
       "pages": [
         "A-29"
@@ -623,7 +623,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": "APPROVAL",
+      "reasonFamily": null,
       "calls": [],
       "pages": [
         "A-29"
@@ -634,7 +634,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": "APPROVAL",
+      "reasonFamily": null,
       "calls": [],
       "pages": [
         "A-29"
@@ -763,8 +763,8 @@ export const manifest = defineManifest({
       "name": "platform.ScheduleMaintenanceWindow",
       "kernel": false,
       "job": false,
-      "consequential": true,
-      "reasonFamily": "R-148",
+      "consequential": false,
+      "reasonFamily": null,
       "calls": [],
       "pages": [
         "S-08",
@@ -775,8 +775,8 @@ export const manifest = defineManifest({
       "name": "platform.ExtendMaintenanceWindow",
       "kernel": false,
       "job": false,
-      "consequential": true,
-      "reasonFamily": "R-148",
+      "consequential": false,
+      "reasonFamily": null,
       "calls": [],
       "pages": [
         "S-08",
@@ -787,8 +787,8 @@ export const manifest = defineManifest({
       "name": "platform.CancelMaintenanceWindow",
       "kernel": false,
       "job": false,
-      "consequential": true,
-      "reasonFamily": "R-148",
+      "consequential": false,
+      "reasonFamily": null,
       "calls": [],
       "pages": [
         "S-08",
@@ -842,7 +842,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": "REQUIRED",
+      "reasonFamily": null,
       "calls": [],
       "pages": []
     },
@@ -1463,22 +1463,16 @@ export const manifest = defineManifest({
       "platform.backup_daily_copies",
       "platform.backup_monthly_copies",
       "platform.breach_authority_notice_hours",
-      "platform.business_calendars",
       "platform.c_prefixed_key_rejected",
       "platform.clock_events_append_only",
       "platform.config_cache_seconds",
       "platform.config_parameter",
-      "platform.config_parameter_versions",
-      "platform.config_parameters",
       "platform.consumer_max_attempts",
       "platform.contract_records_retention_years",
       "platform.deploy_freeze_before_pay_hours",
       "platform.dispatch_max_concurrency",
-      "platform.feature_flags",
       "platform.parameter_change_does_not_move_running_clock",
-      "platform.retention_policies",
       "platform.rv_sla_clock_history",
-      "platform.schedules",
       "platform.signed_url_ttl_seconds"
     ],
     "reads": [
@@ -1487,7 +1481,6 @@ export const manifest = defineManifest({
       "C4.appeal_sla_business_days",
       "iam.otp_ttl_seconds",
       "ops.challenge_sla_business_days",
-      "ops.commitment_parameters",
       "work.idle_hold_minutes"
     ]
   },

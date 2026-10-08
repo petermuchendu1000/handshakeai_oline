@@ -171,7 +171,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": "CRED-VERIFY",
+      "reasonFamily": "CRED",
       "calls": [
         "standing.AttachEvidence"
       ],
@@ -936,8 +936,7 @@ export const manifest = defineManifest({
     "reads": [
       "C15.idv_vendor_retention_days",
       "C15.manual_idv_document_retention_days",
-      "C16.document_review_business_days",
-      "platform.config_parameters"
+      "C16.document_review_business_days"
     ]
   },
   "permissions": [

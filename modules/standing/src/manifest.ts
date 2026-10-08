@@ -15,7 +15,7 @@ export const manifest = defineManifest({
       "kernel": true,
       "job": false,
       "consequential": true,
-      "reasonFamily": "ACTION",
+      "reasonFamily": null,
       "calls": [],
       "pages": [
         "E-17",
@@ -268,7 +268,7 @@ export const manifest = defineManifest({
       "name": "standing.WithdrawAccountReview",
       "kernel": false,
       "job": false,
-      "consequential": true,
+      "consequential": false,
       "reasonFamily": null,
       "calls": [],
       "pages": [
@@ -345,7 +345,7 @@ export const manifest = defineManifest({
       "name": "standing.SealChainDay",
       "kernel": false,
       "job": false,
-      "consequential": true,
+      "consequential": false,
       "reasonFamily": null,
       "calls": [],
       "pages": []
@@ -354,7 +354,7 @@ export const manifest = defineManifest({
       "name": "standing.AnchorChainDay",
       "kernel": false,
       "job": false,
-      "consequential": true,
+      "consequential": false,
       "reasonFamily": null,
       "calls": [],
       "pages": []
@@ -363,7 +363,7 @@ export const manifest = defineManifest({
       "name": "standing.UpgradeOtsReceipt",
       "kernel": false,
       "job": false,
-      "consequential": true,
+      "consequential": false,
       "reasonFamily": null,
       "calls": [],
       "pages": []
@@ -372,7 +372,7 @@ export const manifest = defineManifest({
       "name": "standing.VerifyChain",
       "kernel": false,
       "job": false,
-      "consequential": true,
+      "consequential": false,
       "reasonFamily": null,
       "calls": [],
       "pages": []
@@ -819,8 +819,7 @@ export const manifest = defineManifest({
   "flags": [],
   "parameters": {
     "owns": [
-      "standing.chain",
-      "standing.reason_code_families"
+      "standing.chain"
     ],
     "reads": [
       "C4.appeal_extension_max_business_days",

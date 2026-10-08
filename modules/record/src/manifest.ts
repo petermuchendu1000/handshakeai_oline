@@ -73,7 +73,7 @@ export const manifest = defineManifest({
       "name": "record.RestoreRecordEntry",
       "kernel": false,
       "job": false,
-      "consequential": true,
+      "consequential": false,
       "reasonFamily": null,
       "calls": [],
       "pages": [
@@ -261,7 +261,7 @@ export const manifest = defineManifest({
       "name": "record.MarkSigningKeyCompromised",
       "kernel": false,
       "job": false,
-      "consequential": true,
+      "consequential": false,
       "reasonFamily": null,
       "calls": [
         "platform.MarkSigningKeyCompromised"
@@ -530,7 +530,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": "REVIEW",
+      "reasonFamily": "LEVEL",
       "calls": [],
       "pages": [
         "E-38",
@@ -1040,9 +1040,7 @@ export const manifest = defineManifest({
       "C11.description_approval_business_days",
       "C11.letter_sign_business_days",
       "C18.promotion_calibration_attempts_max",
-      "C18.promotion_decision_business_days",
-      "ops.commitment_parameters",
-      "platform.config_parameters"
+      "C18.promotion_decision_business_days"
     ]
   },
   "permissions": [

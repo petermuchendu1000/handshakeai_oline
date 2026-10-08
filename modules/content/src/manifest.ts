@@ -74,7 +74,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": "FORCE",
+      "reasonFamily": null,
       "calls": [],
       "pages": [
         "S-13",
@@ -725,8 +725,7 @@ export const manifest = defineManifest({
       "content.legal_document"
     ],
     "reads": [
-      "C19.terms_change_notice_days",
-      "platform.config_parameters"
+      "C19.terms_change_notice_days"
     ]
   },
   "permissions": [

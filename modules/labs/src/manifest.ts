@@ -706,8 +706,8 @@ export const manifest = defineManifest({
       "name": "labs.AddBillingMilestone",
       "kernel": false,
       "job": false,
-      "consequential": true,
-      "reasonFamily": "BILLING",
+      "consequential": false,
+      "reasonFamily": null,
       "calls": [],
       "pages": [
         "A-07"
@@ -1285,9 +1285,7 @@ export const manifest = defineManifest({
       "C2.min_notice_days.short",
       "C3.min_grace_days.clarification",
       "C3.min_grace_days.threshold_change",
-      "ops.commitment_parameters",
       "platform.contract_records_retention_years",
-      "platform.retention_policies",
       "quality.rework_cap_rounds"
     ]
   },

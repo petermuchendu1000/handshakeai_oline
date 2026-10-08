@@ -79,7 +79,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": "LEDGER",
+      "reasonFamily": null,
       "calls": [],
       "pages": [
         "A-26"
@@ -526,7 +526,6 @@ export const manifest = defineManifest({
       "ledger.quarter",
       "ledger.reporting_currency",
       "ledger.restatement_never_edits_published_row",
-      "ledger.restatements",
       "ledger.signoff_reminder_business_days",
       "ledger.stale_after_days"
     ],
@@ -537,8 +536,6 @@ export const manifest = defineManifest({
       "C6.public_min_n",
       "C6.public_min_projects",
       "C6.publish_due_business_days",
-      "ops.commitment_parameters",
-      "platform.config_parameters",
       "platform.rv_sla_clock_history"
     ]
   },

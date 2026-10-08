@@ -183,7 +183,7 @@ export function readEventRegistry(): RegistryEvent[] {
     const keyTokens = [...afterDot.replace(/`/g, ' ').matchAll(/[a-z_][a-z0-9_]*/g)].map((m) => m[0]);
     const orderingKey = keyTokens.at(-1) ?? null;
     const registryPayload = row[2] ?? '';
-    const fromProducer = producerTables.get(producerNo)?.get(type) ?? null;
+    const fromProducer = producerTables.get(producerNo as (typeof MODULES)[number]['no'])?.get(type) ?? null;
     const producerPayload = fromProducer?.payload ?? null;
     const producerParsed = producerPayload !== null ? parsePayloadCell(producerPayload) : null;
     const registryParsed = parsePayloadCell(registryPayload);

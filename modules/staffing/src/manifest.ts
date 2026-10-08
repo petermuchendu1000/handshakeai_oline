@@ -452,7 +452,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": "CONFLICT",
+      "reasonFamily": null,
       "calls": [],
       "pages": [
         "A-10"
@@ -463,7 +463,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": "CONFLICT",
+      "reasonFamily": null,
       "calls": [],
       "pages": [
         "A-10"
@@ -532,7 +532,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": "R-060",
+      "reasonFamily": "ENG-END",
       "calls": [],
       "pages": [
         "A-10",
@@ -1346,9 +1346,7 @@ export const manifest = defineManifest({
       "C7.forecast_max_age_days",
       "C7.intake_lookahead_weeks",
       "C7.pipeline_only_places_fraction",
-      "C7.wait_slip_notify_days",
-      "ops.commitment_parameters",
-      "platform.config_parameters"
+      "C7.wait_slip_notify_days"
     ]
   },
   "permissions": [

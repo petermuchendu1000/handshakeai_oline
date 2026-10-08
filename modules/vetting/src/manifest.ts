@@ -166,7 +166,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": "APPROVE",
+      "reasonFamily": null,
       "calls": [],
       "pages": [
         "A-03"
@@ -988,9 +988,7 @@ export const manifest = defineManifest({
     "reads": [
       "C1.unpaid_step_max_seconds",
       "C10.challenge_window_days",
-      "C15.screening_recording_retention_days",
-      "ops.commitment_parameters",
-      "platform.config_parameters"
+      "C15.screening_recording_retention_days"
     ]
   },
   "permissions": [

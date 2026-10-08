@@ -394,7 +394,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": "ACTION",
+      "reasonFamily": null,
       "calls": [],
       "pages": [
         "A-29"
@@ -438,7 +438,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": "APPROVER",
+      "reasonFamily": null,
       "calls": [],
       "pages": [
         "A-29"
@@ -495,7 +495,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": "ACTION",
+      "reasonFamily": null,
       "calls": [],
       "pages": [
         "A-29"
@@ -506,7 +506,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": "ACTION",
+      "reasonFamily": null,
       "calls": [],
       "pages": [
         "A-29"
@@ -1195,9 +1195,7 @@ export const manifest = defineManifest({
       "iam.session_touch_seconds",
       "iam.step_up_max_age_seconds"
     ],
-    "reads": [
-      "standing.reason_code_families"
-    ]
+    "reads": []
   },
   "permissions": [
     "accounts:read_masked",

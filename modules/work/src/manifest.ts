@@ -1271,9 +1271,7 @@ export const manifest = defineManifest({
       "work.time_correction_review_business_days",
       "work.time_correction_review_threshold_bps"
     ],
-    "reads": [
-      "platform.config_parameters"
-    ]
+    "reads": []
   },
   "permissions": [
     "authenticity:read",

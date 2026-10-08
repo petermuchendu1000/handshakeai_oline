@@ -1,0 +1,45 @@
+/**
+ * `pnpm --filter @pantheons/arch check`: the module-graph checks of 33 §2.5 (layer B5), run against
+ * every module's manifest. Errors (checks 1–7) exit 1; warnings (check 8, docs drift) do not.
+ * `--json <file>` also writes the findings as JSON for the CI artefact.
+ */
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { KERNEL_COMMAND_NAMES, PERMISSION_PATTERN, type ModuleManifest } from '@pantheons/kernel';
+import { MODULES, REPO_ROOT } from './docs.js';
+import { readBlueprintPageIds } from './generate/page-ids.js';
+import { reasonCodeFamilies } from './generate/module-doc.js';
+import { readEventRegistry } from './generate/registry.js';
+import { runChecks, type Finding } from './checks.js';
+
+async function loadManifests(): Promise<ModuleManifest[]> {
+  const out: ModuleManifest[] = [];
+  for (const m of MODULES) {
+    const mod = (await import(pathToFileURL(join(REPO_ROOT, `modules/${m.schema}/src/manifest.ts`)).href)) as { manifest: ModuleManifest };
+    out.push(mod.manifest);
+  }
+  return out;
+}
+
+const manifests = await loadManifests();
+const findings: Finding[] = runChecks(manifests, {
+  kernelCommands: KERNEL_COMMAND_NAMES,
+  reasonFamilies: reasonCodeFamilies(),
+  pageIds: new Set(readBlueprintPageIds()),
+  permissionPattern: PERMISSION_PATTERN,
+  registry: readEventRegistry(),
+});
+
+const errors = findings.filter((f) => f.severity === 'error');
+const warnings = findings.filter((f) => f.severity === 'warning');
+const byCheck = new Map<string, Finding[]>();
+for (const f of findings) byCheck.set(`${f.severity} ${f.check}`, [...(byCheck.get(`${f.severity} ${f.check}`) ?? []), f]);
+for (const [key, list] of [...byCheck.entries()].sort()) {
+  process.stdout.write(`\n## ${key} (${list.length})\n`);
+  for (const f of list) process.stdout.write(`- [${f.module}] ${f.message}\n`);
+}
+process.stdout.write(`\n${errors.length} error(s), ${warnings.length} warning(s) across ${manifests.length} manifests\n`);
+const jsonAt = process.argv.indexOf('--json');
+if (jsonAt >= 0 && process.argv[jsonAt + 1]) writeFileSync(process.argv[jsonAt + 1] ?? '', `${JSON.stringify(findings, null, 2)}\n`);
+process.exitCode = errors.length > 0 ? 1 : 0;

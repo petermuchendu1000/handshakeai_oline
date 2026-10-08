@@ -54,7 +54,8 @@ function pagesIn(cell: string): string[] {
 }
 
 const NEGATED_DR = /\b(?:no|not a|without|never a)\s+\**DR\b/i;
-const DR_WORD = /\bDR\b(?![-_A-Za-z])/;
+/** "DR" as a recorded Decision Record; not "DR chain", "DR id", "DR ref" or a reference to an existing DR. */
+const DR_WORD = /\bDR\b(?![-_A-Za-z])(?!\s+(?:chain|id|ID|ids|ref|reference|hash|sequence|row)\b)/;
 let seedFamilies: Set<string> | null = null;
 
 /** Reason-code families seeded by 18 (`standing.reason_code_families`, R-112). */
@@ -94,10 +95,12 @@ export function readCommands(no: number, schema: ModuleSchema): DocCommand[] {
   for (const table of tables(section(readDoc(no), /^### 5\.1 /))) {
     if (!/^Command/i.test(table.header[0] ?? '')) continue;
     const pagesCol = columnIndex(table.header, /^Pages?/i);
+    const effectsCol = columnIndex(table.header, /^Effects/i);
     for (const row of table.rows) {
       const first = row[0] ?? '';
       const rest = row.slice(1).join(' | ');
-      const { consequential, reasonFamily } = decisionInfo(rest);
+      // Consequential = the Effects column records a DR (00 §12.1); other columns mention DRs as inputs.
+      const { consequential, reasonFamily } = decisionInfo(effectsCol >= 0 ? row[effectsCol] ?? '' : rest);
       for (const name of operationNames(first, schema)) {
         if (out.has(name)) continue;
         out.set(name, {

@@ -731,7 +731,7 @@ export const manifest = defineManifest({
       "name": "ops.RecordSampleReview",
       "kernel": false,
       "job": false,
-      "consequential": true,
+      "consequential": false,
       "reasonFamily": null,
       "calls": [],
       "pages": [
@@ -743,7 +743,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": "MODERATE",
+      "reasonFamily": null,
       "calls": [],
       "pages": [
         "A-28"
@@ -1295,9 +1295,7 @@ export const manifest = defineManifest({
       "C7.wait_slip_notify_days"
     ],
     "reads": [
-      "ops.case_texts",
       "ops.claim_breach_alert_threshold_bps",
-      "ops.commitment_parameters",
       "ops.decision_sample_size",
       "ops.enforcement_result_max_age_days",
       "ops.harmful_report_rate_alert_bps",
@@ -1306,8 +1304,7 @@ export const manifest = defineManifest({
       "ops.signoff_min_distinct_people",
       "ops.two_person_min_eligible_humans",
       "ops.weakening_notice_days",
-      "ops.welfare_small_n",
-      "platform.config_parameters"
+      "ops.welfare_small_n"
     ]
   },
   "permissions": [

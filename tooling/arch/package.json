@@ -9,7 +9,7 @@
   "scripts": {
     "generate": "tsx src/generate.ts",
     "check": "tsx src/check.ts",
-    "deps": "depcruise --config dependency-cruiser.cjs --ts-config ../../tsconfig.base.json ../../modules ../../packages ../../apps",
+    "deps": "cd ../.. && depcruise --config tooling/arch/dependency-cruiser.cjs modules packages apps",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint .",
     "test:unit": "vitest run",
@@ -19,7 +19,8 @@
     "@pantheons/kernel": "workspace:*",
     "dependency-cruiser": "18.5.0",
     "tsx": "4.23.15",
-    "zod": "4.6.5"
+    "zod": "4.6.5",
+    "@pantheons/contracts": "workspace:*"
   },
   "devDependencies": {
     "@pantheons/eslint-config": "workspace:*",

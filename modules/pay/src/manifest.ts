@@ -50,8 +50,8 @@ export const manifest = defineManifest({
       "name": "pay.SupersedePayLine",
       "kernel": false,
       "job": false,
-      "consequential": true,
-      "reasonFamily": "PAY-ADJ",
+      "consequential": false,
+      "reasonFamily": null,
       "calls": [],
       "pages": [
         "E-30",
@@ -112,7 +112,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": "REQUIRED",
+      "reasonFamily": null,
       "calls": [],
       "pages": [
         "A-19"
@@ -148,7 +148,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": "D-05",
+      "reasonFamily": "PAY-HOLD",
       "calls": [],
       "pages": [
         "A-19",
@@ -505,7 +505,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": "VALIDATION",
+      "reasonFamily": null,
       "calls": [],
       "pages": [
         "E-33"
@@ -653,7 +653,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": "EXCEPTIONS",
+      "reasonFamily": null,
       "calls": [],
       "pages": [
         "A-16"
@@ -724,7 +724,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": "R-067",
+      "reasonFamily": null,
       "calls": [],
       "pages": [
         "E-30",
@@ -1469,11 +1469,7 @@ export const manifest = defineManifest({
       "C5.late_credit_cap_bps",
       "C5.late_credit_minimum_minor",
       "C5.rail_change_notice_days",
-      "C5.release_sla_business_days",
-      "platform.business_calendars",
-      "platform.config_parameters",
-      "platform.feature_flags",
-      "platform.schedules"
+      "C5.release_sla_business_days"
     ]
   },
   "permissions": [

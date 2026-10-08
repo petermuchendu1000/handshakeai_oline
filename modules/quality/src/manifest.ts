@@ -1324,7 +1324,6 @@ export const manifest = defineManifest({
   "flags": [],
   "parameters": {
     "owns": [
-      "quality.agreement_methods",
       "quality.rework_cap_rounds"
     ],
     "reads": [
