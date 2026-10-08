@@ -412,7 +412,7 @@
    - One-line summary written to a fixed formula: "[What you'll judge] for [client sector], about [N] hours a week for [length]."
 4. **Facts header (full width of the main column, bordered card, the signature component).** Two rows of labelled facts, each with an icon and a definition tooltip:
    - Row 1: **Rate** (large, JetBrains Mono, "$95 per hour", with "How this rate is set" → M-10 C17 method) · **Hours** ("10–15 a week") · **Length** ("About 8 weeks") · **Notice** ("14 days, or wind-down pay") · **Rate Lock** ("This rate cannot go down during the engagement").
-   - Row 2: **Qualification** ("Paid: 90 min at $95/hr, actual time paid up to 2.5 h") · **Eligibility** ("US, UK, CA, AU · work authorisation required · visa sponsorship not offered") · **Work log** ("Output only. No screen, audio or keystroke capture") · **Client** ("Frontier lab (name shared once contracts allow)") · **Protected Assignment** (only if applicable: "Opt-in. Contains sensitive material. Premium rate. Step away without penalty.").
+   - Row 2: **Qualification** ("Paid: 90 min at $95/hr, actual time paid, capped at 2.5 h") · **Eligibility** ("US, UK, CA, AU · work authorisation required · visa sponsorship not offered") · **Work log** ("Output only. No screen, audio or keystroke capture") · **Client** ("Frontier lab (name shared once contracts allow)") · **Protected Assignment** (only if applicable: "Opt-in. Contains sensitive material. Premium rate. Step away without penalty.").
    - Any fact that is *worse than our standard* renders in the `notice` style with the reason ("Notice: 7 days. This client's project is under 4 weeks.") and any client-required proctoring renders here, in the header, with its scope (gated: C9: "disclosed before the practitioner applies").
    - Pattern sources: Handshake JD key-facts rail (`handshake_ai.md §3`, best 4) moved to a header; Mercor contract-terms boilerplate (`mercor_work.md §2` #7) lifted into chips (`mercor_work.md §8.5`). Part 1 §3.3 "Facts header".
 5. **Application checklist (main column, directly under the facts).**
@@ -1114,3 +1114,409 @@
 **States.** Pre-live C16: ownership block shows the facts that are true now (e.g. "No lab holds equity") without the governance claims not yet in place. Leadership portrait missing: initials in serif on `surface-sunk`, not an empty gradient square (`handshake_other.md §1` issue). **Competitor patterns.** Labelbox About fact strip and chapters (`labelbox.md §4`); Handshake CEO letter and leadership grid (`handshake_other.md §1`); Mercor Mission awards table *not* used (no awards). **Deliberately different:** ownership is the headline fact (Pillar 5), not valuation or growth ([PB §4.3] never lead with valuation). **Differentiators.** C16, C6 counts, commitments status. **Mobile.** Fact strip 2-up wrapped; cap-table chart becomes a stacked bar with a table; board as a list. **Accessibility.** Signature image has the signer's name as text; chart with table. **Instrumentation.** Ownership block views from lab visitors; M-31 click-through; careers deflection clicks. **Open questions.** Granularity of cap-table disclosure (bands vs exact); whether to name investors before close of round.
 
 ---
+# Part B. Lab side (M-30 to M-44)
+
+**Lab-side conventions (in addition to §0).**
+- Default mood is dark "lab" (Part 1 P8): same type, components and tokens, `paper`-dark ground. Forms (M-43, M-44) and the trust centre's document sections use paper for legibility; the header switch still reads "AI labs".
+- Lead order everywhere: Pillar 5 (independent and secure) → Pillar 1 (verification is the bottleneck) → Pillar 4 (measured, published) [PB §1.3]; the two gates first, then measured signal [VL §0].
+- One CTA verb: **"Scope a project"** → M-43. Secondary actions are named for what they deliver ("Request the diligence pack", "Request a blind ablation").
+- Never: "cheapest", unnamed logo claims, "millions of experts", "data factory", implied knowledge of a rival lab's work, disparagement of crowd workers [PB §4.2]. No customer logo appears without written permission; NDA cases use a sector pill (pattern `labelbox.md §9`).
+- Every quality number carries n, method and period (P3). Security claims state true status ("SOC 2 Type II: audit in progress, report expected [quarter]") [PB §10.1].
+- Practitioner-deflection: every lab page footer row carries "Are you a practitioner looking for briefs? → For practitioners" (fixes Labelbox's sales-form toggle, `labelbox.md §20`).
+
+## M-30 For AI labs (hub)
+
+| | |
+|---|---|
+| **Route** | `/labs` |
+| **Audience** | Post-training and evaluation leads at frontier labs; research engineers; procurement and security as secondary readers |
+| **Priority** | MVP |
+| **Mood** | Dark "lab" |
+| **Entry points** | M-01 lab segment; header switch "AI labs"; outbound sales emails; research readers from M-41/M-42; conference links |
+| **Exits** | M-31, M-32 (gates); M-33 (quality); M-34/35/36 (services); M-37 (network); M-39 (cases); M-43 scope |
+| **Primary action** | "Scope a project" |
+
+**Goal.** Pass the two gates on the first screen (independent ownership, secure handling of the lab's recipe), then show measured signal (agreement vs expert ceiling, gold accuracy, credential verification), then the services, then a low-friction scoping form.
+
+**Layout (desktop).**
+1. **Header** (dark; AI labs segment active; CTA "Scope a project").
+2. **Hero (split).** Left (cols 1–7): eyebrow "For AI labs". H1 direction L12 "Answers are abundant. Trustworthy verdicts are scarce." (usable now) or L1 "Judgment you can audit." (gated: C16). Lede: one sentence each on independence, security and measured agreement. CTAs: "Scope a project" + text link "Request the diligence pack" (→ M-32 request). Right (cols 8–12): **the gates card**, two stacked rows, each with a status and a proof link: **Independent**: "No lab or hyperscaler holds equity. No exclusivity." (→ M-31, gated: C16). **Secure**: "Per-client data segregation. SOC 2 Type II: [true status]. Breach notification within [N] hours." (→ M-32). Under the card, a third row **Measured**: LG-IAA median vs expert ceiling, n projects (→ M-33).
+3. **"Why expert verification is the bottleneck" (Pillar 1, short).** Two-column band: left 3 paragraphs (correlated machine-judge errors, reward hacking, hurried human checks get gamed) [PB §2.3]; right three evidence cards with citations (PP4, PP5, PP6). Honesty marker on uncertain claims (P7 "the mechanism is evidenced, the trend is uncertain").
+4. **"What we deliver" (services row).** Three cards (Evaluations and rubrics → M-34; Expert preference and SFT data → M-35; Environments and verifiers → M-36, "v1" badge until live). Each: one-line outcome, brief types, typical turnaround range, "What ships" list (3 items), link.
+5. **"How a project runs" (pipeline diagram, coded).** Four columns with arrows: **Scope** (objective, standards, security tier) → **Panel** (fields, credential checks, pseudonymous practitioners) → **Judge and referee** (author verdicts, Referee review, rework, gold checks) → **Deliver** (batches with datasheet: credential mix, standards version, κ, gold accuracy, authenticity attestations). Pattern: Handshake ATLAS pipeline diagram (`handshake_other.md §16`, best 4) and Labelbox input → engine → output diagram (`labelbox.md §1`, best "YOU DECIDE / WE RUN / YOU GET"). Each column links to the portal screen that implements it (L-02, L-07, L-11, L-16) as small real-screen frames.
+6. **Quality proof panel.** A coded **sample inspector** (real-screen frame of L-13): one item, three practitioner verdicts, Referee note, standard clause cited, κ for the batch with n, and a "gold item" marker. Below: LG-IAA, LG-GOLD, LG-REF-REV with method links → M-33. Pattern: Mercor master-detail sample task with verdict banner (`mercor_content.md §4`, best 2), Labelbox rubric visual (`labelbox.md §18`).
+7. **Network snapshot.** Credential-mix strip (verified counts by credential type and field, LG-CRED-VER share verified against primary records) → M-37. Pattern: Labelbox credential-mix stat block (`labelbox.md §14`, best 4), with a single network definition (LG-ACTIVE) so supply and demand sides never diverge (`alignerr.md §9` 100K vs 2.6M).
+8. **Why fair terms make better data** (Pillar 2 for buyers, L9 "Stable panels make stable data."). Short band: practitioner retention and notice compliance figures (LG-NOTICE), with one line on why unhurried, unsurveilled experts produce more reliable verdicts (PP6, [PB §2.3]).
+9. **Cases teaser** (v1 when M-39 exists): two case cards with sector pill, title in outcome form, 3-stat strip. MVP: section omitted.
+10. **FAQ (buyer questions, 6)**: Who owns you? Where does our data live and who can see it? How do you stop practitioners using AI? Can we audit agreement and gold accuracy ourselves? Can we bring our own standards and gold set? How fast can you ramp a niche panel? (answer with an honest range and the "we'd rather ramp slower than dilute the signal" policy, L10).
+11. **Closing CTA (split card)**: "Tell us what you need verified." + inline first field of M-43 (work email) + Continue.
+12. **Footer** with practitioner deflection row.
+
+**Components and states.** Gates card statuses must reflect A-27 (Live / In progress with date); if SOC 2 is in progress, the chip reads so in words (P6, [PB §10.1]). Quality panel pre-live (fewer than 3 delivered projects): "We report κ and gold accuracy per project from the first batch. Ask for a pilot." with the method visible. Diagram: static SVG fallback.
+
+**Competitor patterns combined.** Labelbox Terra narrative arc and coded diagrams (`labelbox.md §17`, best 2–3); Mercor Evals case cards and annotated decision chart (`mercor_core_1.md §9`); Handshake research dark mood (`handshake_other.md` best 5); Mercor Enterprise's security headline as objection handling (`mercor_core_1.md §7` "Your security team is going to ask about us.") as a *pattern* (we write our own line).
+**Deliberately different:** gates before features; no "used by N% of top labs" claims; no network-size headline; a pipeline that shows the human review loop explicitly; no autoplay demos.
+
+**Differentiators surfaced.** C16 (ownership, segregation, SOC 2 status, credential checks, κ and gold per project, ablation offer, authenticity controls), C6 (public figures), C2/C4 (fair terms → stable panels), C13 (practitioners told the client sector, which buyers should know).
+
+**Mobile.** Hero then gates card as two full-width rows; pipeline diagram becomes a vertical 4-step list with the frames dropped (text only, labelled); sample inspector cropped to the verdicts and κ; sticky "Scope a project". Target ≤ 14 screens (Labelbox home mobile ran ~27).
+
+**Accessibility.** Diagram has an ordered-list equivalent; dark theme contrast ≥ 4.5:1 for all text including eyebrows (contrast Labelbox's near-invisible dark H1s, `labelbox.md §18–19`); charts with tables.
+
+**Instrumentation.** Gates-card link clicks (which gate buyers check first); diligence-pack requests; service card CTR; sample inspector interaction; scope-form start from the closing card; account-based attribution (company domain) where consented.
+
+**Open questions.** Whether to name current clients at launch (needs written permission); whether to show price ranges (labs rank cost below quality [VL §1]; proposal: no price on the hub, "pricing per scoped project" in FAQ).
+
+---
+
+## M-31 Independence and ownership
+
+| | |
+|---|---|
+| **Route** | `/labs/independence` |
+| **Audience** | Lab leadership, procurement, diligence teams; press |
+| **Priority** | MVP |
+| **Mood** | Dark "lab" with paper document cards |
+| **Entry points** | M-30 gates card; M-24 ownership block; M-32 cross-link; diligence emails |
+| **Exits** | "Request the diligence pack" (L-26 preview / form); M-32; M-43 |
+| **Primary action** | "Request the diligence pack" |
+
+**Goal.** Prove neutrality by structure, not by promise (L4): cap table summary, governance, exclusivity policy, conflict rules, and what would change if ownership changed.
+
+**Layout.**
+1. **Header.**
+2. **Hero.** H1 direction L4 "Independent by ownership, not by promise." (gated: C16). Status line: "Ownership facts as of [date], after [round]. We update this page within 10 business days of any change in equity or board composition."
+3. **Ownership chart** (coded stacked bar + table): categories (founders, employees, named investors with fund names, others), percentage bands, voting vs non-voting. Explicit row: "AI labs and hyperscalers: 0%" (gated: C16).
+4. **Governance facts** (definition list): board composition and seats; observers; information rights (who can see client data: no investor); protective provisions relevant to neutrality.
+5. **Our neutrality rules** (numbered policy): no exclusive ownership of the network by any client; no data from one client used for another; client work segregated by team and system (link M-32); staff conflict-of-interest rules; what happens if a lab seeks to invest (board-level process, client notification).
+6. **"If this changes"**: notification commitment to clients (N days before close where legally possible) and the right to terminate.
+7. **Diligence pack request card** (inline form: work email, company, role; NDA click-through; SLA for delivery). Pack contents listed: cap table summary, classification opinions (C20), practitioner IP warranties, SOC 2 report or bridge letter, subprocessor list.
+8. **Footer.**
+
+**States.** Pre-live (any element not yet true): the element is omitted, never stated as a plan in the present tense. Form success: "We'll send the pack to [email] within 2 business days after NDA." **Competitor patterns.** No competitor has this page (Scale's defence was a promise of process, [VL §1 G1]); layout from Labelbox About investor panel (`labelbox.md §4`) and the Frontier Summit facts list (`mercor_core_1.md §8`). **Differentiators.** C16 (ownership), C20 (in pack), C19. **Mobile.** Chart → table first; policy list stays numbered. **Accessibility.** Chart table; definition list semantics. **Instrumentation.** Pack requests by company domain; time on ownership chart; referrals from M-30. **Open questions.** Investor consent to be named; notification-before-close feasibility (counsel).
+
+---
+
+## M-32 Security and trust centre
+
+| | |
+|---|---|
+| **Route** | `/trust` |
+| **Audience** | Lab security reviewers, procurement, privacy and legal |
+| **Priority** | MVP |
+| **Mood** | Dark masthead, paper document body |
+| **Entry points** | M-30 gates card; footer; security questionnaire links; L-20 (portal) "Public trust centre" |
+| **Exits** | Request reports under NDA; subprocessor list (S-18); responsible disclosure (S-21); status page (S-12); M-43 |
+| **Primary action** | "Request security documentation" |
+
+**Goal.** Answer a security reviewer's questions in two clicks (P6): true compliance status, where data lives and who can touch it, supply-chain controls, incident and breach-notification commitments, and a request path for reports.
+
+**Layout.**
+1. **Header.**
+2. **Masthead.** H1 "Trust centre". Status row of **compliance pills with true status** in words: "SOC 2 Type II: audit window open, report expected [quarter]" / "ISO 27001: not started" / "GDPR: DPA available" (pattern: Labelbox compliance pills, `labelbox.md §1`, best 9; plus the honesty rule [PB §10.1]; contrast Labelbox's ISO claimed but not badged, `labelbox.md §8`). Last reviewed date.
+3. **Data-handling diagram (coded).** Data plane (per-client segregated workspace; client data never leaves it; practitioners work in a sandboxed browser workspace with copy/download controls) vs control plane (our identity, access, logging), with a band of controls (encryption at rest/in transit, SSO, access logging). Pattern: Labelbox data-plane/control-plane diagram (`labelbox.md §8`, best 9) redrawn in our style.
+4. **Controls index (left sticky nav + sections).** Access control and least privilege; client data segregation (team, system, storage); practitioner workspace controls (no download of client content, watermarking where requested, NDA, per-brief access expiry); supply-chain security (dependency pinning, SBOM, package provenance; the threat class that hit the industry in 2026, [VL §1 G2]); vulnerability management and pen testing; incident response and **breach-notification SLA** (to clients and to practitioners, C15, C16); business continuity; data retention and deletion schedule; subprocessors (→ S-18).
+5. **Practitioner data protections** (short section; buyers care that the people are protected too): minimum PII, identity documents retention, screening recordings never sold or used for training (C15).
+6. **Policy library**: list of policies with "Request under NDA" buttons per item (Labelbox's list was plain text with no access path, `labelbox.md §8`).
+7. **Security questionnaire**: "Send us your questionnaire" upload or "Request our pre-filled SIG / CAIQ".
+8. **Contact**: security email, responsible disclosure link, status page link.
+9. **Footer.**
+
+**States.** Request form: success with SLA; NDA click-through required for reports. Status page link shows live incident badge if an incident is open ("1 open incident: see status"), never hidden. **Competitor patterns.** Labelbox security page (`labelbox.md §8`); Mercor's security strip as compact cards (`mercor_core_1.md §4`). **Deliberately different:** status in words; request paths per document; supply-chain section; practitioner protections. **Differentiators.** C16, C15. **Mobile.** Section nav becomes a select; diagram becomes a 2-row stacked diagram with labels. **Accessibility.** Diagram text alternative; pills with text. **Instrumentation.** Document requests by type; questionnaire uploads; time to first request from M-30. **Open questions.** Which audit firm and timeline; whether to offer a third-party trust-portal vendor or self-host.
+
+---
+
+## M-33 The Referee Standard (quality method)
+
+| | |
+|---|---|
+| **Route** | `/labs/quality` |
+| **Audience** | Research leads evaluating signal quality; data-quality engineers |
+| **Priority** | MVP |
+| **Mood** | Dark "lab" |
+| **Entry points** | M-30 quality panel; M-34/35/36 "How we measure"; M-41 research; case studies |
+| **Exits** | M-44 ablation request (v2; MVP: "Ask for a pilot" → M-43); M-37 network; M-42 method papers |
+| **Primary action** | "Scope a pilot" (→ M-43 with `type=pilot`) |
+
+**Goal.** Explain and evidence how verdicts are made trustworthy: qualified Referees, measured inter-rater agreement against an expert ceiling, gold sets, authenticity controls that don't rely on detectors alone, reward-hack hunting on rubrics, and a blind ablation offer.
+
+**Layout.**
+1. **Header.**
+2. **Hero.** H1 direction L3 "Every score comes with its agreement rate." (gated: C16). Lede: "Here's how we measure it, and what we do when it falls short."
+3. **The standard in five parts (numbered columns)**: (1) Qualified Referees (field-matched, calibrated; C10) · (2) Agreement measured (κ per project vs expert ceiling, reported per batch) · (3) Gold sets (client or ours, accuracy reported) · (4) Authenticity (process evidence, workspace controls, Referee review; detectors only as a weak signal; L6 lab-side line) · (5) Independent check (blind ablations offered; L14 "We look for the errors your models agree on", gated: method must exist).
+4. **Agreement explained (annotated chart).** A distribution of project κ values with the expert-ceiling band marked (reference: GDPval human-human agreement 71% [VL §6]), annotated "what we do below the line" (rework, recalibration, Referee review). Pattern: Mercor Evals annotated decision chart (`mercor_core_1.md §9`, best 8).
+5. **Rubric visual.** A coded standard (criteria rows × 0/1/3/5 score chips, legend), with how criteria are versioned (C3 Rule Lock applies to clients too: changes are noticed to practitioners with a grace period, which protects consistency). Pattern: Labelbox rubric table + rating legend (`labelbox.md §18`, best 7).
+6. **Review loop diagram**: author → Referee → rework or approve → escalate → second Referee on challenge (C10), with LG-REF-REV.
+7. **"When quality falls short"**: the actual protocol (alerts in L-11, pause and recalibrate, client notification thresholds) and a sample quality report page (real-screen frame of L-11 Quality dashboard with n and method on every chart).
+8. **Evidence and limits**: what our numbers can and can't tell a buyer (κ measures consistency, not correctness; gold accuracy depends on gold quality); links to method papers (M-42).
+9. **Ablation offer**: what a blind ablation is, what we need, timeline; CTA "Request a blind ablation" (v2 → M-44; MVP shows "Available from [date]; ask about a pilot").
+10. **FAQ (5)** and closing CTA.
+
+**States.** Pre-live: charts show method with illustrative (labelled) data, never presented as results. **Competitor patterns.** Handshake research credibility mechanics (IAA %, n, limitations, `handshake_other.md §13`, best 3); Mercor APEX CI whiskers and monospace numerals (`mercor_content.md §1`); Labelbox rubric visual (`labelbox.md §18`). **Deliberately different:** limits stated; reported per project not as a marketing average; authenticity without spyware (reconciles C9 and C16, [PB §9] item 8). **Differentiators.** C16, C10, C3, C9. **Mobile.** Five parts as stacked cards; chart full width with table toggle. **Accessibility.** Rubric visual is a real table. **Instrumentation.** Section dwell (agreement vs authenticity interest); pilot requests. **Open questions.** Which expert-ceiling reference per domain; publishing κ distributions across clients needs aggregation rules.
+
+---
+
+## M-34 Services: Evaluations and rubrics (service template, reference instance)
+
+| | |
+|---|---|
+| **Route** | `/labs/evaluations` |
+| **Audience** | Evaluation leads, research engineers building eval suites |
+| **Priority** | MVP |
+| **Mood** | Dark "lab" |
+| **Entry points** | M-30 services row; M-41 research; search ("expert-written eval rubrics"); outbound |
+| **Exits** | M-43 scope (prefilled `service=evaluations`); M-33; M-39 cases; M-42 |
+| **Primary action** | "Scope an evaluation" (→ M-43, the same CTA verb family: "Scope a project" with service prefilled) |
+
+**Goal.** Explain the service in the buyer's question order (Terra arc, `labelbox.md §17`, best 3): why this is hard → what ships → options table → how it works → samples → FAQ → CTA.
+
+**Template sections (shared by M-34, M-35, M-36).**
+1. **Header.**
+2. **Hero (split).** Left: eyebrow "Evaluations and rubrics"; H1 direction for this service, e.g. "Expert-written evaluations your models can't game." (claim only with method, C16). Lede (2 lines). CTA + "See a sample" anchor. Right: **coded artefact hero** (the service's real artefact, e.g. a rubric-graded item with criteria chips, two model responses, Referee notes). Pattern: Labelbox Terra coded "episode viewer" hero (`labelbox.md §17`; `screenshots/alignerr/labelbox_com_products_terra__desktop.jpg`).
+3. **Stat strip (4-up, Ledger-fed or project-aggregated)**: e.g. criteria authored, fields covered, median κ on rubric grading, median turnaround to first batch. Each with n and period.
+4. **WHY THIS IS HARD** (eyebrow): left H2, right numbered list (01 Realism over difficulty, citing the over-specification critique [VL §1 #3]; 02 Verifiers that hold up under optimisation [PB PP5]; 03 Graders qualified in the field).
+5. **WHAT SHIPS** card: 3 columns (Eval items · Rubrics/standards · Grading runs and reports), each with deliverable pills (formats: JSONL, rubric schema, grading logs, datasheet).
+6. **OPTIONS (spec table)**: rows = engagement shapes (Pilot · Eval suite build · Ongoing grading · Rubric audit of your existing suite), columns = what you get · panel size · typical timeline · quality reporting · best for. Pattern: Terra spec table (`labelbox.md §17`, best "spec table for offering variants").
+7. **HOW IT WORKS**: 4 numbered steps (Scope standards with your researchers → Author and referee → Grade and calibrate against gold → Deliver with datasheet), with a small coverage grid (fields × task types, dashed cells = panel forming; pattern Terra coverage heat-grid, `labelbox.md §17`).
+8. **SAMPLES**: 2–3 inspectable sample items (Task / Rubric / Graded response tabs, pass/fail banner), labelled "Illustrative, written for this page" (pattern: `mercor_content.md §4`, best 2).
+9. **SECURITY NOTE** (compact strip): segregation, NDA, no reuse across clients (L5), link M-32.
+10. **FAQ** (left sticky H2, right accordion; pattern Terra FAQ `labelbox.md §17`): Do we own the suite afterwards? Can you use our standards? How do you prevent rubric gaming? What credentials do graders hold? How fast can you start? What does it cost? (honest: scoped per project).
+11. **CTA**: "Tell us what you need evaluated." + inline email → M-43.
+12. **Footer.**
+
+**M-34 specifics.** Hero artefact = rubric-graded response; options include "Rubric audit"; samples = legal reasoning and clinical triage items.
+
+**States.** Pre-live stat strip: hidden until ≥ 3 projects; replaced by "What we report on every project" list. Samples load statically. **Competitor patterns.** Labelbox Terra arc (`labelbox.md §17`), Mercor Evals (`mercor_core_1.md §9`: numbered "three questions", named case cards, delivery timeline in the closing CTA), Handshake benchmark rows (`handshake_other.md §14`). **Deliberately different:** realism stated as a design goal; quality reported per project; no "largest network" superlative (`mercor_core_1.md §9` issues). **Differentiators.** C16 (κ, gold, segregation, no reuse), C10 (field-qualified graders), C13 (practitioners know the sector). **Mobile.** Spec table becomes per-option cards; coverage grid becomes a field list with counts; samples as stacked tabs. Sticky CTA. **Accessibility.** Tabs per ARIA; tables real. **Instrumentation.** Options-table row interest (hover/expand), sample tab usage, CTA by section. **Open questions.** Which sample domains have consenting authors; whether to show indicative pricing bands.
+
+## M-35 Services: Expert preference and SFT data
+
+Same template as M-34, with these slots and differences:
+- **Route** `/labs/expert-data`; **Priority** MVP; **Primary action** "Scope a data project".
+- **Hero artefact**: a pairwise / ranked preference item (two or four model responses, rank control, practitioner reason, Referee agreement badge), from W-02 (`app_screens/alignerr/37_task_llm_preference_side_by_side_text.png` layout pattern, restyled).
+- **Why this is hard**: 01 Preference signal is only as good as the judge's expertise; 02 Rushed judges get gamed (PP6); 03 Human means human (authenticity, L6).
+- **What ships**: preference pairs and rankings with reasons; SFT reference responses; per-item metadata (credential, standard version, Referee outcome); datasheet.
+- **Options**: Pilot batch · Ongoing preference programme · SFT reference set · Red-team / safety preference (Protected Assignment terms apply, C14).
+- **Samples**: one clinical, one code-review, one legal ranking.
+- **FAQ adds**: How do you handle sensitive content work? (C14, premium pay, step-away rule: this reassures buyers on welfare and reputational risk, [VL §1 #8]).
+- **Mobile, a11y, metrics**: as M-34. **Open question**: volume tiers we can commit to per field without breaching C7 intake discipline.
+
+## M-36 Services: Environments and verifiers
+
+Same template, with:
+- **Route** `/labs/environments`; **Priority** v1; **Primary action** "Scope an environment".
+- **Hero artefact**: a coded environment card: task statement, tool list, verifier checks with pass/fail per check, practitioner-authored rubric criteria, a "reward-hack probe" row (pattern: Handshake ATLAS pipeline and grading gates, `handshake_other.md §16`; Labelbox environments collage, `labelbox.md §18`).
+- **Why this is hard**: environments break and get reward-hacked [VL §1 #4]; realism; verifiers need domain judgment.
+- **What ships**: environment specs, task sets, verifiers and rubric graders, meta-evaluation of verifiers against expert stack-ranks, compatibility with the lab's sandbox framework.
+- **Options**: Verifier audit · Domain task set · Full environment build · Ongoing maintenance.
+- **Pre-launch state (until v1)**: page renders a "Coming [quarter]" variant with the method and a "Register interest" CTA to M-43 (no promised delivery).
+- **Open questions**: build vs partner for sandbox infrastructure; which domains first.
+
+---
+
+## M-37 Practitioner network (credential mix)
+
+| | |
+|---|---|
+| **Route** | `/labs/network` |
+| **Audience** | Research leads assessing depth of expertise; procurement |
+| **Priority** | MVP |
+| **Mood** | Dark "lab" |
+| **Entry points** | M-30 network snapshot; M-34/35 "Who grades"; M-33 |
+| **Exits** | M-43 (prefill fields); M-03 field pages (practitioner view, for credibility); M-33 |
+| **Primary action** | "Scope a project" |
+
+**Goal.** Show depth, not headcount (L15 "Built around the domain, not the headcount"): verified credential mix, years-of-experience distribution, fields and sub-specialties, verification method, and the one network definition.
+
+**Layout.**
+1. **Header.**
+2. **Hero.** H1 direction L7 "Credentials checked against the record, not the résumé." (gated: C16). The **one network number** with definition directly under the H1: LG-ACTIVE "practitioners paid in the last 30 days". Secondary figure: LG-CRED-VER.
+3. **Credential mix strip** (verified counts): licensed physicians, attorneys admitted to a bar, PhDs by field, chartered/certified finance professionals, senior engineers (≥ 8 years), professional linguists; each with "verified against [source type]". Pattern: Labelbox credential-mix block (`labelbox.md §14`, best 4) with verification method and a single definition.
+4. **Experience distribution** chart (years in practice, histogram, n) and **field × sub-specialty coverage grid** (dashed cells = panel forming, with forecast dates) (Terra coverage grid pattern).
+5. **Field cards** (9–12): field name, sub-specialties, verified count, example credentials, link to the practitioner-side field page (M-03) "See how we recruit for this field" (buyers see the same truth practitioners see).
+6. **How we verify**: per credential type, the primary source (licensing boards, bar registries, degree verification services), what happens on mismatch, re-verification cadence.
+7. **How we build a panel for you** (link to L-07 panel builder frame): required credentials, languages, years; pseudonymous by default; live pool size and ramp forecast.
+8. **FAQ** and CTA.
+
+**States.** Counts below 10 shown as "Fewer than 10". Panel forming cells show forecast and "Ask about this field". **Competitor patterns.** Labelbox Alignerr page (`labelbox.md §14`), Mercor APEX named advisors/firms beside domains (`mercor_content.md §3`, best 3), applied only with consent. **Deliberately different:** one definition shared with the practitioner site (contrast 100K vs 2.6M, `alignerr.md §9`); verification method stated; no "millions". **Differentiators.** C6, C16, C7. **Mobile.** Strip → 2-up grid; coverage grid → per-field list. **Accessibility.** Charts with tables. **Instrumentation.** Field card clicks (buyer demand by field → A-05). **Open questions.** Whether to show country distribution (data-residency buyers care).
+
+---
+
+## M-38 Enterprise (regulated industries)
+
+| | |
+|---|---|
+| **Route** | `/enterprise` |
+| **Audience** | Enterprise AI teams in regulated sectors (health, legal, finance, insurance) deploying or fine-tuning models |
+| **Priority** | v1 |
+| **Mood** | Paper (enterprise readers include compliance and legal; paper reads as document-grade) |
+| **Entry points** | Search ("EU AI Act Article 10 data documentation"); M-30 footer link; outbound |
+| **Exits** | M-43 (prefill `segment=enterprise`); M-32; "Download the Article 10 documentation sample" |
+| **Primary action** | "Scope a project" |
+
+**Goal.** Lead with provenance documentation and practitioner qualifications [PB §4.2 enterprise variant], show what an Article 10-style dataset documentation pack contains, and the IP-preservation model.
+
+**Layout.**
+1. **Header.**
+2. **Hero.** H1 direction L13 "Labour terms and data provenance, documented for your diligence team." (gated: C16, C19, C20). Lede on regulated deployment needs.
+3. **"What your auditors will ask"**: a checklist (data origin, collection process, annotator qualifications, QA process, error rates, bias checks, retention) mapped to the document section we provide. Pattern: Mercor Evals numbered questions (`mercor_core_1.md §9`).
+4. **Documentation pack specimen**: real-screen frame of L-16 delivery datasheet (credential mix, standards version, κ and gold accuracy, authenticity attestations, provenance chain), with a downloadable redacted sample PDF.
+5. **IP and environment options**: work inside your environment vs ours; no reuse of your data; practitioner IP warranties forbidding former-employer material ([VL §1 #8] provenance risk).
+6. **Sector cards**: health (clinical practitioner panels, privacy), legal (bar-admitted panels, privilege-safe workflows), finance (licensed analysts), each with the credential checks and typical deliverables. Pattern: Mercor Enterprise function bento (`mercor_core_1.md §7`) as plain cards.
+7. **ROI evidence** (v1, with permission): case excerpts → M-40.
+8. **FAQ** and CTA.
+
+**States.** Sample PDF gated behind work email (one field). **Competitor patterns.** Mercor Enterprise structure (`mercor_core_1.md §7`) minus decorative 3D; Handshake Enterprise qualifying select reused in M-43 (`handshake_ai.md §7`). **Differentiators.** C16, C19, C20, C11 (named credit where permitted). **Mobile.** Checklist → accordion; specimen cropped. **Accessibility.** PDF tagged. **Instrumentation.** Sample PDF downloads; sector card clicks. **Open questions.** Counsel review of any Article 10 claim language (we provide documentation that supports compliance; we don't certify compliance).
+
+---
+
+## M-39 Case studies index
+
+| | |
+|---|---|
+| **Route** | `/labs/cases` |
+| **Audience** | Buyers in diligence |
+| **Priority** | v1 |
+| **Mood** | Dark "lab" |
+| **Entry points** | M-30 cases teaser; service pages; sales emails |
+| **Exits** | M-40 case detail; M-43 |
+| **Primary action** | Open a case; closing "Scope a project" |
+
+**Goal.** A proof library of outcome-titled cases with hard numbers, named only with permission, sector-pilled otherwise.
+
+**Layout.**
+1. **Header.**
+2. **Hero.** H1 "Cases" + lede "Named where clients allow. Numbers in every case."
+3. **Filters**: Service (Evaluations / Expert data / Environments) · Sector (frontier lab, enterprise legal, health AI, …) · Field. Search.
+4. **Featured case** (40/60 split): client wordmark or sector pill, outcome title, PROBLEM / SOLUTION / RESULT three-column excerpt, untruncated (pattern `labelbox.md §1`, best 5; contrast truncated PSR text).
+5. **Case grid (3-up)**: sector pill or wordmark, outcome-formula title ("[Signal type] that [outcome]"), **3-stat strip on the card face** (e.g. 1,240 items · κ 0.78 vs ceiling 0.71 · 6 weeks), "Read case →". Pattern: Labelbox outcome-titled cards with sector fallback (`labelbox.md §9`) + Mercor 3-stat strip (`mercor_core_1.md §9`); Labelbox's cards lacked metrics on the face.
+6. **CTA band.**
+
+**States.** < 3 cases: page hidden from nav; M-30 shows nothing rather than one lonely card. **Differentiators.** C16 (κ and gold on every case), C13 (sector disclosure). **Mobile.** Filters in a sheet; 1-up cards keep the stat strip as 3 stacked rows (avoid orphaned stat, `mercor_core_1.md §9` mobile). **Accessibility.** Stats as text with units. **Instrumentation.** Filter usage; case opens by service. **Open questions.** Permission workflow and approval SLA with clients.
+
+## M-40 Case study detail (template)
+
+| | |
+|---|---|
+| **Route** | `/labs/cases/:slug` |
+| **Audience** | Buyers |
+| **Priority** | v1 |
+| **Mood** | Dark "lab" |
+| **Entry points** | M-39; service pages; sales follow-ups |
+| **Exits** | Related cases; M-43 prefilled with the case's service |
+| **Primary action** | "Scope a similar project" |
+
+**Goal.** One case, told in the buyer's order, with verifiable numbers and named practitioner provenance where allowed.
+
+**Layout.** Header → **case card hero** (wordmark or sector pill, outcome title, 3-stat strip) → "At a glance" sidebar (service, fields, panel size, duration, standards version count, delivery format) → sections: The problem · What we built (artefact frame) · The panel (credential mix for this project, e.g. "38 practitioners: 22 board-certified physicians, 16 clinical pharmacists, verified against [registries]"; named-expert provenance pattern `handshake_other.md` best 2) · Quality (κ over time vs ceiling, gold accuracy, rework rate, with n) · Results (client-reported outcome, labelled as such, or our measured ablation) · What we'd do differently (candour) · Client quote (named, permitted) → related cases → CTA band.
+
+**States.** Client-reported vs measured results labelled distinctly ("Reported by [client]" vs "Measured by us, method →"). NDA case: no logo, sector pill, numbers still shown. **Competitor patterns.** Mercor Evals named case cards (`mercor_core_1.md §9`), Mercor blog before/after tables (`mercor_content.md §7`), Labelbox PSR (`labelbox.md`). **Differentiators.** C16, C11 (practitioners credited where allowed), C2 (panel stability as a quality factor). **Mobile.** At-a-glance after hero; charts with tables. **Accessibility.** Charts with tables; quotes with attribution. **Instrumentation.** Scroll depth; CTA conversion per case. **Open questions.** Who signs off case numbers (Data + client).
+
+---
+
+## M-41 Research hub
+
+| | |
+|---|---|
+| **Route** | `/research` |
+| **Audience** | Lab researchers, academics, technical press; also senior practitioners |
+| **Priority** | v1 |
+| **Mood** | Dark "lab" |
+| **Entry points** | Header (lab nav "Research"); footer; social; citations |
+| **Exits** | M-42 articles; Paper/Dataset/Code links; M-33; newsletter |
+| **Primary action** | Read; secondary "Get new research by email" |
+
+**Goal.** Establish research credibility (Pillar 1 proof) with dated, authored, reproducible work, and connect it to how practitioners' judgment is measured.
+
+**Layout.**
+1. **Header.**
+2. **Hero.** H1 "Research"; lede "What we've measured about expert judgment, with the data where we can share it."
+3. **Featured item (7/5 split)**: left a figure-as-hero (e.g. a κ distribution or a verifier failure trace), right title, authors (with roles: practitioners credited as co-authors where they contributed), date, abstract, artefact pills **Paper · Dataset · Code** (pattern `handshake_other.md §12, §14`, best 1).
+4. **List**: arXiv-style rows (title, 2-line abstract, tags, authors, date) with a left filter rail (Topics: Agreement and calibration · Verifiers and rubrics · Authenticity · Labour and outcomes (the C22 outcomes study when published)); sort by date.
+5. **Datasets** shelf (if any released): name, licence, size, card.
+6. **Newsletter card** (dark inset, email + subscribe, consent line, cadence stated; contrast `mercor_content.md §5` missing cadence).
+7. **Footer.**
+
+**States.** Fewer than 4 items: list without filters. Retracted or corrected item: visible "Corrected DD Mon" tag. **Competitor patterns.** Handshake research hub and ATLAS rows (`handshake_other.md §12, §14`); Mercor research benchmark rows with artefact chips (`mercor_core_2.md §D`, best 4). **Deliberately different:** practitioners as credited authors; the outcomes study (C22) is listed even if unflattering ("published whatever it finds", M9). **Differentiators.** C22, C16 (methods), C11 (credit). **Mobile.** Filters → select; rows stack. **Accessibility.** Figures with alt text and data. **Instrumentation.** Artefact downloads; newsletter sign-ups. **Open questions.** Open-sourcing policy for datasets built with client data (default: never without consent).
+
+## M-42 Research article (template)
+
+| | |
+|---|---|
+| **Route** | `/research/:slug` |
+| **Audience** | Researchers |
+| **Priority** | v1 |
+| **Mood** | Dark "lab" (charts themed natively for dark; no white raster plots, `handshake_other.md §13` issue) |
+| **Entry points** | M-41; citations; social |
+| **Exits** | Paper/Dataset/Code; related research; M-33; M-43 for labs |
+| **Primary action** | "Cite this" (copy BibTeX); for labs a quiet end card "Discuss this with our research team" |
+
+**Layout.** Header → centred title block (date, title, authors with roles and affiliations, artefact pills) → **TL;DR** with bold lead-ins → two-column body (sticky TOC with scroll-spy left; 68–75ch column) → figures with "Figure N." captions, sample sizes and CIs → collapsible evidence rows (`<details>` per example, pattern `handshake_other.md §13`) → Limitations (mandatory heading) → **Cite box** (BibTeX + plain citation, copy button; `handshake_other.md §2`) → author cards → related → footer.
+
+**States.** Correction notice at top when applicable; versioned PDF. **Competitor patterns.** Handshake research article kit (`handshake_other.md` best 3), Mercor blog TL;DR "In one paragraph" and numbered notes with non-involvement disclaimers (`mercor_content.md §7`). **Differentiators.** C22/C16 honesty (limitations required), C11 credit. **Mobile.** TOC as sheet; figures full width with table toggles; tables scroll inside their container. **Accessibility.** Code as text, math as MathML/accessible SVG, figures with descriptions. **Instrumentation.** Cite copies, artefact clicks, scroll depth. **Open questions.** Peer review policy before publishing (internal + external reader).
+
+---
+
+## M-43 Scope a project (lead form)
+
+| | |
+|---|---|
+| **Route** | `/labs/scope` (accepts `?service=&type=pilot&segment=enterprise` prefill) |
+| **Audience** | Lab and enterprise buyers ready to talk |
+| **Priority** | MVP |
+| **Mood** | Paper (focus mode: header reduced to wordmark + "Back"; no footer columns) |
+| **Entry points** | Every lab-side "Scope a project" CTA; M-01 lab segment; closing CTA cards with the email already typed |
+| **Exits** | Confirmation with a booking link; M-32 / M-31 while waiting; practitioner deflection to M-02 |
+| **Primary action** | "Continue" (step 1), "Send" (final) |
+
+**Goal.** Start with one field (work email), qualify progressively, route experts away before they fill a sales form, and tell the buyer exactly what happens next and when.
+
+**Layout (desktop, split card, cols 1–5 value / cols 7–12 form).**
+1. **Reduced header.**
+2. **First-step fork (above the form, full width)**: "I'm looking for paid expert work →" (→ M-02) as a quiet text link, so practitioners exit before step 1 (fixes Labelbox's bottom-of-form toggle, `labelbox.md §20`).
+3. **Left value column** (kept on mobile as 3 bullets above the form; contrast Mercor `/partner` dropping all value on mobile, `mercor_core_2.md §G`): the three gates in one line each with links (independent, secure, measured), "What happens next" (a scoping call within 2 business days with a research lead, not only sales), and response SLA.
+4. **Form (progressive, 4 short steps with a labelled progress indicator "Step 1 of 4")**:
+   - Step 1: Work email (labelled field above input; domain enrichment for company name, editable) → Continue. Microline: "Takes about 2 minutes. We'll never share your details."
+   - Step 2: Name · Role · Organisation type (select: Frontier lab / AI product company / Enterprise (regulated) / Research institution / Other) — the **qualifying select** (pattern `handshake_ai.md §7`).
+   - Step 3: What do you need? (multi-select chips: Evaluations and rubrics / Expert preference or SFT data / Environments and verifiers / A pilot / A rubric audit / Not sure) · Fields needed (combobox, multi) · Timeline (select) · Security tier needed (select: standard / your environment / air-gapped request).
+   - Step 4: "Anything we should know?" (optional textarea) · consent line · "Send".
+   - No budget field at step 1–3 (friction for early leads, `labelbox.md §20`); budget asked on the call.
+5. **Confirmation state**: "Thanks, [name]. A research lead will email you by [date]." + **calendar booking embed or link** (fixes the unfulfilled "instantly schedule" promise, `labelbox.md §20`) + links to M-31, M-32, M-33 "while you wait".
+
+**States.** Validation inline per field; personal email domains accepted with a note "A work email speeds things up"; save progress in session (back/forward keeps values); network error keeps data and retries; duplicate submission recognised ("We already have your request from DD Mon; your contact is [name]"). **Competitor patterns.** Mercor `/partner` one-field progressive start with progress bar (`mercor_core_2.md §G`, best 5); Handshake qualifying select (`handshake_ai.md §7`); Labelbox nav-less split contact page (`labelbox.md §20`). **Deliberately different:** labelled fields (no placeholder-only labels), early practitioner fork, a named next step and SLA, value kept on mobile, one form (no duplicate Typeform shell, `mercor_core_2.md §H`). **Differentiators.** C16 gates restated; research-led scoping. **Mobile.** Single column; value bullets above step 1; buttons full width; progress indicator text. **Accessibility.** Each step a `fieldset` with legend; focus moves to the step heading on Continue; error summary. **Instrumentation.** Step completion funnel; organisation-type mix; service chips chosen; time to complete; practitioner-fork clicks (misrouted traffic volume). **Open questions.** CRM routing rules by organisation type; whether to offer instant booking for frontier labs only.
+
+---
+
+## M-44 Blind ablation request
+
+| | |
+|---|---|
+| **Route** | `/labs/ablation` |
+| **Audience** | Research leads who want independent proof that our data moves their model |
+| **Priority** | v2 |
+| **Mood** | Paper form with a dark explainer masthead |
+| **Entry points** | M-33 ablation offer; M-35 FAQ; sales follow-up |
+| **Exits** | Confirmation → L-23 Ablation results (portal) once run; M-33 method |
+| **Primary action** | "Request a blind ablation" |
+
+**Goal.** Offer the C16 blind ablation as a concrete, scoped request: what we need from the lab, what we deliver, who is blinded, timeline and cost basis.
+
+**Layout.**
+1. **Header** (reduced).
+2. **Masthead.** H1 direction "Test our data blind, on your model." (gated: C16). Lede: what "blind" means here (your team trains with our data and a comparison set without knowing which is which; evaluation on your held-out suite).
+3. **How it works (4 steps)**: agree protocol and held-out evals → we deliver labelled batches A/B (ours vs your baseline or another source) with blinding keys held by a neutral party → you train and evaluate → unblinding and joint report (L-23 frame).
+4. **What we need / what you get** (two-column table).
+5. **Request form**: work email, organisation, model family (optional, free text), domain(s), eval suite description, preferred baseline, timeline, confidentiality requirements; "Request".
+6. **Commitment**: "We'll publish aggregate ablation outcomes in the Ledger only with your permission; we never publish a result you haven't approved, and we never hide one you want published."
+7. **Footer** (reduced).
+
+**States.** Form success with protocol call SLA; ineligible (e.g. no held-out suite) → offer a pilot instead. **Competitor patterns.** Proof format buyers expect [VL §6] ("Blind A/B ablations… delta on held-out evals"); form patterns from M-43. **Differentiators.** C16 (blind ablations), C6 (optional aggregate reporting). **Mobile.** Steps vertical; form single column. **Accessibility.** As M-43. **Instrumentation.** Requests; conversion to signed protocol. **Open questions.** Neutral key-holder (third party vs escrow); pricing basis (free pilot-sized ablation vs paid).
+
+---
+
+# Part C. Cross-page notes for the design team
+
+1. **Build order inside the M-set** (following Part 1 §4): M-05 first (with E-17), then M-02 (order #9), then M-01 and M-20 (queue 11–12), then the remaining MVP pages: M-04, M-03 (3 fields), M-06, M-07, M-10, M-11, M-12, M-13, M-16, M-19, M-24 on the practitioner side; M-30, M-31, M-32, M-33, M-34, M-35, M-37, M-43 on the lab side. M-07 needs C2/C4/C5 definitions from Ops and Legal before visual design.
+2. **One CMS model per signature component** (Ledger figure, Terms chip row, Brief card, Standing timeline, Step rail, Real-screen frame, Evidence card). Pages compose these; no page hand-types a number, a term or a step.
+3. **Commitment gating is a build feature, not a copy task.** Each gated block reads its status from A-27 and renders the live or pre-live variant automatically; wireframes show both.
+4. **QA checklist per page before visual sign-off:** JS off and 3G render; 390px and 1440px; reduced motion; one CTA verb; lexicon lint (§0 rule 2); every number traced to a Ledger metric ID (§0.6); every competitor-derived pattern re-skinned (no indigo/violet, Inter, glass/3D, aura, doodles, pastel tints as decoration; Part 1 §3.4).
+5. **Page count covered: 39** (M-01 to M-24: 24 pages; M-30 to M-44: 15 pages). Templates M-03, M-05, M-15, M-21, M-34 (service template, with M-35 and M-36 as instances), M-40 and M-42 are specified once with slots.
