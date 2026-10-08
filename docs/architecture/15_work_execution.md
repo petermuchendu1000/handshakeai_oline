@@ -43,15 +43,15 @@ It does not judge quality (16 decides sampling, review, rework, acceptance and i
 
 | Commitment | Hard control in this module | Test name | Ledger metric |
 |---|---|---|---|
-| C1 Whole-Time Pay | Every terminal brief transition (submitted, skipped, returned, voided, set aside) closes the open Work log session in the same transaction and emits `work.work_session.closed` with all counted, added and credited seconds; time past the estimate is counted, never truncated here (the cap is applied by 17) | `wrk_c1_every_terminal_path_closes_session`, `wrk_c1_over_estimate_counted` | LG-C1 estimate vs actual; median realised hourly pay (via 17) |
-| C1 Whole-Time Pay | Hold on idle never deducts; "Add time" up to the uncounted gap; automatic outage credit (D-35) | `wrk_c1_hold_is_recoverable`, `wrk_c1_outage_credit_applied` | Over-estimate hours paid (E-31) |
-| C3 Rule Lock | `standard_version_id`, `brief_type_version_id`, `brief_config_version_id` and the rate snapshot on a brief are set once at reservation and blocked from update by trigger; a configuration change on an open engagement only takes effect through a Standard release | `wrk_c3_brief_pin_immutable`, `wrk_c3_config_change_requires_release` | Share of reviews judged against the pinned version (via 16) |
-| C5 Paid in Full | `accepted` is terminal; the module has no command that reduces logged time or deletes a session; corrections downward come only from the practitioner | `wrk_c5_accepted_terminal`, `wrk_c5_no_time_decrement_path` | — |
-| C9 Output, Not Keystrokes | `work_log_events` and `work_process_events` have no content columns; event types are a closed check list published through `GetWorkLogPolicy` (M-11, E-49); paste-event logging is behind flag `work.paste_event_logging`, off until D-06 | `wrk_c9_event_schema_matches_policy`, `wrk_c9_no_content_columns` | — |
-| C14 Protected Assignments | `ReserveNextBrief` refuses Protected items without opt-in or at the exposure cap (X12); `ops.protected.stepped_away` returns reserved Protected briefs with time paid; Protected media load blurred | `wrk_c14_reserve_blocked_at_cap`, `wrk_c14_step_away_no_penalty` | Exposure minutes (via 25) |
-| C15 Your Data Stays Yours | Submission answers live in an erasable companion (`submission_payloads`); qualification-set items carry no tenant and are excluded from delivery projections; device cache disabled on Restricted projects | `wrk_c15_payload_erasable`, `wrk_c15_qualification_items_not_exportable` | — |
-| C16 Authenticity | Attestation required by configuration is enforced by the validator; content-free process evidence (paste size, critic notes shown) available to 16 investigations only | `wrk_c16_attestation_enforced` | Attestation rate (L-11 via 16) |
-| C20 Classification | Lab-facing views expose pseudonyms and no per-person time (X10, D-07); no minimum-activity, schedule or daily-hours enforcement exists except a contractual cap shown from the start | `wrk_c20_lab_views_no_time` | — |
+| C1 Whole-Time Pay | Every terminal brief transition (submitted, skipped, returned, voided, set aside) closes the open Work log session in the same transaction and emits `work.work_session.closed` with all counted, added and credited seconds; time past the estimate is counted, never truncated here (the cap is applied by 17) | `work.c1_every_terminal_path_closes_session`, `work.c1_over_estimate_counted` | LG-C1 estimate vs actual; median realised hourly pay (via 17) |
+| C1 Whole-Time Pay | Hold on idle never deducts; "Add time" up to the uncounted gap; automatic outage credit (D-35) | `work.c1_hold_is_recoverable`, `work.c1_outage_credit_applied` | Over-estimate hours paid (E-31) |
+| C3 Rule Lock | `standard_version_id`, `brief_type_version_id`, `brief_config_version_id` and the rate snapshot on a brief are set once at reservation and blocked from update by trigger; a configuration change on an open engagement only takes effect through a Standard release | `work.c3_brief_pin_immutable`, `work.c3_config_change_requires_release` | Share of reviews judged against the pinned version (via 16) |
+| C5 Paid in Full | `accepted` is terminal; the module has no command that reduces logged time or deletes a session; corrections downward come only from the practitioner | `work.c5_accepted_terminal`, `work.c5_no_time_decrement_path` | — |
+| C9 Output, Not Keystrokes | `work_log_events` and `work_process_events` have no content columns; event types are a closed check list published through `GetWorkLogPolicy` (M-11, E-49); paste-event logging is behind flag `work.paste_event_logging`, off until D-06 | `work.c9_event_schema_matches_policy`, `work.c9_no_content_columns` | — |
+| C14 Protected Assignments | `ReserveNextBrief` refuses Protected items without opt-in or at the exposure cap (X12); `ops.protected.stepped_away` returns reserved Protected briefs with time paid; Protected media load blurred | `work.c14_reserve_blocked_at_cap`, `work.c14_step_away_no_penalty` | Exposure minutes (via 25) |
+| C15 Your Data Stays Yours | Submission answers live in an erasable companion (`submission_payloads`); qualification-set items carry no tenant and are excluded from delivery projections; device cache disabled on Restricted projects | `work.c15_payload_erasable`, `work.c15_qualification_items_not_exportable` | — |
+| C16 Authenticity | Attestation required by configuration is enforced by the validator; content-free process evidence (paste size, critic notes shown) available to 16 investigations only | `work.c16_attestation_enforced` | Attestation rate (L-11 via 16) |
+| C20 Classification | Lab-facing views expose pseudonyms and no per-person time (X10, D-07); no minimum-activity, schedule or daily-hours enforcement exists except a contractual cap shown from the start | `work.c20_lab_views_no_time` | — |
 
 ## 2. Entities
 
@@ -291,7 +291,7 @@ The catalogue of brief types (the "task types"). Class: mutable aggregate (refer
 | id | uuid | no | PK, default app.uuid_v7() | typed prefix `bty` |
 | code | text | no | UK `uq_brief_types__code`; `ck_brief_types__code_format` `code ~ '^[a-z][a-z0-9_]{2,40}$'` | **Format check only, not a value list**, so adding a type is a row, not a migration. Seeded: `pairwise`, `ranked`, `rubric_grade`, `rubric_author`, `reference_response`, `code`, `composite` |
 | ui_label_key | text | no | | i18n key, e.g. `brief_type.rubric_grade` → "Standard grading" (never "rubric" in UI) |
-| allowed_purposes | text[] | no | `ck_brief_types__purposes` `allowed_purposes <@ array['production','qualification','calibration']` | Replaces `03`'s "flags qualification, calibration" |
+| allowed_purposes | text[] | no | `ck_brief_types__purposes` `allowed_purposes <@ array['production','qualification','calibration','ceiling','realism','gold_check']` | Replaces `03`'s "flags qualification, calibration" (`35` R-010); `ceiling`, `realism`, `gold_check` serve 16 (`35` R-070) |
 | mobile_capable | boolean | no | default false | Whether any configuration of this type may be marked Mobile OK (D-68) |
 | current_version_id | uuid | yes | FK → work.brief_type_versions(id) deferrable | Version new configurations default to |
 | available_from | text | no | `ck_brief_types__phase` in (`mvp`,`v1`,`v2`) | `reference_response`, `code`: v1 (W-04) |
@@ -353,7 +353,7 @@ The configured question set, options, estimate range and presentation rules for 
 | idle_hold_minutes | int | yes | `> 0` | Per-type override of `work.idle_hold_minutes` (D-48, W-01 Q1) |
 | mobile_ok | boolean | no | default false | Only if `brief_types.mobile_capable`; plugin may still refuse per item (D-68) |
 | requires_attestation | boolean | no | default false | C16 |
-| allow_device_cache | boolean | no | default true | Forced false when the project's security tier is `restricted` (S-09 Q, D-12) |
+| allow_device_cache | boolean | no | default true | Forced false when the project's security tier is `restricted` (S-09 Q, D-12); build default per `35` R-084, value owned by D-12 |
 | authorings_per_item | smallint | no | default 1, `between 1 and 5` | Dual authoring / overlap |
 | published_at | timestamptz | yes | | |
 | published_by | uuid | yes | | |
@@ -430,7 +430,8 @@ One item issued to one practitioner (`03` glossary: the brief *is* the assignmen
 | lab_org_id | uuid | yes | `ck_briefs__tenant_or_platform_set` | |
 | item_id | uuid | no | FK (lab_org_id, item_id) → work.items; plus FK item_id → work.items(id) | |
 | practitioner_id | uuid | no | | 11; logical ref |
-| purpose | text | no | in (`production`,`qualification`,`calibration`) | |
+| purpose | text | no | in (`production`,`qualification`,`calibration`,`ceiling`,`realism`,`gold_check`); within `brief_types.allowed_purposes` | `ceiling`, `realism`, `gold_check` are 16's study and check purposes (`35` R-070) |
+| role | text | no | default `author`; in (`author`,`ceiling_rater`) | `ceiling_rater` for 16's expert-ceiling samples (`IssueCeilingBriefs`, `35` R-047, R-070) |
 | slot_no | smallint | no | default 1 | Which authoring slot of the item |
 | engagement_id | uuid | yes | | Production and engagement calibration |
 | placement_id | uuid | yes | `ck_briefs__placement` `purpose <> 'production' or placement_id is not null` | 14 |
@@ -562,6 +563,7 @@ The time container per subject (brief round, Referee review, training module, ca
 | practitioner_id | uuid | no | | |
 | subject_type | text | no | in (`brief`,`review`,`training_module`,`calibration_round`,`screening_conversation`) | `03` §6.5 note 7 |
 | subject_id | uuid | no | | |
+| review_kind | text | yes | in (`review`,`challenge`,`adjudication`); required iff `subject_type = 'review'` | Set by `OpenReviewSession`; unique open session per (`review_kind`, `subject_id`) (`35` R-038) |
 | seq | smallint | no | default 1; UK `uq_work_sessions__subject_seq` (subject_type, subject_id, seq) | Brief: one per round (initial = 1, each rework +1) |
 | brief_id | uuid | yes | FK → work.briefs(id) | When `subject_type = 'brief'` |
 | engagement_id | uuid | yes | | |
@@ -792,6 +794,15 @@ Projection of available work per engagement and brief type (E-23 queue table, W-
 | in_progress_count | int | no | | |
 | as_of | timestamptz | no | | Shown as "as of" (AP13) |
 
+#### Reporting views (`rv_*`)
+
+Added per `35` R-008 to match the canonical catalogue in `34` §6.3. Each is created `with (security_invoker = true, security_barrier = true)`, granted `select` to `app_system` only (so `practitioner_id` is allowed; never lab roles, D-07), row grain, with a contract test that 20's `dry_run` runs in CI (`34` §6.1).
+
+| View | Grain | Key columns | Practitioner ID | Feeds |
+|---|---|---|---|---|
+| `work.rv_work_sessions` | work session | `work_session_id`, `practitioner_id`, `subject_type`, `review_kind`, `engagement_id`, `lab_org_id`, `purpose` (from the brief), `logged_seconds`, `added_seconds`, `outage_credit_seconds`, `estimate_min_seconds`, `estimate_max_seconds`, `close_reason`, `opened_at`, `closed_at` | yes | `LG-QUAL-PAID`, `LG-EST-ACT` (M-20, A-26) |
+| `work.rv_brief_reservations` | reservation | `brief_id`, `practitioner_id`, `engagement_id`, `purpose`, `reserved_at`, `first_opened_at`, `returned_at`, `return_cause`, `status` | yes | `LG-OFFERED` numerator (20) |
+
 ### 2.3 Brief-type plugin model (task types as data + renderer + validator)
 
 **Goal.** Preference (pairwise, ranked), Standard grading, Standard authoring, reference response, code and multimodal briefs, and any type a lab asks for later, are added **without a database migration**. The database stores types, versions, configurations, content and answers as validated `jsonb`; the code adds a plugin; the deploy registers it. Only a change to a *cross-cutting* column (for example a new brief `status`) needs a migration.
@@ -966,7 +977,7 @@ type Anchor =
 
 #### 2.3.7 Seeded types (mapping blueprint names to code names)
 
-The blueprint's route type names (W-02–W-04) differ from `03`'s catalogue codes; `03` wins in code (§11 Q-C1).
+The blueprint's route type names (W-02–W-04) differ from `03`'s catalogue codes; `03` codes are canonical in schema and code (`pairwise`, `ranked`, `rubric_grade`, `rubric_author`, `reference_response`, `code`), this table is the route mapping, and UI labels follow the lexicon ("Standard grading", never "rubric") (`35` R-009; resolves §11 Q-C1).
 
 | `brief_types.code` | Blueprint name | UI label | Question kinds (default config) | Artefacts | Capabilities | Phase |
 |---|---|---|---|---|---|---|
@@ -1533,6 +1544,9 @@ sequenceDiagram
   else auto accepted or approved
     QUA->>OB: quality.submission.accepted
     OB-->>WRK: brief accepted, terminal
+  else not accepted
+    QUA->>OB: quality.submission.not_accepted
+    OB-->>WRK: MarkBriefNotAccepted, slot re-queued, time stays paid
   end
 ```
 
@@ -1544,6 +1558,8 @@ Steps:
 5. W-06 renders from `GetSubmissionConfirmation`: logged time vs estimate, over-estimate line "That's 6 min over the estimate. All 24 min are paid." (C1), held time added as its own line, pending pay from `pay.GetPayOverview` (Ledger figure), next brief preview from `GetEngagementQueue`.
 6. Failure paths: server error → stays on W-01 with an assertive error and Retry; the same idempotency key makes the retry safe. Offline → §4.3 queued submit. Brief no longer `in_progress` (returned while offline) → §4.6.1.
 7. Rework: `OpenBrief` on a `rework_requested` brief loads the latest submission's answers into a **new draft** (so rework is editable and autosaved), increments `rework_round`, and opens session `seq = rework_round + 1` (rework time paid, C1). Issue pins and the rework banner come from 16's `GetReviewDetail`. The rework cap and auto-escalation are 16's.
+8. **Not accepted (`35` R-039).** On `quality.submission.not_accepted`, `MarkBriefNotAccepted` moves the brief to `not_accepted` and re-queues the item slot per required authorings; 17 applies `pay.submitted_time_payable_policy` (default `on_submission`: no money change, R-101) and 22 sends `quality.submission_not_accepted`.
+9. **Referee time (`35` R-038).** The Referee's own review runs in a `review` work session opened by `OpenReviewSession` on 16's assignment events and closed on the deciding event; its `work.work_session.closed` (with `review_kind`) is what 17 accrues as `review_time`.
 
 #### 4.6.1 Late offline submission (plausibility)
 
@@ -1737,6 +1753,7 @@ sequenceDiagram
   participant OB as Outbox
   participant WRK as WRK
   participant STD as STD RecordDecision
+  participant PAY as PAY
   PLT->>OB: platform.incident.updated resolved, components workspace or api, window
   OB-->>WRK: CreditOutageTime system
   WRK->>WRK: find gaps closed by heartbeat_timeout or offline that overlap the window
@@ -1744,6 +1761,7 @@ sequenceDiagram
   WRK->>STD: RecordDecision TIME-CREDIT outage, actor system
   WRK->>WRK: append outage_credit events
   WRK->>OB: work.work_session.credited
+  OB-->>PAY: AccrueOutageCredit, per 35 R-046
 ```
 
 - Automatic, never on request (D-35 recommendation). Credit per gap is bounded by `work.outage_credit_max_minutes` and never double-pays time the practitioner already added.
@@ -1833,7 +1851,7 @@ Commands marked † are additions to the `03` §3.6 list (§11 Q-C5). Every comm
 | `CompleteTrainingModule` | practitioner | progressId | All required lessons done | `completed`; session closed; `work.training.completed` | `LESSONS_INCOMPLETE` | Status guard | E-21 |
 | `CreditOutageTime` | system | incidentId, window | Flag `work.outage_auto_credit` on | `outage_credit` events; **DR** `TIME-CREDIT/outage` (system actor, favourable); `work.work_session.credited` | — | `(session_id, incident_ref)` unique on events | S-09, S-10, S-12 |
 | `ApplyRestrictionToWork` / `LiftRestrictionFromWork` / `EndPlacementWork` / `ReleaseProtectedBriefs` / `MarkExposureCap` / `FreezeProjectWork` / `UnfreezeProjectWork` / `SuspendReservationsForLock` / `ResumeReservationsAfterLock` / `SetEligibilityEnd` / `RecheckEligibility` / `ShiftDeadlinesForMaintenance` † | system (event handlers) | event payload | — | §4.15 (`35` R-043, R-047) | — | `platform.consumer_receipts` | — |
-| `SyncBriefTypeRegistry` † | system (deploy job) | plugin manifests | Hash unchanged for existing versions | `brief_type_versions` rows | `PLUGIN_HASH_CHANGED` (fails deploy) | Natural | — |
+| `SyncBriefTypeRegistry` † | system (`platform.release_preflight` validates, `platform.release_sync` applies; `35` R-143) | plugin manifests | Hash unchanged for existing versions | `brief_type_versions` rows | `PLUGIN_HASH_CHANGED` (fails preflight, before the traffic switch) | Natural | — |
 
 ### 5.2 Queries
 
@@ -1844,13 +1862,13 @@ Commands marked † are additions to the `03` §3.6 list (§11 Q-C5). Every comm
 | `GetEngagementQueue` | practitioner | Per brief type: ready count (as-of), estimate range, rate basis; in-progress and returned-for-rework briefs | Active placement on the engagement | E-23, W-06, E-15 |
 | `GetEmptyState` | practitioner | Reason category (empty, all reserved, paused, not eligible, protected cap) for W-07; forecast and outlook come from 14 `GetPanelOutlook` | Owner | W-07, W-06, E-23 |
 | `GetWorkLog` | practitioner | Rows per session (date, brief ref, engagement, estimate range, logged, pauses count and total, added, credited, paid-time placeholder from 17, status, correction state, audit trail), summary figures | Owner | E-31, E-29, E-30, E-23 |
-| `GetWorkLogPolicy` | anyone (public) | Event types, causes, process-event types and their on/off state, retention, "never collected" list | Public | M-11, E-49, W-01 tooltip |
+| `GetWorkLogPolicy` | anyone (public) | Event types, causes, process-event types and their on/off state (paste logging off, D-06), the pause-capture method M-11 states (`35` R-164), retention, "never collected" list | Public | M-11, E-49, W-01 tooltip |
 | `GetQualificationRun` † | practitioner | Attempt briefs with states, total logged, pay preview inputs | Owner | E-12 |
 | `GetTrainingProgress` † | practitioner | Lessons, resume point, logged time | Owner | E-21, E-20 |
 | `GetItemContent` | 16 (review, L-13), 21 (delivery) | Content manifest with signed URLs | RLS: tenant `content:read`, assigned Referee via `has_active_brief_on`, staff `content:read` scoped | W-05, L-13, L-16 |
 | `ListComparableVerdicts` † | 16 | Per item: submission ID, pseudonymous author key, `toComparable` tuples, measures | System or staff `quality:read`; no practitioner IDs to labs | L-11, L-12 (via 16) |
 | `GetVerdictExport` † | 21 | `toExportRecord` rows per finalised item verdict; never qualification purpose | System | L-15, L-16 |
-| `GetSubmissionForReview` † | 16 | Submission answers, anchors, pinned versions, randomised order seed | Assigned Referee or second Referee | W-05, E-27 |
+| `GetSubmissionForReview` † (`35` R-070, MVP) | 16 | Submission answers, anchors, pinned versions, randomised order seed | Assigned Referee or second Referee | W-05, E-27 |
 | `ListProblemReports` | staff by route; practitioner (own) | Reports with status, SLA clock, duplicates count; lab: categories and counts per item (raw text only with consent, D-19) | Route scope; owner; lab aggregate view | A-07, E-23 notices, E-55, L-13, L-14 |
 | `ListPendingTimeCorrections` † | delivery lead | Pending corrections with due dates | Staff tenant-scoped | A-07 |
 | `GetProcessEvidence` † | 16 investigations, 25 | Content-free process events for a submission | Staff `authenticity:read`; logged to audit | A-15 |
@@ -1858,58 +1876,77 @@ Commands marked † are additions to the `03` §3.6 list (§11 Q-C5). Every comm
 | `GetWorkLogReconciliation` † | 17, ops | Mismatches from the nightly reconcile | Staff `work:read` | A-17 |
 | `GetEstimateAccuracy` † | 13 (A-07 tile), 20 | Actual ÷ estimate upper bound per brief type and config version (aggregates, n ≥ 5) | Staff; lab aggregate only | A-07, L-04 |
 | `GetBriefTypeCatalogue` † | 13 (L-02 card picker), staff | Types, labels, phases, capabilities, preview fixtures | Authenticated | L-02, A-09 |
+| `ListCompletedTraining` † | 19 (Record), 14 | Completed training modules per practitioner with Standard version and dates (`35` R-070) | System | E-38 (via 19), E-20 |
+| `GetWeeklyHoursByField` † | 14 (forecast α and h_med) | Worked weekly seconds per field and ISO week, trailing window; aggregates, no per-person rows to callers other than 14's capacity job (`35` R-070) | System | A-05 (via 14) |
+| `GetEngagementTimeStats` † | 16, 19 | Per engagement: median and range of session seconds by brief type, rework share (aggregates, n ≥ 5) (`35` R-070) | System | E-38 (via 19), L-11 (via 16) |
+| `CountTrainingInProgress` † | 13 (`RetireTrainingModule` guard) | Count of `training_progress` rows `in_progress` for a module (`35` R-070) | System | A-09 (via 13) |
+| `ExportPractitionerData` † | 10 (exporter registry) | Read-only `34` §9.4 parts for one practitioner: briefs, submissions (answers), Work log sessions and events, notes, time corrections, skips, problem reports, training progress (`35` R-125) | `app_system`; actor-scoped to the requesting practitioner | E-49 (via 10) |
 
 ### 5.3 Events published
 
 All events follow `00` §9.1; `subject_practitioner_id` is set whenever a practitioner is affected; `pii = pseudonymous`.
 
+**Consumers column (`35` R-032, R-033, R-035).** Informational, regenerated from the consumers' §5.4 tables (a consumer's handler list is normative). 20 never subscribes and appears as "(20) reporting view `rv_…`" (§2.2 Reporting views, `34` §6.3). Links no consumer handles are struck: 13 for item, problem-report and import events (13 bills hours from `work.work_session.closed` and `work.time_correction.decided` only, `35` R-094), 17 for `work.brief.resubmitted` (`35` R-046), 14 for skips, 21 for withdrawn items, 24 for technical problem reports. Practitioner and lab notices that 22 was listed for (import completed or failed, brief returned or voided, time correction requested or decided, problem report sent, acknowledged and resolved) have no type in 22's catalogue yet and are struck pending one (§11 Q-C8).
+
 | Event | Version | Emitted when | Payload (key fields) | Consumers |
 |---|---|---|---|---|
-| `work.item_import.completed` | 1 | Import finished | import_id, project_id, engagement_id, accepted_count, rejected_count | 13 (L-04 progress), 22 (S-30 lab notice) |
-| `work.item_import.failed` † | 1 | Import failed | import_id, failure_code | 22, ops alert |
-| `work.item.withdrawn` † | 1 | Items withdrawn | item_ids[], engagement_id, reason_code | 16 (drop from sampling), 21 (exclude), 13 (billing) |
-| `work.item.authored` | 1 | Required authorings submitted | item_id, engagement_id, submission_ids[] | 16 (aggregate, finalise), 13 (usage) |
-| `work.brief_config.published` † | 1 | Config published or scheduled→published | config_version_id, scope, brief_type, change_class, standard_release_id | 13 (L-05 status), 22 (if notice needed) |
-| `work.brief.reserved` | 1 | Brief reserved | brief_id, item_id, purpose, engagement_id, qualification_attempt_id?, calibration_round_id?, standard_version_id, reserved_until | 12 (attempt progress), analytics only otherwise |
-| `work.brief.opened` | 1 | First open or rework open | brief_id, session_id, rework_round | 12 (attempt started), analytics |
-| `work.brief.submitted` | 1 | Initial submission | brief_id, submission_id, revision_no, item_id, engagement_id, brief_type_code, purpose, qualification_attempt_id?, calibration_round_id?, standard_version_id, submitted_at, client_submitted_at, is_offline_queued, is_late_offline | 16 (sample or auto-accept), 12 (qualification), 17 (pending line D-26), 13 (usage) |
-| `work.brief.resubmitted` | 1 | Rework submission | as above + rework_round, supersedes_submission_id, rework_review_id | 16, 17 |
-| `work.brief.skipped` | 1 | Skip | brief_id, item_id, reason_code | 14 (routing hint for "outside my field", never a score), analytics |
-| `work.brief.returned` | 1 | Returned to queue | brief_id, cause, session_id | 22 (in-app notice), 12 (if qualification) |
-| `work.brief.voided` | 1 | Voided | brief_id, cause, problem_report_id? | 17 (time paid), 16 (exclude), 12, 22 |
-| `work.brief.reported` | 1 | Problem report set the brief aside | brief_id, problem_report_id, category | 12 (exclude from grading), 16 (exclude) |
-| `work.work_session.closed` | 1 | Session closed on any terminal path | session_id, subject_type, subject_id, practitioner_id, engagement_id, placement_id, lab_org_id, protected_category, close_reason, logged_seconds, added_seconds, outage_credit_seconds, paused_seconds, held_seconds, estimate range, cap_seconds, rate snapshot {amount_minor, currency, unit} | 17 (`AccrueWorkTime`), 25 (exposure counter), 20 (reporting) |
-| `work.work_session.credited` † | 1 | Outage credit on a closed session | session_id, seconds, incident_ref, decision_record_id | 17 |
-| `work.time_correction.requested` | 1 | Pending correction | correction_id, session_id, delta_seconds, review_due_at | 22 (notify lead), A-07 queue |
-| `work.time_correction.decided` | 1 | Auto or human decision | correction_id, session_id, submission_id, outcome, delta_seconds, decision_record_id? | 17 (adjust line), 22 (practitioner notice if rejected) |
-| `work.problem_report.submitted` | 1 | Report sent | report_id, brief_id, item_id, category, route, brief_handling, is_protected | 16 (exclude from grading), 25 (`harmful_content`, `personal_data`), 24 (`technical`), 13 (A-07 alert, L-14 drafting), 22 |
-| `work.problem_report.acknowledged` | 1 | Acknowledged | report_id, acknowledged_by_role | 22 (reporter notice) |
-| `work.problem_report.resolved` | 1 | Resolved | report_id, resolution | 22, 13 (clarification drafts when `standard_clarified`) |
-| `work.training.completed` | 1 | Module completed | progress_id, training_module_id, standard_version_id, engagement_id, placement_id, session_id | 14 (onboarding), 17 (pay) |
+| `work.item_import.completed` | 1 | Import finished | import_id, project_id, engagement_id, accepted_count, rejected_count | — (13 and 22 struck, see note) |
+| `work.item_import.failed` † | 1 | Import failed | import_id, failure_code | — (22 struck, see note); ops alert from the job |
+| `work.item.withdrawn` † | 1 | Items withdrawn | item_ids[], engagement_id, reason_code | — (16, 21, 13 struck: none has a handler) |
+| `work.item.authored` | 1 | Required authorings submitted | item_id, engagement_id, submission_ids[] | 16 (aggregate, finalise). 13 struck (`35` R-094) |
+| `work.brief_config.published` † | 1 | Config published or scheduled→published | config_version_id, scope, brief_type, change_class, standard_release_id | — (13, 22 struck) |
+| `work.brief.reserved` | 1 | Brief reserved | brief_id, item_id, purpose, engagement_id, qualification_attempt_id?, calibration_round_id?, standard_version_id, reserved_until | (20) reporting view `work.rv_brief_reservations`; 12 struck |
+| `work.brief.opened` | 1 | First open or rework open | brief_id, session_id, rework_round | — (analytics; 12 struck) |
+| `work.brief.submitted` | 1 | Initial submission | brief_id, submission_id, revision_no, item_id, engagement_id, brief_type_code, purpose, qualification_attempt_id?, calibration_round_id?, standard_version_id, submitted_at, client_submitted_at, is_offline_queued, is_late_offline | 16 (sample or auto-accept), 12 (qualification), 17 (pending line D-26). 13 struck: hours are billed from `work.work_session.closed` (`35` R-094) |
+| `work.brief.resubmitted` | 1 | Rework submission | as above + rework_round, supersedes_submission_id, rework_review_id | 16. 17 struck: rework time arrives as `work.work_session.closed` (`35` R-046) |
+| `work.brief.skipped` | 1 | Skip | brief_id, item_id, reason_code | — (analytics; 14 struck) |
+| `work.brief.returned` | 1 | Returned to queue | brief_id, cause, session_id | 12 (if qualification); 22 struck, see note |
+| `work.brief.voided` | 1 | Voided | brief_id, cause, problem_report_id? | 17 (time paid), 16 (exclude), 12; 22 struck, see note |
+| `work.brief.reported` | 1 | Problem report set the brief aside | brief_id, problem_report_id, category | 12 (exclude from grading); 16 struck |
+| `work.work_session.closed` | 1 | Session closed on any terminal path | `35` R-051 contract: work_session_id, subject_type, subject_id, review_kind (reviews only), engagement_id, lab_org_id (null for platform-owned sets), focused_seconds (`logged_seconds + added_seconds`), credited_seconds (`outage_credit_seconds`), is_rework (`seq > 1` on a brief), closed_at; plus placement_id, protected_category, close_reason, paused_seconds, held_seconds, estimate range, cap_seconds, rate snapshot {amount_minor, currency, unit}. Facts only, no PII: the practitioner is the envelope's `subject_practitioner_id` | 17 (`AccrueWorkTime`; `review_time` for `subject_type = review`, `35` R-038), 16, 25 (exposure counter), 13 (billable hours, `35` R-094); (20) reporting view `work.rv_work_sessions` |
+| `work.work_session.credited` † | 1 | Outage credit on a closed session | session_id, seconds, incident_ref, decision_record_id | 17 (`AccrueOutageCredit`, `35` R-046) |
+| `work.time_correction.requested` | 1 | Pending correction | correction_id, session_id, delta_seconds, review_due_at | — (A-07 queue reads `ListPendingTimeCorrections`; 22 struck, see note) |
+| `work.time_correction.decided` | 1 | Auto or human decision | correction_id, session_id, submission_id, outcome, delta_seconds, decision_record_id? | 17 (adjust line), 25, 13 (correcting usage row, `35` R-094); 22 struck, see note |
+| `work.problem_report.submitted` | 1 | Report sent | report_id, brief_id, item_id, category, route, brief_handling, is_protected | 16 (exclude from grading), 25 (`harmful_content`, `personal_data`); 24, 13, 22 struck, see note |
+| `work.problem_report.acknowledged` | 1 | Acknowledged | report_id, acknowledged_by_role | — (22 struck, see note) |
+| `work.problem_report.resolved` | 1 | Resolved | report_id, resolution | — (22, 13 struck, see note) |
+| `work.training.completed` | 1 | Module completed | progress_id, training_module_id, standard_version_id, engagement_id, placement_id, session_id | 14 (onboarding), 17 (pay), 16 (starts the onboarding calibration round, `35` R-099) |
 
 ### 5.4 Events consumed
 
 | Event | Producer | Handler | Effect | Failure handling |
 |---|---|---|---|---|
-| `staffing.placement.started` | 14 | `UpsertEligibilityFromPlacement` | `work_eligibility` active with locked rate | Retry with backoff; dead-letter alert; reservations fail closed while missing |
+| `staffing.placement.started` | 14 | `UpsertEligibilityFromPlacement` | `work_eligibility` active with locked rate; training and calibration pools open | Retry with backoff; dead-letter alert; reservations fail closed while missing |
+| `staffing.placement.ready` † | 14 | `MarkEligibilityReady` | `work_eligibility.ready_at` set; production pools open (`35` R-040) | as above |
+| `staffing.placement.ending_notice_issued` † | 14 | `SetEligibilityEnd` | `work_eligibility.ends_on` (`35` R-047) | as above |
 | `staffing.placement.rate_raised` | 14 | same | Locked rate up (new briefs only; in-flight snapshots are a floor, 17 pays the higher, X1) | as above |
 | `staffing.placement.ended` | 14 | `EndPlacementWork` | §4.15 | as above |
-| `standing.restriction.imposed` / `standing.restriction.lifted` | 18 | `ApplyRestrictionToWork` / `LiftRestrictionFromWork` | §4.15 | as above; restriction must apply even if projection rebuild pending (handler is first in queue order per aggregate) |
+| `standing.restriction.imposed` / `standing.restriction.lifted` | 18 | `ApplyRestrictionToWork` / `LiftRestrictionFromWork` | §4.15: in-flight handling per the template's `in_flight_policy` (`35` R-110); projection columns for the UI banner only, since `ReserveNextBrief` reads `standing.GetActiveRestrictions` synchronously (`35` R-096) | as above |
 | `ops.protected.opted_in` † | 25 | `MarkProtectedOptIn` | Projection | as above |
+| `ops.protective_lock.applied` / `ops.protective_lock.released` † | 25 | `SuspendReservationsForLock` / `ResumeReservationsAfterLock` | §4.15; in-flight briefs keep their time, paid (`35` R-043) | as above |
+| `ops.protected.settings_changed`, `quality.referee.status_changed`, `profile.credential.expired` † | 25, 16, 11 | `RecheckEligibility` | §4.15; in-flight briefs finish and are paid (`35` R-047) | as above |
 | `ops.protected.cap_reached` / `ops.protected.stepped_away` | 25 | `MarkExposureCap` / `ReleaseProtectedBriefs` | §4.15 | as above |
 | `labs.project.paused` / `labs.project.resumed` | 13 | `FreezeProjectWork` / `UnfreezeProjectWork` | §4.15 | as above |
 | `labs.standard_release.effective` | 13 | `ActivateScheduledConfigs` | §4.11 | as above |
 | `labs.standard_release.withdrawn` † | 13 | `UnscheduleConfigs` | `scheduled → draft` | as above |
 | `labs.engagement.closed` | 13 | `CloseEngagementQueue` † | Remaining `queued` items stay; no new reservations; configs retirable | as above |
 | `vetting.qualification_attempt.started` | 12 | `IssueQualificationBriefs` | §4.12 | 12 alerted on `POOL_EXHAUSTED` |
-| `quality.calibration_round.started` † | 16 | `IssueCalibrationBriefs` | Calibration briefs | as above |
+| `quality.calibration_round.issued` † | 16 | `IssueCalibrationBriefs` | Calibration briefs (producer's name; replaces the earlier `quality.calibration_round.started`, `35` R-037) | as above |
+| `quality.ceiling_sample.requested` † | 16 | `IssueCeilingBriefs` | Briefs with role `ceiling_rater`, purpose `ceiling` (`35` R-047) | as above |
+| `quality.gold_set.published`, `quality.gold_item.retired` † | 16 | `RefreshGoldCheckPool` | `gold_check` pool refreshed (`35` R-047) | as above |
+| `quality.review.started` (`review_kind = review`), `quality.challenge.assigned` (`challenge`), `quality.adjudication.assigned` (`adjudication`) † | 16 | `OpenReviewSession` | Referee work session opened, idempotent per (`review_kind`, `subject_id`) (`35` R-038) | as above; dead-letter alert (Referee time must be paid, C1) |
+| `quality.review.approved`, `quality.review.escalated`, `quality.challenge.decided`, `quality.gold_item.adjudicated` † | 16 | `CloseReviewSession` | Session closed `decided`; `work.work_session.closed` reaches 17 (`35` R-038) | as above |
+| `quality.submission.not_accepted` † | 16 | `MarkBriefNotAccepted`; `CloseReviewSession` | Brief → `not_accepted`; item slot re-queued; review session closed (`35` R-039) | Ignored if submission not current |
 | `quality.submission.sampled` † | 16 | `MarkBriefInReview` | `submitted → in_review` | Out-of-order safe: ignored if brief already `accepted` or `rework_requested` |
 | `quality.submission.accepted` | 16 | `MarkBriefAccepted` | → `accepted` | Ignored if submission not current |
-| `quality.review.rework_requested` | 16 | `MarkBriefRework` | → `rework_requested` | as above |
+| `quality.review.rework_requested` | 16 | `MarkBriefRework`; `CloseReviewSession` | → `rework_requested`; the Referee's review session closes (`35` R-038) | as above |
 | `quality.challenge.submitted` † / `quality.challenge.decided` | 16 | `UpdateChallengeState` | `challenge_state` | as above |
 | `quality.item.finalised` | 16 | `MarkItemFinalised` | Item → `finalised` | as above |
 | `pay.pay_line.accrued` † | 17 | `RecordCycleCutoff` | `work_sessions.pay_cycle_cutoff_at` for source `work_session` | Missing cutoff only widens the correction window until 17 closes the cycle (17 rejects post-cutoff adjustments as pay queries) |
 | `platform.incident.updated` † | 26 | `CreditOutageTime` | §4.13 | Idempotent per (session, incident) |
+| `platform.maintenance_window.changed` † | 26 | `ShiftDeadlinesForMaintenance` | Reservation expiries and due dates inside the window move past it (D-58, `35` R-047) | as above |
+| `platform.file.scanned` † | 26 | `UpdateItemImportFileStatus` | Item-import file status; items queue only when clean (`35` R-047) | as above |
+| `vetting.qualification.retired`, `vetting.qualification_attempt.expired`, `vetting.qualification_attempt.withdrawn`, `vetting.application.withdrawn` † | 12 | `VoidBrief` (open qualification briefs) | Voided, time paid (C1, `35` R-047). 15 does not consume `vetting.qualification.published` | as above |
 | `platform.retention.executed` † | 26 | `MarkContentDeleted` | Items `content_deleted`; payload deletion receipts linked | as above |
 | `iam.account_deletion.completed` † | 10 | `EraseWorkPersonalData` | Delete drafts, `work_log_notes`, `time_corrections.reason` text, problem-report descriptions (replaced by "erased"); ledgers keep pseudonymous IDs (`00` §8.3) | as above |
 
@@ -1971,7 +2008,7 @@ All tables: `enable` and `force row level security`. Writers: `writer_work` gets
 | brief_drafts, brief_draft_answers | `brief_drafts__select__owner`, `bda__select__owner` | select | authenticated | `practitioner_id = (select app.practitioner_id())` (answers via join to draft) |
 | | (no staff policy) | — | — | Drafts are the practitioner's working notes; support sees "draft exists" only through a query that returns counts |
 | submissions | `submissions__select__owner` | select | authenticated | `practitioner_id = (select app.practitioner_id())` |
-| | `submissions__select__referee` | select | authenticated | `(select app.has_active_brief_on((select item_id from work.briefs where id = brief_id)))` (assigned Referee) |
+| | `submissions__select__referee` | select | authenticated | `(select app.can_review_submission(id))` (assigned Referee or second Referee; replaces `quality.referee_review_access`, `35` R-086) |
 | | `submissions__select__staff` | select | authenticated | `(select app.staff_can('content:read', lab_org_id))` |
 | | `submissions__append_only` | — | — | Trigger `platform.forbid_mutation()`; no update/delete policy |
 | submission_payloads | same three as submissions | select | authenticated | Lab access only via `work.lab_submission_v` |
@@ -1988,7 +2025,7 @@ All tables: `enable` and `force row level security`. Writers: `writer_work` gets
 | skips | `skips__select__owner`, `skips__select__staff` | select | authenticated | owner; `app.staff_can('work:read', lab_org_id)` |
 | problem_reports | `prb__select__owner` | select | authenticated | `reporter_practitioner_id = (select app.practitioner_id())` |
 | | `prb__select__route_staff` | select | authenticated | `(select app.staff_can('problem_reports:read', lab_org_id))` |
-| | `prb__select__standards_author` | select | authenticated | `route = 'standards_author' and (select app.is_standards_author_for(engagement_of(brief_id)))` (helper proposed to 26) |
+| | `prb__select__standards_author` | select | authenticated | `route = 'standards_author' and (select app.is_standards_author_for(<standard of the brief's pinned version>))` (helper owned by 26, `35` R-086) |
 | training_progress | `trp__select__owner`, `trp__select__staff` | select | authenticated | owner; `app.staff_can('work:read', lab_org_id)` |
 | work_eligibility | `we__select__owner` | select | authenticated | owner (shows "why can't I reserve" facts) |
 | brief_queue_counts | `bqc__select__placed` | select | authenticated | `exists` active eligibility row for the practitioner and engagement; staff `work:read` |
@@ -1998,7 +2035,7 @@ All tables: `enable` and `force row level security`. Writers: `writer_work` gets
 Helper and lab views:
 
 ```sql
--- 00 §5.3 helper, defined here because it reads work.briefs
+-- 00 §5.3 helper; owned and migrated by 26 like every app.* helper (35 R-086); it reads work.briefs as security definer
 create function app.has_active_brief_on(p_item_id uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (
@@ -2006,8 +2043,10 @@ language sql stable security definer set search_path = '' as $$
     where b.item_id = p_item_id
       and b.practitioner_id = (select app.practitioner_id())
       and b.status in ('reserved','in_progress','set_aside','rework_requested','submitted','in_review')
-  ) or exists (                                    -- assigned Referee, answered by 16's helper
-    select 1 from quality.referee_review_access(p_item_id, (select app.practitioner_id()))
+  ) or exists (                                    -- assigned Referee: app.can_review_submission (35 R-086)
+    select 1 from work.submissions s2
+    join work.briefs b2 on b2.id = s2.brief_id
+    where b2.item_id = p_item_id and (select app.can_review_submission(s2.id))
   );
 $$;
 
@@ -2038,7 +2077,7 @@ The cross-schema view reads `profile.lab_pseudonyms_v`, a reporting view publish
 | `work.reconcile_work_log` | `15 2 * * *` | Date | Rebuild session totals from events; compare; write mismatches | Any mismatch → ops alert and `GetWorkLogReconciliation` blocks 17's pay-run approval (AP11) |
 | `work.purge_expired_drafts` | `30 3 * * *` (`app_retention`) | Date | Delete drafts of returned briefs past `expires_at`; orphan answers | Deletion receipt via 26 |
 | `work.rebuild_eligibility` | Manual and `0 4 * * 0` | Run ID | Rebuild `work_eligibility` from 14/18/25/13 queries | Reservations fall back to sync queries during rebuild |
-| `work.sync_brief_type_registry` | On deploy (post-migration step) | `(code, version, plugin_sha256)` | Upsert plugin versions (§2.3) | Hash change for an existing version fails the deploy |
+| `work.sync_brief_type_registry` | Two-phase release sync (ADR-0032, `35` R-143): validated by `platform.release_preflight` before the traffic switch, applied by `platform.release_sync` after it | `(code, version, plugin_sha256)` | Upsert plugin versions (§2.3) | A hash change for an existing version fails preflight, so the deploy stops cleanly before traffic moves; a failure in the post-switch apply rolls the Worker back |
 | `work.credit_outage_time` | `platform.incident.updated` (resolved) | `(session_id, incident_ref)` | §4.13 | Retry; alert on DR failure (credit not applied without its DR) |
 | `work.expire_problem_report_slas` | Via 26 SLA clocks (`SLA-PROBLEM-ACK`) | Clock ID | At-risk and breached signals to A-07 / A-01 | Breaches recorded, never silenced (AP13) |
 | `work.estimate_accuracy_alert` | `0 6 * * *` | Date | Actual ÷ estimate upper bound > `work.estimate_alert_ratio` (1.3, W-01) over ≥ 50 submissions → A-07 alert to re-estimate (new config version, `estimate_only`) | — |
@@ -2059,10 +2098,11 @@ Supabase `pg_cron` is not used for these (logic stays in the monolith, `02` §3.
 | Code runner (v1, W-04) | local | `CodeRunnerPort`; adapter `browser_wasm` (Pyodide / QuickJS in a sandboxed iframe Web Worker, no network) **[assumption, D-83]** | Source + provided tests → pass/fail counts (stored as `code_run` process events and `last_run` summary) | "Run is unavailable; you can still submit" | $0. A server-side sandbox is a paid upgrade trigger when a lab needs languages WASM can't run (new ADR) |
 | AI critic (v1, W-04) | out | `CriticPort` (behind flag `work.code_critic`, off per practitioner by default) | Code or text → note IDs + locations ("point, not write") | "The checker is unavailable right now. Your work isn't affected." | Anthropic API (`02` row 29), spend counted per route; not MVP |
 | 13 Labs | sync query | `labs.GetPinnedStandard`, `GetStandardVersion`, `GetStandardDiff`, `GetEngagementTerms` | Pins, clause IDs, diffs, disclosure band | Fail closed on reserve (`WORK.STANDARD_UNRESOLVED`) | — |
+| 18 Standing | sync query | `standing.GetActiveRestrictions` (`35` R-096) | Active restrictions and scopes, read inside `ReserveNextBrief` | Fail closed: no reservation if the query fails | — |
 | 25 Ops | sync query | `ops.GetProtectedSettings` | Opt-in, minutes this week, cap | Fail closed for Protected items only | — |
 | 12 Vetting | sync query | `vetting.GetQualificationRunSpec` † (proposed to 12) | Pool, count, config, rate, cap | Retry; attempt shows "Preparing your briefs" | — |
-| 17 Pay | sync query | `pay.GetRateTables`, `pay.GetPayOverview` | Overrun cap per brief type; pending pay for W-06 | Reserve fails closed without cap; W-06 shows "Pay details unavailable since hh:mm" | — |
-| 16 Quality | sync query | `quality.referee_review_access` (RLS helper), `GetReviewDetail` | Referee access, rework issues | — | — |
+| 17 Pay | sync query | `pay.GetRateCard` (`35` R-100), `pay.GetPayOverview` | Overrun cap per brief type; pending pay for W-06 | Reserve fails closed without cap; W-06 shows "Pay details unavailable since hh:mm" | — |
+| 16 Quality | sync query + events | `app.can_review_submission` (RLS helper owned by 26, `35` R-086), `GetReviewDetail`; review-session events (`35` R-038) | Referee access, rework issues | — | — |
 | 26 Platform | kernel | `RegisterUpload`, `IssueSignedUrl`, clock commands, `RecordAudit`, `getParameter` | Files, SLA clocks, audit, parameters | Kernel failure aborts the command | — |
 | PostHog (analytics) | out | `TrackEvent` via 26 | `ws_*` events of W §0.14 (consented, no autocapture, no session replay on workspace routes, `02` §7 step 8) | Dropped silently | 1 M events/month Free (`02` row 16) |
 
@@ -2098,28 +2138,30 @@ Supabase `pg_cron` is not used for these (logic stays in the monolith, `02` §3.
 
 ### 10.1 Invariants
 
+Test IDs use the canonical `<owner>.<segments>` form (`35` R-146, ADR-0027); the legacy `wrk_…` spellings are renamed in place.
+
 | ID | Invariant | Enforced by (domain, DB, job) | Test name |
 |---|---|---|---|
-| I1 | A practitioner is issued a given item at most once, ever; a returned brief is re-opened, never duplicated | DB `uq_briefs__item_practitioner`; reserve query `not exists` | `wrk_i1_item_once_per_practitioner` |
-| I2 | A brief's Standard, brief-type and configuration versions and its rate snapshot never change after reservation (X2; supports X1) | DB trigger `briefs__pin_immutable`; no command writes them | `wrk_c3_brief_pin_immutable` |
-| I3 | A `judgment` configuration change on an open engagement takes effect only with a Standard release (notice, reason, grace) (C3) | Domain guard in `PublishBriefConfigVersion`; `scheduled` state | `wrk_c3_config_change_requires_release` |
-| I4 | Submissions are append-only; `briefs.current_submission_id` is the highest revision; payload hash equals the row hash | Trigger `forbid_mutation`; insert function | `wrk_i4_submission_append_only`, `wrk_i4_payload_hash_matches` |
-| I5 | At most one counting Work log interval per practitioner at any instant, and only from the lease-holding tab | Partial unique `uq_work_sessions__one_counting`; `append_work_log_event` | `wrk_i5_single_counting_interval`, `wrk_i5_lease_gates_counting` |
-| I6 | Session totals equal the fold of their events | Nightly `work.reconcile_work_log`; 17 pre-run check | `wrk_i6_totals_match_events` |
-| I7 | No counted interval exceeds the server-observed span plus skew tolerance | Domain `apply()`; property tests with skewed clocks | `wrk_i7_client_clock_cannot_inflate` |
-| I8 | No event or command reduces counted time; `seconds` is positive; only the practitioner can lower their own time (C5) | DB checks; no decrement command exists | `wrk_c5_no_time_decrement_path` |
-| I9 | Every terminal brief transition closes the open session in the same transaction and emits `work.work_session.closed` (C1) | Domain transition table; contract test over all transitions | `wrk_c1_every_terminal_path_closes_session` |
-| I10 | `accepted` is terminal; only `quality.submission.accepted` leads there (C5; Work never judges) | Transition guard trigger | `wrk_c5_accepted_terminal` |
-| I11 | No reservation without an active placement (production), outside a restriction scope, on an unpaused project, with a resolvable rate and cap; Protected only with opt-in and under cap (X12) | `ReserveNextBrief` guards; fail closed on missing projection | `wrk_x12_reserve_blocked_at_cap`, `wrk_i11_reserve_fails_closed` |
-| I12 | Work log and process-event tables hold no content, keystrokes, pointer data or free text other than the optional practitioner note (C9) | Schema CI test: column whitelist; `GetWorkLogPolicy` equals check lists | `wrk_c9_no_content_columns`, `wrk_c9_event_schema_matches_policy` |
-| I13 | Lab-facing reads expose pseudonyms only and no per-person time (X10, D-07, C20) | No lab RLS on base tables; `lab_submission_v` contract test | `wrk_c20_lab_views_no_time` |
-| I14 | A submission's answers validate against its pinned plugin version's answer schema and the pinned Standard's clause IDs | Server `validateSubmission` in the submit transaction | `wrk_i14_server_validation_authoritative` |
-| I15 | A registered plugin version's schemas never change | `plugin_sha256` check in registry sync; immutability trigger | `wrk_i15_plugin_version_immutable` |
-| I16 | Only the lease holder writes drafts; no draft write is silently overwritten (per-answer `rev`) | Draft route guard; `rev` compare-and-set | `wrk_i16_no_silent_overwrite` |
-| I17 | `authorings_reserved ≤ authorings_required`; surplus submissions only via the late-offline path and flagged | DB check + domain | `wrk_i17_slots_bounded` |
-| I18 | "Add time" never exceeds the server-measured uncounted gap it refers to | Domain `apply()` | `wrk_i18_time_added_bounded_by_gap` |
-| I19 | Qualification-purpose submissions are never returned by `GetVerdictExport` (C15, D-09) | Query filter + test | `wrk_c15_qualification_items_not_exportable` |
-| I20 | Every N value used here is read through `getParameter` with the effective time | Lint rule against numeric literals in `domain/` policies | `wrk_i20_no_literal_parameters` |
+| I1 | A practitioner is issued a given item at most once, ever; a returned brief is re-opened, never duplicated | DB `uq_briefs__item_practitioner`; reserve query `not exists` | `work.i1_item_once_per_practitioner` |
+| I2 | A brief's Standard, brief-type and configuration versions and its rate snapshot never change after reservation (X2; supports X1) | DB trigger `briefs__pin_immutable`; no command writes them | `work.c3_brief_pin_immutable` |
+| I3 | A `judgment` configuration change on an open engagement takes effect only with a Standard release (notice, reason, grace) (C3) | Domain guard in `PublishBriefConfigVersion`; `scheduled` state | `work.c3_config_change_requires_release` |
+| I4 | Submissions are append-only; `briefs.current_submission_id` is the highest revision; payload hash equals the row hash | Trigger `forbid_mutation`; insert function | `work.i4_submission_append_only`, `work.i4_payload_hash_matches` |
+| I5 | At most one counting Work log interval per practitioner at any instant, and only from the lease-holding tab | Partial unique `uq_work_sessions__one_counting`; `append_work_log_event` | `work.i5_single_counting_interval`, `work.i5_lease_gates_counting` |
+| I6 | Session totals equal the fold of their events | Nightly `work.reconcile_work_log`; 17 pre-run check | `work.i6_totals_match_events` |
+| I7 | No counted interval exceeds the server-observed span plus skew tolerance | Domain `apply()`; property tests with skewed clocks | `work.i7_client_clock_cannot_inflate` |
+| I8 | No event or command reduces counted time; `seconds` is positive; only the practitioner can lower their own time (C5) | DB checks; no decrement command exists | `work.c5_no_time_decrement_path` |
+| I9 | Every terminal brief transition closes the open session in the same transaction and emits `work.work_session.closed` (C1) | Domain transition table; contract test over all transitions | `work.c1_every_terminal_path_closes_session` |
+| I10 | `accepted` is terminal; only `quality.submission.accepted` leads there (C5; Work never judges) | Transition guard trigger | `work.c5_accepted_terminal` |
+| I11 | No reservation without a ready placement for production (`ready_at`, `35` R-040), outside a restriction scope (read synchronously from `standing.GetActiveRestrictions`, `35` R-096), without a protective lock, on an unpaused project, with a resolvable rate and cap; Protected only with opt-in and under cap (X12) | `ReserveNextBrief` guards; fail closed on missing projection | `work.x12_reserve_blocked_at_cap`, `work.i11_reserve_fails_closed` |
+| I12 | Work log and process-event tables hold no content, keystrokes, pointer data or free text other than the optional practitioner note (C9) | Schema CI test: column whitelist; `GetWorkLogPolicy` equals check lists | `work.c9_no_content_columns`, `work.c9_event_schema_matches_policy` |
+| I13 | Lab-facing reads expose pseudonyms only and no per-person time (X10, D-07, C20) | No lab RLS on base tables; `lab_submission_v` contract test | `work.c20_lab_views_no_time` |
+| I14 | A submission's answers validate against its pinned plugin version's answer schema and the pinned Standard's clause IDs | Server `validateSubmission` in the submit transaction | `work.i14_server_validation_authoritative` |
+| I15 | A registered plugin version's schemas never change | `plugin_sha256` check in registry sync; immutability trigger | `work.i15_plugin_version_immutable` |
+| I16 | Only the lease holder writes drafts; no draft write is silently overwritten (per-answer `rev`) | Draft route guard; `rev` compare-and-set | `work.i16_no_silent_overwrite` |
+| I17 | `authorings_reserved ≤ authorings_required`; surplus submissions only via the late-offline path and flagged | DB check + domain | `work.i17_slots_bounded` |
+| I18 | "Add time" never exceeds the server-measured uncounted gap it refers to | Domain `apply()` | `work.i18_time_added_bounded_by_gap` |
+| I19 | Qualification-purpose submissions are never returned by `GetVerdictExport` (C15, D-09) | Query filter + test | `work.c15_qualification_items_not_exportable` |
+| I20 | Every N value used here is read through `getParameter` with the effective time | Lint rule against numeric literals in `domain/` policies | `work.i20_no_literal_parameters` |
 
 ### 10.2 Edge cases
 
@@ -2195,26 +2237,28 @@ All through `getParameter(name, at)` (`00` §12.3); operational parameters in `p
 
 | # | Question | Refs (D-xx, page, C-xx) | Proposed answer | Blocks MVP? |
 |---|---|---|---|---|
-| Q-C1 | **Naming conflict.** Blueprint W-02–W-04 route type names (`preference`, `standard_grade`, `standard_author`, `author_response`, `author_prompt_response`, `code_response`) differ from `03` §3.6 brief-type codes (`pairwise`, `ranked`, `rubric_grade`, `rubric_author`, `reference_response`, `code`) | W-02–W-04, `03` §3.6 | `03` codes in code and schema (mapping in §2.3.7); UI labels from the lexicon ("Standard grading", never "rubric") | No |
-| Q-C2 | **Problem-report categories.** `03` lists five (`broken_content`, `unclear_standard`, `harmful_content`, `technical`, `accessibility`); W-08 has nine tiles | W-08, `03` §3.6 | Adopt the nine in §2.2 (`identical_or_empty`, `outside_field_or_conflict`, `personal_data`, `other` added); update `03` | No |
-| Q-C3 | **SLA clock not in the catalogue.** W-08's acknowledgement promise needs `SLA-PROBLEM-ACK`, absent from `00` §12.2 | W-08, D-48 | Add `SLA-PROBLEM-ACK` (business hours, route-owner clock) to `00` §12.2 and 26's catalogue | No |
-| Q-C4 | **Events not in `03`.** Work needs `quality.calibration_round.started`, `labs.standard_release.withdrawn`, `ops.protected.opted_in`, and consumes `quality.submission.sampled`, `quality.challenge.submitted`, `pay.pay_line.accrued`, `platform.incident.updated`, `platform.retention.executed`, `iam.account_deletion.completed`; it publishes `work.item.withdrawn`, `work.item_import.failed`, `work.brief_config.published`, `work.work_session.credited` | `03` §3.6, §3.7, §3.13, §3.16, §3.17 | Add to the producers' lists and `31` consumer matrix; `pay.pay_line.accrued` payload must include `source_type`, `source_id`, `cycle_id`, `cutoff_at` | Yes (16 and 17 contracts) |
-| Q-C5 | **Entities, commands and queries added** (marked †): `brief_type_versions`, `brief_config_versions`, `brief_draft_answers`, `submission_payloads`, `work_log_notes`, `work_process_events`, `work_eligibility`, `brief_queue_counts`; commands such as `ExtendReservation`, `ClaimDraftLease`, `WithdrawItems`, `PublishBriefConfigVersion` | `03` §3.6, `00` §16.1 | Add to `03` §3.6; add glossary terms "Brief configuration" (UI: "Brief setup" in L-05) and "Brief type version" (staff only) to `03` §5.2 | No |
-| Q-C6 | `03` describes `brief_types` with "flags `qualification`, `calibration`" and a Mobile-OK flag | `03` §3.6, D-68 | Purposes are `briefs.purpose` + `brief_types.allowed_purposes`; Mobile OK is per configuration (`mobile_ok`) gated by `brief_types.mobile_capable` and the plugin rule | No |
-| Q-C7 | Proposed helpers and queries owned elsewhere: `vetting.GetQualificationRunSpec` (12), `quality.referee_review_access` (16, RLS helper), `profile.lab_pseudonyms_v` (11, reporting view), `app.is_standards_author_for` (26) | 12, 16, 11, 26 | Owners add them in their docs | Yes (E-12, W-05) |
-| A1 | **Assumption:** cross-module references are plain `uuid` columns validated by the owner's query at command time; no foreign key crosses a schema (keeps modules extractable). `00` does not state this explicitly | `00` §2, §4 | Confirm in `00` §4 | No |
-| Q-1 | How are pauses captured (explicit, auto after N idle minutes, tab visibility), and is paste-size logging kept? Is an "Add time" note ever required? | D-06, W-01 Q1–Q2, W-04 Q1, E-31 Q-1.6, C9, C20 | Explicit pause + auto-hold after N minutes of no input + tab-visibility unfocus, all published via `GetWorkLogPolicy`; paste logging off (flag) until Legal decides; no mandatory note | **Yes** (M-11 copy) |
+| Q-C1 | **Naming conflict.** Blueprint W-02–W-04 route type names (`preference`, `standard_grade`, `standard_author`, `author_response`, `author_prompt_response`, `code_response`) differ from `03` §3.6 brief-type codes (`pairwise`, `ranked`, `rubric_grade`, `rubric_author`, `reference_response`, `code`) | W-02–W-04, `03` §3.6 | `03` codes in code and schema (mapping in §2.3.7); UI labels from the lexicon ("Standard grading", never "rubric"). **Resolved by `35` R-009** (mapping in §2.3.7). | No |
+| Q-C2 | **Problem-report categories.** `03` lists five (`broken_content`, `unclear_standard`, `harmful_content`, `technical`, `accessibility`); W-08 has nine tiles | W-08, `03` §3.6 | Adopt the nine in §2.2 (`identical_or_empty`, `outside_field_or_conflict`, `personal_data`, `other` added); update `03`. **Resolved by `35` R-010** (nine W-08 categories adopted; `03` §3.6 updated). | No |
+| Q-C3 | **SLA clock not in the catalogue.** W-08's acknowledgement promise needs `SLA-PROBLEM-ACK`, absent from `00` §12.2 | W-08, D-48 | Add `SLA-PROBLEM-ACK` (business hours, route-owner clock) to `00` §12.2 and 26's catalogue. **Resolved by `35` R-136** (`SLA-PROBLEM-ACK` seeded in the canonical clock catalogue `31` §9.7). | No |
+| Q-C4 | **Events not in `03`.** Work needs `quality.calibration_round.started`, `labs.standard_release.withdrawn`, `ops.protected.opted_in`, and consumes `quality.submission.sampled`, `quality.challenge.submitted`, `pay.pay_line.accrued`, `platform.incident.updated`, `platform.retention.executed`, `iam.account_deletion.completed`; it publishes `work.item.withdrawn`, `work.item_import.failed`, `work.brief_config.published`, `work.work_session.credited` | `03` §3.6, §3.7, §3.13, §3.16, §3.17 | Add to the producers' lists and `31` consumer matrix; `pay.pay_line.accrued` payload must include `source_type`, `source_id`, `cycle_id`, `cutoff_at`. **Resolved by `35` R-037** (15 subscribes to the producer's `quality.calibration_round.issued`), **R-031** (`31` §3 is the registry) and **R-051** (`pay.pay_line.accrued` payload adds `source_type`, `source_id`, `cycle_id`, `cutoff_at`). | Yes (16 and 17 contracts) |
+| Q-C5 | **Entities, commands and queries added** (marked †): `brief_type_versions`, `brief_config_versions`, `brief_draft_answers`, `submission_payloads`, `work_log_notes`, `work_process_events`, `work_eligibility`, `brief_queue_counts`; commands such as `ExtendReservation`, `ClaimDraftLease`, `WithdrawItems`, `PublishBriefConfigVersion` | `03` §3.6, `00` §16.1 | Add to `03` §3.6; add glossary terms "Brief configuration" (UI: "Brief setup" in L-05) and "Brief type version" (staff only) to `03` §5.2. **Resolved by `35` R-024** (module documents are authoritative; `03` is regenerated from them). | No |
+| Q-C6 | `03` describes `brief_types` with "flags `qualification`, `calibration`" and a Mobile-OK flag | `03` §3.6, D-68 | Purposes are `briefs.purpose` + `brief_types.allowed_purposes`; Mobile OK is per configuration (`mobile_ok`) gated by `brief_types.mobile_capable` and the plugin rule. **Resolved by `35` R-010.** | No |
+| Q-C7 | Proposed helpers and queries owned elsewhere: `vetting.GetQualificationRunSpec` (12), `quality.referee_review_access` (16, RLS helper), `profile.lab_pseudonyms_v` (11, reporting view), `app.is_standards_author_for` (26) | 12, 16, 11, 26 | Owners add them in their docs. **Resolved by `35` R-070** (owners add `GetQualificationRunSpec`, `lab_pseudonyms_v`) and **R-086** (`app.can_review_submission` replaces `quality.referee_review_access`; `app.is_standards_author_for` owned by 26). | Yes (E-12, W-05) |
+| Q-C8 | Under `35` R-032 and R-034, 22 links from 15 events without a catalogue type were struck: item import completed and failed (S-30 lab notice), brief returned and voided (in-app "went back to the queue … your N min are paid"), time correction requested (lead) and decided (rejection notice), problem report submitted, acknowledged and resolved (reporter notices) | `35` R-034, `22` catalogue, W-06, W-08, E-31 | Raised for the next integration round (new conflict, not decided here): 22 adds types with these events in `trigger_events`, or the pages drop the promised messages | Yes (W-08 acknowledgement promise) |
+| Q-C9 | `35` R-007 says every view is created `with (security_invoker = true, security_barrier = true)`; `work.lab_submission_v` is `security_invoker = false` on purpose, because labs have no policy on `work.briefs` or `work.submissions` and would read nothing through an invoker view | `35` R-007, §6.2, D-07, X10 | Raised for the next integration round (new conflict, not decided here): either an exception for lab-facing access views that read tables labs cannot see, or a lab policy on a narrowed base table | No |
+| A1 | **Assumption:** cross-module references are plain `uuid` columns validated by the owner's query at command time; no foreign key crosses a schema (keeps modules extractable). `00` does not state this explicitly | `00` §2, §4 | Confirm in `00` §4. **Resolved by `35` R-021** (no FK crosses a module schema; kernel FKs allowed). | No |
+| Q-1 | How are pauses captured (explicit, auto after N idle minutes, tab visibility), and is paste-size logging kept? Is an "Add time" note ever required? | D-06, W-01 Q1–Q2, W-04 Q1, E-31 Q-1.6, C9, C20 | Explicit pause + auto-hold after N minutes of no input + tab-visibility unfocus, all published via `GetWorkLogPolicy`; paste logging off (flag) until Legal decides; no mandatory note. Default adopted per `35` R-166 (D-06). | **Yes** (M-11 copy) |
 | Q-2 | Operating defaults: idle hold, reservation window, correction review threshold, rework cap (16), acknowledgement SLA | D-48 | Ship the placeholders as parameters (§10.3); research thinking time with senior practitioners | No |
-| Q-3 | Outage and standby time: automatic credit for our outages; standby on live-queue engagements (W-07 variant) | D-35, W-07, S-09, S-10 | Automatic outage credit (§4.13). Live-queue standby not built at MVP; if adopted, a `standby` subject type for work sessions (data change only) | **Yes** (S-09/S-10 copy) |
-| Q-4 | Restriction effect on in-flight briefs by scope | D-04, C4 | §4.15 table; 18 to confirm per restriction template whether in-flight work may finish | **Yes** |
-| Q-5 | May drafts be cached on device for Restricted-tier projects? Session length for practitioners | D-12, S-09 Q, S-10 Q | No device cache on Restricted (`allow_device_cache = false`); 12 h sliding session with pre-expiry warning | **Yes** |
-| Q-6 | Pay for submitted but not accepted briefs determines whether 17 accrues on `work.work_session.closed` (all time) or on acceptance | D-26, Q-6 in `03` | Work emits the same events either way; 17 decides | **Yes** (17) |
+| Q-3 | Outage and standby time: automatic credit for our outages; standby on live-queue engagements (W-07 variant) | D-35, W-07, S-09, S-10 | Automatic outage credit (§4.13). Live-queue standby not built at MVP; if adopted, a `standby` subject type for work sessions (data change only). Default adopted per `35` R-166 (D-35). | **Yes** (S-09/S-10 copy) |
+| Q-4 | Restriction effect on in-flight briefs by scope | D-04, C4 | §4.15 table; 18 to confirm per restriction template whether in-flight work may finish. **Resolved by `35` R-110** (`in_flight_policy` on restriction templates; time always paid). | **Yes** |
+| Q-5 | May drafts be cached on device for Restricted-tier projects? Session length for practitioners | D-12, S-09 Q, S-10 Q | No device cache on Restricted (`allow_device_cache = false`); 12 h sliding session with pre-expiry warning. **Resolved by `35` R-084** (build defaults; D-12 owns the values). | **Yes** |
+| Q-6 | Pay for submitted but not accepted briefs determines whether 17 accrues on `work.work_session.closed` (all time) or on acceptance | D-26, Q-6 in `03` | Work emits the same events either way; 17 decides. **Resolved by `35` R-101** (`pay.submitted_time_payable_policy = on_submission` by default; D-26 confirms). | **Yes** (17) |
 | Q-7 | Late offline submissions that over-fill an item: keep and pay (time is paid regardless), but should 16 use the surplus verdict? | S-09 | Keep, flag `is_late_offline`; 16 treats as overlap for agreement, not as an extra deliverable | No |
-| Q-8 | Referee pay basis: hourly via a `review` work session (supported) or per review with an overrun guarantee | D-34, W-05 Q5 | Sessions are recorded either way; 17 prices | **Yes** (17, 16) |
-| Q-9 | May qualification answers become reference verdicts or gold items? | D-09, E-12, C15 | Not until decided; `GetVerdictExport` excludes qualification purpose; no path from qualification submissions to 16 gold sets | **Yes** |
+| Q-8 | Referee pay basis: hourly via a `review` work session (supported) or per review with an overrun guarantee | D-34, W-05 Q5 | Sessions are recorded either way; 17 prices. **Resolved by `35` R-117** (hourly through `review` work sessions, R-038; D-34 confirms). | **Yes** (17, 16) |
+| Q-9 | May qualification answers become reference verdicts or gold items? | D-09, E-12, C15 | Not until decided; `GetVerdictExport` excludes qualification purpose; no path from qualification submissions to 16 gold sets. Default adopted per `35` R-166 (D-09). | **Yes** |
 | Q-10 | Code sandbox (our runtime vs provider) and whether the AI critic exists for prose briefs | D-83, W-04 Q2–Q3 | v1: in-browser WASM runner (no server sandbox, no cost); critic code-only behind a flag, point-not-write | No (v1) |
-| Q-11 | Proctored engagements at MVP | D-72, C9 | None at MVP; Work holds no capture capability; any future proctoring is a separate module + ADR | **Yes** (Exec) |
-| Q-12 | House defaults for scales (7 vs 5-point strength, 0/1/3/5 vs 1–5, evidence for top band, weighted total hidden) | D-62, W-02, W-03 | Plugin config defaults set per house default; every option configurable per Standard | **Yes** (Research) |
+| Q-11 | Proctored engagements at MVP | D-72, C9 | None at MVP; Work holds no capture capability; any future proctoring is a separate module + ADR. Default adopted per `35` R-166 (D-72). | **Yes** (Exec) |
+| Q-12 | House defaults for scales (7 vs 5-point strength, 0/1/3/5 vs 1–5, evidence for top band, weighted total hidden) | D-62, W-02, W-03 | Plugin config defaults set per house default; every option configurable per Standard. Default adopted per `35` R-166 (D-62). | **Yes** (Research) |
 | Q-13 | Mobile OK list at MVP | D-68 | `pairwise` (text ≤ 400 words, audio), `rubric_grade` (≤ 6 criteria, ≤ 600 words) | No |
 | Q-14 | Where does a contractual weekly hour cap live and is it enforced at reservation? | W-01 edge, W-06, C20 | Cap stored on the engagement terms (13) and placement (14); Work reads it into `work_eligibility` and refuses reservations past it with the date it resets; no cap → soft notice only. Legal to confirm C20 impact | No |
 | Q-15 | Calibration: may practitioners see others' verdicts after submit on calibration briefs? | D-65, W-02 Q2 | Not at MVP; supported later by a `calibration_reveal` mode option | No |

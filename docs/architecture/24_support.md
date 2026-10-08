@@ -24,7 +24,7 @@ Support does not decide anything about a practitioner. It never opens, decides o
 - Escalation hand-offs to the modules that decide: pay query (17), Standing pages and the Advocate (18), T&S signal and welfare (25), account recovery (10), lab issue (16), security incident, content fix (23); each recorded as an append-only escalation row and linked to the resulting object.
 - E-52 page state: popular-for-you chips from the practitioner's state, category grid, candid questions, contextual drawer, incident strip, contact line with SLA; "In your account" panels resolved through owning modules' queries.
 - Lab account teams (L-25): delivery lead, research liaison, security contact, account executive, deputies, working hours, preferred channel, booking link, the opt-in shared-channel acknowledgement.
-- Practitioner Advocate assignments and `support.is_advocate_for`, which 18 uses for read access and conflict exclusion.
+- Practitioner Advocate assignments and the RLS helper `app.is_advocate_for` (owned and migrated by 26, `35` R-086), which 18 uses for read access and conflict exclusion.
 - Privacy requests (`PV-…`): access, correct, restrict, object, erase; identity check; statutory clocks with extension; fulfilment through 10 and the owning modules; a Decision Record on every outcome.
 - The built-in support desk (A-31) is the only staff inbox: there is no third-party helpdesk at MVP (ADR-0021, `35` R-149); inbound `support@` mail opens or threads tickets through `OpenTicketFromEmail` (§4.9).
 
@@ -43,7 +43,7 @@ Support does not decide anything about a practitioner. It never opens, decides o
 | Commitment | Hard control in this module | Test name | Ledger metric |
 |---|---|---|---|
 | C8 Human-decided (AI assists, a person decides; E-53) | `OpenTicket` never requires an AI answer; the instant answer is a separate query-like command whose result cannot resolve, close or route a ticket; `author_kind = 'ai'` messages cannot stop an SLA clock (only `staff` public replies do, `ck_ticket_messages__clock_stopper`); a staff reply built from an AI draft is stored `ai_assisted = true` and rendered with the "Drafted with AI help, reviewed by <first name>" label; AI answers with numbers not present in their sources are blocked | `support.ai_answer_never_blocks_send`, `support.ai_message_cannot_stop_clock`, `support.ai_assisted_reply_labelled`, `support.ai_answer_unsourced_number_blocked` | LG-SUPPORT-SLA (human replies only) |
-| C4 Reasons and Review (D-53, D-49) | No support command writes to 18's tables or calls a Standing command; route `good_standing` links to the account review and assigns the Advocate; the Advocate's grant is read-only on Standing data and `support.is_advocate_for` feeds 18's `practitioner_advocate_for_subject` exclusion | `support.no_standing_write_path`, `support.advocate_is_excluded_from_deciding` | LG-APPEALS (indirect) |
+| C4 Reasons and Review (D-53, D-49) | No support command writes to 18's tables or calls a Standing command; route `good_standing` links to the account review and assigns the Advocate; the Advocate's grant is read-only on Standing data and `app.is_advocate_for` feeds 18's `practitioner_advocate_for_subject` exclusion | `support.no_standing_write_path`, `support.advocate_is_excluded_from_deciding` | LG-APPEALS (indirect) |
 | C5 Paid in Full, On Time | Route `pay` shows "Open a pay query" for statement lines (17 `SLA-DISPUTE`); support has no pay write permission; a ticket can never create, extend or release a hold | `support.no_pay_write_path`, `support.pay_route_offers_pay_query` | LG-ONTIME (indirect) |
 | C14 Protected Assignments | Route `safety_welfare` is shown first-class on E-53, is never behind the AI answer, and submits 25's `OpenWelfareRequest` directly (its own `SLA-WELFARE` clock); no ticket SLA delays it | `support.welfare_route_bypasses_ai_and_queue` | 25 welfare acknowledgement metric |
 | C15 Your Data Stays Yours | Privacy requests always start a statutory clock (`SLA-PRIVACY-RESPONSE`); an outcome needs a DR; only the question text and published articles go to the LLM, after a PII scrub, under no-training terms (D-43, ADR-0012); ticket bodies follow the retention schedule (D-08) and are erased on account deletion | `support.privacy_request_starts_statutory_clock`, `support.privacy_outcome_requires_dr`, `support.llm_payload_minimised`, `support.erase_on_account_deletion` | — |
@@ -552,7 +552,7 @@ Index: `ix_advocate_assignments__scope` on (`scope_kind`, `practitioner_id`, `fi
 
 #### support.advocate_current
 
-Projection of the current advocate per scope, rebuilt from `advocate_assignments` in the same transaction as each insert (and by `support.rebuild_advocate_current`). Class: projection. Scope: staff `advocacy:read`; read by `support.is_advocate_for`. Retention: rebuilt.
+Projection of the current advocate per scope, rebuilt from `advocate_assignments` in the same transaction as each insert (and by `support.rebuild_advocate_current`). Class: projection. Scope: staff `advocacy:read`; read by `app.is_advocate_for`. Retention: rebuilt.
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -1131,7 +1131,7 @@ sequenceDiagram
     SUP->>SUP: ensure practitioner-scope assignment row exists
   end
   SUP->>OB: support.advocate.case_notified
-  Note over OB,COM: advocate in-app notice waits on a 22 type, Q-24-20; the desk advocacy tab lists the case
+  Note over OB,COM: advocate in-app notice waits on a 22 type, Q-24-20, the desk advocacy tab lists the case
   ADV->>STD: reads E-41 data through account_reviews__select__advocate
 ```
 

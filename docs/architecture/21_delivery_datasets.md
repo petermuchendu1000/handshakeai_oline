@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | Depends on (upstream) | 13 Labs (C/S: SOW delivery schedule, acceptance criteria, retention date, project phase, Standard versions, engagement terms); 16 Quality (PL: `quality.item.finalised`, `quality.agreement.computed`; C/S: deliverable verdicts, batch-scope agreement, authenticity findings); 15 Work (C/S: `work.GetItemContent`, attestation counts); 11 Profile (C/S: pseudonyms, credential mix aggregates); 17 Pay (OHS: published pay method for the labour-terms section); 23 Content (OHS: legal documents for the labour-terms section); 26 Platform (SK: files, signed URLs, audit, retention, job runs, parameters); 10 IAM (OHS: actor, permissions, API keys) |
-| Depended on by (downstream) | 13 Labs (billing from `delivery.batch.accepted`, zero-cost rework lines); 16 Quality (rework on affected items, batch-scope agreement); 20 Open Ledger (reporting view `delivery.rv_batch_timeliness`); 22 Communications (S-30 "Delivery ready", lab webhooks); 26 Platform (tenant security profile, deletion receipts) |
+| Depended on by (downstream) | 13 Labs (billing from `delivery.batch.accepted`, zero-cost rework record on `.rework_requested`, invoice adjustment on `.superseded`, `35` R-041, R-094); 16 Quality (lab issues per failing criterion on `.rework_requested`, batch-scope agreement on `.prepared`, R-041); 20 Open Ledger (reporting view `delivery.rv_batch_timeliness`); 22 Communications (S-30 "Delivery ready", lab webhooks); 26 Platform (tenant security profile, deletion receipts) |
 | Commitments enforced | C16 (per-tenant segregation of delivered data, signed manifests and checksums, encryption to the lab's key on Restricted projects, retention deletion with certificate, no resale); C15 and C20 (no direct identifiers, country or per-person time in any delivered row or datasheet; small-n suppression in the datasheet); C6 (on-time delivery and rework are recorded as Ledger inputs); supports C1, C2, C9 by stating them in the datasheet's labour-terms section |
 | Blueprint pages | Primary: L-15, L-16 · Contributes: L-01, L-04, L-11, L-13, L-17, L-18, L-19, L-20, L-22, L-25, A-07, S-30 |
 | Decisions referenced | D-07, D-08, D-19, D-33, D-59, D-74, D-82; OI-5 (01, Isolated tier); `02` rows 7, 8, 12 |
@@ -17,7 +17,7 @@ Delivery gets accepted data out to the lab reliably and provably. It plans batch
 It does not decide quality (16 finalises item verdicts and computes agreement), does not hold item content (15 owns items and their content files), does not bill (13 issues invoices from delivery events), and does not send email or webhooks (22).
 
 ### 1.1 Responsibilities
-- Delivery destinations per lab or project: download, API, client bucket (S3, GCS, Azure Blob); verification; credentials held envelope-encrypted; encryption mode.
+- Delivery destinations per lab or project: download at MVP; API and client bucket (S3, GCS, Azure Blob) in v1 (`35` R-154); verification; credentials held envelope-encrypted under the `KEK_SECRETS_V<n>` family (R-077); encryption mode.
 - Export schemas: versioned row formats per brief type (JSONL, Parquet, Hugging Face datasets layout) with changelog and deprecation.
 - Delivery schedule from the SOW; late batches carry a reason and a revised date (L-04).
 - Batch preparation: item selection with stated exclusions, row building, sharding, hashing, optional encryption, manifest and signature.
@@ -25,7 +25,7 @@ It does not decide quality (16 finalises item verdicts and computes agreement), 
 - Release and delivery to the destination with retries; short-lived signed download URLs; tier-dependent download rules.
 - Acceptance per SOW criterion; accept, accept with note, request rework, auto-accept after the SOW window.
 - Corrections and retractions after delivery; supersession after rework or reissue.
-- Retention expiry of delivered content with deletion receipt (C16, L-20).
+- Retention expiry of delivered content with deletion receipt, presented as the signed deletion certificate (C16, L-20; `35` R-165).
 
 ### 1.2 Out of scope
 - Item import, item content and item status: 15 (`work.items`, `work.GetItemContent`).
@@ -182,7 +182,7 @@ All tenant tables expose `unique (lab_org_id, id)` and children reference parent
 
 #### delivery.delivery_destinations
 
-Where a lab receives batches. Class: mutable aggregate. Scope: tenant. Retention: life of the lab org plus `delivery.destination_history_retention_days` after disabling; credentials erased immediately on disable.
+Where a lab receives batches. Class: mutable aggregate. Scope: tenant. Retention: category `operational` (`34` §4.2, `35` R-121): life of the lab org plus `delivery.destination_history_retention_days` after disabling; credentials erased immediately on disable.
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -190,7 +190,7 @@ Where a lab receives batches. Class: mutable aggregate. Scope: tenant. Retention
 | lab_org_id | uuid | no | FK `labs.lab_orgs(id)` | tenant |
 | project_id | uuid | yes | FK (`lab_org_id`, `project_id`) → `labs.projects` | null = org default; a project destination overrides it |
 | name | text | no | `<= 80` | "Research S3, us-east-1" |
-| kind | text | no | check in (`download`, `api`, `s3`, `gcs`, `azure_blob`) | `api` is v1 (L-17); `gcs`, `azure_blob` v1 **[assumption]** |
+| kind | text | no | check in (`download`, `api`, `s3`, `gcs`, `azure_blob`) | MVP delivery is `download` only; `api` (L-17), `s3`, `gcs` and `azure_blob` are v1 (`35` R-154) |
 | status | text | no | check in (`pending_verification`, `verified`, `failed`, `disabled`) | §3.1 |
 | is_default | boolean | no | default false; partial UK (`lab_org_id`, coalesce(`project_id`, nil)) where `is_default and status <> 'disabled'` | one active default per scope |
 | format | text | no | check in (`jsonl`, `parquet`, `hf_dataset`) | L-15 settings strip |
@@ -201,12 +201,12 @@ Where a lab receives batches. Class: mutable aggregate. Scope: tenant. Retention
 | bucket_name | text | yes | required for `s3`, `gcs`, `azure_blob` | `tenant:confidential` |
 | bucket_region | text | yes | | |
 | object_prefix | text | yes | `~ '^[A-Za-z0-9!_.*''()/-]{0,512}$'` | |
-| s3_role_arn | text | yes | `~ '^arn:aws:iam::[0-9]{12}:role/.+$'`; required for `s3` | lab role trusting our AWS principal |
+| s3_role_arn | text | yes | `~ '^arn:aws:iam::[0-9]{12}:role/.+$'`; required for `s3` | lab role trusting our AWS principal (v1: one IAM user in a free AWS account, allowed only `sts:AssumeRole` with an external id, `35` R-154) |
 | s3_external_id | text | yes | generated by us (`dst` typed ID); required for `s3` | confused-deputy guard |
 | server_side_encryption | text | yes | check in (`none`, `sse_s3`, `sse_kms`, `gcs_cmek`, `azure_cmk`) | bucket kinds |
 | kms_key_ref | text | yes | required when `sse_kms` | lab-owned key ARN/ID; we pass it in headers |
-| credential_ciphertext | bytea | yes | envelope-encrypted (`00` §14); for GCS HMAC secret or Azure SAS URL | column privilege: `select` revoked from `authenticated`; never logged |
-| credential_key_id | text | yes | required with ciphertext | KEK id in the secret store |
+| credential_ciphertext | bytea | yes | application-layer envelope (`00` §14, ADR-0017): format byte, KEK id, AES-KW-wrapped per-value AES-256-GCM DEK, IV, ciphertext and tag; AAD = `delivery.delivery_destinations.credential_ciphertext:<row id>`; for GCS HMAC secret or Azure SAS URL; registered in `encryptedFields.ts` (`35` R-077) | column privilege: `select` revoked from `authenticated`; never logged |
+| credential_key_id | text | yes | required with ciphertext | KEK id of the `KEK_SECRETS_V<n>` family (e.g. `kek_secrets_v1`; what this document called the "module KEK"); re-wrapped by 26's `platform.rewrap_ciphertexts` on rotation (R-077) |
 | credential_expires_at | timestamptz | yes | required for `azure_blob` (SAS expiry) | warnings before expiry |
 | notify_email | boolean | no | default true | S-30.1; webhooks configured in 22 (L-17) |
 | requires_security_approval | boolean | no | computed at write: true when any project in scope is `restricted` | |
@@ -222,7 +222,7 @@ Indexes: `ix_delivery_destinations__lab_org_id__project_id`, `ix_delivery_destin
 
 #### delivery.export_schemas
 
-Versioned delivery row format, platform-wide (no tenant). Class: versioned document (immutable from `published`, trigger `export_schemas__freeze_on_publish`). Scope: public (developer docs). Retention: permanent.
+Versioned delivery row format, platform-wide (no tenant). Class: versioned document (immutable from `published`, trigger `export_schemas__freeze_on_publish`). Scope: public (developer docs). Retention: category `reference` (permanent).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -232,6 +232,7 @@ Versioned delivery row format, platform-wide (no tenant). Class: versioned docum
 | status | text | no | check in (`draft`, `published`, `deprecated`, `retired`) | §3.5 |
 | row_schemas | jsonb | no | JSON Schema per brief type; `row_schemas_schema_version int` | `pairwise`, `ranked`, `rubric_grade`, `rubric_author`, `reference_response`, `code` |
 | datasheet_schema_version | int | no | | version of `Datasheet` zod schema emitted with this format |
+| datasheet_field_definitions | jsonb | no | zod `DatasheetFieldDefinitions.v1`: `{field_key: {label, unit, method, n_rule}}` | the definitions a datasheet figure cites when no Ledger metric applies (`definition_ref = export_schema:<version>#datasheet.<field_key>`, `35` R-030) |
 | pii_lint_passed | boolean | no | default false; must be true to publish | §1.3 C15/C20 lint |
 | changelog_md | text | no | `<= 20000` | rendered in docs and L-15 |
 | is_breaking | boolean | no | | |
@@ -242,7 +243,7 @@ Versioned delivery row format, platform-wide (no tenant). Class: versioned docum
 
 #### delivery.delivery_schedules
 
-One row per planned batch from the SOW (L-04 delivery schedule). Class: mutable aggregate. Scope: tenant. Retention: project lifetime + `delivery.metadata_retention_years` (metadata only).
+One row per planned batch from the SOW (L-04 delivery schedule). Class: mutable aggregate. Scope: tenant. Retention: category `delivery_metadata`: project lifetime + `delivery.metadata_retention_years` (metadata only).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -265,7 +266,7 @@ Indexes: `ix_delivery_schedules__project_id__planned_on`, partial `ix_delivery_s
 
 #### delivery.delivery_batches
 
-The aggregate root of a delivery. Class: mutable aggregate (status, timestamps); its contents (items, files, criteria, acceptance) are append-only children, and `ready` freezes the content (trigger `delivery_batches__content_frozen_after_ready` blocks changes to counts, hashes and schema after `ready`). Scope: tenant. Retention: metadata permanent for accepted and superseded batches (deletion certificate references them); content files until `retention_until`.
+The aggregate root of a delivery. Class: mutable aggregate (status, timestamps); its contents (items, files, criteria, acceptance) are append-only children, and `ready` freezes the content (trigger `delivery_batches__content_frozen_after_ready` blocks changes to counts, hashes and schema after `ready`). Scope: tenant. Retention: category `delivery_metadata` (metadata permanent for accepted and superseded batches; the deletion certificate references them); content files category `delivery_content` until `retention_until`.
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -295,7 +296,7 @@ The aggregate root of a delivery. Class: mutable aggregate (status, timestamps);
 | manifest_file_id | uuid | yes | FK `platform.files(id)`; required from `ready` | |
 | manifest_sha256 | char(64) | yes | required from `ready` | L-15 "Checksum" column |
 | manifest_signature | text | yes | base64 Ed25519; required from `ready` | |
-| signing_key_id | text | yes | | |
+| signing_key_ref | text | yes | FK `platform.signing_keys(key_ref)` (kernel table, allowed by `35` R-021); required from `ready`; key `purpose = 'artifact'` | Returned by `ArtifactSigner.sign('artifact', manifest)` (`35` R-079, ADR-0018); replaces the free-text `signing_key_id` |
 | security_tier | text | no | copied from `labs` project at preparation: check in (`standard`, `restricted`) | drives download rules; `isolated` not offered (OI-5) |
 | diff_summary | jsonb | yes | zod `BatchDiff.v1` (`items_changed`, `items_added`, `items_removed`); required for `replacement` | L-15 superseded state |
 | prepared_by | uuid | yes | null when system | |
@@ -316,7 +317,7 @@ Indexes: `ix_delivery_batches__project_id__sequence_no`, `ix_delivery_batches__s
 
 #### delivery.batch_items
 
-One row per item included in a batch. Class: append-only ledger. Scope: tenant (tenant content metadata). Retention: as batch metadata.
+One row per item included in a batch. Class: append-only ledger. Scope: tenant (tenant content metadata). Retention: category `delivery_metadata` (as batch metadata).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -339,7 +340,7 @@ UK (`batch_id`, `item_id`). Index `ix_batch_items__lab_org_id__item_id` (correct
 
 #### delivery.batch_item_exclusions
 
-Items eligible by cutoff but left out, with the reason (L-16 Authenticity section, S-30.3 "Excluded from delivery?"). Class: append-only ledger. Scope: tenant.
+Items eligible by cutoff but left out, with the reason (L-16 Authenticity section, S-30.3 "Excluded from delivery?"). Class: append-only ledger. Scope: tenant. Retention: category `delivery_metadata`.
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -352,7 +353,7 @@ Items eligible by cutoff but left out, with the reason (L-16 Authenticity sectio
 
 #### delivery.delivery_files
 
-Manifest rows: every file written for a batch. Class: append-only ledger. Scope: tenant. Retention: rows permanent; the referenced storage objects until `retention_until`.
+Manifest rows: every file written for a batch. Class: append-only ledger. Scope: tenant. Retention: category `delivery_content` for the referenced storage objects (until `retention_until`); manifest rows kept permanently with the batch metadata.
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -374,7 +375,7 @@ Trigger `delivery_files__append_only`. The `manifest` and `manifest_signature` r
 
 #### delivery.delivery_attempts
 
-Pushes of a batch to a bucket or API-visible state change. Class: mutable aggregate (one row per attempt, status set once at finish). Scope: tenant. Retention: 400 days.
+Pushes of a batch to a bucket or API-visible state change. Class: mutable aggregate (one row per attempt, status set once at finish). Scope: tenant. Retention: category `operational_log_400d` (400 days).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -395,7 +396,7 @@ Pushes of a batch to a bucket or API-visible state change. Class: mutable aggreg
 
 #### delivery.datasheets
 
-Batch documentation (L-16). Class: versioned document (immutable from `final`). Scope: tenant. Retention: as batch metadata (the datasheet holds no item content, so it survives content deletion as the provenance record).
+Batch documentation (L-16). Class: versioned document (immutable from `final`). Scope: tenant. Retention: category `delivery_metadata` (the datasheet holds no item content, so it survives content deletion as the provenance record).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -404,7 +405,7 @@ Batch documentation (L-16). Class: versioned document (immutable from `final`). 
 | version_no | int | no | UK (`batch_id`, `version_no`) | |
 | status | text | no | check in (`draft`, `final`, `superseded`) | §3.4 |
 | datasheet_schema_version | int | no | | |
-| content | jsonb | no | zod `Datasheet.v<n>`; sections §4.4 | canonical source of JSON, Markdown, PDF and HTML |
+| content | jsonb | no | zod `Datasheet.v<n>`; sections §4.4; every figure carries `definition_ref` (`35` R-030) | canonical source of JSON, Markdown, PDF and HTML |
 | content_sha256 | char(64) | no | | listed in the manifest |
 | json_file_id, md_file_id | uuid | yes | required at `final` | |
 | pdf_file_id | uuid | yes | | null when PDF rendering failed (L-16 error state: JSON and HTML still available) |
@@ -419,7 +420,7 @@ Partial UK: one `final` datasheet per batch (`batch_id`) where `status = 'final'
 
 #### delivery.batch_criterion_results
 
-Measured value per SOW acceptance criterion (L-15 acceptance modal). Class: append-only ledger. Scope: tenant.
+Measured value per SOW acceptance criterion (L-15 acceptance modal). Class: append-only ledger. Scope: tenant. Retention: category `delivery_metadata`.
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -431,7 +432,7 @@ Measured value per SOW acceptance criterion (L-15 acceptance modal). Class: appe
 | threshold_int | bigint | yes | one of int/dec | |
 | threshold_dec | numeric(18,6) | yes | | |
 | measured_int | bigint | yes | one of int/dec | |
-| measured_dec | numeric(18,6) | yes | | κ with CI kept in `details` |
+| measured_dec | numeric(18,6) | yes | | agreement coefficient (α, method `AGR-1`) with CI kept in `details` (label per `35` R-013) |
 | met | boolean | no | | |
 | source_kind | text | no | check in (`agreement_snapshot`, `gold_accuracy`, `schema_validation`, `count`, `attestation_count`) | |
 | source_ref | uuid | yes | e.g. `quality.agreement_snapshots.id` | |
@@ -440,7 +441,7 @@ Measured value per SOW acceptance criterion (L-15 acceptance modal). Class: appe
 
 #### delivery.batch_acceptances
 
-The lab's (or the auto-accept job's) decision on a delivered batch. Class: append-only ledger. Scope: tenant. Retention: permanent (billing evidence).
+The lab's (or the auto-accept job's) decision on a delivered batch. Class: append-only ledger. Scope: tenant. Retention: category `delivery_metadata`, kept permanently (billing evidence).
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -458,7 +459,7 @@ The lab's (or the auto-accept job's) decision on a delivered batch. Class: appen
 
 #### delivery.batch_rework_items
 
-Items the lab marked as failing in a rework request. Class: append-only ledger. Scope: tenant.
+Items the lab marked as failing in a rework request. Class: append-only ledger. Scope: tenant. Retention: category `delivery_metadata`.
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -472,7 +473,7 @@ Items the lab marked as failing in a rework request. Class: append-only ledger. 
 
 ```
 BT-7K2QMA/
-  MANIFEST.json            # batch ref, project and lab typed IDs, schema version, created_at, files[], datasheet sha256, signing_key_id
+  MANIFEST.json            # batch ref, project and lab typed IDs, schema version, created_at, files[], datasheet sha256, signing_key_ref
   MANIFEST.json.sig        # Ed25519 over the canonical MANIFEST.json bytes
   SHA256SUMS               # sha256sum-compatible list of object hashes
   DATASHEET.md             # human-readable; links back to L-16
@@ -510,7 +511,7 @@ Never present: names, emails, photos, country or region of residence, IP, device
 | `delivery.agreement_wait_minutes` | 120 | how long preparation waits for 16's batch-scope agreement |
 | `delivery.download_url_ttl_seconds` | 300 (standard), 120 (restricted) | signed URLs |
 | `delivery.webhook_url_ttl_seconds` | 900 | signed URL in the S-30.1 webhook payload |
-| `delivery.restricted_reauth_max_age_seconds` | 900 | MFA recency for Restricted downloads |
+| `delivery.restricted_reauth_max_age_seconds` | 600 (capped at `iam.step_up_max_age_seconds`; may only be shorter, `35` R-081) | MFA recency for Restricted downloads, checked through `iam.RequireRecentMfa` |
 | `delivery.attempt_max_retries` | 6 | bucket push retries (exponential, from 1 min to 4 h) |
 | `delivery.acceptance_window_business_days` | SOW value; default 10 when the SOW is silent | auto-accept due date |
 | `delivery.acceptance_reminder_business_days` | 2 | reminder before due |
@@ -527,7 +528,7 @@ Thresholds for datasheet cells reuse `ledger.project_min_n` (`20` §2.4) through
 |---|---|---|
 | Encryption of download/API files | Storage at-rest encryption (provider) + TLS; `lab_key` optional | `lab_key` required (age X25519 to ≥ 1 lab recipient) |
 | Bucket destinations | TLS; SSE optional | SSE-KMS (or CMEK / CMK) with a lab-owned key required |
-| Destination create or change | `deliveries:configure` + recent MFA | plus approval by a `lab_security_reviewer` who is not the configurer |
+| Destination create or change | `deliveries:configure` + `iam.RequireRecentMfa` (≤ `iam.step_up_max_age_seconds`, 600 s, R-081) | plus approval by a `lab_security_reviewer` who is not the configurer |
 | Download | Desktop browser, signed URL TTL 300 s | MFA within `delivery.restricted_reauth_max_age_seconds`, TTL 120 s |
 | Mobile download | Disabled by default (L-15) | Disabled |
 | Audit | Every signed URL issuance in `platform.audit_log`, mirrored to L-19 | same |
@@ -717,8 +718,8 @@ sequenceDiagram
   end
 ```
 
-1. `ConfigureDestination` validates by kind, encrypts any secret (GCS HMAC secret, Azure SAS URL) with the module KEK before the transaction, and never echoes it back (column privilege).
-2. S3 uses role assumption: our AWS principal (an IAM user in a free AWS account, keys in Doppler) calls STS `AssumeRole` with the lab's role ARN and our generated `s3_external_id` on every attempt; no long-lived lab secret is stored **[assumption: AWS account set up in `02` phase 2; Q-21.8]**.
+1. `ConfigureDestination` validates by kind, encrypts any secret (GCS HMAC secret, Azure SAS URL) in the Worker with WebCrypto (fresh AES-256-GCM DEK wrapped with AES-KW under the current `KEK_SECRETS_V<n>`, no cloud KMS, `35` R-077) before the transaction, and never echoes it back (column privilege). Step-up is `iam.RequireRecentMfa` within `iam.step_up_max_age_seconds` (R-081).
+2. S3 (v1) uses role assumption: our AWS principal (one IAM user in a free AWS account allowed only `sts:AssumeRole` with an external id, keys in Doppler; on the `02` §7 phase-2 checklist) calls STS `AssumeRole` with the lab's role ARN and our generated `s3_external_id` on every attempt; no long-lived lab secret is stored. MVP delivery is download only (`35` R-154; Q-21.8 resolved).
 3. Verification runs outside any database transaction (no external calls inside transactions, `00` §10), then records the result through a command.
 4. Restricted tier: the destination cannot verify until a `lab_security_reviewer` other than the configurer approves (`ApproveDestination`).
 
@@ -743,7 +744,7 @@ The SOW is the only source of planned dates and criteria; delivery leads revise 
 sequenceDiagram
   participant SCH as Scheduler or delivery lead
   participant DLV as DLV
-  participant WF as Workflow delivery.prepare_batch
+  participant WF as "PrepareBatchWorkflow"
   participant QUA as QUA queries
   participant WRK as WRK GetItemContent
   participant PRF as PRF pseudonyms and mix
@@ -778,14 +779,14 @@ sequenceDiagram
   DLV->>OB: delivery.batch.ready
 ```
 
-1. Selection: `quality.ListDeliverableVerdicts(project_id, cutoff_at)` (proposed query, Q-21.3) returns final item verdicts not yet delivered at their current version, and verdict versions newer than a delivered one (→ `correction` rows). Items whose verdict was withdrawn after delivery (authenticity finding) produce `retraction` rows.
+1. Selection: `quality.ListDeliverableVerdicts(project_id, cutoff_at)` (16's public query, `35` R-041) returns final item verdicts not yet delivered at their current version, and verdict versions newer than a delivered one (→ `correction` rows). Items whose verdict was withdrawn after delivery (authenticity finding) produce `retraction` rows.
 2. Exclusions (each recorded with a reason, never silent): `authenticity_confirmed`, `quality_hold` (S-30.2 "affected items held from delivery"), `content_deleted`, `item_withdrawn`, `manual` (delivery_lead with note).
 3. Rows follow the export schema pinned on the destination; every row is validated against its JSON Schema before encoding; a validation failure is a `DELIVERY.SCHEMA_VALIDATION_FAILED` stop with the item IDs, never a skipped row.
 4. Sharding keeps each object ≤ `delivery.max_file_bytes` (Workers 128 MB memory, Supabase upload limit). Parquet encoding runs in a Workflow step through a WASM Parquet writer **[assumption: spike in phase 2; fall back to JSONL only]**.
 5. Encryption (`lab_key`): age v1 format, X25519 recipients from the destination, streaming in 64 KiB chunks; the file key is discarded after writing, so we cannot decrypt delivered objects afterwards. A lost lab key is handled by a `reissue` batch rebuilt from source (§4.7).
 6. Agreement for the batch scope is computed by 16 (`ComputeAgreement`) after `delivery.batch.prepared`; the Workflow waits for `quality.agreement.computed` with `scope = batch` and this `batch_id`.
 7. Every SOW criterion gets a measured value (fail closed, AP11): a criterion that cannot be measured keeps the batch in `preparing`.
-8. The manifest is canonical JSON (sorted keys); the signature uses the platform `ArtifactSigner` port (`20` Q-20.9); the public key is on L-20 and at `/.well-known/pantheons-signing-keys.json`.
+8. The manifest is canonical JSON (sorted keys); the signature uses 26's `ArtifactSigner.sign('artifact', canonicalPayload)`, which returns `{key_ref, signature}` from the single registry `platform.signing_keys` (purpose `artifact`; `35` R-079, ADR-0018); the batch stores `signing_key_ref`. Public keys are on L-20 and at `/.well-known/pantheons-signing-keys.json` with their `purpose`. If an `artifact` key is marked compromised, 21 re-signs the manifests of batches still within retention (§5.4).
 
 Failure paths: a Workflow step failure retries with backoff; a persistent failure leaves the batch `preparing` with `preparation_error_code`, visible on L-15 as "Preparing: expected by …" and on A-07; the delivery lead can `CancelBatch` (objects deleted with a receipt) and start again.
 
@@ -796,8 +797,8 @@ Sections follow L-16 exactly; each has a named source query and privacy rule.
 | L-16 section | Content | Source (query) | Privacy rule |
 |---|---|---|---|
 | 1 Header | Batch ref, project, date, items, checksum, status, Standard versions | this module | — |
-| 2 Summary | Items; practitioners (n); Referees (n); agreement κ with CI vs ceiling; reference accuracy (n) | this module; `quality.GetAgreementSnapshot(scope batch)`; `quality.GetGoldAccuracy(batch)` | n of practitioners shown only if ≥ `ledger.project_min_n`, else "fewer than k" |
-| 3 Who | Credential mix (type, verification method, count), years-in-practice distribution, languages, practice-setting mix | `profile.GetCredentialMix(pseudonym set)` (proposed, Q-21.4) | aggregates only; cells < k merged into "Other"; no individual rows |
+| 2 Summary | Items; practitioners (n); Referees (n); agreement coefficient (α) with CI vs ceiling (label per `35` R-013); reference accuracy (n) | this module; `quality.GetAgreementSnapshot(scope batch)`; `quality.GetGoldAccuracy(batch)` | n of practitioners shown only if ≥ `ledger.project_min_n`, else "fewer than k" |
+| 3 Who | Credential mix (type, verification method, count), years-in-practice distribution, languages, practice-setting mix | `profile.GetCredentialMix(pseudonym set)` (11's public query, `35` R-070) | aggregates only; cells < k merged into "Other"; no individual rows |
 | 4 How | Standard version + hash, workflow version (review depth, dual-authoring share), brief types, tooling (workspace release, AI assistance permitted by the Standard), calibration rounds held | `labs.GetStandardVersion`, `labs.GetWorkflowVersion`, `quality.GetCalibrationSummary(project, period)` | — |
 | 5 Quality | Agreement by criterion, reference accuracy, rework rate, challenge outcomes, known limitations (text by QA lead) | `quality.GetAgreementSnapshot` (criterion scope), `quality.GetChallengeSummary(items)` | rates with n; limitations text reviewed for banned words |
 | 6 Authenticity | Policy applied, per-item attestations (count / total), flags raised / reviewed / confirmed, actions taken | `work.CountAttestations(items)`, `quality.GetAuthenticitySummary(items)`, exclusions | counts only |
@@ -805,7 +806,7 @@ Sections follow L-16 exactly; each has a named source query and privacy rule.
 | 8 Labour terms | Classification basis (per C20 opinion), pay basis (Whole-Time Pay, C1), notice terms (C2), Work log policy (C9) | `labs.GetEngagementTerms`, `pay.GetPublicPaySheet` (method version), `content.GetLegalDocument` | statements of terms only; gated copy follows 25's claimability (a commitment not live renders its pre-live wording) |
 | 9 Files | Manifest table (file, rows, schema, checksum) | `delivery_files` | — |
 
-The datasheet JSON is the canonical artefact; Markdown, PDF (tagged, through the shared `PdfRenderer` port) and the L-16 HTML render from it, so the four formats cannot drift. Figures inside it carry their definition reference (Ledger definition version or datasheet field definition, Q-21.5).
+The datasheet JSON is the canonical artefact; Markdown, PDF (tagged, through the shared `PdfRenderer` port) and the L-16 HTML render from it, so the four formats cannot drift. Every figure inside it carries a `definition_ref` (`35` R-030, the amended X11 "every published figure resolves to a Ledger metric definition version, a published benchmark result row, or an export-schema datasheet field definition"): `ledger:<LG-key>@v<n>` where a Ledger definition exists (for example `LG-IAA`), otherwise `export_schema:<version>#datasheet.<field_key>` from `export_schemas.datasheet_field_definitions`. Operational figures about practitioners, pay and quality still come only from the Ledger.
 
 ### 4.5 Release and deliver
 
@@ -813,7 +814,7 @@ The datasheet JSON is the canonical artefact; Markdown, PDF (tagged, through the
 sequenceDiagram
   participant DL as Delivery lead A-07
   participant DLV as DLV
-  participant WF as Workflow delivery.push_to_destination
+  participant WF as "PushToDestinationWorkflow"
   participant STO as Supabase Storage
   participant BK as Lab bucket
   participant OB as Outbox
@@ -840,10 +841,10 @@ sequenceDiagram
       DLV-->>DL: L-15 shows provider message, fix and Retry, batch downloadable
     end
   end
-  OB->>COM: S-30.1 email and delivery.ready webhook with short-lived signed URL
+  OB->>COM: delivery.batch.delivered, S-30.1 email and delivery.ready webhook with short-lived signed URL
 ```
 
-Writing the manifest last means a lab pipeline that triggers on `MANIFEST.json` never sees a partial batch. Retries resume by skipping objects whose checksum already matches (HEAD), so a retry is idempotent.
+Lab email S-30.1 and the `delivery.ready` webhook fire on `delivery.batch.delivered`, because the signed download exists only after `DeliverBatch`; `delivery.batch.ready` notifies the delivery lead only (`staff.batch_ready`, `35` R-055). Writing the manifest last means a lab pipeline that triggers on `MANIFEST.json` never sees a partial batch. Retries resume by skipping objects whose checksum already matches (HEAD), so a retry is idempotent.
 
 ### 4.6 Lab download (browser or API)
 
@@ -900,7 +901,7 @@ sequenceDiagram
   else request rework
     LU->>DLV: RequestBatchRework failing criteria, items, note
     DLV->>OB: delivery.batch.rework_requested
-    OB->>QUA: lab issue and rework through Referees, paid
+    OB->>QUA: onBatchReworkRequested, RaiseLabIssue per failing criterion, paid
     OB->>LAB: zero-cost rework record
     QUA-->>DLV: new item verdicts finalised
     DLV->>DLV: PrepareBatch kind replacement, supersedes old batch
@@ -915,7 +916,7 @@ sequenceDiagram
 
 Rules:
 1. Acceptance is the lab's decision about data, not about people: rework comments go to 16, which routes them through Referees as lab issues (AP12); no lab-facing control names or messages a practitioner.
-2. Rework never reverses practitioner pay (X3): 17 does not consume delivery events at all; reworked items become new paid briefs or reviews in 15/16 (C1).
+2. Rework never reverses practitioner pay (X3): 17 does not consume delivery events at all; 16's `onBatchReworkRequested` raises one lab issue per failing SOW criterion with item links, and Referee rework follows the normal lab-issue path as new paid briefs or reviews in 15/16 (C1; `35` R-041). 13 records the zero-cost rework for L-22 and, on `delivery.batch.superseded`, an invoice adjustment line.
 3. A replacement batch carries `diff_summary` and the same schedule entry; the old batch becomes `superseded` only when the replacement is `delivered`.
 4. Reminders go out `delivery.acceptance_reminder_business_days` before `acceptance_due_at` (S-30, L-01 "Needs your decision").
 
@@ -948,7 +949,8 @@ sequenceDiagram
   participant OB as Outbox
   SCH->>DLV: daily, batches with retention_until before today and files present
   DLV->>DLV: refuse new signed URLs from retention_until
-  DLV->>PLT: ExecuteRetention category tenant_delivery_content
+  DLV->>PLT: IsUnderLegalHold project and object scope
+  DLV->>PLT: ExecuteRetention category delivery_content
   PLT->>STO: delete objects for batch
   PLT-->>DLV: deletion receipt id, object count
   DLV->>DLV: files_deleted_at, deletion_receipt_id
@@ -956,7 +958,7 @@ sequenceDiagram
   OB->>PLT: tenant security profile lists certificate for L-20
 ```
 
-Metadata (batch row, manifest rows, hashes, datasheet, acceptance) is kept as the provenance record; item content and data files are gone. The deletion receipt is the "deletion certificate" linked from L-15 and L-20 (C16, `00` §8.3).
+Metadata (batch row, manifest rows, hashes, datasheet, acceptance) is kept as the provenance record; item content and data files are gone. Retention category `delivery_content` (renamed from `tenant_delivery_content`, `35` R-121); a legal hold on the project or object defers deletion with a `held` receipt. The deletion receipt is the "deletion certificate" linked from L-15 and L-20 (C16, `00` §8.3): a receipt page rendered from `platform.deletion_receipts`, signed with `ArtifactSigner`, downloadable as PDF (`35` R-165; Q-21.12 resolved).
 
 ---
 
@@ -966,7 +968,7 @@ Metadata (batch row, manifest rows, hashes, datasheet, acceptance) is kept as th
 
 | Command | Actor(s) | Input (key fields) | Preconditions and guards | Effects (state, events, DR, clocks) | Errors | Idempotency | Pages |
 |---|---|---|---|---|---|---|---|
-| `delivery.ConfigureDestination` | lab_admin, lab_engineer | kind, scope, bucket fields, format, export schema, encryption mode, keys | `deliveries:configure`; MFA ≤ 15 min; schema `published`; key format | destination `pending_verification`; audit (L-19) | `DELIVERY.INVALID_DESTINATION`, `DELIVERY.SCHEMA_NOT_PUBLISHED`, `DELIVERY.MFA_REQUIRED` | idempotency key | L-15, L-17 |
+| `delivery.ConfigureDestination` | lab_admin, lab_engineer | kind, scope, bucket fields, format, export schema, encryption mode, keys | `deliveries:configure`; `iam.RequireRecentMfa` within `iam.step_up_max_age_seconds` (600 s, `35` R-081); schema `published`; key format; kinds other than `download` behind v1 flags (R-154) | destination `pending_verification`; audit (L-19) | `DELIVERY.INVALID_DESTINATION`, `DELIVERY.SCHEMA_NOT_PUBLISHED`, `DELIVERY.MFA_REQUIRED` | idempotency key | L-15, L-17 |
 | `delivery.ApproveDestination` | lab_security_reviewer | destinationId | Restricted scope; approver ≠ configurer | approval recorded; verification enqueued | `DELIVERY.SAME_PERSON` | state check | L-15 |
 | `delivery.VerifyDestination` | system | destinationId | — | `verified` or `failed`; events | — | (destination, lock_version) | L-15 |
 | `delivery.DisableDestination` | lab_admin, lab_engineer | destinationId | No `ready` batch depends on it without fallback | `disabled`; credentials erased | `DELIVERY.DESTINATION_IN_USE` | state check | L-15 |
@@ -996,34 +998,38 @@ None of these commands is consequential under `00` §12.1 (none changes a practi
 
 | Query | Caller(s) | Returns | Visibility rule | Pages |
 |---|---|---|---|---|
-| `delivery.ListDeliveries` | L-15 | settings strip (destination, format, schema, notifications), batches table (ref, date, items, brief types, Standard versions, quality mini-summary, status, checksum, size, actions), cumulative panel (items delivered vs SOW total, next batch ETA; on-time rate via `ledger.GetLedgerFigure`) | `deliveries:read` on tenant/project | L-15 |
+| `delivery.ListDeliveries` | L-15; A-07 "Deliveries" tab for delivery leads (staff scoped, `35` R-160) | settings strip (destination, format, schema, notifications), batches table (ref, date, items, brief types, Standard versions, quality mini-summary, status, checksum, size, actions), cumulative panel (items delivered vs SOW total, next batch ETA; on-time rate via `ledger.GetLedgerFigure`) | `deliveries:read` on tenant/project | L-15 |
 | `delivery.GetBatch` | L-16, L-15 modal, API | batch header, criteria results, files, exclusions summary, supersession links, attempts (last), datasheet status | `deliveries:read` | L-15, L-16 |
 | `delivery.GetDatasheet` | L-16, API | datasheet content (current final or draft), formats available | `deliveries:read` | L-16 |
 | `delivery.GetDeliverySchedule` | L-04, A-07 | schedule rows with derived status, late flag, reason, revised date | `projects:read` (lab) or `deliveries:read` (staff scoped) | L-04, A-07 |
 | `delivery.GetNextDeliveries` | L-01 | per project: next delivery date and status; batches awaiting acceptance with due dates | tenant | L-01 |
 | `delivery.ListDestinations` | L-15, L-17 | destinations with status, fingerprints, last success, errors | `deliveries:read` | L-15, L-17 |
 | `delivery.GetBatchItemIds` | 16 (agreement, L-11/L-13 batch filter) | item IDs and verdict versions for a batch | system or tenant `content:read` | L-11, L-13 |
-| `delivery.GetDeliveryControlRoom` | A-07 | batches by status, preparing errors, late entries without reasons, failed destinations | staff `deliveries:read` scoped | A-07 |
-| `delivery.ListDeletionCertificates` | L-20 (via 26 tenant security) | batches with `files_deleted_at`, receipt IDs | tenant `security:read` | L-20 |
+| `delivery.GetDeliveryControlRoom` | A-07 | batches by status, preparing errors, late entries without reasons, failed destinations | staff `deliveries:read` scoped | A-07 ("Deliveries" tab, `35` R-160) |
+| `delivery.ListDeletionCertificates` | L-20 (via 26 tenant security) | batches with `files_deleted_at`, receipt IDs and certificate links (signed receipt pages, R-165) | tenant `security:read` | L-20 |
 
 ### 5.3 Events published
 
+**Consumers columns follow `35` R-032 to R-035:** the consumer's §5.4 (`subscribers.ts`) is normative and this column is informational, regenerated from the subscriber registries; links with no handler in the consumer were struck and handlers the consumer runs were added. "(20)" means 20 reads `delivery.rv_batch_timeliness` and does not subscribe (R-033). "22" means a notification type in 22's catalogue lists the event (R-034). A-07 reads `GetDeliveryControlRoom`, not events.
+
 | Event | Version | Emitted when | Payload (key fields) | Consumers |
 |---|---|---|---|---|
-| `delivery.batch.prepared` | 1 | content assembled (before agreement) | `batch_id`, `project_id`, `item_count`, `kind` | 16 (batch-scope agreement, proposed); audit/analytics |
-| `delivery.batch.ready` | 1 | `MarkBatchReady` | `batch_id`, `project_id`, `manifest_sha256` | 22 (delivery lead notice) |
-| `delivery.batch.delivered` | 1 | `DeliverBatch` completes | `batch_id`, `project_id`, `ref`, `item_count`, `schema_version`, `standard_version_ids`, `manifest_sha256`, `acceptance_due_at` | 22 (S-30.1 email, outbound `delivery.ready` webhook with signed URL), 13 (L-01 decision list refresh; usage) |
-| `delivery.batch.accepted` | 1 | accept or auto-accept | `batch_id`, `decision`, `item_count`, `accepted_at` | 13 (invoice lines), 22 |
-| `delivery.batch.rework_requested` | 1 | `RequestBatchRework` | `batch_id`, `failing_criterion_keys`, `affected_item_count` | 16 (rework via Referees, proposed), 13 (zero-cost rework), 22 |
-| `delivery.batch.superseded` | 1 | replacement delivered or reissue | `batch_id`, `superseded_by_batch_id`, `kind`, `diff_summary` counts | 13 (invoice adjustment), 22 |
+| `delivery.batch.prepared` | 1 | content assembled (before agreement) | `batch_id`, `project_id`, `item_count`, `kind` | 16 (batch-scope agreement, `35` R-041) |
+| `delivery.batch.ready` | 1 | `MarkBatchReady` | `batch_id`, `project_id`, `manifest_sha256` | 22 (`staff.batch_ready` to the delivery lead only, R-055) |
+| `delivery.batch.delivered` | 1 | `DeliverBatch` completes | `batch_id`, `project_id`, `ref`, `item_count`, `schema_version`, `standard_version_ids`, `manifest_sha256`, `acceptance_due_at` | 22 (S-30.1 lab email and outbound `delivery.ready` webhook with signed URL, R-055), (20) `delivery.rv_batch_timeliness` |
+| `delivery.batch.accepted` | 1 | accept or auto-accept | `batch_id`, `decision`, `item_count`, `accepted_at` | 13 (invoice lines for items and batches, R-094), (20) `delivery.rv_batch_timeliness` |
+| `delivery.batch.rework_requested` | 1 | `RequestBatchRework` | `batch_id`, `failing_criterion_keys`, `affected_item_count` | 16 (`onBatchReworkRequested` → `RaiseLabIssue` per failing criterion, R-041), 13 (zero-cost rework record for L-22, R-041), (20) `delivery.rv_batch_timeliness` |
+| `delivery.batch.superseded` | 1 | replacement delivered or reissue | `batch_id`, `superseded_by_batch_id`, `kind`, `diff_summary` counts | 13 (invoice adjustment line, R-041) |
 | `delivery.batch.cancelled` | 1 | `CancelBatch` | `batch_id`, `reason_code` | audit/analytics only |
-| `delivery.batch.content_deleted` | 1 | `ExpireBatchDownloads` | `batch_id`, `deletion_receipt_id`, `object_count` | 26 (tenant security profile, L-20), 22 (lab notice) |
-| `delivery.datasheet.generated` | 1 | datasheet becomes `final` or corrected | `batch_id`, `datasheet_id`, `version_no`, `content_sha256` | 22 (correction notice only); audit |
-| `delivery.destination.verified` | 1 | verification passes | `destination_id`, `kind` | 22 |
-| `delivery.destination.failed` | 1 | verification or push fails persistently | `destination_id`, `provider_error_code` | 22 (lab engineer), A-07 alert |
-| `delivery.schedule.revised` | 1 | schedule planned, revised, replaced or cancelled | `project_id`, `entry_ids`, `change` | 22 (lab PM when dates move), 13 (A-07 obligations timeline is a query; audit) |
+| `delivery.batch.content_deleted` | 1 | `ExpireBatchDownloads` | `batch_id`, `deletion_receipt_id`, `object_count` | 26 (deletion certificate on the tenant security profile, L-20, R-025), 22 (lab notice) |
+| `delivery.datasheet.generated` | 1 | datasheet becomes `final` or corrected | `batch_id`, `datasheet_id`, `version_no`, `content_sha256` | 22 (correction notice only) |
+| `delivery.destination.verified` | 1 | verification passes | `destination_id`, `kind` | audit/analytics only (L-15 reads the status) |
+| `delivery.destination.failed` | 1 | verification or push fails persistently | `destination_id`, `provider_error_code` | 22 (lab engineer notice) |
+| `delivery.schedule.revised` | 1 | schedule planned, revised, replaced or cancelled | `project_id`, `entry_ids`, `change` | 22 (lab PM when dates move) |
 
-Events added to the `03` list: `delivery.batch.cancelled`, `delivery.batch.content_deleted`, `delivery.schedule.revised` (Q-21.6).
+Struck per R-032 (no handler in the consumer): 13 from `delivery.batch.delivered` (L-01 refreshes through `GetNextDeliveries`; usage comes from `.accepted`) and from `delivery.schedule.revised` (A-07 obligations timeline is a query); 22 from `delivery.batch.accepted`, `.rework_requested`, `.superseded` and `delivery.destination.verified` (no notification type; 22 adds one through its catalogue if a notice is wanted).
+
+Events added to the `03` list: `delivery.batch.cancelled`, `delivery.batch.content_deleted`, `delivery.schedule.revised` (Q-21.6, resolved by `35` R-024: `31` §3 is the registry).
 
 ### 5.4 Events consumed
 
@@ -1032,8 +1038,9 @@ Events added to the `03` list: `delivery.batch.cancelled`, `delivery.batch.conte
 | `labs.sow.signed` | 13 | `planScheduleFromSow` | Schedule rows, acceptance and retention settings | retry; dead-letter alert to delivery lead |
 | `labs.project.phase_changed` | 13 | `onPhaseChanged` | `production`: planned → in_production; `winding_down`: prompt final and correction batches; `complete`: confirm `retention_until` | retry |
 | `quality.item.finalised` | 16 | `onItemFinalised` | If the item was delivered at an older version, mark pending correction; if the project uses size-triggered batches and the threshold is reached, enqueue `PrepareBatch` | idempotent by (item, version) |
-| `quality.agreement.computed` | 16 | `onAgreementComputed` | `scope = batch` → resume the waiting preparation Workflow | late event after timeout → preparation can be resumed by the delivery lead |
-| `quality.investigation.finding_recorded` | 16 | `onFindingRecorded` | Confirmed finding on a delivered item → pending retraction (proposed consumer, Q-21.3) | retry |
+| `quality.agreement.computed` | 16 | `onAgreementComputed` | `scope = batch` → resume the waiting `PrepareBatchWorkflow` | late event after timeout → preparation can be resumed by the delivery lead |
+| `quality.investigation.finding_recorded` | 16 | `onFindingRecorded` | Confirmed finding on a delivered item → pending retraction (`35` R-041) | retry |
+| `platform.signing_key.compromised` | 26 | `onArtifactKeyCompromised` | Only when `purpose = 'artifact'`: re-sign the manifests of batches still within `retention_until` with the new active key (`ArtifactSigner`), record the new signature as an appended `delivery_files` row (`MANIFEST.json.<key_ref>.sig`; the original signature and `signing_key_ref` stay as history), notify the lab via 22 (`35` R-079; RB-14) | retry; dead letter pages `security_admin` |
 
 ---
 
@@ -1103,17 +1110,19 @@ create trigger delivery_files__append_only
 
 ## 7. Background jobs and schedules
 
+Every schedule is a `platform.schedules` row declared in `jobs.ts`, run by 26's single dispatcher. Workflow classes are the PascalCase of the starting job name: `delivery.prepare_batch` → `PrepareBatchWorkflow`, `delivery.push_to_destination` → `PushToDestinationWorkflow`; the former `DatasetExportWorkflow` name is retired. Retries stay within `platform.consumer_max_attempts` (at most 10) (`35` R-134, ADR-0020).
+
 | Job | Trigger (cron in UTC, or event) | Idempotency key | What it does | Failure handling and alerts |
 |---|---|---|---|---|
 | `delivery.plan_batches` | `25 2 * * *` | (schedule entry, date) | `PrepareBatch` for entries whose effective date is within `delivery.preparation_lead_business_days` | per-entry retry; A-07 flag |
-| `delivery.prepare_batch` | Workflow from `PrepareBatch` | batch | §4.3 steps; waits for batch agreement | step retries (5, exponential); persistent → `preparation_error_code`, alert delivery lead |
-| `delivery.push_to_destination` | Workflow from `DeliverBatch` / `RetryDelivery` | (batch, attempt_no) | §4.5 | attempt `failed` with `next_retry_at` |
+| `delivery.prepare_batch` (`PrepareBatchWorkflow`) | Workflow from `PrepareBatch` | batch | §4.3 steps; waits for batch agreement | step retries (5, exponential); persistent → `preparation_error_code`, alert delivery lead |
+| `delivery.push_to_destination` (`PushToDestinationWorkflow`, v1 bucket destinations) | Workflow from `DeliverBatch` / `RetryDelivery` | (batch, attempt_no) | §4.5 | attempt `failed` with `next_retry_at` |
 | `delivery.retry_failed_deliveries` | `10 * * * *` | (batch, attempt_no + 1) | Starts attempts whose `next_retry_at` has passed, up to `delivery.attempt_max_retries` | then destination `failed`, notify lab and delivery lead |
 | `delivery.reverify_destinations` | `45 4 * * *` | (destination, date) | Re-verifies destinations not verified within `delivery.destination_reverify_days`; warns 14 days before `credential_expires_at` | two failures → `failed` |
 | `delivery.acceptance_reminders` | `0 14 * * 1-5` | (batch, date) | Reminder before `acceptance_due_at` via 22 | — |
 | `delivery.auto_accept_batches` | `20 * * * *` | batch | `AutoAcceptBatch` when due and enabled | alert on failure (billing depends on it) |
 | `delivery.flag_late_schedules` | `5 1 * * *` | (entry, date) | Lists late entries without a reason on A-07; no state change | — |
-| `delivery.expire_batch_downloads` | `35 3 * * *` | batch | §4.9 | retry next day; alert if a batch is > 7 days past retention with files (`01` §3.3 target) |
+| `delivery.expire_batch_downloads` | `35 3 * * *` | batch | §4.9 (category `delivery_content`; `platform.IsUnderLegalHold` checked first) | retry next day; alert if a batch is > 7 days past retention with files (`01` §3.3 target) |
 | `delivery.retire_export_schemas` | `55 3 * * *` | schema | Retires deprecated schemas past sunset with no pinned destination | flag otherwise |
 
 ---
@@ -1124,20 +1133,20 @@ create trigger delivery_files__append_only
 |---|---|---|---|---|---|
 | Supabase Storage, bucket `deliveries` (`02` row 7) | out | `FileStore` via 26 `RegisterUpload`, `IssueSignedUrl` | Data shards, manifests, datasheets | Upload retry; preparation stays `preparing` | Free: 1 GB total, 50 MB per upload, 5 GB egress. Pro (already due at the first pay run): 100 GB, 500 GB upload, 250 GB egress. Move the `deliveries` class to R2 when Storage egress passes 200 GB/month (`02` row 7) |
 | Cloudflare Workflows and Queues (`02` row 12) | runtime | job runner | Preparation and push Workflows | step retries; manual runbook via `/api/jobs/delivery.*` | 500k steps/month included; a 10-shard batch ≈ 40 steps |
-| AWS S3 and STS | out | `BucketWriter` (S3 adapter, SigV4 via `aws4fetch`) | PUT objects with `x-amz-checksum-sha256`, SSE-KMS headers; AssumeRole with external ID | attempt `failed` with sanitised message; download remains | STS free; our AWS account has no running resources **[assumption]**; no egress charge on our side for Storage→S3 beyond Supabase egress |
+| AWS S3 and STS (v1) | out | `BucketWriter` (S3 adapter, SigV4 via `aws4fetch`) | PUT objects with `x-amz-checksum-sha256`, SSE-KMS headers; AssumeRole with external ID | attempt `failed` with sanitised message; download remains | STS free; a free AWS account with one IAM user allowed only `sts:AssumeRole` with an external id, no running resources; on the `02` §7 phase-2 checklist (`35` R-154); no egress charge on our side for Storage→S3 beyond Supabase egress |
 | Google Cloud Storage (v1) | out | `BucketWriter` (GCS XML API with HMAC keys) | objects + metadata `x-goog-meta-sha256` | as above | lab-paid storage |
 | Azure Blob (v1) | out | `BucketWriter` (SAS URL) | Put Blob with Content-MD5 + metadata sha256 | as above; SAS expiry warnings | lab-paid storage |
 | age encryption library | in-process | `Encryptor` | X25519 recipients, STREAM chunks | encryption failure stops preparation | free (open source) **[assumption: `age-encryption` JS implementation; spike]** |
 | Parquet writer (WASM) | in-process | `Encoder` | Parquet shards | fall back to JSONL with a destination warning | free **[assumption; spike]** |
 | `PdfRenderer` port | out | shared with 17 and 20 | datasheet PDF | JSON, MD and HTML still delivered (L-16 error state) | in a Workflow step |
-| `ArtifactSigner` port | out | shared with 20 | Ed25519 manifest signatures; public keys on L-20 | signing failure blocks `MarkBatchReady` | $0 (Doppler secret) |
+| `ArtifactSigner` port (26) | out | shared with 19 and 20 | `sign('artifact', payload)` → `{key_ref, signature}` from `platform.signing_keys`; public keys on L-20 and `/.well-known/pantheons-signing-keys.json` (`35` R-079) | signing failure blocks `MarkBatchReady` | $0 (Doppler secrets `ARTIFACT_SIGNING_KEY_<key_ref>`) |
 | 16 Quality | in | queries + events | deliverable verdicts, batch agreement, gold accuracy, challenge and authenticity summaries | agreement wait timeout → stays preparing | — |
 | 15 Work | in | `work.GetItemContent`, `work.CountAttestations` | item content, attestation counts | content unavailable → `content_deleted` exclusion | — |
-| 11 Profile | in | `profile.GetPseudonymousProfile`, `profile.GetCredentialMix` (proposed) | per-tenant pseudonyms, aggregates | preparation retries | — |
+| 11 Profile | in | `profile.GetPseudonymousProfile`, `profile.GetCredentialMix` (`35` R-070) | per-tenant pseudonyms, aggregates | preparation retries | — |
 | 13 Labs | in/out | `labs.GetSow`, `GetProject`, `GetStandardVersion`, `GetWorkflowVersion`, `GetEngagementTerms`; events | schedule, criteria, retention, terms; billing from our events | missing SOW criteria → fail closed | — |
 | 22 Communications | out | events | S-30.1 email, outbound `delivery.ready` webhook (signed URL TTL `delivery.webhook_url_ttl_seconds`), reminders | 22 retries | Resend 100/day Free (`02` row 9) |
 | 20 Open Ledger | out | `delivery.rv_batch_timeliness` reporting view | scheduled vs delivered dates, rework, item counts | — | — |
-| 26 Platform | in/out | files, signed URLs, audit (L-19 mirror), retention executor, deletion receipts, job runs, parameters | — | kernel calls inside our transactions | — |
+| 26 Platform | in/out | files, signed URLs, audit (L-19 mirror), retention executor, `IsUnderLegalHold`, deletion receipts, job runs, parameters, `KeyWrapPort` (`KEK_SECRETS_V<n>`, re-wrap job `platform.rewrap_ciphertexts`, `35` R-077) | — | kernel calls inside our transactions | No cloud KMS at MVP; AWS KMS is a recorded paid trigger (`02`) |
 
 ---
 
@@ -1156,7 +1165,7 @@ create trigger delivery_files__append_only
 | L-20 | Security and data handling | MVP | Contributes (deliveries data class: location, encryption, retention, deletion certificates) | `ListDeletionCertificates` | — |
 | L-22 | Billing and invoices | MVP | Contributes (13 bills from `delivery.batch.accepted`, rework zero-cost lines) | — | — |
 | L-25 | Support | MVP | Contributes (ticket links to a delivery batch) | `GetBatch` | — |
-| A-07 | Project control room | MVP | Contributes (lane 2 "To client" delivery batches; deliveries tab for delivery leads, Q-21.7) | `GetDeliveryControlRoom`, `GetDeliverySchedule` | `PrepareBatch`, `ExcludeItemFromBatch`, `MarkBatchReady`, `DeliverBatch`, `CancelBatch`, `SupersedeBatch`, `ReviseScheduledDelivery`, `CancelScheduledDelivery`, `CorrectDatasheet` |
+| A-07 | Project control room | MVP | Contributes (lane 2 "To client" delivery batches; a "Deliveries" tab for delivery leads to prepare, release and supersede batches, `35` R-160) | `GetDeliveryControlRoom`, `GetDeliverySchedule`, `ListDeliveries` | `PrepareBatch`, `ExcludeItemFromBatch`, `MarkBatchReady`, `DeliverBatch`, `CancelBatch`, `SupersedeBatch`, `ReviseScheduledDelivery`, `CancelScheduledDelivery`, `CorrectDatasheet` |
 | S-30 | Lab notifications | MVP | Contributes (facts for 30.1 delivery ready and 30.3 exclusion counts) | `GetBatch` | — |
 
 ---
@@ -1181,6 +1190,7 @@ create trigger delivery_files__append_only
 | DLV-12 | A destination's credentials are never readable by any user role or logged | Column privilege; log scrubber; test as each role | `delivery.destination_credentials_unreadable` |
 | DLV-13 | Published export schemas are immutable; a lab's pinned schema is never changed without its own action | Trigger; no system command changes `export_schema_id` | `delivery.schema_never_switched_silently` |
 | DLV-14 | Work is delivered under the Standard version it was judged against (X2) | `standard_version_id` copied from the item verdict | `delivery.rows_carry_pinned_standard` |
+| DLV-15 | Every figure in a datasheet carries a `definition_ref` that resolves to a Ledger metric definition version or an export-schema datasheet field definition (X11 as amended by `35` R-030) | Datasheet zod schema; render check | `delivery.datasheet_figures_have_definition_ref` |
 
 ### 10.2 Edge cases
 
@@ -1210,15 +1220,15 @@ create trigger delivery_files__append_only
 |---|---|---|---|---|
 | Q-21.1 | Streaming (continuous) delivery for high-volume preference projects? | D-59, L-15 | Batches only at v1; daily size-triggered batches as the interim; streaming needs per-day manifests (v2) | No |
 | Q-21.2 | Machine-readable datasheet schema (Croissant / Data Cards alignment) | D-59, L-16 | `datasheet.json` from MVP; Croissant export in v1 (`croissant_file_id`) | No |
-| Q-21.3 | 16 needs a `ListDeliverableVerdicts` query and should consume `delivery.batch.prepared` (batch agreement) and `delivery.batch.rework_requested`; 21 consumes `quality.investigation.finding_recorded` | `03` §3.7, §3.12 | Add to `16_quality.md` and `03`; batch-scope agreement already exists in 16's `agreement_snapshots` scopes | Yes (preparation depends on it) |
-| Q-21.4 | 11 needs `GetCredentialMix(pseudonym set)` returning suppressed aggregates | L-16 §3, `03` §3.2 | Add to `11_practitioner_profile.md`; reuse `suppressSmallN` | Yes (datasheet "Who" section) |
-| Q-21.5 | Do datasheet quantities fall under X11 "every published figure resolves to a Ledger metric definition version"? | X11, `20` Q-20.13 | Each figure carries a `definition_ref`: a Ledger definition version where one exists (κ method, LG-IAA), otherwise the export schema's datasheet field definition | No |
-| Q-21.6 | Add `cancelled` status, batch `kind`, four supporting tables and three events to `03` §3.12 | `03` §3.12 | Accept | No |
-| Q-21.7 | No ops page is specified for delivery leads to prepare, release and supersede batches | A-07 | Add a "Deliveries" tab to A-07 (control room) rather than a new A-page | Yes (someone must release MVP batches) |
-| Q-21.8 | S3 role assumption needs our own AWS account; alternative is lab-supplied access keys | `02` §7 | Free AWS account with one IAM user allowed only `sts:AssumeRole`; add to `02` phase 2 checklist | No (download is enough for the first lab) |
+| Q-21.3 | 16 needs a `ListDeliverableVerdicts` query and should consume `delivery.batch.prepared` (batch agreement) and `delivery.batch.rework_requested`; 21 consumes `quality.investigation.finding_recorded` | `03` §3.7, §3.12 | Add to `16_quality.md` and `03`; batch-scope agreement already exists in 16's `agreement_snapshots` scopes. **Resolved by `35` R-041** | Yes (preparation depends on it) |
+| Q-21.4 | 11 needs `GetCredentialMix(pseudonym set)` returning suppressed aggregates | L-16 §3, `03` §3.2 | Add to `11_practitioner_profile.md`; reuse `suppressSmallN`. **Resolved by `35` R-070** (11 adds `GetCredentialMix`) | Yes (datasheet "Who" section) |
+| Q-21.5 | Do datasheet quantities fall under X11 "every published figure resolves to a Ledger metric definition version"? | X11, `20` Q-20.13 | Each figure carries a `definition_ref`: a Ledger definition version where one exists (agreement method, LG-IAA), otherwise the export schema's datasheet field definition. **Resolved by `35` R-030** (X11 amended; `export_schemas.datasheet_field_definitions`) | No |
+| Q-21.6 | Add `cancelled` status, batch `kind`, four supporting tables and three events to `03` §3.12 | `03` §3.12 | Accept. **Resolved by `35` R-024** | No |
+| Q-21.7 | No ops page is specified for delivery leads to prepare, release and supersede batches | A-07 | Add a "Deliveries" tab to A-07 (control room) rather than a new A-page. **Resolved by `35` R-160** (uses `ListDeliveries` and this module's commands) | Yes (someone must release MVP batches) |
+| Q-21.8 | S3 role assumption needs our own AWS account; alternative is lab-supplied access keys | `02` §7 | Free AWS account with one IAM user allowed only `sts:AssumeRole`; add to `02` phase 2 checklist. **Resolved by `35` R-154** (v1; MVP delivery is download only) | No (download is enough for the first lab) |
 | Q-21.9 | Who may accept a batch: PM only, or engineers too; can an API key accept? | L-15 | PM, engineer and admin in the portal; API acceptance with an explicit key flag in v1 | No |
 | Q-21.10 | Default acceptance window and auto-acceptance when the SOW is silent | L-15, L-03 | Reminders only (no auto-accept) unless the SOW says so | No |
-| Q-21.11 | Do labs receive per-rater pseudonyms in rows (needed to re-run agreement), given D-19? | D-19, C15 | Yes, per-tenant pseudonyms only; no rater-level time or demographic fields | Yes (export schema v1) |
-| Q-21.12 | Format of the deletion certificate (signed PDF vs receipt page) | L-20, C16 | Receipt page rendered from `platform.deletion_receipts`, signed with `ArtifactSigner`, downloadable as PDF | No |
-| Q-21.13 | Labour-terms section text for the classification basis depends on D-02 and the C20 opinion | D-02, D-11, L-16 §8 | Render from the legal document version (23) and gate by 25 claimability; pre-live wording until decided | Yes (L-16 §8 copy) |
+| Q-21.11 | Do labs receive per-rater pseudonyms in rows (needed to re-run agreement), given D-19? | D-19, C15 | Yes, per-tenant pseudonyms only; no rater-level time or demographic fields. Default adopted per `35` R-166 (D-19) | Yes (export schema v1) |
+| Q-21.12 | Format of the deletion certificate (signed PDF vs receipt page) | L-20, C16 | Receipt page rendered from `platform.deletion_receipts`, signed with `ArtifactSigner`, downloadable as PDF. **Resolved by `35` R-165** | No |
+| Q-21.13 | Labour-terms section text for the classification basis depends on D-02 and the C20 opinion | D-02, D-11, L-16 §8 | Render from the legal document version (23) and gate by 25 claimability; pre-live wording until decided. Default adopted per `35` R-166 (D-02, D-11) | Yes (L-16 §8 copy) |
 | Q-21.14 | Who bears rework cost ("our cost" in L-03) and how it shows on invoices | L-03, L-22, D-33 | Zero-cost rework lines in 13; practitioner rework time paid by us (C1) | No |

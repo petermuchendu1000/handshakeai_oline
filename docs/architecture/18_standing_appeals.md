@@ -42,7 +42,7 @@ It does not investigate: T&S signals, cases, findings and fraud findings belong 
 | Commitment | Hard control in this module | Test name | Ledger metric |
 |---|---|---|---|
 | C4 Reasons and Review | `ImposeRestriction` refuses without reason code, ≥ 1 practitioner-visible evidence citation (or a recorded redaction reason), an open account review as review route, and two different approvers (X5); `RecordDecision` refuses a C4 action without a review route; appeals are decided only by a human holding an `appeals_reviewer` grant who is not in the case's conflict exclusions (X6); `SLA-APPEAL` starts in the same transaction as `SubmitAppeal`; decision reasoning is published byte-for-byte as written (hash on the DR equals hash of the text shown on E-43) | `standing.restriction_requires_reason_evidence_route`, `standing.c4_action_requires_review_route`, `standing.appeal_decider_not_excluded`, `standing.no_automated_appeal_decision`, `standing.appeal_clock_started_on_submit`, `standing.reasoning_published_verbatim` | LG-REMOVALS, LG-APPEALS (requested, decided within SLA, reversal rate) |
-| C5 Paid in Full | Every account review notice carries the pay effect from 17 in its snapshot; `AcceptFinding` never forfeits pay (forfeit needs a 25 fraud-finding DR, enforced in 17); an `overturned` or `partly_upheld` outcome orders a `release_pay` remedy for every hold linked to the overturned reasons; an `account`-scope restriction sets `access_mode = limited_shell`, never `none` (D-04) | `standing.notice_snapshot_states_pay_effect`, `standing.accept_finding_does_not_forfeit`, `standing.overturn_orders_pay_release`, `standing.restricted_keeps_pay_and_standing_access` | Held-aside value and duration (internal, A-26); accounts closed with pay outstanding (owned by 10/17) |
+| C5 Paid in Full | Every account review notice carries the pay effect from 17 in its snapshot; `AcceptFinding` never forfeits pay (forfeit needs a 25 fraud-finding DR and an `upheld` or `partly_upheld` appeal decision covering the lines, enforced in 17, `35` R-097, R-107); an `overturned` or `partly_upheld` outcome orders a `release_pay` remedy for every hold linked to the overturned reasons; an `account`-scope restriction sets `access_mode = limited_shell`, never `none` (D-04) | `standing.notice_snapshot_states_pay_effect`, `standing.accept_finding_does_not_forfeit`, `standing.overturn_orders_pay_release`, `standing.restricted_keeps_pay_and_standing_access` | Held-aside value and duration (internal, A-26); accounts closed with pay outstanding (owned by 10/17) |
 | C6 Open Ledger | Reporting views are the only source of LG-REMOVALS and LG-APPEALS; the DR chain is sealed, anchored and verified daily so sampled decisions can be proven unaltered | `standing.dr_chain_verifies`, `standing.reporting_views_match_cases` | LG-APPEALS, LG-REMOVALS |
 | C8 Human-decided screening | An appeal whose subject is an `application_decision` can be decided only by a staff actor (never `system`), with the field gate applied | `standing.application_appeal_human_only` | — |
 | C10 Peer Review | When the original DR's action type is `requires_field_qualification`, the appeal reviewer must hold the field (or its taxonomy parent) in their grant scope | `standing.review_based_appeal_requires_field_qualified_reviewer` | — |
@@ -61,6 +61,7 @@ All practitioner references (`practitioner_id`, `subject_practitioner_id`) and u
 ```mermaid
 erDiagram
   REASON_CODE_VERSION ||--|{ REASON_CODE : "contains"
+  REASON_CODE_FAMILY ||--o{ REASON_CODE : "groups"
   DECISION_ACTION_TYPE ||--o{ DECISION_RECORD : "types"
   REASON_CODE ||--o{ DECISION_RECORD : "justifies"
   DECISION_RECORD ||--o| DECISION_RECORD : "reverses or authorises"
@@ -143,10 +144,15 @@ erDiagram
     int version_no UK
     text status
   }
+  REASON_CODE_FAMILY {
+    text code PK
+    text owner_module
+    bool requires_evidence
+  }
   REASON_CODE {
     uuid id PK
     uuid reason_code_version_id FK
-    text family
+    text family FK
     text code
   }
   DECISION_ACTION_TYPE {
@@ -341,6 +347,20 @@ A published version of the whole reason-code taxonomy (Ops §0.6). Class: versio
 
 Indexes: `uq_reason_code_versions__published` on `(status)` where `status = 'published'`. Trigger: `reason_code_versions__freeze` blocks updates once `status <> 'draft'` except `published → superseded`.
 
+#### standing.reason_code_families
+
+The reason-code families as seeded data, replacing the former check constraint on `reason_codes.family`, so a new module adds a family by seed migration rather than by changing 18's check (`35` R-112). Class: reference data (seeded by migration; changes are a reason-code version publish). Scope: staff-only. Retention: `standing_ledger`.
+
+| Column | Type | Null | Constraint | Notes |
+|---|---|---|---|---|
+| code | text | no | PK; ck `^[A-Z][A-Z0-9-]{1,31}$` | e.g. `RESTRICT`, `PAY-HOLD` |
+| staff_label | text | no | ck ≤ 120 | |
+| practitioner_label_key | text | yes | | i18n key; present for families that reach a practitioner (C4 wording reviewed by Legal); null otherwise |
+| owner_module | text | no | | schema that owns the family's actions |
+| requires_evidence | bool | no | default false | |
+
+Seed (`35` R-112): `ACCESS` (grant, revoke, confirm, break_glass, mfa_reset, db_break_glass, key_destroyed), `ACCOUNT`, `APP` (admit, waitlist, decline, request_info; replaces `APP-DECLINE`, `APP-ADMIT`, `APP-WAITLIST`, `APP-INFO`), `AUTH`, `BGC`, `BILLING`, `BREACH` (`35` R-131), `CLOCK`, `COMMIT`, `CONFIG` (absorbs `PLATFORM-CONFIG`), `CRED` (absorbs `CRED-VERIFY`), `ELIGIBILITY`, `ENG-END` (adds project_wind_down, project_complete, hours_reduced, approve_batch, amend, withdraw, practitioner_request), `ENG-TERMS`, `FRAUD`, `GOLD`, `IDV`, `INTAKE`, `LEDGER`, `LEVEL`, `MATCH-POLICY`, `MATCH-SKIP`, `METHOD`, `MODERATE` (v2), `PANEL`, `PAY-ADJ`, `PAY-HOLD`, `PAY-RUN`, `PILOT`, `PLACEMENT`, `PRIVACY`, `PROTECT`, `QUAL-DEF`, `QUAL-RESULT`, `RATE`, `REASON-CODES`, `RECORD`, `REFEREE`, `REFERRAL`, `RESTRICT`, `RETENTION`, `REVIEW` (adds not_accepted), `SIGN`, `STD-CHANGE`, `TERMS-CHANGE`, `TIME-CORR`, `TIME-CREDIT`, `TS-CASE`, `TS-SIGNAL`, `WELFARE`. Former families `STD-RELEASE` and `OTHER` are not seeded (`STD-RELEASE` actions use `STD-CHANGE`).
+
 #### standing.reason_codes
 
 One controlled code. Class: versioned document (rows belong to a version and freeze with it). Scope: staff-only; practitioner labels are public through notices.
@@ -349,7 +369,7 @@ One controlled code. Class: versioned document (rows belong to a version and fre
 |---|---|---|---|---|
 | id | uuid | no | PK | |
 | reason_code_version_id | uuid | no | FK `reason_code_versions(id)` | |
-| family | text | no | ck in (`ENG-END`, `RESTRICT`, `APP-DECLINE`, `PAY-HOLD`, `REVIEW`, `LEVEL`, `RECORD`, `STD-RELEASE`, `RATE`, `ACCESS`, `LEDGER`, `CLOCK`, `OTHER`) | families beyond Ops §0.6 cover non-practitioner consequential actions (Standards, rates, Ledger, staff access, clock pauses) |
+| family | text | no | FK `reason_code_families(code)` (replaces the former check list, `35` R-112) | families beyond Ops §0.6 cover non-practitioner consequential actions (Standards, rates, Ledger, staff access, clock pauses, breaches) |
 | code | text | no | ck `^[a-z][a-z0-9_]{1,63}$`; UK `(reason_code_version_id, family, code)` | e.g. `undisclosed_ai_use` |
 | practitioner_label_key | text | yes | | i18n key; null for codes never shown to practitioners |
 | description | text | no | ck ≤ 1000 | staff guidance |
@@ -360,6 +380,7 @@ One controlled code. Class: versioned document (rows belong to a version and fre
 | allowed_scopes | text[] | no | default `{}` | restriction scopes this code may justify |
 | default_commitments | text[] | no | default `{}` | auto-suggested on the DR |
 | is_active | bool | no | default true | retired codes stay for history |
+| in_flight_policy | text | yes | ck in (`finish_and_pay`, `return_and_pay`); required when `allowed_scopes` is not empty | restriction template: what happens to briefs already in flight; time is always paid (`35` R-110) |
 
 Indexes: `ix_reason_codes__version_family`. PII: none.
 
@@ -441,6 +462,8 @@ Indexes: `ix_decision_records__subject_practitioner_id__recorded_at` (desc), `ix
 Triggers:
 - `decision_records__chain` (`BEFORE INSERT`, `security definer`): takes `pg_advisory_xact_lock(hashtextextended('standing.dr_chain:' ‖ chain_day, 0))` for the UTC day of `clock_timestamp()`; refuses the insert if that day's `decision_chain_days` row already exists (sealed; the caller retries and lands on the next day); sets `chain_seq = coalesce(max(chain_seq), 0) + 1`, `ref`, `prev_sha256` (last row of the day, or the day genesis), and `row_sha256`.
 - `decision_records__append_only` (`BEFORE UPDATE OR DELETE`): `platform.forbid_mutation()`.
+- `decision_records__no_truncate` (`BEFORE TRUNCATE`, statement-level): raises; every append-only table in this schema has the same guard, and CI fails a migration that sets `session_replication_role` (`35` R-115d).
+- `standing.SealChainDay` takes the same `pg_advisory_xact_lock` as the DR insert before reading the day's last row, so a DR committing at the boundary cannot be missed and raise a false integrity alarm (`35` R-115b).
 
 **Canonical serialisation `standing.dr_canonical_v1`.** The fields `hash_version, ref, chain_day, chain_seq, action, producer_module, reason_code, reason_code_version_no, actor_kind, actor_user_id, actor_role, actor_field_id, system_job, api_key_id, proposed_by_rule_id, proposed_by_rule_version, authorised_by_dr_id, second_approver_user_id, second_approver_role, subject_type, subject_id, subject_practitioner_id, lab_org_id, case_type, case_id, reasoning_sha256, snapshot_sha256, snapshot_template_version_id, snapshot_channel, commitments (sorted, comma-joined), review_route_type, review_sla_code, reverses_dr_id, reversal_kind, facts (RFC 8785 JSON canonicalisation, computed in TypeScript and passed in; the trigger re-checks it with `standing.jcs(jsonb)`), facts_schema_version, command_name, command_execution_id, recorded_at (ISO 8601 UTC, microseconds)` are joined in this order with the unit separator `U+001F`; null is the two characters `\N`. Evidence is bound through `evidence_citations` rows, whose own hashes are folded into `facts.evidence_digest` (sha256 of the sorted `evidence_item_id:content_sha256:visible` triples). The TypeScript verifier (`31_audit_ledger_events_jobs.md`) implements the same function; a change is a new `hash_version`.
 
@@ -482,7 +505,7 @@ An immutable, hashed artefact supporting a decision (A-22 evidence locker). File
 | description_sha256 | char(64) | yes | ck not null when `media_kind in ('image','audio','video')` | A-22: required text description or alt text |
 | subject_practitioner_id | uuid | yes | | |
 | lab_org_id | uuid | yes | | tenant artefacts |
-| is_legal_hold | bool | no | default false | blocks retention deletion |
+| ~~is_legal_hold~~ | — | — | removed | Removed by `35` R-122: a mutable flag on an append-only table duplicated `platform.legal_holds`; an `object`-scope hold replaces it, and every erasure path calls `platform.IsUnderLegalHold(scope)` |
 | recorded_at, recorded_by | | | | |
 
 Indexes: `ix_evidence_items__subject_practitioner_id`, `ix_evidence_items__source__source_ref_id`, `uq_evidence_items__file_id`. Trigger: `evidence_items__append_only`.
@@ -520,6 +543,8 @@ One sealed day of the DR chain. Class: append-only ledger for the hash columns; 
 | prev_day_root_sha256 | char(64) | no | | previous day's `day_root_sha256`; first day: 64 zeros |
 | day_root_sha256 | char(64) | no | UK | `sha256(prev_day_root_sha256 ‖ chain_day ‖ dr_count ‖ last_row_sha256)` |
 | status | text | no | ck in (`sealed`, `anchor_pending`, `anchored`, `confirmed`, `anchor_failed`) | see §3.6 |
+| hash_version | int | no | default 1 | 2 from v1, when the anchor covers both chains (`35` R-115a) |
+| anchor_root_sha256 | char(64) | yes | required when `hash_version = 2` | v1: one daily root over the DR chain day root and the pay journal chain (`pay.journal_entries`) for the same day; this is what is anchored (`35` R-115a) |
 | sealed_at | timestamptz | no | | |
 | recorded_at, recorded_by | | | | |
 
@@ -644,6 +669,7 @@ A scoped limit on access, the least restrictive that addresses the risk. Created
 | status | text | no | ck in (`active`, `lifted`, `superseded`) | §3.2 |
 | reason_code_id | uuid | no | FK `reason_codes(id)` | scope must be in `allowed_scopes` |
 | least_restrictive_note_sha256 | char(64) | yes | ck not null when `scope = 'account'` | why a narrower scope does not address the risk |
+| in_flight_policy | text | no | ck in (`finish_and_pay`, `return_and_pay`) | copied from the reason code's template; in-flight briefs finish or are returned, and time is always paid (`35` R-110) |
 | effective_from | timestamptz | no | | |
 | review_on | date | no | | practitioner time zone; ≤ `account_reviews.decision_promised_on` for `interim` |
 | imposed_dr_id | uuid | no | FK `decision_records(id)` | DR `RESTRICT/impose` (two-person) |
@@ -955,6 +981,7 @@ stateDiagram-v2
 stateDiagram-v2
   [*] --> active : ImposeRestriction [kernel, two-person, evidence, open account review] / DR RESTRICT/impose
   active --> lifted : LiftRestriction [decision, withdrawal, moot engagement, protective lock cleared] / DR RESTRICT/lift
+  active --> lifted : SLA-APPEAL breached, interim, not renewed / system LiftRestriction, DR RESTRICT/lift
   active --> superseded : ImposeRestriction [supersedes this, narrower or interim to final] / DR
   lifted --> [*]
   superseded --> [*]
@@ -962,8 +989,9 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | `active` | `ImposeRestriction` (kernel) | account review `open` or `in_review` with same practitioner; reason code allows the scope; `kind = interim` → scope ∈ `C4.permitted_interim_scopes` (D-04); `kind = protective` → caller is `ops.ApplyProtectiveLock` and `review_on` ≤ `C4.protective_lock_review_business_days`; `scope = account` → least-restrictive note; `second_approver_user_id` ≠ actor, neither excluded (two-person, Ops §0.5) except `protective` (system + rule, human confirmation within 1 bd); ≥ 1 visible evidence or redaction reason (X5); C16 check for `undisclosed_ai_use` | DR `RESTRICT/impose` (C4, C5); Standing event; status → `restricted`, `access_mode` → `limited_shell` when scope `account`/`protective`; event `standing.restriction.imposed` (14 excludes from matching, 15 blocks reservation, 16 pauses Referee assignment for `referee`, 10 limited-access shell via `standing.status.changed`) |
+| — | `active` | `ImposeRestriction` (kernel) | account review `open` or `in_review` with same practitioner; reason code allows the scope; `kind = interim` → scope ∈ `C4.permitted_interim_scopes` (build default `{engagement, new_briefs, referee}`, D-04, `35` R-108); `kind = protective` → caller is `ops.ApplyProtectiveLock` and `review_on` ≤ `C4.protective_lock_review_business_days`; `scope = account` → least-restrictive note; `second_approver_user_id` ≠ actor, neither excluded (two-person, Ops §0.5) except `protective` (system + rule, human confirmation within 1 bd); ≥ 1 visible evidence or redaction reason (X5); C16 check for `undisclosed_ai_use` | DR `RESTRICT/impose` (C4, C5); Standing event; status → `restricted`, `access_mode` → `limited_shell` when scope `account`/`protective`; event `standing.restriction.imposed` (14 excludes from matching, 15 blocks reservation by reading `GetActiveRestrictions` in its own transaction, R-096, 16 pauses Referee assignment for `referee`, 10 limited-access shell via `standing.status.changed`); in-flight briefs follow `in_flight_policy`, time always paid (R-110) |
 | `active` | `lifted` | `LiftRestriction` (kernel) | caller is `PublishAppealDecision`, `WithdrawAccountReview`, 25 `CloseCase` in favour, 25 protective-lock review (cleared), or system job when the restricted engagement has ended (`RESTRICT/lift_moot`, favourable, no human needed) | DR `RESTRICT/lift`; `lifted_at`; Standing event; status recomputed; event `standing.restriction.lifted`; S-28.5 when status returns to `good_standing` |
+| `active` | `lifted` | `platform.sla_clock.breached` for `SLA-APPEAL` (interim only) | `C4.interim_breach_action = auto_lift_unless_renewed` and no `ts_lead` renewal DR within one business day of the breach (at most one renewal) | System `LiftRestriction` with DR `RESTRICT/lift`; breach recorded and counted either way (`35` R-106) |
 | `active` | `superseded` | `ImposeRestriction` with `supersedes_id` | new scope is narrower or equal (`partly_upheld` narrowing, `upheld` interim → final, protective → interim on human confirmation) | New row `active`; old row `superseded_by_id`; events `standing.restriction.lifted` (old, `reason = superseded`) and `standing.restriction.imposed` (new) |
 
 ### 3.3 Appeal (`appeals.status`)
@@ -1160,17 +1188,17 @@ sequenceDiagram
   OTS->>OB: ops.case.restriction_approved
   end
   OB-->>C: relay at least once
-  C->>C: WRK blocks reservation, STF excludes matching, QUA pauses Referee work, IAM limited shell, COM sends S-28.1, PAY surfaces hold proposal, REC pauses public sharing
+  C->>C: WRK blocks reservation, STF excludes matching, QUA pauses Referee work, IAM limited shell, COM sends S-28.1, PAY re-links held lines, REC pauses public sharing
 ```
 
 1. The investigator proposes in A-22 (25). Evidence items were captured into this module earlier through `AttachEvidence` (each with hash, captured-by and description); A-22 sets per-item visibility and redaction reasons, which become `evidence_citations` here.
-2. The approver approves. 25 reads the pay effect from 17 (holds already created in A-19 against the T&S case, two-person, C5) and renders the E-41 snapshot and S-28.1 email (D-10: reason category in email, full reasons in app).
+2. The approver approves. 25 reads the pay effect from 17 (holds already created in A-19 against the T&S case before `ProposeRestriction`, two-person, C5, guard G8) and renders the E-41 snapshot and S-28.1 email (D-10: reason category in email, full reasons in app). `OpenAccountReview` carries those holds as `linked_hold_ids`; 17 re-links them to the review on `standing.account_review.opened` and aligns `SLA-HOLD-REVIEW` with `SLA-APPEAL` (no second proposal). Without a T&S case (14 quality endings, 16 authenticity escalations) 17 proposes the hold itself; either way the practitioner sees a held amount only once the account review is open (`35` R-095). When the practitioner is first told an investigation exists follows `C4.investigation_disclosure_mode` per case type (`at_proposal` for fraud, account sharing and impersonation; `at_opening` otherwise; D-04 owns the values, `35` R-108).
 3. In one transaction 25 calls `OpenAccountReview` then `ImposeRestriction`. The DR for the restriction has `actor_user_id` = proposer and `second_approver_user_id` = approver.
-4. 15 must not wait for the relay to stop new briefs: its `ReserveNextBrief` calls `standing.GetActiveRestrictions` synchronously (read-only, inside its own transaction), so the restriction is effective at commit. Events update caches and other modules.
+4. 15 must not wait for the relay to stop new briefs: its `ReserveNextBrief` calls `standing.GetActiveRestrictions(practitioner_id)` synchronously (indexed, read-only, same transaction) in both directions, so a restriction is effective at commit and so is a lift; 15's `work_eligibility` projection is kept only for UI and the "restricted" banner (`35` R-096). Events update caches and other modules. Briefs already in flight follow the restriction's `in_flight_policy` (`finish_and_pay` or `return_and_pay`); their time is always paid. No scope in the catalogue ever covers Help, Contact, Pay, Standing or Data routes (E-49 to E-56, E-29 to E-34, E-39 to E-43), so a restricted person can still appeal, get help and be paid (`35` R-110).
 5. 22 sends S-28.1 from the same template version and facts; 22's `comms.message.sent` triggers `standing.verify_notice_snapshot`, which compares the sent body hash with the DR's `snapshot_sha256` and raises an alert on mismatch.
 
 Failure paths:
-- No visible evidence and no redaction reason, scope not in `C4.permitted_interim_scopes`, approver = proposer, approver excluded, `undisclosed_ai_use` backed only by detector output → `precondition` error; nothing is written; A-22 shows the checklist (AP11 fail closed).
+- No visible evidence and no redaction reason, scope not in `C4.permitted_interim_scopes` (build default `{engagement, new_briefs, referee}`; `account` only as `final` or `protective`; D-04 owns the value, `35` R-108), approver = proposer, approver excluded, `undisclosed_ai_use` backed only by detector output → `precondition` error; nothing is written; A-22 shows the checklist (AP11 fail closed).
 - Snapshot rendering fails (22 unavailable) → `dependency` error before the transaction; nothing is written; the practitioner is never restricted without the notice that explains it.
 - 25 records only signals until a human approves; there is no automated restriction path except the protective lock (§10.2).
 
@@ -1231,6 +1259,7 @@ sequenceDiagram
   end
 ```
 
+0. `ComputeConflictExclusions` stays an 18 command (not kernel). Other modules read the rules and results through 18's public queries `standing.GetConflictRules()` (pure rules) and `standing.GetConflictExclusions(caseType, caseId)`; 16 keeps its own computed list on `challenges.conflict_exclusions`; 24 reads the set before assigning an Advocate and fails closed (`35` R-085). The owners supply the facts through queries: `iam.GetReportingLine`, `iam.ListDeclaredConflicts`, `quality.ListRefereeRelationships`, `quality.ListOpenChallenges`, and the helper `app.is_advocate_for(practitioner_id)`.
 1. Exclusion rules (Ops §0.5): `is_subject`; `made_or_approved_original_dr` and `made_or_approved_related_dr` (any DR on the same case or the T&S case that opened it, read from `decision_records` by `case_type/case_id` and `subject`); `investigated_ts_case` (from `ops.GetCase` participants); `current_referee_or_panel_lead` (`quality.ListRefereeRelationships`, `staffing.GetStaffing`); `requesting_delivery_lead` (from the ending notice or case); `reports_to_original_decider` (`iam.GetReportingLine`); `declared_conflict` (`iam.ListDeclaredConflicts`); `practitioner_advocate_for_subject` (`support` advocate assignment, D-49: the Advocate never decides); `decided_earlier_level`.
 2. Exclusions only grow; the effective set is the union. Every assignment and every decision publish re-runs the computation.
 3. Ordering: appeals with held pay first (C5), then earliest `decision_due_at`.
@@ -1277,7 +1306,7 @@ Remedy set by outcome (validated in the command; the reviewer can add, not remov
 |---|---|---|---|---|
 | `overturned` | `lift_restriction` for every active restriction on the account review | `release_pay` for every linked hold; `compensate_late_release` is ordered by 17 automatically if release misses `SLA-RELEASE` | `restore_level` if a level effect existed; `restore_record_entry` for reasons with `affects_record`; `remove_review_from_record` when the original decision rested on a review | `reinstate_application` (application decision); `restore_engagement_access` (performance ending: 14 reinstates or re-issues the ending as non-performance with full wind-down) |
 | `partly_upheld` | `narrow_restriction` (new scope chosen by the reviewer) or `lift_restriction` | `release_pay` for holds linked to `not_upheld` reasons | restore effects for `not_upheld` reasons | as above for the parts overturned |
-| `upheld` | `finalise_restriction` (interim → final, with a `review_on` stated in next steps) | `release_pay` for every linked hold **unless** a 25 fraud-finding DR covers those lines (its ID is in the decision facts; 17 may then `ForfeitHeldLines`), because no hold may outlive its review (X4) and only proven fraud forfeits (C5) | `level_change` (confirmed effect) only if the original proposal included one | — |
+| `upheld` | `finalise_restriction` (interim → final, with a `review_on` stated in next steps) | `release_pay` for every linked hold **unless** a 25 fraud-finding DR covers those lines (its ID is in the decision facts; 17 may then `ForfeitHeldLines`, two-person, and only because this appeal decision is `upheld` or `partly_upheld` with findings covering the lines, guard `PAY.FORFEIT_APPEAL_PENDING`, `35` R-097), because no hold may outlive its review (X4) and only proven fraud forfeits (C5) | `level_change` (confirmed effect) only if the original proposal included one | — |
 
 Failure paths:
 - Reviewer became excluded since assignment (new DR, new relation) → `STANDING.ACTOR_EXCLUDED_BY_CONFLICT`; the appeal is reassigned (`ReassignAppealReviewer`), the draft stays with the appeal for the next reviewer to read but is marked "draft by excluded reviewer, not used".
@@ -1289,7 +1318,7 @@ Failure paths:
 1. **To the practitioner.** `RequestPractitionerInformation` (reviewer, or the origin team on an `information_request` review) posts an `information_request` message with the exact items and `due_at`, emits `standing.account_review.information_requested` (S-28.2: in-app upload only, never by email reply). The practitioner answers with `RecordPractitionerResponse` (message + evidence). The appeal clock is not paused by an information request (A-24 rules).
 2. **To the original team.** Same command with `addressed_to = original_team`; message is `internal`; the team replies with `original_team_reply` (internal). The original team never sees the reviewer's notes.
 3. **Added information.** `AddAppealInformation` (practitioner) any time before the decision is published; after publication the composer is replaced by "Ask for a further review if you have new evidence".
-4. **Extension.** `ExtendAppealDeadline` is two-step: the reviewer posts an `extension_request` (≤ `C4.appeal_extension_max_business_days`, with a reason); the practitioner agrees or refuses on E-41/E-42 (`AgreeAppealExtension`); only an agreement moves the due date (platform clock pause with scheduled resume, DR `CLOCK/extend`), and the new date is shown everywhere the old one was.
+4. **Extension.** `ExtendAppealDeadline` is two-step: the reviewer posts an `extension_request` (≤ `C4.appeal_extension_max_business_days`, with a reason); the practitioner agrees or refuses on E-41/E-42 (`AgreeAppealExtension`); only an agreement moves the due date through the kernel clock command `platform.ExtendClock(clock_id, new_due_at, reason, dr_id)` (allowed only for reasons in the clock definition; for `SLA-APPEAL` it requires the practitioner's agreement DR `CLOCK/extend`, and emits `standing.appeal.deadline_extended`), and the new date is shown everywhere the old one was. Pause-and-resume is not used, because it would misreport breach time (`35` R-113).
 
 ### 4.7 Sealing, anchoring and verifying the Decision Record chain
 
@@ -1319,10 +1348,11 @@ sequenceDiagram
   STD->>DB: write verification rows, alert on any mismatch
 ```
 
-1. Sealing waits `standing.chain_seal_grace_minutes` after midnight UTC so straddling transactions commit; the chain trigger then refuses inserts for the sealed day.
+1. Sealing waits `standing.chain_seal_grace_minutes` after midnight UTC so straddling transactions commit; `SealChainDay` takes the same `pg_advisory_xact_lock` as the DR insert before reading the day's last row (no false integrity alarm at the boundary, `35` R-115b); the chain trigger then refuses inserts for the sealed day. From v1 the anchored digest is `anchor_root_sha256`, one daily root over this day root and the pay journal chain (`hash_version` 2, R-115a).
 2. Each provider call happens outside a database transaction; results are written in short transactions. If FreeTSA is down, OpenTimestamps alone is acceptable for `anchored`; if both fail, retries continue and an alert fires at 24 h (`01` §3.2).
 3. Verification recomputes every row hash and the day root, checks the RFC 3161 token signature and message imprint, and checks that OTS receipts commit to the day root. Weekly, it verifies the full chain. Any mismatch is a P1 incident: DRs are never "fixed"; the incident runbook (`33`) compares with the off-platform backup and records a finding.
-4. Auditor and Legal exports (`ExportDecisionTrail`) include DR rows, their companion texts (or "erased on … under policy …"), citations with evidence hashes, the day rows and the receipt files, so a third party can verify without our code (verifier spec in `31`).
+4. `VerifyChainDay` may be called by `security_admin`, `legal_approver`, `external_auditor`, `appeals_lead` (read-only) and `system` (`35` R-115c). The three chain jobs are covered by the composite heartbeat H3 (`platform.check_critical_schedules`, `35` R-138); a non-`ok` verification emits `standing.chain.verification_failed`, on which 26 runs `OpenIntegrityIncident` (S-12, kind `integrity`, P1, `35` R-050).
+5. Auditor and Legal exports (`ExportDecisionTrail`) include DR rows, their companion texts (or "erased on … under policy …"), citations with evidence hashes, the day rows and the receipt files, so a third party can verify without our code (verifier spec in `31`).
 
 ### 4.8 Standing history and status from other modules
 
@@ -1376,9 +1406,9 @@ Kernel commands (run inside the caller's transaction, `03` §2.6 rule 3):
 | Command | Actor(s) | Input (key fields) | Preconditions and guards | Effects (state, events, DR, clocks) | Errors | Idempotency | Pages |
 |---|---|---|---|---|---|---|---|
 | `standing.RecordDecision` | any module's consequential command (staff, practitioner, lab member, system, API key) | `action`, `reasonCode`, `reasoning`, `evidence[{evidenceItemId, visible, redactionReasonCode, redactionNote}]`, `subject{type,id}`, `subjectPractitionerId`, `labOrgId`, `case{type,id}`, `secondApproverUserId`, `commitments[]`, `snapshot{templateVersionId, channel, text, sha256}`, `reviewRoute{type, slaCode}`, `reversesDrId`, `reversalKind`, `authorisedByDrId`, `proposedByRule`, `actorFieldId`, `facts`, `commandExecutionId` | §4.1 step 2 | DR + texts + citations; event `standing.decision.recorded` | `STANDING.UNKNOWN_ACTION`, `.REASON_CODE_NOT_CURRENT`, `.REASON_CODE_FAMILY_MISMATCH`, `.REASONING_TOO_SHORT`, `.BANNED_WORDS`, `.STANDALONE_REASON_BANNED`, `.EVIDENCE_REQUIRED`, `.REDACTION_REASON_REQUIRED`, `.REVIEW_ROUTE_REQUIRED`, `.SECOND_APPROVER_REQUIRED`, `.SECOND_APPROVER_SAME_AS_ACTOR`, `.ACTOR_EXCLUDED_BY_CONFLICT`, `.AUTOMATED_ACTOR_NOT_ALLOWED`, `.FIELD_QUALIFICATION_REQUIRED`, `.SNAPSHOT_REQUIRED`, `.COMMITMENTS_REMOVED`, `.REVERSAL_TARGET_INVALID`, `.CHAIN_DAY_SEALED` (retried) | `command_execution_id` | every ops decision page; E-17, E-18, L-05, L-10 (lab and practitioner DRs) |
-| `standing.AttachEvidence` | 25, 16, 11, 17, 14 commands (staff); this module's practitioner commands; system snapshot job | `fileId`, `source`, `sourceRef`, `capturedAt`, `mediaKind`, `description`, `subjectPractitionerId`, `labOrgId`, `isLegalHold` | file scanned `clean`; SHA-256 equals `platform.files.sha256`; description for image/audio/video | `evidence_items` row; audit event (no domain event) | `STANDING.FILE_NOT_CLEAN`, `.HASH_MISMATCH`, `.DESCRIPTION_REQUIRED` | `file_id` unique | A-22, A-15, A-04, E-42 |
-| `standing.OpenAccountReview` | 25 `ApproveRestriction`; 16 (authenticity outcome approved through 25); 11 credential re-check (`information_request`); 14 `IssueEndingNotices` for `ENG-END/quality` | `practitionerId`, `kind`, `category`, `origin{module, refType, refId}`, `reasons[{reasonCode, sentence, clauseRef, policyDocumentVersionId, method, resolutionHint, affectsRecord, evidence[]}]`, `linkedHoldIds[]`, `pausesNewRecordSharing`, `snapshot`, `commandExecutionId` | §3.1; holds exist and are linked to the origin case (`pay.ListDisputesAndHolds`) | Review + reasons + citations; exclusions computed; DR `REVIEW/open` (C4; route `appeal`, `SLA-APPEAL`); Standing event; status; event `standing.account_review.opened` | `STANDING.REASON_REQUIRED`, `.HOLD_NOT_LINKED`, plus `RecordDecision` errors | `(origin_ref_type, origin_ref_id, command_execution_id)` | A-22, A-10, A-04, E-41 |
-| `standing.ImposeRestriction` | 25 `ApproveRestriction`, 25 `ApplyProtectiveLock`, this module's `PublishAppealDecision` (narrow, finalise) | `accountReviewId`, `scope`, `engagementId`, `fieldId`, `kind`, `effectiveFrom`, `reviewOn`, `reasonCode`, `reasoning`, `leastRestrictiveNote`, `evidence[]`, `secondApproverUserId`, `supersedesId`, `snapshot` | §3.2 | Restriction; DR `RESTRICT/impose` (C4, C5); Standing event; status; event `standing.restriction.imposed` | `STANDING.RESTRICTION_REQUIRES_EVIDENCE`, `.INTERIM_SCOPE_NOT_PERMITTED`, `.SCOPE_NOT_ALLOWED_FOR_REASON`, `.REVIEW_ROUTE_REQUIRED`, `.LEAST_RESTRICTIVE_NOTE_REQUIRED`, `.DETECTOR_ONLY_EVIDENCE`, `.SUPERSEDE_MUST_NARROW` | `command_execution_id` | A-22, A-25 |
+| `standing.AttachEvidence` | 25, 16, 11, 17, 14 commands (staff); this module's practitioner commands; system snapshot job | `fileId`, `source`, `sourceRef`, `capturedAt`, `mediaKind`, `description`, `subjectPractitionerId`, `labOrgId` (legal holds are `object`-scope rows in `platform.legal_holds`, not an input, `35` R-122) | file scanned `clean`; SHA-256 equals `platform.files.sha256`; description for image/audio/video | `evidence_items` row; audit event (no domain event) | `STANDING.FILE_NOT_CLEAN`, `.HASH_MISMATCH`, `.DESCRIPTION_REQUIRED` | `file_id` unique | A-22, A-15, A-04, E-42 |
+| `standing.OpenAccountReview` | 25 `ApproveRestriction`; 25 information requests with no restriction (`kind = 'information_request'`, `35` R-109); 16 (authenticity outcome approved through 25); 11 credential re-check (`information_request`); 14 `IssueEndingNotices` for `ENG-END/quality` | `practitionerId`, `kind`, `category`, `origin{module, refType, refId}`, `reasons[{reasonCode, sentence, clauseRef, policyDocumentVersionId, method, resolutionHint, affectsRecord, evidence[]}]`, `linkedHoldIds[]`, `pausesNewRecordSharing`, `snapshot`, `commandExecutionId` | §3.1; `linkedHoldIds` exist and are linked to the origin T&S case (`pay.ListDisputesAndHolds`; 17 re-links them to the review, `35` R-095); `kind = 'information_request'` carries no restriction and no adverse finding (R-109) | Review + reasons + citations; exclusions computed; DR `REVIEW/open` (C4; route `appeal`, `SLA-APPEAL`); Standing event; status; event `standing.account_review.opened` | `STANDING.REASON_REQUIRED`, `.HOLD_NOT_LINKED`, plus `RecordDecision` errors | `(origin_ref_type, origin_ref_id, command_execution_id)` | A-22, A-10, A-04, E-41 |
+| `standing.ImposeRestriction` | 25 `ApproveRestriction`, 25 `ApplyProtectiveLock`, this module's `PublishAppealDecision` (narrow, finalise) | `accountReviewId`, `scope`, `engagementId`, `fieldId`, `kind`, `effectiveFrom`, `reviewOn`, `reasonCode`, `reasoning`, `leastRestrictiveNote`, `evidence[]`, `secondApproverUserId`, `supersedesId`, `snapshot` | §3.2; `kind = interim` → scope ∈ `C4.permitted_interim_scopes` (R-108) | Restriction with `in_flight_policy` from the reason code's template (R-110); DR `RESTRICT/impose` (C4, C5); Standing event; status; event `standing.restriction.imposed` | `STANDING.RESTRICTION_REQUIRES_EVIDENCE`, `.INTERIM_SCOPE_NOT_PERMITTED`, `.SCOPE_NOT_ALLOWED_FOR_REASON`, `.REVIEW_ROUTE_REQUIRED`, `.LEAST_RESTRICTIVE_NOTE_REQUIRED`, `.DETECTOR_ONLY_EVIDENCE`, `.SUPERSEDE_MUST_NARROW` | `command_execution_id` | A-22, A-25 |
 | `standing.LiftRestriction` | 25 `CloseCase` / protective-lock review; this module's decision and withdrawal; system (`RESTRICT/lift_moot`) | `restrictionId`, `reasonCode`, `reasoning`, `authorisedByDrId` | restriction `active` | DR `RESTRICT/lift`; Standing event; status; event `standing.restriction.lifted` | `STANDING.RESTRICTION_NOT_ACTIVE` | `command_execution_id` | A-22, A-25 |
 
 Own commands:
@@ -1398,7 +1428,7 @@ Own commands:
 | `standing.ReassignAppealReviewer` | `appeals_lead`; system on `iam.staff_access.revoked`/`expired` or new exclusion | `appealId`, `reason` | `assigned` | Unassign; next eligible or `escalated`; audit | — | `lock_version` | A-24 |
 | `standing.EscalateAppeal` | system | `appealId`, `reason` | §3.3 | `escalated`; event `standing.appeal.escalated` | — | `(appeal_id, reason)` | A-24, A-01 |
 | `standing.ExtendAppealDeadline` | assigned reviewer (request) | `appealId`, `businessDays`, `reason` | ≤ `C4.appeal_extension_max_business_days`; no pending request | Message `extension_request`; event `standing.appeal.extension_requested` | `STANDING.EXTENSION_TOO_LONG`, `.EXTENSION_PENDING` | `idempotency_key` | A-25 |
-| `standing.AgreeAppealExtension` | practitioner | `appealId`, `requestMessageId`, `agree` | own; pending request | Message `extension_agreement` / `extension_refusal`; on agree: `PauseClock` (reason `practitioner_agreed_extension`) with scheduled `ResumeClock`, DR `CLOCK/extend`, `extended_until`; event `standing.appeal.deadline_extended` | `STANDING.NO_PENDING_EXTENSION` | `requestMessageId` | E-41, E-42 |
+| `standing.AgreeAppealExtension` | practitioner | `appealId`, `requestMessageId`, `agree` | own; pending request | Message `extension_agreement` / `extension_refusal`; on agree: kernel `platform.ExtendClock(clock_id, new_due_at, reason = practitioner_agreed_extension, dr_id)` with DR `CLOCK/extend` (`35` R-113), `extended_until`; event `standing.appeal.deadline_extended` | `STANDING.NO_PENDING_EXTENSION` | `requestMessageId` | E-41, E-42 |
 | `standing.SaveAppealDecisionDraft` | assigned reviewer | `appealId`, `outcome`, `grounds`, `reasoning`, `findings[]`, `nextSteps`, `extraRemedies[]`, `lockVersion` | reviewer still eligible | Draft upsert | `conflict` | `lock_version` | A-25 |
 | `standing.PublishAppealDecision` | assigned reviewer (`appeals:decide`) | `appealId`, `lockVersion`, `snapshot`, `breachExplanation`, `narrowedScope` | §3.3, §4.5 | §4.5: decision, DR `REVIEW/decide_appeal`, restriction changes (kernel), account review `decided`, remedies, `StopClock`, `ExplainBreach` when breached, status; events `standing.appeal.decided`, `standing.account_review.decided` | `STANDING.DECISION_INCOMPLETE`, `.BANNED_WORDS`, `.REMEDY_SET_INCONSISTENT`, `.ACTOR_EXCLUDED_BY_CONFLICT`, `.BREACH_EXPLANATION_REQUIRED`, `conflict` | `idempotency_key` | A-25 |
 | `standing.WithdrawAccountReview` | origin-team lead with `account_reviews:decide` (e.g. `ts_lead`); system subscriber on `ops.case.closed` (outcome cleared, `authorisedByDrId` = 25's DR) | `accountReviewId`, `reasonCode`, `reasoning` | not `decided`; favourable to the practitioner | §3.1 | `STANDING.NOT_ORIGIN_TEAM`, `.ALREADY_DECIDED` | `command_execution_id` | A-22 (via 25) |
@@ -1406,9 +1436,9 @@ Own commands:
 | `standing.RetryRemedy` | `appeals_lead` | `remedyId` | `failed` | `ordered`; event `standing.remedy.retry_requested` | — | `lock_version` | A-24 |
 | `standing.MarkRemedyNotApplicable` | `appeals_lead` | `remedyId`, `reasoning` | target already remedied | DR `REVIEW/remedy_not_applicable` | — | `lock_version` | A-24 |
 | `standing.RecordOutcomeFeedback` | practitioner | `appealDecisionId`, `clarityScore`, `comment` | own; published | `outcome_feedback` row | `STANDING.FEEDBACK_EXISTS` | unique per decision | E-43 |
-| `standing.ComputeConflictExclusions` | internal (assignment, publish, opening); system | `caseType`, `caseId` | sync queries available, else **fail closed** (no assignment) | New exclusion rows | `dependency` | natural key unique | A-24, A-25 |
+| `standing.ComputeConflictExclusions` | internal (assignment, publish, opening); system. Stays an 18 command, not kernel; other modules read results through `GetConflictExclusions` (`35` R-085) | `caseType`, `caseId` | sync queries available (`iam.GetReportingLine`, `iam.ListDeclaredConflicts`, `quality.ListRefereeRelationships`, `quality.ListOpenChallenges`, `app.is_advocate_for`), else **fail closed** (no assignment) | New exclusion rows | `dependency` | natural key unique | A-24, A-25 |
 | `standing.RecomputeStandingStatus` | internal; subscribers; rebuild job | `practitionerId` | — | Projection; event `standing.status.changed` when changed | — | `source_event_id` | — |
-| `standing.SealChainDay`, `standing.AnchorChainDay`, `standing.UpgradeOtsReceipt`, `standing.VerifyChain` | system | `chainDay` | §3.6 | §4.7 | `dependency` (providers) | `chain_day` | — |
+| `standing.SealChainDay`, `standing.AnchorChainDay`, `standing.UpgradeOtsReceipt`, `standing.VerifyChain` | system | `chainDay` | §3.6; `SealChainDay` takes the DR insert's advisory lock before reading the last row (`35` R-115b) | §4.7 | `dependency` (providers) | `chain_day` | — |
 | `standing.DraftReasonCodeVersion`, `standing.PublishReasonCodeVersion` | `ts_lead` (draft, publish), `legal_approver` (second approver) | codes, change summary | §3.7 | DR `REASON-CODES/publish` (two-person); event `standing.reason_codes.published` | `STANDING.LINT_FAILED`, `.SECOND_APPROVER_REQUIRED` | `version_no` | Governance list beside A-30 |
 | `standing.ExportDecisionTrail` | `legal_approver`, `external_auditor`, assigned `appeals_reviewer` (own case), `appeals_lead` | scope (`subject`, `case`, `day range`), `purpose` | permission; purpose from list | Job renders signed PDF + JSON (§4.7 step 4); audit `export` event; client-relevant exports mirrored to L-19 | — | `idempotency_key` | audit drawer (Ops §0.3) |
 
@@ -1426,38 +1456,43 @@ Own commands:
 | `GetDecisionRecord` | staff (`decision_records:read`, client/field scope); practitioner (own, through `practitioner_decision_records_v`); lab member (`audit:read`, tenant DRs with no practitioner subject) | DR card: ref, action, reason label, actor (role, level; name per D-40), second approver, commitments, evidence list, review route, reversal links | per audience; practitioner view hides internal facts, actor name for T&S actions, hidden citations | every ops decision page; E-40, E-41, E-43; L-05, L-10 |
 | `GetDecisionTrail` | staff; auditor | DRs for an object in time order, merged with `platform.GetAuditTrail` rows (views, reveals, exports, messages) | staff scope | audit drawer (Ops §0.3) |
 | `GetStandingStatus` | practitioner (own); 10 (`GetActorContext` for the limited shell); 14, 15, 16 (sync); staff | `status`, `access_mode`, `active_scopes`, counts | owner, staff, `app_system` | E-15, every app page banner, limited-access shell |
-| `GetActiveRestrictions` | 15 `ReserveNextBrief`, 14 `ComputeMatches`/`SendOffers`, 16 Referee assignment (sync, read-only) | Active restrictions with scope, engagement, field | `app_system` and writer roles of 14, 15, 16 via `security definer` function | — |
+| `GetActiveRestrictions(practitioner_id)` | 15 `ReserveNextBrief` (in its transaction, both directions, `35` R-096), 14 `ComputeMatches`/`SendOffers`, 16 Referee assignment (sync, read-only) | Active restrictions with scope, engagement, field, `in_flight_policy` | `app_system` and writer roles of 14, 15, 16 via `security definer` function; indexed (`ix_restrictions__practitioner_id__status`) | — |
 | `ListReasonCodes` | every module's ops forms | Codes of the published version with labels, evidence requirements, allowed scopes | staff | A-02, A-03, A-10, A-14, A-19, A-22, A-25 |
 | `GetEvidenceItem` | practitioner (visible citations on own cases), staff scoped | Metadata + short-lived signed URL (`platform.IssueSignedUrl`) | citation visibility; PII reveal logged | E-41, E-42, E-43, A-22, A-25 |
-| `VerifyChainDay` | `external_auditor`, `legal_approver`, `security_admin` | Day row, anchors, latest verification, receipt URLs | staff/auditor | A-26 (audit readiness), audit exports |
+| `VerifyChainDay` | `security_admin`, `legal_approver`, `external_auditor`, `appeals_lead` (read-only), `system` (`35` R-115c) | Day row, anchors, latest verification, receipt URLs | staff/auditor | A-26 (audit readiness), audit exports |
+| `GetConflictRules()` | 16 (`AssignSecondReferee`), 24 (Advocate assignment), any module with its own exclusion list | The pure exclusion rules (rule names, sources, look-back windows) | system; no case data (`35` R-085) | — |
+| `GetConflictExclusions(caseType, caseId)` | 16, 17 (case-scoped pay reads), 24 (Advocate assignment, fails closed) | The effective exclusion set for a case (user ids and rules) | system (`35` R-085, R-070) | A-24 |
+| `ListRecentDecisions` | 25 (`ops.GetOpsHome` for A-01, A-27 evidence) | Recent DRs by action, producer module and commitment, with counts; no texts | staff; replaces subscribing to `standing.decision.recorded` (`35` R-109, R-035) | A-01, A-27 |
+| `GetEvidenceVisibility` | 25 (A-22) | For a case: each cited evidence item's practitioner visibility and redaction reason | staff scoped, not excluded (`35` R-109) | A-22 |
+| `ExportPractitionerData(practitioner_id)` | 10 (exporter registry, E-49) | `34` §9.4 parts: own DRs through `practitioner_decision_records_v`, account reviews, reasons, visible citations, restrictions, appeals, messages (practitioner-visible), decisions, remedies, Standing events | read-only; system (`35` R-125) | E-49 |
 
 ### 5.3 Events published
 
-All events carry `subject_practitioner_id` where a practitioner is affected and `decision_record_id` where a DR was written; payloads hold IDs and facts only (`pii = pseudonymous`).
+All events carry `subject_practitioner_id` where a practitioner is affected and `decision_record_id` where a DR was written; payloads hold IDs and facts only (`pii = pseudonymous`). The Consumers column is informational: each consumer's §5.4 (in code its `subscribers.ts`) is normative and this column is regenerated from the subscriber registries (`35` R-032). "22" means a notification type in 22's catalogue lists the event in `trigger_events` or `resolve_on_events` (R-034); 20 never subscribes (R-033); A-01 and A-27 read 18's queries, so 25 is listed only where it runs `SyncCaseStage` (R-035, R-048).
 
 | Event | Version | Emitted when | Payload (key fields) | Consumers |
 |---|---|---|---|---|
-| `standing.decision.recorded` | 1 | Any DR inserted | `dr_id`, `ref`, `action`, `reason_code`, `producer_module`, `subject{type,id}`, `case{type,id}`, `commitments[]`, `review_route_type` | 20 (DR coverage), 25 (A-27 enforcement evidence); audit/analytics |
-| `standing.account_review.opened` | 1 | `OpenAccountReview` | `account_review_id`, `ref`, `kind`, `category`, `origin{module,ref}`, `respond_by_at`, `decision_promised_on`, `linked_hold_ids[]`, `restriction_ids[]`, `pauses_new_record_sharing` | 22 (S-28.1 / S-28.2), 17 (hold proposal), 19 (pause public sharing), 25 (case stage `notice_sent`), 24 (Advocate is told a case exists, no content) |
-| `standing.account_review.information_requested` | 1 | Information request to the practitioner | `account_review_id` or `appeal_id`, `message_id`, `due_at` | 22 (S-28.2) |
+| `standing.decision.recorded` | 1 | Any DR inserted | `dr_id`, `ref`, `action`, `reason_code`, `producer_module`, `subject{type,id}`, `case{type,id}`, `commitments[]`, `review_route_type` | (20) reporting view `rv_decision_counts` (R-033); audit/analytics; 25 struck: A-27 evidence and A-01 read `standing.ListRecentDecisions` (`35` R-035, R-109) |
+| `standing.account_review.opened` | 1 | `OpenAccountReview` | `account_review_id`, `ref`, `kind`, `category`, `origin{module,ref}`, `respond_by_at`, `decision_promised_on`, `linked_hold_ids[]`, `restriction_ids[]`, `pauses_new_record_sharing` | 22 (S-28.1 / S-28.2), 17 (re-links `linked_hold_ids`, else hold proposal, `35` R-095), 19 (pause public sharing), 25 (`SyncCaseStage` `notice_sent`, R-048), 24 (Advocate is told a case exists, no content) |
+| `standing.account_review.information_requested` | 1 | Information request to the practitioner | `account_review_id` or `appeal_id`, `message_id`, `due_at` | 22 (S-28.2; producer row confirmed by `35` R-066) |
 | `standing.account_review.responded` | 1 | Practitioner responded to an information request | `account_review_id`, `message_id` | origin module (11, 25) |
-| `standing.account_review.decided` | 1 | Decided, withdrawn or closed | `account_review_id`, `outcome`, `appeal_id`, `dr_id`, `revises_dr_id` | 25 (close case), 19 (resume sharing), 17 (holds without remedies), 22 (S-28.5 when restored) |
-| `standing.restriction.imposed` | 1 | `ImposeRestriction` | `restriction_id`, `account_review_id`, `scope`, `engagement_id`, `field_id`, `kind`, `effective_from`, `review_on`, `supersedes_id` | 14 (matching exclusion), 15 (brief issue), 16 (Referee assignment for `referee`), 25 (A-21 "Restrictions active") |
-| `standing.restriction.lifted` | 1 | `LiftRestriction` or superseded | `restriction_id`, `reason` (`decision`, `withdrawn`, `moot`, `superseded`, `protective_cleared`), `superseded_by_id` | 14, 15, 16, 25 |
+| `standing.account_review.decided` | 1 | Decided, withdrawn or closed | `account_review_id`, `outcome`, `appeal_id`, `dr_id`, `revises_dr_id` | 25 (`SyncCaseStage`, R-048), 19 (resume sharing), 17 (holds without remedies), 22 (S-28.5 when restored) |
+| `standing.restriction.imposed` | 1 | `ImposeRestriction` | `restriction_id`, `account_review_id`, `scope`, `engagement_id`, `field_id`, `kind`, `effective_from`, `review_on`, `supersedes_id` | 14 (matching exclusion), 15 (UI projection and banner; reservation reads `GetActiveRestrictions`, R-096), 16 (Referee assignment for `referee`), 19 (handler exists, R-032), 22 (type `standing.restriction_imposed`, rights-locked C4, p1, dedupe with S-28.1 on `account_review:<id>`, `35` R-042), 25 (`SyncCaseStage` when the subject links to a `ts_case`, R-048) |
+| `standing.restriction.lifted` | 1 | `LiftRestriction` or superseded | `restriction_id`, `reason` (`decision`, `withdrawn`, `moot`, `superseded`, `protective_cleared`), `superseded_by_id` | 14, 15, 16, 25, 19, 22 (handlers exist, R-032) |
 | `standing.appeal.submitted` | 1 | Practitioner request, default review, further review | `appeal_id`, `ref`, `subject{type,id}`, `origin`, `review_level`, `decision_due_at`, `original_dr_id` | 22 (S-28.3), 25 (case stage `under_review`), 17 (second-level pay query moves to A-24 pool) |
 | `standing.appeal.assigned` | 1 | Reviewer assigned | `appeal_id`, `reviewer_kind` (`internal`, `external`) | audit/analytics only (A-24 counts, external reviewer usage metric) |
-| `standing.appeal.escalated` | 1 | No eligible reviewer / unassigned too long | `appeal_id`, `reason` | 22 (staff alert to appeals lead), 25 (A-01) |
-| `standing.appeal.withdrawn` | 1 | Withdrawn | `appeal_id`, `by` | 22, 25 |
+| `standing.appeal.escalated` | 1 | No eligible reviewer / unassigned too long | `appeal_id`, `reason` | 22 (staff type to appeals lead, R-034), 25 (`SyncCaseStage` only when the subject links to a `ts_case`, R-048; A-01 reads queries, R-035) |
+| `standing.appeal.withdrawn` | 1 | Withdrawn | `appeal_id`, `by` | 22, 25 (`SyncCaseStage` only when the subject links to a `ts_case`, R-048) |
 | `standing.appeal.information_added` | 1 | Practitioner added information | `appeal_id` or `account_review_id`, `message_id` | 22 (notify assigned reviewer) |
-| `standing.appeal.extension_requested` | 1 | Reviewer asks for more time | `appeal_id`, `message_id`, `business_days` | 22 (practitioner action-needed notification) |
-| `standing.appeal.deadline_extended` | 1 | Practitioner agreed | `appeal_id`, `new_due_at` | 22 |
+| `standing.appeal.extension_requested` | 1 | Reviewer asks for more time | `appeal_id`, `message_id`, `business_days` | 22 (type `standing.appeal_extension_requested`, action needed, p1, resolved by `standing.appeal.deadline_extended`, `35` R-045) |
+| `standing.appeal.deadline_extended` | 1 | Practitioner agreed | `appeal_id`, `new_due_at` | 22 (resolves the extension request, R-045) |
 | `standing.appeal.decided` | 1 | `PublishAppealDecision` | `appeal_id`, `subject{type,id}`, `outcome`, `grounds`, `dr_id`, `original_dr_id`, `fraud_finding_dr_id`, `remedies[{remedy_id, direction, effect_type, target{type,id}, amount, params}]` | 17 (release, SLA-RELEASE, late credit), 19 (`ApplyLevelChangeFromAppeal`, `RestoreRecordEntry`), 16 (restore review record), 12 (reconsider application), 14 (restore engagement access), 22 (S-28.4), 25 (feedback to original team; process-ground overturn flag in A-01) |
-| `standing.status.changed` | 1 | Projection status or access mode changed | `practitioner_id`, `from`, `to`, `access_mode` | 10 (limited-access shell), 22 (S-28.5), 14 (E-15 tile cache) |
-| `standing.account_review.response_due_soon` | 1 | Reminder job | `account_review_id`, `respond_by_at` | 22 (action-needed reminder) |
-| `standing.remedy.retry_requested` | 1 | `RetryRemedy` | `remedy_id`, `effect_type`, `target` | target module |
-| `standing.chain.anchored` | 1 | Day confirmed | `chain_day`, `day_root_sha256`, `providers[]` | 20 (audit readiness), audit/analytics |
-| `standing.chain.verification_failed` | 1 | Non-`ok` verification | `chain_day`, `result`, `first_bad_dr_id` | 26 (incident, status page S-12 internal), 25 (A-27 C6 health), 22 (staff alert) |
-| `standing.reason_codes.published` | 1 | New taxonomy version | `version_no` | 22 (re-lint templates), 25 (A-22 pickers) |
+| `standing.status.changed` | 1 | Projection status or access mode changed | `practitioner_id`, `from`, `to`, `access_mode` | 10 (limited-access shell), 22 (S-28.5); 14 struck (no handler; E-15 reads `GetStandingStatus`, R-032) |
+| `standing.account_review.response_due_soon` | 1 | Reminder job | `account_review_id`, `respond_by_at` | 22 (type `standing.response_due_soon`, p1, C4, `35` R-045) |
+| `standing.remedy.retry_requested` | 1 | `RetryRemedy` | `remedy_id`, `effect_type`, `target` | target module; 19 (handler exists, R-032) |
+| `standing.chain.anchored` | 1 | Day confirmed | `chain_day`, `day_root_sha256`, `providers[]` | audit/analytics; 20 reads chain status through `VerifyChainDay` and views, never subscribes (R-033) |
+| `standing.chain.verification_failed` | 1 | Non-`ok` verification | `chain_day`, `result`, `first_bad_dr_id` | 26 (`OpenIntegrityIncident`: S-12 incident, kind `integrity`, P1, `35` R-050), 22 (staff alert type); 25 struck (A-27 C6 health reads queries, R-050, R-035) |
+| `standing.reason_codes.published` | 1 | New taxonomy version | `version_no` | 22 (re-lint templates); 25 struck (A-22 pickers read `ListReasonCodes`, R-032) |
 
 Events not in `03_domain_model.md` §3.9 (additions to its catalogue): `standing.account_review.information_requested`, `standing.account_review.responded`, `standing.account_review.response_due_soon`, `standing.appeal.escalated`, `standing.appeal.withdrawn`, `standing.appeal.information_added`, `standing.appeal.extension_requested`, `standing.appeal.deadline_extended`, `standing.remedy.retry_requested`, `standing.chain.verification_failed`, `standing.reason_codes.published`.
 
@@ -1480,7 +1515,9 @@ Events not in `03_domain_model.md` §3.9 (additions to its catalogue): `standing
 | `comms.message.sent` | 22 | `verifyNoticeSnapshot` | Compare `comms.GetMessageSnapshot` body hash with the DR `snapshot_sha256` | Mismatch → P2 alert; never re-sent automatically |
 | `platform.sla_clock.at_risk`, `platform.sla_clock.breached` | 26 | `onAppealClock` | For `SLA-APPEAL`: refresh `decision_due_at`; Standing event `sla_missed` on breach; A-24 at-risk count | same |
 | `iam.staff_access.revoked`, `iam.staff_access.expired` | 10 | `onStaffAccessEnded` | `ReassignAppealReviewer` for that reviewer's open appeals | same |
-| `iam.account_deletion.completed` | 10 | `onAccountDeleted` | Delete drafts; schedule erasure of `decision_record_texts` per D-08 (the retention executor deletes when the legal-defence period ends); DRs, citations and events stay (pseudonymous) | same |
+| `iam.account_deletion.completed` | 10 | `onAccountDeleted` | Registered eraser: calls `platform.IsUnderLegalHold` for the practitioner scope (held rows deferred with a `held` receipt); delete drafts; schedule erasure of `decision_record_texts` per D-08 (the retention executor deletes when the legal-defence period ends); DRs, citations and events stay (pseudonymous); `platform.RecordDeletionReceipt(kind = 'account_deletion', closure_id, …)` (`35` R-122, R-123) | same |
+
+This table is normative for 18's subscriptions (`35` R-032). Producers that listed 18 for `pay.hold.forfeited`, `platform.file.scanned`, `quality.challenge.submitted`, `staffing.placement.ending_notice_withdrawn` or `support.advocate.assigned` strike 18 (no handler; none resolved in `35` §3.2). Handlers 18 runs that producers did not list (`comms.message.sent`, `iam.account_deletion.completed`, `iam.staff_access.expired` / `.revoked`, `ops.case.closed`, `pay.late_compensation.issued`, `platform.sla_clock.at_risk`) are added to the producers' columns.
 
 ## 6. Permissions and RLS policies
 
@@ -1510,11 +1547,11 @@ Permissions introduced: `decision_records:read`, `decision_records:export`, `evi
 
 ### 6.2 RLS policies
 
-Every table: RLS enabled and forced. Append-only tables (`decision_records`, `decision_record_texts`, `evidence_items`, `evidence_citations`, `decision_chain_anchors`, `decision_chain_verifications`, `conflict_exclusions`, `account_review_reasons`, `appeal_reason_responses`, `appeal_attachments`, `appeal_messages`, `outcome_feedback`, `standing_events`) have `INSERT` policies only and the `platform.forbid_mutation()` trigger. Helper used below: `standing.is_excluded(case_type, case_id)` = `exists (select 1 from standing.conflict_exclusions where case_type = $1 and case_id = $2 and excluded_user_id = (select app.uid()))`, `stable security definer`.
+Every table: RLS enabled and forced. Append-only tables (`decision_records`, `decision_record_texts`, `evidence_items`, `evidence_citations`, `decision_chain_anchors`, `decision_chain_verifications`, `conflict_exclusions`, `account_review_reasons`, `appeal_reason_responses`, `appeal_attachments`, `appeal_messages`, `outcome_feedback`, `standing_events`) have `INSERT` policies only, the `platform.forbid_mutation()` trigger and a statement-level `BEFORE TRUNCATE` guard (`35` R-115d). Helpers used below live in schema `app`, owned and migrated by 26 like every RLS helper (`stable`, `security definer`, `set search_path = ''`, reading 18's tables; `35` R-086): `app.is_excluded_from_case(case_type, case_id)` = `exists (select 1 from standing.conflict_exclusions where case_type = $1 and case_id = $2 and excluded_user_id = (select app.uid()))`; `app.cited_object_owner`, `app.standing_thread_owner` and `app.appeal_owner` (owner lookups); `app.is_advocate_for(practitioner_id)` (replaces `support.is_advocate_for`); and `app.is_assigned_to_case(subject_type, subject_id)` (replaces `standing.is_assigned_to_subject`; used by 17's case-scoped pay reads).
 
 | Table | Policy name | Command | To role | Using / with check |
 |---|---|---|---|---|
-| decision_records | `decision_records__select__staff` | select | authenticated | `(select app.actor_kind()) = 'staff' and (select app.staff_can('decision_records:read', lab_org_id)) and not (select standing.is_excluded(case_type, case_id))` |
+| decision_records | `decision_records__select__staff` | select | authenticated | `(select app.actor_kind()) = 'staff' and (select app.staff_can('decision_records:read', lab_org_id)) and not (select app.is_excluded_from_case(case_type, case_id))` |
 | decision_records | `decision_records__select__lab` | select | authenticated | `lab_org_id is not null and subject_practitioner_id is null and (select app.has_lab_permission(lab_org_id, 'audit:read'))` |
 | decision_records | `decision_records__select__system` | select | app_system | `true` |
 | decision_records | `decision_records__insert__writer` | insert | writer_standing | `with check (true)` (only reached through the kernel function; other writers have `EXECUTE` on it, not `INSERT`) |
@@ -1524,23 +1561,23 @@ Every table: RLS enabled and forced. Append-only tables (`decision_records`, `de
 | decision_record_texts | `decision_record_texts__delete__retention` | delete | app_retention | `true` (with deletion receipt) |
 | evidence_items | `evidence_items__select__staff` | select | authenticated | `(select app.staff_can('evidence:read', lab_org_id))` |
 | evidence_items | `evidence_items__select__owner_visible` | select | authenticated | `subject_practitioner_id = (select app.practitioner_id()) and exists (select 1 from standing.evidence_citations c where c.evidence_item_id = id and c.is_practitioner_visible)` |
-| evidence_citations | `evidence_citations__select__owner_visible` | select | authenticated | `is_practitioner_visible and standing.cited_object_owner(cited_by_type, cited_by_id) = (select app.practitioner_id())` |
+| evidence_citations | `evidence_citations__select__owner_visible` | select | authenticated | `is_practitioner_visible and app.cited_object_owner(cited_by_type, cited_by_id) = (select app.practitioner_id())` |
 | account_reviews | `account_reviews__select__owner` | select | authenticated | `practitioner_id = (select app.practitioner_id())` |
-| account_reviews | `account_reviews__select__staff` | select | authenticated | `(select app.staff_can('account_reviews:read')) and not (select standing.is_excluded('account_review', id))` |
-| account_reviews | `account_reviews__select__advocate` | select | authenticated | `(select app.staff_can('account_reviews:read')) and (select support.is_advocate_for(practitioner_id))` (read only, never decide) |
+| account_reviews | `account_reviews__select__staff` | select | authenticated | `(select app.staff_can('account_reviews:read')) and not (select app.is_excluded_from_case('account_review', id))` |
+| account_reviews | `account_reviews__select__advocate` | select | authenticated | `(select app.staff_can('account_reviews:read')) and (select app.is_advocate_for(practitioner_id))` (read only, never decide) |
 | account_reviews | `account_reviews__insert__writer`, `account_reviews__update__writer` | insert, update | writer_standing | `true` |
-| account_review_reasons | `account_review_reasons__select__owner` / `__staff` | select | authenticated | via parent: `exists (select 1 from standing.account_reviews r where r.id = account_review_id and (r.practitioner_id = (select app.practitioner_id()) or ((select app.staff_can('account_reviews:read')) and not standing.is_excluded('account_review', r.id))))` |
+| account_review_reasons | `account_review_reasons__select__owner` / `__staff` | select | authenticated | via parent: `exists (select 1 from standing.account_reviews r where r.id = account_review_id and (r.practitioner_id = (select app.practitioner_id()) or ((select app.staff_can('account_reviews:read')) and not app.is_excluded_from_case('account_review', r.id))))` |
 | restrictions | `restrictions__select__owner` | select | authenticated | `practitioner_id = (select app.practitioner_id())` |
 | restrictions | `restrictions__select__staff` | select | authenticated | `(select app.staff_can('account_reviews:read'))` (existence of restrictions is not conflict-masked: A-21 "Nothing restricted is invisible here") |
 | restrictions | `restrictions__select__system` | select | app_system | `true` |
 | appeals | `appeals__select__owner` | select | authenticated | `practitioner_id = (select app.practitioner_id())` |
-| appeals | `appeals__select__staff` | select | authenticated | `(select app.staff_can('appeals:read')) and not (select standing.is_excluded('appeal', id)) and not (select standing.is_excluded('account_review', account_review_id))` |
+| appeals | `appeals__select__staff` | select | authenticated | `(select app.staff_can('appeals:read')) and not (select app.is_excluded_from_case('appeal', id)) and not (select app.is_excluded_from_case('account_review', account_review_id))` |
 | appeals | `appeals__insert__writer`, `appeals__update__writer` | insert, update | writer_standing | `true` |
-| appeal_messages | `appeal_messages__select__owner` | select | authenticated | `visibility = 'practitioner_visible' and standing.thread_owner(thread_type, coalesce(appeal_id, account_review_id)) = (select app.practitioner_id())` |
-| appeal_messages | `appeal_messages__select__staff` | select | authenticated | `(select app.staff_can('appeals:read')) and not standing.is_excluded(thread_type, coalesce(appeal_id, account_review_id))` |
+| appeal_messages | `appeal_messages__select__owner` | select | authenticated | `visibility = 'practitioner_visible' and app.standing_thread_owner(thread_type, coalesce(appeal_id, account_review_id)) = (select app.practitioner_id())` |
+| appeal_messages | `appeal_messages__select__staff` | select | authenticated | `(select app.staff_can('appeals:read')) and not app.is_excluded_from_case(thread_type, coalesce(appeal_id, account_review_id))` |
 | appeal_drafts | `appeal_drafts__all__owner` | select, insert, update, delete | authenticated | `practitioner_id = (select app.practitioner_id())` (self-service ephemeral; `delete` also `app_retention`) |
-| appeal_decisions, appeal_decision_findings | `appeal_decisions__select__owner` | select | authenticated | `status = 'published' and standing.appeal_owner(appeal_id) = (select app.practitioner_id())` |
-| appeal_decisions, appeal_decision_findings | `appeal_decisions__select__staff` | select | authenticated | `(select app.staff_can('appeals:read')) and not standing.is_excluded('appeal', appeal_id)` |
+| appeal_decisions, appeal_decision_findings | `appeal_decisions__select__owner` | select | authenticated | `status = 'published' and app.appeal_owner(appeal_id) = (select app.practitioner_id())` |
+| appeal_decisions, appeal_decision_findings | `appeal_decisions__select__staff` | select | authenticated | `(select app.staff_can('appeals:read')) and not app.is_excluded_from_case('appeal', appeal_id)` |
 | remedies | `remedies__select__owner`, `__staff`, `__system` | select | authenticated, app_system | owner via appeal; staff `appeals:read`; system `true` |
 | conflict_exclusions | `conflict_exclusions__select__staff` | select | authenticated | `(select app.staff_can('appeals:read')) or excluded_user_id = (select app.uid())` |
 | outcome_feedback | `outcome_feedback__insert__owner` | insert | authenticated | `with check (practitioner_id = (select app.practitioner_id()))` (self-service) |
@@ -1555,15 +1592,15 @@ Storage policy (bucket `evidence`): read only through signed URLs issued by `Get
 
 | Job | Trigger (cron in UTC, or event) | Idempotency key | What it does | Failure handling and alerts |
 |---|---|---|---|---|
-| `standing.seal_chain_day` | `15 0 * * *` | `chain_day` | `SealChainDay` for yesterday (and any unsealed earlier day, in order) | Retry every 5 min; alert if a day is unsealed at 01:00 |
-| `standing.anchor_chain_day` | after seal (Workflow `standing-anchor`) | `chain_day + provider + attempt_no` | Requests FreeTSA token and OTS receipt; stores receipts; sleeps 6 h and upgrades OTS until attested (`UpgradeOtsReceipt`) | Exponential retry up to `standing.anchor_max_attempts`; alert at 24 h without any anchor (`01` §3.2) |
-| `standing.verify_chain` | `30 2 * * *` (daily: yesterday + `standing.chain_verify_sample_days` random days); `30 3 * * 0` (full) | `chain_day + run_kind + date` | Recompute row hashes and day roots; verify receipts | Any non-`ok`: P1 alert (Sentry + Better Stack), event `standing.chain.verification_failed` |
+| `standing.seal_chain_day` | `15 0 * * *` | `chain_day` | `SealChainDay` for yesterday (and any unsealed earlier day, in order) | Retry every 5 min; alert if a day is unsealed at 01:00; covered by heartbeat H3 (`platform.check_critical_schedules`, `35` R-138) |
+| `standing.anchor_chain_day` | after seal (Workflow `standing-anchor`) | `chain_day + provider + attempt_no` | Requests FreeTSA token and OTS receipt; stores receipts; sleeps 6 h and upgrades OTS until attested (`UpgradeOtsReceipt`) | Exponential retry up to `standing.anchor_max_attempts`; alert at 24 h without any anchor (`01` §3.2); covered by H3 (R-138) |
+| `standing.verify_chain` | `30 2 * * *` (daily: yesterday + `standing.chain_verify_sample_days` random days); `30 3 * * 0` (full) | `chain_day + run_kind + date` | Recompute row hashes and day roots; verify receipts | Any non-`ok`: P1 alert (Sentry + Better Stack), event `standing.chain.verification_failed` (26 opens the integrity incident, R-050); job covered by heartbeat H3 (`35` R-138) |
 | `standing.open_default_reviews` | `*/15 * * * *` | `account_review_id + level` | `OpenDefaultReview` for reviews past `respond_by_at` with no appeal | Retry; alert if any review is > 1 h past its window without a review |
 | `standing.remind_response_window` | `0 * * * *` | `account_review_id + reminder_no` | Emits `standing.account_review.response_due_soon` `standing.response_reminder_days_before` days before `respond_by_at` for reviews still `open` with no appeal; 22 sends the reminder by the practitioner's chosen channel | Retry |
 | `standing.escalate_unassigned_appeals` | `*/15 * * * *` | `appeal_id + reason` | `EscalateAppeal` when zero eligible reviewers or unassigned > `standing.appeal_unassigned_escalation_hours` | Alert to appeals lead |
 | `standing.capture_system_record_evidence` | on `standing.appeal.submitted` with pointers | `appeal_attachment_id` | Reads the pointed record through its owner's query (`work.GetWorkLog`, `quality.GetReviewDetail`, `pay.GetStatement`), renders a JSON snapshot file, `AttachEvidence` (`system_snapshot`), appends the captured row | Retry; on permanent failure posts a `system_notice` so the reviewer reads the record directly |
 | `standing.watch_remedies` | `0 * * * *` | `remedy_id + hour` | Marks remedies fulfilled from consumer receipts; `failed` when past `due_on` | Alert appeals lead and owning team; A-01 breach count |
-| `standing.restriction_review_due` | `0 7 * * *` | `restriction_id + date` | Active restrictions whose `review_on` ≤ today: alert T&S lead and appeals lead; interim restriction past its review date with no decision is listed on A-01 as a C4 risk | Alert |
+| `standing.restriction_review_due` | `0 7 * * *` | `restriction_id + date` | Active restrictions whose `review_on` ≤ today: alert T&S lead and appeals lead; interim restriction past its review date with no decision is listed on A-01 as a C4 risk. On `SLA-APPEAL` breach, `C4.interim_breach_action = auto_lift_unless_renewed`: the interim restriction is lifted (system `LiftRestriction`, `RESTRICT/lift`, authorised by the parameter's A-27 sign-off) unless a `ts_lead` renewed it once with a DR within one business day of the breach; breaches are recorded and counted either way (`35` R-106) | Alert |
 | `standing.rebuild_standing_statuses` | `0 3 * * *` | `date` | Recompute every projection; report drift | Alert on drift > 0 |
 | `standing.verify_notice_snapshot` | on `comms.message.sent` for Standing templates | `message_id` | Compare sent body hash with DR snapshot | P2 alert on mismatch |
 | `standing.expire_appeal_drafts` | `0 4 * * *` | `date` | Delete drafts past `expires_at` (run as `app_retention`, deletion receipt) | Retry |
@@ -1579,15 +1616,15 @@ Storage policy (bucket `evidence`): read only through signed URLs issued by `Get
 | Supabase Storage bucket `evidence` | in/out | `platform.RegisterUpload`, `IssueSignedUrl` | Evidence files, receipts | Upload failure → per-file retry (E-42) | 1 GB Free → Pro (`02` row 7) |
 | Cloudflare R2 | out | `platform` export store | Decision-trail exports | Retry | 10 GB free (`02` row 8) |
 | 22 Communications (Resend underneath) | out (events), sync query | `comms.PreviewTemplate`, `comms.GetMessageSnapshot` | Snapshots; S-28.1–28.6 | Preview unavailable → command refused (`dependency`); send failures handled in 22 | Resend 100/day cap (`02` row 9, R5) |
-| 26 Platform clocks | in-transaction | `StartClock`, `PauseClock`, `ResumeClock`, `StopClock`, `ExplainBreach`, `GetClock` | `SLA-APPEAL` | — (same database) | — |
+| 26 Platform clocks | in-transaction | `StartClock`, `PauseClock`, `ResumeClock`, `StopClock`, `ExtendClock` (practitioner-agreed appeal extensions, `35` R-113), `ExplainBreach`, `GetClock` | `SLA-APPEAL` | — (same database) | — |
 | 25 Ops, T&S | in (kernel calls), sync query | `ops.GetCommitmentParameter`, `ops.GetCommitmentStatus`, `ops.GetCase` | C4/C5 N values; claimability for rights copy; case participants | Parameter missing → fail closed (`precondition`) | — |
-| 10 Identity & Access | sync query | `iam.CheckPermission`, `iam.GetActorContext`, `iam.GetReportingLine`*, `iam.ListDeclaredConflicts`* | Grants (client and field scope), external reviewer flag, reporting lines | Unavailable → assignment refused | — |
-| 16 Quality, 14 Staffing, 24 Support | sync query | `quality.ListRefereeRelationships`*, `quality.ListOpenChallenges`*, `staffing.GetStaffing`, `staffing.GetEndingNotice`, `support.GetContactOptions`, `support.is_advocate_for` | Conflict facts, E-39 open items, Advocate card | Section-level degradation on E-39 ("unavailable since hh:mm") | — |
+| 10 Identity & Access | sync query | `iam.CheckPermission`, `iam.GetActorContext`, `iam.GetReportingLine`, `iam.ListDeclaredConflicts` (`35` R-085, R-070) | Grants (client and field scope), external reviewer flag, reporting lines | Unavailable → assignment refused | — |
+| 16 Quality, 14 Staffing, 24 Support | sync query | `quality.ListRefereeRelationships`, `quality.ListOpenChallenges` (R-085), `staffing.GetStaffing`, `staffing.GetEndingNotice`, `support.GetContactOptions`, helper `app.is_advocate_for` (R-086) | Conflict facts, E-39 open items, Advocate card | Section-level degradation on E-39 ("unavailable since hh:mm") | — |
 | 17 Pay | sync query | `pay.GetPayOverview`, `pay.ListDisputesAndHolds`, `pay.ListPayDisputes` | Pay card, holds | E-41 pay card shows last known value with as-of; opening a review with holds refused if unavailable | — |
 | 20 Open Ledger | out (views) | reporting views §2.3 | Removals, appeals, outcomes | — | — |
-| PDF rendering (E-41, E-43 "Download PDF", exports) | out | `platform` document renderer | HTML → tagged PDF | Unavailable → "PDF is being prepared" with retry; HTML page is the canonical copy | Renderer not chosen in `02` (§11 Q-14) |
+| PDF rendering (E-41, E-43 "Download PDF", exports) | out | `PdfRenderer` port in 26: Cloudflare Browser Rendering from a Workflow step rendering our HTML templates; fallback `pdf-lib` for tabular documents; PDFs signed with `ArtifactSigner` (`35` R-152) | HTML → tagged PDF | Unavailable → "PDF is being prepared" with retry; HTML page is the canonical copy | Browser Rendering included time on Workers Paid **[verify]** (`02` §1) |
 
-`*` marks a query this module needs that `03_domain_model.md` does not list yet (§11 Q-11).
+The queries formerly marked as missing from `03_domain_model.md` are now on their owners' public surfaces (`35` R-085, R-070; §11 Q-11).
 
 ## 9. Page mapping
 
@@ -1640,12 +1677,12 @@ Storage policy (bucket `evidence`): read only through signed URLs issued by `Get
 
 | Case | Expected behaviour | Source (page or decision) |
 |---|---|---|
-| Practitioner chooses "Accept the finding" | Acceptance is recorded as a statement; a default review still decides; held pay is released at decision unless a 25 fraud-finding DR covers the lines. E-41's confirm-dialog copy ("held pay … is then not released") conflicts with C5 and must change (Q-2) | E-41, C5, D-05, D-26 |
+| Practitioner chooses "Accept the finding" | Acceptance is recorded as a statement; a default review still decides; accepting a finding never forfeits by itself: held pay is released at decision unless a 25 fraud-finding DR covers the lines and the appeal decision upholds it (17 guard `PAY.FORFEIT_APPEAL_PENDING`). E-41 copy: "Held pay is decided with the review; only a fraud finding can stop it being paid" (`35` R-107, R-097) | E-41, C5, D-05, D-26 |
 | Practitioner never responds | Default review at `respond_by_at`; decided by the promised date | E-41 "A decision will follow by …" |
 | Late request after the window | Accepted with a late reason; merged into the default review if one exists | E-41, E-42 "page never shuts the door" |
 | Late request after the decision | Only as a further review with new evidence | E-42, Q-3.8 |
 | New evidence added mid-review | Clock does not restart; extension only with the practitioner's agreement | A-24 |
-| Nobody eligible (tiny team, everyone excluded) | Escalate to appeals lead to bring an external reviewer; clock continues; breach is recorded and explained, never silenced; A-27 keeps C4 pre-live until two eligible humans exist | A-24, K4, D-73, OI-1 |
+| Nobody eligible (tiny team, everyone excluded) | Escalate to appeals lead to bring an external reviewer (contracted `appeals_reviewer`, `iam.staff_members.is_external = true`, `35` R-087); clock continues; breach is recorded and explained, never silenced; A-27 keeps C4 pre-live until two eligible humans exist | A-24, K4, D-73, OI-1 |
 | Reviewer becomes excluded after assignment (new relation or DR) | Reassigned; their draft is kept but labelled not used | Ops §0.5 |
 | One person holds T&S and appeals grants | Excluded per case by rule; never decides their own case | `01` §5.1, K4 |
 | Practitioner Advocate | Reads assigned practitioners' cases, may add information on their behalf (labelled), never decides (`practitioner_advocate_for_subject` exclusion) | D-49 |
@@ -1655,7 +1692,7 @@ Storage policy (bucket `evidence`): read only through signed URLs issued by `Get
 | Client demands a practitioner's removal | Not a restriction: `RESTRICT/*` has no client-request code; it is an ending (14, A-10) unless evidence of a rule breach exists | A-22 edge |
 | Harassment case | Reporter identity redacted automatically (`reporter_protection`) | A-22 edge |
 | Legal hold / law-enforcement limits | Citation hidden with `legal_restriction`; reviewer sees it and judges whether the redaction is justified | E-41 state, A-25 |
-| Fraud with a human finding | Account review names the finding (role, date) and evidence; review route still exists; on upheld, 17 may forfeit only the covered lines | E-41, C5, D-05 |
+| Fraud with a human finding | Account review names the finding (role, date) and evidence; review route still exists; on upheld or partly upheld, 17 may forfeit only the covered lines, two-person; standard of proof and approver roles are parameters `C5.fraud_standard_of_proof` and `C5.fraud_approver_roles` (Legal above a threshold, `ts_lead` below; D-05 owns the values, `35` R-108) | E-41, C5, D-05 |
 | Performance-based ending | 14 opens an account review through the kernel; the ending's reasons and review follow E-41/E-42; overturn orders `restore_engagement_access` and record correction | E-40, D-03 |
 | Second-level pay query | After 17 decides the dispute, the practitioner may appeal (`pay_dispute`), decided by the A-24 pool | D-39, E-32 |
 | Challenge outcome | Not appealable here unless it caused a restriction or ending (D-50) | D-50 |
@@ -1666,26 +1703,29 @@ Storage policy (bucket `evidence`): read only through signed URLs issued by `Get
 | DR insert at midnight UTC | Lands on the day of `clock_timestamp()` under the lock; a sealed day refuses and the command retries into the next day | §4.1 |
 | Chain verification mismatch | P1 incident; no row is "repaired"; finding recorded; Ledger audit informed | `01` §3.2 |
 | Sent email differs from the DR snapshot | Alert; never auto-resent; the in-app page (rendered from the same query) stays canonical | AP8, S-24 |
-| Restriction review date reached with no decision | Alert and A-01 C4 risk listing; no automatic lift at MVP (Q-4) | — |
+| Restriction review date reached with no decision | Alert and A-01 C4 risk listing; at `SLA-APPEAL` breach an interim restriction auto-lifts unless a `ts_lead` renews it once with a DR within one business day (`C4.interim_breach_action = auto_lift_unless_renewed`, `35` R-106) | — |
+| Restriction applied while briefs are in flight | The restriction's `in_flight_policy` applies (`finish_and_pay` or `return_and_pay`); all time is paid; Help, Contact, Pay, Standing and Data routes stay open (`35` R-110) | D-04, C1 |
+| Restriction lifted while the practitioner is reserving | 15 reads `GetActiveRestrictions` in the reservation transaction, so the lift is effective at commit with no relay delay (`35` R-096) | C4 |
+| Information request with no restriction (25) | `OpenAccountReview(kind = 'information_request')`; no restriction, no adverse finding; asking is not a restriction (`35` R-109) | C4, E-41 |
 | Mobile practitioner | E-41/E-42/E-43 work at 390 px and with JavaScript off (Server Actions forms, autosave enhancement only) | AP8 |
 
 ## 11. Open questions
 
 | # | Question | Refs (D-xx, page, C-xx) | Proposed answer | Blocks MVP? |
 |---|---|---|---|---|
-| Q-1 | Who decides an account review when the practitioner neither asks for a review nor accepts? | E-41, A-24, C4, D-39 | Default review by the A-24 pool at window close (this document); E-41 copy already promises a decision date | Yes |
-| Q-2 | E-41 says accepting a finding means held pay "is then not released"; C5 and D-26 allow forfeiture only after a human fraud finding | E-41, C5, D-05, D-26 | Acceptance never forfeits by itself; change E-41 copy to "held pay is decided with the review; only a fraud finding can stop it being paid" | Yes (copy) |
-| Q-3 | Permitted interim restriction scopes and when a practitioner is told an investigation exists | D-04, E-41 Q-3.6, A-21 | Parameter `C4.permitted_interim_scopes` = `engagement`, `new_briefs`, `referee`; `account` only as `final` or `protective`; an account review exists only from opening | Yes |
-| Q-4 | Should an interim restriction lift automatically if `SLA-APPEAL` is breached or its review date passes? | C4, A-24 | Recommend auto-lift of `interim` restrictions at breach unless a T&S lead renews it with a DR; decide with Legal | No (alert-only at MVP) |
-| Q-5 | Deciding-person naming on E-41/E-43 | D-40, Q-3.5 | Role + level always; name for non-T&S decisions; never for T&S | Yes |
+| Q-1 | Who decides an account review when the practitioner neither asks for a review nor accepts? | E-41, A-24, C4, D-39 | Default review by the A-24 pool at window close (this document); E-41 copy already promises a decision date Default adopted per `35` R-166 (D-39); `35` R-097 relies on it: silence at window close opens a default review, so every account review reaches an appeal decision. | Yes |
+| Q-2 | E-41 says accepting a finding means held pay "is then not released"; C5 and D-26 allow forfeiture only after a human fraud finding | E-41, C5, D-05, D-26 | Acceptance never forfeits by itself; change E-41 copy to "held pay is decided with the review; only a fraud finding can stop it being paid" **Resolved by `35` R-107:** accepting a finding never forfeits by itself; E-41 copy: "Held pay is decided with the review; only a fraud finding can stop it being paid" (§10.2). | Yes (copy) |
+| Q-3 | Permitted interim restriction scopes and when a practitioner is told an investigation exists | D-04, E-41 Q-3.6, A-21 | Parameter `C4.permitted_interim_scopes` = `engagement`, `new_briefs`, `referee`; `account` only as `final` or `protective`; an account review exists only from opening **Resolved by `35` R-108:** build defaults as parameters: `C4.permitted_interim_scopes = {engagement, new_briefs, referee}` (`account` only as `final` or `protective`); `C4.investigation_disclosure_mode` per case type (`at_proposal` for fraud, account sharing, impersonation; `at_opening` otherwise); D-04 owns the values. | Yes |
+| Q-4 | Should an interim restriction lift automatically if `SLA-APPEAL` is breached or its review date passes? | C4, A-24 | Recommend auto-lift of `interim` restrictions at breach unless a T&S lead renews it with a DR; decide with Legal **Resolved by `35` R-106:** `C4.interim_breach_action = auto_lift_unless_renewed` (a `ts_lead` may renew once with a DR within one business day of breach), signed in A-27; breaches recorded and counted either way (§3.2, §7). | No (alert-only at MVP) |
+| Q-5 | Deciding-person naming on E-41/E-43 | D-40, Q-3.5 | Role + level always; name for non-T&S decisions; never for T&S Default adopted per `35` R-166 (D-40). | Yes |
 | Q-6 | Number of review levels; any external route after level 2 | Q-3.8, D-50, A-25 | One independent review + one further review on new evidence (`C4.appeal_levels_max = 1` further); external ombuds later | No |
 | Q-7 | Optional call before decision | Q-3.7 | Capture `wants_call` at MVP; scheduling (Cal.com) in v1 for account-scope reviews | No |
 | Q-8 | Publish anonymised reasoning samples in the Ledger | Q-3.9, D-64 | v1, consent flag on `outcome_feedback`, redaction step in 20 | No |
 | Q-9 | Route and ref for appeals of decisions that have no account review | E-42, D-66 | `/standing/reviews/:id/appeal` accepts an account review ID or a DR typed ID; refs `RV-…-R1` | No |
-| Q-10 | `SLA-APPEAL` extension needs an "extend" clock operation | A-24, `00` §12.2 | Ask 26 for `ExtendClock`; until then pause with scheduled resume (each a DR) | No |
-| Q-11 | Sync queries not yet in `03`: `iam.GetReportingLine`, `iam.ListDeclaredConflicts`, `quality.ListRefereeRelationships`, `quality.ListOpenChallenges`, `support.is_advocate_for` | Ops §0.5, E-39 | Add to the owning modules' public surfaces | Yes (conflict checks) |
-| Q-12 | Retention for DR texts, evidence and case records; erasure timing after account deletion | D-08, C15 | Texts and evidence kept for the legal-defence period, then erased; DRs and Standing events kept pseudonymously | Yes |
-| Q-13 | Reporting line and supply of independent reviewers; minimum two eligible humans per two-person control | A-24, K4, D-73, OI-1 | External contracted reviewer before launch; A-27 gate | Yes |
-| Q-14 | PDF renderer for notices, outcomes and exports is not chosen in `02` | E-40, E-41, E-43, Ops §0.3 | Decide in `02` (shared with statements and Record PDFs) | No (HTML canonical) |
-| Q-15 | How much the S-28 emails say | D-10 | Reason category in email; full reasons in app; per-user opt-in to full text by email | Yes |
+| Q-10 | `SLA-APPEAL` extension needs an "extend" clock operation | A-24, `00` §12.2 | Ask 26 for `ExtendClock`; until then pause with scheduled resume (each a DR) **Resolved by `35` R-113:** kernel `platform.ExtendClock(clock_id, new_due_at, reason, dr_id)`; for appeals it requires the practitioner's agreement DR (§4.6). | No |
+| Q-11 | Sync queries not yet in `03`: `iam.GetReportingLine`, `iam.ListDeclaredConflicts`, `quality.ListRefereeRelationships`, `quality.ListOpenChallenges`, `support.is_advocate_for` | Ops §0.5, E-39 | Add to the owning modules' public surfaces **Resolved by `35` R-085, R-070:** the owners add `iam.GetReportingLine`, `iam.ListDeclaredConflicts`, `quality.ListRefereeRelationships`, `quality.ListOpenChallenges`; the Advocate check is helper `app.is_advocate_for(practitioner_id)` (R-086); 18 adds `GetConflictRules` and `GetConflictExclusions`. | Yes (conflict checks) |
+| Q-12 | Retention for DR texts, evidence and case records; erasure timing after account deletion | D-08, C15 | Texts and evidence kept for the legal-defence period, then erased; DRs and Standing events kept pseudonymously Default adopted per `35` R-166 (D-08); values ship as provisional policies (`35` R-132). | Yes |
+| Q-13 | Reporting line and supply of independent reviewers; minimum two eligible humans per two-person control | A-24, K4, D-73, OI-1 | External contracted reviewer before launch; A-27 gate **Resolved by `35` R-087:** external contracted `appeals_reviewer` with `is_external = true`; A-27 keeps C4 `not_claimable` until two eligible humans exist; D-73 owns which commitments go live. | Yes |
+| Q-14 | PDF renderer for notices, outcomes and exports is not chosen in `02` | E-40, E-41, E-43, Ops §0.3 | Decide in `02` (shared with statements and Record PDFs) **Resolved by `35` R-152:** `PdfRenderer` port in 26 (Cloudflare Browser Rendering; fallback `pdf-lib`); HTML stays canonical (§8). | No (HTML canonical) |
+| Q-15 | How much the S-28 emails say | D-10 | Reason category in email; full reasons in app; per-user opt-in to full text by email Default adopted per `35` R-166 (D-10). | Yes |
 | Q-16 | Machine-assisted translation of notices | E-41 a11y, D-58 | English only at v1; human-reviewed C4/C5 templates before any locale | No |

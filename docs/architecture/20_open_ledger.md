@@ -1,11 +1,11 @@
 # 20 · Open Ledger
 
-*Module 20 · Code LED · Schema `ledger` · Owner: Data (role `data_owner`), with Legal and Finance sign-off · Status: draft · Date: 8 October 2026*
+*Module 20 · Code LED · Schema `ledger` · Owner: Data (role `data_owner`), with Legal and Finance sign-off · Status: baseline v1, integration round 1 applied (`35_integration_resolutions.md`) · Date: 8 October 2026*
 
 | | |
 |---|---|
 | Depends on (upstream) | Every module's **reporting views** (PL): 11 Profile, 12 Vetting, 13 Labs, 14 Staffing, 15 Work, 16 Quality, 17 Pay, 18 Standing, 19 Record, 21 Delivery, 24 Support; 26 Platform (SK: SLA clock history, files, audit, job runs, config parameters); 18 Standing (OHS: `RecordDecision` kernel command); 25 Ops (OHS: `GetCommitmentParameter`, `GetCommitmentStatus`); 10 IAM (OHS: actor, permissions) |
-| Depended on by (downstream) | 23 Content (OHS: `GetLedgerFigure`, consumes `ledger.quarter.published`); 25 Ops (consumes `ledger.metric_computation.completed` for commitment health); 22 Communications (consumes publication and restatement events); every page that renders a Ledger figure (OHS) |
+| Depended on by (downstream) | 23 Content (OHS: `GetLedgerFigure`, consumes `ledger.quarter.published`); 25 Ops (consumes `ledger.metric_computation.completed` for commitment health); 22 Communications (only through notification types whose `trigger_events` include publication events, `35` R-034); every page that renders a Ledger figure (OHS) |
 | Commitments enforced | C6 (freeze cannot omit a metric; snapshot hash binds the publication; restatements never edit); C15 (small-n and dominance suppression before any figure leaves the module); C20 (no per-person figure in any lab-facing output). Measures, but does not enforce, C1, C2, C3, C4, C5, C7, C8, C10, C13, C16, C17 |
 | Blueprint pages | Primary: M-20, M-21, L-18, A-26 · Contributes: M-01, M-02, M-03, M-07, M-10, M-37, E-05, E-11, E-19, E-39, E-53, L-01, L-04, L-11, L-15, A-01, A-27, footer Ledger strip on every M-page |
 | Decisions referenced | D-07, D-19, D-28, D-32, D-41, D-64, D-73, D-74; open questions Q-2 (03), OI-6 (01); constraint K4 (01) |
@@ -18,7 +18,7 @@ It does not own the facts it measures. Pay lines belong to 17, appeals to 18, ag
 
 ### 1.1 Responsibilities
 - Metric registry: `LG-*` keys (canonical, Q-2), plain definitions, numerator and denominator, inclusion and exclusion rules, unit, privacy unit, targets, audiences, owner, consumers.
-- Methodology versioning: per-metric definition versions with change notes, plus a module-wide method document version (sources, inclusion rules, suppression rules, κ method, audit plan) referenced by every publication.
+- Methodology versioning: per-metric definition versions with change notes, plus a module-wide method document version (sources, inclusion rules, suppression rules, agreement method (α under `AGR-1`, R-013), audit plan) referenced by every publication.
 - Computation: hash-checked, set-based SQL functions run as of a fixed instant, with data-quality checks per run; live (hourly), weekly checkpoints, project (daily), freeze and restatement runs.
 - Disclosure control: k-thresholds per audience and privacy unit, complementary suppression in breakdowns and nested periods, dominance suppression on money sums, one-dimensional breakdowns only.
 - Quarterly freeze with checklist, three sign-offs and snapshot hashes; publication (M-20 page data, CSV, method PDF, static snapshot fallback); restatements with two-person approval.
@@ -197,20 +197,21 @@ erDiagram
     uuid project_id FK
     char sha256
     text signature
+    text signing_key_ref FK
   }
 ```
 
-**Additions to `03` §3.11.** `03` lists eight entities. This document keeps all eight unchanged in name and adds seven supporting tables that the eight need to be implementable: `method_versions` (methodology versioning), `data_quality_results` (the per-run checks `03` attaches to computations), `freeze_signoffs` and `shortfall_notes` (the freeze checklist), `publication_artifacts` and `published_figures` (immutable public output), `audience_figures` (suppressed projections for lab and live public audiences) and `project_ledger_exports` (L-18 signed exports). They are proposed for `03` §3.11 in Q-20.1.
+**Additions to `03` §3.11.** `03` lists eight entities. This document keeps all eight unchanged in name and adds seven supporting tables that the eight need to be implementable: `method_versions` (methodology versioning), `data_quality_results` (the per-run checks `03` attaches to computations), `freeze_signoffs` and `shortfall_notes` (the freeze checklist), `publication_artifacts` and `published_figures` (immutable public output), `audience_figures` (suppressed projections for lab and live public audiences) and `project_ledger_exports` (L-18 signed exports). They are proposed for `03` §3.11 in Q-20.1; `03` §3.11 was regenerated from this document by `35` R-024.
 
 ### 2.2 Tables
 
-Typed ID prefixes registered by this module (to add to `00` §3.2): `mdf` metric definition, `mdv` metric definition version, `mth` method version, `mcm` metric computation, `mvl` metric value, `qfz` quarter freeze, `pub` publication, `rst` restatement, `ple` project ledger export.
+Typed ID prefixes registered by this module (to add to `00` §3.2): `mdf` metric definition, `mdv` metric definition version, `mth` method version, `mcm` metric computation, `mvl` metric value, `qfz` quarter freeze, `pub` publication, `rsm` restatement (declared `rst`, which 18's restriction holds; renamed at registration per `35` R-018), `ple` project ledger export.
 
 Enum glossary used by several tables:
 
 | Enum | Values |
 |---|---|
-| `scope_type` | `network`, `field`, `country_group`, `level`, `engagement_length_band`, `panel`, `project`, `lab` (adds `engagement_length_band` for M-20's "By engagement length" tab and `panel` for LG-WAIT to the `03` list) |
+| `scope_type` | `network`, `field`, `region_group` (UI label "Region group"; from `platform.countries.region_group`, per `35` R-004), `level`, `engagement_length_band`, `panel`, `project`, `lab` (adds `engagement_length_band` for M-20's "By engagement length" tab and `panel` for LG-WAIT to the `03` list) |
 | `period_type` | `rolling_30d`, `week`, `month`, `quarter`, `project_to_date` |
 | `value_kind` | `count`, `ratio_bps`, `money_minor`, `money_minor_per_hour`, `seconds`, `days`, `coefficient` |
 | `privacy_unit` | `practitioner`, `case`, `project`, `pay_run`, `item`, `batch`, `engagement` |
@@ -360,18 +361,18 @@ Raw computed values, one row per (computation, scope, component). Class: append-
 | metric_definition_id | uuid | no | FK | denormalised for reads |
 | definition_version_id | uuid | no | FK | |
 | scope_type | text | no | scope_type enum | |
-| scope_key | text | no | `network` → `'all'`; `field` → field typed ID; `country_group` → code; `level` → level code; `panel` → panel typed ID; `project` → project typed ID | |
+| scope_key | text | no | `network` → `'all'`; `field` → field typed ID; `region_group` → code; `level` → level code; `panel` → panel typed ID; `project` → project typed ID | |
 | lab_org_id | uuid | yes | required when `scope_type in ('project','lab')` (check) | `tenant:confidential` |
 | project_id | uuid | yes | required when `scope_type = 'project'` | |
 | period_type, period_start, period_end, as_of | — | no | copied from the computation | |
 | component | text | no | must exist in the version's `components` | `value` for single-component metrics |
 | value_kind | text | no | value_kind enum | |
 | value_int | bigint | yes | exactly one of `value_int`, `value_dec` non-null unless `not_applicable` | counts, bps, minor units, seconds |
-| value_dec | numeric(18,6) | yes | | κ, ratios of times, fractional days |
+| value_dec | numeric(18,6) | yes | | agreement coefficients, ratios of times, fractional days |
 | currency | char(3) | yes | required for money kinds; `~ '^[A-Z]{3}$'` | always `ledger.reporting_currency` at v1 |
 | ci_low_dec, ci_high_dec | numeric(18,6) | yes | | 95% CI where the method defines one |
 | n | int | no | `>= 0` | count of `privacy_unit` behind the value |
-| n_secondary | int | yes | | e.g. raters for κ, lines for LG-LATE-COMP |
+| n_secondary | int | yes | | e.g. raters for an agreement coefficient, lines for LG-LATE-COMP |
 | max_contributor_share_bps | int | yes | 0–10000 | for dominance checks on sums |
 | distinct_contributors | int | no | `>= 0` | distinct practitioners behind the cell (equals `n` when `privacy_unit = 'practitioner'`) |
 | max_single_tenant_n | int | yes | `<= n` | largest single-tenant share of `n`, for the cross-audience differencing rule (§4.3 rule 7) |
@@ -496,6 +497,7 @@ Files rendered for a publication revision. Class: append-only ledger. Scope: pub
 | publication_id | uuid | no | FK | |
 | revision_no | int | no | | |
 | kind | text | no | check in (`csv`, `method_pdf`, `snapshot_json`, `signature`) | |
+| signing_key_ref | text | yes | FK `platform.signing_keys(key_ref)`; not null when `kind = 'signature'` | Per `35` R-079 |
 | file_id | uuid | no | FK `platform.files(id)` | public assets go to R2 `public/ledger/<quarter>/r<rev>/…` |
 | sha256 | char(64) | no | | |
 | recorded_at, recorded_by | — | no | | |
@@ -577,7 +579,7 @@ Signed exports of a project Ledger (L-18 primary action). Class: append-only led
 | file_id | uuid | no | FK `platform.files(id)`; path `t/<lab_org_id>/ledger/project_ledger_exports/<id>/…` | |
 | sha256 | char(64) | no | | |
 | signature | text | no | base64 Ed25519 over `sha256` | verifiable with the key published on L-20 |
-| signing_key_id | text | no | | |
+| signing_key_ref | text | no | FK `platform.signing_keys(key_ref)` (kernel table, allowed by `35` R-021, R-079) | Key used; replaces the free-text `signing_key_id` |
 | requested_by | uuid | no | FK `iam.users` | |
 | recorded_at, recorded_by | — | no | | |
 
@@ -589,10 +591,10 @@ The blueprint list (M §0.6) is canonical for keys. Each row becomes a `metric_d
 
 | Key | Metric | Components (value kind) | Numerator / rule | Denominator / population | Privacy unit · Pub k | Scopes | Target | Proves |
 |---|---|---|---|---|---|---|---|---|
-| LG-ACTIVE | Practitioners paid in the last 30 days | `value` (count) | Distinct practitioners with ≥ 1 pay line `paid` in (`period_end` − 29 d, `period_end`] | — | practitioner · 30 | network, field, country_group, level | none | C6 |
-| LG-OFFERED | Share of available panel members offered work | `value` (ratio_bps) | Members with ≥ 1 offer sent or ≥ 1 brief reserved in the week | Practitioners with an `admitted` panel membership during the week who had not paused looking for work (see Q-20.4) | practitioner · 30 | network, field, country_group | none | C6, C7 |
+| LG-ACTIVE | Practitioners paid in the last 30 days | `value` (count) | Distinct practitioners with ≥ 1 pay line `paid` in (`period_end` − 29 d, `period_end`] | — | practitioner · 30 | network, field, region_group, level | none | C6 |
+| LG-OFFERED | Share of available panel members offered work | `value` (ratio_bps) | Members with ≥ 1 offer sent or ≥ 1 brief reserved in the week | Practitioners with an `admitted` panel membership during the week who had not paused looking for work (see Q-20.4) | practitioner · 30 | network, field, region_group | none | C6, C7 |
 | LG-HRS-MED | Median paid hours per active practitioner per week | `value` (seconds) | Median over practitioner-weeks of paid seconds | Practitioner-weeks with > 0 paid seconds | practitioner · 30 | network, field, level | none | C6 |
-| LG-PAY-MED | Median realised hourly pay, including all required time | `value` (money_minor_per_hour) | Per practitioner: Σ amount of work-time and per-unit lines incl. qualification, training, calibration and Referee review lines, excluding wind-down, referral, late credit and adjustments; converted at each run's locked FX | ÷ Σ paid seconds of the same lines (unpaid required time counts in the denominator); median across practitioners with ≥ `ledger.pay_med_min_paid_seconds` | practitioner · 30 | network, field, country_group, level, engagement_length_band | none | C6, C1, C17 |
+| LG-PAY-MED | Median realised hourly pay, including all required time | `value` (money_minor_per_hour) | Per practitioner: Σ amount of work-time and per-unit lines incl. qualification, training, calibration and Referee review lines, excluding wind-down, referral, late credit and adjustments; converted at each run's locked FX | ÷ Σ paid seconds of the same lines (unpaid required time counts in the denominator); median across practitioners with ≥ `ledger.pay_med_min_paid_seconds` | practitioner · 30 | network, field, region_group, level, engagement_length_band | none | C6, C1, C17 |
 | LG-PAY-RANGE | Interquartile range of realised hourly pay | `p25`, `p75` (money_minor_per_hour) | As LG-PAY-MED, 25th and 75th percentiles | As LG-PAY-MED | practitioner · 30 | field | none | C6, C17 |
 | LG-TTFE | Median days from application to first paid engagement | `value` (days) | Days from `vetting.application.started` to the first `paid` pay line on a placement | Practitioners whose first paid placement line was paid in the period | practitioner · 30 | network, field | none | C6, C7 |
 | LG-WAIT | Expected wait to first brief, per panel | `value` (days) | Published expected wait (14) | — (forecast) | — · n/a | panel | none | C7 |
@@ -604,28 +606,32 @@ The blueprint list (M §0.6) is canonical for keys. Each row becomes a `metric_d
 | LG-REMOVALS | Account restrictions | `count` (count), `rate_per_1000` (coefficient) | Restrictions imposed in the period, by scope and interim/final | ÷ LG-ACTIVE at period end × 1000 | practitioner · 30 | network | none | C4 |
 | LG-APPEALS | Reviews requested, decided within SLA, reversed | `requested` (count), `decided_in_sla` (ratio_bps), `reversed` (ratio_bps) | Appeals submitted; decided before `SLA-APPEAL` due without breach; outcome `overturned` or `partly_upheld` | Appeals decided in the period (for the two shares) | case · 30 | network | `decided_in_sla` ≥ `C4.appeal_sla_target_bps` | C4 |
 | LG-RATE-CHG | Mid-engagement rate reductions | `value` (count) | Locked-rate decreases recorded on placements | — | engagement · 1 | network | = 0 | C3 |
-| LG-IAA | Project-level inter-rater agreement vs expert ceiling | `median_kappa`, `median_ceiling` (coefficient) | Median across projects of the latest project-scope agreement snapshot in the period | Projects in production with a snapshot | project · `C6.public_min_projects` | network, field | none | C16 |
+| LG-IAA | Project-level inter-rater agreement vs expert ceiling, labelled "agreement coefficient (α)" under method `AGR-1` (κ only where Cohen's or Fleiss' κ is the statistic computed; a method change is a new method version, never a relabel; per `35` R-013) | `median_coefficient`, `median_ceiling` (coefficient) | Median across projects of the latest project-scope agreement snapshot in the period | Projects in production with a snapshot | project · `C6.public_min_projects` | network, field | none | C16 |
 | LG-GOLD | Reference-verdict accuracy, median by project | `value` (ratio_bps) | Median across projects of reference accuracy | Projects with a published gold set | project · `C6.public_min_projects` | network, field | none | C16 |
 | LG-REF-REV | Referee review challenge and reversal rates | `challenged` (ratio_bps), `reversed` (ratio_bps) | Reviews challenged ÷ reviews decided; challenge decisions `revised` or `overturned` ÷ challenges decided | As stated | case · 30 | network, field | none | C10 |
 | LG-SECTOR | Engagements with client sector disclosed at start | `value` (ratio_bps) | Engagements opened with a sector label | Engagements opened in the period | engagement · 1 | network | ≥ 10000 | C13 |
 | LG-CRED-VER | Listed credentials verified against a primary record | `value` (ratio_bps) | Credentials `verified` by `registry_api`, `registry_manual` or `issuer_email` | Credentials displayed on profiles or lab views at period end | practitioner · 30 | network, field | none | C16 |
 
-Proposed additions (needed by A-01, L-01, L-18, E-53; not in M §0.6; Q-20.2):
+Registered additions (needed by A-01, L-01, L-18, E-53, A-26; not in M §0.6). **Registered by `35` R-016** (Q-20.2): `LG-*` is the only ID scheme and A-26's `LED-*` examples map 1:1 to these keys. `LG-APP-SLA`, `LG-CHAL-SLA` and `LG-HOLD-AGED` ship at MVP as `live_internal` for A-01 tiles; the rest follow their owners' milestones. The last four rows are 34's keys (`34` §8.3, §8.4):
 
 | Key | Metric | Components | Rule | Privacy unit · k | Audiences | Proves |
 |---|---|---|---|---|---|---|
 | LG-APP-SLA | Applications decided within SLA | `value` (ratio_bps) | Applications decided before `SLA-APP-DECIDE` due without breach ÷ decided | case · 30 | staff, public_quarterly | C8 |
 | LG-CHAL-SLA | Challenges decided within SLA | `value` (ratio_bps) | As above with `SLA-CHALLENGE` | case · 30 | staff, public_quarterly | C10 |
 | LG-HOLD-AGED | Holds older than their review SLA | `value` (count) | Open holds whose `SLA-HOLD-REVIEW` is breached at as-of | case · 1 (staff only) | staff | C5 |
-| LG-RULE-GRACE | Standard changes with full notice and grace | `value` (ratio_bps), `safety_changes` (count) | Releases effective with grace ≥ minimum ÷ releases effective | engagement · 1 | staff, lab_project, public_quarterly | C3 |
+| LG-RULE-GRACE | Standard changes with full notice and grace | `value` (ratio_bps), `urgent_releases` (count) | Share of releases with at least the minimum grace (releases effective with grace ≥ minimum ÷ releases effective); count of urgent releases. E-24 copy cites this metric for Rule Lock (per `35` R-029) | engagement · 1 | staff, lab_project, public_quarterly | C3 |
 | LG-DLV-ONTIME | On-time delivery rate | `value` (ratio_bps) | Batches `delivered` by the scheduled date (21) ÷ batches due | batch · 1 | lab_project, staff | C6 |
 | LG-DLV-REWORK | Rework at our cost | `value` (ratio_bps) | Batches with rework requested ÷ batches delivered | batch · 1 | lab_project, staff | C16 |
-| LG-PAY-SHARE | Practitioner pay share of project spend | `value` (ratio_bps) | Practitioner pay lines on the project ÷ invoiced amount (13) | project · 1 | lab_project (value or band per D-32), staff | C17 |
+| LG-PAY-SHARE | Practitioner pay share of project spend | `value` (ratio_bps) | Practitioner pay lines on the project ÷ invoiced amount (13) | project · 1 | staff (internal, per `35` R-029); lab_project value or band only once D-32 decides | C17 |
 | LG-ITEMS-ACC | Items accepted | `value` (count) | Items in accepted batches | item · 1 | lab_project, staff | — |
-| LG-SUPPORT-SLA | First human reply within SLA | `value` (ratio_bps) | Tickets with a human reply before `SLA-SUPPORT-HUMAN` due ÷ tickets | case · 30 | public_live, staff | C21 |
+| LG-SUPPORT-SLA | First human reply within SLA | `value` (ratio_bps) | Tickets with a human reply before `SLA-SUPPORT-HUMAN` due ÷ tickets | case · 30 | public_live, staff | — (no commitment tag: the support SLA has no C-ID, Ops §0.4; per `35` R-017). The contrast line "a human answers when you write in" is a `copy_gate` that goes live only when A-27 signs the `SLA-SUPPORT-HUMAN` target and this metric is `live_internal` |
 | LG-TTFD | Time to first delivery | `median`, `p25`, `p75` (days) | Days from SOW signature to first `delivered` batch | project · `C6.public_min_projects` | public_live (L-01 empty state, after 10 completed projects), staff | — |
+| LG-DELETE-ONTIME | Deletions on time | `value` (ratio_bps), `oldest_overdue` (days) | Share of due retention candidates deleted within `platform.retention_max_lag_days`; age of the oldest overdue candidate (`platform.rv_deletion_receipts`) | case · 1 (staff only) | staff (public from v1 per `34` Q-34-7) | C15 |
+| LG-EXPORT-ONTIME | Data exports on time | `value` (ratio_bps) | E-49 exports ready by `due_at` ÷ exports due (`iam.rv_data_export_requests`) | case · 30 | staff (public from v1 per `34` Q-34-7) | C15 |
+| LG-PRESS-FORWARDED | Press requests forwarded in time | `value` (ratio_bps) | Press requests forwarded to opted-in practitioners within the stated time ÷ requests received (`content.rv_press_requests`) | case · 1 (staff only) | staff | C21 (the C21 metric, per `35` R-017) |
+| LG-LEVELS | Practitioners per level | `count` per level (count) | Practitioners holding each level at period end (headline level, `record.rv_levels`) | practitioner · 30 | staff, public_quarterly (M-08 counts) | C18 |
 
-Project Ledger (L-18) renders, for `scope_type = 'project'`: LG-HRS-MED, LG-PAY-SHARE, LG-PAY-MED, LG-NOTICE, LG-RATE-CHG, LG-RULE-GRACE, LG-REMOVALS (`count` only), LG-APPEALS, LG-ONTIME (as the practitioner-weighted variant over this project's practitioners, Q-20.5), LG-DLV-ONTIME, LG-DLV-REWORK, and the quality figures (agreement vs ceiling, reference accuracy, reversal rate) read from 16's project snapshots through the same contract.
+Project Ledger (L-18) renders, for `scope_type = 'project'`: LG-HRS-MED, LG-PAY-SHARE (internal at MVP; shown to the lab only once D-32 decides value or band, `35` R-029), LG-PAY-MED, LG-NOTICE, LG-RATE-CHG, LG-RULE-GRACE, LG-REMOVALS (`count` only), LG-APPEALS, LG-ONTIME (as the practitioner-weighted variant over this project's practitioners, Q-20.5), LG-DLV-ONTIME, LG-DLV-REWORK, and the quality figures (agreement vs ceiling, reference accuracy, reversal rate) read from 16's project snapshots through the same contract.
 
 ### 2.4 Parameters
 
@@ -634,7 +640,7 @@ All N values are versioned parameters (`00` §12.3). C6-prefixed values live in 
 | Parameter | Proposed value | Used by |
 |---|---|---|
 | `C6.public_min_n` | 30 | k for person-based privacy units (`practitioner`, `case`) in public audiences (M-20 §7) |
-| `C6.public_min_projects` | 3 | k for `project` privacy unit in public audiences, so one client's κ can never be read off the network median |
+| `C6.public_min_projects` | 3 | k for `project` privacy unit in public audiences, so one client's agreement coefficient can never be read off the network median |
 | `ledger.project_min_n` | 5 | k for person-based units in lab audiences (L-18, `00` §4) |
 | `ledger.nonperson_min_n` | 1 | k for `pay_run`, `item`, `batch`, `engagement` units (n still shown) |
 | `ledger.dominance_max_share_bps` | 5000 | money sums suppressed when one practitioner contributes more than this share |
@@ -754,7 +760,7 @@ stateDiagram-v2
 | in_review | computing | `RecomputeFreeze` | data_owner; reason | New `as_of`; previous sign-offs no longer count (bound to the old run) |
 | in_review | frozen | `FreezeQuarter` | All five checklist booleans true; approved sign-offs for `data`, `legal`, `finance` on `current_run_id` by three distinct users, none excluded by conflict rules; no `rejected` sign-off on the current run | `snapshot_sha256`, `public_snapshot_sha256` computed; DR `LEDGER/freeze` with both hashes in the reasoning (anchored by 18's daily chain, `02` row 31); `publications` row created in `preparing`; `ledger.quarter.frozen` |
 
-A freeze past `due_on` is not a state: it is a breach visible on A-01 and A-27 (Q-20.3 proposes an SLA clock).
+A freeze past `due_on` is not a state: it is a breach visible on A-01 and A-27 (`SLA-LEDGER-PUBLISH`, seeded by 26 for v1 per `35` R-136, Q-20.3).
 
 ### 3.6 Publication (`publications.status`)
 
@@ -910,7 +916,7 @@ Rules (all pure functions with property-based tests):
 1. **k by audience and privacy unit.** Public: `C6.public_min_n` for `practitioner` and `case`, `C6.public_min_projects` for `project`, `ledger.nonperson_min_n` otherwise. Lab: `ledger.project_min_n` for person units, 1 otherwise. Staff: no suppression (staff already hold the underlying data under their grants), but the staff UI still flags small n.
 2. **n counts distinct contributors**, never events: 40 appeals by 12 practitioners is n = 40 cases for `case` units, but a breakdown cell whose cases come from fewer than k distinct practitioners is also suppressed (`distinct_contributors` returned by the inputs function) so one person's many cases cannot form a cell.
 3. **Dominance** (money sums only, `dominance_applies`): suppress when `max_contributor_share_bps > ledger.dominance_max_share_bps`.
-4. **One-dimensional breakdowns only.** Versions may list several scopes, but never a cross-tab (field × country group). This keeps the number of cells, and the differencing surface, small. A cross-tab needs a new version and Legal approval (Q-20.7).
+4. **One-dimensional breakdowns only.** Versions may list several scopes, but never a cross-tab (field × region group). This keeps the number of cells, and the differencing surface, small. A cross-tab needs a new version and Legal approval (Q-20.7).
 5. **Complementary suppression in a breakdown.** For additive components (counts, sums), if a breakdown has exactly one suppressed cell and the network total is published, the next-smallest cell is also suppressed (its n may be large; the reason is `complementary`). Medians, shares and coefficients are not additive and skip this rule.
 6. **Nested periods** (lab audience: month, quarter, project-to-date). For additive components, if a published parent minus the sum of its published children (or a published sibling period) leaves a remainder with 1 ≤ n < k, the parent is suppressed for that component.
 7. **Cross-audience differencing.** Public figures are network-wide; lab figures are one tenant's project. For additive components, a lab can subtract its own project count or sum from the public cell and learn the remainder for everyone else. The public cell is therefore suppressed (`complementary`) when `n − max_single_tenant_n` lies between 1 and `C6.public_min_n − 1`, using `max_single_tenant_n` returned by the inputs function. A remainder of 0 (one tenant only) reveals nothing new to that tenant and is allowed; medians and shares are not differenced this way **[assumption: simple and testable; Data to confirm]**.
@@ -1134,7 +1140,7 @@ The PDF and CSV carry the period, as-of, definitions (version numbers), the reco
 | `ledger.Restate` | legal_approver | restatementId | ≠ proposer; recomputation succeeded | `approved`; new published rows; **DR** `LEDGER/restate`; `ledger.metric.restated` | `LEDGER.SAME_APPROVER` | state check | A-26, M-20, M-21 |
 | `ledger.RejectRestatement` | legal_approver | restatementId, reason | `proposed` | `rejected` | — | state check | A-26 |
 | `ledger.ExportProjectLedger` | lab_admin, lab_project_manager, lab_researcher, lab_auditor | projectId, period, format | `project_ledger:export` | `project_ledger_exports` row; file; audit (L-19) | `LEDGER.EXPORT_RATE_LIMITED` | idempotency key | L-18 |
-| `ledger.SyncMetricConsumers` | system (deploy) | manifest | Every key in manifest registered | Rebuild `metric_consumers` | `LEDGER.UNKNOWN_KEY` (fails deploy) | release SHA | — |
+| `ledger.SyncMetricConsumers` | system (deploy) | manifest | Every key in manifest registered | Rebuild `metric_consumers` | `LEDGER.UNKNOWN_KEY` (fails `platform.release_preflight` before the traffic switch, R-143) | release SHA | — |
 
 DR reason-code family `LEDGER` (`LEDGER/definition`, `LEDGER/method`, `LEDGER/publish-metric`, `LEDGER/retire`, `LEDGER/freeze`, `LEDGER/publish`, `LEDGER/restate`) must be added to `standing.reason_codes` (18). These DRs have no `subject_practitioner_id`; their subject is the metric or quarter.
 
@@ -1157,20 +1163,21 @@ DR reason-code family `LEDGER` (`LEDGER/definition`, `LEDGER/method`, `LEDGER/pu
 
 | Event | Version | Emitted when | Payload (key fields) | Consumers |
 |---|---|---|---|---|
-| `ledger.metric_computation.completed` | 1 | each computation inserted | `computation_id`, `metric_key`, `definition_version_id`, `kind`, `status`, `period`, `as_of` | 25 (commitment health, A-27 claimability evidence); 26 job monitoring; batch-coalesced per run (one event per run with a list) to save queue operations |
-| `ledger.metric_definition.revised` | 1 | version approved or activated, metric published or retired, method version published | `metric_key?`, `definition_version_id?`, `method_version_id?`, `change` (`approved`, `activated`, `published`, `retired`, `method_published`) | 23 (revalidate M-21 and consumer pages), 25 (A-27 metric link) |
-| `ledger.quarter.frozen` | 1 | `FreezeQuarter` | `quarter_freeze_id`, `quarter`, `snapshot_sha256`, `public_snapshot_sha256`, `decision_record_id` | 20 itself (render Workflow), 25 (C6 enforcement result), 22 (internal notice to Comms) |
-| `ledger.quarter.published` | 1 | `PublishQuarter` | `publication_id`, `quarter`, `revision_no`, `published_at` | 23 (revalidate), 22 (subscriber email, lab quarterly email linking L-18), 25 (C6 evidence) |
-| `ledger.metric.restated` | 1 | restatement approved and published | `restatement_id`, `metric_key`, `quarter`, `revision_no`, `cause` | 23, 22 (notify subscribers when a headline figure changes), 25 |
+| `ledger.metric_computation.completed` | 1 | each computation inserted | `computation_id`, `metric_key`, `definition_version_id`, `kind`, `status`, `period`, `as_of` | 25 (commitment health, A-27 claimability evidence); batch-coalesced per run (one event per run with a list) to save queue operations. 26 struck (job health is read from `platform.job_runs`; `35` R-032, R-035) |
+| `ledger.metric_definition.revised` | 1 | version approved or activated, metric published or retired, method version published | `metric_key?`, `definition_version_id?`, `method_version_id?`, `change` (`approved`, `activated`, `published`, `retired`, `method_published`) | a/a only: 23 and 25 read definitions through `GetLedgerFigure` and queries; both struck from this column (no §5.4 handler; `35` R-032, R-035) |
+| `ledger.quarter.frozen` | 1 | `FreezeQuarter` | `quarter_freeze_id`, `quarter`, `snapshot_sha256`, `public_snapshot_sha256`, `decision_record_id` | own (render Workflow). 25 and 22 struck (no §5.4 handler; C6 evidence is read through queries, `35` R-032, R-035) |
+| `ledger.quarter.published` | 1 | `PublishQuarter` | `publication_id`, `quarter`, `revision_no`, `published_at` | 23 (revalidate). 22 is a consumer only through a notification type whose `trigger_events` include this event (the M-20 "first edition by email" topic subscription, `35` R-034, R-161); 25 struck (`35` R-035) |
+| `ledger.metric.restated` | 1 | restatement approved and published | `restatement_id`, `metric_key`, `quarter`, `revision_no`, `cause` | 23, own (re-render). 22 only through a notification type as above; 25 struck (`35` R-032, R-035) |
 
 ### 5.4 Events consumed
 
-None as domain triggers: the Ledger is pull-based over reporting views on a schedule, which keeps it decoupled from every producer's event schema and makes a re-run reproducible. Two operational inputs are read, not consumed: SLA clock history (26 reporting view) and commitment parameters/status (25 queries). Its own `ledger.quarter.frozen` starts the render Workflow (self-subscription through the outbox, so rendering happens after commit).
+None as domain triggers (**20 never subscribes**, `35` R-033, ADR-0022): the Ledger is pull-based over reporting views on a schedule; producers write "(20) reporting view `rv_…`" in their consumer columns instead of naming 20, which keeps it decoupled from every producer's event schema and makes a re-run reproducible. Two operational inputs are read, not consumed: SLA clock history (26 reporting view) and commitment parameters/status (25 queries). Its own `ledger.quarter.frozen` starts the render Workflow (self-subscription through the outbox, so rendering happens after commit).
 
 | Event | Producer | Handler | Effect | Failure handling |
 |---|---|---|---|---|
 | `ledger.quarter.frozen` | 20 | `renderPublication` | Starts Workflow `ledger.render_publication` | Workflow retries; publication stays `preparing`; alert after 3 failures |
 | `ledger.metric.restated` | 20 | `renderRestatement` | Re-renders artefacts | same |
+| `platform.signing_key.compromised` | 26 | `resignPublicationArtifacts` | Filter `purpose = artifact`: re-sign current publication artefacts and project Ledger exports with the new active key (`35` R-079). This is the only non-`ledger.*` subscription, kept because R-079 requires 20 to re-sign; the tension with R-033 is logged in `_integration_notes.md` | Retry; P1 alert until complete |
 
 ---
 
@@ -1258,16 +1265,16 @@ create trigger published_figures__append_only
 | `ledger.checkpoint_weekly` | `40 2 * * 1` (Mondays) | (`version`, ISO week) | `checkpoint` computations for the previous ISO week (A-01 sparklines, M-20 history between quarters) | retry next hour until success that day |
 | `ledger.open_quarter` | `5 0 1 1,4,7,10 *` | quarter | `OpenQuarter` | alert on failure |
 | `ledger.start_freeze` | `15 4 * * *` (daily check) | quarter | `StartFreezeComputation` when `today >= settle_on` and status `open` | alert |
-| `ledger.freeze_quarter` | Workflow, started by `StartFreezeComputation` / `RecomputeFreeze` | (`freeze`, run) | Steps per metric version × scope; then `CompleteFreezeComputation` | per-step retries (5, exponential); persistent failure leaves checklist false |
+| `ledger.freeze_quarter` | Workflow `FreezeQuarterWorkflow` (PascalCase of the job name; ADR-0003's `LedgerFreezeWorkflow` is retired, `35` R-134), started by `StartFreezeComputation` / `RecomputeFreeze` | (`freeze`, run) | Steps per metric version × scope; then `CompleteFreezeComputation` | per-step retries (5, exponential); persistent failure leaves checklist false |
 | `ledger.freeze_reminders` | `0 13 * * 1-5` | (freeze, date) | Notifies sign-off owners and A-01 when `due_on` is within `ledger.signoff_reminder_business_days` or passed | — |
-| `ledger.render_publication` | Workflow on `ledger.quarter.frozen` / `ledger.metric.restated` | (publication, revision) | Builds published figures, CSV, JSON snapshot, PDF, signature; `MarkPublicationReady` / `MarkRestatementPublished` | retries; hash mismatch → stop and alert |
+| `ledger.render_publication` | Workflow `RenderPublicationWorkflow` (R-134) on `ledger.quarter.frozen` / `ledger.metric.restated` | (publication, revision) | Builds published figures, CSV, JSON snapshot, PDF, signature; `MarkPublicationReady` / `MarkRestatementPublished` | retries; hash mismatch → stop and alert |
 | `ledger.publish_scheduled` | `* * * * *` piggybacks on the outbox relay tick | publication | Publishes when `publish_at <= now()` | alert if late by > 5 min |
 | `ledger.activate_definition_versions` | `10 0 1 1,4,7,10 *` | version | `ActivateDefinitionVersion` for `approved` versions whose quarter starts | alert |
 | `ledger.verify_frozen_snapshots` | `30 5 * * 0` (weekly) | (freeze, week) | Re-runs freeze computations at the freeze `as_of` as `dry_run`, re-hashes, compares to `snapshot_sha256` | Mismatch → Sentry + A-26 red banner + C6 enforcement test result `fail` (25); investigate source mutation |
 | `ledger.purge_live_values` | `50 3 * * *` | date | `app_retention` deletes expired `live`/`project`/`dry_run` computations and values, writes deletion receipts | alert on failure; DB size watch (`02` row 5 trigger) |
-| `ledger.sync_metric_consumers` | deploy step | release SHA | `SyncMetricConsumers` | fails deploy on unknown key |
+| `ledger.sync_metric_consumers` | two-phase release sync (ADR-0032, `35` R-143): validated by `platform.release_preflight` before the traffic switch, applied by `platform.release_sync` after it | release SHA | `SyncMetricConsumers` | An unknown key fails the preflight, so the deploy stops cleanly before traffic moves; a failure in the post-switch sync rolls the Worker back |
 
-Free-tier fit: Cron Triggers are within the 250 on Workers Paid; hourly computation of ~30 metrics is ~30 statements per run; Workflow steps per freeze ≈ metrics × scopes ≈ 150, far below 500k/month (`02` row 12).
+Every schedule above is a `platform.schedules` row declared in 20's `jobs.ts` and run by 26's one Cron Trigger and dispatcher, not a Cron Trigger of its own (`35` R-140). Staging keeps the dispatcher on for `environment_scope = 'all'` schedules; `ledger.publish_scheduled` and anything with an external effect are `environment_scope = 'production'`. Free-tier fit: one Cron Trigger in total; hourly computation of ~30 metrics is ~30 statements per run; Workflow steps per freeze ≈ metrics × scopes ≈ 150, far below 500k/month (`02` row 12).
 
 ---
 
@@ -1286,42 +1293,45 @@ Free-tier fit: Cron Triggers are within the 250 on Workers Paid; hourly computat
 | Cloudflare Workflows and Cron (`02` row 12) | runtime | job runner | Freeze and render Workflows | Workflow retries; manual runbook to run `/api/jobs/ledger.*` | 500k steps/month included |
 | Cloudflare R2 (`02` row 8) | out | `PublicAssetStore` | CSV, snapshot JSON, method PDF, signatures under `public/ledger/` | Write retry; publication stays `preparing` | 10 GB free; artefacts are KB–MB |
 | Supabase Storage (`02` row 7) | out | `FileStore` via `RegisterUpload` | L-18 exports (tenant path) | retry | 1 GB Free; Pro at first pay run |
-| PDF renderer | out | `PdfRenderer` port (shared with 17 statements and 21 datasheets) | Method PDF, L-18 PDF | HTML and CSV remain available (M-20, L-16 pattern) | Runs in a Workflow step; library choice in `17`/`26` **[assumption]** |
-| Artefact signer | out | `ArtifactSigner` port (Ed25519, key in Doppler `ARTIFACT_SIGNING_KEY`, public keys at `/.well-known/pantheons-signing-keys.json` and L-20) | Signatures for CSV, PDFs | Signing failure blocks publication | $0 (Q-20.9: home of the port) |
+| PDF renderer | out | `PdfRenderer` port in 26 (library, no table; shared with 17 statements and 21 datasheets) with one adapter, Cloudflare Browser Rendering rendering our own HTML templates from a Workflow step, and a `pdf-lib` fallback for simple tabular documents (per `35` R-152) | Method PDF, L-18 PDF | HTML is canonical; HTML and CSV remain available (M-20, L-16 pattern) | **[verify the Workers Paid included browser time]** (ADR-0001 spike) |
+| Artefact signer | out | `ArtifactSigner.sign('artifact', canonicalPayload)` in 26 returns `{key_ref, signature}`; keys in the one registry `platform.signing_keys` (purpose `artifact`), private keys in Doppler as `ARTIFACT_SIGNING_KEY_<key_ref>`, all public keys at `/.well-known/pantheons-signing-keys.json` and L-20 (per `35` R-079, ADR-0018) | Signatures for CSV, PDFs | Signing failure blocks publication; on `platform.signing_key.compromised` (purpose `artifact`) current artefacts are re-signed | $0 |
 | Timestamping (`02` row 31) | indirect | via 18's daily DR chain anchor | Freeze DR carries both snapshot hashes, so FreeTSA and OpenTimestamps anchor them daily | — | free |
 | Static build / ISR cache | out | Next.js on Workers | Per-quarter immutable M-20 build | Serves last snapshot when DB down (`01` §3.4) | — |
 
 ### 8.2 Reporting view contract (required from source modules)
 
-Rules for every `rv_*` view the Ledger reads (catalogue owned by `34_data_lifecycle_analytics.md`; each view is defined in its owner's migrations):
+Rules for every `rv_*` view the Ledger reads. **The canonical catalogue is `34` §6.3** (per `35` R-008): owners keep naming authority where their view is row-grain, and the Ledger pre-aggregates nothing it cannot recompute. Each view is defined in its owner's migrations:
 
 1. Named `<schema>.rv_<name>`; a breaking change creates `rv_<name>_v2` and the old view stays until no active definition version pins it.
-2. `security_invoker = true`, `select` granted to `app_system` only; never exposed to `anon`, `authenticated` or lab roles.
-3. Pseudonymous: internal UUIDs, no names, emails, free text or country of residence; dimensions as keys (`field_id`, `level`, `country_group`, `lab_org_id`, `project_id`, `engagement_length_band`).
+2. Created `with (security_invoker = true, security_barrier = true)` (`00` §6, `35` R-007), `select` granted to `app_system` only; never exposed to `anon`, `authenticated` or lab roles. A view that carries `practitioner_id` is allowed only on that grant (R-008).
+3. Pseudonymous: internal UUIDs, no names, emails, free text or country of residence; dimensions as keys (`field_id`, `level`, `region_group`, `lab_org_id`, `project_id`, `engagement_length_band`).
 4. Replayable: every row exposes its event instant and `recorded_at`; for mutable sources the view is built from the owner's append-only history (events, `*_events`, status-history tables), so "state as of T" is computable.
 5. Money as `amount_minor` + `currency` plus `reporting_amount_minor` converted at the owning pay run's locked FX (17).
 6. Tested by the owner with a contract test that the Ledger's `dry_run` exercises in CI.
 
-Views needed at v1 **[proposed names; owners confirm in their docs]**:
+Views needed at v1 (names per `34` §6.3, resolved by `35` R-008):
 
 | View | Owner | Columns the Ledger needs | Metrics |
 |---|---|---|---|
-| `pay.rv_pay_lines` | 17 | practitioner_id, line_type, source_type, paid_seconds, amount_minor, currency, reporting_amount_minor, status history (`accepted_at`, `paid_at`), cycle_id, run_id, placement_id, project_id, lab_org_id, field_id, level | LG-ACTIVE, HRS-MED, PAY-MED, PAY-RANGE, LATE-COMP, QUAL-PAID, PAY-SHARE |
+| `pay.rv_pay_lines` | 17 | practitioner_id, line_type, source_type, paid_seconds, amount_minor, currency, reporting_amount_minor, status history (`accepted_at`, `in_transit_at`, `paid_at`; 17's column names, R-008), cycle_id, `pay_run_id`, placement_id, project_id, lab_org_id, field_id, level | LG-ACTIVE, HRS-MED, PAY-MED, PAY-RANGE, LATE-COMP, QUAL-PAID, PAY-SHARE |
 | `pay.rv_pay_runs`, `pay.rv_pay_cycles` | 17 | run_id, cycle_id, scheduled_pay_on, sent_at, status, late flag, cycle status, control totals | LG-ONTIME, DQ `period_closed`, `reconciles_with_owner_total` |
 | `work.rv_work_sessions` | 15 | session subject type, practitioner_id, logged_seconds, cap_seconds, estimate_min/max_seconds, closed_at, project_id | LG-QUAL-PAID, LG-EST-ACT |
 | `work.rv_brief_reservations` | 15 | practitioner_id, reserved_at, engagement_id | LG-OFFERED |
-| `staffing.rv_offers`, `staffing.rv_panel_memberships`, `staffing.rv_placements`, `staffing.rv_placement_endings`, `staffing.rv_rate_changes`, `staffing.rv_expected_waits` | 14 | offers sent, membership status history, looking-for-work snooze (from 11 via 14 or separate `profile.rv_availability`), placement start/end, notice days given vs required, wind-down calc ref, locked-rate history, published waits | LG-OFFERED, TTFE, NOTICE, RATE-CHG, WAIT |
+| `staffing.rv_offers`, `staffing.rv_panel_memberships`, `staffing.rv_placements`, `staffing.rv_placement_endings`, `staffing.rv_rate_changes`, `staffing.rv_expected_waits` (all row-grain; 14 drops `rv_offers_weekly`, `rv_ending_notice_compliance`, `rv_wait_published_vs_realised` and `rv_sector_disclosure`, R-008) | 14 | offers sent, membership status history, looking-for-work snooze (`profile.rv_availability`, 11), placement start/end, notice days given vs required, wind-down calc ref, locked-rate history, published waits | LG-OFFERED, TTFE, NOTICE, RATE-CHG, WAIT |
 | `vetting.rv_applications` | 12 | application_id, practitioner_id, started_at, decided_at, field_id | LG-TTFE, LG-APP-SLA |
 | `standing.rv_restrictions`, `standing.rv_appeals` | 18 | restriction scope, interim/final, imposed_at, project_id (if engagement-scoped); appeal submitted/decided, outcome, clock id | LG-REMOVALS, LG-APPEALS |
-| `quality.rv_agreement_snapshots`, `quality.rv_gold_accuracy`, `quality.rv_reviews_and_challenges` | 16 | project-scope κ/α, CI, ceiling, n items/raters, method version; accuracy; reviews decided, challenged, challenge outcome, clock id | LG-IAA, GOLD, REF-REV, CHAL-SLA |
+| `quality.rv_project_agreement`, `quality.rv_project_gold_accuracy`, `quality.rv_review_challenges` (16's names kept; one row per decisive review and challenge with `clock_id`, R-008) | 16 | project-scope agreement coefficient (named by method version), CI, ceiling, n items/raters, method version; accuracy; reviews decided, challenged, challenge outcome, clock id | LG-IAA, GOLD, REF-REV, CHAL-SLA |
 | `labs.rv_engagements`, `labs.rv_standard_releases`, `labs.rv_invoices` | 13 | engagement opened_at, sector label at open, expected length band; release effective dates, grace given vs minimum, change type; invoiced amounts per project | LG-SECTOR, RULE-GRACE, PAY-SHARE |
-| `profile.rv_credentials`, `profile.rv_practitioner_dimensions` | 11 | credential status history and method; practitioner primary field, `country_group` (never country) | LG-CRED-VER, breakdowns |
-| `record.rv_levels` | 19 | level assignment history | level breakdowns |
+| `profile.rv_credentials`, `profile.rv_practitioner_dimensions`, `profile.rv_availability` (practitioner IDs allowed, granted to `app_system` only, R-008) | 11 | credential status history and method; practitioner primary field, `region_group` (never country) | LG-CRED-VER, breakdowns |
+| `record.rv_levels` | 19 | level assignment history | level breakdowns, LG-LEVELS |
+| `iam.rv_data_export_requests` | 10 | export request, `due_at`, ready at | LG-EXPORT-ONTIME |
+| `content.rv_press_requests` | 23 | press request, received at, forwarded at | LG-PRESS-FORWARDED |
+| `platform.rv_deletion_receipts` | 26 | receipt, category, due at, executed at | LG-DELETE-ONTIME |
 | `delivery.rv_batch_timeliness` | 21 | batch_id, project_id, lab_org_id, scheduled_on, delivered_at, rework_requested_at, item counts | LG-DLV-ONTIME, DLV-REWORK, ITEMS-ACC, TTFD |
 | `support.rv_ticket_first_reply` | 24 | ticket opened, first human reply, clock id | LG-SUPPORT-SLA |
 | `platform.rv_sla_clock_history` | 26 | clock id, definition key, subject type/id, started/stopped/breached at, pauses, breach explanation present | all SLA-based metrics, DQ `breaches_explained` |
 
-`country_group` needs a home: the country → group mapping must sit where 11's view can read it without depending on 20. Proposed: a `ledger_country_group` column on `platform.countries` (26 reference data), changed only with a Ledger method version (Q-20.10).
+**Region group** (resolved by `35` R-004): the country → group mapping is the single column `platform.countries.region_group` (26 reference data), which 11's view reads without depending on 20 and which changes only with a published Ledger method version. The metric scope value is `region_group` (UI label "Region group"). 17's pay-location grouping is a different concept and lives in `pay.rate_cards.pay_location_group`.
 
 ---
 
@@ -1348,7 +1358,7 @@ Views needed at v1 **[proposed names; owners confirm in their docs]**:
 
 | ID | Invariant | Enforced by (domain, DB, job) | Test name |
 |---|---|---|---|
-| LED-1 | Every figure on any surface resolves to a metric definition version, an as-of and an n (X11) | Figure component requires a key; build manifest; `SyncMetricConsumers` fails deploy on unknown key; 23 content lint | `ledger.no_unregistered_figure_keys` |
+| LED-1 | Every operational figure on any surface resolves to a metric definition version, an as-of and an n (X11 as amended by `35` R-030: research figures may instead resolve to a benchmark result row or a datasheet field definition, each with `definition_ref`) | Figure component requires a key; build manifest; `SyncMetricConsumers` fails the release preflight on an unknown key (R-143); 23 content lint | `ledger.no_unregistered_figure_keys` |
 | LED-2 | A definition version is immutable from `in_review` | Trigger | `ledger.definition_version_immutable_after_review` |
 | LED-3 | A computation runs only the function whose hash its version recorded | Pre-run hash check | `ledger.computation_refuses_hash_mismatch` |
 | LED-4 | Re-running a freeze computation at its `as_of` reproduces `snapshot_sha256` | Replayable views; weekly verify job | `ledger.freeze_replay_matches_hash` |
@@ -1391,16 +1401,16 @@ Views needed at v1 **[proposed names; owners confirm in their docs]**:
 
 | # | Question | Refs (D-xx, page, C-xx) | Proposed answer | Blocks MVP? |
 |---|---|---|---|---|
-| Q-20.1 | Add the seven supporting tables (§2.1) and the `panel` and `engagement_length_band` scopes to `03` §3.11 | 03 §3.11 | Accept; no rename of existing entities | No |
-| Q-20.2 | Register proposed metric keys (LG-APP-SLA, CHAL-SLA, HOLD-AGED, RULE-GRACE, DLV-ONTIME, DLV-REWORK, PAY-SHARE, ITEMS-ACC, SUPPORT-SLA, TTFD) | A-01, L-01, L-18, E-53, Q-2 | Accept as `LG-*`; A-26 `LED-*` examples map 1:1 | No (A-01 tiles are MVP: needs LG-APP-SLA, LG-CHAL-SLA, LG-HOLD-AGED at MVP as `live_internal`) |
-| Q-20.3 | Should freeze and publication have a promise clock (`SLA-LEDGER-PUBLISH`) in the 26 catalogue? | A-01, C6 | Yes from v1; business days from quarter end; pause reasons limited to "source correction in progress" | No |
-| Q-20.4 | LG-OFFERED denominator: "active practitioners" (paid last 30 days) makes the share near 100% by construction | M §0.6, playbook C6 | Use available admitted panel members (§2.3); keep the playbook wording in copy only after Research confirms | No (v1) |
-| Q-20.5 | LG-ONTIME on L-18: run-level or practitioner-weighted for one project's practitioners? | L-18 | Practitioner-weighted component `practitioners_paid_on_time` added in version 1 | No |
-| Q-20.6 | Who owns "Get the first edition by email" subscriptions (anonymous emails)? | M-20 interim | 22 Communications topic subscription with double opt-in (same pattern as 14's waitlist) | No |
-| Q-20.7 | Allow cross-tab breakdowns (field × country group) later? | M-20 §6, C15 | Not before n supports it; requires a new version and Legal approval | No |
-| Q-20.8 | Three-signer freeze with a solo founder | K4, D-73, A-26 | External Finance or Legal reviewer accounts (10) before the first publication; until then A-26 runs live internal only (MVP scope) | No (publication is v1) |
-| Q-20.9 | Home of the `ArtifactSigner` and `PdfRenderer` ports used by 17, 20, 21 | `03` §3.17 | Add to 26 as library ports (no table); key rotation documented in `30` | No |
-| Q-20.10 | Where does the country → `country_group` mapping live? | M-20 §6, C15 | `platform.countries.ledger_country_group`, changed only with a published method version | No (v1) |
-| Q-20.11 | Year-two audit partner and scope; auditor read access | D-64, C6 | `external_auditor` grant with `ledger_metrics:read`; `audit_status` switched by 25 claimability | No |
-| Q-20.12 | Public metric JSON API | M-21, D-64 | v2; would read `published_figures` only | No |
-| Q-20.13 | Do datasheet quantities (21) count as "published figures" under X11? | X11, L-16 | They resolve to a definition: Ledger version where one exists, otherwise the export schema's datasheet field definition (see `21` Q-21.5) | No |
+| Q-20.1 | Add the seven supporting tables (§2.1) and the `panel` and `engagement_length_band` scopes to `03` §3.11 | 03 §3.11 | **Resolved by `35` R-024 (`03` §3.11 regenerated from this document).** Accept; no rename of existing entities | No |
+| Q-20.2 | Register proposed metric keys (LG-APP-SLA, CHAL-SLA, HOLD-AGED, RULE-GRACE, DLV-ONTIME, DLV-REWORK, PAY-SHARE, ITEMS-ACC, SUPPORT-SLA, TTFD) | A-01, L-01, L-18, E-53, Q-2 | **Resolved by `35` R-016 (keys registered in §2.3, plus 34's four).** Accept as `LG-*`; A-26 `LED-*` examples map 1:1 | No (A-01 tiles are MVP: needs LG-APP-SLA, LG-CHAL-SLA, LG-HOLD-AGED at MVP as `live_internal`) |
+| Q-20.3 | Should freeze and publication have a promise clock (`SLA-LEDGER-PUBLISH`) in the 26 catalogue? | A-01, C6 | **Resolved by `35` R-136 (`SLA-LEDGER-PUBLISH` seeded by 26 for v1).** Yes from v1; business days from quarter end; pause reasons limited to "source correction in progress" | No |
+| Q-20.4 | LG-OFFERED denominator: "active practitioners" (paid last 30 days) makes the share near 100% by construction | M §0.6, playbook C6 | **Default adopted per `35` R-166.** Use available admitted panel members (§2.3); keep the playbook wording in copy only after Research confirms | No (v1) |
+| Q-20.5 | LG-ONTIME on L-18: run-level or practitioner-weighted for one project's practitioners? | L-18 | **Default adopted per `35` R-166.** Practitioner-weighted component `practitioners_paid_on_time` added in version 1 | No |
+| Q-20.6 | Who owns "Get the first edition by email" subscriptions (anonymous emails)? | M-20 interim | **Resolved by `35` R-161.** 22 Communications topic subscription with double opt-in (same pattern as 14's waitlist) | No |
+| Q-20.7 | Allow cross-tab breakdowns (field × country group) later? | M-20 §6, C15 | **Default adopted per `35` R-166 (breakdowns by `region_group`, R-004).** Not before n supports it; requires a new version and Legal approval | No |
+| Q-20.8 | Three-signer freeze with a solo founder | K4, D-73, A-26 | **Resolved by `35` R-087 (external contracted staff accounts; A-27 gate).** External Finance or Legal reviewer accounts (10) before the first publication; until then A-26 runs live internal only (MVP scope) | No (publication is v1) |
+| Q-20.9 | Home of the `ArtifactSigner` and `PdfRenderer` ports used by 17, 20, 21 | `03` §3.17 | **Resolved by `35` R-079 and R-152 (`ArtifactSigner` and `PdfRenderer` are 26 library ports; one signing-key registry).** Add to 26 as library ports (no table); key rotation documented in `30` | No |
+| Q-20.10 | Where does the country → `country_group` mapping live? | M-20 §6, C15 | **Resolved by `35` R-004: `platform.countries.region_group`.** `platform.countries.ledger_country_group`, changed only with a published method version | No (v1) |
+| Q-20.11 | Year-two audit partner and scope; auditor read access | D-64, C6 | **Default adopted per `35` R-166 (D-64).** `external_auditor` grant with `ledger_metrics:read`; `audit_status` switched by 25 claimability | No |
+| Q-20.12 | Public metric JSON API | M-21, D-64 | **Default adopted per `35` R-166 (D-64).** v2; would read `published_figures` only | No |
+| Q-20.13 | Do datasheet quantities (21) count as "published figures" under X11? | X11, L-16 | **Resolved by `35` R-030 (X11 amended: datasheet field definitions and benchmark result rows also count, with `definition_ref`).** They resolve to a definition: Ledger version where one exists, otherwise the export schema's datasheet field definition (see `21` Q-21.5) | No |

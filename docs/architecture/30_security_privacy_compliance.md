@@ -8,11 +8,13 @@
 | Commitments enforced or supported | C9 Output, Not Keystrokes · C15 Your Data Stays Yours · C16 The Referee Standard (segregation, least privilege, primary-source checks, SOC 2 target) · C4/C5 (separation of duties, append-only evidence) · C6 (tamper-evident publication) · C11 (verifiable Record) |
 | Blueprint pages | Primary controls behind: S-01–S-05, S-10, S-14, S-16–S-18, S-21, E-06, E-09, E-49–E-51, L-15, L-17, L-19–L-21, A-29, M-11, M-32 |
 | Decisions referenced | D-02, D-04, D-06, D-07, D-08, D-09, D-12, D-14, D-18, D-19, D-20, D-22, D-23, D-35, D-43, D-51, D-52, D-54, D-72, D-76, D-82 |
-| ADRs referenced | ADR-0001–ADR-0005; proposed ADR-0010 (secrets), ADR-0011 (ops access), ADR-0012 (LLM), ADR-0013 (anchoring); new proposals in §16 |
+| ADRs referenced | ADR-0001–ADR-0005; ADR-0007 (buckets), ADR-0008 (analytics, PostHog EU), ADR-0010 (secrets), ADR-0011 (ops access), ADR-0016 to ADR-0019 (this document's topics, written 8 Oct 2026 per `35` R-156), ADR-0021 (built-in support desk), ADR-0025 (identity minimisation), ADR-0028 (backups), ADR-0029 (feature flags), ADR-0031 (secrets delivery); reserved ADR-0012 (LLM), ADR-0013 (anchoring) |
 
 This document says how the platform protects people, labs and money: who can get in and how (§4), how one lab is kept from another (§5), where secrets and keys live (§6), what personal data exists and how it is handled (§7), how privacy law shapes the design (§8), how the no-spyware principle lines up with worker-monitoring law (§9), what a SOC 2 auditor would find and where (§10), which vendors see which data (§11), what happens when something goes wrong (§12), and the checklist every pull request passes (§13).
 
 It does not redefine anything a module owns. Entity, command, event and parameter names are the module documents' names; where this document needs something new it is marked **proposed** and listed in §16. Where module documents disagree on a security or privacy point, §15 records the conflict and a proposed resolution.
+
+**Integration status (8 Oct 2026).** Every §15 conflict and most §16 questions are settled by `35_integration_resolutions.md`; each row says which R-id resolved it, and proposals this document made that `35` adopted are now marked adopted. Every **[verify]** item below is on the single week-1 spike checklist recorded in ADR-0001 (`35` R-157); each outcome is written back here.
 
 **Legal statements are not legal advice.** Statutory periods, applicability tests and transfer mechanisms below are the architecture's working assumptions so the system can be built to them. Each is marked **[Legal]** where Legal must confirm before copy states it (D-08, D-14, D-43).
 
@@ -43,7 +45,7 @@ Honest status, mirrored by the Commitment Register (A-27, module 25) and the L-2
 | Two-person controls | Built and enforced; claimable only when two eligible humans exist per control (`01` K4, OI-1) | C4/C5/C16 two-person language renders the pre-live variant until A-27 marks it met |
 | Penetration test | None at MVP; `platform.security_assessments` row `planned` | L-20 shows "planned", never a date we have not booked |
 | Malware scanning | Structural checks only (`structural_v1`, `26` §4.3) | Never claim "antivirus scanned" |
-| Breach-notice window | Parameter proposed (§12.5); value set by Legal | Copy renders the parameter, never a literal |
+| Breach-notice window | Parameters `C15.breach_notice_hours` and `C16.lab_breach_notice_hours` adopted (`35` R-131, ADR-0019); values are decision-register row **D-84** | Copy renders the parameter, never a literal |
 
 ---
 
@@ -78,7 +80,7 @@ Each objective traces to a `CLAUDE.md` principle, an architecture principle in `
 | Money paths | Payout destinations (provider tokens), pay runs, adjustments | `pii:indirect` + integrity-critical | `pay.*`, Stripe, Wise |
 | Decision Records and evidence | Prove C4/C5/C8/C10; tampering destroys trust | integrity-critical | `standing.decision_records`, `standing.evidence_items`, chain anchors |
 | Open Ledger publications | Public numbers (C6); forgery is reputational | `public` + integrity-critical | `ledger.*`, signed artefacts |
-| Practice Record verify codes | Third parties rely on them (C11) | `public` + integrity-critical | `record.verify_codes`, `record.signing_keys` |
+| Practice Record verify codes | Third parties rely on them (C11) | `public` + integrity-critical | `record.verify_codes`, `platform.signing_keys` (purpose `record`, `35` R-079) |
 | Credentials and keys | Unlock everything above | secret | §6.1 |
 | Audit log | Proof of who saw what (C16, L-19) | `tenant:confidential` | `platform.audit_log` |
 
@@ -102,7 +104,7 @@ flowchart LR
     BRW["Browsers<br/>visitors · practitioners · lab users"]
     STB["Staff and external reviewer browsers"]
     LABP["Lab pipelines with API keys"]
-    PROV["Provider webhooks<br/>Stripe · Wise · Didit · Resend<br/>Documenso · Cal.com · Help Scout · Better Stack"]
+    PROV["Provider webhooks<br/>Stripe · Wise · Didit · Resend<br/>Documenso · Cal.com · Better Stack"]
     VER["Record verifiers"]
   end
   subgraph Z1["Z1 Cloudflare edge"]
@@ -112,7 +114,7 @@ flowchart LR
   subgraph Z2["Z2 Application runtime · Workers"]
     WEB["pantheons-web<br/>middleware · pages · Server Actions<br/>/api/v1 · /api/webhooks · /api/jobs"]
     JOBS["pantheons-jobs<br/>cron · queue consumers · Workflows"]
-    WSEC["Workers secrets<br/>synced from Doppler"]
+    WSEC["Workers secrets<br/>pushed from Doppler at deploy"]
   end
   subgraph Z3["Z3 Data plane · Supabase"]
     PG[("Postgres<br/>RLS · writer roles · ledgers")]
@@ -124,13 +126,14 @@ flowchart LR
     R2[("Encrypted backups<br/>exports · public assets")]
   end
   subgraph Z5["Z5 Sub-processors"]
-    SAAS["Resend · Didit · Stripe · Wise · Anthropic<br/>PostHog · Sentry · Better Stack · Help Scout"]
+    SAAS["Resend · Didit · Stripe · Wise · Anthropic<br/>PostHog EU · Sentry · Better Stack"]
   end
   subgraph Z6["Z6 Lab-owned systems"]
     LABX["Lab buckets · webhook receivers · SIEM"]
   end
   subgraph Z7["Z7 Control plane"]
     CP["GitHub · Actions · Doppler<br/>Cloudflare and Supabase dashboards"]
+    GHA["GitHub Actions backup.yml<br/>runner, 03:17 UTC"]
   end
 
   BRW -->|"TB1 HTTPS"| EDGE
@@ -147,11 +150,12 @@ flowchart LR
   BRW -.->|"TB6 signed URL, direct object PUT and GET"| STO
   JOBS -->|"TB7 service binding plus job token"| WEB
   JOBS -->|"TB4 relay and dispatcher SQL"| PG
-  JOBS -->|"TB8 age-encrypted dumps"| R2
+  GHA -->|"TB8 backup_reader dump"| PG
+  GHA -->|"TB8 age-encrypted dumps and object copies"| R2
   WEB -->|"TB9 minimum data per DPA"| SAAS
   SAAS -->|"TB1 webhooks"| EDGE
   JOBS -->|"TB10 lab credentials, lab keys"| LABX
-  CP -->|"TB11 deploy, migrate, secrets sync"| WEB
+  CP -->|"TB11 deploy, migrate, wrangler secret bulk"| WEB
   CP -->|"TB11 migrations"| PG
   WSEC -.-> WEB
   WSEC -.-> JOBS
@@ -165,11 +169,11 @@ flowchart LR
 | TB4 | Worker opens a Postgres transaction | `db.withActor` sets JWT claims and `role authenticated`; writes switch to `writer_<schema>` only after domain authorisation; login role cannot bypass RLS (§4.5) |
 | TB5 | Worker calls Supabase Auth or Storage | User-JWT calls for user operations; admin operations only through `AuthAdminPort` and `StorageAdminPort` (§4.6) |
 | TB6 | Browser talks to Supabase directly | Only two paths: Realtime private channels (signals, authorised by `realtime.messages` policies) and Storage signed URLs. The Data API exposes **no** schema (§4.6, conflict C-2) |
-| TB7 | Jobs Worker calls the web Worker | Cloudflare service binding (no public hop) plus HMAC job token (`JOB_TOKEN_SECRET`, `26` §4.4); `/api/jobs/*` blocked on every public hostname by a WAF rule (§3.5) |
-| TB8 | Backups leave Supabase | `pg_dump` encrypted with an `age` recipient whose private key is held offline (`02` R2); R2 bucket private, API token write-only for the jobs Worker |
+| TB7 | Jobs Worker calls the web Worker | Cloudflare service binding (no public hop) plus HMAC job token (`JOB_TOKEN_SECRET`, `26` §4.4); `/api/jobs/*` blocked on every public hostname by a WAF rule (§3.5). CI reaches a short allowlist of job endpoints (`content.preflight`, `ops.list_enforcement_tests`, `ops.record_enforcement_tests`, `platform.release_preflight`, `platform.release_sync`, `platform.deploy_guard`, `platform.record_restore_drill`) with a separate `CI_JOB_TOKEN_SECRET`, never `pay.*`, `standing.*` or retention jobs (`35` R-090) |
+| TB8 | Backups leave Supabase | GitHub Actions `backup.yml` (03:17 UTC and before every production migration) runs `pg_dump -Fc` of the whole database plus a role dump as login role `backup_reader`, copies the seven non-rebuildable buckets per object, encrypts with `age` to two recipients (the founder's offline identity and a drill key in Doppler `backup`) and writes to R2 `pantheons-backups/` with a 30-day bucket lock **[verify]**; after every deletion receipt a deletion-replay line is mirrored to R2 so erased data is re-erased on any restore (`35` R-130, ADR-0028) |
 | TB9 | Data leaves for a sub-processor | Minimum fields per vendor (§11), DPA in place before production use (D-43), no-training terms where content is sent (ADR-0012) |
 | TB10 | Deliveries leave for lab systems | Per-destination credentials envelope-encrypted, lab-owned keys for Restricted tier, signed manifests (`21`) |
-| TB11 | Code, schema or secrets change production | Branch protection, required checks, GitHub `production` environment approval, Doppler as the only secret source, dashboards behind MFA with hardware keys (§4.9) |
+| TB11 | Code, schema or secrets change production | Workflows enforce their own gates because GitHub Free private repositories lack protected branches, environment secrets and reviewers **[verify]**: founder-dispatched production deploys, required checks verified inside the workflow, deploy guard; Doppler as the only secret source, delivered by a Doppler service token per workflow and `wrangler secret bulk` at deploy (zero config syncs); dashboards behind MFA with hardware keys (§4.9; `35` R-151, ADR-0031, ADR-0032) |
 
 ### 3.4 STRIDE per container
 
@@ -243,7 +247,7 @@ Containers are those of `01` §7.1, plus the edge, control plane, backups and br
 | S | Forged job call to `/api/jobs` | Service binding only, WAF block on public hosts, HMAC token over job name, run ID and expiry | §3.3 TB7 |
 | T | Replayed webhook | `provider_event_id` dedupe; consumer receipts; natural keys in ACLs | `26` §4.2 |
 | R | Provider disputes what it sent | Raw body kept append-only for the provider's retention category | `26` §2.2 `webhook_inbox` |
-| I | Sensitive provider payloads (Didit) stored raw | Ingest-time allowlist redaction for `pii:sensitive` providers (conflict C-12); masked view | §15 |
+| I | Sensitive provider payloads (Didit) stored raw | Ingest-time allowlist in `platform.ReceiveWebhook` for `pii:sensitive` providers: only session ref, status, event ID and check outcomes are stored (`35` R-092, ADR-0025; conflict C-12 resolved) | `26` §4.2 |
 | D | Webhook floods delay domain events | Separate `webhooks` queue; 200 within 2 s; dedupe | `26` §4.2 |
 | E | Job route reached as a user | `/api/jobs` resolves actor `system` only from a valid token; never from a session | `26` §4.4 |
 
@@ -264,11 +268,11 @@ Containers are those of `01` §7.1, plus the edge, control plane, backups and br
 |---|---|---|---|
 | S | Leaked connection string used from elsewhere | Login role password only in Doppler/Hyperdrive; Supabase network restrictions to Cloudflare egress where available **[verify]**; SSL required | §4.5 |
 | T | Ledger tampering by a privileged role | Append-only triggers on every ledger; DR hash chain with external anchors; nightly reconciliation jobs | `00` §8.2; `18` |
-| R | Superuser change leaves no trace | `pgaudit` on DDL and role changes **[verify availability]**; migrations only from CI; dashboard SQL use is a logged break-glass (§4.9) | §4.9 |
+| R | Superuser change leaves no trace | `pgaudit` on DDL and role changes **[verify availability; week-1 spike, ADR-0001]**; migrations only from CI as `migrator`; dashboard SQL use is database break-glass with DR `ACCESS/db_break_glass` and an S-12 internal incident (§4.9, `35` R-074) | §4.9 |
 | I | RLS gap exposes rows | RLS enabled and forced on every table; CI linter; cross-tenant denial test per tenant table; `security_barrier` views for masked reads | `00` §5.4; §5.3 |
 | I | `security definer` function abused | `set search_path = ''`; functions owned by non-login owner roles; `revoke execute ... from public`; no definer function in an exposed schema | §4.4 |
 | D | Free-tier pause or quota exhaustion | Pro before money is owed (ADR-0002); quotas alert at 70% | `02` row 5 |
-| E | Login role escalates to `service_role` or `postgres` | Login role is not a member of either; `noinherit`; cannot create roles or objects | §4.5 |
+| E | Login role escalates to `service_role` or `postgres` | `app_server` is not a member of either; `noinherit`, `nobypassrls`; cannot create roles or objects; only `db.withActor` may `set local role` (lint) (`35` R-073) | §4.5 |
 
 #### 3.4.9 Supabase Auth
 
@@ -298,7 +302,7 @@ Containers are those of `01` §7.1, plus the edge, control plane, backups and br
 | STRIDE | Threat | Control | Where |
 |---|---|---|---|
 | S | Subscribing to another user's channel | Private channels only; `realtime.messages` policies check the topic against `app.uid()`, `app.practitioner_id()` or `app.has_lab_permission` | §4.6 |
-| T | Spoofed broadcast from a browser | Browsers have no insert policy on `realtime.messages`; broadcasts originate in Postgres (`realtime.send`) from writer roles **[verify in spike]** | §4.6 |
+| T | Spoofed broadcast from a browser | Browsers have no insert policy on `realtime.messages`; broadcasts originate in Postgres (`realtime.send()` inside the writer transaction, delivered on commit) **[verify in week-1 spike; fallback: server broadcast with the acting user's JWT, never an admin key]** (`35` R-075) | §4.6 |
 | R | n/a | Realtime carries signals only; the page re-reads the truth | `00` §10 |
 | I | Facts leaked in signal payloads | Payload is `{kind, id}` only; no names, amounts or text | `22` §2.2 notes |
 | D | Connection storms | Supabase quota; client backoff | `02` row 5 |
@@ -319,11 +323,12 @@ Containers are those of `01` §7.1, plus the edge, control plane, backups and br
 
 | STRIDE | Threat | Control | Where |
 |---|---|---|---|
-| S | Attacker writes a poisoned backup | Jobs token is write-only to `pantheons-backups`; restores verify dump checksum and the DR chain | §12.7 |
-| T | Backup altered | Object lock or versioning on the bucket **[verify R2 feature]**; SHA-256 recorded per dump | `02` R2 |
-| R | n/a | Backup log in `job_runs` | `26` |
-| I | Backup theft | `age` encryption to an offline recipient; no plaintext dump ever leaves the jobs Worker | §6.5 |
-| D | Backups deleted | 30 daily + 12 monthly copies; R2 token cannot delete | `02` R2 |
+| S | Attacker writes a poisoned backup | Only the `backup.yml` workflow holds the R2 write token (via its Doppler service token); restores verify dump checksum, the DR chain, the pay journal and the frozen Ledger | §12.7; `33` RB-06 |
+| T | Backup altered | R2 bucket lock for 30 days **[verify; week-1 spike, ADR-0001]**; SHA-256 recorded per dump | `35` R-130, ADR-0028 |
+| R | n/a | Workflow logs; heartbeat H4 sent only after verification; drill results via `platform.record_restore_drill` | `33` |
+| I | Backup theft | `age` encryption to two recipients: the founder's offline identity and a drill key in Doppler `backup` (whose readers can already read the live database); application-encrypted columns stay ciphertext because KEKs are escrowed only to the offline identity | §6.6 |
+| I | Erased data returns after a restore | Deletion replay log (`pantheons-backups/deletion-replay/`, 400 days) replayed as `app_retention` before a restored database reopens; a drill without replay fails | `35` R-130; `34` §5.2 |
+| D | Backups deleted | 30 daily + 12 monthly copies; bucket lock; the workflow token cannot delete locked objects | `02` R2 |
 | E | n/a | — | — |
 
 #### 3.4.14 Control plane (GitHub, Actions, Doppler, dashboards)
@@ -331,11 +336,11 @@ Containers are those of `01` §7.1, plus the edge, control plane, backups and br
 | STRIDE | Threat | Control | Where |
 |---|---|---|---|
 | S | Founder account phished | Hardware-key MFA on GitHub, Cloudflare, Supabase, Doppler, Stripe, registrar; recovery codes offline | §4.9 |
-| T | Malicious dependency or Action | Lockfile pinned; Dependabot; third-party Actions pinned by commit SHA; `npm` install scripts disabled in CI except an allowlist; SBOM per release | §13 |
-| R | Untracked production change | `main` is production; required PR checks; GitHub `production` environment approval; Doppler activity log | `02` §5 |
-| I | Secret committed | GitHub secret scanning and push protection; CI secret scan | `01` §3.1 |
+| T | Malicious dependency or Action | Lockfile pinned; Dependabot; third-party Actions pinned by commit SHA; `npm` install scripts disabled in CI except an allowlist; SBOM per release (included in the L-20 security pack, `35` R-147) | §13 |
+| R | Untracked production change | `main` is production; required PR checks verified inside the deploy workflow; founder-dispatched production deploys; deploy guard; Doppler activity log (`35` R-151, ADR-0032) | `02` §5 |
+| I | Secret committed | gitleaks in CI on every push and PR (GitHub secret scanning is not available on free private repositories **[verify]**, `35` R-151) | `33` |
 | D | CI minutes exhausted blocks a security fix | Docs-only path filters; emergency manual deploy runbook | `02` §5 |
-| E | CI token over-privileged | `GITHUB_TOKEN` read-only by default; deploy credentials scoped to the `production` environment | §6.1 |
+| E | CI token over-privileged | `GITHUB_TOKEN` read-only by default; each workflow gets its own Doppler service token scoped to the configs it needs; no GitHub environment secrets (`35` R-151, ADR-0031) | §6.1 |
 
 #### 3.4.15 Browser device storage
 
@@ -379,7 +384,7 @@ Containers are those of `01` §7.1, plus the edge, control plane, backups and br
 | # | Risk | Why it remains | Mitigation now | Trigger to revisit |
 |---|---|---|---|---|
 | RR1 | Code execution in the web Worker (dependency compromise) reaches all data the login role can assume, including `app_system` | One deployable by design (AP9, K1) | Supply-chain controls (§13), small dependency set, SBOM, staged rollout with `wrangler rollback` | First lab requiring segregated compute, or v2 extraction |
-| RR2 | Service-role key in the web Worker bypasses Storage and Auth policies if stolen | Supabase admin operations need it (§4.6) | Data API exposes no schema; separate secret keys per port; key rotation runbook | Supabase scoped secret keys becoming available **[verify]** |
+| RR2 | Admin keys in the web Worker bypass Storage and Auth policies if stolen | Supabase admin operations need them (§4.6) | Data API exposes no schema; one key per port (`SUPABASE_AUTH_ADMIN_KEY`, `SUPABASE_STORAGE_ADMIN_KEY`), loaded only in `AuthAdminPort` and `StorageAdminPort`; CI import fence; rotation runbook (`35` R-072, ADR-0016) | Per-purpose secret keys confirmed at project creation **[verify; week-1 spike]** |
 | RR3 | Single human holds `security_admin` and `data_owner` | Team of one (K4) | Two-person rules still enforced; A-27 shows C16 two-person "not met"; external reviewer contracted | Second staff member |
 | RR4 | No signature-based antivirus | No free option in Workers | Structural scan, quarantine, small trusted uploader set | First lab requirement or S-21 attachments (`26` Q-26-5) |
 | RR5 | Free-tier log retention (Supabase 1 day, Access 24 h, Workers 3–7 days) is too short for forensics | Zero budget | Security-relevant facts written to `platform.audit_log`, not logs; monthly evidence export | SOC 2 audit window starts (§10.3) |
@@ -413,7 +418,7 @@ All values are parameters (`00` §12.3); defaults are `10` Q-10-6 pending D-12.
 | `labs.` | Org policy, default 12 h | Org policy (`session_max_hours`) | Required for roles with `requires_mfa` and when `mfa_required_all`; see §4.11 | Destination configuration and Restricted downloads (`21`), audit export (`26` §4.6), API key creation, SSO enforcement, member role changes |
 | `ops.` | 15 min UI idle lock (PII blurred) | 8 h | Always (`app.staff_can` requires `aal2`) | Every `reveal_pii`, every two-person approval, break-glass, `ApproveChange` |
 
-Step-up recency is one parameter, `iam.step_up_max_age_seconds` (**proposed**, default 600), read through an IAM helper `iam.RequireRecentMfa`; modules may set a shorter value but never a longer one (conflict C-9).
+Step-up recency is one parameter, `iam.step_up_max_age_seconds` (default 600; adopted per `35` R-081), read through the IAM query `iam.RequireRecentMfa`; modules may set a shorter value but never a longer one (conflict C-9 resolved).
 
 ### 4.3 Authorisation layers
 
@@ -441,7 +446,7 @@ flowchart TB
 
 | Layer | Fails closed when | Owner | Test family |
 |---|---|---|---|
-| L1 | Access JWT absent, expired, wrong audience or bad signature | Edge config + middleware | `sec_ops_requires_access_jwt` |
+| L1 | Access JWT absent, expired, wrong audience or bad signature | Edge config + middleware | `sec.ops_requires_access_jwt` |
 | L3 | Session revoked, past absolute expiry, actor kind not allowed on host, user `deleted` | 10 | `iam_revoked_session_reads_nothing` |
 | L4 | Any permission check or grant scope fails; required MFA missing | 10 + owning module | per-command contract tests |
 | L5 | A commitment guard or precondition fails | Owning module | commitment control tests (A-27) |
@@ -459,7 +464,7 @@ These extend `00` §5.3–§5.4 and apply to every migration.
 2. At least one `select` policy per table; a table nobody should read from a session gets an explicit `using (false)` policy so the intent is visible.
 3. Helper calls are wrapped in `(select …)` so Postgres evaluates them once per statement (`00` §5.3).
 4. Sensitive columns are protected by **column grants**, not only by views: `revoke select (col) on t from authenticated` for ciphertext, keyed hashes, secret material and provider references (examples: `profile.credentials.number_ciphertext`, `iam.api_keys.secret_sha256`, `comms.webhook_endpoints.secret_ciphertext`, `delivery.delivery_destinations.credential_ciphertext`).
-5. Masked staff reads use `security_barrier` views (for example `profile.v_identities_masked`, `pay.payout_methods_masked_v`); full values only through a `security definer` reveal function that calls `platform.record_audit` with a `purpose_code` (`00` §14).
+5. Masked staff reads use access views created `with (security_invoker = true, security_barrier = true)` and named `<name>_v` (for example `profile.identities_masked_v`, `pay.payout_methods_masked_v`; `35` R-007); full values only through a `security definer` reveal function that calls `platform.record_audit` with a `purpose_code` (`00` §14).
 6. `security definer` hygiene: `set search_path = ''`; fully qualified names; owned by a non-login owner role (`platform_owner`, `<schema>_owner`), never by `postgres`; `revoke execute … from public` then grant to the intended roles; argument validation at the top; never placed in a schema the Data API exposes.
 7. Policies never trust a client-supplied tenant: the tenant comes from the row (`lab_org_id`) and the membership tables, never from a request parameter. `request.project_id` (used by `app.has_lab_permission` for project-scoped members, `13` Q-4) is set by the server after it has loaded the project under RLS.
 8. Views that span tenants are `security_invoker = true` or `security_barrier` with the tenant predicate inside; reporting views (`rv_*`) are granted to `app_system` and the Ledger computation role only.
@@ -467,13 +472,14 @@ These extend `00` §5.3–§5.4 and apply to every migration.
 
 ### 4.5 Database roles and the login roles
 
-`00` §5.2 lists the non-login roles. The server needs login roles to connect through Hyperdrive; none is named in the module documents, so this document fixes them (**proposed**, conflict C-15).
+`00` §5.2 lists the non-login roles. The server needs login roles to connect through Hyperdrive; none was named in the module documents, so this document fixed them and `35` R-073 adopted them (ADR-0016; conflict C-15 resolved), adding `backup_reader` for the backup workflow (R-130).
 
 ```mermaid
 flowchart LR
   subgraph login["Login roles · password in Doppler, SSL required"]
     AS["app_server<br/>noinherit, nobypassrls<br/>web and jobs Workers"]
-    MIG["migrator<br/>CI production environment only"]
+    MIG["migrator<br/>CI migration step only"]
+    BR["backup_reader<br/>BYPASSRLS, select only"]
   end
   subgraph nonlogin["Non-login roles · 00 §5.2"]
     AUTHN["authenticated"]
@@ -498,7 +504,8 @@ flowchart LR
 | Role | Login | May become | Never | Statement timeout |
 |---|---|---|---|---|
 | `app_server` | yes (Hyperdrive) | `authenticated`, `anon`, `writer_<schema>`, `app_system`, `app_retention` via `set local role` inside a transaction | owner roles, `service_role`, `postgres`; no `CREATE` on any schema; not a table owner | 15 s (`authenticated`), 120 s (`app_system`, `app_retention`) |
-| `migrator` | yes (CI only, GitHub `production` environment) | owner roles | used by any Worker; stored anywhere but the CI environment secret | none during migration |
+| `migrator` | yes (CI migration step only) | owner roles | used by any Worker; password stored anywhere but Doppler `prd`/`preview`, read by the CI migration step through its service token (`35` R-073, R-151) | none during migration |
+| `backup_reader` | yes (`backup.yml` workflow only) | — (`LOGIN`, `BYPASSRLS`, `select` on all schemas; no write grant) | used by any Worker or migration; password anywhere but Doppler `backup` **[verify `BYPASSRLS` on Supabase; fallback: the `postgres` password in Doppler `backup` only]** (`35` R-073, R-130) | none (dump) |
 | `platform_owner`, `<schema>_owner` | no | — | login | — |
 | `service_role` | API key only | bypasses RLS through Supabase APIs | used over a SQL connection by application code | — |
 | `postgres` | Supabase dashboard | everything | used by application code or CI | — |
@@ -507,25 +514,25 @@ The `db.withActor` wrapper (`00` §5.2) is the only code that issues `set local 
 
 ### 4.6 Service-role key, Supabase API keys and the browser surface
 
-`00` §5.2 says `service_role` is never used by request or job code paths. Two Supabase admin APIs cannot be used without it: Auth admin (`10` Q-10-2) and Storage signed-URL issuance and object administration (`26` §4.3 implies it: private buckets have no select policy for `authenticated`, so `IssueSignedUrl` and `RegisterUpload` must call Storage with admin rights). This section replaces the blanket rule with a narrow, testable one (conflict C-1).
+`00` §5.2 said `service_role` is never used by request or job code paths. Two Supabase admin APIs cannot be used without admin rights: Auth admin (`10` Q-10-2) and Storage signed-URL issuance and object administration (`26` §4.3: private buckets have no select policy for `authenticated`, so `IssueSignedUrl` and `RegisterUpload` must call Storage with admin rights). This section's narrow, testable rule is adopted by `35` R-071, R-072 and R-075 (ADR-0016; conflicts C-1 and C-2 resolved).
 
 | Use | Port (only place the key is loaded) | Operations allowed | Called from | Audit |
 |---|---|---|---|---|
 | Auth admin | `AuthAdminPort` (10) | `deleteUser`, `mfa.deleteFactor`, `signOut`, SSO provider CRUD | After-commit queue `iam-after-commit`, Send Email Hook handler | `RecordAudit` per call, action `permission_change` or `delete` |
-| Storage admin | `StorageAdminPort` (**proposed**, 26, implements `ObjectStore`) | `createSignedUploadUrl`, `createSignedUrl`, `HEAD`, stream for hash and scan, move to `quarantine/`, delete | `RegisterUpload`, `FinaliseUpload`, `ScanFile`, `IssueSignedUrl`, `DeleteFileObject` | Already audited by 26 (`download`, `upload`, `delete`) |
+| Storage admin | `StorageAdminPort` (26, implements `ObjectStore`; adopted per `35` R-072) | `createSignedUploadUrl`, `createSignedUrl`, `HEAD`, stream for hash and scan, move to `quarantine/`, delete | `RegisterUpload`, `FinaliseUpload`, `ScanFile`, `IssueSignedUrl`, `DeleteFileObject` | Already audited by 26 (`download`, `upload`, `delete`) |
 | Never | — | PostgREST queries, RPC calls, SQL, Realtime broadcast | — | — |
 
 Technical guards:
 
 1. **The Data API exposes no schema.** Supabase API settings list no exposed schemas (or only an empty `api` schema with no objects), so even the service-role key cannot read module tables over HTTP. This also settles that browsers never query Postgres directly (conflict C-2): reads are Server Components (`00` §10).
-2. **Separate secret keys per port.** Use Supabase's per-purpose secret API keys (`sb_secret_…`) where the project supports them **[verify]**, one for `AuthAdminPort` and one for `StorageAdminPort`, each a separate Doppler secret (`SUPABASE_AUTH_ADMIN_KEY`, `SUPABASE_STORAGE_ADMIN_KEY`), so one can be rotated without the other. The legacy JWT-based `service_role` key is disabled once the new keys are in place.
+2. **Separate secret keys per port.** Use Supabase's per-purpose secret API keys (`sb_secret_…`) **[verify at project creation; week-1 spike]**, one for `AuthAdminPort` and one for `StorageAdminPort`, each a separate Doppler secret (`SUPABASE_AUTH_ADMIN_KEY`, `SUPABASE_STORAGE_ADMIN_KEY`), so one can be rotated without the other. The legacy JWT-based `service_role` key is disabled once the new keys are in place; if per-purpose keys are not available, one admin key is loaded by both ports only. Never used for PostgREST, RPC, SQL or Realtime; every call writes `RecordAudit` (`35` R-072).
 3. **Import fence.** A lint rule fails CI if either secret name, or the Supabase admin client constructor, appears outside the two port adapters.
 4. **Browser keys.** Browsers receive only the publishable (`anon`) key, used for Realtime private channels and for uploads with a signed upload token. RLS on `storage.objects` and `realtime.messages` is written as if that key were public, because it is.
-5. **Realtime authorisation.** All channels are private. `realtime.messages` select policies admit a topic only when it names the caller: `user:<app.uid()>`, `practitioner:<app.practitioner_id()>`, `brief:<id>` with `app.has_active_brief_on`, `lab:<lab_org_id>` with `app.has_lab_permission(lab_org_id, 'projects:read')`. Broadcasts are sent from Postgres with `realtime.send()` inside the writer transaction (delivered on commit), so no server key is needed for Realtime **[verify in the week-1 spike; fallback: server broadcast with the storage-admin key is not allowed, use the user's JWT]**.
+5. **Realtime authorisation.** All channels are private. `realtime.messages` select policies admit a topic only when it names the caller: `user:<app.uid()>`, `practitioner:<app.practitioner_id()>`, `brief:<id>` with `app.has_active_brief_on`, `lab:<lab_org_id>` with `app.has_lab_permission(lab_org_id, 'projects:read')`. Broadcasts are sent from Postgres with `realtime.send()` inside the writer transaction (delivered on commit), so no server key is needed for Realtime **[verify in the week-1 spike; fallback: server broadcast with the acting user's JWT, never an admin key]** (`35` R-075, ADR-0016; Q-30-2).
 
 ### 4.7 Ops console access: Cloudflare Access plus Supabase MFA
 
-Proposed ADR-0011 (`02` §11). Two independent identity checks guard `ops.`: Cloudflare Access proves the person is on the staff allowlist; Supabase Auth with `aal2` proves the account and second factor; IAM then requires an active, scoped grant for every action.
+ADR-0011 (written 8 Oct 2026, `35` R-080 to R-084). Two independent identity checks guard `ops.`: Cloudflare Access proves the person is on the staff allowlist; Supabase Auth with `aal2` proves the account and second factor; IAM then requires an active, scoped grant for every action.
 
 ```mermaid
 sequenceDiagram
@@ -598,7 +605,7 @@ Separation-of-duties matrix (who may not combine roles on one case). At launch o
 | Retention policy publish | `legal_approver` | `data_owner` | `26` retention_policies |
 | Critical config or schedule change | proposer | approver ≠ proposer | `26` change_proposals |
 | Privacy refusal or partial | `data_owner` | `legal_approver` | `24` §3.2 |
-| Signing-key compromise | `security_admin` | `legal_approver` | `19` §4.11 |
+| Signing-key compromise | `security_admin` | `legal_approver` | `26` `platform.MarkSigningKeyCompromised` (`35` R-079) |
 | Accept security risk | `security_admin` | `legal_approver` | `26` `AcceptSecurityRisk` |
 | Restricted delivery destination | lab configurer | different `lab_security_reviewer` | `21` |
 
@@ -608,14 +615,14 @@ The dashboards are more powerful than any application role, so they get their ow
 
 | Account | Who | Factor | Logging | Rule |
 |---|---|---|---|---|
-| GitHub org | Founder; Claude acts through the founder's sessions and tokens | Hardware key (WebAuthn) | GitHub audit log | Branch protection on `main`; no direct pushes; Actions pinned by SHA |
+| GitHub org | Founder; Claude acts through the founder's sessions and tokens | Hardware key (WebAuthn) | GitHub audit log | No direct pushes to `main` by convention; gates enforced inside the workflows (founder-dispatched production deploys, required checks verified in-workflow, deploy guard), because protected branches and environment reviewers are not available on free private repositories **[verify]**; Actions pinned by SHA. Trigger: a second human with write access, or a lab asking for branch-protection evidence → GitHub Pro or Team (`35` R-151) |
 | Cloudflare account | Founder | Hardware key | Cloudflare audit log | Registrar lock; API tokens scoped per use (deploy, R2 write, DNS read) |
 | Supabase org | Founder | TOTP or hardware key | Supabase audit (Pro: longer retention) | Dashboard SQL editor is **database break-glass** (below) |
-| Doppler | Founder | Hardware key or TOTP | Doppler activity log (3 days on Free) | `prd` config readable only by the founder and the sync integrations |
+| Doppler | Founder | Hardware key or TOTP | Doppler activity log (3 days on Free) | `prd` config readable only by the founder and per-workflow service tokens; zero config syncs (`35` R-151, ADR-0031) |
 | Stripe, Wise | Founder; later `finance_approver` | Hardware key or TOTP | Vendor logs | Payout approval in vendor UI only through the pay-run runbook (`33`) |
-| Didit, Resend, PostHog, Sentry, Better Stack, Help Scout, Zoho, Cal.com, Documenso, Anthropic | Founder | TOTP minimum | Vendor logs | Accounts recorded in the S-18 list as they are created (`02` §7) |
+| Didit, Resend, PostHog, Sentry, Better Stack, Zoho, Cal.com, Documenso, Anthropic | Founder | TOTP minimum | Vendor logs | Accounts recorded in the S-18 list as they are created (`02` §7) |
 
-**Database break-glass.** Using the Supabase SQL editor (superuser) against production is allowed only to restore service or data when the application path cannot (for example a failed migration). Procedure: open an incident (§12), record intent in `platform.incidents`, run statements from a reviewed script, never `update` or `delete` a ledger table (the triggers fire for `postgres` too; disabling a trigger is itself a SEV-1 event), then record a DR with action `ACCESS/db_break_glass` (proposed member of 18's `ACCESS` family, `10` Q-10-1) within 24 h. This is distinct from application break-glass (`InvokeBreakGlass`, a time-boxed grant), which is the normal path (conflict C-3).
+**Database break-glass.** Using the Supabase SQL editor (superuser) against production is allowed only to restore service or data when the application path cannot (for example a failed migration). Procedure: open an incident (§12), record intent in `platform.incidents`, run statements from a reviewed script, never `update` or `delete` a ledger table (the triggers fire for `postgres` too; disabling a trigger is itself a SEV-1 event), then record a DR with action `ACCESS/db_break_glass` (seeded in 18's `ACCESS` family, `35` R-112) within 24 h and open an S-12 internal incident. This is distinct from application break-glass (10's `InvokeBreakGlass`, a time-boxed grant), which is the only application break-glass path (`35` R-074; conflict C-3 resolved).
 
 ### 4.10 Machine identities
 
@@ -630,7 +637,7 @@ The dashboards are more powerful than any application role, so they get their ow
 
 ### 4.11 MFA requirement matrix
 
-Consolidates `01` §3.1, `10` §2.2 and D-12; the value in the last column is the proposed rule (conflict C-8).
+Consolidates `01` §3.1, `10` §2.2 and D-12; the last column is the rule adopted by `35` R-080 (conflict C-8 resolved; D-12 may widen it, never narrow it). Referees also require MFA.
 
 | Role or actor | `01` §3.1 | `10` role matrix | D-12 recommendation | Proposed rule |
 |---|---|---|---|---|
@@ -643,6 +650,7 @@ Consolidates `01` §3.1, `10` §2.2 and D-12; the value in the last column is th
 | `lab_finance` | — | Not required | Required | Nudged; required when org policy says so |
 | `lab_guest` | — | Not required | Required | Not required (time-boxed, single project); required if granted `content:read` |
 | Practitioner on a `restricted` project | Required | Required | Required | Required |
+| Practitioner who is a Referee | — | — | — | Required (`35` R-080) |
 | Other practitioners | Nudged | Nudged | Nudged | Nudged |
 
 ---
@@ -729,7 +737,7 @@ A migration that adds a table with `lab_org_id` and no generated test fails the 
 
 ### 6.1 Principles
 
-1. **One source of truth.** Doppler (`02` row 19, proposed ADR-0010) holds every secret in configs `dev`, `preview` and `prd`, synced to the Workers (`pantheons-web`, `pantheons-jobs`) and to GitHub environments. Nothing secret is committed, pasted into a workflow file, logged, emitted in an event, or bundled for the browser (`00` §14). `NEXT_PUBLIC_` variables are reviewed as public.
+1. **One source of truth.** Doppler (`02` row 19, ADR-0010) holds every secret in configs `dev`, `preview`, `prd` and `backup`. Secrets reach CI through a Doppler service token per workflow and reach the Workers (`pantheons-web`, `pantheons-jobs`) through `wrangler secret bulk` at deploy; no Doppler config syncs and no GitHub environment secrets are used (`35` R-151, ADR-0031). Nothing secret is committed, pasted into a workflow file, logged, emitted in an event, or bundled for the browser (`00` §14). `NEXT_PUBLIC_` variables are reviewed as public.
 2. **Separation by purpose.** One secret per purpose (HMAC peppers, KEKs, signing keys, provider keys), so a rotation or compromise touches one thing.
 3. **Versioned names.** Keys that protect stored data or signatures carry a version or key reference in the name (`_V1`, `_<key_ref>`); ciphertext and signatures record which version produced them.
 4. **Least exposure.** Workers read secrets from bindings at call time; secrets never enter Workflow state, queue messages or KV.
@@ -740,36 +748,39 @@ A migration that adds a table with `lab_org_id` and no generated test fails the 
 | Secret (Doppler name) | Purpose | Read by | Rotation | On compromise |
 |---|---|---|---|---|
 | Hyperdrive config for `app_server` | Postgres login (§4.5) | web, jobs (binding) | 180 days | Rotate password, update Hyperdrive, review `pgaudit` and audit log |
-| `MIGRATOR_DATABASE_URL` | Migrations | GitHub `production` environment only | 180 days | Rotate; diff schema against migrations |
-| `SUPABASE_AUTH_ADMIN_KEY` (**proposed**) | `AuthAdminPort` (§4.6) | web, jobs | 180 days | Revoke key in Supabase, issue new; review Auth admin audit |
-| `SUPABASE_STORAGE_ADMIN_KEY` (**proposed**) | `StorageAdminPort` (§4.6) | web, jobs | 180 days | Revoke; review Storage access; treat private objects as exposed (§12) |
+| `MIGRATOR_DATABASE_URL` | Migrations (login role `migrator`) | Doppler `prd`/`preview`, read only by the CI migration step's service token (`35` R-073, R-151) | 180 days | Rotate; diff schema against migrations |
+| `BACKUP_READER_DATABASE_URL` | Backup dumps (login role `backup_reader`) | Doppler `backup`, read only by `backup.yml` (`35` R-073, R-130) | 180 days | Rotate; review dump history |
+| `BACKUP_AGE_DRILL_IDENTITY` | Second `age` recipient for unattended monthly restore drills | Doppler `backup` (`35` R-130) | Yearly | Rotate; re-encrypt retained backups to the new drill recipient |
+| `SUPABASE_AUTH_ADMIN_KEY` | `AuthAdminPort` (§4.6; adopted `35` R-072) | web, jobs | 180 days | Revoke key in Supabase, issue new; review Auth admin audit |
+| `SUPABASE_STORAGE_ADMIN_KEY` | `StorageAdminPort` (§4.6; adopted `35` R-072) | web, jobs | 180 days | Revoke; review Storage access; treat private objects as exposed (§12) |
 | `IAM_HASH_PEPPER` | Keyed hashes of contact values, codes, tokens, API key secrets (`10` §2.2) | web, jobs | Never rotated in place (would break lookups); a new version is added and dual-written only if compromised | Add `_V2`, rehash on next use, force API key rotation |
 | `PROFILE_HASH_PEPPER` (**proposed name** for `11`'s "secret pepper") | `credentials.number_hmac` duplicate detection | web, jobs | As above | As above |
 | `STAFFING_HASH_PEPPER` (**proposed name** for `14`'s "secret pepper") | Waitlist and referral `email_hmac` | web, jobs | As above | As above |
 | `ANALYTICS_ID_PEPPER` | `distinct_sha256` for analytics (`26` §4.11) | web, jobs | Yearly (breaks cross-year linkage, intended) | Rotate; delete PostHog persons |
 | `JOB_TOKEN_SECRET` | Job callbacks (`26` §4.4) | web, jobs | 90 days, 10-minute overlap | Rotate immediately; audit `job_runs` for unknown run IDs |
-| `KEK_PII_V<n>` (**proposed**) | Wraps DEKs for `pii:sensitive` columns: `profile.practitioner_identities.date_of_birth_ciphertext`, `profile.credentials.number_ciphertext`, `labs` billing `tax_id_ciphertext`, `ops` `provider_reference_enc` | web, jobs | Yearly; re-wrap job (§6.3) | New version, re-wrap all, destroy old; assess exposure |
-| `KEK_SECRETS_V<n>` (**proposed**) | Wraps DEKs for third-party credentials: `delivery.delivery_destinations.credential_ciphertext`, `comms.webhook_endpoints.secret_ciphertext`, `record` share-link `token_ciphertext`, `comms` push keys (v1) | web, jobs | Yearly | New version, re-wrap; ask labs to rotate bucket credentials and webhook secrets |
-| `FILES_AGE_IDENTITY_V<n>` (**proposed**) | Decrypts application-encrypted objects in `pii:sensitive` buckets (§6.4) | web (decrypting download route), jobs | Yearly; new uploads use the new recipient, old objects re-encrypted by job | Re-encrypt all objects; assess exposure |
-| `RECORD_SIGNING_KEY_<key_ref>` | Ed25519 for verify codes, letters, Record PDFs (`19`) | web, jobs | Yearly or on staff change (`19` §4.11) | `MarkSigningKeyCompromised` (two-person), re-sign job |
-| `ARTIFACT_SIGNING_KEY_<key_ref>` (**renamed** from `ARTIFACT_SIGNING_KEY`, conflict C-5) | Ed25519 for Ledger artefacts, delivery manifests, audit exports, deletion certificates (`20`, `21`, `26`) | jobs | Yearly | Mark compromised in the key registry; re-sign current artefacts; notify labs (§6.5) |
-| Backup `age` recipient (public) / identity (offline) | Encrypt nightly dumps and outbox archives | jobs (recipient only) | Identity never online; recipient rotated yearly | Re-encrypt retained backups with a new recipient |
+| `CI_JOB_TOKEN_SECRET` | CI calls to the allow-listed job endpoints only (§3.3 TB7; never `pay.*`, `standing.*` or retention jobs) | web (verify), CI workflows | 90 days | Rotate; a CI compromise cannot move money (`35` R-090) |
+| `KEK_PII_V<n>` (adopted, `35` R-077, ADR-0017) | Wraps DEKs for `pii:sensitive` columns: `profile.practitioner_identities.date_of_birth_ciphertext`, `profile.credentials.number_ciphertext`, `labs` billing `tax_id_ciphertext`, `ops` `provider_reference_enc` | web, jobs | Yearly; re-wrap job (§6.3) | New version, re-wrap all, destroy old; assess exposure |
+| `KEK_SECRETS_V<n>` (adopted, `35` R-077) | Wraps DEKs for third-party credentials: `delivery.delivery_destinations.credential_ciphertext`, `comms.webhook_endpoints.secret_ciphertext`, `record` share-link `token_ciphertext`, `comms` push keys (v1) | web, jobs | Yearly | New version, re-wrap; ask labs to rotate bucket credentials and webhook secrets |
+| `FILES_AGE_IDENTITY_V<n>` (adopted, `35` R-078) | Decrypts application-encrypted objects in `pii:sensitive` buckets (§6.4) | web (decrypting download route), jobs | Yearly; new uploads use the new recipient, old objects re-encrypted by job | Re-encrypt all objects; assess exposure |
+| `RECORD_SIGNING_KEY_<key_ref>` | Ed25519 for verify codes, letters, Record PDFs (`19`); registry row in `platform.signing_keys` with `purpose = record` | web, jobs | Yearly or on staff change | `platform.MarkSigningKeyCompromised` (two-person); 19 runs `record.resign_codes` |
+| `ARTIFACT_SIGNING_KEY_<key_ref>` (renamed from `ARTIFACT_SIGNING_KEY`; adopted `35` R-079, ADR-0018) | Ed25519 for Ledger artefacts, delivery manifests, audit exports, deletion certificates (`20`, `21`, `26`) | jobs | Yearly | Mark compromised in the key registry; re-sign current artefacts; notify labs (§6.5) |
+| Backup `age` recipients (public) / founder identity (offline) | Encrypt nightly dumps, Storage object copies and outbox archives to two recipients (founder offline identity and the drill key above) | `backup.yml` (recipients only) | Offline identity never online; recipients rotated yearly | Re-encrypt retained backups with new recipients (`35` R-130) |
 | `STRIPE_SECRET_KEY` (restricted key), `STRIPE_WEBHOOK_SECRET` | Payouts, invoicing (`17`, `13`) | web, jobs | 180 days (restricted key) | Roll in Stripe; review payouts and payee changes |
 | `WISE_API_TOKEN`; Wise webhook public key (public) | Gap payout rail | jobs | 180 days | Revoke; review transfers |
 | `DIDIT_API_KEY`, `DIDIT_WEBHOOK_SECRET` | Identity verification (`11`) | web, jobs | 180 days | Rotate; ask Didit for access logs |
 | `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET` | Email out and in (`22`) | web, jobs | 180 days | Rotate; check sending logs for spoofed mail |
-| `DOCUMENSO_*`, `CALCOM_WEBHOOK_SECRET`, `HELPSCOUT_WEBHOOK_SECRET`, `BETTERSTACK_*` | Provider integrations | web, jobs | 180 days | Rotate |
+| `DOCUMENSO_*`, `CALCOM_WEBHOOK_SECRET`, `BETTERSTACK_*` | Provider integrations (`HELPSCOUT_WEBHOOK_SECRET` removed: no third-party helpdesk at MVP, `35` R-149) | web, jobs | 180 days | Rotate |
 | `ANTHROPIC_API_KEY` | LLM assist (ADR-0012) | jobs | 180 days; spend limit set in console | Rotate; review usage |
 | `TURNSTILE_SECRET_KEY` | Bot checks | web | Yearly | Rotate |
-| `AWS_DELIVERY_ACCESS_KEY_ID`, `AWS_DELIVERY_SECRET_ACCESS_KEY` (**proposed**) | Our principal that calls STS `AssumeRole` into lab roles with an external ID (`21`) | jobs | 90 days; the IAM user may only call `sts:AssumeRole` | Deactivate key; notify affected labs |
-| `CLOUDFLARE_API_TOKEN` (deploy), `SENTRY_AUTH_TOKEN`, Doppler service tokens | CI and secret sync | GitHub environments | 180 days | Rotate; review deploy history |
+| `AWS_DELIVERY_ACCESS_KEY_ID`, `AWS_DELIVERY_SECRET_ACCESS_KEY` (v1, `35` R-154) | Our principal that calls STS `AssumeRole` into lab roles with an external ID (`21`) | jobs | 90 days; the IAM user may only call `sts:AssumeRole` | Deactivate key; notify affected labs |
+| `CLOUDFLARE_API_TOKEN` (deploy), `SENTRY_AUTH_TOKEN`, `R2_BACKUP_WRITE_TOKEN` | CI deploys, release tagging, backups | Doppler, read by each workflow through its own Doppler service token (the only secret stored in GitHub per workflow, `35` R-151) | 180 days | Rotate; review deploy history |
 | `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` (v1) | Screening rooms (`12`) | web | 180 days | Rotate |
 
 Public values that are not secrets but are pinned: Supabase publishable key, Sentry DSN, PostHog project key, Turnstile site key, Wise webhook public key, the backup `age` recipient, all Ed25519 public keys.
 
 ### 6.3 Application-layer envelope encryption (columns)
 
-`00` §14 requires envelope encryption for sensitive values; module docs refer to a "module KEK" (`21`) and a "KMS key reference" (`22`). There is no KMS in the stack (`02`), so the design below provides the same property with Doppler-held KEKs (conflict C-6).
+`00` §14 requires envelope encryption for sensitive values; module docs referred to a "module KEK" (`21`) and a "KMS key reference" (`22`). There is no KMS in the stack (`02`), so the design below provides the same property with Doppler-held KEKs. Adopted by `35` R-077 (ADR-0017; conflict C-6 resolved): `22`'s `secret_key_id` and `21`'s `credential_key_id` both hold the KEK id. Paid-upgrade trigger (recorded in `02`): a lab contract or SOC 2 control that requires HSM-backed keys → AWS KMS behind the same `KeyWrapPort` **[verify per-key monthly fee]**.
 
 ```mermaid
 flowchart LR
@@ -791,46 +802,45 @@ flowchart LR
 | Binding | AAD is `<schema>.<table>.<column>:<row id>`, so a ciphertext copied into another row or column fails to decrypt |
 | Envelope | `bytea`: format byte `0x01`, KEK id (e.g. `kek_pii_v1`), wrapped DEK, IV, ciphertext with tag. `comms.webhook_endpoints.secret_key_id` stores the KEK id (it is not a cloud KMS reference) |
 | Where it runs | Encryption runs in the command handler and needs no network call (the KEK is a local Worker binding), so it does not break the "no external calls inside a transaction" rule (`00` §10); decryption happens only in the module's reveal path or the job that needs the plaintext |
-| Registry | A code registry `encryptedFields.ts` (**proposed**, 26 library) lists every encrypted column with its KEK family; CI fails if a column named `*_ciphertext` or `*_enc` is not registered, or a registered column lacks a column-grant revoke |
+| Registry | A code registry `encryptedFields.ts` (26 library, `35` R-077) lists every encrypted column with its KEK family; CI fails if a column named `*_ciphertext` or `*_enc` is not registered, or a registered column lacks a column-grant revoke |
 | Search and dedupe | Never on ciphertext; use a keyed hash column (`number_hmac`) with its own pepper |
-| Rotation | Add `KEK_*_V(n+1)`; new writes use it; `platform.rewrap_ciphertexts` job (**proposed**) unwraps and re-wraps DEKs (data is not re-encrypted), batch by registry entry, writing a `job_runs` row; when no envelope references the old id, the old KEK is disabled in Doppler, kept 30 days, then destroyed with a DR `ACCESS/key_destroyed` |
+| Rotation | Add `KEK_*_V(n+1)`; new writes use it; `platform.rewrap_ciphertexts` job (26) unwraps and re-wraps DEKs (data is not re-encrypted), batch by registry entry, writing a `job_runs` row; when no envelope references the old id, the old KEK is disabled in Doppler, kept 30 days, then destroyed with a DR `ACCESS/key_destroyed` |
 | Escrow | Each KEK version is exported once, encrypted to the offline backup `age` identity, and stored with the backup identity's escrow (two physical locations) |
 
 ### 6.4 Application-layer encryption of sensitive objects
 
-Supabase Storage encrypts at rest on the provider side, but anyone holding the storage admin key, or a provider-side breach, could read objects in plaintext. Buckets classified `pii:sensitive` are therefore encrypted by us before they are stored (conflict C-7):
+Supabase Storage encrypts at rest on the provider side, but anyone holding the storage admin key, or a provider-side breach, could read objects in plaintext. Objects in `pii:sensitive` buckets are therefore encrypted by us with `age` (X25519) to recipient `FILES_AGE_IDENTITY_V<n>` before they are stored; no signed URL to ciphertext is ever issued to a browser (adopted by `35` R-078; conflict C-7 resolved):
 
 | Bucket | Contents | Encryption | Read path |
 |---|---|---|---|
 | `tax-forms` | Signed W-8BEN PDFs (foreign TIN, address, date of birth) (`17`) | `age` (X25519) to `FILES_AGE_IDENTITY_V<n>` recipient; the server renders and encrypts the PDF, so no plaintext is uploaded | `pay.RevealPayoutDetail` and the practitioner's own E-33 download stream-decrypt through `/api/files/<fil_id>` after the RLS read and audit; no signed URL to the ciphertext is ever issued to a browser |
 | `screening` (v1) | Screening transcripts and recordings (`12`) | LiveKit egress writes to a staging prefix; `vetting` job encrypts with `age`, verifies the hash, deletes the staging object within minutes | `RevealScreeningRecording` streams through the decrypting route |
-| `identity-documents` (only if kept, conflict C-4) | Manual-review identity documents | `age` as above; deleted on decision + `C15.manual_idv_document_retention_days` | Verification officer reveal only |
 | `evidence` | Registry captures, credential documents, T&S evidence | Provider at rest; app-layer encryption for objects tagged `pii:sensitive` by the registering module | Signed URL (short TTL) for non-sensitive, decrypting route for sensitive |
 
-The decrypting route is a Route Handler in 26 (**proposed** `platform.StreamDecryptedFile`) that streams in 64 KiB chunks (Workers memory limit) and writes the same `download` audit row as `IssueSignedUrl`.
+The decrypting route is a Route Handler in 26 (`platform.StreamDecryptedFile`, `35` R-078) that streams in 64 KiB chunks (Workers memory limit) and writes the same `download` audit row as `IssueSignedUrl`. No identity-document images are stored at all: bucket `identity-documents` is removed; manual reviews use a second Didit session in a document-only or assisted flow, or an unrecorded live video check (`35` R-091, ADR-0025; conflict C-4 resolved). Only if the D-43 review shows Didit cannot run a document-only flow does the fallback apply: an `age`-encrypted, officer-only bucket deleted `C15.manual_idv_document_retention_days` after the decision, recorded as an amendment to ADR-0005.
 
 ### 6.5 Signing keys (Ed25519)
 
-Two key families, deliberately separate (Record verification is a long-lived public promise; artefact keys sign operational outputs):
+**One registry, two purposes** (adopted by `35` R-079, ADR-0018; conflict C-5 resolved). Table `platform.signing_keys` (26): `key_ref`, `purpose` in (`record`, `artifact`), `public_key`, `fingerprint_sha256`, `status` in (`active`, `retired`, `compromised`), `activated_at`, `retired_at`, `compromised_at`, DR ids; a partial unique index allows one `active` key per purpose. 19 drops `record.signing_keys`; 20 and 21 store `signing_key_ref` (a foreign key into the kernel table, allowed by `35` R-021). One port `ArtifactSigner.sign(purpose, canonicalPayload)` returns `{key_ref, signature}`. Purposes stay separate so a compromise is contained (Record verification is a long-lived public promise; artefact keys sign operational outputs):
 
-| Family | Registry | Private key | Published at | Signs | Rotation |
-|---|---|---|---|---|---|
-| Record | `record.signing_keys` (`19`) | `RECORD_SIGNING_KEY_<key_ref>` | `/r/keys.json` (stable URL printed on PDFs) **and** `/.well-known/pantheons-signing-keys.json` with `purpose = record` | Verify-code canonical payloads, reference letters, Record PDF snapshots | `record.RotateSigningKey` yearly or on staff change |
-| Artifact | `platform.signing_keys` (**proposed**, same columns as `record.signing_keys` plus `purpose`) | `ARTIFACT_SIGNING_KEY_<key_ref>` | `/.well-known/pantheons-signing-keys.json` with `purpose = artifact`, and L-20 | Ledger CSV/JSON/PDF and `SHA256SUMS` (`20`), delivery `MANIFEST.json` (`21`), audit exports and deletion certificates (`26`) | `platform.RotateSigningKey` (**proposed**) yearly |
+| Purpose | Private key | Published at | Signs | Rotation |
+|---|---|---|---|---|
+| `record` | `RECORD_SIGNING_KEY_<key_ref>` | `/.well-known/pantheons-signing-keys.json` with `purpose = record`, **and** `/r/keys.json`, a permanent filtered alias (stable URL printed on PDFs) | Verify-code canonical payloads, reference letters, Record PDF snapshots | `platform.RotateSigningKey('record')` yearly or on staff change |
+| `artifact` | `ARTIFACT_SIGNING_KEY_<key_ref>` | `/.well-known/pantheons-signing-keys.json` with `purpose = artifact`, and L-20 | Ledger CSV/JSON/PDF and `SHA256SUMS` (`20`), delivery `MANIFEST.json` (`21`), audit exports and deletion certificates (`26`) | `platform.RotateSigningKey('artifact')` yearly |
 
 ```mermaid
 stateDiagram-v2
-  [*] --> active : RotateSigningKey [probe sign and verify passes]
-  active --> retired : RotateSigningKey for the next key
+  [*] --> active : RotateSigningKey purpose [probe sign and verify passes]
+  active --> retired : RotateSigningKey for the next key of the purpose
   active --> compromised : MarkSigningKeyCompromised [two-person, DR]
   retired --> compromised : MarkSigningKeyCompromised [two-person, DR]
   retired --> [*]
   compromised --> [*]
 ```
 
-1. **Generation.** An audited script on the founder's machine generates the key pair in memory, pushes the private key to Doppler with the CLI, prints the public key and fingerprint, and never writes the private key to disk. The public key is inserted through the rotate command, which signs and verifies a probe with the new secret before activating (`RECORD.KEY_PROBE_FAILED` otherwise).
-2. **One active key per family** (partial unique index, `19` REC-13). Retired keys stay published forever so old signatures verify.
-3. **Compromise.** Two-person `MarkSigningKeyCompromised` (`security_admin` + `legal_approver`, DR). Record: `record.resign_codes` re-signs every valid code (`19` §4.11). Artifact: re-sign the current quarter's Ledger artefacts and all deliveries still inside retention, publish a notice on L-20 and M-20, and notify tenants' security contacts; `keys.json` shows the compromise date.
+1. **Generation.** An audited script on the founder's machine generates the key pair in memory, pushes the private key to Doppler with the CLI, prints the public key and fingerprint, and never writes the private key to disk. The public key is inserted through `platform.RotateSigningKey(purpose)`, which signs and verifies a probe with the new secret before activating (`PLATFORM.KEY_PROBE_FAILED` otherwise) and emits `platform.signing_key.rotated`.
+2. **One active key per purpose** (partial unique index on `platform.signing_keys`). Retired keys stay published forever so old signatures verify.
+3. **Compromise.** Two-person `platform.MarkSigningKeyCompromised(key_ref)` (`security_admin` + `legal_approver`, DR) emits `platform.signing_key.compromised`. Purpose `record`: 19 consumes it and runs `record.resign_codes`. Purpose `artifact`: 20 re-signs the current quarter's Ledger artefacts and 21 re-signs deliveries still inside retention; a notice is published on L-20 and M-20 and tenants' security contacts are notified; the key publication shows the compromise date. One runbook (`33` RB-14).
 4. **Verification aids.** Every signed artefact carries `key_ref` and fingerprint; M-09 and L-20 link to the published keys and a one-line verification command.
 
 ### 6.6 Encryption of exports and copies
@@ -842,8 +852,10 @@ stateDiagram-v2
 | Delivery batches (`21`) | Verdicts with pseudonyms | Standard: provider at rest; Restricted: `age` to lab recipient keys or lab-owned SSE-KMS (mandatory, DLV-5) | Signed URL (TTL 300 s, 120 s Restricted) or PUT to lab bucket over TLS with checksum | Signed manifest, per-file SHA-256 | Per SOW retention, then deletion certificate |
 | Open Ledger artefacts (`20`) | Public aggregates | R2 `ledger-exports` | Public | Ed25519 + `SHA256SUMS` | Permanent |
 | Deletion certificates (`26`) | Receipt facts, no PII | `certificates`, tenant prefix | Signed URL | Ed25519 | Permanent (receipt) |
-| Security pack (L-20) | Diligence documents | Generated on demand | Signed URL, audited | — | 7 days |
-| Nightly database dumps | Everything, including ciphertext columns | R2 `pantheons-backups`, `age`-encrypted to the offline identity | Never downloaded except for restore drills | SHA-256 per dump in `job_runs` | 30 daily + 12 monthly |
+| Security pack (L-20) | Diligence documents and the release SBOM (`35` R-147) | Generated on demand | Signed URL, audited | — | 7 days |
+| Nightly database dumps | Whole database (`pg_dump -Fc`) plus a role dump, taken by GitHub Actions `backup.yml` at 03:17 UTC as `backup_reader` and before every production migration (`db/predeploy/<sha>/`, 30 days) | R2 `pantheons-backups/`, `age`-encrypted to two recipients (founder offline identity, drill key in Doppler `backup`), 30-day bucket lock **[verify]** | Never downloaded except for restores and drills (monthly unattended into a CI-local Supabase stack, quarterly by the founder) | SHA-256 per dump; heartbeat H4 after verification | 30 daily + 12 monthly (`35` R-130, ADR-0028) |
+| Storage object copies | Per-object copies of the non-rebuildable buckets `evidence`, `statements`, `tax-forms`, `record-documents`, `certificates`, `diligence`, `cv-documents`; objects whose `platform.files.deleted_at` is set are removed from the copy in the same run | R2 `pantheons-backups/`, `age` as above (sensitive objects stay `age`-encrypted to `FILES_AGE_IDENTITY_V<n>` inside) | Restore only | SHA-256 per object | As the dumps (`35` R-130) |
+| Deletion replay log | One JSON line per committed deletion receipt (receipt id, target, erase function, pseudonymous ids or object keys, `executed_at`), written by `platform.mirror_deletion_receipt` | R2 `pantheons-backups/deletion-replay/YYYY/MM/DD/` | Replayed as `app_retention` before any restored database or drill reopens; a drill without replay fails | — | 400 days (category `deletion_replay`) |
 | Outbox archive (> 400 days, `00` §9.2) | Pseudonymous event payloads | R2, JSON lines, `age`-encrypted to the backup recipient (**proposed**) | — | SHA-256 per file | Per retention category `outbox_event` |
 
 ### 6.7 Transport and at-rest baseline
@@ -868,9 +880,9 @@ stateDiagram-v2
 | Level | Column tag (`00` §14) | File classification (`26`) | Examples | Storage | In events, logs, analytics | To LLM | In exports | Staff access |
 |---|---|---|---|---|---|---|---|---|
 | Public | `public` | `public` | Published Ledger figures, legal documents, public Record pages | Anywhere | Allowed | Allowed | n/a | Anyone |
-| Internal (**proposed** tag) | `internal` | `internal` | Config parameters, job runs, rule definitions | Postgres | IDs allowed | Allowed if no PII | Staff only | Role-based |
+| Internal (tag adopted, `35` R-023) | `internal` | `internal` | Config parameters, job runs, rule definitions | Postgres | IDs allowed | Allowed if no PII | Staff only | Role-based |
 | Tenant confidential | `tenant:confidential` | `tenant_confidential` | Item content, Standards, verdict text, deliveries, lab audit rows | Tenant-prefixed, RLS tenant policies | IDs only | **No** at MVP (§5.2) | Lab's own exports only | Grant listing the tenant; audited and visible in L-19 |
-| Personal, indirect | `pii:indirect` | `pii_direct` (**proposed** add `pii_indirect`) | Time zone, coarse region, display hints, original file names, free text that may mention a person | Owner or staff RLS | Typed IDs and pseudonyms only | Only after the scrubber (`24` §4.3) | Practitioner export | Masked by default |
+| Personal, indirect | `pii:indirect` | `pii_indirect` (added to 26's enum, `35` R-023) | Time zone, coarse region, display hints, original file names, free text that may mention a person | Owner or staff RLS | Typed IDs and pseudonyms only | Only after the scrubber (`24` §4.3) | Practitioner export | Masked by default |
 | Personal, direct | `pii:direct` | `pii_direct` | Names, emails, phones, postal address, CV content, message bodies | Erasable tables or companion tables (`00` §8.4) | Never | Only where a feature states it and the DPA allows (CV parse, `11`) | Practitioner export | Masked; `RevealPii` with purpose |
 | Personal, sensitive | `pii:sensitive` | `pii_sensitive` | ID verification results, date of birth, credential and tax numbers, tax forms, screening recordings and transcripts, welfare data, Protected opt-ins, background checks | Allow-listed tables only (CI); application-layer encryption (§6.3, §6.4) | Never | Never, except screening transcripts to the AI-assist summary job when flag `vetting.ai_assist` is on (`12`) — a DPIA item (§8.6) | Practitioner export (own data) | Reveal with purpose, two-person where the module says so |
 | Secret | (not stored as data) | — | Keys, peppers, tokens | Doppler only; hashes or ciphertext in the database | Never | Never | Never | Founder via Doppler |
@@ -882,15 +894,14 @@ CI rules (`33`): a column in a table holding personal data must carry one tag (`
 | Data | Table or bucket | Owner | Protection | Retention category (D-08, provisional) |
 |---|---|---|---|---|
 | Identity verification result (status, document country and type, checks passed, name match) | `profile.identity_verifications` | 11 | Normalised fields only; **no images, selfies or liveness video** (ADR-0005, PRF-3); vendor data deleted on `vendor_data_delete_on` | `biometric_result`; vendor side `C15.idv_vendor_retention_days` |
-| Didit raw webhook payload | `platform.webhook_inbox` (`provider = 'didit'`) | 26 | Ingest allow-list redaction (conflict C-12); `v_webhook_inbox_masked` | `webhook_payload_didit` |
-| Manual-review identity document (only if C-4 resolves to keep the bucket) | `identity-documents` | 11 | `age`-encrypted; officer reveal only | `identity_document`, short |
-| Date of birth (only if a vendor or contract needs it) | `profile.practitioner_identities.date_of_birth_ciphertext` | 11 | Envelope encryption, `KEK_PII` | `practitioner_identity` |
-| Licence and registration numbers | `profile.credentials.number_ciphertext` + `number_hmac` | 11 | Envelope encryption; HMAC for duplicates | `credential` |
+| Didit webhook envelope | `platform.webhook_inbox` (`provider = 'didit'`) | 26 | Ingest-time allowlist: only session ref, status, event ID and check outcomes are stored (`35` R-092) | `webhook_payload_didit` (short, D-08) |
+| Date of birth (only if a vendor or contract needs it) | `profile.practitioner_identities.date_of_birth_ciphertext` | 11 | Envelope encryption, `KEK_PII` | `account_pii` |
+| Licence and registration numbers | `profile.credentials.number_ciphertext` + `number_hmac` | 11 | Envelope encryption; HMAC for duplicates | `credential_evidence` |
 | Lab tax ID | `labs` billing `tax_id_ciphertext` | 13 | Envelope encryption | `contract_records` |
-| W-8BEN (TIN, address, date of birth) | bucket `tax-forms` | 17 | `age` object encryption (§6.4); no TIN columns (`pay.c15.no_bank_or_tin_columns`) | `tax_record` (statutory) |
+| W-8BEN (TIN, address, date of birth) | bucket `tax-forms` | 17 | `age` object encryption (§6.4); no TIN columns (`pay.c15.no_bank_or_tin_columns`) | `pay_tax_records` (statutory) |
 | W-9 / US TIN, bank details | Stripe (provider) | 17 | Never in our database; provider tokens only | Provider |
 | Screening transcript and recording (v1) | bucket `screening`; `vetting.screening_conversations` | 12 | `age` object encryption; recording only through `RevealScreeningRecording`; deleted on `recording_delete_on` | `screening_recording` (`C15.screening_recording_retention_days`) |
-| Background check result (v1) | `profile.background_checks` | 11 | Result and dates only; report stays with the provider | `background_check` |
+| Background check result (v1) | `profile.background_checks` | 11 | Result and dates only; report stays with the provider | `credential_evidence` |
 | Protected Assignment opt-ins | `ops.protected_consents` | 25 | Practitioner and Welfare lead only | `welfare` |
 | Welfare and counselling requests | `ops.welfare_requests.message_text`, `ops.counselling_referrals.provider_reference_enc` | 25 | Erasable text; provider reference encrypted; nothing about counselling content stored | `welfare` |
 | T&S report text | `ops.ts_signals.report_text`, `ops.case_texts` | 25 | Erasable; reporter masked | `ts_signal`, `ts_case` |
@@ -914,13 +925,13 @@ CI rules (`33`): a column in a table holding personal data must carry one tag (`
 | Standing and appeals | `standing.*` | P, S | C4 due process | Contract; legitimate interest; legal claims | No | Texts erased by `app_retention`; hashes and chain kept (`00` §8.4) |
 | Practice Record | `record.*`, public pages | P | Portable work history (C11) | Contract; consent for public visibility | Only what the practitioner shares | Entries hidden; issued letters verify as "issued [date], valid at issue" (D-08) |
 | Communications | `comms.messages`, `comms.inbound_messages`, Resend | P, L, V | Notices, replies | Contract; legitimate interest | No | Bodies erased; suppression hashes kept (`22`) |
-| Support and privacy requests | `support.tickets`, `support.ticket_messages`, `support.privacy_requests`, Help Scout | P, L, V | Help; statutory rights | Contract; legal obligation | Lab tickets only to that lab | Bodies redacted (`24` §4.11); privacy records kept as compliance evidence |
+| Support and privacy requests | `support.tickets`, `support.ticket_messages`, `support.privacy_requests` (built-in desk; inbound mail through Resend, no third-party helpdesk, `35` R-149) | P, L, V | Help; statutory rights | Contract; legal obligation | Lab tickets only to that lab | Bodies redacted (`24` §4.11); privacy records kept as compliance evidence |
 | Trust and safety, welfare | `ops.*` | P, T | Integrity, safety (C14) | Legitimate interest; Art. 9(2)(a) explicit consent for welfare data where it reveals health **[Legal]** | No | Texts erased per category |
 | Staff | `iam.staff_members`, `iam.access_*` | S | Access control, SOC 2 evidence | Contract; legitimate interest | Display name and team for staff with access to their tenant (D-82) | Kept `iam.staff_record_retention_years` |
 | Lab users and leads | `iam.lab_memberships`, `labs.leads`, `labs.sow_signature_texts`, `content.document_requests`, `content.press_requests` | L, V | Account, contracts, sales | Contract; legitimate interest | Own tenant | Erasable companions; contract records kept |
 | Lab-supplied content containing personal data | `work.items`, `item-content`, deliveries | T | Performing the lab's project | We act as **processor** under the lab's DPA | Lab owns it | Deleted at SOW retention end with certificate (C16); `personal_data` problem reports route to `security` (`15`) |
 | Audit and security events | `platform.audit_log`, `iam.sign_in_attempts`, `ops.protective_locks` | P, L, S | Security, accountability | Legitimate interest; legal obligation | Lab's own slice | Kept `platform.audit_retention_years`; no names stored (resolved at read time) |
-| Analytics | `platform.analytics_consents`, `analytics_events`, PostHog | P, L, V | Product improvement | Consent (app); legitimate interest for cookieless marketing measurement (D-22) **[Legal]** | No | PostHog person deleted by distinct hash (`26` §4.11) |
+| Analytics | `platform.analytics_consents`, `analytics_events`, PostHog EU Cloud | P, L, V | Product improvement | Consent (app); legitimate interest for cookieless marketing measurement (D-22) **[Legal]** | No | PostHog person deleted by distinct hash (`26` §4.11) |
 
 ### 7.4 Personal data flows to vendors
 
@@ -938,9 +949,8 @@ flowchart LR
   ANT["Anthropic<br/>CV text, scrubbed questions,<br/>evidence bundles for staff summaries"]
   STR["Stripe<br/>payee identity, bank, TIN"]
   WIS["Wise<br/>payee name, bank"]
-  RES["Resend<br/>email address, message body"]
-  HS["Help Scout<br/>emails sent to support@"]
-  PH["PostHog<br/>keyed IDs, event names"]
+  RES["Resend<br/>email address, message body,<br/>inbound support mail"]
+  PH["PostHog EU Cloud<br/>keyed IDs, event names"]
   SEN["Sentry<br/>scrubbed errors, typed IDs"]
   LK["LiveKit v1<br/>screening audio and video"]
   PRF -->|"session ref only"| DID
@@ -951,7 +961,7 @@ flowchart LR
   PAY -->|"onboarding link"| STR
   PAY -->|"recipient details"| WIS
   COM --> RES
-  SUP --> HS
+  RES -->|"support@ inbound route"| SUP
   PLT --> PH
   PLT --> SEN
   VET --> LK
@@ -1170,15 +1180,15 @@ Status: **Built** = designed in a module doc and testable at MVP · **Partial** 
 | CC6.6 | Protection against external threats at boundaries | Edge controls §3.5, Access gate §4.7, webhook signatures | WAF rule export, Access policy export | Built |
 | CC6.7 | Transmission and movement of data | TLS everywhere; signed URLs; encrypted deliveries and backups (§6.6) | Config and manifest samples | Built |
 | CC6.8 | Malware and unauthorised software | `structural_v1` scan and quarantine; dependency pinning; CSP | `platform.files` scan stats | Partial (no signature AV, RR4) |
-| CC7.1 | Vulnerability detection | Dependabot, secret scanning, CI secret scan; `security_findings` with `platform.vuln_fix_days_<severity>` | Findings register, alert history | Built |
+| CC7.1 | Vulnerability detection | Dependabot, gitleaks secret scan in CI (GitHub secret scanning not relied on, `35` R-151); `security_findings` with `platform.vuln_fix_days_<severity>` | Findings register, alert history | Built |
 | CC7.2 | Anomaly monitoring | Sentry, Better Stack heartbeats, invalid-signature spike alert (`26` §4.2), denied-attempt counts in L-19, API key failure notices | Alert history | Partial (log retention RR5) |
 | CC7.3–7.5 | Incident evaluation, response, recovery | §12; `platform.incidents`; runbooks in `33` | Incident records and post-incident reviews | Partial (proposed breach register §12.6) |
-| CC8.1 | Change management | PR-only to `main`, required checks, environment approval, expand-then-contract migrations (`02` §5); §13 checklist | GitHub PR history, CI logs | Built |
-| CC9.1 | Business disruption risk | Backups RPO 24 h / RTO 8 h with monthly restore tests (`01` §3.4); manual pay-run runbook | Restore test records | Built (drills to run) |
+| CC8.1 | Change management | PR-only to `main`; required checks, founder-dispatched production deploys and the deploy guard enforced inside the workflows (no protected branches or environment reviewers on GitHub Free private repositories **[verify]**); expand-then-contract migrations (`02` §5); two-phase release sync (ADR-0032); §13 checklist (`35` R-151) | Workflow gate logs (the CC8.1 evidence), GitHub PR history, CI logs | Built |
+| CC9.1 | Business disruption risk | Backups RPO 24 h / RTO 8 h: GitHub Actions `backup.yml` (database and seven buckets, deletion replay) with monthly unattended drills in a CI-local Supabase stack and quarterly founder drills (`35` R-130, ADR-0028); manual pay-run runbook | Restore drill records via `platform.record_restore_drill`; H3 breaks after 35 days without a successful drill | Built (drills to run) |
 | CC9.2 | Vendor risk | D-43 review, §11 register, S-18 change notices | Vendor review records, DPAs | Partial (DPAs to sign) |
 | A1.1 | Capacity | Quota metering with 70% alerts (`01` §3.6) | Alert history | Built |
-| A1.2 | Environmental protections, backups | Provider redundancy; nightly encrypted dumps | `job_runs` backup rows | Built |
-| A1.3 | Recovery testing | Monthly restore into a scratch project | Drill records | Partial (first drill pending) |
+| A1.2 | Environmental protections, backups | Provider redundancy; nightly `age`-encrypted dumps and Storage object copies to R2 with bucket lock (`35` R-130) | Backup workflow logs, H4 heartbeat history | Built |
+| A1.3 | Recovery testing | Monthly unattended restore into a local Supabase stack inside the CI runner (the Free plan's two projects are both in use), deletion replay included; quarterly founder drill with the offline identity (`35` R-130) | Drill records | Partial (first drill pending) |
 | C1.1 | Identify and protect confidential information | Classification §7.1, tenant isolation §5 | Tag CI report, cross-tenant tests | Built |
 | C1.2 | Dispose of confidential information | Tenant content deletion with certificates (C16, L-20) | Deletion certificates | Built |
 | PI1.1–1.5 | Processing integrity | Pay reproducibility and reconciliation (`17`), DR chain verification (`18`), Ledger freeze hash (`20`), signed manifests (`21`) | Reconciliation reports, chain verification rows | Built (not in first scope) |
@@ -1191,9 +1201,9 @@ Status: **Built** = designed in a module doc and testable at MVP · **Partial** 
 | Access review completion | `iam.open_quarterly_access_review`, `iam.lapse_unconfirmed_review_items` | Quarterly |
 | MFA coverage | `iam.mfa_policy_audit` | Monthly |
 | Staff access to tenant data | `platform.audit_log` export (`audit_log:export`) | Monthly |
-| Change history | GitHub PRs and deploy log; `platform.change_proposals` | Continuous; monthly export |
+| Change history | GitHub PRs, deploy workflow gate logs; `platform.change_proposals` | Continuous; monthly export |
 | Vulnerability handling | `platform.security_findings` | Monthly report |
-| Backup and restore | `job_runs` for nightly backup and restore drills | Monthly |
+| Backup and restore | `backup.yml` and `restore-drill.yml` workflow logs; drill results recorded through `platform.record_restore_drill` (`35` R-130) | Monthly |
 | Retention and deletion | `platform.deletion_receipts` | Monthly |
 | Commitment controls | `ops.enforcement_test_results` | Per release and quarterly |
 | Vendor reviews | §11 register updates | On change and yearly |
@@ -1214,18 +1224,18 @@ The public list is S-18 (`content.legal_documents` key `subprocessors`, structur
 |---|---|---|---|---|---|---|---|
 | Cloudflare | Hosting, CDN, DNS, Access, Queues, Workflows, KV, R2, Turnstile, Web Analytics (1, 2, 4, 8, 12–14) | Request metadata, IP addresses at the edge, everything in transit; encrypted backups at rest in R2 | All | Workers Logs with IDs only; Web Analytics cookieless; R2 backups `age`-encrypted | Standard DPA in customer terms | SCCs / DPF | Required |
 | Supabase (on AWS `us-east-1`) | Postgres, Auth, Storage, Realtime (5–7) | All system-of-record data | All | Data API exposes no schema; MFA on org; Pro before money is owed | Vendor DPA | SCCs / DPF | Required |
-| Resend | Transactional email out and in (9) | Email addresses, message bodies, inbound replies | P, L, V | 30-day data retention on Free; `mail.` and `in.` subdomains | Vendor DPA | SCCs / DPF | Required |
+| Resend | Transactional email out and in (9) | Email addresses, message bodies, inbound replies and inbound support mail (`support@in.pantheonsai.com` route) | P, L, V | 30-day data retention on Free; `mail.` and `in.` subdomains | Vendor DPA | SCCs / DPF | Required |
 | Didit | Identity verification (21, ADR-0005) | ID document images, selfie and liveness video, extracted identity data, device and IP | P | Retention set to `C15.idv_vendor_retention_days`; deletion via `deleteSubjectData`; no training on images | Vendor DPA with biometric terms (ADR-0005 condition) | SCCs (vendor location to confirm) | Required before E-06 live |
 | Stripe | Connect payouts, Global Payouts, tax reporting, Invoicing (22–24) | Payee identity, bank details, TIN, payout history; lab billing contacts | P, L | Express accounts; restricted API key | Stripe DPA | SCCs / DPF | Required before first pay run |
 | Wise | Gap payout rail (22) | Payee name and bank details | P | Only for Stripe-gap countries | Vendor terms; possibly independent controller as a regulated payment institution **[Legal]** | SCCs / DPF | When first gap-country payee is engaged |
 | Anthropic | LLM assist (29, ADR-0012) | CV text; evidence bundles without contact data; scrubbed support questions | P, V | Commercial terms with no training on inputs; spend limit; no lab content | Commercial terms and DPA | SCCs / DPF | Behind flags |
-| PostHog Cloud | Product analytics and flags (16) | Keyed distinct IDs, event names and properties; no IP | P, L | Replay, autocapture and IP capture off; reverse proxy | Vendor DPA | SCCs / DPF; EU cloud is an option **[verify]** | Optional (consent) |
+| PostHog EU Cloud | Product analytics only (16); feature flags are `platform.feature_flags`, server-evaluated (`35` R-144, ADR-0029) | Keyed distinct IDs, event names and registered properties; no IP | P, L | Replay, autocapture and IP capture off; reverse proxy; only keyed hashes and registered properties leave | Vendor DPA | EU hosting (ADR-0008, `35` R-155); revisit only if D-43 finds a contractual blocker | Optional (consent) |
 | Sentry | Error monitoring (15) | Scrubbed errors, typed IDs, user agent family | All | Server-side PII scrubbing, replay off, DOM input breadcrumbs off on `/w/*` | Vendor DPA | SCCs / DPF | Required |
 | Better Stack | Uptime, heartbeats, status page (17) | Status subscribers' emails (if enabled); no app data | V | Heartbeats carry no payload | Vendor DPA | SCCs | Required |
 | Doppler | Secrets (19) | No personal data (secrets only) | — | MFA; least-privilege service tokens | Vendor DPA (security relevance, not PII) | — | Required |
-| GitHub | Code, CI (20) | Staff identities; no production data (seed data is fictional, `02` §4) | S | Secret scanning, push protection | Customer agreement DPA | SCCs / DPF | Required |
-| Help Scout | Support inbox (10) | Emails sent to `support@` and replies | P, L, V | Only emailed content; in-app tickets stay in Postgres (`24` §4.9) | Vendor DPA | SCCs / DPF | Required (helpdesk choice under review, `24` Q-24-1) |
-| Zoho Mail | Staff mailboxes (11) | Mail to `privacy@`, `security@`, `press@` | All | MFA | Vendor DPA | SCCs (data-centre region selectable) | Required |
+| GitHub | Code, CI (20) | Staff identities; no production data (seed data is fictional, `02` §4) | S | gitleaks in CI; push protection where available **[verify]** (`35` R-151) | Customer agreement DPA | SCCs / DPF | Required |
+| Zoho Mail | Staff mailboxes (11) | Mail to `privacy@`, `security@`, `press@`; the public `support@pantheonsai.com` is an alias forwarding to the Resend inbound route **[verify Zoho Mail Free forwarding]** (fallback: MX for `help.pantheonsai.com` at Resend inbound) | All | MFA | Vendor DPA | SCCs (data-centre region selectable) | Required |
+| ~~Help Scout~~ | Removed: no third-party helpdesk at MVP; support is the built-in desk (A-31) with inbound mail through Resend (`35` R-149, ADR-0021). Runner-up for v1 live chat: Chatwoot behind a `ChatPort` (D-53) | — | — | — | — | — | Not used |
 | Cal.com | Scheduling (26) | Names, emails of people booking calls | L, V, P (v1 screening) | Minimal booking fields | Vendor DPA | SCCs / DPF | Required for M-43 |
 | Documenso Cloud | Lab SOW and MSA signatures (25) | Signer names, emails, signatures | L | Lab documents only | Vendor DPA | SCCs (EU-based vendor **[verify]**) | Required for first SOW |
 | LiveKit Cloud | Screening rooms (30, v1) | Audio and video of screening conversations; recordings via egress | P, S | Egress to our staging prefix only (§6.4) | Vendor DPA | SCCs / DPF | v1 |
@@ -1306,7 +1316,7 @@ flowchart TB
 | Source | Signal | Route |
 |---|---|---|
 | Sentry | Error spikes, new error types on auth or RLS paths | Founder |
-| Better Stack | Missed heartbeats (dispatcher, pay run, clocks, anchoring, retention, backup) | Founder page |
+| Better Stack | Missed heartbeats H1 dispatcher, H2 pay day, H3 composite of commitment-critical schedules (clocks, chain seal, anchoring and verification, retention, pay jobs, control probes, restore drill), H4 nightly backup (ADR-0030) | Founder page |
 | `standing.verify_chain` | `row_mismatch`, `day_root_mismatch`, `anchor_mismatch`, `gap` | SEV-1 automatically |
 | `platform.webhook_inbox` | Invalid-signature spike | `security_admin` |
 | `platform.audit_log` | Denied-attempt spikes, `reveal_pii` volume per staff member, exports outside hours, break-glass use | Daily digest; break-glass immediate |
@@ -1314,20 +1324,20 @@ flowchart TB
 | `25` T&S signals | `takeover_suspected`, payout destination fingerprint collisions | T&S queue |
 | Responsible disclosure | S-21 form → 24 ticket `security_report` → `platform.security_findings` (`source = responsible_disclosure`) | `security_admin` |
 | Vendors and labs | Vendor breach notices; lab reports | `security@` |
-| GitHub | Secret scanning, Dependabot critical alerts | `security_admin` |
+| GitHub | gitleaks findings in CI, Dependabot critical alerts | `security_admin` |
 
 ### 12.5 Personal data breach notification
 
 | Audience | Duty **[Legal]** | Clock | Mechanism |
 |---|---|---|---|
-| EU supervisory authority | Art. 33 GDPR: without undue delay and within 72 h of becoming aware, unless unlikely to result in risk | **proposed** `SLA-BREACH-AUTHORITY` (72 h, calendar hours) | Lead authority depends on EU establishment or representative (D-02) |
+| EU supervisory authority | Art. 33 GDPR: without undue delay and within 72 h of becoming aware, unless unlikely to result in risk | `SLA-BREACH-AUTHORITY` (operational parameter `platform.breach_authority_notice_hours`, 72, statutory default; seeded per `35` R-131, R-136) | Lead authority depends on EU establishment or representative (D-02) |
 | UK ICO | UK GDPR Art. 33: same 72 h | same clock, regime `uk_gdpr` | — |
-| Affected people | Art. 34: without undue delay when high risk; C15 promises a published window | **proposed** `SLA-BREACH-NOTICE` with target `C15.breach_notice_hours` | **Proposed** 22 template family `security.breach_notice` (rights-like priority, email plus in-app); E-50 security events entry |
-| Labs | Contractual (DPA S-16) and C16 | `C16.lab_breach_notice_hours` (**proposed**), never longer than any signed DPA term | Tenant security contact via 22; L-20 incident state from `platform.tenant_security_profiles.incident_state` |
+| Affected people | Art. 34: without undue delay when high risk; C15 promises a published window | `SLA-BREACH-NOTICE` with target `C15.breach_notice_hours` (value: D-84) | 22 template family `security.breach_notice` (rights-like priority, email plus in-app); E-50 security events entry |
+| Labs | Contractual (DPA S-16) and C16 | `C16.lab_breach_notice_hours` (value: D-84), never longer than any signed DPA term | 22 type `platform.tenant_incident_notice` to lab security contacts (`lab_security`), triggered by `platform.incident.updated` with `affects_tenant_data = true` (`35` R-064); L-20 incident state from `platform.tenant_security_profiles.incident_state` |
 | US state regulators and residents | State breach laws differ by state and data type (for example SSN or TIN, financial account, biometric) | Per state **[Legal]** | Tax and payout data live at Stripe; our exposure is mainly W-8BEN files (encrypted, §6.4) |
 | Vendors' breaches affecting us | Vendor notifies us under the DPA | Our clock starts when we become aware | Treated as our incident |
 
-Copy rule: the C15 and C16 windows render from commitment parameters (`00` §12.3); the public statement "we notify within N hours" stays in its pre-live variant until the parameter is set and A-27 marks the control met.
+Breach parameters, clocks, `platform.incidents.kind = 'personal_data_breach'`, `platform.breach_assessments` and the `BREACH` reason family are adopted by `35` R-131 (ADR-0019); the window values are a legal decision, decision-register row **D-84**. Copy rule: the C15 and C16 windows render from commitment parameters (`00` §12.3); the public statement "we notify within N hours" stays in its pre-live variant until the parameter is set and A-27 marks the control met.
 
 ```mermaid
 sequenceDiagram
@@ -1360,19 +1370,21 @@ sequenceDiagram
   IC->>PLT: ResolveIncident and post-incident review
 ```
 
-### 12.6 Proposed additions to Platform (26)
+### 12.6 Additions to Platform (26)
+
+All adopted by `35` R-131 (ADR-0019); 26 owns the tables and commands, 25 the commitment parameters, 18 the `BREACH` family.
 
 | Addition | Shape | Why |
 |---|---|---|
 | `platform.incidents.kind` | `text check in ('availability','security','personal_data_breach')`, default `availability` | One incident record for status and security |
 | `platform.breach_assessments` | Append-only: `incident_id`, `assessed_at`, `aware_at`, `data_categories text[]`, `classification_max`, `subject_counts jsonb` (by subject kind, no IDs), `affected_lab_org_ids uuid[]`, `risk_level` (`unlikely`,`risk`,`high_risk`), `authority_notified_at`, `authority_reference`, `subjects_notified_at`, `labs_notified_at`, `decision_record_id`; companion text table for reasoning (`00` §8.4) | GDPR Art. 33(5) requires documenting every breach, notified or not; SOC 2 CC7.4 evidence |
 | Commands | `DeclareIncident(kind)`, `RecordBreachAssessment`, `RecordBreachNotification` | — |
-| Clocks | `SLA-BREACH-AUTHORITY`, `SLA-BREACH-NOTICE` in the catalogue (joins `26` Q-26-11) | Breaches cannot be silenced, only explained (`00` §12.2) |
-| Reason family | `BREACH` (`notify_authority`, `no_authority_notice`, `notify_subjects`, `no_subject_notice`) in 18's taxonomy | Notification decisions are consequential and must be re-explainable |
+| Clocks | `SLA-BREACH-AUTHORITY`, `SLA-BREACH-NOTICE` in the `31` §9.7 catalogue, seeded by 26 (`35` R-136) | Breaches cannot be silenced, only explained (`00` §12.2) |
+| Reason family | `BREACH` (`notify_authority`, `no_authority_notice`, `notify_subjects`, `no_subject_notice`), a seeded row of 18's `standing.reason_code_families` (`35` R-112) | Notification decisions are consequential and must be re-explainable |
 
 ### 12.7 Playbooks
 
-Each playbook is a runbook in `33`; the first steps are fixed here.
+`30` owns the incident and breach runbook (`35` R-147); `33`'s RB-05, RB-09 and RB-13 cite it, and the remaining playbooks are runbooks in `33`. The first steps are fixed here.
 
 | Scenario | First steps |
 |---|---|
@@ -1383,7 +1395,7 @@ Each playbook is a runbook in `33`; the first steps are fixed here.
 | DR chain mismatch | Freeze consequential commands that write DRs (kill-switch flag through a change proposal); compare with anchored roots and the latest backup; never "repair" rows — a correction is a new DR (`00` §12.1) |
 | Payout redirection | Stripe/Wise hold on the destination; `pay` hold through a case (`17`, C5 rules); protective lock; restore the practitioner's pay through the remedy path |
 | Malicious upload | `QuarantineFile`; check who downloaded it (audit); notify recipients |
-| Database destroyed or encrypted by an attacker | Restore from the latest `age`-encrypted dump into a new project; verify DR chain against anchors; replay outbox from archive if needed; RPO 24 h (`01` §3.4) |
+| Database destroyed or encrypted by an attacker | RB-06 (`33`): restore the latest `age`-encrypted dump into a new project; replay every deletion-replay entry with `executed_at` after the dump time as `app_retention`; run retention once; verify the DR chain against anchors, the pay journal and the frozen Ledger; resume the relay (`DeliverEvent` treats an unknown event id as a no-op); RPO 24 h (`01` §3.4; `35` R-130) |
 | Vendor breach | Request scope from the vendor under the DPA; assess our data at the vendor (§11.1 column 3); notify per §12.5 |
 | DDoS or quota exhaustion | Cloudflare rules; S-07/S-08; pay-run runbook keeps pay on time (C5) |
 
@@ -1407,7 +1419,7 @@ The PR template includes this list. Items marked **[CI]** are enforced by an aut
 - [ ] Every consequential command calls `recordDecision` (`00` §12.1) and two-person actions check distinct, conflict-free approvers.
 - [ ] Every new `security definer` function sets `search_path = ''`, is owned by a non-login owner role, revokes `execute` from `public`, and validates its arguments.
 - [ ] [CI] No code outside `db.withActor` issues `set role` or `set local role`.
-- [ ] [CI] No import of the Supabase admin client or the admin key names outside `AuthAdminPort` and `StorageAdminPort` (§4.6).
+- [ ] [CI] No import of the Supabase admin client or the admin key names (`SUPABASE_AUTH_ADMIN_KEY`, `SUPABASE_STORAGE_ADMIN_KEY`) outside `AuthAdminPort` and `StorageAdminPort` (§4.6, `35` R-072).
 - [ ] Cross-tenant object access returns `404`, not `403` (`00` §11).
 - [ ] Any new step-up requirement uses `iam.RequireRecentMfa` with `iam.step_up_max_age_seconds` (or shorter).
 
@@ -1425,9 +1437,9 @@ The PR template includes this list. Items marked **[CI]** are enforced by an aut
 - [ ] Any new processing that meets a DPIA trigger (§8.6) links its DPIA.
 
 **Secrets and cryptography**
-- [ ] [CI] Secret scan passes; no secret in code, fixtures, logs, events, client bundles or `NEXT_PUBLIC_` variables.
-- [ ] New secrets are added to Doppler (`dev`, `preview`, `prd`) and to the inventory in §6.2 with rotation and compromise steps.
-- [ ] Cryptography uses the shared helpers (`encryptField` and `hmacWithPepper`, **proposed** 26 library; `ArtifactSigner`; `RecordSignerPort`); no hand-rolled algorithms, no `Math.random` for tokens, constant-time comparison for secrets.
+- [ ] [CI] gitleaks secret scan passes; no secret in code, fixtures, logs, events, client bundles or `NEXT_PUBLIC_` variables.
+- [ ] New secrets are added to Doppler (`dev`, `preview`, `prd`, or `backup`), reach Workers through `wrangler secret bulk` at deploy (no config syncs), and are added to the inventory in §6.2 with rotation and compromise steps.
+- [ ] Cryptography uses the shared helpers (`encryptField` and `hmacWithPepper`, 26 library; `ArtifactSigner.sign(purpose, …)` for every Ed25519 signature, `35` R-079); no hand-rolled algorithms, no `Math.random` for tokens, constant-time comparison for secrets.
 
 **Files and external calls**
 - [ ] Uploads go through `RegisterUpload` and `FinaliseUpload` with a bucket MIME allowlist and size limit; downloads only through `IssueSignedUrl` or the decrypting route after an RLS-checked read.
