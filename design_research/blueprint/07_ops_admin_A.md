@@ -419,7 +419,7 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
 
 **Layout.**
 1. **Requirement bar**: fields, credentials, languages, hours/week, length, places needed vs filled (from L-07 panel builder).
-2. **Candidate table** (8 col): pseudonym · level · field fit (reason text, not a score: "Board-certified cardiology; 2 prior cardiology engagements; qualification band A") · availability · private minimum rate met (yes/no only; the minimum itself stays private per E-04 and `mercor/76`) · already qualified for this standard (tick) · Protected Assignments opt-in (if the project needs it, C14) · last offered work.
+2. **Candidate table** (8 col): pseudonym · level · match reason (text, not a score: "Board-certified cardiology; 2 prior cardiology engagements; qualification band A") · availability · private minimum rate met (yes/no only; the minimum itself stays private per E-04 and `mercor/76`) · already qualified for this standard (tick) · Protected Assignments opt-in (if the project needs it, C14) · last offered work.
 3. **Offer composer** (4 col rail, applies to selected rows):
    - Rate + unit (from the A-20 rate table; per-practitioner overrides only upward; location differences only per the published method, C17).
    - Hours/week, expected length, **notice days** (minimum from policy; can be increased), wind-down pay formula (auto), monitoring policy (C9; proctoring only if pre-disclosed on the listing), client sector label, required documents.
