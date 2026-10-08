@@ -1882,3 +1882,156 @@ sequenceDiagram
 2. The profile projection is maintained by `RefreshTenantSecurityProfile` on `delivery.batch.content_deleted`, `platform.retention.executed`, finding changes and incident changes, and nightly in full.
 3. Honest status: an attestation that does not exist renders the pre-live copy variant (D-14, copy gate from 25's register); an expired one shows `notice` with its renewal date, never hidden. Incident state reads "No incidents affecting your data" only when no open incident lists the tenant and `affects_tenant_data` is false for all open incidents; the breach-notification window comes from a commitment parameter (C16).
 4. "Download security pack" builds a zip through `SecurityPackWorkflow` from 23's diligence documents and the tenant's certificates; the download is audited (`client_visibility = visible`).
+
+## 5. Commands, queries, events
+
+"Kernel" commands run inside the caller's transaction as `security definer` functions (`03` §2.6 rule 3); they are listed with the calling module as actor. "DR" means the command calls 18's `RecordDecision` in its transaction with the reason family in brackets. Commands marked *(added)* are not in `03` §3.17 and are proposed for the merged catalogue in `31`. Error codes are prefixed `PLATFORM.`.
+
+### 5.1 Commands
+
+**Events, jobs and the edge**
+
+| Command | Actor(s) | Input (key fields) | Preconditions and guards | Effects (state, events, DR, clocks) | Errors | Idempotency | Pages |
+|---|---|---|---|---|---|---|---|
+| `AppendOutbox` (kernel) | any writer role | envelope fields (§2.2) | Registered `type`/`version`; payload passes its zod schema; `pii ≠ personal` | `outbox_events` + `outbox_pending`; `aggregate_seq` allocated | `PLATFORM.EVENT_SCHEMA_INVALID`, `PLATFORM.PII_IN_EVENT` | Event `id` | — |
+| `RelayOutbox` (job) | system `platform.relay_outbox` | batch size | — | Claims, sends to `domain-events`, deletes pending rows | `DEPENDENCY` (queue) → backoff | `claim_token` | — |
+| `DeliverEvent` (job) *(added)* | system `platform.deliver_event` | `eventId` | Event exists | Runs each subscriber in its own transaction with receipt (§4.1) | per subscriber | receipt unique index | — |
+| `MarkConsumerDead` (job) *(added)* | system (DLQ consumer) | `eventId` | — | Receipts `dead`; alert | — | receipt status | A-01 tile |
+| `RequestEventReplay` *(added)* | staff `outbox:write` | `eventIds[]` or `consumer` + range, `reason` | Receipts `dead` or `failing` | `replay_requested`; pending rows re-inserted; audit | `PLATFORM.NOTHING_TO_REPLAY` | `idempotencyKey` | A-29 Platform tab |
+| `ReceiveWebhook` | provider (unauthenticated route) | provider, raw body, headers | Signature verified first | `webhook_inbox` row; enqueue `webhooks` | 401 invalid signature | `provider_event_id` | — |
+| `ProcessWebhook` (job) *(added)* | system | `inboxId` | `signature_valid` | Owning module's ACL command; receipt `<module>.webhook.<provider>` | per ACL | receipt | — |
+| `SyncSchedules` *(added)* | system (deploy step) | schedules from code, release | Production only | Upsert `schedules`; removed ones disabled; audit | — | release SHA | — |
+| `DispatchDueJobs` (job) *(added)* | system (minute cron) | — | — | `job_runs` claims; calls or Workflow starts; `next_due_at` advanced | — | slot key | — |
+| `TriggerJobManually` *(added)* | staff `jobs:write` | `jobName`, `slot?`, `reason` | Job registered; slot jobs need a slot | `job_runs` (`manual`); audit | `PLATFORM.JOB_UNKNOWN` | slot or `manual:<uuid>` | A-29 Platform tab |
+| `SetScheduleEnabled` *(added)* | staff `jobs:configure`; 2p via `ProposeChange` when critical | `jobName`, `isEnabled`, `reason` | Critical → proposal | `schedules.is_enabled`; audit; DR [PLATFORM-CONFIG] when critical | `PLATFORM.TWO_PERSON_REQUIRED` | `lock_version` | A-29 |
+| `SweepStuckJobRuns` (job) *(added)* | system | — | — | `timed_out`; alert | — | run id | — |
+| `ClaimIdempotencyKey` / `CompleteIdempotencyKey` (kernel) | any command | `scope`, `command`, `key`, `requestSha256`; result | §3.3 | Row in caller's transaction | `PLATFORM.IDEMPOTENCY_KEY_REUSED` (422), `CONFLICT` (409) | — | — |
+| `CheckRateLimit` (kernel) *(added)* | any request path | `policyKey`, `subjectKey` | Policy registered | Counter upsert | `RATE_LIMITED` (429) with `retry_at` | window key | all |
+| `RecordErrorReference` *(added)* | any request path, own transaction | `correlationId`, `errorCode`, `pageId`, `component`, `httpStatus` | — | `reference_codes` row | — (falls back to log-only code) | correlation id | S-07, every page |
+
+**Audit**
+
+| Command | Actor(s) | Input (key fields) | Preconditions and guards | Effects | Errors | Idempotency | Pages |
+|---|---|---|---|---|---|---|---|
+| `RecordAudit` (kernel) | any module; queries in a short own transaction | actor, `action`, object, `labOrgId?`, `subjectPractitionerId?`, `purposeCode?`, `justificationRef?`, `result`, `details` | `details` matches the registered schema; `reveal_pii` needs a purpose | `audit_log` row with computed `client_visibility` | `PLATFORM.AUDIT_DETAILS_INVALID` (aborts caller) | — (append) | L-19, A-29, audit drawer, E-50 |
+| `ExportAuditLog` | lab `audit:export` (MFA ≤ 15 min); staff `audit_log:export` | filters, format (`csv`, `jsonl`) | Range ≤ `platform.audit_export_max_days` (366); rate limit `platform.audit_export` | `AuditExportWorkflow`; file in `audit-exports`; audit `export` | `RATE_LIMITED`, `PLATFORM.EXPORT_RANGE_TOO_LARGE` | `idempotencyKey` | L-19, A-29 |
+| `RollupAuditDaily` (job) *(added)* | system | day | Day closed | Upsert `audit_daily_rollups` (projection) | — | day | L-19 |
+
+**Files**
+
+| Command | Actor(s) | Input (key fields) | Preconditions and guards | Effects | Errors | Idempotency | Pages |
+|---|---|---|---|---|---|---|---|
+| `RegisterUpload` (kernel) | owning module | bucket, scope ids, owner, classification, `accessPermission`, declared MIME and size, filename | MIME allowed for bucket; size ≤ limit; owner exists (caller's responsibility) | `files` row `pending_upload`; signed upload URL | `PLATFORM.FILE_TYPE_NOT_ALLOWED` (422), `PLATFORM.FILE_TOO_LARGE` (422) | owner + client upload id | every upload page (E-02, E-03, E-06, E-49, L-04, L-15, A-22…) |
+| `FinaliseUpload` (kernel) | owning module or upload route | `fileId` | Status `pending_upload`; object present; size ≤ max | `uploaded`, hash, sniffed type; enqueue scan | `PLATFORM.UPLOAD_MISSING`, `PLATFORM.FILE_TOO_LARGE` | status check | same |
+| `ScanFile` (job) *(added)* | system | `fileId` | Status `uploaded` | `available` or `quarantined`; `platform.file.scanned` | `DEPENDENCY` → retry | file id | — |
+| `ResolveQuarantine` *(added)* | `security_admin` + second approver (release) | `fileId`, `decision`, `reason` | Status `quarantined` | `available` (re-emit clean) or `rejected`; audit | `PLATFORM.TWO_PERSON_REQUIRED` | status check | A-29 Platform tab |
+| `IssueSignedUrl` (kernel) | owning module query path | `fileId`, `purpose`, `disposition` | Status `available`; permission re-check for lab and staff actors | Signed URL; `RecordAudit(download)` | `NOT_FOUND` (404, also for no access), `PLATFORM.FILE_NOT_AVAILABLE` (409, scanning) | — | every download |
+| `RequestFileDeletion` (kernel) *(added)* | owning module | `fileId` or owner, `kind` | No covering legal hold | `deletion_pending` | `PLATFORM.LEGAL_HOLD_ACTIVE` (412) | status check | E-51, L-15 |
+| `DeleteFileObject` (job) *(added)* | system as `app_retention` | `fileId` | `deletion_pending` | Storage delete; `deleted`; receipt (batched) | `DEPENDENCY` → retry | file id | — |
+| `ExpireAbandonedUploads` (job) *(added)* | system | — | `upload_expires_at` + 1 h passed | `rejected`; partial object deleted | — | file id | — |
+| `SetFileRetention` (kernel) *(added)* | owning module | `fileId` or owner, `triggerAt` | Policy published | `retain_until` recomputed | — | — | — |
+
+**Retention**
+
+| Command | Actor(s) | Input (key fields) | Preconditions and guards | Effects | Errors | Idempotency | Pages |
+|---|---|---|---|---|---|---|---|
+| `DraftRetentionPolicy` *(added)* | `legal_approver`, `data_owner` | category, texts, `retainDays`, `triggerBasis`, `legalBasis`, visibility flags | Category registered | `draft` version | `PLATFORM.CATEGORY_UNKNOWN` | `lock_version` | (ops settings) |
+| `PublishRetentionPolicy` *(added)* | `legal_approver` + `data_owner` (2p) | `policyId`, `effectiveFrom` | §3.5 guards | `published`; previous `superseded`; **DR** [RETENTION]; recompute job | `PLATFORM.TWO_PERSON_REQUIRED`, `PLATFORM.NOTICE_TOO_SHORT` | status check | E-49, L-20, S-14 |
+| `PlaceLegalHold` / `ReleaseLegalHold` *(added)* | `legal_approver` | scope, categories, reason, reference | — | Hold row; audit | — | `lock_version` | (ops legal tools) |
+| `ExecuteRetention` (job) | system as `app_retention` | `asOf` | — | §4.7; receipts; `platform.retention.executed` | per target, retried | (policy, target, as-of day, batch) | E-49, L-20 |
+| `RecordDeletionReceipt` (kernel) | writer roles, `app_retention` | kind, category, counts, digest, subject or tenant, visibility flags | — | Receipt with `DEL-` ref | — | caller's natural key | E-49, E-51, L-15, L-20 |
+| `IssueDeletionCertificate` *(added)* | system | `receiptId` | Receipt `is_lab_visible` | Signed PDF in `certificates`; `certificate_file_id` set through a new receipt row of kind `tenant_content_deletion` referencing the first (receipts are append-only) | `DEPENDENCY` (signer) → retry | receipt id | L-20, L-15 |
+
+**SLA clocks and calendars**
+
+| Command | Actor(s) | Input (key fields) | Preconditions and guards | Effects | Errors | Idempotency | Pages |
+|---|---|---|---|---|---|---|---|
+| `StartClock` (kernel) | owner module (writer role must match `owner_module`) | `clockCode`, subject, `labOrgId?`, `subjectPractitionerId?`, `calendarContext`, `dueAt?`, `startDecisionRecordId?` | Active definition; no open clock for subject; parameter resolves; calendar complete | Clock `running`; event row; `platform.sla_clock.started` | `PLATFORM.CLOCK_ALREADY_OPEN` (409), `PLATFORM.PARAMETER_MISSING` (412), `PLATFORM.CALENDAR_INCOMPLETE` (412), `PLATFORM.CLOCK_OWNER_MISMATCH` (403) | open-subject unique index | E-05, E-14, E-28, E-32, E-41, E-42, A-01… |
+| `PauseClock` (kernel) | owner module | `clockId`, `reasonCode`, `decisionRecordId` | `running`; reason allowed; DR present | `paused`; `platform.sla_clock.paused` | `PLATFORM.PAUSE_REASON_NOT_ALLOWED` (412), `PLATFORM.PAUSE_REQUIRES_DR` (412) | status check | same |
+| `ResumeClock` (kernel) | owner module | `clockId`, `decisionRecordId` | `paused` | `running`; `due_at` extended; `platform.sla_clock.resumed` | `CONFLICT` | status check | same |
+| `StopClock` (kernel) | owner module | `clockId` or subject, `stopReason` | Not `stopped` | `stopped`, computed outcome; `platform.sla_clock.stopped` | `CONFLICT` | status check | same |
+| `ExplainBreach` | staff of the owner's queue (`<owner>:decide`); `qa_lead`, `appeals_lead`, `finance_approver`… | `clockId`, `reasonCode`, `note` | `breached_at` set; note lint passes | Explanation fields; event row; `platform.sla_clock.breach_explained` | `PLATFORM.NOT_BREACHED`, `PLATFORM.NOTE_CONTAINS_PERSONAL_DATA` | `lock_version` | A-01, A-14, A-24, E-28 |
+| `SweepClocks` (job) *(added)* | system | — | — | at-risk and breach events (§4.5) | — | (clock, event type) | A-01 |
+| `ActivateSlaDefinition` *(added)* | migration seed; `data_owner` for non-C clocks | `definitionId`, `signoffRef?` | §3.7 | `active`; previous `superseded`; audit | `PLATFORM.SIGNOFF_REQUIRED` | status check | A-27 |
+| `UpsertCalendarHolidays` *(added)* | `data_owner`; migration | `calendarCode`, year, dates, source | Year complete | Holiday rows; audit | — | (calendar, date) | — |
+
+**Flags, configuration and change proposals**
+
+| Command | Actor(s) | Input (key fields) | Preconditions and guards | Effects | Errors | Idempotency | Pages |
+|---|---|---|---|---|---|---|---|
+| `SetFeatureFlag` | staff `flags:configure` (owner module's lead or founder) | `key`, `rules`, `reason` | Rules pass `FlagRulesV1`; turning off a protective kill switch → proposal | New version; audit `flag_change`; `platform.feature_flag.changed` | `PLATFORM.FLAG_RULES_INVALID`, `PLATFORM.TWO_PERSON_REQUIRED` | `current_version_no` | A-29 Platform tab |
+| `ArchiveFeatureFlag` *(added)* | staff `flags:configure` | `key` | No reference in code (CI check) | `archived_at` | — | — | — |
+| `SetConfigParameter` | staff `config:configure` | `key`, `value`, `effectiveFrom`, `reason` | Not C-prefixed; value valid; two-person → proposal | New version; audit; DR [PLATFORM-CONFIG] if consequential; `platform.config_parameter.changed` | `PLATFORM.COMMITMENT_PARAMETER_IN_25`, `PLATFORM.VALUE_INVALID` | `current_version_no` | A-29, A-27 (read) |
+| `ProposeChange` / `ApproveChange` / `RejectChange` / `WithdrawChange` *(added)* | staff with the target's configure permission; approver ≠ proposer | `targetKind`, `targetKey`, `proposedChange`, `reason`; `proposalId` | §3.12 | Apply on approval; DR if consequential; audit | `PLATFORM.SELF_APPROVAL`, `CONFLICT` (base moved) | status check | A-29 |
+
+**Search, analytics, incidents, security**
+
+| Command | Actor(s) | Input (key fields) | Preconditions and guards | Effects | Errors | Idempotency | Pages |
+|---|---|---|---|---|---|---|---|
+| `IndexDocument` / `RemoveDocument` | owning module subscribers | §4.10 fields | `body_text` contains no personal data (owner's contract test) | Upsert or delete `search_documents` | `PLATFORM.SEARCH_DOC_INVALID` | `source_version` | S-06, M-04, M-16, E-52… |
+| `RecordAnalyticsConsent` *(added)* | anonymous, any user | `surface`, `state`, `policyDocumentVersionId` | — | Consent row | — | (subject, recorded second) | S-17 banner, E-50 privacy settings |
+| `TrackEvent` | any page (server or beacon) | `name`, `pageId`, `properties` | Registered schema; consent | Buffered event or drop | — (always 204) | client event id | every page |
+| `ForwardAnalytics` (job) *(added)* | system | — | — | PostHog batch; `forwarded_at` | `DEPENDENCY` → retry; drop after buffer | batch id | — |
+| `DeclareIncident` / `PostIncidentUpdate` / `ResolveIncident` *(added)* | staff `incidents:write`; system for pay-run incidents | title, components, impact, `whatItMeans`, `workLogCredit`, `affectsTenantData`, `affectedLabOrgIds` | Text lint (no personal or tenant data) | §3.9; `platform.incident.updated`; Better Stack sync after commit | `PLATFORM.COMPONENT_UNKNOWN` | `lock_version` | S-07, S-12, L-20 |
+| `ApplyStatusProviderUpdate` *(added)* | system (Better Stack ACL) | provider incident or maintenance payload | Signature valid | Upsert incident, update, window; events | — | provider IDs | S-12 |
+| `ScheduleMaintenanceWindow` / `ExtendMaintenanceWindow` / `CancelMaintenanceWindow` *(added)* | `security_admin` | times, hosts, components, `deadlineShiftSeconds` | §3.10 (notice, no pay-run overlap) | Window; `platform.maintenance_window.changed` | `PLATFORM.MAINTENANCE_OVERLAPS_PAY_RUN` (412), `PLATFORM.NOTICE_TOO_SHORT` (412) | `lock_version` | S-08, S-12 |
+| `StartMaintenanceWindow` / `CompleteMaintenanceWindow` *(added)* | system (job) or `security_admin` | `windowId` | §3.10 | KV key set or cleared; event | — | status check | S-08 |
+| `SetTenantSecurityProfile` *(added)* | `security_admin` | region, contact, last review date | — | Profile; audit (client-visible) | — | `lock_version` | L-20 |
+| `RecordSecurityAssessment` / `RecordSecurityFinding` / `UpdateSecurityFinding` / `AcceptSecurityRisk` *(added)* | `security_admin` (+ `legal_approver` to accept) | §2.2 fields | §3.11 | Rows; profile counts | `PLATFORM.CANNOT_ACCEPT_CRITICAL` | `lock_version` | L-20, A-27 |
+
+### 5.2 Queries
+
+| Query | Caller(s) | Returns | Visibility rule | Pages |
+|---|---|---|---|---|
+| `GetAuditLog` | lab `audit:read`; staff `audit_log:read` | Paged rows (filters: date, actor type, action, object, result) + aggregated practitioner lines | Tenant: `v_audit_log_tenant` for own `lab_org_id`; staff: grant scope | L-19, A-29 Access log |
+| `GetAuditSummary` *(added)* | lab `audit:read` | Month counts: staff access by purpose, exports, permission changes, denied | as above | L-19 |
+| `GetAuditTrail` | staff (object's read permission); owner for own account events | Audit rows for one object, time-ordered | Staff scope; user: `subject_user_id = self` | Audit drawer (Ops §0.3), E-50 |
+| `LookupErrorReference` *(added)* | `support_agent`, `security_admin` | Correlation ID, page, component, time | `support:read` | E-53, A-29 |
+| `GetClock` / `ListClocksForSubject` | owning modules; pages via owners | Clock with due date, pause history, outcome | Owner module's subject rule; practitioner own subjects; tenant own | E-05, E-14, E-28, E-32, E-41, E-42 |
+| `ListAtRiskClocks` | staff (queue permission) | Running clocks at risk or breached, by queue | Staff scope by `lab_org_id` | A-01 |
+| `GetSlaDefinition` *(added)* | any authenticated | Active definition text for "how this clock works" copy | Public fields | E-41, E-42, A-27 |
+| `ComputeDueAt` *(added, pure)* | any module | Due instant for (calendar, start, amount, unit) | — | E-05 "decision by" previews |
+| `GetTenantSecurity` | lab `security:read`; public subset for M-32 | §4.13 composite | Tenant own; public subset has no tenant data | L-20, M-32, portal footer |
+| `ListRetentionPolicies` | public (`is_practitioner_visible` or `is_lab_visible`), staff | Published policies with provisional flags | Public read of published visible fields | E-49, L-20, S-14 |
+| `ListDeletionReceipts` / `GetDeletionReceipt` | practitioner (own), lab `security:read` (own tenant), staff | Receipts with refs and counts | `is_practitioner_visible` own / `is_lab_visible` tenant | E-49, E-51, L-15, L-20 |
+| `Search` | anon, any user | Ranked results with snippets | RLS on `search_documents` | S-06, M-04, M-16, E-16, E-52, lab and ops headers |
+| `SuggestForMissingRoute` *(added)* | S-06 | Reason variant + 3 suggestions | Same 404 for no access on lab hosts | S-06 |
+| `EvaluateFlags` (`GetFlag`) | server code | Booleans or variants for the actor | Rules never returned | every page |
+| `getParameter` (`GetConfig`) | server code; pages for `is_public` | Value + version effective at `at`; C-prefixed via `ops.GetCommitmentParameter` | Public params to all; others server-side | every page stating a parameter |
+| `GetServiceStatus` *(added)* | any page, edge middleware | Open incidents by component, upcoming and active maintenance | Public fields | S-07, S-08 banner, S-12 |
+| `GetPayRunStatusPanel` *(added)* | S-12 panel JSON | Next 2 and last 6 runs, Ledger on-time figure | Public after C5 is live; signed-in before | S-12 |
+| `ListJobRuns` / `ListSchedules` / `ListDeadLetters` *(added)* | staff `jobs:read`, `outbox:read` | Runs, schedules, failing and dead receipts | Staff | A-29 Platform tab, A-01 tile |
+| `GetReferenceData` *(added)* | any | Countries, currencies with minor units, languages, calendars | Public | every form with a country or currency |
+| `GetAnalyticsConsent` *(added)* | own subject | Current consent per surface | Own | S-17 banner, E-50 |
+
+### 5.3 Events published
+
+| Event | Version | Emitted when | Payload (key fields) | Consumers |
+|---|---|---|---|---|
+| `platform.sla_clock.started` | 1 | `StartClock` | `clock_id`, `clock_code`, `definition_version`, `subject_type`, `subject_id`, `lab_org_id`, `due_at`, `target_value`, `target_unit` | 25 (queue projection), owner modules (copy), 22 (only where a template exists) |
+| `platform.sla_clock.paused` | 1 | `PauseClock` | `clock_id`, `clock_code`, subject, `reason_code`, `decision_record_id` | 25, 22 (C2/C4 "clock paused because…" notices) |
+| `platform.sla_clock.resumed` | 1 | `ResumeClock` | `clock_id`, subject, `due_at` | 25, 22 |
+| `platform.sla_clock.at_risk` | 1 | Sweep | `clock_id`, `clock_code`, subject, `due_at` | 25 (A-01), 17 (holds), owner modules |
+| `platform.sla_clock.breached` | 1 | Sweep | `clock_id`, `clock_code`, subject, `due_at`, `breached_at`, `commitment_ids` | 25, 24, 17, 16, 18, owner modules, 22 |
+| `platform.sla_clock.stopped` | 1 | `StopClock` | `clock_id`, `clock_code`, subject, `outcome`, `stop_reason`, `stopped_at` | 25, 20 (reads view, event for freshness), owner modules |
+| `platform.sla_clock.breach_explained` *(added)* | 1 | `ExplainBreach` | `clock_id`, `reason_code` (no note) | 25 (`breach_explained` flag), 20 (DQ check), 22 (16's "Your challenge is late" email carries the committed date from the owner) |
+| `platform.file.scanned` | 1 | Scan completes or quarantine released | `file_id`, `owner_module`, `owner_type`, `owner_id`, `result` (`clean`, `blocked`), `detail_code` | 11, 15, 16, 18, 21, 22, 23, 25 (each filters by `owner_module`) |
+| `platform.retention.executed` | 1 | Each executed retention batch | `receipt_id`, `category_code`, `owner_module`, `lab_org_id`, `subject_practitioner_id`, `object_ids[]` (≤ 500), `row_count` | 15 (`MarkContentDeleted`), 21, 22 (lab notice), 26 (tenant profile) |
+| `platform.incident.updated` | 1 | Any incident change | `incident_id`, `ref`, `status`, `impact`, `affected_components`, `started_at`, `resolved_at`, `work_log_credit`, `affects_tenant_data`, `affected_lab_org_ids` | 15 (outage credit, D-35), 22 (lab and subscriber notices), 25 (A-01), 26 (tenant profile) |
+| `platform.maintenance_window.changed` *(added)* | 1 | Window scheduled, extended, started, completed, cancelled | `window_id`, `status`, `starts_at`, `ends_at`, `expected_end_at`, `affected_hosts`, `affected_components`, `deadline_shift_seconds` | 15 (shift brief deadlines, suspend counting), 22 (notices), 17 (sanity alert if a run is near) |
+| `platform.config_parameter.changed` *(added)* | 1 | New parameter version | `key`, `version_no`, `effective_from`, `decision_record_id` | Cache invalidation (26), 25 (A-27 operational parameter log); audit/analytics otherwise |
+| `platform.feature_flag.changed` *(added)* | 1 | New flag version | `key`, `version_no`, `kind` | Cache invalidation (26); audit only otherwise |
+
+### 5.4 Events consumed
+
+`03` §3.17 says "none at domain level". Platform does consume the following to keep projections and system pages current (proposed amendment to `03`, §11 Q-26-9):
+
+| Event | Producer | Handler | Effect | Failure handling |
+|---|---|---|---|---|
+| `pay.pay_run.late` | 17 | `OpenPayRunIncident` | Incident on `pay_runs` (S-12 "pay run late", auto-opened) | Retry; dead letter pages the founder (C5 visibility) |
+| `pay.pay_run.sent` | 17 | `ResolvePayRunIncident` | Resolves the auto-incident if one is open; revalidates S-12 panel | Retry |
+| `pay.pay_run.approved` | 17 | `RevalidateStatusPanel` | Edge cache purge for `/status/pay-runs.json` | Retry; harmless if lost (60 s TTL) |
+| `delivery.batch.content_deleted` | 21 | `RefreshTenantSecurityProfile` | L-20 certificate list and deletion dates | Retry; nightly full refresh |
+| `iam.account_deletion.completed` | 10 | `EraseAnalyticsSubject` | PostHog person deletion; consent rows erased after evidence period; receipt | Exponential retry 24 h; dead letter is a C15 incident |
+| `platform.incident.updated`, `platform.retention.executed` | 26 | `RefreshTenantSecurityProfile` | `incident_state`, deletion dates | Retry |
+| `platform.config_parameter.changed`, `platform.feature_flag.changed` | 26 | `BumpConfigStamp` | KV version stamp | Retry; 30 s TTL bounds staleness |
