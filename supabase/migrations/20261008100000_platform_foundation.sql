@@ -104,6 +104,13 @@ begin
   grant app_system, app_retention to app_server with inherit false, set true;
   grant authenticated, anon to app_server with inherit false, set true;
   grant pg_read_all_data to backup_reader;
+  -- Extension functions (gen_random_bytes, digest, uuid_generate_v5) are called by app.uuid_v7() in column
+  -- defaults and by the kernel functions, so every request, job, writer and owner role needs the schema
+  -- (Supabase grants the same to anon and authenticated).
+  foreach v_schema in array v_schemas loop
+    execute format('grant usage on schema extensions to %I, %I', 'writer_' || v_schema, v_schema || '_owner');
+  end loop;
+  grant usage on schema extensions to app_system, app_retention;
 end
 $grants$;
 
