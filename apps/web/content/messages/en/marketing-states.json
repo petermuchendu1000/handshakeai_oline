@@ -1,0 +1,23 @@
+{
+  "S-06.title": "We can't find that page",
+  "S-06.eyebrow": "404",
+  "S-06.reason": "It may have moved, or the link may be mistyped. No brief has been published yet, so an old brief link cannot be the cause.",
+  "S-06.searchLabel": "Search the help pages",
+  "S-06.searchSubmit": "Search",
+  "S-06.cards.briefs.title": "Open briefs",
+  "S-06.cards.briefs.body": "Fields and how to get notified.",
+  "S-06.cards.how.title": "How it works",
+  "S-06.cards.how.body": "Every step from application to first brief.",
+  "S-06.cards.help.title": "Help",
+  "S-06.cards.help.body": "Questions practitioners ask us.",
+  "S-06.cards.labs.title": "For AI labs",
+  "S-06.cards.labs.body": "Services, quality method and the trust centre.",
+  "S-06.report": "Found a broken link? Tell us at support@pantheonsai.com.",
+  "S-07.title": "Something broke on our side",
+  "S-07.safety": "This is a problem displaying the page. Nothing you entered was lost, because no form on this site sends anything yet.",
+  "S-07.retry": "Try again",
+  "S-07.home": "Go to the home page",
+  "S-07.contact": "Still stuck? Email support@pantheonsai.com and include the reference below.",
+  "S-07.reference": "Reference",
+  "S-07.wordmark": "Pantheons AI"
+}

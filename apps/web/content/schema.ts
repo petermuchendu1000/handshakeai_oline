@@ -204,3 +204,23 @@ export function collectStrings(
   }
   return out;
 }
+
+/* M-03 field landing template (one catalogue, one entry per field) ----------------------- */
+
+export const FieldEntrySchema = z.strictObject({
+  name: z.string().min(1),
+  title: z.string().min(1),
+  description: z.string().min(1),
+  eyebrow: z.string().min(1),
+  h1: z.string().min(1),
+  lede: z.string().min(1),
+  used: z.array(z.strictObject({ title: z.string(), body: z.string() })).min(1),
+  faq: z.array(z.strictObject({ id: z.string().regex(/^[a-z0-9-]+$/), q: z.string(), a: z.string() })),
+});
+export type FieldEntry = z.infer<typeof FieldEntrySchema>;
+
+export const FieldsCatalogueSchema = z.strictObject({
+  template: z.record(z.string(), TextSchema),
+  fields: z.record(z.string().regex(/^[a-z-]+$/), FieldEntrySchema),
+});
+export type FieldsCatalogue = z.infer<typeof FieldsCatalogueSchema>;

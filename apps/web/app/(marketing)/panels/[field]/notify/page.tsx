@@ -1,0 +1,95 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { Checkbox, Field, Input, Select } from '@pantheons/ui';
+import { definePage } from '../../../../../content/schema';
+import json from '../../../../../content/pages/m-19-notify.json';
+import fieldsJson from '../../../../../content/pages/m-03-fields.json';
+import { PostForm } from '../../../_components/forms';
+import { Section, firstParam, type SearchParams } from '../../../_components/sections';
+import { MarketingSite } from '../../../_components/site';
+import { CopyGate } from '../../../_components/text';
+
+/** M-19 Panel waitlist / notify me, `/panels/:field/notify`. The list is not open yet. */
+export const pageId = 'M-19';
+
+const page = definePage(json);
+const s = page.strings;
+function str(key: string): string {
+  return s[key] ?? '';
+}
+const fieldNames: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(fieldsJson.fields).map(([k, v]) => [k, v.name]),
+);
+
+export const metadata: Metadata = { title: page.meta.title, description: page.meta.description };
+
+type Params = Promise<{ field: string }>;
+
+export default async function Page({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
+  const { field } = await params;
+  if (!/^[a-z-]{2,40}$/.test(field)) notFound();
+  const known = fieldNames[field];
+  const name = known ?? str('status.otherName');
+  const notOpen = firstParam((await searchParams).status) === 'not-open';
+  return (
+    <MarketingSite audience="practitioners" currentHref="/briefs">
+      <div className="mk-page mk-narrow" data-page-id={pageId}>
+        <header className="mk-hero">
+          <div className="mk-hero__text">
+            <p className="pa-eyebrow">{page.hero.eyebrow}</p>
+            <h1 className="mk-hero__title">{str('form.title')}</h1>
+          </div>
+        </header>
+        <section className="mk-panel" aria-labelledby="status-title">
+          <h2 className="mk-panel__title" id="status-title">
+            {str('status.title').replace('{field}', name)}
+          </h2>
+          <p className="mk-p">{str('status.forecast')}</p>
+          <p className="mk-p">
+            <CopyGate
+              value={{ gate: ['C7'], key: 'M-19.status.why', live: str('status.why.live'), prelive: str('status.why.prelive') }}
+            />
+          </p>
+        </section>
+        <section className="mk-section" aria-labelledby="notify-form-title">
+          <h2 className="pa-visually-hidden" id="notify-form-title">
+            {str('form.title')}
+          </h2>
+          <PostForm form="waitlist" returnPath={`/panels/${field}/notify`} submitLabel={str('form.submit')} notOpen={notOpen}>
+            <Field label={str('form.email')} required>
+              <Input name="email" type="email" autoComplete="email" required />
+            </Field>
+            {known ? (
+              <Field label={str('form.field')}>
+                <Input name="field" defaultValue={known} readOnly />
+              </Field>
+            ) : (
+              <Field label={str('form.fieldOther')} hint={str('form.fieldOtherHint')} required>
+                <Input name="field" required />
+              </Field>
+            )}
+            <Field label={str('form.country')}>
+              <Input name="country" autoComplete="country-name" />
+            </Field>
+            <Field label={str('form.hours')}>
+              <Select
+                name="hours"
+                options={[
+                  { value: '', label: str('form.hoursUnset') },
+                  { value: 'low', label: str('form.hoursLow') },
+                  { value: 'mid', label: str('form.hoursMid') },
+                  { value: 'high', label: str('form.hoursHigh') },
+                ]}
+              />
+            </Field>
+            <Checkbox name="consent_briefs" value="yes" label={str('form.consentBriefs')} />
+            <Checkbox name="consent_updates" value="yes" label={str('form.consentUpdates')} />
+          </PostForm>
+        </section>
+        {page.sections.map((section) => (
+          <Section key={section.id} section={section} />
+        ))}
+      </div>
+    </MarketingSite>
+  );
+}

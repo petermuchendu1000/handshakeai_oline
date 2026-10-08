@@ -787,3 +787,65 @@
     content: ' (' attr(href) ')';
   }
 }
+
+/* M-04 filter bar */
+.mk-filters {
+  max-width: none;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  align-items: end;
+}
+.mk-filters .mk-form__actions {
+  grid-column: 1 / -1;
+}
+
+/* M-05 listing: main column + sticky rail */
+.mk-listing {
+  display: grid;
+  gap: var(--pa-space-8);
+}
+.mk-listing__main {
+  min-width: 0;
+}
+@media (min-width: 1024px) {
+  .mk-listing {
+    grid-template-columns: 2fr 1fr;
+    gap: var(--pa-space-12);
+  }
+  .mk-listing__rail {
+    position: sticky;
+    top: calc(var(--pa-marketing-header) + var(--pa-space-6));
+    align-self: start;
+  }
+}
+
+.mk-narrow {
+  max-width: 42.5rem;
+}
+
+/* M-16 FAQ page */
+.mk-search {
+  display: grid;
+  gap: var(--pa-space-3);
+  max-width: 40rem;
+  margin-bottom: var(--pa-space-6);
+}
+.mk-faqpage {
+  display: grid;
+  gap: var(--pa-space-8);
+  margin-top: var(--pa-space-8);
+}
+@media (min-width: 1024px) {
+  .mk-faqpage {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    gap: var(--pa-space-12);
+  }
+  .mk-faqpage__toc {
+    position: sticky;
+    top: calc(var(--pa-marketing-header) + var(--pa-space-6));
+    align-self: start;
+  }
+}
+.mk-faqgroup {
+  margin-bottom: var(--pa-space-12);
+  scroll-margin-top: calc(var(--pa-marketing-header) + var(--pa-space-4));
+}

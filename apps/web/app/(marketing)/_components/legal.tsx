@@ -111,8 +111,14 @@ export function LegalDocumentView({
   before,
   after,
   audience = 'practitioners',
+  pageId,
+  framing = 'legal',
 }: {
   doc: LegalDocument;
+  /** M-12 renders the S-15 source under its own page ID. */
+  pageId?: string;
+  /** `marketing` keeps the header CTA (M-12 is a marketing page, S §0.1 hides it on legal routes). */
+  framing?: 'legal' | 'marketing';
   /** Above the sections (S-14 audience switch, S-12 return banner). */
   before?: ReactNode;
   /** After the sections (S-14 request form, S-21 report form). */
@@ -120,8 +126,13 @@ export function LegalDocumentView({
   audience?: 'practitioners' | 'labs';
 }) {
   return (
-    <MarketingSite audience={audience} variant="legal" mood={doc.mood} currentHref={doc.route}>
-      <div className="mk-legal" data-page-id={doc.pageId}>
+    <MarketingSite
+      audience={audience}
+      variant={framing === 'legal' ? 'legal' : 'default'}
+      mood={doc.mood}
+      currentHref={doc.route}
+    >
+      <div className="mk-legal" data-page-id={pageId ?? doc.pageId}>
         <LegalHubNav current={doc.route} />
         <article className="mk-doc" aria-labelledby="doc-title">
           <header className="mk-doc__header">
