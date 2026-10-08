@@ -1,5 +1,5 @@
 {
-  "name": "@pantheons/ops",
+  "name": "@pantheons/ops-scripts",
   "version": "0.0.0",
   "private": true,
   "description": "Operational scripts run by CI and by hand: job-call client and CI job tokens, nightly backup, restore drill, gitleaks, Doppler and Worker secret helpers (33 \u00a72.2, \u00a710, \u00a713).",

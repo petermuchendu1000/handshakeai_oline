@@ -1,15 +1,63 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "globalDependencies": ["tsconfig.base.json"],
+  "globalDependencies": [
+    "tsconfig.base.json",
+    ".dependency-cruiser.cjs",
+    "tooling/arch/dependency-cruiser.cjs"
+  ],
   "tasks": {
-    "typecheck": { "dependsOn": ["^typecheck"], "outputs": [] },
-    "lint": { "outputs": [] },
-    "test:unit": { "outputs": ["coverage/**"] },
-    "test:prop": { "outputs": [], "env": ["FC_NUM_RUNS", "FC_SEED"] },
-    "test:contract": { "dependsOn": ["^typecheck"], "outputs": [] },
-    "test:int": { "inputs": ["src/**", "test/**", "$TURBO_ROOT$/supabase/migrations/**"], "outputs": [], "env": ["DATABASE_URL"] },
-    "build": { "dependsOn": ["^build"], "outputs": [".open-next/**", "dist/**", ".next/**"] },
-    "dev": { "cache": false, "persistent": true },
-    "test:e2e": { "cache": false }
+    "typecheck": {
+      "dependsOn": [
+        "^typecheck"
+      ],
+      "outputs": []
+    },
+    "lint": {
+      "outputs": []
+    },
+    "test:unit": {
+      "outputs": []
+    },
+    "test:prop": {
+      "outputs": [],
+      "env": [
+        "FC_NUM_RUNS",
+        "FC_SEED"
+      ]
+    },
+    "test:contract": {
+      "dependsOn": [
+        "^typecheck"
+      ],
+      "outputs": []
+    },
+    "test:int": {
+      "inputs": [
+        "src/**",
+        "test/**",
+        "$TURBO_ROOT$/supabase/migrations/**"
+      ],
+      "outputs": [],
+      "env": [
+        "DATABASE_URL"
+      ]
+    },
+    "build": {
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [
+        ".open-next/**",
+        "dist/**",
+        ".next/**"
+      ]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "test:e2e": {
+      "cache": false
+    }
   }
 }

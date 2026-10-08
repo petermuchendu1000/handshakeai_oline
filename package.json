@@ -15,7 +15,11 @@
     "check": "turbo run lint typecheck test:unit",
     "dev:jobs": "pnpm --filter @pantheons/jobs dev",
     "preview:worker": "pnpm --filter @pantheons/web preview:worker",
-    "deploy:staging": "pnpm --filter @pantheons/web deploy:staging && pnpm --filter @pantheons/jobs deploy:staging"
+    "deploy:staging": "pnpm --filter @pantheons/web deploy:staging && pnpm --filter @pantheons/jobs deploy:staging",
+    "arch:deps": "pnpm --filter @pantheons/arch deps",
+    "arch:graph": "pnpm --filter @pantheons/arch check",
+    "copy:lint": "pnpm --filter @pantheons/lexicon exec pantheons-copy-lint",
+    "contracts:check": "pnpm --filter @pantheons/contracts contracts:check"
   },
   "devDependencies": {
     "turbo": "2.11.7",
