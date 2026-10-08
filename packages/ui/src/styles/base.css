@@ -1,0 +1,197 @@
+/* Base layer: typography, focus, motion, theming roots. Uses tokens from tokens.css. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body,
+.pa-root {
+  margin: 0;
+  font-family: var(--pa-font-sans);
+  font-size: var(--pa-text-16);
+  line-height: var(--pa-leading-body);
+  font-weight: var(--pa-weight-regular);
+  color: var(--pa-ink-900);
+  background-color: var(--pa-paper);
+  font-synthesis-weight: none;
+  text-rendering: optimizeLegibility;
+}
+
+/* Any subtree can switch mood (P8: one system, two moods). */
+[data-theme] {
+  color: var(--pa-ink-900);
+  background-color: var(--pa-paper);
+}
+
+img,
+svg,
+video {
+  max-width: 100%;
+}
+
+/* Visible focus everywhere: 2px action ring at a 2px offset. */
+:focus-visible {
+  outline: var(--pa-focus-width) solid var(--pa-focus);
+  outline-offset: var(--pa-focus-offset);
+}
+
+/* Typography roles ----------------------------------------------------------------------- */
+
+.pa-display {
+  font-family: var(--pa-font-serif);
+  font-weight: var(--pa-weight-semibold);
+  font-size: var(--pa-text-38);
+  line-height: var(--pa-leading-tight);
+  font-optical-sizing: auto;
+  margin: 0;
+}
+
+@media (min-width: 768px) {
+  .pa-display {
+    font-size: var(--pa-text-60);
+    letter-spacing: var(--pa-tracking-display);
+  }
+}
+
+.pa-h1,
+.pa-h2,
+.pa-h3 {
+  font-family: var(--pa-font-serif);
+  font-weight: var(--pa-weight-semibold);
+  line-height: var(--pa-leading-heading);
+  font-optical-sizing: auto;
+  margin: 0;
+  color: var(--pa-ink-900);
+}
+
+.pa-h1 {
+  font-size: var(--pa-text-30);
+}
+
+.pa-h2 {
+  font-size: var(--pa-text-24);
+}
+
+.pa-h3 {
+  font-size: var(--pa-text-20);
+  font-weight: var(--pa-weight-medium);
+}
+
+.pa-h4 {
+  font-family: var(--pa-font-sans);
+  font-size: var(--pa-text-16);
+  font-weight: var(--pa-weight-semibold);
+  line-height: var(--pa-leading-heading);
+  margin: 0;
+}
+
+/* Eyebrow: small caps via font-variant-caps at 13px, +4% tracking, ink-700. Never all caps. */
+.pa-eyebrow {
+  font-family: var(--pa-font-sans);
+  font-size: 0.8125rem;
+  font-weight: var(--pa-weight-medium);
+  font-variant-caps: all-small-caps;
+  letter-spacing: var(--pa-tracking-eyebrow);
+  color: var(--pa-ink-700);
+  margin: 0;
+}
+
+.pa-lede {
+  font-size: var(--pa-text-18);
+  color: var(--pa-ink-700);
+  margin: 0;
+}
+
+.pa-body {
+  font-size: var(--pa-text-16);
+  margin: 0;
+}
+
+.pa-secondary {
+  color: var(--pa-ink-700);
+}
+
+/* Meta: 12px only at weight 500 with ink-600 or darker. */
+.pa-meta {
+  font-size: var(--pa-text-12);
+  font-weight: var(--pa-weight-medium);
+  color: var(--pa-ink-600);
+  line-height: 1.4;
+}
+
+.pa-caption {
+  font-size: var(--pa-text-14);
+  color: var(--pa-ink-500);
+}
+
+.pa-mono {
+  font-family: var(--pa-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.pa-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Workspace and legal reading text: serif 17/1.65 at a 68–75ch measure. */
+.pa-reading {
+  font-family: var(--pa-font-serif);
+  font-size: var(--pa-text-17);
+  line-height: var(--pa-leading-reading);
+  max-width: var(--pa-reading-measure);
+  font-optical-sizing: auto;
+}
+
+.pa-visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.pa-skip-link {
+  position: absolute;
+  left: var(--pa-space-4);
+  top: -100px;
+  z-index: 100;
+  padding: var(--pa-space-2) var(--pa-space-4);
+  background: var(--pa-surface);
+  color: var(--pa-action);
+  border: 1px solid var(--pa-line-strong);
+  border-radius: var(--pa-radius-button);
+  font-weight: var(--pa-weight-medium);
+}
+
+.pa-skip-link:focus {
+  top: var(--pa-space-2);
+}
+
+.pa-icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
+
+/* Motion is enhancement only; prefers-reduced-motion turns every transition off. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,11 @@
+/*
+ * @pantheons/ui stylesheet. Import once in the root layout:
+ *   import '@pantheons/ui/styles.css';
+ * Fonts are self-hosted from @fontsource-variable (OFL-1.1); no third-party font requests.
+ */
+@import '@fontsource-variable/source-serif-4/opsz.css';
+@import '@fontsource-variable/public-sans/wght.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
+@import './tokens.css';
+@import './base.css';
+@import './components.css';
