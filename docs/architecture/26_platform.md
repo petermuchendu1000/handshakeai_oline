@@ -8,7 +8,7 @@
 | Depended on by (downstream) | Every module (SK): outbox, consumer receipts, `RecordAudit`, SLA clock commands, `RegisterUpload`/`IssueSignedUrl`, idempotency keys, `getParameter`, flags, search indexing, analytics, deletion receipts. 20 Open Ledger reads the clock-outcome reporting view; 25 consumes `platform.sla_clock.*`; 24 consumes `platform.sla_clock.breached`; 15 consumes `platform.incident.updated` (outage credit, D-35) |
 | Commitments enforced | C4, C2, C3, C5, C7, C8, C10, C14 SLA clocks that pause only with a DR and an allowed reason and cannot be silenced · C5 pay-run schedule heartbeat and maintenance guard · C6 one clock history feeding the Ledger; S-12 timeliness uses the Ledger definition · C9 no session replay, no keystroke or pointer telemetry, property allowlists · C15 retention schedule executed with deletion receipts, minimal analytics with consent · C16 tenant audit log that includes staff access, storage segregation by tenant prefix, tenant security status (L-20) |
 | Blueprint pages | Primary: L-19, L-20, S-06, S-07, S-08, S-12 · Contributes: A-01 (at-risk clocks), A-29 (Access log tab), E-49 (retention schedule, deletion receipts), the audit trail drawer on every ops detail page (Ops §0.3), global search in the lab and ops headers, every page (flags, error references, incident card) |
-| Decisions referenced | D-07, D-08, D-14, D-19, D-22, D-35, D-39, D-58, D-64, D-73, D-82 |
+| Decisions referenced | D-07, D-08, D-14, D-19, D-22, D-35, D-39, D-43, D-58, D-64, D-73, D-82 |
 
 ## 1. Purpose
 
@@ -28,7 +28,7 @@ Platform makes no business decisions. It never decides what a clock's target is 
 - **Analytics:** consent records, server-side `TrackEvent` with registered property schemas, forwarding to PostHog with replay and autocapture off (C9, D-22).
 - **Flags and configuration:** versioned feature flags and operational parameters with effective dates; `getParameter(key, at)` that also resolves commitment parameters from 25.
 - **Reference data:** countries, currencies (minor units for money formatting, `00` §7.1), languages, business calendars.
-- **Edge of the system:** idempotency keys, error reference codes (`ERR-…`), the webhook inbox, incidents and maintenance windows, tenant security profiles, security findings and assessments.
+- **Edge of the system:** rate limiting (edge binding plus exact Postgres counters for non-auth keys; IAM keeps its own auth throttles), two-person change proposals for platform settings, idempotency keys, error reference codes (`ERR-…`), the webhook inbox, incidents and maintenance windows, tenant security profiles, security findings and assessments.
 
 ### 1.2 Out of scope
 
@@ -45,7 +45,7 @@ Platform makes no business decisions. It never decides what a clock's target is 
 
 | Commitment | Hard control in this module | Test name | Ledger metric |
 |---|---|---|---|
-| C4 (and C2, C3, C5, C7, C8, C10, C14 through their clocks) | `PauseClock` requires a `decision_record_id` and a reason in the definition's `allowed_pause_reasons`; no command moves a clock out of `breached` except `StopClock` (outcome `missed`); `ExplainBreach` adds an explanation but never changes the outcome | `plt_pause_requires_dr_and_allowed_reason`, `plt_breach_cannot_be_cleared`, `plt_explain_keeps_outcome_missed` | LG-APPEALS (appeal decided within SLA), LG-NOTICE, LG-ONTIME; every clock's on-time rate via `rv_sla_clock_outcomes` |
+| C4 (and C2, C3, C5, C7, C8, C10, C14 through their clocks) | `PauseClock` requires a `decision_record_id` and a reason in the definition's `allowed_pause_reasons`; no command moves a clock out of `breached` except `StopClock` (outcome `missed`); `ExplainBreach` adds an explanation but never changes the outcome | `plt_pause_requires_dr_and_allowed_reason`, `plt_breach_cannot_be_cleared`, `plt_explain_keeps_outcome_missed` | LG-APPEALS (appeal decided within SLA), LG-NOTICE, LG-ONTIME; every clock's on-time rate via `rv_sla_clock_history` |
 | C5 Paid in Full, On Time | Pay-run schedules are `is_commitment_critical`: disabling needs two people and an audit row; their runs send Better Stack heartbeats; `ScheduleMaintenanceWindow` fails closed if it overlaps a scheduled pay run | `plt_critical_schedule_disable_requires_two_people`, `plt_maintenance_cannot_overlap_pay_run` | LG-ONTIME, LG-LATE-COMP |
 | C6 Open Ledger | Clock history is append-only and exposed through one reporting view; S-12's "share paid on time" is rendered through `GetLedgerFigure`, never computed here | `plt_clock_events_append_only`, `plt_status_page_uses_ledger_definition` | (all clock-based LG metrics) |
 | C9 Output, Not Keystrokes | `TrackEvent` accepts only registered event names with zod property schemas that reject free text, keystroke, pointer and timing-per-keystroke fields; PostHog replay and autocapture are off at project level and on `/w/*`; no third-party script in the workspace CSP | `plt_analytics_rejects_unregistered_properties`, `plt_no_replay_config` | — |
@@ -137,6 +137,23 @@ erDiagram
     uuid correlation_id
     text page_id
     timestamptz expires_at
+  }
+  RATE_LIMIT_COUNTERS {
+    uuid id PK
+    text policy_key
+    text subject_key "hashed"
+    timestamptz window_started_at
+    int hit_count
+    timestamptz blocked_until
+  }
+  CHANGE_PROPOSALS {
+    uuid id PK
+    text target_kind "config_parameter feature_flag schedule"
+    text target_key
+    jsonb proposed_change
+    text status "pending approved rejected withdrawn expired"
+    uuid proposed_by_user_id
+    uuid approved_by_user_id
   }
 ```
 
@@ -396,7 +413,7 @@ erDiagram
 
 ### 2.2 Tables
 
-Typed prefixes added to the registry (`00` §3.2): `fil` (already registered) file, `evt` (already registered) outbox event, `job` job run, `sch` schedule, `aud` audit entry, `clk` SLA clock, `sld` SLA definition, `ret` retention policy, `del` deletion receipt, `hld`… is taken by pay holds, so legal holds use `lgh`; `whk` webhook inbox entry, `flg` feature flag, `cfg` config parameter, `inc` incident, `mnt` maintenance window, `sdc` search document, `sfd` security finding. Human references: `DEL-XXXXXX` (deletion receipts, shown on E-49, E-51 and L-20 certificates), `INC-XXXXXX` (incidents), `ERR-XXXXXX` (errors; six Crockford characters rather than the four in the `00` §3.3 example, so codes stay unique for the 90-day lookup window).
+Typed prefixes added to the registry (`00` §3.2): `fil` (already registered) file, `evt` (already registered) outbox event, `job` job run, `sch` schedule, `aud` audit entry, `clk` SLA clock, `sld` SLA definition, `ret` retention policy, `del` deletion receipt, `hld`… is taken by pay holds, so legal holds use `lgh`; `whk` webhook inbox entry, `flg` feature flag, `cfg` config parameter, `inc` incident, `mnt` maintenance window, `sdc` search document, `sfd` security finding, `cpr` change proposal. Human references: `DEL-XXXXXX` (deletion receipts, shown on E-49, E-51 and L-20 certificates), `INC-XXXXXX` (incidents), `ERR-XXXXXX` (errors; six Crockford characters rather than the four in the `00` §3.3 example, so codes stay unique for the 90-day lookup window).
 
 Audit columns follow `00` §6 and are listed once per table as "audit columns".
 
@@ -522,7 +539,7 @@ Schedules declared in code (`jobs.ts` of each module) and mirrored here at deplo
 
 #### platform.webhook_inbox
 
-Raw inbound provider payloads (`00` §14). Class: **append-only ledger** (processing state lives in `consumer_receipts`). Scope: staff (`webhooks:read`). Retention: per provider policy (`webhook_payload_<provider>`; Didit results follow the IDV evidence rule in D-08), then `app_retention` deletes with a receipt.
+Raw inbound provider payloads (`00` §14). Class: **append-only ledger** (processing state lives in `consumer_receipts`). Scope: staff (`webhook_inbox:read`). Retention: per provider policy (`webhook_payload_<provider>`; Didit results follow the IDV evidence rule in D-08), then `app_retention` deletes with a receipt.
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
@@ -645,7 +662,7 @@ Metadata for every stored object (`00` §7.3 "files never in the database"). Cla
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
 | id | uuid | no | PK, default `app.uuid_v7()` | `fil` |
-| bucket | text | no | check in (`cv-documents`,`evidence`,`item-content`,`deliveries`,`statements`,`data-exports`,`identity-documents`,`attachments`,`audit-exports`,`certificates`,`public-assets`) | Supabase Storage buckets, all private except `public-assets` |
+| bucket | text | no | check in (`cv-documents`,`evidence`,`item-content`,`deliveries`,`statements`,`tax-forms`,`data-exports`,`identity-documents`,`screening`,`record-documents`,`ledger-exports`,`diligence`,`attachments`,`audit-exports`,`certificates`,`public-assets`) | Supabase Storage buckets, all private except `public-assets` (served from R2, `02` row 8); bucket names used by 11, 12, 17, 19, 20, 21, 23 |
 | object_path | text | no | | `t/<lab_org_id>/<schema>/<entity>/<id>/<file>`, `p/<practitioner_id>/…`, `s/<schema>/…`, `public/…` (`00` §4) |
 | path_scope | text | no | check in (`tenant`,`practitioner`,`staff`,`public`) | |
 | lab_org_id | uuid | yes | check (`(path_scope = 'tenant') = (lab_org_id is not null)`) | |
@@ -793,6 +810,7 @@ The clock catalogue (Ops §0.4: `SLA-APP-DECIDE`, `SLA-CRED-VERIFY`, `SLA-QUAL-R
 | at_risk_fraction_bps | int | no | default 8000, check (`at_risk_fraction_bps between 1 and 9999`) | At-risk when this share of the target has elapsed ("Due in 1 bd" state) |
 | calendar_rule | text | no | check in (`contracting_entity`,`practitioner_residence`,`lab_org`,`fixed`) | Default `contracting_entity` (`00` §7.2) |
 | fixed_calendar_id | uuid | yes | FK `platform.business_calendars(id)`; check (`calendar_rule <> 'fixed' or fixed_calendar_id is not null`) | |
+| allows_explicit_due_at | boolean | no | default false | The owner passes `due_at` instead of a duration (e.g. `SLA-RULE-GRACE` due at a release's `effective_at`, 13) |
 | allowed_pause_reasons | text[] | no | default `'{}'` | e.g. `{waiting_for_practitioner_documents}`; empty = never pausable |
 | commitment_ids | text[] | no | | e.g. `{C4}` |
 | owner_module | text | no | | Only this module's commands may start or stop it |
@@ -1117,3 +1135,750 @@ Service state for S-07 (incident card), S-08 (maintenance) and S-12 (status page
 | announce_from | timestamptz | no | | `starts_at - platform.maintenance_notice_hours` (72) |
 | deadline_shift_seconds | int | no | default 0 | Brief deadlines in the window move by this much (S-08); 15 consumes `platform.incident.updated` |
 | audit columns | | | | |
+
+#### platform.rate_limit_counters
+
+Exact per-key counters for non-authentication limits (`02` row 13): lab API per key, search and 404 suggestions per client, verify-code and Record lookups, exports, broken-link reports, analytics ingest. The Workers rate-limit binding is the cheap, eventually consistent first gate at the edge; this table is authoritative for limits that protect money, data or quotas. Sign-in, OTP, MFA and recovery throttles stay in `iam.auth_throttles` (`10_identity_access.md` §2.2). Class: ephemeral. Scope: system only. Retention: purged hourly once the window and any block have passed.
+
+| Column | Type | Null | Constraint | Notes |
+|---|---|---|---|---|
+| id | uuid | no | PK, default `app.uuid_v7()` | |
+| policy_key | text | no | check (`policy_key ~ '^[a-z_]+\.[a-z0-9_]+$'`) | Registered policy, e.g. `api.requests_per_key`, `ledger.project_export`, `record.verify_lookup`, `platform.search_anon` |
+| subject_key | text | no | | `<kind>:<id or keyed hash>`, e.g. `api_key:<id>`, `ip:<sha256>`, `user:<id>`; never a raw IP or email |
+| window_started_at | timestamptz | no | | Fixed window aligned to the policy's `window_seconds` |
+| hit_count | int | no | default 0 | |
+| blocked_until | timestamptz | yes | | Returned as an absolute retry time (`RATE_LIMITED`, `00` §11) |
+| updated_at | timestamptz | no | | |
+
+Index: `uq_rate_limit_counters__policy_key__subject_key__window_started_at`. Policy limits are config parameters `platform.rate_limit.<policy_key>.limit` and `.window_seconds`, so they are versioned and visible to ops.
+
+#### platform.change_proposals
+
+Pending two-person changes to platform settings: a config parameter with `requires_two_person`, disabling or re-timing an `is_commitment_critical` schedule, and kill switches on flags owned by commitment-critical paths. The proposal stores the exact change; approval by a different person applies it in the same transaction. Class: mutable aggregate (status lifecycle). Scope: staff (`config:read`). Retention: 7 years (staff decision evidence).
+
+| Column | Type | Null | Constraint | Notes |
+|---|---|---|---|---|
+| id | uuid | no | PK, default `app.uuid_v7()` | typed `cpr` |
+| target_kind | text | no | check in (`config_parameter`,`feature_flag`,`schedule`) | |
+| target_key | text | no | | Parameter key, flag key or job name |
+| proposed_change | jsonb | no | | `ChangeProposalV1`: new value or rules, `effective_from`, or `{is_enabled, cron_expression}` |
+| proposed_change_schema_version | int | no | default 1 | |
+| base_version_no | int | yes | | Version the proposal was made against; approval fails with `CONFLICT` if the target moved |
+| reason | text | no | check (`char_length(reason) between 5 and 500`) | |
+| status | text | no | check in (`pending`,`approved`,`rejected`,`withdrawn`,`expired`) | |
+| proposed_by_user_id | uuid | no | | |
+| proposed_at | timestamptz | no | | |
+| expires_at | timestamptz | no | | `proposed_at + platform.change_proposal_ttl_hours` (72) |
+| approved_by_user_id | uuid | yes | check (`approved_by_user_id is distinct from proposed_by_user_id`) | |
+| decided_at | timestamptz | yes | | |
+| rejection_reason | text | yes | | |
+| decision_record_id | uuid | yes | | Set when the applied change is consequential (`is_consequential` parameter, critical schedule) |
+| audit columns | | | | |
+
+Indexes: `uq_change_proposals__pending_target` unique (`target_kind`, `target_key`) where `status = 'pending'`; `ix_change_proposals__status__expires_at`.
+
+#### Reporting views and kernel functions
+
+| Object | Kind | Readers | Contents |
+|---|---|---|---|
+| `platform.rv_sla_clock_history` | reporting view (`security_barrier`) | 20 Open Ledger (`20_open_ledger.md` §8), 25 A-01 health, A-26 | One row per clock: `clock_id`, `clock_code`, definition version, `ledger_metric_key`, `subject_type`, `subject_id`, `lab_org_id`, `started_at`, `due_at`, `stopped_at`, `breached_at`, `outcome`, `paused_total_seconds`, `pause_count`, `has_breach_explanation`, `calendar_code`. No practitioner ID (the Ledger aggregates; 20 applies small-n) |
+| `platform.v_audit_log_tenant` | view (`security_barrier`) over `audit_log` | L-19 through `GetAuditLog` | Rows with `client_visibility = 'visible'`, staff actor shown as display name and role resolved through IAM; practitioner rows never appear individually (they arrive through `audit_daily_rollups`) |
+| `platform.append_outbox(...)` | `security definer` function | every `writer_<schema>` | Validates `pii`, allocates `aggregate_seq` under `pg_advisory_xact_lock(hashtext(aggregate_type), hashtext(aggregate_id::text))`, inserts the event and its `outbox_pending` row |
+| `platform.record_audit(...)` | `security definer` function | every writer role; `profile.reveal_identity` (11) | Inserts one audit row; rejects `details` keys outside the registered schema for the action |
+| `platform.record_deletion_receipt(...)` | `security definer` function | writer roles, `app_retention` | Allocates the `DEL-` ref and inserts the receipt (§11 Q-26-1) |
+| `platform.start_clock(...)` and siblings | `security definer` functions | writer roles of each definition's `owner_module` | Clock commands (§5.1); check the caller's writer role equals `owner_module` |
+| `platform.add_business_time(calendar_id, from_at, amount, unit)` | `stable` SQL function | clock functions, sweep, any query | Business-day and business-hour arithmetic over `business_calendars` and holidays (§4.5) |
+| `platform.forbid_mutation()` | trigger function | every append-only table in every schema | Raises `APPEND_ONLY_VIOLATION` (`00` §8.2) |
+
+## 3. State machines
+
+Platform has twelve stateful entities with a `status` column, plus the guarded enabled flag on `schedules` (§3.13). Ephemeral counters (`rate_limit_counters`), reference data with only `active`/`retired` (`business_calendars`, `security_assessments` `planned → completed`) and append-only ledgers whose "state" is the latest row (`analytics_consents`: latest of `granted`/`denied`/`withdrawn` wins; `feature_flags` and `config_parameters`: current version) have no machine beyond that sentence. `schedules` carries `is_enabled` rather than a status; its changes are covered by §3.13.
+
+### 3.1 consumer_receipts
+
+The absence of a row means "not yet processed by this consumer". A receipt is only ever created by a delivery attempt.
+
+```mermaid
+stateDiagram-v2
+  [*] --> processed : DeliverEvent [handler committed]
+  [*] --> failing : DeliverEvent [handler threw] / attempts 1
+  failing --> failing : DeliverEvent [threw again] / attempts plus 1
+  failing --> processed : DeliverEvent [handler committed]
+  failing --> dead : MarkConsumerDead [attempts at max or DLQ]
+  dead --> replay_requested : RequestEventReplay [outbox write]
+  replay_requested --> processed : DeliverEvent [handler committed]
+  replay_requested --> failing : DeliverEvent [handler threw]
+  processed --> [*]
+```
+
+| From | To | Command or event | Guard | Side effects (writes, events, DR, SLA clock, notifications) |
+|---|---|---|---|---|
+| — | processed | `DeliverEvent` | Handler transaction commits; receipt inserted in that same transaction | `processed_at`; a concurrent duplicate delivery hits `uq_consumer_receipts__consumer__event_id` and rolls back as "already processed" |
+| — / failing / replay_requested | failing | `DeliverEvent` | Handler threw or returned a non-retryable `Result` error | Separate short transaction: upsert `attempts + 1`, `last_error_code`, `last_error_ref`, `first_failed_at`; Sentry event tagged with consumer and event ID |
+| failing | dead | `MarkConsumerDead` (DLQ consumer) | `attempts >= platform.consumer_max_attempts` (10) or the queue gave up | `dead_at`; Better Stack and Sentry alert naming the consumer; A-01 platform tile; for commitment-critical consumers (`pay.*`, `standing.*`, `comms.notify` for C2/C4/C5 templates) the alert pages the founder |
+| dead | replay_requested | `RequestEventReplay` (staff `outbox:write`) | Root cause recorded in `reason` | `replay_requested_by/at`; re-insert `outbox_pending` for the event (only consumers without a `processed` receipt act); audit `config_change` |
+| replay_requested | processed / failing | `DeliverEvent` | as above | as above |
+
+### 3.2 job_runs
+
+```mermaid
+stateDiagram-v2
+  [*] --> running : DispatchDueJobs, DeliverEvent, TriggerJobManually, Workflow step / insert run
+  [*] --> skipped : claim found the slot already succeeded
+  running --> succeeded : handler returned ok / finished_at, heartbeat if critical
+  running --> failed : handler returned error or threw / error_ref
+  running --> timed_out : SweepStuckJobRuns [now past started_at plus max_runtime]
+  failed --> [*]
+  timed_out --> [*]
+  succeeded --> [*]
+  skipped --> [*]
+```
+
+| From | To | Command or event | Guard | Side effects |
+|---|---|---|---|---|
+| — | running | Any job start | Insert succeeds on `uq_job_runs__job_name__idempotency_key__attempt` | `started_at`, `correlation_id`; schedule `last_run_id` |
+| — | skipped | Any job start | A `succeeded` run with the same `job_name` and `idempotency_key` exists | Row recorded so the dispatcher's history shows the duplicate trigger |
+| running | succeeded | Handler `ok` | — | `finished_at`, `duration_ms`, `output_summary`; schedule `last_succeeded_at`; Better Stack heartbeat ping for `heartbeat_ref` |
+| running | failed | Handler error | — | `error_code`, `error_ref`; a retry is a new row with `attempt + 1`; after `platform.job_max_attempts` (5) alert |
+| running | timed_out | `SweepStuckJobRuns` | `now() > started_at + max_runtime_seconds` | Alert; the next slot proceeds (handlers are idempotent) |
+
+### 3.3 idempotency_keys
+
+```mermaid
+stateDiagram-v2
+  [*] --> in_progress : ClaimIdempotencyKey [no live row]
+  in_progress --> completed : CompleteIdempotencyKey / store Result
+  in_progress --> [*] : command rolled back / row removed with the transaction
+  completed --> [*] : PurgeEphemeral [expires_at passed]
+```
+
+| From | To | Command or event | Guard | Side effects |
+|---|---|---|---|---|
+| — | in_progress | `ClaimIdempotencyKey` | No row for (`scope`, `command`, `key`); if a row exists with a different `request_sha256` → `PLATFORM.IDEMPOTENCY_KEY_REUSED` (422); if `in_progress` → `CONFLICT` (409, "still processing") | Row inside the command's transaction, so a rollback removes it |
+| in_progress | completed | `CompleteIdempotencyKey` | Same transaction as the command's writes | `response`, `response_status`, `completed_at`; later calls with the same key and hash return the stored `Result` |
+
+### 3.4 files
+
+```mermaid
+stateDiagram-v2
+  [*] --> pending_upload : RegisterUpload / signed upload URL
+  pending_upload --> uploaded : FinaliseUpload [object exists, size within limit]
+  pending_upload --> rejected : ExpireAbandonedUploads [upload_expires_at passed]
+  uploaded --> scanning : ScanFile started
+  scanning --> available : ScanFile [clean] / emit platform.file.scanned
+  scanning --> quarantined : ScanFile [blocked] / emit platform.file.scanned
+  quarantined --> rejected : ResolveQuarantine reject or 72h lapse
+  quarantined --> available : ResolveQuarantine release [security_admin, 2p]
+  available --> deletion_pending : RequestFileDeletion or ExecuteRetention [no legal hold]
+  rejected --> deletion_pending : ExecuteRetention
+  deletion_pending --> deleted : DeleteFileObject [storage delete ok] / receipt
+  deleted --> [*]
+```
+
+| From | To | Command or event | Guard | Side effects |
+|---|---|---|---|---|
+| — | pending_upload | `RegisterUpload` (kernel, owner module) | Bucket allowed for the owner; declared MIME in the bucket's allowlist; declared size ≤ `platform.max_upload_bytes.<bucket>`; path built by Platform from scope | Row; signed upload URL valid `platform.upload_url_ttl_seconds` (600) |
+| pending_upload | uploaded | `FinaliseUpload` | Storage object exists at `object_path`; actual size ≤ `max_size_bytes` | `size_bytes`, `sha256` (streamed), `sniffed_mime_type`; enqueue `platform.scan_file` |
+| pending_upload | rejected | `ExpireAbandonedUploads` | `upload_expires_at` + 1 h passed | Object (if any) deleted; no receipt (nothing was accepted) |
+| uploaded | scanning | `ScanFile` | — | `scan_engine` |
+| scanning | available | `ScanFile` | All structural checks pass; sniffed type matches declared family | `scan_status = clean`, `available_at`; emit `platform.file.scanned` (`result = clean`) |
+| scanning | quarantined | `ScanFile` | Any check fails | `scan_status = blocked`, `scan_detail_code`; object moved to `quarantine/` prefix of the same bucket (no signed URL can be issued); emit `platform.file.scanned` (`result = blocked`) |
+| quarantined | available | `ResolveQuarantine(release)` | `security_admin` + second approver; documented false positive | Audit; event re-emitted with `result = clean` |
+| quarantined | rejected | `ResolveQuarantine(reject)` or lapse after `platform.quarantine_hold_hours` (72) | — | Object kept until retention deletes it (evidence for S-21 style reports) |
+| available, rejected | deletion_pending | `RequestFileDeletion` (owner module) or `ExecuteRetention` | No active legal hold covering the file's owner, practitioner, tenant or category | `retain_until` ignored for explicit owner deletions (account deletion, lab-requested deletion) |
+| deletion_pending | deleted | `DeleteFileObject` (job) | Storage delete returned success or 404 | `deleted_at`, `deletion_receipt_id`; `original_filename` nulled |
+
+### 3.5 retention_policies
+
+```mermaid
+stateDiagram-v2
+  [*] --> draft : DraftRetentionPolicy
+  draft --> draft : DraftRetentionPolicy edit
+  draft --> published : PublishRetentionPolicy [legal_approver and data_owner differ] / DR, recompute retain_until
+  published --> superseded : PublishRetentionPolicy of next version
+  superseded --> [*]
+```
+
+| From | To | Command or event | Guard | Side effects |
+|---|---|---|---|---|
+| — | draft | `DraftRetentionPolicy` (`legal_approver`, `data_owner`) | Category registered in `retention_targets` or a new category with its target migration merged | Row `version_no = max + 1` |
+| draft | published | `PublishRetentionPolicy` | Publisher `legal_approver`; `second_approver` `data_owner`, different people; `legal_basis` filled; a shortening change gives at least `platform.retention_shortening_notice_days` (30) before `effective_from` if practitioner-visible | Previous version `superseded`; **DR** `RETENTION/publish` (it changes how long practitioner records live); `RecomputeRetainUntil` job for the category; E-49/L-20/S-14 revalidated; `is_provisional` may be cleared only here |
+
+### 3.6 legal_holds
+
+```mermaid
+stateDiagram-v2
+  [*] --> active : PlaceLegalHold [legal_approver]
+  active --> released : ReleaseLegalHold [legal_approver, reason]
+  released --> [*]
+```
+
+| From | To | Command or event | Guard | Side effects |
+|---|---|---|---|---|
+| — | active | `PlaceLegalHold` | `legal_approver`; `reference` present | Audit; the retention executor skips every candidate the hold covers from the next run; no event (holds are confidential; audit only) |
+| active | released | `ReleaseLegalHold` | `legal_approver` | Audit; overdue data becomes due at the next daily run (its lag clock starts at release, so C15's lag metric is not falsely breached) |
+
+### 3.7 sla_definitions
+
+```mermaid
+stateDiagram-v2
+  [*] --> draft : migration inserts version
+  draft --> active : ActivateSlaDefinition [signoff_ref for C-linked clocks]
+  active --> superseded : ActivateSlaDefinition of next version
+  superseded --> [*]
+```
+
+| From | To | Command or event | Guard | Side effects |
+|---|---|---|---|---|
+| draft | active | `ActivateSlaDefinition` (migration seed, then `data_owner` for ops clocks) | For a definition whose `commitment_ids` is not empty: `signoff_ref` names an approved 25 sign-off (A-27); the parameter key resolves through `getParameter` | Previous version `superseded`; running clocks keep their pinned version and snapshot target |
+
+### 3.8 sla_clocks
+
+`is_at_risk` is a flag on `running` clocks, not a state; `breached` is terminal except for `StopClock`.
+
+```mermaid
+stateDiagram-v2
+  [*] --> running : StartClock / due_at computed, emit started
+  running --> paused : PauseClock [reason allowed, DR] / emit paused
+  paused --> running : ResumeClock [DR] / due_at extended, emit resumed
+  running --> running : SweepClocks [elapsed over at-risk fraction] / is_at_risk, emit at_risk
+  running --> breached : SweepClocks [now past due_at] / emit breached
+  running --> stopped : StopClock / outcome met
+  paused --> stopped : StopClock / outcome met
+  breached --> stopped : StopClock / outcome missed
+  breached --> breached : ExplainBreach / emit breach_explained
+  stopped --> stopped : ExplainBreach [outcome missed]
+  stopped --> [*]
+```
+
+| From | To | Command or event | Guard | Side effects |
+|---|---|---|---|---|
+| — | running | `StartClock` (owner module's command, kernel) | Caller's writer role = definition `owner_module`; no open clock for (`clock_code`, `subject_type`, `subject_id`); target resolved by `getParameter(target_parameter_key, now)` (or explicit `due_at` when `allows_explicit_due_at`) | Clock row (target snapshot, `parameter_version_ref`, calendar), `sla_clock_events(started)`; emit `platform.sla_clock.started` |
+| running | paused | `PauseClock` | `reason_code ∈ allowed_pause_reasons`; `decision_record_id` of the caller's DR present (`00` §12.2); never for an empty list | `paused_at`, `paused_reason`; event row with DR; emit `platform.sla_clock.paused` |
+| paused | running | `ResumeClock` | DR present | `paused_total_seconds += business time paused`; `due_at` recomputed; event row; emit `platform.sla_clock.resumed` |
+| running | running (flag) | `SweepClocks` | `elapsed ≥ target × at_risk_fraction_bps / 10000` and not yet flagged | `is_at_risk`, `at_risk_at`; event row; emit `platform.sla_clock.at_risk` |
+| running | breached | `SweepClocks` | `now() > due_at` | `breached_at`; event row; emit `platform.sla_clock.breached` (24, 25, 17 consume; practitioner-facing "late" copy comes from the owning module) |
+| running, paused | stopped | `StopClock` | Caller is owner module | `stopped_at`, `outcome = met`, `stop_reason`; event row; emit `platform.sla_clock.stopped` |
+| breached | stopped | `StopClock` | — | `outcome = missed` (the check `ck_sla_clocks__missed_if_breached` makes `met` impossible) |
+| breached, stopped (missed) | same | `ExplainBreach` | Staff of the owner module's queue; `reason_code` from `sla_breach_explanation` codes; `note` ≤ 500 | `breach_explanation_code`, `breach_explained_at`; event row; emit `platform.sla_clock.breach_explained`; outcome unchanged |
+
+A clock that breaches while `paused` cannot exist: the sweep only reads `running` clocks, and a paused clock's `due_at` is extended on resume. A `running` clock whose subject is withdrawn is stopped with `stop_reason = withdrawn`; its outcome is still computed (met if before `due_at`) and 20 decides whether withdrawn subjects count (`ledger_metric_key` method).
+
+### 3.9 incidents
+
+```mermaid
+stateDiagram-v2
+  [*] --> investigating : DeclareIncident or provider webhook
+  investigating --> identified : PostIncidentUpdate
+  identified --> monitoring : PostIncidentUpdate
+  investigating --> monitoring : PostIncidentUpdate
+  monitoring --> identified : PostIncidentUpdate [regressed]
+  investigating --> resolved : ResolveIncident
+  identified --> resolved : ResolveIncident
+  monitoring --> resolved : ResolveIncident
+  resolved --> [*]
+```
+
+| From | To | Command or event | Guard | Side effects |
+|---|---|---|---|---|
+| — | investigating | `DeclareIncident` (staff `incidents:write`), `ApplyStatusProviderUpdate` (Better Stack webhook), or `pay.pay_run.late` (system) | `what_it_means` filled (S-12 "What this means for you"); components from the S-12 list | `INC-` ref; first `incident_updates` row; emit `platform.incident.updated`; push to Better Stack when declared here (one place to read, `ref` cross-linked) |
+| any open | any open | `PostIncidentUpdate` | Body ≤ 2,000 chars; no personal or tenant data (lint) | Update row; emit `platform.incident.updated` |
+| any open | resolved | `ResolveIncident` | `resolved_at ≥ started_at` | `resolved_at`; emit `platform.incident.updated` (`status = resolved`; 15 credits Work log time when `work_log_credit`, D-35); post-incident summary required within `platform.postmortem_days` (5) when duration > 30 min (S-12) |
+
+### 3.10 maintenance_windows
+
+```mermaid
+stateDiagram-v2
+  [*] --> scheduled : ScheduleMaintenanceWindow [notice met, no pay run overlap]
+  scheduled --> cancelled : CancelMaintenanceWindow
+  scheduled --> in_progress : StartMaintenanceWindow [now at starts_at]
+  in_progress --> overrunning : SweepMaintenance [now past ends_at] / new expected_end_at
+  in_progress --> completed : CompleteMaintenanceWindow
+  overrunning --> completed : CompleteMaintenanceWindow
+  completed --> [*]
+  cancelled --> [*]
+```
+
+| From | To | Command or event | Guard | Side effects |
+|---|---|---|---|---|
+| — | scheduled | `ScheduleMaintenanceWindow` (`security_admin`) | `starts_at - now() ≥ platform.maintenance_notice_hours` (72); `affected_hosts` never includes the public site; **no `pay.ListUpcomingPayRuns` run date or send window overlaps** (C5, S-08; fail closed if 17 is unreachable) | Emit `platform.maintenance_window.changed` (15 shifts brief deadlines by `deadline_shift_seconds`, 22 sends the notice); S-08 banner from `announce_from` |
+| scheduled | in_progress | `StartMaintenanceWindow` (job or staff) | — | KV key `maintenance:<host>` written so the edge serves S-08 even if Postgres is the thing under maintenance; Work log counting suspended by 15 via the event |
+| in_progress | overrunning | `SweepMaintenance` or `ExtendMaintenanceWindow` | `now() > ends_at` | `expected_end_at` (S-08 "New estimate 05:00"); event; if a pay run now falls inside, page the founder (manual runbook) |
+| in_progress, overrunning | completed | `CompleteMaintenanceWindow` | — | KV key removed; "We're back" banner for 1 h; event |
+| scheduled | cancelled | `CancelMaintenanceWindow` | — | Event (15 restores deadlines that had been moved) |
+
+### 3.11 security_findings
+
+```mermaid
+stateDiagram-v2
+  [*] --> open : RecordSecurityFinding
+  open --> mitigated : UpdateSecurityFinding
+  open --> resolved : UpdateSecurityFinding
+  mitigated --> resolved : UpdateSecurityFinding
+  open --> accepted : AcceptSecurityRisk [security_admin and legal_approver]
+  mitigated --> open : UpdateSecurityFinding [regressed]
+  resolved --> [*]
+  accepted --> [*]
+```
+
+| From | To | Command or event | Guard | Side effects |
+|---|---|---|---|---|
+| — | open | `RecordSecurityFinding` (`security_admin`; S-21 disclosure intake) | Title contains no tenant data | `due_on` from `platform.vuln_fix_days_<severity>`; recompute affected `tenant_security_profiles.open_findings_count` |
+| open | mitigated, resolved | `UpdateSecurityFinding` | Evidence note | Count recomputed; overdue findings appear on A-27 (C16 evidence) |
+| open | accepted | `AcceptSecurityRisk` | Two people: `security_admin` + `legal_approver`; never for `critical` | Count still shows the finding to affected tenants as "accepted risk" on L-20 (never hidden) |
+
+### 3.12 change_proposals
+
+```mermaid
+stateDiagram-v2
+  [*] --> pending : ProposeChange
+  pending --> approved : ApproveChange [different person, base version unchanged] / apply change
+  pending --> rejected : RejectChange
+  pending --> withdrawn : WithdrawChange [proposer]
+  pending --> expired : ExpireChangeProposals [expires_at passed]
+  approved --> [*]
+  rejected --> [*]
+  withdrawn --> [*]
+  expired --> [*]
+```
+
+| From | To | Command or event | Guard | Side effects |
+|---|---|---|---|---|
+| — | pending | `ProposeChange` | Proposer holds the target's configure permission; no other pending proposal for the target | Audit `config_change` (`details.phase = proposed`) |
+| pending | approved | `ApproveChange` | Approver ≠ proposer, holds the configure permission, not excluded; target's current version = `base_version_no` | Applies the change in the same transaction (new parameter/flag version with `second_approver_user_id`, or schedule update); **DR** `PLATFORM-CONFIG/change` when the parameter `is_consequential` or the schedule is commitment-critical; audit |
+| pending | rejected / withdrawn / expired | `RejectChange` / `WithdrawChange` / `ExpireChangeProposals` | — | Audit |
+
+### 3.13 schedules (enabled flag)
+
+Not a status column, but the transitions are guarded: `is_enabled` true → false for a schedule with `is_commitment_critical` only through an approved change proposal (§3.12), and a disabled critical schedule stops pinging its Better Stack heartbeat, so the founder is paged at its next missed slot unless the heartbeat is paused in Better Stack as part of the same approved change. Non-critical schedules toggle with `jobs:configure` and an audit row.
+
+## 4. Key workflows
+
+Participants: `MOD` is any producing or consuming module; `PLT` is this module's code in the Next.js deployable; `JOBS` is the `pantheons-jobs` Worker (cron, queue consumers, Workflows, ADR-0003); `PG` is Supabase Postgres; `CFQ` is Cloudflare Queues.
+
+### 4.1 Outbox append, relay to Cloudflare Queues, delivery and replay
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant MOD as "MOD command"
+  participant PG as "PG platform"
+  participant JOBS as "JOBS relay"
+  participant CFQ as "CFQ domain-events"
+  participant API as "PLT /api/jobs"
+  participant CON as "MOD subscriber"
+  rect rgb(235,235,235)
+    note over MOD,PG: producer transaction
+    MOD->>PG: state change and DR
+    MOD->>PG: append_outbox inserts event and outbox_pending
+  end
+  opt is_urgent
+    MOD->>JOBS: after commit, relay nudge via service binding
+  end
+  JOBS->>PG: claim pending rows SKIP LOCKED, lease 60 s
+  JOBS->>CFQ: sendBatch event ids in recorded_at order
+  alt send ok
+    JOBS->>PG: delete claimed outbox_pending rows
+  else send failed
+    JOBS->>PG: relay_attempts plus 1, available_at backoff
+  end
+  CFQ->>JOBS: consumer batch
+  JOBS->>API: POST platform.deliver_event signed, event id
+  loop each subscriber registered for the type
+    API->>PG: ordering guard and receipt check
+    alt earlier event of same aggregate unprocessed
+      API-->>JOBS: deferred
+    else already processed
+      API-->>JOBS: skip
+    else run
+      rect rgb(235,235,235)
+        note over CON,PG: consumer transaction
+        API->>CON: handler
+        CON->>PG: consumer writes and receipt processed
+      end
+    end
+  end
+  alt all processed or skipped
+    JOBS->>CFQ: ack
+  else any failed or deferred
+    JOBS->>CFQ: retry with delay
+    API->>PG: receipt failing with attempts
+  end
+  CFQ->>JOBS: after max retries to domain-events-dlq
+  JOBS->>API: MarkConsumerDead, alert
+```
+
+1. **Append (kernel).** A producing command calls `ctx.emit(...)`, which calls `platform.append_outbox()` inside the command's transaction (writer role, `security definer`). The function validates the envelope against the producer's registered zod schema (done in TypeScript before the call) and `pii in ('none','pseudonymous')`, takes `pg_advisory_xact_lock` on the aggregate, sets `aggregate_seq = max + 1`, and inserts both `outbox_events` and `outbox_pending`. If the transaction rolls back, neither exists.
+2. **Nudge.** Events marked `is_urgent` (sign-in follow-ups, E-01 practitioner creation, `standing.restriction.imposed`, `pay.payout.failed`) trigger, after commit, a fire-and-forget call through the `RELAY` service binding that runs one relay pass immediately (`10_identity_access.md` Q-10-19). Losing the nudge only delays delivery to the next minute.
+3. **Relay.** The minute cron (§4.4) runs `RelayOutbox`: `update platform.outbox_pending set claimed_until = now() + 60 s, claim_token = $t where event_id in (select event_id from platform.outbox_pending where available_at <= now() and (claimed_until is null or claimed_until < now()) order by recorded_at, event_id limit platform.relay_batch_size for update skip locked)`. It sends the IDs (not payloads, which stay in Postgres and keep queue messages tiny) to `domain-events` with `sendBatch` (≤ 100 per call), then deletes the claimed pending rows by `claim_token`. A crash between send and delete re-sends: harmless, receipts dedupe. A failed send sets `available_at = now() + least(2^relay_attempts, 300) s`; `relay_attempts >= platform.relay_attempts_alert` (5) alerts. Lag alarm: oldest pending row older than `platform.relay_lag_alert_seconds` (300).
+4. **Deliver.** The queue consumer in `pantheons-jobs` receives a batch (max 10, `max_batch_timeout` 5 s) and calls `POST /api/jobs/platform.deliver_event` with a signed job token per message. `DeliverEvent` loads the event and the subscribers registered in code for its `type` (each module's `subscribers.ts`), and runs each subscriber in its **own** transaction as actor `system` with `job = <consumer>`.
+5. **Receipt and idempotency.** Inside each subscriber transaction the first statement is `insert into platform.consumer_receipts (consumer, event_id, status, ...) values (..., 'processed', ...) on conflict (consumer, event_id) do update set status = 'processed', processed_at = now() where consumer_receipts.status in ('failing','replay_requested') returning id`. No row returned means already processed: the transaction is rolled back and the subscriber is skipped. Otherwise the handler's writes commit together with the receipt. Two concurrent deliveries serialise on the unique index; the loser sees no row and skips.
+6. **Ordering guard.** Consumers that declare `ordered: true` (most do; 25's queue projection, 22's notify) first check that no earlier event of the same aggregate, of a type this consumer subscribes to, lacks a `processed` or `dead` receipt for this consumer (index `ix_consumer_receipts__consumer__aggregate` plus `uq_outbox_events__aggregate`). If one does, the result is `deferred` and the message is retried with `platform.ordering_retry_seconds` (30). After `platform.ordering_max_wait_seconds` (900) the consumer proceeds and logs an ordering warning, because the earlier event is itself failing and will dead-letter on its own.
+7. **Failure and retries.** A thrown handler rolls back its transaction; `DeliverEvent` writes `failing` with `attempts + 1` in a separate transaction. The Worker calls `message.retry({ delaySeconds: min(30 × 2^attempts, 3600) })`. Queue `max_retries = platform.consumer_max_attempts` (10, about 9 hours of back-off). Subscribers that already processed are unaffected by retries of the same message.
+8. **Dead letters.** After the last retry Cloudflare moves the message to `domain-events-dlq`. Its consumer calls `MarkConsumerDead` for every subscriber without a `processed` receipt, alerts Sentry and Better Stack, and raises the A-01 platform tile. Commitment-critical consumers page the founder.
+9. **Replay.** Staff with `outbox:write` (`security_admin`, founder) call `RequestEventReplay(eventIds | consumer + time range, reason)` from the ops tooling (A-29 Platform tab): receipts move to `replay_requested` and `outbox_pending` rows are re-inserted. Only consumers without a `processed` receipt act. A whole-history rebuild of a projection (e.g. 25's queue projection) uses the consumer's own `Rebuild` job, not replay.
+10. **Long work.** A subscriber that needs minutes or waits starts a Cloudflare Workflow through the `DurableProcess` port **after** its transaction commits, with the Workflow instance ID derived from the event ID so a redelivery cannot start a second instance.
+11. **Archive.** `platform.archive_outbox` (daily) writes events older than 400 days to R2 as gzip JSON lines per day, records a deletion receipt (`kind = outbox_archive`) with the scope digest, then `app_retention` deletes those rows and their receipts.
+
+### 4.2 Inbound provider webhooks
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant P as Provider
+  participant WH as "PLT /api/webhooks/provider"
+  participant PG as "PG webhook_inbox"
+  participant CFQ as "CFQ webhooks"
+  participant JOBS as JOBS
+  participant ACL as "Owning module ACL"
+  P->>WH: POST raw body and signature
+  WH->>WH: verify signature over exact bytes
+  alt signature invalid
+    WH->>PG: insert row, signature_valid false, payload null
+    WH-->>P: 401
+  else duplicate provider_event_id
+    WH-->>P: 200, nothing new
+  else valid
+    WH->>PG: insert row with parsed payload
+    WH->>CFQ: send inbox id
+    WH-->>P: 200 within 2 s
+  end
+  CFQ->>JOBS: batch
+  JOBS->>ACL: POST platform.process_webhook, inbox id
+  ACL->>ACL: map provider payload to module command
+  ACL->>PG: command writes and receipt module.webhook.provider
+```
+
+1. `ReceiveWebhook` runs in the route handler `/api/webhooks/<provider>` with no session. It reads the raw body once, verifies the provider signature (`stripe-v1`, Svix for Resend and Documenso, Didit HMAC, Better Stack shared secret, Cal.com HMAC, Help Scout HMAC) with keys from Doppler, then inserts `webhook_inbox`. Invalid signatures are stored without a payload and counted (a spike alerts `security_admin`), and answer 401.
+2. Duplicates by `provider_event_id` answer 200 without a new row, so providers stop retrying. Providers without event IDs are deduplicated downstream by the ACL's natural key (`payout_attempt_events.provider_event_ref`, 17).
+3. The inbox ID goes to the `webhooks` queue (separate from `domain-events` so a flood of provider events cannot delay domain events). If the enqueue fails after the insert, `platform.requeue_webhooks` (every 5 minutes) re-sends inbox rows without any receipt older than 2 minutes.
+4. `ProcessWebhook` looks up the provider's registered ACL (`stripe` → 17 pay and 13 invoicing by event type; `didit` → 11; `resend` → 22; `documenso` → 13; `cal_com` → 13 and 12; `help_scout` → 24; `better_stack` → 26 itself) and runs it exactly like a subscriber (§4.1 steps 5 and 7), consumer name `<module>.webhook.<provider>`.
+5. Payload retention follows the provider's category (`webhook_payload_<provider>`); Didit payloads are `pii:sensitive` and kept only as long as D-08's IDV evidence rule allows. Supabase Auth hooks are never stored (they carry OTPs).
+
+### 4.3 Files: register, upload, scan, signed access
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant U as "Browser"
+  participant MOD as "Owning module command"
+  participant PLT as PLT
+  participant ST as "Supabase Storage"
+  participant JOBS as JOBS
+  participant OB as Outbox
+  U->>MOD: start upload, declared type and size
+  MOD->>PLT: RegisterUpload in module transaction
+  PLT-->>U: signed upload URL, 10 min
+  U->>ST: PUT object direct to storage
+  U->>MOD: confirm upload
+  MOD->>PLT: FinaliseUpload
+  PLT->>ST: HEAD and stream to hash and sniff type
+  alt missing or too large
+    PLT-->>U: validation error with limit
+  else ok
+    PLT->>OB: enqueue scan
+  end
+  OB->>JOBS: platform.scan_file
+  JOBS->>PLT: ScanFile
+  PLT->>ST: stream object through structural checks
+  alt clean
+    PLT->>OB: platform.file.scanned clean
+  else blocked
+    PLT->>ST: move to quarantine prefix
+    PLT->>OB: platform.file.scanned blocked
+  end
+  U->>MOD: download request
+  MOD->>PLT: IssueSignedUrl after RLS read of owner row
+  PLT->>PLT: RecordAudit download, tenant mirror if tenant file
+  PLT-->>U: 302 to signed URL, ttl from parameter
+```
+
+1. **Register (kernel).** The owning module's command calls `RegisterUpload({ bucket, scope, ownerType, ownerId, classification, accessPermission, declaredMime, declaredSize, filename })` in its transaction. Platform builds `object_path` from the scope (`t/<lab_org_id>/<schema>/<entity>/<id>/<uuid>.<ext>` and so on, `00` §4); callers never pass a path, so the prefix check constraint can only fail on a bug. Per-bucket limits come from `platform.max_upload_bytes.<bucket>` (Supabase Free caps uploads at 50 MB, `02` row 7) and `platform.allowed_mime.<bucket>`.
+2. **Upload.** The browser uploads directly to Supabase Storage with the signed upload URL (no file bytes pass through the Worker, keeping CPU and memory inside Workers limits). JS-off forms post to a route handler that streams to storage.
+3. **Finalise.** `FinaliseUpload` (called by the owning module when the user confirms, or by the upload route) checks the object, streams it once to compute SHA-256 and sniff magic bytes, and moves the row to `uploaded`. Deliveries and evidence require the hash before anything references them.
+4. **Scan (`structural_v1`).** `ScanFile` streams the object in the jobs Worker and rejects: magic bytes outside the declared family (`mime_mismatch`); PDFs with `/JavaScript`, `/JS`, `/Launch`, `/EmbeddedFile` or `/OpenAction` to a script (`pdf_javascript`); OOXML containing `vbaProject.bin` and any legacy OLE Office file (`office_macro`); archives whose expansion ratio exceeds `platform.archive_max_ratio` (100) or nesting depth 2 (`archive_bomb`); executables and scripts by magic number (`executable`). Images are accepted only as PNG, JPEG, WebP or GIF and are re-encoded when served publicly. There is no signature-based antivirus at MVP (no free option runs in Workers); the upgrade trigger is in §8 and §11 Q-26-5.
+5. **Result.** Clean → `available` and `platform.file.scanned` (`result = clean`). Blocked → `quarantined`, the object moves under `quarantine/` so no signed URL can reach it, and the event carries `result = blocked` with `detail_code`. Owning modules react (11 CV → `rejected` "Try another file"; 15 media → item not queued; 22 attachments not linked).
+6. **Read.** A download is always: the owning module's query reads the owner row under RLS (proving the actor may see it) → `IssueSignedUrl(fileId, purpose)` checks `status = 'available'`, re-checks `access_permission` for lab users and staff with `app.has_lab_permission` / `app.staff_can`, and returns a URL valid `platform.signed_url_ttl_seconds` (60 for tenant content, 300 otherwise). Every issuance writes `RecordAudit(action = download)`; tenant files are `client_visibility = visible` (L-19). Practitioner-private files are readable only by the owner and by staff holding the owner module's read permission with a purpose.
+7. **Storage RLS.** `storage.objects` policies mirror the prefix rules (§6.2), so even a leaked anon key cannot list or read another tenant's prefix. Signed URLs are the only read path for private buckets.
+8. **Failure paths.** Upload URL expired → `ExpireAbandonedUploads` rejects the row and deletes any partial object. Storage unavailable → `dependency` error with retry (S-07 section variant). Scan job failure → retried; a file in `scanning` for more than `platform.scan_max_minutes` (30) alerts.
+
+### 4.4 Minute dispatcher, jobs, Workflows and heartbeats
+
+```mermaid
+flowchart TB
+  CRON["Cron Trigger every minute<br/>pantheons-jobs"] --> RELAY["RelayOutbox pass"]
+  CRON --> DISP["DispatchDueJobs"]
+  CRON --> HB0["Better Stack heartbeat<br/>dispatcher alive"]
+  DISP --> READ["select schedules where is_enabled<br/>and next_due_at at or before now"]
+  READ --> CLAIM{"insert job_runs<br/>job_name plus slot key"}
+  CLAIM -->|"unique violation"| SKIP["skipped, already claimed"]
+  CLAIM -->|"inserted"| KIND{"job kind"}
+  KIND -->|"short"| CALL["POST /api/jobs/job signed token<br/>system actor"]
+  KIND -->|"long or waits"| WF["create Workflow instance<br/>id equals job plus slot"]
+  WF --> STEP["step.do calls /api/jobs/job/step<br/>idempotent step key"]
+  CALL --> FIN["finish job_runs row"]
+  STEP --> FIN
+  FIN -->|"critical and ok"| HB["Better Stack heartbeat ping"]
+  FIN -->|"failed"| RETRY["retry as attempt plus 1<br/>alert after max attempts"]
+  DISP --> NEXT["advance next_due_at<br/>from cron expression"]
+  PGC["Supabase pg_cron<br/>in-database only"] --> PART["create_audit_partitions<br/>refresh projections"]
+```
+
+1. **One cron, one dispatcher.** `pantheons-jobs` declares a single Cron Trigger `* * * * *` (fits the 5-cron Free limit and needs no redeploy to add jobs). Each tick runs `RelayOutbox` and `DispatchDueJobs`, then pings the dispatcher heartbeat.
+2. **Schedules are code.** Each module's `jobs.ts` declares `{ jobName, cron (UTC), kind: 'short' | 'workflow', maxRuntimeSeconds, isCommitmentCritical, heartbeatRef }`. `SyncSchedules` runs at deploy (production only, `environment_scope`) and upserts `platform.schedules`; a schedule removed from code is disabled, never deleted. Preview environments keep crons disabled (`02` §4).
+3. **Claim.** For each due schedule the dispatcher inserts a `job_runs` row with `idempotency_key` = the slot instant (`2026-10-16T09:00Z`). The unique index makes double dispatch (two overlapping ticks, a retried tick) a `skipped` row instead of a second run. `next_due_at` is advanced from the cron expression; missed slots after an outage are run once (catch-up of the latest missed slot only, except pay-run and retention jobs, which catch up every missed slot because each slot has distinct work).
+4. **Run.** Short jobs: `POST /api/jobs/<job>` with a signed job token (HMAC over job name, run ID and expiry; secret `JOB_TOKEN_SECRET` in Doppler). The route handler resolves actor `system` with `job = <job>` and calls module commands; it never runs raw SQL that bypasses domain rules (`01` §8). Long jobs (`PayRunWorkflow`, `WindDownWorkflow`, `DatasetExportWorkflow`, `LedgerFreezeWorkflow`, `DataExportWorkflow`, `AuditExportWorkflow`, `RetentionWorkflow`) are Workflow instances with instance ID `<job>:<slot>`; every `step.do` calls `/api/jobs/<job>/<step>` with a deterministic step key, recorded as a `job_runs` row with `trigger_kind = workflow_step`.
+5. **Heartbeats.** Commitment-critical jobs ping their Better Stack heartbeat only on success: dispatcher (every minute), relay lag check, pay-run kickoff and `PayRunWorkflow` completion (by 10:00 on pay day, `02` §3.2), `platform.sweep_clocks`, `standing.anchor_dr_chain`, `platform.execute_retention`, nightly backup. A missed heartbeat pages the founder; the manual pay runbook (`33`) still pays the same day (C5).
+6. **Manual runs.** `TriggerJobManually` (staff `jobs:write`) inserts `trigger_kind = manual` with `idempotency_key = manual:<uuid>` unless the job declares slot semantics, in which case the operator picks the slot and the same uniqueness applies (a manual pay-run kick cannot double-pay).
+7. **In-database maintenance** stays in `pg_cron` with no outbound calls: audit partition creation, `audit_daily_rollups` refresh, purge of ephemeral tables. Each `pg_cron` job writes its own `job_runs` row through `platform.record_job_run()`.
+8. **Stuck runs.** `SweepStuckJobRuns` (every 5 minutes) marks `running` rows past `max_runtime_seconds` as `timed_out` and alerts.
+
+### 4.5 SLA clocks
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant MOD as "Owner module command"
+  participant PLT as "PLT clock functions"
+  participant OPS as "25 getParameter"
+  participant OB as Outbox
+  participant SW as "JOBS sweep every 5 min"
+  rect rgb(235,235,235)
+    note over MOD,OB: owner transaction
+    MOD->>PLT: StartClock code, subject, calendar context
+    PLT->>OPS: getParameter target key at now
+    OPS-->>PLT: value and version
+    PLT->>PLT: due_at from add_business_time
+    PLT->>OB: platform.sla_clock.started
+  end
+  rect rgb(235,235,235)
+    note over MOD,OB: later owner transaction with DR
+    MOD->>PLT: PauseClock reason, DR id
+    PLT->>PLT: reason in allowed_pause_reasons
+    PLT->>OB: platform.sla_clock.paused
+  end
+  SW->>PLT: SweepClocks
+  PLT->>PLT: running clocks past at-risk fraction
+  PLT->>OB: platform.sla_clock.at_risk
+  PLT->>PLT: running clocks past due_at
+  PLT->>OB: platform.sla_clock.breached
+  MOD->>PLT: StopClock reason
+  PLT->>OB: platform.sla_clock.stopped outcome met or missed
+```
+
+1. **Start.** The owning module's command calls `StartClock({ clockCode, subjectType, subjectId, labOrgId?, subjectPractitionerId?, calendarContext, dueAt? })` in its transaction. Platform pins the active definition version, resolves the target with `getParameter(target_parameter_key, now())` (C-prefixed keys come from 25's `ops.commitment_parameters`; a missing parameter fails closed with `PLATFORM.PARAMETER_MISSING`), snapshots it, and picks the calendar by `calendar_rule`: the contracting entity's calendar by default (`00` §7.2), the practitioner's residence country's `default_calendar_id`, the lab org's, or a fixed one.
+2. **Due time.** `platform.add_business_time(calendar, started_at, target, unit)`: `business_days` counts whole business days in the calendar's time zone and sets `due_at` to the **end** of the last business day (23:59:59.999 local), so "within 10 business days" includes the tenth day; `business_hours` walks `business_hours_start`–`end` windows; `hours` and `calendar_days` are plain arithmetic; `same_day` is the end of the start day in the calendar zone (used by `SLA-PAY-RUN` with an explicit `due_at` at the end of `scheduled_pay_on`). Weekends come from `weekend_isodows`; holidays from `business_calendar_holidays`. A calendar with no holiday list for a year the clock spans fails closed (`PLATFORM.CALENDAR_INCOMPLETE`) and alerts, so a missing holiday list can never silently shorten a promise.
+3. **Pause and resume.** Only for reasons in `allowed_pause_reasons`, each carrying the caller's DR (`00` §12.2). Resume adds the paused business time to `due_at`. A definition with no allowed reasons cannot be paused (C4 appeal clock, C2 notice clock).
+4. **Sweep.** `SweepClocks` (every 5 minutes, commitment-critical heartbeat) reads `running` clocks through `ix_sla_clocks__status__due_at`, flags at-risk ones and breaches overdue ones, one transaction per clock, emitting the events. 25 projects them into A-01 queues; 24, 17 and owning modules react to `breached` (escalation, "Your challenge is late" copy in 16).
+5. **Stop.** The owning module's deciding command calls `StopClock` in the same transaction as its DR. Outcome is computed, never passed: `met` if never breached, else `missed`.
+6. **Explain.** `ExplainBreach` adds a reason code and a ≤ 500-character note (content lint forbids names and free personal detail) that 20 publishes as the Ledger footnote; the outcome stays `missed` (C6: "breaches are never silenced, only explained").
+7. **Changing a target.** A new parameter version applies to clocks started after its `effective_from`; running clocks keep their snapshot (re-explainability, `00` §12.3).
+
+### 4.6 Audit: record, L-19 view, export
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant ACT as "Staff, lab user, API key or job"
+  participant MOD as "Module query or command"
+  participant PLT as "PLT audit"
+  participant L19 as "L-19 page"
+  participant WF as "JOBS AuditExportWorkflow"
+  participant ST as "Storage audit-exports"
+  ACT->>MOD: view, reveal, export, download or change
+  MOD->>PLT: RecordAudit in same transaction
+  PLT->>PLT: client_visibility from actor kind and tenant
+  L19->>PLT: GetAuditLog filters, cursor
+  PLT-->>L19: tenant rows plus practitioner rollups
+  L19->>PLT: ExportAuditLog CSV or JSON
+  PLT->>WF: start after commit
+  WF->>PLT: read pages of v_audit_log_tenant
+  WF->>ST: write file under tenant prefix
+  WF->>PLT: RegisterUpload and audit export row
+  PLT-->>L19: export ready, signed URL on click
+```
+
+1. **What is recorded.** Every read of tenant data by staff, every PII reveal (`RevealPii` in owning modules calls `platform.record_audit` with a `purpose_code`), every export and download, every permission, config and flag change, logins, API key use, and denied attempts (`result = denied`, `denial_code`). Reads of a practitioner's own data by that practitioner are not audited (no self-surveillance); a lab user's view of their own tenant's object is recorded as `view` with `client_visibility = visible`.
+2. **Same transaction.** For commands, the audit row commits with the change. For reads (queries are read-only), the query path calls `RecordAudit` in its own short transaction **before** returning data; if the audit insert fails the data is not returned (fail closed, C16).
+3. **Client visibility.** `RecordAudit` sets `client_visibility`: `visible` when `lab_org_id` is set and the actor is staff, a lab member, an API key or a system job acting on tenant data; `aggregate_only` for practitioner item views (D-19 aggregated by default); `none` otherwise. 10's references to `client_visible = true` mean `client_visibility = 'visible'`.
+4. **L-19.** `GetAuditLog(labOrgId, filters, cursor)` reads `v_audit_log_tenant` for individual rows and `audit_daily_rollups` for the "Practitioners on project (aggregated): 412 item views" lines, with `suppressSmallN` on distinct-practitioner counts. Staff actors show display name and role (D-82, read through IAM) and the purpose code as "Delivery lead · project support". `GetAuditSummary` feeds the summary strip (staff access by reason, exports, permission changes, denied attempts this month).
+5. **Export.** `ExportAuditLog` (lab `audit:export`, MFA ≤ 15 min) starts `AuditExportWorkflow`, which pages the view and writes CSV or JSON Lines to bucket `audit-exports` under the tenant prefix, signs the file with the `ArtifactSigner` port (`20_open_ledger.md` Q-20.9), and records an audit `export` row (itself visible in L-19). The file expires under retention category `audit_export` (`platform` default 30 days).
+6. **SIEM streaming** (L-19 "stream to SIEM") is v1: a cursor-paginated lab API `GET /api/v1/audit-events` with API key scope `audit:read`, so the lab pulls; no push channel to build (§11 Q-26-6).
+7. **Staff audit drawer** (Ops §0.3): `GetAuditTrail(objectType, objectId)` merges with 18's `GetDecisionTrail`.
+8. **Retention.** Monthly partitions older than `platform.audit_retention_years` are dropped by `app_retention` with a receipt; content deletion never removes audit rows (L-19 "kept N years regardless of content deletion").
+
+### 4.7 Retention execution with legal holds and receipts
+
+```mermaid
+flowchart TB
+  START["RetentionWorkflow daily 02:17 UTC"] --> POL["for each published policy<br/>with enabled targets"]
+  POL --> CAND["call target candidates_function<br/>policy, as_of, limit"]
+  CAND --> HOLD{"covered by active<br/>legal hold?"}
+  HOLD -->|"yes"| SKIPH["skip, count held"]
+  HOLD -->|"no"| ERASE["erase_function as app_retention<br/>delete, redact, object_delete<br/>or drop_partition"]
+  ERASE --> OBJ{"storage objects?"}
+  OBJ -->|"yes"| FILES["files to deletion_pending<br/>DeleteFileObject"]
+  OBJ -->|"no"| REC
+  FILES --> REC["record_deletion_receipt<br/>counts and scope digest"]
+  REC --> EVT["emit platform.retention.executed"]
+  EVT --> CERT{"tenant content?"}
+  CERT -->|"yes"| PDF["render deletion certificate<br/>signed, L-20 link"]
+  CERT -->|"no"| NEXTB["next batch until none due"]
+  PDF --> NEXTB
+  NEXTB --> LAG["check oldest due item<br/>against retention_max_lag_days"]
+  LAG -->|"over"| ALERT["alert data_owner<br/>C15 internal metric"]
+```
+
+1. `ExecuteRetention` runs as `RetentionWorkflow` (daily, critical heartbeat). For each `published` policy and each enabled `retention_targets` row of its category it calls the owning module's `candidates_function(policy_id, as_of, limit)`, which returns IDs whose trigger date + `retain_days` has passed (trigger dates are the owning module's facts, e.g. 13's SOW retention end, 10's account deletion date).
+2. Candidates covered by an active `legal_holds` row (by practitioner, lab org, project, object or category) are skipped and counted; the receipt records the held count without IDs.
+3. The owning module's `erase_function` (`security definer`, owned by `app_retention`) deletes or redacts rows in batches of `batch_size`; modules keep their erase logic (`00` §2). File rows move to `deletion_pending`, and `DeleteFileObject` deletes the objects.
+4. Each batch writes one `deletion_receipts` row (`kind = retention`, counts, bytes, `scope_digest_sha256` over the sorted IDs) and emits `platform.retention.executed` (`category_code`, `owner_module`, `receipt_id`, `lab_org_id`, `subject_practitioner_id` when single-subject, `object_ids` capped at 500 per event). 15 marks items `content_deleted`; 21 marks batches; 22 sends lab notices.
+5. Tenant-content categories also produce a deletion certificate: a PDF rendered from the receipt, signed with `ArtifactSigner`, stored in bucket `certificates` under the tenant prefix and linked from L-20 and L-15 (`21_delivery_datasets.md` Q-21.12).
+6. Practitioner-visible receipts appear on E-49 ("Deleted on … with receipt ID DEL-…") through `ListDeletionReceipts`.
+7. The C15 control: if the oldest due candidate is older than `platform.retention_max_lag_days` (7) the workflow alerts `data_owner`, and the internal metric "deletions executed on time" (A-26) records the miss.
+8. Account deletion (10), privacy requests (24) and lab-requested deletions do not wait for the daily run: the owning module erases inside its own command and calls `RecordDeletionReceipt` with the matching `kind`.
+
+### 4.8 Two-person changes: config parameters, flags, critical schedules
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant S1 as "Staff A"
+  participant S2 as "Staff B"
+  participant PLT as PLT
+  participant STD as "18 RecordDecision"
+  participant OB as Outbox
+  S1->>PLT: SetConfigParameter key, value, effective_from, reason
+  alt requires_two_person false
+    PLT->>PLT: insert version, audit config_change
+  else requires_two_person true
+    PLT->>PLT: ProposeChange pending, audit
+    S2->>PLT: ApproveChange proposal id
+    PLT->>PLT: check approver differs and base version unchanged
+    rect rgb(235,235,235)
+      note over PLT,OB: one transaction
+      PLT->>PLT: insert version with second approver
+      opt is_consequential
+        PLT->>STD: RecordDecision PLATFORM-CONFIG change
+      end
+      PLT->>PLT: RecordAudit config_change
+      PLT->>OB: platform.config_parameter.changed
+    end
+  end
+```
+
+1. `SetConfigParameter` validates the value against `value_type` and `constraints`; a C-prefixed key is rejected (`PLATFORM.COMMITMENT_PARAMETER_IN_25`): commitment parameters change only in 25 with sign-off (A-27).
+2. Parameters with `requires_two_person` (rework caps, idle hold, retention lag, rate limits on money paths) and every `is_commitment_critical` schedule change go through `ProposeChange` → `ApproveChange` (§3.12). Consequential ones record a DR with reason family `PLATFORM-CONFIG`.
+3. `effective_from` may be in the future; `getParameter(key, at)` returns the version with the greatest `effective_from ≤ at`, so a scheduled change appears on the right day and past decisions stay re-explainable.
+4. **Flags.** `SetFeatureFlag(key, rules, reason)` appends a version; evaluation is server-side only (`EvaluateFlags(actor, keys)`), deterministic per subject (`hash(flag_key, user_id or lab_org_id) mod 10000 < rollout_bps`), and returns booleans or variants to Server Components, never the rules. Kill switches on commitment-critical paths are two-person to turn **off** a protective behaviour, one-person to turn it **on** (fail safe).
+5. **Caching.** Both resolvers cache per request and per isolate for `platform.config_cache_seconds` (30). `platform.config_parameter.changed` and `platform.feature_flag.changed` write a version stamp to KV that isolates compare on each request, so a kill switch propagates within seconds, not 30 s.
+6. **Copy.** UI copy that states a parameter renders the same resolved value (`00` §12.3); public parameters are readable through `GetConfig` by pages.
+
+### 4.9 Request pipeline: rate limits, idempotency keys and error references
+
+```mermaid
+flowchart TB
+  REQ["Request at edge"] --> MW{"maintenance key<br/>in KV for host?"}
+  MW -->|"yes"| S08["serve S-08 page 503"]
+  MW -->|"no"| RL1{"Workers rate-limit binding<br/>policy for route"}
+  RL1 -->|"over"| R429["429 with retry time"]
+  RL1 -->|"ok"| ACT["resolve actor, open transaction"]
+  ACT --> RL2{"money, data or quota path?<br/>CheckRateLimit in Postgres"}
+  RL2 -->|"blocked"| R429
+  RL2 -->|"ok"| IDK{"idempotency key<br/>supplied?"}
+  IDK -->|"completed same hash"| REPLAY["return stored Result"]
+  IDK -->|"different hash"| R422["422 key reused"]
+  IDK -->|"in progress"| R409["409 still processing"]
+  IDK -->|"new or none"| CMD["run command"]
+  CMD -->|"ok"| DONE["CompleteIdempotencyKey, commit"]
+  CMD -->|"error"| ERR["rollback, RecordErrorReference<br/>own transaction"]
+  ERR --> S07["S-07 or inline error with ERR code"]
+```
+
+1. **Edge.** Middleware (edge runtime, `02` trap 3) first checks KV `maintenance:<host>`; then the Workers rate-limit binding with the route's policy (per IP hash for anonymous routes, per user or API key otherwise).
+2. **Exact counters.** Paths that touch money, data export or vendor quotas call `CheckRateLimit(policyKey, subjectKey)` inside the request: an upsert on `rate_limit_counters` for the current fixed window that returns `blocked_until` when `hit_count` exceeds `platform.rate_limit.<policy>.limit`. Responses give an absolute retry time (`00` §11, P5). Denied lab API calls also write an audit `denied` row (L-19 shows them).
+3. **Idempotency.** Commands that clients retry (all lab API POSTs with `Idempotency-Key`, staff commands per 25's rule, pay approvals) call `ClaimIdempotencyKey(scope, command, key, request_sha256)` first in the command transaction and `CompleteIdempotencyKey` last. Keys live `platform.idempotency_ttl_hours` (24).
+4. **Errors.** Any `internal` or `dependency` error, and any 5xx, produces `RecordErrorReference` in its own short transaction (never the failed one): a fresh `ERR-XXXXXX` code, the correlation ID (also the Sentry tag), page ID and component. S-07 shows the code; "Contact a person" pre-fills it; support resolves it with `LookupErrorReference` (`support:read`). If even that insert fails (database down), the code is generated in the Worker and logged to Sentry and Workers Logs only; S-07 still shows it.
+5. **S-07 safety line** is chosen by the page from facts it can verify (`AppError.details.safety`), e.g. the workspace's last autosave time from 15; Platform supplies the incident card (`GetServiceStatus(component)`).
+
+### 4.10 Search
+
+1. Owning modules index their own public or scoped documents through `IndexDocument({ docType, sourceType, sourceId, sourceVersion, visibility, labOrgId?, requiredPermission?, title, bodyText, urlPath, fieldIds, tags })`, called from their subscribers when a source is published, changed or retired (`RemoveDocument`). Platform never reads other schemas. Stale writes (lower `source_version`) are ignored.
+2. `Search(q, scope, filters, cursor)` builds a `websearch_to_tsquery('english', q)`, ranks with `ts_rank_cd` plus a `similarity(title, q)` boost from `pg_trgm` for typos, and runs **under the caller's RLS** (`authenticated` or `anon`), so visibility and tenant filters are database-enforced. Results carry `url_path` and a highlighted snippet (`ts_headline`).
+3. S-06: `SuggestForMissingRoute(path)` asks route resolvers registered by owning modules (13 retired listings → closed M-05 page or M-19 panel waitlist; 19 revoked Record link; 23 moved content) and, failing that, searches the URL tokens for three suggestions. Lab hosts return the same 404 for "not found" and "no access" (S-06; `00` §11).
+4. Ops queues search (A-01 family) and lab-side search (projects, batches, lab issues) use the same table with `staff` and `tenant` visibility.
+5. Rate limit `platform.search_anon` protects anonymous search. Upgrade trigger: > 200k documents or typo-tolerant faceting → Meilisearch (`02` row 28).
+
+### 4.11 Analytics with consent
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant B as Browser
+  participant PLT as "PLT TrackEvent"
+  participant PG as "PG analytics_events"
+  participant JOBS as "JOBS forwarder"
+  participant PH as "PostHog via our domain"
+  B->>PLT: consent choice on S-17 banner
+  PLT->>PG: analytics_consents row, keyed hash
+  B->>PLT: event name, page_id, properties
+  PLT->>PLT: registered schema check, consent check
+  alt unregistered or forbidden property
+    PLT-->>B: 204, dropped and counted
+  else no consent
+    PLT->>PG: aggregate_only event, no distinct id downstream
+  else consented
+    PLT->>PG: event with keyed distinct hash
+  end
+  JOBS->>PG: batch unforwarded events every 5 min
+  JOBS->>PH: capture batch, replay and autocapture off
+  JOBS->>PG: forwarded_at, delete after buffer days
+```
+
+1. **Consent.** `RecordAnalyticsConsent` appends the choice with the S-17 version shown (23's `legal_document_versions`). Default for practitioner and workspace surfaces is no product analytics until granted; marketing uses Cloudflare Web Analytics (cookieless, no consent needed, D-22).
+2. **Events.** `TrackEvent` accepts only event names registered in code (`<area>.<page_or_component>.<event>`, `00` §6) with a zod schema per name. Schemas forbid free-text strings beyond enumerations, and the registry rejects any property named or shaped like keystrokes, pointer positions, per-keystroke timing, clipboard content, form values or screen recordings (C9). The workspace (`/w/*`) registers only coarse lifecycle events (brief opened, submitted, autosave conflict shown).
+3. **Identity.** `distinct_sha256 = HMAC(ANALYTICS_ID_PEPPER, user_id)`; never an email or raw ID. `aggregate_only` events (strictly necessary counters such as 404 rate) carry no distinct ID downstream.
+4. **Forwarding.** `platform.forward_analytics` (every 5 minutes) sends batches to PostHog through our reverse-proxied domain with `environment` set (`02` trap 9: one PostHog project), then deletes buffered rows after `platform.analytics_buffer_days`. PostHog project settings: session replay off, autocapture off, IP capture off. Nothing in the Ledger or any published figure reads PostHog (C6).
+5. **Deletion.** On `iam.account_deletion.completed` Platform deletes the person in PostHog by distinct hash and erases that subject's consent rows after the consent-evidence period, writing a receipt (`kind = account_deletion`).
+
+### 4.12 Incidents, maintenance and status (S-07, S-08, S-12)
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant BS as "Better Stack"
+  participant PLT as PLT
+  participant PAY as "17 Pay"
+  participant OB as Outbox
+  participant WRK as "15 Work"
+  participant COM as "22 Comms"
+  participant S12 as "S-12 status page"
+  BS->>PLT: incident webhook, signed
+  PLT->>PLT: ApplyStatusProviderUpdate upsert incident and update
+  PLT->>OB: platform.incident.updated
+  PAY->>OB: pay.pay_run.late
+  OB->>PLT: OpenPayRunIncident, component pay_runs
+  PLT->>BS: create incident via API after commit
+  OB->>WRK: incident resolved with work_log_credit
+  WRK->>WRK: CreditOutageTime per D-35
+  OB->>COM: incident updates for subscribed labs
+  S12->>BS: hosted page renders components and incidents
+  S12->>PLT: GET public status JSON for pay runs panel
+  PLT->>PAY: ListUpcomingPayRuns and recent runs
+  PLT->>PLT: GetLedgerFigure share paid on time, C6
+```
+
+1. **One place to write.** Incidents and maintenance are authored in Better Stack (its status page is S-12 at `status.pantheonsai.com`, hosted off our stack so it stays up when we are down) or declared here by staff and pushed to Better Stack after commit. Better Stack webhooks mirror every change into `incidents`, `incident_updates` and `maintenance_windows` through `ApplyStatusProviderUpdate`, keyed by provider IDs so retries are idempotent.
+2. **Pay runs are a component.** On `pay.pay_run.late` Platform opens an incident on component `pay_runs` with "What this means for you" text from the pay template ("Your pay is late; late-payment compensation applies", gated by C5 copy gate) and links E-34. `pay.pay_run.sent` resolves it.
+3. **Pay-runs panel.** Better Stack cannot render it, so S-12 embeds a small panel served from `GET /status/pay-runs.json` (public, cached 60 s at the edge): next 2 and last 6 runs from 17's `pay.ListUpcomingPayRuns` and run history, and "Share paid on time" through 20's `GetLedgerFigure` (never computed here, C6). Until 25 marks C5 live, the panel renders signed-in only (S-12 open question; copy gate through 23).
+4. **Work log credit.** `platform.incident.updated` with `status = resolved` and `work_log_credit = true` drives 15's automatic outage credit (D-35, `15_work_execution.md` §4.13).
+5. **Maintenance.** `ScheduleMaintenanceWindow` refuses any overlap with a pay run (C5, D-58: Platform owns the rule because it owns the window). The S-08 advance banner reads `GetServiceStatus` from `announce_from`; during the window the edge serves S-08 from the KV key; `platform.maintenance_window.changed` lets 15 move brief deadlines by `deadline_shift_seconds` and 22 notify subscribers.
+6. **S-07 incident card.** Error pages call `GetServiceStatus(component)` and show the open incident for that component, if any.
+7. **Static fallback.** If Better Stack itself is down, `status.pantheonsai.com` fails over (DNS) to a static page on R2 that the forwarder rewrites every 5 minutes with the last known state.
+
+### 4.13 Tenant security status (L-20)
+
+1. `GetTenantSecurity(labOrgId)` composes: `tenant_security_profiles` (region, contact, last review, open findings count, incident state), project tiers from 13's `labs.ListProjects`, the retention table (`retention_policies` with `is_lab_visible` plus per-tenant deletion dates from owners' queries, e.g. 21's `ListDeletionCertificates`), deletion certificates (`deletion_receipts` with `is_lab_visible`), attestations, the subprocessor list and policy documents from 23, and the public signing keys (`ArtifactSigner`).
+2. The profile projection is maintained by `RefreshTenantSecurityProfile` on `delivery.batch.content_deleted`, `platform.retention.executed`, finding changes and incident changes, and nightly in full.
+3. Honest status: an attestation that does not exist renders the pre-live copy variant (D-14, copy gate from 25's register); an expired one shows `notice` with its renewal date, never hidden. Incident state reads "No incidents affecting your data" only when no open incident lists the tenant and `affects_tenant_data` is false for all open incidents; the breach-notification window comes from a commitment parameter (C16).
+4. "Download security pack" builds a zip through `SecurityPackWorkflow` from 23's diligence documents and the tenant's certificates; the download is audited (`client_visibility = visible`).
