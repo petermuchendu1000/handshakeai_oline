@@ -9,12 +9,15 @@
     "deploy:staging": "wrangler deploy --env staging --var RELEASE_SHA:$(git rev-parse --short HEAD)",
     "typecheck": "wrangler types --env-interface Env worker-configuration.d.ts >/dev/null && tsc --noEmit",
     "test:unit": "vitest run",
-    "cf-typegen": "wrangler types --env-interface Env worker-configuration.d.ts"
+    "cf-typegen": "wrangler types --env-interface Env worker-configuration.d.ts",
+    "lint": "eslint ."
   },
   "dependencies": {
     "zod": "4.6.5"
   },
   "devDependencies": {
+    "@pantheons/eslint-config": "workspace:*",
+    "eslint": "9.39.5",
     "typescript": "5.9.3",
     "vitest": "5.0.2",
     "wrangler": "4.149.0"

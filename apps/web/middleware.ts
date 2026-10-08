@@ -13,6 +13,7 @@
  */
 import { NextResponse, type NextRequest } from 'next/server';
 import { CORRELATION_HEADER, uuidV7 } from './src/server/correlation';
+import { logError } from './src/server/log';
 import {
   NONCE_HEADER,
   baselineHeaders,
@@ -44,17 +45,12 @@ export function middleware(request: NextRequest): NextResponse {
   const correlationId = uuidV7();
   const environment = process.env.ENVIRONMENT;
   if (!isEnvironment(environment)) {
-    console.error(
-      JSON.stringify({
-        ts: new Date().toISOString(),
-        level: 'error',
-        event: 'config.invalid',
-        service: 'web',
-        correlation_id: correlationId,
-        error_code: 'CONFIG_INVALID',
-        variables: ['ENVIRONMENT'],
-      }),
-    );
+    logError({
+      event: 'config.invalid',
+      correlation_id: correlationId,
+      error_code: 'CONFIG_INVALID',
+      variables: ['ENVIRONMENT'],
+    });
     return plain(500, 'CONFIG_INVALID', { [CORRELATION_HEADER]: correlationId });
   }
 

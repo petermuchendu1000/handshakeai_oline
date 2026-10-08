@@ -12,6 +12,7 @@
  * lands; that feature makes them required.
  */
 import { z } from 'zod';
+import { logError } from './log';
 import { ENVIRONMENTS } from './surface';
 
 export const serverEnvSchema = z.object({
@@ -57,17 +58,7 @@ export function getServerEnv(): ServerEnv {
     return cached;
   } catch (error) {
     if (error instanceof ConfigInvalidError) {
-      // Typed JSON log line (33 §8.2); variable names only. Moves to @pantheons/observability.
-      console.error(
-        JSON.stringify({
-          ts: new Date().toISOString(),
-          level: 'error',
-          event: 'config.invalid',
-          service: 'web',
-          error_code: error.code,
-          variables: error.variables,
-        }),
-      );
+      logError({ event: 'config.invalid', error_code: error.code, variables: error.variables });
     }
     throw error;
   }
