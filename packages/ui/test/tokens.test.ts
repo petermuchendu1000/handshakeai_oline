@@ -49,7 +49,9 @@ describe('design tokens', () => {
       fileURLToPath(new URL('../src/styles/tokens.css', import.meta.url)),
       'utf8',
     );
-    expect(file).toBe(generateTokensCss());
+    // Compared ignoring whitespace so Prettier formatting of the file does not matter.
+    const norm = (css: string) => css.replace(/\s+/g, ' ').replace(/\s*([{};,:])\s*/g, '$1').trim();
+    expect(norm(file)).toBe(norm(generateTokensCss()));
   });
 
   it('component CSS uses only token colours', () => {

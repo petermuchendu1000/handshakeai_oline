@@ -69,8 +69,8 @@ export const radius = {
 
 /** Borders by default. One shadow level for popovers and sheets, one for modals. */
 export const shadow = {
-  popover: '0 1px 2px rgba(21, 24, 30, 0.08), 0 4px 12px rgba(21, 24, 30, 0.10)',
-  modal: '0 2px 4px rgba(21, 24, 30, 0.10), 0 16px 40px rgba(21, 24, 30, 0.18)',
+  popover: '0 1px 2px rgba(21, 24, 30, 0.08), 0 4px 12px rgba(21, 24, 30, 0.1)',
+  modal: '0 2px 4px rgba(21, 24, 30, 0.1), 0 16px 40px rgba(21, 24, 30, 0.18)',
 } as const;
 
 /** 120–200ms ease-out for state changes only; all off under prefers-reduced-motion. */
