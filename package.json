@@ -1,0 +1,24 @@
+{
+  "name": "pantheons",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=22.0.0" },
+  "scripts": {
+    "dev": "turbo run dev --filter=@pantheons/web",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "test:unit": "turbo run test:unit",
+    "test:db": "supabase test db",
+    "check": "turbo run lint typecheck test:unit"
+  },
+  "devDependencies": {
+    "turbo": "2.11.7",
+    "typescript": "5.9.3",
+    "prettier": "3.6.2",
+    "supabase": "2.120.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["esbuild", "sharp", "workerd", "supabase"]
+  }
+}

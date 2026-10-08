@@ -1,0 +1,17 @@
+node_modules/
+.turbo/
+.next/
+.open-next/
+.wrangler/
+dist/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.dev.vars
+playwright-report/
+test-results/
+supabase/.branches/
+supabase/.temp/
+.DS_Store
