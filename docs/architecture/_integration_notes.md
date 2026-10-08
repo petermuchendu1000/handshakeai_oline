@@ -64,3 +64,15 @@ Cross-module conflicts (proposed resolutions in 32 §10):
 - CF-08 BLOCKS MVP: account-deletion completion vs per-module erasure receipts (no aggregation in 10/26).
 - CF-09: held pay blocks deletion (17) though 10/E-51 say open reviews don't.
 - CF-10: `pay.GetRateTables` (13, 15) vs `pay.GetRateCard` (14, 17).
+
+## From 34 Data lifecycle and analytics (see its §11)
+- Data map generated from module docs: 414 tables / 17 schemas; 105 tables state no retention on their own line, 6 have no inferable category (`staffing.referral_codes`, `staffing.referrals`, `ops.decision_samples`, `ops.decision_sample_items`, `ops.moderation_*`) (X-14).
+- X-1 BLOCKS MVP: retention category codes — 26's example list (`pay_record`, `tax_record`, `evidence_item`, `identity_document`…) vs module codes (`pay_tax_records`, `standing_evidence`…); 21 `tenant_delivery_content` vs 26 `delivery_content`. 34 §4.2 is the canonical catalogue (78 codes).
+- X-5 BLOCKS MVP: in-command erasure (10 account deletion, 24 privacy erase) skips the legal-hold check; propose kernel query `platform.IsUnderLegalHold`. X-4: `standing.evidence_items.is_legal_hold` duplicates `platform.legal_holds` on an append-only table.
+- X-6 BLOCKS MVP: 25 has no `iam.account_deletion.completed` handler or exporter for sensitive welfare data; 10's consumer list omits 12, 14, 15, 16, 18, 23.
+- X-7 BLOCKS MVP: reporting views — 20's names/grain vs 14 (`rv_offers_weekly` etc., pre-aggregated), 16 (`rv_project_agreement` vs `rv_agreement_snapshots`…), 22 (`v_rights_notice_delivery`), 11 (no practitioner IDs vs 20's need); 13 and 15 define none; 17 `pay_run_id`/`in_transit_at` vs 20 `run_id`/`sent_at`. Catalogue in 34 §6.3.
+- X-11 / X-21 BLOCK MVP: Storage objects are in no backup (ADR-0002 is pg_dump only); deletion receipts keep only a digest, so a restore would resurrect erased data — propose off-site deletion replay log.
+- X-3: two consent stores (`content.cookie_consents` vs `platform.analytics_consents`). X-2/X-19: blueprint W §0.14 and M §0.5 events conflict with C9 / 26 registry (34 §7.4 refusal list). X-10: 23's `help.search` (two-part name, free text) for zero-result searches.
+- X-13: six append-only tables hold D/S data against 00 §8.4 (`profile.work_authorisations`, `staffing.document_signatures`, `pay.tax_documents`, `ops.protected_consents`, `ops.exposure_session_entries`, `platform.webhook_inbox`).
+- X-20 BLOCKS MVP: only 19 and 24 specify `ExportPractitionerData`; 10 expects it from 11, 12, 14, 15, 16, 17, 18, 22.
+- Naming: `profile.languages` (03) vs `profile.practitioner_languages` (11); bucket `attachments` (26) vs `support-attachments` (24); view naming `v_` prefix vs `_v` suffix; `security_invoker` (20) vs `security_barrier` (26); `00` §6 analytics example `pay.statement.download` vs surface-first names; 17 `rate_cards.country_group` vs Ledger `region_group`; contract-evidence periods 6 y (23) / 7 y (14) / parameter (13).

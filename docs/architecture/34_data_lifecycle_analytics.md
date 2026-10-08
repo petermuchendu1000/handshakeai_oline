@@ -24,7 +24,7 @@ The table catalogue in §3 is **generated from the module documents**, not writt
 
 1. Every `####`/`#####` heading inside §2 (Entities) of `10_*`–`26_*` that names `<schema>.<table>` is one table (414 tables, 17 schemas). Combined headings ("`iam.roles` · `iam.permissions`") yield one row per table.
 2. Class, scope and retention come from each table's description line (`Class: … Scope: … Retention: …`, or the `class · scope · category` short form used by 16 and 17). PII class comes from the column tags required by `00` §14 (`pii:sensitive`, `pii:direct`, `pii:indirect`, `tenant:confidential`).
-3. Where a module left a field blank, the value is inferred (child tables inherit their parent; companion text tables are at least `D`) and marked ¹ in the Retention column. **105 of 414 tables state no retention in their module document**; each ¹ is a data-quality finding that the owning module must confirm (§11 X-14).
+3. Where a table's own description line leaves a field blank, the value is inferred (child tables inherit their parent or the module's category list; companion text tables are at least `D`) and marked ¹ in the Retention column. **105 of 414 tables state no retention on their own description line**; each ¹ is a finding that the owning module must confirm (§11 X-14).
 4. Retention texts were normalised to the category codes of §4.2. Codes a module declared are kept verbatim; free-text periods were mapped to the closest category and the mapping is listed in §4.2's "Declared by" column.
 
 The generator is a CI job (`docs:data-map`, proposed in `33`) that re-runs the extraction and fails when a module document adds, renames or drops a table without this document being regenerated, or when a table has no category. This is the documentation counterpart of the database CI checks in `00` §5.4 (RLS forced, append-only triggers, PII tags) and the runtime check DQ-S4 in §10.
@@ -37,7 +37,7 @@ The generator is a CI job (`docs:data-map`, proposed in `33`) that re-runs the e
 | Write | **A** append-only ledger (insert only; `forbid_mutation` trigger; corrections are new rows) · **A·e** append-only erasable companion (insert only for writers; only `app_retention` deletes or nulls the body, `00` §8.4) · **V** versioned document (mutable while `draft`, frozen from the first non-draft status) · M mutable aggregate (`lock_version`, status machine, no hard delete) · P projection (rebuildable, may be truncated) · E ephemeral (hard-deleted by TTL) · R reference data (seeded by migration or deploy sync) |
 | Scope | T tenant (`lab_org_id`, lab roles by permission) · O owner (practitioner or user-private) · S staff by grant · Pub public (`anon`) · Auth any authenticated user · Sys `app_system` only · inherit (same as the referencing row) |
 | PII | **S** sensitive (`pii:sensitive`: identity documents, tax IDs, biometrics results, welfare, screening) · **D** direct (names, emails, phone, free text that may name people) · I indirect (`pii:indirect`: city, employer, career facts, coarse location, ratings) · Ps pseudonymous (typed IDs of people only: `practitioner_id`, `user_id`, `staff_member_id`; no tag needed under `00` §14) · T tenant-confidential (client content or terms, no personal data) · N none |
-| Retention category | A code from §4.2; ¹ = not stated in the module document, inferred here |
+| Retention category | A code from §4.2; ¹ = not stated on the table's own line, inferred from its parent or the module's category list |
 | Src | `<module doc>:<line>` of the table's heading at generation time |
 
 ---
@@ -719,14 +719,14 @@ Every Postgres table across the 17 module schemas, grouped by schema. Helper fun
 
 ### 4.2 Category catalogue
 
-The codes below are the canonical `platform.retention_policies.category_code` values. Module-declared codes are kept verbatim; the other codes replace the illustrative list in 26 §2.2 (`identity_document`, `pay_record`, `tax_record`, `evidence_item` and others), see §11 X-1. Periods are proposals or module statements pending D-08; parameter names are those of the owning module.
+The codes below are the canonical `platform.retention_policies.category_code` values. Module-declared codes are kept verbatim; the other codes replace the illustrative list in 26 §2.2 (`identity_document`, `pay_record`, `tax_record`, `evidence_item` and others), see §11 X-1. Periods are proposals or module statements pending D-08; parameter names are those of the owning module. Trigger basis values are 26's `retention_policies.trigger_basis` enum; text in brackets says which instant applies.
 
 | Family | Category code | Tables | Trigger basis | Period (parameter) | Erase mode | Shown on | Declared by |
 |---|---|---|---|---|---|---|---|
 | Account and access | `account_core` | 7 | account_deleted | Life of account; at deletion PII columns nulled, pseudonymous row kept for the life of the platform | redact | E-49 | 10, 11 (`00` §8.3) |
 | Account and access | `account_pii` | 9 | account_deleted (or removal) | Erased at account deletion or when the practitioner removes the item | delete / redact | E-49 | 10, 11, 22, 19 |
 | Account and access | `session_context` | 1 | created (session end) | `iam.session_context_retention_days` (90) | delete | E-49 | 10; 26 example code |
-| Account and access | `ephemeral` | 16 | created / expires_at | Per-table TTL parameter, never more than 90 days (codes 24 h, idempotency 24 h, drafts 7–30 days, share links 90 days) | delete | — | every module |
+| Account and access | `ephemeral` | 16 | created (TTL counted from expiry) | Per-table TTL parameter, never more than 90 days (codes 24 h, idempotency 24 h, drafts 7–30 days, share links 90 days) | delete | — | every module |
 | Account and access | `invitation` | 1 | decision (terminal state) | 90 days, then email erased | redact | — | 10 |
 | Account and access | `access_history` | 5 | decision | `iam.access_history_retention_years` (7, SOC 2 evidence, D-14) | delete | L-19 slice | 10 |
 | Account and access | `staff_record` | 1 | decision (contract end) | `iam.staff_record_retention_years` | redact | — | 10 |
@@ -873,7 +873,7 @@ sequenceDiagram
 | 25 Ops | **none defined** | Welfare requests, protected consents, exposure entries, counselling referrals must be handled (§11 X-6) | Case records under `ts_case` |
 | 26 Platform | `EraseAnalyticsSubject` | PostHog person, search documents, consent rows after the evidence period | Audit rows (pseudonymous), receipts |
 
-10's published consumer list for this event names 11, 17, 19, 22, 24 and 26 only; 12, 14, 15, 16, 18 and 23 also consume it and 25 must (§11 X-6).
+10's published consumer list for this event names 11, 17, 19, 22, 24 and 26 only; 12, 14, 15, 16, 18 and 23 also consume it and 25 must (§11 X-6). Completion is aggregated (resolving 32's CF-08): consumers register in a list kept with the exporter registry, and `CompleteAccountDeletion` runs only when every registered consumer's receipt exists; DQ-P3 alerts after 24 h.
 
 ### 4.5 Tenant content deletion (C16, L-20)
 
@@ -1450,7 +1450,7 @@ flowchart LR
 | X-11 | Storage objects are not in any backup: ADR-0002 covers `pg_dump` only; Supabase backups do not include Storage objects | ADR-0002, 26 | §5.1 nightly encrypted copy of non-rebuildable buckets to R2; amend ADR-0002 | Yes (evidence and statements are irreplaceable) |
 | X-12 | Analytics naming: `00` §6 example `pay.statement.download` (schema as area, present tense) vs 26 `system.not_found.broken_link_reported` (surface) vs blueprint `page_view`, `noun_verb`, `ws_*` | 00 §6, 26, blueprint | Surface-first, past tense (§7.3); amend `00` §6 example to `app.statement.downloaded` | No |
 | X-13 | Six append-only tables carry `D`/`S` data against `00` §8.4: `profile.work_authorisations`, `staffing.document_signatures`, `pay.tax_documents`, `ops.protected_consents`, `ops.exposure_session_entries`, `platform.webhook_inbox` | 11, 14, 17, 25, 26 | Typed signature names and declaration details move to companion texts (as `labs.sow_signature_texts` does); for welfare, tax and raw-payload rows, `00` §8.2 adds a named class "append-only, retention-deletable" where `app_retention` may delete whole rows with a receipt | No |
-| X-14 | 105 of 414 tables state no retention; 6 have no inferable category | all modules | Owners add a `Retention:` category to each table line; DQ-S4 makes it a CI failure | Yes for tables with `D`/`S` data |
+| X-14 | 105 of 414 tables state no retention on their own description line; 6 have no inferable category | all modules | Owners add a `Retention:` category to each table line; DQ-S4 makes it a CI failure | Yes for tables with `D`/`S` data |
 | X-15 | `LG-SUPPORT-SLA` is tagged C21 (press access) in 20; 24 ties it to C8 (human replies) | 20 §2.3, 24 §1.3 | Untag C21; C21's metric is `LG-PRESS-FORWARDED` (§8.3) | No |
 | X-16 | Country grouping: 26 `platform.countries.region_group`; 20 scope value `country_group` and proposed column `ledger_country_group`; 17 rate cards key on `country_group` for C17 pay location groups, a different concept with the same name | 17, 20, 26 | Ledger reads `region_group` (26 Q-26-10); 17 renames its column `pay_location_group` unless the published pay method adopts the Ledger grouping, in which case both read `region_group` | No |
 | X-17 | Contract-evidence periods differ: 13 `labs.contract_retention_years`, 14 "7 years after placement end", 23 legal acceptances "life of account + 6 years", 11 "D-08 contract records" | 11, 13, 14, 23 | One category `contract_records` with one parameter; `placement_record` set to the same value; D-08 | No |

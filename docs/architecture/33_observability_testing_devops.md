@@ -1286,3 +1286,113 @@ flowchart LR
 | AL-21 | `main` pushed without a green PR, or deploy of a SHA with failing controls attempted | `main.yml` | P2 | §5.4 |
 
 ---
+
+## 10. Backups and restore drills
+
+### 10.1 What is backed up
+
+| Data | Method | Where | Retention | Notes |
+|---|---|---|---|---|
+| Postgres: roles, schema, data (all module schemas, `app`, `auth`, `storage` metadata) | Supabase CLI logical dump in three files (`--role-only`, schema, `--data-only --use-copy`), the documented path for restoring into a new Supabase project; plus a custom-format `pg_dump -Fc` of the 17 module schemas and `app` for selective restores (ADR-0002) | R2 `pantheons-backups/db/daily/YYYY/MM/DD/` | 31 days; the dump of the 1st is copied to `db/monthly/YYYY-MM/` and kept 12 months (ADR-0002) | Nightly at `17 3 * * *` UTC from `backup.yml`; also before every production migration (`db/predeploy/<sha>/`, 30 days) |
+| Storage objects (CVs, evidence, statements, item content, deliveries) | `rclone copy --immutable` from Supabase Storage's S3-compatible endpoint into an rclone `crypt` remote on R2 (objects are never overwritten: `upsert: false`, `21` DLV-4); weekly `rclone sync --backup-dir storage-deleted/<date>` propagates deletions | R2 `pantheons-backups/storage/` | Current mirror; `storage-deleted/<date>/` kept 30 days | Erased or retention-deleted files therefore leave backups within about 37 days (§17 Q-2) |
+| Deletion receipts mirror | 26's retention executor and account-deletion path append each receipt (pseudonymous IDs, scope digest, policy) as JSON lines to R2 after commit (§17 R-7) | R2 `pantheons-backups/receipts/YYYY/MM/DD.jsonl` | 400 days | Lets a restore re-apply erasures that happened after the dump (§10.5) |
+| Repository | Weekly `git bundle --all` | R2 `pantheons-backups/repo/` | 90 days | Insurance against GitHub account loss |
+| Cloudflare DNS zone | Monthly zone export through the API | R2 `pantheons-backups/config/` | 12 months | Everything else on Cloudflare is code (`wrangler.jsonc`) |
+| Secrets | Doppler keeps versions; no export (an exported secrets file is a liability) | — | — | Rotation runbook RB-09 |
+| R2-only data (outbox archive, SBOMs, status fallback, exports) | Not copied elsewhere at MVP; R2 is itself the off-platform copy of the database | — | — | Trigger: SOC 2 work or a lab contract requiring a second provider → copy to a second object store (§15) |
+
+**Not backed up:** Workers Logs, Sentry, PostHog, Better Stack and Help Scout data. None of them is a record (DV7).
+
+### 10.2 Nightly backup
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant GA as GitHub Actions backup.yml
+  participant DP as Doppler backup config
+  participant PG as Supabase prod via session pooler
+  participant ST as Supabase Storage S3 endpoint
+  participant R2 as R2 pantheons-backups
+  participant BS as Better Stack H4
+  GA->>DP: service token, download secrets
+  GA->>PG: supabase db dump roles, schema, data as backup_reader
+  GA->>PG: pg_dump -Fc module schemas
+  GA->>PG: manifest facts: row counts of ledger tables, max recorded_at, last sealed DR day root, migration version
+  GA->>GA: zstd, age encrypt to two recipients, sha256 each file
+  GA->>R2: upload files and manifest.json under db/daily/date
+  GA->>ST: rclone copy new objects through crypt remote
+  GA->>R2: storage objects
+  GA->>R2: read back, verify sha256 and age header, pg_restore --list after decrypt
+  GA->>BS: heartbeat only when every step passed
+```
+
+| Rule | Detail |
+|---|---|
+| Runner | GitHub Actions, not the jobs Worker: Workers cannot run `pg_dump` (no subprocesses), and ADR-0002 allows Actions. The backup therefore does not sit in `platform.schedules` (§16 OBS-C5) |
+| Connection | Supabase session pooler (IPv4): GitHub-hosted runners have no IPv6 and the direct connection is IPv6 (`02` R15). `pg_dump`'s major version must be ≥ the server's; the workflow reads `server_version` and installs the matching client |
+| Credential | Role `backup_reader`: `LOGIN`, `BYPASSRLS` (with RLS forced, `pg_dump` otherwise refuses or dumps filtered rows), `SELECT` on all schemas, no write privileges, password only in Doppler `backup`. **[verify in the week-1 spike that a `BYPASSRLS` role can be created on Supabase; fallback: the `postgres` role's password in Doppler `backup` only]** |
+| Encryption | `age` to two recipients: the founder's offline key (ADR-0002) and a **drill key** held in Doppler `backup` so the monthly drill can run unattended (§10.4, §16 OBS-C6). Anyone who can read Doppler `backup` can already read the live database through `backup_reader`, so the drill key adds no new reader |
+| Integrity | `manifest.json` per run: file names, sizes, SHA-256 of encrypted files, row counts of every append-only table, `max(recorded_at)` per ledger, the last sealed DR day and its root hash (`18`), the latest migration version, the production release SHA |
+| Immutability | R2 bucket lock rule on `db/` prefixes for 30 days, so a leaked token cannot delete recent backups **[verify R2 bucket-lock availability]**; lifecycle rules delete `db/daily/` after 31 days and `db/monthly/` after 366 |
+| Token scope | R2 API token limited to `pantheons-backups` with object read and write (R2 has no write-only token); separate from the Workers' R2 bindings |
+| Minutes fallback | If GitHub Actions minutes are exhausted (spending limit $0, §5.5), scheduled workflows stop. `platform.check_quota_usage` alerts at 70% of minutes; at 95% the founder raises the spending limit or runs `pnpm ops:backup` locally, which runs the same script |
+| Cost | R2 free tier 10 GB-month: about 30 dumps of a 1.5 GB database compressed to ~300 MB each reach that **[est]**; beyond it $0.015/GB-month (`02` row 8) |
+
+### 10.3 Restore drills
+
+| Drill | When | Where | What it proves |
+|---|---|---|---|
+| **Automated monthly drill** (`restore-drill.yml`) | 3rd of each month, 05:23 UTC, and on demand | A fresh local Supabase stack inside the runner (Supabase Free allows only two projects, both in use, so a "scratch project" is not available; §16 OBS-C6) | The latest daily dump decrypts, restores and passes the checks below; elapsed time is recorded as the RTO measurement |
+| **Quarterly founder drill** | First week of each quarter | Founder's machine with the offline key | The offline key works; the procedure in RB-06 is followable by a human; a random sample of 20 storage objects decrypts and matches `platform.files.sha256` |
+| **Pre-deploy spot check** | Every production deploy | Runner | The pre-migration dump passes `pg_restore --list` (structure readable) |
+
+Automated drill checks (each is a named test so A-27 can cite them):
+
+| Test ID | Check |
+|---|---|
+| `platform.drill.restore_completes` | Roles, schema and data restore with `session_replication_role = replica` (so insert triggers such as the DR hash computation do not rewrite stored values) and no errors |
+| `platform.drill.row_counts_match_manifest` | Every append-only table's row count equals the manifest |
+| `standing.drill.dr_chain_verifies` | The chain verification function passes over every day in the restored database and the last day root equals the manifest |
+| `pay.drill.journal_balanced` | Every journal entry balances per currency and balances equal the fold of postings (PAY-I2, I3) |
+| `pay.drill.statements_rederive_sample` | A 2% sample of statements re-derives to its `document_sha256` (PAY-I21) |
+| `platform.drill.catalogue_tests_pass` | §6.4 catalogue pgTAP tests pass on the restored database (RLS, policies and grants survived) |
+| `platform.drill.app_boots` | The `release-<sha>` artefact boots in workerd against the restored database and `/api/health/deep` is OK; three read-only smoke pages render for seeded-in-production staff? No: for a synthetic staff user created after restore |
+| `platform.drill.rto_within_target` | Elapsed time from download to `app_boots` ≤ 8 h (in practice minutes; the target matters for a full project rebuild) |
+
+Results are posted to `POST /api/jobs/platform.record_restore_drill` (CI token, §17 R-8), stored as a `platform.job_runs` row for `platform.restore_drill`, shown on A-29, and checked by the watchdog (H3): no successful drill in 35 days raises AL-13.
+
+### 10.4 Restore procedure (summary of RB-06)
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant F as Founder
+  participant CF as Cloudflare
+  participant NEW as Target Supabase project
+  participant R2 as R2 backups
+  participant PROV as Stripe, Wise, Didit, Resend
+  participant APP as Restored app
+  F->>CF: maintenance window on app, labs, ops; dispatcher off; pay payouts kill switch off
+  F->>R2: choose restore point, latest verified daily or predeploy dump
+  F->>NEW: restore roles, schema, data, replica mode
+  F->>NEW: supabase db push newer migrations
+  F->>CF: repoint Hyperdrive and secrets if the project changed, redeploy same release
+  F->>APP: run drill checks against the restored database
+  F->>APP: replay deletion receipts after dump time, run retention executor
+  F->>PROV: ingest provider reports and events since dump time
+  F->>APP: reconcile payouts, IDV results, webhooks; record gaps as findings
+  F->>CF: cancel Workflow instances started after dump time
+  F->>CF: dispatcher on, pay switch on after reconciliation is clean, end maintenance
+  F->>APP: S-12 incident update, notices to affected people, L-20 if tenant data affected
+```
+
+Post-restore reconciliation is where a logical restore is dangerous; these rules are part of RB-06:
+
+1. **Money first.** `pay.payouts_enabled` (kill switch) stays off until every provider transfer since the dump time is matched: ingest provider reports for the gap (`IngestProviderReport`, `ReconcileProviderAccount`, `17` §4); unmatched provider lines become reconciliation exceptions resolved by finance with a DR. A pay run is never re-sent while any of its attempts might exist at a provider (Stripe idempotency keys expire after 24 h; Wise's `customerTransactionId` dedupes).
+2. **Decisions after the dump are lost**, along with their DRs (RPO 24 h is the accepted bound; PITR is the paid trigger in ADR-0002). Staff re-record each affected decision as a new DR that cites the incident, using the evidence that survives outside the database (sent emails in Resend's 30-day log, Help Scout threads, provider records). The missing chain days are recorded as a finding; their external anchors (`18`) prove what roots existed.
+3. **Erasure is re-applied.** Replay the deletion-receipt mirror for the gap, then run `platform.execute_retention` at once, so no erased personal data comes back (C15).
+4. **Inbound gaps.** Replay provider webhooks for the gap from provider event APIs (Stripe lists past events), re-fetch Didit results by vendor reference, and run `platform.reconcile_files` to find storage objects without `files` rows (quarantined, never auto-deleted).
+5. **Queues and Workflows.** Messages still in Cloudflare Queues may name events that no longer exist; `DeliverEvent` treats an unknown event ID as a no-op (§17 R-9). Workflow instances created after the dump time are terminated before the dispatcher is re-enabled.
+6. **Tell people.** An S-12 incident with the time window; notices through 22 to practitioners and labs whose actions in the window were lost; L-20 incident status for affected tenants; `30`'s breach assessment if personal data was exposed rather than lost.
+
+---

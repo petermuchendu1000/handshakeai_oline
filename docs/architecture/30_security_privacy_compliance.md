@@ -7,7 +7,7 @@
 | Applies to | Every module (`10`–`26`), every migration, every vendor, every pull request |
 | Commitments enforced or supported | C9 Output, Not Keystrokes · C15 Your Data Stays Yours · C16 The Referee Standard (segregation, least privilege, primary-source checks, SOC 2 target) · C4/C5 (separation of duties, append-only evidence) · C6 (tamper-evident publication) · C11 (verifiable Record) |
 | Blueprint pages | Primary controls behind: S-01–S-05, S-10, S-14, S-16–S-18, S-21, E-06, E-09, E-49–E-51, L-15, L-17, L-19–L-21, A-29, M-11, M-32 |
-| Decisions referenced | D-02, D-06, D-07, D-08, D-09, D-12, D-14, D-19, D-20, D-22, D-23, D-43, D-51, D-52, D-72, D-76, D-82 |
+| Decisions referenced | D-02, D-04, D-06, D-07, D-08, D-09, D-12, D-14, D-18, D-19, D-20, D-22, D-23, D-35, D-43, D-51, D-52, D-54, D-72, D-76, D-82 |
 | ADRs referenced | ADR-0001–ADR-0005; proposed ADR-0010 (secrets), ADR-0011 (ops access), ADR-0012 (LLM), ADR-0013 (anchoring); new proposals in §16 |
 
 This document says how the platform protects people, labs and money: who can get in and how (§4), how one lab is kept from another (§5), where secrets and keys live (§6), what personal data exists and how it is handled (§7), how privacy law shapes the design (§8), how the no-spyware principle lines up with worker-monitoring law (§9), what a SOC 2 auditor would find and where (§10), which vendors see which data (§11), what happens when something goes wrong (§12), and the checklist every pull request passes (§13).
@@ -409,7 +409,7 @@ All values are parameters (`00` §12.3); defaults are `10` Q-10-6 pending D-12.
 
 | Host | Idle expiry | Absolute expiry | MFA | Step-up (recent MFA) required for |
 |---|---|---|---|---|
-| `app.` | 12 h sliding | 30 days | Nudged; required from the next sign-in when the practitioner holds an active placement on a `restricted` project; "remember this device" allowed only where not required | Data export download (E-49), payout method change (E-33), account deletion (E-51), MFA removal |
+| `app.` | 12 h sliding | 30 days | Nudged; required from the next sign-in when the practitioner holds an active placement on a `restricted` project; "remember this device" allowed only where not required | Data export download (E-49), account deletion (E-51), MFA removal; payout method change (E-33, **proposed** for `17`, in addition to its 48 h hold) |
 | `labs.` | Org policy, default 12 h | Org policy (`session_max_hours`) | Required for roles with `requires_mfa` and when `mfa_required_all`; see §4.11 | Destination configuration and Restricted downloads (`21`), audit export (`26` §4.6), API key creation, SSO enforcement, member role changes |
 | `ops.` | 15 min UI idle lock (PII blurred) | 8 h | Always (`app.staff_can` requires `aal2`) | Every `reveal_pii`, every two-person approval, break-glass, `ApproveChange` |
 
@@ -1322,7 +1322,7 @@ flowchart TB
 |---|---|---|---|
 | EU supervisory authority | Art. 33 GDPR: without undue delay and within 72 h of becoming aware, unless unlikely to result in risk | **proposed** `SLA-BREACH-AUTHORITY` (72 h, calendar hours) | Lead authority depends on EU establishment or representative (D-02) |
 | UK ICO | UK GDPR Art. 33: same 72 h | same clock, regime `uk_gdpr` | — |
-| Affected people | Art. 34: without undue delay when high risk; C15 promises a published window | **proposed** `SLA-BREACH-NOTICE` with target `C15.breach_notice_hours` | 22 template family `security.breach_notice` (rights-like priority, email plus in-app); E-50 security events entry |
+| Affected people | Art. 34: without undue delay when high risk; C15 promises a published window | **proposed** `SLA-BREACH-NOTICE` with target `C15.breach_notice_hours` | **Proposed** 22 template family `security.breach_notice` (rights-like priority, email plus in-app); E-50 security events entry |
 | Labs | Contractual (DPA S-16) and C16 | `C16.lab_breach_notice_hours` (**proposed**), never longer than any signed DPA term | Tenant security contact via 22; L-20 incident state from `platform.tenant_security_profiles.incident_state` |
 | US state regulators and residents | State breach laws differ by state and data type (for example SSN or TIN, financial account, biometric) | Per state **[Legal]** | Tax and payout data live at Stripe; our exposure is mainly W-8BEN files (encrypted, §6.4) |
 | Vendors' breaches affecting us | Vendor notifies us under the DPA | Our clock starts when we become aware | Treated as our incident |
@@ -1388,3 +1388,175 @@ Each playbook is a runbook in `33`; the first steps are fixed here.
 | DDoS or quota exhaustion | Cloudflare rules; S-07/S-08; pay-run runbook keeps pay on time (C5) |
 
 ---
+## 13. Security checklist for every pull request
+
+The PR template includes this list. Items marked **[CI]** are enforced by an automated check (`33` owns the pipeline); the rest are reviewer checks. A box that does not apply is ticked with "n/a" and a reason.
+
+**Schema and data**
+- [ ] [CI] Every new table has `enable` and `force row level security` and at least one `select` policy; tables nobody reads from a session have an explicit `using (false)` policy.
+- [ ] [CI] Every new tenant table has `lab_org_id not null`, a composite foreign key to its parent and a generated cross-tenant denial test (§5.3).
+- [ ] [CI] Every new append-only table has the `platform.forbid_mutation()` trigger, no update or delete policy, insert-only writer grants, and an update-and-delete-as-every-role test.
+- [ ] [CI] Every column in a table holding personal data carries a classification tag (§7.1); any `pii:sensitive` column is on the allow-list with a DPIA reference.
+- [ ] [CI] Any `*_ciphertext` or `*_enc` column is registered in `encryptedFields.ts` and has its `select` revoked from `authenticated`.
+- [ ] Free text that may contain personal data in an append-only record lives in an erasable companion table referenced by hash (`00` §8.4).
+- [ ] A retention category exists for the new data, and the owning module registered a `platform.retention_targets` row if it deletes anything.
+- [ ] The migration is expand-then-contract and never issues `UPDATE`/`DELETE` grants on a ledger (`02` §5).
+
+**Authorisation**
+- [ ] Every new command has `authorize`, the permission exists in `iam.permissions`, and the role matrix in the module doc is updated.
+- [ ] Every consequential command calls `recordDecision` (`00` §12.1) and two-person actions check distinct, conflict-free approvers.
+- [ ] Every new `security definer` function sets `search_path = ''`, is owned by a non-login owner role, revokes `execute` from `public`, and validates its arguments.
+- [ ] [CI] No code outside `db.withActor` issues `set role` or `set local role`.
+- [ ] [CI] No import of the Supabase admin client or the admin key names outside `AuthAdminPort` and `StorageAdminPort` (§4.6).
+- [ ] Cross-tenant object access returns `404`, not `403` (`00` §11).
+- [ ] Any new step-up requirement uses `iam.RequireRecentMfa` with `iam.step_up_max_age_seconds` (or shorter).
+
+**Tenant isolation and lab views**
+- [ ] [CI] Lab-facing queries and API responses pass the read-model contract test: no direct identifiers, no country of residence, no per-person time (X10).
+- [ ] Aggregates shown to labs use `suppressSmallN`.
+- [ ] [CI] No authenticated route is cached (ISR, data cache, `unstable_cache`) and authenticated responses send `Cache-Control: private, no-store`.
+- [ ] Nothing tenant-specific is written to KV, queue messages or logs beyond IDs.
+
+**Personal data, events and logs**
+- [ ] [CI] Event payload schemas declare `pii` as `none` or `pseudonymous` and contain no free text, names or emails (`00` §9.1).
+- [ ] Logs and error `details` contain typed IDs only; the log scrubber covers any new field names.
+- [ ] Staff access to PII goes through a reveal function with a purpose code and `platform.record_audit`; tenant-relevant access is `client_visibility = 'visible'`.
+- [ ] The practitioner's data export (`ExportPractitionerData`) includes any new practitioner data, and account-deletion handling erases or retains it per its category.
+- [ ] Any new processing that meets a DPIA trigger (§8.6) links its DPIA.
+
+**Secrets and cryptography**
+- [ ] [CI] Secret scan passes; no secret in code, fixtures, logs, events, client bundles or `NEXT_PUBLIC_` variables.
+- [ ] New secrets are added to Doppler (`dev`, `preview`, `prd`) and to the inventory in §6.2 with rotation and compromise steps.
+- [ ] Cryptography uses the shared helpers (`encryptField` and `hmacWithPepper`, **proposed** 26 library; `ArtifactSigner`; `RecordSignerPort`); no hand-rolled algorithms, no `Math.random` for tokens, constant-time comparison for secrets.
+
+**Files and external calls**
+- [ ] Uploads go through `RegisterUpload` and `FinaliseUpload` with a bucket MIME allowlist and size limit; downloads only through `IssueSignedUrl` or the decrypting route after an RLS-checked read.
+- [ ] No external call inside a database transaction (`00` §10).
+- [ ] Inbound webhooks verify the signature over the raw body before parsing and dedupe by provider event ID.
+- [ ] Outbound requests to lab-supplied URLs use the SSRF guard (§3.5).
+- [ ] Any new vendor or new data sent to an existing vendor went through §11.2.
+
+**Web surface**
+- [ ] Server Actions and mutating Route Handlers check origin (or a bearer credential), validate input with zod, and return `Result` errors without PII.
+- [ ] [CI] CSP and security headers unchanged or deliberately updated; no third-party script on `app.`, `labs.`, `ops.`, and none at all on `/w/*`.
+- [ ] Redirect targets are same-origin paths.
+- [ ] User-supplied content is rendered as text, never as HTML.
+
+**No spyware (C9)**
+- [ ] [CI] No new Work log event type, analytics property or T&S rule input outside the published lists (`15`, `26`, `25`).
+- [ ] No new capture of keystrokes, pointer movement, clipboard, screen, camera, microphone or other tabs; vendor SDK defaults (replay, autocapture, input breadcrumbs) stay off.
+
+**Dependencies and build**
+- [ ] [CI] Lockfile updated deliberately; new dependencies reviewed for maintenance, licence and install scripts; GitHub Actions pinned by commit SHA.
+- [ ] [CI] Lint, typecheck, unit, RLS and integration tests pass (CLAUDE.md engineering rules).
+
+**Copy**
+- [ ] [CI] No security or privacy claim in UI copy that A-27 has not marked live (copy gates, CLAUDE.md principle 5); retention and notice periods render from parameters.
+
+---
+
+## 14. Parameters
+
+Introduced or relied on by this document. Commitment parameters live in `ops.commitment_parameters` (25); operational ones in `platform.config_parameters` (26). Values are proposals until their owner signs off.
+
+| Key | Default (proposed) | Owner | Status | Used in |
+|---|---|---|---|---|
+| `iam.step_up_max_age_seconds` | 600 | 10 | **proposed** | §4.2, §13 |
+| `C15.breach_notice_hours` | 72 **[Legal]** | 25 (commitment) | **proposed** | §12.5 |
+| `C16.lab_breach_notice_hours` | 72 or the DPA term if shorter **[Legal]** | 25 (commitment) | **proposed** | §12.5 |
+| `C15.manual_idv_document_retention_days` | 30 (only if C-4 keeps the bucket) | 25 (commitment) | **proposed** | §6.4, §7.2 |
+| `content.subprocessor_notice_days` | 30 | 23 | **proposed** | §11.2 |
+| `platform.kek_rotation_days` | 365 | 26 | **proposed** | §6.3 |
+| `platform.signing_key_rotation_days` | 365 | 26 (artifact) and 19 (record) | **proposed** | §6.5 |
+| `platform.provider_secret_rotation_days` | 180 | 26 | **proposed** | §6.2 |
+| `iam.jwt_ttl_seconds` | 600 | 10 | existing | §3.4.9 |
+| `iam.staff_grant_max_days`, `iam.break_glass_max_hours` | 90, per `10` | 10 | existing | §4.8 |
+| `platform.signed_url_ttl_seconds` | 60 tenant content, 300 otherwise | 26 | existing | §3.4.10 |
+| `platform.vuln_fix_days_<severity>` | 3, 14, … | 26 | existing | §12.1 |
+| `platform.audit_retention_years` | 7 (provisional, D-08) | 26 | existing | §10 |
+| `C15.idv_vendor_retention_days`, `C15.screening_recording_retention_days` | Legal (D-08) | 25 | existing | §7.2 |
+| `support.privacy_response_days.<regime>`, `support.privacy_extension_days.<regime>` | 30/45 and 60/45 **[Legal]** | 24 | existing | §8.7 |
+
+---
+
+## 15. Cross-module conflicts
+
+Each row is a disagreement between documents on a security or privacy point. None is silently resolved here: the proposed resolution needs the owning document (and an ADR where `00` changes) to adopt it.
+
+| # | Conflict | Documents | Proposed resolution | Blocks MVP? |
+|---|---|---|---|---|
+| C-1 | **Service-role key use.** `00` §5.2 says `service_role` is never used by request or job code paths. `10` needs it for Auth admin (Q-10-2). `26` needs it implicitly: private buckets deny all direct reads, so `IssueSignedUrl`, `RegisterUpload`, `FinaliseUpload`, `ScanFile` and object deletion require Storage admin rights, which no module doc states | `00` §5.2, `10` §8 and Q-10-2, `26` §4.3 and §6.2 | Amend `00` §5.2 (ADR-0016 proposed): admin keys allowed only inside `AuthAdminPort` and a new `StorageAdminPort` (26), never for PostgREST, RPC or SQL; separate keys per port; import fence in CI; Data API exposes no schema (§4.6) | Yes |
+| C-2 | **Does the browser query Postgres?** `02` §3.1 says browser reads use `supabase-js` (PostgREST and Realtime) and `10` I-10-06 tests "browser PostgREST reads". `00` §10 says reads are Server Components and RPC is never called from the browser except via Realtime; `11` §6.2 assumes the `profile` schema is not exposed ("confirmed in `30`") | `02` §3.1, `10` §4.3 and I-10-06, `00` §10, `11` §6.2 | Browsers never use the Data API. Exposed schemas: none. Browser-to-Supabase traffic is Realtime private channels and Storage signed URLs only. `10` keeps `app.actor_kind()` returning `anonymous` for revoked sessions (still needed for Realtime authorisation); rename I-10-06 to "server requests and Realtime". Amend `02` §3.1 | Yes |
+| C-3 | **What break-glass means.** `00` §5.2 lists `service_role` as used by "break-glass (A-29)". `10` implements break-glass as `InvokeBreakGlass`, a time-boxed application grant with a DR and post-hoc review | `00` §5.2, `10` §4.5 | Application break-glass is `InvokeBreakGlass` only. Database break-glass (superuser via the Supabase dashboard) is a separate incident procedure with DR `ACCESS/db_break_glass` (§4.9). Amend `00` §5.2 | No |
+| C-4 | **Identity documents at rest.** `11` (C15 control, PRF-3) and ADR-0005 say no identity document image is ever stored on our side. `26` lists bucket `identity-documents` and retention category `identity_document`. `11`'s manual review asks for "one named document" (`request_document_code`) but gives it no storage path | `11` §1.3, PRF-3, §3.4; ADR-0005; `26` §2.2 `files.bucket`, `retention_policies` | Preferred: manual and accessibility reviews use the vendor's document-only flow (no liveness) or a live video check without recording, so nothing is stored; remove `identity-documents` from `26`'s bucket list. Fallback if D-43 shows the vendor cannot: keep the bucket, `age`-encrypted, officer-reveal only, deleted `C15.manual_idv_document_retention_days` after the decision, and amend PRF-3 to "no biometric media; ID documents only for manual review, encrypted and short-lived" | Yes (E-06 manual review) |
+| C-5 | **Signing keys.** `19` keeps Record keys in `record.signing_keys`, secret `RECORD_SIGNING_KEY_<key_ref>`, published at `/r/keys.json`, with rotation and compromise flows. `20`, `21` and `26` use one `ARTIFACT_SIGNING_KEY` with no version in its name, published at `/.well-known/pantheons-signing-keys.json`, with no registry, rotation or compromise flow (`20` Q-20.9 defers rotation to `30`) | `19` §2.2, §4.11; `20` §8, Q-20.9; `21` §4, Q-21.12; `26` §8, Q-26-7 | Two families, one publication: keep `record.signing_keys`; add `platform.signing_keys` (same shape plus `purpose`) for artifacts; rename the secret to `ARTIFACT_SIGNING_KEY_<key_ref>`; `/.well-known/pantheons-signing-keys.json` lists both families with `purpose`; `/r/keys.json` stays as the Record view; shared state machine and compromise runbook (§6.5) | No |
+| C-6 | **"KMS" and "module KEK" without a KMS.** `22` stores `secret_key_id` as a "KMS key reference"; `21` encrypts with "the module KEK"; `02` chooses no KMS | `21` §4.1, `22` §2.2, `00` §14, `02` | Doppler-held, versioned KEK families `KEK_PII_V<n>` and `KEK_SECRETS_V<n>` with AES-KW-wrapped per-value DEKs and AAD binding (§6.3); `secret_key_id` holds the KEK id; a re-wrap job rotates; escrowed offline. ADR-0017 proposed | Yes (first encrypted column) |
+| C-7 | **Sensitive files stored in plaintext.** `00` §14 requires tax IDs to be encrypted at the application layer, but `17` stores the signed W-8BEN (foreign TIN, address, date of birth) as a plain object in `tax-forms`, and `12` stores screening recordings and transcripts as plain objects in `screening` | `00` §14, `17` §2.2 tax profiles, `12` §2.2 screening conversations | Application-layer `age` encryption for every object in a `pii:sensitive` bucket, with a decrypting download route that audits like `IssueSignedUrl` (§6.4); `17` and `12` change their read paths accordingly | Yes for `tax-forms` (first non-US payout); v1 for `screening` |
+| C-8 | **Which roles need MFA.** `01` §3.1: staff plus lab Admin, Signer, Security reviewer. `10` role matrix: also researcher and auditor, but not project manager (who holds `content:read`) or engineer — inconsistent with `10`'s own text "content roles". D-12 recommends all lab and ops roles. `21` and `26` require MFA recency for engineer actions (destinations) that `10` does not require MFA for | `01` §3.1, `10` §2.2 role matrix and §1.1, D-12, `21` §3.3, `26` §4.6 | Matrix in §4.11: add `lab_project_manager` and `lab_engineer` to `requires_mfa`; `lab_finance` nudged; guests only with `content:read`. Update `01` §3.1 and `10`; D-12 to confirm | Yes (D-12) |
+| C-9 | **Step-up recency windows differ.** `10` export download: re-auth within 10 minutes. `21`: `delivery.restricted_reauth_max_age_seconds` = 900 and destination configuration "MFA within 15 min". `26`: audit export "MFA ≤ 15 min" | `10` §4.8, `21` §3.3 and §5.1, `26` §4.6 | One parameter `iam.step_up_max_age_seconds` (600) read through `iam.RequireRecentMfa`; module parameters may only be shorter; `21` keeps its key as an override capped by the IAM value | No |
+| C-10 | **Which commitment owns the breach window.** `01` §3.1 ties breach notice to C15 and L-20; `26` §4.13 says the window "comes from a commitment parameter (C16)"; no parameter exists in any document | `01` §3.1, `26` §4.13, playbook C15 | Two parameters: `C15.breach_notice_hours` (practitioners) and `C16.lab_breach_notice_hours` (labs, never longer than a signed DPA); clocks `SLA-BREACH-AUTHORITY` and `SLA-BREACH-NOTICE` (§12.5–§12.6) | Yes (C15 copy) |
+| C-11 | **Screening data and the right of access.** `12` withholds `transcript_file_id` and `recording_file_id` from the practitioner by column grant, and `10`'s exporter list names "12 applications and results" only; GDPR access covers the transcript, the recording while held, and the AI summary (which `12` already says is exported) | `12` §2.2, §6.2; `10` §4.8 | `vetting.ExportPractitionerData` includes the transcript, the recording if not yet deleted (as an encrypted part of the export or a separate short-lived download), and AI summaries; the column grant stays for in-app reads | No (v1) |
+| C-12 | **Raw Didit payloads.** `11` says the IDV port returns normalised results only and nothing sensitive is stored beyond them; `26` stores every provider's raw webhook body in `platform.webhook_inbox`, tagging Didit rows `pii:sensitive` and relying on a masked view | `11` §1.3, §8; `26` §4.2 | Ingest-time allowlist for `pii:sensitive` providers: `ReceiveWebhook` stores the verified envelope with only the allow-listed fields (session ref, status, event ID, check outcomes); full detail is fetched by the ACL from the vendor API when needed and never persisted; retention `webhook_payload_didit` short | No |
+| C-13 | **Classification label sets.** `00` §14 tags are `pii:direct`, `pii:sensitive`, `pii:indirect`, `tenant:confidential`, `public`; `26` `files.classification` uses `public`, `internal`, `tenant_confidential`, `pii_direct`, `pii_sensitive` (adds `internal`, lacks `pii_indirect`, which `26` itself uses for `original_filename`) | `00` §14, `26` §2.2 | Add `internal` to `00` §14 and `pii_indirect` to the files enum; §7.1 is the mapping | No |
+| C-14 | **Malware scanning wording.** `00` §14 promises "virus/malware scan status"; `11` expects `infected`; `26` provides structural checks only and emits `blocked` | `00` §14, `11` §3.2, `26` §4.3, Q-26-5, Q-26-9 | Already tracked in `26` Q-26-5/Q-26-9. Amend `00` §14 to "structural scan status (signature antivirus by trigger)"; never claim antivirus in copy | No |
+| C-15 | **No database login role is defined.** `00` §5.2 defines only non-login roles; `02` §3.1 connects through Hyperdrive without naming the login role; nothing states which roles that login may assume | `00` §5.2, `02` §3.1 | Define `app_server` (`noinherit`, `nobypassrls`, may `set local role` to `authenticated`, `anon`, writer roles, `app_system`, `app_retention`) and `migrator` (CI only), as in §4.5. Amend `00` §5.2 | Yes |
+| C-16 | **Storage policies vs prefix helpers.** `00` §4 says "Storage RLS checks the prefix with the same helper functions as table RLS" (implying direct reads by prefix); `26` §6.2 denies all direct reads on private buckets and uses signed URLs only | `00` §4, `26` §6.2 | Keep `26`'s stricter rule; amend `00` §4 to "storage insert policies check the prefix; reads only through signed URLs or the decrypting route" | No |
+| C-17 | **Cloudflare Access check strength.** `10` §8 treats a missing Access header as the failure condition; header presence alone can be forged on any path that bypasses Access | `10` §8, `02` row 4 | Middleware verifies the Access JWT signature, audience, issuer and expiry, and binds the Access email to the staff user (§4.7) | Yes (ops host) |
+| C-18 | **Ops console identity strength.** Blueprint A §0.1 and `01` §5.1 say "SSO-only, hardware keys"; MVP uses Access one-time PIN plus Supabase TOTP | `01` §5.1, OI-3, `10` Q-10-11, `02` §11 | Already tracked (OI-3, Q-10-11, proposed ADR-0011): accept for MVP; hardware keys at the second staff member; IdP at first hire | No |
+| C-19 | **Audit column name.** `10` writes `client_visible = true`; `26` defines `client_visibility` with three values | `10` §4.5, `26` §4.6 | Already resolved by `26` Q-26-8 (`visible`); `10` text to be updated | No |
+
+---
+
+## 16. Open questions and proposed additions
+
+### 16.1 Open questions
+
+| # | Question | Refs | Proposed answer | Blocks MVP? |
+|---|---|---|---|---|
+| Q-30-1 | Adopt the narrow service-role rule and Storage admin port | C-1, `00` §5.2 | Yes; ADR-0016 | Yes |
+| Q-30-2 | Can Realtime broadcasts be sent from Postgres (`realtime.send`) on our plan, so no server key is needed for Realtime? | §4.6 | Verify in the week-1 spike with the Hyperdrive connection; fallback is broadcasting with the acting user's JWT | Yes (spike) |
+| Q-30-3 | Does the Supabase project support per-purpose secret API keys so the legacy `service_role` JWT can be disabled? | §4.6, §6.2 | Verify at project creation; if not, one admin key held only by the two ports | No |
+| Q-30-4 | Keep or remove the `identity-documents` bucket | C-4, D-43, D-08, E-06 | Remove if Didit supports a document-only manual flow | Yes |
+| Q-30-5 | Platform signing-key registry and secret rename | C-5, `20` Q-20.9, `26` Q-26-7 | `platform.signing_keys` + `ARTIFACT_SIGNING_KEY_<key_ref>`; ADR-0018 | No |
+| Q-30-6 | Envelope-encryption design, KEK families, `encryptedFields.ts` registry, `platform.rewrap_ciphertexts` job | C-6, `00` §14 | As §6.3; ADR-0017 before the first encrypted column ships | Yes |
+| Q-30-7 | MFA scope for lab roles and practitioners | C-8, D-12 | §4.11 | Yes (D-12) |
+| Q-30-8 | Breach-notice windows, `BREACH` reason family, `platform.breach_assessments`, `incidents.kind`, two clocks | C-10, §12.6 | Add to 25, 18 and 26 | Yes (C15 copy) |
+| Q-30-9 | EU and UK representative, lead supervisory authority, SCC module per contracting entity | D-02, §8.2, §8.4 | Decide with D-02 before the first EEA or UK practitioner is admitted | Yes for EEA/UK admission |
+| Q-30-10 | Does the EU Platform Work Directive apply to practitioners (self-employed) and from when in each member state? | §9.2 | Legal to confirm before EU admissions; design already meets the data-protection chapter except the per-person "systems that affect you" view (v1) | Yes for EU admission |
+| Q-30-11 | BIPA-style written release on E-06 for Illinois (and Texas, Washington) residents | §8.2, E-06, ADR-0005 | Add the consent step and retention statement rendered from `C15.idv_vendor_retention_days` | Yes (E-06) |
+| Q-30-12 | Paid log sink to cover the SOC 2 audit window | RR5, `02` row 18 | Trigger: SOC 2 Type II window scheduled; until then weekly exports | No |
+| Q-30-13 | Is `pgaudit` (or equivalent) available on our Supabase plan for DDL and role changes? | §3.4.8 | Verify; if not, rely on migrations-from-CI only and weekly schema drift checks | No |
+| Q-30-14 | AI Act, NYC Local Law 144, Colorado AI Act and the Illinois video interview law for AI summaries and AI-assisted screening | §9.2, D-76 | Keep flags off for affected applicants until Legal confirms duties | No (flags off) |
+| Q-30-15 | DPIA-01 to DPIA-04 and DPIA-08 | §8.6 | Write before the related features go live | Yes |
+| Q-30-16 | R2 object versioning or lock for backups | §3.4.13 | Verify; otherwise rely on write-only tokens and monthly off-account copy | No |
+| Q-30-17 | Practitioner acknowledgement of the M-11 monitoring policy version at offer acceptance | §9.2, `14` | Add to `14` offer acceptance as a recorded consent (`content.consents`) | No |
+| Q-30-18 | Sub-processor change notice period and lab right to object | §11.2, S-16 DPA | 30 days default; DPA may set longer | No |
+
+### 16.2 Proposed ADRs
+
+| ADR | Decision | Write when |
+|---|---|---|
+| ADR-0016 | Supabase admin key usage: `AuthAdminPort` and `StorageAdminPort` only; Data API exposes no schema; login roles `app_server` and `migrator` (C-1, C-2, C-15) | Before the first upload feature |
+| ADR-0017 | Application-layer encryption: KEK families in Doppler, per-value DEKs, AAD binding, object encryption with `age`, rotation and escrow (C-6, C-7) | Before the first `*_ciphertext` column |
+| ADR-0018 | Signing-key registry, publication and compromise handling for Record and artifact keys (C-5) | With `20` or `21` signing work |
+| ADR-0019 | Incident and breach notification model (C-10, §12.6) | Before public launch |
+
+### 16.3 Proposed additions to other documents
+
+| Document | Addition |
+|---|---|
+| `00` | §4 storage wording (C-16); §5.2 login roles and service-role rule (C-1, C-3, C-15); §14 `internal` tag and scan wording (C-13, C-14) |
+| `01` | §3.1 MFA row (C-8) |
+| `02` | §3.1 browser access paths (C-2); secrets list per §6.2 |
+| `10` | `iam.step_up_max_age_seconds` and `iam.RequireRecentMfa` (C-9); `requires_mfa` for `lab_project_manager` and `lab_engineer` (C-8); Access JWT validation (C-17); I-10-06 wording (C-2); `ACCESS/db_break_glass`, `ACCESS/key_destroyed` reason codes |
+| `11` | Manual-review document path (C-4); webhook allowlist for Didit (C-12); `PROFILE_HASH_PEPPER` name |
+| `12` | Screening objects encrypted; exporter includes screening data (C-7, C-11) |
+| `14` | `STAFFING_HASH_PEPPER` name; M-11 acknowledgement at offer acceptance (Q-30-17) |
+| `17` | W-8BEN encrypted object and decrypting read path (C-7) |
+| `18` | Reason families `BREACH`; `ACCESS` additions above |
+| `19` | Publish Record keys also in `/.well-known/pantheons-signing-keys.json` (C-5) |
+| `20`, `21` | Use `ARTIFACT_SIGNING_KEY_<key_ref>` and the platform key registry (C-5); `21` and `22` use KEK ids (C-6) |
+| `23` | `content.subprocessor_notice_days`; S-18 structured fields matching §11.1 |
+| `25` | Parameters `C15.breach_notice_hours`, `C16.lab_breach_notice_hours`, `C15.manual_idv_document_retention_days` |
+| `26` | `StorageAdminPort`; decrypting download route; `platform.signing_keys`; `platform.rewrap_ciphertexts`; `incidents.kind`, `breach_assessments`, breach clocks; `pii_indirect` file class; `platform.GetProcessingRecord` |
+| `33` | CI checks marked [CI] in §13; tenant isolation suite §5.3; evidence exports §10.3; runbooks §12.7 |
