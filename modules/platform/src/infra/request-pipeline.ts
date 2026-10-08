@@ -1,0 +1,57 @@
+/**
+ * Request pipeline kernel commands (26 §4.9): CheckRateLimit, ClaimIdempotencyKey / CompleteIdempotencyKey and
+ * RecordErrorReference. Each runs in the caller's transaction (error references: in their own short one).
+ */
+import { sqlOf } from '@pantheons/db';
+import { fail, instantFromEpochMs, ok, type DbTransaction, type Instant, type Result } from '@pantheons/kernel';
+
+export interface RateLimitDecision {
+  readonly allowed: boolean;
+  /** Absolute retry time when blocked (00 §11: shown as a time, never a countdown). */
+  readonly retryAt: Instant | null;
+  readonly hitCount: number;
+}
+
+/** `subjectKey` is `<kind>:<id or keyed hash>`; never a raw IP or email (rate_limit_counters check). */
+export async function checkRateLimit(tx: DbTransaction, input: { policyKey: string; subjectKey: string; limit: number; windowSeconds: number }): Promise<RateLimitDecision> {
+  const rows = await sqlOf(tx)<{ allowed: boolean; retry_at: Date | null; hit_count: number }[]>`
+    select allowed, retry_at, hit_count from platform.check_rate_limit(${input.policyKey}, ${input.subjectKey}, ${input.limit}, ${input.windowSeconds})`;
+  const row = rows[0];
+  if (!row) throw new Error('platform.check_rate_limit returned no row');
+  return { allowed: row.allowed, retryAt: row.retry_at ? instantFromEpochMs(row.retry_at.getTime()) : null, hitCount: row.hit_count };
+}
+
+export type IdempotencyClaim = { readonly outcome: 'claimed' } | { readonly outcome: 'replay'; readonly response: unknown };
+
+export async function claimIdempotencyKey(
+  tx: DbTransaction,
+  input: { scope: string; command: string; key: string; requestSha256: string },
+): Promise<Result<IdempotencyClaim>> {
+  try {
+    const rows = await sqlOf(tx)<{ outcome: 'claimed' | 'replay'; response: unknown }[]>`
+      select outcome, response from platform.claim_idempotency_key(${input.scope}, ${input.command}, ${input.key}, ${input.requestSha256})`;
+    const row = rows[0];
+    if (!row) throw new Error('platform.claim_idempotency_key returned no row');
+    return ok(row.outcome === 'replay' ? { outcome: 'replay', response: row.response } : { outcome: 'claimed' });
+  } catch (error) {
+    // The kernel raises with the AppError code first (00 §11); the transaction is aborted either way.
+    const message = error instanceof Error ? error.message : '';
+    if (message.startsWith('PLATFORM.IDEMPOTENCY_KEY_REUSED')) return fail({ code: 'PLATFORM.IDEMPOTENCY_KEY_REUSED', category: 'validation' });
+    if (message.startsWith('CONFLICT')) return fail({ code: 'PLATFORM.CONFLICT', category: 'conflict' });
+    throw error;
+  }
+}
+
+export async function completeIdempotencyKey(tx: DbTransaction, input: { scope: string; command: string; key: string; response: unknown; status?: number }): Promise<void> {
+  const sql = sqlOf(tx);
+  await sql`select platform.complete_idempotency_key(${input.scope}, ${input.command}, ${input.key}, ${sql.json(input.response as never)}, ${input.status ?? null})`;
+}
+
+/** RecordErrorReference (26 §4.9 item 4): call in its own transaction, never the failed one. */
+export async function recordErrorReference(tx: DbTransaction, input: { correlationId: string; errorCode: string; httpStatus: number; pageId?: string; component?: string }): Promise<string> {
+  const rows = await sqlOf(tx)<{ code: string }[]>`
+    select platform.record_error_reference(${input.correlationId}, ${input.errorCode}, ${input.httpStatus}, ${input.pageId ?? null}, ${input.component ?? null}) as code`;
+  const code = rows[0]?.code;
+  if (!code) throw new Error('platform.record_error_reference returned no code');
+  return code;
+}

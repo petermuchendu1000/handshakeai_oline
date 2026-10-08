@@ -31,26 +31,20 @@ export class PgOutboxWriter implements OutboxWriter {
 
   async append(event: OutgoingEvent, options: { isUrgent: boolean }): Promise<Result<{ id: string; aggregateSeq: number }>> {
     const sql = sqlOf(this.tx());
-    const rows = await sql<{ id: string; aggregate_seq: string }[]>`
-      with appended as (
-        select platform.append_outbox(
-          p_type => ${event.type}, p_version => ${event.version}, p_producer_release => ${event.producer.release},
-          p_aggregate_type => ${event.aggregate.type}, p_aggregate_id => ${toUuid(event.aggregate.id)},
-          p_actor_kind => ${event.actor.kind}, p_correlation_id => ${event.correlation_id},
-          p_payload => ${sql.json(event.payload as never)}, p_pii => ${event.pii},
-          p_actor_id => ${uuidOrNull(event.actor.id)}, p_actor_role => ${event.actor.role ?? null},
-          p_actor_job => ${event.actor.job ?? null}, p_tenant_id => ${uuidOrNull(event.tenant_id)},
-          p_subject_practitioner_id => ${uuidOrNull(event.subject_practitioner_id)},
-          p_decision_record_id => ${uuidOrNull(event.decision_record_id)},
-          p_causation_id => ${uuidOrNull(event.causation_id)}, p_is_urgent => ${options.isUrgent},
-          p_occurred_at => ${event.occurred_at}, p_id => ${event.id}) as id
-      )
-      select a.id, e.aggregate_seq::text from appended a join platform.outbox_events e on e.id = a.id`.catch(() => null);
-    const row = rows?.[0];
-    if (!row) {
-      // Visible to writer roles through the kernel; a missing row means the append itself failed.
-      return fail({ code: 'PLATFORM.OUTBOX_APPEND_FAILED', category: 'internal', details: { type: event.type } });
-    }
+    // The database stores UUIDs; envelopes may carry typed IDs (00 §3.2), converted losslessly here.
+    const envelope = {
+      ...event,
+      aggregate: { type: event.aggregate.type, id: toUuid(event.aggregate.id) },
+      actor: { ...event.actor, id: uuidOrNull(event.actor.id) },
+      tenant_id: uuidOrNull(event.tenant_id),
+      subject_practitioner_id: uuidOrNull(event.subject_practitioner_id),
+      decision_record_id: uuidOrNull(event.decision_record_id),
+      causation_id: uuidOrNull(event.causation_id),
+    };
+    const rows = await sql<{ id: string; aggregate_seq: bigint }[]>`
+      select id, aggregate_seq from platform.append_outbox_envelope(${sql.json(envelope as never)}, ${options.isUrgent})`;
+    const row = rows[0];
+    if (!row) return fail({ code: 'PLATFORM.OUTBOX_APPEND_FAILED', category: 'internal', details: { type: event.type } });
     return ok({ id: row.id, aggregateSeq: Number(row.aggregate_seq) });
   }
 }
