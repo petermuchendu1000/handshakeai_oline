@@ -8,7 +8,7 @@
 
 The settled direction requires a **transactional outbox** for domain events and a **free-tier job runner** (K3). The runner must handle:
 
-- **Outbox relay:** ordered per aggregate, at-least-once delivery, consumers made idempotent through an inbox table.
+- **Outbox relay:** ordered per aggregate, at-least-once delivery, consumers made idempotent through a `platform.consumer_receipts` table.
 - **Scheduled jobs:**
   - pay runs (A-16), which must go out on the published date (C5);
   - SLA clocks;
@@ -34,13 +34,13 @@ Options checked on 8 Oct 2026:
 
 1. **Outbox.**
    - Every module command writes its state change, its Decision Record (if consequential) and its outbox row(s) in **one Postgres transaction**.
-   - Table: `outbox.events (id uuid, aggregate_type, aggregate_id, seq bigint, type, payload jsonb, created_at, relayed_at)`, append-only apart from `relayed_at`.
+   - Table: `platform.outbox_events (id uuid, aggregate_type, aggregate_id, seq bigint, type, payload jsonb, created_at, relayed_at)`, append-only apart from `relayed_at`.
 2. **Relay.**
    - A Cron Trigger on `pantheons-jobs` runs every minute.
    - It reads unrelayed events through Hyperdrive with `FOR UPDATE SKIP LOCKED`, in `(aggregate_id, seq)` order.
    - It sends them to the Cloudflare Queue `domain-events`, then sets `relayed_at`.
 3. **Consumers.**
-   - Queue consumers in `pantheons-jobs` record `(consumer, event_id)` in a per-consumer `inbox` table before acting, so re-delivery is a no-op.
+   - Queue consumers in `pantheons-jobs` record `(consumer, event_id)` in a per-consumer `platform.consumer_receipts` table before acting, so re-delivery is a no-op.
    - Short work is a signed call to `/api/jobs/:job`.
    - Retries use exponential backoff. After the maximum retries the message goes to a dead-letter queue, which alerts through Sentry and Better Stack.
 4. **Workflows.** Multi-step or long-waiting processes are Cloudflare Workflows. Each `step.do` calls `/api/jobs/:job` and is idempotent with a deterministic step key. Initial Workflows:
@@ -65,7 +65,7 @@ Options checked on 8 Oct 2026:
 - The outbox keeps "state + event" atomic. Delivery problems never lose events, because the relay can always re-read from Postgres.
 
 **Negative**
-- More plumbing than Inngest: the relay, inbox tables and dead-letter handling are ours to build and test.
+- More plumbing than Inngest: the relay, consumer receipts and dead-letter handling are ours to build and test.
 - Queue delivery is at-least-once, and ordering is only guaranteed by our per-aggregate relay ordering. Consumers must be idempotent; this is a code-review rule.
 - Cloudflare Workflows step and storage billing began on 10 Aug 2026. Usage is metered and alerts at 70% of included steps.
 - On K3: this is $0 inside a paid plan we already need, not a separate free tier. Flagged to the founder in `02` §11.

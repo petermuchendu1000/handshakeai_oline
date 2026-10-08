@@ -186,11 +186,11 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-  CMD["Module command<br/>in one Postgres transaction"] -->|"INSERT state + DR + outbox row"| OB[("outbox.events<br/>id · aggregate · seq · payload · created_at")]
+  CMD["Module command<br/>in one Postgres transaction"] -->|"INSERT state + DR + outbox row"| OB[("platform.outbox_events<br/>id · aggregate · seq · payload · created_at")]
   CR["Cron Trigger · every minute"] --> RL["Relay in pantheons-jobs<br/>SELECT ... FOR UPDATE SKIP LOCKED<br/>ordered per aggregate"]
   RL --> OB
   RL -->|"send batch"| QE["Queue: domain-events"]
-  QE --> CON["Queue consumer<br/>idempotent inbox per consumer"]
+  QE --> CON["Queue consumer<br/>idempotent via platform.consumer_receipts"]
   CON -->|"short work"| API["POST /api/jobs/:job<br/>signed token · system actor"]
   CON -->|"long or multi-step work"| WFL["Workflow instance<br/>step.do · step.sleep · retries"]
   WFL --> API
@@ -199,7 +199,7 @@ flowchart TB
   RL -->|"marks relayed_at"| OB
 ```
 
-- The relay is the only reader of the outbox. Consumers record the event ID in a per-consumer `inbox` table, so re-delivery is harmless (`01` §8 event path).
+- The relay is the only reader of the outbox. Consumers record the event ID in a per-consumer `platform.consumer_receipts` table, so re-delivery is harmless (`01` §8 event path).
 - Workflows handle anything with waits or many steps: the pay run (A-16), wind-down schedules (A-10), dataset exports, Ledger freezes. A Workflow calls back into the monolith through `/api/jobs/:job`, so all domain logic stays in the Next.js deployable (`01` §7.2).
 - **Pay-run safety (C5).** A Better Stack heartbeat expects the pay-run Workflow to report by 10:00 on pay day. A missed heartbeat pages the founder, and the manual runbook (`33`) still sends the same day.
 

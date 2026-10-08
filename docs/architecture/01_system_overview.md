@@ -166,8 +166,8 @@ Targets apply from MVP launch unless marked. "Measured by" names the control or 
 | K6 | **Many MVP-blocking business decisions are open** (43 blocking rows in `09`) | Every N value (SLA days, notice days, grace periods, caps, thresholds) is a versioned configuration parameter with an owner, read at runtime and shown in UI from the same source (Ops §0.4, A-27) |
 | K7 | **English only at v1** | i18n-ready message catalogues from day one; glossary-locked terms; no locale ships without human-reviewed C2/C4/C5 templates (D-58) |
 | K8 | **No worker spyware; SSR; JS-off support** | Constrains workspace telemetry, analytics tooling and front-end architecture (AP6, AP8) |
-| K9 | **Free database tier behaviour** (assumption to verify in `02`): limited size, no point-in-time recovery, possible pausing of inactive projects | Own nightly backups from day one; production database moves to a paid tier at the first signed SOW (proposed trigger, recorded in `02`) |
-| K10 | **Hosting terms** (assumption to verify in `02`): some free hosting tiers forbid commercial use | `02` must pick a host whose free tier permits commercial traffic, or record the upgrade at first revenue |
+| K9 | **Free database tier behaviour** (confirmed in `02` §2): 500 MB, no automatic backups, no point-in-time recovery, pausing after a week of inactivity | Own nightly backups from day one; production database moves to a paid tier at the first signed SOW (proposed trigger, recorded in `02`) |
+| K10 | **Hosting terms** (confirmed in `02` §2): some free hosting tiers forbid commercial use, and some free compute tiers are too small for server rendering | `02` picks a host that permits commercial traffic and records the small fixed launch cost it implies |
 
 ---
 
@@ -454,8 +454,8 @@ Detailed sequences live in module docs and `32_end_to_end_journeys.md`. The flow
 | # | Issue | Refs | Proposed handling |
 |---|---|---|---|
 | OI-1 | Separation of duties with one founder (K4) blocks honest C4/C5 claims | C4, C5, D-73, A-24, Ops §0.5 | Contract at least one external independent reviewer before MVP launch; A-27 gate enforces it |
-| OI-2 | SAML SSO for labs is MVP in L-21 but usually paid | L-21, D-12 | MVP: email link + MFA for lab users, SSO offered when the first lab requires it (paid trigger in `02`) |
-| OI-3 | Ops console "SSO-only, hardware keys" (A §0.1) on free tiers | A §0.1, D-12 | MVP: Google Workspace OAuth restricted to the company domain + WebAuthn/TOTP MFA; hardware keys when a second staff member joins |
+| OI-2 | SAML SSO for labs is MVP in L-21 but not on the free auth tier | L-21, D-12 | MVP: email link + MFA for lab users; SSO switched on when the first lab requires it (paid trigger in `02` row 6) |
+| OI-3 | Ops console "SSO-only, hardware keys" (A §0.1) on free tiers | A §0.1, D-12 | MVP: an identity-aware edge gate in front of `ops.` (chosen in `02` row 4) plus staff accounts with mandatory WebAuthn/TOTP MFA; hardware keys when a second staff member joins |
 | OI-4 | Free database tier lacks PITR and may pause | K9 | Nightly dumps from day one; paid tier at first signed SOW |
 | OI-5 | Isolated security tier (client-hosted) | L-02 | Not offered until v2; the scoping wizard shows it as "on request" |
 | OI-6 | Two Ledger metric ID schemes in the blueprint (`LG-*` in M §0.6, `LED-*` in A-26) | M §0.6, A-26 | Canonical IDs are `LG-*`; see `03_domain_model.md` glossary |
