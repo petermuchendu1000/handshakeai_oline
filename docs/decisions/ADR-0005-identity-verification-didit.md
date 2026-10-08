@@ -1,6 +1,7 @@
 # ADR-0005: Identity verification with Didit behind a vendor-neutral port
 
 - **Status:** Proposed (8 Oct 2026). Becomes Accepted when the founder signs off **and** the D-43 vendor review (DPA, biometric retention, no-training) passes.
+- **Amended by:** ADR-0025 (8 Oct 2026): no identity-document images or raw sensitive webhook payloads are stored; manual review uses vendor flows or an unrecorded video check (`35_integration_resolutions.md` R-091, R-092).
 - **Deciders:** Founder; Ops (procurement) and Legal for D-08, D-43, D-51
 - **Related:** E-06 (identity verification), E-05 checklist, A-21 (T&S cases); C1 (paid or < 2 min steps, D-01), C15 (data use and retention); `02_stack_and_services.md` §1 row 21, §2 trap 7, §10.5
 

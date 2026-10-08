@@ -157,3 +157,10 @@ When the same question came up on several pages, it appears once here and lists 
 | D-81 | **Native app timing**, or PWA push on iOS | S-29 | Exec | Native in v2 vs PWA | — | No |
 | D-82 | **Lab-side product scope.** Client-set quality-alert thresholds (MVP or v1); timing of client alerts against our QA response; guest-link diligence for prospects; whether labs see [Company] staff on their tenant; spend shown only to the Finance role | S-30, L-01, L-21, L-26 | Exec | — | Alerts go to clients at the same time as our QA response. Labs see staff accounts read-only | No |
 | D-83 | **Services scope.** Environments build vs partner; sandbox runtime; whether the AI critic covers prose briefs; named credit for reference responses; consenting authors for sample domains; country distribution on the network page | M-34, M-36, M-37, W-04 | Exec | — | — | No |
+
+### Added by the architecture integration (8 Oct 2026, `docs/architecture/35_integration_resolutions.md`)
+
+| # | Decision | Pages affected | Owner | Options | Recommendation | Blocks MVP? |
+|---|---|---|---|---|---|---|
+| D-84 | **Personal-data breach notice windows (C15, C16).** Hours within which practitioners (`C15.breach_notice_hours`) and labs (`C16.lab_breach_notice_hours`) are told of a breach that affects them; authority notice period per regime | S-12, L-20, S-14, E-49 | Legal | Statutory minimum only; a shorter published promise; per-lab DPA value | A published promise no longer than any signed DPA, with the 72-hour authority period as the default (architecture R-131, ADR-0019) | Yes (C15/C16 copy) |
+| D-85 | **Provisional IDs for architecture-required pages** (extends D-66): A-31 Support desk, A-32 Privacy desk, E-57 Annual tax documents, L-27 Lab notification settings | A-01, E-29, E-33, L-21, S-30 | Design | Confirm; renumber; fold into existing pages | Confirm as listed (architecture R-158) | Yes (A-31) |

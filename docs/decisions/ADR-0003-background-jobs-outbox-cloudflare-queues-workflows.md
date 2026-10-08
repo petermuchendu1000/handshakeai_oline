@@ -1,6 +1,7 @@
 # ADR-0003: Background jobs on a Postgres outbox relayed into Cloudflare Queues and Workflows
 
 - **Status:** Proposed (8 Oct 2026). Becomes Accepted when the founder signs off.
+- **Superseded by:** ADR-0020 (8 Oct 2026). The runtime choice stands; the mechanics in decisions 1–7 are replaced (`35_integration_resolutions.md` R-133).
 - **Deciders:** Founder (architecture), with Claude
 - **Related:** `01_system_overview.md` (K3 "free-tier job runner", §7.2 Job runner, §8 event, schedule and webhook paths, §3.4 pay-run target), `02_stack_and_services.md` §1 row 12, §3.2, §10.4; ADR-0001
 

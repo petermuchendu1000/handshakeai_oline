@@ -1,6 +1,7 @@
 # ADR-0002: Supabase tier plan, off-platform backups and no keep-alive
 
 - **Status:** Proposed (8 Oct 2026). Becomes Accepted when the founder signs off.
+- **Superseded in part by:** ADR-0028 (8 Oct 2026) supersedes decision 4 (off-platform backups and restore tests); decisions 1–3 and 5–7 stand (`35_integration_resolutions.md` R-130).
 - **Deciders:** Founder (architecture), with Claude
 - **Related:** `01_system_overview.md` (K3, K9, §3.4, OI-4), `02_stack_and_services.md` §1 rows 5–8, §2 trap 4, §9 R1/R2/R15; CLAUDE.md principle 2 (append-only pay, standing and staff decisions)
 
