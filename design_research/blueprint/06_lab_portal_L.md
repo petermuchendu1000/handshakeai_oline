@@ -827,3 +827,282 @@ Edge: an emergency safety change (harmful content found) can bypass grace via a 
 **Open questions.** Do we show practitioner-level item views (pseudonymous) to the lab? It helps forensic investigations but edges toward monitoring individuals; recommendation: aggregated by default, pseudonymous detail released only within an incident investigation with Legal sign-off.
 
 ---
+## L-20 Security and data handling
+
+| | |
+|---|---|
+| **Route** | `/security` |
+| **Audience** | Lab security reviewer, procurement, DPO |
+| **Priority** | MVP |
+| **Entry** | Trust nav group; footer line on every page; L-02 security tier step; L-26 |
+| **Exits** | Attestation downloads; "Request document under NDA"; L-19; L-25 security contact |
+
+**Goal.** The tenant-specific, authenticated counterpart of the public trust centre (M-32): show *this* lab's segregation status, retention schedule and live attestations, and give access paths to every document. **Primary action:** "Download security pack" (zip: attestations, pen-test summary, subprocessor list, SBOM, DPA).
+
+**Layout.**
+1. **Status header.** Security tier per project (chips); tenant ID; data region; last pen test date; open security findings affecting this tenant (count; normally 0); incident status ("No incidents affecting your data. Breach-notification window: 72 h", with the commitment gate).
+2. **Data-plane diagram.** Coded diagram (Labelbox best 2; `labelbox.md §8` data plane / control plane card) specific to the tenant: where items, standards, deliveries and logs live; which systems can read them; practitioner access path (in-browser workspace, no downloads in Standard tier). Static SSR SVG with text equivalent.
+3. **Segregation and retention table.** Per data class (items, model outputs, standards, verdicts, deliveries, logs, practitioner PII held about this project's panel): location, encryption, who can access, retention, deletion date, deletion certificate (link once executed).
+4. **Attestations.** Cards with honest status: SOC 2 Type II (status and period, or "audit in progress, report expected `<quarter>`"), ISO 27001 (status), pen test (date, firm, summary download), SBOM and dependency policy (pinned packages, given the LiteLLM supply-chain compromise behind the Mercor breach [VL G2]). Each with "Download" or "Request under NDA" (fixing `labelbox.md §8`: policy list with no access path).
+5. **Subprocessors.** Table with purpose, region, data classes; subscribe to changes.
+6. **Policies.** Indexed list, each a link or request button.
+7. **Contact.** Named security contact, response SLA, responsible disclosure link (S-21).
+
+**States.** Attestation expired: status in `notice` with renewal date, never hidden. Deletion scheduled: countdown-free text ("Scheduled for 10 Jan 2027"). Error: diagram has text fallback.
+
+**Competitor patterns combined.** Labelbox Privacy & Security page with architecture diagram and policy inventory (`labelbox.md §8`), compliance pills strip (`labelbox.md` best 9); Mercor enterprise security headline as objection handling (`mercor_core_1.md §7`, "your security team is going to ask"). **Different:** tenant-specific and live, not marketing; honest statuses; every document has an access path.
+
+**Differentiators.** C16 (segregation, supply-chain controls, SOC 2 target), C15 (practitioner PII minimum and deletion), L5 "Built for you, kept for you, never resold".
+
+**Mobile.** Readable; downloads allowed (documents, not data).
+
+**Accessibility.** Diagram has a structured text description; status chips have text.
+
+**Instrument.** Pack downloads; NDA requests; time from security-review start (first visit by a security-role user) to SOW signature.
+
+**Open questions.** Which attestation will exist at launch? Copy must match A-27 status on day one.
+
+---
+
+## L-21 Access control (users, roles, SSO)
+
+| | |
+|---|---|
+| **Route** | `/settings/members` |
+| **Audience** | Lab admin, IT |
+| **Priority** | MVP |
+| **Entry** | Settings; L-19 "Change access"; onboarding of a new org |
+| **Exits** | Invite sent; SSO configured; L-19 |
+
+**Goal.** Control who in the lab can see what, with SSO and least privilege. **Primary action:** "Invite people" (or, once SSO/SCIM is on, "Configure SSO").
+
+**Layout.**
+1. **SSO and provisioning card.** SAML/OIDC status, domain verification, enforced SSO toggle, SCIM status, session length, MFA policy for non-SSO guests.
+2. **Members table.** Name, email, role, project access (all / selected), last active, status (Active / Invited / Suspended), actions.
+3. **Roles.** Built-in roles with a permissions matrix shown as a table: Admin, Project manager, Researcher (content access), Engineer (API, deliveries), Security reviewer (audit, security; no content), Finance (billing; no content), Signer (SOW), Guest (single project, time-limited). Custom roles v1.
+4. **Content access note.** Roles without "content" see metadata only in L-13 (recipe protection inside the lab too).
+
+**States.** First admin setup checklist; pending invites with resend; last-admin protection ("You can't remove the last admin"). Errors from IdP shown with the IdP's message and our troubleshooting link.
+
+**Patterns.** Mercor 2024 "My team" table (`mercor/84`) for structure only; theirs manages contractors, ours manages the lab's own staff. Standard enterprise RBAC.
+
+**Differentiators.** G2 recipe protection; P6.
+
+**Mobile.** View, suspend and resend only.
+
+**Accessibility.** Permissions matrix as a table with row/column headers.
+
+**Instrument.** SSO adoption; roles distribution; guest links created/expired.
+
+**Open questions.** Do we allow lab users to see [Company] staff accounts assigned to their tenant here (read-only list)? Recommended yes, mirrors L-19.
+
+---
+
+## L-22 Billing and invoices
+
+| | |
+|---|---|
+| **Route** | `/billing` |
+| **Audience** | Lab finance, budget holder, Lab PM (read) |
+| **Priority** | MVP |
+| **Entry** | Left nav; L-01 spend figure; invoice email |
+| **Exits** | Invoice PDF; payment method; L-03 SOW commercial terms |
+
+**Goal.** Show what the lab is paying for, by project and line type, against committed budget. **Primary action:** "Download invoice" (or "Pay invoice" where card/ACH is enabled).
+
+**Layout.**
+1. **Spend tiles (4).** This month spend · Committed (SOW total) · Remaining · Next invoice date and amount. Pattern: Mercor 2024 KPI tiles (`mercor/85`: Weekly spend / Total bonuses / Credit remaining); we drop "bonuses".
+2. **Spend by project chart.** Stacked bars per month by project; toggle to line type.
+3. **Invoices table.** Number, period, project(s), amount, status (Draft / Issued / Paid / Overdue), due date, PDF. Rows expand to line items by type: Production briefs (items or hours), Referee review, Pilot, Paid calibration, Standards authoring, **Wind-down pay** (if the lab ended or paused early, with the SOW clause), Rework at our cost (shown as zero-cost line for visibility).
+4. **Billing details.** Entity, PO numbers per project, tax IDs, payment method, billing contacts.
+
+**What we deliberately do not show.** Per-practitioner amounts or names. Mercor's 2024 invoice table lists each contractor by name with Salary/Bonus (`mercor/85`), which is a staffing-agency model and exposes practitioner pay to clients.
+
+**States.** No invoices yet: "Your first invoice will be issued on `<date>` for pilot work." Overdue: notice banner with contact; never threatens practitioners' pay (our pay schedule to practitioners does not depend on client payment timing, C5).
+
+**Differentiators.** C2 (wind-down pay line), C1 (calibration and qualification are billed, because we pay them), C5 (practitioner pay independent of client payment).
+
+**Mobile.** Tiles and invoice list; PDFs viewable.
+
+**Accessibility.** Amounts use tabular numerals and include currency codes.
+
+**Instrument.** Invoice download; disputed invoices; time to payment.
+
+**Open questions.** Is C5's "practitioner pay independent of client payment timing" financially safe at launch? Finance must confirm before the line is shown in UI copy.
+
+---
+
+## L-23 Ablation results
+
+| | |
+|---|---|
+| **Route** | `/projects/:id/ablation` |
+| **Audience** | Lab researcher, research lead |
+| **Priority** | v2 |
+| **Entry** | M-44 request; L-04 Measure tab; account lead |
+| **Exits** | Download report; L-16 datasheet of batches used |
+
+**Goal.** Show whether our data moved a model, measured blind, so the buyer has the proof format labs value most ("markedly different downstream model performance", Meta Llama 2 [VL §1.1]; the competitor proof format is Mercor's post-training demo [VL §6]). **Primary action:** "Download ablation report".
+
+**Layout.**
+1. **Design summary.** Base model (lab's or open-weights), conditions (A: our data; B: comparison data or no data; optionally C: another vendor's data provided by the lab, blinded to us), training budget, eval sets (held-out; lab-chosen), pre-registration date and hash (so the analysis plan predates results).
+2. **Result figure.** Delta on each eval with CI, per condition; per-$ and per-item deltas (VL §6 "delta on held-out evals per $ and per task"). Annotated chart à la `mercor_core_1.md §9`.
+3. **Method and caveats.** Who ran it (lab, us, or a third party), seeds, contamination checks.
+4. **Status track.** Requested → Pre-registered → Training → Evaluating → Reported.
+
+**States.** In progress per stage; null result displayed as is (pre-registered, published to the lab whatever it finds: same spirit as C22).
+
+**Patterns.** Mercor annotated chart; Labelbox PSR case excerpts with hard numbers (`labelbox.md` best 5) inform the report layout.
+
+**Differentiators.** C16 "Blind ablations offered to buyers".
+
+**Mobile.** Summary and figure.
+
+**Accessibility.** Figure with table.
+
+**Instrument.** Ablations requested/completed; results distribution; renewal after ablation.
+
+**Open questions.** Who pays compute? Can results (with consent) become M-39 case studies?
+
+---
+
+## L-24 Model-error findings ("where models agree and are wrong")
+
+| | |
+|---|---|
+| **Route** | `/projects/:id/findings` |
+| **Audience** | Lab researcher |
+| **Priority** | v2 |
+| **Entry** | L-11; account lead; S-30 "new findings" notification |
+| **Exits** | L-13 items; "Commission a targeted project" → L-02 prefilled |
+
+**Goal.** Surface cases where several models (or a model across samples) agree on an answer that qualified practitioners judge wrong: Pillar 1 proof, owned line L14 ("We look for the errors your models agree on"). **Primary action:** "Commission data for this failure mode".
+
+**Layout.**
+1. **Findings list.** Each finding is an Evidence card: failure mode title, field, n items, model agreement rate on the wrong answer, practitioner agreement on the correct verdict (κ), severity (practitioner-rated, e.g. clinical harm potential), example items.
+2. **Finding detail.** Examples with model outputs side by side, the practitioners' reasoning, the standard clause, and frequency in the lab's eval set.
+3. **Coverage map.** Fields × failure modes heat grid, with n per cell (Labelbox coverage heat-grid diagram, `labelbox.md` best 2).
+
+**States.** None found: stated plainly with the search method and n reviewed, not hidden.
+
+**Differentiators.** C16 (method must exist before the claim is used, playbook §4.2).
+
+**Mobile.** List and detail.
+
+**Accessibility.** Heat grid has table with values.
+
+**Instrument.** Findings viewed; findings converted to projects.
+
+**Open questions.** Can findings from one lab's project inform others? No: data segregation (C16) forbids cross-client use. Only methodology generalises.
+
+---
+
+## L-25 Support and account team
+
+| | |
+|---|---|
+| **Route** | `/support` |
+| **Audience** | Every lab user |
+| **Priority** | MVP |
+| **Entry** | Left nav (pinned bottom); help icon in header; any error state's contact link |
+| **Exits** | Ticket created; call booked; status page (S-12) |
+
+**Goal.** Reach a named person who knows the project, quickly. **Primary action:** "Message your delivery lead" (pre-scoped to the current project if entered from a project).
+
+**Layout.**
+1. **Account team cards.** Delivery lead, research liaison (Standards Author or Panel Lead for the field), security contact, account executive. Each: name, role, working hours and timezone, response SLA, preferred channel (in-app thread, email, shared Slack channel if the lab requests one), "Book a call".
+2. **Threads.** Open and recent support threads with status and SLA state.
+3. **New request form.** Category (Delivery · Quality · Standard · Security · Billing · Access · Other), project, priority (with definitions: P1 = data exposure or production stopped), description, attachments.
+4. **Service status.** Inline S-12 summary; incidents affecting this tenant.
+5. **Help articles.** Contextual (L-page-specific) docs.
+
+**States.** Out of hours: shows the on-call path for P1 security issues and the next business hour for others. Contact on leave: deputy named. AI assistance (if any) is labelled as AI and offers a person at every step (E-53 precedent; Mercor's AI support reply email, `mercor/80`, is the pattern to label clearly).
+
+**Patterns.** Labelbox/Alignerr use a floating Intercom bubble on every screen (`alignerr/05`, `06`, `65`); we use a named team page plus contextual entry points, no floating bubble over content.
+
+**Differentiators.** Named contacts and SLAs (P2 "who decided" logic applied to service).
+
+**Mobile.** Full support; call booking.
+
+**Accessibility.** Form errors inline; SLA text not colour-only.
+
+**Instrument.** First response time vs SLA; tickets per project by category; repeat contacts.
+
+**Open questions.** Shared Slack/Teams channels: offer by default for MVP labs? They increase speed but move recipe discussions into a third-party tool (G2); recommendation: opt-in, with a warning about where content lives.
+
+---
+
+## L-26 Diligence pack
+
+| | |
+|---|---|
+| **Route** | `/diligence` |
+| **Audience** | Lab procurement, legal, vendor-risk, enterprise compliance |
+| **Priority** | v1 (MVP: delivered as a document set by the account team) |
+| **Entry** | Trust nav group; M-31 / M-32 "For customers: diligence pack"; account lead link |
+| **Exits** | Downloads; "Request a document"; "Book a diligence call"; L-20, L-18 |
+
+**Goal.** Answer the two gate questions (neutrality and security) and the labour/provenance questions in one place, with documents, not assurances. VL G1 is explicit that buyers judge neutrality by cap table and governance, and that a contractual promise does not settle it. **Primary action:** "Download diligence pack".
+
+**Layout.**
+1. **Checklist header.** The questions procurement asks, each answered with a status and a document: Ownership and control · Governance (board composition, observer rights) · Exclusivity policy · Security attestations · Data segregation and no-resale · Subprocessors · Insurance · Worker classification (C20 opinion summary per jurisdiction) · Practitioner agreement (C19, public) · IP warranties and provenance controls · Authenticity policy · EU AI Act support (dataset documentation, L-16) · Open Ledger (latest quarter, M-20) · Litigation disclosure (honest and current).
+2. **Ownership card.** Cap-table summary: share held by founders/employees, financial investors, and "AI labs and hyperscalers: 0% equity, no board seats" (gated by C16, live data). Date of last change and a subscribe-to-changes option, because a future investment is exactly the event that triggered the Scale exodus [VL G1].
+3. **Document library.** Each document: version, date, access (download / request under NDA / available on call), owner.
+4. **Requests.** Track document requests and questionnaire uploads (the lab's own security questionnaire: upload, we return answered with links to evidence).
+
+**States.** Document pending (e.g. classification opinion for a new jurisdiction): shown with expected date. Ownership change: banner on this page and notification to all org admins.
+
+**Patterns.** Labelbox About fact strip and trust stack (`labelbox.md` best 8, 9); Mercor's security objection headline (`mercor_core_1.md §7`). **Different:** a live, versioned diligence room inside the product, with ownership change alerts. No competitor in the set exposes ownership to customers in-product.
+
+**Differentiators.** C16 (independence by ownership, L4), C19, C20, C6, C22.
+
+**Mobile.** Checklist and downloads.
+
+**Accessibility.** Documents as tagged PDFs; checklist as a list with statuses.
+
+**Instrument.** Pack downloads; questionnaires uploaded and turnaround; time from first diligence visit to SOW signature.
+
+**Open questions.** Litigation disclosure scope and wording: Legal. Whether to let prospects (pre-contract, under NDA) access a read-only version via guest link.
+
+---
+
+## Appendix A. Coverage and priority check
+
+| ID | Page | Priority | Lead pattern evidence | Primary action |
+|---|---|---|---|---|
+| L-01 | Organisation home | MVP | `alignerr/30b`, `30c`; `mercor/85` | Review top decision / Scope a project |
+| L-02 | Scoping wizard | MVP | `alignerr/65`, `68`, `69`, `70`; `mercor/31` | Send for scoping review |
+| L-03 | SOW and approval | MVP | `mercor/29`, `30`, `32`; avoid `alignerr/16` | Sign |
+| L-04 | Project overview | MVP | `alignerr/30`, `34`, `69` | Phase-contextual |
+| L-05 | Standards editor | MVP | `alignerr/32`, `66`, `67`; `labelbox.md` best 7 | Publish version (with notice) |
+| L-06 | Workflow designer | v1 | `alignerr/64` | Save workflow |
+| L-07 | Panel builder | MVP | `alignerr/69`, `70`; `mercor/82` | Confirm panel spec |
+| L-08 | Practitioner directory | v1 | `alignerr/71`; `mercor/82` | Use filters in a panel spec |
+| L-09 | Practitioner profile | v1 | `alignerr/72`; `mercor/83` | Add to shortlist (contract-gated) |
+| L-10 | Pilot / calibration | MVP | `alignerr/69`, `61`; `mercor_content.md` best 2 | Go / Revise / Stop |
+| L-11 | Quality dashboard | MVP | `alignerr/60`–`63`; `mercor_core_1.md §9`; `handshake_other.md` | Inspect |
+| L-12 | Performance tables | v1 | `alignerr/60` (time columns removed) | Raise with Referee |
+| L-13 | Sample inspector | MVP | `mercor_content.md` best 2; `alignerr/34`, `37`–`44` | Raise an issue |
+| L-14 | Issues and feedback | v1 | `alignerr/40`–`44`, `48` | New issue / Resolve |
+| L-15 | Data deliveries | MVP | none (manifest gap); `mercor/85` table form | Accept delivery |
+| L-16 | Delivery datasheet | MVP | `labelbox.md` best 4; `handshake_other.md` best 1, 3 | Download datasheet |
+| L-17 | API keys | v1 | `alignerr/04` (one-time secret pattern) | Create key |
+| L-18 | Project Ledger | v1 | `handshake_other.md` best 5 | Export project Ledger |
+| L-19 | Audit log | MVP | contrast `labelbox.md §8` | Export |
+| L-20 | Security and data handling | MVP | `labelbox.md §8`, best 9; `mercor_core_1.md §7` | Download security pack |
+| L-21 | Access control | MVP | `mercor/84` (structure only) | Invite / Configure SSO |
+| L-22 | Billing | MVP | `mercor/85` | Download invoice |
+| L-23 | Ablation results | v2 | `mercor_core_1.md §9`; `labelbox.md` best 5 | Download report |
+| L-24 | Model-error findings | v2 | `labelbox.md` best 2 | Commission data |
+| L-25 | Support and account team | MVP | contrast `alignerr/05`, `06` Intercom bubble | Message your delivery lead |
+| L-26 | Diligence pack | v1 | `labelbox.md` best 8, 9 | Download diligence pack |
+
+Totals: 26 pages; 16 MVP (L-01–05, 07, 10, 11, 13, 15, 16, 19, 20, 21, 22, 25), 8 v1, 2 v2, matching Part 1 §2.8.
+
+## Appendix B. Cross-cutting decisions this part needs from other teams
+
+1. **Classification review (C20) of every lab-facing control.** L-06, L-12, L-14 and L-19 were designed so labs direct work, not people. Legal should confirm before v1.
+2. **Pay-share disclosure (L-03, L-18).** Finance: value, band, or Ledger-only.
+3. **Expert ceiling methodology (L-02, L-10, L-11).** Research: per-project vs pooled ceilings, and the default statistic per brief type.
+4. **Screening data never shown to clients (L-09).** Confirms C15. Sales will be asked for interview videos because competitors offer them (`alignerr/72`, `mercor/83`); the answer is credentials and record, not recordings.
+5. **Commitment gating.** Every C# string in this part renders its interim honest state until A-27 marks it live.

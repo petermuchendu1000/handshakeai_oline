@@ -823,3 +823,281 @@ S-13–S-21 all use the **legal document template (§0.3)** inside the legal hub
 **Mobile.** Rows become full-width tiles with chips below (Mercor's mobile works but takes 9 screens; we group logos into one carousel-free grid of 2 columns). **A11y.** Previews have alt text; colour swatches labelled with names and values. **Instrument.** Downloads by asset, press contact clicks. **Open questions.** Portrait photography release terms for press use.
 
 ---
+## D. Email and notification systems (S-24 … S-30)
+
+Flow position: an event in the product or ops console (A-08 offer, A-09 standards release, A-10 wind-down, A-16 pay run, A-22 case, A-25 appeal decision, L-15 delivery) → template from A-30 Notification template manager → channels per E-48 preferences → the user lands on the **in-app page that holds the facts** (E-xx / L-xx). Each email set below lists, per message: trigger, subject direction, body blocks, the one CTA and its destination, and channel rules.
+
+---
+
+### S-24 · Email: transactional template system
+
+| | |
+|---|---|
+| **Route** | None (email); preview gallery at `ops.company.com/admin/templates` (A-30); public "How we email you" help article (M-16) |
+| **Audience** | All recipients; built by Ops/Comms, approved by Legal for commitment-bearing templates |
+| **Priority** | MVP |
+| **Entry / exits** | Triggered by events; exits to in-app pages via one CTA |
+
+**Goal.** One email shell that is calm, trustworthy, phishing-resistant and always points to the full facts in-app. **Primary action (per email):** one CTA button to the in-app page.
+
+**Shell anatomy (600px max, single column, light by default with a proper dark-mode variant via `prefers-color-scheme`).**
+1. **Preheader** (hidden preview text) = the one-sentence fact ("Your pay statement for 1–15 Oct is ready: €1,240.50").
+2. **Header**: wordmark (SVG + PNG fallback, alt text "[Company]"), right-aligned **category label** in the Standing colours: *Action needed* (`notice`), *Pay* (`standing`), *Standing* (`review` for notices / reviews; never `restricted` red in an inbox — the content is serious, the chrome stays calm), *Engagement*, *Application*.
+3. **Headline** (serif 24px): the fact, specific, never a thank-you headline (contrast "Thank your for your contributions to Project Nova", `app_screens/mercor/81_email_project_concluded_offboarding.png`).
+4. **Facts box** (`surface-sunk`, 1px `line`): 2–5 label/value rows in mono numerals (e.g. *Engagement* · *Notice period* · *Last working day* · *Wind-down pay*). This is what makes the email useful offline and what in-app pages repeat identically.
+5. **Body**: ≤ 120 words, plain sentences, lexicon only.
+6. **One CTA button** (Ledger Navy, 44px tall, bulletproof HTML button) → in-app page; the full URL also printed below the button as text for anyone who prefers to type or verify it.
+7. **"Is this email genuine?" line** (every email): "We'll never ask for your password, bank details or ID documents by email. You can always reach this information by signing in at app.company.com." (phishing pressure from email-dependent flows, `app_screens/handshake/_manifest.md` pain points).
+8. **Human line**: "Questions? Reply to this email — a person reads replies" (if true; else "Contact a person" link with SLA). Signed by a role or a named person when the message is about the recipient's Standing (playbook: named humans).
+9. **Footer**: reference code (`MSG-…`) · why you're receiving it ("Because you have an active engagement") · preferences link (E-48) · legal entity and address. **Transactional Standing and pay emails cannot be unsubscribed** (stated), but their channel can be changed; marketing emails are separate and opt-in.
+
+**System rules.**
+- Every template is linted in A-30 for banned words (playbook §5.2, §10.2) and for unresolved placeholders; any template stating a commitment shows its C# and A-27 status, and can't be activated until "live".
+- **Consistency**: facts box values are rendered from the same API as the in-app page, never retyped; the email states the as-of time.
+- **Suppression rules**: never send a nudge for a step already done (Alignerr's "final reminder" sent to people who'd finished, `app_screens/alignerr/58_email_final_reminder_onboarding.jpg`); dedupe across channels (if push was opened, skip the email reminder); quiet hours by recipient time zone for non-urgent messages.
+- **Sender**: one sending domain (`mail.company.com`), DMARC enforced, BIMI logo (v1).
+- **Localisation**: subject + body + facts in recipient language; numbers and dates in locale format with ISO date in the facts box.
+- No emojis in subjects (contrast `app_screens/mercor/62_email_work_trial_submitted.jpg` 🎉), no fake urgency, no referral asks inside transactional emails (Mercor's instant-offer email ends with a referral ask, `app_screens/mercor/26_email_instant_work_offer.jpg`).
+
+**States (deliverability).** Sent · delivered · bounced (then in-app banner "We couldn't reach your email. Check your address in Settings") · complaint · opened (tracked only via first-party click, no tracking pixels in Standing emails).
+
+**Patterns.** Alignerr withdrawal email's facts summary (method, amount, estimated arrival + View details; `app_screens/alignerr/54_withdrawal_summary_email.jpg`); Handshake invite email with rate and summary (`app_screens/handshake/63_email_project_invite_lizard.png`). **Different:** facts box on every email, one CTA to in-app record, anti-phishing line, Standing-colour categories, lint and commitment gating.
+
+**Differentiators.** P3 "a number is a promise" in the facts box; C4 (reasons are always in-app and in the email summary); C15 (no tracking pixels on sensitive messages) [gated].
+
+**Mobile.** Single column by default; CTA full-width on < 480px; facts box rows stack label over value. Dark mode tested in Gmail, Apple Mail, Outlook (Mercor's dark emails show one style only, `app_screens/mercor/_manifest.md` visual language).
+
+**Accessibility.** Semantic HTML email (`role="article"`, `lang`), real text (no text-in-images), 16px body, 4.5:1 contrast in both modes, meaningful link text, plain-text alternative part always sent.
+
+**Instrument.** Delivery and bounce by domain, CTA click-through per template, time from send to in-app view, reply volume (human line), complaint rate, phishing reports referencing our brand.
+
+**Open questions.** Do Standing emails show any reason detail, or only "You have a notice" (privacy of shared inboxes vs C4's "in writing")? Recommendation: reason *category* in the email, full reasons in-app, with a per-user setting to receive full text by email.
+
+---
+
+### S-25 · Email set: application (received, needs action, decision with reasons)
+
+| | |
+|---|---|
+| **Audience** | Applicants |
+| **Priority** | MVP |
+| **Landing pages** | E-05 Application status, E-11/E-14 qualifications, E-06–E-10 verification steps, E-17 offer |
+
+**Goal.** Keep applicants informed at every state with times and a named decider, and never leave a decision without reasons. **Primary action per email:** see table.
+
+| # | Message | Trigger | Subject direction | Facts box | Body essentials | CTA → destination |
+|---|---|---|---|---|---|---|
+| 25.1 | Application received | E-01 submitted | "We've got your application for [Brief]" | Brief · Panel · Expected decision by (date) · Decided by (role, e.g. "Clinical Panel Lead") | Next steps with time and **paid/unpaid** per step [C1]; published expected wait [C7] | "See your application" → E-05 |
+| 25.2 | Step needs action | A required step is open > 48 h | "One step left: [Step], about 10 min" | Step · Est. time · Paid at (rate) or "Takes under 2 minutes" | Why it's needed; deadline if any | "Continue" → step |
+| 25.3 | Qualification ready | Panel invites to paid qualification | "Paid qualification for [Panel]: [time range], [rate]" | Rate · Estimate (range) · "If it takes longer we pay actual time, up to [cap]" [C1] · Window | What it tests; Work log on; no time pressure (P5) | "Start when ready" → E-11 |
+| 25.4 | Waiting update | Every 14 days while pending, or when expected date moves | "Update on your application: decision now expected [date]" | Position in process · New expected date · Reason for delay | Honest; never "keep an eye on your inbox" filler | "See status" → E-05 |
+| 25.5 | Decision: admitted | A-03 decision = admit | "You're on the [Panel] panel" | Score band · Decided by · Panel outlook (expected briefs/week, from Ledger) | What happens next; no promise of work beyond outlook [C7] | "See your panel" → E-19 / E-15 |
+| 25.6 | Decision: not admitted | A-03 decision = decline | "Our decision on your [Panel] application" | **Score band** (e.g. "Band C of A–E") · Main reason category · Decided by (role) · Review route deadline | Specific reasons (from reason codes, ≥1 sentence of human-written text required by A-03), what would change the outcome, when you can reapply; "You can ask for a review" [C8, C4] | "See the reasons and ask for a review" → E-14 |
+| 25.7 | Decision: waitlisted (capacity) | Qualified but panel at intake cap | "You qualified; the [Panel] panel is full this month" | Score band · Expected opening (date or "no date yet") | C7 language: we don't admit more than work supports | "See expected wait" → E-05 |
+| 25.8 | Review of decision outcome | E-14 review resolved | "Outcome of your review" | Original band · Outcome · Reviewed by (role, not involved originally) | Reasoning verbatim from reviewer | "Read the outcome" → E-14 |
+
+**Patterns combined.** Mercor "hear back within 4 weeks" explicit SLAs and the rejection email that re-engages with recommended roles (`app_screens/mercor/25_email_rejection_recommended_roles.jpg`) — we keep "other panels you qualify for" as a *secondary* link, but lead with reasons, not with flattery ("Your background suggests significant potential"). Alignerr approval email's numbered next steps (`app_screens/alignerr/57_email_application_approved.jpg`). **Different:** score band + reasons + named decider + review route in every decline (C8); paid/unpaid labels on every step (C1); no contradictory nudges (`alignerr/58`).
+
+**Differentiators.** C1, C4, C7, C8 [all gated].
+
+**Mobile / a11y / instrument.** Shell rules (S-24). Instrument: decline → review-request rate (healthy signal, not a failure), time-to-decision vs promised date (Ledger: time to first engagement), 25.2 completion uplift, unsubscribe attempts on transactional mail.
+
+**Open questions.** Exact score-band scheme (A–E vs percent bands) shared with A-03 and E-14. Is a reapply cool-down allowed, and how long?
+
+---
+
+### S-26 · Email set: engagement (offer, standards change notice, ending notice)
+
+| | |
+|---|---|
+| **Audience** | Practitioners |
+| **Priority** | MVP |
+| **Landing pages** | E-17 Offer, E-18 Sign, E-23 Engagement overview, E-24 Standards (diff), E-25 Notices, E-40 Ending notice |
+
+**Goal.** Make every change to an engagement arrive with its days, its reason and its pay consequence. **Primary action:** see table.
+
+| # | Message | Trigger | Subject direction | Facts box | Body essentials | CTA → destination |
+|---|---|---|---|---|---|---|
+| 26.1 | Offer | A-08 offer sent | "Offer: [Engagement], [rate]/h, about [N] weeks" | Rate (Rate Lock) [C3] · Hours/week · Length · **Notice days** · Wind-down pay rule [C2] · Client sector [C13] · Monitoring: output-only Work log [C9] · Respond by | Terms chip row as text; "Read the full terms before you accept" | "Review the offer" → E-17 |
+| 26.2 | Offer reminder | 48 h before "respond by" if unopened | "Your offer for [Engagement] is open until [date]" | Same facts | No pressure language; declining has no effect on Standing | "Review the offer" → E-17 |
+| 26.3 | Engagement starts | Onboarding complete | "[Engagement] starts [date]" | Start · First brief available · Contacts · Standards version | | "Open the engagement" → E-23 |
+| 26.4 | **Standards change notice** | A-09 release | "Notice: [Engagement] standards change on [date]" | Effective date · **Grace period** · Reason · What changes (3 bullets) · Affects past work? ("No") [C3] | Changes never apply retroactively; old version applies until effective date | "See what changed" → E-24 diff |
+| 26.5 | Rate or hours change | A-08 change (only upward rates mid-engagement; hours changes with notice) | "Change to your hours on [Engagement] from [date]" | Old → new · Effective date · Notice days · Reason | Rate reductions are not possible mid-engagement [C3]; if a *new* engagement pays less it's labelled as such | "See the notice" → E-25 |
+| 26.6 | **Ending notice** | A-10 wind-down | "Notice: [Engagement] ends on [date]" | **Last working day** · **Notice: N days** · **Wind-down pay: amount, paid on [date]** · Reason category (scope ended / client paused / your review record — the last only with evidence) · Contact (named person) | If reason concerns the practitioner's work: link to evidence and "You can ask for a review" [C4]; Practice Record entry is written [C11] | "Read your notice" → E-40 |
+| 26.7 | Engagement ended (on last day) | End date reached | "[Engagement] has ended: your final pay and record" | Final pay amount + date · Wind-down pay · Record entry added | No "thank you for your contributions" boilerplate; one sincere line from the Panel Lead allowed | "See your final statement" → E-30 |
+| 26.8 | Brief availability change | Panel outlook changes materially | "No briefs on [Panel] this week; expected next: [date]" | Expected next · Ledger utilisation figure | Honest empty-state language (playbook §5.3) | "See panel outlook" → E-19 |
+
+**Patterns combined.** Mercor offer email "expires in 14 days" + View offer (`app_screens/mercor/26_email_instant_work_offer.jpg`) — users called it vague, so we put the full terms in the facts box. Handshake invite email with rate and summary (`app_screens/handshake/63_…`). **Anti-pattern:** Mercor's conclusion email (`app_screens/mercor/81_…`): a thank-you headline, a vague list of possible reasons ("scope changes, shifting team needs, or performance-related…"), no days, no pay, no in-product page. 26.6 is its deliberate inverse.
+
+**Differentiators.** C2 Notice and Wind-Down Pay, C3 Rate Lock and Rule Lock, C4, C9, C11, C13 [all gated]. Copy uses "ending an engagement", never "offboarding" or "concluding your involvement".
+
+**Mobile / a11y / instrument.** Shell rules. Instrument: offer open → accept rate; notice-period compliance (Ledger C6 metric: days between 26.6 send and last day ≥ N); standards-change notices sent with grace ≥ policy; 26.6 → review request rate.
+
+**Open questions.** Can a client-driven *immediate* stop happen (e.g. legal hold)? If so, 26.6 must state wind-down pay in lieu of notice [C2] — needs Finance sign-off on the formula. Should 26.6 be preceded by a call for long engagements?
+
+---
+
+### S-27 · Email set: pay (statement ready, paid, delayed + compensation)
+
+| | |
+|---|---|
+| **Audience** | Practitioners |
+| **Priority** | MVP |
+| **Landing pages** | E-29 Pay overview, E-30 Statement, E-31 Work log, E-32 Disputes, E-33 Payout setup, E-34 Late-payment log, S-12 Status (pay runs) |
+
+**Goal.** Every pay event arrives with amount, period, date and status; a delay arrives with the reason, the new date and the compensation. **Primary action:** see table.
+
+| # | Message | Trigger | Subject direction | Facts box | Body essentials | CTA → destination |
+|---|---|---|---|---|---|---|
+| 27.1 | Statement ready | Cycle closes | "Your pay statement for [period]: [amount]" | Period · Total · Line-type subtotals (briefs, qualification, calibration, wind-down) [C1] · Pay date · Dispute window | Check your Work log; how to raise a dispute | "See your statement" → E-30 |
+| 27.2 | Paid | A-16 run sent | "Paid: [amount] sent on [date]" | Amount · Method (bank, last 4) · Sent at · Expected arrival · Statement reference | "Arrival depends on your bank" | "View payment" → E-29 |
+| 27.3 | **Delayed + compensation** | Run misses schedule | "Your pay for [period] is late. New date: [date]" | Original date · **New date** · **Reason** (specific: "Our payout provider's outage on 14 Oct") · **Late-payment compensation: [amount], added to this payment** [C5] · Status page link | Apology in one sentence; what we're doing; no action needed unless stated | "Track this payment" → E-34 / S-12 |
+| 27.4 | Payout setup needed | Payout method missing before first pay date | "Add a payout method so we can pay you on [date]" | Amount waiting · Pay date · Est. setup time | Pay is held safely; nothing is forfeited | "Set up payout" → E-33 |
+| 27.5 | Payout failed (method problem) | Bank rejects | "We couldn't pay into your account ending 1234" | Amount · Bank's reason · What to fix | Money stays with us, safe; resent next business day after fix | "Update payout method" → E-33 |
+| 27.6 | Dispute update | E-32 status changes | "Update on your pay dispute [ref]" | Amount held aside [C5] · Status · Decided by (role) · Release date if won | Reasoning in-app | "See the dispute" → E-32 |
+| 27.7 | Tax document ready | Year-end | "Your [year] tax document is ready" | Document type · Year · Total | | "Download" → E-33 |
+
+**Patterns combined.** Alignerr's withdrawal summary facts (method, amount, estimated arrival; `app_screens/alignerr/54_withdrawal_summary_email.jpg`) and weekly "invoice pending" with hours and amount (`app_screens/alignerr/56_email_invoice_pending_track_payment.png` — but its "0 unit of work" string shows why facts must come from typed data, not templates). **Contrast with Mercor's delay email** (`app_screens/mercor/71_email_payout_delayed.jpg`): amount only, "an issue with our payment processor", "as soon as possible", "updates as appropriate", no new date, no compensation, no in-app page. 27.3 adds the new date, specific reason, compensation and a tracking page.
+
+**Differentiators.** C5 Paid in Full, On Time (schedule, compensation, held-aside disputes); C1 line types on statements [gated].
+
+**Mobile / a11y / instrument.** Shell rules; amounts in tabular mono with currency code. Instrument: on-time payment rate (C6 Ledger metric), delayed emails per run, compensation paid, payout failures by rail/country, 27.4 conversion before first pay date.
+
+**Open questions.** Compensation formula for late pay (flat + per day?) — Finance; do we email for every payment or allow a "monthly digest" setting for small amounts (keep 27.3 and 27.5 always immediate)?
+
+---
+
+### S-28 · Email set: Standing (account review, review outcome)
+
+| | |
+|---|---|
+| **Audience** | Practitioners |
+| **Priority** | MVP |
+| **Landing pages** | E-39 Standing centre, E-41 Account review notice, E-42 Request a review, E-43 Review outcome |
+
+**Goal.** Deliver the most consequential messages we send with reasons, evidence route, what's restricted, what happens to pay, and the review path — calmly and in writing. **Primary action:** "Read the notice" (and from there, "Ask for a review").
+
+| # | Message | Trigger | Subject direction | Facts box | Body essentials | CTA → destination |
+|---|---|---|---|---|---|---|
+| 28.1 | Account review opened | A-22 restriction or review created (requires reason + evidence + template, C4) | "Notice: a review of your account" (neutral; no accusation in subject) | **What's restricted** (e.g. "New briefs paused; current engagement continues") · **Pay**: "Pay owed (€820) will be paid on schedule" or "€140 held aside pending review" [C5] · **Reason category** · **Respond by** · Reviewer role | "Here's the specific reason and evidence" (in-app); "You can ask for a review; a person not involved in this decision will decide within N business days" [C4] | "Read the notice" → E-41 |
+| 28.2 | Information requested | Reviewer needs documents | "We need [document] for your account review by [date]" | Exact items requested · Where to upload (in-app, never by email reply) · Deadline | Why each item is needed (contrast Handshake's "irregular activity" + email documents to a policy inbox, `app_screens/handshake/65_account_under_review_transcript.png`) | "Upload securely" → E-41 |
+| 28.3 | Review request received | E-42 submitted | "We've received your review request" | Reference · Decided by (role, independent) · **Decision due by (date)** [C4] | What you submitted (list); you can add evidence until [date] | "See your request" → E-42 |
+| 28.4 | Review outcome | A-25 decision | "Outcome of your account review" | **Outcome** (restriction lifted / changed / upheld) · Effective date · Pay released (amount, date) if applicable [C5] · Reviewed by (role) | Reasoning **verbatim** from the reviewer (A-25); if upheld: what remains possible (e.g. further review route if policy allows, data export, Practice Record stays yours [C11]); **never "final" or "no appeal"** (playbook §5.2) | "Read the outcome" → E-43 |
+| 28.5 | Standing restored | Restriction lifted (any route) | "Your account is in Good Standing" | Effective date · Pay released | Short, specific | "Go to Standing" → E-39 |
+| 28.6 | Due-date slip | Reviewer misses SLA | "Your review is taking longer than promised" | Original due date · New date · Reason | Our miss is recorded and reported in the Ledger [C6] | "See your request" → E-42 |
+
+**Patterns combined.** Handshake's under-review modal lists acceptable documents (`app_screens/handshake/65_…`) — we keep the "what you can provide" list but add the specific reason, pay status, deadline and an in-app secure upload. **Anti-patterns:** Alignerr "account removed due to timer misuse or bad labeling" with only a support widget (`app_screens/alignerr/51_account_removed_timer_misuse.jpg`); the market's "decision is final" ([VE] §4 "Opaque offboarding", Key finding 1).
+
+**Differentiators.** C4 Reasons and Review, C5 Paid in Full, C6 (removals, appeals and outcomes reported), C11 (record stays) [all gated]. Copy: "account review", never "deactivation", "suspension", "ban".
+
+**Mobile / a11y / instrument.** Shell rules; category label colour `review` (not red). Instrument: time from 28.1 to E-41 view, review-request rate, decisions within SLA (C4 metric), outcome distribution (Ledger), pay held vs released, 28.6 count (target 0).
+
+**Open questions.** Legal review of 28.1 wording under the EU Platform Work Directive transparency duties (playbook §10.2). Fraud exception wording (C5) in 28.1 when pay is held.
+
+---
+
+### S-29 · Push / SMS notification catalogue
+
+| | |
+|---|---|
+| **Audience** | Practitioners (mobile web push / PWA, native app later; SMS/WhatsApp only where opted in at E-09) |
+| **Priority** | v1 |
+| **Landing pages** | Same as the email it mirrors; E-55 Notifications centre holds every notification |
+
+**Goal.** Short, useful nudges for time-sensitive events, governed by the same facts and preferences as email. **Primary action:** tap → in-app page.
+
+**Catalogue (channels: P = push, S = SMS/WhatsApp, E = email, I = in-app centre E-55; ● default on, ○ opt-in, — never).**
+
+| Event (source set) | Example text direction (≤ 90 chars, no emoji) | P | S | E | I |
+|---|---|---|---|---|---|
+| Offer received (26.1) | "Offer: Clinical review, €95/h, 14-day notice. Open to review." | ● | ○ | ● | ● |
+| Offer expiring in 24 h (26.2) | "Your offer is open until tomorrow 18:00." | ● | — | ● | ● |
+| Standards change notice (26.4) | "Standards change on 1 Nov for Clinical review. See what changed." | ● | — | ● | ● |
+| Ending notice (26.6) | "You have a notice about Clinical review. Open to read." (no details on lock screen) | ● | ○ | ● | ● |
+| Briefs available on your panel | "New briefs on Clinical Medicine: est. 40 h this week." | ○ | ○ | — | ● |
+| Paid (27.2) | "Paid: €1,240.50 sent today." (amount hideable via setting) | ● | ○ | ● | ● |
+| Pay delayed (27.3) | "Your pay is late. New date: 17 Oct, with compensation." | ● | ○ | ● | ● |
+| Payout method problem (27.5) | "We couldn't pay into your account. Update your details." | ● | ○ | ● | ● |
+| Account review opened (28.1) | "You have a notice about your account. Open to read." | ● | ○ | ● | ● |
+| Review outcome (28.4) | "The outcome of your review is ready." | ● | ○ | ● | ● |
+| Review of your verdict challenged / resolved (E-28) | "Your challenge on brief #A12 has been decided." | ● | — | ○ | ● |
+| Sign-in from a new device (security) | "New sign-in on Chrome, Lisbon. Not you? Secure your account." | ● | ● | ● | ● |
+| Marketing / referrals | — (never by push or SMS) | — | — | ○ | — |
+
+**Rules.**
+- **Lock-screen privacy**: anything Standing- or notice-related says only "You have a notice" — details only after unlock and sign-in. Pay amounts can be hidden (setting).
+- **Quiet hours**: default 21:00–08:00 local for everything except security alerts; never send "briefs available" pushes designed to create urgency (P5; no "first come, first served" framing).
+- **Frequency cap**: max 3 non-security pushes/day; "briefs available" max 1/day per panel.
+- **SMS/WhatsApp**: only the categories the user opted into at E-09, informational and promotional consents kept separate (`app_screens/handshake/02_apply_phone_verification.png`); sender ID registered; "Reply STOP" honoured; no links in SMS except to `app.company.com` (anti-phishing).
+- Every notification is mirrored in E-55, grouped Action needed / Pay / Standing / Engagements ([01] E-55).
+- Settings live in E-48 (channels × categories grid, plus pause looking for work: pattern from `app_screens/mercor/76_settings_communications_preferences.png`, `77_settings_pause_looking_for_work.png`).
+
+**Patterns.** Mercor per-channel toggles and snooze (`mercor/76`, `77`); Handshake split SMS consents (`handshake/02`); Alignerr "We will notify you… via email or text" empty state (`app_screens/alignerr/30e_labelbox_annotate_no_projects.jpg`) shows notifications substituting for information — we always pair them with an in-app outlook. **Different:** lock-screen privacy for Standing; no urgency pushes; quiet hours default on.
+
+**Differentiators.** P5 Unhurried; C2/C4/C5 messages always reach the user through at least two channels (email + in-app) [gated].
+
+**Mobile / a11y.** Push text readable without the app name prefix; no emoji or symbols carrying meaning; actions labelled ("Review", "Later").
+
+**Instrument.** Opt-in rates per channel, tap-through by event, disable-after-receive rate (signals spammy categories), SMS cost per active practitioner, quiet-hour suppressions.
+
+**Open questions.** Native app timing (v2?) vs PWA push on iOS; WhatsApp Business costs per country.
+
+---
+
+### S-30 · Lab notifications (delivery ready, quality alert)
+
+| | |
+|---|---|
+| **Audience** | Lab PMs, researchers, ML engineers, security admins (by role in L-21) |
+| **Priority** | v1 |
+| **Landing pages** | L-04 Project overview, L-11 Quality dashboard, L-13 Sample inspector, L-15/L-16 Deliveries, L-19 Audit log, L-20 Security, L-22 Billing |
+
+**Goal.** Tell each lab role exactly what needs their attention, with the numbers, method and n, and route to the evidence. **Primary action:** "Open [object]" in the client portal.
+
+**Channels.** Email (S-24 shell in the dark "lab" mood variant), in-portal notification centre, **webhooks** (JSON, signed) and **Slack/Teams** app (v1) for engineering roles. Per-user and per-project subscription matrix in `labs.…/settings/notifications`.
+
+| # | Message | Trigger | Recipients (default) | Facts box | CTA → destination |
+|---|---|---|---|---|---|
+| 30.1 | **Delivery ready** | L-15 batch published | ML engineer, PM | Batch ID · Items · Schema version · Standards version · Checksum (SHA-256, mono) · Quality headline (IAA κ, n, gold accuracy) · Datasheet link | "Open delivery" → L-16; webhook payload includes signed download URL (short-lived) |
+| 30.2 | **Quality alert** | Metric crosses client-set or default threshold (e.g. κ drops > 0.1 vs 7-day mean; gold accuracy < target) | Researcher, PM | Metric · Value vs threshold · Window · **n** · **Method** · Affected fields/brief types · What we're doing (e.g. "Referee recalibration started; affected items held from delivery") | "See the evidence" → L-11 filtered / L-13 |
+| 30.3 | Authenticity flag summary | A-15 findings confirmed | Researcher | Items flagged · Confirmed by human finding · Excluded from delivery? | "Review flagged items" → L-13 |
+| 30.4 | Pilot results ready | L-10 batch complete | Researcher, PM | Agreement vs client gold · Go/no-go recommendation | "Review pilot" → L-10 |
+| 30.5 | Standards change effective | L-05 change reaches its effective date after practitioner notice | Researcher | Version · Effective date · Grace period applied (C3) · Items under old vs new version | "See changelog" → L-05 |
+| 30.6 | Schedule risk | Forecast throughput < plan for 3 days | PM | Planned vs forecast · Cause (panel capacity, standards change) · Options | "See schedule" → L-04 |
+| 30.7 | Security event | New admin, SSO change, export of > X items, API key created | Security admin | Actor · Action · Time · IP region | "View in audit log" → L-19 |
+| 30.8 | Invoice ready | Billing cycle | Finance | Amount · Period · Practitioner pay share (VL §6 disclosure) | "View invoice" → L-22 |
+
+**Rules.** Every quality number carries n, method and window (P3; L-11 conventions). Alerts are de-duplicated per metric per 24 h and include an "it recovered" follow-up. No practitioner PII in lab notifications (pseudonyms only; [01] L-07, L-08). Webhook payloads documented with a versioned schema and retries with idempotency keys.
+
+**Patterns.** Labelbox project tabs include Notifications and its review/rework metrics (`app_screens/alignerr/30_labelbox_project_overview_available_work.png`, `60_…`); Labelbox client performance tables (Rework %, Approval %) feed the alert metrics ([01] L-12). **Different:** method + n on every alert; checksums and datasheet on delivery; security events as notifications.
+
+**Differentiators.** C16 Referee Standard (IAA and gold accuracy reported per project, authenticity controls, segregation evidenced in audit events); C6 (project-level agreement) [gated].
+
+**Mobile / a11y.** Email dark variant tested for contrast (≥ 4.5:1); Slack messages use text, not colour, for severity ("Alert", "Recovered").
+
+**Instrument.** Alert precision (alerts followed by client action or our fix), time from alert to client view, delivery-to-download latency, webhook failure rate, notification mute rate per type.
+
+**Open questions.** Should clients set their own thresholds at MVP or v1? Do quality alerts go to the client before or simultaneously with our internal QA response (recommendation: simultaneously — Pillar 1 and 4 credibility)?
+
+---
+
+## Coverage check
+
+| Group | Pages | MVP | v1 | v2 |
+|---|---|---|---|---|
+| A. Authentication | S-01–S-05 (5) | 5 | 0 | 0 |
+| B. Errors and service states | S-06–S-12 (7) | 5 (S-06, S-07, S-10, S-11; S-09 v1 · S-08 v1 · S-12 v1) | — | — |
+| C. Legal and corporate | S-13–S-23 (11) | 7 (S-13–S-18, S-21) | 3 (S-19, S-20, S-22) | 1 (S-23) |
+| D. Email and notifications | S-24–S-30 (7) | 5 (S-24–S-28) | 2 (S-29, S-30) | 0 |
+| **Total** | **30** | **21** | **8** | **1** |
+
+*(Group B: MVP = S-06, S-07, S-10, S-11; v1 = S-08, S-09, S-12. Totals match [01] §2.8: 21 / 8 / 1.)*
+
+## Cross-page open questions (for Product, Legal, Ops)
+
+1. **Email detail level for Standing and ending notices** (S-05, S-24, S-26.6, S-28): category in email + full reasons in-app (recommended) vs full text by email. Needs Legal view on C4 "in writing".
+2. **Paying time lost to our outages** (S-07, S-09, S-10): automatic Work log credit is the recommendation (C1).
+3. **Publishing pay-run timeliness on the public status page** (S-12) before C5 sign-off: recommend signed-in only until live.
+4. **Arbitration / class waiver** in S-13 and S-15 vs the trust positioning.
+5. **High-security engagements**: offline caching (S-09), MFA requirement (S-04) and lock-screen content (S-29) need one client-tier policy owned by Security.
+6. **Cookieless analytics** to remove the consent banner on most pages (S-17).
