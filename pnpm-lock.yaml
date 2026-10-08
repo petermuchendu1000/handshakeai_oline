@@ -86,6 +86,921 @@ importers:
         specifier: 4.149.0
         version: 4.149.0(@types/node@22.20.5)
 
+  modules/comms:
+    dependencies:
+      '@pantheons/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@pantheons/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@pantheons/kernel':
+        specifier: workspace:*
+        version: link:../../packages/kernel
+      '@pantheons/lexicon':
+        specifier: workspace:*
+        version: link:../../packages/lexicon
+      '@pantheons/observability':
+        specifier: workspace:*
+        version: link:../../packages/observability
+      server-only:
+        specifier: 0.0.1
+        version: 0.0.1
+      zod:
+        specifier: 4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@pantheons/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/eslint-config
+      '@pantheons/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+      '@pantheons/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tooling/tsconfig
+      '@pantheons/vitest-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/vitest-config
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5
+      fast-check:
+        specifier: 4.10.2
+        version: 4.10.2
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 5.0.3
+        version: 5.0.3(@types/node@22.20.5)(jsdom@30.1.1(@noble/hashes@1.8.0))(vite@8.3.2(@types/node@22.20.5)(esbuild@0.28.2)(terser@5.16.9)(tsx@4.23.15)(yaml@2.9.1))
+
+  modules/content:
+    dependencies:
+      '@pantheons/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@pantheons/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@pantheons/kernel':
+        specifier: workspace:*
+        version: link:../../packages/kernel
+      '@pantheons/lexicon':
+        specifier: workspace:*
+        version: link:../../packages/lexicon
+      '@pantheons/observability':
+        specifier: workspace:*
+        version: link:../../packages/observability
+      server-only:
+        specifier: 0.0.1
+        version: 0.0.1
+      zod:
+        specifier: 4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@pantheons/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/eslint-config
+      '@pantheons/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+      '@pantheons/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tooling/tsconfig
+      '@pantheons/vitest-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/vitest-config
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5
+      fast-check:
+        specifier: 4.10.2
+        version: 4.10.2
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 5.0.3
+        version: 5.0.3(@types/node@22.20.5)(jsdom@30.1.1(@noble/hashes@1.8.0))(vite@8.3.2(@types/node@22.20.5)(esbuild@0.28.2)(terser@5.16.9)(tsx@4.23.15)(yaml@2.9.1))
+
+  modules/delivery:
+    dependencies:
+      '@pantheons/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@pantheons/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@pantheons/kernel':
+        specifier: workspace:*
+        version: link:../../packages/kernel
+      '@pantheons/lexicon':
+        specifier: workspace:*
+        version: link:../../packages/lexicon
+      '@pantheons/observability':
+        specifier: workspace:*
+        version: link:../../packages/observability
+      server-only:
+        specifier: 0.0.1
+        version: 0.0.1
+      zod:
+        specifier: 4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@pantheons/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/eslint-config
+      '@pantheons/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+      '@pantheons/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tooling/tsconfig
+      '@pantheons/vitest-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/vitest-config
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5
+      fast-check:
+        specifier: 4.10.2
+        version: 4.10.2
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 5.0.3
+        version: 5.0.3(@types/node@22.20.5)(jsdom@30.1.1(@noble/hashes@1.8.0))(vite@8.3.2(@types/node@22.20.5)(esbuild@0.28.2)(terser@5.16.9)(tsx@4.23.15)(yaml@2.9.1))
+
+  modules/iam:
+    dependencies:
+      '@pantheons/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@pantheons/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@pantheons/kernel':
+        specifier: workspace:*
+        version: link:../../packages/kernel
+      '@pantheons/lexicon':
+        specifier: workspace:*
+        version: link:../../packages/lexicon
+      '@pantheons/observability':
+        specifier: workspace:*
+        version: link:../../packages/observability
+      server-only:
+        specifier: 0.0.1
+        version: 0.0.1
+      zod:
+        specifier: 4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@pantheons/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/eslint-config
+      '@pantheons/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+      '@pantheons/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tooling/tsconfig
+      '@pantheons/vitest-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/vitest-config
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5
+      fast-check:
+        specifier: 4.10.2
+        version: 4.10.2
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 5.0.3
+        version: 5.0.3(@types/node@22.20.5)(jsdom@30.1.1(@noble/hashes@1.8.0))(vite@8.3.2(@types/node@22.20.5)(esbuild@0.28.2)(terser@5.16.9)(tsx@4.23.15)(yaml@2.9.1))
+
+  modules/labs:
+    dependencies:
+      '@pantheons/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@pantheons/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@pantheons/kernel':
+        specifier: workspace:*
+        version: link:../../packages/kernel
+      '@pantheons/lexicon':
+        specifier: workspace:*
+        version: link:../../packages/lexicon
+      '@pantheons/observability':
+        specifier: workspace:*
+        version: link:../../packages/observability
+      server-only:
+        specifier: 0.0.1
+        version: 0.0.1
+      zod:
+        specifier: 4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@pantheons/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/eslint-config
+      '@pantheons/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+      '@pantheons/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tooling/tsconfig
+      '@pantheons/vitest-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/vitest-config
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5
+      fast-check:
+        specifier: 4.10.2
+        version: 4.10.2
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 5.0.3
+        version: 5.0.3(@types/node@22.20.5)(jsdom@30.1.1(@noble/hashes@1.8.0))(vite@8.3.2(@types/node@22.20.5)(esbuild@0.28.2)(terser@5.16.9)(tsx@4.23.15)(yaml@2.9.1))
+
+  modules/ledger:
+    dependencies:
+      '@pantheons/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@pantheons/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@pantheons/kernel':
+        specifier: workspace:*
+        version: link:../../packages/kernel
+      '@pantheons/lexicon':
+        specifier: workspace:*
+        version: link:../../packages/lexicon
+      '@pantheons/observability':
+        specifier: workspace:*
+        version: link:../../packages/observability
+      server-only:
+        specifier: 0.0.1
+        version: 0.0.1
+      zod:
+        specifier: 4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@pantheons/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/eslint-config
+      '@pantheons/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+      '@pantheons/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tooling/tsconfig
+      '@pantheons/vitest-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/vitest-config
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5
+      fast-check:
+        specifier: 4.10.2
+        version: 4.10.2
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 5.0.3
+        version: 5.0.3(@types/node@22.20.5)(jsdom@30.1.1(@noble/hashes@1.8.0))(vite@8.3.2(@types/node@22.20.5)(esbuild@0.28.2)(terser@5.16.9)(tsx@4.23.15)(yaml@2.9.1))
+
+  modules/ops:
+    dependencies:
+      '@pantheons/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@pantheons/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@pantheons/kernel':
+        specifier: workspace:*
+        version: link:../../packages/kernel
+      '@pantheons/lexicon':
+        specifier: workspace:*
+        version: link:../../packages/lexicon
+      '@pantheons/observability':
+        specifier: workspace:*
+        version: link:../../packages/observability
+      server-only:
+        specifier: 0.0.1
+        version: 0.0.1
+      zod:
+        specifier: 4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@pantheons/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/eslint-config
+      '@pantheons/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+      '@pantheons/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tooling/tsconfig
+      '@pantheons/vitest-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/vitest-config
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5
+      fast-check:
+        specifier: 4.10.2
+        version: 4.10.2
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 5.0.3
+        version: 5.0.3(@types/node@22.20.5)(jsdom@30.1.1(@noble/hashes@1.8.0))(vite@8.3.2(@types/node@22.20.5)(esbuild@0.28.2)(terser@5.16.9)(tsx@4.23.15)(yaml@2.9.1))
+
+  modules/pay:
+    dependencies:
+      '@pantheons/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@pantheons/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@pantheons/kernel':
+        specifier: workspace:*
+        version: link:../../packages/kernel
+      '@pantheons/lexicon':
+        specifier: workspace:*
+        version: link:../../packages/lexicon
+      '@pantheons/observability':
+        specifier: workspace:*
+        version: link:../../packages/observability
+      server-only:
+        specifier: 0.0.1
+        version: 0.0.1
+      zod:
+        specifier: 4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@pantheons/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/eslint-config
+      '@pantheons/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+      '@pantheons/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tooling/tsconfig
+      '@pantheons/vitest-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/vitest-config
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5
+      fast-check:
+        specifier: 4.10.2
+        version: 4.10.2
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 5.0.3
+        version: 5.0.3(@types/node@22.20.5)(jsdom@30.1.1(@noble/hashes@1.8.0))(vite@8.3.2(@types/node@22.20.5)(esbuild@0.28.2)(terser@5.16.9)(tsx@4.23.15)(yaml@2.9.1))
+
+  modules/platform:
+    dependencies:
+      '@pantheons/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@pantheons/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@pantheons/kernel':
+        specifier: workspace:*
+        version: link:../../packages/kernel
+      '@pantheons/lexicon':
+        specifier: workspace:*
+        version: link:../../packages/lexicon
+      '@pantheons/observability':
+        specifier: workspace:*
+        version: link:../../packages/observability
+      server-only:
+        specifier: 0.0.1
+        version: 0.0.1
+      zod:
+        specifier: 4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@pantheons/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/eslint-config
+      '@pantheons/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+      '@pantheons/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tooling/tsconfig
+      '@pantheons/vitest-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/vitest-config
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5
+      fast-check:
+        specifier: 4.10.2
+        version: 4.10.2
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 5.0.3
+        version: 5.0.3(@types/node@22.20.5)(jsdom@30.1.1(@noble/hashes@1.8.0))(vite@8.3.2(@types/node@22.20.5)(esbuild@0.28.2)(terser@5.16.9)(tsx@4.23.15)(yaml@2.9.1))
+
+  modules/profile:
+    dependencies:
+      '@pantheons/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@pantheons/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@pantheons/kernel':
+        specifier: workspace:*
+        version: link:../../packages/kernel
+      '@pantheons/lexicon':
+        specifier: workspace:*
+        version: link:../../packages/lexicon
+      '@pantheons/observability':
+        specifier: workspace:*
+        version: link:../../packages/observability
+      server-only:
+        specifier: 0.0.1
+        version: 0.0.1
+      zod:
+        specifier: 4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@pantheons/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/eslint-config
+      '@pantheons/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+      '@pantheons/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tooling/tsconfig
+      '@pantheons/vitest-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/vitest-config
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5
+      fast-check:
+        specifier: 4.10.2
+        version: 4.10.2
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 5.0.3
+        version: 5.0.3(@types/node@22.20.5)(jsdom@30.1.1(@noble/hashes@1.8.0))(vite@8.3.2(@types/node@22.20.5)(esbuild@0.28.2)(terser@5.16.9)(tsx@4.23.15)(yaml@2.9.1))
+
+  modules/quality:
+    dependencies:
+      '@pantheons/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@pantheons/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@pantheons/kernel':
+        specifier: workspace:*
+        version: link:../../packages/kernel
+      '@pantheons/lexicon':
+        specifier: workspace:*
+        version: link:../../packages/lexicon
+      '@pantheons/observability':
+        specifier: workspace:*
+        version: link:../../packages/observability
+      server-only:
+        specifier: 0.0.1
+        version: 0.0.1
+      zod:
+        specifier: 4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@pantheons/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/eslint-config
+      '@pantheons/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+      '@pantheons/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tooling/tsconfig
+      '@pantheons/vitest-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/vitest-config
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5
+      fast-check:
+        specifier: 4.10.2
+        version: 4.10.2
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 5.0.3
+        version: 5.0.3(@types/node@22.20.5)(jsdom@30.1.1(@noble/hashes@1.8.0))(vite@8.3.2(@types/node@22.20.5)(esbuild@0.28.2)(terser@5.16.9)(tsx@4.23.15)(yaml@2.9.1))
+
+  modules/record:
+    dependencies:
+      '@pantheons/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@pantheons/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@pantheons/kernel':
+        specifier: workspace:*
+        version: link:../../packages/kernel
+      '@pantheons/lexicon':
+        specifier: workspace:*
+        version: link:../../packages/lexicon
+      '@pantheons/observability':
+        specifier: workspace:*
+        version: link:../../packages/observability
+      server-only:
+        specifier: 0.0.1
+        version: 0.0.1
+      zod:
+        specifier: 4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@pantheons/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/eslint-config
+      '@pantheons/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+      '@pantheons/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tooling/tsconfig
+      '@pantheons/vitest-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/vitest-config
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5
+      fast-check:
+        specifier: 4.10.2
+        version: 4.10.2
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 5.0.3
+        version: 5.0.3(@types/node@22.20.5)(jsdom@30.1.1(@noble/hashes@1.8.0))(vite@8.3.2(@types/node@22.20.5)(esbuild@0.28.2)(terser@5.16.9)(tsx@4.23.15)(yaml@2.9.1))
+
+  modules/staffing:
+    dependencies:
+      '@pantheons/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@pantheons/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@pantheons/kernel':
+        specifier: workspace:*
+        version: link:../../packages/kernel
+      '@pantheons/lexicon':
+        specifier: workspace:*
+        version: link:../../packages/lexicon
+      '@pantheons/observability':
+        specifier: workspace:*
+        version: link:../../packages/observability
+      server-only:
+        specifier: 0.0.1
+        version: 0.0.1
+      zod:
+        specifier: 4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@pantheons/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/eslint-config
+      '@pantheons/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+      '@pantheons/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tooling/tsconfig
+      '@pantheons/vitest-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/vitest-config
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5
+      fast-check:
+        specifier: 4.10.2
+        version: 4.10.2
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 5.0.3
+        version: 5.0.3(@types/node@22.20.5)(jsdom@30.1.1(@noble/hashes@1.8.0))(vite@8.3.2(@types/node@22.20.5)(esbuild@0.28.2)(terser@5.16.9)(tsx@4.23.15)(yaml@2.9.1))
+
+  modules/standing:
+    dependencies:
+      '@pantheons/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@pantheons/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@pantheons/kernel':
+        specifier: workspace:*
+        version: link:../../packages/kernel
+      '@pantheons/lexicon':
+        specifier: workspace:*
+        version: link:../../packages/lexicon
+      '@pantheons/observability':
+        specifier: workspace:*
+        version: link:../../packages/observability
+      server-only:
+        specifier: 0.0.1
+        version: 0.0.1
+      zod:
+        specifier: 4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@pantheons/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/eslint-config
+      '@pantheons/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+      '@pantheons/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tooling/tsconfig
+      '@pantheons/vitest-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/vitest-config
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5
+      fast-check:
+        specifier: 4.10.2
+        version: 4.10.2
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 5.0.3
+        version: 5.0.3(@types/node@22.20.5)(jsdom@30.1.1(@noble/hashes@1.8.0))(vite@8.3.2(@types/node@22.20.5)(esbuild@0.28.2)(terser@5.16.9)(tsx@4.23.15)(yaml@2.9.1))
+
+  modules/support:
+    dependencies:
+      '@pantheons/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@pantheons/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@pantheons/kernel':
+        specifier: workspace:*
+        version: link:../../packages/kernel
+      '@pantheons/lexicon':
+        specifier: workspace:*
+        version: link:../../packages/lexicon
+      '@pantheons/observability':
+        specifier: workspace:*
+        version: link:../../packages/observability
+      server-only:
+        specifier: 0.0.1
+        version: 0.0.1
+      zod:
+        specifier: 4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@pantheons/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/eslint-config
+      '@pantheons/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+      '@pantheons/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tooling/tsconfig
+      '@pantheons/vitest-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/vitest-config
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5
+      fast-check:
+        specifier: 4.10.2
+        version: 4.10.2
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 5.0.3
+        version: 5.0.3(@types/node@22.20.5)(jsdom@30.1.1(@noble/hashes@1.8.0))(vite@8.3.2(@types/node@22.20.5)(esbuild@0.28.2)(terser@5.16.9)(tsx@4.23.15)(yaml@2.9.1))
+
+  modules/vetting:
+    dependencies:
+      '@pantheons/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@pantheons/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@pantheons/kernel':
+        specifier: workspace:*
+        version: link:../../packages/kernel
+      '@pantheons/lexicon':
+        specifier: workspace:*
+        version: link:../../packages/lexicon
+      '@pantheons/observability':
+        specifier: workspace:*
+        version: link:../../packages/observability
+      server-only:
+        specifier: 0.0.1
+        version: 0.0.1
+      zod:
+        specifier: 4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@pantheons/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/eslint-config
+      '@pantheons/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+      '@pantheons/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tooling/tsconfig
+      '@pantheons/vitest-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/vitest-config
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5
+      fast-check:
+        specifier: 4.10.2
+        version: 4.10.2
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 5.0.3
+        version: 5.0.3(@types/node@22.20.5)(jsdom@30.1.1(@noble/hashes@1.8.0))(vite@8.3.2(@types/node@22.20.5)(esbuild@0.28.2)(terser@5.16.9)(tsx@4.23.15)(yaml@2.9.1))
+
+  modules/work:
+    dependencies:
+      '@pantheons/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@pantheons/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@pantheons/kernel':
+        specifier: workspace:*
+        version: link:../../packages/kernel
+      '@pantheons/lexicon':
+        specifier: workspace:*
+        version: link:../../packages/lexicon
+      '@pantheons/observability':
+        specifier: workspace:*
+        version: link:../../packages/observability
+      server-only:
+        specifier: 0.0.1
+        version: 0.0.1
+      zod:
+        specifier: 4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@pantheons/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/eslint-config
+      '@pantheons/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
+      '@pantheons/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tooling/tsconfig
+      '@pantheons/vitest-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/vitest-config
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5
+      fast-check:
+        specifier: 4.10.2
+        version: 4.10.2
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 5.0.3
+        version: 5.0.3(@types/node@22.20.5)(jsdom@30.1.1(@noble/hashes@1.8.0))(vite@8.3.2(@types/node@22.20.5)(esbuild@0.28.2)(terser@5.16.9)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/adapters:
+    dependencies:
+      '@pantheons/kernel':
+        specifier: workspace:*
+        version: link:../kernel
+      '@pantheons/observability':
+        specifier: workspace:*
+        version: link:../observability
+    devDependencies:
+      '@pantheons/eslint-config':
+        specifier: workspace:*
+        version: link:../tooling/eslint-config
+      '@pantheons/tsconfig':
+        specifier: workspace:*
+        version: link:../tooling/tsconfig
+      '@pantheons/vitest-config':
+        specifier: workspace:*
+        version: link:../tooling/vitest-config
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 5.0.3
+        version: 5.0.3(@types/node@22.20.5)(jsdom@30.1.1(@noble/hashes@1.8.0))(vite@8.3.2(@types/node@22.20.5)(esbuild@0.28.2)(terser@5.16.9)(tsx@4.23.15)(yaml@2.9.1))
+
   packages/contracts:
     dependencies:
       '@pantheons/kernel':
@@ -123,6 +1038,40 @@ importers:
         specifier: 5.0.3
         version: 5.0.3(@types/node@22.20.5)(jsdom@30.1.1(@noble/hashes@1.8.0))(vite@8.3.2(@types/node@22.20.5)(esbuild@0.28.2)(terser@5.16.9)(tsx@4.23.15)(yaml@2.9.1))
 
+  packages/db:
+    dependencies:
+      '@pantheons/kernel':
+        specifier: workspace:*
+        version: link:../kernel
+      postgres:
+        specifier: 3.4.9
+        version: 3.4.9
+    devDependencies:
+      '@pantheons/eslint-config':
+        specifier: workspace:*
+        version: link:../tooling/eslint-config
+      '@pantheons/tsconfig':
+        specifier: workspace:*
+        version: link:../tooling/tsconfig
+      '@pantheons/vitest-config':
+        specifier: workspace:*
+        version: link:../tooling/vitest-config
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5
+      fast-check:
+        specifier: 4.10.2
+        version: 4.10.2
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 5.0.3
+        version: 5.0.3(@types/node@22.20.5)(jsdom@30.1.1(@noble/hashes@1.8.0))(vite@8.3.2(@types/node@22.20.5)(esbuild@0.28.2)(terser@5.16.9)(tsx@4.23.15)(yaml@2.9.1))
+
   packages/kernel:
     dependencies:
       zod:
@@ -147,6 +1096,107 @@ importers:
       fast-check:
         specifier: 4.10.2
         version: 4.10.2
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 5.0.3
+        version: 5.0.3(@types/node@22.20.5)(jsdom@30.1.1(@noble/hashes@1.8.0))(vite@8.3.2(@types/node@22.20.5)(esbuild@0.28.2)(terser@5.16.9)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/lexicon:
+    devDependencies:
+      '@pantheons/eslint-config':
+        specifier: workspace:*
+        version: link:../tooling/eslint-config
+      '@pantheons/tsconfig':
+        specifier: workspace:*
+        version: link:../tooling/tsconfig
+      '@pantheons/vitest-config':
+        specifier: workspace:*
+        version: link:../tooling/vitest-config
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5
+      fast-check:
+        specifier: 4.10.2
+        version: 4.10.2
+      tsx:
+        specifier: 4.23.15
+        version: 4.23.15
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 5.0.3
+        version: 5.0.3(@types/node@22.20.5)(jsdom@30.1.1(@noble/hashes@1.8.0))(vite@8.3.2(@types/node@22.20.5)(esbuild@0.28.2)(terser@5.16.9)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/observability:
+    dependencies:
+      '@pantheons/kernel':
+        specifier: workspace:*
+        version: link:../kernel
+    devDependencies:
+      '@pantheons/eslint-config':
+        specifier: workspace:*
+        version: link:../tooling/eslint-config
+      '@pantheons/tsconfig':
+        specifier: workspace:*
+        version: link:../tooling/tsconfig
+      '@pantheons/vitest-config':
+        specifier: workspace:*
+        version: link:../tooling/vitest-config
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5
+      fast-check:
+        specifier: 4.10.2
+        version: 4.10.2
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 5.0.3
+        version: 5.0.3(@types/node@22.20.5)(jsdom@30.1.1(@noble/hashes@1.8.0))(vite@8.3.2(@types/node@22.20.5)(esbuild@0.28.2)(terser@5.16.9)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/testing:
+    dependencies:
+      '@pantheons/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@pantheons/db':
+        specifier: workspace:*
+        version: link:../db
+      '@pantheons/kernel':
+        specifier: workspace:*
+        version: link:../kernel
+      fast-check:
+        specifier: 4.10.2
+        version: 4.10.2
+      zod:
+        specifier: 4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@pantheons/eslint-config':
+        specifier: workspace:*
+        version: link:../tooling/eslint-config
+      '@pantheons/tsconfig':
+        specifier: workspace:*
+        version: link:../tooling/tsconfig
+      '@pantheons/vitest-config':
+        specifier: workspace:*
+        version: link:../tooling/vitest-config
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5
       typescript:
         specifier: 5.9.3
         version: 5.9.3
@@ -3292,6 +4342,10 @@ packages:
     resolution: {integrity: sha512-49cGhUbXj8Qenv0iTMxA1cFBzxXoctpC9Ujd77t1WcbJIr6nF/eI7g/8MgxrYldFRuAXvja7xQRwavoW7kgrxQ==}
     engines: {node: ^10 || ^12 || >=14}
 
+  postgres@3.4.9:
+    resolution: {integrity: sha512-GD3qdB0x1z9xgFI6cdRD6xu2Sp2WCOEoe3mtnyB5Ee0XrrL5Pe+e4CCnJrRMnL1zYtRDZmQQVbvOttLnKDLnaw==}
+    engines: {node: '>=12'}
+
   prelude-ls@1.2.1:
     resolution: {integrity: sha512-vkcDPrRZo1QZLbn5RLGPpg/WmIQ65qoWWhcGKf/b5eplkkarX0m9z8ppCat4mlOqUsWpyNuYgO3VRyrYHSzX5g==}
     engines: {node: '>= 0.8.0'}
@@ -3423,6 +4477,9 @@ packages:
   serve-static@2.2.1:
     resolution: {integrity: sha512-xRXBn0pPqQTVQiC8wyQrKs2MOlX24zQ0POGaj0kultvoOCstBQM5yvOhAVSUwOMjQtTvsPWoNCHfPGwaaQJhTw==}
     engines: {node: '>= 18'}
+
+  server-only@0.0.1:
+    resolution: {integrity: sha512-qepMx2JxAa5jjfzxG79yPPq+8BuFToHd1hm7kI+Z4zAq1ftQiP7HcxMhDDItrbtwVeLg/cY2JnKnrcFkmiswNA==}
 
   set-function-length@1.2.2:
     resolution: {integrity: sha512-pgRc4hJ4/sNjWCSS9AmnS40x3bNMDTknHgL5UaMBTMyJnU90EgWh1Rz+MC9eFu4BuN/UwZjKQuY/1v3rM7HMfg==}
@@ -7192,6 +8249,8 @@ snapshots:
       picocolors: 1.1.1
       source-map-js: 1.2.2
 
+  postgres@3.4.9: {}
+
   prelude-ls@1.2.1: {}
 
   prettier@3.6.2: {}
@@ -7366,6 +8425,8 @@ snapshots:
       send: 1.2.1
     transitivePeerDependencies:
       - supports-color
+
+  server-only@0.0.1: {}
 
   set-function-length@1.2.2:
     dependencies:
