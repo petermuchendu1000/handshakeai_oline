@@ -21,3 +21,14 @@
 - Q-26-11: six SLA clocks used by 13/10/25 missing from the Ops clock catalogue.
 - tenant_security_profiles: 03 says it holds project tiers/attestations; actually read from 13 and 23.
 - Better Stack free plan (10 monitors) fully used; 11th monitor = paid-upgrade trigger.
+
+## From 19 Practice Record & Levels (see its §11)
+- Q-7: 16 schedules a `referee_calibration` round after `record.level.changed`; 19 runs the calibration before the promotion decision. 16's `ProposeRefereeQualification` should accept a calibrated round within `quality.referee_calibration_valid_days` instead of scheduling another.
+- Q-13: 11 expects 19 to write credential facts as Record entries (and supersede on withdrawal); 19 renders credentials live from 11 (`profile.ListRecordCredentials`, new) and only snapshots them in signed PDF payloads. 16 lists 19 as consumer of `quality.referee.qualified` for a "record entry"; 19 adds no entry (the level entry is the fact).
+- Q-3: E-36 handle 3–30 chars vs 11's `^[a-z0-9-]{3,40}$`; 19 mirrors 11 so events never dead-letter; tighten in 11.
+- Q-8 / Q-26-11: new clock `SLA-PROMOTION` (`C18.promotion_decision_business_days`) needed in 26's clock definitions and the Ops catalogue.
+- Q-9: new sync queries needed: `staffing.GetPlacementSummary`, `staffing.CountDirectoryViews`, `quality.GetRecordReviewFacts`, `quality.GetLevelCriteriaFacts`, `work.ListCompletedTraining`, `vetting.GetQualificationResult` (12 has no events/queries tables yet; 19 assumes `vetting.qualification_result.issued` carries `qualification_result_id, practitioner_id, outcome, band_code, supersedes_result_id, decision_record_id`), `profile.ListRecordCredentials`, `iam.ListDeclaredConflicts` (also 18 Q-11).
+- Q-10: 23's page map cites `19 GetLevel` for the public M-08 ladder; the public query is `record.GetLevelLadder`. 17's request for "a current-level query" is `record.GetLevel`. New 19 events (marked *new* in 19 §5.3) and the command `RestoreRecordEntry` (named by 18) need adding to 03 §3.10. 19 also consumes `quality.challenge.submitted`, `quality.referee.qualified`, `staffing.placement.extended`, `staffing.panel_membership.admitted`, `standing.restriction.*`, `standing.remedy.retry_requested`, `profile.handle.claimed`, `profile.credential.*`, `pay.rate_method.published`, `labs.engagement.opened` (not in 03's consumes list).
+- Q-5: no blueprint page for a lab approving Record descriptions (C11, Q-2.3); proposed L-01 Action-needed row + L-04 panel; 13 must expose `client_name_disclosure` through `GetEngagementTerms`.
+- Q-6: signer time on reference letters needs a paid subject in 15/17 (C1).
+- Q-15: M-09 copy says verify codes are case-sensitive; `00` §3.3 says case-insensitive. Fix M-09 copy (23).
