@@ -891,3 +891,226 @@
 **States.** Thread removed: placeholder in the list "Removed under rule 3 (confidentiality) · see log" (not silent disappearance). Unanswered > 72h: amber tag. **Competitor patterns.** None of the four runs this openly (competitors use Discord/Discourse, `app_screens/alignerr/23b_discourse_project_forum_render.png`, and moderated subreddits [VE §2]); list layout borrows Labelbox newsroom's filter-left list (`labelbox.md §7`). **Differentiators.** C12, C4-style reasons for removals. **Mobile.** Filters in sheet; list rows compact. **Accessibility.** Proper list semantics; tags as text. **Instrumentation.** Staff reply time; removal rate; thread topics trend (product input). **Open questions.** NDA leakage risk in public threads (moderation rule 3 workload); whether threads are publicly indexable.
 
 ---
+## M-18 Referral invite landing
+
+| | |
+|---|---|
+| **Route** | `/invite/:code` |
+| **Audience** | Practitioners invited by a colleague |
+| **Priority** | v1 |
+| **Mood** | Paper |
+| **Entry points** | A referral link shared by a practitioner (E-44) by email or message |
+| **Exits** | M-05 (if the invite is for a specific brief) or M-03 (field) → E-01 with `ref` attribution; S-20 referral terms |
+| **Primary action** | "Accept invite" (→ the brief's Apply or the field's Join) |
+
+**Goal.** Turn a warm personal invitation into an application with trust intact: who invited you, for what, the terms of the brief or panel, and the referral terms stated plainly (including what the referrer receives).
+
+**Layout.**
+1. **Minimal header** (wordmark + Sign in; no audience switch, to keep focus).
+2. **Invitation card (centred, 680px).** "[Referrer first name + last initial], [level], [field], invited you to [brief title / the Medicine panel]." Referrer's note if they wrote one (quoted, with "written by [name]"). Then the brief's **Terms chip row** and rate (or the panel status card).
+3. **Primary "Accept invite"** + secondary "Look around first" → M-02.
+4. **"About this invitation" disclosure** (always visible, not collapsed): "If you're admitted and complete your first paid engagement, [referrer] receives [bonus terms]. Your pay is not affected. You can apply without this link." (labelled bonus terms, `handshake_ai.md §6`; contrast Mercor's 20%-until-cap hidden in FAQ, `mercor_core_2.md §F`). Link to S-20.
+5. **Trust-objection FAQ (5)**, tuned to cold referrals (pattern `handshake_ai.md §6`): Is my information safe? How long until I hear back? Do I have to pay anything? Will the referrer see my application? (No, only whether you were admitted, if you agree.) Is every step paid?
+6. **Mini version of M-02 blocks 3 and 7** (Standing timeline, step rail summary), then footer.
+
+**Components and states.** Valid code; expired code ("This invitation has expired. You can still apply"); code for a closed brief ("This brief closed. [Referrer] invited you to the [field] panel; here's what's open"); invalid code (generic landing, no error drama); self-referral detected after sign-in (handled in app). Referrer anonymity option: referrer can choose "a colleague in [field]" instead of their name.
+**Competitor patterns.** Handshake referral variant with "Accept invite" and trust FAQs (`handshake_ai.md §6`, best 8), upgraded with the referrer's identity and the bonus terms as they recommend; Mercor referrals' mini UI mocks are not used here (that's E-44's job).
+**Deliberately different:** referral money is never the headline; the invitee is told what the referrer gets (no hidden incentives).
+**Differentiators.** C1 (steps paid), C8 (person decides), C19 (agreement link), honest incentive disclosure (FTC endorsement rules, [PB §10.2]).
+**Mobile.** Invitation card full width, sticky "Accept invite". **Accessibility.** Referrer note in a `blockquote` with attribution. **Instrumentation.** Invite open → accept → E-01 completion by referrer; expired/closed code rates; FAQ opens. **Open questions.** Should the bonus amount be shown to the invitee (proposal: yes, exact amount); referral programme cap.
+
+---
+
+## M-19 Panel waitlist / notify me
+
+| | |
+|---|---|
+| **Route** | `/panels/:field/notify` |
+| **Audience** | Practitioners whose field, country or availability has no open briefs |
+| **Priority** | MVP |
+| **Mood** | Paper |
+| **Entry points** | Empty states on M-03/M-04; M-13 not-yet countries; M-02 closing band; M-05 closed brief |
+| **Exits** | Confirmation → email double opt-in; M-03 field page; M-07/M-10 to read while waiting |
+| **Primary action** | "Notify me" |
+
+**Goal.** Capture demand honestly: publish the expected wait (forecast) and how we decide when a panel opens (C7), take the minimum data, and never imply that joining the list means admission.
+
+**Layout (single column, 680px).**
+1. **Header.**
+2. **Status card first.** "[Field] panel: not admitting new practitioners right now." Forecast: "Expected next intake: week of DD Mon (forecast, updated weekly)" or "No forecast yet". LG-WAIT and LG-OFFERED for the field. One sentence on why: "We only admit as many practitioners as forecast work supports" (E14, gated: C7).
+3. **Form (minimal).** Email · Field (prefilled, with sub-specialty multi-select) · Country (prefilled from M-13) · "How many hours a week could you offer?" (optional select) · consent checkbox (unticked) for "email me when a brief in my field opens" and a separate unticked one for "occasional updates about [Company]" (informational vs promotional kept separate, `app_screens/handshake/02_…` precedent). "Notify me".
+4. **What happens next** (3 rows): you'll get one email when briefs open in your field and country; we'll never tell you a panel is open when it isn't; you can leave the list with one click.
+5. **While you wait**: links to M-07, M-10, M-12 ("Read the full agreement now; it saves time later").
+6. **Footer.**
+
+**States.** Submit success (inline: "You're on the [field] list. Check your inbox to confirm."); already on the list ("You're already on this list. Change your preferences →"); invalid email; rate-limited; field not recognised (free-text field accepted and routed to supply ops as demand signal). **Competitor patterns.** Mercor's honest talent-pool copy (`mercor_work.md §2` pattern 6); Handshake's FAQ "applied a while ago and haven't been staffed" candour (`handshake_ai.md §5`). **Deliberately different:** a published forecast instead of open-ended pools that admit thousands with no work ([VE §7.1] "We don't onboard more people than we have work for"). **Differentiators.** C7, C6 (LG-WAIT / LG-OFFERED), consent hygiene. **Mobile.** Single column natively; status card stays first. **Accessibility.** Form labels, error summary at top on submit failure. **Instrumentation.** Sign-ups by field × country (feeds A-05 capacity planner); confirm rate; notification → apply conversion when a panel opens; unsubscribe rate. **Open questions.** How far ahead forecasts are credible (proposal: show only ≤ 8 weeks out).
+
+---
+
+## M-20 Open Ledger (public report)
+
+| | |
+|---|---|
+| **Route** | `/ledger` (archive: `/ledger/2027-q1`; interim MVP page at the same route: "What we will publish and when") |
+| **Audience** | Practitioners, journalists, lab diligence, sceptics |
+| **Priority** | v1 (first quarterly); interim MVP version |
+| **Mood** | **Dark "lab"** (design reference: Handshake research dark theme, `handshake_other.md §12`) |
+| **Entry points** | Header "Ledger"; footer Ledger strip; every Ledger figure's "Method" link; M-07; M-10; press |
+| **Exits** | M-21 metric detail; CSV download; method PDF; previous quarters; M-23 press |
+| **Primary action** | "Download the data (CSV)" (secondary: "Read the method") |
+
+**Goal.** Publish, quarterly, the numbers the industry keeps private (C6), each with definition, method, n, as-of date and audit status, in a format a journalist can cite from the page alone (P3) and a sceptic can download.
+
+**Layout (desktop).**
+1. **Header** (dark).
+2. **Report masthead.** Eyebrow "The Open Ledger · Q1 2027 · Published DD Mon 2027". H1 direction M1 "We publish the numbers this industry doesn't." Lede in two sentences on what's in it and what isn't yet. **Audit status chip**: "Unaudited (audit begins year two)" or "Audited by [firm]" (gated: C6). Buttons: Download CSV · Method (PDF) · Previous quarters.
+3. **"Read this first" box**: three bullets on how to read it (definitions are fixed; we don't drop a metric because it's unflattering; changes to a definition are versioned).
+4. **Headline grid (4×3 Ledger figures, large).** Grouped into four rows with eyebrows:
+   - **Work**: LG-ACTIVE · LG-OFFERED · LG-HRS-MED
+   - **Pay**: LG-PAY-MED (with IQR) · LG-ONTIME · LG-QUAL-PAID
+   - **Fair endings**: LG-NOTICE · LG-REMOVALS · LG-APPEALS (requested / decided in SLA / reversed)
+   - **Quality**: LG-IAA (vs expert ceiling) · LG-GOLD · LG-REF-REV
+   Each tile: value, unit, change vs last quarter (arrow + delta, neutral colour, never green/red judgement on volume metrics), sparkline (last 4 quarters), n, "Definition" disclosure, "Detail →" M-21.
+5. **"Where we fell short" section (mandatory, never empty in spirit).** Short written notes on any metric that missed its target, why, and what changes (e.g. "On-time payment was 97.2%. Two pay runs in February were a day late; we paid late compensation to 412 practitioners (LG-LATE-COMP)."). Candour pattern [PB §8.4] "If we got it wrong, we'll say so publicly."
+6. **Breakdowns.** Tabs: By field · By country group · By level · By engagement length. Each tab: a sortable table plus a small-multiples chart (native, themed for dark, with in-segment labels and a source line "n = …, period …", pattern `handshake_other.md §9` Class of 2026 native charts and best 7).
+7. **Method summary**: data sources, inclusion rules (e.g. active = paid in last 30 days), what counts as "required time", suppression rule (cells with n < 30 suppressed and marked), how κ is computed and the expert-ceiling reference, audit plan.
+8. **Commitments status table**: C1–C22 with status (Live since / Launching / Not yet scheduled), owner function, and the metric that proves each (the public face of A-27).
+9. **Previous quarters** list (date-left list layout, `handshake_other.md §8` adopt).
+10. **Press box**: "Using these numbers? Cite as: [Company], Open Ledger Q1 2027, [URL], accessed [date]." with a copy button (cite-this pattern, `handshake_other.md §2`; `labelbox.md §10`).
+11. **Footer.**
+
+**Interim MVP version ("What we will publish and when").** Same masthead with "First edition: [date]". The headline grid shows the **metric names and definitions only** (no values), each tile with "Publishing [date]". Sections 7 and 8 are live (method draft and commitments status). Section 5 becomes "How we'll report shortfalls". The CSV button is replaced by "Get the first edition by email".
+
+**Components and states.** Figure tiles: live, suppressed (n < 30 "Suppressed: fewer than 30 cases"), not applicable, restated (asterisk with a restatement note and link to the change log). Tables: sortable, keyboard accessible, CSV per table. Charts: SSR SVG with data table toggle. Quarter selector: current and archive. Error: if the data service fails, the static published snapshot renders (the report is a versioned, immutable build per quarter).
+
+**Competitor patterns combined.** Handshake research dark theme, native charts with sample sizes, data-feature "jump to" rail (`handshake_other.md §9, §10, §12`; best 5, 7). Mercor research stat strip and "as-of" lesson (`mercor_core_2.md §D` avoid: charts without timestamps). Labelbox About fact strip (`labelbox.md §4`).
+**Deliberately different:** nobody publishes these figures [PB PP10, PP11]; we include shortfalls and a commitment status table; numbers are immutable per quarter with restatements tracked.
+
+**Differentiators surfaced.** C6 primarily; proof for C1, C2, C4, C5, C7, C10, C13, C16, C17 via metrics; commitment status for all.
+
+**Mobile.** Masthead stacked; headline grid becomes one column per group with tiles 2-up; breakdown tables become field cards with a "Show table" toggle (horizontal scroll within the table container only, with a visible scroll cue; no page-level horizontal scroll). Sticky "Download CSV" not used; instead a sticky section jump bar (Work · Pay · Endings · Quality).
+
+**Accessibility.** Dark theme contrast checked (ink-900 dark on paper-dark ≥ 12:1; all chart text ≥ 4.5:1); charts have tables; deltas described in words ("down 1.2 points from Q4"); no colour-only encoding.
+
+**Instrumentation.** CSV downloads; definition opens per metric; time on "Where we fell short"; citation copy events; inbound referrers (press pickup); archive views.
+
+**Open questions.** Audit partner and year-two scope; whether to publish per-client project agreement (only aggregated, unless the client consents); embargo process for an exclusive (playbook §8.2 suggests one outlet first).
+
+---
+
+## M-21 Ledger figure detail (template)
+
+| | |
+|---|---|
+| **Route** | `/ledger/:metric` (e.g. `/ledger/realised-pay`) |
+| **Audience** | Press, lab diligence, sceptical practitioners |
+| **Priority** | v1 |
+| **Mood** | Dark "lab" |
+| **Entry points** | Every Ledger figure's "Method" / "Detail" link sitewide; M-20 tiles |
+| **Exits** | M-20; related metrics; CSV for this metric |
+| **Primary action** | "Download this metric (CSV)" |
+
+**Goal.** One metric, fully explained: definition, history, method, breakdowns, caveats, and change log, so any number on the site can be traced to its source in one click.
+
+**Layout.**
+1. **Header**; breadcrumb Ledger › Realised pay.
+2. **Metric masthead.** Name, one-sentence definition (bold), current value with as-of, n, audit status. "Which commitment this proves: C6, C1".
+3. **History chart.** Quarterly line (or bars for counts) with the target line where a target exists (e.g. 100% for LG-QUAL-PAID), annotations for definition changes, hover/focus tooltips with exact values. Native SVG, themed.
+4. **Definition card (full).** Numerator, denominator, inclusion/exclusion rules, data source system, refresh cadence, suppression rule.
+5. **Breakdowns** (by field, country group, level) as tables with n.
+6. **"Where this number appears on the site"**: list of pages using it (enforces one source of truth; contrast metric drift across competitors, `mercor_core_2.md` worst 1).
+7. **Caveats and known issues.**
+8. **Change log** (definition versions).
+9. **Related metrics** and footer.
+
+**States.** Metric not yet published (definition and planned first date only); metric suppressed this quarter; metric retired (reason, last value, successor). **Competitor patterns.** Mercor leaderboard detail template's metric label footer and stat strip (`mercor_content.md §3`), minus truncated axes (we always start counts at zero and mark axis breaks; `mercor_content.md` worst 4). Handshake research article TL;DR + figure captions (`handshake_other.md §13`). **Differentiators.** C6 traceability. **Mobile.** Chart full width with data table toggle; definition card first after masthead. **Accessibility.** Chart table alternative; axis labels ≥ 12px. **Instrumentation.** Arrivals by source page (which on-site numbers prompt checking); CSV downloads. **Open questions.** Whether to expose metric APIs publicly (JSON endpoint) for journalists; proposal: v2.
+
+---
+
+## M-22 Guides for practitioners (index + article)
+
+| | |
+|---|---|
+| **Route** | `/guides`, `/guides/:slug` |
+| **Audience** | Practitioners (new and current) learning how standards, reviews and challenges work; search traffic |
+| **Priority** | v1 |
+| **Mood** | Paper, docs-like reading layout |
+| **Entry points** | Search ("how RLHF preference ranking works", "how to write a rubric"); M-16 answers; E-52 in-app help; M-06 |
+| **Exits** | Live brief chips inside articles → M-05; related guides; M-03 |
+| **Primary action** | In-article: "Briefs that use this skill" chips → Apply |
+
+**Goal.** Teach the craft (how a standard is applied, how a Referee reviews, how to challenge a review, how calibration rounds work) in practitioner language, and bridge each guide to open briefs that use that skill.
+
+**Index layout.** H1 "Guides" + search; category tabs (Getting started · Standards and verdicts · Reviews and challenges · Pay and admin · Your record); featured guide + grid of guide cards (title, 2-line summary, read time, "Updated DD Mon", author with field). No sales CTA on the index.
+
+**Article layout.**
+1. Breadcrumb; H1; byline (author name, field, level; reviewer name) + "Updated DD Mon"; read time.
+2. **Key takeaways / Contents tab switcher** at the top (pattern `mercor_content.md §10`, best 4).
+3. Two-column: sticky TOC with scroll-spy (left, desktop) and article column (68–75ch, 18/1.65).
+4. Body furniture: worked examples in a **real-screen frame** (e.g. a W-03 rubric grading row), "Good verdict / weak verdict" pairs with the reason (avoid identical example pairs, `mercor_core_1.md §6` issues), callouts for the one-line takeaway, question-form H2s mirrored in an FAQ block (snippet-friendly).
+5. **"Briefs that use this skill"** live chips (title, rate, terms chip) inside and at the end of the article (content-to-brief bridge, `mercor_content.md` best 5).
+6. Related guides; closing card "Join a panel".
+
+**States.** Outdated guide (> 12 months): banner "Reviewed DD Mon YYYY; some steps may have changed"; retired guide 301 to successor. No live briefs for the skill: chips replaced by "Get notified".
+**Competitor patterns.** Mercor docs article furniture (comparison tables, bold-lead bullets, info callouts, `mercor_core_1.md §6`) and resource article template (`mercor_content.md §10`), plus Handshake mission detail's requirements/learn/build split for practical guides (`handshake_other.md §6`). **Deliberately different:** named, dated, reviewed authors (Mercor guides are anonymous and undated); sticky TOC (not dead sidebars); expert-first CTA (Mercor's content layer pushes sales CTAs, `mercor_content.md` worst 1). **Differentiators.** C10 (how challenges work), C3 (standards versioning), C1 (calibration is paid). **Mobile.** TOC as a "Contents" sheet; takeaways open by default; chips horizontal-wrap. **Accessibility.** Code and tables as text, never images (`mercor_content.md` worst 10). **Instrumentation.** Search entries; scroll depth; chip clicks to briefs. **Open questions.** Paid authorship rates for practitioner-written guides.
+
+---
+
+## M-23 Press / newsroom
+
+| | |
+|---|---|
+| **Route** | `/press` |
+| **Audience** | Journalists, analysts, podcast producers |
+| **Priority** | v1 |
+| **Mood** | Paper |
+| **Entry points** | Footer; M-20 press box; M-14 "talk to them yourself"; search for the company name + press |
+| **Exits** | Press email; Open Door request form (inline); fact sheet download; M-20; brand assets (S-23, v2) |
+| **Primary action** | "Email the press desk" (secondary: "Request to talk to practitioners without us in the room") |
+
+**Goal.** Give a reporter, in the first screen, a human contact, the current fact sheet (from the Ledger), our stance on the questions they will ask (classification, AI screening, monitoring, which labs), and a route to talk to practitioners unsupervised (C21).
+
+**Layout.**
+1. **Header.**
+2. **Hero.** H1 "Press". First line: press email and phone with response window ("We answer press within one business day"). Pattern: press contact first (`handshake_other.md §11`, best 10).
+3. **Fact sheet card (Ledger-fed).** Founded, HQ, ownership summary (C16, link M-24), LG-ACTIVE, LG-PAY-MED, LG-ONTIME, LG-NOTICE, fields served, countries; "as of"; Download PDF (generated from the same data; no hand-typed numbers; contrast `handshake_other.md §11` 18M vs 25M on one page).
+4. **"Our positions" (honest answers).** Short Q&A cards adapted from [PB §8.4]: Are your practitioners employees? (C20 stance only once counsel approves) · Do you use AI interviewers? (C8) · Do you monitor screens? (C9) · Which labs do you work for? (C13) · Does this work replace lost jobs? (S2). Each links to the governing page.
+5. **Open Door for press (C21).** Explanation (opt-in practitioners, no staff present, no quote review) + inline request form: name, outlet, beat, topic, field of practitioner wanted, deadline. Submission SLA.
+6. **Announcements** (reverse chronological, true date order; contrast `mercor_core_2.md §C`): date, headline, 1-line dek. Includes incidents and corrections, framed with context (Mercor surfaced a security post unframed, `mercor_core_2.md §C` issue 4; we frame incidents with what happened, impact and remediation).
+7. **Coverage** (once earned): outlet + headline + date (headline-led press cards, `mercor_core_1.md §1` adopt).
+8. **Boilerplate (two-column)**: bold one-line thesis + factual paragraph, copy button (pattern `mercor_core_2.md §C`, adopt).
+9. **Media assets**: logo files and leadership headshots (S-23 later).
+10. **Footer.**
+
+**States.** No coverage yet: section hidden (not "As seen in" placeholders). Open Door form: success with reference number and expected reply date. **Competitor patterns.** Handshake newsroom structure (`handshake_other.md §11`); Mercor 2-col boilerplate (`mercor_core_2.md §C`); Labelbox source-logo cards (`labelbox.md §7`). **Differentiators.** C21, C6 fact sheet, C13, C20, honesty lines S1–S2, M2. **Mobile.** Contact block sticky at top of page on first screen; Q&A cards accordion. **Accessibility.** Fact sheet as a `<dl>`; PDF tagged. **Instrumentation.** Open Door requests; fact-sheet downloads; boilerplate copy events. **Open questions.** Who staffs the press desk SLA; whether practitioners are compensated for press interviews (proposal: yes, at their rate, disclosed).
+
+---
+
+## M-24 About / independence
+
+| | |
+|---|---|
+| **Route** | `/about` |
+| **Audience** | Practitioners and labs doing diligence; press; candidates |
+| **Priority** | MVP |
+| **Mood** | Paper (lab-side visitors are offered "Independence detail for labs" → M-31) |
+| **Entry points** | Footer; M-01; M-23 fact sheet; M-31 |
+| **Exits** | M-31 (lab detail); S-22 careers; M-20; M-07 |
+| **Primary action** | Audience-dependent CTA in the closing band ("Join a panel" / "Scope a project"); no hero CTA |
+
+**Goal.** Say who we are, who owns us (C16), who leads us, where we are, and what we believe, with a signed letter that makes the commitments personal and accountable.
+
+**Layout.**
+1. **Header.**
+2. **Hero.** Eyebrow "About". H1 direction: the core idea [PB §1.2] in one sentence. Lede: one sentence on independence.
+3. **Fact strip (5-up, hairlines)**: Founded · HQ and offices · Ownership ("Founder and investor owned. No AI lab or hyperscaler holds equity", gated: C16) · LG-ACTIVE · Commitments live (count of C# marked live, linking to M-20 status table). Pattern: Labelbox About 5-up fact strip (`labelbox.md §4`, best 8).
+4. **Ownership summary (the independence block)**: a simplified cap-table chart (founders, employees' option pool, named investors by category with percentage bands), governance facts (board composition, no lab board seats, no exclusivity agreements), "Last updated after the [Series] round on DD Mon". Link → M-31.
+5. **CEO letter card**: signed letter (with signature), 6 short paragraphs: why the human layer matters, what we promise practitioners, what we promise labs, what we publish, and the honesty clause ("We won't tell you this work replaces lost jobs", S2 followed by P6 per [PB §7.4]). Pattern: Handshake CEO letter card with signature (`handshake_other.md §1`, best 9).
+6. **Leadership grid**: portraits in the duotone treatment, name, role, one line of prior practice; board below (compact list on mobile; contrast the 10-screen board grid in `handshake_other.md §1`).
+7. **What we believe** (3–4 principles mapped to pillars, each linking to its proof page).
+8. **Offices** (text list with addresses; no stock skyline photos).
+9. **Closing band (two CTAs by audience)** + careers link with the practitioner-deflection note ("Looking for paid expert work? That's not a staff job. Open briefs →"; pattern `mercor_core_1.md §3`, best 10).
+
+**States.** Pre-live C16: ownership block shows the facts that are true now (e.g. "No lab holds equity") without the governance claims not yet in place. Leadership portrait missing: initials in serif on `surface-sunk`, not an empty gradient square (`handshake_other.md §1` issue). **Competitor patterns.** Labelbox About fact strip and chapters (`labelbox.md §4`); Handshake CEO letter and leadership grid (`handshake_other.md §1`); Mercor Mission awards table *not* used (no awards). **Deliberately different:** ownership is the headline fact (Pillar 5), not valuation or growth ([PB §4.3] never lead with valuation). **Differentiators.** C16, C6 counts, commitments status. **Mobile.** Fact strip 2-up wrapped; cap-table chart becomes a stacked bar with a table; board as a list. **Accessibility.** Signature image has the signer's name as text; chart with table. **Instrumentation.** Ownership block views from lab visitors; M-31 click-through; careers deflection clicks. **Open questions.** Granularity of cap-table disclosure (bands vs exact); whether to name investors before close of round.
+
+---

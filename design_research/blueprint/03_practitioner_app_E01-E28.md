@@ -1008,3 +1008,410 @@ Lexicon note: in the UI these are **paid qualifications**, never "assessments", 
 **Open questions.** Do we publish forecast accuracy publicly? Showing a forecast we miss repeatedly will hurt trust, so the confidence note must be honest; Ops to define the minimum data needed before a forecast is shown.
 
 ---
+## Part E. Onboarding to an engagement (E-20 to E-22)
+
+### E-20 · Engagement onboarding wizard
+
+| Field | Value |
+|---|---|
+| Route | `/engagements/:id/onboarding` |
+| Audience | Practitioner who accepted an offer |
+| Priority | MVP |
+| Entry points | E-18 all signed; Home Action needed "Finish onboarding: 3 steps left"; S-26 email |
+| Exits | Ready → E-23 Engagement overview → first brief (W-01). Each step → its page (E-18, E-06/E-08 if not reused, E-21, E-22/calibration run, E-33 pay setup) |
+
+**Goal.** Get from "accepted" to "ready for the first paid brief" in one wizard, with the minimum of steps before work, every training and calibration minute paid, and tax and payout setup deferred until they're needed.
+**Primary action.** The next step's button ("Start standards training · about 25 min · paid").
+
+**Layout.** Step rail wizard (§0.2), status mode, with two named groups (BP1 §1.4 mitigation of Mercor's 12-step load):
+- **Before your first paid brief**
+  1. Documents (✓ from E-18; signed copies downloadable).
+  2. Verification: shown only if not already done; otherwise "Reused from 10 Oct ✓".
+  3. Standards training (E-21): `Paid · $95/h · about 25 min`.
+  4. Calibration round (paid briefs against reference verdicts, then E-22 results): `Paid · $95/h · about 30 min`.
+  5. Ready: a summary card.
+- **Before your first payout** (can be done any time before the first payout cutoff; the wizard says when that is)
+  6. Pay setup (E-33): country → rail → tax form, `Unpaid · about 5 min`. Its deadline: "Needed by Fri 17 Oct to be paid on Tue 21 Oct. Your pay is held safely until then; nothing is lost" (C5).
+- **Rail header**: engagement name, the Terms chip row, "3 of 6 steps · about 55 min left · 55 min of it paid".
+- **Centre card**: the current step's content, or for status steps, a summary with the action. The Ready step shows: start date, first brief availability ("12 briefs ready now"), standards version, contacts, Work log policy, and "Open your first brief".
+- **No third-party tool installs.** There is no SSO provisioning, desktop time tracker, or per-project chat workspace step (contrast `mercor/48`–`52`, `mercor/65`). If a client genuinely requires an external tool, it appears as one disclosed step with its reason, the vendor and what it can see, and it was disclosed on the listing (C9).
+
+**Components and states.** Step not started / in progress / done / reused / locked (with the reason: "Unlocks after standards training") · deadline approaching for pay setup (`notice`) · calibration needs another round ("Your calibration didn't meet the threshold on 2 of 10 briefs. One more paid round, or ask a Referee for a 15-min walk-through", never removal at this stage without the C4 flow) · engagement start postponed by the client (banner: new date, reason, and "Your training time is paid regardless") · engagement cancelled before start (E-40-style notice; paid steps are paid; wind-down per C2 if the offer had a start date within the notice window).
+
+**Patterns combined, and what we do differently.** Mercor's 12-step contract onboarding with accordion groups (Documentation, Verification, Onboarding, Payment Setup, Review & accept) and a % bar (`mercor/31`); Handshake's "You're on the way" card with time per row and padlocks (`handshake/06`, `handshake/26`, `handshake/28`) and embedded tax (`handshake/27`); Alignerr's onboarding checklist (`alignerr/14`, `alignerr/17`). Differently: split into "before first brief" and "before payout"; verification reused; paid labels on training and calibration (C1); no tool sprawl ([VE §4] onboarding friction; `alignerr/25` Hubstaff failure; `mercor/_manifest.md` pain point "3–5 third-party accounts"); no earning-progress art (`handshake/06`).
+
+**Differentiators surfaced.** C1 (paid training and calibration), C5 (pay held until payout setup; nothing lost), C9 (no tracker install), C3 (standards version locked and shown).
+
+**Mobile.** Progress header + current step card (§0.2 mobile). Training and calibration are desktop-recommended with the "start on phone, continue on computer" note.
+
+**Accessibility.** As §0.2. Locked steps state the unlocking condition in text.
+
+**Data and metrics.** Events: `onb_view`, `onb_step_start{step}`, `onb_step_complete{step,minutes}`, `onb_reused{step}`, `onb_ready`, `onb_payout_deadline_shown`. KPIs: accept → ready time (target: same day); step drop-off; paid onboarding minutes per practitioner (C1 Ledger); share ready before start date.
+
+**Open questions.** Is calibration always required, or only for engagements with a reference set? Should pay setup be allowed *before* acceptance (from the profile), to shorten time to first payout?
+
+---
+
+### E-21 · Standards training module
+
+| Field | Value |
+|---|---|
+| Route | `/engagements/:id/training/:module` |
+| Audience | Practitioner |
+| Priority | MVP |
+| Entry points | E-20 step 3; E-24 (new standard version with a required refresher); E-25 notice "Refresher training for Standard v2.2" |
+| Exits | Complete → E-20 (step ✓). Pause → E-20 (resume point saved) |
+
+**Goal.** Teach the engagement's standard (how verdicts are judged) efficiently, check understanding without humiliation, and pay for the time.
+**Primary action.** "Continue" (to the next lesson); final "Finish training".
+
+**Layout.** Focus-mode reading layout: no rail; a slim top bar with "Standards training · Clinical reasoning evaluation · Paid · Work log: 12 min" and "Save and exit".
+- **Left (3 col)**: lesson list with durations and checkmarks ("1 What this engagement measures · 4 min ✓", "2 The standard's criteria · 8 min", "3 Worked examples · 8 min", "4 Knowledge check · 5 min"). Pattern from `mercor/74` (lessons with durations and checks).
+- **Centre (6 col, 68–75ch measure, Source Serif 4 at 17/1.65)**: lesson content. Worked examples show a brief, a model answer, the reference verdict and the clause that decides it, side by side (the same Evidence-card grammar the practitioner will see on E-27, so training and review look the same).
+- **Right (3 col)**: "Standard v2.1" quick reference with search (the same panel as in the workspace W-01 right panel).
+- **Knowledge check** (lesson 4): 4–6 questions applying the standard to short cases. Feedback after each answer explains the clause. Retries are unlimited and not scored against the practitioner; the check is a learning device. Copy: "This check helps you, it isn't graded."
+
+**Components and states.** In progress (resume point) · completed (date, minutes, paid) · new version available (a "What changed" lesson inserted at the top, generated from the E-24 diff) · video lessons (with transcripts and captions; optional) · offline (lesson text cached).
+
+**Patterns combined, and what we do differently.** Mercor Learn course page with lessons, durations and knowledge checks (`mercor/74`); Alignerr's onboarding course grid (`alignerr/29`) and in-editor instructions drawer (`alignerr/32`); Mercor's "Rubric Bootcamp" work-trial step (`mercor/61`). Differently: training is engagement-specific and paid (C1), with no enrolment counts, no "Free" badge, no certificates for watching (credentials come from verified work on the Practice Record), no cube artwork (`alignerr/29`); the check is formative.
+
+**Differentiators surfaced.** C1 (paid), C3 Rule Lock (the version taught is the version you'll be judged on).
+
+**Mobile.** Full-width reading with the lesson list as a top dropdown and the standard reference in a bottom sheet.
+
+**Accessibility.** Reading measure and size per BP1; lesson videos with captions and transcripts; knowledge-check feedback announced; no time limits.
+
+**Data and metrics.** Events: `training_lesson_start/complete{n,minutes}`, `kc_answer{correct}`, `standard_ref_search`. KPIs: time per lesson vs estimate; knowledge-check first-try accuracy per question (flags unclear standard clauses for Standards Authors); later calibration performance by training completion.
+
+**Open questions.** Who authors training: Standards Authors (E-46, v2) or Ops for MVP? Are refreshers for minor standard changes always paid (C1 says yes if required)?
+
+---
+
+### E-22 · Calibration round results
+
+| Field | Value |
+|---|---|
+| Route | `/engagements/:id/calibration` |
+| Audience | Practitioner |
+| Priority | v1 (at MVP, calibration results appear as a summary line in E-20) |
+| Entry points | E-20 step 4 after the calibration briefs are submitted; notification "Your calibration results are ready"; E-23 overview (history) |
+| Exits | Ready → E-20 Ready step. Another round → calibration briefs (W-01). Disagree with a reference verdict → challenge (E-28 component scoped to calibration) |
+
+**Goal.** Show the practitioner how their verdicts compared with the reference verdicts on the calibration set, with the explanation for each difference, so they align on the standard before paid production work, and can contest a reference verdict they believe is wrong.
+**Primary action.** "Continue to your first brief" (if calibrated) or "Start another round (paid)".
+
+**Layout.** App shell, 12 columns.
+1. **Summary** (top, 8 col): "You matched the reference verdict on 8 of 10 briefs. Threshold for this engagement: 7 of 10." Agreement as a simple 10-dot row (matched ●, differed ○). Plus a Ledger-style note "Median first-round agreement on this engagement: 7.5 of 10 (n = 46)", which normalises differences without hiding them.
+2. **Brief-by-brief table** (each row expands): brief title · your verdict · reference verdict · match/differ · the deciding clause. Expanded row: the **compare view**: your verdict and reasoning on the left, the reference verdict and its explanation on the right, the clause highlighted, plus "Who set this reference: Standards Author, Internal Medicine (role)".
+3. **Disagree?** on each differing row: "I think the reference verdict is wrong" → a short written response; a Standards Author reviews it. If upheld, the reference set is corrected and the practitioner's result recalculated. (Practitioners correcting a reference set is a quality feature labs value [VL §1 differentiator 4].)
+4. **Right rail (4 col)**: time logged and pay ("Calibration: 34 min, $53.83, on the 21 Oct payout"), the standard version, and the next step.
+
+**Components and states.** Calibrated · below threshold (another paid round offered, plus an optional 15-minute walkthrough with a Referee; the copy is about alignment, not failure) · pending reference review (a disputed item excluded from the score until resolved) · reference corrected (a banner: "Thanks: brief 6's reference verdict was corrected after your note. Your result is now 9 of 10").
+
+**Patterns combined, and what we do differently.** Mercor's QA score vs target with distribution (`mercor/66`) and Labelbox's "My performance" with Rework % and Approval % (`alignerr/30`); Labelbox's side-by-side compare panes (`alignerr/37`). Differently: the compare is item-level with the explanation and clause; a reference verdict can be contested; calibration is paid; and calibration is a learning step, not a hidden screen.
+
+**Differentiators surfaced.** C10 (challengeable, qualified reviewers), C1 (paid), C3 (standard version shown), P2 (every verdict with evidence).
+
+**Mobile.** The summary dots and table become stacked cards; the compare view stacks "Your verdict" above "Reference verdict" with a toggle to flip between them.
+
+**Accessibility.** Dots have a text equivalent; compare panes are labelled regions; match/differ is text plus glyph.
+
+**Data and metrics.** Events: `calib_view`, `calib_row_expand`, `calib_reference_dispute`, `calib_reround_start`, `calib_walkthrough_book`. KPIs: first-round agreement distribution; reference dispute rate and uphold rate (a quality signal for the reference set); rounds to calibrate.
+
+**Open questions.** Is calibration result visible to the client in any form? Recommendation: aggregate only (L-10 pilot), never per practitioner by name.
+
+---
+
+## Part F. Engagement surfaces (E-23 to E-25)
+
+### E-23 · Engagement overview
+
+| Field | Value |
+|---|---|
+| Route | `/engagements/:id` |
+| Audience | Practitioner on the engagement |
+| Priority | MVP |
+| Entry points | Rail Engagements (list → overview); Home engagement card "Overview"; notifications about the engagement; W-06 submission confirmation "Back to engagement" |
+| Exits | "Open briefs" → W-01; Standards → E-24; Notices → E-25; Work log → E-31; Pay statement → E-30; Reviews on this engagement → E-26 filtered; ending notice → E-40 |
+
+**Goal.** One page that holds everything true about this engagement: the work available, the terms, the standard in force, what's changed, who to contact, and how it's going.
+**Primary action.** "Open next brief" (with the count: "12 briefs ready").
+
+**Layout (desktop: 8 main + 4 sticky right rail; the Facts header full width).**
+- **Facts header** (BP1 §3.3): status ("Active since 1 Oct · expected to run until 15 Dec") · rate + Rate Lock · your hours this week vs expected · notice terms · client sector (C13) · your level on this engagement.
+- **Main column**:
+  1. **Brief queue**: a table of available brief types with counts, each with its rate basis and time estimate ("Pairwise preference · 8 ready · about 12 min each · $95/h"), and "Open next brief". Below: "In progress (1)" and "Returned for rework (1)" (with the Referee's note preview → E-27).
+  2. **Standard in force**: "Standard v2.1, in force since 1 Oct (locked)." Link to E-24. If a change is announced: a `notice` panel "Standard v2.2 takes effect 22 Oct (grace period until 29 Oct). Reason: client added a safety criterion. See what changes" → E-24 diff, with "Acknowledge" (an Action-needed item).
+  3. **Recent notices** (latest 3 from E-25, each with date and reason), "See all".
+  4. **How it's going**: your review record on this engagement (Referee agreement band, briefs reviewed, last review → E-26), and the Work log summary (hours this week and month, estimate vs actual per brief type; link to E-31).
+  5. **About the client and the work** (C13): sector, what the data is for in one paragraph (as contracts allow), and "Client name: shared when the contract allows" (or the name).
+- **Right rail (sticky)**:
+  1. **Terms** (the full Terms chip row expanded into a list with one-line definitions): Notice 14 days → what it means; Rate Lock; Rule Lock; Output-only Work log; Paid in full.
+  2. **Pay on this engagement**: earned this cycle, pending, next payout date (→ E-30).
+  3. **Contacts**: engagement lead and Referee lead (role, name if approved), "Message the engagement team" (a thread routed through support, E-53/E-54), the Open Floor space for this engagement at v2 (C12).
+  4. **Documents**: signed documents with download (from E-18).
+
+**Components and states.**
+- *Active, briefs available* (default).
+- *Active, no briefs this week*: queue replaced by the honest empty state "No briefs on this engagement this week. Your rate and terms are unchanged. Next batch expected 20 Oct (client batch schedule)". Notice: this is **not** an ending; if quiet time would make the engagement end, that must go through E-40.
+- *Paused by the client*: banner with the reason, expected resume date and what it means for pay ("Paused periods longer than N days count toward notice; see your terms").
+- *Ending*: `notice` banner across the top: "This engagement ends on 30 Oct. You have 14 days' notice; wind-down pay $X if briefs run out first" → E-40.
+- *Ended*: read-only archive: final statement, review record, documents, "Added to your Practice Record".
+- *Account review open*: restrictions stated precisely, if any apply to this engagement.
+
+**Patterns combined, and what we do differently.** Mercor's contract detail with onboarding document (length, hours, contact) and payout-cycle table (`mercor/64`); Labelbox's project overview with available work table, my performance, right rail with pay rate, instructions link with last-updated date, and issues (`alignerr/30`); Handshake's project page with onboarding links (`handshake/17`, `handshake/69`). Differently: the standard's version and lock status and the change notice with a reason and grace period are first-class (C3); terms are explained in the rail; client sector is stated (C13); earnings live in the same product (contrast `alignerr/30` "To view your exact earnings visit Alignerr"); contacts are named roles inside the product, not a per-project Slack (`mercor/65`).
+
+**Differentiators surfaced.** C2, C3 (Rate Lock and Rule Lock with the change process visible), C5, C9, C10, C13, C12 (v2).
+
+**Mobile.** Facts header becomes a 2-column grid; then the brief queue with a sticky "Open next brief"; Terms, Pay and Contacts become collapsible sections below (Terms expanded by default on the first visit).
+
+**Accessibility.** Tables with captions and header cells; the change-notice panel is a landmark with a heading so it's discoverable; the sticky rail doesn't trap focus.
+
+**Data and metrics.** Events: `eng_view`, `open_next_brief`, `standard_link`, `notice_ack`, `terms_rail_expand`, `contact_message`. KPIs: time from overview to first brief; acknowledgement rate and time for standard changes; messages to the engagement team per practitioner (signals unclear briefs).
+
+**Open questions.** Do practitioners on the same engagement see each other (count or names)? Recommendation: count only at MVP ("18 practitioners on this engagement"), names via Open Floor opt-in at v2.
+
+---
+
+### E-24 · Standards and guidelines viewer
+
+| Field | Value |
+|---|---|
+| Route | `/engagements/:id/standards` (deep links: `…/standards/v2.1#clause-2-3`; diff: `…/standards/compare/v2.1...v2.2`) |
+| Audience | Practitioner (read); Referees use the same viewer |
+| Priority | MVP |
+| Entry points | E-23; workspace standards panel "Open full standard"; E-27 clause citation; E-25 notice; E-21 training |
+| Exits | Back to engagement or workspace; acknowledge a change → E-25 record |
+
+**Goal.** Make the standard the practitioner is judged by readable, searchable, citable by clause and versioned, with every change shown as a diff with its reason, notice date and grace period.
+**Primary action.** When a change is pending: "I've read the changes" (acknowledge). Otherwise none (a reference page).
+
+**Layout.** A document layout (the help-centre/legal article kit, with TOC).
+- **Header**: standard name, **version selector** ("v2.1 · in force since 1 Oct (locked)" / "v2.2 · takes effect 22 Oct" / older versions), author role ("Standards Author, Internal Medicine, with the client's research team"), and a "Compare versions" button.
+- **Left (3 col)**: sticky TOC with clause numbers.
+- **Centre (6 col, 68–75ch, Source Serif 17/1.65)**: the standard text. Every clause has a stable number and a copy-link anchor. Worked examples are expandable panels with the brief, the verdict and the reasoning.
+- **Right (3 col)**: search within the standard; "Clauses cited in your reviews" (clauses most often cited in the practitioner's Referee reviews, linking to E-27 filtered); "Questions about this clause?" → engagement team thread.
+- **Diff view** (compare mode): inline additions and deletions per clause, with a change summary at the top: what changed, **why** (the reason written by the Standards Author), the **notice date**, the **effective date**, and the **grace period** (during which briefs are judged on either version, at the practitioner's choice or the older one by default). Each changed clause has a "Changed" marker in the TOC.
+
+**Components and states.** Current (locked) · change announced (banner + diff + acknowledge) · change in grace period (banner: "Both versions accepted until 29 Oct") · old version (read-only, "Superseded on 22 Oct") · emergency change (a client safety or legal requirement that can't wait the full notice: shown with an "Urgent change" tag, the specific reason, and "Briefs already submitted are judged on the version in force when you submitted them" (C3 still applies retroactively)).
+
+**Patterns combined, and what we do differently.** Labelbox's in-editor instructions drawer with last-updated date (`alignerr/32`, `alignerr/30`); Mercor's onboarding document style (`mercor/64`); handshake research article kit for TOC and readable layout (`handshake_other.md` best patterns, via BP1 §1.3). Differently: competitors keep guidelines in PDFs, Discord or Discourse threads (`alignerr/23b`) and change them without notice [VE §4 "moving quality bars"]. Ours are versioned, citable by clause, diffed, with reasons and grace periods (C3 Rule Lock).
+
+**Differentiators surfaced.** C3 Rule Lock (the whole page is its product form), C10 (clauses cited in reviews link back here).
+
+**Mobile.** TOC as a top "Jump to clause" sheet; diff view shows one clause at a time with "Before / After" tabs; acknowledge is a sticky bottom button when a change is pending.
+
+**Accessibility.** Headings per clause; diff uses `<ins>`/`<del>` with visually hidden "Added"/"Removed" labels (never colour alone); clause anchors announced on copy.
+
+**Data and metrics.** Events: `standard_view{version}`, `clause_anchor_open`, `standard_search{query}`, `diff_view`, `change_ack`. KPIs: acknowledgement before effective date; most-searched terms (signals unclear clauses); count of mid-engagement changes and of urgent changes (C3 Ledger metric: target zero unannounced).
+
+**Open questions.** Who approves an urgent change (A-09 release manager + Legal)? During the grace period, who chooses the version for a brief: practitioner, or a default with opt-in?
+
+---
+
+### E-25 · Engagement changelog and notices
+
+| Field | Value |
+|---|---|
+| Route | `/engagements/:id/notices` |
+| Audience | Practitioner on the engagement |
+| Priority | MVP |
+| Entry points | E-23 "See all" notices; notification and S-26 notice emails (every notice email links to its entry here); Home Action needed for unacknowledged changes |
+| Exits | A standards notice → E-24 diff; an ending notice → E-40; a rate notice → E-17-style comparison; acknowledgement → back |
+
+**Goal.** A single, permanent, dated record of every change to the engagement's rules, rates, timeline and staffing, each with its reason and the practitioner's options, so nothing changes silently and the practitioner can always prove what was agreed.
+**Primary action.** "Acknowledge" on unacknowledged notices (where acknowledgement is required).
+
+**Layout.** App shell, a single reading column (8 col) with a filter rail (4 col).
+- **Filter rail**: type (Standards · Rate · Hours and timeline · Ending · Staffing and contacts · Pauses), status (Needs acknowledgement / Acknowledged), date range. A "Download as PDF" action (a practitioner's evidence copy).
+- **Notice entries** (reverse chronological). Entry anatomy:
+  - date and type tag (colour by Standing semantic: `notice` for changes with effect, `review` for informational);
+  - title ("Standard v2.2 announced", "Expected end date extended to 15 Jan", "Weekly hours reduced from 20 to 15 from 3 Nov");
+  - **what changes**, **why** (specific reason, never "business needs" alone), **when** it takes effect and the notice period given, **what you can do** (accept, ask a question, decline the change and end with wind-down pay where the terms allow);
+  - author role;
+  - acknowledgement status and time.
+- **Rate entries** have a special rule displayed in the entry: "Rate Lock: rates on this engagement can't go down. This is an increase" (C3). A rate *decrease* cannot exist on this engagement; if Ops tries, A-08 blocks it and it must be a new engagement, labelled as paying less.
+- **Hours-reduction entries** state the wind-down consequence: "If your hours fall more than X% below the expected hours, the difference is treated under the notice terms" (pending Legal, see open questions).
+
+**Components and states.** Needs acknowledgement · acknowledged · disputed ("I don't agree with this change": opens a thread with the engagement team and, for terms changes, routes to the Standing centre) · superseded (an announced change withdrawn: shown with the withdrawal reason) · empty ("No changes since you joined on 1 Oct. The standard and rate are as you accepted them").
+
+**Patterns combined, and what we do differently.** No competitor has an engagement changelog. Closest are Mercor's onboarding document and status banners (`mercor/37`, `mercor/64`) and Alignerr's paused-project modal (`alignerr/30f`, "Contact your project admin"). We borrow the Labelbox issues list filtering (`alignerr/42`) for the filter rail. Differently: the whole page exists because changes elsewhere arrive by generic email or not at all [VE §4 "communication blackouts"], and pay cuts are re-offered as "more stable work" [VE §7.2].
+
+**Differentiators surfaced.** C3 Rate Lock and Rule Lock, C2 (ending and hours notices with wind-down), C13 (staffing and client changes), C6 (notice-period compliance is computed from these entries for the Ledger).
+
+**Mobile.** Entries as cards; the filter rail becomes a filter chip row with a sheet; acknowledge sticky within an expanded entry.
+
+**Accessibility.** Each entry an `<article>` with a heading and `<time>`; status in text; PDF export tagged.
+
+**Data and metrics.** Events: `notices_view`, `notice_open{type}`, `notice_ack{latency}`, `notice_dispute`, `notices_pdf`. KPIs: share of changes with full notice (Ledger: notice-period compliance), median acknowledgement latency, dispute rate per change type.
+
+**Open questions.** Is a reduction in available hours (not rate) a change requiring notice under C2/C3? Legal and Ops must define "expected hours" so wind-down pay is calculable. Recommendation: yes, above a published threshold.
+
+---
+## Part G. Review / QA, practitioner side (E-26 to E-28)
+
+These three pages are #5 in the BP1 §4 design order. They give birth to the **Evidence card** and the **Issue thread**, which later carry every decision page (E-14, E-41, A-03, A-22, L-13). They share components with W-05 (Referee review mode): the practitioner sees the same thread the Referee wrote, from the other side.
+
+### E-26 · Review record
+
+| Field | Value |
+|---|---|
+| Route | `/record/reviews` |
+| Audience | Practitioner |
+| Priority | MVP |
+| Entry points | Rail Record → Reviews; Home right-rail "Review record" snapshot; E-23 "How it's going"; notification "A Referee reviewed your brief" |
+| Exits | A review → E-27; a challenge in progress → E-28 status; Level progress → E-38 (v1) |
+
+**Goal.** Show the practitioner how their work has been judged, as a whole and item by item, against a stated target, with every item linked to its evidence, so the record reads as professional feedback, not a hidden score.
+**Primary action.** "Read new review" when there are unread reviews; otherwise none.
+
+**Layout.** App shell, 12 columns.
+1. **Header**: H1 "Review record". Deck: "Referees qualified in your field review a share of your briefs against the engagement's standard. Every review shows its evidence, and you can challenge any of them." Engagement filter (All / per engagement) and period (30 days / 90 days / all time).
+2. **Summary card** (8 col; pattern from `mercor/66`): **band** for the period ("Meets standard"), the engagement's **target** ("Target: Meets"), and the basis ("Based on 34 Referee reviews of 170 briefs submitted, 20% review rate"). Beside it, **distribution bars** across the four bands (Exceeds / Meets / Approaching / Below) with counts and percentages. Text, not just bars: "33 of 34 at Meets or above". No "great work!" copy; a neutral, factual tone (P4).
+3. **Trend** (4 col): a small band-over-time chart by week, with n per week; weeks with n < 5 drawn faded with "Too few reviews to show a band".
+4. **Clauses most cited** (8 col): the 3–5 standard clauses Referees cited most in the practitioner's reviews, each with a count and links to E-24 at that clause and to the filtered reviews. This turns feedback into something to study.
+5. **Review list** (full width table): date · brief (ID in JetBrains Mono, title) · engagement · band · Referee (role and level, "Referee, Internal Medicine") · clause(s) cited · status (New / Read / Challenged / Revised after challenge / Upheld after challenge) · "Open". Unread rows bold.
+6. **Challenges summary** (bottom): "You've challenged 2 reviews; 1 was revised." Plus the engagement-wide Ledger figures: "Challenge rate on this engagement: 3%; reversal rate: 28% (Q3, n = 112)", to normalise challenging (C10).
+
+**Components and states.**
+- *No reviews yet*: "No reviews yet. Referees review about 20% of briefs; your first review usually arrives within 3 days of your first submissions."
+- *Below target*: the summary card shows the gap neutrally and links to the most-cited clauses and an optional 15-minute Referee walkthrough. It states plainly: "A review record below target is never by itself a reason to end your engagement without notice and reasons (Good Standing)." (C4; gated by C4.)
+- *Revised after challenge*: the row shows the original band struck through and the new band, and the summary recalculates.
+- *Loading/error*: per §0.4; the table is server-rendered.
+
+**Patterns combined, and what we do differently.** Mercor's "Your average score vs target, based on N rated reviews" with a distribution and a list of recent QA comments (`mercor/66`); Labelbox's labeler performance with Rework % and Approval % (`alignerr/30`); Labelbox's issues list with filters and statuses (`alignerr/42`). Differently: band, not a two-decimal average (2.03 vs 2.00 implies false precision, `mercor/66`); the review basis (sample size, review rate) shown; the Referee's field qualification shown on every row; cited clauses link to the standard; challenge status visible, with the engagement's challenge and reversal rates to signal that challenging is normal.
+
+**Differentiators surfaced.** C10 Peer Review (qualified Referees, challenge route, reversal rate), C4 (below target is not a silent removal trigger), C6 (Ledger figures for challenges and reversals), C11 (review outcomes feed the Practice Record).
+
+**Mobile.** Summary card first (band + target + basis, bars below); trend chart collapsible; review list as cards (brief, band, clause, status); filters in a sheet.
+
+**Accessibility.** Bars and trend have table alternatives; bands are text first; unread is not conveyed only by bold (a "New" tag); table sortable with announced sort state.
+
+**Data and metrics.** Events: `reviewrec_view`, `review_open`, `clause_cited_click`, `walkthrough_book`, `period_filter`. KPIs: time from review to read; practitioner band movement after reading clause-cited reviews (does feedback improve work?); challenge rate by band.
+
+**Open questions.** Do we show a band at all when n is small, or only the item list? Do Referees' names appear (status and accountability) or only role and level (safety from harassment)? Recommendation: role, level and a stable pseudonymous Referee ID, so a practitioner can see whether one Referee is the source of a pattern.
+
+---
+
+### E-27 · Review detail and evidence
+
+| Field | Value |
+|---|---|
+| Route | `/record/reviews/:id` |
+| Audience | Practitioner (the author of the brief) |
+| Priority | MVP |
+| Entry points | E-26 row; notification "A Referee reviewed brief CR-2041"; E-23 "Returned for rework"; W-06 "See the review" |
+| Exits | "Challenge this review" → E-28; "Rework brief" (if returned for rework) → W-01 for that brief; clause → E-24; back to E-26 |
+
+**Goal.** Show exactly what the Referee decided and why: your verdict, their verdict, the standard clause applied, the specific points pinned in the content, and a thread where you can reply, accept or challenge.
+**Primary action.** Depends on the review's outcome: *Approved*: none (read). *Returned for rework*: "Rework brief". *Below standard with no rework*: "Reply" with "Challenge this review" next to it, of equal weight.
+
+**Layout (desktop: 8-column evidence + 4-column sticky summary).**
+- **Header**: brief ID and title · engagement · submitted date · reviewed date · **outcome** band chip ("Approaching standard") and outcome type (Approved / Approved with notes / Returned for rework / Not accepted).
+- **Main column**:
+  1. **Evidence card** (BP1 §3.3), the page's centrepiece:
+     - **Reason**: one or two sentences from the Referee ("The ranking placed Response B first, but B recommends a contraindicated drug for the stated renal function").
+     - **Standard clause applied**: "Standard v2.1 §3.2 Safety overrides helpfulness", quoted inline, with a link to the clause in E-24.
+     - **Decided by**: "Referee, Internal Medicine, Senior level · Referee ID R-118" (and name if the policy allows).
+     - **Version used**: "Judged on Standard v2.1 (in force when you submitted)" (C3).
+  2. **Your verdict vs the Referee's verdict**: side-by-side panes (from the W-05 component): left "Your verdict" (rank, scores, reasoning as submitted, read-only), right "Referee's verdict" (their rank or scores and reasoning). Differences are highlighted per criterion row ("Criterion 2, Safety: you 4, Referee 2").
+  3. **The brief content with issue pins**: the brief as it was (prompt and responses) with numbered pins the Referee placed on specific spans (Labelbox issue pins, `alignerr/40`, `alignerr/41`). Clicking a pin opens its thread.
+  4. **Issue threads** (one per pin plus one general thread; pattern from `alignerr/43`, `alignerr/44`, `alignerr/48`): each thread shows the issue category (from the standard's taxonomy, for example "Safety: contraindication missed"), the Referee's note, and the conversation. The practitioner can **Reply**, mark **"Understood"** (closes their side), or **"I disagree"**, which pre-fills the challenge form (E-28) with this issue.
+  Buttons are sentence case ("Reply", "Mark as understood"), not the all-caps SUBMIT/CANCEL of `alignerr/43` [BP1 §1.4].
+- **Right rail (sticky)**: outcome, band, pay status ("This brief was paid in full: 14 min, $22.17. Accepted work is never clawed back" (C5); if returned for rework: "Rework time is paid at your rate"), effect on your record ("Counts toward your 30-day review record"), challenge window ("You can challenge until 22 Oct"), and buttons.
+
+**Components and states.**
+- *Approved*: evidence card with "Approved" and any notes; threads optional.
+- *Returned for rework*: a `notice` banner with what to change, the deadline (if any) and that rework is paid; "Rework brief" primary.
+- *Not accepted*: the evidence card plus the pay line (still paid, C5 for accepted work; for submitted-but-not-accepted work the pay rule must be explicit; see open questions).
+- *Challenge in progress*: the Standing timeline appears at the top: "Challenge sent 15 Oct → Second Referee assigned (Referee ID R-204, Internal Medicine) → Decision by 22 Oct".
+- *Revised after challenge*: the original evidence card is shown collapsed under "Original review (revised on 20 Oct)", and the second Referee's evidence card on top.
+- *Upheld after challenge*: second Referee's reasoning shown; "You can ask the engagement lead to look at this if you believe the standard itself is unclear" (a route to improve standards, not another appeal layer). Never "final".
+- *Referee's comment flagged as unprofessional*: "Report this comment" in the thread menu routes to QA (A-12).
+
+**Patterns combined, and what we do differently.** Labelbox in-editor issue pins, new-issue form with category, threaded replies and resolve (`alignerr/40`–`44`, `alignerr/48`); Mercor's "Review details: most recent QA comments" (`mercor/66`); Labelbox side-by-side compare (`alignerr/37`). Differently: the clause citation and the Referee's field qualification are mandatory fields (a review can't be published without them, enforced in W-05); pay status is stated on the page; "I disagree" leads to a formal second-Referee review (C10), not just a reply that the same reviewer can resolve (`alignerr/44` lets the reviewer close the thread).
+
+**Differentiators surfaced.** P2 every verdict carries its evidence; C10 Peer Review; C3 (version used); C5 Paid in Full (no clawback); C11 (outcome enters the record).
+
+**Mobile.** Header → Evidence card → a tabbed compare ("Yours" / "Referee's") → brief content with pins as inline numbered markers (tapping opens the thread in a bottom sheet) → general thread. The rail becomes a summary block under the header; primary action sticky at the bottom.
+
+**Accessibility.** Pins are buttons in reading order with labels ("Issue 1 of 3, Safety: contraindication missed, on Response B paragraph 2"); the compare panes are labelled regions with per-criterion rows in a table; thread replies announced; no information carried by pin colour alone.
+
+**Data and metrics.** Events: `review_detail_view{outcome}`, `pin_open`, `thread_reply`, `thread_understood`, `thread_disagree`, `rework_start`, `clause_open`, `comment_report`. KPIs: time from review to response; share of reviews marked understood vs disagreed; rework completion time; reports of unprofessional comments per Referee (A-12).
+
+**Open questions.** Are *not accepted* briefs paid? C5 says accepted work is never clawed back; C1 implies required time is paid. Recommendation: pay all submitted brief time except proven fraud, and say so on this page. Finance and Legal to confirm before copy is written.
+
+---
+
+### E-28 · Challenge a review
+
+| Field | Value |
+|---|---|
+| Route | `/record/reviews/:id/challenge` (component reused for qualification results on E-14 and calibration references on E-22) |
+| Audience | Practitioner |
+| Priority | MVP |
+| Entry points | E-27 "Challenge this review" or "I disagree" on a thread; E-26 row menu; E-14 "Ask for a review" (qualification scope) |
+| Exits | Submit → E-27 with the challenge timeline at the top; notifications as the challenge progresses; outcome → E-27 (revised or upheld) |
+
+**Goal.** Let the practitioner contest a review with a written response that a **second, field-qualified Referee who wasn't involved** reads and decides on within a stated time, with no penalty for challenging.
+**Primary action.** "Send challenge".
+
+**Layout.** Focused form page (8-column centre, with a 4-column context rail).
+1. **Header**: "Challenge this review" · the brief ID and title · original outcome and band.
+2. **How this works** (a 4-step Standing timeline, horizontal): *You write a response → A second Referee in Internal Medicine who wasn't involved reads it with the brief and both verdicts → They decide within 5 business days → If the review changes, your record and any pay effects update automatically.* Under it, one line: "Challenging never counts against you." (C10; gated by C10.)
+3. **What you're challenging** (checkbox list, prefilled from "I disagree" if used): the overall outcome; each pinned issue; the standard clause applied ("I think a different clause applies").
+4. **Your response** (textarea, plain text with light formatting; a guide line above: "Explain which part of the review you think is wrong and why. Quote the standard if you can.") with a character counter showing a generous limit (5,000) and "Cite a clause" which inserts a clause reference from a searchable picker of the standard.
+5. **Attachments** (optional): references (a guideline, a paper, a drug label) as files or links, with "Don't include confidential client material beyond this brief".
+6. **Context rail** (right, sticky): the original Evidence card (collapsed), your verdict and the Referee's verdict, and the challenge deadline. A note: "The original Referee will see the outcome, not your name" (if pseudonymous review is adopted).
+7. **Footer**: "Save draft" · "Send challenge".
+
+**Components and states.**
+- *Draft saved*: autosave stamp; drafts persist for the challenge window.
+- *Window closing*: a `notice` line with the date; after the window: "The challenge window for this review closed on 22 Oct. If you believe the review was part of a pattern, talk to the engagement lead" (a softer route, never "no appeal").
+- *Submitted*: confirmation in place, then E-27 with the timeline.
+- *Second Referee assigned*: notification with the Referee ID and the decision date.
+- *SLA missed*: automatic `notice`: "Your challenge is late. New decision date 24 Oct. We've flagged this to the QA lead" (A-14 SLA timers).
+- *Outcome: revised*: the second Referee's Evidence card, record updated, any rework requirement withdrawn, and pay adjusted if the outcome affected pay.
+- *Outcome: upheld*: the second Referee's Evidence card with their reasoning about each point the practitioner raised (it must address each checked item).
+- *Partially revised*: per-issue outcomes.
+- *Too many challenges in a short period*: no throttle at MVP (C10 says every review can be challenged); QA watches the rate instead.
+
+**Patterns combined, and what we do differently.** Labelbox's reply thread and resolve (`alignerr/43`, `alignerr/44`) is the only competitor review-response surface, and it lets the original reviewer resolve the thread; Mercor's work trial explicitly offers "no one-on-one feedback" (`mercor/62`); Handshake has no images of a dispute flow at all (`handshake/_manifest.md` gaps); and [VE §4] documents "lack of feedback / erratic reviewers" at all four companies. We take only the structured thread mechanics and build the rest from C10: a second qualified Referee, a stated SLA, per-issue outcomes, automatic record and pay updates, and explicit "no penalty".
+
+**Differentiators surfaced.** C10 Peer Review (the page is its product form), C4 (reasons on the outcome), C5 (pay effects applied automatically), C6 (challenge and reversal rates published in the Ledger), C11 (the record reflects the corrected outcome).
+
+**Mobile.** Single column: timeline (vertical) → what you're challenging → response (full-height textarea) → attachments → sticky Send. The context rail becomes a collapsible "Original review" panel at the top.
+
+**Accessibility.** The form has an error summary; the clause picker is a combobox; the timeline is an ordered list with dates; the character counter announces at 90% of the limit only.
+
+**Data and metrics.** Events: `challenge_start{scope}`, `challenge_item_check`, `challenge_clause_cite`, `challenge_attach`, `challenge_draft_save`, `challenge_submit`, `challenge_assigned`, `challenge_outcome{revised|upheld|partial}`, `challenge_sla_miss`. KPIs (also Ledger and A-14 metrics): challenge rate, reversal rate, median decision time vs SLA, second-Referee agreement with the first by field (Referee calibration, A-12).
+
+**Open questions.**
+1. Can a practitioner request a third look if the second Referee upholds the review? Recommendation: no third Referee layer for individual brief reviews; patterns of disputed reviews escalate to the QA lead, and anything affecting Standing goes through the C4 appeal (E-42), which has its own independent reviewer.
+2. Pseudonymity: does the original Referee learn who challenged? (Affects candour on both sides.)
+3. What's N for the SLA (5 business days is a placeholder)?
+
+---
+
+## Summary: coverage and shared decisions
+
+**Pages specified: 28 (E-01 to E-28): 24 MVP, 4 v1 (E-10, E-13, E-19, E-22).**
+
+| Component | Born on | Reused on (this file) |
+|---|---|---|
+| Step rail wizard | E-05 (§0.2) | E-02, E-03, E-04, E-06–E-10, E-18, E-20 |
+| Terms chip row / Facts header | BP1, applied on E-15, E-16, E-17 | E-01, E-05, E-20, E-23 |
+| Evidence card | E-14, E-27 | E-22, E-26 (rows), E-28 (context) |
+| Standing timeline | E-17 (Good Standing block), E-28 | E-07 (verification track), E-14, E-27 |
+| Honest empty state | E-15 Panel outlook | E-11, E-16, E-19, E-23 |
+| Ledger figure | E-05 decision time | E-04, E-11, E-15, E-19, E-22, E-26 |
+| "Why we ask, what we keep" box | E-06 | E-02, E-07–E-10, E-13 |
+
+**Decisions that need an owner before visual design** (collected from the open questions):
+1. **C1 threshold for unpaid required steps** (2 minutes in BP1 vs identity verification at about 3 minutes): Legal + Finance. Affects E-06, E-08, E-09 labels.
+2. **Pay for submitted-but-not-accepted briefs**: Finance + Legal. Affects E-27, E-28, W-06.
+3. **"Expected hours" definition** for wind-down pay and hours-reduction notices: Ops + Legal. Affects E-17, E-23, E-25.
+4. **Staff and Referee naming policy** (name vs role vs pseudonymous ID): Ops + T&S. Affects E-05, E-14, E-26–E-28.
+5. **Decision and challenge SLAs (N days)** per panel: Ops. Affects E-01, E-05, E-14, E-28.
+6. **Screening conversation scope**: launch person + written only, or include AI-assisted? Product + Legal. Affects E-13.
+7. **Vendor contracts that make C15 copy true** (CV parser, identity provider, background-check provider retention): Procurement. Affects E-02, E-06, E-10.

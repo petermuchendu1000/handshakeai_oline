@@ -1368,3 +1368,663 @@ This is the Good Standing core and the lead expert promise (Pillar 2). BP1 §4 i
 - Q-4.4: Do client researchers edit directly or only comment? Recommendation: comment plus suggest, with the Standards Author accepting.
 
 ---
+## 5. Settings and support (E-47 to E-56)
+
+### 5.0 Settings shell (shared by E-47 to E-51 and E-56)
+
+- **Desktop.** A left sub-nav inside the content area (cols 1–3) with these items:
+  - Profile
+  - Notifications
+  - Privacy and data
+  - Security
+  - Protected Assignments (v1)
+  - Delete account
+- Delete account sits at the bottom, separated by a hairline and drawn in ink, not red.
+- Content sits in cols 4–10 as a **section-label-left / controls-right** layout. Each section has its title and a one-line explanation on the left (cols 4–5) and its controls on the right (cols 6–10).
+- This layout comes from Mercor's settings pattern: "Communications · Choose the opportunities…" on the left, toggles on the right (`mercor/76`, viewed). We keep the two-column structure but make each section explain *why* it exists.
+- **Mobile.** The settings index is a list of cards, each with an icon, title and subtitle (pattern from Handshake's settings index, `handshake/32_settings_personal_info_entry.png`). Tapping a card opens that page full-screen with a back chevron.
+- **Saving.** Every page has explicit save behaviour, either autosave or an explicit Save button, never both on the same page:
+  - Toggles autosave and show a polite "Saved" confirmation.
+  - Forms have a sticky Save bar that appears only once a field has changed.
+
+---
+
+### E-47 Settings: profile
+
+| | |
+|---|---|
+| **Route** | `/settings/profile` |
+| **Audience** | Practitioner |
+| **Priority** | MVP |
+| **Entry points** | Avatar menu → Settings · E-15 Home "Update your profile" · E-16 fit reason ("Add [credential] to see more briefs") |
+| **Exits** | E-03 credentials (add / re-verify) · E-07 verification status · E-04 availability · E-36 public handle |
+
+**Goal.** Keep identity, contact details, fields, credentials, availability and private minimum rate accurate. The practitioner should always know which changes need re-verification.
+
+**Primary action.** "Save changes" (sticky, shown only when something has changed).
+
+**Sections** (label left, controls right)
+
+1. **Identity**
+   - Legal name: locked once identity is verified, with "Change requires re-verification (about 5 minutes)".
+   - Preferred name: shown in the app and to Referees.
+   - Pronouns: optional.
+   - Language of the app.
+   - Pattern: Handshake's preferred name and language fields (`handshake/33`).
+2. **Contact**
+   - Email: change requires a code sent to the new address.
+   - Phone: links to E-09.
+   - Time zone: used for every deadline in the app.
+3. **Fields and credentials**
+   - A list of fields and credentials, each with a verification pill: Verified · Checking · Needs attention. Uses Standing colours.
+   - "Add credential" opens E-03.
+   - Each item says how it was verified, e.g. "Checked with [registry], Jun 2026".
+4. **Availability and preferences**
+   - Hours per week.
+   - Preferred engagement types.
+   - Private minimum rate per engagement type. Helper text: "We won't offer you briefs below this. It stays private and never lowers an offer." Pattern from Mercor's private minimum pay (`mercor/76`, viewed).
+   - "Pause new offers" shortcut, which links to E-48.
+5. **Professional links**
+   - LinkedIn, ORCID, bar or registration number, portfolio.
+   - Each has a visibility setting (Private / Referees and staff / Record).
+6. **Optional demographics**
+   - Off by default.
+   - Note: "Used only for aggregate fairness reporting in the Ledger; never shown to clients or Referees." *(gated by C6/C15)*
+   - Pattern from Handshake's "Hidden from employers" demographics (`handshake/33`).
+
+**States**
+- **Incomplete required field.** Inline notice text with the reason, e.g. "Needed to match you to briefs in your country". No red "Incomplete" pills without a reason (contrast `alignerr/05`, `06b`).
+- **Change triggers re-verification.** A confirm dialog lists what will pause and for how long, e.g. "Briefs requiring this licence pause until re-checked, usually 1 business day".
+- **Save error.** A field-level message plus a summary at the top of the page.
+
+**Patterns combined**
+- Mercor tabbed settings with private minimum pay (`mercor/76`).
+- Handshake settings cards and personal info form (`handshake/32`, `33`).
+
+**What we do differently**
+- Verification status sits next to each credential.
+- Each locked field states the reason it is locked.
+
+**Differentiators surfaced**
+- C15: minimum PII, with the purpose stated per field.
+- C8 and C16: verified credentials show the method used.
+
+**Mobile.** One section per card. The sticky Save bar sits above the tab bar.
+
+**Accessibility.** Locked fields use `aria-readonly` and announce their reason. Visibility selectors are labelled with the audience that will see the field.
+
+**Instrumentation**
+- Events: `settings.profile.save {sections_changed}` · `settings.profile.reverify_trigger`
+- Metric: profile completeness linked to brief match rate (internal only).
+
+**Open questions**
+- Q-5.1: Do we allow multiple preferred names, e.g. a professional name that differs from the legal name, on the Record? Recommendation: yes. The Record masthead uses the verified legal name or a verified professional name.
+
+---
+
+### E-48 Settings: notifications
+
+| | |
+|---|---|
+| **Route** | `/settings/notifications` |
+| **Audience** | Practitioner |
+| **Priority** | MVP |
+| **Entry points** | Settings sub-nav · E-55 notifications centre ("Notification settings") · unsubscribe links in emails (deep link to one category) |
+| **Exits** | E-55 · E-09 phone verification (to enable SMS or WhatsApp) |
+
+**Goal.** Let practitioners choose how they hear about each category of message, without ever letting them switch off messages that carry their rights.
+
+**Primary action.** None. Toggles autosave.
+
+**Layout**
+
+1. **Availability.** A "Looking for new engagements" toggle with snooze options: Until next week · 1 month · 3 months · Until I turn it back on. Copy: "Pausing stops new offers and brief invitations. It never affects your Standing, active engagements or pay." Pattern from Mercor's "Looking for work" snooze (`mercor/77`).
+2. **Channels × categories matrix** (cols 6–10).
+   - Rows (categories):
+     - Action needed
+     - Pay (statement ready, paid, delayed)
+     - Standing (notices, account reviews, outcomes)
+     - Engagements (standards changes, briefs available)
+     - Offers and new briefs
+     - Referrals
+     - Product news
+   - Columns (channels): In-app · Email · SMS · WhatsApp · Push (v1).
+   - Pattern from Mercor's per-channel toggles (`mercor/76`) and Handshake's separate informational vs promotional SMS opt-ins (`handshake/02`).
+3. **Required messages.**
+   - Standing notices and Rule Lock change notices (C3) are **always on** for in-app and email. Those cells are locked, with the explanation "We're required to tell you about changes to your terms. You can choose extra channels."
+   - Pay "delayed" notices are also always on.
+4. **Quiet hours and digest.**
+   - Quiet hours in the practitioner's time zone.
+   - Digest frequency for non-urgent categories: off / daily / weekly.
+5. **Marketing.** Kept separate and off by default.
+
+**States**
+- **SMS or WhatsApp not verified.** The column is disabled, with a "Verify phone" link.
+- **Unsubscribe deep link.** The page opens with that category highlighted and a confirmation reading "Turned off email for Offers".
+- **Paused.** A banner shows the date pausing ends and a "Resume now" button.
+
+**Patterns combined**
+- Mercor's channel toggles and snooze (`mercor/76`, `77`).
+- Handshake's opt-in separation (`handshake/02`).
+
+**What we do differently**
+- Required rights messages are locked on, with the reason stated.
+- Pausing explicitly has no effect on Standing.
+
+**Differentiators surfaced**
+- C3: change notices cannot be missed.
+- C2 and C4: Standing notices.
+- P5: no artificial urgency in notifications.
+
+**Mobile.** The matrix becomes one card per category, each with that category's channel toggles.
+
+**Accessibility.** The matrix is a table with row and column headers. Each toggle has a full label, e.g. "Pay messages by SMS".
+
+**Instrumentation**
+- Events: `settings.notifications.toggle {category, channel, on}` · `settings.notifications.pause {duration}`
+- Metrics: pause rate, opt-out rate per category (high rates mean we are sending noise), and Standing notice view time.
+
+**Open questions**
+- Q-5.2: WhatsApp at MVP or v1?
+
+---
+
+### E-49 Settings: privacy and data
+
+| | |
+|---|---|
+| **Route** | `/settings/privacy` |
+| **Audience** | Practitioner |
+| **Priority** | MVP |
+| **Entry points** | Settings sub-nav · E-06 and E-13 retention notes ("See what we hold") · E-51 delete account ("Download your data first") · S-14 privacy notice |
+| **Exits** | Data export download · E-51 · S-14 · E-53 (privacy request to a person) |
+
+**Goal.** Show the practitioner what we hold about them, why, who can see it, and when it is deleted. Let them download it.
+
+**Primary action.** "Download my data".
+
+**Layout**
+
+1. **What we hold.** A table with columns: Data category · Example · Why we hold it · Who can see it · **Deleted on / after**.
+   - Example categories: identity documents, biometric template, screening conversation recordings, qualification answers, brief submissions, Work log, pay and tax records, messages.
+   - Retention values come from the published schedule (C15). Example: "Screening recording · deleted 90 days after decision · 14 Jan 2027".
+   - Pattern from Handshake's up-front statement of biometric retention (`handshake/_manifest.md` strengths, "3 years") and its Skills Studio recording deletion disclosure ("deleted within 30 days", `handshake/35`).
+2. **Our promises on your data** *(gated by C15)*:
+   - Never sold.
+   - Never licensed.
+   - Never used to train models.
+   - Breach notification within [N] hours.
+3. **Sharing controls**:
+   - Practice Record defaults (links to E-36).
+   - Whether named credit is allowed (per client).
+   - "Allow clients to see my pseudonymous profile" for the L-08 directory.
+   - Note: "Clients never see your name, video or interview by default." This is a deliberate contrast with Labelbox's talent profile, which exposes the interview to clients (`alignerr/72`) and is enabled by an opt-in toggle in the onboarding wizard (`alignerr/07`).
+4. **Download my data.** Shows the last export date. "Request export" prepares a ZIP (JSON + PDFs) within 48 hours, and the practitioner is notified when it is ready.
+5. **Requests.** Correct something · Restrict processing · Object. Each request becomes a tracked ticket (E-54) with a statutory SLA.
+
+**States**
+- **Export preparing.** Progress shown as a status, not a percentage, e.g. "Preparing, ready by [time]".
+- **Export ready.** A link valid for 7 days. Downloading requires a recent re-authentication.
+- **Scheduled deletion passed.** The row reads "Deleted on 14 Jan 2027" with a deletion receipt ID.
+
+**Patterns combined.** Mercor's deletion explainer pattern ("what's deleted / what's kept and why", `mercor_work.md §5`), extended to the whole data lifecycle.
+
+**Differentiators surfaced**
+- C15: Your Data Stays Yours.
+- C9: the Work log captures output only, linked to M-11.
+
+**Mobile.** The data table becomes one accordion per category, with the deletion date visible in the collapsed row.
+
+**Accessibility.** Each retention date is given as an absolute date, plus the rule that produces it.
+
+**Instrumentation**
+- Events: `settings.privacy.view` · `settings.privacy.export_request` · `settings.privacy.request {type}`
+- Metric: export SLA compliance.
+
+**Open questions**
+- Q-5.3: Exact retention periods per category (Legal). These values are pending.
+
+---
+
+### E-50 Settings: security
+
+| | |
+|---|---|
+| **Route** | `/settings/security` |
+| **Audience** | Practitioner |
+| **Priority** | MVP |
+| **Entry points** | Settings sub-nav · S-04 MFA setup prompt · "New sign-in" email · engagements that require MFA (client security tier) |
+| **Exits** | S-04 MFA challenge · recovery codes download |
+
+**Goal.** Keep accounts secure. Account sharing and account sales are a known market problem: the `handshake/_manifest.md` patterns note "account sales on Reddit".
+
+**Primary action.** "Turn on two-step sign-in", shown only if MFA is off. Otherwise there is no primary action.
+
+**Sections**
+
+1. **Sign-in method.** Magic link or Google (S-01) and the linked accounts.
+2. **Two-step sign-in.**
+   - Authenticator app (QR plus a manual key) or a passkey.
+   - SMS is offered only as a fallback.
+   - **Recovery codes** are shown once. The "Continue" button is gated by "I've stored these codes" and a Copy / Download option. Pattern from the Labelbox MFA QR and recovery-code gate (`alignerr/03`, `04`).
+3. **Active sessions.** Device, location (city-level), last active, "Sign out" per session, and "Sign out everywhere else".
+4. **Recent security events.** New devices, MFA changes, export requests, and pay method changes. A pay method change also triggers an email to the previous address.
+
+**States**
+- **MFA required by an engagement.** A notice strip reads "Required before you start [engagement]". The requirement is disclosed on the listing in advance (M-05).
+- **Lost device.** A "Use a recovery code" route, then "Contact a person" with identity re-verification.
+- **Suspicious sign-in.** A restricted banner with "Was this you?" and Yes / No. "No" signs out all sessions and starts a reset.
+
+**Patterns combined.** The Labelbox MFA flow (`alignerr/03`, `04`), with sentence-case labels and our own tokens.
+
+**Differentiators surfaced**
+- C16: the security programme.
+- C5: pay method changes are protected with notification and a hold (Q-5.4).
+
+**Mobile.** Passkeys are preferred. The QR step is replaced by a "Set up on this device" option.
+
+**Accessibility.** The manual key is shown in groups of four characters. Recovery codes can be read out character by character.
+
+**Instrumentation**
+- Events: `settings.security.mfa_enable {method}` · `settings.security.session_revoke` · `settings.security.suspicious_flag`
+- Metrics: MFA adoption, and account-takeover incidents per 10,000 accounts.
+
+**Open questions**
+- Q-5.4: Hold pay for 48 hours after a pay method change, as fraud protection? This conflicts with "pay on time" unless the published schedule says so. Recommendation: yes, stated in the Pay sheet.
+
+---
+
+### E-51 Delete account
+
+| | |
+|---|---|
+| **Route** | `/settings/delete` (a public explainer twin at `company.com/account/delete` for app-store compliance) |
+| **Audience** | Practitioner |
+| **Priority** | MVP |
+| **Entry points** | Settings sub-nav (last item) · E-49 · E-43 outcome (quiet link) · public twin |
+| **Exits** | E-49 data download · E-29 pay (if blocked by pay owed) · confirmation email · signed-out confirmation page |
+
+**Goal.** Explain plainly what deletion does and doesn't do. Protect the practitioner from losing pay. Then let them delete, without guilt-trips or dark patterns.
+
+**Primary action.** "Delete my account", only after the blockers are clear.
+
+**Layout (narrow document column, cols 4–9)**
+
+1. H1 "Delete your account".
+2. **What gets deleted.** A bulleted list.
+3. **What we keep, why, and for how long.** Pay and tax records for [N] years, required by law and never used to contact you. Issued reference letters stay verifiable only if the practitioner chooses (Q-2.5).
+4. **Before you delete.** A live check list with status:
+   - Pay owed: "$1,240.00 scheduled 16 Oct". **Deletion waits until paid.** *(C5)*
+   - Open disputes or account reviews: "Deleting won't close AR-1182. You can still receive its outcome by email."
+   - Active engagements: "You'll need to end or hand over [engagement]" with a link.
+   - Pattern from Mercor's "deletion is blocked while an active contract, pending payout or open offer is outstanding" (`mercor_work.md §5`; `screenshots/mercor/work_mercor_com_account_delete__desktop.jpg`).
+5. **Download your data first.** Links to E-49.
+6. **Confirm** (step rail, 2 steps):
+   1. An optional reason, as multiple choice plus free text, labelled "Optional, helps us improve". Answering never delays deletion.
+   2. Type "delete" to confirm, then the button.
+   - Copy: "Deletion starts after [cooling-off period] days. You can cancel by signing in before [date]."
+
+**States**
+- **Blocked by pay owed.** The button is replaced by "We'll delete your account automatically once your last pay lands on [date]", with a "Schedule deletion" option.
+- **Scheduled.** A banner on every page shows the date and a "Cancel deletion" button.
+- **Completed.** A signed-out page with a deletion receipt ID and a summary of what was kept.
+
+**Patterns combined**
+- Mercor's deletion explainer: what's deleted / what's kept and why / what blocks deletion / support fallback (`mercor_work.md §5`, scored Clarity 5, Credibility 5).
+- Mercor's modal with reason textarea and the 7-day window (`mercor/78`). We take the cooling-off window but drop the all-caps red DELETE ACCOUNT button.
+
+**What we do differently**
+- "Schedule deletion when paid" turns the blocker into a path forward.
+- Larger, higher-contrast type, fixing the one flaw in Mercor's page (gray-500 body text at 14px).
+
+**Differentiators surfaced**
+- C5: never closed with pay owed.
+- C15: the deletion schedule.
+
+**Mobile.** A single column with the confirm step as a full-screen sheet.
+
+**Accessibility.** The destructive button uses the `restricted` colour plus a text label. Its focus does not land automatically.
+
+**Instrumentation**
+- Events: `settings.delete.view` · `settings.delete.blocked {reason}` · `settings.delete.schedule` · `settings.delete.confirm` · `settings.delete.cancel`
+- Metrics: reason distribution, and deletions after a Standing event, which is a C4 health signal.
+
+**Open questions**
+- Q-5.5: Length of the cooling-off period (Mercor uses 7 days)?
+
+---
+
+### E-52 Help centre (in app)
+
+| | |
+|---|---|
+| **Route** | `/help`, `/help/:category`, `/help/articles/:slug`. Also the contextual drawer on every page (0.1) |
+| **Audience** | Practitioner and applicant |
+| **Priority** | MVP |
+| **Entry points** | "?" in the rail · help drawer on every page · error states ("Learn more") · M-16 public FAQ (signed-in deep link) |
+| **Exits** | E-53 contact a person · article deep links into the app (e.g. "Open your Work log") · S-12 status page |
+
+**Goal.** Let practitioners answer their own questions in under a minute, using articles that refer to their actual state, and make a person reachable from every article.
+
+**Primary action.** Search.
+
+**Layout**
+
+1. **Search hero.** "How can we help?" above a search field. Below it, "Popular for you" chips generated from the practitioner's state, e.g. "When will I be paid?" when a pay date is near, and "How account reviews work" when an account review is open.
+2. **Categories grid** (3 × 3):
+   - Getting started
+   - Qualifications
+   - Briefs and the workspace
+   - Reviews and challenges
+   - Pay and tax
+   - Good Standing
+   - Practice Record
+   - Account and security
+   - Protected Assignments
+3. **Candid questions** section. Answers to what people actually ask, e.g. "I haven't been offered work, what now?", "What happens if I'm accused of using AI?", "Why was my time capped?". Pattern from Handshake's ticket-derived FAQ ("I applied a while ago and haven't been staffed", `handshake_ai.md §5`) and Outlier's operational specifics: pay day, rails, onboarding duration (`outlier.md §4`).
+4. **Article template.** TL;DR box · steps · "In your account" live panel (e.g. "Your next pay date: Wed 16 Oct") · "Was this helpful?" · "Still stuck? Contact a person" with the SLA.
+5. A **status strip** at the top when an incident is open (S-12), e.g. "Pay run delayed for some banks: updated 10:40".
+
+**States**
+- **No search results.** Suggests related articles and shows "Contact a person" with the SLA.
+- **Article out of date.** Articles have owners and review dates, and an "Updated [date]" line on each.
+
+**Patterns combined**
+- Handshake's search plus jump-to-section above grouped accordions (`handshake_ai.md §5`).
+- Outlier's operational FAQ specifics (`outlier.md §4`).
+
+**What we do differently**
+- Server-rendered articles (Handshake's FAQ is client-only).
+- A contact route on every article (Outlier's FAQ has no contact path).
+- Personalised "In your account" panels.
+
+**Differentiators surfaced.** Articles state commitments in operational terms: C1, C2, C4, C5, C9.
+
+**Mobile.** The drawer becomes a full-height sheet. The category grid becomes a list.
+
+**Accessibility.** Articles use proper headings, and the search results count is announced.
+
+**Instrumentation**
+- Events: `help.search {query, results}` · `help.article.view` · `help.article.helpful {y/n}` · `help.contact_from_article`
+- Metrics: self-serve resolution rate, and the top searches with no results (content backlog).
+
+**Open questions**
+- Q-5.6: Is the public FAQ (M-16) the same content source as the in-app help? Recommendation: yes, one CMS, with personalised panels only in the app.
+
+---
+
+### E-53 Contact a person
+
+| | |
+|---|---|
+| **Route** | `/help/contact` |
+| **Audience** | Practitioner and applicant (signed in). A signed-out variant appears in M-16 |
+| **Priority** | MVP |
+| **Entry points** | E-52 articles · help drawer · every error state · E-39/E-41/E-43 "Talk to a person" · E-32 |
+| **Exits** | E-54 ticket created · S-12 status page |
+
+**Goal.** Reach a human, with the response time stated before submitting. AI help is optional and clearly labelled as AI.
+
+**Primary action.** "Send to our team".
+
+**Layout**
+
+1. H1 "Contact a person". Lede: "A member of our team replies within [1 business day]. Standing and pay issues within [4 business hours]." *(SLA from Ops)*
+2. **Topic picker** (radio cards): Pay · Good Standing / account review · Briefs and workspace · Qualifications · Account and security · Something else.
+   - The topic sets the SLA, the routing, and the **context attachments**, e.g. linking the relevant statement or review automatically.
+   - **Safety and welfare** is a separate, prominent option with an immediate route for Protected Assignments (C14).
+3. **Message**: a text field plus attachments, with the context items shown as removable chips.
+4. **Optional AI answer.** Before sending, a collapsible "Get an instant answer from our AI assistant (labelled as AI; a person still gets your message if you send it)". The suggested answer is labelled "Answer drafted by AI" and links to sources. Pattern from Mercor's labelled AI email reply ("This answer was put together by … AI Assistant", `mercor/80`) and the Handshake help-centre chatbot with sources (`handshake/75`).
+5. **What happens next**: a reference number, the SLA date, and the channel the reply will come by.
+
+**States**
+- **Outside hours.** The SLA updates live, e.g. "Reply by Mon 09:00 your time".
+- **Incident in progress.** An S-12 banner reads "Many people are asking about the pay delay. Here's the latest", but contact is still allowed.
+- **Sent.** Success state with a link to the ticket (E-54).
+
+**Patterns combined**
+- Mercor's AI labelling (`mercor/80`).
+- Handshake's chatbot with source links (`handshake/75`).
+
+**What we do differently**
+- AI is optional and **never** a gate in front of a human, consistent with C8 "AI assists, a person decides".
+
+**Differentiators surfaced.** A named SLA. C14 welfare route. P2 (a person is reachable).
+
+**Mobile.** The topic cards become a list, and the message field is full-screen.
+
+**Accessibility.** The SLA is given as text with a time zone, and the AI section is announced as AI-generated.
+
+**Instrumentation**
+- Events: `help.contact.start {topic}` · `help.contact.ai_answer_view/helpful` · `help.contact.submit`
+- Metrics: first-response time vs SLA per topic, share resolved by the AI answer without sending, and CSAT.
+
+**Open questions**
+- Q-5.7: Live chat at MVP? Recommendation: no. Use asynchronous tickets with tight SLAs and add chat in v1.
+
+---
+
+### E-54 Support tickets
+
+| | |
+|---|---|
+| **Route** | `/help/tickets`, `/help/tickets/:id` |
+| **Audience** | Practitioner |
+| **Priority** | v1. At MVP, email replies carry the ticket thread |
+| **Entry points** | E-53 sent · email reply links · E-55 notifications |
+| **Exits** | Linked items (statement, review, brief) |
+
+**Goal.** One thread per issue, with its status, owner and SLA visible.
+
+**Primary action.** "Reply".
+
+**Layout**
+- **List.** A table with columns: Reference · Topic · Subject · Status (Open / Waiting on you / Resolved) · Last update · Reply by (SLA).
+- **Detail.** The thread (staff shown by first name and role), a context chip row, the reply composer, and a "Mark as resolved" button.
+- **After resolution.** A 1–5 rating, and a 14-day window to reopen.
+
+**States**
+- **SLA breached.** The ticket shows a notice-coloured "Overdue, escalated to [role]".
+- **Waiting on you.** Shows a reminder.
+
+**Patterns combined.** The Labelbox issues list and thread (`alignerr/42`, `43`), applied to support. **What we do differently:** the SLA is shown per ticket.
+
+**Differentiators surfaced.** SLA honesty, with SLA metrics feeding the internal Ledger.
+
+**Mobile.** A chat-like thread with a sticky composer.
+
+**Accessibility.** New messages are announced politely.
+
+**Instrumentation**
+- Events: `help.ticket.view` · `help.ticket.reply` · `help.ticket.reopen` · `help.ticket.rate`
+- Metric: time to resolution.
+
+**Open questions.** Q-5.8: Do Standing items appear as tickets as well as on the Standing pages? Recommendation: no. Standing items live only on the Standing pages, and tickets link to them, to avoid two sources of truth.
+
+---
+
+### E-55 Notifications centre
+
+| | |
+|---|---|
+| **Route** | `/notifications` (also a bell popover on desktop) |
+| **Audience** | Practitioner |
+| **Priority** | MVP |
+| **Entry points** | Bell in the rail or top bar · push and email deep links |
+| **Exits** | The target page of each notification · E-48 settings |
+
+**Goal.** One list of what has happened and what needs action, grouped as BP1 specifies: **Action needed / Pay / Standing / Engagements**.
+
+**Primary action.** Open the first "Action needed" item.
+
+**Layout**
+- **Desktop popover** (400px): tabs for those four groups plus "All".
+- **Full page.** A list with group headers. Each item shows an icon, a title stating the fact (e.g. "Statement ready: 1–14 Oct, $1,240.00"), a time, and a status. "Action needed" items stay pinned until they are resolved, not merely read.
+- **Mark all as read** applies to every group except "Action needed".
+
+**States**
+- **Empty.** "You're up to date."
+- **Standing item.** Uses the `review` or `notice` colour, never red unless a restriction is in force.
+- **Notification for a deleted target.** Shows "This item is no longer available" with the reason.
+
+**Patterns combined.** Mercor shows a bell in the rail but its notifications drawer is not captured (`mercor/_manifest.md` gaps). We take Mercor's rail placement and Handshake's bell with a badge (`handshake/17`). **What we do differently:** grouping by the rights-relevant categories, and pinning "Action needed" items until resolved.
+
+**Differentiators surfaced.** Standing notices cannot be lost in the noise.
+
+**Mobile.** A full page from the bell in the top bar, with groups as tabs.
+
+**Accessibility.** The badge count is in the bell's accessible name. The list is a feed (`role="feed"`).
+
+**Instrumentation**
+- Events: `notifications.open {group}` · `notifications.item_click {type}` · `notifications.mark_all`
+- Metric: time from a notice being issued to it being opened.
+
+**Open questions.** None beyond Q-5.2.
+
+---
+
+### E-56 Protected Assignments settings
+
+| | |
+|---|---|
+| **Route** | `/settings/protected` |
+| **Audience** | Practitioners eligible for sensitive or harmful-content work (C14) |
+| **Priority** | v1 |
+| **Entry points** | Settings sub-nav · E-04 onboarding opt-in · a Protected brief listing ("Requires Protected Assignments opt-in") · W-08 report (harmful content) · E-53 welfare route |
+| **Exits** | Counselling booking (vendor) · E-52 articles · briefs board filtered to Protected |
+
+**Goal.** Make Protected Assignments explicitly opt-in, show the premium, caps and support, and let practitioners step away **without penalty** at any time.
+
+**Primary action.**
+- If not opted in: "Opt in to Protected Assignments", after reading.
+- If opted in: none. "Step away" is always available and carries equal visual weight.
+
+**Layout**
+
+1. **What this is.** Content categories in plain language with severity levels. The practitioner can pick categories individually rather than all at once.
+2. **Terms.** The premium rate (e.g. "+X% on Protected briefs"), the **exposure cap** (hours per day and per week, with a shared Work log meter showing usage this week), mandatory breaks, and **paid counselling**: number of sessions, the vendor, and "Confidential: we never see what you discuss" *(gated by C14)*.
+3. **Your settings.** Category checkboxes · personal cap (lower than the default if wanted) · "Warn me before each Protected brief" toggle.
+4. **Step away.** A button that removes the practitioner from Protected work immediately. Copy: "No penalty to your Standing, level or other briefs." *(gated by C14)* There is an optional "Talk to someone" path.
+5. **Support.** Book counselling (paid time, C1) · crisis resources by country.
+
+**States**
+- **Cap reached.** Protected briefs are hidden until the cap resets, and the page states the reset date.
+- **Not eligible.** The reason is given, e.g. required training not yet done, with the paid training linked.
+- **Opted out.** A confirmation, and the practitioner can opt back in later.
+
+**Patterns combined.** No competitor has an equivalent page; this is new to us. The "warn me before" pattern draws on content warnings in research editors. Mercor's sensitive-role clusters on its board (`mercor_work.md §1`, explosives and chemical defence) show what happens without opt-in.
+
+**Differentiators surfaced**
+- C14: Protected Assignments.
+- C1: counselling time is paid.
+
+**Mobile.** Full parity, because stepping away must work everywhere.
+
+**Accessibility.** Content-category descriptions avoid graphic detail. The "Step away" control carries the same visual weight as "Opt in".
+
+**Instrumentation**
+- Events: `settings.protected.opt_in {categories}` · `settings.protected.step_away` · `settings.protected.counselling_book`
+- Metrics: exposure hours per practitioner vs cap, counselling uptake, and step-away rate. These feed A-23 welfare.
+
+**Open questions**
+- Q-5.9: Clinical advisor sign-off on caps and categories before launch.
+
+---
+## 6. Cross-page summary for design and engineering
+
+### 6.1 Flow map
+
+```
+E-15 Home ─▶ E-29 Pay ─┬─▶ E-30 Statement ─▶ "Query this line" ─▶ E-32 Dispute ─▶ (second review) ─▶ E-43-style outcome
+                       ├─▶ E-31 Work log ─▶ edit (open cycle) / query (closed cycle)
+                       ├─▶ E-33 Pay method & tax (also E-20 step)
+                       └─▶ E-34 Late-pay log
+E-39 Standing ─┬─▶ E-40 Ending notice ─▶ (performance reason) ─▶ E-41
+               └─▶ E-41 Account review notice ─▶ E-42 Request a review ─▶ E-43 Outcome ─▶ E-30 (released pay)
+E-35 Record ─┬─▶ E-36 Share / verify ─▶ public /r/<handle>, /r/verify/:code
+             ├─▶ E-37 Reference letter
+             └─▶ E-38 Level ─▶ E-45 Referee / E-46 Standards
+Settings (E-47–E-51, E-56) · Help (E-52 ─▶ E-53 ─▶ E-54) · E-55 Notifications (entry to everything)
+```
+
+### 6.2 Components introduced or extended in this part
+
+| Component | First full spec | Reused on |
+|---|---|---|
+| Pay statement table, with line types and a rules-applied block | E-30 | E-29, E-31, E-32, E-34, A-17, A-18 |
+| Work log meter, text equivalent included | E-31 | W-01, W-06, E-23 |
+| Held-aside card | E-32 | E-29, E-41, E-43 |
+| Standing timeline: engagement, account review and money variants | E-40, E-41, E-32 | E-39, E-42, E-43, M-07 |
+| Evidence card, per-reason response variant | E-41, E-42 | E-43, E-40, E-32, E-38 |
+| "What's restricted / what's not" table | E-41 | Restricted banner on all pages |
+| Record entry + brass seal + verify code | E-35 | E-36, E-37, public Record |
+| Level ladder with pay steps | E-38 | M-08 |
+| Channel × category matrix with locked rights rows | E-48 | — |
+| Data lifecycle table (what / why / who / deleted on) | E-49 | E-51, M-11 |
+| "Contact a person" card with SLA | E-53 | E-39, E-41, E-43, every error state |
+
+### 6.3 Ledger and commitment metrics this part must emit (for A-26 and A-27)
+
+| Commitment | Metric emitted | Pages |
+|---|---|---|
+| C1 Whole-Time Pay | Estimate vs actual time by brief type. Qualification, training and calibration hours paid | E-30, E-31 |
+| C2 Notice and Wind-Down Pay | Notice-period compliance. Share of endings with pay in lieu. Median notice days | E-40 |
+| C3 Rate Lock and Rule Lock | Mid-engagement rate changes (target 0). Standards changes with a grace period | E-30 (Rate Lock chip), E-46 |
+| C4 Reasons and Review | Account reviews by category. Share with specific reasons and evidence. Appeal rate. Decisions within SLA. Outcomes in favour | E-41 to E-43 |
+| C5 Paid in Full, On Time | On-time pay rate. Late credits. Held-aside value and duration. Accounts closed with pay owed (target 0) | E-29, E-32, E-34, E-51 |
+| C11 Practice Record | Share of engagements with an approved Record description. Shares. Verifications | E-35 to E-37 |
+| C14 Protected Assignments | Exposure vs cap. Counselling uptake. Step-away rate | E-56 |
+| C15 Your Data Stays Yours | Export SLA. Deletion schedule adherence | E-49, E-51 |
+| C18 Levels with Pay | Promotions within SLA. Level changes made only through C4 | E-38 |
+
+### 6.4 Copy lint list specific to this part (add to A-30)
+
+The UI must never contain:
+- "final", "no appeal", "decision is final"
+- "removed" or "deactivated" as an account status
+- "violation" without a cited clause
+- "irregular activity"
+- "quality" without attached evidence
+- "up to" in a pay context
+- "earn more" as a level or referral headline
+- "payout" in UI strings (use "pay")
+
+---
+
+## 7. Note on E-57 to E-62: candidate pages (proposals only, no IDs assigned)
+
+The launch brief named the range E-29 to E-62, but the agreed sitemap ends at E-56 (BP1 §2.4, §2.8). Writing these specs turned up six surfaces that are referenced but have no page ID. If the architecture owner wants to fill the range, these are the candidates. **Until BP1 is updated, they are not page IDs.**
+
+| Candidate | Route | Why it needs its own page | Currently specified inside |
+|---|---|---|---|
+| Settings index (mobile-first) | `/settings` | Mobile entry into the settings card list (`handshake/32` pattern) | §5.0 |
+| Public Practice Record | `company.com/r/<handle>` | Its own shell in BP1 §2.1 but no ID. SEO and print behaviour need their own spec | E-36 |
+| Record verification page | `company.com/r/verify/:code` | Public, unauthenticated, used by third parties. Revoked, expired and superseded states | E-36 |
+| Reference letter document view | `/record/references/:id` | Printable document template with a signature block | E-37 |
+| Limited-access shell (restricted account) | (shell state) | Keeps Standing, Pay, Help and Data reachable when access is restricted. This is how the product avoids the dead end in `alignerr/51` | E-43 states |
+| Annual tax documents and pay summary | `/pay/tax-documents` | Year-end forms and annual summary per jurisdiction. Different retention and legal text from cycle statements | E-30 index variant |
+
+---
+
+## 8. Consolidated open questions (owner in brackets)
+
+| ID | Question | Owner |
+|---|---|---|
+| Q-0.1 | Mobile 5-tab selection (proposed: Home · Briefs · Pay · Record · Standing) | Design + Product |
+| Q-1.1 | Pay cadence, cutoff and time zone | Finance |
+| Q-1.2 | Does "Pending" count only accepted work? (recommended: yes, with a "Submitted" sub-state) | Product + Finance |
+| Q-1.3 | Calendar year or tax year in pay summaries | Finance |
+| Q-1.4 | Contracting entity per country | Legal (C20) |
+| Q-1.5 | Show client pay share to practitioners? | Product + Commercial |
+| Q-1.6 | Pause detection method, and its disclosure under C9 | Legal + Eng |
+| Q-1.7 | Is the actual/estimate ratio ever used in staffing? (recommended: no) | Ops |
+| Q-1.8 | Dispute SLA, and who reviews a second time | Finance + Ops |
+| Q-1.9 | Does pay setup count as required paid time under C1? | Legal + Finance |
+| Q-1.10 | Rails per country; backup methods | Finance |
+| Q-1.11 | Tax form timing | Finance + Legal |
+| Q-1.12, Q-1.13 | Late compensation formula; whether rail delays count | Finance |
+| Q-2.1 to Q-2.7 | Record hours, early-ending wording, client approval of descriptions, indexability, retention after deletion, letter signer rules, promotion mechanism | Product + Legal + Ops |
+| Q-3.1 | Practitioner Advocate role | Ops |
+| Q-3.2 to Q-3.9 | N values for notice and reviews, wind-down basis, naming decision-makers, interim restrictions, hearings, review levels, publishing reasoning samples | Legal + T&S + Ops |
+| Q-4.1 to Q-4.4 | Referral eligibility and classification risk, Referee self-review exclusion, client editing rights on standards | Product + Legal |
+| Q-5.1 to Q-5.9 | Professional name, WhatsApp timing, retention periods, pay-method-change hold, cooling-off length, CMS source, live chat, tickets vs Standing items, clinical sign-off on caps | Various |
