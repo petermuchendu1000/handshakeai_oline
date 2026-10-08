@@ -428,6 +428,8 @@ gantt
 
 ### 6.3 Schedule levers (founder's choice; none is assumed above)
 
+`91_fast_track_plan.md` combines these levers with concierge operations and a 12-week Founding Beta, for a beta in about week 24 and a public MVP in about week 36 (proposed).
+
 | Lever | Saves [est] | Cost |
 |---|---|---|
 | Ship W-03 rubric briefs in v1 if the first engagement is pairwise or ranked only | 1 week in M6 | First lab must fit pairwise or ranked work; needs a blueprint priority change (Design) |
