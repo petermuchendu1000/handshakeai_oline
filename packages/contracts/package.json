@@ -1,0 +1,50 @@
+{
+  "name": "@pantheons/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./shared": "./src/shared/fields.ts",
+    "./iam": "./src/iam/index.ts",
+    "./profile": "./src/profile/index.ts",
+    "./vetting": "./src/vetting/index.ts",
+    "./labs": "./src/labs/index.ts",
+    "./staffing": "./src/staffing/index.ts",
+    "./work": "./src/work/index.ts",
+    "./quality": "./src/quality/index.ts",
+    "./pay": "./src/pay/index.ts",
+    "./standing": "./src/standing/index.ts",
+    "./record": "./src/record/index.ts",
+    "./ledger": "./src/ledger/index.ts",
+    "./delivery": "./src/delivery/index.ts",
+    "./comms": "./src/comms/index.ts",
+    "./content": "./src/content/index.ts",
+    "./support": "./src/support/index.ts",
+    "./ops": "./src/ops/index.ts",
+    "./platform": "./src/platform/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "test:unit": "vitest run",
+    "test:contract": "vitest run test/contract",
+    "contracts:check": "tsx scripts/event-schemas.ts --check",
+    "contracts:write": "tsx scripts/event-schemas.ts"
+  },
+  "dependencies": {
+    "@pantheons/kernel": "workspace:*",
+    "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "@pantheons/eslint-config": "workspace:*",
+    "@pantheons/tsconfig": "workspace:*",
+    "@pantheons/vitest-config": "workspace:*",
+    "@types/node": "22.20.5",
+    "eslint": "9.39.5",
+    "fast-check": "4.10.2",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "5.0.3"
+  }
+}

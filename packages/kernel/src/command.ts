@@ -144,3 +144,39 @@ export async function executeCommand<TName extends string, TIn extends z.ZodType
   }
   return result;
 }
+
+/**
+ * A command as a contract declares it (33 §2.4 step 5): the typed descriptor other modules see.
+ * Kernel commands are exposed this way; their implementations call the `security definer` SQL
+ * functions inside the caller's transaction.
+ */
+export interface CommandDescriptor<TName extends string = string, TIn extends z.ZodType = z.ZodType, TOut extends z.ZodType = z.ZodType> {
+  readonly kind: 'command-descriptor';
+  readonly name: TName;
+  readonly module: SchemaName;
+  readonly input: TIn;
+  readonly output: TOut;
+  readonly consequential: boolean;
+  readonly kernel: boolean;
+  readonly errors: readonly ErrorCode[];
+}
+
+export function commandDescriptor<const TName extends string, TIn extends z.ZodType, TOut extends z.ZodType>(spec: {
+  name: TName;
+  input: TIn;
+  output: TOut;
+  consequential?: boolean;
+  kernel?: boolean;
+  errors?: readonly ErrorCode[];
+}): CommandDescriptor<TName, TIn, TOut> {
+  return {
+    kind: 'command-descriptor',
+    name: spec.name,
+    module: moduleOfQualifiedName(spec.name),
+    input: spec.input,
+    output: spec.output,
+    consequential: spec.consequential ?? false,
+    kernel: spec.kernel ?? false,
+    errors: spec.errors ?? [],
+  };
+}

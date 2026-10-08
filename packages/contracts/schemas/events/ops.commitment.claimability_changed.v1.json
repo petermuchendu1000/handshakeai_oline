@@ -1,0 +1,21 @@
+{
+  "type": "ops.commitment.claimability_changed",
+  "version": 1,
+  "payload": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "commitment_code": {},
+      "from": {},
+      "to": {},
+      "event_kind": {}
+    },
+    "required": [
+      "commitment_code",
+      "from",
+      "to",
+      "event_kind"
+    ],
+    "additionalProperties": {}
+  }
+}

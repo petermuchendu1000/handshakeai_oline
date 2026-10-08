@@ -1,0 +1,49 @@
+{
+  "type": "quality.item.finalised",
+  "version": 1,
+  "payload": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "item_verdict_id": {
+        "$ref": "#/$defs/EntityId"
+      },
+      "item_id": {
+        "$ref": "#/$defs/EntityId"
+      },
+      "version_no": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      },
+      "how_reached": {},
+      "supersedes_id": {
+        "$ref": "#/$defs/EntityId"
+      }
+    },
+    "required": [
+      "item_verdict_id",
+      "item_id",
+      "version_no",
+      "how_reached",
+      "supersedes_id"
+    ],
+    "additionalProperties": {},
+    "$defs": {
+      "EntityId": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^(?:usr|cpt|ses|lmb|lmi|sso|stf|acq|grt|acr|key|clo|dex|prc|cvd|crd|cvr|idv|wau|bgc|psn|fld|cty|rgy|txv|apn|qal|api|aps|qav|qat|qgr|qrs|vdd|vdc|ais|scn|jel|sbs|lab|prj|eng|sow|std|rel|lea|scp|phc|sowd|sig|swc|stn|cls|stc|sva|trm|wfl|wfv|lst|ntc|nak|bac|usg|inv|inl|ipy|ofr|plc|pnl|pmb|ins|dfc|ewp|wls|psp|mpv|mrn|mca|ofv|onb|dsg|enb|enn|rfc|rfr|cfp|itm|brf|sub|wss|bty|btv|bcv|imp|drf|tcr|skp|prb|trp|wle|rev|chl|rvp|sba|iss|ism|chp|cdc|rfq|rfl|rfa|gst|gsv|gld|gad|clr|clx|plt|pcr|rda|rob|agm|crf|agn|agr|ivd|aus|aui|lis|lim|qtx|pln|cyc|run|stm|hld|pqy|rmt|rmv|rcd|cen|rail|pva|pye|pom|txp|txd|adj|wdc|lpi|pri|pyt|gla|jre|rcn|rex|prl|dcr|evd|arv|apl|rst|ard|rmd|rcv|sev|cxd|rec|ltr|lvl|lcv|pra|rds|shl|rsp|vfc|lrq|mdf|mdv|mth|mcm|mvl|qfz|pub|rsm|ple|bat|dst|xsc|dsc|bti|dfl|dat|dsh|bta|msg|nty|tpl|tpv|ntf|whe|whd|rpr|inb|snt|doc|dcv|lgd|lgv|lga|gat|cns|med|bmk|bmv|bmr|dil|drq|prq|ups|tkt|tkm|tkl|tke|tkr|tes|crt|aia|act|atm|adv|pvr|pre|cas|tss|tsr|fnd|pac|frf|plk|pcs|wfr|csr|cmt|cpv|cso|etr|dsm|mrp|fil|evt|job|sch|aud|clk|sld|ret|del|lgh|whk|flg|cfg|inc|mnt|sdc|sfd|cpr|sgk)_[0-9A-HJKMNP-TV-Z]{26}$"
+          },
+          {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        ],
+        "description": "Typed ID with a registered prefix (00 §3.2) or a UUID"
+      }
+    }
+  }
+}

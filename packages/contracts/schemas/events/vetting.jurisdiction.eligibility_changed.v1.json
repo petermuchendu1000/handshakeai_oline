@@ -1,0 +1,28 @@
+{
+  "type": "vetting.jurisdiction.eligibility_changed",
+  "version": 1,
+  "payload": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "country_code": {},
+      "region_code": {},
+      "eligibility": {},
+      "previous_eligibility": {},
+      "waitlist_allowed": {},
+      "version_no": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      }
+    },
+    "required": [
+      "country_code",
+      "eligibility",
+      "previous_eligibility",
+      "waitlist_allowed",
+      "version_no"
+    ],
+    "additionalProperties": {}
+  }
+}

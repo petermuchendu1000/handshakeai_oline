@@ -1,0 +1,30 @@
+{
+  "type": "comms.send_budget.threshold_reached",
+  "version": 1,
+  "payload": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "provider": {},
+      "period": {},
+      "used": {},
+      "limit": {},
+      "kind": {
+        "type": "string",
+        "enum": [
+          "alert_70",
+          "upgrade_trigger",
+          "exhausted"
+        ]
+      }
+    },
+    "required": [
+      "provider",
+      "period",
+      "used",
+      "limit",
+      "kind"
+    ],
+    "additionalProperties": {}
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "type": "ops.enforcement_test.failed",
+  "version": 1,
+  "payload": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "control_key": {},
+      "test_name": {},
+      "environment": {},
+      "commit_sha": {}
+    },
+    "required": [
+      "control_key",
+      "test_name",
+      "environment",
+      "commit_sha"
+    ],
+    "additionalProperties": {}
+  }
+}
