@@ -1,10 +1,10 @@
-# [Company] Product Design Blueprint, Part 4: Practitioner app page specs, E-29 to E-62
+# [Company] Product Design Blueprint, Part 4: Practitioner app page specs, E-29 to E-56
 
 *Senior Product Design · 8 October 2026 · Internal working document · Stage 2 page specifications*
 
 **Scope.** Pay (E-29 to E-34), Practice Record (E-35 to E-38), Good Standing and appeals (E-39 to E-43), Grow (E-44 to E-46), Settings and support (E-47 to E-56).
 
-**Scope note: E-57 to E-62 do not exist.** The agreed sitemap in `blueprint/01_recommendation_and_architecture.md` §2.4 stops at **E-56** (Protected Assignments settings). Its size table (§2.8) also counts "E-01–E-56: 56 pages". I have not invented pages E-57 to E-62, because the brief says page IDs must not change. Section 7 lists six candidate pages that came up while writing these specs and may deserve IDs. Assigning them is the architecture owner's decision. **This document covers 28 pages: E-29 to E-56.**
+**Scope note: E-57 to E-62 do not exist.** The agreed sitemap in `blueprint/01_recommendation_and_architecture.md` §2.4 stops at **E-56** (Protected Assignments settings). Its size table (§2.8) also counts "E-01–E-56: 56 pages". I have not invented pages E-57 to E-62, because the brief says page IDs must not change. Section 7 lists six candidate pages that came up while writing these specs and may deserve IDs. Assigning them is the architecture owner's decision. **This document covers 28 pages: E-29 to E-56.** *(File renamed from `04_practitioner_app_E29-E62.md` to `04_practitioner_app_E29-E56.md` on 8 Oct 2026; BP1 §2.4 heading corrected to E-01 … E-56 and now lists the §7 candidates.)*
 
 **Inputs.**
 - Architecture, verdict and design direction: `blueprint/01_recommendation_and_architecture.md` (cited as **[BP1 §x]**).

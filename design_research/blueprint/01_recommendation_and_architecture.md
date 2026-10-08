@@ -5,6 +5,7 @@
 **Inputs used.**
 - Teardowns: `teardowns/mercor_core_1.md`, `mercor_core_2.md`, `mercor_content.md`, `mercor_work.md`, `handshake_ai.md`, `handshake_other.md`, `alignerr.md`, `labelbox.md`, `outlier.md`.
 - Logged-in evidence: `app_screens/mercor/_manifest.md` (85 images), `app_screens/handshake/_manifest.md` (65 images). The image folders `app_screens/alignerr/` (51 images, including Labelbox editor, review and client-portal screens) and `app_screens/outlier/` (12 images) were viewed by file name and selected images, but **their `_manifest.md` files did not exist when this document was written** (checked twice, the last time just before the verdict). Claims about those two app surfaces rest on the file names and the images I opened, and are marked *(no manifest)*.
+- *Update (8 Oct 2026, after this document was written):* `app_screens/alignerr/_manifest.md` now exists (95 images, sources HC/LB/AC/RD per row), and Parts 3–8 cite it. The *(no manifest)* marks on `alignerr/…` citations below are historical and can be read as manifest-backed. `app_screens/outlier/` still has no manifest.
 - Tokens: `design_tokens/computed_styles.json` (the Labelbox entry is empty: a bot-check page was captured).
 - Positioning: `competitor_research/Positioning and messaging playbook.md`, `analysis/voice_experts.md` [VE], `analysis/voice_labs.md` [VL].
 
@@ -197,7 +198,9 @@ Priority key:
 | M-43 | Scope a project (lead form) | `/labs/scope` | Labs | MVP | Progressive form: work email → qualifying select → need; value props beside it (`mercor_core_2.md` best 5; `handshake_ai.md §7` qualifying select) |
 | M-44 | Blind ablation request | `/labs/ablation` | Labs | v2 | Request form for the C16 ablation offer |
 
-### 2.4 (b) Practitioner app (E-01 … E-62)
+### 2.4 (b) Practitioner app (E-01 … E-56)
+
+*Correction (8 Oct 2026): this heading previously read "E-01 … E-62". The sitemap below ends at E-56, which matches §2.8. Six pages proposed while writing the specs, but not yet numbered, are listed in `04_practitioner_app_E29-E56.md` §7 as candidates for E-57 onward: Settings index (`/settings`), Public Practice Record (`company.com/r/<handle>`), Record verification page (`/r/verify/:code`), Reference letter document view (`/record/references/:id`), Limited-access shell (restricted account), and Annual tax documents and pay summary (`/pay/tax-documents`). They are not page IDs until this sitemap assigns them (decision D-66 in `09_decision_register.md`).*
 
 Journey: sign-up → verification → assessment → matching → onboarding → workspace → review/QA → pay → Practice Record → Good Standing/appeals → support.
 
