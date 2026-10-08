@@ -1,0 +1,47 @@
+// Jobs Worker (ADR-0020, 26 §4.4). One Cron Trigger every minute; it will run RelayOutbox and
+// DispatchDueJobs. For now each tick logs a heartbeat and calls the web Worker's /api/health
+// through a service binding. Queues and Workflows are added with the relay (ADR-0020 §5–§6).
+// Top level = production (`pantheons-jobs`); `--env staging` = `pantheons-jobs-staging`, whose
+// cron stays on (35 R-140). RELEASE_SHA is set at deploy time with `--var RELEASE_SHA:<sha>`.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pantheons-jobs",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": { "crons": ["* * * * *"] },
+  "vars": {
+    "ENVIRONMENT": "production",
+    "RELEASE_SHA": "dev",
+    "WEB_ORIGIN": "https://app.pantheonsai.com"
+  },
+  "services": [{ "binding": "WEB", "service": "pantheons-web" }],
+  "env": {
+    "staging": {
+      "name": "pantheons-jobs-staging",
+      "workers_dev": true,
+      "preview_urls": false,
+      "triggers": { "crons": ["* * * * *"] },
+      "vars": {
+        "ENVIRONMENT": "staging",
+        "RELEASE_SHA": "dev",
+        "WEB_ORIGIN": "https://staging.pantheonsai.com"
+      },
+      "services": [{ "binding": "WEB", "service": "pantheons-web-staging" }]
+    },
+    "local": {
+      "name": "pantheons-jobs-local",
+      "workers_dev": false,
+      "triggers": { "crons": ["* * * * *"] },
+      "vars": {
+        "ENVIRONMENT": "local",
+        "RELEASE_SHA": "dev",
+        "WEB_ORIGIN": "http://localhost:8787"
+      },
+      "services": [{ "binding": "WEB", "service": "pantheons-web-local" }]
+    }
+  }
+}
