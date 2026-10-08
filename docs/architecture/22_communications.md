@@ -1,0 +1,1395 @@
+# 22 · Communications
+
+*Module 22 · Code COM · Schema `comms` · Owner: Comms (founder at MVP, acting as `comms_editor`; Legal approves rights templates) · Status: draft · Date: 8 October 2026*
+
+| | |
+|---|---|
+| Depends on (upstream) | Every publishing module, **CF** to their event schemas: 10, 12, 13, 14, 16, 17, 18, 19, 21, 23, 24, 25 · 10 Identity & Access (**OHS**: recipients, verified contact points, lab members by role, `CheckPermission`) · 23 Content (**OHS**: `GetCopyGate`) · 25 Ops (**OHS**: `GetCommitmentStatus`) · 26 Platform (**SK**: outbox, consumer receipts, audit, config parameters, webhook inbox, idempotency keys, files) · Resend (**ACL**) |
+| Depended on by (downstream) | 18 Standing (**C/S**: `RenderPractitionerNotice` supplies the practitioner-visible snapshot for Decision Records) · 24 Support (**PL**: `comms.message.bounced`, `comms.inbound_reply.received`) · 25 Ops / A-01 (**PL**: failed rights messages, quota alerts) · 20 Open Ledger (reporting view `comms.v_rights_notice_delivery`) · lab systems (**PL**: the outbound webhook catalogue, L-17) |
+| Commitments enforced | **C2, C3, C4, C5**: rights notices are locked on for in-app and email, reach the practitioner on two channels, and cannot be published without their required facts · **C9, C15**: no tracking pixels, provider open/click tracking off, minimum data in messages · **C13**: practitioner messages name the client sector, never the client, unless 13 says the name is releasable · **P5**: quiet hours, frequency caps, no urgency language |
+| Blueprint pages | Primary: E-48, E-55, A-30, S-24, S-25, S-26, S-27, S-28, S-29, S-30 · Contributes: L-17 (webhooks section), E-47 (bounce banner), E-15 and every app shell (bell, badge), S-01/S-02 (sign-in emails through the auth hook), A-01 (quota and failed-rights tiles), A-10 and A-16 (send-capacity preflight) |
+| Decisions referenced | D-10, D-12, D-41, D-52, D-58, D-59, D-66, D-69, D-73, D-81, D-82 |
+
+## 1. Purpose
+
+Communications is the only module that sends anything to a person. It turns domain events into **messages** rendered from **published, linted template versions**, routes them to channels by the recipient's preferences (with rights categories locked on), delivers them through providers within the free-tier quotas, tracks delivery, keeps the in-app **notification centre** (E-55) in which "Action needed" items stay pinned until resolved, and delivers signed **outbound webhooks** to lab endpoints. Every message is a pointer plus a summary: the full facts live on the in-app page, and the facts box is rendered from the same query as that page (S-24, AP8).
+
+It does not decide anything. It never chooses whether a practitioner is notified of a decision (the deciding module does, and 18 records the snapshot); it never owns the facts it renders (it calls the owning module's query); it never stores help or marketing content (23).
+
+### 1.1 Responsibilities
+- Template catalogue, versions, lint (banned words, required facts per type, placeholders, link hosts, copy gates), approval and publication (A-30).
+- The notification-type catalogue: category, in-app group, priority class, default and locked channels, quiet-hours behaviour, lock-screen privacy, dedupe window, resolving events (S-29 table).
+- `Notify`: idempotent fan-out of one domain event to recipients × channels, with preferences, suppressions, quiet hours, digest and dedupe applied.
+- Rendering, including the practitioner-visible snapshot that a deciding module passes to `standing.RecordDecision` in the same transaction.
+- Email delivery through Resend under a **send budget** that never exceeds the free-tier caps, reserves headroom for auth and rights messages, and defers or digests the rest.
+- Delivery tracking from provider webhooks; suppression of hard-bounced and complaining addresses; the "we couldn't reach your email" signal.
+- In-app notifications, Realtime signals, read and resolve state.
+- Notification preferences, quiet hours, one-click unsubscribe for non-rights categories.
+- Outbound lab webhooks: endpoints, signing secrets, deliveries, retries, auto-disable (L-17 webhooks section; S-30).
+- Inbound email replies: reply routes and the Resend inbound adapter, handed to 24 Support as an event.
+- Sign-in and MFA emails, through the Supabase Auth Send Email Hook, so they share one template system and one budget.
+
+### 1.2 Out of scope
+- Deciding whether a consequential action is notified, and recording what was said: the deciding module and 18 (`standing.decision_records.practitioner_snapshot`).
+- Help articles, FAQ, legal text, copy-gate definitions: 23 Content.
+- Support threads and their SLA: 24 Support (Comms delivers the emails and routes inbound replies).
+- Contact points (emails, phone numbers), their verification and the "looking for work" pause shown on E-48: 10 IAM and 11 Profile.
+- Commitment claimability: 25 Ops (Comms reads it to pick live or pre-live copy).
+- Lab API keys (L-17 keys table): 10 IAM. Comms owns only the webhooks section of L-17.
+- Status page incidents (S-12): 26 Platform and Better Stack.
+- Marketing newsletters (M-41 "Get new research by email"): 23 owns the subscription list; Comms delivers in priority class `p4_bulk` only.
+
+### 1.3 Commitments enforced
+
+| Commitment | Hard control in this module | Test name | Ledger metric |
+|---|---|---|---|
+| C2 Notice and Wind-Down Pay | Notification types `staffing.ending_notice` and `staffing.ending_notice_amended` have `locked_channels = {in_app,email}`; publish lint requires `{notice_days}`, `{end_on}`, `{wind_down_amount}`, `{reason_category}`, `{contact_name}` and a CTA to E-40 | `comms.rights_types_locked_on`, `comms.lint_requires_ending_notice_facts` | LG-NOTICE (input: `comms.v_rights_notice_delivery`) |
+| C3 Rate Lock and Rule Lock | `labs.standards_change_notice` and `labs.engagement_notice` locked on; lint requires effective date, grace period, reason, CTA to E-24/E-25 | `comms.lint_requires_standards_change_facts` | Rule changes with full grace (via 13) |
+| C4 Reasons and Review | `standing.*` types locked on; account-review templates require reason category, what is restricted, pay effect, review route + SLA date, DR reference; push and SMS bodies for these types are lock-screen private | `comms.lint_requires_restriction_facts`, `comms.push_standing_lock_screen_private` | LG-APPEALS (delivery input) |
+| C5 Paid in Full, On Time | `pay.pay_delayed` locked on; lint requires cause, new date and compensation; budget class `p1_rights` cannot be starved by nudges | `comms.lint_requires_delay_facts`, `comms.budget_reserves_rights_headroom` | LG-ONTIME, LG-LATE-COMP (via 17) |
+| C2/C4/C5 two-channel rule (S-29) | `Notify` always creates the in-app notification for rights types, even when email fails or is deferred; a rights email still undelivered after `comms.rights_email_alert_minutes` raises an ops alert | `comms.rights_message_always_in_app`, `comms.rights_email_failure_alerts` | — |
+| C9 / C15 minimal data | Provider open and click tracking disabled per domain; templates may not contain remote images other than the wordmark from our own host; first-party CTA click only | `comms.no_tracking_pixels`, `comms.provider_tracking_disabled` | — |
+| C13 Client Clarity | Practitioner templates may reference `{client_sector}`; `{client_name}` is available only when 13's `GetEngagementTerms` returns `client_name_releasable = true` | `comms.client_name_requires_release_flag` | LG-SECTOR (via 13) |
+
+## 2. Entities
+
+### 2.1 Entity-relationship diagram
+
+Templates, messages and the notification centre:
+
+```mermaid
+erDiagram
+  NOTIFICATION_TYPE ||--o{ TEMPLATE : "rendered by"
+  TEMPLATE ||--|{ TEMPLATE_VERSION : "versioned as"
+  TEMPLATE_VERSION ||--o{ MESSAGE : "renders"
+  NOTIFICATION_TYPE ||--o{ MESSAGE : "classifies"
+  MESSAGE ||--|| MESSAGE_BODY : "body stored in"
+  MESSAGE ||--o{ MESSAGE_DELIVERY : "tracked by"
+  MESSAGE ||--o| IN_APP_NOTIFICATION : "shown as"
+  MESSAGE ||--o| REPLY_ROUTE : "accepts replies via"
+  REPLY_ROUTE ||--o{ INBOUND_MESSAGE : "receives"
+  NOTIFICATION_TYPE ||--o{ SCHEDULED_NOTIFICATION : "scheduled as"
+  SEND_BUDGET ||--o{ MESSAGE : "counts"
+  NOTIFICATION_TYPE {
+    uuid id PK
+    text key UK "e.g. pay.statement_ready"
+    text category "preference row on E-48"
+    text in_app_group "E-55 group"
+    text priority_class "p0 to p4"
+    text[] locked_channels "rights channels"
+    text[] default_channels
+    boolean is_action_needed
+    text[] resolve_on_events
+  }
+  TEMPLATE {
+    uuid id PK
+    uuid notification_type_id FK
+    text channel "email in_app sms push"
+    text linked_page_id "blueprint ID"
+    boolean is_rights_template
+    uuid current_version_id FK
+    text status
+  }
+  TEMPLATE_VERSION {
+    uuid id PK
+    uuid template_id FK
+    int version_no
+    text status "see state machine"
+    text facts_query "registered query key"
+    jsonb lint_result
+    char content_sha256
+    uuid approved_by FK
+  }
+  MESSAGE {
+    uuid id PK
+    text ref UK "MSG code"
+    uuid template_version_id FK
+    uuid recipient_user_id FK
+    text channel
+    text status "see state machine"
+    uuid triggering_event_id
+    uuid decision_record_id
+    text dedupe_key
+    uuid body_id FK
+  }
+  MESSAGE_BODY {
+    uuid id PK
+    char body_sha256 UK
+    text subject
+    text text_body
+    text html_body
+    jsonb facts
+  }
+  MESSAGE_DELIVERY {
+    uuid id PK
+    uuid message_id FK
+    text event "provider event"
+    text provider_event_id UK
+    timestamptz occurred_at
+  }
+  IN_APP_NOTIFICATION {
+    uuid id PK
+    uuid message_id FK
+    uuid recipient_user_id FK
+    text in_app_group
+    text status
+    text resolve_key
+  }
+  SEND_BUDGET {
+    uuid id PK
+    text provider
+    text period "day or month"
+    date period_start
+    int limit_count
+    int used_count
+  }
+```
+
+Preferences, suppressions and outbound webhooks:
+
+```mermaid
+erDiagram
+  USER ||--o{ NOTIFICATION_PREFERENCE : "sets"
+  USER ||--o| QUIET_HOURS : "sets"
+  USER ||--o{ IN_APP_NOTIFICATION : "receives"
+  CONTACT_POINT ||--o{ SUPPRESSION : "may be suppressed"
+  LAB_ORG ||--o{ WEBHOOK_ENDPOINT : "registers"
+  WEBHOOK_ENDPOINT ||--o{ WEBHOOK_DELIVERY : "receives"
+  WEBHOOK_DELIVERY ||--|{ WEBHOOK_DELIVERY_ATTEMPT : "attempted as"
+  NOTIFICATION_PREFERENCE {
+    uuid id PK
+    uuid user_id FK "iam.users"
+    text category
+    text channel
+    boolean is_enabled
+    text digest
+    uuid project_id "lab per-project scope"
+  }
+  QUIET_HOURS {
+    uuid id PK
+    uuid user_id FK
+    time start_local
+    time end_local
+    text time_zone "IANA"
+  }
+  SUPPRESSION {
+    uuid id PK
+    char address_sha256
+    text channel
+    text reason
+    timestamptz lifted_at
+  }
+  WEBHOOK_ENDPOINT {
+    uuid id PK
+    uuid lab_org_id FK "tenant"
+    text url
+    text[] event_types
+    bytea secret_ciphertext
+    int secret_version
+    text status
+  }
+  WEBHOOK_DELIVERY {
+    uuid id PK
+    uuid lab_org_id FK "tenant"
+    uuid endpoint_id FK
+    uuid event_id "outbox event"
+    text status
+    int attempt_count
+    timestamptz next_attempt_at
+  }
+  WEBHOOK_DELIVERY_ATTEMPT {
+    uuid id PK
+    uuid delivery_id FK
+    int attempt_no
+    int status_code
+    int duration_ms
+  }
+```
+
+`USER`, `CONTACT_POINT` and `LAB_ORG` belong to 10 and 13 and are drawn only to show the references (`iam.users`, `iam.contact_points`, `labs.lab_orgs`).
+
+### 2.2 Tables
+
+Typed-ID prefixes added to `00_conventions.md` §3.2 by this module: `nty` notification type, `tpl` template, `tpv` template version, `msg` message (registered), `ntf` in-app notification, `whe` webhook endpoint, `whd` webhook delivery, `rpr` reply route, `inb` inbound message, `snt` scheduled notification. Human ref: `MSG-<6 Crockford>` (registered).
+
+#### comms.notification_types
+
+The catalogue of message kinds (S-29 table, S-25–S-30 rows). Declared in code (`src/modules/comms/catalogue.ts`) and mirrored into this table by a deploy-time sync, so A-30, E-48 and RLS can read it. Class: reference data (mutable only by the sync). Scope: staff-readable; categories are public to the owning user through E-48. Retention: life of system.
+
+| Column | Type | Null | Constraint | Notes |
+|---|---|---|---|---|
+| id | uuid | no | PK, default app.uuid_v7() | typed prefix `nty` |
+| key | text | no | UK `uq_notification_types__key`; `ck ~ '^[a-z_]+\.[a-z_]+$'` | e.g. `pay.statement_ready`, `standing.account_review_opened` |
+| audience | text | no | check in (`practitioner`,`lab_member`,`staff`,`visitor`) | |
+| category | text | no | check in (`action_needed`,`pay`,`standing`,`engagements`,`offers_and_briefs`,`referrals`,`product_news`,`security`,`account`,`support`,`lab_delivery`,`lab_quality`,`lab_security`,`lab_billing`,`lab_project`) | The E-48 row (practitioners) or S-30 row (labs) |
+| in_app_group | text | yes | check in (`action_needed`,`pay`,`standing`,`engagements`,`other`) | E-55 tab; null = no in-app copy (e.g. sign-in codes) |
+| priority_class | text | no | check in (`p0_auth_security`,`p1_rights`,`p2_transactional`,`p3_nudge`,`p4_bulk`) | Drives the send budget (§4.4) |
+| default_channels | text[] | no | each in (`in_app`,`email`,`sms`,`push`) | S-29 "●" cells |
+| allowed_channels | text[] | no | superset of default_channels | S-29 "●" and "○" cells |
+| locked_channels | text[] | no | default `'{}'`; subset of default_channels | Rights cells E-48 cannot switch off |
+| respects_quiet_hours | boolean | no | default true | false for p0 and for email/in-app of p1 |
+| is_lock_screen_private | boolean | no | default false | Push/SMS text says only "You have a notice" (S-29) |
+| is_action_needed | boolean | no | default false | Pinned in E-55 until resolved |
+| resolve_on_events | text[] | no | default `'{}'` | Event types that resolve the notification, matched on `resolve_key` |
+| dedupe_window_seconds | int | no | default 0; `>= 0` | Same `dedupe_key` inside the window is dropped |
+| digestible | boolean | no | default false | May be batched by the user's digest setting |
+| linked_page_id | text | no | `ck ~ '^[MEWLAS]-[0-9]{2}$'` | Target in-app page |
+| commitments | text[] | no | default `'{}'` | e.g. `{C2}` |
+| required_variables | text[] | no | default `'{}'` | Lint: every template version must use these |
+| catalogue_version | int | no | | Bumped by the sync |
+| status | text | no | check in (`active`,`retired`) | |
+| synced_at | timestamptz | no | | |
+
+Indexes: `uq_notification_types__key`. Triggers: none (writes only by `comms.sync_catalogue`).
+
+#### comms.templates
+
+One template per notification type and channel (A-30 list). Class: mutable aggregate. Scope: staff-only. Retention: life of system.
+
+| Column | Type | Null | Constraint | Notes |
+|---|---|---|---|---|
+| id | uuid | no | PK | `tpl` |
+| notification_type_id | uuid | no | FK `notification_types` | |
+| channel | text | no | check in (`email`,`in_app`,`sms`,`push`) | |
+| shell_key | text | no | check in (`email_paper`,`email_lab_dark`,`in_app_card`,`push_plain`,`sms_plain`,`email_digest`) | The React Email shell in code (S-24 anatomy), versioned by release |
+| is_rights_template | boolean | no | default false | Copied from type: true when `commitments && {C2,C3,C4,C5}`; requires `legal_approver` |
+| owner_staff_id | uuid | no | FK `iam.staff_members` | |
+| current_version_id | uuid | yes | FK `template_versions` (deferrable) | The published version; null until first publish |
+| status | text | no | check in (`active`,`retired`) | |
+| created_at, created_by, updated_at, updated_by, lock_version | | no | | Audit columns |
+
+Indexes: `uq_templates__notification_type_id_channel`. Rule: a `notification_types` row with `status = active` must have an active email or in-app template with a published version before any producer event of that type is consumed (deploy check `comms.catalogue_complete`).
+
+#### comms.template_versions
+
+The text of a template at one point in time. Class: versioned document (immutable from `in_review`; trigger `template_versions__immutable_after_draft`). Scope: staff-only. Retention: life of system (snapshots and DRs cite them).
+
+| Column | Type | Null | Constraint | Notes |
+|---|---|---|---|---|
+| id | uuid | no | PK | `tpv` |
+| template_id | uuid | no | FK `templates` | |
+| version_no | int | no | UK with template_id | |
+| locale | text | no | default `'en'` | BCP 47; `en` only at v1 (D-58) |
+| status | text | no | check in (`draft`,`in_review`,`published`,`superseded`,`retired`) | §3.1 |
+| subject | text | yes | `char_length <= 120`; required when channel = email | ICU MessageFormat |
+| preheader | text | yes | `<= 160` | The one-sentence fact (S-24 item 1) |
+| headline | text | yes | `<= 140` | Serif headline: the fact, never a thank-you |
+| body_source | text | no | `<= 4000` | ICU + a restricted Markdown subset (paragraphs, lists, bold, links to allowed hosts) |
+| facts_spec | jsonb | no | | Ordered rows: `{label_key, variable, format}`; 2–5 rows for email (S-24 item 4) |
+| facts_spec_schema_version | int | no | | |
+| facts_query | text | no | | Registered query key of the target page, e.g. `staffing.GetEndingNotice` |
+| cta_label | text | yes | `<= 40` | Exactly one CTA (email, in-app) |
+| cta_route | text | yes | must start with `/` and match a known page route | Rendered as `https://app.pantheonsai.com…` or `labs.` by audience |
+| declared_variables | jsonb | no | | Name → type; lint rejects undeclared variables |
+| copy_gate_keys | text[] | no | default `'{}'` | 23 gates used; each renders live or pre-live per 25 |
+| lint_result | jsonb | no | | Rule ID → pass/warn/error with spans |
+| lint_rule_version | int | no | | |
+| lint_status | text | no | check in (`errors`,`warnings`,`pass`) | |
+| warnings_note | text | yes | `<= 1000` | Required when lint_status = warnings at publish |
+| is_ai_drafted | boolean | no | default false | Shown in version history (A-30) |
+| content_sha256 | char(64) | yes | set on submit | Hash over all content columns |
+| change_note | text | no | `<= 500` | |
+| created_by | uuid | no | FK `iam.staff_members` | Author |
+| submitted_at | timestamptz | yes | | |
+| published_at | timestamptz | yes | | |
+| published_by | uuid | yes | FK `iam.staff_members`; `ck published_by <> created_by` | Approver |
+| approver_role | text | yes | check in (`comms_editor`,`legal_approver`) | `legal_approver` required when the template is a rights template |
+| superseded_at | timestamptz | yes | | |
+| created_at, updated_at | timestamptz | no | | No lock_version (versioned document rule) |
+
+Indexes: `uq_template_versions__template_id_version_no`; partial `uq_template_versions__one_published` on (template_id, locale) where status = `published`. Trigger `template_versions__immutable_after_draft` raises when any content column changes and `old.status <> 'draft'`.
+
+#### comms.messages
+
+One rendered message to one recipient on one channel. Class: mutable aggregate for `status` only; content columns immutable from `sending` (trigger `messages__content_immutable`). Scope: recipient-owned; staff with `comms:read`. Retention: metadata 7 years for categories `pay`, `standing`, `engagements` (they evidence notice; D-08), 13 months otherwise; bodies per `comms.message_bodies`.
+
+| Column | Type | Null | Constraint | Notes |
+|---|---|---|---|---|
+| id | uuid | no | PK | `msg` |
+| ref | text | no | UK `uq_messages__ref`; `~ '^MSG-[0-9A-HJKMNP-TV-Z]{6}$'` | Footer reference (S-24 item 9) |
+| notification_type_id | uuid | no | FK | |
+| template_version_id | uuid | no | FK `template_versions` | Must be `published` at render time |
+| channel | text | no | check in (`email`,`in_app`,`sms`,`push`) | |
+| priority_class | text | no | same check as type | Copied for budget queries |
+| recipient_user_id | uuid | yes | FK `iam.users` | Null only for visitor messages (M-19 double opt-in, M-23 acknowledgements) |
+| recipient_kind | text | no | check in (`practitioner`,`lab_member`,`staff`,`visitor`) | |
+| recipient_practitioner_id | uuid | yes | | Set for practitioner messages (data export, erasure) |
+| recipient_lab_org_id | uuid | yes | | Set for lab messages; tenant for RLS |
+| contact_point_id | uuid | yes | | `iam.contact_points` used; address resolved at send time |
+| to_address_sha256 | char(64) | yes | | Hash of the address actually used (`pii:indirect`) |
+| locale | text | no | | |
+| time_zone | text | no | | Recipient IANA zone at render |
+| triggering_event_id | uuid | yes | | `platform.outbox_events.id`; null for test, auth and digest messages |
+| triggering_event_type | text | yes | | |
+| subject_type | text | yes | | Polymorphic target, e.g. `ending_notice` |
+| subject_id | uuid | yes | | |
+| decision_record_id | uuid | yes | | `standing.decision_records.id` when the message is a DR's practitioner snapshot |
+| dedupe_key | text | no | | `<event_id>:<type_key>` by default; nudges use `<type_key>:<subject_id>` |
+| target_route | text | yes | | The CTA route, also used by E-55 |
+| body_id | uuid | no | FK `message_bodies` | |
+| status | text | no | check in (`queued`,`deferred`,`sending`,`sent`,`delivered`,`bounced`,`complained`,`failed`,`suppressed`,`cancelled`,`digested`) | §3.2 |
+| status_reason | text | yes | check in (`quiet_hours`,`budget_day`,`budget_month`,`digest`,`provider_retry`,`provider_permanent`,`address_suppressed`,`no_verified_address`,`superseded`,`condition_no_longer_true`,`recipient_closed`,`included_in_digest`) | |
+| scheduled_for | timestamptz | yes | | When `deferred` or `queued` with a delay |
+| digest_message_id | uuid | yes | FK `messages` | Set when `digested` |
+| attempt_count | int | no | default 0 | |
+| provider | text | yes | check in (`resend`,`internal`,`sms_provider`,`push_service`) | `internal` for in-app |
+| provider_message_id | text | yes | UK partial where not null | Resend email ID |
+| sent_at, delivered_at, first_clicked_at | timestamptz | yes | | First-party click only |
+| created_at, updated_at, lock_version | | no | | |
+
+Indexes: `uq_messages__recipient_user_id_channel_dedupe_key` (unique; `Notify` idempotency); `ix_messages__status_scheduled_for` (partial, status in (`queued`,`deferred`)); `ix_messages__recipient_user_id_created_at`; `ix_messages__decision_record_id` (partial); `ix_messages__subject_type_subject_id`. PII tags: `to_address_sha256` `pii:indirect`; `recipient_*` `pii:indirect`.
+
+#### comms.message_bodies
+
+Erasable companion holding the rendered text (§8.4 of `00`). Class: erasable companion (insert-only for writers; delete only by `app_retention`). Scope: as the parent message. Retention: 13 months, or the life of the linked DR snapshot for messages with `decision_record_id` (the DR keeps its own copy in `standing.decision_record_texts`; this copy may go after 13 months); erased on account deletion.
+
+| Column | Type | Null | Constraint | Notes |
+|---|---|---|---|---|
+| id | uuid | no | PK | |
+| body_sha256 | char(64) | no | UK | Hash of the canonical JSON of the columns below |
+| subject | text | yes | | `pii:indirect` (amounts, engagement titles) |
+| preheader | text | yes | | |
+| text_body | text | no | | Plain-text part, always present (S-24 a11y) |
+| html_body | text | yes | | Email only |
+| facts | jsonb | no | | Rendered facts rows; `pii:indirect` |
+| facts_as_of | timestamptz | no | | "As of" time printed in the email (S-24) |
+| rendered_at | timestamptz | no | | |
+| recorded_at, recorded_by | | no | | |
+
+Trigger `message_bodies__append_only` (`platform.forbid_mutation()` on UPDATE; DELETE allowed only to `app_retention` by grant).
+
+#### comms.message_deliveries
+
+Provider and first-party delivery events. Class: append-only ledger. Scope: as the parent message. Retention: as the parent message metadata.
+
+| Column | Type | Null | Constraint | Notes |
+|---|---|---|---|---|
+| id | uuid | no | PK | |
+| message_id | uuid | no | FK `messages` | |
+| event | text | no | check in (`queued`,`sent`,`delivery_delayed`,`delivered`,`bounced`,`complained`,`clicked`,`failed`) | `queued` = accepted by provider; no `opened` (no pixels) |
+| bounce_type | text | yes | check in (`hard`,`soft`,`undetermined`) | |
+| provider | text | no | | |
+| provider_event_id | text | yes | UK partial | Resend/Svix message ID for dedupe |
+| webhook_inbox_id | uuid | yes | | `platform.webhook_inbox.id` with the raw payload |
+| detail | jsonb | no | default `'{}'` | SMTP code, diagnostic class; never addresses or free text |
+| occurred_at | timestamptz | no | | Provider time |
+| recorded_at, recorded_by | | no | | |
+
+Trigger `message_deliveries__append_only`. Index `ix_message_deliveries__message_id_occurred_at`.
+
+#### comms.in_app_notifications
+
+The E-55 items. Class: mutable aggregate. Scope: practitioner-private / user-private. Retention: 13 months after `resolved_at` or `read_at`, action-needed items kept while unresolved; erased on account deletion.
+
+| Column | Type | Null | Constraint | Notes |
+|---|---|---|---|---|
+| id | uuid | no | PK | `ntf` |
+| message_id | uuid | no | FK `messages`, UK | The `in_app` message |
+| recipient_user_id | uuid | no | FK `iam.users` | |
+| audience_host | text | no | check in (`app`,`labs`,`ops`) | Which shell shows it (one user may hold several actor kinds) |
+| in_app_group | text | no | check in (`action_needed`,`pay`,`standing`,`engagements`,`other`) | |
+| title | text | no | `<= 140` | States the fact ("Statement ready: 1–14 Oct, $1,240.00"); `pii:indirect` |
+| summary | text | yes | `<= 280` | |
+| target_route | text | no | | |
+| tone | text | no | check in (`standing`,`notice`,`review`,`restricted`,`neutral`) | `restricted` only while a restriction is in force (E-55) |
+| resolve_key | text | yes | | e.g. `offer:<offer_id>`; matched by `resolve_on_events` |
+| status | text | no | check in (`unread`,`read`,`resolved`,`withdrawn`) | §3.3 |
+| withdrawn_reason | text | yes | check in (`target_deleted`,`superseded`,`recipient_role_removed`) | E-55 "no longer available" |
+| read_at, resolved_at | timestamptz | yes | | |
+| resolved_by_event_id | uuid | yes | | |
+| created_at, updated_at, lock_version | | no | | |
+
+Indexes: `ix_in_app_notifications__recipient_user_id_status_created_at`; partial `ix_in_app_notifications__resolve_key` where status in (`unread`,`read`). Realtime: after commit, `comms` broadcasts `{kind: 'notifications_changed'}` on the private channel `user:<user_id>` (signal only; the client re-reads `ListNotifications`).
+
+#### comms.notification_preferences
+
+E-48 channel × category matrix and the S-30 lab per-project subscriptions. Class: mutable aggregate. Scope: owner. Retention: life of account; erased on deletion.
+
+| Column | Type | Null | Constraint | Notes |
+|---|---|---|---|---|
+| id | uuid | no | PK | |
+| user_id | uuid | no | FK `iam.users` | |
+| category | text | no | same check as `notification_types.category` | |
+| channel | text | no | check in (`in_app`,`email`,`sms`,`push`) | WhatsApp is a provider of `sms` (D-52) |
+| is_enabled | boolean | no | | |
+| digest | text | no | default `'off'`; check in (`off`,`daily`,`weekly`) | Only for digestible types |
+| lab_org_id | uuid | yes | | Lab subscriptions |
+| project_id | uuid | yes | | Lab per-project subscription (S-30) |
+| source | text | no | check in (`default`,`settings`,`unsubscribe_link`,`staff_support`) | |
+| created_at, updated_at, lock_version | | no | | |
+
+Indexes: `uq_notification_preferences__user_category_channel_project` on (user_id, category, channel, coalesce(project_id, '00000000-0000-0000-0000-000000000000')). Missing row = the type's default. Domain rule: a write that disables a locked channel for a category containing locked types is rejected (`COMMS.CHANNEL_LOCKED`).
+
+#### comms.quiet_hours
+
+Class: mutable aggregate. Scope: owner. Retention: life of account.
+
+| Column | Type | Null | Constraint | Notes |
+|---|---|---|---|---|
+| id | uuid | no | PK | |
+| user_id | uuid | no | FK, UK | |
+| is_enabled | boolean | no | default true | Default on (S-29) |
+| start_local | time | no | default `'21:00'` | Parameter `comms.quiet_hours_default_start` |
+| end_local | time | no | default `'08:00'` | |
+| time_zone | text | yes | IANA | Null = `iam.users.time_zone` |
+| push_daily_cap | int | no | default from `comms.push_daily_cap` (3) | Non-security pushes per day |
+| created_at, updated_at, lock_version | | no | | |
+
+#### comms.suppressions
+
+Addresses we must not send to. Class: mutable aggregate (lifted, never deleted). Scope: staff-only. Retention: 3 years after lift; the hash is kept after account deletion so a re-created account with a complaining address stays suppressed for marketing.
+
+| Column | Type | Null | Constraint | Notes |
+|---|---|---|---|---|
+| id | uuid | no | PK | |
+| channel | text | no | check in (`email`,`sms`) | |
+| address_sha256 | char(64) | no | | Lower-cased, trimmed address |
+| reason | text | no | check in (`hard_bounce`,`complaint`,`manual`,`provider_suppressed`) | |
+| scope | text | no | check in (`all_non_rights`,`all`) | `complaint` → `all_non_rights` (rights messages still go in-app; email only after a staff lift) |
+| source_message_id | uuid | yes | FK `messages` | |
+| lifted_at | timestamptz | yes | | |
+| lifted_by | uuid | yes | | |
+| lift_reason | text | yes | `<= 300` | |
+| created_at, updated_at, lock_version | | no | | |
+
+Index: partial `uq_suppressions__channel_address_active` on (channel, address_sha256) where lifted_at is null.
+
+#### comms.send_budgets
+
+Free-tier send counters (Resend Free: 100/day, 3,000/month, `02` row 9). Class: mutable aggregate (counter rows locked `FOR UPDATE`). Scope: staff-only. Retention: 400 days.
+
+| Column | Type | Null | Constraint | Notes |
+|---|---|---|---|---|
+| id | uuid | no | PK | |
+| provider | text | no | check in (`resend`,`sms_provider`) | |
+| period | text | no | check in (`day`,`month`) | |
+| period_start | date | no | | UTC day or first day of UTC month **[assumption: Resend counts per UTC day; verify in the spike]** |
+| limit_count | int | no | `> 0` | From `comms.resend_daily_limit` / `comms.resend_monthly_limit` at row creation |
+| reserve_count | int | no | `>= 0` | Headroom kept for `p0`/`p1` (`comms.resend_daily_reserve`, default 30) |
+| used_count | int | no | default 0; `used_count <= limit_count` | Check constraint is the last line of defence |
+| deferred_count | int | no | default 0 | |
+| alert_70_at | timestamptz | yes | | 70% alert fired (`01` §3.6) |
+| upgrade_trigger_at | timestamptz | yes | | Day > 80 or month > 2,400 (Resend Pro trigger, `02` row 9) |
+| updated_at, lock_version | | no | | |
+
+Index `uq_send_budgets__provider_period_period_start`.
+
+#### comms.scheduled_notifications
+
+Delayed, conditional sends: reminders and nudges (S-25.2 step open > 48 h, S-25.4 waiting update every 14 days, S-26.2 offer reminder, S-27.4 payout setup). The condition is re-checked against the owning module's query at fire time, so a nudge is never sent for a step already done (S-24). Class: ephemeral. Scope: system and staff. Retention: deleted 30 days after firing or cancellation.
+
+| Column | Type | Null | Constraint | Notes |
+|---|---|---|---|---|
+| id | uuid | no | PK | `snt` |
+| notification_type_id | uuid | no | FK | |
+| recipient_user_id | uuid | no | | |
+| subject_type, subject_id | text, uuid | no | | |
+| condition_query | text | no | | Registered query key returning `{still_relevant: boolean, facts}` |
+| due_at | timestamptz | no | | |
+| repeat_every_seconds | int | yes | | 14-day waiting update |
+| cancel_on_events | text[] | no | | e.g. `{staffing.offer.accepted,staffing.offer.declined,staffing.offer.expired}` |
+| status | text | no | check in (`pending`,`fired`,`cancelled`) | §3.6 |
+| fired_message_id | uuid | yes | | |
+| created_at, updated_at, lock_version | | no | | |
+
+Index `ix_scheduled_notifications__status_due_at` (partial pending); `uq_scheduled_notifications__type_subject` (one pending nudge per type and subject).
+
+#### comms.reply_routes
+
+Address tokens that let a person reply to an email (S-24 human line; E-54 at MVP "email replies carry the ticket thread"). Class: ephemeral. Scope: system. Retention: until `expires_at` + 30 days.
+
+| Column | Type | Null | Constraint | Notes |
+|---|---|---|---|---|
+| id | uuid | no | PK | `rpr` |
+| token_sha256 | char(64) | no | UK | The token is in the reply-to `r-<token>@in.pantheonsai.com`; only its hash is stored |
+| message_id | uuid | no | FK `messages` | |
+| target_module | text | no | check in (`support`) | v1 may add `standing` for "add information" (E-42) |
+| target_type | text | no | check in (`ticket`) | |
+| target_id | uuid | no | | |
+| allowed_sender_sha256 | char(64) | no | | The recipient's address hash; other senders are rejected |
+| expires_at | timestamptz | no | | `comms.reply_route_days` (default 30) |
+| revoked_at | timestamptz | yes | | |
+| created_at | timestamptz | no | | |
+
+#### comms.inbound_messages
+
+Parsed inbound replies. Class: erasable record (insert, then status update once). Scope: system; staff with `support:read`. Retention: 90 days (the ticket keeps the copied text).
+
+| Column | Type | Null | Constraint | Notes |
+|---|---|---|---|---|
+| id | uuid | no | PK | `inb` |
+| webhook_inbox_id | uuid | no | | Raw payload in `platform.webhook_inbox` |
+| reply_route_id | uuid | yes | FK | |
+| from_address_sha256 | char(64) | no | | |
+| text_body | text | no | `<= 20000` | Quoted history stripped; `pii:direct` possible |
+| attachment_file_ids | uuid[] | no | default `'{}'` | `platform.files`, scanned before linking |
+| status | text | no | check in (`routed`,`rejected`) | No state diagram: set once at insert |
+| reject_reason | text | yes | check in (`no_route`,`route_expired`,`sender_mismatch`,`spam`,`too_large`) | |
+| received_at | timestamptz | no | | |
+
+#### comms.webhook_endpoints
+
+Lab receivers for the outbound webhook catalogue (L-17 webhooks section, S-30). Class: mutable aggregate. Scope: tenant. Retention: life of the lab org + 1 year after revocation.
+
+| Column | Type | Null | Constraint | Notes |
+|---|---|---|---|---|
+| id | uuid | no | PK; `uq_webhook_endpoints__lab_org_id_id` | `whe` |
+| lab_org_id | uuid | no | FK `labs.lab_orgs` | tenant |
+| url | text | no | `~ '^https://'`; `<= 2048`; host not private or link-local (checked in domain) | |
+| description | text | yes | `<= 200` | |
+| event_types | text[] | no | each in the published catalogue (§5.3.1) | e.g. `{delivery.ready,quality.alert}` |
+| project_ids | uuid[] | no | default `'{}'` | Empty = all projects the creator may see |
+| api_version | text | no | default `'2026-10'` | Payload schema version |
+| secret_ciphertext | bytea | no | | Envelope-encrypted signing secret (`00` §14); column `SELECT` revoked from `authenticated` |
+| secret_key_id | text | no | | KMS key reference |
+| secret_version | int | no | default 1 | |
+| previous_secret_ciphertext | bytea | yes | | Valid until `previous_secret_expires_at` (rotation overlap) |
+| previous_secret_expires_at | timestamptz | yes | | `comms.webhook_secret_overlap_hours` (24) |
+| status | text | no | check in (`pending_verification`,`active`,`disabled`,`revoked`) | §3.4 |
+| verified_at | timestamptz | yes | | |
+| failure_streak | int | no | default 0 | Consecutive failed deliveries |
+| disabled_reason | text | yes | check in (`failure_streak`,`lab_request`,`gone_410`,`security`) | |
+| created_at, created_by, updated_at, updated_by, lock_version | | no | | `created_by` = lab member user |
+
+#### comms.webhook_deliveries
+
+One event to one endpoint. Class: mutable aggregate. Scope: tenant. Retention: 90 days (L-17 recent deliveries).
+
+| Column | Type | Null | Constraint | Notes |
+|---|---|---|---|---|
+| id | uuid | no | PK | `whd`; also the `webhook-id` header |
+| lab_org_id | uuid | no | composite FK (`lab_org_id`, `endpoint_id`) → `webhook_endpoints` | tenant |
+| endpoint_id | uuid | no | | |
+| event_id | uuid | no | | Source outbox event |
+| event_type | text | no | | Catalogue name, e.g. `delivery.ready` |
+| payload | jsonb | no | | Pseudonymous; no signed URLs stored (generated at send) |
+| payload_sha256 | char(64) | no | | |
+| status | text | no | check in (`pending`,`delivering`,`succeeded`,`retrying`,`failed`,`cancelled`) | §3.5 |
+| attempt_count | int | no | default 0 | |
+| next_attempt_at | timestamptz | yes | | |
+| last_status_code | int | yes | | |
+| last_error_class | text | yes | check in (`timeout`,`dns`,`tls`,`connection`,`http_4xx`,`http_5xx`,`http_410`) | |
+| succeeded_at | timestamptz | yes | | |
+| created_at, updated_at, lock_version | | no | | |
+
+Indexes: `uq_webhook_deliveries__endpoint_id_event_id`; `ix_webhook_deliveries__status_next_attempt_at` (partial).
+
+#### comms.webhook_delivery_attempts
+
+Class: append-only ledger. Scope: tenant. Retention: 90 days.
+
+| Column | Type | Null | Constraint | Notes |
+|---|---|---|---|---|
+| id | uuid | no | PK | |
+| lab_org_id | uuid | no | | tenant |
+| delivery_id | uuid | no | FK | |
+| attempt_no | int | no | UK with delivery_id | |
+| requested_at | timestamptz | no | | |
+| status_code | int | yes | | |
+| duration_ms | int | no | | |
+| error_class | text | yes | as above | |
+| response_excerpt | text | yes | `<= 200` | First bytes of the response body, for the lab's own debugging only |
+| recorded_at, recorded_by | | no | | |
+
+Trigger `webhook_delivery_attempts__append_only`.
+
+#### v1 tables (deferred, shape fixed now)
+
+| Table | Version | Purpose |
+|---|---|---|
+| `comms.push_subscriptions` | v1 (S-29, D-81) | Web Push endpoint, keys (encrypted), user agent class, created/revoked at |
+| `comms.sms_consents` | v1 (S-29, D-52) | Per category informational vs promotional consent, STOP handling, sender ID per country |
+| `comms.chat_integrations` | v1 (S-30, D-59) | Slack/Teams app installs per lab org |
+
+## 3. State machines
+
+### 3.1 Template version (`comms.template_versions.status`)
+
+```mermaid
+stateDiagram-v2
+  [*] --> draft
+  draft --> draft : SaveTemplateDraft / re-run lint
+  draft --> in_review : SubmitTemplateVersion [lint has no errors] / freeze content, content_sha256
+  in_review --> draft : RequestTemplateChanges / new draft copies content
+  in_review --> published : PublishTemplateVersion [approver differs from author, legal_approver for rights template, warnings noted] / supersede previous, emit comms.template.published
+  published --> superseded : PublishTemplateVersion of a newer version
+  published --> retired : RetireTemplate [type retired]
+  superseded --> [*]
+  retired --> [*]
+```
+
+| From | To | Command or event | Guard | Side effects (writes, events, DR, SLA clock, notifications) |
+|---|---|---|---|---|
+| — | draft | `SaveTemplateDraft` (new) | actor holds `templates:write` | Insert version `version_no = max + 1`; lint snapshot; audit `comms.template_version.drafted` |
+| draft | draft | `SaveTemplateDraft` | `lock_version` matches | Update content; re-lint |
+| draft | in_review | `SubmitTemplateVersion` | `lint_status <> 'errors'`; required variables of the type present; one CTA; links only to allowed hosts | Set `submitted_at`, `content_sha256`; trigger now blocks content edits; in-app notice to approvers (`staff.template_review_requested`) |
+| in_review | draft | `RequestTemplateChanges` | actor is an eligible approver | New draft row copying content with `change_note`; the in-review row becomes `superseded` without ever being published |
+| in_review | published | `PublishTemplateVersion` | `published_by <> created_by`; if `is_rights_template` then approver holds `legal_approver`; if lint warnings, `warnings_note` present; every `copy_gate_keys` exists in 23 | Previous published row → `superseded`; `templates.current_version_id` set; outbox `comms.template.published`; `RecordAudit` with both actors. Not a Decision Record (no practitioner, money, Standard, rate, Ledger figure or permission changes), but two-person by rule |
+| published | superseded | `PublishTemplateVersion` (newer) | — | `superseded_at` set; messages already rendered keep pointing to the old version |
+| published | retired | `RetireTemplate` | notification type `retired` or replaced | Producers' events of that type now fail closed to the category fallback template (§10.2) |
+
+### 3.2 Message (`comms.messages.status`)
+
+```mermaid
+stateDiagram-v2
+  [*] --> queued : Notify / render body, reserve nothing yet
+  [*] --> suppressed : Notify [address suppressed or no verified address]
+  queued --> deferred : DeliverMessage [quiet hours or budget exhausted for class or digest]
+  deferred --> queued : deferral sweep [scheduled_for reached]
+  queued --> digested : SendDigest / included in digest message
+  deferred --> digested : SendDigest
+  queued --> cancelled : condition re-check false or superseded
+  deferred --> cancelled : condition re-check false or recipient closed
+  queued --> sending : DeliverMessage [budget reserved]
+  sending --> sent : provider accepted
+  sending --> queued : retryable provider error [attempts below max] / release budget
+  sending --> failed : permanent error or attempts exhausted
+  sent --> delivered : ApplyProviderStatus delivered
+  sent --> bounced : ApplyProviderStatus bounced
+  delivered --> complained : ApplyProviderStatus complained
+  sent --> complained : ApplyProviderStatus complained
+  delivered --> [*]
+  bounced --> [*]
+  complained --> [*]
+  failed --> [*]
+  suppressed --> [*]
+  cancelled --> [*]
+  digested --> [*]
+```
+
+In-app messages go straight from `queued` to `delivered` inside `Notify` (provider `internal`); they never consume budget.
+
+| From | To | Command or event | Guard | Side effects |
+|---|---|---|---|---|
+| — | queued | `Notify` | published template version exists; recipient resolved; channel allowed by type and preference, or locked | Body rendered and hashed; for in-app also `in_app_notifications` row and Realtime signal; reply route if the type accepts replies |
+| — | suppressed | `Notify` | active suppression for the address, or no verified contact point | `status_reason`; for rights types the in-app copy is still created and the user sees the E-47 banner "We couldn't reach your email"; outbox `comms.message.bounced` is **not** emitted (no send happened); A-01 tile counts it |
+| queued | deferred | `DeliverMessage` | `respects_quiet_hours` and recipient-local time is inside quiet hours → `quiet_hours`; budget refuses the class → `budget_day`/`budget_month`; digest setting → `digest` | `scheduled_for` = quiet-hours end, next UTC day start, or digest time; `send_budgets.deferred_count += 1` |
+| deferred | queued | `comms.sweep_deferred` | `scheduled_for <= now()` | — |
+| queued/deferred | cancelled | `DeliverMessage` re-check, or event in `cancel_on_events`, or `iam.account_deletion.completed` | nudge condition false; newer message with same `dedupe_key` family; recipient closed | `status_reason` set |
+| queued/deferred | digested | `SendDigest` | type `digestible` and user digest ≠ off | `digest_message_id` set |
+| queued | sending | `DeliverMessage` | `ReserveSendBudget` succeeded (§4.4) | `attempt_count += 1`; contact address resolved from 10 and its hash stored |
+| sending | sent | provider 2xx | — | `provider_message_id`, `sent_at`; `message_deliveries` row `queued`; outbox `comms.message.sent` |
+| sending | queued | provider 429/5xx/timeout | `attempt_count < comms.max_send_attempts` (5) | Budget slot released; `scheduled_for` = backoff (1, 5, 15, 60 min) |
+| sending | failed | 4xx validation, or attempts exhausted | — | outbox `comms.message.failed`; for `p1_rights` an ops alert (A-01) and a `support` follow-up event |
+| sent | delivered | `ApplyProviderStatus` (`email.delivered`) | provider event not seen before | `delivered_at`; outbox `comms.message.delivered` |
+| sent | bounced | `ApplyProviderStatus` (`email.bounced`) | — | hard bounce → `suppressions` row; outbox `comms.message.bounced`; E-47 banner |
+| sent/delivered | complained | `ApplyProviderStatus` (`email.complained`) | — | suppression scope `all_non_rights`; outbox `comms.message.complained` |
+
+`clicked` is recorded as a `message_deliveries` event and `first_clicked_at`; it does not change status.
+
+### 3.3 In-app notification (`comms.in_app_notifications.status`)
+
+```mermaid
+stateDiagram-v2
+  [*] --> unread : Notify
+  unread --> read : MarkNotificationRead or MarkAllNotificationsRead [not action needed for mark all]
+  unread --> resolved : resolving event or ResolveActionNotification
+  read --> resolved : resolving event or ResolveActionNotification
+  unread --> withdrawn : target deleted or superseded
+  read --> withdrawn : target deleted or superseded
+  resolved --> [*]
+  withdrawn --> [*]
+```
+
+| From | To | Command or event | Guard | Side effects |
+|---|---|---|---|---|
+| — | unread | `Notify` (in-app channel) | — | Realtime signal; badge count +1 |
+| unread | read | `MarkNotificationRead` / `MarkAllNotificationsRead` | owner; `MarkAll` skips `in_app_group = 'action_needed'` (E-55) | `read_at`; an action-needed item stays pinned |
+| unread/read | resolved | event in the type's `resolve_on_events` whose subject matches `resolve_key`, or `ResolveActionNotification` by the owner where the type allows manual resolution (e.g. "dismiss payout-setup reminder" after setup elsewhere) | — | `resolved_at`, `resolved_by_event_id`; outbox `comms.notification.resolved` |
+| unread/read | withdrawn | `staffing.offer.revised` (old offer item), target deleted, lab membership removed | — | `withdrawn_reason`; E-55 shows "This item is no longer available" with the reason |
+
+### 3.4 Webhook endpoint (`comms.webhook_endpoints.status`)
+
+```mermaid
+stateDiagram-v2
+  [*] --> pending_verification : RegisterWebhookEndpoint / secret shown once
+  pending_verification --> active : VerifyWebhookEndpoint [ping answered 2xx within timeout]
+  pending_verification --> revoked : RevokeWebhookEndpoint
+  active --> disabled : failure streak reached or 410 Gone or DisableWebhookEndpoint
+  disabled --> pending_verification : EnableWebhookEndpoint / re-verify
+  active --> revoked : RevokeWebhookEndpoint
+  disabled --> revoked : RevokeWebhookEndpoint
+  revoked --> [*]
+```
+
+| From | To | Command or event | Guard | Side effects |
+|---|---|---|---|---|
+| — | pending_verification | `RegisterWebhookEndpoint` | `webhooks:configure` on the tenant; https; public host; ≤ `comms.webhook_endpoints_per_lab` (10) | Secret generated, encrypted, returned once; audit mirrored to L-19 (`RecordAudit` with tenant) |
+| pending_verification | active | `VerifyWebhookEndpoint` | signed `ping` event answered 2xx within 10 s | `verified_at`; outbox `comms.webhook_endpoint.verified` (audit/analytics only) |
+| active | disabled | delivery job | `failure_streak >= comms.webhook_disable_after_failures` (default 20 consecutive failures spanning ≥ 24 h), or a 410 response | Pending deliveries → `cancelled`; outbox `comms.webhook_endpoint.disabled`; email + in-app to lab members with `webhooks:configure` (S-30.7 class) |
+| active | disabled | `DisableWebhookEndpoint` | lab admin or `security_admin` staff | as above, reason `lab_request` or `security` |
+| disabled | pending_verification | `EnableWebhookEndpoint` | lab permission | Re-verification ping |
+| any | revoked | `RevokeWebhookEndpoint` | lab permission or `security_admin` | Secret ciphertext overwritten with zero bytes; terminal |
+
+### 3.5 Webhook delivery (`comms.webhook_deliveries.status`)
+
+```mermaid
+stateDiagram-v2
+  [*] --> pending : DeliverWebhook fan-out
+  pending --> delivering : delivery job picks it
+  delivering --> succeeded : 2xx
+  delivering --> retrying : timeout or 429 or 5xx [attempts below max and age below 24 h]
+  retrying --> delivering : next_attempt_at reached
+  delivering --> failed : 4xx other than 429 or attempts exhausted
+  retrying --> failed : max age reached
+  pending --> cancelled : endpoint disabled or revoked
+  retrying --> cancelled : endpoint disabled or revoked
+  failed --> pending : ReplayWebhookDelivery
+  succeeded --> [*]
+  cancelled --> [*]
+```
+
+| From | To | Command or event | Guard | Side effects |
+|---|---|---|---|---|
+| — | pending | consumer of a catalogue source event | endpoint `active`, subscribed to the type, project in scope | Payload built from the source module's query; unique per (endpoint, event) |
+| pending/retrying | delivering | `comms.deliver_webhooks` | endpoint still `active` | `webhook_delivery_attempts` row |
+| delivering | succeeded | 2xx | — | `failure_streak = 0`; outbox `comms.webhook.delivered` |
+| delivering | retrying | 429, 5xx, timeout | `attempt_count < comms.webhook_max_attempts` (8) | Backoff 30 s, 2 m, 10 m, 30 m, 1 h, 3 h, 6 h, 12 h; `failure_streak += 1` |
+| delivering/retrying | failed | other 4xx, or exhausted | — | outbox `comms.webhook.failed`; L-17 shows the row with "Replay" |
+| failed | pending | `ReplayWebhookDelivery` | lab `webhooks:configure` | Same `webhook-id` header so the receiver can dedupe |
+| pending/retrying | cancelled | endpoint `disabled` or `revoked` | — | — |
+
+### 3.6 Scheduled notification (`comms.scheduled_notifications.status`)
+
+```mermaid
+stateDiagram-v2
+  [*] --> pending : ScheduleNotification
+  pending --> fired : due and condition still true / Notify
+  pending --> cancelled : cancel event or condition false
+  fired --> pending : repeat_every_seconds set / next due_at
+  fired --> [*]
+  cancelled --> [*]
+```
+
+| From | To | Command or event | Guard | Side effects |
+|---|---|---|---|---|
+| — | pending | `ScheduleNotification` (from a comms subscriber, e.g. on `staffing.offer.sent` schedule S-26.2 at respond-by − 48 h) | one pending per (type, subject) | — |
+| pending | fired | `comms.run_scheduled_notifications` | `condition_query` returns `still_relevant = true` | `Notify` with dedupe key `<type>:<subject>:<due_at>` |
+| pending | cancelled | event in `cancel_on_events`, or condition false at fire time | — | — |
+| fired | pending | same job | `repeat_every_seconds` not null and condition still true | `due_at += repeat` (S-25.4 every 14 days) |
+
+## 4. Key workflows
+
+### 4.1 Domain event to in-app notification and email (`Notify`)
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant P as Producer module
+  participant OB as Outbox and relay
+  participant SUB as COM subscriber
+  participant Q as Owning module query
+  participant IAM as IAM queries
+  participant DB as comms schema
+  participant RT as Supabase Realtime
+  participant EQ as Queue email
+  P->>OB: event, e.g. pay.statement.published v1
+  OB->>SUB: deliver at least once
+  SUB->>DB: insert consumer receipt, duplicate means done
+  SUB->>IAM: resolve recipient user, locale, time zone, verified email
+  SUB->>Q: facts query of the target page, e.g. pay.GetStatement
+  rect rgb(235,240,250)
+  Note over SUB,DB: one transaction as writer_comms
+  SUB->>DB: load type, preferences, quiet hours, suppressions
+  SUB->>DB: render each channel from the published template version
+  SUB->>DB: insert message_bodies, messages in_app delivered and email queued
+  SUB->>DB: insert in_app_notifications unread
+  SUB->>DB: outbox comms.message.sent for the in-app copy
+  end
+  SUB->>RT: signal user channel notifications_changed
+  SUB->>EQ: enqueue message id
+  alt facts query fails or template missing
+    SUB-->>OB: throw, retry with backoff, dead letter after max, ops alert
+  end
+```
+
+Steps:
+1. The relay delivers the event to the Comms subscriber registered for its type (§5.4). The subscriber inserts `(consumer = 'comms.notify', event_id)` into `platform.consumer_receipts` in the same transaction as its writes, so redelivery is a no-op.
+2. Recipient resolution reads only queries: `iam.GetActorContext`-style lookups for user, locale and zone; `iam.ListLabMembers` filtered by role for lab events; the subscriber never selects from `iam` tables.
+3. Facts are read from the **target page's query** with the system actor (`app_system`), then projected by the template's `facts_spec`. The email therefore shows exactly the values E-30, E-40 or L-16 will show, with `facts_as_of`.
+4. Channel set = `allowed_channels ∩ (enabled preferences ∪ locked_channels)`. Rights types always include in-app and email.
+5. `Notify` writes everything in one transaction, then (after commit) sends the Realtime signal and enqueues email IDs. No provider is called inside the transaction (`00` §10).
+6. Failure handling: if the facts query or rendering fails, the transaction rolls back and the event is retried; after `comms.notify_max_attempts` it is dead-lettered and A-01 shows it. For rights types a dead-lettered notify is a **P1 ops alert**, because C2/C4/C5 promise two channels. The deciding module's DR already holds the practitioner snapshot (§4.2), so a support agent can resend from the snapshot.
+
+### 4.2 Consequential notice with the Decision Record snapshot (ending notice)
+
+The practitioner-visible snapshot on a Decision Record must be "the exact rendered text of the notice/email the practitioner received, with its template version" (A §0.2). The deciding command renders it synchronously through a Comms **query**, stores it on the DR, and Comms later sends that same rendering.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant OPS as A-10 Ops staff
+  participant STF as STF IssueEndingNotices
+  participant COMQ as COM RenderPractitionerNotice query
+  participant STD as STD RecordDecision kernel
+  participant OB as Outbox
+  participant COM as COM Notify
+  participant RS as Resend
+  OPS->>STF: issue notices, preview sheet checklist passed
+  rect rgb(235,240,250)
+  Note over STF,OB: one transaction in 14
+  STF->>COMQ: render ending_notice for practitioner with facts
+  COMQ-->>STF: template_version_id, rendered subject and text, body_sha256
+  STF->>STD: RecordDecision with practitioner_snapshot and template version
+  STD-->>STF: DR id
+  STF->>OB: staffing.placement.ending_notice_issued with decision_record_id
+  end
+  OB->>COM: event
+  COM->>STD: GetDecisionRecord snapshot hash and template version
+  COM->>COM: re-render with the pinned template version and same facts
+  alt hash equals snapshot
+    COM->>COM: insert in-app delivered and email queued
+  else hash differs
+    COM->>COM: send the stored snapshot text verbatim, flag drift, alert
+  end
+  COM->>RS: send email via delivery job
+  RS-->>COM: accepted, later delivered webhook
+```
+
+Steps:
+1. `comms.RenderPractitionerNotice` is read-only and in-process, so the deciding module may call it inside its transaction (`03` §2.6 rule 2). It returns `{template_version_id, subject, text_body, html_body, facts, body_sha256}` using the **currently published** version.
+2. 18 stores the text through `standing.decision_record_texts` (erasable by hash) and the template version on the DR.
+3. When the event arrives, Comms pins the DR's template version (not the latest) and re-renders. If the hash matches, the normal path runs. If it differs (a facts value changed between decision and send, for example an amended wind-down amount), Comms sends the **stored snapshot** text unchanged, because "what did we tell them?" must equal what the DR says; it raises a drift alert so ops can issue an amendment through `AmendEndingNotice` (its own DR and message).
+4. The message row carries `decision_record_id`; E-40 shows the DR reference and the email footer shows `MSG-…` and `DR-…`.
+5. The notice period is counted from the in-app issuance recorded by 14, never from email delivery. Email delays are visible on A-10 (message status) and the A-01 tile, not silent.
+
+### 4.3 Email delivery job and provider status
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant EQ as Queue email
+  participant JOB as COM DeliverMessage job
+  participant DB as comms schema
+  participant IAM as IAM GetContactPoint
+  participant RS as Resend API
+  participant WH as Resend webhook
+  participant INB as Platform webhook inbox
+  EQ->>JOB: message ids, batch up to 100
+  JOB->>DB: lock budget rows, check class allowance
+  alt budget refuses class
+    JOB->>DB: status deferred, scheduled_for next window
+  else allowed
+    JOB->>DB: used_count plus n, status sending
+    JOB->>IAM: resolve current verified address
+    JOB->>RS: POST emails batch, idempotency key per message
+    alt 2xx
+      RS-->>JOB: provider ids
+      JOB->>DB: status sent, outbox comms.message.sent
+    else 429 or 5xx or timeout
+      JOB->>DB: release budget, status queued with backoff
+    else 4xx validation
+      JOB->>DB: status failed, outbox comms.message.failed
+    end
+  end
+  WH->>INB: POST signed event, raw body stored
+  INB->>JOB: ApplyProviderStatus via webhooks queue
+  JOB->>DB: insert message_deliveries, update status
+  opt bounced or complained
+    JOB->>DB: insert suppression, outbox comms.message.bounced or complained
+  end
+```
+
+Rules:
+- Resend calls use the batch endpoint (up to 100 messages per call) and a per-message idempotency key (`msg_…`) so a retried batch never double-sends. The queue consumer runs with concurrency 1 and a token bucket of `comms.resend_requests_per_second` (default 2 **[assumption: Resend's default API rate; verify]**).
+- Open and click tracking are switched off on the sending domain; the CTA URL carries `?m=<MSG ref>`, and the app records a first-party `clicked` delivery event when the target page loads with it (S-24 "opened tracked only via first-party click").
+- Provider webhooks arrive at `/api/webhooks/resend`, are verified (Svix signature headers) before parsing, stored raw in `platform.webhook_inbox`, and processed by `ApplyProviderStatus` from the `webhooks` queue (`00` §14, ADR-0003). Events are deduplicated on `provider_event_id`.
+- A message stuck in `sent` for more than 24 h is reconciled by `comms.reconcile_provider_status` against the Resend API (data kept 30 days on Free).
+
+### 4.4 Free-tier send budget (Resend Free: 100/day, 3,000/month)
+
+```mermaid
+flowchart TB
+  A["DeliverMessage picks n messages of class c"] --> B["Lock send_budgets day and month rows FOR UPDATE"]
+  B --> C{"class c"}
+  C -->|"p0 auth and security, p1 rights"| D{"used plus n within limit"}
+  C -->|"p2 transactional"| E{"used plus n within limit minus reserve"}
+  C -->|"p3 nudge, p4 bulk"| F{"used plus n within limit minus reserve minus nudge headroom"}
+  D -->|"yes"| G["Reserve: used_count plus n, send"]
+  D -->|"no"| H["Defer to next window, P1 ops alert, in-app copy already delivered"]
+  E -->|"yes"| G
+  E -->|"no"| I["Defer to next UTC day, warn if respond-by or deadline passes first"]
+  F -->|"yes"| G
+  F -->|"no"| J["Re-check condition tomorrow or fold into digest"]
+  G --> K{"used at 70 percent of day or month"}
+  K -->|"yes"| L["Alert once per period: comms.send_budget.threshold_reached"]
+  K -->|"no"| M["Done"]
+  L --> N{"day over 80 or month over 2400"}
+  N -->|"yes"| O["Upgrade trigger: Resend Pro, 02 row 9"]
+  N -->|"no"| M
+```
+
+Numbers are parameters, read with `getParameter(…, now())`: `comms.resend_daily_limit` (100), `comms.resend_monthly_limit` (3000), `comms.resend_daily_reserve` (30, kept for p0/p1), `comms.resend_nudge_headroom` (20), `comms.budget_alert_bps` (7000). After the Resend Pro upgrade the daily limit parameter is raised to the Pro value and nothing else changes.
+
+**Send-capacity preflight.** Bulk actions that create many rights messages at once (A-10 `IssueEndingNotices` for a whole panel, A-16 `PublishStatements`, S-30 delivery fan-out) call the query `comms.GetSendCapacity({count, priority_class})` before confirmation. The preview sheet shows "This sends 150 emails. Today's remaining free quota is 62: 88 emails will go tomorrow at 00:00 UTC. In-app notices go now." The action is not blocked (the in-app notice is the record and the clock starts at issuance), but the founder sees the upgrade trigger before it bites (`02` §9 R5).
+
+Sign-in codes go through the same budget (§4.7), so a busy day of applications cannot silently stop sign-ins: p0 always has the reserve.
+
+### 4.5 Template authoring, lint and publish (A-30)
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant ED as Comms editor
+  participant A30 as A-30 template manager
+  participant COM as COM commands
+  participant CNT as CNT GetCopyGate
+  participant OTS as OTS GetCommitmentStatus
+  participant AP as Approver, Legal for rights templates
+  participant OB as Outbox
+  ED->>A30: edit draft with variables
+  A30->>COM: SaveTemplateDraft
+  COM->>COM: lint banned words, placeholders, required facts, one CTA, link hosts, reading level
+  COM->>CNT: resolve copy gate keys
+  CNT->>OTS: claimability per commitment
+  COM-->>A30: lint panel and preview with sample data at mobile and desktop
+  ED->>COM: SendTestMessage to own staff address
+  ED->>COM: SubmitTemplateVersion
+  COM-->>AP: in-app review request
+  AP->>COM: PublishTemplateVersion with warnings note if any
+  alt approver is author or lacks legal_approver for a rights template
+    COM-->>AP: COMMS.APPROVER_INELIGIBLE
+  else ok
+    COM->>OB: comms.template.published, audit with both actors
+  end
+```
+
+Lint rules (rule IDs are stable; `lint_rule_version` increments when the list changes):
+
+| Rule | Severity | Check |
+|---|---|---|
+| `LINT-BANNED` | error | Playbook §5.2 and A-30 list: contributor, tasker, labeler, annotator, fellow, elite, "up to $", offboard, deactivate, "decision is final", "no appeal", "final" (in Standing types), transparent, "irregular activity", payout (in practitioner copy), gig, side hustle; counsel list in practitioner copy: hiring, promotion, dismissal, severance, "our team" |
+| `LINT-PRETEXT` | error | "quality", "fit", "performance", "calibration drift" without an `{evidence_list}` or `{reason_text}` variable in the same block (A §0.6) |
+| `LINT-PLACEHOLDER` | error | Unresolved `[...]`, `{{…}}`, "TBD", "[ten]" style tokens |
+| `LINT-REQUIRED-FACTS` | error | The notification type's `required_variables` all present (ending notice, restriction, pay delay; A-30) |
+| `LINT-ONE-CTA` | error | Exactly one CTA for email and in-app; route matches a known page |
+| `LINT-LINK-HOST` | error | Links only to `pantheonsai.com`, `app.`, `labs.`, `status.` (anti-phishing, S-24, S-29 "no links in SMS except app.") |
+| `LINT-REMOTE-IMAGE` | error | No image except the wordmark from our own host (C9/C15, no pixels) |
+| `LINT-GATE` | error | A sentence that states a commitment (phrase list maintained with 23) must be inside a copy gate |
+| `LINT-RAW-NUMBER` | warning | A digit sequence in body text that is not a variable (numbers come from facts, AP7) |
+| `LINT-CLIENT-NAME` | error | `{client_name}` used without the `client_name_releasable` guard (C13) |
+| `LINT-LOCK-SCREEN` | error | Push/SMS text for `is_lock_screen_private` types contains any variable other than `{app_link}` |
+| `LINT-EMOJI` | error | Emoji in subject or push text (S-24, S-29) |
+| `LINT-LENGTH` | warning | Body ≤ 120 words (S-24), push/SMS ≤ 90 chars (S-29) |
+| `LINT-READING` | warning | Reading-level score above the target |
+
+### 4.6 Outbound lab webhook
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant SRC as Source module, e.g. DLV
+  participant OB as Outbox
+  participant COM as COM webhook fan-out
+  participant Q as Source query
+  participant WQ as Queue webhooks
+  participant JOB as COM DeliverWebhook job
+  participant LAB as Lab receiver
+  SRC->>OB: delivery.batch.ready with tenant_id
+  OB->>COM: event
+  COM->>COM: find active endpoints of the tenant subscribed to delivery.ready and in project scope
+  COM->>Q: delivery.GetBatch pseudonymous projection
+  COM->>COM: insert webhook_deliveries pending, one per endpoint
+  COM->>WQ: enqueue delivery ids
+  WQ->>JOB: delivery id
+  JOB->>JOB: build body, add short-lived signed download URL, sign HMAC-SHA256
+  JOB->>LAB: POST with webhook-id, webhook-timestamp, webhook-signature
+  alt 2xx within 10 s
+    JOB->>JOB: succeeded, outbox comms.webhook.delivered
+  else timeout, 429 or 5xx
+    JOB->>JOB: retrying with backoff, failure_streak plus 1
+  else 410 Gone
+    JOB->>JOB: endpoint disabled, deliveries cancelled, notify lab admins
+  end
+```
+
+Rules:
+- Signing follows the Standard Webhooks scheme: `webhook-signature: v1,<base64 HMAC-SHA256(secret, "<id>.<timestamp>.<body>")>`. During a rotation both secrets sign (two signatures in the header) until `previous_secret_expires_at`.
+- Payloads are pseudonymous (`00` §4, X10): typed IDs, pseudonyms, counts, checksums, metric values with n and method. Signed download URLs are minted at send time (`platform.IssueSignedUrl`, lifetime `comms.webhook_download_url_minutes`, 15) and never stored.
+- Each attempt is an outbound HTTP call from the job worker, never inside a transaction; the job records the attempt afterwards.
+- Receivers dedupe on `webhook-id` (the delivery ID), which stays the same across retries and replays.
+
+### 4.7 Sign-in and MFA emails through the Supabase Auth hook
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant U as Person on S-01
+  participant SA as Supabase Auth
+  participant HK as /api/hooks/auth-email
+  participant COM as COM SendAuthEmail
+  participant RS as Resend API
+  U->>SA: request code or link
+  SA->>HK: Send Email Hook with token data, signed
+  HK->>COM: verify hook signature, SendAuthEmail
+  rect rgb(235,240,250)
+  Note over COM: short transaction
+  COM->>COM: reserve p0 budget, insert message with token redacted from stored body
+  end
+  COM->>RS: send immediately, not queued
+  alt accepted
+    RS-->>COM: provider id
+    COM-->>SA: 200
+    SA-->>U: S-02 check your email
+  else quota or provider error
+    COM-->>SA: error
+    SA-->>U: S-02 shows could not send, try again or use Google sign-in
+  end
+```
+
+Why: Supabase's built-in SMTP sends 2 emails/hour and its SMTP path to Resend would consume quota invisibly (`02` §2 trap 4). Routing auth emails through the hook gives one template system (S-24 shell), one budget, and a `MSG-…` reference on every sign-in email. The hook must answer within the Auth hook timeout, so this one path calls Resend inline after committing, not via the queue. **The code or link is never stored**: the stored body replaces it with `[sign-in code]` before hashing.
+
+### 4.8 Inbound email reply to a support ticket
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant R as Requester mail client
+  participant RS as Resend inbound in.pantheonsai.com
+  participant INB as Platform webhook inbox
+  participant COM as COM ReceiveInboundEmail
+  participant OB as Outbox
+  participant SUP as SUP subscriber
+  R->>RS: reply to r-token at in.pantheonsai.com
+  RS->>INB: inbound webhook, raw stored
+  INB->>COM: process from webhooks queue
+  COM->>COM: hash token, find reply route, check expiry and sender hash
+  alt route valid
+    COM->>COM: strip quoted history, scan attachments, insert inbound_messages routed
+    COM->>OB: comms.inbound_reply.received with target ticket id
+    OB->>SUP: event
+    SUP->>COM: GetInboundMessage text and files
+    SUP->>SUP: ReplyToTicket as requester, restart SLA clock if staff replied last
+  else invalid
+    COM->>COM: inbound_messages rejected with reason
+    COM->>R: one automatic reply pointing to the in-app thread, at most one per sender per day
+  end
+```
+
+Inbound mail counts against the Resend quota (`02` row 9); the budget job counts inbound events into `used_count` for the day.
+
+### 4.9 Preferences, quiet hours and unsubscribe (E-48)
+
+1. E-48 renders `GetNotificationPreferences`: the category × channel matrix with locked cells (and the reason text), the SMS column disabled until 10 reports a verified phone (E-09), quiet hours, digest per category, and the "Looking for new engagements" toggle (a command of 11, `PauseLookingForWork`, issued from this page).
+2. Each toggle posts `SetNotificationPreferences` (autosave, Server Action, works without JS as a form submit). The domain rejects disabling a locked cell with `COMMS.CHANNEL_LOCKED`; the UI never offers it.
+3. Every non-rights email carries a one-click unsubscribe (`List-Unsubscribe` with `List-Unsubscribe-Post`, RFC 8058) that maps to `Unsubscribe(token)` for that category and channel only, and a link to E-48 with the category highlighted ("Turned off email for Offers"). Rights emails carry no unsubscribe header; their footer explains why and links to E-48 to add channels (S-24 item 9).
+4. Quiet hours are evaluated in the recipient's zone at send time, so DST changes need no migration.
+5. Lab users manage S-30 subscriptions per project on the lab notification settings page (route `labs.pantheonsai.com/settings/notifications`, no blueprint ID yet; see §11 Q-COM-3) with the same command.
+
+## 5. Commands, queries, events
+
+### 5.1 Commands
+
+| Command | Actor(s) | Input (key fields) | Preconditions and guards | Effects (state, events, DR, clocks) | Errors | Idempotency | Pages |
+|---|---|---|---|---|---|---|---|
+| `comms.Notify` | system (Comms subscribers only) | `event`, `notificationTypeKey`, `recipients[]`, `factsRef` | Type `active`; published template per channel; recipient not closed | Messages, bodies, in-app notifications, reply routes; outbox `comms.message.sent` (in-app); enqueue email | `COMMS.TEMPLATE_MISSING` (dependency), `COMMS.FACTS_UNAVAILABLE` (dependency) | Unique (`recipient_user_id`, `channel`, `dedupe_key`) | S-24–S-30, E-55 |
+| `comms.ScheduleNotification` | system | `typeKey`, `recipientUserId`, `subject`, `dueAt`, `conditionQuery`, `cancelOnEvents`, `repeatEverySeconds?` | One pending per type and subject | `scheduled_notifications` pending | — | Unique (type, subject) pending | S-25.2, S-25.4, S-26.2, S-27.4 |
+| `comms.DeliverMessage` | system job | `messageIds[]` | Status `queued`; budget reserved | §3.2 transitions; outbox `comms.message.sent` / `comms.message.failed` | `COMMS.BUDGET_EXHAUSTED` (internal → defer), `COMMS.PROVIDER_UNAVAILABLE` (dependency → retry) | Provider idempotency key = message ID | — |
+| `comms.SendAuthEmail` | system (Auth hook) | `userId?`, `email`, `actionType` (`magic_link`,`otp`,`email_change`,`reauthentication`), `tokenData` | Hook signature valid; p0 budget available | Message `p0_auth_security`; immediate send; token never stored | `COMMS.BUDGET_EXHAUSTED` (rate_limited) | Supabase hook request ID | S-01, S-02, S-03, S-04 |
+| `comms.ApplyProviderStatus` | system (ACL) | `webhookInboxId`, provider event | Signature verified at ingress | `message_deliveries`; status; suppressions; outbox `comms.message.delivered/bounced/complained` | — | `provider_event_id` unique | S-24 states |
+| `comms.ReceiveInboundEmail` | system (ACL) | `webhookInboxId` | Signature verified | `inbound_messages`; outbox `comms.inbound_reply.received` when routed | — | `webhook_inbox_id` unique | E-54 (MVP email thread) |
+| `comms.SaveTemplateDraft` | `comms_editor`, `content_designer` | `templateId`, content fields, `lockVersion` | Version `draft` | Lint snapshot | `COMMS.NOT_DRAFT` (conflict) | `lock_version` | A-30 |
+| `comms.SubmitTemplateVersion` | `comms_editor`, `content_designer` | `templateVersionId` | No lint errors | `in_review`; content hash | `COMMS.LINT_ERRORS` (precondition) | state check | A-30 |
+| `comms.RequestTemplateChanges` | eligible approver | `templateVersionId`, `note` | `in_review` | New draft | — | state check | A-30 |
+| `comms.PublishTemplateVersion` | `comms_editor` (≠ author); `legal_approver` for rights templates | `templateVersionId`, `warningsNote?` | §3.1 guards | `published`; previous `superseded`; outbox `comms.template.published`; `RecordAudit` | `COMMS.APPROVER_INELIGIBLE` (forbidden), `COMMS.GATE_UNKNOWN` (precondition), `COMMS.WARNINGS_NOTE_REQUIRED` (validation) | state check | A-30 |
+| `comms.RetireTemplate` | `comms_editor` + `legal_approver` for rights | `templateId`, `replacementTemplateId?` | Type retired or replacement published | `retired` | `COMMS.TEMPLATE_IN_USE` (precondition) | state check | A-30 |
+| `comms.SendTestMessage` | `comms_editor`, `content_designer`, `legal_approver` | `templateVersionId`, `sampleDataSet` | Recipient = the actor's own staff address only | Message with `status_reason = test`, class p4 | `COMMS.TEST_RECIPIENT_NOT_SELF` (forbidden) | per request | A-30 |
+| `comms.MarkNotificationRead` | owner | `notificationId` | Owner | `read` | `not_found` | idempotent | E-55 |
+| `comms.MarkAllNotificationsRead` | owner | `group?` | — | All `unread` except action-needed → `read` | — | idempotent | E-55 |
+| `comms.ResolveActionNotification` | system (resolving events), owner where the type allows | `notificationId` or `resolveKey` | `is_action_needed` | `resolved`; outbox `comms.notification.resolved` | `COMMS.NOT_MANUALLY_RESOLVABLE` (precondition) | idempotent | E-55 |
+| `comms.SetNotificationPreferences` | owner (practitioner, lab member, staff); `support_agent` on request (`source = staff_support`, audited) | `changes[] {category, channel, isEnabled, digest?, projectId?}` | Locked cells unchanged; SMS needs verified phone; lab project in scope | Upsert rows | `COMMS.CHANNEL_LOCKED` (precondition), `COMMS.CHANNEL_UNVERIFIED` (precondition) | last write wins per cell with `lock_version` | E-48, lab settings |
+| `comms.SetQuietHours` | owner | `isEnabled`, `startLocal`, `endLocal`, `timeZone?` | Valid IANA zone | Upsert | validation | — | E-48 |
+| `comms.Unsubscribe` | anonymous with signed token | `token` | Token valid (HMAC over user, category, channel); category not rights | Preference off, `source = unsubscribe_link` | `COMMS.CANNOT_UNSUBSCRIBE_RIGHTS` (precondition) | idempotent | E-48 (deep link) |
+| `comms.LiftSuppression` | `support_agent`, `comms_editor` | `suppressionId`, `reason` | Requester confirmed address in E-47 | `lifted_at`; audit | — | state check | A-30 (deliverability tab) |
+| `comms.RegisterWebhookEndpoint` | lab member with `webhooks:configure` (`lab_admin`, `lab_engineer`) | `url`, `eventTypes[]`, `projectIds[]` | §3.4 | `pending_verification`; secret returned once; `RecordAudit` (tenant) | `COMMS.URL_NOT_ALLOWED`, `COMMS.ENDPOINT_LIMIT` | idempotency key | L-17 |
+| `comms.VerifyWebhookEndpoint` | same | `endpointId` | Ping 2xx | `active` | `COMMS.VERIFY_FAILED` (dependency) | — | L-17 |
+| `comms.RotateWebhookSecret` | same | `endpointId` | `active` or `disabled` | New secret returned once; previous valid 24 h; audit | — | idempotency key | L-17 |
+| `comms.DisableWebhookEndpoint` / `EnableWebhookEndpoint` / `RevokeWebhookEndpoint` | same; `security_admin` staff (disable, revoke) | `endpointId`, `reason` | §3.4 | Status; audit mirrored to L-19 | — | state check | L-17 |
+| `comms.ReplayWebhookDelivery` | lab `webhooks:configure` | `deliveryId` | `failed`; age ≤ 90 days | `pending` | — | state check | L-17 |
+| `comms.DeliverWebhook` | system job | `deliveryIds[]` | Endpoint `active` | §3.5 | — | delivery ID | — |
+| `comms.SendDigest` | system job | `userId`, `period` | Digest setting on; ≥ 1 digestible item | One `email_digest` message; items `digested` | — | (`user`, `period_start`) | E-48 |
+
+No Comms command is consequential under `00` §12.1: Comms changes no one's access, money, level, record, terms or notice. The consequential decision and its DR belong to the module that decided; Comms carries its notice.
+
+### 5.2 Queries
+
+| Query | Caller(s) | Returns | Visibility rule | Pages |
+|---|---|---|---|---|
+| `comms.ListNotifications` | owner | Items grouped Action needed · Pay · Standing · Engagements · All; badge counts; pinned action items first | `recipient_user_id = app.uid()` and `audience_host` = current host | E-55, bell on every app page |
+| `comms.GetNotificationPreferences` | owner | Matrix with locked cells and reasons, verified channels, quiet hours, digest | Owner | E-48, lab settings |
+| `comms.GetDeliverabilityStatus` | owner; `support_agent` | Last bounce or complaint per channel, suppression state | Owner; staff `comms:read` | E-47 banner, E-53 context |
+| `comms.ListTemplates` | staff `templates:read` | ID, channel, linked page, commitments, version, approver, last sent, lint status | Staff | A-30 |
+| `comms.PreviewTemplate` | staff `templates:read` | Rendered email/in-app/push at mobile and desktop with a named sample data set; lint panel | Staff | A-30, every ops preview sheet (A §0.7) |
+| `comms.RenderPractitionerNotice` | deciding modules (sync, inside their transaction) | `{template_version_id, subject, text_body, html_body, facts, body_sha256}` | System and the calling command's actor | A-03, A-10, A-14, A-16, A-22, A-25 preview sheets |
+| `comms.GetMessageSnapshot` | owner; staff `comms:read`; 18 (DR drawer) | Rendered body, template version, delivery timeline | Owner or staff | E-40, E-41 ("the email we sent"), A §0.3 audit drawer |
+| `comms.ListMessagesForSubject` | staff `comms:read` | Messages and statuses for a subject (`ending_notice`, `account_review`, `statement`) | Staff | A-10, A-17, A-22 (delivery state of notices) |
+| `comms.GetSendCapacity` | ops pages | Remaining day/month quota per class, deferred count, upgrade-trigger state | Staff | A-10, A-16, A-01 |
+| `comms.GetInboundMessage` | 24 Support subscriber | Text and file IDs of a routed inbound reply | System | E-54 |
+| `comms.ListWebhookEndpoints` | lab `webhooks:read` | Endpoints, status, event types, last delivery | Tenant | L-17 |
+| `comms.ListWebhookDeliveries` | lab `webhooks:read` | Recent deliveries with status codes and attempts | Tenant | L-17 |
+| `comms.GetWebhookCatalogue` | anyone (public docs) | Event types, versions, payload schemas | Public | L-17 docs link |
+
+### 5.3 Events published
+
+| Event | Version | Emitted when | Payload (key fields) | Consumers |
+|---|---|---|---|---|
+| `comms.message.sent` | 1 | Provider accepted, or in-app created | `message_id`, `channel`, `type_key`, `recipient_user_id`, `subject_type`, `subject_id`, `decision_record_id?` | 20 (reporting view), analytics |
+| `comms.message.delivered` | 1 | Provider delivered | `message_id`, `channel`, `type_key`, `delivered_at` | 20 (notice delivery), analytics |
+| `comms.message.bounced` | 1 | Hard or soft bounce | `message_id`, `recipient_user_id`, `bounce_type`, `type_key` | 24 (contact follow-up for rights messages), 10 (contact point flag) |
+| `comms.message.complained` | 1 | Spam complaint | `message_id`, `recipient_user_id`, `type_key` | 24, analytics |
+| `comms.message.failed` | 1 *(proposed, add to 03)* | Permanent failure | `message_id`, `priority_class`, `type_key`, `reason` | 25 / A-01 alert, 24 |
+| `comms.notification.resolved` | 1 | Action item resolved | `notification_id`, `resolve_key`, `resolved_by_event_id` | analytics (time to resolve) |
+| `comms.template.published` | 1 | Version published | `template_id`, `template_version_id`, `type_key`, `commitments`, `approver_role` | 25 (A-27 enforcement evidence), audit/analytics |
+| `comms.webhook.delivered` | 1 | 2xx | `delivery_id`, `endpoint_id`, `event_type` (tenant) | analytics (L-17 failure rate) |
+| `comms.webhook.failed` | 1 | Exhausted | `delivery_id`, `endpoint_id`, `last_status_code` (tenant) | 24 (lab ticket suggestion), analytics |
+| `comms.webhook_endpoint.disabled` | 1 *(proposed)* | Auto or manual disable | `endpoint_id`, `reason` (tenant) | Comms itself (S-30.7 notice to lab admins), 26 audit |
+| `comms.inbound_reply.received` | 1 *(proposed)* | Routed inbound email | `inbound_message_id`, `target_type`, `target_id`, `recipient_user_id` | 24 |
+| `comms.send_budget.threshold_reached` | 1 *(proposed)* | 70% or upgrade trigger | `provider`, `period`, `used`, `limit`, `kind` (`alert_70`,`upgrade_trigger`,`exhausted`) | 25 / A-01, 26 (quota metering) |
+
+#### 5.3.1 Outbound webhook catalogue (published language for labs, L-17)
+
+| Webhook event | Source event | Payload (key fields, pseudonymous) | Version |
+|---|---|---|---|
+| `delivery.ready` | `delivery.batch.ready` | `batch_id`, `project_id`, `item_count`, `schema_version`, `standard_version`, `files[] {name, sha256, bytes}`, `datasheet_url`, `download_url` (signed, 15 min) | 2026-10 |
+| `quality.alert` | `quality.alert.raised` / `quality.alert.recovered` *(proposed in 16)* | `project_id`, `metric_key`, `value`, `threshold`, `window`, `n`, `method_version`, `state` (`raised`,`recovered`) | 2026-10 |
+| `standard.published` | `labs.standard_release.published` and `.effective` | `standard_id`, `version`, `effective_at`, `grace_days`, `phase` (`published`,`effective`) | 2026-10 |
+| `issue.updated` | `quality.lab_issue.raised` / `quality.lab_issue.resolved` | `issue_id`, `project_id`, `status`, `resolution_type?` | 2026-10 |
+| `ping` | `VerifyWebhookEndpoint` | `endpoint_id`, `sent_at` | 2026-10 |
+
+### 5.4 Events consumed
+
+Comms is conformist to producers' schemas. Every row below is one subscriber that calls `Notify` (or `ScheduleNotification`) with the named notification type; facts come from the listed query. Rows marked *(proposed)* need an event that `03_domain_model.md` does not yet list (§11).
+
+| Event | Producer | Handler → notification type | Effect | Failure handling |
+|---|---|---|---|---|
+| `vetting.application.started` | 12 | `vetting.application_received` (S-25.1) + schedule `vetting.step_needs_action` (S-25.2, +48 h, condition `vetting.GetApplicationStatus` has an open required step) + schedule `vetting.waiting_update` (S-25.4, every 14 days while undecided) | In-app + email | Retry; dead letter alert |
+| `vetting.application.information_requested` | 12 | `vetting.information_requested` (action needed) | Pinned until `vetting.application.completed` | Retry |
+| `vetting.qualification.invited` *(proposed)* | 12 | `vetting.qualification_ready` (S-25.3) | In-app + email | Retry |
+| `vetting.application.decided` | 12 | outcome `admit` → `vetting.decision_admitted` (S-25.5); `decline` → `vetting.decision_declined` (S-25.6, rights-locked: C4/C8); `waitlist` → `vetting.decision_waitlisted` (S-25.7); cancels S-25.2/25.4 schedules | Facts from `vetting.GetQualificationResult` / `GetApplicationStatus`; DR snapshot path §4.2 | Rights path alert |
+| `quality.challenge.decided`, `standing.appeal.decided` (subject application) | 16, 18 | `vetting.decision_review_outcome` (S-25.8) | — | Retry |
+| `staffing.offer.sent` | 14 | `staffing.offer` (S-26.1, action needed, resolve on accepted/declined/expired) + schedule `staffing.offer_reminder` (S-26.2, respond-by − 48 h, condition: offer open and not opened) | — | Retry |
+| `staffing.offer.revised` | 14 | Withdraw previous offer notification; new `staffing.offer` | — | Retry |
+| `staffing.offer.accepted` / `declined` / `expired` | 14 | Resolve the offer item; cancel reminder | — | Retry |
+| `staffing.placement.ready` | 14 | `staffing.engagement_starts` (S-26.3) | — | Retry |
+| `labs.standard_release.published` | 13 | `labs.standards_change_notice` (S-26.4, rights-locked C3) to practitioners placed on affected engagements (`staffing` query) ; lab researchers get `lab.standards_change` (S-30.5) on `.effective` | Facts `labs.GetStandardDiff` | Rights path alert |
+| `labs.engagement_notice.issued`, `staffing.placement.rate_raised` | 13, 14 | `labs.engagement_notice` (S-26.5, rights-locked C3) | — | Rights path alert |
+| `staffing.placement.ending_notice_issued`, `…ending_notice_amended` | 14 | `staffing.ending_notice` / `staffing.ending_notice_amended` (S-26.6, rights-locked C2/C4) | §4.2 snapshot path; facts `staffing.GetEndingNotice` | Rights path alert |
+| `staffing.placement.ended` | 14 | `staffing.engagement_ended` (S-26.7) | Facts `pay.GetStatement` (final) | Retry |
+| `staffing.panel.expected_wait_published` | 14 | `staffing.panel_outlook_changed` (S-26.8) when the wait moves by more than `comms.wait_slip_notify_days` (7, D-41) | p3 nudge | Retry |
+| `staffing.waitlist.subscribed` | 14 | `staffing.waitlist_confirm` (M-19 double opt-in; visitor) | — | Retry |
+| `pay.statement.published` | 17 | `pay.statement_ready` (S-27.1) | Facts `pay.GetStatement` | Retry |
+| `pay.payout.succeeded` | 17 | `pay.paid` (S-27.2) | — | Retry |
+| `pay.pay_run.late`, `pay.late_compensation.issued` | 17 | `pay.pay_delayed` (S-27.3, rights-locked C5) | Facts `pay.GetLateCompensationLog` | Rights path alert |
+| `pay.cycle.closed` | 17 | Schedule `pay.payout_setup_needed` (S-27.4) when `pay.GetPaySetup` shows no ready method before the pay date | — | Retry |
+| `pay.payout.failed`, `pay.payout.returned` | 17 | `pay.payout_failed` (S-27.5, action needed, resolved on `pay.payout_method.ready`) | — | Retry |
+| `pay.dispute.opened`, `pay.dispute.decided`, `pay.hold.created`, `pay.hold.released` | 17 | `pay.dispute_update` (S-27.6; holds rights-locked C5) | — | Retry |
+| `pay.tax_document.ready` *(proposed)* | 17 | `pay.tax_document_ready` (S-27.7) | — | Retry |
+| `pay.payout_method.changed` | 17 | `security.payout_method_changed` (p0, all channels) | — | Retry |
+| `standing.account_review.opened` | 18 | `standing.account_review_opened` (S-28.1, rights-locked C4/C5, lock-screen private) | §4.2 snapshot path; facts `standing.GetAccountReview` | Rights path alert |
+| `standing.account_review.information_requested` *(proposed)* | 18 | `standing.information_requested` (S-28.2, action needed) | — | Rights path alert |
+| `standing.appeal.submitted` | 18 | `standing.review_request_received` (S-28.3) | — | Retry |
+| `standing.appeal.decided`, `standing.account_review.decided` | 18 | `standing.review_outcome` (S-28.4, rights-locked) | Reasoning verbatim from `standing.GetAppealOutcome` | Rights path alert |
+| `standing.restriction.lifted`, `standing.status.changed` (to `good_standing`) | 18 | `standing.standing_restored` (S-28.5) | Dedupe within 1 h across both events | Retry |
+| `platform.sla_clock.breached` (clock `SLA-APPEAL`) | 26 | `standing.review_late` (S-28.6) | — | Retry |
+| `quality.challenge.decided` (review subject) | 16 | `quality.challenge_decided` (S-29 row) | — | Retry |
+| `record.letter.signed`, `record.letter.declined` | 19 | `record.letter_update` | — | Retry |
+| `iam.lab_member.invited` | 10 | `iam.lab_invitation` (email only, p2) | — | Retry |
+| `iam.session.new_device` *(proposed)* | 10 | `security.new_sign_in` (p0, all verified channels, S-29) | — | Retry |
+| `iam.data_export.ready` | 10 | `iam.data_export_ready` | Download link points to E-49, never a file link in email | Retry |
+| `iam.account_deletion.scheduled` / `.cancelled` | 10 | `iam.account_deletion_update` | — | Retry |
+| `iam.account_deletion.completed` | 10 | Erasure handler (not a notification): cancel queued messages, delete preferences, quiet hours, in-app notifications and message bodies; keep message metadata with hashes; keep suppression hashes | — | Retry; dead letter blocks the deletion receipt in 26 |
+| `iam.lab_member.suspended`, `iam.lab_member.role_changed` | 10 | Withdraw notifications the member may no longer see; S-30.7 security event to lab admins | — | Retry |
+| `delivery.batch.ready` / `delivered` | 21 | `lab.delivery_ready` (S-30.1) + webhook `delivery.ready` | Facts `delivery.GetBatch` | Retry |
+| `quality.alert.raised` / `recovered` *(proposed)* | 16 | `lab.quality_alert` (S-30.2; dedupe per metric per 24 h; "it recovered" follow-up) + webhook | — | Retry |
+| `quality.investigation.finding_recorded` | 16 | `lab.authenticity_summary` (S-30.3, aggregate per project per day) | No practitioner identifiers | Retry |
+| `quality.pilot.decided` | 16 | `lab.pilot_results` (S-30.4) | — | Retry |
+| `labs.invoice.issued` | 13 | `lab.invoice_ready` (S-30.8, Finance role) | — | Retry |
+| `support.ticket.replied` (staff reply) | 24 | `support.ticket_reply` (with reply route) | — | Retry |
+| `support.ticket.resolved` | 24 | `support.ticket_resolved` (rating ask, reopen window) | — | Retry |
+| `content.legal_document.published` | 23 | `content.legal_change_notice` to the document's audience when `effective_on` is in the future (S-13 "at least 30 days before") | p2, digest not allowed | Retry |
+| `content.press_request.submitted`, `content.document_request.submitted` | 23 | Acknowledgement to the requester (visitor or lab) and staff in-app task | — | Retry |
+| `ops.welfare_request.acknowledged` | 25 | `ops.welfare_acknowledged` (lock-screen private) | — | Retry |
+
+## 6. Permissions and RLS policies
+
+Permissions introduced (added to the role catalogue in 10): `templates:read`, `templates:write`, `templates:approve`, `templates:approve_rights`, `comms:read` (message metadata, bodies and delivery timelines), `comms:configure` (suppressions, budgets), lab `webhooks:read`, lab `webhooks:configure`.
+
+### 6.1 Role × action matrix
+
+| Action | practitioner | lab_admin | lab_engineer | other lab roles | comms_editor | content_designer | legal_approver | support_agent | security_admin | system |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `ListNotifications`, `MarkNotificationRead`, `MarkAllNotificationsRead` | own | own | own | own | own | own | own | own | own | — |
+| `ResolveActionNotification` | own (where allowed) | own | own | own | — | — | — | — | — | ✓ |
+| `Get/SetNotificationPreferences`, `SetQuietHours` | own | own | own | own | own | own | own | scoped (on request, audited) | — | — |
+| `Unsubscribe` (token) | own | own | own | own | — | — | — | — | — | — |
+| `GetDeliverabilityStatus` | own | own | own | own | ✓ | — | — | ✓ | — | ✓ |
+| `ListTemplates`, `PreviewTemplate` | — | — | — | — | ✓ | ✓ | ✓ | ✓ | — | ✓ |
+| `SaveTemplateDraft`, `SubmitTemplateVersion` | — | — | — | — | ✓ | ✓ | — | — | — | — |
+| `PublishTemplateVersion` (non-rights) | — | — | — | — | 2p | — | 2p | — | — | — |
+| `PublishTemplateVersion` (rights C2/C3/C4/C5) | — | — | — | — | — | — | 2p | — | — | — |
+| `SendTestMessage` | — | — | — | — | ✓ (self) | ✓ (self) | ✓ (self) | — | — | — |
+| `GetMessageSnapshot`, `ListMessagesForSubject` | own | — | — | — | ✓ | — | ✓ | ✓ | — | ✓ |
+| `LiftSuppression` | — | — | — | — | ✓ | — | — | ✓ | — | — |
+| `GetSendCapacity` | — | — | — | — | ✓ | — | — | — | ✓ | ✓ (any staff page preflight) |
+| `Register/Verify/Rotate/Enable/ReplayWebhook…` | — | ✓ | ✓ | — | — | — | — | — | — | — |
+| `DisableWebhookEndpoint`, `RevokeWebhookEndpoint` | — | ✓ | ✓ | — | — | — | — | — | ✓ | ✓ (auto-disable) |
+| `ListWebhookEndpoints`, `ListWebhookDeliveries` | — | ✓ | ✓ | `lab_security_reviewer` ✓ | — | — | — | scoped | ✓ | ✓ |
+| `Notify`, `DeliverMessage`, `DeliverWebhook`, `SendDigest`, `ApplyProviderStatus`, `ReceiveInboundEmail`, `SendAuthEmail` | — | — | — | — | — | — | — | — | — | ✓ |
+
+`2p` here means author and publisher must be different people (§3.1). Staff `own` rows are ops-host notifications (`audience_host = 'ops'`).
+
+### 6.2 RLS policies
+
+| Table | Policy name | Command | To role | Using / with check |
+|---|---|---|---|---|
+| `comms.notification_types` | `notification_types__select__authenticated` | select | authenticated | `true` (catalogue is not sensitive) |
+| `comms.notification_types` | `notification_types__write__writer` | insert, update | writer_comms | `true` (sync job only) |
+| `comms.templates`, `comms.template_versions` | `<table>__select__staff` | select | authenticated | `(select app.staff_can('templates:read'))` |
+| same | `<table>__write__writer` | insert, update | writer_comms | `true`; trigger enforces immutability after draft |
+| `comms.messages` | `messages__select__owner` | select | authenticated | `recipient_user_id = (select app.uid())` |
+| `comms.messages` | `messages__select__staff` | select | authenticated | `(select app.staff_can('comms:read'))` and (`recipient_lab_org_id is null` or `(select app.staff_can('comms:read', recipient_lab_org_id))`) |
+| `comms.messages` | `messages__select__system` | select | app_system | `true` |
+| `comms.messages` | `messages__insert__writer`, `messages__update__writer` | insert, update | writer_comms | `true`; trigger `messages__content_immutable` |
+| `comms.message_bodies` | `message_bodies__select__owner` | select | authenticated | `exists (select 1 from comms.messages m where m.body_id = id and m.recipient_user_id = (select app.uid()))` |
+| `comms.message_bodies` | `message_bodies__select__staff` | select | authenticated | `(select app.staff_can('comms:read'))` |
+| `comms.message_bodies` | `message_bodies__insert__writer` | insert | writer_comms | `true` (no update policy) |
+| `comms.message_bodies` | `message_bodies__delete__retention` | delete | app_retention | `true` |
+| `comms.message_deliveries` | `message_deliveries__select__owner`, `__select__staff`, `__insert__writer` | select / insert | authenticated / writer_comms | as `messages`; append-only trigger |
+| `comms.in_app_notifications` | `in_app_notifications__select__owner` | select | authenticated | `recipient_user_id = (select app.uid())` |
+| `comms.in_app_notifications` | `in_app_notifications__select__staff` | select | authenticated | `(select app.staff_can('comms:read'))` |
+| `comms.in_app_notifications` | `in_app_notifications__write__writer` | insert, update | writer_comms | `true` (read/resolve go through commands, no self-service update policy) |
+| `comms.notification_preferences`, `comms.quiet_hours` | `<table>__select__owner` | select | authenticated | `user_id = (select app.uid())` |
+| same | `<table>__select__staff` | select | authenticated | `(select app.staff_can('comms:read'))` |
+| same | `<table>__write__writer` | insert, update | writer_comms | `true` |
+| `comms.suppressions`, `comms.send_budgets`, `comms.scheduled_notifications`, `comms.reply_routes` | `<table>__select__staff` | select | authenticated | `(select app.staff_can('comms:read'))` |
+| same | `<table>__select__system`, `<table>__write__writer` | select / insert, update | app_system / writer_comms | `true` |
+| `comms.inbound_messages` | `inbound_messages__select__staff` | select | authenticated | `(select app.staff_can('support:read'))` |
+| `comms.webhook_endpoints` | `webhook_endpoints__select__tenant` | select | authenticated | `(select app.has_lab_permission(lab_org_id, 'webhooks:read'))`; column privileges: `secret_ciphertext`, `previous_secret_ciphertext`, `secret_key_id` revoked from `authenticated` |
+| `comms.webhook_endpoints` | `webhook_endpoints__select__staff` | select | authenticated | `(select app.staff_can('webhooks:read', lab_org_id))` |
+| `comms.webhook_endpoints` | `webhook_endpoints__write__writer` | insert, update | writer_comms | `true` |
+| `comms.webhook_deliveries`, `comms.webhook_delivery_attempts` | `<table>__select__tenant` | select | authenticated | `(select app.has_lab_permission(lab_org_id, 'webhooks:read'))` |
+| same | `<table>__select__staff`, `__write__writer` | select / insert(, update) | authenticated / writer_comms | `app.staff_can('webhooks:read', lab_org_id)` / `true`; attempts append-only |
+
+Cross-tenant denial tests: a lab member of tenant A cannot read tenant B's endpoints, deliveries or attempts; a lab member never reads `comms.messages` of practitioners.
+
+## 7. Background jobs and schedules
+
+| Job | Trigger (cron in UTC, or event) | Idempotency key | What it does | Failure handling and alerts |
+|---|---|---|---|---|
+| `comms.notify` (subscribers) | Outbox events in §5.4 via `domain-events` queue | `(consumer, event_id)` receipt | `Notify` / `ScheduleNotification` | Backoff, dead letter after 8 attempts; rights types → P1 alert |
+| `comms.deliver_messages` | `email` queue; plus `* * * * *` sweep of `queued` with `scheduled_for <= now()` | message ID (provider idempotency key) | §4.3 with budget | Provider outage → retries; > 15 min outage → Better Stack alert; status page not affected |
+| `comms.sweep_deferred` | `* * * * *` | message ID | `deferred` → `queued` when due | — |
+| `comms.run_scheduled_notifications` | `*/5 * * * *` | `(scheduled_id, due_at)` | Re-check condition, fire or cancel | Condition query error → retry next run; 3 errors → cancel + alert |
+| `comms.send_digests` | `5 * * * *` (hourly; sends to users whose local 07:30 fell in the last hour) | `(user_id, period_start)` | Build digest messages | Skip and retry next hour |
+| `comms.apply_provider_status` | `webhooks` queue (Resend events) | `provider_event_id` | `ApplyProviderStatus` | Dead letter → alert |
+| `comms.receive_inbound` | `webhooks` queue (Resend inbound) | `webhook_inbox_id` | `ReceiveInboundEmail` | Dead letter → alert |
+| `comms.deliver_webhooks` | `webhooks-out` messages on the `webhooks` queue + `* * * * *` retry sweep | delivery ID + attempt no | §4.6 | Per-endpoint backoff; auto-disable; never blocks other tenants (one consumer invocation per delivery) |
+| `comms.reconcile_provider_status` | `17 * * * *` | message ID | `sent` > 24 h → query Resend | Leaves status; alerts if > 5% unknown |
+| `comms.budget_monitor` | `*/15 * * * *` and `1 0 * * *` (create next day row; `1 0 1 * *` month row) | `(provider, period, period_start)` | 70% and upgrade-trigger alerts; daily usage metric to 26 quota metering | Alert to Better Stack + A-01 |
+| `comms.rights_delivery_watch` | `*/10 * * * *` | message ID | Rights emails not `sent` after `comms.rights_email_alert_minutes` (60) → P1 alert with message ref | — |
+| `comms.lint_drift` | `23 3 * * *` | `(template_version_id, lint_rule_version)` | Re-lint published versions against the current rule version; warnings to A-30 | — |
+| `comms.sync_catalogue` | Deploy hook | catalogue version | Upsert `notification_types`; fail the deploy check `comms.catalogue_complete` if an active type has no published template | Deploy blocked |
+| `comms.expire_reply_routes` | `41 2 * * *` | route ID | Mark expired; retention deletes after 30 days | — |
+| Retention (26 executor) | Daily (platform) | policy + row | Message bodies after 13 months, inbound after 90 days, deliveries after 90 days, scheduled after 30 days | Receipt in `platform.deletion_receipts` |
+
+## 8. Integrations
+
+| External system or module | Direction | Port (interface) | Data exchanged | Failure mode and fallback | Free-tier limit / upgrade trigger (ref `02`) |
+|---|---|---|---|---|---|
+| Resend (email out) | out | `EmailSender.sendBatch(messages)` | From `mail.pantheonsai.com`; subject, HTML, text, reply-to, headers (`List-Unsubscribe`), idempotency key; open/click tracking off | 429/5xx → retry with backoff; outage → queue holds, in-app unaffected, A-01 alert; second adapter (Cloudflare Email Service or Amazon SES) can be added behind the same port by ADR | Free 3,000/month, **100/day**, 30-day data; **Pro $20/month** when a day needs > 80 or a month > 2,400 (`02` row 9, R5) |
+| Resend (webhooks: delivery events) | in | `ProviderStatusIngress` at `/api/webhooks/resend` | Svix-signed JSON: sent, delivered, delivery_delayed, bounced, complained | Signature fail → 401, nothing stored beyond the inbox row; replays deduped | Included |
+| Resend (inbound) | in | `InboundEmailIngress` at `/api/webhooks/resend-inbound` | Parsed email for `*@in.pantheonsai.com` | As above; inbound counts against quota | Same quota |
+| Supabase Auth Send Email Hook | in | `AuthEmailHook` at `/api/hooks/auth-email` | User, email, action type, token data | Our error → Supabase shows failure, user retries (S-02/S-03) | Auth Hooks available on Free (`02` row 6) |
+| Supabase Realtime | out | `NotificationSignal.publish(userId)` | Signal only (no payload facts) | Missed signal → client re-reads on focus/reconnect | Free: concurrency and message caps **[assumption: 200 concurrent connections, 2 M messages/month; verify]**; Pro at the DB upgrade (`02` row 5) |
+| Cloudflare Queues (`email`, `webhooks`) | both | `EventBus`, `JobScheduler` (ADR-0003) | Message and delivery IDs only | Dead-letter queue → alert | Included in Workers Paid: 1 M ops/month |
+| Lab webhook receivers | out | `WebhookSender.post(endpoint, body, signature)` | §5.3.1 catalogue | Retries, auto-disable, replay | — |
+| SMS / WhatsApp provider | out | `SmsSender` (v1) | Lock-screen-safe text, links only to `app.` | — | Deferred; pay-per-use vendor chosen by ADR (`02` row 34, D-52) |
+| Web Push | out | `PushSender` (v1) | VAPID-signed push | — | Free; PWA (D-81) |
+| 10 IAM | in (queries) | `iam.GetActorContext`, contact points, `ListLabMembers`, `CheckPermission` | Recipient, verified addresses, roles | Query failure → retry the consumer | — |
+| 23 Content | in (query) | `content.GetCopyGate` | Live / pre-live variant text keys | Unknown gate → publish blocked; render uses pre-live (fail closed, AP11) | — |
+| 25 Ops | in (query) | `ops.GetCommitmentStatus` | Claimability per C-ID | Unknown → pre-live | — |
+| Producing modules | in (queries) | Target-page queries listed in §5.4 | Facts | Failure → retry; never render without facts | — |
+| 18 Standing | out (query consumer) | `comms.RenderPractitionerNotice` called by deciding modules; `standing.GetDecisionRecord` read by Comms | Snapshot text and template version | Drift → send stored snapshot (§4.2) | — |
+| 26 Platform | SK | Outbox, receipts, `RecordAudit`, `getParameter`, `IssueSignedUrl`, `webhook_inbox` | — | — | — |
+
+## 9. Page mapping
+
+| Page ID | Page | Priority | This module's role (primary or contributes) | Queries used | Commands issued |
+|---|---|---|---|---|---|
+| E-48 | Settings: notifications | MVP | Primary | `GetNotificationPreferences`, `GetDeliverabilityStatus`; 11 `GetProfile` (looking-for-work state); 10 contact points | `SetNotificationPreferences`, `SetQuietHours`; 11 `PauseLookingForWork` / `ResumeLookingForWork` |
+| E-55 | Notifications centre | MVP | Primary | `ListNotifications` | `MarkNotificationRead`, `MarkAllNotificationsRead`, `ResolveActionNotification` |
+| A-30 | Notification template manager | MVP | Primary | `ListTemplates`, `PreviewTemplate`, `GetSendCapacity` (deliverability tab), 23 `GetCopyGate` | `SaveTemplateDraft`, `SubmitTemplateVersion`, `RequestTemplateChanges`, `PublishTemplateVersion`, `RetireTemplate`, `SendTestMessage`, `LiftSuppression` |
+| S-24 | Email: transactional template system | MVP | Primary (shell and rules) | `PreviewTemplate` | — (system) |
+| S-25 | Email set: application | MVP | Primary | Facts: 12 `GetApplicationStatus`, `GetQualificationResult` | `Notify`, `ScheduleNotification` |
+| S-26 | Email set: engagement | MVP | Primary | Facts: 14 `GetOffer`, `GetEndingNotice`, `GetOnboarding`; 13 `GetStandardDiff`, `ListEngagementNotices` | `Notify`, `ScheduleNotification` |
+| S-27 | Email set: pay | MVP | Primary | Facts: 17 `GetStatement`, `GetPayOverview`, `GetLateCompensationLog`, `ListPayDisputes`, `GetPaySetup` | `Notify`, `ScheduleNotification` |
+| S-28 | Email set: Standing | MVP | Primary | Facts: 18 `GetAccountReview`, `GetAppealDraft`, `GetAppealOutcome`, `GetStandingCentre` | `Notify` |
+| S-29 | Push / SMS catalogue | v1 | Primary (catalogue live at MVP for in-app and email cells) | `ListNotifications` | `Notify` |
+| S-30 | Lab notifications | v1 | Primary | Facts: 21 `GetBatch`; 16 `GetQualityDashboard`, `GetPilot`; 13 `ListInvoices`; 26 `GetAuditLog` | `Notify`, `DeliverWebhook` |
+| L-17 | API keys and integrations | v1 | Contributes (webhooks section; keys are 10) | `ListWebhookEndpoints`, `ListWebhookDeliveries`, `GetWebhookCatalogue` | `RegisterWebhookEndpoint`, `VerifyWebhookEndpoint`, `RotateWebhookSecret`, `Disable/Enable/RevokeWebhookEndpoint`, `ReplayWebhookDelivery` |
+| E-47 | Settings: profile | MVP | Contributes (bounce banner) | `GetDeliverabilityStatus` | — |
+| E-15 and every app, lab and ops shell | Bell and badge | MVP | Contributes | `ListNotifications` (counts) | — |
+| S-01, S-02, S-03, S-04 | Sign-in, code sent, link expired, MFA | MVP | Contributes (email delivery) | — | `SendAuthEmail` (via hook) |
+| A-01 | Ops home | MVP | Contributes (quota tile, failed rights messages) | `GetSendCapacity`, `ListMessagesForSubject` | — |
+| A-10, A-16 | Wind-down planner, pay runs | MVP | Contributes (send-capacity preflight, notice delivery state) | `GetSendCapacity`, `ListMessagesForSubject` | — |
+| E-40, E-41, E-43 | Ending notice, account review, outcome | MVP | Contributes ("the email we sent you" link) | `GetMessageSnapshot` | — |
+| (no ID) | Lab notification settings `labs.…/settings/notifications` | v1 | Primary | `GetNotificationPreferences` | `SetNotificationPreferences` |
+
+## 10. Invariants and edge cases
+
+### 10.1 Invariants
+
+| ID | Invariant | Enforced by (domain, DB, job) | Test name |
+|---|---|---|---|
+| COM-1 | Every outbound message renders from a `published` template version; no ad-hoc text path exists | Domain (`Notify` loads the published version only); FK not null; no command takes free text for a recipient | `comms.no_adhoc_messages` |
+| COM-2 | Rights types (C2/C3/C4/C5) always produce an in-app notification and an email message, whatever the preferences | Domain (`locked_channels` union); E-48 write guard; DB check `locked_channels <@ default_channels` | `comms.rights_types_locked_on`, `comms.rights_message_always_in_app` |
+| COM-3 | A message linked to a DR is byte-identical to the DR's practitioner snapshot (same template version and body hash), or is the stored snapshot itself | Domain (§4.2); drift alert | `comms.dr_snapshot_equals_sent_message` |
+| COM-4 | Each email and in-app message has exactly one CTA to an in-app route on our hosts; links only to allowed hosts | Lint `LINT-ONE-CTA`, `LINT-LINK-HOST` at publish; render-time assertion | `comms.single_cta_allowed_hosts` |
+| COM-5 | No tracking pixels; provider open and click tracking disabled | Lint `LINT-REMOTE-IMAGE`; domain configuration checked at deploy (`comms.provider_tracking_disabled`) | `comms.no_tracking_pixels` |
+| COM-6 | `Notify` is idempotent per event, type, recipient and channel | Unique index on (`recipient_user_id`, `channel`, `dedupe_key`) + consumer receipt | `comms.notify_idempotent` |
+| COM-7 | Sends never exceed the provider's daily or monthly cap; p0/p1 keep their reserve | Budget row lock + check `used_count <= limit_count` | `comms.budget_never_exceeds_limit`, `comms.budget_reserves_rights_headroom` |
+| COM-8 | Lab-facing messages and webhook payloads carry no practitioner direct identifiers | Payload builders read pseudonymous projections only; contract test on every lab template and webhook schema (X10) | `comms.lab_payloads_pseudonymous` |
+| COM-9 | Webhook signing secrets are shown once and never readable afterwards | Column privileges; no query returns them | `comms.webhook_secret_not_selectable` |
+| COM-10 | "Mark all read" never clears an Action-needed item; only resolution unpins it | Domain | `comms.mark_all_skips_action_needed` |
+| COM-11 | Message content is immutable from `sending`; template content is immutable from `in_review` | Triggers `messages__content_immutable`, `template_versions__immutable_after_draft` | `comms.message_content_immutable`, `comms.template_version_immutable` |
+| COM-12 | A template version cannot be published with lint errors, by its author, or (rights templates) without a Legal approver | Domain + check `published_by <> created_by` | `comms.publish_requires_second_person`, `comms.rights_publish_requires_legal` |
+| COM-13 | Push and SMS for lock-screen-private types contain no facts | Lint `LINT-LOCK-SCREEN` + render-time assertion | `comms.push_standing_lock_screen_private` |
+| COM-14 | Sign-in codes and links are never persisted | `SendAuthEmail` redacts before hashing and storing | `comms.auth_token_not_stored` |
+| COM-15 | No nudge is sent when its condition is no longer true | Condition re-check at fire and at send (`cancelled`) | `comms.nudge_rechecked_before_send` |
+| COM-16 | Every published commitment-stating sentence is gated; the pre-live variant renders until 25 says live | Lint `LINT-GATE`; render via 23/25 | `comms.gated_copy_renders_prelive` |
+
+### 10.2 Edge cases
+
+| Case | Expected behaviour | Source (page or decision) |
+|---|---|---|
+| Resend daily cap reached during a 150-person wind-down | In-app notices issued at once (notice clock starts at issuance); emails beyond the budget deferred to 00:00 UTC; A-10 preflight warned; P1 alert; upgrade trigger recorded | `02` R5, S-26.6, C2 |
+| Email to a hard-bounced address for an account review | Message `suppressed`; in-app item created; E-47 banner; `comms.message.bounced` not emitted but A-01 counts "rights messages without email"; Support gets a follow-up task to reach the person (E-53 route) | S-24 states, C4 |
+| Recipient changes email between queue and send | Delivery job resolves the current verified address and stores its hash | S-24 |
+| Template retired while messages are queued | Queued messages keep their rendered body and are sent; new events of a retired type fall back to the category's generic published template ("You have a notice about [category]. Open to read.") and raise an alert | AP11 |
+| Event arrives for which no template is published | Fail closed: retry, then dead letter + alert; for rights types the generic fallback template above is used so the in-app copy still exists | AP11, C4 |
+| Offer revised before the practitioner opened it | Old notification `withdrawn` ("superseded"); new action item; reminder rescheduled | E-55, S-26.2 |
+| Practitioner is also staff (D-17) | Notifications carry `audience_host`; the app bell shows only `app` items, the ops bell only `ops` items | `00` §5.1 |
+| Quiet hours across a DST change | Evaluated at send time in the recipient's IANA zone | S-29 |
+| Account deleted with messages queued | Queued and deferred messages cancelled; bodies, preferences and notifications erased; message metadata and suppression hashes kept | E-51, D-08 |
+| Lab member loses project access | Notifications for that project withdrawn; future S-30 messages skip them | L-21 |
+| Webhook receiver slow (> 10 s) | Treated as timeout → retry; receivers advised to acknowledge fast and process asynchronously | L-17 |
+| Duplicate provider webhook | Deduped by `provider_event_id` | — |
+| Standing email detail level | Email facts box shows the reason **category**; full reasons only in-app, with an opt-in per-user setting for full text by email once Legal decides | D-10, S-24 open question |
+| Locale other than `en` requested | v1 renders `en`; no locale ships until C2/C4/C5 templates are human-translated | D-58 |
+| Inbound reply from a different address than the recipient | Rejected (`sender_mismatch`), one automatic reply pointing to the in-app thread | E-54 |
+
+## 11. Open questions
+
+| # | Question | Refs (D-xx, page, C-xx) | Proposed answer | Blocks MVP? |
+|---|---|---|---|---|
+| Q-COM-1 | How much reason detail do Standing and ending-notice emails carry? | D-10, S-24, S-26.6, S-28, C4 | Reason category in email, full reasons in-app; per-user opt-in to full text by email after Legal review. `facts_spec` already supports both | Yes (Legal) |
+| Q-COM-2 | Events this module consumes that `03` does not list: `vetting.qualification.invited`, `standing.account_review.information_requested`, `pay.tax_document.ready`, `iam.session.new_device`, `quality.alert.raised` / `quality.alert.recovered`; and events this module publishes that `03` does not list: `comms.message.failed`, `comms.inbound_reply.received`, `comms.webhook_endpoint.disabled`, `comms.send_budget.threshold_reached` | `03` §3.13, S-25.3, S-28.2, S-27.7, S-29, S-30.2 | Add them to `03` §3 and to the owning module docs; until then the matching notification types stay inactive (deploy check fails if a type's event is missing) | Yes for `standing.account_review.information_requested` (S-28.2 is MVP); others v1 |
+| Q-COM-3 | The lab notification settings page (`labs.…/settings/notifications`, S-30) has no blueprint ID | S-30, D-66 | Assign an L-ID alongside the D-66 candidates; until then it is a section of L-21 | No (v1) |
+| Q-COM-4 | Does Resend count its 100/day per UTC day or rolling 24 h? Does the batch endpoint count per email? | `02` row 9 | Assume UTC day and per email; verify in the week-1 spike and set `period_start` semantics accordingly | No |
+| Q-COM-5 | Second email adapter for resilience (Cloudflare Email Service or Amazon SES via AWS Activate credits)? | `02` §8, §10.3 | Not at MVP; add by ADR when Resend Pro is bought or after the first > 1 h outage | No |
+| Q-COM-6 | WhatsApp and SMS at MVP? | D-52, S-29, E-48 | v1; E-48 shows the SMS/WhatsApp columns disabled with "Verify phone" (E-09) until then | No |
+| Q-COM-7 | Native push vs PWA push | D-81, S-29 | PWA web push in v1 behind `comms.push`; native in v2 | No |
+| Q-COM-8 | Client-set quality-alert thresholds and their timing against our QA response | D-82, S-30.2 | v1; alerts go to clients simultaneously with our QA response (D-82 recommendation) | No |
+| Q-COM-9 | Pay-email digest for small payments | D-69, S-27 open question | `pay.paid` is `digestible`; `pay_delayed` and `payout_failed` never are | No |
+| Q-COM-10 | Should staff-to-staff ops alerts (A-01, review requests) go through Comms or the platform alerting path? | A-01, `26` | In-app ops notifications go through Comms (`audience_host = ops`); infrastructure alerts (dead letters, quota) go to Better Stack/Sentry from 26 and are mirrored in A-01 | No |
+| Q-COM-11 | Templates are React Email code (02 row 9) but A-30 edits them in the console | A-30, `02` row 9 | Split: the shell (S-24 anatomy, dark-mode, a11y) is React Email code versioned by release; per-type content (subject, headline, facts spec, body, CTA) is a `template_versions` row edited in A-30. Recorded here; ADR if contested | No |
