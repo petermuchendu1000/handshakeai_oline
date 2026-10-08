@@ -1521,6 +1521,7 @@ a.pa-stepper__name {
 .pa-pshell__frame {
   display: grid;
   grid-template-columns: 1fr;
+  grid-template-rows: auto 1fr;
   min-height: 100vh;
 }
 .pa-pshell__rail {
@@ -1602,6 +1603,7 @@ a.pa-stepper__name {
 @media (min-width: 768px) {
   .pa-pshell__frame {
     grid-template-columns: var(--pa-rail-width) 1fr;
+    grid-template-rows: 1fr;
   }
   .pa-pshell__rail {
     position: sticky;

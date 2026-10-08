@@ -16,3 +16,4 @@ supabase/.branches/
 supabase/.temp/
 .DS_Store
 supabase/drafts/
+AGENTS.md

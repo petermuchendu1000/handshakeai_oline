@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
 import type { ReactNode } from 'react';
 import { getServerEnv } from '@/server/env';
 import '@pantheons/ui/styles.css';
@@ -16,7 +17,8 @@ export const metadata: Metadata = {
  * server environment (build once, DV5: no build flag). Outside production the root layout
  * already renders the environment banner.
  */
-export default function DevGalleryLayout({ children }: { children: ReactNode }) {
+export default async function DevGalleryLayout({ children }: { children: ReactNode }) {
+  await connection();
   if (getServerEnv().ENVIRONMENT === 'production') notFound();
   return children;
 }
