@@ -680,3 +680,214 @@
 **Open questions.** (1) Parity vs location method (C17, needs cost modelling); (2) overrun cap value; (3) whether to show medians by level as well as by field (C18 dependency).
 
 ---
+## M-11 Monitoring policy ("Output, not keystrokes")
+
+| | |
+|---|---|
+| **Route** | `/work-log-policy` |
+| **Audience** | Practitioners worried about surveillance; journalists; counsel (classification) |
+| **Priority** | MVP |
+| **Mood** | Paper, policy-document styling |
+| **Entry points** | M-05 facts header "Work log: output only"; M-06 tools row; M-02 FAQ; footer |
+| **Exits** | M-12 clauses; M-05/M-04; M-16 |
+| **Primary action** | "Join a panel" (low emphasis; this is a policy page) |
+
+**Goal.** State in plain language what the Work log records and what it never records, with a table anyone can check, and explain how client-required proctoring is disclosed, scoped and switched off.
+
+**Layout.**
+1. **Header.**
+2. **Hero.** H1 direction E19 "We measure your output, not your keystrokes." (gated: C9). Status line: "Policy version, in force since, next review date".
+3. **"Captured / never captured" table (the core).** Two columns with row items: Captured: time a brief was open in the workspace, submissions and their timestamps, autosave events, the Work log start/pause/stop you control, estimate vs actual time. Never captured for routine work: screen recording, screenshots, webcam, microphone, keystrokes, mouse movement, other browser tabs, installed apps. Each row has a "Why" note.
+4. **"How the Work log works"**: real-screen frame of the Work log meter in W-01 (visible, pausable, calm, estimate vs actual) and E-31 (time per brief, edit-with-reason). Contrast the active/inactive bars and idle deductions in competitors (`app_screens/mercor/52_…`, `app_screens/handshake/23_…`).
+5. **"When a client requires proctoring"**: the three rules (disclosed on the brief before you apply, scoped to that brief, switched off afterwards) with a frame of how it appears in the M-05 facts header; LG figure: count of proctored briefs this quarter.
+6. **"Authenticity without spyware"**: how we check that verdicts are a person's own work using process evidence (draft history in the workspace, timing consistency, Referee review), not detectors alone and not screen capture ([PB §9] item 8; C16 tension acknowledged). Careful tone: this section speaks to practitioners as professionals, never "we assume you cheat" ([PB §7.4] L6 watch-list).
+7. **"Your data"**: retention for Work log data, who can see it (you, Referees for quality, finance for pay; clients see aggregated time only), deletion schedule (C15).
+8. **Changelog + FAQ (5)**: Can a client see my time per brief? What if I forget to pause? Can time be deducted? (No idle deductions; edit-with-reason flow) What about my camera for screening conversations? (separate, consented, deletion date shown).
+9. **Closing band**.
+
+**States.** Pre-live: "This is the policy that will apply from [date]"; proctoring count pre-live.
+**Competitor patterns.** Alignerr disclosed screen logging only inside punitive rules copy (`alignerr.md §6`); we invert: a standalone, reciprocal policy. Outlier's "Flexible working guidelines" as a plain-language policy page format (`outlier.md §5`). Mercor deletion page tone (`mercor_work.md §5`).
+**Differentiators.** C9, C15, C16 (process-evidence authenticity), C20 (classification-aware controls).
+**Mobile.** Table becomes two stacked lists with check / cross glyphs plus words. **Accessibility.** Captured/not captured conveyed in text, not icons alone. **Instrumentation.** Section views; which FAQ questions open; arrivals from M-05 (does the chip drive policy reads?). **Open questions.** Exact retention period; whether time-per-brief is visible to clients at the individual pseudonymised level (L-12 implies yes for performance tables; must be consistent here).
+
+---
+
+## M-12 Practitioner agreement (plain contract)
+
+| | |
+|---|---|
+| **Route** | `/agreement` (legal-only view: S-15 `/legal/practitioner-agreement`) |
+| **Audience** | Practitioners before applying; counsel; journalists |
+| **Priority** | MVP |
+| **Mood** | Paper, document template |
+| **Entry points** | M-05 rail microline and contract summary; M-07 clause links; M-02 microline; E-01 agreement link beside the button |
+| **Exits** | Back to the brief (return URL preserved); download PDF; S-15 legal view |
+| **Primary action** | "Back to the brief" when arrived from M-05 (return context); otherwise "Join a panel" |
+
+**Goal.** Publish the full agreement before application (C19), readable: plain-language summary column beside each clause, a sticky table of contents, and a version and change log.
+
+**Layout (desktop).**
+1. **Header.** If `?from=/briefs/:slug`, a return banner: "You're reading the agreement for: [brief title]. Back to the brief →".
+2. **Title block.** H1 "Practitioner agreement", version, effective date, "What changed since the last version" link, Download PDF, Print.
+3. **Summary card ("In one page")**: 8 bullets: who you contract with (entity), your status (independent contractor, per jurisdiction note, C20), how you're paid and when, rate lock, notice and wind-down, review rights, IP and confidentiality (including that the NDA doesn't stop you discussing your own pay and terms, [PB §10.2] NDAs), data and likeness (no perpetual likeness licence, no data-protection liability passed to you, C19).
+4. **Two-column document body.** Left (cols 1–3): sticky TOC with scroll-spy. Centre (cols 4–8): the legal text, left-aligned (never justified; contrast the rivers in `mercor_core_2.md §J1`), H2 per clause (not underlined; contrast `outlier.md §5`), numbered. Right (cols 9–12): **plain-language summary per clause**, aligned to the clause top, in a `surface-sunk` card, labelled "Plain summary (not legal advice; the clause governs)".
+5. **Arbitration / dispute clause**: styled callout, sentence case, not an ALL-CAPS block (`mercor_core_2.md §J2` issues), with the opt-out route if offered.
+6. **Change log** (version table).
+7. **Footer.**
+
+**States.** Version selector (view an older version; banner "You're viewing version 1.1, superseded on DD Mon"). Jurisdiction variants (selector at top if clauses differ by country; default from M-13 country choice). Print view: summary column becomes footnotes.
+**Competitor patterns.** Handshake legal hub sidebar exposing the contractor agreement next to privacy (`handshake_other.md §7`); Mercor full-nav document template with "Last updated" under H1 (`mercor_core_2.md §J2`), plus the sticky TOC and summaries both lack.
+**Differentiators.** C19, C20, C2–C5 clause links, C15.
+**Mobile.** TOC becomes a "Contents" button opening a sheet; summary appears as a collapsible "Plain summary" under each clause. **Accessibility.** Proper heading hierarchy; skip-to-clause links; PDF tagged. **Instrumentation.** Arrivals from M-05 and return-to-brief rate; summary toggles; PDF downloads; dwell per clause (which clauses worry people). **Open questions.** One agreement per jurisdiction vs one agreement with schedules; counsel sign-off on summaries' disclaimer wording.
+
+---
+
+## M-13 Eligibility ("Can I work from…?")
+
+| | |
+|---|---|
+| **Route** | `/eligibility` (deep link `/eligibility?country=xx`) |
+| **Audience** | International practitioners checking before they invest time |
+| **Priority** | MVP |
+| **Mood** | Paper |
+| **Entry points** | M-05 eligibility fact; M-04 country filter; S-11 region not supported; M-02 FAQ; footer |
+| **Exits** | M-04 filtered by country (eligible); M-19 waitlist (not eligible); M-10 rails by country |
+| **Primary action** | Country search → "See briefs open to you" or "Join the waitlist" |
+
+**Goal.** Answer "can I work from here?" in one interaction, then branch to Apply or Waitlist (fixing the dead-end country list, `mercor_core_2.md §I`; `outlier.md §5` flexible-working table).
+
+**Layout.**
+1. **Header.**
+2. **Hero with the checker.** H1 "Can I work from…?" + a large country combobox ("Start typing your country"). Optional second field: "Do you hold work authorisation where you live?" (help text explains why it matters).
+3. **Result card** (renders in place, also SSR for `?country=`): 
+   - Eligible: "Yes. We engage practitioners in [Country]." Then: payout rails and currency, tax form you'll complete, number of open briefs open to [Country] (live), any brief-level restrictions ("Some clients limit briefs to specific countries; each brief lists them"). CTA "See N briefs open to you" → M-04 `?country=`.
+   - Not yet: "Not yet in [Country]." Reason category (payout rail not available / legal review in progress / sanctions, stated plainly). Expected date if known, or "No date yet". CTA "Join the waitlist" → M-19 with the country prefilled.
+   - Not possible (sanctions): plain statement, no waitlist, link to the legal basis.
+4. **Full list (below)**: left-aligned, **column-major A–Z** list with region grouping and an A–Z jump bar; each country shows status (Eligible / Waitlist / Not available) as text. Last-updated date.
+5. **Policy notes**: location verification (government ID country), travel and relocation (what to do if you move), VPN rule stated politely, and the pay-setting method link (C17).
+6. **FAQ (4)** and closing band.
+
+**States.** Checker: empty, typing (suggestions), selected, unknown input ("We couldn't match that. Pick from the list"), service error (fallback to the static list). Location inferred from IP only as a *suggestion* chip ("Checking for United Kingdom?"), never auto-submitted.
+**Competitor patterns.** Mercor supported-countries list (`mercor_core_2.md §I`, adopt-by-contrast: search → apply/waitlist); Outlier flexible-working guidelines content (`outlier.md §5`); Handshake work-authorisation block (`handshake_ai.md §3`).
+**Differentiators.** C17 (pay method link), C7 (waitlist with honest expectations).
+**Mobile.** Checker full width, result card full width, A–Z bar sticky. **Accessibility.** Combobox per ARIA pattern; result in a live region; list statuses as text. **Instrumentation.** Countries checked (demand by geography), eligible-to-board conversion, waitlist sign-ups by country. **Open questions.** Sub-national rules (e.g. state-level restrictions) at MVP or v1.
+
+---
+
+## M-14 Practitioner stories (index)
+
+| | |
+|---|---|
+| **Route** | `/stories` |
+| **Audience** | Hesitant practitioners; press looking for people to talk to |
+| **Priority** | v1 |
+| **Mood** | Paper, documentary photography |
+| **Entry points** | M-01 voices; M-02; M-03 story chips; M-23 press ("talk to practitioners") |
+| **Exits** | M-15 story detail; M-04 by field; M-23 Open Door for press |
+| **Primary action** | "Join a panel" (repeated after the grid) |
+
+**Goal.** Real, named, consented practitioners describing what the work made possible, including bad weeks, so the proof is about life outcomes not AI mission ([VE §6.6]; [PB §10.1] testimonials rule).
+
+**Layout.**
+1. **Header.**
+2. **Hero.** H1 direction "Practitioners, in their own words." Lede: "Real names, with consent. Including the weeks that didn't go well." A disclosure line: "We pay practitioners for their time to be interviewed. We don't edit their opinions." (material connection disclosure, FTC guides [PB §10.2]).
+3. **Filter row**: Field (multi) · Level · Region · Format (video / written). Count "Showing 18 of 18 stories".
+4. **Story grid (3-up).** Card: documentary portrait (duotone), "Name, field, years in practice, country", a one-line outcome in their words ("Paid for my daughter's first term without extra clinic shifts"), meta chips: engagement count, typical hours/week, "Includes a hard week" when the story covers one. Cards with no consented photo use a **quote card** with the name in large serif, never a blurred gradient (contrast `mercor_content.md §11`).
+5. **"Talk to them yourself" band (press)**: Open Door for press (C21): "Journalists can speak to practitioners without us in the room." → M-23 request form.
+6. **Closing CTA band.**
+
+**States.** < 6 stories: grid hides filters. Video unavailable: card falls back to written story; never a black player (`mercor_content.md §12`). **Competitor patterns.** Mercor stories documentary photography and "Meet [Name]: [role]" convention (`mercor_content.md §11`); Handshake segment filter pills and face/quote rhythm (`handshake_ai.md §4`, best 9). **Deliberately different:** outcome and hours chips; bad weeks; paid-interview disclosure; no auto-advancing hero carousel; no Trustpilot-style rating used as a CTA (`alignerr.md §1`). **Differentiators.** C21, C11 (named credit), honesty norms (S1, E31). **Mobile.** 1-up cards, filters in a sheet, sticky CTA. **Accessibility.** Every video has captions and a transcript (WCAG), portraits have alt text naming the person. **Instrumentation.** Filter usage; story opens by field; press band clicks. **Open questions.** Compensation rate for story interviews; editorial policy when a practitioner later wants to withdraw (remove within N days, no questions).
+
+---
+
+## M-15 Story detail (template)
+
+| | |
+|---|---|
+| **Route** | `/stories/:slug` |
+| **Audience** | Practitioners in the same field; press |
+| **Priority** | v1 |
+| **Mood** | Paper, editorial |
+| **Entry points** | M-14; M-03 chips; search for a person's name; social |
+| **Exits** | "Briefs in this field" chips → M-05/M-04; next story; M-23 |
+| **Primary action** | "Apply as a [field] practitioner" (sticky on scroll) |
+
+**Goal.** A long-form, accessible story that answers "what will I actually do and is it worth it?", with an "At a glance" fact card and live briefs in the same field.
+
+**Template slots.** Name, portrait, field, years in practice, country, video (optional, with captions and transcript), narrative (600–1,200 words, H3 chapters), pull quotes, "At a glance" facts, consent date, interview date, "last reviewed with the practitioner" date.
+
+**Layout.**
+1. **Header.**
+2. **Editorial header (centred, 680px column).** Meta line "Story · Medicine · Interviewed Sep 2026". H1 "[Name], [role]: [one-line angle]". Portrait or video (16:9, poster frame, captions on by default available).
+3. **Two-column body (desktop).** Main column (680px): narrative with H3 chapter heads, short quote-led paragraphs (pattern `mercor_content.md §12` strengths). Right rail (sticky): **"At a glance" card** (field, sub-specialty, years in practice, engagements completed, typical hours/week, level, "realised pay band in this field" as the field Ledger figure, not the individual's pay unless they choose to share it), then **"Briefs in this field"** live chips (title + rate + terms chip), then the CTA (pattern: `mercor_content.md §12` recommendations: At a glance sidecard, roles-like-this rail, sticky apply; `mercor_content.md` best 5 content-to-job bridge).
+4. **"The hard week" section** (when present): a chapter in the same template, not hidden.
+5. **Disclosure footer**: "[Name] was paid for the time this interview took. They reviewed this text on DD Mon." and "Want to talk to [Name]? Press requests →" (C21, only if they opted in).
+6. **Next / previous story** and "All stories in [field]".
+7. **Closing CTA band.**
+
+**States.** Video blocked or failed → transcript shown in place with a note (no single point of failure). Story withdrawn → 410 page "This story was withdrawn at the practitioner's request." **Competitor patterns.** Mercor story narrative (`mercor_content.md §12`); Handshake blog's sticky left rail with contextual CTA (`handshake_other.md §2`). **Differentiators.** C21, C11, honest outcomes. **Mobile.** At-a-glance card moves above the narrative (collapsed to 3 facts); briefs chips after the narrative; sticky apply bar. **Accessibility.** Transcript, captions, `article` semantics, pull quotes as `blockquote` with attribution. **Instrumentation.** Scroll depth; brief-chip clicks; apply conversion attributed to story; press request clicks. **Open questions.** Whether individuals can opt to show their own realised pay.
+
+---
+
+## M-16 FAQ (practitioners)
+
+| | |
+|---|---|
+| **Route** | `/help/practitioners` (in-app help is E-52) |
+| **Audience** | Prospective and current practitioners |
+| **Priority** | MVP |
+| **Mood** | Paper |
+| **Entry points** | Header "Help"; FAQ teasers on M-02/M-03/M-05/M-06; search engines (FAQPage schema); E-52 links out |
+| **Exits** | Answer pages' deep links (M-07, M-10, M-11, M-12, M-13); E-53 "Contact a person" |
+| **Primary action** | Find an answer; fallback "Ask a person" (with human SLA) |
+
+**Goal.** A searchable, grouped, server-rendered FAQ that answers the candid questions (removal, waiting, pay disputes, surveillance, AI screening) with operational specifics and links to the policy page that governs each answer.
+
+**Layout (desktop).**
+1. **Header.**
+2. **Hero.** H1 "Questions practitioners ask us". Search input (instant results with highlighted matches) + "Jump to section" select. Under it: "Can't find it? A person answers within [N] business hours." → E-53/S-01.
+3. **Two-column body.** Left (cols 1–3): sticky section TOC with counts. Right (cols 4–10): grouped accordions:
+   - Applying (eligibility, bars, students, what a person decides, reapplying)
+   - Paid qualification and time (what's paid, overruns, estimates)
+   - Briefs and engagements (hours, length, client sector, NDAs)
+   - Reviews and Referees (how reviews work, challenges, levels)
+   - Pay (schedule, rails, tax, disputes, late compensation)
+   - Good Standing (notice, account reviews, reasons, review SLA, pay held aside)
+   - Work log and privacy (what's captured, screening recordings, deletion)
+   - When there are no briefs (C7, expected wait, LG-OFFERED)
+   - Your record and leaving (Practice Record, deleting your account)
+   Each answer: 2–5 sentences, one specific number or rule where relevant (Ledger figure inline when it's a metric), and a "Governed by: [policy page § anchor]" link.
+4. **"Still unsure?" card** with human contact and SLA (C-tagged support SLA, [PB §6.3] contrast line requires a staffed SLA).
+
+**States.** Search: results, zero results ("No answers match 'xyz'. Try 'pay schedule' or ask a person"), many results (grouped by section). Deep link `#question-id` opens and scrolls. Pre-live commitments: answers carry the pre-live variant ("From [date], …").
+**Competitor patterns.** Handshake FAQ search + jump-to-section + empty state + ticket-derived questions (`handshake_ai.md §5`, best 6); Outlier operational specifics (`outlier.md §4`); Alignerr audience tabs and candour (`alignerr.md §3`). **Deliberately different:** SSR with FAQPage schema (Handshake's was client-side only); grouped not flat; distress questions answered with a policy and an SLA rather than surfaced as unresolved worries (contrast `alignerr.md §3` issues); every answer links to the governing policy.
+**Differentiators.** All C1–C15 answers, each linked to its page.
+**Mobile.** TOC becomes the jump select; accordions full width with 56px rows; search sticky at top on scroll. **Accessibility.** Accordion buttons with `aria-expanded`; "Expand all" control; headings per section. **Instrumentation.** Search queries and zero-result terms (weekly review); top-opened questions; contact-a-person clicks after which question (support deflection quality). **Open questions.** One FAQ shared with E-52 (single CMS source) vs separate; proposal: single source, two templates.
+
+---
+
+## M-17 Open Floor (community)
+
+| | |
+|---|---|
+| **Route** | `/floor` |
+| **Audience** | Practitioners (members can post), press and the public (read-only) |
+| **Priority** | v2 |
+| **Mood** | Paper |
+| **Entry points** | Footer; E-52 help; M-16 "Ask the community"; press |
+| **Exits** | Thread pages; moderation log; sign-in to post |
+| **Primary action** | Signed-in practitioner: "Start a thread". Public: "Read the moderation log" |
+
+**Goal.** A practitioner community where criticism stays up unless it breaks published rules, staff answer publicly, and the moderation log is public (C12; answers alleged censorship at competitors, [VE §4]).
+
+**Layout.**
+1. **Header.**
+2. **Hero.** H1 direction E27 "Criticise us in our own forum. The post stays up, and someone answers it." (gated: C12). Three figures: threads this month, median time to first staff reply, removals this month with link to the log.
+3. **Rules strip**: the four removal grounds (legal, safety, confidentiality, harassment) in plain language; "Everything else stays up."
+4. **Thread list** with filters (Field, Topic: Pay, Reviews, Briefs, Standing, Product feedback; Status: Answered by staff / Unanswered), each row: title, author (practitioner handle + level), replies, "Staff answered" tag with time, last activity.
+5. **Moderation log (preview + full page)**: date, action, rule cited, short reason, whether appealed. Pattern: published log as a table.
+6. **Closing band**: "Start a thread" (signed-in) / "Sign in to post".
+
+**States.** Thread removed: placeholder in the list "Removed under rule 3 (confidentiality) · see log" (not silent disappearance). Unanswered > 72h: amber tag. **Competitor patterns.** None of the four runs this openly (competitors use Discord/Discourse, `app_screens/alignerr/23b_discourse_project_forum_render.png`, and moderated subreddits [VE §2]); list layout borrows Labelbox newsroom's filter-left list (`labelbox.md §7`). **Differentiators.** C12, C4-style reasons for removals. **Mobile.** Filters in sheet; list rows compact. **Accessibility.** Proper list semantics; tags as text. **Instrumentation.** Staff reply time; removal rate; thread topics trend (product input). **Open questions.** NDA leakage risk in public threads (moderation rule 3 workload); whether threads are publicly indexable.
+
+---
