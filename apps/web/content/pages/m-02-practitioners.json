@@ -1,0 +1,359 @@
+{
+  "pageId": "M-02",
+  "meta": {
+    "title": "For practitioners",
+    "description": "Paid expert judgment work for practising professionals: the terms we are writing, how review will work, and how you will get to a first brief."
+  },
+  "hero": {
+    "eyebrow": "For practitioners",
+    "title": {
+      "gate": ["C1", "C4"],
+      "key": "M-02.hero.title",
+      "live": "Your judgment is the work. We treat it that way from your first assessment to your last day.",
+      "prelive": "Your judgment is the work. These are the terms we are writing so it is treated that way."
+    },
+    "lede": [
+      {
+        "gate": ["C2", "C4", "C5"],
+        "key": "M-02.hero.subline",
+        "live": "Good standing means something here. It's written down, and it's yours.",
+        "prelive": "Good Standing will be written down before anyone applies: notice before an engagement ends, reasons and a review before any restriction, and full pay for accepted work. None of it is in force yet."
+      }
+    ],
+    "primary": { "href": "/briefs", "label": "Join a panel" },
+    "secondary": { "href": "/briefs", "label": "See open briefs" },
+    "microline": {
+      "gate": ["C1", "C19"],
+      "key": "M-02.hero.microline",
+      "live": "Every required step is paid. Read the full agreement before you apply.",
+      "prelive": "Planned: every step we require will be paid. The draft agreement is already public, so you can read it before you decide."
+    }
+  },
+  "sections": [
+    {
+      "id": "good-standing",
+      "eyebrow": "Good Standing",
+      "title": {
+        "gate": ["C4"],
+        "key": "M-02.standing.title",
+        "live": "No one leaves an engagement in silence.",
+        "prelive": "How endings and account reviews will work"
+      },
+      "lede": "Four terms, planned for every engagement from its first day to its last.",
+      "layout": "steps",
+      "steps": [
+        {
+          "id": "standing-notice",
+          "title": "Notice",
+          "body": [
+            {
+              "gate": ["C2"],
+              "key": "M-02.standing.notice",
+              "live": "No engagement ends without notice, or wind-down pay for the expected hours of the notice period.",
+              "prelive": "Planned: no engagement will end without notice, or wind-down pay for the expected hours of the notice period. Each brief will state its notice period before you apply."
+            }
+          ]
+        },
+        {
+          "id": "standing-reasons",
+          "title": "Reasons",
+          "body": [
+            {
+              "gate": ["C4"],
+              "key": "M-02.standing.reasons",
+              "live": "Any restriction or removal comes in writing, with the specific reason and the evidence.",
+              "prelive": "Planned: any restriction or removal will come in writing, with the specific reason and the evidence."
+            }
+          ]
+        },
+        {
+          "id": "standing-review",
+          "title": "Review",
+          "body": [
+            {
+              "gate": ["C4", "C10"],
+              "key": "M-02.standing.review",
+              "live": "You can ask for a review. A qualified person who was not involved decides it within a published time.",
+              "prelive": "Planned: you will be able to ask for a review, decided by a qualified person who was not involved, within a time we will publish."
+            }
+          ]
+        },
+        {
+          "id": "standing-paid",
+          "title": "Paid in full",
+          "body": [
+            {
+              "gate": ["C5"],
+              "key": "M-02.standing.paid",
+              "live": "Accepted work is never clawed back, and we never close an account while we owe you money. Proven fraud, decided by a person, is the only exception.",
+              "prelive": "Planned: accepted work will not be clawed back, and no account will be closed while pay is owed. Proven fraud, decided by a person, will be the only exception."
+            }
+          ]
+        }
+      ],
+      "links": [{ "href": "/good-standing", "label": "Read how Good Standing will work" }]
+    },
+    {
+      "id": "peer-review",
+      "eyebrow": "Peer review",
+      "title": {
+        "gate": ["C10"],
+        "key": "M-02.review.title",
+        "live": "Reviewed by a peer, not a quota.",
+        "prelive": "Review by peers who know your field"
+      },
+      "layout": "text",
+      "blocks": [
+        {
+          "list": [
+            {
+              "gate": ["C10"],
+              "key": "M-02.review.qualified",
+              "live": "Referees are qualified in the field they review.",
+              "prelive": "Planned: Referees will be qualified in the field they review."
+            },
+            {
+              "gate": ["C10"],
+              "key": "M-02.review.evidence",
+              "live": "Every review shows its evidence and the clause of the standard it applies.",
+              "prelive": "Planned: every review will show its evidence and the clause of the standard it applies."
+            },
+            {
+              "gate": ["C10"],
+              "key": "M-02.review.challenge",
+              "live": "Disagree with a review? Make your case. A second qualified Referee reads it.",
+              "prelive": "Planned: you will be able to challenge any review in writing, and a second qualified Referee will read it."
+            }
+          ]
+        },
+        { "p": "We start from the assumption that you know your field. Reviews judge the work, not you." }
+      ]
+    },
+    {
+      "id": "record",
+      "eyebrow": "The Practice Record",
+      "title": {
+        "gate": ["C11"],
+        "key": "M-02.record.title",
+        "live": "Leave every engagement with more than a payment: a record of work you can show.",
+        "prelive": "A record of your work that you keep"
+      },
+      "layout": "text",
+      "blocks": [
+        {
+          "p": {
+            "gate": ["C11"],
+            "key": "M-02.record.body",
+            "live": "Every engagement adds to your Practice Record: verified, portable and yours to share, written at the level of detail NDAs allow.",
+            "prelive": "Planned: each engagement will add an entry to a Practice Record you control, written at the level of detail NDAs allow, verifiable by anyone you share it with. It launches after the core service; no records exist yet."
+          }
+        },
+        {
+          "list": [
+            "What it will record: engagement type and client sector, duration, level, and a summary of review outcomes.",
+            "What it will leave out: client names under NDA, brief content, and your pay unless you choose to show it.",
+            "How a third party will check it: a verification code that works without an account."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "levels",
+      "eyebrow": "Levels",
+      "title": "A published ladder",
+      "lede": {
+        "gate": ["C18"],
+        "key": "M-02.levels.lede",
+        "live": "Grow from Practitioner to Referee to Standards Author, with pay that rises at every step.",
+        "prelive": "Planned: a published ladder of levels, each with written criteria and a pay step. The criteria and pay steps are not set yet."
+      },
+      "layout": "cards",
+      "cards": [
+        { "eyebrow": "Level 1", "title": "Practitioner", "body": ["Judges and authors briefs in their field."] },
+        { "eyebrow": "Level 2", "title": "Senior Practitioner", "body": ["Takes on more complex briefs in their field."] },
+        { "eyebrow": "Level 3", "title": "Referee", "body": ["Reviews peers' work in the field they are qualified in."] },
+        { "eyebrow": "Level 4", "title": "Standards Author", "body": ["Writes and refines the standards briefs are judged against."] },
+        { "eyebrow": "Level 5", "title": "Panel Lead", "body": ["Leads a panel's calibration and its level decisions."] }
+      ]
+    },
+    {
+      "id": "first-brief",
+      "eyebrow": "The process",
+      "title": "How you will get to your first paid brief",
+      "lede": "Each step will show its expected time, whether it is paid, and who else is involved, before you start.",
+      "layout": "steps",
+      "steps": [
+        { "id": "step-start", "title": "Start an application", "body": ["Your name, email and a professional profile link or CV."] },
+        { "id": "step-profile", "title": "Profile and credentials", "body": ["Your experience and the credentials we check with the issuing body."] },
+        {
+          "id": "step-qualification",
+          "title": "Paid qualification",
+          "body": [
+            {
+              "gate": ["C1"],
+              "key": "M-02.steps.qualification",
+              "live": "A qualification brief in your field, paid at a stated rate for the actual time, up to a published cap.",
+              "prelive": "Planned: a qualification brief in your field, paid at a stated rate for the actual time, up to a published cap."
+            }
+          ]
+        },
+        {
+          "id": "step-offer",
+          "title": "Offer and agreement",
+          "body": [
+            {
+              "gate": ["C8"],
+              "key": "M-02.steps.decision",
+              "live": "A person decides your application and you get a reason or a score band either way. Then an offer with the engagement's terms.",
+              "prelive": "Planned: a person will decide your application and you will get a reason or a score band either way. Then an offer with the engagement's terms."
+            }
+          ]
+        },
+        { "id": "step-first", "title": "First brief", "body": ["You start work in the brief workspace, with the Work log you control."] }
+      ],
+      "links": [{ "href": "/how-it-works", "label": "See every step in detail" }]
+    },
+    {
+      "id": "pay",
+      "eyebrow": "Pay",
+      "title": {
+        "gate": ["C6"],
+        "key": "M-02.pay.title",
+        "live": "What people actually earned",
+        "prelive": "Pay: the method first, the figures when they exist"
+      },
+      "layout": "text",
+      "blocks": [
+        {
+          "p": {
+            "gate": ["C6"],
+            "key": "M-02.pay.body",
+            "live": "Realised pay by field, including all required time, is in the Ledger. No ceilings, no posted maximums.",
+            "prelive": "We will publish what practitioners actually earned per hour by field, with all required time counted, once there is a full quarter to report. Until then there are no pay figures on this site, and there will never be an advertised maximum."
+          }
+        }
+      ],
+      "links": [{ "href": "/pay", "label": "Read the pay method and schedule" }]
+    },
+    {
+      "id": "the-work",
+      "eyebrow": "The work",
+      "title": "What the work is",
+      "layout": "cards",
+      "cards": [
+        { "title": "Judge", "body": ["Compare and rank model answers against a standard, and give your reasons."] },
+        { "title": "Author", "body": ["Write reference verdicts and the prompts that test a model."] },
+        { "title": "Set the standard", "body": ["Write and refine the standards answers are judged against."] },
+        { "title": "Referee", "body": ["Review peers' verdicts in your field."] }
+      ],
+      "links": [
+        { "href": "/practitioners/fields/medicine", "label": "Medicine" },
+        { "href": "/practitioners/fields/law", "label": "Law" },
+        { "href": "/practitioners/fields/software", "label": "Software" }
+      ]
+    },
+    {
+      "id": "why",
+      "eyebrow": "Why it matters",
+      "title": "Every model is optimised against a standard. Practitioners help check that the standard is right.",
+      "layout": "text",
+      "blocks": [
+        { "p": "We won't tell you this work replaces lost jobs. At scale, it doesn't. It is professional work, and it should be paid and treated as professional work." },
+        {
+          "p": {
+            "gate": ["C6"],
+            "key": "M-02.why.steady",
+            "live": "When it isn't steady, we'll tell you so.",
+            "prelive": "Planned: when work is not steady, the Open Ledger will say so."
+          }
+        }
+      ]
+    },
+    {
+      "id": "faq",
+      "eyebrow": "Questions",
+      "title": "Questions people ask first",
+      "layout": "faq",
+      "faq": [
+        {
+          "id": "is-every-step-paid",
+          "q": "Will every step be paid?",
+          "a": [
+            {
+              "gate": ["C1"],
+              "key": "M-02.faq.paid",
+              "live": "Yes. Every assessment, qualification, onboarding module and calibration round we require is paid at a stated rate, for the actual time up to a published cap.",
+              "prelive": "That is the plan: every assessment, qualification, onboarding module and calibration round we require will be paid at a stated rate, for the actual time up to a published cap. It is not in force yet."
+            }
+          ],
+          "governedBy": { "href": "/pay", "label": "Pay sheet and method" }
+        },
+        {
+          "id": "ends-early",
+          "q": "What happens if an engagement ends early?",
+          "a": [
+            {
+              "gate": ["C2"],
+              "key": "M-02.faq.ends",
+              "live": "You get the notice period stated on the brief, or wind-down pay for the expected hours of that period.",
+              "prelive": "Planned: you will get the notice period stated on the brief, or wind-down pay for the expected hours of that period."
+            }
+          ],
+          "governedBy": { "href": "/good-standing", "label": "Good Standing" }
+        },
+        {
+          "id": "who-reviews",
+          "q": "Who will review my work?",
+          "a": [
+            {
+              "gate": ["C10"],
+              "key": "M-02.faq.reviews",
+              "live": "A Referee qualified in your field. You can challenge any review in writing.",
+              "prelive": "Planned: a Referee qualified in your field, and you will be able to challenge any review in writing."
+            }
+          ],
+          "governedBy": { "href": "/good-standing", "label": "Good Standing" }
+        },
+        {
+          "id": "person-decides",
+          "q": "Will a person decide my application?",
+          "a": [
+            {
+              "gate": ["C8"],
+              "key": "M-02.faq.person",
+              "live": "Yes. Software can help, but a person makes or reviews every decision, and you get a reason or a score band.",
+              "prelive": "That is the plan: software may help, but a person will make or review every decision, and you will get a reason or a score band."
+            }
+          ],
+          "governedBy": { "href": "/how-it-works", "label": "How it works" }
+        },
+        {
+          "id": "screen-recording",
+          "q": "Will you record my screen?",
+          "a": [
+            {
+              "gate": ["C9"],
+              "key": "M-02.faq.screen",
+              "live": "No. The Work log records your output and time on a brief, not your screen, camera, microphone or keystrokes.",
+              "prelive": "No screen recording is planned. The Work log will record your output and time on a brief, not your screen, camera, microphone or keystrokes."
+            }
+          ],
+          "governedBy": { "href": "/work-log-policy", "label": "Work log policy" }
+        },
+        {
+          "id": "contract-first",
+          "q": "Can I see the contract first?",
+          "a": ["Yes. The practitioner agreement is published as a draft now, before anyone can apply. It is pending legal review and will change before it takes effect."],
+          "governedBy": { "href": "/agreement", "label": "Practitioner agreement" }
+        }
+      ],
+      "links": [{ "href": "/help/practitioners", "label": "All questions" }]
+    }
+  ],
+  "closing": {
+    "title": "Join a panel in your field",
+    "body": "No panel is open yet. Choose your field and we will tell you when briefs open there.",
+    "primary": { "href": "/briefs", "label": "Join a panel" },
+    "secondary": { "href": "/briefs#notify", "label": "Get notified when your field opens" }
+  }
+}
