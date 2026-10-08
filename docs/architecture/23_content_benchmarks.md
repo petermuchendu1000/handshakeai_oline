@@ -275,7 +275,7 @@ One published revision of a document, as built from one commit. Class: versioned
 | body_text | text | no | | Plain text extracted for search and feedback context |
 | search_tsv | tsvector | no | generated always as (`setweight(to_tsvector('english', title), 'A') || setweight(to_tsvector('english', coalesce(summary,'')), 'B') || to_tsvector('english', body_text)`) stored | GIN index |
 | ledger_metric_keys | text[] | no | default `'{}'` | `LG-*` keys embedded |
-| figure_definition_refs | jsonb | no | default `'[]'` | One `definition_ref` per published figure (`35` R-030, X11): `{kind: ledger_metric_version | benchmark_result | datasheet_field, ref}`; the sync rejects a figure without one |
+| figure_definition_refs | jsonb | no | default `'[]'` | One `definition_ref` per published figure (`35` R-030, X11): `{kind, ref}` with `kind` in (`ledger_metric_version`, `benchmark_result`, `datasheet_field`); the sync rejects a figure without one |
 | benchmark_version_ids | uuid[] | no | default `'{}'` | Benchmark tables embedded |
 | copy_gate_keys | text[] | no | default `'{}'` | |
 | consent_ids | uuid[] | no | default `'{}'` | Consents this version relies on |
