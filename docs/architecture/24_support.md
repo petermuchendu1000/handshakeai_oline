@@ -680,3 +680,206 @@ Trigger: `privacy_request_events__append_only`.
 All targets are **parameters** (`00` §12.3) read with `getParameter(key, at)`; the values above are recommendations from E-53 ("1 business day", "4 business hours"), Ops §0.4 and L-25, pending Ops sign-off. Clock definitions `SLA-SUPPORT-URGENT`, `SLA-SUPPORT-LAB-P1…P4`, `SLA-PRIVACY-RESPONSE` and `SLA-PRIVACY-EXTENSION` are **proposed additions** to 26's catalogue (§11 Q-24-2). Units: `business_hours` (calendar rule `contracting_entity`) for practitioner, visitor and lab P2–P4; `hours` (24×7) for lab P1; `calendar_days` for privacy (statutory periods run in calendar time). None of the support clocks is pausable (`allowed_pause_reasons = '{}'`) except `SLA-PRIVACY-RESPONSE` with `identity_verification_pending`, which needs a `CLOCK/pause` DR (§4.10).
 
 ---
+## 3. State machines
+
+### 3.1 Ticket (`support.tickets.status`)
+
+"Open" means the next move is ours; "Waiting on you" means it is the requester's (E-54). Every period in `open` or `reopened` has exactly one running clock of the ticket's tier (§3.4).
+
+```mermaid
+stateDiagram-v2
+  [*] --> open : OpenTicket or OpenPublicTicket or IngestHelpdeskMail / clock round 1 started
+  open --> waiting_on_requester : ReplyToTicket staff public [awaits requester] / clock stopped
+  open --> open : ReplyToTicket staff public [keep open] / clock stopped, new round started
+  open --> open : ReplyToTicket requester or AddInternalNote / no clock change
+  waiting_on_requester --> open : ReplyToTicket requester / new round started
+  open --> resolved : ResolveTicket staff or requester / clock stopped, reopen window set
+  waiting_on_requester --> resolved : ResolveTicket or auto_resolve job [no reply in N days] / reopen window set
+  resolved --> reopened : ReopenTicket or requester reply [before reopen_until] / new round started
+  resolved --> resolved : RateTicket / rating row
+  reopened --> waiting_on_requester : ReplyToTicket staff public [awaits requester] / clock stopped
+  reopened --> reopened : ReplyToTicket staff public [keep open] / clock stopped, new round started
+  reopened --> resolved : ResolveTicket / clock stopped, reopen window set
+  resolved --> [*] : reopen window passed
+```
+
+| From | To | Command or event | Guard | Side effects (writes, events, DR, SLA clock, notifications) |
+|---|---|---|---|---|
+| — | open | `OpenTicket` (practitioner, lab member), `OpenPublicTicket` (visitor), `IngestHelpdeskMail` / `LogHelpdeskConversation` (email), `OpenSystemTicket` (consumer) | Route active and visible to the audience; requester within `support.open_tickets_max_per_requester` (10) and rate limits; lab route has a priority; links resolvable by the requester; attachments scanned clean; route `redirect_kind` acknowledged (§4.2) | Insert ticket (`ref`), first message, links, `ticket_events.opened`; `platform.StartClock(sla_tier_clock_code, subject ticket)` → `current_clock_id`, `reply_due_at`, `clock_round = 1`; outbox `support.ticket.opened`; 22 acknowledgement with ref, "Reply by" date and channel (E-53 "What happens next"); lab `p1` also pages the security contact and on-call (§4.6) |
+| open, reopened | waiting_on_requester | `ReplyToTicket` (staff, `visibility = public`, `awaitsRequester = true`, the default) | Actor holds `support:write` in scope; not the requester; body non-empty | Message `stops_clock = true`; `platform.StopClock(current_clock_id, 'staff_replied')` (outcome `met` or `missed`); `first_human_reply_at` set once; `is_overdue = false`; `ticket_events.status_changed`; outbox `support.ticket.replied` (`author_kind = staff`) → 22 sends the reply with a reply route |
+| open, reopened | same | `ReplyToTicket` (staff, public, `awaitsRequester = false`, "We're on it, next update by …") | As above | Clock stopped as above, then `StartClock` round + 1 (an interim reply never leaves an open ticket without a clock); outbox `support.ticket.replied` |
+| open, reopened | same | `ReplyToTicket` (requester) or `AddInternalNote` (staff) | Requester owns the ticket; note by staff in scope | Message only; `last_requester_message_at`; requester replies emit `support.ticket.replied` (`author_kind = requester`) for the assignee's in-app notice |
+| waiting_on_requester | open | `ReplyToTicket` (requester, in app or by email via `comms.inbound_reply.received`) | Requester owns the ticket; sender matches (22 checks the reply route's sender hash) | Message; `StartClock` round + 1; `ticket_events.status_changed`; outbox `support.ticket.replied` |
+| open, reopened, waiting_on_requester | resolved | `ResolveTicket` (staff with `resolutionCode`; requester "Mark as resolved" → `requester_resolved`) | Staff: the last public message is from staff, or `resolutionCode in ('duplicate','spam','routed','withdrawn')`; `routed` requires a `linked` escalation | Running clock stopped (`stop_reason = 'resolved'`; if no staff reply was ever sent the outcome follows `due_at`, so resolving never hides a miss); `resolution_no + 1`, `resolved_at`, `reopen_until = now + support.reopen_window_days`; outbox `support.ticket.resolved` → 22 rating ask |
+| waiting_on_requester | resolved | job `support.auto_resolve_waiting` | No requester message for `support.waiting_auto_resolve_days` (7) after a reminder at `support.waiting_reminder_days` (3) | `resolution_code = 'no_response'`; as above |
+| resolved | reopened | `ReopenTicket` (requester), or requester reply by email or in app | `now() < reopen_until` | `reopened_count + 1`; `StartClock` round + 1; outbox `support.ticket.reopened` |
+| resolved | resolved | `RateTicket` | Requester; no rating yet for this `resolution_no` | `ticket_ratings` row; outbox `support.ticket.rated` (analytics) |
+| resolved | (new ticket) | requester reply after `reopen_until` | — | A new ticket with `follow_up_of_ticket_id`, same route and links; the old ticket stays `resolved` |
+
+Not transitions but recorded events: `AssignTicket` (`assigned`), `RerouteTicket` (`rerouted`: route and team change; the running clock is stopped with `stop_reason = 'superseded'` and a new one of the new tier started from the **original** round start, so re-routing cannot buy time, §10.1 I-6), `SetTicketPriority` (`priority_changed`, same clock rule), `EscalateTicket` (`escalated`), clock breach (`overdue`).
+
+### 3.2 Privacy request (`support.privacy_requests.status`)
+
+```mermaid
+stateDiagram-v2
+  [*] --> received : OpenPrivacyRequest / SLA-PRIVACY-RESPONSE started at receipt
+  received --> verifying_identity : identity not verified by session / email code or IDV reuse requested
+  received --> in_progress : StartPrivacyRequest [identity verified_session]
+  verifying_identity --> in_progress : VerifyPrivacyRequester [verified]
+  verifying_identity --> refused : DecidePrivacyRequest refuse [identity failed or no reply] / DR
+  in_progress --> extended : ExtendPrivacyRequest [notice before first due, reason] / DR, extension clock
+  in_progress --> fulfilled : RecordPrivacyFulfilment [all parts linked] / DR
+  in_progress --> partially_fulfilled : DecidePrivacyRequest partial / DR
+  in_progress --> refused : DecidePrivacyRequest refuse / DR
+  extended --> fulfilled : RecordPrivacyFulfilment / DR
+  extended --> partially_fulfilled : DecidePrivacyRequest partial / DR
+  extended --> refused : DecidePrivacyRequest refuse / DR
+  received --> withdrawn : WithdrawPrivacyRequest
+  verifying_identity --> withdrawn : WithdrawPrivacyRequest
+  in_progress --> withdrawn : WithdrawPrivacyRequest
+  fulfilled --> [*]
+  partially_fulfilled --> [*]
+  refused --> [*]
+  withdrawn --> [*]
+```
+
+| From | To | Command or event | Guard | Side effects |
+|---|---|---|---|---|
+| — | received | `OpenPrivacyRequest` (practitioner E-49; lab member; visitor S-14 with Turnstile; staff logging a `privacy@` email with `requester_kind`) | Type valid; for `access` and `erase` by a signed-in account holder, the page first offers the self-service path (10 `RequestDataExport`, E-51) and records the request only if the person still wants a tracked request (§4.10) | Insert; `regime` from 11's residence country (via `profile.GetProfile`) or the form; `StartClock('SLA-PRIVACY-RESPONSE')` target `support.privacy_response_days.<regime>`; companion ticket (route `privacy`) for the conversation; `privacy_request_events.received`; outbox `support.privacy_request.opened` (22 acknowledgement with due date; 10 is a listed consumer in `03`) |
+| received | in_progress | `StartPrivacyRequest` (staff `privacy_requests:write`) | `identity_status = 'verified_session'` | `started`; assignee set |
+| received | verifying_identity | `RequestPrivacyIdentityCheck` | Visitor, agent, or a session below `aal2` | `identity_status = 'pending'`; 22 sends an email code to the address on the account (never to a new address for an account holder); optional clock pause `identity_verification_pending` with a `CLOCK/pause` DR only where the regime permits (parameter `support.privacy_pause_allowed.<regime>`) |
+| verifying_identity | in_progress | `VerifyPrivacyRequester` | Code matched, IDV result reused (11), or agent authorisation document accepted | `identity_checked`; clock resumed if paused (`CLOCK/resume` DR) |
+| in_progress | extended | `ExtendPrivacyRequest` | Before the first `due_at`; `extension_reason_code`; requester told the reason (22 template, rights-like p2) | DR `PRIVACY/extend`; first clock stopped `stop_reason = 'extended_with_notice'` (outcome `met`); `StartClock('SLA-PRIVACY-EXTENSION')` target `support.privacy_extension_days.<regime>` |
+| in_progress, extended | fulfilled | `RecordPrivacyFulfilment` | Every part linked: `access` → 10 export `ready` (consumer of `iam.data_export.ready`); `erase` → 10 closure `completed` or a documented retention exception; `correct` → owning module's correction reference; `restrict` / `object` → flag set by the owning module | DR `PRIVACY/fulfil` (snapshot of the response text); clock stopped `decided`; outbox `support.privacy_request.decided` |
+| in_progress, extended | partially_fulfilled, refused | `DecidePrivacyRequest` | Actor holds `privacy_requests:decide` (`data_owner` or `legal_approver`); refusal and partial need a reason code (`legal_obligation_to_retain`, `manifestly_unfounded`, `identity_not_verified`, `third_party_rights`, `not_our_data`) and reasoning; second approver from Legal (two-person, Ops §0.5 style) | DR `PRIVACY/refuse` or `PRIVACY/partial` with review route (the supervisory authority and how to complain, from the regime's parameter text); clock stopped; outbox `support.privacy_request.decided` |
+| received, verifying_identity, in_progress | withdrawn | `WithdrawPrivacyRequest` (requester) | — | Clock stopped `withdrawn_by_requester`; event |
+
+### 3.3 Ticket escalation (`support.ticket_escalations.handoff_state`, append-only rows)
+
+```mermaid
+stateDiagram-v2
+  [*] --> handed_off : EscalateTicket / requester sees routed line
+  handed_off --> linked : target event echoes origin ref, or LinkEscalationResult
+  handed_off --> declined_by_requester : requester chooses not to open the pay query or appeal
+  handed_off --> withdrawn : WithdrawEscalation staff [wrong target]
+  linked --> [*]
+  declined_by_requester --> [*]
+  withdrawn --> [*]
+```
+
+| From | To | Command or event | Guard | Side effects |
+|---|---|---|---|---|
+| — | handed_off | `EscalateTicket` (staff) | Target allowed for the route (§4.5 table); the ticket is not resolved | New row; `ticket_events.escalated`; system message on the thread with the requester label (e.g. "We've routed this to Pay. Open your pay query from the link below so its 5-business-day clock starts"); outbox `support.ticket.escalated` → 22 notifies the target role in-app |
+| handed_off | linked | `ops.signal.recorded`, `ops.welfare_request.opened`, `pay.dispute.opened`, `quality.lab_issue.raised` carrying `origin.ref = TK-…` (proposed echo, §11 Q-24-6), or `LinkEscalationResult` (staff) | Result object exists and is in the ticket's tenant scope | New row with `result_ref`; ticket link added; ticket may be resolved with `routed` |
+| handed_off | declined_by_requester | `RecordEscalationDeclined` (requester action on E-54, or staff note of a reply) | — | New row; ticket continues as a normal question |
+| handed_off | withdrawn | `WithdrawEscalation` | Staff; reason code | New row |
+
+### 3.4 Awaiting-staff clock rounds (26's `platform.sla_clocks` as used here)
+
+Support never edits clocks; it starts and stops them through 26's kernel commands, and 26 publishes the transitions. The table fixes which ticket fact starts and stops which clock.
+
+```mermaid
+stateDiagram-v2
+  [*] --> running : StartClock on open, requester reply, reopen, interim reply
+  running --> stopped : StopClock on public staff reply or resolve
+  running --> breached : due passed / overdue escalation
+  breached --> stopped : StopClock on public staff reply / outcome missed
+  stopped --> [*]
+```
+
+| Ticket fact | Clock action | `stop_reason` / outcome |
+|---|---|---|
+| Ticket opened, reopened, requester replied while `waiting_on_requester`, or staff interim reply with "keep open" | `StartClock(tier code, subject_type 'ticket', subject_id, round)` | — |
+| Public staff reply (`stops_clock = true`) | `StopClock` | `staff_replied`; `met` if before `due_at`, else `missed` |
+| Resolve while running | `StopClock` | `resolved`; outcome by `due_at` (no free pass) |
+| Re-route or priority change | `StopClock` + `StartClock` of the new tier with `started_at` = the round's original start | `superseded` (the old clock never counts as `met`; the reporting view reads the latest clock of the round) |
+| AI message, internal note, system message, link, assignment | none | — |
+| Breach (`platform.sla_clock.breached`) | none (26 marks it) | Consumer sets `is_overdue`, escalates (§4.7); a later staff reply stops it as `missed`; staff record a breach explanation with `platform.ExplainBreach` before the Ledger freeze |
+
+### 3.5 Account team (`support.account_teams.status`) and member (`support.account_team_members.status`)
+
+```mermaid
+stateDiagram-v2
+  [*] --> active : SetAccountTeam on tenant activation
+  active --> active : SetAccountTeamMember or SetSharedChannel
+  active --> archived : ArchiveAccountTeam [tenant offboarded]
+  archived --> [*]
+```
+
+```mermaid
+stateDiagram-v2
+  [*] --> active : SetAccountTeamMember / replaces previous holder of the slot
+  active --> active : SetAwayPeriod or UpdateMemberHours
+  active --> ended : EndAccountTeamMember or slot replaced or staff offboarded
+  ended --> [*]
+```
+
+| Entity | From | To | Command or event | Guard | Side effects |
+|---|---|---|---|---|---|
+| team | — | active | `SetAccountTeam` (staff `account_teams:configure`), or on `labs.lab_org.activated`* | One per tenant | Insert; audit; requires a `delivery_lead` member before the first project starts (deploy check against 13's project phase, §10.1 I-12) |
+| team | active | active | `SetSharedChannel` (lab admin, `account_team:configure`) | Lab admin acknowledges the warning that content discussed there leaves our platform (L-25 G2); `none` → `slack`/`teams` only by a lab admin | Columns set; audit mirrored to L-19 (26 `RecordAudit` with tenant); outbox `support.account_team.changed` |
+| team | active | archived | `ArchiveAccountTeam` | No open lab tickets | — |
+| member | — | active | `SetAccountTeamMember` | Staff member active with a grant covering the tenant (delivery lead, security contact) or practitioner at `standards_author`/`panel_lead` level in the project's field (research liaison, via 19 `GetLevel` and 14 `GetStaffing`); practitioner named only with consent | Previous holder of the slot (same project scope) → `ended`; outbox `support.account_team.changed` → 22 notifies lab admins (S-30 `lab_project` category) |
+| member | active | active | `SetAwayPeriod`, `UpdateMemberHours` | Away needs an active deputy for the slot | — |
+| member | active | ended | `EndAccountTeamMember`, slot replacement, `iam.staff_access.revoked`/`expired` for the tenant | — | Lab sees "Contact changing" for `support.account_team_change_notice_days` (3) if no successor |
+
+### 3.6 Contact route (`support.contact_routes.status`)
+
+```mermaid
+stateDiagram-v2
+  [*] --> active : sync_contact_routes
+  active --> active : sync with new catalogue_version
+  active --> retired : sync [route removed from code]
+  retired --> [*]
+```
+
+| From | To | Command or event | Guard | Side effects |
+|---|---|---|---|---|
+| — | active | `support.sync_contact_routes` (deploy job) | Clock definition exists and is active (deploy check) | Insert |
+| active | active | sync | — | Columns updated; open tickets keep their pinned route |
+| active | retired | sync | No page lists the route | Open tickets keep working; new tickets refused (`SUPPORT.ROUTE_RETIRED`) |
+
+### 3.7 AI answer (`support.ai_answers.status`)
+
+Set once at insert; there are no transitions (feedback columns are not status).
+
+```mermaid
+stateDiagram-v2
+  [*] --> generated : DraftAiAnswer [sources found and checks pass]
+  [*] --> no_confident_answer : DraftAiAnswer [no article above relevance threshold]
+  [*] --> blocked : DraftAiAnswer [output check failed]
+  [*] --> failed : DraftAiAnswer [provider error or timeout]
+  generated --> [*]
+  no_confident_answer --> [*]
+  blocked --> [*]
+  failed --> [*]
+```
+
+| From | To | Command | Guard | Side effects |
+|---|---|---|---|---|
+| — | generated | `DraftAiAnswer` | Feature flag `support.ai_answers` on; route `ai_answer_allowed`; daily limit; ≥ 1 source above `support.ai_min_source_score`; output passes the number, banned-word and PII checks | Row; E-53 shows "Answer drafted by AI" with sources; analytics `help.contact.ai_answer_view` |
+| — | no_confident_answer | `DraftAiAnswer` | No source above threshold | Row; page says "We don't have a confident answer. A person will read your message." |
+| — | blocked | `DraftAiAnswer` | A check failed (`block_reason`) | Row; nothing shown except the line above |
+| — | failed | `DraftAiAnswer` | Provider 4xx/5xx/timeout (`support.ai_timeout_ms`, 8000) | Row; page says the assistant is unavailable; sending is unaffected |
+
+### 3.8 Helpdesk conversation (`support.helpdesk_conversations.status`)
+
+```mermaid
+stateDiagram-v2
+  [*] --> unmatched : bridge copy of a new support mailbox thread
+  [*] --> linked : bridge copy [sender matches one account] / ticket opened
+  unmatched --> linked : LogHelpdeskConversation staff / ticket opened or attached
+  unmatched --> ignored : IgnoreHelpdeskConversation [spam auto-reply bounce]
+  linked --> linked : later bridge copies / messages appended
+  ignored --> [*]
+```
+
+| From | To | Command or event | Guard | Side effects |
+|---|---|---|---|---|
+| — | linked | `IngestHelpdeskMail` (system, from the bridge) | New `thread_key`; sender hash matches exactly one verified contact point (10 `FindUserByContactHash`*) or the thread is a reply to an existing linked conversation | Ticket opened on route `something_else` (practitioner or lab audience from the account) with `origin_channel = 'helpdesk_email'`; clock started at the email's `Date` header bounded by receipt time (never earlier than 15 minutes before receipt) |
+| — | unmatched | `IngestHelpdeskMail` | Sender unknown (visitor) or ambiguous | Visitor ticket opened on `visitor_general` (`requester_email` stored, pii), so the clock starts on receipt; the conversation row stays `unmatched` until staff confirm identity, which only changes what account data may be discussed |
+| unmatched | linked | `LogHelpdeskConversation` | Staff confirm the person (verified contact point) | Ticket requester set; event |
+| unmatched | ignored | `IgnoreHelpdeskConversation` | Reason code | The visitor ticket resolves `spam` |
+| linked | linked | `IngestHelpdeskMail` | Same `thread_key` | Message appended (requester or staff by direction); a staff copy (Auto Bcc) stops the clock like `ReplyToTicket` |
+
+---
