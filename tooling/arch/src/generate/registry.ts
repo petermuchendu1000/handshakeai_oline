@@ -166,6 +166,22 @@ function producerTable(no: number): Map<string, { payload: string; version: numb
   return out;
 }
 
+/**
+ * The payload field named by an "Ordering key (aggregate · id)" cell. "project_id (run_id when unscoped)",
+ * "subject (type, id) of the DR", "commitment_code / param_key": the first key named.
+ * `app.uuid_v5('<schema>.<aggregate>', natural_key)`: the natural key is the last argument (R-020).
+ */
+export function orderingKeyOf(cell: string): string | null {
+  const afterDot = cell.split('·').slice(1).join('·');
+  const v5 = /uuid_v5\(([^)]*)\)/.exec(afterDot);
+  if (v5) {
+    const last = (v5[1] ?? '').split(',').at(-1) ?? '';
+    return /[a-z_][a-z0-9_]*/.exec(last.replace(/['`]/g, ' '))?.[0] ?? null;
+  }
+  const keyTokens = [...stripParens(afterDot).replace(/`/g, ' ').matchAll(/[a-z_][a-z0-9_]*/g)].map((m) => m[0]);
+  return keyTokens[0] ?? null;
+}
+
 export function readEventRegistry(): RegistryEvent[] {
   const doc = readDoc('31_audit_ledger_events_jobs.md');
   const table = tables(section(doc, /^## 3\. System-wide event catalogue/))[0];
@@ -178,12 +194,7 @@ export function readEventRegistry(): RegistryEvent[] {
     const producerNo = Number.parseInt(row[1] ?? '', 10);
     const producer = SCHEMA_BY_NO.get(producerNo);
     if (!producer) throw new Error(`31 §3 ${type}: unknown producer ${row[1]}`);
-    const orderingCell = row[3] ?? '';
-    const afterDot = orderingCell.split('·').slice(1).join('·');
-    // "project_id (run_id when unscoped)", "subject (type, id) of the DR", "commitment_code / param_key": the first key named.
-    const keyTokens = [...stripParens(afterDot).replace(/`/g, ' ').matchAll(/[a-z_][a-z0-9_]*/g)].map((m) => m[0]);
-    // `app.uuid_v5('<schema>.<aggregate>', natural_key)`: the natural key is the last argument (R-020).
-    const orderingKey = (afterDot.includes('uuid_v5(') ? keyTokens.at(-1) : keyTokens[0]) ?? null;
+    const orderingKey = orderingKeyOf(row[3] ?? '');
     const registryPayload = row[2] ?? '';
     const fromProducer = producerTables.get(producerNo as (typeof MODULES)[number]['no'])?.get(type) ?? null;
     const producerPayload = fromProducer?.payload ?? null;

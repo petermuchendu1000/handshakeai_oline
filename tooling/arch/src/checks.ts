@@ -20,6 +20,9 @@ export interface CheckContext {
   readonly registry?: readonly RegistryEvent[];
 }
 
+/** 19 REC-3: the pay events the ladder exception (P4) lets 19 hear. Their handlers never write pay into Record facts. */
+const REC3_LADDER_EXCEPTIONS: ReadonlySet<string> = new Set(['pay.rate_method.published']);
+
 const MODULE_NUMBER_TO_SCHEMA = (manifests: readonly ModuleManifest[]): Map<number, string> => new Map(manifests.map((m) => [m.moduleNumber, m.schema]));
 
 export function runChecks(manifests: readonly ModuleManifest[], ctx: CheckContext): Finding[] {
@@ -133,7 +136,9 @@ export function runChecks(manifests: readonly ModuleManifest[], ctx: CheckContex
   for (const m of manifests) {
     for (const c of m.consumes) {
       if (m.schema === 'pay' && c.type.startsWith('labs.invoice.')) add('7 forbidden-subscriptions', m.schema, `pay subscribes to ${c.type} (PAY-I19, 13 L19)`);
-      if (m.schema === 'record' && c.type.startsWith('pay.')) add('7 forbidden-subscriptions', m.schema, `record subscribes to ${c.type} (REC-3)`);
+      // REC-3 keeps pay off the Record; its one named exception is the level ladder (GetPublicPaySheet),
+      // whose handler on pay.rate_method.published only checks ladder coverage and revalidates caches.
+      if (m.schema === 'record' && c.type.startsWith('pay.') && !REC3_LADDER_EXCEPTIONS.has(c.type)) add('7 forbidden-subscriptions', m.schema, `record subscribes to ${c.type} (REC-3)`);
     }
   }
 

@@ -38,9 +38,10 @@ function columnIndex(header: readonly string[], pattern: RegExp): number {
 }
 
 /** Names in a first cell: `pay.ApprovePayRun`, `ApprovePayRun`, "`A` / `B`", "`X(…)`". */
-function operationNames(cell: string, schema: ModuleSchema): string[] {
+export function operationNames(cell: string, schema: ModuleSchema): string[] {
   const names: string[] = [];
-  for (const token of codeTokens(cell)) {
+  // Struck-through names (`~~\`record.RotateSigningKey\`~~`) are removed operations kept as history.
+  for (const token of codeTokens(cell.replace(/~~[\s\S]*?~~/g, ''))) {
     const bare = token.trim().replace(/\(.*$/, '');
     const parts = bare.split('.');
     if (parts.length === 2 && parts[0] === schema && PASCAL.test(parts[1] ?? '')) names.push(`${schema}.${parts[1]}`);
