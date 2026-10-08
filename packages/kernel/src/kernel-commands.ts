@@ -6,6 +6,8 @@
 export const KERNEL_COMMANDS = {
   standing: ['RecordDecision', 'AttachEvidence', 'OpenAccountReview', 'ImposeRestriction', 'LiftRestriction'],
   platform: [
+    'StreamDecryptedFile',
+    'RemoveDocument',
     'AppendOutbox',
     'RecordAudit',
     'StartClock',

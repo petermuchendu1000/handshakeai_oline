@@ -45,7 +45,7 @@ describe('Decision Records (00 §12.1, 18 §5.1)', () => {
 
 describe('kernel commands (03 §2.6 rule 3)', () => {
   test('exactly the documented list', () => {
-    expect(KERNEL_COMMAND_NAMES.size).toBe(22);
+    expect(KERNEL_COMMAND_NAMES.size).toBe(24);
     expect(isKernelCommand('standing.RecordDecision')).toBe(true);
     expect(isKernelCommand('platform.StartClock')).toBe(true);
     expect(isKernelCommand('pay.ApprovePayRun')).toBe(false);
