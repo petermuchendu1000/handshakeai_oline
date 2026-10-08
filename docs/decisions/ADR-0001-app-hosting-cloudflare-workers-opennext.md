@@ -60,6 +60,34 @@ Options checked against vendor pages on 8 Oct 2026:
    | S12 | GitHub Free private-repo features (protected branches, environment secrets and reviewers, secret scanning) | `02` §4–§5, `30` §3.4, ADR-0031, ADR-0032 | Workflow-enforced gates and gitleaks (R-151) |
    | S13 | Better Stack Free heartbeat periods and grace for H1–H4 | `33` §8.7, ADR-0030 | Sentry cron monitor as the second channel (R-138) |
 
+7. **Spike results, first pass (8 Oct 2026).** Run while building `apps/web` and `apps/jobs` and deploying them to staging. Versions: Next.js 16.3.8, React 19.3.0, `@opennextjs/cloudflare` 1.20.9, Wrangler 4.149.0 (workerd 1.20261006.1), `compatibility_date` 2026-10-01 with `nodejs_compat`. Account plan, from `GET /accounts/{id}/subscriptions`: **Workers Free** (no Workers Paid subscription; R2 pay-as-you-go enabled; zone `pantheonsai.com` on the Free website plan). Deployed: Worker `pantheons-web-staging` on `staging.`, `staging-app.`, `staging-labs.`, `staging-ops.pantheonsai.com` and `pantheons-web-staging.mitasafi89.workers.dev`; Worker `pantheons-jobs-staging` with one `* * * * *` cron. (`02` §4 and `33` §4.1 name the staging Workers `pantheons-web-preview` and `pantheons-jobs-preview`; the build used `-staging`, to be reconciled.)
+
+   Decision-5 items and adapter checks:
+
+   | Check | Result | Evidence |
+   |---|---|---|
+   | Next.js and adapter versions | **Fail on Next 16.4.0; pass on 16.3.8.** Pinned `next` 16.3.8 (the adapter's peer floor) | With 16.4.0 every request returned 500: `Unexpected loadManifest(/.next/server/preview-props.json) call!`. Next 16.4 emits a new manifest that the adapter's inline-manifest patch does not include (its glob takes `*-manifest`, `required-server-files`, `prefetch-hints` only); adapter `main` at 82486c8 has no fix yet. Upgrade trigger: an adapter release that inlines `preview-props.json` |
+   | Bundle size (`wrangler deploy --dry-run`) | **Pass** on both plans | Web: Total Upload 6,368 KiB, gzip 1,273 KiB (`worker.js` 6.52 MB); 11 static assets, 567 KB. Jobs: 774 KiB, gzip 121 KiB. Cloudflare's limits page (updated 5 Sep 2026): 64 MiB uncompressed on Free and Paid, no compressed limit. The older 3 MiB-compressed Free figure would also be met. Startup time 20–25 ms (limit 1 s). Build 31 s, deploy 16 s |
+   | Edge middleware host route | **Pass** | `middleware.ts` on the edge runtime maps each staging host to its shell; `/ops-shell` requested directly returns 404; `www.` returns 308 to the apex; `pa_surface` cookie works on `workers.dev`. Next 16 warns that `middleware` is deprecated in favour of `proxy`, which runs on Node.js and is not supported by the adapter: keep `middleware.ts` until it is |
+   | `after()` | **Pass** | `/api/spike/after` (non-production only) scheduled an R2 write with `after()`: response at 19:35:13.502Z, object written 19:35:15.002Z, absent on the first read and present 4 s later |
+   | ISR through the R2 incremental cache | **Pass, with two changes** | `/api/spike/isr` (`revalidate = 60`): `HIT` (build content) → `STALE` at 19:38:20 → `HIT` with `generatedAt` 19:38:20.765Z. (1) The adapter's default revalidation queue is a no-op: without `queue: memoryQueue` in `open-next.config.ts` stale entries were never regenerated (seen at 19:35:42). (2) The deploy-time cache upload runs a remote-proxied workerd that could not resolve `*.workers.dev` from the build sandbox; entries were uploaded with `wrangler r2 object put` instead. CI on GitHub Actions should run the stock `opennextjs-cloudflare deploy` |
+   | ISR and the nonce CSP | **Open conflict** | `30` §3.5 requires per-request script nonces. A nonce needs per-request rendering, so a page that carries it cannot be ISR; every page is currently dynamic. Marketing ISR needs a decision: hash-based CSP for static marketing pages, or no ISR on marketing |
+   | CPU time on Workers Free (10 ms per request) | **Exceeded at the median; no errors yet** | Workers analytics for `pantheons-web-staging`: `/api/health` only (no I/O, 43 requests, 19:42): P50 11.4 ms, P90 29.4 ms. Home page plus health (70 requests, 19:40): P50 28.1 ms, P90 163.6 ms. Minutes with fresh isolates: P50 169–235 ms. 0 errors in about 270 requests. Decision 2's trigger is effectively met: move to Workers Paid before any external traffic |
+   | Supabase Auth sign-in; Server Action through Hyperdrive in an RLS-claims transaction | **Not run** in this pass | `apps/web` has no database or auth wiring yet (see S1) |
+   | Staging certificates for flat names (`33` §4.2) | **Pass** | Zone certificate packs: Universal, `pantheonsai.com` and `*.pantheonsai.com`, active. The four `staging*` custom domains were created by Wrangler without existing DNS records |
+   | API credentials for Wrangler | Global API key works for every step. The user token and the account token can list Worker scripts but get `Authentication error [code: 10000]` on R2, and the user token cannot list memberships (`wrangler whoami` fails) | A CI token needs Workers Scripts edit, Workers R2 Storage edit, and zone Workers Routes/DNS edit for custom domains |
+
+   Checklist items:
+
+   | # | Result (8 Oct 2026) |
+   |---|---|
+   | S1–S8 | Not run in this pass (database, storage and email items, outside `apps/web` and `apps/jobs`) |
+   | S9 | **Answered.** Browser Rendering is now "Browser Run". Workers Paid includes 10 browser hours per month, then $0.09 per hour, and 10 concurrent browsers (averaged monthly), then $2.00 per browser; Workers Free has 10 minutes per day and 3 concurrent browsers (developers.cloudflare.com/browser-run/pricing, fetched 8 Oct 2026) |
+   | S10 | **Not run:** no Sentry DSN yet (founder action, `docs/working_agreement.md`) |
+   | S11 | **Pass.** `wrangler versions upload --env staging --preview-alias spike-s11` served `/api/health` (200) at `https://spike-s11-pantheons-web-staging.mitasafi89.workers.dev` and at the version URL, while the active deployment stayed on the previous version. Needs `preview_urls: true` on the Worker |
+   | S12 | **Partly answered.** The repository is private on a personal GitHub Free account: `GET /repos/…/branches/main/protection` returns 403 "Upgrade to GitHub Pro or make this repository public to enable this feature." Environments and secret scanning could not be queried through the session's GitHub proxy. The R-151 fallback stands |
+   | S13 | Not run in this pass |
+
 
 ## Consequences
 
