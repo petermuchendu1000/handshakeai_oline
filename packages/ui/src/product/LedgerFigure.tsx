@@ -324,7 +324,7 @@ export function LedgerFigureSkeleton({
     <div className={cx('pa-lf', `pa-lf--${size}`, 'pa-lf--loading')} aria-busy="true">
       <div className="pa-lf__label">{label}</div>
       <div className="pa-lf__value">
-        <Skeleton width="6ch" height="1em" label={msg('component.ledgerFigure.loading')} />
+        <Skeleton width="6ch" label={msg('component.ledgerFigure.loading')} />
       </div>
     </div>
   );

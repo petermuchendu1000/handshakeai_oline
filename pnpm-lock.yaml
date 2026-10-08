@@ -1396,6 +1396,9 @@ importers:
 
   tooling/arch:
     dependencies:
+      '@pantheons/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@pantheons/kernel':
         specifier: workspace:*
         version: link:../../packages/kernel

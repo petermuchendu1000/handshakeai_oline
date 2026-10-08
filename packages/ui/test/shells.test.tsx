@@ -6,7 +6,9 @@ import { expectNoAxeViolations } from './axe';
 describe('shells', () => {
   for (const name of shellNames) {
     it(`${name} shell has one main landmark, a skip link, labelled navigation and passes axe`, async () => {
-      const { container } = render(<ShellPreview name={name} galleryHref="/gallery" environment="local" />);
+      const { container } = render(
+        <ShellPreview name={name} galleryHref="/gallery" environment="local" />,
+      );
       expect(container.querySelectorAll('main#main').length).toBe(1);
       expect(screen.getByRole('link', { name: 'Skip to content' }).getAttribute('href')).toBe(
         '#main',

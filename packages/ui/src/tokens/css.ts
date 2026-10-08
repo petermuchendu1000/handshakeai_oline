@@ -16,7 +16,9 @@ const px = (n: number): string => (n === 0 ? '0' : `${n}px`);
 const rem = (n: number): string => `${n / 16}rem`;
 
 function colorVars(theme: ThemeName, indent: string): string {
-  return colorTokenNames.map((name) => `${indent}--pa-${name}: ${color[theme][name].toLowerCase()};`).join('\n');
+  return colorTokenNames
+    .map((name) => `${indent}--pa-${name}: ${color[theme][name].toLowerCase()};`)
+    .join('\n');
 }
 
 function staticVars(indent: string): string {

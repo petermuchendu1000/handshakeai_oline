@@ -3,6 +3,8 @@ import { cx } from '../internal/cx';
 import { msg } from '../messages';
 import { formatDuration } from './format';
 
+const round = (n: number): number => Math.round(n * 100) / 100;
+
 export type WorkLogMeterProps = {
   elapsedSeconds: number;
   estimate: { minSeconds: number; maxSeconds: number };
@@ -46,8 +48,37 @@ export function WorkLogMeter({
         aria-valuenow={minutes}
         aria-valuetext={valueText}
       >
-        <span className="pa-worklog__fill" style={{ width: `${within * 100}%` }} />
-        {isOver ? <span className="pa-worklog__over" style={{ width: `${over * 100}%` }} /> : null}
+        {/* SVG geometry attributes, not inline styles, so the strict style-src CSP holds. */}
+        <svg
+          className="pa-worklog__svg"
+          viewBox="0 0 100 8"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <rect className="pa-worklog__fill" x="0" y="0" width={round(within * 100)} height="8" />
+          {isOver ? (
+            <>
+              <rect
+                className="pa-worklog__over"
+                x={round(within * 100)}
+                y="0"
+                width={round(over * 100)}
+                height="8"
+              />
+              {Array.from({ length: Math.ceil((over * 100) / 3) }, (_, i) => (
+                <rect
+                  key={i}
+                  className="pa-worklog__hatch"
+                  x={round(within * 100 + i * 3)}
+                  y="0"
+                  width={round(Math.min(1.5, over * 100 - i * 3))}
+                  height="8"
+                />
+              ))}
+            </>
+          ) : null}
+        </svg>
       </span>
       <span className="pa-worklog__estimate">
         {msg('component.workLog.estimate', { min: minE, max: maxE })}

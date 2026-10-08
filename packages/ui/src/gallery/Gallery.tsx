@@ -94,11 +94,7 @@ function Swatches({ theme }: { theme: ThemeName }) {
     <ul className="g-swatches">
       {colorTokenNames.map((name) => (
         <li key={name} className="g-swatch">
-          <span
-            className="g-swatch__chip"
-            style={{ background: `var(--pa-${name})` }}
-            aria-hidden="true"
-          />
+          <span className="g-swatch__chip" data-token={name} aria-hidden="true" />
           <span className="g-swatch__name pa-mono">--pa-{name}</span>
           <span className="g-swatch__hex pa-mono">{color[theme][name]}</span>
           {best(name) ? <span className="g-swatch__ratio">{best(name)}</span> : null}
@@ -189,7 +185,7 @@ export function Gallery({ theme, themeHrefs, shellHref, environment }: GalleryPr
                 <ul className="g-scale">
                   {Object.entries(space).map(([k, v]) => (
                     <li key={k}>
-                      <span className="g-space" style={{ width: v }} aria-hidden="true" />
+                      <span className="g-space" data-space={k} aria-hidden="true" />
                       <span className="pa-mono">
                         space-{k} · {v}px
                       </span>
@@ -201,11 +197,7 @@ export function Gallery({ theme, themeHrefs, shellHref, environment }: GalleryPr
                 <ul className="g-scale">
                   {Object.entries(radius).map(([k, v]) => (
                     <li key={k}>
-                      <span
-                        className="g-radius"
-                        style={{ borderRadius: v === 9999 ? 9999 : v }}
-                        aria-hidden="true"
-                      />
+                      <span className="g-radius" data-radius={k} aria-hidden="true" />
                       <span className="pa-mono">
                         {k} · {v === 9999 ? 'pill' : `${v}px`}
                       </span>
@@ -217,11 +209,7 @@ export function Gallery({ theme, themeHrefs, shellHref, environment }: GalleryPr
                 <ul className="g-scale">
                   {Object.keys(shadow).map((k) => (
                     <li key={k}>
-                      <span
-                        className="g-shadow"
-                        style={{ boxShadow: `var(--pa-shadow-${k})` }}
-                        aria-hidden="true"
-                      />
+                      <span className="g-shadow" data-shadow={k} aria-hidden="true" />
                       <span className="pa-mono">shadow-{k}</span>
                     </li>
                   ))}

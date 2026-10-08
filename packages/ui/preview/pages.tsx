@@ -50,6 +50,7 @@ export function PageBody({ spec }: { spec: PageSpec }) {
       name={spec.shell!}
       theme={spec.theme}
       galleryHref={spec.theme === 'dark' ? 'dark.html' : 'index.html'}
+      environment="local"
     />
   );
 }

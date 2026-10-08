@@ -30,6 +30,10 @@ describe('gallery (server render, no DOM: what JS-off visitors get)', () => {
     expect(pages[1]).toContain('data-theme="dark"');
   });
 
+  it('emits no inline style attributes (the app CSP has no style-src unsafe-inline, 30 §3.5)', () => {
+    for (const html of [...pages, ...shells]) expect(html).not.toMatch(/\sstyle="/);
+  });
+
   it('shows every Ledger figure state', () => {
     for (const state of [
       'published',
@@ -49,7 +53,9 @@ describe('gallery (server render, no DOM: what JS-off visitors get)', () => {
     const corpus =
       [...pages, ...shells].map(text).join('\n') + Object.values(defaultMessages).join('\n');
     // @pantheons/lexicon is the single banned-word source (22 LINT-BANNED, 23 CNT-BANNED).
-    const hits = lintBannedWords(corpus, { audience: 'public', standing: true }).map((f) => `${f.termId}: ${f.match}`);
+    const hits = lintBannedWords(corpus, { audience: 'public', standing: true }).map(
+      (f) => `${f.termId}: ${f.match}`,
+    );
     expect(hits).toEqual([]);
   });
 

@@ -50,7 +50,11 @@ describe('design tokens', () => {
       'utf8',
     );
     // Compared ignoring whitespace so Prettier formatting of the file does not matter.
-    const norm = (css: string) => css.replace(/\s+/g, ' ').replace(/\s*([{};,:])\s*/g, '$1').trim();
+    const norm = (css: string) =>
+      css
+        .replace(/\s+/g, ' ')
+        .replace(/\s*([{};,:])\s*/g, '$1')
+        .trim();
     expect(norm(file)).toBe(norm(generateTokensCss()));
   });
 
