@@ -308,7 +308,7 @@ Root `package.json` scripts (the commands used in this document):
 | Wrangler | Local workerd for the jobs Worker and the OpenNext preview | Dev dependency |
 | Doppler CLI | Secrets for the `dev` config (`02` row 19) | `doppler login`, then `doppler setup` in the repo (project `pantheons`, config `dev`) |
 | Stripe CLI (optional) | Forward Stripe test-mode webhooks | `stripe listen --forward-to http://localhost:3000/api/webhooks/stripe` |
-| age (optional) | Only for the founder's manual restore drill (§10.4) | — |
+| age (optional) | Only for the founder's quarterly restore drill (§10.3) | — |
 
 No provider keys are needed to run the app locally: every port has a **fake adapter** and `ADAPTER_MODE=fake` is the `dev` default (§3.5). A developer who wants a sandbox (Didit sandbox, Stripe test mode, Resend test) sets that one adapter to `sandbox` in Doppler `dev`.
 
@@ -1295,7 +1295,7 @@ flowchart LR
 |---|---|---|---|---|
 | Postgres: roles, schema, data (all module schemas, `app`, `auth`, `storage` metadata) | Supabase CLI logical dump in three files (`--role-only`, schema, `--data-only --use-copy`), the documented path for restoring into a new Supabase project; plus a custom-format `pg_dump -Fc` of the 17 module schemas and `app` for selective restores (ADR-0002) | R2 `pantheons-backups/db/daily/YYYY/MM/DD/` | 31 days; the dump of the 1st is copied to `db/monthly/YYYY-MM/` and kept 12 months (ADR-0002) | Nightly at `17 3 * * *` UTC from `backup.yml`; also before every production migration (`db/predeploy/<sha>/`, 30 days) |
 | Storage objects (CVs, evidence, statements, item content, deliveries) | `rclone copy --immutable` from Supabase Storage's S3-compatible endpoint into an rclone `crypt` remote on R2 (objects are never overwritten: `upsert: false`, `21` DLV-4); weekly `rclone sync --backup-dir storage-deleted/<date>` propagates deletions | R2 `pantheons-backups/storage/` | Current mirror; `storage-deleted/<date>/` kept 30 days | Erased or retention-deleted files therefore leave backups within about 37 days (§17 Q-2) |
-| Deletion receipts mirror | 26's retention executor and account-deletion path append each receipt (pseudonymous IDs, scope digest, policy) as JSON lines to R2 after commit (§17 R-7) | R2 `pantheons-backups/receipts/YYYY/MM/DD.jsonl` | 400 days | Lets a restore re-apply erasures that happened after the dump (§10.5) |
+| Deletion receipts mirror | 26's retention executor and account-deletion path append each receipt (pseudonymous IDs, scope digest, policy) as JSON lines to R2 after commit (§17 R-7) | R2 `pantheons-backups/receipts/YYYY/MM/DD.jsonl` | 400 days | Lets a restore re-apply erasures that happened after the dump (§10.4) |
 | Repository | Weekly `git bundle --all` | R2 `pantheons-backups/repo/` | 90 days | Insurance against GitHub account loss |
 | Cloudflare DNS zone | Monthly zone export through the API | R2 `pantheons-backups/config/` | 12 months | Everything else on Cloudflare is code (`wrangler.jsonc`) |
 | Secrets | Doppler keeps versions; no export (an exported secrets file is a liability) | — | — | Rotation runbook RB-09 |
@@ -1331,7 +1331,7 @@ sequenceDiagram
 | Runner | GitHub Actions, not the jobs Worker: Workers cannot run `pg_dump` (no subprocesses), and ADR-0002 allows Actions. The backup therefore does not sit in `platform.schedules` (§16 OBS-C5) |
 | Connection | Supabase session pooler (IPv4): GitHub-hosted runners have no IPv6 and the direct connection is IPv6 (`02` R15). `pg_dump`'s major version must be ≥ the server's; the workflow reads `server_version` and installs the matching client |
 | Credential | Role `backup_reader`: `LOGIN`, `BYPASSRLS` (with RLS forced, `pg_dump` otherwise refuses or dumps filtered rows), `SELECT` on all schemas, no write privileges, password only in Doppler `backup`. **[verify in the week-1 spike that a `BYPASSRLS` role can be created on Supabase; fallback: the `postgres` role's password in Doppler `backup` only]** |
-| Encryption | `age` to two recipients: the founder's offline key (ADR-0002) and a **drill key** held in Doppler `backup` so the monthly drill can run unattended (§10.4, §16 OBS-C6). Anyone who can read Doppler `backup` can already read the live database through `backup_reader`, so the drill key adds no new reader |
+| Encryption | `age` to two recipients: the founder's offline key (ADR-0002) and a **drill key** held in Doppler `backup` so the monthly drill can run unattended (§10.3, §16 OBS-C6). Anyone who can read Doppler `backup` can already read the live database through `backup_reader`, so the drill key adds no new reader |
 | Integrity | `manifest.json` per run: file names, sizes, SHA-256 of encrypted files, row counts of every append-only table, `max(recorded_at)` per ledger, the last sealed DR day and its root hash (`18`), the latest migration version, the production release SHA |
 | Immutability | R2 bucket lock rule on `db/` prefixes for 30 days, so a leaked token cannot delete recent backups **[verify R2 bucket-lock availability]**; lifecycle rules delete `db/daily/` after 31 days and `db/monthly/` after 366 |
 | Token scope | R2 API token limited to `pantheons-backups` with object read and write (R2 has no write-only token); separate from the Workers' R2 bindings |
