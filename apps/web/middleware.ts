@@ -1,0 +1,118 @@
+/**
+ * Edge middleware (ADR-0001 decision 4: edge runtime only, host routing and cheap redirects;
+ * OpenNext does not support Node.js middleware / Next 16 `proxy.ts`).
+ *
+ * Does: host → surface routing (01 §1.2, 33 §3.4, §4.2), internal-shell protection, the
+ * non-production `pa_surface` chooser cookie, a UUIDv7 correlation ID per request (33 §8.3),
+ * a per-request CSP nonce and the baseline security headers (30 §3.5).
+ *
+ * Not yet: the KV maintenance check (26 §4.9) and the Workers rate-limit binding, which need
+ * KV and rate-limit bindings; full Cloudflare Access JWT verification on `ops.` (R-083), which
+ * needs the Access application's team domain and audience. Until then production `ops.`
+ * requests without an Access assertion header are refused.
+ */
+import { NextResponse, type NextRequest } from 'next/server';
+import { CORRELATION_HEADER, uuidV7 } from './src/server/correlation';
+import {
+  NONCE_HEADER,
+  baselineHeaders,
+  contentSecurityPolicy,
+  createNonce,
+} from './src/server/security-headers';
+import {
+  APEX_HOST,
+  SURFACE_CHOOSER_PATH,
+  SURFACE_COOKIE,
+  isEnvironment,
+  isPassThroughPath,
+  namesInternalShell,
+  resolveHost,
+  shellPath,
+} from './src/server/surface';
+
+export const SURFACE_HEADER = 'x-pa-surface';
+const ACCESS_ASSERTION_HEADER = 'cf-access-jwt-assertion';
+
+function plain(status: number, body: string, headers: Record<string, string>): NextResponse {
+  return new NextResponse(body, {
+    status,
+    headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', ...headers },
+  });
+}
+
+export function middleware(request: NextRequest): NextResponse {
+  const correlationId = uuidV7();
+  const environment = process.env.ENVIRONMENT;
+  if (!isEnvironment(environment)) {
+    console.error(
+      JSON.stringify({
+        ts: new Date().toISOString(),
+        level: 'error',
+        event: 'config.invalid',
+        service: 'web',
+        correlation_id: correlationId,
+        error_code: 'CONFIG_INVALID',
+        variables: ['ENVIRONMENT'],
+      }),
+    );
+    return plain(500, 'CONFIG_INVALID', { [CORRELATION_HEADER]: correlationId });
+  }
+
+  const { pathname, search } = request.nextUrl;
+  const common = { ...baselineHeaders(environment, pathname), [CORRELATION_HEADER]: correlationId };
+
+  const decision = resolveHost(
+    request.headers.get('host'),
+    environment,
+    request.cookies.get(SURFACE_COOKIE)?.value,
+  );
+  if (decision.kind === 'redirect-apex') {
+    return NextResponse.redirect(`https://${APEX_HOST}${pathname}${search}`, {
+      status: 308,
+      headers: common,
+    });
+  }
+  if (decision.kind === 'unknown-host') return plain(404, 'Not found', common);
+  if (namesInternalShell(pathname)) return plain(404, 'Not found', common);
+  if (pathname === SURFACE_CHOOSER_PATH && environment === 'production') {
+    return plain(404, 'Not found', common);
+  }
+  const { surface } = decision;
+  if (
+    surface === 'ops' &&
+    environment === 'production' &&
+    !request.headers.get(ACCESS_ASSERTION_HEADER)
+  ) {
+    return plain(403, 'Forbidden', common);
+  }
+
+  const nonce = createNonce();
+  const csp = contentSecurityPolicy({
+    nonce,
+    environment,
+    isDevServer: process.env.NODE_ENV === 'development',
+  });
+
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set(CORRELATION_HEADER, correlationId);
+  requestHeaders.set(SURFACE_HEADER, surface);
+  requestHeaders.set(NONCE_HEADER, nonce);
+  // Next.js reads the nonce from the request CSP header and applies it to its own scripts.
+  requestHeaders.set('content-security-policy', csp);
+
+  const target = isPassThroughPath(pathname) ? pathname : shellPath(surface, pathname);
+  const response =
+    target === pathname
+      ? NextResponse.next({ request: { headers: requestHeaders } })
+      : NextResponse.rewrite(new URL(`${target}${search}`, request.url), {
+          request: { headers: requestHeaders },
+        });
+
+  response.headers.set('content-security-policy', csp);
+  for (const [name, value] of Object.entries(common)) response.headers.set(name, value);
+  return response;
+}
+
+export const config = {
+  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+};

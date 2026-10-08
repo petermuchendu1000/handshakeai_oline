@@ -1,0 +1,16 @@
+{
+  "component.shell.productName": "Pantheons AI",
+  "component.envBanner.local": "Local · synthetic data",
+  "component.envBanner.preview": "Preview · synthetic data",
+  "component.envBanner.staging": "Staging · synthetic data",
+  "M-01.header.title": "Home",
+  "E-15.header.title": "Home",
+  "W-01.header.title": "Brief workspace",
+  "L-01.header.title": "Organisation home",
+  "A-01.header.title": "Ops home",
+  "component.surfaceChooser.title": "Choose a surface",
+  "component.surfaceChooser.marketing": "Marketing site",
+  "component.surfaceChooser.app": "Practitioner app",
+  "component.surfaceChooser.labs": "Lab portal",
+  "component.surfaceChooser.ops": "Ops console"
+}
