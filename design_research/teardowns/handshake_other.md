@@ -172,3 +172,103 @@ Samples: create-custom-images-and-videos-with-ai (with Google), how-evals-improv
 **Scores:** Clarity 5 · Credibility 4 · Conversion 4 · Visual craft 4 · Mobile n/a
 
 ---
+
+## 7. Legal — Research Participation Terms — `/legal/research` (desktop)
+
+**Purpose / audience / IA:** Terms for people invited to Handshake UX research sessions (paid participation). Part of the "Legal hub"; left nav lists all policies including "Handshake AI Terms of Service", "Handshake AI Contractor Agreement", "Handshake AI Fellowship Referral Program Terms", "Handshake Access Terms", Privacy group (Privacy Policy, Cookie Policy, Data Privacy Framework Notice, Privacy Center), Courtesy translations (German/French).
+
+**Wireframe:** Full-width lime (#D4F85A) band (~210px) with centred condensed "LEGAL" wordmark-style H1 in near-black; global nav sits on the lime. Below: 3/9 grid — left sticky policy nav (14px grey links, nested indents, active item bold black), right H1 40px "Research Participation Terms and Conditions", "Last updated February 9, 2026" grey, then numbered clauses with bold-underlined clause titles, blue inline links to Privacy Policy, and a bold acknowledgement paragraph. Mega-footer.
+
+**Notable copy:** Recordings "are and will be the sole and exclusive property of Handshake"; payment stated in invitation and paid at end; age 18+.
+
+**Issues:** Lime band + black type is high-contrast and fine; left-nav grey links (#6B7280-ish on white) are acceptable. No table of contents for long docs, no plain-language summary, no print/PDF. Bold-underline clause titles look like links.
+
+**Adopt:** Persistent legal-hub sidebar exposing **contractor-specific terms side by side with privacy** — for our expert platform, put Contractor Agreement, Payment Terms, Data Use and Privacy in one navigable hub with "Last updated" stamps. Add a plain-English summary box on top (Handshake lacks it).
+
+**Scores:** Clarity 4 · Credibility 4 · Conversion n/a (3) · Visual craft 4 · Mobile n/a
+
+---
+
+## 8. Network Trends — legacy report pages (microsite v1) — `/network-trends/2023-forges-ahead`, `/network-trends/events`
+
+**Purpose / audience / IA:** Older "Handshake | Network Trends" research sub-brand for employers and career centres. Own header: italic Handshake wordmark + slash + "Network Trends" in teal italic, centre tabs "Reports / Events / Blog" (active tab greyed out — inverse of convention), right "Log in" text + black "Sign up" button. This header is entirely different from the main site's global nav.
+
+**2023 Forges Ahead:** Decorative hero strip of gradient lime/cyan rounded "pegboard" shapes (~215px) → centred H1 in **Arial/Helvetica 56px** (looks like a font fallback, not the brand face) + subtitle → 3/9 grid: left rail "Share the report with your professional network." + coral "Download the report" link + 4 small outline share icons + in-page anchors (Key takeaways, Learn more); right column intro copy with underlined links, black "Read the report" button, "Key takeaways" numbered list (6 bold lead-ins), an image-based stat panel (81% / 82% / 86% in green). Then **~400px of empty white** (embed failed) before the footer.
+
+**Events:** Header + split intro (H2 "Handshake Network Trends" left; italic description right) → hairline → large dark-teal promo panel: white card "EVENT / Handshake Access 2024 / May 1–2 • Virtual – Reserve your spot… / Register now →" beside a bold illustrated "Access" logotype (lime/cyan/pink/blue letterforms) → "Recently recorded webinars" 2 cards (illustration/photo, title, desc, "Watch the recording →") → "Additionally Recorded Webinars" list (date OCT. 2021 / JAN. 2021 left, title + desc + "Watch now →" right) — **the same two webinars repeated** → dark teal "Sign up for Handshake Network Trends emails" band with work-email input + lime Subscribe button → footer.
+
+**Issues:** Stale: promoting registration for a **2024** event in 2026; newest webinar is from 2021; duplicated content in two sections; broken embeds; fallback fonts; sub-brand nav inconsistent with main site; active tab rendered as disabled-grey.
+
+**Adopt:** The email-capture band for research/insights ("Stay on top of the trends…") and date-left list layout for archives.
+**Avoid:** Leaving dated event promos live; duplicating lists; letting a sub-brand drift from the main design system.
+
+**Scores:** Clarity 3 · Credibility 2 · Conversion 3 · Visual craft 2 · Mobile n/a
+
+---
+
+## 9. Network Trends — annual report landing pages (microsite v2) — `/network-trends/class-of-2024-graduation`, `class-of-2025-career-outlook-report`, `class-of-2025-graduation`, `class-of-2026-outlook`, `gen-z-career-goals-ai-economy`
+
+**Purpose / audience / IA:** Campaign-style landing pages for flagship survey reports, each with a unique art direction, used for PR and lead-gen ("Download the report"). Minimal header: "Handshake | Network Trends" lockup left + single pill "Download the report" CTA right (no global nav).
+
+**Per-page art direction:**
+- **Class of 2024 graduation** ("Catching up with the Class of 2024"): blue sky photo background, lime condensed H1 (~110px) left, right a collage of flat-lay objects (resume "Sam Scholar", "PLANNER", energy bill, sticky note "good", dollar bills, 2024 tassel, polaroid "Class of 2024") on lilac/orange/cyan folders. Strongest, most editorial art direction in the set. **Only the first viewport captured** (page uses fixed-height/scroll-jacked sections).
+- **Class of 2025 career outlook** ("Big dreams, bigger challenges"): navy (#0A1A5C) full-bleed, cyan condensed H1 centred, cyan subtitle; only first viewport captured.
+- **Class of 2025 graduation** ("State of the Graduate — CLASS OF 2025"): purple/violet/orange angular shards, cream (#FFF0A8) condensed H1 ~140px, cream pill "Download the report" + 5 round cream share buttons (LinkedIn, X, Facebook, send, Handshake) → periwinkle (#5B8CFF) intro band with 17px white copy → full-bleed grad-cap toss photo → cream-yellow body: left "Key takeaways" label, right purple 18px finding headlines + black 17px stat sentences; two chart embeds ("Which cities are trending…", "Computer science majors are more pessimistic…") render as **empty ~400px and ~200px gaps** → plum "Download the report" pill → footer.
+- **Class of 2026 outlook** ("WORKFORCE OUTLOOK — The Class of 2026 in the AI Economy"): lime/mint giant abstract letter shapes, black condensed H1, dark-teal "Download the report" + 5 dark round share icons → dark-teal intro band with mint 20px copy → pale-mint body with Key takeaways and **working, well-designed native charts**: a 100%-stacked horizontal bar ("How students rate their generative AI skills" — green/black/blue/peach, values inside segments, source line "Handshake survey, July 2025 | Sample sizes range from 450 to 1,450") and a grouped capsule bar chart of YoY job-posting change by role category 2021–2025 with 9-colour legend → mint "Download the report" pill → footer. Best data-viz on the site.
+- **Gen Z career goals / AI economy** ("The Class of 2024 sets their sights on the future"): navy with pixel/8-bit blue blocks and cyan corner shapes, huge lime H1 — but rendered in **Arial Bold** (brand font failed) — and subtitle cut off at fold; only one viewport captured. Note slug says "gen-z-career-goals-ai-economy" but H1 is Class of 2024 — URL/content mismatch.
+
+**Components:** Lockup header with single CTA; full-bleed art hero; share-button row; colour-band intro; "Key takeaways" label-left/finding-right list; native or embedded charts with title/subtitle/source; repeated download CTA; standard footer.
+
+**Visual design:** Each report gets its own palette but shares the condensed display face, the 3/9 label/content grid, and pill CTAs — a good "campaign within a system" model. Type sizes: H1 110–140px, findings 18px, body 17px (generous).
+
+**Issues:** Chart embeds frequently fail (empty gaps); several pages only expose one viewport (scroll-jacked, poor for SEO/screenshots and probably for keyboard users); font fallback on one page; slug/H1 mismatch; "Download the report" likely gated by form but no indication; no publish date or methodology up front (only in chart footnotes).
+
+**Adopt:** Annual "State of the Expert" style report landing with unique art direction but fixed skeleton; key-takeaways layout (purple finding headline + black stat sentence); native stacked-bar charts with in-segment labels and explicit source/sample-size line — exactly the rigour an AI-data buyer expects.
+**Avoid:** Third-party embeds without static fallbacks; scroll-jacking; one-off fonts.
+
+**Scores:** Clarity 4 · Credibility 3 (5 for Class of 2026) · Conversion 4 · Visual craft 4 · Mobile n/a
+
+---
+
+## 10. Network Trends — data feature article — `/network-trends/gen-z-hiring-trends` (desktop)
+
+**Purpose / audience / IA:** "Gen Z hiring trends for 2026" — employer-facing year-in-review with 8 data trends; uses the **main global nav** (white text on dark hero; "Sign up" outline + "Log in" in lime fill — yet another button permutation).
+
+**Wireframe:** Full-bleed grainy purple-to-blue radial gradient hero (~530px), lime condensed H1 (~110px, 2 lines), lime 30px subtitle → 3/9 body: left sticky "Jump to feature" scroll-spy list of 8 anchors (grey, active item with purple left bar), right intro paragraph → lead-gen card (grey #F0F3F8, 24px radius): "Want personalized insights to inform your 2026 plan?" + 3D chart icon + two labelled inputs (Work email address, Expected entry-level hires next year) + dark "Get your report" button → 8 trend sections (H3 24px + paragraph + chart) → centred lime pill "Get your Year in Review" → footer.
+
+**Issues:** **All 8 charts failed to render** — each leaves a 300–450px white void, so the page reads as text separated by blank screens. Scroll-spy shows the last item ("Demand for remote roles") active while at the top. Grey inactive anchors are low-contrast (~#C0C0C8). Two CTAs with different labels for the same thing ("Get your report" / "Get your Year in Review").
+
+**Adopt:** Sticky "Jump to feature" anchor rail for long data stories; inline personalised-report form that asks one qualifying question (hires next year) — for us, "Expected annotation volume" or "Domain" as the qualifier on enterprise content.
+**Avoid:** Charts as client-only embeds; inconsistent CTA naming.
+
+**Scores:** Clarity 3 · Credibility 2 (as rendered) · Conversion 4 · Visual craft 3 · Mobile n/a
+
+---
+
+## 11. Newsroom — `/newsroom` (desktop + mobile) and Press archive — `/newsroom/press` (desktop)
+
+**Purpose / audience / IA:** Press hub (footer "Press"). Combines earned media, research reports, company announcements, fact sheet and press resources on one page; `/newsroom/press` is the full earned-media archive ("← Go back to Newsroom").
+
+**Wireframe (desktop, 4 slices):**
+1. Global header.
+2. Centred condensed H1 "Newsroom" (~110px) + blue link "Contact us at press@joinhandshake.com" — contact is the very first thing (good for journalists).
+3. Featured coverage card: full-width (~780px) **black** card, 24px radius: left image (TIME100 AI 2026 portrait of CEO on gold circuit-board illustration), right outlet label "TIME", title 22px white, date bottom (lavender grey), external ↗ arrow bottom-right.
+4. 3-up coverage cards (white, 1px border, 16px radius): image, outlet ("Knuckle Up", "Inside Higher Education", "Fortune"), bold title 22px, date + ↗. Cards have ragged heights (images 16:10 vs 4:3). Centred dark "View more news" button.
+5. "Our research" — 3/9 split: left H2 + blue "Read all reports →"; right 2×2 report cards using each report's key art (Workforce Outlook 2026 lime, Class of 2025 purple/orange, Internships Index 2025 orange with lime "2025" badge, Big dreams 2025 abstract teal/navy swirl) + "Handshake Network Trends" kicker + title + ↗.
+6. "Company news" on a background that starts fading from white to periwinkle — 2 cards: "A letter from our Chief Strategy and Innovation Officer of Handshake AI" ("WHY I JOINED HANDSHAKE" cyan gradient art with author chip) and "Introducing Handshake AI" (cyan-to-lavender gradient with Handshake AI wordmark). Latest dated June 2025 — 15 months stale.
+7. "Company overview" on saturated blue (#5B8CFF → #3366FF) gradient: white 18px lead "Handshake is the best place to start, jumpstart or restart a career—no connections, experience, or luck required." + white 13px boilerplate; three stat tiles (deeper blue #2F6BFF fill, 16px radius): **25M** college students and recent alumni / **1M** companies and employers / **1,600+** partnerships with colleges and universities.
+8. "Press resources": 2 white cards — "Questions? Connect with our communications team. press@…" (abstract dark-teal/cyan/blue blob art) and "Brand assets — Get guidelines, assets, and permissions…" (3D lime H app icon in blue sky) ↗.
+9. Footer.
+
+**Mobile (16 slices):** Lime H app-icon logo + hamburger; H1 ~70px; cards stack 1-up at full width with 28px titles (very long scroll — each card ≈ 1 screen); section headings wrap to 2 lines ("Our / research"); stat tiles stack with lots of empty space inside each (number top, label bottom, ~240px tall); gradient band preserved; footer accordions. Functional but verbose — ~16 viewports.
+
+**Press archive (`/newsroom/press`, 1 slice captured):** "← Go back to Newsroom" link, condensed H1 "Press", contact link, then full-width horizontal list cards (image left 240px, outlet + title + date + ↗ right). Only first viewport captured (lazy list).
+
+**Credibility issues:** **Contradictory scale numbers on the same page** — boilerplate says "connecting **18 million** knowledge workers" while the stat tile directly below says **25M** (and the About page says 25 million "knowledge workers" while this tile says 25M "college students and recent alumni"). Coverage cards are not in date order (July 22 after Aug 31, then Aug 19, then Nov 2025). Company news stale. Lavender date text low contrast.
+
+**Adopt:** Press contact at top; featured "big logo" coverage card in inverse colour; reports shelf using report key art; press-resources pair (contact + brand kit); stat tiles. For our platform: a newsroom that pairs earned media with our own research and an always-current fact sheet.
+**Avoid:** Inconsistent numbers across boilerplate and tiles (single source of truth for metrics!); unsorted feeds; stale "company news".
+
+**Scores:** Clarity 4 · Credibility 3 · Conversion 3 (press goal) · Visual craft 4 · Mobile 3
+
+---

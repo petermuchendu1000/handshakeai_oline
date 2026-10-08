@@ -219,3 +219,53 @@ Pages viewed: `blackbox-vs-open-box` (2 slices), `designing-a-data-pipeline` (4)
 **Scores.** Clarity 4 · Credibility 3 · Conversion design 4 · Visual craft 5 · Mobile 3
 
 ---
+## 8. Frontier Summit (event): `https://www.mercor.com/enterprise/ai-summit`
+
+**Purpose / audience / IA.** A landing page for an invitation-only, ~45-person executive summit (Sep 28–29, 2026, Aman New York). It sits under Enterprise but is not in the nav menus (it is reached by direct link or email). It is an exclusivity and relationship-marketing asset for enterprise and lab leaders.
+
+**Wireframe (desktop, 4 slices; no mobile capture).**
+1. **No standard nav.** Instead an **editorial masthead**: wide-tracked indigo "MERCOR" wordmark top-left in a white notch, and a gradient M logo in a notch top-right. Both sit on the corners of a full-width **indigo-duotoned photo of the Aman terrace and Manhattan towers** (~170px tall). A white notch bottom-right holds "Sep 28–29 | Aman New York" in indigo.
+2. **Giant display H1 "Frontier Summit"** in indigo, about 130px and edge-to-edge (the biggest type on the site). This is a poster/magazine treatment unlike the rest of the site.
+3. **Two columns**: left, a 26px H2 "A private, off-the-record gathering of enterprise AI leaders and researchers." plus 3 grey paragraphs. Right, a **definition list of facts** split by hairlines (Date / Location (underlined link) / Size ~45 attendees / Format "Invitation only, private, off the record" / Travel "Mercor covers lodging and transportation for invited guests").
+4. **"Who's in the room"** lede and **"What we'll talk about" as outline pill chips** (9 topics: "Moving agents from pilot to production", "Build vs. buy", …).
+5. **Agenda card** on a white→indigo vertical gradient band: a two-column card per day (left: "Day 1: Monday, September 28 / Arrive and open"; right: a timeline of time + hairline connector + session title + duration/location). The footnote "Agenda is subject to change…" is set in white on the indigo gradient.
+6. **Format**: 4-up bordered cards (Small-group breakouts, Curated 1:1s, Cross-disciplinary programming, Dinner and unstructured time).
+7. Standard footer (inconsistent with the masthead-only header).
+
+**Copy & CTA.** **There is no CTA at all**: no RSVP, "request an invite" or contact. It works only if the visitor already holds an invitation link, and even then there's no "Confirm attendance". Copy is restrained and confident ("No press and limited stage time").
+
+**Issues.** No conversion path, no way to request an invite, and no "add to calendar". The agenda is generic ("Breakout session 1…4") with no speakers or named attendees, which weakens the exclusivity claim. The cookie bar overlaps the facts list. The footer gives back the full marketing IA while the header removes it.
+
+**Adopt.** (a) **Editorial masthead + giant display title + facts definition list** for our own events and cohort launches (e.g. "Expert Fellowship"). (b) The **timeline agenda card** layout. (c) Topic pill chips.
+**Avoid.** Event pages with no action; generic agendas.
+
+**Scores.** Clarity 5 · Credibility 3 · Conversion design 1 · Visual craft 5 · Mobile n/a (not captured)
+
+---
+## 9. Evals: `https://www.mercor.com/enterprise/evals`
+
+**Purpose / audience / IA.** A product page for custom agent evaluations (expert staffing, production rubrics, APEX benchmarks), aimed at AI product and engineering leaders at enterprises and AI-native companies. Enterprise menu. Nav CTA: **"Talk to our team"**, the fifth nav-CTA label in this batch.
+
+**Wireframe (desktop, 5 slices).**
+1. **Hero**: left-aligned 40px two-line H1 "**Your agent is only as good as your evals**", a two-line lede ("Most teams ship agents without knowing if they work or what they cost to run…"), one solid CTA. Right: a **giant ascending staircase of translucent indigo glass slabs** running off the top-right. It is a literal "raising the bar" metaphor and the same glass art family as `/enterprise` and `/data`. Cookie bar across the fold.
+2. **"The era of evals / Evals are the new PRD"** in a white card overlapping the art. Centred H2, lede, then a 3-up row of **big pale numerals (01/02/03) above questions** ("What model should you use?", "What tools or context improve the agent?", "Is your agent actually working?"), split by vertical hairlines.
+3. **"Case studies / Agents meet real work"**: **2 named-customer cards** with tinted gradient tops (Ramp lime-yellow tint, Cognition blue tint), logo + name + category chip, an 18px title with ↗, a description, and a **3-stat strip** (160 Expert-built tasks / 6 wks To a reusable suite / 3× Faster model iteration). This is the best proof module in the batch: named, quantified and linked.
+4. **"Working together / Three ways to work with us"**: 3 cards with large isometric illustrations breaking out of the card top (people tiles, robotic arm stacking blocks, dashboard), an eyebrow ("Embedded experts" / "Grounded in production" / "Built in simulation") and a title (Expert staffing / Production Rubrics / APEX Benchmarks) with copy.
+5. **"Cost x Performance / The right model for the job, at the lowest cost."**: text left with 2 icon-bullets (Model selection, Inference spend). Right: a **clean annotated chart card**, a price-performance frontier curve with a dashed "Your quality bar" line and a highlighted "Cheapest model above your bar" dot, captioned "Each dot is a model on your workload. Pick the cheapest one that clears your bar." It is an excellent explanatory diagram.
+6. **"Why Mercor"** bordered panel: H2 "The network, expertise, and operations behind every eval" plus a 3-col row of icon cells (Expert network "The largest and most diverse expert talent network in the world", Trusted evals partner, Operations team).
+7. **Closing CTA**: "Your next release deserves a real bar", "…a reusable eval suite you own, in four to six weeks.", solid "Talk to our team".
+8. **FAQ**: centred, 10 questions ("Do we keep the eval suite afterward?", "What's the difference between production rubrics and APEX benchmarks?").
+9. Footer.
+
+**Copy & CTA.** One CTA label used consistently on the page. The copy is sharp and benefit-led ("Evals are the new PRD", "Stop overpaying"). The time-to-value promise (4–6 weeks) reduces risk.
+
+**Mobile (15 slices).** The cookie modal covers the hero CTA, and **the staircase art is dropped**. The 01/02/03 questions stack centred with hairlines. Case cards stack (the stat strip wraps to 2+1, so the "3×" sits orphaned on its own row). The three ways-to-work cards each carry a ~300px illustration. **The cost-performance chart is dropped entirely on mobile**: the text and bullets appear with no diagram, losing the page's key explanatory visual. The FAQ is fine. In the footer, **the Privacy-choices icon is missing and the label is misaligned**.
+
+**Issues.** "The largest and most diverse expert talent network in the world" is an unsubstantiated superlative. The page contradicts itself over Ramp: it is presented as a customer case study here, while on the homepage Ramp is an APEX benchmark "partner". The chart is hidden on mobile, the hero art is dropped on mobile, and the stat strip is orphaned.
+
+**Adopt.** (a) **Named case cards with tinted brand tops and a 3-stat strip.** (b) **The annotated decision chart** ("pick the cheapest that clears your bar"), which is a model for explaining our pay/quality tiers to experts. (c) A numbered "three questions" framing. (d) A concrete delivery timeline in the closing CTA.
+**Avoid.** Hiding key diagrams on mobile; superlatives without numbers.
+
+**Scores.** Clarity 5 · Credibility 4 · Conversion design 4 · Visual craft 5 · Mobile 3
+
+---

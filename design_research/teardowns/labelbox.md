@@ -404,3 +404,38 @@ Same template as the blog: left rail with a peach rounded-square book icon, H1 "
 **Scores:** Clarity 3 · Credibility 2.5 · Conversion 2 · Visual craft 2.5 · Mobile 1 (capture failed)
 
 ---
+
+## 13. Leaderboards — `labelbox.com/leaderboards`
+
+**Purpose:** public model rankings built from Labelbox's expert-human evaluations. It is a thought-leadership and lead-gen asset ("Want us to evaluate your model?"). **Audience:** lab researchers, AI press, model vendors. **IA:** Resources ▸ Leaderboards.
+
+### Wireframe (desktop)
+1. H1 "Labelbox Leaderboards" (left), a 2-line intro ("…measure model capabilities by using its data factory: platform, scientific process and expert humans").
+2. **3-column grid of 10 leaderboard cards**, each tinted in rotating pastels (lilac / peach / sage), with 1px matching border and about 20px radius. Card header: benchmark title (Implicit Intelligence, EchoChain, Complex reasoning, ConstraintBench, Video generation, Image generation, Speech generation, Multimodal-reasoning, Agentic Search, Deep Research Agents) and a rounded-square icon tile right. Body: **top 3–5 rows**, each with a rank tile (a **crown icon for #1**, numerals for 2–5), model name, bold score right-aligned, and a horizontal bar beneath in muted taupe. Footer row: "View full report ›".
+3. Cards with fewer entries (EchoChain 4, Agentic Search 3, Deep Research 3) leave empty space, so the grid has ragged inner heights; the last row is a lone card.
+4. Centred "Want us to evaluate your model?" plus a mailto (leaderboard@labelbox.com).
+5. Footer.
+
+### Visual design
+Calm, "trading-card" leaderboard. Bars are a single desaturated taupe on a lighter track, quiet but low contrast (bar vs. track is about 1.3:1). The pastel card tints carry no meaning (they repeat in a 3-colour cycle, not by modality). **Desktop H1 and card titles render in Arial** (font fallback again) while mobile shows the geometric face.
+
+### Data and credibility
+- **Mixed scales without labels:** some boards use 0–100 scores (53, 90, 79) and others Elo-style (1268, 1129, 1220) with no unit, legend or "n=" anywhere on the card.
+- **Freshness mismatch:** Implicit Intelligence lists Claude Opus 4.6/4.7 and GPT-5.2, while Multimodal-reasoning is topped by Claude 3.5 Sonnet / Gemini 1.5 Pro and Deep Research lists "OpenAI GPT-4". There are no "last updated" dates, so stale boards undermine the fresh ones.
+- Ties (53 / 53) are shown with identical bars and different ranks, with no tie notation.
+- Inconsistent model naming ("O1", "flux_image", "Tencent" with no model name).
+
+### Mobile (16 slices)
+Cards stack one per screen-plus; each board takes about 1.5 screens, so the page is about 14 screens to the CTA. There is no tabs or filter to jump to a modality. **The closing CTA paragraph has no side gutter** (text runs to the screen edges). The long uncollapsed footer again.
+
+### Patterns worth adopting
+- **Top-5 mini-leaderboard card** with a crown for #1, score right-aligned, a bar, and "View full report". It is very scannable and could serve as our **expert leaderboard** (top contributors by domain, accuracy and tasks completed) or **"model weakness" reports** for lab buyers.
+- Benchmark-as-marketing: each leaderboard links to a research post (EchoChain, Implicit intelligence), which compounds credibility.
+- A direct "evaluate your model" ask at the bottom.
+
+### Avoid
+Unlabelled score scales; no dates or sample sizes; meaningless tint rotation; a mailto as the only conversion path.
+
+**Scores:** Clarity 3.5 · Credibility 3 · Conversion 2.5 · Visual craft 3.5 · Mobile 2.5
+
+---

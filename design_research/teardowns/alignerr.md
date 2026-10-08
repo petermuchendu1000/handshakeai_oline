@@ -247,7 +247,7 @@ Design tokens (live CSS, alignerr.com home):
 
 **Wireframe (2 slices):**
 1. **Hero.** Left-aligned H1 "Stories from our community" (The Future ~48px, 2 lines) and a grey subhead. A rust-outline **"Shuffle Stories"** button with a refresh icon sits on the right. Shuffle is a novel, playful control.
-2. **3-column grid of story cards.** Each card has a blush-framed media area at the top (a 16:9 inset placeholder with a centred dot, presumably a video or photo that **never loaded**), a region label ("North America"), and a 6–8 line testimonial in 14px Plex. There is no name on the card (the name is inside the quote text), no role, no photo and no rating.
+2. **3-column grid of story cards.** Each card has a blush-framed media area at the top: a **native HTML5 `<video>` player with default browser controls, black, "0:00", no poster frame** (ES/IT/JA/ZH), or an empty inset with a centred dot where it never loaded (DE), a region label ("North America"), and a 6–8 line testimonial in 14px Plex. There is no name on the card (the name is inside the quote text), no role, no photo and no rating.
 3. **Load More** (solid teal) plus "Showing 6 of 124 stories".
 4. **CTA banner and footer.**
 
@@ -255,7 +255,7 @@ Design tokens (live CSS, alignerr.com home):
 - **Duplicate testimonials.** Two consecutive stories use almost identical "clear instructions and timely payments… especially during my sick leave" copy, which looks templated or fabricated.
 - The only filter is region, and every card shown is "North America", although the site has 7 languages.
 - No names, roles or domains, so there is little credibility.
-- Empty media frames.
+- Video players with no poster or caption, and frames that sometimes don't load.
 - Load More is styled as a *primary* teal button, which competes with Apply.
 
 **Adopt:** Shuffle as a lightweight way to browse. A count of the total stories.
@@ -287,7 +287,33 @@ Design tokens (live CSS, alignerr.com home):
 ---
 
 ## 9. Labelbox product page for Alignerr (`labelbox.com/products/alignerr`)
-_(entry appended below after review)_
+
+**Purpose / audience / IA:** The **buyer-side** (AI lab / enterprise) pitch for Alignerr as a data product. It sits under Labelbox › Products and is linked from the Labelbox footer (Company › Alignerr). It is the same network sold from the demand side, so it is the mirror image of alignerr.com.
+
+**Wireframe (5 slices, but only slice 1 and the footer rendered):**
+1. **Labelbox header.** Black cube logo on the left. Centre: Products / Resources / Company dropdowns, i.e. a mega-menu. Right: a teal split button **"Try Recursion"** with a chevron. The header CTA promotes a *different* product, not Alignerr.
+2. **Hero.** Centred H1 "Real-world grounding signal, at the scale frontier AI demands." in The Future (~84px, 3 lines), the same display face as alignerr.com, which is a shared brand system. Grey 18px subhead: "…across 200+ knowledge domains, 40+ countries, 2.6M+ contributors…".
+3. **Isometric tile field.** A full-bleed 3D perspective plane of rounded tiles in saturated green, coral, orange, yellow and blue, each with a monoline domain icon (fx, code, flask, scales, books…). A few tiles are "lifted" as if selected. It is the brand's most distinctive visual: the alignerr.com icon grid re-rendered in colour and 3D.
+4. **Slices 2–4: about 3,000px of blank putty.** All content below the hero failed to render (scroll-triggered reveal). According to the raw text, the missing content is: "The most valuable training signal is the hardest to generate" (problem statement); a 4-up feature set (Domain matching · Signal quality · Scale · Pipeline integration); a **7-stat strip** (2.6M+ contributors · 50K+ PhDs · 200K+ Master's · 85K+ licensed professionals · 40+ countries · 75+ languages · 200+ domains); a 9-domain grid with role examples ("M&A attorneys, IP lawyers…", "Quants, derivatives specialists…"); a flag-based country list (10 countries plus "50 additional countries"); a 4-up trust section (Credential verification · Continuous calibration · Deep filtering · SOC 2 Type II); and a closing CTA "Talk to us".
+5. **Footer.** 4 columns (Products with one-line descriptors · Resources · Company · Follow us), a tagline "We enable breakthroughs", and the legal links.
+
+**Copy / credibility issues:**
+- **Network size contradicts the candidate site:** 2.6M+ contributors here versus "100,000+ experts" on alignerr.com.
+- **Countries don't add up:** "40+ countries" in the hero, but 10 listed plus "50 additional countries" makes 60.
+- **A copy error that inverts the meaning:** "Signal quality degrades before it reaches your pipeline – not after." (They mean *degradation is caught* before.)
+- The specificity of the domain roster is good, and far more concrete than the candidate-facing site's jobs inventory, which is mostly $15–35/hr transcription.
+
+**Adopt:**
+- The buyer-side stat strip broken down by credential (PhDs / Master's / licensed professionals). That is stronger proof than one headline number.
+- Domain tiles with **named sub-roles**.
+- A "Deep filtering" message (domain, credentials, years, language, geography, history).
+
+**Avoid:**
+- Letting supply-side and demand-side numbers diverge across the two sites.
+- Reveal animations that leave a product page blank.
+- A header CTA for an unrelated product.
+
+**Scores:** Clarity 4 (from text) · Credibility 3 · Conversion design 2 · Visual craft 4 (hero) / 1 (rendered body) · Mobile n/a
 
 ---
 
@@ -317,3 +343,118 @@ Method: the first 2 slices of each localized page were viewed (both slices where
 - **Jobs (DE):** "Open Roles" H1 and subhead in English. The same English transcription inventory, the same blank-card reveal failure after card ~18.
 - **Rules, Privacy, Stories (DE):** entirely English apart from the nav and footer.
 
+### Spanish (`/es`)
+- Chrome translated: Trabajos · Proceso · Historias · Preguntas Frecuentes, plus "Aplicar ahora". "Aplicar" is an anglicism; "Postúlate"/"Solicitar" would be idiomatic. "Estamos contratando" H2 and "Preguntas frecuentes" are translated. The hero, cards, testimonials and FAQ questions are English.
+- **About (ES) has a serious QA failure:** the H3 reads **"50 / 5,000 La historia de Alignerr…"**, a leaked CMS character-counter. The **first paragraph is in Italian** ("Crediamo che sviluppare un'IA intelligente…"), and paragraphs 2–3 are Spanish. "Alignerrs" is literally rendered as "Los alineadores". The rest of About (benefits, Demografía) is well translated.
+- Process (ES): H1 "Resumen de incorporación" and Step 1/4 are Spanish; the stepper, Step 2 and Step 3 are English. Illustrations load.
+- Jobs (ES): "Buscar trabajo…" placeholder only. The sticky header overlaps the H1 in the capture. The same transcription inventory.
+- Stories (ES): the media slots render as **native HTML5 `<video>` players with default browser chrome** (black, 0:00, no poster frame). Below the first row they are blank placeholders. One quote says "often $30–50 an hour", which again undercuts "$80/hr average".
+- Rules and Privacy: English.
+
+### Italian (`/it`)
+- Chrome translated: Lavori · Processo · Storie · FAQ, plus "Candidati ora". "Stiamo assumendo" and "Domande frequenti" are translated; the hero, cards and FAQ items are English.
+- **Mobile home failed completely:** "upstream request failed", then a blank white page.
+- About (IT) is fully Italian. The H3 has a **brand-name typo: "La storia di Alignr"**.
+- Process (IT): "Panoramica onboarding", Step 1/4 and "Valutazioni aggiuntive" are Italian; Step 2/3 and the stepper are English. The sticky header overlaps the Step 1 CTA in the capture.
+- Jobs, Stories, Rules, Privacy: English apart from the search placeholder ("Cerca lavoro…") and the footer.
+
+### Japanese (`/ja`)
+- Chrome translated: 求人情報 · プロセス · ストーリー · よくある質問, plus 今すぐ応募. "採用中" and "よくある質問" are translated; the hero and cards are English.
+- **Broken logo:** the Berkeley wordmark failed and shows the alt text **"Berkley"** (misspelled), which is visible proof of sloppy alt text.
+- About (JA) is fully Japanese, but **"Alignerrs" is translated as 調整者 ("coordinators")**, which collides with the "project coordinators" staff role. The Japanese copy renders in a system CJK fallback (The Future and Plex have no CJK), so the heading weight is mismatched next to Latin "Alignerr".
+- Process (JA): mostly Japanese, with a *useful locale-specific note* ("日本の場合はStripe Connectのみ": Japan is Stripe only) that contains a **typo: "Stripe Connec"**. Step 2/3 are English.
+- **Rules (JA): the header reverted to the English nav and "Apply Now"** while the footer stays Japanese. A hydration or locale-state bug.
+- FAQ, Jobs, Stories, Privacy: English apart from the nav and footer.
+
+### Chinese (`/zh`)
+- Chrome translated: 加入我们 · 流程 · 故事 · 常见问题, plus 立即加入. **"Jobs" is mislabelled as 加入我们 ("Join us")**, so it competes with the CTA 立即加入 ("Join now").
+- **ZH is the only locale whose FAQ questions are mostly translated** (home and FAQ page), but 4 items remain English. **"Alignerr" is mistranslated as 矫正师** ("orthodontist/corrector", from "aligner" as in dental aligners) in "What qualifications do I need to become an Alignerr?".
+- About (ZH) is fully Chinese and reads naturally.
+- Process (ZH): the stepper *is* translated here (应用 · 身份验证 · 额外评估 · 计费注册 · Alignerr 入职). That is a different 5-step model from EN; it lists "Additional assessments" as step 3 and drops "Apply for a job". Machine-translation errors: **"恢复上传" = "restore upload"** (from "Resume upload"), "申请与 Google" (a literal rendering of "Apply with Google"), and "应用" ("app") for "Apply". The Stripe mock is visible.
+- Rules (ZH): "upstream request failed".
+- Jobs and Stories: English; the sticky header overlaps content in the capture.
+
+### Localization verdict
+| Locale | Nav/chrome | Home hero | About | Process | FAQ | Jobs/Stories/Rules/Legal | Notable defects |
+|---|---|---|---|---|---|---|---|
+| AR | ✔ | ✘ EN in RTL | partial | mostly ✔ | ✘ | ✘ / errors | bidi punctuation, tab-state bug, no Arabic webfont, 2 pages 5xx |
+| DE | ✔ (footer partial) | ✘ | ✔ fluent | partial | ✘ | ✘ | broken hero image with alt text showing, "Aligner" typo |
+| ES | ✔ | ✘ | ✔ but **Italian paragraph** plus "50 / 5,000" leak | partial | ✘ | ✘ | wrong-language content, CMS artifact |
+| IT | ✔ | ✘ | ✔ ("Alignr" typo) | partial | ✘ | ✘ | mobile home 5xx |
+| JA | ✔ (reverts on Rules) | ✘ | ✔ (term error) | mostly ✔ | ✘ | ✘ | "Berkley" alt, "Connec" typo, nav regression |
+| ZH | ✔ (Jobs mislabelled) | ✘ | ✔ | mostly ✔ | mostly ✔ | ✘ / 5xx | 矫正师 / 恢复上传 MT errors |
+
+**Overall localization quality: 2/5.** The translations look machine-generated and unreviewed. Coverage is about 30–50% per locale. The highest-intent content (hero value prop, job cards, pay, FAQ answers, legal) stays English. No locale switcher, no hreflang-driven discovery is visible, and there is no locale-appropriate currency or pay context (all USD). Treat this as **"SEO localization"**, not user localization.
+
+**Lessons for us:**
+- Localize *the decision path* first (hero, pay, job cards, FAQs, process) rather than the chrome.
+- Use a glossary-locked brand term (never translate the network/member name).
+- Load a webfont stack with Arabic and CJK coverage.
+- Mirror RTL *state* (tab indices, chevrons), not only layout.
+- Add a visible locale switcher.
+- Block publishing on CMS QA (wrong-language strings, counter artifacts).
+
+---
+
+## 11. Site-level synthesis
+
+### IA / sitemap (as observed)
+```
+alignerr.com  (→ redirects to /{locale}; locales: en, ar, de, es, it, ja, zh; no visible switcher)
+├── /{loc}                Home: stats, hero, domain grid, logo wall, tabbed job preview, testimonial, FAQ (5), CTA
+├── /{loc}/jobs           Open Roles: search + 5 category tabs, 3-col card grid, "Showing 60 of 5,678", Load more
+│   └── /{loc}/jobs/{id}  Job detail / apply (not captured; card "Apply →")
+├── /{loc}/process        Onboarding: 5-step stepper → step cards (Google sign-up, Persona ID, Zara AI interview,
+│                         Stripe/PayPal contract, Discord + Labelbox onboarding) → tools → FAQ (5) → CTA
+├── /{loc}/stories        Testimonial library: Shuffle, 3-col video+quote cards, "6 of 124", Load more
+├── /{loc}/faqs           Search + General/Hubstaff tabs, 32-item flat accordion
+├── /{loc}/about          (orphan: not in nav or footer) story, benefits, demographics tabs, testimonial, CTA
+├── /{loc}/rules          Community rules (footer only)
+├── /{loc}/privacy        Terms of Use + Applicant Privacy Notice (footer: "Terms of use & privacy")
+└── External: Apply flow (Google sign-in; app domain not captured) · TrustPilot · X · LinkedIn · Discord · Alignerr Connect
+labelbox.com/products/alignerr  Buyer-side page (2.6M+ contributors, "Talk to us"), Labelbox mega-nav
+```
+Primary nav is only 4 items plus Apply. The site is shallow (depth 2) and funnels everything to one external apply flow.
+
+### Design-system summary
+- **Type:** "The Future" (geometric display, light/regular weight, tight negative tracking) for H1–H3: 96 / 60 / 48 / 36 / 24px. IBM Plex Sans 400/500 for all UI and body: 18 / 16 / 14 / 12px. Two weights only, which gives a calm, editorial tone. Legacy pages (About) still use Plex Light for headings.
+- **Colour:** warm putty background (#F1EDE6 and a pinkish #F4EEEA), near-black warm text (#2A2622) with 74% secondary. **Teal #36707F is the sole primary fill.** Rust #B15E3A is the secondary outline. The pastel quartet (sage, blush, butter, blue-grey), each with a matching 1px border, is used for cards and stat pills. A blurred aurora gradient (teal/blue/lavender) appears on interior page heroes. Legacy accents (red #D52B2B, mustard, sky) on About. Dark mode is available via the footer toggle.
+- **Shape and depth:** 8px buttons, 16px cards, 9999px pills/chips. No shadows; separation is by tint and border. Hairline dividers.
+- **Components:** stat pill, segmented control (teal sliding pill), pastel job card, numbered stepper, step chip, 2-col step card with UI mock, bordered accordion with circular chevron, quote carousel with dots, CTA banner (pale teal box), monoline icon grid, isometric tile field (Labelbox), footer with theme toggle.
+- **Imagery:** monoline icons, product-UI mocks (sign-up, Persona, Stripe, ranking task), stock headshot mosaics (About), native video embeds (Stories). Almost no photography of real community members.
+- **Motion:** scroll-reveal on cards and sections (this fails widely), hover cell on the icon grid, carousel auto-advance, a translucent sticky header that overlaps content in full-page captures.
+
+### 10 best patterns (worth adopting)
+1. **Pay-first stat pills above the H1** ($/hr average, hired weekly, paid weekly). Small, colour-coded and scannable, they answer "is it worth it?" before the headline.
+2. **A pay range as the visual anchor of every job card** (large figure, bottom-left, consistent position). Easy scanning.
+3. **A home-page job preview with domain tabs** (Audio / Coding / General / STEM). It shows concrete inventory immediately and links to the full board.
+4. **One solid colour reserved for "apply".** Teal is the only filled button colour, so the primary action is never ambiguous; secondary actions are outline-rust.
+5. **A Process page built as a numbered stepper plus deep step cards with real UI mocks** (Google sign-up modal, Persona "Begin verifying", Stripe "Sign some paper work"). Showing the actual screens de-risks the funnel.
+6. **Naming every third-party tool upfront** (Persona, Stripe Connect/PayPal, Discord, Hubstaff, Zara AI interviewer, Labelbox platform), plus a "Key tools to know after onboarding" row.
+7. **An annotated task illustration** on About (expert persona chips "Medicine · Spanish" plus instructions plus a rank-order UI). The best "what will I actually do" explainer in the set.
+8. **An FAQ with search and an audience tab split** (General vs Hubstaff), and candid questions on visa, students, minimum hours and deactivation.
+9. **A warm, editorial, low-chroma palette and a geometric display face.** It sets them apart from the black/neon AI-lab look and feels trustworthy and human. Use it with a light/dark toggle.
+10. **Buyer-side proof by credential tier** (50K+ PhDs, 200K+ Master's, 85K+ licensed professionals, 75+ languages) and domain tiles with named sub-roles (Labelbox page). We should mirror the credential breakdown on the candidate side, so experts see peers like themselves.
+
+### 10 worst problems (avoid)
+1. **Scroll-reveal content that never appears.** Blank cards in 42/60 jobs, 5/6 mobile home cards, empty Process illustration columns, and about 3,000px blank on the Labelbox page. Primary content must render without JS animation.
+2. **Contradictory numbers everywhere:** $80/hr avg vs "up to $150/hr" vs "up to $120/hr" vs a job board defaulting to $10–35/hr vs a testimonial saying "$30–50 an hour". 100,000+ experts vs 2.6M+ contributors. 40+ countries vs 10 + 50.
+3. **Geo-cloned, near-duplicate job listings** (Dutch SME – Audio Transcription ×5, Bengali ×6…) inflating "5,678 roles". The board reads as spam and buries expert roles.
+4. **Localization is machine-translated, partial and unreviewed:** an English hero inside RTL, bidi punctuation errors, an Italian paragraph on the Spanish page, a CMS "50 / 5,000" leak, mistranslated brand terms (矫正师, 調整者, "alineadores"), typos ("Alignr", "Aligner", "Connec", alt "Berkley").
+5. **Origin reliability:** "upstream request failed" bare error pages on EN/AR Stories, AR Jobs, ZH Rules and IT mobile home, with no branded error state or retry.
+6. **Uncaptioned university logo wall** implying affiliation (Berkeley, MIT, Stanford, Oxford…) with no "our experts come from" qualifier.
+7. **A half-migrated design system:** About uses legacy Plex headings, dashed blueprint frames, saturated primaries, a black CTA and stock headshots, and it is orphaned from the nav.
+8. **Weak, anonymous social proof:** region-only attribution ("North America" on every card), near-duplicate "sick leave" testimonials, native video players with no poster frame, and a TrustPilot score used as a CTA button that sends users off-site.
+9. **A flat 32-question FAQ** with a duplicate entry, no grouping, and account-deactivation/non-payment questions surfaced to prospects without an escalation path or SLA. The Rules page discloses screen-activity logging in a punitive tone.
+10. **Mobile neglect:** a 96px H1 pushes the CTA below the fold, there is a large empty band above the pills, the icon grid shrinks to illegible 10-column cells, there is no sticky Apply CTA, and the translucent sticky header overlaps content.
+
+### Overall scores (1–5)
+| Dimension | Score | Rationale |
+|---|---|---|
+| Clarity | 3.5 | Clear value prop and simple IA, but conflicting pay messaging and a cluttered job inventory |
+| Credibility | 2.5 | Good tool transparency and legal contact details; undermined by inconsistent stats, uncaptioned logos, anonymous or duplicate stories, error pages |
+| Conversion design | 3.5 | A strong single-CTA system and a pay-forward hero; blank cards and an off-site TrustPilot CTA leak intent |
+| Visual craft | 3.5 | A distinctive warm editorial system on Home/Jobs/Process; split by the legacy About and failed media |
+| Mobile | 2 | Stacks cleanly but has oversized type, blank reveal cards, a tiny icon grid, no sticky CTA, one locale 5xx |
+| Localization | 2 | 7 locales of shallow, MT-quality coverage with RTL and QA defects |
+| **Overall** | **3.0** | Good bones and a calm, trustworthy aesthetic, let down by execution, data consistency and inventory quality |
