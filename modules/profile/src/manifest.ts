@@ -817,7 +817,7 @@ export const manifest = defineManifest({
     {
       "type": "profile.taxonomy_version.published",
       "version": 1,
-      "auditOnly": false
+      "auditOnly": true
     },
     {
       "type": "profile.work_authorisation.declared",

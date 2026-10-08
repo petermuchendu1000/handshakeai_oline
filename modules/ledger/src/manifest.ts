@@ -79,7 +79,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "LEDGER",
       "calls": [],
       "pages": [
         "A-26"

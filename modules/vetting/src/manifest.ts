@@ -166,7 +166,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "APP",
       "calls": [],
       "pages": [
         "A-03"
@@ -234,7 +234,7 @@ export const manifest = defineManifest({
       "name": "vetting.ApplyAppealOutcome",
       "kernel": false,
       "job": false,
-      "consequential": true,
+      "consequential": false,
       "reasonFamily": null,
       "calls": [],
       "pages": [
@@ -404,7 +404,7 @@ export const manifest = defineManifest({
       "name": "vetting.ReviseQualificationResult",
       "kernel": false,
       "job": false,
-      "consequential": true,
+      "consequential": false,
       "reasonFamily": null,
       "calls": [],
       "pages": [
@@ -818,6 +818,31 @@ export const manifest = defineManifest({
     },
     {
       "type": "profile.work_authorisation.declared",
+      "version": 1,
+      "handler": "RefreshApplicationChecklist"
+    },
+    {
+      "type": "profile.background_check.required",
+      "version": 1,
+      "handler": "RefreshApplicationChecklist"
+    },
+    {
+      "type": "profile.background_check.started",
+      "version": 1,
+      "handler": "RefreshApplicationChecklist"
+    },
+    {
+      "type": "profile.background_check.declined",
+      "version": 1,
+      "handler": "RefreshApplicationChecklist"
+    },
+    {
+      "type": "profile.background_check.completed",
+      "version": 1,
+      "handler": "RefreshApplicationChecklist"
+    },
+    {
+      "type": "profile.background_check.expired",
       "version": 1,
       "handler": "RefreshApplicationChecklist"
     },

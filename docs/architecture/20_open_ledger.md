@@ -673,7 +673,7 @@ stateDiagram-v2
 | From | To | Command or event | Guard | Side effects (writes, events, DR, SLA clock, notifications) |
 |---|---|---|---|---|
 | draft | live_internal | `ApproveDefinitionVersion` (first version) | Version 1 approved by two people | `current_version_id` set when the version activates; computed for staff only; `ledger.metric_definition.revised` |
-| live_internal | published | `PublishMetric` | Version is `active`; the method version naming it is `published`; data_owner + legal_approver | DR `LEDGER/publish-metric`; `first_published_quarter` = next freeze quarter; from then on, freeze requires it (C6) |
+| live_internal | published | `PublishMetric` | Version is `active`; the method version naming it is `published`; data_owner + legal_approver | DR `LEDGER/publish_metric`; `first_published_quarter` = next freeze quarter; from then on, freeze requires it (C6) |
 | live_internal | retired | `RetireMetric` | Reason | DR; never computed again |
 | published | retired | `RetireMetric` | Reason; successor or a published explanation; data_owner + legal_approver; not during a quarter whose freeze is `in_review` | DR `LEDGER/retire`; the next publication still contains the retired metric for the quarter in which it was published last; M-21 shows "retired" with last value and successor |
 
@@ -1122,7 +1122,7 @@ The PDF and CSV carry the period, as-of, definitions (version numbers), the reco
 | `ledger.ReturnDefinitionVersion` | data_owner, legal_approver, finance_approver | versionId, reason | `in_review` | Closes row, new draft | — | state check | A-26 |
 | `ledger.ApproveDefinitionVersion` | second approver (data_owner + legal or finance) | versionId | Approver ≠ submitter; conflict check | `approved`; **DR** `LEDGER/definition`; `ledger.metric_definition.revised` | `LEDGER.SAME_APPROVER` | state check | A-26 |
 | `ledger.ActivateDefinitionVersion` | system | versionId | Effective quarter reached | `active`; old `superseded` (dual run if mid-quarter) | — | state check | — |
-| `ledger.PublishMetric` | data_owner + legal_approver | metricId | `live_internal`; active version; method published | `published`; **DR** `LEDGER/publish-metric` | `LEDGER.METHOD_NOT_PUBLISHED` | state check | A-26 |
+| `ledger.PublishMetric` | data_owner + legal_approver | metricId | `live_internal`; active version; method published | `published`; **DR** `LEDGER/publish_metric` | `LEDGER.METHOD_NOT_PUBLISHED` | state check | A-26 |
 | `ledger.RetireMetric` | data_owner + legal_approver | metricId, reason, successorId? | Not during `in_review` freeze | `retired`; **DR** `LEDGER/retire`; event `ledger.metric_definition.revised` | `LEDGER.FREEZE_IN_REVIEW` | state check | A-26, M-21 |
 | `ledger.SubmitMethodVersion` / `ledger.PublishMethodVersion` | data_owner / + legal_approver | body, change note | Lint; two-person | `published`; **DR** `LEDGER/method`; PDF render | `LEDGER.LINT_FAILED` | state check | A-26, M-20 |
 | `ledger.ComputeMetrics` | system | kind, versions?, period, as_of | §4.2 | computation, values, DQ, projection; `ledger.metric_computation.completed` | `LEDGER.QUERY_HASH_MISMATCH`, `LEDGER.COMPUTATION_TIMEOUT` | (`definition_version_id`, `kind`, `period_start`, `as_of`) unique | — |
@@ -1143,7 +1143,7 @@ The PDF and CSV carry the period, as-of, definitions (version numbers), the reco
 | `ledger.SyncMetricConsumers` | system (deploy) | manifest | Every key in manifest registered | Rebuild `metric_consumers` | `LEDGER.UNKNOWN_KEY` (fails `platform.release_preflight` before the traffic switch, R-143) | release SHA | — |
 | `ledger.ResignArtifacts` *(integration round 2)* | `security_admin` (from RB-14, through job `ledger.resign_artifacts`) | `keyRef` (a `compromised` key of purpose `artifact`) | `platform.signing_keys` shows `keyRef` `compromised` and a new `active` artifact key (read through 26's `ListSigningKeys`) | Re-signs the current quarter's publication artefacts and every unexpired project Ledger export signed with `keyRef` through `ArtifactSigner.sign('artifact', …)`; the new signature is appended beside the old one (the old signature and `signing_key_ref` stay as history); audit `permission_change` | `LEDGER.KEY_NOT_COMPROMISED` | (`keyRef`, artefact id) | A-26 |
 
-DR reason-code family `LEDGER` (`LEDGER/definition`, `LEDGER/method`, `LEDGER/publish-metric`, `LEDGER/retire`, `LEDGER/freeze`, `LEDGER/publish`, `LEDGER/restate`) must be added to `standing.reason_codes` (18). These DRs have no `subject_practitioner_id`; their subject is the metric or quarter.
+DR reason-code family `LEDGER` (`LEDGER/definition`, `LEDGER/method`, `LEDGER/publish_metric`, `LEDGER/retire`, `LEDGER/freeze`, `LEDGER/publish`, `LEDGER/restate`) must be added to `standing.reason_codes` (18). These DRs have no `subject_practitioner_id`; their subject is the metric or quarter.
 
 ### 5.2 Queries
 

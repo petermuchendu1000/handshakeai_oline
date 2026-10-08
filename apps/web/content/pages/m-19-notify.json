@@ -1,0 +1,61 @@
+{
+  "pageId": "M-19",
+  "meta": {
+    "title": "Get notified",
+    "description": "Join the list for your field and we will email you once, when briefs open. Joining is not an application."
+  },
+  "hero": {
+    "eyebrow": "Panel status",
+    "title": "Get notified",
+    "lede": []
+  },
+  "sections": [
+    {
+      "id": "next",
+      "eyebrow": "What happens next",
+      "title": "What joining the list means",
+      "layout": "text",
+      "blocks": [
+        {
+          "list": [
+            "You will get one email when briefs open in your field and country.",
+            { "gate": ["C7"], "key": "M-19.next.honest", "live": "We'll never tell you a panel is open when it isn't.", "prelive": "Planned: we will never tell you a panel is open when it isn't." },
+            "You can leave the list with one click from any email."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "while-you-wait",
+      "eyebrow": "While you wait",
+      "title": "Read the terms now; it saves time later",
+      "layout": "text",
+      "links": [
+        { "href": "/good-standing", "label": "Good Standing" },
+        { "href": "/pay", "label": "Pay sheet and method" },
+        { "href": "/agreement", "label": "The draft agreement" }
+      ]
+    }
+  ],
+  "strings": {
+    "status.title": "{field} panel: not admitting new practitioners right now",
+    "status.forecast": "Expected next intake: no forecast yet.",
+    "status.why.live": "We only admit as many practitioners as forecast work supports.",
+    "status.why.prelive": "Planned: we will admit only as many practitioners as forecast work supports, and publish the expected wait as a forecast.",
+    "status.otherName": "Your field",
+    "form.title": "Notify me",
+    "form.email": "Email",
+    "form.field": "Field",
+    "form.fieldOther": "Your field",
+    "form.fieldOtherHint": "For example: oncology, tax law, computational biology.",
+    "form.country": "Country you live in",
+    "form.hours": "How many hours a week could you offer?",
+    "form.hoursUnset": "Prefer not to say",
+    "form.hoursLow": "Up to 10",
+    "form.hoursMid": "10 to 20",
+    "form.hoursHigh": "More than 20",
+    "form.consentBriefs": "Email me when a brief in my field opens",
+    "form.consentUpdates": "Send me occasional updates about Pantheons AI",
+    "form.submit": "Notify me"
+  }
+}

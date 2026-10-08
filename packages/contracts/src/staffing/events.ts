@@ -28,7 +28,7 @@ export const StaffingMatchRunCompleted = defineEvent({
 
 /**
  * `staffing.matching_policy.published` v1. Ordering key: `policy_version_id`.
- * Payload source: producer §5.3. Consumers (31 §3, informational): (20).
+ * Payload source: producer §5.3. Consumers (31 §3, informational): (20), a/a only.
  */
 export const StaffingMatchingPolicyPublished = defineEvent({
   type: 'staffing.matching_policy.published',
@@ -40,7 +40,7 @@ export const StaffingMatchingPolicyPublished = defineEvent({
     decision_record_id: f.entityId,
   }).passthrough(),
   payloadSpecified: true,
-  auditOnly: false,
+  auditOnly: true,
   isUrgent: false,
 });
 
@@ -178,7 +178,7 @@ export const StaffingOfferParityFlagged = defineEvent({
 
 /**
  * `staffing.panel.expected_wait_published` v1. Ordering key: `panel_id`.
- * Payload source: producer §5.3. Consumers (31 §3, informational): (20).
+ * Payload source: producer §5.3. Consumers (31 §3, informational): (20), a/a only.
  */
 export const StaffingPanelExpectedWaitPublished = defineEvent({
   type: 'staffing.panel.expected_wait_published',
@@ -190,13 +190,13 @@ export const StaffingPanelExpectedWaitPublished = defineEvent({
     computed_expected_on: f.civilDate,
   }).passthrough(),
   payloadSpecified: true,
-  auditOnly: false,
+  auditOnly: true,
   isUrgent: false,
 });
 
 /**
  * `staffing.panel.forecast_computed` v1. Ordering key: `panel_id`.
- * Payload source: producer §5.3. Consumers (31 §3, informational): (20).
+ * Payload source: producer §5.3. Consumers (31 §3, informational): (20), a/a only.
  */
 export const StaffingPanelForecastComputed = defineEvent({
   type: 'staffing.panel.forecast_computed',
@@ -210,7 +210,7 @@ export const StaffingPanelForecastComputed = defineEvent({
     computed_expected_on: f.civilDate,
   }).passthrough(),
   payloadSpecified: true,
-  auditOnly: false,
+  auditOnly: true,
   isUrgent: false,
 });
 
@@ -357,6 +357,7 @@ export const StaffingPlacementEndingNoticeAmended = defineEvent({
   orderingKey: 'placement_id',
   payload: z.object({
     ending_notice_id: f.entityId,
+    placement_id: f.entityId,
     practitioner_agreement_dr_id: f.entityId.nullable(),
   }).passthrough(),
   payloadSpecified: true,
@@ -400,6 +401,7 @@ export const StaffingPlacementEndingNoticeWithdrawn = defineEvent({
   orderingKey: 'placement_id',
   payload: z.object({
     ending_notice_id: f.entityId,
+    placement_id: f.entityId,
     decision_record_id: f.entityId,
     practitioner_agreement_dr_id: f.entityId,
   }).passthrough(),
@@ -557,7 +559,7 @@ export const StaffingReferralLinkCreated = defineEvent({
 
 /**
  * `staffing.waitlist.confirmed` v1. Ordering key: `subscription_id`.
- * Payload source: producer §5.3. Consumers (31 §3, informational): (20).
+ * Payload source: producer §5.3. Consumers (31 §3, informational): (20), a/a only.
  */
 export const StaffingWaitlistConfirmed = defineEvent({
   type: 'staffing.waitlist.confirmed',
@@ -569,7 +571,7 @@ export const StaffingWaitlistConfirmed = defineEvent({
     country_code: z.unknown(),
   }).passthrough(),
   payloadSpecified: true,
-  auditOnly: false,
+  auditOnly: true,
   isUrgent: false,
 });
 

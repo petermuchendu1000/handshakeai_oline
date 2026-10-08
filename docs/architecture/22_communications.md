@@ -1316,12 +1316,13 @@ The Consumers column is informational and regenerated from consumers' subscriber
 | `staffing.offer.revised` | 14 | Withdraw previous offer notification; new `staffing.offer` | — | Retry |
 | `staffing.offer.accepted` / `declined` / `expired` | 14 | Resolve the offer item; cancel reminder | — | Retry |
 | `staffing.placement.ready` | 14 | `staffing.engagement_starts` (S-26.3, sp) | — | Retry |
-| `labs.standard_release.published` | 13 | `labs.standards_change_notice` (S-26.4, rights-locked C3) to practitioners placed on affected engagements (`staffing` query) ; lab researchers get `lab.standards_change` (S-30.5, tr) on `.effective` | Facts `labs.GetStandardDiff` | Rights path alert |
+| `labs.standard_release.published` | 13 | `labs.standards_change_notice` (S-26.4, rights-locked C3) to practitioners placed on affected engagements (`staffing` query) (lab researchers: next row) | Facts `labs.GetStandardDiff` | Rights path alert |
+| `labs.standard_release.effective` | 13 | `lab.standards_change` (S-30.5, tr) to the lab's researchers (split from the `.published` row in integration round 3) | Facts `labs.GetStandardDiff` | Retry |
 | `labs.standard_release.withdrawn` | 13 | `labs.standards_change_withdrawn` (p1, C3, sp) (`35` R-045) | Facts `labs.GetStandardDiff` | Rights path alert |
 | `labs.engagement_notice.issued`, `staffing.placement.rate_raised` | 13, 14 | `labs.engagement_notice` (S-26.5, rights-locked C3, sp) | — | Rights path alert |
 | `labs.engagement_notice.withdrawn` | 13 | `labs.engagement_notice_withdrawn` (p1, C3, sp) (`35` R-045) | — | Rights path alert |
 | `labs.invoice.overdue` | 13 | `labs.invoice_overdue` (lab, `tenant_role:lab_finance`, category `lab_billing`) (`35` R-045) | — | Retry |
-| `staffing.placement.ending_notice_issued`, `…ending_notice_amended` | 14 | `staffing.ending_notice` / `staffing.ending_notice_amended` (S-26.6, rights-locked C2/C4, sp) | §4.2 snapshot path; facts `staffing.GetEndingNotice` | Rights path alert |
+| `staffing.placement.ending_notice_issued`, `.ending_notice_amended` | 14 | `staffing.ending_notice` / `staffing.ending_notice_amended` (S-26.6, rights-locked C2/C4, sp) | §4.2 snapshot path; facts `staffing.GetEndingNotice` | Rights path alert |
 | `staffing.placement.ending_notice_withdrawn` | 14 | `staffing.ending_notice_withdrawn` (p1, C2, sp) (`35` R-045) | Facts `staffing.GetEndingNotice` | Rights path alert |
 | `staffing.placement.ended` | 14 | `staffing.engagement_ended` (S-26.7, sp) | Facts `pay.GetStatement` (final) | Retry |
 | `staffing.panel_membership.expected_wait_slipped` | 14 | `staffing.panel_outlook_changed` (S-26.8, p3 nudge, sp); the slip threshold (D-41) lives in 14 and `comms.wait_slip_notify_days` is deleted (`35` R-054) | p3 nudge | Retry |
@@ -1428,6 +1429,7 @@ The Consumers column is informational and regenerated from consumers' subscriber
 | `ops.welfare_request.opened` | 25 | `staff.welfare_request_opened` (`p1_rights`, `staff_role:welfare_lead`, ignores quiet hours, lock-screen private; resolved by `ops.welfare_request.acknowledged`) (round 2; C14) | Facts `ops.GetWelfareOverview` | P1 alert on dead letter |
 | `ops.protective_lock.reviewed`, `ops.protective_lock.released` | 25 | `ops.protective_lock_update` (p0, cp; round 2) | Lock-screen private | P1 alert on dead letter |
 | `ops.case.restriction_proposed`, `ops.signal.recorded` (`critical`), `ops.commitment.claimability_changed`, `ops.protected.stepped_away`, `ops.protected.cap_reached` (v1) | 25 | `staff.restriction_approval_needed` (`staff_role:ts_lead`); `staff.critical_signal` (`staff_role:ts_lead`); `staff.claimability_changed` (commitment owner); `ops.protected_status` (sp, in-app) (round 2) | — | Retry |
+| `pay.payout_method.ready`, `standing.appeal.deadline_extended`, `record.description.approved` / `.declined` / `.lapsed` | 17, 18, 19 | Resolve only: `pay.payout_failed` and `pay.payout_method_needs_attention` (on `pay.payout_method.ready`); `standing.appeal_extension_requested` (on `standing.appeal.deadline_extended`); `record.description_approval_needed` (on the three description events). These are `resolve_on_events` of the types above, listed as their own row in integration round 3 so the generated subscriber covers them | — | Retry |
 | Every event in §5.3.1's "Source event" column | various | `comms.webhook_fanout` (not a notification): §4.6 | — | Retry |
 
 ## 6. Permissions and RLS policies

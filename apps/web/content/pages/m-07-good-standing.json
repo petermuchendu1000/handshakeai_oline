@@ -1,0 +1,271 @@
+{
+  "pageId": "M-07",
+  "meta": {
+    "title": "Good Standing",
+    "description": "Notice, reasons, review and full pay: the four terms we are writing into every engagement, how they will work, and what they do not mean."
+  },
+  "hero": {
+    "eyebrow": "Good Standing",
+    "title": {
+      "gate": ["C2", "C4", "C5"],
+      "key": "M-07.hero.title",
+      "live": "Good standing means something here. It's written down, and it's yours.",
+      "prelive": "Good Standing: how it will work"
+    },
+    "status": {
+      "gate": ["C2", "C4", "C5"],
+      "key": "M-07.hero.status",
+      "live": "In force. Changes are announced in advance, with a changelog.",
+      "prelive": "Not yet in force · Policy draft · No launch date yet"
+    },
+    "lede": ["Four terms will apply to every engagement, from its first day to its last. This page sets them out as they are planned. None is in force until it is marked so here."],
+    "primary": { "href": "/briefs", "label": "Join a panel" },
+    "secondary": { "href": "/#open-ledger", "label": "What we will publish" }
+  },
+  "sections": [
+    {
+      "id": "notice",
+      "eyebrow": "Term 1",
+      "title": "Notice",
+      "layout": "text",
+      "blocks": [
+        {
+          "p": {
+            "gate": ["C2"],
+            "key": "M-07.terms.notice",
+            "live": "No engagement ends without notice, or wind-down pay equal to the expected hours in the notice period.",
+            "prelive": "Planned: no engagement will end without notice, or wind-down pay equal to the expected hours in the notice period. The notice period will be stated on every brief before you apply, and any brief with a shorter period will say so and why."
+          }
+        },
+        { "dl": [
+          { "term": "What you'll see", "def": "An engagement ending notice with the end date, the notice period, any wind-down pay, the reason category and a named contact." },
+          { "term": "What we will publish", "def": "Notice-period compliance, in the Open Ledger." }
+        ] }
+      ]
+    },
+    {
+      "id": "reasons",
+      "eyebrow": "Term 2",
+      "title": "Reasons",
+      "layout": "text",
+      "blocks": [
+        {
+          "p": {
+            "gate": ["C4"],
+            "key": "M-07.terms.reasons",
+            "live": "Any restriction or removal comes in writing with the specific reason and the evidence behind it.",
+            "prelive": "Planned: any restriction or removal will come in writing, with the specific reason and the evidence behind it. A general word such as \"standards\" will never be the whole reason."
+          }
+        },
+        { "dl": [
+          { "term": "What you'll see", "def": "An account review notice listing the reason, the evidence, who decided and at what level, and how to ask for a review." },
+          { "term": "What we will publish", "def": "Account restrictions, as a count and a rate." }
+        ] }
+      ]
+    },
+    {
+      "id": "review",
+      "eyebrow": "Term 3",
+      "title": "Review",
+      "layout": "text",
+      "blocks": [
+        {
+          "p": {
+            "gate": ["C4", "C10"],
+            "key": "M-07.terms.review",
+            "live": "You can ask for a review. A qualified person who was not involved in the decision decides it within a published number of business days.",
+            "prelive": "Planned: you will be able to ask for a review, and a qualified person who was not involved in the decision will decide it within a number of business days we will publish before this term takes effect."
+          }
+        },
+        { "dl": [
+          { "term": "What you'll see", "def": "Your request, its status, and the outcome with its reasons." },
+          { "term": "What we will publish", "def": "Reviews requested, the share decided on time, and the share that changed the outcome." }
+        ] }
+      ]
+    },
+    {
+      "id": "paid-in-full",
+      "eyebrow": "Term 4",
+      "title": "Paid in full",
+      "layout": "text",
+      "blocks": [
+        {
+          "p": {
+            "gate": ["C5"],
+            "key": "M-07.terms.paid",
+            "live": "Accepted work is never clawed back. We never close an account while we owe you money. Disputed pay is held aside and released if the review succeeds. The one exception is proven fraud, and that finding is made by a person, with the reasons and evidence given to you and a review available.",
+            "prelive": "Planned: accepted work will not be clawed back, and no account will be closed while pay is owed. Disputed pay will be held aside and released if the review succeeds. The one exception will be proven fraud, and that finding will be made by a person, with the reasons and evidence given to you and a review available."
+          }
+        },
+        { "dl": [
+          { "term": "What you'll see", "def": "Your final pay statement, with any held amount shown as its own line and its reason." },
+          { "term": "What we will publish", "def": "The share of pay runs paid on the published date, and accounts closed with pay outstanding." }
+        ] }
+      ]
+    },
+    {
+      "id": "worked-example",
+      "eyebrow": "A worked example",
+      "title": "An engagement that ends early",
+      "lede": "Fictional, for illustration. No engagement has run yet.",
+      "layout": "steps",
+      "tone": "sunk",
+      "steps": [
+        {
+          "id": "example-notice",
+          "title": "The ending notice is sent",
+          "body": [
+            {
+              "gate": ["C2", "C4"],
+              "key": "M-07.example.notice",
+              "live": "The client's project ends sooner than planned. You receive an ending notice with the end date, the notice period, the reason category and a named contact.",
+              "prelive": "Planned: if a client's project ends sooner than planned, you will receive an ending notice with the end date, the notice period, the reason category and a named contact."
+            }
+          ]
+        },
+        {
+          "id": "example-period",
+          "title": "The notice period runs",
+          "body": [
+            {
+              "gate": ["C2"],
+              "key": "M-07.example.period",
+              "live": "Briefs continue during the notice period. If there are none, wind-down pay accrues for the expected hours.",
+              "prelive": "Planned: briefs continue during the notice period; if there are none, wind-down pay accrues for the expected hours."
+            }
+          ]
+        },
+        {
+          "id": "example-end",
+          "title": "The engagement ends",
+          "body": [
+            {
+              "gate": ["C5"],
+              "key": "M-07.example.final",
+              "live": "Your final statement shows wind-down pay as its own line, paid on the published schedule.",
+              "prelive": "Planned: your final statement will show wind-down pay as its own line, paid on the published schedule."
+            }
+          ]
+        },
+        {
+          "id": "example-record",
+          "title": "Your record is updated",
+          "body": [
+            {
+              "gate": ["C11"],
+              "key": "M-07.example.record",
+              "live": "The engagement is added to your Practice Record.",
+              "prelive": "Planned: the engagement will be added to your Practice Record once that feature launches."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "what-it-is-not",
+      "eyebrow": "Candour",
+      "title": "What Good Standing doesn't mean",
+      "layout": "text",
+      "blocks": [
+        {
+          "list": [
+            "Engagements end, and work isn't guaranteed. Good Standing is about how they end, not whether they do.",
+            "We can't promise briefs every week. We'd rather tell you there's less work than pretend there's more.",
+            "Good Standing is a set of engagement terms in a contractor agreement. It is not employment, and the terms will be worded with counsel before they take effect."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "numbers",
+      "eyebrow": "The numbers",
+      "title": "What we will publish about these terms",
+      "lede": {
+        "gate": ["C6"],
+        "key": "M-07.numbers.lede",
+        "live": "Each figure with its definition and date.",
+        "prelive": "These figures will publish with the first Open Ledger. Its date is not set, and none of them exists yet."
+      },
+      "tone": "lab",
+      "layout": "text"
+    },
+    {
+      "id": "clauses",
+      "eyebrow": "The clauses",
+      "title": "Read the clauses",
+      "lede": "Each term maps to a clause in the draft practitioner agreement.",
+      "layout": "text",
+      "links": [
+        { "href": "/agreement#s7-ending", "label": "Notice and wind-down pay" },
+        { "href": "/agreement#s8-reviews", "label": "Reasons and review" },
+        { "href": "/agreement#s5-pay", "label": "Pay, holds and the fraud exception" }
+      ]
+    },
+    {
+      "id": "faq",
+      "eyebrow": "Questions",
+      "title": "Questions about Good Standing",
+      "layout": "faq",
+      "faq": [
+        {
+          "id": "no-reason",
+          "q": "Can you end my engagement with no reason?",
+          "a": [
+            {
+              "gate": ["C2", "C4"],
+              "key": "M-07.faq.no-reason",
+              "live": "An engagement can end because the client's work ends, and you get notice or wind-down pay. A restriction on your account always comes with the specific reason and evidence.",
+              "prelive": "Planned: an engagement may end because the client's work ends, and you will get notice or wind-down pay. A restriction on your account will always come with the specific reason and evidence."
+            }
+          ]
+        },
+        {
+          "id": "who-reviews-review",
+          "q": "Who reviews my review?",
+          "a": [
+            {
+              "gate": ["C4"],
+              "key": "M-07.faq.who",
+              "live": "A qualified person who was not involved in the original decision.",
+              "prelive": "Planned: a qualified person who was not involved in the original decision."
+            }
+          ]
+        },
+        {
+          "id": "record-kept",
+          "q": "Do I keep my Practice Record if my account is restricted?",
+          "a": [
+            {
+              "gate": ["C11"],
+              "key": "M-07.faq.record",
+              "live": "Yes. Your record is yours.",
+              "prelive": "That is the plan: your record will stay yours."
+            }
+          ]
+        },
+        {
+          "id": "fraud",
+          "q": "What counts as fraud, and who decides?",
+          "a": ["The definition will be written into the agreement with counsel. Whatever it is, a person will make the finding, with the reasons and evidence given to you and a review available."]
+        },
+        {
+          "id": "every-client",
+          "q": "Does this apply to every client?",
+          "a": [
+            {
+              "gate": ["C2", "C4", "C5"],
+              "key": "M-07.faq.every-client",
+              "live": "Yes. Any term weaker than the standard is shown on the brief before you apply, with its reason.",
+              "prelive": "Planned: yes. Any term weaker than the standard will be shown on the brief before you apply, with its reason."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "closing": {
+    "title": "Professional terms, from the first day",
+    "primary": { "href": "/briefs", "label": "Join a panel" },
+    "secondary": { "href": "/agreement", "label": "Read the draft agreement" }
+  }
+}

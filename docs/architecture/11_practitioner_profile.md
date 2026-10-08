@@ -1202,7 +1202,7 @@ Error codes use the prefix `PROFILE.`. All commands validate input with zod and 
 | `profile.availability.changed` | 1 | Availability or minimum rate changed | `practitioner_id`, `hours_band`, `min_rate_changed` bool | 14 (matching), (20) `profile.rv_availability` |
 | `profile.looking_for_work.paused` / `.resumed` | 1 | Snooze set or cleared | `practitioner_id`, `until` | 14 |
 | `profile.handle.claimed` | 1 | Handle set | `practitioner_id`, `handle` | 19 |
-| `profile.taxonomy_version.published` | 1 | Taxonomy published | `version_no`, `added`, `retired` counts | (20) reporting views |
+| `profile.taxonomy_version.published` | 1 | Taxonomy published | `version_no`, `added`, `retired` counts | (20) reporting views; audit/analytics only, no subscriber |
 | `profile.registry_coverage.changed` | 1 | Coverage changed | `credential_type_id`, `jurisdiction_code` | audit/analytics only |
 
 Struck per R-032 (no handler in the consumer): 22 from `profile.practitioner.created`; 14 and 19 from `profile.practitioner.closed` (both erase on `iam.account_deletion.completed`); 14 from the background-check events (restored in integration round 2: 14's `onBackgroundCheckChanged` drives the E-20 `client_checks` step, v1); 13, 14 and 23 from `profile.taxonomy_version.published` and 23 from `profile.registry_coverage.changed` (they read `GetTaxonomy` and `GetRegistryCoverage` at render time).

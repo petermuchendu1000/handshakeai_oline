@@ -1,0 +1,66 @@
+{
+  "pageId": "M-13",
+  "meta": {
+    "title": "Can I work from…?",
+    "description": "Check whether you could take briefs from where you live. The list of eligible countries will be published before applications open."
+  },
+  "hero": {
+    "eyebrow": "Eligibility",
+    "title": "Can I work from…?",
+    "lede": ["Tell us where you live and we will answer once the list of countries where we can engage practitioners is published. Applications are not open in any country yet."]
+  },
+  "sections": [
+    {
+      "id": "checker",
+      "eyebrow": "Check your country",
+      "title": "Where we will be able to engage practitioners",
+      "lede": "The country list depends on where we can pay people lawfully and reliably. It is being prepared and is not published yet.",
+      "layout": "text"
+    },
+    {
+      "id": "policy",
+      "eyebrow": "Policy notes",
+      "title": "How eligibility will work",
+      "layout": "text",
+      "blocks": [
+        {
+          "dl": [
+            { "term": "Location", "def": "Checked against the country on your government ID and your tax residence." },
+            { "term": "Moving country", "def": "Tell us before you move. Some briefs are limited to particular countries, and a move can change which briefs you can take." },
+            { "term": "VPNs", "def": "Please don't use one to appear somewhere else. Eligibility follows where you live, not your connection." },
+            { "term": "Pay by country", "def": { "gate": ["C17"], "key": "M-13.policy.pay", "live": "Rates follow the published pay-setting method.", "prelive": "Planned: rates will follow a published pay-setting method, which is still being decided." } }
+          ]
+        }
+      ],
+      "links": [{ "href": "/pay#method", "label": "How a rate will be set" }]
+    },
+    {
+      "id": "faq",
+      "eyebrow": "Questions",
+      "title": "Questions about eligibility",
+      "layout": "faq",
+      "faq": [
+        { "id": "why-not-yet", "q": "Why is there no list yet?", "a": ["We have not opened applications anywhere. The list will be published with the reason for each country that is not yet possible, so it is never a silent dead end."] },
+        { "id": "work-authorisation", "q": "Do I need work authorisation?", "a": ["Some briefs will require it, and each brief will say so. You will contract as an independent professional; check that your status where you live allows that."] },
+        { "id": "sanctions", "q": "Are any countries excluded outright?", "a": ["Countries under sanctions that prevent us from paying people there will be listed as not possible, with the legal basis."] },
+        { "id": "notify", "q": "Can I be told when my country opens?", "a": ["Yes. Join the list for your field and include your country."] }
+      ]
+    }
+  ],
+  "closing": {
+    "title": "Get notified when briefs open where you live",
+    "primary": { "href": "/briefs#notify", "label": "Get notified" },
+    "secondary": { "href": "/pay", "label": "How pay will work" }
+  },
+  "strings": {
+    "form.title": "Check your country",
+    "form.country": "Your country",
+    "form.countryHint": "Start typing your country's name.",
+    "form.authorisation": "Do you hold work authorisation where you live?",
+    "form.authorisationHint": "Some briefs require it. Optional.",
+    "form.yes": "Yes",
+    "form.no": "No",
+    "form.unsure": "Not sure",
+    "form.submit": "Check"
+  }
+}

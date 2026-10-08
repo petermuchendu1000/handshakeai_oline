@@ -136,3 +136,81 @@ Adopted as canonical (no `35` row): consumer and job `platform.mirror_deletion_r
 Registry checks: `31` §9.2 now lists `platform.mirror_deletion_receipt`, `platform.rollup_noop_job_runs`, `platform.issue_backup_urls` and `ledger.resign_artifacts`, and §9.3 names the two workflows as adopted; `34` §3 data map gains `iam.conflict_declarations` (its table count of 414 is the round-1 figure, now 415); the other tables named above were already in `34` §3. Commands and queries appear in `03` §3 through the regenerated lines.
 
 Still open after round 2: none of the tasks above. The v1 notification types depend on their pages shipping; `90` Q-90-3 (warning mode for `comms.catalogue_complete` before M9) still applies.
+
+## Integration round 3 (module-graph check)
+
+*8 Oct 2026.* `pnpm --filter @pantheons/arch check` (`33` §2.5) on the generated manifests found 70 errors and 25 warnings. Each was fixed in the documents (or, where the reader was wrong, in `tooling/arch`), and `pnpm --filter @pantheons/arch generate` rewrote `packages/contracts/src/*` and `modules/*/src/manifest.ts`. As in round 2, `35` is not edited; its rows stay the round-1 record. Rule changes to `00` and `03` are ADR-0033.
+
+### Check 2: published events with no subscriber (20)
+
+| Event(s) | Resolution | Files touched |
+|---|---|---|
+| `record.description.approved` / `.declined` / `.lapsed`, `standing.appeal.deadline_extended` | Real subscriber: they are `resolve_on_events` of `record.description_approval_needed` and `standing.appeal_extension_requested`, which 22 §5.4 named only in prose. New "Resolve only" row in 22 §5.4 (with `pay.payout_method.ready`, see check 8) | `22` §5.4 |
+| `record.entry.created`, `record.share_link.created`, `.revoked`, `record.public_handle.changed`, `standing.decision.recorded`, `standing.chain.anchored`, `pay.pay_line.superseded`, `pay.pay_run.settled`, `staffing.matching_policy.published`, `staffing.panel.expected_wait_published`, `staffing.panel.forecast_computed`, `staffing.waitlist.confirmed`, `profile.taxonomy_version.published`, `quality.method.published`, `comms.message.delivered`, `platform.sla_clock.breach_explained` | Audit/analytics only (`00` §16.1): no module document has a handler; 20 reads them through views (R-033). `31` §3 writes `(20), a/a only`; producers' columns say "audit/analytics only, no subscriber" where they did not already. `pay.pay_run.settled`: 17's column named 26 (S-12, R-025) but 26 §5.4, normative under R-032, handles only `.approved`, `.sent` and `.late`, so 26 is struck. `record.public_handle.changed`: the command revalidates the cache itself (no self-subscription) | `31` §2.1, §3; `11`, `14`, `17`, `18`, `19` §5.3 |
+
+### Check 3: commands called across modules that are not kernel commands (5)
+
+| Finding | Resolution | Files touched |
+|---|---|---|
+| `platform.StreamDecryptedFile` called by `vetting.RevealScreeningRecording` and `pay.RevealPayoutDetail` | Platform primitive, the encrypted-object twin of `IssueSignedUrl` (R-078): added to the kernel list | `00` §2, `03` §2.6, `26` §5.1 (marked kernel), ADR-0033 |
+| `RemoveDocument` marked kernel in 26 but not in `03` | Added to the kernel list next to `IndexDocument` | `00` §2, `03` §2.6, ADR-0033 |
+| `record.RotateSigningKey`, `record.MarkSigningKeyCompromised` calling 26; `content.RecordCookieConsent` calling `platform.RecordAnalyticsConsent` | Reader bug: these rows are struck through (removed by R-079 and R-127) and are history. `tooling/arch` now ignores `~~…~~` operation names, so the removed commands also leave `packages/contracts/src/{record,content}/commands.ts`. `RotateSigningKey`, `MarkSigningKeyCompromised` and `RecordAnalyticsConsent` stay ordinary 26 commands (called by staff and by S-17, not by modules) | `tooling/arch/src/generate/module-doc.ts` |
+
+**Still needed outside this round's paths:** `packages/kernel/src/kernel-commands.ts` must add `'StreamDecryptedFile'` and `'RemoveDocument'` to `KERNEL_COMMANDS.platform` (and `packages/kernel/test/misc.test.ts` expects 24 names instead of 22). Until then the check reports the two `StreamDecryptedFile` calls.
+
+### Check 5: consequential commands without a seeded reason-code family (38)
+
+Families come only from 18's seed (R-112); none was added.
+
+| Command(s) | Family now named | Files touched |
+|---|---|---|
+| `iam.OffboardStaffMember`, `ApproveStaffAccessSecond`, `InvokeBreakGlass`, `ConfirmAccessReviewItem`, `RevokeAccessReviewItem` | `ACCESS/revoke`, `/grant`, `/break_glass`, `/confirm`, `/revoke` | `10` §5.1 |
+| `vetting.ApproveVettingDecision` | `APP/<outcome>` (as `DecideApplication`) | `12` §5.1 |
+| `vetting.ApplyAppealOutcome`, `vetting.ReviseQualificationResult` | Not consequential on their own: they carry 18's appeal Decision Record or the source challenge/appeal Decision Record (`12` §4.7 steps 1 and 2); the rows now say "no DR of its own" | `12` §5.1 |
+| `labs.ReturnScopeForChanges` | `CLOCK/pause` (the `SLA-SOW-DRAFT` pause DR) | `13` §5.1 |
+| `labs.WithdrawEngagementNotice` | `ENG-TERMS/withdraw_notice` (notices are `ENG-TERMS/notice`) | `13` §5.1 |
+| `staffing.ApproveEndingNotices`, `RejectEndingNotices` (one row) | `ENG-END/approve_batch` (seeded action) | `14` §5.1 |
+| `pay.ApproveHold`, `RejectHold`, `ReleaseHold` | `PAY-HOLD` | `17` §5.1 |
+| `pay.RequestDisputeInformation` | `CLOCK` (the `SLA-DISPUTE` pause DR) | `17` §5.1 |
+| `pay.DecidePayDispute` (named `PAY-DISPUTE`, not seeded) | `PAY-ADJ` (its codes include `dispute_outcome`) [decided in round 3] | `17` §5.1 |
+| `pay.ClassifyLateIncident` (named `PAY-LATE`, not seeded) | `PAY-RUN/late_classify` (lateness is measured against the pay run's published date, `SLA-PAY-RUN`) [decided in round 3] | `17` §5.1 |
+| `pay.ResolveRunException` | `PAY-RUN` | `17` §5.1 |
+| `pay.SubmitTaxForm` | `SIGN` (the typed signature) | `17` §5.1 |
+| `pay.SetPayRail` | `TERMS-CHANGE` (a practitioner-facing change with `C5.rail_change_notice_days` notice, legal approver) [decided in round 3] | `17` §5.1 |
+| `pay.ResolveReconciliationException`, `CloseAccountingPeriod`, `RestoreForfeitedLines` | `PAY-ADJ` (journal corrections already use `PAY-ADJ/journal_correction`; restorations use code `remedy_compensation`; period close `PAY-ADJ/period_close`) [period close decided in round 3] | `17` §5.1 |
+| `record.WithdrawNamedCredit` | `RECORD/withdraw_named_credit` | `19` §5.1 |
+| `record.ApplyRecordSharingPause`, `LiftRecordSharingPause` | Not consequential (the row said "no DR"; the reader caught the second "DR" in "18's review DR covers it", reworded) | `19` §5.1 |
+| `ledger.PublishMetric` | `LEDGER/publish_metric` (was `publish-metric`, which the kernel's action pattern `^FAMILY/[a-z][a-z0-9_]*$` rejects; three places) | `20` §3.1, §5.1 |
+| `content.WithdrawLegalDocumentVersion` | `TERMS-CHANGE/withdraw` (publish is `TERMS-CHANGE/publish`) | `23` §5.1 |
+| `ops.ReopenSignal` | `TS-SIGNAL` (dismissals are `TS-SIGNAL`) | `25` §5.1 |
+| `ops.DecideModerationReport` (v2) | `MODERATE/<action>` (was `MODERATE/*`, unreadable) | `25` §5.1 |
+| `platform.SetScheduleEnabled`, `SetConfigParameter`, `ProposeChange`, `ApproveChange`, `RejectChange`, `WithdrawChange` | `CONFIG` (R-112: `CONFIG` absorbs `PLATFORM-CONFIG`; every `PLATFORM-CONFIG` in 26 renamed) | `26` §3.12, §4.8, §5.1 |
+| `platform.MarkSigningKeyCompromised` | `ACCESS` (as `RotateSigningKey` in §3.14) | `26` §5.1 |
+
+### Check 6: page IDs missing from the blueprint index (6 findings, 4 IDs)
+
+E-57 Annual tax documents (v1), L-27 Lab notification settings (v1), A-31 Support desk (MVP) and A-32 Privacy desk (MVP), names and routes from R-158 / D-85, added to `design_research/blueprint/00_README.md` §5 as provisional rows with no spec file; the §4 totals (189) are unchanged until D-66 confirms them. The generated `packages/tooling/eslint-plugin-pantheons/src/page-ids.generated.js` follows.
+
+### Check 7: forbidden subscription (1)
+
+`record` subscribing to `pay.rate_method.published` is REC-3's own ladder exception (`GetPublicPaySheet`, P4): the handler checks ladder coverage and revalidates E-38 and M-08 and writes no pay into facts, and 17, `31` §3 and R-032 keep the handler. REC-3 now states the exception, and the check allows exactly this one pay event for 19.
+
+### Check 8: documentation drift (25 warnings)
+
+| Finding | Resolution | Files touched |
+|---|---|---|
+| `profile.background_check.*` (5): 31 lists 12, 12's §5.4 wrote `profile.background_check.*`, which no reader expands | Event names spelled out | `12` §5.4 |
+| `profile.credential.withdrawn`: 19 handles it (`onCredentialChanged`), 31 did not list 19 | 19 added | `31` §3; `03` §3.11 Consumes |
+| `labs.standard_release.effective`: 22's handler was only prose in the `.published` row | Own row in 22 §5.4 (`lab.standards_change`, S-30.5) | `22` §5.4 |
+| `staffing.placement.ending_notice_amended`: 22 wrote `…ending_notice_amended` | Shorthand `.ending_notice_amended` | `22` §5.4 |
+| `pay.payout_method.ready`, `standing.appeal.deadline_extended`, `record.description.*` (5): resolving events named only in prose | "Resolve only" row (check 2) | `22` §5.4 |
+| Ordering key not in payload: `vetting.qualification_result.issued`, `work.work_session.closed` | 31 used `result_id` / `session_id`; the producer's `qualification_result_id` / `work_session_id` wins (`31` §2.1) | `31` §3 |
+| `labs.sow.changes_requested`, `staffing.placement.ending_notice_amended`, `.ending_notice_withdrawn`, `ops.case.fraud_finding_reversed`, `ops.commitment.parameter_changed` | The aggregate's ID added to the payload (`sow_id`, `placement_id`, `case_id`, `commitment_code`), as their sibling events already carry | `13`, `14`, `25` §5.3; `31` §3 |
+| `work.brief.resubmitted` | "as above" replaced by the field list of `work.brief.submitted` | `15` §5.3; `31` §3 |
+| `work.item.withdrawn` | One event per item (`item_id`), so the `item` aggregate orders it; it has no subscriber | `15` §5.1, §5.3; `31` §3 |
+| `content.contribution.accepted` | 31's payload replaced by the producer's (`document_id`, `contribution_kind`, `consent_id`); ordering key `document_id` (23 has no contribution table) | `31` §3 |
+| `platform.signing_key.rotated` / `.compromised` | Reader bug: the natural key inside `app.uuid_v5(…)` was stripped with the parentheses; fixed (`orderingKeyOf`) | `tooling/arch/src/generate/registry.ts` |
+
+### Test ID
+
+`ids.prefixes_unique` → `platform.ids_prefixes_unique` (the `33` §7.2 form) in `00` §3.2 and §3.3 and in `packages/kernel/test/ids.test.ts`; `35` R-018 keeps the old spelling as the round-1 record (ADR-0033).

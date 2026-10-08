@@ -149,7 +149,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": "PLATFORM-CONFIG",
+      "reasonFamily": "CONFIG",
       "calls": [],
       "pages": [
         "A-29"
@@ -327,7 +327,7 @@ export const manifest = defineManifest({
     },
     {
       "name": "platform.StreamDecryptedFile",
-      "kernel": false,
+      "kernel": true,
       "job": false,
       "consequential": false,
       "reasonFamily": null,
@@ -589,7 +589,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": "PLATFORM-CONFIG",
+      "reasonFamily": "CONFIG",
       "calls": [],
       "pages": [
         "A-29",
@@ -601,7 +601,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "CONFIG",
       "calls": [],
       "pages": [
         "A-29"
@@ -612,7 +612,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "CONFIG",
       "calls": [],
       "pages": [
         "A-29"
@@ -623,7 +623,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "CONFIG",
       "calls": [],
       "pages": [
         "A-29"
@@ -634,7 +634,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "CONFIG",
       "calls": [],
       "pages": [
         "A-29"
@@ -842,7 +842,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "ACCESS",
       "calls": [],
       "pages": []
     },
@@ -1169,7 +1169,7 @@ export const manifest = defineManifest({
     {
       "type": "platform.sla_clock.breach_explained",
       "version": 1,
-      "auditOnly": false
+      "auditOnly": true
     },
     {
       "type": "platform.sla_clock.breached",

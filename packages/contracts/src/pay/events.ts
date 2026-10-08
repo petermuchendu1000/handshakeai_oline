@@ -259,7 +259,7 @@ export const PayPayLineAccrued = defineEvent({
 
 /**
  * `pay.pay_line.superseded` v1. Ordering key: `pay_line_id`.
- * Payload source: producer §5.3. Consumers (31 §3, informational): (20).
+ * Payload source: producer §5.3. Consumers (31 §3, informational): (20), a/a only.
  */
 export const PayPayLineSuperseded = defineEvent({
   type: 'pay.pay_line.superseded',
@@ -271,7 +271,7 @@ export const PayPayLineSuperseded = defineEvent({
     delta: z.unknown(),
   }).passthrough(),
   payloadSpecified: true,
-  auditOnly: false,
+  auditOnly: true,
   isUrgent: false,
 });
 
@@ -369,7 +369,7 @@ export const PayPayRunSent = defineEvent({
 
 /**
  * `pay.pay_run.settled` v1. Ordering key: `pay_run_id`.
- * Payload source: producer §5.3. Consumers (31 §3, informational): (20).
+ * Payload source: producer §5.3. Consumers (31 §3, informational): (20), a/a only.
  */
 export const PayPayRunSettled = defineEvent({
   type: 'pay.pay_run.settled',
@@ -379,7 +379,7 @@ export const PayPayRunSettled = defineEvent({
     pay_run_id: f.entityId,
   }).passthrough(),
   payloadSpecified: true,
-  auditOnly: false,
+  auditOnly: true,
   isUrgent: false,
 });
 

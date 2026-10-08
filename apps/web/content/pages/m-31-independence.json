@@ -1,0 +1,93 @@
+{
+  "pageId": "M-31",
+  "meta": {
+    "title": "Independence and ownership",
+    "description": "How we intend to prove neutrality by structure: ownership, governance, neutrality rules and what happens if any of it changes."
+  },
+  "hero": {
+    "eyebrow": "Independence",
+    "title": {
+      "gate": ["C16"],
+      "key": "M-31.hero.title",
+      "live": "Independent by ownership, not by promise.",
+      "prelive": "Independence you will be able to check"
+    },
+    "status": "Ownership facts: not yet published. The company is being incorporated; this page will carry its ownership facts, with their date, once they exist and are documented.",
+    "lede": ["We will not state ownership or governance facts until they are true and documented. This page shows what will be published and the rules we intend to hold ourselves to."],
+    "primary": { "href": "#diligence", "label": "Request the diligence pack" }
+  },
+  "sections": [
+    {
+      "id": "ownership",
+      "eyebrow": "Ownership",
+      "title": "What the ownership disclosure will contain",
+      "layout": "text",
+      "blocks": [
+        {
+          "list": [
+            "Ownership by category: founders, employees' option pool, and investors named by fund, in percentage bands, with voting and non-voting shares shown separately.",
+            { "gate": ["C16"], "key": "M-31.ownership.labs-row", "live": "An explicit row for AI labs and hyperscalers, at zero.", "prelive": "An explicit row for AI labs and hyperscalers, which we intend to keep at zero." },
+            "The date of the facts, and the financing round they follow."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "governance",
+      "eyebrow": "Governance",
+      "title": "Governance facts to be published",
+      "layout": "text",
+      "blocks": [
+        { "dl": [
+          { "term": "Board", "def": "Composition and seats." },
+          { "term": "Observers", "def": "Who holds observer rights, if anyone." },
+          { "term": "Information rights", "def": { "gate": ["C16"], "key": "M-31.governance.info", "live": "No investor can see client data.", "prelive": "Planned: no investor will be able to see client data." } },
+          { "term": "Protective provisions", "def": "Any that bear on neutrality." }
+        ] }
+      ]
+    },
+    {
+      "id": "rules",
+      "eyebrow": "Neutrality rules",
+      "title": "The rules we intend to hold ourselves to",
+      "layout": "text",
+      "blocks": [
+        {
+          "list": [
+            { "gate": ["C16"], "key": "M-31.rules.exclusive", "live": "No client owns the network exclusively.", "prelive": "Planned: no client will own the network exclusively." },
+            { "gate": ["C16"], "key": "M-31.rules.no-reuse", "live": "No data from one client is used for another. Built for you, kept for you, never resold.", "prelive": "Planned: no data from one client will be used for another, or resold." },
+            { "gate": ["C16"], "key": "M-31.rules.segregation", "live": "Client work is segregated by team and system.", "prelive": "Planned: client work will be segregated by team and system." },
+            "Staff conflict-of-interest rules, published with the governance facts.",
+            "If a lab seeks to invest, the decision goes to the board, and clients are told."
+          ],
+          "ordered": true
+        }
+      ],
+      "links": [{ "href": "/trust", "label": "How client data will be handled" }]
+    },
+    {
+      "id": "if-changes",
+      "eyebrow": "If this changes",
+      "title": "What clients will be told, and when",
+      "layout": "text",
+      "blocks": [
+        { "p": "Our intent is to tell clients before any change in ownership or board composition closes, where the law allows, and to give them the right to end their contract if it affects neutrality. The notice period and the termination right will be written into the client terms after legal review." }
+      ],
+      "links": [{ "href": "/legal/client-terms", "label": "Client terms (draft)" }]
+    },
+    {
+      "id": "diligence",
+      "eyebrow": "Diligence pack",
+      "title": "Request the diligence pack",
+      "lede": "The pack will contain the ownership summary, worker-classification opinions, practitioner IP warranties, the security report or a statement of its status, and the subprocessor list. Items that do not exist yet will be listed as not available, never omitted.",
+      "layout": "text"
+    }
+  ],
+  "strings": {
+    "form.email": "Work email",
+    "form.company": "Company",
+    "form.role": "Your role",
+    "form.nda": "I understand some documents will be shared only under an NDA.",
+    "form.submit": "Request the pack"
+  }
+}

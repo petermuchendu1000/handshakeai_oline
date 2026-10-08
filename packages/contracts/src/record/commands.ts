@@ -25,8 +25,6 @@ export const commandNames = [
   'record.RequestRecordPdf',
   'record.IssueVerifyCode',
   'record.RevokeVerifyCode',
-  'record.RotateSigningKey',
-  'record.MarkSigningKeyCompromised',
   'record.RequestReferenceLetter',
   'record.GenerateLetterDraft',
   'record.AssignLetterSigner',

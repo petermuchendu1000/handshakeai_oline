@@ -1,0 +1,92 @@
+{
+  "pageId": "M-24",
+  "meta": {
+    "title": "About",
+    "description": "Who we are, what we are building, who owns us and what we believe, stated only as far as it is true today."
+  },
+  "hero": {
+    "eyebrow": "About",
+    "title": "The expert network that treats human judgment as a profession's work",
+    "lede": [
+      {
+        "gate": ["C16"],
+        "key": "M-24.hero.independence",
+        "live": "Independent by ownership: no AI lab or hyperscaler holds equity.",
+        "prelive": "We will publish our ownership and governance facts once they are documented and checked. Until then we state none."
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "facts",
+      "eyebrow": "Facts",
+      "title": "Where things stand today",
+      "layout": "text",
+      "blocks": [
+        {
+          "dl": [
+            { "term": "Stage", "def": "Building. No panel is open, no engagement has run, and no one has been paid yet." },
+            { "term": "Company", "def": "Pantheons AI is being incorporated as a private company limited by shares in England and Wales, under English law." },
+            { "term": "Ownership", "def": { "gate": ["C16"], "key": "M-24.facts.ownership", "live": "Founder and investor owned. No AI lab or hyperscaler holds equity.", "prelive": "To be published with the company details once documented." } },
+            { "term": "Commitments in force", "def": "None yet. Every commitment on this site is marked as planned until it is in force." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "independence",
+      "eyebrow": "Independence",
+      "title": "Why ownership comes first",
+      "layout": "text",
+      "blocks": [
+        { "p": "AI labs need to know that the people checking their models are not owned by a competitor, and that their data is built only for them. We intend to publish our ownership structure, governance and neutrality rules in enough detail for a diligence team to check them." },
+        {
+          "p": {
+            "gate": ["C16"],
+            "key": "M-24.independence.rules",
+            "live": "No lab or hyperscaler has equity control, and no client has exclusive ownership of the network.",
+            "prelive": "Planned: no lab or hyperscaler will have equity control, and no client will have exclusive ownership of the network."
+          }
+        }
+      ],
+      "links": [{ "href": "/labs/independence", "label": "Independence detail for labs" }]
+    },
+    {
+      "id": "beliefs",
+      "eyebrow": "What we believe",
+      "title": "Four beliefs, each with the page that will prove it",
+      "layout": "cards",
+      "cards": [
+        { "title": "Verification is the bottleneck", "body": ["Answers are abundant. Trustworthy verdicts are scarce, and qualified people supply them where no machine check exists."], "link": { "href": "/labs/quality", "label": "The Referee Standard" } },
+        { "title": "Judge us by how the work ends", "body": ["A fair exit is a design choice. Notice, reasons, review and full pay are how we intend to be judged."], "link": { "href": "/good-standing", "label": "Good Standing" } },
+        { "title": "Respect that compounds", "body": ["Practitioners should be reviewed by peers who know their field, and keep a record of their work."], "link": { "href": "/practitioners", "label": "For practitioners" } },
+        { "title": "Numbers anyone can check", "body": ["We'll tell you what we don't know, including how long this work will last."], "link": { "href": "/#open-ledger", "label": "What the Open Ledger will contain" } }
+      ]
+    },
+    {
+      "id": "honesty",
+      "eyebrow": "Candour",
+      "title": "What we won't claim",
+      "layout": "text",
+      "blocks": [
+        { "p": "We won't tell you this work replaces lost jobs. At scale, it doesn't. We are ambitious about AI and exact about evidence, and this site will only state as fact what is true." }
+      ]
+    },
+    {
+      "id": "careers",
+      "eyebrow": "Careers",
+      "title": "Looking for paid expert work?",
+      "lede": "That isn't a staff role. Practitioners contract through panels, brief by brief.",
+      "layout": "text",
+      "links": [{ "href": "/briefs", "label": "Open briefs" }]
+    }
+  ],
+  "closing": {
+    "title": "Start from the side you are on",
+    "primary": { "href": "/briefs", "label": "Join a panel" },
+    "secondary": { "href": "/labs/scope", "label": "Scope a project" }
+  },
+  "strings": {
+    "entity.title": "Company details"
+  }
+}

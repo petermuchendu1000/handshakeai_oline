@@ -1,0 +1,117 @@
+{
+  "pageId": "M-30",
+  "meta": {
+    "title": "For AI labs",
+    "description": "Expert judgment you can audit: independence, secure handling and measured agreement, stated only as far as each is true today."
+  },
+  "hero": {
+    "eyebrow": "For AI labs",
+    "title": "Answers are abundant. Trustworthy verdicts are scarce.",
+    "lede": [
+      "We are building a panel of credential-checked practitioners to evaluate models and author expert data, with agreement measured on every project.",
+      "We are pre-launch. Below, each claim says whether it is in place or planned, so your diligence team can read this page as written."
+    ],
+    "primary": { "href": "/labs/scope", "label": "Scope a project" },
+    "secondary": { "href": "/labs/independence#diligence", "label": "Request the diligence pack" }
+  },
+  "sections": [
+    {
+      "id": "gates",
+      "eyebrow": "The gates",
+      "title": "Independent, secure, measured",
+      "layout": "cards",
+      "cards": [
+        {
+          "eyebrow": "Independent",
+          "title": "Ownership",
+          "status": "Planned",
+          "body": [{ "gate": ["C16"], "key": "M-30.gates.independent", "live": "No lab or hyperscaler holds equity. No exclusivity.", "prelive": "Ownership and governance facts will be published once documented and checked. We state none until then." }],
+          "link": { "href": "/labs/independence", "label": "Independence and ownership" }
+        },
+        {
+          "eyebrow": "Secure",
+          "title": "Data handling",
+          "status": "SOC 2: not started",
+          "body": [{ "gate": ["C16"], "key": "M-30.gates.secure", "live": "Per-client data segregation, a security programme targeting SOC 2 Type II, and a published breach-notification window.", "prelive": "Planned: per-client data segregation and a published breach-notification window. SOC 2 has not started; we will say so until it has." }],
+          "link": { "href": "/trust", "label": "Trust centre" }
+        },
+        {
+          "eyebrow": "Measured",
+          "title": "Agreement and accuracy",
+          "status": "Planned",
+          "body": [{ "gate": ["C16"], "key": "M-30.gates.measured", "live": "Agreement between practitioners and reference-verdict accuracy, reported per project with the method.", "prelive": "Planned: agreement between practitioners and reference-verdict accuracy, reported per project with the method. No project has run yet." }],
+          "link": { "href": "/labs/quality", "label": "The Referee Standard" }
+        }
+      ]
+    },
+    {
+      "id": "bottleneck",
+      "eyebrow": "Why expert verification is the bottleneck",
+      "title": "Models checking models miss the same things",
+      "layout": "split",
+      "blocks": [
+        { "p": "More capable models make more correlated errors, so a model grader can share the blind spots of the model it grades." },
+        { "p": "Models learn to exploit the checks they are trained against, and hurried human checks can be gamed too." },
+        { "p": "The mechanism is evidenced; how fast it matters for any particular model is uncertain. Our answer is careful verdicts from qualified people, measured so you can audit them." }
+      ],
+      "cards": [
+        { "eyebrow": "Kim et al., 2025", "title": "Correlated errors", "body": ["Larger, more accurate models make more correlated errors, even across providers."] },
+        { "eyebrow": "METR, o3 evaluation report", "title": "Reward hacking", "body": ["A frontier model was observed exploiting flaws in the evaluations set for it."] },
+        { "eyebrow": "Wen et al., 2025", "title": "Hurried evaluators", "body": ["Training against time-pressed human evaluators taught models to persuade them of wrong answers."] }
+      ]
+    },
+    {
+      "id": "services",
+      "eyebrow": "What we deliver",
+      "title": "Services",
+      "layout": "cards",
+      "cards": [
+        { "title": "Evaluations and rubrics", "body": ["Expert-written evaluation items and the standards to grade them, with grading runs and reports."], "link": { "href": "/labs/evaluations", "label": "Evaluations and rubrics" } },
+        { "title": "Expert preference and SFT data", "body": ["Preference rankings with written reasons, and reference responses, from practitioners in the field."], "link": { "href": "/labs/expert-data", "label": "Expert preference and SFT data" } },
+        { "title": "Environments and verifiers", "status": "Later release", "body": ["Domain tasks and verifiers that hold up under optimisation. Not offered at launch."] }
+      ]
+    },
+    {
+      "id": "how",
+      "eyebrow": "How a project will run",
+      "title": "Scope, panel, judge and referee, deliver",
+      "layout": "steps",
+      "steps": [
+        { "id": "how-scope", "title": "Scope", "body": ["Your objective, the standards to apply, and the security tier."] },
+        { "id": "how-panel", "title": "Panel", "body": [{ "gate": ["C16"], "key": "M-30.how.panel", "live": "Fields and credentials, checked against primary records. Practitioners are pseudonymous to you by default.", "prelive": "Fields and credentials, planned to be checked against primary records. Practitioners will be pseudonymous to you by default." }] },
+        { "id": "how-judge", "title": "Judge and referee", "body": ["Practitioners author verdicts; Referees review them; disputed items are reworked or escalated; reference items check accuracy."] },
+        { "id": "how-deliver", "title": "Deliver", "body": [{ "gate": ["C16"], "key": "M-30.how.deliver", "live": "Batches with a datasheet: credential mix, standard version, agreement and reference accuracy.", "prelive": "Planned: batches with a datasheet giving the credential mix, standard version, agreement and reference accuracy." }] }
+      ]
+    },
+    {
+      "id": "fair-terms",
+      "eyebrow": "Why fair terms make better data",
+      "title": "Stable panels make stable data",
+      "layout": "text",
+      "blocks": [
+        { "p": { "gate": ["C2", "C4"], "key": "M-30.fair.body", "live": "Fair terms keep experienced practitioners on your project. Notice, reasons and review are written into every engagement.", "prelive": "We are writing notice, reasons and review into every engagement because experienced practitioners stay where they are treated fairly, and a stable panel gives more consistent verdicts. These terms are planned, not yet in force." } }
+      ],
+      "links": [{ "href": "/good-standing", "label": "Good Standing, as planned" }]
+    },
+    {
+      "id": "faq",
+      "eyebrow": "Questions",
+      "title": "What buyers ask first",
+      "layout": "faq",
+      "faq": [
+        { "id": "who-owns", "q": "Who owns you?", "a": [{ "gate": ["C16"], "key": "M-30.faq.owns", "live": "Founders and investors. No AI lab or hyperscaler holds equity.", "prelive": "We will publish ownership facts once the company is incorporated and the facts are documented. We state none before then." }], "governedBy": { "href": "/labs/independence", "label": "Independence" } },
+        { "id": "data", "q": "Where will our data live, and who can see it?", "a": [{ "gate": ["C16"], "key": "M-30.faq.data", "live": "Segregated per client, never resold, seen only by the staff and practitioners on your project.", "prelive": "Planned: segregated per client, never resold, and seen only by the staff and practitioners on your project. The trust centre states what is in place." }], "governedBy": { "href": "/trust", "label": "Trust centre" } },
+        { "id": "ai-use", "q": "How will you stop practitioners using AI?", "a": [{ "gate": ["C16"], "key": "M-30.faq.ai", "live": "Published authenticity controls based on process evidence and Referee review, with detectors as one weak signal.", "prelive": "Planned: published authenticity controls based on process evidence in the workspace and Referee review, with detectors only as one weak signal." }], "governedBy": { "href": "/labs/quality", "label": "The Referee Standard" } },
+        { "id": "audit", "q": "Can we audit agreement and accuracy ourselves?", "a": [{ "gate": ["C16"], "key": "M-30.faq.audit", "live": "Yes. Ask for our quality numbers. You'll get them in writing, with the items behind them.", "prelive": "That is the plan: per-project figures with the method and the items behind them." }] },
+        { "id": "own-standards", "q": "Can we bring our own standards and reference set?", "a": ["Yes. We expect most projects to start from the lab's own standards; we help audit them rather than replace them."] },
+        { "id": "ramp", "q": "How fast can you ramp a niche panel?", "a": ["We'd rather ramp slower than dilute the signal. We will give you an honest range at scoping, per field."] },
+        { "id": "price", "q": "What does it cost?", "a": ["Pricing is scoped per project. We will discuss it on the scoping call."] }
+      ]
+    }
+  ],
+  "closing": {
+    "title": "Tell us what you need verified.",
+    "primary": { "href": "/labs/scope", "label": "Scope a project" },
+    "secondary": { "href": "/trust", "label": "Read the trust centre first" }
+  }
+}

@@ -25,22 +25,22 @@ import {
 
 const UUID = '0192f1c4-7a3e-7c21-9b8e-2f6d0c1a9e55';
 
-describe('ids.prefixes_unique', () => {
-  test('ids.prefixes_unique: every typed-ID prefix is registered exactly once across the 17 owners', () => {
+describe('platform.ids_prefixes_unique', () => {
+  test('platform.ids_prefixes_unique: every typed-ID prefix is registered exactly once across the 17 owners', () => {
     const all = Object.values(PREFIX_REGISTRY).flatMap((entries) => Object.keys(entries));
     expect(new Set(all).size).toBe(all.length);
     expect(PREFIXES.size).toBe(all.length);
     expect(Object.keys(PREFIX_REGISTRY).sort()).toEqual([...SCHEMAS].sort());
   });
 
-  test('ids.prefixes_unique: prefixes are three lowercase letters, four only where declared (sowd, rail)', () => {
+  test('platform.ids_prefixes_unique: prefixes are three lowercase letters, four only where declared (sowd, rail)', () => {
     for (const prefix of PREFIXES.keys()) {
       expect(prefix).toMatch(/^[a-z]{3,4}$/);
       if (prefix.length === 4) expect(['sowd', 'rail']).toContain(prefix);
     }
   });
 
-  test('ids.prefixes_unique: human reference-code prefixes are unique', () => {
+  test('platform.ids_prefixes_unique: human reference-code prefixes are unique', () => {
     expect(new Set(REF_CODE_PREFIXES).size).toBe(REF_CODE_PREFIXES.length);
   });
 

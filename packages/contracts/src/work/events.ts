@@ -69,13 +69,27 @@ export const WorkBriefReserved = defineEvent({
 /**
  * `work.brief.resubmitted` v1. Ordering key: `brief_id`.
  * Payload source: producer §5.3. Consumers (31 §3, informational): 16, 22.
- * Unparsed payload notes: as above + rework_round.
  */
 export const WorkBriefResubmitted = defineEvent({
   type: 'work.brief.resubmitted',
   version: 1,
   orderingKey: 'brief_id',
   payload: z.object({
+    brief_id: f.entityId,
+    submission_id: f.entityId,
+    revision_no: f.nonNegativeInt,
+    item_id: f.entityId,
+    engagement_id: f.entityId,
+    brief_type_code: z.unknown(),
+    purpose: z.unknown(),
+    qualification_attempt_id: f.entityId.optional(),
+    calibration_round_id: f.entityId.optional(),
+    standard_version_id: f.entityId,
+    submitted_at: f.instant,
+    client_submitted_at: f.instant,
+    is_offline_queued: f.boolean,
+    is_late_offline: f.boolean,
+    rework_round: z.unknown(),
     supersedes_submission_id: f.entityId,
     rework_review_id: f.entityId,
   }).passthrough(),
@@ -214,7 +228,7 @@ export const WorkItemWithdrawn = defineEvent({
   version: 1,
   orderingKey: 'item_id',
   payload: z.object({
-    item_ids: f.entityIds,
+    item_id: f.entityId,
     engagement_id: f.entityId,
     reason_code: z.unknown(),
   }).passthrough(),
@@ -378,14 +392,14 @@ export const WorkTrainingCompleted = defineEvent({
 });
 
 /**
- * `work.work_session.closed` v1. Ordering key: `session_id`.
+ * `work.work_session.closed` v1. Ordering key: `work_session_id`.
  * Payload source: producer §5.3. Consumers (31 §3, informational): 13, 16, 17, (20), 25.
  * Unparsed payload notes: estimate range; rate snapshot {amount_minor, currency, unit}. Facts only; the practitioner is the envelope's `subject_practitioner_id`.
  */
 export const WorkWorkSessionClosed = defineEvent({
   type: 'work.work_session.closed',
   version: 1,
-  orderingKey: 'session_id',
+  orderingKey: 'work_session_id',
   payload: z.object({
     work_session_id: f.entityId,
     subject_type: z.unknown(),

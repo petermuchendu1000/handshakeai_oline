@@ -1,0 +1,117 @@
+{
+  "pageId": "M-16",
+  "meta": {
+    "title": "Questions practitioners ask us",
+    "description": "Answers about applying, paid qualification, briefs, reviews, pay, Good Standing, the Work log and your record, each linked to the page that governs it."
+  },
+  "hero": {
+    "eyebrow": "Help",
+    "title": "Questions practitioners ask us",
+    "lede": ["Every answer links to the policy page that governs it. Where an answer depends on a commitment that is not in force yet, it says so."]
+  },
+  "sections": [
+    {
+      "id": "applying",
+      "title": "Applying",
+      "layout": "faq",
+      "faq": [
+        { "id": "who-can-apply", "q": "Who can apply?", "a": ["Practising professionals in the field of a panel. Each panel will publish its actual bar, such as the credential required and how recent your practice must be, before it opens."], "governedBy": { "href": "/practitioners/fields/medicine", "label": "Field pages" } },
+        { "id": "students", "q": "Can advanced students apply?", "a": ["Some panels may admit advanced graduate students. Each brief will state its bar, and we will describe student panels plainly rather than call them practitioner panels."] },
+        { "id": "who-decides", "q": "Who decides my application?", "a": [{ "gate": ["C8"], "key": "M-16.applying.decides", "live": "A person. Software can help, but it doesn't get the final word, and you get a reason or a score band either way.", "prelive": "Planned: a person. Software may help, but a person will make or review every decision, and you will get a reason or a score band either way." }], "governedBy": { "href": "/how-it-works#decision", "label": "How it works: Decision" } },
+        { "id": "reapply", "q": "Can I reapply if I'm declined?", "a": ["Yes. The decision will tell you when you can apply again."], "governedBy": { "href": "/how-it-works#if-no", "label": "If the answer is no" } },
+        { "id": "country", "q": "Can I work from my country?", "a": ["The list of countries is not published yet. It will be, with a reason for each country we cannot cover yet."], "governedBy": { "href": "/eligibility", "label": "Eligibility" } }
+      ]
+    },
+    {
+      "id": "paid-time",
+      "title": "Paid qualification and time",
+      "layout": "faq",
+      "faq": [
+        { "id": "what-is-paid", "q": "Which steps will be paid?", "a": [{ "gate": ["C1"], "key": "M-16.paid.which", "live": "Every assessment, qualification, onboarding module and calibration round we require, at a stated rate.", "prelive": "Planned: every assessment, qualification, onboarding module and calibration round we require, at a stated rate." }], "governedBy": { "href": "/pay#whole-time", "label": "Pay sheet: Whole-Time Pay" } },
+        { "id": "overruns", "q": "What if a step takes longer than the estimate?", "a": [{ "gate": ["C1"], "key": "M-16.paid.overruns", "live": "If our time estimate runs long, our pay runs long with it, up to the published cap.", "prelive": "Planned: the actual time will be paid, up to a cap published next to every estimate." }], "governedBy": { "href": "/pay#whole-time", "label": "Pay sheet: Whole-Time Pay" } },
+        { "id": "estimates", "q": "How are time estimates set?", "a": ["Each required step will show an estimate as a range. We will compare estimates with actual time and publish how they compare."], "governedBy": { "href": "/work-log-policy", "label": "Work log policy" } }
+      ]
+    },
+    {
+      "id": "briefs",
+      "title": "Briefs and engagements",
+      "layout": "faq",
+      "faq": [
+        { "id": "hours", "q": "How many hours a week will briefs take?", "a": ["Each brief will state its expected hours a week and its length. You choose which briefs to apply for."], "governedBy": { "href": "/briefs", "label": "Open briefs" } },
+        { "id": "client-sector", "q": "Will I know who the client is?", "a": [{ "gate": ["C13"], "key": "M-16.briefs.client", "live": "You'll know what kind of client you're serving from day one, and the name as soon as we're allowed to say it.", "prelive": "Planned: you will know the client's sector from the start, and the name as soon as contracts allow." }] },
+        { "id": "nda", "q": "What does the NDA stop me saying?", "a": ["Client material and the content of briefs. The draft agreement is written so it does not stop you discussing your own pay, terms or treatment."], "governedBy": { "href": "/agreement#s9-confidentiality", "label": "Agreement: Confidentiality" } }
+      ]
+    },
+    {
+      "id": "reviews",
+      "title": "Reviews and Referees",
+      "layout": "faq",
+      "faq": [
+        { "id": "how-reviews-work", "q": "How will my work be reviewed?", "a": [{ "gate": ["C10"], "key": "M-16.reviews.how", "live": "A Referee qualified in your field reviews it against the standard, and shows the evidence and the clause applied.", "prelive": "Planned: a Referee qualified in your field will review it against the standard, and show the evidence and the clause applied." }], "governedBy": { "href": "/good-standing", "label": "Good Standing" } },
+        { "id": "challenge", "q": "Can I challenge a review?", "a": [{ "gate": ["C10"], "key": "M-16.reviews.challenge", "live": "Yes. Make your case in writing and a second qualified Referee reads it.", "prelive": "Planned: yes, in writing, and a second qualified Referee will read it." }] },
+        { "id": "levels", "q": "How do levels work?", "a": [{ "gate": ["C18"], "key": "M-16.reviews.levels", "live": "A published ladder with criteria and a pay step at every level. Levels are not withdrawn except through a fair review.", "prelive": "Planned: a published ladder with written criteria and a pay step at every level. The criteria and pay steps are not set yet." }], "governedBy": { "href": "/practitioners#levels", "label": "For practitioners: Levels" } }
+      ]
+    },
+    {
+      "id": "pay",
+      "title": "Pay",
+      "layout": "faq",
+      "faq": [
+        { "id": "schedule", "q": "When will I be paid?", "a": [{ "gate": ["C5"], "key": "M-16.pay.schedule", "live": "On the published schedule.", "prelive": "On a schedule we will publish before the first engagement. The cycle length and pay day are not set yet." }], "governedBy": { "href": "/pay#schedule", "label": "Pay sheet: Schedule" } },
+        { "id": "late", "q": "What if pay is late?", "a": [{ "gate": ["C5"], "key": "M-16.pay.late", "live": "We pay compensation for the delay, as its own line on your statement.", "prelive": "Planned: compensation for the delay, as its own line on your statement." }], "governedBy": { "href": "/pay#schedule", "label": "Pay sheet: Schedule" } },
+        { "id": "disputes", "q": "What if I disagree with a pay line?", "a": [{ "gate": ["C5"], "key": "M-16.pay.disputes", "live": "Query it. A person decides, and the disputed amount is held aside, not lost.", "prelive": "Planned: you will be able to query it; a person will decide, and the disputed amount will be held aside, not lost." }], "governedBy": { "href": "/pay#disputes", "label": "Pay sheet: Disputes" } },
+        { "id": "tax", "q": "Who handles tax?", "a": ["You do, as an independent professional. We will collect the tax forms your country requires and give you a statement for every pay run."] }
+      ]
+    },
+    {
+      "id": "standing",
+      "title": "Good Standing",
+      "layout": "faq",
+      "faq": [
+        { "id": "notice", "q": "Will I get notice before an engagement ends?", "a": [{ "gate": ["C2"], "key": "M-16.standing.notice", "live": "Yes: the notice period on the brief, or wind-down pay for it.", "prelive": "Planned: the notice period on the brief, or wind-down pay for it." }], "governedBy": { "href": "/good-standing#notice", "label": "Good Standing: Notice" } },
+        { "id": "account-review", "q": "What is an account review?", "a": [{ "gate": ["C4"], "key": "M-16.standing.review", "live": "A written notice with the specific reason and evidence, and a route to ask for a review by someone who was not involved.", "prelive": "Planned: a written notice with the specific reason and evidence, and a route to ask for a review by someone who was not involved." }], "governedBy": { "href": "/good-standing#reasons", "label": "Good Standing: Reasons" } },
+        { "id": "review-time", "q": "How long will a review take?", "a": ["The time limit will be published before Good Standing takes effect, and we will report how often we meet it."], "governedBy": { "href": "/good-standing#review", "label": "Good Standing: Review" } },
+        { "id": "pay-held", "q": "Can pay be withheld?", "a": [{ "gate": ["C5"], "key": "M-16.standing.held", "live": "Accepted work is never clawed back. Disputed pay is held aside and released if the review succeeds; proven fraud, found by a person, is the only exception.", "prelive": "Planned: accepted work will not be clawed back. Disputed pay will be held aside and released if the review succeeds; proven fraud, found by a person, will be the only exception." }], "governedBy": { "href": "/good-standing#paid-in-full", "label": "Good Standing: Paid in full" } }
+      ]
+    },
+    {
+      "id": "work-log",
+      "title": "Work log and privacy",
+      "layout": "faq",
+      "faq": [
+        { "id": "captured", "q": "What does the Work log record?", "a": ["Time a brief is open, submissions, autosaved drafts, and the start, pause and stop you control. Not your screen, camera, microphone or keystrokes."], "governedBy": { "href": "/work-log-policy#captured", "label": "Work log policy" } },
+        { "id": "screening-recordings", "q": "What happens to screening recordings?", "a": [{ "gate": ["C15"], "key": "M-16.worklog.recordings", "live": "They are used only for your application, never sold or used to train models, and deleted on the published schedule.", "prelive": "Planned: used only for your application, never sold or used to train models, and deleted on a schedule we will publish." }], "governedBy": { "href": "/legal/privacy/practitioners", "label": "Practitioner privacy notice" } },
+        { "id": "delete-data", "q": "Can I have my data deleted?", "a": ["Yes, subject to what the law requires us to keep, such as pay records. The privacy notice explains what is kept and for how long."], "governedBy": { "href": "/legal/privacy/practitioners", "label": "Practitioner privacy notice" } }
+      ]
+    },
+    {
+      "id": "no-briefs",
+      "title": "When there are no briefs",
+      "layout": "faq",
+      "faq": [
+        { "id": "admitted-no-briefs", "q": "What if there are no briefs when I'm admitted?", "a": [{ "gate": ["C7"], "key": "M-16.nobriefs.admitted", "live": "We only open a panel when we have work to fill it, and each panel publishes its expected wait as a forecast.", "prelive": "Planned: panels will open only when there is work to fill them, and each will publish its expected wait as a forecast." }] },
+        { "id": "how-much-work", "q": "How much work will there be?", "a": ["We can't promise briefs every week. We'd rather tell you there's less work than pretend there's more, and the Open Ledger will report how many practitioners were offered work."], "governedBy": { "href": "/#open-ledger", "label": "What the Open Ledger will contain" } }
+      ]
+    },
+    {
+      "id": "record",
+      "title": "Your record and leaving",
+      "layout": "faq",
+      "faq": [
+        { "id": "practice-record", "q": "What is the Practice Record?", "a": [{ "gate": ["C11"], "key": "M-16.record.what", "live": "A verified, portable record of your engagements, levels and review outcomes, written at the level of detail NDAs allow.", "prelive": "Planned: a verified, portable record of your engagements, levels and review outcomes, written at the level of detail NDAs allow. It launches after the core service." }], "governedBy": { "href": "/practitioners#record", "label": "For practitioners: the Practice Record" } },
+        { "id": "delete-account", "q": "Can I close my account?", "a": [{ "gate": ["C5"], "key": "M-16.record.close", "live": "Yes, at any time. We never close an account while we still owe you money; deletion waits until your final pay is sent.", "prelive": "Yes. Planned: an account will not be closed while we still owe you money; deletion will wait until your final pay is sent." }], "governedBy": { "href": "/legal/privacy/practitioners", "label": "Practitioner privacy notice" } }
+      ]
+    }
+  ],
+  "strings": {
+    "search.label": "Search the questions",
+    "search.submit": "Search",
+    "search.clear": "Clear search",
+    "search.results": "Answers matching “{q}”",
+    "search.zero": "No answers match “{q}”. Try “pay schedule” or “notice”, or ask a person.",
+    "toc.label": "Sections",
+    "unsure.title": "Still unsure?",
+    "unsure.body": "Email us and a person will answer. We will publish a response time once support is staffed and measured.",
+    "unsure.email": "support@pantheonsai.com"
+  }
+}

@@ -98,7 +98,7 @@ export const RecordDescriptionProposed = defineEvent({
 
 /**
  * `record.entry.created` v1. Ordering key: `lineage_id`.
- * Payload source: producer §5.3. Consumers (31 §3, informational): (20).
+ * Payload source: producer §5.3. Consumers (31 §3, informational): (20), a/a only.
  */
 export const RecordEntryCreated = defineEvent({
   type: 'record.entry.created',
@@ -113,7 +113,7 @@ export const RecordEntryCreated = defineEvent({
     field_id: f.entityId,
   }).passthrough(),
   payloadSpecified: true,
-  auditOnly: false,
+  auditOnly: true,
   isUrgent: false,
 });
 
@@ -367,7 +367,7 @@ export const RecordPromotionWithdrawn = defineEvent({
 
 /**
  * `record.public_handle.changed` v1. Ordering key: `practitioner_id`.
- * Payload source: producer §5.3. Consumers (31 §3, informational): (20).
+ * Payload source: producer §5.3. Consumers (31 §3, informational): (20), a/a only.
  */
 export const RecordPublicHandleChanged = defineEvent({
   type: 'record.public_handle.changed',
@@ -379,13 +379,13 @@ export const RecordPublicHandleChanged = defineEvent({
     is_indexable: f.boolean,
   }).passthrough(),
   payloadSpecified: true,
-  auditOnly: false,
+  auditOnly: true,
   isUrgent: false,
 });
 
 /**
  * `record.share_link.created` v1. Ordering key: `share_link_id`.
- * Payload source: producer §5.3. Consumers (31 §3, informational): (20).
+ * Payload source: producer §5.3. Consumers (31 §3, informational): (20), a/a only.
  */
 export const RecordShareLinkCreated = defineEvent({
   type: 'record.share_link.created',
@@ -399,13 +399,13 @@ export const RecordShareLinkCreated = defineEvent({
     max_views: z.unknown(),
   }).passthrough(),
   payloadSpecified: true,
-  auditOnly: false,
+  auditOnly: true,
   isUrgent: false,
 });
 
 /**
  * `record.share_link.revoked` v1. Ordering key: `share_link_id`.
- * Payload source: producer §5.3. Consumers (31 §3, informational): (20).
+ * Payload source: producer §5.3. Consumers (31 §3, informational): (20), a/a only.
  */
 export const RecordShareLinkRevoked = defineEvent({
   type: 'record.share_link.revoked',
@@ -416,7 +416,7 @@ export const RecordShareLinkRevoked = defineEvent({
     by: z.unknown(),
   }).passthrough(),
   payloadSpecified: true,
-  auditOnly: false,
+  auditOnly: true,
   isUrgent: false,
 });
 

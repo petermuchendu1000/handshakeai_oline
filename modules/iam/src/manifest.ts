@@ -394,7 +394,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "ACCESS",
       "calls": [],
       "pages": [
         "A-29"
@@ -438,7 +438,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "ACCESS",
       "calls": [],
       "pages": [
         "A-29"
@@ -471,7 +471,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "ACCESS",
       "calls": [
         "platform.StartClock"
       ],
@@ -495,7 +495,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "ACCESS",
       "calls": [],
       "pages": [
         "A-29"
@@ -506,7 +506,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "ACCESS",
       "calls": [],
       "pages": [
         "A-29"

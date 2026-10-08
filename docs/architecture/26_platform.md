@@ -1613,7 +1613,7 @@ stateDiagram-v2
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
 | — | pending | `ProposeChange` | Proposer holds the target's configure permission; no other pending proposal for the target | Audit `config_change` (`details.phase = proposed`) |
-| pending | approved | `ApproveChange` | Approver ≠ proposer, holds the configure permission, not excluded; target's current version = `base_version_no` | Applies the change in the same transaction (new parameter/flag version with `second_approver_user_id`, or schedule update); **DR** `PLATFORM-CONFIG/change` when the parameter `is_consequential` or the schedule is commitment-critical; audit |
+| pending | approved | `ApproveChange` | Approver ≠ proposer, holds the configure permission, not excluded; target's current version = `base_version_no` | Applies the change in the same transaction (new parameter/flag version with `second_approver_user_id`, or schedule update); **DR** `CONFIG/change` when the parameter `is_consequential` or the schedule is commitment-critical; audit |
 | pending | rejected / withdrawn / expired | `RejectChange` / `WithdrawChange` / `ExpireChangeProposals` | — | Audit |
 
 ### 3.13 schedules (enabled flag)
@@ -1962,7 +1962,7 @@ sequenceDiagram
       note over PLT,OB: one transaction
       PLT->>PLT: insert version with second approver
       opt is_consequential
-        PLT->>STD: RecordDecision PLATFORM-CONFIG change
+        PLT->>STD: RecordDecision CONFIG change
       end
       PLT->>PLT: RecordAudit config_change
       PLT->>OB: platform.config_parameter.changed
@@ -1971,7 +1971,7 @@ sequenceDiagram
 ```
 
 1. `SetConfigParameter` validates the value against `value_type` and `constraints`; a C-prefixed key is rejected (`PLATFORM.COMMITMENT_PARAMETER_IN_25`): commitment parameters change only in 25 with sign-off (A-27).
-2. Parameters with `requires_two_person` (rework caps, idle hold, retention lag, rate limits on money paths) and every `is_commitment_critical` schedule change go through `ProposeChange` → `ApproveChange` (§3.12). Consequential ones record a DR with reason family `PLATFORM-CONFIG`.
+2. Parameters with `requires_two_person` (rework caps, idle hold, retention lag, rate limits on money paths) and every `is_commitment_critical` schedule change go through `ProposeChange` → `ApproveChange` (§3.12). Consequential ones record a DR with reason family `CONFIG`.
 3. `effective_from` may be in the future; `getParameter(key, at)` returns the version with the greatest `effective_from ≤ at`, so a scheduled change appears on the right day and past decisions stay re-explainable.
 4. **Flags.** All flags live here; PostHog flags are never used (ADR-0029, `35` R-144). `SetFeatureFlag(key, rules, reason)` appends a version; evaluation is server-side only (`EvaluateFlags(actor, keys)`), deterministic per subject (`hash(flag_key, user_id or lab_org_id) mod 10000 < rollout_bps`), and returns booleans or variants to Server Components, never the rules. Kill switches on commitment-critical paths are two-person to turn **off** a protective behaviour, one-person to turn it **on** (fail safe).
 5. **Caching.** Both resolvers cache per request and per isolate for `platform.config_cache_seconds` (30). `platform.config_parameter.changed` and `platform.feature_flag.changed` write a version stamp to KV that isolates compare on each request, so a kill switch propagates within seconds, not 30 s.
@@ -2129,7 +2129,7 @@ Realtime is the only browser channel to Supabase besides Storage signed URLs and
 | `RecordRestoreDrill` *(added)* | CI token (`platform.record_restore_drill`) | drill results | Called by `restore-drill.yml` | `job_runs` row for `platform.restore_drill`; H3 breaks when no successful drill in 35 days (`35` R-130) | — | run id | A-29 |
 | `DispatchDueJobs` (job) *(added)* | system (minute cron) | — | — | `job_runs` claims; calls or Workflow starts; `next_due_at` advanced | — | slot key | — |
 | `TriggerJobManually` *(added)* | staff `jobs:write` | `jobName`, `slot?`, `reason` | Job registered; slot jobs need a slot | `job_runs` (`manual`); audit | `PLATFORM.JOB_UNKNOWN` | slot or `manual:<uuid>` | A-29 Platform tab |
-| `SetScheduleEnabled` *(added)* | staff `jobs:configure`; 2p via `ProposeChange` when critical | `jobName`, `isEnabled`, `reason` | Critical → proposal | `schedules.is_enabled`; audit; DR [PLATFORM-CONFIG] when critical | `PLATFORM.TWO_PERSON_REQUIRED` | `lock_version` | A-29 |
+| `SetScheduleEnabled` *(added)* | staff `jobs:configure`; 2p via `ProposeChange` when critical | `jobName`, `isEnabled`, `reason` | Critical → proposal | `schedules.is_enabled`; audit; DR [CONFIG] when critical | `PLATFORM.TWO_PERSON_REQUIRED` | `lock_version` | A-29 |
 | `SweepStuckJobRuns` (job) *(added)* | system | — | — | `timed_out`; alert | — | run id | — |
 | `ClaimIdempotencyKey` / `CompleteIdempotencyKey` (kernel) | any command | `scope`, `command`, `key`, `requestSha256`; result | §3.3 | Row in caller's transaction | `PLATFORM.IDEMPOTENCY_KEY_REUSED` (422), `CONFLICT` (409) | — | — |
 | `CheckRateLimit` (kernel) *(added)* | any request path | `policyKey`, `subjectKey` | Policy registered | Counter upsert | `RATE_LIMITED` (429) with `retry_at` | window key | all |
@@ -2155,7 +2155,7 @@ Realtime is the only browser channel to Supabase besides Storage signed URLs and
 | `QuarantineFile` *(added)* | `security_admin` | `fileId`, `reason` | Status `available` | `quarantined`; `platform.file.scanned` (`blocked`); audit | — | status check | A-29 Platform tab |
 | `ResolveQuarantine` *(added)* | `security_admin` + second approver (release) | `fileId`, `decision`, `reason` | Status `quarantined` | `available` (re-emit clean) or `rejected`; audit | `PLATFORM.TWO_PERSON_REQUIRED` | status check | A-29 Platform tab |
 | `IssueSignedUrl` (kernel) | owning module query path | `fileId`, `purpose`, `disposition` | Status `available`; permission re-check for lab and staff actors; not for objects with `age_identity_ref` | Signed URL (60 s; 300 s delivery files; 120 s Restricted tier, `35` R-071) via `StorageAdminPort`; `RecordAudit(download)` | `NOT_FOUND` (404, also for no access), `PLATFORM.FILE_NOT_AVAILABLE` (409, scanning) | — | every download |
-| `StreamDecryptedFile` *(added; Route Handler)* | owning module query path | `fileId`, `purpose` | As `IssueSignedUrl`; object has `age_identity_ref` | Streams and decrypts in 64 KiB chunks; same `download` audit row; no signed URL to ciphertext is ever issued to a browser (`35` R-078) | as `IssueSignedUrl` | — | E-33 (W-8BEN), A-22 evidence |
+| `StreamDecryptedFile` (kernel) *(added; Route Handler; kernel list in `03` §2.6 since integration round 3, ADR-0033)* | owning module query path | `fileId`, `purpose` | As `IssueSignedUrl`; object has `age_identity_ref` | Streams and decrypts in 64 KiB chunks; same `download` audit row; no signed URL to ciphertext is ever issued to a browser (`35` R-078) | as `IssueSignedUrl` | — | E-33 (W-8BEN), A-22 evidence |
 | `RequestFileDeletion` (kernel) *(added)* | owning module | `fileId` or owner, `kind` | `platform.IsUnderLegalHold` checked first (`35` R-122) | Not held: `deletion_pending`. Held: no deletion; `held` receipt (counts only) and a `retention_deferrals` row; returns `deferred` so the page can say the file is kept under a legal obligation | — | status check | E-51, L-15 |
 | `DeleteFileObject` (job) *(added)* | system as `app_retention` | `fileId` | `deletion_pending` | Storage delete; `deleted`; receipt (batched) | `DEPENDENCY` → retry | file id | — |
 | `ExpireAbandonedUploads` (job) *(added)* | system | — | `upload_expires_at` + 1 h passed | `rejected`; partial object deleted | — | file id | — |
@@ -2193,8 +2193,8 @@ Realtime is the only browser channel to Supabase besides Storage signed URLs and
 |---|---|---|---|---|---|---|---|
 | `SetFeatureFlag` | staff `flags:configure` (owner module's lead or founder) | `key`, `rules`, `reason` | Rules pass `FlagRulesV1`; turning off a protective kill switch → proposal | New version; audit `flag_change`; `platform.feature_flag.changed` | `PLATFORM.FLAG_RULES_INVALID`, `PLATFORM.TWO_PERSON_REQUIRED` | `current_version_no` | A-29 Platform tab |
 | `ArchiveFeatureFlag` *(added)* | staff `flags:configure` | `key` | No reference in code (CI check) | `archived_at` | — | — | — |
-| `SetConfigParameter` | staff `config:configure` | `key`, `value`, `effectiveFrom`, `reason` | Not C-prefixed; value valid; two-person → proposal | New version; audit; DR [PLATFORM-CONFIG] if consequential; `platform.config_parameter.changed` | `PLATFORM.COMMITMENT_PARAMETER_IN_25`, `PLATFORM.VALUE_INVALID` | `current_version_no` | A-29, A-27 (read) |
-| `ProposeChange` / `ApproveChange` / `RejectChange` / `WithdrawChange` *(added)* | staff with the target's configure permission; approver ≠ proposer | `targetKind`, `targetKey`, `proposedChange`, `reason`; `proposalId` | §3.12 | Apply on approval; DR if consequential; audit | `PLATFORM.SELF_APPROVAL`, `CONFLICT` (base moved) | status check | A-29 |
+| `SetConfigParameter` | staff `config:configure` | `key`, `value`, `effectiveFrom`, `reason` | Not C-prefixed; value valid; two-person → proposal | New version; audit; DR [CONFIG] if consequential; `platform.config_parameter.changed` | `PLATFORM.COMMITMENT_PARAMETER_IN_25`, `PLATFORM.VALUE_INVALID` | `current_version_no` | A-29, A-27 (read) |
+| `ProposeChange` / `ApproveChange` / `RejectChange` / `WithdrawChange` *(added)* | staff with the target's configure permission; approver ≠ proposer | `targetKind`, `targetKey`, `proposedChange`, `reason`; `proposalId` | §3.12 | Apply on approval; DR [CONFIG] if consequential; audit | `PLATFORM.SELF_APPROVAL`, `CONFLICT` (base moved) | status check | A-29 |
 
 **Search, analytics, incidents, security**
 
@@ -2211,7 +2211,7 @@ Realtime is the only browser channel to Supabase besides Storage signed URLs and
 | `StartMaintenanceWindow` / `CompleteMaintenanceWindow` *(added)* | system (job) or `security_admin` | `windowId` | §3.10 | KV key set or cleared; event | — | status check | S-08 |
 | `SetTenantSecurityProfile` *(added)* | `security_admin` | region, contact, last review date | — | Profile; audit (client-visible) | — | `lock_version` | L-20 |
 | `RotateSigningKey` *(added)* | `security_admin` | `purpose` | New key in Doppler; probe sign and verify | §3.14; `platform.signing_key.rotated`; publication regenerated (`35` R-079) | `PLATFORM.SIGNING_PROBE_FAILED` | (purpose, key_ref) | — |
-| `MarkSigningKeyCompromised` *(added)* | `security_admin` + `legal_approver` (2p) | `keyRef`, reason | Key `active` or `retired` | §3.14; **DR**; `platform.signing_key.compromised` | `PLATFORM.TWO_PERSON_REQUIRED` | key_ref | — |
+| `MarkSigningKeyCompromised` *(added)* | `security_admin` + `legal_approver` (2p) | `keyRef`, reason | Key `active` or `retired` | §3.14; **DR** [ACCESS]; `platform.signing_key.compromised` | `PLATFORM.TWO_PERSON_REQUIRED` | key_ref | — |
 | `RewrapCiphertexts` (job) *(added)* | system `platform.rewrap_ciphertexts` | KEK family, target version | New KEK version present | Re-wraps every DEK in registered columns; old KEK destroyed after 30 days with DR `ACCESS/key_destroyed` (`35` R-077) | `DEPENDENCY` → retry; resumable by cursor | (column, row id, version) | — |
 | `EvaluateSlos` (job) *(added)* | system `platform.evaluate_slos` | hour | — | Append `slo_measurements` (`35` R-147) | retry | (slo, window) | A-01, A-29 |
 | `RecordSecurityAssessment` / `RecordSecurityFinding` / `UpdateSecurityFinding` / `AcceptSecurityRisk` *(added)* | `security_admin` (+ `legal_approver` to accept) | §2.2 fields | §3.11 | Rows; profile counts | `PLATFORM.CANNOT_ACCEPT_CRITICAL` | `lock_version` | L-20, A-27 |

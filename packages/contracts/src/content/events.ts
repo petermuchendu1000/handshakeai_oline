@@ -63,13 +63,13 @@ export const ContentConsentRevoked = defineEvent({
 });
 
 /**
- * `content.contribution.accepted` v1. Ordering key: `contribution_id`.
+ * `content.contribution.accepted` v1. Ordering key: `document_id`.
  * Payload source: producer §5.3. Consumers (31 §3, informational): 17.
  */
 export const ContentContributionAccepted = defineEvent({
   type: 'content.contribution.accepted',
   version: 1,
-  orderingKey: 'contribution_id',
+  orderingKey: 'document_id',
   payload: z.object({
     document_id: f.entityId,
     contribution_kind: z.unknown(),

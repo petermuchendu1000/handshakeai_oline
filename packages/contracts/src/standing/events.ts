@@ -256,7 +256,7 @@ export const StandingAppealWithdrawn = defineEvent({
 
 /**
  * `standing.chain.anchored` v1. Ordering key: `chain_day`.
- * Payload source: producer §5.3. Consumers (31 §3, informational): (20).
+ * Payload source: producer §5.3. Consumers (31 §3, informational): (20), a/a only.
  */
 export const StandingChainAnchored = defineEvent({
   type: 'standing.chain.anchored',
@@ -268,7 +268,7 @@ export const StandingChainAnchored = defineEvent({
     providers: z.array(z.unknown()),
   }).passthrough(),
   payloadSpecified: true,
-  auditOnly: false,
+  auditOnly: true,
   isUrgent: false,
 });
 
@@ -292,7 +292,7 @@ export const StandingChainVerificationFailed = defineEvent({
 
 /**
  * `standing.decision.recorded` v1. Ordering key: `subject`.
- * Payload source: producer §5.3. Consumers (31 §3, informational): (20).
+ * Payload source: producer §5.3. Consumers (31 §3, informational): (20), a/a only.
  */
 export const StandingDecisionRecorded = defineEvent({
   type: 'standing.decision.recorded',
@@ -310,7 +310,7 @@ export const StandingDecisionRecorded = defineEvent({
     review_route_type: z.unknown(),
   }).passthrough(),
   payloadSpecified: true,
-  auditOnly: false,
+  auditOnly: true,
   isUrgent: false,
 });
 

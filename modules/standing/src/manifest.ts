@@ -609,7 +609,7 @@ export const manifest = defineManifest({
     {
       "type": "standing.chain.anchored",
       "version": 1,
-      "auditOnly": false
+      "auditOnly": true
     },
     {
       "type": "standing.chain.verification_failed",
@@ -619,7 +619,7 @@ export const manifest = defineManifest({
     {
       "type": "standing.decision.recorded",
       "version": 1,
-      "auditOnly": false
+      "auditOnly": true
     },
     {
       "type": "standing.reason_codes.published",

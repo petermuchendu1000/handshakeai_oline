@@ -340,7 +340,7 @@ export const QualityLabIssueResolved = defineEvent({
 
 /**
  * `quality.method.published` v1. Ordering key: `method_version_id`.
- * Payload source: producer §5.3. Consumers (31 §3, informational): (20).
+ * Payload source: producer §5.3. Consumers (31 §3, informational): (20), a/a only.
  */
 export const QualityMethodPublished = defineEvent({
   type: 'quality.method.published',
@@ -351,7 +351,7 @@ export const QualityMethodPublished = defineEvent({
     spec_sha256: f.sha256,
   }).passthrough(),
   payloadSpecified: true,
-  auditOnly: false,
+  auditOnly: true,
   isUrgent: false,
 });
 

@@ -99,6 +99,7 @@ All ADRs are **Proposed** and become Accepted on founder sign-off. ADR-0006, 000
 | [ADR-0030](../decisions/ADR-0030-monitoring-allocation.md) | Monitoring allocation on free plans | `35` R-138, R-150 |
 | [ADR-0031](../decisions/ADR-0031-secrets-delivery-without-config-syncs.md) | Secrets delivery without Doppler config syncs | Amends ADR-0010 delivery |
 | [ADR-0032](../decisions/ADR-0032-release-process.md) | Release process | Amends `02` §5 |
+| [ADR-0033](../decisions/ADR-0033-module-graph-check-reconciliation.md) | Module-graph check reconciliation: kernel list adds `StreamDecryptedFile` and `RemoveDocument`; test ID `platform.ids_prefixes_unique`; `(20), a/a only` mark | Amends `00` §2, §3.2 and `03` §2.6 |
 
 ## Numbering
 
@@ -121,3 +122,4 @@ All ADRs are **Proposed** and become Accepted on founder sign-off. ADR-0006, 000
 | 8 Oct 2026 | Baseline: `00`, `01`, `03`, README. Module list and numbering fixed at 10–26 with no changes from the brief; lab billing placed in 13, referrals and waitlist in 14, levels in 19 |
 | 8 Oct 2026 | Module documents `10`–`26`, cross-cutting documents `30`–`34`, `02` and `90` written |
 | 8 Oct 2026 | Integration round 1 (`35`): 166 resolutions applied to every document, ADR-0007, 0008, 0010, 0011 and ADR-0016 to ADR-0032 written (ADR-0003 superseded by ADR-0020; ADR-0002 decision 4 superseded by ADR-0028; ADR-0005 amended by ADR-0025); `00` and `03` amended per ADR-0016, 0017, 0020, 0022, 0023, 0024, 0026 (the change record `00` §1.2 requires); `03` §3 lists and `31` §3 event registry regenerated; decision-register rows D-84 and D-85 added. All documents marked Complete |
+| 8 Oct 2026 | Integration round 3 (module-graph check, `_integration_notes.md`): the 70 errors and 25 warnings of `pnpm --filter @pantheons/arch check` resolved in the documents (reason-code families, audit-only marks, consumer rows, ordering-key payloads, provisional page IDs in the blueprint index); `00` and `03` amended per ADR-0033 |

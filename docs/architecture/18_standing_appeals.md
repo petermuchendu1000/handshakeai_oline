@@ -1472,7 +1472,7 @@ All events carry `subject_practitioner_id` where a practitioner is affected and 
 
 | Event | Version | Emitted when | Payload (key fields) | Consumers |
 |---|---|---|---|---|
-| `standing.decision.recorded` | 1 | Any DR inserted | `dr_id`, `ref`, `action`, `reason_code`, `producer_module`, `subject{type,id}`, `case{type,id}`, `commitments[]`, `review_route_type` | (20) reporting view `rv_decision_counts` (R-033); audit/analytics; 25 struck: A-27 evidence and A-01 read `standing.ListRecentDecisions` (`35` R-035, R-109) |
+| `standing.decision.recorded` | 1 | Any DR inserted | `dr_id`, `ref`, `action`, `reason_code`, `producer_module`, `subject{type,id}`, `case{type,id}`, `commitments[]`, `review_route_type` | (20) reporting view `rv_decision_counts` (R-033); audit/analytics only, no subscriber; 25 struck: A-27 evidence and A-01 read `standing.ListRecentDecisions` (`35` R-035, R-109) |
 | `standing.account_review.opened` | 1 | `OpenAccountReview` | `account_review_id`, `ref`, `kind`, `category`, `origin{module,ref}`, `respond_by_at`, `decision_promised_on`, `linked_hold_ids[]`, `restriction_ids[]`, `pauses_new_record_sharing` | 22 (S-28.1 / S-28.2), 17 (re-links `linked_hold_ids`, else hold proposal, `35` R-095), 19 (pause public sharing), 25 (`SyncCaseStage` `notice_sent`, R-048), 24 (Advocate is told a case exists, no content) |
 | `standing.account_review.information_requested` | 1 | Information request to the practitioner | `account_review_id` or `appeal_id`, `message_id`, `due_at` | 22 (S-28.2; producer row confirmed by `35` R-066) |
 | `standing.account_review.responded` | 1 | Practitioner responded to an information request | `account_review_id`, `message_id` | origin module (11, 25) |

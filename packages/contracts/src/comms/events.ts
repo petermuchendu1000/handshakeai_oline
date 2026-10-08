@@ -67,7 +67,7 @@ export const CommsMessageComplained = defineEvent({
 
 /**
  * `comms.message.delivered` v1. Ordering key: `message_id`.
- * Payload source: producer §5.3. Consumers (31 §3, informational): (20).
+ * Payload source: producer §5.3. Consumers (31 §3, informational): (20), a/a only.
  */
 export const CommsMessageDelivered = defineEvent({
   type: 'comms.message.delivered',
@@ -80,7 +80,7 @@ export const CommsMessageDelivered = defineEvent({
     delivered_at: f.instant,
   }).passthrough(),
   payloadSpecified: true,
-  auditOnly: false,
+  auditOnly: true,
   isUrgent: false,
 });
 

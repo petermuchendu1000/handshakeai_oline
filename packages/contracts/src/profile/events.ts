@@ -278,7 +278,7 @@ export const ProfileCredentialVerified = defineEvent({
 
 /**
  * `profile.credential.withdrawn` v1. Ordering key: `credential_id`.
- * Payload source: producer §5.3. Consumers (31 §3, informational): 12, 22.
+ * Payload source: producer §5.3. Consumers (31 §3, informational): 12, 19, 22.
  */
 export const ProfileCredentialWithdrawn = defineEvent({
   type: 'profile.credential.withdrawn',
@@ -552,7 +552,7 @@ export const ProfileRegistryCoverageChanged = defineEvent({
 
 /**
  * `profile.taxonomy_version.published` v1. Ordering key: `version_no`.
- * Payload source: producer §5.3. Consumers (31 §3, informational): (20).
+ * Payload source: producer §5.3. Consumers (31 §3, informational): (20), a/a only.
  */
 export const ProfileTaxonomyVersionPublished = defineEvent({
   type: 'profile.taxonomy_version.published',
@@ -564,7 +564,7 @@ export const ProfileTaxonomyVersionPublished = defineEvent({
     retired: z.unknown(),
   }).passthrough(),
   payloadSpecified: true,
-  auditOnly: false,
+  auditOnly: true,
   isUrgent: false,
 });
 

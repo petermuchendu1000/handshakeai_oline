@@ -1,0 +1,67 @@
+{
+  "pageId": "M-04",
+  "meta": {
+    "title": "Open briefs",
+    "description": "Open briefs for practising professionals, with rate, hours, notice period and client sector on every card. No panel is open yet."
+  },
+  "hero": {
+    "eyebrow": "Briefs",
+    "title": "Open briefs",
+    "lede": [
+      {
+        "gate": ["C7", "C1", "C9"],
+        "key": "M-04.hero.explainer",
+        "live": "We only open a panel when we have work for it. Every brief shows its notice terms, whether its qualification is paid, and how your work is logged.",
+        "prelive": "Planned: we will open a panel only when we have work for it, and every brief will show its notice terms, whether its qualification is paid, and how your work is logged."
+      }
+    ],
+    "secondary": { "href": "/how-it-works", "label": "How briefs work" }
+  },
+  "sections": [
+    {
+      "id": "notify",
+      "eyebrow": "Get notified",
+      "title": "Choose your field",
+      "lede": "We will email you once, when briefs open in your field. Joining the list is not an application and does not mean admission.",
+      "layout": "cards",
+      "cards": [
+        { "title": "Medicine", "body": ["For practising clinicians."], "link": { "href": "/panels/medicine/notify", "label": "Get notified for Medicine" } },
+        { "title": "Law", "body": ["For practising lawyers."], "link": { "href": "/panels/law/notify", "label": "Get notified for Law" } },
+        { "title": "Software", "body": ["For experienced software engineers."], "link": { "href": "/panels/software/notify", "label": "Get notified for Software" } },
+        { "title": "Another field", "body": ["Tell us what you practise. It helps us decide which panels to open."], "link": { "href": "/panels/other/notify", "label": "Tell us your field" } }
+      ]
+    }
+  ],
+  "closing": {
+    "title": "Don't see your field? Tell us what you practise.",
+    "primary": { "href": "/panels/other/notify", "label": "Get notified" },
+    "secondary": { "href": "/eligibility", "label": "Can I work from my country?" }
+  },
+  "strings": {
+    "filters.legend": "Filter briefs",
+    "filters.search": "Search briefs, fields or skills",
+    "filters.field": "Field",
+    "filters.fieldAll": "All fields",
+    "filters.commitment": "Hours a week",
+    "filters.commitmentAny": "Any",
+    "filters.commitmentLow": "Up to 10 hours",
+    "filters.commitmentMid": "10 to 20 hours",
+    "filters.commitmentHigh": "More than 20 hours",
+    "filters.basis": "Pay basis",
+    "filters.basisAny": "Any",
+    "filters.basisHourly": "Hourly",
+    "filters.basisBrief": "Per brief",
+    "filters.sort": "Sort",
+    "filters.sortNewest": "Newest",
+    "filters.sortClosing": "Closing soonest",
+    "filters.sortRate": "Highest rate",
+    "filters.apply": "Show briefs",
+    "filters.clear": "Clear all",
+    "results.title": "Results",
+    "results.empty": "No open briefs",
+    "results.emptyFiltered": "No open briefs match these filters",
+    "results.next": "No panel is open yet, so there are no briefs to show. We will not show placeholder briefs.",
+    "results.action": "Get notified for your field",
+    "results.count": "Showing 0 briefs"
+  }
+}

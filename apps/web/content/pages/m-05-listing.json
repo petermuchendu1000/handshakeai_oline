@@ -1,0 +1,85 @@
+{
+  "pageId": "M-05",
+  "meta": {
+    "title": "Brief not available",
+    "description": "No brief is published at this address. Every brief will show its facts, its application steps and its contract summary before you apply."
+  },
+  "hero": {
+    "eyebrow": "Brief",
+    "title": "No brief is published at this address",
+    "status": "Not open · No briefs have been published yet",
+    "lede": ["When a brief is published here, every fact you need to decide will sit above its description: rate and unit, hours, length, notice period, qualification pay, eligibility, Work log policy and client sector."],
+    "secondary": { "href": "/briefs", "label": "Open briefs" }
+  },
+  "sections": [
+    {
+      "id": "facts",
+      "eyebrow": "Facts header",
+      "title": "What every brief will state before you apply",
+      "layout": "text",
+      "blocks": [
+        {
+          "dl": [
+            { "term": "Rate", "def": "The rate and its unit, with a link to how it was set." },
+            { "term": "Hours", "def": "Expected hours a week." },
+            { "term": "Length", "def": "Expected length of the engagement." },
+            { "term": "Notice", "def": { "gate": ["C2"], "key": "M-05.facts.notice", "live": "The notice period, or wind-down pay for it.", "prelive": "Planned: the notice period, or wind-down pay for it. A shorter period is shown with its reason." } },
+            { "term": "Rate Lock", "def": { "gate": ["C3"], "key": "M-05.facts.rate-lock", "live": "This rate cannot go down during the engagement.", "prelive": "Planned: the rate will not go down during the engagement." } },
+            { "term": "Qualification", "def": { "gate": ["C1"], "key": "M-05.facts.qualification", "live": "Paid, with the estimate, the rate and the cap.", "prelive": "Planned: paid, with the estimate, the rate and the cap shown." } },
+            { "term": "Eligibility", "def": "Countries, and whether work authorisation is required." },
+            { "term": "Work log", "def": { "gate": ["C9"], "key": "M-05.facts.work-log", "live": "Output only. No screen, audio or keystroke capture, unless proctoring is disclosed here.", "prelive": "Planned: output only, with no screen, audio or keystroke capture; any client-required proctoring disclosed here." } },
+            { "term": "Client", "def": { "gate": ["C13"], "key": "M-05.facts.client", "live": "The client's sector, and the name as soon as contracts allow.", "prelive": "Planned: the client's sector, and the name as soon as contracts allow." } }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "checklist",
+      "eyebrow": "Your application",
+      "title": "The application, step by step",
+      "lede": "Each brief will show its steps with estimated time and whether each one is paid, before you start.",
+      "layout": "text",
+      "blocks": [
+        {
+          "list": [
+            "Start: name, email and a professional profile link. Unpaid, a minute or two.",
+            "Profile and credentials: done once, reused for every brief.",
+            { "gate": ["C1"], "key": "M-05.checklist.qualification", "live": "Paid qualification: at the stated rate, actual time up to the cap.", "prelive": "Paid qualification: planned to be paid at the stated rate, actual time up to the cap." },
+            { "gate": ["C8"], "key": "M-05.checklist.decision", "live": "Decision: a person decides, and you get a reason or a score band either way.", "prelive": "Decision: planned to be made by a person, with a reason or a score band either way." }
+          ],
+          "ordered": true
+        }
+      ],
+      "links": [{ "href": "/how-it-works", "label": "What each step involves" }]
+    },
+    {
+      "id": "contract",
+      "eyebrow": "Contract summary",
+      "title": "The agreement, in plain language",
+      "layout": "text",
+      "blocks": [
+        {
+          "p": {
+            "gate": ["C19"],
+            "key": "M-05.contract.read-first",
+            "live": "Read the full agreement before you apply.",
+            "prelive": "The practitioner agreement is published as a draft so you can read it before applying. It is pending legal review."
+          }
+        }
+      ],
+      "links": [{ "href": "/agreement", "label": "Read the draft agreement" }]
+    }
+  ],
+  "strings": {
+    "rail.title": "Apply",
+    "rail.name": "Full name",
+    "rail.email": "Email",
+    "rail.linkedin": "LinkedIn profile URL",
+    "rail.linkedinHint": "Or tick the box below and upload a CV later.",
+    "rail.noLinkedin": "I don't use LinkedIn",
+    "rail.consent": "Applying will mean agreeing to the practitioner agreement and the privacy notice. Both are drafts today; read them first.",
+    "rail.submit": "Apply",
+    "rail.agreement": "Practitioner agreement (draft)",
+    "rail.privacy": "Privacy notice (draft)"
+  }
+}

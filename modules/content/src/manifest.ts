@@ -74,7 +74,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "TERMS-CHANGE",
       "calls": [],
       "pages": [
         "S-13",
@@ -134,19 +134,6 @@ export const manifest = defineManifest({
         "E-52",
         "M-16",
         "M-22"
-      ]
-    },
-    {
-      "name": "content.RecordCookieConsent",
-      "kernel": false,
-      "job": false,
-      "consequential": false,
-      "reasonFamily": null,
-      "calls": [
-        "platform.RecordAnalyticsConsent"
-      ],
-      "pages": [
-        "S-17"
       ]
     },
     {

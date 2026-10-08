@@ -82,7 +82,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "TS-SIGNAL",
       "calls": [],
       "pages": [
         "A-21"
@@ -743,7 +743,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "MODERATE",
       "calls": [],
       "pages": [
         "A-28"

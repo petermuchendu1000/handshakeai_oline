@@ -15,7 +15,6 @@ export const commandNames = [
   'content.RecordConsent',
   'content.RevokeConsent',
   'content.RecordArticleFeedback',
-  'content.RecordCookieConsent',
   'content.Subscribe',
   'content.ConfirmSubscription',
   'content.Unsubscribe',

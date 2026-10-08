@@ -54,6 +54,7 @@ export const OpsCaseFraudFindingReversed = defineEvent({
   version: 1,
   orderingKey: 'case_id',
   payload: z.object({
+    case_id: f.entityId,
     fraud_finding_id: f.entityId,
     reverses_decision_record_id: f.entityId,
   }).passthrough(),
@@ -148,6 +149,7 @@ export const OpsCommitmentParameterChanged = defineEvent({
   version: 1,
   orderingKey: 'commitment_code',
   payload: z.object({
+    commitment_code: z.unknown(),
     param_key: z.unknown(),
     version_no: f.nonNegativeInt,
     effective_from: z.unknown(),

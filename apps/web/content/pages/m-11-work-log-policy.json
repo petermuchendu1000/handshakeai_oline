@@ -1,0 +1,181 @@
+{
+  "pageId": "M-11",
+  "meta": {
+    "title": "Work log policy",
+    "description": "What the Work log will record, what it will never record, how client-required proctoring will be disclosed, and how long the data is kept."
+  },
+  "hero": {
+    "eyebrow": "Work log policy",
+    "title": {
+      "gate": ["C9"],
+      "key": "M-11.hero.title",
+      "live": "We measure your output, not your keystrokes.",
+      "prelive": "Output, not keystrokes: the Work log policy we will apply"
+    },
+    "status": {
+      "gate": ["C9"],
+      "key": "M-11.hero.status",
+      "live": "Policy in force. Changes are announced in advance.",
+      "prelive": "Draft policy · Not yet in force · Next review before launch"
+    },
+    "lede": ["This is the policy that will apply when the brief workspace opens. It is written in plain language so anyone can check it against the product."]
+  },
+  "sections": [
+    {
+      "id": "captured",
+      "eyebrow": "The core of the policy",
+      "title": "What will be captured, and what never will",
+      "layout": "text",
+      "blocks": [
+        {
+          "table": {
+            "caption": "Work log: captured and never captured (draft policy)",
+            "head": ["Item", "Captured?", "Why"],
+            "rows": [
+              ["Time a brief is open in the workspace", "Captured", "Your paid time is computed from it."],
+              ["Submissions and their timestamps", "Captured", "The work itself, and when it was handed in."],
+              ["Autosaved drafts", "Captured", "So your work survives a lost connection."],
+              ["Start, pause and stop of the Work log, which you control", "Captured", "So you decide when the clock runs."],
+              ["Estimate compared with actual time", "Captured", "So overruns are paid and estimates improve."],
+              ["Screen recording or screenshots", { "gate": ["C9"], "key": "M-11.never.screen", "live": "Never captured", "prelive": "Not planned; will never be captured for routine work" }, "Not needed to pay you or to review your work."],
+              ["Webcam or microphone", { "gate": ["C9"], "key": "M-11.never.camera", "live": "Never captured", "prelive": "Not planned; will never be captured for routine work" }, "Not needed to pay you or to review your work."],
+              ["Keystrokes or mouse movement", { "gate": ["C9"], "key": "M-11.never.keys", "live": "Never captured", "prelive": "Not planned; will never be captured for routine work" }, "Measures activity, not judgment."],
+              ["Other browser tabs and installed apps", { "gate": ["C9"], "key": "M-11.never.tabs", "live": "Never captured", "prelive": "Not planned; will never be captured for routine work" }, "Outside the workspace and none of our business."],
+              ["Size of pasted text", "Off", "Paste logging is switched off. Any change would be announced here first."]
+            ]
+          }
+        },
+        { "h3": "How pauses are recorded" },
+        { "p": "The Work log will record these events, and only these: brief opened, focus gained or lost, paused, resumed, held after a period of no activity, time added by you with a reason, submitted, closed, and time credited for an outage on our side." },
+        {
+          "p": {
+            "gate": ["C1", "C9"],
+            "key": "M-11.pauses.no-deduction",
+            "live": "There are no automatic idle deductions. If the log holds after inactivity, you can add the time back with a reason.",
+            "prelive": "Planned: there will be no automatic idle deductions. If the log holds after inactivity, you will be able to add the time back with a reason."
+          }
+        }
+      ]
+    },
+    {
+      "id": "proctoring",
+      "eyebrow": "Client requirements",
+      "title": "When a client requires proctoring",
+      "layout": "text",
+      "blocks": [
+        {
+          "list": [
+            {
+              "gate": ["C9"],
+              "key": "M-11.proctoring.disclosed",
+              "live": "It is disclosed on the brief before you apply, with exactly what is captured.",
+              "prelive": "Planned: it will be disclosed on the brief before you apply, with exactly what is captured."
+            },
+            {
+              "gate": ["C9"],
+              "key": "M-11.proctoring.scoped",
+              "live": "It is scoped to that brief only.",
+              "prelive": "Planned: it will be scoped to that brief only."
+            },
+            {
+              "gate": ["C9"],
+              "key": "M-11.proctoring.off",
+              "live": "It is switched off afterwards.",
+              "prelive": "Planned: it will be switched off afterwards."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "authenticity",
+      "eyebrow": "Authenticity",
+      "title": "Checking work is a person's own, without spyware",
+      "layout": "text",
+      "blocks": [
+        { "p": "Clients need to know a verdict came from a qualified person. We plan to show that through the work itself: the draft history in the workspace, whether timing is consistent with the brief, and Referee review. Automated detectors will only ever be a weak signal, never the reason for a decision on their own." },
+        {
+          "p": {
+            "gate": ["C4"],
+            "key": "M-11.authenticity.reasons",
+            "live": "If a question about authenticity affects your account, you get the specific reason, the evidence and a review.",
+            "prelive": "Planned: if a question about authenticity affects your account, you will get the specific reason, the evidence and a review."
+          }
+        }
+      ]
+    },
+    {
+      "id": "your-data",
+      "eyebrow": "Your data",
+      "title": "Who will see Work log data, and for how long",
+      "layout": "text",
+      "blocks": [
+        {
+          "dl": [
+            { "term": "You", "def": "Your time per brief, every event, and every correction." },
+            { "term": "Referees", "def": "What they need to review your work." },
+            { "term": "Finance", "def": "What they need to pay you." },
+            { "term": "Clients", "def": "Aggregated time only, never time per person." },
+            {
+              "term": "Retention",
+              "def": {
+                "gate": ["C15"],
+                "key": "M-11.data.retention",
+                "live": "Kept as pay evidence for the published period, then deleted.",
+                "prelive": "Planned: kept as evidence for your pay for a period we will publish after legal review, then deleted. The period is pending legal review."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "faq",
+      "eyebrow": "Questions",
+      "title": "Questions about the Work log",
+      "layout": "faq",
+      "faq": [
+        {
+          "id": "client-see-time",
+          "q": "Can a client see my time per brief?",
+          "a": ["No. Clients will see aggregated time for their project, not time per person."]
+        },
+        {
+          "id": "forget-pause",
+          "q": "What if I forget to pause?",
+          "a": ["The log holds after a period with no activity. You can correct your time with a reason, and the correction is shown to you and to whoever checks it."]
+        },
+        {
+          "id": "deducted",
+          "q": "Can time be deducted?",
+          "a": [
+            {
+              "gate": ["C1", "C9"],
+              "key": "M-11.faq.deducted",
+              "live": "There are no automatic idle deductions. Any change to your time is shown to you with its reason, and you can query it.",
+              "prelive": "Planned: there will be no automatic idle deductions. Any change to your time will be shown to you with its reason, and you will be able to query it."
+            }
+          ]
+        },
+        {
+          "id": "camera-screening",
+          "q": "What about my camera in a screening conversation?",
+          "a": [
+            {
+              "gate": ["C15"],
+              "key": "M-11.faq.screening",
+              "live": "Screening conversations are separate from the Work log, consented to in advance, and show their deletion date.",
+              "prelive": "Planned: screening conversations will be separate from the Work log, consented to in advance, and will show their deletion date."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "closing": {
+    "title": "Read the policy against the product",
+    "body": "When the workspace opens, every item above will be checkable in your own Work log.",
+    "primary": { "href": "/briefs", "label": "Join a panel" },
+    "secondary": { "href": "/agreement", "label": "Read the draft agreement" }
+  }
+}

@@ -174,7 +174,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "CLOCK",
       "calls": [
         "platform.PauseClock"
       ],
@@ -663,7 +663,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "ENG-TERMS",
       "calls": [],
       "pages": [
         "A-07"

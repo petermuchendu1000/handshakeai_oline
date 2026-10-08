@@ -296,14 +296,14 @@ export const VettingQualificationAttemptWithdrawn = defineEvent({
 });
 
 /**
- * `vetting.qualification_result.issued` v1. Ordering key: `result_id`.
+ * `vetting.qualification_result.issued` v1. Ordering key: `qualification_result_id`.
  * Payload source: producer §5.3. Consumers (31 §3, informational): 14, 19, 22.
  * Unparsed payload notes: DR in the envelope `decision_record_id`; no payload copy (`35` R-001; consumers read other facts through `GetQualificationResult`).
  */
 export const VettingQualificationResultIssued = defineEvent({
   type: 'vetting.qualification_result.issued',
   version: 1,
-  orderingKey: 'result_id',
+  orderingKey: 'qualification_result_id',
   payload: z.object({
     qualification_result_id: f.entityId,
     application_id: f.entityId,

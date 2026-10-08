@@ -1,0 +1,106 @@
+{
+  "pageId": "M-32",
+  "meta": {
+    "title": "Trust centre",
+    "description": "Security and compliance status in words, how client data will be handled, the controls we are building, and how to request documents."
+  },
+  "hero": {
+    "eyebrow": "Security",
+    "title": "Trust centre",
+    "status": "Last reviewed 8 Oct 2026 · Pre-launch: no client data is held",
+    "lede": ["Every status on this page is stated as it is today. Where a control is planned rather than in place, it says so."],
+    "primary": { "href": "#documents", "label": "Request security documentation" }
+  },
+  "sections": [
+    {
+      "id": "status",
+      "eyebrow": "Compliance status",
+      "title": "Status, in words",
+      "layout": "cards",
+      "cards": [
+        { "title": "SOC 2 Type II", "status": "Not started", "body": ["No audit firm is engaged and no report exists. We will say when readiness work begins and when an audit window opens."] },
+        { "title": "ISO 27001", "status": "Not started", "body": ["Not planned before SOC 2."] },
+        { "title": "Data processing agreement", "status": "Draft", "body": ["A draft DPA is published for your counsel to read. It is pending legal review."], "link": { "href": "/legal/dpa", "label": "Read the draft DPA" } },
+        { "title": "Penetration test", "status": "Not started", "body": ["None has been carried out. We will not state a date until one is booked."] }
+      ]
+    },
+    {
+      "id": "data-handling",
+      "eyebrow": "Data handling",
+      "title": "How client data will be handled",
+      "layout": "text",
+      "blocks": [
+        {
+          "list": [
+            { "gate": ["C16"], "key": "M-32.data.segregation", "live": "Client data is segregated per client in storage, access and teams, and never leaves its workspace.", "prelive": "Planned: client data segregated per client in storage, access and teams, staying inside its workspace." },
+            { "gate": ["C16"], "key": "M-32.data.workspace", "live": "Practitioners work in a browser workspace that does not allow download of client content, with access that expires per brief.", "prelive": "Planned: practitioners work in a browser workspace that does not allow download of client content, with access that expires per brief." },
+            { "gate": ["C16"], "key": "M-32.data.no-resale", "live": "Your data is never resold or used for another client.", "prelive": "Planned: your data will never be resold or used for another client." },
+            "Hosting: the application runs on Cloudflare; the database runs on Supabase in the EU (Ireland)."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "controls",
+      "eyebrow": "Controls",
+      "title": "Controls we are building",
+      "lede": "Each will be marked in place, with its evidence, once it is.",
+      "layout": "text",
+      "blocks": [
+        { "dl": [
+          { "term": "Access control", "def": "Least privilege, multi-factor authentication for staff, and time-limited access grants with a reason." },
+          { "term": "Supply chain", "def": "Pinned dependencies, a software bill of materials in the security pack, and secret scanning in CI." },
+          { "term": "Vulnerabilities", "def": "A responsible disclosure route now; a penetration test before launch is planned but not booked." },
+          { "term": "Incidents and breaches", "def": { "gate": ["C15", "C16"], "key": "M-32.controls.breach", "live": "We notify affected clients and practitioners within the published window.", "prelive": "Planned: affected clients and practitioners will be notified within a window we will publish. The window is not set yet." } },
+          { "term": "Retention and deletion", "def": "A retention schedule per data category, published after legal review." },
+          { "term": "Subprocessors", "def": "Listed with purpose, data and location." }
+        ] }
+      ],
+      "links": [
+        { "href": "/legal/subprocessors", "label": "Subprocessors (draft)" },
+        { "href": "/security/disclosure", "label": "Responsible disclosure" }
+      ]
+    },
+    {
+      "id": "practitioners",
+      "eyebrow": "Practitioner protections",
+      "title": "The people on your project are protected too",
+      "layout": "text",
+      "blocks": [
+        { "list": [
+          "Minimum personal data: labs see practitioners by pseudonym by default.",
+          { "gate": ["C15"], "key": "M-32.practitioners.recordings", "live": "Screening recordings are never sold or used for training.", "prelive": "Planned: screening recordings will never be sold or used for training." },
+          "Identity documents are handled by an identity verification provider and deleted on a schedule published before that step goes live."
+        ] }
+      ]
+    },
+    {
+      "id": "documents",
+      "eyebrow": "Documents",
+      "title": "Request security documentation",
+      "lede": "Tell us what you need. We will send what exists and say plainly what does not exist yet.",
+      "layout": "text"
+    },
+    {
+      "id": "contact",
+      "eyebrow": "Contact",
+      "title": "Security contact",
+      "layout": "text",
+      "blocks": [
+        { "p": "Security reports: security@pantheonsai.com. Please read the responsible disclosure policy first." }
+      ],
+      "links": [{ "href": "/security/disclosure", "label": "Responsible disclosure" }]
+    }
+  ],
+  "strings": {
+    "form.email": "Work email",
+    "form.company": "Company",
+    "form.need": "What do you need?",
+    "form.needSecurity": "Security overview",
+    "form.needQuestionnaire": "Our answers to your questionnaire",
+    "form.needDpa": "DPA for signature",
+    "form.needOther": "Something else",
+    "form.details": "Details",
+    "form.submit": "Request documents"
+  }
+}

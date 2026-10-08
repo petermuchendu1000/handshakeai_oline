@@ -112,7 +112,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "PAY-HOLD",
       "calls": [],
       "pages": [
         "A-19"
@@ -123,7 +123,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "PAY-HOLD",
       "calls": [],
       "pages": [
         "A-19"
@@ -134,7 +134,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "PAY-HOLD",
       "calls": [],
       "pages": [
         "A-19",
@@ -185,7 +185,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "CLOCK",
       "calls": [],
       "pages": [
         "A-19",
@@ -219,7 +219,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": "PAY-DISPUTE",
+      "reasonFamily": "PAY-ADJ",
       "calls": [],
       "pages": [
         "A-19",
@@ -288,7 +288,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "PAY-RUN",
       "calls": [],
       "pages": [
         "A-17"
@@ -403,7 +403,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": "PAY-LATE",
+      "reasonFamily": "PAY-RUN",
       "calls": [],
       "pages": [
         "A-16",
@@ -505,7 +505,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "SIGN",
       "calls": [],
       "pages": [
         "E-33"
@@ -572,7 +572,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "TERMS-CHANGE",
       "calls": [],
       "pages": [
         "A-20",
@@ -631,7 +631,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "PAY-ADJ",
       "calls": [],
       "pages": [
         "A-16"
@@ -653,7 +653,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "PAY-ADJ",
       "calls": [],
       "pages": [
         "A-16"
@@ -724,7 +724,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "PAY-ADJ",
       "calls": [],
       "pages": [
         "E-30",
@@ -1009,7 +1009,7 @@ export const manifest = defineManifest({
     {
       "type": "pay.pay_line.superseded",
       "version": 1,
-      "auditOnly": false
+      "auditOnly": true
     },
     {
       "type": "pay.pay_rail.changed",
@@ -1039,7 +1039,7 @@ export const manifest = defineManifest({
     {
       "type": "pay.pay_run.settled",
       "version": 1,
-      "auditOnly": false
+      "auditOnly": true
     },
     {
       "type": "pay.payout.failed",

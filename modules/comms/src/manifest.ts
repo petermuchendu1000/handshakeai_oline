@@ -451,7 +451,7 @@ export const manifest = defineManifest({
     {
       "type": "comms.message.delivered",
       "version": 1,
-      "auditOnly": false
+      "auditOnly": true
     },
     {
       "type": "comms.message.failed",
@@ -571,6 +571,11 @@ export const manifest = defineManifest({
       "handler": "labs.standards_change_notice"
     },
     {
+      "type": "labs.standard_release.effective",
+      "version": 1,
+      "handler": "lab.standards_change"
+    },
+    {
       "type": "labs.standard_release.withdrawn",
       "version": 1,
       "handler": "labs.standards_change_withdrawn"
@@ -597,6 +602,11 @@ export const manifest = defineManifest({
     },
     {
       "type": "staffing.placement.ending_notice_issued",
+      "version": 1,
+      "handler": "staffing.ending_notice"
+    },
+    {
+      "type": "staffing.placement.ending_notice_amended",
       "version": 1,
       "handler": "staffing.ending_notice"
     },
@@ -1554,6 +1564,31 @@ export const manifest = defineManifest({
       "type": "ops.protected.cap_reached",
       "version": 1,
       "handler": "staff.restriction_approval_needed"
+    },
+    {
+      "type": "pay.payout_method.ready",
+      "version": 1,
+      "handler": "pay.payout_failed"
+    },
+    {
+      "type": "standing.appeal.deadline_extended",
+      "version": 1,
+      "handler": "pay.payout_failed"
+    },
+    {
+      "type": "record.description.approved",
+      "version": 1,
+      "handler": "pay.payout_failed"
+    },
+    {
+      "type": "record.description.declined",
+      "version": 1,
+      "handler": "pay.payout_failed"
+    },
+    {
+      "type": "record.description.lapsed",
+      "version": 1,
+      "handler": "pay.payout_failed"
     }
   ],
   "jobs": [

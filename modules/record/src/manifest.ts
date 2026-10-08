@@ -119,7 +119,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "RECORD",
       "calls": [],
       "pages": [
         "L-04"
@@ -242,32 +242,6 @@ export const manifest = defineManifest({
       "calls": [],
       "pages": [
         "E-36"
-      ]
-    },
-    {
-      "name": "record.RotateSigningKey",
-      "kernel": false,
-      "job": false,
-      "consequential": false,
-      "reasonFamily": null,
-      "calls": [
-        "platform.RotateSigningKey"
-      ],
-      "pages": [
-        "A-29"
-      ]
-    },
-    {
-      "name": "record.MarkSigningKeyCompromised",
-      "kernel": false,
-      "job": false,
-      "consequential": false,
-      "reasonFamily": null,
-      "calls": [
-        "platform.MarkSigningKeyCompromised"
-      ],
-      "pages": [
-        "A-29"
       ]
     },
     {
@@ -541,7 +515,7 @@ export const manifest = defineManifest({
       "name": "record.ApplyRecordSharingPause",
       "kernel": false,
       "job": false,
-      "consequential": true,
+      "consequential": false,
       "reasonFamily": null,
       "calls": [],
       "pages": [
@@ -552,7 +526,7 @@ export const manifest = defineManifest({
       "name": "record.LiftRecordSharingPause",
       "kernel": false,
       "job": false,
-      "consequential": true,
+      "consequential": false,
       "reasonFamily": null,
       "calls": [],
       "pages": [
@@ -701,7 +675,7 @@ export const manifest = defineManifest({
     {
       "type": "record.entry.created",
       "version": 1,
-      "auditOnly": false
+      "auditOnly": true
     },
     {
       "type": "record.entry.finalised",
@@ -771,17 +745,17 @@ export const manifest = defineManifest({
     {
       "type": "record.public_handle.changed",
       "version": 1,
-      "auditOnly": false
+      "auditOnly": true
     },
     {
       "type": "record.share_link.created",
       "version": 1,
-      "auditOnly": false
+      "auditOnly": true
     },
     {
       "type": "record.share_link.revoked",
       "version": 1,
-      "auditOnly": false
+      "auditOnly": true
     },
     {
       "type": "record.snapshot.requested",

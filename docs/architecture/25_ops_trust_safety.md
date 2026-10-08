@@ -1880,7 +1880,7 @@ Names follow `03` §3.16, with three refinements that keep the two-person rule e
 | `ops.SetSignalInputClass` | data_owner + legal_approver (2p) | inputKey, c9Class, disclosedOnM11Version, decisionRef | Downgrade from `forbidden` impossible for seeded spyware keys | Catalogue row updated; DR [COMMIT/monitoring_input]; active rules using a newly `forbidden` input are retired in the same transaction | `OPS.SPYWARE_INPUT_IMMUTABLE`, `OPS.SECOND_APPROVER_REQUIRED` | key | A-27 (C9 detail) |
 | `ops.RecordSignal` | system (rule job, consumers), ts_investigator, support_agent (report from a ticket) | sourceKind, ruleId?, signalType, severity, subjectPractitionerId, labOrgId?, facts, reporter?, reportText?, dedupeKey, `origin {module, ref}?` (echoed in `ops.signal.recorded`, `35` R-162) | Rule active if `rule`; subject exists (sync `profile.GetProfile`) | `ts_signals` new; triage clock; `ops.signal.recorded` | `OPS.RULE_INACTIVE` | `dedupe_key` | A-21, E-53 (via 24) |
 | `ops.DismissSignal` | ts_investigator | signalIds[] (bulk only if all `low`), reasonCode, reasoning | Status `new`; actor not excluded | dismissed; DR [TS-SIGNAL/dismiss] per signal; `ops.signal.dismissed` | `OPS.BULK_DISMISS_SEVERITY` | key | A-21 |
-| `ops.ReopenSignal` | ts_lead | signalId, reasoning | Dismissed | new; DR reversing dismissal | — | key | A-21 |
+| `ops.ReopenSignal` | ts_lead | signalId, reasoning | Dismissed | new; DR [TS-SIGNAL] reversing dismissal | — | key | A-21 |
 | `ops.MergeSignal` | ts_investigator | signalId, intoSignalId | Same subject | merged | `OPS.MERGE_SUBJECT_MISMATCH` | natural | A-21 |
 
 **Cases**
@@ -1954,7 +1954,7 @@ Names follow `03` §3.16, with three refinements that keep the two-person rule e
 | `ops.EraseOnAccountDeletion` | system (`ops.on_account_deleted`, registered eraser, `35` R-123, R-124) | practitionerId, closureId | `platform.IsUnderLegalHold(practitioner)` first; held rows get a `held` receipt | Deletes welfare requests and counselling referrals per the `welfare` policy, protected consents and exposure entries (retention-deletable rows, whole-row delete); case records kept under `ts_case`; `platform.RecordDeletionReceipt(kind = 'account_deletion', closure_id, module = 'ops', status)` | — | `closure_id` | E-51 |
 | `ops.DrawDecisionSample` | any `*_lead` role | scope, size | — | sample + items (seeded random from 18 `ListRecentDecisions`) | — | key | A-01 |
 | `ops.RecordSampleReview` | lead | itemId, verdict, note | Reviewer not the DR actor or approver | verdict set once; `reversal_recommended` opens a queue item for the owning lead | `OPS.ACTOR_EXCLUDED` | natural | A-01 |
-| `ops.DecideModerationReport` (v2) | community moderator; legal_approver for legal removals | reportId, action, rule, publicSummary | §3.14 | action; DR [MODERATE/*]; `ops.moderation.action_published` | `OPS.REMOVAL_REQUIRES_RULE`, `OPS.ACTOR_EXCLUDED` | natural | A-28 |
+| `ops.DecideModerationReport` (v2) | community moderator; legal_approver for legal removals | reportId, action, rule, publicSummary | §3.14 | action; DR [MODERATE/<action>]; `ops.moderation.action_published` | `OPS.REMOVAL_REQUIRES_RULE`, `OPS.ACTOR_EXCLUDED` | natural | A-28 |
 
 ### 5.2 Queries
 
@@ -1991,7 +1991,7 @@ All events are `pii: pseudonymous` with IDs only; `subject_practitioner_id` set 
 | `ops.case.restriction_proposed` | 1 | Proposal submitted | case_id, proposal_id, scope, pay_effect | 22 (`staff.restriction_approval_needed`, v1; the approver queue item is on A-01/A-22), analytics |
 | `ops.case.restriction_approved` | 1 | Approval committed | case_id, proposal_id, account_review_id, restriction_id, decision_record_id | 16 (close linked investigation, `35` R-062), (20) reporting view (removals funnel) |
 | `ops.case.fraud_finding_recorded` | 1 | Fraud finding approved | case_id, fraud_finding_id, pay_line_ids, amount, decision_record_id | 17 (forfeit permitted after the appeal decision), 18 (Standing history), (20) reporting view |
-| `ops.case.fraud_finding_reversed` † | 1 | Fraud finding reversed | fraud_finding_id, reverses_decision_record_id | 17 (`RestoreForfeitedLines`, `35` R-046), (20) reporting view |
+| `ops.case.fraud_finding_reversed` † | 1 | Fraud finding reversed | case_id, fraud_finding_id, reverses_decision_record_id | 17 (`RestoreForfeitedLines`, `35` R-046), (20) reporting view |
 | `ops.case.closed` | 1 | Case closed | case_id, outcome, decision_record_id | 16 (close linked investigation, `35` R-062), 17, 18, (20) reporting view (funnel), analytics |
 | `ops.protective_lock.applied` | 1 | Lock applied | lock_id, trigger, decision_record_id | 10 (revoke sessions), 17 (`FreezeRecentPayoutMethods`), 15 (suspend reservations), 22 (`ops.protective_lock_applied`, p0, `contact_point:verified`) (`35` R-043) |
 | `ops.protective_lock.reviewed` † | 1 | Lock reviewed | lock_id, outcome, recovery_requirements | 10 (recovery requirements, `35` R-043), 22 (`ops.protective_lock_update`, integration round 2) |
@@ -2003,7 +2003,7 @@ All events are `pii: pseudonymous` with IDs only; `subject_practitioner_id` set 
 | `ops.welfare_request.opened` | 1 | Request opened | welfare_request_id, kind, `origin?` (`35` R-162) | 24 (`LinkEscalationResult` when `origin` is a ticket), 22 (`staff.welfare_request_opened` to the Welfare lead, MVP, C14; integration round 2) |
 | `ops.welfare_request.acknowledged` | 1 | Acknowledged | welfare_request_id | 22 (practitioner message) |
 | `ops.welfare_request.referred` † | 1 | Referral recorded | welfare_request_id, referral_id, sessions_offered | 17 (`AccrueCounsellingSession`, v1, `35` R-046, R-111) (22 struck, `35` R-032) |
-| `ops.commitment.parameter_changed` | 1 | Parameter approved | param_key, version_no, effective_from, is_weakening, decision_record_id | 17; (20) reporting view (method note); other modules read `getParameter(key, at)` and invalidate in-process caches (23 and 26 struck, `35` R-032) |
+| `ops.commitment.parameter_changed` | 1 | Parameter approved | commitment_code, param_key, version_no, effective_from, is_weakening, decision_record_id | 17; (20) reporting view (method note); other modules read `getParameter(key, at)` and invalidate in-process caches (23 and 26 struck, `35` R-032) |
 | `ops.commitment.claimability_changed` | 1 | Claimability moved | commitment_code, from, to, event_kind | 23 (copy gates: live only on `claimed`, `35` R-116), (20) reporting view (public register v1), 22 (`staff.claimability_changed` to the commitment owner, v1) |
 | `ops.enforcement_test.failed` † | 1 | Probe or CI fail | control_key, test_name, environment, commit_sha | 22 (`staff.enforcement_test_failed` to the commitment owner, `35` R-050); A-01 query tile (26 struck, `35` R-032) |
 | `ops.moderation.action_published` (v2) | 1 | Moderation decided | report_id, action, rule | analytics (23 struck, `35` R-032: M-17 reads `GetModerationLog`) |

@@ -61,7 +61,7 @@ The envelope, delivery rules and naming are defined in `00` §9 and §6 and impl
 | Prod. | Producing module number. Only the owning module emits events in its schema (CI rule `events_schema_matches_producer`, adopted by `35` R-031). In a name mismatch the producer's name wins |
 | Payload (key fields) | As stated by the producer's §5.3, shortened. Payloads carry IDs and facts only (`pii` is `none` or `pseudonymous`; `personal` is rejected by `platform.append_outbox`); consumers re-query details |
 | Ordering key | The envelope `aggregate.type` (always the second segment of the event name) and the payload field that equals `aggregate.id`. Consumers may rely on order only within one ordering key (`00` §9.1, `26` PLT-4). Where the natural key is not a UUID (a chain day, a quarter, a metric key, a parameter key, a provider and period, a signing key ref), the producer sets `aggregate_id = app.uuid_v5('<schema>.<aggregate>', <natural key text>)` because `outbox_events.aggregate_id` is `uuid` (kernel helper adopted by `35` R-020; `00` §3.1) |
-| Consumers | Module numbers that run a handler (regenerated 8 Oct 2026 per `35` R-032: the consumer's §5.4, in code its `subscribers.ts`, is normative; this column is informational). Every link is one of: a handler in the consumer's §5.4; a handler that `35` §3.2 (R-036 to R-069) assigns to that consumer; or, for 22, an event in the `trigger_events` or `resolve_on_events` of an active notification type (`35` R-034). The earlier marks `N*` (handler the producer did not list) became plain entries; `N?` links (producer wish, no handler) were struck unless one of those three applies. **`(20)`** = 20 Open Ledger reads the fact through a reporting view `rv_…` (catalogue `34` §6.3) and never subscribes (`35` R-033); **`own`** = self-subscription used to move work after commit; **`a/a only`** = audit and analytics only, no subscriber |
+| Consumers | Module numbers that run a handler (regenerated 8 Oct 2026 per `35` R-032: the consumer's §5.4, in code its `subscribers.ts`, is normative; this column is informational). Every link is one of: a handler in the consumer's §5.4; a handler that `35` §3.2 (R-036 to R-069) assigns to that consumer; or, for 22, an event in the `trigger_events` or `resolve_on_events` of an active notification type (`35` R-034). The earlier marks `N*` (handler the producer did not list) became plain entries; `N?` links (producer wish, no handler) were struck unless one of those three applies. **`(20)`** = 20 Open Ledger reads the fact through a reporting view `rv_…` (catalogue `34` §6.3) and never subscribes (`35` R-033); **`own`** = self-subscription used to move work after commit; **`a/a only`** = audit and analytics only, no subscriber (written `(20), a/a only` when 20 also reads the fact through a view; `00` §16.1) |
 | In 03 | `yes` if the event is in `03_domain_model.md` §3 "Publishes" (regenerated from module §5.3 on 8 Oct 2026, `35` R-031); `new` otherwise |
 
 ### 2.2 Rules every producer and consumer follows
@@ -105,7 +105,7 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 
 ## 3. System-wide event catalogue
 
-**This section is the canonical event registry** (`35` R-031, ADR-0022). One row per event type, grouped by producing module, alphabetical within a module. Columns are explained in §2.1; consumer columns were regenerated on 8 Oct 2026 under `35` R-032 to R-069. Registry additions from integration round 1: `vetting.qualification.invited`, `standing.account_review.information_requested`, `pay.tax_document.ready` (v1) and 22's `comms.message.failed`, `comms.inbound_reply.received`, `comms.webhook_endpoint.disabled`, `comms.send_budget.threshold_reached` (R-066); 25's `ops.signal.dismissed`, `ops.case.fraud_finding_reversed`, `ops.protective_lock.reviewed`, `ops.protective_lock.released`, `ops.protected.settings_changed`, `ops.welfare_request.referred`, `ops.enforcement_test.failed` (R-067); `quality.adjudication.assigned`, `quality.gold_item.adjudicated` (R-038), `quality.quality_alert.recovered` (R-044), `labs.engagement.requirements_changed` (R-053), `platform.signing_key.rotated` and `.compromised` (R-079), `content.contribution.accepted` (v1, R-111), `iam.account_deletion.erasure_confirmed` (R-123). **Integration round 2** restored 22 as a consumer of every event that a notification type added in `22` §2.2 ("Catalogue additions, integration round 2") lists in `trigger_events` or `resolve_on_events` (the person-facing notices R-032 had struck), added 14 to the background-check events (onboarding step `client_checks`, E-10) and 13 to `iam.account_deletion.completed` (notice acknowledgements), removed 20 from `platform.signing_key.compromised` (20 re-signs through its own job started by RB-14, not a subscription, so R-033 holds without exception) and removed 22 from `staffing.panel.expected_wait_published` (S-26.8 fires on `staffing.panel_membership.expected_wait_slipped`, R-054).
+**This section is the canonical event registry** (`35` R-031, ADR-0022). One row per event type, grouped by producing module, alphabetical within a module. Columns are explained in §2.1; consumer columns were regenerated on 8 Oct 2026 under `35` R-032 to R-069. Registry additions from integration round 1: `vetting.qualification.invited`, `standing.account_review.information_requested`, `pay.tax_document.ready` (v1) and 22's `comms.message.failed`, `comms.inbound_reply.received`, `comms.webhook_endpoint.disabled`, `comms.send_budget.threshold_reached` (R-066); 25's `ops.signal.dismissed`, `ops.case.fraud_finding_reversed`, `ops.protective_lock.reviewed`, `ops.protective_lock.released`, `ops.protected.settings_changed`, `ops.welfare_request.referred`, `ops.enforcement_test.failed` (R-067); `quality.adjudication.assigned`, `quality.gold_item.adjudicated` (R-038), `quality.quality_alert.recovered` (R-044), `labs.engagement.requirements_changed` (R-053), `platform.signing_key.rotated` and `.compromised` (R-079), `content.contribution.accepted` (v1, R-111), `iam.account_deletion.erasure_confirmed` (R-123). **Integration round 2** restored 22 as a consumer of every event that a notification type added in `22` §2.2 ("Catalogue additions, integration round 2") lists in `trigger_events` or `resolve_on_events` (the person-facing notices R-032 had struck), added 14 to the background-check events (onboarding step `client_checks`, E-10) and 13 to `iam.account_deletion.completed` (notice acknowledgements), removed 20 from `platform.signing_key.compromised` (20 re-signs through its own job started by RB-14, not a subscription, so R-033 holds without exception) and removed 22 from `staffing.panel.expected_wait_published` (S-26.8 fires on `staffing.panel_membership.expected_wait_slipped`, R-054). **Integration round 3 (module-graph check, `_integration_notes.md`)** marked the 16 events read only by 20's views `(20), a/a only` (`00` §16.1), added 19 to `profile.credential.withdrawn` (19 §5.4 `onCredentialChanged`), and aligned payloads with their ordering keys (producer's field name wins): `vetting.qualification_result.issued` and `work.work_session.closed` key on the producer's `qualification_result_id` and `work_session_id`; `sow_id`, `placement_id`, `case_id` and `commitment_code` were added to the payloads of `labs.sow.changes_requested`, `staffing.placement.ending_notice_amended` / `.ending_notice_withdrawn`, `ops.case.fraud_finding_reversed` and `ops.commitment.parameter_changed`; `work.item.withdrawn` is one event per item; `content.contribution.accepted` keys on `document_id` (23 has no contribution table).
 
 | Event | Prod. | Payload (key fields) | Ordering key (aggregate · id) | Consumers | In 03 |
 |---|---|---|---|---|---|
@@ -150,7 +150,7 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `profile.credential.unverifiable` | 11 | `credential_id`, `decision_record_id` | `credential` · credential_id | 12, 22 | yes |
 | `profile.credential.updated` | 11 | `credential_id`, `status` | `credential` · credential_id | 12 | yes |
 | `profile.credential.verified` | 11 | `credential_id`, `credential_type_id`, `field_id`, `method`, `evidence_grade`, `verified_at`, `expires_on` | `credential` · credential_id | 12, 14, 19, (20), 22 | yes |
-| `profile.credential.withdrawn` | 11 | `credential_id` | `credential` · credential_id | 12, 22 | yes |
+| `profile.credential.withdrawn` | 11 | `credential_id` | `credential` · credential_id | 12, 19, 22 | yes |
 | `profile.cv.parse_failed` | 11 | `cv_document_id`, `failure_code` | `cv` · cv_document_id | 22 | yes |
 | `profile.cv.parsed` | 11 | `cv_document_id`, `fields_found_count`, `parser_version` | `cv` · cv_document_id | 12 | yes |
 | `profile.cv.uploaded` | 11 | `cv_document_id` | `cv` · cv_document_id | a/a only | yes |
@@ -166,7 +166,7 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `profile.practitioner.created` | 11 | `practitioner_id`, `user_id` | `practitioner` · practitioner_id | 10, 12, 14, (20) | yes |
 | `profile.profile.updated` | 11 | `practitioner_id`, `sections[]`, `confirmed` bool | `profile` · practitioner_id | 12, 14, (20) | yes |
 | `profile.registry_coverage.changed` | 11 | `credential_type_id`, `jurisdiction_code` | `registry_coverage` · credential_type_id + jurisdiction_code | a/a only | yes |
-| `profile.taxonomy_version.published` | 11 | `version_no`, `added`, `retired` counts | `taxonomy_version` · version_no | (20) | yes |
+| `profile.taxonomy_version.published` | 11 | `version_no`, `added`, `retired` counts | `taxonomy_version` · version_no | (20), a/a only | yes |
 | `profile.work_authorisation.declared` | 11 | `work_authorisation_id`, `residence_country`, `tax_residence_country`, `eligibility_status` | `work_authorisation` · work_authorisation_id | 12, 14, 17 | yes |
 | `vetting.application.checklist_reopened` | 12 | `application_id`, `step_kind`, `checklist_version` | `application` · application_id | 22 | yes |
 | `vetting.application.completed` | 12 | `application_id`, `panel_id`, `field_id`, `decision_due_on`, `blocked_reason?` | `application` · application_id | 22 | yes |
@@ -183,7 +183,7 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `vetting.qualification_attempt.started` | 12 | `attempt_id`, `qualification_version_id`, `application_id?`, `brief_count` | `qualification_attempt` · attempt_id | 15 | yes |
 | `vetting.qualification_attempt.submitted` | 12 | `attempt_id`, `result_due_on` | `qualification_attempt` · attempt_id | 22 | yes |
 | `vetting.qualification_attempt.withdrawn` | 12 | `attempt_id`, `counts_toward_limit` | `qualification_attempt` · attempt_id | 15, 22 | yes |
-| `vetting.qualification_result.issued` | 12 | `result_id`, `attempt_id`, `practitioner_id`, `qualification_id`, `field_id`, `outcome`, `band_code`, `cause`, `supersedes_result_id?`, … | `qualification_result` · result_id | 14, 19, 22 | yes |
+| `vetting.qualification_result.issued` | 12 | `qualification_result_id`, `attempt_id`, `practitioner_id`, `qualification_id`, `field_id`, `outcome`, `band_code`, `cause`, `supersedes_result_id?`, … | `qualification_result` · qualification_result_id | 14, 19, 22 | yes |
 | `vetting.screening_conversation.booked` | 12 | `conversation_id`, `attempt_id`, `scheduled_at?`, `recording_delete_on?` | `screening_conversation` · conversation_id | 22 | yes |
 | `vetting.screening_conversation.completed` | 12 | `conversation_id`, `attempt_id`, `scheduled_at?`, `recording_delete_on?` | `screening_conversation` · conversation_id | 22 | yes |
 | `labs.billing_account.changed` | 13 | `billing_account_id`, `lock_version` | `billing_account` · billing_account_id | a/a only | yes |
@@ -207,7 +207,7 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `labs.project.resumed` | 13 | `project_id`, `paused_seconds` | `project` · project_id | 14, 15, 22 | yes |
 | `labs.project_scope.returned` | 13 | `scope_id`, `project_id` | `project_scope` · scope_id | 22 | yes |
 | `labs.project_scope.submitted` | 13 | `scope_id`, `project_id`, `sla_clock_id` | `project_scope` · scope_id | 22 | yes |
-| `labs.sow.changes_requested` | 13 | `sow_version_id` | `sow` · sow_id | 22 | yes |
+| `labs.sow.changes_requested` | 13 | `sow_id`, `sow_version_id` | `sow` · sow_id | 22 | yes |
 | `labs.sow.sent` | 13 | `sow_id`, `sow_version_id`, `version_no`, `content_sha256` | `sow` · sow_id | 22 | yes |
 | `labs.sow.signed` | 13 | `sow_id`, `sow_version_id`, `project_id`, `kind` | `sow` · sow_id | 14, (20), 21 | yes |
 | `labs.standard_release.effective` | 13 | `standard_release_id`, `standard_version_id`, `superseded_version_id`, `grace_ends_at`, `engagement_ids[]` | `standard_release` · standard_release_id | 15, 16, 22 | yes |
@@ -218,7 +218,7 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `labs.training_module.published` | 13 | `training_module_id`, `standard_version_id`, `kind`, `is_required` | `training_module` · training_module_id | 22 | yes |
 | `labs.workflow_version.saved` | 13 | `workflow_version_id`, `project_id`, `sample_rate_bps`, `rework_cap_rounds`, `blind_first` | `workflow_version` · project_id | 16 | yes |
 | `staffing.match_run.completed` | 14 | match_run_id, engagement_id, eligible_n, places_open | `match_run` · match_run_id | a/a only | yes |
-| `staffing.matching_policy.published` | 14 | policy_version_id, version_no, decision_record_id | `matching_policy` · policy_version_id | (20) | yes |
+| `staffing.matching_policy.published` | 14 | policy_version_id, version_no, decision_record_id | `matching_policy` · policy_version_id | (20), a/a only | yes |
 | `staffing.offer.accepted` | 14 | offer_id, engagement_id, practitioner_id, revision_no | `offer` · offer_id | 11, (20), 22 | yes |
 | `staffing.offer.declined` | 14 | offer_id, reason_codes | `offer` · offer_id | (20), 22 | yes |
 | `staffing.offer.expired` | 14 | offer_id, phase (`unanswered`, `unsigned`) | `offer` · offer_id | 22 | yes |
@@ -226,8 +226,8 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `staffing.offer.sent` | 14 | offer_id, engagement_id, practitioner_id, revision_no, expires_at, pays_less | `offer` · offer_id | 11, (20), 22 | yes |
 | `staffing.offer.withdrawn` | 14 | offer_id, reason_code | `offer` · offer_id | 22 | yes |
 | `staffing.offer_parity.flagged` | 14 | panel_id, cohort_dimension, cohort_key, eligible_n, offered_n, panel_rate_bps, cohort_rate_bps, period | `offer_parity` · panel_id | (20), 25 | yes |
-| `staffing.panel.expected_wait_published` | 14 | panel_id, published_expected_on, computed_expected_on | `panel` · panel_id | (20) | yes |
-| `staffing.panel.forecast_computed` | 14 | panel_id, run_id, forecast_status, places_recommended, computed_expected_on | `panel` · panel_id | (20) | yes |
+| `staffing.panel.expected_wait_published` | 14 | panel_id, published_expected_on, computed_expected_on | `panel` · panel_id | (20), a/a only | yes |
+| `staffing.panel.forecast_computed` | 14 | panel_id, run_id, forecast_status, places_recommended, computed_expected_on | `panel` · panel_id | (20), a/a only | yes |
 | `staffing.panel.intake_changed` | 14 | panel_id, field_id, intake_status, places_remaining, reason (`set`, `places_filled`, `forecast_lapsed`), intake_setting_id | `panel` · panel_id | 12, (20), own | yes |
 | `staffing.panel_membership.admitted` | 14 | membership_id, panel_id, practitioner_id, from_waitlist, decision_record_id | `panel_membership` · membership_id | 12, 19, (20), 22, own | yes |
 | `staffing.panel_membership.expected_wait_slipped` | 14 | membership_id, old_on, new_on | `panel_membership` · membership_id | 22 | yes |
@@ -235,9 +235,9 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `staffing.panel_membership.waitlisted` | 14 | membership_id, panel_id, expected_admission_on | `panel_membership` · membership_id | 12, (20), 22 | yes |
 | `staffing.panel_spec.confirmed` | 14 | panel_spec_id, project_id, version_no, places_needed | `panel_spec` · panel_spec_id | 13, own | yes |
 | `staffing.placement.ended` | 14 | placement_id, ended_on, end_kind, ending_notice_id | `placement` · placement_id | 10, 15, 16, 18, 19, (20), 22 | yes |
-| `staffing.placement.ending_notice_amended` | 14 | ending_notice_id, old/new end_on, old/new wind_down | `placement` · placement_id | 17, 18, 22 | yes |
+| `staffing.placement.ending_notice_amended` | 14 | ending_notice_id, placement_id, old/new end_on, old/new wind_down | `placement` · placement_id | 17, 18, 22 | yes |
 | `staffing.placement.ending_notice_issued` | 14 | ending_notice_id, placement_id, kind, reason_code, end_on, notice_days_required, notice_days_given, shortfall_days, wind_down {amount_minor, … | `placement` · placement_id | 15, 17, 18, (20), 22 | yes |
-| `staffing.placement.ending_notice_withdrawn` | 14 | ending_notice_id, decision_record_id | `placement` · placement_id | 17, 22 | yes |
+| `staffing.placement.ending_notice_withdrawn` | 14 | ending_notice_id, placement_id, decision_record_id | `placement` · placement_id | 17, 22 | yes |
 | `staffing.placement.extended` | 14 | placement_id, old/new planned_end_on | `placement` · placement_id | 19, 22 | yes |
 | `staffing.placement.rate_raised` | 14 | placement_id, old/new rate, effective_on, decision_record_id | `placement` · placement_id | 15, (20), 22 | yes |
 | `staffing.placement.ready` | 14 | placement_id, ready_at | `placement` · placement_id | 15, 22 | yes |
@@ -246,21 +246,21 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `staffing.referral.not_eligible` | 14 | referral_id, reason_code, decision_record_id | `referral` · referral_id | 22 | yes |
 | `staffing.referral.qualified` | 14 | referral_id, referrer_practitioner_id, bonus_terms_version_ref, decision_record_id | `referral` · referral_id | 17, 22 | yes |
 | `staffing.referral_link.created` | 14 | referral_code_id, target | `referral_link` · referral_code_id | a/a only | yes |
-| `staffing.waitlist.confirmed` | 14 | subscription_id, panel_id, country_code | `waitlist` · subscription_id | (20) | yes |
+| `staffing.waitlist.confirmed` | 14 | subscription_id, panel_id, country_code | `waitlist` · subscription_id | (20), a/a only | yes |
 | `staffing.waitlist.demand_signal` | 14 | subscription_id, field_free_text_sha256 | `waitlist` · subscription_id | a/a only | yes |
 | `staffing.waitlist.notified` | 14 | subscription_id, trigger_type, trigger_ref, scheduled_for | `waitlist` · subscription_id | 22 | yes |
 | `staffing.waitlist.subscribed` | 14 | subscription_id, panel_id | `waitlist` · subscription_id | 22 | yes |
 | `work.brief.opened` | 15 | brief_id, session_id, rework_round | `brief` · brief_id | a/a only | yes |
 | `work.brief.reported` | 15 | brief_id, problem_report_id, category | `brief` · brief_id | 12 | yes |
 | `work.brief.reserved` | 15 | brief_id, item_id, purpose, engagement_id, qualification_attempt_id?, calibration_round_id?, standard_version_id, reserved_until | `brief` · brief_id | a/a only | yes |
-| `work.brief.resubmitted` | 15 | as above + rework_round, supersedes_submission_id, rework_review_id | `brief` · brief_id | 16, 22 | yes |
+| `work.brief.resubmitted` | 15 | brief_id, submission_id, revision_no, … (as `work.brief.submitted`), rework_round, supersedes_submission_id, rework_review_id | `brief` · brief_id | 16, 22 | yes |
 | `work.brief.returned` | 15 | brief_id, cause, session_id | `brief` · brief_id | 12, 22 | yes |
 | `work.brief.skipped` | 15 | brief_id, item_id, reason_code | `brief` · brief_id | a/a only | yes |
 | `work.brief.submitted` | 15 | brief_id, submission_id, revision_no, item_id, engagement_id, brief_type_code, purpose, qualification_attempt_id?, calibration_round_id?, … | `brief` · brief_id | 12, 16, 17 | yes |
 | `work.brief.voided` | 15 | brief_id, cause, problem_report_id? | `brief` · brief_id | 12, 16, 17, 22 | yes |
 | `work.brief_config.published` | 15 | config_version_id, scope, brief_type, change_class, standard_release_id | `brief_config` · config_version_id | a/a only | yes |
 | `work.item.authored` | 15 | item_id, engagement_id, submission_ids[] | `item` · item_id | 16 | yes |
-| `work.item.withdrawn` | 15 | item_ids[], engagement_id, reason_code | `item` · item_id | a/a only | yes |
+| `work.item.withdrawn` | 15 | item_id, engagement_id, reason_code | `item` · item_id | a/a only | yes |
 | `work.item_import.completed` | 15 | import_id, project_id, engagement_id, accepted_count, rejected_count | `item_import` · import_id | 22 | yes |
 | `work.item_import.failed` | 15 | import_id, failure_code | `item_import` · import_id | 22 | yes |
 | `work.problem_report.acknowledged` | 15 | report_id, acknowledged_by_role | `problem_report` · report_id | 22 | yes |
@@ -269,7 +269,7 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `work.time_correction.decided` | 15 | correction_id, session_id, submission_id, outcome, delta_seconds, decision_record_id? | `time_correction` · correction_id | 13, 17, 22, 25 | yes |
 | `work.time_correction.requested` | 15 | correction_id, session_id, delta_seconds, review_due_at | `time_correction` · correction_id | 22 | yes |
 | `work.training.completed` | 15 | progress_id, training_module_id, standard_version_id, engagement_id, placement_id, session_id | `training` · progress_id | 14, 16, 17, 22 | yes |
-| `work.work_session.closed` | 15 | session_id, subject_type, subject_id, practitioner_id, engagement_id, placement_id, lab_org_id, protected_category, close_reason, logged_seconds, … | `work_session` · session_id | 13, 16, 17, (20), 25 | yes |
+| `work.work_session.closed` | 15 | work_session_id, subject_type, subject_id, practitioner_id, engagement_id, placement_id, lab_org_id, protected_category, close_reason, logged_seconds, … | `work_session` · work_session_id | 13, 16, 17, (20), 25 | yes |
 | `work.work_session.credited` | 15 | session_id, seconds, incident_ref, decision_record_id | `work_session` · session_id | 17 | yes |
 | `quality.adjudication.assigned` | 16 | `gold_item_id`, `round`, `adjudicator_practitioner_id`, `field_id`, `lab_org_id` (nullable) | `adjudication` · gold_item_id | 15 | yes |
 | `quality.agreement.computed` | 16 | run_id, project_id?, scopes summary, as_of | `agreement` · project_id (run_id when unscoped) | (20), 21, 23 | yes |
@@ -288,7 +288,7 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `quality.item.finalised` | 16 | item_verdict_id, item_id, version_no, how_reached, supersedes_id | `item` · item_id | 13, 15, 21 | yes |
 | `quality.lab_issue.raised` | 16 | lab_issue_id, project_id, category, owner_kind | `lab_issue` · lab_issue_id | 22, 24 | yes |
 | `quality.lab_issue.resolved` | 16 | lab_issue_id, resolution_type, resolution_standard_version_id? | `lab_issue` · lab_issue_id | 13, 22 | yes |
-| `quality.method.published` | 16 | method_version_id, spec_sha256 | `method` · method_version_id | (20) | yes |
+| `quality.method.published` | 16 | method_version_id, spec_sha256 | `method` · method_version_id | (20), a/a only | yes |
 | `quality.pilot.decided` | 16 | pilot_round_id, project_id, decision, decision_record_id | `pilot` · pilot_round_id | 13, 14, 22 | yes |
 | `quality.quality_alert.raised` | 16 | project_id, metric_kind, snapshot_id, consecutive_days | `quality_alert` · project_id | 22 | yes |
 | `quality.quality_alert.recovered` | 16 | `project_id`, `metric_kind`, `snapshot_id`, `consecutive_days`, `recovered_at` | `quality_alert` · project_id | 22 | yes |
@@ -316,13 +316,13 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `pay.late_pay.detected` | 17 | `incident_id`, `scheduled_pay_on`, `cause`, `expected_send_on?` | `late_pay` · incident_id | 22 | yes |
 | `pay.pay_line.accepted` | 17 | `pay_line_id`, `line_type`, `amount`, `lab_org_id?`, `project_id?`, `engagement_id?`, `billable_class`, `work_date_on` | `pay_line` · pay_line_id | 13, (20) | yes |
 | `pay.pay_line.accrued` | 17 | `pay_line_id`, `line_type`, `source_type`, `source_id`, `amount`, `status`, `cycle_id`, `placement_id?` | `pay_line` · pay_line_id | 11, 15, (20) | yes |
-| `pay.pay_line.superseded` | 17 | `pay_line_id`, `replacement_line_id`, `delta` | `pay_line` · pay_line_id | (20) | yes |
+| `pay.pay_line.superseded` | 17 | `pay_line_id`, `replacement_line_id`, `delta` | `pay_line` · pay_line_id | (20), a/a only | yes |
 | `pay.pay_rail.changed` | 17 | `pay_rail_id`, `country_code`, `status`, `retire_on?` | `pay_rail` · pay_rail_id | 22 | yes |
 | `pay.pay_run.approved` | 17 | `pay_run_id`, totals per currency, `dr_id` | `pay_run` · pay_run_id | 26 | yes |
 | `pay.pay_run.late` | 17 | `pay_run_id`, `unsent_count`, `cause` | `pay_run` · pay_run_id | 22, 26 | yes |
 | `pay.pay_run.prepared` | 17 | `pay_run_id`, `exceptions`, `funding_shortfall?` | `pay_run` · pay_run_id | a/a only | yes |
 | `pay.pay_run.sent` | 17 | `pay_run_id`, `sent_count`, `failed_count`, `was_late` | `pay_run` · pay_run_id | (20), 26 | yes |
-| `pay.pay_run.settled` | 17 | `pay_run_id` | `pay_run` · pay_run_id | (20) | yes |
+| `pay.pay_run.settled` | 17 | `pay_run_id` | `pay_run` · pay_run_id | (20), a/a only | yes |
 | `pay.payout.failed` | 17 | `pay_run_item_id`, `failure_class`, `retry_on?` | `payout` · pay_run_item_id | 22 | yes |
 | `pay.payout.returned` | 17 | `pay_run_item_id`, `amount` | `payout` · pay_run_item_id | 22 | yes |
 | `pay.payout.succeeded` | 17 | `pay_run_item_id`, `amount`, `rail`, `paid_at` | `payout` · pay_run_item_id | (20), 22 | yes |
@@ -348,9 +348,9 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `standing.appeal.information_added` | 18 | `appeal_id` or `account_review_id`, `message_id` | `appeal` · appeal_id | 22 | yes |
 | `standing.appeal.submitted` | 18 | `appeal_id`, `ref`, `subject{type,id}`, `origin`, `review_level`, `decision_due_at`, `original_dr_id` | `appeal` · appeal_id | 17, 22, 25 | yes |
 | `standing.appeal.withdrawn` | 18 | `appeal_id`, `by` | `appeal` · appeal_id | 22, 25 | yes |
-| `standing.chain.anchored` | 18 | `chain_day`, `day_root_sha256`, `providers[]` | `chain` · chain_day | (20) | yes |
+| `standing.chain.anchored` | 18 | `chain_day`, `day_root_sha256`, `providers[]` | `chain` · chain_day | (20), a/a only | yes |
 | `standing.chain.verification_failed` | 18 | `chain_day`, `result`, `first_bad_dr_id` | `chain` · chain_day | 22, 26 | yes |
-| `standing.decision.recorded` | 18 | `dr_id`, `ref`, `action`, `reason_code`, `producer_module`, `subject{type,id}`, `case{type,id}`, `commitments[]`, `review_route_type` | `decision` · subject (type, id) of the DR | (20) | yes |
+| `standing.decision.recorded` | 18 | `dr_id`, `ref`, `action`, `reason_code`, `producer_module`, `subject{type,id}`, `case{type,id}`, `commitments[]`, `review_route_type` | `decision` · subject (type, id) of the DR | (20), a/a only | yes |
 | `standing.reason_codes.published` | 18 | `version_no` | `reason_codes` · version_no | a/a only | yes |
 | `standing.remedy.retry_requested` | 18 | `remedy_id`, `effect_type`, `target` | `remedy` · remedy_id | 19 | yes |
 | `standing.restriction.imposed` | 18 | `restriction_id`, `account_review_id`, `scope`, `engagement_id`, `field_id`, `kind`, `effective_from`, `review_on`, `supersedes_id` | `restriction` · restriction_id | 14, 15, 16, 19, 22, 25 | yes |
@@ -361,7 +361,7 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `record.description.declined` | 19 | `description_id`, `engagement_id` | `description` · description_id | (20), 22 | yes |
 | `record.description.lapsed` | 19 | `description_id`, `engagement_id` | `description` · description_id | (20), 22 | yes |
 | `record.description.proposed` | 19 | `description_id`, `engagement_id`, `approval_due_on` | `description` · description_id | 22 | yes |
-| `record.entry.created` | 19 | `entry_id`, `lineage_id`, `entry_type`, `status`, `source{type,id}`, `field_id` | `entry` · lineage_id | (20) | yes |
+| `record.entry.created` | 19 | `entry_id`, `lineage_id`, `entry_type`, `status`, `source{type,id}`, `field_id` | `entry` · lineage_id | (20), a/a only | yes |
 | `record.entry.finalised` | 19 | `entry_id`, `lineage_id`, `entry_type`, `engagement_id?`, `description_state` | `entry` · lineage_id | (20), 22, own | yes |
 | `record.entry.superseded` | 19 | `entry_id` (new), `superseded_id`, `lineage_id`, `reason`, `remedy_id?`, `authorised_by_dr_id?` | `entry` · lineage_id | 18, (20), 22 | yes |
 | `record.entry.visibility_changed` | 19 | `lineage_id`, `from`, `to` | `entry` · lineage_id | a/a only | yes |
@@ -375,9 +375,9 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `record.promotion.decided` | 19 | `application_id`, `outcome`, `target_level`, `dr_id`, `on_time` | `promotion` · application_id | 18, (20), 22 | yes |
 | `record.promotion.submitted` | 19 | `application_id`, `field_id`, `target_level`, `requires_calibration` | `promotion` · application_id | 16, 22, own | yes |
 | `record.promotion.withdrawn` | 19 | `application_id` | `promotion` · application_id | 22 | yes |
-| `record.public_handle.changed` | 19 | `practitioner_id`, `status`, `is_indexable` | `public_handle` · practitioner_id | (20) | yes |
-| `record.share_link.created` | 19 | `share_link_id`, `kind`, `item_count`, `expires_at`, `max_views` | `share_link` · share_link_id | (20) | yes |
-| `record.share_link.revoked` | 19 | `share_link_id`, `by` | `share_link` · share_link_id | (20) | yes |
+| `record.public_handle.changed` | 19 | `practitioner_id`, `status`, `is_indexable` | `public_handle` · practitioner_id | (20), a/a only | yes |
+| `record.share_link.created` | 19 | `share_link_id`, `kind`, `item_count`, `expires_at`, `max_views` | `share_link` · share_link_id | (20), a/a only | yes |
+| `record.share_link.revoked` | 19 | `share_link_id`, `by` | `share_link` · share_link_id | (20), a/a only | yes |
 | `record.snapshot.requested` | 19 | `snapshot_id` | `snapshot` · snapshot_id | own | yes |
 | `record.verify_code.revoked` | 19 | `verify_code_id`, `reason` | `verify_code` · verify_code_id | a/a only | yes |
 | `ledger.metric.restated` | 20 | `restatement_id`, `metric_key`, `quarter`, `revision_no`, `cause` | `metric` · metric_key | 23, own | yes |
@@ -400,7 +400,7 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `comms.inbound_reply.received` | 22 | `inbound_message_id`, `target_type`, `target_id`, `recipient_user_id` | `inbound_reply` · inbound_message_id | 24 | yes |
 | `comms.message.bounced` | 22 | `message_id`, `recipient_user_id`, `bounce_type`, `type_key` | `message` · message_id | 10, 14, 24 | yes |
 | `comms.message.complained` | 22 | `message_id`, `recipient_user_id`, `type_key` | `message` · message_id | 14 | yes |
-| `comms.message.delivered` | 22 | `message_id`, `channel`, `type_key`, `delivered_at` | `message` · message_id | (20) | yes |
+| `comms.message.delivered` | 22 | `message_id`, `channel`, `type_key`, `delivered_at` | `message` · message_id | (20), a/a only | yes |
 | `comms.message.failed` | 22 | `message_id`, `priority_class`, `type_key`, `reason` | `message` · message_id | 24 | yes |
 | `comms.message.sent` | 22 | `message_id`, `channel`, `type_key`, `recipient_user_id`, `subject_type`, `subject_id`, `decision_record_id?` | `message` · message_id | 18, (20), 25 | yes |
 | `comms.notification.resolved` | 22 | `notification_id`, `resolve_key`, `resolved_by_event_id` | `notification` · notification_id | a/a only | yes |
@@ -412,7 +412,7 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `content.benchmark.published` | 23 | `benchmark_id`, `version_id` | `benchmark` · benchmark_id | 22 | yes |
 | `content.consent.recorded` | 23 | `consent_id`, `consent_type`, `subject_kind` | `consent` · consent_id | a/a only | yes |
 | `content.consent.revoked` | 23 | `consent_id`, `consent_type`, `subject_kind`, `subject_practitioner_id?`, `lab_org_id?` | `consent` · consent_id | a/a only | yes |
-| `content.contribution.accepted` | 23 | `contribution_id`, `practitioner_id`, `kind` (v1) | `contribution` · contribution_id | 17 | yes |
+| `content.contribution.accepted` | 23 | `document_id`, `contribution_kind`, `consent_id` (v1; the practitioner is the envelope's `subject_practitioner_id`) | `contribution` · document_id | 17 | yes |
 | `content.copy_gate.changed` | 23 | `gate_key`, `commitment_id`, `variant` | `copy_gate` · gate_key | 25 | yes |
 | `content.diligence_document.published` | 23 | `document_id`, `category`, `series_key` | `diligence_document` · series_key | 22, 26 | yes |
 | `content.document.published` | 23 | `document_id`, `version_id`, `type`, `route`, `field_id?`, `help_category?` | `document` · document_id | 22, 24 | yes |
@@ -439,12 +439,12 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `support.ticket.resolved` | 24 | `ticket_id`, `ref`, `resolution_code`, `resolution_no`, `reopen_until` | `ticket` · ticket_id | 22 | yes |
 | `ops.case.closed` | 25 | case_id, outcome, decision_record_id | `case` · case_id | 16, 17, 18, (20) | yes |
 | `ops.case.fraud_finding_recorded` | 25 | case_id, fraud_finding_id, pay_line_ids, amount, decision_record_id | `case` · case_id | 17, 18, (20) | yes |
-| `ops.case.fraud_finding_reversed` | 25 | fraud_finding_id, reverses_decision_record_id | `case` · case_id | 17, (20) | yes |
+| `ops.case.fraud_finding_reversed` | 25 | case_id, fraud_finding_id, reverses_decision_record_id | `case` · case_id | 17, (20) | yes |
 | `ops.case.opened` | 25 | case_id, case_type, origin, lab_org_id | `case` · case_id | a/a only | yes |
 | `ops.case.restriction_approved` | 25 | case_id, proposal_id, account_review_id, restriction_id, decision_record_id | `case` · case_id | 16, (20) | yes |
 | `ops.case.restriction_proposed` | 25 | case_id, proposal_id, scope, pay_effect | `case` · case_id | 22 | yes |
 | `ops.commitment.claimability_changed` | 25 | commitment_code, from, to, event_kind | `commitment` · commitment_code / param_key | (20), 22, 23 | yes |
-| `ops.commitment.parameter_changed` | 25 | param_key, version_no, effective_from, is_weakening, decision_record_id | `commitment` · commitment_code / param_key | 17, (20) | yes |
+| `ops.commitment.parameter_changed` | 25 | commitment_code, param_key, version_no, effective_from, is_weakening, decision_record_id | `commitment` · commitment_code / param_key | 17, (20) | yes |
 | `ops.enforcement_test.failed` | 25 | control_key, test_name, environment, commit_sha | `enforcement_test` · control_key | 22 | yes |
 | `ops.moderation.action_published` | 25 | report_id, action, rule | `moderation` · report_id | a/a only | yes |
 | `ops.protected.cap_reached` | 25 | practitioner_id, period (`day`,`week`), reset_at | `protected` · practitioner_id | 15, 22 | yes |
@@ -468,7 +468,7 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `platform.signing_key.compromised` | 26 | `key_ref`, `purpose` (`record`, `artifact`), `compromised_at` | `signing_key` · `app.uuid_v5('platform.signing_key', key_ref)` | 19, 21 | yes |
 | `platform.signing_key.rotated` | 26 | `key_ref`, `purpose`, `retired_key_ref`, `fingerprint_sha256` | `signing_key` · `app.uuid_v5('platform.signing_key', key_ref)` | a/a only | yes |
 | `platform.sla_clock.at_risk` | 26 | `clock_id`, `clock_code`, subject, `due_at` | `sla_clock` · clock_id | 16, 17, 18, 19, 22, 24, 25 | yes |
-| `platform.sla_clock.breach_explained` | 26 | `clock_id`, `reason_code` (no note) | `sla_clock` · clock_id | (20) | yes |
+| `platform.sla_clock.breach_explained` | 26 | `clock_id`, `reason_code` (no note) | `sla_clock` · clock_id | (20), a/a only | yes |
 | `platform.sla_clock.breached` | 26 | `clock_id`, `clock_code`, subject, `due_at`, `breached_at`, `commitment_ids` | `sla_clock` · clock_id | 12, 16, 17, 18, 19, 22, 24, 25 | yes |
 | `platform.sla_clock.paused` | 26 | `clock_id`, `clock_code`, subject, `reason_code`, `decision_record_id` | `sla_clock` · clock_id | 25 | yes |
 | `platform.sla_clock.resumed` | 26 | `clock_id`, subject, `due_at` | `sla_clock` · clock_id | 25 | yes |

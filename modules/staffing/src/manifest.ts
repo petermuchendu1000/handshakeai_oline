@@ -452,7 +452,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "ENG-END",
       "calls": [],
       "pages": [
         "A-10"
@@ -463,7 +463,7 @@ export const manifest = defineManifest({
       "kernel": false,
       "job": false,
       "consequential": true,
-      "reasonFamily": null,
+      "reasonFamily": "ENG-END",
       "calls": [],
       "pages": [
         "A-10"
@@ -811,7 +811,7 @@ export const manifest = defineManifest({
     {
       "type": "staffing.matching_policy.published",
       "version": 1,
-      "auditOnly": false
+      "auditOnly": true
     },
     {
       "type": "staffing.offer.accepted",
@@ -851,12 +851,12 @@ export const manifest = defineManifest({
     {
       "type": "staffing.panel.expected_wait_published",
       "version": 1,
-      "auditOnly": false
+      "auditOnly": true
     },
     {
       "type": "staffing.panel.forecast_computed",
       "version": 1,
-      "auditOnly": false
+      "auditOnly": true
     },
     {
       "type": "staffing.panel.intake_changed",
@@ -951,7 +951,7 @@ export const manifest = defineManifest({
     {
       "type": "staffing.waitlist.confirmed",
       "version": 1,
-      "auditOnly": false
+      "auditOnly": true
     },
     {
       "type": "staffing.waitlist.demand_signal",

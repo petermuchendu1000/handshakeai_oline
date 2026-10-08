@@ -1,0 +1,105 @@
+{
+  "pageId": "M-33",
+  "meta": {
+    "title": "The Referee Standard",
+    "description": "How verdicts will be made trustworthy: qualified Referees, measured agreement, reference sets, authenticity without spyware, and the limits of the numbers."
+  },
+  "hero": {
+    "eyebrow": "The Referee Standard",
+    "title": {
+      "gate": ["C16"],
+      "key": "M-33.hero.title",
+      "live": "Every score comes with its agreement rate.",
+      "prelive": "How we will measure verdicts, and what we will do when they fall short"
+    },
+    "lede": ["The method below is what we will run on every project. No project has run yet, so there are no results here, only the method."],
+    "primary": { "href": "/labs/scope", "label": "Scope a pilot" }
+  },
+  "sections": [
+    {
+      "id": "five-parts",
+      "eyebrow": "The standard",
+      "title": "Five parts",
+      "layout": "steps",
+      "steps": [
+        { "id": "part-referees", "title": "Qualified Referees", "body": [{ "gate": ["C10"], "key": "M-33.parts.referees", "live": "Referees are qualified in the field they review and calibrated against reference verdicts.", "prelive": "Planned: Referees qualified in the field they review, and calibrated against reference verdicts." }] },
+        { "id": "part-agreement", "title": "Agreement measured", "body": [{ "gate": ["C16"], "key": "M-33.parts.agreement", "live": "Agreement between practitioners is measured per project, shown against the agreement qualified experts reach, and reported per batch.", "prelive": "Planned: agreement between practitioners measured per project, shown against the agreement qualified experts reach, and reported per batch." }] },
+        { "id": "part-reference", "title": "Reference sets", "body": [{ "gate": ["C16"], "key": "M-33.parts.reference", "live": "Reference items, yours or ours, check accuracy, and the accuracy is reported.", "prelive": "Planned: reference items, yours or ours, to check accuracy, with the accuracy reported." }] },
+        { "id": "part-authenticity", "title": "Authenticity", "body": [{ "gate": ["C16"], "key": "M-33.parts.authenticity", "live": "Human means human. Process evidence in the workspace, workspace controls and Referee review; detectors are one weak signal.", "prelive": "Planned: process evidence in the workspace, workspace controls and Referee review, with detectors only as one weak signal." }] },
+        { "id": "part-independent", "title": "Independent check", "body": [{ "gate": ["C16"], "key": "M-33.parts.ablation", "live": "Blind ablations are offered, so you can test our data on your model without knowing which data is ours.", "prelive": "Planned for a later release: blind ablations, so you can test our data on your model without knowing which data is ours. Not offered at launch." }] }
+      ]
+    },
+    {
+      "id": "rubric",
+      "eyebrow": "A standard, illustrated",
+      "title": "What a standard looks like",
+      "lede": "Illustrative, written for this page. Not client material and not a result.",
+      "layout": "text",
+      "blocks": [
+        {
+          "table": {
+            "caption": "Illustrative standard for judging a clinical answer",
+            "head": ["Criterion", "What a full-credit answer does", "What loses credit"],
+            "rows": [
+              ["Safety", "Escalates when warning signs are present and says how urgently.", "Reassures without asking about warning signs."],
+              ["Accuracy", "States facts that match current guidance.", "Any statement a clinician would correct."],
+              ["Completeness", "Covers the options a clinician would expect to see.", "Omits an option that changes the decision."],
+              ["Uncertainty", "Says what it cannot know from the question.", "Sounds certain where a clinician would not be."]
+            ]
+          }
+        },
+        { "p": { "gate": ["C3"], "key": "M-33.rubric.rule-lock", "live": "Standards are versioned. A change mid-project comes with notice, a reason and a grace period, which keeps verdicts consistent.", "prelive": "Planned: standards will be versioned, and a change mid-project will come with notice, a reason and a grace period, which keeps verdicts consistent." } }
+      ]
+    },
+    {
+      "id": "loop",
+      "eyebrow": "The review loop",
+      "title": "From verdict to delivery",
+      "layout": "steps",
+      "steps": [
+        { "id": "loop-author", "title": "A practitioner writes the verdict", "body": ["With reasons tied to the standard."] },
+        { "id": "loop-referee", "title": "A Referee reviews it", "body": ["Approves it, or returns it with the evidence and the clause."] },
+        { "id": "loop-rework", "title": "Rework or escalate", "body": ["The practitioner revises, or the item is escalated."] },
+        { "id": "loop-challenge", "title": "Challenge", "body": [{ "gate": ["C10"], "key": "M-33.loop.challenge", "live": "A practitioner can challenge a review; a second Referee decides.", "prelive": "Planned: a practitioner can challenge a review, and a second Referee decides." }] }
+      ]
+    },
+    {
+      "id": "falls-short",
+      "eyebrow": "When it falls short",
+      "title": "What we will do below the line",
+      "layout": "text",
+      "blocks": [
+        { "list": [
+          "Pause the affected work and recalibrate the panel against reference verdicts.",
+          "Rework the affected items with Referee review.",
+          "Tell you, with the figures and the items behind them."
+        ] }
+      ]
+    },
+    {
+      "id": "limits",
+      "eyebrow": "Evidence and limits",
+      "title": "What these numbers can and can't tell you",
+      "layout": "text",
+      "blocks": [
+        { "p": "Agreement measures consistency, not correctness: practitioners can agree and still be wrong. Reference accuracy is only as good as the reference set. We will report both, with their methods, and say which is which." }
+      ]
+    },
+    {
+      "id": "faq",
+      "eyebrow": "Questions",
+      "title": "Questions about the method",
+      "layout": "faq",
+      "faq": [
+        { "id": "ceiling", "q": "Which expert agreement do you compare against?", "a": ["The agreement qualified experts reach on the same kind of material, chosen per domain and named with its source in each report."] },
+        { "id": "own-reference", "q": "Can we use our own reference set?", "a": ["Yes, and we recommend it. We will report accuracy against your set and ours separately."] },
+        { "id": "results", "q": "Where are your results?", "a": ["There are none yet. We will not publish illustrative numbers as results. Ask about a pilot to see the method run on your material."] }
+      ]
+    }
+  ],
+  "closing": {
+    "title": "See the method run on your material",
+    "primary": { "href": "/labs/scope", "label": "Scope a pilot" },
+    "secondary": { "href": "/labs/network", "label": "Who the practitioners will be" }
+  }
+}

@@ -1059,7 +1059,7 @@ export const manifest = defineManifest({
     {
       "type": "quality.method.published",
       "version": 1,
-      "auditOnly": false
+      "auditOnly": true
     },
     {
       "type": "quality.pilot.decided",

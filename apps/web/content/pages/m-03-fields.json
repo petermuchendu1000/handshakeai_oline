@@ -1,0 +1,90 @@
+{
+  "template": {
+    "breadcrumbPractitioners": "Practitioners",
+    "breadcrumbFields": "Fields",
+    "panelBarTitle": "Who this panel is for",
+    "panelBar": "The qualification bar for this panel will be published here before the panel opens. It will state the actual credential and how recent your practice must be.",
+    "statusTitle": "Panel status",
+    "statusClosed": "Not admitting yet",
+    "statusEmptyTitle": "No open briefs in this field yet",
+    "statusEmptyNext": "We open a panel only when there is work to fill it. There is no expected date yet; we will not publish a forecast we cannot stand behind.",
+    "notify": "Get notified",
+    "briefsTitle": "Open briefs in this field",
+    "briefsEmpty": "No briefs are open. When they are, they will appear here with their rate, hours, notice period and client sector on every card.",
+    "usedTitle": "How this field's judgment will be used",
+    "usedLede": "Examples of the kinds of briefs a panel in this field is designed for. No brief has been published yet.",
+    "refereeTitle": "Who will review your work",
+    "refereeBody": {
+      "gate": ["C10"],
+      "key": "M-03.referee.rule",
+      "live": "Referees are qualified in the field they review, and every review can be challenged.",
+      "prelive": "Planned: Referees will be qualified in the field they review, and every review will be open to challenge. A named Field Referee will appear here only with their consent."
+    },
+    "credentialsTitle": "How we will check credentials in this field",
+    "credentialsBody": {
+      "gate": ["C15", "C16"],
+      "key": "M-03.credentials.rule",
+      "live": "Each credential type, the primary source we check it with, what we store and when it is deleted.",
+      "prelive": "Planned: a table of each credential type, the primary source we check it with, what we store and when it is deleted. It will be published before the panel opens."
+    },
+    "faqTitle": "Questions from this field",
+    "closingTitle": "Get notified when this panel opens",
+    "closingSecondary": "Read the draft agreement"
+  },
+  "fields": {
+    "medicine": {
+      "name": "Medicine",
+      "title": "Medicine",
+      "description": "AI evaluation briefs for practising clinicians: how the medicine panel will work and what it will ask of your clinical judgment.",
+      "eyebrow": "Medicine panel",
+      "h1": "AI evaluation work for practising clinicians",
+      "lede": "Models now answer clinical questions with confidence. Whether an answer is safe, complete and appropriate for the patient in front of you is a clinical judgment, and it is the judgment these briefs will ask for.",
+      "used": [
+        { "title": "Clinical reasoning", "body": "Judge whether a model's differential, investigations and plan hold up, and say where they would mislead." },
+        { "title": "Triage and safety-netting", "body": "Decide whether advice escalates when it should, and whether the warning signs given are the right ones." },
+        { "title": "Medication questions", "body": "Check doses, interactions and contraindications against current practice, and flag what a patient could misread." }
+      ],
+      "faq": [
+        { "id": "prompt-engineering", "q": "Is this prompt engineering?", "a": "No. Briefs ask for clinical judgment on model answers against a written standard. Some briefs ask you to write the questions or the reference answer." },
+        { "id": "stop-practising", "q": "Do I need to stop practising?", "a": "No. The panels are designed for people in current practice, and briefs will state their expected hours a week." },
+        { "id": "professional-conduct", "q": "How does professional-conduct exposure work?", "a": "Briefs evaluate model output; they are not clinical advice to patients. A field-specific note reviewed by counsel will be published here before the panel opens." }
+      ]
+    },
+    "law": {
+      "name": "Law",
+      "title": "Law",
+      "description": "AI evaluation briefs for practising lawyers: how the law panel will work and what it will ask of your legal judgment.",
+      "eyebrow": "Law panel",
+      "h1": "AI evaluation work for practising lawyers",
+      "lede": "A model can produce a fluent memo in seconds. Whether it states the law correctly for the jurisdiction, cites real authority and gives advice a client could safely act on is a lawyer's judgment, and it is the judgment these briefs will ask for.",
+      "used": [
+        { "title": "Legal research and authority", "body": "Check that cited cases, statutes and rules exist, say what the model claims, and still apply." },
+        { "title": "Drafting and contracts", "body": "Judge drafted clauses for what they actually do, what they leave open, and the risk they create." },
+        { "title": "Advice quality", "body": "Decide whether advice fits the facts and the jurisdiction, and where it should have said it cannot be sure." }
+      ],
+      "faq": [
+        { "id": "prompt-engineering", "q": "Is this prompt engineering?", "a": "No. Briefs ask for legal judgment on model answers against a written standard. Some briefs ask you to write the questions or the reference answer." },
+        { "id": "stop-practising", "q": "Do I need to stop practising?", "a": "No. The panels are designed for people in current practice, and briefs will state their expected hours a week." },
+        { "id": "professional-conduct", "q": "How does professional-conduct exposure work?", "a": "Briefs evaluate model output; they are not legal advice to clients. A note on conflicts and confidentiality, reviewed by counsel, will be published here before the panel opens." }
+      ]
+    },
+    "software": {
+      "name": "Software",
+      "title": "Software",
+      "description": "AI evaluation briefs for experienced software engineers: how the software panel will work and what it will ask of your engineering judgment.",
+      "eyebrow": "Software panel",
+      "h1": "AI evaluation work for experienced software engineers",
+      "lede": "Generated code often compiles and passes a quick test. Whether it is correct, secure and maintainable, and whether the explanation around it is true, is an engineer's judgment, and it is the judgment these briefs will ask for.",
+      "used": [
+        { "title": "Code review", "body": "Review generated changes the way you would a colleague's: correctness, edge cases, security and clarity." },
+        { "title": "Debugging and diagnosis", "body": "Judge whether a model found the real cause of a failure or only silenced the symptom." },
+        { "title": "Design and trade-offs", "body": "Decide whether a proposed design fits the constraints it was given, and what it leaves out." }
+      ],
+      "faq": [
+        { "id": "prompt-engineering", "q": "Is this prompt engineering?", "a": "No. Briefs ask for engineering judgment on model output against a written standard. Some briefs ask you to write the problems or the reference solution." },
+        { "id": "stop-practising", "q": "Do I need to leave my job?", "a": "No. Briefs will state their expected hours a week. Check your employment contract for any limits on outside work." },
+        { "id": "own-code", "q": "Can I use code from my employer?", "a": "No. Briefs must never include your employer's or a former employer's confidential material; the agreement will say so explicitly." }
+      ]
+    }
+  }
+}

@@ -394,6 +394,7 @@ export const LabsSowChangesRequested = defineEvent({
   version: 1,
   orderingKey: 'sow_id',
   payload: z.object({
+    sow_id: f.entityId,
     sow_version_id: f.entityId,
   }).passthrough(),
   payloadSpecified: true,
