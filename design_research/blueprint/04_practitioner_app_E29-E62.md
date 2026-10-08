@@ -1225,3 +1225,146 @@ This is the Good Standing core and the lead expert promise (Pillar 2). BP1 §4 i
 - Q-3.9: Publish anonymised reasoning samples in the Ledger (M-21) as proof of C4 quality? Recommendation: yes from v1, with consent and redaction.
 
 ---
+## 4. Grow (E-44 to E-46)
+
+### E-44 Referrals
+
+| | |
+|---|---|
+| **Route** | `/referrals` |
+| **Audience** | Practitioner (active for at least 30 days, or with ≥1 accepted brief; Q-4.1) |
+| **Priority** | v1 |
+| **Entry points** | Avatar menu "Referrals" (secondary nav only, BP1 §1.4) · a labelled "Refer a colleague" text link on M-05/E-16 listings that have a referral bonus · E-15 Home footer card (not hero) |
+| **Exits** | Copy link / email invite · S-20 referral terms · M-18 invite landing preview · E-30 statement (bonus lines) |
+
+**Goal.** Let practitioners invite qualified colleagues to specific open panels, with honest terms and a clear trail of status. This is never the product's growth billboard.
+
+**Primary action.** "Copy invite link" (for a chosen panel or brief).
+
+**Layout**
+1. **Header**: H1 "Refer a colleague". Lede: "Invite people you'd trust to review your own work. We only invite to panels that have work." *(gated by C7)*
+2. **Choose what to refer to** (cols 1–8): a list of **open panels and briefs** with the Terms chip row and **labelled bonus** ("Referral bonus: $150 after their first 10 accepted briefs"). A panel with no forecast work shows "Not accepting referrals: panel full" rather than hiding it.
+3. **Your link** (cols 9–12): link + copy + email invite (prefilled, editable, sent from our system under the practitioner's name) + QR. "Know them well?" self-rating (Mercor pattern, `mercor_work.md §4`) as an optional quality signal.
+4. **Status tiles** (cols 1–12): Invited · Applied · Qualified · Started · Bonus paid. Pattern: Mercor's referral funnel tiles (Signed Up / Application Started / … / Hired, `mercor/72`). Each tile is a Ledger figure. Clicking filters the table.
+5. **Referrals table**: name (as given), panel, status, date, bonus status (Pending / Scheduled [date] / Paid / Not eligible: reason).
+6. **Terms** (accordion): eligibility, bonus conditions, payment timing, what disqualifies (self-referral, spam), and a link to S-20.
+
+**States**
+- **Empty**: "No referrals yet. Referrals are optional and never affect your Standing or briefs." *(policy statement)*
+- **No open panels in your field**: "There's no forecast work to refer people to right now. We'll show panels here when they open." *(C7)*
+- **Bonus not eligible**: the reason is always given.
+- **Link usage cap**: shown as a fact ("Your link can be used 20 times a month"), never hidden. Mercor's 100-per-30-days cap is shown in a tile (`mercor/72`).
+
+**Patterns combined**
+- Mercor's funnel tiles (`mercor/72`).
+- The Handshake invite variant with an "Accept invite" CTA and trust-focused FAQ (`handshake_ai.md §6`), on the receiving side (M-18).
+- The privacy-reassurance modal before any import (`mercor_work.md §4`). We do **not** import contacts (see "different").
+
+**Deliberately different**
+- No bounty leaderboard (`mercor/73` "Top Referral Reward" board, P4).
+- No referral CTA as the board's primary button (`mercor_work.md §1`).
+- No unlabelled bounty numbers on cards (`mercor_work.md §8.4` #2).
+- No LinkedIn connection import ranked by "potential earnings" (`mercor_work.md §4`).
+- No "Refer and earn up to $700" ceiling copy (`handshake/62`), because "up to" is banned.
+
+**Differentiators.** C7 (referrals only into panels with work), labelled bonus terms [BP1 M-18 note], and P4.
+
+**Mobile.** Panel list as cards. "Copy invite link" and Share (native share sheet) in a sticky bar. The tiles become a horizontal scroll of 5 with a visible scroll affordance.
+
+**Accessibility.** Copy-to-clipboard confirmation in a polite live region. The QR has the URL as text.
+
+**Instrumentation**
+- Events: `grow.referrals.view` · `grow.referrals.copy_link {panel}` · `grow.referrals.email_invite` · `grow.referrals.funnel_filter`
+- Metrics: referred applicant qualification rate vs non-referred (referral quality), bonus paid on time, and spam reports.
+
+**Open questions**
+- Q-4.1: Eligibility to refer: tenure-based or Standing-based?
+- Q-4.2: Does a referral bonus fit the C20 classification model in each jurisdiction (Legal)?
+
+---
+
+### E-45 Referee workspace entry (level-gated)
+
+| | |
+|---|---|
+| **Route** | `/referee` |
+| **Audience** | Practitioners at Referee level and above, in their qualified fields (C10) |
+| **Priority** | v1 |
+| **Entry points** | Rail item "Referee" (appears only for Referees, placed after Engagements) · E-38 level page · E-15 Home "Reviews waiting" card |
+| **Exits** | W-05 Referee review mode (per item) · E-28/A-14 challenge assignments (as second Referee) · E-24 standards viewer · E-26 (own reviews received) |
+
+**Goal.** A calm queue home for Referees: what's waiting, at what rate, under which standard version, plus their own refereeing record. It must start a review in one click.
+
+**Primary action.** "Start next review" (opens W-05 on the oldest item in the selected queue).
+
+**Layout (desktop; "compact" density available, BP1 §3.3)**
+1. **Header**: H1 "Refereeing". Lede: "You review work in [Emergency medicine, Toxicology]: fields you're qualified in." *(C10)* Right: Start next review.
+2. **Queue cards** (cols 1–12, one per engagement): engagement name, standards version (with a notice chip if a change is in its grace period, C3), items waiting, oldest item age, estimated minutes per review (range), **Referee rate** (Rate Lock chip), Start.
+3. **Challenge assignments** (cols 1–8): items where they are the **second qualified Referee** on an E-28 challenge, with the SLA date. These are prioritised and visually distinct (`review` blue).
+4. **Your refereeing record** (cols 9–12): agreement with gold or reference verdicts (Ledger figure, n), share of your reviews challenged, and share reversed. Definitions make it clear these feed calibration, not punishment, and any action on them goes through C4.
+5. **Calibration** (cols 1–8): upcoming paid Referee calibration rounds (time, rate) (C1).
+
+**States**
+- **Queue empty**: an honest empty state, "No reviews waiting in your fields. The next batch for [engagement] is expected Thu 17 Oct." *(C6/C7 tone)*
+- **Conflict of interest**: items from someone the Referee referred, or from their own work, are auto-excluded, with a note "N items excluded to keep reviews independent".
+- **Not qualified in a field**: those queues don't appear. A link to "Add a field" leads to qualification.
+- **Standard changed**: a notice banner, "Standard v4 applies from 21 Oct. Review the changes (5 min, paid)." Links to E-24.
+
+**Patterns.** Labelbox's labeler project overview with an Available work table and rate (Task Labeling, 78 rows, 15 $/hr, Start; `alignerr/30`) for queue cards. Mercor's QA score card (average vs target, distribution, `mercor/66`) inverted for the Referee's own record. **Different**: a qualified-in-field statement up front, conflict-of-interest exclusion, and challenge assignments as first-class items.
+
+**Differentiators.** C10 (qualified reviewers; second Referee on challenges), C18 (Referee rate as a pay step), C1 (paid calibration), C3 (standards version and grace period).
+
+**Mobile.** Read-only queue overview plus "Start next review" if W-05 supports mobile for that brief type. Otherwise: "Reviews in this engagement need a larger screen", with a "Remind me on desktop" option.
+
+**Accessibility.** Keyboard: `N` starts the next review from this page (documented, can be turned off). Queue cards are a list with counts in text.
+
+**Instrumentation**
+- Events: `referee.home.view` · `referee.start_next {engagement}` · `referee.challenge.open` · `referee.calibration.start`
+- Metrics: queue age by engagement (SLA to practitioners), Referee agreement vs gold, challenge and reversal rate per Referee (A-12), and conflict exclusions count.
+
+**Open questions**
+- Q-4.3: Can Referees still take briefs as practitioners in the same engagement? Recommendation: yes, but never review their own work, enforced by exclusion.
+
+---
+
+### E-46 Standards authoring (level-gated)
+
+| | |
+|---|---|
+| **Route** | `/standards-author` (list), `/standards-author/:standardId` (editor), `/standards-author/:standardId/versions/:v` |
+| **Audience** | Standards Authors and Panel Leads; collaborators from the client (lab researchers via L-05) |
+| **Priority** | v2 |
+| **Entry points** | Rail item "Standards" (Standards Authors only) · E-38 · L-05 client invitation · A-09 release manager request |
+| **Exits** | L-05 client view (shared draft) · A-09 release manager (publish requires notice text + reason + grace date) · E-24 practitioner-facing viewer (preview) |
+
+**Goal.** Draft and version standards (rubrics) with clients, and prepare the practitioner-facing change notice at the same time, because a standard change is a C3 event.
+
+**Primary action.** List: "New draft". Editor: "Send for release". The author can't publish directly; A-09 publishes.
+
+**Layout**
+- **List**: table of Standard · Engagement · Current version · Draft status · Last edited · Collaborators.
+- **Editor (desktop, 3 panes)**
+  - Left (cols 1–3): the outline of criteria, each with a score scale.
+  - Centre (cols 4–9): the criterion editor. Fields: definition, score anchors with **examples**, the reference verdict(s) linked from the gold set (A-13), and an "Applies to brief types" selector. It reads in serif 17/1.65 like the practitioner sees it in W-01.
+  - Right (cols 10–12): tabs Comments (threaded, issue-pin style from `alignerr/43`) · **Change notice** (an auto-built diff vs the current version plus the required fields: plain-language summary, reason, grace period end date, and whether paid re-training is needed) · Preview as practitioner.
+  - Pattern: Labelbox ontology builder with live preview (`alignerr/67`) and the Model Chat Evaluation config with Details/Instructions/JSON tabs (`alignerr/66`). Rubric criteria × score chips (W-03; `labelbox.md` best 7).
+- **Version view**: a side-by-side diff, highlighted, as practitioners will see it in E-24.
+
+**States.** Draft / In client review / Sent for release / Scheduled (grace period running) / Live / Superseded. "Send for release" is disabled until the change notice fields are complete, with the reason shown.
+
+**Patterns.** As above. **Different**: the change notice is written alongside the standard. It is never an afterthought, because practitioners' Rule Lock depends on it (C3).
+
+**Differentiators.** C3 (Rule Lock: notice, reason, grace period), C18 (Standards Author level), C10.
+
+**Mobile.** Read and comment only. Editing requires desktop, and the page says so.
+
+**Accessibility.** The editor is keyboard-navigable (outline ↔ editor ↔ comments with F6). The diff is announced as added and removed text, not colour only.
+
+**Instrumentation**
+- Events: `standards.author.draft_create` · `standards.author.send_for_release` · `standards.author.comment`
+- Metrics: time from draft to live, the share of changes with a grace period ≥ policy, and IAA before and after a version change (L-11).
+
+**Open questions**
+- Q-4.4: Do client researchers edit directly or only comment? Recommendation: comment plus suggest, with the Standards Author accepting.
+
+---

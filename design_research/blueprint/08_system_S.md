@@ -1086,12 +1086,12 @@ Flow position: an event in the product or ops console (A-08 offer, A-09 standard
 | Group | Pages | MVP | v1 | v2 |
 |---|---|---|---|---|
 | A. Authentication | S-01–S-05 (5) | 5 | 0 | 0 |
-| B. Errors and service states | S-06–S-12 (7) | 5 (S-06, S-07, S-10, S-11; S-09 v1 · S-08 v1 · S-12 v1) | — | — |
+| B. Errors and service states | S-06–S-12 (7) | 4 (S-06, S-07, S-10, S-11) | 3 (S-08, S-09, S-12) | 0 |
 | C. Legal and corporate | S-13–S-23 (11) | 7 (S-13–S-18, S-21) | 3 (S-19, S-20, S-22) | 1 (S-23) |
 | D. Email and notifications | S-24–S-30 (7) | 5 (S-24–S-28) | 2 (S-29, S-30) | 0 |
 | **Total** | **30** | **21** | **8** | **1** |
 
-*(Group B: MVP = S-06, S-07, S-10, S-11; v1 = S-08, S-09, S-12. Totals match [01] §2.8: 21 / 8 / 1.)*
+*Totals match [01] §2.8: 21 MVP / 8 v1 / 1 v2.*
 
 ## Cross-page open questions (for Product, Legal, Ops)
 
