@@ -121,13 +121,13 @@ export const OpsCaseRestrictionProposed = defineEvent({
 });
 
 /**
- * `ops.commitment.claimability_changed` v1. Ordering key: `param_key`.
+ * `ops.commitment.claimability_changed` v1. Ordering key: `commitment_code`.
  * Payload source: producer §5.3. Consumers (31 §3, informational): (20), 22, 23.
  */
 export const OpsCommitmentClaimabilityChanged = defineEvent({
   type: 'ops.commitment.claimability_changed',
   version: 1,
-  orderingKey: 'param_key',
+  orderingKey: 'commitment_code',
   payload: z.object({
     commitment_code: z.unknown(),
     from: z.unknown(),
@@ -140,13 +140,13 @@ export const OpsCommitmentClaimabilityChanged = defineEvent({
 });
 
 /**
- * `ops.commitment.parameter_changed` v1. Ordering key: `param_key`.
+ * `ops.commitment.parameter_changed` v1. Ordering key: `commitment_code`.
  * Payload source: producer §5.3. Consumers (31 §3, informational): 17, (20).
  */
 export const OpsCommitmentParameterChanged = defineEvent({
   type: 'ops.commitment.parameter_changed',
   version: 1,
-  orderingKey: 'param_key',
+  orderingKey: 'commitment_code',
   payload: z.object({
     param_key: z.unknown(),
     version_no: f.nonNegativeInt,

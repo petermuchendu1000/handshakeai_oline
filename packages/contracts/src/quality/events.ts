@@ -28,14 +28,14 @@ export const QualityAdjudicationAssigned = defineEvent({
 });
 
 /**
- * `quality.agreement.computed` v1. Ordering key: `unscoped`.
+ * `quality.agreement.computed` v1. Ordering key: `project_id`.
  * Payload source: producer §5.3. Consumers (31 §3, informational): (20), 21, 23.
  * Unparsed payload notes: scopes summary.
  */
 export const QualityAgreementComputed = defineEvent({
   type: 'quality.agreement.computed',
   version: 1,
-  orderingKey: 'unscoped',
+  orderingKey: 'project_id',
   payload: z.object({
     run_id: f.entityId,
     project_id: f.entityId.optional(),

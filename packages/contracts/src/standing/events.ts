@@ -291,13 +291,13 @@ export const StandingChainVerificationFailed = defineEvent({
 });
 
 /**
- * `standing.decision.recorded` v1. Ordering key: `the`.
+ * `standing.decision.recorded` v1. Ordering key: `subject`.
  * Payload source: producer §5.3. Consumers (31 §3, informational): (20).
  */
 export const StandingDecisionRecorded = defineEvent({
   type: 'standing.decision.recorded',
   version: 1,
-  orderingKey: 'the',
+  orderingKey: 'subject',
   payload: z.object({
     dr_id: f.entityId,
     ref: f.ref,

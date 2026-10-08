@@ -151,13 +151,13 @@ export const VettingApplicationWithdrawn = defineEvent({
 });
 
 /**
- * `vetting.jurisdiction.eligibility_changed` v1. Ordering key: `region_code`.
+ * `vetting.jurisdiction.eligibility_changed` v1. Ordering key: `country_code`.
  * Payload source: producer §5.3. Consumers (31 §3, informational): 14.
  */
 export const VettingJurisdictionEligibilityChanged = defineEvent({
   type: 'vetting.jurisdiction.eligibility_changed',
   version: 1,
-  orderingKey: 'region_code',
+  orderingKey: 'country_code',
   payload: z.object({
     country_code: z.unknown(),
     region_code: z.unknown().optional(),

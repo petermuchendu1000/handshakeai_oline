@@ -267,13 +267,13 @@ export const RecordLetterWithdrawn = defineEvent({
 });
 
 /**
- * `record.level.changed` v1. Ordering key: `field_id`.
+ * `record.level.changed` v1. Ordering key: `practitioner_id`.
  * Payload source: producer §5.3. Consumers (31 §3, informational): 14, 16, 18, (20), 22.
  */
 export const RecordLevelChanged = defineEvent({
   type: 'record.level.changed',
   version: 1,
-  orderingKey: 'field_id',
+  orderingKey: 'practitioner_id',
   payload: z.object({
     level_assignment_id: f.entityId,
     practitioner_id: f.entityId,

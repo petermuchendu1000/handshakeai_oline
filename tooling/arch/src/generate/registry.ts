@@ -180,8 +180,9 @@ export function readEventRegistry(): RegistryEvent[] {
     if (!producer) throw new Error(`31 §3 ${type}: unknown producer ${row[1]}`);
     const orderingCell = row[3] ?? '';
     const afterDot = orderingCell.split('·').slice(1).join('·');
-    const keyTokens = [...afterDot.replace(/`/g, ' ').matchAll(/[a-z_][a-z0-9_]*/g)].map((m) => m[0]);
-    const orderingKey = keyTokens.at(-1) ?? null;
+    // "project_id (run_id when unscoped)", "subject (type, id) of the DR", "commitment_code / param_key": the first key named.
+    const keyTokens = [...stripParens(afterDot).replace(/`/g, ' ').matchAll(/[a-z_][a-z0-9_]*/g)].map((m) => m[0]);
+    const orderingKey = keyTokens[0] ?? null;
     const registryPayload = row[2] ?? '';
     const fromProducer = producerTables.get(producerNo as (typeof MODULES)[number]['no'])?.get(type) ?? null;
     const producerPayload = fromProducer?.payload ?? null;

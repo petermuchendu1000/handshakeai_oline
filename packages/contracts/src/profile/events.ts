@@ -534,13 +534,13 @@ export const ProfileProfileUpdated = defineEvent({
 });
 
 /**
- * `profile.registry_coverage.changed` v1. Ordering key: `jurisdiction_code`.
+ * `profile.registry_coverage.changed` v1. Ordering key: `credential_type_id`.
  * Payload source: producer §5.3. Consumers (31 §3, informational): a/a only.
  */
 export const ProfileRegistryCoverageChanged = defineEvent({
   type: 'profile.registry_coverage.changed',
   version: 1,
-  orderingKey: 'jurisdiction_code',
+  orderingKey: 'credential_type_id',
   payload: z.object({
     credential_type_id: f.entityId,
     jurisdiction_code: z.unknown(),

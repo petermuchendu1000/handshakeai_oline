@@ -41,9 +41,9 @@ select platform.record_audit('view', 'item', gen_random_uuid(), 'staff', p_actor
 select tests.reset_actor();
 select is((select actor_kind || ':' || actor_user_id from platform.audit_log where id = :'aud_self'), 'practitioner:' || :'usr_1',
           'platform.audit_log.request_role_cannot_forge_actor');
+select tests.act_as_writer('platform');
 select throws_ok($$ insert into platform.audit_log (actor_kind, action, object_type, result, correlation_id, client_visibility) values ('system', 'view', 'x', 'success', gen_random_uuid(), 'none') $$,
                  '42501', null, 'platform.audit_log.written_only_through_kernel');
-select tests.act_as_writer('platform');
 select throws_ok($$ select platform.record_audit('reveal_pii', 'practitioner_identity', gen_random_uuid(), 'staff') $$, '23514', null, 'platform.audit_log.reveal_pii_requires_purpose');
 select tests.reset_actor();
 

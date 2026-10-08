@@ -144,13 +144,13 @@ export const CommsNotificationResolved = defineEvent({
 });
 
 /**
- * `comms.send_budget.threshold_reached` v1. Ordering key: `period`.
+ * `comms.send_budget.threshold_reached` v1. Ordering key: `provider`.
  * Payload source: producer §5.3. Consumers (31 §3, informational): 22, own (staff alert type `staff.send_budget_threshold`, R-050).
  */
 export const CommsSendBudgetThresholdReached = defineEvent({
   type: 'comms.send_budget.threshold_reached',
   version: 1,
-  orderingKey: 'period',
+  orderingKey: 'provider',
   payload: z.object({
     provider: z.unknown(),
     period: z.unknown(),
