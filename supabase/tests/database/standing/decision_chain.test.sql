@@ -3,6 +3,8 @@
 -- equal values computed independently from the 31 §6.3 encoding table.
 begin;
 create extension if not exists pgtap with schema extensions;
+-- pgTAP lives in `extensions`; job roles get usage for this transaction only, so assertions run under them.
+grant usage on schema extensions to app_system, app_retention;
 select plan(24);
 
 -- ---------------------------------------------------------------------------------------------------------
@@ -76,7 +78,7 @@ select evidence_item_id as evd from standing.attach_evidence(jsonb_build_object(
   'subjectPractitionerId', :'prc', 'correlationId', gen_random_uuid())) \gset
 select tests.reset_actor();
 
--- Two DRs of today through the kernel: a restriction with evidence and a system lift.
+-- Two DRs of today through the kernel: a restriction with evidence and a system withdrawal.
 select tests.act_as_writer('standing');
 select decision_record_id as dr1 from standing.record_decision(jsonb_build_object(
   'action', 'RESTRICT/impose', 'producerModule', 'standing', 'commandName', 'ops.ApproveRestriction',
@@ -90,9 +92,9 @@ select decision_record_id as dr1 from standing.record_decision(jsonb_build_objec
   'reviewRoute', jsonb_build_object('type', 'appeal', 'slaCode', 'SLA-APPEAL'),
   'facts', jsonb_build_object('scope', 'new_briefs'))) \gset
 select decision_record_id as dr3 from standing.record_decision(jsonb_build_object(
-  'action', 'RESTRICT/lift_moot', 'producerModule', 'standing', 'commandName', 'standing.LiftRestriction',
-  'commandExecutionId', gen_random_uuid(), 'actor', jsonb_build_object('kind', 'system', 'systemJob', 'standing.lift_moot'),
-  'reasonCode', 'RESTRICT/account_sharing', 'reasoning', 'The engagement ended, so the engagement-scoped restriction is moot.',
+  'action', 'REVIEW/withdraw', 'producerModule', 'standing', 'commandName', 'standing.WithdrawAccountReview',
+  'commandExecutionId', gen_random_uuid(), 'actor', jsonb_build_object('kind', 'system', 'systemJob', 'standing.withdraw_on_case_closed'),
+  'reasonCode', 'REVIEW/overturned', 'reasoning', 'The trust and safety case closed in the practitioner''s favour, so the review is withdrawn.',
   'subject', jsonb_build_object('type', 'restriction', 'id', gen_random_uuid()), 'subjectPractitionerId', :'prc')) \gset
 select tests.reset_actor();
 
@@ -127,9 +129,9 @@ select tests.reset_actor();
 -- A sealed day refuses further DRs (the command retries into the next day).
 select tests.act_as_writer('standing');
 select throws_like($$ select * from standing.record_decision(jsonb_build_object(
-  'action', 'RESTRICT/lift_moot', 'producerModule', 'standing', 'commandName', 'standing.LiftRestriction',
-  'commandExecutionId', gen_random_uuid(), 'actor', jsonb_build_object('kind', 'system', 'systemJob', 'standing.lift_moot'),
-  'reasonCode', 'RESTRICT/account_sharing', 'reasoning', 'The engagement ended, so the engagement-scoped restriction is moot.',
+  'action', 'REVIEW/withdraw', 'producerModule', 'standing', 'commandName', 'standing.WithdrawAccountReview',
+  'commandExecutionId', gen_random_uuid(), 'actor', jsonb_build_object('kind', 'system', 'systemJob', 'standing.withdraw_on_case_closed'),
+  'reasonCode', 'REVIEW/overturned', 'reasoning', 'The trust and safety case closed in the practitioner''s favour, so the review is withdrawn.',
   'subject', jsonb_build_object('type', 'restriction', 'id', gen_random_uuid()))) $$,
   'STANDING.CHAIN_DAY_SEALED%', 'standing.dr_chain_verifies: a sealed day refuses inserts');
 select tests.reset_actor();
@@ -146,11 +148,11 @@ rollback to savepoint tamper;
 
 savepoint tamper_hash;
 alter table standing.decision_records disable trigger decision_records__append_only;
-delete from standing.decision_records where id = :'dr3';
+update standing.decision_records set chain_seq = 3 where id = :'dr3';
 select tests.act_as_system();
 select results_eq($$ select result from standing.verify_chain_day((now() at time zone 'UTC')::date) $$,
                   $$ values ('gap'::text) $$,
-                  'standing.dr_chain_verifies: a removed DR is detected as a gap');
+                  'standing.dr_chain_verifies: a missing sequence number (removed DR) is detected as a gap');
 rollback to savepoint tamper_hash;
 
 savepoint tamper_evidence;
