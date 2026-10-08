@@ -257,3 +257,122 @@ Global chrome on every page in this set (described once here, then referenced):
 **Scores**: Clarity 4 · Credibility 3 · Conversion 3 · Visual craft 4 · Mobile n/a
 
 ---
+
+## 11. Stories index: `/stories` (desktop 2 slices, mobile 11 slices)
+
+**Purpose / audience / IA**: Expert-recruitment social proof ("Hear from professionals who found opportunities on Mercor"), linked from Experts > Stories in the footer and from the "Stories" shelves on the blog and resources pages. Its audience is prospective experts. This is the only page in this set whose primary CTA targets experts.
+
+**Wireframe (desktop)**
+1. Nav (no breadcrumb). Centred H1 "Mercor Stories" (about 48px) plus a one-line subtitle.
+2. **Hero video carousel**: a full-width (about 875x490), 12px-radius cinematic still/video. In the capture: a father helping a toddler on a playground rope bridge (Milton, Interventional Radiologist). The name and role sit bottom-left in white, there is a **segmented progress bar** (3-4 segments, Instagram-stories style) along the bottom, and a circular dark **play button** top-right. It auto-advances: mobile captured Ruby on segment 2, desktop captured Milton on segment 1.
+3. **Mission interstitial**: centred H2 "Where experts power AI innovation." (about 26px), a 2-line rhythm "Doctors. Lawyers. Engineers. Creators. Operators. Hobbyists. / Together, we teach AI what only humans know.", and an indigo **"Explore opportunities"** button.
+4. **Story grid**: 4 columns, 13 cards over 4 rows (the last row has 1 orphan). Each card is a 4:3 rounded thumbnail (video still) with the caption "Meet [Name]: [role / angle]" (15px) below. **4 of the 13 cards have no photo**: they show **abstract pink/indigo/peach blur gradients** (Mateusz, Marc, Tom, and the 4th "gradient" in row 1). These are text-only stories, and the mixed treatment makes them look like broken images.
+5. Footer.
+
+**Visual design**: Warm documentary photography (natural window light, home interiors, shallow depth of field, people mid-gesture). This is the most human and emotionally resonant part of Mercor's site and contrasts with the sterile grey UI. It shows diversity in age, ethnicity and profession (biotech scientist, literature PhD, finance leader, radiologist, quant trader, corporate attorney, software engineer).
+
+**Mobile**: The hero becomes a 4:3 card with the same progress bar. The H2 and CTA stack, with a full-width-ish indigo button. Cards stack 1-up at full width with large thumbnails, which is pleasant but very long (about 11 screens) with **no filter by profession** and no repeat CTA after the grid.
+
+**Issues**: The CTA appears only once (above the grid), with none after 13 stories. There is no filter (domain/profession) and no pay or outcome data on cards ("earned $X", "hours/week"). Gradient placeholders look broken. The caption style is inconsistent ("Meet Marc: The financial advisor that wants to make AI fail" vs "Meet Chandu: Quant trader"). There is no date or read-time.
+**Adopt**: (a) A stories-style auto-advancing video hero with a segmented progress bar. (b) A one-line roster of professions as rhythm copy. (c) Real-expert documentary photography in home settings (authentic, not stock). (d) A "Meet [Name]: [Role]" naming convention.
+**Avoid**: Abstract gradients as substitute portraits (use a pull-quote card with initials instead); a single CTA; no filtering.
+
+**Scores**: Clarity 4 · Credibility 4 · Conversion 3 · Visual craft 4 · Mobile 4
+
+---
+
+## 12. Story detail template: `/stories/chandu-quant-trader-expert`, `/stories/jared`, `/stories/jay-international-business-consultant`, `/stories/making-ai-reason-like-an-investor`, `/stories/making-ai-sound-human`, `/stories/matt`, `/stories/matt-simmons`, `/stories/michael-corporate-attorney` (desktop 1 / 3 / 1 / 3 / 2 / 3 / 3 / 1 slices)
+
+**Purpose**: Individual expert testimonials. They reuse the **blog post template** (centred meta "Jul 25, 2025 · Stories", H1 "Meet Jared: Software engineer", 600px reading column, "<- All Stories / Share" footer row), with no byline.
+
+**Three variants observed**
+1. **Video + long-form article** (Jared, Matt/Banker, Matt Simmons): a 16:9 player (about 485x272, 8px radius) with a native-style control bar (play, scrubber with time tooltip "02:30", volume, CC, settings, speed, picture-in-picture), then a 600-900 word narrative with H3 subheads ("From overnight shifts to flexible work", "Building skills and financial stability"), short punchy paragraphs, frequent direct quotes, and a closing line "Explore opportunities for you: **www.mercor.com**" (a bare bold underlined URL as the only CTA).
+2. **Video only** (Chandu, Jay, Michael): the H1, then the video, then *nothing*. In the capture **the embedded player failed with "We couldn't verify the security of your connection. Access to this content has been restricted"** (a third-party video host / bot-protection block) in a solid black box. With no transcript, summary or poster fallback, these pages are **effectively empty**: 3 of 8 story pages in this sample. Even if this is partly a capture artefact, it shows a single point of failure with no accessible alternative (captions/transcript are also a WCAG requirement).
+3. **Text only** (Tom "Making AI reason like an investor", Mateusz "Making AI sound human"): no media at all, a long narrative with **bolder, larger H2s** (semibold about 20px, visibly heavier than the video variant's about 15px H3s), and no closing CTA link at all.
+
+**Content strengths**: The narratives are genuinely compelling and specific: named prior employers (Amazon, Google Fiber, Bank of America, Clayton Dubilier & Rice, Deloitte, McKinsey, UC Santa Cruz, Wharton), concrete life outcomes ("pay down all of our debts", working from a hospital room, a flooded home, "I wrote more of my dissertation in the last two or three months than I had in the previous year"), and a clear description of what the work actually is ("I create prompts that AI can't answer... then I teach it how to answer"). This is the best answer anywhere on the site to "what will I actually do and is it worth it?".
+
+**Issues**: There are no pay or hours figures and no "role they did" link to a live listing. The CTA is a raw URL to the homepage (not to "Find work" or a matching domain). There is no related-stories rail. Heading styles are inconsistent across the variants (Matt Simmons' H3s render in a heavier, tighter face that looks like a different font). Older stories (Jul 2025) mention an "AI-powered interview" (fine) but also show legacy positioning. There is no structured "At a glance" box (role, domain, tenure, typical hours).
+
+**Adopt**: (a) A long-form narrative with H3 chapter heads and short quote-led paragraphs. (b) A video-first header plus a full written story (accessible and SEO-friendly). (c) Named past employers as credibility. (d) For our build: add an **"At a glance" sidecard** (domain, years of experience, projects, typical weekly hours, earning range), a **"Roles like Jared's" live-listings rail**, and a sticky "Apply as a [domain] expert" CTA.
+**Avoid**: Video-only pages; bare-URL CTAs; three visual variants of one template.
+
+**Scores**: Clarity 3 · Credibility 4 (text/video variants) / 1 (blocked video-only variant) · Conversion 2 · Visual craft 3 · Mobile n/a
+
+---
+
+# Site-level synthesis (Mercor content layer)
+
+## Observed IA / sitemap (content estate only)
+
+```
+www.mercor.com
+├── Research (nav dropdown)
+│   └── /apex  APEX Benchmarks hub
+│       ├── Our benchmarks: /apex/apex-agents-leaderboard (+ /[role]-agent), /apex/apex-accounting-leaderboard (+ /sample-task),
+│       │                   /apex/apex-swe-leaderboard (+ /integration-swe, /observability-swe), /apex/apex-v1-leaderboard (+ /[job])
+│       ├── Partner benchmarks: /apex/partner-benchmarks/{frontiercode, harvey-lab}-leaderboard (+ /sample-task)
+│       ├── Mercor-extended: /apex/mercor-extended/ots-held-out/{browsecomp, charxiv, gdpval, hle, aa-lcr, medxpertqa-mm, mmmu-pro, swe-atlas, swe-bench-verified, terminal-bench-2-1}-leaderboard (+ /sample-task)
+│       ├── Open-source: /apex/oss-benchmarks/oss/{25 benchmarks}-leaderboard (+ /sample-task)
+│       ├── /apex/methodology · /apex/off-the-shelf-data
+│       ├── /apex/news/subscribe · /apex/newsletter (+ ~10 issue pages)
+│       └── legacy: /apex/ace-leaderboard/{diy, food, gaming, shopping} → silently serve the hub
+├── Company > Blog
+│   └── /blog (category shelves: Company, Engineering, Research, Enterprise, Team, Stories) ; /blog/1 ; /blog/[slug] (~40 posts)
+├── Experts > Resources
+│   └── /resources  Resource Center
+│       ├── /resources/apex  (Agents, Benchmarks, Evaluation Concepts, Future of work, Industry, Models, Newsletters) → ~35 guides
+│       └── /resources/experts (AI Training Concepts, Career Exploration, Economics, Tools, Academy) → ~28 guides
+└── Experts > Stories
+    └── /stories → /stories/[name] (13 expert stories; video, text or video-only)
+```
+Cross-links: Blog and Resources both embed the Stories shelf. APEX hub to Blog (Research). Resources sidebar to APEX hub. Expert guides to work.mercor.com job listings ("Explore: ... @ Mercor"). Story pages to the www.mercor.com homepage.
+
+## Design-system summary (content templates)
+
+- **Type**: Inter only, weights 400/500 (headings are regular weight with negative tracking, which gives an "editorial calm" voice; the only semibold appears in some story/resource H2s, inconsistently). Approximate scale: 64 / 48 (H1) / 40 (index H1) / 33 (section H2) / 28 / 20 (article H2) / 17-18 (card title) / 15 (body) / 13-14 (UI, decks) / 12 (meta, chips). Numerals in leaderboards use a **monospace** face.
+- **Colour**: white canvas, Tailwind grey ramp (#111827 / #4B5563 / #6B7280 / #9CA3AF; borders #E5E7EB), a **single accent indigo-600 #4F46E5** for buttons, links and category tags, lavender-50 tints for callouts, near-black #030712 for the newsletter band. Provider-coloured data bars (Google blue, Anthropic orange, OpenAI yellow, Meta sky) are the only multicolour. The brand gradient (indigo to pink to peach) is used for placeholder thumbnails.
+- **Shape and space**: 6px buttons, 8-12px cards, 9999px chips; 1px hairline borders instead of shadows; 80-120px vertical section rhythm; 875px main container; a 600px reading column for blog/stories and a 520px column with a 170px sidebar for resources.
+- **Components**: text-only centred heroes; split benchmark card; mini leaderboard row (glyph + name + effort tag + mono score + CI + bar + whisker); dual-bar comparison row; stat strip; master-detail leaderboard + sample-task viewer with Task/Trajectory/Response tabs and a pass/fail banner; text card / featured split / category shelf; TOC card with a Key Takeaways tab; accordion FAQ; lavender CTA card; dark newsletter band; video-still story card; segmented-progress video hero; publication-logo press tiles; accordion category sidebar; breadcrumb.
+- **Imagery**: (1) data as illustration (leaderboards); (2) abstract indigo gradient "bar" renders for enterprise guides; (3) isometric lavender illustrations for expert guides; (4) warm documentary video stills of real experts; (5) flat lavender diagrams in research posts. There are almost no product UI screenshots in the content estate.
+- **Motion**: minimal. Auto-advancing story carousel and mobile card carousels with arrows; accordions.
+
+## 10 best patterns to adopt
+
+1. **"Live data as hero imagery"**: the split benchmark card (summary + live top-5 bars with CIs + Paper/Data/Code chips). For us, the same card for **domain hubs** (e.g. "Medicine: 1,240 experts · median $95/hr · 18 open projects" with live bars).
+2. **Master-detail "ranked list + inspectable sample task"** with Task / Trajectory / Response tabs and a Pass/Fail verdict banner. We can repurpose it as "See a real example task and how it's graded" on role pages, which demystifies the work for experts.
+3. **Named credibility at the domain level**: "Advised by Eric Topol", "Experts from Latham & Watkins, Skadden, Cravath", next to each domain.
+4. **Key Takeaways / Table of Contents tab switcher** at the top of long guides, plus question-form H2s mirrored in an FAQ (snippet and AI-answer friendly).
+5. **Content-to-job bridge**: inline "Explore: Legal Expert | Radiology Expert | Hedge Fund Expert @ Mercor" links inside career guides. We would upgrade it to live job chips with pay and status.
+6. **Track-specific promo cards in the sidebar** (experts see "Join today / Sign up now"; buyers see "APEX Benchmarks / Learn more") and an end-of-article lavender CTA card.
+7. **Documentary-style expert storytelling**: a video plus a long-form narrative with real employers and concrete life outcomes, and a stories-style segmented-progress video hero on the index.
+8. **Stat strip with the brand-owned metric in the accent colour** ("447 Mercor tasks / 2,158 public tasks / 77.3% highest score").
+9. **Research-grade editorial template**: centred header, byline bar with avatars and roles, "In one paragraph" TL;DR, numbered Notes with explicit "Mercor was not involved" disclaimers, brand-palette diagrams with "Figure N." captions, before/after metric tables.
+10. **Closing dark newsletter band** with an eyebrow label, a big white promise and an inline docked input+button, plus a dedicated subscribe page that previews live data ("what you'll get").
+
+(Honourable mentions: category shelves with "All X posts ->" on the blog; publication-logo press tiles; desktop grids converting to arrowed carousels on mobile; "Updated On" freshness stamps.)
+
+## 10 worst problems to avoid
+
+1. **No expert conversion path in the content layer.** The nav has no "Find work" or "Apply"; APEX, blog and resource indexes push "Work with us / Get in touch" (sales) while experts get a tiny info-line link, a raw "www.mercor.com" URL, or nothing.
+2. **Broken and empty media**: video-only story pages showing a black "couldn't verify the security of your connection" box with no transcript (3 of 8 sampled); empty grey image placeholders in the Fellowship post; gradient blobs standing in for portraits.
+3. **Blog mobile layout overflow**: the unwrappable category tab row forces the content to about 60% width with horizontal scroll, plus a sticky header overlapping the content.
+4. **Data integrity drift**: contradictory numbers within one article (84.7% vs 84.2% "top score"); header "ReAct" vs caption "Loop"; ±0.0% CIs; unexplained missing public scores; rescaled axes (30-80%, 50-100%, 60-100%) that exaggerate gaps; static copies of live leaderboards.
+5. **Information overload without wayfinding**: about 40 benchmark cards on one page, a 55-row list and a 70-article library, all with **no search, filters, sort or anchor nav**.
+6. **Silent legacy aliasing**: /apex/ace-leaderboard/* serves the hub with no notice; a 2024 post with outdated "AI hiring" positioning is un-annotated.
+7. **Dead space from non-sticky secondary columns**: the resource sidebar and the sample-task panel are both blank for most of the scroll.
+8. **Template inconsistency**: three story variants, two H2 weights, CTA labels drifting ("Evaluate my AI" / "Get in touch" / "Get In Touch" / "Work with us"), arrows on some links but not others, a missing privacy icon, an undated card, a stray "." artefact.
+9. **Low-contrast micro-type**: #9CA3AF effort tags, CI values and footer icons; 13px grey decks on white; small 36px CTAs on flagship pages.
+10. **Images of text and code**: code blocks, academic tables and charts pasted as low-resolution bitmaps (unreadable labels about 7px, not copyable, inaccessible). Also anonymous SEO guides (no author or reviewer), which weakens E-E-A-T next to the strong named-author blog.
+
+## Overall scores (content layer)
+
+| Dimension | Score | Rationale |
+|---|---|---|
+| Clarity | 3.5 / 5 | Clean templates and strong editorial typography, but overloaded hubs and no search or filters |
+| Credibility | 3.5 / 5 | Excellent rigour signals (CIs, papers, named advisors, citations), undermined by data drift, broken media and legacy pages |
+| Conversion design | 2 / 5 | Sales CTAs everywhere; the expert path is nearly absent; weak end-of-content actions |
+| Visual craft | 4 / 5 | A cohesive restrained system; data-as-imagery and documentary photography are standouts; some placeholder art and bitmap charts |
+| Mobile | 3 / 5 | APEX, Resources and Stories adapt well (carousels, stacking); the Blog index is broken; pages are very long |
+
+**Bottom line for our build**: copy Mercor's *rigour vocabulary* (live data cards, sample-task inspector, named domain credibility, cited long-form) and its *documentary expert storytelling*, but wrap them in an **expert-first conversion spine**: a persistent "Find work" CTA, live role chips inside every content type, filterable hubs, sticky TOCs, and transcripts/fallbacks for every video.

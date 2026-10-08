@@ -352,3 +352,89 @@ Body (centred ~540px with left share icons only, no TOC): TL;DR (The gap / Our b
 **Scores:** Clarity 4 · Credibility 4 · Conversion 2 · Visual craft 4 · Mobile n/a
 
 ---
+
+# Site-level synthesis (for this page set)
+
+## Observed IA / sitemap (content, company, research layer)
+
+```
+joinhandshake.com
+├── Global nav: Employers · Job seekers · Career centers · AI Skills Studio · Handshake AI · Research   [Log in] [Sign up]
+├── /about                       (company: CEO letter, leadership, board, offices, story timeline)
+├── /careers                     ("Join us": values, benefits, roles list w/ tabs Careers at Handshake | AI Trainer)
+├── /newsroom                    (coverage, research shelf, company news, fact sheet, press resources)
+│   └── /newsroom/press          (earned-media archive)
+├── Resource library (shared chrome: pill + Search)
+│   ├── /blog/network-trends/*   (survey posts, AI essays e.g. "The water we swim in")
+│   ├── /blog/employers/*        (customer spotlights – PNNL)
+│   ├── /blog/career-centers/*   (webinar recaps – AI Skills Studio office hours)
+│   ├── /blog/our-team/*         (employee/Fellow stories)
+│   └── /employers/resources/*   (on-demand webinars; event keynotes w/ Anthropic, OpenAI, Google…)
+├── /network-trends/*            (sub-brand "Handshake | Network Trends")
+│   ├── legacy: /2023-forges-ahead, /events  (own Reports/Events/Blog nav)
+│   ├── campaign report landings: /class-of-2024-graduation, /class-of-2025-*, /class-of-2026-outlook, /gen-z-career-goals-ai-economy
+│   └── data feature: /gen-z-hiring-trends   (main nav)
+├── AI Skills Studio (/learn)
+│   ├── /learn/careers/{ai-for-marketing, ai-for-teaching, ai-in-sales}
+│   ├── /learn/topics/{ai-assistants, ai-for-data-analysis}
+│   └── /learn/<mission>-<hash>   (e.g. how-evals-improve-ai-models — funnel into AI-trainer work)
+├── Research (dark "lab" theme)
+│   ├── /research/ai             (hub: AI · Economic · Benchmarks)
+│   │   └── /research/ai/<post>  (deepswe-reward-hacking, gandalf-the-grader)
+│   └── /research/benchmarks     ("ATLAS")
+│       ├── /research/benchmarks/{bankertool-bench, carebench, studentbench}
+│       └── /research/benchmarks/articles/atlas-finance-…
+└── /legal/*                     (Legal hub: ToS, Handshake AI ToS, Contractor Agreement, Fellowship Referral, Privacy…, Research Participation)
+Footer (all): Students · Handshake AI (Fellowship program, Opportunities, Legal, Help center) · Employers · Career centers · Company (About, Join us, Press, Blog) · Support
+```
+
+## Design-system summary
+
+- **Type:** Two families. (1) Condensed ultra-heavy grotesk display (wordmark-derived) for H1s: 64–140px, tight leading (~0.9), used on About, blog, webinars, newsroom, report landings, "RESEARCH"/"ATLAS". (2) **Noi Grotesk** Regular/Medium for everything else: body 15–16px / 1.4–1.6, H2 28–36px, card titles 20–22px, meta 11–13px, tightened tracking. Research articles and Learn pages deliberately use regular-weight Noi Grotesk H1s for an academic / product feel. Fallback failures to Arial seen on two Network Trends pages.
+- **Colour:** Ink #14151C, white, pale cool grey surfaces (#F0F3F8 / #F8F8F8), footer deep teal #052326 (Learn uses #14151C instead), signature **lime #D4F85A** (wordmark, CTAs on dark, research links, Paper/Dataset/Code pills), cyan #00D3D8 / #7AF3FF for gradients (lime→cyan bars), periwinkle/royal blue (#3366FF) for newsroom/webinar thumbnails, blue #2E6AFF-ish for links. Report landings each get a bespoke palette (purple/orange/cream, lime/mint, navy/cyan).
+- **Shape & spacing:** Radii 8px (buttons), 12–16px (cards, images), 24px (hero images, feature cards, footer top). Generous section spacing (96–160px). 12-col grid; recurring **3/9 label-left/content-right** pattern (About, Newsroom, Network Trends, legal). Hairline dividers on research.
+- **Components:** Global header (6 text links + auth pair whose order/colour varies by template), Resource-library pill + search, tag pills with "…" overflow, mega-footer with giant lime wordmark + app badges + accordion on mobile, related-stories dark band, mission cards with duration chips, partner tiles, report key-art cards, leaderboard cards with gradient bars + CI whiskers, Paper/Dataset/Code pills, `<details>` evidence rows, author cards, sticky TOC/scroll-spy, lead-gen side forms.
+- **Imagery:** Mix of candid lifestyle photography (About), stock photography (blog), 3D glossy gradient icons/sparkles (Learn, AI essays), greyscale cut-out portraits on brand-gradient squares (team), collage art (report landings, employee story), templated speaker thumbnails (webinars), and data figures as hero art (research).
+- **Theme:** Light for career network + content; **dark for Research/Benchmarks** — a clear audience switch.
+
+## 10 best patterns (adopt)
+
+1. **Benchmark row = claim + Paper/Dataset/Code pills + live mini-leaderboard** (`/research/benchmarks`) — turns expert-labelled work into citable proof. Build a "Our evals" hub with this exact row.
+2. **Named expert provenance beside results** ("502 investment bankers from Goldman, JPMorgan…", "bankers up to VP-level", "parents and clinicians") — the most persuasive trust device for an expert-network brand; put it on every case study and benchmark.
+3. **Research article kit:** sticky TOC, TL;DR with bold lead-ins, collapsible per-example evidence (`<details>`), figure captions, author cards with titles, "Get started" code/data links, BibTeX/"cite this" box (blog essay).
+4. **Pipeline diagram of how a task is staffed → executed → graded** (ATLAS-Finance) plus **rubric-score breakdown table** — reuse to explain our QA and pay-per-quality model to both clients and contributors.
+5. **Dark "lab" theme for research** sharing type/components with the light marketing site — separates buyer/researcher audience from contributor audience without a second brand.
+6. **Mission/qualification card anatomy** (tool logo, outcome-led title, category chip, duration chip) and **mission detail** (Requirements, What you'll learn, What you'll build, Start + time) — maps 1:1 to our assessment/onboarding task pages; the "How evals improve AI models" mission is a smart recruiting funnel.
+7. **Native data-viz with source + sample-size line** (Class of 2026: 100% stacked bar with in-segment labels, "Handshake survey, July 2025 | n = 450–1,450").
+8. **Templated video thumbnails** (event logo, session label, speaker cut-outs + company logos) and session agenda beside player — cheap, consistent, signals credibility instantly.
+9. **CEO letter card with signature + greyscale-on-brand-gradient portraits** — humanises the company; uniform portrait treatment makes a large team grid cohesive.
+10. **Newsroom structure:** press email first, featured inverse coverage card, research shelf with key art, fact-sheet stat tiles, press-resources pair (contact + brand kit).
+
+Honourable mentions: careers roles list with tabs separating staff roles vs AI-trainer gigs; legal hub sidebar exposing contractor agreement next to privacy; sticky "Jump to feature" scroll-spy with inline one-question lead form.
+
+## 10 worst problems (avoid)
+
+1. **Rendering failures everywhere:** Careers (both viewports), PNNL spotlight and Campus-to-Career report render fully blank; chart embeds missing on Class of 2025 graduation, Gen Z hiring trends (all 8 charts), 2023 Forges Ahead; video embeds missing on blog posts. Server-render content and provide static fallbacks.
+2. **Leaked CMS error text** in published copy (`[@portabletext/react] Unknown block type "customImage"` on PNNL).
+3. **Contradictory headline metrics:** 18M vs 25M "knowledge workers" vs "college students and recent alumni" on the same Newsroom page and About. Keep one source of truth for numbers.
+4. **Inconsistent global header CTAs:** Log in/Sign up order and fill swap between templates (outline vs solid, lime vs black), plus "Contact us" variant — erodes muscle memory.
+5. **Stale content in prominent places:** "Register now" for Handshake Access **2024**; latest webinars from 2021; company news last updated June 2025; COVID-era posts in "AI economy" chrome with **no publish dates** on blog/webinar templates.
+6. **Sub-brand drift:** Network Trends legacy pages use different header, Arial fallback, inverted active-tab styling; Learn uses a different footer colour; three different H1 treatments.
+7. **Dead-end pages:** About has no CTA; webinars have no next step, no series links, identical non-contextual "related" items; mission "How evals improve AI models" lacks related skills.
+8. **Data-viz hygiene:** image-based charts with two unrelated palettes; unlabelled axes on mini-leaderboards and dot-whisker charts; a cost chart on the ATLAS hub that reads like a score chart; light matplotlib PNGs in dark pages; overflowing/clipped figure cards on ATLAS-Finance.
+9. **Unattributed/undated research:** ATLAS-Finance and benchmark detail pages lack authors/dates/versions while research posts have them — a leaderboard without "last updated" undermines trust.
+10. **Mobile verbosity and broken media:** About = 23 viewports (giant 5-line H1, full board grid), broken Bangalore office image; Newsroom = 16 viewports of 1-up cards; no jump links. Also low-contrast lavender meta text (~3:1) used for titles/dates.
+
+Also noted: layout break on trends post (lead-gen rail collapsed to a sliver, chart cropped), taxonomy conflicts in Learn chips, duplicated DOM text on Careers (screen-reader noise), typos ("early early career"), "Watch the video above" microcopy.
+
+## Overall scores (this page set)
+
+| Dimension | Score (1–5) | Note |
+|---|---|---|
+| Clarity | 4 | Strong headlines and consistent card systems; IA is wide but readable. |
+| Credibility | 3.5 | Research/benchmarks are best-in-class (5); undermined by blank pages, stale promos and conflicting metrics (2). |
+| Conversion design | 2.5 | Lead forms exist on B2B content and report landings; company/research/webinar pages are largely dead ends. |
+| Visual craft | 4 | Distinctive brand (lime + condensed display), excellent research visuals; inconsistent sub-brands and broken embeds pull it down. |
+| Mobile | 2.5 | Only About/Newsroom/Careers captured: functional accordions but extremely long, oversize type, broken image, blank careers. |
+
+**Bottom line for our build:** Copy Handshake's *research and benchmark presentation system* (dark lab theme, Paper/Dataset/Code rows, mini-leaderboards with CIs, named expert provenance, pipeline + rubric breakdown diagrams, TL;DR/TOC/details article kit) and its *mission card / detail* anatomy for contributor onboarding. Avoid its content-ops failures: client-only embeds, undated content, stale promos, inconsistent header CTAs and conflicting metrics.
