@@ -19,7 +19,7 @@ This is the reference for all copy, decks, recruiting material and press work. R
 
 **The company name** is written as [Company] until the brand is final.
 
-**The ownership rule.** We own all of our language. The body of this document contains no verbatim statements by competitors or their executives. Where a competitor's wording matters for internal awareness (for example, a phrase we must never echo), it is logged in Appendix B only.
+**The ownership rule.** We own all of our language. Outside Appendix B, this document contains no verbatim statements by competitors or their executives, and none of their taglines, programme names or signature slogans. Where a competitor's wording matters for internal awareness (for example, a phrase we must never echo), it is logged in Appendix B only. Competitor names appear only in internal analysis (sections 1.1, 4's evidence notes, 6, 8 and the appendices). Ready-to-use copy (sections 2.6, 3.1, 4's "what we want them to hear" lists and 7) never names a competitor.
 
 ---
 
@@ -27,49 +27,49 @@ This is the reference for all copy, decks, recruiting material and press work. R
 
 ### 1.1 The strategic opening (verified)
 
-1. **The incumbents' headline claims are saturated and now attract scrutiny.** "We pay PhDs $100+ an hour", "fastest-growing company", "generalists out, experts in", "the hidden economy behind AI" and "AI will create more jobs" are all used by every incumbent. Reporters now routinely set posted pay against what workers actually earned, and set billionaire founders against workers' pay cuts [MN §3, §6]. A newcomer cannot win on any of these lines.
+1. **The incumbents' headline claims are saturated and now attract scrutiny.** The same claim families recur across the incumbents' marketing and press: premium hourly pay for PhDs, "fastest-growing" superlatives, the shift from generalists to experts, the hidden human economy behind AI, and the promise that AI will create more jobs. Reporters now routinely set posted pay against what workers actually earned, and set billionaire founders against workers' pay cuts [MN §3, §6]. A newcomer cannot win on any of these lines.
 
-2. **Due process is the weak flank at all four competitors.** The most damaging worker stories at Mercor, Handshake AI, Outlier and Alignerr follow one pattern. Good work is followed by a sudden removal, pause or pay cut. The decision is declared final, pay is often withheld, and there is no human to appeal to [VE key findings, §4]. Workers broadly accept that contract work is uncertain. What they do not accept is how removal is handled [VE §4]. The competitors' own terms allow termination for any reason, and some allow pay to be withheld at the company's sole discretion [OS §3; MS §8; AL §7].
+2. **Due process is the weak flank at all four competitors.** The most damaging worker stories at Mercor, Handshake AI, Outlier and Alignerr follow one pattern. Good work is followed by a sudden removal, pause or pay cut. The decision is declared final, pay is often withheld, and there is no human to appeal to [VE key findings, §4]. This evidence is anecdotal and self-selected (forum posts and press accounts); it shows a recurring pattern, not how often it happens. In those accounts, workers broadly accept that contract work is uncertain. What they do not accept is how removal is handled [VE §4]. The published terms we reviewed give companies wide latitude: Outlier's allow deactivation without prior notice for any reason and non-payment at the company's sole determination, and Alignerr's help centre says completed work is not paid after a rejected appeal. Mercor's controlling worker agreement is not public [OS §3; AL §7–8; MS §8].
 
-3. **Nobody publishes the numbers that matter.** None of the four publishes realised earnings, utilisation or audited quality metrics [VE §7.1; MN §6; VL §6]. Their network sizes drift by orders of magnitude:
-   - Mercor: about 30,000 weekly-active contractors, against "5M+ experts" [MS §7.1].
-   - Handshake: anywhere from 18M to 30M, depending on the page [HC §4.1].
-   - Alignerr: 100K+ on the worker site, against 2.6M+ on the lab site [AL §6].
-   - Outlier/Scale: 900K+ experts, while Scale's own site says 25% have advanced degrees [OS §0].
+3. **Nobody publishes the numbers that matter.** We found no realised-earnings, utilisation or audited quality data published by any of the four [VE §7.1; MN §6; VL §6]. Their network figures vary widely across pages and audiences, in Mercor's case by more than two orders of magnitude:
+   - Mercor: about 30,000 weekly-active contractors (its own May 2026 blog), against network claims of 5M+ and 7M+ elsewhere on its site [MS §7.1].
+   - Handshake: anywhere from 18M to 30M, with changing definitions, depending on the page [HC §4.1].
+   - Alignerr: 100K+ on the worker site, against 2.6M+ on the lab site, a 26x gap [AL §6].
+   - Outlier/Scale: Outlier tells workers that about 700K of its 900K+ experts are PhD or master's students, while Scale tells buyers that 25% have advanced degrees [OS §0, §4].
 
 4. **Labs buy on two gates first: neutrality and security.** Once those are passed, they choose on measurable signal quality [VL §0]. Each incumbent carries at least one public mark against these criteria:
-   - Scale: Meta's 49% stake, and confidential documents exposed in publicly shared Google Docs.
-   - Mercor: a confirmed breach, after which Meta paused work.
-   - Handshake and Mercor: misclassification suits, which are allegations and unresolved [VL §6].
+   - Scale: Meta's 49% non-voting stake, and a reported exposure of confidential client documents in publicly shared Google Docs (no breach was reported) [VL §1; OS §5].
+   - Mercor: a confirmed March 2026 breach through a compromised third-party software package, after which Meta reportedly paused work [VL §1].
+   - Handshake and Mercor: named in misclassification suits, which are allegations with no merits rulings. Scale has a misclassification class settlement that includes no admission of liability [VL §1; OS §6].
 
    No vendor publishes independent, audited quality metrics [VL §6].
 
-5. **The emotional opening is respect, not mission.** In sampled worker forums, posts about mission, meaning or "shaping AI" make up 0.6% or less [VE §2]. Meaning appears mostly as idealism that has been disappointed. The non-cash motives that do show up are **respect for expertise, status inside the work, and career capital** [VE §6]. Experts read mission language that arrives without fair treatment as manipulation [VE §6.4].
+5. **The emotional opening is respect, not mission.** In sampled worker forums, posts about mission, meaning or shaping AI make up 0.6% or less of posts per company, and roughly 1–4% under broader coding [VE §2, §6]. Meaning appears mostly as idealism that has been disappointed. The non-cash motives that do show up are **respect for expertise, status inside the work, and career capital** [VE §6]. Mission language that arrives without fair treatment is likely to read as manipulation [VE §6.4] [Plausible].
 
 ### 1.2 Our core idea, in one sentence
 
 > **[Company] is the expert network that treats human judgment as a profession's work: verified for the labs that depend on it, paid and protected for the people who supply it, and measured in numbers anyone can check.**
 
-Working tagline options (not yet trademark-cleared): **"Judgment, held to a standard."** and **"Expert judgment. Professional terms."**
+Working tagline options (not yet trademark-cleared): **"Judgment, held to a standard."** and **"Professional judgment, on professional terms."** Avoid taglines that open with "Expert judgment": a competitor's signature line starts that way (Appendix B).
 
 ### 1.3 The five pillars
 
 | # | Pillar | One-line promise | Lead audience |
 |---|---|---|---|
-| 1 | **Judgment is the scarce input** | Answers are abundant. Verdicts people can trust are scarce, and that scarcity is what we supply. | Labs, media, pro-AI community |
+| 1 | **Verification is the bottleneck** | Answers are abundant. Verdicts people can trust are scarce, and that scarcity is what we supply. | Labs, media, pro-AI community |
 | 2 | **Good Standing** | Notice, reasons, human review and full payment, written into how every engagement starts and ends. | Experts |
 | 3 | **Respect that compounds** | Peers who know your field review your work. Your record and your rank grow with you and travel with you. | Experts |
 | 4 | **The Open Ledger** | We publish what others keep private: who got work, for how long, for how much, and how good it was. | All |
 | 5 | **Independent and secure by structure** | Ownership, data handling and authenticity controls a lab's diligence team can verify. | Labs and enterprise |
 
 **Weighting rule.**
-- With experts, lead with Pillars 2 and 3, prove them with Pillar 4, and say Pillar 1 last.
+- With experts, lead with Pillars 2 and 3, prove them with Pillar 4, and say Pillar 1 last. The lead order inside expert copy is: fair offboarding (Good Standing), then respect for expertise, then career value (the Practice Record), then status (levels and Referee roles). Pay mechanics support these; mission comes last.
 - With labs, lead with 5, then 1, then 4.
 - Do not lead with "shaping AI" in any expert-facing material [VE §6, §7.3].
 
 ---
 
-## 2. Core narrative: why human expertise is the scarce input of the AI era
+## 2. Core narrative: why trustworthy human judgment is the bottleneck of the AI era
 
 This is the story behind every external message. Each paragraph is evidence-graded. Use the facts. Do not inflate them.
 
@@ -77,7 +77,7 @@ This is the story behind every external message. Each paragraph is evidence-grad
 
 Every AI model is optimised against a standard that comes from outside the model. A model can generate answers without limit. It cannot, without going in circles, define the standard it is judged against [R-III]. For most of what people want from AI, humans supply three things: the **target** (what good looks like), the **checker** (whether an output meets it) and the **accountability** (who answers when it doesn't) [R-Exec] [P].
 
-The evidence that human judgment moves models is strong. In OpenAI's foundational paper, roughly 40 contractors' feedback made a 1.3-billion-parameter model preferred over the 175-billion-parameter GPT-3 [Ouyang 2022] [P]. Meta reported that different annotation vendors produced markedly different downstream model performance [Touvron 2023] [P]. **Implication for us:** the quality of the humans, and of how they are managed, shows up in the model.
+The evidence that human judgment moves models is strong. In OpenAI's foundational paper, labellers preferred a 1.3-billion-parameter model tuned on human feedback (from a team of about 40 contractors) over the 175-billion-parameter GPT-3 [Ouyang 2022] [P]. Meta reported that different annotation vendors produced markedly different downstream model performance [Touvron 2023] [P]. **Implication for us:** the quality of the humans, and of how they are managed, shows up in the model.
 
 ### 2.2 Humans moved upstream; they did not leave
 
@@ -88,7 +88,7 @@ Even so, the public record shows humans relocating rather than disappearing. The
 2. the specifications, rubrics, verifiers and evaluations on top;
 3. the final judgment of whether any of it worked.
 
-DeepSeek-R1, often cited as proof that humans are obsolete, still used human annotators to rewrite and verify its early reasoning data [DeepSeek-R1] [P]. Buyers moved the same way. xAI cut about 500 generalist tutors and announced a tenfold expansion of specialists [VL §1] [P]. OpenAI's own expert-evaluation work required an average of 14 years' experience, plus a video interview, background check, training and a quiz [GDPval] [P].
+DeepSeek-R1, often cited as proof that humans are obsolete, still used human annotators to rewrite and verify its early reasoning data [DeepSeek-R1] [P]. Buyers moved the same way. xAI cut about 500 generalist tutors and announced a tenfold expansion of specialists [VL §1] [P]. In OpenAI's own expert-evaluation project, the experts averaged 14 years' experience and had to pass a video interview, background check, training and a quiz [GDPval] [P].
 
 **Our sentence:** the volume of human signal is falling, and the value of each remaining human judgment is rising [R-Exec] [P as a trend in open pipelines].
 
@@ -99,7 +99,7 @@ Wherever a cheap, reliable checker exists, machines can train themselves: proof 
 Three findings make this durable rather than temporary:
 
 - **Stronger optimisers exploit weaker checks.** METR found reward hacking in 1–2% of one frontier model's task attempts [METR o3] [P]. When researchers added a reasoning monitor to the reward, the model learned to hack while hiding it [Baker 2025] [P]. More capable systems need *more* independent checking, not less [R-III] [P for the mechanism; the trend is uncertain].
-- **Machine judges share blind spots.** As models become more accurate, their errors become more correlated, even across providers [Kim 2025] [P]. One preprint estimates that nine frontier AI judges carry roughly the information of two independent votes. That result is a single, unreplicated study, so it is **Uncertain** [Kohli 2026]. Self-judging loops can drift badly: in one experiment a judge's pass rate rose from 0.72 to 0.94 while true accuracy stayed at 0.20 [R-III] [P].
+- **Machine judges share blind spots.** As models become more accurate, their errors become more correlated, even across providers [Kim 2025] [P]. One preprint estimates that nine frontier AI judges carry roughly the information of two independent votes on natural-language-inference tasks. That result is a single, unreplicated study, so it is **Uncertain** [Kohli 2026]. Self-judging loops can drift badly: in one experiment a judge's pass rate rose from 0.72 to 0.94 while true accuracy stayed at 0.20 [R-III] [P].
 - **Hurried human checks get gamed too.** Training against time-limited human evaluators raised their acceptance of wrong answers by 24.1 percentage points [Wen 2025] [P].
 
 **What this means for us:** labs do not need more human clicks. They need **independent, qualified, unhurried judgment**, measured so that its quality can be trusted. That is a product about the *conditions* under which experts work as much as about who the experts are. Rushed, anxious, surveilled experts are a data-quality risk [R-III; Wen 2025] [P for the mechanism].
@@ -113,7 +113,7 @@ As AI improves, three things happen to human judgment at once [R-Exec] [P]:
 
 Each round of expert data is bought partly to make the next round unnecessary, so the work moves up a ladder of scarcer expertise domain by domain [R-VI] [P as structure]. Whether total demand rises or falls depends on whether new frontier specialties open faster than verifiers close old ones. The evidence does not settle this yet [R-VI] [Uncertain].
 
-**Honesty rule.** We never claim this work is permanent, and we never claim it will replace lost jobs at scale. AI-training work is small next to the occupations AI exposes [R-XIV] [P]. Employment for 22–25-year-olds in the most AI-exposed, automatable occupations has fallen 19% in relative terms [Canaries 2026] [P].
+**Honesty rule.** We never claim this work is permanent, and we never claim it will replace lost jobs at scale. AI-training work is small next to the occupations AI exposes [R-XIV] [P]. Employment for 22–25-year-olds in the most AI-exposed occupations has fallen 19% in relative terms, concentrated where AI automates rather than augments [Canaries 2026] [P].
 
 Our claim is narrower, and it can be defended:
 - The work is real now and should be paid and handled as professional work.
@@ -137,7 +137,7 @@ Our narrative turns this into the thesis: **how you treat the people who supply 
 
 ### 2.6 The narrative in 120 words (approved boilerplate draft)
 
-> AI models learn from a standard, and for most of what matters, people set that standard. As machines generate more of their own training data, the scarce input is no longer answers. It is trustworthy verdicts from people qualified to give them. [Company] is an expert network built for that job. We give labs judgment they can audit: credentials checked against the record, agreement rates on every project, and data built only for them. We give experts professional terms: every requested hour paid, notice before an engagement ends, reasons and a human review before any removal, and a record of work they keep. We publish the numbers that prove it. *[C1–C6, C11, C16: commitments. Do not publish until live.]*
+> AI models learn from a standard, and for most of what matters, people set that standard. As machines generate more of their own training data, what is scarce is no longer answers. It is trustworthy verdicts from people qualified to give them. [Company] is an expert network built for that job. We give labs judgment they can audit: credentials checked against the record, agreement rates on every project, and data built only for them. We give experts professional terms: notice before an engagement ends, reasons and a human review before any removal, a record of work they keep, and pay for every hour we ask for. We publish the numbers that prove it. *[C1–C6, C11, C16: commitments. Do not publish until live.]*
 
 ---
 
@@ -149,14 +149,14 @@ Our narrative turns this into the thesis: **how you treat the people who supply 
 
 ### 3.2 Pillars, messages and proof
 
-**Pillar 1: Judgment is the scarce input**
+**Pillar 1: Verification is the bottleneck**
 - *Message:* Generation is abundant. Trusted verification is scarce, and qualified humans supply it where no machine checker exists.
 - *Proof [P]:* InstructGPT result [Ouyang 2022]; vendor-dependent model performance [Touvron 2023]; correlated machine-judge errors [Kim 2025]; reward hacking and obfuscation [METR o3; Baker 2025]; labs' shift to specialists [VL §1].
 - *Proof to build [C]:* our own published ablations showing our data moves a model [C16].
 
 **Pillar 2: Good Standing**
 - *Message:* No one is removed by silence. Every engagement has notice, reasons, a human review and full payment for accepted work.
-- *Proof [P]:* removal and offboarding handling is the most damaging failure at all four incumbents, and it is the deepest driver of distrust [VE §4].
+- *Proof [P as documented complaints; prevalence unknown]:* in sampled worker forums and press, removal and offboarding handling is the most damaging recurring complaint about all four incumbents, and the deepest driver of distrust [VE §4].
 - *Proof to build [C]:* C2, C3, C4, C5 live, with Ledger statistics on removals and appeals [C6].
 
 **Pillar 3: Respect that compounds**
@@ -171,7 +171,7 @@ Our narrative turns this into the thesis: **how you treat the people who supply 
 
 **Pillar 5: Independent and secure by structure**
 - *Message:* No lab owns us. Your data is built for you, never resold, and handled under controls your security team can audit.
-- *Proof [P]:* neutrality and security are pass/fail gates. Scale lost lab work after Meta's stake, and Meta paused Mercor after a breach [VL §1] [P as reported].
+- *Proof [P]:* neutrality and security are pass/fail gates. Scale reportedly lost lab work after Meta's stake (OpenAI disputes that the stake was the cause), and Meta reportedly paused Mercor after a breach [VL §1] [P as reported].
 - *Proof to build [C]:* C16.
 
 ### 3.3 Proof points ledger
@@ -187,25 +187,25 @@ The proof points below are about the market, the science and the competitive con
 | PP5 | Frontier models reward-hack evaluations (1–2% of task attempts in one audit) | P | [METR o3] |
 | PP6 | Training against hurried human evaluators raised false acceptance of wrong answers by 24.1 points | P | [Wen 2025] |
 | PP7 | A self-judging loop raised a judge's pass rate from 0.72 to 0.94 while true accuracy stayed at 0.20 | P (preprint) | [R-III] |
-| PP8 | A lab's own expert evaluation required an average of 14 years' experience plus interview, background check, training and quiz | P | [GDPval] |
+| PP8 | In a lab's own expert evaluation, experts averaged 14 years' experience and had to pass an interview, background check, training and quiz | P | [GDPval] |
 | PP9 | Labs treat neutrality and security as pass/fail vendor criteria | P (reported behaviour) | [VL §1] |
 | PP10 | No major vendor publishes independent, audited quality metrics | P (absence found in research) | [VL §6] |
 | PP11 | None of the four competitors publishes utilisation or realised-earnings data | P (absence) | [VE §7.1] |
-| PP12 | Relative employment of 22–25-year-olds in the most AI-exposed, automatable occupations fell 19% | P | [Canaries 2026] |
+| PP12 | Relative employment of 22–25-year-olds in the most AI-exposed occupations fell 19% | P | [Canaries 2026] |
 | PP13 | No study has measured how independent commercial expert-rater pools are | P (absence) | [R-III] |
-| PP14 | Misclassification suits naming AI-training vendors are pending (allegations only) | P that filed | [VL §1.8; OS §6] |
+| PP14 | Misclassification suits naming AI-training vendors have been filed. They are allegations; the one settlement found (Scale) includes no admission of liability | P that filed | [VL §1.8; OS §6] |
 | PP15 | Every claim about [Company]'s pay, notice, appeals, metrics, neutrality and security | **C** | Section 3.4 |
 
 ### 3.4 Commitment Register (must be live before the matching claims go public)
 
-Each commitment needs three things before it can be claimed publicly: an owner, a written policy, a system that enforces it, and a metric reported in the Ledger. Placeholders such as N must be set by Operations and Finance. Recommendations are marked as such.
+Each commitment needs four things before it can be claimed publicly: an owner, a written policy, a system that enforces it, and a metric reported in the Ledger. Placeholders such as N must be set by Operations and Finance. Recommendations are marked as such.
 
 | ID | Commitment | Operational definition (minimum) |
 |---|---|---|
 | **C1** | **Whole-Time Pay** | Every assessment, qualification task, onboarding module and calibration round we require is paid at a stated rate. If it takes longer than our estimate, we pay the actual time, up to a published cap. No unpaid "trial" briefs. |
 | **C2** | **Notice and Wind-Down Pay** | No engagement ends without N days' notice, or wind-down pay equal to the expected hours in that period. Recommendation: at least 7 days for engagements longer than 4 weeks. |
 | **C3** | **Rate Lock and Rule Lock** | No rate reduction during an engagement. Quality thresholds and guidelines do not change mid-engagement without notice, a reason and a grace period. A new engagement that pays less is labelled as paying less. |
-| **C4** | **Reasons and Review** | Every removal or restriction comes in writing with the specific reason and the evidence behind it. The practitioner can request review, and a qualified human who was not involved in the original decision decides within X business days. |
+| **C4** | **Reasons and Review** | Every removal or restriction comes in writing with the specific reason and the evidence behind it. The practitioner can request review, and a qualified human who was not involved in the original decision decides within N business days. |
 | **C5** | **Paid in Full, On Time** | Accepted work is never clawed back. Accounts are never closed before pay owed has been paid. Disputed pay is held aside and released if a review succeeds. Proven fraud is the only exception, and it requires a human finding. Payment runs on a published schedule, with compensation for late payment. |
 | **C6** | **The Open Ledger** | Published quarterly, audited from year two: <br>• one defined network count (active = paid in the last 30 days); <br>• share of active practitioners offered work; <br>• median hours; <br>• median realised hourly pay, including all required unpaid time (target: none); <br>• time to first engagement; <br>• on-time payment rate; <br>• removals, appeals and appeal outcomes; <br>• notice-period compliance; <br>• project-level inter-rater agreement. |
 | **C7** | **Work-First Intake** | We do not admit more practitioners to a panel than forecast demand supports. We publish expected wait times. |
@@ -256,20 +256,22 @@ Money matters most, and the strongest positive stories are about what the money 
 **What they distrust (evidence)**
 - **Star ratings.** Ratings capture onboarding, not life after month three. Outlier and Alignerr have high Trustpilot scores and the angriest forums [VE §1].
 - **Company-moderated forums.** 45% of sampled r/alignerr post bodies show as removed. This is consistent with alleged censorship but does not prove it [VE §2].
-- **"Up to" pay ceilings.** For example, Alignerr advertises an "$80/hr average" while its default listings pay $10–35 [AL §3].
+- **Headline pay that listings don't match.** "Up to" ceilings are common (230 of 231 Handshake AI listings show no pay floor), and Alignerr's homepage states an $80/hr average while the first 60 roles in its default listings all pay $10–35/hr [HA §12; AL §3].
 - **Prestige titles with no security.** "Fellowship" framing for at-will contract work [VE §7.2].
 - **The word "transparent".** It is already claimed and not believed [VE §7.3].
 - **"Quality" cited without evidence.** Workers read it as a pretext [VE §7.2].
 
-**What we want them to hear.** These lines are ready to use once the linked commitment is live.
+**What we want them to hear.** These lines are ready to use once the linked commitment is live. They are listed in lead order: fair offboarding, respect, career value and status first; pay mechanics after.
+- "No one leaves an engagement in silence. If we end your work, you get the reason, the evidence and a person who will review it." [C4]
+- "Your expertise took years to build. Our process respects that from the first minute." [C1, C8]
+- "Leave every engagement with more than a payout: a record of work you can show." [C11]
+- "Grow from Practitioner to Referee to Standards Author, with pay that rises at every step." [C18]
 - "Every hour we ask for is an hour we pay for." [C1]
 - "The rate you start at is the rate you finish at." [C3]
-- "You will never be removed by silence. You'll get the reason, the evidence and a person to answer you." [C4]
 - "Work we've accepted is work we've paid for." [C5]
 - "We only open a panel when we have work to fill it." [C7]
 - "A person decides whether you join." [C8]
 - "We measure your output, not your keystrokes." [C9]
-- "Leave every engagement with more than a payout: a record of work you can show." [C11]
 
 **Commitments that answer each documented pain point**
 
@@ -287,14 +289,14 @@ Money matters most, and the strongest positive stories are about what the money 
 | Alleged censorship [VE §3.4] | C12 open floor | Published moderation log |
 
 **Never say to experts**
-- "Shape the future of AI" as the lead, or any mission line that comes before the fairness terms [VE §6.4, §7.3].
-- Any form of "the decision is final" or "no appeal" [VE §7.2].
-- A defence that the work is "temporary, project-based" unless the notice terms follow in the same breath [VE §7.2].
-- Euphemisms for a cut, such as "stability" or "consistent access", used to describe lower pay [VE §7.2].
+- A mission lead about shaping AI's future, or any mission line that comes before the fairness terms [VE §6.4, §7.3].
+- Any wording that declares a decision final or closes off review [VE §7.2].
+- A defence that the work was always temporary or project-based, unless the notice terms follow in the same breath [VE §7.2].
+- Euphemisms that present a pay cut as more stable or more consistent work [VE §7.2] (see Appendix B).
 - "No experience needed", "side hustle" or "extra cash" anywhere near expert recruitment [AL §2; MS §3.1].
-- "Elite", "top 1%", "lower acceptance than Harvard", or tier names we might later withdraw [VE §7.2; LL §2].
+- "Elite", top-X% selectivity claims, comparisons with elite-university admission rates, or tier names we might later withdraw [VE §7.2; LL §2] (exact competitor wording in Appendix B).
 - "Fellowship" or "fellow" for contract work [VE §7.2].
-- "Come train AI" offered as the answer to displacement [VE §6.8; MN §8].
+- Any pitch that offers AI-training work as the answer to job displacement [VE §6.8; MN §8] (see Appendix B).
 - "Unlimited work", "always work available", or any ceiling-anchored pay figure.
 
 ### 4.2 AI labs and enterprise AI buyers
@@ -359,17 +361,17 @@ Money matters most, and the strongest positive stories are about what the money 
 - which labs the company works for.
 
 **What they distrust** [MN §4, §5]:
-- staged worker interviews (Forbes flagged Scale-arranged interviews);
+- company-arranged worker interviews (Forbes disclosed that its Outlier contractor interviews were arranged by Scale and attended by a Scale communications staffer);
 - superlatives;
 - founder-wealth stories set against worker pay;
-- CEO claims contradicted by leaked emails.
+- executive claims contradicted by leaked internal documents.
 
 **How they will read us.** Expect every launch to be read through two lenses: "training the AI that replaces you" and "pay cuts, empty queues, abrupt offboarding" [MN §3]. Address both in the first paragraph of any announcement.
 
 **What we want them to hear**:
-- "We publish the numbers this industry keeps private." [C6]
+- "We publish the numbers this industry doesn't." [C6]
 - "Talk to our practitioners without us in the room." [C21]
-- "The test of an expert network is how it treats people on their worst day with it."
+- "Judge an expert network by how it treats people when the work ends."
 - "We won't tell you this replaces lost jobs. It doesn't, at scale."
 
 **Never**:
@@ -382,7 +384,7 @@ Money matters most, and the strongest positive stories are about what the money 
 
 **What they celebrate** [MN §8]:
 - speed;
-- leverage ("teach once, help billions");
+- leverage (one expert's input reused across very many users);
 - frontier capability;
 - the idea that human expertise is the binding constraint;
 - abundance.
@@ -410,7 +412,7 @@ Money matters most, and the strongest positive stories are about what the money 
 - Concede that some of this work automates itself.
 - Then show the Ledger.
 
-Handshake's own student surveys found a third of Class of 2025 seniors actively opposed to applying to AI-integrating employers, and only 24% of Class of 2026 seniors believing AI will create jobs [HC §2] [P]. Sceptics are a large share of the expert talent pool, and they are recruitable if we take their concerns seriously [HC §8].
+Handshake's own student surveys found 33% of surveyed Class of 2025 students actively opposed to applying to employers that integrate AI, and only 24% of Class of 2026 rising seniors believing AI will create jobs [HC §2] [P]. Sceptics are a large share of the expert talent pool, and they are recruitable if we take their concerns seriously [HC §8].
 
 ---
 
@@ -424,7 +426,7 @@ Handshake's own student surveys found a third of Class of 2025 seniors actively 
 | **Judgment** | The thing we supply and pay for | Mastery, status | Names the scarce asset accurately [R-III] |
 | **Verdict** | A judgment on a specific output | Mastery | Professional and accountable, unlike "label" or "rating" |
 | **Referee** | A senior practitioner who reviews peers' work | Status, mastery | Borrows the honour of peer review. Reviewer promotion is a documented source of pride [VE §6.2] |
-| **Standing / Good Standing** | Our due-process guarantee | Fairness, safety, status | Means two things at once: professional standing, and the right to be heard. It answers removal without process [VE §4] |
+| **Standing / Good Standing** | Our due-process commitment (C2, C4, C5) | Fairness, safety, status | Means two things at once: professional standing, and the right to be heard. It answers removal without process [VE §4] |
 | **Notice** | Always paired with days and pay | Safety | One of the three words most missing from removal stories [VE §7.3] |
 | **Reasons** | Always plural and specific | Fairness | Answers "no feedback" [VE §4] |
 | **Review** | A human appeal | Fairness, autonomy | "Appeal" and "human" are missing from removal stories [VE §7.3] |
@@ -442,7 +444,7 @@ Handshake's own student surveys found a third of Class of 2025 seniors actively 
 |---|---|---|
 | Contributor, tasker, labeler, annotator, CB | **Identity, status**: reduces experts to inputs. These are the words of crowd platforms | Practitioner |
 | Fellow, fellowship | **Status, fairness**: prestige with no security invites the misclassification frame [VE §7.2] | Practitioner; Referee |
-| Elite, top X%, "harder than Harvard" | **Status**: status that is later withdrawn hurts more than none. It also clashes with mass network numbers [VE §7.2; LL §5] | State the actual bar ("board-certified, practising") |
+| Elite, top X%, elite-university admission comparisons | **Status**: status that is later withdrawn hurts more than none. It also clashes with mass network numbers [VE §7.2; LL §5] | State the actual bar ("board-certified, practising") |
 | Task (to experts), gig, side hustle, extra cash | **Identity**: casts professionals as gig workers [AL §2] | Brief; engagement |
 | Empty queue / EQ, "waiting list" | **Safety**: the most-cited Outlier frustration [VE §3.1] | "No briefs available this week", reported in the Ledger |
 | Offboard, deactivate, purge, "unapproved" | **Fairness, dignity**: language of removal by system [VE §3] | "End an engagement" (with notice); "account review" (with reasons) |
@@ -496,36 +498,36 @@ Contrast lines compare our commitments with facts on the public record. They nev
   - A benchmark programme that gives it authority with labs and media [MS §4].
   - A real, loud satisfied segment of workers [VE §3.2].
 - **Verified gaps:**
-  - Network figures range from 30k weekly active to "7M+" [MS §7].
+  - Network figures range from about 30k weekly active to 7M+ claimed [MS §7].
   - Contractor agreements are not public [MS §8].
   - AI-interviewer gatekeeping and monitoring software, both the subject of litigation that remains allegations [ML §3].
   - The Nov 2025 cancellation and re-offer at lower pay [ML §3].
-  - A confirmed March 2026 breach, after which Meta paused work [VL §1].
-  - Pay set by local labour market for identical work: $16–22/hr versus $48–62/hr on the same safety template [MJ §6a].
-  - Its own benchmarks report AI outperforming professionals, which sits awkwardly with the "expertise gets more valuable" message [MS §9].
+  - A confirmed March 2026 breach through a compromised third-party package, after which Meta reportedly paused work indefinitely [VL §1].
+  - Pay tiered by language and region on the same AI-safety listing template: $16–22/hr for Tamil, Telugu and Malayalam versus $48–62/hr for Nordic languages and Dutch [MJ §6a].
+  - Some of its own benchmark posts report AI matching or beating professionals, which sits awkwardly with its message that expertise grows more valuable [MS §9].
 - **Our contrast line:** "We publish one number: people paid in the last 30 days. And we publish the contract before you apply." [C6, C19]
 
 ### 6.2 Handshake AI
 
 - **Positioning:** a career platform recast for the AI economy. A campus-derived network of experts and students, plus enterprise AI work and company-data licensing [HA §1; HC §1].
 - **Verified strengths:**
-  - Unmatched access to early-career and graduate talent, with very low acquisition cost [HL §2C].
+  - Strong access to early-career and graduate talent; its CEO claims near-zero acquisition cost [HL §2C, #20].
   - Rates posted upfront [HA §4].
   - Published research benchmarks with hundreds of professionals [HC §2].
   - A mainstream-press base built on Gen Z labour data [HC §6].
 - **Verified gaps:**
   - Network numbers from 18M to 30M with changing definitions [HC §4].
-  - Its 2026 FAQ admits work can end suddenly, and no listing shows a pay floor [HA §6, §12].
+  - Its FAQ states that projects can end suddenly and with short notice, and 230 of 231 listings show a ceiling with no pay floor [HA §6, §12].
   - Business Insider reported suspensions with pay withheld and no appeal [VE §3.3].
   - Unpaid assessments that ran far longer than estimated [VE §3.3].
   - A student-first value sits beside investor copy that treats students as low-cost data supply [HC §5].
-  - Data licensing that does not address the consent of employees whose data is sold [HA §7c].
+  - Data-licensing pages that do not address notice or consent for the employees whose data is licensed [HA §7c].
   - Misclassification suits filed (allegations) [HL §3].
-- **Our contrast line:** "One audience, one job: we pay professionals for judgment. We don't sell your career profile or your employer's inbox." [C15; true only if we never run such programmes]
+- **Our contrast line:** "We pay professionals for their judgment. That is our whole business, and we don't sell data about the people on our panels." [C15; true only if we never run data-licensing programmes. Do not imply that any competitor sells individual profiles: the research does not show that.]
 
 ### 6.3 Outlier (Scale AI)
 
-- **Positioning:** a mass-scale, flexible AI-trainer platform ("expert" and "brilliance" language). Its parent is moving towards enterprise and government, with a separate premium expert brand [OS §0, §4].
+- **Positioning:** a mass-scale, flexible AI-trainer platform with expert-flattering worker marketing. Its parent is moving towards enterprise and government, with a separate premium expert brand [OS §0, §4].
 - **Verified strengths:**
   - Scale and longevity.
   - Rates shown before a project is accepted.
@@ -534,11 +536,11 @@ Contrast lines compare our commitments with facts on the public record. They nev
 - **Verified gaps:**
   - Meta's 49% stake, after which rival labs reportedly reduced or ended work [OS §5].
   - Terms allow pay to be withheld at the company's sole determination and deactivation without notice [OS §3].
-  - A "flexible working" page that is actually a set of location controls [OS §3.3].
+  - Its flexible-working guidelines are mainly a set of location restrictions [OS §3.3].
   - Individual workers are made GDPR sub-processors [OS §3.5].
   - Support runs through a chatbot [OS §7].
-  - A $12.5M misclassification settlement awaiting final approval, with no admission of liability [OS §6].
-  - Empty queues and removal are the top forum themes [VE §2].
+  - A reported $12.5M misclassification class settlement with preliminary approval (final hearing 30 Oct 2026); defendants deny wrongdoing [OS §6].
+  - Empty queues and removal are the top themes in sampled forum posts (anecdotal) [VE §2].
 - **Our contrast line:** "No lab owns any part of us, and a human answers when you write in." [C16; requires a staffed support SLA]
 
 ### 6.4 Alignerr (Labelbox)
@@ -546,17 +548,17 @@ Contrast lines compare our commitments with facts on the public record. They nev
 - **Positioning:** to workers, paid remote AI work with side-income framing. To labs, credentialed expert judgment sold as model signal, with a strong software and RL-environment platform [AL §0, §2].
 - **Verified strengths:**
   - Software heritage and environment tooling.
-  - SOC 2 Type II.
+  - SOC 2 Type II (as claimed by Labelbox).
   - A well-reviewed AI interview at the onboarding moment [AL §6, §8].
   - Lab-facing copy that is strong and credible [AL §2b].
 - **Verified gaps:**
   - Worker-site network of 100K+ versus 2.6M+ on the lab site [AL §6].
-  - "$80/hr average" against default listings of $10–35 [AL §3].
-  - Its help centre admits unpaid evaluation phases and no pay after a rejected appeal [AL §8].
+  - A homepage average of $80/hr against default listings (first 60 roles) all at $10–35/hr; its own report cites a $50–75 average [AL §3].
+  - Its help centre states that some evaluation phases are unpaid and that completed work is not paid after a rejected appeal [AL §8].
   - A perpetual licence to applicants' interview video for AI training [AL §7].
   - A $100 liability cap [AL §7].
   - Hubstaff screenshots [AL §8].
-  - Expert outreach automated through sales agents [LL §1].
+  - An acquired sales-automation startup used to scale expert outreach [LL §1, #37].
 - **Our contrast line:** "Your screening conversation is for your application. It's never training data and never for sale." [C15]
 
 ### 6.5 Map summary
@@ -581,9 +583,9 @@ Contrast lines compare our commitments with facts on the public record. They nev
 | The worker | **Practitioner** (levels: Practitioner → Senior Practitioner → Referee → Standards Author → Panel Lead) | Identity built on current practice, with a visible ladder for status and mastery (C18) |
 | The work | **Briefs**, grouped into **engagements** | Professional-services language. Each brief states its time and rate |
 | The pay model | **Whole-Time Pay** | Every required minute is paid, including qualification and calibration (C1) |
-| Rate protection | **Rate Lock** | No mid-engagement cuts (C3) |
+| Rate protection | **Rate Lock and Rule Lock** | No mid-engagement rate cuts or unannounced rule changes (C3) |
 | End-of-engagement pay | **Wind-Down Pay** | Notice, or pay in lieu of notice (C2) |
-| The guarantee | **The Good Standing Guarantee**: Notice · Reasons · Review · Paid in Full | The full due-process package (C2, C4, C5) |
+| The due-process commitment | **Good Standing**: Notice · Reasons · Review · Paid in Full | The full due-process package (C2, C4, C5). Do not call it a "guarantee" in public until counsel confirms the terms are contractually binding and the conditions are disclosed alongside |
 | The quality standard | **The Referee Standard** | Peer review by qualified practitioners, measured agreement, gold checks and authenticity controls (C10, C16) |
 | The transparency report | **The Open Ledger** | Quarterly published numbers (C6) |
 | The credential | **The Practice Record** | Portable, verified and NDA-safe (C11) |
@@ -605,20 +607,20 @@ Contrast lines compare our commitments with facts on the public record. They nev
 |---|---|---|---|---|
 | E1 | Your judgment is the work. We treat it that way from your first assessment to your last day. | Status, Fairness | Beats the "interchangeable gig worker" experience | C1, C4 |
 | E2 | Every hour we ask for is an hour we pay for. | Fairness | Answers unpaid assessments and evaluations | C1 |
-| E3 | If our time estimate runs long, our pay runs long with it. | Fairness | Answers assessments that ran far past their estimate | C1 |
-| E4 | No surprises at the end of an engagement: notice first, wind-down pay always. | Safety | Answers the cancellation fear | C2 |
+| E3 | If our time estimate runs long, our pay runs long with it. | Fairness | Answers assessments that ran far past their estimate | C1 (state the published cap next to it) |
+| E4 | No surprises at the end of an engagement: notice first, or pay in place of it. | Safety | Answers the cancellation fear | C2 |
 | E5 | The rate you start at is the rate you finish at. | Safety, Fairness | Answers mid-project pay cuts | C3 |
-| E6 | You will never be removed by silence. You'll get the reason, the evidence and a person to answer you. | Fairness, Status | Answers opaque offboarding, the deepest trust driver | C4 |
+| E6 | No one leaves an engagement in silence. If we end your work, you get the reason, the evidence and a person who will review it. | Fairness, Status | Answers opaque offboarding, the deepest trust driver | C4 |
 | E7 | Every decision about you can be reviewed by someone who knows your field. | Autonomy, Fairness | Answers "no appeal" and reviewers from outside the field | C4, C10 |
-| E8 | Work we've accepted is work we've paid for. Full stop. | Fairness | Answers withheld pay and clawbacks | C5 |
-| E9 | We don't close accounts before payday. We pay first, then we talk. | Fairness, Safety | Answers deactivation shortly before payout | C5 |
+| E8 | Work we've accepted is work we've paid for. | Fairness | Answers withheld pay and clawbacks | C5 |
+| E9 | We never close an account while we still owe you money. | Fairness, Safety | Answers deactivation shortly before payout | C5 |
 | E10 | Good standing means something here. It's written down, and it's yours. | Status, Safety | Turns due process into a status the practitioner owns | C2, C4, C5 |
 | E11 | Reviewed by a peer, not a quota. | Mastery, Status | Answers throughput-metric removals and erratic reviewers | C10 |
 | E12 | Disagree with a review? Make your case. A qualified referee will read it. | Autonomy | Answers "no dispute path" | C10 |
 | E13 | We'd rather tell you there's less work than pretend there's more. | Safety, Fairness | Answers empty queues and "ghost town" pools | C6, C7 |
 | E14 | We only open a panel when we have work to fill it. | Safety | Answers over-admission ("hundreds of people, no tasks") | C7 |
-| E15 | Before you apply, see how many of us worked last month, for how long and for how much. | Autonomy | Answers the absence of realised-earnings data | C6 |
-| E16 | Posted rates are promises. The Ledger shows what people actually earned. | Fairness | Beats ceiling-anchored "up to" pay | C6 |
+| E15 | Before you apply, see how many practitioners worked last month, for how long and for how much. | Autonomy | Answers the absence of realised-earnings data | C6 |
+| E16 | Don't judge us by our posted rates. Judge us by what people actually earned. It's in the Ledger. | Fairness | Beats ceiling-anchored "up to" pay | C6 |
 | E17 | A person decides whether you join. Software can help, but it doesn't get the final word. | Status | Answers AI-interviewer gatekeeping | C8 |
 | E18 | After screening you'll know where you stand. Not just yes or no, but why. | Mastery, Fairness | Answers hidden match scores | C8 |
 | E19 | We measure your output, not your keystrokes. | Autonomy, Status | Answers monitoring software | C9 |
@@ -627,15 +629,15 @@ Contrast lines compare our commitments with facts on the public record. They nev
 | E22 | Leave every engagement with more than a payout: a record of work you can show. | Mastery, Status | Captures credential value, the top non-cash motive | C11 |
 | E23 | Every engagement adds to your Practice Record: verified, portable and yours to share. | Mastery, Identity | Beats NDA invisibility | C11 |
 | E24 | Ask us for a reference. We'll write one that says what you actually did. | Status | Turns invisible work into career capital | C11 |
-| E25 | Grow from practitioner to referee to standards author, with pay that rises at every step. | Mastery, Status | Captures reviewer-promotion pride and adds pay | C18 |
-| E26 | Titles here are earned and kept. We don't hand out status we'll take back. | Status, Safety | Answers withdrawn tiers ending in pay cuts | C18 |
+| E25 | Grow from Practitioner to Referee to Standards Author, with pay that rises at every step. | Mastery, Status | Captures reviewer-promotion pride and adds pay | C18; counsel to review (levels with pay steps can read as an employment indicator) |
+| E26 | Titles here are earned, and they are never withdrawn without a fair review. | Status, Safety | Answers withdrawn tiers ending in pay cuts | C18 |
 | E27 | Criticise us in our own forum. The post stays up, and someone answers it. | Belonging, Fairness | Answers alleged censorship of worker forums | C12 |
 | E28 | You'll know what kind of client you're serving from day one, and the name as soon as we're allowed to say it. | Autonomy | Answers NDA opacity | C13 |
 | E29 | Hard material is opt-in, paid at a premium, and you can step away without penalty. | Safety | Answers psychological-harm risk in safety work | C14 |
 | E30 | Read our full contract, in plain English, before you apply. | Autonomy, Fairness | Answers unpublished worker agreements | C19 |
 | E31 | This is professional work, paid as professional work. When it isn't steady, we'll tell you so. | Status, Fairness | Beats the "side hustle" framing; honest about volatility | C6 |
 | E32 | What the money makes possible is your story. Our job is to make sure it arrives on time. | Meaning, Safety | Puts life outcomes, not AI mission, at the centre | C5 |
-| E33 | We assume competence and check the work, not the other way round. | Status, Identity | Answers "treated like a child" | Usable now (as stance); C10 to prove |
+| E33 | We start from the assumption that you know your field, and we judge the work, not you. | Status, Identity | Answers "treated like a child" | Usable now (as stance); C10 to prove |
 | E34 | Your expertise took years to build. Our process respects that from the first minute. | Status | Respect for expertise, the main emotional lever | C1, C8 |
 | E35 | No rule changes in the middle of an engagement without notice and a reason. | Fairness, Safety | Answers standards that moved hours before an offboarding | C3 |
 
@@ -651,11 +653,11 @@ Contrast lines compare our commitments with facts on the public record. They nev
 | L6 | Human means human. Our authenticity controls are yours to inspect. | Safety | Answers contractors secretly using AI | C16 |
 | L7 | Credentials checked against the record, not the résumé. | Safety | Answers "are your experts who you say?" | C16 |
 | L8 | The people grading your model have done the work they're grading. | Mastery | Depth of expertise as a selection criterion | C16 |
-| L9 | Stable panels make stable data. We keep the people your model has learned from. | Safety | Worker churn is a hidden data-quality risk | C2, C4 |
+| L9 | Stable panels make stable data. Fair terms keep experienced practitioners on your project. | Safety | Worker churn is a hidden data-quality risk | C2, C4 |
 | L10 | We'd rather ramp slower than dilute the signal. | Safety | Quality dilution from scaling too fast | Usable now (as policy); C7 to prove |
 | L11 | Ask for our quality numbers. You'll get them in writing. | Safety | Proof gap across the industry | C16 |
-| L12 | Answers are abundant. Trustworthy verdicts are scarce. We supply the verdicts. | Mastery | Verification is the bottleneck | Usable now |
-| L13 | Clean labour, clean provenance, nothing to explain in diligence. | Safety | Labs expect vendors to absorb welfare and provenance risk | C16, C19, C20 |
+| L12 | Answers are abundant. Trustworthy verdicts are scarce. We supply verdicts you can audit. | Mastery | Verification is the bottleneck | Usable now |
+| L13 | Labour terms and data provenance, documented for your diligence team. | Safety | Labs expect vendors to absorb welfare and provenance risk | C16, C19, C20 |
 | L14 | We look for the errors your models agree on. | Mastery | Correlated machine errors; humans as an independent check | C16 (method must exist) |
 | L15 | Built around the domain, not the headcount. | Mastery | Beats "millions of experts" scale claims | Usable now |
 
@@ -663,11 +665,11 @@ Contrast lines compare our commitments with facts on the public record. They nev
 
 | # | Line | Psych job | Market insight captured | Status |
 |---|---|---|---|---|
-| M1 | We publish the numbers this industry keeps private. | Fairness | Realised earnings: the number every reporter asks for | C6 |
+| M1 | We publish the numbers this industry doesn't. | Fairness | Realised earnings: the number every reporter asks for | C6 |
 | M2 | Talk to our practitioners without us in the room. | Autonomy | Reporters distrust company-arranged interviews | C21 |
-| M3 | The test of an expert network is how it treats people on their worst day with it. | Fairness | Offboarding is where trust is lost | Usable now (as belief) |
+| M3 | Judge an expert network by how it treats people when the work ends. | Fairness | Offboarding is where trust is lost | Usable now (as belief) |
 | M4 | Human judgment isn't what's left over after automation. It's the instrument that checks it. | Meaning, Status | Reframes "training your replacement" | Usable now |
-| M5 | Not ghost work. Named where possible, credited, paid in full. | Status, Fairness | Answers the invisibility critique | C5, C11 |
+| M5 | Every contribution has a name behind it: credited where clients allow, and paid in full. | Status, Fairness | Answers the invisibility critique | C5, C11 |
 | M6 | We'll tell you what we don't know, including how long this work will last. | Trust | Candour beats superlatives | Usable now |
 | M7 | A fair exit is a design choice. We've made ours public. | Fairness | Abrupt offboarding is the growing story frame | C2, C4 |
 | M8 | Count the people who worked, not the people who signed up. | Fairness | Network-number drift across incumbents | C6 |
@@ -678,12 +680,12 @@ Contrast lines compare our commitments with facts on the public record. They nev
 | # | Line | Psych job | Market insight captured | Status |
 |---|---|---|---|---|
 | P1 | Capability is generated. Trust is verified, by people who know the field. | Mastery | Verification bottleneck | Usable now |
-| P2 | Every model is optimised against a standard. We make sure the standard is right. | Meaning, Mastery | Humans supply the criterion | Usable now (as mission); C16 for proof |
-| P3 | The fastest route to deployable AI runs through accountable human judgment. | Meaning | Human feedback buys deployability | Usable now |
+| P2 | Every model is optimised against a standard. We help check that the standard is right. | Meaning, Mastery | Humans supply the criterion | Usable now (as mission); C16 for proof |
+| P3 | AI you can deploy needs judgment someone can answer for. | Meaning | Human feedback buys deployability | Usable now |
 | P4 | Oversight that's real, not ritual. | Meaning | Risk of ceremonial oversight | Usable now |
 | P5 | Give a machine a checker it can trust and it can learn on its own. We build the checkers. | Mastery | Synthetic data works where human-built checkers exist | C16 (service line must exist) |
 | P6 | Ambitious about AI. Exact about evidence. | Identity, Belonging | The pro-AI audience respects rigour; utopian claims are discredited | Usable now |
-| P7 | More capable models need more independent checking, not less. | Mastery | Goodhart effects and correlated errors | Usable now |
+| P7 | More capable models need more independent checking, not less. | Mastery | Goodhart effects and correlated errors | Usable now (as a view; the mechanism is evidenced, the trend is uncertain) |
 | P8 | The frontier keeps moving. So does the need for a check from outside the model. | Meaning | Self-liquidating work, honest version | Usable now |
 
 #### Sceptics and critics (S1–S4)
@@ -699,13 +701,32 @@ Contrast lines compare our commitments with facts on the public record. They nev
 
 ### 7.3 Owned lines by situation (quick reference)
 
-- **Recruiting ad headline:** E1, E2, E6, E22.
+- **Recruiting ad headline:** E1, E6, E22, E25 (respect, fair offboarding, career value, status); E2 as the supporting line.
 - **Landing page hero:** E1 plus subline E10.
 - **Offer letter or engagement start:** E4, E5, E28, E35.
 - **Removal or end-of-engagement email:** we never send a template without reasons. Required elements: the reason, the evidence, the review route, the payment status (C4, C5).
 - **Lab pitch, first slide:** L4 → L12 → L1.
 - **Press release lede:** M1 plus S2 in the first paragraph.
 - **Conference talk title:** P4 or P7.
+
+### 7.4 Backfire watch-list (by audience)
+
+Lines that work for one audience can misfire with another. Before reusing a line outside its home table, check this list.
+
+| Line(s) | Audience at risk | Likely misreading | Mitigation |
+|---|---|---|---|
+| S3, P8 | Experts | "This work is temporary and you are automating yourself." Kills recruiting conversion | Media and Q&A only. Never in recruiting copy unless C2 notice terms and C18 levels are in the same paragraph |
+| L6 | Experts | "They assume we cheat," which reads as the surveillance they fear | Lab channel only. In expert copy, describe authenticity controls as process evidence under C9 |
+| E19, E20 | Labs | "Weak controls on secret AI use" | Pair with L6 and the process-evidence method in any lab deck (see section 9, item 8) |
+| P7, L14 | Labs, AI supporters, media | Self-serving: a checking vendor says models need more checking | Lead with the evidence (PP4, PP5) and the candour of S1; mark the trend as uncertain |
+| L12, P2 | Labs | Presumptuous: labs own their specifications and evaluation standards | Frame as helping the lab audit its standard, never as setting it for them |
+| M8, E16, E9, E21 | Media, legal | Read as a veiled attack on a named competitor; reporters will ask "who?" | Have our own Ledger figure ready. Never name or imply a competitor; see section 10.2 on implied comparisons |
+| S2 | AI supporters | Pessimism about AI and jobs | Follow with P1 or P6 so the line reads as rigour, not doom |
+| M4 | Experts | "Instrument" can read as being a tool | Media and pro-AI audiences only |
+| E32 | Experts | Patronising if pay is late even once | Use only after C5 on-time payment data is published |
+| E13, E31 | Experts | Signals that work is scarce | Use alongside the Ledger utilisation figure, never alone |
+| "Practitioner" (term) | Advanced students; media | Students are not yet practising; reporters may test the claim | Use "practitioner" only for panels whose bar is current professional practice; describe student panels plainly |
+| Any C-tagged line before go-live | All | A broken promise in communities that screenshot everything costs more than silence [VE §7] | Commitment Register sign-off first (section 10.1) |
 
 ---
 
@@ -716,10 +737,10 @@ Contrast lines compare our commitments with facts on the public record. They nev
 These narratives were open as of October 2026: no vendor credibly owned any of them [MN §6].
 
 1. **Realised-earnings transparency.** The Open Ledger (C6).
-2. **Due process for AI trainers.** The Good Standing Guarantee as an industry standard others can adopt.
+2. **Due process for AI trainers.** Good Standing as an industry standard others can adopt.
 3. **Career ladder with evidence.** C18 plus the independent outcomes study (C22).
 4. **Human judgment as safety infrastructure.** Correlated machine errors and reward hacking make independent human checks part of the safety layer [R-III; R-XI]. This must be evidence-graded, because overclaiming will be caught [MN §6].
-5. **Security and confidentiality as worker protection.** Contractor data was exposed in the Mercor breach and Scale's public documents [MN §6]. "We protect your identity and the client's IP" speaks to workers and labs at once (C15, C16).
+5. **Security and confidentiality as worker protection.** Contractor details were reportedly exposed in Scale's publicly shared documents, and the Mercor breach raised the same fear (attacker claims about what was taken are unverified) [MN §6; VL §1]. "We protect your identity and the client's IP" speaks to workers and labs at once (C15, C16).
 6. **Worker voice in governance.** A practitioner council with defined powers over notice terms, pay floors and review procedures. *Commitment to design; not in the register until scoped.*
 7. **Fair exits.** Notice and wind-down pay (C2).
 8. **The Global South question.** Measure and publish how expert-tier growth affects lower-income regions, and publish the pay-setting method (C17) [MN §6; R-IV].
@@ -729,7 +750,7 @@ These narratives were open as of October 2026: no vendor credibly owned any of t
 All of these are commitments. Publish nothing until the data exists and has been checked.
 
 - **The first Open Ledger.** A quarter of realised pay, utilisation, notice compliance, and appeal outcomes including reversals. Pitch it as a data exclusive to one outlet, then release it openly.
-- **"How independent is expert judgment?"** A study of effective independence: our expert panels versus AI judge panels on the same items. No such study of commercial expert-rater pools exists [R-III; R-XI]. Partner with an academic group, pre-register the study, and publish whatever it finds, including results that are bad for us.
+- **"How independent is expert judgment?"** A study of effective independence: our expert panels versus AI judge panels on the same items. We found no such study of commercial expert-rater pools [R-III; R-XI]. Partner with an academic group, pre-register the study, and publish whatever it finds, including results that are bad for us.
 - **The trainer-outcomes study (C22).** Career, earnings and skill effects over 12–24 months. It fills a gap journalists have named [MN §6].
 - **The missing archetype.** Reporters lack documented stories of experts whose careers *advanced* because of AI-training work [MN §7]. Only after C11 is live, offer opt-in profiles with the person's consent, and include the bad weeks.
 - **Anatomy of a fair exit.** When we end an engagement, publish (anonymised) how notice, wind-down pay and reviews worked, including our mistakes.
@@ -761,7 +782,7 @@ Drawn from the media research [MN §2]. Verify current beats before any pitch.
 | "Aren't you just another data vendor profiting from the same model?" | Yes, we're a data company, and we make money when labs buy expert judgment. What's different is that we publish how we treat the people who supply it, so you can check us instead of trusting us. [S1; C6] |
 | "Your experts are training the AI that will replace them." | Some of this work will automate itself, domain by domain. That's documented, and we won't pretend otherwise [R-VI]. What we can promise is notice when work ends, pay for every hour, and a record that helps people move up. We also won't claim this replaces lost jobs at scale, because it doesn't. [S2, S3] |
 | "Isn't this ghost work with a better logo?" | Ghost work is invisible, underpaid and disposable. Our commitments are designed against each of those: credit where clients allow it, pay for every required hour, and due process for every removal. Judge us by the Ledger. [M5; C5, C6, C11] |
-| "Are your workers misclassified?" | We took a legal opinion in every jurisdiction where we engage practitioners, and we designed our controls to match it. [C20: say this only once it is true.] If the right model somewhere is employment, we'll use it. |
+| "Are your workers misclassified?" | We took a legal opinion in every jurisdiction where we engage practitioners, and we designed our controls to match it. If the right model somewhere is employment, we'll use it. [C20: say any of this only once it is true and counsel has approved the wording.] |
 | "Do you use AI interviewers or monitoring software?" | AI may help us organise screening, but a person makes every decision. We don't record screens, audio or keystrokes for routine work. [C8, C9] |
 | "What do people actually earn?" | Here is the median realised hourly pay, the share of active practitioners who got work, and median hours. [C6] Until the first Ledger is out: "We'll publish it at the end of our first full quarter. Hold us to it." |
 | "Which labs do you work for?" | Where contracts allow, we name them. Where they don't, we tell practitioners the client sector at the start of every engagement. [C13] |
@@ -774,7 +795,7 @@ Drawn from the media research [MN §2]. Verify current beats before any pitch.
 ## 9. Pre-emption: the strongest critiques and our honest answers
 
 **1. "You are also a data vendor; your interests are the labs' interests."**
-- *Strongest form:* vendors are labour brokers valued like AI companies. They pass 60–70% of gross revenue to workers while depending on a handful of labs [R-IV] [L3 as motive].
+- *Strongest form:* vendors are labour brokers valued like AI companies. In Mercor's case an estimated 60–70% of gross revenue passes to contractors, and revenue depends on a handful of labs [R-IV; VL §4] [L3 as motive].
 - *Answer:* we concede the business model. Our difference is accountability that can be checked: the Ledger, a published contract and published pay methods (C6, C17, C19).
 - *Never claim:* that we are a mission organisation rather than a business.
 
@@ -832,7 +853,9 @@ Drawn from the media research [MN §2]. Verify current beats before any pitch.
 **Comparative advertising (US).**
 - The FTC's policy on comparative advertising permits truthful, non-deceptive comparisons that name competitors, but claims must be substantiated.
 - Section 5 of the FTC Act (deception) and the Lanham Act §43(a) (false advertising) apply.
-- Our rule: compare only on verifiable public facts or on our own published commitments. Never assert an allegation as fact. Never describe a competitor's litigation beyond its public status.
+- Our rule: compare only on verifiable public facts or on our own published commitments. Never assert an allegation as fact. Never describe a competitor's litigation beyond its public status. Settlements are described with the defendant's denial of liability.
+- Implied comparisons count. A line such as E9 or E21 can be read as aimed at an identifiable competitor. Use such lines only where the public record supports the contrast, and never in a way that suggests a competitor broke the law.
+- Absolute words ("never", "every", "always") in our lines are promises. Each must match the exceptions written into the Commitment Register (for example, proven fraud in C5) or be qualified.
 - *EU:* the Comparative Advertising Directive (2006/114/EC) requires objective comparison, no discrediting and no confusion. It is stricter than US practice. Default to unnamed comparisons in EU material.
 
 **Endorsements and reviews.**
@@ -856,6 +879,8 @@ Drawn from the media research [MN §2]. Verify current beats before any pitch.
   - Don't describe "hiring", "shifts" or "managers" for contractors.
   - Don't market control features to clients ("we monitor every minute") that undercut the classification model (C20).
 - Our due-process commitments must be drafted so they do not create unintended employment indicators. Counsel to review.
+- **Flag for counsel:** Good Standing (notice, reasons, review), Wind-Down Pay, Levels with Pay (C18) and Peer Review (C10) all borrow employment concepts. Describe them as terms of each engagement, not as benefits of a job. In practitioner copy avoid "promotion", "performance review", "dismissal", "severance", "our team", "our people" and "work for us"; use "level", "review record", "ending an engagement", "wind-down pay" and "practitioners on our panels".
+- "Guarantee" and "guaranteed" may be used only for terms that are contractually binding, with their conditions disclosed alongside (for example, the fraud exception in C5).
 
 **Biometrics and screening.**
 - Video and voice screening can trigger biometric privacy laws (for example, Illinois BIPA) and limits on solely automated decisions (GDPR Article 22) [R-I].
@@ -962,6 +987,8 @@ This log exists so that staff can recognise and avoid these phrases. Do not quot
 | "Shape the future of AI" as a lead | All four | Mission without fairness reads as manipulation | VE §6.4 |
 | "Fellows first" / "humanity-first" / "the future of AI is human" | Handshake; Scale; Mercor | Signature slogans; we must not echo them | HL #33; SL #54; MS §2 |
 | "Judgment, nuance, and taste" / "Your rubric becomes the grading standard" / "Become the expert that AI learns from" / "Own your own intelligence" / "Expert judgment as training signal" | Mercor; Mercor; Outlier; Handshake; Labelbox | Signature lines; avoid near-copies | ML #58; MS §2; OS §1; HA §2b; AL §2b |
+| "Judgment as scarce asset" (job-copy theme) / "digitizing judgment … a bottleneck" / "The marginal FLOP is cheap, the marginal non-trivial bit of data is not" | Mercor listings; Scale interim CEO; Handshake blog | Conceptual overlap with our Pillar 1. The idea is common property; keep our wording distinct ("verification is the bottleneck", "trustworthy verdicts") | MJ §7; SL #33; HC §1.5 |
+| "Practitioner" in role titles (e.g., AI safety and cybersecurity practitioner roles) and "practitioner over pedigree" copy | Mercor | Generic word, not a mark, but it weakens our ownership of "Practitioner". Always pair it with our levels and Good Standing, never alone | MJ §1, §2, §4 |
 
 ---
 
@@ -1050,7 +1077,46 @@ Reddit post URLs used for worker evidence are listed in [VE] §3 and §9.
 
 ### Known caveats carried from the research
 
-- Worker evidence is anecdotal and self-selected. Percentages are shares of sampled posts, not shares of workers [VE].
+- Worker evidence is anecdotal and self-selected. Forum sentiment shows recurring patterns, not prevalence. Percentages are shares of sampled posts, not shares of workers [VE].
 - Vendor revenue and network figures are unaudited.
-- Lawsuits are allegations unless stated otherwise.
-- The quote attributed to OpenAI in our own report ("needed more data expertise than Scale could provide") is **not verified** at its cited source. Do not use it; use "seeking other providers for more specialized data" only, as reported [VL §8; MN §11].
+- Lawsuits are allegations unless stated otherwise. Settlements are without admission of liability unless stated otherwise.
+- The quote attributed to OpenAI in our own report ("needed more data expertise than Scale could provide") is **not verified** at its cited source. Do not use it anywhere. If the point is needed, attribute it only as TechCrunch's paraphrase of an OpenAI spokesperson's statement to Bloomberg ("seeking other providers for more specialized data"), in internal analysis only [VL §1, §8; MN §11].
+
+---
+
+## Review log (red-team review, 8 October 2026)
+
+Targeted fixes only; structure and line numbering unchanged. Pre-review copy kept outside the repo.
+
+**Ownership**
+- Ownership rule tightened: no competitor quotes, taglines, programme names or signature slogans outside Appendix B; competitor names only in internal analysis, never in ready-to-use copy.
+- Removed verbatim or near-verbatim competitor wording from sections 1.1, 4.1, 4.4, 5.2 and 6 ("$100+ PhDs" claim list, Harvard comparison, "come train AI", "temporary, project-based", "stability / consistent access", "teach once, help billions", "brilliance", quoted network claims). Replaced with descriptions plus pointers to Appendix B.
+- Tagline "Expert judgment. Professional terms." replaced with "Professional judgment, on professional terms." (it opened like a competitor's signature line).
+- Pillar 1 renamed from "Judgment is the scarce input" to "Verification is the bottleneck", and the section 2 title changed to match. The old wording overlapped a competitor job-copy theme and a pro-AI community phrase.
+- Appendix B: added conceptual-overlap rows (judgment-as-bottleneck family; a competitor's use of "Practitioner" in role titles).
+
+**Accuracy (36 claims checked against the analysis files and the report; 22 corrected or qualified)**
+- Fixed: network figures said to "drift by orders of magnitude" (true only for Mercor); the Outlier/Scale contradiction mislabelled (it is 700K+ graduate students out of 900K+ against Scale's 25% figure); "competitors' own terms allow termination for any reason" generalised to all four (verified for Outlier; Mercor's agreement is not public); Alignerr's "$80/hr average" mislabelled as an "up to" ceiling; GDPval's 14 years was the experts' average, not a requirement; InstructGPT preference was by labellers; Kohli limited to NLI tasks; Canaries 19% is not "automatable occupations"; 60–70% pass-through is a Mercor estimate, not all vendors; Mercor pay differences are tiered by language and region (not "local labour market"); "Unmatched access" and "very low acquisition cost" restated as the Handshake CEO's own claim; "no listing shows a pay floor" corrected to 230 of 231; the Scale Google Docs exposure involved no reported breach; the Mercor breach was a third-party supply-chain compromise and Meta's pause is reported; OpenAI disputes that the Meta stake caused its exit; "staged" Forbes interviews corrected to company-arranged; contractor data exposure in the Mercor breach marked unverified; Commitment Register "three things" corrected to four; Scale settlement stated with preliminary approval, hearing date and denial of wrongdoing; mission-post share given with its broader-coding range and "manipulation" marked Plausible; absence claims ("no such study exists") restated as "we found no".
+- Confirmed as accurate (sample): 30k weekly-active versus 5M+/7M+; Handshake 18M–30M; Alignerr 100K+ versus 2.6M+; Meta 49%; $21 to $16 (Nov 2025); about 11% EQ posts; 45% removed r/alignerr posts; $80/hr median across 258 Mercor listings; $12.5M settlement; Alignerr perpetual interview licence, $100 cap and Hubstaff screenshots; GDPval 71% agreement; xAI about 500 cut and tenfold specialists; Handshake 33% and 24% survey figures; Ouyang 1.3B versus 175B; NVIDIA 98% and about 20,000; METR 1–2%; Wen 24.1 points; 0.72 to 0.94 with 0.20 accuracy; Scale's "ramped too quickly" admission; Project Lily removals.
+- Known corrections applied: the OpenAI "more data expertise" quote is barred everywhere; lawsuits are described as allegations and settlements as without admission; forum sentiment is labelled anecdotal wherever it supports a claim.
+
+**Legal and regulatory**
+- Section 10.2 adds rules on implied comparisons, absolute words as promises, and "guarantee" wording, plus a counsel flag on employment-like concepts (Good Standing, Wind-Down Pay, levels with pay, peer review) and banned practitioner-copy words.
+- "The Good Standing Guarantee" renamed "Good Standing" until counsel confirms binding terms.
+- The Handshake contrast line no longer implies that a competitor sells career profiles (unsupported). L13 no longer implies that competitors' labour is "unclean" or promises "nothing to explain".
+- E8 ("Full stop") and E26 ("kept") no longer contradict the fraud and review exceptions in C5 and C18. E4 now matches C2 (notice or pay in lieu). E3 must show the C1 cap. E15 no longer uses "us" for practitioners. The misclassification Q&A answer is fully gated on C20 and counsel.
+
+**Persuasion**
+- 16 lines tightened: E4, E6, E8, E9, E15, E16, E26, E33, L9, L12, L13, M1, M3, M5, P2, P3 (plus the tagline). M5 no longer repeats the "ghost work" frame it rebuts. E16 no longer calls posted rates "promises".
+- Expert lead order made explicit (fair offboarding, respect, career value, status, then pay; mission last) in 1.3, 2.6, the 4.1 list and the 7.3 recruiting headline.
+- New section 7.4, a backfire watch-list by audience (experts, labs, media, AI supporters).
+
+**Consistency**
+- One name for each concept: Good Standing; Rate Lock and Rule Lock; Pillar 1 is "Verification is the bottleneck". Placeholders: [Company] throughout; N for every number Operations must set (the "X business days" placeholder changed to N).
+
+**Residual risks (not fixed here)**
+- Mercor uses "Practitioner" in role titles, so our ownership of the term is weak.
+- Several competitor facts rest on secondary or search-snippet sources (Trustpilot figures, the TechRepublic relay of BI, the YourStory relay of the Scale memo). Re-verify before any external use.
+- The section 10.2 legal guardrails come from general knowledge and still need counsel sign-off.
+- Every [Company] claim remains a commitment. Nothing in section 7 is publishable until the Commitment Register sign-off.
+
