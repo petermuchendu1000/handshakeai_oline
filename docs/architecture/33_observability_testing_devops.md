@@ -1356,7 +1356,7 @@ Automated drill checks (each is a named test so A-27 can cite them):
 | `pay.drill.journal_balanced` | Every journal entry balances per currency and balances equal the fold of postings (PAY-I2, I3) |
 | `pay.drill.statements_rederive_sample` | A 2% sample of statements re-derives to its `document_sha256` (PAY-I21) |
 | `platform.drill.catalogue_tests_pass` | §6.4 catalogue pgTAP tests pass on the restored database (RLS, policies and grants survived) |
-| `platform.drill.app_boots` | The `release-<sha>` artefact boots in workerd against the restored database and `/api/health/deep` is OK; three read-only smoke pages render for seeded-in-production staff? No: for a synthetic staff user created after restore |
+| `platform.drill.app_boots` | The `release-<sha>` artefact boots in workerd against the restored database and `/api/health/deep` is OK; three read-only smoke pages render for a synthetic staff user created in the restored copy |
 | `platform.drill.rto_within_target` | Elapsed time from download to `app_boots` ≤ 8 h (in practice minutes; the target matters for a full project rebuild) |
 
 Results are posted to `POST /api/jobs/platform.record_restore_drill` (CI token, §17 R-8), stored as a `platform.job_runs` row for `platform.restore_drill`, shown on A-29, and checked by the watchdog (H3): no successful drill in 35 days raises AL-13.
@@ -1372,7 +1372,7 @@ sequenceDiagram
   participant R2 as R2 backups
   participant PROV as Stripe, Wise, Didit, Resend
   participant APP as Restored app
-  F->>CF: maintenance window on app, labs, ops; dispatcher off; pay payouts kill switch off
+  F->>CF: maintenance window on app, labs, ops, dispatcher off, pay payouts kill switch off
   F->>R2: choose restore point, latest verified daily or predeploy dump
   F->>NEW: restore roles, schema, data, replica mode
   F->>NEW: supabase db push newer migrations
