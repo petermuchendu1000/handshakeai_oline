@@ -39,3 +39,28 @@
 - 20 tags LG-SUPPORT-SLA as C21 (press access) — likely wrong.
 - 26 needs six new SLA clock codes + PreviewDueAt query; 18 needs PRIVACY reason family + GetConflictExclusions; 22 needs fixed inbound address; 23 needs help-drawer page tags, candid-question flag, lab help categories; 25/17/16 commands should echo originating ticket ref.
 - Blueprint has no staff support desk or privacy desk page (D-66 candidates).
+
+## From 32 End-to-end journeys (see its §10 and §11)
+Broken hand-offs (producer → consumer). BLOCKS MVP marked.
+- HO-01 BLOCKS MVP: 15 ignores `staffing.placement.ready`; production briefs reservable during onboarding. 15 must gate production pools on ready.
+- HO-02 BLOCKS MVP: 16 emits `quality.calibration_round.issued`; 15 subscribes to `.started`. Calibration briefs never issued.
+- HO-03 BLOCKS MVP: 16 expects 15 to open `review` work sessions on `quality.review.started` / `quality.challenge.assigned`; 15 has no handler or command → Referee time unpaid (C1).
+- HO-04 BLOCKS MVP: `quality.submission.not_accepted` has no consumer in 15, 17 or 22.
+- HO-05 BLOCKS MVP (still open from 12's note): 22 still keys admission messages on `vetting.application.decided`; must use `staffing.panel_membership.*`.
+- HO-06 BLOCKS MVP: `delivery.batch.rework_requested` not consumed by 16 (or 13); `delivery.batch.superseded` not consumed by 13.
+- HO-07 BLOCKS MVP: restriction attached to an existing info-request review emits no `account_review.opened`; 22 doesn't consume `standing.restriction.imposed` → restriction without notice (C4).
+- HO-08 BLOCKS MVP: 25 emits `ops.protective_lock.released`; 10 waits for `.lifted` (never emitted). 15, 17, 22 don't consume `.applied` (SLA-LOCK-NOTIFY always breaches).
+- HO-09 BLOCKS MVP: name mismatches into 22: `quality.quality_alert.raised` (16) vs `quality.alert.raised`; `iam.sign_in.new_device` (10) vs `iam.session.new_device`.
+- HO-10: 22 has no consumer for rework Action needed, `record.description.proposed` (C11 lab approval), `record.level.changed`, `record.entry.*`, `pay.late_pay.detected`, `pay.hold.forfeited`, `pay.payout_method.needs_attention`, `labs.invoice.overdue`, `standing.account_review.response_due_soon`, `standing.appeal.extension_requested`.
+- HO-11: 19 calls `quality.StartCalibrationRound` synchronously (violates 03 §2.6 rule 3); 16 should consume `record.promotion.submitted`.
+- HO-12: 14 doesn't consume `iam.account_deletion.scheduled/.cancelled`. HO-13: 14's amended/withdrawn ending-notice payloads lack the practitioner-agreement field 17 needs. HO-14: 13 doesn't consume ending-notice amended/withdrawn. HO-15: 24 doesn't consume `content.document_request.submitted`. HO-16: 25 named consumer of many pay events, consumes none. HO-17: 16 doesn't consume `ops.case.restriction_approved/closed`. HO-18: 17/22 don't consume `platform.maintenance_window.changed`. HO-19: 22 doesn't consume `platform.incident.updated` (tenant breach notices, C16). HO-20: `labs.engagement.requirements_changed` still unpublished by 13.
+Cross-module conflicts (proposed resolutions in 32 §10):
+- CF-01 BLOCKS MVP: lab billing usage source (13 uses `work.brief.submitted` without seconds; 17 says `pay.pay_line.accepted`). Proposed: hours from `work.work_session.closed`, wind-down from `pay.pay_line.accepted`.
+- CF-02 BLOCKS MVP: hold path — 17 proposes on `standing.account_review.opened`; 18/25 create it earlier against the T&S case (G8).
+- CF-03 BLOCKS MVP: 18 expects 15 to call `standing.GetActiveRestrictions` synchronously; 15 reads a projection.
+- CF-04: two DRs per admission (12 `APP/admit` + 14 `PANEL-admit`).
+- CF-05 BLOCKS MVP: forfeiture timing — add `PAY.FORFEIT_APPEAL_PENDING` guard.
+- CF-07: 16 starts onboarding calibration on `placement.started`; 14's order puts training first.
+- CF-08 BLOCKS MVP: account-deletion completion vs per-module erasure receipts (no aggregation in 10/26).
+- CF-09: held pay blocks deletion (17) though 10/E-51 say open reviews don't.
+- CF-10: `pay.GetRateTables` (13, 15) vs `pay.GetRateCard` (14, 17).
