@@ -1,0 +1,2650 @@
+[
+[
+"https://team.mercor.com/",
+"robots-disallowed"
+],
+[
+"https://team.mercor.com/search/",
+"robots-disallowed"
+],
+[
+"https://work.mercor.com",
+"ok 39"
+],
+[
+"https://work.mercor.com/",
+"ok 39"
+],
+[
+"https://work.mercor.com/about-us/",
+"error HTTP Error 404: Not Found"
+],
+[
+"https://work.mercor.com/account/delete",
+"ok 1339"
+],
+[
+"https://work.mercor.com/action-confirm",
+"ok 0"
+],
+[
+"https://work.mercor.com/apply/",
+"robots-disallowed"
+],
+[
+"https://work.mercor.com/arena",
+"ok 0"
+],
+[
+"https://work.mercor.com/arena/leaderboard",
+"ok 0"
+],
+[
+"https://work.mercor.com/auth/linkedin/verify",
+"ok 0"
+],
+[
+"https://work.mercor.com/explore",
+"ok 1517"
+],
+[
+"https://work.mercor.com/get-app",
+"ok 183"
+],
+[
+"https://work.mercor.com/jobs/apply/interview-scheduled",
+"robots-disallowed"
+],
+[
+"https://work.mercor.com/jobs/list_AAABl9JyG7KVgJVmjv9Dioxa/expert-senior-swe",
+"ok 2740"
+],
+[
+"https://work.mercor.com/jobs/list_AAABlqJRY_YmcxK0WL9P47EL/english-language-and-literature-expert",
+"ok 4090"
+],
+[
+"https://work.mercor.com/jobs/list_AAABlqJaq0EUfyf0yZFMO5mt/german-language-and-literature-expert-german",
+"ok 4035"
+],
+[
+"https://work.mercor.com/jobs/list_AAABlzI3p6G_LDaGWuNNEa6l/applied-engineer-evaluations-role",
+"ok 4674"
+],
+[
+"https://work.mercor.com/jobs/list_AAABm9Edxc-X1o57aoNE9Ylz/soc-investigation-specialist-talent-network",
+"ok 5690"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn-4PicfjeenulMRFuZPZ/software-engineer-full-stack-india",
+"ok 3559"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn0xi95jC-2rn08FLqYbG/marketing-specialist",
+"ok 4941"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn0xiYRNkHA5ERT5MhJh8/ai-rater-guidelines-writer-linguist-instructional-designer",
+"ok 5325"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn0xiefzEHVnyXalMYaPv/finance-specialist",
+"ok 4950"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn0xioAvyGOqmWw1EDr1l/retail-specialist",
+"ok 4942"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn0xiwK4Zmegb20BANqbl/insurance-specialist",
+"ok 4942"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn0xjKswuPj94gt9Ea5EL/finance-program-coordinator-ai-training-data-operations",
+"ok 4924"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn2445JJgOdUpk4dC65kk/voice-actor-cx-agent-voice-cloning-african-american",
+"ok 4604"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn2t1L9IIQXb5jIdMlYOz/ai-safety-practitioner",
+"ok 4031"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn2uCTs39FcmSt0NAnYGQ/ai-safety-red-teamer",
+"ok 3941"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn5VZd-pn1Ae-osROeqoW/stem-phds-and-technical-domain-experts",
+"ok 3183"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn5vEYCY9JpDvdTdM1Y-0/generalist-must-own-macbook",
+"ok 3609"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn6TCgs826CBSyVRP6L2k/expert-project-manager",
+"ok 2517"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn6cbz1DVowHS5z1HsIWl/management-consultant-talent-network",
+"ok 3569"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn6i483EoSNpFPh1PSKFO/stanford-youth-study-us-parents-kids-age-9-13",
+"ok 2355"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn6vGkxZngsMTe7xP7rqG/data-scientist-talent-network",
+"ok 3706"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn7Fufd0YHgkyfXdCV6ag/ai-safety-experts-english-malay",
+"ok 4502"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn7GDkmqnBWyxBrFPh7cA/ai-safety-experts-english-dutch",
+"ok 4502"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn7GGjCWSrvaOt-lIFoB2/ai-safety-experts-english-vietnamese",
+"ok 4522"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn7GHtgknUnRY_a1CErob/ai-safety-experts-english-indonesian",
+"ok 4522"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn7GIvi_tf2507X1LT42x/ai-safety-experts-english-portuguese-global",
+"ok 4622"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn7GLjhJVpIggt7BKFIF9/ai-safety-experts-english-thai",
+"ok 4498"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn7GMb0rYjFgxK0xElafx/ai-safety-experts-english-swedish",
+"ok 4510"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn7GN9bcnzuZsbXBCMIaQ/ai-safety-experts-english-danish",
+"ok 4506"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn7GNGIAfvn8nI8hJDJ49/ai-safety-experts-english-finnish",
+"ok 4510"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn7GObBBGIgY5X6xOHKof/ai-safety-experts-english-norwegian",
+"ok 4518"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn7QE-IGAlH7zJwpKN6uM/voice-actor-cx-agent-voice-cloning-australian-english",
+"ok 4660"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn7QFFl-KZetwbZ5BB6R1/voice-actor-cx-agent-voice-cloning-swiss-german",
+"ok 4591"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn7sbKWVBevHeOepIpIpu/software-engineer-agentic-search-systems",
+"ok 2090"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn7y1ZuugFnqTDzVOOb7u/atomic-layer-deposition-ald-experts",
+"ok 3848"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn7y1hc_w_rS_H_hIF6Zt/inorganic-materials-semiconductor-superconductor-experts",
+"ok 4082"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn8oCPAhaAFmwEEhPDYO5/software-engineer-full-stack-python-java-rust-c-c",
+"ok 4718"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn8oFAwRyb1dh995LHLBV/senior-software-engineer-full-stack-python-java-rust-c-c",
+"ok 4828"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn8s_5pBqtFNJEKBJyrdM/cybersecurity-research-expert-offensive-security-vulnerability-research",
+"ok 5141"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn9Fr4y9bpcGSiR5KqbF3/pharma-commercial-forecasting-expert-launch-curves",
+"ok 3322"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn9FrSs0e5EnJo3xK1Ith/biotech-investment-analyst-drug-asset-company-assessment",
+"ok 3354"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn9Frhef3j5d5wCJAiYZu/epidemiologist-patient-population-sizing",
+"ok 3288"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn9FrqwkKOQjZxPtAX7FV/payer-market-access-expert-gross-to-net-formulary-strategy",
+"ok 3279"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn9FsCZc6Mg0uj9hOSohQ/disease-area-clinician-trial-endpoints-prescribing",
+"ok 3204"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn9G5kyvGTlH1jQZGvpVY/llm-research-scientist-pre-training-computer-vision-adversarial-robustness",
+"ok 5640"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn9OLr3-vOTm_VcxHXrxt/voice-actor-cx-agent-voice-cloning-uk-english",
+"ok 4662"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn9cEeRyvCNB0s-RBs4Jx/atomistic-surface-modeling-experts-computational-materials-catalysis",
+"ok 4218"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn9frMRn_uyjbOmxIjp8i/medicare-advantage-brokers-survey-agent-enrollment-insights",
+"ok 2597"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnHwUEBQJcy230-lMq6-9/full-stack-engineer-talent-network",
+"ok 3658"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnHwex35o5QBU_FhBkZCW/backend-engineer-talent-network",
+"ok 3597"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnHwmotmNJkvkSDZK5Yz0/devops-platform-engineer-talent-network",
+"ok 3674"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnHwqmLo6wvviVuRHh7T3/frontend-engineer-talent-network",
+"ok 3644"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnJ0BfkepVYhBI7hH_5wP/mathematician-talent-network",
+"ok 3564"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnJ0CrCN6LLqupi9Bf6jc/biologist-talent-network",
+"ok 3560"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnJ0EyzP13xP26dJJXKpS/chemist-talent-network",
+"ok 3532"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnJ0GDeo6y-KRhahHKrzF/financial-analyst-talent-network",
+"ok 3580"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnJ0HTJ8DWBVFUwtKbrNa/hr-administration-specialist-talent-network",
+"ok 3651"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnJ0Inam2YWpSD1xI1ZX9/marketing-specialist-talent-network",
+"ok 3598"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnJ0LvLdNuRT_1I9Iib8_/graphic-ux-ui-designer-talent-network",
+"ok 3631"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnJ0M26ceiz86vu1MT759/physical-scientist-talent-network",
+"ok 3588"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnJ0O3XD6A34Rv91Ad60d/management-consultant-talent-network",
+"ok 3628"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnJ0Tj07Vgzf7imVMBZB6/compliance-risk-specialist-talent-network",
+"ok 3638"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnJgt_BFNmaWvyuJD6pPn/google-workspace-business-profile-owners",
+"ok 3534"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnJxZFVfIEAN0_ZNOCrGk/software-engineer-ai-native-platform-integrations",
+"ok 5755"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnJyE_If_2vn0hvhMxLnv/business-intelligence-analyst-talent-network",
+"ok 3668"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnJz6-RP8K0Qe1IxHK6LT/lawyer-talent-network",
+"ok 3517"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnJzIt-SOsdwOeF5Ebarf/machine-learning-engineer-talent-network",
+"ok 3666"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnJzK0z1CNefOyERAAb9m/physician-talent-network",
+"ok 3551"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnJzRBPRcrO1IUeVFkqqc/nursing-talent-network",
+"ok 3523"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnJzhSEoldeI_qvBLq6pS/physicist-talent-network",
+"ok 3550"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnOP9NgGZSJmIf4dF5rx2/customer-success-engineer-india",
+"ok 4724"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnQw10KNPyjduO8lAFo-e/voice-actor-cx-agent-voice-cloning-usa",
+"ok 4570"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn_Iz3TRXq5o1-J5Gdot8/finance-domain-expert-ai-training-evaluation",
+"ok 6836"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn_IzT2flOAEpVdlGZ7p2/legal-domain-expert-ai-training-evaluation",
+"ok 6496"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn_cBCuQM7WBSR_BNoqrS/preclinical-r-d-expert-adc-bispecifics",
+"ok 4592"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn_ceM32i-kJsjw1JprLh/music-lyrics-expert-norwegian",
+"ok 3605"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn_cefNmJ1QaP1gdO8om3/music-lyrics-expert-punjabi",
+"ok 3575"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn_cfZOxBLvxeFKdEW6Od/music-lyrics-expert-thai",
+"ok 3554"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn_cm_oIN381KOgpHz7lE/partner-general-counsel-legal-domain-expert",
+"ok 6502"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn_cmfyK8fYxPzZtNu7Dh/senior-counsel-legal-domain-expert",
+"ok 6833"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn_cmmRN6Ktqn67xMZ56E/private-equity-venture-capital-finance-domain-expert",
+"ok 6856"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn_cnGneX3MsXDwZIK5rB/investment-banking-m-a-finance-domain-expert",
+"ok 6840"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn_hJu3e9hgqimAtByK05/agent-engineer",
+"ok 2448"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn_hhrTE1vz-dk6ZLW7ot/generalist-search-expert",
+"ok 2262"
+],
+[
+"https://work.mercor.com/jobs/list_AAABn_yIA7lRhn_Aos9LS7jE/applied-physics-benchmark-specialist",
+"ok 4345"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnfiedfZUWZxgc0lLT79a/customer-success-engineer-latam",
+"ok 4947"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnlNc5vKNKKMWYLxGQ7NX/clinicians-survey-ambulatory-community-care-insights",
+"ok 4088"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnoPpfzmf04TLNuZKYrd4/voice-actor-cx-agent-voice-cloning-canadian-french",
+"ok 4739"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnoQC-dC2MUckZJBC9oHw/voice-actor-cx-agent-voice-cloning-spanish-mexico",
+"ok 4612"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnoQC2bLQ9YaeK3JHzIPK/voice-actor-cx-agent-voice-cloning-spanish-latin-america",
+"ok 4883"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnoQDCpLznP-zEwhOsZTH/voice-actor-cx-agent-voice-cloning-spanish-peninsular",
+"ok 4644"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnoRPKUEJGDN6gxtK-Z3q/voice-actor-cx-agent-voice-cloning-northern-uk",
+"ok 4718"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnoSOAS3oXw_3jyZCQoF7/voice-actor-cx-agent-voice-cloning-german",
+"ok 4559"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnoTi00jc2tVdQ0xG17qd/audio-engineer-speech-tts-audio-specialist-french",
+"ok 4419"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnpAl6GSzF1Eq8S5GPpnj/ai-safety-experts-english-malayalam",
+"ok 4603"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnpAoAJFCvi6NB0BIwqFk/ai-safety-experts-english-telugu",
+"ok 4591"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnpApucbJSHrM35xOZ5Bq/ai-safety-experts-english-tamil",
+"ok 4587"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnr6UO2Q-_nQyuwJD6Ykq/personalized-life-assistant-expert",
+"ok 3390"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnt-8MlDeId9gbqBF77Ec/voice-actor-cx-agent-voice-cloning-standard-french",
+"ok 4838"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnuqXOR2GIV_EIudP54sj/voice-actor-cx-agent-voice-cloning-spanish-peru",
+"ok 4620"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnxIY9_U0wUIMB3JBp7IO/voice-actor-cx-agent-voice-cloning-southern-usa",
+"ok 4752"
+],
+[
+"https://work.mercor.com/jobs/list_AAABnzh0lIymACKXZE9D4Jo7/music-production-expert-russian",
+"ok 3673"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoAA0CcB7r_IpsvtENYja/network-engineer-talent-network-data-for-autonomous-systems",
+"ok 5383"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoAcnNYJrBQ1cXOBEq52k/preclinical-r-d-expert-in-house-drug-development",
+"ok 4756"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoBt85EtAs4-vl_FE0r4e/clinical-medicine-domain-expert",
+"ok 6572"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoBt89Pf5xMUItbxMCqGe/accounting-audit-domain-expert",
+"ok 6712"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoBt8RxNstvLu_zBCzY6E/engineering-software-domain-expert",
+"ok 6794"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoBt8Xf0go3Q6ISpDh4AF/materials-science-domain-expert",
+"ok 6838"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoBt8bMBAKZ7C0OhMPqh8/biochemistry-life-sciences-domain-expert",
+"ok 6745"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoBt8iAkrN7-29JFCOYBm/pharmaceutical-r-d-domain-expert",
+"ok 7009"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoBt9DOoFFFxe6OhHDYhe/insurance-domain-expert",
+"ok 6653"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoBt9Gyyhs3BhJitBYYIf/business-sales-operations-domain-expert",
+"ok 6567"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoCV6ZKL0cmUT7-BExqtw/project-management-specialists",
+"ok 3491"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoCVpVbx3Il0MJIpLTKHA/sales-representatives-wholesale-and-manufacturing-technical-and-scientific-products",
+"ok 3543"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoCWSTbhgejc0oLZDmbSP/financial-managers",
+"ok 3497"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoCWUQw5m1AlrVM1M-p7i/financial-and-investment-analysts",
+"ok 3516"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoCWWr6HmJrVOgcREqpk2/lawyers",
+"ok 3290"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoCWZLgyS_XMeXVxE9pIU/clinicians",
+"ok 3527"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoCWaT-Nn5YtIt9tNC7Hh/medical-and-health-services-managers",
+"ok 3606"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoCWcdRfMfHbtzjdKpL9-/compliance-officers",
+"ok 3570"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoCWePXSd7eviYb5KxJNg/news-analysts-reporters-and-journalists",
+"ok 3448"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoCl905TW9jWTfs9Oh44S/legacy-codebase-migration-expert",
+"ok 5621"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoDT_548oyfsZk-FIq7-W/computer-and-information-systems-managers",
+"ok 3625"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoDVFAgVYx8zPqb1P9bL4/cloud-devops-engineer-infra-iac",
+"ok 4477"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoDaJyTMiOtlXq15DFq6-/compensation-equity-expert-total-rewards",
+"ok 4111"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoDrL07CqmjVBGadLDIZ6/trainium-nki-kernel-expert",
+"ok 3532"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoDrLTtVzOBh5_cNK5rFh/cve-vulnerability-expert",
+"ok 3443"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoDrLqkDg31vugrpECa5L/gpu-kernel-expert",
+"ok 3633"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoDrYQdAJqq6xRalOo4e9/expert-interviewer",
+"ok 3549"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoEkE3Fx5nN65LndAloi6/spanish-tutors",
+"ok 3508"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoEpy3lTX4ecyqy9GZ6_u/kubernetes-task-auditor",
+"ok 2915"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoEpz0r9yxMsCwGNKaJl4/ai-developer-trace-task-auditor",
+"ok 2903"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoEpzcMQTPW8KRotJf4aW/aws-serverless-infrastructure-as-code-task-auditor",
+"ok 3112"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoEpzlEigUmznqXNFkJZb/ml-challenge-task-auditor",
+"ok 3017"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoEpzuF806Dv0eAZAV5rw/swe-bench-task-auditor",
+"ok 2946"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoEwrcU6hfpIC_pZGQ7J5/radio-frequency-and-electromagnetic-engineering-expert",
+"ok 4759"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoEwusCviAsvZ_2FGlLhi/electrical-design-specialist",
+"ok 5085"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoEwwgpr7smpYapZMPKgR/electrical-test-automation-engineer",
+"ok 4162"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoF6Jhh_gEMICBt9PQoR0/pediatric-inpatient-nurses-rn",
+"ok 4317"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoF__GX9ydZzPYZ9PNYAt/pdf-annotation-transcription-experts-telugu",
+"ok 6106"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoFcY8EKGD1geuEpN-Lqi/engineering-simulation-specialist",
+"ok 3356"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoGAkZhPWPiQWt3lKTZZA/pdf-annotation-transcription-experts-japanese",
+"ok 6210"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoGQSNXPZAh8oJJFO-Z0n/multilingual-primary-care-physician-md-clinical-documentation-ai-evaluation",
+"ok 4777"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoGQSiGKJ1DuAHBZB_p5e/multilingual-inpatient-hospitalist-md-clinical-documentation-ai-evaluation",
+"ok 4677"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoGYcR_Q8k7gMhOdC84s-/certified-medical-coder-icd-10-multilingual-clinical-documentation-ai-evaluation",
+"ok 4136"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoGhhxWgF7ygE2LZOgIy3/b-2-b-sales-expert-3-yoe-us-only",
+"ok 3487"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoGjGzv03O8zFAm9KAp7n/customer-success-operations-india-region",
+"ok 4495"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoGonOrCV9mdgmSxBEJS5/bilingual-indonesian-stem-expert-phd-ai-safety",
+"ok 3914"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoGooH80BbOEfTJlNVYkp/bilingual-turkish-generalist-expert-ai-safety",
+"ok 3273"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoGopY_i3_FUE_eFDKYKk/bilingual-dutch-belgium-generalist-expert-ai-safety",
+"ok 3354"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoIaWxs6wYeEZpsJEZbPu/nuclear-engineering-safeguards-experts-for-red-team",
+"ok 3551"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoIabmYjUHHAuGyNNe6tO/radiologicals-safety-for-redteaming",
+"ok 4072"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoIalR9LEEq84-6JMWrBj/energetic-materials-expert-for-redteaming",
+"ok 3623"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoIcnmT3k_xSnNc9OZ7EN/chemicals-safety-for-redteaming",
+"ok 3643"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJCcEIgg7W6u-FNGqJ6x/molecular-biology-experts-uk",
+"ok 5642"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJEZsx-GA2FkHqpMwZV9/molecular-biology-experts-us",
+"ok 5604"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJPByk9inhwbGQ5APYVW/quality-analyst",
+"ok 3294"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJf7our4yArt1RZFnIec/excel-expert-general",
+"ok 5141"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJf8KuWQJj-RjEBPibPw/excel-expert-finance",
+"ok 5293"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJgYdke25i__9elOAaFG/application-users-inventor-professional-on-windows-stem",
+"ok 3391"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJgjQYnM_TpzFYBFarRo/application-users-visual-studio-code-on-macos-code",
+"ok 3385"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJgk59Ut_nllXvdLfqET/application-users-pycharm-on-macos-code",
+"ok 3345"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJgk9ki2WVxQqaREbK2c/application-users-android-studio-on-macos-code",
+"ok 3336"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJglBEavX4Se3gNNkaI6/application-users-quartus-ii-on-windows-code",
+"ok 3319"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJglE3JYEeYxjXNIVqx5/application-users-vmware-fusion-on-macos-code",
+"ok 3357"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJgm-80LGK_vet9Hy7mI/application-users-fruitloops-studio-on-windows-generalist",
+"ok 3411"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJgm29LSpSu7mYtHu76n/application-users-adobe-illustrator-on-windows-generalist",
+"ok 3386"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJgm6x9CphybYGBCw71A/application-users-blender-on-windows-generalist",
+"ok 3349"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJgmvv154mBck81Ez4MZ/application-users-photoshop-on-windows-generalist",
+"ok 3345"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJgmzdVdKtb1bdNEj7ws/application-users-premiere-on-windows-generalist",
+"ok 3343"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJgnCdIMK4tluUhKjZfq/application-users-unreal-engine-on-windows-generalist",
+"ok 3399"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJgnF8j710kq7tNP9JUX/application-users-davinci-resolve-on-macos-generalist",
+"ok 3351"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJgqKEnGDYqhKlxERLZR/application-users-autocad-mechanical-stem",
+"ok 3377"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJgqNtzoVh5hqmtEQLnu/application-users-solidworks-premium-on-windows-stem",
+"ok 3363"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJgqRhQMEa_UPABNQLNa/application-users-vivado-on-windows-stem",
+"ok 3312"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJgqVi3F6XhyxPFM47qw/application-users-matlab-on-windows-stem",
+"ok 3327"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJgqZViwfNhv2ORD14vu/application-users-origin-on-windows-stem",
+"ok 3363"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJgqdG410r7FsbBPeriH/application-users-stata-se-on-windows-stem",
+"ok 3366"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJgqg0I8vqrLJG1MS64I/application-users-eviews-on-windows-stem",
+"ok 3364"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJgvVburs2LBFu1KAbxf/application-users-word-on-macos-professionals",
+"ok 3343"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJgvaf2xJcx9tANJF5O8/application-users-powerpoint-on-windows-professionals",
+"ok 3358"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJgvejt9L0cNECdNWbCo/application-users-excel-on-macos-professionals",
+"ok 3334"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJgviY0u8KpFgcdNPJ9_/application-users-windows-11-professional-expert-professionals",
+"ok 3485"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJgvmGStTJPb_JFMXJv8/application-users-macos-sonoma-14-5-expert-professionals",
+"ok 3478"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoJgvqc1gDoK02dZJpq-m/application-users-linux-ubuntu-24-04-expert-professionals",
+"ok 3459"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKFxrfgCCKpkF81C8rGq/public-defenders-paid-research-study",
+"ok 3920"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKG68a2Ye1PiakdPq7FS/audiobook-qa-expert-english-us",
+"ok 4056"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKG77n0dWZQMP1JKvIXg/audiobook-qa-expert-dutch",
+"ok 4040"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKG7GdqIa94EzktEJrTz/audiobook-qa-expert-spanish-us",
+"ok 4090"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKG7RuaQAsAF3hdC6ZVZ/audiobook-qa-expert-french",
+"ok 4027"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKG7bkQv4SyfVepIvKZk/audiobook-qa-expert-german",
+"ok 4031"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKG7mYlTL1lmfwpBUruN/audiobook-qa-expert-portuguese-brazil",
+"ok 4095"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKG7xggAw8Psh2xKM4Zy/audiobook-qa-expert-portuguese-portugal",
+"ok 4099"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKG8GjdxpvxX3XVCkpZ0/audiobook-qa-expert-italian",
+"ok 4030"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKHZKb8ZTXbmVINFwJ6b/radiation-safety-officer",
+"ok 3985"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKHZZBTcneOz2IJIUJK0/health-physicist",
+"ok 3970"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKHZlukvTP7GqdNK4phe/source-security-specialist",
+"ok 3934"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKHZylPxl-8-bV1Ljolk/emergency-response-specialist",
+"ok 4020"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKHa3dRSNueKhqJDqLxh/nuclear-security-engineer",
+"ok 3966"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKHaB5gpz6m8wldN_6P2/nuclear-medicine-physicist-cyclotron-rso",
+"ok 4010"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKHaeKs87ms6Eq9CAbNs/safeguards-analyst-iaea-or-euratom-inspector",
+"ok 4110"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKHaq2E5KOPWUbZEO7Wr/nuclear-engineer-fuel-cycle",
+"ok 3991"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKHb4faM2SbEMuFOMK3h/specialty-materials-chemist-pyrotechnics-or-propulsion",
+"ok 4125"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKHbGAiriiwiUfZMAYrU/forensic-scientist-nuclear-materials",
+"ok 3983"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKHbTIUebdKOZe9AqpER/nonproliferation-analyst",
+"ok 3993"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKHbqzEgp_AYuYdI_6UM/hazardous-device-specialist-public-safety-professional",
+"ok 3996"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKHc30ZPmucsv_lExZ02/chemical-defense-researcher",
+"ok 3887"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKHcGqc8PhRBjyFIzqeM/federal-certified-materials-specialist-incident-analyst",
+"ok 3974"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKHcTOe_n6cwj1FA6Lko/propulsion-effects-engineer",
+"ok 3865"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKHcgPjCaKjXXP9NEbX0/commercial-blasting-engineer",
+"ok 3939"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKHdHDCST78SsOhLs7Pk/synthetic-process-chemist",
+"ok 3950"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKHdST6cTipsJcxHCZ-r/analytical-chemist",
+"ok 3858"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKHdgNbCnFETJWVMLqhA/industrial-hygienist-process-safety-engineer",
+"ok 3896"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKHds2e4X1lxEltFyJa7/forensic-toxicological-chemist",
+"ok 3858"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKIv5yrqvN56ZlRMUJj0/political-expert-elections-forecasting-political-risk",
+"ok 3941"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKIwHt2zNelvV1hDvKjQ/equity-research-expert-single-name-analyst-publications",
+"ok 3977"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKIwUtMWN-CmriZO-b-6/central-bank-expert-non-g-7-policy-communication",
+"ok 3835"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKIwgY__n4PSwbVEpr5T/company-analysis-expert-event-propagation",
+"ok 3905"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKJoynpS8hAvXHdE9rXu/code-plan-reviewer-plans-examiner-vulcan",
+"ok 4232"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKJpbjxKMlb5EkZH_69v/architect-design-coordination-vulcan",
+"ok 4107"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKJpnR7AGoPAzWpB8bgY/civil-survey-engineer-vulcan",
+"ok 4409"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKJpxRR7-0aJoWhFYbJj/fire-life-safety-reviewer-vulcan",
+"ok 4175"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKMhfQur1DCRx9tAD7Jq/investment-banking-expert",
+"ok 4688"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKMi5yd-bKOyjYtOUZox/asset-wealth-management-expert",
+"ok 5114"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKMig9vns0-qeYBLhoVI/medical-expert-m-d-d-o",
+"ok 4433"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKMimtHLeNSrQLtBOLFn/legal-expert-j-d-ll-b",
+"ok 4781"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKMiq5IG9oGdNZVA55nH/management-consulting-expert",
+"ok 4778"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKMj4F2A8dtbrHBJobfe/mechanical-engineering-expert",
+"ok 4457"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKMj8ATHeyLKYLFJq6Ox/electrical-engineering-expert",
+"ok 4465"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKMjIsiYWQM6KQFCtp1w/machine-learning-expert",
+"ok 4518"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKMjUBDgN45J6XxLf7pG/biology-expert",
+"ok 4412"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKMjXpTwPaIwAcJJarhw/biotechnology-expert",
+"ok 4536"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKMjbmWSx1ImOhtE4p1n/chemistry-expert",
+"ok 4443"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKMjfcock4TYWyRHVqJN/materials-science-expert",
+"ok 4520"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKMjqUMNbxdYam1EnL82/physics-expert",
+"ok 4348"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKMjug1fFXpwuDdIZ6TO/mathematics-expert",
+"ok 4354"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKOP0J3agGkWShxFwpQh/consumer-lifestyle-expert",
+"ok 4684"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKOP6g9ZUjU9LdNBCqS7/software-engineering-expert",
+"ok 4726"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKOPMUFnRCU8QMZBH634/language-audio-expert",
+"ok 4797"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKOPRz9oSu7S565OZZ9P/business-operations-expert",
+"ok 4712"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKOPfaLb80VeraNJDbi1/life-physical-social-science-expert",
+"ok 4773"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKOPjbVqcleYq1NNjKxo/medical-expert",
+"ok 4820"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKOQ-XTPt9-0CBNIAZJt/data-analysis-expert",
+"ok 4470"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKOQBVjEtnDVZPFH-Ljn/engineering-expert",
+"ok 4708"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKOQUds_uf4uJMtGK64s/legal-expert",
+"ok 4683"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKOQYnwSIWKGcHtHKYnW/arts-design-expert",
+"ok 4727"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKOQcWLb5MeHmbFGHq7W/humanities-expert",
+"ok 4578"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKOQo_tcpjmZ2_xLb7qN/finance-expert",
+"ok 4506"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKOQsxXSV5vKwxhGnL5Z/office-productivity-software-expert",
+"ok 4760"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKOQxMW5nhNVUkFOdLPr/education-training-expert",
+"ok 4584"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKORCF2dakrez4FCAo_G/generalist-expert",
+"ok 4591"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKUL7XiGrtAUHDlD3K_O/mlops-engineer-llm-systems-serving-gpu-kernels-profiling",
+"ok 6097"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKhQUOaNza1DjNZHGKnP/iphone-users-earn-money-for-sharing-your-fitness-data-us-only",
+"ok 5270"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKhQhWGcdLjR9MBDOof7/fitness-data-contributor",
+"ok 5190"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKhQvSQj-hnD6g1LMp09/get-paid-to-support-wellness-research-us-only",
+"ok 5236"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKu6ARn0J7W-zlhD8IVa/apple-watch-users-opportunity-for-you",
+"ok 5218"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoKver4zykD33JeRD2YDT/mechanical-engineer",
+"ok 6488"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoLBL8QQESPRVXb9Aybnn/private-equity-associate-consumer-leisure-france-europe",
+"ok 3316"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoLBLyxtYgIe8NZNJkZaA/private-equity-associate-real-estate-us",
+"ok 3010"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoLisIUHmi29LQupO77BO/rn-annotators",
+"ok 3547"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoMYLLjnYTu7guGBC84v6/finance-expert",
+"ok 2775"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoMYOnfvwhSWfsFJBSaTQ/data-science-expert",
+"ok 2800"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoMZlDn5LJvVj3XBA3YGz/local-political-expert-elections-forecasting-political-risk",
+"ok 4722"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoMtDExxnRVLyaolPD7pJ/senior-software-engineer-backend-node-js-typescript-rust",
+"ok 5131"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoMtS0qmSPtVtBq1NBaon/staff-software-engineer-mobile-android-kotlin-full-stack",
+"ok 4226"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoN2AhG3DPZYg43dGFICd/electrical-hardware-engineering-experts",
+"ok 6720"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoN3On6pC5dA5aDRBErDP/mechanical-engineering-experts",
+"ok 7805"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoN3XEiwdzQPPxfdGkJ7M/software-firmware-engineering-experts",
+"ok 8193"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoN3f7l-LB1Be6AdMFJqm/systems-integration-engineering-experts",
+"ok 8292"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoNB0XIYO9wcITgdLWrr3/cybersecurity-practitioner-paid-expert-interviews-soc-incident-response-detection-appsec",
+"ok 4151"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoNEASAHvBkQQfdJC0ar3/securities-commodities-and-financial-services-sales-agents",
+"ok 3830"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoNLsLfvO46zBcIpE4ZlF/voice-actor-cx-agent-voice-cloning-south-african-english",
+"ok 4676"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoNej3OtEv4hfNs5JAbJm/condensed-matter-physicist-phd",
+"ok 13120"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoNekthWNOoiOk35BMpG5/quantum-information-science-physicist-phd",
+"ok 10640"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoNel8YcyzrVbA85D6avY/gravitation-cosmology-and-astrophysics-physicist-phd",
+"ok 7916"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoNelIXEL_UXJCpdK7qyb/high-energy-physicist-phd",
+"ok 8538"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoNeliUj7nf_u-kxIPoWx/atomic-molecular-and-optical-physicist-phd",
+"ok 8558"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoNemW7rcDTDl2EhP9Jvs/statistical-physics-and-thermodynamics-physicist-phd",
+"ok 7919"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoNemyOiaiyBAH5JDroZ_/mathematical-physicist-phd",
+"ok 7658"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoNenO0ml9oGVz3pI0av6/fluid-dynamics-and-convection-stability-physicist-phd",
+"ok 6357"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoNenq3JyZlIVdEJB1LAw/stochastic-biophysics-physicist-phd",
+"ok 5928"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoNh6pneKJYR-IGNBcqWr/senior-product-designer-ui-ux",
+"ok 4719"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoO94SrBCWFrRmM1A07Rq/urologists-medical-oncologists-prostate-cancer-paid-research-study",
+"ok 2679"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoOppU3x5v3XMbLRHP4rK/senior-economics-research-expert",
+"ok 2550"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoP3B8SkA4VcfExhLrYa3/behavioral-health-expert-ai-safety-and-model-evaluation",
+"ok 6871"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoPCke-s0JMTy24RAioi9/pharmacist-pharmacy-technician-medication-pronunciation-reviewer",
+"ok 4222"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoPDII7B-8WgpI_tO4YbK/clinical-mental-health-expert-ai-conversation-evaluation",
+"ok 4022"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoPJ_fWgrIgAI-ilEL5S3/lean-engineer-formal-mathematics-lean-4-mathlib-theorem-proving",
+"ok 5684"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoPTEz86y9nW5ZppKFo4B/emergency-medicine-physician-md",
+"ok 3529"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoQ-cSgR4ID6BkOdMpplc/private-detectives-and-investigators",
+"ok 3618"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoQ-cWM29UGMLawRAtLVx/administrative-services-managers",
+"ok 3737"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoQ-cdi_vZ6xXGWdM4YRV/property-real-estate-and-community-association-managers",
+"ok 3757"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoQ9G4DSSNzu_zvdIJYwu/database-systems-evaluation-expert",
+"ok 3430"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoQMZF0hsBewKgBRLHYYt/multimodal-image-expert",
+"ok 2755"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoRePE1qiY1-aJqFLRrSi/infrastructure-site-reliability-engineer-sre",
+"ok 5655"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoRgEt4mvs6n2y6dAiKK4/knowledge-management-expert",
+"ok 3639"
+],
+[
+"https://work.mercor.com/jobs/list_AAABoRiaKGOq5ceLrrpLR6zE/software-developers-share-your-ai-coding-sessions",
+"ok 2184"
+],
+[
+"https://work.mercor.com/learn",
+"ok 0"
+],
+[
+"https://work.mercor.com/login",
+"ok 14"
+],
+[
+"https://work.mercor.com/m/finishSignIn",
+"ok 0"
+],
+[
+"https://work.mercor.com/maven",
+"ok 0"
+],
+[
+"https://work.mercor.com/refer",
+"ok 18"
+],
+[
+"https://work.mercor.com/refer/connections",
+"ok 0"
+],
+[
+"https://work.mercor.com/shortlist-confirm",
+"ok 0"
+],
+[
+"https://work.mercor.com/verify-ip",
+"ok 0"
+],
+[
+"https://www.mercor.com/",
+"ok 3476"
+],
+[
+"https://www.mercor.com/apex/",
+"ok 24123"
+],
+[
+"https://www.mercor.com/apex/ace-leaderboard/diy/",
+"ok 24123"
+],
+[
+"https://www.mercor.com/apex/ace-leaderboard/food/",
+"ok 24123"
+],
+[
+"https://www.mercor.com/apex/ace-leaderboard/gaming/",
+"ok 24123"
+],
+[
+"https://www.mercor.com/apex/ace-leaderboard/shopping/",
+"ok 24123"
+],
+[
+"https://www.mercor.com/apex/apex-accounting-leaderboard/",
+"ok 12661"
+],
+[
+"https://www.mercor.com/apex/apex-accounting-leaderboard/sample-task/",
+"ok 3358"
+],
+[
+"https://www.mercor.com/apex/apex-agents-leaderboard-1-0/corporate-lawyer-agent/",
+"error HTTP Error 404: Not Found"
+],
+[
+"https://www.mercor.com/apex/apex-agents-leaderboard-1-0/investment-banking-analyst-agent/",
+"error HTTP Error 404: Not Found"
+],
+[
+"https://www.mercor.com/apex/apex-agents-leaderboard-1-0/management-consultant-agent/",
+"error HTTP Error 404: Not Found"
+],
+[
+"https://www.mercor.com/apex/apex-agents-leaderboard/",
+"ok 5807"
+],
+[
+"https://www.mercor.com/apex/apex-agents-leaderboard/corporate-lawyer-agent/",
+"ok 5430"
+],
+[
+"https://www.mercor.com/apex/apex-agents-leaderboard/investment-banking-analyst-agent/",
+"ok 5633"
+],
+[
+"https://www.mercor.com/apex/apex-agents-leaderboard/management-consultant-agent/",
+"ok 5356"
+],
+[
+"https://www.mercor.com/apex/apex-swe-leaderboard/",
+"ok 4582"
+],
+[
+"https://www.mercor.com/apex/apex-swe-leaderboard/integration-swe/",
+"ok 20115"
+],
+[
+"https://www.mercor.com/apex/apex-swe-leaderboard/observability-swe/",
+"ok 18983"
+],
+[
+"https://www.mercor.com/apex/apex-v1-leaderboard/",
+"ok 6360"
+],
+[
+"https://www.mercor.com/apex/apex-v1-leaderboard/big-law-associate/",
+"ok 7535"
+],
+[
+"https://www.mercor.com/apex/apex-v1-leaderboard/consulting-associate/",
+"ok 7520"
+],
+[
+"https://www.mercor.com/apex/apex-v1-leaderboard/general-practitioner-md/",
+"ok 6019"
+],
+[
+"https://www.mercor.com/apex/apex-v1-leaderboard/investment-banking-analyst/",
+"ok 7464"
+],
+[
+"https://www.mercor.com/apex/mercor-extended/ots-held-out-aa-lcr-leaderboard/",
+"ok 1943"
+],
+[
+"https://www.mercor.com/apex/mercor-extended/ots-held-out-aa-lcr-leaderboard/sample-task/",
+"ok 495976"
+],
+[
+"https://www.mercor.com/apex/mercor-extended/ots-held-out-browsecomp-leaderboard/",
+"ok 1917"
+],
+[
+"https://www.mercor.com/apex/mercor-extended/ots-held-out-browsecomp-leaderboard/sample-task/",
+"ok 3870"
+],
+[
+"https://www.mercor.com/apex/mercor-extended/ots-held-out-charxiv-leaderboard/",
+"ok 2152"
+],
+[
+"https://www.mercor.com/apex/mercor-extended/ots-held-out-charxiv-leaderboard/sample-task/",
+"ok 3747"
+],
+[
+"https://www.mercor.com/apex/mercor-extended/ots-held-out-gdpval-leaderboard/",
+"ok 2082"
+],
+[
+"https://www.mercor.com/apex/mercor-extended/ots-held-out-gdpval-leaderboard/sample-task/",
+"ok 6115"
+],
+[
+"https://www.mercor.com/apex/mercor-extended/ots-held-out-hle-leaderboard/",
+"ok 1764"
+],
+[
+"https://www.mercor.com/apex/mercor-extended/ots-held-out-hle-leaderboard/sample-task/",
+"ok 3785"
+],
+[
+"https://www.mercor.com/apex/mercor-extended/ots-held-out-medxpertqa-mm-leaderboard/",
+"ok 2149"
+],
+[
+"https://www.mercor.com/apex/mercor-extended/ots-held-out-medxpertqa-mm-leaderboard/sample-task/",
+"ok 4184"
+],
+[
+"https://www.mercor.com/apex/mercor-extended/ots-held-out-mmmu-pro-leaderboard/",
+"ok 1893"
+],
+[
+"https://www.mercor.com/apex/mercor-extended/ots-held-out-mmmu-pro-leaderboard/sample-task/",
+"ok 3650"
+],
+[
+"https://www.mercor.com/apex/mercor-extended/ots-held-out-swe-atlas-leaderboard/",
+"ok 2046"
+],
+[
+"https://www.mercor.com/apex/mercor-extended/ots-held-out-swe-atlas-leaderboard/sample-task/",
+"ok 4074"
+],
+[
+"https://www.mercor.com/apex/mercor-extended/ots-held-out-swe-bench-verified-leaderboard/",
+"ok 1863"
+],
+[
+"https://www.mercor.com/apex/mercor-extended/ots-held-out-swe-bench-verified-leaderboard/sample-task/",
+"ok 9287"
+],
+[
+"https://www.mercor.com/apex/mercor-extended/ots-held-out-tau-3-banking-leaderboard/sample-task/",
+"error HTTP Error 404: Not Found"
+],
+[
+"https://www.mercor.com/apex/mercor-extended/ots-held-out-terminal-bench-2-1-leaderboard/",
+"ok 1908"
+],
+[
+"https://www.mercor.com/apex/mercor-extended/ots-held-out-terminal-bench-2-1-leaderboard/sample-task/",
+"ok 4363"
+],
+[
+"https://www.mercor.com/apex/methodology/",
+"ok 21276"
+],
+[
+"https://www.mercor.com/apex/news/subscribe/",
+"ok 1516"
+],
+[
+"https://www.mercor.com/apex/newsletter/",
+"ok 1721"
+],
+[
+"https://www.mercor.com/apex/newsletter/benchmark-updates/",
+"ok 715"
+],
+[
+"https://www.mercor.com/apex/newsletter/claude-fable-5-tops-apex-swe-with-a-20-point-lead/",
+"ok 3559"
+],
+[
+"https://www.mercor.com/apex/newsletter/claude-opus-4-8-tops-apex-swe-places-2nd-on-apex-agents/",
+"ok 2254"
+],
+[
+"https://www.mercor.com/apex/newsletter/claude-sonnet-5-earns-3-spot-on-apex-swe/",
+"ok 2928"
+],
+[
+"https://www.mercor.com/apex/newsletter/fable-5-is-back-heres-what-changed/",
+"ok 2693"
+],
+[
+"https://www.mercor.com/apex/newsletter/grok-4-5-and-gpt-5-6-land-on-apex/",
+"ok 4261"
+],
+[
+"https://www.mercor.com/apex/newsletter/introducing-apex-accounting-built-with-ramp/",
+"ok 3968"
+],
+[
+"https://www.mercor.com/apex/newsletter/model-releases/",
+"ok 1557"
+],
+[
+"https://www.mercor.com/apex/newsletter/opus-5-tops-the-apex-agents-leaderboard/",
+"ok 2788"
+],
+[
+"https://www.mercor.com/apex/off-the-shelf-data/",
+"ok 6346"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-aa-lcr-leaderboard/",
+"ok 1530"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-aa-lcr-leaderboard/sample-task/",
+"ok 496606"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-advanced-if-leaderboard/",
+"ok 1406"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-advanced-if-leaderboard/sample-task/",
+"ok 10962"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-aime-2025-leaderboard/",
+"ok 1297"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-aime-2025-leaderboard/sample-task/",
+"ok 4263"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-browsecomp-leaderboard/",
+"ok 1352"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-browsecomp-leaderboard/sample-task/",
+"ok 4006"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-charxiv-leaderboard/",
+"ok 1373"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-charxiv-leaderboard/sample-task/",
+"ok 3699"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-cvdp-leaderboard/",
+"ok 1346"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-cvdp-leaderboard/sample-task/",
+"ok 5686"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-deep-swe-leaderboard/",
+"ok 1380"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-deep-swe-leaderboard/sample-task/",
+"ok 6085"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-deepresearch-bench-ii-leaderboard/",
+"ok 1539"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-deepresearch-bench-ii-leaderboard/sample-task/",
+"ok 6027"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-frontier-swe-v2-leaderboard/",
+"ok 1605"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-frontier-swe-v2-leaderboard/sample-task/",
+"ok 3616"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-gdpval-leaderboard/",
+"ok 1393"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-gdpval-leaderboard/sample-task/",
+"ok 6439"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-gpqa-diamond-leaderboard/",
+"ok 1217"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-gpqa-diamond-leaderboard/sample-task/",
+"ok 4325"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-hle-leaderboard/",
+"ok 1458"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-hle-leaderboard/sample-task/",
+"ok 5504"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-medxpertqa-mm-leaderboard/",
+"ok 1438"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-medxpertqa-mm-leaderboard/sample-task/",
+"ok 4262"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-mmlu-pro-leaderboard/",
+"ok 1497"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-mmlu-pro-leaderboard/sample-task/",
+"ok 8839"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-mmmu-pro-leaderboard/",
+"ok 1477"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-mmmu-pro-leaderboard/sample-task/",
+"ok 4101"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-post-train-bench-leaderboard/sample-task/",
+"error HTTP Error 404: Not Found"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-program-bench-leaderboard/",
+"ok 1427"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-program-bench-leaderboard/sample-task/",
+"ok 9968"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-redlinebench/",
+"ok 1308"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-redlinebench/sample-task/",
+"ok 16618"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-scicode-leaderboard/",
+"ok 1443"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-scicode-leaderboard/sample-task/",
+"ok 3998"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-super-chem-leaderboard/",
+"ok 1436"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-super-chem-leaderboard/sample-task/",
+"ok 4132"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-swe-atlas-leaderboard/",
+"ok 1494"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-swe-atlas-leaderboard/sample-task/",
+"ok 4461"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-swe-bench-multilingual-leaderboard/",
+"ok 1348"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-swe-bench-multilingual-leaderboard/sample-task/",
+"ok 4294"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-swe-bench-verified-leaderboard/",
+"ok 1377"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-swe-bench-verified-leaderboard/sample-task/",
+"ok 9336"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-tau-2-telecom-leaderboard/sample-task/",
+"error HTTP Error 404: Not Found"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-tau-3-banking-leaderboard/",
+"ok 1321"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-tau-3-banking-leaderboard/sample-task/",
+"ok 2479"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-tau-airline-leaderboard/sample-task/",
+"error HTTP Error 404: Not Found"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-tau-retail-leaderboard/sample-task/",
+"error HTTP Error 404: Not Found"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-terminal-bench-2-1-leaderboard/",
+"ok 1403"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-terminal-bench-2-1-leaderboard/sample-task/",
+"ok 5009"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-terminal-bench-4-0-leaderboard/",
+"ok 1308"
+],
+[
+"https://www.mercor.com/apex/oss-benchmarks/oss-terminal-bench-4-0-leaderboard/sample-task/",
+"ok 5202"
+],
+[
+"https://www.mercor.com/apex/partner-benchmarks/frontiercode-leaderboard/",
+"ok 6727"
+],
+[
+"https://www.mercor.com/apex/partner-benchmarks/harvey-lab-leaderboard/",
+"ok 5211"
+],
+[
+"https://www.mercor.com/apex/partner-benchmarks/harvey-lab-leaderboard/sample-task/",
+"ok 3240"
+],
+[
+"https://www.mercor.com/blog/",
+"ok 2588"
+],
+[
+"https://www.mercor.com/blog/1/",
+"ok 2751"
+],
+[
+"https://www.mercor.com/blog/agent-eval-systems/",
+"ok 14432"
+],
+[
+"https://www.mercor.com/blog/ai-due-diligence-case-study/",
+"ok 5892"
+],
+[
+"https://www.mercor.com/blog/ai-due-diligence-framework/",
+"ok 8855"
+],
+[
+"https://www.mercor.com/blog/ai-due-diligence-private-equity/",
+"ok 5920"
+],
+[
+"https://www.mercor.com/blog/ai-underwriting-evals/",
+"ok 11087"
+],
+[
+"https://www.mercor.com/blog/big-things/",
+"ok 2651"
+],
+[
+"https://www.mercor.com/blog/enterprise-agent-architecture/",
+"ok 12299"
+],
+[
+"https://www.mercor.com/blog/expanding-the-ai-productivity-index-apex/",
+"ok 3853"
+],
+[
+"https://www.mercor.com/blog/expert-data-drives-model-performance/",
+"ok 7007"
+],
+[
+"https://www.mercor.com/blog/generalization-results-from-training-on-the-apex-agents-dev-set/",
+"ok 5308"
+],
+[
+"https://www.mercor.com/blog/how-we-20x-llm-eval-throughput/",
+"ok 8446"
+],
+[
+"https://www.mercor.com/blog/human-baselines-for-benchmarks-ai-now-outperforms-junior-accountants/",
+"ok 5654"
+],
+[
+"https://www.mercor.com/blog/introducing-apex-agents-1-1/",
+"ok 10283"
+],
+[
+"https://www.mercor.com/blog/introducing-apex-agents/",
+"ok 4241"
+],
+[
+"https://www.mercor.com/blog/introducing-apex-ai-productivity-index/",
+"ok 7298"
+],
+[
+"https://www.mercor.com/blog/introducing-apex-swe/",
+"ok 6020"
+],
+[
+"https://www.mercor.com/blog/introducing-mercor-enterprise-ai/",
+"ok 9437"
+],
+[
+"https://www.mercor.com/blog/introducing-the-ai-consumer-index/",
+"ok 4399"
+],
+[
+"https://www.mercor.com/blog/introducing-the-ai-productivity-index-for-accounting/",
+"ok 6991"
+],
+[
+"https://www.mercor.com/blog/mercor-graduate-fellowship-finalists-and-winners/",
+"ok 3558"
+],
+[
+"https://www.mercor.com/blog/mercor-model-routing-eval-problem/",
+"ok 9959"
+],
+[
+"https://www.mercor.com/blog/mercor-to-acquire-deeptune/",
+"ok 4685"
+],
+[
+"https://www.mercor.com/blog/monty-engineering-deep-dive/",
+"ok 8139"
+],
+[
+"https://www.mercor.com/blog/organizing-human-intelligence-to-power-the-ai-economy/",
+"ok 7358"
+],
+[
+"https://www.mercor.com/blog/scaling-data-apex-agents/",
+"ok 6299"
+],
+[
+"https://www.mercor.com/blog/secret-master-plan/",
+"ok 5026"
+],
+[
+"https://www.mercor.com/blog/series-b/",
+"ok 2501"
+],
+[
+"https://www.mercor.com/blog/series-c/",
+"ok 3152"
+],
+[
+"https://www.mercor.com/blog/swe-marathon-ext-can-ai-build-a-whole-saas-product/",
+"ok 14899"
+],
+[
+"https://www.mercor.com/blog/the-economy-will-become-an-rl-environment-machine/",
+"ok 5183"
+],
+[
+"https://www.mercor.com/blog/training-frontier-knowledge-work-agents-a-397b-rl-training-guide-with-skyrl/",
+"ok 26354"
+],
+[
+"https://www.mercor.com/blog/update-on-mercor-security-incident/",
+"ok 3863"
+],
+[
+"https://www.mercor.com/blog/welcome-to-mercor-blogs/",
+"ok 702"
+],
+[
+"https://www.mercor.com/blog/welcome-to-the-era-of-evals/",
+"ok 4988"
+],
+[
+"https://www.mercor.com/blog/when-volume-grew-10x-in-a-month-and-we-had-one-week-to-fix-it/",
+"ok 15807"
+],
+[
+"https://www.mercor.com/blog/when-you-go-from-2-million-a-month-to-2-million-a-day/",
+"ok 18108"
+],
+[
+"https://www.mercor.com/blog/why-ai-agents-get-stuck-in-poc/",
+"ok 8030"
+],
+[
+"https://www.mercor.com/blog/why-i-joined-mercor-amresh-subramaniam/",
+"ok 4668"
+],
+[
+"https://www.mercor.com/blog/why-i-joined-mercor-anish-bathwal/",
+"ok 3913"
+],
+[
+"https://www.mercor.com/blog/why-i-joined-mercor-kevin-shiau/",
+"ok 6457"
+],
+[
+"https://www.mercor.com/blog/why-i-joined-mercor-nancy/",
+"ok 6037"
+],
+[
+"https://www.mercor.com/blog/why-luna-joined-mercor/",
+"ok 5017"
+],
+[
+"https://www.mercor.com/blog/why-peter-joined-mercor/",
+"ok 3972"
+],
+[
+"https://www.mercor.com/brand/",
+"ok 1032"
+],
+[
+"https://www.mercor.com/careers/",
+"ok 15334"
+],
+[
+"https://www.mercor.com/data/",
+"ok 4212"
+],
+[
+"https://www.mercor.com/docs/",
+"ok 351"
+],
+[
+"https://www.mercor.com/docs/blackbox-vs-open-box/",
+"ok 5830"
+],
+[
+"https://www.mercor.com/docs/designing-a-data-pipeline/",
+"ok 13983"
+],
+[
+"https://www.mercor.com/docs/incentive-structure/",
+"ok 8982"
+],
+[
+"https://www.mercor.com/docs/types-of-data/",
+"ok 13879"
+],
+[
+"https://www.mercor.com/docs/why-humans-are-needed/",
+"ok 6185"
+],
+[
+"https://www.mercor.com/docs/writing-great-instructions/",
+"ok 19993"
+],
+[
+"https://www.mercor.com/enterprise-evals/",
+"ok 5604"
+],
+[
+"https://www.mercor.com/enterprise/",
+"ok 11406"
+],
+[
+"https://www.mercor.com/enterprise/ai-summit/",
+"ok 3447"
+],
+[
+"https://www.mercor.com/experts/",
+"ok 6477"
+],
+[
+"https://www.mercor.com/experts/business-operations/",
+"ok 8310"
+],
+[
+"https://www.mercor.com/experts/creative/",
+"ok 6974"
+],
+[
+"https://www.mercor.com/experts/finance/",
+"ok 8687"
+],
+[
+"https://www.mercor.com/experts/healthcare/",
+"ok 9098"
+],
+[
+"https://www.mercor.com/experts/lawyers/",
+"ok 7608"
+],
+[
+"https://www.mercor.com/experts/management-consultants/",
+"ok 8205"
+],
+[
+"https://www.mercor.com/experts/software-engineers/",
+"ok 9709"
+],
+[
+"https://www.mercor.com/incentive-terms/",
+"ok 8637"
+],
+[
+"https://www.mercor.com/mission/",
+"ok 4610"
+],
+[
+"https://www.mercor.com/newsroom/",
+"ok 2784"
+],
+[
+"https://www.mercor.com/partner/",
+"ok 1281"
+],
+[
+"https://www.mercor.com/privacy-notice/",
+"ok 47870"
+],
+[
+"https://www.mercor.com/referrals/",
+"ok 2271"
+],
+[
+"https://www.mercor.com/research/",
+"ok 4268"
+],
+[
+"https://www.mercor.com/resources/",
+"ok 6173"
+],
+[
+"https://www.mercor.com/resources/apex/",
+"ok 4382"
+],
+[
+"https://www.mercor.com/resources/apex/agents/",
+"ok 1327"
+],
+[
+"https://www.mercor.com/resources/apex/ai-agent-monitoring/",
+"ok 20248"
+],
+[
+"https://www.mercor.com/resources/apex/ai-impact-on-jobs/",
+"ok 17982"
+],
+[
+"https://www.mercor.com/resources/apex/ai-in-accounting/",
+"ok 19181"
+],
+[
+"https://www.mercor.com/resources/apex/ai-in-banking/",
+"ok 16002"
+],
+[
+"https://www.mercor.com/resources/apex/ai-in-finance/",
+"ok 17853"
+],
+[
+"https://www.mercor.com/resources/apex/ai-in-medicine/",
+"ok 18095"
+],
+[
+"https://www.mercor.com/resources/apex/ai-performance-metrics/",
+"ok 20531"
+],
+[
+"https://www.mercor.com/resources/apex/benchmarks/",
+"ok 1019"
+],
+[
+"https://www.mercor.com/resources/apex/best-ai-model-for-investment-banking-analyst-tasks/",
+"ok 14597"
+],
+[
+"https://www.mercor.com/resources/apex/best-ai-models-for-big-law-associates/",
+"ok 15710"
+],
+[
+"https://www.mercor.com/resources/apex/best-ai-models-for-consulting-associates/",
+"ok 14735"
+],
+[
+"https://www.mercor.com/resources/apex/best-ai-models-for-corporate-lawyers/",
+"ok 15193"
+],
+[
+"https://www.mercor.com/resources/apex/best-ai-models-for-general-practitioners/",
+"ok 14904"
+],
+[
+"https://www.mercor.com/resources/apex/best-ai-models-for-investment-banking-analysts/",
+"ok 15227"
+],
+[
+"https://www.mercor.com/resources/apex/best-ai-models-for-management-consulting/",
+"ok 15985"
+],
+[
+"https://www.mercor.com/resources/apex/best-ai-models-for-software-engineering/",
+"ok 16378"
+],
+[
+"https://www.mercor.com/resources/apex/best-ai-models-llms/",
+"ok 9647"
+],
+[
+"https://www.mercor.com/resources/apex/evaluation-concepts/",
+"ok 4485"
+],
+[
+"https://www.mercor.com/resources/apex/future-of-work/",
+"ok 2148"
+],
+[
+"https://www.mercor.com/resources/apex/how-to-collect-training-data-for-ai/",
+"ok 20425"
+],
+[
+"https://www.mercor.com/resources/apex/how-to-evaluate-ai-agents/",
+"ok 42694"
+],
+[
+"https://www.mercor.com/resources/apex/how-to-evaluate-ai-models/",
+"ok 16285"
+],
+[
+"https://www.mercor.com/resources/apex/how-to-test-ai-models/",
+"ok 20349"
+],
+[
+"https://www.mercor.com/resources/apex/industry/",
+"ok 1930"
+],
+[
+"https://www.mercor.com/resources/apex/llm-evaluation-frameworks/",
+"ok 23268"
+],
+[
+"https://www.mercor.com/resources/apex/llm-evaluation-metrics/",
+"ok 26524"
+],
+[
+"https://www.mercor.com/resources/apex/lmsys-chatbot-arena-vs-mercor-apex/",
+"ok 15966"
+],
+[
+"https://www.mercor.com/resources/apex/models/",
+"ok 3307"
+],
+[
+"https://www.mercor.com/resources/apex/newsletters/",
+"ok 652"
+],
+[
+"https://www.mercor.com/resources/apex/what-are-autonomous-ai-agents/",
+"ok 21899"
+],
+[
+"https://www.mercor.com/resources/apex/what-are-llm-benchmarks/",
+"ok 27255"
+],
+[
+"https://www.mercor.com/resources/apex/what-is-ai-observability/",
+"ok 26283"
+],
+[
+"https://www.mercor.com/resources/apex/what-is-an-ai-agent/",
+"ok 27886"
+],
+[
+"https://www.mercor.com/resources/apex/what-is-llm-as-a-judge/",
+"ok 20498"
+],
+[
+"https://www.mercor.com/resources/apex/what-is-llm-evaluation/",
+"ok 31325"
+],
+[
+"https://www.mercor.com/resources/apex/will-ai-replace-doctors/",
+"ok 17379"
+],
+[
+"https://www.mercor.com/resources/apex/will-ai-replace-financial-analysts/",
+"ok 19201"
+],
+[
+"https://www.mercor.com/resources/apex/will-ai-replace-lawyers/",
+"ok 18288"
+],
+[
+"https://www.mercor.com/resources/apex/will-ai-replace-software-engineers/",
+"ok 20206"
+],
+[
+"https://www.mercor.com/resources/experts/",
+"ok 3776"
+],
+[
+"https://www.mercor.com/resources/experts/academy/",
+"ok 3638"
+],
+[
+"https://www.mercor.com/resources/experts/ai-model-training-platforms/",
+"ok 15120"
+],
+[
+"https://www.mercor.com/resources/experts/ai-trainer-salary-hourly-rates/",
+"ok 18227"
+],
+[
+"https://www.mercor.com/resources/experts/ai-training-concepts/",
+"ok 3630"
+],
+[
+"https://www.mercor.com/resources/experts/best-ai-side-hustles/",
+"ok 17991"
+],
+[
+"https://www.mercor.com/resources/experts/best-entry-level-ai-jobs-guide/",
+"ok 21579"
+],
+[
+"https://www.mercor.com/resources/experts/career-exploration/",
+"ok 2199"
+],
+[
+"https://www.mercor.com/resources/experts/dpo-vs-rlhf/",
+"ok 16041"
+],
+[
+"https://www.mercor.com/resources/experts/economics/",
+"ok 1083"
+],
+[
+"https://www.mercor.com/resources/experts/freelance-ai-training-jobs-guide/",
+"ok 21568"
+],
+[
+"https://www.mercor.com/resources/experts/how-does-consistency-impact-ai-model-training/",
+"ok 23645"
+],
+[
+"https://www.mercor.com/resources/experts/how-to-become-an-ai-trainer/",
+"ok 19616"
+],
+[
+"https://www.mercor.com/resources/experts/how-to-earn-money-training-ai-models-remotely/",
+"ok 16414"
+],
+[
+"https://www.mercor.com/resources/experts/how-to-train-an-ai-model/",
+"ok 20388"
+],
+[
+"https://www.mercor.com/resources/experts/new-artificial-intelligence-job-opportunities/",
+"ok 17648"
+],
+[
+"https://www.mercor.com/resources/experts/sft-vs-rlhf/",
+"ok 15362"
+],
+[
+"https://www.mercor.com/resources/experts/tools/",
+"ok 813"
+],
+[
+"https://www.mercor.com/resources/experts/training-data-importance-for-ai-models/",
+"ok 21885"
+],
+[
+"https://www.mercor.com/resources/experts/what-are-the-main-challenges-in-ai-model-training/",
+"ok 22899"
+],
+[
+"https://www.mercor.com/resources/experts/what-is-ai-evaluation/",
+"ok 21624"
+],
+[
+"https://www.mercor.com/resources/experts/what-is-ai-training-data/",
+"ok 21388"
+],
+[
+"https://www.mercor.com/resources/experts/what-is-an-ai-trainer/",
+"ok 22615"
+],
+[
+"https://www.mercor.com/resources/experts/what-is-data-labeling/",
+"ok 27949"
+],
+[
+"https://www.mercor.com/resources/experts/what-is-dpo-in-ai/",
+"ok 16754"
+],
+[
+"https://www.mercor.com/resources/experts/what-is-fine-tuning/",
+"ok 21970"
+],
+[
+"https://www.mercor.com/resources/experts/what-is-rlaif/",
+"ok 16905"
+],
+[
+"https://www.mercor.com/resources/experts/what-is-rlhf/",
+"ok 18786"
+],
+[
+"https://www.mercor.com/robotics/",
+"ok 5219"
+],
+[
+"https://www.mercor.com/sales-interest-form/",
+"ok 0"
+],
+[
+"https://www.mercor.com/stories/",
+"ok 1252"
+],
+[
+"https://www.mercor.com/stories/chandu-quant-trader-expert/",
+"ok 549"
+],
+[
+"https://www.mercor.com/stories/jared/",
+"ok 4401"
+],
+[
+"https://www.mercor.com/stories/jay-international-business-consultant/",
+"ok 583"
+],
+[
+"https://www.mercor.com/stories/making-ai-reason-like-an-investor/",
+"ok 4735"
+],
+[
+"https://www.mercor.com/stories/making-ai-sound-human/",
+"ok 3498"
+],
+[
+"https://www.mercor.com/stories/matt-simmons/",
+"ok 4747"
+],
+[
+"https://www.mercor.com/stories/matt/",
+"ok 3986"
+],
+[
+"https://www.mercor.com/stories/michael-corporate-attorney/",
+"ok 566"
+],
+[
+"https://www.mercor.com/stories/mick-computer-information-systems/",
+"ok 5480"
+],
+[
+"https://www.mercor.com/stories/milton/",
+"ok 3622"
+],
+[
+"https://www.mercor.com/stories/natasha-finance-leader/",
+"ok 556"
+],
+[
+"https://www.mercor.com/stories/ruby/",
+"ok 4056"
+],
+[
+"https://www.mercor.com/stories/the-financial-advisor-training-ai-to-fail/",
+"ok 4468"
+],
+[
+"https://www.mercor.com/supported-countries/",
+"ok 1651"
+],
+[
+"https://www.mercor.com/sweepstakes-rules/",
+"ok 4539"
+],
+[
+"https://www.mercor.com/terms-of-service/",
+"ok 54086"
+],
+[
+"https://alignerr.com/ar",
+"cached"
+],
+[
+"https://alignerr.com/ar/about",
+"cached"
+],
+[
+"https://alignerr.com/ar/faqs",
+"cached"
+],
+[
+"https://alignerr.com/ar/jobs",
+"cached"
+],
+[
+"https://alignerr.com/ar/privacy",
+"cached"
+],
+[
+"https://alignerr.com/ar/process",
+"cached"
+],
+[
+"https://alignerr.com/ar/rules",
+"cached"
+],
+[
+"https://alignerr.com/ar/stories",
+"cached"
+],
+[
+"https://alignerr.com/de",
+"cached"
+],
+[
+"https://alignerr.com/de/about",
+"cached"
+],
+[
+"https://alignerr.com/de/faqs",
+"cached"
+],
+[
+"https://alignerr.com/de/jobs",
+"cached"
+],
+[
+"https://alignerr.com/de/privacy",
+"cached"
+],
+[
+"https://alignerr.com/de/process",
+"cached"
+],
+[
+"https://alignerr.com/de/rules",
+"cached"
+],
+[
+"https://alignerr.com/de/stories",
+"cached"
+],
+[
+"https://alignerr.com/en",
+"cached"
+],
+[
+"https://alignerr.com/en/about",
+"cached"
+],
+[
+"https://alignerr.com/en/faqs",
+"cached"
+],
+[
+"https://alignerr.com/en/jobs",
+"cached"
+],
+[
+"https://alignerr.com/en/privacy",
+"cached"
+],
+[
+"https://alignerr.com/en/process",
+"cached"
+],
+[
+"https://alignerr.com/en/rules",
+"cached"
+],
+[
+"https://alignerr.com/en/stories",
+"cached"
+],
+[
+"https://alignerr.com/es",
+"cached"
+],
+[
+"https://alignerr.com/es/about",
+"cached"
+],
+[
+"https://alignerr.com/es/faqs",
+"cached"
+],
+[
+"https://alignerr.com/es/jobs",
+"cached"
+],
+[
+"https://alignerr.com/es/privacy",
+"cached"
+],
+[
+"https://alignerr.com/es/process",
+"cached"
+],
+[
+"https://alignerr.com/es/rules",
+"cached"
+],
+[
+"https://alignerr.com/es/stories",
+"cached"
+],
+[
+"https://alignerr.com/it",
+"cached"
+],
+[
+"https://alignerr.com/it/about",
+"cached"
+],
+[
+"https://alignerr.com/it/faqs",
+"cached"
+],
+[
+"https://alignerr.com/it/jobs",
+"cached"
+],
+[
+"https://alignerr.com/it/privacy",
+"cached"
+],
+[
+"https://alignerr.com/it/process",
+"cached"
+],
+[
+"https://alignerr.com/it/rules",
+"cached"
+],
+[
+"https://alignerr.com/it/stories",
+"cached"
+],
+[
+"https://alignerr.com/ja",
+"cached"
+],
+[
+"https://alignerr.com/ja/about",
+"cached"
+],
+[
+"https://alignerr.com/ja/faqs",
+"cached"
+],
+[
+"https://alignerr.com/ja/jobs",
+"cached"
+],
+[
+"https://alignerr.com/ja/privacy",
+"cached"
+],
+[
+"https://alignerr.com/ja/process",
+"cached"
+],
+[
+"https://alignerr.com/ja/rules",
+"cached"
+],
+[
+"https://alignerr.com/ja/stories",
+"cached"
+],
+[
+"https://alignerr.com/zh",
+"cached"
+],
+[
+"https://alignerr.com/zh/about",
+"cached"
+],
+[
+"https://alignerr.com/zh/faqs",
+"cached"
+],
+[
+"https://alignerr.com/zh/jobs",
+"cached"
+],
+[
+"https://alignerr.com/zh/privacy",
+"cached"
+],
+[
+"https://alignerr.com/zh/process",
+"cached"
+],
+[
+"https://alignerr.com/zh/rules",
+"cached"
+],
+[
+"https://alignerr.com/zh/stories",
+"cached"
+],
+[
+"https://outlier.ai/",
+"cached"
+],
+[
+"https://outlier.ai/404",
+"error HTTP Error 404: Not Found"
+],
+[
+"https://outlier.ai/about-us",
+"cached"
+],
+[
+"https://outlier.ai/faq",
+"cached"
+],
+[
+"https://outlier.ai/legal/community-guidelines",
+"cached"
+],
+[
+"https://outlier.ai/legal/cookies-policy",
+"cached"
+],
+[
+"https://outlier.ai/legal/data-processing-addendum",
+"cached"
+],
+[
+"https://outlier.ai/legal/flexible-working-guidelines",
+"cached"
+],
+[
+"https://outlier.ai/legal/privacy-policy",
+"cached"
+],
+[
+"https://outlier.ai/legal/terms-of-use",
+"cached"
+],
+[
+"https://outlier.ai/meet-our-experts",
+"cached"
+]
+]

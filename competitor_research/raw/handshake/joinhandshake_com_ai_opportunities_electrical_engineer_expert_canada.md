@@ -1,0 +1,190 @@
+# Electrical Engineering Expert (Canada) - Handshake AI Fellowship
+
+URL: https://joinhandshake.com/ai/opportunities/electrical-engineer-expert-canada/
+Description: Opportunity Overview
+
+Handshake is looking for experienced electrical and computer engineers to support AI research through flexible, part-time contract work. This is not a traditional job — you'll draw on your hands-on industry experience in power systems, semiconductors, or embedded/RF design to evaluate AI-generated content and provide feedback that helps AI reason like a practicing engineer.
+
+This is an ongoing, project-based opportunity you can take on alongside your current role.
+
+What You'll Do
+
+Use your industry expertise to create expert-level engineering problems and scenarios grounded in real design, test, and field work
+Review and evaluate AI-generated responses for technical accuracy, practical feasibility, and alignment with how the work is actually done
+Provide structured written feedback to help improve AI model performance
+Complete tasks at your own pace with no set schedule or minimum hour requirement
+
+Qualifications
+
+Ideal candidates meet all three of the following:
+
+Industry experience — 2+ years of hands-on EE work in industry
+Degree — MS or PhD in Electrical, Electronics, or Computer Engineering. A BS in EE also qualifies when paired with strong industry experience
+Sub-domain depth — demonstrated expertise in one of the following areas:
+
+Power systems, microgrids, or high-voltage engineering
+Semiconductors, chip design, or EDA
+Embedded systems, DSP, or RF
+
+Additional qualifications (not required, but strengthen your application)
+
+Proficiency with industry tools such as MATLAB/Simulink, Python, SPICE, PSCAD, ETAP, PSS®E, Cadence, Synopsys, Altium, KiCad, Verilog/SystemVerilog, or comparable EDA and simulation environments
+Experience at a recognized EE/hardware employer (e.g. Qualcomm, TI, Intel, NVIDIA, GE, Siemens)
+
+Required for all applicants
+
+Have Canadian work authorization
+Strong written communication, attention to detail, and the ability to work independently in a remote, asynchronous environment
+
+Electrical Engineering Expert (Canada) - Handshake AI Fellowship
+
+Employers
+Job seekers
+Career centers
+AI Skills Studio
+Handshake AI
+Research
+Log in
+Sign up
+Log in
+Sign up
+Log in
+Sign up
+Electrical Engineering Expert (Canada)
+Sign up now
+Up to $96/hr
+Depending on the project
+Master's
+,
+Ph.D's
+,
+Postdocs
+Remote
+Part-time
+Flexible hours
+About
+Handshake AI
+About
+Handshake AI
+Opportunity Overview
+Handshake is looking for experienced electrical and computer engineers to support AI research through flexible, part-time contract work. This is not a traditional job — you'll draw on your hands-on industry experience in power systems, semiconductors, or embedded/RF design to evaluate AI-generated content and provide feedback that helps AI reason like a practicing engineer.
+This is an ongoing, project-based opportunity you can take on alongside your current role.
+What You'll Do
+Use your industry expertise to create expert-level engineering problems and scenarios grounded in real design, test, and field work
+Review and evaluate AI-generated responses for technical accuracy, practical feasibility, and alignment with how the work is actually done
+Provide structured written feedback to help improve AI model performance
+Complete tasks at your own pace with no set schedule or minimum hour requirement
+Qualifications
+Ideal candidates meet all three of the following:
+Industry experience
+ — 2+ years of hands-on EE work in industry
+Degree
+ — MS or PhD in Electrical, Electronics, or Computer Engineering. A BS in EE also qualifies when paired with strong industry experience
+Sub-domain depth
+ — demonstrated expertise in one of the following areas:
+Power systems, microgrids, or high-voltage engineering
+Semiconductors, chip design, or EDA
+Embedded systems, DSP, or RF
+Additional qualifications (not required, but strengthen your application)
+Proficiency with industry tools such as MATLAB/Simulink, Python, SPICE, PSCAD, ETAP, PSS®E, Cadence, Synopsys, Altium, KiCad, Verilog/SystemVerilog, or comparable EDA and simulation environments
+Experience at a recognized EE/hardware employer (e.g. Qualcomm, TI, Intel, NVIDIA, GE, Siemens)
+Required for all applicants
+Have Canadian work authorization
+Strong written communication, attention to detail, and the ability to work independently in a remote, asynchronous environment
+The application process
+Sign up and create an account
+Sign up and create an account
+Verify your identity
+Verify your identity
+Join and onboard into relevant projects
+Join and onboard into relevant projects
+Start working and earning
+Build with others just like you
+Start working and earning
+Sign up now
+The career network
+for the AI economy
+Students
+Who's hiring
+Career tips
+Handshake AI
+Fellowship Program
+Opportunities
+Legal
+Help center
+Employers
+Pricing
+Request a demo
+Career centers
+Marketing toolkit
+Security
+Request demo
+Company
+About
+Join us
+Press
+Blog
+Support
+Careers Help center
+Contact
+Legal hub
+Your Privacy Choices
+©2026 Handshake. All rights reserved
+Privacy policy
+Accessibility
+Terms of service
+The career network
+for the AI economy
+Students
+Handshake AI
+Employers
+Career centers
+Company
+Support
+©2026 Handshake. All rights reserved
+Privacy policy
+Accessibility
+Terms of service
+The career network
+for the AI economy
+Students
+Who's hiring
+Career tips
+Handshake AI
+Fellowship Program
+Opportunities
+Legal
+Help center
+Employers
+Pricing
+Request a demo
+Career centers
+Marketing toolkit
+Security
+Request demo
+Company
+About
+Join us
+Press
+Blog
+Support
+Careers Help center
+Contact
+Legal hub
+Your Privacy Choices
+©2026 Handshake. All rights reserved
+Privacy policy
+Accessibility
+Terms of service
+The career network
+for the AI economy
+Students
+Handshake AI
+Employers
+Career centers
+Company
+Support
+©2026 Handshake. All rights reserved
+Privacy policy
+Accessibility
+Terms of service
