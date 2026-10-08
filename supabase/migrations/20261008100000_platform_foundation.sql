@@ -229,6 +229,35 @@ begin
 end;
 $$;
 
+-- PII classification comments (00 §14): tags every column of a table with p_default unless p_overrides
+-- names a tag for it, and tags the table itself `pii:tagged` so the catalogue test checks it.
+create or replace function platform.tag_columns(p_table regclass, p_default text, p_overrides jsonb default '{}'::jsonb)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+declare
+  r record;
+  v_tag text;
+  v_allowed constant text[] := array['pii:direct','pii:sensitive','pii:indirect','tenant:confidential','internal','public'];
+begin
+  for r in
+    select a.attname from pg_catalog.pg_attribute a
+     where a.attrelid = p_table and a.attnum > 0 and not a.attisdropped
+  loop
+    v_tag := coalesce(p_overrides ->> r.attname, p_default);
+    if not (v_tag = any (v_allowed)) then
+      raise exception 'PLATFORM.UNKNOWN_CLASSIFICATION: % on %.%', v_tag, p_table, r.attname;
+    end if;
+    execute format('comment on column %s.%I is %L', p_table, r.attname, v_tag);
+  end loop;
+  execute format('comment on table %s is %L', p_table,
+                 coalesce(pg_catalog.obj_description(p_table, 'pg_class') || ' ', '') || 'pii:tagged');
+end;
+$$;
+revoke all on function platform.tag_columns(regclass, text, jsonb) from public;
+grant execute on function platform.tag_columns(regclass, text, jsonb) to migrator;
+
 revoke all on function platform.grant_helper_execute(regprocedure) from public;
 revoke all on function platform.apply_schema_ownership(name) from public;
 grant execute on function platform.grant_helper_execute(regprocedure), platform.apply_schema_ownership(name) to migrator;
@@ -444,7 +473,8 @@ as $$
 $$;
 comment on function app.claims() is 'Request JWT claims set by db.withActor (00 §5.2); empty object when none.';
 
-create or replace function app.uid()
+-- Raw user id of the request JWT (auth.uid(): `sub`, or `user_id`), before any session check.
+create or replace function app.jwt_user_id()
 returns uuid
 language plpgsql
 stable
@@ -462,7 +492,7 @@ begin
   return v_text::uuid;
 end;
 $$;
-comment on function app.uid() is 'auth.uid(): the user id of the request (00 §5.3).';
+comment on function app.jwt_user_id() is 'auth.uid() of the request JWT without the session check; use app.uid() in policies.';
 
 create or replace function app.aal()
 returns text
@@ -534,7 +564,7 @@ declare
 begin
   if v_kind in ('practitioner', 'lab_member', 'staff') then
     v_session := app.session_id();
-    v_uid := app.uid();
+    v_uid := app.jwt_user_id();
     if v_session is null or v_uid is null then
       return 'anonymous';
     end if;
@@ -558,6 +588,24 @@ begin
 end;
 $$;
 comment on function app.actor_kind() is 'Actor kind claim, or anonymous when the session is revoked or expired (35 R-075).';
+
+-- app.uid() (00 §5.3): auth.uid() of the request, and null when app.actor_kind() is anonymous, so a revoked or
+-- expired session reads nothing through any owner policy (I-10-06, iam.revoked_session_reads_nothing).
+create or replace function app.uid()
+returns uuid
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if app.actor_kind() = 'anonymous' then
+    return null;
+  end if;
+  return app.jwt_user_id();
+end;
+$$;
+comment on function app.uid() is 'auth.uid() of the request; null when the session is revoked or expired (00 §5.3, 35 R-075).';
 
 -- Tenant in scope for a lab session (10 §4.3 step 5): `session_contexts.lab_org_id`.
 create or replace function app.session_lab_org_id()
