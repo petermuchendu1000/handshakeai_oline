@@ -99,5 +99,7 @@
   "component.home.forkLabel": "Choose your view",
   "component.status.planned": "Planned",
   "component.status.notStarted": "Not started",
-  "component.status.draft": "Draft"
+  "component.status.draft": "Draft",
+  "component.metric.notPublished": "Not yet published",
+  "component.metric.listLabel": "Metrics"
 }

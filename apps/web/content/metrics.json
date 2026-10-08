@@ -1,0 +1,81 @@
+{
+  "_source": "Metric names from blueprint M §0.6 and docs/architecture/20_open_ledger.md §2.3 (draft version-1 definitions). No values: none are published. The state shown for every metric is 'Not yet published'.",
+  "metrics": {
+    "LG-ACTIVE": {
+      "name": "Practitioners paid in the last 30 days",
+      "definition": "Our one network count: distinct practitioners with at least one pay line paid in the 30 days to the as-of date. Sign-ups and admitted panel members who were not paid do not count."
+    },
+    "LG-OFFERED": {
+      "name": "Share of available panel members offered work",
+      "definition": "Of the practitioners admitted to a panel who had not paused looking for work, the share who were offered work or reserved a brief in the week."
+    },
+    "LG-HRS-MED": {
+      "name": "Median paid hours per active practitioner per week",
+      "definition": "The middle value of paid hours across practitioner-weeks with any paid time."
+    },
+    "LG-PAY-MED": {
+      "name": "Median realised hourly pay, including all required time",
+      "definition": "What practitioners actually earned per hour, with qualification, training, calibration and review time counted in the hours. Not a posted rate."
+    },
+    "LG-PAY-RANGE": {
+      "name": "Range of realised hourly pay",
+      "definition": "The middle half of realised hourly pay by field, measured the same way as the median."
+    },
+    "LG-TTFE": {
+      "name": "Median days from application to first paid engagement",
+      "definition": "Days from starting an application to the first paid line on an engagement, for practitioners first paid in the period."
+    },
+    "LG-WAIT": {
+      "name": "Expected wait to first brief, per panel",
+      "definition": "A forecast, not a measurement: the wait we expect for a newly admitted practitioner in that panel, labelled as a forecast wherever it appears."
+    },
+    "LG-ONTIME": {
+      "name": "Share of pay runs paid on the published date",
+      "definition": "Pay runs where every payment was sent by the scheduled pay date. Delays at the payment provider count against us."
+    },
+    "LG-LATE-COMP": {
+      "name": "Late-payment compensation paid",
+      "definition": "The number and total of late-payment compensation lines paid in the period."
+    },
+    "LG-QUAL-PAID": {
+      "name": "Share of required qualification, training and calibration time paid",
+      "definition": "Paid time on required qualification, training and calibration, divided by the time logged on them."
+    },
+    "LG-EST-ACT": {
+      "name": "Actual time compared with our estimate on required steps",
+      "definition": "The middle value of logged time divided by our estimate, across completed required steps."
+    },
+    "LG-NOTICE": {
+      "name": "Notice-period compliance",
+      "definition": "Of the engagements that ended in the period, the share that ended with the full notice period or with wind-down pay for it."
+    },
+    "LG-REMOVALS": {
+      "name": "Account restrictions",
+      "definition": "Restrictions placed on accounts in the period, as a count and as a rate per thousand active practitioners."
+    },
+    "LG-APPEALS": {
+      "name": "Reviews requested, decided on time, and reversed",
+      "definition": "How many reviews of account decisions practitioners asked for, the share decided within the published time, and the share that changed the outcome."
+    },
+    "LG-RATE-CHG": {
+      "name": "Mid-engagement rate reductions",
+      "definition": "Locked rates that went down during an engagement."
+    },
+    "LG-IAA": {
+      "name": "Project-level agreement between practitioners",
+      "definition": "An agreement coefficient per project, shown beside the agreement qualified experts reach on the same material, with the method version named."
+    },
+    "LG-GOLD": {
+      "name": "Reference-verdict accuracy by project",
+      "definition": "The middle value, across projects with a published reference set, of how often verdicts matched the reference verdicts."
+    },
+    "LG-REF-REV": {
+      "name": "Referee review challenge and reversal rates",
+      "definition": "The share of Referee reviews that practitioners challenged, and the share of challenges that changed the review."
+    },
+    "LG-CRED-VER": {
+      "name": "Credentials verified against a primary record",
+      "definition": "The share of credentials shown on profiles that were checked with the issuing registry or institution."
+    }
+  }
+}

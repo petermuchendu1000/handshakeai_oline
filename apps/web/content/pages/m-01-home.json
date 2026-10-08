@@ -1,0 +1,236 @@
+{
+  "pageId": "M-01",
+  "meta": {
+    "title": "Expert judgment for AI, on professional terms",
+    "description": "Pantheons AI is building an expert network for AI evaluation work: verified for the labs that depend on it, on professional terms for the practitioners who supply it, with the numbers published."
+  },
+  "hero": {
+    "eyebrow": "Expert judgment for AI, on professional terms",
+    "title": "Judgment, held to a standard.",
+    "lede": [
+      {
+        "gate": ["C1", "C2", "C4", "C5", "C6", "C16"],
+        "key": "M-01.hero.lede",
+        "live": "Verified for the labs that depend on it. Paid and protected for the practitioners who supply it. Measured in numbers anyone can check.",
+        "prelive": "We are building an expert network that is verified for the labs that depend on it, pays and protects the practitioners who supply it, and publishes the numbers that show whether it does. Nothing is running yet. Every promise on this site is marked as planned until it is in force."
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "practitioner-terms",
+      "eyebrow": "For practitioners",
+      "title": "What you will be able to count on",
+      "lede": "Four terms we are writing into every engagement. None is in force yet.",
+      "layout": "cards",
+      "cards": [
+        {
+          "eyebrow": "Notice",
+          "title": "Notice before an engagement ends",
+          "status": "Planned",
+          "body": [
+            {
+              "gate": ["C2"],
+              "key": "M-01.terms.notice",
+              "live": "No engagement ends without notice, or wind-down pay for the expected hours of the notice period.",
+              "prelive": "Planned: no engagement will end without notice, or wind-down pay for the expected hours of the notice period. The notice period will be stated on every brief before you apply."
+            }
+          ]
+        },
+        {
+          "eyebrow": "Reasons",
+          "title": "Reasons in writing",
+          "status": "Planned",
+          "body": [
+            {
+              "gate": ["C4"],
+              "key": "M-01.terms.reasons",
+              "live": "Any restriction comes in writing, with the specific reason and the evidence behind it.",
+              "prelive": "Planned: any restriction on your account will come in writing, with the specific reason and the evidence behind it."
+            }
+          ]
+        },
+        {
+          "eyebrow": "Review",
+          "title": "A person who was not involved reviews it",
+          "status": "Planned",
+          "body": [
+            {
+              "gate": ["C4", "C10"],
+              "key": "M-01.terms.review",
+              "live": "You can ask for a review, and a qualified person who was not involved decides it within a published time.",
+              "prelive": "Planned: you will be able to ask for a review, decided by a qualified person who was not involved, within a time we will publish."
+            }
+          ]
+        },
+        {
+          "eyebrow": "Paid in full",
+          "title": "Accepted work stays paid",
+          "status": "Planned",
+          "body": [
+            {
+              "gate": ["C5"],
+              "key": "M-01.terms.paid",
+              "live": "Accepted work is never clawed back, and no account is closed while pay is owed. The one exception is proven fraud, decided by a person.",
+              "prelive": "Planned: accepted work will not be clawed back, and no account will be closed while pay is owed. The one exception will be proven fraud, decided by a person."
+            }
+          ]
+        }
+      ],
+      "links": [{ "href": "/good-standing", "label": "How Good Standing will work" }]
+    },
+    {
+      "id": "lab-gates",
+      "eyebrow": "For AI labs",
+      "title": "The questions your diligence team will ask first",
+      "lede": "Who owns us, how your data is handled, and how verdicts are measured. Here is what we will be able to show, and what is not true yet.",
+      "layout": "cards",
+      "tone": "lab",
+      "cards": [
+        {
+          "title": "Independent by ownership",
+          "status": "Planned",
+          "body": [
+            {
+              "gate": ["C16"],
+              "key": "M-01.labs.independent",
+              "live": "No AI lab or hyperscaler holds equity or control, and no client has exclusive rights to the network.",
+              "prelive": "Ownership and governance facts will be published here once they are documented and checked. Until then we state none."
+            }
+          ],
+          "link": { "href": "/labs/independence", "label": "Independence and ownership" }
+        },
+        {
+          "title": "Every score with its agreement rate",
+          "status": "Planned",
+          "body": [
+            {
+              "gate": ["C16"],
+              "key": "M-01.labs.agreement",
+              "live": "Every project reports agreement between practitioners and reference-verdict accuracy, with the method named.",
+              "prelive": "We plan to report agreement between practitioners and reference-verdict accuracy for every project, with the method named. No project has run yet."
+            }
+          ],
+          "link": { "href": "/labs/quality", "label": "The Referee Standard" }
+        },
+        {
+          "title": "Credentials checked against the record",
+          "status": "Planned",
+          "body": [
+            {
+              "gate": ["C16"],
+              "key": "M-01.labs.credentials",
+              "live": "Credentials are checked with the issuing registry or institution, not taken from a CV.",
+              "prelive": "We plan to check credentials with the issuing registry or institution, not take them from a CV. The method will be published per field."
+            }
+          ],
+          "link": { "href": "/labs/network", "label": "The practitioner network" }
+        }
+      ]
+    },
+    {
+      "id": "why-now",
+      "eyebrow": "Why this work, why now",
+      "title": "Answers are abundant. Trustworthy verdicts are scarce.",
+      "layout": "split",
+      "blocks": [
+        { "p": "Models can now generate answers faster than anyone can check them. What stays scarce is a verdict from someone qualified to give it, made carefully enough to trust." },
+        { "p": "That checking is skilled professional work. We think it should be paid and treated that way, because rushed, anonymous checking produces verdicts that do not hold up." },
+        { "p": "The research below is about the field, not about us. We have no results of our own yet." }
+      ],
+      "cards": [
+        {
+          "eyebrow": "Ouyang et al., 2022",
+          "title": "Human feedback can matter more than model size",
+          "body": ["Training on human preference let a much smaller model be preferred over a far larger one."]
+        },
+        {
+          "eyebrow": "Kim et al., 2025",
+          "title": "Stronger models share their mistakes",
+          "body": ["Larger, more accurate models make more correlated errors, even across providers, so models checking models can miss the same things."]
+        },
+        {
+          "eyebrow": "Wen et al., 2025",
+          "title": "Hurried checking gets gamed",
+          "body": ["Training against evaluators under time pressure taught models to convince them of wrong answers."]
+        }
+      ]
+    },
+    {
+      "id": "when-work-ends",
+      "eyebrow": "Our commitments",
+      "title": "Judge us by how we treat people when the work ends.",
+      "lede": "Each of these pages says what is planned and marks what is not in force yet.",
+      "layout": "cards",
+      "cards": [
+        {
+          "title": "Good Standing",
+          "status": "Planned · no launch date yet",
+          "body": ["Notice, reasons, review and full pay, as engagement terms."],
+          "link": { "href": "/good-standing", "label": "Read the planned terms" }
+        },
+        {
+          "title": "Pay sheet",
+          "status": "Planned · no launch date yet",
+          "body": ["How rates will be set, when pay will arrive, and what counts as paid time."],
+          "link": { "href": "/pay", "label": "Read the pay method" }
+        },
+        {
+          "title": "Work log policy",
+          "status": "Planned · no launch date yet",
+          "body": ["What the Work log will record, and what it will never record."],
+          "link": { "href": "/work-log-policy", "label": "Read the policy" }
+        },
+        {
+          "title": "The full agreement",
+          "status": "Draft · pending legal review",
+          "body": ["The practitioner agreement, in draft, before anyone applies."],
+          "link": { "href": "/agreement", "label": "Read the draft" }
+        }
+      ]
+    },
+    {
+      "id": "open-ledger",
+      "eyebrow": "The Open Ledger",
+      "title": {
+        "gate": ["C6"],
+        "key": "M-01.ledger.title",
+        "live": "We publish the numbers this industry doesn't.",
+        "prelive": "The numbers we will publish, before anyone has to ask"
+      },
+      "lede": {
+        "gate": ["C6"],
+        "key": "M-01.ledger.lede",
+        "live": "Every quarter: who got work, for how long, for how much, and how disputes ended. Each figure carries its definition, its date and its sample size.",
+        "prelive": "No Open Ledger has been published yet. When the first edition is, it will report these figures every quarter, each with its definition, its date and its sample size. The first publication date is not set."
+      },
+      "tone": "lab"
+    }
+  ],
+  "closing": {
+    "title": "Start from the side you are on",
+    "primary": { "href": "/briefs", "label": "For practitioners: Join a panel" },
+    "secondary": { "href": "/labs/scope", "label": "For AI labs: Scope a project" }
+  },
+  "strings": {
+    "fork.label": "Choose your view",
+    "fork.practitioners.label": "I'm a practitioner",
+    "fork.practitioners.sub": "Find briefs in my field",
+    "fork.labs.label": "I work at an AI lab",
+    "fork.labs.sub": "Scope a project",
+    "fork.status.practitioners": "Showing the practitioner view",
+    "fork.status.labs": "Showing the AI lab view",
+    "proof.title": "What we will publish",
+    "proof.intro.live": "The headline figures, with their definitions and dates.",
+    "proof.intro.prelive": "None of these figures exists yet. When the first Open Ledger is published, these come first, defined as written here.",
+    "proof.foot": "First publication date: not set yet. Hold us to it.",
+    "proof.labs.ownership.live": "No AI lab or hyperscaler holds equity.",
+    "proof.labs.ownership.prelive": "Ownership facts will be published once documented. We state none until then.",
+    "open.title": "Open now",
+    "open.empty.title": "No open briefs yet",
+    "open.empty.next": "Panels open only when there is work to fill them. The first briefs do not have a date yet.",
+    "open.empty.action": "See fields and get notified",
+    "open.eligibility": "Check where we can engage practitioners",
+    "lab.note": "Diligence questions we expect you to ask, and where the answers will be."
+  }
+}
