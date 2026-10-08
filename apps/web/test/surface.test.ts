@@ -80,7 +80,7 @@ describe('shell paths', () => {
   });
 
   it('never rewrites API, Next internals, robots or the chooser', () => {
-    for (const p of ['/api/health', '/api', '/_next/data/x', '/robots.txt', '/__surface']) {
+    for (const p of ['/api/health', '/api', '/_next/data/x', '/robots.txt', '/__surface', '/favicon.svg', '/favicon.ico', '/apple-touch-icon.png']) {
       expect(isPassThroughPath(p)).toBe(true);
     }
     for (const p of ['/', '/home', '/apis', '/w/1']) expect(isPassThroughPath(p)).toBe(false);

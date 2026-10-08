@@ -103,13 +103,16 @@ export function resolveHost(
   return { kind: 'surface', surface: 'marketing', via: 'default' };
 }
 
-/** Paths that are never rewritten into a shell: shared API, Next internals, robots, chooser. */
+/** Files in `public/` shared by every host (Workers static assets serve them before the Worker). */
+export const PUBLIC_FILES: readonly string[] = ['/favicon.ico', '/favicon.svg', '/apple-touch-icon.png'];
+
+/** Paths that are never rewritten into a shell: shared API, Next internals, public files, robots, chooser. */
 export function isPassThroughPath(pathname: string): boolean {
   return (
     pathname === '/api' ||
     pathname.startsWith('/api/') ||
     pathname.startsWith('/_next/') ||
-    pathname === '/favicon.ico' ||
+    PUBLIC_FILES.includes(pathname) ||
     pathname === '/robots.txt' ||
     pathname === SURFACE_CHOOSER_PATH
   );

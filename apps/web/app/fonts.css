@@ -1,0 +1,13 @@
+/*
+ * Point the @pantheons/ui font tokens at the next/font faces (src/fonts.ts), keeping the
+ * @fontsource families and system fonts behind them. `html:root` outranks the tokens' `:root`
+ * whatever order the stylesheets load in.
+ */
+html:root {
+  --pa-font-serif: var(--pa-nf-serif), 'Source Serif 4 Variable', 'Source Serif 4', Georgia,
+    'Times New Roman', serif;
+  --pa-font-sans: var(--pa-nf-sans), 'Public Sans Variable', 'Public Sans', system-ui,
+    -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --pa-font-mono: var(--pa-nf-mono), 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace,
+    SFMono-Regular, Menlo, Consolas, monospace;
+}

@@ -15,11 +15,14 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "5.3.0",
+    "@fontsource-variable/public-sans": "5.3.0",
+    "@fontsource-variable/source-serif-4": "5.3.0",
+    "@pantheons/ui": "workspace:*",
     "next": "16.3.8",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "zod": "4.6.5",
-    "@pantheons/ui": "workspace:*"
+    "zod": "4.6.5"
   },
   "devDependencies": {
     "@opennextjs/cloudflare": "1.20.9",

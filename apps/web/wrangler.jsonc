@@ -1,6 +1,6 @@
 // Web Worker (ADR-0001). One OpenNext bundle, promoted unchanged between environments (DV5).
-// Top level = production (`pantheons-web`; custom domains are added at launch, when the apex
-// moves to this Worker). `--env staging` = `pantheons-web-staging`. `--env local` = workerd
+// Top level = production (`pantheons-web`, custom domains below; not deployed yet).
+// `--env staging` = `pantheons-web-staging`. `--env local` = workerd
 // preview only, never deployed. Bindings are not inherited by environments, so each repeats them.
 // RELEASE_SHA is set at deploy time with `--var RELEASE_SHA:<sha>`.
 {
@@ -17,6 +17,17 @@
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "pantheons-web" }],
   "r2_buckets": [
     { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "pantheons-web-opennext-cache" }
+  ],
+  // Production hosts (01 §1.2); `www.` only redirects to the apex (middleware). NOT DEPLOYED.
+  // Before the first production deploy: the apex A/AAAA records (66.241.125.64, 2a09:8280:1::1a8:f8ce:0)
+  // and the `www` CNAME exist today and Wrangler will not attach a custom domain over them; removing
+  // them is the founder's call. The R2 bucket `pantheons-web-opennext-cache` does not exist yet.
+  "routes": [
+    { "pattern": "pantheonsai.com", "custom_domain": true },
+    { "pattern": "www.pantheonsai.com", "custom_domain": true },
+    { "pattern": "app.pantheonsai.com", "custom_domain": true },
+    { "pattern": "labs.pantheonsai.com", "custom_domain": true },
+    { "pattern": "ops.pantheonsai.com", "custom_domain": true }
   ],
   "env": {
     "staging": {
@@ -42,6 +53,7 @@
     "local": {
       "name": "pantheons-web-local",
       "workers_dev": false,
+      "routes": [],
       "vars": { "ENVIRONMENT": "local", "RELEASE_SHA": "dev" },
       "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "pantheons-web-local" }],
       "r2_buckets": [

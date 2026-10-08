@@ -34,6 +34,8 @@ const nextConfig: NextConfig = {
     '@pantheons/platform',
   ],
   poweredByHeader: false,
+  // `next dev` would otherwise write AGENTS.md / CLAUDE.md into the app (Next 16 agent rules).
+  agentRules: false,
   reactStrictMode: true,
 };
 
