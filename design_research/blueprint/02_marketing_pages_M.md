@@ -1,0 +1,682 @@
+# [Company] Product Design Blueprint, Part 2: Public marketing site page specs (M-01 to M-44)
+
+*Senior Product Design · 8 October 2026 · Internal working document · Builds on `01_recommendation_and_architecture.md` (page IDs, routes and priorities unchanged)*
+
+**Scope.** All 39 public marketing pages: practitioner side M-01 to M-24 (24 pages) and lab side M-30 to M-44 (15 pages). Templates (M-03, M-05, M-15, M-40, M-42) are specified once, with their variable slots.
+
+**Inputs used.** Part 1 (verdict, sitemap, design direction §3); teardowns `mercor_core_1.md`, `mercor_core_2.md`, `mercor_content.md`, `mercor_work.md`, `handshake_ai.md`, `handshake_other.md`, `alignerr.md`, `labelbox.md`, `outlier.md`; `app_screens/*/_manifest.md` (used for the "show the real screen" devices); `design_tokens/computed_styles.json` (summarised in Part 1 §3.2); public screenshots under `screenshots/<company>/` (key slices viewed: Mercor `/experts`, Labelbox Terra, Alignerr Process, among others); `competitor_research/Positioning and messaging playbook.md` [PB]; `analysis/voice_experts.md` [VE]; `analysis/voice_labs.md` [VL].
+
+**Citation convention.** Same as Part 1. `mercor_core_1.md §10` = teardown file and section. `screenshots/mercor/www_mercor_com_experts__desktop.jpg` = public capture. `app_screens/mercor/31_…` = logged-in image. C# = Commitment Register item [PB §3.4]. E#/L#/M#/P#/S# = owned line numbers [PB §7.2].
+
+**Ground rules repeated (they bind every block below).**
+1. We adopt **patterns and layouts only**. No competitor copy, programme names, illustration styles, logos or trade dress. Placeholder copy below is *direction*, written in our lexicon; final copy is owned by Brand and linted against [PB §5.2].
+2. **Banned in all strings** (marketing and UI): contributor, tasker, labeler, annotator, fellow/fellowship, elite, top X%, "up to $X", gig, side hustle, extra cash, offboard, deactivate, "final decision", "no appeal", "transparent" (adjective), "millions of experts", data factory/foundry, "shape the future of AI" as a lead, "no experience needed". In practitioner copy also avoid: hiring, promotion, performance review, dismissal, severance, our team / our people / work for us (counsel flag, [PB §10.2]).
+3. **Commitment gating.** Every line that states a commitment carries a `gated: C#` annotation. Until the Commitment Register (A-27) marks that commitment live, the CMS serves the **pre-live variant** written for each block below (usually "what we will publish / how it will work, and when"). Designers wireframe both variants.
+4. **Every number is a Ledger figure** (Part 1 §3.3): value, unit, definition popover, as-of date, n where relevant, link to M-21. No number is typed into page copy.
+
+---
+
+## 0. Shared conventions for all M-pages
+
+### 0.1 Global chrome
+
+**Header (all M-pages except M-43's focus mode).**
+- 64px bar on `paper` (light mood) or `paper`-dark (lab mood). Sticky after 120px scroll, with a solid background (no translucent header that overlaps content, the failure in `alignerr.md §5`, `§10` AR/ES/IT/ZH captures).
+- Left: [Company] wordmark (placeholder) → `/`.
+- Centre, desktop: **audience fork as a two-segment control** "Practitioners | AI labs" (the selected segment persists per session, `localStorage` with a try/catch fallback). The segment swaps the nav items beside it:
+  - Practitioners: Open briefs · How it works · Good Standing · Pay · Ledger · Help
+  - AI labs: Services ▾ (Evaluations, Expert data, Environments) · Quality · Trust · Network · Research · Cases
+- Right: "Sign in" (text link to S-01) + **one** solid `action` button whose label is fixed per audience: Practitioners → **"Join a panel"** (→ M-04 with the panel-picker open, or M-19 when the visitor's field has no open briefs); AI labs → **"Scope a project"** (→ M-43). On a brief listing (M-05) the header button becomes **"Apply"**. No page invents another verb (fixes CTA drift: `mercor_core_1.md §12.4` #3; `handshake_ai.md §12.4` #8; `labelbox.md` worst 8).
+- Mobile: wordmark + audience switch (compact two-letter-free segmented control, full labels, 13px/500) + hamburger. The menu sheet lists the current audience's items, then "Switch to AI labs" / "Switch to practitioners", then Sign in.
+
+**Footer (all M-pages).**
+- Four columns: Practitioners (Open briefs, Fields, How it works, Good Standing, Pay sheet, Work log policy, Agreement, Can I work from…?, Help) · AI labs (Services, Referee Standard, Trust centre, Network, Cases, Research, Scope a project) · The Ledger (Latest report, Metric definitions, Method, Download CSV) · Company (About and independence, Press, Careers, Status, Legal hub).
+- A **Ledger strip** above the columns: three Ledger figures (LG-ACTIVE, LG-PAY-MED, LG-ONTIME) with as-of date and "See the full Ledger" (pre-live: "First Open Ledger publishes [quarter]. What it will contain →" to M-20 interim).
+- Legal row: Terms · Privacy · Practitioner agreement · Cookies (preferences) · Accessibility · Subprocessors · © · registered entity name (one name everywhere; contrast `outlier.md §5` entity drift).
+- Mobile: columns become accordions (pattern from `handshake_ai.md §1` mobile footer), Ledger strip stays open.
+- No oversized wordmark, no social-icon wall. Social links are a single text row.
+
+**Cookie consent.** Compact bottom bar, max 72px desktop / 30% of viewport mobile, equal-weight "Accept" and "Reject", "Choose" link. It **never covers the hero CTA** (the hero CTA sits above the 70% line on 390×844) and never renders as a full sheet on first view (failure in `mercor_core_1.md §12.4` #4, `outlier.md` caveats).
+
+### 0.2 Shared components used on M-pages (defined once)
+
+| Component | Anatomy | States | Used on |
+|---|---|---|---|
+| **Ledger figure** | Value (Source Serif 4 at display sizes, JetBrains Mono in tables) + unit + label + ⓘ definition popover + "as of DD Mon YYYY" + n (when a rate) + link to M-21 | loading (skeleton bar the width of the value, label visible); live; **pre-live** ("Publishing [quarter]" with the definition still shown); stale (> 120 days: amber `notice` tag "Older than one quarter"); error ("Figure unavailable. See the last published Ledger") | Everywhere |
+| **Terms chip row** | Chips: Notice N days · Rate Lock · Paid qualification · Work log: output only · Client: [sector] · (optional) Protected Assignment | Each chip has a tooltip with the definition and a link to its policy page. If a term is absent for an engagement the chip renders in `notice` style ("Notice: 7 days (shorter than standard)") rather than disappearing | M-02, M-03, M-04, M-05, M-06 |
+| **Brief card** | Title (2 lines max, no truncation of specialist terms) · rate + unit (line 2) · Terms chip row (max 3 chips + "+2") · field tag · hours/week · length · eligibility (countries, visa) · posted date + status ("Open · 12 places" / "Closing 14 Oct") | default, hover, visited, "already qualified" (signed-in only), closed (greyed, kept 30 days for SEO with "Closed" pill and "Similar open briefs"), skeleton | M-01, M-02, M-03, M-04, M-15, M-22 |
+| **Standing timeline** | Horizontal 4-stop track: Notice → Reasons → Review → Paid in full, each stop with icon glyph, one-line rule, SLA value (Ledger-fed where it is a measured figure) | static; interactive (each stop expands below); vertical on mobile | M-01, M-02, M-07, M-16 |
+| **Step rail (marketing version)** | Numbered steps; each row shows step name · what you do · est. time · **paid / unpaid** · third party involved (named) · real-screen thumbnail | collapsed / expanded; conditional step shown as "Only if the brief requires it" inside the numbering, never outside it | M-02, M-05, M-06 |
+| **Real-screen frame** | A rendered (coded) mock of the actual product page at reduced scale, with a caption naming the screen and its ID ("Your application status page, E-05") | Static SSR image fallback with alt text describing the screen; coded version enhances; no autoplay | M-02, M-06, M-07, M-09, M-10 |
+| **Evidence card** (marketing variant) | Reason · evidence excerpt · standard clause · decided by (role, level) · "Ask for a review" | illustrative only on marketing; labelled "Example" | M-07, M-08, M-33 |
+| **Section header** | Small-caps eyebrow (13px, +4% tracking, `ink-700`) → H2 (Source Serif 4, 38/30) → one-line lede (18px) | — | All |
+| **Closing CTA band** | H2 restating the page promise + the audience's single CTA + one secondary text link | — | Every page (fixes hero-only CTAs, `mercor_core_2.md` worst 8) |
+| **FAQ block** | Grouped accordion; one icon style (chevron down, rotates); first item open; deep-link anchor per question; "Still unsure? Ask a person" link with stated human SLA | collapsed, expanded, deep-linked (auto-open + scroll), search empty state | Most pages |
+| **Honest empty state** | "No open briefs in [field] this week. Expected next: week of DD Mon." + LG-WAIT figure + "Get notified" | — | M-03, M-04 |
+
+### 0.3 Layout and type defaults
+- 12-column grid, max content 1200, gutters 24 desktop / 16 mobile; section gaps 96 desktop / 64 mobile (Part 1 §3.3).
+- Light "paper" mood for M-01 to M-19, M-22, M-24. Dark "lab" mood for M-20, M-21, M-41, M-42 and as the default for the lab-side pages M-30 to M-44 except forms (M-43, M-44 use paper for form legibility). M-23 Press uses paper.
+- H1 Source Serif 4 600 at 60/48 (desktop) and 38/32 (mobile). Body Public Sans 18 on marketing, 16 minimum anywhere. Meta never below 12/500 `ink-700`.
+- Buttons rectangular (6px radius), one solid `action` button per viewport. Secondary = outline. Tertiary = text link with arrow.
+- Imagery: documentary practitioner portraits (consented, named) with the navy/paper duotone; coded product frames; no 3D, glass, isometric, aura gradients, doodles (Part 1 §3.4).
+
+### 0.4 States every page must specify (baseline, not repeated per page)
+- **No-JS / slow-JS:** all copy, figures (last cached value + as-of), lists and steps are server-rendered. Motion and interactive enhancements only. Tested with JS off and a 3G profile (P7).
+- **Ledger service down:** figures render the last published snapshot from the static build with its as-of date; if none exists, the pre-live state. Never an empty box, never a spinner that never resolves.
+- **Commitment not yet live:** pre-live copy variant (§0 rule 3).
+- **Locale:** v1 ships English only. If a locale ships later, the decision path (hero, briefs, pay, steps, FAQ) is translated first, glossary-locked brand terms (never translate Practitioner, Referee, Good Standing, Open Ledger as free words), and a visible locale switcher in the footer (lessons from `alignerr.md §10`).
+- **404 inside a template** (retired field, closed brief, retired case): 301 to a stub that explains the change and links to the successor (contrast silent aliasing, `mercor_content.md §2`).
+
+### 0.5 Instrumentation baseline (all pages)
+- Page view with `audience` (practitioner / lab / unknown), `entry_source` (search, referral code, email, direct, social), `segment_switch` events on the audience fork.
+- `cta_click` with `cta_id`, `position` (header / hero / mid / closing / sticky), `page_id`.
+- `ledger_figure_open` (definition popover opened) with `metric_id`; `ledger_link_click`.
+- `faq_open` with `question_id`; `faq_search` with query and result count (zero-result queries are a weekly content review input).
+- Scroll depth at 25/50/75/100 and **section-view events** keyed by section ID (so we can tell whether Good Standing blocks are actually seen).
+- Core Web Vitals per template; JS-error rate; share of sessions with reduced-motion set.
+- Privacy: analytics are first-party, consent-gated per S-17; no session replay on any page (consistent with C9's stance, and with how we ask practitioners to trust us).
+
+### 0.6 Ledger metric IDs referenced below
+(Definitions live in A-26 and render on M-21. Names here are working IDs.)
+
+| ID | Metric (C6) |
+|---|---|
+| LG-ACTIVE | Practitioners paid in the last 30 days (the one network number) |
+| LG-OFFERED | Share of active practitioners offered work in the week / quarter |
+| LG-HRS-MED | Median paid hours per active practitioner per week |
+| LG-PAY-MED | Median realised hourly pay, including all required time (by field where n ≥ 30) |
+| LG-PAY-RANGE | Interquartile range of realised hourly pay, by field |
+| LG-TTFE | Median days from application to first paid engagement |
+| LG-WAIT | Expected wait to first brief, per panel (C7 forecast, not a measured figure; labelled "forecast") |
+| LG-ONTIME | Share of pay runs paid on the published date |
+| LG-LATE-COMP | Late-payment compensation paid (count, amount) |
+| LG-QUAL-PAID | Share of required qualification / training / calibration hours paid (target 100%) |
+| LG-EST-ACT | Median actual time ÷ estimated time on required steps |
+| LG-NOTICE | Notice-period compliance (share of ended engagements with full notice or wind-down pay) |
+| LG-REMOVALS | Account restrictions and removals (count, rate) |
+| LG-APPEALS | Reviews requested, decided within SLA, and reversal rate |
+| LG-RATE-CHG | Mid-engagement rate reductions (target 0) |
+| LG-IAA | Project-level inter-rater agreement (κ), median and distribution, vs expert ceiling |
+| LG-GOLD | Gold-set accuracy, median by project |
+| LG-REF-REV | Referee review challenge rate and reversal rate (C10) |
+| LG-SECTOR | Share of engagements with client sector disclosed at start (C13) |
+| LG-CRED-VER | Share of listed credentials verified against a primary record (C16) |
+
+---
+# Part A. Practitioner side (M-01 to M-24)
+
+## M-01 Home (audience fork)
+
+| | |
+|---|---|
+| **Route** | `/` |
+| **Audience** | Everyone: practitioners, lab buyers, press, sceptics |
+| **Priority** | MVP (design order #11, after the product surfaces it shows) |
+| **Mood** | Paper (light). The lab proof module below the fork switches to the lab mood inside its own panel |
+| **Entry points** | Direct, brand search, press links, social, footer logo from any page |
+| **Exits** | Practitioners → M-02, M-04, M-07, M-20. Labs → M-30, M-43, M-32. Press → M-23, M-20 |
+| **Primary action** | Depends on the selected segment: "Join a panel" (practitioners, default) or "Scope a project" (labs) |
+
+**Goal.** In one screen, tell a visitor what [Company] is (verified expert judgment, on professional terms, measured in public), let them self-route by audience, and show one hard proof that is not a network-size boast: a Ledger figure. Success = a visitor reaches their audience hub or the Ledger within one click.
+
+**Layout (desktop, 1440, 12-col, top to bottom).**
+1. **Header** (§0.1).
+2. **Hero, text-first, cols 1–7.** No art in the hero.
+   - Eyebrow (small caps): "Expert judgment for AI, on professional terms".
+   - H1 (Source Serif 4, 60, 2 lines). Direction: the core idea [PB §1.2] compressed. Working options from the tagline set, e.g. "Judgment, held to a standard." Must not open with "Expert judgment" as the H1 head phrase (competitor signature, [PB §1.2]).
+   - Lede (18, 2–3 lines): one sentence for each side, e.g. "Verified for the labs that depend on it. Paid and protected for the practitioners who supply it. Measured in numbers anyone can check." (boilerplate [PB §2.6], gated: C1–C6, C16).
+   - **Audience segmented control** (large, 56px tall, two segments with a one-line sublabel each): "I'm a practitioner — find briefs in my field" | "I work at an AI lab — scope a project". Pattern: Labelbox hero fork (`labelbox.md §1`, best 1; `screenshots/alignerr/labelbox_com__desktop.jpg`). Selecting a segment swaps block 3 below and the header CTA, without a page load (`aria-controls` region). Default: practitioner (supply-side traffic dominates); if the visitor arrived from a lab-side URL or `?for=labs`, default to labs.
+3. **Right column (cols 9–12): the "proof card"** that sits beside the hero. Three Ledger figures stacked, separated by hairlines, each with its definition visible as a one-line caption (not only in a popover):
+   - Practitioner segment: LG-ACTIVE ("practitioners paid in the last 30 days"), LG-PAY-MED ("median realised hourly pay, all required time included"), LG-ONTIME ("pay runs on the published date").
+   - Lab segment: LG-IAA (median κ across projects vs the expert ceiling), LG-CRED-VER, and an ownership fact ("No lab or hyperscaler holds equity", gated: C16).
+   - Footer of the card: "As of DD Mon YYYY · Method →" to M-21.
+   - **Pre-live state:** the card becomes "What we will publish" with the four headline metric names and the first publication date, plus "Hold us to it." (direction from [PB §8.4] "What do people actually earn?"). This replaces a vanity stat-pill bar (contrast `mercor_core_1.md §10` stat pill-bar; `alignerr.md §1` stat pills; `handshake_ai.md §1` proof chip). We keep the *position* (proof before the fold) and change the *content* (realised, defined, dated).
+4. **Segment panel (full width, swaps with the fork).**
+   - **Practitioner panel:**
+     - Left (cols 1–5): "What you can count on" as the **Standing timeline** (Notice → Reasons → Review → Paid in full) with one line each (E4, E6, E8 direction; gated: C2, C4, C5). Link "How Good Standing works" → M-07.
+     - Right (cols 7–12): **"Open now"**: 3 live brief cards (server-rendered, freshest first within the visitor's inferred field if a field cookie exists, otherwise a mix across 3 fields) plus a ghost 4th card "See all N open briefs →" occupying a grid cell (pattern: `handshake_ai.md §1` "View all" card; `mercor_core_1.md §1` latest-roles ticker, but static, not a pager). If fewer than 3 briefs are open, show what exists plus the honest empty state for the rest.
+   - **Lab panel (lab mood inset, 12px radius):**
+     - Left: three gate statements in buyer order (Pillar 5 → 1 → 4, [PB §1.3]): "Independent by ownership" (L4, gated: C16) · "Every score comes with its agreement rate" (L3, gated: C16) · "Credentials checked against the record" (L7, gated: C16). Each links to M-31, M-33, M-37.
+     - Right: a coded **rubric-and-agreement frame**: one sample item, three Referee verdicts, the κ for that item set and the clause cited (real-screen frame of L-13 Sample inspector). Pattern: Labelbox rubric visual (`labelbox.md §18`, best 7) and Mercor master-detail sample task (`mercor_content.md §4`).
+5. **"Why this work, why now" (both audiences, short).** Two-column text band, cols 2–11: left a 3-sentence version of the narrative "Answers are abundant. Trustworthy verdicts are scarce." (L12/P1, usable now); right three citations as small reference cards (PP1, PP4, PP6 with source and year, [PB §3.3]). This is Pillar 1, deliberately placed *after* the terms block for practitioners (weighting rule, [PB §1.3]).
+6. **"Judge us by how we treat people when the work ends."** (M3, usable now as belief). A single row of four link tiles into the commitment pages: Good Standing (M-07) · Pay sheet (M-10) · Work log policy (M-11) · The full agreement (M-12). Each tile shows its commitment name, one line, and "Live" / "Launching [date]" status pulled from A-27 (so the page never claims a commitment that is not live).
+7. **Open Ledger teaser (lab mood band, full bleed).** Eyebrow "The Open Ledger" → H2 "We publish the numbers this industry doesn't." (M1, gated: C6) → a 4-up of Ledger figures (LG-OFFERED, LG-HRS-MED, LG-NOTICE, LG-APPEALS) → "Read the latest Ledger" → M-20.
+8. **Practitioner voices (only once M-14 exists, v1).** Two named story cards (portrait, name, field, one line on what the work made possible, "includes a hard week" tag where applicable) → M-14. MVP: section omitted rather than filled with placeholders (avoid the faceless-quote failure, `mercor_core_2.md §A` issue 4).
+9. **Closing CTA band** (two equal cards, pattern from `labelbox.md §1` dual closing CTA): "For practitioners: Join a panel" | "For AI labs: Scope a project".
+10. **Footer** (§0.1).
+
+**Components and states.**
+- Segmented control: default, hover, focus, selected; keyboard arrows switch segments; selection announced via live region ("Showing practitioner view").
+- Proof card: live / pre-live / stale / error per Ledger figure rules.
+- Brief cards: skeleton (3 grey cards with real title widths), loaded, fewer-than-3, zero (honest empty state with next expected date per field).
+- Commitment tiles: Live (standing-green dot + "Live since DD Mon") / Launching (notice-amber dot + date) / Not scheduled (tile hidden).
+- Edge: visitor from an embargoed country (IP hint) → no blocking; a quiet inline note under the brief cards "Check where we can engage practitioners" → M-13. We never geo-block marketing content.
+
+**Competitor patterns combined, and why.**
+- Text-only hero + audience router from Mercor (`mercor_core_1.md §1`, best 1) for instant self-routing, but implemented as Labelbox's tactile segmented fork (`labelbox.md §1`) because it also swaps the proof below; Mercor's router list cannot carry proof.
+- Live briefs in the fold from Handshake (`handshake_ai.md §1`, best 2) because concrete inventory converts better than claims; we add terms chips and freshness, which their cards lack.
+- Dual closing CTA from Labelbox (`labelbox.md §1`).
+- **Deliberately different:** no stat pills of network size, payouts-per-day or "average contracted rate" (those are the drift-prone numbers in `mercor_core_2.md` worst 1, `alignerr.md` worst 2, `outlier.md §6.4` #1). No video band (Mercor's broken player, `mercor_core_1.md §1`). No logo wall or uncaptioned university wall (`alignerr.md §1`). No press tiles on the home page in MVP (we have no earned press yet; empty proof is worse than none).
+
+**Differentiators surfaced (as commitments).** Good Standing timeline (C2, C4, C5); realised pay median (C6); one defined network number (C6); independence statement (C16); commitment status tiles (the Commitment Register made public).
+
+**Mobile (390).**
+- Hero H1 at 38/32 over 3 lines max; lede 16/24; segmented control full width, stacked as two 64px rows (not side by side) so each label stays legible.
+- Proof card moves directly under the segmented control and **collapses to one figure** (LG-PAY-MED for practitioners, LG-IAA for labs) with "2 more figures" disclosure (pattern: Mercor stat bar collapsing to its best stat, `mercor_core_1.md §10` mobile).
+- Brief cards become a vertical list of 3 (not a carousel), then the "See all" row.
+- Standing timeline goes vertical.
+- **Sticky bottom CTA bar** after the hero scrolls out: "Join a panel" or "Scope a project" (matches the segment). 56px, safe-area aware, hides when the closing CTA band is in view.
+
+**Accessibility.**
+- One H1. Segmented control implemented as a tablist with two tabs and one tabpanel; not a pair of links that look like tabs.
+- All figures expose their definition as visible text or `aria-describedby`, not tooltip-only.
+- Colour is never the only status signal on commitment tiles (dot + word).
+- Reduced motion: the segment swap is an instant cross-fade at 0ms.
+
+**Instrumentation.** Segment selection rate and which segment converts; proof-card definition opens per metric; brief-card CTR by position; commitment-tile clicks (which promise draws attention); Ledger teaser click-through; share of sessions that reach M-07 within the visit (a leading indicator that the due-process message lands).
+
+**Open questions.**
+1. Default segment: practitioner for all, or inferred from referrer and UTM? Proposal: infer, fall back to practitioner.
+2. Which three practitioner figures, if one is unflattering at launch (for example LG-OFFERED in a quarter of thin demand)? Proposal: the set is fixed by policy, not chosen per quarter; the page shows whatever is true (E13 "We'd rather tell you there's less work than pretend there's more", paired with LG-OFFERED per [PB §7.4]).
+3. Do we show lab-side κ on the home page before we have ≥ 3 projects? Proposal: no; pre-live state until n ≥ 3 projects.
+
+---
+
+## M-02 For practitioners (hub)
+
+| | |
+|---|---|
+| **Route** | `/practitioners` |
+| **Audience** | Practising professionals (physicians, lawyers, engineers, scientists, linguists, finance), advanced students only where a panel's bar allows |
+| **Priority** | MVP (design order #9) |
+| **Mood** | Paper |
+| **Entry points** | M-01 practitioner segment; paid and organic search ("AI training work for [profession]"); referral links (via M-18); footer; M-03 breadcrumb |
+| **Exits** | M-03 field pages, M-04 board, M-05 listing → E-01 apply; M-07, M-10, M-11, M-12 for diligence; M-19 notify |
+| **Primary action** | "Join a panel" (opens the field picker → M-03 for that field, or straight to M-04 filtered) |
+
+**Goal.** Persuade a sceptical professional that this is professional work on professional terms, in the playbook's lead order: fair endings (Good Standing) → respect for expertise (peer review) → career value (Practice Record) → status (levels) → pay mechanics → mission last [PB §1.3]. Then hand them a concrete brief in their field.
+
+**Layout (desktop, top to bottom).**
+1. **Header.**
+2. **Hero (split, cols 1–6 text / cols 8–12 live briefs).**
+   - Eyebrow: "For practitioners".
+   - H1 direction: E1 "Your judgment is the work. We treat it that way from your first assessment to your last day." shortened to two lines (gated: C1, C4). Subline E10 ("Good standing means something here…") per [PB §7.3] landing-page pairing.
+   - Primary "Join a panel" + secondary text link "See open briefs (N)" with the live count as a Ledger-style figure (pattern: Mercor CTA with live count badge, `mercor_core_1.md §10`, best 3; ours is a text count, not a badge).
+   - Microline under the CTAs: "Every required step is paid. Read the full agreement before you apply." with links (gated: C1, C19).
+   - **Right: "Open in your field" panel**: a field selector (combobox, defaults to "All fields") above 3 brief cards. Choosing a field re-queries server-side and updates the URL (`?field=medicine`) so the state is shareable and crawlable. Pattern: Handshake briefs in the hero fold (`handshake_ai.md §1`), Alignerr domain tabs over job cards (`alignerr.md §1`, best 3). Difference: a combobox for 12+ fields instead of 4 tabs, and Terms chips on every card.
+3. **"What you can count on" (Good Standing, the lead message).**
+   - Section header: eyebrow "Good Standing" → H2 direction E6 "No one leaves an engagement in silence." (gated: C4).
+   - **Standing timeline**, interactive: four stops, each expanding to a two-sentence rule, the SLA, and the Ledger figure that proves it (Notice → LG-NOTICE; Reasons and Review → LG-APPEALS; Paid in full → LG-ONTIME and "accepted work never clawed back", E8).
+   - Right rail (cols 9–12): a **real-screen frame of E-40 "Engagement ending notice"**: end date, notice days, wind-down pay amount, reason category, named contact. Caption: "This is the screen you would see. Every ending looks like this." The point (Part 1 §4 logic) is that the promise and the product look identical.
+   - Link "Read how Good Standing works" → M-07.
+4. **"Reviewed by peers who know your field" (respect).**
+   - H2 direction E11 "Reviewed by a peer, not a quota." (gated: C10).
+   - Two columns: left, three short statements (Referees are qualified in the field they review; every review shows its evidence; you can challenge any review and a second Referee reads it, E12). Right, the **marketing Evidence card** (labelled "Example"): a verdict, the Referee's verdict, the standard clause applied, "Challenge this review". Pattern: Labelbox review issue thread (`app_screens/alignerr/43_review_issue_reply_thread.png`) restyled; Mercor QA score card (`app_screens/mercor/66_qa_review_score_breakdown.jpg`) for the score layout.
+5. **"Leave with a record of your work" (career value).**
+   - H2 direction E22 (gated: C11).
+   - A **Practice Record specimen** (real-screen frame of the public record `/r/:handle`, with a fictional, clearly labelled specimen practitioner): engagement entries with NDA-safe descriptions, level, review outcomes, brass seal, verify code. Link → M-09.
+   - Three bullet facts: what it records, what NDAs allow, how a third party verifies it.
+6. **"Levels with pay at every step" (status).**
+   - Horizontal ladder: Practitioner → Senior Practitioner → Referee → Standards Author → Panel Lead. Each rung: one-line criterion and the pay step as a Ledger-fed figure or "published on the Pay sheet" link (E25, gated: C18; counsel review per [PB §7.2] E25 note). Link → M-08 (v1; until then the ladder links to the Pay sheet section on levels).
+7. **"How you get to your first paid brief" (process).**
+   - **Step rail with synced real screen**, the Mercor how-it-works device (`mercor_core_1.md §10`, best 4) using our own screens: left, 5 steps (Start an application · Profile and credentials · Paid qualification · Offer and agreement · First brief), each with est. time, **paid/unpaid**, and named third parties (ID vendor, payout rail). Right, the frame changes per step (E-05 status, E-07 credential verification, E-12 paid qualification with the Work log running, E-17 offer, W-01 workspace).
+   - Under the rail: Ledger line "Median time from application to first paid engagement: LG-TTFE" and "Required time we paid for: LG-QUAL-PAID".
+   - Link "See every step in detail" → M-06.
+8. **"Pay: what people actually earned" (pay mechanics, after the above).**
+   - Left: a small **pay-by-field table** (field · median realised hourly · interquartile range · n · as of), 6 rows, fed by LG-PAY-MED / LG-PAY-RANGE, with "All fields →" M-10. No ceilings, no "up to" (E16, gated: C6).
+   - Right: three pay facts as list rows: payout schedule (weekly/biweekly, day), rails available by country, late-payment compensation (gated: C5).
+9. **"What the work is" (fields and brief types).** A compact 4-verb taxonomy adapted from Mercor's Evaluate/Create/Test/Review (`mercor_core_1.md §11`, best 6) but in our vocabulary: **Judge** (compare and rank model answers), **Author** (write reference verdicts and prompts), **Set the standard** (write and refine standards and rubrics), **Referee** (review peers). Each with one example brief title per field and a link to M-03 field pages. Under it, a field grid of 12 tiles (Medicine, Law, Finance, Software, Sciences, Languages, …) each showing open-brief count and median pay figure.
+10. **Mission, last and short.** One paragraph: P2 direction ("Every model is optimised against a standard. Practitioners help check that the standard is right.") with S2 honesty ("We won't tell you this work replaces lost jobs.") placed next to E31 ("When it isn't steady, we'll tell you so") per backfire watch-list [PB §7.4]. No "shape the future of AI" phrasing.
+11. **FAQ teaser** (6 questions tuned to first-visit objections, pattern `handshake_ai.md` best 7): Is every step paid? What happens if an engagement ends early? Who reviews my work? Will a person decide my application? Do you record my screen? Can I see the contract first? → "All questions" M-16.
+12. **Closing CTA band**: "Join a panel in your field" + field combobox inline + button; secondary "Get notified when your field opens" → M-19.
+
+**Components and states.**
+- Field combobox: type-ahead over fields and sub-specialties ("oncology" resolves to Medicine › Oncology); empty result → "We don't run a panel for that yet. Tell us your field" (captures demand, routes to M-19 with free-text field).
+- Brief cards in hero: loading skeleton, populated, 1–2 only (fill with "Expected next in [field]" card), zero (honest empty state).
+- Step rail: each step's frame lazy-loads as a static image first; coded frame is enhancement.
+- Pay table: rows with n < 30 show "Not enough data yet (n = 12)" instead of a median (P3).
+- Pre-live: sections 3, 4, 5, 6 show "How it will work" variants with the launch date per commitment; section 8 shows the published Pay sheet method (M-10) without medians.
+
+**Competitor patterns combined, and why.**
+- Mercor `/experts` structure (`mercor_core_1.md §10`): hero with live roles, step accordion with synced product mock, FAQ with a support contact. It is the best-converting expert hub in the set (Clarity 5).
+- Handshake's briefs-in-fold and mobile adaptation (`handshake_ai.md §1`).
+- Alignerr's annotated task illustration showing what the work is (`alignerr.md §2`, best 7) informs block 9.
+- **Deliberately different:** order of argument (terms, respect, record, levels, then pay; Mercor and Handshake lead with "get paid" in the H1); no illustrated benefit cards ("work remotely / earn competitively"), which carry no information and cost a screen each on mobile (`mercor_core_1.md §10` mobile); no initials avatar stacks or "N hired recently" (`mercor_work.md §8.4` #8); one CTA verb.
+
+**Differentiators surfaced.** Good Standing (C2, C4, C5), Peer Review (C10), Practice Record (C11), Levels with Pay (C18), Whole-Time Pay (C1), realised pay medians (C6), Plain Contract (C19), Output-only Work log (C9) in the FAQ teaser.
+
+**Mobile.**
+- Hero: H1, subline, CTA, then the field combobox and 2 brief cards (third behind "See all").
+- Standing timeline vertical; the E-40 frame moves below it at full width, cropped to the facts block (re-cropped, not shrunk; pattern from Mercor mock re-cropping, `mercor_core_1.md §7` mobile).
+- Step rail: accordion with the active step's frame inline under it (as Mercor mobile does).
+- Pay table becomes stacked rows (field name, then median and range on one line).
+- Sticky "Join a panel" bar after the hero.
+- Target length ≤ 12 screens at 390×844 (competitor hubs run 15–29).
+
+**Accessibility.** Step rail as a disclosure list (not a carousel); each frame has a text alternative listing the fields shown. Pay table is a real `<table>` with headers and caption including the as-of date. Ladder rungs are an ordered list.
+
+**Instrumentation.** Field combobox usage and unmatched queries (demand signal for C7 panel planning); section-view for blocks 3–6 (did they read the terms before pay?); step-rail step opens; pay-table "All fields" click; CTA by position; conversion to E-01 start within session, by entry field.
+
+**Open questions.**
+1. Student panels: does M-02 speak to advanced students at all? [PB §7.4] says use "practitioner" only where the bar is current practice. Proposal: a single line under the field grid, "Some panels admit advanced graduate students; each brief states its bar", linking to filtered M-04.
+2. Do we show LG-TTFE before we have a full quarter? Proposal: no, pre-live state.
+3. Level pay steps: published as absolute amounts or as percentages over base? Needs Finance and counsel (C18).
+
+---
+## M-03 Field landing (template)
+
+| | |
+|---|---|
+| **Route** | `/practitioners/fields/:field` (MVP: medicine, law, software; v1: finance, sciences, languages, plus others as panels open) |
+| **Audience** | Professionals searching by profession ("AI training work for physicians", "legal AI evaluation contract") |
+| **Priority** | MVP (3 fields), v1 (all) |
+| **Mood** | Paper, with one dark "how your field's judgment is used" band |
+| **Entry points** | Organic search (primary SEO surface after M-05); M-02 field grid; M-04 field filter "About this panel"; M-14 story chips |
+| **Exits** | M-05 listings (per card), M-04 filtered, M-19 notify (if no open briefs), M-10 pay by field |
+| **Primary action** | "Apply" on a brief card, or "Join the [field] panel" when the field has open briefs but the visitor has not chosen one. "Get notified" replaces both when the panel is closed |
+
+**Goal.** Make a specialist feel the page was written by someone in their field, prove that the work uses their judgment specifically, and show the real state of the panel (open briefs, realised pay, expected wait) without inflation.
+
+**Template slots (CMS fields).** `field_name`, `field_voice_lede` (written with a practitioner of the field), `subspecialties[]` (each: name, 2-line description of how that judgment is used, tag list linking to filtered M-04), `example_brief` (task preview with Why/How), `field_referee` (named, consented, credential), `panel_bar` (the actual qualification bar: e.g. "Board-certified or licensed, practising within the last 3 years"), `credential_checks[]` (which primary registries we check), `faq[]`, `hero_image` (documentary photograph of a real practitioner at work, consented, duotone).
+
+**Layout (desktop).**
+1. **Header.**
+2. **Breadcrumb**: Practitioners › Fields › Medicine.
+3. **Hero (split).**
+   - Left (cols 1–7): eyebrow "Medicine panel"; H1 that names the profession plainly ("AI evaluation work for practising clinicians"); **profession-voiced lede** (3 lines, in the field's own vocabulary; pattern `mercor_core_1.md §11` and `mercor_core_2.md §A`, best 1). Then the **panel bar** as a bordered fact line ("Who this panel is for: licensed physicians, practising within 3 years. We verify licences against [registry]."), then CTAs.
+   - Right (cols 9–12): **Panel status card**: state pill (Open · N briefs / Closed · next intake [date]); Ledger figures for the field: LG-PAY-MED with LG-PAY-RANGE (n), LG-HRS-MED, LG-WAIT (labelled "forecast"); "Field Referee: Dr [Name], [credential]" with a small portrait. When the panel is closed this card leads with "No open briefs in Medicine this week. Expected next: week of DD Mon." (honest empty state, E13 + LG-OFFERED per [PB §7.4]).
+   - Hero image: a documentary photo strip below the hero text (not abstract art; contrast the identical glass art on every Mercor vertical, `mercor_core_2.md §A` issue 5).
+4. **Open briefs in this field.** Section header with the count. 2×3 brief cards (SSR), sorted by posted date; "See all N in Medicine" → M-04 `?field=medicine`. Under the grid, the pay sentence above the cards is replaced by the field's Ledger pay line (pattern: pay range in the subhead above roles, `mercor_core_2.md` best 2, but realised medians instead of posted ranges).
+5. **"How your field's judgment is used" (dark band, full bleed).** Rows separated by hairlines, one per sub-specialty: title + 2–3 line description on the left; outline tags on the right that **link to filtered M-04** (pattern: Mercor dark capability matrix, `mercor_core_1.md §11` best 5; their tags are dead labels, ours are filters). Tags sentence case, not uppercase tracked micro-type (contrast and legibility).
+6. **"What a brief looks like" (task preview).** A coded **example brief** in a real-screen frame of W-01/W-03 for this field (e.g. a clinical case with two model answers and a 5-criterion standard), with **Why** and **How** captions underneath (pattern: Outlier task preview with Why/How, `outlier.md §1`, best 1; `screenshots/outlier/outlier_ai__desktop.jpg`). Static by default; a "Step through" control advances through 3 states (read the case → apply the standard → write the reason). Labelled "Example. Real briefs are under NDA; this one was written for this page by [Field Referee]."
+7. **"Who reviews your work"**: the Field Referee profile (portrait, name, credential, years in practice, a two-sentence quote about what a good verdict looks like) plus the rule "Referees are qualified in the field they review" (gated: C10). If no consenting Referee exists yet, the block shows the qualification rule only (no placeholder face).
+8. **"How we check credentials in [field]"**: a short table: credential type · registry or primary source · what we store · deletion schedule (gated: C15, C16). Pattern: Labelbox credential mix (`labelbox.md §14`) inverted for the practitioner's point of view: "here is exactly how you will be checked".
+9. **Practitioner story chip row** (v1, when M-15 stories exist for the field): up to 3 story cards → M-15.
+10. **Field FAQ** (5–7 questions, structured answers; pattern `mercor_core_1.md §11` domain FAQ): "Is this prompt engineering?", "Do I need to stop practising?", "How does malpractice or professional-conduct exposure work?" (field-specific legal note reviewed by counsel), "How many hours a week is typical?" (LG-HRS-MED), "What if there are no briefs when I'm admitted?" (C7).
+11. **Closing CTA band**: "Join the Medicine panel" (or "Get notified" when closed) + "Read the full agreement" link.
+
+**Components and states.**
+- Panel status card: Open / Limited (≤ 3 briefs) / Closed with forecast / Intake capped ("Panel full for now; we only admit as many practitioners as forecast work supports", gated: C7) with notify CTA.
+- Ledger figures with n < 30: "Not enough data yet" message; field pages never fall back to the network median (that would misrepresent a field).
+- Sub-specialty tags: active (has open briefs, shows count), inactive (no open briefs, still links to the filtered board, which shows its own empty state).
+- Retired field: 301 to M-02 with a banner "We no longer run a [field] panel. Briefs closed on DD Mon."
+
+**Competitor patterns combined, and why.**
+- Mercor vertical template backbone (profession-voiced lede, capability band, field FAQ) because it is the strongest "find yourself" pattern (`mercor_core_2.md` best 1).
+- Outlier task preview (`outlier.md §1`) because "what will I actually do" is the top unanswered question on vertical pages.
+- Named domain credibility from Mercor APEX-1 ("Advised by…", `mercor_content.md §3`) and Handshake's named expert provenance (`handshake_other.md` best 2), applied here as a named Field Referee.
+- **Deliberately different:** live state of the panel (open/closed/forecast) instead of a perpetual "apply"; realised pay, not posted ranges (`mercor_core_1.md §11` pay conflicts); no faceless quote cards; no hero-only CTA; briefs server-rendered (the carousel failed on 3 of 4 Mercor verticals, `mercor_core_1.md §11`).
+
+**Differentiators surfaced.** Work-First Intake and expected wait (C7), realised pay by field (C6), Peer Review by a field-qualified Referee (C10), credential checks against primary records and deletion schedule (C15, C16), client sector disclosure on each brief card (C13).
+
+**Mobile.** Hero: H1, lede (clamped at 5 lines with "Read more"), panel bar, CTA, then panel status card as a compact 2×2 of figures. Capability band rows stack title → description → tags (wrapping, 44px tag height). Task preview becomes a vertical 3-step sequence (no horizontal swipe). Sticky CTA bar mirrors the primary action (Apply / Join / Get notified).
+
+**Accessibility.** Tags are links with accessible names ("Show oncology briefs (3 open)"). The example brief frame has a text transcript of the case, the answers and the standard. Portrait alt text names the person and role.
+
+**Instrumentation.** Search landing → apply start rate per field (the template's core KPI); tag clicks per sub-specialty (demand mapping); task-preview step-through completion; notify sign-ups when closed (C7 demand forecast input); FAQ opens per field.
+
+**Open questions.**
+1. Who writes the field lede? Proposal: commissioned from the Field Referee, paid, credited.
+2. Do we name client sectors per field on this page ("Most Medicine briefs this quarter came from frontier labs and health-system AI teams")? Needs C13 policy and an n threshold.
+3. Professional-conduct notes (medicine, law) need per-jurisdiction review; which jurisdictions ship at MVP?
+
+---
+
+## M-04 Open briefs board (public)
+
+| | |
+|---|---|
+| **Route** | `/briefs` (filters in the query string: `?field=&commitment=&country=&basis=&sort=`) |
+| **Audience** | Practitioners browsing; search engines |
+| **Priority** | MVP |
+| **Mood** | Paper |
+| **Entry points** | Header "Open briefs"; M-02/M-03 "See all"; M-01 brief cards; email digests; search |
+| **Exits** | M-05 listing (card click); M-19 notify (empty filter); M-13 eligibility (country filter "not eligible"); S-01 sign-in (signed-in twin E-16) |
+| **Primary action** | Open a brief (card) → M-05 "Apply". Board-level CTA when nothing matches: "Get notified" |
+
+**Goal.** Let a practitioner find a brief they can actually take (field, eligibility, commitment, pay basis, terms) in under a minute, with every decision fact on the card and no fake urgency. Also tell the truth about volume: "panel opens when work exists" (C7).
+
+**Layout (desktop).**
+1. **Header.**
+2. **Title row**: H1 "Open briefs" + live count as a figure ("142 open across 9 fields · updated 12 min ago"). Right: "How briefs work" text link → M-06.
+3. **Explainer strip** (one line, dismissible per session): "We only open a panel when we have work for it. Every brief shows its notice terms, whether its qualification is paid, and how your work is logged." (E14, gated: C7, C1, C9).
+4. **Filter bar (sticky under the header on scroll).**
+   - Search input ("Search briefs, fields or skills").
+   - Facet buttons with counts: Field (multi-select, grouped by field › sub-specialty) · Commitment (≤ 10 h/wk, 10–20, 20+) · Can I take it from (country combobox: shows only briefs eligible for that country, with a visa/work-authorisation note) · Pay basis (hourly, per brief) · Length (< 4 weeks, 1–3 months, 3+ months) · Terms (Protected Assignment opt-in only; client sector).
+   - Sort: Newest (default) · Closing soonest · Highest rate. There is **no "priority" or "trending" sort** (contrast `mercor_work.md §1` default Priority sort surfacing clusters of sensitive roles; `handshake_ai.md §2` emoji "Trending").
+   - **Active-filter chips** row under the bar with "Clear all"; result count updates live (missing at Handshake, `handshake_ai.md §2` issues).
+5. **Results (list/grid toggle; default grid 3-up at 1440, list for ≥ 1 filter set and on narrow viewports).**
+   - **Brief card** (§0.2) content order: title (2 lines) → rate + unit, large → field tag + hours/week + length → **Terms chip row** (notice days, Rate Lock, Paid qualification) → eligibility line ("US, UK, CA · work authorisation required") → footer: posted date ("Posted 3 Oct") and status ("Open · 12 places" / "Closing 14 Oct" / "Limited intake"). No referral bounty on the card. No initials avatars. No "early applicant" badge.
+   - Momentum, only computed: "New" if posted < 7 days; "Closing soon" if ≤ 5 days to close. Both rules published in "How briefs work" (P3; contrast `mercor_work.md §8.4` #1).
+   - Similar briefs grouped: if a client posts the same brief for several countries, it renders **once** with the countries listed (contrast geo-cloned duplicates, `alignerr.md §4`).
+6. **Pagination**: numbered, 24 per page, with "Showing 1–24 of 142"; each page is a crawlable URL. Mobile uses "Load 24 more" that also updates the URL.
+7. **Field panel teaser rail** (right column at ≥ 1280px when a single field is filtered): the field's panel status card from M-03 (pay median, hours median, forecast wait, Field Referee), linking to M-03.
+8. **No-results state** (honest empty state): "No open briefs match these filters." Then, per filter: "In Medicine, the next briefs are expected the week of 19 Oct (forecast)." CTA "Get notified for Medicine" → M-19; secondary "Remove 'Commitment: 20+'" (one-tap relax suggestions).
+9. **Closing band**: "Don't see your field? Tell us what you practise." → M-19 with free-text field.
+10. **Footer.**
+
+**Components and states.**
+- Loading: SSR first page always; filter changes show skeleton cards over the old results at 50% opacity for ≤ 300ms, then swap. Never a blank grid.
+- Error (search service down): keep the last results, banner "Filters are temporarily unavailable. Showing all open briefs, newest first."
+- Closed brief (direct URL hit from an old link): listing page handles it (M-05); the board never shows closed briefs except under a "Recently closed (30 days)" toggle, off by default.
+- Country filter set to a non-eligible country: board shows 0 results and a callout "We can't engage practitioners in [country] yet. See where we can, or join the waitlist." → M-13.
+- Signed-in visitor: S-05 pattern turns cards into the E-16 variant ("Already qualified ✓" ticks and a stated fit reason).
+
+**Competitor patterns combined, and why.**
+- Mercor board grammar (`mercor_work.md §1`): pay as line 2 with unit; engagement-type separation (we use the Commitment facet rather than jargon tabs).
+- Handshake's search + facets + sort in one bar (`handshake_ai.md §2`), plus the result count and filter chips they lack.
+- Alignerr's "Showing 60 of N" count and search tray (`alignerr.md §4`).
+- Mercor implication list (`mercor_work.md §8.5`): title, pay, domain/commitment/location chips, posted date, honest momentum.
+- **Deliberately different:** Terms chips on every card (P1); one card per brief across countries; computed badges with a published rule; no referral CTA on the board (Mercor's only solid button was "Refer & earn"); SSR everything (Alignerr's 42/60 blank cards).
+
+**Differentiators surfaced.** Work-First Intake (C7) in the strip and empty states; terms on every card (C2, C3, C1, C9); client sector disclosure (C13); country eligibility up front (C17 method link from the rate tooltip: "How this rate is set").
+
+**Mobile.**
+- Filter bar collapses to Search + "Filters (2)" button opening a full-height sheet with the facets and a sticky "Show 38 briefs" button.
+- Cards in a single column, full width; card height driven by content (no 40% empty space, `mercor_work.md §1`).
+- Sort as a select in the sheet.
+- No horizontal carousels.
+
+**Accessibility.** Each card is one link with an accessible name built as "[Title], [rate] per hour, [hours] hours a week, notice [N] days, posted [date]"; chips inside are not separate focus stops unless they open a tooltip (then they are buttons with `aria-describedby`). Live region announces result count changes. Sort and filters are reachable before the results in tab order.
+
+**Instrumentation.** Filter usage frequency and combinations; zero-result rate by filter (C7 demand input); card CTR by position and by Terms chip present/absent (tests P1: do terms chips affect click-through?); time to first card click; notify sign-ups from empty states.
+
+**Open questions.**
+1. "Highest rate" sort: does it pull attention to pay over terms (P1 tension)? Proposal: keep it, it is the most-requested sort; test whether chips still get read.
+2. Do we show the client sector on the card or only on the listing? Proposal: on the card as a Terms chip (C13), sector only.
+3. Indexing: should "Limited intake" briefs be indexable? Proposal: yes, with honest status.
+
+---
+
+## M-05 Engagement listing (public, template)
+
+| | |
+|---|---|
+| **Route** | `/briefs/:slug` |
+| **Audience** | Practitioners deciding whether to apply; search engines; people sharing a link |
+| **Priority** | MVP (**design order #1**; signed-in twin E-17 Offer is a variant) |
+| **Mood** | Paper |
+| **Entry points** | M-04 card; M-03 card; search ("[role] AI training contract"); referral and share links; email digest |
+| **Exits** | **E-01 start application (inline)**; Save (requires sign-in, S-05 pattern); M-12 agreement; M-11 work-log policy; M-13 eligibility; similar briefs; M-03 field page |
+| **Primary action** | **"Apply"** (starts E-01 inline: 3 fields) |
+
+**Goal.** Give a practitioner every fact they need to decide, *above the description*: rate and unit, hours, length, notice days, Rate Lock, whether qualification is paid and for how long, eligibility (country, visa), monitoring policy, client sector, status and posting date. Then show the whole application as a checklist with time and pay per step before they start. Then let them start in three fields.
+
+**Layout (desktop, 1440; main column cols 1–8, sticky right rail cols 9–12).**
+1. **Header** (the header button reads "Apply" and scrolls to / focuses the rail form).
+2. **Back link + breadcrumb**: "← Open briefs" · Fields › Medicine › Oncology.
+3. **Title block (main column).**
+   - Status line first (small, above H1): "Open · 12 places · Posted 3 Oct 2026 · Closes 24 Oct" (freshness first; Mercor buried it as the last line of the page, `mercor_work.md §2`).
+   - H1: brief title in sentence case, Source Serif 4 38 (never all caps, contrast `handshake_ai.md §3`).
+   - One-line summary written to a fixed formula: "[What you'll judge] for [client sector], about [N] hours a week for [length]."
+4. **Facts header (full width of the main column, bordered card, the signature component).** Two rows of labelled facts, each with an icon and a definition tooltip:
+   - Row 1: **Rate** (large, JetBrains Mono, "$95 per hour", with "How this rate is set" → M-10 C17 method) · **Hours** ("10–15 a week") · **Length** ("About 8 weeks") · **Notice** ("14 days, or wind-down pay") · **Rate Lock** ("This rate cannot go down during the engagement").
+   - Row 2: **Qualification** ("Paid: 90 min at $95/hr, actual time paid up to 2.5 h") · **Eligibility** ("US, UK, CA, AU · work authorisation required · visa sponsorship not offered") · **Work log** ("Output only. No screen, audio or keystroke capture") · **Client** ("Frontier lab (name shared once contracts allow)") · **Protected Assignment** (only if applicable: "Opt-in. Contains sensitive material. Premium rate. Step away without penalty.").
+   - Any fact that is *worse than our standard* renders in the `notice` style with the reason ("Notice: 7 days. This client's project is under 4 weeks.") and any client-required proctoring renders here, in the header, with its scope (gated: C9: "disclosed before the practitioner applies").
+   - Pattern sources: Handshake JD key-facts rail (`handshake_ai.md §3`, best 4) moved to a header; Mercor contract-terms boilerplate (`mercor_work.md §2` #7) lifted into chips (`mercor_work.md §8.5`). Part 1 §3.3 "Facts header".
+5. **Application checklist (main column, directly under the facts).**
+   - Title "Your application: 4 steps · about 2 h 10 min total · 1 h 30 min of it paid".
+   - **Step rail** rows: name · what you do · est. time · **Paid at $X/hr / Unpaid (under 2 min)** · third party if any ("ID check by [vendor]") · **"Reused"** tag where a completed step carries over between briefs ("Done once, reused for every brief": the Mercor reuse note, `mercor_work.md §2` pattern 2, `app_screens/mercor/09_job_listing_detail_application_steps.jpg`).
+   - Under the rail: "A person decides your application, usually within 5 business days. You'll get a reason or a score band either way." (E17/E18, gated: C8) and LG-EST-ACT ("On required steps, actual time has run 1.1× our estimate; we pay the actual time").
+   - Signed-in twin: completed steps show ✓ "Already done (reused)".
+6. **Description (main column, fixed structure, never free-form).** Sections in a set order with fixed headings: What you'll do · What a good verdict looks like here (with the standard's summary) · Who this brief is for (the actual bar) · How you'll be reviewed (Referee level and field) · Timeline · What happens when it ends (notice + wind-down pay + Practice Record entry). The fixed structure fixes the "commitment and duration never in a predictable spot" problem (`mercor_work.md §2` issues).
+7. **Contract summary (main column).** A two-column table: plain-language summary (left) and the clause reference (right) for 6 items: classification and status, payment schedule and rails, rate lock, notice and wind-down, IP and confidentiality (what the NDA does and does not stop you saying, e.g. your own pay and terms), data handling. Link "Read the full agreement before you apply" → M-12 (gated: C19).
+8. **Similar open briefs** (main column): 3 cards that share the field or sub-specialty (computed by taxonomy, never unrelated; contrast `mercor_work.md §2` "Similar opportunities"). Plus "All [field] briefs" → M-04.
+9. **Field panel strip** (main column, end): Field Referee mini-profile and "About the [field] panel" → M-03.
+10. **Sticky right rail (cols 9–12), the conversion panel.**
+    - Card 1: rate (repeat, smaller) + Terms chip row (compact) + **inline start form**: Full name · Email · LinkedIn URL (with checkbox "I don't use LinkedIn" which reveals "Upload a CV instead later") · primary **"Apply"** full width · "Save" (outline, bookmark) · microline "By applying you agree to the [Practitioner agreement] (read it first) and [Privacy notice]. Starting takes about 1 minute." Pattern: Mercor 3-field inline start (`mercor_work.md §2` pattern 4). The form is **fully opaque and enabled** at all times (contrast the 20–35% opacity rail in `mercor_work.md §2`).
+    - Card 2: "Share this brief" (copy link) and, labelled and secondary, "Know someone for this? Referral terms" (v1, links to M-18 terms; never a bounty number larger than the role's own pay, never above the Apply button; contrast `mercor_work.md §8.4` #2).
+    - The rail sticks within the main column's height; it never covers the footer.
+11. **Footer.**
+
+**Components and states.**
+- Facts header: complete; partial (a fact is "To be confirmed" → that brief cannot be published; CMS validation blocks publishing a listing without rate, hours, length, notice, eligibility, monitoring, client sector).
+- Status variants: Open; Limited intake ("We're admitting 12 practitioners. 9 places left." computed); Closing soon (≤ 5 days); **Closed** (H1 keeps, facts greyed, rail replaced by "This brief closed on DD Mon. 4 similar briefs are open." + notify for the field; page stays live 30 days then 301 to M-03); **Paused by client** (amber banner: "The client paused intake on DD Mon. Applications in progress are kept; nothing you've done is lost." plus notify).
+- Start form: idle, focus, inline validation (email format; LinkedIn URL pattern), submitting (button spinner + "Creating your application"), success (rail swaps to "Check your email to continue" with the address shown and "Wrong email?" edit; continues into E-01/E-02), error (keep values, plain message, retry), existing account (system recognises the email and sends a sign-in link instead: no separate Login/Sign up fork, fixes `mercor_work.md §3`).
+- Country mismatch: if the visitor's selected country (from M-13 or the board filter) is not in Eligibility, the rail shows "Not available in [country]" above the form and the form is replaced by "Join the waitlist" (still truthful, not hidden).
+- Protected Assignment: an additional consent line in the rail ("I understand this brief contains sensitive material and that I can step away without penalty") required before Apply (C14).
+
+**Competitor patterns combined, and why.**
+- Mercor listing as the backbone (`mercor_work.md §2`): checklist before start, reusable steps, pay in the title area with unit, 3-field start, Save, honest talent-pool copy.
+- Handshake JD facts rail and 4-step application strip and explicit work-authorisation block (`handshake_ai.md §3`, best 4–5).
+- Alignerr's naming of every third party up front (`alignerr.md §5`, best 6) inside the step rail.
+- Mercor's paid assessment callout ("paid $100 for completion", `mercor_work.md §2` pattern 8) generalised to every step (C1).
+- **Deliberately different:** facts and status *above* the description; terms with equal weight to rate (P1); time and pay per step; fixed description structure; no universal urgency badge; referral demoted; sticky enabled rail; a person-decides SLA; contract summary in plain language before applying.
+
+**Differentiators surfaced.** Whole-Time Pay per step (C1); Notice and Wind-Down Pay (C2); Rate Lock and Rule Lock (C3); Human-Decided Screening with SLA (C8); Output-only Work log and proctoring disclosure (C9); Client Clarity (C13); Protected Assignments (C14); Plain Contract (C19); Pay-Setting Method link (C17); Practice Record entry on completion (C11).
+
+**Mobile (390).**
+- Order: status line → H1 → summary → **facts header as a 2-column grid of the 6 most decisive facts** (Rate, Hours, Length, Notice, Qualification, Eligibility) + "4 more terms" disclosure → checklist (accordion, collapsed showing totals) → description sections (accordions, first open) → contract summary (stacked rows) → similar briefs.
+- **Sticky apply bar** (no competitor has one, Part 1 §1.3 Mobile row): left "$95/hr · 14-day notice"; right "Apply" button. Tapping opens a bottom sheet with the 3-field form; the sheet is a real dialog with focus trap and a close control.
+- The bar hides when the keyboard is open and when the sheet is open.
+
+**Accessibility.**
+- Facts header is a description list (`<dl>`), not a grid of divs; each tooltip is reachable by keyboard and exposed via `aria-describedby`.
+- Step rail is an ordered list; "Paid"/"Unpaid" is text, not colour.
+- Form labels above inputs, never placeholder-only (contrast `labelbox.md §20`); errors linked with `aria-describedby`; the checkbox for "I don't use LinkedIn" toggles the requirement and announces it.
+- `JobPosting` structured data with `baseSalary` as the actual rate and unit, `validThrough`, `applicantLocationRequirements`, `employmentType: CONTRACTOR`.
+
+**Instrumentation.** Facts-header tooltip opens per fact (which terms matter); checklist expand; contract-summary view; agreement link click before apply (C19 interest); apply-start rate (view → start), start-complete rate (start → E-02); Save rate; share rate; sticky-bar tap rate on mobile; drop-off when a Protected Assignment consent appears; status-variant impact (Limited vs Open).
+
+**Open questions.**
+1. Public "places left" counts: computed from intake caps (C7). Is that commercially sensitive for clients? Proposal: show "Limited intake" without the number when a client objects.
+2. Do we show the Referee level reviewing this brief, or a named Referee? Proposal: level and field only (named only in the field page with consent).
+3. Proctored briefs: do we allow them on the public board at all at MVP? Proposal: yes, flagged in the facts header and filterable out.
+
+---
+## M-06 How it works (process)
+
+| | |
+|---|---|
+| **Route** | `/how-it-works` |
+| **Audience** | Practitioners weighing the effort and the risk of applying |
+| **Priority** | MVP |
+| **Mood** | Paper |
+| **Entry points** | Header nav; M-02 "See every step"; M-04 "How briefs work"; M-05 checklist "What each step involves"; FAQ answers |
+| **Exits** | M-04 / M-05 apply; M-07 (what happens when it ends); M-11, M-12; E-05 "Check your application" for people mid-funnel |
+| **Primary action** | "Join a panel"; secondary for returning applicants: "Check your application" (→ S-01 → E-05) |
+
+**Goal.** Remove fear of the funnel by showing every step from first click to first payout: what you do, how long it takes, whether it is paid, who sees your data, which third parties are involved, the real screen you'll see, and what happens if the answer is no.
+
+**Layout (desktop).**
+1. **Header.**
+2. **Hero (centred, narrow).** H1 direction "From application to your first paid brief." Lede: "Every step below shows its time, whether it's paid, and who is involved. Nothing is hidden behind sign-up." Under it a **totals bar** with three Ledger figures: LG-TTFE (median days to first paid engagement), LG-QUAL-PAID, LG-EST-ACT.
+3. **Overview stepper (horizontal, 7 numbered stops in one bordered card).** Start → Profile and credentials → Identity → Paid qualification → Decision → Offer and agreement → Onboarding to the engagement → First brief and first pay. Conditional steps (background check, screening conversation) are *inside* the numbering as "4b Only if the brief requires it" (contrast Alignerr's Zara step outside the 5-step stepper, `alignerr.md §5`). Each stop shows est. time and a paid/unpaid dot with the word. Clicking a stop scrolls to its card.
+4. **Step cards (one per step, full-width two-column cards).** Left: step chip, H3, "What you do", "How long" (range), "Paid?" (rate or "Unpaid, under 2 minutes"), "Who is involved" (named vendor and the data it receives), "What you'll get back" (e.g. a score band and reason after the decision), "If something goes wrong" (one line + link). Right: **real-screen frame** of the product screen (E-01/E-02, E-07, E-06 with QR handoff, E-12 with Work log, E-05 decision with reviewer and SLA, E-17 offer with Rate Lock badge, E-20 onboarding wizard, W-01 and E-29 pay overview). Pattern: Alignerr Process step cards with real UI mocks (`alignerr.md §5`, best 5; `screenshots/alignerr/alignerr_com_en_process__desktop.jpg`). Every right-hand panel must be populated: a card without its frame does not ship (Alignerr's half-empty cards).
+5. **"If the answer is no" card (between Decision and Offer).** What a decline looks like (score band, reasons, reviewer role, "ask for a review" route, when you can reapply), and that unpaid time was never asked of you (gated: C8, C1). This is the step competitors omit (`alignerr.md §5` issues: "no 'what happens if rejected'").
+6. **"Tools you'll touch" row.** Named third parties as text cards (ID verification vendor, payout rails by country, e-signature, tax form), each with: purpose, data shared, retention. No Discord/Hubstaff-style tool sprawl; if a client requires an extra tool it is disclosed on the brief (C9). Pattern: Alignerr's "key tools" row (`alignerr.md §5`), made into a data-handling disclosure.
+7. **"What happens after your first brief"**: three short link cards: reviews and challenges (→ M-16 section), pay schedule (→ M-10), endings and Good Standing (→ M-07).
+8. **Contextual FAQ subset** (6 questions: length of wait, what if I fail qualification, can I redo it, do you keep my screening recording and for how long, can I apply to several briefs, what if I'm already mid-application).
+9. **Closing CTA band** with both actions (new: "Join a panel" · returning: "Check your application").
+
+**Components and states.** Stepper: default, current-anchor (scroll-spy highlight), conditional stops visually dashed with label. Step cards: static image fallback for frames. Pre-live: Decision SLA and LG figures show the pre-live variant ("We will publish the median time from application to first engagement after our first full quarter").
+
+**Competitor patterns combined.** Alignerr's stepper + deep step cards + real UI (`alignerr.md §5`); Handshake's per-step time estimates and padlocked future steps (`app_screens/handshake/05_…`, `06_idv_verify_identity_entry.png`) shown publicly; Outlier's in-page preview of onboarding step 1 (`outlier.md §1`, best 4) as an honest static frame rather than a fake form with a pre-checked consent box (`outlier.md §1` issues). Labelbox careers' numbered process accordion with one-line summaries (`labelbox.md §5`).
+**Deliberately different:** a decline path; paid/unpaid on every step; data and retention per vendor; a returning-applicant CTA (Alignerr's "Check status" idea, `alignerr.md §5`).
+
+**Differentiators surfaced.** C1 (paid steps, actual time), C8 (person decides, reason or score band), C9 (no surveillance tools), C15 (screening recordings never sold or used for training, deletion schedule), C19 (agreement before applying).
+
+**Mobile.** Overview stepper becomes a vertical list with ↓ connectors (pattern `mercor_core_2.md §E` mobile stepper). Step cards stack text then frame (frame cropped to the decisive area). Sticky "Join a panel".
+
+**Accessibility.** Stepper is an ordered list of in-page links; scroll-spy uses `aria-current="step"`. Frames have text alternatives.
+
+**Instrumentation.** Step-card dwell time (which step causes anxiety); "If the answer is no" views; returning-applicant CTA use; FAQ opens; conversion to apply-start.
+
+**Open questions.** Which ID vendor and how long it retains biometrics (must be stated, `app_screens/handshake/_manifest.md` strengths); whether to show the decision SLA as a number at MVP before we have volume.
+
+---
+
+## M-07 Good Standing
+
+| | |
+|---|---|
+| **Route** | `/good-standing` |
+| **Audience** | Practitioners (the lead expert promise), press, sceptics, lab diligence teams |
+| **Priority** | MVP (copy gated by C2/C4/C5 sign-off) |
+| **Mood** | Paper, contract-document styling |
+| **Entry points** | Header nav; M-01 timeline; M-02 block 3; M-05 "What happens when it ends"; E-39 Standing centre "Read the policy"; press links |
+| **Exits** | M-20 Ledger metrics (LG-NOTICE, LG-APPEALS, LG-REMOVALS); M-12 agreement clauses; M-04/M-02 to apply |
+| **Primary action** | "Join a panel" (secondary: "See the numbers" → M-20) |
+
+**Goal.** State the four terms (Notice · Reasons · Review · Paid in full) as a readable contract with a worked example, show the actual screens a practitioner would see, and prove it with Ledger figures. This page is the playbook's "media playbook narrative #2/#7" made concrete [PB §8.1].
+
+**Layout (desktop).**
+1. **Header.**
+2. **Hero.** Eyebrow "Good Standing". H1 direction E10 "Good standing means something here. It's written down, and it's yours." (gated: C2, C4, C5). Lede: "Four terms apply to every engagement, from its first day to its last." Under the lede: status line "In force since DD Mon YYYY · Policy version 1.2 · Changes are announced 30 days ahead" (this is itself a commitment, with a changelog link).
+3. **The four terms (four columns, document style).** Each column: number, term name (serif), the rule in one sentence, "What you'll see" (the screen name), "What we publish" (Ledger metric). Copy direction:
+   - **Notice**: no engagement ends without N days' notice, or wind-down pay for the expected hours in that period (E4, C2).
+   - **Reasons**: any restriction or removal comes in writing with the specific reason and the evidence (E6, C4).
+   - **Review**: you can ask for a review; a qualified person who was not involved decides within N business days (E7, C4, C10).
+   - **Paid in full**: accepted work is never clawed back; we never close an account while we owe you money; disputed pay is held aside and released if the review succeeds (E8, E9, C5). The one exception (proven fraud, decided by a person) is stated **here, in the same paragraph**, not in a footnote ([PB §10.2]: absolute words must carry their exceptions).
+4. **Worked timeline (the Standing timeline, large).** A fictional, labelled example engagement: "An 8-week engagement ends early in week 5." Track: Day 0 notice sent (screen E-40 frame) → Days 1–14 notice period, briefs continue or wind-down pay accrues (amount shown) → Day 14 engagement ends, final pay statement (E-30 frame with "Wind-down pay" line) → Practice Record entry written (E-35 frame). A second, shorter track below: "An account review" (E-41 notice with reason and evidence → E-42 request a review → E-43 outcome, pay released). Each node has its SLA.
+5. **"What this doesn't mean" (candour block).** Plain statements: engagements end, and work isn't guaranteed; we can't promise briefs every week (E31, E13 paired with LG-OFFERED per [PB §7.4]); Good Standing is a set of engagement terms, not employment (counsel flag, [PB §10.2]). This prevents the "guarantee" overclaim ([PB §7.1] note on not calling it a guarantee until counsel confirms).
+6. **The numbers (lab-mood inset panel).** Ledger figures: LG-NOTICE, LG-APPEALS (requested, decided in SLA, reversal rate), LG-REMOVALS, LG-ONTIME, accounts closed with pay outstanding (target 0). Each with definition and as-of. "Full method" → M-21. Pre-live: "These figures publish with the first Open Ledger on [date]."
+7. **"Read the clauses"**: the four terms mapped to the exact agreement clauses (clause number, link to M-12 anchored), with the plain summary beside each.
+8. **Changelog** (collapsed): policy version history with dates and what changed.
+9. **FAQ** (6): Can you end my engagement with no reason? Who reviews my review? What if I disagree with the review outcome? Do I keep my Practice Record if my account is restricted? What counts as fraud and who decides? Does this apply to every client?
+10. **Closing CTA band**: "Professional terms, from the first day." + "Join a panel".
+
+**Components and states.** Term columns: static; each has an anchor (`#notice`, `#reasons`, `#review`, `#paid-in-full`) used by emails, E-39 and press. Worked timeline: interactive on desktop (hover/focus reveals each node's detail), fully expanded in print and with JS off. Pre-live page variant: whole page renders as "Good Standing: how it will work" with the launch date and no Ledger panel; the H1 changes to the non-claim form.
+
+**Competitor patterns combined.** No competitor has this page; the closest structural precedents: Mercor's account-deletion explainer ("what's deleted / kept / what blocks it", `mercor_work.md §5`, the most trust-building page on their subdomain) for the plain, sectioned document tone; Labelbox Terra's eyebrow-led question rhythm (`labelbox.md §17`) for the section order; Mercor Frontier Summit's facts definition list (`mercor_core_1.md §8`) for the term columns.
+**Deliberately different:** this is a first-class page in the top nav, not FAQ answers about deactivation buried in a 32-item list (`alignerr.md §3`), and it uses the same component (Standing timeline) as the product so promise and product match.
+
+**Differentiators surfaced.** C2, C4, C5, C10, C11 (record kept), C6 (Ledger proof), policy versioning (C3's Rule Lock logic applied to our own policy).
+
+**Mobile.** Term columns become four stacked cards with anchors; worked timeline goes vertical with frames inline (cropped); Ledger panel becomes a 2×2 grid. Sticky "Join a panel".
+
+**Accessibility.** The four terms use a heading per term (H2) so screen-reader users can jump between them. Timeline nodes are an ordered list with times as text. Print stylesheet renders the page as a clean 2-page document (press and legal teams print it).
+
+**Instrumentation.** Anchor-entry counts (which term people are sent to, from emails and E-39); time on page; candour-block view; clause-link clicks; Ledger panel opens; share/print events.
+
+**Open questions.** Values for N (notice days, review SLA days) by engagement length (Ops and Finance); whether to publish anonymised "anatomy of a fair exit" cases here (playbook §8.2) once we have them; counsel wording for "Paid in full" exception.
+
+---
+
+## M-08 Levels and Referees
+
+| | |
+|---|---|
+| **Route** | `/levels` |
+| **Audience** | Practitioners (status and progression); prospective Referees |
+| **Priority** | v1 |
+| **Mood** | Paper |
+| **Entry points** | M-02 ladder; M-09; M-03 Field Referee block; E-38 "How levels work" |
+| **Exits** | M-04 (start as Practitioner); M-09; M-10 (level pay steps); M-16 levels FAQ |
+| **Primary action** | "Join a panel" |
+
+**Goal.** Publish the ladder Practitioner → Senior Practitioner → Referee → Standards Author → Panel Lead with entry criteria, what changes in the work, the pay step, and the rule that levels are only withdrawn through Good Standing review. Status that is earned and can't vanish silently (E26).
+
+**Layout (desktop).**
+1. **Header.**
+2. **Hero.** H1 direction E25 "Grow from Practitioner to Referee to Standards Author, with pay that rises at every step." (gated: C18; counsel review). Lede on how levels are decided (by evidence in your review record, decided by a person, recorded on your Practice Record).
+3. **Ladder (horizontal, five columns, one per level).** Each column: level name, seal glyph (brass, `seal` token; level 1 has the outline seal), "Who it's for", "Entry criteria" (e.g. "20 accepted briefs, review record at or above the panel target over the last 60 days, one paid calibration round"), "What changes" (brief types available, review duties), "Pay step" (Ledger-fed: median rate uplift or the published step from the Pay sheet), "How many practitioners hold it" (Ledger: count by level, n).
+4. **"How a level is decided"**: a three-step flow (evidence accrues in your review record → a Panel Lead reviews the evidence → decision with reasons, recorded) with a marketing Evidence card example (labelled). Statement: "Levels are not withdrawn except through a Good Standing review" (E26, C18, C4) → M-07.
+5. **"Referees: who reviews whom"**: rules for Referee eligibility (qualified in the field, calibrated against reference verdicts, reversal rate monitored), what a Referee does in W-05 (real-screen frame of the review mode with issue pins, `app_screens/alignerr/40_review_issue_tool_in_editor.png` layout restyled), and that every review can be challenged (C10, E12). Ledger: LG-REF-REV.
+6. **Standards Authors and Panel Leads**: two short cards describing the work (authoring standards with clients; leading a panel's calibration and level decisions), with "These roles are paid at [rate basis]".
+7. **FAQ** (5): Do levels carry across fields? Can I decline Referee duties? What if a client's project ends, do I lose my level? How often are levels reviewed? Is a level a job title I can put on my CV (yes; it's on your Practice Record).
+8. **Closing CTA band.**
+
+**Components and states.** Ladder columns: current level highlight not used on public page (that's E-38). Counts below n = 10 show "Fewer than 10". Pre-live (C18 not live): "Levels launch in [quarter]. This is the ladder we will publish." with criteria marked "Draft".
+
+**Competitor patterns.** Labelbox About's numbered "chapters" with the current chapter emphasised (`labelbox.md §4`, best 8) informs the ladder's rhythm; Mercor Evals' "three questions" numbered columns (`mercor_core_1.md §9`). The motive comes from [VE §6.2] (reviewer promotion as pride).
+**Deliberately different:** no prestige tier names that could later be withdrawn ("elite", "oracle"-style, [VE §7.2]); criteria and pay are published; no leaderboards of earnings (P4).
+
+**Differentiators surfaced.** C18, C10, C4 (levels only withdrawn via review), C11 (levels on the record).
+
+**Mobile.** Ladder becomes a vertical stepped list, each level an expandable card (criteria collapsed). Sticky CTA.
+
+**Accessibility.** Ladder as an ordered list; seal glyphs decorative (`aria-hidden`) with level names as text.
+
+**Instrumentation.** Level-column expands; Referee section dwell; conversion from M-08 to apply (does status messaging recruit senior practitioners?).
+
+**Open questions.** Counsel on employment-indicator risk of pay steps (C18/C20); whether Panel Lead is a staff or practitioner role in each jurisdiction.
+
+---
+
+## M-09 The Practice Record
+
+| | |
+|---|---|
+| **Route** | `/practice-record` |
+| **Audience** | Practitioners (career value); employers and third parties verifying a record (secondary) |
+| **Priority** | v1 (MVP shows a short section on M-02 instead) |
+| **Mood** | Paper with certificate-grade print styling |
+| **Entry points** | M-02 block 5; M-08; E-35 "About your record"; a third party arriving from a shared record's "What is this?" link |
+| **Exits** | Apply (M-04); **Verify a record** (inline tool); M-12 NDA clauses |
+| **Primary action** | Practitioners: "Join a panel". Verifiers: "Verify a record" (code entry) |
+
+**Goal.** Show exactly what a Practice Record contains, what NDAs allow it to say, how a practitioner controls it, and how anyone can verify it, so it reads as real career capital (the most concrete non-cash motive, [VE §6.1]).
+
+**Layout (desktop).**
+1. **Header.**
+2. **Hero (split).** Left: H1 direction E22/E23 "Every engagement adds to a record that's verified, portable and yours." (gated: C11). Lede: "Written at the level of detail NDAs allow. Shared only when you choose." Right: a **specimen record** (full real-screen frame of `/r/:handle`, labelled "Specimen"): name, fields, level with brass seal, engagement entries ("Clinical reasoning evaluation for a frontier lab · 9 weeks · 214 briefs · review record above target"), qualifications, Referee duties, verify code and QR.
+3. **"What's on it, and what isn't"**: two-column table. On it: engagement type and client sector, duration, volume, level, review outcomes summary, qualifications passed, named credit where the client permits. Not on it: client names under NDA, brief content, your pay (unless you choose to show it), any account-review details unless you choose to.
+4. **"You control who sees it"**: three cards: private by default; share a link (per-item visibility toggles); download a signed PDF. Real-screen frame of E-36 sharing settings.
+5. **"How a third party verifies it"**: an **inline verify tool**: input "Verification code" → result card (valid: name, issue date, entries count, last updated; invalid: "We couldn't find this code. Codes are case-sensitive; check with the practitioner." ; revoked by owner: "The holder has withdrawn this record from sharing"). Precedent: Mercor certificate verify URL (`app_screens/mercor/75_…`, Part 1 §2.1).
+6. **"Reference letters on request"** (E24, gated: C11): what a reference contains, who signs it (Panel Lead), turnaround.
+7. **"Credit where clients allow it"**: how opt-in named credit works (M5 direction), with an example of a credited line.
+8. **FAQ** (5): What if a client forbids any mention? Can I delete my record? (yes, with consequences explained) Does it survive if I leave? Can employers contact you? Is my level shown?
+9. **Closing CTA band.**
+
+**Components and states.** Verify tool: idle, checking, valid, invalid, revoked, rate-limited ("Too many attempts. Try again in 10 minutes."). Pre-live: specimen and description stay; verify tool hidden; "Practice Records launch [quarter]".
+
+**Competitor patterns.** Handshake mission detail's "what you'll learn / build / requirements" split (`handshake_other.md §6`) informs the "on it / not on it" clarity; Mercor brand page's label-rail + preview + format chips (`mercor_core_1.md §2`) for the share/PDF formats block. The record itself is new (Part 1 §3.3 signature component).
+**Deliberately different:** NDA-safe by design; verification is public and works without an account.
+
+**Differentiators surfaced.** C11 (record, references, named credit), C15 (data control and deletion), C18 (levels shown).
+
+**Mobile.** Specimen appears below the H1 at full width; table becomes stacked "On it / Not on it" lists; verify tool full width. Sticky CTA.
+
+**Accessibility.** Specimen has a text equivalent; verify result announced via live region; PDF is tagged and accessible.
+
+**Instrumentation.** Verify-tool use (third-party demand is a proof of value), valid/invalid ratio; specimen expands; apply conversion from this page.
+
+**Open questions.** Signature technology for PDFs (cryptographic signature vs hosted verification only); default visibility of level and review summaries.
+
+---
+
+## M-10 Pay sheet and method
+
+| | |
+|---|---|
+| **Route** | `/pay` |
+| **Audience** | Practitioners (money is the top motive, [VE §6.6]); press checking pay claims |
+| **Priority** | MVP |
+| **Mood** | Paper; the medians table uses the Ledger figure table style |
+| **Entry points** | Header nav "Pay"; M-05 "How this rate is set"; M-02 pay block; M-03 panel card; press |
+| **Exits** | M-04 filtered by field; M-20 Ledger; M-12 payment clauses; E-29 (signed in) |
+| **Primary action** | "Join a panel" (secondary: "See briefs by rate" → M-04 `sort=rate`) |
+
+**Goal.** Publish how pay is set (C17), what people actually earned by field (C6), when and how pay arrives (C5), and what Whole-Time Pay covers (C1). No ceilings anywhere.
+
+**Layout (desktop).**
+1. **Header.**
+2. **Hero.** H1 direction E16 "Don't judge us by posted rates. Judge us by what people actually earned." (gated: C6). Lede: "Here's the method, the medians and the schedule." Three Ledger figures below: LG-PAY-MED (network), LG-ONTIME, LG-QUAL-PAID.
+3. **Realised pay by field (the core table).** Columns: Field · Median realised hourly (all required time included) · Interquartile range · Median hours/week · n practitioners · As of. Toggle: "This quarter / Last 4 quarters". A row-level link "Open briefs in [field]". Footnote: definition of "realised" and of "required time". Rows with n < 30 → "Not enough data yet". No row is hidden because it looks bad.
+4. **"How a rate is set" (C17 method).** A short, numbered method: (1) the field and level base rate, (2) brief complexity bands, (3) location policy: **either** global parity for identical work **or** the published location method with its table (decision pending, open question 1), (4) Protected Assignment premium (C14), (5) what never changes a rate mid-engagement (Rate Lock, C3). An annotated **decision chart** shows how one brief's rate was built (pattern: Mercor Evals' annotated cost-vs-quality chart, `mercor_core_1.md §9`, best 8; repurposed for pay).
+5. **"Every hour we ask for is an hour we pay for" (Whole-Time Pay).** (E2, E3, gated: C1). A table of required activities and how each is paid: qualification brief, screening conversation, standards training, calibration rounds, onboarding paperwork (unpaid only if under the stated 2-minute threshold), and the overrun rule ("if a step takes longer than our estimate, we pay actual time up to [cap]") with LG-EST-ACT.
+6. **"When and how you're paid" (schedule).** A calendar-style strip showing a pay cycle: work period → statement ready → pay run date → funds arrive by rail. Rails by country as a searchable list (country → rail(s), fees, currency). Late-payment compensation rule (gated: C5) and LG-LATE-COMP. Pattern: Outlier's operationally specific pay FAQ (pay day, window, rails, `outlier.md §4`) moved from FAQ into a first-class block (Mercor's robotics page hid the rate in an FAQ, `mercor_core_2.md` worst 5).
+7. **"What your pay statement looks like"**: real-screen frame of E-30 with line types (brief time, qualification time, calibration, wind-down, late compensation).
+8. **Disputes**: how a pay dispute works (amount held aside, SLA, a person decides; link to M-07 Paid in full).
+9. **Equipment and costs disclosure**: anything a practitioner must pay for (none by default; if a brief requires equipment it is stated on the brief) (FTC gig-work guidance, [PB §10.2]).
+10. **Optional earnings estimator (v1)**: field × hours/week → realised range from the Ledger (IQR × hours), with the disclaimer "Based on what practitioners in this field earned last quarter. Not an offer. Work availability varies (LG-OFFERED)." Pattern: Handshake data-partnership estimator (`handshake_ai.md §8`, best 3) without false precision (ranges rounded to $10).
+11. **FAQ** (6) and **closing CTA band**.
+
+**Components and states.** Medians table: live, pre-live ("We'll publish realised pay by field after our first full quarter, [date]. Until then, here's the method and the rates on open briefs."), stale. Country rail search: match, no match ("We can't pay to [country] yet. See where we can engage practitioners"). Estimator: disabled when the field's n < 30.
+
+**Competitor patterns.** Handshake estimator (`handshake_ai.md §8`); Mercor annotated chart (`mercor_core_1.md §9`); Outlier pay specifics (`outlier.md §4`); Mercor payout policy acknowledgement and weekly schedule (`app_screens/mercor/53_payout_policies_acknowledge.png`).
+**Deliberately different:** realised medians and IQR instead of averages and "up to"; method published; overrun rule; no referral earnings on this page.
+
+**Differentiators surfaced.** C1, C3, C5, C6, C14, C17.
+
+**Mobile.** Medians table becomes field cards (median large, IQR and n underneath) with a field filter at top; method steps as an ordered list; rails search full width. Sticky CTA.
+
+**Accessibility.** Real tables with captions and as-of; chart has a data table alternative; estimator inputs labelled, output in a live region.
+
+**Instrumentation.** Table row clicks to briefs; method section dwell; estimator usage and chosen fields; rails search queries (unmet countries); press downloads of the table (CSV).
+
+**Open questions.** (1) Parity vs location method (C17, needs cost modelling); (2) overrun cap value; (3) whether to show medians by level as well as by field (C18 dependency).
+
+---
