@@ -1,0 +1,204 @@
+# Main pipeline (33 §5.1 row "main.yml", §5.3, §5.4): every push to main builds the release
+# artefact once, tests it, migrates and deploys staging, and reports control-test results.
+# GitHub Free private repositories have no branch protection, so this workflow also fails loudly
+# when a push to main did not come from a merged PR with a green pr.yml run (33 §5.4).
+name: main
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  # Never interrupt a staging migration or deploy halfway; GitHub keeps only the newest queued run.
+  group: main
+  cancel-in-progress: false
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+  NEXT_TELEMETRY_DISABLED: '1'
+  SUPABASE_EXCLUDE: studio,imgproxy,edge-runtime,logflare,vector,realtime,supavisor
+  STAGING_BASE_URL: ${{ vars.STAGING_BASE_URL || 'https://staging.pantheonsai.com' }}
+
+jobs:
+  provenance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    outputs:
+      skip_db: ${{ steps.check.outputs.skip_db }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pr="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '[.[] | select(.merged_at != null and .base.ref == "main")][0]')"
+          if [[ -z "$pr" || "$pr" == "null" ]]; then
+            echo "::error::Push to main ($GITHUB_SHA) did not come from a merged pull request (33 §5.4)"
+            exit 1
+          fi
+          number="$(jq -r '.number' <<< "$pr")"; head_sha="$(jq -r '.head.sha' <<< "$pr")"
+          run="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow pr.yml --commit "$head_sha" --limit 20 \
+            --json databaseId,conclusion,status --jq '[.[] | select(.status == "completed")][0]')"
+          skip_db=false
+          if [[ -z "$run" || "$run" == "null" ]]; then
+            # pr.yml did not run: allowed only when every changed file is on its paths-ignore list.
+            other="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number/files" --paginate --jq '.[].filename' \
+              | grep -vE '^(docs|design_research|competitor_research|reports|research_notes)/' || true)"
+            if [[ -n "$other" ]]; then
+              echo "::error::PR #$number has no completed pr.yml run for $head_sha"; exit 1
+            fi
+          else
+            conclusion="$(jq -r '.conclusion' <<< "$run")"
+            if [[ "$conclusion" != "success" ]]; then
+              echo "::error::pr.yml for PR #$number ($head_sha) concluded $conclusion"; exit 1
+            fi
+            # Lever 2 (33 §5.5): reuse PR database results when the merged tree equals the tested tree.
+            run_id="$(jq -r '.databaseId' <<< "$run")"
+            db_ok="$(gh run view "$run_id" --repo "$GITHUB_REPOSITORY" --json jobs --jq '[.jobs[] | select(.name == "db" and .conclusion == "success")] | length')"
+            if [[ "$(git rev-parse "$GITHUB_SHA^{tree}")" == "$(git rev-parse "$head_sha^{tree}" 2>/dev/null || true)" && "$db_ok" == "1" ]]; then
+              skip_db=true
+            fi
+          fi
+          echo "skip_db=$skip_db" >> "$GITHUB_OUTPUT"
+          echo "PR #$number, head $head_sha, reuse database results: $skip_db"
+
+  build-test:
+    needs: provenance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Full fast suite
+        run: pnpm turbo run lint typecheck test:unit test:prop test:contract
+      - name: Database suite (pgTAP, integration)
+        if: needs.provenance.outputs.skip_db != 'true'
+        run: |
+          pnpm exec supabase start -x "$SUPABASE_EXCLUDE"
+          pnpm test:db
+          pnpm run --if-present seed --profile=minimal
+          pnpm turbo run test:int
+      - name: Build once (OpenNext web bundle and jobs bundle)
+        run: |
+          pnpm --filter @pantheons/web run build:worker
+          pnpm --filter @pantheons/jobs run build
+          pnpm run --if-present release:manifest
+          du -sh apps/web/.open-next apps/jobs/dist
+      - name: Journey suites and e2e smoke on workerd
+        run: |
+          if [[ -f apps/e2e/package.json ]]; then
+            pnpm exec supabase status >/dev/null 2>&1 || pnpm exec supabase start -x "$SUPABASE_EXCLUDE"
+            pnpm --filter @pantheons/e2e exec playwright install --with-deps chromium
+            pnpm run --if-present seed --profile=e2e
+            pnpm --filter @pantheons/e2e run test:e2e --project=smoke --project=js-off
+          else
+            echo "::notice::apps/e2e does not exist yet; e2e smoke skipped"
+          fi
+      - name: Upload release artefact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ github.sha }}
+          path: |
+            apps/web/.open-next
+            apps/jobs/dist
+            release-manifest.json
+            .enforcement/results.json
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
+      - if: always()
+        run: pnpm exec supabase stop --no-backup || true
+
+  staging:
+    needs: [provenance, build-test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: staging
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: dopplerhq/cli-action@4819d808ab99e5cde19a0637a16536a4038fad73 # v4.0.1
+      - name: Secrets from Doppler preview (staging)
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PREVIEW }}
+        run: tooling/ops/sh/doppler-env.sh CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID MIGRATOR_DATABASE_URL 'CI_JOB_TOKEN_SECRET?'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-${{ github.sha }}
+          path: .
+      - name: Migration safety (expand-only until a contract precondition is met, 33 §6.2)
+        run: pnpm run --if-present db:lint --classify
+      - name: Migrate staging (migrator role, session pooler)
+        run: pnpm exec supabase db push --db-url "$MIGRATOR_DATABASE_URL" --yes
+      - name: Release sync preflight (read-only, before the traffic switch)
+        if: env.CI_JOB_TOKEN_SECRET != '' && hashFiles('release-manifest.json') != ''
+        run: node tooling/ops/src/job-call.ts --job platform.release_preflight --issuer ci --base-url "$STAGING_BASE_URL" --body-file release-manifest.json
+      - name: Deploy web and jobs Workers with their secrets
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PREVIEW }}
+        run: |
+          sha7="${GITHUB_SHA:0:7}"
+          tooling/ops/sh/worker-secrets.sh tooling/ops/worker-secrets/web.txt "$RUNNER_TEMP/web-secrets.json"
+          tooling/ops/sh/worker-secrets.sh tooling/ops/worker-secrets/jobs.txt "$RUNNER_TEMP/jobs-secrets.json"
+          (cd apps/web && pnpm exec opennextjs-cloudflare deploy --env staging \
+            --var "RELEASE_SHA:$sha7" --secrets-file "$RUNNER_TEMP/web-secrets.json" --message "main $sha7")
+          (cd apps/jobs && pnpm exec wrangler deploy --env staging \
+            --var "RELEASE_SHA:$sha7" --secrets-file "$RUNNER_TEMP/jobs-secrets.json" --message "main $sha7")
+          rm -f "$RUNNER_TEMP/web-secrets.json" "$RUNNER_TEMP/jobs-secrets.json"
+      - name: Release sync apply
+        if: env.CI_JOB_TOKEN_SECRET != '' && hashFiles('release-manifest.json') != ''
+        run: node tooling/ops/src/job-call.ts --job platform.release_sync --issuer ci --base-url "$STAGING_BASE_URL" --body-file release-manifest.json
+      - name: Staging smoke (health reports this release)
+        run: |
+          for _ in 1 2 3 4 5 6; do
+            release="$(curl -sS --max-time 10 "$STAGING_BASE_URL/api/health" | jq -r '.release // empty' || true)"
+            if [[ "$release" == "${GITHUB_SHA:0:7}" ]]; then echo "staging serves $release"; exit 0; fi
+            sleep 10
+          done
+          echo "::error::staging /api/health does not report ${GITHUB_SHA:0:7} (got '${release:-nothing}')"
+          exit 1
+
+  report:
+    needs: [build-test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      CI_JOB_TOKEN_SECRET: ${{ secrets.CI_JOB_TOKEN_SECRET_PRD }}
+      PRODUCTION_BASE_URL: ${{ vars.PRODUCTION_BASE_URL || 'https://app.pantheonsai.com' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-${{ github.sha }}
+          path: .
+      - name: Post enforcement test results to A-27 (environment ci, 25 §4.10)
+        run: |
+          if [[ ! -f .enforcement/results.json ]]; then
+            echo "::notice::no enforcement results were produced by this build"; exit 0
+          fi
+          if [[ -z "$CI_JOB_TOKEN_SECRET" ]]; then
+            echo "::warning::CI_JOB_TOKEN_SECRET_PRD is not configured; results not posted"; exit 0
+          fi
+          node tooling/ops/src/job-call.ts --job ops.record_enforcement_tests --issuer ci \
+            --base-url "$PRODUCTION_BASE_URL" --body-file .enforcement/results.json

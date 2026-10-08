@@ -1,0 +1,82 @@
+# Automated monthly restore drill (33 §5.1, §10.3; `35` R-130): restore the newest daily dump into
+# a fresh local Supabase stack inside the runner (never a hosted project), re-apply the deletion
+# replay log, run the drill checks, and record the result on A-29 through
+# platform.record_restore_drill. No successful drill in 35 days breaks H3 (AL-13).
+name: restore-drill
+
+on:
+  schedule:
+    - cron: '23 5 3 * *'
+  workflow_dispatch:
+    inputs:
+      prefix:
+        description: Restore point prefix, e.g. db/daily/2026/10/08 (default newest daily)
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: restore-drill
+  cancel-in-progress: false
+
+jobs:
+  drill:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      PG_MAJOR: ${{ vars.PG_MAJOR || '17' }}
+      DRILL_PREFIX: ${{ inputs.prefix }}
+      # Superuser of the throwaway local stack (Supabase CLI defaults; not a secret).
+      DRILL_DATABASE_URL: postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres
+      SUPABASE_CLI: pnpm exec supabase
+    steps:
+      - name: Work paths
+        run: |
+          echo "DRILL_WORKDIR=$RUNNER_TEMP/drill" >> "$GITHUB_ENV"
+          echo "DRILL_RESULTS=$RUNNER_TEMP/drill-results.json" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: dopplerhq/cli-action@4819d808ab99e5cde19a0637a16536a4038fad73 # v4.0.1
+      - name: Secrets from Doppler backup
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_BACKUP }}
+        run: >-
+          tooling/ops/sh/doppler-env.sh
+          BACKUP_AGE_DRILL_IDENTITY R2_BACKUP_ACCESS_KEY_ID R2_BACKUP_SECRET_ACCESS_KEY R2_ENDPOINT
+          'R2_BACKUP_BUCKET?' 'JOBS_BASE_URL?' 'CI_JOB_TOKEN_SECRET?'
+      - name: Tools (age, zstd, PostgreSQL client)
+        run: |
+          sudo apt-get install -y -qq age zstd > /dev/null
+          echo "PG_BIN=$(tooling/ops/sh/pg-client.sh "$PG_MAJOR")" >> "$GITHUB_ENV"
+      - name: Start an empty local Supabase stack (Postgres only, no repository migrations)
+        run: |
+          stack="$RUNNER_TEMP/drill-stack"
+          mkdir -p "$stack/supabase/migrations"
+          cp supabase/config.toml "$stack/supabase/config.toml"
+          pnpm exec supabase --workdir "$stack" start \
+            -x gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      - name: Restore and run the drill checks
+        run: tooling/ops/sh/restore-drill.sh
+      - name: Record the drill on A-29 (platform.record_restore_drill)
+        if: always()
+        run: |
+          if [[ ! -f "$DRILL_RESULTS" ]]; then echo "::warning::no drill results file"; exit 0; fi
+          if [[ -z "${CI_JOB_TOKEN_SECRET:-}" || -z "${JOBS_BASE_URL:-}" ]]; then
+            echo "::warning::CI_JOB_TOKEN_SECRET or JOBS_BASE_URL not in Doppler backup; drill result not recorded"
+            exit 0
+          fi
+          node tooling/ops/src/job-call.ts --job platform.record_restore_drill --issuer ci --body-file "$DRILL_RESULTS"
+      - name: Keep the results with the run
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: restore-drill-${{ github.run_id }}
+          path: ${{ runner.temp }}/drill-results.json
+          if-no-files-found: ignore
+          retention-days: 90
+      - if: always()
+        run: pnpm exec supabase --workdir "$RUNNER_TEMP/drill-stack" stop --no-backup || true

@@ -1,0 +1,13 @@
+# Code owners (review requests). GitHub Free private repositories cannot require code-owner review
+# (no branch protection); the founder reviews and dispatches production deploys (33 §4.4, §5.4).
+# The repository owner account is used as the founder's handle.
+*                                   @petermuchendu1000
+
+# Paths where a change alters money, standing, secrets or the release path get an explicit line so
+# the review request survives later, more specific entries.
+/.github/                           @petermuchendu1000
+/.gitleaks.toml                     @petermuchendu1000
+/tooling/ops/                       @petermuchendu1000
+/supabase/migrations/               @petermuchendu1000
+/docs/architecture/                 @petermuchendu1000
+/docs/decisions/                    @petermuchendu1000

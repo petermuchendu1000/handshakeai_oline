@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
-# Push Worker secrets from the Doppler config bound to $DOPPLER_TOKEN with `wrangler secret bulk`
-# (ADR-0031: no Doppler config syncs; secrets change on the next deploy).
-# Usage: worker-secrets.sh <app-dir> <allow-list-file> [wrangler args, e.g. --env staging]
+# Select the Worker secrets for one Worker from the Doppler config bound to $DOPPLER_TOKEN and write
+# them to a JSON file for `wrangler deploy --secrets-file` / `wrangler versions upload
+# --secrets-file`, so a new version and its secrets go live together (ADR-0031: no Doppler config
+# syncs; a secret change takes effect on the next deploy).
+# Usage: worker-secrets.sh <allow-list-file> <out.json>
 # The allow-list (one name or shell glob per line, # comments) is the least-privilege set for that
-# Worker (30 §6.2 "Read by"); names in Doppler that match no line are not sent. A required line
-# (no trailing "?") that matches nothing fails the deploy.
+# Worker (30 §6.2 "Read by"); Doppler names that match no line are not sent. A line without a
+# trailing "?" that matches nothing fails the deploy. The output file is created mode 600; the
+# caller deletes it after the deploy.
 source "$(dirname "$0")/lib.sh"
 
-app_dir="${1:?usage: worker-secrets.sh <app-dir> <allow-list> [wrangler args]}"
-allow="${2:?usage: worker-secrets.sh <app-dir> <allow-list> [wrangler args]}"
-shift 2
+allow="${1:?usage: worker-secrets.sh <allow-list> <out.json>}"
+out="${2:?usage: worker-secrets.sh <allow-list> <out.json>}"
 require_env DOPPLER_TOKEN
 [[ -f "$allow" ]] || die "allow-list not found: $allow"
 
@@ -33,6 +35,6 @@ absent="$(jq -r --argjson pats "$patterns_json" '
 ' "$work/selected.json")"
 [[ -z "$absent" ]] || die "required Worker secrets missing from Doppler: $(echo "$absent" | tr '\n' ' ')"
 
-count="$(jq 'length' "$work/selected.json")"
-log "pushing $count secrets ($(jq -r 'keys | join(", ")' "$work/selected.json")) to $app_dir $*"
-(cd "$app_dir" && pnpm exec wrangler secret bulk "$work/selected.json" "$@")
+install -m 600 /dev/null "$out"
+cp "$work/selected.json" "$out"
+log "selected $(jq 'length' "$out") secrets: $(jq -r 'keys | join(", ")' "$out")"

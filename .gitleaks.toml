@@ -1,0 +1,72 @@
+# gitleaks configuration (33 §5.2 "Secrets", §5.7; replaces GitHub secret scanning on a GitHub Free
+# private repository, `35` R-151). Run by tooling/ops/sh/gitleaks.sh in pr.yml (commits of the PR)
+# and as a full-history scan; the same file serves a local pre-commit hook.
+#
+# Rules: gitleaks' default rule set, plus rules for the credential formats this project holds
+# (30 §6.2). Allow-lists are narrow: a path AND a pattern, each with the reason. Never allow-list a
+# whole directory of hand-written content: a secret pasted into docs is still a leak.
+
+title = "Pantheons AI gitleaks config"
+
+[extend]
+useDefault = true
+
+# Project credential formats not (or not precisely) covered by the default rules.
+[[rules]]
+id = "age-secret-key"
+description = "age private key (backup drill key, founder offline identity, FILES_AGE_IDENTITY)"
+regex = '''AGE-SECRET-KEY-1[0-9A-Z]{58}'''
+keywords = ["age-secret-key-"]
+
+[[rules]]
+id = "supabase-secret-key"
+description = "Supabase secret API key (SUPABASE_AUTH_ADMIN_KEY, SUPABASE_STORAGE_ADMIN_KEY)"
+regex = '''sb_secret_[A-Za-z0-9_-]{20,}'''
+keywords = ["sb_secret_"]
+
+[[rules]]
+id = "resend-api-key"
+description = "Resend API key"
+regex = '''\bre_[A-Za-z0-9]{8}_[A-Za-z0-9]{16,}'''
+keywords = ["re_"]
+
+[[rules]]
+id = "doppler-token"
+description = "Doppler service, personal or CLI token"
+regex = '''dp\.(st|pt|ct|scim|audit)\.[A-Za-z0-9_.-]{20,}'''
+keywords = ["dp.st.", "dp.pt.", "dp.ct.", "dp.scim.", "dp.audit."]
+
+[[rules]]
+id = "posthog-personal-api-key"
+description = "PostHog personal API key (the phc_ project key is public by design)"
+regex = '''phx_[A-Za-z0-9]{30,}'''
+keywords = ["phx_"]
+
+[[rules]]
+id = "betterstack-heartbeat-url"
+description = "Better Stack heartbeat URL (the token in the path lets anyone send heartbeats)"
+regex = '''https://uptime\.betterstack\.com/api/v1/heartbeat/[A-Za-z0-9]{16,}'''
+keywords = ["uptime.betterstack.com/api/v1/heartbeat/"]
+
+[[rules]]
+id = "postgres-url-with-password"
+description = "Postgres connection string with an inline password (migrator, backup_reader, app_server)"
+regex = '''postgres(?:ql)?://[A-Za-z0-9_.-]+:[^@\s'"$<{]{8,}@[A-Za-z0-9.-]+'''
+keywords = ["postgres://", "postgresql://"]
+  [[rules.allowlists]]
+  description = "Local Supabase stack defaults (postgres:postgres on 127.0.0.1) are public"
+  regexes = ['''postgres(?:ql)?://[a-z_]+:postgres@(127\.0\.0\.1|localhost)''']
+
+# Narrow false positives found by the full-history scan on 8 Oct 2026.
+[[allowlists]]
+description = "Architecture prose: 'every parameter key approved' is not a key"
+condition = "AND"
+paths = ['''^docs/architecture/25_ops_trust_safety\.md$''']
+regexes = ['''parameter key approved''']
+regexTarget = "line"
+
+[[allowlists]]
+description = "Unit-test fixtures for job tokens are fake secrets by construction"
+condition = "AND"
+paths = ['''^tooling/ops/test/[^/]+\.test\.ts$''']
+regexes = ['''(test|other)-secret-[0-9a-f]+''']
