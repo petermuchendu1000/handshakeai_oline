@@ -2,7 +2,7 @@
 -- aggregate sequence and a pending row; pii never `personal` (PLT-5); producers emit only their own events;
 -- strictly insert-only (PLT-2) with an app_retention delete after 400 days; staff outbox:read.
 begin;
-select plan(17);
+select plan(16);
 
 select tests.make_practitioner() as prc_1 \gset
 select tests.make_staff(array['security_admin']) as stf_sec \gset

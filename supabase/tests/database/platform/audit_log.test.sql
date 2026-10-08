@@ -2,7 +2,7 @@
 -- practitioner rows only as aggregates (PLT-16); staff by grant scope (null tenant needs scope `all`);
 -- own security events for E-50; request roles cannot choose the actor; reveal_pii needs a purpose.
 begin;
-select plan(19);
+select plan(18);
 
 select tests.make_tenant('A') as lab_a \gset
 select tests.make_tenant('B') as lab_b \gset
