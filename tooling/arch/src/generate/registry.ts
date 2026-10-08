@@ -182,7 +182,8 @@ export function readEventRegistry(): RegistryEvent[] {
     const afterDot = orderingCell.split('·').slice(1).join('·');
     // "project_id (run_id when unscoped)", "subject (type, id) of the DR", "commitment_code / param_key": the first key named.
     const keyTokens = [...stripParens(afterDot).replace(/`/g, ' ').matchAll(/[a-z_][a-z0-9_]*/g)].map((m) => m[0]);
-    const orderingKey = keyTokens[0] ?? null;
+    // `app.uuid_v5('<schema>.<aggregate>', natural_key)`: the natural key is the last argument (R-020).
+    const orderingKey = (afterDot.includes('uuid_v5(') ? keyTokens.at(-1) : keyTokens[0]) ?? null;
     const registryPayload = row[2] ?? '';
     const fromProducer = producerTables.get(producerNo as (typeof MODULES)[number]['no'])?.get(type) ?? null;
     const producerPayload = fromProducer?.payload ?? null;

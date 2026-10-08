@@ -137,13 +137,13 @@ export const PlatformRetentionExecuted = defineEvent({
 });
 
 /**
- * `platform.signing_key.compromised` v1. Ordering key: `app`.
+ * `platform.signing_key.compromised` v1. Ordering key: `uuid_v5`.
  * Payload source: producer §5.3. Consumers (31 §3, informational): 19, 21.
  */
 export const PlatformSigningKeyCompromised = defineEvent({
   type: 'platform.signing_key.compromised',
   version: 1,
-  orderingKey: 'app',
+  orderingKey: 'uuid_v5',
   payload: z.object({
     key_ref: z.unknown(),
     purpose: z.unknown(),
@@ -156,13 +156,13 @@ export const PlatformSigningKeyCompromised = defineEvent({
 });
 
 /**
- * `platform.signing_key.rotated` v1. Ordering key: `app`.
+ * `platform.signing_key.rotated` v1. Ordering key: `uuid_v5`.
  * Payload source: producer §5.3. Consumers (31 §3, informational): a/a only.
  */
 export const PlatformSigningKeyRotated = defineEvent({
   type: 'platform.signing_key.rotated',
   version: 1,
-  orderingKey: 'app',
+  orderingKey: 'uuid_v5',
   payload: z.object({
     key_ref: z.unknown(),
     purpose: z.unknown(),
