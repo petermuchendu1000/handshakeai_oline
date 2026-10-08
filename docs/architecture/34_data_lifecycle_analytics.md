@@ -201,7 +201,7 @@ Retention of processor copies is part of the C15 promise and is shown on S-18 (s
 
 Every Postgres table across the 17 module schemas, grouped by schema. Helper functions live in schema `app`; Supabase-managed schemas (`auth`, `storage`) are not listed. Deferred tables named only in prose (`quality.ablation_studies`, `quality.model_error_findings`, `content.floor_posts`, `content.floor_threads`, v2) are not rows until their module documents specify them.
 
-### 3.3 `iam` · 10 Identity & Access (26 tables)
+### 3.1 `iam` · 10 Identity & Access (26 tables)
 
 | Table | Owner | Write | Scope | PII | Retention category | Src |
 |---|---|---|---|---|---|---|
@@ -232,7 +232,7 @@ Every Postgres table across the 17 module schemas, grouped by schema. Helper fun
 | `account_closures` | 10 IAM | M | O+S | I | `closure_record` | 10:765 |
 | `data_export_requests` | 10 IAM | M | O+S | Ps | `data_export` | 10:791 |
 
-### 3.4 `profile` · 11 Practitioner Profile & Credentials (22 tables)
+### 3.2 `profile` · 11 Practitioner Profile & Credentials (22 tables)
 
 | Table | Owner | Write | Scope | PII | Retention category | Src |
 |---|---|---|---|---|---|---|
@@ -259,7 +259,7 @@ Every Postgres table across the 17 module schemas, grouped by schema. Helper fun
 | `taxonomy_suggestions` | 11 PRF | M | O+S | I | `account_pii` ¹ | 11:561 |
 | `pool_index` | 11 PRF | P | Sys | Ps | `projection` ¹ | 11:565 |
 
-### 3.5 `vetting` · 12 Vetting & Qualification (20 tables)
+### 3.3 `vetting` · 12 Vetting & Qualification (20 tables)
 
 | Table | Owner | Write | Scope | PII | Retention category | Src |
 |---|---|---|---|---|---|---|
@@ -284,7 +284,7 @@ Every Postgres table across the 17 module schemas, grouped by schema. Helper fun
 | `eligibility_check_counts` | 12 VET | P | S | N | `operational_log_400d` | 12:551 |
 | `vetting_texts` | 12 VET | **A·e** | O | D | `applicant_evidence` ¹ | 12:564 |
 
-### 3.6 `labs` · 13 Lab Accounts & Engagements (30 tables)
+### 3.4 `labs` · 13 Lab Accounts & Engagements (30 tables)
 
 | Table | Owner | Write | Scope | PII | Retention category | Src |
 |---|---|---|---|---|---|---|
@@ -319,7 +319,7 @@ Every Postgres table across the 17 module schemas, grouped by schema. Helper fun
 | `invoice_lines` | 13 LAB | M | T | T | `finance_records` | 13:1017 |
 | `invoice_payments` | 13 LAB | **A** | T | T | `finance_records` | 13:1040 |
 
-### 3.7 `staffing` · 14 Panels, Matching & Staffing (25 tables)
+### 3.5 `staffing` · 14 Panels, Matching & Staffing (25 tables)
 
 | Table | Owner | Write | Scope | PII | Retention category | Src |
 |---|---|---|---|---|---|---|
@@ -349,7 +349,7 @@ Every Postgres table across the 17 module schemas, grouped by schema. Helper fun
 | `referral_codes` (v1) | 14 STF | M | O+S | I | `unspecified` ¹ | 14:910 |
 | `referrals` (v1) | 14 STF | M | O+S | D | `unspecified` ¹ | 14:925 |
 
-### 3.8 `work` · 15 Work Execution (20 tables)
+### 3.6 `work` · 15 Work Execution (20 tables)
 
 | Table | Owner | Write | Scope | PII | Retention category | Src |
 |---|---|---|---|---|---|---|
@@ -374,7 +374,7 @@ Every Postgres table across the 17 module schemas, grouped by schema. Helper fun
 | `work_eligibility` | 15 WRK | P | O | Ps | `projection` | 15:754 |
 | `brief_queue_counts` | 15 WRK | P | O+S | N | `projection` | 15:778 |
 
-### 3.9 `quality` · 16 Quality (32 tables)
+### 3.7 `quality` · 16 Quality (32 tables)
 
 | Table | Owner | Write | Scope | PII | Retention category | Src |
 |---|---|---|---|---|---|---|
@@ -411,7 +411,7 @@ Every Postgres table across the 17 module schemas, grouped by schema. Helper fun
 | `lab_issue_items` | 16 QUA | **A** | T | T | `quality_tenant` ¹ | 16:1080 |
 | `lab_issue_messages` | 16 QUA | **A** | T | T | `quality_tenant` ¹ | 16:1089 |
 
-### 3.10 `pay` · 17 Pay & Payouts (43 tables)
+### 3.8 `pay` · 17 Pay & Payouts (43 tables)
 
 | Table | Owner | Write | Scope | PII | Retention category | Src |
 |---|---|---|---|---|---|---|
@@ -459,7 +459,7 @@ Every Postgres table across the 17 module schemas, grouped by schema. Helper fun
 | `reconciliation_exceptions` | 17 PAY | M | S | Ps | `pay_operational` | 17:1328 |
 | `provider_balance_snapshots` | 17 PAY | **A** | S | N | `pay_operational` ¹ | 17:1354 |
 
-### 3.11 `standing` · 18 Standing & Appeals (25 tables)
+### 3.9 `standing` · 18 Standing & Appeals (25 tables)
 
 | Table | Owner | Write | Scope | PII | Retention category | Src |
 |---|---|---|---|---|---|---|
@@ -489,7 +489,7 @@ Every Postgres table across the 17 module schemas, grouped by schema. Helper fun
 | `standing_events` | 18 STD | **A** | O+S | Ps | `standing_ledger` | 18:846 |
 | `standing_statuses` | 18 STD | P | O+S | Ps | `projection` ¹ | 18:868 |
 
-### 3.12 `record` · 19 Practice Record & Levels (20 tables)
+### 3.10 `record` · 19 Practice Record & Levels (20 tables)
 
 | Table | Owner | Write | Scope | PII | Retention category | Src |
 |---|---|---|---|---|---|---|
@@ -514,7 +514,7 @@ Every Postgres table across the 17 module schemas, grouped by schema. Helper fun
 | `record_texts` | 19 REC | **A·e** | O+S | D | `record_text` | 19:643 |
 | `verify_lookup_counts` | 19 REC | P | O+S | N | `projection` ¹ | 19:657 |
 
-### 3.13 `ledger` · 20 Open Ledger (16 tables)
+### 3.11 `ledger` · 20 Open Ledger (16 tables)
 
 | Table | Owner | Write | Scope | PII | Retention category | Src |
 |---|---|---|---|---|---|---|
@@ -535,7 +535,7 @@ Every Postgres table across the 17 module schemas, grouped by schema. Helper fun
 | `metric_consumers` | 20 LED | P | S+Pub | N | `projection` | 20:549 |
 | `project_ledger_exports` | 20 LED | **A** | T | T | `tenant_content` | 20:566 |
 
-### 3.14 `delivery` · 21 Delivery & Datasets (12 tables)
+### 3.12 `delivery` · 21 Delivery & Datasets (12 tables)
 
 | Table | Owner | Write | Scope | PII | Retention category | Src |
 |---|---|---|---|---|---|---|
@@ -552,7 +552,7 @@ Every Postgres table across the 17 module schemas, grouped by schema. Helper fun
 | `batch_acceptances` | 21 DLV | **A** | T | T | `delivery_metadata` | 21:441 |
 | `batch_rework_items` | 21 DLV | **A** | T | T | `delivery_metadata` ¹ | 21:459 |
 
-### 3.15 `comms` · 22 Communications (17 tables)
+### 3.13 `comms` · 22 Communications (17 tables)
 
 | Table | Owner | Write | Scope | PII | Retention category | Src |
 |---|---|---|---|---|---|---|
@@ -574,7 +574,7 @@ Every Postgres table across the 17 module schemas, grouped by schema. Helper fun
 | `webhook_deliveries` | 22 COM | M | T | T | `webhook_delivery_log` | 22:554 |
 | `webhook_delivery_attempts` | 22 COM | **A** | T | T | `webhook_delivery_log` | 22:577 |
 
-### 3.16 `content` · 23 Content & Benchmarks (20 tables)
+### 3.14 `content` · 23 Content & Benchmarks (20 tables)
 
 | Table | Owner | Write | Scope | PII | Retention category | Src |
 |---|---|---|---|---|---|---|
@@ -599,7 +599,7 @@ Every Postgres table across the 17 module schemas, grouped by schema. Helper fun
 | `document_request_items` | 23 CNT | M | T+S | N | `contact_request` ¹ | 23:623 |
 | `press_requests` | 23 CNT | M | S | D | `contact_request` | 23:636 |
 
-### 3.17 `support` · 24 Support (15 tables)
+### 3.15 `support` · 24 Support (15 tables)
 
 | Table | Owner | Write | Scope | PII | Retention category | Src |
 |---|---|---|---|---|---|---|
@@ -619,7 +619,7 @@ Every Postgres table across the 17 module schemas, grouped by schema. Helper fun
 | `privacy_requests` | 24 SUP | M | O+S | D | `privacy_request_record` | 24:597 |
 | `privacy_request_events` | 24 SUP | **A** | O+S | N | `privacy_request_record` | 24:629 |
 
-### 3.18 `ops` · 25 Ops, Trust & Safety (33 tables)
+### 3.16 `ops` · 25 Ops, Trust & Safety (33 tables)
 
 | Table | Owner | Write | Scope | PII | Retention category | Src |
 |---|---|---|---|---|---|---|
@@ -657,7 +657,7 @@ Every Postgres table across the 17 module schemas, grouped by schema. Helper fun
 | `moderation_reports` (v2) | 25 OTS | M | S+Pub | I | `unspecified` ¹ | 25:1059 |
 | `moderation_actions` (v2) | 25 OTS | **A** | S+Pub | Ps | `unspecified` ¹ | 25:1059 |
 
-### 3.19 `platform` · 26 Platform (38 tables)
+### 3.17 `platform` · 26 Platform (38 tables)
 
 | Table | Owner | Write | Scope | PII | Retention category | Src |
 |---|---|---|---|---|---|---|
