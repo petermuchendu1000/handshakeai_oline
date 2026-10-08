@@ -259,7 +259,7 @@ flowchart LR
 
 ### 2.2 Tables
 
-Typed-ID prefixes added to `00_conventions.md` §3.2 by this module: `tkt` ticket (registered), `tkm` ticket message, `tkl` ticket link, `tke` ticket event, `tkr` ticket rating, `tes` ticket escalation, `crt` contact route, `aia` AI answer, `act` account team (`hdc` helpdesk conversation is withdrawn with the table, `35` R-149), `atm` account team member, `adv` advocate assignment, `prq` privacy request, `pre` privacy request event. Human refs: `TK-<6 Crockford>` (registered) and **`PV-<6 Crockford>`** for privacy requests (new prefix, to register in `00` §3.3).
+Typed-ID prefixes added to `00_conventions.md` §3.2 by this module: `tkt` ticket (registered), `tkm` ticket message, `tkl` ticket link, `tke` ticket event, `tkr` ticket rating, `tes` ticket escalation, `crt` contact route, `aia` AI answer, `act` account team (`hdc` helpdesk conversation is withdrawn with the table, `35` R-149), `atm` account team member, `adv` advocate assignment, `pvr` privacy request (declared `prq`; `prq` is 23's press request, `00` §3.2), `pre` privacy request event. Human refs: `TK-<6 Crockford>` (registered) and **`PV-<6 Crockford>`** for privacy requests (new prefix, to register in `00` §3.3).
 
 Storage: bucket `support-attachments` (canonical catalogue `35` R-093: owner 24, path scopes p/t/s, retention category `support_ticket_body`, not backed up), paths `p/<practitioner_id>/support/tickets/<ticket_id>/<file>` (practitioner tickets), `t/<lab_org_id>/support/tickets/<ticket_id>/<file>` (lab tickets), `s/support/tickets/<ticket_id>/<file>` (visitor and system tickets); registered through `platform.RegisterUpload`, structurally scanned (`clean` required) before the message references them; reads only through signed URLs issued after an RLS-checked query.
 
@@ -573,7 +573,7 @@ Data-subject requests (E-49 "Requests", S-14 rights form, `privacy@` mail logged
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
-| id | uuid | no | PK | `prq` |
+| id | uuid | no | PK | `pvr` |
 | ref | text | no | UK; check (`ref ~ '^PV-[0-9A-HJKMNP-TV-Z]{6}$'`) | |
 | request_type | text | no | check in (`access`,`correct`,`restrict`,`object`,`erase`) | `03` §3.15 |
 | regime | text | no | check in (`gdpr`,`uk_gdpr`,`ccpa_cpra`,`other`) | Chosen from residence and contracting entity (D-02); drives the clock parameter |

@@ -462,7 +462,7 @@ Untriaged integrity indicators. Class: mutable aggregate (status only; signal fa
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
-| id | uuid | no | PK | typed prefix `sig` |
+| id | uuid | no | PK | typed prefix `tss` |
 | source_kind | text | no | check in (`rule`,`report`,`staff`,`module_event`) | |
 | rule_id | uuid | yes | FK `ops.ts_rules`; `ck_ts_signals__rule_source (source_kind <> 'rule' or rule_id is not null)` | |
 | source_event_id | uuid | yes | | Outbox event that produced it (module_event) |
@@ -791,7 +791,7 @@ That a referral was made, never what was discussed (E-56 "Confidential"). Class:
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
-| id | uuid | no | PK | typed prefix `crf` |
+| id | uuid | no | PK | typed prefix `csr` |
 | welfare_request_id | uuid | no | FK | |
 | practitioner_id | uuid | no | | |
 | provider_key | text | no | | D-54 provider (manual at MVP) |
@@ -1071,7 +1071,7 @@ Deferred to v2 with M-17 and A-28; columns fixed now so the public log is stable
 | Prefix | Entity | Ref code |
 |---|---|---|
 | `cas` (exists) | `ts_cases` | `TS-XXXXXX` (staff only) |
-| `sig` | `ts_signals` | — |
+| `tss` (declared `sig`; `sig` is 13's SOW signature, `00` §3.2) | `ts_signals` | — |
 | `tsr` | `ts_rules` | — |
 | `fnd` | `case_findings` | — |
 | `pac` | `proposed_actions` | — |
@@ -1079,7 +1079,7 @@ Deferred to v2 with M-17 and A-28; columns fixed now so the public log is stable
 | `plk` | `protective_locks` | — |
 | `pcs` | `protected_consents` | — |
 | `wfr` | `welfare_requests` | `WF-XXXXXX` (practitioner-facing) |
-| `crf` | `counselling_referrals` | — |
+| `csr` (declared `crf`; `crf` is 16's ceiling reference) | `counselling_referrals` | — |
 | `cmt` | `commitments` | the `C#` code |
 | `cpv` | `commitment_parameters` | — |
 | `cso` | `commitment_signoffs` | — |

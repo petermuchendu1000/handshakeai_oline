@@ -297,7 +297,7 @@ erDiagram
 
 ### 2.2 Tables
 
-Typed prefixes added to the registry in `00_conventions.md` §3.2 by this module: `cpt` contact point, `ses` session context, `lmb` lab membership, `inv` lab invitation, `sso` SSO connection, `stf` staff member, `acq` access request, `grt` access grant, `acr` access review, `key` API key, `cls` account closure, `dex` data export request, `cfd` conflict declaration. (`usr` is already registered; registration in `00` §3.2 per `35` R-018.)
+Typed prefixes added to the registry in `00_conventions.md` §3.2 by this module: `cpt` contact point, `ses` session context, `lmb` lab membership, `lmi` lab invitation (declared `inv`; `inv` is 13's invoice, `00` §3.2), `sso` SSO connection, `stf` staff member, `acq` access request, `grt` access grant, `acr` access review, `key` API key, `clo` account closure (declared `cls`; `cls` is 13's clause), `dex` data export request, `cfd` conflict declaration. (`usr` is already registered; registration in `00` §3.2 per `35` R-018.)
 
 Common audit columns on mutable tables (`created_at`, `created_by`, `updated_at`, `updated_by`, `lock_version`) and on append-only tables (`recorded_at`, `recorded_by`) are listed once per table as "audit columns" and follow `00_conventions.md` §6.
 
@@ -562,7 +562,7 @@ Time-limited invitations, including guest signer links for L-03 (S-05 invite con
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
-| id | uuid | no | PK, default `app.uuid_v7()` | `inv` |
+| id | uuid | no | PK, default `app.uuid_v7()` | `lmi` |
 | lab_org_id | uuid | no | FK `labs.lab_orgs(id)` | Tenant |
 | membership_id | uuid | no | FK (`lab_org_id`,`membership_id`) → `iam.lab_memberships(lab_org_id, id)` | |
 | email_normalised | text | yes | | **pii:direct**; null after erasure |
@@ -804,7 +804,7 @@ Scheduled deletions with cooling-off and blockers (E-51). Class: mutable aggrega
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
-| id | uuid | no | PK, default `app.uuid_v7()` | `cls` |
+| id | uuid | no | PK, default `app.uuid_v7()` | `clo` |
 | user_id | uuid | no | FK `iam.users(id)` | |
 | practitioner_id | uuid | yes | | Set when the user holds the practitioner actor kind |
 | status | text | no | check in (`blocked`,`scheduled`,`executing`,`erasing`,`closed`,`cancelled`) | `erasing`: IAM has executed the deletion and the eraser fan-out is running; `closed`: every registered eraser has a deletion receipt (`35` R-123; replaces `completed`) |

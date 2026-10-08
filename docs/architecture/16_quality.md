@@ -59,7 +59,7 @@ Quality decides whether a practitioner's verdict meets the Standard, and measure
 
 Cross-module references (`item_id`, `submission_id`, `brief_id`, `engagement_id`, `standard_version_id`, `clause_id`, `practitioner_id`, `field_id`) are stored as `uuid` without database foreign keys, validated through the owning module's query inside the command, so the module can be extracted later (AP9). Foreign keys inside `quality` are real, and tenant children use composite keys `(lab_org_id, parent_id)` where the parent is tenant-scoped (`00_conventions.md` §4). `lab_org_id` is nullable only on rows that can belong to platform-owned qualification or calibration sets (03 Q-3).
 
-Typed ID prefixes added by this module (register in `00_conventions.md` §3.2): `rvp` review policy, `sba` submission assessment, `rev` review (registered), `iss` review issue, `ism` issue message, `chl` challenge (registered), `chp` challenge point, `cdc` challenge decision, `rfq` Referee qualification, `rfl` Referee calibration flag, `rfa` Referee assignment, `gst` gold set, `gsv` gold set version, `gld` gold item, `adj` adjudication, `clr` calibration round, `clx` calibration result, `plt` pilot round, `pcr` pilot criterion result, `rda` reference-disagreement action, `rob` rating observation, `agm` agreement method version, `crf` ceiling reference, `agn` agreement run, `agr` agreement snapshot, `ivd` item verdict, `aus` authenticity signal, `aui` authenticity investigation, `lis` lab issue, `lim` lab-issue message, `qtx` quality text. Human refs: `CH-` challenge (registered), `LI-` lab issue (new).
+Typed ID prefixes added by this module (register in `00_conventions.md` §3.2): `rvp` review policy, `sba` submission assessment, `rev` review (registered), `iss` review issue, `ism` issue message, `chl` challenge (registered), `chp` challenge point, `cdc` challenge decision, `rfq` Referee qualification, `rfl` Referee calibration flag, `rfa` Referee assignment, `gst` gold set, `gsv` gold set version, `gld` gold item, `gad` gold adjudication (declared `adj`; `adj` is 17's adjustment, `00` §3.2), `clr` calibration round, `clx` calibration result, `plt` pilot round, `pcr` pilot criterion result, `rda` reference-disagreement action, `rob` rating observation, `agm` agreement method version, `crf` ceiling reference, `agn` agreement run, `agr` agreement snapshot, `ivd` item verdict, `aus` authenticity signal, `aui` authenticity investigation, `lis` lab issue, `lim` lab-issue message, `qtx` quality text. Human refs: `CH-` challenge (registered), `LI-` lab issue (new).
 
 ### 2.1 Entity-relationship diagrams
 
@@ -738,7 +738,7 @@ One adjudicator's independent verdict on a gold candidate or a re-adjudication. 
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
-| id | uuid | no | PK | `adj` |
+| id | uuid | no | PK | `gad` |
 | lab_org_id | uuid | yes | | |
 | gold_item_id | uuid | no | FK gold_items | |
 | adjudicator_practitioner_id | uuid | yes | | null for `lab_reference` |

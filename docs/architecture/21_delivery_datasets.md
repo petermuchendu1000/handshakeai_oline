@@ -176,7 +176,7 @@ erDiagram
 
 ### 2.2 Tables
 
-Typed ID prefixes registered by this module (to add to `00` §3.2): `dst` destination, `xsc` export schema, `dsc` schedule entry, `bat` batch (already registered), `bti` batch item, `dfl` delivery file, `dat` delivery attempt, `dsh` datasheet, `bac` batch acceptance. Human reference: `BT-<6 Crockford>` (already registered in `00` §3.3); labs also see `sequence_no` ("Batch 14").
+Typed ID prefixes registered by this module (to add to `00` §3.2): `dst` destination, `xsc` export schema, `dsc` schedule entry, `bat` batch (already registered), `bti` batch item, `dfl` delivery file, `dat` delivery attempt, `dsh` datasheet, `bta` batch acceptance (declared `bac`; `bac` is 13's billing account, `00` §3.2). Human reference: `BT-<6 Crockford>` (already registered in `00` §3.3); labs also see `sequence_no` ("Batch 14").
 
 All tenant tables expose `unique (lab_org_id, id)` and children reference parents with composite foreign keys `(lab_org_id, <parent>_id)`. References to `labs.projects`, `labs.sow_versions`, `work.items` and `quality.item_verdicts` are composite FKs on `(lab_org_id, id)` for tenant safety only; reads of those modules still go through their queries (`03` §2.6).
 
@@ -445,7 +445,7 @@ The lab's (or the auto-accept job's) decision on a delivered batch. Class: appen
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
-| id | uuid | no | PK | `bac` |
+| id | uuid | no | PK | `bta` |
 | lab_org_id, batch_id | uuid | no | composite FK; UK (`batch_id`) | one decision per batch; rework produces a new batch |
 | decision | text | no | check in (`accepted`, `accepted_with_note`, `rework_requested`, `auto_accepted`) | |
 | failing_criterion_keys | text[] | yes | required non-empty for `rework_requested` unless `rework_basis = 'other'` | |

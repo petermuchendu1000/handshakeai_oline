@@ -72,8 +72,8 @@ All tables live in schema `staffing`. Typed ID prefixes this module adds to `00_
 | `dfc` | demand forecast | `ewp` | expected wait publication | `wls` | waitlist subscription |
 | `psp` | panel spec | `mpv` | matching policy version | `mrn` | match run |
 | `mca` | match candidate | `ofv` | offer revision | `onb` | onboarding step |
-| `sig` | document signature | `enb` | ending notice batch | `enn` | ending notice |
-| `rfc` | referral code | `rfl` | referral | `cfp` | candidate features row |
+| `dsg` | document signature | `enb` | ending notice batch | `enn` | ending notice |
+| `rfc` | referral code | `rfr` | referral | `cfp` | candidate features row |
 
 Human reference codes added to §3.3: `OF-` offer, `EN-` ending notice (6 Crockford chars, random).
 
@@ -732,7 +732,7 @@ Typed signatures over an exact document version (E-18, C19). Class: append-only 
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
-| id | uuid | no | PK | `sig` |
+| id | uuid | no | PK | `dsg` |
 | lab_org_id | uuid | no | | tenant |
 | offer_id | uuid | no | FK (lab_org_id, offer_id) | |
 | placement_id | uuid | yes | | Set for re-signature after a terms change (E-25 route) |
@@ -943,7 +943,7 @@ Class: mutable aggregate. Scope: practitioner (own) + staff. Retention: `placeme
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
-| id | uuid | no | PK | `rfl` |
+| id | uuid | no | PK | `rfr` |
 | referral_code_id | uuid | no | FK | |
 | invitee_email | text | yes | | **pii:direct**; only for "email invite" sends; erased after `staffing.referral_attribution_days` if no sign-up |
 | invitee_email_hmac | char(64) | yes | | |
