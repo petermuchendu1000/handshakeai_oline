@@ -32,3 +32,10 @@
 - Q-5: no blueprint page for a lab approving Record descriptions (C11, Q-2.3); proposed L-01 Action-needed row + L-04 panel; 13 must expose `client_name_disclosure` through `GetEngagementTerms`.
 - Q-6: signer time on reference letters needs a paid subject in 15/17 (C1).
 - Q-15: M-09 copy says verify codes are case-sensitive; `00` §3.3 says case-insensitive. Fix M-09 copy (23).
+
+## From 24 Support
+- Help Scout Free reportedly has no API/webhooks and ~100 contacts/month (third-party 2026 summaries) — 02 row 10 omits this. 24 keeps Postgres as system of record with email-copy bridge (forwarding + Auto Bcc), unconfirmed on Free (Q-24-1). Re-evaluate helpdesk choice (Chatwoot Free / build-in-house).
+- 03 §3.15 under-lists entities/consumed events; new PV- prefix for privacy requests in 00 §3.3.
+- 20 tags LG-SUPPORT-SLA as C21 (press access) — likely wrong.
+- 26 needs six new SLA clock codes + PreviewDueAt query; 18 needs PRIVACY reason family + GetConflictExclusions; 22 needs fixed inbound address; 23 needs help-drawer page tags, candid-question flag, lab help categories; 25/17/16 commands should echo originating ticket ref.
+- Blueprint has no staff support desk or privacy desk page (D-66 candidates).

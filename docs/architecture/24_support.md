@@ -8,7 +8,7 @@
 | Depended on by (downstream) | 18 Standing (**OHS**: `support.is_advocate_for`, `GetContactOptions` advocate card) · 22 Communications (**CF** to `support.*` events; facts query `GetTicketNotificationFacts`) · 20 Open Ledger (**PL**: reporting view `support.rv_ticket_first_reply` → LG-SUPPORT-SLA) · 25 Ops (**PL**: support clocks feed the A-01 queue projection) · 13 Labs (**OHS**: `ListTicketsLinkedTo` for E-25 "disputed" notices) · 14 Staffing (**PL**: `support.ticket.opened` with an `offer` link for E-17 "Ask a question") · 16 Quality (**PL**: lab tickets in category `quality` are the MVP intake for lab issues, 16 §4.11) · 10 IAM (`ResetMfaForUser` cites a `TK-` ref) · 23 Content (S-14, S-19, S-21 forms post to `OpenPublicTicket` / `OpenPrivacyRequest`) |
 | Commitments enforced | **C8** AI assists, a person decides: AI answers are optional, labelled, sourced, never a gate in front of a person and never stop an SLA clock · **C4 / D-53** Standing items are never tickets: no command here changes Standing state; the Practitioner Advocate reads and helps but never decides · **C5** pay questions about specific lines are routed to a pay query with its own clock; support cannot hold, adjust or release pay · **C14** the safety and welfare route opens 25's welfare request immediately, bypassing AI and ticket queues · **C15** privacy requests carry statutory clocks; minimum data leaves the platform to the LLM and helpdesk · **C16, C20, AP5, AP12** lab tickets are tenant-segregated and pseudonymous; no thread ever joins a lab user and a practitioner · **C9** no session replay, screenshots or automatic capture in any support surface · Support SLA honesty (Ops §0.4 `SLA-SUPPORT-HUMAN`, no C-ID): every awaiting-staff period runs a visible clock; breaches are escalated and explained, never hidden |
 | Blueprint pages | Primary: E-52, E-53, E-54 (v1; MVP email thread), L-25 · Contributes: M-16 (signed-out contact and SLA), S-06 (broken-link report), S-07 (contact with reference pre-attached), E-39, E-41, E-43 (advocate card, "Talk to a person"), E-49 (privacy requests), E-25 (disagree with a notice), E-17 (ask about an offer), S-04 (lost MFA device route), S-14, S-19, S-21 (forms), A-01 (support queues via clocks) · Candidate (unnumbered, D-66): Ops support desk `ops./support`, Ops privacy desk `ops./privacy-requests` |
-| Decisions referenced | D-04, D-08, D-43, D-49, D-53, D-58, D-66, D-73 |
+| Decisions referenced | D-02, D-04, D-08, D-17, D-43, D-49, D-53, D-66, D-73 |
 
 ## 1. Purpose
 
@@ -550,7 +550,7 @@ Named contacts and deputies (L-25 cards). Class: mutable aggregate. Scope: as `a
 | hours_start | time | no | default `'09:00'` | Local to `time_zone` |
 | hours_end | time | no | default `'17:00'`; check (`hours_end > hours_start`) | |
 | time_zone | text | no | | IANA |
-| preferred_channel | text | no | default `'in_app'`; check in (`in_app`,`email`,`shared_channel`); check (`preferred_channel <> 'shared_channel'` or the team has a shared channel, domain rule) | |
+| preferred_channel | text | no | default `'in_app'`; check in (`in_app`,`email`,`shared_channel`) | `shared_channel` only when the team's `shared_channel_kind <> 'none'` (domain rule) |
 | booking_url | text | yes | check (`booking_url ~ '^https://cal\.com/'`) | Cal.com Free event type (`02` row 26) |
 | away_from_on | date | yes | | Civil date in `time_zone` |
 | away_until_on | date | yes | check (`away_until_on is null or away_until_on >= away_from_on`) | Deputy shown while away (L-25 "Contact on leave") |
@@ -651,6 +651,7 @@ Trigger: `privacy_request_events__append_only`.
 | Object | Kind | Definition |
 |---|---|---|
 | `support.is_advocate_for(practitioner_id uuid) returns boolean` | `stable security definer`, `set search_path = ''` | True when `advocate_current` has a `scope_kind = 'practitioner'` row for the argument whose `advocate_staff_member_id` is the caller's staff member and the caller holds an active `practitioner_advocate` grant (`app.staff_can('advocacy:read')`). Used by 18's `account_reviews__select__advocate` policy and conflict rule `practitioner_advocate_for_subject` |
+| `support.is_advocate_for_ticket(ticket_id uuid) returns boolean` | `stable security definer` | `support.is_advocate_for(t.requester_practitioner_id)` for the ticket's requester; false for lab and visitor tickets |
 | `support.can_read_ticket(ticket_id uuid) returns boolean` | `stable security definer` | Shared predicate for child-table policies (§6.2), so messages, links and events never disagree with the ticket's visibility |
 | `support.rv_ticket_first_reply` | view, `security_invoker = true`, select to `app_system` only | One row per ticket and clock round: `ticket_id`, `audience`, `route_key`, `lab_org_id`, `clock_round`, `clock_id`, `clock_code`, `opened_at`, `first_human_reply_at`, `due_at`, `outcome`, `breached_at`, `recorded_at`; built from `ticket_events` and 26's clock history (20 §2.4 rules 1–6). LG-SUPPORT-SLA reads `clock_round = 1` and audiences `practitioner`, `visitor` |
 | `support.rv_ticket_volume` | view, `app_system` only | Tickets per route, audience, week, resolution code, rating band; for E-53 and L-25 instrumentation and staff dashboards (never public) |
@@ -1380,3 +1381,273 @@ All payloads are IDs and facts only (`pii: pseudonymous`); no subject lines, bod
 | `labs.lab_org.created` | 13 | `support.on_lab_org_created` | `SetAccountTeam` (empty team; A-01 config alert until a delivery lead is set) | Retry |
 
 ---
+## 6. Permissions and RLS policies
+
+### 6.1 Role × action matrix
+
+Permission → role mapping added by this module's migrations (`iam.role_permissions`):
+
+| Permission | Roles |
+|---|---|
+| `support:read_masked` | every staff role (queue counts, routing), `external_auditor` (read-only sample) |
+| `support:read`, `support:write` | `support_agent`, `delivery_lead`, `finance_preparer`, `finance_approver`, `security_admin`, `content_designer` (route `broken_link` only, domain rule). **Not** `practitioner_advocate`: the Advocate reads and replies only on tickets of assigned practitioners, through `advocacy:read` + `support.is_advocate_for` (a client scope of `all` with `support:read` would otherwise expose every practitioner ticket) |
+| `support:reveal_pii` | `support_agent`, `security_admin` (purpose required, audited) |
+| `support:configure` | `support_agent` through a two-person grant (routes are code; this covers `BroadcastIncidentUpdate`, rule settings) |
+| `advocacy:read`, `advocacy:write` | `practitioner_advocate`: `advocacy:read` covers reading and replying on assigned practitioners' tickets (domain rule: routes `good_standing`, `something_else`, `pay`); `advocacy:write` covers advocate rules and reassignment |
+| `privacy_requests:read`, `privacy_requests:write` | `data_owner`, `support_agent` (`read` + intake only) |
+| `privacy_requests:decide` | `data_owner`, `legal_approver` |
+| `account_teams:configure` | `delivery_lead`, `supply_ops` |
+| Lab `support_tickets:read`, `support_tickets:write` | `lab_admin`, `lab_project_manager`, `lab_researcher`, `lab_engineer`, `lab_security_reviewer`, `lab_finance`, `lab_signer`, `lab_guest` (own projects); `lab_auditor` (v1) read only |
+| Lab `support_security:read` | `lab_admin`, `lab_security_reviewer` |
+| Lab `support_billing:read` | `lab_admin`, `lab_finance` |
+| Lab `account_team:configure` | `lab_admin` (shared channel only) |
+
+Grant-scope rule (10 §5, A-29): reading **lab** tickets is tenant content, so a grant carrying `support:read` must list client tenants to see lab tickets (`app.staff_can('support:read', lab_org_id)`); practitioner and visitor tickets have no tenant and are covered by a client scope of `all`.
+
+Columns: **Prac** practitioner · **Anon** visitor · **LAdm** lab_admin · **LMem** other lab roles · **LSec** lab_security_reviewer / lab_finance (restricted categories) · **Sup** support_agent · **Adv** practitioner_advocate · **DL** delivery_lead · **Fin** finance_preparer / finance_approver · **Sec** security_admin · **DO** data_owner · **Leg** legal_approver · **Sys** system.
+
+| Action | Prac | Anon | LAdm | LMem | LSec | Sup | Adv | DL | Fin | Sec | DO | Leg | Sys |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| OpenTicket | own | — | ✓ | ✓ | ✓ | — | — | — | — | — | — | — | — |
+| OpenPublicTicket | — | ✓ | — | — | — | — | — | — | — | — | — | — | — |
+| OpenSystemTicket | — | — | — | — | — | — | — | — | — | — | — | — | ✓ |
+| ReplyToTicket | own | own (email) | tenant | tenant (visible) | tenant (visible) | scoped | assigned | scoped | scoped | scoped | privacy route | — | ✓ (email ingest) |
+| AddInternalNote | — | — | — | — | — | scoped | assigned | scoped | scoped | scoped | privacy route | — | ✓ |
+| DraftAiAnswer | own | — | — | — | — | scoped | — | — | scoped | — | — | — | — |
+| AssignTicket / RerouteTicket | — | — | — | — | — | scoped | assigned | scoped | scoped | scoped | — | — | ✓ |
+| SetTicketPriority | — | — | request | request | request | scoped | — | scoped | — | scoped | — | — | — |
+| LinkTicketItem / Unlink | own (before send) | — | tenant | tenant | tenant | scoped | assigned | scoped | scoped | scoped | — | — | ✓ |
+| EscalateTicket | — | — | — | — | — | scoped | assigned | scoped | scoped | scoped | — | — | — |
+| LinkEscalationResult | — | — | — | — | — | scoped | assigned | scoped | scoped | scoped | — | — | ✓ |
+| ResolveTicket | own | — | own | own | own | scoped | assigned | scoped | scoped | scoped | privacy route | — | ✓ (auto) |
+| ReopenTicket / RateTicket | own | own (email link) | own | own | own | — | — | — | — | — | — | — | — |
+| RevealTicketRequester | — | — | — | — | — | scoped | — | — | — | scoped | — | — | — |
+| BroadcastIncidentUpdate | — | — | — | — | — | 2p grant | — | — | — | ✓ | — | — | — |
+| Ingest/Log/Record/IgnoreHelpdesk… | — | — | — | — | — | scoped | — | — | — | — | — | — | ✓ (ingest) |
+| Set/ArchiveAccountTeam, member commands | — | — | — | — | — | — | — | tenant | — | — | — | — | ✓ (create) |
+| SetSharedChannel | — | — | ✓ | — | — | — | — | — | — | — | — | — | — |
+| AssignAdvocate / EndAdvocateAssignment / SetAdvocateRule | — | — | — | — | — | — | ✓ | — | — | — | — | — | ✓ |
+| OpenPrivacyRequest | own | ✓ | own | own | own | log mail | — | — | — | — | ✓ | — | — |
+| Verify / Start / RecordPrivacyFulfilment | code entry (own) | code entry (own) | — | — | — | intake | — | — | — | — | ✓ | — | ✓ (on 10 events) |
+| ExtendPrivacyRequest | — | — | — | — | — | — | — | — | — | — | ✓ | ✓ | — |
+| DecidePrivacyRequest | — | — | — | — | — | — | — | — | — | — | 2p | 2p | — |
+| WithdrawPrivacyRequest | own | own | own | own | own | — | — | — | — | — | — | — | — |
+| GetHelpHome / GetHelpForPage / GetHelpArticleView | own | public template | — | — | — | — | — | — | — | — | — | — | — |
+| GetContactOptions | own | visitor routes | tenant | tenant | tenant | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ (18) |
+| ListTickets / GetTicket | own | — | tenant | tenant (visible) | tenant (visible) | scoped, masked | assigned | scoped | scoped | scoped | privacy route | — | ✓ |
+| GetLabSupport | — | — | ✓ | ✓ | ✓ | scoped | — | scoped | — | scoped | — | — | — |
+| GetSupportQueue / GetSupportHealth | — | — | — | — | — | scoped | assigned | scoped | scoped | scoped | privacy | — | — |
+| ListTicketsLinkedTo / GetAdvocate | own | — | — | — | — | ✓ | ✓ | ✓ | — | — | — | — | ✓ |
+| ListPrivacyRequests / GetPrivacyRequest | own | — | own | own | own | intake | — | — | — | — | ✓ | ✓ | ✓ |
+
+"tenant (visible)" = within the lab member's project scope and the ticket's `visibility` (`lab_security` needs `support_security:read`; `lab_finance` needs `support_billing:read`). "request" = labs choose a priority at open; changing it later is a staff action the lab can ask for in the thread.
+
+### 6.2 RLS policies
+
+Every table: `enable row level security; force row level security`. Writer policies `for insert to writer_support with check (true)` (and `for update to writer_support using (true)` on mutable tables) exist on every table and are omitted below except where unusual. `app_system` has `select using (true)` on all support tables. Append-only tables (`ticket_events`, `ticket_ratings`, `ticket_escalations`, `advocate_assignments`, `privacy_request_events`) have only insert grants and `platform.forbid_mutation()` triggers (ratings: `app_retention` may null `comment`). `ticket_messages` and `ai_answers` are insert-only for `writer_support` with the narrow update exceptions in §2.2.
+
+| Table | Policy name | Command | To role | Using / with check |
+|---|---|---|---|---|
+| contact_routes | `contact_routes__select__authenticated` | select | authenticated | `status = 'active'` |
+| contact_routes | `contact_routes__select__anon` | select | anon | `status = 'active' and audience = 'visitor'` |
+| tickets | `tickets__select__requester` | select | authenticated | `requester_user_id = (select app.uid())` |
+| tickets | `tickets__select__lab` | select | authenticated | `lab_org_id is not null and (select app.has_lab_permission(lab_org_id, 'support_tickets:read')) and (visibility = 'lab_org' or (visibility = 'lab_security' and (select app.has_lab_permission(lab_org_id, 'support_security:read'))) or (visibility = 'lab_finance' and (select app.has_lab_permission(lab_org_id, 'support_billing:read'))) or requester_user_id = (select app.uid()))` plus project scope through `app.lab_project_in_scope(lab_org_id, project_id)`* |
+| tickets | `tickets__select__staff` | select | authenticated | `(lab_org_id is null and (select app.staff_can('support:read_masked'))) or (lab_org_id is not null and (select app.staff_can('support:read_masked', lab_org_id)))` (masking is in the query layer; bodies need `support:read`, enforced on `ticket_messages`) |
+| tickets | `tickets__select__advocate` | select | authenticated | `requester_practitioner_id is not null and (select app.staff_can('advocacy:read')) and (select support.is_advocate_for(requester_practitioner_id))` |
+| tickets | `tickets__insert__self` | insert | authenticated | none: all inserts go through `writer_support` after domain checks (forms post to commands) |
+| ticket_messages | `ticket_messages__select__participant` | select | authenticated | `visibility = 'public' and (select support.can_read_ticket(ticket_id))` |
+| ticket_messages | `ticket_messages__select__staff` | select | authenticated | `(select support.can_read_ticket(ticket_id)) and ((lab_org_id is null and (select app.staff_can('support:read'))) or (lab_org_id is not null and (select app.staff_can('support:read', lab_org_id))) or ((select app.staff_can('advocacy:read')) and (select support.is_advocate_for_ticket(ticket_id))))` |
+| ticket_messages | `ticket_messages__update__retention` | update | app_retention | `true` (trigger allows only `body`, `redacted_at`, `redaction_receipt_id`) |
+| ticket_links | `ticket_links__select__participant` | select | authenticated | `removed_at is null and is_requester_visible and (select support.can_read_ticket(ticket_id))` |
+| ticket_links | `ticket_links__select__staff` | select | authenticated | `(select support.can_read_ticket(ticket_id)) and (select app.staff_can('support:read', lab_org_id))` |
+| ticket_events | `ticket_events__select__participant` | select | authenticated | `event_type in ('opened','status_changed','escalated','overdue','priority_changed') and (select support.can_read_ticket(ticket_id))` |
+| ticket_events | `ticket_events__select__staff` | select | authenticated | `(select app.staff_can('support:read_masked', lab_org_id))` |
+| ticket_ratings | `ticket_ratings__select__owner` | select | authenticated | `rated_by_user_id = (select app.uid())` |
+| ticket_ratings | `ticket_ratings__select__staff` | select | authenticated | `(select app.staff_can('support:read'))` |
+| ticket_escalations | `ticket_escalations__select__participant` | select | authenticated | `is_requester_visible and (select support.can_read_ticket(ticket_id))` |
+| ticket_escalations | `ticket_escalations__select__staff` | select | authenticated | `(select app.staff_can('support:read', lab_org_id))` |
+| ai_answers | `ai_answers__select__owner` | select | authenticated | `requester_user_id = (select app.uid()) and purpose = 'requester_instant'` |
+| ai_answers | `ai_answers__select__staff` | select | authenticated | `(select app.staff_can('support:read'))` |
+| helpdesk_conversations | `helpdesk_conversations__select__staff` | select | authenticated | `(select app.staff_can('support:read'))` |
+| account_teams, account_team_members | `<table>__select__lab` | select | authenticated | `(select app.has_lab_permission(lab_org_id, 'support_tickets:read'))` |
+| account_teams, account_team_members | `<table>__select__staff` | select | authenticated | `(select app.staff_can('support:read_masked', lab_org_id))` |
+| account_teams | `account_teams__update__lab_admin` | none | — | Lab admins change the shared channel only through `SetSharedChannel` (writer role) |
+| advocate_assignments, advocate_current | `<table>__select__staff` | select | authenticated | `(select app.staff_can('advocacy:read'))` |
+| privacy_requests | `privacy_requests__select__requester` | select | authenticated | `requester_user_id = (select app.uid())` |
+| privacy_requests | `privacy_requests__select__staff` | select | authenticated | `(select app.staff_can('privacy_requests:read'))` |
+| privacy_request_events | `privacy_request_events__select__requester` | select | authenticated | `event_type in ('received','identity_checked','started','extended','decided','withdrawn') and exists (select 1 from support.privacy_requests r where r.id = privacy_request_id and r.requester_user_id = (select app.uid()))` |
+| privacy_request_events | `privacy_request_events__select__staff` | select | authenticated | `(select app.staff_can('privacy_requests:read'))` |
+| storage `support-attachments` | `support_attachments__select` | select | authenticated | Path prefix check with the same helpers: `p/<practitioner_id>/support/…` owner or staff `support:read`; `t/<lab_org_id>/support/…` tenant `support_tickets:read` or staff tenant scope; served only by signed URL after `GetTicket` |
+
+Policy sketch for the shared predicate:
+
+```sql
+create function support.can_read_ticket(p_ticket_id uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from support.tickets t
+    where t.id = p_ticket_id
+      and (
+        t.requester_user_id = (select app.uid())
+        or (t.lab_org_id is not null
+            and (select app.has_lab_permission(t.lab_org_id, 'support_tickets:read'))
+            and (t.visibility = 'lab_org'
+                 or (t.visibility = 'lab_security' and (select app.has_lab_permission(t.lab_org_id, 'support_security:read')))
+                 or (t.visibility = 'lab_finance'  and (select app.has_lab_permission(t.lab_org_id, 'support_billing:read')))))
+        or (select app.staff_can('support:read_masked', t.lab_org_id))
+        or (t.requester_practitioner_id is not null
+            and (select app.staff_can('advocacy:read'))
+            and (select support.is_advocate_for(t.requester_practitioner_id)))
+      )
+  );
+$$;
+
+create trigger ticket_events__append_only
+  before update or delete on support.ticket_events
+  for each row execute function platform.forbid_mutation();
+```
+
+CI tests (`33`): cross-tenant denial on every tenant table (`support.lab_ticket_cross_tenant_denied`); a lab member without `support_security:read` cannot read a `lab_security` ticket; a practitioner cannot read internal notes; an Advocate cannot read tickets of practitioners not assigned to them; append-only tables reject update and delete for every role.
+
+---
+
+## 7. Background jobs and schedules
+
+Jobs run through 26's scheduler and call module commands as the `system` actor (`01` §8). Cron in UTC.
+
+| Job | Trigger (cron in UTC, or event) | Idempotency key | What it does | Failure handling and alerts |
+|---|---|---|---|---|
+| `support.sync_contact_routes` | Deploy (post-migration) | catalogue version | Upserts `contact_routes` from code; fails the deploy if a route's clock definition is missing (`support.routes_have_clock_definitions`) | Deploy blocked |
+| `support.auto_resolve_waiting` | `17 * * * *` (hourly) | ticket ID + resolution_no | Sends the "Waiting on you" reminder at `support.waiting_reminder_days`, then resolves `no_response` at `support.waiting_auto_resolve_days` | Retry next hour; counts in desk health |
+| `support.reconcile_ticket_clocks` | `27 * * * *` (hourly) | ticket ID + clock round | Every `open`/`reopened` ticket with a tier code has a running clock and `reply_due_at` equals its `due_at`; repairs by `StartClock` from the round's start and raises an A-01 alert (I-1 drift is a bug, not normal) | Sentry alert; never silently stops a clock |
+| `support.reassign_orphaned_advocates` | `10 6 * * *` | practitioner ID + day | Practitioner-scope assignments whose advocate lost the grant → `end` + `assign` a non-excluded advocate; notifies affected practitioners | A-01 alert when no eligible advocate exists (D-49, K4) |
+| `support.check_account_team_coverage` | `20 6 * * *` | lab org + day | Every tenant with a project past scoping has an active delivery lead and security contact; away members have deputies | A-01 configuration alert |
+| `support.privacy_due_digest` | `5 7 * * *` | day | Lists privacy requests due within `support.privacy_digest_days` (5) to `data_owner` and `legal_approver` (22 staff in-app) | Retry |
+| `support.helpdesk_bridge_probe` | `40 8 * * 1` (weekly) plus Better Stack heartbeat | week | Sends a probe email to `support@` from the monitoring mailbox and expects `IngestHelpdeskMail` within 30 minutes; the probe ticket is auto-ignored (`internal`) | Missed heartbeat → founder alert; desk banner "Email bridge may be down: log support@ mail manually" |
+| `support.ai_spend_check` | `50 23 * * *` | day | Sums `ai_answers` tokens × `support.ai_token_prices` (config) for the month; alerts at the `02` row 29 trigger ($50/month) and switches the `support.ai_answers` flag off at `support.ai_monthly_hard_cap` | Alert; flag change audited |
+| `support.rebuild_advocate_current` | `30 3 * * 0` (weekly) | week | Rebuilds the projection from `advocate_assignments` and diffs it; a diff is an alert | Alert |
+| Retention (26 executor) | Daily (platform) | policy + row | `support_ticket_body` (bodies, subjects, visitor emails, rating comments), `support_ai_answer`, `support_ticket_metadata`, `privacy_request_record`; deletion receipts per batch; legal holds respected | Receipt in `platform.deletion_receipts`; failures alert |
+
+---
+
+## 8. Integrations
+
+| External system or module | Direction | Port (interface) | Data exchanged | Failure mode and fallback | Free-tier limit / upgrade trigger (ref `02`) |
+|---|---|---|---|---|---|
+| **Help Scout** (`support@` inbox) | in (copies) | `HelpdeskPort` adapter `email_bridge` (MVP); `api` adapter later | Forwarded copies of inbound `support@` mail and Auto Bcc copies of agent replies, via 22's Resend inbound | Bridge down → weekly probe alerts; manual `LogHelpdeskConversation` / `RecordHelpdeskReply` keep clocks honest (§4.9) | Row 10: Help Scout Free (5 users, 1 inbox, 1 Docs site). **[3P] no API on Free and ~100 contacts helped/month** (verify, Q-24-1). Upgrade: 2nd inbox (labs vs practitioners), 6th user, > 80 contacts/month for two months, or wanting one staff inbox for in-app tickets → Standard $25/user/month and the `api` adapter (ADR-0016) |
+| **Anthropic API** | out | `SupportAnswerModel.answer({system, sources[], question}) → {text, citedSourceIds[]}` | Scrubbed question text and published article texts; nothing from accounts | Timeout or error → `failed` row, page continues; flag kill switch | Row 29: no free tier; ~$0.05 per answer (`02` §6.1); > $50/month → evals, caching, Batches not applicable (interactive); ADR-0012 before launch; D-43 no-training terms |
+| **Cloudflare Turnstile** | in | `BotCheck.verify(token)` | Token from public forms (M-16, S-14, S-19, S-21) | Verification down → public forms show "Email support@ instead" (still answered under the bridge) | Row 14: free |
+| **Cal.com** | out (link only) | none (stored `booking_url`) | Link to the member's event type | Link broken → card shows the member's email channel | Row 26: free for individuals; round-robin across staff → Teams $12/user/month |
+| **Resend** (via 22) | in/out | 22's `Notify` and `ReceiveInboundEmail` | Acknowledgements, replies with reply routes, inbound replies, bridge copies | 22's send budget defers non-rights mail; ticket state is unaffected | Row 9: 3,000/month, 100/day, inbound counts; support mail is `p2_transactional` |
+| **Better Stack** | in | via 26 (`platform.incidents`) and heartbeat | Incident state for strips and tagging; probe heartbeat | Missing incident data → no strip, contact still works | Row 17: free 10 monitors; phone on-call for lab P1 → responder licence $29/month |
+| **Shared Slack / Teams channel** (lab opt-in) | none (out of system) | none | Recorded flag, label and acknowledgement only | Not a channel of record; SLAs run only on tickets | Free plans; no integration built |
+| 23 Content | in (sync) | `content.SearchHelpArticles`, `GetHelpArticle`, `ListDocuments`, `GetContentHealth` | Articles, categories, health | 23 down → E-52 shows the contact route and a "Help articles are unavailable since hh:mm" section state | — |
+| 22 Communications | in/out (events, facts query) | `GetTicketNotificationFacts`; events §5.3/§5.4 | Ticket facts for emails; inbound replies; bounces | Retries; dead letters to the desk | — |
+| 26 Platform | kernel | `StartClock`, `StopClock`, `ExplainBreach`, `PreviewDueAt`*, `RegisterUpload`, `IssueSignedUrl`, `RecordAudit`, `getParameter`, flags | Clocks, files, audit, parameters | Kernel failure rolls back the command (fail closed) | — |
+| 18, 17, 25, 16, 10, 12, 14, 13 | in (sync queries) | `standing.GetConflictExclusions`*, `standing.GetStandingCentre`, `pay.GetPayOverview`, `pay.ListPayDisputes`, `ops.GetCommitmentStatus`, `vetting.GetApplicationStatus`, `staffing.GetStaffing`, `labs.GetProject`, `iam.ListEligibleStaff` | Chip, link and conflict facts | Section-level degradation; assignment fails closed if conflicts cannot be computed | — |
+| 20 Open Ledger | in (sync) / out (reporting view) | `GetLedgerFigure('LG-SUPPORT-SLA')`; `support.rv_ticket_first_reply` | Support SLA figure | Unavailable → "Figure unavailable since hh:mm", target still shown from the parameter | — |
+
+---
+
+## 9. Page mapping
+
+| Page ID | Page | Priority | This module's role (primary or contributes) | Queries used | Commands issued |
+|---|---|---|---|---|---|
+| E-52 | Help centre (in app) | MVP | Primary (page state; 23 supplies articles) | `GetHelpHome`, `GetHelpForPage`, `GetHelpArticleView`; 23 `SearchHelpArticles` | 23 `RecordArticleFeedback` |
+| E-53 | Contact a person | MVP | Primary | `GetContactOptions`, `PreviewTicketContext` | `OpenTicket`, `DraftAiAnswer`, `RecordAiAnswerFeedback`; 25 `OpenWelfareRequest` (safety route) |
+| E-54 | Support tickets | v1 (MVP: email thread) | Primary | `ListTickets`, `GetTicket` | `ReplyToTicket`, `ResolveTicket`, `ReopenTicket`, `RateTicket`, `RecordEscalationDeclined` |
+| L-25 | Support and account team | MVP | Primary | `GetLabSupport`, `ListTickets`, `GetTicket`, `GetContactOptions` | `OpenTicket`, `ReplyToTicket`, `ResolveTicket`, `SetSharedChannel` |
+| M-16 | FAQ (practitioners) | MVP | Contributes (signed-out contact, SLA line) | `GetContactOptions` (visitor) | `OpenPublicTicket` |
+| S-06 | 404 | MVP | Contributes ("Report this broken link") | — | `OpenPublicTicket(broken_link)` or `OpenTicket(broken_link)` |
+| S-07 | 500 / something broke | MVP | Contributes ("Contact a person" with the reference pre-attached) | `GetContactOptions` | `OpenTicket(something_else, errorRefCode)` |
+| S-04 | MFA challenge | MVP | Contributes ("Lost access to your device and codes?") | `GetContactOptions` | `OpenTicket(account_access)` with an `aal1` session |
+| E-39 | Standing centre | MVP | Contributes (advocate card "Talk to a person") | `GetContactOptions` (called by 18) | → E-53 with `good_standing` |
+| E-41, E-43 | Account review notice, outcome | MVP | Contributes (advocate and "Talk to a person") | `GetContactOptions` | → E-53 |
+| E-49 | Settings: privacy and data | MVP | Contributes ("Requests") | `ListPrivacyRequests`, `GetPrivacyRequest` | `OpenPrivacyRequest`, `WithdrawPrivacyRequest`, `VerifyPrivacyRequester` |
+| E-25 | Engagement changelog and notices | MVP | Contributes ("I don't agree" ticket; disputed state) | `ListTicketsLinkedTo` (called by 13) | `OpenTicket(engagement_question)` with `engagement_notice` link |
+| E-17 | Offer | MVP | Contributes ("Ask a question") | — | `OpenTicket(engagement_question)` with `offer` link |
+| E-32 | Pay disputes | MVP | Contributes (entry to E-53; pay-query deep links from tickets) | — | — |
+| S-14, S-19, S-21 | Privacy notice, accessibility, responsible disclosure | MVP / v1 / MVP | Contributes (forms) | `GetContactOptions` | `OpenPrivacyRequest`, `OpenPublicTicket(accessibility)`, `OpenPublicTicket(security_report)` |
+| A-01 | Ops home | MVP | Contributes (support queues via clock projection in 25) | 25 `ListQueueItems` over support clocks | redirect to the desk with assign intent |
+| A-07 | Project control room | MVP | Contributes (account team tab) | `GetLabSupport` (staff) | `SetAccountTeamMember`, `SetAwayPeriod` |
+| Ops support desk (candidate, D-66) | `ops./support`, `ops./support/:ref` | MVP | Primary | `GetSupportQueue`, `GetTicket`, `GetSupportHealth` | `AssignTicket`, `ReplyToTicket`, `AddInternalNote`, `DraftAiAnswer`, `EscalateTicket`, `LinkEscalationResult`, `ResolveTicket`, `RerouteTicket`, `SetTicketPriority`, `RevealTicketRequester`, `BroadcastIncidentUpdate`, helpdesk commands, advocate commands |
+| Ops privacy desk (candidate, D-66) | `ops./privacy-requests` | MVP | Primary | `ListPrivacyRequests`, `GetPrivacyRequest` | privacy commands |
+
+---
+
+## 10. Invariants and edge cases
+
+### 10.1 Invariants
+
+| ID | Invariant | Enforced by (domain, DB, job) | Test name |
+|---|---|---|---|
+| I-1 | Every ticket in `open` or `reopened` whose route has a clock has exactly one running clock, and `reply_due_at` equals its `due_at` | Domain (every transition), DB check on `current_clock_id`, 26 unique open clock per subject, job `reconcile_ticket_clocks` | `support.open_ticket_has_running_clock` |
+| I-2 | Only a public message by a human staff member stops a support clock | DB check `ck_ticket_messages__clock_stopper`; domain | `support.ai_message_cannot_stop_clock` |
+| I-3 | AI output never resolves, routes, prioritises, escalates or closes a ticket and is never required before sending | Domain (no command accepts an AI actor); E-53 form works with the AI section unopened | `support.ai_answer_never_blocks_send` |
+| I-4 | An AI answer shown to anyone carries the AI label and its sources; numbers in it appear verbatim in a cited source | Domain output checks; component renders label from `author_kind`/`ai_assisted` | `support.ai_assisted_reply_labelled`, `support.ai_answer_unsourced_number_blocked` |
+| I-5 | No support command writes Standing, Pay, Quality or Ops state; escalations are hand-offs | Module boundary lint (`00` §2); writer role `writer_support` has no grants outside `support` (plus kernel functions) | `support.no_standing_write_path`, `support.no_pay_write_path` |
+| I-6 | Re-routing or re-prioritising never extends a round's deadline beyond what the original start allows for the new tier | Domain: new clock `started_at` = round start | `support.reroute_keeps_round_start` |
+| I-7 | Resolving a ticket with a running clock records `missed` if `due_at` has passed | Domain + 26 outcome rule | `support.resolve_does_not_hide_miss` |
+| I-8 | A lab ticket never contains or links practitioner identity, and no ticket has both a lab requester and a practitioner participant | DB checks (audience vs columns), link-kind rule, lab queries return pseudonyms only | `support.lab_ticket_never_exposes_identity`, `support.no_lab_practitioner_shared_thread` |
+| I-9 | Help, contact and tickets stay reachable for restricted practitioners | 18 restriction scope catalogue excludes `help` routes (cross-check test with 18) | `support.help_reachable_when_restricted` |
+| I-10 | The Practitioner Advocate never decides a case of a practitioner they advocate for, and is never someone excluded on that case | 18 exclusion rule via `is_advocate_for`; 24 `AssignAdvocate` guard | `support.advocate_is_excluded_from_deciding` |
+| I-11 | Every privacy request has a statutory clock from receipt; every outcome has a DR; refusals are two-person | Domain + DB checks + SoD policy | `support.privacy_request_starts_statutory_clock`, `support.privacy_outcome_requires_dr` |
+| I-12 | Every active tenant with a project past scoping has a delivery lead and a security contact on its account team | Job `check_account_team_coverage` | `support.account_team_coverage` |
+| I-13 | The SLA line on E-53, M-16, L-25 and every article renders from the clock parameter and the Ledger figure, never a literal | Lint (no numeric literals in support copy), component contract | `support.sla_copy_from_parameter` |
+| I-14 | Context links never widen access: link details render through the owning query under the viewer | Domain (no denormalised content in `ticket_links`) | `support.links_resolve_under_viewer` |
+| I-15 | A practitioner research liaison is shown to the lab by role and pseudonym unless they consented to be named to that client | DB check on `lab_display_mode`; query contract | `support.liaison_pseudonymous_by_default` |
+| I-16 | Visitor tickets never disclose account data | Desk shows a "visitor: public information only" banner; reply lint warns on account facts; staff guidance | `support.visitor_ticket_banner` |
+
+### 10.2 Edge cases
+
+| Case | Expected behaviour | Source (page or decision) |
+|---|---|---|
+| Practitioner picks "Good Standing" while an account review is open and writes their defence in the ticket | The redirect card links E-41/E-42; the ticket goes to the Advocate, who asks (with consent) to add it via `AddAppealInformation`, labelled; the ticket never feeds the decision directly | D-53, E-53, 18 |
+| Practitioner asks about specific statement lines | Pay route suggests a pay query; if they send anyway, finance answers and, if lines are wrong, sends the E-32 deep link; support never holds or adjusts pay | C5, E-32 |
+| Message mentions self-harm or distress on any route | Staff use `EscalateTicket(welfare_request)` immediately; the reply includes the welfare route and crisis resources from the help article; no AI draft on that ticket | C14, E-53 |
+| Lab P1 at 03:00 on Sunday | P1 clock runs in hours 24×7; on-call paged through Better Stack email/Slack; L-25 shows the on-call path; if not answered, breach escalates to `security_admin` | L-25 |
+| Lab user names a practitioner pseudonym and asks to remove them | Converted to a 16 lab issue routed through Referees; the lab is told labs direct work, not people; any action on the practitioner goes through 18 with notice | C20, AP12, L-14 |
+| Requester replies by email after the reopen window | New ticket with `follow_up_of_ticket_id`, same route and links | E-54 |
+| Requester replies from a different address | 22 rejects (`sender_mismatch`) with one automatic reply pointing to the in-app thread | 22 §10.2 |
+| Two tickets on the same issue | Staff resolve one as `duplicate`, linking the other; both clocks resolve by their own due dates | E-54 |
+| Staff member is also a practitioner and opens a ticket | Their ticket is handled by someone else (`SUPPORT.SELF_HANDLING`); on the ops host they cannot see their own ticket in the desk | D-17, `00` §5.1 |
+| Assignee loses tenant grant mid-ticket | Unassigned by the consumer; team queue keeps it; clock unchanged | A-29 |
+| Ticket opened during a pay delay incident | Tagged with the incident; E-53 banner; `BroadcastIncidentUpdate` sends one real update; each clock stops on that reply | E-53, S-12 |
+| AI provider down | Instant answer shows "The assistant is unavailable"; sending works; desk drafts unavailable | C8 |
+| AI answer would quote a pay figure not in the article | Blocked (`unsourced_number`), "no confident answer" shown | CLAUDE.md rule 5 |
+| Visitor writes with someone else's email | Reply goes only to that address; no account data is ever discussed on visitor tickets; the person is asked to sign in | I-16 |
+| Account deleted while tickets are open | Tickets resolved `withdrawn`, bodies redacted, metadata kept; linked `erase` request fulfilled | E-51, `00` §8.3 |
+| Privacy request from a lab user about their own lab-member data | Allowed (`requester_kind = lab_member`); fulfilled through 10 for account data; tenant content belongs to the lab's DPA and is answered by the data owner | C15, D-08 |
+| Privacy `erase` while pay is owed | 10's closure is blocked (X7); the request is `partially_fulfilled` with reason `legal_obligation_to_retain` for pay and tax records, DR, and the remainder erased when 10 completes | X7, C5, D-08 |
+| Help Scout bridge silently stops | Weekly probe fails; desk banner; staff log `support@` mail manually; clocks start from the received time they enter, bounded by now | §4.9 |
+| Help Scout Free contact cap reached | Help Scout stops new conversations [3P]; the E-53 in-app route is unaffected; trigger the paid plan | `02` row 10 |
+| No Practitioner Advocate other than the person who made the original decision | Assignment fails closed; A-01 alert; E-39 card shows the role with the pre-live variant until an eligible advocate exists | D-49, D-73, K4 |
+| Practitioner research liaison leaves the panel or is restricted | Membership ended; lab sees "Contact changing" with the deputy or delivery lead | L-25 |
+| Shared Slack channel requested by a lab member who is not an admin | Refused; only a lab admin can opt in and acknowledge the warning | L-25 open question |
+| Question in a language other than English | Accepted; staff may reply in English; AI answer disabled for non-English text at v1 (English-only articles) | `00` §13, 23 |
+
+---
+
+## 11. Open questions
+
+| # | Question | Refs (D-xx, page, C-xx) | Proposed answer | Blocks MVP? |
+|---|---|---|---|---|
+| Q-24-1 | `02` row 10 says Help Scout Free gives "5 users, 1 inbox, 1 Docs site". Third-party 2026 pricing summaries say Free has **no API access**, likely no webhooks, and a ~100 contacts/month cap. Does Free support a forwarding copy and Auto Bcc? | `02` row 10, R12 | Verify on the live pricing page and in the first spike. Keep Postgres as the system of record and the `email_bridge` adapter (§4.9). If neither copy path works on Free, drop Help Scout at MVP and point `support@` at the bridge address directly (staff answer in the ops desk), recording the change in `02` and ADR-0016 | No (in-app E-53 path is independent) |
+| Q-24-2 | New clock definitions `SLA-SUPPORT-URGENT`, `SLA-SUPPORT-LAB-P1`…`P4`, `SLA-PRIVACY-RESPONSE`, `SLA-PRIVACY-EXTENSION` are not in the Ops §0.4 catalogue | Ops §0.4, A-27, 26 `sla_definitions` | Add them with `owner_module = 'support'`; values signed off in A-27 (urgent 4 business hours, standard 1 business day per E-53) | Yes (clocks must exist before E-53 ships) |
+| Q-24-3 | E-53 "Reply by Mon 09:00 your time" needs a due preview without starting a clock | E-53, 26 | Add `platform.PreviewDueAt(clockCode, at)` (pure business-calendar computation) to 26's public queries | Yes |
+| Q-24-4 | 20 tags LG-SUPPORT-SLA with **C21** (Open Door for Press); the support SLA has no commitment ID (Ops §0.4 "—"), and the playbook ties the contrast line "a human answers when you write in" to C16 with a staffed SLA | 20 §2.3, playbook §5, D-53 | Remove C21 from LG-SUPPORT-SLA; leave the commitment column empty, or gate the contrast line on C16's claimability plus this metric; the metric covers practitioner and visitor first-reply rounds across `SLA-SUPPORT-HUMAN` and `SLA-SUPPORT-URGENT` | No |
+| Q-24-5 | No blueprint page exists for the staff support desk or the privacy desk | D-66, A-01 | Register two unnumbered candidates (`ops./support`, `ops./privacy-requests`) in the D-66 list, or let A-01 own them as tabs | No (desk can ship as an A-01 sub-route) |
+| Q-24-6 | Escalation loops close automatically only if target events echo the origin ticket ref | 25 `RecordSignal`, 17 `OpenPayDispute`, 16 `RaiseLabIssue`, 25 `OpenWelfareRequest` | Add an optional `origin {module, ref}` input to those commands, echoed in their events; until then staff use `LinkEscalationResult` | No |
+| Q-24-7 | 22's inbound routes support only `target_type = ticket` with per-message tokens; the Help Scout bridge needs a static address route | 22 §2.2 `reply_routes`, §4.8 | 22 adds a static route `helpdesk-bridge@in.pantheonsai.com` with `target_type = helpdesk_bridge` and an allow-list of sender domains (Help Scout, our mailbox), emitting `comms.inbound_reply.received` | No (manual fallback) |
+| Q-24-8 | 23's documents have no page-context tags (help drawer), no "candid question" flag and practitioner-only `help_category` values; L-25 needs lab help articles | E-52, L-25, 23 §2.2 | 23 adds frontmatter `context_page_ids text[]`, `is_candid boolean` and lab categories (`lab_delivery`, `lab_quality`, `lab_security`, `lab_billing`, `lab_access`) for `audience = lab` | No (keyword fallback) |
+| Q-24-9 | 24 needs the case's conflict-exclusion set before assigning an Advocate | 18 §4.3, D-49 | 18 exposes `standing.GetConflictExclusions(caseType, caseId)` as a public query (it already computes it in `ComputeConflictExclusions`) | Yes (advocate assignment fails closed without it) |
+| Q-24-10 | Privacy request outcomes are recorded as DRs, but 18's reason families have no `PRIVACY` | 18 `reason_codes.family`, C15 | Add family `PRIVACY` (actions `fulfil`, `partial`, `refuse`, `extend`; codes `legal_obligation_to_retain`, `manifestly_unfounded`, `identity_not_verified`, `third_party_rights`, `not_our_data`, `complexity`, `number_of_requests`) | Yes for privacy desk |
+| Q-24-11 | Statutory periods, extension rules and which regime applies per person | D-08, D-02, S-14 | Legal sets `support.privacy_response_days.<regime>` and extension parameters; default regime from residence country with the contracting entity's law as fallback | Yes (Legal) |
+| Q-24-12 | Retention for ticket bodies, metadata, AI answers and privacy records | D-08, E-49 | Proposed: bodies 13 months after resolution, metadata 36 months, AI answers 90 days unattached, privacy records 3 years; shown on E-49 "What we hold" | Yes (E-49 values pending, D-08) |
+| Q-24-13 | Do restricted practitioners keep Help and Contact? | D-04, E-39 | Yes, always (I-9); 18's restriction scope catalogue must exclude help and support routes | No (recommended default) |
+| Q-24-14 | Live chat at MVP? | D-53, Q-5.7 | No: asynchronous tickets with stated SLAs; chat in v1 on the same ticket model (a chat is a ticket with a faster tier) | No |
+| Q-24-15 | Naming a practitioner research liaison to a lab needs a recorded consent type | L-25, C11, 23 `consents` | 23 adds consent kind `named_to_client` (per client, revocable); until then liaisons are shown as role, field and pseudonym | No |
+| Q-24-16 | Who staffs the Practitioner Advocate role with one founder? | D-49, D-73, K4 | Contract an external advocate account (10 external staff) before claiming the Advocate on E-39; until then the card shows the pre-live copy gate and routes to the founder as `support_agent`, never on cases the founder decided | Yes for the C4 claim, not for E-53 |
+| Q-24-17 | Should lab tickets ever use the AI draft? | C15, C16, D-43, lab DPAs | No at MVP (`ai_answer_allowed = false` on every lab route); revisit per lab with contract language | No |
+| Q-24-18 | `03` §3.15 lists three consumed events and seven entities; this module consumes and owns more | `03` §3.15 | Update `03`: add `contact_routes`, `ticket_events`, `ticket_escalations`, `ai_answers`, `helpdesk_conversations`, `account_team_members`, `advocate_current`, `privacy_request_events`; add the consumed events of §5.4 and published events `support.ticket.assigned`, `.escalated`, `.overdue`, `.rated`, `support.privacy_request.extended`, `.decided`, `support.advocate.assigned`, `.case_notified`, `support.account_team.changed`; add `PV-` to `00` §3.3 | No |
+| Q-24-19 | Sync queries and helpers this module calls that are not yet on the owners' public surfaces | 10, 26, 18 | Add `iam.FindUserByContactHash` (bridge sender match, returns a user ID only for exactly one verified contact point), `app.lab_project_in_scope(lab_org_id, project_id)` (10 helper for project-scoped lab members), `platform.GetServiceStatus` (active incidents per component and tenant), `platform.PreviewDueAt` (Q-24-3), `standing.GetConflictExclusions` (Q-24-9) | Yes (`GetConflictExclusions`, `PreviewDueAt`); others no |
