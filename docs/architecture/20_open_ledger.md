@@ -531,7 +531,7 @@ A correction of a published figure (M-20 "restated" state, change log). Class: m
 
 | Column | Type | Null | Constraint | Notes |
 |---|---|---|---|---|
-| id | uuid | no | PK | `rst` |
+| id | uuid | no | PK | `rsm` (R-018) |
 | metric_definition_id | uuid | no | FK | |
 | quarter_freeze_id | uuid | no | FK | the quarter corrected |
 | publication_id | uuid | no | FK | |
