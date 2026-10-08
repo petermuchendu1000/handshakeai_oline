@@ -1,0 +1,129 @@
+{
+  "pageId": "M-34",
+  "meta": {
+    "title": "Evaluations and rubrics",
+    "description": "Expert-written evaluation items, the standards to grade them, and grading runs with agreement reported, scoped per project."
+  },
+  "hero": {
+    "eyebrow": "Evaluations and rubrics",
+    "title": {
+      "gate": ["C16"],
+      "key": "M-34.hero.title",
+      "live": "Expert-written evaluations your models can't game.",
+      "prelive": "Expert-written evaluations, built to hold up under optimisation"
+    },
+    "lede": ["Evaluation items and standards written by practitioners in the field, graded by qualified Referees, with the method behind every number. Scoped per project; no project has run yet."],
+    "primary": { "href": "/labs/scope", "label": "Scope an evaluation" },
+    "secondary": { "href": "#samples", "label": "See an illustrative sample" }
+  },
+  "sections": [
+    {
+      "id": "reporting",
+      "eyebrow": "Reporting",
+      "title": "What we will report on every project",
+      "lede": "Figures will appear here only once there are enough projects to report them honestly.",
+      "layout": "text",
+      "blocks": [
+        { "list": [
+          { "gate": ["C16"], "key": "M-34.reporting.agreement", "live": "Agreement between graders, against the agreement experts reach.", "prelive": "Planned: agreement between graders, against the agreement experts reach." },
+          { "gate": ["C16"], "key": "M-34.reporting.reference", "live": "Accuracy on reference items.", "prelive": "Planned: accuracy on reference items." },
+          { "gate": ["C16"], "key": "M-34.reporting.credentials", "live": "The credential mix of the graders, checked against primary records.", "prelive": "Planned: the credential mix of the graders, checked against primary records." },
+          "The version of the standard every grade used."
+        ] }
+      ]
+    },
+    {
+      "id": "hard",
+      "eyebrow": "Why this is hard",
+      "title": "Evaluations break in predictable ways",
+      "layout": "steps",
+      "steps": [
+        { "id": "hard-realism", "title": "Realism over difficulty", "body": ["Items that are hard only because they are over-specified measure puzzle-solving, not the work. We aim for questions a practitioner would actually face."] },
+        { "id": "hard-optimisation", "title": "Graders that hold up under optimisation", "body": ["A model trained against a weak grader learns the grader. Standards need criteria that cannot be satisfied by surface features."] },
+        { "id": "hard-qualified", "title": "Graders qualified in the field", "body": [{ "gate": ["C10", "C16"], "key": "M-34.hard.qualified", "live": "Graders hold the credential the domain requires, checked against the record.", "prelive": "Planned: graders who hold the credential the domain requires, checked against the record." }] }
+      ]
+    },
+    {
+      "id": "ships",
+      "eyebrow": "What ships",
+      "title": "Deliverables",
+      "layout": "cards",
+      "cards": [
+        { "title": "Evaluation items", "body": ["Questions with reference answers and metadata, in JSONL."] },
+        { "title": "Standards", "body": ["Versioned grading criteria, in a documented schema."] },
+        { "title": "Grading runs and reports", "body": ["Per-item grades with reasons, grading logs and a datasheet."] }
+      ]
+    },
+    {
+      "id": "options",
+      "eyebrow": "Options",
+      "title": "Engagement shapes",
+      "layout": "text",
+      "blocks": [
+        { "table": {
+          "caption": "Engagement shapes for evaluations (panel size and timeline are set at scoping)",
+          "head": ["Shape", "What you get", "Best for"],
+          "rows": [
+            ["Pilot", "A small set of items and standards in one field, graded and reported.", "Testing the method on your material."],
+            ["Evaluation suite build", "A full suite of items and standards across the fields you choose.", "A new evaluation you own."],
+            ["Ongoing grading", "Recurring grading runs of your model versions against a fixed standard.", "Tracking a model over time."],
+            ["Standard audit", "A review of your existing suite and its criteria by practitioners in the field.", "Finding gaps and gameable criteria."]
+          ]
+        } }
+      ]
+    },
+    {
+      "id": "how",
+      "eyebrow": "How it works",
+      "title": "Four steps",
+      "layout": "steps",
+      "steps": [
+        { "id": "how-scope", "title": "Scope the standards with your researchers", "body": ["What the evaluation must measure, and which fields."] },
+        { "id": "how-author", "title": "Author and referee", "body": ["Practitioners write items; Referees review them."] },
+        { "id": "how-grade", "title": "Grade and calibrate", "body": ["Grading against the standard, calibrated on reference items."] },
+        { "id": "how-deliver", "title": "Deliver with a datasheet", "body": ["Items, standards, grades and the method."] }
+      ]
+    },
+    {
+      "id": "samples",
+      "eyebrow": "Samples",
+      "title": "An illustrative item",
+      "lede": "Illustrative, written for this page. Not client material, not a result.",
+      "layout": "text",
+      "blocks": [
+        { "dl": [
+          { "term": "Item", "def": "A tenant asks whether a landlord can keep a deposit for ordinary wear and tear. Answer for England and Wales." },
+          { "term": "Standard", "def": "States the correct rule; names the deposit protection and dispute route; separates damage from fair wear and tear; says what facts would change the answer." },
+          { "term": "Grade", "def": "A model answer that states the rule but omits the dispute route would lose credit on completeness, with the clause cited." }
+        ] }
+      ]
+    },
+    {
+      "id": "security",
+      "eyebrow": "Security",
+      "title": "Built for you, kept for you",
+      "layout": "text",
+      "blocks": [
+        { "p": { "gate": ["C16"], "key": "M-34.security.note", "live": "Segregated per client, under NDA, never reused for another client.", "prelive": "Planned: segregated per client, under NDA, never reused for another client." } }
+      ],
+      "links": [{ "href": "/trust", "label": "Trust centre" }]
+    },
+    {
+      "id": "faq",
+      "eyebrow": "Questions",
+      "title": "Questions about evaluations",
+      "layout": "faq",
+      "faq": [
+        { "id": "ownership", "q": "Do we own the suite afterwards?", "a": ["That is our intended default: the client owns the deliverables. The draft client terms say so, pending legal review."], "governedBy": { "href": "/legal/client-terms", "label": "Client terms (draft)" } },
+        { "id": "own-standards", "q": "Can you use our standards?", "a": ["Yes. We expect to start from yours and help audit them."] },
+        { "id": "gaming", "q": "How do you prevent standards being gamed?", "a": ["Criteria are written to reward substance a practitioner would check, reviewed by Referees, and probed for answers that score well without being right."] },
+        { "id": "cost", "q": "What does it cost?", "a": ["Scoped per project, and discussed on the scoping call."] }
+      ]
+    }
+  ],
+  "closing": {
+    "title": "Tell us what you need evaluated.",
+    "primary": { "href": "/labs/scope", "label": "Scope an evaluation" },
+    "secondary": { "href": "/labs/quality", "label": "The Referee Standard" }
+  }
+}

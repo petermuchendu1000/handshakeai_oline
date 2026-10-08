@@ -1,0 +1,86 @@
+{
+  "pageId": "M-35",
+  "meta": {
+    "title": "Expert preference and SFT data",
+    "description": "Preference rankings with written reasons and reference responses from practitioners in the field, with per-item provenance."
+  },
+  "hero": {
+    "eyebrow": "Expert preference and SFT data",
+    "title": "Preference signal from people qualified to judge",
+    "lede": ["Pairwise and ranked preferences with the practitioner's reasons, and reference responses for fine-tuning, each item carrying its provenance. Scoped per project; no project has run yet."],
+    "primary": { "href": "/labs/scope", "label": "Scope a data project" },
+    "secondary": { "href": "#samples", "label": "See an illustrative sample" }
+  },
+  "sections": [
+    {
+      "id": "hard",
+      "eyebrow": "Why this is hard",
+      "title": "Preference data is only as good as the judge",
+      "layout": "steps",
+      "steps": [
+        { "id": "hard-expertise", "title": "Expertise sets the ceiling", "body": ["A preference between two answers in oncology or tax law means little if the judge cannot tell which one is right."] },
+        { "id": "hard-rushed", "title": "Rushed judges get gamed", "body": ["Time pressure rewards answers that sound right. The workspace is designed without countdowns.", { "gate": ["C1"], "key": "M-35.hard.paid-time", "live": "Pay follows the time actually spent.", "prelive": "Planned: pay will follow the time actually spent." }] },
+        { "id": "hard-human", "title": "Human means human", "body": [{ "gate": ["C16"], "key": "M-35.hard.authenticity", "live": "Published authenticity controls show each verdict came from the practitioner.", "prelive": "Planned: published authenticity controls that show each verdict came from the practitioner." }] }
+      ]
+    },
+    {
+      "id": "ships",
+      "eyebrow": "What ships",
+      "title": "Deliverables",
+      "layout": "cards",
+      "cards": [
+        { "title": "Preferences with reasons", "body": ["Pairs and rankings, each with the practitioner's written reason."] },
+        { "title": "Reference responses", "body": ["Responses written by practitioners for supervised fine-tuning."] },
+        { "title": "Per-item provenance", "body": ["Pseudonymous practitioner, credential type, standard version and Referee outcome on every item, plus a datasheet."] }
+      ]
+    },
+    {
+      "id": "options",
+      "eyebrow": "Options",
+      "title": "Engagement shapes",
+      "layout": "text",
+      "blocks": [
+        { "table": {
+          "caption": "Engagement shapes for expert data (volumes and timeline are set at scoping)",
+          "head": ["Shape", "What you get", "Best for"],
+          "rows": [
+            ["Pilot batch", "A small batch in one field, with reasons and provenance.", "Testing signal on your model."],
+            ["Ongoing preference programme", "Recurring batches against a fixed standard.", "Continuous post-training."],
+            ["Reference response set", "Practitioner-written responses for fine-tuning.", "Supervised fine-tuning in a domain."],
+            ["Sensitive-content preference", { "gate": ["C14"], "key": "M-35.options.protected", "live": "Opt-in practitioners on Protected Assignment terms: premium pay, capped exposure and the right to step away.", "prelive": "Planned for a later release, on Protected Assignment terms: opt-in, premium pay, capped exposure and the right to step away." }, "Safety and red-team data."]
+          ]
+        } }
+      ]
+    },
+    {
+      "id": "samples",
+      "eyebrow": "Samples",
+      "title": "An illustrative item",
+      "lede": "Illustrative, written for this page. Not client material, not a result.",
+      "layout": "text",
+      "blocks": [
+        { "dl": [
+          { "term": "Prompt", "def": "Review this function that parses dates from user input." },
+          { "term": "Preference", "def": "Response B over response A." },
+          { "term": "Reason", "def": "A rewrites the function but keeps the time-zone bug; B identifies the bug, fixes it, and adds the test that would have caught it." }
+        ] }
+      ]
+    },
+    {
+      "id": "faq",
+      "eyebrow": "Questions",
+      "title": "Questions about expert data",
+      "layout": "faq",
+      "faq": [
+        { "id": "sensitive", "q": "How will you handle sensitive content?", "a": [{ "gate": ["C14"], "key": "M-35.faq.sensitive", "live": "Only with opt-in practitioners on Protected Assignment terms: premium pay, capped exposure, paid counselling and stepping away without penalty.", "prelive": "Planned for a later release: only opt-in practitioners on Protected Assignment terms, with premium pay, capped exposure, paid counselling and stepping away without penalty." }] },
+        { "id": "volume", "q": "What volumes can you commit to?", "a": ["Per field, at scoping. We'd rather ramp slower than dilute the signal, and we admit practitioners only as work requires."] },
+        { "id": "ownership", "q": "Who owns the data?", "a": ["Our intended default is that the client owns the deliverables, as the draft client terms say, pending legal review."], "governedBy": { "href": "/legal/client-terms", "label": "Client terms (draft)" } }
+      ]
+    }
+  ],
+  "closing": {
+    "title": "Tell us what signal you need.",
+    "primary": { "href": "/labs/scope", "label": "Scope a data project" },
+    "secondary": { "href": "/labs/quality", "label": "The Referee Standard" }
+  }
+}

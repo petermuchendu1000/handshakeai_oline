@@ -1,0 +1,77 @@
+{
+  "pageId": "M-37",
+  "meta": {
+    "title": "Practitioner network",
+    "description": "Depth, not headcount: how credentials will be checked against primary records, which fields panels will cover, and the one network definition we will use."
+  },
+  "hero": {
+    "eyebrow": "Practitioner network",
+    "title": {
+      "gate": ["C16"],
+      "key": "M-37.hero.title",
+      "live": "Credentials checked against the record, not the résumé.",
+      "prelive": "Built around the domain, not the headcount"
+    },
+    "lede": [
+      "No panel is open, so there are no counts on this page. When there are, we will publish one network number, defined once and used everywhere: practitioners paid in the last 30 days."
+    ],
+    "primary": { "href": "/labs/scope", "label": "Scope a project" }
+  },
+  "sections": [
+    {
+      "id": "figures",
+      "eyebrow": "The figures",
+      "title": "What we will publish about the network",
+      "layout": "text",
+      "tone": "sunk"
+    },
+    {
+      "id": "fields",
+      "eyebrow": "Fields",
+      "title": "First panels",
+      "lede": "The fields we are preparing first. Each field page is written for practitioners, so you see what they see.",
+      "layout": "cards",
+      "cards": [
+        { "title": "Medicine", "body": ["Clinical reasoning, triage and medication questions."], "link": { "href": "/practitioners/fields/medicine", "label": "The medicine panel" } },
+        { "title": "Law", "body": ["Legal research, drafting and advice quality."], "link": { "href": "/practitioners/fields/law", "label": "The law panel" } },
+        { "title": "Software", "body": ["Code review, debugging and design trade-offs."], "link": { "href": "/practitioners/fields/software", "label": "The software panel" } }
+      ]
+    },
+    {
+      "id": "verify",
+      "eyebrow": "How we will verify",
+      "title": "Primary sources, per credential type",
+      "layout": "text",
+      "blocks": [
+        { "table": {
+          "caption": "Verification method by credential type (planned)",
+          "head": ["Credential", "Primary source", "On mismatch"],
+          "rows": [
+            ["Medical licence", "The licensing body's register.", { "gate": ["C16"], "key": "M-37.verify.licence", "live": "Not listed until resolved with the practitioner.", "prelive": "Planned: not listed until resolved with the practitioner." }],
+            ["Admission to a bar", "The admitting body's register.", { "gate": ["C16"], "key": "M-37.verify.bar", "live": "Not listed until resolved with the practitioner.", "prelive": "Planned: not listed until resolved with the practitioner." }],
+            ["Degree", "The awarding institution or a degree verification service.", { "gate": ["C16"], "key": "M-37.verify.degree", "live": "Not listed until resolved with the practitioner.", "prelive": "Planned: not listed until resolved with the practitioner." }],
+            ["Professional experience", "Evidence from the practitioner, checked in the qualification brief.", "Shown as self-reported, never as verified."]
+          ]
+        } }
+      ]
+    },
+    {
+      "id": "panel",
+      "eyebrow": "Your panel",
+      "title": "How we will build a panel for you",
+      "layout": "text",
+      "blocks": [
+        { "list": [
+          "You set the required credentials, languages and years in practice.",
+          "Practitioners are pseudonymous to you by default.",
+          { "gate": ["C7"], "key": "M-37.panel.intake", "live": "We admit practitioners only as your work requires, so the panel is not padded.", "prelive": "Planned: we will admit practitioners only as the work requires, so no panel is padded." }
+        ] }
+      ]
+    }
+  ],
+  "closing": {
+    "title": "Tell us which fields you need.",
+    "primary": { "href": "/labs/scope", "label": "Scope a project" },
+    "secondary": { "href": "/labs/quality", "label": "The Referee Standard" }
+  }
+}
