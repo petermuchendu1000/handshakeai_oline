@@ -1,0 +1,6 @@
+/* Neutral placeholder page body (used by the marketing placeholder until it is replaced). */
+.pa-placeholder {
+  max-width: var(--pa-app-max);
+  margin: 0 auto;
+  padding: var(--pa-space-16, 4rem) var(--pa-gutter-mobile, 1rem);
+}
