@@ -1,0 +1,62 @@
+{
+  "pageId": "S-18",
+  "key": "subprocessors",
+  "route": "/legal/subprocessors",
+  "title": "Subprocessors",
+  "description": "Every provider that will process personal data for us: purpose, data, whose data and where. Draft: each provider's terms are under review.",
+  "appliesTo": "Everyone",
+  "versionLabel": "v0.1",
+  "status": "draft",
+  "lastUpdated": "2026-10-08",
+  "plainSummary": [
+    "These are the providers we plan to use. Each one's data processing terms and transfer mechanism are still being reviewed, so this list is a draft.",
+    "Practitioner-data providers are listed too, so practitioners can see where identity and pay data will go.",
+    {
+      "gate": ["C16"],
+      "key": "S-18.summary.client-data",
+      "live": "Only our hosting providers can touch client content.",
+      "prelive": "Planned: only our hosting providers will be able to touch client content."
+    },
+    "No provider here is used for advertising."
+  ],
+  "changeSummary": "First draft of the planned list.",
+  "sections": [
+    {
+      "id": "s1-list",
+      "title": "Planned subprocessors",
+      "plain": "\"Whose data\" says whether a provider handles practitioners' data, clients' data, or both.",
+      "blocks": [
+        { "table": {
+          "caption": "Planned subprocessors (draft, pending review of each provider's terms)",
+          "head": ["Subprocessor", "Purpose", "Data", "Whose data", "Location"],
+          "rows": [
+            ["Cloudflare", "Hosting, content delivery, storage, cookieless page counts", "Requests and everything in transit; encrypted backups", "Both", "Global edge network"],
+            ["Supabase", "Database, sign-in and file storage", "All system-of-record data", "Both", "EU (Ireland)"],
+            ["Resend", "Sending and receiving email", "Email addresses and message content", "Both", "To be confirmed"],
+            ["Didit", "Identity verification", "ID document images, selfie and liveness check", "Practitioners", "To be confirmed"],
+            ["Stripe", "Paying practitioners; client billing", "Payee identity, bank details, tax identifiers", "Both", "To be confirmed"],
+            ["Wise", "Paying practitioners where Stripe cannot", "Payee name and bank details", "Practitioners", "To be confirmed"],
+            ["Sentry", "Error monitoring", "Error reports with personal data removed", "Both", "EU"],
+            ["PostHog", "Product analytics in the app, only with consent", "Pseudonymous identifiers and event names", "Both", "EU"],
+            ["Cal.com", "Booking scoping calls", "Name and email of the person booking", "Clients", "To be confirmed"]
+          ]
+        } }
+      ]
+    },
+    {
+      "id": "s2-client-content",
+      "title": "Who can touch client content",
+      "blocks": [
+        { "p": { "gate": ["C16"], "key": "S-18.client-content", "live": "Only Cloudflare and Supabase, as hosting providers, process client content.", "prelive": "Planned: only Cloudflare and Supabase, as hosting providers, will process client content." } }
+      ]
+    },
+    {
+      "id": "s3-changes",
+      "title": "Changes and notice",
+      "blocks": [
+        { "p": "Every addition or removal will be listed here with its date. Clients will get notice before a new subprocessor processes their data and may object, as the data processing agreement sets out. The notice period will be set with counsel." }
+      ]
+    }
+  ],
+  "contact": { "role": "Questions about subprocessors", "email": "privacy@pantheonsai.com" }
+}

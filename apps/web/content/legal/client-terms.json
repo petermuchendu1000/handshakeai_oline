@@ -1,0 +1,112 @@
+{
+  "pageId": "S-16",
+  "key": "client_terms",
+  "route": "/legal/client-terms",
+  "title": "Client terms",
+  "description": "Our standard terms for AI labs and other clients, published in draft so your counsel can read them without a sales call. Pending legal review.",
+  "appliesTo": "AI labs",
+  "versionLabel": "v0.1",
+  "status": "draft",
+  "lastUpdated": "2026-10-08",
+  "mood": "lab",
+  "plainSummary": [
+    "These terms will govern every project, together with a statement of work and the data processing agreement.",
+    "Our intended default: you own the deliverables once paid for.",
+    {
+      "gate": ["C16"],
+      "key": "S-16.summary.segregation",
+      "live": "Your data is segregated from other clients' and never resold or used for another client.",
+      "prelive": "Planned: your data segregated from other clients' and never resold or used for another client."
+    },
+    {
+      "gate": ["C16"],
+      "key": "S-16.summary.no-training",
+      "live": "We never train our own models on your data.",
+      "prelive": "Planned: we will not train our own models on your data."
+    },
+    "Personal data in your material is processed under the data processing agreement, with the UK addendum and EU standard contractual clauses where needed.",
+    "English law and the courts of England and Wales."
+  ],
+  "changeSummary": "First draft, published for reading before launch.",
+  "sections": [
+    {
+      "id": "s1-structure",
+      "title": "How the documents fit together",
+      "blocks": [
+        { "p": "Each project is agreed in a statement of work (SOW) that sets its scope, standards, panel requirements, security tier, timeline, acceptance criteria and price. These terms apply to every SOW. The data processing agreement applies whenever your material contains personal data." },
+        { "callout": { "title": "Order of precedence", "body": ["1. The data processing agreement, for personal data.", "2. The SOW, for its project.", "3. These terms."] } }
+      ]
+    },
+    {
+      "id": "s2-services",
+      "title": "The services",
+      "blocks": [
+        { "p": "We supply evaluation, expert data and related services performed by practitioners on our panels, reviewed by Referees, and delivered in batches with a datasheet. Practitioners are independent contractors engaged by us; they are pseudonymous to you by default." }
+      ]
+    },
+    {
+      "id": "s3-quality",
+      "title": "Quality reporting and acceptance",
+      "blocks": [
+        { "p": { "gate": ["C16"], "key": "S-16.quality.reporting", "live": "Each batch reports agreement between practitioners and accuracy on reference items, with the method.", "prelive": "Planned: each batch will report agreement between practitioners and accuracy on reference items, with the method." } },
+        { "p": "Acceptance is measured against the criteria in the SOW. Rework, and who pays for it, is set in the SOW." }
+      ]
+    },
+    {
+      "id": "s4-data",
+      "title": "Your data",
+      "blocks": [
+        { "list": [
+          { "gate": ["C16"], "key": "S-16.data.segregated", "live": "Your material is segregated from other clients' in storage, access and teams.", "prelive": "Planned: your material segregated from other clients' in storage, access and teams." },
+          { "gate": ["C16"], "key": "S-16.data.no-resale", "live": "We never resell your data or deliverables, or use them for another client, without your written consent.", "prelive": "Planned: no resale of your data or deliverables, and no use for another client, without your written consent." },
+          { "gate": ["C16"], "key": "S-16.data.no-training", "live": "We do not train our own models on your data.", "prelive": "Planned: we will not train our own models on your data." },
+          "At the end of the retention period in the SOW, we delete your material and confirm it in writing."
+        ] }
+      ]
+    },
+    {
+      "id": "s5-ip",
+      "title": "Intellectual property",
+      "blocks": [
+        { "p": "Our intended default is that you own the deliverables once paid for. Practitioners will warrant that they include no material they do not have the right to use. We keep our own tools, methods and know-how." }
+      ]
+    },
+    {
+      "id": "s6-security",
+      "title": "Security and incidents",
+      "blocks": [
+        { "p": "We will protect your material with the technical and organisational measures in annex 2 of the data processing agreement. Our current compliance status is stated in words in the trust centre; SOC 2 has not started." },
+        { "p": { "gate": ["C16"], "key": "S-16.security.breach", "live": "We notify you of any incident affecting your data within the published window.", "prelive": "Planned: we will notify you of any incident affecting your data within a window to be set in the SOW and published." } }
+      ]
+    },
+    {
+      "id": "s7-independence",
+      "title": "Independence",
+      "blocks": [
+        { "p": { "gate": ["C16"], "key": "S-16.independence.notice", "live": "We tell you before any change in ownership or control that affects our neutrality closes, where the law allows, and you may end the SOW if it does.", "prelive": "Planned: we will tell you before any change in ownership or control that affects our neutrality closes, where the law allows, and you will be able to end the SOW if it does. Notice period to be set with counsel." } }
+      ]
+    },
+    {
+      "id": "s8-fees",
+      "title": "Fees and invoices",
+      "blocks": [
+        { "p": "Fees are set in each SOW. Invoices are payable within the period stated in the SOW." }
+      ]
+    },
+    {
+      "id": "s9-liability",
+      "title": "Liability",
+      "blocks": [
+        { "p": "Nothing in these terms limits liability that cannot lawfully be limited. Caps on liability on each side will be added after legal review." }
+      ]
+    },
+    {
+      "id": "s10-law",
+      "title": "Governing law",
+      "blocks": [
+        { "p": "These terms and every SOW are governed by the law of England and Wales, and the courts of England and Wales have jurisdiction." }
+      ]
+    }
+  ],
+  "contact": { "role": "Contract questions and redlines", "email": "support@pantheonsai.com" }
+}

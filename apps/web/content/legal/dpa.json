@@ -1,0 +1,98 @@
+{
+  "pageId": "S-16",
+  "key": "dpa",
+  "route": "/legal/dpa",
+  "title": "Data processing agreement",
+  "description": "How we will process personal data contained in client material, as processor under the UK GDPR and the EU GDPR. Draft, pending legal review.",
+  "appliesTo": "AI labs",
+  "versionLabel": "v0.1",
+  "status": "draft",
+  "lastUpdated": "2026-10-08",
+  "mood": "lab",
+  "plainSummary": [
+    "When your material contains personal data, you are the controller and we are your processor.",
+    "We process it only on your documented instructions, for your project.",
+    "Our staff and practitioners who see it are bound by confidentiality.",
+    "Subprocessors are listed publicly, and we will give notice before adding one.",
+    "We help you answer data-subject requests and delete or return the data at the end.",
+    "UK addendum and EU standard contractual clauses for any transfer outside the UK and EEA."
+  ],
+  "changeSummary": "First draft, published for reading before launch.",
+  "sections": [
+    {
+      "id": "s1-roles",
+      "title": "Roles and scope",
+      "blocks": [
+        { "p": "This agreement applies when material you provide for a project contains personal data. You are the controller and Pantheons AI is the processor, under Article 28 of the UK GDPR and, where it applies, the EU GDPR." }
+      ]
+    },
+    {
+      "id": "s2-instructions",
+      "title": "Processing on instructions",
+      "blocks": [
+        { "p": "We process the personal data only to perform the SOW and on your documented instructions, unless the law requires otherwise, in which case we will tell you first where the law allows." }
+      ]
+    },
+    {
+      "id": "s3-confidentiality",
+      "title": "Confidentiality",
+      "blocks": [
+        { "p": "Everyone we authorise to process the data, staff and practitioners, is bound by confidentiality and sees only what their part of the project requires." }
+      ]
+    },
+    {
+      "id": "s4-security",
+      "title": "Security measures",
+      "blocks": [
+        { "p": "We will apply the measures in annex 2. Their status, including those not yet in place, is stated in the trust centre." }
+      ]
+    },
+    {
+      "id": "s5-subprocessors",
+      "title": "Subprocessors",
+      "blocks": [
+        { "p": "You authorise the subprocessors on our public list. We will give you notice before adding or replacing a subprocessor that processes your data, and you may object. The notice period will be set with counsel." }
+      ]
+    },
+    {
+      "id": "s6-assistance",
+      "title": "Assistance and audits",
+      "blocks": [
+        { "p": "We will help you respond to data-subject requests, carry out impact assessments and consult regulators, and we will make available the information needed to show compliance with this agreement, including audits on reasonable notice." }
+      ]
+    },
+    {
+      "id": "s7-breaches",
+      "title": "Personal data breaches",
+      "blocks": [
+        { "p": { "gate": ["C16"], "key": "S-16.dpa.breach", "live": "We notify you without undue delay, and within the published window, after becoming aware of a breach affecting your data.", "prelive": "Planned: we will notify you without undue delay, and within a window to be published, after becoming aware of a breach affecting your data." } }
+      ]
+    },
+    {
+      "id": "s8-transfers",
+      "title": "International transfers",
+      "blocks": [
+        { "p": "Our database is hosted in the EU (Ireland). Any transfer outside the UK or EEA will rely on an adequacy decision or on the EU standard contractual clauses with the UK addendum." }
+      ]
+    },
+    {
+      "id": "s9-end",
+      "title": "Deletion or return",
+      "blocks": [
+        { "p": "At the end of the project, or the retention period in the SOW, we will delete or return the personal data at your choice and confirm deletion in writing, unless the law requires us to keep it." }
+      ]
+    },
+    {
+      "id": "s10-annexes",
+      "title": "Annexes",
+      "blocks": [
+        { "dl": [
+          { "term": "Annex 1: processing details", "def": "Subject matter, duration, nature and purpose, types of personal data and categories of data subjects, completed per SOW." },
+          { "term": "Annex 2: technical and organisational measures", "def": "Encryption in transit and at rest, access control with multi-factor authentication, per-client segregation, logging, and deletion. Status per measure in the trust centre." },
+          { "term": "Annex 3: subprocessors", "def": "The public subprocessors list." }
+        ] }
+      ]
+    }
+  ],
+  "contact": { "role": "Data protection questions", "email": "privacy@pantheonsai.com" }
+}

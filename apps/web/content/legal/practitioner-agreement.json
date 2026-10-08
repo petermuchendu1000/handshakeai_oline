@@ -1,0 +1,173 @@
+{
+  "pageId": "S-15",
+  "key": "practitioner_agreement",
+  "route": "/legal/practitioner-agreement",
+  "title": "Practitioner agreement",
+  "description": "The agreement practitioners will sign, published in draft before anyone applies, with a plain-language summary of every clause. Pending legal review.",
+  "appliesTo": "Practitioners",
+  "versionLabel": "v0.1",
+  "status": "draft",
+  "lastUpdated": "2026-10-08",
+  "plainSummary": [
+    "You will contract with Pantheons AI, a UK company, as an independent professional, not an employee.",
+    "Each engagement adds a short schedule: rate, expected hours, notice period and client sector. You see it in your offer before you sign.",
+    {
+      "gate": ["C1", "C5"],
+      "key": "S-15.summary.pay",
+      "live": "Every step we require is paid, on a published schedule, with compensation if we pay late.",
+      "prelive": "Planned: every step we require will be paid, on a published schedule, with compensation if we pay late."
+    },
+    {
+      "gate": ["C3"],
+      "key": "S-15.summary.rate-lock",
+      "live": "Your rate cannot go down during an engagement.",
+      "prelive": "Planned: your rate will not go down during an engagement."
+    },
+    {
+      "gate": ["C2"],
+      "key": "S-15.summary.notice",
+      "live": "An engagement ends with notice, or wind-down pay for the notice period.",
+      "prelive": "Planned: an engagement will end with notice, or wind-down pay for the notice period."
+    },
+    {
+      "gate": ["C4"],
+      "key": "S-15.summary.review",
+      "live": "Any restriction comes with reasons and evidence, and you can ask for a review by someone not involved.",
+      "prelive": "Planned: any restriction will come with reasons and evidence, and you will be able to ask for a review by someone not involved."
+    },
+    "Confidentiality protects client material. It does not stop you discussing your own pay, terms or treatment.",
+    {
+      "gate": ["C19"],
+      "key": "S-15.summary.likeness",
+      "live": "No perpetual licence to your name or likeness, and no data-protection liability passed to you.",
+      "prelive": "Planned: no perpetual licence to your name or likeness, and no data-protection liability passed to you."
+    }
+  ],
+  "changeSummary": "First draft, published before applications open so it can be read in advance.",
+  "sections": [
+    {
+      "id": "s1-parties",
+      "title": "Who this agreement is between",
+      "plain": "You and Pantheons AI. Clients are not parties to it.",
+      "blocks": [
+        { "p": "This agreement is between you (\"you\", the practitioner) and Pantheons AI, a private company limited by shares to be registered in England and Wales (\"we\", \"us\"). Clients for whom you work are not parties to it." }
+      ]
+    },
+    {
+      "id": "s2-status",
+      "title": "Your status",
+      "plain": "You are an independent professional. You choose which briefs to take and when to work on them.",
+      "blocks": [
+        { "p": "You provide services as an independent contractor. Nothing in this agreement makes you our employee, worker or agent. You decide whether to accept an engagement, which briefs to take, and when and where to work, within the deadlines of each brief." },
+        { "p": "Whether this status is right in each country where we engage practitioners will be confirmed with counsel before applications open there. Country-specific terms will be added as schedules." }
+      ]
+    },
+    {
+      "id": "s3-engagements",
+      "title": "Engagements and briefs",
+      "plain": "Each engagement has a short schedule with its own facts. You see it before you sign.",
+      "blocks": [
+        { "p": "An engagement is a piece of work for one client, made up of briefs. Each engagement has a schedule stating: the rate and its unit, expected hours a week, expected length, the notice period, the client's sector, any eligibility limits, and any client-required monitoring." },
+        { "p": { "gate": ["C13"], "key": "S-15.engagements.client", "live": "The schedule names the client's sector, and we tell you the client's name as soon as our contract with them allows.", "prelive": "Planned: the schedule will name the client's sector, and we will tell you the client's name as soon as our contract with them allows." } }
+      ]
+    },
+    {
+      "id": "s4-qualifications",
+      "title": "Qualifications and required time",
+      "blocks": [
+        { "p": { "gate": ["C1"], "key": "S-15.qualifications.paid", "live": "Every assessment, qualification, onboarding module and calibration round we require is paid at the stated rate for the actual time, up to the cap stated with it.", "prelive": "Planned clause: every assessment, qualification, onboarding module and calibration round we require will be paid at the stated rate for the actual time, up to the cap stated with it." } }
+      ]
+    },
+    {
+      "id": "s5-pay",
+      "title": "Pay",
+      "plain": "You will be paid for accepted work and required time on a published schedule. Disputed amounts are held aside, not lost.",
+      "blocks": [
+        { "p": "We pay you the rate in the engagement schedule for accepted work and for required time recorded in the Work log." },
+        { "p": { "gate": ["C5"], "key": "S-15.pay.schedule", "live": "We pay on the published schedule. If we pay late, we pay compensation for the delay as its own line on your statement.", "prelive": "Planned clause: we will pay on a published schedule, and if we pay late we will pay compensation for the delay as its own line on your statement." } },
+        { "p": { "gate": ["C5"], "key": "S-15.pay.clawback", "live": "Accepted work is never clawed back. If pay is disputed, the disputed amount is held aside and released to you if the review finds in your favour. The only exception is fraud, which must be found by a person, with the reasons and evidence given to you and a review available.", "prelive": "Planned clause: accepted work will not be clawed back. If pay is disputed, the disputed amount will be held aside and released to you if the review finds in your favour. The only exception will be fraud, which must be found by a person, with the reasons and evidence given to you and a review available. The definition of fraud will be drafted with counsel." } },
+        { "p": "You are responsible for your own tax. We will collect the tax forms your country requires and give you a statement for every pay run." }
+      ]
+    },
+    {
+      "id": "s6-rate-lock",
+      "title": "Rate Lock and Rule Lock",
+      "blocks": [
+        { "p": { "gate": ["C3"], "key": "S-15.rate-lock.clause", "live": "The rate in an engagement schedule does not go down during that engagement. The standard you are judged against does not change during an engagement without notice, a reason and a grace period.", "prelive": "Planned clause: the rate in an engagement schedule will not go down during that engagement, and the standard you are judged against will not change during an engagement without notice, a reason and a grace period." } }
+      ]
+    },
+    {
+      "id": "s7-ending",
+      "title": "Ending an engagement",
+      "plain": "Either side can end an engagement. If we end it, you get notice or are paid for the notice period.",
+      "blocks": [
+        { "p": "You may end an engagement at any time by telling us; we ask for reasonable notice so the client's work can be handed over." },
+        { "p": { "gate": ["C2"], "key": "S-15.ending.notice", "live": "We end an engagement only with the notice period in its schedule, or by paying wind-down pay equal to the expected hours in that period.", "prelive": "Planned clause: we will end an engagement only with the notice period in its schedule, or by paying wind-down pay equal to the expected hours in that period." } }
+      ]
+    },
+    {
+      "id": "s8-reviews",
+      "title": "Reviews, restrictions and Good Standing",
+      "plain": "If we restrict your account, you get the reason and the evidence in writing, and someone who was not involved reviews it if you ask.",
+      "blocks": [
+        { "p": { "gate": ["C10"], "key": "S-15.reviews.peer", "live": "Your work is reviewed by Referees qualified in the field. You can challenge a review in writing, and a second Referee reads it.", "prelive": "Planned clause: your work will be reviewed by Referees qualified in the field, and you will be able to challenge a review in writing, read by a second Referee." } },
+        { "p": { "gate": ["C4"], "key": "S-15.reviews.restriction", "live": "Any restriction or removal is given to you in writing with the specific reason and the evidence. You may ask for a review, decided by a qualified person who was not involved, within the published number of business days.", "prelive": "Planned clause: any restriction or removal will be given to you in writing with the specific reason and the evidence, and you will be able to ask for a review, decided by a qualified person who was not involved, within a number of business days to be set before this agreement takes effect." } },
+        { "p": { "gate": ["C5"], "key": "S-15.reviews.no-close", "live": "We never close your account while we owe you money.", "prelive": "Planned clause: we will not close your account while we owe you money." } }
+      ]
+    },
+    {
+      "id": "s9-confidentiality",
+      "title": "Confidentiality",
+      "plain": "Keep client material confidential. You remain free to talk about your own pay, terms and treatment.",
+      "blocks": [
+        { "p": "You must keep confidential the client material, briefs and data you see through the service, and use them only to do the work." },
+        { "p": "Nothing in this agreement stops you discussing your own pay, terms or treatment, reporting wrongdoing to a regulator, or doing anything else the law protects." }
+      ]
+    },
+    {
+      "id": "s10-ip",
+      "title": "Intellectual property and your name",
+      "blocks": [
+        { "p": "What you create for a brief belongs to the client, or to us for passing to the client, once it is paid for. You must not include material you do not have the right to use, including a current or former employer's confidential material." },
+        { "p": { "gate": ["C19"], "key": "S-15.ip.likeness", "live": "We take no perpetual licence to your name, voice or likeness. You may be named only with your consent, which you can withdraw.", "prelive": "Planned clause: we will take no perpetual licence to your name, voice or likeness; you may be named only with your consent, which you can withdraw." } }
+      ]
+    },
+    {
+      "id": "s11-data",
+      "title": "Data protection",
+      "blocks": [
+        { "p": "We process your personal data as described in the privacy notice for practitioners. When you handle personal data in client material, you do so on our instructions and under our controls." },
+        { "p": { "gate": ["C19"], "key": "S-15.data.liability", "live": "This agreement does not make you liable for our or a client's data-protection obligations.", "prelive": "Planned clause: this agreement will not make you liable for our or a client's data-protection obligations." } }
+      ]
+    },
+    {
+      "id": "s12-monitoring",
+      "title": "Work log and monitoring",
+      "blocks": [
+        { "p": { "gate": ["C9"], "key": "S-15.monitoring.policy", "live": "The Work log records your output and time as set out in the Work log policy. There is no screen, audio or keystroke capture for routine work. Any client-required monitoring is disclosed in the engagement schedule before you accept, limited to that engagement, and switched off afterwards.", "prelive": "Planned clause: the Work log will record your output and time as set out in the Work log policy, with no screen, audio or keystroke capture for routine work. Any client-required monitoring will be disclosed in the engagement schedule before you accept, limited to that engagement, and switched off afterwards." } }
+      ]
+    },
+    {
+      "id": "s13-liability",
+      "title": "Liability",
+      "blocks": [
+        { "p": "Nothing in this agreement limits liability that the law does not allow to be limited. The caps on liability on each side will be added after legal review." }
+      ]
+    },
+    {
+      "id": "s14-law",
+      "title": "Governing law and disputes",
+      "blocks": [
+        { "callout": { "title": "Disputes", "body": ["This agreement is governed by the law of England and Wales, and the courts of England and Wales have jurisdiction. You keep any rights the mandatory law of your country gives you. This draft contains no arbitration clause and no class-action waiver."] } }
+      ]
+    },
+    {
+      "id": "s15-changes",
+      "title": "Changes to this agreement",
+      "blocks": [
+        { "p": { "gate": ["C3", "C19"], "key": "S-15.changes.notice", "live": "We give notice of any change in advance, with what changed. A change never applies to an engagement that is already running unless you agree.", "prelive": "Planned clause: we will give notice of any change in advance, with what changed, and a change will never apply to an engagement that is already running unless you agree." } }
+      ]
+    }
+  ],
+  "contact": { "role": "Questions about this agreement", "email": "support@pantheonsai.com" }
+}

@@ -1,0 +1,33 @@
+{
+  "pageId": "S-14",
+  "key": "privacy_requests_form",
+  "route": "/legal/privacy/requests",
+  "title": "Make a privacy request",
+  "description": "Ask to see, correct or delete your personal data, or object to how we use it. The form opens with the service; until then, email us.",
+  "appliesTo": "Everyone",
+  "versionLabel": "v0.1",
+  "status": "draft",
+  "lastUpdated": "2026-10-08",
+  "plainSummary": [
+    "You can ask to see, correct or delete your data, restrict or object to how we use it, or take a copy with you.",
+    "We will answer within one month, extendable by two months for complex requests.",
+    "The form below does not send yet. Until it does, email privacy@pantheonsai.com.",
+    "We may ask you to confirm your identity before acting on a request."
+  ],
+  "changeSummary": "First draft.",
+  "sections": [
+    {
+      "id": "s1-how",
+      "title": "How a request will work",
+      "blocks": [
+        { "list": [
+          "Choose the type of request.",
+          "Confirm your identity. Signed-in users will not need to do this again.",
+          "Add any details that help us find your data.",
+          "Get a reference and the date by which the law requires us to answer."
+        ], "ordered": true }
+      ]
+    }
+  ],
+  "contact": { "role": "Privacy requests", "email": "privacy@pantheonsai.com" }
+}

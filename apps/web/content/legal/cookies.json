@@ -1,0 +1,50 @@
+{
+  "pageId": "S-17",
+  "key": "cookies",
+  "route": "/legal/cookies",
+  "title": "Cookie policy and preferences",
+  "description": "The marketing site sets no analytics or advertising cookies, so there is no banner and nothing to accept. Draft, pending legal review.",
+  "appliesTo": "Everyone",
+  "versionLabel": "v0.1",
+  "status": "draft",
+  "lastUpdated": "2026-10-08",
+  "plainSummary": [
+    "This website sets no analytics cookies and no advertising cookies, so there is no cookie banner and nothing to accept or reject.",
+    "Page views are counted without cookies or identifiers.",
+    "There is no advertising category at all.",
+    "If you sign in to the app, it uses essential cookies to keep you signed in. Product analytics there will be off unless you opt in."
+  ],
+  "changeSummary": "First draft, published for reading before launch.",
+  "sections": [
+    {
+      "id": "s1-this-site",
+      "title": "Cookies on this website",
+      "blocks": [
+        { "table": {
+          "caption": "Cookies set by pantheonsai.com (draft)",
+          "head": ["Category", "Status", "What it means"],
+          "rows": [
+            ["Essential", "Only if needed to deliver a page securely", "Set only for security or to remember a choice you make; never for tracking."],
+            ["Analytics", "Not used", "Page views are counted without cookies."],
+            ["Advertising", "Does not exist", "We do not use advertising cookies anywhere."]
+          ]
+        } }
+      ]
+    },
+    {
+      "id": "s2-preferences",
+      "title": "Your preferences",
+      "blocks": [
+        { "p": "Because nothing optional is set on this website, there is no choice to record here. If that ever changes, this page will offer equal-weight Accept and Reject choices before anything optional is set, and we will honour your browser's Global Privacy Control signal." }
+      ]
+    },
+    {
+      "id": "s3-app",
+      "title": "Cookies in the app",
+      "blocks": [
+        { "p": "When you sign in, the app sets essential cookies to keep your session secure. Product analytics in the app will be off unless you opt in, and the opt-in can be withdrawn at any time. Session replay is never used." }
+      ]
+    }
+  ],
+  "contact": { "role": "Privacy questions", "email": "privacy@pantheonsai.com" }
+}

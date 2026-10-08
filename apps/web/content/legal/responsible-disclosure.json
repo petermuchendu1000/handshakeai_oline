@@ -1,0 +1,80 @@
+{
+  "pageId": "S-21",
+  "key": "responsible_disclosure",
+  "route": "/security/disclosure",
+  "title": "Responsible disclosure",
+  "description": "How to report a security vulnerability to Pantheons AI, what is in scope, and what to expect. Draft, pending legal review.",
+  "appliesTo": "Everyone",
+  "versionLabel": "v0.1",
+  "status": "draft",
+  "lastUpdated": "2026-10-08",
+  "mood": "lab",
+  "plainSummary": [
+    "If you find a vulnerability, tell us at security@pantheonsai.com and give us time to fix it before you publish.",
+    "If you act in good faith within this policy, we will not take legal action against you.",
+    "Third-party services, social engineering and denial of service are out of scope.",
+    "Never access client or practitioner data beyond what you need to show the issue; stop and report.",
+    "We don't run a paid bounty yet."
+  ],
+  "changeSummary": "First draft.",
+  "sections": [
+    {
+      "id": "s1-safe-harbour",
+      "title": "Safe harbour",
+      "plain": "Act in good faith and follow this policy, and we will treat your research as authorised.",
+      "blocks": [
+        { "p": "If you make a good-faith effort to follow this policy, we will consider your research authorised, will not pursue legal action against you for it, and will work with you to understand and fix the issue. The final wording of this safe harbour is pending legal review." }
+      ]
+    },
+    {
+      "id": "s2-scope",
+      "title": "Scope",
+      "blocks": [
+        { "table": {
+          "caption": "Scope of this policy",
+          "head": ["Area", "In scope?"],
+          "rows": [
+            ["pantheonsai.com and its subdomains", "In scope"],
+            ["Our API", "In scope"],
+            ["Third-party services we use", "Out of scope: report to the provider"],
+            ["Social engineering of staff or practitioners", "Out of scope"],
+            ["Denial of service and load testing", "Out of scope"]
+          ]
+        } }
+      ]
+    },
+    {
+      "id": "s3-how-to-report",
+      "title": "How to report",
+      "blocks": [
+        { "p": "Email security@pantheonsai.com, or use the form below once it opens. Include a summary, the affected asset, the steps to reproduce, and the impact you believe it has. An encryption key for reports will be published here." }
+      ]
+    },
+    {
+      "id": "s4-what-to-expect",
+      "title": "What to expect",
+      "blocks": [
+        { "list": [
+          "Acknowledgement within 2 business days.",
+          "Triage within 5 business days.",
+          "Status updates at least every 14 days until it is fixed."
+        ] }
+      ]
+    },
+    {
+      "id": "s5-data",
+      "title": "Client and practitioner data",
+      "blocks": [
+        { "p": "Never access, change or keep client content or anyone's personal data beyond the minimum needed to show the issue. If you reach such data, stop, and tell us what you accessed." }
+      ]
+    },
+    {
+      "id": "s6-recognition",
+      "title": "Recognition",
+      "blocks": [
+        { "p": "With your permission, we will thank you by name on this page once the issue is fixed. We don't run a paid bounty yet; if that changes, this page will say so." }
+      ]
+    }
+  ],
+  "contact": { "role": "Security reports", "email": "security@pantheonsai.com" }
+}
