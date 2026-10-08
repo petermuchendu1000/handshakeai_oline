@@ -1,24 +1,30 @@
-# Secrets the web Worker (pantheons-web, pantheons-web-preview) may read. Source: 30 §6.2 "Read by"
-# (web, jobs = job handlers, which run inside the web Worker under /api/jobs, 26 §4.4).
-# One name or glob per line; a trailing "?" marks it optional (not needed until its module ships).
-SUPABASE_AUTH_ADMIN_KEY
-SUPABASE_STORAGE_ADMIN_KEY
-IAM_HASH_PEPPER
+# Secrets the web Worker (pantheons-web, pantheons-web-staging) may receive. Source: 30 §6.2
+# "Read by" (web, and jobs = job handlers, which run inside the web Worker under /api/jobs, 26 §4.4).
+# One name or glob per line. A line without a trailing "?" must exist in Doppler or the deploy
+# fails; a "?" line is allowed but optional. Whether the app may boot without a value is decided by
+# apps/web/src/server/env.ts (CONFIG_INVALID, 33 §4.3 item 1), so only what every release needs is
+# required here.
+JOB_TOKEN_SECRET
+SUPABASE_URL?
+SUPABASE_PUBLISHABLE_KEY?
+SUPABASE_AUTH_ADMIN_KEY?
+SUPABASE_STORAGE_ADMIN_KEY?
+SUPABASE_AUTH_HOOK_SECRET?
+IAM_HASH_PEPPER?
 PROFILE_HASH_PEPPER?
 STAFFING_HASH_PEPPER?
-ANALYTICS_ID_PEPPER
-JOB_TOKEN_SECRET
-CI_JOB_TOKEN_SECRET
-BACKUP_JOB_TOKEN_SECRET
-KEK_PII_V*
-KEK_SECRETS_V*
-FILES_AGE_IDENTITY_V*
+ANALYTICS_ID_PEPPER?
+CI_JOB_TOKEN_SECRET?
+BACKUP_JOB_TOKEN_SECRET?
+KEK_PII_V*?
+KEK_SECRETS_V*?
+FILES_AGE_IDENTITY_V*?
 RECORD_SIGNING_KEY_*?
 ARTIFACT_SIGNING_KEY_*?
-SUPABASE_AUTH_HOOK_SECRET?
-RESEND_API_KEY
+RESEND_API_KEY?
 RESEND_WEBHOOK_SECRET?
-TURNSTILE_SECRET_KEY
+TURNSTILE_SITE_KEY?
+TURNSTILE_SECRET_KEY?
 SENTRY_DSN?
 POSTHOG_PROJECT_API_KEY?
 BETTERSTACK_HEARTBEAT_URL_H2?

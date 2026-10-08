@@ -137,7 +137,9 @@ jobs:
       - name: Secrets from Doppler preview (staging)
         env:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PREVIEW }}
-        run: tooling/ops/sh/doppler-env.sh CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID MIGRATOR_DATABASE_URL 'CI_JOB_TOKEN_SECRET?'
+        run: >-
+          tooling/ops/sh/doppler-env.sh CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID MIGRATOR_DATABASE_URL
+          'CI_JOB_TOKEN_SECRET?' 'CF_ACCESS_CLIENT_ID?' 'CF_ACCESS_CLIENT_SECRET?'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-${{ github.sha }}
@@ -167,7 +169,8 @@ jobs:
       - name: Staging smoke (health reports this release)
         run: |
           for _ in 1 2 3 4 5 6; do
-            release="$(curl -sS --max-time 10 "$STAGING_BASE_URL/api/health" | jq -r '.release // empty' || true)"
+            release="$(curl -sS --max-time 10 -H "CF-Access-Client-Id: ${CF_ACCESS_CLIENT_ID:-}" -H "CF-Access-Client-Secret: ${CF_ACCESS_CLIENT_SECRET:-}" \
+              "$STAGING_BASE_URL/api/health" | jq -r '.release // empty' || true)"
             if [[ "$release" == "${GITHUB_SHA:0:7}" ]]; then echo "staging serves $release"; exit 0; fi
             sleep 10
           done

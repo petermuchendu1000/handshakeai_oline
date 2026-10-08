@@ -7,6 +7,8 @@
  *     [--body-file body.json] [--out response.json] [--run-id <id>] [--query key=value ...]
  *
  * The secret is read from the environment variable named by --secret-env and never printed.
+ * When CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET are set, the Cloudflare Access service-token
+ * headers are added (staging is behind Access).
  * The base URL defaults to $JOBS_BASE_URL. Exit code 0 on HTTP 2xx, 1 otherwise; the response body
  * goes to --out (or stdout), the status line to stderr.
  */
@@ -64,6 +66,13 @@ async function main(): Promise<void> {
     'x-run-id': String(runId),
     'user-agent': 'pantheons-ops/job-call',
   };
+  // Staging and previews sit behind Cloudflare Access (33 §4.1); CI passes an Access service token.
+  const accessId = process.env['CF_ACCESS_CLIENT_ID'];
+  const accessSecret = process.env['CF_ACCESS_CLIENT_SECRET'];
+  if (accessId !== undefined && accessId !== '' && accessSecret !== undefined && accessSecret !== '') {
+    headers['cf-access-client-id'] = accessId;
+    headers['cf-access-client-secret'] = accessSecret;
+  }
   let body: string | undefined;
   if (values['body-file'] !== undefined) {
     if (method === 'GET') fail('--body-file cannot be used with GET');
