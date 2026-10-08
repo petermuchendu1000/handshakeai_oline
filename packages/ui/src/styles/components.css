@@ -582,7 +582,12 @@
 .pa-skeleton {
   display: block;
   border-radius: var(--pa-radius-chip);
-  background: linear-gradient(90deg, var(--pa-surface-sunk) 0%, var(--pa-line) 50%, var(--pa-surface-sunk) 100%);
+  background: linear-gradient(
+    90deg,
+    var(--pa-surface-sunk) 0%,
+    var(--pa-line) 50%,
+    var(--pa-surface-sunk) 100%
+  );
   background-size: 200% 100%;
   animation: pa-shimmer 1.6s ease-in-out infinite;
 }
@@ -1213,7 +1218,11 @@ a.pa-stepper__name {
   background: var(--pa-ink-700);
 }
 .pa-worklog__over {
-  background: repeating-linear-gradient(135deg, var(--pa-notice) 0 3px, var(--pa-notice-bg) 3px 6px);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--pa-notice) 0 3px,
+    var(--pa-notice-bg) 3px 6px
+  );
 }
 .pa-worklog--paused .pa-worklog__track {
   opacity: 0.55;

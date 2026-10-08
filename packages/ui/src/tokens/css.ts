@@ -27,7 +27,8 @@ function staticVars(indent: string): string {
   for (const [k, v] of Object.entries(fontSize)) lines.push(`${indent}--pa-text-${k}: ${rem(v)};`);
   for (const [k, v] of Object.entries(fontWeight)) lines.push(`${indent}--pa-weight-${k}: ${v};`);
   for (const [k, v] of Object.entries(lineHeight)) lines.push(`${indent}--pa-leading-${k}: ${v};`);
-  for (const [k, v] of Object.entries(letterSpacing)) lines.push(`${indent}--pa-tracking-${k}: ${v};`);
+  for (const [k, v] of Object.entries(letterSpacing))
+    lines.push(`${indent}--pa-tracking-${k}: ${v};`);
   for (const [k, v] of Object.entries(space)) lines.push(`${indent}--pa-space-${k}: ${px(v)};`);
   for (const [k, v] of Object.entries(radius)) lines.push(`${indent}--pa-radius-${k}: ${px(v)};`);
   for (const [k, v] of Object.entries(shadow)) lines.push(`${indent}--pa-shadow-${k}: ${v};`);

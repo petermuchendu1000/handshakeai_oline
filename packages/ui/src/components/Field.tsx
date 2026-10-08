@@ -39,14 +39,25 @@ export type FieldProps = {
  * Label + hint + error wired to one control by id, aria-describedby and aria-invalid.
  * Works in Server Components; errors render server-side so forms post and re-render without JS.
  */
-export function Field({ label, hint, error, required = false, showOptional = false, children, className, labels }: FieldProps) {
+export function Field({
+  label,
+  hint,
+  error,
+  required = false,
+  showOptional = false,
+  children,
+  className,
+  labels,
+}: FieldProps) {
   const autoId = useId();
   const child = Children.only(children);
-  if (!isValidElement<ControlProps>(child)) throw new Error('Field expects a single control element');
+  if (!isValidElement<ControlProps>(child))
+    throw new Error('Field expects a single control element');
   const id = child.props.id ?? `f${autoId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
-  const describedBy = [child.props['aria-describedby'], hintId, errorId].filter(Boolean).join(' ') || undefined;
+  const describedBy =
+    [child.props['aria-describedby'], hintId, errorId].filter(Boolean).join(' ') || undefined;
   const control = cloneElement(child, {
     id,
     'aria-describedby': describedBy,
@@ -58,9 +69,13 @@ export function Field({ label, hint, error, required = false, showOptional = fal
       <label className="pa-field__label" htmlFor={id}>
         {label}
         {required ? (
-          <span className="pa-field__req">{labels?.required ?? msg('component.field.required')}</span>
+          <span className="pa-field__req">
+            {labels?.required ?? msg('component.field.required')}
+          </span>
         ) : showOptional ? (
-          <span className="pa-field__opt">{labels?.optional ?? msg('component.field.optional')}</span>
+          <span className="pa-field__opt">
+            {labels?.optional ?? msg('component.field.optional')}
+          </span>
         ) : null}
       </label>
       {hint ? (
@@ -72,7 +87,9 @@ export function Field({ label, hint, error, required = false, showOptional = fal
       {error ? (
         <p className="pa-field__error" id={errorId}>
           <Icon name="alert" size={16} />
-          <span className="pa-visually-hidden">{labels?.errorPrefix ?? msg('component.field.error')} </span>
+          <span className="pa-visually-hidden">
+            {labels?.errorPrefix ?? msg('component.field.error')}{' '}
+          </span>
           {error}
         </p>
       ) : null}
@@ -120,13 +137,26 @@ type ChoiceProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & {
   hint?: ReactNode;
 };
 
-function Choice({ type, label, hint, className, id, ...rest }: ChoiceProps & { type: 'checkbox' | 'radio' }) {
+function Choice({
+  type,
+  label,
+  hint,
+  className,
+  id,
+  ...rest
+}: ChoiceProps & { type: 'checkbox' | 'radio' }) {
   const autoId = useId();
   const inputId = id ?? `c${autoId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const hintId = hint ? `${inputId}-hint` : undefined;
   return (
     <div className={cx('pa-choice', `pa-choice--${type}`, className)}>
-      <input id={inputId} type={type} className="pa-choice__input" aria-describedby={hintId} {...rest} />
+      <input
+        id={inputId}
+        type={type}
+        className="pa-choice__input"
+        aria-describedby={hintId}
+        {...rest}
+      />
       <label htmlFor={inputId} className="pa-choice__label">
         {label}
       </label>
@@ -160,7 +190,15 @@ export type ChoiceGroupProps = {
 };
 
 /** A fieldset + legend for a group of radios or checkboxes, with a group-level error. */
-export function ChoiceGroup({ legend, hint, error, required = false, children, className, labels }: ChoiceGroupProps) {
+export function ChoiceGroup({
+  legend,
+  hint,
+  error,
+  required = false,
+  children,
+  className,
+  labels,
+}: ChoiceGroupProps) {
   const autoId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const hintId = hint ? `g${autoId}-hint` : undefined;
   const errorId = error ? `g${autoId}-error` : undefined;
@@ -171,7 +209,11 @@ export function ChoiceGroup({ legend, hint, error, required = false, children, c
     >
       <legend className="pa-field__label">
         {legend}
-        {required ? <span className="pa-field__req">{labels?.required ?? msg('component.field.required')}</span> : null}
+        {required ? (
+          <span className="pa-field__req">
+            {labels?.required ?? msg('component.field.required')}
+          </span>
+        ) : null}
       </legend>
       {hint ? (
         <p className="pa-field__hint" id={hintId}>
@@ -181,7 +223,9 @@ export function ChoiceGroup({ legend, hint, error, required = false, children, c
       {error ? (
         <p className="pa-field__error" id={errorId}>
           <Icon name="alert" size={16} />
-          <span className="pa-visually-hidden">{labels?.errorPrefix ?? msg('component.field.error')} </span>
+          <span className="pa-visually-hidden">
+            {labels?.errorPrefix ?? msg('component.field.error')}{' '}
+          </span>
           {error}
         </p>
       ) : null}

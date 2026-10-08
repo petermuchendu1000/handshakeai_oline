@@ -50,7 +50,17 @@ export const gallerySections = [
 export const shellNames = ['marketing', 'practitioner', 'workspace', 'lab', 'ops'] as const;
 export type ShellName = (typeof shellNames)[number];
 
-function Section({ id, title, children, lede }: { id: string; title: string; children: ReactNode; lede?: ReactNode }) {
+function Section({
+  id,
+  title,
+  children,
+  lede,
+}: {
+  id: string;
+  title: string;
+  children: ReactNode;
+  lede?: ReactNode;
+}) {
   return (
     <section id={id} aria-labelledby={`${id}-h`} className="g-section">
       <h2 id={`${id}-h`} className="pa-h2">
@@ -84,7 +94,11 @@ function Swatches({ theme }: { theme: ThemeName }) {
     <ul className="g-swatches">
       {colorTokenNames.map((name) => (
         <li key={name} className="g-swatch">
-          <span className="g-swatch__chip" style={{ background: `var(--pa-${name})` }} aria-hidden="true" />
+          <span
+            className="g-swatch__chip"
+            style={{ background: `var(--pa-${name})` }}
+            aria-hidden="true"
+          />
           <span className="g-swatch__name pa-mono">--pa-{name}</span>
           <span className="g-swatch__hex pa-mono">{color[theme][name]}</span>
           {best(name) ? <span className="g-swatch__ratio">{best(name)}</span> : null}
@@ -124,15 +138,23 @@ export function Gallery({ theme, themeHrefs, shellHref, environment = 'local' }:
           <p className="pa-eyebrow">Design system</p>
           <h1 className="pa-display">Pantheons UI gallery</h1>
           <p className="pa-lede">
-            Every component in the {theme === 'light' ? 'light “paper”' : 'dark “lab”'} mood. All values on this page are labelled
-            samples; none is a real figure, person or client.
+            Every component in the {theme === 'light' ? 'light “paper”' : 'dark “lab”'} mood. All
+            values on this page are labelled samples; none is a real figure, person or client.
           </p>
         </div>
         <nav aria-label="Theme" className="g-theme">
-          <a href={themeHrefs.light} aria-current={theme === 'light' ? 'page' : undefined} className="pa-fork__seg">
+          <a
+            href={themeHrefs.light}
+            aria-current={theme === 'light' ? 'page' : undefined}
+            className="pa-fork__seg"
+          >
             Light (paper)
           </a>
-          <a href={themeHrefs.dark} aria-current={theme === 'dark' ? 'page' : undefined} className="pa-fork__seg">
+          <a
+            href={themeHrefs.dark}
+            aria-current={theme === 'dark' ? 'page' : undefined}
+            className="pa-fork__seg"
+          >
             Dark (lab)
           </a>
         </nav>
@@ -155,9 +177,9 @@ export function Gallery({ theme, themeHrefs, shellHref, environment = 'local' }:
             title="Tokens"
             lede={
               <>
-                Colour tokens for this mood with the lowest contrast ratio of each against the backgrounds it is used on.{' '}
-                {contrast.length - failures} of {contrast.length} required pairs pass WCAG 2.2 AA; the lowest text ratio is{' '}
-                {lowestText.toFixed(2)}:1.
+                Colour tokens for this mood with the lowest contrast ratio of each against the
+                backgrounds it is used on. {contrast.length - failures} of {contrast.length}{' '}
+                required pairs pass WCAG 2.2 AA; the lowest text ratio is {lowestText.toFixed(2)}:1.
               </>
             }
           >
@@ -179,7 +201,11 @@ export function Gallery({ theme, themeHrefs, shellHref, environment = 'local' }:
                 <ul className="g-scale">
                   {Object.entries(radius).map(([k, v]) => (
                     <li key={k}>
-                      <span className="g-radius" style={{ borderRadius: v === 9999 ? 9999 : v }} aria-hidden="true" />
+                      <span
+                        className="g-radius"
+                        style={{ borderRadius: v === 9999 ? 9999 : v }}
+                        aria-hidden="true"
+                      />
                       <span className="pa-mono">
                         {k} · {v === 9999 ? 'pill' : `${v}px`}
                       </span>
@@ -191,7 +217,11 @@ export function Gallery({ theme, themeHrefs, shellHref, environment = 'local' }:
                 <ul className="g-scale">
                   {Object.keys(shadow).map((k) => (
                     <li key={k}>
-                      <span className="g-shadow" style={{ boxShadow: `var(--pa-shadow-${k})` }} aria-hidden="true" />
+                      <span
+                        className="g-shadow"
+                        style={{ boxShadow: `var(--pa-shadow-${k})` }}
+                        aria-hidden="true"
+                      />
                       <span className="pa-mono">shadow-{k}</span>
                     </li>
                   ))}
@@ -200,23 +230,24 @@ export function Gallery({ theme, themeHrefs, shellHref, environment = 'local' }:
             </div>
           </Section>
 
-          <Section id="type" title="Typography" lede="Source Serif 4 for display and headings, Public Sans for UI and body, JetBrains Mono for figures and IDs.">
+          <Section
+            id="type"
+            title="Typography"
+            lede="Source Serif 4 for display and headings, Public Sans for UI and body, JetBrains Mono for figures and IDs."
+          >
             <div className="g-stack">
               <p className="pa-eyebrow">Eyebrow in small caps</p>
               <p className="pa-display">Display heading sample</p>
-              <p className="pa-h1">
-                Page title sample (serif 30)
-              </p>
-              <p className="pa-h2">
-                Section title sample (serif 24)
-              </p>
+              <p className="pa-h1">Page title sample (serif 30)</p>
+              <p className="pa-h2">Section title sample (serif 24)</p>
               <p className="pa-lede">Lede sample, one line under the heading (18).</p>
               <p className="pa-body">
-                Body sample at 16px. Practitioners, Referees and labs read the same type everywhere; app body is never below 16.
+                Body sample at 16px. Practitioners, Referees and labs read the same type everywhere;
+                app body is never below 16.
               </p>
               <p className="pa-reading">
-                Reading sample in serif at 17/1.65 for workspace responses and legal text, held to a measure of about 72 characters
-                so long passages stay comfortable.
+                Reading sample in serif at 17/1.65 for workspace responses and legal text, held to a
+                measure of about 72 characters so long passages stay comfortable.
               </p>
               <p className="pa-meta">Meta sample · 12px at weight 500 in ink-600</p>
               <p className="pa-mono">BR-SAMPLE1 · ST-SAMPLE · 0123456789</p>
@@ -266,12 +297,20 @@ export function Gallery({ theme, themeHrefs, shellHref, environment = 'local' }:
             </div>
           </Section>
 
-          <Section id="forms" title="Form fields" lede="Native controls with labels, hints and server-rendered errors; every form posts without JavaScript.">
+          <Section
+            id="forms"
+            title="Form fields"
+            lede="Native controls with labels, hints and server-rendered errors; every form posts without JavaScript."
+          >
             <form className="g-grid g-grid--2" action="#forms" method="get">
               <Field label="Full name" hint="As it appears on your sample credential." required>
                 <Input name="name" autoComplete="name" />
               </Field>
-              <Field label="Email" error="Enter an email address in the format name@example.com." required>
+              <Field
+                label="Email"
+                error="Enter an email address in the format name@example.com."
+                required
+              >
                 <Input name="email" type="email" defaultValue="not-an-email" />
               </Field>
               <Field label="Field of practice" showOptional>
@@ -284,13 +323,21 @@ export function Gallery({ theme, themeHrefs, shellHref, environment = 'local' }:
                   ]}
                 />
               </Field>
-              <Field label="Why are you querying this line?" hint="Sample hint for a longer answer.">
+              <Field
+                label="Why are you querying this line?"
+                hint="Sample hint for a longer answer."
+              >
                 <Textarea name="reason" />
               </Field>
               <ChoiceGroup legend="What is wrong? (sample)" required>
                 <Radio name="what" value="time" label="Time is wrong" defaultChecked />
                 <Radio name="what" value="rate" label="Rate is wrong" />
-                <Radio name="what" value="other" label="Something else" hint="Sample hint under an option." />
+                <Radio
+                  name="what"
+                  value="other"
+                  label="Something else"
+                  hint="Sample hint under an option."
+                />
               </ChoiceGroup>
               <ChoiceGroup legend="Notifications (sample)" error="Choose at least one channel.">
                 <Checkbox name="n" value="email" label="Email" />
@@ -307,8 +354,24 @@ export function Gallery({ theme, themeHrefs, shellHref, environment = 'local' }:
 
           <Section id="surfaces" title="Cards, badges and status">
             <div className="g-grid g-grid--3">
-              <Card eyebrow="Sample engagement" title="Card title" headingLevel={3} actions={<Button size="sm" variant="secondary">Open</Button>} footer={<Link href="#surfaces" arrow>See details</Link>}>
-                <p className="pa-body">Card body text. Borders by default, no shadow, 8px radius.</p>
+              <Card
+                eyebrow="Sample engagement"
+                title="Card title"
+                headingLevel={3}
+                actions={
+                  <Button size="sm" variant="secondary">
+                    Open
+                  </Button>
+                }
+                footer={
+                  <Link href="#surfaces" arrow>
+                    See details
+                  </Link>
+                }
+              >
+                <p className="pa-body">
+                  Card body text. Borders by default, no shadow, 8px radius.
+                </p>
               </Card>
               <Card variant="sunk" title="Sunk card" headingLevel={3}>
                 <p className="pa-body">Well colour for table headers and the workspace canvas.</p>
@@ -333,7 +396,11 @@ export function Gallery({ theme, themeHrefs, shellHref, environment = 'local' }:
             </div>
           </Section>
 
-          <Section id="standing" title="Standing" lede="The four Standing states, each with its own glyph, text and colour.">
+          <Section
+            id="standing"
+            title="Standing"
+            lede="The four Standing states, each with its own glyph, text and colour."
+          >
             <div className="g-row">
               {standingStates.map((s) => (
                 <StandingBadge key={s} status={s} />
@@ -347,7 +414,8 @@ export function Gallery({ theme, themeHrefs, shellHref, environment = 'local' }:
             <div className="g-row">
               {standingStates.map((s) => (
                 <span key={s} className="g-dot-demo">
-                  <StandingBadge status={s} variant="dot" /> <span className="pa-caption">Rail dot</span>
+                  <StandingBadge status={s} variant="dot" />{' '}
+                  <span className="pa-caption">Rail dot</span>
                 </span>
               ))}
             </div>
@@ -373,9 +441,25 @@ export function Gallery({ theme, themeHrefs, shellHref, environment = 'local' }:
             <Tabs
               label="Sample in-page tabs"
               items={[
-                { id: 'standard', label: 'Standard', content: <p className="pa-body">Sample Standard panel. Without JavaScript every panel is shown.</p> },
-                { id: 'examples', label: 'Examples', content: <p className="pa-body">Sample examples panel.</p> },
-                { id: 'notes', label: 'Notes', content: <p className="pa-body">Sample notes panel.</p> },
+                {
+                  id: 'standard',
+                  label: 'Standard',
+                  content: (
+                    <p className="pa-body">
+                      Sample Standard panel. Without JavaScript every panel is shown.
+                    </p>
+                  ),
+                },
+                {
+                  id: 'examples',
+                  label: 'Examples',
+                  content: <p className="pa-body">Sample examples panel.</p>,
+                },
+                {
+                  id: 'notes',
+                  label: 'Notes',
+                  content: <p className="pa-body">Sample notes panel.</p>,
+                },
               ]}
             />
             <Pagination page={4} pageCount={12} hrefTemplate="#navigation-page-{page}" />
@@ -439,7 +523,10 @@ export function Gallery({ theme, themeHrefs, shellHref, environment = 'local' }:
 
           <Section id="feedback" title="Banners, dialogs and toasts">
             <div className="g-stack">
-              <Banner title="Sample information banner" action={<Link href="#feedback">Read more</Link>}>
+              <Banner
+                title="Sample information banner"
+                action={<Link href="#feedback">Read more</Link>}
+              >
                 <p>Sample body text with one action.</p>
               </Banner>
               <Banner tone="standing" title="Sample: paid in full">
@@ -451,7 +538,10 @@ export function Gallery({ theme, themeHrefs, shellHref, environment = 'local' }:
               <Banner tone="review" title="Sample: an account review is open">
                 <p>Review tone carries open reviews and challenges.</p>
               </Banner>
-              <Banner tone="restricted" title="Sample: some access is restricted while a review is open">
+              <Banner
+                tone="restricted"
+                title="Sample: some access is restricted while a review is open"
+              >
                 <p>Restricted tone carries restrictions, errors and destructive actions.</p>
               </Banner>
               <div className="g-env">
@@ -497,13 +587,25 @@ export function Gallery({ theme, themeHrefs, shellHref, environment = 'local' }:
             </Card>
           </Section>
 
-          <Section id="stepper" title="Step rail" lede="Every row shows its status in words, Required or Optional, effort and paid or unpaid (C1).">
+          <Section
+            id="stepper"
+            title="Step rail"
+            lede="Every row shows its status in words, Required or Optional, effort and paid or unpaid (C1)."
+          >
             <div className="g-narrow">
-              <Stepper title="Sample application" summary="1 of 5 steps · about 30 min left (sample)" steps={sampleSteps} />
+              <Stepper
+                title="Sample application"
+                summary="1 of 5 steps · about 30 min left (sample)"
+                steps={sampleSteps}
+              />
             </div>
           </Section>
 
-          <Section id="gate" title="Gate" lede="Commitment copy renders its pre-live variant unless the Commitment Register says claimed. Only one variant reaches the HTML.">
+          <Section
+            id="gate"
+            title="Gate"
+            lede="Commitment copy renders its pre-live variant unless the Commitment Register says claimed. Only one variant reaches the HTML."
+          >
             <div className="g-grid g-grid--2">
               <Specimen title="Pre-live (default, fails closed)">
                 <p className="pa-body">
@@ -530,11 +632,26 @@ export function Gallery({ theme, themeHrefs, shellHref, environment = 'local' }:
             </div>
           </Section>
 
-          <Section id="ledger" title="Ledger figure" lede="Value, unit, label, definition, as-of date, n and a method link, in every state. Values are samples.">
+          <Section
+            id="ledger"
+            title="Ledger figure"
+            lede="Value, unit, label, definition, as-of date, n and a method link, in every state. Values are samples."
+          >
             <div className="g-grid g-grid--3">
-              <LedgerFigure figure={sampleFigures.count!} size="display" unit="sample units" tag="Sample" now={SAMPLE_NOW} />
+              <LedgerFigure
+                figure={sampleFigures.count!}
+                size="display"
+                unit="sample units"
+                tag="Sample"
+                now={SAMPLE_NOW}
+              />
               <LedgerFigure figure={sampleFigures.money!} tag="Sample" now={SAMPLE_NOW} />
-              <LedgerFigure figure={sampleFigures.ratio!} tag="Sample" now={SAMPLE_NOW} inspectHref="#ledger" />
+              <LedgerFigure
+                figure={sampleFigures.ratio!}
+                tag="Sample"
+                now={SAMPLE_NOW}
+                inspectHref="#ledger"
+              />
               <LedgerFigure figure={sampleFigures.coefficient!} tag="Sample" now={SAMPLE_NOW} />
               <LedgerFigure figure={sampleFigures.preLive!} tag="Sample" now={SAMPLE_NOW} />
               <LedgerFigure figure={sampleFigures.suppressed!} tag="Sample" now={SAMPLE_NOW} />
@@ -545,11 +662,21 @@ export function Gallery({ theme, themeHrefs, shellHref, environment = 'local' }:
               <LedgerFigureSkeleton label="Sample figure while loading" />
             </div>
             <p className="pa-body">
-              Inline use: <LedgerFigure figure={sampleFigures.ratio!} size="inline" label="sample rate" now={SAMPLE_NOW} />
+              Inline use:{' '}
+              <LedgerFigure
+                figure={sampleFigures.ratio!}
+                size="inline"
+                label="sample rate"
+                now={SAMPLE_NOW}
+              />
             </p>
           </Section>
 
-          <Section id="money" title="Money and pay lines" lede="Integer minor units, formatted with each currency's own digits, tabular numerals.">
+          <Section
+            id="money"
+            title="Money and pay lines"
+            lede="Integer minor units, formatted with each currency's own digits, tabular numerals."
+          >
             <div className="g-row">
               <MoneyAmount amountMinor="123456" currency="GBP" />
               <MoneyAmount amountMinor="6000" currency="GBP" per="hour" />
@@ -557,32 +684,79 @@ export function Gallery({ theme, themeHrefs, shellHref, environment = 'local' }:
               <MoneyAmount amountMinor="1234" currency="JPY" />
               <MoneyAmount amountMinor="123456789012345678901" currency="EUR" />
             </div>
-            <PayLineTable caption="Sample engagement · statement lines" lines={samplePayLines} subtotal={{ label: 'Sample subtotal', amountMinor: '19200', currency: 'GBP' }} />
+            <PayLineTable
+              caption="Sample engagement · statement lines"
+              lines={samplePayLines}
+              subtotal={{ label: 'Sample subtotal', amountMinor: '19200', currency: 'GBP' }}
+            />
           </Section>
 
           <Section id="workspace" title="Terms and Work log">
             <TermsChipRow
               terms={[
-                { id: 'notice', label: 'Notice: sample days', definition: 'Sample definition of the notice term.', href: '#workspace' },
-                { id: 'rate', label: 'Rate Lock', definition: 'Sample definition of Rate Lock.', href: '#workspace' },
-                { id: 'qual', label: 'Paid qualification', definition: 'Sample definition of a paid qualification.' },
-                { id: 'log', label: 'Work log: output only', definition: 'Sample definition of the Work log policy.' },
-                { id: 'short', label: 'Notice: shorter than standard (sample)', tone: 'notice', definition: 'Sample: weaker terms are shown, never hidden.' },
+                {
+                  id: 'notice',
+                  label: 'Notice: sample days',
+                  definition: 'Sample definition of the notice term.',
+                  href: '#workspace',
+                },
+                {
+                  id: 'rate',
+                  label: 'Rate Lock',
+                  definition: 'Sample definition of Rate Lock.',
+                  href: '#workspace',
+                },
+                {
+                  id: 'qual',
+                  label: 'Paid qualification',
+                  definition: 'Sample definition of a paid qualification.',
+                },
+                {
+                  id: 'log',
+                  label: 'Work log: output only',
+                  definition: 'Sample definition of the Work log policy.',
+                },
+                {
+                  id: 'short',
+                  label: 'Notice: shorter than standard (sample)',
+                  tone: 'notice',
+                  definition: 'Sample: weaker terms are shown, never hidden.',
+                },
               ]}
             />
             <div className="g-stack">
-              <WorkLogMeter elapsedSeconds={14 * 60} estimate={{ minSeconds: 12 * 60, maxSeconds: 18 * 60 }} policyHref="#workspace" />
-              <WorkLogMeter elapsedSeconds={24 * 60} estimate={{ minSeconds: 12 * 60, maxSeconds: 18 * 60 }} />
-              <WorkLogMeter elapsedSeconds={9 * 60} estimate={{ minSeconds: 12 * 60, maxSeconds: 18 * 60 }} paused />
+              <WorkLogMeter
+                elapsedSeconds={14 * 60}
+                estimate={{ minSeconds: 12 * 60, maxSeconds: 18 * 60 }}
+                policyHref="#workspace"
+              />
+              <WorkLogMeter
+                elapsedSeconds={24 * 60}
+                estimate={{ minSeconds: 12 * 60, maxSeconds: 18 * 60 }}
+              />
+              <WorkLogMeter
+                elapsedSeconds={9 * 60}
+                estimate={{ minSeconds: 12 * 60, maxSeconds: 18 * 60 }}
+                paused
+              />
             </div>
           </Section>
 
-          <Section id="shells" title="Shells" lede="One layout per surface. Each opens as its own page so its landmarks and mobile chrome render as they will in the app.">
+          <Section
+            id="shells"
+            title="Shells"
+            lede="One layout per surface. Each opens as its own page so its landmarks and mobile chrome render as they will in the app."
+          >
             <ul className="g-shells">
               {shellNames.map((n) => (
                 <li key={n}>
                   <Link href={shellHref(n)} arrow>
-                    {n === 'lab' ? 'Lab portal' : n === 'ops' ? 'Ops console' : `${n[0]!.toUpperCase()}${n.slice(1)}`} shell
+                    {n === 'lab'
+                      ? 'Lab portal'
+                      : n === 'ops'
+                        ? 'Ops console'
+                        : `${n[0]!.toUpperCase()}${n.slice(1)}`}{' '}
+                    shell
                   </Link>
                 </li>
               ))}

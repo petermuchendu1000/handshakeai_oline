@@ -70,7 +70,12 @@ export type PayLine = {
   queryHref?: string;
 };
 
-export type PayLineRowProps = { line: PayLine; locale?: string; linkAs?: ElementType; queryLabel?: string };
+export type PayLineRowProps = {
+  line: PayLine;
+  locale?: string;
+  linkAs?: ElementType;
+  queryLabel?: string;
+};
 
 /** One statement line (E-30): Date · Line type · Item · Estimate · Logged · Paid time · Rate · Amount · Query. */
 export function PayLineRow({ line, locale = 'en-GB', linkAs, queryLabel }: PayLineRowProps) {
@@ -78,7 +83,10 @@ export function PayLineRow({ line, locale = 'en-GB', linkAs, queryLabel }: PayLi
   const dash = <span aria-label="not applicable">—</span>;
   return (
     <>
-      <tr className={cx('pa-payline', line.held && 'pa-payline--held')} data-line-type={line.lineType}>
+      <tr
+        className={cx('pa-payline', line.held && 'pa-payline--held')}
+        data-line-type={line.lineType}
+      >
         <Td className="pa-payline__date">{formatDate(line.date, { locale })}</Td>
         <Td>
           {line.held ? (
@@ -100,12 +108,33 @@ export function PayLineRow({ line, locale = 'en-GB', linkAs, queryLabel }: PayLi
             line.item.title
           )}
         </Td>
-        <Td numeric>{line.estimate ? formatEstimate(line.estimate.minSeconds, line.estimate.maxSeconds) : dash}</Td>
-        <Td numeric>{line.loggedSeconds !== undefined ? formatDuration(line.loggedSeconds) : dash}</Td>
-        <Td numeric>{line.paidSeconds !== undefined ? formatDuration(line.paidSeconds) : dash}</Td>
-        <Td numeric>{line.rate ? <MoneyAmount amountMinor={line.rate.amountMinor} currency={line.rate.currency} per={line.rate.unit} locale={locale} /> : dash}</Td>
         <Td numeric>
-          <MoneyAmount amountMinor={line.amount.amountMinor} currency={line.amount.currency} locale={locale} />
+          {line.estimate
+            ? formatEstimate(line.estimate.minSeconds, line.estimate.maxSeconds)
+            : dash}
+        </Td>
+        <Td numeric>
+          {line.loggedSeconds !== undefined ? formatDuration(line.loggedSeconds) : dash}
+        </Td>
+        <Td numeric>{line.paidSeconds !== undefined ? formatDuration(line.paidSeconds) : dash}</Td>
+        <Td numeric>
+          {line.rate ? (
+            <MoneyAmount
+              amountMinor={line.rate.amountMinor}
+              currency={line.rate.currency}
+              per={line.rate.unit}
+              locale={locale}
+            />
+          ) : (
+            dash
+          )}
+        </Td>
+        <Td numeric>
+          <MoneyAmount
+            amountMinor={line.amount.amountMinor}
+            currency={line.amount.currency}
+            locale={locale}
+          />
         </Td>
         <Td>
           {line.queryHref ? (
@@ -136,7 +165,14 @@ export type PayLineTableProps = {
 };
 
 /** Statement line table for one engagement group. */
-export function PayLineTable({ caption, lines, subtotal, locale, linkAs, density }: PayLineTableProps) {
+export function PayLineTable({
+  caption,
+  lines,
+  subtotal,
+  locale,
+  linkAs,
+  density,
+}: PayLineTableProps) {
   return (
     <Table caption={caption} className="pa-paytable" {...(density ? { density } : {})}>
       <thead>
@@ -156,7 +192,12 @@ export function PayLineTable({ caption, lines, subtotal, locale, linkAs, density
       </thead>
       <tbody>
         {lines.map((l) => (
-          <PayLineRow key={l.id} line={l} {...(locale ? { locale } : {})} {...(linkAs ? { linkAs } : {})} />
+          <PayLineRow
+            key={l.id}
+            line={l}
+            {...(locale ? { locale } : {})}
+            {...(linkAs ? { linkAs } : {})}
+          />
         ))}
       </tbody>
       {subtotal ? (
@@ -166,7 +207,11 @@ export function PayLineTable({ caption, lines, subtotal, locale, linkAs, density
               {subtotal.label}
             </Th>
             <Td numeric>
-              <MoneyAmount amountMinor={subtotal.amountMinor} currency={subtotal.currency} {...(locale ? { locale } : {})} />
+              <MoneyAmount
+                amountMinor={subtotal.amountMinor}
+                currency={subtotal.currency}
+                {...(locale ? { locale } : {})}
+              />
             </Td>
             <Td />
           </tr>

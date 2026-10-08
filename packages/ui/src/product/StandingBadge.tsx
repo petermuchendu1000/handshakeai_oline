@@ -5,12 +5,13 @@ import { msg } from '../messages';
 /** `standing.standing_statuses.status` (18 §3.8); precedence restricted > review > notice > good_standing. */
 export type StandingStatus = 'good_standing' | 'notice' | 'review' | 'restricted';
 
-export const standingTone: Record<StandingStatus, 'standing' | 'notice' | 'review' | 'restricted'> = {
-  good_standing: 'standing',
-  notice: 'notice',
-  review: 'review',
-  restricted: 'restricted',
-};
+export const standingTone: Record<StandingStatus, 'standing' | 'notice' | 'review' | 'restricted'> =
+  {
+    good_standing: 'standing',
+    notice: 'notice',
+    review: 'review',
+    restricted: 'restricted',
+  };
 
 const precedence: readonly StandingStatus[] = ['restricted', 'review', 'notice', 'good_standing'];
 
@@ -36,14 +37,24 @@ export function StandingBadge({ status, variant = 'chip', label, className }: St
   const tone = standingTone[status];
   if (variant === 'dot') {
     return (
-      <span className={cx('pa-standing-dot', `pa-standing-dot--${tone}`, className)} data-standing={status}>
+      <span
+        className={cx('pa-standing-dot', `pa-standing-dot--${tone}`, className)}
+        data-standing={status}
+      >
         <Icon name={`standing-${status}`} size={16} />
         <span className="pa-visually-hidden">{text}</span>
       </span>
     );
   }
   return (
-    <span className={cx(variant === 'hero' ? 'pa-standing-hero' : 'pa-chip', `pa-chip--${tone}`, className)} data-standing={status}>
+    <span
+      className={cx(
+        variant === 'hero' ? 'pa-standing-hero' : 'pa-chip',
+        `pa-chip--${tone}`,
+        className,
+      )}
+      data-standing={status}
+    >
       <Icon name={`standing-${status}`} size={variant === 'hero' ? 24 : 16} />
       <span>{text}</span>
     </span>

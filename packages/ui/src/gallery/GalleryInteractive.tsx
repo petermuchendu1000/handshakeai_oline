@@ -12,13 +12,25 @@ export function GalleryInteractive() {
   return (
     <ToastProvider>
       <div className="g-row">
-        <button type="button" className="pa-button pa-button--secondary pa-button--md" onClick={() => setOpen(true)} data-testid="open-dialog">
+        <button
+          type="button"
+          className="pa-button pa-button--secondary pa-button--md"
+          onClick={() => setOpen(true)}
+          data-testid="open-dialog"
+        >
           <span className="pa-button__label">Open example dialog</span>
         </button>
-        <button type="button" className="pa-button pa-button--secondary pa-button--md" onClick={() => setSheet(true)}>
+        <button
+          type="button"
+          className="pa-button pa-button--secondary pa-button--md"
+          onClick={() => setSheet(true)}
+        >
           <span className="pa-button__label">Open example sheet</span>
         </button>
-        <ToastButton label="Show example toast" toast={{ message: 'Example: your draft is saved.', tone: 'standing' }} />
+        <ToastButton
+          label="Show example toast"
+          toast={{ message: 'Example: your draft is saved.', tone: 'standing' }}
+        />
       </div>
       <Dialog
         open={open}
@@ -27,10 +39,18 @@ export function GalleryInteractive() {
         description="Sample content. Esc closes it and focus returns to the button that opened it."
         footer={
           <>
-            <button type="button" className="pa-button pa-button--tertiary pa-button--md" onClick={() => setOpen(false)}>
+            <button
+              type="button"
+              className="pa-button pa-button--tertiary pa-button--md"
+              onClick={() => setOpen(false)}
+            >
               <span className="pa-button__label">Cancel</span>
             </button>
-            <button type="button" className="pa-button pa-button--primary pa-button--md" onClick={() => setOpen(false)}>
+            <button
+              type="button"
+              className="pa-button pa-button--primary pa-button--md"
+              onClick={() => setOpen(false)}
+            >
               <span className="pa-button__label">Confirm example</span>
             </button>
           </>
@@ -40,7 +60,13 @@ export function GalleryInteractive() {
           <Input name="example" />
         </Field>
       </Dialog>
-      <Dialog open={sheet} onClose={() => setSheet(false)} title="Example sheet" variant="sheet" description="Sample side sheet, as used for the pay query panel.">
+      <Dialog
+        open={sheet}
+        onClose={() => setSheet(false)}
+        title="Example sheet"
+        variant="sheet"
+        description="Sample side sheet, as used for the pay query panel."
+      >
         <p>Sample sheet content.</p>
       </Dialog>
     </ToastProvider>

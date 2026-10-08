@@ -8,13 +8,17 @@ export type CurrencyCode = string;
 /** Minor-unit digits of an ISO 4217 currency as Intl knows it (USD 2, JPY 0, KWD 3). */
 export function currencyDigits(currency: CurrencyCode): number {
   if (!/^[A-Z]{3}$/.test(currency)) throw new RangeError(`Invalid ISO 4217 code: ${currency}`);
-  return new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
+  return (
+    new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
+      .maximumFractionDigits ?? 2
+  );
 }
 
 /** Parses a minor-unit amount given as bigint or a decimal integer string (API form "12345"). */
 export function parseMinor(amountMinor: bigint | string): bigint {
   if (typeof amountMinor === 'bigint') return amountMinor;
-  if (!/^-?\d+$/.test(amountMinor)) throw new RangeError(`Amount in minor units must be an integer string: ${amountMinor}`);
+  if (!/^-?\d+$/.test(amountMinor))
+    throw new RangeError(`Amount in minor units must be an integer string: ${amountMinor}`);
   return BigInt(amountMinor);
 }
 
@@ -60,14 +64,17 @@ export function formatCount(value: bigint | string | number, locale = 'en-GB'): 
 export function formatBps(bps: string | number, locale = 'en-GB'): string {
   const n = typeof bps === 'number' ? BigInt(Math.trunc(bps)) : parseMinor(bps);
   const dec = minorToDecimalString(n, 2);
-  return new Intl.NumberFormat(locale, { style: 'unit', unit: 'percent', maximumFractionDigits: 1 }).format(
-    dec as StringNumeric as unknown as number,
-  );
+  return new Intl.NumberFormat(locale, {
+    style: 'unit',
+    unit: 'percent',
+    maximumFractionDigits: 1,
+  }).format(dec as StringNumeric as unknown as number);
 }
 
 /** Seconds → "14 min" / "1 h 05 min". */
 export function formatDuration(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds < 0) throw new RangeError('Duration must be a non-negative number of seconds');
+  if (!Number.isFinite(seconds) || seconds < 0)
+    throw new RangeError('Duration must be a non-negative number of seconds');
   const totalMin = Math.round(seconds / 60);
   if (totalMin < 60) return `${totalMin} min`;
   const h = Math.floor(totalMin / 60);
@@ -83,15 +90,23 @@ export function formatEstimate(minSeconds: number, maxSeconds: number): string {
 }
 
 /** "8 Oct 2026" (UTC civil date by default). */
-export function formatDate(iso: string, options: { locale?: string; timeZone?: string; long?: boolean } = {}): string {
+export function formatDate(
+  iso: string,
+  options: { locale?: string; timeZone?: string; long?: boolean } = {},
+): string {
   const d = new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso);
   if (Number.isNaN(d.getTime())) throw new RangeError(`Invalid date: ${iso}`);
-  return new Intl.DateTimeFormat(options.locale ?? 'en-GB', {
+  const parts = new Intl.DateTimeFormat(options.locale ?? 'en-GB', {
     ...(options.long ? { weekday: 'long', month: 'long' } : { month: 'short' }),
     day: 'numeric',
     year: 'numeric',
     timeZone: options.timeZone ?? 'UTC',
-  }).format(d);
+  }).formatToParts(d);
+  // "Wednesday 16 October 2026" (00 §7.2): drop the locale's punctuation between parts.
+  return parts
+    .filter((p) => p.type !== 'literal')
+    .map((p) => p.value)
+    .join(' ');
 }
 
 /** Whole days between two instants (b − a). */

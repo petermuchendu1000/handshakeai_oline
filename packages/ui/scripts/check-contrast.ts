@@ -13,7 +13,9 @@ const rows = results.map(
 process.stdout.write(`${rows.join('\n')}\n`);
 const failed = results.filter((r) => !r.pass);
 const minBy = (theme: string) =>
-  Math.min(...results.filter((r) => r.theme === theme && r.min === 4.5).map((r) => r.ratio)).toFixed(2);
+  Math.min(
+    ...results.filter((r) => r.theme === theme && r.min === 4.5).map((r) => r.ratio),
+  ).toFixed(2);
 process.stdout.write(
   `\n${results.length - failed.length}/${results.length} pairs pass. Lowest text ratio: light ${minBy('light')}:1, dark ${minBy('dark')}:1\n`,
 );

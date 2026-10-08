@@ -63,7 +63,15 @@ export function environmentBannerText(environment: Environment, prNumber?: numbe
 }
 
 /** "Local environment · synthetic data" strip shown on every page outside production (33 §3.2, §4.1). */
-export function EnvironmentBanner({ environment, prNumber, label }: { environment: Environment; prNumber?: number; label?: string }) {
+export function EnvironmentBanner({
+  environment,
+  prNumber,
+  label,
+}: {
+  environment: Environment;
+  prNumber?: number;
+  label?: string;
+}) {
   const text = label ?? environmentBannerText(environment, prNumber);
   if (environment === 'production' || text === null) return null;
   return (

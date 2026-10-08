@@ -27,7 +27,12 @@ export const sampleFigures: Record<string, LedgerFigureData> = {
     value: { kind: 'count', int: '1234' },
     n: 1234,
     asOf: SAMPLE_AS_OF,
-    definition: { versionId: 'mdv_sample_count_v1', versionNo: 1, plain: 'Sample definition text. A real figure states exactly what is counted, over which period, and what is excluded.' },
+    definition: {
+      versionId: 'mdv_sample_count_v1',
+      versionNo: 1,
+      plain:
+        'Sample definition text. A real figure states exactly what is counted, over which period, and what is excluded.',
+    },
   },
   ratio: {
     ...base,
@@ -38,7 +43,11 @@ export const sampleFigures: Record<string, LedgerFigureData> = {
     value: { kind: 'ratio_bps', int: '1230' },
     n: 100,
     asOf: SAMPLE_AS_OF,
-    definition: { versionId: 'mdv_sample_rate_v2', versionNo: 2, plain: 'Sample definition text for a rate: numerator, denominator and period.' },
+    definition: {
+      versionId: 'mdv_sample_rate_v2',
+      versionNo: 2,
+      plain: 'Sample definition text for a rate: numerator, denominator and period.',
+    },
   },
   money: {
     ...base,
@@ -49,7 +58,11 @@ export const sampleFigures: Record<string, LedgerFigureData> = {
     value: { kind: 'money_minor_per_hour', int: '1234', currency: 'GBP' },
     n: 50,
     asOf: SAMPLE_AS_OF,
-    definition: { versionId: 'mdv_sample_pay_v1', versionNo: 1, plain: 'Sample definition text for a pay figure, including which required time is counted.' },
+    definition: {
+      versionId: 'mdv_sample_pay_v1',
+      versionNo: 1,
+      plain: 'Sample definition text for a pay figure, including which required time is counted.',
+    },
   },
   coefficient: {
     ...base,
@@ -61,7 +74,12 @@ export const sampleFigures: Record<string, LedgerFigureData> = {
     ci: { low: '0.40', high: '0.60' },
     n: 40,
     asOf: SAMPLE_AS_OF,
-    definition: { versionId: 'mdv_sample_agreement_v1', versionNo: 1, plain: 'Sample definition text for an agreement statistic and the method version it is computed under.' },
+    definition: {
+      versionId: 'mdv_sample_agreement_v1',
+      versionNo: 1,
+      plain:
+        'Sample definition text for an agreement statistic and the method version it is computed under.',
+    },
   },
   preLive: {
     ...base,
@@ -70,7 +88,12 @@ export const sampleFigures: Record<string, LedgerFigureData> = {
     name: 'Sample figure before first publication',
     state: 'pre_live',
     firstPublicationQuarter: '2027-Q1 (sample)',
-    definition: { versionId: 'mdv_sample_prelive_v1', versionNo: 1, plain: 'Sample definition shown before the first publication, so readers know what will be measured.' },
+    definition: {
+      versionId: 'mdv_sample_prelive_v1',
+      versionNo: 1,
+      plain:
+        'Sample definition shown before the first publication, so readers know what will be measured.',
+    },
   },
   suppressed: {
     ...base,
@@ -80,7 +103,11 @@ export const sampleFigures: Record<string, LedgerFigureData> = {
     state: 'suppressed',
     kThreshold: 30,
     asOf: SAMPLE_AS_OF,
-    definition: { versionId: 'mdv_sample_small_v1', versionNo: 1, plain: 'Sample definition. Below the minimum cell size the value is withheld.' },
+    definition: {
+      versionId: 'mdv_sample_small_v1',
+      versionNo: 1,
+      plain: 'Sample definition. Below the minimum cell size the value is withheld.',
+    },
   },
   stale: {
     ...base,
@@ -91,7 +118,11 @@ export const sampleFigures: Record<string, LedgerFigureData> = {
     value: { kind: 'days', dec: '4.5' },
     n: 60,
     asOf: '2026-04-01T00:00:00Z',
-    definition: { versionId: 'mdv_sample_old_v1', versionNo: 1, plain: 'Sample definition for a duration in days.' },
+    definition: {
+      versionId: 'mdv_sample_old_v1',
+      versionNo: 1,
+      plain: 'Sample definition for a duration in days.',
+    },
   },
   restated: {
     ...base,
@@ -103,7 +134,11 @@ export const sampleFigures: Record<string, LedgerFigureData> = {
     n: 200,
     asOf: SAMPLE_AS_OF,
     restatement: { id: 'rsm_sample', reason: 'sample correction note' },
-    definition: { versionId: 'mdv_sample_restated_v1', versionNo: 1, plain: 'Sample definition for a restated figure.' },
+    definition: {
+      versionId: 'mdv_sample_restated_v1',
+      versionNo: 1,
+      plain: 'Sample definition for a restated figure.',
+    },
   },
   notApplicable: {
     ...base,
@@ -112,7 +147,11 @@ export const sampleFigures: Record<string, LedgerFigureData> = {
     name: 'Sample figure that does not apply',
     state: 'not_applicable',
     asOf: SAMPLE_AS_OF,
-    definition: { versionId: 'mdv_sample_na_v1', versionNo: 1, plain: 'Sample definition for a figure that has no value in this period.' },
+    definition: {
+      versionId: 'mdv_sample_na_v1',
+      versionNo: 1,
+      plain: 'Sample definition for a figure that has no value in this period.',
+    },
   },
   unavailable: {
     ...base,
@@ -174,9 +213,49 @@ export const samplePayLines: PayLine[] = [
 ];
 
 export const sampleSteps: Step[] = [
-  { id: 's1', name: 'Confirm your details', status: 'done', required: true, effort: 'About 3 min', pay: { paid: false, label: 'Unpaid · under 2 min' }, reuse: 'Sample: done for a previous application on 12 Sep' },
-  { id: 's2', name: 'Add your credentials', status: 'in_progress', required: true, effort: 'About 5 min', pay: { paid: false, label: 'Unpaid · under 2 min' }, current: true, href: '#step-2' },
-  { id: 's3', name: 'Take the paid qualification', status: 'not_started', required: true, effort: '20–30 min', pay: { paid: true, label: 'Paid · sample rate' }, href: '#step-3' },
-  { id: 's4', name: 'Book a screening conversation', status: 'locked', required: false, effort: 'About 2 min', pay: { paid: false, label: 'Unpaid · under 2 min' } },
-  { id: 's5', name: 'Check your eligibility', status: 'attention', required: true, effort: 'About 2 min', pay: { paid: false, label: 'Unpaid · under 2 min' }, href: '#step-5' },
+  {
+    id: 's1',
+    name: 'Confirm your details',
+    status: 'done',
+    required: true,
+    effort: 'About 3 min',
+    pay: { paid: false, label: 'Unpaid · under 2 min' },
+    reuse: 'Sample: done for a previous application on 12 Sep',
+  },
+  {
+    id: 's2',
+    name: 'Add your credentials',
+    status: 'in_progress',
+    required: true,
+    effort: 'About 5 min',
+    pay: { paid: false, label: 'Unpaid · under 2 min' },
+    current: true,
+    href: '#step-2',
+  },
+  {
+    id: 's3',
+    name: 'Take the paid qualification',
+    status: 'not_started',
+    required: true,
+    effort: '20–30 min',
+    pay: { paid: true, label: 'Paid · sample rate' },
+    href: '#step-3',
+  },
+  {
+    id: 's4',
+    name: 'Book a screening conversation',
+    status: 'locked',
+    required: false,
+    effort: 'About 2 min',
+    pay: { paid: false, label: 'Unpaid · under 2 min' },
+  },
+  {
+    id: 's5',
+    name: 'Check your eligibility',
+    status: 'attention',
+    required: true,
+    effort: 'About 2 min',
+    pay: { paid: false, label: 'Unpaid · under 2 min' },
+    href: '#step-5',
+  },
 ];

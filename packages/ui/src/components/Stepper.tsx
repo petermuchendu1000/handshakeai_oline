@@ -46,7 +46,15 @@ export type StepperProps = {
  * Step rail wizard (E §0.2). Each row: status glyph + text, name, Required/Optional,
  * effort, and paid/unpaid (C1). Progress is a step count, never a bare percentage.
  */
-export function Stepper({ steps, title, headingLevel = 2, summary, label = 'Steps', linkAs, className }: StepperProps) {
+export function Stepper({
+  steps,
+  title,
+  headingLevel = 2,
+  summary,
+  label = 'Steps',
+  linkAs,
+  className,
+}: StepperProps) {
   const A: ElementType = linkAs ?? 'a';
   const done = steps.filter((s) => s.status === 'done').length;
   return (
@@ -58,31 +66,64 @@ export function Stepper({ steps, title, headingLevel = 2, summary, label = 'Step
           </Heading>
         ) : null}
         <p className="pa-stepper__summary">{summary}</p>
-        <progress className="pa-stepper__progress" max={steps.length} value={done} aria-hidden="true" />
+        <progress
+          className="pa-stepper__progress"
+          max={steps.length}
+          value={done}
+          aria-hidden="true"
+        />
       </div>
       <ol className="pa-stepper__list">
         {steps.map((s, i) => {
-          const name = s.href && s.status !== 'locked' ? (
-            <A href={s.href} className="pa-stepper__name" aria-current={s.current ? 'step' : undefined}>
-              {s.name}
-            </A>
-          ) : (
-            <span className="pa-stepper__name" aria-current={s.current ? 'step' : undefined}>
-              {s.name}
-            </span>
-          );
+          const name =
+            s.href && s.status !== 'locked' ? (
+              <A
+                href={s.href}
+                className="pa-stepper__name"
+                aria-current={s.current ? 'step' : undefined}
+              >
+                {s.name}
+              </A>
+            ) : (
+              <span className="pa-stepper__name" aria-current={s.current ? 'step' : undefined}>
+                {s.name}
+              </span>
+            );
           return (
-            <li key={s.id} className={cx('pa-stepper__step', `pa-stepper__step--${s.status}`, s.current && 'pa-stepper__step--current')}>
+            <li
+              key={s.id}
+              className={cx(
+                'pa-stepper__step',
+                `pa-stepper__step--${s.status}`,
+                s.current && 'pa-stepper__step--current',
+              )}
+            >
               <Icon name={glyph[s.status]} size={20} className="pa-stepper__glyph" />
               <div className="pa-stepper__body">
                 <span className="pa-stepper__index">{i + 1}.</span> {name}
-                <span className="pa-stepper__status"> · {msg(`component.stepper.status.${s.status}`)}</span>
+                <span className="pa-stepper__status">
+                  {' '}
+                  · {msg(`component.stepper.status.${s.status}`)}
+                </span>
                 <div className="pa-stepper__meta">
-                  <span className={cx('pa-badge', s.required ? 'pa-badge--neutral' : 'pa-badge--outline')}>
-                    {s.required ? msg('component.stepper.required') : msg('component.stepper.optional')}
+                  <span
+                    className={cx(
+                      'pa-badge',
+                      s.required ? 'pa-badge--neutral' : 'pa-badge--outline',
+                    )}
+                  >
+                    {s.required
+                      ? msg('component.stepper.required')
+                      : msg('component.stepper.optional')}
                   </span>
                   <span>{s.effort}</span>
-                  <span className={s.pay.paid ? 'pa-stepper__pay pa-stepper__pay--paid' : 'pa-stepper__pay'}>{s.pay.label}</span>
+                  <span
+                    className={
+                      s.pay.paid ? 'pa-stepper__pay pa-stepper__pay--paid' : 'pa-stepper__pay'
+                    }
+                  >
+                    {s.pay.label}
+                  </span>
                 </div>
                 {s.reuse ? <p className="pa-stepper__reuse">{s.reuse}</p> : null}
               </div>

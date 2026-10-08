@@ -20,7 +20,9 @@ export function Skeleton({
   return (
     <span className={cx('pa-skeleton-wrap', className)}>
       <span className="pa-skeleton" style={{ width, height }} aria-hidden="true" />
-      {label !== undefined ? <span className="pa-visually-hidden">{label || msg('component.skeleton.loading')}</span> : null}
+      {label !== undefined ? (
+        <span className="pa-visually-hidden">{label || msg('component.skeleton.loading')}</span>
+      ) : null}
     </span>
   );
 }

@@ -31,7 +31,10 @@ export function Card({
 }: CardProps) {
   const hasHeader = eyebrow !== undefined || title !== undefined || actions !== undefined;
   return (
-    <Tag className={cx('pa-card', `pa-card--${variant}`, `pa-card--pad-${padding}`, className)} {...rest}>
+    <Tag
+      className={cx('pa-card', `pa-card--${variant}`, `pa-card--pad-${padding}`, className)}
+      {...rest}
+    >
       {hasHeader ? (
         <div className="pa-card__header">
           <div className="pa-card__titles">

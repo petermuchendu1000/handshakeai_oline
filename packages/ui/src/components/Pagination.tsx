@@ -6,7 +6,9 @@ import { msg } from '../messages';
 /** Page numbers to show: first, last, current ±1, with gaps marked as null. */
 export function paginationRange(page: number, pageCount: number): Array<number | null> {
   if (pageCount <= 7) return Array.from({ length: pageCount }, (_, i) => i + 1);
-  const set = new Set([1, pageCount, page - 1, page, page + 1].filter((p) => p >= 1 && p <= pageCount));
+  const set = new Set(
+    [1, pageCount, page - 1, page, page + 1].filter((p) => p >= 1 && p <= pageCount),
+  );
   const sorted = [...set].sort((a, b) => a - b);
   const out: Array<number | null> = [];
   sorted.forEach((p, i) => {
@@ -28,13 +30,23 @@ export type PaginationProps = {
 };
 
 /** Link-based pagination (server-rendered; each page is a URL). */
-export function Pagination({ page, pageCount, hrefTemplate, linkAs, className, labels }: PaginationProps) {
+export function Pagination({
+  page,
+  pageCount,
+  hrefTemplate,
+  linkAs,
+  className,
+  labels,
+}: PaginationProps) {
   if (pageCount <= 1) return null;
   const A: ElementType = linkAs ?? 'a';
   const href = (p: number) => hrefTemplate.replace('{page}', String(p));
   const pageLabel = labels?.page ?? ((n: number) => msg('component.pagination.page', { page: n }));
   return (
-    <nav aria-label={labels?.nav ?? msg('component.pagination.label')} className={cx('pa-pagination', className)}>
+    <nav
+      aria-label={labels?.nav ?? msg('component.pagination.label')}
+      className={cx('pa-pagination', className)}
+    >
       <ul className="pa-pagination__list">
         <li>
           {page > 1 ? (

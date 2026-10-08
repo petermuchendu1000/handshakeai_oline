@@ -1,8 +1,19 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { cx } from '../internal/cx';
 import { Heading, type HeadingLevel } from './Heading';
+
+const noopSubscribe = () => () => {};
+const clientSnapshot = () => true;
+const serverSnapshot = () => false;
 
 export type TabItem = { id: string; label: string; content: ReactNode };
 
@@ -21,22 +32,33 @@ export type TabsProps = {
  * so the content is all there with JS off; after hydration it becomes a tab set.
  * For page-level sections prefer <TabNav> (URL-driven).
  */
-export function Tabs({ items, label, defaultTabId, fallbackHeadingLevel = 3, className }: TabsProps) {
+export function Tabs({
+  items,
+  label,
+  defaultTabId,
+  fallbackHeadingLevel = 3,
+  className,
+}: TabsProps) {
   const base = useId().replace(/[^a-zA-Z0-9_-]/g, '');
-  const [enhanced, setEnhanced] = useState(false);
+  // false on the server and during hydration, true once running in the browser.
+  const enhanced = useSyncExternalStore(noopSubscribe, clientSnapshot, serverSnapshot);
   const [active, setActive] = useState(defaultTabId ?? items[0]?.id);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-
-  useEffect(() => {
-    setEnhanced(true);
-  }, []);
 
   if (!enhanced) {
     return (
       <div className={cx('pa-tabs', 'pa-tabs--static', className)}>
         {items.map((item) => (
-          <section key={item.id} className="pa-tabs__panel" aria-labelledby={`${base}-${item.id}-h`}>
-            <Heading level={fallbackHeadingLevel} id={`${base}-${item.id}-h`} className="pa-tabs__fallback-title">
+          <section
+            key={item.id}
+            className="pa-tabs__panel"
+            aria-labelledby={`${base}-${item.id}-h`}
+          >
+            <Heading
+              level={fallbackHeadingLevel}
+              id={`${base}-${item.id}-h`}
+              className="pa-tabs__fallback-title"
+            >
               {item.label}
             </Heading>
             {item.content}

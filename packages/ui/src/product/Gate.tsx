@@ -12,7 +12,10 @@ export type Claimability = 'not_claimable' | 'claimable' | 'claimed' | 'revoked'
  * Fails closed (AP11, 23 §4.2, 35 R-116): the live variant renders only when the gate says
  * `live` and, if claimability is also known, it is `claimed`. Anything else is pre-live.
  */
-export function resolveGateVariant(state: { variant?: GateVariant | undefined; claimability?: Claimability | undefined }): GateVariant {
+export function resolveGateVariant(state: {
+  variant?: GateVariant | undefined;
+  claimability?: Claimability | undefined;
+}): GateVariant {
   const { variant, claimability } = state;
   if (claimability !== undefined && claimability !== 'claimed') return 'prelive';
   if (variant !== undefined) return variant === 'live' ? 'live' : 'prelive';
@@ -41,7 +44,17 @@ export type GateProps = {
  * Commitment-gated copy. Server-rendered: only the chosen variant reaches the HTML,
  * so a pre-live page never ships the live claim.
  */
-export function Gate({ commitment, gateKey, variant, claimability, live, prelive, annotate = false, as: Tag = 'span', className }: GateProps) {
+export function Gate({
+  commitment,
+  gateKey,
+  variant,
+  claimability,
+  live,
+  prelive,
+  annotate = false,
+  as: Tag = 'span',
+  className,
+}: GateProps) {
   const resolved = resolveGateVariant({ variant, claimability });
   return (
     <Tag
@@ -53,7 +66,8 @@ export function Gate({ commitment, gateKey, variant, claimability, live, prelive
       {resolved === 'live' ? live : prelive}
       {annotate ? (
         <span className="pa-gate__note">
-          {resolved === 'live' ? msg('component.gate.live') : msg('component.gate.prelive')} · {commitment}
+          {resolved === 'live' ? msg('component.gate.live') : msg('component.gate.prelive')} ·{' '}
+          {commitment}
         </span>
       ) : null}
     </Tag>

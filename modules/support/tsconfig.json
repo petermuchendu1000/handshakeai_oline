@@ -1,0 +1,8 @@
+{
+  "extends": "@pantheons/tsconfig/library.json",
+  "include": [
+    "src",
+    "test",
+    "*.js"
+  ]
+}

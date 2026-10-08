@@ -59,10 +59,30 @@ export const contrastRequirements: readonly ContrastRequirement[] = [
   { fg: 'on-action', bg: 'action-hover', min: 4.5, use: 'primary button label, hover' },
   { fg: 'on-restricted', bg: 'restricted', min: 4.5, use: 'destructive button label' },
   ...statuses.flatMap((s) => [
-    { fg: s, bg: `${s}-bg` as ColorTokenName, min: 4.5 as const, use: `${s} chip text on its tint` },
-    { fg: 'ink-900' as const, bg: `${s}-bg` as ColorTokenName, min: 4.5 as const, use: `banner body on ${s} tint` },
-    { fg: 'ink-700' as const, bg: `${s}-bg` as ColorTokenName, min: 4.5 as const, use: `banner meta on ${s} tint` },
-    { fg: 'action' as const, bg: `${s}-bg` as ColorTokenName, min: 4.5 as const, use: `link inside ${s} banner` },
+    {
+      fg: s,
+      bg: `${s}-bg` as ColorTokenName,
+      min: 4.5 as const,
+      use: `${s} chip text on its tint`,
+    },
+    {
+      fg: 'ink-900' as const,
+      bg: `${s}-bg` as ColorTokenName,
+      min: 4.5 as const,
+      use: `banner body on ${s} tint`,
+    },
+    {
+      fg: 'ink-700' as const,
+      bg: `${s}-bg` as ColorTokenName,
+      min: 4.5 as const,
+      use: `banner meta on ${s} tint`,
+    },
+    {
+      fg: 'action' as const,
+      bg: `${s}-bg` as ColorTokenName,
+      min: 4.5 as const,
+      use: `link inside ${s} banner`,
+    },
   ]),
   ...grounds.flatMap((bg) => [
     { fg: 'line-strong' as const, bg, min: 3 as const, use: `form-control border on ${bg}` },

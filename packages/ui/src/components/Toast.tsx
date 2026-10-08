@@ -1,6 +1,15 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Icon, type IconName } from '../icons/Icon';
 import { cx } from '../internal/cx';
 import { msg } from '../messages';
@@ -29,7 +38,13 @@ const icons: Record<ToastTone, IconName> = {
  * errors render inline with cause, fix and two exits (E §0.4). The live region is always
  * mounted so announcements are reliable.
  */
-export function ToastProvider({ children, regionLabel }: { children: ReactNode; regionLabel?: string }) {
+export function ToastProvider({
+  children,
+  regionLabel,
+}: {
+  children: ReactNode;
+  regionLabel?: string;
+}) {
   const [toasts, setToasts] = useState<ToastEntry[]>([]);
   const nextId = useRef(1);
   const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
@@ -44,9 +59,18 @@ export function ToastProvider({ children, regionLabel }: { children: ReactNode; 
   const show = useCallback(
     (input: ToastInput) => {
       const id = nextId.current++;
-      const entry: ToastEntry = { id, message: input.message, tone: input.tone ?? 'info', duration: input.duration ?? 6000 };
+      const entry: ToastEntry = {
+        id,
+        message: input.message,
+        tone: input.tone ?? 'info',
+        duration: input.duration ?? 6000,
+      };
       setToasts((all) => [...all, entry]);
-      if (entry.duration > 0) timers.current.set(id, setTimeout(() => dismiss(id), entry.duration));
+      if (entry.duration > 0)
+        timers.current.set(
+          id,
+          setTimeout(() => dismiss(id), entry.duration),
+        );
     },
     [dismiss],
   );
@@ -60,19 +84,24 @@ export function ToastProvider({ children, regionLabel }: { children: ReactNode; 
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <section className="pa-toast-region" aria-label={regionLabel ?? msg('component.toast.region')}>
-        <ol className="pa-toast-list" role="status" aria-live="polite">
-          {toasts.map((t) => (
-            <li key={t.id} className={cx('pa-toast', `pa-toast--${t.tone}`)}>
-              <Icon name={icons[t.tone]} size={20} />
-              <div className="pa-toast__message">{t.message}</div>
-              <button type="button" className="pa-toast__dismiss" onClick={() => dismiss(t.id)}>
-                <Icon name="x" size={16} />
-                <span className="pa-visually-hidden">{msg('component.toast.dismiss')}</span>
-              </button>
-            </li>
-          ))}
-        </ol>
+      <section
+        className="pa-toast-region"
+        aria-label={regionLabel ?? msg('component.toast.region')}
+      >
+        <div role="status" aria-live="polite">
+          <ol className="pa-toast-list">
+            {toasts.map((t) => (
+              <li key={t.id} className={cx('pa-toast', `pa-toast--${t.tone}`)}>
+                <Icon name={icons[t.tone]} size={20} />
+                <div className="pa-toast__message">{t.message}</div>
+                <button type="button" className="pa-toast__dismiss" onClick={() => dismiss(t.id)}>
+                  <Icon name="x" size={16} />
+                  <span className="pa-visually-hidden">{msg('component.toast.dismiss')}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </div>
       </section>
     </ToastContext.Provider>
   );
@@ -88,7 +117,11 @@ export function useToast(): (t: ToastInput) => void {
 export function ToastButton({ label, toast }: { label: ReactNode; toast: ToastInput }) {
   const show = useToast();
   return (
-    <button type="button" className="pa-button pa-button--secondary pa-button--md" onClick={() => show(toast)}>
+    <button
+      type="button"
+      className="pa-button pa-button--secondary pa-button--md"
+      onClick={() => show(toast)}
+    >
       <span className="pa-button__label">{label}</span>
     </button>
   );

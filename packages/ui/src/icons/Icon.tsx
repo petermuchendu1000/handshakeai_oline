@@ -55,7 +55,13 @@ const glyphs = {
   /* Our own Standing-state glyphs: one shape per state, so meaning never rests on colour. */
   'standing-good_standing': [shield, 'M8.5 12l2.5 2.5 4.5-5'],
   'standing-notice': [shield, 'M12 8v4l2.5 1.5'],
-  'standing-review': ['M12 4v16', 'M8 20h8', 'M5 7h14', 'M5 7l-2.5 6a2.5 2.5 0 0 0 5 0z', 'M19 7l-2.5 6a2.5 2.5 0 0 0 5 0z'],
+  'standing-review': [
+    'M12 4v16',
+    'M8 20h8',
+    'M5 7h14',
+    'M5 7l-2.5 6a2.5 2.5 0 0 0 5 0z',
+    'M19 7l-2.5 6a2.5 2.5 0 0 0 5 0z',
+  ],
   'standing-restricted': [shield, 'M8.5 12h7'],
   seal: [circle(12, 9.5, 6), circle(12, 9.5, 3), 'M8.5 14.5 7 21l5-2.5 5 2.5-1.5-6.5'],
 } as const satisfies Record<string, Glyph>;

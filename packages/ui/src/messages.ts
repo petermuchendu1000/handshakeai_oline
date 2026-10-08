@@ -63,7 +63,10 @@ export const defaultMessages = {
 export type MessageKey = keyof typeof defaultMessages;
 
 /** Minimal `{name}` interpolation for the defaults above (ICU formatting lives in the app). */
-export function format(template: string, values: Readonly<Record<string, string | number>> = {}): string {
+export function format(
+  template: string,
+  values: Readonly<Record<string, string | number>> = {},
+): string {
   return template.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m));
 }
 

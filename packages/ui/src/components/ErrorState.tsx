@@ -44,7 +44,11 @@ export function ErrorState({
 }: ErrorStateProps) {
   return (
     <section className={cx('pa-error-state', `pa-error-state--${tone}`, className)}>
-      <Icon name={tone === 'restricted' ? 'alert' : tone === 'notice' ? 'clock' : 'info'} size={24} className="pa-error-state__icon" />
+      <Icon
+        name={tone === 'restricted' ? 'alert' : tone === 'notice' ? 'clock' : 'info'}
+        size={24}
+        className="pa-error-state__icon"
+      />
       <Heading level={headingLevel} className="pa-error-state__title">
         {title}
       </Heading>
@@ -57,7 +61,8 @@ export function ErrorState({
       {contact ? <p className="pa-error-state__contact">{contact}</p> : null}
       {reference ? (
         <p className="pa-error-state__ref">
-          {labels?.reference ?? msg('component.errorState.reference')}: <code className="pa-mono">{reference}</code>
+          {labels?.reference ?? msg('component.errorState.reference')}:{' '}
+          <code className="pa-mono">{reference}</code>
         </p>
       ) : null}
     </section>

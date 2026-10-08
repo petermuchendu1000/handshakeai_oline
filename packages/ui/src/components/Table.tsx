@@ -15,7 +15,15 @@ export type TableProps = HTMLAttributes<HTMLTableElement> & {
  * A server-rendered table in a keyboard-scrollable region (narrow screens scroll the
  * table, never the page).
  */
-export function Table({ caption, captionHidden = false, density = 'comfortable', regionLabel, className, children, ...rest }: TableProps) {
+export function Table({
+  caption,
+  captionHidden = false,
+  density = 'comfortable',
+  regionLabel,
+  className,
+  children,
+  ...rest
+}: TableProps) {
   return (
     <div
       className="pa-table-wrap"
@@ -26,7 +34,9 @@ export function Table({ caption, captionHidden = false, density = 'comfortable',
       tabIndex={0}
     >
       <table className={cx('pa-table', `pa-table--${density}`, className)} {...rest}>
-        <caption className={captionHidden ? 'pa-visually-hidden' : 'pa-table__caption'}>{caption}</caption>
+        <caption className={captionHidden ? 'pa-visually-hidden' : 'pa-table__caption'}>
+          {caption}
+        </caption>
         {children}
       </table>
     </div>
@@ -35,10 +45,21 @@ export function Table({ caption, captionHidden = false, density = 'comfortable',
 
 type Align = { numeric?: boolean };
 
-export function Th({ numeric = false, className, scope = 'col', ...rest }: ThHTMLAttributes<HTMLTableCellElement> & Align) {
-  return <th scope={scope} className={cx('pa-th', numeric && 'pa-cell--numeric', className)} {...rest} />;
+export function Th({
+  numeric = false,
+  className,
+  scope = 'col',
+  ...rest
+}: ThHTMLAttributes<HTMLTableCellElement> & Align) {
+  return (
+    <th scope={scope} className={cx('pa-th', numeric && 'pa-cell--numeric', className)} {...rest} />
+  );
 }
 
-export function Td({ numeric = false, className, ...rest }: TdHTMLAttributes<HTMLTableCellElement> & Align) {
+export function Td({
+  numeric = false,
+  className,
+  ...rest
+}: TdHTMLAttributes<HTMLTableCellElement> & Align) {
   return <td className={cx('pa-td', numeric && 'pa-cell--numeric', className)} {...rest} />;
 }

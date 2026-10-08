@@ -18,7 +18,17 @@ export type TermChip = {
  * Work log policy · client sector. Same visual weight as the rate. Each chip opens its
  * definition with <details>, so it works by keyboard, tap and without JS.
  */
-export function TermsChipRow({ terms, label = 'Terms', linkAs, className }: { terms: readonly TermChip[]; label?: string; linkAs?: ElementType; className?: string }) {
+export function TermsChipRow({
+  terms,
+  label = 'Terms',
+  linkAs,
+  className,
+}: {
+  terms: readonly TermChip[];
+  label?: string;
+  linkAs?: ElementType;
+  className?: string;
+}) {
   const A: ElementType = linkAs ?? 'a';
   return (
     <ul className={cx('pa-terms', className)} aria-label={label}>

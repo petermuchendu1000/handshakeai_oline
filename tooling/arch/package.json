@@ -12,7 +12,8 @@
     "deps": "depcruise --config dependency-cruiser.cjs --ts-config ../../tsconfig.base.json ../../modules ../../packages ../../apps",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint .",
-    "test:unit": "vitest run"
+    "test:unit": "vitest run",
+    "scaffold": "tsx src/scaffold-modules.ts"
   },
   "dependencies": {
     "@pantheons/kernel": "workspace:*",

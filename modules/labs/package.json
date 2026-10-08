@@ -1,0 +1,35 @@
+{
+  "name": "@pantheons/labs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Module 13 (docs/architecture/13_labs_engagements.md)",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "test:unit": "vitest run"
+  },
+  "dependencies": {
+    "@pantheons/contracts": "workspace:*",
+    "@pantheons/db": "workspace:*",
+    "@pantheons/kernel": "workspace:*",
+    "@pantheons/lexicon": "workspace:*",
+    "@pantheons/observability": "workspace:*",
+    "server-only": "0.0.1",
+    "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "@pantheons/eslint-config": "workspace:*",
+    "@pantheons/testing": "workspace:*",
+    "@pantheons/tsconfig": "workspace:*",
+    "@pantheons/vitest-config": "workspace:*",
+    "@types/node": "22.20.5",
+    "eslint": "9.39.5",
+    "fast-check": "4.10.2",
+    "typescript": "5.9.3",
+    "vitest": "5.0.3"
+  }
+}

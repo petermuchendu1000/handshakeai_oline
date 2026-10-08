@@ -24,7 +24,17 @@ export type DialogProps = {
  * Esc to close and an inert background; focus returns to the opener on close.
  * Without JS a dialog cannot open, so every dialog's task must also have a page route.
  */
-export function Dialog({ open, onClose, title, description, children, footer, variant = 'modal', closeLabel, className }: DialogProps) {
+export function Dialog({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  footer,
+  variant = 'modal',
+  closeLabel,
+  className,
+}: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<Element | null>(null);
   const base = useId().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -100,7 +110,11 @@ export function DialogTrigger({
   const { footer, ...rest } = dialog;
   return (
     <>
-      <button type="button" className={cx('pa-button', `pa-button--${triggerVariant}`, 'pa-button--md')} onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        className={cx('pa-button', `pa-button--${triggerVariant}`, 'pa-button--md')}
+        onClick={() => setOpen(true)}
+      >
         <span className="pa-button__label">{triggerLabel}</span>
       </button>
       <Dialog {...rest} open={open} onClose={close} footer={footer ? footer(close) : undefined} />

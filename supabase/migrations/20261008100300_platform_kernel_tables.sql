@@ -440,10 +440,12 @@ create index ix_audit_log__actor_user_id__recorded_at on platform.audit_log (act
 create index ix_audit_log__subject_practitioner_id__recorded_at on platform.audit_log (subject_practitioner_id, recorded_at) where subject_practitioner_id is not null;
 create index ix_audit_log__subject_user_id__recorded_at on platform.audit_log (subject_user_id, recorded_at) where subject_user_id is not null;
 create index ix_audit_log__action__recorded_at on platform.audit_log (action, recorded_at) where action in ('reveal_pii','export','permission_change');
--- Row triggers on the partitioned parent are cloned onto every partition. TRUNCATE triggers are added per
--- partition by platform.create_audit_partitions().
+-- Row triggers on the partitioned parent are cloned onto every partition. TRUNCATE triggers sit on the parent
+-- and, for direct truncates of a partition, on every partition (platform.create_audit_partitions()).
 create trigger audit_log__append_only before update or delete on platform.audit_log
   for each row execute function platform.forbid_mutation();
+create trigger audit_log__no_truncate before truncate on platform.audit_log
+  for each statement execute function platform.forbid_mutation();
 
 create table platform.audit_daily_rollups (
   id uuid not null default app.uuid_v7(),

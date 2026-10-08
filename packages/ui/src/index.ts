@@ -56,7 +56,13 @@ export type { Step, StepperProps, StepStatus } from './components/Stepper';
 
 export { Gate, resolveGateVariant } from './product/Gate';
 export type { Claimability, CommitmentId, GateProps, GateVariant } from './product/Gate';
-export { LedgerFigure, LedgerFigureSkeleton, formatLedgerValue, isStale, isSuppressed } from './product/LedgerFigure';
+export {
+  LedgerFigure,
+  LedgerFigureSkeleton,
+  formatLedgerValue,
+  isStale,
+  isSuppressed,
+} from './product/LedgerFigure';
 export type {
   LedgerFigureData,
   LedgerFigureProps,
@@ -88,7 +94,15 @@ export {
 } from './product/format';
 export type { CurrencyCode } from './product/format';
 
-export { LabShell, MarketingFooter, MarketingShell, OpsShell, PageHeader, PractitionerShell, WorkspaceShell } from './shells/Shells';
+export {
+  LabShell,
+  MarketingFooter,
+  MarketingShell,
+  OpsShell,
+  PageHeader,
+  PractitionerShell,
+  WorkspaceShell,
+} from './shells/Shells';
 export type {
   FooterColumn,
   LabShellProps,

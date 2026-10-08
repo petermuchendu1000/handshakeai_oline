@@ -17,13 +17,20 @@ export type WorkLogMeterProps = {
  * estimate, then a hatched `notice` fill labelled "Over estimate: still paid". Never red,
  * never a countdown. role="meter" with a text value; it never announces each minute.
  */
-export function WorkLogMeter({ elapsedSeconds, estimate, paused = false, policyHref, className }: WorkLogMeterProps) {
+export function WorkLogMeter({
+  elapsedSeconds,
+  estimate,
+  paused = false,
+  policyHref,
+  className,
+}: WorkLogMeterProps) {
   const minutes = Math.floor(elapsedSeconds / 60);
   const minE = Math.round(estimate.minSeconds / 60);
   const maxE = Math.round(estimate.maxSeconds / 60);
   const scaleMax = Math.max(estimate.maxSeconds, elapsedSeconds) || 1;
   const within = Math.min(elapsedSeconds, estimate.maxSeconds) / scaleMax;
-  const over = elapsedSeconds > estimate.maxSeconds ? (elapsedSeconds - estimate.maxSeconds) / scaleMax : 0;
+  const over =
+    elapsedSeconds > estimate.maxSeconds ? (elapsedSeconds - estimate.maxSeconds) / scaleMax : 0;
   const isOver = over > 0;
   const valueText = `${minutes} minutes, estimate ${minE} to ${maxE}${isOver ? ', over estimate, still paid' : ''}${paused ? ', paused' : ''}`;
   return (
@@ -42,7 +49,9 @@ export function WorkLogMeter({ elapsedSeconds, estimate, paused = false, policyH
         <span className="pa-worklog__fill" style={{ width: `${within * 100}%` }} />
         {isOver ? <span className="pa-worklog__over" style={{ width: `${over * 100}%` }} /> : null}
       </span>
-      <span className="pa-worklog__estimate">{msg('component.workLog.estimate', { min: minE, max: maxE })}</span>
+      <span className="pa-worklog__estimate">
+        {msg('component.workLog.estimate', { min: minE, max: maxE })}
+      </span>
       {isOver ? <span className="pa-worklog__note">{msg('component.workLog.over')}</span> : null}
       {paused ? (
         <span className="pa-worklog__note">

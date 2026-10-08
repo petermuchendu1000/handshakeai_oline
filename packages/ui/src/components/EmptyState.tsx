@@ -18,7 +18,15 @@ export type EmptyStateProps = {
 };
 
 /** Honest empty state: what is true, when it changes, one action. No illustration. */
-export function EmptyState({ title, next, children, action, icon = 'inbox', headingLevel = 2, className }: EmptyStateProps) {
+export function EmptyState({
+  title,
+  next,
+  children,
+  action,
+  icon = 'inbox',
+  headingLevel = 2,
+  className,
+}: EmptyStateProps) {
   return (
     <div className={cx('pa-empty', className)}>
       <Icon name={icon} size={24} className="pa-empty__icon" />

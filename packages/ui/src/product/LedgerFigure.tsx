@@ -3,14 +3,29 @@ import { Icon } from '../icons/Icon';
 import { cx } from '../internal/cx';
 import { msg } from '../messages';
 import { Skeleton } from '../components/Skeleton';
-import { daysBetween, formatBps, formatCount, formatDate, formatDuration, formatMoney, type CurrencyCode } from './format';
+import {
+  daysBetween,
+  formatBps,
+  formatCount,
+  formatDate,
+  formatDuration,
+  formatMoney,
+  type CurrencyCode,
+} from './format';
 
 /**
  * The figure contract returned by `ledger.GetLedgerFigure` (20 §4.7). Mirrored here so the
  * UI package stays client-safe and independent of module packages; when
  * `@pantheons/contracts/ledger` exists, this type should be imported from there instead.
  */
-export type LedgerValueKind = 'count' | 'ratio_bps' | 'money_minor' | 'money_minor_per_hour' | 'seconds' | 'days' | 'coefficient';
+export type LedgerValueKind =
+  | 'count'
+  | 'ratio_bps'
+  | 'money_minor'
+  | 'money_minor_per_hour'
+  | 'seconds'
+  | 'days'
+  | 'coefficient';
 export type LedgerFigureState =
   | 'live'
   | 'published'
@@ -53,13 +68,20 @@ export function isSuppressed(f: Pick<LedgerFigureData, 'state' | 'n' | 'kThresho
 }
 
 /** Stale when the service says so or when as-of is older than `staleAfterDays` (ledger.stale_after_days, 120). */
-export function isStale(f: Pick<LedgerFigureData, 'state' | 'asOf'>, now: Date, staleAfterDays = 120): boolean {
+export function isStale(
+  f: Pick<LedgerFigureData, 'state' | 'asOf'>,
+  now: Date,
+  staleAfterDays = 120,
+): boolean {
   if (f.state === 'stale') return true;
   return f.asOf !== undefined && daysBetween(f.asOf, now) > staleAfterDays;
 }
 
 /** Formats a figure value by kind. Returns null when there is nothing safe to show. */
-export function formatLedgerValue(value: LedgerFigureData['value'], locale = 'en-GB'): { text: string; unit?: string } | null {
+export function formatLedgerValue(
+  value: LedgerFigureData['value'],
+  locale = 'en-GB',
+): { text: string; unit?: string } | null {
   if (!value) return null;
   const raw = value.int ?? value.dec;
   if (raw === undefined) return null;
@@ -69,15 +91,27 @@ export function formatLedgerValue(value: LedgerFigureData['value'], locale = 'en
     case 'ratio_bps':
       return { text: formatBps(raw, locale) };
     case 'money_minor':
-      return value.currency && value.int ? { text: formatMoney(value.int, value.currency, { locale }) } : null;
+      return value.currency && value.int
+        ? { text: formatMoney(value.int, value.currency, { locale }) }
+        : null;
     case 'money_minor_per_hour':
-      return value.currency && value.int ? { text: formatMoney(value.int, value.currency, { locale }), unit: 'per hour' } : null;
+      return value.currency && value.int
+        ? { text: formatMoney(value.int, value.currency, { locale }), unit: 'per hour' }
+        : null;
     case 'seconds':
       return { text: formatDuration(Number(raw)) };
     case 'days':
-      return { text: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(Number(raw)), unit: Number(raw) === 1 ? 'day' : 'days' };
+      return {
+        text: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(Number(raw)),
+        unit: Number(raw) === 1 ? 'day' : 'days',
+      };
     case 'coefficient':
-      return { text: new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(raw)) };
+      return {
+        text: new Intl.NumberFormat(locale, {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        }).format(Number(raw)),
+      };
   }
 }
 
@@ -123,9 +157,14 @@ export function LedgerFigure({
   const A: ElementType = linkAs ?? 'a';
   const suppressed = isSuppressed(figure);
   const stale = !suppressed && isStale(figure, now ?? new Date(), staleAfterDays);
-  const showsValue = !suppressed && ['live', 'published', 'restated', 'stale', 'retired'].includes(figure.state);
+  const showsValue =
+    !suppressed && ['live', 'published', 'restated', 'stale', 'retired'].includes(figure.state);
   const formatted = showsValue ? formatLedgerValue(figure.value, locale) : null;
-  const effectiveState: LedgerFigureState = suppressed ? 'suppressed' : formatted === null && showsValue ? 'unavailable' : figure.state;
+  const effectiveState: LedgerFigureState = suppressed
+    ? 'suppressed'
+    : formatted === null && showsValue
+      ? 'unavailable'
+      : figure.state;
 
   let valueNode: ReactNode;
   switch (effectiveState) {
@@ -148,7 +187,9 @@ export function LedgerFigure({
       );
       break;
     case 'not_applicable':
-      valueNode = <span className="pa-lf__status">{msg('component.ledgerFigure.notApplicable')}</span>;
+      valueNode = (
+        <span className="pa-lf__status">{msg('component.ledgerFigure.notApplicable')}</span>
+      );
       break;
     case 'unavailable':
       valueNode = (
@@ -161,20 +202,33 @@ export function LedgerFigure({
       valueNode = (
         <>
           <span className="pa-lf__number">{formatted?.text}</span>
-          {formatted?.unit || unit ? <span className="pa-lf__unit"> {[formatted?.unit, unit].filter(Boolean).join(' ')}</span> : null}
+          {formatted?.unit || unit ? (
+            <span className="pa-lf__unit">
+              {' '}
+              {[formatted?.unit, unit].filter(Boolean).join(' ')}
+            </span>
+          ) : null}
         </>
       );
   }
 
   const meta: ReactNode[] = [];
-  if (figure.asOf && effectiveState !== 'pre_live') meta.push(msg('component.ledgerFigure.asOf', { date: formatDate(figure.asOf, { locale }) }));
-  if (showsValue && figure.n !== undefined) meta.push(msg('component.ledgerFigure.n', { n: formatCount(figure.n, locale) }));
-  if (showsValue && figure.ci) meta.push(msg('component.ledgerFigure.ci', { low: figure.ci.low, high: figure.ci.high }));
+  if (figure.asOf && effectiveState !== 'pre_live')
+    meta.push(msg('component.ledgerFigure.asOf', { date: formatDate(figure.asOf, { locale }) }));
+  if (showsValue && figure.n !== undefined)
+    meta.push(msg('component.ledgerFigure.n', { n: formatCount(figure.n, locale) }));
+  if (showsValue && figure.ci)
+    meta.push(msg('component.ledgerFigure.ci', { low: figure.ci.low, high: figure.ci.high }));
 
   // Inline figures sit inside sentences, so they use phrasing content only (span, a).
   const inline = size === 'inline';
   const Box: ElementType = inline ? 'span' : 'div';
-  const hasMeta = meta.length > 0 || stale || figure.isForecast || effectiveState === 'restated' || effectiveState === 'retired';
+  const hasMeta =
+    meta.length > 0 ||
+    stale ||
+    figure.isForecast ||
+    effectiveState === 'restated' ||
+    effectiveState === 'retired';
 
   return (
     <Box
@@ -193,7 +247,11 @@ export function LedgerFigure({
           {meta.map((m, i) => (
             <span key={i}>{m}</span>
           ))}
-          {figure.isForecast ? <span className="pa-chip pa-chip--review pa-chip--sm">{msg('component.ledgerFigure.forecast')}</span> : null}
+          {figure.isForecast ? (
+            <span className="pa-chip pa-chip--review pa-chip--sm">
+              {msg('component.ledgerFigure.forecast')}
+            </span>
+          ) : null}
           {stale ? (
             <span className="pa-chip pa-chip--notice pa-chip--sm">
               <Icon name="clock" size={16} />
@@ -207,7 +265,11 @@ export function LedgerFigure({
               {figure.restatement ? `: ${figure.restatement.reason}` : null}
             </span>
           ) : null}
-          {effectiveState === 'retired' ? <span className="pa-chip pa-chip--neutral pa-chip--sm">{msg('component.ledgerFigure.retired')}</span> : null}
+          {effectiveState === 'retired' ? (
+            <span className="pa-chip pa-chip--neutral pa-chip--sm">
+              {msg('component.ledgerFigure.retired')}
+            </span>
+          ) : null}
         </Box>
       ) : null}
       {inline ? (
@@ -251,7 +313,13 @@ export function LedgerFigure({
 }
 
 /** Loading state: a skeleton bar the width of the value, label visible (M §0.2). */
-export function LedgerFigureSkeleton({ label, size = 'standard' }: { label: ReactNode; size?: LedgerFigureProps['size'] }) {
+export function LedgerFigureSkeleton({
+  label,
+  size = 'standard',
+}: {
+  label: ReactNode;
+  size?: LedgerFigureProps['size'];
+}) {
   return (
     <div className={cx('pa-lf', `pa-lf--${size}`, 'pa-lf--loading')} aria-busy="true">
       <div className="pa-lf__label">{label}</div>

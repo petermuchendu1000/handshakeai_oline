@@ -30,13 +30,27 @@ function SkipLink({ label }: { label?: string }) {
   );
 }
 
-function NavLink({ item, A, variant }: { item: NavItem; A: ElementType; variant: 'rail' | 'list' | 'tab' | 'top' }) {
+function NavLink({
+  item,
+  A,
+  variant,
+}: {
+  item: NavItem;
+  A: ElementType;
+  variant: 'rail' | 'list' | 'tab' | 'top';
+}) {
   return (
-    <A href={item.href} className={cx('pa-nav-link', `pa-nav-link--${variant}`)} aria-current={item.current ? 'page' : undefined}>
+    <A
+      href={item.href}
+      className={cx('pa-nav-link', `pa-nav-link--${variant}`)}
+      aria-current={item.current ? 'page' : undefined}
+    >
       {item.icon ? (
         <span className="pa-nav-link__icon">
           <Icon name={item.icon} size={variant === 'list' || variant === 'top' ? 20 : 24} />
-          {item.standing ? <StandingBadge status={item.standing} variant="dot" className="pa-nav-link__dot" /> : null}
+          {item.standing ? (
+            <StandingBadge status={item.standing} variant="dot" className="pa-nav-link__dot" />
+          ) : null}
         </span>
       ) : null}
       <span className="pa-nav-link__label">{item.label}</span>
@@ -95,10 +109,18 @@ export function MarketingShell({
   const A: ElementType = linkAs ?? 'a';
   const fork = (
     <nav aria-label="Audience" className="pa-fork">
-      <A href={audienceHrefs.practitioners} className="pa-fork__seg" aria-current={audience === 'practitioners' ? 'true' : undefined}>
+      <A
+        href={audienceHrefs.practitioners}
+        className="pa-fork__seg"
+        aria-current={audience === 'practitioners' ? 'true' : undefined}
+      >
         Practitioners
       </A>
-      <A href={audienceHrefs.labs} className="pa-fork__seg" aria-current={audience === 'labs' ? 'true' : undefined}>
+      <A
+        href={audienceHrefs.labs}
+        className="pa-fork__seg"
+        aria-current={audience === 'labs' ? 'true' : undefined}
+      >
         AI labs
       </A>
     </nav>
@@ -231,7 +253,18 @@ export type PractitionerShellProps = ThemeProp & {
 };
 
 /** Practitioner app shell (E §0.1): 72px left rail on desktop, top bar + 5-tab bar on mobile. */
-export function PractitionerShell({ nav, railFooter, mobileTabs, mobileTitle, standing, homeHref = '/', banner, linkAs, theme, children }: PractitionerShellProps) {
+export function PractitionerShell({
+  nav,
+  railFooter,
+  mobileTabs,
+  mobileTitle,
+  standing,
+  homeHref = '/',
+  banner,
+  linkAs,
+  theme,
+  children,
+}: PractitionerShellProps) {
   const A: ElementType = linkAs ?? 'a';
   return (
     <div className="pa-shell pa-pshell" data-theme={theme}>
@@ -258,7 +291,11 @@ export function PractitionerShell({ nav, railFooter, mobileTabs, mobileTitle, st
           </ul>
         </nav>
         <header className="pa-pshell__topbar">
-          <A href={homeHref} className="pa-pshell__logo pa-pshell__logo--small" aria-label="Pantheons AI home">
+          <A
+            href={homeHref}
+            className="pa-pshell__logo pa-pshell__logo--small"
+            aria-label="Pantheons AI home"
+          >
             <span aria-hidden="true">P</span>
           </A>
           <p className="pa-pshell__title">{mobileTitle}</p>
@@ -415,7 +452,17 @@ export type LabShellProps = ThemeProp & {
 };
 
 /** Lab portal (L §0.2): dark "lab" mood by default, 240px left nav, 56px global header. */
-export function LabShell({ org, nav, breadcrumbs, headerActions, footerLine, banner, linkAs, theme = 'dark', children }: LabShellProps) {
+export function LabShell({
+  org,
+  nav,
+  breadcrumbs,
+  headerActions,
+  footerLine,
+  banner,
+  linkAs,
+  theme = 'dark',
+  children,
+}: LabShellProps) {
   const A: ElementType = linkAs ?? 'a';
   return (
     <div className="pa-shell pa-sideshell pa-lshell" data-theme={theme}>
@@ -440,7 +487,9 @@ export function LabShell({ org, nav, breadcrumbs, headerActions, footerLine, ban
         <div className="pa-sideshell__body">
           <header className="pa-sideshell__header">
             <Breadcrumbs items={breadcrumbs} {...(linkAs ? { linkAs } : {})} />
-            {headerActions ? <div className="pa-sideshell__header-actions">{headerActions}</div> : null}
+            {headerActions ? (
+              <div className="pa-sideshell__header-actions">{headerActions}</div>
+            ) : null}
           </header>
           <main id="main" className="pa-sideshell__main">
             {children}
@@ -474,7 +523,17 @@ const envLabel: Record<OpsShellProps['environment'], string> = {
 };
 
 /** Ops console (A §0.1): paper mood, compact density, queue-first nav with counts and breaches. */
-export function OpsShell({ nav, roleChip, environment, search, headerActions, banner, linkAs, theme, children }: OpsShellProps) {
+export function OpsShell({
+  nav,
+  roleChip,
+  environment,
+  search,
+  headerActions,
+  banner,
+  linkAs,
+  theme,
+  children,
+}: OpsShellProps) {
   const A: ElementType = linkAs ?? 'a';
   return (
     <div className="pa-shell pa-sideshell pa-oshell pa-density-compact" data-theme={theme}>
@@ -502,11 +561,18 @@ export function OpsShell({ nav, roleChip, environment, search, headerActions, ba
           <header className="pa-sideshell__header">
             {search ? <div className="pa-oshell__search">{search}</div> : null}
             <span className="pa-chip pa-chip--neutral">{roleChip}</span>
-            <span className={cx('pa-chip', environment === 'production' ? 'pa-chip--restricted' : 'pa-chip--notice')}>
+            <span
+              className={cx(
+                'pa-chip',
+                environment === 'production' ? 'pa-chip--restricted' : 'pa-chip--notice',
+              )}
+            >
               <Icon name="flag" size={16} />
               {envLabel[environment]}
             </span>
-            {headerActions ? <div className="pa-sideshell__header-actions">{headerActions}</div> : null}
+            {headerActions ? (
+              <div className="pa-sideshell__header-actions">{headerActions}</div>
+            ) : null}
           </header>
           <main id="main" className="pa-sideshell__main">
             {children}

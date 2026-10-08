@@ -20,4 +20,9 @@ export default tseslint.config(
     files: ['scripts/**', 'preview/**'],
     rules: { 'no-console': 'off' },
   },
+  {
+    // Tests, the gallery and the harness index fixed sample data they define themselves.
+    files: ['test/**', 'preview/**', 'src/gallery/**'],
+    rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
+  },
 );
