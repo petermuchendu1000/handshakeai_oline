@@ -12,8 +12,8 @@ export function TabNav({ items, label, linkAs, className }: { items: readonly Ta
   return (
     <nav aria-label={label} className={cx('pa-tabnav', className)}>
       <ul className="pa-tabnav__list">
-        {items.map((item) => (
-          <li key={item.href}>
+        {items.map((item, i) => (
+          <li key={`${i}-${item.href}`}>
             <A href={item.href} className="pa-tabnav__link" aria-current={item.current ? 'page' : undefined}>
               {item.label}
               {item.count !== undefined ? <span className="pa-tabnav__count">{item.count}</span> : null}

@@ -84,7 +84,8 @@ export const motion = {
 export const layout = {
   marketingMax: 1200,
   appMax: 1440,
-  railWidth: 72,
+  /** [build] blueprint says 72; "Engagements" at 12/500 needs 80 to fit without clipping. */
+  railWidth: 80,
   labNavWidth: 240,
   opsNavWidth: 240,
   workspaceHeader: 56,

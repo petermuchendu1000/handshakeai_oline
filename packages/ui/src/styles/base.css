@@ -97,7 +97,7 @@ video {
   font-family: var(--pa-font-sans);
   font-size: 0.8125rem;
   font-weight: var(--pa-weight-medium);
-  font-variant-caps: all-small-caps;
+  font-variant-caps: small-caps;
   letter-spacing: var(--pa-tracking-eyebrow);
   color: var(--pa-ink-700);
   margin: 0;

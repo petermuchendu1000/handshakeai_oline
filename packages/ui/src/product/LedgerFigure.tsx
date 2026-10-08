@@ -171,20 +171,25 @@ export function LedgerFigure({
   if (showsValue && figure.n !== undefined) meta.push(msg('component.ledgerFigure.n', { n: formatCount(figure.n, locale) }));
   if (showsValue && figure.ci) meta.push(msg('component.ledgerFigure.ci', { low: figure.ci.low, high: figure.ci.high }));
 
+  // Inline figures sit inside sentences, so they use phrasing content only (span, a).
+  const inline = size === 'inline';
+  const Box: ElementType = inline ? 'span' : 'div';
+  const hasMeta = meta.length > 0 || stale || figure.isForecast || effectiveState === 'restated' || effectiveState === 'retired';
+
   return (
-    <div
+    <Box
       className={cx('pa-lf', `pa-lf--${size}`, `pa-lf--${effectiveState}`, className)}
       data-ledger-key={figure.key}
       data-definition-ref={figure.definition.versionId}
       data-state={effectiveState}
     >
-      <div className="pa-lf__label">
+      <Box className="pa-lf__label">
         {tag ? <span className="pa-badge pa-badge--outline pa-lf__tag">{tag}</span> : null}
         {label ?? figure.name}
-      </div>
-      <div className="pa-lf__value">{valueNode}</div>
-      {meta.length > 0 || stale || figure.isForecast || effectiveState === 'restated' || effectiveState === 'retired' ? (
-        <div className="pa-lf__meta">
+      </Box>
+      <Box className="pa-lf__value">{valueNode}</Box>
+      {hasMeta ? (
+        <Box className="pa-lf__meta">
           {meta.map((m, i) => (
             <span key={i}>{m}</span>
           ))}
@@ -203,9 +208,14 @@ export function LedgerFigure({
             </span>
           ) : null}
           {effectiveState === 'retired' ? <span className="pa-chip pa-chip--neutral pa-chip--sm">{msg('component.ledgerFigure.retired')}</span> : null}
-        </div>
+        </Box>
       ) : null}
-      {effectiveState === 'pre_live' ? (
+      {inline ? (
+        <A href={figure.href} className="pa-link pa-lf__inline-def">
+          {msg('component.ledgerFigure.definition')}
+          <span className="pa-visually-hidden">: {figure.name}</span>
+        </A>
+      ) : effectiveState === 'pre_live' ? (
         <p className="pa-lf__definition-open">
           {figure.definition.plain}{' '}
           <A href={figure.href} className="pa-link">
@@ -230,13 +240,13 @@ export function LedgerFigure({
           </div>
         </details>
       )}
-      {inspectHref && showsValue ? (
+      {inspectHref && showsValue && !inline ? (
         <A href={inspectHref} className="pa-link pa-link--arrow pa-lf__inspect">
           {msg('component.ledgerFigure.inspect')}
           <Icon name="arrow-right" size={16} />
         </A>
       ) : null}
-    </div>
+    </Box>
   );
 }
 

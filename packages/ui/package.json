@@ -11,7 +11,8 @@
     ".": "./src/index.ts",
     "./tokens": "./src/tokens/index.ts",
     "./styles.css": "./src/styles/index.css",
-    "./gallery": "./src/gallery/Gallery.tsx"
+    "./gallery": "./src/gallery/index.ts",
+    "./gallery.css": "./src/gallery/gallery.css"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
@@ -41,6 +42,7 @@
     "@types/react": "19.2.17",
     "@types/react-dom": "19.2.7",
     "axe-core": "4.13.0",
+    "esbuild": "0.28.2",
     "eslint": "9.39.5",
     "eslint-plugin-jsx-a11y": "6.10.2",
     "eslint-plugin-react-hooks": "7.1.1",

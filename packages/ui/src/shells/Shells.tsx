@@ -116,7 +116,7 @@ export function MarketingShell({
           <nav aria-label="Main" className="pa-mshell__nav">
             <ul>
               {nav.map((item) => (
-                <li key={item.href}>
+                <li key={`${item.href}-${item.label}`}>
                   <NavLink item={item} A={A} variant="top" />
                 </li>
               ))}
@@ -139,7 +139,7 @@ export function MarketingShell({
               {fork}
               <ul>
                 {nav.map((item) => (
-                  <li key={item.href}>
+                  <li key={`${item.href}-${item.label}`}>
                     <NavLink item={item} A={A} variant="list" />
                   </li>
                 ))}
@@ -244,14 +244,14 @@ export function PractitionerShell({ nav, railFooter, mobileTabs, mobileTitle, st
           </A>
           <ul className="pa-pshell__rail-main">
             {nav.map((item) => (
-              <li key={item.href}>
+              <li key={`${item.href}-${item.label}`}>
                 <NavLink item={item} A={A} variant="rail" />
               </li>
             ))}
           </ul>
           <ul className="pa-pshell__rail-foot">
             {railFooter.map((item) => (
-              <li key={item.href}>
+              <li key={`${item.href}-${item.label}`}>
                 <NavLink item={item} A={A} variant="rail" />
               </li>
             ))}
@@ -271,7 +271,7 @@ export function PractitionerShell({ nav, railFooter, mobileTabs, mobileTitle, st
       <nav aria-label="App tabs" className="pa-pshell__tabs">
         <ul>
           {mobileTabs.map((item) => (
-            <li key={item.href}>
+            <li key={`${item.href}-${item.label}`}>
               <NavLink item={item} A={A} variant="tab" />
             </li>
           ))}
@@ -429,7 +429,7 @@ export function LabShell({ org, nav, breadcrumbs, headerActions, footerLine, ban
               {group.label ? <p className="pa-sideshell__group-label">{group.label}</p> : null}
               <ul>
                 {group.items.map((item) => (
-                  <li key={item.href}>
+                  <li key={`${item.href}-${item.label}`}>
                     <NavLink item={item} A={A} variant="list" />
                   </li>
                 ))}
@@ -490,7 +490,7 @@ export function OpsShell({ nav, roleChip, environment, search, headerActions, ba
               {group.label ? <p className="pa-sideshell__group-label">{group.label}</p> : null}
               <ul>
                 {group.items.map((item) => (
-                  <li key={item.href}>
+                  <li key={`${item.href}-${item.label}`}>
                     <NavLink item={item} A={A} variant="list" />
                   </li>
                 ))}
