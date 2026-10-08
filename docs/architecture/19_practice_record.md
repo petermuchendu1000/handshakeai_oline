@@ -4,11 +4,11 @@
 
 | | |
 |---|---|
-| Depends on (upstream) | 14 Panels, Matching & Staffing (PL: `staffing.placement.started`, `staffing.placement.ended`, `staffing.panel_membership.admitted`; sync `GetEndingNotice`) · 12 Vetting & Qualification (PL: `vetting.qualification_result.issued`; sync `ListQualifications`) · 16 Quality (PL: `quality.review.approved`, `quality.challenge.decided`, `quality.calibration_round.completed`; sync `GetReviewRecord`) · 18 Standing & Appeals (OHS kernel `RecordDecision`; PL `standing.appeal.decided`, `standing.account_review.opened`, `standing.account_review.decided`) · 11 Practitioner Profile (C/S sync `GetProfile`, `GetVerificationStatus`, `GetTaxonomy`, `GetPseudonymousProfile`) · 13 Lab Accounts & Engagements (C/S sync `GetEngagementTerms`; PL `labs.engagement.opened`) · 17 Pay (C/S sync `GetPublicPaySheet`, `GetRateTables` for level pay steps) · 10 (actor, lab permissions) · 26 (SK: outbox, files, audit, config, clocks) · 22 (CF: notifications) · 20 (OHS: `GetLedgerFigure`) |
+| Depends on (upstream) | 14 Panels, Matching & Staffing (PL: `staffing.placement.started`, `staffing.placement.extended`, `staffing.placement.ended`, `staffing.panel_membership.admitted`; sync `GetPlacementSummary`*, `ListReferralLinks`) · 12 Vetting & Qualification (PL: `vetting.qualification_result.issued`; sync `ListQualifications`) · 16 Quality (PL: `quality.review.approved`, `quality.challenge.submitted`, `quality.challenge.decided`, `quality.calibration_round.completed`, `quality.referee.qualified`; sync `GetRecordReviewFacts`*, `GetLevelCriteriaFacts`*; command `StartCalibrationRound` from a subscriber) · 18 Standing & Appeals (OHS kernel `RecordDecision`; sync `GetDecisionRecord`, `GetActiveRestrictions`; PL `standing.appeal.decided`, `standing.remedy.retry_requested`, `standing.account_review.opened`, `standing.account_review.decided`, `standing.restriction.imposed`/`lifted`) · 11 Practitioner Profile (PL `profile.handle.claimed`, `profile.credential.verified`/`expired`/`withdrawn`; C/S sync `ListRecordCredentials`*, `GetTaxonomy`, `GetPseudonymousProfile`) · 13 Lab Accounts & Engagements (C/S sync `GetEngagementTerms`; PL `labs.engagement.opened`) · 17 Pay (C/S sync `GetPublicPaySheet` for level pay steps; PL `pay.rate_method.published`) · 15 Work Execution (C/S sync `GetEngagementTimeStats`, `ListCompletedTraining`*) · 12 sync `GetQualificationResult`* · 10 (actor, lab permissions) · 26 (SK: outbox, files, audit, config, clocks) · 22 (CF: notifications) · 20 (OHS: `GetLedgerFigure`) |
 | Depended on by (downstream) | 16 (Referee eligibility from `record.level.changed`) · 17 (level pay steps on rate cards) · 14 (L-08/L-09 Record summary, E-40 "Your Record now includes …") · 18 (level and promotion events for Standing history; remedy fulfilment) · 20 (reporting views: counts by level, letters, verifications) · 23 (M-08 ladder, M-09 inline verify tool) · 10 (E-49 data export includes the Record) |
 | Commitments enforced | C11 (Record written from facts, NDA-safe descriptions, per-entry visibility, verify codes, reference letters, opt-in named credit) · C18 (published ladder with pay steps; levels lowered only as an effect of a C4 decision) · C13 (client sector on every engagement entry; client name only where the client permits and the practitioner opts in) · C15 (owner controls exposure, revocable links, not indexed by default, minimum public data) · C10 (Referee and above decided by a field-qualified human; letters signed by a same-field Referee or Panel Lead) · C4 via 18 |
-| Blueprint pages | Primary: E-35, E-36, E-37, E-38; D-66 candidates Public Practice Record (`/r/:handle`), Record verification page (`/r/verify/:code`), Reference letter document view (`/record/references/:id`) · Contributes: M-08, M-09, L-08, L-09, E-14, E-15, E-26, E-40, E-43, E-45, E-46, E-49, A-12 |
-| Decisions referenced | D-08, D-16, D-17, D-18, D-19, D-30, D-40, D-57, D-64, D-66, D-69, D-73, D-74, D-78 |
+| Blueprint pages | Primary: E-35, E-36, E-37, E-38; D-66 candidates Public Practice Record (`/r/:handle`), Record verification page (`/r/verify/:code`), Reference letter document view (`/record/references/:id`) · Contributes: M-08, M-09, L-01, L-04, L-08, L-09, E-14, E-15, E-26, E-40, E-43, E-45, E-46, E-49, E-51, E-54, A-07, A-12 |
+| Decisions referenced | D-03, D-04, D-08, D-16, D-17, D-18, D-19, D-30, D-40, D-49, D-57, D-64, D-66, D-69, D-73, D-74, D-78 |
 
 ## 1. Purpose
 
@@ -283,7 +283,7 @@ The five ladder steps (glossary §5.1). Class: reference data (seeded by migrati
 | level_code | text | no | UK, ck in (`practitioner`, `senior_practitioner`, `referee`, `standards_author`, `panel_lead`) | |
 | rank | int | no | UK, ck between 1 and 5 | |
 | label_key | text | no | | i18n key; glossary-locked names |
-| capabilities | text[] | no | | e.g. `{review_briefs}` for `referee`, `{author_standards}`, `{sign_letters, decide_promotions}` for `panel_lead`; `referee` also `{sign_letters}` (D-57) |
+| capabilities | text[] | no | | e.g. `{review_briefs}` for `referee`, `{author_standards}`, `{sign_letters, decide_promotions}` for `panel_lead`; `referee` also `{sign_letters}` (D-57); capabilities are cumulative by rank, so `standards_author` and `panel_lead` hold every lower level's capabilities (`GetLevel` returns the union) |
 
 #### record.level_criteria_versions
 
@@ -971,7 +971,7 @@ sequenceDiagram
 
 1. **Default description first.** On `labs.engagement.opened` the module creates an `approved` `sector_default` description for the engagement ("Expert evaluation engagement, [sector]" with the field label), so no entry is ever without an NDA-safe title (C11, C13).
 2. **Start.** `staffing.placement.started` creates the `in_progress` entry (idempotent on `(placement, placement_id, 1)`). The owner sees it on E-35 in `notice` style "In progress · started 3 Sep"; it is never shareable and no code exists (E-35 state).
-3. **Facts while running.** `quality.review.approved`, `quality.challenge.decided`, `staffing.placement.extended` and a nightly sweep enqueue `record.refresh_entry_facts` (debounced per entry, 15 minutes) so the owner view stays current. Events carry IDs only; the job re-reads facts through the owners' queries (`00` §9.1 `pii` rule).
+3. **Facts while running.** `quality.review.approved`, `quality.challenge.decided`, `staffing.placement.extended` and a nightly sweep enqueue `record.refresh_entry_facts` (debounced per entry by `record.fact_refresh_debounce_minutes`) so the owner view stays current. Events carry IDs only; the job re-reads facts through the owners' queries (`00` §9.1 `pii` rule).
 4. **End.** On `staffing.placement.ended` the handler gathers facts **before** opening the transaction (no external calls inside, `00` §10): role and dates from `staffing.GetPlacementSummary`*; sector code, Standard version labels from `labs.GetEngagementTerms`; hours and accepted briefs from `work.GetEngagementTimeStats`; Referee agreement (bps with n), challenges upheld and reversed from `quality.GetRecordReviewFacts`*. Then it finalises in one transaction. The outcome is a neutral category mapped from 14's `end_kind` (`completed_as_planned`, `ended_early_by_client_with_notice`, `ended_by_practitioner`, `ended_with_wind_down`); a C4-upheld performance ending adds `ended_after_review`, which renders only on the owner view and only if `show_outcome_reason` is on (Q-2.2, D-18).
 5. **Description resolution.** If a client proposal is pending, the entry is `final` with `description_state = pending_client` and renders the sector default with "Description awaiting client approval (usually [N] business days)". Approval, decline or lapse supersedes it into a `resolved` version that gets a code (§3.1, §3.2).
 6. **Failure paths.** A sync query unavailable → the handler fails and the outbox retries with backoff; after N attempts the receipt is `dead`, ops is alerted, and the nightly `record.finalise_sweep` retries every `in_progress` entry whose placement is `ended`. The entry never finalises with partial facts. Facts failing the zod schema (for example a pay key) → `internal` error and alert; nothing is written.
@@ -1010,7 +1010,7 @@ sequenceDiagram
   end
 ```
 
-1. The proposal is drafted by the delivery lead (A-07 engagement setup, contributes) under the SOW's Record clause (L-03, Q-2.3). The lint rejects client names when named credit is off, item or prompt content, the banned-word list and claims that cannot be checked ("best", "top").
+1. The proposal is drafted by the delivery lead (A-07 project control room, contributes) under the SOW's Record clause (L-03, Q-2.3). The lint rejects client names when named credit is off, item or prompt content, the banned-word list and claims that cannot be checked ("best", "top").
 2. Named credit needs both sides (C13): the lab's org-level disclosure must be `permitted` with a permission file (13, D-74), **and** this description must carry `named_credit_allowed`; the practitioner then opts in per entry (`SetEntryVisibility.show_client_name`). Any of the three switched off removes the name from every shared view at once.
 3. Approval is a consequential decision about the practitioner's Record by a lab member, so it is a DR with a lab actor (18 allows lab DRs). Lab approvers act from the lab portal (proposed: an "Approve Record descriptions" row on L-01 Action needed and a panel on L-04, §11 Q-5).
 4. Lapse is not a decision: the sector default simply remains. The `rv_descriptions` view counts approved vs lapsed at engagement end (C11 operational health, E-35 metric).
@@ -1176,7 +1176,7 @@ flowchart TB
 1. The criteria registry maps each `source` to a module query: `quality.accepted_briefs_in_field` and `quality.referee_agreement` and `quality.calibration_passed` → `quality.GetLevelCriteriaFacts`* (counts and rates with n over the window); `work.training_completed` → `work.ListCompletedTraining`*; `record.time_in_level_days` and `record.completed_engagements` → own tables. Every value is stored with `n`, `as_of` and the query name so E-38 can render it as a Ledger-style figure with its definition (E-38 "each criterion is a Ledger figure").
 2. Thresholds below `min_n` count as "not yet met: needs [n] more" (never a vague "keep going", E-38).
 3. Automatic promotion is a favourable system action: DR `LEVEL/promote_auto` with `proposedByRule` = criteria version; 18's guard on system actors applies only to adverse actions (STD-6). It is skipped (not refused) while an `account`-scope restriction is active; time in level keeps accruing.
-4. Event-triggered evaluation (`quality.submission.accepted` is not consumed; instead `quality.review.approved`, `quality.calibration_round.completed`, `quality.challenge.decided` and `record.entry.finalised` enqueue `record.evaluate_level_criteria` for one practitioner, debounced 1 hour) keeps E-38 fresh without per-brief work.
+4. Event-triggered evaluation (`quality.submission.accepted` is not consumed; instead `quality.review.approved`, `quality.calibration_round.completed`, `quality.challenge.decided` and `record.entry.finalised` enqueue `record.evaluate_level_criteria` for one practitioner, debounced by `record.criteria_debounce_minutes`) keeps E-38 fresh without per-brief work.
 
 ### 4.8 Application-based promotion (Referee and above, D-57)
 
@@ -1416,3 +1416,269 @@ Events added beyond `03_domain_model.md` §3.10 are marked *(new)* (§11 Q-10).
 | `pay.rate_method.published` | 17 | `onRateMethodPublished` | check each published level has a rate card; revalidate E-38 and M-08 | same; alert on missing step |
 | `platform.sla_clock.at_risk`, `platform.sla_clock.breached` | 26 | `onPromotionClock` | for `SLA-PROMOTION`: alert `qa_lead`; on breach the decider must explain (`ExplainBreach`), practitioner told the new date (22) | same |
 | `iam.account_deletion.completed` | 10 | `onAccountDeleted` | `EraseOnAccountDeletion` (§4.9) | same |
+
+## 6. Permissions and RLS policies
+
+### 6.1 Role × action matrix
+
+Permissions introduced: staff `record:read` (masked), `record:correct`, `record_descriptions:propose`, `levels:configure`, `levels:decide`, `letters:assign`, `signing_keys:configure`; lab `record_descriptions:approve` (default on `lab_admin` and `lab_signer`). Practitioner capabilities come from level (`GetLevel`): `sign_letters` (rank ≥ `referee`), `decide_promotions` (`panel_lead`). "Signer" is the assigned signer of a request; "decider" is the assigned promotion decider. Cells: `✓` allowed, `own` own rows only, `scoped` within grant scope (client and field) and not conflicted, `2p` second approver required, `—` not allowed.
+
+| Action | practitioner | signer (Referee or Panel Lead) | panel_lead decider | lab approver | lab `network:read` | delivery_lead | qa_lead | data_owner | finance_approver | support_agent | security_admin | anon | system |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `CreateRecordEntry`, `FinaliseRecordEntry`, `RefreshEntryFacts`, `CreateSectorDefault`, `AssignInitialLevel`, `PromoteLevel`, `EvaluateLevelCriteria` | — | — | — | — | — | — | — | — | — | — | — | — | ✓ |
+| `SupersedeRecordEntry` (`data_correction`) | — | — | — | — | — | 2p (approver) | scoped, 2p | — | — | proposes via ticket | — | — | ✓ (system reasons) |
+| `ProposeRecordDescription` | — | — | — | — | — | scoped | — | — | — | — | — | — | — |
+| `ApproveRecordDescription`, `DeclineRecordDescription`, `WithdrawNamedCredit` | — | — | — | tenant | — | — | — | — | — | — | — | — | — |
+| `UpdateRecordSettings`, `SetEntryVisibility`, `EnablePublicRecord`, `DisablePublicRecord`, `SetIndexable`, `CreateShareLink`, `RevokeShareLink`, `RequestRecordPdf` | own | own | own | — | — | — | — | — | — | — | — | — | revoke on deletion |
+| `RevokeVerifyCode` | own (snapshot codes) | — | — | — | — | — | 2p (`issued_in_error`) | — | — | — | — | — | on deletion |
+| `RotateSigningKey`, `MarkSigningKeyCompromised` | — | — | — | — | — | — | — | — | — | — | ✓ (rotate); 2p with `legal_approver` (compromise) | — | re-sign job |
+| `RequestReferenceLetter`, `WithdrawLetterRequest` | own | own | own | — | — | — | — | — | — | — | — | — | — |
+| `AssignLetterSigner`, `ReassignLetterSigner` | — | — | — | — | — | — | ✓ (`letters:assign`) | — | — | — | — | — | ✓ |
+| `OpenLetterDraft`, `SaveLetterDraft`, `SignReferenceLetter`, `DeclineReferenceLetter` | — | assigned | assigned | — | — | — | — | — | — | — | — | — | — |
+| `DraftLevelCriteria`, `PublishLevelCriteria` | — | — | — | — | — | — | — | ✓ (actor) | 2p (approver) | — | — | — | — |
+| `ApplyForLevel`, `StartAnotherCalibrationRound`, `WithdrawPromotionApplication` | own | own | own | — | — | — | — | — | — | — | — | — | — |
+| `AssignPromotionDecider`, `ReassignPromotionDecider` | — | — | — | — | — | — | scoped | — | — | — | — | — | ✓ |
+| `DecidePromotion` | — | — | assigned, field | — | — | — | assigned, scoped (`levels:decide`) | — | — | — | — | — | — (X6) |
+| `ApplyLevelChangeFromAppeal`, `RestoreRecordEntry`, sharing pause | — | — | — | — | — | — | — | — | — | — | — | — | ✓ (only from 18 events) |
+| `GetRecord`, `GetSharingSettings`, `ListReferenceLetters`, `GetLevelProgress` | own | own | own | — | — | — | scoped (`record:read`, masked) | — | — | scoped (masked) | — | — | ✓ |
+| `GetReferenceLetter` | own | assigned | assigned | — | — | — | scoped | — | — | — | — | facts via code | ✓ |
+| `GetPublicRecord`, `ResolveShareLink`, `VerifyCode`, `GetSigningKeys`, `GetLevelLadder` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `GetRecordSummary` | — | — | — | — | tenant (named-panel contract) | scoped | scoped | — | — | — | — | — | ✓ |
+| `GetLevel` | own | own | own | — | — | scoped | scoped | — | — | — | — | — | ✓ |
+| `ListPromotionQueue`, `GetPromotionApplication` | own (application) | — | assigned | — | — | — | scoped | — | — | — | — | — | ✓ |
+
+The Practitioner Advocate (`practitioner_advocate`, D-49) reads `GetRecord` and `GetLevelProgress` for assigned practitioners (masked) and never decides.
+
+### 6.2 RLS policies
+
+Every table: RLS enabled and forced. Writes go through `writer_record` only (no self-service policies: every owner change goes through a command so the C13, C15 and pause guards run). Append-only tables (`level_assignments`, `share_link_items`, `record_snapshots` except the guarded `render_status`, `record_texts`) carry `platform.forbid_mutation()` (or the narrower guard) and have no `update`/`delete` policies except `record_texts__delete__retention`. Helpers: `record.is_signer_for(request_id)` = `exists (select 1 from record.reference_letter_requests r where r.id = $1 and r.signer_user_id = (select app.uid()))`; `record.is_decider_for(application_id)` likewise on `assigned_decider_user_id`; both `stable security definer set search_path = ''`.
+
+| Table | Policy name | Command | To role | Using / with check |
+|---|---|---|---|---|
+| level_definitions | `level_definitions__select__public` | select | anon, authenticated, app_system | `true` |
+| level_criteria_versions | `level_criteria_versions__select__public` | select | anon, authenticated | `status in ('published','superseded')` |
+| level_criteria_versions | `level_criteria_versions__select__staff` | select | authenticated | `(select app.staff_can('levels:configure'))` (drafts) |
+| level_criteria_versions | `level_criteria_versions__insert__writer`, `__update__writer` | insert, update | writer_record | `true` (freeze trigger guards) |
+| level_assignments | `level_assignments__select__owner` | select | authenticated | `practitioner_id = (select app.practitioner_id())` |
+| level_assignments | `level_assignments__select__staff` | select | authenticated | `(select app.staff_can('record:read', null, field_id))` |
+| level_assignments | `level_assignments__select__system` | select | app_system | `true` |
+| level_assignments | `level_assignments__insert__writer` | insert | writer_record | `with check (direction not in ('demotion','restoration') or (source = 'appeal_decision' and authorised_by_dr_id is not null))`; trigger `level_assignments__append_only` + `__direction_check` |
+| current_levels, level_progress | `<table>__select__owner` / `__staff` / `__system` | select | authenticated, app_system | owner `practitioner_id = app.practitioner_id()`; staff `record:read` with field scope; system `true`; writes writer_record (projection, truncatable by rebuild) |
+| promotion_applications | `promotion_applications__select__owner` | select | authenticated | `practitioner_id = (select app.practitioner_id())` |
+| promotion_applications | `promotion_applications__select__decider` | select | authenticated | `(select record.is_decider_for(id))` |
+| promotion_applications | `promotion_applications__select__staff` | select | authenticated | `(select app.staff_can('levels:decide', null, field_id))` |
+| promotion_applications | `promotion_applications__insert__writer`, `__update__writer` | insert, update | writer_record | `true` |
+| record_settings, entry_visibilities | `<table>__select__owner` / `__staff` | select | authenticated | owner; staff `record:read`; writes writer_record |
+| record_descriptions | `record_descriptions__select__tenant` | select | authenticated | `(select app.has_lab_permission(lab_org_id, 'record_descriptions:approve')) or (select app.has_lab_permission(lab_org_id, 'projects:read'))` |
+| record_descriptions | `record_descriptions__select__staff` | select | authenticated | `(select app.staff_can('record_descriptions:propose', lab_org_id))` |
+| record_descriptions | `record_descriptions__select__owner_bound` | select | authenticated | `status in ('approved','superseded') and exists (select 1 from record.record_entries e where e.record_description_id = id and e.practitioner_id = (select app.practitioner_id()))` (practitioners never see proposals or decline notes) |
+| record_descriptions | `record_descriptions__insert__writer`, `__update__writer` | insert, update | writer_record | `true` (freeze trigger) |
+| record_entries | `record_entries__select__owner` | select | authenticated | `practitioner_id = (select app.practitioner_id())` |
+| record_entries | `record_entries__select__staff` | select | authenticated | `(select app.staff_can('record:read', null, field_id))` |
+| record_entries | `record_entries__select__system` | select | app_system | `true` |
+| record_entries | `record_entries__insert__writer`, `__update__writer` | insert, update | writer_record | `true` (freeze trigger allows only `status → superseded`, `superseded_by_id` on final rows) |
+| public_handles, share_links, share_link_items, record_snapshots | `<table>__select__owner` | select | authenticated | `practitioner_id = (select app.practitioner_id())` (items via parent link) |
+| public_handles, share_links | — (anon access) | — | anon | none: anon reaches them only through `record.public_record(handle)` and `record.share_link(token)` (`security definer`, return only the public projection) |
+| verify_codes | `verify_codes__select__owner` | select | authenticated | `practitioner_id = (select app.practitioner_id())` |
+| verify_codes | `verify_codes__select__staff` | select | authenticated | `(select app.staff_can('record:read'))` |
+| verify_codes | — (anon access) | — | anon | only `record.verify_code(code)` (`security definer`); no table select |
+| signing_keys | `signing_keys__select__public` | select | anon, authenticated | `true` (public columns only via column grants: `key_ref`, `algorithm`, `public_key`, `status`, dates) |
+| signing_keys | `signing_keys__insert__writer`, `__update__writer` | insert, update | writer_record | `true` (status only after insert) |
+| reference_letter_requests | `reference_letter_requests__select__owner` | select | authenticated | `practitioner_id = (select app.practitioner_id())` |
+| reference_letter_requests | `reference_letter_requests__select__signer` | select | authenticated | `signer_user_id = (select app.uid())` |
+| reference_letter_requests | `reference_letter_requests__select__staff` | select | authenticated | `(select app.staff_can('letters:assign', null, field_id))` |
+| reference_letters | `reference_letters__select__owner` | select | authenticated | `exists (select 1 from record.reference_letter_requests r where r.id = request_id and r.practitioner_id = (select app.practitioner_id()))` |
+| reference_letters | `reference_letters__select__signer` | select | authenticated | `(select record.is_signer_for(request_id))` |
+| record_texts | `record_texts__select__owner` | select | authenticated | `practitioner_id = (select app.practitioner_id()) and kind <> 'typed_signature'` (the signed letter body already shows the signature block) |
+| record_texts | `record_texts__select__signer` | select | authenticated | `kind in ('letter_body','addressee','emphasis','note_to_signer') and exists (select 1 from record.reference_letter_requests r where r.practitioner_id = record_texts.practitioner_id and r.signer_user_id = (select app.uid()) and r.status in ('with_signer','drafting'))` |
+| record_texts | `record_texts__insert__writer` | insert | writer_record | `true` |
+| record_texts | `record_texts__delete__retention` | delete | app_retention | `true` (deletion receipt) |
+| verify_lookup_counts | `verify_lookup_counts__select__owner` | select | authenticated | `exists (select 1 from record.verify_codes c where c.id = verify_code_id and c.practitioner_id = (select app.practitioner_id()))` |
+| verify_lookup_counts | `verify_lookup_counts__select__staff` | select | authenticated | `(select app.staff_can('record:read'))` |
+| `rv_*` views | `security_barrier` views | select | app_system (20's computation role) | pseudonymous; no names, handles or texts |
+
+Storage (bucket `record-documents`, prefix `p/<practitioner_id>/record/…`): no direct `select` for `authenticated`; files are served by short-lived signed URLs issued after `GetRecord`, `GetReferenceLetter` or a valid share link passes. Public PDFs (a `pdf_only` link) stream through the share-link resolver, never as a public object.
+
+## 7. Background jobs and schedules
+
+All jobs run through the Cloudflare Cron / Queues / Workflows runner calling `/api/jobs/:job` with a system actor (ADR-0003); each is idempotent on the key shown. Cron times are UTC.
+
+| Job | Trigger (cron in UTC, or event) | Idempotency key | What it does | Failure handling and alerts |
+|---|---|---|---|---|
+| `record.refresh_entry_facts` | Queue, enqueued by `quality.review.approved`, `quality.challenge.decided`, `staffing.placement.extended` (debounce `record.fact_refresh_debounce_minutes` per entry); sweep `0 1 * * *` | `entry_id + window` | `RefreshEntryFacts` for `in_progress` entries | Retry with backoff; stale facts show their as-of time on E-35 |
+| `record.finalise_sweep` | `15 1 * * *` | `entry_id` | Finalises any `in_progress` entry whose placement is `ended` (missed or dead-lettered event) | Alert if an entry stays `in_progress` > 24 h after its placement ended |
+| `record.evaluate_level_criteria` | `20 2 * * *` (all), plus Queue per practitioner (debounce `record.criteria_debounce_minutes`) on 16 events and `record.entry.finalised` | `practitioner_id + field_id + run_date` | §4.7: writes `level_progress`; `PromoteLevel` for automatic levels | Source query down → keep last values with as-of, no promotion that night; alert after 2 consecutive failed nights |
+| `record.lapse_record_descriptions` | `10 6 * * *` | `description_id` | Lapses proposals past `approval_due_on`; resolves pending entries | Retry |
+| `record.remind_description_approvers` | `0 9 * * 1-5` | `description_id + date` | Reminder to lab approvers `record.description_reminder_business_days` before `approval_due_on` (22) | Retry |
+| `record.assign_letter_signers` | Queue on `record.letter.requested`; sweep `*/30 * * * *` for `unassigned` | `request_id + reassignment_count` | `AssignLetterSigner` | Nobody eligible for > `record.letter_unassigned_alert_hours` → alert `qa_lead` (A-12) |
+| `record.letter_signing_watch` | `0 8 * * 1-5` | `request_id + date` | Reminder to signer 1 business day before `sign_by_on`; `ReassignLetterSigner` at `sign_by_on` + `record.letter_reassign_grace_business_days` | Alert on second reassignment |
+| `record.render_letter_pdf` | Queue on `record.letter.signed` | `letter_id` | Renders the HTML letter to a tagged PDF; `RegisterUpload`/`FinaliseUpload`; sets `pdf_file_id` | Retry up to `record.pdf_render_max_attempts`; HTML stays canonical |
+| `record.render_record_pdf` | Queue on `record.snapshot.requested` | `snapshot_id` | §3.10 | as above; owner told on failure |
+| `record.expire_share_links` | `5 * * * *` | `share_link_id` | `active` → `expired` past `expires_at`; edge cache purge | Retry |
+| `record.purge_ephemeral_links` | `0 5 * * *` | `date` | As `app_retention`: hard-deletes links (and items) revoked or expired more than `record.ephemeral_link_retention_days` ago, keeps counts; deletion receipt | Retry |
+| `record.rebuild_level_projections` | `40 3 * * *` | `date` | Recomputes `current_levels` from `level_assignments`; compares; reports drift | Alert on drift > 0 (P2) |
+| `record.verify_signature_sample` | `0 4 * * 1` | `week` | Re-verifies a random sample of `record.signature_sample_size` valid codes against published keys and `payload_sha256`; checks keys.json matches the table | Any failure → P1 incident (signing or storage integrity) |
+| `record.resign_codes` | On `MarkSigningKeyCompromised` (Workflow, batches of `record.resign_batch_size`) | `verify_code_id + new_key_ref` | Re-signs valid codes of the compromised key | Resumable; progress on A-29 tooling |
+| `record.erase_after_deletion` | On `iam.account_deletion.completed` (as `app_retention`, after the D-08 window per kind) | `closure_id + kind` | Deletes `record_texts` and `record-documents` files for the practitioner; receipts | Retry; alert if not done by the D-08 due date |
+| `record.promotion_clock_watch` | On `platform.sla_clock.at_risk` / `breached` for `SLA-PROMOTION` | `clock_id + event` | Alerts `qa_lead`; 22 tells the practitioner the explained date | Retry |
+
+Parameters read by these jobs and the commands above (`00` §12.3; commitment parameters in `ops.commitment_parameters`, the rest in `platform.config_parameters`; proposed defaults in brackets, never literals in code):
+
+| Parameter | Used by | Proposed default |
+|---|---|---|
+| `C11.description_approval_business_days` | §3.2 lapse, E-35 copy | 5 |
+| `C11.letter_sign_business_days` | `sign_by_on`, E-37 copy | 5 |
+| `C18.promotion_decision_business_days` | `SLA-PROMOTION` (§11 Q-8) | 10 |
+| `C18.promotion_calibration_attempts_max` | §3.5 retakes | 2 |
+| `record.letter_min_active_days` | letter eligibility without a completed engagement | 90 |
+| `record.letter_open_requests_max`, `record.letter_signer_max_open` | request and signer load limits | 3, 10 |
+| `record.letter_reassign_grace_business_days`, `record.letter_unassigned_alert_hours` | signer watch | 2, 24 |
+| `record.description_reminder_business_days` | approver reminder | 2 |
+| `record.handle_redirect_days` | old-handle redirects | 180 |
+| `record.verify_rate_limit_per_minute`, `record.verify_turnstile_after_misses` | verify edge controls | 20, 5 |
+| `record.public_cache_seconds` | public page `max-age` | 300 |
+| `record.fact_refresh_debounce_minutes`, `record.criteria_debounce_minutes` | refresh and evaluation queues | 15, 60 |
+| `record.pdf_render_max_attempts` | PDF jobs | 5 |
+| `record.signature_sample_size`, `record.resign_batch_size` | integrity jobs | 200, 500 |
+| `record.ephemeral_link_retention_days` | link purge (`ephemeral` category) | 90 |
+
+## 8. Integrations
+
+| External system or module | Direction | Port (interface) | Data exchanged | Failure mode and fallback | Free-tier limit / upgrade trigger (ref `02`) |
+|---|---|---|---|---|---|
+| Ed25519 signing (WebCrypto in the Worker) with the private key in Doppler → Workers secret | in-process | `RecordSignerPort.sign(bytes)`, `.publicKey(keyRef)` | Canonical payload bytes → signature | Key missing or probe fails → `RECORD.NO_ACTIVE_SIGNING_KEY`; entries finalise without a code and a backfill job issues codes when fixed (alert P1) | Doppler Developer free (`02` row 19); none |
+| Cloudflare Workers Rate Limiting binding + Turnstile | in | edge middleware on `/r/verify/*`, `/r/s/*` | Per-IP counters (not stored), challenge tokens | Binding unavailable → fall back to a Postgres per-minute counter keyed by a salted, daily-rotated IP hash (not retained beyond the day) | Included (`02` rows 13, 14) |
+| Edge cache / ISR for `/r/:handle` | out | tag revalidation on Record events | Rendered public pages | Purge failure → short `max-age` bounds staleness to `record.public_cache_seconds` | Workers Paid included (`02` row 1) |
+| Supabase Storage bucket `record-documents` | in/out | `platform.RegisterUpload`, `FinaliseUpload`, `IssueSignedUrl` | Record and letter PDFs | Upload failure → render retried | 1 GB Free → Pro (`02` row 7); PDFs are ~100 KB each, so ~10,000 snapshots fit before the trigger |
+| PDF renderer | out | `platform` document renderer (shared with 17 statements and 18 notices) | HTML → tagged PDF | Unavailable → "PDF is being prepared" with retry; HTML is canonical | Not chosen in `02` (`18` §11 Q-14, this §11 Q-11) |
+| QR code generation | in-process library | `QrPort.svg(url)` | Verify URL → SVG | — | No vendor |
+| 22 Communications (Resend underneath) | out (events) | templates `record.entry_added`, `record.letter_update`, `record.letter_signer_task`, `record.description_approval_needed`, `record.promotion_update`, `record.level_changed` | Notifications (in-app first; email per S-24 preferences) | Send failures handled in 22 | Resend 100/day (`02` row 9) |
+| 26 Platform | in-transaction | `StartClock`/`StopClock`/`ExplainBreach` (`SLA-PROMOTION`), `getParameter`, `RecordAudit`, outbox | Clocks, N values, audit | — (same database) | — |
+| 18 Standing | in (kernel) / in (events) / sync | `RecordDecision`, `standing.GetDecisionRecord`, `standing.GetActiveRestrictions`, `standing.GetReviewableDecision` (E-38 route) | DRs, remedy validation, restriction checks | Kernel failure aborts the command; remedy DR lookup failure → retry, then dead letter | — |
+| 16 Quality | sync / out (command via subscriber) | `quality.GetRecordReviewFacts`*, `quality.GetLevelCriteriaFacts`*, `quality.StartCalibrationRound`, `quality.GetReviewRecord` (E-26 link) | Review figures with n, calibration rounds | Facts unavailable → finalisation retried; criteria keep last values | — |
+| 14 Staffing | sync | `staffing.GetPlacementSummary`*, `staffing.ListReferralLinks`, `staffing.CountDirectoryViews`* | Role, dates, end kind; conflict facts; profile-view counts | Finalisation retried; decider assignment deferred | — |
+| 13 Labs | sync | `labs.GetEngagementTerms` (sector, Standard versions, client-name release flag, disclosure state) | Terms | Description proposal refused (fail closed) | — |
+| 15 Work | sync | `work.GetEngagementTimeStats`, `work.ListCompletedTraining`* | Hours, briefs, training | Hours omitted with as-of; criteria keep last values | — |
+| 12 Vetting | events / sync | `vetting.GetQualificationResult`* | Qualification label, band, date | Entry creation retried | — |
+| 11 Profile | sync | `profile.ListRecordCredentials`*, `profile.GetPseudonymousProfile`, `profile.GetTaxonomy` | Verified credentials for the masthead; field labels and parents | Section-level degradation on E-35 and the public page ("Credentials unavailable since hh:mm"); never shows unverified claims | — |
+| 17 Pay | sync | `pay.GetPublicPaySheet` | Rate cards by field and level (pay steps) | E-38 shows the last read step with as-of | — |
+| 20 Open Ledger | out (views) / sync | §2.3 views; `ledger.GetLedgerFigure` | Level counts, letters, verifications; figures for E-38 and M-08 | 20 keeps the last frozen figure | — |
+| 10 Identity | sync / events | `iam.CheckPermission`, `iam.ListDeclaredConflicts`*, export registry | Grants, conflicts, export | Conflict lookup down → assignment refused (fail closed) | — |
+
+`*` marks a query this module needs that the owning module does not yet list (§11 Q-9).
+
+## 9. Page mapping
+
+| Page ID | Page | Priority | This module's role (primary or contributes) | Queries used | Commands issued |
+|---|---|---|---|---|---|
+| E-35 | My Practice Record | v1 (MVP subset: masthead, engagements list, basic PDF) | Primary | `GetRecord` | `SetEntryVisibility`, `RequestRecordPdf` |
+| E-36 | Record sharing and verification | v1 | Primary | `GetSharingSettings`, `GetPublicRecord` (preview) | `UpdateRecordSettings`, `EnablePublicRecord`, `DisablePublicRecord`, `SetIndexable`, `CreateShareLink`, `RevokeShareLink`, `RequestRecordPdf`, `RevokeVerifyCode` (PDF codes) |
+| E-37 | Reference letter request | v1 | Primary | `ListReferenceLetters`, `GetReferenceLetter` | `RequestReferenceLetter`, `WithdrawLetterRequest` |
+| E-38 | Levels and progress | v1 | Primary | `GetLevelProgress`, `GetLevelLadder`, 18 `GetReviewableDecision` (declined route) | `ApplyForLevel`, `StartAnotherCalibrationRound`, `WithdrawPromotionApplication` |
+| Public Practice Record (`/r/:handle`, D-66 candidate) | Public Record | v1 | Primary | `GetPublicRecord` | — |
+| Private share link (`/r/s/:token`, state of the D-66 public page) | Shared Record | v1 | Primary | `ResolveShareLink` | — |
+| Record verification page (`/r/verify/:code`, D-66 candidate) | Verify | v1 | Primary | `VerifyCode`, `GetSigningKeys` | — |
+| Reference letter document view (`/record/references/:id`, D-66 candidate) | Letter view (owner and signer modes) | v1 | Primary | `GetReferenceLetter`, `ListLetterRequestsForSigner` | `OpenLetterDraft`, `SaveLetterDraft`, `SignReferenceLetter`, `DeclineReferenceLetter` |
+| M-08 | Levels and Referees | v1 | Contributes (data; primary 23) | `GetLevelLadder` (23 cites it as "`GetLevel` ladder", §11 Q-10) | — |
+| M-09 | The Practice Record | v1 | Contributes (inline verify tool; primary 23) | `VerifyCode` | — |
+| L-08 | Practitioner directory | v1 | Contributes (Record summary on cards; primary 14) | `GetRecordSummary` (through 14 `GetDirectory`) | — |
+| L-09 | Practitioner profile (client view) | v1 | Contributes (Record tab, level badge; primary 14) | `GetRecordSummary` | — |
+| L-04, L-01 | Project overview, Organisation home | MVP/v1 | Contributes (Record description approvals, proposed §11 Q-5; primary 13) | description list via `record_descriptions__select__tenant` | `ApproveRecordDescription`, `DeclineRecordDescription`, `WithdrawNamedCredit` |
+| A-07 | Project control room | MVP | Contributes (Record description proposal; primary 13) | — | `ProposeRecordDescription` |
+| A-12 | Referee management | v1 | Contributes (promotions tab, letter signer assignment, levels configuration; primary 16) | `ListPromotionQueue`, `GetPromotionApplication` | `AssignPromotionDecider`, `ReassignPromotionDecider`, `DecidePromotion`, `ReassignLetterSigner`, `DraftLevelCriteria`, `PublishLevelCriteria` |
+| E-14 | Qualification result | MVP | Contributes ("Added to your Record"; primary 12) | `GetRecord` (entry link) | — |
+| E-15 | Home | MVP | Contributes (new entry tile, level; primary 14) | `GetLevel`, `GetRecord` (latest entry) | — |
+| E-26 | Review record | MVP | Contributes (link from E-35; primary 16) | — | — |
+| E-40 | Engagement ending notice | MVP | Contributes ("Your Record now includes …", "Request a reference letter"; primary 14) | `GetRecord` (entry preview) | — (E-37 entry) |
+| E-43 | Review outcome | MVP | Contributes ("what changes now" for Record and level; primary 18) | `GetRecord`, `GetLevelProgress` (history) | — |
+| E-45 | Referee workspace entry | v1 | Contributes (letter signing tasks, Panel Lead promotion reviews; gating by level; primary 16) | `GetLevel`, `ListLetterRequestsForSigner`, `ListPromotionQueue` | `DecidePromotion` |
+| E-46 | Standards authoring | v2 | Contributes (level gate; primary 13) | `GetLevel` | — |
+| E-49 | Settings: privacy and data | MVP | Contributes (Record exporter; primary 10) | `ExportPractitionerData` | — |
+| E-51 | Delete account | MVP | Contributes (Record consequences shown before confirm; primary 10) | `GetRecord` (counts of shared links and letters) | — |
+| E-54 | Support tickets | MVP | Contributes ("Something's wrong on my Record" ticket category; primary 24) | — | — (support proposes `data_correction`) |
+
+## 10. Invariants and edge cases
+
+### 10.1 Invariants
+
+| ID | Invariant | Enforced by (domain, DB, job) | Test name |
+|---|---|---|---|
+| REC-1 | Record entries are created only by system commands handling upstream events or signed letters; no command accepts free-text facts from staff or the practitioner (C11) | Command catalogue (no such input) + static check that only subscribers call `CreateRecordEntry` | `record.entries_created_only_from_events` |
+| REC-2 | A `final` entry never changes; corrections are new versions in the same lineage with a DR and a new verify code | Trigger `record_entries__freeze` + supersede command | `record.final_entry_immutable` |
+| REC-3 | Facts never contain pay: the facts schema rejects keys matching `amount|rate|pay|earn`, and no query of this module joins `pay.*` except `GetPublicPaySheet` for the ladder (P4) | zod schema + module-graph test | `record.no_pay_on_record` |
+| REC-4 | Every valid verify code's signature verifies against its key's public key over the stored canonical payload, and `payload_sha256` matches | Issue path + weekly sample job | `record.verify_code_signature_valid` |
+| REC-5 | A client name appears in any shared or public output only when the bound description has `named_credit_allowed`, the lab's disclosure is `permitted`, and the owner's `show_client_name` is on (C13) | Query projection + command guard | `record.client_name_requires_permission_and_opt_in` |
+| REC-6 | New entries default to `private`; the public page is `noindex` unless the owner opted in (C15, D-18) | Defaults + header middleware | `record.default_private`, `record.public_page_noindex_default` |
+| REC-7 | Revoked or expired links and released handles return no name, entry or count | Resolver function returns the fixed pattern | `record.revoked_link_leaks_nothing` |
+| REC-8 | (X13, C18) A level is lowered only by `ApplyLevelChangeFromAppeal` with a published 18 appeal-decision DR naming that effect; `level_assignments` is append-only | Insert policy check + direction trigger + `forbid_mutation` + DR validation | `record.level_lowered_only_via_appeal_effect`, `record.level_assignment_append_only` |
+| REC-9 | Every level shown with a pay step reads it from 17's published method in force; this module stores no amount | Schema (no money columns) + `PublishLevelCriteria` guard | `record.level_pay_step_from_published_method` |
+| REC-10 | Promotions to Referee and above are decided by a human who satisfies the decider rule in the field (or its parent), is not the applicant and is not conflicted; the system never declines (C10, X6) | `DecidePromotion` guard + `RecordDecision` field gate + no system path | `record.promotion_decider_field_qualified`, `record.no_automated_promotion_decline` |
+| REC-11 | A declined promotion stores reasons per unmet criterion with what would meet it, and has an appeal route (C8 style, C18) | Check constraint on `decline_reasons` + DR review route | `record.promotion_decline_has_reasons_and_route` |
+| REC-12 | A letter signer holds a level of rank ≥ `referee` in the practitioner's field, is not the practitioner, and is not restricted; every factual claim in a signed letter traces to a Record entry (C10, C11, P2) | Assign and sign guards + claim tracer | `record.letter_signer_same_field`, `record.letter_claims_trace_to_entries` |
+| REC-13 | One open promotion application per practitioner, field and target level; one effective description per engagement; one `active` signing key | Partial unique indexes | `record.one_open_application`, `record.one_effective_description`, `record.one_active_signing_key` |
+| REC-14 | `current_levels` equals the latest `level_assignments` row per practitioner and field | Rebuild job drift check | `record.current_levels_match_history` |
+| REC-15 | Account deletion revokes entry and snapshot codes and disables public output in the same transaction as the handler; texts are erased by `app_retention` with receipts (C15, D-08) | Handler + retention job | `record.deletion_revokes_entry_codes` |
+| REC-16 | An in-progress entry is never visible outside the owner view and has no verify code | Resolver filters + `IssueVerifyCode` guard | `record.in_progress_not_shareable` |
+| REC-17 | Verify lookups store no IP, referrer or user agent; counts only | Function signature + schema | `record.verify_lookup_stores_no_personal_data` |
+| REC-18 | Lab-facing Record summaries are pseudonymous and never include another tenant's client names (X10, D-19) | Read-model contract test | `record.lab_summary_pseudonymous` |
+
+### 10.2 Edge cases
+
+| Case | Expected behaviour | Source (page or decision) |
+|---|---|---|
+| New practitioner with nothing yet | E-35 shows masthead and verified credentials; honest empty state with the "safe to share under your NDA" line; no fake entries | E-35 |
+| MVP subset | E-35 renders masthead, engagements (title, sector, dates, outcome) and a basic PDF (`is_mvp_basic`, no codes); seals, codes and per-item visibility arrive in v1; "Shareable links coming in [quarter]" only when the date is committed (copy gate) | E-35, D-73 |
+| Engagement still running | Entry `in_progress`, owner view only, no code | E-35 |
+| Client never answers the description proposal | Lapses after `C11.description_approval_business_days`; sector default stays; entry resolved and verifiable | E-35, Q-2.3 |
+| Client withdraws named credit after sharing | New approved version without credit; entries superseded; the name disappears from every link and the public page at once; old codes say "superseded" | C13 |
+| Early ending | Neutral outcome category ("Ended by client, notice given"); reason category only if the owner opts in; a performance label only when upheld through C4, and then owner-only | Q-2.2, D-18, D-03 |
+| Challenge open on a review counted in the entry | "Under review: may change"; the entry stays shareable; a changed outcome supersedes it with a new code | E-35, E-28 |
+| Account review about authenticity | New entries cannot be shared publicly or by link until it closes; existing shares stay; levels untouched; the owner view says exactly that | E-35, C18 |
+| Practitioner restricted at `account` scope | Record and level stay visible to the owner in the limited shell; automatic promotion deferred; applications refused with the reason | D-04, C18 |
+| Level changed by an appeal decision | History shows the change with a link to E-43; entry for the new level; 16 lapses Referee qualification if below `referee` | E-38, X13 |
+| Overturned promotion decline | Remedy `restore_level` → promotion with `source = appeal_decision`; history links E-43 | E-38, 18 §4.5 |
+| Panel Lead is also staff (D-17) | Acts as decider only on the host whose actor kind matches the rule; never decides their own or a conflicted application | D-17, `00` §5.1 |
+| Only one field-qualified decider exists and is conflicted | Application stays `under_review`, alert to `qa_lead`; external reviewer route as in 18; clock continues and any breach is explained | D-73, K4 |
+| Signer unavailable or past the sign-by date | Reassigned to another eligible signer; the practitioner is told who; draft resets to the generated draft | E-37 |
+| No eligible signer in a small field | Request stays `unassigned`; `qa_lead` alerted; the parent field's Panel Lead may sign (taxonomy parent), and the letter says so | E-37, Q-2.6 |
+| Signer declines because the client terms limit detail | Reason "We can't describe [engagement] beyond its sector under the client's terms" with a sector-only alternative | E-37 |
+| Signer edits the draft to add a claim with no entry | Sign refused with the untraceable sentences highlighted | P2, E-37 |
+| Practitioner wants to edit the letter | Not possible; they add a note to the signer | E-37 |
+| Handle changed | Old handle 301-redirects for `record.handle_redirect_days`; 11 cannot reassign it to someone else within that window | E-36, 11 |
+| Code typed in lower case or with `O` for `0` | Normalised; found (M-09's "case-sensitive" copy is wrong, §11 Q-15) | `00` §3.3, M-09 |
+| Brute-force guessing of codes | Per-IP rate limit, Turnstile after repeated misses, 45-bit space; `rate_limited` page shows the actual retry time | S-01, M-09 |
+| Superseded entry looked up | Current version's facts and "Updated on [date]; earlier version superseded" | E-36 |
+| Account deleted, letter code looked up | "Reference letter issued [date], valid at issue" without the holder's name, pending Legal (D-08); entry codes "no longer available at the owner's request" | E-36, Q-2.5, D-08 |
+| PDF looked up after an entry it contains was superseded | Snapshot code stays `valid` for the document as issued; the page lists which contained entries were later superseded | E-36 |
+| Signing key compromised | Codes re-signed; verify page shows "re-signed on [date]"; keys.json lists the compromise | §4.11 |
+| Credential expires after a PDF was issued | The PDF stays as issued; live views show "Was active until [date]" (D-18, 11) | D-18 |
+| Practitioner hides a verified credential publicly | `hidden_credential_ids`; 11 still uses it for matching | D-18, 11 Q-13 |
+| Hours | Stored, never shown unless the owner turns on `show_hours` (globally) and the entry flag | Q-2.1, D-18 |
+| Lab views a profile in L-09 | Pseudonymous summary; client names only for the viewer's own engagements; public Record link only with consent | L-09, D-19, D-78 |
+| Pay-step copy before counsel signs off | Gated copy renders the pre-live variant (D-16, D-17); the ladder can still show criteria marked "Draft" | M-08, D-16 |
+| Rate method published without a step for a level | Alert; E-38 and M-08 show the last published step with its as-of date; never a blank or a guess | REC-9 |
+| Practitioner admitted to two fields | Two level histories; headline level is the highest; criteria evaluated per field | §11 Q-1 |
+| Mobile and no JavaScript | E-35–E-38 and the public, link and verify pages work at 390 px; forms are Server Actions; the public page is SSR with no JS | E-35, E-36 |
+
+## 11. Open questions
+
+| # | Question | Refs (D-xx, page, C-xx) | Proposed answer | Blocks MVP? |
+|---|---|---|---|---|
+| Q-1 | Are levels held per field or globally? | D-57, E-38, M-08, 16 (field-scoped Referee) | Per field (`level_assignments.field_id`); the headline level is the highest across fields; 17 rate cards and 16 eligibility read the field's level | No (v1) |
+| Q-2 | Handle ownership is split between 11 (`ClaimHandle`) and 19 (`public_handles`) | `03` §3.2, §3.10, 11 §11 Q-11 | 11 owns the string and uniqueness; 19 owns publication, indexability and redirects, created from `profile.handle.claimed` | No |
+| Q-3 | Handle length: E-36 says 3–30 characters, 11 allows 3–40 | E-36, 11 `ck_practitioners__handle` | Tighten 11's check to `^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$`; 19 mirrors whatever 11 enforces | No |
+| Q-4 | Do reference letters remain verifiable after account deletion? | D-08, Q-2.5, C15 | "Issued [date], valid at issue", signer role only, no holder name; Legal to confirm against GDPR erasure; otherwise revoke | Yes for v1 (not MVP) |
+| Q-5 | Where and how does the client approve Record descriptions? No blueprint page exists, and the SOW clause is not drafted | Q-2.3, D-18, L-03, L-04 | SOW Record clause with a default "approve within N business days, else sector-only"; L-01 Action-needed row and an L-04 "Record descriptions" panel; email link to L-04 | No (v1) |
+| Q-6 | Is the signer's time on a reference letter paid, and how? | C1, E-37, 15, 17 | Yes: a fixed paid unit per signed or declined letter via a 17 rate card (`pay_subject = reference_letter`) until 15 adds a `reference_letter` work subject | No (v1) |
+| Q-7 | Calibration sequencing with 16: 16 schedules a `referee_calibration` round after `record.level.changed`, 19 requires it before the decision | D-57, 16 §3.5, E-38 | 19 requests the round before the decision; 16's `ProposeRefereeQualification` accepts a calibrated round within `quality.referee_calibration_valid_days` and does not schedule another | No (v1) |
+| Q-8 | `SLA-PROMOTION` is not in the `00` §12.2 catalogue | E-38 "decision by [date]", C18 | Add `SLA-PROMOTION` (target `C18.promotion_decision_business_days`, no pauses) to 26's clock definitions and the Ops catalogue | No (v1) |
+| Q-9 | Sync queries not yet on owners' surfaces: `staffing.GetPlacementSummary`, `staffing.CountDirectoryViews`, `quality.GetRecordReviewFacts`, `quality.GetLevelCriteriaFacts`, `work.ListCompletedTraining`, `vetting.GetQualificationResult`, `profile.ListRecordCredentials`, `iam.ListDeclaredConflicts` | `03` §3 | Add to the owning modules (all read-only, practitioner-scoped, pseudonymous where returned to labs) | Yes for the MVP subset: `GetPlacementSummary` and `GetRecordReviewFacts` |
+| Q-10 | Events and names beyond `03` §3.10 | `03` §3.10, 23 §9 | Add the *(new)* events in §5.3 and `RestoreRecordEntry`, `GetLevelLadder` to `03`; 23's page map should cite `GetLevelLadder` rather than `GetLevel` | No |
+| Q-11 | PDF renderer for Record snapshots and letters | `02`, 18 §11 Q-14 | One shared platform renderer for statements, notices and Record PDFs; HTML is canonical until chosen | No (HTML canonical; MVP basic PDF can use the same path) |
+| Q-12 | What may labs see in L-09's Record tab without the practitioner's consent? | D-19, D-78, C15, L-09 | Counts by brief type and field, Referee agreement with n, challenge counts, qualifications and level; no other tenant's client names or engagement titles; named view only with named-credit consent | No (v1) |
+| Q-13 | Credentials as Record facts: 11 expects 19 to write credential facts and supersede them on withdrawal, while 19 renders credentials live from 11 | 11 §1.3 C11, 11 `profile.credential.withdrawn` consumers | Render live from 11 (no entries, no per-credential code); a PDF snapshot's signed payload includes the credentials shown at issue; `quality.referee.qualified` likewise adds no entry because the level entry is the fact | No |
+| Q-14 | Pay-step display and employment-indicator risk of level pay steps | D-16, D-17, D-30, C18, C20 | Show the published step from 17 behind a C18 copy gate; counsel wording first; 17 should refuse to publish a method that lacks a card for a level with published criteria | Yes for v1 copy |
+| Q-15 | M-09 says verify codes are case-sensitive; `00` §3.3 says case-insensitive | M-09, `00` §3.3 | Fix M-09 copy: "Codes are not case-sensitive; check with the practitioner." | No |
+| Q-16 | Promotion decider: Panel Lead (practitioner) or staff QA lead, per level | D-57, M-08 "a Panel Lead reviews the evidence", D-17 | `decider_rule`: Referee → `panel_lead_or_qa_lead_in_field`; Standards Author and Panel Lead → `panel_lead_in_field` with a QA lead fallback while a field has no Panel Lead | No (v1) |
+| Q-17 | Should an open authenticity review pause sharing of new entries at all? | E-35 state, C4, C11 | Keep the E-35 rule (new entries only, existing shares untouched); 18's `pauses_new_record_sharing` is set only for authenticity reasons | No |
+| Q-18 | Who may correct a Record entry when an upstream fact was wrong? | C11, E-35 "Something's wrong" | Fix at source first; then `data_correction` re-derivation, two-person (`qa_lead` or `delivery_lead` + second), DR `RECORD/supersede`; never a free-text edit | No |

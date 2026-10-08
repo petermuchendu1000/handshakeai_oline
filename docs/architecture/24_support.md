@@ -883,3 +883,394 @@ stateDiagram-v2
 | linked | linked | `IngestHelpdeskMail` | Same `thread_key` | Message appended (requester or staff by direction); a staff copy (Auto Bcc) stops the clock like `ReplyToTicket` |
 
 ---
+## 4. Key workflows
+
+### 4.1 Help centre (E-52): one content source, personalised panels
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant P as Practitioner
+  participant E52 as E-52 page Server Component
+  participant SUP as SUP GetHelpHome
+  participant CNT as CNT
+  participant OWN as Owning modules 17 18 12 14
+  participant PLT as PLT incidents
+  P->>E52: open /help or the drawer on page X
+  E52->>SUP: GetHelpHome pageId X
+  SUP->>CNT: ListDocuments help categories, candid questions
+  SUP->>OWN: chip rule queries under the practitioner actor
+  Note over SUP,OWN: GetPayOverview next pay date, standing summary, application status, open offers
+  SUP->>PLT: GetServiceStatus active incidents
+  SUP-->>E52: chips, grid, candid list, incident strip, contact line with SLA
+  P->>E52: search when am I paid
+  E52->>CNT: SearchHelpArticles query
+  CNT-->>E52: ranked articles with snippets
+  P->>E52: open article
+  E52->>CNT: GetHelpArticle slug
+  E52->>OWN: resolve AccountPanel kinds, e.g. next_pay_date via 17
+  E52-->>P: summary box, steps, In your account panel, Still stuck with SLA
+```
+
+1. `GetHelpHome` is a read-only composition. Chip rules live in code (`src/modules/support/help-chips.ts`), each `{ruleKey, query, condition, articleRoute}`: next pay date within `support.chip_pay_date_days` (3) → "When will I be paid?"; open account review → "How account reviews work"; open offer → "Questions about an offer"; application undecided → "What happens after I apply"; open pay query → "How pay queries work". At most `support.chip_max` (4) chips, ordered by rule priority.
+2. Each owning query is called inside the same actor-bound read transaction; a failure degrades only that chip or panel (section variant of S-07, P7), never the page.
+3. The contextual drawer passes the current page ID. 23 does not yet tag articles with page IDs (§11 Q-24-8); until it does, the drawer runs `SearchHelpArticles` with the page's registered keywords from `help-chips.ts` and always shows "Contact a person".
+4. The contact line reads `GetContactOptions` (§4.2), so every article and empty search shows the human SLA from the same parameter as E-53.
+5. Incident strip: when `platform.GetServiceStatus`* returns an open incident affecting a component the practitioner uses, E-52 and E-53 show the S-12 strip with the last update time.
+6. Feedback ("Was this helpful?") is 23's `RecordArticleFeedback`; Support only reads `GetContentHealth` for the desk.
+7. Restricted practitioners (D-04): E-52, E-53 and E-54 are never inside a restriction scope (§10.1 I-9); the limited-access shell keeps "Help".
+
+### 4.2 Contact a person (E-53): topic, redirects, optional AI, send
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant P as Practitioner
+  participant E53 as E-53 page
+  participant SUP as SUP
+  participant OTS as OTS
+  participant PLT as PLT clocks
+  participant OB as Outbox
+  participant COM as COM
+  P->>E53: open /help/contact from article, error state or Standing page
+  E53->>SUP: GetContactOptions
+  SUP-->>E53: routes with reply-by preview per tier, advocate card, incident banner
+  P->>E53: choose topic
+  alt topic safety_welfare
+    E53->>OTS: OpenWelfareRequest sourcePageId E-53
+    OTS-->>P: acknowledged route with SLA-WELFARE date
+  else topic pay or good_standing
+    E53->>SUP: PreviewTicketContext route
+    SUP-->>E53: context chips and redirect card, pay query or Standing pages
+    P->>E53: keep writing to a person
+  end
+  opt person asks for an instant answer
+    E53->>SUP: DraftAiAnswer requester_instant
+    SUP-->>E53: labelled answer with sources, or no confident answer
+  end
+  P->>E53: Send to our team
+  E53->>SUP: OpenTicket route, subject, body, links, files, aiAnswerId
+  rect rgb(240,240,240)
+    Note over SUP,OB: one transaction
+    SUP->>SUP: insert ticket, message, links, event opened
+    SUP->>PLT: StartClock tier code
+    SUP->>OB: support.ticket.opened
+  end
+  OB->>COM: acknowledgement with ref, reply-by date, channel
+  SUP-->>E53: sent state with TK ref and link to E-54
+```
+
+1. **Entry context.** Every entry point passes what it knows: S-07 passes `errorRefCode` and component; E-41/E-43 pass `accountReviewId`; E-30/E-32 pass `statementId`; E-17 passes `offerId`; E-25 passes `engagementNoticeId`. `PreviewTicketContext` resolves each into a chip **through the owning module's query as the practitioner**, so only objects they can see become links.
+2. **Reply-by preview.** `GetContactOptions` returns, per route, the due instant that a clock started now would get (`platform.PreviewDueAt(clockCode, now)`*, §11 Q-24-3), rendered in the viewer's time zone: "Reply by Mon 09:00 your time" outside hours (E-53 states). It also returns the LG-SUPPORT-SLA figure (value, n, as-of) from 20, or "Not enough tickets yet to publish" below k.
+3. **Redirect cards (fail open to a person).** `pay` shows "Is this about specific lines on a statement? Open a pay query: it has its own 5-business-day decision clock" (17 `SLA-DISPUTE`, parameter text from 17). `good_standing` with an open account review shows "Your review: respond or request a review on its page" (E-41/E-42) and the Advocate's name; the person may still send. The card never blocks sending (C8, P2).
+4. **Safety and welfare** never creates a ticket: the page calls 25's `OpenWelfareRequest` (one Server Action, 25's command), which hides content and alerts the Welfare lead under `SLA-WELFARE` (C14).
+5. **AI answer** (§4.3) is opt-in behind a collapsed control; sending is enabled whether or not it was opened. If the person found the answer useful and does not send, the AI answer row records `was_helpful = true`, `sent_anyway = false` (E-53 "share resolved by AI answer" metric).
+6. **Send.** `OpenTicket` validates route, size (`support.message_max_chars`), attachments (≤ 5, scan `clean`), rate limits (KV per user + Postgres counter), and writes everything in one transaction with `StartClock`. If `aiAnswerId` is present and the person chose "include the AI answer in my message", the answer is copied into the thread as an `author_kind = 'ai'` message labelled "Answer drafted by AI", so staff see what the person already read.
+7. **Failure paths.** Clock start fails (no active definition) → the transaction rolls back and the page shows S-07 with "Your message did not go through. Your text is still here" (forms keep values without JS). A dependency down for a chip → chip omitted. 22 down → ticket exists; the acknowledgement is retried by 22, and E-53's sent state already shows the ref (AP13).
+8. **Visitors** (M-16 signed-out, S-19, S-21) use `OpenPublicTicket` with Turnstile, `support.visitor_tickets_per_email_per_day` (3) and an email reply route. Staff never disclose account data on a visitor ticket; if the person has an account they are asked to sign in and write from E-53 (§10.2).
+
+### 4.3 Labelled AI answer (requester instant answer and staff draft)
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant U as Requester or staff
+  participant SUP as SUP DraftAiAnswer
+  participant CNT as CNT SearchHelpArticles
+  participant LLM as Anthropic API via SupportAnswerModel port
+  participant DB as support.ai_answers
+  U->>SUP: question text, route, ticket id for staff drafts
+  SUP->>SUP: flag, route allows AI, daily limit, scrub emails phones IDs
+  SUP->>CNT: SearchHelpArticles scrubbed question, top k
+  alt no source above threshold
+    SUP->>DB: insert no_confident_answer
+    SUP-->>U: no confident answer, a person will read it
+  else sources found
+    SUP->>LLM: system prompt, published article texts, scrubbed question
+    LLM-->>SUP: answer citing source ids
+    SUP->>SUP: checks numbers in sources, banned words, PII echo, citations valid
+    alt checks pass
+      SUP->>DB: insert generated with model and sources
+      SUP-->>U: Answer drafted by AI with source links
+    else check fails
+      SUP->>DB: insert blocked with reason
+      SUP-->>U: no confident answer line
+    end
+  end
+```
+
+1. **No external call inside a transaction** (`00` §10): the LLM call runs before the insert transaction; the result is inserted afterwards. A timeout (`support.ai_timeout_ms`) inserts `failed`.
+2. **Minimum data out (C15, D-43, ADR-0012).** Sent: the scrubbed question and the text of published help articles (public content). Never sent: account data, chips, attachments, ticket history from other people, lab tickets (lab routes have `ai_answer_allowed = false`), Standing, welfare, privacy or security routes. Staff drafts send the requester's messages on that ticket only, scrubbed, and only on AI-eligible routes. The Anthropic account runs with the no-training terms confirmed (`02` §7 row 18).
+3. **Grounding rules.** The prompt requires answers built only from the provided articles, citing their IDs; the post-check rejects any numeral (amount, day count, percentage) not present verbatim in a cited article (CLAUDE.md rule 5: no invented statistics), any banned lexicon word (A-30 list), any echoed email or phone, and citations to articles not supplied.
+4. **Labels.** Requester view: "Answer drafted by AI. A person still gets your message if you send it" (E-53). Staff draft view: the draft is editable; sending sets `ai_assisted = true`, and the requester sees "Drafted with AI help, reviewed by Sam · Support" (A-30 rule that AI-written practitioner replies are labelled).
+5. **Model.** `support.ai_answer_model` (default `claude-opus-5-5`, `02` row 29); the per-route model choice is the founder's after an eval. Spend alert at the `02` trigger (> $50/month); kill switch is the feature flag. Prompt caching applies to the stable system prompt.
+6. **Never a decision.** An AI answer cannot resolve, route, prioritise, escalate or close a ticket, and its message cannot stop a clock (I-3).
+
+### 4.4 Staff reply and the email thread (MVP E-54 by email, v1 in app)
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant S as Support agent
+  participant DESK as Ops support desk
+  participant SUP as SUP
+  participant PLT as PLT clocks
+  participant OB as Outbox
+  participant COM as COM
+  participant R as Requester
+  S->>DESK: open next item from A-01 or the desk queue
+  DESK->>SUP: GetTicket with masked requester, links resolved under staff actor
+  S->>DESK: write reply, optional AI draft
+  DESK->>SUP: ReplyToTicket public, awaitsRequester true
+  rect rgb(240,240,240)
+    Note over SUP,OB: one transaction
+    SUP->>SUP: message seq n, stops_clock true, status waiting_on_requester
+    SUP->>PLT: StopClock staff_replied
+    SUP->>OB: support.ticket.replied
+  end
+  OB->>COM: Notify support.ticket_reply with reply route
+  COM->>R: email reply-to r-token at in.pantheonsai.com and in-app notice
+  R->>COM: email reply
+  COM->>OB: comms.inbound_reply.received target ticket
+  OB->>SUP: consumer
+  SUP->>COM: GetInboundMessage
+  SUP->>SUP: ReplyToTicket as requester, status open
+  SUP->>PLT: StartClock next round
+```
+
+1. The desk queue (`GetSupportQueue`) lists tickets by team and scope, ordered by `reply_due_at`; A-01 shows the same items through 25's clock projection, and "Open next item" redirects to `ops./support/:ref` with an assign intent (`AssignTicket` runs there, 25 §4.11).
+2. `GetTicket` masks requester PII by default; `RevealTicketRequester` needs `support:reveal_pii` and a purpose (`support_request`), writes `RecordAudit`, and is never available on lab tickets for practitioner identity (there is none on them).
+3. Context links render through owning queries as the staff member, so a support agent without a tenant grant sees "Brief BR-7K2QMA · not in your access scope" rather than its content (C16, A-29).
+4. At MVP E-54 is v1, so the email **is** the thread (E-54 note). The in-app notice links to E-54 once it ships; before then it links to E-53's sent state and the email carries the full reply.
+5. Failure paths: inbound reply from another address → 22 rejects with one automatic reply (22 §10.2); inbound to an expired route → 22 rejects and points to E-53; inbound after the reopen window → a follow-up ticket (§3.1); requester email bounced → `requester_unreachable` banner and staff see the in-app channel only (§4.11).
+
+### 4.5 Escalation to Standing, Pay, T&S and the other deciding modules
+
+Support routes; the target module decides under its own clock. The table is the allowed-target matrix enforced by `EscalateTicket`.
+
+| Situation in the ticket | Target (`target_kind`) | How the hand-off happens | Who decides, under which clock |
+|---|---|---|---|
+| Specific statement lines look wrong | `pay_query` | Staff send the deep link `E-32?lines=…&fromTicket=TK-…`; the practitioner opens the query (only they or `finance_preparer` may, 17 `OpenPayDispute`) | 17, `SLA-DISPUTE` (C5) |
+| General pay question needing finance | `finance_review` | Reassign to team `finance` (`AssignTicket`) | Finance answers in the ticket; clock unchanged |
+| About an open account review, appeal or ending | `standing_pages` and `standing_advocate` | Link the review; assign the Advocate; the Advocate may post information on the practitioner's behalf with their consent (18 `AddAppealInformation`, labelled) | 18, `SLA-APPEAL` (C4). The ticket never holds the decision (D-53) |
+| A practitioner reports misconduct, impersonation, harassment or a confidentiality breach | `ts_signal` | Staff open 25's `RecordSignal` (support_agent may, 25 §5.1) prefilled from the ticket; staff-only link | 25 triage; any restriction later goes through 18 with notice (C4) |
+| Harmful content or distress | `welfare_request` | Staff open 25's `OpenWelfareRequest` (or redirect the practitioner to E-56) | 25, `SLA-WELFARE` (C14) |
+| Lost MFA device | `account_recovery` | Ticket ref passed to 10 `ResetMfaForUser` by `security_admin` after 11 IDV re-verification | 10 (DR `ACCESS/mfa_reset`) |
+| Lab reports a problem with one practitioner's work, a clause or the Standard | `lab_issue` | Delivery lead records it with 16 `RaiseLabIssue` (MVP fallback until L-14, 16 §4.11 step 3); never a message to the practitioner (C20) | 16, routed through Referees |
+| Lab P1 data exposure or suspected breach | `security_incident` | `security_admin` declares an incident (26 incident, 30 incident runbook); lab security contact paged | Security admin; L-20 incident status |
+| Privacy right | `privacy_request` | `OpenPrivacyRequest` from the ticket (§4.10) | Data owner / Legal, statutory clock |
+| Help article wrong or missing | `content_fix` | Content task (`content.review_due` style) to the article owner | 23 |
+| Lab delivery question | `delivery_lead` | Reassign to the account team's delivery lead | Delivery lead in the ticket |
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant S as Support agent
+  participant SUP as SUP
+  participant OB as Outbox
+  participant OTS as OTS RecordSignal
+  participant P as Practitioner
+  S->>SUP: EscalateTicket target ts_signal
+  rect rgb(240,240,240)
+    Note over SUP,OB: transaction 1 in 24
+    SUP->>SUP: escalation handed_off, staff-only, system note internal
+    SUP->>OB: support.ticket.escalated
+  end
+  S->>OTS: RecordSignal sourceKind support_ticket, origin ref TK
+  OTS->>OB: ops.signal.recorded with origin ref
+  OB->>SUP: consumer
+  SUP->>SUP: escalation linked, staff-only link to the signal
+  S->>SUP: ReplyToTicket public, thanks, we have passed this to the right team
+  Note over P: the practitioner never sees the signal or case, only that it was passed on
+```
+
+1. Two commands, two transactions, as `00` §2.6 requires: 24 never calls 25's command. The Ops console form issues 25's command as its own Server Action.
+2. If the target event does not echo the origin (until Q-24-6 lands), staff attach the result with `LinkEscalationResult`.
+3. A Standing-related ticket may stay open as a conversation; it is resolved with `routed` only after the person has the review page link and knows the Advocate.
+4. Failure: the target command fails (for example `PAY` outside the dispute window) → the escalation stays `handed_off`; staff explain the alternative (an appeal on the statement where 17 allows it) and withdraw the escalation.
+
+### 4.6 Lab support (L-25): named team, priorities, out-of-hours P1
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant L as Lab user
+  participant L25 as L-25 page
+  participant SUP as SUP
+  participant PLT as PLT clocks
+  participant OB as Outbox
+  participant COM as COM
+  participant ON as On-call staff and security contact
+  L->>L25: open /support from a project
+  L25->>SUP: GetLabSupport projectId
+  SUP-->>L25: team cards with hours, deputy if away, threads, status, articles
+  L->>L25: New request category security, priority P1, description
+  L25->>SUP: OpenTicket lab_security p1
+  rect rgb(240,240,240)
+    Note over SUP,OB: one transaction
+    SUP->>SUP: ticket visibility lab_security, tenant keys
+    SUP->>PLT: StartClock SLA-SUPPORT-LAB-P1 hours 24x7
+    SUP->>OB: support.ticket.opened priority p1
+  end
+  OB->>COM: p0 alert to on-call and security contact on all channels
+  COM->>ON: page by email and in-app, Better Stack alert
+  SUP-->>L25: sent state with TK ref and reply by time
+```
+
+1. `GetLabSupport` returns the account team (staff by name and role; a practitioner research liaison as "Referee, Cardiology · P-7Q2K" unless named with consent), each card's local hours and "available now" state, the response target for each priority (from parameters), preferred channel, booking link (Cal.com), the deputy when the member is away, the tenant's threads (visibility-filtered), inline service status for the tenant (`platform.GetServiceStatus`* with `affected_lab_org_ids`) and lab help articles (23 `ListDocuments(audience = 'lab')`, §11 Q-24-8).
+2. Priority definitions are shown on the form (P1 = data exposure or production stopped). Staff may change priority with a reason code (`SetTicketPriority`), recorded as an event and visible to the lab.
+3. **Out of hours.** P1 runs 24×7 hours; P2–P4 run business hours, so L-25 shows "next business hour" for those and the on-call path for P1 security (L-25 states). At MVP the on-call is the founder through Better Stack email and Slack alerts; phone paging is the `02` row 17 paid trigger (responder licence) when a lab SLA requires it.
+4. **No practitioner in lab threads (C20, AP12).** If a lab request is about one practitioner ("P-7Q2K keeps misreading clause 4"), the delivery lead converts it with `EscalateTicket(lab_issue)` → 16 `RaiseLabIssue`; the lab sees "Routed to the Referee team"; the practitioner never sees the lab's wording (16 §4.11).
+5. **Shared Slack or Teams channel** is opt-in per lab: a lab admin acknowledges the warning; staff may still not paste item content, practitioner identifiers or recipes there (account-team policy); the channel is only a convenience, and SLA clocks run only on tickets.
+6. Failure: no active delivery lead for the project → L-25 shows the org-wide delivery lead or the account executive, and an A-01 configuration alert is raised (§7 `support.check_account_team_coverage`).
+
+### 4.7 SLA breach and overdue escalation
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant PLT as PLT clock sweep
+  participant OB as Outbox
+  participant SUP as SUP breach consumer
+  participant COM as COM
+  participant OTS as OTS A-01 projection
+  participant R as Requester
+  PLT->>OB: platform.sla_clock.at_risk clock of ticket
+  OB->>SUP: notify assignee in-app
+  PLT->>OB: platform.sla_clock.breached
+  OB->>OTS: queue item breached, needs explanation
+  OB->>SUP: consumer
+  SUP->>SUP: is_overdue true, overdue_escalated_role from route, event overdue
+  SUP->>OB: support.ticket.overdue
+  OB->>COM: notify holders of the escalation role in scope
+  R->>SUP: E-54 or email shows Overdue, escalated to Delivery lead
+```
+
+1. The breach consumer handles only clocks with `owner_module = 'support'` and `subject_type in ('ticket','privacy_request')`.
+2. The requester sees the escalation honestly (E-54 "Overdue, escalated to [role]"); for practitioners at MVP an in-app notice says the same.
+3. Every breached clock needs `platform.ExplainBreach` (reason code and a footnote without personal data) before the quarterly freeze; A-01 lists unexplained ones (25 §4.11). Explanations never change the outcome (`missed`).
+4. Privacy request breach → `privacy_request_events.clock_breached`, an alert to `data_owner` and `legal_approver`, and the A-27 C15 health input.
+
+### 4.8 Practitioner Advocate assignment
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant STD as STD
+  participant OB as Outbox
+  participant SUP as SUP advocate consumer
+  participant IAM as IAM ListEligibleStaff
+  participant COM as COM
+  participant ADV as Practitioner Advocate
+  STD->>OB: standing.account_review.opened practitioner, case origin
+  OB->>SUP: consumer
+  SUP->>SUP: current advocate for practitioner, else field rule, else default rule
+  SUP->>STD: GetConflictExclusions for the case
+  alt advocate excluded on this case
+    SUP->>IAM: ListEligibleStaff role practitioner_advocate
+    SUP->>SUP: assign a non-excluded advocate, reason conflict_detected
+  else not excluded
+    SUP->>SUP: ensure practitioner-scope assignment row exists
+  end
+  SUP->>OB: support.advocate.case_notified
+  OB->>COM: in-app to the advocate, case exists, no content
+  ADV->>STD: reads E-41 data through account_reviews__select__advocate
+```
+
+1. Field and default rows are routing rules; a practitioner-scope row is written when a case opens, when the practitioner first writes on `good_standing`, or by `AssignAdvocate`. Only practitioner-scope rows grant read access (`support.is_advocate_for`), so the Advocate reads exactly the people they help.
+2. **Never the decider.** 18's conflict rule `practitioner_advocate_for_subject` excludes the current advocate from deciding the case; conversely 24 refuses to assign as advocate anyone 18 lists as excluded for having made or approved the original decision (`standing.GetConflictExclusions`*, which 18 computes, §11 Q-24-9). With one founder (K4, D-73) the founder cannot be both; until a second person exists the E-39 card shows the role with "Contact" routing to an external advocate account or, failing that, the pre-live copy gate (25 claimability) for the Advocate promise.
+3. The practitioner is told their advocate's first name and role on E-39/E-41/E-43 (`GetContactOptions`), and receives `support.advocate.assigned` (22) when it changes.
+4. Advocate leaves (`iam.staff_access.revoked`) → job `support.reassign_orphaned_advocates` writes `end` + `assign` rows within one business day and notifies affected practitioners.
+
+### 4.9 Help Scout bridge for `support@` email
+
+`02` row 10 chose **Help Scout Free** fed by `support@`. Third-party summaries of Help Scout's 2026 pricing say the Free plan has **no API access** (and likely no webhooks) and caps at 100 contacts helped per month **[3P, verify on the live pricing page; §11 Q-24-1]**. So at MVP the integration is **email-level**, and Postgres stays the system of record for every ticket, clock and Ledger input; Help Scout is the staff inbox for mail that arrives at `support@` only.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant X as Sender
+  participant HS as Help Scout mailbox support
+  participant RS as Resend inbound in.pantheonsai.com
+  participant COM as COM ReceiveInboundEmail
+  participant SUP as SUP IngestHelpdeskMail
+  participant PLT as PLT clocks
+  participant AG as Agent in Help Scout
+  X->>HS: email to support at pantheonsai.com
+  HS->>RS: copy to helpdesk-bridge at in via mailbox forwarding rule
+  RS->>COM: inbound webhook, raw stored
+  COM->>SUP: comms.inbound_reply.received target helpdesk_bridge
+  SUP->>SUP: thread key from Message-ID, match sender hash, open or append ticket
+  SUP->>PLT: StartClock for new ticket or new round
+  AG->>HS: reply in Help Scout
+  HS->>X: reply email
+  HS->>RS: Auto Bcc copy of the agent reply to helpdesk-bridge
+  RS->>COM: inbound webhook
+  COM->>SUP: comms.inbound_reply.received direction agent
+  SUP->>SUP: staff message source helpdesk_bridge, stops_clock true
+  SUP->>PLT: StopClock staff_replied
+```
+
+1. **Adapter port** `HelpdeskPort { ingest(mail): BridgeMail; matchAgent(fromAddress): staffMemberId | null }` with two adapters: `email_bridge` (MVP) and `api` (Help Scout Mailbox API and webhooks after the paid trigger, Standard at $25/user/month, `02` row 10). The `api` adapter adds `external_conversation_id` and can push in-app tickets into Help Scout so staff work one inbox; that switch is an ADR (proposed ADR-0016).
+2. **Matching.** The thread key is the hash of the root `Message-ID` (from `References`/`In-Reply-To`). An agent copy is recognised by its sender being a staff member's Help Scout address (mapped in `platform.config_parameters` `support.helpdesk_agent_addresses`, hashes only) and stops the clock as a human staff reply.
+3. **Assumptions to verify in the first spike [assumption]:** that Help Scout Free supports a mailbox forwarding copy (or that Zoho can deliver `support@` to both Help Scout and the bridge; `02` §7 row 11 and Zoho Free forwarding limits) and Auto Bcc on agent replies. **Fallback:** staff run `LogHelpdeskConversation` (creates or attaches the ticket and starts the clock from the email's received time, which staff copy from Help Scout) and `RecordHelpdeskReply` (stops the clock); both write events with `actor_kind = staff` so the manual path is visible in the reporting view (`detail.bridge = 'manual'`).
+4. **Quota.** Bridge copies count against Resend inbound (`02` row 9; 22's send budget counts inbound). At MVP volumes this is small; the A-01 quota tile covers it.
+5. **Data minimisation.** Help Scout holds only what people emailed to `support@` and agents' replies; it is a listed subprocessor (S-18, D-43). In-app tickets never leave Postgres while the `email_bridge` adapter is active.
+6. **Help Scout Docs is not used**: help content stays in MDX (23), one source for M-16 and E-52 (`02` row 10, D-53).
+
+### 4.10 Privacy request (E-49, S-14)
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant P as Data subject
+  participant E49 as E-49 or S-14
+  participant SUP as SUP
+  participant PLT as PLT clocks
+  participant IAM as IAM
+  participant OWN as Owning module
+  participant DO as Data owner and Legal
+  P->>E49: Requests, choose correct, restrict, object, access or erase
+  alt access or erase by a signed-in account holder
+    E49-->>P: self-service first, Download my data or Delete account
+  end
+  E49->>SUP: OpenPrivacyRequest type, regime, description
+  SUP->>PLT: StartClock SLA-PRIVACY-RESPONSE calendar days
+  SUP->>SUP: request received, companion ticket route privacy
+  alt identity not verified by session
+    SUP->>P: email code to the address on file
+    P->>SUP: VerifyPrivacyRequester code
+  end
+  DO->>SUP: StartPrivacyRequest
+  alt access
+    DO->>IAM: data export prepared for the subject
+    IAM-->>SUP: iam.data_export.ready
+  else correct, restrict or object
+    DO->>OWN: owning module correction or processing flag
+    DO->>SUP: RecordPrivacyFulfilment refs
+  end
+  SUP->>SUP: DR PRIVACY fulfil or partial or refuse
+  SUP->>PLT: StopClock decided
+```
+
+1. **Self-service first.** For a signed-in practitioner, E-49 already offers export within 48 hours (10) and deletion (E-51, 10). The privacy request is for everything else (correct, restrict, object), for people without an account, for lab users and for authorised agents. An account holder may still file a tracked `access` or `erase` request; staff then fulfil it through 10's commands and the request closes on 10's event.
+2. **Regime and clock.** `regime` comes from 11's residence country (`profile.GetProfile`) or the form. The clock target is `support.privacy_response_days.<regime>` in calendar days (recommendation: GDPR and UK GDPR 30, CCPA/CPRA 45) with extensions `support.privacy_extension_days.<regime>` (60 and 45) **[assumption; Legal sets the values, D-08]**.
+3. **Identity.** Signed-in with `aal2` → `verified_session`. Otherwise an email code to the address on the account (never to a new address), or reuse of the person's existing 11 IDV result; no new identity documents are collected for a privacy request.
+4. **Correct** is fulfilled at the source: the data owner opens the owning module's own correction path (for example 11 profile edit by a verification officer, 19 record data correction) and records the reference; Support never edits another module's data.
+5. **Outcome DR.** Every outcome is a Decision Record (`PRIVACY/fulfil`, `PRIVACY/partial`, `PRIVACY/refuse`, `PRIVACY/extend`) with the response text as the practitioner snapshot, because it decides a person's statutory right and must be re-explainable. Refusal and partial outcomes are two-person (data owner plus `legal_approver`) and state how to complain to the supervisory authority. The `PRIVACY` reason family needs adding to 18's catalogue (§11 Q-24-10).
+6. Failure paths: export fails in 10 (`iam.data_export` `failed`) → the request stays `in_progress`, the data owner is alerted, and the clock keeps running; identity not verified within `support.privacy_identity_days` (10) → refuse with reason `identity_not_verified` (DR), and the person can file again.
+
+### 4.11 Account deletion, bounces and erasure
+
+1. `iam.account_deletion.completed` → `support.on_account_deleted`: for every ticket of the user, `app_retention` redacts `ticket_messages.body`, `tickets.subject`, `requester_email`, rating comments and AI answer texts (deletion receipt per batch, 26), keeps metadata and hashes (Ledger counts stay consistent, `00` §8.3); ends practitioner-scope advocate assignments (`account_closed`); marks a linked `erase` privacy request fulfilled. Exception: rows under a `platform.legal_holds` hold (an open privacy refusal, litigation) are skipped and reported.
+2. `comms.message.bounced` (hard) for a requester → `requester_unreachable = true` on their open tickets, a system internal note, and the E-54/E-47 banner; staff reach the person in-app.
+3. `comms.message.failed` for a `p1_rights` message (22 §3.2) → `OpenSystemTicket(system_rights_message_undelivered)` linking the message and its subject, so a person tries to reach the practitioner within `SLA-SUPPORT-URGENT` (C2/C4/C5 two-channel promise backstop).
+4. `comms.webhook.failed` when 22 auto-disables a lab endpoint → `OpenSystemTicket(system_webhook_disabled)` on the tenant, visible in L-25 threads to `lab_engineer` and `lab_admin`.
+
+### 4.12 Incident-time contact
+
+1. When `platform.incident.updated` reports an open incident, `OpenTicket` tags new tickets whose route maps to an affected component (`pay` ↔ `pay_runs`, `pay_pages`; `briefs_workspace` ↔ `workspace`, `work_log`; lab routes ↔ `client_portal`, `deliveries_api`) with `incident_id`.
+2. E-53 shows the S-12 banner "Many people are asking about the pay delay. Here's the latest", and contact is still allowed (E-53 states).
+3. `BroadcastIncidentUpdate` (staff) posts one public reply to every open ticket tagged with the incident, each as an ordinary staff message (it stops each clock, so it must contain a real update; the desk shows the recipients count first). It is audited as one action.
+
+---
