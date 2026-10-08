@@ -2181,20 +2181,20 @@ Error codes are `QUALITY.<REASON>` (`00_conventions.md` §11). "DR" means the co
 | `quality.submission.accepted` | 1 | assessment `accepted` | assessment_id, submission_id, brief_id, item_id, engagement_id, accepted_via, purpose | 15, 17 (C5), 14 (`35` R-032: handler exists; 13 struck, item usage comes from `quality.item.finalised`, R-094) |
 | `quality.submission.not_accepted` | 1 | assessment `not_accepted` | assessment_id, submission_id, brief_id, decision_record_id | 15 (`MarkBriefNotAccepted`, item re-queued per required authorings; closes the review session), 17 (applies `pay.submitted_time_payable_policy`, default `on_submission`: no money change, R-101), 22 (type `quality.submission_not_accepted`, p2) (`35` R-039) |
 | `quality.review.started` | 1 | review `in_progress` | review_id, assessment_id, referee_practitioner_id, review_kind | 15 (`OpenReviewSession`, `review_kind = review`; qualification grading included; `35` R-038) |
-| `quality.review.approved` | 1 | decisive review approved | review_id, submission_id, band, is_exemplary, purpose | 12 (grading), 19 (record), 15 (closes the review session, R-038), 22 (catalogue, R-034) |
+| `quality.review.approved` | 1 | decisive review approved | review_id, submission_id, band, is_exemplary, purpose | 12 (grading), 19 (record), 15 (closes the review session, R-038), 22 (`quality.review_completed`, not for qualification purpose) |
 | `quality.review.rework_requested` | 1 | rework requested | review_id, submission_id, brief_id, must_fix_count, rework_round | 15 (reopen, paid; closes the review session), 12, 22 (type `quality.rework_requested`, resolved by `work.brief.resubmitted`, R-045) |
-| `quality.review.escalated` | 1 | escalated | review_id, reason, escalated_to | 15 (closes the review session, R-038), 22 (staff type, R-034), analytics |
-| `quality.challenge.submitted` | 1 | challenge submitted | challenge_id, subject_type, subject_id, sla_clock_id | 22 (catalogue, R-034), 15, 19 (handlers exist, R-032), analytics; 18 struck (no handler, R-032) |
-| `quality.challenge.assigned` | 1 | second Referee assigned | challenge_id, assignment_rule, decision_due_at | 22 (E-28 timeline), 15 (`OpenReviewSession`, `review_kind = challenge`, R-038) |
+| `quality.review.escalated` | 1 | escalated | review_id, reason, escalated_to | 15 (closes the review session, R-038), 22 (`staff.review_escalated`), analytics |
+| `quality.challenge.submitted` | 1 | challenge submitted | challenge_id, subject_type, subject_id, sla_clock_id | 22 (`quality.challenge_update`), 15, 19 (handlers exist, R-032), analytics; 18 struck (no handler, R-032) |
+| `quality.challenge.assigned` | 1 | second Referee assigned | challenge_id, assignment_rule, decision_due_at | 22 (`quality.challenge_update`, E-28 timeline), 15 (`OpenReviewSession`, `review_kind = challenge`, R-038) |
 | `quality.challenge.decided` | 1 | challenge decided | challenge_id, subject_type, subject_id, outcome, effect_on_assessment, new_band, decision_record_id, on_time | 15 (also closes the challenge session, R-038), 17, 12, 19, 18, 22 |
-| `quality.referee.qualified` | 1 | qualification `active` | qualification_id, practitioner_id, field_id | 19 (capability cache and E-38 note; no Record entry, the level entry is the fact, `35` R-057), 14, 22 |
-| `quality.referee.status_changed` | 1 | any later status change | qualification_id, from, to, decision_record_id? | 15 (`RecheckEligibility`, R-047), 22 |
-| `quality.referee.calibration_flagged` | 1 | flag row | flag_id, qualification_id, kind | 22 (staff type for QA lead, R-034) |
+| `quality.referee.qualified` | 1 | qualification `active` | qualification_id, practitioner_id, field_id | 19 (capability cache and E-38 note; no Record entry, the level entry is the fact, `35` R-057), 14, 22 (`quality.referee_status`, v1) |
+| `quality.referee.status_changed` | 1 | any later status change | qualification_id, from, to, decision_record_id? | 15 (`RecheckEligibility`, R-047), 22 (`quality.referee_status`, v1) |
+| `quality.referee.calibration_flagged` | 1 | flag row | flag_id, qualification_id, kind | 22 (`staff.referee_calibration_flagged` for the QA lead, v1) |
 | `quality.gold_set.published` | 1 | version published | gold_set_version_id, standard_version_id, item_count | 15 (`RefreshGoldCheckPool`, R-047), analytics |
-| `quality.gold_item.disputed` | 1 | item disputed | gold_item_id, source | 22 (staff type for QA lead, Standards Author, R-034) |
+| `quality.gold_item.disputed` | 1 | item disputed | gold_item_id, source | 22 (`staff.gold_item_disputed` for the QA lead) |
 | `quality.gold_item.retired` | 1 | item retired | gold_item_id, reason, decision_record_id | own recalculation, 15 (`RefreshGoldCheckPool`, R-047) |
 | `quality.calibration_round.issued` | 1 | round issued | round_id, practitioner_id, engagement_id, purpose, gold_item_ids | 15 (`IssueCalibrationBriefs`, `35` R-037) |
-| `quality.calibration_round.completed` | 1 | round completed or outcome revised | round_id, practitioner_id, engagement_id, purpose, outcome, matched_count, scored_count | 14 (onboarding), 17 (pay), 19 (Referee promotion, `35` R-058), own Referee status, 22 |
+| `quality.calibration_round.completed` | 1 | round completed or outcome revised | round_id, practitioner_id, engagement_id, purpose, outcome, matched_count, scored_count | 14 (onboarding), 17 (pay), 19 (Referee promotion, `35` R-058), own Referee status, 22 (`quality.calibration_result`) |
 | `quality.pilot.decided` | 1 | pilot decided | pilot_round_id, project_id, decision, decision_record_id | 13 (phase), 14 (stop → wind-down), 22 |
 | `quality.reference_disagreement.acted` | 1 | L-10 row action | gold_item_id, action, clause_id? | analytics only; 13 struck (no handler, `35` R-032): the `clarify_standard` action is visible to Standards staff on A-13 and L-10 |
 | `quality.agreement.computed` | 1 | run completed | run_id, project_id?, scopes summary, as_of | 21 (datasheet), 23 (handler exists, R-032); (20) reporting view `rv_project_agreement` (R-033); 13 struck (L-04 reads `GetQualityHeadline`, R-032) |
@@ -2205,8 +2205,8 @@ Error codes are `QUALITY.<REASON>` (`00_conventions.md` §11). "DR" means the co
 | `quality.item.finalised` | 1 | item verdict version written | item_verdict_id, item_id, version_no, how_reached, supersedes_id | 21, 13 (usage), 15 (item `finalised`) |
 | `quality.authenticity.signal_recorded` | 1 | signal recorded | signal_id, subject_practitioner_id, signal_type, signal_class | audit/analytics only |
 | `quality.investigation.finding_recorded` | 1 | finding recorded | investigation_id, subject_practitioner_id, outcome, evidence_item_ids, decision_record_id | 25 (case on `restriction_proposed`), 21 (`35` R-041), 22 |
-| `quality.lab_issue.raised` | 1 | lab issue opened | lab_issue_id, project_id, category, owner_kind, origin? `{module, ref}` (`35` R-162) | 22 (owner), 24 (handler exists, R-032; closes an escalated ticket when `origin` echoes it) |
-| `quality.lab_issue.resolved` | 1 | lab issue resolved | lab_issue_id, resolution_type, resolution_standard_version_id? | 13, 22 |
+| `quality.lab_issue.raised` | 1 | lab issue opened | lab_issue_id, project_id, category, owner_kind, origin? `{module, ref}` (`35` R-162) | 22 (`quality.lab_issue_raised` to the owner, v1), 24 (handler exists, R-032; closes an escalated ticket when `origin` echoes it) |
+| `quality.lab_issue.resolved` | 1 | lab issue resolved | lab_issue_id, resolution_type, resolution_standard_version_id? | 13, 22 (`lab.lab_issue_resolved`, v1) |
 | `quality.adjudication.assigned` | 1 | an adjudicator is assigned to a gold item (`AssignGoldAdjudicators`) | gold_item_id, round, adjudicator_practitioner_id, field_id, lab_org_id? | 15 (`OpenReviewSession`, `review_kind = adjudication`; `35` R-038) |
 | `quality.gold_item.adjudicated` | 1 | an adjudicator submits (`AdjudicateGoldItem`) | gold_item_id, round, adjudicator_practitioner_id, consensus_reached | 15 (closes the adjudication session, R-038) |
 

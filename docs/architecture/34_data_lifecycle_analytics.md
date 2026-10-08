@@ -230,6 +230,7 @@ Every Postgres table across the 17 module schemas, grouped by schema. Helper fun
 | `api_key_projects` | 10 IAM | M | T | T | `api_credential` | 10:726 |
 | `account_closures` | 10 IAM | M | O+S | I | `closure_record` | 10:765 |
 | `data_export_requests` | 10 IAM | M | O+S | Ps | `data_export` | 10:791 |
+| `conflict_declarations` | 10 IAM | **A** | O+S | I | `access_history` | 10:744 (adopted in integration round 2) |
 
 ### 3.2 `profile` · 11 Practitioner Profile & Credentials (22 tables)
 
@@ -838,14 +839,14 @@ stateDiagram-v2
 
 ### 4.4 Account deletion: who erases what
 
-`iam.account_deletion.completed` (10) keeps its name and means "IAM has executed the deletion; erasure fan-out begins"; its payload adds `closure_id` (`35` R-123, ADR-0023). 10 keeps a code-declared **eraser registry** beside its exporter registry: 11, 12, 14, 15, 16, 17, 18, 19, 22, 23, 24, 25, 26. Each eraser handler is idempotent, calls `platform.IsUnderLegalHold` for the practitioner scope (R-122), erases or defers its own rows, and calls `platform.RecordDeletionReceipt(kind = 'account_deletion', closure_id, module, status in ('erased','scheduled','held'), scheduled_for)`. Job `iam.confirm_account_erasures` (every 15 min) moves `iam.account_closures.status` from `erasing` to `closed` when every registered eraser has a receipt and emits `iam.account_deletion.erasure_confirmed`; if any is missing after `iam.erasure_confirmation_alert_hours` (24) it alerts `data_owner` and opens a C15 incident. The signed-out receipt page lists per-category receipts and scheduled dates (D-08).
+`iam.account_deletion.completed` (10) keeps its name and means "IAM has executed the deletion; erasure fan-out begins"; its payload adds `closure_id` (`35` R-123, ADR-0023). 10 keeps a code-declared **eraser registry** beside its exporter registry: 11, 12, 13, 14, 15, 16, 17, 18, 19, 22, 23, 24, 25, 26 (13 for `labs.engagement_notice_acknowledgements`, integration round 2). Each eraser handler is idempotent, calls `platform.IsUnderLegalHold` for the practitioner scope (R-122), erases or defers its own rows, and calls `platform.RecordDeletionReceipt(kind = 'account_deletion', closure_id, module, status in ('erased','scheduled','held'), scheduled_for)`. Job `iam.confirm_account_erasures` (every 15 min) moves `iam.account_closures.status` from `erasing` to `closed` when every registered eraser has a receipt and emits `iam.account_deletion.erasure_confirmed`; if any is missing after `iam.erasure_confirmation_alert_hours` (24) it alerts `data_owner` and opens a C15 incident. The signed-out receipt page lists per-category receipts and scheduled dates (D-08).
 
 ```mermaid
 sequenceDiagram
   autonumber
   participant IAM as "10 IAM"
   participant OB as Outbox
-  participant MODS as "Registered erasers 11 12 14 15 16 17 18 19 22 23 24 25 26"
+  participant MODS as "Registered erasers 11 12 13 14 15 16 17 18 19 22 23 24 25 26"
   participant PLT as "26 Platform"
   participant R2 as "R2 deletion replay log"
   participant PH as PostHog
@@ -880,7 +881,7 @@ sequenceDiagram
 | 25 Ops | `ops.on_account_deleted` (`35` R-124) | Welfare requests and counselling referrals per the `welfare` policy, protected consents, exposure entries | Case records under `ts_case` |
 | 26 Platform | `EraseAnalyticsSubject` | PostHog person, search documents, consent rows after the evidence period | Audit rows (pseudonymous), receipts |
 
-10's published consumer list for this event is generated from the eraser registry (`35` R-123, R-124), so it now names all thirteen erasers. Completion is aggregated (resolving 32's CF-08): `iam.confirm_account_erasures` closes the closure only when every registered eraser's receipt exists (`erased`, `scheduled` or `held`); a dead letter in any eraser (including 22, 23 and 24) shows as a missing receipt; DQ-P3 alerts after 24 h.
+10's published consumer list for this event is generated from the eraser registry (`35` R-123, R-124), so it now names all fourteen erasers (13 added in integration round 2). Completion is aggregated (resolving 32's CF-08): `iam.confirm_account_erasures` closes the closure only when every registered eraser's receipt exists (`erased`, `scheduled` or `held`); a dead letter in any eraser (including 22, 23 and 24) shows as a missing receipt; DQ-P3 alerts after 24 h.
 
 ### 4.5 Tenant content deletion (C16, L-20)
 
@@ -1337,6 +1338,7 @@ pantheons-export-<prc_typed_id>-<yyyy-mm-dd>.zip
   account/   (10)  user.json, contact_points.json, sessions.json, security_events.json
   profile/   (11)  profile.json, credentials.json, verifications.json, files/cv-<id>.pdf
   vetting/   (12)  applications.json, qualification_results.json, decisions.json
+  labs/      (13)  engagement_notice_acknowledgements.json
   staffing/  (14)  offers.json, placements.json, ending_notices.json, signed/<doc>.pdf
   work/      (15)  briefs.json, submissions.json (own answers and clause citations only), work_log.json, work_log.csv
   quality/   (16)  reviews_received.json, challenges.json, calibration_results.json

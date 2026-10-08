@@ -73,7 +73,7 @@ The envelope, delivery rules and naming are defined in `00` §9 and §6 and impl
 5. **Payload validation on both ends.** The producer validates against its zod schema before `append_outbox`; the consumer parses with the same exported schema. A parse failure at the consumer is a **poison** error, not a retryable one (§10.4).
 6. **Events are facts, never commands.** A consumer decides what to do with a fact in its own command; a producer never names the effect it expects (that is why `standing.remedy.retry_requested` carries a remedy ID and the target module decides how to retry).
 7. **Self-subscription** (`own`) is the standard way to start work that must happen after commit: 10 `iam.data_export.requested` → `DataExportWorkflow`, 17 `pay.cycle.closed` → `PayRunWorkflow`, 20 `ledger.quarter.frozen` → render Workflow, 19 `record.snapshot.requested` → PDF render.
-8. **22 is catalogue-driven** (`35` R-034). Each notification type in `comms/catalogue.ts` carries `trigger_events`, `resolve_on_events`, `recipient_rule` (`subject_practitioner`, `tenant_role:<lab_role>`, `staff_role:<staff_role>[@scope]`, `contact_point:verified`), `facts_query` and an optional `condition_query`; one generic subscriber `comms.notify_from_catalogue` subscribes to the union of `trigger_events` and `resolve_on_events` of all active types. Staff alerts are ordinary types with `audience = staff` and key prefix `staff.` (this replaces the `comms.staff_alert` subscriber proposed in the first draft of this document). Deploy check `comms.catalogue_complete` fails when an event that a producer documents as notifying a person has no type with it in `trigger_events` or `resolve_on_events`. Infrastructure alerts (dead letters, quotas) stay on Better Stack and Sentry from 26 and are mirrored on A-01.
+8. **22 is catalogue-driven** (`35` R-034). Each notification type in `comms/catalogue.ts` carries `trigger_events`, `resolve_on_events`, `recipient_rule` (`subject_practitioner`, `tenant_role:<lab_role>`, `staff_role:<staff_role>[@scope]`, `contact_point:verified`), `facts_query` and an optional `condition_query`; one generic subscriber `comms.notify_from_catalogue` subscribes to the union of `trigger_events` and `resolve_on_events` of all active types. Integration round 2 added the recipient rules `requester`, `event_user:<payload_field>`, `recipient_query:<query_key>` and `topic:<topic_key>` (`22` §2.2). Staff alerts are ordinary types with `audience = staff` and key prefix `staff.` (this replaces the `comms.staff_alert` subscriber proposed in the first draft of this document). Deploy check `comms.catalogue_complete` fails when an event that a producer documents as notifying a person has no type with it in `trigger_events` or `resolve_on_events`. Infrastructure alerts (dead letters, quotas) stay on Better Stack and Sentry from 26 and are mirrored on A-01.
 9. **20 never subscribes** (`35` R-033): producers write "(20) reporting view `rv_…`" in their column and keep the view contract in their §2.3 or §8. A-01 tiles, A-27 evidence and ops overviews read through queries, and search indexing is the synchronous kernel command `platform.IndexDocument`, so 25 and 26 are not consumers for those purposes (`35` R-035).
 
 ### 2.3 Counts
@@ -105,59 +105,59 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 
 ## 3. System-wide event catalogue
 
-**This section is the canonical event registry** (`35` R-031, ADR-0022). One row per event type, grouped by producing module, alphabetical within a module. Columns are explained in §2.1; consumer columns were regenerated on 8 Oct 2026 under `35` R-032 to R-069. Registry additions from integration round 1: `vetting.qualification.invited`, `standing.account_review.information_requested`, `pay.tax_document.ready` (v1) and 22's `comms.message.failed`, `comms.inbound_reply.received`, `comms.webhook_endpoint.disabled`, `comms.send_budget.threshold_reached` (R-066); 25's `ops.signal.dismissed`, `ops.case.fraud_finding_reversed`, `ops.protective_lock.reviewed`, `ops.protective_lock.released`, `ops.protected.settings_changed`, `ops.welfare_request.referred`, `ops.enforcement_test.failed` (R-067); `quality.adjudication.assigned`, `quality.gold_item.adjudicated` (R-038), `quality.quality_alert.recovered` (R-044), `labs.engagement.requirements_changed` (R-053), `platform.signing_key.rotated` and `.compromised` (R-079), `content.contribution.accepted` (v1, R-111), `iam.account_deletion.erasure_confirmed` (R-123).
+**This section is the canonical event registry** (`35` R-031, ADR-0022). One row per event type, grouped by producing module, alphabetical within a module. Columns are explained in §2.1; consumer columns were regenerated on 8 Oct 2026 under `35` R-032 to R-069. Registry additions from integration round 1: `vetting.qualification.invited`, `standing.account_review.information_requested`, `pay.tax_document.ready` (v1) and 22's `comms.message.failed`, `comms.inbound_reply.received`, `comms.webhook_endpoint.disabled`, `comms.send_budget.threshold_reached` (R-066); 25's `ops.signal.dismissed`, `ops.case.fraud_finding_reversed`, `ops.protective_lock.reviewed`, `ops.protective_lock.released`, `ops.protected.settings_changed`, `ops.welfare_request.referred`, `ops.enforcement_test.failed` (R-067); `quality.adjudication.assigned`, `quality.gold_item.adjudicated` (R-038), `quality.quality_alert.recovered` (R-044), `labs.engagement.requirements_changed` (R-053), `platform.signing_key.rotated` and `.compromised` (R-079), `content.contribution.accepted` (v1, R-111), `iam.account_deletion.erasure_confirmed` (R-123). **Integration round 2** restored 22 as a consumer of every event that a notification type added in `22` §2.2 ("Catalogue additions, integration round 2") lists in `trigger_events` or `resolve_on_events` (the person-facing notices R-032 had struck), added 14 to the background-check events (onboarding step `client_checks`, E-10) and 13 to `iam.account_deletion.completed` (notice acknowledgements), removed 20 from `platform.signing_key.compromised` (20 re-signs through its own job started by RB-14, not a subscription, so R-033 holds without exception) and removed 22 from `staffing.panel.expected_wait_published` (S-26.8 fires on `staffing.panel_membership.expected_wait_slipped`, R-054).
 
 | Event | Prod. | Payload (key fields) | Ordering key (aggregate · id) | Consumers | In 03 |
 |---|---|---|---|---|---|
-| `iam.access_request.submitted` | 10 | `request_id`, `role_code`, `stage` | `access_request` · request_id | a/a only | yes |
-| `iam.access_review.opened` | 10 | `review_id`, `period_label`, `due_at` | `access_review` · review_id | a/a only | yes |
+| `iam.access_request.submitted` | 10 | `request_id`, `role_code`, `stage` | `access_request` · request_id | 22 | yes |
+| `iam.access_review.opened` | 10 | `review_id`, `period_label`, `due_at` | `access_review` · review_id | 22 | yes |
 | `iam.account_deletion.cancelled` | 10 | `closure_id`, `user_id` | `account_deletion` · closure_id | 14, 17, 22 | yes |
-| `iam.account_deletion.completed` | 10 | `closure_id`, `user_id`, `practitioner_id` | `account_deletion` · closure_id | 11, 12, 14, 15, 16, 17, 18, 19, 22, 23, 24, 25, 26 | yes |
+| `iam.account_deletion.completed` | 10 | `closure_id`, `user_id`, `practitioner_id` | `account_deletion` · closure_id | 11, 12, 13, 14, 15, 16, 17, 18, 19, 22, 23, 24, 25, 26 | yes |
 | `iam.account_deletion.erasure_confirmed` | 10 | `closure_id`, `receipt_count`, `held_count`, `scheduled_count` | `account_deletion` · closure_id | a/a only | yes |
 | `iam.account_deletion.scheduled` | 10 | `closure_id`, `user_id`, `practitioner_id`, `blocked`, `cooling_off_ends_at` | `account_deletion` · closure_id | 14, 17, 22 | yes |
-| `iam.api_key.created` | 10 | `lab_org_id`, `api_key_id`, `scopes`, `expires_at`, `rotated_from_id` | `api_key` · api_key_id | a/a only | yes |
-| `iam.api_key.revoked` | 10 | `lab_org_id`, `api_key_id`, `reason` | `api_key` · api_key_id | a/a only | yes |
+| `iam.api_key.created` | 10 | `lab_org_id`, `api_key_id`, `scopes`, `expires_at`, `rotated_from_id` | `api_key` · api_key_id | 22 | yes |
+| `iam.api_key.revoked` | 10 | `lab_org_id`, `api_key_id`, `reason` | `api_key` · api_key_id | 22 | yes |
 | `iam.auth_email.sent` | 10 | `user_id` (null for new addresses), `template_version_id`, `provider_message_id`, `attempt_id` | `auth_email` · attempt_id | 22 | yes |
-| `iam.break_glass.invoked` | 10 | `grant_id`, `staff_member_id`, `client_lab_org_ids`, `incident_ref`, `clock_id` | `break_glass` · grant_id | 25 | yes |
+| `iam.break_glass.invoked` | 10 | `grant_id`, `staff_member_id`, `client_lab_org_ids`, `incident_ref`, `clock_id` | `break_glass` · grant_id | 22, 25 | yes |
 | `iam.contact_point.verified` | 10 | `user_id`, `contact_point_id`, `kind`, `channel`, `consent_security_messages`, `consent_alerts` | `contact_point` · contact_point_id | 12 | yes |
 | `iam.data_export.ready` | 10 | `request_id`, `user_id`, `link_expires_at` | `data_export` · request_id | 22, 24 | yes |
 | `iam.data_export.requested` | 10 | `request_id`, `user_id`, `due_at` | `data_export` · request_id | own | yes |
 | `iam.lab_member.invited` | 10 | `lab_org_id`, `membership_id`, `invitation_id`, `role_code`, `kind`, `resend` | `lab_member` · membership_id | 22 | yes |
-| `iam.lab_member.joined` | 10 | `lab_org_id`, `membership_id`, `user_id`, `role_code` | `lab_member` · membership_id | a/a only | yes |
+| `iam.lab_member.joined` | 10 | `lab_org_id`, `membership_id`, `user_id`, `role_code` | `lab_member` · membership_id | 22 | yes |
 | `iam.lab_member.role_changed` | 10 | `lab_org_id`, `membership_id`, `from_role_code`, `to_role_code`, `project_scope` | `lab_member` · membership_id | 22 | yes |
 | `iam.lab_member.suspended` | 10 | `lab_org_id`, `membership_id`, `removed` | `lab_member` · membership_id | 22, 24 | yes |
-| `iam.mfa_factor.enrolled` | 10 | `user_id`, `factor_type` | `mfa_factor` · user_id | 14 | yes |
-| `iam.mfa_factor.removed` | 10 | `user_id`, `reason` (`user`, `recovery_code`, `staff_reset`) | `mfa_factor` · user_id | 25 | yes |
+| `iam.mfa_factor.enrolled` | 10 | `user_id`, `factor_type` | `mfa_factor` · user_id | 14, 22 | yes |
+| `iam.mfa_factor.removed` | 10 | `user_id`, `reason` (`user`, `recovery_code`, `staff_reset`) | `mfa_factor` · user_id | 22, 25 | yes |
 | `iam.sign_in.new_device` | 10 | `user_id`, `session_context_id`, `device_label`, `city_region` | `sign_in` · session_context_id | 22 | yes |
-| `iam.sso_connection.changed` | 10 | `lab_org_id`, `sso_connection_id`, `status`, `is_enforced` | `sso_connection` · sso_connection_id | 26 | yes |
-| `iam.staff_access.expired` | 10 | `grant_id`, `staff_member_id` | `staff_access` · grant_id | 18, 24, 25 | yes |
-| `iam.staff_access.granted` | 10 | `grant_id`, `staff_member_id`, `role_code`, `client_scope`, `client_lab_org_ids`, `field_scope`, `field_ids`, `expires_at`, `is_break_glass` | `staff_access` · grant_id | 25 | yes |
-| `iam.staff_access.revoked` | 10 | `grant_id`, `staff_member_id`, `kind` | `staff_access` · grant_id | 18, 24, 25 | yes |
-| `iam.unrecognised_sign_in.reported` | 10 | `user_id`, `session_context_id` | `unrecognised_sign_in` · session_context_id | 25 | yes |
+| `iam.sso_connection.changed` | 10 | `lab_org_id`, `sso_connection_id`, `status`, `is_enforced` | `sso_connection` · sso_connection_id | 22, 26 | yes |
+| `iam.staff_access.expired` | 10 | `grant_id`, `staff_member_id` | `staff_access` · grant_id | 18, 22, 24, 25 | yes |
+| `iam.staff_access.granted` | 10 | `grant_id`, `staff_member_id`, `role_code`, `client_scope`, `client_lab_org_ids`, `field_scope`, `field_ids`, `expires_at`, `is_break_glass` | `staff_access` · grant_id | 22, 25 | yes |
+| `iam.staff_access.revoked` | 10 | `grant_id`, `staff_member_id`, `kind` | `staff_access` · grant_id | 18, 22, 24, 25 | yes |
+| `iam.unrecognised_sign_in.reported` | 10 | `user_id`, `session_context_id` | `unrecognised_sign_in` · session_context_id | 22, 25 | yes |
 | `iam.user.created` | 10 | `user_id`, `signup_host`, `locale` | `user` · user_id | 11, 14 | yes |
 | `profile.availability.changed` | 11 | `practitioner_id`, `hours_band`, `min_rate_changed` bool | `availability` · practitioner_id | 14, (20) | yes |
-| `profile.background_check.completed` | 11 | `background_check_id`, `engagement_id`, `status` | `background_check` · background_check_id | 12, 17 | yes |
-| `profile.background_check.declined` | 11 | `background_check_id`, `engagement_id`, `status` | `background_check` · background_check_id | 12 | yes |
-| `profile.background_check.expired` | 11 | `background_check_id`, `engagement_id`, `status` | `background_check` · background_check_id | 12 | yes |
-| `profile.background_check.required` | 11 | `background_check_id`, `engagement_id`, `status` | `background_check` · background_check_id | 12 | yes |
-| `profile.background_check.started` | 11 | `background_check_id`, `engagement_id`, `status` | `background_check` · background_check_id | 12 | yes |
+| `profile.background_check.completed` | 11 | `background_check_id`, `engagement_id`, `status` | `background_check` · background_check_id | 12, 14, 17, 22 | yes |
+| `profile.background_check.declined` | 11 | `background_check_id`, `engagement_id`, `status` | `background_check` · background_check_id | 12, 14, 22 | yes |
+| `profile.background_check.expired` | 11 | `background_check_id`, `engagement_id`, `status` | `background_check` · background_check_id | 12, 14, 22 | yes |
+| `profile.background_check.required` | 11 | `background_check_id`, `engagement_id`, `status` | `background_check` · background_check_id | 12, 14, 22 | yes |
+| `profile.background_check.started` | 11 | `background_check_id`, `engagement_id`, `status` | `background_check` · background_check_id | 12, 14, 22 | yes |
 | `profile.credential.added` | 11 | `credential_id`, `credential_type_id`, `field_id`, `jurisdiction_code` | `credential` · credential_id | 12 | yes |
 | `profile.credential.discipline_flag_found` | 11 | `credential_id`, `registry_id` | `credential` · credential_id | 25 | yes |
 | `profile.credential.duplicate_detected` | 11 | `credential_id`, `other_credential_id` | `credential` · credential_id | 25 | yes |
-| `profile.credential.expired` | 11 | `credential_id`, `basis`, `decision_record_id` | `credential` · credential_id | 12, 14, 15, 19 | yes |
+| `profile.credential.expired` | 11 | `credential_id`, `basis`, `decision_record_id` | `credential` · credential_id | 12, 14, 15, 19, 22 | yes |
 | `profile.credential.forgery_suspected` | 11 | `credential_id`, `decision_record_id` | `credential` · credential_id | 25 | yes |
-| `profile.credential.needs_attention` | 11 | `credential_id`, `attention_code` | `credential` · credential_id | 12, 14 | yes |
-| `profile.credential.unverifiable` | 11 | `credential_id`, `decision_record_id` | `credential` · credential_id | 12 | yes |
+| `profile.credential.needs_attention` | 11 | `credential_id`, `attention_code` | `credential` · credential_id | 12, 14, 22 | yes |
+| `profile.credential.unverifiable` | 11 | `credential_id`, `decision_record_id` | `credential` · credential_id | 12, 22 | yes |
 | `profile.credential.updated` | 11 | `credential_id`, `status` | `credential` · credential_id | 12 | yes |
-| `profile.credential.verified` | 11 | `credential_id`, `credential_type_id`, `field_id`, `method`, `evidence_grade`, `verified_at`, `expires_on` | `credential` · credential_id | 12, 14, 19, (20) | yes |
-| `profile.credential.withdrawn` | 11 | `credential_id` | `credential` · credential_id | 12 | yes |
-| `profile.cv.parse_failed` | 11 | `cv_document_id`, `failure_code` | `cv` · cv_document_id | a/a only | yes |
+| `profile.credential.verified` | 11 | `credential_id`, `credential_type_id`, `field_id`, `method`, `evidence_grade`, `verified_at`, `expires_on` | `credential` · credential_id | 12, 14, 19, (20), 22 | yes |
+| `profile.credential.withdrawn` | 11 | `credential_id` | `credential` · credential_id | 12, 22 | yes |
+| `profile.cv.parse_failed` | 11 | `cv_document_id`, `failure_code` | `cv` · cv_document_id | 22 | yes |
 | `profile.cv.parsed` | 11 | `cv_document_id`, `fields_found_count`, `parser_version` | `cv` · cv_document_id | 12 | yes |
 | `profile.cv.uploaded` | 11 | `cv_document_id` | `cv` · cv_document_id | a/a only | yes |
 | `profile.handle.claimed` | 11 | `practitioner_id`, `handle` | `handle` · practitioner_id | 19 | yes |
 | `profile.identity_verification.failed` | 11 | `identity_verification_id`, `attempt_no`, `failure_code` | `identity_verification` · identity_verification_id | 12, 25 | yes |
-| `profile.identity_verification.manual_review_requested` | 11 | `identity_verification_id`, `reason`, `due_at` | `identity_verification` · identity_verification_id | 12 | yes |
-| `profile.identity_verification.passed` | 11 | `identity_verification_id`, `method`, `document_country` | `identity_verification` · identity_verification_id | 12, 14 | yes |
+| `profile.identity_verification.manual_review_requested` | 11 | `identity_verification_id`, `reason`, `due_at` | `identity_verification` · identity_verification_id | 12, 22 | yes |
+| `profile.identity_verification.passed` | 11 | `identity_verification_id`, `method`, `document_country` | `identity_verification` · identity_verification_id | 12, 14, 22 | yes |
 | `profile.identity_verification.referred` | 11 | `identity_verification_id`, `decision_record_id` | `identity_verification` · identity_verification_id | 25 | yes |
 | `profile.identity_verification.started` | 11 | `identity_verification_id`, `attempt_no` | `identity_verification` · identity_verification_id | a/a only | yes |
 | `profile.looking_for_work.paused` | 11 | `practitioner_id`, `until` | `looking_for_work` · practitioner_id | 14 | yes |
@@ -168,54 +168,54 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `profile.registry_coverage.changed` | 11 | `credential_type_id`, `jurisdiction_code` | `registry_coverage` · credential_type_id + jurisdiction_code | a/a only | yes |
 | `profile.taxonomy_version.published` | 11 | `version_no`, `added`, `retired` counts | `taxonomy_version` · version_no | (20) | yes |
 | `profile.work_authorisation.declared` | 11 | `work_authorisation_id`, `residence_country`, `tax_residence_country`, `eligibility_status` | `work_authorisation` · work_authorisation_id | 12, 14, 17 | yes |
-| `vetting.application.checklist_reopened` | 12 | `application_id`, `step_kind`, `checklist_version` | `application` · application_id | a/a only | yes |
-| `vetting.application.completed` | 12 | `application_id`, `panel_id`, `field_id`, `decision_due_on`, `blocked_reason?` | `application` · application_id | a/a only | yes |
+| `vetting.application.checklist_reopened` | 12 | `application_id`, `step_kind`, `checklist_version` | `application` · application_id | 22 | yes |
+| `vetting.application.completed` | 12 | `application_id`, `panel_id`, `field_id`, `decision_due_on`, `blocked_reason?` | `application` · application_id | 22 | yes |
 | `vetting.application.decided` | 12 | `application_id`, `vetting_decision_id`, `outcome`, `reason_code`, `band_code?`, `qualification_result_id?`, `panel_id`, `engagement_id?`, `field_id`, … | `application` · application_id | 14, 18, (20), 22 | yes |
-| `vetting.application.information_provided` | 12 | `application_id` | `application` · application_id | a/a only | yes |
+| `vetting.application.information_provided` | 12 | `application_id` | `application` · application_id | 22 | yes |
 | `vetting.application.information_requested` | 12 | `application_id`, `vetting_decision_id`, `item_kind`, `respond_by` | `application` · application_id | 22 | yes |
 | `vetting.application.started` | 12 | `application_id`, `ref`, `target_type`, `engagement_id?`, `panel_id`, `field_id`, `source`, `decision_window_business_days` | `application` · application_id | (20), 22 | yes |
-| `vetting.application.withdrawn` | 12 | `application_id`, `by` (`practitioner`, `system`) | `application` · application_id | 15 | yes |
+| `vetting.application.withdrawn` | 12 | `application_id`, `by` (`practitioner`, `system`) | `application` · application_id | 15, 22 | yes |
 | `vetting.jurisdiction.eligibility_changed` | 12 | `country_code`, `region_code?`, `eligibility`, `previous_eligibility`, `waitlist_allowed`, `version_no` | `jurisdiction` · country_code (+ region_code) | 14 | yes |
 | `vetting.qualification.invited` | 12 | `application_id`, `qualification_id`, `estimate_min_seconds`, `estimate_max_seconds` | `qualification` · qualification_id | 22 | yes |
 | `vetting.qualification.published` | 12 | `qualification_id`, `version_id`, `field_id`, `format` | `qualification` · qualification_id | a/a only | yes |
 | `vetting.qualification.retired` | 12 | `qualification_id` | `qualification` · qualification_id | 15 | yes |
-| `vetting.qualification_attempt.expired` | 12 | `attempt_id`, `counts_toward_limit` | `qualification_attempt` · attempt_id | 15 | yes |
+| `vetting.qualification_attempt.expired` | 12 | `attempt_id`, `counts_toward_limit` | `qualification_attempt` · attempt_id | 15, 22 | yes |
 | `vetting.qualification_attempt.started` | 12 | `attempt_id`, `qualification_version_id`, `application_id?`, `brief_count` | `qualification_attempt` · attempt_id | 15 | yes |
-| `vetting.qualification_attempt.submitted` | 12 | `attempt_id`, `result_due_on` | `qualification_attempt` · attempt_id | a/a only | yes |
-| `vetting.qualification_attempt.withdrawn` | 12 | `attempt_id`, `counts_toward_limit` | `qualification_attempt` · attempt_id | 15 | yes |
-| `vetting.qualification_result.issued` | 12 | `result_id`, `attempt_id`, `practitioner_id`, `qualification_id`, `field_id`, `outcome`, `band_code`, `cause`, `supersedes_result_id?`, … | `qualification_result` · result_id | 14, 19 | yes |
-| `vetting.screening_conversation.booked` | 12 | `conversation_id`, `attempt_id`, `scheduled_at?`, `recording_delete_on?` | `screening_conversation` · conversation_id | a/a only | yes |
-| `vetting.screening_conversation.completed` | 12 | `conversation_id`, `attempt_id`, `scheduled_at?`, `recording_delete_on?` | `screening_conversation` · conversation_id | a/a only | yes |
+| `vetting.qualification_attempt.submitted` | 12 | `attempt_id`, `result_due_on` | `qualification_attempt` · attempt_id | 22 | yes |
+| `vetting.qualification_attempt.withdrawn` | 12 | `attempt_id`, `counts_toward_limit` | `qualification_attempt` · attempt_id | 15, 22 | yes |
+| `vetting.qualification_result.issued` | 12 | `result_id`, `attempt_id`, `practitioner_id`, `qualification_id`, `field_id`, `outcome`, `band_code`, `cause`, `supersedes_result_id?`, … | `qualification_result` · result_id | 14, 19, 22 | yes |
+| `vetting.screening_conversation.booked` | 12 | `conversation_id`, `attempt_id`, `scheduled_at?`, `recording_delete_on?` | `screening_conversation` · conversation_id | 22 | yes |
+| `vetting.screening_conversation.completed` | 12 | `conversation_id`, `attempt_id`, `scheduled_at?`, `recording_delete_on?` | `screening_conversation` · conversation_id | 22 | yes |
 | `labs.billing_account.changed` | 13 | `billing_account_id`, `lock_version` | `billing_account` · billing_account_id | a/a only | yes |
 | `labs.engagement.closed` | 13 | `engagement_id`, `close_reason` | `engagement` · engagement_id | 12, 14, 15, 23 | yes |
 | `labs.engagement.opened` | 13 | `engagement_id`, `project_id`, `listing_slug`, `field_ids[]` | `engagement` · engagement_id | 14, 19, 23 | yes |
 | `labs.engagement.rate_raised` | 13 | `engagement_id`, `previous_rate`, `new_rate` (money), `rate_unit`, `effective_at`, `apply_to_active_placements` | `engagement` · engagement_id | 14, (20) | yes |
 | `labs.engagement.requirements_changed` | 13 | `engagement_id`, `requirement_version_no` | `engagement` · engagement_id | 12 | yes |
 | `labs.engagement_listing.revised` | 13 | `engagement_id`, `listing_id` | `engagement_listing` · engagement_id | a/a only | yes |
-| `labs.engagement_notice.acknowledged` | 13 | `engagement_notice_id`, `subject_practitioner_id` (envelope) | `engagement_notice` · engagement_notice_id | (20) | yes |
+| `labs.engagement_notice.acknowledged` | 13 | `engagement_notice_id`, `subject_practitioner_id` (envelope) | `engagement_notice` · engagement_notice_id | (20), 22 | yes |
 | `labs.engagement_notice.issued` | 13 | `engagement_notice_id`, `engagement_id`, `notice_type`, `effective_at`, `requires_acknowledgement` | `engagement_notice` · engagement_notice_id | 14, (20), 22 | yes |
 | `labs.engagement_notice.withdrawn` | 13 | `engagement_notice_id`, `engagement_id` | `engagement_notice` · engagement_notice_id | 22 | yes |
 | `labs.invoice.issued` | 13 | `invoice_id`, `kind`, `total` (money), `due_on` | `invoice` · invoice_id | (20), 22 | yes |
 | `labs.invoice.overdue` | 13 | `invoice_id`, `due_on` | `invoice` · invoice_id | 22 | yes |
-| `labs.invoice.paid` | 13 | `invoice_id`, `paid_at` | `invoice` · invoice_id | (20) | yes |
+| `labs.invoice.paid` | 13 | `invoice_id`, `paid_at` | `invoice` · invoice_id | (20), 22 | yes |
 | `labs.lab_org.created` | 13 | `lab_org_id`, `sector_label`, `source_lead_id` | `lab_org` · lab_org_id | 10, 24 | yes |
-| `labs.lead.submitted` | 13 | `lead_id`, `organisation_type`, `needs[]`, `sla_clock_id` | `lead` · lead_id | a/a only | yes |
+| `labs.lead.submitted` | 13 | `lead_id`, `organisation_type`, `needs[]`, `sla_clock_id` | `lead` · lead_id | 22 | yes |
 | `labs.project.created` | 13 | `project_id`, `lab_org_id`, `origin` | `project` · project_id | (20), 26 | yes |
-| `labs.project.pause_deadline_reached` | 13 | `project_id`, `paused_at`, `pause_decide_by_at` | `project` · project_id | 14 | yes |
-| `labs.project.paused` | 13 | `project_id`, `pause_reason`, `pause_decide_by_at` | `project` · project_id | 14, 15 | yes |
-| `labs.project.phase_changed` | 13 | `project_id`, `from_phase`, `to_phase`, `cause`, `phase_change_id` | `project` · project_id | 14, 16, (20), 21, 26 | yes |
-| `labs.project.resumed` | 13 | `project_id`, `paused_seconds` | `project` · project_id | 14, 15 | yes |
-| `labs.project_scope.returned` | 13 | `scope_id`, `project_id` | `project_scope` · scope_id | a/a only | yes |
-| `labs.project_scope.submitted` | 13 | `scope_id`, `project_id`, `sla_clock_id` | `project_scope` · scope_id | a/a only | yes |
-| `labs.sow.changes_requested` | 13 | `sow_version_id` | `sow` · sow_id | a/a only | yes |
-| `labs.sow.sent` | 13 | `sow_id`, `sow_version_id`, `version_no`, `content_sha256` | `sow` · sow_id | a/a only | yes |
+| `labs.project.pause_deadline_reached` | 13 | `project_id`, `paused_at`, `pause_decide_by_at` | `project` · project_id | 14, 22 | yes |
+| `labs.project.paused` | 13 | `project_id`, `pause_reason`, `pause_decide_by_at` | `project` · project_id | 14, 15, 22 | yes |
+| `labs.project.phase_changed` | 13 | `project_id`, `from_phase`, `to_phase`, `cause`, `phase_change_id` | `project` · project_id | 14, 16, (20), 21, 22, 26 | yes |
+| `labs.project.resumed` | 13 | `project_id`, `paused_seconds` | `project` · project_id | 14, 15, 22 | yes |
+| `labs.project_scope.returned` | 13 | `scope_id`, `project_id` | `project_scope` · scope_id | 22 | yes |
+| `labs.project_scope.submitted` | 13 | `scope_id`, `project_id`, `sla_clock_id` | `project_scope` · scope_id | 22 | yes |
+| `labs.sow.changes_requested` | 13 | `sow_version_id` | `sow` · sow_id | 22 | yes |
+| `labs.sow.sent` | 13 | `sow_id`, `sow_version_id`, `version_no`, `content_sha256` | `sow` · sow_id | 22 | yes |
 | `labs.sow.signed` | 13 | `sow_id`, `sow_version_id`, `project_id`, `kind` | `sow` · sow_id | 14, (20), 21 | yes |
 | `labs.standard_release.effective` | 13 | `standard_release_id`, `standard_version_id`, `superseded_version_id`, `grace_ends_at`, `engagement_ids[]` | `standard_release` · standard_release_id | 15, 16, 22 | yes |
 | `labs.standard_release.published` | 13 | `standard_release_id`, `standard_version_id`, `previous_version_id`, `change_type`, `effective_at`, `grace_ends_at`, `engagement_ids[]`, … | `standard_release` · standard_release_id | (20), 22 | yes |
 | `labs.standard_release.withdrawn` | 13 | `standard_release_id`, `standard_version_id` | `standard_release` · standard_release_id | 15, (20), 22 | yes |
-| `labs.standard_version.approved` | 13 | `standard_version_id`, `content_sha256` | `standard_version` · standard_version_id | a/a only | yes |
-| `labs.standard_version.submitted` | 13 | `standard_version_id`, `standard_id`, `proposed_change_type` | `standard_version` · standard_version_id | a/a only | yes |
-| `labs.training_module.published` | 13 | `training_module_id`, `standard_version_id`, `kind`, `is_required` | `training_module` · training_module_id | a/a only | yes |
+| `labs.standard_version.approved` | 13 | `standard_version_id`, `content_sha256` | `standard_version` · standard_version_id | 22 | yes |
+| `labs.standard_version.submitted` | 13 | `standard_version_id`, `standard_id`, `proposed_change_type` | `standard_version` · standard_version_id | 22 | yes |
+| `labs.training_module.published` | 13 | `training_module_id`, `standard_version_id`, `kind`, `is_required` | `training_module` · training_module_id | 22 | yes |
 | `labs.workflow_version.saved` | 13 | `workflow_version_id`, `project_id`, `sample_rate_bps`, `rework_cap_rounds`, `blind_first` | `workflow_version` · project_id | 16 | yes |
 | `staffing.match_run.completed` | 14 | match_run_id, engagement_id, eligible_n, places_open | `match_run` · match_run_id | a/a only | yes |
 | `staffing.matching_policy.published` | 14 | policy_version_id, version_no, decision_record_id | `matching_policy` · policy_version_id | (20) | yes |
@@ -224,80 +224,80 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `staffing.offer.expired` | 14 | offer_id, phase (`unanswered`, `unsigned`) | `offer` · offer_id | 22 | yes |
 | `staffing.offer.revised` | 14 | offer_id, revision_no, changed_fields | `offer` · offer_id | 22 | yes |
 | `staffing.offer.sent` | 14 | offer_id, engagement_id, practitioner_id, revision_no, expires_at, pays_less | `offer` · offer_id | 11, (20), 22 | yes |
-| `staffing.offer.withdrawn` | 14 | offer_id, reason_code | `offer` · offer_id | a/a only | yes |
+| `staffing.offer.withdrawn` | 14 | offer_id, reason_code | `offer` · offer_id | 22 | yes |
 | `staffing.offer_parity.flagged` | 14 | panel_id, cohort_dimension, cohort_key, eligible_n, offered_n, panel_rate_bps, cohort_rate_bps, period | `offer_parity` · panel_id | (20), 25 | yes |
-| `staffing.panel.expected_wait_published` | 14 | panel_id, published_expected_on, computed_expected_on | `panel` · panel_id | (20), 22 | yes |
+| `staffing.panel.expected_wait_published` | 14 | panel_id, published_expected_on, computed_expected_on | `panel` · panel_id | (20) | yes |
 | `staffing.panel.forecast_computed` | 14 | panel_id, run_id, forecast_status, places_recommended, computed_expected_on | `panel` · panel_id | (20) | yes |
 | `staffing.panel.intake_changed` | 14 | panel_id, field_id, intake_status, places_remaining, reason (`set`, `places_filled`, `forecast_lapsed`), intake_setting_id | `panel` · panel_id | 12, (20), own | yes |
 | `staffing.panel_membership.admitted` | 14 | membership_id, panel_id, practitioner_id, from_waitlist, decision_record_id | `panel_membership` · membership_id | 12, 19, (20), 22, own | yes |
 | `staffing.panel_membership.expected_wait_slipped` | 14 | membership_id, old_on, new_on | `panel_membership` · membership_id | 22 | yes |
-| `staffing.panel_membership.left` | 14 | membership_id, panel_id | `panel_membership` · membership_id | (20) | yes |
+| `staffing.panel_membership.left` | 14 | membership_id, panel_id | `panel_membership` · membership_id | (20), 22 | yes |
 | `staffing.panel_membership.waitlisted` | 14 | membership_id, panel_id, expected_admission_on | `panel_membership` · membership_id | 12, (20), 22 | yes |
 | `staffing.panel_spec.confirmed` | 14 | panel_spec_id, project_id, version_no, places_needed | `panel_spec` · panel_spec_id | 13, own | yes |
 | `staffing.placement.ended` | 14 | placement_id, ended_on, end_kind, ending_notice_id | `placement` · placement_id | 10, 15, 16, 18, 19, (20), 22 | yes |
 | `staffing.placement.ending_notice_amended` | 14 | ending_notice_id, old/new end_on, old/new wind_down | `placement` · placement_id | 17, 18, 22 | yes |
 | `staffing.placement.ending_notice_issued` | 14 | ending_notice_id, placement_id, kind, reason_code, end_on, notice_days_required, notice_days_given, shortfall_days, wind_down {amount_minor, … | `placement` · placement_id | 15, 17, 18, (20), 22 | yes |
 | `staffing.placement.ending_notice_withdrawn` | 14 | ending_notice_id, decision_record_id | `placement` · placement_id | 17, 22 | yes |
-| `staffing.placement.extended` | 14 | placement_id, old/new planned_end_on | `placement` · placement_id | 19 | yes |
+| `staffing.placement.extended` | 14 | placement_id, old/new planned_end_on | `placement` · placement_id | 19, 22 | yes |
 | `staffing.placement.rate_raised` | 14 | placement_id, old/new rate, effective_on, decision_record_id | `placement` · placement_id | 15, (20), 22 | yes |
 | `staffing.placement.ready` | 14 | placement_id, ready_at | `placement` · placement_id | 15, 22 | yes |
 | `staffing.placement.started` | 14 | placement_id, engagement_id, practitioner_id, locked_rate {amount_minor, currency}, rate_unit, notice_days, start_on, decision_record_id | `placement` · placement_id | 15, 16, 19, (20), 23 | yes |
-| `staffing.referral.attributed` | 14 | referral_id, referral_code_id | `referral` · referral_id | a/a only | yes |
-| `staffing.referral.not_eligible` | 14 | referral_id, reason_code, decision_record_id | `referral` · referral_id | a/a only | yes |
-| `staffing.referral.qualified` | 14 | referral_id, referrer_practitioner_id, bonus_terms_version_ref, decision_record_id | `referral` · referral_id | 17 | yes |
+| `staffing.referral.attributed` | 14 | referral_id, referral_code_id | `referral` · referral_id | 22 | yes |
+| `staffing.referral.not_eligible` | 14 | referral_id, reason_code, decision_record_id | `referral` · referral_id | 22 | yes |
+| `staffing.referral.qualified` | 14 | referral_id, referrer_practitioner_id, bonus_terms_version_ref, decision_record_id | `referral` · referral_id | 17, 22 | yes |
 | `staffing.referral_link.created` | 14 | referral_code_id, target | `referral_link` · referral_code_id | a/a only | yes |
 | `staffing.waitlist.confirmed` | 14 | subscription_id, panel_id, country_code | `waitlist` · subscription_id | (20) | yes |
 | `staffing.waitlist.demand_signal` | 14 | subscription_id, field_free_text_sha256 | `waitlist` · subscription_id | a/a only | yes |
-| `staffing.waitlist.notified` | 14 | subscription_id, trigger_type, trigger_ref, scheduled_for | `waitlist` · subscription_id | a/a only | yes |
+| `staffing.waitlist.notified` | 14 | subscription_id, trigger_type, trigger_ref, scheduled_for | `waitlist` · subscription_id | 22 | yes |
 | `staffing.waitlist.subscribed` | 14 | subscription_id, panel_id | `waitlist` · subscription_id | 22 | yes |
 | `work.brief.opened` | 15 | brief_id, session_id, rework_round | `brief` · brief_id | a/a only | yes |
 | `work.brief.reported` | 15 | brief_id, problem_report_id, category | `brief` · brief_id | 12 | yes |
 | `work.brief.reserved` | 15 | brief_id, item_id, purpose, engagement_id, qualification_attempt_id?, calibration_round_id?, standard_version_id, reserved_until | `brief` · brief_id | a/a only | yes |
 | `work.brief.resubmitted` | 15 | as above + rework_round, supersedes_submission_id, rework_review_id | `brief` · brief_id | 16, 22 | yes |
-| `work.brief.returned` | 15 | brief_id, cause, session_id | `brief` · brief_id | 12 | yes |
+| `work.brief.returned` | 15 | brief_id, cause, session_id | `brief` · brief_id | 12, 22 | yes |
 | `work.brief.skipped` | 15 | brief_id, item_id, reason_code | `brief` · brief_id | a/a only | yes |
 | `work.brief.submitted` | 15 | brief_id, submission_id, revision_no, item_id, engagement_id, brief_type_code, purpose, qualification_attempt_id?, calibration_round_id?, … | `brief` · brief_id | 12, 16, 17 | yes |
-| `work.brief.voided` | 15 | brief_id, cause, problem_report_id? | `brief` · brief_id | 12, 16, 17 | yes |
+| `work.brief.voided` | 15 | brief_id, cause, problem_report_id? | `brief` · brief_id | 12, 16, 17, 22 | yes |
 | `work.brief_config.published` | 15 | config_version_id, scope, brief_type, change_class, standard_release_id | `brief_config` · config_version_id | a/a only | yes |
 | `work.item.authored` | 15 | item_id, engagement_id, submission_ids[] | `item` · item_id | 16 | yes |
 | `work.item.withdrawn` | 15 | item_ids[], engagement_id, reason_code | `item` · item_id | a/a only | yes |
-| `work.item_import.completed` | 15 | import_id, project_id, engagement_id, accepted_count, rejected_count | `item_import` · import_id | a/a only | yes |
-| `work.item_import.failed` | 15 | import_id, failure_code | `item_import` · import_id | a/a only | yes |
-| `work.problem_report.acknowledged` | 15 | report_id, acknowledged_by_role | `problem_report` · report_id | a/a only | yes |
-| `work.problem_report.resolved` | 15 | report_id, resolution | `problem_report` · report_id | a/a only | yes |
-| `work.problem_report.submitted` | 15 | report_id, brief_id, item_id, category, route, brief_handling, is_protected | `problem_report` · report_id | 16, 25 | yes |
-| `work.time_correction.decided` | 15 | correction_id, session_id, submission_id, outcome, delta_seconds, decision_record_id? | `time_correction` · correction_id | 13, 17, 25 | yes |
-| `work.time_correction.requested` | 15 | correction_id, session_id, delta_seconds, review_due_at | `time_correction` · correction_id | a/a only | yes |
-| `work.training.completed` | 15 | progress_id, training_module_id, standard_version_id, engagement_id, placement_id, session_id | `training` · progress_id | 14, 16, 17 | yes |
+| `work.item_import.completed` | 15 | import_id, project_id, engagement_id, accepted_count, rejected_count | `item_import` · import_id | 22 | yes |
+| `work.item_import.failed` | 15 | import_id, failure_code | `item_import` · import_id | 22 | yes |
+| `work.problem_report.acknowledged` | 15 | report_id, acknowledged_by_role | `problem_report` · report_id | 22 | yes |
+| `work.problem_report.resolved` | 15 | report_id, resolution | `problem_report` · report_id | 22 | yes |
+| `work.problem_report.submitted` | 15 | report_id, brief_id, item_id, category, route, brief_handling, is_protected | `problem_report` · report_id | 16, 22, 25 | yes |
+| `work.time_correction.decided` | 15 | correction_id, session_id, submission_id, outcome, delta_seconds, decision_record_id? | `time_correction` · correction_id | 13, 17, 22, 25 | yes |
+| `work.time_correction.requested` | 15 | correction_id, session_id, delta_seconds, review_due_at | `time_correction` · correction_id | 22 | yes |
+| `work.training.completed` | 15 | progress_id, training_module_id, standard_version_id, engagement_id, placement_id, session_id | `training` · progress_id | 14, 16, 17, 22 | yes |
 | `work.work_session.closed` | 15 | session_id, subject_type, subject_id, practitioner_id, engagement_id, placement_id, lab_org_id, protected_category, close_reason, logged_seconds, … | `work_session` · session_id | 13, 16, 17, (20), 25 | yes |
 | `work.work_session.credited` | 15 | session_id, seconds, incident_ref, decision_record_id | `work_session` · session_id | 17 | yes |
 | `quality.adjudication.assigned` | 16 | `gold_item_id`, `round`, `adjudicator_practitioner_id`, `field_id`, `lab_org_id` (nullable) | `adjudication` · gold_item_id | 15 | yes |
 | `quality.agreement.computed` | 16 | run_id, project_id?, scopes summary, as_of | `agreement` · project_id (run_id when unscoped) | (20), 21, 23 | yes |
 | `quality.authenticity.signal_recorded` | 16 | signal_id, subject_practitioner_id, signal_type, signal_class | `authenticity` · subject_practitioner_id | a/a only | yes |
-| `quality.calibration_round.completed` | 16 | round_id, practitioner_id, engagement_id, purpose, outcome, matched_count, scored_count | `calibration_round` · round_id | 14, 17, 19, own | yes |
+| `quality.calibration_round.completed` | 16 | round_id, practitioner_id, engagement_id, purpose, outcome, matched_count, scored_count | `calibration_round` · round_id | 14, 17, 19, 22, own | yes |
 | `quality.calibration_round.issued` | 16 | round_id, practitioner_id, engagement_id, gold_item_ids | `calibration_round` · round_id | 15 | yes |
 | `quality.ceiling_sample.requested` | 16 | run_id, project_id, standard_version_id, item_ids, raters_per_item, field_id | `ceiling_sample` · run_id | 15 | yes |
-| `quality.challenge.assigned` | 16 | challenge_id, assignment_rule, decision_due_at | `challenge` · challenge_id | 15 | yes |
+| `quality.challenge.assigned` | 16 | challenge_id, assignment_rule, decision_due_at | `challenge` · challenge_id | 15, 22 | yes |
 | `quality.challenge.decided` | 16 | challenge_id, subject_type, subject_id, outcome, effect_on_assessment, new_band, decision_record_id, on_time | `challenge` · challenge_id | 12, 15, 17, 18, 19, 22 | yes |
-| `quality.challenge.submitted` | 16 | challenge_id, subject_type, subject_id, sla_clock_id | `challenge` · challenge_id | 15, 19 | yes |
+| `quality.challenge.submitted` | 16 | challenge_id, subject_type, subject_id, sla_clock_id | `challenge` · challenge_id | 15, 19, 22 | yes |
 | `quality.gold_item.adjudicated` | 16 | `gold_item_id`, `round`, `adjudicator_practitioner_id`, `consensus_reached` | `gold_item` · gold_item_id | 15 | yes |
-| `quality.gold_item.disputed` | 16 | gold_item_id, source | `gold_item` · gold_item_id | a/a only | yes |
+| `quality.gold_item.disputed` | 16 | gold_item_id, source | `gold_item` · gold_item_id | 22 | yes |
 | `quality.gold_item.retired` | 16 | gold_item_id, reason, decision_record_id | `gold_item` · gold_item_id | 15, own | yes |
 | `quality.gold_set.published` | 16 | gold_set_version_id, standard_version_id, item_count | `gold_set` · gold_set_version_id | 15 | yes |
 | `quality.investigation.finding_recorded` | 16 | investigation_id, subject_practitioner_id, outcome, evidence_item_ids, decision_record_id | `investigation` · investigation_id | 21, 22, 25 | yes |
 | `quality.item.finalised` | 16 | item_verdict_id, item_id, version_no, how_reached, supersedes_id | `item` · item_id | 13, 15, 21 | yes |
-| `quality.lab_issue.raised` | 16 | lab_issue_id, project_id, category, owner_kind | `lab_issue` · lab_issue_id | 24 | yes |
-| `quality.lab_issue.resolved` | 16 | lab_issue_id, resolution_type, resolution_standard_version_id? | `lab_issue` · lab_issue_id | 13 | yes |
+| `quality.lab_issue.raised` | 16 | lab_issue_id, project_id, category, owner_kind | `lab_issue` · lab_issue_id | 22, 24 | yes |
+| `quality.lab_issue.resolved` | 16 | lab_issue_id, resolution_type, resolution_standard_version_id? | `lab_issue` · lab_issue_id | 13, 22 | yes |
 | `quality.method.published` | 16 | method_version_id, spec_sha256 | `method` · method_version_id | (20) | yes |
 | `quality.pilot.decided` | 16 | pilot_round_id, project_id, decision, decision_record_id | `pilot` · pilot_round_id | 13, 14, 22 | yes |
 | `quality.quality_alert.raised` | 16 | project_id, metric_kind, snapshot_id, consecutive_days | `quality_alert` · project_id | 22 | yes |
 | `quality.quality_alert.recovered` | 16 | `project_id`, `metric_kind`, `snapshot_id`, `consecutive_days`, `recovered_at` | `quality_alert` · project_id | 22 | yes |
-| `quality.referee.calibration_flagged` | 16 | flag_id, qualification_id, kind | `referee` · qualification_id | a/a only | yes |
-| `quality.referee.qualified` | 16 | qualification_id, practitioner_id, field_id | `referee` · qualification_id | 14, 19 | yes |
-| `quality.referee.status_changed` | 16 | qualification_id, from, to, decision_record_id? | `referee` · qualification_id | 15 | yes |
+| `quality.referee.calibration_flagged` | 16 | flag_id, qualification_id, kind | `referee` · qualification_id | 22 | yes |
+| `quality.referee.qualified` | 16 | qualification_id, practitioner_id, field_id | `referee` · qualification_id | 14, 19, 22 | yes |
+| `quality.referee.status_changed` | 16 | qualification_id, from, to, decision_record_id? | `referee` · qualification_id | 15, 22 | yes |
 | `quality.reference_disagreement.acted` | 16 | gold_item_id, action, clause_id? | `reference_disagreement` · gold_item_id | a/a only | yes |
-| `quality.review.approved` | 16 | review_id, submission_id, band, is_exemplary, purpose | `review` · review_id | 12, 15, 19 | yes |
-| `quality.review.escalated` | 16 | review_id, reason, escalated_to | `review` · review_id | 15 | yes |
+| `quality.review.approved` | 16 | review_id, submission_id, band, is_exemplary, purpose | `review` · review_id | 12, 15, 19, 22 | yes |
+| `quality.review.escalated` | 16 | review_id, reason, escalated_to | `review` · review_id | 15, 22 | yes |
 | `quality.review.rework_requested` | 16 | review_id, submission_id, brief_id, must_fix_count, rework_round | `review` · review_id | 12, 15, 22 | yes |
 | `quality.review.started` | 16 | review_id, assessment_id, referee_practitioner_id, review_kind | `review` · review_id | 15 | yes |
 | `quality.submission.accepted` | 16 | assessment_id, submission_id, brief_id, item_id, engagement_id, accepted_via, purpose | `submission` · submission_id | 14, 15, 17 | yes |
@@ -317,7 +317,7 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `pay.pay_line.accepted` | 17 | `pay_line_id`, `line_type`, `amount`, `lab_org_id?`, `project_id?`, `engagement_id?`, `billable_class`, `work_date_on` | `pay_line` · pay_line_id | 13, (20) | yes |
 | `pay.pay_line.accrued` | 17 | `pay_line_id`, `line_type`, `source_type`, `source_id`, `amount`, `status`, `cycle_id`, `placement_id?` | `pay_line` · pay_line_id | 11, 15, (20) | yes |
 | `pay.pay_line.superseded` | 17 | `pay_line_id`, `replacement_line_id`, `delta` | `pay_line` · pay_line_id | (20) | yes |
-| `pay.pay_rail.changed` | 17 | `pay_rail_id`, `country_code`, `status`, `retire_on?` | `pay_rail` · pay_rail_id | a/a only | yes |
+| `pay.pay_rail.changed` | 17 | `pay_rail_id`, `country_code`, `status`, `retire_on?` | `pay_rail` · pay_rail_id | 22 | yes |
 | `pay.pay_run.approved` | 17 | `pay_run_id`, totals per currency, `dr_id` | `pay_run` · pay_run_id | 26 | yes |
 | `pay.pay_run.late` | 17 | `pay_run_id`, `unsent_count`, `cause` | `pay_run` · pay_run_id | 22, 26 | yes |
 | `pay.pay_run.prepared` | 17 | `pay_run_id`, `exceptions`, `funding_shortfall?` | `pay_run` · pay_run_id | a/a only | yes |
@@ -333,8 +333,8 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `pay.reconciliation.exception_raised` | 17 | `exception_id`, `type`, `severity`, `provider_account_id?` | `reconciliation` · exception_id | 22 | yes |
 | `pay.statement.published` | 17 | `statement_id`, `ref`, `cycle_id?`, `net`, `scheduled_pay_on` | `statement` · statement_id | 22 | yes |
 | `pay.tax_document.ready` | 17 | `tax_document_id`, `tax_year`, `form` | `tax_document` · tax_document_id | 22 | yes |
-| `pay.tax_form.status_changed` | 17 | `tax_profile_id`, `status`, `valid_until_on?` | `tax_form` · tax_profile_id | a/a only | yes |
-| `pay.tax_form.submitted` | 17 | `tax_profile_id`, `form_type` | `tax_form` · tax_profile_id | a/a only | yes |
+| `pay.tax_form.status_changed` | 17 | `tax_profile_id`, `status`, `valid_until_on?` | `tax_form` · tax_profile_id | 22 | yes |
+| `pay.tax_form.submitted` | 17 | `tax_profile_id`, `form_type` | `tax_form` · tax_profile_id | 22 | yes |
 | `standing.account_review.decided` | 18 | `account_review_id`, `outcome`, `appeal_id`, `dr_id`, `revises_dr_id` | `account_review` · account_review_id | 17, 19, 22, 25 | yes |
 | `standing.account_review.information_requested` | 18 | `account_review_id` or `appeal_id`, `message_id`, `due_at` | `account_review` · account_review_id | 22 | yes |
 | `standing.account_review.opened` | 18 | `account_review_id`, `ref`, `kind`, `category`, `origin{module,ref}`, `respond_by_at`, `decision_promised_on`, `linked_hold_ids[]`, … | `account_review` · account_review_id | 17, 19, 22, 24, 25 | yes |
@@ -343,13 +343,13 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `standing.appeal.assigned` | 18 | `appeal_id`, `reviewer_kind` (`internal`, `external`) | `appeal` · appeal_id | a/a only | yes |
 | `standing.appeal.deadline_extended` | 18 | `appeal_id`, `new_due_at` | `appeal` · appeal_id | 22 | yes |
 | `standing.appeal.decided` | 18 | `appeal_id`, `subject{type,id}`, `outcome`, `grounds`, `dr_id`, `original_dr_id`, `fraud_finding_dr_id`, `remedies[{remedy_id, direction, effect_type, …}]` | `appeal` · appeal_id | 12, 14, 16, 17, 19, 22, 25 | yes |
-| `standing.appeal.escalated` | 18 | `appeal_id`, `reason` | `appeal` · appeal_id | 25 | yes |
+| `standing.appeal.escalated` | 18 | `appeal_id`, `reason` | `appeal` · appeal_id | 22, 25 | yes |
 | `standing.appeal.extension_requested` | 18 | `appeal_id`, `message_id`, `business_days` | `appeal` · appeal_id | 22 | yes |
-| `standing.appeal.information_added` | 18 | `appeal_id` or `account_review_id`, `message_id` | `appeal` · appeal_id | a/a only | yes |
+| `standing.appeal.information_added` | 18 | `appeal_id` or `account_review_id`, `message_id` | `appeal` · appeal_id | 22 | yes |
 | `standing.appeal.submitted` | 18 | `appeal_id`, `ref`, `subject{type,id}`, `origin`, `review_level`, `decision_due_at`, `original_dr_id` | `appeal` · appeal_id | 17, 22, 25 | yes |
-| `standing.appeal.withdrawn` | 18 | `appeal_id`, `by` | `appeal` · appeal_id | 25 | yes |
+| `standing.appeal.withdrawn` | 18 | `appeal_id`, `by` | `appeal` · appeal_id | 22, 25 | yes |
 | `standing.chain.anchored` | 18 | `chain_day`, `day_root_sha256`, `providers[]` | `chain` · chain_day | (20) | yes |
-| `standing.chain.verification_failed` | 18 | `chain_day`, `result`, `first_bad_dr_id` | `chain` · chain_day | 26 | yes |
+| `standing.chain.verification_failed` | 18 | `chain_day`, `result`, `first_bad_dr_id` | `chain` · chain_day | 22, 26 | yes |
 | `standing.decision.recorded` | 18 | `dr_id`, `ref`, `action`, `reason_code`, `producer_module`, `subject{type,id}`, `case{type,id}`, `commitments[]`, `review_route_type` | `decision` · subject (type, id) of the DR | (20) | yes |
 | `standing.reason_codes.published` | 18 | `version_no` | `reason_codes` · version_no | a/a only | yes |
 | `standing.remedy.retry_requested` | 18 | `remedy_id`, `effect_type`, `target` | `remedy` · remedy_id | 19 | yes |
@@ -363,18 +363,18 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `record.description.proposed` | 19 | `description_id`, `engagement_id`, `approval_due_on` | `description` · description_id | 22 | yes |
 | `record.entry.created` | 19 | `entry_id`, `lineage_id`, `entry_type`, `status`, `source{type,id}`, `field_id` | `entry` · lineage_id | (20) | yes |
 | `record.entry.finalised` | 19 | `entry_id`, `lineage_id`, `entry_type`, `engagement_id?`, `description_state` | `entry` · lineage_id | (20), 22, own | yes |
-| `record.entry.superseded` | 19 | `entry_id` (new), `superseded_id`, `lineage_id`, `reason`, `remedy_id?`, `authorised_by_dr_id?` | `entry` · lineage_id | 18, (20) | yes |
+| `record.entry.superseded` | 19 | `entry_id` (new), `superseded_id`, `lineage_id`, `reason`, `remedy_id?`, `authorised_by_dr_id?` | `entry` · lineage_id | 18, (20), 22 | yes |
 | `record.entry.visibility_changed` | 19 | `lineage_id`, `from`, `to` | `entry` · lineage_id | a/a only | yes |
 | `record.letter.declined` | 19 | `request_id`, `reason_code`, `alternative` | `letter` · request_id | 17, (20), 22 | yes |
 | `record.letter.requested` | 19 | `request_id`, `field_id`, `purpose` | `letter` · request_id | own | yes |
 | `record.letter.signed` | 19 | `letter_id`, `request_id`, `entry_id`, `business_days_to_sign` | `letter` · request_id | 17, (20), 22 | yes |
-| `record.letter.signer_assigned` | 19 | `request_id`, `signer_user_id`, `sign_by_on`, `reassignment_count` | `letter` · request_id | a/a only | yes |
+| `record.letter.signer_assigned` | 19 | `request_id`, `signer_user_id`, `sign_by_on`, `reassignment_count` | `letter` · request_id | 22 | yes |
 | `record.letter.withdrawn` | 19 | `request_id` | `letter` · request_id | a/a only | yes |
 | `record.level.changed` | 19 | `level_assignment_id`, `practitioner_id`, `field_id`, `from_level`, `to_level`, `direction`, `source`, `remedy_id?`, `authorised_by_dr_id?` | `level` · practitioner_id + field_id | 14, 16, 18, (20), 22 | yes |
-| `record.promotion.assigned` | 19 | `application_id`, `decider_kind`, `decision_due_on` | `promotion` · application_id | a/a only | yes |
-| `record.promotion.decided` | 19 | `application_id`, `outcome`, `target_level`, `dr_id`, `on_time` | `promotion` · application_id | 18, (20) | yes |
-| `record.promotion.submitted` | 19 | `application_id`, `field_id`, `target_level`, `requires_calibration` | `promotion` · application_id | 16, own | yes |
-| `record.promotion.withdrawn` | 19 | `application_id` | `promotion` · application_id | a/a only | yes |
+| `record.promotion.assigned` | 19 | `application_id`, `decider_kind`, `decision_due_on` | `promotion` · application_id | 22 | yes |
+| `record.promotion.decided` | 19 | `application_id`, `outcome`, `target_level`, `dr_id`, `on_time` | `promotion` · application_id | 18, (20), 22 | yes |
+| `record.promotion.submitted` | 19 | `application_id`, `field_id`, `target_level`, `requires_calibration` | `promotion` · application_id | 16, 22, own | yes |
+| `record.promotion.withdrawn` | 19 | `application_id` | `promotion` · application_id | 22 | yes |
 | `record.public_handle.changed` | 19 | `practitioner_id`, `status`, `is_indexable` | `public_handle` · practitioner_id | (20) | yes |
 | `record.share_link.created` | 19 | `share_link_id`, `kind`, `item_count`, `expires_at`, `max_views` | `share_link` · share_link_id | (20) | yes |
 | `record.share_link.revoked` | 19 | `share_link_id`, `by` | `share_link` · share_link_id | (20) | yes |
@@ -384,19 +384,19 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `ledger.metric_computation.completed` | 20 | `computation_id`, `metric_key`, `definition_version_id`, `kind`, `status`, `period`, `as_of` | `metric_computation` · metric_key | 25 | yes |
 | `ledger.metric_definition.revised` | 20 | `metric_key?`, `definition_version_id?`, `method_version_id?`, `change` (`approved`, `activated`, `published`, `retired`, `method_published`) | `metric_definition` · metric_key | a/a only | yes |
 | `ledger.quarter.frozen` | 20 | `quarter_freeze_id`, `quarter`, `snapshot_sha256`, `public_snapshot_sha256`, `decision_record_id` | `quarter` · quarter | own | yes |
-| `ledger.quarter.published` | 20 | `publication_id`, `quarter`, `revision_no`, `published_at` | `quarter` · quarter | 23 | yes |
-| `delivery.batch.accepted` | 21 | `batch_id`, `decision`, `item_count`, `accepted_at` | `batch` · batch_id | 13 | yes |
+| `ledger.quarter.published` | 20 | `publication_id`, `quarter`, `revision_no`, `published_at` | `quarter` · quarter | 22, 23 | yes |
+| `delivery.batch.accepted` | 21 | `batch_id`, `decision`, `item_count`, `accepted_at` | `batch` · batch_id | 13, 22 | yes |
 | `delivery.batch.cancelled` | 21 | `batch_id`, `reason_code` | `batch` · batch_id | a/a only | yes |
-| `delivery.batch.content_deleted` | 21 | `batch_id`, `deletion_receipt_id`, `object_count` | `batch` · batch_id | 26 | yes |
+| `delivery.batch.content_deleted` | 21 | `batch_id`, `deletion_receipt_id`, `object_count` | `batch` · batch_id | 22, 26 | yes |
 | `delivery.batch.delivered` | 21 | `batch_id`, `project_id`, `ref`, `item_count`, `schema_version`, `standard_version_ids`, `manifest_sha256`, `acceptance_due_at` | `batch` · batch_id | 22 | yes |
 | `delivery.batch.prepared` | 21 | `batch_id`, `project_id`, `item_count`, `kind` | `batch` · batch_id | 16 | yes |
 | `delivery.batch.ready` | 21 | `batch_id`, `project_id`, `manifest_sha256` | `batch` · batch_id | 22 | yes |
-| `delivery.batch.rework_requested` | 21 | `batch_id`, `failing_criterion_keys`, `affected_item_count` | `batch` · batch_id | 13, 16 | yes |
-| `delivery.batch.superseded` | 21 | `batch_id`, `superseded_by_batch_id`, `kind`, `diff_summary` counts | `batch` · batch_id | 13 | yes |
-| `delivery.datasheet.generated` | 21 | `batch_id`, `datasheet_id`, `version_no`, `content_sha256` | `datasheet` · batch_id | a/a only | yes |
-| `delivery.destination.failed` | 21 | `destination_id`, `provider_error_code` | `destination` · destination_id | a/a only | yes |
+| `delivery.batch.rework_requested` | 21 | `batch_id`, `failing_criterion_keys`, `affected_item_count` | `batch` · batch_id | 13, 16, 22 | yes |
+| `delivery.batch.superseded` | 21 | `batch_id`, `superseded_by_batch_id`, `kind`, `diff_summary` counts | `batch` · batch_id | 13, 22 | yes |
+| `delivery.datasheet.generated` | 21 | `batch_id`, `datasheet_id`, `version_no`, `content_sha256` | `datasheet` · batch_id | 22 | yes |
+| `delivery.destination.failed` | 21 | `destination_id`, `provider_error_code` | `destination` · destination_id | 22 | yes |
 | `delivery.destination.verified` | 21 | `destination_id`, `kind` | `destination` · destination_id | a/a only | yes |
-| `delivery.schedule.revised` | 21 | `project_id`, `entry_ids`, `change` | `schedule` · project_id | a/a only | yes |
+| `delivery.schedule.revised` | 21 | `project_id`, `entry_ids`, `change` | `schedule` · project_id | 22 | yes |
 | `comms.inbound_reply.received` | 22 | `inbound_message_id`, `target_type`, `target_id`, `recipient_user_id` | `inbound_reply` · inbound_message_id | 24 | yes |
 | `comms.message.bounced` | 22 | `message_id`, `recipient_user_id`, `bounce_type`, `type_key` | `message` · message_id | 10, 14, 24 | yes |
 | `comms.message.complained` | 22 | `message_id`, `recipient_user_id`, `type_key` | `message` · message_id | 14 | yes |
@@ -404,35 +404,35 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `comms.message.failed` | 22 | `message_id`, `priority_class`, `type_key`, `reason` | `message` · message_id | 24 | yes |
 | `comms.message.sent` | 22 | `message_id`, `channel`, `type_key`, `recipient_user_id`, `subject_type`, `subject_id`, `decision_record_id?` | `message` · message_id | 18, (20), 25 | yes |
 | `comms.notification.resolved` | 22 | `notification_id`, `resolve_key`, `resolved_by_event_id` | `notification` · notification_id | a/a only | yes |
-| `comms.send_budget.threshold_reached` | 22 | `provider`, `period`, `used`, `limit`, `kind` (`alert_70`,`upgrade_trigger`,`exhausted`) | `send_budget` · provider + period | own (staff alert type `staff.send_budget_threshold`, R-050) | yes |
+| `comms.send_budget.threshold_reached` | 22 | `provider`, `period`, `used`, `limit`, `kind` (`alert_70`,`upgrade_trigger`,`exhausted`) | `send_budget` · provider + period | 22, own (staff alert type `staff.send_budget_threshold`, R-050) | yes |
 | `comms.template.published` | 22 | `template_id`, `template_version_id`, `type_key`, `commitments`, `approver_role` | `template` · template_id | a/a only | yes |
 | `comms.webhook.delivered` | 22 | `delivery_id`, `endpoint_id`, `event_type` (tenant) | `webhook` · endpoint_id | a/a only | yes |
 | `comms.webhook.failed` | 22 | `delivery_id`, `endpoint_id`, `last_status_code` (tenant) | `webhook` · endpoint_id | a/a only | yes |
-| `comms.webhook_endpoint.disabled` | 22 | `endpoint_id`, `reason` (tenant) | `webhook_endpoint` · endpoint_id | 24, own | yes |
-| `content.benchmark.published` | 23 | `benchmark_id`, `version_id` | `benchmark` · benchmark_id | a/a only | yes |
+| `comms.webhook_endpoint.disabled` | 22 | `endpoint_id`, `reason` (tenant) | `webhook_endpoint` · endpoint_id | 22, 24, own | yes |
+| `content.benchmark.published` | 23 | `benchmark_id`, `version_id` | `benchmark` · benchmark_id | 22 | yes |
 | `content.consent.recorded` | 23 | `consent_id`, `consent_type`, `subject_kind` | `consent` · consent_id | a/a only | yes |
 | `content.consent.revoked` | 23 | `consent_id`, `consent_type`, `subject_kind`, `subject_practitioner_id?`, `lab_org_id?` | `consent` · consent_id | a/a only | yes |
 | `content.contribution.accepted` | 23 | `contribution_id`, `practitioner_id`, `kind` (v1) | `contribution` · contribution_id | 17 | yes |
 | `content.copy_gate.changed` | 23 | `gate_key`, `commitment_id`, `variant` | `copy_gate` · gate_key | 25 | yes |
-| `content.diligence_document.published` | 23 | `document_id`, `category`, `series_key` | `diligence_document` · series_key | 26 | yes |
-| `content.document.published` | 23 | `document_id`, `version_id`, `type`, `route`, `field_id?`, `help_category?` | `document` · document_id | 24 | yes |
+| `content.diligence_document.published` | 23 | `document_id`, `category`, `series_key` | `diligence_document` · series_key | 22, 26 | yes |
+| `content.document.published` | 23 | `document_id`, `version_id`, `type`, `route`, `field_id?`, `help_category?` | `document` · document_id | 22, 24 | yes |
 | `content.document.retired` | 23 | `document_id`, `route`, `mode`, `successor_route?` | `document` · document_id | 24 | yes |
-| `content.document_request.fulfilled` | 23 | `document_request_id`, `lab_org_id?` | `document_request` · document_request_id | a/a only | yes |
+| `content.document_request.fulfilled` | 23 | `document_request_id`, `lab_org_id?` | `document_request` · document_request_id | 22 | yes |
 | `content.document_request.submitted` | 23 | `document_request_id`, `lab_org_id?`, `request_type`, `due_at` | `document_request` · document_request_id | 22 | yes |
 | `content.legal_document.effective` | 23 | `legal_document_key`, `version_id` | `legal_document` · legal_document_key | a/a only | yes |
 | `content.legal_document.published` | 23 | `legal_document_key`, `version_id`, `version_label`, `effective_on`, `is_material`, `audience`, `decision_record_id?` | `legal_document` · legal_document_key | 22 | yes |
-| `content.open_door.forwarded` | 23 | `press_request_id`, `practitioner_ids[]` (recipients only) | `open_door` · press_request_id | a/a only | yes |
+| `content.open_door.forwarded` | 23 | `press_request_id`, `practitioner_ids[]` (recipients only) | `open_door` · press_request_id | 22 | yes |
 | `content.press_request.submitted` | 23 | `press_request_id`, `request_kind`, `field_id?`, `deadline_on?` | `press_request` · press_request_id | 22 | yes |
-| `support.account_team.changed` | 24 | `lab_org_id` (tenant), `slot`, `project_id?`, `change` | `account_team` · lab_org_id | a/a only | yes |
-| `support.advocate.assigned` | 24 | `practitioner_id`, `advocate_staff_member_id`, `reason_code` | `advocate` · practitioner_id | a/a only | yes |
-| `support.advocate.case_notified` | 24 | `practitioner_id`, `advocate_staff_member_id`, `account_review_id` | `advocate` · practitioner_id | a/a only | yes |
-| `support.privacy_request.decided` | 24 | `privacy_request_id`, `outcome`, `decision_record_id` | `privacy_request` · privacy_request_id | a/a only | yes |
+| `support.account_team.changed` | 24 | `lab_org_id` (tenant), `slot`, `project_id?`, `change` | `account_team` · lab_org_id | 22 | yes |
+| `support.advocate.assigned` | 24 | `practitioner_id`, `advocate_staff_member_id`, `reason_code` | `advocate` · practitioner_id | 22 | yes |
+| `support.advocate.case_notified` | 24 | `practitioner_id`, `advocate_staff_member_id`, `account_review_id` | `advocate` · practitioner_id | 22 | yes |
+| `support.privacy_request.decided` | 24 | `privacy_request_id`, `outcome`, `decision_record_id` | `privacy_request` · privacy_request_id | 22 | yes |
 | `support.privacy_request.extended` | 24 | `privacy_request_id`, `new_due_at`, `decision_record_id` | `privacy_request` · privacy_request_id | a/a only | yes |
-| `support.privacy_request.opened` | 24 | `privacy_request_id`, `ref`, `request_type`, `regime`, `subject_practitioner_id?`, `due_at` | `privacy_request` · privacy_request_id | a/a only | yes |
-| `support.ticket.assigned` | 24 | `ticket_id`, `assignee_staff_id`, `team` | `ticket` · ticket_id | a/a only | yes |
-| `support.ticket.escalated` | 24 | `ticket_id`, `ref`, `target_kind`, `target_module`, `subject_practitioner_id?`, `tenant_id?` | `ticket` · ticket_id | a/a only | yes |
-| `support.ticket.opened` | 24 | `ticket_id`, `ref`, `audience`, `route_key`, `priority?`, `lab_org_id?` (tenant), `requester_user_id?`, `links[] {kind, id}`, `clock_id`, … | `ticket` · ticket_id | a/a only | yes |
-| `support.ticket.overdue` | 24 | `ticket_id`, `ref`, `clock_id`, `escalated_role`, `tenant_id?` | `ticket` · ticket_id | a/a only | yes |
+| `support.privacy_request.opened` | 24 | `privacy_request_id`, `ref`, `request_type`, `regime`, `subject_practitioner_id?`, `due_at` | `privacy_request` · privacy_request_id | 22 | yes |
+| `support.ticket.assigned` | 24 | `ticket_id`, `assignee_staff_id`, `team` | `ticket` · ticket_id | 22 | yes |
+| `support.ticket.escalated` | 24 | `ticket_id`, `ref`, `target_kind`, `target_module`, `subject_practitioner_id?`, `tenant_id?` | `ticket` · ticket_id | 22 | yes |
+| `support.ticket.opened` | 24 | `ticket_id`, `ref`, `audience`, `route_key`, `priority?`, `lab_org_id?` (tenant), `requester_user_id?`, `links[] {kind, id}`, `clock_id`, … | `ticket` · ticket_id | 22 | yes |
+| `support.ticket.overdue` | 24 | `ticket_id`, `ref`, `clock_id`, `escalated_role`, `tenant_id?` | `ticket` · ticket_id | 22 | yes |
 | `support.ticket.rated` | 24 | `ticket_id`, `score`, `resolution_no`, `route_key` | `ticket` · ticket_id | a/a only | yes |
 | `support.ticket.reopened` | 24 | `ticket_id`, `ref`, `clock_id` | `ticket` · ticket_id | a/a only | yes |
 | `support.ticket.replied` | 24 | `ticket_id`, `ref`, `message_id`, `author_kind`, `is_first_human_reply`, `status_after` | `ticket` · ticket_id | 22 | yes |
@@ -442,22 +442,22 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `ops.case.fraud_finding_reversed` | 25 | fraud_finding_id, reverses_decision_record_id | `case` · case_id | 17, (20) | yes |
 | `ops.case.opened` | 25 | case_id, case_type, origin, lab_org_id | `case` · case_id | a/a only | yes |
 | `ops.case.restriction_approved` | 25 | case_id, proposal_id, account_review_id, restriction_id, decision_record_id | `case` · case_id | 16, (20) | yes |
-| `ops.case.restriction_proposed` | 25 | case_id, proposal_id, scope, pay_effect | `case` · case_id | a/a only | yes |
-| `ops.commitment.claimability_changed` | 25 | commitment_code, from, to, event_kind | `commitment` · commitment_code / param_key | (20), 23 | yes |
+| `ops.case.restriction_proposed` | 25 | case_id, proposal_id, scope, pay_effect | `case` · case_id | 22 | yes |
+| `ops.commitment.claimability_changed` | 25 | commitment_code, from, to, event_kind | `commitment` · commitment_code / param_key | (20), 22, 23 | yes |
 | `ops.commitment.parameter_changed` | 25 | param_key, version_no, effective_from, is_weakening, decision_record_id | `commitment` · commitment_code / param_key | 17, (20) | yes |
 | `ops.enforcement_test.failed` | 25 | control_key, test_name, environment, commit_sha | `enforcement_test` · control_key | 22 | yes |
 | `ops.moderation.action_published` | 25 | report_id, action, rule | `moderation` · report_id | a/a only | yes |
-| `ops.protected.cap_reached` | 25 | practitioner_id, period (`day`,`week`), reset_at | `protected` · practitioner_id | 15 | yes |
+| `ops.protected.cap_reached` | 25 | practitioner_id, period (`day`,`week`), reset_at | `protected` · practitioner_id | 15, 22 | yes |
 | `ops.protected.opted_in` | 25 | practitioner_id, categories | `protected` · practitioner_id | 14, 15 | yes |
 | `ops.protected.settings_changed` | 25 | practitioner_id, categories | `protected` · practitioner_id | 14, 15 | yes |
-| `ops.protected.stepped_away` | 25 | practitioner_id, source_page_id | `protected` · practitioner_id | 14, 15 | yes |
+| `ops.protected.stepped_away` | 25 | practitioner_id, source_page_id | `protected` · practitioner_id | 14, 15, 22 | yes |
 | `ops.protective_lock.applied` | 25 | lock_id, trigger, decision_record_id | `protective_lock` · lock_id | 10, 15, 17, 22 | yes |
-| `ops.protective_lock.released` | 25 | lock_id | `protective_lock` · lock_id | 10, 15, 17 | yes |
-| `ops.protective_lock.reviewed` | 25 | lock_id, outcome, recovery_requirements | `protective_lock` · lock_id | 10 | yes |
+| `ops.protective_lock.released` | 25 | lock_id | `protective_lock` · lock_id | 10, 15, 17, 22 | yes |
+| `ops.protective_lock.reviewed` | 25 | lock_id, outcome, recovery_requirements | `protective_lock` · lock_id | 10, 22 | yes |
 | `ops.signal.dismissed` | 25 | signal_id, reason_code, decision_record_id | `signal` · signal_id | a/a only | yes |
-| `ops.signal.recorded` | 25 | signal_id, signal_type, severity, source_kind, rule_key, rule_version | `signal` · signal_id | 24 | yes |
+| `ops.signal.recorded` | 25 | signal_id, signal_type, severity, source_kind, rule_key, rule_version | `signal` · signal_id | 22, 24 | yes |
 | `ops.welfare_request.acknowledged` | 25 | welfare_request_id | `welfare_request` · welfare_request_id | 22 | yes |
-| `ops.welfare_request.opened` | 25 | welfare_request_id, kind | `welfare_request` · welfare_request_id | 24 | yes |
+| `ops.welfare_request.opened` | 25 | welfare_request_id, kind | `welfare_request` · welfare_request_id | 22, 24 | yes |
 | `ops.welfare_request.referred` | 25 | welfare_request_id, referral_id, sessions_offered | `welfare_request` · welfare_request_id | 17 | yes |
 | `platform.config_parameter.changed` | 26 | `key`, `version_no`, `effective_from`, `decision_record_id` | `config_parameter` · key | own | yes |
 | `platform.feature_flag.changed` | 26 | `key`, `version_no`, `kind` | `feature_flag` · key | own | yes |
@@ -465,9 +465,9 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `platform.incident.updated` | 26 | `incident_id`, `ref`, `status`, `impact`, `affected_components`, `started_at`, `resolved_at`, `work_log_credit`, `affects_tenant_data`, … | `incident` · incident_id | 15, 22, 24, own | yes |
 | `platform.maintenance_window.changed` | 26 | `window_id`, `status`, `starts_at`, `ends_at`, `expected_end_at`, `affected_hosts`, `affected_components`, `deadline_shift_seconds` | `maintenance_window` · window_id | 15, 22 | yes |
 | `platform.retention.executed` | 26 | `receipt_id`, `category_code`, `owner_module`, `lab_org_id`, `subject_practitioner_id`, `object_ids[]` (≤ 500), `row_count` | `retention` · receipt_id | 15, own | yes |
-| `platform.signing_key.compromised` | 26 | `key_ref`, `purpose` (`record`, `artifact`), `compromised_at` | `signing_key` · `app.uuid_v5('platform.signing_key', key_ref)` | 19, 20, 21 | yes |
+| `platform.signing_key.compromised` | 26 | `key_ref`, `purpose` (`record`, `artifact`), `compromised_at` | `signing_key` · `app.uuid_v5('platform.signing_key', key_ref)` | 19, 21 | yes |
 | `platform.signing_key.rotated` | 26 | `key_ref`, `purpose`, `retired_key_ref`, `fingerprint_sha256` | `signing_key` · `app.uuid_v5('platform.signing_key', key_ref)` | a/a only | yes |
-| `platform.sla_clock.at_risk` | 26 | `clock_id`, `clock_code`, subject, `due_at` | `sla_clock` · clock_id | 16, 17, 18, 19, 24, 25 | yes |
+| `platform.sla_clock.at_risk` | 26 | `clock_id`, `clock_code`, subject, `due_at` | `sla_clock` · clock_id | 16, 17, 18, 19, 22, 24, 25 | yes |
 | `platform.sla_clock.breach_explained` | 26 | `clock_id`, `reason_code` (no note) | `sla_clock` · clock_id | (20) | yes |
 | `platform.sla_clock.breached` | 26 | `clock_id`, `clock_code`, subject, `due_at`, `breached_at`, `commitment_ids` | `sla_clock` · clock_id | 12, 16, 17, 18, 19, 22, 24, 25 | yes |
 | `platform.sla_clock.paused` | 26 | `clock_id`, `clock_code`, subject, `reason_code`, `decision_record_id` | `sla_clock` · clock_id | 25 | yes |
@@ -710,7 +710,7 @@ flowchart LR
   OWN["Subscribing modules<br/>per the section 3 rows"]
   M25["25 Ops queue projection"]
   M22["22 Comms"]
-  ER["Registered erasers 11, 12, 14, 15, 16, 17, 18, 19, 22, 23, 24, 25, 26<br/>each writes RecordDeletionReceipt"]
+  ER["Registered erasers 11, 12, 13, 14, 15, 16, 17, 18, 19, 22, 23, 24, 25, 26<br/>each writes RecordDeletionReceipt"]
   M26 --> CLK
   CLK --> OWN
   CLK --> M25
@@ -1480,6 +1480,7 @@ Every job declared in a module's §7, in module order (260 entries on 8 October 
 | `ledger.verify_frozen_snapshots` | 20 | `30 5 * * 0` (weekly) | cron | S | Mismatch → Sentry + A-26 red banner + C6 enforcement test result `fail` (25); investigate source mutation |
 | `ledger.purge_live_values` | 20 | `50 3 * * *` | cron | S | alert on failure; DB size watch (`02` row 5 trigger) |
 | `ledger.sync_metric_consumers` | 20 | deploy step | deploy/CI | S | fails deploy on unknown key |
+| `ledger.resign_artifacts` | 20 | manual: started by RB-14 after `platform.MarkSigningKeyCompromised` for purpose `artifact` (integration round 2; no event subscription, `35` R-033) | manual | S | Resumable; P1 alert to `security_admin` until every artefact is re-signed |
 | `delivery.plan_batches` | 21 | `25 2 * * *` | cron | S | per-entry retry; A-07 flag |
 | `delivery.prepare_batch` | 21 | Workflow from `PrepareBatch` | workflow | S | step retries (5, exponential); persistent → `preparation_error_code`, alert delivery lead |
 | `delivery.push_to_destination` | 21 | Workflow from `DeliverBatch` / `RetryDelivery` | workflow | S | attempt `failed` with `next_retry_at` |
@@ -1551,7 +1552,7 @@ Every job declared in a module's §7, in module order (260 entries on 8 October 
 | `platform.scan_file` | 26 | event (after `FinaliseUpload`) | event | S | 3 retries; `scanning` > 30 min alerts |
 | `platform.delete_file_objects` | 26 | `*/10 * * * *` | cron | S | Retry; > 24 h pending alerts `data_owner` |
 | `platform.expire_abandoned_uploads` | 26 | `23 * * * *` | cron | S | Retry |
-| `platform.execute_retention` (`RetentionWorkflow`) | 26 | `17 2 * * *` | cron + workflow | C ★ | Per-step retry; lag over `platform.retention_max_lag_days` alerts `data_owner` |
+| `platform.execute_retention` (`ExecuteRetentionWorkflow`; `RetentionWorkflow` retired, `35` R-134) | 26 | `17 2 * * *` | cron + workflow | C ★ | Per-step retry; lag over `platform.retention_max_lag_days` alerts `data_owner` |
 | `platform.recompute_retain_until` | 26 | event (policy published, owner trigger date set) | event | S | Retry |
 | `platform.archive_outbox` | 26 | `41 3 * * *` | cron | S | Retry; never deletes without an R2 object and receipt |
 | `platform.forward_analytics` | 26 | `*/5 * * * *` | cron | S | Retry; events older than buffer days dropped and counted |
@@ -1566,6 +1567,9 @@ Every job declared in a module's §7, in module order (260 entries on 8 October 
 | `platform.check_quota_usage` | 26 | `53 6 * * *` | cron | S | Alert to founder |
 | `platform.reconcile_files` | 26 | `3 5 * * 0` | cron | S | Report; never auto-deletes tenant objects |
 | `platform.sync_schedules` | 26 | deploy step | deploy/CI | S | Deploy fails if a critical schedule would be removed without a change proposal |
+| `platform.mirror_deletion_receipt` | 26 | after commit of each deletion receipt; hourly sweep `37 * * * *` for receipts with no succeeded run (adopted in integration round 2) | event + cron | C | Retry like any consumer; unmirrored receipts older than 1 h alert; a drill without replay fails (ADR-0028, `35` R-130) |
+| `platform.rollup_noop_job_runs` | 26 | `43 0 * * *` (adopted in integration round 2) | cron | S | Retry (`35` R-139) |
+| `platform.issue_backup_urls` | 26 | `backup.yml`, backup token (integration round 2) | CI | S | Refusal fails that night's object copy; H4 not sent |
 
 ### 9.3 Durable Workflows
 
@@ -1582,8 +1586,8 @@ Workflows are used where a job waits (hours to weeks) or has many externally vis
 | `ledger.render_publication` | 20 | `ledger.quarter.frozen`, `ledger.metric.restated` (own) | Figures, CSV, JSON, PDF, signature → `MarkPublicationReady` | (publication, revision) | — |
 | `standing.anchor_chain_day` | 18 | After `standing.seal_chain_day` | FreeTSA and OTS requests → store receipts → sleep 6 h and upgrade OTS until attested | chain day | — (26 calls its heartbeat `standing.anchor_dr_chain`) |
 | `platform.execute_retention` | 26 | `17 2 * * *` | Per policy, target, as-of day and batch; legal-hold check; receipts | (policy, target, day) | `RetentionWorkflow` |
-| `platform.export_audit_log` (**proposed** job name) | 26 | `ExportAuditLog` (L-19) | Page `v_audit_log_tenant` → file → sign → audit row | export ID | `AuditExportWorkflow` |
-| `platform.build_security_pack` (**proposed** job name) | 26 | L-20 "Download security pack" | Zip 23's diligence documents and the tenant's certificates | request ID | `SecurityPackWorkflow` |
+| `ExportAuditLogWorkflow` (`platform.export_audit_log`, adopted in integration round 2) | 26 | `ExportAuditLog` (L-19) | Page `platform.audit_log_tenant_v` → file → sign → audit row | export ID | `AuditExportWorkflow` (retired, `35` R-134) |
+| `BuildSecurityPackWorkflow` (`platform.build_security_pack`, adopted in integration round 2) | 26 | L-20 "Download security pack" | Zip 23's diligence documents and the tenant's certificates | request ID | `SecurityPackWorkflow` (retired, `35` R-134) |
 | `quality.compute_agreement` (daily, weekly) | 16 | Cron fan-out | One step per active project, 3 retries | (project, schedule, date) | — |
 | `profile.parse_cv` | 11 | `platform.file.scanned` (clean CV) | Signed URL → `CvParser.parse` → `ApplyCvParseResult` | (cv, parser version) | — |
 | `work.process_item_import` (large files) | 15 | `ImportItems` | Per chunk, 5 retries | (import, chunk) | — |

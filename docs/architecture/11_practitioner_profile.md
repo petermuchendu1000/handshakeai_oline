@@ -615,7 +615,7 @@ GIN indexes on `field_ids`, `verified_credential_type_ids`, `language_codes`.
 | `profile.rv_credential_verification_turnaround` | verification: method, submitted → result seconds | no | reporting | A-26 |
 | `profile.rv_pool_by_field` | field × day, counts only | no | reporting | A-05 |
 
-`practitioner_id` appears only in views granted solely to `app_system` (20's metric functions run there); views granted more widely never expose it. Access view **`profile.lab_pseudonyms_v`** (`35` R-070, requested by 15): `(lab_org_id, practitioner_id, code)` for `audience_type = 'lab_org'` rows, granted to `app_system` and used only inside other modules' lab-facing views that then drop `practitioner_id` (15's `lab_submission_v` contract test).
+`practitioner_id` appears only in views granted solely to `app_system` (20's metric functions run there); views granted more widely never expose it. Access view **`profile.lab_pseudonyms_v`** (`35` R-070, requested by 15): `(lab_org_id, practitioner_id, code)` for `audience_type = 'lab_org'` rows, granted to `app_system` and to the owner role of a lab-scoped definer view (`work_lab_reader`, with a `pseudonyms__select__lab_reader` policy on the base table; `00` §6, integration round 2) and used only inside other modules' lab-facing views that then drop `practitioner_id` (15's `lab_submission_v` contract test).
 
 **Languages.** `platform.languages` is the reference table (26) and this module owns only `practitioner_languages`; `03` §3.2 drops `languages` from 11's entity list (`35` R-006; open question 1 resolved).
 
@@ -1179,33 +1179,33 @@ Error codes use the prefix `PROFILE.`. All commands validate input with zod and 
 | `profile.practitioner.closed` | 1 | Account deletion completed | `practitioner_id` | 12 |
 | `profile.cv.uploaded` | 1 | CV registered | `cv_document_id` | audit/analytics only |
 | `profile.cv.parsed` | 1 | Parse succeeded | `cv_document_id`, `fields_found_count`, `parser_version` | 12 (refresh checklist) |
-| `profile.cv.parse_failed` | 1 | Parse failed | `cv_document_id`, `failure_code` | 22 (only if the practitioner left the page) |
+| `profile.cv.parse_failed` | 1 | Parse failed | `cv_document_id`, `failure_code` | 22 (`profile.cv_parse_failed`, only if the practitioner left the page; integration round 2) |
 | `profile.profile.updated` | 1 | Profile sections changed or confirmed | `practitioner_id`, `sections[]`, `confirmed` bool | 12, 14 (matching), (20) `profile.rv_practitioner_dimensions` |
 | `profile.credential.added` | 1 | Credential submitted | `credential_id`, `credential_type_id`, `field_id`, `jurisdiction_code` | own (start check), 12 |
 | `profile.credential.updated` | 1 | Credential changed or attention resolved | `credential_id`, `status` | 12 |
-| `profile.credential.verified` | 1 | Verified (any method) | `credential_id`, `credential_type_id`, `field_id`, `method`, `evidence_grade`, `verified_at`, `expires_on` | 12, 14, 19 (capability cache; the Record reads credentials live, R-068), (20) `profile.rv_credentials`, 22 |
-| `profile.credential.needs_attention` | 1 | Practitioner action needed | `credential_id`, `attention_code` | 12, 14, 22 |
-| `profile.credential.unverifiable` | 1 | Staff could not verify | `credential_id`, `decision_record_id` | 12, 22 |
+| `profile.credential.verified` | 1 | Verified (any method) | `credential_id`, `credential_type_id`, `field_id`, `method`, `evidence_grade`, `verified_at`, `expires_on` | 12, 14, 19 (capability cache; the Record reads credentials live, R-068), (20) `profile.rv_credentials`, 22 (`profile.verification_update`; resolves `profile.credential_needs_attention`) |
+| `profile.credential.needs_attention` | 1 | Practitioner action needed | `credential_id`, `attention_code` | 12, 14, 22 (`profile.credential_needs_attention`, action needed) |
+| `profile.credential.unverifiable` | 1 | Staff could not verify | `credential_id`, `decision_record_id` | 12, 22 (`profile.verification_update`) |
 | `profile.credential.forgery_suspected` | 1 | Two-person referral approved | `credential_id`, `decision_record_id` | 25 (`RecordSignal`, open case) |
 | `profile.credential.discipline_flag_found` | 1 | Registry shows a discipline flag | `credential_id`, `registry_id` | 25 (`RecordSignal`, R-048) |
 | `profile.credential.duplicate_detected` | 1 | Same normalised number on another account | `credential_id`, `other_credential_id` | 25 (`RecordSignal`, R-048) |
-| `profile.credential.expired` | 1 | Expired by date or registry | `credential_id`, `basis`, `decision_record_id` | 12, 14, 15 (`RecheckEligibility`, R-047), 19, 22 |
-| `profile.credential.withdrawn` | 1 | Practitioner withdrew | `credential_id` | 12 (19 struck: it reads credentials live, R-068) |
+| `profile.credential.expired` | 1 | Expired by date or registry | `credential_id`, `basis`, `decision_record_id` | 12, 14, 15 (`RecheckEligibility`, R-047), 19, 22 (`profile.verification_update`) |
+| `profile.credential.withdrawn` | 1 | Practitioner withdrew | `credential_id` | 12, 22 (resolves `profile.credential_needs_attention`) (19 struck: it reads credentials live, R-068) |
 | `profile.identity_verification.started` | 1 | Session started | `identity_verification_id`, `attempt_no` | analytics only |
-| `profile.identity_verification.passed` | 1 | Provider or manual pass | `identity_verification_id`, `method`, `document_country` | 12, 14, 22 |
+| `profile.identity_verification.passed` | 1 | Provider or manual pass | `identity_verification_id`, `method`, `document_country` | 12, 14, 22 (`profile.verification_update`) |
 | `profile.identity_verification.failed` | 1 | Provider fail | `identity_verification_id`, `attempt_no`, `failure_code` | 12 (step status), 25 |
-| `profile.identity_verification.manual_review_requested` | 1 | Manual review opened | `identity_verification_id`, `reason`, `due_at` | 12 (step shows "with a person"), 22 |
+| `profile.identity_verification.manual_review_requested` | 1 | Manual review opened | `identity_verification_id`, `reason`, `due_at` | 12 (step shows "with a person"), 22 (`profile.verification_update`) |
 | `profile.identity_verification.referred` | 1 | Two-person referral to T&S | `identity_verification_id`, `decision_record_id` | 25 (`RecordSignal`, R-048) |
 | `profile.work_authorisation.declared` | 1 | New declaration | `work_authorisation_id`, `residence_country`, `tax_residence_country`, `eligibility_status` | 12, 14, 17 (rail and contracting entity) |
-| `profile.background_check.required` / `.started` / `.declined` / `.expired` (v1) | 1 | Per §3.6 | `background_check_id`, `engagement_id`, `status` | 12, 22 |
-| `profile.background_check.completed` (v1) | 1 | Per §3.6 | `background_check_id`, `engagement_id`, `status` | 12, 17 (fixed paid unit `background_check`, R-111), 22 |
+| `profile.background_check.required` / `.started` / `.declined` / `.expired` (v1) | 1 | Per §3.6 | `background_check_id`, `engagement_id`, `status` | 12, 14 (`onBackgroundCheckChanged`: E-20 `client_checks` step, integration round 2), 22 (`profile.background_check_update`) |
+| `profile.background_check.completed` (v1) | 1 | Per §3.6 | `background_check_id`, `engagement_id`, `status` | 12, 14 (`onBackgroundCheckChanged`, integration round 2), 17 (fixed paid unit `background_check`, R-111), 22 (`profile.background_check_update`) |
 | `profile.availability.changed` | 1 | Availability or minimum rate changed | `practitioner_id`, `hours_band`, `min_rate_changed` bool | 14 (matching), (20) `profile.rv_availability` |
 | `profile.looking_for_work.paused` / `.resumed` | 1 | Snooze set or cleared | `practitioner_id`, `until` | 14 |
 | `profile.handle.claimed` | 1 | Handle set | `practitioner_id`, `handle` | 19 |
 | `profile.taxonomy_version.published` | 1 | Taxonomy published | `version_no`, `added`, `retired` counts | (20) reporting views |
 | `profile.registry_coverage.changed` | 1 | Coverage changed | `credential_type_id`, `jurisdiction_code` | audit/analytics only |
 
-Struck per R-032 (no handler in the consumer): 22 from `profile.practitioner.created`; 14 and 19 from `profile.practitioner.closed` (both erase on `iam.account_deletion.completed`); 14 from the background-check events (14 must add a handler before E-10 ships, v1); 13, 14 and 23 from `profile.taxonomy_version.published` and 23 from `profile.registry_coverage.changed` (they read `GetTaxonomy` and `GetRegistryCoverage` at render time).
+Struck per R-032 (no handler in the consumer): 22 from `profile.practitioner.created`; 14 and 19 from `profile.practitioner.closed` (both erase on `iam.account_deletion.completed`); 14 from the background-check events (restored in integration round 2: 14's `onBackgroundCheckChanged` drives the E-20 `client_checks` step, v1); 13, 14 and 23 from `profile.taxonomy_version.published` and 23 from `profile.registry_coverage.changed` (they read `GetTaxonomy` and `GetRegistryCoverage` at render time).
 
 Events added beyond `03_domain_model.md` §3.2: `profile.practitioner.closed`, `profile.cv.uploaded`, `profile.cv.parse_failed`, `profile.credential.updated`, `profile.credential.withdrawn`, `profile.credential.discipline_flag_found`, `profile.credential.duplicate_detected`, `profile.identity_verification.started`, `profile.identity_verification.manual_review_requested`, `profile.identity_verification.referred`, the background-check lifecycle events, `profile.handle.claimed`, `profile.taxonomy_version.published`, `profile.registry_coverage.changed` (open question 2, resolved by `35` R-024 and R-031: `31` §3 is the registry).
 

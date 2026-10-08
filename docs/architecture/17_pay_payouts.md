@@ -2373,6 +2373,7 @@ flowchart LR
 | `pay.ListPayDisputes` / `pay.GetPayDispute` | practitioner; staff | Queries, timeline with SLA dates, thread, held card, decision evidence card | Own; staff `pay:read` | E-32, A-19 |
 | `pay.GetPaySetup` | practitioner | Payee country, rails, methods (masked), tax profile, readiness, next pay date | Own | E-33, E-20 |
 | `pay.ListRailsForCountry` *(new)* | anon, practitioner, 12 (`CheckEligibility`) | Active rails, fees, speed, currencies | Public | M-10, M-13, E-33 |
+| `pay.ListPayeesOnRail` *(new, integration round 2)* | 22 (`recipient_query` of `pay.pay_rail_changed`) | Practitioner IDs whose default or ready payout method uses the rail (`pay_rail_id`), for the 30-day rail notices | `app_system` only; IDs only | E-33 |
 | `pay.GetPayeeReadiness` *(new)* | 14 (onboarding step "Pay setup") | `ready`, missing steps | System | E-20 |
 | `pay.GetLateCompensationLog` | practitioner | Incidents, causes, credits, statement links, rule card | Own | E-34 |
 | `pay.GetWorkLogPayAnnotations` *(new)* | 15 (`GetWorkLog`) | Per session: paid seconds, cap, line status, statement ref | Own | E-31 |
@@ -2401,9 +2402,9 @@ All payloads are IDs and facts (`pii: pseudonymous`); money per `00` §7.1. The 
 
 | Event | Version | Emitted when | Payload (key fields) | Consumers |
 |---|---|---|---|---|
-| `pay.pay_line.accrued` | 1 | Line created | `pay_line_id`, `line_type`, `source_type`, `source_id`, `amount`, `status`, `cycle_id`, `cutoff_at`, `placement_id?` (`35` R-051) | 11, 15 (handlers exist, R-032), 22 (W-06 "Pay credited", catalogue), analytics; (20) reporting view `rv_pay_lines` (R-033) |
+| `pay.pay_line.accrued` | 1 | Line created | `pay_line_id`, `line_type`, `source_type`, `source_id`, `amount`, `status`, `cycle_id`, `cutoff_at`, `placement_id?` (`35` R-051) | 11, 15 (handlers exist, R-032), analytics; (20) reporting view `rv_pay_lines` (R-033). 22 struck in integration round 2: W-06 shows "Pay credited" synchronously (`GetBriefPayStatus`); a notice per brief would flood E-55 and the email budget |
 | `pay.pay_line.accepted` | 1 | Line becomes accepted | `pay_line_id`, `line_type`, `amount`, `lab_org_id?`, `project_id?`, `engagement_id?`, `billable_class`, `work_date_on` | 13 (`line_type = wind_down` only, when billed at cost; struck for every other line type, `35` R-094); (20) reporting view `rv_pay_lines` |
-| `pay.pay_line.superseded` *(new)* | 1 | Line replaced | `pay_line_id`, `replacement_line_id`, `delta` | 22 (E-31 edit confirmation, catalogue); (20) reporting view `rv_pay_lines` |
+| `pay.pay_line.superseded` *(new)* | 1 | Line replaced | `pay_line_id`, `replacement_line_id`, `delta` | (20) reporting view `rv_pay_lines`. 22 struck in integration round 2: E-31 shows the edit and `work.time_correction_decided` tells the practitioner |
 | `pay.hold.created` | 1 | Hold active | `hold_id`, `basis_type`, `basis_id`, `amount`, `line_count`, `dr_id`, `sla_due_on` | 22 (S-27/S-28 held-aside notice, sent once the account review is open, R-095), 18 (history); 25 struck: A-01 reads `pay.ListDisputesAndHolds` (`35` R-035) |
 | `pay.hold.released` | 1 | Lines released | `hold_id`, `amount_released`, `release_due_on` | 22, 18; (20) reporting view `rv_holds` |
 | `pay.hold.forfeited` | 1 | Lines forfeited | `hold_id`, `amount`, `fraud_finding_id`, `dr_id` | 22 (type `pay.hold_forfeited`, p1, rights-locked C5, `35` R-045); (20) reporting view `rv_holds`; 18 struck (no handler, R-032) |
@@ -2426,10 +2427,10 @@ All payloads are IDs and facts (`pii: pseudonymous`); money per `00` §7.1. The 
 | `pay.payout_method.changed` | 1 | Destination changed | `payout_method_id`, `eligible_from_at` | 22 (security notice E-50), 10 (security event row, `35` R-049), 25 (handler exists, R-032) |
 | `pay.payout_method.ready` | 1 | Method ready and past hold | `payout_method_id`, `practitioner_id` | 14 (onboarding step), 22 (resolves `pay.payout_method_needs_attention`, R-045) |
 | `pay.payout_method.needs_attention` *(new)* | 1 | Requirements due / invalid | `payout_method_id`, `reason_code` | 22 (E-29 strip, email; type `pay.payout_method_needs_attention`, action needed, resolved by `pay.payout_method.ready`, R-045) |
-| `pay.tax_form.submitted` | 1 | Form submitted | `tax_profile_id`, `form_type` | 22 |
-| `pay.tax_form.status_changed` *(new)* | 1 | Valid / invalid / expiring / expired | `tax_profile_id`, `status`, `valid_until_on?` | 22 (60/14-day notices) |
+| `pay.tax_form.submitted` | 1 | Form submitted | `tax_profile_id`, `form_type` | 22 (resolves `pay.tax_form_status`; E-33 confirms the submission) |
+| `pay.tax_form.status_changed` *(new)* | 1 | Valid / invalid / expiring / expired | `tax_profile_id`, `status`, `valid_until_on?` | 22 (`pay.tax_form_status`, 60/14-day notices) |
 | `pay.rate_method.published` | 1 | Method published | `rate_method_version_id`, `version_no`, `effective_from_at` | 19 (handler exists, R-032); 23, 13 and 14 struck (no handler; M-10 reads `GetPublicPaySheet`, offers read `GetRateCard` at use time, R-032, R-100); 20 reads the published method through queries (R-033) |
-| `pay.pay_rail.changed` *(new)* | 1 | Rail status/fees change | `pay_rail_id`, `country_code`, `status`, `retire_on?` | 22 (30-day notices); 23 and 12 struck (no handler; M-10 and `CheckEligibility` read `ListRailsForCountry`, R-032) |
+| `pay.pay_rail.changed` *(new)* | 1 | Rail status/fees change | `pay_rail_id`, `country_code`, `status`, `retire_on?` | 22 (`pay.pay_rail_changed`, 30-day notices to payees on the rail through `pay.ListPayeesOnRail`); 23 and 12 struck (no handler; M-10 and `CheckEligibility` read `ListRailsForCountry`, R-032) |
 | `pay.reconciliation.exception_raised` *(new)* | 1 | New exception | `exception_id`, `type`, `severity`, `provider_account_id?` | 22 (staff type `staff.reconciliation_exception` → `finance_approver`, `35` R-050); A-01 tile reads `pay.GetReconciliationStatus`; 25 and 26 struck (R-035, R-050) |
 | `pay.balance.settled` | 1 | Closure-pending payee owed reaches 0 | `practitioner_id`, `settled_at` | 10 (unblock deletion) |
 | `pay.tax_document.ready` *(new; requested by 22)* (v1) | 1 | Annual tax document recorded | `tax_document_id`, `tax_year`, `form` | 22 (S-27.7); producer row confirmed by `35` R-066 |

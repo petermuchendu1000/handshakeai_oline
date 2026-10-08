@@ -1437,7 +1437,7 @@ sequenceDiagram
       LAB->>OB: labs.lead.submitted
     end
     LAB-->>MK: confirmation with reply-by date and booking link
-    OB-->>COM: confirmation email and internal alert, pending a 22 type per Q-24
+    OB-->>COM: labs.lead_received to the requester and staff.lab_lead_submitted
   end
   V->>CAL: books a scoping call
   CAL-->>LAB: booking webhook via platform inbox
@@ -1796,7 +1796,7 @@ sequenceDiagram
   P->>LAB: ListEngagementNotices merged with 14 ending notices
   P->>LAB: AcknowledgeEngagementNotice
   LAB->>OB: labs.engagement_notice.acknowledged
-  OB-->>COM: resolve the Action needed item, pending a 22 type per Q-24
+  OB-->>COM: resolve the Action needed item
   P->>SUP: I don't agree, ticket linked to the notice
 ```
 
@@ -2009,33 +2009,34 @@ Lab-facing queries never select practitioner identities or per-person time (X10,
 | `labs.ListInvoices` / `labs.GetInvoice` | `billing:read` holders; finance staff | Invoices with lines by type, PDF link, hosted payment link | tenant | L-22 |
 | `labs.GetBillingSummary` | `billing:read` holders; staff | Spend this month, committed (SOW totals), remaining, next invoice date and amount, spend by project and month | tenant | L-22, L-01 |
 | `labs.GetLabOrgSetup` | 10 (system only) | First-admin (or signer) contact captured at conversion, data region, default security tier (replaces the earlier `GetFirstAdminContact`, `35` R-070) | `app.is_system()` | (S-01 invite) |
+| `labs.ExportPractitionerData` *(integration round 2)* | 10 (exporter registry, E-49) | Read-only `34` §9.4 part for one practitioner: their engagement-notice acknowledgements (notice type, engagement listing title and sector label, `effective_at`, acknowledged at); no tenant-confidential notice text beyond what E-25 showed them (`35` R-125) | `app_system`; actor-scoped to the requesting practitioner | E-49 |
 
 ### 5.3 Events published
 
 Envelope per `00` §9.1; `tenant_id = lab_org_id` except for leads. Events marked **new** are additions to `03_domain_model.md` §3.4 (§11 Q-2).
 
-**Consumers column (`35` R-032, R-033, R-035).** The column is informational and regenerated from the consumers' §5.4 tables; a consumer's handler list is normative. Links that no consumer handles were struck: 20 never subscribes and is shown as "(20) reporting view `rv_…`" (catalogue `34` §6.3); 25 for A-01 tiles and 26 for search indexing are struck (A-01 reads queries; indexing is the synchronous kernel `platform.IndexDocument`); 17 is struck from `labs.project.paused` (no standby pay until D-35) and `labs.invoice.overdue` (`35` R-046). Notices that 22 previously appeared to send from 13 events (lead confirmation and internal alert, scope submitted and returned, SOW changes requested, Standard version submitted and approved, training module published, notice acknowledged, invoice paid, project paused lab confirmation, pause deadline alert) have no notification type in 22's catalogue yet; under `35` R-034 they exist only once 22 adds a type with the event in `trigger_events` (open, §11 Q-24).
+**Consumers column (`35` R-032, R-033, R-035).** The column is informational and regenerated from the consumers' §5.4 tables; a consumer's handler list is normative. Links that no consumer handles were struck: 20 never subscribes and is shown as "(20) reporting view `rv_…`" (catalogue `34` §6.3); 25 for A-01 tiles and 26 for search indexing are struck (A-01 reads queries; indexing is the synchronous kernel `platform.IndexDocument`); 17 is struck from `labs.project.paused` (no standby pay until D-35) and `labs.invoice.overdue` (`35` R-046). Notices that 22 previously appeared to send from 13 events (lead confirmation and internal alert, scope submitted and returned, SOW changes requested, Standard version submitted and approved, training module published, notice acknowledged, invoice paid, project paused lab confirmation, pause deadline alert) now have notification types in 22's catalogue (`22` §2.2 "Catalogue additions, integration round 2"), and the column names each type; §11 Q-24 is resolved.
 
 | Event | Version | Emitted when | Payload (key fields) | Consumers |
 |---|---|---|---|---|
-| `labs.lead.submitted` | 1 | `SubmitLead` | `lead_id`, `organisation_type`, `needs[]`, `sla_clock_id` | — (22 struck: no catalogue type yet, see note) |
+| `labs.lead.submitted` | 1 | `SubmitLead` | `lead_id`, `organisation_type`, `needs[]`, `sla_clock_id` | 22 (`labs.lead_received` to the requester, `staff.lab_lead_submitted`; integration round 2) |
 | `labs.lab_org.created` | 1 | `ConvertLead`, `CreateProject` (new tenant) | `lab_org_id`, `sector_label`, `source_lead_id` | 10 (first admin invite), 24 (account team) |
 | `labs.project.created` | 1 | `CreateProjectScope`, `ConvertLead`, `CreateProject` | `project_id`, `lab_org_id`, `origin` | 26 (`RefreshTenantSecurityProfile`, `35` R-022) |
-| `labs.project_scope.submitted` **new** | 1 | `SubmitScopeForReview` | `scope_id`, `project_id`, `sla_clock_id` | — (22 struck, see note) |
-| `labs.project_scope.returned` **new** | 1 | `ReturnScopeForChanges` | `scope_id`, `project_id` | — (22 struck, see note) |
-| `labs.project.phase_changed` | 1 | every phase transition | `project_id`, `from_phase`, `to_phase`, `cause`, `phase_change_id` | 14 (wind-down plan on `winding_down`, `35` R-052), 16, 21, 26 (`RefreshTenantSecurityProfile`, R-022) |
-| `labs.project.paused` | 1 | `PauseProject` | `project_id`, `pause_reason`, `pause_decide_by_at` | 14, 15 |
-| `labs.project.resumed` | 1 | `ResumeProject` | `project_id`, `paused_seconds` | 15, 14 |
-| `labs.project.pause_deadline_reached` **new** | 1 | pause deadline job | `project_id`, `paused_at`, `pause_decide_by_at` | 14 (A-10 ending review prompt, `35` R-052) |
-| `labs.sow.sent` | 1 | `SendSow` | `sow_id`, `sow_version_id`, `version_no`, `content_sha256` | 13 jobs (PDF, Documenso; own) |
-| `labs.sow.changes_requested` **new** | 1 | `RequestSowChanges` | `sow_version_id` | — (22 struck, see note) |
+| `labs.project_scope.submitted` **new** | 1 | `SubmitScopeForReview` | `scope_id`, `project_id`, `sla_clock_id` | 22 (`staff.scope_submitted`) |
+| `labs.project_scope.returned` **new** | 1 | `ReturnScopeForChanges` | `scope_id`, `project_id` | 22 (`lab.scope_returned`; resolves `staff.scope_submitted`) |
+| `labs.project.phase_changed` | 1 | every phase transition | `project_id`, `from_phase`, `to_phase`, `cause`, `phase_change_id` | 14 (wind-down plan on `winding_down`, `35` R-052), 16, 21, 26 (`RefreshTenantSecurityProfile`, R-022), 22 (resolves `lab.pause_deadline_reached`) |
+| `labs.project.paused` | 1 | `PauseProject` | `project_id`, `pause_reason`, `pause_decide_by_at` | 14, 15, 22 (`lab.project_paused`) |
+| `labs.project.resumed` | 1 | `ResumeProject` | `project_id`, `paused_seconds` | 15, 14, 22 (`lab.project_paused`; resolves `lab.pause_deadline_reached`) |
+| `labs.project.pause_deadline_reached` **new** | 1 | pause deadline job | `project_id`, `paused_at`, `pause_decide_by_at` | 14 (A-10 ending review prompt, `35` R-052), 22 (`lab.pause_deadline_reached`, `staff.pause_deadline_reached`) |
+| `labs.sow.sent` | 1 | `SendSow` | `sow_id`, `sow_version_id`, `version_no`, `content_sha256` | 13 jobs (PDF, Documenso; own); 22 (resolves `staff.scope_submitted` and `staff.sow_changes_requested`; the signature request itself is sent by the e-signature provider) |
+| `labs.sow.changes_requested` **new** | 1 | `RequestSowChanges` | `sow_version_id` | 22 (`staff.sow_changes_requested`) |
 | `labs.sow.signed` | 1 | SOW fully executed | `sow_id`, `sow_version_id`, `project_id`, `kind` | 14 (forecast), 21 (schedule and criteria via `GetSow`) |
-| `labs.standard_version.submitted` **new** | 1 | `SubmitStandardVersionForApproval` | `standard_version_id`, `standard_id`, `proposed_change_type` | — (22 struck, see note) |
-| `labs.standard_version.approved` | 1 | both sides approved the hash | `standard_version_id`, `content_sha256` | — (22 struck, see note) |
+| `labs.standard_version.submitted` **new** | 1 | `SubmitStandardVersionForApproval` | `standard_version_id`, `standard_id`, `proposed_change_type` | 22 (`staff.standard_approval_needed`, `lab.standard_approval_needed`) |
+| `labs.standard_version.approved` | 1 | both sides approved the hash | `standard_version_id`, `content_sha256` | 22 (`lab.standard_version_approved`; resolves both approval items) |
 | `labs.standard_release.published` | 1 | `PublishStandardRelease` | `standard_release_id`, `standard_version_id`, `previous_version_id`, `change_type`, `effective_at`, `grace_ends_at`, `engagement_ids[]`, `requires_retraining`, `recalibration_requested` | 22 (S-26 via notices); (20) reporting view `labs.rv_standard_releases` |
-| `labs.standard_release.effective` | 1 | `MakeReleaseEffective` | `standard_release_id`, `standard_version_id`, `superseded_version_id`, `grace_ends_at`, `engagement_ids[]` | 15 (pin new briefs, return stale reservations after grace), 16 (grandfathering) |
+| `labs.standard_release.effective` | 1 | `MakeReleaseEffective` | `standard_release_id`, `standard_version_id`, `superseded_version_id`, `grace_ends_at`, `engagement_ids[]` | 15 (pin new briefs, return stale reservations after grace), 16 (grandfathering), 22 (`lab.standards_change`, S-30.5) |
 | `labs.standard_release.withdrawn` **new** | 1 | `WithdrawStandardRelease` | `standard_release_id`, `standard_version_id` | 15, 22 (`labs.standards_change_withdrawn`, `35` R-045); (20) reporting view `labs.rv_standard_releases` |
-| `labs.training_module.published` | 1 | `PublishTrainingModule` | `training_module_id`, `standard_version_id`, `kind`, `is_required` | — (22, 14 struck, see note) |
+| `labs.training_module.published` | 1 | `PublishTrainingModule` | `training_module_id`, `standard_version_id`, `kind`, `is_required` | 22 (`labs.training_required` to placements that must take a required refresher; integration round 2); 14 struck (see note) |
 | `labs.workflow_version.saved` | 1 | workflow version activated | `workflow_version_id`, `project_id`, `sample_rate_bps`, `rework_cap_rounds`, `blind_first` | 16 (review policies) |
 | `labs.engagement.opened` | 1 | `OpenEngagement` | `engagement_id`, `project_id`, `listing_slug`, `field_ids[]` | 14, 19, 23 (revalidate) |
 | `labs.engagement.closed` | 1 | `CloseEngagement` | `engagement_id`, `close_reason` | 14, 12, 15, 23 |
@@ -2044,10 +2045,10 @@ Envelope per `00` §9.1; `tenant_id = lab_org_id` except for leads. Events marke
 | `labs.engagement.requirements_changed` **new** | 1 | the engagement's `requirements` (client-required checks) change | `engagement_id`, `requirement_version_no` (aggregate `engagement`) | 12 (refresh open applications' checklists, `35` R-053) |
 | `labs.engagement_notice.issued` | 1 | any notice created | `engagement_notice_id`, `engagement_id`, `notice_type`, `effective_at`, `requires_acknowledgement` | 22 (fan-out to placements), 14 |
 | `labs.engagement_notice.withdrawn` **new** | 1 | notice withdrawn | `engagement_notice_id`, `engagement_id` | 22 (`labs.engagement_notice_withdrawn`, `35` R-045) |
-| `labs.engagement_notice.acknowledged` **new** | 1 | `AcknowledgeEngagementNotice` | `engagement_notice_id`, `subject_practitioner_id` (envelope) | — (22 struck, see note) |
+| `labs.engagement_notice.acknowledged` **new** | 1 | `AcknowledgeEngagementNotice` | `engagement_notice_id`, `subject_practitioner_id` (envelope) | 22 (resolves the practitioner's `labs.engagement_notice` item) |
 | `labs.invoice.issued` | 1 | `IssueInvoice`, `IssueCreditNote` | `invoice_id`, `kind`, `total` (money), `due_on` | 13 jobs (Stripe, PDF; own), 22 (billing contacts); (20) reporting view `labs.rv_invoices` |
 | `labs.invoice.overdue` **new** | 1 | overdue job | `invoice_id`, `due_on` | 22 (`labs.invoice_overdue`, `lab_billing`, `35` R-045). Not consumed by 17 (C5, `35` R-046) |
-| `labs.invoice.paid` | 1 | settled | `invoice_id`, `paid_at` | (20) reporting view `labs.rv_invoices`; 22 struck, see note |
+| `labs.invoice.paid` | 1 | settled | `invoice_id`, `paid_at` | (20) reporting view `labs.rv_invoices`; 22 (`lab.invoice_paid`; resolves `labs.invoice_overdue`) |
 | `labs.billing_account.changed` **new** | 1 | `SetBillingAccount` | `billing_account_id`, `lock_version` | internal only: `labs.sync_billing_customer` job (no other consumer; audit) |
 
 ### 5.4 Events consumed
@@ -2058,6 +2059,7 @@ Envelope per `00` §9.1; `tenant_id = lab_org_id` except for leads. Events marke
 | `staffing.panel_spec.confirmed` | 14 | `onPanelSpecConfirmed` | sets `projects.panel_spec_confirmed_at` (setup checklist; guard for `pilot`) | idempotent overwrite with the earliest confirmation |
 | `pay.pay_line.accepted` | 17 | `onWindDownPayLineAccepted` | only `line_type = wind_down` and only when the engagement's `wind_down_billing = 'billed_at_cost'` (D-33): `RecordUsage(wind_down, amount_minor = the accepted line amount)`, so the lab is billed what we actually pay; every other line type is ignored (`35` R-094; replaces the former `staffing.placement.ending_notice_issued` handler, whose amended and withdrawn variants are no longer a billing source) | idempotent on pay line ID and revision; retries with backoff; dead letter alerts finance_preparer |
 | `delivery.batch.accepted` | 21 | `onBatchAccepted` | `RecordUsage(production_items or batch)` for per-batch or accepted-item price models | idempotent on batch ID |
+| `iam.account_deletion.completed` | 10 | `labs.on_account_deleted` (registered in 10's eraser registry, integration round 2) | `platform.IsUnderLegalHold(practitioner)` first (held → receipt `held`, `35` R-122); `labs.engagement_notice_acknowledgements` rows carry only the pseudonymous `practitioner_id` (no direct identifier, `00` §8.4), so they stay until their `operational` retention ends as evidence that a C3 notice was acknowledged and are then removed by `platform.execute_retention`; `platform.RecordDeletionReceipt(kind = 'account_deletion', closure_id, module = 'labs', status = 'scheduled', scheduled_for)` | Retry; a missing receipt is reported by 10's `iam.confirm_account_erasures` (`35` R-123) |
 | `work.work_session.closed` | 15 | `onWorkSessionClosed` | per-hour SOWs: `RecordUsage(production_hours, focused_seconds + credited_seconds)` keyed on `work_session_id`; `is_rework = true` → `rework_zero_cost` line when the SOW has `rework_at_our_cost`; ignores sessions with `lab_org_id` null (platform-owned sets) (`35` R-094) | idempotent on `work_session_id`; retries with backoff |
 | `work.time_correction.decided` | 15 | `onTimeCorrectionDecided` | per-hour SOWs: a correcting usage row for the corrected session (positive or zero-cost, never an edit of the original row); already-invoiced usage is corrected on the next invoice or a credit note (§4.13 step 7) (`35` R-094) | idempotent on correction ID |
 | `delivery.batch.rework_requested` | 21 | `onBatchReworkRequested` | records a zero-cost rework line (`rework_zero_cost`) for L-22 visibility (`35` R-041) | idempotent on batch ID and rework round |
@@ -2468,5 +2470,5 @@ All read through `getParameter(key, at)` (`00` §12.3); C-prefixed values live i
 | Q-20 | Countersignature: L-03 moves the phase on the lab's signature; contracts normally need our signature too | L-03 | Phase moves on full execution; company signatory countersigns the same day; page shows "Countersignature pending". Default adopted per `35` R-166. | No |
 | Q-21 | Spend on L-01 visible to all lab roles or Finance only? | D-82, L-01 Q1 | Finance and admin (`billing:read`); PM sees it read-only on L-22 only. Default adopted per `35` R-166 (D-82). | No |
 | Q-22 | Separation of duties for releases and rate raises with one founder | D-73, `01` K4, Ops §0.5 | External approver account (contracted QA reviewer) before the first non-initial release; A-27 keeps C3 copy pre-live until two eligible humans exist. **Resolved by `35` R-087** (external contracted staff accounts; `ops.signoff_min_distinct_people = 2`; D-73 owns go-live). | Yes (C3 claim) |
-| Q-23 | `35` R-125 lists the modules that implement `ExportPractitionerData`; 13 is not among them, but `labs.engagement_notice_acknowledgements` is keyed by `practitioner_id` (practitioner-private, C20) and is not in any eraser or exporter path | `35` R-123, R-125, `34` §9.4, E-49 | Raised for the next integration round (new conflict, not decided here): either 13 joins the exporter and eraser registries for acknowledgements, or 15 or 22 carries the acknowledgement fact | No |
-| Q-24 | Under `35` R-032 and R-034, 22 links from 13 events without a catalogue type were struck: lead confirmation and internal alert, scope submitted and returned, SOW changes requested, Standard version submitted and approved, training module published, notice acknowledged (resolve "Action needed"), invoice paid, project paused (lab confirmation), pause deadline reached (lab admin and delivery lead alert) | `35` R-034, `22` catalogue, M-43, L-02, L-03, A-09 | Raised for the next integration round (new conflict): 22 adds types with these events in `trigger_events` or `resolve_on_events`, or the pages drop the promised messages | No |
+| Q-23 | `35` R-125 lists the modules that implement `ExportPractitionerData`; 13 is not among them, but `labs.engagement_notice_acknowledgements` is keyed by `practitioner_id` (practitioner-private, C20) and is not in any eraser or exporter path | `35` R-123, R-125, `34` §9.4, E-49 | **Resolved in integration round 2:** 13 joins both registries: `labs.ExportPractitionerData` (§5.2) returns the practitioner's acknowledgements, and the registered eraser `labs.on_account_deleted` (§5.4) checks `platform.IsUnderLegalHold`, keeps the pseudonymous rows until their `operational` retention ends (no direct identifier, `00` §8.4) and writes a `scheduled` deletion receipt (`10` §4.8 registries, `34` §5 and §9.4, `31` §3) | No |
+| Q-24 | Under `35` R-032 and R-034, 22 links from 13 events without a catalogue type were struck: lead confirmation and internal alert, scope submitted and returned, SOW changes requested, Standard version submitted and approved, training module published, notice acknowledged (resolve "Action needed"), invoice paid, project paused (lab confirmation), pause deadline reached (lab admin and delivery lead alert) | `35` R-034, `22` catalogue, M-43, L-02, L-03, A-09 | **Resolved in integration round 2:** 22 adds `labs.lead_received`, `staff.lab_lead_submitted`, `staff.scope_submitted`, `lab.scope_returned`, `staff.sow_changes_requested`, `staff.standard_approval_needed`, `lab.standard_approval_needed`, `lab.standard_version_approved`, `labs.training_required`, `lab.invoice_paid`, `lab.project_paused`, `lab.pause_deadline_reached` and `staff.pause_deadline_reached` (all MVP), and `labs.engagement_notice.acknowledged` resolves the practitioner's `labs.engagement_notice` item (`22` §2.2); `labs.sow.sent` needs no type (the e-signature provider sends the signing request) | No |
