@@ -1380,7 +1380,7 @@ sequenceDiagram
   F->>APP: run drill checks against the restored database
   F->>APP: replay deletion receipts after dump time, run retention executor
   F->>PROV: ingest provider reports and events since dump time
-  F->>APP: reconcile payouts, IDV results, webhooks; record gaps as findings
+  F->>APP: reconcile payouts, IDV results, webhooks, record gaps as findings
   F->>CF: cancel Workflow instances started after dump time
   F->>CF: dispatcher on, pay switch on after reconciliation is clean, end maintenance
   F->>APP: S-12 incident update, notices to affected people, L-20 if tenant data affected
