@@ -716,13 +716,19 @@ export const manifest = defineManifest({
     ]
   },
   "permissions": [
+    "benchmarks:approve",
     "benchmarks:publish",
     "consents:manage",
+    "consents:write",
     "content:read",
     "content:write",
+    "content_records:read",
+    "diligence:configure",
     "diligence:manage",
     "diligence:read",
     "diligence:request",
+    "diligence:write",
+    "legal:approve",
     "legal:publish"
   ],
   "pages": {

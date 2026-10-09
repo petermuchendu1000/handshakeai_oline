@@ -1,0 +1,127 @@
+/**
+ * Quality error codes (16 §5.1 "Errors" column, plus the database guard codes of 20261008600100). Commands return
+ * these through `fail(...)`; pages render `errors.<CODE>` from the catalogue (00 §11, §13).
+ */
+import type { ErrorCategory, ErrorCode } from '@pantheons/kernel';
+
+export const QUALITY_ERRORS = {
+  notFound: { code: 'QUALITY.NOT_FOUND', category: 'not_found' },
+  policyOutOfRange: { code: 'QUALITY.POLICY_OUT_OF_RANGE', category: 'validation' },
+  noChallengePath: { code: 'QUALITY.NO_CHALLENGE_PATH', category: 'validation' },
+  submissionNotFound: { code: 'QUALITY.SUBMISSION_NOT_FOUND', category: 'dependency' },
+  upstreamShape: { code: 'QUALITY.UPSTREAM_SHAPE', category: 'dependency' },
+  refereeNotQualified: { code: 'QUALITY.REFEREE_NOT_QUALIFIED', category: 'forbidden' },
+  conflictOfInterest: { code: 'QUALITY.CONFLICT_OF_INTEREST', category: 'forbidden' },
+  selfReview: { code: 'QUALITY.SELF_REVIEW', category: 'forbidden' },
+  reviewLoadCap: { code: 'QUALITY.REVIEW_LOAD_CAP', category: 'precondition' },
+  queueEmpty: { code: 'QUALITY.QUEUE_EMPTY', category: 'not_found' },
+  alreadyRevealed: { code: 'QUALITY.ALREADY_REVEALED', category: 'conflict' },
+  reviewNotOpen: { code: 'QUALITY.REVIEW_NOT_OPEN', category: 'precondition' },
+  clauseNotInPinnedVersion: { code: 'QUALITY.CLAUSE_NOT_IN_PINNED_VERSION', category: 'validation' },
+  unknownCategory: { code: 'QUALITY.UNKNOWN_CATEGORY', category: 'validation' },
+  commentTooShort: { code: 'QUALITY.COMMENT_TOO_SHORT', category: 'validation' },
+  toneLint: { code: 'QUALITY.TONE_LINT', category: 'validation' },
+  issueClosed: { code: 'QUALITY.ISSUE_CLOSED', category: 'precondition' },
+  notInRework: { code: 'QUALITY.NOT_IN_REWORK', category: 'precondition' },
+  issueUnderChallenge: { code: 'QUALITY.ISSUE_UNDER_CHALLENGE', category: 'precondition' },
+  invalidTransition: { code: 'QUALITY.INVALID_TRANSITION', category: 'conflict' },
+  mustFixOpen: { code: 'QUALITY.MUST_FIX_OPEN', category: 'precondition' },
+  bandRequired: { code: 'QUALITY.BAND_REQUIRED', category: 'validation' },
+  reworkRequiresMustFix: { code: 'QUALITY.REWORK_REQUIRES_MUST_FIX', category: 'precondition' },
+  invalidDecision: { code: 'QUALITY.INVALID_DECISION', category: 'validation' },
+  notSubjectAuthor: { code: 'QUALITY.NOT_SUBJECT_AUTHOR', category: 'forbidden' },
+  challengeWindowClosed: { code: 'QUALITY.CHALLENGE_WINDOW_CLOSED', category: 'precondition' },
+  challengeAlreadyOpen: { code: 'QUALITY.CHALLENGE_ALREADY_OPEN', category: 'conflict' },
+  statementTooShort: { code: 'QUALITY.STATEMENT_TOO_SHORT', category: 'validation' },
+  challengeNeedsPoint: { code: 'QUALITY.CHALLENGE_NEEDS_A_POINT', category: 'validation' },
+  noEligibleSecondReferee: { code: 'QUALITY.NO_ELIGIBLE_SECOND_REFEREE', category: 'precondition' },
+  decisionMustAddressEveryPoint: { code: 'QUALITY.DECISION_MUST_ADDRESS_EVERY_POINT', category: 'validation' },
+  levelTooLow: { code: 'QUALITY.LEVEL_TOO_LOW', category: 'precondition' },
+  notCalibrated: { code: 'QUALITY.NOT_CALIBRATED', category: 'precondition' },
+  flagRequired: { code: 'QUALITY.FLAG_REQUIRED', category: 'validation' },
+  fieldMismatch: { code: 'QUALITY.FIELD_MISMATCH', category: 'validation' },
+  qualificationAnswersNotGold: { code: 'QUALITY.QUALIFICATION_ANSWERS_NOT_GOLD', category: 'precondition' },
+  adjudicatorNotEligible: { code: 'QUALITY.ADJUDICATOR_NOT_ELIGIBLE', category: 'forbidden' },
+  adjudicatorsInsufficient: { code: 'QUALITY.ADJUDICATORS_INSUFFICIENT', category: 'precondition' },
+  goldSetExhausted: { code: 'QUALITY.GOLD_SET_EXHAUSTED', category: 'precondition' },
+  phaseNotPilot: { code: 'QUALITY.PHASE_NOT_PILOT', category: 'precondition' },
+  pilotNotReady: { code: 'QUALITY.PILOT_NOT_READY', category: 'precondition' },
+  runInProgress: { code: 'QUALITY.RUN_IN_PROGRESS', category: 'conflict' },
+  methodNotActive: { code: 'QUALITY.METHOD_NOT_ACTIVE', category: 'precondition' },
+  insufficientCeilingRaters: { code: 'QUALITY.INSUFFICIENT_CEILING_RATERS', category: 'precondition' },
+  specInvalid: { code: 'QUALITY.SPEC_INVALID', category: 'validation' },
+  signalTypeDisabled: { code: 'QUALITY.SIGNAL_TYPE_DISABLED', category: 'precondition' },
+  evidenceStandardNotMet: { code: 'QUALITY.EVIDENCE_STANDARD_NOT_MET', category: 'precondition' },
+  detectorOnly: { code: 'QUALITY.DETECTOR_ONLY', category: 'precondition' },
+  itemNotInProject: { code: 'QUALITY.ITEM_NOT_IN_PROJECT', category: 'validation' },
+  resolutionIncomplete: { code: 'QUALITY.RESOLUTION_INCOMPLETE', category: 'validation' },
+  reopenWindowClosed: { code: 'QUALITY.REOPEN_WINDOW_CLOSED', category: 'precondition' },
+  samplingKeyMissing: { code: 'QUALITY.SAMPLING_KEY_MISSING', category: 'dependency' },
+  featureOff: { code: 'QUALITY.FEATURE_OFF', category: 'precondition' },
+  notPreRegistered: { code: 'QUALITY.NOT_PRE_REGISTERED', category: 'precondition' },
+} as const satisfies Record<string, { code: ErrorCode; category: ErrorCategory }>;
+
+export type QualityErrorName = keyof typeof QUALITY_ERRORS;
+
+/** Database guard codes raised as `QUALITY.<REASON>: …` (restrict_violation) and their categories. */
+const DB_GUARD_CATEGORIES: Readonly<Record<string, ErrorCategory>> = {
+  INVALID_TRANSITION: 'conflict',
+  ACCEPTED_IS_TERMINAL: 'conflict',
+  SAMPLING_IMMUTABLE: 'conflict',
+  REWORK_CAP_ESCALATES: 'precondition',
+  REWORK_CAP_REACHED: 'precondition',
+  REVIEW_SUBJECT_MISMATCH: 'internal',
+  PIN_MISMATCH: 'validation',
+  REFEREE_NOT_QUALIFIED: 'forbidden',
+  CONFLICT_OF_INTEREST: 'forbidden',
+  REVIEW_IDENTITY_IMMUTABLE: 'conflict',
+  REVIEW_DECIDED_IMMUTABLE: 'conflict',
+  ALREADY_REVEALED: 'conflict',
+  REVIEW_NOT_CHALLENGEABLE: 'internal',
+  REVIEW_NOT_OPEN: 'precondition',
+  ISSUE_IDENTITY_IMMUTABLE: 'conflict',
+  ISSUE_FROZEN: 'conflict',
+  UNKNOWN_CATEGORY: 'validation',
+  CHALLENGE_SUBJECT_IMMUTABLE: 'conflict',
+  STATEMENT_FROZEN: 'conflict',
+  NOT_CHALLENGEABLE: 'precondition',
+  NOT_SUBJECT_AUTHOR: 'forbidden',
+  CHALLENGE_WINDOW_CLOSED: 'precondition',
+  CHALLENGE_POINTS_FROZEN: 'conflict',
+  ISSUE_NOT_IN_REVIEW: 'validation',
+  CHALLENGE_NOT_ASSIGNED: 'precondition',
+  CHALLENGE_MOVES_AWAY_FROM_ACCEPTANCE: 'precondition',
+  INVALID_EFFECT: 'validation',
+  CHALLENGE_NEEDS_A_POINT: 'validation',
+  DECISION_MUST_ADDRESS_EVERY_POINT: 'validation',
+  DECISION_OUTCOME_INCONSISTENT: 'validation',
+  FIELD_MISMATCH: 'validation',
+  VERSION_FROZEN: 'conflict',
+  GOLD_CONTENT_FROZEN: 'conflict',
+  GOLD_ITEMS_UNRESOLVED: 'precondition',
+  ADJUDICATORS_INSUFFICIENT: 'precondition',
+  RUN_NOT_RUNNING: 'internal',
+  SNAPSHOT_RUN_MISMATCH: 'internal',
+  RUN_INPUT_FROZEN: 'conflict',
+  VERDICT_VERSION_GAP: 'conflict',
+  REVIEW_NOT_FOR_ITEM: 'validation',
+  DETECTOR_ONLY: 'precondition',
+  EVIDENCE_STANDARD_NOT_MET: 'precondition',
+  INVESTIGATION_DECIDED: 'conflict',
+  SIGNAL_IMMUTABLE: 'conflict',
+  PRE_REGISTRATION_FROZEN: 'conflict',
+  NOT_PRE_REGISTERED: 'precondition',
+  TENANT_MISMATCH: 'internal',
+  NEVER_DELETED: 'conflict',
+  TEXT_IMMUTABLE: 'conflict',
+};
+
+/** Parses `QUALITY.<REASON>: detail` from a database guard message. */
+export function parseGuardMessage(message: string): { code: ErrorCode; category: ErrorCategory; detail: string } | null {
+  const m = /^QUALITY\.([A-Z_]+)(?::\s*(.*))?$/s.exec(message.trim());
+  if (!m) return null;
+  const reason = m[1] as string;
+  const category = DB_GUARD_CATEGORIES[reason];
+  if (!category) return null;
+  return { code: `QUALITY.${reason}` as ErrorCode, category, detail: m[2] ?? '' };
+}

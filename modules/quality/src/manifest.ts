@@ -1339,9 +1339,9 @@ export const manifest = defineManifest({
     "gold_sets:write",
     "lab_issues:write",
     "pilots:decide",
+    "practitioner_quality:read",
     "quality:decide",
     "quality:read",
-    "quality:read_practitioner",
     "quality_methods:approve"
   ],
   "pages": {

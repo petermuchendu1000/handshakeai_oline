@@ -1278,6 +1278,7 @@ export const manifest = defineManifest({
     "brief_configs:write",
     "brief_types:configure",
     "content:read",
+    "content_records:read",
     "items:read",
     "items:write",
     "problem_reports:read",
