@@ -680,7 +680,8 @@ create trigger workflow_versions__no_truncate before truncate on labs.workflow_v
 
 -- ---------------------------------------------------------------------------------------------------------
 -- RLS (13 §6.2): metadata to `projects:read`; content (versions, clauses, comments) to `standards:read`; staff
--- content through `content:read`; engaged practitioners through app.can_read_standard (35 R-086).
+-- content through a staff `standards:read` grant ([decided in build] 13 says staff `content:read`, which 23 uses for
+-- consents and legal acceptances; see the iam seed); engaged practitioners through app.can_read_standard (35 R-086).
 -- ---------------------------------------------------------------------------------------------------------
 alter table labs.standards enable row level security;
 alter table labs.standards force row level security;
@@ -736,7 +737,7 @@ create policy standard_versions__select__tenant_content on labs.standard_version
   using ((select app.has_lab_permission(lab_org_id, 'standards:read',
            (select s.project_id from labs.standards s where s.id = standard_id and s.lab_org_id = standard_versions.lab_org_id))));
 create policy standard_versions__select__staff_content on labs.standard_versions for select to authenticated
-  using ((select app.staff_can('content:read', lab_org_id)));
+  using ((select app.staff_can('standards:read', lab_org_id)));
 create policy standard_versions__select__practitioner on labs.standard_versions for select to authenticated
   using (status in ('scheduled','live','superseded') and (select app.can_read_standard(standard_id)));
 create policy standard_versions__select__writer on labs.standard_versions for select to writer_labs using (true);
@@ -754,7 +755,7 @@ create policy standard_clauses__select__tenant_content on labs.standard_clauses 
               join labs.standards s on s.id = v.standard_id and s.lab_org_id = v.lab_org_id
              where v.id = standard_version_id))));
 create policy standard_clauses__select__staff_content on labs.standard_clauses for select to authenticated
-  using ((select app.staff_can('content:read', lab_org_id)));
+  using ((select app.staff_can('standards:read', lab_org_id)));
 create policy standard_clauses__select__practitioner on labs.standard_clauses for select to authenticated
   using (exists (select 1 from labs.standard_versions v
                   where v.id = standard_version_id and v.status in ('scheduled','live','superseded')
@@ -778,7 +779,7 @@ create policy standard_clause_comments__select__tenant_content on labs.standard_
   using ((select app.has_lab_permission(lab_org_id, 'standards:read',
            (select s.project_id from labs.standards s where s.id = standard_id and s.lab_org_id = standard_clause_comments.lab_org_id))));
 create policy standard_clause_comments__select__staff_content on labs.standard_clause_comments for select to authenticated
-  using ((select app.staff_can('content:read', lab_org_id)));
+  using ((select app.staff_can('standards:read', lab_org_id)));
 create policy standard_clause_comments__select__standards_author on labs.standard_clause_comments for select to authenticated
   using ((select app.is_standards_author_for(standard_id)));
 create policy standard_clause_comments__select__writer on labs.standard_clause_comments for select to writer_labs using (true);
@@ -803,7 +804,7 @@ create policy training_modules__select__practitioner on labs.training_modules fo
   using (status = 'published' and exists (select 1 from labs.standard_versions v where v.id = standard_version_id
                                             and (select app.can_read_standard(v.standard_id))));
 create policy training_modules__select__staff on labs.training_modules for select to authenticated
-  using ((select app.staff_can('content:read', lab_org_id)));
+  using ((select app.staff_can('standards:read', lab_org_id)));
 create policy training_modules__select__writer on labs.training_modules for select to writer_labs using (true);
 create policy training_modules__insert__writer on labs.training_modules for insert to writer_labs with check (true);
 create policy training_modules__update__writer on labs.training_modules for update to writer_labs using (true) with check (true);

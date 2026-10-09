@@ -12,8 +12,10 @@
 --   13 projects:pause       -> project_pauses:write              13 sow:comment       -> sow_comments:write
 --   13 sow:sign             -> sow:approve (10's existing "Sign SOWs" code)
 --   13 standards:publish    -> standard_releases:write (actor) and standard_releases:approve (second approver)
--- Staff reads of Standard content use the existing `content:read` code (13 §6.1 "via content:read grant:
--- delivery_lead, qa_lead"); permission rows are global by code, and app.staff_can ignores the row's actor_kind.
+-- [decided in build] Staff reads of Standard content use `standards:read` granted to delivery_lead and qa_lead, not
+-- `content:read` as 13 §6.1 words it: 23 already uses staff `content:read` for its consents, legal acceptances and
+-- requests, so a staff `content:read` grant would open those to QA and delivery leads. Permission rows are global
+-- by code, and app.staff_can ignores the row's actor_kind.
 
 insert into iam.permissions (code, actor_kind, owner_module, description) values
   -- 12 Vetting (staff)
@@ -60,7 +62,7 @@ select r.id, p.id
     ('ts_lead',          array['applications:read','application_assignments:write','screening:read','screening:reveal_pii']),
     ('qa_lead',          array['applications:read','qualifications:configure','qualifications:approve','qualification_results:decide',
                                -- 13 §6.1
-                               'projects:read','content:read','standards:write','standards:approve','standard_releases:approve',
+                               'projects:read','standards:read','standards:write','standards:approve','standard_releases:approve',
                                'training:write']),
     ('supply_ops',       array['qualifications:configure','projects:read']),
     ('data_owner',       array['score_bands:configure']),
@@ -68,7 +70,7 @@ select r.id, p.id
                                'standards:approve','standard_releases:approve']),
     -- 13 §6.1 staff
     ('delivery_lead',    array['org:configure','leads:read','leads:write','projects:read','projects:write','project_pauses:write',
-                               'projects:decide','sow:read','sow_comments:write','sow:write','content:read','standards:write',
+                               'projects:decide','sow:read','sow_comments:write','sow:write','standards:read','standards:write',
                                'standard_releases:write','training:write','workflow:write','engagements:write','billing:read']),
     ('finance_preparer', array['projects:read','sow:read','sow_comments:write','billing:read','billing:configure','invoices:write']),
     ('finance_approver', array['org:configure','projects:read','sow:read','sow_comments:write','engagements:approve','billing:read',
