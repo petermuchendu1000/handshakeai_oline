@@ -6,7 +6,7 @@ import { defineCommand, fail, ok } from '@pantheons/kernel';
 import { z } from 'zod';
 import { COMMS_ERRORS } from '../domain/errors';
 import { typeByKey } from '../infra/catalogue-repo';
-import { insertScheduled } from '../infra/scheduled-repo';
+import { cancelScheduledForEvent, insertScheduled } from '../infra/scheduled-repo';
 import { isCommsSystem } from './authorize';
 
 export const ScheduleNotification = defineCommand({
@@ -31,4 +31,14 @@ export const ScheduleNotification = defineCommand({
     );
     return ok({ scheduledId: id });
   },
+});
+
+/** A cancelling event (`cancelOnEvents`) cancels the pending nudges of its subject (22 §3.6). System only. */
+export const CancelScheduledNotifications = defineCommand({
+  name: 'comms.CancelScheduledNotifications',
+  input: z.object({ eventType: z.string().min(1), subjectIds: z.array(z.uuid()).max(20) }),
+  output: z.object({ cancelled: z.number().int() }),
+  consequential: false,
+  authorize: (actor) => isCommsSystem(actor),
+  handler: async (ctx, input) => ctx.asWriter('comms', async (w) => ok({ cancelled: await cancelScheduledForEvent(w, input.eventType, input.subjectIds) })),
 });

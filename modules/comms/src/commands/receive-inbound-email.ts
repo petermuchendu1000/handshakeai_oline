@@ -9,6 +9,8 @@ import { CommsInboundReplyReceived } from '@pantheons/contracts/comms';
 import { defineCommand, formatTypedId, ok } from '@pantheons/kernel';
 import { z } from 'zod';
 import { MAX_INBOUND_TEXT, STATIC_SUPPORT_ADDRESS } from '../domain/inbound';
+import { ensureBudgetRows, reserveBudget } from '../infra/budget-repo';
+import { readNumbers } from '../infra/parameters';
 import { insertInbound, rejectedTodayFrom, routeByStaticAddress, routeByTokenHash } from '../infra/inbound-repo';
 import { isCommsSystem } from './authorize';
 
@@ -73,7 +75,19 @@ export const ReceiveInboundEmail = defineCommand({
         );
         if (!e.ok) return e;
       }
-      return ok({ inboundMessageId: stored.id, status: reject === null ? ('routed' as const) : ('rejected' as const), rejectReason: reject, sendAutoReply: reject !== null && reject !== 'spam' && stored.created && previousRejections === 0 });
+      let sendAutoReply = reject !== null && reject !== 'spam' && stored.created && previousRejections === 0;
+      if (sendAutoReply) {
+        // The automatic reply spends the same Resend budget as any transactional email (22 §4.3).
+        const p = await readNumbers(ctx, ['comms.resend_daily_limit', 'comms.resend_monthly_limit', 'comms.resend_daily_reserve', 'comms.resend_nudge_headroom', 'comms.budget_alert_bps', 'comms.upgrade_day_sends', 'comms.upgrade_month_sends']);
+        if (!p.ok) sendAutoReply = false;
+        else {
+          const v = p.value;
+          await ensureBudgetRows(w, ctx.now, v['comms.resend_daily_limit'], v['comms.resend_monthly_limit'], v['comms.resend_daily_reserve']);
+          const b = await reserveBudget(w, { priorityClass: 'p2_transactional', count: 1, nudgeHeadroom: v['comms.resend_nudge_headroom'], atIso: ctx.now, alertBps: v['comms.budget_alert_bps'], upgradeDaySends: v['comms.upgrade_day_sends'], upgradeMonthSends: v['comms.upgrade_month_sends'] });
+          sendAutoReply = b.allowed;
+        }
+      }
+      return ok({ inboundMessageId: stored.id, status: reject === null ? ('routed' as const) : ('rejected' as const), rejectReason: reject, sendAutoReply });
     });
   },
 });

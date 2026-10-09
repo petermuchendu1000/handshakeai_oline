@@ -28,7 +28,14 @@ export const SweepDeferred = defineCommand({
         update comms.messages set status = 'queued', status_reason = null
          where id in (select id from comms.messages where status = 'deferred' and status_reason <> 'digest' and scheduled_for <= now()
                        order by scheduled_for limit ${input.batchSize} for update skip locked)`;
-      return ok({ requeued: r.count });
+      // A worker that died between claim and RecordSendResults leaves `sending` rows; after 15 minutes they go back to
+      // the queue and are resent with the same idempotency key (Resend keeps keys 24 h, so no duplicate email). The
+      // reserved budget slot is not released [decided in build: over-counting by one is the conservative side].
+      const stale = await sqlOf(w)`
+        update comms.messages set status = 'queued', status_reason = 'stale_sending'
+         where id in (select id from comms.messages where status = 'sending' and updated_at < now() - interval '15 minutes'
+                       order by updated_at limit ${input.batchSize} for update skip locked)`;
+      return ok({ requeued: r.count + stale.count });
     }),
 });
 

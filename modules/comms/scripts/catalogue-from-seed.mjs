@@ -54,4 +54,4 @@ const derived = rows.map((r) => ({
   respectsQuietHours: !['p0_auth_security','p1_rights'].includes(r.priorityClass),
 }));
 fs.writeFileSync(process.argv[3], JSON.stringify(derived, null, 1));
-console.log(derived.length, new Set(derived.map(r=>r.key)).size);
+process.stdout.write(`${derived.length} rows, ${new Set(derived.map((r) => r.key)).size} keys\n`);
