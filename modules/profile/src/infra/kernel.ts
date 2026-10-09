@@ -1,40 +1,10 @@
 /**
- * Kernel commands and read helpers profile calls in its own transaction (03 §2.6 rule 3): platform.record_audit,
- * RegisterUpload / FinaliseUpload / RequestFileDeletion, the SLA clock commands, standing.AttachEvidence,
+ * Kernel commands and read helpers profile calls in its own transaction (03 §2.6 rule 3): RegisterUpload / FinaliseUpload / RequestFileDeletion, the SLA clock commands, standing.AttachEvidence,
  * RecordDeletionReceipt, IsUnderLegalHold and business-time arithmetic. One function per statement (37 §2).
  */
 import { sqlOf } from '@pantheons/db';
 import { fail, ok, type DbTransaction, type Instant, type ParameterReader, type Result } from '@pantheons/kernel';
 import { PROFILE_ERRORS } from '../domain/errors';
-
-export interface AuditInput {
-  readonly action: 'create' | 'edit' | 'delete' | 'view' | 'permission_change';
-  readonly objectType: string;
-  readonly objectId: string | null;
-  readonly correlationId: string;
-  readonly actorKind: 'practitioner' | 'staff' | 'system' | 'lab_member' | 'anonymous' | 'api_key';
-  readonly actorUserId: string | null;
-  readonly actorJob?: string | null;
-  readonly details?: Record<string, string | number | boolean | null>;
-}
-
-export async function recordAudit(tx: DbTransaction, a: AuditInput): Promise<void> {
-  const sql = sqlOf(tx);
-  await sql`select platform.record_audit(
-    p_action => ${a.action}, p_object_type => ${a.objectType}, p_correlation_id => ${a.correlationId},
-    p_actor_kind => ${a.actorKind}, p_object_id => ${a.objectId}, p_actor_user_id => ${a.actorUserId},
-    p_actor_job => ${a.actorJob ?? null}, p_details => ${sql.json((a.details ?? {}) as never)})`;
-}
-
-/** Audit helper bound to a command's actor. */
-export function auditAs(actor: { kind: string; userId: string | null; job?: string; correlationId: string }) {
-  return {
-    actorKind: (actor.kind === 'system' ? 'system' : actor.kind) as AuditInput['actorKind'],
-    actorUserId: actor.userId,
-    actorJob: actor.job ?? null,
-    correlationId: actor.correlationId,
-  };
-}
 
 export async function newId(tx: DbTransaction): Promise<string> {
   const rows = await sqlOf(tx)<{ id: string }[]>`select app.uuid_v7() as id`;
@@ -149,7 +119,7 @@ export async function attachEvidence(
 ): Promise<Result<string>> {
   const sql = sqlOf(tx);
   const rows = await sql<{ evidence_item_id: string }[]>`
-      select evidence_item_id from standing.attach_evidence(${sql.json({
+    select evidence_item_id from standing.attach_evidence(${sql.json({
         fileId: e.fileId,
         mediaKind: e.mediaKind,
         source: 'credential_check',

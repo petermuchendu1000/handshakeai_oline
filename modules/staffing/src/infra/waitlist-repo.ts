@@ -75,22 +75,10 @@ export async function scheduledPerDay(tx: DbTransaction, fromDay: string): Promi
   return Object.fromEntries(rows.map((r) => [r.day, r.n]));
 }
 
-export async function insertNotification(w: DbTransaction, n: { subscriptionId: string; triggerType: string; triggerRef: string; scheduledFor: string }): Promise<string | null> {
-  const rows = await sql(w)<{ id: string }[]>`insert into staffing.waitlist_notifications (subscription_id, trigger_type, trigger_ref, scheduled_for)
-    values (${n.subscriptionId}, ${n.triggerType}, ${n.triggerRef}, ${n.scheduledFor}) on conflict (subscription_id, trigger_ref) do nothing returning id`;
+export async function insertNotification(w: DbTransaction, n: { subscriptionId: string; triggerType: string; triggerRef: string; scheduledFor: string; outboxEventId: string }): Promise<string | null> {
+  const rows = await sql(w)<{ id: string }[]>`insert into staffing.waitlist_notifications (subscription_id, trigger_type, trigger_ref, scheduled_for, outbox_event_id)
+    values (${n.subscriptionId}, ${n.triggerType}, ${n.triggerRef}, ${n.scheduledFor}, ${n.outboxEventId}) on conflict (subscription_id, trigger_ref) do nothing returning id`;
   return rows[0]?.id ?? null;
-}
-
-/** Notifications due today or earlier whose event has not been emitted yet (the daily drain). */
-export async function dueNotifications(tx: DbTransaction, today: string, limit: number): Promise<{ id: string; subscriptionId: string; triggerType: string; triggerRef: string; scheduledFor: string }[]> {
-  const rows = await sql(tx)<{ id: string; subscription_id: string; trigger_type: string; trigger_ref: string; scheduled_for: string }[]>`
-    select n.id, n.subscription_id, n.trigger_type, n.trigger_ref, n.scheduled_for::text from staffing.waitlist_notifications n
-      join staffing.waitlist_subscriptions s on s.id = n.subscription_id and s.status = 'confirmed'
-     where n.scheduled_for <= ${today}::date
-       and not exists (select 1 from platform.outbox_events e where e.type = 'staffing.waitlist.notified' and e.aggregate_id = n.subscription_id
-                         and e.payload ->> 'trigger_ref' = n.trigger_ref)
-     order by n.scheduled_for, n.recorded_at limit ${limit}`;
-  return rows.map((r) => ({ id: r.id, subscriptionId: r.subscription_id, triggerType: r.trigger_type, triggerRef: r.trigger_ref, scheduledFor: r.scheduled_for }));
 }
 
 export async function countryCodeFor(tx: DbTransaction, text: string): Promise<string | null> {
