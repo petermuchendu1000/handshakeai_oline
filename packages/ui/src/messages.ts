@@ -42,6 +42,7 @@ export const defaultMessages = {
   'component.skeleton.loading': 'Loading',
   'component.shell.skip': 'Skip to content',
   'component.shell.menu': 'Menu',
+  'component.footer.sections': 'Site sections',
   'component.workLog.label': 'Work log',
   'component.workLog.estimate': 'est. {min}–{max} min',
   'component.workLog.over': 'Over estimate: still paid',

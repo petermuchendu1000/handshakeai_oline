@@ -75,38 +75,110 @@ function Wordmark({ href, children, A }: { href: string; children?: ReactNode; A
 
 /* Marketing -------------------------------------------------------------------------------- */
 
-export type MarketingShellProps = ThemeProp & {
-  audience: 'practitioners' | 'labs';
-  audienceHrefs: { practitioners: string; labs: string };
-  nav: readonly NavItem[];
-  /** The one solid action for this audience ("Join a panel", "Scope a project", "Apply"). */
-  cta: { href: string; label: string };
-  signIn: { href: string; label: string };
+type LinkSpec = { href: string; label: string };
+
+type MarketingShellCommon = ThemeProp & {
   homeHref?: string;
   wordmark?: ReactNode;
+  /** Skip link text; defaults to the shared "Skip to content". */
+  skipLabel?: string;
   /** Environment banner and similar strips above the header. */
   banner?: ReactNode;
-  footer?: ReactNode;
+  /** Extra class names on the shell root (page-level layout hooks). */
+  className?: string;
   linkAs?: ElementType;
   children: ReactNode;
 };
 
-/** Public site chrome (M §0.1): 64px solid header, audience fork, one CTA, full footer. */
-export function MarketingShell({
-  audience,
-  audienceHrefs,
-  nav,
-  cta,
-  signIn,
-  homeHref = '/',
-  wordmark,
-  banner,
-  footer,
-  linkAs,
-  theme,
-  children,
-}: MarketingShellProps) {
+export type MarketingShellDefaultProps = MarketingShellCommon & {
+  variant?: 'default';
+  audience: 'practitioners' | 'labs';
+  audienceHrefs: { practitioners: string; labs: string };
+  nav: readonly NavItem[];
+  /**
+   * The one solid action for this audience ("Join a panel", "Scope a project", "Apply").
+   * Omit it to show no header action (legal document routes, S §0.1).
+   */
+  cta?: LinkSpec;
+  signIn: LinkSpec;
+  footer?: ReactNode;
+};
+
+/**
+ * Focus mode (M §0.1, M-43 lead forms): wordmark and Back only, no navigation, fork, sign-in
+ * or footer columns; a minimal legal row closes the page.
+ */
+export type MarketingShellFocusProps = MarketingShellCommon & {
+  variant: 'focus';
+  /** "Back" link beside the wordmark; omit for pages with no previous step (error states). */
+  back?: LinkSpec;
+  /** Minimal legal row; omit for none. */
+  legal?: readonly LinkSpec[];
+  /** "© 2026 · registered entity name", shown in the legal row. */
+  entityLine?: ReactNode;
+};
+
+export type MarketingShellProps = MarketingShellDefaultProps | MarketingShellFocusProps;
+
+/**
+ * Public site chrome (M §0.1): 64px solid header, audience fork, at most one CTA, full footer.
+ * `variant="focus"` is the reduced chrome for lead forms.
+ */
+export function MarketingShell(props: MarketingShellProps) {
+  const { homeHref = '/', wordmark, skipLabel, banner, className, linkAs, theme, children } = props;
   const A: ElementType = linkAs ?? 'a';
+  const root = cx(
+    'pa-shell',
+    'pa-mshell',
+    props.variant === 'focus' && 'pa-mshell--focus',
+    className,
+  );
+
+  if (props.variant === 'focus') {
+    const { back, legal, entityLine } = props;
+    return (
+      <div className={root} data-theme={theme}>
+        <SkipLink {...(skipLabel ? { label: skipLabel } : {})} />
+        {banner}
+        <header className="pa-mshell__header">
+          <div className="pa-mshell__bar">
+            <Wordmark href={homeHref} A={A}>
+              {wordmark}
+            </Wordmark>
+            {back ? (
+              <A href={back.href} className="pa-link pa-link--arrow pa-mshell__back">
+                <Icon name="arrow-left" size={16} />
+                <span>{back.label}</span>
+              </A>
+            ) : null}
+          </div>
+        </header>
+        <main id="main" className="pa-mshell__main">
+          {children}
+        </main>
+        {(legal && legal.length > 0) || entityLine ? (
+          <footer className="pa-mshell__focus-legal">
+            <div className="pa-mfooter__legal">
+              {legal && legal.length > 0 ? (
+                <ul>
+                  {legal.map((l) => (
+                    <li key={l.href}>
+                      <A href={l.href} className="pa-link pa-link--quiet">
+                        {l.label}
+                      </A>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {entityLine ? <p>{entityLine}</p> : null}
+            </div>
+          </footer>
+        ) : null}
+      </div>
+    );
+  }
+
+  const { audience, audienceHrefs, nav, cta, signIn, footer } = props;
   const fork = (
     <nav aria-label="Audience" className="pa-fork">
       <A
@@ -126,8 +198,8 @@ export function MarketingShell({
     </nav>
   );
   return (
-    <div className="pa-shell pa-mshell" data-theme={theme}>
-      <SkipLink />
+    <div className={root} data-theme={theme}>
+      <SkipLink {...(skipLabel ? { label: skipLabel } : {})} />
       {banner}
       <header className="pa-mshell__header">
         <div className="pa-mshell__bar">
@@ -148,9 +220,11 @@ export function MarketingShell({
             <A href={signIn.href} className="pa-link pa-link--quiet pa-mshell__signin">
               {signIn.label}
             </A>
-            <A href={cta.href} className="pa-button pa-button--primary pa-button--md">
-              <span className="pa-button__label">{cta.label}</span>
-            </A>
+            {cta ? (
+              <A href={cta.href} className="pa-button pa-button--primary pa-button--md">
+                <span className="pa-button__label">{cta.label}</span>
+              </A>
+            ) : null}
           </div>
           <details className="pa-mshell__menu">
             <summary className="pa-mshell__menu-button">
@@ -181,21 +255,43 @@ export function MarketingShell({
   );
 }
 
-export type FooterColumn = { title: string; links: readonly { href: string; label: string }[] };
+export type FooterColumn = { title: string; links: readonly LinkSpec[] };
 
-/** Marketing footer: Ledger strip slot, four columns, single legal row. No oversized wordmark. */
+function FooterLinks({ links, A }: { links: readonly LinkSpec[]; A: ElementType }) {
+  return (
+    <ul>
+      {links.map((l) => (
+        <li key={l.href}>
+          <A href={l.href} className="pa-link pa-link--quiet">
+            {l.label}
+          </A>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * Marketing footer: Ledger strip slot, columns, single legal row. No oversized wordmark.
+ * Below 768px the columns become an accordion of native `<details>` (one per column, closed by
+ * default), so it works without JavaScript; at 768px and up the columns show as navigation
+ * landmarks. Only one of the two is displayed at a time, so assistive technology meets one.
+ */
 export function MarketingFooter({
   columns,
   ledgerStrip,
   legal,
   entityLine,
+  sectionsLabel,
   linkAs,
 }: {
   columns: readonly FooterColumn[];
   ledgerStrip?: ReactNode;
-  legal: readonly { href: string; label: string }[];
+  legal: readonly LinkSpec[];
   /** "© 2026 · registered entity name": one name everywhere. */
   entityLine: ReactNode;
+  /** Accessible name of the mobile accordion's navigation; defaults to "Site sections". */
+  sectionsLabel?: string;
   linkAs?: ElementType;
 }) {
   const A: ElementType = linkAs ?? 'a';
@@ -206,28 +302,26 @@ export function MarketingFooter({
         {columns.map((c) => (
           <nav key={c.title} aria-label={c.title} className="pa-mfooter__col">
             <p className="pa-mfooter__title">{c.title}</p>
-            <ul>
-              {c.links.map((l) => (
-                <li key={l.href}>
-                  <A href={l.href} className="pa-link pa-link--quiet">
-                    {l.label}
-                  </A>
-                </li>
-              ))}
-            </ul>
+            <FooterLinks links={c.links} A={A} />
           </nav>
         ))}
       </div>
+      <nav
+        aria-label={sectionsLabel ?? msg('component.footer.sections')}
+        className="pa-mfooter__accordion"
+      >
+        {columns.map((c) => (
+          <details key={c.title} className="pa-mfooter__group">
+            <summary className="pa-mfooter__summary">
+              <span>{c.title}</span>
+              <Icon name="chevron-down" size={20} />
+            </summary>
+            <FooterLinks links={c.links} A={A} />
+          </details>
+        ))}
+      </nav>
       <div className="pa-mfooter__legal">
-        <ul>
-          {legal.map((l) => (
-            <li key={l.href}>
-              <A href={l.href} className="pa-link pa-link--quiet">
-                {l.label}
-              </A>
-            </li>
-          ))}
-        </ul>
+        <FooterLinks links={legal} A={A} />
         <p>{entityLine}</p>
       </div>
     </footer>

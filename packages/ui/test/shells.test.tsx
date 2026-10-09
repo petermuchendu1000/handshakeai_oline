@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { ShellPreview, shellNames } from '../src/gallery';
+import { MarketingFooter, MarketingShell } from '../src/shells/Shells';
 import { expectNoAxeViolations } from './axe';
 
 describe('shells', () => {
@@ -52,5 +53,93 @@ describe('shells', () => {
     expect(screen.getByText(/Acting as/)).toBeTruthy();
     expect(screen.getByText('Staging')).toBeTruthy();
     expect(screen.getByText('breached', { exact: false })).toBeTruthy();
+  });
+
+  describe('marketing shell options', () => {
+    const base = {
+      audience: 'practitioners' as const,
+      audienceHrefs: { practitioners: '/practitioners', labs: '/labs' },
+      nav: [{ href: '/briefs', label: 'Open briefs' }],
+      signIn: { href: '/sign-in', label: 'Sign in' },
+    };
+    const columns = [
+      { title: 'Practitioners', links: [{ href: '/briefs', label: 'Open briefs' }] },
+      { title: 'AI labs', links: [{ href: '/labs', label: 'For AI labs' }] },
+    ];
+
+    it('hides the header action when no cta is given and passes className through', () => {
+      const { container } = render(
+        <MarketingShell {...base} className="page-hook">
+          <p>Body</p>
+        </MarketingShell>,
+      );
+      const root = container.querySelector('.pa-mshell')!;
+      expect(root.classList.contains('page-hook')).toBe(true);
+      expect(container.querySelectorAll('.pa-mshell__actions .pa-button').length).toBe(0);
+      expect(screen.getAllByRole('link', { name: 'Sign in' }).length).toBeGreaterThan(0);
+    });
+
+    it('focus variant shows wordmark, Back and a minimal legal row only, and passes axe', async () => {
+      const { container } = render(
+        <MarketingShell
+          variant="focus"
+          back={{ href: '/labs', label: 'Back' }}
+          legal={[{ href: '/legal/privacy', label: 'Privacy' }]}
+          entityLine="Sample entity line"
+          skipLabel="Skip to the form"
+        >
+          <h1>Scope a project</h1>
+        </MarketingShell>,
+      );
+      expect(container.querySelector('.pa-mshell--focus')).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('/labs');
+      expect(screen.getByRole('link', { name: 'Skip to the form' }).getAttribute('href')).toBe('#main');
+      expect(screen.queryByRole('navigation')).toBeNull();
+      expect(container.querySelector('.pa-mshell__menu')).toBeNull();
+      expect(container.querySelector('.pa-mfooter__columns')).toBeNull();
+      expect(screen.getByRole('link', { name: 'Privacy' })).toBeTruthy();
+      expect(screen.getByText('Sample entity line')).toBeTruthy();
+      await expectNoAxeViolations(container, { page: true });
+    });
+
+    it('focus variant without back or legal renders the wordmark only', () => {
+      const { container } = render(
+        <MarketingShell variant="focus">
+          <p>Body</p>
+        </MarketingShell>,
+      );
+      expect(container.querySelector('.pa-mshell__back')).toBeNull();
+      expect(container.querySelector('footer')).toBeNull();
+      expect(screen.getByRole('link', { name: 'Pantheons AI' })).toBeTruthy();
+    });
+
+    it('footer has a closed-by-default <details> accordion for mobile and passes axe', async () => {
+      const { container } = render(
+        <MarketingShell
+          {...base}
+          footer={
+            <MarketingFooter
+              columns={columns}
+              legal={[{ href: '/legal/terms', label: 'Terms' }]}
+              entityLine="Sample entity line"
+            />
+          }
+        >
+          <p>Body</p>
+        </MarketingShell>,
+      );
+      const accordion = screen.getByRole('navigation', { name: 'Site sections' });
+      const groups = accordion.querySelectorAll('details.pa-mfooter__group');
+      expect(groups.length).toBe(columns.length);
+      for (const g of groups) expect(g.hasAttribute('open')).toBe(false);
+      expect([...groups].map((g) => g.querySelector('summary')!.textContent)).toEqual([
+        'Practitioners',
+        'AI labs',
+      ]);
+      expect(within(accordion).getByRole('link', { name: 'For AI labs' }).getAttribute('href')).toBe(
+        '/labs',
+      );
+      await expectNoAxeViolations(container, { page: true });
+    });
   });
 });

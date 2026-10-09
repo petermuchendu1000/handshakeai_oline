@@ -1516,6 +1516,72 @@ a.pa-stepper__name {
 .pa-mfooter__legal p {
   margin: 0;
 }
+/* Mobile footer accordion: native <details>, closed by default, no JavaScript. */
+.pa-mfooter__accordion {
+  display: none;
+}
+.pa-mfooter__group {
+  border-bottom: 1px solid var(--pa-line);
+}
+.pa-mfooter__group:last-child {
+  border-bottom: 0;
+}
+.pa-mfooter__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pa-space-3);
+  min-height: var(--pa-hit-target);
+  cursor: pointer;
+  list-style: none;
+  font-weight: var(--pa-weight-semibold);
+}
+.pa-mfooter__summary::-webkit-details-marker {
+  display: none;
+}
+.pa-mfooter__group[open] > .pa-mfooter__summary .pa-icon {
+  transform: rotate(180deg);
+}
+.pa-mfooter__group > ul {
+  padding-bottom: var(--pa-space-4);
+}
+@media (max-width: 767px) {
+  .pa-mfooter__columns {
+    display: none;
+  }
+  .pa-mfooter__accordion {
+    display: block;
+  }
+}
+
+/* Marketing focus mode (M-43): wordmark and Back, minimal legal row. */
+.pa-mshell__back {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pa-space-1);
+  min-height: var(--pa-hit-target);
+}
+.pa-mshell__focus-legal {
+  padding: 0 var(--pa-gutter-mobile) var(--pa-space-8);
+}
+.pa-mshell__focus-legal > * {
+  max-width: var(--pa-marketing-max);
+  margin-inline: auto;
+}
+.pa-mshell__focus-legal ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pa-space-4);
+}
+@media (min-width: 768px) {
+  .pa-mshell__focus-legal {
+    padding-inline: var(--pa-gutter-desktop);
+  }
+}
 
 /* Practitioner shell ----------------------------------------------------------------------- */
 .pa-pshell__frame {
