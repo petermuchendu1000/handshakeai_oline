@@ -7,7 +7,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { lintBannedWords, lintPlaceholders } from '../../../../packages/lexicon/src/index';
+import { lintBannedWords, lintPlaceholders } from '@pantheons/lexicon';
 import {
   FieldsCatalogueSchema,
   LegalDocumentSchema,
