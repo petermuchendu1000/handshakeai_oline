@@ -104,6 +104,8 @@ export interface EntrySpec {
   readonly endedOn: string | null;
   readonly facts: Record<string, unknown>;
   readonly holderName: string | null;
+  /** Overrides the Record default (letters are private by default, E-37). */
+  readonly visibility?: 'private' | 'link' | 'public';
 }
 
 export interface WrittenEntry {
@@ -141,7 +143,7 @@ export async function writeNewEntry(ctx: CommandContext, w: DbTransaction, spec:
     supersedeReason: null,
     supersedeDrId: null,
   });
-  await insertVisibility(w, spec.practitionerId, entry.lineage_id, settings.default_visibility);
+  await insertVisibility(w, spec.practitionerId, entry.lineage_id, spec.visibility ?? (spec.status === 'in_progress' ? 'private' : settings.default_visibility));
   const meta = { aggregateId: entry.id, subjectPractitionerId: spec.practitionerId };
   const created = await ctx.emit(
     RecordEntryCreated,

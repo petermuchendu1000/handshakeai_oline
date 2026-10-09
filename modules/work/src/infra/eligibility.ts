@@ -97,7 +97,7 @@ export async function patchEligibility(
   const sql = sqlOf(w);
   const full = { ...patch, source_event_id: sourceEventId };
   const rows = await sql`
-    update work.work_eligibility set ${sql(full as Record<string, unknown>, Object.keys(full))}, updated_at = now()
+    update work.work_eligibility set ${sql(full as never, Object.keys(full) as never)}, updated_at = now()
      where (${match.placementId ?? null}::uuid is null or placement_id = ${match.placementId ?? null})
        and (${match.practitionerId ?? null}::uuid is null or practitioner_id = ${match.practitionerId ?? null})
        and (${match.engagementIds ? (match.engagementIds as string[]) : null}::uuid[] is null or engagement_id = any(${match.engagementIds ? (match.engagementIds as string[]) : null}))

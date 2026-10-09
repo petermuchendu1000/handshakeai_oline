@@ -11,7 +11,7 @@ import { STAFFING_ERRORS } from '../domain/errors';
 import { paysLess, SKIP_REASON_CODES, termOverridesSchema } from '../domain/offers';
 import { readNumber, sha256Text } from '../infra/db';
 import { findCandidate, latestRun } from '../infra/matching-repo';
-import { insertOffer, insertRevision, placementHistory, termsHash } from '../infra/offers-repo';
+import { insertOffer, insertRevision, offersOfEngagement, placementHistory, termsHash } from '../infra/offers-repo';
 import { staffCan } from '../infra/scope';
 import { loadTerms } from './_match-inputs';
 import { composeTerms } from './_terms';
@@ -49,6 +49,8 @@ export const ComposeOffer = defineCommand({
       targets.push({ practitionerId: c.practitionerId, matchCandidateId: c.id });
     }
     if (input.manual) targets.push({ practitionerId: input.manual.practitionerId, matchCandidateId: null });
+    const open = new Set((await offersOfEngagement(ctx.tx, input.engagementId)).filter((o) => ['draft', 'sent', 'accepted'].includes(o.status)).map((o) => o.practitionerId));
+    if (targets.some((x) => open.has(x.practitionerId))) return fail({ ...STAFFING_ERRORS.conflict, details: { reason: 'open_offer_exists' } });
     const offerIds: string[] = [];
     const sha = await termsHash(ctx.tx, composed.value);
     for (const target of targets) {

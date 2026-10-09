@@ -257,18 +257,27 @@ function mustCriteria(e: EngagementSnapshot, s: SpecSnapshot): Criterion[] {
 }
 
 /** Rate comparison for G8: true when the offer pays below the private minimum (ambiguity counts as below). */
-export function isBelowPrivateMinimum(e: EngagementSnapshot, p: MatchInput, pol: MatchParameters, ctx: RunContext): boolean {
-  const min = p.privateMinimum;
+export function belowPrivateMinimum(
+  rate: { amountMinor: string; currency: string; unit: string },
+  hourlyEquivalentMinor: string | null,
+  min: MatchInput['privateMinimum'],
+  fxToleranceBps: number,
+  fxPpm: Readonly<Record<string, number>>,
+): boolean {
   if (min === null) return false;
-  const hourly = e.rate.unit === 'hour' ? e.rate.amountMinor : e.hourlyEquivalentMinor;
+  const hourly = rate.unit === 'hour' ? rate.amountMinor : hourlyEquivalentMinor;
   if (hourly === null) return true;
   const offer = BigInt(hourly);
-  if (min.currency === e.rate.currency) return offer < BigInt(min.amountMinor);
-  const ppm = ctx.fxPpm[min.currency];
+  if (min.currency === rate.currency) return offer < BigInt(min.amountMinor);
+  const ppm = fxPpm[min.currency];
   if (ppm === undefined) return true;
   // Converted minimum, raised by the tolerance margin: a near miss counts as below (§4.5.3 G8).
-  const converted = (BigInt(min.amountMinor) * BigInt(ppm) * BigInt(10_000 + pol.fxToleranceBps)) / (1_000_000n * 10_000n);
+  const converted = (BigInt(min.amountMinor) * BigInt(ppm) * BigInt(10_000 + fxToleranceBps)) / (1_000_000n * 10_000n);
   return offer < converted;
+}
+
+export function isBelowPrivateMinimum(e: EngagementSnapshot, p: MatchInput, pol: MatchParameters, ctx: RunContext): boolean {
+  return belowPrivateMinimum(e.rate, e.hourlyEquivalentMinor, p.privateMinimum, pol.fxToleranceBps, ctx.fxPpm);
 }
 
 // ---- gates -----------------------------------------------------------------------------------------------------

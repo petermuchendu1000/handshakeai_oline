@@ -159,7 +159,7 @@ export async function updateBrief(w: DbTransaction, briefId: string, from: reado
   const keys = Object.keys(patch) as (keyof BriefPatch)[];
   if (keys.length === 0) return findBrief(w, briefId);
   const rows = await sql<RawRow[]>`
-    update work.briefs b set ${sql(patch as Record<string, unknown>, keys as string[])}
+    update work.briefs b set ${sql(patch as never, keys as never)}
      where b.id = ${briefId} and b.status = any(${from as string[]})
     returning ${sql.unsafe(BRIEF_COLUMNS)}`;
   return rows[0] ? toBrief(rows[0]) : null;

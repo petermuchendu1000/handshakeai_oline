@@ -27,6 +27,15 @@ const OWN_CAPABILITIES: Readonly<Record<LevelCode, readonly Capability[]>> = {
 export const CAPABILITIES = ['review_briefs', 'author_standards', 'sign_letters', 'decide_promotions'] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 
+/** Glossary-locked level names (03 §5.1); pages render them from the catalogue, letters and payloads from here. */
+export const LEVEL_LABEL: Readonly<Record<LevelCode, string>> = {
+  practitioner: 'Practitioner',
+  senior_practitioner: 'Senior Practitioner',
+  referee: 'Referee',
+  standards_author: 'Standards Author',
+  panel_lead: 'Panel Lead',
+};
+
 export function isLevelCode(value: string): value is LevelCode {
   return (LEVEL_CODES as readonly string[]).includes(value);
 }
