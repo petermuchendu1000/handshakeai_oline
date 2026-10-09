@@ -21,7 +21,7 @@ interface Jwk {
   e?: string;
 }
 
-function b64urlBytes(text: string): Uint8Array {
+function b64urlBytes(text: string): Uint8Array<ArrayBuffer> {
   const padded = text.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (text.length % 4)) % 4);
   const binary = atob(padded);
   const out = new Uint8Array(binary.length);
@@ -84,7 +84,7 @@ export class JwksTokenVerifier implements TokenVerifier {
     if (!keys.has(header.kid)) keys = await this.#loadKeys(true);
     const key = keys.get(header.kid);
     if (!key) return null;
-    let signature: Uint8Array;
+    let signature: Uint8Array<ArrayBuffer>;
     try {
       signature = b64urlBytes(s);
     } catch {

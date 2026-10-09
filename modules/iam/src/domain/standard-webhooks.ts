@@ -10,7 +10,7 @@ export const WEBHOOK_TOLERANCE_SECONDS = 300;
 
 export type WebhookVerification = 'valid' | 'missing_headers' | 'stale' | 'bad_signature' | 'bad_secret';
 
-function base64ToBytes(text: string): Uint8Array | null {
+function base64ToBytes(text: string): Uint8Array<ArrayBuffer> | null {
   try {
     const binary = atob(text);
     const out = new Uint8Array(binary.length);

@@ -57,7 +57,7 @@ export function base64UrlEncode(bytes: Uint8Array): string {
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-export function base64UrlDecode(text: string): Uint8Array | null {
+export function base64UrlDecode(text: string): Uint8Array<ArrayBuffer> | null {
   if (!/^[A-Za-z0-9_-]*$/.test(text)) return null;
   const padded = text.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (text.length % 4)) % 4);
   try {
@@ -70,7 +70,7 @@ export function base64UrlDecode(text: string): Uint8Array | null {
   }
 }
 
-export async function hmacSha256(secret: string | Uint8Array, message: string): Promise<Uint8Array> {
+export async function hmacSha256(secret: string | Uint8Array<ArrayBuffer>, message: string): Promise<Uint8Array<ArrayBuffer>> {
   const keyBytes = typeof secret === 'string' ? encoder.encode(secret) : secret;
   const key = await globalThis.crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return new Uint8Array(await globalThis.crypto.subtle.sign('HMAC', key, encoder.encode(message)));
