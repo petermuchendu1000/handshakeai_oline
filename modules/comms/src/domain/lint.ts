@@ -41,7 +41,7 @@ export interface TemplateDraft {
   readonly preheader: string | null;
   readonly headline: string | null;
   readonly body: string;
-  readonly factsSpec: readonly { readonly label: string; readonly variable: string; readonly format?: string }[];
+  readonly factsSpec: readonly { readonly label: string; readonly variable: string; readonly format?: string | undefined }[];
   readonly ctaLabel: string | null;
   readonly ctaRoute: string | null;
   readonly declaredVariables: Readonly<Record<string, string>>;

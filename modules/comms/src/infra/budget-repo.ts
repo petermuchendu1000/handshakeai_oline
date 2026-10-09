@@ -56,9 +56,9 @@ export async function sendCapacity(tx: DbTransaction, nudgeHeadroom: number, atI
       from comms.send_capacity('resend', ${nudgeHeadroom}, ${atIso}::timestamptz)`;
 }
 
-export async function budgetRows(tx: DbTransaction, atIso: string): Promise<{ period: 'day' | 'month'; periodStart: string; limitCount: number; usedCount: number; reserveCount: number; deferredCount: number; alert70At: Date | null; upgradeTriggerAt: Date | null }[]> {
+export async function budgetRows(tx: DbTransaction, atIso: string): Promise<{ id: string; period: 'day' | 'month'; periodStart: string; limitCount: number; usedCount: number; reserveCount: number; deferredCount: number; alert70At: Date | null; upgradeTriggerAt: Date | null }[]> {
   return sqlOf(tx)`
-    select period, to_char(period_start, 'YYYY-MM-DD') as "periodStart", limit_count as "limitCount", used_count as "usedCount",
+    select id, period, to_char(period_start, 'YYYY-MM-DD') as "periodStart", limit_count as "limitCount", used_count as "usedCount",
            reserve_count as "reserveCount", deferred_count as "deferredCount", alert_70_at as "alert70At", upgrade_trigger_at as "upgradeTriggerAt"
       from comms.send_budgets
      where provider = 'resend' and ((period = 'day' and period_start = ${atIso.slice(0, 10)}::date)

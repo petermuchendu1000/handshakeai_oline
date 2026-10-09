@@ -12,7 +12,7 @@ export type FactFormat = 'text' | 'date' | 'datetime' | 'money' | 'number' | 'co
 export interface FactSpecRow {
   readonly label: string;
   readonly variable: string;
-  readonly format?: FactFormat;
+  readonly format?: FactFormat | undefined;
 }
 
 export interface RenderableVersion {
@@ -299,4 +299,17 @@ export function inAppCard(m: RenderedMessage): { title: string; summary: string 
   const title = (m.headline ?? m.subject ?? m.textBody).slice(0, 140);
   const summary = m.preheader ? m.preheader.slice(0, 280) : null;
   return { title, summary };
+}
+
+/** Synthetic preview facts (A-30 preview, SendTestMessage): clearly sample values, never real data. */
+export function sampleFacts(declared: Readonly<Record<string, string>>): Record<string, FactValue> {
+  const out: Record<string, FactValue> = {};
+  for (const [name, format] of Object.entries(declared)) {
+    if (format === 'date') out[name] = '2026-10-16';
+    else if (format === 'datetime') out[name] = '2026-10-16T09:00:00.000Z';
+    else if (format === 'money') out[name] = { amountMinor: 124000, currency: 'USD' };
+    else if (format === 'count' || format === 'number') out[name] = 12;
+    else out[name] = `Sample ${name.replace(/_/g, ' ')}`;
+  }
+  return out;
 }
