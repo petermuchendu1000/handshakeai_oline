@@ -52,10 +52,10 @@ export async function insertCeilingReference(sql: Sql, r: { label: string; citat
 
 export interface RunRow { id: string; labOrgId: string | null; projectId: string | null; trigger: string; methodVersionId: string; asOf: string; status: string; seedHex: string; completedAt: string | null; startedAt: string | null }
 
-export async function insertRun(sql: Sql, r: { labOrgId: string | null; projectId: string | null; trigger: string; methodVersionId: string; asOf: string; seedHex: string }): Promise<string> {
+export async function insertRun(sql: Sql, r: { id: string; labOrgId: string | null; projectId: string | null; trigger: string; methodVersionId: string; asOf: string; seedHex: string }): Promise<string> {
   const rows = await sql<{ id: string }[]>`
-    insert into quality.agreement_runs (lab_org_id, project_id, trigger, method_version_id, as_of, seed_hex)
-    values (${r.labOrgId}, ${r.projectId}, ${r.trigger}, ${r.methodVersionId}, ${r.asOf}, ${r.seedHex}) returning id`;
+    insert into quality.agreement_runs (id, lab_org_id, project_id, trigger, method_version_id, as_of, seed_hex)
+    values (${r.id}, ${r.labOrgId}, ${r.projectId}, ${r.trigger}, ${r.methodVersionId}, ${r.asOf}, ${r.seedHex}) returning id`;
   return (rows[0] as { id: string }).id;
 }
 

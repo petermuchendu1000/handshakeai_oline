@@ -34,7 +34,12 @@ export function guardFailure(error: unknown): Result<never> | null {
  */
 export async function guarded<T>(tx: DbTransaction, fn: (sql: Sql) => Promise<Result<T>>): Promise<Result<T>> {
   try {
-    return (await q(tx).savepoint((sp) => fn(sp))) as Result<T>;
+    return (await q(tx).savepoint(async (sp) => {
+      const result = await fn(sp);
+      // Deferred guards (C10 challenge window, challenge completeness) fire here, inside the savepoint.
+      if (result.ok) await sp`set constraints all immediate`;
+      return result;
+    })) as Result<T>;
   } catch (error) {
     const mapped = guardFailure(error);
     if (mapped) return mapped;
