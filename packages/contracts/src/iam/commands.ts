@@ -65,6 +65,9 @@ export const commandNames = [
   'iam.EndConflictDeclaration',
   'iam.MarkContactPointBouncing',
   'iam.RecordProtectiveLockRequirements',
+  'iam.RecordAuthEmailSent',
+  'iam.RecordActorKindHeld',
+  'iam.ExpireGrants',
 ] as const;
 
 export type IamCommandName = (typeof commandNames)[number];

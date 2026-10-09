@@ -38,17 +38,20 @@ export const RequestChainAnchors = defineCommand({
       const attempts = ANCHOR_PROVIDERS.flatMap((provider) => {
         const mine = anchors.filter((a) => a.provider === provider);
         if (mine.some((a) => a.status !== 'requested' && a.status !== 'failed')) return []; // this provider already answered
-        const attemptNo = mine.reduce((n, a) => Math.max(n, a.attempt_no), 0) + 1;
-        return attemptNo <= max.value ? [{ provider, attemptNo }] : [];
+        // Only answered attempts count: a `requested` row whose call never happened (a crashed run, or the door running
+        // step 1 alone) is reused, so re-running this step never burns attempts.
+        const attemptNo = mine.filter((a) => a.status === 'failed').reduce((n, a) => Math.max(n, a.attempt_no), 0) + 1;
+        const alreadyRequested = mine.some((a) => a.status === 'requested' && a.attempt_no === attemptNo);
+        return attemptNo <= max.value ? [{ provider, attemptNo, alreadyRequested }] : [];
       });
       if (attempts.length === 0) continue;
       await ctx.asWriter('standing', async (w) => {
         if (day.status !== 'anchor_pending') await setDayStatus(w, day.id, day.status, 'anchor_pending');
-        for (const a of attempts) {
+        for (const a of attempts.filter((x) => !x.alreadyRequested)) {
           await insertAnchor(w, { chainDayId: day.id, provider: a.provider, attemptNo: a.attemptNo, status: 'requested', receiptSha256: null, providerTime: null, failureReason: null, recordedBy: null });
         }
       });
-      requests.push({ chainDay: day.chain_day, chainDayId: day.id, dayRootSha256: day.day_root_sha256, attempts });
+      requests.push({ chainDay: day.chain_day, chainDayId: day.id, dayRootSha256: day.day_root_sha256, attempts: attempts.map(({ provider, attemptNo }) => ({ provider, attemptNo })) });
     }
     return ok({ requests });
   },

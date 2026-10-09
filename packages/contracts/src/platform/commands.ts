@@ -8,6 +8,8 @@ export const commandNames = [
   'platform.RelayOutbox',
   'platform.DeliverEvent',
   'platform.MarkConsumerDead',
+  'platform.RecordConsumerFailure',
+  'platform.FinishJobRun',
   'platform.RequestEventReplay',
   'platform.ReceiveWebhook',
   'platform.ProcessWebhook',
