@@ -194,7 +194,7 @@ export function jurisdictionMatches(pattern: string, held: string): boolean {
   return pattern === held;
 }
 
-export function freeSeconds(p: MatchInput, overcommitFactorBps = 10_000): number {
+export function freeSeconds(p: Pick<MatchInput, 'availableWeeklySeconds' | 'committedWeeklySeconds'>, overcommitFactorBps = 10_000): number {
   if (p.availableWeeklySeconds === null) return 0;
   return Math.max(0, Math.floor((p.availableWeeklySeconds * overcommitFactorBps) / 10_000) - p.committedWeeklySeconds);
 }
