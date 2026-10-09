@@ -15,7 +15,7 @@ const loose = <T extends z.ZodRawShape>(shape: T) => z.object(shape).passthrough
 
 export { GetCommitmentHealthTiles } from '@pantheons/contracts/ledger';
 export { GetVettingQueueCounts } from '@pantheons/contracts/vetting';
-export { ListRecentDecisions, GetDecisionTrail } from '@pantheons/contracts/standing';
+export { ListRecentDecisions, GetDecisionTrail, GetDecisionRecord } from '@pantheons/contracts/standing';
 export { ListStaffGrants } from '@pantheons/contracts/iam';
 export { ListCompletedTraining } from '@pantheons/contracts/work';
 export { RenderPractitionerNotice } from '@pantheons/contracts/comms';
