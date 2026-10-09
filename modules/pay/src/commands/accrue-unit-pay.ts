@@ -31,7 +31,7 @@ export const AccrueUnitPay = defineCommand({
   errors: [PAY_ERRORS.rateCardMissing.code, PAY_ERRORS.noOpenCycle.code],
   authorize: (actor) => isPayJobOrConsumer(actor),
   handler: (ctx, input) =>
-    guarded(async () => {
+    guarded<{ lineId: string | null; created: boolean }>(async () => {
       const existing = (await linesBySource(ctx.tx, 'brief', input.briefId)).find((l) => l.lineType === 'brief_unit' && l.revision === 0);
       if (existing) return ok({ lineId: existing.id, created: false });
       const card = (input.rateQuoteId ? await cardById(ctx.tx, input.rateQuoteId) : null)

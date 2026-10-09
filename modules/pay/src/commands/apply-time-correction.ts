@@ -22,7 +22,7 @@ export const ApplyTimeCorrection = defineCommand({
   consequential: false,
   authorize: (actor) => isPayJobOrConsumer(actor),
   handler: (ctx, input) =>
-    guarded(async () => {
+    guarded<{ route: string; replacementLineId: string | null }>(async () => {
       if (!['auto_accepted', 'accepted'].includes(input.outcome) || input.deltaSeconds === 0) return ok({ route: 'no_change', replacementLineId: null });
       const lines = (await linesBySource(ctx.tx, 'work_session', input.workSessionId)).filter((l) => l.rateUnit === 'hour' && l.lineType !== 'outage_credit' && l.lineType !== 'protected_premium' && l.status !== 'superseded');
       const line = lines.sort((a, b) => b.revision - a.revision)[0];

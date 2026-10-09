@@ -48,11 +48,10 @@ export async function recordHoldCondition(w: Tx, c: { kind: 'fraud_finding_recor
   return rows.length > 0;
 }
 
-/** Stops a platform clock if open (best effort: a stopped or missing clock is not an error). */
+/** Stops a pay-owned platform clock; pay stops each of its clocks once, when its subject resolves. */
 export async function stopClock(w: Tx, clockId: string | null, reason: string, correlationId: string): Promise<void> {
   if (clockId === null) return;
-  await q(w)`select platform.stop_clock(${clockId}::uuid, ${reason}, 'system', null, ${correlationId}::uuid)
-               where exists (select 1 from platform.sla_clocks c where c.id = ${clockId}::uuid and c.status <> 'stopped')`;
+  await q(w)`select platform.stop_clock(${clockId}::uuid, ${reason}, 'system', null, ${correlationId}::uuid)`;
 }
 
 /**

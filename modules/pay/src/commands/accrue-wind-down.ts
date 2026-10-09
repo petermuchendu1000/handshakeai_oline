@@ -40,7 +40,7 @@ export const AccrueWindDown = defineCommand({
   consequential: false,
   authorize: (actor) => isPayJobOrConsumer(actor),
   handler: (ctx, input) =>
-    guarded(async () => {
+    guarded<{ calculationId: string | null; lineIds: string[]; mismatch: boolean }>(async () => {
       const prior = await q(ctx.tx)<{ id: string; revision: number; amount_minor: string; promised_amount_minor: string | null; calculation_sha256: string }[]>`
         select id, revision, amount_minor::text, promised_amount_minor::text, calculation_sha256 from pay.wind_down_calculations
          where ending_notice_id = ${input.endingNoticeId} order by revision desc`;
