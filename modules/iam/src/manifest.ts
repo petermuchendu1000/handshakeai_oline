@@ -687,6 +687,38 @@ export const manifest = defineManifest({
         "S-01",
         "S-04"
       ]
+    },
+    {
+      "name": "iam.RecordAuthEmailSent",
+      "kernel": false,
+      "job": false,
+      "consequential": false,
+      "reasonFamily": null,
+      "calls": [],
+      "pages": [
+        "S-01",
+        "S-02"
+      ]
+    },
+    {
+      "name": "iam.RecordActorKindHeld",
+      "kernel": false,
+      "job": false,
+      "consequential": false,
+      "reasonFamily": null,
+      "calls": [],
+      "pages": []
+    },
+    {
+      "name": "iam.ExpireGrants",
+      "kernel": false,
+      "job": true,
+      "consequential": false,
+      "reasonFamily": null,
+      "calls": [],
+      "pages": [
+        "A-29"
+      ]
     }
   ],
   "queries": [

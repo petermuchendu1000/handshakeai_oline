@@ -1602,6 +1602,9 @@ All commands validate input with zod, run inside `db.withActor`, and write throu
 | `DeclareConflict` / `EndConflictDeclaration` | staff; practitioner acting as Panel Lead or Referee | subjectType, subjectId, kind, note? / declarationId | Subject exists (owner query); declarer is the actor | Append `conflict_declarations` row; audit (R-085) | `VALIDATION`, `IAM.NOT_FOUND` | Idempotency-Key | A-29, E-45 |
 | `MarkContactPointBouncing` | system (event) | contactPointId, sourceEventId | From `comms.message.bounced` | `is_bouncing = true`, `bouncing_since`; audit (R-049) | — | consumer receipt | E-50 |
 | `RecordProtectiveLockRequirements` | system (event) | userId, lockId, requirements | From `ops.protective_lock.reviewed` | Stores the recovery requirements checked by `CompleteSignIn` after release (R-043) | — | consumer receipt | S-01, S-04 |
+| `RecordAuthEmailSent` *(added in build, 37)* | system `iam.send_auth_email` (Send Email Hook, after the provider accepted the email) | userId?, attemptId, templateVersionId, providerMessageId | — | `iam.auth_email.sent` (template version and provider message id, never the code; 22 records the p0 message and counts the send budget, `35` R-165) | — | attemptId | S-01, S-02 |
+| `RecordActorKindHeld` *(added in build, 37)* | system (event) | userId, actorKind | From `profile.practitioner.created` (§5.4), membership activation, staff-member creation | `users.actor_kinds_held` += kind; no change when already held | — | natural (set membership) | — |
+| `ExpireGrants` (job) *(added in build, 37)* | system `iam.expire_grants` | batchSize | Grants past `expires_at` with no `iam.staff_access.expired` event yet | Per grant: `iam.staff_access.expired`; audit `permission_change` per tenant in scope, client-visible (C16, I-10-15) | — | the expired event per grant | A-29 |
 
 ### 5.2 Queries
 

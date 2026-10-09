@@ -49,6 +49,24 @@ export const manifest = defineManifest({
       ]
     },
     {
+      "name": "platform.RecordConsumerFailure",
+      "kernel": false,
+      "job": false,
+      "consequential": false,
+      "reasonFamily": null,
+      "calls": [],
+      "pages": []
+    },
+    {
+      "name": "platform.FinishJobRun",
+      "kernel": false,
+      "job": false,
+      "consequential": false,
+      "reasonFamily": null,
+      "calls": [],
+      "pages": []
+    },
+    {
       "name": "platform.RequestEventReplay",
       "kernel": false,
       "job": false,
