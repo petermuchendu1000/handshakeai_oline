@@ -4,7 +4,7 @@ import { isSignedIn } from '../commands/authorize';
 import { IAM_ERRORS } from '../domain/errors';
 import { readNumbers } from '../infra/parameters';
 import { resolveSession } from '../infra/actor-repo';
-import { GetSessionExpiry } from './descriptors';
+import { GetSessionExpiry } from '@pantheons/contracts/iam';
 
 export const getSessionExpiry = defineQuery(GetSessionExpiry, {
   authorize: isSignedIn,

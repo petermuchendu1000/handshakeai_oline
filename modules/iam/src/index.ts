@@ -28,7 +28,7 @@ export {
   subscribers,
   type JobDeclaration,
 } from './registry';
-export * from './queries/descriptors';
+export { GetActorContext, GetGatedRouteContext, GetMfaStatus, GetSessionExpiry, GetSignInStatus, ListSessions, ListStaffGrants } from '@pantheons/contracts/iam';
 
 export { anonymousActor, type IamRuntime, type RequestFacts } from './flows/runtime';
 export { completeWithCode, completeWithLink, finishSignIn, isHostRefusal, startSignIn, type LinkOutcome, type MfaNext, type SignedIn, type StartedSignIn } from './flows/sign-in';

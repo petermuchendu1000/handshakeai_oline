@@ -4,7 +4,7 @@
  */
 import { defineQuery, ok } from '@pantheons/kernel';
 import { listStaffMembers, listVisibleGrants } from '../infra/grants-repo';
-import { ListStaffGrants } from './descriptors';
+import { ListStaffGrants } from '@pantheons/contracts/iam';
 
 export const listStaffGrants = defineQuery(ListStaffGrants, {
   authorize: (actor) => actor.kind === 'staff',

@@ -14,7 +14,7 @@ import { z } from 'zod';
 import { RecordAuthEmailSent } from '../commands/record-auth-email-sent';
 import { verifyStandardWebhook } from '../domain/standard-webhooks';
 import { renderFallbackAuthEmail, type RenderedAuthEmail } from '../infra/auth-email-template';
-import { RenderAuthEmail } from '../infra/comms-render';
+import { RenderAuthEmail } from '@pantheons/contracts/comms';
 import type { IamRuntime } from './runtime';
 
 const payloadSchema = z.object({

@@ -10,7 +10,7 @@ import { ACTOR_KIND_FOR_HOST } from '../domain/hosts';
 import { mfaRequirement } from '../domain/mfa-policy';
 import { readNumbers } from '../infra/parameters';
 import { activeStaffRoleCodes, resolveSession } from '../infra/actor-repo';
-import { GetActorContext } from './descriptors';
+import { GetActorContext } from '@pantheons/contracts/iam';
 
 export const getActorContext = defineQuery(GetActorContext, {
   authorize: (actor, input) => actor.userId === input.userId && actor.sessionId === input.sessionId && actor.kind === ACTOR_KIND_FOR_HOST[input.host],

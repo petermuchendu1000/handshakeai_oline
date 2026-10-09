@@ -9,7 +9,7 @@ import { ExtendSession } from '../commands/extend-session';
 import { RevokeOtherSessions } from '../commands/revoke-other-sessions';
 import { RevokeSession } from '../commands/revoke-session';
 import { ACTOR_KIND_FOR_HOST } from '../domain/hosts';
-import { GetActorContext } from '../queries/descriptors';
+import { GetActorContext } from '@pantheons/contracts/iam';
 import type { IamRuntime, RequestFacts } from './runtime';
 
 export type ActorView = Extract<z.output<typeof GetActorContext.output>, { status: 'active' }>;

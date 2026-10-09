@@ -55,4 +55,4 @@ export {
   RevokeOtherSessions,
   RevokeSession,
 };
-export * from './queries/descriptors';
+export { GetActorContext, GetGatedRouteContext, GetMfaStatus, GetSessionExpiry, GetSignInStatus, ListSessions, ListStaffGrants } from '@pantheons/contracts/iam';

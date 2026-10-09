@@ -2,7 +2,7 @@
 import { defineQuery, ok } from '@pantheons/kernel';
 import { isSignedIn } from '../commands/authorize';
 import { listOwnSessions } from '../infra/actor-repo';
-import { ListSessions } from './descriptors';
+import { ListSessions } from '@pantheons/contracts/iam';
 
 export const listSessions = defineQuery(ListSessions, {
   authorize: isSignedIn,

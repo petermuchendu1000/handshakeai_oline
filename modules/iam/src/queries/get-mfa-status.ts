@@ -3,7 +3,7 @@ import { defineQuery, ok } from '@pantheons/kernel';
 import { isSignedIn } from '../commands/authorize';
 import { mfaRequirement } from '../domain/mfa-policy';
 import { recoveryCodesRemaining, resolveSession } from '../infra/actor-repo';
-import { GetMfaStatus } from './descriptors';
+import { GetMfaStatus } from '@pantheons/contracts/iam';
 
 export const getMfaStatus = defineQuery(GetMfaStatus, {
   authorize: isSignedIn,

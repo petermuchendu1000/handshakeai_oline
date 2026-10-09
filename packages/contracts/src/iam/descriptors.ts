@@ -1,11 +1,14 @@
 /**
- * Typed query descriptors for module 10 (33 §2.4 step 1). Other modules call IAM queries through these, so they
- * belong in `@pantheons/contracts/iam` (generated names only today); they live here until the contracts owner
- * moves them (reported). Implementations are in this folder, one file per query (`defineQuery`).
+ * Typed query descriptors for module 10 (33 §2.4 step 1), hand-written beside the generated names. Other modules
+ * and the web app call IAM queries through these (`ctx.query(GetActorContext, tx, input)`); IAM registers the
+ * implementations (`defineQuery(descriptor, …)` in `modules/iam/src/queries/`).
  */
 import { instantSchema, queryDescriptor } from '@pantheons/kernel';
 import { z } from 'zod';
-import { SIGN_IN_HOSTS } from '../domain/hosts';
+
+/** The hosts a person signs in on (00 §5.1: the host decides the actor kind). Mirrors IAM's `domain/hosts.ts`. */
+export const SIGN_IN_HOSTS = ['app', 'labs', 'ops'] as const;
+export type SignInHost = (typeof SIGN_IN_HOSTS)[number];
 
 const uuid = z.uuid();
 const instant = instantSchema;

@@ -19,7 +19,7 @@ import { LANDING_PATH } from '../domain/hosts';
 import { mfaRequirement } from '../domain/mfa-policy';
 import { safeNextPath } from '../domain/next-path';
 import type { AuthSession, EmailTokenType } from '../domain/ports';
-import { GetSignInStatus } from '../queries/descriptors';
+import { GetSignInStatus } from '@pantheons/contracts/iam';
 import { anonymousActor, type IamRuntime, type RequestFacts } from './runtime';
 
 export interface StartedSignIn {
