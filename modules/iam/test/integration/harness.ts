@@ -10,7 +10,7 @@
  * not import another module (33 §2.5 `no-module-to-module`). Proposed home: `@pantheons/testing/db`.
  * Needs DATABASE_URL (the local stack: postgresql://postgres:postgres@127.0.0.1:54322/postgres).
  */
-import { createDb, PgTransaction, setLocalRoleStatement, type Db, type TransactionSql } from '@pantheons/db';
+import { createDb, PgTransaction, pgAuditRecorder, setLocalRoleStatement, type Db, type TransactionSql } from '@pantheons/db';
 import {
   actorClaims,
   baseRoleFor,
@@ -94,6 +94,7 @@ function environment(tx: DbTransaction, actor: ActorContext, sql: TransactionSql
       return ok({ id: row.id, type: descriptor.type, version: descriptor.version, aggregateSeq: Number(row.aggregate_seq) });
     },
     decisions: { recordDecision: async () => fail({ code: 'STANDING.KERNEL_NOT_WIRED', category: 'internal' }) },
+    audit: pgAuditRecorder,
     parameters: parameters as never,
     flags,
   };

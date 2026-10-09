@@ -15,7 +15,7 @@ import {
 } from '@pantheons/kernel';
 import { FakeClock, SeededIdGenerator } from './fakes/clock';
 import { InMemoryOutbox, emitTo } from './fakes/events';
-import { FakeDecisionRecorder, withFlags, withParameters } from './fakes/kernel';
+import { FakeAuditRecorder, FakeDecisionRecorder, withFlags, withParameters } from './fakes/kernel';
 
 export interface ActorOverrides {
   readonly ids?: IdGenerator;
@@ -80,6 +80,7 @@ export interface TestEnvironment {
   readonly ids: SeededIdGenerator;
   readonly outbox: InMemoryOutbox;
   readonly decisions: FakeDecisionRecorder;
+  readonly audit: FakeAuditRecorder;
   readonly registry: QueryRegistry;
   readonly tx: FakeTransaction;
 }
@@ -98,6 +99,7 @@ export function testCommandEnvironment(options: {
   const ids = new SeededIdGenerator(clock, options.seed ?? 1);
   const outbox = new InMemoryOutbox();
   const decisions = new FakeDecisionRecorder(ids);
+  const audit = new FakeAuditRecorder(ids);
   const registry = options.registry ?? new QueryRegistry();
   const parameters = options.parameters && 'getParameter' in options.parameters ? (options.parameters as ParameterReader) : withParameters((options.parameters as Record<string, unknown> | undefined) ?? {});
   const flags = options.flags && 'evaluate' in options.flags ? (options.flags as FlagsClient) : withFlags((options.flags as Record<string, boolean | string> | undefined) ?? {});
@@ -109,8 +111,9 @@ export function testCommandEnvironment(options: {
     query: registry.caller({ actor: options.actor, now: clock.now(), clock, getParameter: (k, at) => parameters.getParameter(k, at), flags }),
     emit: emitTo(outbox, { module: options.module, actor: options.actor, clock, ids }),
     decisions,
+    audit,
     parameters,
     flags,
   };
-  return { env, clock, ids, outbox, decisions, registry, tx };
+  return { env, clock, ids, outbox, decisions, audit, registry, tx };
 }

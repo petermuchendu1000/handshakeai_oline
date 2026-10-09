@@ -5,6 +5,7 @@
  */
 import type { z } from 'zod';
 import type { ActorContext } from './actor';
+import { auditRecordFor, type AuditEntry, type AuditRecorder } from './audit';
 import type { CommitmentId, DecisionRecorder, RecordDecisionInput, RecordedDecision } from './decision';
 import type { EmitFn, EmitMeta } from './events';
 import type { FlagsClient } from './flags';
@@ -26,6 +27,12 @@ export interface CommandContext {
   readonly query: QueryCaller;
   readonly emit: EmitFn;
   recordDecision(input: RecordDecisionInput): Promise<Result<RecordedDecision>>;
+  /**
+   * RecordAudit (26 §4.6): one `platform.audit_log` row in this transaction, actor and correlation id from
+   * `ctx.actor`. Call it inside `asWriter` (or from a system actor): `platform.record_audit` accepts writer and
+   * system roles. Returns the audit row id.
+   */
+  recordAudit(entry: AuditEntry): Promise<string>;
   /** `set local role writer_<schema>` for the callback; only the command's own schema. */
   asWriter<T>(schema: SchemaName, fn: (writer: DbTransaction) => Promise<T>): Promise<T>;
   readonly getParameter: ParameterReader['getParameter'];
@@ -40,6 +47,7 @@ export interface CommandEnvironment {
   readonly query: QueryCaller;
   readonly emit: EmitFn;
   readonly decisions: DecisionRecorder;
+  readonly audit: AuditRecorder;
   readonly parameters: ParameterReader;
   readonly flags: FlagsClient;
 }
@@ -101,6 +109,8 @@ export async function executeCommand<TName extends string, TIn extends z.ZodType
 
   const decisions: RecordedDecision[] = [];
   const now = env.clock.now();
+  /** The handle of the innermost asWriter callback, so audit rows are written as writer_<module>. */
+  let current: DbTransaction = env.tx;
   const ctx: CommandContext = {
     actor: env.actor,
     tx: env.tx,
@@ -126,8 +136,17 @@ export async function executeCommand<TName extends string, TIn extends z.ZodType
       if (schema !== module) {
         return Promise.reject(new Error(`${definition.name} may write only through writer_${module}, not writer_${schema} (00 §2, B6)`));
       }
-      return env.tx.asWriter(schema, fn);
+      return env.tx.asWriter(schema, async (writer) => {
+        const previous = current;
+        current = writer;
+        try {
+          return await fn(writer);
+        } finally {
+          current = previous;
+        }
+      });
     },
+    recordAudit: (entry) => env.audit.recordAudit(current, auditRecordFor(env.actor, entry)),
     getParameter: (key, at) => env.parameters.getParameter(key, at),
     flags: env.flags,
   };

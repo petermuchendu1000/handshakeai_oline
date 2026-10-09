@@ -11,7 +11,7 @@
  */
 import 'server-only';
 import { systemClock, webCryptoIds } from './runtime-adapters';
-import { transaction, withActor } from '@pantheons/db';
+import { pgAuditRecorder, transaction, withActor } from '@pantheons/db';
 import * as iam from '@pantheons/iam';
 import {
   executeCommand,
@@ -70,6 +70,7 @@ export function commandEnvironment(tx: DbTransaction, actor: ActorContext): Comm
     query: queryRegistry.caller({ actor, now: clock.now(), clock, getParameter: (k, at) => parameters.getParameter(k, at), flags }),
     emit: createEmit({ actor, clock, ids, release: release(), outbox: new PgOutboxWriter(() => tx) }),
     decisions,
+    audit: pgAuditRecorder,
     parameters,
     flags,
   };

@@ -7,6 +7,7 @@ import {
   prepareEvent,
   uuidV7FromParts,
   type ActorContext,
+  type AuditRecord,
   type CommandEnvironment,
   type DbTransaction,
   type OutgoingEvent,
@@ -42,9 +43,11 @@ export function fakeEnvironment(actor: ActorContext = staffActor): {
   env: CommandEnvironment;
   emitted: OutgoingEvent[];
   decisions: RecordDecisionInput[];
+  audits: { role: string; record: AuditRecord }[];
   writes: string[];
   registry: QueryRegistry;
 } {
+  const audits: { role: string; record: AuditRecord }[] = [];
   const emitted: OutgoingEvent[] = [];
   const decisions: RecordDecisionInput[] = [];
   const writes: string[] = [];
@@ -75,8 +78,14 @@ export function fakeEnvironment(actor: ActorContext = staffActor): {
         return ok({ decisionRecordId: formatTypedId('dcr', USER), ref: 'DR-2026-10-16-000001' });
       },
     },
+    audit: {
+      recordAudit: async (tx, record) => {
+        audits.push({ role: tx.role, record });
+        return USER;
+      },
+    },
     parameters: { getParameter: async (key) => ok({ key, value: 10, versionNo: 1, effectiveFrom: clock.now(), source: 'config' as const }) as never },
     flags: { evaluate: async (keys) => Object.fromEntries(keys.map((k) => [k, false])) as never },
   };
-  return { env, emitted, decisions, writes, registry };
+  return { env, emitted, decisions, audits, writes, registry };
 }

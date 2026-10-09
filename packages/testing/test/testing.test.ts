@@ -50,7 +50,7 @@ describe('fakes', () => {
       reasonFamily: 'PAY-RUN',
       authorize: (a) => hasStaffRole(a, 'finance_approver'),
       handler: async (ctx, input): Promise<Result<number>> => {
-        await ctx.asWriter('pay', async () => undefined);
+        await ctx.asWriter('pay', async () => ctx.recordAudit({ action: 'publish', objectType: 'statement', objectId: null }));
         const dr = await ctx.recordDecision({ action: 'PAY-RUN/publish', reasonCode: 'PAY-RUN/statement', reasoning: 'Statement published for the cycle.', subject: { type: 'statement', id: input.statementId }, commitments: ['C5'] });
         if (!dr.ok) return dr;
         const payload = { statement_id: input.statementId, ref: 'ST-7K2QMA', cycle_id: input.cycleId, net: { amount_minor: '124000', currency: 'USD' }, scheduled_pay_on: '2026-10-23' };
@@ -70,6 +70,7 @@ describe('fakes', () => {
     expect(t.outbox.events.map((e) => e.aggregateSeq)).toEqual([1, 2]);
     expect(t.outbox.events[0]?.decision_record_id).toBe(t.decisions.decisions[0]?.decisionRecordId);
     expect(t.tx.roleLog).toEqual(['writer_pay', 'authenticated']);
+    expect(t.audit.rows).toMatchObject([{ action: 'publish', role: 'writer_pay', actorKind: 'staff', correlationId: actor.correlationId }]);
   });
 
   test('parameters fail closed when missing (PLATFORM.PARAMETER_MISSING)', async () => {

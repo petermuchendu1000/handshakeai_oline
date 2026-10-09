@@ -1,9 +1,10 @@
 /**
  * @pantheons/kernel: commands and queries, Result/AppError, ActorContext, typed IDs, money, time,
- * the query registry, events, the Decision Record client, parameters, flags and ports.
+ * the query registry, events, the Decision Record client, audit, job declarations, parameters, flags and ports.
  * No I/O (33 §2.3).
  */
 export * from './actor';
+export * from './audit';
 export * from './command';
 export * from './decision';
 export * from './events';
@@ -13,6 +14,7 @@ export * from './ids/prefixes.generated';
 export * from './ids/ref-codes';
 export * from './ids/typed-id';
 export * from './ids/uuid';
+export * from './jobs';
 export * from './kernel-commands';
 export * from './manifest';
 export * as money from './money';

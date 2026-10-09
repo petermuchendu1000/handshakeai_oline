@@ -68,7 +68,7 @@ Rules that every command follows:
 - **Reads as the actor, writes as the writer.** `ctx.tx` is in the actor's base role (`anon`, `authenticated`, `app_system`); `ctx.asWriter('<own schema>', w => …)` switches to `writer_<schema>` for the writes. The kernel refuses another module's writer.
 - **No external calls inside the handler** (00 §10). Anything that talks to a provider is a flow (§8).
 - **Secrets and personal data stay out of commands where they can.** `RequestSignIn` takes `emailSha256` and `emailMasked`, not the address; the flow hashes with the pepper first.
-- **Audit** through the kernel SQL function (`infra/audit.ts` → `platform.record_audit`), in the same transaction. Tenant-relevant staff actions pass `clientVisibility: 'visible'` (C16, `iam.grant_mirrors_to_client_audit`).
+- **Audit** through `ctx.recordAudit({ action, objectType, objectId, … })` (kernel `AuditEntry`; the composition root wires `@pantheons/db` `pgAuditRecorder` → `platform.record_audit`), in the same transaction. The kernel fills `correlationId`, `actorKind`, `actorUserId`, `actorJob` from `ctx.actor`; call it inside `asWriter` or as a system actor (request roles cannot name the actor). A command that records the login of the user it is signing in passes `actorKind`/`actorUserId`. Tenant-relevant staff actions pass `clientVisibility: 'visible'` (C16, `iam.grant_mirrors_to_client_audit`). IAM's commands still use their older `infra/audit.ts` wrapper; new modules use `ctx.recordAudit`.
 - **SQL lives in `infra/`**, one function per statement, taking the transaction it must run in: `sqlOf(tx)` from `@pantheons/db` gives the postgres.js handle. Audit columns (`updated_at`, `updated_by`, `lock_version`) are maintained by the `set_audit_columns` trigger; do not set them.
 
 ## 3. A query
@@ -156,7 +156,7 @@ export const subscribers = [onPractitionerCreated] as const;
 
 ## 7. A job
 
-`modules/iam/src/jobs.ts` declares the schedule and the command; the command authorises only its job actor:
+`modules/<schema>/src/jobs.ts` declares the schedule and the command with the kernel's `JobDeclaration` (`defineJob` types `input` against the command and refuses another module's command); the command authorises only its job actor:
 
 ```ts
 export const ExpireGrants = defineCommand({
@@ -165,9 +165,9 @@ export const ExpireGrants = defineCommand({
   authorize: (actor) => isSystem(actor, 'iam.expire_grants'),
   handler: async (ctx, input) => { /* runs as app_system: reads iam + platform, emits, audits */ },
 });
-export const jobs: readonly JobDeclaration[] = [
-  { jobName: 'iam.expire_grants', cron: '*/5 * * * *', kind: 'short', maxRuntimeSeconds: 60,
-    isCommitmentCritical: false, environmentScope: 'all', command: ExpireGrants, input: () => ({}) },
+export const jobs: readonly JobDeclaration[] = [            // JobDeclaration, defineJob from @pantheons/kernel
+  defineJob({ jobName: 'iam.expire_grants', cron: '*/5 * * * *', kind: 'short', maxRuntimeSeconds: 60,
+    isCommitmentCritical: false, environmentScope: 'all', command: ExpireGrants, input: () => ({}) }),
 ];
 ```
 
@@ -319,11 +319,11 @@ Test titles start with the document's test ID (ADR-0027); `(app side)` marks the
 
 | Gap | Effect today | Owner |
 |---|---|---|
-| `ActorContext`/`actorClaims` carry no `aal` claim, while `app.staff_can` requires `aal2` from the claims | Staff permission policies (`staff_access:read`, `accounts:read_masked`) never pass in app code; A-29 shows only own grants and the staff directory | kernel, db |
-| CommandContext has no `recordAudit`; modules call `platform.record_audit` from their own `infra/` | Works; each module repeats a small wrapper | kernel, 26 |
+| ~~`ActorContext`/`actorClaims` carry no `aal` claim~~ **Closed:** `ActorContext.aal` (from `iam.session_contexts` via `GetActorContext`, set by `resolveActor`) is placed in `request.jwt.claims.aal`, which `app.aal()` reads | `app.staff_can` can now pass in app code for aal2 staff sessions | kernel, db |
+| ~~CommandContext has no `recordAudit`~~ **Closed:** `ctx.recordAudit(entry)` backed by `@pantheons/db` `pgAuditRecorder` (`CommandEnvironment.audit`) | IAM still calls its own `infra/audit.ts`; switching is optional | kernel |
 | `@pantheons/contracts/<schema>` has names only, no typed query/command descriptors | Descriptors live in the producing module (`iam/src/queries/descriptors.ts`, `iam/src/infra/comms-render.ts`) | contracts |
 | `@pantheons/adapters` does not typecheck under the web app's DOM lib (`Uint8Array<ArrayBufferLike>` vs `BufferSource`) | The web app uses local copies of `systemClock`, `webCryptoIds`, `ResendEmailPort` (`src/server/runtime-adapters.ts`) | adapters |
-| No standard `JobDeclaration` type in the kernel | IAM declares it in `jobs.ts`; the composition root reads it structurally | kernel |
+| ~~No standard `JobDeclaration` type in the kernel~~ **Closed:** `JobDeclaration` and `defineJob` in `@pantheons/kernel` | IAM's local copy is structurally identical; new modules use the kernel's | kernel |
 | `@pantheons/testing` has no DB harness | IAM's harness is the proposal (`test/integration/harness.ts`) | testing |
 | DecisionRecorder not wired | Consequential commands fail closed (`STANDING.KERNEL_NOT_WIRED`) | 18 + composition root |
 | Ordering guard and `MarkConsumerDead` not in `deliverEvent` | Unordered delivery with receipts and failure counts only | 26 |

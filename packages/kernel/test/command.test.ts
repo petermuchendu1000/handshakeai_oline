@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
-import { defineCommand, defineEvent, executeCommand, formatTypedId, hasStaffRole, ok, typedId } from '../src/index';
+import { defineCommand, defineEvent, defineJob, executeCommand, formatTypedId, hasStaffRole, isSystem, ok, systemActor, typedId } from '../src/index';
 import { CORRELATION, USER, fakeEnvironment } from './helpers';
 
 const RUN = formatTypedId('run', USER);
@@ -99,6 +99,46 @@ describe('defineCommand / executeCommand (00 §10, §12.1)', () => {
     await expect(executeCommand(writesOther, env, {})).rejects.toThrow(/writer_pay/);
     const result = await executeCommand(emitsOther, env, {});
     expect(!result.ok && result.error.code).toBe('PAY.EVENT_PRODUCER_MISMATCH');
+  });
+
+  test('ctx.recordAudit writes as the writer role inside asWriter, with the actor and correlation id filled in', async () => {
+    const audited = defineCommand({
+      name: 'pay.Audited',
+      input: z.object({ id: z.uuid() }),
+      consequential: false,
+      authorize: () => true,
+      handler: async (ctx, input) => {
+        await ctx.asWriter('pay', async () => {
+          await ctx.recordAudit({ action: 'edit', objectType: 'pay_run', objectId: input.id, details: { step: 1 } });
+        });
+        await ctx.recordAudit({ action: 'login', objectType: 'session', objectId: null, actorKind: 'practitioner', actorUserId: input.id });
+        return ok(undefined);
+      },
+    });
+    const { env, audits } = fakeEnvironment();
+    expect((await executeCommand(audited, env, { id: USER })).ok).toBe(true);
+    expect(audits[0]).toEqual({
+      role: 'writer_pay',
+      record: { action: 'edit', objectType: 'pay_run', objectId: USER, details: { step: 1 }, correlationId: CORRELATION, actorKind: 'staff', actorUserId: USER, actorJob: null, actorApiKeyId: null },
+    });
+    expect(audits[1]?.role).toBe('authenticated');
+    expect(audits[1]?.record).toMatchObject({ actorKind: 'practitioner', actorUserId: USER });
+  });
+
+  test('defineJob types the input against its command and fences the module', () => {
+    const job = defineCommand({
+      name: 'pay.SweepThings',
+      input: z.object({ batchSize: z.number().int().default(10) }),
+      consequential: false,
+      authorize: (actor) => isSystem(actor, 'pay.sweep_things'),
+      handler: async () => ok(undefined),
+    });
+    const base = { cron: '*/5 * * * *', kind: 'short', maxRuntimeSeconds: 60, isCommitmentCritical: false, environmentScope: 'all' } as const;
+    const declared = defineJob({ ...base, jobName: 'pay.sweep_things', command: job, input: () => ({}) });
+    expect(declared.command.name).toBe('pay.SweepThings');
+    expect(declared.input({ runId: USER, payload: {} })).toEqual({});
+    expect(job.authorize(systemActor('pay.sweep_things', CORRELATION), { batchSize: 1 })).toBe(true);
+    expect(() => defineJob({ ...base, jobName: 'labs.sweep_things', command: job, input: () => ({}) })).toThrow(/own module/);
   });
 
   test('names and reason families are validated at definition time', () => {

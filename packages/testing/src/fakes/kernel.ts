@@ -10,6 +10,9 @@ import {
   type RecordDecisionInput,
   type RecordedDecision,
   type DecisionRecorder,
+  type AuditRecord,
+  type AuditRecorder,
+  type DbTransaction,
   type Result,
   type ResolvedParameter,
   recordDecisionInputSchema,
@@ -31,6 +34,28 @@ export class FakeDecisionRecorder implements DecisionRecorder {
     const recorded = { decisionRecordId: formatTypedId('dcr', this.#ids.newId()), ref: formatDecisionRecordRef('2026-10-16', this.decisions.length + 1) };
     this.decisions.push({ ...input, ...recorded });
     return ok(recorded);
+  }
+}
+
+/** Records audit rows in memory with the role they were written as (RecordAudit runs as writer or system). */
+export class FakeAuditRecorder implements AuditRecorder {
+  readonly rows: (AuditRecord & { id: string; role: DbTransaction['role'] })[] = [];
+  readonly #ids: IdGenerator;
+
+  constructor(ids: IdGenerator) {
+    this.#ids = ids;
+  }
+
+  async recordAudit(tx: DbTransaction, record: AuditRecord): Promise<string> {
+    if (tx.role === 'authenticated' || tx.role === 'anon') {
+      // platform.record_audit derives the actor from the claims for request roles; mirror that.
+      const id = this.#ids.newId();
+      this.rows.push({ ...record, actorKind: tx.actor.kind, actorUserId: tx.actor.userId, id, role: tx.role });
+      return id;
+    }
+    const id = this.#ids.newId();
+    this.rows.push({ ...record, id, role: tx.role });
+    return id;
   }
 }
 
