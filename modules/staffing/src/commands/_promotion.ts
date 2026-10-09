@@ -16,7 +16,7 @@ export async function promoteWaitlisted(ctx: CommandContext, panelId: string, ca
     (await waitlistedMembers(ctx.tx, panelId)).map((m) => ({ membershipId: m.id, waitlistedAt: m.waitlistedAt ?? '', subFieldIds: m.waitlistSubFieldIds, practitionerId: m.practitionerId })),
     setting?.waitlistOrderRule ?? 'first_come',
     [],
-  ) as { membershipId: string; practitionerId: string }[];
+  );
   let promoted = 0;
   for (const m of members) {
     const dr = await decide(ctx, {

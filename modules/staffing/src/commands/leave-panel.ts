@@ -7,7 +7,6 @@ import { StaffingPanelMembershipLeft } from '@pantheons/contracts/staffing';
 import { z } from 'zod';
 import { either, isPractitioner, isSystemActor } from '../domain/authz';
 import { STAFFING_ERRORS } from '../domain/errors';
-import { auditFor } from '../infra/db';
 import { findMembership, leaveMembership } from '../infra/panels-repo';
 import { decide } from './_shared';
 
@@ -32,7 +31,7 @@ export const LeavePanel = defineCommand({
     if (!dr.ok) return dr;
     return ctx.asWriter('staffing', async (w) => {
       if (!(await leaveMembership(w, m.id, closing ? 'account_closed' : 'practitioner_left', dr.value))) return fail(STAFFING_ERRORS.invalidTransition);
-      await auditFor(ctx)(w, { action: 'edit', objectType: 'panel_membership', objectId: m.id, details: { status: 'inactive' } });
+      await ctx.recordAudit({ action: 'edit', objectType: 'panel_membership', objectId: m.id, details: { status: 'inactive' } });
       const e = await ctx.emit(StaffingPanelMembershipLeft, { membership_id: formatTypedId('pmb', m.id), panel_id: formatTypedId('pnl', input.panelId) }, { aggregateId: m.id, subjectPractitionerId: practitionerId });
       return e.ok ? ok({ membershipId: m.id }) : e;
     });

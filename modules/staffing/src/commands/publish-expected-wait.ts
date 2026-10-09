@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { either, isSystemActor, staff } from '../domain/authz';
 import { STAFFING_ERRORS } from '../domain/errors';
 import { publishedWait } from '../domain/intake';
-import { auditFor, hashReason, readNumber } from '../infra/db';
+import { hashReason, readNumber } from '../infra/db';
 import { findPanel, insertWaitPublication, lastPublication } from '../infra/panels-repo';
 import { staffCan } from '../infra/scope';
 import { computedWaitFor } from './_waits';
@@ -56,7 +56,7 @@ export const PublishExpectedWait = defineCommand({
     return ctx.asWriter('staffing', async (w) => {
       const reasonSha256 = published !== computed && input.reasoning !== null ? await hashReason(w, input.reasoning) : published !== computed ? await hashReason(w, 'computed wait unavailable; previous publication kept') : null;
       const id = await insertWaitPublication(w, { panelId: panel.id, computed, published, horizonWeeks: horizon.value, reasonSha256, actorKind: isStaff ? 'staff' : 'system', decisionRecordId: drId });
-      if (isStaff) await auditFor(ctx)(w, { action: 'edit', objectType: 'panel', objectId: panel.id, details: { published_expected_on: published } });
+      if (isStaff) await ctx.recordAudit({ action: 'edit', objectType: 'panel', objectId: panel.id, details: { published_expected_on: published } });
       if (published !== null && computed !== null) {
         const e = await ctx.emit(StaffingPanelExpectedWaitPublished, { panel_id: formatTypedId('pnl', panel.id), published_expected_on: published, computed_expected_on: computed }, { aggregateId: panel.id });
         if (!e.ok) return e;

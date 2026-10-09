@@ -45,36 +45,6 @@ export async function guarded<T>(tx: DbTransaction, fn: (inner: DbTransaction) =
   return outcome as Result<T>;
 }
 
-export interface AuditInput {
-  readonly action: 'create' | 'edit' | 'delete' | 'permission_change' | 'view';
-  readonly objectType: string;
-  readonly objectId: string | null;
-  readonly correlationId: string;
-  readonly actorKind: 'anonymous' | 'practitioner' | 'lab_member' | 'staff' | 'api_key' | 'system';
-  readonly actorUserId: string | null;
-  readonly actorJob?: string | null;
-  readonly labOrgId?: string | null;
-  readonly details?: Record<string, string | number | boolean | null>;
-  readonly clientVisibility?: 'none' | 'visible' | 'aggregate_only';
-}
-
-/** RecordAudit (26 §4.6) in the command's transaction. */
-export async function recordAudit(tx: DbTransaction, a: AuditInput): Promise<void> {
-  const s = sql(tx);
-  await s`select platform.record_audit(
-    p_action => ${a.action}, p_object_type => ${a.objectType}, p_correlation_id => ${a.correlationId},
-    p_actor_kind => ${a.actorKind}, p_object_id => ${a.objectId}, p_actor_user_id => ${a.actorUserId},
-    p_actor_job => ${a.actorJob ?? null}, p_subject_user_id => ${null},
-    p_lab_org_id => ${a.labOrgId ?? null}, p_access_grant_id => ${null},
-    p_details => ${s.json((a.details ?? {}) as never)}, p_client_visibility => ${a.clientVisibility ?? null})`;
-}
-
-/** Audit from a command context: actor facts filled in. */
-export function auditFor(ctx: { readonly actor: { kind: AuditInput['actorKind']; userId: string | null; job?: string; correlationId: string } }) {
-  return (tx: DbTransaction, a: Omit<AuditInput, 'correlationId' | 'actorKind' | 'actorUserId' | 'actorJob'>) =>
-    recordAudit(tx, { ...a, correlationId: ctx.actor.correlationId, actorKind: ctx.actor.kind, actorUserId: ctx.actor.userId, actorJob: ctx.actor.job ?? null });
-}
-
 type ParamCtx = { readonly getParameter: ParameterReader['getParameter']; readonly now: Instant };
 
 /** A numeric parameter (00 §12.3), failing closed with PLATFORM.PARAMETER_MISSING. */

@@ -156,7 +156,7 @@ export interface WaitlistMember {
 }
 
 /** Promotion order (§4.2): first_come by waitlisted_at; sub_field_need puts members in the gap sub-fields first. */
-export function waitlistOrder(members: readonly WaitlistMember[], rule: WaitlistOrderRule, gapSubFieldIds: readonly string[]): WaitlistMember[] {
+export function waitlistOrder<T extends WaitlistMember>(members: readonly T[], rule: WaitlistOrderRule, gapSubFieldIds: readonly string[]): T[] {
   const byTime = (a: WaitlistMember, b: WaitlistMember) =>
     a.waitlistedAt < b.waitlistedAt ? -1 : a.waitlistedAt > b.waitlistedAt ? 1 : a.membershipId < b.membershipId ? -1 : 1;
   if (rule === 'first_come' || gapSubFieldIds.length === 0) return [...members].sort(byTime);

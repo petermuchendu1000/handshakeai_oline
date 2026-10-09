@@ -3,7 +3,6 @@ import { defineCommand, fail, ok } from '@pantheons/kernel';
 import { z } from 'zod';
 import { staff } from '../domain/authz';
 import { STAFFING_ERRORS } from '../domain/errors';
-import { auditFor } from '../infra/db';
 import { callExternal, ProfileGetTaxonomyField } from '../infra/external';
 import { findPanelByField, insertPanel } from '../infra/panels-repo';
 import { staffCan } from '../infra/scope';
@@ -30,7 +29,7 @@ export const CreatePanel = defineCommand({
     return ctx.asWriter('staffing', async (w) => {
       const panelId = await insertPanel(w, input);
       if (panelId === null) return fail(STAFFING_ERRORS.panelExists);
-      await auditFor(ctx)(w, { action: 'create', objectType: 'panel', objectId: panelId, details: { slug: input.slug } });
+      await ctx.recordAudit({ action: 'create', objectType: 'panel', objectId: panelId, details: { slug: input.slug } });
       return ok({ panelId });
     });
   },

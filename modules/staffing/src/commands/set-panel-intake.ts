@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { staff } from '../domain/authz';
 import { STAFFING_ERRORS } from '../domain/errors';
 import { checkIntakeDecision } from '../domain/intake';
-import { auditFor, hashReason, readNumber } from '../infra/db';
+import { hashReason, readNumber } from '../infra/db';
 import { findPanel, idleCount, insertIntakeSetting, latestForecast, nextIntakeVersion, setPanelIntake } from '../infra/panels-repo';
 import { staffCan } from '../infra/scope';
 import { approverHolds } from '../infra/external';
@@ -80,7 +80,7 @@ export const SetPanelIntake = defineCommand({
         actorId: ctx.actor.userId as string, secondApproverId: input.secondApproverId, decisionRecordId: dr.value, effectiveAt: ctx.now,
       });
       await setPanelIntake(w, panel.id, input.intakeStatus, input.intakeStatus === 'open' ? input.placesSet : 0, settingId);
-      await auditFor(ctx)(w, { action: 'edit', objectType: 'panel', objectId: panel.id, details: { intake_status: input.intakeStatus, places_set: input.placesSet, version_no: versionNo } });
+      await ctx.recordAudit({ action: 'edit', objectType: 'panel', objectId: panel.id, details: { intake_status: input.intakeStatus, places_set: input.placesSet, version_no: versionNo } });
       const emitted = await ctx.emit(
         StaffingPanelIntakeChanged,
         { panel_id: formatTypedId('pnl', panel.id), field_id: formatTypedId('fld', panel.fieldId), intake_status: input.intakeStatus, places_remaining: input.placesSet, reason: 'set', intake_setting_id: formatTypedId('ins', settingId) },
