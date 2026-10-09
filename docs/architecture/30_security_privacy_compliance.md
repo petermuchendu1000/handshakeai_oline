@@ -1013,7 +1013,7 @@ flowchart LR
 
 The Supabase project runs in `eu-west-1` (AWS Ireland; ADR-0015, `docs/working_agreement.md`), so personal data held in Supabase stays in the EU. Transfers to the US remain wherever a sub-processor processes data there (§11 column "Transfer"). Working position **[Legal]**:
 
-1. Transfers to our own US entity are covered by the practitioner agreement and privacy notice, with EU SCCs (module 1 or 4 depending on the contracting entity under D-02) and the UK addendum where a non-US Pantheons entity is the exporter.
+1. The contracting entity is a UK limited company (ADR-0015) and primary data stays in eu-west-1. Transfers from the EU to the UK rely on the EU adequacy decision for the UK; onward transfers to processors outside the UK/EEA use the UK IDTA or the EU SCCs with the UK addendum, as listed per processor on S-18.
 2. Each sub-processor's DPA must provide SCCs and the UK addendum, or EU-US Data Privacy Framework certification (§11 column "Transfer").
 3. A transfer impact assessment is kept with the DPIA register (§8.6).
 4. Per-tenant region pinning for labs is a v1+ upgrade trigger (`00` §4) and is recorded in `platform.tenant_security_profiles.data_region`.

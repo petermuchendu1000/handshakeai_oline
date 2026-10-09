@@ -18,7 +18,7 @@
     "deploy:staging": "pnpm --filter @pantheons/web deploy:staging && pnpm --filter @pantheons/jobs deploy:staging",
     "arch:deps": "pnpm --filter @pantheons/arch deps",
     "arch:graph": "pnpm --filter @pantheons/arch check",
-    "copy:lint": "pnpm --filter @pantheons/lexicon exec pantheons-copy-lint",
+    "copy:lint": "pnpm --filter @pantheons/web copy:lint",
     "contracts:check": "pnpm --filter @pantheons/contracts contracts:check"
   },
   "devDependencies": {
