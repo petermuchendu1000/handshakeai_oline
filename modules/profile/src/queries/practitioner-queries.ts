@@ -282,7 +282,8 @@ export const evaluateCredentialRequirements = defineQuery(EvaluateCredentialRequ
 });
 
 export const getAvailability = defineQuery(GetAvailability, {
-  authorize: (actor) => actor.kind === 'practitioner' || isSystem(actor) || (actor.kind === 'staff' && (actor.staffRoles ?? []).includes('supply_ops')),
+  // Staff read through RLS (`profiles:read_masked`, never the minimum rate); lab actors never (C20).
+  authorize: (actor) => actor.kind === 'practitioner' || isSystem(actor) || actor.kind === 'staff',
   handler: async (ctx, input) => {
     const id = subjectOf(ctx.actor, input.practitionerId);
     if (id === null) return fail(PROFILE_ERRORS.notFound);

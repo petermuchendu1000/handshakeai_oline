@@ -58,7 +58,7 @@ async function events(h: Harness, type: string, aggregateId: string) {
 async function evidenceFile(h: Harness, practitionerId: string) {
   const rows = await h.sql<{ id: string }>('writer_platform', `insert into platform.files (bucket, object_path, path_scope, practitioner_id, owner_module, owner_type, owner_id, classification,
       access_permission, declared_mime_type, max_size_bytes, status, scan_status, sha256, size_bytes)
-    values ('evidence', 'p/' || $1 || '/profile/credential/' || gen_random_uuid() || '.pdf', 'practitioner', $1, 'profile', 'credential', gen_random_uuid(), 'pii_direct',
+    values ('evidence', 'p/' || $1::text || '/profile/credential/' || gen_random_uuid() || '.pdf', 'practitioner', $1::uuid, 'profile', 'credential', gen_random_uuid(), 'pii_direct',
       'credentials:read', 'application/pdf', 1000, 'available', 'clean', repeat('a', 64), 10) returning id`, [practitionerId]);
   return (rows[0] as { id: string }).id;
 }
@@ -350,9 +350,11 @@ describe('work authorisation, availability, pool, taxonomy, erasure', () => {
       expect((await h.command(SetPrivateMinimumRate, p.actor, { amountMinor: '9000', currency: 'GBP' })).ok).toBe(true);
       const own = await h.query(GetAvailability, p.actor, {});
       expect(own.ok && own.value.minRate).toEqual({ amountMinor: '9000', currency: 'GBP' });
-      const ops = await staff(h, ['supply_ops']);
-      const staffView = await h.query(GetAvailability, ops.actor, { practitionerId: p.practitionerId });
+      const reviewer = await staff(h, ['vetting_reviewer']);
+      const staffView = await h.query(GetAvailability, reviewer.actor, { practitionerId: p.practitionerId });
       expect(staffView.ok && staffView.value.minRate).toBeNull();
+      const matching = await h.query(GetAvailability, system('profile.matching_read'), { practitionerId: p.practitionerId });
+      expect(matching.ok && matching.value.minRate).toEqual({ amountMinor: '9000', currency: 'GBP' });
       const ev = await events(h, 'profile.availability.changed', p.practitionerId);
       expect(JSON.stringify(ev)).not.toContain('9000');
       const lab = { kind: 'lab_member' as const, userId: crypto.randomUUID(), labOrgId: crypto.randomUUID(), sessionId: crypto.randomUUID(), correlationId: crypto.randomUUID(), locale: 'en', timeZone: 'UTC' };
