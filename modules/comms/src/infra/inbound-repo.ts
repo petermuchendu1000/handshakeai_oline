@@ -82,16 +82,13 @@ export async function rejectedTodayFrom(tx: DbTransaction, fromAddressSha256: st
   return rows[0]?.n ?? 0;
 }
 
-/** The webhook inbox row (26 owns the table; read as app_system, written by the route through platform's kernel). */
-export async function insertWebhookInbox(tx: DbTransaction, w: { endpoint: string; providerEventId: string | null; providerEventType: string | null; rawBodySha256: string; payload: unknown; headers: Record<string, string> }): Promise<{ id: string; duplicate: boolean }> {
-  const sql = sqlOf(tx);
-  const rows = await sql<{ id: string }[]>`
-    insert into platform.webhook_inbox (provider, endpoint, provider_event_id, provider_event_type, signature_valid, signature_scheme, raw_body_sha256, payload, headers)
-    values ('resend', ${w.endpoint}, ${w.providerEventId}, ${w.providerEventType}, true, 'svix', ${w.rawBodySha256}, ${sql.json(w.payload as never)}, ${sql.json(w.headers as never)})
-    on conflict do nothing returning id`;
-  if (rows[0]) return { id: rows[0].id, duplicate: false };
-  const existing = await sql<{ id: string }[]>`select id from platform.webhook_inbox where provider = 'resend' and provider_event_id = ${w.providerEventId}`;
-  return { id: (existing[0] as { id: string }).id, duplicate: true };
+/** The webhook inbox row through `platform.receive_webhook` (SQL half of 26's ReceiveWebhook, writer_comms for Resend). */
+export async function insertWebhookInbox(w: DbTransaction, i: { endpoint: string; providerEventId: string | null; providerEventType: string | null; rawBodySha256: string; payload: unknown; headers: Record<string, string> }): Promise<{ id: string; duplicate: boolean }> {
+  const sql = sqlOf(w);
+  const rows = await sql<{ id: string; duplicate: boolean }[]>`
+    select id, duplicate from platform.receive_webhook('resend', ${i.endpoint}, ${i.providerEventId}, ${i.providerEventType}, true, 'svix',
+                                                       ${i.rawBodySha256}, ${sql.json(i.payload as never)}, ${sql.json(i.headers as never)})`;
+  return rows[0] as { id: string; duplicate: boolean };
 }
 
 export async function webhookInboxPayload(tx: DbTransaction, id: string): Promise<{ payload: unknown; endpoint: string; providerEventType: string | null; recordedAt: Date } | null> {
