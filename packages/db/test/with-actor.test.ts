@@ -50,9 +50,16 @@ describe('withActor / asWriter (00 §5.2, ADR-0016)', () => {
     expect(log[1]).toContain('"actor_kind":"practitioner"');
     expect(log[1]).toContain(`"practitioner_id":"${P}"`);
     expect(log[1]).toContain(`"session_id":"${C}"`);
+    expect(log[1]).toContain('"aal":null');
     expect(log[2]).toContain('statement_timeout');
     expect(log[2]).toContain('15000');
     expect(log.slice(3, 6)).toEqual(['set local role authenticated', 'set local role writer_pay', 'set local role authenticated']);
+  });
+
+  test('the aal claim reaches request.jwt.claims so app.staff_can can require aal2', async () => {
+    const { db, log } = fakeDb();
+    await withActor(db, { kind: 'staff', userId: U, staffRoles: [], sessionId: C, aal: 'aal2', correlationId: C, locale: 'en', timeZone: 'UTC' }, async () => undefined);
+    expect(log[1]).toContain('"aal":"aal2"');
   });
 
   test('anonymous actors run as anon; system actors as app_system with the 120 s job timeout', async () => {

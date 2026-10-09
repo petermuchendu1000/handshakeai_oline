@@ -16,8 +16,12 @@ describe('ActorContext (00 §5.1)', () => {
     expect(actorContextSchema.safeParse({ ...practitioner, onBehalfOf: U }).success).toBe(false);
   });
 
-  test('claims carry actor_kind, user_id, practitioner_id, session_id plus sub and role', () => {
-    expect(actorClaims(practitioner)).toEqual({ sub: U, role: 'authenticated', actor_kind: 'practitioner', user_id: U, practitioner_id: P, session_id: U });
+  test('claims carry actor_kind, user_id, practitioner_id, session_id, aal plus sub and role', () => {
+    expect(actorClaims(practitioner)).toEqual({ sub: U, role: 'authenticated', actor_kind: 'practitioner', user_id: U, practitioner_id: P, session_id: U, aal: null });
+    const staff: ActorContext = { kind: 'staff', userId: U, staffRoles: [], sessionId: U, aal: 'aal2', correlationId: C, locale: 'en', timeZone: 'UTC' };
+    expect(actorClaims(staff).aal).toBe('aal2');
+    expect(actorContextSchema.safeParse(staff).success).toBe(true);
+    expect(actorContextSchema.safeParse({ ...staff, aal: 'aal3' }).success).toBe(false);
   });
 
   test('base database role: anon, app_system for jobs, authenticated otherwise (00 §5.2)', () => {

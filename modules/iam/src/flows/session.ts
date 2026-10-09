@@ -42,6 +42,7 @@ export async function resolveActor(rt: IamRuntime, req: RequestFacts, accessToke
     kind: view.kind,
     userId: view.userId,
     sessionId: view.sessionId,
+    aal: view.aal, // as iam.session_contexts records it; app.staff_can requires aal2
     ...(view.practitionerId ? { practitionerId: view.practitionerId } : {}),
     ...(view.labOrgId ? { labOrgId: view.labOrgId } : {}),
     ...(view.kind === 'staff' ? { staffRoles: view.staffRoles } : {}),

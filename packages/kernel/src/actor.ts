@@ -77,12 +77,21 @@ export interface ActorContext {
   /** Reserved: break-glass or support impersonation is NOT supported. */
   readonly onBehalfOf?: string;
   readonly sessionId?: string;
+  /**
+   * Authenticator assurance level of the session (00 §5.1 `aal` claim), as the database recorded it on
+   * `iam.session_contexts` (never taken from the access token alone). `app.staff_can` requires `aal2`;
+   * absent means `aal1`.
+   */
+  readonly aal?: AssuranceLevel;
   readonly correlationId: string;
   /** BCP 47. */
   readonly locale: string;
   /** IANA. */
   readonly timeZone: string;
 }
+
+export const ASSURANCE_LEVELS = ['aal1', 'aal2'] as const;
+export type AssuranceLevel = (typeof ASSURANCE_LEVELS)[number];
 
 const uuid = z.uuid();
 
@@ -97,6 +106,7 @@ export const actorContextSchema = z
     job: z.string().regex(/^[a-z_]+\.[a-z0-9_]+$/).optional(),
     onBehalfOf: z.never().optional(),
     sessionId: uuid.optional(),
+    aal: z.enum(ASSURANCE_LEVELS).optional(),
     correlationId: uuid,
     locale: z.string().min(2),
     timeZone: z.string().min(1),
@@ -166,8 +176,8 @@ export function baseRoleFor(actor: ActorContext): BaseDbRole {
 
 /**
  * Claims placed in `request.jwt.claims` by `db.withActor` (00 §5.1: `actor_kind`, `user_id`,
- * `practitioner_id`, `session_id`; plus `sub` and `role` because Supabase's `auth.uid()` and
- * `auth.role()` read them).
+ * `practitioner_id`, `session_id`, `aal`; plus `sub` and `role` because Supabase's `auth.uid()` and
+ * `auth.role()` read them). `app.aal()` reads `aal` and treats null as `aal1`.
  */
 export interface ActorClaims {
   sub: string | null;
@@ -176,6 +186,7 @@ export interface ActorClaims {
   user_id: string | null;
   practitioner_id: string | null;
   session_id: string | null;
+  aal: AssuranceLevel | null;
 }
 
 export function actorClaims(actor: ActorContext): ActorClaims {
@@ -186,5 +197,6 @@ export function actorClaims(actor: ActorContext): ActorClaims {
     user_id: actor.userId,
     practitioner_id: actor.practitionerId ?? null,
     session_id: actor.sessionId ?? null,
+    aal: actor.aal ?? null,
   };
 }
