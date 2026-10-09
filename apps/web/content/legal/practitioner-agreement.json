@@ -81,7 +81,7 @@
     {
       "id": "s5-pay",
       "title": "Pay",
-      "plain": "You will be paid for accepted work and required time on a published schedule. Disputed amounts are held aside, not lost.",
+      "plain": { "gate": ["C5"], "key": "S-15.pay.plain", "live": "You are paid for accepted work and required time on a published schedule. Disputed amounts are held aside, not lost.", "prelive": "Planned: you will be paid for accepted work and required time on a published schedule, and disputed amounts will be set aside rather than lost." },
       "blocks": [
         { "p": "We pay you the rate in the engagement schedule for accepted work and for required time recorded in the Work log." },
         { "p": { "gate": ["C5"], "key": "S-15.pay.schedule", "live": "We pay on the published schedule. If we pay late, we pay compensation for the delay as its own line on your statement.", "prelive": "Planned clause: we will pay on a published schedule, and if we pay late we will pay compensation for the delay as its own line on your statement." } },

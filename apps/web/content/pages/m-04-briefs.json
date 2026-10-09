@@ -44,9 +44,9 @@
     "filters.fieldAll": "All fields",
     "filters.commitment": "Hours a week",
     "filters.commitmentAny": "Any",
-    "filters.commitmentLow": "Up to 10 hours",
-    "filters.commitmentMid": "10 to 20 hours",
-    "filters.commitmentHigh": "More than 20 hours",
+    "filters.commitmentLow": "Up to 10 hours a week",
+    "filters.commitmentMid": "10 to 20 hours a week",
+    "filters.commitmentHigh": "More than 20 hours a week",
     "filters.basis": "Pay basis",
     "filters.basisAny": "Any",
     "filters.basisHourly": "Hourly",
@@ -62,6 +62,6 @@
     "results.emptyFiltered": "No open briefs match these filters",
     "results.next": "No panel is open yet, so there are no briefs to show. We will not show placeholder briefs.",
     "results.action": "Get notified for your field",
-    "results.count": "Showing 0 briefs"
+    "results.count": "No briefs to show"
   }
 }

@@ -38,7 +38,7 @@
           }
         },
         { "dl": [
-          { "term": "What you'll see", "def": "An engagement ending notice with the end date, the notice period, any wind-down pay, the reason category and a named contact." },
+          { "term": "What you'll see", "def": { "gate": ["C2"], "key": "M-07.terms.notice-screen", "live": "An engagement ending notice with the end date, the notice period, any wind-down pay, the reason category and a named contact.", "prelive": "Planned: an engagement ending notice with the end date, the notice period, any pay in place of notice, the reason category and a named contact." } },
           { "term": "What we will publish", "def": "Notice-period compliance, in the Open Ledger." }
         ] }
       ]
@@ -196,7 +196,7 @@
       "lede": "Each term maps to a clause in the draft practitioner agreement.",
       "layout": "text",
       "links": [
-        { "href": "/agreement#s7-ending", "label": "Notice and wind-down pay" },
+        { "href": "/agreement#s7-ending", "label": "Ending an engagement" },
         { "href": "/agreement#s8-reviews", "label": "Reasons and review" },
         { "href": "/agreement#s5-pay", "label": "Pay, holds and the fraud exception" }
       ]

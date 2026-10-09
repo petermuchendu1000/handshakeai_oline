@@ -68,7 +68,7 @@
       "cards": [
         { "title": "Evaluations and rubrics", "body": ["Expert-written evaluation items and the standards to grade them, with grading runs and reports."], "link": { "href": "/labs/evaluations", "label": "Evaluations and rubrics" } },
         { "title": "Expert preference and SFT data", "body": ["Preference rankings with written reasons, and reference responses, from practitioners in the field."], "link": { "href": "/labs/expert-data", "label": "Expert preference and SFT data" } },
-        { "title": "Environments and verifiers", "status": "Later release", "body": ["Domain tasks and verifiers that hold up under optimisation. Not offered at launch."] }
+        { "title": "Environments and verifiers", "status": "Later release", "body": ["Domain problem sets and verifiers that hold up under optimisation. Not offered at launch."] }
       ]
     },
     {

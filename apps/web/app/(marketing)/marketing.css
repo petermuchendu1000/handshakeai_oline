@@ -849,3 +849,11 @@
   margin-bottom: var(--pa-space-12);
   scroll-margin-top: calc(var(--pa-marketing-header) + var(--pa-space-4));
 }
+
+/* Tables scroll inside their own region; grid children must be allowed to shrink. */
+.mk-section__body > *,
+.mk-prose,
+.mk-page,
+.mk-hero > * {
+  min-width: 0;
+}
