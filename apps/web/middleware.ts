@@ -24,6 +24,7 @@ import {
   APEX_HOST,
   SURFACE_CHOOSER_PATH,
   SURFACE_COOKIE,
+  SURFACE_HEADER,
   isEnvironment,
   isPassThroughPath,
   namesInternalShell,
@@ -31,7 +32,7 @@ import {
   shellPath,
 } from './src/server/surface';
 
-export const SURFACE_HEADER = 'x-pa-surface';
+export { SURFACE_HEADER };
 const ACCESS_ASSERTION_HEADER = 'cf-access-jwt-assertion';
 
 function plain(status: number, body: string, headers: Record<string, string>): NextResponse {

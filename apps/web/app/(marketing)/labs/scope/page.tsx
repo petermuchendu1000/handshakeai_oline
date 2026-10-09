@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Checkbox, Field, Input, Select, Textarea } from '@pantheons/ui';
+import { Checkbox, Field, Input, MarketingShell, Select, Textarea } from '@pantheons/ui';
 import { definePage } from '../../../../content/schema';
 import json from '../../../../content/pages/m-43-scope.json';
 import { PostForm } from '../../_components/forms';
@@ -8,10 +8,10 @@ import { CopyGate } from '../../_components/text';
 import { t } from '@/i18n/messages';
 
 /**
- * M-43 Scope a project (lead form), `/labs/scope`, in focus mode: wordmark and Back only, no
- * footer columns, paper mood for form legibility. All four steps render on one page as
- * fieldsets ("Step 1 of 4" …) so the form works without JavaScript; it posts to the
- * not-open endpoint. `?service=` and `?type=pilot` preselect the need.
+ * M-43 Scope a project (lead form), `/labs/scope`, in focus mode (MarketingShell
+ * `variant="focus"`): wordmark and Back only, a minimal legal row, paper mood for form
+ * legibility. All four steps render on one page as fieldsets ("Step 1 of 4" …) so the form
+ * works without JavaScript; it posts to the not-open endpoint. `?service=` and `?type=pilot` preselect the need.
  */
 export const pageId = 'M-43';
 
@@ -38,21 +38,20 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
   const service = firstParam(params.service);
   const pilot = firstParam(params.type) === 'pilot';
   return (
-    <div className="mk-focus" data-theme="light">
-      <a className="pa-skip-link" href="#main">
-        {t('component.focus.skip')}
-      </a>
-      <header className="mk-focus__header">
-        <div className="mk-focus__bar">
-          <a href="/" className="pa-wordmark">
-            {t('component.focus.wordmark')}
-          </a>
-          <a href="/labs" className="pa-link pa-link--arrow">
-            <span aria-hidden="true">←</span> {str('back')}
-          </a>
-        </div>
-      </header>
-      <main id="main" className="mk-focus__main" data-page-id={pageId}>
+    <MarketingShell
+      variant="focus"
+      className="mk-site mk-site--focus"
+      theme="light"
+      skipLabel={t('component.focus.skip')}
+      wordmark={t('component.focus.wordmark')}
+      back={{ href: '/labs', label: str('back') }}
+      legal={[
+        { href: '/legal/privacy', label: t('component.mfooter.legal.privacy') },
+        { href: '/legal/client-terms', label: t('component.mfooter.legal.clientTerms') },
+      ]}
+      entityLine={t('component.mfooter.entity', { year: new Date().getUTCFullYear() })}
+    >
+      <div data-page-id={pageId}>
         <p className="mk-meta">
           <a href="/practitioners" className="pa-link">
             {str('deflection')} <span aria-hidden="true">→</span>
@@ -178,22 +177,7 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
             </PostForm>
           </div>
         </div>
-      </main>
-      <footer className="mk-focus__legal">
-        <ul className="mk-linklist">
-          <li>
-            <a href="/legal/privacy" className="pa-link pa-link--quiet">
-              {t('component.mfooter.legal.privacy')}
-            </a>
-          </li>
-          <li>
-            <a href="/legal/client-terms" className="pa-link pa-link--quiet">
-              {t('component.mfooter.legal.clientTerms')}
-            </a>
-          </li>
-          <li>{t('component.mfooter.entity', { year: new Date().getUTCFullYear() })}</li>
-        </ul>
-      </footer>
-    </div>
+      </div>
+    </MarketingShell>
   );
 }

@@ -10,11 +10,6 @@
   padding-bottom: var(--pa-space-16);
 }
 
-/* Legal routes hide the header CTA (S §0.1 document shell). */
-.mk-site--legal .pa-mshell__actions .pa-button {
-  display: none;
-}
-
 .mk-page {
   font-size: var(--pa-text-18);
 }
@@ -715,41 +710,6 @@
 
 /* Focus mode (M-43) ------------------------------------------------------------------------ */
 
-.mk-focus {
-  min-height: 100vh;
-  background: var(--pa-paper);
-}
-.mk-focus__header {
-  border-bottom: 1px solid var(--pa-line);
-}
-.mk-focus__bar {
-  max-width: var(--pa-marketing-max);
-  margin: 0 auto;
-  height: var(--pa-marketing-header);
-  padding: 0 var(--pa-gutter-mobile);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--pa-space-4);
-}
-.mk-focus__main {
-  max-width: var(--pa-marketing-max);
-  margin: 0 auto;
-  padding: var(--pa-space-12) var(--pa-gutter-mobile) var(--pa-space-16);
-}
-@media (min-width: 768px) {
-  .mk-focus__bar,
-  .mk-focus__main {
-    padding-inline: var(--pa-gutter-desktop);
-  }
-}
-.mk-focus__legal {
-  max-width: var(--pa-marketing-max);
-  margin: 0 auto;
-  padding: var(--pa-space-6) var(--pa-gutter-mobile);
-  border-top: 1px solid var(--pa-line);
-  font-size: var(--pa-text-14);
-}
 .mk-split {
   display: grid;
   gap: var(--pa-space-8);
@@ -776,6 +736,7 @@
   .mk-legal-nav,
   .pa-mshell__header,
   .pa-mfooter,
+  .pa-mshell__focus-legal,
   .mk-toc {
     display: none;
   }

@@ -40,5 +40,7 @@
   "component.nav.appeals": "Appeals",
   "component.nav.reviews": "Reviews",
   "component.nav.governance": "Governance",
-  "component.nav.commitments": "Commitments"
+  "component.nav.commitments": "Commitments",
+  "S-06.neutral.reason": "This page doesn't exist or you don't have access.",
+  "S-06.neutral.reasonLabs": "This page doesn't exist or you don't have access. Ask your organisation admin."
 }

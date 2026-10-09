@@ -33,6 +33,8 @@ const INTERNAL_SEGMENTS: ReadonlySet<string> = new Set(
 );
 
 export const APEX_HOST = 'pantheonsai.com';
+/** Request header the middleware sets to the resolved surface (read by pages and route handlers). */
+export const SURFACE_HEADER = 'x-pa-surface';
 export const SURFACE_COOKIE = 'pa_surface';
 export const SURFACE_CHOOSER_PATH = '/__surface';
 

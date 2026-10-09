@@ -126,10 +126,10 @@ export type MarketingSiteProps = {
   audience: Audience;
   /** Dark "lab" mood (M §0.3: lab-side pages except forms). */
   mood?: 'paper' | 'lab';
-  /** `legal`: the header CTA is hidden on legal routes (S §0.1 document shell). */
+  /** `legal`: no header CTA on legal routes (S §0.1 document shell). */
   variant?: 'default' | 'legal';
   currentHref?: string;
-  /** Overrides the header CTA (M-05 "Apply"). */
+  /** Overrides the header CTA (M-05 "Apply"). Ignored on legal routes. */
   cta?: { href: string; label: string };
   children: ReactNode;
 };
@@ -148,31 +148,32 @@ export async function MarketingSite({
     audience === 'labs'
       ? { href: '/labs/scope', label: t('component.mshell.cta.labs') }
       : { href: '/briefs', label: t('component.mshell.cta.practitioners') };
+  const headerCta = variant === 'legal' ? undefined : (cta ?? defaultCta);
   return (
-    <div className={`mk-site mk-site--${variant} mk-site--${mood}`}>
-      <MarketingShell
-        audience={audience}
-        audienceHrefs={{ practitioners: '/practitioners', labs: '/labs' }}
-        nav={nav}
-        cta={cta ?? defaultCta}
-        signIn={{ href: `${app}${SIGN_IN_PATH}`, label: t('component.mshell.signIn') }}
-        theme={mood === 'lab' ? 'dark' : 'light'}
-        footer={
-          <MarketingFooter
-            ledgerStrip={
-              <>
-                {audience === 'labs' ? <Deflection /> : null}
-                <LedgerStrip />
-              </>
-            }
-            columns={footerColumns}
-            legal={legalRow}
-            entityLine={t('component.mfooter.entity', { year: new Date().getUTCFullYear() })}
-          />
-        }
-      >
-        {children}
-      </MarketingShell>
-    </div>
+    <MarketingShell
+      className={`mk-site mk-site--${variant} mk-site--${mood}`}
+      audience={audience}
+      audienceHrefs={{ practitioners: '/practitioners', labs: '/labs' }}
+      nav={nav}
+      {...(headerCta ? { cta: headerCta } : {})}
+      signIn={{ href: `${app}${SIGN_IN_PATH}`, label: t('component.mshell.signIn') }}
+      theme={mood === 'lab' ? 'dark' : 'light'}
+      footer={
+        <MarketingFooter
+          ledgerStrip={
+            <>
+              {audience === 'labs' ? <Deflection /> : null}
+              <LedgerStrip />
+            </>
+          }
+          columns={footerColumns}
+          legal={legalRow}
+          entityLine={t('component.mfooter.entity', { year: new Date().getUTCFullYear() })}
+          sectionsLabel={t('component.mfooter.sections')}
+        />
+      }
+    >
+      {children}
+    </MarketingShell>
   );
 }
