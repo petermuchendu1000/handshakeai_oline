@@ -5,7 +5,8 @@
  * `C7.forecast_max_age_days` ⇒ `stale`; either forces an open intake to `waitlist_only` with a system DR
  * `INTAKE/forecast_lapsed`. A query failure leaves the previous forecast (it goes stale by age).
  */
-import { defineCommand, fail, formatTypedId, ok } from '@pantheons/kernel';
+import type { fail} from '@pantheons/kernel';
+import { defineCommand, formatTypedId, ok } from '@pantheons/kernel';
 import { StaffingPanelForecastComputed, StaffingPanelIntakeChanged } from '@pantheons/contracts/staffing';
 import { z } from 'zod';
 import { isSystemActor } from '../domain/authz';

@@ -8,7 +8,7 @@ const enc = new TextEncoder();
 const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
 
 export class HmacKeyedHasher implements KeyedHasher {
-  #key: Promise<CryptoKey>;
+  #key: Promise<Awaited<ReturnType<typeof crypto.subtle.importKey>>>;
   constructor(pepper: string) {
     if (pepper.length < 32) throw new Error('The staffing pepper must be at least 32 characters');
     this.#key = crypto.subtle.importKey('raw', enc.encode(pepper), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
