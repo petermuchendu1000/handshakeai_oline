@@ -1,0 +1,222 @@
+-- Fixtures for 13 Labs tests (33 §6.5 "module fixture helper"). Included with `\ir _fixtures.psql` right after
+-- `begin;` by every labs test file, so the functions live only inside that file's transaction. The `.psql`
+-- extension keeps pg_prove from running this file as a test. Fixtures run as the migration role (triggers and
+-- constraints still fire) and use fictional canary values only (33 §3.5).
+
+-- The labs tenant row for a tenant made by tests.make_tenant (same id, 00 §4).
+create or replace function tests.labs_org(p_lab uuid, p_disclosure text default 'withheld')
+returns uuid language plpgsql as $$
+declare
+  v_file uuid;
+begin
+  if p_disclosure = 'permitted' then
+    v_file := tests.make_file('tenant', p_lab);
+  end if;
+  insert into labs.lab_orgs (id, name, sector_label, client_name_disclosure, disclosure_permission_file_id,
+                             public_display_name, data_region, status)
+  values (p_lab, 'CANARY-LAB-' || left(p_lab::text, 4), 'frontier_lab', p_disclosure, v_file,
+          case when p_disclosure = 'permitted' then 'Canary Lab ' || left(p_lab::text, 4) end, 'eu-west-1', 'active');
+  return p_lab;
+end $$;
+
+create or replace function tests.labs_project(p_lab uuid)
+returns uuid language plpgsql as $$
+declare v_id uuid;
+begin
+  insert into labs.projects (lab_org_id, name, code_name, origin, security_tier, data_region, content_retention_days, time_zone)
+  values (p_lab, 'Canary project', 'canary-' || replace(gen_random_uuid()::text, '-', ''), 'internal', 'standard', 'eu-west-1', 365, 'Europe/London')
+  returning id into v_id;
+  return v_id;
+end $$;
+
+-- A draft SOW version on a new initial SOW of the project.
+create or replace function tests.labs_sow_draft(p_lab uuid, p_project uuid, p_wind_down_billing text default 'absorbed')
+returns uuid language plpgsql as $$
+declare v_sow uuid; v_ver uuid;
+begin
+  insert into labs.sows (lab_org_id, project_id, kind, title) values (p_lab, p_project, 'initial', 'Canary SOW') returning id into v_sow;
+  insert into labs.sow_versions (lab_org_id, sow_id, version_no, body, currency, price_model, billing_cadence, payment_terms_days,
+                                 security_tier, content_retention_days, breach_notice_hours, practitioner_notice_days, monitoring_policy,
+                                 lab_ending_notice_days, wind_down_billing)
+  values (p_lab, v_sow, 1, '{"clauses": []}', 'USD', 'per_hour', 'monthly', 30, 'standard', 365, 72, 14, 'output_only', 30, p_wind_down_billing)
+  returning id into v_ver;
+  return v_ver;
+end $$;
+
+-- Sends a draft version (hash, estimate) and returns its content hash.
+create or replace function tests.labs_sow_send(p_version uuid)
+returns text language plpgsql as $$
+declare v_hash text := encode(extensions.digest(p_version::text, 'sha256'), 'hex');
+begin
+  update labs.sow_versions set status = 'sent', content_sha256 = v_hash, wind_down_estimate_minor = 120000,
+         wind_down_estimate_as_of = now(), sent_at = now(), sent_by = gen_random_uuid()
+   where id = p_version;
+  return v_hash;
+end $$;
+
+create or replace function tests.labs_sign(p_lab uuid, p_version uuid, p_party text, p_hash text)
+returns uuid language plpgsql as $$
+declare v_name text := encode(extensions.digest(gen_random_uuid()::text, 'sha256'), 'hex'); v_id uuid;
+begin
+  insert into labs.sow_signature_texts (lab_org_id, typed_name_sha256, typed_name) values (p_lab, v_name, 'CANARY SIGNER');
+  insert into labs.sow_signatures (lab_org_id, sow_version_id, party, signer_user_id, signer_role, typed_name_sha256, method,
+                                   signed_content_sha256, reauth_at)
+  values (p_lab, p_version, p_party, gen_random_uuid(), case p_party when 'lab' then 'lab_signer' else 'company_signatory' end,
+          v_name, 'typed_in_app', p_hash, now())
+  returning id into v_id;
+  return v_id;
+end $$;
+
+-- A fully executed SOW: draft, sent, lab signature, countersignature, signed lineage; project in panel_forming.
+create or replace function tests.labs_signed_sow(p_lab uuid, p_project uuid, p_wind_down_billing text default 'absorbed')
+returns uuid language plpgsql as $$
+declare v_ver uuid; v_hash text; v_sow uuid;
+begin
+  v_ver := tests.labs_sow_draft(p_lab, p_project, p_wind_down_billing);
+  v_hash := tests.labs_sow_send(v_ver);
+  perform tests.labs_sign(p_lab, v_ver, 'lab', v_hash);
+  perform tests.labs_sign(p_lab, v_ver, 'pantheons', v_hash);
+  update labs.sow_versions set status = 'signed', signed_at = now() where id = v_ver returning sow_id into v_sow;
+  update labs.sows set status = 'signed', signed_version_id = v_ver, signed_at = now() where id = v_sow;
+  update labs.projects set phase = 'contracting' where id = p_project;
+  update labs.projects set phase = 'panel_forming', current_sow_id = v_sow where id = p_project;
+  return v_ver;
+end $$;
+
+create or replace function tests.labs_standard(p_lab uuid, p_project uuid)
+returns uuid language plpgsql as $$
+declare v_id uuid;
+begin
+  insert into labs.standards (lab_org_id, project_id, title, slug, field_id)
+  values (p_lab, p_project, 'Canary standard', 'canary-' || left(replace(gen_random_uuid()::text, '-', ''), 12), gen_random_uuid())
+  returning id into v_id;
+  return v_id;
+end $$;
+
+-- A draft version with one criterion clause.
+create or replace function tests.labs_standard_version(p_lab uuid, p_standard uuid, p_version_no int default 1)
+returns uuid language plpgsql as $$
+declare v_id uuid;
+begin
+  insert into labs.standard_versions (lab_org_id, standard_id, version_no, version_label, scoring_scheme, author_actor_kind)
+  values (p_lab, p_standard, p_version_no, p_version_no || '.0', '{"scale": [1, 2, 3, 4]}', 'staff')
+  returning id into v_id;
+  insert into labs.standard_clauses (lab_org_id, standard_version_id, clause_key, number, kind, title, body, sort_order, body_sha256)
+  values (p_lab, v_id, 'criterion-1', '1', 'criterion', 'Accuracy', '{"text": "Must be accurate."}', 1, repeat('a', 64));
+  return v_id;
+end $$;
+
+create or replace function tests.labs_submit_version(p_version uuid)
+returns text language plpgsql as $$
+declare v_hash text := encode(extensions.digest(p_version::text || clock_timestamp()::text, 'sha256'), 'hex');
+begin
+  update labs.standard_versions set status = 'in_review', content_sha256 = v_hash, submitted_at = now(), submitted_by = gen_random_uuid(),
+         proposed_change_type = 'initial'
+   where id = p_version;
+  return v_hash;
+end $$;
+
+-- in_review -> scheduled with an effective date in the future (default) and the matching release.
+create or replace function tests.labs_schedule_version(p_lab uuid, p_version uuid, p_effective_at timestamptz default now() + interval '10 days')
+returns uuid language plpgsql as $$
+declare v_release uuid; v_standard uuid;
+begin
+  update labs.standard_versions set status = 'scheduled', scheduled_at = now(), effective_at = p_effective_at
+   where id = p_version returning standard_id into v_standard;
+  insert into labs.standard_releases (lab_org_id, standard_id, standard_version_id, change_type, reason_for_practitioners, published_at,
+                                      effective_at, grace_ends_at, min_grace_parameter_key, min_grace_days_applied, published_by_user_id,
+                                      second_approver_user_id, decision_record_id)
+  values (p_lab, v_standard, p_version, 'clarification', 'Clause 1 now says what an accurate answer is.', least(now(), p_effective_at),
+          p_effective_at, p_effective_at + interval '7 days', 'C3.min_grace_days.clarification', 0, gen_random_uuid(), gen_random_uuid(),
+          gen_random_uuid())
+  returning id into v_release;
+  return v_release;
+end $$;
+
+-- An engagement (draft) with its unpublished listing.
+create or replace function tests.labs_engagement(p_lab uuid, p_project uuid, p_standard uuid, p_wind_down_billing text default 'absorbed')
+returns uuid language plpgsql as $$
+declare v_id uuid;
+begin
+  insert into labs.engagements (lab_org_id, project_id, title, summary, brief_type_codes, requirements, standard_id, rate_card_id,
+                                rate_method_version_id, rate_minor, rate_unit, currency, hours_per_week_min, hours_per_week_max,
+                                expected_length_days, expected_start_on, expected_end_on, time_zone, notice_days, monitoring_policy,
+                                sector_label, eligible_country_codes, wind_down_billing)
+  values (p_lab, p_project, 'Canary engagement', 'Evaluate canary answers.', array['rubric_grade'], '{}', p_standard, gen_random_uuid(),
+          gen_random_uuid(), 9000, 'hour', 'USD', 5, 20, 90, current_date + 7, current_date + 97, 'Europe/London', 14, 'output_only',
+          'frontier_lab', array['GB']::char(2)[], p_wind_down_billing)
+  returning id into v_id;
+  insert into labs.engagement_listings (lab_org_id, engagement_id, slug, description, contract_summary)
+  values (p_lab, v_id, 'canary-' || left(replace(v_id::text, '-', ''), 16), '{"what_youll_do": "Canary."}', '[]');
+  return v_id;
+end $$;
+
+-- Opens a draft engagement and its listing (needs a signed SOW on the project).
+create or replace function tests.labs_open(p_engagement uuid)
+returns void language plpgsql as $$
+begin
+  update labs.engagements set status = 'open', opened_at = now() where id = p_engagement;
+  update labs.engagement_listings set status = 'live', published_at = now() where engagement_id = p_engagement;
+end $$;
+
+create or replace function tests.labs_notice(p_lab uuid, p_engagement uuid, p_type text default 'general',
+                                             p_effective_at timestamptz default now() + interval '14 days', p_ack boolean default true)
+returns uuid language plpgsql as $$
+declare v_id uuid;
+begin
+  insert into labs.engagement_notices (lab_org_id, engagement_id, notice_type, title, what_changes, why, options, effective_at,
+                                       notice_given_days, requires_acknowledgement, author_role_label, recipient_count, issued_by)
+  values (p_lab, p_engagement, p_type, 'Canary notice', 'A canary change.', 'A canary reason for the change.', '[]', p_effective_at,
+          14, p_ack, 'Delivery lead', 0, gen_random_uuid())
+  returning id into v_id;
+  return v_id;
+end $$;
+
+create or replace function tests.labs_billing_account(p_lab uuid, p_entity uuid default '00000000-0000-7000-8000-00000000e001')
+returns uuid language plpgsql as $$
+declare v_id uuid;
+begin
+  insert into labs.billing_accounts (lab_org_id, billing_entity_name, billing_address, contracting_entity_id, default_currency,
+                                     payment_terms_days, billing_contact_emails)
+  values (p_lab, 'Canary Lab Ltd', '{"country": "GB"}', p_entity, 'USD', 30, array['canary-billing@example.test'])
+  returning id into v_id;
+  return v_id;
+end $$;
+
+-- A draft invoice with one production line of p_amount.
+create or replace function tests.labs_invoice_draft(p_lab uuid, p_account uuid, p_project uuid, p_sow_version uuid, p_amount bigint default 10000)
+returns uuid language plpgsql as $$
+declare v_id uuid;
+begin
+  insert into labs.invoices (lab_org_id, billing_account_id, period_start_on, period_end_on, currency, subtotal_minor, total_minor)
+  values (p_lab, p_account, date '2026-10-01', date '2026-10-31', 'USD', p_amount, p_amount)
+  returning id into v_id;
+  insert into labs.invoice_lines (lab_org_id, invoice_id, project_id, line_type, description, quantity, quantity_unit, unit_price_minor,
+                                  amount_minor, currency, sow_version_id, sort_order)
+  values (p_lab, v_id, p_project, 'production_items', 'Canary items', 1, 'item', p_amount, p_amount, 'USD', p_sow_version, 1);
+  return v_id;
+end $$;
+
+create or replace function tests.labs_issue(p_invoice uuid)
+returns text language plpgsql as $$
+declare v_number text;
+begin
+  update labs.invoices set status = 'issued', issued_at = now(), issued_by = gen_random_uuid(), due_on = current_date + 30
+   where id = p_invoice returning invoice_number into v_number;
+  return v_number;
+end $$;
+
+-- A world for RLS tests: tenant A with org, project, signed SOW, Standard (draft v1), engagement; tenant B likewise.
+create or replace function tests.labs_world(p_lab uuid)
+returns jsonb language plpgsql as $$
+declare v_project uuid; v_sow_version uuid; v_standard uuid; v_version uuid; v_engagement uuid;
+begin
+  perform tests.labs_org(p_lab);
+  v_project := tests.labs_project(p_lab);
+  v_sow_version := tests.labs_signed_sow(p_lab, v_project);
+  v_standard := tests.labs_standard(p_lab, v_project);
+  v_version := tests.labs_standard_version(p_lab, v_standard);
+  v_engagement := tests.labs_engagement(p_lab, v_project, v_standard);
+  return jsonb_build_object('project', v_project, 'sow_version', v_sow_version, 'standard', v_standard, 'version', v_version,
+                            'engagement', v_engagement);
+end $$;

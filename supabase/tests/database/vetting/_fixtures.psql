@@ -1,0 +1,136 @@
+-- Fixtures for 12 Vetting tests (33 §6.5). Included with `\ir _fixtures.psql` right after `begin;`; the functions
+-- live only inside that file's transaction. Fixtures run as the migration role (triggers and constraints still fire)
+-- and use fictional canary values only (33 §3.5).
+
+-- A published four-band scheme (draft then published with its two-person facts).
+create or replace function tests.vetting_scheme()
+returns uuid language plpgsql as $$
+declare v_id uuid;
+begin
+  insert into vetting.score_band_schemes (code, version_no, bands)
+  values ('canary_' || left(replace(gen_random_uuid()::text, '-', ''), 10), 1, jsonb_build_array(
+    jsonb_build_object('code', 'below', 'label', 'Below standard', 'rank', 1),
+    jsonb_build_object('code', 'approaching', 'label', 'Approaching', 'rank', 2),
+    jsonb_build_object('code', 'meets', 'label', 'Meets', 'rank', 3),
+    jsonb_build_object('code', 'exceeds', 'label', 'Exceeds', 'rank', 4)))
+  returning id into v_id;
+  update vetting.score_band_schemes set status = 'published', published_at = now(), published_by = gen_random_uuid(),
+         approved_by = gen_random_uuid(), decision_record_id = gen_random_uuid() where id = v_id;
+  return v_id;
+end $$;
+
+-- A qualification in p_field with one draft version; returns the version id.
+create or replace function tests.vetting_qualification_draft(p_field uuid, p_lab uuid default null)
+returns uuid language plpgsql as $$
+declare v_q uuid; v_v uuid;
+begin
+  insert into vetting.qualifications (slug, name, field_id)
+  values ('canary-' || left(replace(gen_random_uuid()::text, '-', ''), 12), 'Canary qualification', p_field) returning id into v_q;
+  insert into vetting.qualification_versions (qualification_id, version_no, format, description, standard_version_id, lab_org_id, brief_count,
+    rate_card_id, estimate_min_seconds, estimate_max_seconds, band_scheme_id, threshold_band_code, criteria, aggregation_method, max_attempts,
+    cooloff_days, resume_window_days, ai_tools_policy)
+  values (v_q, 1, 'written', 'Grade canary answers against a standard.', gen_random_uuid(), p_lab, 3, gen_random_uuid(), 1800, 3600,
+          tests.vetting_scheme(), 'meets', '[{"key": "accuracy", "weight_bps": 5000}, {"key": "reasoning", "weight_bps": 5000}]',
+          'median_per_criterion_min_overall', 3, 30, 7, 'not_allowed')
+  returning id into v_v;
+  return v_v;
+end $$;
+
+create or replace function tests.vetting_publish(p_version uuid)
+returns uuid language plpgsql as $$
+begin
+  update vetting.qualification_versions set status = 'published', published_at = now(), published_by = gen_random_uuid(),
+         approved_by = gen_random_uuid(), decision_record_id = gen_random_uuid() where id = p_version;
+  update vetting.qualifications set current_version_id = p_version
+   where id = (select qualification_id from vetting.qualification_versions where id = p_version);
+  return p_version;
+end $$;
+
+create or replace function tests.vetting_qualification(p_field uuid)
+returns uuid language sql as $$ select tests.vetting_publish(tests.vetting_qualification_draft(p_field)); $$;
+
+-- An application to a panel in p_field (in_progress).
+create or replace function tests.vetting_application(p_practitioner uuid, p_field uuid)
+returns uuid language plpgsql as $$
+declare v_id uuid;
+begin
+  insert into vetting.applications (practitioner_id, target_type, panel_id, field_id, source)
+  values (p_practitioner, 'panel', gen_random_uuid(), p_field, 'panel_page') returning id into v_id;
+  return v_id;
+end $$;
+
+-- Moves an application to under_review.
+create or replace function tests.vetting_complete(p_application uuid)
+returns void language sql as $$
+  update vetting.applications set status = 'under_review', completed_at = now(), decision_due_on = current_date + 14 where id = p_application;
+$$;
+
+-- An erasable text about a practitioner; returns its hash.
+create or replace function tests.vetting_text(p_practitioner uuid, p_kind text, p_body text)
+returns text language plpgsql as $$
+declare v_salt bytea := extensions.gen_random_bytes(16); v_hash text;
+begin
+  v_hash := encode(sha256(v_salt || convert_to(p_body, 'UTF8')), 'hex');
+  insert into vetting.vetting_texts (sha256, salt, kind, body, practitioner_id) values (v_hash, v_salt, p_kind, p_body, p_practitioner);
+  return v_hash;
+end $$;
+
+-- An attempt on a published version, submitted and graded; returns the attempt id.
+create or replace function tests.vetting_graded_attempt(p_practitioner uuid, p_version uuid, p_application uuid default null)
+returns uuid language plpgsql as $$
+declare v_id uuid;
+begin
+  insert into vetting.qualification_attempts (practitioner_id, qualification_version_id, qualification_id, application_id, attempt_no, resume_by)
+  select p_practitioner, v.id, v.qualification_id, p_application,
+         coalesce((select max(a.attempt_no) from vetting.qualification_attempts a where a.practitioner_id = p_practitioner and a.qualification_id = v.qualification_id), 0) + 1,
+         now() + interval '7 days'
+    from vetting.qualification_versions v where v.id = p_version
+  returning id into v_id;
+  update vetting.qualification_attempts set status = 'submitted', submitted_at = now(), authenticity_attested_at = now() where id = v_id;
+  update vetting.qualification_attempts set status = 'graded', proposed_band_code = 'meets', graded_brief_count = 3 where id = v_id;
+  return v_id;
+end $$;
+
+-- Issues an initial result for a graded attempt; returns the result id.
+create or replace function tests.vetting_result(p_attempt uuid, p_band text default 'meets', p_proposed text default 'meets',
+                                                p_override_hash text default null)
+returns uuid language plpgsql as $$
+declare v_id uuid;
+begin
+  insert into vetting.qualification_results (attempt_id, practitioner_id, qualification_version_id, outcome, band_code, proposed_band_code,
+    threshold_band_code, band_scheme_version, band_override_reason_sha256, summary_sha256, is_partially_graded, decided_by_kind, decided_by,
+    decided_by_role_label, decision_record_id, cause, challenge_deadline_on, issued_at)
+  select a.id, a.practitioner_id, a.qualification_version_id, case when p_band in ('meets','exceeds') then 'qualified' else 'not_qualified' end,
+         p_band, p_proposed, 'meets', 1, p_override_hash, repeat('5', 64), false, 'referee', gen_random_uuid(), 'Referee, Internal Medicine',
+         gen_random_uuid(), 'initial', current_date + 14, now()
+    from vetting.qualification_attempts a where a.id = p_attempt
+  returning id into v_id;
+  update vetting.qualification_attempts set status = 'result_issued' where id = p_attempt;
+  return v_id;
+end $$;
+
+-- An issued decision through a reviewer draft.
+create or replace function tests.vetting_decide(p_application uuid, p_outcome text, p_decided_by uuid default gen_random_uuid())
+returns uuid language plpgsql as $$
+declare v_draft uuid; v_id uuid; v_app vetting.applications; v_hash text; v_change text;
+begin
+  select * into v_app from vetting.applications where id = p_application;
+  v_hash := tests.vetting_text(v_app.practitioner_id, 'decision_reasoning', 'Canary reasoning one. Canary reasoning two.');
+  if p_outcome in ('decline','waitlist') then
+    v_change := tests.vetting_text(v_app.practitioner_id, 'what_would_change', 'A verified credential in the field.');
+  end if;
+  insert into vetting.vetting_decision_drafts (application_id, origin, outcome, reason_code, reasoning, what_would_change, requires_second_review, prepared_by)
+  values (p_application, 'reviewer', p_outcome, 'APP/canary', 'Canary reasoning one. Canary reasoning two.',
+          case when v_change is not null then 'A verified credential in the field.' end, false, p_decided_by)
+  returning id into v_draft;
+  insert into vetting.vetting_decisions (application_id, practitioner_id, field_id, outcome, reason_code, reasoning_sha256, what_would_change_sha256,
+    capacity_snapshot, decided_by, decided_by_role_label, decision_record_id, draft_id, review_route, review_deadline_on, cause, issued_at)
+  values (p_application, v_app.practitioner_id, v_app.field_id, p_outcome, 'APP/canary', v_hash, v_change,
+          case when p_outcome = 'admit' then '{"places_remaining": 3}'::jsonb end, p_decided_by, 'Vetting reviewer, Internal Medicine',
+          gen_random_uuid(), v_draft, case when p_outcome in ('decline','waitlist') then 'appeal' else 'none' end,
+          case when p_outcome in ('decline','waitlist') then current_date + 30 end, 'initial', now())
+  returning id into v_id;
+  update vetting.vetting_decision_drafts set status = 'issued', issued_decision_id = v_id where id = v_draft;
+  update vetting.applications set status = 'decided', current_decision_id = v_id where id = p_application;
+  return v_id;
+end $$;
