@@ -268,7 +268,7 @@ export async function setProviderInvoice(tx: DbTransaction, invoiceId: string, r
 }
 
 export async function overdueCandidates(tx: DbTransaction, todayLondon: string, limit: number): Promise<{ id: string }[]> {
-  return sqlOf(tx)<{ id: string }[]>`select id from labs.invoices where status = 'issued' and due_on < ${todayLondon}::date order by due_on limit ${limit}`;
+  return sqlOf(tx)<{ id: string }[]>`select id from labs.invoices where status = 'issued' and kind = 'invoice' and due_on < ${todayLondon}::date order by due_on limit ${limit}`;
 }
 
 export async function issuedWithoutProvider(tx: DbTransaction, limit: number): Promise<{ id: string }[]> {

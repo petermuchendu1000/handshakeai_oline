@@ -126,9 +126,9 @@ export async function setVersionScoring(tx: DbTransaction, versionId: string, sc
   return rows.length === 1;
 }
 
-export async function submitVersion(tx: DbTransaction, versionId: string, contentSha256: string, changeType: ChangeType, changeSummary: string | null, submittedBy: string | null): Promise<boolean> {
+export async function submitVersion(tx: DbTransaction, versionId: string, contentSha256: string, changeType: ChangeType, changeSummary: string | null, submittedBy: string | null, versionLabel: string): Promise<boolean> {
   const rows = await sqlOf(tx)`
-    update labs.standard_versions set status = 'in_review', content_sha256 = ${contentSha256}, proposed_change_type = ${changeType},
+    update labs.standard_versions set status = 'in_review', content_sha256 = ${contentSha256}, proposed_change_type = ${changeType}, version_label = ${versionLabel},
            change_summary = ${changeSummary}, submitted_at = now(), submitted_by = ${submittedBy}
      where id = ${versionId} and status = 'draft' returning id`;
   return rows.length === 1;
@@ -478,4 +478,10 @@ export async function engagementsUsingStandard(tx: DbTransaction, standardId: st
 export async function newId(tx: DbTransaction): Promise<string> {
   const rows = await sqlOf(tx)<{ id: string }[]>`select app.uuid_v7() as id`;
   return (rows[0] as { id: string }).id;
+}
+
+/** The database's transaction time (release instants must satisfy checks against `now()`). */
+export async function dbNow(tx: DbTransaction): Promise<Instant> {
+  const rows = await sqlOf(tx)<{ now: Date }[]>`select now() as now`;
+  return isoReq((rows[0] as { now: Date }).now);
 }
