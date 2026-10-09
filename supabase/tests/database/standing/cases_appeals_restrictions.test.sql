@@ -18,14 +18,17 @@ update standing.reason_codes set allowed_scopes = '{engagement,new_briefs,refere
  where family = 'RESTRICT' and code = 'account_sharing';
 update standing.reason_code_versions set status = 'published', effective_from = now() - interval '1 minute' where version_no = 1;
 
--- C4.permitted_interim_scopes (35 R-108): approved by a second person.
+-- C4.permitted_interim_scopes (35 R-108): approved by a second person. The next version after any seeded proposal
+-- (20261009000600 seeds version 1 as `proposed`), approved by id so the seeded proposal stays untouched.
 select tests.act_as_writer('ops');
 insert into ops.commitment_parameters (param_key, commitment_id, version_no, value, value_type, is_weakening, effective_from,
                                        rationale_sha256, proposed_by)
-values ('C4.permitted_interim_scopes', (select id from ops.commitments where code = 'C4'), 1, '["new_briefs","engagement","referee"]',
-        'list', false, now(), repeat('a', 64), :'lead');
+values ('C4.permitted_interim_scopes', (select id from ops.commitments where code = 'C4'),
+        (select coalesce(max(version_no), 0) + 1 from ops.commitment_parameters where param_key = 'C4.permitted_interim_scopes'),
+        '["new_briefs","engagement","referee"]', 'list', false, now(), repeat('a', 64), :'lead')
+returning id as interim_scopes_param \gset
 update ops.commitment_parameters set status = 'approved', approved_by = :'legal', approved_at = now(), dr_id = gen_random_uuid()
- where param_key = 'C4.permitted_interim_scopes';
+ where id = :'interim_scopes_param';
 select tests.reset_actor();
 
 -- Evidence.

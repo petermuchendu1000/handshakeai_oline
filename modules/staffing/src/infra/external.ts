@@ -240,3 +240,9 @@ export async function approverHolds(ctx: { readonly query: QueryCaller; readonly
   const eligible = await callExternal(ctx, IamListEligibleStaff, { permission, ...(labOrgId ? { labOrgId } : {}) });
   return eligible.ok && eligible.value.users.some((u) => u.userId === userId);
 }
+
+export const ContentGetPublishedEntry = queryDescriptor({
+  name: 'content.GetPublishedEntry',
+  input: z.object({ key: z.string() }),
+  output: z.object({ key: z.string(), published: z.boolean(), versionRef: z.string().nullable() }),
+});

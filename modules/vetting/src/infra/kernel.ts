@@ -6,27 +6,6 @@
 import type { ActorContext, DbTransaction, Instant } from '@pantheons/kernel';
 import { at, sql } from './rows';
 
-export interface AuditInput {
-  readonly action: 'create' | 'edit' | 'delete' | 'view' | 'download' | 'reveal_pii' | 'retention_execute';
-  readonly objectType: string;
-  readonly objectId: string | null;
-  readonly actor: ActorContext;
-  readonly subjectPractitionerId?: string | null;
-  readonly purposeCode?: string | null;
-  readonly decisionRecordId?: string | null;
-  readonly details?: Record<string, string | number | boolean | null>;
-}
-
-export async function recordAudit(tx: DbTransaction, a: AuditInput): Promise<void> {
-  const s = sql(tx);
-  await s`select platform.record_audit(
-    p_action => ${a.action}, p_object_type => ${a.objectType}, p_correlation_id => ${a.actor.correlationId},
-    p_actor_kind => ${a.actor.kind}, p_object_id => ${a.objectId}, p_actor_user_id => ${a.actor.userId},
-    p_actor_job => ${a.actor.job ?? null}, p_subject_practitioner_id => ${a.subjectPractitionerId ?? null},
-    p_purpose_code => ${a.purposeCode ?? null}, p_decision_record_id => ${a.decisionRecordId ?? null},
-    p_details => ${s.json((a.details ?? {}) as never)})`;
-}
-
 // ---- SLA clocks (26 §3.8) ---------------------------------------------------------------------------------------
 
 export interface ClockDefinitionFacts {

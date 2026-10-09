@@ -65,7 +65,8 @@ export const WorkListCompletedTraining = queryDescriptor({
 /** 16: decisive review counts, agreement with n and challenge outcomes per engagement (16 §5.2). */
 export const QualityGetRecordReviewFacts = queryDescriptor({
   name: 'quality.GetRecordReviewFacts',
-  input: z.object({ practitionerId: uuid, engagementId: uuid }),
+  /** `excludeReviewIds`: an appeal remedy `remove_review_from_record` re-derives facts without the named review (19 §4.5 item 2). */
+  input: z.object({ practitionerId: uuid, engagementId: uuid, excludeReviewIds: z.array(uuid).optional() }),
   output: z.object({
     reviewN: z.number().int().nonnegative(),
     agreementBps: z.number().int().min(0).max(10000).nullable(),

@@ -34,7 +34,7 @@ select throws_like($$ insert into ops.commitments (code, name_key, phase, owner_
 select throws_like($$ update ops.commitment_versions set policy_sha256 = repeat('f', 64), status = 'in_signoff'
                       where commitment_id = (select id from ops.commitments where code = 'C4') $$,
                    '%ck_commitment_versions__submitted%', 'ops.register.claimability_gate: a version goes to sign-off only with a Ledger metric');
-update ops.commitment_versions set status = 'in_signoff', metric_keys = '{LG-APPEALS}', parameter_keys = '{C4.appeal_sla_business_days}',
+update ops.commitment_versions set status = 'in_signoff', metric_keys = '{LG-APPEALS}', parameter_keys = '{C4.test_sla_business_days}',
        enforcing_pages = '{A-22,A-24,A-25}'
  where commitment_id = (select id from ops.commitments where code = 'C4');
 select throws_like($$ update ops.commitment_versions set metric_keys = '{LG-REMOVALS}' where commitment_id = (select id from ops.commitments where code = 'C4') $$,
@@ -43,7 +43,8 @@ select throws_like($$ update ops.commitment_versions set status = 'superseded' w
                    'OPS.VERSION_TRANSITION_INVALID%', 'ops.register.claimability_gate: versions move along 25 §3.10');
 select tests.reset_actor();
 
--- Commitment parameters: proposed -> approved by a second person; immutable afterwards (OTS-12).
+-- Commitment parameters: proposed -> approved by a second person; immutable afterwards (OTS-12). Test-only keys
+-- (C4.test_*): the real keys carry the seeded build-default proposals of 20261009000600 at version 1.
 create function pg_temp.propose(p_key text, p_version int, p_value jsonb, p_type text, p_effective timestamptz, p_allowed jsonb default null)
 returns uuid language plpgsql as $$
 declare v uuid;
@@ -60,17 +61,17 @@ end $$;
 grant execute on all functions in schema pg_temp to public;
 select set_config('test.proposer', :'proposer', true) as ignored \gset
 
-select throws_like($$ select pg_temp.propose('C4.appeal_sla_business_days', 1, '"ten"', 'business_days', now()) $$,
+select throws_like($$ select pg_temp.propose('C4.test_sla_business_days', 1, '"ten"', 'business_days', now()) $$,
                    '%ck_commitment_parameters__value%', 'ops.params.value_validated_by_type: a business-days value is a non-negative integer');
 select throws_like($$ insert into ops.commitment_parameters (param_key, commitment_id, version_no, value, value_type, is_weakening,
                                                                 effective_from, rationale_sha256, proposed_by)
                       values ('C5.appeal_sla_business_days', (select id from ops.commitments where code = 'C4'), 1, '10', 'business_days',
                               false, now(), repeat('a', 64), gen_random_uuid()) $$,
                    'OPS.PARAMETER_COMMITMENT_MISMATCH%', 'ops.params.key_names_its_commitment: the key prefix names the commitment');
-select throws_like($$ select pg_temp.propose('C4.interim_breach_action', 1, '"auto_lift"', 'enum', now(), '["auto_lift_unless_renewed"]') $$,
+select throws_like($$ select pg_temp.propose('C4.test_breach_action', 1, '"auto_lift"', 'enum', now(), '["auto_lift_unless_renewed"]') $$,
                    '%ck_commitment_parameters__value%', 'ops.params.value_validated_by_type: an enum value is one of its allowed values');
-select pg_temp.propose('C4.appeal_sla_business_days', 1, '10', 'business_days', now() + interval '1 hour') as p1 \gset
-select pg_temp.propose('C4.appeal_sla_business_days', 2, '8', 'business_days', now() + interval '3 days') as p2 \gset
+select pg_temp.propose('C4.test_sla_business_days', 1, '10', 'business_days', now() + interval '1 hour') as p1 \gset
+select pg_temp.propose('C4.test_sla_business_days', 2, '8', 'business_days', now() + interval '3 days') as p2 \gset
 
 select tests.act_as_writer('ops');
 select throws_like(format($$ update ops.commitment_parameters set status = 'approved', approved_by = %L, approved_at = now(), dr_id = gen_random_uuid()
@@ -102,14 +103,14 @@ update ops.commitment_parameters set status = 'approved', approved_by = :'approv
 select tests.reset_actor();
 
 -- getParameter is effective-dated; nothing effective fails closed.
-select throws_like($$ select * from ops.get_commitment_parameter('C4.appeal_sla_business_days', now()) $$, 'OPS.PARAMETER_NOT_SET%',
+select throws_like($$ select * from ops.get_commitment_parameter('C4.test_sla_business_days', now()) $$, 'OPS.PARAMETER_NOT_SET%',
                    'ops.params.effective_at_reads: before the first effective instant the read fails closed');
-select results_eq($$ select value, version_no from ops.get_commitment_parameter('C4.appeal_sla_business_days', now() + interval '2 hours') $$,
+select results_eq($$ select value, version_no from ops.get_commitment_parameter('C4.test_sla_business_days', now() + interval '2 hours') $$,
                   $$ values ('10'::jsonb, 1) $$, 'ops.params.effective_at_reads: the version effective at the instant');
-select results_eq($$ select value, version_no from ops.get_commitment_parameter('C4.appeal_sla_business_days', now() + interval '4 days') $$,
+select results_eq($$ select value, version_no from ops.get_commitment_parameter('C4.test_sla_business_days', now() + interval '4 days') $$,
                   $$ values ('8'::jsonb, 2) $$, 'ops.params.effective_at_reads: a later version takes over at its effective instant');
 select tests.act_as_anon();
-select results_eq($$ select value from ops.get_commitment_parameter('C4.appeal_sla_business_days', now() + interval '2 hours') $$,
+select results_eq($$ select value from ops.get_commitment_parameter('C4.test_sla_business_days', now() + interval '2 hours') $$,
                   $$ values ('10'::jsonb) $$, 'ops.params.effective_at_reads: public pages read approved values');
 select tests.act_as_practitioner(:'prc');
 select is(tests.visible_count('ops.commitment_parameters'), 0, 'ops.rls.commitment_parameters_practitioner_denied');

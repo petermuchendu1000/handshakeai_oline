@@ -1,9 +1,9 @@
 /**
- * Shared SQL helpers for 19's infra: the driver handle, value conversions, audit (26 §4.6) and the erasable
+ * Shared SQL helpers for 19's infra: the driver handle, value conversions and the erasable
  * companion texts (`record.record_texts`, salted hash, 00 §8.4).
  */
 import { sqlOf, type TransactionSql } from '@pantheons/db';
-import type { ActorContext, DbTransaction } from '@pantheons/kernel';
+import type { DbTransaction } from '@pantheons/kernel';
 
 export function sql(tx: DbTransaction): TransactionSql {
   return sqlOf(tx);
@@ -23,28 +23,6 @@ export function day(value: Date | string | null | undefined): string | null {
 
 export function json<T>(tx: DbTransaction, value: T) {
   return sql(tx).json(value as never);
-}
-
-export interface AuditInput {
-  readonly action: 'create' | 'edit' | 'delete' | 'view' | 'export' | 'permission_change' | 'publish' | 'download';
-  readonly objectType: string;
-  readonly objectId: string | null;
-  readonly actor: ActorContext;
-  readonly subjectPractitionerId?: string | null;
-  readonly labOrgId?: string | null;
-  readonly decisionRecordId?: string | null;
-  readonly details?: Record<string, string | number | boolean | null>;
-}
-
-/** RecordAudit in the command's transaction; the caller is writer_record or app_system. */
-export async function recordAudit(tx: DbTransaction, a: AuditInput): Promise<void> {
-  const s = sql(tx);
-  await s`select platform.record_audit(
-    p_action => ${a.action}, p_object_type => ${a.objectType}, p_correlation_id => ${a.actor.correlationId},
-    p_actor_kind => ${a.actor.kind}, p_object_id => ${a.objectId}, p_actor_user_id => ${a.actor.userId},
-    p_actor_job => ${a.actor.job ?? null}, p_subject_practitioner_id => ${a.subjectPractitionerId ?? null},
-    p_lab_org_id => ${a.labOrgId ?? null}, p_decision_record_id => ${a.decisionRecordId ?? null},
-    p_details => ${s.json((a.details ?? {}) as never)})`;
 }
 
 export const TEXT_KINDS = ['letter_body', 'addressee', 'emphasis', 'note_to_signer', 'decline_text', 'verify_payload', 'typed_signature', 'promotion_reason'] as const;

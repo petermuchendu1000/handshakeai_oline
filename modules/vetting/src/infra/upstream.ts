@@ -187,6 +187,15 @@ export const RenderPractitionerNotice = queryDescriptor({
   output: loose({ templateVersionId: id, subject: z.string(), textBody: z.string(), htmlBody: z.string().optional(), bodySha256: z.string() }),
 });
 
+// ---- 23 Content --------------------------------------------------------------------------------------------------
+
+/** 23 §5.2 `GetLegalDocument`: the version in force (C19: the agreement beside the Apply button). */
+export const GetLegalDocument = queryDescriptor({
+  name: 'content.GetLegalDocument',
+  input: z.object({ documentKey: z.string() }),
+  output: loose({ versionId: id, versionLabel: z.string().nullable().optional() }),
+});
+
 // ---- The calling helper -----------------------------------------------------------------------------------------
 
 export type Upstream<T> = { readonly available: true; readonly value: T } | { readonly available: false; readonly code: string };
