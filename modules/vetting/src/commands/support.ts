@@ -92,3 +92,27 @@ export function roleLabel(actor: ActorContext, fieldLabel: string | null, prefer
 
 /** Typed ID helper for event payloads: our events carry database UUIDs (00 §9.1 allows either; R-001). */
 export const asId = (uuid: string): string => uuid;
+
+class SavepointRollback extends Error {
+  constructor(readonly result: Result<never>) {
+    super('savepoint rollback');
+  }
+}
+
+/**
+ * Runs one item of a bulk command in a SAVEPOINT: an error result (or a failing statement) rolls back that item
+ * only and is returned, so the other items of the same command still commit (12 §5.1 ConfirmCapacityWaitlist
+ * "per-item failures returned in details").
+ */
+export async function inSavepoint<T>(ctx: { tx: CommandContext['tx'] }, fn: () => Promise<Result<T>>): Promise<Result<T>> {
+  try {
+    return await sql(ctx.tx).savepoint(async () => {
+      const r = await fn();
+      if (!r.ok) throw new SavepointRollback(r);
+      return r;
+    });
+  } catch (error) {
+    if (error instanceof SavepointRollback) return error.result;
+    return fail({ code: 'VETTING.DEPENDENCY_UNAVAILABLE', category: 'dependency', details: { reason: 'statement_failed' } });
+  }
+}

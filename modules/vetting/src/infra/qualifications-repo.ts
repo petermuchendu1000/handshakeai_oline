@@ -228,12 +228,11 @@ export interface EngagementLinkRow {
   readonly acceptedBandCode: string;
 }
 
-/** Links of an engagement (system role: 12 builds checklists from them). */
-export async function linksForEngagement(tx: DbTransaction, engagementId: string): Promise<EngagementLinkRow[]> {
-  const rows = await sql(tx)<{ id: string; qualification_id: string; lab_org_id: string; engagement_id: string; accepted_band_code: string }[]>`
-    select id, qualification_id, lab_org_id, engagement_id, accepted_band_code from vetting.qualification_engagements
-     where engagement_id = ${engagementId} and unlinked_at is null`;
-  return rows.map((r) => ({ id: r.id, qualificationId: r.qualification_id, labOrgId: r.lab_org_id, engagementId: r.engagement_id, acceptedBandCode: r.accepted_band_code }));
+/** Qualifications an engagement accepts, through the definer helper (no tenant data; applicants and anonymous may read). */
+export async function linksForEngagement(tx: DbTransaction, engagementId: string): Promise<{ qualificationId: string; acceptedBandCode: string }[]> {
+  const rows = await sql(tx)<{ qualification_id: string; accepted_band_code: string }[]>`
+    select qualification_id, accepted_band_code from vetting.engagement_qualification_links(${engagementId})`;
+  return rows.map((r) => ({ qualificationId: r.qualification_id, acceptedBandCode: r.accepted_band_code }));
 }
 
 export async function linkQualification(writer: DbTransaction, l: { qualificationId: string; labOrgId: string; engagementId: string; acceptedBandCode: string }): Promise<{ id: string; created: boolean }> {

@@ -10,7 +10,7 @@ import { capacityAllowsAdmit, decisionAction, reviewRouteFor, type CapacityFacts
 import { appendEvent, listSteps, updateApplication, type ApplicationRow } from '../infra/applications-repo';
 import { currentResults, listAttempts, type ResultRow } from '../infra/attempts-repo';
 import { insertDecision, updateDraft, type DraftRow } from '../infra/decisions-repo';
-import { readClock, stopClock } from '../infra/kernel';
+import { stopClockIfOpen } from '../infra/kernel';
 import { readJson, readNumber } from '../infra/parameters';
 import { getBandSchemesByIds, getVersionsByIds } from '../infra/qualifications-repo';
 import { messageForOutcome, renderS25, type S25Facts } from '../infra/s25';
@@ -184,10 +184,7 @@ export async function issueDecision(ctx: CommandContext, i: IssueInput): Promise
       supersedesDecisionId: i.supersedesDecisionId,
       issuedAt: ctx.now,
     });
-    if (i.app.slaClockId !== null) {
-      const clock = await readClock(w, i.app.slaClockId);
-      if (clock && clock.status !== 'stopped') await stopClock(w, i.app.slaClockId, 'decided', ctx.actor);
-    }
+    if (i.app.slaClockId !== null && (i.app.status !== 'decided' || i.cause !== 'initial')) await stopClockIfOpen(w, i.app.slaClockId, 'decided', ctx.actor);
     await updateApplication(w, i.app.id, { status: 'decided', currentDecisionId: decisionId });
     if (i.draft) await updateDraft(w, i.draft.id, { status: 'issued', issuedDecisionId: decisionId, ...(i.secondApproverId ? { secondReviewerId: i.secondApproverId } : {}) });
     await appendEvent(w, { applicationId: i.app.id, kind: i.supersedesDecisionId ? 'decision_revised' : 'decision_issued', occurredAt: ctx.now, facts: { outcome: i.outcome, decision_record_ref: dr.value.ref } });

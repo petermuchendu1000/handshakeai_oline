@@ -13,12 +13,22 @@ export interface ClockDefinitionFacts {
   readonly unit: string;
 }
 
-/** The active definition's target parameter (31 §9.7 catalogue; seeded by 26). Null when not defined yet. */
+/**
+ * The active definition's target parameter (31 §9.7 catalogue; seeded by 26). Null when not defined yet, or when
+ * the calling role cannot read `platform.sla_definitions` (granted to `authenticated` only today; reported to 26).
+ * Read in a SAVEPOINT so a refused read never aborts the command, and BEFORE `asWriter` (the writer role has no grant).
+ */
 export async function clockDefinition(tx: DbTransaction, clockCode: 'SLA-APP-DECIDE' | 'SLA-QUAL-RESULT'): Promise<ClockDefinitionFacts | null> {
-  const rows = await sql(tx)<{ target_parameter_key: string; unit: string }[]>`
-    select target_parameter_key, unit from platform.sla_definitions where clock_code = ${clockCode} and status = 'active'`;
-  const r = rows[0];
-  return r ? { targetParameterKey: r.target_parameter_key, unit: r.unit } : null;
+  try {
+    return await sql(tx).savepoint(async (sp) => {
+      const rows = await sp<{ target_parameter_key: string; unit: string }[]>`
+        select target_parameter_key, unit from platform.sla_definitions where clock_code = ${clockCode} and status = 'active'`;
+      const r = rows[0];
+      return r ? { targetParameterKey: r.target_parameter_key, unit: r.unit } : null;
+    });
+  } catch {
+    return null;
+  }
 }
 
 export async function startClock(
@@ -50,6 +60,19 @@ export async function stopClock(writer: DbTransaction, clockId: string, reason: 
   return rows[0]?.outcome as 'met' | 'missed';
 }
 
+/** Stops a clock unless it is already stopped (the kernel raises CONFLICT then); runs in a SAVEPOINT. */
+export async function stopClockIfOpen(writer: DbTransaction, clockId: string, reason: string, actor: ActorContext): Promise<'met' | 'missed' | 'already_stopped'> {
+  try {
+    return await sql(writer).savepoint(async (sp) => {
+      const rows = await sp<{ outcome: 'met' | 'missed' }[]>`select platform.stop_clock(${clockId}, ${reason}, ${actor.kind}, ${actor.userId}, ${actor.correlationId}) as outcome`;
+      return rows[0]?.outcome as 'met' | 'missed';
+    });
+  } catch (error) {
+    if (String((error as { message?: string }).message ?? '').includes('clock is stopped')) return 'already_stopped';
+    throw error;
+  }
+}
+
 export interface ClockState {
   readonly id: string;
   readonly status: 'running' | 'paused' | 'breached' | 'stopped';
@@ -58,19 +81,18 @@ export interface ClockState {
   readonly pausedReason: string | null;
 }
 
+/** A clock as the caller may read it (RLS: subject practitioner, tenant, staff). Null when unreadable (system roles have no grant). */
 export async function readClock(tx: DbTransaction, clockId: string): Promise<ClockState | null> {
-  const rows = await sql(tx)<{ id: string; status: ClockState['status']; due_at: Date; paused_at: Date | null; paused_reason: string | null }[]>`
-    select id, status, due_at, paused_at, paused_reason from platform.sla_clocks where id = ${clockId}`;
-  const r = rows[0];
-  return r ? { id: r.id, status: r.status, dueAt: at(r.due_at) as Instant, pausedAt: at(r.paused_at), pausedReason: r.paused_reason } : null;
-}
-
-/** Clock pauses with their DR (A-02 "pauses with DR links"). */
-export async function clockPauses(tx: DbTransaction, clockId: string): Promise<{ reasonCode: string | null; decisionRecordId: string | null; recordedAt: Instant; eventType: string }[]> {
-  const rows = await sql(tx)<{ reason_code: string | null; decision_record_id: string | null; recorded_at: Date; event_type: string }[]>`
-    select reason_code, decision_record_id, recorded_at, event_type from platform.sla_clock_events
-     where clock_id = ${clockId} and event_type in ('paused','resumed') order by recorded_at`;
-  return rows.map((r) => ({ reasonCode: r.reason_code, decisionRecordId: r.decision_record_id, recordedAt: at(r.recorded_at) as Instant, eventType: r.event_type }));
+  try {
+    return await sql(tx).savepoint(async (sp) => {
+      const rows = await sp<{ id: string; status: ClockState['status']; due_at: Date; paused_at: Date | null; paused_reason: string | null }[]>`
+        select id, status, due_at, paused_at, paused_reason from platform.sla_clocks where id = ${clockId}`;
+      const r = rows[0];
+      return r ? { id: r.id, status: r.status, dueAt: at(r.due_at) as Instant, pausedAt: at(r.paused_at), pausedReason: r.paused_reason } : null;
+    });
+  } catch {
+    return null;
+  }
 }
 
 // ---- Rate limits, legal holds, files, receipts -----------------------------------------------------------------

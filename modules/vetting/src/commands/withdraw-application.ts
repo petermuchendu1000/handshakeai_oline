@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { isOpenApplication } from '../domain/application';
 import { appendEvent, getApplication, updateApplication } from '../infra/applications-repo';
 import { supersedeOpenDrafts } from '../infra/decisions-repo';
-import { readClock, stopClock } from '../infra/kernel';
+import { stopClockIfOpen } from '../infra/kernel';
 import { errorsOf, isPractitioner, isSystemFor, vfail } from './support';
 
 export const WithdrawApplication = defineCommand({
@@ -26,10 +26,7 @@ export const WithdrawApplication = defineCommand({
     if (!isOpenApplication(app.status)) return vfail('invalidState', { status: app.status });
     const by = ctx.actor.kind === 'system' ? 'system' : 'practitioner';
     return ctx.asWriter('vetting', async (w) => {
-      if (app.slaClockId !== null) {
-        const clock = await readClock(w, app.slaClockId);
-        if (clock && clock.status !== 'stopped') await stopClock(w, app.slaClockId, 'withdrawn', ctx.actor);
-      }
+      if (app.slaClockId !== null) await stopClockIfOpen(w, app.slaClockId, 'withdrawn', ctx.actor);
       const moved = await updateApplication(w, app.id, { status: 'withdrawn', withdrawnAt: ctx.now }, input.lockVersion);
       if (!moved) return vfail('invalidState', { reason: 'lock_version' });
       await supersedeOpenDrafts(w, app.id);

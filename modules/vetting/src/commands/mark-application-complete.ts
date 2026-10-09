@@ -7,6 +7,7 @@ import { defineCommand, ok } from '@pantheons/kernel';
 import { z } from 'zod';
 import { isApplicantWorkDone } from '../domain/application';
 import { getApplication, listSteps } from '../infra/applications-repo';
+import { clockDefinition } from '../infra/kernel';
 import { completeApplication } from './checklist';
 import { errorsOf, vfail } from './support';
 
@@ -24,7 +25,8 @@ export const MarkApplicationComplete = defineCommand({
     if (app.status !== 'in_progress' || app.checklistVersion !== input.checklistVersion) return vfail('invalidState', { status: app.status, checklistVersion: app.checklistVersion });
     const steps = await listSteps(ctx.tx, [app.id]);
     if (!isApplicantWorkDone(steps)) return vfail('invalidState', { reason: 'steps_open' });
-    const done = await ctx.asWriter('vetting', (w) => completeApplication(ctx, w, app));
+    const def = await clockDefinition(ctx.tx, 'SLA-APP-DECIDE');
+    const done = await ctx.asWriter('vetting', (w) => completeApplication(ctx, w, app, def));
     if (!done.ok) return done;
     return ok({ status: done.value.completed ? 'under_review' : 'in_progress', blocked: done.value.blocked });
   },

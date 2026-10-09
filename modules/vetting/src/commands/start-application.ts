@@ -89,7 +89,8 @@ export async function startApplication(ctx: CommandContext, input: z.output<type
   if (isApplicantWorkDone(plan.steps)) {
     const row = await getApplication(ctx.tx, created.value.id);
     if (row) {
-      const done = await ctx.asWriter('vetting', (w) => completeApplication(ctx, w, row));
+      const def = await clockDefinition(ctx.tx, 'SLA-APP-DECIDE');
+      const done = await ctx.asWriter('vetting', (w) => completeApplication(ctx, w, row, def));
       if (!done.ok) return done;
       return ok({ applicationId: created.value.id, ref: created.value.ref, status: done.value.completed ? 'under_review' : 'in_progress' });
     }

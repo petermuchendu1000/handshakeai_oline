@@ -216,3 +216,56 @@ export async function recordingsDue(tx: DbTransaction, today: string, limit: num
      where recording_file_id is not null and recording_delete_on <= ${today}::date order by recording_delete_on limit ${limit}`;
   return rows.map((r) => ({ id: r.id, recordingFileId: r.recording_file_id, attemptId: r.attempt_id }));
 }
+
+// ---- erasure and retention (D-08, 35 R-122, R-123) -------------------------------------------------------------
+
+/** Deletes a practitioner's erasable texts (`app_retention`); returns the ids for the deletion receipt. */
+export async function deleteTextsOf(retention: DbTransaction, practitionerId: string, kinds: readonly string[] | null): Promise<string[]> {
+  const s = sql(retention);
+  const rows = await s<{ id: string }[]>`
+    delete from vetting.vetting_texts where practitioner_id = ${practitionerId}
+       and (${kinds === null} or kind = any(${s.array((kinds ?? []) as string[])}::text[]))
+    returning id`;
+  return rows.map((r) => r.id);
+}
+
+/** Case notes and AI summaries of applications (`app_retention`). */
+export async function deleteApplicationEvidence(retention: DbTransaction, applicationIds: readonly string[]): Promise<{ notes: string[]; summaries: string[] }> {
+  if (applicationIds.length === 0) return { notes: [], summaries: [] };
+  const s = sql(retention);
+  const notes = await s<{ id: string }[]>`delete from vetting.case_notes where application_id = any(${s.array(applicationIds as string[])}::uuid[]) returning id`;
+  const summaries = await s<{ id: string }[]>`delete from vetting.ai_assist_summaries where application_id = any(${s.array(applicationIds as string[])}::uuid[]) returning id`;
+  return { notes: notes.map((r) => r.id), summaries: summaries.map((r) => r.id) };
+}
+
+/** Screening files of a practitioner (system role; ids only). */
+export async function screeningFilesOf(tx: DbTransaction, practitionerId: string): Promise<{ conversationId: string; transcriptFileId: string | null; recordingFileId: string | null }[]> {
+  const rows = await sql(tx)<{ id: string; transcript_file_id: string | null; recording_file_id: string | null }[]>`
+    select c.id, c.transcript_file_id, c.recording_file_id from vetting.screening_conversations c
+      join vetting.qualification_attempts a on a.id = c.attempt_id where a.practitioner_id = ${practitionerId}`;
+  return rows.map((r) => ({ conversationId: r.id, transcriptFileId: r.transcript_file_id, recordingFileId: r.recording_file_id }));
+}
+
+/** Decided applications past the retention window whose texts are still held (redaction job). */
+export async function decidedBefore(tx: DbTransaction, before: string, limit: number): Promise<{ id: string; practitionerId: string }[]> {
+  const rows = await sql(tx)<{ id: string; practitioner_id: string }[]>`
+    select a.id, a.practitioner_id from vetting.applications a
+      join vetting.vetting_decisions d on d.id = a.current_decision_id
+     where a.status = 'decided' and d.outcome in ('decline','waitlist') and d.issued_at < ${before}
+       and exists (select 1 from vetting.vetting_texts t where t.sha256 = d.reasoning_sha256)
+     order by d.issued_at limit ${limit}`;
+  return rows.map((r) => ({ id: r.id, practitionerId: r.practitioner_id }));
+}
+
+/** Deletes the reasoning texts referenced by an application's decisions (`app_retention`); counts and hashes stay. */
+export async function deleteDecisionTexts(retention: DbTransaction, applicationId: string): Promise<string[]> {
+  const rows = await sql(retention)<{ id: string }[]>`
+    delete from vetting.vetting_texts t using vetting.vetting_decisions d
+     where d.application_id = ${applicationId} and t.sha256 in (d.reasoning_sha256, coalesce(d.what_would_change_sha256, ''))
+    returning t.id`;
+  return rows.map((r) => r.id);
+}
+
+export async function clearRecording(writer: DbTransaction, conversationId: string, now: string): Promise<void> {
+  await sql(writer)`update vetting.screening_conversations set recording_file_id = null, recording_deleted_at = ${now} where id = ${conversationId}`;
+}

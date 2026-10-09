@@ -134,6 +134,13 @@ export const GetReviewOutcomesForAttempt = queryDescriptor({
   }),
 });
 
+/** 16 §5.2 `GetRefereeEligibilityForField`: whether a practitioner is an active Referee in a field (or its parent). */
+export const GetRefereeEligibilityForField = queryDescriptor({
+  name: 'quality.GetRefereeEligibilityForField',
+  input: z.object({ practitionerId: id, fieldId: id }),
+  output: loose({ eligible: z.boolean(), levelLabel: z.string().nullable().optional() }),
+});
+
 // ---- 15 Work ----------------------------------------------------------------------------------------------------
 
 /** 15 §5.2 `GetQualificationRun`: the attempt's briefs and their states. */
@@ -169,6 +176,13 @@ export const GetConflictExclusions = queryDescriptor({
   name: 'standing.GetConflictExclusions',
   input: z.object({ caseType: z.string(), caseId: id }),
   output: loose({ excludedUserIds: z.array(id), rules: z.array(loose({ userId: id, rule: z.string() })).optional() }),
+});
+
+/** 18 §5.2 `GetDecisionRecord`: the DR's actor (appeal reviewer) and reference. */
+export const GetDecisionRecord = queryDescriptor({
+  name: 'standing.GetDecisionRecord',
+  input: z.object({ decisionRecordId: id }),
+  output: loose({ decisionRecordId: id, ref: z.string(), actorUserId: id.nullable(), action: z.string() }),
 });
 
 /** 18 §5.2 `ListReasonCodes`: codes of the published taxonomy version with labels. */

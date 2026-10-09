@@ -9,9 +9,9 @@ import { factKey, isApplicantWorkDone, mergeChecklist, planChecklist, type Requi
 import { utcDate } from '../domain/dates';
 import { meetsBand } from '../domain/qualification';
 import { StepTemplatesV1, type StepTemplates } from '../domain/schemas';
-import { appendEvent, insertSteps, listSteps, markStepsNotRequired, updateApplication, updateStep, type ApplicationRow } from '../infra/applications-repo';
+import { appendEvent, insertSteps, listEvents, listSteps, markStepsNotRequired, updateApplication, updateStep, type ApplicationRow } from '../infra/applications-repo';
 import { currentResults, listAttempts } from '../infra/attempts-repo';
-import { clockDefinition, clockPauses, pauseClock, readClock, resumeClock, startClock } from '../infra/kernel';
+import { clockDefinition, pauseClock, resumeClock, startClock, type ClockDefinitionFacts } from '../infra/kernel';
 import { readJson, readNumber, readNumberWithVersion } from '../infra/parameters';
 import { getBandSchemesByIds, getVersionsByIds, linksForEngagement, listQualifications, type QualificationRow, type VersionRow } from '../infra/qualifications-repo';
 import { callUpstream, GetEngagementTerms, GetPanelOutlook, GetRateCard, GetReusableSteps } from '../infra/upstream';
@@ -210,6 +210,8 @@ export async function applyChecklist(ctx: CommandContext, app: ApplicationRow, o
     plan.steps,
   );
   const credentialBlocked = plan.steps.some((s) => s.blocks === 'credential_unverifiable');
+  const appClock = app.status === 'in_progress' && app.slaClockId === null ? await clockDefinition(ctx.tx, 'SLA-APP-DECIDE') : null;
+  const clock = await applicationClock(ctx.tx, app);
 
   return ctx.asWriter('vetting', async (w) => {
     await insertSteps(w, app.id, merge.inserts);
@@ -231,16 +233,15 @@ export async function applyChecklist(ctx: CommandContext, app: ApplicationRow, o
 
     if (app.status === 'under_review' && merge.newRequiredStep !== null) {
       // A requirement was added before the decision: back to in_progress, the clock paused with a DR (12 §3.1).
-      if (app.slaClockId !== null) {
-        const clock = await readClock(w, app.slaClockId);
-        if (clock?.status === 'running') {
-          const dr = await ctx.recordDecision({ action: 'CLOCK/pause', reasonCode: 'CLOCK/requirements_changed', reasoning: `A required step (${merge.newRequiredStep}) was added to the application's target before a decision.`, subject: { type: 'application', id: app.id }, subjectPractitionerId: app.practitionerId, commitments: ['C8'] });
-          if (!dr.ok) return dr;
-          await pauseClock(w, app.slaClockId, 'requirements_changed', dr.value.decisionRecordId, ctx.actor);
-        }
+      let pauseDr: string | null = null;
+      if (app.slaClockId !== null && clock.state === 'running' && !app.isOverdue) {
+        const dr = await ctx.recordDecision({ action: 'CLOCK/pause', reasonCode: 'CLOCK/requirements_changed', reasoning: `A required step (${merge.newRequiredStep}) was added to the application's target before a decision.`, subject: { type: 'application', id: app.id }, subjectPractitionerId: app.practitionerId, commitments: ['C8'] });
+        if (!dr.ok) return dr;
+        await pauseClock(w, app.slaClockId, 'requirements_changed', dr.value.decisionRecordId, ctx.actor);
+        pauseDr = dr.value.decisionRecordId;
       }
       await updateApplication(w, app.id, { status: 'in_progress', checklistVersion: app.checklistVersion + 1 });
-      await appendEvent(w, { applicationId: app.id, kind: 'checklist_reopened', stepKind: merge.newRequiredStep, occurredAt: ctx.now, facts: { checklist_version: app.checklistVersion + 1 } });
+      await appendEvent(w, { applicationId: app.id, kind: 'checklist_reopened', stepKind: merge.newRequiredStep, occurredAt: ctx.now, facts: { checklist_version: app.checklistVersion + 1, ...(pauseDr ? { pause_decision_record_id: pauseDr } : {}) } });
       const emitted = await ctx.emit(VettingApplicationChecklistReopened, { application_id: app.id, step_kind: merge.newRequiredStep, checklist_version: app.checklistVersion + 1 }, { aggregateId: app.id, subjectPractitionerId: app.practitionerId });
       if (!emitted.ok) return emitted;
       return ok({ completed: false, reopened: true, completionBlocked: null });
@@ -250,7 +251,7 @@ export async function applyChecklist(ctx: CommandContext, app: ApplicationRow, o
     }
 
     if (app.status === 'in_progress' && isApplicantWorkDone(plan.steps)) {
-      const done = await completeApplication(ctx, w, { ...app, checklistVersion: merge.inserts.length > 0 && existing.length > 0 ? app.checklistVersion + 1 : app.checklistVersion });
+      const done = await completeApplication(ctx, w, { ...app, checklistVersion: merge.inserts.length > 0 && existing.length > 0 ? app.checklistVersion + 1 : app.checklistVersion }, appClock);
       if (!done.ok) return done;
       return ok({ completed: done.value.completed, reopened: false, completionBlocked: done.value.blocked });
     }
@@ -275,11 +276,10 @@ function mergeKnownRequirements(planned: RequirementRow[], existing: readonly { 
  * resumes the paused clock under the pausing DR. When 26 has not defined the clock yet the application stays
  * `in_progress` (VET-11: no `under_review` application without a running clock) and the reason is returned.
  */
-export async function completeApplication(ctx: CommandContext, w: CommandContext['tx'], app: ApplicationRow): Promise<Result<{ completed: boolean; blocked: string | null }>> {
+export async function completeApplication(ctx: CommandContext, w: CommandContext['tx'], app: ApplicationRow, def: ClockDefinitionFacts | null): Promise<Result<{ completed: boolean; blocked: string | null }>> {
   let clockId = app.slaClockId;
   let dueAt: string | null = null;
   if (clockId === null) {
-    const def = await clockDefinition(w, 'SLA-APP-DECIDE');
     if (def === null) return ok({ completed: false, blocked: 'clock_definition_missing' });
     const target = await readNumberWithVersion(ctx, def.targetParameterKey);
     if (!target.ok) return ok({ completed: false, blocked: 'clock_parameter_missing' });
@@ -287,13 +287,10 @@ export async function completeApplication(ctx: CommandContext, w: CommandContext
     clockId = started.clockId;
     dueAt = started.dueAt;
   } else {
-    const clock = await readClock(w, clockId);
-    if (clock?.status === 'paused') {
-      const pauseDr = await lastPauseDecision(w, clockId);
-      dueAt = await resumeClock(w, clockId, pauseDr ?? '', ctx.actor);
-    } else dueAt = clock?.dueAt ?? null;
+    const clock = await applicationClock(w, app);
+    if (clock.state === 'paused' && clock.pauseDr !== null) dueAt = await resumeClock(w, clockId, clock.pauseDr, ctx.actor);
   }
-  const decisionDueOn = dueAt === null ? null : dueAt.slice(0, 10);
+  const decisionDueOn = dueAt === null ? app.decisionDueOn : dueAt.slice(0, 10);
   await updateApplication(w, app.id, { status: 'under_review', completedAt: app.completedAt ?? ctx.now, slaClockId: clockId, decisionDueOn });
   await appendEvent(w, { applicationId: app.id, kind: 'completed', occurredAt: ctx.now, facts: decisionDueOn ? { decision_due_on: decisionDueOn } : {} });
   const emitted = await ctx.emit(
@@ -305,9 +302,18 @@ export async function completeApplication(ctx: CommandContext, w: CommandContext
   return ok({ completed: true, blocked: null });
 }
 
-/** The DR that paused a clock, which also authorises its resume ([decided in build], 26 PLT-8 "every pause and resume is a DR"). */
-export async function lastPauseDecision(tx: CommandContext['tx'], clockId: string): Promise<string | null> {
-  const events = await clockPauses(tx, clockId);
-  const pause = [...events].reverse().find((e) => e.eventType === 'paused');
-  return pause?.decisionRecordId ?? null;
+/**
+ * The state of an application's `SLA-APP-DECIDE` clock as this module drove it, and the DR of its open pause.
+ * Derived from the application's status and timeline (pause DRs are recorded in the event facts), because
+ * `platform.sla_clocks` is not readable by the writer and system roles (reported to 26). Resumes are authorised by
+ * the pausing DR ([decided in build], PLT-8 "every pause and resume is a DR").
+ */
+export async function applicationClock(tx: CommandContext['tx'], app: ApplicationRow): Promise<{ state: 'none' | 'running' | 'paused' | 'stopped'; pauseDr: string | null }> {
+  if (app.slaClockId === null) return { state: 'none', pauseDr: null };
+  if (app.status === 'decided' || app.status === 'withdrawn') return { state: 'stopped', pauseDr: null };
+  const events = await listEvents(tx, app.id);
+  const last = [...events].reverse().find((e) => ['information_requested', 'checklist_reopened', 'information_provided', 'completed', 'decision_issued', 'decision_revised'].includes(e.kind));
+  const dr = last && (last.kind === 'information_requested' || last.kind === 'checklist_reopened') ? last.facts['pause_decision_record_id'] : undefined;
+  if (typeof dr === 'string') return { state: 'paused', pauseDr: dr };
+  return { state: 'running', pauseDr: null };
 }

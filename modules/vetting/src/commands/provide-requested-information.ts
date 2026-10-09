@@ -7,9 +7,9 @@ import { defineCommand, ok } from '@pantheons/kernel';
 import { VettingApplicationInformationProvided } from '@pantheons/contracts/vetting';
 import { z } from 'zod';
 import { appendEvent, getApplication, updateApplication } from '../infra/applications-repo';
-import { readClock, resumeClock } from '../infra/kernel';
+import { resumeClock } from '../infra/kernel';
 import { putText } from '../infra/texts';
-import { lastPauseDecision } from './checklist';
+import { applicationClock } from './checklist';
 import { errorsOf, isPractitioner, vfail } from './support';
 
 export const ProvideRequestedInformation = defineCommand({
@@ -25,10 +25,8 @@ export const ProvideRequestedInformation = defineCommand({
     if (app.status !== 'information_requested') return vfail('invalidState', { status: app.status });
     if (ctx.actor.kind === 'practitioner' && (input.responseText ?? '').length === 0 && input.fileIds.length === 0) return vfail('requestedItemMissing');
     return ctx.asWriter('vetting', async (w) => {
-      if (app.slaClockId !== null) {
-        const clock = await readClock(w, app.slaClockId);
-        if (clock?.status === 'paused') await resumeClock(w, app.slaClockId, (await lastPauseDecision(w, app.slaClockId)) ?? '', ctx.actor);
-      }
+      const clock = await applicationClock(w, app);
+      if (app.slaClockId !== null && clock.state === 'paused' && clock.pauseDr !== null) await resumeClock(w, app.slaClockId, clock.pauseDr, ctx.actor);
       if (input.responseText) await putText(w, 'requested_item', input.responseText, app.practitionerId);
       await updateApplication(w, app.id, { status: 'under_review' });
       await appendEvent(w, { applicationId: app.id, kind: 'information_provided', occurredAt: ctx.now, facts: { files: input.fileIds.length, has_text: Boolean(input.responseText) } });

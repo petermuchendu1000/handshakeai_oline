@@ -106,7 +106,7 @@ export function renderS25Fallback(message: S25Message, f: S25Facts): { subject: 
  * DR snapshot shape of 18 §5.1 (template version, channel, text, sha256).
  */
 export async function renderS25(ctx: Pick<CommandContext, 'query' | 'tx'>, message: S25Message, facts: S25Facts): Promise<{ templateVersionId: string; channel: 'email'; subject: string; text: string; sha256: string }> {
-  const rendered = await callUpstream(ctx.query, ctx.tx, RenderPractitionerNotice, { notificationType: NOTIFICATION_TYPES[message], locale: 'en', facts: facts as Record<string, unknown> });
+  const rendered = await callUpstream(ctx.query, ctx.tx, RenderPractitionerNotice, { notificationType: NOTIFICATION_TYPES[message], locale: 'en', facts: { ...facts } });
   if (rendered.available) {
     return { templateVersionId: rendered.value.templateVersionId, channel: 'email', subject: rendered.value.subject, text: rendered.value.textBody, sha256: await sha256Hex(`${rendered.value.subject}\n\n${rendered.value.textBody}`) };
   }
