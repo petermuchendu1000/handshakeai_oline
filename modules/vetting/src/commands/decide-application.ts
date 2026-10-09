@@ -67,10 +67,10 @@ export const DecideApplication = defineCommand({
     if (refusal !== null) return vfail(camel(refusal), refusal === 'evidence_pending' ? { missing: await missingEvidence(ctx, app) } : undefined);
 
     if (needsSecondReview(draft.outcome, field.lineage, await secondReviewFields(ctx), tsFlagged)) {
-      await ctx.asWriter('vetting', (w) => updateDraft(w, draft.id, { status: 'awaiting_second_review', requiresSecondReview: true }));
-      await ctx.asWriter('vetting', (w) =>
-        ctx.recordAudit({ action: 'edit', objectType: 'vetting_decision_draft', objectId: draft.id, subjectPractitionerId: app.practitionerId, details: { to: 'awaiting_second_review' } }).then(() => w),
-      );
+      await ctx.asWriter('vetting', async (w) => {
+        await updateDraft(w, draft.id, { status: 'awaiting_second_review', requiresSecondReview: true });
+        await ctx.recordAudit({ action: 'edit', objectType: 'vetting_decision_draft', objectId: draft.id, subjectPractitionerId: app.practitionerId, details: { to: 'awaiting_second_review' } });
+      });
       return ok({ status: 'awaiting_second_review' as const, decisionId: null, decisionRecordRef: null });
     }
 

@@ -15,9 +15,10 @@ export const DiscardVettingDecisionDraft = defineCommand({
     const draft = await getDraft(ctx.tx, input.draftId, true);
     if (!draft) return vfail('notFound');
     if (draft.status !== 'drafting') return vfail('invalidState', { status: draft.status });
-    return ctx.asWriter('vetting', async () => {
-      const moved = await ctx.asWriter === undefined ? false : true;
-      void moved;
+    return ctx.asWriter('vetting', async (w) => {
+      const moved = await updateDraft(w, draft.id, { status: 'discarded' }, input.lockVersion);
+      if (!moved) return vfail('invalidState', { reason: 'lock_version' });
+      await ctx.recordAudit({ action: 'edit', objectType: 'vetting_decision_draft', objectId: draft.id, details: { to: 'discarded' } });
       return ok({ draftId: draft.id, status: 'discarded' as const });
     });
   },

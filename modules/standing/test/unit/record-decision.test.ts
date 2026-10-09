@@ -30,7 +30,7 @@ describe('RecordDecision guards outside the database', () => {
       actor: staff, recording: { module: 'standing', command: 'standing.WithdrawAccountReview' }, commandExecutionId: '00000000-0000-7000-8000-0000000000ee', release: 'abc',
     });
     expect(isGuardFailure(out)).toBe(false);
-    const o = out as Record<string, never>;
+    const o = out as Record<string, unknown>;
     expect(o['producerModule']).toBe('standing');
     expect(o['commandName']).toBe('standing.WithdrawAccountReview');
     expect((o['subject'] as { id: string }).id).toMatch(/^[0-9a-f-]{36}$/);

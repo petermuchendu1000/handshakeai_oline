@@ -21,7 +21,6 @@ export const ReturnVettingDecision = defineCommand({
       const moved = await updateDraft(w, draft.id, { status: 'drafting' }, input.lockVersion);
       if (!moved) return vfail('invalidState', { reason: 'lock_version' });
       await ctx.recordAudit({ action: 'edit', objectType: 'vetting_decision_draft', objectId: draft.id, details: { to: 'drafting', returned: true, comment_chars: input.comment.length } });
-      void w;
       return ok({ draftId: draft.id, status: 'drafting' as const });
     });
   },
