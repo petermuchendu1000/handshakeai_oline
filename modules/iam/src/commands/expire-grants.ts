@@ -42,6 +42,7 @@ export const ExpireGrants = defineCommand({
           accessGrantId: grant.grantId,
           labOrgId,
           details: { change: 'expired' },
+          clientVisibility: labOrgId === null ? 'none' : 'visible',
         });
       }
     }
