@@ -388,7 +388,7 @@ Containers are those of `01` §7.1, plus the edge, control plane, backups and br
 | RR3 | Single human holds `security_admin` and `data_owner` | Team of one (K4) | Two-person rules still enforced; A-27 shows C16 two-person "not met"; external reviewer contracted | Second staff member |
 | RR4 | No signature-based antivirus | No free option in Workers | Structural scan, quarantine, small trusted uploader set | First lab requirement or S-21 attachments (`26` Q-26-5) |
 | RR5 | Free-tier log retention (Supabase 1 day, Access 24 h, Workers 3–7 days) is too short for forensics | Zero budget | Security-relevant facts written to `platform.audit_log`, not logs; monthly evidence export | SOC 2 audit window starts (§10.3) |
-| RR6 | US-hosted data for EU/UK practitioners | One region (`02` §3.1) | Transfer mechanisms in DPAs (§8.4) | Per-tenant region pinning trigger (`00` §4) |
+| RR6 | All data in one EU region (Supabase `eu-west-1`) for practitioners and labs everywhere; US-based sub-processors still receive some personal data | One region (`02` §3.1, ADR-0015) | Transfer mechanisms in DPAs (§8.4) | Per-tenant region pinning trigger (`00` §4) |
 
 ---
 ## 4. Authentication and authorisation, end to end
@@ -939,7 +939,7 @@ CI rules (`33`): a column in a table holding personal data must carry one tag (`
 
 ```mermaid
 flowchart LR
-  subgraph us["Pantheons AI · Supabase us-east-1 and Cloudflare"]
+  subgraph us["Pantheons AI · Supabase eu-west-1 and Cloudflare"]
     PRF["11 Profile"]
     VET["12 Vetting"]
     PAY["17 Pay"]
@@ -1011,7 +1011,7 @@ flowchart LR
 
 ### 8.4 International transfers
 
-The production project runs in `us-east-1` (`02` §3.1, assumption tied to D-02). Personal data of EEA and UK practitioners is therefore transferred to the US. Working position **[Legal]**:
+The Supabase project runs in `eu-west-1` (AWS Ireland; ADR-0015, `docs/working_agreement.md`), so personal data held in Supabase stays in the EU. Transfers to the US remain wherever a sub-processor processes data there (§11 column "Transfer"). Working position **[Legal]**:
 
 1. Transfers to our own US entity are covered by the practitioner agreement and privacy notice, with EU SCCs (module 1 or 4 depending on the contracting entity under D-02) and the UK addendum where a non-US Pantheons entity is the exporter.
 2. Each sub-processor's DPA must provide SCCs and the UK addendum, or EU-US Data Privacy Framework certification (§11 column "Transfer").
@@ -1225,7 +1225,7 @@ The public list is S-18 (`content.legal_documents` key `subprocessors`, structur
 | Vendor | Service (`02` row) | Personal data it processes | Subjects | Our configuration | DPA route (verify, D-43) | Transfer mechanism (verify) | MVP status |
 |---|---|---|---|---|---|---|---|
 | Cloudflare | Hosting, CDN, DNS, Access, Queues, Workflows, KV, R2, Turnstile, Web Analytics (1, 2, 4, 8, 12–14) | Request metadata, IP addresses at the edge, everything in transit; encrypted backups at rest in R2 | All | Workers Logs with IDs only; Web Analytics cookieless; R2 backups `age`-encrypted | Standard DPA in customer terms | SCCs / DPF | Required |
-| Supabase (on AWS `us-east-1`) | Postgres, Auth, Storage, Realtime (5–7) | All system-of-record data | All | Data API exposes no schema; MFA on org; Pro before money is owed | Vendor DPA | SCCs / DPF | Required |
+| Supabase (on AWS `eu-west-1`) | Postgres, Auth, Storage, Realtime (5–7) | All system-of-record data | All | Data API exposes no schema; MFA on org; Pro before money is owed | Vendor DPA | SCCs / DPF | Required |
 | Resend | Transactional email out and in (9) | Email addresses, message bodies, inbound replies and inbound support mail (`support@in.pantheonsai.com` route) | P, L, V | 30-day data retention on Free; `mail.` and `in.` subdomains | Vendor DPA | SCCs / DPF | Required |
 | Didit | Identity verification (21, ADR-0005) | ID document images, selfie and liveness video, extracted identity data, device and IP | P | Retention set to `C15.idv_vendor_retention_days`; deletion via `deleteSubjectData`; no training on images | Vendor DPA with biometric terms (ADR-0005 condition) | SCCs (vendor location to confirm) | Required before E-06 live |
 | Stripe | Connect payouts, Global Payouts, tax reporting, Invoicing (22–24) | Payee identity, bank details, TIN, payout history; lab billing contacts | P, L | Express accounts; restricted API key | Stripe DPA | SCCs / DPF | Required before first pay run |
