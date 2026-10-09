@@ -32,7 +32,7 @@ export const ProposeRecordDescription = defineCommand({
     const terms = await engagementTerms(ctx, input.engagementId);
     if (!terms.ok) return terms;
     const t = terms.value;
-    if (!(await staffCan(ctx.tx, 'record_descriptions:write', t.labOrgId))) return fail({ code: 'RECORD.FORBIDDEN', category: 'forbidden' });
+    if (!(await staffCan(ctx.tx, 'record_descriptions:write', t.labOrgId))) return fail(RECORD_ERRORS.forbidden);
     if (input.namedCreditAllowed && (t.clientNameDisclosure !== 'permitted' || input.clientDisplayName === null)) return fail(RECORD_ERRORS.namedCreditNotPermitted);
     const findings = lintDescription({ title: input.title, scopeNote: input.scopeNote, namedCreditAllowed: input.namedCreditAllowed, clientNames: t.clientNames });
     if (findings.length > 0) return fail({ ...RECORD_ERRORS.descriptionLintFailed, details: { findings } });

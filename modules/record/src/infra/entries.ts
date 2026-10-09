@@ -16,17 +16,18 @@ export interface SettingsRow {
   hidden_credential_ids: string[];
   pause_new_public_sharing: boolean;
   pause_reason_account_review_id: string | null;
+  pause_started_at: string | null;
   updated_at: string;
   lock_version: number;
 }
 
 const SETTINGS_COLUMNS = `id, practitioner_id, record_ref, default_visibility, public_sections, show_hours, show_review_summaries_publicly,
-  hidden_credential_ids, pause_new_public_sharing, pause_reason_account_review_id, updated_at, lock_version`;
+  hidden_credential_ids, pause_new_public_sharing, pause_reason_account_review_id, pause_started_at, updated_at, lock_version`;
 
 export async function findSettings(tx: DbTransaction, practitionerId: string): Promise<SettingsRow | null> {
   const rows = await sql(tx).unsafe(`select ${SETTINGS_COLUMNS} from record.record_settings where practitioner_id = $1`, [practitionerId]);
   const r = rows[0] as unknown as SettingsRow | undefined;
-  return r ? { ...r, updated_at: iso(r.updated_at)! } : null;
+  return r ? { ...r, updated_at: iso(r.updated_at)!, pause_started_at: iso(r.pause_started_at) } : null;
 }
 
 /** Settings are created on first need with a fresh RC- reference (19 §2.2). */
@@ -55,7 +56,8 @@ export async function updateSettings(
 
 export async function setSharingPause(w: DbTransaction, practitionerId: string, accountReviewId: string | null): Promise<void> {
   await sql(w)`update record.record_settings
-                  set pause_new_public_sharing = ${accountReviewId !== null}, pause_reason_account_review_id = ${accountReviewId}
+                  set pause_new_public_sharing = ${accountReviewId !== null}, pause_reason_account_review_id = ${accountReviewId},
+                      pause_started_at = case when ${accountReviewId}::uuid is null then null else coalesce(pause_started_at, now()) end
                 where practitioner_id = ${practitionerId}`;
 }
 

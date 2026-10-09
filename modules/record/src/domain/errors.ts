@@ -8,6 +8,8 @@ const e = <C extends ErrorCode>(code: C, category: ErrorCategory = 'precondition
 
 export const RECORD_ERRORS = {
   notFound: e('RECORD.NOT_FOUND', 'not_found'),
+  forbidden: e('RECORD.FORBIDDEN', 'forbidden'),
+  encryptionUnavailable: e('RECORD.ENCRYPTION_UNAVAILABLE', 'dependency'),
   conflict: e('RECORD.CONFLICT', 'conflict'),
   factsSchemaInvalid: e('RECORD.FACTS_SCHEMA_INVALID', 'internal'),
   entryNotInProgress: e('RECORD.ENTRY_NOT_IN_PROGRESS'),

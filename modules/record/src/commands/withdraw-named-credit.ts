@@ -4,7 +4,7 @@
  * superseded, so the name disappears from every link and the public page at once; old codes report "superseded".
  */
 import { RecordDescriptionApproved } from '@pantheons/contracts/record';
-import { defineCommand, hasStaffRole, ok } from '@pantheons/kernel';
+import { defineCommand, ok } from '@pantheons/kernel';
 import { z } from 'zod';
 import { RECORD_ERRORS } from '../domain/errors';
 import { labCan } from '../infra/authz';
@@ -21,10 +21,10 @@ export const WithdrawNamedCredit = defineCommand({
   reasonFamily: 'RECORD',
   commitments: ['C13'],
   errors: ['RECORD.NO_CHANGE'],
-  authorize: (actor) => isLabMember(actor) && !hasStaffRole(actor, 'qa_lead'),
+  authorize: isLabMember,
   handler: async (ctx, input) => {
     const labOrgId = ctx.actor.labOrgId as string;
-    if (!(await labCan(ctx.tx, labOrgId, 'record_descriptions:approve'))) return fail({ code: 'RECORD.FORBIDDEN', category: 'forbidden' });
+    if (!(await labCan(ctx.tx, labOrgId, 'record_descriptions:approve'))) return fail(RECORD_ERRORS.forbidden);
     const current = await ctx.asWriter('record', (w) => findEffectiveDescription(w, input.engagementId));
     if (!current || current.lab_org_id !== labOrgId) return fail(RECORD_ERRORS.notFound);
     if (!current.named_credit_allowed) return fail(RECORD_ERRORS.noChange);

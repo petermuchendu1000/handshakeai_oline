@@ -26,7 +26,7 @@ export const ApproveRecordDescription = defineCommand({
   handler: async (ctx, input) => {
     const d = await findDescription(ctx.tx, input.descriptionId);
     if (!d || d.lab_org_id !== ctx.actor.labOrgId) return fail(RECORD_ERRORS.notFound);
-    if (!(await labCan(ctx.tx, d.lab_org_id, 'record_descriptions:approve'))) return fail({ code: 'RECORD.FORBIDDEN', category: 'forbidden' });
+    if (!(await labCan(ctx.tx, d.lab_org_id, 'record_descriptions:approve'))) return fail(RECORD_ERRORS.forbidden);
     if (d.status !== 'proposed') return fail(RECORD_ERRORS.descriptionNotPending);
     const affected = await affectedEntries(ctx, d.engagement_id, (e) => e.record_description_id !== d.id);
     return ctx.asWriter('record', async (w) => {

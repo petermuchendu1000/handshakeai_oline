@@ -25,7 +25,7 @@ export const DeclineRecordDescription = defineCommand({
     if (input.declineNote.length < 1) return fail(RECORD_ERRORS.declineNoteRequired);
     const d = await findDescription(ctx.tx, input.descriptionId);
     if (!d || d.lab_org_id !== ctx.actor.labOrgId) return fail(RECORD_ERRORS.notFound);
-    if (!(await labCan(ctx.tx, d.lab_org_id, 'record_descriptions:approve'))) return fail({ code: 'RECORD.FORBIDDEN', category: 'forbidden' });
+    if (!(await labCan(ctx.tx, d.lab_org_id, 'record_descriptions:approve'))) return fail(RECORD_ERRORS.forbidden);
     if (d.status !== 'proposed') return fail(RECORD_ERRORS.descriptionNotPending);
     const affected = await affectedEntries(ctx, d.engagement_id, (e) => e.description_state === 'pending_client');
     return ctx.asWriter('record', async (w) => {
