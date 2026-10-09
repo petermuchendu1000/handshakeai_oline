@@ -1,4 +1,0 @@
-
-> @pantheons/profile@0.0.0 typecheck /home/user/handshakeai_oline/modules/profile
-> tsc -p tsconfig.json
-
