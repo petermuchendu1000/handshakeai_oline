@@ -81,6 +81,8 @@ export const factsQueryOutputSchema = z.object({
         userId: uuid.nullable(),
         kind: z.enum(['practitioner', 'lab_member', 'staff', 'visitor']),
         email: z.string().nullable().optional(),
+        /** Keyed hash of `email` (10's hash, R-070), for suppressions and reply routes. */
+        emailSha256: z.string().regex(/^[0-9a-f]{64}$/).nullable().optional(),
         practitionerId: uuid.nullable().optional(),
         labOrgId: uuid.nullable().optional(),
         locale: z.string().optional(),

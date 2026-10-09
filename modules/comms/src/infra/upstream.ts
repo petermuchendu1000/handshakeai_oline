@@ -14,7 +14,7 @@ const uuid = z.uuid();
 /** 10 §5.2 `GetDeliveryAddress`: the verified primary email or phone for one message (system only, audited). */
 export const GetDeliveryAddress = queryDescriptor({
   name: 'iam.GetDeliveryAddress',
-  input: z.object({ userId: uuid.optional(), practitionerId: uuid.optional(), channel: z.enum(['email', 'sms', 'in_app']) }),
+  input: z.object({ userId: uuid.optional(), practitionerId: uuid.optional(), staffMemberId: uuid.optional(), channel: z.enum(['email', 'sms', 'in_app']) }),
   output: z
     .object({
       userId: uuid,
@@ -24,6 +24,8 @@ export const GetDeliveryAddress = queryDescriptor({
       locale: z.string(),
       timeZone: z.string(),
       address: z.string().nullable(),
+      /** 10's keyed hash of the address (the hash 22's suppressions and reply routes use, R-070). */
+      addressSha256: z.string().regex(/^[0-9a-f]{64}$/).nullable(),
       contactPointId: uuid.nullable(),
       /** When the contact point last changed: `contact_point:verified` skips addresses changed in the last 72 h. */
       changedAt: z.string().nullable(),

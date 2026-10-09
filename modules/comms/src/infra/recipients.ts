@@ -16,6 +16,7 @@ export interface Recipient {
   readonly practitionerId: string | null;
   readonly labOrgId: string | null;
   readonly email: string | null;
+  readonly emailSha256: string | null;
   readonly locale: string;
   readonly timeZone: string;
   /** contact_point:verified skips a contact point changed in the last 72 h (22 §2.2). */
@@ -47,12 +48,12 @@ function str(v: unknown): string | null {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-async function individual(query: QueryCaller, tx: DbTransaction, key: { userId?: string; practitionerId?: string }, settled: boolean): Promise<Result<Recipient | null>> {
+async function individual(query: QueryCaller, tx: DbTransaction, key: { userId?: string; practitionerId?: string; staffMemberId?: string }, settled: boolean): Promise<Result<Recipient | null>> {
   const r = await query(GetDeliveryAddress, tx, { ...key, channel: 'in_app' });
   if (!r.ok) return fail({ ...COMMS_ERRORS.recipientsUnavailable, details: { query: GetDeliveryAddress.name, cause: r.error.code } });
   const v = r.value;
   if (v === null || v.closed) return ok(null);
-  return ok({ userId: v.userId, kind: v.recipientKind, practitionerId: v.practitionerId, labOrgId: v.labOrgId, email: null, locale: v.locale, timeZone: v.timeZone, requireSettledAddress: settled });
+  return ok({ userId: v.userId, kind: v.recipientKind, practitionerId: v.practitionerId, labOrgId: v.labOrgId, email: null, emailSha256: null, locale: v.locale, timeZone: v.timeZone, requireSettledAddress: settled });
 }
 
 /** Who receives one type for one event. Unknown rules fail closed. */
@@ -90,7 +91,7 @@ export async function resolveRecipients(
     case 'event_user': {
       for (const id of idsInField(event.payload, rule.field)) {
         if (!UUID.test(id)) continue;
-        const key = /practitioner/.test(rule.field) ? { practitionerId: id } : { userId: id };
+        const key = /practitioner/.test(rule.field) ? { practitionerId: id } : /staff/.test(rule.field) ? { staffMemberId: id } : { userId: id };
         const r = await individual(query, tx, key, false);
         if (!r.ok) return r;
         push(r.value);
@@ -136,11 +137,11 @@ export async function resolveRecipients(
       for (const r of res.value.recipients ?? []) {
         if (r.userId === null) {
           if (!r.email) continue;
-          out.push({ userId: null, kind: 'visitor', practitionerId: null, labOrgId: null, email: r.email, locale: r.locale ?? 'en', timeZone: r.timeZone ?? 'UTC', requireSettledAddress: false });
+          out.push({ userId: null, kind: 'visitor', practitionerId: null, labOrgId: null, email: r.email, emailSha256: r.emailSha256 ?? null, locale: r.locale ?? 'en', timeZone: r.timeZone ?? 'UTC', requireSettledAddress: false });
           continue;
         }
         if (r.locale && r.timeZone) {
-          push({ userId: r.userId, kind: r.kind, practitionerId: r.practitionerId ?? null, labOrgId: r.labOrgId ?? null, email: null, locale: r.locale, timeZone: r.timeZone, requireSettledAddress: false });
+          push({ userId: r.userId, kind: r.kind, practitionerId: r.practitionerId ?? null, labOrgId: r.labOrgId ?? null, email: null, emailSha256: null, locale: r.locale, timeZone: r.timeZone, requireSettledAddress: false });
         } else {
           const looked = await individual(query, tx, { userId: r.userId }, false);
           if (!looked.ok) return looked;
@@ -154,9 +155,9 @@ export async function resolveRecipients(
 }
 
 /** The verified delivery address for one email at Notify or send time. */
-export async function deliveryAddress(query: QueryCaller, tx: DbTransaction, userId: string): Promise<Result<{ address: string | null; contactPointId: string | null; changedAt: string | null; timeZone: string; locale: string } | null>> {
+export async function deliveryAddress(query: QueryCaller, tx: DbTransaction, userId: string): Promise<Result<{ address: string | null; addressSha256: string | null; contactPointId: string | null; changedAt: string | null; timeZone: string; locale: string } | null>> {
   const r = await query(GetDeliveryAddress, tx, { userId, channel: 'email' });
   if (!r.ok) return fail({ ...COMMS_ERRORS.recipientsUnavailable, details: { query: GetDeliveryAddress.name, cause: r.error.code } });
   if (r.value === null || r.value.closed) return ok(null);
-  return ok({ address: r.value.address, contactPointId: r.value.contactPointId, changedAt: r.value.changedAt, timeZone: r.value.timeZone, locale: r.value.locale });
+  return ok({ address: r.value.address, addressSha256: r.value.addressSha256, contactPointId: r.value.contactPointId, changedAt: r.value.changedAt, timeZone: r.value.timeZone, locale: r.value.locale });
 }

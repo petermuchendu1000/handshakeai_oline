@@ -34,9 +34,13 @@ export function lintReasoning(input: Pick<RecordDecisionInput, 'action' | 'reaso
   return { error: STANDING_ERRORS.bannedWords, details: { terms: [...new Set(findings.map((f) => f.termId))] } };
 }
 
-/** `standing.reasoning_min_chars.<family>` (18 §2.2 `min_reasoning_chars` note); null when not set. */
+/**
+ * `standing.reasoning_min_chars.<family>` (18 §2.2 `min_reasoning_chars` note). Parameter keys are lower-case
+ * (`ck_config_parameters__key`), so the family is written lower-case with `_` for `-` (`ENG-END` → `eng_end`).
+ * [decided in build]
+ */
 export function reasoningMinCharsKey(action: string): string {
-  return `standing.reasoning_min_chars.${reasonFamilyOf(action)}`;
+  return `standing.reasoning_min_chars.${reasonFamilyOf(action).toLowerCase().replace(/-/g, '_')}`;
 }
 
 export function checkReasoningLength(reasoning: string, minChars: number | null): GuardFailure | null {
