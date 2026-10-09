@@ -24,6 +24,22 @@ export const serverEnvSchema = z.object({
   SUPABASE_PUBLISHABLE_KEY: z.string().min(1).optional(),
   SENTRY_DSN: z.url().optional(),
   JOB_TOKEN_SECRET: z.string().min(32).optional(),
+  // Identity and sign-in (10 §4.1, §8; 36 §4.6 Web Worker secrets). Optional at boot so pages that need no
+  // database still render; `getIdentityConfig()` in src/server/iam-runtime.ts fails closed when one is missing.
+  /** Postgres for local and CI (`app_server` through Hyperdrive in deployed Workers, ADR-0016). */
+  DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//).optional(),
+  /** HMAC pepper for keyed hashes of emails, IPs, nonces and codes (10 §2.2). */
+  IAM_HASH_PEPPER: z.string().min(32).optional(),
+  /** Supabase Send Email Hook secret, `v1,whsec_<base64>` (36 SB-13). */
+  SUPABASE_AUTH_HOOK_SECRET: z.string().regex(/^v1,whsec_[A-Za-z0-9+/=]+$/).optional(),
+  /** Sender of auth email (S-02 names it): `no-reply@mail.pantheonsai.com` in staging and production. */
+  AUTH_EMAIL_FROM: z.email().optional(),
+  RESEND_API_KEY: z.string().min(1).optional(),
+  /** Local mail catcher (Supabase's Mailpit), used instead of Resend when ENVIRONMENT is local. */
+  MAILPIT_URL: z.url().optional(),
+  TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
+  CI_JOB_TOKEN_SECRET: z.string().min(32).optional(),
+  BACKUP_JOB_TOKEN_SECRET: z.string().min(32).optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
