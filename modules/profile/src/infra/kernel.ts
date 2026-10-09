@@ -2,7 +2,7 @@
  * Kernel commands and read helpers profile calls in its own transaction (03 §2.6 rule 3): RegisterUpload / FinaliseUpload / RequestFileDeletion, the SLA clock commands, standing.AttachEvidence,
  * RecordDeletionReceipt, IsUnderLegalHold and business-time arithmetic. One function per statement (37 §2).
  */
-import { sqlOf } from '@pantheons/db';
+import { sqlOf, type TransactionSql } from '@pantheons/db';
 import { fail, ok, type DbTransaction, type Instant, type ParameterReader, type Result } from '@pantheons/kernel';
 import { PROFILE_ERRORS } from '../domain/errors';
 
@@ -88,7 +88,7 @@ export async function startClock(
 type ClockActor = { kind: string; id: string | null; correlationId: string };
 
 /** Clock transitions are best-effort when the clock is already in the target state (a savepoint absorbs CONFLICT). */
-async function clockCall(tx: DbTransaction, run: (sp: Parameters<Parameters<ReturnType<typeof sqlOf>['savepoint']>[0]>[0]) => Promise<unknown>): Promise<boolean> {
+async function clockCall(tx: DbTransaction, run: (sp: TransactionSql) => Promise<unknown>): Promise<boolean> {
   try {
     await sqlOf(tx).savepoint(async (sp) => {
       await run(sp);

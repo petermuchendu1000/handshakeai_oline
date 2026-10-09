@@ -194,7 +194,7 @@ export async function insertExperience(
 }
 
 export async function updateExperience(w: DbTransaction, practitionerId: string, id: string, e: { role: string; organisation: string; startOn: string; endOn: string | null; isCurrent: boolean; description: string | null; confirmed: boolean }): Promise<boolean> {
-  const rows = await sqlOf(w)`update profile.experience_entries set role = ${e.role}, organisation = ${e.organisation}, start_on = ${e.startOn},
+  const rows = await sqlOf(w)`update profile.experience_entries set organisation = ${e.organisation}, role = ${e.role}, start_on = ${e.startOn},
       end_on = ${e.endOn}, is_current = ${e.isCurrent}, description = ${e.description},
       confirmed_at = case when ${e.confirmed} then coalesce(confirmed_at, now()) else confirmed_at end
     where id = ${id} and practitioner_id = ${practitionerId} and deleted_at is null returning id`;

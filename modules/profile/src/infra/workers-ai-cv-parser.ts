@@ -12,7 +12,7 @@
  */
 import type { CvFailureCode, CvMimeType, CvParseV1 } from '../domain/cv';
 import type { CvParser } from '../domain/ports';
-import type { FetchLike } from './http';
+import { defaultFetch, type FetchLike } from './http';
 
 export const WORKERS_AI_CV_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 export const CV_PROMPT_VERSION = 'cv-v1';
@@ -119,7 +119,7 @@ export function toCvParseV1(raw: unknown): CvParseV1 {
       .map((l) => {
         const code = typeof l['code'] === 'string' ? l['code'].trim().toLowerCase() : '';
         const level = l['level'];
-        return /^[a-z]{2,3}$/.test(code) && (level === 'native' || level === 'fluent' || level === 'professional' || level === 'basic') ? { code, level, confidenceBps: bps(l['confidence']) } : null;
+        return /^[a-z]{2,3}$/.test(code) && (level === 'native' || level === 'fluent' || level === 'professional' || level === 'basic') ? { code, level: level as 'native' | 'fluent' | 'professional' | 'basic', confidenceBps: bps(l['confidence']) } : null;
       })
       .filter((x): x is NonNullable<typeof x> => x !== null)
       .slice(0, 20),
@@ -140,7 +140,7 @@ export class WorkersAiCvParser implements CvParser {
 
   constructor(
     private readonly config: WorkersAiConfig,
-    private readonly fetchFn: FetchLike = fetch,
+    private readonly fetchFn: FetchLike = defaultFetch,
   ) {
     this.#base = `${config.baseUrl ?? 'https://api.cloudflare.com/client/v4'}/accounts/${encodeURIComponent(config.accountId)}/ai`;
   }
