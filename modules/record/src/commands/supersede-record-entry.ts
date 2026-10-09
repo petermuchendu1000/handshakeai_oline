@@ -40,7 +40,7 @@ export const SupersedeRecordEntry = defineCommand({
   commitments: ['C11'],
   errors: ['RECORD.ENTRY_NOT_FINAL', 'RECORD.NO_CHANGE', 'RECORD.SECOND_APPROVER_REQUIRED', 'RECORD.TICKET_REQUIRED', 'RECORD.UPSTREAM_UNAVAILABLE'],
   authorize: (actor, input) =>
-    input.reason === 'data_correction' ? isStaffWith(actor, ['qa_lead', 'delivery_lead']) : isAnySystem(actor) && input.reason !== 'data_correction',
+    input.reason === 'data_correction' ? isStaffWith(actor, ['qa_lead', 'delivery_lead']) : isAnySystem(actor),
   handler: (ctx, input) => runSupersede(ctx, input),
 });
 
@@ -65,9 +65,9 @@ export async function runSupersede(ctx: CommandContext, input: SupersedeInput): 
       facts = bundle.value.facts;
       endedOn = bundle.value.endedOn ?? old.ended_on;
     } else if (old.entry_type === 'qualification') {
-      const r = await ctx.query(VettingGetQualificationResult, ctx.tx, { qualificationResultId: input.qualificationResultId ?? old.source_id });
-      if (!r.ok) return fail({ ...RECORD_ERRORS.upstreamUnavailable, details: { cause: r.error.code } });
-      facts = { ...old.facts, qualification_label: r.value.qualificationLabel, band_label: r.value.bandLabel, passed_on: r.value.issuedOn };
+      const r = await ctx.query(VettingGetQualificationResult, ctx.tx, { resultId: input.qualificationResultId ?? old.source_id });
+      if (!r.ok || !r.value?.result) return fail({ ...RECORD_ERRORS.upstreamUnavailable, details: { cause: r.ok ? 'result_not_found' : r.error.code } });
+      facts = { ...old.facts, qualification_label: r.value.qualificationName, band_label: r.value.result.bandLabel, passed_on: r.value.result.issuedAt.slice(0, 10) };
     }
     if (factsEqual(facts, old.facts) && endedOn === old.ended_on) return fail(RECORD_ERRORS.noChange);
     const name = await holderName(ctx, old.practitioner_id);

@@ -102,16 +102,20 @@ export function validateFacts(entryType: EntryType, facts: unknown): { ok: true;
 export function outcomeFromEndKind(endKind: string | null, upheldAfterReview: boolean): OutcomeCategory | null {
   if (upheldAfterReview) return 'ended_after_review';
   switch (endKind) {
+    case 'planned_end':
     case 'completed':
     case 'completed_as_planned':
       return 'completed_as_planned';
+    case 'early_end':
     case 'ended_early_by_client':
     case 'ended_early_by_client_with_notice':
     case 'client_ended':
       return 'ended_early_by_client_with_notice';
+    case 'practitioner_request':
     case 'ended_by_practitioner':
     case 'practitioner_ended':
       return 'ended_by_practitioner';
+    case 'immediate_stop':
     case 'wind_down':
     case 'ended_with_wind_down':
       return 'ended_with_wind_down';

@@ -40,6 +40,12 @@ export async function holderName(ctx: Pick<CommandContext, 'query' | 'tx'>, prac
   return r.ok ? (r.value[0]?.verifiedName ?? null) : null;
 }
 
+/** The holder's user id (signer and decider checks); null when 11 cannot answer. */
+export async function holderUserId(ctx: Pick<CommandContext, 'query' | 'tx'>, practitionerId: string): Promise<string | null> {
+  const r = await ctx.query(ProfileGetRecordHolder, ctx.tx, { practitionerIds: [practitionerId] });
+  return r.ok ? (r.value[0]?.userId ?? null) : null;
+}
+
 export type CodeTarget =
   | { type: 'record_entry'; id: string }
   | { type: 'reference_letter'; id: string }

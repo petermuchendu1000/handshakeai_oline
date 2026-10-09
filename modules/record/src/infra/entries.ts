@@ -374,3 +374,10 @@ export async function clearClientNameForEngagement(w: DbTransaction, engagementI
   await sql(w)`update record.entry_visibilities v set show_client_name = false
                  where v.show_client_name and v.lineage_id in (select e.lineage_id from record.record_entries e where e.engagement_id = ${engagementId})`;
 }
+
+/** profile.credential.withdrawn: a withdrawn credential leaves every owner's hidden list (19 §5.4). */
+export async function removeHiddenCredential(w: DbTransaction, credentialId: string): Promise<number> {
+  const rows = await sql(w)`update record.record_settings set hidden_credential_ids = array_remove(hidden_credential_ids, ${credentialId}::uuid)
+                             where ${credentialId}::uuid = any (hidden_credential_ids) returning id`;
+  return rows.length;
+}

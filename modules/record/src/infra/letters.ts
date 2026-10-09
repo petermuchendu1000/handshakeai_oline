@@ -157,7 +157,7 @@ export async function listSignedLetters(tx: DbTransaction, practitionerId: strin
       where r.practitioner_id = $1 and l.status = 'signed' order by l.signed_at desc`,
     [practitionerId],
   );
-  return rows.map((r) => ({ ...letter(r), practitioner_id: (r as { practitioner_id: string }).practitioner_id, purpose: (r as { purpose: string }).purpose }));
+  return rows.map((r) => ({ ...letter(r), practitioner_id: (r as unknown as { practitioner_id: string }).practitioner_id, purpose: (r as unknown as { purpose: string }).purpose }));
 }
 
 /** A fresh draft (request created, or reset on reassignment: no previous signer text carries over, 19 §3.7). */

@@ -182,15 +182,21 @@ export interface PublicMastheadRow {
   record_ref: string | null;
   headline_level_code: string | null;
   headline_level_rank: number | null;
-  field_ids: string[];
+  levels: { field_id: string; level_code: string; since: string }[];
   practitioner_since: string | null;
   hidden_credential_ids: string[];
   show_hours: boolean;
+  updated_at: string | null;
 }
 
 export async function publicMasthead(tx: DbTransaction, handle: string): Promise<PublicMastheadRow | null> {
   const rows = await sql(tx)<PublicMastheadRow[]>`select * from record.public_masthead(${handle})`;
-  return rows[0] ? { ...rows[0], practitioner_since: iso(rows[0].practitioner_since) } : null;
+  return rows[0] ? { ...rows[0], practitioner_since: iso(rows[0].practitioner_since), updated_at: iso(rows[0].updated_at) } : null;
+}
+
+export async function publicEntryCodes(tx: DbTransaction, handle: string): Promise<Map<string, string>> {
+  const rows = await sql(tx)<{ lineage_id: string; code: string }[]>`select * from record.public_entry_codes(${handle})`;
+  return new Map(rows.map((r) => [r.lineage_id, r.code]));
 }
 
 export interface ResolvedLinkRow {

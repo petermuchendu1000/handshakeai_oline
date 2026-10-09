@@ -21,7 +21,7 @@ export const CreateRecordEntry = defineCommand({
   name: 'record.CreateRecordEntry',
   input: z.discriminatedUnion('sourceType', [
     z.object({ sourceType: z.literal('placement'), sourceId: z.uuid() }),
-    z.object({ sourceType: z.literal('qualification_result'), sourceId: z.uuid() }),
+    z.object({ sourceType: z.literal('qualification_result'), sourceId: z.uuid(), practitionerId: z.uuid().optional() }),
   ]),
   output,
   consequential: false,
@@ -60,26 +60,30 @@ export const CreateRecordEntry = defineCommand({
       return ok({ entryId: written.value.entry.id, lineageId: written.value.entry.lineage_id, status: written.value.entry.status, created: true });
     }
 
-    const result = await ctx.query(VettingGetQualificationResult, ctx.tx, { qualificationResultId: input.sourceId });
+    if (!input.practitionerId) return fail({ ...RECORD_ERRORS.upstreamUnavailable, details: { cause: 'practitioner_id_missing' } });
+    const result = await ctx.query(VettingGetQualificationResult, ctx.tx, { resultId: input.sourceId });
     if (!result.ok) return fail({ ...RECORD_ERRORS.upstreamUnavailable, details: { cause: result.error.code } });
     const q = result.value;
-    if (q.outcome !== 'qualified') return ok({ entryId: null, lineageId: null, status: 'not_qualified', created: false });
-    const name = await holderName(ctx, q.practitionerId);
+    if (!q?.result) return fail({ ...RECORD_ERRORS.upstreamUnavailable, details: { cause: 'result_not_found' } });
+    if (q.result.outcome !== 'qualified') return ok({ entryId: null, lineageId: null, status: 'not_qualified', created: false });
+    const practitionerId = input.practitionerId;
+    const issuedOn = q.result.issuedAt.slice(0, 10);
+    const name = await holderName(ctx, practitionerId);
     const written = await ctx.asWriter('record', (w) =>
       writeNewEntry(ctx, w, {
         entryType: 'qualification',
         status: 'final',
         sourceType: 'qualification_result',
         sourceId: input.sourceId,
-        practitionerId: q.practitionerId,
+        practitionerId,
         fieldId: q.fieldId,
         engagementId: null,
         recordDescriptionId: null,
         descriptionState: null,
         role: null,
-        startedOn: q.issuedOn,
+        startedOn: issuedOn,
         endedOn: null,
-        facts: { qualification_label: q.qualificationLabel, band_label: q.bandLabel, passed_on: q.issuedOn, used_by_engagements: 0 },
+        facts: { qualification_label: q.qualificationName, band_label: q.result?.bandLabel ?? null, passed_on: issuedOn, used_by_engagements: 0 },
         holderName: name,
       }),
     );

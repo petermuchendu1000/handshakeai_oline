@@ -24,8 +24,8 @@ export async function fieldTree(ctx: CommandContext): Promise<FieldTree> {
   const parentOf = new Map<string, string | null>();
   const label = new Map<string, string>();
   if (t.ok) for (const f of t.value.fields) {
-    parentOf.set(f.fieldId, f.parentFieldId);
-    label.set(f.fieldId, f.label);
+    parentOf.set(f.id, f.parentId);
+    label.set(f.id, f.label);
   }
   return { parentOf, label };
 }

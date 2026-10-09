@@ -5,19 +5,19 @@
 import { defineCommand, ok } from '@pantheons/kernel';
 import { z } from 'zod';
 import { RECORD_ERRORS } from '../domain/errors';
-import { findEntry, refreshInProgressFacts } from '../infra/entries';
+import { findEntry, findEntryBySource, refreshInProgressFacts } from '../infra/entries';
 import { gatherEngagementFacts } from './_ops/entries';
 import { fail, isAnySystem } from './_support';
 
 export const RefreshEntryFacts = defineCommand({
   name: 'record.RefreshEntryFacts',
-  input: z.object({ entryId: z.uuid() }),
+  input: z.union([z.object({ entryId: z.uuid() }), z.object({ placementId: z.uuid() })]),
   output: z.object({ refreshed: z.boolean() }),
   consequential: false,
   errors: ['RECORD.CONFLICT', 'RECORD.UPSTREAM_UNAVAILABLE'],
   authorize: isAnySystem,
   handler: async (ctx, input) => {
-    const entry = await findEntry(ctx.tx, input.entryId);
+    const entry = 'entryId' in input ? await findEntry(ctx.tx, input.entryId) : await findEntryBySource(ctx.tx, 'placement', input.placementId);
     if (!entry || entry.status !== 'in_progress') return ok({ refreshed: false });
     const bundle = await gatherEngagementFacts(ctx, entry.source_id);
     if (!bundle.ok) return bundle;

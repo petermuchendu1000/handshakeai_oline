@@ -11,12 +11,7 @@ import { supersedeCode, findCodeForTarget } from '../../infra/codes';
 import { ensureSettings, insertEntry, insertVisibility, markSuperseded, type EntryRow, type NewEntry } from '../../infra/entries';
 import { issueVerifyCode } from '../../infra/issue-code';
 import { recordPorts } from '../../infra/runtime';
-import {
-  LabsGetEngagementTerms,
-  QualityGetRecordReviewFacts,
-  StaffingGetPlacementSummary,
-  WorkGetEngagementTimeStats,
-} from '../../infra/upstream';
+import { LabsGetEngagementTerms, QualityGetRecordReviewFacts, StaffingGetPlacementSummary } from '../../infra/upstream';
 import { typed } from '../_support';
 
 export function newId(ctx: Pick<CommandContext, 'now'>): string {
@@ -52,39 +47,46 @@ export async function gatherEngagementFacts(ctx: CommandContext, placementId: st
   const s = summary.value;
   const terms = await ctx.query(LabsGetEngagementTerms, ctx.tx, { engagementId: s.engagementId });
   if (!terms.ok) return upstream(terms.error);
-  const stats = await ctx.query(WorkGetEngagementTimeStats, ctx.tx, { engagementId: s.engagementId, practitionerId: s.practitionerId });
-  if (!stats.ok) return upstream(stats.error);
-  const review = await ctx.query(QualityGetRecordReviewFacts, ctx.tx, { practitionerId: s.practitionerId, engagementId: s.engagementId, ...(options.excludeReviewIds ? { excludeReviewIds: [...options.excludeReviewIds] } : {}) });
+  // 15's GetEngagementTimeStats is an engagement aggregate (no per-practitioner hours), so hours stay null and
+  // accepted briefs come from 16's decisive review bands [decided in build; reported].
+  const review = await ctx.query(QualityGetRecordReviewFacts, ctx.tx, { practitionerId: s.practitionerId, engagementId: s.engagementId });
   if (!review.ok) return upstream(review.error);
-  const ended = s.status === 'ended' || s.endedOn !== null;
+  const r = review.value;
+  const accepted = (r.bands['meets'] ?? 0) + (r.bands['exceeds'] ?? 0);
+  const reversed = r.challenges.revised + r.challenges.overturned;
+  // 14's summary carries no role, notice days or upheld-after-review flag: role is `practitioner` unless 14 adds it,
+  // and a C4-upheld ending is read from the ending reason category [decided in build; reported to 14].
+  const ended = s.endedOn !== null;
+  const upheldAfterReview = s.endingReasonCategory === 'performance_upheld';
+  void options;
   const facts = {
     sector_label: terms.value.sectorLabel,
     standard_version_labels: terms.value.standardVersionLabels,
-    outcome_category: ended ? outcomeFromEndKind(s.endKind, s.upheldAfterReview) : null,
-    notice_days: s.noticeDaysGiven,
-    briefs_accepted: stats.value.briefsAccepted,
-    review_agreement_bps: review.value.agreementBps,
-    review_n: review.value.reviewN,
-    challenges_upheld: review.value.challengesUpheld,
-    challenges_reversed: review.value.challengesReversed,
-    hours_logged: stats.value.hoursLogged,
+    outcome_category: ended ? outcomeFromEndKind(s.endKind, upheldAfterReview) : null,
+    notice_days: null,
+    briefs_accepted: accepted,
+    review_agreement_bps: r.decisiveReviews > 0 ? Math.round((accepted * 10000) / r.decisiveReviews) : null,
+    review_n: r.decisiveReviews,
+    challenges_upheld: Math.max(0, r.challenges.decided - reversed),
+    challenges_reversed: reversed,
+    hours_logged: null,
     ...(terms.value.fieldLabel ? { field_label: terms.value.fieldLabel } : {}),
-    as_of: review.value.asOf,
+    as_of: ctx.now,
   };
   const valid = validateFacts('engagement', facts);
   if (!valid.ok) return fail({ ...RECORD_ERRORS.factsSchemaInvalid, details: { issues: valid.issues } });
   return ok({
     practitionerId: s.practitionerId,
     engagementId: s.engagementId,
-    labOrgId: s.labOrgId,
+    labOrgId: terms.value.labOrgId,
     fieldId: s.fieldId,
-    role: s.role,
-    startedOn: s.startedOn,
+    role: 'practitioner' as const,
+    startedOn: s.startOn,
     endedOn: s.endedOn,
     ended,
     sectorLabel: terms.value.sectorLabel,
     fieldLabel: terms.value.fieldLabel,
-    openChallenges: review.value.openChallenges,
+    openChallenges: 0,
     facts: valid.facts,
   });
 }
