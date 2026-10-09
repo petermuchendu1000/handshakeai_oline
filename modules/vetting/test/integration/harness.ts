@@ -8,7 +8,7 @@
  * Upstream queries of other modules are registered as fakes per test (`upstream`), because module tests may not
  * import another module (33 §2.5).
  */
-import { createDb, PgTransaction, pgAuditRecorder, setLocalRoleStatement, type Db, type TransactionSql } from '@pantheons/db';
+import { createDb, pgAuditRecorder, setLocalRoleStatement, type Db, type TransactionSql } from '@pantheons/db';
 import {
   defineQuery,
   executeCommand,
@@ -178,4 +178,4 @@ export async function withRollback(fn: (h: Harness) => Promise<void>, seed: Part
   }
 }
 
-export type { PgTransaction };
+
