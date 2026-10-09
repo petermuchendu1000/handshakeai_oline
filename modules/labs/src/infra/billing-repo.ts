@@ -1,7 +1,7 @@
 /** SQL for billing accounts, usage, invoices, lines, allocations and payments (13 §2.2, §3.16, §4.13). */
 import type { DbTransaction, Instant } from '@pantheons/kernel';
 import type { BillingLineType, InvoiceStatus, UsageQuantityUnit, UsageSourceType } from '../domain/enums';
-import { iso, isoReq, sqlOf } from './sql';
+import { b, iso, isoReq, sqlOf } from './sql';
 
 export interface BillingAccountRow {
   readonly id: string;
@@ -68,8 +68,8 @@ export async function insertUsage(
   const rows = await sqlOf(tx)<{ id: string }[]>`
     insert into labs.usage_records (lab_org_id, project_id, engagement_id, line_type, source_type, source_id, source_event_id, quantity, quantity_unit, amount_minor,
                                     currency, occurred_at, billing_period_on, decision_record_id, recorded_by)
-    values (${u.labOrgId}, ${u.projectId}, ${u.engagementId}, ${u.lineType}, ${u.sourceType}, ${u.sourceId}, ${u.sourceEventId}, ${u.quantity}, ${u.quantityUnit},
-            ${u.amountMinor}, ${u.currency}, ${u.occurredAt}, ${u.billingPeriodOn}::date, ${u.decisionRecordId}, ${u.recordedBy})
+    values (${u.labOrgId}, ${u.projectId}, ${u.engagementId}, ${u.lineType}, ${u.sourceType}, ${u.sourceId}, ${u.sourceEventId}, ${b(u.quantity)}, ${u.quantityUnit},
+            ${b(u.amountMinor)}, ${u.currency}, ${u.occurredAt}, ${u.billingPeriodOn}::date, ${u.decisionRecordId}, ${u.recordedBy})
     on conflict (source_type, source_id, line_type) do nothing
     returning id`;
   return rows[0]?.id ?? null;
@@ -176,7 +176,7 @@ export async function insertInvoice(tx: DbTransaction, i: { labOrgId: string; bi
 }
 
 export async function setDraftTotals(tx: DbTransaction, invoiceId: string, subtotal: bigint, tax: bigint, total: bigint): Promise<void> {
-  await sqlOf(tx)`update labs.invoices set subtotal_minor = ${subtotal}, tax_minor = ${tax}, total_minor = ${total} where id = ${invoiceId} and status = 'draft'`;
+  await sqlOf(tx)`update labs.invoices set subtotal_minor = ${b(subtotal)}, tax_minor = ${b(tax)}, total_minor = ${b(total)} where id = ${invoiceId} and status = 'draft'`;
 }
 
 export interface InvoiceLineRow {
@@ -211,8 +211,8 @@ export async function insertLine(
   const rows = await sqlOf(tx)<{ id: string }[]>`
     insert into labs.invoice_lines (lab_org_id, invoice_id, project_id, engagement_id, line_type, description, quantity, quantity_unit, unit_price_minor, amount_minor,
                                     currency, sow_version_id, sow_clause_key, practitioner_count_band, is_zero_cost, sort_order)
-    values (${l.labOrgId}, ${l.invoiceId}, ${l.projectId}, ${l.engagementId}, ${l.lineType}, ${l.description}, ${l.quantity}, ${l.quantityUnit}, ${l.unitPriceMinor},
-            ${l.amountMinor}, ${l.currency}, ${l.sowVersionId}, ${l.sowClauseKey}, ${l.practitionerCountBand}, ${l.isZeroCost}, ${l.sortOrder})
+    values (${l.labOrgId}, ${l.invoiceId}, ${l.projectId}, ${l.engagementId}, ${l.lineType}, ${l.description}, ${b(l.quantity)}, ${l.quantityUnit}, ${b(l.unitPriceMinor)},
+            ${b(l.amountMinor)}, ${l.currency}, ${l.sowVersionId}, ${l.sowClauseKey}, ${l.practitionerCountBand}, ${l.isZeroCost}, ${l.sortOrder})
     returning id`;
   return (rows[0] as { id: string }).id;
 }
@@ -278,14 +278,14 @@ export async function issuedWithoutProvider(tx: DbTransaction, limit: number): P
 export async function insertPayment(tx: DbTransaction, p: { labOrgId: string; invoiceId: string; amountMinor: bigint; currency: string; method: string; providerPaymentRef: string | null; webhookInboxId: string | null; receivedAt: Instant; recordedBy: string | null }): Promise<string | null> {
   const rows = await sqlOf(tx)<{ id: string }[]>`
     insert into labs.invoice_payments (lab_org_id, invoice_id, amount_minor, currency, method, provider_payment_ref, webhook_inbox_id, received_at, recorded_by)
-    values (${p.labOrgId}, ${p.invoiceId}, ${p.amountMinor}, ${p.currency}, ${p.method}, ${p.providerPaymentRef}, ${p.webhookInboxId}, ${p.receivedAt}, ${p.recordedBy})
+    values (${p.labOrgId}, ${p.invoiceId}, ${b(p.amountMinor)}, ${p.currency}, ${p.method}, ${p.providerPaymentRef}, ${p.webhookInboxId}, ${p.receivedAt}, ${p.recordedBy})
     on conflict (provider_payment_ref) do nothing returning id`;
   return rows[0]?.id ?? null;
 }
 
 export async function addPaid(tx: DbTransaction, invoiceId: string, amount: bigint): Promise<{ amountPaidMinor: bigint; totalMinor: bigint }> {
   const rows = await sqlOf(tx)<{ amount_paid_minor: bigint; total_minor: bigint }[]>`
-    update labs.invoices set amount_paid_minor = amount_paid_minor + ${amount}, lock_version = lock_version + 1 where id = ${invoiceId}
+    update labs.invoices set amount_paid_minor = amount_paid_minor + ${b(amount)}, lock_version = lock_version + 1 where id = ${invoiceId}
     returning amount_paid_minor, total_minor`;
   const r = rows[0] as { amount_paid_minor: bigint; total_minor: bigint };
   return { amountPaidMinor: r.amount_paid_minor, totalMinor: r.total_minor };

@@ -2,7 +2,7 @@
 import type { DbTransaction, Instant } from '@pantheons/kernel';
 import type { SowVersionStatus } from '../domain/enums';
 import type { SowBody } from '../domain/sow';
-import { iso, sqlOf } from './sql';
+import { b, iso, sqlOf } from './sql';
 
 export interface SowRow {
   readonly id: string;
@@ -168,11 +168,11 @@ export async function insertSowVersion(tx: DbTransaction, v: { labOrgId: string;
       wind_down_billing, wind_down_estimate_minor, wind_down_estimate_as_of, pay_share_disclosure, pay_share_bps, pay_share_band_min_bps,
       pay_share_band_max_bps, rework_at_our_cost, required_lab_signatures)
     values (${v.labOrgId}, ${v.sowId}, ${v.versionNo}, ${v.basedOnVersionId}, ${sql.json(v.body as never)}, ${t.currency}, ${t.price_model},
-      ${sql.json(t.unit_prices as never)}, ${t.price_total_minor}, ${t.price_range_min_minor}, ${t.price_range_max_minor}, ${t.pilot_price_minor},
-      ${t.minimum_commitment_minor}, ${t.billing_cadence}, ${t.payment_terms_days}, ${t.planned_items_count}, ${t.planned_start_on}::date,
+      ${sql.json(t.unit_prices as never)}, ${b(t.price_total_minor)}, ${b(t.price_range_min_minor)}, ${b(t.price_range_max_minor)}, ${b(t.pilot_price_minor)},
+      ${b(t.minimum_commitment_minor)}, ${t.billing_cadence}, ${t.payment_terms_days}, ${t.planned_items_count}, ${t.planned_start_on}::date,
       ${t.planned_end_on}::date, ${t.agreement_target_bps}, ${t.review_depth_bps}, ${sql.json(t.acceptance_criteria as never)}, ${t.auto_accept_days},
       ${sql.json(t.delivery_schedule as never)}, ${t.security_tier}, ${t.content_retention_days}, ${t.breach_notice_hours}, ${t.practitioner_notice_days},
-      ${t.monitoring_policy}, ${t.has_protected_assignments}, ${t.lab_ending_notice_days}, ${t.wind_down_billing}, ${t.wind_down_estimate_minor},
+      ${t.monitoring_policy}, ${t.has_protected_assignments}, ${t.lab_ending_notice_days}, ${t.wind_down_billing}, ${b(t.wind_down_estimate_minor)},
       ${v.windDownEstimateAsOf}, ${t.pay_share_disclosure}, ${t.pay_share_bps}, ${t.pay_share_band_min_bps}, ${t.pay_share_band_max_bps},
       ${t.rework_at_our_cost}, ${t.required_lab_signatures})
     returning id`;
@@ -184,14 +184,14 @@ export async function updateSowDraft(tx: DbTransaction, versionId: string, expec
   const sql = sqlOf(tx);
   const rows = await sql`
     update labs.sow_versions set body = ${sql.json(body as never)}, currency = ${t.currency}, price_model = ${t.price_model}, unit_prices = ${sql.json(t.unit_prices as never)},
-      price_total_minor = ${t.price_total_minor}, price_range_min_minor = ${t.price_range_min_minor}, price_range_max_minor = ${t.price_range_max_minor},
-      pilot_price_minor = ${t.pilot_price_minor}, minimum_commitment_minor = ${t.minimum_commitment_minor}, billing_cadence = ${t.billing_cadence},
+      price_total_minor = ${b(t.price_total_minor)}, price_range_min_minor = ${b(t.price_range_min_minor)}, price_range_max_minor = ${b(t.price_range_max_minor)},
+      pilot_price_minor = ${b(t.pilot_price_minor)}, minimum_commitment_minor = ${b(t.minimum_commitment_minor)}, billing_cadence = ${t.billing_cadence},
       payment_terms_days = ${t.payment_terms_days}, planned_items_count = ${t.planned_items_count}, planned_start_on = ${t.planned_start_on}::date,
       planned_end_on = ${t.planned_end_on}::date, agreement_target_bps = ${t.agreement_target_bps}, review_depth_bps = ${t.review_depth_bps},
       acceptance_criteria = ${sql.json(t.acceptance_criteria as never)}, auto_accept_days = ${t.auto_accept_days}, delivery_schedule = ${sql.json(t.delivery_schedule as never)},
       security_tier = ${t.security_tier}, content_retention_days = ${t.content_retention_days}, breach_notice_hours = ${t.breach_notice_hours},
       practitioner_notice_days = ${t.practitioner_notice_days}, monitoring_policy = ${t.monitoring_policy}, has_protected_assignments = ${t.has_protected_assignments},
-      lab_ending_notice_days = ${t.lab_ending_notice_days}, wind_down_billing = ${t.wind_down_billing}, wind_down_estimate_minor = ${t.wind_down_estimate_minor},
+      lab_ending_notice_days = ${t.lab_ending_notice_days}, wind_down_billing = ${t.wind_down_billing}, wind_down_estimate_minor = ${b(t.wind_down_estimate_minor)},
       wind_down_estimate_as_of = ${windDownEstimateAsOf}, pay_share_disclosure = ${t.pay_share_disclosure}, pay_share_bps = ${t.pay_share_bps},
       pay_share_band_min_bps = ${t.pay_share_band_min_bps}, pay_share_band_max_bps = ${t.pay_share_band_max_bps}, rework_at_our_cost = ${t.rework_at_our_cost},
       required_lab_signatures = ${t.required_lab_signatures}

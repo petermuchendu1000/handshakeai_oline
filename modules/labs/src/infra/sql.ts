@@ -62,3 +62,8 @@ export function bigStr(v: bigint | number | string | null | undefined): string |
   const b = big(v);
   return b === null ? null : b.toString();
 }
+
+/** A bigint as a SQL parameter (decimal text; Postgres casts it to the column type). */
+export function b(v: bigint | null | undefined): string | null {
+  return v === null || v === undefined ? null : v.toString();
+}

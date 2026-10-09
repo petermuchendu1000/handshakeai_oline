@@ -1,7 +1,7 @@
 /** SQL for engagements, listings, notices and acknowledgements (13 §2.2, §3.13–§3.15). The terms lock is the trigger's. */
 import type { DbTransaction, Instant } from '@pantheons/kernel';
 import type { EngagementStatus, NoticeType } from '../domain/enums';
-import { iso, isoReq, sqlOf } from './sql';
+import { b, iso, isoReq, sqlOf } from './sql';
 
 export interface EngagementRow {
   readonly id: string;
@@ -117,7 +117,7 @@ export async function insertEngagement(tx: DbTransaction, e: EngagementWrite): P
       monitoring_policy, proctoring_scope, sector_label, client_name_shown, eligible_country_codes, work_authorisation_required, visa_sponsorship_offered,
       places_count, closes_on, is_protected, protected_categories, protected_premium_bps, predecessor_engagement_id, pays_less_than_predecessor, wind_down_billing)
     values (${e.labOrgId}, ${e.projectId}, ${e.title}, ${e.summary}, ${e.briefTypeCodes as string[]}::text[], ${sql.json(e.requirements as never)}, ${e.standardId},
-      ${e.workflowId}, ${e.rateCardId}, ${e.rateMethodVersionId}, ${e.rateMinor}, ${e.rateUnit}, ${e.currency}, ${e.hoursPerWeekMin}, ${e.hoursPerWeekMax},
+      ${e.workflowId}, ${e.rateCardId}, ${e.rateMethodVersionId}, ${b(e.rateMinor)}, ${e.rateUnit}, ${e.currency}, ${e.hoursPerWeekMin}, ${e.hoursPerWeekMax},
       ${e.expectedLengthDays}, ${e.expectedStartOn}::date, ${e.expectedEndOn}::date, ${e.timeZone}, ${e.noticeDays}, ${e.monitoringPolicy}, ${e.proctoringScope},
       ${e.sectorLabel}, ${e.clientNameShown}, ${e.eligibleCountryCodes as string[]}::char(2)[], ${e.workAuthorisationRequired}, ${e.visaSponsorshipOffered},
       ${e.placesCount}, ${e.closesOn}::date, ${e.isProtected}, ${e.protectedCategories as string[]}::text[], ${e.protectedPremiumBps}, ${e.predecessorEngagementId},
@@ -132,7 +132,7 @@ export async function updateEngagementDraft(tx: DbTransaction, id: string, lockV
   const rows = await sql<{ lock_version: number }[]>`
     update labs.engagements set title = ${e.title}, summary = ${e.summary}, brief_type_codes = ${e.briefTypeCodes as string[]}::text[],
       requirements = ${sql.json(e.requirements as never)}, standard_id = ${e.standardId}, workflow_id = ${e.workflowId}, rate_card_id = ${e.rateCardId},
-      rate_method_version_id = ${e.rateMethodVersionId}, rate_minor = ${e.rateMinor}, rate_unit = ${e.rateUnit}, currency = ${e.currency},
+      rate_method_version_id = ${e.rateMethodVersionId}, rate_minor = ${b(e.rateMinor)}, rate_unit = ${e.rateUnit}, currency = ${e.currency},
       hours_per_week_min = ${e.hoursPerWeekMin}, hours_per_week_max = ${e.hoursPerWeekMax}, expected_length_days = ${e.expectedLengthDays},
       expected_start_on = ${e.expectedStartOn}::date, expected_end_on = ${e.expectedEndOn}::date, time_zone = ${e.timeZone}, notice_days = ${e.noticeDays},
       monitoring_policy = ${e.monitoringPolicy}, proctoring_scope = ${e.proctoringScope}, sector_label = ${e.sectorLabel}, client_name_shown = ${e.clientNameShown},
@@ -167,8 +167,8 @@ export async function discardEngagement(tx: DbTransaction, id: string): Promise<
 }
 
 export async function raiseRate(tx: DbTransaction, id: string, fromRate: bigint, toRate: bigint): Promise<boolean> {
-  const rows = await sqlOf(tx)`update labs.engagements set rate_minor = ${toRate}, lock_version = lock_version + 1
-                                where id = ${id} and rate_minor = ${fromRate} and status in ('open','closed') returning id`;
+  const rows = await sqlOf(tx)`update labs.engagements set rate_minor = ${b(toRate)}, lock_version = lock_version + 1
+                                where id = ${id} and rate_minor = ${b(fromRate)} and status in ('open','closed') returning id`;
   return rows.length === 1;
 }
 
@@ -390,7 +390,7 @@ export async function insertNotice(
       requires_acknowledgement, standard_release_id, previous_rate_minor, new_rate_minor, previous_end_on, new_end_on, author_role_label, decision_record_id,
       recipient_count, issued_by)
     values (${n.labOrgId}, ${n.engagementId}, ${n.noticeType}, ${n.title}, ${n.whatChanges}, ${n.why}, ${sql.json(n.options as never)}, ${n.effectiveAt},
-      ${n.noticeGivenDays}, ${n.requiresAcknowledgement}, ${n.standardReleaseId}, ${n.previousRateMinor}, ${n.newRateMinor}, ${n.previousEndOn}::date,
+      ${n.noticeGivenDays}, ${n.requiresAcknowledgement}, ${n.standardReleaseId}, ${b(n.previousRateMinor)}, ${b(n.newRateMinor)}, ${n.previousEndOn}::date,
       ${n.newEndOn}::date, ${n.authorRoleLabel}, ${n.decisionRecordId}, ${n.recipientCount}, ${n.issuedBy})
     returning id`;
   return (rows[0] as { id: string }).id;
