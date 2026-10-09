@@ -75,7 +75,7 @@ export const OpsCaseOpened = defineEvent({
     case_id: f.entityId,
     case_type: z.unknown(),
     origin: z.unknown(),
-    lab_org_id: f.entityId,
+    lab_org_id: f.entityId.nullable().optional(),
   }).passthrough(),
   payloadSpecified: true,
   auditOnly: true,
@@ -260,7 +260,7 @@ export const OpsProtectedSteppedAway = defineEvent({
   orderingKey: 'practitioner_id',
   payload: z.object({
     practitioner_id: f.entityId,
-    source_page_id: f.entityId,
+    source_page_id: z.string().regex(/^[MEWLAS]-[0-9]{2,3}$/),
   }).passthrough(),
   payloadSpecified: true,
   auditOnly: false,

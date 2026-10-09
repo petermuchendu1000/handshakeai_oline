@@ -22,6 +22,9 @@ export function fieldExpression(field: PayloadField): string {
     base = `z.enum([${field.enumValues.map((v) => `'${v}'`).join(', ')}])`;
   } else if (/^provider_.*_id$/.test(n) && n !== 'provider_account_id') {
     base = 'f.externalId';
+  } else if (/(^|_)page_id$/.test(n)) {
+    // A blueprint page ID (`E-56`, `W-08`), not an entity ID (00 §6).
+    base = 'z.string().regex(/^[MEWLAS]-[0-9]{2,3}$/)';
   } else if (/_ids$/.test(n)) {
     base = 'f.entityIds';
   } else if (/_id$/.test(n)) {

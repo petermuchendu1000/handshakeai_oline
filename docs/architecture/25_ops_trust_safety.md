@@ -1987,7 +1987,7 @@ All events are `pii: pseudonymous` with IDs only; `subject_practitioner_id` set 
 |---|---|---|---|---|
 | `ops.signal.recorded` | 1 | Signal created | signal_id, signal_type, severity, source_kind, rule_key, rule_version, `origin?` (`35` R-162) | 24 (`LinkEscalationResult` when `origin` is a ticket), 22 (`staff.critical_signal` for `critical`, v1), analytics |
 | `ops.signal.dismissed` † | 1 | Signal dismissed | signal_id, reason_code, decision_record_id | Audit/analytics only (rule precision) |
-| `ops.case.opened` | 1 | Case opened | case_id, case_type, origin, lab_org_id | analytics (16 struck, `35` R-032: 16 closes investigations on `.restriction_approved` and `.closed`, R-062) |
+| `ops.case.opened` | 1 | Case opened | case_id, case_type, origin, lab_org_id (null when the case concerns no one tenant) | analytics (16 struck, `35` R-032: 16 closes investigations on `.restriction_approved` and `.closed`, R-062) |
 | `ops.case.restriction_proposed` | 1 | Proposal submitted | case_id, proposal_id, scope, pay_effect | 22 (`staff.restriction_approval_needed`, v1; the approver queue item is on A-01/A-22), analytics |
 | `ops.case.restriction_approved` | 1 | Approval committed | case_id, proposal_id, account_review_id, restriction_id, decision_record_id | 16 (close linked investigation, `35` R-062), (20) reporting view (removals funnel) |
 | `ops.case.fraud_finding_recorded` | 1 | Fraud finding approved | case_id, fraud_finding_id, pay_line_ids, amount, decision_record_id | 17 (forfeit permitted after the appeal decision), 18 (Standing history), (20) reporting view |
