@@ -212,3 +212,28 @@ export function scheduleNotifications<T extends { confirmedAt: string }>(subs: r
   }
   return out;
 }
+
+/** ISO 8601 week label `YYYY-Www` of a civil date (15's `GetWeeklyHoursByField` rows). */
+export function isoWeekOf(isoDate: string): string {
+  const d = new Date(`${isoDate.slice(0, 10)}T00:00:00Z`);
+  const day = (d.getUTCDay() + 6) % 7;
+  d.setUTCDate(d.getUTCDate() - day + 3);
+  const firstThursday = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
+  const week = 1 + Math.round(((d.getTime() - firstThursday.getTime()) / 86_400_000 - 3 + ((firstThursday.getUTCDay() + 6) % 7)) / 7);
+  return `${d.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
+}
+
+/** Field-level hours from 15's per-engagement rows (engagements mapped to the field through staffing's placements). */
+export function fieldHours(rows: readonly { engagementId: string; isoWeek: string; workedSeconds: number; practitioners: number }[], engagementIds: ReadonlySet<string>): { byWeek: Map<string, number>; medianPerActive: number | null } {
+  const byWeek = new Map<string, number>();
+  const perActive: number[] = [];
+  for (const r of rows) {
+    if (!engagementIds.has(r.engagementId)) continue;
+    byWeek.set(r.isoWeek, (byWeek.get(r.isoWeek) ?? 0) + r.workedSeconds);
+    if (r.practitioners > 0) perActive.push(Math.floor(r.workedSeconds / r.practitioners));
+  }
+  perActive.sort((a, b) => a - b);
+  const mid = Math.floor(perActive.length / 2);
+  const medianPerActive = perActive.length === 0 ? null : perActive.length % 2 ? (perActive[mid] as number) : Math.floor(((perActive[mid - 1] as number) + (perActive[mid] as number)) / 2);
+  return { byWeek, medianPerActive };
+}

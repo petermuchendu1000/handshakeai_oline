@@ -140,3 +140,9 @@ export async function practitionersToRebuild(tx: DbTransaction): Promise<string[
     union select practitioner_id from staffing.candidate_features order by 1`;
   return rows.map((r) => r.practitioner_id);
 }
+
+/** The caller's own row through the definer helper (practitioners have no table policy, 14 §6.2). */
+export async function ownFeatures(tx: DbTransaction): Promise<FeaturesRow | null> {
+  const rows = await sql(tx).unsafe<Raw[]>(`select ${COLS} from staffing.own_candidate_features()`);
+  return rows[0] ? toRow(rows[0]) : null;
+}

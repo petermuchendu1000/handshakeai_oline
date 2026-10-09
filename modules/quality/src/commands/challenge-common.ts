@@ -14,7 +14,7 @@ import { adjudicationsOf } from '../infra/gold';
 import { activeQualificationsInFields } from '../infra/referees';
 import { decisiveStartedSince, reviewById } from '../infra/reviews';
 import type { Sql } from '../infra/sql';
-import { callUpstream, StaffingListReferralLinks, StandingGetConflictExclusions } from '../infra/upstream';
+import { referralPartners } from '../infra/upstream';
 import { qualityPorts } from '../runtime';
 import { param, qfail, tid } from './common';
 
@@ -32,17 +32,17 @@ export async function exclusionsFor(ctx: CommandContext, w: DbTransaction, c: Ch
     chain = await chainRefereeIds(w, review.assessmentId);
   }
   const adjudicators = c.goldItemId ? (await adjudicationsOf(w, [c.goldItemId])).map((a) => a.adjudicatorPractitionerId).filter((x): x is string => x !== null) : [];
-  const declared = await callUpstream(ctx.query, ctx.tx, StandingGetConflictExclusions, { caseType: 'challenge', caseId: c.id, subjectPractitionerId: authorId });
-  if (!declared.ok) return declared;
-  const referrals = await callUpstream(ctx.query, ctx.tx, StaffingListReferralLinks, { practitionerId: authorId });
+  // 18's `GetConflictExclusions` covers its own case types only (no `challenge`); declared conflicts reach a
+  // challenge once 18 adds the type (reported). Referral links are required: missing → fail closed.
+  const referrals = await referralPartners(ctx, authorId);
   if (!referrals.ok) return referrals;
   return ok(conflictExclusions({
     authorPractitionerId: authorId,
     originalRefereeId,
     chainRefereeIds: chain,
     coAuthorIds: [],
-    declaredConflictIds: declared.value.map((d) => d.practitionerId),
-    referralPartnerIds: referrals.value.map((r) => r.practitionerId),
+    declaredConflictIds: [],
+    referralPartnerIds: referrals.value,
     resultDeciderIds: [],
     adjudicatorIds: adjudicators,
   }));

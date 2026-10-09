@@ -8,7 +8,10 @@ import { sqlOf } from '@pantheons/db';
 import { z } from 'zod';
 import { lintTemplate, LINT_RULE_VERSION } from '../domain/lint';
 import { KNOWN_ROUTES } from '../domain/routes';
-import { catalogueGaps, typeById, upsertCatalogue } from '../infra/catalogue-repo';
+import { STATIC_SUPPORT_ADDRESS } from '../domain/inbound';
+import { releaseTemplatesFor } from '../domain/release-templates';
+import { catalogueGaps, typeById, typeByKey, upsertCatalogue } from '../infra/catalogue-repo';
+import { ensureStaticSupportRoute, installReleaseTemplate } from '../infra/templates-repo';
 import { expireReplyRoutes } from '../infra/inbound-repo';
 import { undeliveredRightsEmails } from '../infra/messages-repo';
 import { readNumber } from '../infra/parameters';
@@ -96,11 +99,30 @@ export const SYNC_CATALOGUE_JOB = 'comms.sync_catalogue';
 export const SyncCatalogue = defineCommand({
   name: 'comms.SyncCatalogue',
   input: z.object({ apply: z.boolean().default(true) }),
-  output: z.object({ upserted: z.number().int(), retired: z.number().int(), gaps: z.array(z.object({ typeKey: z.string(), channel: z.string(), gap: z.string() })) }),
+  output: z.object({ upserted: z.number().int(), retired: z.number().int(), templatesInstalled: z.number().int(), templatesSubmitted: z.number().int(), gaps: z.array(z.object({ typeKey: z.string(), channel: z.string(), gap: z.string() })) }),
   consequential: false,
   authorize: (actor) => isCommsSystem(actor, SYNC_CATALOGUE_JOB),
   handler: async (ctx, input) => {
-    const applied = input.apply ? await ctx.asWriter('comms', (w) => upsertCatalogue(w, CATALOGUE_ROWS, CATALOGUE_VERSION)) : { upserted: 0, retired: 0 };
+    if (!input.apply) return ok({ upserted: 0, retired: 0, templatesInstalled: 0, templatesSubmitted: 0, gaps: await catalogueGaps(ctx.tx) });
+    const applied = await ctx.asWriter('comms', async (w) => {
+      const r = await upsertCatalogue(w, CATALOGUE_ROWS, CATALOGUE_VERSION);
+      let installed = 0;
+      let submitted = 0;
+      // Release-authored first versions (22 §2.2): templates live in code like the catalogue and are mirrored here.
+      for (const t of CATALOGUE_ROWS) {
+        const row = await typeByKey(w, t.key);
+        if (row === null) continue;
+        for (const rt of await releaseTemplatesFor(t)) {
+          const outcome = await installReleaseTemplate(w, row.id, rt);
+          if (outcome !== 'exists') installed += 1;
+          if (outcome === 'submitted') submitted += 1;
+        }
+      }
+      // Spam score is 2 for a DMARC fail plus 1 each for SPF and DKIM; threshold 1 rejects DMARC failures and double
+      // fails [decided in build: Resend's Receiving API reports authentication results, not a spam score].
+      await ensureStaticSupportRoute(w, STATIC_SUPPORT_ADDRESS, 1);
+      return { ...r, templatesInstalled: installed, templatesSubmitted: submitted };
+    });
     return ok({ ...applied, gaps: await catalogueGaps(ctx.tx) });
   },
 });

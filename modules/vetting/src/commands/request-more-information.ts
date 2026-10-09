@@ -59,7 +59,7 @@ export const RequestMoreInformation = defineCommand({
     if (!dr.ok) return dr;
     let pauseDr: string | null = null;
     if (app.slaClockId !== null && !app.isOverdue && (await applicationClock(ctx.tx, app)).state === 'running') {
-      const pause = await ctx.recordDecision({ action: 'CLOCK/pause', reasonCode: 'CLOCK/waiting_for_applicant', reasoning: `Waiting for the applicant to provide: ${input.requestedItem.label}.`, subject: { type: 'application', id: app.id }, subjectPractitionerId: app.practitionerId, commitments: ['C8'] });
+      const pause = await ctx.recordDecision({ action: 'CLOCK/application_pause', reasonCode: 'CLOCK/waiting_for_applicant', reasoning: `Waiting for the applicant to provide: ${input.requestedItem.label}.`, subject: { type: 'application', id: app.id }, subjectPractitionerId: app.practitionerId, commitments: ['C8'] });
       if (!pause.ok) return pause;
       pauseDr = pause.value.decisionRecordId;
     }

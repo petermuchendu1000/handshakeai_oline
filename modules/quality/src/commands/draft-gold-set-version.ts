@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { isPractitioner, isQaLead } from '../infra/access';
 import { goldSetById, insertVersion, versionsOf } from '../infra/gold';
 import { guarded } from '../infra/sql';
-import { callUpstream, LabsGetStandardVersion } from '../infra/upstream';
+import { standardClauses } from '../infra/upstream';
 import { qfail } from './common';
 import { canAuthorGold } from './gold-common';
 
@@ -15,7 +15,7 @@ export const DraftGoldSetVersion = defineCommand({
   consequential: false,
   authorize: (a) => isQaLead(a) || isPractitioner(a),
   handler: async (ctx, input) => {
-    const sv = await callUpstream(ctx.query, ctx.tx, LabsGetStandardVersion, { standardVersionId: input.standardVersionId });
+    const sv = await standardClauses(ctx, input.standardVersionId);
     if (!sv.ok) return sv;
     return ctx.asWriter('quality', async (w) => {
       const set = await goldSetById(w, input.goldSetId);

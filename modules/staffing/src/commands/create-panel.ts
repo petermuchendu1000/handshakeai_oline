@@ -3,7 +3,7 @@ import { defineCommand, fail, ok } from '@pantheons/kernel';
 import { z } from 'zod';
 import { staff } from '../domain/authz';
 import { STAFFING_ERRORS } from '../domain/errors';
-import { callExternal, ProfileGetTaxonomyField } from '../infra/external';
+import { callExternal, ProfileGetTaxonomy } from '../infra/external';
 import { findPanelByField, insertPanel } from '../infra/panels-repo';
 import { staffCan } from '../infra/scope';
 
@@ -22,9 +22,10 @@ export const CreatePanel = defineCommand({
   authorize: staff('supply_ops'),
   handler: async (ctx, input) => {
     if (!(await staffCan(ctx.tx, 'panels:configure'))) return fail(STAFFING_ERRORS.forbidden);
-    const field = await callExternal(ctx, ProfileGetTaxonomyField, { fieldId: input.fieldId });
-    if (!field.ok) return field;
-    if (!field.value.published) return fail({ ...STAFFING_ERRORS.validation, details: { field: 'fieldId', reason: 'not_published' } });
+    const taxonomy = await callExternal(ctx, ProfileGetTaxonomy, {});
+    if (!taxonomy.ok) return taxonomy;
+    const field = taxonomy.value.fields.find((f) => f.id === input.fieldId);
+    if (!field || field.status !== 'active' || taxonomy.value.publishedAt === null) return fail({ ...STAFFING_ERRORS.validation, details: { field: 'fieldId', reason: 'not_published' } });
     if (await findPanelByField(ctx.tx, input.fieldId)) return fail(STAFFING_ERRORS.panelExists);
     return ctx.asWriter('staffing', async (w) => {
       const panelId = await insertPanel(w, input);

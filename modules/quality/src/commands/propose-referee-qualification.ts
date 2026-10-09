@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { isQaLead, staffCan } from '../infra/access';
 import { insertQualification, liveQualification } from '../infra/referees';
 import { guarded, q } from '../infra/sql';
-import { callUpstream, RecordGetLevel } from '../infra/upstream';
+import { fieldLevel } from '../infra/upstream';
 import { qfail } from './common';
 
 export const REFEREE_LEVELS = ['referee', 'standards_author', 'panel_lead'] as const;
@@ -23,7 +23,7 @@ export const ProposeRefereeQualification = defineCommand({
   authorize: (actor) => isSystem(actor) || isQaLead(actor),
   handler: async (ctx, input) => {
     if (!isSystem(ctx.actor) && !(await staffCan(ctx.tx, 'quality:decide', null, input.fieldId))) return qfail('notFound');
-    const level = await callUpstream(ctx.query, ctx.tx, RecordGetLevel, { practitionerId: input.practitionerId, fieldId: input.fieldId });
+    const level = await fieldLevel(ctx, input.practitionerId, input.fieldId);
     if (!level.ok) return level;
     if (!level.value.level || !(REFEREE_LEVELS as readonly string[]).includes(level.value.level)) return qfail('levelTooLow');
     return ctx.asWriter('quality', async (w) => {

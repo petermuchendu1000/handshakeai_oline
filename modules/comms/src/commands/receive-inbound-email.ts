@@ -76,16 +76,16 @@ export const ReceiveInboundEmail = defineCommand({
         if (!e.ok) return e;
       }
       let sendAutoReply = reject !== null && reject !== 'spam' && stored.created && previousRejections === 0;
-      if (sendAutoReply) {
-        // The automatic reply spends the same Resend budget as any transactional email (22 §4.3).
-        const p = await readNumbers(ctx, ['comms.resend_daily_limit', 'comms.resend_monthly_limit', 'comms.resend_daily_reserve', 'comms.resend_nudge_headroom', 'comms.budget_alert_bps', 'comms.upgrade_day_sends', 'comms.upgrade_month_sends']);
-        if (!p.ok) sendAutoReply = false;
-        else {
-          const v = p.value;
-          await ensureBudgetRows(w, ctx.now, v['comms.resend_daily_limit'], v['comms.resend_monthly_limit'], v['comms.resend_daily_reserve']);
-          const b = await reserveBudget(w, { priorityClass: 'p2_transactional', count: 1, nudgeHeadroom: v['comms.resend_nudge_headroom'], atIso: ctx.now, alertBps: v['comms.budget_alert_bps'], upgradeDaySends: v['comms.upgrade_day_sends'], upgradeMonthSends: v['comms.upgrade_month_sends'] });
-          sendAutoReply = b.allowed;
-        }
+      // Inbound mail counts against the Resend quota like our sends (22 §4.3, 35 R-150): it is counted in the p0 class,
+      // which is admitted up to the full limit; the automatic reply needs a transactional slot of its own.
+      const p = await readNumbers(ctx, ['comms.resend_daily_limit', 'comms.resend_monthly_limit', 'comms.resend_daily_reserve', 'comms.resend_nudge_headroom', 'comms.budget_alert_bps', 'comms.upgrade_day_sends', 'comms.upgrade_month_sends']);
+      if (!p.ok) sendAutoReply = false;
+      else if (stored.created) {
+        const v = p.value;
+        const common = { nudgeHeadroom: v['comms.resend_nudge_headroom'], atIso: ctx.now, alertBps: v['comms.budget_alert_bps'], upgradeDaySends: v['comms.upgrade_day_sends'], upgradeMonthSends: v['comms.upgrade_month_sends'] };
+        await ensureBudgetRows(w, ctx.now, v['comms.resend_daily_limit'], v['comms.resend_monthly_limit'], v['comms.resend_daily_reserve']);
+        await reserveBudget(w, { priorityClass: 'p0_auth_security', count: 1, ...common });
+        if (sendAutoReply) sendAutoReply = (await reserveBudget(w, { priorityClass: 'p2_transactional', count: 1, ...common })).allowed;
       }
       return ok({ inboundMessageId: stored.id, status: reject === null ? ('routed' as const) : ('rejected' as const), rejectReason: reject, sendAutoReply });
     });

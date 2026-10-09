@@ -294,3 +294,8 @@ export async function weeklyDepartureRateBps(tx: DbTransaction, panelId: string,
   if (!r) return 0;
   return Math.floor((r.left_n * 10_000) / (r.admitted_n * 12));
 }
+
+export async function engagementsOfField(tx: DbTransaction, fieldId: string): Promise<Set<string>> {
+  const rows = await sql(tx)<{ engagement_id: string }[]>`select distinct engagement_id from staffing.placements where field_id = ${fieldId}`;
+  return new Set(rows.map((r) => r.engagement_id));
+}

@@ -5,7 +5,8 @@
 import { defineCommand, fail, ok } from '@pantheons/kernel';
 import { z } from 'zod';
 import { COMMS_ERRORS } from '../domain/errors';
-import { canonicalJson, sha256Hex } from '../domain/render';
+import { versionContentJson } from '../domain/release-templates';
+import { sha256Hex } from '../domain/render';
 import { submitVersion, versionById } from '../infra/templates-repo';
 import { hasAnyStaffRole, TEMPLATE_AUTHORS } from './authorize';
 import { lintFor } from './template-lint';
@@ -23,7 +24,7 @@ export const SubmitTemplateVersion = defineCommand({
     if (v.status !== 'draft') return fail(COMMS_ERRORS.notDraft);
     const lint = await lintFor(ctx.tx, v.typeId, v.channel, v);
     if (lint.result.status === 'errors') return fail({ ...COMMS_ERRORS.lintErrors, details: { rules: [...new Set(lint.result.findings.filter((f) => f.severity === 'error').map((f) => f.rule))] } });
-    const sha = await sha256Hex(canonicalJson({ subject: v.subject, preheader: v.preheader, headline: v.headline, body: v.bodySource, facts: v.factsSpec, facts_query: v.factsQuery, cta_label: v.ctaLabel, cta_route: v.ctaRoute, declared: v.declaredVariables, gates: v.copyGateKeys, locale: v.locale }));
+    const sha = await sha256Hex(versionContentJson(v));
     return ctx.asWriter('comms', async (w) => {
       if (!(await submitVersion(w, v.id, sha))) return fail(COMMS_ERRORS.notDraft);
       await ctx.recordAudit({ action: 'edit', objectType: 'template_version', objectId: v.id, details: { submitted: true, content_sha256: sha } });

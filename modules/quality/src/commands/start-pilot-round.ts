@@ -8,7 +8,7 @@ import { isDeliveryLead, staffCan } from '../infra/access';
 import { activePolicy } from '../infra/assessments';
 import { insertPilot, upsertCriterion } from '../infra/pilots';
 import { guarded } from '../infra/sql';
-import { callUpstream, LabsGetProject, LabsGetSow } from '../infra/upstream';
+import { projectFacts, sowQualityTerms } from '../infra/upstream';
 import { qfail } from './common';
 
 const METRICS = ['agreement', 'ceiling_fraction', 'gold_accuracy', 'referee_reversal_rate', 'minutes_per_item', 'realism_share', 'manual'] as const;
@@ -22,10 +22,10 @@ export const StartPilotRound = defineCommand({
   authorize: isDeliveryLead,
   handler: async (ctx, input) => {
     if (!(await staffCan(ctx.tx, 'quality:read', input.labOrgId))) return qfail('notFound');
-    const project = await callUpstream(ctx.query, ctx.tx, LabsGetProject, { projectId: input.projectId });
+    const project = await projectFacts(ctx, input.projectId);
     if (!project.ok) return project;
     if (project.value.phase !== 'pilot') return qfail('phaseNotPilot', { phase: project.value.phase });
-    const sow = await callUpstream(ctx.query, ctx.tx, LabsGetSow, { projectId: input.projectId });
+    const sow = await sowQualityTerms(ctx, input.projectId);
     if (!sow.ok) return sow;
     return ctx.asWriter('quality', async (w) => {
       const policy = await activePolicy(w, input.engagementId);

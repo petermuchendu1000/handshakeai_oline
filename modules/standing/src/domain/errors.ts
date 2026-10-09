@@ -102,12 +102,17 @@ export function standingErrorSpec(code: string): Spec | null {
 }
 
 /**
- * Parses a kernel SQL failure (`standing.fail` raises `STANDING.<REASON>[: detail]` with SQLSTATE P0001) into a
- * documented error. Returns null for anything else (a bug: the caller rethrows).
+ * Parses a kernel SQL failure into a documented error: `standing.fail` raises `STANDING.<REASON>[: detail]`; the
+ * platform kernel raises `PLATFORM.<REASON>: …` (clocks, files) or bare `NOT_FOUND:` / `CONFLICT:`. Returns null for
+ * anything else (a bug: the caller rethrows).
  */
 export function parseKernelFailure(message: string): { spec: Spec; detail: string | null } | null {
-  const m = /^(STANDING\.[A-Z][A-Z0-9_]*)(?::\s?(.*))?$/s.exec(message);
-  if (!m?.[1]) return null;
-  const spec = standingErrorSpec(m[1]) ?? { code: m[1] as ErrorCode, category: 'precondition' as const };
-  return { spec, detail: m[2] ?? null };
+  const m = /^([A-Z]+\.[A-Z][A-Z0-9_]*)(?::\s?(.*))?$/s.exec(message);
+  if (m?.[1] && /^(STANDING|PLATFORM|OPS|PAY|IAM)\./.test(m[1])) {
+    const spec = standingErrorSpec(m[1]) ?? { code: m[1] as ErrorCode, category: m[1].endsWith('FORBIDDEN') ? ('forbidden' as const) : ('precondition' as const) };
+    return { spec, detail: m[2] ?? null };
+  }
+  const bare = /^(NOT_FOUND|CONFLICT):\s?(.*)$/s.exec(message);
+  if (bare) return { spec: bare[1] === 'NOT_FOUND' ? STANDING_ERRORS.notFound : STANDING_ERRORS.conflict, detail: bare[2] ?? null };
+  return null;
 }

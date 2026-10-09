@@ -40,7 +40,10 @@ export const REASON_CODE_PATTERN = /^APP\/[a-z0-9_]+$/;
  * waitlists and never declines (C7). Codes for `admit` and `request_info` are not seeded yet: the form accepts any
  * `APP/<code>` for them and 18's `RecordDecision` validates it against the published taxonomy (reported).
  */
-export const KNOWN_REASON_CODES: Readonly<Record<string, readonly IssuableOutcome[]>> = {
+export const KNOWN_REASON_CODES: Readonly<Record<string, readonly Outcome[]>> = {
+  // Seeded by 12's own reference migration (20261009120100), [decided in build] names.
+  'APP/meets_panel_requirements': ['admit'],
+  'APP/information_needed': ['need_info'],
   'APP/credential_not_verifiable': ['decline'],
   'APP/field_mismatch': ['decline'],
   'APP/score_band_below_threshold': ['decline', 'waitlist'],
@@ -52,12 +55,12 @@ export function reasonCodeAllowed(outcome: Outcome, reasonCode: string): boolean
   if (!REASON_CODE_PATTERN.test(reasonCode)) return false;
   const known = KNOWN_REASON_CODES[reasonCode];
   if (known === undefined) return outcome === 'admit' || outcome === 'need_info';
-  return outcome !== 'need_info' && known.includes(outcome);
+  return known.includes(outcome);
 }
 
 export function reasonCodesFor(outcome: Outcome): string[] {
   return Object.entries(KNOWN_REASON_CODES)
-    .filter(([, outcomes]) => outcome !== 'need_info' && outcomes.includes(outcome))
+    .filter(([, outcomes]) => outcomes.includes(outcome))
     .map(([code]) => code);
 }
 

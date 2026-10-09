@@ -13,6 +13,10 @@
  */
 import { fail, ok, queryDescriptor, type AnyQueryDescriptor, type DbTransaction, type ErrorCode, type QueryCaller, type Result } from '@pantheons/kernel';
 import { z } from 'zod';
+export { CheckEligibility as VettingCheckEligibility } from '@pantheons/contracts/vetting';
+export { GetLevel as RecordGetLevel } from '@pantheons/contracts/record';
+export { GetWeeklyHoursByField as WorkGetWeeklyHoursByField, ListCompletedTraining as WorkListCompletedTraining } from '@pantheons/contracts/work';
+export { CountVerifiedPool as ProfileCountVerifiedPool, GetProfile as ProfileGetProfile, GetPseudonyms as ProfileGetPseudonyms, GetTaxonomy as ProfileGetTaxonomy } from '@pantheons/contracts/profile';
 
 const uuid = z.uuid();
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -159,51 +163,10 @@ export const matchingFactsSchema = z.object({
 });
 export type MatchingFacts = z.infer<typeof matchingFactsSchema>;
 export const ProfileGetMatchingFacts = queryDescriptor({ name: 'profile.GetMatchingFacts', input: z.object({ practitionerId: uuid }), output: matchingFactsSchema });
-export const ProfileCountVerifiedPool = queryDescriptor({
-  name: 'profile.CountVerifiedPool',
-  input: z.object({ fieldId: uuid, criteria: z.array(criterionSchema) }),
-  output: z.object({ count: z.number().int().min(0) }),
-});
-export const ProfileGetLegalName = queryDescriptor({ name: 'profile.GetLegalName', input: z.object({ practitionerId: uuid }), output: z.object({ legalName: z.string().min(1) }) });
-
-export const VettingCheckEligibility = queryDescriptor({
-  name: 'vetting.CheckEligibility',
-  input: z.object({ countryCode: z.string().regex(/^[A-Z]{2}$/) }),
-  output: z.object({ eligibility: z.string() }),
-});
-export const VettingGetQualificationResult = queryDescriptor({
-  name: 'vetting.GetQualificationResult',
-  input: z.object({ qualificationResultId: uuid }),
-  output: z.object({ practitionerId: uuid, qualificationId: uuid, fieldId: uuid.nullable(), panelId: uuid.nullable(), outcome: z.string(), bandCode: z.string().nullable() }),
-});
-export const VettingListQualificationResults = queryDescriptor({
-  name: 'vetting.ListQualificationResults',
-  input: z.object({ practitionerId: uuid }),
-  output: z.object({ items: z.array(z.object({ qualificationId: uuid, bandCode: z.string().nullable(), outcome: z.string(), issuedAt: z.string() })) }),
-});
-export const WorkGetWeeklyHoursByField = queryDescriptor({
-  name: 'work.GetWeeklyHoursByField',
-  input: z.object({ fieldId: uuid, weeks: z.number().int().min(1).max(26) }),
-  output: z.object({
-    medianWorkedWeeklySeconds: z.number().int().min(0).nullable(),
-    members: z.array(z.object({ practitionerId: uuid, actualOverDeclaredBps: z.number().int().min(0).nullable() })),
-    weeks: z.array(z.object({ weekOn: isoDate, workedSeconds: z.number().int().min(0) })),
-  }),
-});
 export const StandingGetOfferRestriction = queryDescriptor({
   name: 'standing.GetOfferRestriction',
   input: z.object({ practitionerId: uuid }),
   output: z.object({ offerRestricted: z.boolean(), accountReviewRef: z.string().nullable() }),
-});
-export const RecordGetLevel = queryDescriptor({
-  name: 'record.GetLevel',
-  input: z.object({ practitionerId: uuid }),
-  output: z.object({ level: z.enum(['practitioner', 'senior_practitioner', 'referee', 'standards_author', 'panel_lead']) }),
-});
-export const OpsGetProtectedSettings = queryDescriptor({
-  name: 'ops.GetProtectedSettings',
-  input: z.object({ practitionerId: uuid }),
-  output: z.object({ categories: z.array(z.string()), steppedAwayUntil: z.string().nullable() }),
 });
 
 /**
@@ -223,11 +186,6 @@ export async function callExternal<D extends AnyQueryDescriptor>(
   return ok(parsed.data as z.output<D['output']>);
 }
 
-export const ProfileGetTaxonomyField = queryDescriptor({
-  name: 'profile.GetTaxonomyField',
-  input: z.object({ fieldId: uuid }),
-  output: z.object({ fieldId: uuid, parentFieldId: uuid.nullable(), published: z.boolean() }),
-});
 
 export const IamListEligibleStaff = queryDescriptor({
   name: 'iam.ListEligibleStaff',
@@ -257,4 +215,23 @@ export const QualityCountAcceptedSubmissions = queryDescriptor({
   name: 'quality.CountAcceptedSubmissions',
   input: z.object({ practitionerId: uuid }),
   output: z.object({ count: z.number().int().min(0) }),
+});
+
+/** 25's GetProtectedSettings answers the signed-in practitioner only; matching needs another person's opt-in (requested). */
+export const OpsGetProtectedOptIn = queryDescriptor({
+  name: 'ops.GetProtectedOptIn',
+  input: z.object({ practitionerId: uuid }),
+  output: z.object({ categories: z.array(z.string()), steppedAwayUntil: z.string().nullable() }),
+});
+
+export const VettingListQualificationResults = queryDescriptor({
+  name: 'vetting.ListQualificationResults',
+  input: z.object({ practitionerId: uuid }),
+  output: z.object({ items: z.array(z.object({ qualificationId: uuid, bandCode: z.string().nullable(), outcome: z.string(), issuedAt: z.string() })) }),
+});
+
+export const ContentGetLegalDocumentText = queryDescriptor({
+  name: 'content.GetLegalDocumentText',
+  input: z.object({ versionRef: z.string(), summaryVersionRef: z.string().nullable() }),
+  output: z.object({ html: z.string(), sha256: z.string().regex(/^[0-9a-f]{64}$/), summaryHtml: z.string().nullable() }),
 });

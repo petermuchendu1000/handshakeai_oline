@@ -235,7 +235,7 @@ export async function applyChecklist(ctx: CommandContext, app: ApplicationRow, o
       // A requirement was added before the decision: back to in_progress, the clock paused with a DR (12 §3.1).
       let pauseDr: string | null = null;
       if (app.slaClockId !== null && clock.state === 'running' && !app.isOverdue) {
-        const dr = await ctx.recordDecision({ action: 'CLOCK/pause', reasonCode: 'CLOCK/requirements_changed', reasoning: `A required step (${merge.newRequiredStep}) was added to the application's target before a decision.`, subject: { type: 'application', id: app.id }, subjectPractitionerId: app.practitionerId, commitments: ['C8'] });
+        const dr = await ctx.recordDecision({ action: 'CLOCK/application_pause', reasonCode: 'CLOCK/requirements_changed', reasoning: `A required step (${merge.newRequiredStep}) was added to the application's target before a decision.`, subject: { type: 'application', id: app.id }, subjectPractitionerId: app.practitionerId, commitments: ['C8'] });
         if (!dr.ok) return dr;
         await pauseClock(w, app.slaClockId, 'requirements_changed', dr.value.decisionRecordId, ctx.actor);
         pauseDr = dr.value.decisionRecordId;

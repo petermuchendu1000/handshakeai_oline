@@ -2,6 +2,7 @@
 import { sqlOf } from '@pantheons/db';
 import type { DbTransaction } from '@pantheons/kernel';
 import type { Channel } from '../domain/catalogue';
+import { RELEASE_AUTHOR, type ReleaseTemplate } from '../domain/release-templates';
 import type { FactSpecRow } from '../domain/render';
 
 export interface VersionRow {
@@ -203,4 +204,33 @@ export async function queuedMessagesOfTemplate(tx: DbTransaction, templateId: st
     select count(*)::int as n from comms.messages m join comms.template_versions v on v.id = m.template_version_id
      where v.template_id = ${templateId} and m.status in ('queued','deferred')`;
   return rows[0]?.n ?? 0;
+}
+
+/**
+ * Release sync (22 §2.2): installs version 1 of a type's template for a channel when the type has none yet, and
+ * submits it when lint passes. Existing templates are never touched (content changes go through A-30).
+ */
+export async function installReleaseTemplate(w: DbTransaction, typeId: string, t: ReleaseTemplate): Promise<'installed' | 'submitted' | 'exists'> {
+  const sql = sqlOf(w);
+  const existing = await sql<{ id: string }[]>`select id from comms.templates where notification_type_id = ${typeId} and channel = ${t.channel}`;
+  if (existing.length > 0) return 'exists';
+  const tpl = await sql<{ id: string }[]>`
+    insert into comms.templates (notification_type_id, channel, shell_key, is_rights_template, owner_staff_id, created_by)
+    values (${typeId}, ${t.channel}, ${t.shellKey}, ${t.isRights}, ${RELEASE_AUTHOR}, ${RELEASE_AUTHOR}) returning id`;
+  const templateId = (tpl[0] as { id: string }).id;
+  const created = await insertDraft(w, templateId, RELEASE_AUTHOR, {
+    subject: t.subject, preheader: t.preheader, headline: t.headline, bodySource: t.bodySource, factsSpec: t.factsSpec, factsQuery: t.factsQuery,
+    ctaLabel: t.ctaLabel, ctaRoute: t.ctaRoute, declaredVariables: t.declaredVariables, copyGateKeys: [], lintResult: t.lintJson,
+    lintRuleVersion: t.lintRuleVersion, lintStatus: t.lint.status, isAiDrafted: false, changeNote: 'Release-authored first version (22 §2.2, S-24..S-30)',
+  });
+  if (t.contentSha256 === null) return 'installed';
+  return (await submitVersion(w, created.id, t.contentSha256)) ? 'submitted' : 'installed';
+}
+
+/** The static support address (22 §4.8, 35 R-149), ensured by the release sync. */
+export async function ensureStaticSupportRoute(w: DbTransaction, address: string, spamThreshold: number): Promise<void> {
+  await sqlOf(w)`
+    insert into comms.reply_routes (route_kind, static_address, target_module, target_type, spam_score_threshold)
+    select 'static_inbound', ${address}, 'support', 'support_inbox', ${spamThreshold}
+     where not exists (select 1 from comms.reply_routes where route_kind = 'static_inbound' and static_address = ${address})`;
 }

@@ -7,6 +7,9 @@
  */
 import { err, kernelError, queryDescriptor, type AnyQueryDescriptor, type DbTransaction, type QueryCaller, type Result } from '@pantheons/kernel';
 import { z } from 'zod';
+import { GetProject as LabsProjectDescriptor, GetSow as LabsSowDescriptor, GetStandardVersion as LabsStandardVersionDescriptor } from '@pantheons/contracts/labs';
+import { GetLevel as RecordLevelDescriptor } from '@pantheons/contracts/record';
+import { ListReferralLinks as StaffingReferralDescriptor } from '@pantheons/contracts/staffing';
 
 const uuid = z.uuid();
 const instant = z.iso.datetime({ offset: true });
@@ -39,70 +42,16 @@ export const WorkGetSubmissionFacts = queryDescriptor({
   }),
 });
 
-/** 13 `GetStandardVersion` [shape requested]: the clauses of a pinned version (C3 clause check). */
-export const LabsGetStandardVersion = queryDescriptor({
-  name: 'labs.GetStandardVersion',
-  input: z.object({ standardVersionId: uuid }),
-  output: z.object({
-    standardVersionId: uuid,
-    versionLabel: z.string(),
-    contentSha256: z.string(),
-    clauses: z.array(z.object({ clauseId: uuid, number: z.string(), title: z.string() })),
-  }),
-});
-
-/** 13 `GetProject` [shape requested]: phase, security tier and retention (16 §3.9, 21 §2.5). */
-export const LabsGetProject = queryDescriptor({
-  name: 'labs.GetProject',
-  input: z.object({ projectId: uuid }),
-  output: z.object({
-    projectId: uuid,
-    labOrgId: uuid,
-    name: z.string(),
-    phase: z.string(),
-    securityTier: z.enum(['standard', 'restricted']),
-    fieldId: uuid.nullable(),
-  }),
-});
-
-/** 13 `GetSow` [shape requested]: quality targets and exit criteria (16 §4.7, 21 §4.2). */
-export const LabsGetSow = queryDescriptor({
-  name: 'labs.GetSow',
-  input: z.object({ projectId: uuid }),
-  output: z.object({
-    sowVersionId: uuid,
-    exitCriteria: z.array(z.object({ key: z.string(), text: z.string(), metric: z.string(), op: z.enum(['gte', 'lte']), value: z.number() })),
-    agreementTarget: z.object({ kind: z.enum(['absolute', 'ceiling_fraction']), bps: z.number().int() }).nullable(),
-    goldAccuracyTargetBps: z.number().int().nullable(),
-  }),
-});
-
-/** 19 `GetLevel` [shape requested] (C18). */
-export const RecordGetLevel = queryDescriptor({
-  name: 'record.GetLevel',
-  input: z.object({ practitionerId: uuid, fieldId: uuid }),
-  output: z.object({ level: z.enum(['practitioner', 'senior', 'referee', 'standards_author', 'panel_lead']).nullable() }),
-});
+/*
+ * 13, 19, 18 and 14 now publish their descriptors; Quality calls them through the adapters below, which map the
+ * owner's shape to the facts this module needs (and fail closed on a missing registration or shape).
+ */
 
 /** 11 `GetPseudonymousProfile` batch [shape requested]: per-tenant pseudonyms (C15, X10). */
 export const ProfileGetPseudonyms = queryDescriptor({
   name: 'profile.GetPseudonymousProfile',
   input: z.object({ labOrgId: uuid.nullable(), practitionerIds: z.array(uuid).max(500) }),
   output: z.array(z.object({ practitionerId: uuid, pseudonym: z.string(), level: z.string().nullable() })),
-});
-
-/** 18 `GetConflictExclusions` [shape requested] (35 R-085). */
-export const StandingGetConflictExclusions = queryDescriptor({
-  name: 'standing.GetConflictExclusions',
-  input: z.object({ caseType: z.string(), caseId: uuid, subjectPractitionerId: uuid }),
-  output: z.array(z.object({ practitionerId: uuid, rule: z.string() })),
-});
-
-/** 14 `ListReferralLinks` [shape requested] (16 §4.2 conflicts). */
-export const StaffingListReferralLinks = queryDescriptor({
-  name: 'staffing.ListReferralLinks',
-  input: z.object({ practitionerId: uuid }),
-  output: z.array(z.object({ practitionerId: uuid })),
 });
 
 export function isNotRegistered(code: string): boolean {
@@ -125,4 +74,57 @@ export async function callUpstream<D extends AnyQueryDescriptor>(query: QueryCal
 export async function tryUpstream<D extends AnyQueryDescriptor>(query: QueryCaller, tx: DbTransaction, descriptor: D, input: z.input<D['input']>): Promise<z.output<D['output']> | null> {
   const r = await callUpstream(query, tx, descriptor, input);
   return r.ok ? r.value : null;
+}
+
+type Caller = { query: QueryCaller; tx: DbTransaction };
+
+/** Clauses of a pinned Standard version (C3 clause check). */
+export async function standardClauses(c: Caller, standardVersionId: string): Promise<Result<{ standardVersionId: string; projectId: string; contentSha256: string | null; clauses: { clauseId: string; number: string }[] }>> {
+  const r = await callUpstream(c.query, c.tx, LabsStandardVersionDescriptor, { standardVersionId, headerOnly: false });
+  if (!r.ok) return r;
+  return { ok: true, value: { standardVersionId: r.value.standardVersionId, projectId: r.value.projectId, contentSha256: r.value.contentSha256, clauses: r.value.clauses.map((x) => ({ clauseId: x.clauseId, number: x.number })) } };
+}
+
+/** Phase, tenant and security tier of a project (16 §3.9, 21 §2.5). */
+export async function projectFacts(c: Caller, projectId: string): Promise<Result<{ projectId: string; labOrgId: string; name: string; phase: string; securityTier: string; contentRetentionDays: number }>> {
+  const r = await callUpstream(c.query, c.tx, LabsProjectDescriptor, { projectId });
+  if (!r.ok) return r;
+  const p = r.value.project;
+  return { ok: true, value: { projectId: p.projectId, labOrgId: p.labOrgId, name: p.name, phase: p.phase, securityTier: p.securityTier, contentRetentionDays: p.contentRetentionDays } };
+}
+
+const exitCriterion = z.object({ key: z.string(), text: z.string(), metric: z.string(), op: z.enum(['gte', 'lte']), value: z.number() });
+
+/**
+ * Quality terms of the current SOW version: exit criteria and targets (16 §4.7, 21 §4.2). 13 publishes them inside
+ * `version.terms` (`acceptance_criteria`, `agreement_target_bps`); an absent or unparseable criteria list is empty
+ * (every pilot criterion then reads "not measurable", never "met").
+ */
+export async function sowQualityTerms(c: Caller, projectId: string): Promise<Result<{ sowVersionId: string; exitCriteria: z.infer<typeof exitCriterion>[]; agreementTargetBps: number | null; terms: Record<string, unknown> }>> {
+  const r = await callUpstream(c.query, c.tx, LabsSowDescriptor, { projectId });
+  if (!r.ok) return r;
+  const terms = r.value.version.terms;
+  const ac = (terms.acceptance_criteria ?? terms.acceptanceCriteria ?? {}) as Record<string, unknown>;
+  const parsed = z.array(exitCriterion).safeParse(ac.exit_criteria ?? ac.exitCriteria ?? terms.exit_criteria ?? []);
+  const target = terms.agreement_target_bps ?? terms.agreementTargetBps;
+  return { ok: true, value: { sowVersionId: r.value.version.sowVersionId, exitCriteria: parsed.success ? parsed.data : [], agreementTargetBps: typeof target === 'number' ? target : null, terms } };
+}
+
+/** The practitioner's level in a field (C18). */
+export async function fieldLevel(c: Caller, practitionerId: string, fieldId: string): Promise<Result<{ level: string | null }>> {
+  const r = await callUpstream(c.query, c.tx, RecordLevelDescriptor, { practitionerId, fieldId });
+  if (!r.ok) return r;
+  return { ok: true, value: { level: r.value.field?.levelCode ?? null } };
+}
+
+/** Practitioners linked to this one by a referral, either direction (16 §4.2 conflicts). */
+export async function referralPartners(c: Caller, practitionerId: string): Promise<Result<string[]>> {
+  const r = await callUpstream(c.query, c.tx, StaffingReferralDescriptor, { practitionerId });
+  if (!r.ok) return r;
+  const out = new Set<string>();
+  for (const p of r.value.pairs) {
+    if (p.referrerPractitionerId === practitionerId) out.add(p.inviteePractitionerId);
+    if (p.inviteePractitionerId === practitionerId) out.add(p.referrerPractitionerId);
+  }
+  return { ok: true, value: [...out] };
 }

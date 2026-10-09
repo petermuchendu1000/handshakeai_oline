@@ -15,7 +15,7 @@ import { challengeById } from '../infra/challenges';
 import { assignmentsOf, qualificationsOf } from '../infra/referees';
 import { decisiveStartedSince, insertReview, pickNextAssessment, reviewById, reviewsForAssessment } from '../infra/reviews';
 import { guarded, q } from '../infra/sql';
-import { StaffingListReferralLinks, tryUpstream } from '../infra/upstream';
+import { referralPartners } from '../infra/upstream';
 import { qualityPorts } from '../runtime';
 import { addMinutes, param, qfail, tid } from './common';
 
@@ -79,13 +79,14 @@ export const StartReview = defineCommand({
       } else {
         const hold = await param(ctx, 'quality.same_referee_hold_hours');
         if (!hold.ok) return hold;
-        const referrals = (await tryUpstream(ctx.query, ctx.tx, StaffingListReferralLinks, { practitionerId: me })) ?? [];
+        const referralResult = await referralPartners(ctx, me);
+        const referrals = referralResult.ok ? referralResult.value : [];
         const assignments = await assignmentsOf(w, me);
         const next = await pickNextAssessment(w, {
           practitionerId: me,
           fieldIds: quals.map((x) => x.fieldId),
           projectIds: assignments.length > 0 ? assignments.map((a) => a.projectId) : null,
-          excludedAuthorIds: referrals.map((r) => r.practitionerId),
+          excludedAuthorIds: referrals,
           assessmentId: input.assessmentId ?? null,
           engagementId: input.engagementId ?? null,
           holdHours: hold.value,

@@ -7,7 +7,7 @@ import { MUST_FIX_MIN_WORDS, toneLint, wordCount } from '../domain/review';
 import { assessmentById, type AssessmentRow } from '../infra/assessments';
 import { challengesWhere } from '../infra/challenges';
 import { issueById, reviewById, type IssueRow, type ReviewRow } from '../infra/reviews';
-import { callUpstream, LabsGetStandardVersion } from '../infra/upstream';
+import { standardClauses } from '../infra/upstream';
 import { qfail } from './common';
 
 export async function validateIssueContent(
@@ -18,7 +18,7 @@ export async function validateIssueContent(
   if (p.severity === 'must_fix' && wordCount(p.comment) < MUST_FIX_MIN_WORDS) return qfail('commentTooShort', { minWords: MUST_FIX_MIN_WORDS });
   const findings = toneLint(p.comment);
   if (findings.length > 0) return qfail('toneLint', { matches: findings.map((f) => f.match).slice(0, 5) });
-  const version = await callUpstream(ctx.query, ctx.tx, LabsGetStandardVersion, { standardVersionId: p.standardVersionId });
+  const version = await standardClauses(ctx, p.standardVersionId);
   if (!version.ok) return version;
   if (!version.value.clauses.some((c) => c.clauseId === p.clauseId)) return qfail('clauseNotInPinnedVersion');
   return ok();

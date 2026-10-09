@@ -1,0 +1,55 @@
+/**
+ * Ledger error codes (20 §5.1 "Errors" column; categories per 00 §11, guards are `precondition` unless stated).
+ * Commands return these through `fail(...)`; A-26 renders `errors.<CODE>` from the catalogue.
+ */
+import type { ErrorCategory, ErrorCode } from '@pantheons/kernel';
+
+const e = <C extends ErrorCode>(code: C, category: ErrorCategory = 'precondition') => ({ code, category }) as const;
+
+export const LEDGER_ERRORS = {
+  notFound: e('LEDGER.NOT_FOUND', 'not_found'),
+  forbidden: e('LEDGER.FORBIDDEN', 'forbidden'),
+  conflict: e('LEDGER.CONFLICT', 'conflict'),
+  keyTaken: e('LEDGER.KEY_TAKEN', 'conflict'),
+  lintFailed: e('LEDGER.LINT_FAILED', 'validation'),
+  draftExists: e('LEDGER.DRAFT_EXISTS', 'conflict'),
+  functionMissing: e('LEDGER.FUNCTION_MISSING'),
+  dryRunFailed: e('LEDGER.DRY_RUN_FAILED'),
+  sameApprover: e('LEDGER.SAME_APPROVER'),
+  approverRoleMissing: e('LEDGER.APPROVER_ROLE_MISSING', 'forbidden'),
+  notInReview: e('LEDGER.NOT_IN_REVIEW'),
+  notYetEffective: e('LEDGER.NOT_YET_EFFECTIVE'),
+  methodNotPublished: e('LEDGER.METHOD_NOT_PUBLISHED'),
+  metricNotLiveInternal: e('LEDGER.METRIC_NOT_LIVE_INTERNAL'),
+  noActiveVersion: e('LEDGER.NO_ACTIVE_VERSION'),
+  metricRetired: e('LEDGER.METRIC_RETIRED'),
+  freezeInReview: e('LEDGER.FREEZE_IN_REVIEW'),
+  queryHashMismatch: e('LEDGER.QUERY_HASH_MISMATCH', 'internal'),
+  computationTimeout: e('LEDGER.COMPUTATION_TIMEOUT', 'dependency'),
+  computationFailed: e('LEDGER.COMPUTATION_FAILED', 'internal'),
+  quarterExists: e('LEDGER.QUARTER_EXISTS', 'conflict'),
+  tooEarly: e('LEDGER.TOO_EARLY'),
+  freezeNotOpen: e('LEDGER.FREEZE_NOT_OPEN'),
+  freezeNotComputing: e('LEDGER.FREEZE_NOT_COMPUTING'),
+  freezeFrozen: e('LEDGER.FREEZE_IMMUTABLE'),
+  staleRun: e('LEDGER.STALE_RUN'),
+  alreadySigned: e('LEDGER.ALREADY_SIGNED', 'conflict'),
+  signoffRoleMismatch: e('LEDGER.SIGNOFF_ROLE_MISMATCH', 'forbidden'),
+  checklistIncomplete: e('LEDGER.CHECKLIST_INCOMPLETE'),
+  shortfallNotDraft: e('LEDGER.SHORTFALL_NOT_DRAFT'),
+  publicationHashMismatch: e('LEDGER.PUBLICATION_HASH_MISMATCH', 'internal'),
+  publicationRenderFailed: e('LEDGER.PUBLICATION_RENDER_FAILED', 'dependency'),
+  notReady: e('LEDGER.NOT_READY'),
+  publishAtInPast: e('LEDGER.PUBLISH_AT_IN_PAST', 'validation'),
+  publicationNotPublished: e('LEDGER.PUBLICATION_NOT_PUBLISHED'),
+  recomputationFailed: e('LEDGER.RECOMPUTATION_FAILED'),
+  restatementNotProposed: e('LEDGER.RESTATEMENT_NOT_PROPOSED'),
+  exportRateLimited: e('LEDGER.EXPORT_RATE_LIMITED', 'rate_limited'),
+  unknownKey: e('LEDGER.UNKNOWN_KEY', 'validation'),
+  keyNotCompromised: e('LEDGER.KEY_NOT_COMPROMISED'),
+  noActiveSigningKey: e('LEDGER.NO_ACTIVE_SIGNING_KEY', 'dependency'),
+  storeUnavailable: e('LEDGER.STORE_UNAVAILABLE', 'dependency'),
+  parameterMissing: e('LEDGER.PARAMETER_MISSING', 'dependency'),
+  upstreamUnavailable: e('LEDGER.UPSTREAM_UNAVAILABLE', 'dependency'),
+  projectNotReporting: e('LEDGER.PROJECT_NOT_REPORTING'),
+} as const;

@@ -77,7 +77,8 @@ export const decisionRecordCardSchema = z.object({
   reasoningErased: z.boolean(),
   snapshotSha256: sha.nullable(),
   evidence: z.array(decisionEvidenceSchema),
-  chain: z.object({ chainDay: civilDate, chainSeq: z.number().int(), rowSha256: sha, dayStatus: z.string().nullable() }),
+  /** Staff and jobs only (null for the practitioner's card). */
+  chain: z.object({ chainDay: civilDate, chainSeq: z.number().int(), rowSha256: sha, dayStatus: z.string().nullable() }).nullable(),
 });
 export type DecisionRecordCard = z.infer<typeof decisionRecordCardSchema>;
 
@@ -133,4 +134,210 @@ export const GetConflictRules = queryDescriptor({
   name: 'standing.GetConflictRules',
   input: z.object({}),
   output: z.object({ rules: z.array(z.object({ rule: z.string(), source: z.string(), appliesTo: z.array(z.string()) })) }),
+});
+
+// ---- Standing status and restrictions ------------------------------------------------------------------------------
+
+export const STANDING_STATES = ['good_standing', 'notice', 'review', 'restricted'] as const;
+
+export const standingStatusSchema = z.object({
+  practitionerId: uuid,
+  status: z.enum(STANDING_STATES),
+  accessMode: z.enum(['full', 'limited_shell']),
+  activeScopes: z.array(z.string()),
+  openAccountReviewCount: z.number().int(),
+  openAppealCount: z.number().int(),
+  activeNoticeCount: z.number().int(),
+  nextNoticeEndOn: civilDate.nullable(),
+  mostUrgent: z.object({ type: z.enum(['account_review', 'appeal', 'ending_notice']), id: uuid }).nullable(),
+  computedAt: instant.nullable(),
+});
+export type StandingStatusView = z.infer<typeof standingStatusSchema>;
+
+/** `GetStandingStatus` (18 §5.2): E-15 tile, every app page banner, the limited-access shell (10). Own, staff, system. */
+export const GetStandingStatus = queryDescriptor({
+  name: 'standing.GetStandingStatus',
+  input: z.object({ practitionerId: id.optional() }),
+  output: standingStatusSchema,
+});
+
+export const activeRestrictionSchema = z.object({
+  restrictionId: uuid, scope: z.enum(['engagement', 'new_briefs', 'referee', 'account']), engagementId: uuid.nullable(), fieldId: uuid.nullable(),
+  kind: z.enum(['interim', 'final', 'protective']), inFlightPolicy: z.enum(['finish_and_pay', 'return_and_pay']), effectiveFrom: instant, reviewOn: civilDate,
+});
+
+/** `GetActiveRestrictions(practitioner_id)` (18 §5.2; 35 R-096): read in 15's reservation transaction, both directions. */
+export const GetActiveRestrictions = queryDescriptor({
+  name: 'standing.GetActiveRestrictions',
+  input: z.object({ practitionerId: id }),
+  output: z.array(activeRestrictionSchema),
+});
+
+/** A-21 "Restrictions active" tab (staff variant of GetActiveRestrictions): every active restriction, review date first. */
+export const ListActiveRestrictions = queryDescriptor({
+  name: 'standing.ListActiveRestrictions',
+  input: z.object({ limit: z.number().int().min(1).max(500).default(200) }),
+  output: z.array(activeRestrictionSchema.extend({ practitionerId: uuid, accountReviewId: uuid, accountReviewRef: z.string().nullable(), reasonCode: z.string() })),
+});
+
+// ---- Practitioner pages (E-39 to E-43) -------------------------------------------------------------------------------
+
+export const timelineNodeSchema = z.object({ node: z.enum(['notice', 'reasons', 'review', 'paid']), date: z.string().nullable(), state: z.enum(['done', 'current', 'upcoming']) });
+
+const evidenceView = z.object({
+  evidenceItemId: id, position: z.number().int(), visible: z.boolean(), redactionReasonCode: z.string().nullable(),
+  mediaKind: z.string().nullable(), source: z.string().nullable(), description: z.string().nullable(),
+});
+
+const messageView = z.object({
+  id: uuid, kind: z.string(), authorKind: z.string(), visibility: z.enum(['practitioner_visible', 'internal']), at: instant, body: z.string().nullable(),
+  addressedTo: z.string().nullable(), dueAt: instant.nullable(), inReplyToId: uuid.nullable(), extensionBusinessDays: z.number().int().nullable(), answered: z.boolean(),
+});
+
+const appealSummary = z.object({ appealId: id, ref: z.string(), status: z.string(), origin: z.string(), reviewLevel: z.number().int(), submittedAt: instant, decisionDueAt: instant, isLate: z.boolean() });
+
+/** `GetStandingCentre` (18 §5.2; E-39): status hero, open items (account reviews first), history. */
+export const GetStandingCentre = queryDescriptor({
+  name: 'standing.GetStandingCentre',
+  input: z.object({ historyLimit: z.number().int().min(1).max(200).default(50) }),
+  output: z.object({
+    status: standingStatusSchema,
+    openItems: z.array(z.object({
+      type: z.enum(['account_review', 'appeal', 'ending_notice']), id: id, ref: z.string().nullable(), category: z.string().nullable(), openedAt: instant,
+      nextDate: z.string().nullable(), nextDateKind: z.enum(['respond_by', 'decision_due', 'end_on']).nullable(), timeline: z.array(timelineNodeSchema), link: z.string(),
+    })),
+    history: z.array(z.object({ occurredAt: instant, eventType: z.string(), outcomeCode: z.string().nullable(), drRef: z.string().nullable(), link: z.string(), facts: z.record(z.string(), z.unknown()) })),
+    /** Sections read from other modules that could not be read now (the page says "unavailable"). */
+    unavailable: z.array(z.enum(['pay', 'rights', 'advocate', 'ledger', 'challenges', 'pay_queries', 'ending_notices'])),
+  }),
+});
+
+export const accountReviewViewSchema = z.object({
+  accountReviewId: id, ref: z.string(), kind: z.enum(['review', 'information_request']), category: z.string(), status: z.string(),
+  openedAt: instant, openedByRole: z.string(), respondByAt: instant, decisionPromisedOn: civilDate, isPastWindow: z.boolean(),
+  acceptedFindingAt: instant.nullable(), outcome: z.string().nullable(), decidedAt: instant.nullable(), openedDrRef: z.string().nullable(),
+  timeline: z.array(timelineNodeSchema),
+  restrictions: z.array(z.object({ restrictionId: id, scope: z.string(), kind: z.string(), status: z.string(), effectiveFrom: instant, reviewOn: civilDate, inFlightPolicy: z.string() })),
+  reasons: z.array(z.object({
+    position: z.number().int(), reasonCode: z.string(), labelKey: z.string().nullable(), sentence: z.string().nullable(), clauseRef: z.string(),
+    method: z.string().nullable(), resolutionHint: z.string().nullable(), affectsRecord: z.boolean(), evidence: z.array(evidenceView),
+  })),
+  linkedHoldCount: z.number().int(),
+  pausesNewRecordSharing: z.boolean(),
+  appeal: appealSummary.nullable(),
+  decidedAppealId: id.nullable(),
+  thread: z.array(messageView),
+});
+export type AccountReviewView = z.infer<typeof accountReviewViewSchema>;
+
+/** `GetAccountReview` (18 §5.2; E-41, S-28): the owner sees visible citations only; staff (not excluded) see all. */
+export const GetAccountReview = queryDescriptor({
+  name: 'standing.GetAccountReview',
+  input: z.object({ accountReviewId: id }),
+  output: accountReviewViewSchema.nullable(),
+});
+
+/** `GetReviewableDecision` (18 §5.2; E-42 entry from E-40, E-14, E-32, E-38): the practitioner's own DR and its route. */
+export const GetReviewableDecision = queryDescriptor({
+  name: 'standing.GetReviewableDecision',
+  input: z.object({ decisionRecordId: id }),
+  output: z.object({
+    decisionRecordId: id, ref: z.string(), action: z.string(), reasonCode: z.string(), recordedAt: instant, actorRole: z.string().nullable(),
+    snapshotText: z.string().nullable(), reviewRoute: z.object({ type: z.string(), slaCode: z.string() }).nullable(),
+    appealSubjectType: z.string().nullable(), openAppeal: appealSummary.nullable(),
+  }).nullable(),
+});
+
+/** `GetAppealDraft` (18 §5.2; E-42): reasons to answer, the saved draft, limits, who reads it and by when. */
+export const GetAppealDraft = queryDescriptor({
+  name: 'standing.GetAppealDraft',
+  input: z.object({ subject: z.object({ type: z.enum(['account_review', 'decision']), id }), reviewLevel: z.union([z.literal(1), z.literal(2)]).default(1) }),
+  output: z.object({
+    subjectKey: z.string(), subjectRef: z.string().nullable(), reasons: z.array(z.object({ position: z.number().int(), reasonCode: z.string(), labelKey: z.string().nullable(), sentence: z.string().nullable() })),
+    draft: z.object({ step: z.number().int(), content: z.record(z.string(), z.unknown()), revision: z.number().int(), savedAt: instant }).nullable(),
+    limits: z.object({ maxChars: z.number().int(), maxAttachments: z.number().int(), maxFileBytes: z.number().int() }).nullable(),
+    isLate: z.boolean(), respondByAt: instant.nullable(), decisionDueIfSentNow: instant.nullable(),
+    existingAppeal: appealSummary.nullable(), parentAppealId: id.nullable(),
+  }).nullable(),
+});
+
+export const decisionViewSchema = z.object({
+  appealId: id, ref: z.string(), reviewLevel: z.number().int(), outcome: z.enum(['upheld', 'partly_upheld', 'overturned']), grounds: z.string(), decidedAt: instant,
+  decidedByRole: z.string().nullable(), drRef: z.string().nullable(), reasoning: z.string().nullable(), nextSteps: z.string().nullable(),
+  findings: z.array(z.object({ position: z.number().int(), finding: z.enum(['upheld', 'not_upheld']), reasoning: z.string().nullable(), reasonCode: z.string().nullable(), reasonSentence: z.string().nullable() })),
+  remedies: z.array(z.object({ effectType: z.string(), direction: z.string(), status: z.string() })),
+  feedbackGiven: z.boolean(),
+});
+
+/** `GetAppealOutcome` (18 §5.2; E-43, S-28.4): published decisions only; both when a further review revised the first. */
+export const GetAppealOutcome = queryDescriptor({
+  name: 'standing.GetAppealOutcome',
+  input: z.object({ subjectKey: id }),
+  output: z.object({
+    subjectKey: z.string(), subjectRef: z.string().nullable(), decisions: z.array(decisionViewSchema),
+    restrictions: z.array(z.object({ scope: z.string(), kind: z.string(), status: z.string() })), furtherReviewAvailable: z.boolean(), timeline: z.array(timelineNodeSchema),
+  }).nullable(),
+});
+
+// ---- Ops pages (A-21, A-22, A-24, A-25) -----------------------------------------------------------------------------
+
+/** `GetAppealsQueue` (18 §5.2; A-24, A-01): rows within grant scope; excluded appeals appear as existence and rule only. */
+export const GetAppealsQueue = queryDescriptor({
+  name: 'standing.GetAppealsQueue',
+  input: z.object({ filter: z.enum(['all', 'mine', 'unassigned', 'at_risk', 'escalated']).default('all') }),
+  output: z.object({
+    counts: z.object({ open: z.number().int(), unassigned: z.number().int(), atRisk: z.number().int(), breached: z.number().int(), escalated: z.number().int(), failedRemedies: z.number().int() }),
+    rows: z.array(z.object({
+      appealId: id, ref: z.string(), subjectType: z.string(), reviewLevel: z.number().int(), origin: z.string(), status: z.string(), submittedAt: instant, decisionDueAt: instant,
+      clockState: z.enum(['on_track', 'at_risk', 'breached']), heldAmountMinor: z.string().nullable(), heldCurrency: z.string().nullable(), assignedToMe: z.boolean(), assigned: z.boolean(),
+      requiresFieldQualification: z.boolean(),
+    })),
+    excluded: z.array(z.object({ caseType: z.string(), caseId: uuid, rule: z.string(), sourceRef: z.string().nullable() })),
+    failedRemedies: z.array(z.object({ remedyId: id, effectType: z.string(), targetModule: z.string(), dueOn: civilDate.nullable(), lockVersion: z.number().int() })),
+  }),
+});
+
+/** `GetAppealCase` (18 §5.2; A-25): the assigned reviewer or the lead; never an excluded user. */
+export const GetAppealCase = queryDescriptor({
+  name: 'standing.GetAppealCase',
+  input: z.object({ appealId: id }),
+  output: z.object({
+    appeal: appealSummary.extend({ subjectType: z.string(), assignedToMe: z.boolean(), requiresFieldQualification: z.boolean(), statement: z.string().nullable(), lateReason: z.string().nullable(), wantsCall: z.boolean() }),
+    original: decisionRecordCardSchema.nullable(),
+    review: accountReviewViewSchema.nullable(),
+    responses: z.array(z.object({ position: z.number().int(), stance: z.string(), text: z.string().nullable() })),
+    attachments: z.array(z.object({ kind: z.string(), evidenceItemId: id.nullable(), recordType: z.string().nullable(), recordId: uuid.nullable(), captured: z.boolean() })),
+    exclusions: z.array(z.object({ userId: uuid, rule: z.string() })),
+    draft: z.object({ outcome: z.string().nullable(), grounds: z.string().nullable(), reasoning: z.string().nullable(), nextSteps: z.string().nullable(), lockVersion: z.number().int(), findings: z.array(z.object({ position: z.number().int(), finding: z.string(), reasoning: z.string().nullable() })) }).nullable(),
+    published: z.boolean(),
+    autoRemedies: z.record(z.string(), z.array(z.object({ effectType: z.string(), targetRefType: z.string().nullable(), targetRefId: z.string().nullable() }))),
+  }).nullable(),
+});
+
+/** `GetEvidenceItem` (18 §5.2): metadata; the short-lived file URL comes from 26's IssueSignedUrl when wired. */
+export const GetEvidenceItem = queryDescriptor({
+  name: 'standing.GetEvidenceItem',
+  input: z.object({ evidenceItemId: id }),
+  output: z.object({ evidenceItemId: id, mediaKind: z.string(), source: z.string(), capturedAt: instant, contentSha256: sha, description: z.string().nullable(), fileId: uuid, signedUrl: z.string().nullable() }).nullable(),
+});
+
+/** `GetConflictExclusions(caseType, caseId)` (35 R-085, R-070): 16, 17, 24 (fails closed in the caller when unavailable). */
+export const GetConflictExclusions = queryDescriptor({
+  name: 'standing.GetConflictExclusions',
+  input: z.object({ caseType: z.enum(['account_review', 'appeal', 'promotion_application', 'ts_case']), caseId: id }),
+  output: z.array(z.object({ userId: uuid, rule: z.string(), sourceRefType: z.string().nullable(), sourceRefId: uuid.nullable() })),
+});
+
+/** `GetEvidenceVisibility` (35 R-109; A-22): each cited item's practitioner visibility and redaction reason. */
+export const GetEvidenceVisibility = queryDescriptor({
+  name: 'standing.GetEvidenceVisibility',
+  input: z.object({ accountReviewId: id }),
+  output: z.array(z.object({ reasonPosition: z.number().int(), evidenceItemId: id, visible: z.boolean(), redactionReasonCode: z.string().nullable() })),
+});
+
+/** `ExportPractitionerData(practitioner_id)` (10 exporter registry, 34 §9.4, 35 R-125). */
+export const ExportPractitionerData = queryDescriptor({
+  name: 'standing.ExportPractitionerData',
+  input: z.object({ practitionerId: id }),
+  output: z.object({ module: z.literal('standing'), parts: z.record(z.string(), z.array(z.record(z.string(), z.unknown()))) }),
 });

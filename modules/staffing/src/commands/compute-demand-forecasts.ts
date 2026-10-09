@@ -9,11 +9,11 @@ import { defineCommand, fail, formatTypedId, ok } from '@pantheons/kernel';
 import { StaffingPanelForecastComputed, StaffingPanelIntakeChanged } from '@pantheons/contracts/staffing';
 import { z } from 'zod';
 import { isSystemActor } from '../domain/authz';
-import { computeForecast, FORECAST_METHOD_VERSION, weekStart, type ForecastParameters } from '../domain/intake';
+import { computeForecast, fieldHours, FORECAST_METHOD_VERSION, weekStart, type ForecastParameters } from '../domain/intake';
 import { addDays } from '../domain/matching';
 import { readNumbers } from '../infra/db';
 import { callExternal, LabsListDemandSchedule, WorkGetWeeklyHoursByField } from '../infra/external';
-import { insertForecastRows, listPanels, memberCapacities, memberCounts, setForecastStatus, setPanelIntake, weeklyDepartureRateBps, type PanelRow } from '../infra/panels-repo';
+import { engagementsOfField, insertForecastRows, listPanels, memberCapacities, memberCounts, setForecastStatus, setPanelIntake, weeklyDepartureRateBps, type PanelRow } from '../infra/panels-repo';
 import { decide, todayIn } from './_shared';
 
 export const ComputeDemandForecasts = defineCommand({
@@ -77,10 +77,10 @@ export const ComputeDemandForecasts = defineCommand({
         }
         continue;
       }
-      const hours = await callExternal(ctx, WorkGetWeeklyHoursByField, { fieldId: panel.fieldId, weeks: 8 });
+      const hours = await callExternal(ctx, WorkGetWeeklyHoursByField, { weeks: 8 });
+      const fieldRows = hours.ok ? fieldHours(hours.value, await engagementsOfField(ctx.tx, panel.fieldId)) : null;
       const members = await memberCapacities(ctx.tx, panel.id);
-      const history = new Map((hours.ok ? hours.value.members : []).map((m) => [m.practitionerId, m.actualOverDeclaredBps]));
-      const admitted = (await memberCounts(ctx.tx, panel.id)).admitted;
+            const admitted = (await memberCounts(ctx.tx, panel.id)).admitted;
       const weeks = Array.from({ length: p.horizonWeeks }, (_, i) => {
         const weekOn = addDays(firstWeek, 7 * i);
         const rows = demand.value.rows.filter((r) => r.weekOn === weekOn && r.fieldId === panel.fieldId);
@@ -89,8 +89,8 @@ export const ComputeDemandForecasts = defineCommand({
       const forecast = computeForecast(
         {
           weeks,
-          members: members.map((m) => ({ declaredWeeklySeconds: m.declaredWeeklySeconds, availableFromOn: m.availableFromOn, pausedUntil: m.pausedUntil, actualOverDeclaredBps: history.get(m.practitionerId) ?? null })),
-          medianWorkedWeeklySeconds: hours.ok ? hours.value.medianWorkedWeeklySeconds : null,
+          members: members.map((m) => ({ declaredWeeklySeconds: m.declaredWeeklySeconds, availableFromOn: m.availableFromOn, pausedUntil: m.pausedUntil, actualOverDeclaredBps: null })),
+          medianWorkedWeeklySeconds: fieldRows?.medianPerActive ?? null,
           weeklyDepartureRateBps: await weeklyDepartureRateBps(ctx.tx, panel.id, ctx.now),
           admittedCount: admitted,
         },

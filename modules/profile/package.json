@@ -11,7 +11,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint .",
     "test:unit": "vitest run",
-    "test:int": "vitest run --config vitest.int.config.js",
+    "test:int": "pantheons-db-lock vitest run --config vitest.int.config.js",
     "test:prop": "vitest run test/property"
   },
   "dependencies": {

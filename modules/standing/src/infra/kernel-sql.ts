@@ -34,7 +34,7 @@ interface PgErrorLike {
 
 function asKernelFailure(error: unknown): Result<never> | null {
   const e = error as PgErrorLike;
-  if (e?.code !== 'P0001' || typeof e.message !== 'string') return null;
+  if (typeof e?.message !== 'string' || typeof e.code !== 'string' || !/^(P0001|P0002|22023|42501|40001|23505)$/.test(e.code)) return null;
   const parsed = parseKernelFailure(e.message);
   if (!parsed) return null;
   return fail({ code: parsed.spec.code, category: parsed.spec.category, ...(parsed.detail ? { details: { detail: parsed.detail } } : {}) });

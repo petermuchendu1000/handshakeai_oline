@@ -8,7 +8,7 @@
 import { defineCommand, ok } from '@pantheons/kernel';
 import { z } from 'zod';
 import { isSystemActor } from '../domain/authz';
-import { callExternal, OpsGetProtectedSettings, ProfileGetMatchingFacts, RecordGetLevel, StandingGetOfferRestriction, VettingListQualificationResults } from '../infra/external';
+import { callExternal, OpsGetProtectedOptIn, ProfileGetMatchingFacts, RecordGetLevel, StandingGetOfferRestriction, VettingListQualificationResults, WorkListCompletedTraining } from '../infra/external';
 import { findFeatures, ownFacts, upsertFeatures, type FeaturesRow } from '../infra/features-repo';
 
 export const RefreshCandidateFeatures = defineCommand({
@@ -47,8 +47,10 @@ export const RefreshCandidateFeatures = defineCommand({
     mark('record', level.ok);
     const restriction = await callExternal(ctx, StandingGetOfferRestriction, { practitionerId: input.practitionerId });
     mark('standing', restriction.ok);
-    const protectedSettings = await callExternal(ctx, OpsGetProtectedSettings, { practitionerId: input.practitionerId });
+    const protectedSettings = await callExternal(ctx, OpsGetProtectedOptIn, { practitionerId: input.practitionerId });
     mark('ops', protectedSettings.ok);
+    const training = await callExternal(ctx, WorkListCompletedTraining, { practitionerId: input.practitionerId });
+    mark('work', training.ok);
     const own = await ownFacts(ctx.tx, input.practitionerId, ctx.now);
 
     const p = profile.ok ? profile.value : null;
@@ -65,11 +67,11 @@ export const RefreshCandidateFeatures = defineCommand({
       languages: p ? p.languages : (prev?.languages ?? []),
       workAuthorisationCountries: p ? p.workAuthorisationCountries : (prev?.workAuthorisationCountries ?? []),
       // A new row with 19 unavailable starts at the first level of the ladder: a level can only exclude (G2 needs_level).
-      level: level.ok ? level.value.level : (prev?.level ?? 'practitioner'),
+      level: level.ok && level.value.headline ? level.value.headline.levelCode : (prev?.level ?? 'practitioner'),
       qualificationBands: bands.ok
-        ? bands.value.items.filter((b) => b.bandCode !== null).map((b) => ({ qualificationId: b.qualificationId, band: b.bandCode as string, issuedAt: b.issuedAt }))
+        ? bands.value.items.filter((b: { bandCode: string | null }) => b.bandCode !== null).map((b: { qualificationId: string; bandCode: string | null; issuedAt: string }) => ({ qualificationId: b.qualificationId, band: b.bandCode as string, issuedAt: b.issuedAt }))
         : (prev?.qualificationBands ?? []),
-      trainedStandardIds: [...new Set([...(prev?.trainedStandardIds ?? []), ...(d.trainedStandardId ? [d.trainedStandardId] : [])])],
+      trainedStandardIds: [...new Set([...(prev?.trainedStandardIds ?? []), ...(training.ok ? training.value.map((t) => t.standardVersionId) : []), ...(d.trainedStandardId ? [d.trainedStandardId] : [])])].sort(),
       calibratedStandardIds: [...new Set([...(prev?.calibratedStandardIds ?? []), ...(d.calibratedStandardId ? [d.calibratedStandardId] : [])])],
       availableWeeklySeconds: p ? p.availableWeeklySeconds : (prev?.availableWeeklySeconds ?? null),
       committedWeeklySeconds: own.committed,

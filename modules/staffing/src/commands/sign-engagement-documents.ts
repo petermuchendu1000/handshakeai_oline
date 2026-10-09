@@ -12,7 +12,7 @@ import { isPractitioner } from '../domain/authz';
 import { STAFFING_ERRORS } from '../domain/errors';
 import { namesMatch, offerTermsSchema } from '../domain/offers';
 import { guarded } from '../infra/db';
-import { callExternal, ProfileGetLegalName } from '../infra/external';
+import { callExternal, ProfileGetProfile } from '../infra/external';
 import { currentRevision, findOffer, insertSignature, putSignatureText, signaturesOf } from '../infra/offers-repo';
 import { startPlacement } from './_placement-start';
 import { decide } from './_shared';
@@ -40,12 +40,15 @@ export const SignEngagementDocuments = defineCommand({
     const rev = await currentRevision(ctx.tx, offer);
     const terms = offerTermsSchema.safeParse(rev?.terms);
     if (!rev || !terms.success) return fail(STAFFING_ERRORS.validation);
-    const legal = await callExternal(ctx, ProfileGetLegalName, { practitionerId: offer.practitionerId });
-    if (!legal.ok) return legal;
+    // The legal name held by 11 (owner read, E-18 "locked"); unavailable or missing ⇒ no signature.
+    const profile = await callExternal(ctx, ProfileGetProfile, {});
+    if (!profile.ok) return profile;
+    const legalName = profile.value.identity?.legalName ?? null;
+    if (legalName === null) return fail(STAFFING_ERRORS.nameMismatch);
     for (const d of input.documents) {
       const listed = terms.data.documents.find((x) => x.kind === d.documentKind);
       if (!listed || listed.sha256 !== d.documentSha256) return fail({ ...STAFFING_ERRORS.documentChanged, details: { documentKind: d.documentKind } });
-      if (!namesMatch(d.typedName, legal.value.legalName)) return fail(STAFFING_ERRORS.nameMismatch);
+      if (!namesMatch(d.typedName, legalName)) return fail(STAFFING_ERRORS.nameMismatch);
     }
     let signed = 0;
     for (const d of input.documents) {
