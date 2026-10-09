@@ -1954,7 +1954,7 @@ All events follow `00` §9.1; `subject_practitioner_id` is set whenever a practi
 
 ## 6. Permissions and RLS policies
 
-**Permissions introduced** (`00` §5.5 format): `items:write` (lab role and API scope, already in L-17), `items:read` (metadata, no content), `work:read`, `work:write` (staff: withdraw, void, resolve), `work_log:read` (staff, per-person time; never granted to lab roles, D-07), `time_corrections:decide`, `problem_reports:read`, `problem_reports:write`, `brief_configs:write`, `brief_types:configure`. Used from other modules: `content:read` (tenant content), `standards:write` (13), `authenticity:read` (16), `quality:read` (16).
+**Permissions introduced** (`00` §5.5 format): `items:write` (lab role and API scope, already in L-17), `items:read` (metadata, no content), `work:read`, `work:write` (staff: withdraw, void, resolve), `work_log:read` (staff, per-person time; never granted to lab roles, D-07), `time_corrections:decide`, `problem_reports:read`, `problem_reports:write`, `brief_configs:write`, `brief_types:configure`. Used from other modules: `content:read` (tenant content: lab content roles per 10 §2.2, and staff `delivery_lead` and `qa_lead` through client-scoped grants; it is the code `GetItemContent` and the items, submissions and payloads staff policies check, and it never opens 23's own records, which use `content_records:read`), `standards:write` (13), `authenticity:read` (16), `quality:read` (16).
 
 ### 6.1 Role × action matrix
 

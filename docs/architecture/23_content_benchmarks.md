@@ -1242,7 +1242,7 @@ One consent store (`35` R-127): choices are recorded in 26's `platform.analytics
 
 ## 6. Permissions and RLS policies
 
-Permissions introduced: staff `content:read`, `content:write` (registry fixes, redirects, press), `legal:publish`, `benchmarks:publish`, `diligence:manage`; lab `diligence:read`, `diligence:request`, `consents:manage` (lab admin, for client naming).
+Permissions introduced: staff `content_records:read` (written `content:read` in earlier drafts and in §2 and §4 of this document; renamed because `content:read` is the tenant item-content code of 10, 15 and 16), `content:write` (registry fixes, redirects, press), `legal:publish`, `benchmarks:publish`, `diligence:manage`; lab `diligence:read`, `diligence:request`, `consents:manage` (lab admin, for client naming). Built codes (00 §5.5 verbs): `legal:approve`, `benchmarks:approve`, `diligence:configure`, `diligence:write`, `consents:write`. `content_records:read` is mapped to `content_designer`, `comms_editor` and `legal_approver` (§6.1 `GetConsents`, press requests, `GetContentHealth`); `data_owner`'s `GetContentHealth` reads aggregates through the query, not the code.
 
 ### 6.1 Role × action matrix
 
@@ -1271,18 +1271,18 @@ Permissions introduced: staff `content:read`, `content:write` (registry fixes, r
 | Table | Policy name | Command | To role | Using / with check |
 |---|---|---|---|---|
 | `content.documents` | `documents__select__public` | select | anon, authenticated | `status = 'published'` |
-| `content.documents` | `documents__select__staff` | select | authenticated | `(select app.staff_can('content:read'))` |
+| `content.documents` | `documents__select__staff` | select | authenticated | `(select app.staff_can('content_records:read'))` |
 | `content.document_versions` | `document_versions__select__public` | select | anon, authenticated | `status = 'published' and exists (select 1 from content.documents d where d.id = document_id and d.status = 'published')` |
 | `content.documents`, `content.document_versions`, `content.redirects`, `content.copy_gates`, `content.copy_gate_usages` | `<table>__write__writer` | insert, update | writer_content | `true`; `document_versions` trigger allows only `status` changes |
 | `content.redirects`, `content.copy_gates` | `<table>__select__public` | select | anon, authenticated | `is_active` / `status = 'active'` |
-| `content.legal_documents`, `content.legal_document_versions` | `<table>__select__public` | select | anon, authenticated | `true` for documents; versions `status <> 'withdrawn' or (select app.staff_can('content:read'))` |
+| `content.legal_documents`, `content.legal_document_versions` | `<table>__select__public` | select | anon, authenticated | `true` for documents; versions `status <> 'withdrawn' or (select app.staff_can('content_records:read'))` |
 | `content.legal_acceptances` | `legal_acceptances__select__owner` | select | authenticated | `user_id = (select app.uid())` |
-| `content.legal_acceptances` | `legal_acceptances__select__staff` | select | authenticated | `(select app.staff_can('content:read'))` |
+| `content.legal_acceptances` | `legal_acceptances__select__staff` | select | authenticated | `(select app.staff_can('content_records:read'))` |
 | `content.legal_acceptances` | `legal_acceptances__insert__writer` | insert | writer_content | `true`; append-only trigger |
 | `content.consents` | `consents__select__owner` | select | authenticated | `practitioner_id = (select app.practitioner_id())` or (`lab_org_id is not null` and `(select app.has_lab_permission(lab_org_id, 'consents:manage'))`) |
-| `content.consents` | `consents__select__staff` | select | authenticated | `(select app.staff_can('content:read'))`; external person columns masked by view unless `content:reveal_pii` |
+| `content.consents` | `consents__select__staff` | select | authenticated | `(select app.staff_can('content_records:read', lab_org_id))` (client-scoped: lab naming consents carry `lab_org_id`); external person columns masked by view unless `content:reveal_pii` |
 | `content.media_assets` | `media_assets__select__public` | select | anon, authenticated | `status = 'active' and exists (published version referencing id)` |
-| `content.article_feedback` (`content.cookie_consents` dropped, `35` R-127) | `<table>__select__staff` | select | authenticated | `(select app.staff_can('content:read'))` |
+| `content.article_feedback` (`content.cookie_consents` dropped, `35` R-127) | `<table>__select__staff` | select | authenticated | `(select app.staff_can('content_records:read'))` |
 | same | `<table>__insert__writer` | insert | writer_content | `true`; append-only triggers |
 | `content.update_subscriptions` | `update_subscriptions__select__owner` | select | authenticated | `user_id = (select app.uid())` |
 | `content.benchmarks`, `content.benchmark_versions`, `content.benchmark_results` | `<table>__select__public` | select | anon, authenticated | published benchmark and version (`status in ('published','superseded','retracted')`) |
@@ -1291,7 +1291,7 @@ Permissions introduced: staff `content:read`, `content:write` (registry fixes, r
 | `content.diligence_documents` | `diligence_documents__select__lab` | select | authenticated | `access_mode <> 'public' and status in ('current','pending') and (select app.actor_kind()) = 'lab_member'` (row metadata only; files need a request or a signed URL) |
 | `content.document_requests`, `content.document_request_items` | `<table>__select__tenant` | select | authenticated | `lab_org_id is not null and (select app.has_lab_permission(lab_org_id, 'diligence:read'))` |
 | same | `<table>__select__staff` | select | authenticated | `(select app.staff_can('diligence:manage', lab_org_id))` |
-| `content.press_requests` | `press_requests__select__staff` | select | authenticated | `(select app.staff_can('content:read'))` |
+| `content.press_requests` | `press_requests__select__staff` | select | authenticated | `(select app.staff_can('content_records:read'))` |
 | all `content.*` | `<table>__select__system` | select | app_system | `true` |
 
 Storage: bucket `public-assets` (public read, R2) for published media and datasets; bucket `diligence` (private) for NDA documents, read only through `IssueSignedUrl` after `FulfilDocumentRequest`; path `s/content/diligence/<series_key>/<id>/<file>`.

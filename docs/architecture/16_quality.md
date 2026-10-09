@@ -2155,7 +2155,7 @@ Error codes are `QUALITY.<REASON>` (`00_conventions.md` §11). "DR" means the co
 | `GetInvestigations` | QA lead, T&S | signal queue, investigation view with Work log totals timeline (from 15), checklist | `authenticity:read` | A-15 |
 | `GetPilot` | lab researcher, lab PM, delivery lead | round, Quality figures, criteria results, disagreement map, reference disagreements, realism | tenant `quality:read`; item rows `content:read` | L-10 |
 | `GetQualityDashboard` | lab researcher, lab PM | filters, headline figures with ceiling and CI, trend, method card, breakdowns, confusion matrix, review activity, authenticity counts | tenant `quality:read`; suppression per §4.8.10 | L-11 |
-| `GetPerformanceTables` | lab PM, research lead (v1) | authoring and reviewing tables by pseudonym, no time columns, distribution | `quality:read_practitioner`; hidden when panel < 5; rate cells n ≥ 20 | L-12 |
+| `GetPerformanceTables` | lab PM, research lead (v1) | authoring and reviewing tables by pseudonym, no time columns, distribution | `practitioner_quality:read`; hidden when panel < 5; rate cells n ≥ 20 | L-12 |
 | `GetSample` | lab researcher, ML engineer | item list with statuses and flags; detail tabs (item, verdicts with pseudonyms and rationales labelled "not accepted" where overturned, review, provenance), clause panel | `content:read`; verdicts hidden until the item clears review; content-deleted state | L-13 |
 | `ListLabIssues` / `GetLabIssue` | lab, owners | issues, threads (lab-visible messages), affected items | tenant; internal messages hidden from lab | L-14 |
 | `GetQualityHeadline` | 13 (`GetProject`) | agreement, accuracy figures with CI, ceiling, n | tenant `quality:read` | L-04 |
@@ -2246,7 +2246,7 @@ This table is normative for 16's subscriptions (`35` R-032). Producers that list
 
 ## 6. Permissions and RLS policies
 
-Permissions introduced (`00_conventions.md` §5.5): lab — `quality:read` (aggregates, statuses), `quality:read_practitioner` (v1, L-12 pseudonymous rows), `pilots:decide`, `lab_issues:write`, plus the existing `content:read` for item-level verdicts and rationales; staff — `quality:read`, `quality:decide` (challenge assignment, Referee status, assignments), `gold_sets:write`, `gold_sets:approve`, `authenticity:read`, `authenticity:decide`, `quality_methods:approve`. Practitioner capabilities come from levels and `quality.referee_qualifications` (checked with `app.is_referee_for(field_id)`), never from permissions.
+Permissions introduced (`00_conventions.md` §5.5): lab — `quality:read` (aggregates, statuses), `practitioner_quality:read` (v1, L-12 pseudonymous rows), `pilots:decide`, `lab_issues:write`, plus the existing `content:read` for item-level verdicts and rationales; staff — `quality:read`, `quality:decide` (challenge assignment, Referee status, assignments), `gold_sets:write`, `gold_sets:approve`, `authenticity:read`, `authenticity:decide`, `quality_methods:approve`. Practitioner capabilities come from levels and `quality.referee_qualifications` (checked with `app.is_referee_for(field_id)`), never from permissions.
 
 ### 6.1 Role × action matrix
 
@@ -2278,7 +2278,7 @@ Cells: `✓` allowed, `own` own rows only, `scoped` within field qualification, 
 | `GetReviewWorkspace`, `GetRefereeQueue` | — | scoped | scoped | — | — | — | — | — | — | — | — |
 | `GetQualityDashboard`, `GetPilot` | — | — | — | ✓ | ✓ | ✓ (aggregates only) | scoped | scoped | — | ✓ | — |
 | `GetSample` (item content and rationales) | — | — | — | ✓ (`content:read`) | if `content:read` | — | scoped | scoped | — | — | — |
-| `GetPerformanceTables` (v1) | — | — | — | ✓ (`quality:read_practitioner`) | ✓ | — | scoped | scoped | — | — | — |
+| `GetPerformanceTables` (v1) | — | — | — | ✓ (`practitioner_quality:read`) | ✓ | — | scoped | scoped | — | — | — |
 | `GetQaOverview`, `GetRefereeRoster`, `GetGoldSets`, `GetChallengeQueue` | — | — | own field (gold) | — | — | — | scoped | read | — | ✓ | — |
 | `GetInvestigations` | — | — | — | — | — | — | scoped | — | scoped | — | — |
 
@@ -2318,7 +2318,7 @@ Every table: `enable` and `force row level security`; `<table>__select__system` 
 | pilot_rounds, pilot_criterion_results, reference_disagreement_actions | `<t>__select__lab` | select | authenticated | `(select app.has_lab_permission(lab_org_id, 'quality:read'))` |
 | pilot_rounds, pilot_criterion_results, reference_disagreement_actions | `<t>__select__staff` | select | authenticated | `(select app.staff_can('quality:read', lab_org_id))` |
 | rating_observations, agreement_runs | `<t>__select__staff` | select | authenticated | `(select app.staff_can('quality:read', lab_org_id))` |
-| agreement_snapshots | `agreement_snapshots__select__lab` | select | authenticated | `(select app.has_lab_permission(lab_org_id, 'quality:read')) and (scope_kind not in ('referee','practitioner','cohort') or (scope_kind = 'practitioner' and (select app.has_lab_permission(lab_org_id, 'quality:read_practitioner'))))` |
+| agreement_snapshots | `agreement_snapshots__select__lab` | select | authenticated | `(select app.has_lab_permission(lab_org_id, 'quality:read')) and (scope_kind not in ('referee','practitioner','cohort') or (scope_kind = 'practitioner' and (select app.has_lab_permission(lab_org_id, 'practitioner_quality:read'))))` |
 | agreement_snapshots | `agreement_snapshots__select__subject` | select | authenticated | `subject_practitioner_id = (select app.practitioner_id()) and scope_kind in ('practitioner','referee')` |
 | agreement_snapshots | `agreement_snapshots__select__staff` | select | authenticated | `(select app.staff_can('quality:read', lab_org_id, field_id))` |
 | agreement_methods, ceiling_references | `<t>__select__public` | select | anon, authenticated | `status <> 'draft'` (methods) / `true` (references) |
@@ -2444,7 +2444,7 @@ Cron jobs run from the `pantheons-jobs` Worker and call `/api/jobs/<job>` (ADR-0
 | Q-INV-9 | A calibration outcome or a gold-based score is never lowered by a reference correction or retirement | `ReviseCalibrationResult` keeps `first_completed_outcome`; outcome = max | `quality.gold.retroactive_never_penalises` |
 | Q-INV-10 | While D-09 = `never`, no gold item originates from a qualification submission | `AddGoldCandidate` guard | `quality.d09.qualification_answers_not_gold` |
 | Q-INV-11 | A practitioner can read a reference verdict only for gold items already scored for them | RLS `gold_items__select__calibrated` | `quality.gold.no_reference_leak` |
-| Q-INV-12 | Lab-facing responses contain no practitioner IDs, identities or per-person time; per-practitioner rows only with `quality:read_practitioner`, panel ≥ 5 and n ≥ 20 (C15, C20, X10, D-07) | query layer + contract tests + RLS | `quality.x10.lab_reads_pseudonymous_and_suppressed` |
+| Q-INV-12 | Lab-facing responses contain no practitioner IDs, identities or per-person time; per-practitioner rows only with `practitioner_quality:read`, panel ≥ 5 and n ≥ 20 (C15, C20, X10, D-07) | query layer + contract tests + RLS | `quality.x10.lab_reads_pseudonymous_and_suppressed` |
 | Q-INV-13 | This module never imposes a restriction, opens an account review or changes a level; `restriction_proposed` requires evidence standard AE-1 (C4, C16, AP4) | static import rule; domain guard | `quality.c4.module_never_restricts`, `quality.c16.restriction_proposal_requires_evidence_standard` |
 | Q-INV-14 | An issue seen by the author is never deleted, only withdrawn with a reason; messages are append-only with visible edits | trigger; status machine | `quality.issues.never_deleted_after_seen` |
 | Q-INV-15 | Rework rounds never exceed the policy cap; at the cap the review escalates | domain | `quality.rework.cap_escalates` |

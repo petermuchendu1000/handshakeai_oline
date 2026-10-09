@@ -503,6 +503,8 @@ Built-in lab role matrix (L-21; other modules may add permissions to these roles
 
 API key scopes are permissions with `actor_kind = 'api_key'`: `items:write`, `deliveries:read`, `quality:read`, `standards:read` (L-17).
 
+`content:read` is the tenant-content code (items, verdict text, item-content files) for every actor kind: the lab roles above hold it, and staff `delivery_lead` and `qa_lead` hold it through client-scoped grants (`app.staff_can('content:read', lab_org_id)`, 15 §6, 16 §6; §4.5 `IAM.SCOPE_TOO_BROAD`). 23's staff read of the Content module's own records is the separate code `content_records:read` (DB integration fix `20261009000000`). Other modules add lab permissions in their own migrations: 16 `pilots:decide`, `lab_issues:write`, `practitioner_quality:read` (v1, unmapped at MVP) and `quality:read` for `lab_security_reviewer`; 21 `deliveries:export`, `deliveries:configure`, `deliveries:decide` and `deliveries:read` for `lab_security_reviewer`, `lab_finance` (metadata) and `lab_auditor` (`20261009000100`).
+
 Staff permissions introduced by this module: `staff_access:read` (A-29 view), `staff_access:write` (request), `staff_access:approve` (grant, revoke, review), `staff_access:configure` (roles matrix, break-glass policy), `accounts:read_masked`, `accounts:reveal_pii` (contact points), `accounts:write` (support actions: resend invite, revoke sessions on request), `lab_members:read`. Roles mapping is in §6.1.
 
 #### iam.lab_access_policies
