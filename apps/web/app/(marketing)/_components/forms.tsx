@@ -8,7 +8,7 @@
 import { Banner, Button } from '@pantheons/ui';
 import type { ReactNode } from 'react';
 import type { FormName } from '../_lib/forms';
-import { mt } from '../_lib/messages';
+import { t } from '@/i18n/messages';
 
 export function PostForm({
   form,
@@ -41,7 +41,7 @@ export function PostForm({
       <NotOpenNotice show={notOpen} />
       <input type="hidden" name="return" value={returnPath} />
       {children}
-      <p className="mk-form__note">{mt('component.notOpen.formNote')}</p>
+      <p className="mk-form__note">{t('component.notOpen.formNote')}</p>
       <div className="mk-form__actions">
         <Button type="submit">{submitLabel}</Button>
       </div>
@@ -53,8 +53,8 @@ export function PostForm({
 export function NotOpenNotice({ show }: { show: boolean }) {
   if (!show) return null;
   return (
-    <Banner tone="review" title={mt('component.notOpen.title')} live="polite" className="mk-notopen">
-      <p>{mt('component.notOpen.body')}</p>
+    <Banner tone="review" title={t('component.notOpen.title')} live="polite" className="mk-notopen">
+      <p>{t('component.notOpen.body')}</p>
     </Banner>
   );
 }

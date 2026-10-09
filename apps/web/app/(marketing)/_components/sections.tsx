@@ -13,7 +13,7 @@ import type {
   ContentStep,
   FaqEntry,
 } from '../../../content/schema';
-import { mt } from '../_lib/messages';
+import { t } from '@/i18n/messages';
 import { Blocks, T } from './text';
 
 export function Hero({ hero, aside }: { hero: ContentHero; aside?: ReactNode }) {
@@ -135,7 +135,7 @@ export function FaqList({ faq, openFirst = true }: { faq: readonly FaqEntry[]; o
             ))}
             {entry.governedBy ? (
               <p className="mk-faq__governed">
-                {mt('component.faq.governedBy')}:{' '}
+                {t('component.faq.governedBy')}:{' '}
                 <a href={entry.governedBy.href} className="pa-link">
                   {entry.governedBy.label}
                 </a>

@@ -6,7 +6,7 @@ import { PostForm } from '../../../_components/forms';
 import { LegalDocumentView } from '../../../_components/legal';
 import { PrivacySwitch } from '../../../_components/privacy-switch';
 import { firstParam, type SearchParams } from '../../../_components/sections';
-import { mt } from '../../../_lib/messages';
+import { t } from '@/i18n/messages';
 
 /** S-14 rights request form, `/legal/privacy/requests`. Posts to the not-open endpoint until 24 exists. */
 export const pageId = 'S-14';
@@ -26,19 +26,19 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
       after={
         <section aria-labelledby="request-form-title" className="mk-clause">
           <h2 className="mk-clause__title" id="request-form-title">
-            {mt('component.privacyForm.title')}
+            {t('component.privacyForm.title')}
           </h2>
-          <PostForm form="privacy-request" returnPath="/legal/privacy/requests" submitLabel={mt('component.privacyForm.submit')} notOpen={notOpen}>
+          <PostForm form="privacy-request" returnPath="/legal/privacy/requests" submitLabel={t('component.privacyForm.submit')} notOpen={notOpen}>
             <fieldset>
-              <legend className="mk-form__step">{mt('component.privacyForm.type')}</legend>
-              {TYPES.map((t) => (
-                <Radio key={t} name="type" value={t} label={mt(`component.privacyForm.type.${t}`)} />
+              <legend className="mk-form__step">{t('component.privacyForm.type')}</legend>
+              {TYPES.map((type) => (
+                <Radio key={type} name="type" value={type} label={t(`component.privacyForm.type.${type}`)} />
               ))}
             </fieldset>
-            <Field label={mt('component.privacyForm.email')} required>
+            <Field label={t('component.privacyForm.email')} required>
               <Input name="email" type="email" autoComplete="email" required />
             </Field>
-            <Field label={mt('component.privacyForm.details')}>
+            <Field label={t('component.privacyForm.details')}>
               <Textarea name="details" />
             </Field>
           </PostForm>

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Button, Field, Input } from '@pantheons/ui';
-import states from '../../content/messages/en/marketing-states.json';
+import { t } from '@/i18n/messages';
 import { MarketingSite } from './_components/site';
 
 /**
@@ -9,7 +9,7 @@ import { MarketingSite } from './_components/site';
  * `app/not-found.tsx`, owned by the web app; it can render `MarketingNotFound` on the
  * marketing host. Keeps the marketing chrome; search first; two or more exits.
  */
-export const metadata: Metadata = { title: states['S-06.title'] };
+export const metadata: Metadata = { title: t('S-06.title') };
 
 export function MarketingNotFound() {
   const cards = [
@@ -21,15 +21,15 @@ export function MarketingNotFound() {
   return (
     <MarketingSite audience="practitioners">
       <div className="mk-state" data-page-id="S-06">
-        <p className="pa-eyebrow">{states['S-06.eyebrow']}</p>
-        <h1 className="mk-doc__title">{states['S-06.title']}</h1>
-        <p className="mk-p">{states['S-06.reason']}</p>
+        <p className="pa-eyebrow">{t('S-06.eyebrow')}</p>
+        <h1 className="mk-doc__title">{t('S-06.title')}</h1>
+        <p className="mk-p">{t('S-06.reason')}</p>
         <form method="get" action="/help/practitioners" role="search" className="mk-search">
-          <Field label={states['S-06.searchLabel']}>
+          <Field label={t('S-06.searchLabel')}>
             <Input name="q" type="search" />
           </Field>
           <div className="mk-form__actions">
-            <Button type="submit">{states['S-06.searchSubmit']}</Button>
+            <Button type="submit">{t('S-06.searchSubmit')}</Button>
           </div>
         </form>
         <ul className="mk-cards">
@@ -37,14 +37,14 @@ export function MarketingNotFound() {
             <li key={href} className="mk-card">
               <h2 className="mk-card__title">
                 <a href={href} className="pa-link">
-                  {states[`${key}.title`]}
+                  {t(`${key}.title`)}
                 </a>
               </h2>
-              <p className="mk-card__body">{states[`${key}.body`]}</p>
+              <p className="mk-card__body">{t(`${key}.body`)}</p>
             </li>
           ))}
         </ul>
-        <p className="mk-meta">{states['S-06.report']}</p>
+        <p className="mk-meta">{t('S-06.report')}</p>
       </div>
     </MarketingSite>
   );

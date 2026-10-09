@@ -1,7 +1,7 @@
 'use client';
 
 import { Button, ErrorState } from '@pantheons/ui';
-import states from '../../content/messages/en/marketing-states.json';
+import { t } from '@/i18n/messages';
 
 /**
  * S-07 500 / something broke, for public-site pages. Rendered in place by the route-group error
@@ -20,22 +20,22 @@ export default function MarketingError({
       <header className="mk-focus__header">
         <div className="mk-focus__bar">
           <a href="/" className="pa-wordmark">
-            {states['S-07.wordmark']}
+            {t('S-07.wordmark')}
           </a>
         </div>
       </header>
       <main id="main" className="mk-focus__main" data-page-id="S-07">
         <div role="alert">
           <ErrorState
-            title={states['S-07.title']}
-            safety={states['S-07.safety']}
-            contact={states['S-07.contact']}
-            labels={{ reference: states['S-07.reference'] }}
+            title={t('S-07.title')}
+            safety={t('S-07.safety')}
+            contact={t('S-07.contact')}
+            labels={{ reference: t('S-07.reference') }}
             {...(error.digest ? { reference: error.digest } : {})}
-            primaryAction={<Button onClick={() => reset()}>{states['S-07.retry']}</Button>}
+            primaryAction={<Button onClick={() => reset()}>{t('S-07.retry')}</Button>}
             secondaryAction={
               <a href="/" className="pa-link pa-link--arrow">
-                {states['S-07.home']}
+                {t('S-07.home')}
               </a>
             }
           />

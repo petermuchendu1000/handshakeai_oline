@@ -8,7 +8,7 @@
 import { Banner } from '@pantheons/ui';
 import type { ReactNode } from 'react';
 import type { LegalDocument } from '../../../content/schema';
-import { mt } from '../_lib/messages';
+import { t } from '@/i18n/messages';
 import { MarketingSite } from './site';
 import { Blocks, T } from './text';
 
@@ -16,34 +16,34 @@ type HubLink = { href: string; label: string };
 
 const HUB: readonly { title: string; links: readonly HubLink[] }[] = [
   {
-    title: mt('component.legal.hub.everyone'),
+    title: t('component.legal.hub.everyone'),
     links: [
-      { href: '/legal/terms', label: mt('component.legal.hub.terms') },
-      { href: '/legal/privacy', label: mt('component.legal.hub.privacy') },
-      { href: '/legal/cookies', label: mt('component.legal.hub.cookies') },
+      { href: '/legal/terms', label: t('component.legal.hub.terms') },
+      { href: '/legal/privacy', label: t('component.legal.hub.privacy') },
+      { href: '/legal/cookies', label: t('component.legal.hub.cookies') },
     ],
   },
   {
-    title: mt('component.legal.hub.practitioners'),
+    title: t('component.legal.hub.practitioners'),
     links: [
-      { href: '/legal/practitioner-agreement', label: mt('component.legal.hub.agreement') },
-      { href: '/legal/privacy/practitioners', label: mt('component.legal.hub.privacyPractitioners') },
-      { href: '/work-log-policy', label: mt('component.legal.hub.workLog') },
+      { href: '/legal/practitioner-agreement', label: t('component.legal.hub.agreement') },
+      { href: '/legal/privacy/practitioners', label: t('component.legal.hub.privacyPractitioners') },
+      { href: '/work-log-policy', label: t('component.legal.hub.workLog') },
     ],
   },
   {
-    title: mt('component.legal.hub.labs'),
+    title: t('component.legal.hub.labs'),
     links: [
-      { href: '/legal/client-terms', label: mt('component.legal.hub.clientTerms') },
-      { href: '/legal/dpa', label: mt('component.legal.hub.dpa') },
-      { href: '/legal/subprocessors', label: mt('component.legal.hub.subprocessors') },
+      { href: '/legal/client-terms', label: t('component.legal.hub.clientTerms') },
+      { href: '/legal/dpa', label: t('component.legal.hub.dpa') },
+      { href: '/legal/subprocessors', label: t('component.legal.hub.subprocessors') },
     ],
   },
   {
-    title: mt('component.legal.hub.security'),
+    title: t('component.legal.hub.security'),
     links: [
-      { href: '/security/disclosure', label: mt('component.legal.hub.disclosure') },
-      { href: '/trust', label: mt('component.legal.hub.trust') },
+      { href: '/security/disclosure', label: t('component.legal.hub.disclosure') },
+      { href: '/trust', label: t('component.legal.hub.trust') },
     ],
   },
 ];
@@ -60,7 +60,7 @@ function formatDay(iso: string): string {
 
 export function LegalHubNav({ current }: { current: string }) {
   return (
-    <nav aria-label={mt('component.legal.hubNav')} className="mk-legal-nav">
+    <nav aria-label={t('component.legal.hubNav')} className="mk-legal-nav">
       {HUB.map((group) => (
         <div key={group.title} className="mk-legal-nav__group">
           <p className="mk-legal-nav__title">{group.title}</p>
@@ -85,8 +85,8 @@ export function LegalHubNav({ current }: { current: string }) {
 
 export function DraftNotice() {
   return (
-    <Banner tone="notice" title={mt('component.legal.draftTitle')} className="mk-draft">
-      <p>{mt('component.legal.draftBody')}</p>
+    <Banner tone="notice" title={t('component.legal.draftTitle')} className="mk-draft">
+      <p>{t('component.legal.draftBody')}</p>
     </Banner>
   );
 }
@@ -95,12 +95,12 @@ export function EntityDetails() {
   return (
     <dl className="mk-dl mk-dl--compact">
       <div className="mk-dl__row">
-        <dt>{mt('component.legal.companyNumber')}</dt>
-        <dd>{mt('component.legal.toBeAdded')}</dd>
+        <dt>{t('component.legal.companyNumber')}</dt>
+        <dd>{t('component.legal.toBeAdded')}</dd>
       </div>
       <div className="mk-dl__row">
-        <dt>{mt('component.legal.registeredOffice')}</dt>
-        <dd>{mt('component.legal.toBeAdded')}</dd>
+        <dt>{t('component.legal.registeredOffice')}</dt>
+        <dd>{t('component.legal.toBeAdded')}</dd>
       </div>
     </dl>
   );
@@ -136,29 +136,29 @@ export function LegalDocumentView({
         <LegalHubNav current={doc.route} />
         <article className="mk-doc" aria-labelledby="doc-title">
           <header className="mk-doc__header">
-            <p className="pa-eyebrow">{mt('component.legal.eyebrow')}</p>
+            <p className="pa-eyebrow">{t('component.legal.eyebrow')}</p>
             <h1 className="mk-doc__title" id="doc-title">
               {doc.title}
             </h1>
             <dl className="mk-doc__meta">
               <div>
-                <dt>{mt('component.legal.metaEffective')}</dt>
-                <dd>{mt('component.legal.metaEffectiveDraft')}</dd>
+                <dt>{t('component.legal.metaEffective')}</dt>
+                <dd>{t('component.legal.metaEffectiveDraft')}</dd>
               </div>
               <div>
-                <dt>{mt('component.legal.metaUpdated')}</dt>
+                <dt>{t('component.legal.metaUpdated')}</dt>
                 <dd>
                   <time dateTime={doc.lastUpdated}>{formatDay(doc.lastUpdated)}</time>
                 </dd>
               </div>
               <div>
-                <dt>{mt('component.legal.metaVersion')}</dt>
+                <dt>{t('component.legal.metaVersion')}</dt>
                 <dd>
-                  {doc.versionLabel} · {mt('component.status.draft')}
+                  {doc.versionLabel} · {t('component.status.draft')}
                 </dd>
               </div>
               <div>
-                <dt>{mt('component.legal.metaAppliesTo')}</dt>
+                <dt>{t('component.legal.metaAppliesTo')}</dt>
                 <dd>{doc.appliesTo}</dd>
               </div>
             </dl>
@@ -166,7 +166,7 @@ export function LegalDocumentView({
           <DraftNotice />
           <aside className="mk-plain" aria-labelledby="plain-title">
             <h2 className="mk-plain__title" id="plain-title">
-              {mt('component.legal.plainTitle')}
+              {t('component.legal.plainTitle')}
             </h2>
             <ul className="mk-list">
               {doc.plainSummary.map((b, i) => (
@@ -175,18 +175,18 @@ export function LegalDocumentView({
                 </li>
               ))}
             </ul>
-            <p className="mk-plain__note">{mt('component.legal.plainNote')}</p>
+            <p className="mk-plain__note">{t('component.legal.plainNote')}</p>
           </aside>
           <details className="mk-changes">
-            <summary>{mt('component.legal.changesTitle')}</summary>
+            <summary>{t('component.legal.changesTitle')}</summary>
             <p>
               {doc.versionLabel} · <time dateTime={doc.lastUpdated}>{formatDay(doc.lastUpdated)}</time>{' '}
               · {doc.changeSummary}
             </p>
           </details>
           {before}
-          <nav aria-label={mt('component.legal.contents')} className="mk-toc">
-            <p className="mk-toc__title">{mt('component.legal.contents')}</p>
+          <nav aria-label={t('component.legal.contents')} className="mk-toc">
+            <p className="mk-toc__title">{t('component.legal.contents')}</p>
             <ol>
               {doc.sections.map((s, i) => (
                 <li key={s.id}>
@@ -205,7 +205,7 @@ export function LegalDocumentView({
                 </h2>
                 {s.plain ? (
                   <p className="mk-aside">
-                    <span className="mk-aside__label">{mt('component.legal.plainAside')}: </span>
+                    <span className="mk-aside__label">{t('component.legal.plainAside')}: </span>
                     <T value={s.plain} />
                   </p>
                 ) : null}
@@ -216,9 +216,9 @@ export function LegalDocumentView({
           {after}
           <section className="mk-doc__contact" aria-labelledby="contact-title">
             <h2 className="mk-clause__title" id="contact-title">
-              {mt('component.legal.contactTitle')}
+              {t('component.legal.contactTitle')}
             </h2>
-            <p className="mk-p">{mt('component.legal.contactEntity')}</p>
+            <p className="mk-p">{t('component.legal.contactEntity')}</p>
             <EntityDetails />
             <p className="mk-p">
               {doc.contact.role}:{' '}
@@ -226,7 +226,7 @@ export function LegalDocumentView({
                 {doc.contact.email}
               </a>
             </p>
-            <p className="mk-meta">{mt('component.legal.previousVersions')}</p>
+            <p className="mk-meta">{t('component.legal.previousVersions')}</p>
           </section>
         </article>
       </div>

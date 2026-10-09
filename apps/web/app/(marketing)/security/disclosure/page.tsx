@@ -5,7 +5,7 @@ import json from '../../../../content/legal/responsible-disclosure.json';
 import { PostForm } from '../../_components/forms';
 import { LegalDocumentView } from '../../_components/legal';
 import { firstParam, type SearchParams } from '../../_components/sections';
-import { mt } from '../../_lib/messages';
+import { t } from '@/i18n/messages';
 
 /** S-21 Responsible disclosure, `/security/disclosure` (+ `/.well-known/security.txt`). */
 export const pageId = 'S-21';
@@ -23,22 +23,22 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
       after={
         <section aria-labelledby="report-form-title" className="mk-clause">
           <h2 className="mk-clause__title" id="report-form-title">
-            {mt('component.disclosureForm.title')}
+            {t('component.disclosureForm.title')}
           </h2>
-          <PostForm form="vulnerability-report" returnPath="/security/disclosure" submitLabel={mt('component.disclosureForm.submit')} notOpen={notOpen}>
-            <Field label={mt('component.disclosureForm.summary')} required>
+          <PostForm form="vulnerability-report" returnPath="/security/disclosure" submitLabel={t('component.disclosureForm.submit')} notOpen={notOpen}>
+            <Field label={t('component.disclosureForm.summary')} required>
               <Input name="summary" required />
             </Field>
-            <Field label={mt('component.disclosureForm.asset')} required>
+            <Field label={t('component.disclosureForm.asset')} required>
               <Input name="asset" required />
             </Field>
-            <Field label={mt('component.disclosureForm.steps')}>
+            <Field label={t('component.disclosureForm.steps')}>
               <Textarea name="steps" />
             </Field>
-            <Field label={mt('component.disclosureForm.impact')}>
+            <Field label={t('component.disclosureForm.impact')}>
               <Textarea name="impact" />
             </Field>
-            <Field label={mt('component.disclosureForm.email')}>
+            <Field label={t('component.disclosureForm.email')}>
               <Input name="email" type="email" autoComplete="email" />
             </Field>
           </PostForm>

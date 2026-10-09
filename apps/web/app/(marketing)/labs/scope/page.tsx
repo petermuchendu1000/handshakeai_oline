@@ -5,7 +5,7 @@ import json from '../../../../content/pages/m-43-scope.json';
 import { PostForm } from '../../_components/forms';
 import { firstParam, type SearchParams } from '../../_components/sections';
 import { CopyGate } from '../../_components/text';
-import { mt } from '../../_lib/messages';
+import { t } from '@/i18n/messages';
 
 /**
  * M-43 Scope a project (lead form), `/labs/scope`, in focus mode: wordmark and Back only, no
@@ -40,12 +40,12 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
   return (
     <div className="mk-focus" data-theme="light">
       <a className="pa-skip-link" href="#main">
-        {mt('component.focus.skip')}
+        {t('component.focus.skip')}
       </a>
       <header className="mk-focus__header">
         <div className="mk-focus__bar">
           <a href="/" className="pa-wordmark">
-            {mt('component.focus.wordmark')}
+            {t('component.focus.wordmark')}
           </a>
           <a href="/labs" className="pa-link pa-link--arrow">
             <span aria-hidden="true">←</span> {str('back')}
@@ -68,19 +68,19 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
               <li>
                 <CopyGate value={{ gate: ['C16'], key: 'M-43.value.independent', live: str('value.independent.live'), prelive: str('value.independent.prelive') }} />{' '}
                 <a href="/labs/independence" className="pa-link">
-                  {mt('component.mshell.nav.independence')}
+                  {t('component.mshell.nav.independence')}
                 </a>
               </li>
               <li>
                 {str('value.secure')}{' '}
                 <a href="/trust" className="pa-link">
-                  {mt('component.mshell.nav.trust')}
+                  {t('component.mshell.nav.trust')}
                 </a>
               </li>
               <li>
                 <CopyGate value={{ gate: ['C16'], key: 'M-43.value.measured', live: str('value.measured.live'), prelive: str('value.measured.prelive') }} />{' '}
                 <a href="/labs/quality" className="pa-link">
-                  {mt('component.mshell.nav.quality')}
+                  {t('component.mshell.nav.quality')}
                 </a>
               </li>
             </ul>
@@ -183,15 +183,15 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
         <ul className="mk-linklist">
           <li>
             <a href="/legal/privacy" className="pa-link pa-link--quiet">
-              {mt('component.mfooter.legal.privacy')}
+              {t('component.mfooter.legal.privacy')}
             </a>
           </li>
           <li>
             <a href="/legal/client-terms" className="pa-link pa-link--quiet">
-              {mt('component.mfooter.legal.clientTerms')}
+              {t('component.mfooter.legal.clientTerms')}
             </a>
           </li>
-          <li>{mt('component.mfooter.entity', { year: new Date().getUTCFullYear() })}</li>
+          <li>{t('component.mfooter.entity', { year: new Date().getUTCFullYear() })}</li>
         </ul>
       </footer>
     </div>

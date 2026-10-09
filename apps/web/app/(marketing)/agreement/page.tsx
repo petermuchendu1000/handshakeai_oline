@@ -4,7 +4,7 @@ import { defineLegalDocument } from '../../../content/schema';
 import json from '../../../content/legal/practitioner-agreement.json';
 import { LegalDocumentView } from '../_components/legal';
 import { firstParam, type SearchParams } from '../_components/sections';
-import { mt } from '../_lib/messages';
+import { t } from '@/i18n/messages';
 
 /**
  * M-12 Practitioner agreement (plain contract), `/agreement`: the marketing-framed view of the
@@ -31,11 +31,11 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
             tone="info"
             action={
               <a href={back} className="pa-link pa-link--arrow">
-                {mt('component.agreement.back')} <span aria-hidden="true">→</span>
+                {t('component.agreement.back')} <span aria-hidden="true">→</span>
               </a>
             }
           >
-            <p>{mt('component.agreement.fromBrief')}</p>
+            <p>{t('component.agreement.fromBrief')}</p>
           </Banner>
         ) : undefined
       }

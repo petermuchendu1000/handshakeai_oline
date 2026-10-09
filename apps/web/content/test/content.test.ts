@@ -24,7 +24,9 @@ const listJson = (dir: string): string[] =>
 
 const pageFiles = listJson('pages').filter((f) => !f.endsWith('m-03-fields.json'));
 const legalFiles = listJson('legal');
-const allFiles = [...listJson('pages'), ...legalFiles, ...listJson('messages/en'), 'metrics.json'];
+/** The app's message catalogues (`apps/web/messages/en`): shell, marketing chrome and states. */
+const messageFiles = listJson('../messages/en');
+const allFiles = [...listJson('pages'), ...legalFiles, ...messageFiles, 'metrics.json'];
 
 const strings = allFiles.flatMap((file) =>
   collectStrings(read(file)).map((s) => ({ ...s, file })),
@@ -90,6 +92,11 @@ describe('content catalogues', () => {
       .filter((s) => !s.gated && s.file !== 'metrics.json' && COMMITMENT_PHRASES.some((p) => p.test(s.text)))
       .map((s) => `${s.file}:${s.path}: ${s.text}`);
     expect(findings).toEqual([]);
+  });
+
+  it('keeps message keys unique across the app catalogues', () => {
+    const keys = messageFiles.flatMap((f) => Object.keys(read(f) as Record<string, string>));
+    expect(keys.filter((k, i) => keys.indexOf(k) !== i)).toEqual([]);
   });
 
   it('gives every gate a unique key', () => {
