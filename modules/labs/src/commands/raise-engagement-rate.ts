@@ -44,7 +44,7 @@ export const RaiseEngagementRate = defineCommand({
     if (input.rateUnit !== e.rateUnit || input.currency !== e.currency) return labsFail('RATE_UNIT_CHANGE_REQUIRES_NEW_ENGAGEMENT');
     if (input.newRateMinor <= e.rateMinor) return labsFail('RATE_DECREASE_FORBIDDEN', { currentRateMinor: e.rateMinor.toString() });
     if (lintReason(input.noticeWhy).length > 0) return labsFail('REASON_LINT_FAILED');
-    const counts = await staffingCounts(ctx, [e.id]);
+    const counts = await staffingCounts(ctx, [e]);
     if (!counts.ok) return counts;
     return ctx.asWriter('labs', async (w) => {
       const dr = await ctx.recordDecision({

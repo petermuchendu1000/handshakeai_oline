@@ -57,7 +57,7 @@ export const SaveWorkflowVersion = defineCommand({
     if (needsDecision && (input.reasoning === null || input.noticeWhy === null || (input.changeNote ?? '').length === 0)) return labsFail('WORKFLOW_INVALID', { missing: 'change_request' });
     if (needsDecision && lintReason(input.noticeWhy as string).length > 0) return labsFail('REASON_LINT_FAILED');
     const engagements = needsDecision ? (await listEngagementsForProject(ctx.tx, project.id)).filter((e) => e.status === 'open' || e.status === 'closed') : [];
-    const counts = await staffingCounts(ctx, engagements.map((e) => e.id));
+    const counts = await staffingCounts(ctx, engagements);
     if (!counts.ok) return counts;
     return ctx.asWriter('labs', async (w) => {
       const draft = versions.find((v) => v.status === 'draft') ?? null;

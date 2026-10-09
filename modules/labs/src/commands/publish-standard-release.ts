@@ -55,7 +55,7 @@ export const PublishStandardRelease = defineCommand({
 
     const engagements = (await engagementsUsingStandard(ctx.tx, standard.id)).filter((e) => e.status === 'open' || e.status === 'closed' || e.status === 'draft');
     const affected = engagements.filter((e) => e.status === 'open' || e.status === 'closed');
-    const counts = await staffingCounts(ctx, affected.map((e) => e.id));
+    const counts = await staffingCounts(ctx, affected.map((e) => ({ id: e.id, labOrgId: standard.labOrgId })));
     if (!counts.ok && affected.length > 0) return counts;
     const countMap = counts.ok ? counts.value : new Map();
     const practitionersExist = [...countMap.values()].some((c) => c.activePlacements > 0 || c.openOffers > 0);

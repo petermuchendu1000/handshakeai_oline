@@ -13,7 +13,8 @@ import { knowledgeCheckSchema, lessonsSchema, trainingHashInput, trainingPublish
 import { sha256Hex } from '../infra/hash';
 import { guarded } from '../infra/sql';
 import { getStandard, getStandardVersion, getTrainingModule, insertTrainingModule, publishTrainingModule, retireTrainingModule, updateTrainingDraft } from '../infra/standards-repo';
-import { countShape, upstream, WorkCountTrainingInProgress } from '../queries/upstream';
+import { CountTrainingInProgress } from '@pantheons/contracts/work';
+import { upstreamTyped } from '../queries/upstream';
 import { isStaffWith, staffCan, tid, userOf } from './_shared';
 
 const TRAINING_ROLES = ['delivery_lead', 'qa_lead'] as const;
@@ -118,7 +119,7 @@ export const RetireTrainingModule = defineCommand({
     if (!m) return labsFail('NOT_FOUND');
     const a = await versionAccess(ctx, m.standardVersionId);
     if (!a.ok) return a;
-    const inProgress = await upstream(ctx.query, ctx.tx, WorkCountTrainingInProgress, { trainingModuleId: m.id }, countShape);
+    const inProgress = await upstreamTyped(ctx.query, ctx.tx, CountTrainingInProgress, { trainingModuleId: m.id });
     if (!inProgress.ok) return inProgress;
     if (inProgress.value.count > 0) return labsFail('TRAINING_IN_PROGRESS', { count: inProgress.value.count });
     return ctx.asWriter('labs', async (w) => {

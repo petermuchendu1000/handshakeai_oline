@@ -2020,7 +2020,7 @@ Envelope per `00` §9.1; `tenant_id = lab_org_id` except for leads. Events marke
 | Event | Version | Emitted when | Payload (key fields) | Consumers |
 |---|---|---|---|---|
 | `labs.lead.submitted` | 1 | `SubmitLead` | `lead_id`, `organisation_type`, `needs[]`, `sla_clock_id` | 22 (`labs.lead_received` to the requester, `staff.lab_lead_submitted`; integration round 2) |
-| `labs.lab_org.created` | 1 | `ConvertLead`, `CreateProject` (new tenant) | `lab_org_id`, `sector_label`, `source_lead_id` | 10 (first admin invite), 24 (account team) |
+| `labs.lab_org.created` | 1 | `ConvertLead`, `CreateProject` (new tenant) | `lab_org_id`, `sector_label`, `source_lead_id` (null for a tenant not converted from a lead) | 10 (first admin invite), 24 (account team) |
 | `labs.project.created` | 1 | `CreateProjectScope`, `ConvertLead`, `CreateProject` | `project_id`, `lab_org_id`, `origin` | 26 (`RefreshTenantSecurityProfile`, `35` R-022) |
 | `labs.project_scope.submitted` **new** | 1 | `SubmitScopeForReview` | `scope_id`, `project_id`, `sla_clock_id` | 22 (`staff.scope_submitted`) |
 | `labs.project_scope.returned` **new** | 1 | `ReturnScopeForChanges` | `scope_id`, `project_id` | 22 (`lab.scope_returned`; resolves `staff.scope_submitted`) |
@@ -2033,8 +2033,8 @@ Envelope per `00` §9.1; `tenant_id = lab_org_id` except for leads. Events marke
 | `labs.sow.signed` | 1 | SOW fully executed | `sow_id`, `sow_version_id`, `project_id`, `kind` | 14 (forecast), 21 (schedule and criteria via `GetSow`) |
 | `labs.standard_version.submitted` **new** | 1 | `SubmitStandardVersionForApproval` | `standard_version_id`, `standard_id`, `proposed_change_type` | 22 (`staff.standard_approval_needed`, `lab.standard_approval_needed`) |
 | `labs.standard_version.approved` | 1 | both sides approved the hash | `standard_version_id`, `content_sha256` | 22 (`lab.standard_version_approved`; resolves both approval items) |
-| `labs.standard_release.published` | 1 | `PublishStandardRelease` | `standard_release_id`, `standard_version_id`, `previous_version_id`, `change_type`, `effective_at`, `grace_ends_at`, `engagement_ids[]`, `requires_retraining`, `recalibration_requested` | 22 (S-26 via notices); (20) reporting view `labs.rv_standard_releases` |
-| `labs.standard_release.effective` | 1 | `MakeReleaseEffective` | `standard_release_id`, `standard_version_id`, `superseded_version_id`, `grace_ends_at`, `engagement_ids[]` | 15 (pin new briefs, return stale reservations after grace), 16 (grandfathering), 22 (`lab.standards_change`, S-30.5) |
+| `labs.standard_release.published` | 1 | `PublishStandardRelease` | `standard_release_id`, `standard_version_id`, `previous_version_id` (null for an initial release), `change_type`, `effective_at`, `grace_ends_at`, `engagement_ids[]`, `requires_retraining`, `recalibration_requested` | 22 (S-26 via notices); (20) reporting view `labs.rv_standard_releases` |
+| `labs.standard_release.effective` | 1 | `MakeReleaseEffective` | `standard_release_id`, `standard_version_id`, `superseded_version_id` (null for an initial release), `grace_ends_at`, `engagement_ids[]` | 15 (pin new briefs, return stale reservations after grace), 16 (grandfathering), 22 (`lab.standards_change`, S-30.5) |
 | `labs.standard_release.withdrawn` **new** | 1 | `WithdrawStandardRelease` | `standard_release_id`, `standard_version_id` | 15, 22 (`labs.standards_change_withdrawn`, `35` R-045); (20) reporting view `labs.rv_standard_releases` |
 | `labs.training_module.published` | 1 | `PublishTrainingModule` | `training_module_id`, `standard_version_id`, `kind`, `is_required` | 22 (`labs.training_required` to placements that must take a required refresher; integration round 2); 14 struck (see note) |
 | `labs.workflow_version.saved` | 1 | workflow version activated | `workflow_version_id`, `project_id`, `sample_rate_bps`, `rework_cap_rounds`, `blind_first` | 16 (review policies) |

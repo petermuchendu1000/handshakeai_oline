@@ -61,7 +61,7 @@ export const IssueEngagementNotice = defineCommand({
       hoursReductionThresholdBps: threshold, noticeGivenDays: given, minChangeNoticeDays: minNotice,
     });
     if (problems.length > 0) return labsFail(problems[0] as (typeof problems)[number], { problems });
-    const counts = await staffingCounts(ctx, [e.id]);
+    const counts = await staffingCounts(ctx, [e]);
     if (!counts.ok) return counts;
     return ctx.asWriter('labs', async (w) => {
       let decisionRecordId: string | null = null;

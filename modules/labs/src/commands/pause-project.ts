@@ -45,7 +45,7 @@ export const PauseProject = defineCommand({
     if (calendar === null) return labsFail('DEPENDENCY_UNAVAILABLE', { dependency: 'business_calendar' });
     const decideBy = await addBusinessDays(ctx.tx, calendar, ctx.now, maxDays.value.value);
     const engagements = (await listEngagementsForProject(ctx.tx, project.id)).filter((e) => e.status === 'open' || e.status === 'closed');
-    const counts = await staffingCounts(ctx, engagements.map((e) => e.id));
+    const counts = await staffingCounts(ctx, engagements);
     if (!counts.ok) return counts;
     return ctx.asWriter('labs', async (w) => {
       const dr = await ctx.recordDecision({

@@ -24,7 +24,7 @@ export const ResumeProject = defineCommand({
     if (!access.ok) return access;
     if (!project.isPaused) return labsFail('NOT_PAUSED');
     const engagements = (await listEngagementsForProject(ctx.tx, project.id)).filter((e) => e.status === 'open' || e.status === 'closed');
-    const counts = await staffingCounts(ctx, engagements.map((e) => e.id));
+    const counts = await staffingCounts(ctx, engagements);
     if (!counts.ok) return counts;
     return ctx.asWriter('labs', async (w) => {
       const dr = await ctx.recordDecision({ action: 'ENG-TERMS/client_resume', reasonCode: 'client_resume', reasoning: input.reasoning, subject: { type: 'project', id: project.id }, labOrgId: project.labOrgId, commitments: ['C2'] });

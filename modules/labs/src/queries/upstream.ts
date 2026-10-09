@@ -5,7 +5,7 @@
  * error) fails closed as `LABS.DEPENDENCY_UNAVAILABLE` with the cause (13 §8 "Fail closed"). When the producing module
  * publishes typed descriptors in contracts, these move there and the local parse goes away.
  */
-import { queryDescriptor, ok, type QueryCaller, type DbTransaction, type Result } from '@pantheons/kernel';
+import { queryDescriptor, ok, type AnyQueryDescriptor, type QueryCaller, type DbTransaction, type Result } from '@pantheons/kernel';
 import { z } from 'zod';
 import { labsFail } from '../domain/errors';
 
@@ -48,6 +48,17 @@ export async function upstream<T>(query: QueryCaller, tx: DbTransaction, descrip
 export async function upstreamOrNull<T>(query: QueryCaller, tx: DbTransaction, descriptor: Descriptor, input: Record<string, unknown>, shape: z.ZodType<T>): Promise<T | null> {
   const r = await upstream(query, tx, descriptor, input, shape);
   return r.ok ? r.value : null;
+}
+
+
+/**
+ * Calls a producer's typed query (its descriptor in `@pantheons/contracts/<module>`); any failure is a dependency
+ * failure naming the query (13 §8 "Fail closed").
+ */
+export async function upstreamTyped<D extends AnyQueryDescriptor>(query: QueryCaller, tx: DbTransaction, descriptor: D, input: z.input<D['input']>): Promise<Result<z.output<D['output']>>> {
+  const result = await query(descriptor, tx, input);
+  if (!result.ok) return labsFail('DEPENDENCY_UNAVAILABLE', { query: descriptor.name, cause: result.error.code });
+  return ok(result.value);
 }
 
 const minor = z.union([z.bigint(), z.number().int(), z.string().regex(/^-?\d+$/)]).transform((v) => BigInt(v));

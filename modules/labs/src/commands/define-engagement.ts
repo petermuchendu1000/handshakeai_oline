@@ -19,7 +19,9 @@ import { getLabOrg } from '../infra/orgs-repo';
 import { getProject, getWorkflowForProject } from '../infra/projects-repo';
 import { signedVersionForProject } from '../infra/sow-repo';
 import { getStandard } from '../infra/standards-repo';
-import { eligibilityShape, PayGetRateCard, rateCardShape, upstream, VettingCheckEligibility } from '../queries/upstream';
+import { GetRateCard, paySubjectSchema } from '@pantheons/contracts/pay';
+import { CheckEligibility } from '@pantheons/contracts/vetting';
+import { upstreamTyped } from '../queries/upstream';
 import { isStaffWith, numberParam, staffCan, tid } from './_shared';
 
 const minor = z.union([z.string().regex(/^\d+$/), z.number().int().positive()]).transform((v) => BigInt(v));
@@ -78,8 +80,13 @@ export const DefineEngagement = defineCommand({
     const org = await getLabOrg(ctx.tx, project.labOrgId);
     if (!org) return labsFail('NOT_FOUND');
 
-    const card = await upstream(ctx.query, ctx.tx, PayGetRateCard, { paySubject: 'engagement', briefTypeCode: input.briefTypeCodes[0], fieldId: input.requirements.fieldIds[0], level: input.level, payLocationGroup: input.payLocationGroup, at: ctx.now }, rateCardShape);
-    if (!card.ok) return card;
+    // The pay subject is the brief type (13 §4.8 item 1: "the rate card … for the brief type, field and level").
+    const paySubject = paySubjectSchema.safeParse(input.briefTypeCodes[0]);
+    if (!paySubject.success) return labsFail('DEPENDENCY_UNAVAILABLE', { query: 'pay.GetRateCard', cause: 'brief_type_has_no_pay_subject' });
+    const cardResult = await upstreamTyped(ctx.query, ctx.tx, GetRateCard, { paySubject: paySubject.data, fieldId: input.requirements.fieldIds[0] ?? null, level: input.level, payLocationGroup: input.payLocationGroup, at: ctx.now });
+    if (!cardResult.ok) return cardResult;
+    if (cardResult.value === null) return labsFail('DEPENDENCY_UNAVAILABLE', { query: 'pay.GetRateCard', cause: 'no_rate_card' });
+    const card = { value: { rateCardId: cardResult.value.rateCardId, rateMethodVersionId: cardResult.value.rateMethodVersionId, amountMinor: BigInt(cardResult.value.rateMinor), unit: cardResult.value.rateUnit, currency: cardResult.value.currency, protectedPremiumBps: cardResult.value.protectedPremiumBps } };
     const long = await numberParam(ctx, 'C2.min_notice_days.long');
     if (!long.ok) return long;
     const short = await numberParam(ctx, 'C2.min_notice_days.short');
@@ -89,9 +96,9 @@ export const DefineEngagement = defineCommand({
     const lengthDays = Math.round((Date.parse(`${input.expectedEndOn}T00:00:00Z`) - Date.parse(`${input.expectedStartOn}T00:00:00Z`)) / 86_400_000);
     const ineligible: string[] = [];
     for (const country of [...new Set(input.eligibleCountryCodes)]) {
-      const e = await upstream(ctx.query, ctx.tx, VettingCheckEligibility, { countryCode: country }, eligibilityShape);
+      const e = await upstreamTyped(ctx.query, ctx.tx, CheckEligibility, { countryCode: country, regionCode: null });
       if (!e.ok) return e;
-      if (e.value.status !== 'eligible') ineligible.push(country);
+      if (e.value.eligibility !== 'eligible') ineligible.push(country);
     }
     const flags = await ctx.flags.evaluate(['labs.proctored_engagements'] as const);
     const problems = defineProblems({

@@ -64,7 +64,7 @@ export const AdvanceProjectPhase = defineCommand({
     let unsettledBatches: number | null = null;
     let finalInvoiceIssued = false;
     if (input.toPhase === 'complete') {
-      const counts = await staffingCounts(ctx, engagements.map((e) => e.id));
+      const counts = await staffingCounts(ctx, engagements);
       placementsNotEnded = counts.ok ? [...counts.value.values()].reduce((s, c) => s + c.placementsNotEnded, 0) : null;
       const deliveries = await upstream(ctx.query, ctx.tx, DeliveryListDeliveries, { projectId: head.id }, deliveriesShape);
       unsettledBatches = deliveries.ok ? deliveries.value.batches.filter((b) => UNSETTLED_BATCH_STATUSES.includes(b.status)).length : null;
