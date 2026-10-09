@@ -1563,11 +1563,9 @@ a.pa-stepper__name {
   min-height: var(--pa-hit-target);
 }
 .pa-mshell__focus-legal {
-  padding: 0 var(--pa-gutter-mobile) var(--pa-space-8);
-}
-.pa-mshell__focus-legal > * {
   max-width: var(--pa-marketing-max);
-  margin-inline: auto;
+  margin: 0 auto;
+  padding: 0 var(--pa-gutter-mobile) var(--pa-space-8);
 }
 .pa-mshell__focus-legal ul {
   list-style: none;
