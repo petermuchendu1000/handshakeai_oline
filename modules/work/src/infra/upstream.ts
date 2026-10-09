@@ -52,6 +52,20 @@ export const LabsGetEngagementTerms = queryDescriptor({
   }),
 });
 
+/** 13 `GetTrainingModule` (E-21): the module's lessons and the Standard version it teaches (C3). */
+export const LabsGetTrainingModule = queryDescriptor({
+  name: 'labs.GetTrainingModule',
+  input: z.object({ trainingModuleId: uuid }),
+  output: z.object({
+    trainingModuleId: uuid,
+    engagementId: uuid,
+    standardVersionId: uuid,
+    status: z.enum(['draft', 'published', 'retired']),
+    title: z.string(),
+    lessons: z.array(z.object({ key: z.string(), title: z.string(), required: z.boolean(), hasKnowledgeCheck: z.boolean() })),
+  }),
+});
+
 /** 18 `GetActiveRestrictions` (35 R-096): read inside `ReserveNextBrief`, same transaction. */
 export const StandingGetActiveRestrictions = queryDescriptor({
   name: 'standing.GetActiveRestrictions',

@@ -106,6 +106,12 @@ export async function updateReport(
   return rows[0] ? toReport(rows[0]) : null;
 }
 
+/** A set-aside brief may be reopened once its report was resolved `fixed_continue` (§3.3). */
+export async function hasFixedContinueReport(tx: DbTransaction, briefId: string): Promise<boolean> {
+  const rows = await sqlOf(tx)`select 1 from work.problem_reports where brief_id = ${briefId} and status = 'resolved' and resolution = 'fixed_continue'`;
+  return rows.length > 0;
+}
+
 /** "N other practitioners reported this" (W-08): distinct other reporters on the item. */
 export async function duplicateReporters(tx: DbTransaction, itemId: string, exceptPractitionerId: string): Promise<number> {
   const rows = await sqlOf(tx)<{ n: number }[]>`
