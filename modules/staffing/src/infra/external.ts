@@ -246,3 +246,15 @@ export const ContentGetPublishedEntry = queryDescriptor({
   input: z.object({ key: z.string() }),
   output: z.object({ key: z.string(), published: z.boolean(), versionRef: z.string().nullable() }),
 });
+
+export const LabsGetOnboardingEstimates = queryDescriptor({
+  name: 'labs.GetOnboardingEstimates',
+  input: z.object({ engagementId: uuid }),
+  output: z.object({ steps: z.array(z.object({ kind: z.enum(['documents', 'verification', 'client_checks', 'mfa', 'standards_training', 'calibration', 'pay_setup']), minSeconds: z.number().int().positive(), maxSeconds: z.number().int().positive() })) }),
+});
+
+export const QualityCountAcceptedSubmissions = queryDescriptor({
+  name: 'quality.CountAcceptedSubmissions',
+  input: z.object({ practitionerId: uuid }),
+  output: z.object({ count: z.number().int().min(0) }),
+});
