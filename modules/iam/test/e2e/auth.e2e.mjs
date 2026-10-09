@@ -1,3 +1,4 @@
+// @ts-nocheck: plain Node script run outside the TypeScript build (Playwright is not a dependency of this package).
 // E2E for the identity reference vertical (33 §7.9, L7): Playwright (Chromium) against `next dev` and the local
 // Supabase stack. Not part of `vitest`; run with:
 //   BASE_PORT=3100 node modules/iam/test/e2e/auth.e2e.mjs
