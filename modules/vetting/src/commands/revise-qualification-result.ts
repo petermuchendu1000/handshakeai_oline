@@ -12,6 +12,7 @@ import { bandCode, criterionKey } from '../domain/schemas';
 import { criteriaOf, currentResults, getAttempt, getResult, insertCriteria, insertResult } from '../infra/attempts-repo';
 import { getBandScheme, getVersion } from '../infra/qualifications-repo';
 import { putText } from '../infra/texts';
+import { callUpstream, GetDecisionRecord } from '../infra/upstream';
 import { refreshOpenChecklists } from './qualification-support';
 import { errorsOf, isSystemFor, vfail } from './support';
 
@@ -21,9 +22,10 @@ export const ReviseQualificationResult = defineCommand({
     resultId: z.uuid(),
     sourceDecisionRecordId: z.uuid(),
     cause: z.enum(['challenge_outcome', 'appeal_outcome']),
-    decidedBy: z.uuid(),
-    decidedByKind: z.enum(['referee', 'staff']),
-    decidedByRoleLabel: z.string().min(1).max(200),
+    /** The second Referee or appeal reviewer; resolved from the source DR (18 `GetDecisionRecord`) when absent. */
+    decidedBy: z.uuid().optional(),
+    decidedByKind: z.enum(['referee', 'staff']).default('referee'),
+    decidedByRoleLabel: z.string().min(1).max(200).optional(),
     newBandCode: bandCode.optional(),
     criteriaChanges: z.array(z.object({ key: criterionKey, bandCode, reason: z.string().trim().min(1).max(2000) })).max(6).default([]),
     summary: z.string().trim().min(1).max(3000),
@@ -45,12 +47,19 @@ export const ReviseQualificationResult = defineCommand({
     const band = input.newBandCode ?? previous.bandCode;
     const outcome = meetsBand(bands, band, previous.thresholdBandCode) ? 'qualified' : 'not_qualified';
     const prevCriteria = await criteriaOf(ctx.tx, [previous.id]);
+    let decidedBy = input.decidedBy ?? null;
+    if (decidedBy === null) {
+      const dr = await callUpstream(ctx.query, ctx.tx, GetDecisionRecord, { decisionRecordId: input.sourceDecisionRecordId });
+      if (!dr.available || dr.value.actorUserId === null) return vfail('sourceDrRequired', { reason: 'source_dr_unreadable' });
+      decidedBy = dr.value.actorUserId;
+    }
+    const label = input.decidedByRoleLabel ?? (input.cause === 'challenge_outcome' ? 'Second Referee' : 'Appeals reviewer');
     const r = await ctx.asWriter('vetting', async (w) => {
       const summarySha = await putText(w, 'result_summary', input.summary, previous.practitionerId);
       const overrideSha = band !== previous.proposedBandCode ? await putText(w, 'band_override_reason', input.summary, previous.practitionerId) : null;
       const resultId = await insertResult(w, {
-        ...previous, outcome, bandCode: band, bandOverrideReasonSha256: overrideSha, summarySha256: summarySha, decidedByKind: input.decidedByKind, decidedBy: input.decidedBy,
-        decidedByRoleLabel: input.decidedByRoleLabel, decisionRecordId: input.sourceDecisionRecordId, cause: input.cause, supersedesResultId: previous.id,
+        ...previous, outcome, bandCode: band, bandOverrideReasonSha256: overrideSha, summarySha256: summarySha, decidedByKind: input.decidedByKind, decidedBy,
+        decidedByRoleLabel: label, decisionRecordId: input.sourceDecisionRecordId, cause: input.cause, supersedesResultId: previous.id,
         retakeAvailableOn: outcome === 'qualified' ? null : previous.retakeAvailableOn, issuedAt: ctx.now,
       });
       const rows = [];
@@ -61,7 +70,7 @@ export const ReviseQualificationResult = defineCommand({
       await insertCriteria(w, rows);
       const emitted = await ctx.emit(
         VettingQualificationResultIssued,
-        { qualification_result_id: resultId, ...(attempt.applicationId ? { application_id: attempt.applicationId } : {}), practitioner_id: previous.practitionerId, qualification_id: attempt.qualificationId, outcome, band_code: band, supersedes_result_id: previous.id },
+        { qualification_result_id: resultId, ...(attempt.applicationId ? { application_id: attempt.applicationId } : {}), practitioner_id: previous.practitionerId, qualification_id: attempt.qualificationId, outcome, band_code: band, supersedes_result_id: previous.id } as never, // contract gap: see RESULT_EVENT_NOTE
         { aggregateId: resultId, subjectPractitionerId: previous.practitionerId, decisionRecordId: input.sourceDecisionRecordId },
       );
       if (!emitted.ok) return emitted;

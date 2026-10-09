@@ -6,11 +6,12 @@
  * `systemActor(<consumer or job>)`.
  */
 import { defineCommand, ok } from '@pantheons/kernel';
+import { VettingApplicationWithdrawn, VettingQualificationAttemptWithdrawn } from '@pantheons/contracts/vetting';
 import { z } from 'zod';
 import { addDaysToInstant, addHoursToInstant, utcDate } from '../domain/dates';
 import { resolveEligibility } from '../domain/eligibility';
 import { appendEvent, deleteExpiredIntents, findActiveApplication, getApplication, listApplicationsOf, listApplicationsWhere, updateApplication } from '../infra/applications-repo';
-import { attemptsDue, getAttempt, updateAttempt } from '../infra/attempts-repo';
+import { attemptsDue, getAttempt, listAttempts, updateAttempt } from '../infra/attempts-repo';
 import { isUnderLegalHold, readClock, recordDeletionReceipt, requestFileDeletion, stopClockIfOpen } from '../infra/kernel';
 import { clearRecording, currentEligibility, decidedBefore, deleteApplicationEvidence, deleteDecisionTexts, deleteTextsOf, recordingsDue, screeningFilesOf } from '../infra/other-repos';
 import { readNumber } from '../infra/parameters';
@@ -18,6 +19,7 @@ import { asRetention } from '../infra/rows';
 import { callUpstream, GetReusableSteps } from '../infra/upstream';
 import { applicationClock, applyChecklist } from './checklist';
 import { proposeEligibilityDraft } from './propose-eligibility-decline';
+import { locateAttempt } from './record-qualification-grade';
 import { refreshOpenChecklists } from './qualification-support';
 import { errorsOf, inSavepoint, isSystemFor, vfail } from './support';
 
@@ -114,13 +116,49 @@ export const RefreshAttemptChecklists = defineCommand({
 /** `quality.review.rework_requested` on a qualification brief: an invariant breach (rework cap 0) → dead letter + alert. */
 export const RejectQualificationRework = defineCommand({
   name: 'vetting.RejectQualificationRework',
-  input: z.object({ briefId: z.uuid(), reviewId: z.uuid(), isQualification: z.boolean() }),
+  input: z.object({ briefId: z.uuid(), reviewId: z.uuid(), practitionerId: z.uuid().nullable() }),
   output: z.object({ ignored: z.boolean() }),
   consequential: false,
   errors: errorsOf('reworkOnQualification'),
   authorize: system,
-  handler: async (_ctx, input) => (input.isQualification ? vfail('reworkOnQualification', { briefId: input.briefId, reviewId: input.reviewId }) : ok({ ignored: true })),
+  handler: async (ctx, input) => {
+    const located = input.practitionerId === null ? null : await locateAttempt(ctx, { practitionerId: input.practitionerId, briefId: input.briefId });
+    return located === null ? ok({ ignored: true }) : vfail('reworkOnQualification', { briefId: input.briefId, reviewId: input.reviewId, attemptId: located.attemptId });
+  },
 });
+
+/** `profile.practitioner.closed` → open applications withdrawn and open attempts withdrawn (time paid). */
+export const WithdrawPractitionerApplications = defineCommand({
+  name: 'vetting.WithdrawPractitionerApplications',
+  input: z.object({ practitionerId: z.uuid() }),
+  output: z.object({ applications: z.number().int(), attempts: z.number().int() }),
+  consequential: false,
+  errors: [],
+  authorize: system,
+  handler: async (ctx, input) => {
+    const apps = (await listApplicationsOf(ctx.tx, input.practitionerId, true));
+    const attempts = await listAttemptsOpen(ctx, input.practitionerId);
+    await ctx.asWriter('vetting', async (w) => {
+      for (const a of apps) {
+        if (a.slaClockId !== null) await stopClockIfOpen(w, a.slaClockId, 'withdrawn', ctx.actor);
+        await updateApplication(w, a.id, { status: 'withdrawn', withdrawnAt: ctx.now });
+        await appendEvent(w, { applicationId: a.id, kind: 'withdrawn', occurredAt: ctx.now, facts: { by: 'system' } });
+        const e = await ctx.emit(VettingApplicationWithdrawn, { application_id: a.id, by: 'system' }, { aggregateId: a.id, subjectPractitionerId: a.practitionerId });
+        if (!e.ok) throw new Error(e.error.code);
+      }
+      for (const t of attempts) {
+        await updateAttempt(w, t.id, { status: 'withdrawn', countsTowardLimit: false });
+        const e = await ctx.emit(VettingQualificationAttemptWithdrawn, { attempt_id: t.id, counts_toward_limit: false }, { aggregateId: t.id, subjectPractitionerId: t.practitionerId });
+        if (!e.ok) throw new Error(e.error.code);
+      }
+    });
+    return ok({ applications: apps.length, attempts: attempts.length });
+  },
+});
+
+async function listAttemptsOpen(ctx: { tx: Parameters<typeof attemptsDue>[0] }, practitionerId: string) {
+  return listAttempts(ctx.tx, { practitionerId, statuses: ['in_progress'] });
+}
 
 /** `platform.file.scanned` for an information-request upload: audited so A-03 lists it once clean. */
 export const RecordRequestedFileScan = defineCommand({

@@ -11,9 +11,10 @@
 import { defineCommand, ok } from '@pantheons/kernel';
 import { z } from 'zod';
 import { isOpenApplication } from '../domain/application';
-import { getApplication, listApplicationsOf, type ApplicationRow } from '../infra/applications-repo';
+import { getApplication, listApplicationsOf, listApplicationsWhere, type ApplicationRow } from '../infra/applications-repo';
+import { sql } from '../infra/rows';
 import { applyChecklist, checklistConfig } from './checklist';
-import { errorsOf, vfail } from './support';
+import { errorsOf, inSavepoint, vfail } from './support';
 
 export const RefreshApplicationChecklist = defineCommand({
   name: 'vetting.RefreshApplicationChecklist',
@@ -21,10 +22,14 @@ export const RefreshApplicationChecklist = defineCommand({
     .object({
       applicationId: z.uuid().optional(),
       practitionerId: z.uuid().optional(),
+      /** IAM events name the user; the practitioner is resolved in the database (`app.practitioner_id_for_user`). */
+      userId: z.uuid().optional(),
+      /** 13's requirement changes name the engagement. */
+      engagementId: z.uuid().optional(),
       causeEventId: z.string().min(1).max(100),
       hint: z.object({ kind: z.literal('phone'), status: z.literal('done') }).nullable().optional(),
     })
-    .refine((v) => v.applicationId !== undefined || v.practitionerId !== undefined),
+    .refine((v) => v.applicationId !== undefined || v.practitionerId !== undefined || v.userId !== undefined || v.engagementId !== undefined),
   output: z.object({ refreshed: z.number().int(), completed: z.number().int(), reopened: z.number().int(), blocked: z.array(z.string()) }),
   consequential: false,
   errors: errorsOf('c1UnpaidStepOverThreshold', 'notFound'),
@@ -35,8 +40,16 @@ export const RefreshApplicationChecklist = defineCommand({
       const app = await getApplication(ctx.tx, input.applicationId, { forUpdate: true });
       if (!app) return vfail('notFound');
       apps = [app];
+    } else if (input.engagementId !== undefined) {
+      apps = await listApplicationsWhere(ctx.tx, { statuses: ['in_progress', 'under_review'], engagementId: input.engagementId, limit: 1000 });
     } else {
-      apps = await listApplicationsOf(ctx.tx, input.practitionerId as string, true);
+      let practitionerId = input.practitionerId ?? null;
+      if (practitionerId === null && input.userId !== undefined) {
+        const rows = await sql(ctx.tx)<{ p: string | null }[]>`select app.practitioner_id_for_user(${input.userId}::uuid) as p`;
+        practitionerId = rows[0]?.p ?? null;
+      }
+      if (practitionerId === null) return ok({ refreshed: 0, completed: 0, reopened: 0, blocked: [] });
+      apps = await listApplicationsOf(ctx.tx, practitionerId, true);
     }
     const config = await checklistConfig(ctx);
     if (!config.ok) return config;
@@ -46,7 +59,7 @@ export const RefreshApplicationChecklist = defineCommand({
     let refreshed = 0;
     for (const app of apps) {
       if (!isOpenApplication(app.status) || app.status === 'information_requested') continue;
-      const outcome = await applyChecklist(ctx, app, { hint: input.hint ?? null, config: config.value });
+      const outcome = apps.length === 1 ? await applyChecklist(ctx, app, { hint: input.hint ?? null, config: config.value }) : await inSavepoint(ctx, () => applyChecklist(ctx, app, { hint: input.hint ?? null, config: config.value }));
       if (!outcome.ok) return outcome;
       refreshed += 1;
       if (outcome.value.completed) completed += 1;

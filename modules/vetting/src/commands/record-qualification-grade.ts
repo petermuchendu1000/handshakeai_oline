@@ -5,23 +5,27 @@
  * a submitted attempt is graded, the attempt is `graded` with the mechanically proposed band (§4.3 item 4) and the
  * first grading Referee becomes its grader.
  */
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, type CommandContext } from '@pantheons/kernel';
 import { z } from 'zod';
 import { proposeBand } from '../domain/qualification';
 import { CriterionBandsV1 } from '../domain/schemas';
-import { currentGrades, getAttempt, insertGrade, updateAttempt } from '../infra/attempts-repo';
+import { currentGrades, getAttempt, insertGrade, listAttempts, updateAttempt } from '../infra/attempts-repo';
 import { getBandScheme, getVersion } from '../infra/qualifications-repo';
-import { callUpstream, GetReviewOutcomesForAttempt } from '../infra/upstream';
+import { callUpstream, GetQualificationRun, GetReviewOutcomesForAttempt } from '../infra/upstream';
 import { errorsOf, isSystemFor, vfail } from './support';
 
 export const RecordQualificationGrade = defineCommand({
   name: 'vetting.RecordQualificationGrade',
-  input: z.object({ attemptId: z.uuid(), briefId: z.uuid(), kind: z.enum(['review', 'excluded']), reviewId: z.uuid().optional(), submissionId: z.uuid().optional() }),
+  input: z.object({ attemptId: z.uuid().optional(), practitionerId: z.uuid().optional(), briefId: z.uuid().optional(), kind: z.enum(['review', 'excluded']), reviewId: z.uuid().optional(), submissionId: z.uuid().optional() }),
   output: z.object({ gradeId: z.uuid().nullable(), attemptStatus: z.string(), proposedBandCode: z.string().nullable() }),
   consequential: false,
   errors: errorsOf('notFound', 'dependencyUnavailable', 'invalidState'),
   authorize: (actor) => isSystemFor(actor, ['vetting.on_review_approved', 'vetting.on_brief_voided', 'vetting.on_brief_reported', 'vetting.on_challenge_decided']),
-  handler: async (ctx, input) => {
+  handler: async (ctx, raw) => {
+    // 15's and 16's events name the brief or the review; the attempt is found among the practitioner's open attempts.
+    const located = await locateAttempt(ctx, raw);
+    if (located === null) return ok({ gradeId: null, attemptStatus: 'unknown', proposedBandCode: null });
+    const input = { ...raw, attemptId: located.attemptId, briefId: located.briefId };
     const attempt = await getAttempt(ctx.tx, input.attemptId, true);
     if (!attempt) return vfail('notFound');
     if (attempt.status === 'result_issued' || attempt.status === 'expired' || attempt.status === 'withdrawn') return ok({ gradeId: null, attemptStatus: attempt.status, proposedBandCode: attempt.proposedBandCode });
@@ -32,7 +36,7 @@ export const RecordQualificationGrade = defineCommand({
     } else {
       const outcomes = await callUpstream(ctx.query, ctx.tx, GetReviewOutcomesForAttempt, { attemptId: attempt.id });
       if (!outcomes.available) return vfail('dependencyUnavailable', { query: 'quality.GetReviewOutcomesForAttempt', code: outcomes.code });
-      const review = outcomes.value.reviews.find((r) => r.briefId === input.briefId && (input.reviewId === undefined || r.reviewId === input.reviewId));
+      const review = outcomes.value.reviews.find((r) => r.briefId === input.briefId && (raw.reviewId === undefined || r.reviewId === raw.reviewId));
       if (!review) return vfail('dependencyUnavailable', { reason: 'review_not_found' });
       const bands = CriterionBandsV1.safeParse(review.criterionBands);
       if (!bands.success) return vfail('invalidState', { reason: 'criterion_bands_invalid' });
@@ -65,3 +69,20 @@ export const RecordQualificationGrade = defineCommand({
     });
   },
 });
+
+/** Finds the qualification attempt (and brief) a 15/16 event refers to; null when it is not a qualification brief. */
+export async function locateAttempt(ctx: CommandContext, input: { attemptId?: string | undefined; practitionerId?: string | undefined; briefId?: string | undefined; reviewId?: string | undefined }): Promise<{ attemptId: string; briefId: string } | null> {
+  if (input.attemptId !== undefined && input.briefId !== undefined) return { attemptId: input.attemptId, briefId: input.briefId };
+  const candidates = input.attemptId !== undefined ? [input.attemptId] : input.practitionerId !== undefined ? (await listAttempts(ctx.tx, { practitionerId: input.practitionerId, statuses: ['in_progress', 'submitted', 'graded'] })).map((a) => a.id) : [];
+  for (const attemptId of candidates) {
+    if (input.reviewId !== undefined) {
+      const outcomes = await callUpstream(ctx.query, ctx.tx, GetReviewOutcomesForAttempt, { attemptId });
+      const review = outcomes.available ? outcomes.value.reviews.find((r) => r.reviewId === input.reviewId) : undefined;
+      if (review) return { attemptId, briefId: review.briefId };
+    } else if (input.briefId !== undefined) {
+      const run = await callUpstream(ctx.query, ctx.tx, GetQualificationRun, { attemptId });
+      if (run.available && run.value.briefs.some((b) => b.briefId === input.briefId)) return { attemptId, briefId: input.briefId };
+    }
+  }
+  return null;
+}

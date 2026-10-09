@@ -23,6 +23,14 @@ import { callUpstream, GetRefereeEligibilityForField } from '../infra/upstream';
 import { refreshOpenChecklists } from './qualification-support';
 import { conflictCheck, errorsOf, fieldTaxonomy, isPractitioner, isStaffWith, roleLabel, staffCan, vfail } from './support';
 
+/**
+ * RESULT_EVENT_NOTE: `@pantheons/contracts/vetting` (generated from 12 §5.3) requires `application_id` and
+ * `supersedes_result_id` on `vetting.qualification_result.issued`, but an initial result supersedes nothing and an
+ * optional qualification has no application (D-36). The payload omits them when absent; until the document marks
+ * them optional and the contract is regenerated, such emits fail validation (EVENT_PAYLOAD_INVALID). Reported.
+ */
+export const RESULT_EVENT_NOTE = 'vetting.qualification_result.issued optional fields';
+
 export const RESULT_SNAPSHOT_TEMPLATE = 'vetting.e14.fallback.v1';
 
 export const IssueQualificationResult = defineCommand({
@@ -122,7 +130,7 @@ export const IssueQualificationResult = defineCommand({
       await updateAttempt(w, attempt.id, { status: 'result_issued' });
       const emitted = await ctx.emit(
         VettingQualificationResultIssued,
-        { qualification_result_id: resultId, ...(attempt.applicationId ? { application_id: attempt.applicationId } : {}), practitioner_id: attempt.practitionerId, qualification_id: qual.id, outcome, band_code: input.bandCode },
+        { qualification_result_id: resultId, ...(attempt.applicationId ? { application_id: attempt.applicationId } : {}), practitioner_id: attempt.practitionerId, qualification_id: qual.id, outcome, band_code: input.bandCode } as never, // contract gap: see RESULT_EVENT_NOTE
         { aggregateId: resultId, subjectPractitionerId: attempt.practitionerId },
       );
       if (!emitted.ok) return emitted;

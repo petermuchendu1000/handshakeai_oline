@@ -124,8 +124,14 @@ export async function bumpEligibilityCount(tx: DbTransaction, c: { countryCode: 
 
 /** Country names from 26's reference table when it is filled (M-13 labels); empty today in local stacks. */
 export async function countryNames(tx: DbTransaction): Promise<Map<string, string>> {
-  const rows = await sql(tx)<{ code: string; name: string }[]>`select code::text as code, name from platform.countries where is_active order by name`;
-  return new Map(rows.map((r) => [r.code, r.name]));
+  try {
+    return await sql(tx).savepoint(async (sp) => {
+      const rows = await sp<{ code: string; name: string }[]>`select code::text as code, name from platform.countries where is_active order by name`;
+      return new Map(rows.map((r) => [r.code, r.name]));
+    });
+  } catch {
+    return new Map();
+  }
 }
 
 // ---- screening_conversations (v1) ------------------------------------------------------------------------------
