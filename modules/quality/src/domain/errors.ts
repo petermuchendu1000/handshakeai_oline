@@ -56,6 +56,7 @@ export const QUALITY_ERRORS = {
   itemNotInProject: { code: 'QUALITY.ITEM_NOT_IN_PROJECT', category: 'validation' },
   resolutionIncomplete: { code: 'QUALITY.RESOLUTION_INCOMPLETE', category: 'validation' },
   reopenWindowClosed: { code: 'QUALITY.REOPEN_WINDOW_CLOSED', category: 'precondition' },
+  labIssueNoOwner: { code: 'QUALITY.LAB_ISSUE_NO_OWNER', category: 'precondition' },
   samplingKeyMissing: { code: 'QUALITY.SAMPLING_KEY_MISSING', category: 'dependency' },
   featureOff: { code: 'QUALITY.FEATURE_OFF', category: 'precondition' },
   notPreRegistered: { code: 'QUALITY.NOT_PRE_REGISTERED', category: 'precondition' },

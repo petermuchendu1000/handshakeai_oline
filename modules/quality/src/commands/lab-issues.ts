@@ -225,7 +225,7 @@ export const ResolveLabIssue = defineCommand({
         if (!done) return qfail('invalidTransition');
         const e = await ctx.emit(
           QualityLabIssueResolved,
-          { lab_issue_id: tid('lis', issue.id), resolution_type: input.resolutionType, ...(input.resolutionStandardVersionId ? { resolution_standard_version_id: tid('stv', input.resolutionStandardVersionId) } : {}) },
+          { lab_issue_id: tid('lis', issue.id), resolution_type: input.resolutionType, ...(input.resolutionStandardVersionId ? { resolution_standard_version_id: tid('std', input.resolutionStandardVersionId) } : {}) },
           { aggregateId: issue.id, tenantId: issue.labOrgId },
         );
         if (!e.ok) return e;
