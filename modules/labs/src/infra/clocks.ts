@@ -101,3 +101,10 @@ export async function previewDueAt(tx: DbTransaction, clockCode: string, at: Ins
     return iso((rows[0] as { due: Date }).due) as Instant;
   });
 }
+
+/** The DR of a clock's latest pause (request roles read clock events under the clock's policies). */
+export async function lastPauseDecision(tx: DbTransaction, clockId: string): Promise<string | null> {
+  const rows = await sqlOf(tx)<{ id: string | null }[]>`
+    select decision_record_id as id from platform.sla_clock_events where clock_id = ${clockId} and event_type = 'paused' order by recorded_at desc limit 1`;
+  return rows[0]?.id ?? null;
+}

@@ -39,8 +39,7 @@ export const CreateProject = defineCommand({
         const t = input.newTenant as NonNullable<typeof input.newTenant>;
         labOrgId = await insertLabOrg(w, { name: t.name, sectorLabel: t.sectorLabel, sectorRegion: t.sectorRegion, dataRegion: t.dataRegion, defaultSecurityTier: input.securityTier, sourceLeadId: null });
         dataRegion = t.dataRegion;
-        // [decided in build] the generated contract types `source_lead_id` as required; an internal tenant has no lead (reported).
-        const created = await ctx.emit(LabsLabOrgCreated, { lab_org_id: tid('lab', labOrgId), sector_label: t.sectorLabel, source_lead_id: null as never }, { aggregateId: labOrgId, tenantId: labOrgId });
+        const created = await ctx.emit(LabsLabOrgCreated, { lab_org_id: tid('lab', labOrgId), sector_label: t.sectorLabel, source_lead_id: null }, { aggregateId: labOrgId, tenantId: labOrgId });
         if (!created.ok) return created;
       } else {
         const org = await getLabOrg(w, labOrgId);

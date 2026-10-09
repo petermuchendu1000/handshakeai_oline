@@ -233,7 +233,7 @@ export const LabsLabOrgCreated = defineEvent({
   payload: z.object({
     lab_org_id: f.entityId,
     sector_label: z.unknown(),
-    source_lead_id: f.entityId,
+    source_lead_id: f.entityId.nullable(),
   }).passthrough(),
   payloadSpecified: true,
   auditOnly: false,
@@ -451,7 +451,7 @@ export const LabsStandardReleaseEffective = defineEvent({
   payload: z.object({
     standard_release_id: f.entityId,
     standard_version_id: f.entityId,
-    superseded_version_id: f.entityId,
+    superseded_version_id: f.entityId.nullable(),
     grace_ends_at: f.instant,
     engagement_ids: f.entityIds,
   }).passthrough(),
@@ -471,7 +471,7 @@ export const LabsStandardReleasePublished = defineEvent({
   payload: z.object({
     standard_release_id: f.entityId,
     standard_version_id: f.entityId,
-    previous_version_id: f.entityId,
+    previous_version_id: f.entityId.nullable(),
     change_type: z.unknown(),
     effective_at: f.instant,
     grace_ends_at: f.instant,
