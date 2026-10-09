@@ -15,6 +15,7 @@ import { pgAuditRecorder, transaction, withActor } from '@pantheons/db';
 import * as iam from '@pantheons/iam';
 import * as profile from '@pantheons/profile';
 import * as standing from '@pantheons/standing';
+import * as work from '@pantheons/work';
 import {
   executeCommand,
   QueryRegistry,
@@ -38,14 +39,19 @@ import { getServerEnv } from './env';
 export const queryRegistry = new QueryRegistry();
 for (const definition of iam.queries) queryRegistry.register(definition);
 for (const definition of profile.queries) queryRegistry.register(definition);
+for (const definition of work.queries) queryRegistry.register(definition);
 
 export const subscriptions: readonly SubscriberRegistration[] = [
   ...(iam.subscribers as unknown as SubscriberRegistration[]),
   ...(profile.subscribers as unknown as SubscriberRegistration[]),
+  ...(work.subscribers as unknown as SubscriberRegistration[]),
 ];
 
 /** Job name → declaration (module `jobs.ts`); Platform's own jobs are handled by the jobs route itself. */
-export const jobs: ReadonlyMap<string, iam.JobDeclaration> = new Map([...iam.jobs, ...profile.jobs].map((j) => [j.jobName, j]));
+export const jobs: ReadonlyMap<string, iam.JobDeclaration> = new Map([...iam.jobs, ...profile.jobs, ...work.jobs].map((j) => [j.jobName, j]));
+
+/** Declared flag defaults (modules' `flags.ts`), used when a flag has no row (ADR-0029, fail closed to the declaration). */
+const flagDefaults: Readonly<Record<string, boolean | string>> = Object.fromEntries(Object.entries(work.flags).map(([k, f]) => [k, f.default]));
 
 // ---- Kernel services ----------------------------------------------------------------------------------------
 
@@ -87,7 +93,7 @@ export function commandEnvironment(tx: DbTransaction, actor: ActorContext, comma
     release: release(),
     ...(bound ? { bound: { module: bound.module, command: bound.name } } : {}),
   });
-  const flags = new PgFlagsClient(() => tx, actor, getServerEnv().ENVIRONMENT);
+  const flags = new PgFlagsClient(() => tx, actor, getServerEnv().ENVIRONMENT, flagDefaults);
   return {
     actor,
     tx,
