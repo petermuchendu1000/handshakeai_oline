@@ -17,7 +17,7 @@ modules/<schema>/
     registry.ts       commands, queries, subscribers, jobs (no 'server-only', so tests can load it)
     manifest.ts       GENERATED from the module document; never hand-edited (report drift instead)
     commands/<kebab>.ts      one defineCommand per file
-    queries/descriptors.ts   queryDescriptor(...) per query (moves to @pantheons/contracts/<schema> for cross-module callers)
+                      (query descriptors live in packages/contracts/src/<schema>/descriptors.ts, not here)
     queries/<kebab>.ts       one defineQuery per file
     domain/*.ts       pure: no I/O, no Date.now()/Math.random(), no infra/, db or next imports
     infra/*.ts        SQL (sqlOf(tx)), single-consumer provider adapters, ports implemented
@@ -73,7 +73,7 @@ Rules that every command follows:
 
 ## 3. A query
 
-Descriptor (`queries/descriptors.ts`) then implementation (`queries/list-sessions.ts`):
+Descriptor (`packages/contracts/src/iam/descriptors.ts`, imported as `@pantheons/contracts/iam`) then implementation (`modules/iam/src/queries/list-sessions.ts`):
 
 ```ts
 export const ListSessions = queryDescriptor({
@@ -91,7 +91,7 @@ export const listSessions = defineQuery(ListSessions, {
 - Output is validated against the descriptor (`executeQuery`), so a query cannot leak a column the contract does not name.
 - Visibility is RLS: `listOwnSessions` has no `user_id` filter because `session_contexts__select__owner` already restricts it. A revoked session's `app.uid()` is null, so the same query returns `[]` (`iam.revoked_session_reads_nothing`).
 - System-only tables are never widened for a query. Add a narrow `security definer` read helper instead (`iam.sign_in_attempt_status(attempt, nonce_hash)`, `iam.recovery_codes_remaining()`), returning no hashes.
-- Other modules call a query by descriptor: `ctx.query(GetPayOwed, ctx.tx, input)`. The descriptor belongs in `@pantheons/contracts/<schema>`; IAM's live in `queries/descriptors.ts` until the contracts owner moves them. Calling a query that no module registered returns `<MODULE>.QUERY_NOT_REGISTERED`; IAM uses that to fall back to its compiled-in sign-in email when 22 has not registered `comms.RenderAuthEmail` (`flows/auth-email.ts`).
+- Other modules call a query by descriptor: `ctx.query(GetPayOwed, ctx.tx, input)`. The descriptor lives in `@pantheons/contracts/<schema>` (hand-written `descriptors.ts` beside the generated `queries.ts`; the generator never overwrites it), so the module that implements a query and the modules that call it share one contract. Calling a query that no module registered returns `<MODULE>.QUERY_NOT_REGISTERED`; IAM uses that to fall back to its compiled-in sign-in email when 22 has not registered `comms.RenderAuthEmail` (`flows/auth-email.ts`).
 - Pure queries are fine: `iam.GetGatedRouteContext` reads only the S-05 registry in `domain/gated-routes.ts`.
 
 ## 4. Emitting events
@@ -270,7 +270,7 @@ Provider webhooks and token links are route handlers. `apps/web/app/api/webhooks
 
 ## 13. Integration tests (real Postgres)
 
-`modules/iam/test/integration/harness.ts` gives `withRollback(async (h) => …)`: one transaction per test, **always rolled back**, so the shared stack is never changed. Inside, `h.command(def, actor, input)` runs each command in a savepoint with the actor's claims and base role set exactly as `withActor` does, a real CommandEnvironment (outbox through `platform.append_outbox_envelope`, parameters through `platform.get_parameter`), and rolls the savepoint back on an error result. `h.query`, `h.sql(role, text, params)` (fixtures as `writer_<schema>`, assertions as `app_system`) and `h.environment(actor)` (subscribers) complete it.
+`@pantheons/testing/db` gives `createDbHarness({ name: '<schema>', queries })` → `withRollback(async (h) => …)` (each module binds it in `test/integration/harness.ts`, as IAM does in four lines): one transaction per test, **always rolled back**, so the shared stack is never changed. Inside, `h.command(def, actor, input)` runs each command in a savepoint with the actor's claims and base role set exactly as `withActor` does, a real CommandEnvironment (outbox through `platform.append_outbox_envelope`, parameters through `platform.get_parameter`), and rolls the savepoint back on an error result. `h.query`, `h.sql(role, text, params)` (fixtures as `writer_<schema>`, assertions as `app_system`), `h.sqlAs(actor, text)` (RLS assertions with the actor's claims) and `h.environment(actor)` (subscribers) complete it. Actor helpers: `dbActors.{anonymous,practitioner,labMember,staff,system}` (staff default to `aal2`), `fixtureIds()`, `hex64(seed)`. Audit rows go through `platform.record_audit`; Decision Records fail closed unless the test passes `decisions`.
 
 ```ts
 test('iam.revoked_session_reads_nothing (app side): …', async () => {
@@ -285,9 +285,9 @@ test('iam.revoked_session_reads_nothing (app side): …', async () => {
 });
 ```
 
-Run under the database lock so a reset by another agent cannot cut a run in half:
-`DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres flock /tmp/supabase-db.lock pnpm --filter @pantheons/iam test:int`.
-Test titles start with the document's test ID (ADR-0027); `(app side)` marks the app half of a control whose database half is pgTAP. Module tests import `src/registry.ts`, never `src/index.ts` (`server-only` throws outside the React server build) and never another module's package; the harness therefore assembles the environment with SQL (proposed home: `@pantheons/testing/db`).
+Run under the database lock so a reset by another agent cannot cut a run in half: `pantheons-db-lock` (bin of `@pantheons/testing`) holds `/tmp/supabase-db.lock`, defaults `DATABASE_URL` to the local stack and is re-entrant (`PANTHEONS_DB_LOCK=held`):
+`pnpm --filter @pantheons/iam exec pantheons-db-lock vitest run --config vitest.int.config.js` (a module's `test:int` script can be `pantheons-db-lock vitest run --config vitest.int.config.js`). The older form `flock /tmp/supabase-db.lock pnpm --filter @pantheons/iam test:int` still works; do not nest it around `pantheons-db-lock` without `PANTHEONS_DB_LOCK=held`.
+Test titles start with the document's test ID (ADR-0027); `(app side)` marks the app half of a control whose database half is pgTAP. Module tests import `src/registry.ts`, never `src/index.ts` (`server-only` throws outside the React server build) and never another module's package; the harness therefore assembles the environment with SQL.
 
 ## 14. Unit and property tests
 
@@ -321,9 +321,9 @@ Test titles start with the document's test ID (ADR-0027); `(app side)` marks the
 |---|---|---|
 | ~~`ActorContext`/`actorClaims` carry no `aal` claim~~ **Closed:** `ActorContext.aal` (from `iam.session_contexts` via `GetActorContext`, set by `resolveActor`) is placed in `request.jwt.claims.aal`, which `app.aal()` reads | `app.staff_can` can now pass in app code for aal2 staff sessions | kernel, db |
 | ~~CommandContext has no `recordAudit`~~ **Closed:** `ctx.recordAudit(entry)` backed by `@pantheons/db` `pgAuditRecorder` (`CommandEnvironment.audit`) | IAM still calls its own `infra/audit.ts`; switching is optional | kernel |
-| `@pantheons/contracts/<schema>` has names only, no typed query/command descriptors | Descriptors live in the producing module (`iam/src/queries/descriptors.ts`, `iam/src/infra/comms-render.ts`) | contracts |
-| `@pantheons/adapters` does not typecheck under the web app's DOM lib (`Uint8Array<ArrayBufferLike>` vs `BufferSource`) | The web app uses local copies of `systemClock`, `webCryptoIds`, `ResendEmailPort` (`src/server/runtime-adapters.ts`) | adapters |
+| ~~`@pantheons/contracts/<schema>` has names only~~ **Closed for IAM and `comms.RenderAuthEmail`:** hand-written `src/<schema>/descriptors.ts` beside the generated names | Other modules add theirs the same way (the generator never overwrites `descriptors.ts` or `index.ts`) | contracts |
+| ~~`@pantheons/adapters` does not typecheck under the DOM lib~~ **Closed:** `typecheck` also runs `tsconfig.domcheck.json` | The web app imports `systemClock`, `webCryptoIds`, `ResendEmailPort` from `@pantheons/adapters` | adapters |
 | ~~No standard `JobDeclaration` type in the kernel~~ **Closed:** `JobDeclaration` and `defineJob` in `@pantheons/kernel` | IAM's local copy is structurally identical; new modules use the kernel's | kernel |
-| `@pantheons/testing` has no DB harness | IAM's harness is the proposal (`test/integration/harness.ts`) | testing |
+| ~~`@pantheons/testing` has no DB harness~~ **Closed:** `@pantheons/testing/db` (`createDbHarness`, `dbActors`, `pantheons-db-lock`) | IAM's integration tests use it | testing |
 | DecisionRecorder not wired | Consequential commands fail closed (`STANDING.KERNEL_NOT_WIRED`) | 18 + composition root |
 | Ordering guard and `MarkConsumerDead` not in `deliverEvent` | Unordered delivery with receipts and failure counts only | 26 |
