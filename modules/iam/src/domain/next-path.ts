@@ -10,7 +10,7 @@ export function safeNextPath(raw: string | null | undefined): string | null {
   if (value.length === 0 || value.length > NEXT_PATH_MAX_LENGTH) return null;
   if (!value.startsWith('/') || value.startsWith('//')) return null;
   // Backslashes and control characters let some browsers treat the path as another origin.
-  if (/[\\\u0000-\u001f\u007f]/.test(value)) return null;
+  if (value.includes('\\') || [...value].some((c) => c.charCodeAt(0) < 0x20 || c.charCodeAt(0) === 0x7f)) return null;
   // Never bounce back into the sign-in flow itself.
   if (value === '/auth' || value.startsWith('/auth/') || value.startsWith('/api/')) return null;
   return value;
