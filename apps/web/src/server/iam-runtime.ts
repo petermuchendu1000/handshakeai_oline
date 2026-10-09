@@ -3,7 +3,7 @@
  * missing: no pepper or Supabase URL means sign-in is unavailable (S-01 dependency state), never insecure.
  */
 import 'server-only';
-import { ResendEmailPort, systemClock } from './runtime-adapters';
+import { ResendEmailPort, systemClock } from '@pantheons/adapters';
 import { HmacKeyedHasher, JwksTokenVerifier, SupabaseAuthPort, type BotCheckPort, type IamRuntime } from '@pantheons/iam';
 import { webCryptoRandom, type EmailPort } from '@pantheons/kernel';
 import { authAdminPort } from './auth-admin-port';

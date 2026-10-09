@@ -10,12 +10,12 @@
  * Adding a module: import its `queries`, `subscribers` and `jobs` below and append them. Nothing else changes.
  */
 import 'server-only';
-import { systemClock, webCryptoIds } from './runtime-adapters';
+import { systemClock, webCryptoIds } from '@pantheons/adapters';
 import { pgAuditRecorder, transaction, withActor } from '@pantheons/db';
 import * as iam from '@pantheons/iam';
+import * as standing from '@pantheons/standing';
 import {
   executeCommand,
-  fail,
   QueryRegistry,
   HTTP_STATUS,
   type ActorContext,
@@ -24,8 +24,8 @@ import {
   type CommandDefinition,
   type CommandEnvironment,
   type DbTransaction,
-  type DecisionRecorder,
   type Result,
+  type SchemaName,
 } from '@pantheons/kernel';
 import { createEmit, PgFlagsClient, PgOutboxWriter, PgParameterReader, recordErrorReference, type SubscriberRegistration } from '@pantheons/platform';
 import type { z } from 'zod';
@@ -47,21 +47,41 @@ export const jobs: ReadonlyMap<string, iam.JobDeclaration> = new Map(iam.jobs.ma
 export const clock = systemClock;
 export const ids = webCryptoIds;
 
+/** The command an environment is built for: the Decision Record's `producer_module` and `command_name` (18 §2.2). */
+export interface BoundCommand {
+  readonly module: SchemaName;
+  readonly name: string;
+}
+
 /**
- * 18's RecordDecision is wired here when @pantheons/standing exports its recorder. Until then a consequential
- * command fails closed (no state change without its Decision Record, 00 §12.1).
+ * The command a system actor runs when its job is a declared job (the jobs route builds the environment before it
+ * names the command). Subscribers are not bound here: their consequential commands record DRs once the kernel
+ * passes the running command to `DecisionRecorder.recordDecision` (reported to the kernel owner); until then
+ * `STANDING.KERNEL_COMMAND_UNBOUND` fails them closed.
  */
-const decisions: DecisionRecorder = {
-  recordDecision: async () => fail({ code: 'STANDING.KERNEL_NOT_WIRED', category: 'internal' }),
-};
+function jobCommandOf(actor: ActorContext): BoundCommand | undefined {
+  const declared = actor.kind === 'system' && actor.job ? jobs.get(actor.job) : undefined;
+  return declared ? { module: declared.command.module, name: declared.command.name } : undefined;
+}
 
 function release(): string {
   return getServerEnv().RELEASE_SHA;
 }
 
-/** The environment a command or subscriber runs with, bound to one transaction. */
-export function commandEnvironment(tx: DbTransaction, actor: ActorContext): CommandEnvironment {
+/** The environment a command or subscriber runs with, bound to one transaction (and to the command, when known). */
+export function commandEnvironment(tx: DbTransaction, actor: ActorContext, command?: BoundCommand): CommandEnvironment {
   const parameters = new PgParameterReader(() => tx);
+  const bound = command ?? jobCommandOf(actor);
+  // 18's kernel RecordDecision in this transaction (37 §5): consequential commands record their DR here.
+  const decisions = standing.createDecisionRecorder({
+    tx,
+    actor,
+    ids,
+    now: () => clock.now(),
+    parameters,
+    release: release(),
+    ...(bound ? { bound: { module: bound.module, command: bound.name } } : {}),
+  });
   const flags = new PgFlagsClient(() => tx, actor, getServerEnv().ENVIRONMENT);
   return {
     actor,
@@ -82,7 +102,7 @@ export function runCommand<TIn extends z.ZodType, TOut>(
   actor: ActorContext,
   input: z.input<TIn>,
 ): Promise<Result<TOut>> {
-  return transaction(getDb(), actor, (tx) => executeCommand(definition, commandEnvironment(tx, actor), input));
+  return transaction(getDb(), actor, (tx) => executeCommand(definition, commandEnvironment(tx, actor, { module: definition.module, name: definition.name }), input));
 }
 
 /** One query in a read transaction as the actor (RLS applies). */
@@ -117,4 +137,12 @@ export async function parameterNumber(key: string, correlationId: string): Promi
     const resolved = await new PgParameterReader(() => tx).getParameter<unknown>(key, clock.now());
     return resolved.ok && typeof resolved.value.value === 'number' ? resolved.value.value : null;
   });
+}
+
+/**
+ * 18's kernel AttachEvidence in the caller's transaction (18 §5.1), for flows and route handlers that turn a clean
+ * upload into an evidence item before or inside a command. Runs as `writer_<module>` of the calling module.
+ */
+export function evidenceAttacher(tx: DbTransaction, actor: ActorContext, module: SchemaName): standing.EvidenceAttacher {
+  return standing.createEvidenceAttacher({ tx, actor, module });
 }

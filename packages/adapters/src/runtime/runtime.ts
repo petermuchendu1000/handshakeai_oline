@@ -20,9 +20,17 @@ export const systemClock: Clock = { now: (): Instant => instantFromEpochMs(Date.
 
 export const webCryptoIds: IdGenerator = { newId: (): Uuid => uuidV7FromParts(Date.now(), webCryptoRandom.bytes(10)) };
 
-function fromBase64(text: string): Uint8Array {
+function fromBase64(text: string): Uint8Array<ArrayBuffer> {
   const binary = atob(text.trim());
   return Uint8Array.from(binary, (c) => c.charCodeAt(0));
+}
+
+/**
+ * WebCrypto takes `BufferSource`, which under the DOM lib (the web app's) excludes views over a
+ * `SharedArrayBuffer`; port inputs are `Uint8Array<ArrayBufferLike>`. Copy into a plain ArrayBuffer when needed.
+ */
+function bufferSource(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
+  return bytes.buffer instanceof ArrayBuffer ? (bytes as Uint8Array<ArrayBuffer>) : new Uint8Array(bytes);
 }
 
 function toBase64Url(bytes: Uint8Array): string {
@@ -31,7 +39,7 @@ function toBase64Url(bytes: Uint8Array): string {
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function fromBase64Url(text: string): Uint8Array {
+function fromBase64Url(text: string): Uint8Array<ArrayBuffer> {
   return fromBase64(text.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(text.length / 4) * 4, '='));
 }
 
@@ -45,7 +53,7 @@ type SubtleCrypto = typeof globalThis.crypto.subtle;
  * fails closed.
  */
 export class WebCryptoKeyWrap implements KeyWrapPort {
-  readonly #keks = new Map<string, Uint8Array>();
+  readonly #keks = new Map<string, Uint8Array<ArrayBuffer>>();
 
   constructor(secrets: Readonly<Record<string, string | undefined>>) {
     for (const [name, value] of Object.entries(secrets)) {
@@ -73,12 +81,12 @@ export class WebCryptoKeyWrap implements KeyWrapPort {
   }
 
   async wrap(kekId: string, dek: Uint8Array): Promise<Uint8Array> {
-    const key = await subtle().importKey('raw', dek, 'AES-GCM', true, ['encrypt', 'decrypt']);
+    const key = await subtle().importKey('raw', bufferSource(dek), 'AES-GCM', true, ['encrypt', 'decrypt']);
     return new Uint8Array(await subtle().wrapKey('raw', key, await this.#kek(kekId, 'wrapKey'), 'AES-KW'));
   }
 
   async unwrap(kekId: string, wrappedDek: Uint8Array): Promise<Uint8Array> {
-    const key = await subtle().unwrapKey('raw', wrappedDek, await this.#kek(kekId, 'unwrapKey'), 'AES-KW', 'AES-GCM', true, ['encrypt', 'decrypt']);
+    const key = await subtle().unwrapKey('raw', bufferSource(wrappedDek), await this.#kek(kekId, 'unwrapKey'), 'AES-KW', 'AES-GCM', true, ['encrypt', 'decrypt']);
     return new Uint8Array(await subtle().exportKey('raw', key));
   }
 }
@@ -100,7 +108,7 @@ export class Ed25519ArtifactSigner implements ArtifactSigner {
   async sign(purpose: SigningPurpose, payload: Uint8Array | string): Promise<{ keyRef: string; signature: string }> {
     const { keyRef, pkcs8Base64 } = this.keys.active(purpose);
     const key = await subtle().importKey('pkcs8', fromBase64(pkcs8Base64), { name: 'Ed25519' }, false, ['sign']);
-    const data = typeof payload === 'string' ? new TextEncoder().encode(payload) : payload;
+    const data = typeof payload === 'string' ? new TextEncoder().encode(payload) : bufferSource(payload);
     return { keyRef, signature: toBase64Url(new Uint8Array(await subtle().sign({ name: 'Ed25519' }, key, data))) };
   }
 
@@ -108,7 +116,7 @@ export class Ed25519ArtifactSigner implements ArtifactSigner {
     const publicKey = await this.keys.publicKey(keyRef);
     if (publicKey === null) return false;
     const key = await subtle().importKey('raw', fromBase64(publicKey), { name: 'Ed25519' }, false, ['verify']);
-    const data = typeof payload === 'string' ? new TextEncoder().encode(payload) : payload;
+    const data = typeof payload === 'string' ? new TextEncoder().encode(payload) : bufferSource(payload);
     return subtle().verify({ name: 'Ed25519' }, key, fromBase64Url(signature), data);
   }
 }
