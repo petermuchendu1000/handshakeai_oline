@@ -5,12 +5,15 @@
   "type": "module",
   "description": "Module 15 (docs/architecture/15_work_execution.md)",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint .",
-    "test:unit": "vitest run"
+    "test:unit": "vitest run",
+    "test:int": "pantheons-db-lock vitest run --config vitest.int.config.js",
+    "test:prop": "vitest run test/property"
   },
   "dependencies": {
     "@pantheons/contracts": "workspace:*",

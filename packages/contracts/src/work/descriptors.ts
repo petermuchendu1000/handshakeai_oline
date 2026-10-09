@@ -103,7 +103,7 @@ export const GetBriefWorkspace = queryDescriptor({
       allowDeviceCache: z.boolean(),
       idleHoldMinutes: z.number().int().positive().nullable(),
     }),
-    content: z.object({ state: z.enum(['available', 'deleted']), manifest: z.record(z.string(), z.unknown()).nullable() }),
+    content: z.object({ state: z.enum(['available', 'deleted', 'unavailable']), manifest: z.record(z.string(), z.unknown()).nullable() }),
     draft: z
       .object({
         draftRev: z.number().int().nonnegative(),
