@@ -78,7 +78,7 @@ select is_empty($$ select a.attname from pg_attribute a where a.attrelid = 'prof
 -- Profile sections: owner self-service drafts, staff masked reads, labs and other practitioners denied (11 §6.2)
 -- ---------------------------------------------------------------------------------------------------------
 insert into profile.fields (id, slug, label, depth, introduced_in_version)
-values ('0192f2a0-0000-7000-8000-00000000f201', 'oncology', 'Oncology', 0, 1);
+values ('0192f2a0-0000-7000-8000-00000000f201', 't-oncology', 'Oncology', 0, 1);
 select tests.make_file('practitioner', null, :'prc_1') as cv_file \gset
 insert into profile.cv_documents (id, practitioner_id, file_id, mime_type, size_bytes, parse_status, parsed_payload, parsed_payload_schema_version)
 values ('0192f2a0-0000-7000-8000-00000000c501', :'prc_1', :'cv_file', 'application/pdf', 1000, 'parsed', '{"name":"Canary"}', 1);
@@ -139,30 +139,31 @@ select tests.reset_actor();
 -- ---------------------------------------------------------------------------------------------------------
 -- Taxonomy and coverage: public reads, immutable identities, versioned publication (11 §3.7)
 -- ---------------------------------------------------------------------------------------------------------
-insert into profile.taxonomy_versions (id, version_no, status) values ('0192f2a0-0000-7000-8000-00000000a701', 1, 'draft');
-select throws_like($$ insert into profile.taxonomy_versions (version_no, status) values (2, 'draft') $$, '%uq_taxonomy_versions__one_draft%',
+insert into profile.taxonomy_versions (id, version_no, status) values ('0192f2a0-0000-7000-8000-00000000a701', 2, 'draft');
+select throws_like($$ insert into profile.taxonomy_versions (version_no, status) values (3, 'draft') $$, '%uq_taxonomy_versions__one_draft%',
                    'profile.taxonomy_versions.one_draft');
 select tests.act_as_anon();
-select is(tests.visible_count('profile.taxonomy_versions'), 0, 'profile.rls.taxonomy_versions_public_hides_drafts');
+select is(tests.visible_count('profile.taxonomy_versions'), 1, 'profile.rls.taxonomy_versions_public_hides_drafts');
 select ok(tests.visible_count('profile.fields') >= 1, 'profile.rls.fields_public_reads');
 select is(tests.visible_count('profile.practice_settings'), 8, 'profile.rls.practice_settings_public_reads_seed (35 R-165)');
 select tests.reset_actor();
+update profile.taxonomy_versions set status = 'superseded' where version_no = 1;
 update profile.taxonomy_versions set status = 'published', published_at = now(), published_by = gen_random_uuid()
  where id = '0192f2a0-0000-7000-8000-00000000a701';
 select throws_like($$ update profile.taxonomy_versions set change_summary = 'edited' where id = '0192f2a0-0000-7000-8000-00000000a701' $$,
                    'APPEND_ONLY_VIOLATION%', 'profile.taxonomy_versions.immutable_once_published');
-select throws_like($$ update profile.fields set slug = 'oncology-2' where id = '0192f2a0-0000-7000-8000-00000000f201' $$,
+select throws_like($$ update profile.fields set slug = 't-oncology-2' where id = '0192f2a0-0000-7000-8000-00000000f201' $$,
                    'PROFILE.TAXONOMY_ROW_IMMUTABLE%', 'profile.fields.slug_immutable (00 §3.3)');
 update profile.fields set status = 'retired', retired_in_version = 2 where id = '0192f2a0-0000-7000-8000-00000000f201';
 select throws_like($$ update profile.fields set status = 'active', retired_in_version = null where id = '0192f2a0-0000-7000-8000-00000000f201' $$,
                    'PROFILE.TAXONOMY_ROW_IMMUTABLE%', 'profile.fields.retired_stays_retired');
 select throws_like($$ delete from profile.practice_settings where code = 'other' $$, 'PROFILE.TAXONOMY_ROW_IMMUTABLE%', 'profile.practice_settings.never_deleted');
-insert into profile.credential_types (id, code, label, category, introduced_in_version) values ('0192f2a0-0000-7000-8000-00000000c901', 'bar_admission', 'Bar admission', 'bar_admission', 1);
+insert into profile.credential_types (id, code, label, category, introduced_in_version) values ('0192f2a0-0000-7000-8000-00000000c901', 't_bar_admission', 'Bar admission', 'bar_admission', 1);
 insert into profile.registry_coverages (credential_type_id, jurisdiction_code, method, is_default) values ('0192f2a0-0000-7000-8000-00000000c901', 'GB', 'document_review', true);
 select throws_like($$ insert into profile.registry_coverages (credential_type_id, jurisdiction_code, method) values ('0192f2a0-0000-7000-8000-00000000c901', 'GB', 'registry_api') $$,
                    '%ck_registry_coverages__registry%', 'profile.registry_coverages.only_document_review_without_registry');
 select tests.act_as_anon();
-select ok(tests.visible_count('profile.taxonomy_versions') = 1 and tests.visible_count('profile.registry_coverages') >= 1
+select ok(tests.visible_count('profile.taxonomy_versions') = 2 and tests.visible_count('profile.registry_coverages') >= 1
           and tests.visible_count('profile.credential_types') >= 1 and tests.visible_count('profile.registries') >= 0,
           'profile.rls.taxonomy_and_coverage_public_reads');
 select throws_ok($$ insert into profile.fields (slug, label, depth, introduced_in_version) values ('x', 'X', 0, 1) $$, '42501', null,

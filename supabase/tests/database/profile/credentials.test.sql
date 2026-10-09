@@ -13,12 +13,12 @@ select tests.make_staff(array['verification_officer']) as stf_vo \gset
 select tests.make_staff(array['support_agent']) as stf_support \gset
 
 insert into profile.fields (id, slug, label, depth, introduced_in_version)
-values ('0192f2a0-0000-7000-8000-00000000f001', 'medicine', 'Medicine', 0, 1),
-       ('0192f2a0-0000-7000-8000-00000000f002', 'law', 'Law', 0, 1);
+values ('0192f2a0-0000-7000-8000-00000000f001', 't-medicine', 'Medicine', 0, 1),
+       ('0192f2a0-0000-7000-8000-00000000f002', 't-law', 'Law', 0, 1);
 insert into profile.credential_types (id, code, label, category, requires_number, counts_for_cred_ver, introduced_in_version)
-values ('0192f2a0-0000-7000-8000-00000000c001', 'medical_licence', 'Medical licence', 'licence', true, true, 1),
-       ('0192f2a0-0000-7000-8000-00000000c002', 'employment_senior_engineer', 'Senior engineer', 'employment', false, false, 1);
-select throws_like($$ update profile.credential_types set counts_for_cred_ver = true where code = 'employment_senior_engineer' $$,
+values ('0192f2a0-0000-7000-8000-00000000c001', 't_medical_licence', 'Medical licence', 'licence', true, true, 1),
+       ('0192f2a0-0000-7000-8000-00000000c002', 't_employment_senior_engineer', 'Senior engineer', 'employment', false, false, 1);
+select throws_like($$ update profile.credential_types set counts_for_cred_ver = true where code = 't_employment_senior_engineer' $$,
                    '%ck_credential_types__employment_not_cred_ver%', 'profile.c16_secondary_evidence_excluded_from_cred_ver: employment facts never count (D-42)');
 insert into profile.registries (id, name, jurisdiction_code, kind, adapter_key)
 values ('0192f2a0-0000-7000-8000-00000000e001', 'Canary state medical board lookup', 'US-CA', 'api', 'canary.board');

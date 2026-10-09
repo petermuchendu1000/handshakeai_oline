@@ -108,7 +108,7 @@ select is_empty($$ select 1 from information_schema.role_column_grants
 -- Pool counts (PRF-7): suppressSmallN(n, 5) for every caller but staff and app_system
 -- ---------------------------------------------------------------------------------------------------------
 insert into profile.fields (id, slug, label, depth, introduced_in_version)
-values ('0192f2a0-0000-7000-8000-00000000f101', 'cardiology', 'Cardiology', 0, 1);
+values ('0192f2a0-0000-7000-8000-00000000f101', 't-cardiology', 'Cardiology', 0, 1);
 insert into profile.pool_index (practitioner_id, field_ids, is_identity_verified, is_looking, hours_band, last_paid_at)
 select gen_random_uuid(), array['0192f2a0-0000-7000-8000-00000000f101'::uuid], true, true, '10_20', now() - interval '3 days'
   from generate_series(1, 3);
