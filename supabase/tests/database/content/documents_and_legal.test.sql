@@ -12,9 +12,8 @@ select tests.make_staff(array['comms_editor']) as stf_comms \gset
 select tests.make_staff(array['qa_lead']) as stf_qa \gset
 select tests.practitioner_user(:'prc_1') as prc1_user \gset
 select tests.practitioner_user(:'prc_2') as prc2_user \gset
--- 23's staff `content:read` is the shared code (see the migration header); the test maps it inside this transaction only.
-insert into iam.role_permissions (role_id, permission_id)
-select r.id, p.id from iam.roles r, iam.permissions p where r.code = 'comms_editor' and p.code = 'content:read';
+-- 23's staff read is `content_records:read` (20261009000000), seeded for comms_editor; qa_lead holds only the tenant-content
+-- code `content:read`, which opens no content.* row.
 
 -- R-127: one consent store; the 23 cookie table no longer exists.
 select hasnt_table('content', 'cookie_consents', 'content.cookie_categories_minimal: content.cookie_consents is dropped (35 R-127, one store in 26)');

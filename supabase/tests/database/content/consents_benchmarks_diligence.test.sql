@@ -15,8 +15,8 @@ select tests.make_staff(array['content_designer']) as stf_comms \gset
 select tests.make_staff(array['security_admin']) as stf_sec \gset
 select tests.make_staff(array['qa_lead']) as stf_qa \gset
 select tests.practitioner_user(:'prc_1') as prc1_user \gset
-insert into iam.role_permissions (role_id, permission_id)
-select r.id, p.id from iam.roles r, iam.permissions p where r.code = 'content_designer' and p.code = 'content:read';
+-- 23's staff read is `content_records:read` (20261009000000), seeded for content_designer; qa_lead holds only the
+-- tenant-content code `content:read`, which opens no content.* row.
 
 -- ---------------------------------------------------------------------------------------------------------
 -- Consents (C11, C13, C21; 35 R-161) and media (CNT-6)

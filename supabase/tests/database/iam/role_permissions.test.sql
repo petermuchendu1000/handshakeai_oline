@@ -14,7 +14,10 @@ create temporary table lab10 as select unnest(array['org:configure','members:rea
 grant select on lab10 to public;
 select ok((select array_agg(permission) from rp where role_code = 'lab_admin') @> (select array_agg(permission) from lab10),
           'iam.role_permissions.lab_admin_holds_all_lab_permissions');
-select is((select array_agg(permission order by permission) from rp where role_code = 'lab_finance' and permission in (select permission from lab10)),
+-- 10's lab_finance cells; 21 §6.1 adds deliveries:read (batch metadata) to lab_finance, so that code is excluded here and
+-- asserted with 21's mapping in iam/permission_codes.test.sql.
+select is((select array_agg(permission order by permission) from rp where role_code = 'lab_finance' and permission in (select permission from lab10)
+             and permission <> 'deliveries:read'),
           array['billing:read','projects:read'], 'iam.role_permissions.lab_finance_matrix');
 select is((select count(*)::int from rp where role_code like 'lab\_%' and permission = 'content:read'), 4,
           'iam.role_permissions.content_read_roles (admin, project manager, researcher, guest)');
