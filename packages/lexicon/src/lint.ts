@@ -66,9 +66,23 @@ export function lintPretext(block: string, evidenceMarkers: readonly string[] = 
 
 const PLACEHOLDERS = /\[[^\]\n]{1,80}\]|\{\{[^}\n]*\}\}|\bTBD\b|\blorem ipsum\b/gi;
 
-/** Unresolved drafting placeholders (22 `LINT-PLACEHOLDER`, 23 `CNT-PLACEHOLDER`, S §0.3): `[...]`, `{{…}}`, TBD, Lorem. */
+/**
+ * Placeholders that may ship, matched as exact literals (case and spacing included); anything
+ * else in brackets is still reported. Each entry names why it is allowed and when it goes.
+ *
+ * - `[to be added on incorporation]`: the legal pages (S-13 to S-18, S-21) and the footer entity
+ *   line name the company number and registered office, which do not exist until the UK Ltd is
+ *   incorporated (ADR-0015; working agreement, "Still needed from the founder"). Remove this
+ *   entry when the registration details are filled in, so the lint catches any left behind.
+ */
+export const ALLOWED_PLACEHOLDERS: readonly string[] = ['[to be added on incorporation]'];
+
+/**
+ * Unresolved drafting placeholders (22 `LINT-PLACEHOLDER`, 23 `CNT-PLACEHOLDER`, S §0.3): `[...]`,
+ * `{{…}}`, TBD, Lorem. Literals in `ALLOWED_PLACEHOLDERS` are not reported.
+ */
 export function lintPlaceholders(text: string): CopyFinding[] {
-  return allMatches(PLACEHOLDERS, text).map((m) => ({ kind: 'placeholder' as const, termId: 'placeholder', match: m[0], index: m.index, ...position(text, m.index), useInstead: null }));
+  return allMatches(PLACEHOLDERS, text).filter((m) => !ALLOWED_PLACEHOLDERS.includes(m[0])).map((m) => ({ kind: 'placeholder' as const, termId: 'placeholder', match: m[0], index: m.index, ...position(text, m.index), useInstead: null }));
 }
 
 /** Banned words and placeholders together: what `pnpm copy:lint` runs over catalogues. */

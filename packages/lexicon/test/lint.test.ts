@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
-import { BANNED_TERMS, LOCKED_TERMS, lintBannedWords, lintCopy, lintPlaceholders, lintPretext } from '../src/index';
+import { ALLOWED_PLACEHOLDERS, BANNED_TERMS, LOCKED_TERMS, lintBannedWords, lintCopy, lintPlaceholders, lintPretext } from '../src/index';
 import { runCli } from '../src/cli';
 
 const ids = (text: string, audience: 'practitioner' | 'public' | 'lab' | 'staff' = 'practitioner', standing = false): string[] =>
@@ -64,6 +64,12 @@ describe('pretext and placeholders', () => {
     expect(lintPlaceholders('You have [ten] days. {{name}} TBD').map((f) => f.match)).toEqual(['[ten]', '{{name}}', 'TBD']);
     expect(lintPlaceholders('Hello {name}, ICU is fine.')).toEqual([]);
     expect(lintCopy('A contributor has [ten] days', { audience: 'practitioner' }).map((f) => f.kind)).toEqual(['banned', 'placeholder']);
+  });
+  test('only the exact incorporation placeholder is allowed', () => {
+    expect(ALLOWED_PLACEHOLDERS).toEqual(['[to be added on incorporation]']);
+    expect(lintPlaceholders('Company number: [to be added on incorporation].')).toEqual([]);
+    const near = ['[To be added on incorporation]', '[to be added on incorporation ]', '[to be added later]'];
+    for (const text of near) expect(lintPlaceholders(text).map((f) => f.match)).toEqual([text]);
   });
 });
 

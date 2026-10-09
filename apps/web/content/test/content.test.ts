@@ -34,8 +34,6 @@ const strings = allFiles.flatMap((file) =>
 /** What a visitor can see today: every plain string and every pre-live variant. */
 const visible = strings.filter((s) => !s.path.endsWith('.live') && !s.path.endsWith('_source'));
 
-const ALLOWED_PLACEHOLDER = '[to be added on incorporation]';
-
 /** Phrases that state a commitment (C1–C22) as a promise; they may appear only inside a gate. */
 const COMMITMENT_PHRASES: readonly RegExp[] = [
   /\bwind-down pay\b(?! line)/i,
@@ -70,11 +68,10 @@ describe('content catalogues', () => {
     expect(findings).toEqual([]);
   });
 
-  it('has no drafting placeholders except the incorporation placeholder', () => {
+  // The incorporation placeholder is allowed by @pantheons/lexicon's ALLOWED_PLACEHOLDERS.
+  it('has no drafting placeholders except the allowed incorporation placeholder', () => {
     const findings = strings.flatMap((s) =>
-      lintPlaceholders(s.text)
-        .filter((f) => f.match !== ALLOWED_PLACEHOLDER)
-        .map((f) => `${s.file}:${s.path} "${f.match}"`),
+      lintPlaceholders(s.text).map((f) => `${s.file}:${s.path} "${f.match}"`),
     );
     expect(findings).toEqual([]);
   });
