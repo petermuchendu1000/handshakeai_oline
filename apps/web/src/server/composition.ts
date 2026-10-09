@@ -13,6 +13,7 @@ import 'server-only';
 import { systemClock, webCryptoIds } from '@pantheons/adapters';
 import { pgAuditRecorder, transaction, withActor } from '@pantheons/db';
 import * as iam from '@pantheons/iam';
+import * as profile from '@pantheons/profile';
 import * as standing from '@pantheons/standing';
 import {
   executeCommand,
@@ -36,11 +37,15 @@ import { getServerEnv } from './env';
 
 export const queryRegistry = new QueryRegistry();
 for (const definition of iam.queries) queryRegistry.register(definition);
+for (const definition of profile.queries) queryRegistry.register(definition);
 
-export const subscriptions: readonly SubscriberRegistration[] = [...(iam.subscribers as unknown as SubscriberRegistration[])];
+export const subscriptions: readonly SubscriberRegistration[] = [
+  ...(iam.subscribers as unknown as SubscriberRegistration[]),
+  ...(profile.subscribers as unknown as SubscriberRegistration[]),
+];
 
 /** Job name → declaration (module `jobs.ts`); Platform's own jobs are handled by the jobs route itself. */
-export const jobs: ReadonlyMap<string, iam.JobDeclaration> = new Map(iam.jobs.map((j) => [j.jobName, j]));
+export const jobs: ReadonlyMap<string, iam.JobDeclaration> = new Map([...iam.jobs, ...profile.jobs].map((j) => [j.jobName, j]));
 
 // ---- Kernel services ----------------------------------------------------------------------------------------
 
