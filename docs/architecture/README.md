@@ -58,6 +58,7 @@ Status: **Complete** = written in full (baseline v1), integrated in round 1 (`35
 | [`33_observability_testing_devops.md`](33_observability_testing_devops.md) | Observability, testing and DevOps | Environments, CI checks (RLS lint, module boundaries, banned words), test strategy incl. commitment-control tests, logging and tracing, backups and restore drills, runbooks, release process | Complete |
 | [`34_data_lifecycle_analytics.md`](34_data_lifecycle_analytics.md) | Data lifecycle and analytics | Retention and deletion per data category, erasure in append-only data, data export, reporting views for the Ledger, first-party analytics and consent | Complete |
 | [`35_integration_resolutions.md`](35_integration_resolutions.md) | Integration resolutions | Integration round 1: 166 binding resolutions (R-001 to R-166) of every cross-module conflict, broken hand-off and open question raised by `10`–`34`, the ADRs they produced, and the edit plan applied to every document | Complete |
+| [`37_implementation_patterns.md`](37_implementation_patterns.md) | Implementation patterns | The recipe every module build follows, written from the IAM and Platform reference vertical: file layout, commands, queries, events, Decision Records, subscribers, jobs, flows, the composition root, Server Actions, pages, route handlers, integration/unit/pgTAP/E2E tests, the build checklist and the gaps still open | In force |
 
 ### Plan
 
