@@ -72,6 +72,9 @@ const PAGES = [
   ['m-35-expert-data', '/labs/expert-data'],
   ['m-37-network', '/labs/network'],
   ['m-43-scope', '/labs/scope'],
+  // S-18 is not an M page, but it carries the same subscribe form as M-31, so a copy change there
+  // makes its capture stale too. It keeps the name the earlier run gave it.
+  ['S-18-subprocessors', '/legal/subprocessors'],
 ];
 
 /** An error banner or a server error is a defect, not a screenshot: the run reports it and fails. */
