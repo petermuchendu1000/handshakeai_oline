@@ -332,3 +332,227 @@ export const RequireRecentMfa = queryDescriptor({
     stepUpPath: z.string(),
   }),
 });
+
+// =============================================================================================================
+// The page queries of the rest of module 10 (10 §5.2, §9): E-09 and E-50 contact points, E-49 privacy and
+// data export, E-51 deletion, E-55 conflicts, A-29 staff access.
+// =============================================================================================================
+
+/** `ListContactPoints` (10 §9 E-09/E-50 "contact point state"): the owner's own, always masked. */
+export const ListContactPoints = queryDescriptor({
+  name: 'iam.ListContactPoints',
+  input: z.object({}),
+  output: z.object({
+    points: z.array(
+      z.object({
+        contactPointId: uuid,
+        kind: z.enum(['email', 'phone']),
+        /** `a••••@example.org` or `+44 •••• ••1234`: a list never carries a full address or number. */
+        valueMasked: z.string(),
+        phoneChannel: z.enum(['sms', 'whatsapp']).nullable(),
+        isPrimary: z.boolean(),
+        status: z.enum(['unverified', 'verified', 'removed', 'erased']),
+        isBouncing: z.boolean(),
+        verifiedAt: z.string().nullable(),
+        consentSecurityMessages: z.boolean(),
+        consentAlerts: z.boolean(),
+      }),
+    ),
+    /** False until an SMS or WhatsApp provider is contracted (flag `iam.phone_verification`, D-52). */
+    phoneVerificationAvailable: z.boolean(),
+  }),
+});
+
+/** `GetDataExportStatus` (10 §5.2; E-49). */
+export const GetDataExportStatus = queryDescriptor({
+  name: 'iam.GetDataExportStatus',
+  input: z.object({}),
+  output: z.object({
+    request: z
+      .object({
+        requestId: uuid,
+        status: z.enum(['requested', 'preparing', 'ready', 'expired', 'failed']),
+        requestedAt: z.string(),
+        dueAt: z.string(),
+        readyAt: z.string().nullable(),
+        linkExpiresAt: z.string().nullable(),
+        fileSha256: z.string().nullable(),
+        downloadCount: z.number().int().nonnegative(),
+        /** True once `due_at` has passed with nothing ready: E-49 says so instead of extending silently. */
+        overdue: z.boolean(),
+      })
+      .nullable(),
+    dueHours: z.number().int().positive(),
+    minIntervalHours: z.number().int().positive(),
+    canRequest: z.boolean(),
+  }),
+});
+
+/** `GetAccountClosureStatus` (10 §5.2; E-51 and every page's banner). */
+export const GetAccountClosureStatus = queryDescriptor({
+  name: 'iam.GetAccountClosureStatus',
+  input: z.object({}),
+  output: z.object({
+    closure: z
+      .object({
+        closureId: uuid,
+        status: z.enum(['blocked', 'scheduled', 'executing', 'erasing', 'closed', 'cancelled']),
+        requestedAt: z.string(),
+        coolingOffEndsAt: z.string(),
+        /** `ClosureBlockersV1`: facts with amounts and dates, never opinions (`35` R-114). */
+        blockers: z.array(z.record(z.string(), z.unknown())),
+        lastCheckedAt: z.string(),
+        deletionReceiptRef: z.string().nullable(),
+        /** Per-category receipts as the erasers report them (D-08). */
+        receipts: z.array(z.object({ module: z.string(), ref: z.string(), status: z.enum(['executed', 'held']), executedAt: z.string() })),
+        outstandingErasers: z.array(z.string()),
+      })
+      .nullable(),
+    coolingOffDays: z.number().int().positive(),
+    /** True while the person may still start a deletion (no open closure, account not already deleted). */
+    canSchedule: z.boolean(),
+  }),
+});
+
+/** `GetPrivacyOverview` (10 §5.2; E-49). Composite: 26's retention schedule and receipts plus 10's own state. */
+export const GetPrivacyOverview = queryDescriptor({
+  name: 'iam.GetPrivacyOverview',
+  input: z.object({}),
+  output: z.object({
+    retention: z.array(z.object({ categoryCode: z.string(), name: z.string(), period: z.string(), basis: z.string().nullable() })),
+    receipts: z.array(z.object({ ref: z.string(), module: z.string(), status: z.enum(['executed', 'held']), executedAt: z.string(), categoryCode: z.string().nullable() })),
+    contactPointCount: z.number().int().nonnegative(),
+    activeSessionCount: z.number().int().nonnegative(),
+    hasPractitionerRecord: z.boolean(),
+  }),
+});
+
+/** `GetSecurityEvents` (10 §5.2; E-50 "Recent security events", read from 26's audit trail). */
+export const GetSecurityEvents = queryDescriptor({
+  name: 'iam.GetSecurityEvents',
+  input: z.object({ limit: z.number().int().min(1).max(50).default(50) }),
+  output: z.object({
+    events: z.array(
+      z.object({
+        at: z.string(),
+        action: z.string(),
+        objectType: z.string(),
+        /** Where it happened, city level only; the IP is never stored (10 §2.2). */
+        cityRegion: z.string().nullable(),
+        deviceLabel: z.string().nullable(),
+        detail: z.string().nullable(),
+      }),
+    ),
+  }),
+});
+
+/** `ListOwnConflictDeclarations` (10 §9 E-55/A-29): the declarer's own, with the note only they ever see. */
+export const ListOwnConflictDeclarations = queryDescriptor({
+  name: 'iam.ListOwnConflictDeclarations',
+  input: z.object({ limit: z.number().int().min(1).max(200).default(50) }),
+  output: z.object({
+    declarations: z.array(
+      z.object({
+        declarationId: uuid,
+        subjectType: z.enum(['user', 'practitioner', 'lab_org']),
+        subjectId: uuid,
+        kind: z.enum(['personal', 'financial', 'employment', 'other']),
+        note: z.string().nullable(),
+        declaredAt: z.string(),
+        inForce: z.boolean(),
+      }),
+    ),
+  }),
+});
+
+/** `ListAccessRequests` (10 §5.2; A-29 Requests tab and the A-01 count). */
+export const ListAccessRequests = queryDescriptor({
+  name: 'iam.ListAccessRequests',
+  input: z.object({ limit: z.number().int().min(1).max(200).default(50) }),
+  output: z.object({
+    requests: z.array(
+      z.object({
+        requestId: uuid,
+        requesterStaffMemberId: uuid,
+        requesterName: z.string().nullable(),
+        roleCode: z.string(),
+        roleName: z.string(),
+        clientScope: z.enum(['all', 'listed']),
+        clientCount: z.number().int().nonnegative(),
+        fieldScope: z.enum(['all', 'listed']),
+        requestedDays: z.number().int().positive(),
+        justification: z.string(),
+        justificationRef: z.string().nullable(),
+        status: z.enum(['requested', 'awaiting_second_approval', 'approved', 'denied', 'withdrawn', 'expired']),
+        firstApproverName: z.string().nullable(),
+        needsTwoPeople: z.boolean(),
+        expiresAt: z.string(),
+      }),
+    ),
+  }),
+});
+
+/** `GetAccessReview` (10 §5.2; A-29 Reviews tab). */
+export const GetAccessReview = queryDescriptor({
+  name: 'iam.GetAccessReview',
+  input: z.object({ periodLabel: z.string().regex(/^\d{4}-Q[1-4]$/).optional() }),
+  output: z.object({
+    reviews: z.array(
+      z.object({
+        accessReviewId: uuid,
+        periodLabel: z.string(),
+        openedAt: z.string(),
+        dueAt: z.string(),
+        status: z.enum(['open', 'closed']),
+        total: z.number().int().nonnegative(),
+        pending: z.number().int().nonnegative(),
+        confirmed: z.number().int().nonnegative(),
+        revoked: z.number().int().nonnegative(),
+        lapsed: z.number().int().nonnegative(),
+      }),
+    ),
+    myItems: z.array(
+      z.object({
+        itemId: uuid,
+        accessGrantId: uuid,
+        granteeName: z.string().nullable(),
+        roleCode: z.string(),
+        expiresAt: z.string(),
+        outcome: z.enum(['pending', 'confirmed', 'revoked', 'lapsed']),
+        dueAt: z.string(),
+      }),
+    ),
+  }),
+});
+
+/** `GetRolesMatrix` (10 §5.2; L-21 and A-29 render it from the catalogue, never from hand-written copy). */
+export const GetRolesMatrix = queryDescriptor({
+  name: 'iam.GetRolesMatrix',
+  input: z.object({ actorKind: z.enum(['lab_member', 'staff']) }),
+  output: z.object({
+    roles: z.array(
+      z.object({
+        roleCode: z.string(),
+        roleName: z.string(),
+        description: z.string(),
+        requiresMfa: z.boolean(),
+        isTwoPersonGrant: z.boolean(),
+        permissions: z.array(z.string()),
+      }),
+    ),
+    permissions: z.array(z.string()),
+  }),
+});
+
+/** `ExportPractitionerData` (10 §5.2, `34` §9.4): IAM's part of the E-49 archive. System only. */
+export const ExportPractitionerData = queryDescriptor({
+  name: 'iam.ExportPractitionerData',
+  input: z.object({ practitionerId: uuid }),
+  output: z.object({
+    module: z.literal('iam'),
+    schemaVersion: z.literal(1),
+    /** JSON parts; file ids are listed separately so the archiver can fetch them (`34` §9.4). */
+    parts: z.record(z.string(), z.unknown()),
+    fileIds: z.array(uuid),
+  }),
+});

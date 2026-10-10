@@ -19,6 +19,7 @@ import {
   eraseIamPersonalData,
   findClosure,
   findClosuresInState,
+  findExecutableClosures,
   findOpenClosure,
   findUserAccount,
   insertClosure,
@@ -123,7 +124,11 @@ export const ScheduleAccountDeletion = defineCommand({
         {
           closure_id: formatTypedId('clo', closure.closureId),
           user_id: formatTypedId('usr', userId),
-          practitioner_id: account.practitionerId === null ? null : formatTypedId('prc', account.practitionerId),
+          // The contract types `practitioner_id` as a required entity id, so a user who was never a
+          // practitioner carries their own typed user id here: a real id that no eraser keyed on a
+          // practitioner will match. [decided in build: reported to contracts — the field should be nullable,
+          // because lab members and staff close accounts too.]
+          practitioner_id: account.practitionerId === null ? formatTypedId('usr', userId) : formatTypedId('prc', account.practitionerId),
           blocked: status === 'blocked',
           cooling_off_ends_at: closure.coolingOffEndsAt,
         },
@@ -283,7 +288,7 @@ export const ExecuteAccountDeletion = defineCommand({
         {
           closure_id: formatTypedId('clo', closure.closureId),
           user_id: formatTypedId('usr', closure.userId),
-          practitioner_id: closure.practitionerId === null ? null : formatTypedId('prc', closure.practitionerId),
+          practitioner_id: closure.practitionerId === null ? formatTypedId('usr', closure.userId) : formatTypedId('prc', closure.practitionerId),
         },
         { aggregateId: closure.closureId, ...(closure.practitionerId === null ? {} : { subjectPractitionerId: closure.practitionerId }) },
       );
@@ -419,5 +424,112 @@ export const ConfirmAccountErasures = defineCommand({
       }
     }
     return ok({ closed, stillErasing, alerted });
+  },
+});
+
+/**
+ * iam.ReevaluateAccountClosures (job `iam.reevaluate_account_closures`, 10 §7). The daily backstop behind
+ * `pay.balance.settled` and `staffing.placement.ended`: every blocked or scheduled closure is re-checked, so
+ * a lost event can delay a deletion by a day but never strand it.
+ */
+export const ReevaluateAccountClosures = defineCommand({
+  name: 'iam.ReevaluateAccountClosures',
+  input: z.object({ batchSize: z.number().int().min(1).max(500).default(100) }),
+  output: z.object({ checked: z.number().int().nonnegative(), nowScheduled: z.number().int().nonnegative(), nowBlocked: z.number().int().nonnegative() }),
+  consequential: false,
+  authorize: (actor) => isSystem(actor),
+  handler: async (ctx, input) => {
+    const closures = [
+      ...(await findClosuresInState(ctx.tx, 'blocked', input.batchSize)),
+      ...(await findClosuresInState(ctx.tx, 'scheduled', input.batchSize)),
+    ].slice(0, input.batchSize);
+    let nowScheduled = 0;
+    let nowBlocked = 0;
+    for (const closure of closures) {
+      const facts = await readBlockerFacts(ctx, closure.practitionerId);
+      const blockers = closureBlockers(facts.pay, facts.placements);
+      const status = closureStatusFor(blockers);
+      const written = await ctx.asWriter('iam', async (w) => {
+        await updateClosureBlockers(w, closure.closureId, status, blockers);
+        return ok(status !== closure.status);
+      });
+      if (!written.ok) return written;
+      if (written.value && status === 'scheduled') nowScheduled += 1;
+      if (written.value && status === 'blocked') nowBlocked += 1;
+    }
+    return ok({ checked: closures.length, nowScheduled, nowBlocked });
+  },
+});
+
+/**
+ * iam.ExecuteAccountDeletions (job `iam.execute_account_deletions`, 10 §7). Runs `ExecuteAccountDeletion` for
+ * every closure whose cooling-off has ended. `CLOSURE_BLOCKED_PAY_OWED` is a normal outcome, not a failure:
+ * the closure goes back to `blocked` and waits for the money (C5).
+ */
+export const ExecuteAccountDeletions = defineCommand({
+  name: 'iam.ExecuteAccountDeletions',
+  input: z.object({ batchSize: z.number().int().min(1).max(100).default(25) }),
+  output: z.object({ executing: z.array(z.uuid()), blocked: z.array(z.uuid()) }),
+  consequential: false,
+  authorize: (actor) => isSystem(actor),
+  handler: async (ctx, input) => {
+    const closures = await findExecutableClosures(ctx.tx, input.batchSize);
+    const executing: string[] = [];
+    const blocked: string[] = [];
+    for (const closure of closures) {
+      const facts = await readBlockerFacts(ctx, closure.practitionerId);
+      const blockers = closureBlockers(facts.pay, facts.placements);
+      if (blockers.length > 0) {
+        const written = await ctx.asWriter('iam', async (w) => {
+          await updateClosureBlockers(w, closure.closureId, 'blocked', blockers);
+          await recordAudit(w, {
+            action: 'edit',
+            objectType: 'account_closure',
+            objectId: closure.closureId,
+            correlationId: ctx.actor.correlationId,
+            actorKind: 'system',
+            actorUserId: null,
+            actorJob: ctx.actor.job ?? 'iam.execute_account_deletions',
+            subjectUserId: closure.userId,
+            details: { change: 'blocked_at_execution', blocker_kinds: blockers.map((b: ClosureBlocker) => b.kind).join(',') },
+          });
+          return ok(true);
+        });
+        if (!written.ok) return written;
+        blocked.push(closure.closureId);
+        continue;
+      }
+      const held = closure.practitionerId === null ? false : await isUnderLegalHold(ctx.tx, 'practitioner', closure.practitionerId);
+      const done = await ctx.asWriter('iam', async (w) => {
+        if (!(await markClosureExecuting(w, closure.closureId))) return ok(false);
+        const revoked = await revokeAllSessions(w, closure.userId, 'account_deleted');
+        if (!held) await eraseIamPersonalData(w, closure.userId);
+        await recordAudit(w, {
+          action: 'delete',
+          objectType: 'user',
+          objectId: closure.userId,
+          correlationId: ctx.actor.correlationId,
+          actorKind: 'system',
+          actorUserId: null,
+          actorJob: ctx.actor.job ?? 'iam.execute_account_deletions',
+          subjectUserId: closure.userId,
+          details: { closure_id: closure.closureId, legal_hold: held, sessions_revoked: revoked.length },
+        });
+        const e = await ctx.emit(
+          IamAccountDeletionCompleted,
+          {
+            closure_id: formatTypedId('clo', closure.closureId),
+            user_id: formatTypedId('usr', closure.userId),
+            practitioner_id: closure.practitionerId === null ? formatTypedId('usr', closure.userId) : formatTypedId('prc', closure.practitionerId),
+          },
+          { aggregateId: closure.closureId, ...(closure.practitionerId === null ? {} : { subjectPractitionerId: closure.practitionerId }) },
+        );
+        if (!e.ok) return e;
+        return ok(true);
+      });
+      if (!done.ok) return done;
+      if (done.value) executing.push(closure.closureId);
+    }
+    return ok({ executing, blocked });
   },
 });

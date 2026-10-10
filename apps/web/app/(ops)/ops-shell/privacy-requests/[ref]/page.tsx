@@ -3,13 +3,12 @@ import { notFound, redirect } from 'next/navigation';
 import { GetPrivacyRequest } from '@pantheons/contracts/support';
 import { Banner, Breadcrumbs, Button, Card, Field, Input, PageHeader, Select, StatusChip, Table, Td, Textarea, Th, daysBetween, formatDate } from '@pantheons/ui';
 import { requireActor } from '@/server/actor';
-import { errorReference } from '@/server/composition';
+import { errorReference, runQuery } from '@/server/composition';
 import { getServerEnv } from '@/server/env';
 import { OpsSurfaceShell } from '@/shells/surface-shells';
 import '../../../../(app)/app-shell/_comms/comms.css';
 import { dateTime } from '../../../../(app)/app-shell/_support/format';
 import { errorText, t, tDynamic } from '../../../../(app)/app-shell/_support/messages';
-import { runSupportQuery } from '../../../../(app)/app-shell/_support/server';
 import {
   decideRequestAction,
   extendRequestAction,
@@ -65,7 +64,7 @@ export default async function Page({
   const errorCode = typeof sp['error'] === 'string' ? sp['error'] : null;
   const errorRef = typeof sp['eref'] === 'string' ? sp['eref'] : null;
 
-  const result = await runSupportQuery(GetPrivacyRequest, actor, { ref });
+  const result = await runQuery(GetPrivacyRequest, actor, { ref });
   const request = result.ok ? result.value : null;
   const loadRef = result.ok ? null : await errorReference(result.error, actor.correlationId, 'A-32');
   if (result.ok && request === null) notFound();

@@ -3,7 +3,49 @@
  * `@pantheons/iam` (index.ts), which re-exports this file behind the guard.
  */
 import type { AnyCommandDefinition, QueryDefinition } from '@pantheons/kernel';
+import { ApplyProtectiveLock, RecordProtectiveLockRequirements, RecordSecurityEvent, ReleaseProtectiveLock, SetAccessLimited } from './commands/account-state';
+import {
+  CancelAccountDeletion,
+  CompleteAccountDeletion,
+  ConfirmAccountErasures,
+  ExecuteAccountDeletion,
+  ExecuteAccountDeletions,
+  ReevaluateAccountClosure,
+  ReevaluateAccountClosures,
+  ScheduleAccountDeletion,
+} from './commands/account-closure';
+import { AddContactPoint } from './commands/add-contact-point';
 import { CompleteSignIn } from './commands/complete-sign-in';
+import {
+  DownloadDataExport,
+  ExpireDataExportLinks,
+  MarkDataExportFailed,
+  MarkDataExportReady,
+  RequestDataExport,
+  StartDataExport,
+} from './commands/data-export';
+import { DeclareConflict, EndConflictDeclaration } from './commands/declare-conflict';
+import { MarkContactPointBouncing } from './commands/mark-contact-point-bouncing';
+import { ProvisionLabOrgAccess } from './commands/provision-lab-org-access';
+import { PurgeEphemeral } from './commands/purge-ephemeral';
+import { RemoveContactPoint } from './commands/remove-contact-point';
+import {
+  ApproveStaffAccessSecond,
+  ConfirmAccessReviewItem,
+  CreateStaffMember,
+  DenyStaffAccess,
+  ExpireAccessRequests,
+  GrantStaffAccess,
+  InvokeBreakGlass,
+  LapseUnconfirmedReviewItems,
+  OffboardStaffMember,
+  OpenQuarterlyAccessReview,
+  RequestStaffAccess,
+  RevokeAccessReviewItem,
+  RevokeStaffAccess,
+  WithdrawStaffAccessRequest,
+} from './commands/staff-access';
+import { CountContactCodeAttempt, VerifyContactPoint } from './commands/verify-contact-point';
 import { EnrollMfaFactor } from './commands/enroll-mfa-factor';
 import { ExpireGrants } from './commands/expire-grants';
 import { ExtendSession } from './commands/extend-session';
@@ -29,6 +71,15 @@ import { listSessions } from './queries/list-sessions';
 import { listStaffGrants } from './queries/list-staff-grants';
 import { listStaffWithRoleQuery } from './queries/list-staff-with-role';
 import { requireRecentMfa } from './queries/require-recent-mfa';
+import {
+  getAccountClosureStatus,
+  getDataExportStatus,
+  getPrivacyOverview,
+  getSecurityEvents,
+  listContactPoints,
+  listOwnConflictDeclarations,
+} from './queries/account-and-privacy';
+import { exportPractitionerData, getAccessReview, getRolesMatrix, listAccessRequests } from './queries/staff-access-views';
 
 export const commands: readonly AnyCommandDefinition[] = [
   RequestSignIn,
@@ -40,6 +91,55 @@ export const commands: readonly AnyCommandDefinition[] = [
   RecordAuthEmailSent,
   RecordActorKindHeld,
   ExpireGrants,
+  // Contact points (E-09, E-50; 10 §3.2, §4.9)
+  AddContactPoint,
+  VerifyContactPoint,
+  CountContactCodeAttempt,
+  RemoveContactPoint,
+  MarkContactPointBouncing,
+  // Account state reflected from other modules (10 §4.11, §5.4)
+  SetAccessLimited,
+  ApplyProtectiveLock,
+  RecordProtectiveLockRequirements,
+  ReleaseProtectiveLock,
+  RecordSecurityEvent,
+  ProvisionLabOrgAccess,
+  // Declared conflicts (10 §5.1; 35 R-085)
+  DeclareConflict,
+  EndConflictDeclaration,
+  // Staff access (A-29; 10 §3.7–§3.9, §4.5)
+  CreateStaffMember,
+  OffboardStaffMember,
+  RequestStaffAccess,
+  WithdrawStaffAccessRequest,
+  GrantStaffAccess,
+  ApproveStaffAccessSecond,
+  DenyStaffAccess,
+  RevokeStaffAccess,
+  InvokeBreakGlass,
+  OpenQuarterlyAccessReview,
+  ConfirmAccessReviewItem,
+  RevokeAccessReviewItem,
+  LapseUnconfirmedReviewItems,
+  ExpireAccessRequests,
+  // Account closure and deletion (E-51; C5, C15)
+  ScheduleAccountDeletion,
+  CancelAccountDeletion,
+  ReevaluateAccountClosure,
+  ReevaluateAccountClosures,
+  ExecuteAccountDeletion,
+  ExecuteAccountDeletions,
+  CompleteAccountDeletion,
+  ConfirmAccountErasures,
+  // Data export (E-49; C15)
+  RequestDataExport,
+  StartDataExport,
+  MarkDataExportReady,
+  MarkDataExportFailed,
+  DownloadDataExport,
+  ExpireDataExportLinks,
+  // Housekeeping
+  PurgeEphemeral,
 ] as unknown as readonly AnyCommandDefinition[];
 
 export const queries: readonly QueryDefinition[] = [
@@ -61,20 +161,73 @@ export const queries: readonly QueryDefinition[] = [
   getReportingLine,
   listDeclaredConflictsQuery,
   requireRecentMfa,
+  // Page queries of the rest of module 10 (E-09, E-49, E-50, E-51, E-55, A-29, L-21)
+  listContactPoints,
+  getDataExportStatus,
+  getAccountClosureStatus,
+  getPrivacyOverview,
+  getSecurityEvents,
+  listOwnConflictDeclarations,
+  listAccessRequests,
+  getAccessReview,
+  getRolesMatrix,
+  exportPractitionerData,
 ] as unknown as readonly QueryDefinition[];
 
 export { subscribers } from './subscribers';
 export { jobs, type JobDeclaration } from './jobs';
 export {
+  AddContactPoint,
+  ApplyProtectiveLock,
+  ApproveStaffAccessSecond,
+  CancelAccountDeletion,
+  CompleteAccountDeletion,
   CompleteSignIn,
+  ConfirmAccessReviewItem,
+  ConfirmAccountErasures,
+  CountContactCodeAttempt,
+  CreateStaffMember,
+  DeclareConflict,
+  DenyStaffAccess,
+  DownloadDataExport,
+  EndConflictDeclaration,
   EnrollMfaFactor,
+  ExecuteAccountDeletion,
+  ExecuteAccountDeletions,
+  ExpireAccessRequests,
+  ExpireDataExportLinks,
   ExpireGrants,
   ExtendSession,
+  GrantStaffAccess,
+  InvokeBreakGlass,
+  LapseUnconfirmedReviewItems,
+  MarkContactPointBouncing,
+  MarkDataExportFailed,
+  MarkDataExportReady,
+  OffboardStaffMember,
+  OpenQuarterlyAccessReview,
+  ProvisionLabOrgAccess,
+  PurgeEphemeral,
   RecordActorKindHeld,
   RecordAuthEmailSent,
+  RecordProtectiveLockRequirements,
+  RecordSecurityEvent,
+  ReevaluateAccountClosure,
+  ReevaluateAccountClosures,
+  ReleaseProtectiveLock,
+  RemoveContactPoint,
+  RequestDataExport,
   RequestSignIn,
+  RequestStaffAccess,
+  RevokeAccessReviewItem,
   RevokeOtherSessions,
   RevokeSession,
+  RevokeStaffAccess,
+  ScheduleAccountDeletion,
+  SetAccessLimited,
+  StartDataExport,
+  VerifyContactPoint,
+  WithdrawStaffAccessRequest,
 };
 export {
   FindUserByContactHash,
@@ -94,4 +247,14 @@ export {
   ListStaffGrants,
   ListStaffWithRole,
   RequireRecentMfa,
+  ExportPractitionerData,
+  GetAccessReview,
+  GetAccountClosureStatus,
+  GetDataExportStatus,
+  GetPrivacyOverview,
+  GetRolesMatrix,
+  GetSecurityEvents,
+  ListAccessRequests,
+  ListContactPoints,
+  ListOwnConflictDeclarations,
 } from '@pantheons/contracts/iam';

@@ -2,9 +2,17 @@
  * IAM's scheduled jobs (10 §7, ADR-0020, 26 §4.4 item 2): each is a `platform.schedules` row synced at release
  * and dispatched by the one minute cron; the `/api/jobs/<job>` handler resolves actor `system` with
  * `job = <jobName>` and runs the job's command. Only jobs whose command exists are declared here.
+ *
+ * `isCommitmentCritical` marks the jobs whose silence would break a promise rather than delay a convenience:
+ * the closure executor and the erasure confirmation (C5, C15), and the data-export watcher (the 48-hour
+ * promise). Those are the ones heartbeat H3 covers (33 §5).
  */
 import type { AnyCommandDefinition } from '@pantheons/kernel';
+import { ConfirmAccountErasures, ExecuteAccountDeletions, ReevaluateAccountClosures } from './commands/account-closure';
+import { ExpireDataExportLinks } from './commands/data-export';
 import { EXPIRE_GRANTS_JOB, ExpireGrants } from './commands/expire-grants';
+import { ExpireAccessRequests, LapseUnconfirmedReviewItems, OpenQuarterlyAccessReview } from './commands/staff-access';
+import { PurgeEphemeral } from './commands/purge-ephemeral';
 
 export interface JobDeclaration {
   readonly jobName: `${string}.${string}`;
@@ -20,15 +28,37 @@ export interface JobDeclaration {
   readonly input: (run: { runId: string; payload: Readonly<Record<string, unknown>> }) => unknown;
 }
 
+const job = (
+  jobName: `${string}.${string}`,
+  cron: string,
+  command: unknown,
+  options: { readonly isCommitmentCritical?: boolean; readonly maxRuntimeSeconds?: number; readonly input?: () => unknown } = {},
+): JobDeclaration => ({
+  jobName,
+  cron,
+  kind: 'short',
+  maxRuntimeSeconds: options.maxRuntimeSeconds ?? 60,
+  isCommitmentCritical: options.isCommitmentCritical ?? false,
+  environmentScope: 'all',
+  command: command as AnyCommandDefinition,
+  input: options.input ?? (() => ({})),
+});
+
 export const jobs: readonly JobDeclaration[] = [
-  {
-    jobName: EXPIRE_GRANTS_JOB,
-    cron: '*/5 * * * *',
-    kind: 'short',
-    maxRuntimeSeconds: 60,
-    isCommitmentCritical: false,
-    environmentScope: 'all',
-    command: ExpireGrants as unknown as AnyCommandDefinition,
-    input: () => ({}),
-  },
+  // Staff access (10 §7 rows 1, 3, 4, 5)
+  job(EXPIRE_GRANTS_JOB, '*/5 * * * *', ExpireGrants),
+  job('iam.open_quarterly_access_review', '52 8 1 1,4,7,10 *', OpenQuarterlyAccessReview, { maxRuntimeSeconds: 120 }),
+  job('iam.lapse_unconfirmed_review_items', '11 6 * * *', LapseUnconfirmedReviewItems),
+  job('iam.expire_access_requests', '7 * * * *', ExpireAccessRequests),
+
+  // Account closure (10 §7; C5, C15 — the two jobs a commitment depends on)
+  job('iam.reevaluate_account_closures', '21 5 * * *', ReevaluateAccountClosures, { isCommitmentCritical: true, maxRuntimeSeconds: 300 }),
+  job('iam.execute_account_deletions', '25 * * * *', ExecuteAccountDeletions, { isCommitmentCritical: true, maxRuntimeSeconds: 300 }),
+  job('iam.confirm_account_erasures', '*/15 * * * *', ConfirmAccountErasures, { isCommitmentCritical: true, maxRuntimeSeconds: 120 }),
+
+  // Data export (10 §7)
+  job('iam.expire_data_export_links', '35 * * * *', ExpireDataExportLinks),
+
+  // Housekeeping (10 §7 `iam.purge_ephemeral`)
+  job('iam.purge_ephemeral', '47 * * * *', PurgeEphemeral, { maxRuntimeSeconds: 120 }),
 ];

@@ -47,19 +47,16 @@ export const WorkGetSubmissionFacts = queryDescriptor({
  * owner's shape to the facts this module needs (and fail closed on a missing registration or shape).
  */
 
-/** 11 `GetPseudonymousProfile` batch [shape requested]: per-tenant pseudonyms (C15, X10). */
-export const ProfileGetPseudonyms = queryDescriptor({
-  name: 'profile.GetPseudonymousProfile',
-  input: z.object({ labOrgId: uuid.nullable(), practitionerIds: z.array(uuid).max(500) }),
-  output: z.array(z.object({ practitionerId: uuid, pseudonym: z.string(), level: z.string().nullable() })),
-});
-
-/** 11 `GetCohortAttributes` [shape requested] (16 §4.8.15 cohorts; pseudonymous, QA lead only). */
-export const ProfileGetCohortAttributes = queryDescriptor({
-  name: 'profile.GetCohortAttributes',
-  input: z.object({ practitionerIds: z.array(uuid).max(500) }),
-  output: z.array(z.object({ practitionerId: uuid, subFieldId: uuid.nullable(), level: z.string().nullable(), countryGroup: z.string().nullable() })),
-});
+/*
+ * 11's published surface is used as 11 publishes it (the owner's shape wins):
+ *   - pseudonyms: `profile.GetPseudonyms` already answers in batch, `practitioner_id -> code`, per audience scope.
+ *     The earlier local `profile.GetPseudonymousProfile` descriptor here asked for a batch of a query that answers
+ *     one code at a time, so every call failed the output parse and the workspace showed no pseudonym at all.
+ *   - cohorts: `profile.GetCohortAttributes` answers field, sub-field, region group and practice setting. It carries
+ *     no level: a level is 19's, and 19 publishes only `record.GetLevel` for one practitioner at a time, so a
+ *     batch level cohort is not available (reported to 19; the fairness cohorts below use what 11 and 16 publish).
+ */
+export { GetPseudonyms as ProfileGetPseudonyms, GetCohortAttributes as ProfileGetCohortAttributes } from '@pantheons/contracts/profile';
 
 export function isNotRegistered(code: string): boolean {
   return code.endsWith('.QUERY_NOT_REGISTERED');

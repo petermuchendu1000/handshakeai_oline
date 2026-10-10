@@ -3,12 +3,11 @@ import Link from 'next/link';
 import { ListTickets } from '@pantheons/contracts/support';
 import { Banner, Button, Card, EmptyState, PageHeader, TabNav, Table, Td, Th } from '@pantheons/ui';
 import { requireActor } from '@/server/actor';
-import { errorReference } from '@/server/composition';
+import { errorReference, runQuery } from '@/server/composition';
 import { AppSurfaceShell } from '@/shells/surface-shells';
 import '../../_comms/comms.css';
 import { dateTime } from '../../_support/format';
 import { errorText, t, tDynamic } from '../../_support/messages';
-import { runSupportQuery } from '../../_support/server';
 import { TicketStatus, slaLine } from '../../_support/thread';
 
 /**
@@ -31,7 +30,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const statusParam = typeof sp['status'] === 'string' ? sp['status'] : 'all';
   const status: Tab = (TABS as readonly string[]).includes(statusParam) ? (statusParam as Tab) : 'all';
 
-  const result = await runSupportQuery(ListTickets, actor, { status });
+  const result = await runQuery(ListTickets, actor, { status });
   const tickets = result.ok ? result.value.tickets : [];
   const loadRef = result.ok ? null : await errorReference(result.error, actor.correlationId, 'E-54');
   const title = t('E-54.header.title');

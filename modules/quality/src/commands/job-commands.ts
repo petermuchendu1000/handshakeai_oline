@@ -278,7 +278,15 @@ export const ComputeCohortFairness = defineCommand({
         for (const r of list) {
           const a = cohortOf.get(r.author);
           if (!a) continue;
-          for (const key of [`level:${a.level ?? 'unknown'}`, `country_group:${a.countryGroup ?? 'unknown'}`, ...(a.subFieldId ? [`sub_field:${a.subFieldId}`] : [])]) {
+          // Cohorts from what 11 publishes in batch (field, sub-field, region group, practice setting). A level
+          // cohort would need a batch level query from 19, which publishes only the per-practitioner GetLevel
+          // (reported); a guessed level cohort would be worse than none (§4.8.15 "never a guessed cohort").
+          for (const key of [
+            `region_group:${a.regionGroup ?? 'unknown'}`,
+            `practice_setting:${a.practiceSettingCode ?? 'unknown'}`,
+            ...(a.fieldId ? [`field:${a.fieldId}`] : []),
+            ...(a.subFieldId ? [`sub_field:${a.subFieldId}`] : []),
+          ]) {
             const c = counts.get(key) ?? { reworked: 0, reviewed: 0 };
             c.reviewed += 1;
             if (r.reworked) c.reworked += 1;

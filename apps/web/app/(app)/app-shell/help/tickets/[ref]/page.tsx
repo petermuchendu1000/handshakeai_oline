@@ -3,11 +3,10 @@ import { notFound } from 'next/navigation';
 import { GetTicket } from '@pantheons/contracts/support';
 import { Banner, Breadcrumbs, Button, Card, Field, PageHeader, Select, Textarea, formatDate } from '@pantheons/ui';
 import { requireActor } from '@/server/actor';
-import { errorReference } from '@/server/composition';
+import { errorReference, runQuery } from '@/server/composition';
 import { AppSurfaceShell } from '@/shells/surface-shells';
 import '../../../_comms/comms.css';
 import { errorText, t, tDynamic } from '../../../_support/messages';
-import { runSupportQuery } from '../../../_support/server';
 import { TicketContext, TicketStatus, TicketThread, slaLine } from '../../../_support/thread';
 import { declineEscalationAction, rateAction, reopenAction, replyAction, resolveAction } from './_actions';
 
@@ -46,7 +45,7 @@ export default async function Page({
   const errorCode = typeof sp['error'] === 'string' ? sp['error'] : null;
   const errorRef = typeof sp['eref'] === 'string' ? sp['eref'] : null;
 
-  const result = await runSupportQuery(GetTicket, actor, { ref });
+  const result = await runQuery(GetTicket, actor, { ref });
   const data = result.ok ? result.value : null;
   const loadRef = result.ok ? null : await errorReference(result.error, actor.correlationId, 'E-54');
   if (result.ok && data === null) notFound();

@@ -3,11 +3,10 @@ import Link from 'next/link';
 import { GetLabSupport } from '@pantheons/contracts/support';
 import { Banner, Button, Card, Checkbox, ChoiceGroup, EmptyState, Field, Input, PageHeader, Radio, Select, StatusChip, Table, Td, Textarea, Th } from '@pantheons/ui';
 import { requireActor } from '@/server/actor';
-import { errorReference } from '@/server/composition';
+import { errorReference, runQuery } from '@/server/composition';
 import { LabSurfaceShell } from '@/shells/surface-shells';
 import '../../../(app)/app-shell/_comms/comms.css';
 import { errorText, t, tDynamic } from '../../../(app)/app-shell/_support/messages';
-import { runSupportQuery } from '../../../(app)/app-shell/_support/server';
 import { TicketStatus, slaLine } from '../../../(app)/app-shell/_support/thread';
 import { openLabTicketAction, setSharedChannelAction } from './_actions';
 
@@ -38,7 +37,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const errorCode = typeof sp['error'] === 'string' ? sp['error'] : null;
   const errorRef = typeof sp['eref'] === 'string' ? sp['eref'] : null;
 
-  const result = await runSupportQuery(GetLabSupport, actor, projectId === null ? {} : { projectId });
+  const result = await runQuery(GetLabSupport, actor, projectId === null ? {} : { projectId });
   const data = result.ok ? result.value : null;
   const loadRef = result.ok ? null : await errorReference(result.error, actor.correlationId, 'L-25');
   const title = t('L-25.header.title');

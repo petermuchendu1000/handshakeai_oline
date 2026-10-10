@@ -3,13 +3,12 @@ import { notFound, redirect } from 'next/navigation';
 import { GetTicket } from '@pantheons/contracts/support';
 import { Banner, Breadcrumbs, Button, Card, Checkbox, Field, Input, PageHeader, Select, StatusChip, Textarea } from '@pantheons/ui';
 import { requireActor } from '@/server/actor';
-import { errorReference, runCommand } from '@/server/composition';
+import { errorReference, runCommand, runQuery } from '@/server/composition';
 import { getServerEnv } from '@/server/env';
 import { RevealTicketRequester } from '@pantheons/support';
 import { OpsSurfaceShell } from '@/shells/surface-shells';
 import '../../../../(app)/app-shell/_comms/comms.css';
 import { errorText, t, tDynamic } from '../../../../(app)/app-shell/_support/messages';
-import { runSupportQuery } from '../../../../(app)/app-shell/_support/server';
 import { TicketContext, TicketStatus, TicketThread, slaLine } from '../../../../(app)/app-shell/_support/thread';
 import {
   assignToMeAction,
@@ -86,7 +85,7 @@ export default async function Page({
   const errorRef = typeof sp['eref'] === 'string' ? sp['eref'] : null;
   const revealParam = typeof sp['reveal'] === 'string' ? sp['reveal'] : null;
 
-  const result = await runSupportQuery(GetTicket, actor, { ref });
+  const result = await runQuery(GetTicket, actor, { ref });
   const data = result.ok ? result.value : null;
   const loadRef = result.ok ? null : await errorReference(result.error, actor.correlationId, 'A-31');
   if (result.ok && data === null) notFound();

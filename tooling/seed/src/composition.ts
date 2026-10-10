@@ -1,0 +1,222 @@
+/**
+ * The seeder's composition root. Same shape as `apps/web/src/server/composition.ts` (33 §2.2) but without the
+ * `server-only` guard and with the seeder's injected clock and deterministic ids: ONE QueryRegistry holding
+ * every module's queries, the real Standing decision recorder, the real Platform outbox writer and parameter
+ * reader, and the real subscriber list, so a seeded world is produced by exactly the code production runs.
+ *
+ * It also carries the outbox relay (`drainOutbox`): `platform.deliver_event` is a job in production, driven by
+ * the queue; here the seeder drives it in-process with the real `deliverEvent` and the real subscriber
+ * registrations, so hand-offs between modules genuinely happen.
+ *
+ * Run with `--conditions=react-server` so the module index files' `import 'server-only'` resolves to the empty
+ * stub (`pnpm seed` does this).
+ */
+import { createDb, pgAuditRecorder, sqlOf, transaction, withActor, type Db } from '@pantheons/db';
+import {
+  executeCommand,
+  QueryRegistry,
+  systemActor,
+  type ActorContext,
+  type AnyQueryDescriptor,
+  type CommandDefinition,
+  type CommandEnvironment,
+  type DbTransaction,
+  type DomainEvent,
+  type Result,
+  type SchemaName,
+} from '@pantheons/kernel';
+import {
+  createEmit,
+  deliverEvent,
+  loadOutboxEvent,
+  PgFlagsClient,
+  PgOutboxWriter,
+  PgParameterReader,
+  RecordConsumerFailure,
+  type SubscriberRegistration,
+} from '@pantheons/platform';
+import * as comms from '@pantheons/comms';
+import * as content from '@pantheons/content';
+import * as delivery from '@pantheons/delivery';
+import * as iam from '@pantheons/iam';
+import * as labs from '@pantheons/labs';
+import * as ledger from '@pantheons/ledger';
+import * as ops from '@pantheons/ops';
+import * as pay from '@pantheons/pay';
+import * as profile from '@pantheons/profile';
+import * as quality from '@pantheons/quality';
+import * as record from '@pantheons/record';
+import * as staffing from '@pantheons/staffing';
+import * as standing from '@pantheons/standing';
+import * as support from '@pantheons/support';
+import * as vetting from '@pantheons/vetting';
+import * as work from '@pantheons/work';
+import type { z } from 'zod';
+import { SeedClock, SeededPrng, seedIds } from './determinism';
+
+export const LOCAL_DATABASE_URL = 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+
+/** Every module the seeder may call, in the order the composition root lists them. */
+const MODULES = { iam, profile, work, standing, vetting, ops, labs, comms, staffing, support, record, ledger, quality, delivery, pay, content };
+
+export interface SeedRuntime {
+  readonly db: Db;
+  readonly clock: SeedClock;
+  readonly prng: SeededPrng;
+  readonly newId: () => string;
+  readonly registry: QueryRegistry;
+  readonly subscriptions: readonly SubscriberRegistration[];
+  readonly jobs: ReadonlyMap<string, { readonly command: { module: SchemaName; name: string }; readonly input: (c: { runId: string; payload: Record<string, unknown> }) => unknown }>;
+  command<TIn extends z.ZodType, TOut>(definition: CommandDefinition<string, TIn, TOut>, actor: ActorContext, input: z.input<TIn>): Promise<Result<TOut>>;
+  query<D extends AnyQueryDescriptor>(descriptor: D, actor: ActorContext, input: z.input<D['input']>): Promise<Result<z.output<D['output']>>>;
+  /** Raw SQL as a chosen role. Only for things no command owns (`auth.users`, assertions, reference reads). */
+  sql<T extends Record<string, unknown>>(role: string, text: string, params?: readonly unknown[]): Promise<T[]>;
+  /** The actor a seeded job or consumer runs as. */
+  systemActor(job: `${SchemaName}.${string}`, correlationId: string): ActorContext;
+  /** Runs the real `platform.deliver_event` for every undelivered outbox event until the outbox is quiet. */
+  drainOutbox(): Promise<DrainSummary>;
+  close(): Promise<void>;
+}
+
+export interface DrainSummary {
+  readonly delivered: number;
+  readonly failures: { readonly consumer: string; readonly eventType: string; readonly eventId: string; readonly errorCode: string }[];
+}
+
+export function createRuntime(options: { seed: string; startAt: string; databaseUrl?: string; release?: string }): SeedRuntime {
+  const clock = new SeedClock(options.startAt);
+  const prng = new SeededPrng(options.seed);
+  const { newId } = seedIds(clock, prng);
+  const ids = { newId };
+  const release = options.release ?? 'seed';
+  const db = createDb({ connection: options.databaseUrl ?? process.env['DATABASE_URL'] ?? LOCAL_DATABASE_URL, max: 4, applicationName: 'pantheons-seed' });
+
+  const registry = new QueryRegistry();
+  for (const m of Object.values(MODULES)) for (const definition of (m as { queries?: readonly never[] }).queries ?? []) registry.register(definition);
+  // staffing.GetWaitlistContact needs the waitlist token port (14 §5.2); the seeder never reads it, but the
+  // registry must be complete or an unrelated query call fails with QUERY_NOT_REGISTERED.
+  registry.register(staffing.makeGetWaitlistContact(() => new staffing.HmacWaitlistTokens(new staffing.HmacKeyedHasher('seed-only-staffing-waitlist-pepper-min-32-chars'))));
+
+  const subscriptions: readonly SubscriberRegistration[] = Object.values(MODULES).flatMap((m) => ((m as { subscribers?: readonly unknown[] }).subscribers ?? []) as SubscriberRegistration[]);
+  const jobs = new Map(Object.values(MODULES).flatMap((m) => [...(((m as { jobs?: Iterable<never> }).jobs ?? []) as Iterable<{ jobName: string }>)]).map((j) => [j.jobName, j])) as SeedRuntime['jobs'];
+  const consumerCommands = new Map(Object.entries(standing.consumerCommands).map(([consumer, c]) => [consumer, { module: c.module as SchemaName, name: c.name }]));
+  const flagDefaults: Readonly<Record<string, boolean | string>> = Object.fromEntries(Object.entries(work.flags).map(([k, f]) => [k, (f as { default: boolean | string }).default]));
+
+  function boundFor(actor: ActorContext, explicit?: { module: SchemaName; name: string }): { module: SchemaName; name: string } | undefined {
+    if (explicit) return explicit;
+    if (actor.kind !== 'system' || !actor.job) return undefined;
+    const declared = jobs.get(actor.job);
+    if (declared) return { module: declared.command.module, name: declared.command.name };
+    return consumerCommands.get(actor.job);
+  }
+
+  function environment(tx: DbTransaction, actor: ActorContext, bound?: { module: SchemaName; name: string }): CommandEnvironment {
+    const parameters = new PgParameterReader(() => tx);
+    const b = boundFor(actor, bound);
+    const decisions = standing.createDecisionRecorder({
+      tx,
+      actor,
+      ids,
+      now: () => clock.now(),
+      parameters,
+      release,
+      ...(b ? { bound: { module: b.module, command: b.name } } : {}),
+    });
+    const flags = new PgFlagsClient(() => tx, actor, 'local', flagDefaults);
+    return {
+      actor,
+      tx,
+      clock,
+      query: registry.caller({ actor, now: clock.now(), clock, getParameter: (k, at) => parameters.getParameter(k, at), flags }),
+      emit: createEmit({ actor, clock, ids, release, outbox: new PgOutboxWriter(() => tx) }),
+      decisions,
+      audit: pgAuditRecorder,
+      parameters,
+      flags,
+    };
+  }
+
+  const runtime: SeedRuntime = {
+    db,
+    clock,
+    prng,
+    newId,
+    registry,
+    subscriptions,
+    jobs,
+    command: (definition, actor, input) =>
+      transaction(db, actor, (tx) => executeCommand(definition, environment(tx, actor, { module: definition.module as SchemaName, name: definition.name }), input)),
+    query: (descriptor, actor, input) =>
+      withActor(db, actor, async (tx) => {
+        const env = environment(tx, actor);
+        return env.query(descriptor, tx, input) as never;
+      }),
+    async sql(role, text, params = []) {
+      return (await db.sql.begin(async (sql) => {
+        await sql.unsafe(`set local role ${role}`);
+        return sql.unsafe(text, params as never[]);
+      })) as never;
+    },
+    systemActor: (job, correlationId) => systemActor(job, correlationId),
+    async drainOutbox() {
+      const failures: DrainSummary['failures'] = [];
+      let delivered = 0;
+      // Up to 40 passes: a hand-off chain (iam → profile → vetting → staffing → work → pay) emits as it goes.
+      for (let pass = 0; pass < 40; pass += 1) {
+        const pending = await runtime.sql<{ id: string; type: string }>(
+          'app_system',
+          `select e.id, e.type from platform.outbox_events e
+             where not exists (select 1 from platform.consumer_receipts r where r.event_id = e.id)
+             order by e.occurred_at, e.aggregate_seq limit 200`,
+        );
+        if (pending.length === 0) break;
+        let progressed = false;
+        for (const row of pending) {
+          const probe = systemActor('platform.deliver_event', runtime.newId());
+          const event = await withActor(db, probe, (tx) => loadOutboxEvent(tx, row.id));
+          if (!event) continue;
+          const matching = subscriptions.filter((s) => s.descriptor.type === event.type && s.options.version === event.version);
+          if (matching.length === 0) {
+            // No subscriber: record a receipt so the relay does not look at it again.
+            await runtime.sql(
+              'writer_platform',
+              `insert into platform.consumer_receipts (consumer, event_id, source, aggregate_type, aggregate_id, aggregate_seq, status, processed_at)
+                 values ('platform.no_subscriber', $1, 'outbox', $2, $3, $4, 'processed', now())
+                 on conflict (consumer, event_id) do nothing`,
+              [event.id, event.aggregate.type, event.aggregate.id, event.aggregate.seq],
+            );
+            progressed = true;
+            continue;
+          }
+          const outcomes = await deliverEvent(event, subscriptions, {
+            runAsConsumer: (consumer, _e, fn) => {
+              const consumerActor = systemActor(consumer as `${SchemaName}.${string}`, event.correlation_id);
+              return transaction(db, consumerActor, (tx) => fn(environment(tx, consumerActor)));
+            },
+            // Production records the failure through `platform.RecordConsumerFailure` in its own transaction
+            // (26 §4.1 step 7); the seeder does the same, so a failing consumer leaves a `failing` receipt and
+            // the relay does not spin on it. The failure is surfaced in the step report as a real defect.
+            recordFailure: async (consumer, failedEvent, errorCode) => {
+              const reporter = systemActor('platform.deliver_event', failedEvent.correlation_id);
+              await runtime.command(RecordConsumerFailure, reporter, { consumer, event: failedEvent as never, errorCode });
+              failures.push({ consumer, eventType: failedEvent.type, eventId: failedEvent.id, errorCode });
+            },
+          });
+          for (const outcome of Object.values(outcomes)) if (outcome !== 'failed') delivered += 1;
+          progressed = true;
+        }
+        if (!progressed) break;
+      }
+      return { delivered, failures };
+    },
+    async close() {
+      await db.close();
+    },
+  };
+  return runtime;
+}
+
+/** The actor a seeded job runs as. */
+export const jobActor = (job: `${SchemaName}.${string}`, correlationId: string): ActorContext => systemActor(job, correlationId);
+
+export { sqlOf };

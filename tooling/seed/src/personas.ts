@@ -1,0 +1,109 @@
+/**
+ * Personas for the seeded worlds. Everything is obviously synthetic (33 §3.5 "Fictional only"): names begin with
+ * "Sample", e-mail addresses are `@example.test`, and every direct-identifier field carries the `CANARY-` prefix
+ * the contract and e2e scans look for (X10).
+ *
+ * `auth.users` is GoTrue's table, not ours, so the seeder inserts it directly (no Pantheons command owns it) with
+ * deterministic ids; everything downstream — `iam.users`, `iam.session_contexts`, `profile.practitioners` — is
+ * produced by the real `iam.CompleteSignIn` command and the real `iam.user.created` subscriber chain.
+ *
+ * Staff members and their access grants are inserted directly for the same reason: 10 has no command that hires a
+ * staff member (A-24 does it by hand in production, outside the MVP code path), and `iam.access_grants` rows are
+ * reference data for the vetting/finance/ops personas the slice needs.
+ */
+import { CompleteSignIn } from '@pantheons/iam';
+import type { ActorContext, StaffRole } from '@pantheons/kernel';
+import type { SeedRuntime } from './composition';
+
+export interface PersonaSpec {
+  /** Stable key: the id and e-mail are derived from it, so the same key is the same person on every run. */
+  readonly key: string;
+  readonly displayName: string;
+  readonly host: 'app' | 'labs' | 'ops';
+  readonly staffRoles?: readonly StaffRole[];
+  readonly team?: string;
+}
+
+export interface Persona {
+  readonly key: string;
+  readonly userId: string;
+  readonly sessionId: string;
+  readonly email: string;
+  readonly displayName: string;
+  readonly emailSha256: string;
+  practitionerId?: string;
+  actor: ActorContext;
+}
+
+const EMPTY_UUID = '00000000-0000-0000-0000-000000000000';
+
+export async function sha256Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Inserts the GoTrue user (so the browser can sign in by magic link) and runs the real CompleteSignIn. */
+export async function createPersona(rt: SeedRuntime, spec: PersonaSpec, correlationId: string): Promise<Persona> {
+  const userId = rt.newId();
+  const sessionId = rt.newId();
+  const email = `canary-${spec.key}@example.test`;
+  const emailSha256 = await sha256Hex(email);
+
+  await rt.sql(
+    'postgres',
+    `insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at, raw_app_meta_data, raw_user_meta_data, is_sso_user, is_anonymous)
+       values ($1, $2, 'authenticated', 'authenticated', $3, now(), now(), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, false, false)
+       on conflict (id) do nothing`,
+    [userId, EMPTY_UUID, email],
+  );
+
+  const aal = spec.host === 'ops' ? 'aal2' : 'aal1';
+  const signIn = await rt.command(CompleteSignIn, { kind: 'anonymous', userId: null, correlationId, locale: 'en', timeZone: 'UTC' }, {
+    host: spec.host,
+    userId,
+    sessionId,
+    aal,
+    authMethod: 'email_code',
+    emailNormalised: email,
+    emailSha256,
+    locale: 'en',
+    timeZone: 'UTC',
+  });
+  if (!signIn.ok) throw new Error(`CompleteSignIn(${spec.key}): ${signIn.error.code} ${JSON.stringify(signIn.error.details ?? {})}`);
+
+  if (spec.staffRoles?.length) {
+    await rt.sql(
+      'postgres',
+      `insert into iam.staff_members (user_id, display_name, team, status, started_on)
+         values ($1, $2, $3, 'active', current_date) on conflict (user_id) do nothing`,
+      [userId, `Sample ${spec.displayName}`, spec.team ?? 'delivery'],
+    );
+    for (const role of spec.staffRoles) {
+      await rt.sql(
+        'postgres',
+        `insert into iam.access_grants (staff_member_id, role_id, client_scope, client_lab_org_ids, field_scope, field_ids, starts_at, expires_at, decision_record_id, recorded_by)
+           select sm.id, r.id, 'all', '{}', 'all', '{}', now() - interval '1 minute', now() + interval '365 days', gen_random_uuid(), sm.user_id
+             from iam.staff_members sm, iam.roles r where sm.user_id = $1 and r.code = $2`,
+        [userId, role],
+      );
+    }
+    await rt.sql('postgres', `update iam.users set actor_kinds_held = array(select distinct unnest(actor_kinds_held || array['staff'])) where id = $1`, [userId]);
+  }
+
+  const actor: ActorContext = spec.staffRoles?.length
+    ? { kind: 'staff', userId, staffRoles: [...spec.staffRoles], sessionId, aal: 'aal2', correlationId, locale: 'en', timeZone: 'UTC' }
+    : { kind: 'practitioner', userId, practitionerId: '', sessionId, aal: 'aal1', correlationId, locale: 'en', timeZone: 'UTC' };
+
+  return { key: spec.key, userId, sessionId, email, displayName: `Sample ${spec.displayName}`, emailSha256, actor };
+}
+
+/** After the `iam.user.created` → `profile.practitioner.created` hand-off, bind the practitioner id to the actor. */
+export async function bindPractitioner(rt: SeedRuntime, persona: Persona): Promise<string | null> {
+  const rows = await rt.sql<{ id: string }>('app_system', `select id from profile.practitioners where user_id = $1`, [persona.userId]);
+  const id = rows[0]?.id ?? null;
+  if (id) {
+    persona.practitionerId = id;
+    persona.actor = { ...persona.actor, kind: 'practitioner', practitionerId: id } as ActorContext;
+  }
+  return id;
+}

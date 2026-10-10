@@ -3,10 +3,10 @@ import { notFound } from 'next/navigation';
 import { GetHelpArticleView } from '@pantheons/contracts/support';
 import { Breadcrumbs, Button, Card, PageHeader } from '@pantheons/ui';
 import { requireActor } from '@/server/actor';
+import { runQuery } from '@/server/composition';
 import { AppSurfaceShell } from '@/shells/surface-shells';
 import '../../../_comms/comms.css';
 import { t, targetText } from '../../../_support/messages';
-import { runSupportQuery } from '../../../_support/server';
 
 /**
  * E-52 article view, `/help/articles/:slug` (24 §4.1 item 4, §5.2 `GetHelpArticleView`).
@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: t('E-52.header.title') };
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { actor } = await requireActor(`/help/articles/${slug}`);
-  const result = await runSupportQuery(GetHelpArticleView, actor, { slug });
+  const result = await runQuery(GetHelpArticleView, actor, { slug });
   const article = result.ok ? result.value : null;
   if (article === null) notFound();
 

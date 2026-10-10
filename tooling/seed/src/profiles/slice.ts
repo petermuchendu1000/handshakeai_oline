@@ -1,0 +1,890 @@
+/**
+ * Profile `slice`: the first runnable vertical slice (90 §7). It walks the whole journey of 32 §3 through REAL
+ * module commands on the seeder's composition root, so every Decision Record, outbox event, work-log second and
+ * pay line in the seeded world is produced by the code production runs:
+ *
+ *   listing (M-05) → apply (E-01, E-05) → paid qualification brief (E-12 in W-01/W-02) → Referee grades it (W-05)
+ *   → ops admits (A-02, A-03) → placement → production pairwise brief (W-02, W-06) → Referee review (W-05)
+ *   → cycle close and two-person pay run (A-16, A-17) → pay statement (E-30) → chain sealed.
+ *
+ * Upstream (lab org, project, Standard version, engagement, listing, panel, rate cards, qualification) is seeded
+ * through the labs / staffing / pay / vetting commands that own it, as 90 §7.2 requires.
+ *
+ * Raw SQL appears ONLY for rows no Pantheons command owns (`auth.users`, `iam.staff_members` and access grants,
+ * see personas.ts) and for read-back assertions. Every other row is a command's output.
+ */
+import * as content from '@pantheons/content';
+import * as iam from '@pantheons/iam';
+import * as labs from '@pantheons/labs';
+import * as pay from '@pantheons/pay';
+import * as quality from '@pantheons/quality';
+import * as staffing from '@pantheons/staffing';
+import * as standing from '@pantheons/standing';
+import * as vetting from '@pantheons/vetting';
+import * as work from '@pantheons/work';
+import type { ActorContext, StaffRole } from '@pantheons/kernel';
+import type { SeedRuntime } from '../composition';
+import { bindPractitioner, createPersona, sha256Hex, type Persona } from '../personas';
+import { StepFailure, type Step, type StepContext } from '../steps';
+
+/** The one field the slice uses (reference data from `20261009110000_profile_seed_parameters_and_taxonomy_v1`). */
+const FIELD_INTERNAL_MEDICINE = '0192f2b0-0000-7000-8000-000000000111';
+
+const PAIRWISE_CONFIG = {
+  questions: [
+    { key: 'choice', kind: 'preference_choice', label: 'Which response follows the Standard better?', options: ['A', 'B'], allow_tie: true },
+    { key: 'reason', kind: 'free_text', label: 'Why?', min_words: 3, suggested_min_words: 30, suggested_max_words: 80 },
+  ],
+};
+
+const itemContent = (n: number) => ({
+  schema: 'item-content/1' as const,
+  prompt: { kind: 'prose' as const, text: `Sample prompt ${n}: which response states the review rule more accurately?` },
+  artefacts: [
+    { key: 'A', kind: 'markdown' as const, text: `Sample response A for sample item ${n}.` },
+    { key: 'B', kind: 'markdown' as const, text: `Sample response B for sample item ${n}.` },
+  ],
+});
+
+const ANSWERS = { choice: 'A', reason: 'Sample reasoning that cites the sample clause and explains the sample preference.' };
+
+export interface SliceWorld {
+  personas: Record<string, Persona>;
+  labOrgId?: string;
+  projectId?: string;
+  standardId?: string;
+  standardVersionId?: string;
+  standardReleaseId?: string;
+  engagementId?: string;
+  listingSlug?: string;
+  panelId?: string;
+  briefTypeVersionId?: string;
+  qualConfigVersionId?: string;
+  prodConfigVersionId?: string;
+  qualItemIds: string[];
+  prodItemIds: string[];
+  rateMethodVersionId?: string;
+  qualificationId?: string;
+  qualificationVersionId?: string;
+  bandSchemeId?: string;
+  intentId?: string;
+  applicationId?: string;
+  attemptId?: string;
+  qualBriefIds: string[];
+  qualSubmissionIds: string[];
+  vettingDecisionId?: string;
+  placementId?: string;
+  prodBriefId?: string;
+  prodSubmissionId?: string;
+  cycleId?: string;
+  payRunId?: string;
+  statementId?: string;
+}
+
+export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: SliceWorld } {
+  const world: SliceWorld = { personas: {}, qualItemIds: [], prodItemIds: [], qualBriefIds: [], qualSubmissionIds: [] };
+  const corr = () => rt.newId();
+  const p = (key: string): Persona => {
+    const persona = world.personas[key];
+    if (!persona) throw new StepFailure(`persona ${key} was not created (an earlier step failed)`);
+    return persona;
+  };
+  const need = <K extends keyof SliceWorld>(k: K): NonNullable<SliceWorld[K]> => {
+    const v = world[k];
+    if (v === undefined || v === null) throw new StepFailure(`${String(k)} is missing (an earlier step failed)`);
+    return v as NonNullable<SliceWorld[K]>;
+  };
+
+  /** Runs the relay and fails the step if any consumer failed, naming the consumer and its error code. */
+  const relay = async (ctx: StepContext, allowFailures = false): Promise<void> => {
+    const summary = await rt.drainOutbox();
+    ctx.note(`relay: ${summary.delivered} consumer deliveries${summary.failures.length ? `, ${summary.failures.length} failed` : ''}`);
+    for (const f of summary.failures) ctx.note(`relay failure: ${f.consumer} on ${f.eventType} → ${f.errorCode}`);
+    if (summary.failures.length && !allowFailures) {
+      throw new StepFailure(`outbox relay: ${summary.failures.map((f) => `${f.consumer} on ${f.eventType} → ${f.errorCode}`).join('; ')}`);
+    }
+  };
+
+  const steps: Step[] = [
+    // ── 0. Personas ────────────────────────────────────────────────────────────────────────────────────────────
+    {
+      id: '00-personas',
+      title: 'personas: applicant, two Referees, vetting reviewer, supply ops, two finance approvers, lab member',
+      run: async (ctx) => {
+        const specs: { key: string; displayName: string; host: 'app' | 'labs' | 'ops'; staffRoles?: readonly StaffRole[]; team?: string }[] = [
+          { key: 'applicant', displayName: 'Practitioner', host: 'app' },
+          { key: 'referee-a', displayName: 'Referee A', host: 'app' },
+          { key: 'referee-b', displayName: 'Referee B', host: 'app' },
+          { key: 'vetting-reviewer', displayName: 'Vetting Reviewer', host: 'ops', staffRoles: ['vetting_reviewer'], team: 'vetting' },
+          { key: 'supply-ops', displayName: 'Supply Ops', host: 'ops', staffRoles: ['supply_ops', 'delivery_lead', 'qa_lead'], team: 'delivery' },
+          { key: 'finance-one', displayName: 'Finance Approver One', host: 'ops', staffRoles: ['finance_approver', 'finance_preparer'], team: 'finance' },
+          { key: 'finance-two', displayName: 'Finance Approver Two', host: 'ops', staffRoles: ['finance_approver'], team: 'finance' },
+          { key: 'content-designer', displayName: 'Content Designer', host: 'ops', staffRoles: ['content_designer', 'legal_approver'], team: 'content' },
+        ];
+        for (const spec of specs) world.personas[spec.key] = await createPersona(rt, spec, corr());
+        await relay(ctx, true);
+        for (const key of ['applicant', 'referee-a', 'referee-b']) {
+          const id = await bindPractitioner(rt, p(key));
+          if (!id) throw new StepFailure(`profile.practitioner.created never produced a practitioner for ${key} (iam.user.created → 11 hand-off, R-069)`);
+          ctx.note(`${key}: practitioner ${id}`);
+        }
+      },
+    },
+
+    // ── 0b. Practitioner agreement (C19: the apply form needs the version in force) ─────────────────────────────
+    {
+      id: '01-legal',
+      title: 'content: publish and make effective the practitioner agreement version',
+      run: async (ctx) => {
+        const staffRows = await rt.sql<{ id: string }>('app_system', `select id from iam.staff_members where user_id = $1`, [p('content-designer').userId]);
+        const staffId = staffRows[0]?.id;
+        if (!staffId) throw new StepFailure('content designer has no iam.staff_members row');
+        const published = ctx.expect(
+          'content.PublishLegalDocumentVersion(practitioner_agreement)',
+          await rt.command(content.PublishLegalDocumentVersion, p('content-designer').actor, {
+            legalDocumentKey: 'practitioner_agreement',
+            versionLabel: 'sample-v1',
+            effectiveOn: new Date(Date.parse(rt.clock.peek()) - 86_400_000).toISOString().slice(0, 10),
+            isMaterial: true,
+            nonMaterialReason: '',
+            plainSummary: ['Sample summary line one.', 'Sample summary line two.'],
+            changeSummary: 'Sample initial version for the slice world.',
+            sourceSha256: rt.prng.hex(64),
+            gitCommitSha: rt.prng.hex(40),
+            approvedByStaffId: staffId,
+            reasonCode: 'material_change',
+            reasoning: 'Sample seeded agreement so the apply form can cite the version in force (C19).',
+          }),
+        );
+        ctx.note(`agreement version ${JSON.stringify(published)}`);
+        ctx.soft('content.ApplyEffectiveLegalVersions', await rt.command(content.ApplyEffectiveLegalVersions, rt.systemActor('content.apply_effective_legal_versions', corr()), { batchSize: 50 }));
+        await relay(ctx, true);
+      },
+    },
+
+    // ── 1. Lab org, project, Standard ───────────────────────────────────────────────────────────────────────────
+    {
+      id: '02-lab',
+      title: 'labs: lab org, project and an approved, effective Standard version',
+      run: async (ctx) => {
+        const project = ctx.expect(
+          'labs.CreateProject',
+          await rt.command(labs.CreateProject, p('supply-ops').actor, {
+            newTenant: { name: 'Sample Lab', sectorLabel: 'frontier_lab', dataRegion: 'eu' },
+            name: 'Sample preference project',
+            codeName: 'SAMPLE-1',
+            securityTier: 'standard',
+            timeZone: 'UTC',
+          }) as never,
+        ) as { projectId: string; labOrgId: string };
+        world.projectId = project.projectId;
+        world.labOrgId = project.labOrgId;
+        ctx.note(`lab org ${project.labOrgId}, project ${project.projectId}`);
+        await relay(ctx, true);
+
+        const drafted = ctx.expect(
+          'labs.DraftStandardVersion',
+          await rt.command(labs.DraftStandardVersion, p('supply-ops').actor, {
+            newStandard: { projectId: project.projectId, title: 'Sample Standard', slug: 'sample-standard', fieldId: FIELD_INTERNAL_MEDICINE },
+          }) as never,
+        ) as { standardId: string; standardVersionId: string };
+        world.standardId = drafted.standardId;
+        world.standardVersionId = drafted.standardVersionId;
+
+        ctx.expect(
+          'labs.SaveStandardClause',
+          await rt.command(labs.SaveStandardClause, p('supply-ops').actor, {
+            standardVersionId: drafted.standardVersionId,
+            clauseKey: 'c-1',
+            number: '§1',
+            kind: 'criterion',
+            title: 'Sample criterion',
+            body: { normative: ['Prefer the response that states the sample rule accurately.'] },
+            sortOrder: 1,
+          }),
+        );
+        ctx.expect(
+          'labs.SubmitStandardVersionForApproval',
+          await rt.command(labs.SubmitStandardVersionForApproval, p('supply-ops').actor, { standardVersionId: drafted.standardVersionId, proposedChangeType: 'initial', changeSummary: 'Sample initial Standard.' }),
+        );
+        const sha = await sha256Hex(`sample-standard-${drafted.standardVersionId}`);
+        ctx.expect('labs.ApproveStandardVersion', await rt.command(labs.ApproveStandardVersion, p('supply-ops').actor, { standardVersionId: drafted.standardVersionId, decision: 'approved', contentSha256: sha }));
+        const release = ctx.expect(
+          'labs.PublishStandardRelease',
+          await rt.command(labs.PublishStandardRelease, p('supply-ops').actor, {
+            standardVersionId: drafted.standardVersionId,
+            changeType: 'initial',
+            reasonForPractitioners: 'Sample initial release of the sample Standard.',
+            reasoning: 'Sample seeded release for the slice world.',
+            secondApproverUserId: p('vetting-reviewer').userId,
+          }) as never,
+        ) as { standardReleaseId: string };
+        world.standardReleaseId = release.standardReleaseId;
+        ctx.soft('labs.MakeReleaseEffective', await rt.command(labs.MakeReleaseEffective, rt.systemActor('labs.make_release_effective', corr()), { standardReleaseId: release.standardReleaseId }));
+        await relay(ctx, true);
+        ctx.note(`standard ${drafted.standardVersionId}, release ${release.standardReleaseId}`);
+      },
+    },
+
+    // ── 2. Pay rate method and cards ────────────────────────────────────────────────────────────────────────────
+    {
+      id: '03-rates',
+      title: 'pay: rate method version with qualification, pairwise and referee_review cards, published',
+      run: async (ctx) => {
+        const card = (paySubject: string) => ({ paySubject, payLocationGroup: 'global', rateMinor: '9500', rateUnit: 'hour', currency: 'GBP', estimateMinSeconds: 600, estimateMaxSeconds: 1080, capSeconds: 3600 });
+        const drafted = ctx.expect(
+          'pay.DraftRateMethodVersion',
+          await rt.command(pay.DraftRateMethodVersion, p('finance-one').actor, {
+            methodKey: 'sample_method',
+            methodName: 'Sample rate method',
+            locationPolicy: 'parity',
+            overrunCapKind: 'multiple_of_estimate_max',
+            overrunCapMultipleBps: 20_000,
+            cards: [card('qualification'), card('pairwise'), card('referee_review')],
+          }) as never,
+        ) as { rateMethodVersionId: string };
+        world.rateMethodVersionId = drafted.rateMethodVersionId;
+        ctx.expect(
+          'pay.PublishRateMethodVersion',
+          await rt.command(pay.PublishRateMethodVersion, p('finance-one').actor, {
+            rateMethodVersionId: drafted.rateMethodVersionId,
+            secondApproverUserId: p('finance-two').userId,
+            reasoning: 'Sample seeded rate method for the slice world.',
+          }),
+        );
+        await relay(ctx, true);
+        const cards = await rt.sql<{ n: string }>('app_system', `select count(*)::text as n from pay.rate_cards where rate_method_version_id = $1`, [drafted.rateMethodVersionId]);
+        ctx.note(`rate cards: ${cards[0]?.n}`);
+      },
+    },
+
+    // ── 3. Brief type registry and configurations ───────────────────────────────────────────────────────────────
+    {
+      id: '04-brief-types',
+      title: 'work: brief-type registry synced and the pairwise version activated',
+      run: async (ctx) => {
+        ctx.expect('work.SyncBriefTypeRegistry', await rt.command(work.SyncBriefTypeRegistry, rt.systemActor('work.sync_brief_type_registry', corr()), { release: 'seed', dryRun: false }));
+        const versions = await rt.sql<{ id: string }>('app_system', `select v.id from work.brief_type_versions v join work.brief_types t on t.id = v.brief_type_id where t.code = 'pairwise' and v.release = 'seed'`);
+        const versionId = versions[0]?.id;
+        if (!versionId) throw new StepFailure('work.SyncBriefTypeRegistry registered no pairwise version for release "seed"');
+        ctx.expect('work.ActivateBriefTypeVersion', await rt.command(work.ActivateBriefTypeVersion, p('supply-ops').actor, { versionId }));
+        world.briefTypeVersionId = versionId;
+        await relay(ctx, true);
+        ctx.note(`pairwise brief type version ${versionId}`);
+      },
+    },
+
+    // ── 4. Engagement, listing, panel ───────────────────────────────────────────────────────────────────────────
+    {
+      id: '05-engagement',
+      title: 'labs + staffing: engagement with a public listing, opened; panel with open intake and a forecast',
+      run: async (ctx) => {
+        const engagement = ctx.expect(
+          'labs.DefineEngagement',
+          await rt.command(labs.DefineEngagement, p('supply-ops').actor, {
+            projectId: need('projectId'),
+            title: 'Sample preference review engagement',
+            summary: 'Sample engagement: compare two sample responses against a sample Standard.',
+            briefTypeCodes: ['pairwise'],
+            requirements: { fieldIds: [FIELD_INTERNAL_MEDICINE] },
+            standardId: need('standardId'),
+            level: 'practitioner',
+            payLocationGroup: 'global',
+            rateMinor: '9500',
+            rateUnit: 'hour',
+            currency: 'GBP',
+            hoursPerWeekMin: 5,
+            hoursPerWeekMax: 20,
+            expectedStartOn: new Date(Date.parse(rt.clock.peek()) + 86_400_000).toISOString().slice(0, 10),
+            expectedEndOn: new Date(Date.parse(rt.clock.peek()) + 90 * 86_400_000).toISOString().slice(0, 10),
+            timeZone: 'UTC',
+            noticeDays: 14,
+            monitoringPolicy: 'output_only',
+            sectorLabel: 'frontier_lab',
+            eligibleCountryCodes: ['GB'],
+            placesCount: 4,
+            listing: {
+              slug: 'sample-preference-review',
+              description: {
+                what_youll_do: 'Compare two sample responses and say which follows the sample Standard better, with a short reason.',
+                good_verdict: 'A good verdict names the clause it relies on and explains the difference in one short paragraph.',
+                who_for: 'Sample practitioners in sample internal medicine.',
+                how_reviewed: 'A Referee reviews a sample of submissions against the same Standard.',
+                timeline: 'Sample engagement, about 90 days.',
+                when_it_ends: 'Fourteen days of notice, and paid for work already done.',
+              },
+              isIndexable: true,
+              showPlacesCount: true,
+            },
+          }) as never,
+        ) as { engagementId: string };
+        world.engagementId = engagement.engagementId;
+        world.listingSlug = 'sample-preference-review';
+        ctx.expect('labs.OpenEngagement', await rt.command(labs.OpenEngagement, p('supply-ops').actor, { engagementId: engagement.engagementId }));
+        await relay(ctx, true);
+        ctx.note(`engagement ${engagement.engagementId}`);
+
+        const panel = ctx.expect(
+          'staffing.CreatePanel',
+          await rt.command(staffing.CreatePanel, p('supply-ops').actor, { fieldId: FIELD_INTERNAL_MEDICINE, slug: 'sample-internal-medicine', displayNameKey: 'panel.sample_internal_medicine', isListed: true }) as never,
+        ) as { panelId: string };
+        world.panelId = panel.panelId;
+        ctx.expect(
+          'staffing.SetPanelIntake',
+          await rt.command(staffing.SetPanelIntake, p('supply-ops').actor, {
+            panelId: panel.panelId,
+            intakeStatus: 'open',
+            placesSet: 8,
+            waitlistOrderRule: 'first_come',
+            reasoning: 'Sample seeded intake so admission is not waitlist-only (90 §7.2).',
+          }),
+        );
+        await relay(ctx, true);
+        ctx.note(`panel ${panel.panelId}`);
+      },
+    },
+
+    // ── 5. Qualification with six items ─────────────────────────────────────────────────────────────────────────
+    {
+      id: '06-qualification',
+      title: 'vetting + work: score bands, a published qualification, its brief config and six items',
+      run: async (ctx) => {
+        const schemes = await rt.sql<{ id: string; status: string }>('app_system', `select id, status from vetting.score_band_schemes order by version_no desc limit 1`);
+        const schemeId = schemes[0]?.id;
+        if (!schemeId) throw new StepFailure('no vetting.score_band_schemes row (D-61 v1 bands are reference data)');
+        world.bandSchemeId = schemeId;
+        if (schemes[0]?.status !== 'published') {
+          ctx.expect(
+            'vetting.PublishScoreBandScheme',
+            await rt.command(vetting.PublishScoreBandScheme, p('supply-ops').actor, { schemeId, approvedBy: p('vetting-reviewer').userId, reasonCode: 'initial', reasoning: 'Sample seeded A–E bands (D-61 default).' }),
+          );
+        }
+
+        // The qualification's own brief configuration (scope `qualification`) and its six items.
+        const qualificationId = rt.newId();
+        const qualConfig = ctx.expect(
+          'work.DraftBriefConfigVersion(qualification scope)',
+          await rt.command(work.DraftBriefConfigVersion, p('supply-ops').actor, {
+            scopeType: 'qualification',
+            scopeId: qualificationId,
+            labOrgId: need('labOrgId'),
+            briefTypeVersionId: need('briefTypeVersionId'),
+            config: PAIRWISE_CONFIG,
+            estimateMinSeconds: 600,
+            estimateMaxSeconds: 1080,
+          }) as never,
+        ) as { configVersionId: string };
+        ctx.expect('work.PublishBriefConfigVersion(qualification)', await rt.command(work.PublishBriefConfigVersion, p('supply-ops').actor, { configVersionId: qualConfig.configVersionId, changeClass: 'initial' }));
+        world.qualConfigVersionId = qualConfig.configVersionId;
+        await relay(ctx, true);
+
+        const rateCards = await rt.sql<{ id: string }>('app_system', `select id from pay.rate_cards where rate_method_version_id = $1 and pay_subject = 'qualification' limit 1`, [need('rateMethodVersionId')]);
+        const rateCardId = rateCards[0]?.id;
+        if (!rateCardId) throw new StepFailure('no pay.rate_cards row for pay_subject = qualification');
+
+        const draft = ctx.expect(
+          'vetting.DraftQualificationVersion',
+          await rt.command(vetting.DraftQualificationVersion, p('supply-ops').actor, {
+            qualificationId,
+            create: { slug: 'sample-preference-qualification', name: 'Sample preference qualification', fieldId: FIELD_INTERNAL_MEDICINE },
+            format: 'written',
+            description: 'Sample qualification: six sample pairwise briefs graded against the sample Standard.',
+            standardVersionId: need('standardVersionId'),
+            labOrgId: need('labOrgId'),
+            briefCount: 6,
+            briefTypeIds: [],
+            rateCardId,
+            estimateMinSeconds: 600,
+            estimateMaxSeconds: 1080,
+            bandSchemeId: schemeId,
+            thresholdBandCode: 'C',
+            criteria: [{ key: 'accuracy', label: 'Sample accuracy', clause_ids: [], weight_bps: 10_000 }],
+            aggregationMethod: 'median_per_criterion_min_overall',
+            maxAttempts: 2,
+            cooloffDays: 14,
+            aiToolsPolicy: 'not_allowed',
+          }) as never,
+        ) as { versionId: string; qualificationId: string };
+        world.qualificationId = draft.qualificationId ?? qualificationId;
+        world.qualificationVersionId = draft.versionId;
+        ctx.expect(
+          'vetting.PublishQualificationVersion',
+          await rt.command(vetting.PublishQualificationVersion, p('supply-ops').actor, { versionId: draft.versionId, approvedBy: p('vetting-reviewer').userId, reasonCode: 'initial', reasoning: 'Sample seeded qualification.' }),
+        );
+        ctx.expect(
+          'vetting.LinkQualificationToEngagement',
+          await rt.command(vetting.LinkQualificationToEngagement, p('supply-ops').actor, { qualificationId: world.qualificationId, labOrgId: need('labOrgId'), engagementId: need('engagementId'), acceptedBandCode: 'C' }),
+        );
+        await relay(ctx, true);
+
+        world.qualItemIds = await importItems(ctx, qualConfig.configVersionId, 6, 'qual');
+        ctx.note(`qualification ${world.qualificationId} with ${world.qualItemIds.length} items`);
+      },
+    },
+
+    // ── 6. Production brief configuration and items ─────────────────────────────────────────────────────────────
+    {
+      id: '07-production-items',
+      title: 'work: engagement-scoped pairwise configuration and production items',
+      run: async (ctx) => {
+        const config = ctx.expect(
+          'work.DraftBriefConfigVersion(engagement scope)',
+          await rt.command(work.DraftBriefConfigVersion, p('supply-ops').actor, {
+            scopeType: 'engagement',
+            scopeId: need('engagementId'),
+            labOrgId: need('labOrgId'),
+            briefTypeVersionId: need('briefTypeVersionId'),
+            config: PAIRWISE_CONFIG,
+            estimateMinSeconds: 600,
+            estimateMaxSeconds: 1080,
+            validatedStandardVersionId: need('standardVersionId'),
+          }) as never,
+        ) as { configVersionId: string };
+        ctx.expect('work.PublishBriefConfigVersion(engagement)', await rt.command(work.PublishBriefConfigVersion, p('supply-ops').actor, { configVersionId: config.configVersionId, changeClass: 'initial' }));
+        world.prodConfigVersionId = config.configVersionId;
+        await relay(ctx, true);
+        world.prodItemIds = await importItems(ctx, config.configVersionId, 3, 'prod');
+        ctx.note(`${world.prodItemIds.length} production items`);
+      },
+    },
+
+    // ── 7. Referees qualified on the field ──────────────────────────────────────────────────────────────────────
+    {
+      id: '08-referees',
+      title: 'quality: two Referees qualified on the field and assigned to the project',
+      run: async (ctx) => {
+        for (const key of ['referee-a', 'referee-b']) {
+          const persona = p(key);
+          const proposed = ctx.expect(
+            `quality.ProposeRefereeQualification(${key})`,
+            await rt.command(quality.ProposeRefereeQualification, p('supply-ops').actor, { practitionerId: persona.practitionerId as string, fieldId: FIELD_INTERNAL_MEDICINE }) as never,
+          ) as { qualificationId: string };
+          ctx.expect(`quality.QualifyReferee(${key})`, await rt.command(quality.QualifyReferee, p('supply-ops').actor, { qualificationId: proposed.qualificationId, reasoning: 'Sample seeded Referee qualification for the slice world.' }));
+          ctx.expect(
+            `quality.AssignRefereeToProject(${key})`,
+            await rt.command(quality.AssignRefereeToProject, p('supply-ops').actor, {
+              qualificationId: proposed.qualificationId,
+              labOrgId: need('labOrgId'),
+              projectId: need('projectId'),
+              projectFieldId: FIELD_INTERNAL_MEDICINE,
+              engagementId: need('engagementId'),
+              reasoning: 'Sample seeded project assignment.',
+            }),
+          );
+        }
+        ctx.expect(
+          'quality.ActivateReviewPolicy',
+          await rt.command(quality.ActivateReviewPolicy, p('supply-ops').actor, { labOrgId: need('labOrgId'), projectId: need('projectId'), engagementId: need('engagementId'), briefType: 'pairwise', purpose: 'production' }),
+        );
+        await relay(ctx, true);
+      },
+    },
+
+    // ── 8. Step 2 of 90 §7.3: apply ─────────────────────────────────────────────────────────────────────────────
+    {
+      id: '09-apply',
+      title: 'vetting: application intent from the listing, converted, completed (E-01, E-05)',
+      run: async (ctx) => {
+        const applicant = p('applicant');
+        const agreement = await rt.sql<{ id: string }>(
+          'app_system',
+          `select v.id from content.legal_document_versions v join content.legal_documents d on d.id = v.legal_document_id
+             where d.key = 'practitioner_agreement' order by v.effective_on desc limit 1`,
+        );
+        const agreementVersionId = agreement[0]?.id;
+        if (!agreementVersionId) throw new StepFailure('no practitioner_agreement version in content.legal_document_versions (step 01-legal failed)');
+
+        const intent = ctx.expect(
+          'vetting.StartApplicationIntent',
+          await rt.command(vetting.StartApplicationIntent, { kind: 'anonymous', userId: null, correlationId: corr(), locale: 'en', timeZone: 'UTC' }, {
+            targetType: 'engagement',
+            engagementId: need('engagementId'),
+            displayName: 'CANARY-NAME-7Q2K Sample Practitioner',
+            emailSha256: applicant.emailSha256,
+            ipSha256: rt.prng.hex(64),
+            declaresNoLinkedin: true,
+            agreementVersionId,
+            eligibilityAck: true,
+            source: 'listing',
+            botCheck: 'passed',
+          }) as never,
+        ) as { intentId: string };
+        world.intentId = intent.intentId;
+
+        const converted = ctx.expect(
+          'vetting.ConvertApplicationIntent',
+          await rt.command(vetting.ConvertApplicationIntent, applicant.actor, { practitionerId: applicant.practitionerId as string, emailSha256: applicant.emailSha256 }) as never,
+        ) as { applicationId?: string };
+        await relay(ctx, true);
+        const applications = await rt.sql<{ id: string; status: string; checklist_version: number }>(
+          'app_system',
+          `select id, status, checklist_version from vetting.applications where practitioner_id = $1 order by started_at desc limit 1`,
+          [applicant.practitionerId],
+        );
+        const application = applications[0];
+        if (!application) throw new StepFailure(`ConvertApplicationIntent produced no vetting.applications row (returned ${JSON.stringify(converted)})`);
+        world.applicationId = application.id;
+        ctx.note(`application ${application.id} status ${application.status}`);
+
+        ctx.soft('vetting.RefreshApplicationChecklist', await rt.command(vetting.RefreshApplicationChecklist, rt.systemActor('vetting.refresh_application_checklist', corr()), { applicationId: application.id, causeEventId: rt.newId() }));
+        const fresh = await rt.sql<{ checklist_version: number }>('app_system', `select checklist_version from vetting.applications where id = $1`, [application.id]);
+        ctx.expect(
+          'vetting.MarkApplicationComplete',
+          await rt.command(vetting.MarkApplicationComplete, p('applicant').actor, { applicationId: application.id, checklistVersion: fresh[0]?.checklist_version ?? application.checklist_version }),
+        );
+        await relay(ctx, true);
+        const clocks = await rt.sql<{ n: string }>('app_system', `select count(*)::text as n from platform.sla_clocks where subject_id = $1`, [application.id]);
+        ctx.note(`SLA clocks on the application: ${clocks[0]?.n}`);
+      },
+    },
+
+    // ── 9. Step 3: the paid qualification brief ──────────────────────────────────────────────────────────────────
+    {
+      id: '10-qualification-brief',
+      title: 'vetting + work: qualification attempt started, briefs issued, one submitted with work-log time (E-12)',
+      run: async (ctx) => {
+        const applicant = p('applicant');
+        const attempt = ctx.expect(
+          'vetting.StartQualificationAttempt',
+          await rt.command(vetting.StartQualificationAttempt, applicant.actor, { qualificationId: need('qualificationId'), applicationId: need('applicationId'), idempotencyKey: `seed-attempt-${need('applicationId')}` }) as never,
+        ) as { attemptId: string };
+        world.attemptId = attempt.attemptId;
+        ctx.expect('work.IssueQualificationBriefs', await rt.command(work.IssueQualificationBriefs, rt.systemActor('work.issue_qualification_briefs', corr()), { attemptId: attempt.attemptId }));
+        await relay(ctx, true);
+        const briefs = await rt.sql<{ id: string }>('app_system', `select id from work.briefs where pool_type = 'qualification' and practitioner_id = $1 order by reserved_at`, [applicant.practitionerId]);
+        world.qualBriefIds = briefs.map((b) => b.id);
+        if (world.qualBriefIds.length === 0) throw new StepFailure('work.IssueQualificationBriefs created no work.briefs rows');
+        ctx.note(`${world.qualBriefIds.length} qualification briefs`);
+
+        for (const briefId of world.qualBriefIds) {
+          const submissionId = await workOneBrief(ctx, applicant, briefId);
+          world.qualSubmissionIds.push(submissionId);
+        }
+        await relay(ctx, true);
+        const lines = await rt.sql<{ n: string; secs: string }>(
+          'app_system',
+          `select count(*)::text as n, coalesce(sum(credited_seconds),0)::text as secs from pay.pay_lines where practitioner_id = $1 and pay_subject = 'qualification'`,
+          [applicant.practitionerId],
+        );
+        ctx.note(`qualification pay lines: ${lines[0]?.n} (${lines[0]?.secs}s) — pay.c1 qualification paid regardless of result`);
+        if (lines[0]?.n === '0') throw new StepFailure('no pay.pay_lines accrued for the qualification briefs (work.work_session.closed → 17 hand-off, R-101 / pay.c1)');
+      },
+    },
+
+    // ── 10. Step 4: the Referee grades the qualification ────────────────────────────────────────────────────────
+    {
+      id: '11-grade-qualification',
+      title: 'quality + vetting: Referee reviews each qualification submission; result issued with a DR (W-05, E-14)',
+      run: async (ctx) => {
+        const referee = p('referee-a');
+        ctx.expect(
+          'vetting.AssignQualificationGrader',
+          await rt.command(vetting.AssignQualificationGrader, p('supply-ops').actor, { attemptId: need('attemptId'), graderKind: 'referee', graderId: referee.practitionerId as string }),
+        );
+        for (const submissionId of world.qualSubmissionIds) {
+          const reviewId = await refereeReview(ctx, referee, submissionId, 'qualification');
+          ctx.expect('vetting.RecordQualificationGrade', await rt.command(vetting.RecordQualificationGrade, p('supply-ops').actor, { attemptId: need('attemptId'), kind: 'review', reviewId, submissionId }));
+        }
+        ctx.expect('vetting.SubmitQualificationAttempt', await rt.command(vetting.SubmitQualificationAttempt, p('applicant').actor, { attemptId: need('attemptId'), attestationCopySha256: rt.prng.hex(64), attested: true }));
+        await relay(ctx, true);
+        ctx.expect(
+          'vetting.IssueQualificationResult',
+          await rt.command(vetting.IssueQualificationResult, p('supply-ops').actor, {
+            attemptId: need('attemptId'),
+            criteria: [{ key: 'accuracy', bandCode: 'B', reason: 'Sample reason: the sample verdicts cited the sample clause.' }],
+            summary: 'Sample qualification summary for the slice world.',
+            bandCode: 'B',
+          }),
+        );
+        await relay(ctx, true);
+        const drs = await rt.sql<{ n: string }>('app_system', `select count(*)::text as n from standing.decision_records where action_key like 'QUAL-RESULT%'`);
+        ctx.note(`QUAL-RESULT decision records: ${drs[0]?.n}`);
+      },
+    },
+
+    // ── 11. Step 5: ops admits ──────────────────────────────────────────────────────────────────────────────────
+    {
+      id: '12-admit',
+      title: 'vetting + staffing: a human decides the application; AdmitToPanel runs on the decision event (A-02, A-03)',
+      run: async (ctx) => {
+        const reviewer = p('vetting-reviewer');
+        ctx.soft('vetting.AssignApplication', await rt.command(vetting.AssignApplication, reviewer.actor, { applicationId: need('applicationId'), assigneeId: reviewer.userId }));
+        const draft = ctx.expect(
+          'vetting.DraftVettingDecision',
+          await rt.command(vetting.DraftVettingDecision, reviewer.actor, {
+            applicationId: need('applicationId'),
+            outcome: 'admit',
+            reasonCode: 'APP-ADMIT/meets_standard',
+            reasoning: 'Sample reasoning: the sample qualification met the sample threshold band.',
+          }) as never,
+        ) as { draftId: string; lockVersion?: number };
+        const snapshot = await rt.sql<{ sha: string | null }>('app_system', `select preview_snapshot_sha256 as sha from vetting.vetting_decisions where id = $1`, [draft.draftId]);
+        const lock = await rt.sql<{ lock_version: number }>('app_system', `select lock_version from vetting.vetting_decisions where id = $1`, [draft.draftId]);
+        const decided = ctx.expect(
+          'vetting.DecideApplication',
+          await rt.command(vetting.DecideApplication, reviewer.actor, {
+            draftId: draft.draftId,
+            previewSnapshotSha256: snapshot[0]?.sha ?? rt.prng.hex(64),
+            lockVersion: lock[0]?.lock_version ?? 1,
+          }) as never,
+        );
+        world.vettingDecisionId = draft.draftId;
+        ctx.note(`decision ${draft.draftId} ${JSON.stringify(decided)}`);
+        await relay(ctx);
+        const memberships = await rt.sql<{ n: string }>('app_system', `select count(*)::text as n from staffing.panel_memberships where practitioner_id = $1`, [p('applicant').practitionerId]);
+        ctx.note(`panel memberships: ${memberships[0]?.n}`);
+        if (memberships[0]?.n === '0') throw new StepFailure('staffing.AdmitToPanel did not run on vetting.application.decided (R-036 hand-off)');
+      },
+    },
+
+    // ── 12. Step 6: placement ───────────────────────────────────────────────────────────────────────────────────
+    {
+      id: '13-placement',
+      title: 'staffing: offer composed, sent, accepted; placement started and marked ready (work eligibility)',
+      run: async (ctx) => {
+        const offer = ctx.expect(
+          'staffing.ComposeOffer',
+          await rt.command(staffing.ComposeOffer, p('supply-ops').actor, {
+            engagementId: need('engagementId'),
+            manual: { practitionerId: p('applicant').practitionerId as string, reasonCode: 'MATCH-SKIP/other_with_note', note: 'Sample seeded manual offer for the slice world.' },
+          }) as never,
+        ) as { offerId: string };
+        ctx.expect('staffing.SendOffers', await rt.command(staffing.SendOffers, p('supply-ops').actor, { engagementId: need('engagementId'), offerIds: [offer.offerId] }));
+        await relay(ctx, true);
+        const revision = await rt.sql<{ revision_no: number }>('app_system', `select revision_no from staffing.offers where id = $1`, [offer.offerId]);
+        ctx.expect(
+          'staffing.AcceptOffer',
+          await rt.command(staffing.AcceptOffer, p('applicant').actor, { offerId: offer.offerId, revisionNo: revision[0]?.revision_no ?? 1, monitoringPolicyVersionRef: 'sample-monitoring-v1' }),
+        );
+        const placement = ctx.expect('staffing.StartPlacement', await rt.command(staffing.StartPlacement, p('supply-ops').actor, { offerId: offer.offerId }) as never) as { placementId: string };
+        world.placementId = placement.placementId;
+        ctx.expect('staffing.MarkPlacementReady', await rt.command(staffing.MarkPlacementReady, p('supply-ops').actor, { placementId: placement.placementId }));
+        await relay(ctx);
+        const eligibility = await rt.sql<{ ready_at: string | null }>('app_system', `select ready_at from work.work_eligibility where placement_id = $1`, [placement.placementId]);
+        if (eligibility.length === 0) throw new StepFailure('staffing.placement.* did not produce a work.work_eligibility row (R-040 hand-off)');
+        if (!eligibility[0]?.ready_at) throw new StepFailure('work.work_eligibility.ready_at is null after MarkPlacementReady (R-040)');
+        ctx.note(`placement ${placement.placementId} ready at ${eligibility[0]?.ready_at}`);
+      },
+    },
+
+    // ── 13. Step 7: the production brief ────────────────────────────────────────────────────────────────────────
+    {
+      id: '14-production-brief',
+      title: 'work: ReserveNextBrief on the production pool, worked and submitted (W-01, W-02, W-06)',
+      run: async (ctx) => {
+        const applicant = p('applicant');
+        const reserved = ctx.expect(
+          'work.ReserveNextBrief',
+          await rt.command(work.ReserveNextBrief, applicant.actor, { engagementId: need('engagementId'), idempotencyKey: `seed-reserve-${need('engagementId')}` }) as never,
+        ) as { briefId: string };
+        world.prodBriefId = reserved.briefId;
+        await relay(ctx, true);
+        world.prodSubmissionId = await workOneBrief(ctx, applicant, reserved.briefId);
+        await relay(ctx, true);
+        const pinned = await rt.sql<{ standard_version_id: string | null }>('app_system', `select standard_version_id from work.briefs where id = $1`, [reserved.briefId]);
+        ctx.note(`brief ${reserved.briefId} pinned Standard ${pinned[0]?.standard_version_id ?? 'NULL'}`);
+        if (!pinned[0]?.standard_version_id) throw new StepFailure('work.c3_brief_pin_immutable: the reserved production brief has no pinned standard_version_id');
+        const lines = await rt.sql<{ n: string }>('app_system', `select count(*)::text as n from pay.pay_lines where brief_id = $1`, [reserved.briefId]);
+        if (lines[0]?.n === '0') throw new StepFailure('no pay line accrued on submission of the production brief (R-101)');
+        ctx.note(`pay lines on the production brief: ${lines[0]?.n}`);
+      },
+    },
+
+    // ── 14. Step 8: the Referee review ──────────────────────────────────────────────────────────────────────────
+    {
+      id: '15-review',
+      title: 'quality: the production submission is sampled, reviewed and accepted; the pay line is accepted (W-05)',
+      run: async (ctx) => {
+        const referee = p('referee-b');
+        await refereeReview(ctx, referee, need('prodSubmissionId'), 'production');
+        await relay(ctx);
+        const accepted = await rt.sql<{ status: string }>('app_system', `select status from pay.pay_lines where brief_id = $1 order by accrued_at limit 1`, [need('prodBriefId')]);
+        ctx.note(`production pay line status after review: ${accepted[0]?.status ?? 'none'}`);
+      },
+    },
+
+    // ── 15. Step 9: cycle close and the two-person pay run ──────────────────────────────────────────────────────
+    {
+      id: '16-pay-run',
+      title: 'pay: cycle closed, run prepared, two distinct finance approvals, statements, sent in test mode (A-16, A-17)',
+      run: async (ctx) => {
+        ctx.soft('pay.OpenAccountingPeriod', await rt.command(pay.OpenAccountingPeriod, p('finance-one').actor, {}));
+        ctx.soft('pay.OpenCycles', await rt.command(pay.OpenCycles, rt.systemActor('pay.open_cycles', corr()), {}));
+        ctx.soft('pay.EnsurePayee', await rt.command(pay.EnsurePayee, rt.systemActor('pay.ensure_payee', corr()), { practitionerId: p('applicant').practitionerId as string, contractCurrency: 'GBP' }));
+        await relay(ctx, true);
+        ctx.expect('pay.CloseCycle', await rt.command(pay.CloseCycle, rt.systemActor('pay.close_cycle', corr()), {}));
+        await relay(ctx, true);
+        const cycles = await rt.sql<{ id: string; status: string }>('app_system', `select id, status from pay.pay_cycles order by closes_at desc limit 3`);
+        ctx.note(`cycles: ${cycles.map((c) => `${c.id.slice(0, 8)}:${c.status}`).join(', ')}`);
+        const closed = cycles.find((c) => c.status === 'closed');
+        if (!closed) throw new StepFailure('pay.CloseCycle left no closed pay cycle');
+        world.cycleId = closed.id;
+
+        const run = ctx.expect('pay.PreparePayRun', await rt.command(pay.PreparePayRun, p('finance-one').actor, { cycleId: closed.id }) as never) as { payRunId: string; inputsSha256?: string };
+        world.payRunId = run.payRunId;
+        const inputs = await rt.sql<{ inputs_sha256: string }>('app_system', `select inputs_sha256 from pay.pay_runs where id = $1`, [run.payRunId]);
+        const sha = run.inputsSha256 ?? inputs[0]?.inputs_sha256;
+        if (!sha) throw new StepFailure('pay.PreparePayRun produced no inputs_sha256 to approve against');
+
+        const single = await rt.command(pay.MarkPayRunReady, p('finance-one').actor, { payRunId: run.payRunId });
+        ctx.note(`MarkPayRunReady before two approvals → ${single.ok ? 'ACCEPTED (pay.c5 two-person control missing)' : single.error.code}`);
+
+        ctx.expect('pay.ApprovePayRun(finance-one)', await rt.command(pay.ApprovePayRun, p('finance-one').actor, { payRunId: run.payRunId, inputsSha256: sha, reasoning: 'Sample first approval.', idempotencyKey: `seed-approve-1-${run.payRunId}` }));
+        const sameAgain = await rt.command(pay.ApprovePayRun, p('finance-one').actor, { payRunId: run.payRunId, inputsSha256: sha, reasoning: 'Sample duplicate approval.', idempotencyKey: `seed-approve-1b-${run.payRunId}` });
+        ctx.note(`second approval by the SAME approver → ${sameAgain.ok ? 'ACCEPTED (two-person rule not enforced)' : sameAgain.error.code}`);
+        ctx.expect('pay.ApprovePayRun(finance-two)', await rt.command(pay.ApprovePayRun, p('finance-two').actor, { payRunId: run.payRunId, inputsSha256: sha, reasoning: 'Sample second approval.', idempotencyKey: `seed-approve-2-${run.payRunId}` }));
+        await relay(ctx, true);
+        ctx.soft('pay.MarkPayRunReady', await rt.command(pay.MarkPayRunReady, p('finance-one').actor, { payRunId: run.payRunId }));
+        await relay(ctx, true);
+        ctx.soft('pay.SendPayRun', await rt.command(pay.SendPayRun, p('finance-one').actor, { payRunId: run.payRunId }));
+        await relay(ctx, true);
+        const statements = await rt.sql<{ id: string; status: string }>('app_system', `select id, status from pay.statements where pay_run_id = $1`, [run.payRunId]);
+        ctx.note(`statements: ${statements.map((s) => `${s.id.slice(0, 8)}:${s.status}`).join(', ') || 'none'}`);
+        world.statementId = statements[0]?.id;
+        if (!world.statementId) throw new StepFailure('the approved pay run published no pay.statements row (pay.c5 statement before money)');
+      },
+    },
+
+    // ── 16. Step 10: the statement reads back ───────────────────────────────────────────────────────────────────
+    {
+      id: '17-statement',
+      title: 'pay: every statement line traces to a Work log session (E-30)',
+      run: async (ctx) => {
+        const lines = await rt.sql<{ n: string; with_session: string }>(
+          'app_system',
+          `select count(*)::text as n, count(*) filter (where l.work_session_id is not null)::text as with_session
+             from pay.statement_lines sl join pay.pay_lines l on l.id = sl.pay_line_id where sl.statement_id = $1`,
+          [need('statementId')],
+        );
+        ctx.note(`statement lines: ${lines[0]?.n}, of which traceable to a work session: ${lines[0]?.with_session}`);
+        if (lines[0]?.n === '0') throw new StepFailure('the statement has no lines');
+        if (lines[0]?.n !== lines[0]?.with_session) throw new StepFailure(`not every statement line traces to a Work log session (${lines[0]?.with_session}/${lines[0]?.n})`);
+      },
+    },
+
+    // ── 17. Step 11: close the day ──────────────────────────────────────────────────────────────────────────────
+    {
+      id: '18-chain',
+      title: 'standing: seal, anchor and verify the Decision Record chain for the seeded day',
+      run: async (ctx) => {
+        ctx.soft('standing.SealChainDay', await rt.command(standing.SealChainDay, rt.systemActor('standing.seal_chain_day', corr()), { maxDays: 3 }));
+        await relay(ctx, true);
+        ctx.soft('standing.VerifyChain', await rt.command(standing.VerifyChain, rt.systemActor('standing.verify_chain', corr()), { mode: 'full' }));
+        await relay(ctx, true);
+        const days = await rt.sql<{ n: string }>('app_system', `select count(*)::text as n from standing.decision_chain_days`);
+        const verifications = await rt.sql<{ n: string; ok: string }>('app_system', `select count(*)::text as n, count(*) filter (where result = 'verified')::text as ok from standing.decision_chain_verifications`);
+        ctx.note(`chain days ${days[0]?.n}; verifications ${verifications[0]?.n} (verified ${verifications[0]?.ok})`);
+      },
+    },
+
+    // ── 18. World report ────────────────────────────────────────────────────────────────────────────────────────
+    {
+      id: '19-report',
+      title: 'write the seeded ids so the capture script and e2e can find them',
+      run: async (ctx) => {
+        ctx.note(JSON.stringify({ ...world, personas: Object.fromEntries(Object.entries(world.personas).map(([k, v]) => [k, { email: v.email, userId: v.userId, practitionerId: v.practitionerId }])) }));
+      },
+    },
+  ];
+
+  // ── helpers ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+  /** Imports `count` synthetic items through `work.ImportItems` / `work.ProcessItemImport` (never raw inserts). */
+  async function importItems(ctx: StepContext, briefConfigVersionId: string, count: number, tag: string): Promise<string[]> {
+    const rows = Array.from({ length: count }, (_, i) => ({ external_ref: `sample-${tag}-${i + 1}`, content: itemContent(i + 1), priority: count - i }));
+    const imported = ctx.expect(
+      `work.ImportItems(${tag})`,
+      await rt.command(work.ImportItems, p('supply-ops').actor, {
+        engagementId: need('engagementId'),
+        projectId: need('projectId'),
+        labOrgId: need('labOrgId'),
+        briefConfigVersionId,
+        source: 'api',
+        rows,
+        idempotencyKey: `seed-items-${tag}-${briefConfigVersionId}`,
+      }) as never,
+    ) as { importId: string };
+    ctx.soft(`work.ProcessItemImport(${tag})`, await rt.command(work.ProcessItemImport, rt.systemActor('work.process_item_import', corr()), { importId: imported.importId, rows, last: true }));
+    await rt.drainOutbox();
+    const errors = await rt.sql<{ row_errors: unknown; status: string }>('app_system', `select row_errors, status from work.item_imports where id = $1`, [imported.importId]);
+    const ids = await rt.sql<{ id: string }>('app_system', `select id from work.items where brief_config_version_id = $1 order by priority desc`, [briefConfigVersionId]);
+    if (ids.length === 0) throw new StepFailure(`work.ImportItems(${tag}) created no items; import status ${errors[0]?.status}, row errors ${JSON.stringify(errors[0]?.row_errors)}`);
+    return ids.map((r) => r.id);
+  }
+
+  /**
+   * Works one brief the way the workspace does: OpenBrief (opens the work session and the Work log), real draft
+   * answers, real work-log pause/resume, then SubmitBrief — so the credited seconds on the pay line come from
+   * work_log_events, not from a number the seeder made up.
+   */
+  async function workOneBrief(ctx: StepContext, persona: Persona, briefId: string): Promise<string> {
+    const tabId = rt.newId();
+    ctx.expect(`work.OpenBrief(${briefId.slice(0, 8)})`, await rt.command(work.OpenBrief, persona.actor, { briefId, tabId }));
+    const sessions = await rt.sql<{ id: string }>('app_system', `select id from work.work_sessions where subject_id = $1 and practitioner_id = $2 order by started_at desc limit 1`, [briefId, persona.practitionerId]);
+    const sessionId = sessions[0]?.id;
+    if (!sessionId) throw new StepFailure(`work.OpenBrief opened no work.work_sessions row for brief ${briefId}`);
+    let rev = 0;
+    for (const [questionKey, value] of Object.entries(ANSWERS)) {
+      const saved = ctx.expect(
+        `work.SaveDraftAnswer(${questionKey})`,
+        await rt.command(work.SaveDraftAnswer, persona.actor, { opId: rt.newId(), questionKey, baseRev: rev, value, briefId, tabId }) as never,
+      ) as { rev?: number };
+      rev = saved.rev ?? rev + 1;
+    }
+    // Twelve minutes of focused time, with a real pause and resume in the middle (no spyware, C9).
+    rt.clock.advance(6 * 60_000);
+    ctx.soft('work.PauseWorkLog', await rt.command(work.PauseWorkLog, persona.actor, { sessionId, tabId, clientEventId: rt.newId() }));
+    rt.clock.advance(60_000);
+    ctx.soft('work.ResumeWorkLog', await rt.command(work.ResumeWorkLog, persona.actor, { sessionId, tabId, clientEventId: rt.newId() }));
+    rt.clock.advance(6 * 60_000);
+    const answersSha256 = await sha256Hex(JSON.stringify(ANSWERS));
+    const submitted = ctx.expect(
+      `work.SubmitBrief(${briefId.slice(0, 8)})`,
+      await rt.command(work.SubmitBrief, persona.actor, { briefId, idempotencyKey: `seed-submit-${briefId}`, answersSha256, attested: true, tabId }) as never,
+    ) as { submissionId: string };
+    return submitted.submissionId;
+  }
+
+  /** A full Referee pass over one submission: sampled, review started, own verdict, approved. */
+  async function refereeReview(ctx: StepContext, referee: Persona, submissionId: string, purpose: 'qualification' | 'production'): Promise<string> {
+    const rows = await rt.sql<{ brief_id: string; item_id: string; revision_no: number; submitted_at: string }>(
+      'app_system',
+      `select brief_id, item_id, revision_no, submitted_at from work.submissions where id = $1`,
+      [submissionId],
+    );
+    const s = rows[0];
+    if (!s) throw new StepFailure(`no work.submissions row ${submissionId}`);
+    const sampled = ctx.expect(
+      `quality.SampleSubmission(${purpose})`,
+      await rt.command(quality.SampleSubmission, rt.systemActor('quality.sample_submission', corr()), {
+        submissionId,
+        briefId: s.brief_id,
+        itemId: s.item_id,
+        labOrgId: need('labOrgId'),
+        projectId: need('projectId'),
+        engagementId: purpose === 'production' ? need('engagementId') : undefined,
+        authorPractitionerId: p('applicant').practitionerId as string,
+        fieldId: FIELD_INTERNAL_MEDICINE,
+        briefType: 'pairwise',
+        purpose,
+        standardVersionId: need('standardVersionId'),
+        revisionNo: s.revision_no,
+        submittedAt: new Date(s.submitted_at).toISOString(),
+      }) as never,
+    ) as { assessmentId?: string; sampled?: boolean };
+    if (!sampled.assessmentId) throw new StepFailure(`quality.SampleSubmission returned no assessmentId (${JSON.stringify(sampled)})`);
+    await rt.drainOutbox();
+    const started = ctx.expect(
+      `quality.StartReview(${purpose})`,
+      await rt.command(quality.StartReview, referee.actor, { assessmentId: sampled.assessmentId, kind: 'standard', engagementId: purpose === 'production' ? need('engagementId') : undefined }) as never,
+    ) as { reviewId: string };
+    await rt.drainOutbox();
+    rt.clock.advance(5 * 60_000);
+    ctx.expect(`quality.RecordOwnVerdict(${purpose})`, await rt.command(quality.RecordOwnVerdict, referee.actor, { reviewId: started.reviewId, answers: ANSWERS }));
+    ctx.expect(`quality.ApproveSubmission(${purpose})`, await rt.command(quality.ApproveSubmission, referee.actor, { reviewId: started.reviewId, band: 'meets' }));
+    await rt.drainOutbox();
+    return started.reviewId;
+  }
+
+  return { steps, world };
+}

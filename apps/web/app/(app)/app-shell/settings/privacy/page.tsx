@@ -2,11 +2,10 @@ import type { Metadata } from 'next';
 import { ListPrivacyRequests } from '@pantheons/contracts/support';
 import { Banner, Button, Card, Checkbox, ChoiceGroup, EmptyState, Field, Gate, PageHeader, Radio, StatusChip, Table, Td, Textarea, Th, formatDate } from '@pantheons/ui';
 import { requireActor } from '@/server/actor';
-import { errorReference } from '@/server/composition';
+import { errorReference, runQuery } from '@/server/composition';
 import { AppSurfaceShell } from '@/shells/surface-shells';
 import '../../_comms/comms.css';
 import { errorText, t, tDynamic } from '../../_support/messages';
-import { runSupportQuery } from '../../_support/server';
 import { openPrivacyRequestAction, withdrawPrivacyRequestAction } from './_actions';
 
 /**
@@ -40,7 +39,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const errorCode = typeof sp['error'] === 'string' ? sp['error'] : null;
   const errorRef = typeof sp['eref'] === 'string' ? sp['eref'] : null;
 
-  const result = await runSupportQuery(ListPrivacyRequests, actor, { status: 'all' });
+  const result = await runQuery(ListPrivacyRequests, actor, { status: 'all' });
   const requests = result.ok ? result.value.requests : [];
   const loadRef = result.ok ? null : await errorReference(result.error, actor.correlationId, 'E-49');
   const title = t('E-49.header.title');

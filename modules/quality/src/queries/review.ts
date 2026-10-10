@@ -12,13 +12,24 @@ import { assessmentById } from '../infra/assessments';
 import { challengeForReview, pointsOf } from '../infra/challenges';
 import { issuesForReview, messagesForIssues, recentOutcomesForAuthor, reviewById, reviewsForAssessment, type IssueRow } from '../infra/reviews';
 import { ProfileGetPseudonyms, tryUpstream } from '../infra/upstream';
+import { GetLevel as RecordGetLevel } from '@pantheons/contracts/record';
 import { iso, q } from '../infra/sql';
 import { isoReq, isPract, isStaff, labelOf } from './common';
 
+/**
+ * The author's pseudonym and level for a Referee-facing view (C15, X10): the code from 11's `GetPseudonyms` in the
+ * audience scope of the reading tenant (a lab engagement, else the Referee network), and the level from 19's
+ * `GetLevel`. Either may be absent; the view then shows no pseudonym or no level rather than a name.
+ */
 async function pseudonym(ctx: QueryContext, labOrgId: string | null, practitionerId: string): Promise<{ pseudonym: string | null; level: string | null }> {
-  const rows = await tryUpstream(ctx.query, ctx.tx, ProfileGetPseudonyms, { labOrgId, practitionerIds: [practitionerId] });
-  const row = rows?.find((r) => r.practitionerId === practitionerId);
-  return { pseudonym: row?.pseudonym ?? null, level: row?.level ?? null };
+  const rows = await tryUpstream(ctx.query, ctx.tx, ProfileGetPseudonyms, {
+    audienceType: labOrgId === null ? 'referee_network' : 'lab_org',
+    scopeId: labOrgId,
+    practitionerIds: [practitionerId],
+  });
+  const code = rows?.find((r) => r.practitionerId === practitionerId)?.code ?? null;
+  const level = await tryUpstream(ctx.query, ctx.tx, RecordGetLevel, { practitionerId });
+  return { pseudonym: code, level: level?.headline?.levelCode ?? null };
 }
 
 function issueViews(issues: readonly IssueRow[], messages: Awaited<ReturnType<typeof messagesForIssues>>) {

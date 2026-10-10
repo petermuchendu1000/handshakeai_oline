@@ -4,13 +4,12 @@ import { redirect } from 'next/navigation';
 import { GetSupportHealth, GetSupportQueue } from '@pantheons/contracts/support';
 import { Banner, Card, EmptyState, PageHeader, StatusChip, TabNav, Table, Td, Th, formatDate } from '@pantheons/ui';
 import { requireActor } from '@/server/actor';
-import { errorReference } from '@/server/composition';
+import { errorReference, runQuery } from '@/server/composition';
 import { getServerEnv } from '@/server/env';
 import { OpsSurfaceShell } from '@/shells/surface-shells';
 import '../../../(app)/app-shell/_comms/comms.css';
 import { dateTime } from '../../../(app)/app-shell/_support/format';
 import { errorText, t, tDynamic } from '../../../(app)/app-shell/_support/messages';
-import { runSupportQuery } from '../../../(app)/app-shell/_support/server';
 import { TicketStatus, slaLine } from '../../../(app)/app-shell/_support/thread';
 
 /**
@@ -41,8 +40,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const team = typeof sp['team'] === 'string' ? sp['team'] : null;
 
   const [queueResult, healthResult] = await Promise.all([
-    runSupportQuery(GetSupportQueue, actor, { status, mine, ...(team === null ? {} : { team }) }),
-    runSupportQuery(GetSupportHealth, actor, {}),
+    runQuery(GetSupportQueue, actor, { status, mine, ...(team === null ? {} : { team }) }),
+    runQuery(GetSupportHealth, actor, {}),
   ]);
   const queue = queueResult.ok ? queueResult.value : null;
   const health = healthResult.ok ? healthResult.value : null;

@@ -3,11 +3,10 @@ import { notFound } from 'next/navigation';
 import { GetTicket } from '@pantheons/contracts/support';
 import { Banner, Breadcrumbs, Button, Card, Field, PageHeader, StatusChip, Textarea } from '@pantheons/ui';
 import { requireActor } from '@/server/actor';
-import { errorReference } from '@/server/composition';
+import { errorReference, runQuery } from '@/server/composition';
 import { LabSurfaceShell } from '@/shells/surface-shells';
 import '../../../../(app)/app-shell/_comms/comms.css';
 import { errorText, t, tDynamic } from '../../../../(app)/app-shell/_support/messages';
-import { runSupportQuery } from '../../../../(app)/app-shell/_support/server';
 import { TicketContext, TicketStatus, TicketThread, slaLine } from '../../../../(app)/app-shell/_support/thread';
 import { replyLabTicketAction, resolveLabTicketAction } from '../_actions';
 
@@ -43,7 +42,7 @@ export default async function Page({
   const errorCode = typeof sp['error'] === 'string' ? sp['error'] : null;
   const errorRef = typeof sp['eref'] === 'string' ? sp['eref'] : null;
 
-  const result = await runSupportQuery(GetTicket, actor, { ref });
+  const result = await runQuery(GetTicket, actor, { ref });
   const data = result.ok ? result.value : null;
   const loadRef = result.ok ? null : await errorReference(result.error, actor.correlationId, 'L-25');
   if (result.ok && data === null) notFound();

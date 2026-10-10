@@ -4,12 +4,11 @@ import { redirect } from 'next/navigation';
 import { ListPrivacyRequests } from '@pantheons/contracts/support';
 import { Banner, Card, EmptyState, PageHeader, StatusChip, TabNav, Table, Td, Th, daysBetween, formatDate } from '@pantheons/ui';
 import { requireActor } from '@/server/actor';
-import { errorReference } from '@/server/composition';
+import { errorReference, runQuery } from '@/server/composition';
 import { getServerEnv } from '@/server/env';
 import { OpsSurfaceShell } from '@/shells/surface-shells';
 import '../../../(app)/app-shell/_comms/comms.css';
 import { errorText, t, tDynamic } from '../../../(app)/app-shell/_support/messages';
-import { runSupportQuery } from '../../../(app)/app-shell/_support/server';
 
 /**
  * A-32 Ops privacy desk, `/privacy-requests` (24 §4.10; C15).
@@ -36,7 +35,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const statusParam = typeof sp['status'] === 'string' ? sp['status'] : 'open';
   const status: Tab = (TABS as readonly string[]).includes(statusParam) ? (statusParam as Tab) : 'open';
 
-  const result = await runSupportQuery(ListPrivacyRequests, actor, { status });
+  const result = await runQuery(ListPrivacyRequests, actor, { status });
   const requests = result.ok ? result.value.requests : [];
   const loadRef = result.ok ? null : await errorReference(result.error, actor.correlationId, 'A-32');
   const title = t('A-32.header.title');

@@ -3,12 +3,11 @@ import Link from 'next/link';
 import { GetContactOptions, PreviewTicketContext } from '@pantheons/contracts/support';
 import { Banner, Button, Card, Field, Gate, Input, PageHeader, Radio, ChoiceGroup, Select, StatusChip, Textarea } from '@pantheons/ui';
 import { requireActor } from '@/server/actor';
-import { errorReference } from '@/server/composition';
+import { errorReference, runQuery } from '@/server/composition';
 import { AppSurfaceShell } from '@/shells/surface-shells';
 import '../../_comms/comms.css';
 import { dateTime } from '../../_support/format';
 import { errorText, t, tDynamic, targetText } from '../../_support/messages';
-import { runSupportQuery } from '../../_support/server';
 import { openTicketAction, openWelfareRequestAction } from './_actions';
 
 /**
@@ -49,7 +48,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const contextKind = one('kind');
   const contextId = one('id');
 
-  const options = await runSupportQuery(GetContactOptions, actor, { pageId: 'E-53' });
+  const options = await runQuery(GetContactOptions, actor, { pageId: 'E-53' });
   const data = options.ok ? options.value : null;
   const loadRef = options.ok ? null : await errorReference(options.error, actor.correlationId, 'E-53');
   const routes = data?.routes ?? [];
@@ -57,7 +56,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
   const context =
     route !== null && contextKind !== null && contextId !== null
-      ? await runSupportQuery(PreviewTicketContext, actor, { routeKey: route.key, context: [{ kind: contextKind, id: contextId }] })
+      ? await runQuery(PreviewTicketContext, actor, { routeKey: route.key, context: [{ kind: contextKind, id: contextId }] })
       : null;
   const chips = context !== null && context.ok ? context.value.chips.filter((c) => c.visible) : [];
 

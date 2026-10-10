@@ -3,11 +3,10 @@ import Link from 'next/link';
 import { GetContactOptions, GetHelpHome } from '@pantheons/contracts/support';
 import { Banner, Button, Card, EmptyState, Field, Input, PageHeader } from '@pantheons/ui';
 import { requireActor } from '@/server/actor';
-import { errorReference } from '@/server/composition';
+import { errorReference, runQuery } from '@/server/composition';
 import { AppSurfaceShell } from '@/shells/surface-shells';
 import '../_comms/comms.css';
 import { errorText, t, tDynamic, targetText } from '../_support/messages';
-import { runSupportQuery } from '../_support/server';
 
 /**
  * E-52 Help centre, `/help` (24 §4.1).
@@ -27,8 +26,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const query = typeof sp['q'] === 'string' ? sp['q'].slice(0, 200) : '';
 
   const [home, contact] = await Promise.all([
-    runSupportQuery(GetHelpHome, actor, {}),
-    runSupportQuery(GetContactOptions, actor, { pageId: 'E-53' }),
+    runQuery(GetHelpHome, actor, {}),
+    runQuery(GetContactOptions, actor, { pageId: 'E-53' }),
   ]);
   const data = home.ok ? home.value : null;
   const loadRef = home.ok ? null : await errorReference(home.error, actor.correlationId, 'E-52');
