@@ -154,6 +154,28 @@ describe('content catalogues', () => {
     expect([...new Set(findings)]).toEqual([]);
   });
 
+  // `GatedSchema` requires both variants but does not require them to differ, so the same
+  // sentence twice parses. `<Gate>` refuses it at render time; this catches it in the data.
+  it('never repeats a live variant inside a content-catalogue gate', () => {
+    const findings: string[] = [];
+    let gates = 0;
+    const walk = (v: unknown): void => {
+      if (Array.isArray(v)) v.forEach(walk);
+      else if (v && typeof v === 'object') {
+        const g = v as { gate?: unknown; key?: unknown; live?: unknown; prelive?: unknown };
+        if (g.gate !== undefined && typeof g.live === 'string' && typeof g.prelive === 'string') {
+          gates += 1;
+          const norm = (t: string): string => t.replace(/\s+/g, ' ').trim().toLowerCase();
+          if (norm(g.live) === norm(g.prelive)) findings.push(`${String(g.key)}: ${g.live}`);
+        }
+        Object.values(v).forEach(walk);
+      }
+    };
+    allFiles.forEach((f) => walk(read(f)));
+    expect(gates).toBeGreaterThan(0);
+    expect(findings).toEqual([]);
+  });
+
   it('gives every gate a unique key', () => {
     const keys: string[] = [];
     const walk = (v: unknown): void => {
