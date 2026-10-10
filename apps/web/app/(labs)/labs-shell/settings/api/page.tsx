@@ -13,8 +13,9 @@ import { AddEndpoint, RotateSecret, type AddEndpointLabels } from './AddEndpoint
 import { disableEndpointAction, enableEndpointAction, replayDeliveryAction, revokeEndpointAction, verifyEndpointAction } from './_actions';
 
 /**
- * L-17 webhooks section, `/settings/api` on the labs host (22 §3.5, §4.6; 22 owns only these sections of
- * L-17 — the API keys section is 10's and is rendered here from `_iam/ApiKeysSection`).
+ * L-17 "API keys and integrations", `/settings/api` on the labs host (22 §3.5, §4.6). 22 owns the webhook,
+ * delivery and catalogue sections; the API keys section is 10's and is rendered from `_iam/ApiKeysSection`.
+ * The page is titled after the blueprint page, not after either section.
  *
  * Endpoints with their status and failure streak, the event catalogue with its signature scheme and API version,
  * and the recent deliveries with the response code each attempt got — including the failures, with "Replay" where
@@ -72,7 +73,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
   return (
     <LabSurfaceShell title={title} currentHref="/settings/members">
-      <PageHeader title={title} lede={t('L-17.intro.body')} />
+      {/* The page is L-17 "API keys and integrations" (blueprint L §L-17); the webhook copy below is its
+          second section, so the lede names both rather than the page being titled after one of them. */}
+      <PageHeader title={title} lede={t('L-17.header.lede')} />
 
       {noticeKey !== undefined ? <Banner tone="standing">{tDynamic(noticeKey, 'L-17.notice.verified')}</Banner> : null}
       {errorCode !== null ? <Banner tone="restricted">{errorText(errorCode, errorRef)}</Banner> : null}

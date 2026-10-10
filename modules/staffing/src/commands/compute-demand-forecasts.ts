@@ -66,10 +66,10 @@ export const ComputeDemandForecasts = defineCommand({
     };
 
     for (const panel of panels) {
-      // 13 answers every signed SOW's schedule, not a per-field weekly breakdown; `demandWeeksForField` takes the
-      // rows that carry what the forecast needs. Nothing usable counts as unavailable, exactly like 13 being down.
-      const demand = await callExternal(ctx, LabsListDemandSchedule, {});
-      const demandWeeks = demand.ok ? demandWeeksForField(demand.value.rows, panel.fieldId) : null;
+      // `null` means the figures cannot be trusted (D-38's pipeline weights are undecided), which is handled like
+      // 13 being down: the previous forecast stands and ages out, rather than an understated one closing intake.
+      const demand = await callExternal(ctx, LabsListDemandSchedule, { weeks: p.horizonWeeks });
+      const demandWeeks = demand.ok ? demandWeeksForField(demand.value, panel.fieldId) : null;
       if (demandWeeks === null) {
         counts.unavailable += 1;
         const ageDays = panel.forecastAsOf === null ? Infinity : (Date.parse(ctx.now) - Date.parse(panel.forecastAsOf)) / 86_400_000;

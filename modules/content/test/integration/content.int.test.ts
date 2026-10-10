@@ -517,6 +517,9 @@ test('content.subscription_confirm_chain (app side): Subscribe emits, and the fa
     // 2. The facts query answers 22's contract exactly, with the visitor's address and the confirm token.
     const system = { kind: 'system' as const, userId: null, job: 'comms.deliver_messages', correlationId: uuid(), locale: 'en', timeZone: 'UTC' };
     const factsInput = {
+      // `purpose` is required by `factsQueryInputSchema`; omitting it is an INPUT_INVALID at 22's call site, which
+      // sends nothing. Asserting the real shape here is the point of the test.
+      purpose: 'facts' as const,
       typeKey: 'content.subscription_confirm',
       event: {
         id: uuid(), type: 'content.subscription.pending', occurredAt: new Date().toISOString(),
@@ -526,7 +529,7 @@ test('content.subscription_confirm_chain (app side): Subscribe emits, and the fa
       },
       subject: null, recipientUserId: null,
     };
-    const facts = await h.query(GetSubscriptionContact, system, factsInput as never);
+    const facts = await h.query(GetSubscriptionContact, system, factsInput);
     if (!facts.ok) throw new Error(`facts failed: ${facts.error.code}`);
     // The shape is the feature: 22 parses it with this very schema.
     expect(factsQueryOutputSchema.safeParse(facts.value).success).toBe(true);
@@ -537,11 +540,11 @@ test('content.subscription_confirm_chain (app side): Subscribe emits, and the fa
 
     // 3. Once confirmed, a second confirmation email is cancelled rather than sent.
     await h.sql('writer_content', `update content.update_subscriptions set status = 'active', confirmed_at = now() where id = '${subscriptionId}'`);
-    const after = await h.query(GetSubscriptionContact, system, factsInput as never);
+    const after = await h.query(GetSubscriptionContact, system, factsInput);
     expect(after.ok && after.value.stillRelevant).toBe(false);
 
     // 4. Only `app_system` may read it: it returns an address.
-    const asStaff = await h.query(GetSubscriptionContact, await staffActor(h, 'comms_editor'), factsInput as never);
+    const asStaff = await h.query(GetSubscriptionContact, await staffActor(h, 'comms_editor'), factsInput);
     expect(asStaff.ok).toBe(false);
   });
 });

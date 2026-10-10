@@ -235,25 +235,44 @@ describe('labs.GetEngagementTerms — what 13 still owes 14', () => {
   });
 });
 
-describe('labs.ListDemandSchedule carries no per-field weekly demand', () => {
-  test('the old input and output are both wrong', () => {
-    expect(Labs.ListDemandSchedule.output.safeParse({ rows: [{ fieldId: '00000000-0000-4000-8000-000000000001', weekOn: '2026-01-05', signedSowSeconds: 1, pipelineWeightedSeconds: 1 }] }).success).toBe(false);
+describe('labs.ListDemandSchedule — unknown demand must never read as zero', () => {
+  const mine = '00000000-0000-4000-8000-000000000001';
+  const other = '00000000-0000-4000-8000-000000000002';
+  const week = (fieldId: string, signedSowSeconds: number) => ({
+    fieldId, weekOn: '2026-01-05', signedSowSeconds, pipelineWeightedSeconds: 0, pipelineSeconds: 7200,
+    engagementsCounted: 1, engagementsWithUnknownPlaces: 0,
+  });
+  const answer = (pipelineWeighting: 'available' | 'weights_not_decided', schedule: ReturnType<typeof week>[]) => ({
+    pipelineWeighting,
+    rows: [{ projectId: mine, labOrgId: other, sowStatus: 'signed', signed: true, plannedStartOn: null, plannedEndOn: null, schedule }],
   });
 
-  test('a schedule with nothing usable is unavailable, never zero demand', () => {
-    // Zero would read on A-07 as a panel that needs nobody; `null` makes the forecast say it does not know.
-    expect(demandWeeksForField([{ schedule: {} }, { schedule: null }], '00000000-0000-4000-8000-000000000001')).toBeNull();
-    expect(demandWeeksForField([{ schedule: [{ nope: 1 }] }], '00000000-0000-4000-8000-000000000001')).toBeNull();
+  test('the fixtures are what 13 actually publishes', () => {
+    expect(Labs.ListDemandSchedule.output.safeParse(answer('available', [week(mine, 10)])).success).toBe(true);
+    // The pre-R-070 shape 14 used to send and read.
+    expect(Labs.ListDemandSchedule.output.safeParse({ rows: [week(mine, 1)] }).success).toBe(false);
   });
 
-  test('a schedule that does carry it is read, and filtered to the panels field', () => {
-    const mine = '00000000-0000-4000-8000-000000000001';
-    const other = '00000000-0000-4000-8000-000000000002';
-    const rows = [{ schedule: [
-      { fieldId: mine, weekOn: '2026-01-05', signedSowSeconds: 10, pipelineWeightedSeconds: 5 },
-      { fieldId: other, weekOn: '2026-01-05', signedSowSeconds: 99, pipelineWeightedSeconds: 99 },
-    ] }];
-    expect(demandWeeksForField(rows, mine)).toStrictEqual([{ fieldId: mine, weekOn: '2026-01-05', signedSowSeconds: 10, pipelineWeightedSeconds: 5 }]);
+  test('weights_not_decided is unavailable, because a zero P(w) would close intake', () => {
+    // D-38 owns the probability weights. Until then pipelineWeightedSeconds is 0 for want of a weight, not for
+    // want of a pipeline — forecasting on it understates demand and lapses an open panel against C7.
+    expect(demandWeeksForField(answer('weights_not_decided', [week(mine, 10)]), mine)).toBeNull();
+  });
+
+  test('a real absence of demand is [], not unavailable', () => {
+    // X9: no demand in the horizon is "no forecast", an honest outcome — not an outage leaving a stale forecast.
+    expect(demandWeeksForField(answer('available', []), mine)).toStrictEqual([]);
+    expect(demandWeeksForField(answer('available', [week(other, 99)]), mine)).toStrictEqual([]);
+  });
+
+  test('published weeks are read and filtered to the panels field', () => {
+    expect(demandWeeksForField(answer('available', [week(mine, 10), week(other, 99)]), mine)).toStrictEqual([week(mine, 10)]);
+  });
+
+  test('withheld places are carried through as a floor, never dropped', () => {
+    const partial = { ...week(mine, 10), engagementsWithUnknownPlaces: 2 };
+    const rows = demandWeeksForField(answer('available', [partial]), mine);
+    expect(rows?.[0]?.engagementsWithUnknownPlaces).toBe(2);
   });
 });
 

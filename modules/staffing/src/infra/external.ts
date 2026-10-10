@@ -59,17 +59,24 @@ export const criterionSchema = z.discriminatedUnion('kind', [
 ]);
 
 /**
- * The engagement facts the offer composer and a match run need (14 §4.5.1, §4.6). This is **not** what 13 publishes:
- * `labs.GetEngagementTerms` carries the commercial terms (rate flat as `rateMinor`/`rateUnit`/`currency`/
- * `rateCardId`, `hoursPerWeekMin`/`Max`, `placesCount`, `expectedStartOn`, `eligibleCountryCodes`,
- * `protectedCategories`, `briefTypeCodes`, `standard`, `requirements` as an untyped record) and not the staffing
- * facts below. Until 13 adds them (`labOrgId`, `fieldId`, `subFieldIds`, `acceptsParentField`,
- * `rateMethodVersionId`, `hourlyEquivalentMinor`, typed `mustRequirements`, `acceptedQualifications`, `documents`,
- * `securityTier`, `requiresIdentityVerification`, `requiresCalibration`, `requiresClientChecks`, `taskFamily`,
- * `excludeConcurrentTaskFamily`, `engagementLeadStaffId`, `supportRoute`, `windDownRuleVersion`, `payoutSchedule`,
- * `paidActivities`, `overrunCapBps`, `standardVersionId`), no offer can be composed from 13's answer alone: the
- * fields are absent, not renamed. `engagementTermsGap` lists them, and the contract test asserts the list is
- * exactly what is still missing, so it shrinks as 13 publishes and cannot quietly grow.
+ * The engagement facts the offer composer and a match run need (14 §4.5.1, §4.6). `publishedTermsFacts` maps every
+ * fact 13 publishes into these names and units; the keys it cannot fill are reported by `engagementTermsFrom`.
+ *
+ * 13 now publishes the staffing facts it owns — `labOrgId`, `fieldId`, `subFieldIds`, `securityTier`,
+ * `rateMethodVersionId`, `standardVersionId`, `engagementLeadStaffId`, and `EngagementRequirements` typed rather
+ * than an untyped record. What is still unfilled is owned elsewhere, and 13 was right not to invent it:
+ *
+ * - **17**: `payoutSchedule`, `paidActivities`, `overrunCapBps` (`overrunCapKind` and `overrunCapMultipleBps` are
+ *   already on `GetRateCard`'s answer), and `windDownRuleVersion`, which is `CalculateWindDown`'s `formulaVersion`
+ *   that 14 already stores on a notice.
+ * - **12**: `acceptedQualifications`. **24**: `supportRoute`. **23**: `documents`, which waits on `pages` and
+ *   `summaryVersionRef`.
+ * - **14 itself**: `acceptsParentField`, `hourlyEquivalentMinor`, `taskFamily`, `excludeConcurrentTaskFamily`,
+ *   `requiresIdentityVerification`, `requiresCalibration`, `requiresClientChecks`.
+ *
+ * Nothing is defaulted into a gap: a fabricated `documents` list puts unsigned documents on an offer (C19), and a
+ * blank `securityTier` read as "not restricted" is how someone ends up on restricted work. The missing list comes
+ * from zod's own issues, so it shrinks on its own and cannot drift from this schema.
  */
 export const engagementTermsSchema = z.object({
   engagementId: uuid,
@@ -123,18 +130,67 @@ export type EngagementTerms = z.infer<typeof engagementTermsSchema>;
 /** 13 §5.2: one engagement's terms (`35` R-070). See `engagementTermsSchema` above for what 13 does not yet carry. */
 export const LabsGetEngagementTerms = LabsContract.GetEngagementTerms;
 
-/** 13's terms in staffing's names and units: the commercial half of `engagementTermsSchema`, and only that half. */
+/**
+ * 13's monitoring vocabulary ⇒ 14's. **14 maps, decided here.** Both sides pin their own spelling in a check
+ * constraint — `ck_engagements__monitoring_policy` allows `output_only`/`proctored_disclosed` (13 §2.2), and
+ * `ck_offer_revisions__monitoring` allows `output_only_work_log`/`client_proctoring` on the offer's terms jsonb —
+ * so whichever side changed its words would need a migration and a backfill of live rows, while a boundary rename
+ * needs neither. 14 maps because 14 is the consumer, and because this file already does exactly this for 17's
+ * `expectedHoursRule`. An unrecognised value maps to `null` and fails the parse: C9 says the offer must state the
+ * monitoring the listing stated, so an unknown policy is a refusal, never a default to the gentler one.
+ */
+const MONITORING_POLICY: Readonly<Record<string, 'output_only_work_log' | 'client_proctoring'>> = {
+  output_only: 'output_only_work_log',
+  proctored_disclosed: 'client_proctoring',
+};
+
+/**
+ * 13's typed `EngagementRequirements` v1 as 14's must-criteria, or `null` when it states a bar 14 cannot gate on.
+ *
+ * `fieldIds`, `minYearsInPractice` and `currentPracticeRequired` map exactly. `credentials` and `languages` do not:
+ * 13 stores the lab's own words and a bare language code, with no credential-type id from 11's taxonomy and no
+ * proficiency, and says so in its own contract — that needs `EngagementRequirements` v2. 14 therefore **refuses**
+ * rather than map the three it understands: G2 only checks the criteria in this list, so dropping a stated must
+ * would silently match people who do not meet it, which is worse than no match run at all (C20).
+ */
+function mustCriteriaFrom(r: z.output<typeof LabsContract.GetEngagementTerms.output>['requirements']): z.input<typeof criterionSchema>[] | null {
+  if (r.credentials.length > 0 || r.languages.length > 0) return null;
+  const out: z.input<typeof criterionSchema>[] = r.fieldIds.map((fieldId) => ({ kind: 'field' as const, fieldId }));
+  if (r.minYearsInPractice !== null) out.push({ kind: 'years_in_practice', minYears: r.minYearsInPractice });
+  if (r.currentPracticeRequired) out.push({ kind: 'current_practice' });
+  return out;
+}
+
+/** 13's terms in staffing's names and units. Absent keys stay absent: `engagementTermsFrom` names them. */
 function publishedTermsFacts(t: z.output<typeof LabsContract.GetEngagementTerms.output>): Record<string, unknown> {
   return {
     engagementId: t.engagementId,
+    labOrgId: t.labOrgId,
     projectId: t.projectId,
     title: t.title,
     status: t.status,
     sectorLabel: t.sectorLabel,
     clientName: t.clientName,
+    /**
+     * The field the engagement was priced and paneled on — 13's `fieldId`, which is `requirements.fieldIds[0]`,
+     * the id `DefineEngagement` resolved the rate card with (13 §4.8 item 1). Not the Standard's field: panelling
+     * on a different one would staff work these terms were not priced for.
+     */
+    fieldId: t.fieldId,
+    subFieldIds: t.subFieldIds,
+    /** Null when the project is unreadable, and left absent here so the offer refuses (see the note on `places`). */
+    securityTier: t.securityTier,
+    engagementLeadStaffId: t.engagementLeadStaffId,
+    standardVersionId: t.standardVersionId,
+    mustRequirements: mustCriteriaFrom(t.requirements),
+    /**
+     * D-70 lets a lab withhold the number from its **listing**, so 13 answers `null`. 14 does not take that as
+     * "unlimited" or as zero: `placesAvailable` is the I-7 cap that stops an engagement being over-offered, and
+     * an offer sent beyond the real places cannot be honoured. A withheld number therefore lands in `missing` and
+     * the offer path refuses — 13 owes 14 the real count by a system-callable route, since 14 is not the listing.
+     */
     places: t.placesCount,
-    // 13 carries the rate flat; `rateMethodVersionId` is not published, so the rate stays incomplete here too.
-    rate: { amountMinor: t.rateMinor, currency: t.currency, unit: t.rateUnit, rateCardId: t.rateCardId },
+    rate: { amountMinor: t.rateMinor, currency: t.currency, unit: t.rateUnit, rateCardId: t.rateCardId, rateMethodVersionId: t.rateMethodVersionId },
     // 13 states the week in hours; 14 prices and stores seconds.
     expectedWeeklySeconds: t.hoursPerWeekMin * 3600,
     maxWeeklySeconds: t.hoursPerWeekMax * 3600,
@@ -145,7 +201,7 @@ function publishedTermsFacts(t: z.output<typeof LabsContract.GetEngagementTerms.
     eligibleCountries: t.eligibleCountryCodes,
     // 13 publishes every Protected category; 14's offer labels one (C14).
     protectedCategory: t.protectedCategories[0] ?? null,
-    monitoringPolicy: t.monitoringPolicy,
+    monitoringPolicy: MONITORING_POLICY[t.monitoringPolicy] ?? null,
     proctoringDisclosureRef: t.proctoringScope,
     briefTypes: t.briefTypeCodes,
     refereeReviewRateBps: t.reviewSampleRateBps,
@@ -163,6 +219,15 @@ function publishedTermsFacts(t: z.output<typeof LabsContract.GetEngagementTerms.
  * it shrinks on its own as 13 fills the contract in and cannot drift from the schema.
  */
 export function engagementTermsFrom(t: z.output<typeof LabsContract.GetEngagementTerms.output>): Result<EngagementTerms> {
+  // A bar 14 cannot gate on is its own refusal, not a missing field: the fields are all there, the vocabulary is
+  // not. Reported separately so the fix is read as "EngagementRequirements v2", not "13 owes another key".
+  if (mustCriteriaFrom(t.requirements) === null) {
+    return fail({
+      code: 'STAFFING.DEPENDENCY_UNAVAILABLE' as ErrorCode,
+      category: 'dependency',
+      details: { query: 'labs.GetEngagementTerms', cause: 'requirements_not_gateable', needs: 'EngagementRequirements v2: credential type ids and language proficiencies' },
+    });
+  }
   const parsed = engagementTermsSchema.safeParse(publishedTermsFacts(t));
   if (parsed.success) return ok(parsed.data);
   const missing = [...new Set(parsed.error.issues.map((i) => i.path.join('.')))].sort();
@@ -170,31 +235,33 @@ export function engagementTermsFrom(t: z.output<typeof LabsContract.GetEngagemen
 }
 /** 13 §5.2: the open listings board (E-14). Rows are `listings`, with the rate flat on the card. */
 export const LabsListEngagementListings = LabsContract.ListEngagementListings;
-/** 13 §5.2: signed-SOW and pipeline schedule (`35` R-070), answered per project — not per field and week. */
+/** 13 §5.2: signed-SOW and pipeline demand per field and ISO week (`35` R-070). */
 export const LabsListDemandSchedule = LabsContract.ListDemandSchedule;
 
-/** The per-field, per-week demand a panel forecast needs (14 §4.4). */
-export const demandWeekSchema = z.object({ fieldId: uuid, weekOn: isoDate, signedSowSeconds: z.number().int().min(0), pipelineWeightedSeconds: z.number().int().min(0) });
-export type DemandWeek = z.infer<typeof demandWeekSchema>;
+/** The per-field, per-week demand a panel forecast needs (14 §4.2 `wfi-1.0`, S(w) and P(w)). */
+export type DemandWeek = z.output<typeof LabsContract.ListDemandSchedule.output>['rows'][number]['schedule'][number];
 
 /**
- * Weekly demand for one field, or `null` when 13's answer does not carry it.
+ * Weekly demand for one field: the weeks 13 published, `[]` for a real absence of demand, or `null` when the
+ * figures cannot be trusted and no forecast may be computed from them.
  *
- * 13 answers one row per signed SOW — project, lab org, planned dates, and the SOW version's own
- * `delivery_schedule` jsonb, which the schema constrains only to `array` or `object`. The forecast needs signed and
- * pipeline-weighted seconds per field per week, so each row's schedule is parsed against exactly that shape and
- * anything else is discarded. `null` (no row carries it) means **demand is unavailable**, which the caller treats
- * like 13 being down: the forecast goes stale and says so. It is never read as "no demand", because a zero would
- * show on A-07 as a panel that needs nobody.
+ * The distinction is the whole point of this function, and the two wrong answers are opposite mistakes:
+ *
+ * - **`weights_not_decided` ⇒ `null`.** Every `pipelineWeightedSeconds` is 0 for want of D-38's probability
+ *   weights, not because there is no pipeline; the unweighted hours are in `pipelineSeconds`. Forecasting on a
+ *   zero P(w) would understate demand, and an understated forecast lapses an open panel to `waitlist_only` — it
+ *   closes intake against C7 on a number nobody decided. So 14 declines to compute: the previous forecast stands
+ *   and ages out by `C7.forecast_max_age_days` on its own terms. **Weight `pipelineSeconds` here when D-38 lands.**
+ * - **No weeks ⇒ `[]`, not `null`.** An empty answer means no project has an engagement on this field in the
+ *   window. That is a real absence, which 14 is specified to treat as "no forecast" (X9) — the honest outcome,
+ *   and not an outage to be papered over by leaving a stale forecast in place.
+ *
+ * `engagementsWithUnknownPlaces` on a week marks demand whose hours 13 could not count (D-70 withholding), so the
+ * seconds are a floor, never the whole number. It is passed through untouched for the forecast to carry.
  */
-export function demandWeeksForField(rows: readonly { readonly schedule: unknown }[], fieldId: string): DemandWeek[] | null {
-  const entries = rows.flatMap((r) => (Array.isArray(r.schedule) ? r.schedule : []));
-  // No row carried a schedule list at all, so there is nothing to read — which is not the same as a week of no
-  // demand. An empty result from a schedule that *was* read would be zero; an unread schedule must stay unknown.
-  if (entries.length === 0) return null;
-  const parsed = z.array(demandWeekSchema).safeParse(entries);
-  if (!parsed.success) return null;
-  return parsed.data.filter((d) => d.fieldId === fieldId);
+export function demandWeeksForField(answer: z.output<typeof LabsContract.ListDemandSchedule.output>, fieldId: string): DemandWeek[] | null {
+  if (answer.pipelineWeighting !== 'available') return null;
+  return answer.rows.flatMap((r) => r.schedule).filter((d) => d.fieldId === fieldId);
 }
 /** 13 §5.2: one project. The summary is nested under `project`; `engagements` are chips, not bare ids. */
 export const LabsGetProject = LabsContract.GetProject;
