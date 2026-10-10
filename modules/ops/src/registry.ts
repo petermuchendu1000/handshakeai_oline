@@ -55,3 +55,8 @@ export const queries: readonly QueryDefinition[] = [
 
 export { subscribers } from './subscribers';
 export { jobs, type JobDeclaration } from './jobs';
+
+// Command definitions the web app's Server Actions dispatch through `runCommand` (apps/web is the app, not another
+// module — 25 §5.4; precedent: @pantheons/profile re-exports its desk commands for the vetting pages).
+export { OptIntoProtectedAssignments, UpdateProtectedSettings, StepAwayFromProtected } from './commands/protected';
+export { OpenWelfareRequest, AcknowledgeWelfareRequest, AttestCounsellingAttendance } from './commands/welfare';
