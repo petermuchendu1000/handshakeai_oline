@@ -5,14 +5,11 @@
  * adopts it. A query nobody registered returns `<MODULE>.QUERY_NOT_REGISTERED`; `callUpstream` turns that (and any
  * shape mismatch) into `QUALITY.UPSTREAM_SHAPE` / dependency errors, so commands fail closed (16 §8 "fail closed").
  */
-import { err, kernelError, queryDescriptor, type AnyQueryDescriptor, type DbTransaction, type QueryCaller, type Result } from '@pantheons/kernel';
+import { err, kernelError, type AnyQueryDescriptor, type DbTransaction, type QueryCaller, type Result } from '@pantheons/kernel';
 import { z } from 'zod';
 import { GetProject as LabsProjectDescriptor, GetSow as LabsSowDescriptor, GetStandardVersion as LabsStandardVersionDescriptor } from '@pantheons/contracts/labs';
 import { GetLevel as RecordLevelDescriptor } from '@pantheons/contracts/record';
 import { ListReferralLinks as StaffingReferralDescriptor } from '@pantheons/contracts/staffing';
-
-const uuid = z.uuid();
-const instant = z.iso.datetime({ offset: true });
 
 /*
  * 15 now publishes `GetSubmissionFacts` (the facts 16 §4.1 step 2 samples on, which the Referee-facing
