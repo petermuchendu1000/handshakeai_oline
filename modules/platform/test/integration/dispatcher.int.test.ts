@@ -8,7 +8,7 @@
  */
 import { afterAll, expect, test } from 'vitest';
 import { dbActors, withRollback, closeDb } from './harness';
-import { DispatchDueJobs, RelayOutbox, SyncSchedules } from '../../src/commands/dispatch';
+import { catchesUpEverySlot, DispatchDueJobs, RelayOutbox, SyncSchedules } from '../../src/commands/dispatch';
 import { CheckCriticalSchedules } from '../../src/commands/ops-tooling';
 import { TriggerJobManually } from '../../src/commands/ops-tooling';
 import { jobs } from '../../src/jobs';
@@ -101,6 +101,41 @@ test('platform.dispatcher.dispatch_claims_a_due_slot_once: a run row is created 
     expect(second.ok).toBe(true);
     if (!second.ok) return;
     expect(second.value.claims.map((c) => c.jobName)).not.toContain('platform.sweep_clocks');
+  });
+});
+
+test('platform.dispatcher.catch_up_runs_the_latest_missed_slot_only: an outage costs one run, not one per minute', async () => {
+  await withRollback(async (h) => {
+    await h.command(SyncSchedules, system('platform.sync_schedules'), { release: 'int-test-catchup', environment: 'production', declarations: DECLARATIONS });
+
+    // Two schedules behind by more than one of their own slots, as they would be after an outage. 26 §4.6 step 3
+    // treats them differently on purpose: a per-minute sweep has no work of its own in a past minute, so it runs
+    // ONCE and jumps to the present; a retention batch has that day's rows, so every missed slot still has work.
+    // (`platform.execute_retention` fires daily at 02:17, so three days back is three missed slots.)
+    expect(catchesUpEverySlot('platform.sweep_clocks')).toBe(false);
+    expect(catchesUpEverySlot('platform.execute_retention')).toBe(true);
+    await h.sql('writer_platform', "update platform.schedules set next_due_at = now() - interval '3 hours' where job_name = 'platform.sweep_clocks'");
+    await h.sql('writer_platform', "update platform.schedules set next_due_at = now() - interval '3 days' where job_name = 'platform.execute_retention'");
+
+    const tick = await h.command(DispatchDueJobs, system('platform.dispatch_due_jobs'), { maxJobs: 50 });
+    expect(tick.ok, JSON.stringify(tick)).toBe(true);
+    if (!tick.ok) return;
+    expect(tick.value.unschedulableCount).toBe(0);
+
+    // The per-minute sweep claimed the latest missed slot and is now ahead of the tick, so the backlog is gone
+    // in one tick rather than 180 of them.
+    const sweep = tick.value.claims.find((c) => c.jobName === 'platform.sweep_clocks');
+    expect(sweep, 'the sweep was claimed').toBeDefined();
+    const sweepRow = await h.sql<{ ahead: boolean }>('app_system', "select next_due_at > now() as ahead from platform.schedules where job_name = 'platform.sweep_clocks'");
+    expect(sweepRow[0]?.ahead).toBe(true);
+    if (sweep) expect(new Date(sweep.dueAt).getTime()).toBeGreaterThan(Date.now() - 180_000);
+
+    // Retention advanced by exactly ONE of its own slots, so it is still behind and the next tick picks up the
+    // next missed day: every slot is run, because every slot has distinct work. Under the latest-only rule it
+    // would have jumped straight to tomorrow and two days of due deletions would never have been executed —
+    // which for C15 is the one failure that must not be possible.
+    const retentionRow = await h.sql<{ ahead: boolean }>('app_system', "select next_due_at > now() as ahead from platform.schedules where job_name = 'platform.execute_retention'");
+    expect(retentionRow[0]?.ahead).toBe(false);
   });
 });
 

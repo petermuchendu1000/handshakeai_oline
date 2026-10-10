@@ -5,7 +5,7 @@ import { afterAll, expect, test } from 'vitest';
 import { ComputeDueAt, GetSlaDefinition, PreviewDueAt } from '@pantheons/contracts/platform';
 import { dbActors, withRollback, closeDb } from './harness';
 import { ActivateSlaDefinition } from '../../src/commands/clocks';
-import { ApproveChange, SetConfigParameter } from '../../src/commands/config';
+import { SetConfigParameter } from '../../src/commands/config';
 
 afterAll(closeDb);
 
@@ -97,8 +97,15 @@ test('platform.two_person_parameter_change: a two-person parameter proposes inst
   await withRollback(async (h) => {
     // Make one parameter two-person, as the commitment-adjacent ones are.
     await h.sql('writer_platform', "update platform.config_parameters set requires_two_person = true where key = 'platform.retention_max_lag_days'");
-    const proposer = systemActorFor('platform.propose_config');
 
+    // A two-person change is two PEOPLE, so a system actor cannot open one: `change_proposals.proposed_by_user_id`
+    // is NOT NULL precisely so a proposal always names who made it. Before the guard this insert died with
+    // sqlstate 23502 and the caller saw PLATFORM.INTERNAL, which tells an operator nothing.
+    const byJob = await h.command(SetConfigParameter, systemActorFor('platform.propose_config'), { key: 'platform.retention_max_lag_days', value: 5, reason: 'a job tries to open a two-person change' });
+    expect(byJob.ok).toBe(false);
+    if (!byJob.ok) expect(byJob.error.code).toBe('PLATFORM.TWO_PERSON_REQUIRED');
+
+    const proposer = staff(['data_owner']);
     const proposed = await h.command(SetConfigParameter, proposer, { key: 'platform.retention_max_lag_days', value: 5, reason: 'tighten the retention lag' });
     expect(proposed.ok, JSON.stringify(proposed)).toBe(true);
     if (!proposed.ok) return;
@@ -109,19 +116,20 @@ test('platform.two_person_parameter_change: a two-person parameter proposes inst
     const unchanged = await h.sql<{ value: number }>('app_system', "select (value #>> '{}')::int as value from platform.config_parameter_versions v join platform.config_parameters p on p.id = v.parameter_id where p.key = 'platform.retention_max_lag_days' order by version_no desc limit 1");
     expect(Number(unchanged[0]?.value)).toBe(7);
 
-    // The proposal is pending and names the base version it was made against, so an approval cannot silently
-    // overwrite a change made in between.
-    const row = await h.sql<{ status: string; base_version_no: number }>(
+    // The proposal is pending, names the person who made it, and names the base version it was made against, so
+    // an approval cannot silently overwrite a change made in between.
+    const row = await h.sql<{ status: string; base_version_no: number; proposed_by_user_id: string }>(
       'app_system',
-      "select status, base_version_no from platform.change_proposals where target_key = 'platform.retention_max_lag_days' order by created_at desc limit 1",
+      "select status, base_version_no, proposed_by_user_id from platform.change_proposals where target_key = 'platform.retention_max_lag_days' order by created_at desc limit 1",
     );
     expect(row[0]?.status).toBe('pending');
     expect(Number(row[0]?.base_version_no)).toBe(1);
+    expect(row[0]?.proposed_by_user_id).toBe(proposer.userId);
 
-    // `ApproveChange` is deliberately two humans and reads `change_proposals` through the staff select policy, so
-    // it needs a real `config:read` grant in 10's tables. This harness has no IAM fixtures, so the approval half
-    // is not exercised here; `platform/change_proposals.test.sql` covers the policy and the self-approval guard
-    // is a pure comparison in the command. Reported as a gap in @pantheons/testing/db.
+    // `ApproveChange` reads `change_proposals` through the staff select policy, which needs a real `config:read`
+    // grant in 10's tables; the platform harness has no IAM fixtures (see the note at the top of this file), so
+    // the approval half is covered by `platform/change_proposals.test.sql` and the self-approval guard, which is
+    // a pure comparison in the command, by the unit tests.
   });
 });
 

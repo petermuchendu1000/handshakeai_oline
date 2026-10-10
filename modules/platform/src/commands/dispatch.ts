@@ -142,6 +142,31 @@ export const SyncSchedules = defineCommand({
  * It returns the claims rather than running them: the job registry lives in the composition root, and a command
  * may not reach it (37 §1). The dispatch route runs each claim and finishes its run.
  */
+/**
+ * Which jobs replay EVERY missed slot after an outage, and which replay only the latest (26 §4.6 step 3:
+ * "missed slots after an outage are run once (catch-up of the latest missed slot only, except pay-run and
+ * retention jobs, which catch up every missed slot because each slot has distinct work)").
+ *
+ * The distinction is real work, not bookkeeping: a pay cycle's close and a retention batch each have their own
+ * day's rows, so skipping a slot loses that day; a per-minute sweep has nothing of its own in a past minute, so
+ * replaying 500 missed minutes would do 500 times the work to reach the same state — and, for the minute
+ * dispatcher itself, would never catch up.
+ *
+ * [decided in build] 26 §4.6 names the two FAMILIES but no list of job names, and `platform.schedules` has no
+ * column for it, so the rule is a prefix test written here where it can be reviewed: every `pay.` job (the whole
+ * pay-run pipeline, each slot a distinct cycle or deadline) and every job whose name contains `retention`
+ * (`platform.execute_retention` today). A schedule that needs the every-slot rule and is not matched here
+ * replays only its latest missed slot, which is the safe direction for everything except pay and retention —
+ * so this list is the thing to extend, and a `catches_up_every_slot` column on `platform.schedules` is the
+ * forward fix if a third family appears.
+ */
+export function catchesUpEverySlot(jobName: string): boolean {
+  return jobName.startsWith('pay.') || jobName.includes('retention');
+}
+
+/** A per-minute cron missed for a fortnight is 20 160 slots; the walk is bounded well past that. */
+const MAX_CATCH_UP_WALK = 50_000;
+
 export const DispatchDueJobs = defineCommand({
   name: 'platform.DispatchDueJobs',
   input: z.object({
@@ -161,6 +186,8 @@ export const DispatchDueJobs = defineCommand({
       maxRuntimeSeconds: z.number().int(),
     })),
     dueCount: z.number().int(),
+    /** Due rows whose cron could not be advanced: never silently dropped, so a bad cron is visible in the tick. */
+    unschedulableCount: z.number().int(),
     changed: z.boolean(),
   }),
   consequential: false,
@@ -183,9 +210,32 @@ export const DispatchDueJobs = defineCommand({
          limit ${maxJobs}
          for update skip locked`;
       const claims: { jobName: string; runId: string; correlationId: string; dueAt: string; kind: 'short' | 'workflow'; maxRuntimeSeconds: number }[] = [];
+      const tickAtMs = new Date(tickAt).getTime();
+      let unschedulable = 0;
       for (const row of due) {
-        const dueAt = row.next_due_at.toISOString();
-        const key = slotKey(row.job_name, row.next_due_at.getTime());
+        if (row.cron_expression === null) {
+          // `schedules.cron_expression` and `next_due_at` are both NOT NULL, so this is unreachable for a real
+          // row — but writing a null `next_due_at` would abort the whole tick, so the row is left alone and
+          // counted instead of taking every other due job down with it.
+          unschedulable += 1;
+          continue;
+        }
+        // Which slot this tick is actually for. A job that does not catch up every slot walks forward to the
+        // LATEST missed slot (26 §4.6 step 3), so an outage costs one run, not one run per missed minute.
+        let slotMs = row.next_due_at.getTime();
+        let advance = nextFireAfter(row.cron_expression, slotMs);
+        if (!catchesUpEverySlot(row.job_name)) {
+          for (let steps = 0; advance !== null && advance <= tickAtMs && steps < MAX_CATCH_UP_WALK; steps += 1) {
+            slotMs = advance;
+            advance = nextFireAfter(row.cron_expression, slotMs);
+          }
+        }
+        if (advance === null) {
+          unschedulable += 1;
+          continue;
+        }
+        const dueAt = new Date(slotMs).toISOString();
+        const key = slotKey(row.job_name, slotMs);
         // The slot key is unique per (job, minute), so a redelivered tick inserts nothing.
         const inserted = await s<{ id: string; correlation_id: string }[]>`
           insert into platform.job_runs (job_name, trigger_kind, schedule_id, idempotency_key, status, started_at, correlation_id)
@@ -194,10 +244,9 @@ export const DispatchDueJobs = defineCommand({
           on conflict (job_name, idempotency_key, attempt) do nothing
           returning id, correlation_id`;
         // Advance past this slot whether or not the run was claimed, so a duplicate slot cannot loop for ever.
-        const next = row.cron_expression === null ? null : nextFireAfter(row.cron_expression, row.next_due_at.getTime());
         await s`
           update platform.schedules
-             set next_due_at = ${next === null ? null : new Date(next).toISOString()}::timestamptz
+             set next_due_at = ${new Date(advance).toISOString()}::timestamptz
            where job_name = ${row.job_name}`;
         const claimed = inserted[0];
         if (claimed === undefined) continue;
@@ -210,7 +259,7 @@ export const DispatchDueJobs = defineCommand({
           maxRuntimeSeconds: row.max_runtime_seconds,
         });
       }
-      return ok({ tickAt, claims, dueCount: due.length, changed: claims.length > 0 });
+      return ok({ tickAt, claims, dueCount: due.length, unschedulableCount: unschedulable, changed: claims.length > 0 });
     });
   },
 });

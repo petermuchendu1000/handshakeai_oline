@@ -286,7 +286,7 @@ export async function listProposals(tx: DbTransaction, status: ProposalStatus | 
 
 export async function insertProposal(
   writer: DbTransaction,
-  input: { targetKind: TargetKind; targetKey: string; proposedChange: unknown; baseVersionNo: number | null; reason: string; proposedByUserId: string | null; expiresAt: Instant },
+  input: { targetKind: TargetKind; targetKey: string; proposedChange: unknown; baseVersionNo: number | null; reason: string; proposedByUserId: string; expiresAt: Instant },
 ): Promise<Result<{ proposalId: string }>> {
   const s0 = sql(writer);
   const r = await guarded(writer, (s) => s<{ id: string }[]>`

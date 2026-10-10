@@ -65,6 +65,15 @@ function valueMatchesType(value: unknown, valueType: string): boolean {
   }
 }
 
+/**
+ * A two-person change is two PEOPLE (26 §4.8). `SetConfigParameter`, `SetFeatureFlag` and `SetScheduleEnabled`
+ * all admit a system actor, because the one-person path is how a job corrects an operational limit — but a
+ * system actor has no `userId`, and `platform.change_proposals.proposed_by_user_id` is NOT NULL precisely so a
+ * proposal always names the person who made it. Without this guard the insert died with sqlstate 23502 and the
+ * caller saw PLATFORM.INTERNAL, which says nothing; found by `kernel.int.test.ts` on a clean database.
+ */
+const proposerOf = (ctx: { actor: { userId: string | null } }): string | null => ctx.actor.userId;
+
 export const SetConfigParameter = defineCommand({
   name: 'platform.SetConfigParameter',
   input: z.object({
@@ -91,6 +100,8 @@ export const SetConfigParameter = defineCommand({
     const effectiveFrom = (input.effectiveFrom ?? ctx.now) as Instant;
 
     if (parameter.requiresTwoPerson) {
+      const proposer = proposerOf(ctx);
+      if (proposer === null) return pfail('twoPersonRequired', { reason: 'a_proposal_must_name_the_person_who_made_it' });
       const pending = await pendingProposalFor(ctx.tx, 'config_parameter', input.key);
       if (pending !== null) return pfail('conflict', { proposalId: pending.proposalId });
       const expiry = await proposalExpiry(ctx);
@@ -103,7 +114,7 @@ export const SetConfigParameter = defineCommand({
             proposedChange: { value: input.value, effectiveFrom },
             baseVersionNo: parameter.currentVersionNo,
             reason: input.reason,
-            proposedByUserId: ctx.actor.userId,
+            proposedByUserId: proposer,
             expiresAt: expiry.value,
           });
           if (!proposed.ok) return proposed;
@@ -179,6 +190,8 @@ export const SetFeatureFlag = defineCommand({
     const nextEnabled = parsed.data.default === true || parsed.data.default === 'on';
     const weakeningKillSwitch = flag.kind === 'kill_switch' && !nextEnabled;
     if (weakeningKillSwitch) {
+      const proposer = proposerOf(ctx);
+      if (proposer === null) return pfail('twoPersonRequired', { reason: 'a_proposal_must_name_the_person_who_made_it' });
       const pending = await pendingProposalFor(ctx.tx, 'feature_flag', input.key);
       if (pending !== null) return pfail('conflict', { proposalId: pending.proposalId });
       const expiry = await proposalExpiry(ctx);
@@ -191,7 +204,7 @@ export const SetFeatureFlag = defineCommand({
             proposedChange: { rules: parsed.data },
             baseVersionNo: flag.currentVersionNo,
             reason: input.reason,
-            proposedByUserId: ctx.actor.userId,
+            proposedByUserId: proposer,
             expiresAt: expiry.value,
           });
           if (!proposed.ok) return proposed;
@@ -277,6 +290,8 @@ export const SetScheduleEnabled = defineCommand({
 
     // Disabling a critical schedule needs two people; enabling one is a single, safe action.
     if (schedule.isCommitmentCritical && !input.isEnabled) {
+      const proposer = proposerOf(ctx);
+      if (proposer === null) return pfail('twoPersonRequired', { reason: 'a_proposal_must_name_the_person_who_made_it' });
       const pending = await pendingProposalFor(ctx.tx, 'schedule', input.jobName);
       if (pending !== null) return pfail('conflict', { proposalId: pending.proposalId });
       const expiry = await proposalExpiry(ctx);
@@ -289,7 +304,7 @@ export const SetScheduleEnabled = defineCommand({
             proposedChange: { isEnabled: input.isEnabled },
             baseVersionNo: schedule.lockVersion,
             reason: input.reason,
-            proposedByUserId: ctx.actor.userId,
+            proposedByUserId: proposer,
             expiresAt: expiry.value,
           });
           if (!proposed.ok) return proposed;
@@ -333,12 +348,14 @@ export const ProposeChange = defineCommand({
   }),
   output: z.object({ proposalId: z.uuid() }),
   consequential: false,
-  errors: errorsOf('notFound', 'conflict', 'commitmentParameterIn25'),
+  errors: errorsOf('notFound', 'conflict', 'commitmentParameterIn25', 'twoPersonRequired'),
   authorize: (actor) => isStaffWith(actor, ROLES.configure),
   handler: async (ctx, input) => {
     if (input.targetKind === 'config_parameter' && isCommitmentParameterKey(input.targetKey)) {
       return pfail('commitmentParameterIn25', { key: input.targetKey });
     }
+    const proposer = proposerOf(ctx);
+    if (proposer === null) return pfail('twoPersonRequired', { reason: 'a_proposal_must_name_the_person_who_made_it' });
     const base = await baseVersionOf(ctx, input.targetKind, input.targetKey);
     if (base === null) return pfail('notFound', { targetKind: input.targetKind, targetKey: input.targetKey });
     const pending = await pendingProposalFor(ctx.tx, input.targetKind, input.targetKey);
@@ -353,7 +370,7 @@ export const ProposeChange = defineCommand({
           proposedChange: input.proposedChange,
           baseVersionNo: base.versionNo,
           reason: input.reason,
-          proposedByUserId: ctx.actor.userId,
+          proposedByUserId: proposer,
           expiresAt: expiry.value,
         });
         if (!proposed.ok) return proposed;
