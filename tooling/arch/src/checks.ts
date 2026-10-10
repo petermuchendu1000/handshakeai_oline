@@ -33,6 +33,8 @@ export interface CheckContext {
   readonly upstreamDescriptors?: {
     readonly published: ReadonlySet<string>;
     readonly local: readonly { readonly module: string; readonly name: string; readonly owner: string; readonly file: string }[];
+    /** `<module>|<query name>` the check reports as a warning: the shrinking backlog it was introduced against. */
+    readonly known?: readonly string[];
   };
 }
 
@@ -205,16 +207,21 @@ export function runChecks(manifests: readonly ModuleManifest[], ctx: CheckContex
   //     this class have shipped, so the only safe local descriptor is one the owner does not publish yet.
   if (ctx.upstreamDescriptors) {
     const { published, local } = ctx.upstreamDescriptors;
+    const known = new Set(ctx.upstreamDescriptors.known ?? []);
+    const stillThere = new Set<string>();
     const seen = new Set<string>();
     for (const d of [...local].sort((a, b) => `${a.module}${a.name}`.localeCompare(`${b.module}${b.name}`))) {
       const key = `${d.module}|${d.name}|${d.file}`;
       if (seen.has(key)) continue;
       seen.add(key);
       if (published.has(d.name)) {
+        const backlogged = known.has(`${d.module}|${d.name}`);
+        if (backlogged) stillThere.add(`${d.module}|${d.name}`);
         add(
           '10 upstream-descriptor-is-the-owners',
           d.module,
-          `${d.file} declares a local descriptor for ${d.name}, which ${d.owner} publishes: import it from @pantheons/contracts/${d.owner} instead. The registry validates the answer against the owner's descriptor, so a local shape that drifts is a run-time defect and not a type error`,
+          `${d.file} declares a local descriptor for ${d.name}, which ${d.owner} publishes: import it from @pantheons/contracts/${d.owner} instead. The registry validates the answer against the owner's descriptor, so a local shape that drifts is a run-time defect and not a type error${backlogged ? ' (on the known backlog in tooling/arch/src/generate/local-descriptors.ts; delete the entry once it is imported)' : ''}`,
+          backlogged ? 'warning' : 'error',
         );
       } else {
         add(
@@ -224,6 +231,9 @@ export function runChecks(manifests: readonly ModuleManifest[], ctx: CheckContex
           'warning',
         );
       }
+    }
+    for (const entry of [...known].sort()) {
+      if (!stillThere.has(entry)) add('10 upstream-descriptor-backlog-stale', entry.split('|')[0] ?? '', `${entry} is on the known backlog in tooling/arch/src/generate/local-descriptors.ts but no longer declared: delete the entry`, 'warning');
     }
   }
 

@@ -120,8 +120,8 @@ describe('module manifest checks (33 §2.5)', () => {
   });
 
   describe('10: an upstream query descriptor is the owner\'s, never a local copy', () => {
-    const withDescriptors = (published: string[], local: { module: string; name: string; owner: string; file: string }[]) =>
-      runChecks([manifest('vetting', 12), manifest('ops', 25)], { ...ctx, upstreamDescriptors: { published: new Set(published), local } }).map((f) => `${f.severity}|${f.check}|${f.module}|${f.message}`);
+    const withDescriptors = (published: string[], local: { module: string; name: string; owner: string; file: string }[], known: string[] = []) =>
+      runChecks([manifest('vetting', 12), manifest('ops', 25)], { ...ctx, upstreamDescriptors: { published: new Set(published), local, known } }).map((f) => `${f.severity}|${f.check}|${f.module}|${f.message}`);
 
     const vettingLocal = { module: 'vetting', name: 'profile.GetReusableSteps', owner: 'profile', file: 'modules/vetting/src/infra/upstream.ts' };
 
@@ -145,6 +145,24 @@ describe('module manifest checks (33 §2.5)', () => {
 
     test('a module\'s own queries are not upstream descriptors', () => {
       expect(withDescriptors(['ops.GetCase'], [])).toEqual([]);
+    });
+
+    test('one on the known backlog warns instead of failing, and says where the entry lives', () => {
+      const out = withDescriptors(['profile.GetReusableSteps'], [vettingLocal], ['vetting|profile.GetReusableSteps']);
+      expect(out).toHaveLength(1);
+      expect(out[0]).toContain('warning|10 upstream-descriptor-is-the-owners|vetting|');
+      expect(out[0]).toContain('tooling/arch/src/generate/local-descriptors.ts');
+    });
+
+    test('a backlog entry that is no longer declared warns that it is stale', () => {
+      const out = withDescriptors(['profile.GetReusableSteps'], [], ['vetting|profile.GetReusableSteps']);
+      expect(out).toEqual(['warning|10 upstream-descriptor-backlog-stale|vetting|vetting|profile.GetReusableSteps is on the known backlog in tooling/arch/src/generate/local-descriptors.ts but no longer declared: delete the entry']);
+    });
+
+    test('the backlog never excuses a descriptor it does not name', () => {
+      const out = withDescriptors(['profile.GetReusableSteps', 'profile.GetTaxonomy'], [vettingLocal, { ...vettingLocal, name: 'profile.GetTaxonomy' }], ['vetting|profile.GetTaxonomy']);
+      expect(out.filter((x) => x.startsWith('error|'))).toHaveLength(1);
+      expect(out.filter((x) => x.startsWith('error|'))[0]).toContain('profile.GetReusableSteps');
     });
   });
 });

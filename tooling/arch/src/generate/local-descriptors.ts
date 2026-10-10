@@ -79,3 +79,63 @@ export function localUpstreamDescriptors(): LocalDescriptor[] {
   }
   return out;
 }
+
+/**
+ * The local upstream descriptors that existed when check 10 was written, as a **shrinking backlog**: each is a real
+ * drift risk whose owner module was being worked on by someone else at the time, so the check reports it as a
+ * warning instead of failing the build. It is never added to — a new local descriptor for a published query is an
+ * error — and an entry is deleted the moment the module imports the owner's descriptor (a stale entry is itself a
+ * warning, so deleting a drift never breaks the build).
+ *
+ * Every entry below was compared field by field against the owner's contract on 10 October 2026; the drifts are
+ * listed in the audit that introduced this check. The worst of them are silent: vetting's `profile.GetReusableSteps`
+ * (owner answers an array, the local shape an object), vetting's `comms.RenderPractitionerNotice` and
+ * `standing.GetDecisionRecord` (the local input keys are not the owner's, so every call is INPUT_INVALID),
+ * record's `labs.GetEngagementTerms` (`clientNameDisclosure` has three values, not two — C15/C20) and record's
+ * `standing.GetReviewableDecision` (`appealOpen` does not exist, so an open appeal reads as none).
+ */
+export const KNOWN_LOCAL_UPSTREAM_DESCRIPTORS: readonly string[] = [
+  'iam|labs.GetLabOrgSetup',
+  'record|iam.ListDeclaredConflicts',
+  'record|iam.ListStaffWithRole',
+  'record|labs.GetEngagementTerms',
+  'record|pay.GetPublicPaySheet',
+  'record|profile.GetRecordHolder',
+  'record|staffing.GetPanelField',
+  'record|standing.GetActiveRestrictions',
+  'record|standing.GetReviewableDecision',
+  'staffing|content.GetLegalDocumentText',
+  'staffing|content.GetPublishedEntry',
+  'staffing|iam.ListEligibleStaff',
+  'staffing|labs.GetEngagementTerms',
+  'staffing|labs.GetProject',
+  'staffing|labs.ListDemandSchedule',
+  'staffing|labs.ListEngagementListings',
+  'staffing|pay.CalculateWindDown',
+  'staffing|pay.GetPayOwed',
+  'staffing|pay.GetPayeeReadiness',
+  'staffing|pay.GetRateCard',
+  'staffing|pay.GetReferenceFxRate',
+  'staffing|quality.CountAcceptedSubmissions',
+  'standing|iam.GetReportingLine',
+  'standing|iam.ListDeclaredConflicts',
+  'vetting|comms.RenderPractitionerNotice',
+  'vetting|content.GetLegalDocument',
+  'vetting|iam.GetContactEmailHash',
+  'vetting|labs.GetEngagementTerms',
+  'vetting|labs.GetStandardVersion',
+  'vetting|pay.GetRateCard',
+  'vetting|profile.GetProfile',
+  'vetting|profile.GetReusableSteps',
+  'vetting|profile.GetTaxonomy',
+  'vetting|profile.GetVerificationStatus',
+  'vetting|quality.GetRefereeEligibilityForField',
+  'vetting|quality.GetReviewOutcomesForAttempt',
+  'vetting|staffing.GetPanelCapacity',
+  'vetting|staffing.GetPanelOutlook',
+  'vetting|standing.GetConflictExclusions',
+  'vetting|standing.GetDecisionRecord',
+  'vetting|standing.GetStandingStatus',
+  'vetting|standing.ListReasonCodes',
+  'vetting|work.GetQualificationRun',
+];

@@ -58,7 +58,7 @@ export const getOpsHome = defineQuery(GetOpsHome, {
     const [tiles, load, runs, recent] = await Promise.all([
       callUpstream(ctx.query, ctx.tx, GetCommitmentHealthTiles, {}),
       callUpstream(ctx.query, ctx.tx, GetVettingQueueCounts, {}),
-      callUpstream(ctx.query, ctx.tx, ListPayRuns, { upcomingHours: 48 }),
+      callUpstream(ctx.query, ctx.tx, ListPayRuns, {}),
       callUpstream(ctx.query, ctx.tx, ListRecentDecisions, { sinceDays: 7, limit: 20 }),
     ]);
     let welfareOpen: { open: number; oldestOpenedAt: string | null } | null = null;
@@ -80,7 +80,20 @@ export const getOpsHome = defineQuery(GetOpsHome, {
       breachesNeedingExplanation: openItems.filter((i) => i.state === 'breached' && !i.breachExplained).map((i) => toView(i, defs, me)),
       next: next ? toView(next, defs, me) : null,
       incomingLoad: asUpstream(load.available ? { available: true as const, value: load.value } : load, ctx.now),
-      upcoming: asUpstream(runs.available ? { available: true as const, value: runs.value.map((r) => ({ kind: 'pay_run', at: r.scheduledFor as never, ref: r.ref ?? null })) } : runs, ctx.now),
+      // A-01's upcoming irreversible events. 17's run summaries carry only `scheduledPayOn`, a civil date, so the
+      // instant this strip needs is the cycle cutoff 17 publishes on the schedule — after it a run is prepared and
+      // the money moves. [reported to 17: a run summary carries no instant.]
+      upcoming: asUpstream(
+        runs.available
+          ? {
+              available: true as const,
+              value: runs.value.schedule.upcoming
+                .filter((c) => c.status === 'open' && Date.parse(c.cutoffAt) >= Date.parse(ctx.now))
+                .map((c) => ({ kind: 'pay_cycle_cutoff', at: c.cutoffAt, ref: null })),
+            }
+          : runs,
+        ctx.now,
+      ),
       recentDecisions: asUpstream(recent, ctx.now),
       welfareOpen,
       commitments,

@@ -86,12 +86,15 @@ export const RebuildQueueItems = defineCommand({
   errors: errorsOf('dependencyUnavailable'),
   authorize: (actor) => isSystemFor(actor, ['ops.rebuild_queue_items']),
   handler: async (ctx) => {
-    const clocks = await callUpstream(ctx.query, ctx.tx, ListAtRiskClocks, { includeOpen: true });
+    // 26's input takes a row limit, not an open flag, and defaults to 50: the nightly rebuild asks for the maximum,
+    // or the projection silently loses every clock past the fiftieth.
+    const clocks = await callUpstream(ctx.query, ctx.tx, ListAtRiskClocks, { limit: 200 });
     if (!clocks.available) return ofail('dependencyUnavailable', { query: 'platform.ListAtRiskClocks' });
     let upserted = 0;
     for (const c of clocks.value) {
-      const kind: ClockEventKind = c.status === 'breached' ? 'breached' : c.status === 'at_risk' ? 'at_risk' : c.status === 'stopped' ? 'stopped' : 'started';
-      const r = await applyClock(ctx, { eventId: '00000000-0000-7000-8000-000000000000', kind, clockId: c.clockId, clockCode: c.clockCode, subjectType: c.subjectType, subjectId: c.subjectId, ...(c.subjectPractitionerId ? { subjectPractitionerId: c.subjectPractitionerId } : {}), ...(c.labOrgId ? { labOrgId: c.labOrgId } : {}), dueAt: c.dueAt, occurredAt: c.startedAt, ...(c.breachedAt ? { breachedAt: c.breachedAt } : {}), commitmentIds: [] });
+      // `at_risk` is not one of 26's clock statuses (`running`, `paused`, `breached`, `stopped`); it is `isAtRisk`.
+      const kind: ClockEventKind = c.status === 'breached' ? 'breached' : c.status === 'stopped' ? 'stopped' : c.isAtRisk ? 'at_risk' : 'started';
+      const r = await applyClock(ctx, { eventId: '00000000-0000-7000-8000-000000000000', kind, clockId: c.clockId, clockCode: c.clockCode, subjectType: c.subjectType, subjectId: c.subjectId, ...(c.subjectPractitionerId ? { subjectPractitionerId: c.subjectPractitionerId } : {}), ...(c.labOrgId ? { labOrgId: c.labOrgId } : {}), dueAt: c.dueAt, occurredAt: c.startedAt, ...(c.breachedAt ? { breachedAt: c.breachedAt } : {}), commitmentIds: c.commitmentIds });
       if (!r.ok) return r;
       if (r.value.applied === 'inserted') upserted += 1;
     }

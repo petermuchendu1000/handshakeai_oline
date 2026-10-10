@@ -13,7 +13,7 @@ import { readBlueprintPageIds } from './generate/page-ids.js';
 import { reasonCodeFamilies } from './generate/module-doc.js';
 import { readEventRegistry } from './generate/registry.js';
 import { registeredSubjectTypes, usedSubjectTypes } from './generate/subject-types.js';
-import { localUpstreamDescriptors, publishedQueryDescriptors } from './generate/local-descriptors.js';
+import { KNOWN_LOCAL_UPSTREAM_DESCRIPTORS, localUpstreamDescriptors, publishedQueryDescriptors } from './generate/local-descriptors.js';
 import { runChecks, type Finding } from './checks.js';
 
 async function loadManifests(): Promise<ModuleManifest[]> {
@@ -33,7 +33,7 @@ const findings: Finding[] = runChecks(manifests, {
   permissionPattern: PERMISSION_PATTERN,
   registry: readEventRegistry(),
   subjectTypes: { registered: registeredSubjectTypes(), used: usedSubjectTypes() },
-  upstreamDescriptors: { published: publishedQueryDescriptors(), local: localUpstreamDescriptors() },
+  upstreamDescriptors: { published: publishedQueryDescriptors(), local: localUpstreamDescriptors(), known: KNOWN_LOCAL_UPSTREAM_DESCRIPTORS },
 });
 
 const errors = findings.filter((f) => f.severity === 'error');

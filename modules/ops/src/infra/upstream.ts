@@ -1,10 +1,19 @@
 /**
  * Queries of other modules as ops calls them: through the query registry by descriptor, never by importing the
- * module (33 §2.4). Where the owner has published a typed descriptor in `@pantheons/contracts/<schema>` it is used;
- * otherwise the descriptor below mirrors the owner's documented signature (module doc §5.2), parsed leniently.
- * An owner that has not registered its query, or answers in a shape ops cannot read, is `unavailable`, and each
- * caller applies its documented failure rule (A-01 "unavailable since", G8 fail closed, claimability fail closed).
- * Owners: move the mirrored descriptors into their contracts package and this file imports them (reported).
+ * module (33 §2.4). The registry resolves a call by **name** and validates the answer against the **owner's**
+ * descriptor (`QueryRegistry.caller` → `executeQuery`), so a descriptor declared here is never checked against the
+ * owner's contract: it only decides the type ops sees. A local copy that disagrees with the owner is therefore a
+ * run-time defect and not a type error, which is why every query whose owner publishes a descriptor is imported
+ * below and `tooling/arch` check 10 fails on a local copy of one.
+ *
+ * The six descriptors that remain are names no owner publishes yet (check 10 warns on each). Their shapes mirror the
+ * owner's documented signature (module doc §5.2), parsed leniently, and every call answers
+ * `<MODULE>.QUERY_NOT_REGISTERED` until the owner registers the query; the caller then applies its documented
+ * failure rule (A-01 "unavailable since", G8 fail closed, claimability fail closed).
+ * Owners owed a descriptor in `packages/contracts/src/<owner>/descriptors.ts`:
+ *   17 `pay.ListHoldsForCase`, `pay.GetPayoutFingerprintMatches` · 20 `ledger.GetMetricStatus` ·
+ *   18 `standing.ListRestrictions` (18 publishes `ListActiveRestrictions`, whose shape is not this one) ·
+ *   15 `work.ListProtectedSessionTotals` · 10 `iam.GetRecoveryStatus`.
  */
 import { queryDescriptor, type AnyQueryDescriptor, type DbTransaction, type Instant, type QueryCaller } from '@pantheons/kernel';
 import { z } from 'zod';
@@ -19,26 +28,14 @@ export { ListRecentDecisions, GetDecisionTrail, GetDecisionRecord } from '@panth
 export { ListStaffGrants } from '@pantheons/contracts/iam';
 export { ListCompletedTraining } from '@pantheons/contracts/work';
 export { RenderPractitionerNotice } from '@pantheons/contracts/comms';
-
-/** 26 §5.2 `ListAtRiskClocks` (A-01 rebuild, 35 R-035). */
-export const ListAtRiskClocks = queryDescriptor({
-  name: 'platform.ListAtRiskClocks',
-  input: z.object({ includeOpen: z.boolean().default(true) }),
-  output: z.array(loose({ clockId: id, clockCode: z.string(), subjectType: z.string(), subjectId: id, status: z.string(), dueAt: z.string(), startedAt: z.string(), labOrgId: id.nullable().optional(), subjectPractitionerId: id.nullable().optional(), breachedAt: z.string().nullable().optional(), breachExplained: z.boolean().optional() })),
-});
+export { ListAtRiskClocks } from '@pantheons/contracts/platform';
+export { ListPayRuns } from '@pantheons/contracts/pay';
 
 /** 17 §5.2 `ListHoldsForCase` (G8, fraud finding guard). */
 export const ListHoldsForCase = queryDescriptor({
   name: 'pay.ListHoldsForCase',
   input: z.object({ caseId: id }),
   output: z.array(loose({ holdId: id, status: z.string(), payLineIds: z.array(id), amountMinor: z.string(), currency: z.string() })),
-});
-
-/** 17 §5.2 `ListPayRuns` (A-01 upcoming irreversible events). */
-export const ListPayRuns = queryDescriptor({
-  name: 'pay.ListPayRuns',
-  input: z.object({ upcomingHours: z.number().int().optional() }),
-  output: z.array(loose({ payRunId: id, ref: z.string().nullable().optional(), scheduledFor: z.string(), status: z.string() })),
 });
 
 /** 20 §5.2 `GetMetricStatus` (claimability gate: metric live). */
