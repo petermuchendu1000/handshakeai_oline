@@ -53,6 +53,7 @@ export interface SliceWorld {
   projectId?: string;
   standardId?: string;
   standardVersionId?: string;
+  standardClauseId?: string;
   standardReleaseId?: string;
   engagementId?: string;
   listingSlug?: string;
@@ -336,7 +337,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         world.standardId = drafted.standardId;
         world.standardVersionId = drafted.standardVersionId;
 
-        ctx.expect(
+        const clause = ctx.expect(
           'labs.SaveStandardClause',
           await rt.command(labs.SaveStandardClause, p('supply-ops').actor, {
             standardVersionId: drafted.standardVersionId,
@@ -352,8 +353,9 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
               ],
             },
             sortOrder: 1,
-          }),
-        );
+          }) as never,
+        ) as { clauseId: string };
+        world.standardClauseId = clause.clauseId;
         ctx.expect(
           'labs.SubmitStandardVersionForApproval',
           await rt.command(labs.SubmitStandardVersionForApproval, p('supply-ops').actor, { standardVersionId: drafted.standardVersionId, proposedChangeType: 'initial', changeSummary: 'Sample initial Standard.' }),
@@ -544,7 +546,10 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
             estimateMaxSeconds: 1080,
             bandSchemeId: schemeId,
             thresholdBandCode: 'meets',
-            criteria: [{ key: 'accuracy', label: 'Sample accuracy', clause_ids: [], weight_bps: 10_000 }],
+            criteria: [
+              { key: 'accuracy', label: 'Sample accuracy', clause_ids: [need('standardClauseId')], weight_bps: 5_000 },
+              { key: 'reasoning', label: 'Sample reasoning', clause_ids: [need('standardClauseId')], weight_bps: 5_000 },
+            ],
             aggregationMethod: 'median_per_criterion_min_overall',
             maxAttempts: 2,
             cooloffDays: 14,
@@ -851,7 +856,10 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
           'vetting.IssueQualificationResult',
           await rt.command(vetting.IssueQualificationResult, p('supply-ops').actor, {
             attemptId: need('attemptId'),
-            criteria: [{ key: 'accuracy', bandCode: 'meets', reason: 'Sample reason: the sample verdicts cited the sample clause.' }],
+            criteria: [
+              { key: 'accuracy', bandCode: 'meets', reason: 'Sample reason: the sample verdicts cited the sample clause.' },
+              { key: 'reasoning', bandCode: 'meets', reason: 'Sample reason: the sample reasons explained the sample preference.' },
+            ],
             summary: 'Sample qualification summary for the slice world.',
             bandCode: 'meets',
           }),
