@@ -186,6 +186,7 @@ export const ResendLabInvitation = defineCommand({
   output: z.object({
     invitationId: z.uuid(),
     membershipId: z.uuid(),
+    labOrgId: z.uuid(),
     sendCount: z.number().int().positive(),
     /** The address and the new link expiry, so the flow can send the replacement link (10 §3.5). */
     emailNormalised: z.string(),
@@ -232,6 +233,7 @@ export const ResendLabInvitation = defineCommand({
       return ok({
         invitationId: input.invitationId,
         membershipId: invitation.membershipId,
+        labOrgId: invitation.labOrgId,
         sendCount: invitation.sendCount + 1,
         emailNormalised: invitation.emailNormalised,
         invitationExpiresAt: new Date(Date.parse(ctx.now) + ttlDays.value * 86_400_000).toISOString(),

@@ -85,6 +85,19 @@ async function sendInvitation(
   }
 }
 
+/**
+ * The organisation's own name for the invitation (13 §5.2 `orgName`, not `legalName` and not a person).
+ *
+ * Read as `system`, not as the inviting admin: 13 answers `GetLabOrgSetup` to system callers only, and this
+ * is 10 looking up a tenant fact in order to address its own outbound message, not a lab member reading 13's
+ * data. A failure falls back to null and the template describes the organisation rather than naming it
+ * wrongly — a wrong name in the first message a new lab gets from us is worse than a general one.
+ */
+async function organisationName(rt: IamRuntime, correlationId: string, labOrgId: string): Promise<string | null> {
+  const setup = await rt.query(GetLabOrgSetup, systemActor('iam.send_invitation', correlationId), { labOrgId });
+  return setup.ok ? setup.value.orgName : null;
+}
+
 /** `<base>/invite/<token>`: the app host, because an invitee who has never signed in cannot sign in on labs. */
 export function acceptUrl(base: string, token: string): string {
   return `${base.replace(/\/+$/, '')}/invite/${encodeURIComponent(token)}`;
@@ -126,9 +139,7 @@ export async function inviteLabMember(
   const delivered = await sendInvitation(rt, {
     to: email,
     acceptUrl: acceptUrl(form.acceptUrlBase, token),
-    // 13 publishes no organisation name on `GetLabOrgSetup`, so the template says "your organisation"
-    // rather than printing something that is not the lab's name. [reported to 13 as a one-field ask.]
-    orgName: null,
+    orgName: await organisationName(rt, actor.correlationId, form.labOrgId),
     roleName: invited.value.roleName,
     expiresAt: invited.value.invitationExpiresAt,
     kind: form.kind ?? 'member',
@@ -152,7 +163,7 @@ export async function resendLabInvitation(
   const delivered = await sendInvitation(rt, {
     to: resent.value.emailNormalised,
     acceptUrl: acceptUrl(acceptUrlBase, token),
-    orgName: null,
+    orgName: await organisationName(rt, actor.correlationId, resent.value.labOrgId),
     roleName: resent.value.roleName,
     expiresAt: resent.value.invitationExpiresAt,
     kind: resent.value.kind,
