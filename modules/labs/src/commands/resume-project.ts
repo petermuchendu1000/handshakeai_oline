@@ -29,10 +29,8 @@ export const ResumeProject = defineCommand({
     return ctx.asWriter('labs', async (w) => {
       const dr = await ctx.recordDecision({ action: 'ENG-TERMS/client_resume', reasonCode: 'ENG-TERMS/client_resume', reasoning: input.reasoning, subject: { type: 'project', id: project.id }, labOrgId: project.labOrgId, commitments: ['C2'] });
       if (!dr.ok) return dr;
-      // Every decision-record column in the schema is `uuid`, and the outbox envelope's `decision_record_id` is
-      // cast `::uuid` as well, so the id reaches SQL in database form. The typed id (`dcr_…`) would raise
-      // `invalid input syntax for type uuid`, abort the transaction, and then be reported as the abort (`25P02`)
-      // rather than the type error.
+      // Database form: the decision-record columns and the outbox envelope are `uuid`, and the typed id would
+      // abort the transaction and then be reported as the abort rather than as the type error.
       const decisionRecordId = toUuid(dr.value.decisionRecordId);
       const cleared = await clearPause(w, project.id);
       if (!cleared) return labsFail('NOT_PAUSED');

@@ -53,10 +53,8 @@ export const PauseProject = defineCommand({
         facts: { pause_decide_by_at: decideBy, max_pause_business_days: maxDays.value.value },
       });
       if (!dr.ok) return dr;
-      // Every decision-record column in the schema is `uuid`, and the outbox envelope's `decision_record_id` is
-      // cast `::uuid` as well, so the id reaches SQL in database form. The typed id (`dcr_…`) would raise
-      // `invalid input syntax for type uuid`, abort the transaction, and then be reported as the abort (`25P02`)
-      // rather than the type error.
+      // Database form: the decision-record columns and the outbox envelope are `uuid`, and the typed id would
+      // abort the transaction and then be reported as the abort rather than as the type error.
       const decisionRecordId = toUuid(dr.value.decisionRecordId);
       if (!(await setPause(w, project.id, { pausedAt: ctx.now, reason: input.pauseReason, expectedResumeOn: input.expectedResumeOn, decideByAt: decideBy }))) return labsFail('PAUSE_ALREADY_ACTIVE');
       await insertPhaseChange(w, { labOrgId: project.labOrgId, projectId: project.id, changeKind: 'pause', fromPhase: project.phase, toPhase: null, cause: 'command', causeEventId: null, reasonCode: `ENG-TERMS/${input.pauseReason}`, decisionRecordId, actorKind: actorKindOf(ctx.actor), recordedBy: ctx.actor.userId });

@@ -30,10 +30,8 @@ export const ReturnScopeForChanges = defineCommand({
         labOrgId: scope.labOrgId, commitments: [],
       });
       if (!dr.ok) return dr;
-      // Every decision-record column in the schema is `uuid`, and the outbox envelope's `decision_record_id` is
-      // cast `::uuid` as well, so the id reaches SQL in database form. The typed id (`dcr_…`) would raise
-      // `invalid input syntax for type uuid`, abort the transaction, and then be reported as the abort (`25P02`)
-      // rather than the type error.
+      // Database form: the decision-record columns and the outbox envelope are `uuid`, and the typed id would
+      // abort the transaction and then be reported as the abort rather than as the type error.
       const decisionRecordId = toUuid(dr.value.decisionRecordId);
       if (!(await moveScope(w, scope.id, ['submitted', 'in_review'], { status: 'returned', returnedReason: input.reason }))) return labsFail('INVALID_TRANSITION');
       if (scope.slaClockId) {
