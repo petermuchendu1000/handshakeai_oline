@@ -171,7 +171,7 @@ export const ExtendPrivacyRequest = defineCommand({
       await insertPrivacyEvent(w, { privacyRequestId: row.id, eventType: 'extended', fromStatus: 'in_progress', toStatus: 'extended', decisionRecordId: toUuid(dr.value.decisionRecordId), detail: { reason_code: input.reasonCode, new_due_at: started.value.dueAt }, actorKind: actorKind(ctx), actorId: ctx.actor.userId });
       const e = await ctx.emit(SupportPrivacyRequestExtended, { privacy_request_id: row.id, new_due_at: started.value.dueAt, decision_record_id: dr.value.decisionRecordId }, { aggregateId: row.id, subjectPractitionerId: row.subjectPractitionerId, decisionRecordId: dr.value.decisionRecordId });
       if (!e.ok) return e;
-      return ok({ newDueAt: started.value.dueAt, decisionRecordId: dr.value.decisionRecordId });
+      return ok({ newDueAt: started.value.dueAt, decisionRecordId: toUuid(dr.value.decisionRecordId) });
     });
   },
 });
@@ -197,7 +197,7 @@ export const RecordPrivacyFulfilment = defineCommand({
       await insertPrivacyEvent(w, { privacyRequestId: row.id, eventType: 'decided', fromStatus: row.status, toStatus: 'fulfilled', decisionRecordId: toUuid(dr.value.decisionRecordId), detail: { outcome: 'fulfilled' }, actorKind: actorKind(ctx), actorId: ctx.actor.userId });
       const e = await ctx.emit(SupportPrivacyRequestDecided, { privacy_request_id: row.id, outcome: 'fulfilled', decision_record_id: dr.value.decisionRecordId }, { aggregateId: row.id, subjectPractitionerId: row.subjectPractitionerId, decisionRecordId: dr.value.decisionRecordId });
       if (!e.ok) return e;
-      return ok({ decisionRecordId: dr.value.decisionRecordId });
+      return ok({ decisionRecordId: toUuid(dr.value.decisionRecordId) });
     });
   },
 });
@@ -226,7 +226,7 @@ export const DecidePrivacyRequest = defineCommand({
       await insertPrivacyEvent(w, { privacyRequestId: row.id, eventType: 'decided', fromStatus: row.status, toStatus: status, decisionRecordId: toUuid(dr.value.decisionRecordId), detail: { outcome: status, reason_code: input.reasonCode }, actorKind: actorKind(ctx), actorId: ctx.actor.userId });
       const e = await ctx.emit(SupportPrivacyRequestDecided, { privacy_request_id: row.id, outcome: status, decision_record_id: dr.value.decisionRecordId }, { aggregateId: row.id, subjectPractitionerId: row.subjectPractitionerId, decisionRecordId: dr.value.decisionRecordId });
       if (!e.ok) return e;
-      return ok({ decisionRecordId: dr.value.decisionRecordId, status });
+      return ok({ decisionRecordId: toUuid(dr.value.decisionRecordId), status });
     });
   },
 });

@@ -10,11 +10,13 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import type { ActorContext, StaffRole } from '@pantheons/kernel';
 import { dbActors } from '@pantheons/testing/db';
+import { GetEngagementStaffingCounts } from '@pantheons/contracts/staffing';
 import { GetEngagementTerms, GetLead, ListDemandSchedule, ListLeads } from '@pantheons/contracts/labs';
 import { SubmitLead } from '../../src/commands/submit-lead';
 import { RecordLeadContact } from '../../src/commands/record-lead-contact';
 import { QualifyLead } from '../../src/commands/qualify-lead';
 import { ConvertLead } from '../../src/commands/convert-lead';
+import { PauseProject } from '../../src/commands/pause-project';
 import { closeDb, withRollback, type Harness } from './harness';
 
 afterAll(closeDb);
@@ -272,5 +274,39 @@ describe('labs.ListDemandSchedule answers per field and ISO week (14 §4.2 S(w))
       expect(row.schedule[0]?.signedSowSeconds).toBe(0);
       expect(row.schedule[0]?.engagementsCounted).toBe(0);
       expect(row.schedule[0]?.engagementsWithUnknownPlaces).toBe(1);
+    }));
+});
+
+describe('labs decision records reach SQL in database form (00 §10)', () => {
+  it('labs.int.pause_project_writes_its_decision_record_to_uuid_columns_and_the_envelope', () =>
+    withRollback(async (h) => {
+      const f = await signedEngagement(h, { showPlacesCount: true, places: 6 });
+      h.fake(GetEngagementStaffingCounts, () => ({ openOffers: 0, onboarding: 0, active: 3, noticeGiven: 0, ended: 0, earlyEndings: null }));
+      const del = await staff(h, ['delivery_lead']);
+
+      // `recordDecision` answers the canonical typed id, and three destinations here are `uuid`: the phase change,
+      // the notice, and the outbox envelope (cast `::uuid` by `platform.append_outbox_envelope`). An unconverted id
+      // aborts the transaction, and the abort is what gets reported — so this asserts on the rows, not the message.
+      const paused = await h.command(PauseProject, del, {
+        projectId: f.projectId, pauseReason: 'client_request', expectedResumeOn: null,
+        reasoning: 'Sample reason: the client has asked us to hold delivery while they re-plan the quarter.',
+        noticeWhy: 'Sample reason for practitioners: the client has paused new work while they re-plan.',
+      });
+      expect(paused.ok).toBe(true);
+      if (!paused.ok) return;
+      expect(paused.value.noticeIds.length).toBe(1);
+
+      const change = await h.sql<{ decision_record_id: string | null }>('postgres',
+        `select decision_record_id from labs.project_phase_changes where project_id = '${f.projectId}' and change_kind = 'pause'`);
+      expect(change[0]?.decision_record_id).toMatch(/^[0-9a-f-]{36}$/);
+
+      const notice = await h.sql<{ decision_record_id: string | null }>('postgres',
+        `select decision_record_id from labs.engagement_notices where engagement_id = '${f.engagementId}'`);
+      expect(notice[0]?.decision_record_id).toBe(change[0]?.decision_record_id);
+
+      const events = await h.sql<{ decision_record_id: string | null }>('postgres',
+        `select decision_record_id from platform.outbox_events where type = 'labs.project.paused' and aggregate_id = '${f.projectId}'`);
+      expect(events.length).toBe(1);
+      expect(events[0]?.decision_record_id).toBe(change[0]?.decision_record_id);
     }));
 });

@@ -3,7 +3,7 @@
  * (two-person comms_editor + data_owner) and the restatement commands (§3.7, §4.6). Restatements never edit a
  * published row: they insert new rows at `revision_no + 1` with `supersedes_id` (LED-10).
  */
-import { defineCommand, isSystem, ok } from '@pantheons/kernel';
+import { defineCommand, isSystem, ok, toUuid } from '@pantheons/kernel';
 import { LedgerMetricRestated, LedgerQuarterPublished } from '@pantheons/contracts/ledger';
 import { z } from 'zod';
 import { LEDGER_ERRORS } from '../domain/errors';
@@ -115,7 +115,7 @@ export const PublishQuarter = defineCommand({
       if (!updated) return fail(LEDGER_ERRORS.conflict);
       const ev = await ctx.emit(LedgerQuarterPublished, { publication_id: publication.id, quarter: publication.quarter, revision_no: updated.revision_no, published_at: ctx.now }, { aggregateId: publication.id, decisionRecordId: dr.value.decisionRecordId });
       if (!ev.ok) return ev;
-      return ok({ state: 'published' as const, revisionNo: updated.revision_no, decisionRecordId: dr.value.decisionRecordId });
+      return ok({ state: 'published' as const, revisionNo: updated.revision_no, decisionRecordId: toUuid(dr.value.decisionRecordId) });
     });
   },
 });
@@ -207,7 +207,7 @@ export const Restate = defineCommand({
       await updatePublication(w, publication.id, ['published'], { revisionNo: newRevision });
       const ev = await ctx.emit(LedgerMetricRestated, { restatement_id: restatement.id, metric_key: metric.key, quarter: publication.quarter, revision_no: newRevision, cause: restatement.cause }, { aggregateId: restatement.id, decisionRecordId: dr.value.decisionRecordId });
       if (!ev.ok) return ev;
-      return ok({ restatementId: restatement.id, revisionNo: newRevision, decisionRecordId: dr.value.decisionRecordId });
+      return ok({ restatementId: restatement.id, revisionNo: newRevision, decisionRecordId: toUuid(dr.value.decisionRecordId) });
     });
   },
 });

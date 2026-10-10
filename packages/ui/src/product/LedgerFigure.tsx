@@ -178,7 +178,17 @@ export function LedgerFigure({
   if (showsValue && figure.n !== undefined)
     meta.push(msg('component.ledgerFigure.n', { n: formatCount(figure.n, locale) }));
   if (showsValue && figure.ci)
-    meta.push(msg('component.ledgerFigure.ci', { low: figure.ci.low, high: figure.ci.high }));
+    // The level comes from the figure, never from an assumption: a 90% interval captioned "95% CI" would
+    // overstate what the number says. Without a stated level the caption stays "CI low–high".
+    meta.push(
+      figure.ci.confidenceBps === undefined
+        ? msg('component.ledgerFigure.ci', { low: figure.ci.low, high: figure.ci.high })
+        : msg('component.ledgerFigure.ciLevel', {
+            level: String(Math.round(figure.ci.confidenceBps / 100)),
+            low: figure.ci.low,
+            high: figure.ci.high,
+          }),
+    );
 
   // Inline figures sit inside sentences, so they use phrasing content only (span, a).
   const inline = size === 'inline';

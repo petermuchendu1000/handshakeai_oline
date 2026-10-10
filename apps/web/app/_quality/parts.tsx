@@ -103,7 +103,7 @@ export function toLedgerFigure(
       ? { value: { kind: 'coefficient' as const, dec: dec(figure.value) } }
       : {}),
     ...(figure.ciLow !== null && figure.ciHigh !== null && state === 'live'
-      ? { ci: { low: dec(figure.ciLow), high: dec(figure.ciHigh) } }
+      ? { ci: { low: dec(figure.ciLow), high: dec(figure.ciHigh), confidenceBps: figure.confidenceBps } }
       : {}),
     n: figure.nUnits,
     ...(options.minCellN !== undefined && options.minCellN > 0 ? { kThreshold: options.minCellN } : {}),

@@ -46,7 +46,12 @@ export const ledgerFigureSchema = z.object({
       currency: z.string().regex(/^[A-Z]{3}$/).optional(),
     })
     .optional(),
-  ci: z.object({ low: decimalString, high: decimalString }).optional(),
+  /**
+   * `confidenceBps` is the interval's confidence level in basis points (9000 = 90%). Optional, and absent it
+   * is not assumed: a figure that does not say its level is shown as a plain "CI low–high" rather than
+   * captioned 95%, because asserting a level the producer did not state would misdescribe the number.
+   */
+  ci: z.object({ low: decimalString, high: decimalString, confidenceBps: z.number().int().positive().optional() }).optional(),
   n: z.number().int().nonnegative().optional(),
   /** Shown as "fewer than k" when suppressed. */
   kThreshold: z.number().int().positive().optional(),

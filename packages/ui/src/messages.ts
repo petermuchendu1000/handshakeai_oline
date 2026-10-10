@@ -26,6 +26,7 @@ export const defaultMessages = {
    * carries the level, add a second key that interpolates it and use that when it is present.
    */
   'component.ledgerFigure.ci': 'CI {low}–{high}',
+  'component.ledgerFigure.ciLevel': '{level}% CI {low}–{high}',
   'component.ledgerFigure.loading': 'Loading figure',
   'component.ledgerFigure.inspect': 'Inspect',
   'component.gate.prelive': 'Pre-live',

@@ -5,7 +5,7 @@
  * state machine, evaluate the checklist (LED-8) and bind three distinct sign-offs (LED-9) before freezing with the
  * canonical snapshot hashes (LED-4, LED-11).
  */
-import { defineCommand, isSystem, ok, type CommandContext } from '@pantheons/kernel';
+import { defineCommand, isSystem, ok, toUuid, type CommandContext } from '@pantheons/kernel';
 import { LedgerQuarterFrozen } from '@pantheons/contracts/ledger';
 import { z } from 'zod';
 import { canonicalSnapshot, type SnapshotCell } from '../domain/canonical';
@@ -356,12 +356,12 @@ export const FreezeQuarter = defineCommand({
         facts: { quarter: freeze.quarter, snapshot_sha256: snapshot, public_snapshot_sha256: publicSnapshot },
       });
       if (!dr.ok) return dr;
-      const frozen = await markFrozen(w, freeze.id, { snapshot, publicSnapshot, userId: userId(ctx), drId: dr.value.decisionRecordId });
+      const frozen = await markFrozen(w, freeze.id, { snapshot, publicSnapshot, userId: userId(ctx), drId: toUuid(dr.value.decisionRecordId) });
       if (!frozen) return fail(LEDGER_ERRORS.conflict);
       const publication = await insertPublication(w, { freezeId: freeze.id, quarter: freeze.quarter, methodVersionId: method });
       const ev = await ctx.emit(LedgerQuarterFrozen, { quarter_freeze_id: freeze.id, quarter: freeze.quarter, snapshot_sha256: snapshot, public_snapshot_sha256: publicSnapshot, decision_record_id: dr.value.decisionRecordId }, { aggregateId: freeze.id, decisionRecordId: dr.value.decisionRecordId });
       if (!ev.ok) return ev;
-      return ok({ freezeId: freeze.id, snapshotSha256: snapshot, publicSnapshotSha256: publicSnapshot, publicationId: publication.id, decisionRecordId: dr.value.decisionRecordId });
+      return ok({ freezeId: freeze.id, snapshotSha256: snapshot, publicSnapshotSha256: publicSnapshot, publicationId: publication.id, decisionRecordId: toUuid(dr.value.decisionRecordId) });
     });
   },
 });

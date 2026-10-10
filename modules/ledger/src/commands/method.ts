@@ -3,7 +3,7 @@
  * submits a linted body (no hand-typed figures or parameters: `{{figure:…}}`, `{{param:…}}` tokens only); a legal
  * approver publishes it (two-person, DR `LEDGER/method`). The PDF renders through 26's PdfRenderer when present.
  */
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { LedgerMetricDefinitionRevised } from '@pantheons/contracts/ledger';
 import { z } from 'zod';
 import { LEDGER_ERRORS } from '../domain/errors';
@@ -89,7 +89,7 @@ export const PublishMethodVersion = defineCommand({
       }
       const ev = await ctx.emit(LedgerMetricDefinitionRevised, { method_version_id: m.id, change: 'method_published' }, { aggregateId: m.id });
       if (!ev.ok) return ev;
-      return ok({ methodVersionId: m.id, decisionRecordId: dr.value.decisionRecordId, pdfFileId });
+      return ok({ methodVersionId: m.id, decisionRecordId: toUuid(dr.value.decisionRecordId), pdfFileId });
     });
   },
 });

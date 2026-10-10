@@ -220,9 +220,9 @@ export const ApproveDefinitionVersion = defineCommand({
       if (compareQuarters(v.effective_from_quarter, quarterOf(dayOf(ctx.now))) <= 0) {
         const act = await activate(ctx, w, approved, metric);
         if (!act.ok) return act;
-        return ok({ versionId: v.id, status: 'active' as const, decisionRecordId: dr.value.decisionRecordId });
+        return ok({ versionId: v.id, status: 'active' as const, decisionRecordId: toUuid(dr.value.decisionRecordId) });
       }
-      return ok({ versionId: v.id, status: 'approved' as const, decisionRecordId: dr.value.decisionRecordId });
+      return ok({ versionId: v.id, status: 'approved' as const, decisionRecordId: toUuid(dr.value.decisionRecordId) });
     });
   },
 });
@@ -291,7 +291,7 @@ export const PublishMetric = defineCommand({
       if (!updated) return fail(LEDGER_ERRORS.conflict);
       const ev = await emitRevised(ctx, updated, 'published', v.id);
       if (!ev.ok) return ev;
-      return ok({ state: 'published' as const, firstPublishedQuarter: q, decisionRecordId: dr.value.decisionRecordId });
+      return ok({ state: 'published' as const, firstPublishedQuarter: q, decisionRecordId: toUuid(dr.value.decisionRecordId) });
     });
   },
 });
@@ -330,7 +330,7 @@ export const RetireMetric = defineCommand({
       if (!updated) return fail(LEDGER_ERRORS.conflict);
       const ev = await emitRevised(ctx, updated, 'retired');
       if (!ev.ok) return ev;
-      return ok({ state: 'retired' as const, decisionRecordId: dr.value.decisionRecordId });
+      return ok({ state: 'retired' as const, decisionRecordId: toUuid(dr.value.decisionRecordId) });
     });
   },
 });

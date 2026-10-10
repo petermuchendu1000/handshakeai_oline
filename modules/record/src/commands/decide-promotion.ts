@@ -138,7 +138,7 @@ export const DecidePromotion = defineCommand({
         { aggregateId: app.id, subjectPractitionerId: app.practitioner_id, decisionRecordId: dr.value.decisionRecordId },
       );
       if (!emitted.ok) return emitted;
-      return ok({ applicationId: app.id, outcome: input.outcome, decisionRecordId: dr.value.decisionRecordId });
+      return ok({ applicationId: app.id, outcome: input.outcome, decisionRecordId: toUuid(dr.value.decisionRecordId) });
     });
   },
 });
