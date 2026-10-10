@@ -1,6 +1,7 @@
 # ADR-0032: Commitment gates must be visible to the copy guard in app catalogues
 
-- **Status:** Proposed (10 Oct 2026). Needs a decision before the app catalogues grow further.
+- **Status:** Partly implemented (10 Oct 2026). The `<Gate>` refusal and the guard's scope are built;
+  the catalogue shape is still proposed and needs a decision before the app catalogues grow further.
 - **Deciders:** Founder, with Claude
 - **Related:** `competitor_research/Positioning and messaging playbook.md` (C1–C22), `docs/architecture/00_conventions.md` §13 (UI copy lives in catalogues), CLAUDE.md principle 5, `apps/web/content/test/content.test.ts`, ADR-0027
 
@@ -70,6 +71,58 @@ and it starts catching un-gated promises wherever they are written.
 `prelive` values rather than rendering the live branch. Failing closed is the component's
 entire purpose.
 
+### Built on 10 October 2026
+
+1. **`<Gate>` refuses two variants that say the same thing** (`packages/ui/src/product/Gate.tsx`).
+   `gateVariantsIndistinct` compares what each variant *says*: it walks `children`, so
+   `<p>{t('…')}</p>` is compared by its words rather than by element identity, and it folds case
+   and whitespace, so a difference that is not a difference in reading does not buy a pass. A
+   variant whose words cannot be read (a component that renders its own text) yields `''`, which
+   counts as "cannot tell", never as "the same", so a `<LedgerFigure>` in both variants is not
+   refused. On a match the component throws outside a production build and falls to the pre-live
+   branch inside one, marked `data-gate-refused="indistinct-variants"` (AP11: never throw in front
+   of a visitor). The refusal does not consult the claim state — the defect is in the call site, and
+   waiting for `claimed` would surface it only once the promise had already shipped.
+   `packages/ui/test/product.test.tsx` asserts it by name on the four Standing-centre gates (C2
+   notice, C4 reasons, C4 review, C5 paid in full), and `apps/web/content/test/content.test.ts`
+   asserts the catalogue side: that each of those four really does have its own pre-live wording,
+   plus a sweep over every other `…Prelive` / `…Pre` key pair.
+2. **The copy guard now reads the shared component defaults.**
+   `apps/web/content/test/content.test.ts` scans `@pantheons/ui`'s `defaultMessages` alongside the
+   20 app catalogues. It had to be the test rather than `pnpm copy:lint`, because the CLI reads
+   JSON, Markdown and text, and this catalogue is a TypeScript module. Every string there is read
+   as un-gated, which is the rule: a component default cannot express a gate, so a commitment
+   promise does not belong in one. This answers the open question below, and it immediately found
+   the defect that prompted it: `component.ledgerFigure.ci` hard-coded "95% CI" over an interval
+   whose confidence level is `quality.confidence_bps` — a parameter
+   `quality/publish-agreement-method-version.ts` accepts anywhere in (0.5, 1). The figure payload
+   (`ledgerFigureSchema.ci`) carries `{low, high}` and no level, so the key now reads
+   `CI {low}–{high}`: no level is better than a level we cannot know (principle 5, X11). When the
+   payload carries the level, a second key can interpolate it.
+
+### The single-entry shape: recommended, not built
+
+Assessed on 10 October 2026 and left for the founder, because it is a coordinated change across
+surfaces that twelve concurrent agents hold open. The shape itself is sound and cheaper than the
+"Negative" below first suggested:
+
+- An app catalogue entry becomes `{ gate, key, live, prelive }` — the shape
+  `content/schema.ts`'s `GatedSchema` already defines and `collectStrings` already understands,
+  so the guard would read a gate as data. `pnpm copy:lint` already walks nested JSON, so it needs
+  no change either.
+- `t()` does **not** change. Each of the 22 `t()` wrappers gains a sibling accessor,
+  `tGate(key) → { live, prelive }`, and narrows `MessageKey` to the keys whose value is a string.
+  The ~4,650 existing `t(` call sites are untouched; only the 22 `<Gate>` call sites change, to
+  `<Gate commitment="C2" {...tGate('…rights.notice')} />`.
+- With that, a caller supplies one key and cannot pass the same text twice, because it passes
+  neither. The equality refusal above stays as the backstop for `live`/`prelive` passed directly.
+
+What makes it a coordinated change rather than a small one: 22 wrapper files spread across every
+route group, gated pairs in at least 7 catalogues, and inconsistent naming beside a pre-live key
+(`…Live`/`…Prelive`, `…gate`/`…gatePre`, `…body`/`…prelive`), which the move would have to
+normalise. It is a single mechanical pass that wants an empty tree, not a change to make while
+the tree is busy.
+
 ## Consequences
 
 **Positive**
@@ -100,6 +153,7 @@ entire purpose.
 
 ## Open question for the founder
 
-Guard coverage currently stops at `apps/web/messages/en`. Shared component defaults in
+~~Guard coverage currently stops at `apps/web/messages/en`. Shared component defaults in
 `packages/ui/src/messages.ts` are not scanned at all, and at least one hand-typed figure
-was found there. Extending the guard's scope is a small change and is recommended.
+was found there. Extending the guard's scope is a small change and is recommended.~~
+**Done on 10 Oct 2026** (see "Built" above). What remains open is only the catalogue shape.
