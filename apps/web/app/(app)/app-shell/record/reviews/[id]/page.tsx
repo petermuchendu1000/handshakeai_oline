@@ -5,6 +5,7 @@ import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { AppSurfaceShell } from '@/shells/surface-shells';
 import { Issues, MetaList, Unavailable, bandLabel } from '../../../../../_quality/parts';
+import { challengeTone } from '../../../../../_quality/tones';
 import { t } from '../../../../../_quality/messages';
 
 /**
@@ -124,7 +125,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               </Button>
             ) : (
               <>
-                <StatusChip tone="review">{review.challenge.ref}</StatusChip>
+                <code className="pa-mono">{review.challenge.ref}</code>
+                <StatusChip tone={challengeTone(review.challenge.status)}>{review.challenge.status.replace(/_/g, ' ')}</StatusChip>
                 <Link href={challengeHref} arrow>
                   {t('E-27.challenge.open')}
                 </Link>

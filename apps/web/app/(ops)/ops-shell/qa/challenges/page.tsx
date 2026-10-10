@@ -7,6 +7,7 @@ import { runQuery } from '@/server/composition';
 import { getServerEnv } from '@/server/env';
 import { OpsSurfaceShell } from '@/shells/surface-shells';
 import { CountTile, MetaList, Unavailable, one, type Search } from '../../../../_quality/parts';
+import { challengeTone, slaTone } from '../../../../_quality/tones';
 import { t } from '../../../../_quality/messages';
 
 /**
@@ -102,9 +103,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
                         <code className="pa-mono">{r.fieldId.slice(0, 8)}</code>
                       </Td>
                       <Td>
-                        <StatusChip tone={r.slaStatus === 'breached' ? 'restricted' : r.slaStatus === 'at_risk' ? 'notice' : 'review'}>
-                          {r.status.replace(/_/g, ' ')}
-                        </StatusChip>
+                        <StatusChip tone={challengeTone(r.status)}>{r.status.replace(/_/g, ' ')}</StatusChip>
+                        {r.slaStatus === null || r.slaStatus === 'on_track' ? null : (
+                          <StatusChip tone={slaTone(r.slaStatus)}>{r.slaStatus.replace(/_/g, ' ')}</StatusChip>
+                        )}
                       </Td>
                       <Td>{r.dueAt === null ? '—' : <time dateTime={r.dueAt}>{when(r.dueAt)}</time>}</Td>
                       <Td>{r.secondRefereeLabel ?? '—'}</Td>

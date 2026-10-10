@@ -20,7 +20,6 @@ import {
   Link,
   StatusChip,
   formatDate,
-  type StatusTone,
 } from '@pantheons/ui';
 import { t, tDynamic } from './messages';
 import './quality.css';
@@ -59,42 +58,6 @@ export function Unavailable({
       {...(reference ? { reference } : {})}
     />
   );
-}
-
-const TONES: Record<string, StatusTone> = {
-  active: 'standing',
-  qualified: 'standing',
-  decided: 'standing',
-  released: 'standing',
-  met: 'standing',
-  accepted: 'standing',
-  meets: 'standing',
-  exceeds: 'standing',
-  approaching: 'notice',
-  below: 'restricted',
-  below_threshold: 'notice',
-  calibrated: 'standing',
-  submitted: 'review',
-  assigned: 'review',
-  in_progress: 'review',
-  in_review: 'review',
-  draft: 'review',
-  preliminary: 'review',
-  open: 'notice',
-  at_risk: 'notice',
-  disputed: 'notice',
-  not_met: 'restricted',
-  breached: 'restricted',
-  voided: 'restricted',
-  withdrawn: 'restricted',
-  expired: 'restricted',
-  retired: 'review',
-};
-
-/** A status chip whose text comes from the catalogue when a key exists, and never relies on colour alone. */
-export function Status({ value, labelKey }: { value: string; labelKey?: string }) {
-  const text = labelKey !== undefined ? tDynamic(labelKey, 'component.qualityFigure.preliminary') : value;
-  return <StatusChip tone={TONES[value] ?? 'review'}>{labelKey !== undefined ? text : value.replace(/_/g, ' ')}</StatusChip>;
 }
 
 /** Band label from the catalogue (E-26 keys are the canonical wording for the four bands). */

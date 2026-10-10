@@ -7,6 +7,7 @@ import { runQuery } from '@/server/composition';
 import { getServerEnv } from '@/server/env';
 import { OpsSurfaceShell } from '@/shells/surface-shells';
 import { Unavailable, one, type Search } from '../../../../_quality/parts';
+import { qualificationTone } from '../../../../_quality/tones';
 import { t } from '../../../../_quality/messages';
 
 /**
@@ -73,7 +74,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
                         <code className="pa-mono">{r.fieldId.slice(0, 8)}</code>
                       </Td>
                       <Td>
-                        <StatusChip tone={r.status === 'active' || r.status === 'qualified' ? 'standing' : 'review'}>
+                        <StatusChip tone={qualificationTone(r.status)}>
                           {r.status.replace(/_/g, ' ')}
                         </StatusChip>
                       </Td>

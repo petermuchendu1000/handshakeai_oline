@@ -49,7 +49,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <PageHeader title={title} lede={t('L-12.header.lede')} />
 
       {tables.hidden ? (
-        <Banner tone="notice" live="polite">
+        <Banner tone="review" live="polite">
           {t('L-12.hidden', { min: tables.minPanel })}
         </Banner>
       ) : null}

@@ -6,6 +6,7 @@ import { runQuery } from '@/server/composition';
 import { LabSurfaceShell } from '@/shells/surface-shells';
 import { BatchStatus, Checksum, Unavailable, formatBytes, securityTierLabel } from '../../../../../../_delivery/parts';
 import { t } from '../../../../../../_delivery/messages';
+import { criterionTone } from '../../../../../../_quality/tones';
 
 /**
  * L-16 Datasheet, `/projects/:id/deliveries/:batchId` (21 §5.2 `delivery.GetBatch` + `delivery.GetDatasheet`).
@@ -69,7 +70,7 @@ export default async function Page({ params }: { params: Promise<{ id: string; b
         </Banner>
       ) : null}
       {batch.filesDeletedAt === null ? null : (
-        <Banner tone="notice" live="polite">
+        <Banner tone="review" live="polite">
           {t('L-15.contentDeleted', { on: when(batch.filesDeletedAt) })}
         </Banner>
       )}
@@ -139,7 +140,7 @@ export default async function Page({ params }: { params: Promise<{ id: string; b
                       </Td>
                       <Td>{c.measuredInt ?? '—'}</Td>
                       <Td>
-                        <StatusChip tone={c.met ? 'standing' : 'restricted'}>
+                        <StatusChip tone={criterionTone(c.met ? 'met' : 'not_met')}>
                           {c.met ? t('L-16.criteria.met') : t('L-16.criteria.notMet')}
                         </StatusChip>
                       </Td>

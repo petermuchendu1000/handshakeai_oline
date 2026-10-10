@@ -5,6 +5,7 @@ import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { AppSurfaceShell } from '@/shells/surface-shells';
 import { MetaList, Unavailable } from '../../../../../../_quality/parts';
+import { challengePointTone, challengeTone } from '../../../../../../_quality/tones';
 import { t } from '../../../../../../_quality/messages';
 
 /**
@@ -113,7 +114,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
         <Card title={t('E-28.header.title')} headingLevel={2}>
           <p>
-            <StatusChip tone={challenge.status === 'decided' ? 'standing' : 'review'}>{t(statusKey)}</StatusChip>
+            <StatusChip tone={challengeTone(challenge.status)}>{t(statusKey)}</StatusChip>
           </p>
           <MetaList
             label={t('E-28.header.title')}
@@ -150,7 +151,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                     {p.outcome === null ? (
                       t('E-28.point.pending')
                     ) : (
-                      <StatusChip tone={p.outcome === 'upheld' ? 'review' : 'standing'}>{t(POINT_OUTCOME[p.outcome])}</StatusChip>
+                      <StatusChip tone={challengePointTone(p.outcome)}>{t(POINT_OUTCOME[p.outcome])}</StatusChip>
                     )}
                   </p>
                   {p.outcomeReasoning === null ? null : <p>{p.outcomeReasoning}</p>}

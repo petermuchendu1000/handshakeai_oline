@@ -5,6 +5,7 @@ import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { AppSurfaceShell } from '@/shells/surface-shells';
 import { Unavailable, bandLabel } from '../../../../_quality/parts';
+import { challengeTone } from '../../../../_quality/tones';
 import { t } from '../../../../_quality/messages';
 
 /**
@@ -144,7 +145,7 @@ export default async function Page() {
                         {r.challengeStatus === null ? (
                           <Link href={`/record/reviews/${r.reviewId}/challenge`}>{t('E-26.reviews.challenge')}</Link>
                         ) : (
-                          <StatusChip tone="review">
+                          <StatusChip tone={challengeTone(r.challengeStatus)}>
                             {t(
                               r.challengeStatus === 'decided'
                                 ? 'E-28.status.decided'

@@ -7,6 +7,7 @@ import { runQuery } from '@/server/composition';
 import { getServerEnv } from '@/server/env';
 import { OpsSurfaceShell } from '@/shells/surface-shells';
 import { Unavailable, one, type Search } from '../../../../_quality/parts';
+import { goldTone } from '../../../../_quality/tones';
 import { t } from '../../../../_quality/messages';
 
 /**
@@ -79,7 +80,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
                       </Td>
                       <Td>{s.purpose.replace(/_/g, ' ')}</Td>
                       <Td>
-                        <StatusChip tone={s.status === 'active' ? 'standing' : 'review'}>{s.status.replace(/_/g, ' ')}</StatusChip>
+                        <StatusChip tone={goldTone(s.status)}>{s.status.replace(/_/g, ' ')}</StatusChip>
                       </Td>
                       <Td>
                         <ul className="pa-q-list">
@@ -124,7 +125,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
                           <code className="pa-mono">{item.itemId.slice(0, 8)}</code>
                         </Td>
                         <Td>
-                          <StatusChip tone={item.status === 'active' ? 'standing' : item.status === 'disputed' ? 'notice' : 'review'}>
+                          <StatusChip tone={goldTone(item.status)}>
                             {t(ITEM_LABEL[item.status] ?? 'A-13.item.active')}
                           </StatusChip>
                         </Td>

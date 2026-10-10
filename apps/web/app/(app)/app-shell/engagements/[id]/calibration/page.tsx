@@ -5,6 +5,7 @@ import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { AppSurfaceShell } from '@/shells/surface-shells';
 import { MetaList, Unavailable, one, type Search } from '../../../../../_quality/parts';
+import { calibrationOutcomeTone } from '../../../../../_quality/tones';
 import { t } from '../../../../../_quality/messages';
 
 /**
@@ -85,7 +86,7 @@ export default async function Page({
                         {r.outcome === null ? (
                           r.status.replace(/_/g, ' ')
                         ) : (
-                          <StatusChip tone={r.outcome === 'calibrated' ? 'standing' : 'notice'}>
+                          <StatusChip tone={calibrationOutcomeTone(r.outcome)}>
                             {r.outcome === 'calibrated' ? t('E-22.outcome.calibrated') : t('E-22.outcome.below_threshold')}
                           </StatusChip>
                         )}

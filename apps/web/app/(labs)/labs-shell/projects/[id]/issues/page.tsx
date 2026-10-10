@@ -5,6 +5,7 @@ import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { LabSurfaceShell } from '@/shells/surface-shells';
 import { MetaList, Unavailable, one, type Search } from '../../../../../_quality/parts';
+import { labIssueTone } from '../../../../../_quality/tones';
 import { t, tDynamic } from '../../../../../_quality/messages';
 
 /**
@@ -23,12 +24,6 @@ const OWNER_LABEL = {
   standards_author: 'L-14.owner.standards_author',
 } as const;
 
-const STATUS_TONE: Record<string, 'standing' | 'notice' | 'review'> = {
-  open: 'notice',
-  awaiting_lab: 'notice',
-  in_progress: 'review',
-  resolved: 'standing',
-};
 
 export default async function Page({
   params,
@@ -94,7 +89,7 @@ export default async function Page({
                       <Td>{row.category.replace(/_/g, ' ')}</Td>
                       <Td>{t(OWNER_LABEL[row.ownerRole])}</Td>
                       <Td>
-                        <StatusChip tone={STATUS_TONE[row.status] ?? 'review'}>
+                        <StatusChip tone={labIssueTone(row.status)}>
                           {tDynamic(`L-14.status.${row.status}`, 'L-14.status.open')}
                         </StatusChip>
                       </Td>

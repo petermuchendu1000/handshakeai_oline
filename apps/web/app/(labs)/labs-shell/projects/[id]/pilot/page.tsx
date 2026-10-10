@@ -5,6 +5,7 @@ import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { LabSurfaceShell } from '@/shells/surface-shells';
 import { Figure, MetaList, Unavailable, one, type Search } from '../../../../../_quality/parts';
+import { criterionTone, pilotDecisionTone } from '../../../../../_quality/tones';
 import { t } from '../../../../../_quality/messages';
 
 /**
@@ -89,7 +90,7 @@ export default async function Page({
                     [
                       t('L-10.decision.label'),
                       round.decision === null ? '' : (
-                        <StatusChip tone={round.decision === 'go' ? 'standing' : round.decision === 'stop' ? 'restricted' : 'notice'} key="d">
+                        <StatusChip tone={pilotDecisionTone(round.decision)} key="d">
                           {t(DECISION_LABEL[round.decision])}
                         </StatusChip>
                       ),
@@ -146,7 +147,7 @@ export default async function Page({
                                   } · ${t('L-11.figure.n', { n: c.observed.n })}`}
                             </Td>
                             <Td>
-                              <StatusChip tone={c.status === 'met' ? 'standing' : c.status === 'not_met' ? 'restricted' : 'review'}>
+                              <StatusChip tone={criterionTone(c.status)}>
                                 {t(CRITERION_LABEL[c.status])}
                               </StatusChip>
                             </Td>

@@ -5,6 +5,7 @@ import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { AppSurfaceShell } from '@/shells/surface-shells';
 import { Unavailable } from '../../../_quality/parts';
+import { challengeTone } from '../../../_quality/tones';
 import { t } from '../../../_quality/messages';
 
 /**
@@ -108,7 +109,8 @@ export default async function Page() {
               {queue.challengeAssignments.map((c) => (
                 <li key={c.challengeId}>
                   <p>
-                    <StatusChip tone="review">{c.ref}</StatusChip> {c.status.replace(/_/g, ' ')}
+                    <code className="pa-mono">{c.ref}</code>{' '}
+                    <StatusChip tone={challengeTone(c.status)}>{c.status.replace(/_/g, ' ')}</StatusChip>
                   </p>
                   {c.dueAt === null ? null : (
                     <p className="pa-q-meta">{t('E-45.challenges.due', { at: when(c.dueAt) })}</p>

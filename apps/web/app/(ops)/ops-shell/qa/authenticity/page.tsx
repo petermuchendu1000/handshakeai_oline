@@ -7,6 +7,7 @@ import { runQuery } from '@/server/composition';
 import { getServerEnv } from '@/server/env';
 import { OpsSurfaceShell } from '@/shells/surface-shells';
 import { MetaList, Unavailable, one, type Search } from '../../../../_quality/parts';
+import { signalClassTone } from '../../../../_quality/tones';
 import { t } from '../../../../_quality/messages';
 
 /**
@@ -90,7 +91,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
                       </Td>
                       <Td>{s.signalType.replace(/_/g, ' ')}</Td>
                       <Td>
-                        <StatusChip tone={s.signalClass === 'detector' ? 'notice' : 'review'}>
+                        <StatusChip tone={signalClassTone(s.signalClass)}>
                           {t(CLASS_LABEL[s.signalClass] ?? 'A-15.signal.class.process')}
                         </StatusChip>
                       </Td>
