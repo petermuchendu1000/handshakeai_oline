@@ -6,7 +6,7 @@
  * through `standing.RecordDecision` and a **client-visible** audit row for every tenant in scope, which is
  * what the lab reads in L-19 (`35` R-003, I-10-15 `iam.grant_mirrors_to_client_audit`).
  */
-import { defineCommand, fail, formatTypedId, isSystem, ok, type CommandContext, type DbTransaction } from '@pantheons/kernel';
+import { defineCommand, fail, formatTypedId, isSystem, ok, toUuid, type CommandContext, type DbTransaction } from '@pantheons/kernel';
 import { IamAccessRequestSubmitted, IamAccessReviewOpened, IamBreakGlassInvoked, IamStaffAccessGranted, IamStaffAccessRevoked } from '@pantheons/contracts/iam';
 import { z } from 'zod';
 import { IAM_ERRORS } from '../domain/errors';
@@ -333,6 +333,11 @@ export const GrantStaffAccess = defineCommand({
       facts: { role_code: role.code, client_scope: candidate.clientScope, days: candidate.days, request_id: input.requestId },
     });
     if (!dr.ok) return dr;
+    // `ctx.recordDecision` answers the **typed** id `dcr_…` (00 §9.1), and every sink below takes a uuid:
+    // `access_grants.decision_record_id`, `platform.start_clock`'s `::uuid` cast and this command's own
+    // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function — two forms
+    // of one id inside a single function is how a missed conversion survives a reading.
+    const decisionRecordId = toUuid(decisionRecordId);
 
     return ctx.asWriter('iam', async (w) => {
       const grantId = await insertAccessGrant(w, {
@@ -351,7 +356,7 @@ export const GrantStaffAccess = defineCommand({
         supersedesGrantId: null,
         grantedByStaffMemberId: approver.staffMemberId,
         secondApproverStaffMemberId: null,
-        decisionRecordId: dr.value.decisionRecordId,
+        decisionRecordId: decisionRecordId,
         recordedBy: ctx.actor.userId as string,
       });
       if (!(await markRequestApproved(w, input.requestId, grantId, approver.staffMemberId, null))) return fail(IAM_ERRORS.invalidState);
@@ -385,7 +390,7 @@ export const GrantStaffAccess = defineCommand({
         { aggregateId: grantId },
       );
       if (!emitted.ok) return emitted;
-      return ok({ requestId: input.requestId, stage: 'granted' as const, grantId, decisionRecordId: dr.value.decisionRecordId });
+      return ok({ requestId: input.requestId, stage: 'granted' as const, grantId, decisionRecordId: decisionRecordId });
     });
   },
 });
@@ -435,6 +440,11 @@ export const ApproveStaffAccessSecond = defineCommand({
       facts: { role_code: role.code, client_scope: request.clientScope, days: request.requestedDays, request_id: input.requestId },
     });
     if (!dr.ok) return dr;
+    // `ctx.recordDecision` answers the **typed** id `dcr_…` (00 §9.1), and every sink below takes a uuid:
+    // `access_grants.decision_record_id`, `platform.start_clock`'s `::uuid` cast and this command's own
+    // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function — two forms
+    // of one id inside a single function is how a missed conversion survives a reading.
+    const decisionRecordId = toUuid(decisionRecordId);
 
     return ctx.asWriter('iam', async (w) => {
       const grantId = await insertAccessGrant(w, {
@@ -453,7 +463,7 @@ export const ApproveStaffAccessSecond = defineCommand({
         supersedesGrantId: null,
         grantedByStaffMemberId: first.staffMemberId,
         secondApproverStaffMemberId: second.staffMemberId,
-        decisionRecordId: dr.value.decisionRecordId,
+        decisionRecordId: decisionRecordId,
         recordedBy: ctx.actor.userId as string,
       });
       if (!(await markRequestApproved(w, input.requestId, grantId, first.staffMemberId, second.staffMemberId))) return fail(IAM_ERRORS.invalidState);
@@ -480,7 +490,7 @@ export const ApproveStaffAccessSecond = defineCommand({
         { aggregateId: grantId },
       );
       if (!emitted.ok) return emitted;
-      return ok({ requestId: input.requestId, grantId, decisionRecordId: dr.value.decisionRecordId });
+      return ok({ requestId: input.requestId, grantId, decisionRecordId: decisionRecordId });
     });
   },
 });
@@ -519,6 +529,11 @@ export const RevokeStaffAccess = defineCommand({
       facts: { role_code: grant.roleCode, kind: input.kind },
     });
     if (!dr.ok) return dr;
+    // `ctx.recordDecision` answers the **typed** id `dcr_…` (00 §9.1), and every sink below takes a uuid:
+    // `access_grants.decision_record_id`, `platform.start_clock`'s `::uuid` cast and this command's own
+    // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function — two forms
+    // of one id inside a single function is how a missed conversion survives a reading.
+    const decisionRecordId = toUuid(decisionRecordId);
 
     return ctx.asWriter('iam', async (w) => {
       if (!(await insertGrantRevocation(w, {
@@ -526,7 +541,7 @@ export const RevokeStaffAccess = defineCommand({
         kind: input.kind,
         reasonCode: input.reasonCode,
         revokedByStaffMemberId: actingStaff?.staffMemberId ?? null,
-        decisionRecordId: dr.value.decisionRecordId,
+        decisionRecordId: decisionRecordId,
         recordedBy: ctx.actor.userId,
       }))) {
         return fail(IAM_ERRORS.notActive);
@@ -547,7 +562,7 @@ export const RevokeStaffAccess = defineCommand({
         { aggregateId: input.grantId },
       );
       if (!emitted.ok) return emitted;
-      return ok({ grantId: input.grantId, decisionRecordId: dr.value.decisionRecordId, sessionsRevoked: sessions.length });
+      return ok({ grantId: input.grantId, decisionRecordId: decisionRecordId, sessionsRevoked: sessions.length });
     });
   },
 });
@@ -596,6 +611,11 @@ export const InvokeBreakGlass = defineCommand({
       facts: { role_code: role.code, incident_ref: input.incidentRef, hours: input.hours },
     });
     if (!dr.ok) return dr;
+    // `ctx.recordDecision` answers the **typed** id `dcr_…` (00 §9.1), and every sink below takes a uuid:
+    // `access_grants.decision_record_id`, `platform.start_clock`'s `::uuid` cast and this command's own
+    // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function — two forms
+    // of one id inside a single function is how a missed conversion survives a reading.
+    const decisionRecordId = toUuid(decisionRecordId);
 
     return ctx.asWriter('iam', async (w) => {
       const grantId = await insertAccessGrant(w, {
@@ -615,7 +635,7 @@ export const InvokeBreakGlass = defineCommand({
         // Break-glass has no granter: the person takes the access and answers for it afterwards.
         grantedByStaffMemberId: null,
         secondApproverStaffMemberId: null,
-        decisionRecordId: dr.value.decisionRecordId,
+        decisionRecordId: decisionRecordId,
         recordedBy: ctx.actor.userId as string,
       });
       // The 24-hour post-hoc review clock starts now, not when someone remembers (10 §4.5 item 4, R-136).
@@ -624,7 +644,7 @@ export const InvokeBreakGlass = defineCommand({
         targetHours: Number(reviewHours.value.value),
         parameterVersionRef: `iam.break_glass_review_hours@${reviewHours.value.versionNo}`,
         labOrgId: input.labOrgIds[0] ?? null,
-        decisionRecordId: dr.value.decisionRecordId,
+        decisionRecordId: decisionRecordId,
         actor: ctx.actor,
       });
       await auditPerTenant(w, ctx, {
@@ -646,7 +666,7 @@ export const InvokeBreakGlass = defineCommand({
         { aggregateId: grantId },
       );
       if (!emitted.ok) return emitted;
-      return ok({ grantId, decisionRecordId: dr.value.decisionRecordId, expiresInHours: input.hours, reviewClockId: clockId });
+      return ok({ grantId, decisionRecordId: decisionRecordId, expiresInHours: input.hours, reviewClockId: clockId });
     });
   },
 });
@@ -675,6 +695,11 @@ export const OffboardStaffMember = defineCommand({
       facts: { grants: grantIds.length },
     });
     if (!dr.ok) return dr;
+    // `ctx.recordDecision` answers the **typed** id `dcr_…` (00 §9.1), and every sink below takes a uuid:
+    // `access_grants.decision_record_id`, `platform.start_clock`'s `::uuid` cast and this command's own
+    // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function — two forms
+    // of one id inside a single function is how a missed conversion survives a reading.
+    const decisionRecordId = toUuid(decisionRecordId);
 
     const actingStaff = ctx.actor.userId === null ? null : await findStaffMemberByUser(ctx.tx, ctx.actor.userId);
     return ctx.asWriter('iam', async (w) => {
@@ -688,7 +713,7 @@ export const OffboardStaffMember = defineCommand({
             kind: 'offboarding',
             reasonCode: input.reasonCode,
             revokedByStaffMemberId: actingStaff?.staffMemberId ?? null,
-            decisionRecordId: dr.value.decisionRecordId,
+            decisionRecordId: decisionRecordId,
             recordedBy: ctx.actor.userId,
           })
         ) {
@@ -791,6 +816,11 @@ export const ConfirmAccessReviewItem = defineCommand({
       facts: { period_label: item.periodLabel, days },
     });
     if (!dr.ok) return dr;
+    // `ctx.recordDecision` answers the **typed** id `dcr_…` (00 §9.1), and every sink below takes a uuid:
+    // `access_grants.decision_record_id`, `platform.start_clock`'s `::uuid` cast and this command's own
+    // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function — two forms
+    // of one id inside a single function is how a missed conversion survives a reading.
+    const decisionRecordId = toUuid(decisionRecordId);
 
     return ctx.asWriter('iam', async (w) => {
       const replacementGrantId = await insertAccessGrant(w, {
@@ -809,7 +839,7 @@ export const ConfirmAccessReviewItem = defineCommand({
         supersedesGrantId: item.accessGrantId,
         grantedByStaffMemberId: reviewer.staffMemberId,
         secondApproverStaffMemberId: null,
-        decisionRecordId: dr.value.decisionRecordId,
+        decisionRecordId: decisionRecordId,
         recordedBy: ctx.actor.userId as string,
       });
       if (!(await decideReviewItem(w, input.itemId, 'confirmed', replacementGrantId, input.note))) return fail(IAM_ERRORS.invalidState);
@@ -837,7 +867,7 @@ export const ConfirmAccessReviewItem = defineCommand({
       );
       if (!emitted.ok) return emitted;
       await closeCompletedReviews(w);
-      return ok({ itemId: input.itemId, replacementGrantId, decisionRecordId: dr.value.decisionRecordId });
+      return ok({ itemId: input.itemId, replacementGrantId, decisionRecordId: decisionRecordId });
     });
   },
 });
@@ -870,6 +900,11 @@ export const RevokeAccessReviewItem = defineCommand({
       facts: { period_label: item.periodLabel },
     });
     if (!dr.ok) return dr;
+    // `ctx.recordDecision` answers the **typed** id `dcr_…` (00 §9.1), and every sink below takes a uuid:
+    // `access_grants.decision_record_id`, `platform.start_clock`'s `::uuid` cast and this command's own
+    // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function — two forms
+    // of one id inside a single function is how a missed conversion survives a reading.
+    const decisionRecordId = toUuid(decisionRecordId);
 
     return ctx.asWriter('iam', async (w) => {
       await insertGrantRevocation(w, {
@@ -877,7 +912,7 @@ export const RevokeAccessReviewItem = defineCommand({
         kind: 'review_not_confirmed',
         reasonCode: input.reasonCode,
         revokedByStaffMemberId: reviewer.staffMemberId,
-        decisionRecordId: dr.value.decisionRecordId,
+        decisionRecordId: decisionRecordId,
         recordedBy: ctx.actor.userId,
       });
       if (!(await decideReviewItem(w, input.itemId, 'revoked', null, input.note))) return fail(IAM_ERRORS.invalidState);
@@ -897,7 +932,7 @@ export const RevokeAccessReviewItem = defineCommand({
       const remaining = await listActiveGrantIds(w, grant.staffMemberId);
       if (remaining.length === 0) await revokeSessionsOnHost(w, grantee.userId, 'ops', 'grant_revoked');
       await closeCompletedReviews(w);
-      return ok({ itemId: input.itemId, grantId: item.accessGrantId, decisionRecordId: dr.value.decisionRecordId });
+      return ok({ itemId: input.itemId, grantId: item.accessGrantId, decisionRecordId: decisionRecordId });
     });
   },
 });
@@ -929,6 +964,11 @@ export const LapseUnconfirmedReviewItems = defineCommand({
       facts: { items: items.length },
     });
     if (!dr.ok) return dr;
+    // `ctx.recordDecision` answers the **typed** id `dcr_…` (00 §9.1), and every sink below takes a uuid:
+    // `access_grants.decision_record_id`, `platform.start_clock`'s `::uuid` cast and this command's own
+    // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function — two forms
+    // of one id inside a single function is how a missed conversion survives a reading.
+    const decisionRecordId = toUuid(decisionRecordId);
     return ctx.asWriter('iam', async (w) => {
       let lapsed = 0;
       for (const item of items) {
@@ -938,7 +978,7 @@ export const LapseUnconfirmedReviewItems = defineCommand({
           kind: 'review_not_confirmed',
           reasonCode: 'review_not_confirmed',
           revokedByStaffMemberId: null,
-          decisionRecordId: dr.value.decisionRecordId,
+          decisionRecordId: decisionRecordId,
           recordedBy: null,
         });
         if (await decideReviewItem(w, item.itemId, 'lapsed', null, null)) lapsed += 1;
