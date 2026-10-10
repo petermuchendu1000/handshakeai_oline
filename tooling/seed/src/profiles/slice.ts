@@ -115,7 +115,8 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
           { key: 'referee-b', displayName: 'Referee B', host: 'app' },
           { key: 'vetting-reviewer', displayName: 'Vetting Reviewer', host: 'ops', staffRoles: ['vetting_reviewer'], team: 'vetting' },
           { key: 'supply-ops', displayName: 'Supply Ops', host: 'ops', staffRoles: ['supply_ops', 'delivery_lead', 'qa_lead', 'data_owner'], team: 'delivery' },
-          { key: 'finance-one', displayName: 'Finance Approver One', host: 'ops', staffRoles: ['finance_approver', 'finance_preparer'], team: 'finance' },
+          { key: 'finance-preparer', displayName: 'Finance Preparer', host: 'ops', staffRoles: ['finance_preparer'], team: 'finance' },
+          { key: 'finance-one', displayName: 'Finance Approver One', host: 'ops', staffRoles: ['finance_approver'], team: 'finance' },
           { key: 'finance-two', displayName: 'Finance Approver Two', host: 'ops', staffRoles: ['finance_approver'], team: 'finance' },
           { key: 'content-designer', displayName: 'Content Designer', host: 'ops', staffRoles: ['content_designer', 'legal_approver'], team: 'content' },
           { key: 'trust-lead', displayName: 'Trust and Safety Lead', host: 'ops', staffRoles: ['ts_lead'], team: 'trust_safety' },
@@ -299,7 +300,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         const card = (paySubject: string) => ({ paySubject, payLocationGroup: 'global', rateMinor: '9500', rateUnit: 'hour', currency: 'GBP', estimateMinSeconds: 600, estimateMaxSeconds: 1080, capSeconds: 3600 });
         const drafted = ctx.expect(
           'pay.DraftRateMethodVersion',
-          await rt.command(rt.lookup('pay.DraftRateMethodVersion'), p('finance-one').actor, {
+          await rt.command(rt.lookup('pay.DraftRateMethodVersion'), p('finance-preparer').actor, {
             methodKey: 'sample_method',
             methodName: 'Sample rate method',
             locationPolicy: 'parity',
@@ -309,7 +310,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
           }) as never,
         ) as { rateMethodVersionId: string };
         world.rateMethodVersionId = drafted.rateMethodVersionId;
-        ctx.expect('pay.SubmitRateMethodForApproval', await rt.command(rt.lookup('pay.SubmitRateMethodForApproval'), p('finance-one').actor, { rateMethodVersionId: drafted.rateMethodVersionId }));
+        ctx.expect('pay.SubmitRateMethodForApproval', await rt.command(rt.lookup('pay.SubmitRateMethodForApproval'), p('finance-preparer').actor, { rateMethodVersionId: drafted.rateMethodVersionId }));
         ctx.expect(
           'pay.PublishRateMethodVersion',
           await rt.command(rt.lookup('pay.PublishRateMethodVersion'), p('finance-one').actor, {
@@ -882,7 +883,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         let run: { payRunId: string; inputsSha256?: string };
         if (closed) {
           world.cycleId = closed.id;
-          run = ctx.expect('pay.PreparePayRun', await rt.command(rt.lookup('pay.PreparePayRun'), p('finance-one').actor, { cycleId: closed.id }) as never) as typeof run;
+          run = ctx.expect('pay.PreparePayRun', await rt.command(rt.lookup('pay.PreparePayRun'), p('finance-preparer').actor, { cycleId: closed.id }) as never) as typeof run;
         } else {
           // `pay.CloseCycle` compares `cutoff_at` with the DATABASE `now()`, not with `ctx.now`, so a seeded world
           // cannot close its cycle without waiting in real time. [reported as a defect] The two-person control,
@@ -890,7 +891,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
           ctx.note('pay.CloseCycle could not close the open cycle (it reads the database clock); falling back to pay.CreateAdHocPayRun');
           run = ctx.expect(
             'pay.CreateAdHocPayRun',
-            await rt.command(rt.lookup('pay.CreateAdHocPayRun'), p('finance-one').actor, { purpose: 'late_remediation', practitionerIds: [p('applicant').practitionerId as string] }) as never,
+            await rt.command(rt.lookup('pay.CreateAdHocPayRun'), p('finance-preparer').actor, { purpose: 'late_remediation', practitionerIds: [p('applicant').practitionerId as string] }) as never,
           ) as typeof run;
         }
         world.payRunId = run.payRunId;
@@ -898,17 +899,16 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         const sha = run.inputsSha256 ?? inputs[0]?.inputs_sha256;
         if (!sha) throw new StepFailure('pay.PreparePayRun produced no inputs_sha256 to approve against');
 
-        const single = await rt.command(rt.lookup('pay.MarkPayRunReady'), p('finance-one').actor, { payRunId: run.payRunId });
-        ctx.note(`MarkPayRunReady before two approvals → ${single.ok ? 'ACCEPTED (pay.c5 two-person control missing)' : single.error.code}`);
+        // 17 §4.4: the preparer marks the run ready, and `ready_by` may not then approve it, so the two
+        // approvals come from two further finance approvers.
+        ctx.expect('pay.MarkPayRunReady(preparer)', await rt.command(rt.lookup('pay.MarkPayRunReady'), p('finance-preparer').actor, { payRunId: run.payRunId }));
 
         ctx.expect('pay.ApprovePayRun(finance-one)', await rt.command(rt.lookup('pay.ApprovePayRun'), p('finance-one').actor, { payRunId: run.payRunId, inputsSha256: sha, reasoning: 'Sample first approval.', idempotencyKey: `seed-approve-1-${run.payRunId}` }));
         const sameAgain = await rt.command(rt.lookup('pay.ApprovePayRun'), p('finance-one').actor, { payRunId: run.payRunId, inputsSha256: sha, reasoning: 'Sample duplicate approval.', idempotencyKey: `seed-approve-1b-${run.payRunId}` });
         ctx.note(`second approval by the SAME approver → ${sameAgain.ok ? 'ACCEPTED (two-person rule not enforced)' : sameAgain.error.code}`);
         ctx.expect('pay.ApprovePayRun(finance-two)', await rt.command(rt.lookup('pay.ApprovePayRun'), p('finance-two').actor, { payRunId: run.payRunId, inputsSha256: sha, reasoning: 'Sample second approval.', idempotencyKey: `seed-approve-2-${run.payRunId}` }));
         await relay(ctx, true);
-        ctx.soft('pay.MarkPayRunReady', await rt.command(rt.lookup('pay.MarkPayRunReady'), p('finance-one').actor, { payRunId: run.payRunId }));
-        await relay(ctx, true);
-        ctx.soft('pay.SendPayRun', await rt.command(rt.lookup('pay.SendPayRun'), p('finance-one').actor, { payRunId: run.payRunId }));
+        ctx.soft('pay.SendPayRun', await rt.command(rt.lookup('pay.SendPayRun'), p('finance-preparer').actor, { payRunId: run.payRunId }));
         await relay(ctx, true);
         const statements = await rt.sql<{ id: string; status: string }>(`select id, status from pay.statements where pay_run_id = $1`, [run.payRunId]);
         ctx.note(`statements: ${statements.map((s) => `${s.id.slice(0, 8)}:${s.status}`).join(', ') || 'none'}`);
