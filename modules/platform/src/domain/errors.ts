@@ -2,15 +2,15 @@
  * Module 26's error catalogue (26 §5.1 "Errors", prefixed `PLATFORM.`), and the translation of the database
  * guards' exceptions into Results. Pure: no I/O.
  */
-import type { ErrorCategory } from '@pantheons/kernel';
+import type { ErrorCategory, ErrorCode } from '@pantheons/kernel';
 
 export interface PlatformError {
-  readonly code: string;
+  readonly code: ErrorCode;
   readonly category: ErrorCategory;
 }
 
 function e(code: string, category: ErrorCategory): PlatformError {
-  return { code: `PLATFORM.${code}`, category };
+  return { code: `PLATFORM.${code}` as ErrorCode, category };
 }
 
 export const PLATFORM_ERRORS = {
@@ -69,10 +69,10 @@ const BY_CODE = new Map(Object.values(PLATFORM_ERRORS).map((x) => [x.code, x]));
  * The kernel functions raise `PLATFORM.<CODE>: <detail>` (00 §11). Turns such a message back into the catalogue
  * entry so a refused kernel write is an expected outcome rather than a thrown bug.
  */
-export function platformErrorFromDatabase(message: string): { code: string; category: ErrorCategory; detail?: string } | null {
+export function platformErrorFromDatabase(message: string): { code: ErrorCode; category: ErrorCategory; detail?: string } | null {
   const match = /^(PLATFORM\.[A-Z0-9_]+)(?::\s*(.*))?$/s.exec(message.split('\n')[0] ?? '');
   if (!match) return null;
-  const code = match[1] as string;
+  const code = match[1] as ErrorCode;
   const known = BY_CODE.get(code);
   const detail = match[2];
   return { code, category: known?.category ?? 'precondition', ...(detail ? { detail } : {}) };

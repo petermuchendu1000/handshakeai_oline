@@ -30,7 +30,7 @@ export const WithdrawEngagementNotice = defineCommand({
     return ctx.asWriter('labs', async (w) => {
       let decisionRecordId: string | null = null;
       if (n.decisionRecordId !== null) {
-        const dr = await ctx.recordDecision({ action: 'ENG-TERMS/withdraw_notice', reasonCode: 'withdraw_notice', reasoning: input.reasoning as string, subject: { type: 'engagement_notice', id: n.id }, labOrgId: n.labOrgId, reversesDrId: n.decisionRecordId, commitments: ['C2'] });
+        const dr = await ctx.recordDecision({ action: 'ENG-TERMS/withdraw_notice', reasonCode: 'ENG-TERMS/withdraw_notice', reasoning: input.reasoning as string, subject: { type: 'engagement_notice', id: n.id }, labOrgId: n.labOrgId, reversesDrId: n.decisionRecordId, commitments: ['C2'] });
         if (!dr.ok) return dr;
         decisionRecordId = dr.value.decisionRecordId;
       }

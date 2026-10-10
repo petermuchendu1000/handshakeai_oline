@@ -49,7 +49,7 @@ export const PauseProject = defineCommand({
     if (!counts.ok) return counts;
     return ctx.asWriter('labs', async (w) => {
       const dr = await ctx.recordDecision({
-        action: 'ENG-TERMS/client_pause', reasonCode: input.pauseReason, reasoning: input.reasoning, subject: { type: 'project', id: project.id }, labOrgId: project.labOrgId, commitments: ['C2'],
+        action: 'ENG-TERMS/client_pause', reasonCode: `ENG-TERMS/${input.pauseReason}`, reasoning: input.reasoning, subject: { type: 'project', id: project.id }, labOrgId: project.labOrgId, commitments: ['C2'],
         facts: { pause_decide_by_at: decideBy, max_pause_business_days: maxDays.value.value },
       });
       if (!dr.ok) return dr;

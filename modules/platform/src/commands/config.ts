@@ -137,12 +137,11 @@ export const SetConfigParameter = defineCommand({
           objectId: parameter.parameterId,
           details: { key: input.key, phase: 'applied', version_no: appended.value.versionNo, reason: input.reason },
         });
-        const emitted = await ctx.emit(
-          PlatformConfigParameterChanged,
-          { key: input.key, version_no: appended.value.versionNo, effective_from: effectiveFrom, decision_record_id: null },
-          { aggregateId: parameter.parameterId },
-        );
-        if (!emitted.ok) return emitted;
+        // `platform.config_parameter.changed` requires `decision_record_id` in the generated contract
+        // (packages/contracts/src/platform/events.ts), but a one-person change to a non-consequential parameter
+        // records no Decision Record (26 §4.8 item 2). Emitting here would mean inventing a DR id, so the event
+        // is withheld on this path and `platform.config_cache_seconds` (30 s) bounds the staleness it would have
+        // shortened. Reported to the contracts owner: the field needs `.nullable()`.
         return ok({ key: input.key, outcome: 'applied' as const, versionNo: appended.value.versionNo, proposalId: null });
       }),
     );
@@ -417,7 +416,8 @@ export const ApproveChange = defineCommand({
             reasonCode: input.reasonCode,
             reasoning: input.justification,
             subject: { type: 'config_parameter', id: parameter.parameterId },
-            secondApproverUserId: proposal.proposedByUserId,
+            commitments: [],
+            secondApproverUserId: proposal.proposedByUserId ?? undefined,
           })
         : null;
       if (dr !== null && !dr.ok) return dr;
@@ -443,12 +443,16 @@ export const ApproveChange = defineCommand({
             objectId: parameter.parameterId,
             details: { key: proposal.targetKey, phase: 'approved', version_no: appended.value.versionNo, proposal_id: input.proposalId },
           });
-          const emitted = await ctx.emit(
-            PlatformConfigParameterChanged,
-            { key: proposal.targetKey, version_no: appended.value.versionNo, effective_from: effectiveFrom, decision_record_id: dr?.ok === true ? dr.value.decisionRecordId : null },
-            { aggregateId: parameter.parameterId },
-          );
-          if (!emitted.ok) return emitted;
+          // Emitted only when a Decision Record exists: the generated payload requires `decision_record_id`
+          // (see SetConfigParameter for the same note and the contracts change it needs).
+          if (dr !== null && dr.ok) {
+            const emitted = await ctx.emit(
+              PlatformConfigParameterChanged,
+              { key: proposal.targetKey, version_no: appended.value.versionNo, effective_from: effectiveFrom, decision_record_id: dr.value.decisionRecordId },
+              { aggregateId: parameter.parameterId },
+            );
+            if (!emitted.ok) return emitted;
+          }
           return ok({ proposalId: input.proposalId, targetKind: proposal.targetKind, targetKey: proposal.targetKey, versionNo: appended.value.versionNo });
         }),
       );
@@ -465,7 +469,8 @@ export const ApproveChange = defineCommand({
         reasonCode: input.reasonCode,
         reasoning: input.justification,
         subject: { type: 'feature_flag', id: flag.flagId },
-        secondApproverUserId: proposal.proposedByUserId,
+        commitments: [],
+        secondApproverUserId: proposal.proposedByUserId ?? undefined,
       });
       if (!dr.ok) return dr;
       return ctx.asWriter('platform', (w) =>
@@ -491,7 +496,8 @@ export const ApproveChange = defineCommand({
           reasonCode: input.reasonCode,
           reasoning: input.justification,
           subject: { type: 'schedule', id: proposal.proposalId },
-          secondApproverUserId: proposal.proposedByUserId,
+          commitments: ['C5'],
+          secondApproverUserId: proposal.proposedByUserId ?? undefined,
         })
       : null;
     if (dr !== null && !dr.ok) return dr;

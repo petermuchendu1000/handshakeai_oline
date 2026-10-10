@@ -86,31 +86,40 @@ const SELECTED = PAGES.filter(([name]) => name.includes(ONLY));
 
 const failures = [];
 
-async function shoot(page, name, path, suffix) {
-  let response = null;
-  let url = `${BASE}${path}`;
+/**
+ * One capture. The page is created inside the retry loop: a tab that crashes (memory pressure
+ * when several agents share the machine) cannot be navigated again, and a restarted dev server
+ * listens on a new port, so both are recovered by starting over with a fresh tab.
+ */
+async function shoot(context, name, path, suffix) {
   for (let attempt = 0; attempt < 6; attempt += 1) {
+    const page = await context.newPage();
+    const url = `${BASE}${path}`;
     try {
-      url = `${BASE}${path}`;
-      response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 180000 });
-      break;
+      const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 180000 });
+      const status = response?.status() ?? 0;
+      await page.waitForTimeout(700);
+      const text = await page.content();
+      if (status >= 400 || BAD.test(text)) {
+        failures.push(`${name}-${suffix}: HTTP ${status} ${BAD.exec(text)?.[0] ?? ''} ← ${url}`);
+        console.log(`BAD  ${name}-${suffix} HTTP ${status} ← ${url}`);
+        return;
+      }
+      await page.screenshot({ path: `${OUT}/${name}-${suffix}.png`, fullPage: true });
+      console.log(`SHOT ${name}-${suffix} HTTP ${status} ← ${url}`);
+      return;
     } catch (error) {
-      // A restarted dev server listens on a new port: re-read it and try the same page again.
-      if (attempt === 5) throw error;
-      await page.waitForTimeout(10000);
+      if (attempt === 5) {
+        failures.push(`${name}-${suffix}: ${error.message.split('\n')[0]} ← ${url}`);
+        console.log(`BAD  ${name}-${suffix} ${error.message.split('\n')[0]}`);
+        return;
+      }
+      await new Promise((r) => setTimeout(r, 10000));
       BASE = `http://pantheonsai.localhost:${livePort()}`;
+    } finally {
+      await page.close().catch(() => {});
     }
   }
-  const status = response?.status() ?? 0;
-  await page.waitForTimeout(700);
-  const text = await page.content();
-  if (status >= 400 || BAD.test(text)) {
-    failures.push(`${name}-${suffix}: HTTP ${status} ${BAD.exec(text)?.[0] ?? ''} ← ${url}`);
-    console.log(`BAD  ${name}-${suffix} HTTP ${status} ← ${url}`);
-    return;
-  }
-  await page.screenshot({ path: `${OUT}/${name}-${suffix}.png`, fullPage: true });
-  console.log(`SHOT ${name}-${suffix} HTTP ${status} ← ${url}`);
 }
 
 async function main() {
@@ -118,16 +127,7 @@ async function main() {
   try {
     for (const [suffix, viewport] of [['desktop', DESKTOP], ['mobile', MOBILE]]) {
       const context = await browser.newContext({ viewport, deviceScaleFactor: 1 });
-      // A fresh page per capture: a long-lived tab crashes under memory pressure when several
-      // agents share the machine, and a crashed tab cannot be navigated again.
-      for (const [name, path] of SELECTED) {
-        const page = await context.newPage();
-        try {
-          await shoot(page, name, path, suffix);
-        } finally {
-          await page.close();
-        }
-      }
+      for (const [name, path] of SELECTED) await shoot(context, name, path, suffix);
       await context.close();
     }
   } finally {

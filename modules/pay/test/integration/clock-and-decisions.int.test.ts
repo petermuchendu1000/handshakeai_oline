@@ -14,12 +14,16 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { type Clock, type Instant } from '@pantheons/kernel';
 import { type Harness } from '@pantheons/testing/db';
 import { afterAll, describe, expect, test } from 'vitest';
 import { CloseCycle } from '../../src/commands/close-cycle';
-import { createPayHarness, fixedClock, harness, reference, system } from './fixtures';
+import { createPayHarness, harness, reference, system } from './fixtures';
 
-afterAll(async () => { await harness.closeDb(); });
+afterAll(async () => {
+  await harness.closeDb();
+  await clockHarness.closeDb();
+});
 
 // ---- 1. Decision-record commitments -------------------------------------------------------------------------------
 
@@ -164,54 +168,70 @@ describe('every pay decision record keeps the commitments its action and reason 
 
 const DAY = 86_400_000;
 
-/** Moves the one open cycle's window so its cutoff sits `offsetMs` from the real instant. */
-async function moveCutoff(h: Harness, cycleId: string, offsetMs: number): Promise<void> {
+/**
+ * The injected instant, moved per test. A fixed offset from the real clock is not enough: the window a test gives
+ * the open cycle must also miss every other cycle on the shared database (`ex_pay_cycles__no_overlap`), so each test
+ * reads the stored span first and then places both the window and the clock outside it.
+ */
+let injected: Instant = new Date().toISOString() as Instant;
+const movingClock: Clock = { now: () => injected };
+const clockHarness = createPayHarness({ clock: movingClock });
+
+/** Gives the open cycle a window `[cutoff - 14 days, cutoff)` and returns the cutoff. */
+async function setWindow(h: Harness, cycleId: string, cutoffAt: Date): Promise<void> {
   await h.sql('writer_pay', `update pay.pay_cycles
       set period_start_at = $2::timestamptz - interval '14 days', cutoff_at = $2::timestamptz,
           scheduled_pay_on = ($2::timestamptz + interval '5 days')::date, send_not_before_at = $2::timestamptz + interval '5 days'
-    where id = $1`, [cycleId, new Date(Date.now() + offsetMs).toISOString()]);
+    where id = $1`, [cycleId, cutoffAt.toISOString()]);
+}
+
+/** The span every stored cycle occupies, so a test can place its own window clear of all of them. */
+async function storedSpan(h: Harness): Promise<{ earliest: Date; latest: Date }> {
+  const rows = await h.sql<{ earliest: Date; latest: Date }>('writer_pay',
+    `select coalesce(min(period_start_at), now()) as earliest, coalesce(max(cutoff_at), now()) as latest from pay.pay_cycles`);
+  const row = rows[0];
+  if (!row) throw new Error('no span');
+  return { earliest: row.earliest, latest: row.latest };
 }
 
 describe('pay.CloseCycle judges the cutoff by ctx.now', () => {
   test('PAY-CLK: a cycle past its cutoff on the injected clock closes, though the database clock says it has not', async () => {
-    const future = createPayHarness({ clock: fixedClock(3 * DAY) });
-    try {
-      await future.withRollback(async (h) => {
-        const ref = await reference(h);
-        // Cutoff two days in the database's future; the injected clock stands three days ahead of it.
-        await moveCutoff(h, ref.cycleId, 2 * DAY);
-        const closed = await h.command(CloseCycle, system('pay.close_cycle'), {});
-        expect(closed.ok).toBe(true);
-        if (!closed.ok) return;
-        expect(closed.value.closedCycleId).toBe(ref.cycleId);
-        expect(closed.value.openedCycleId).not.toBeNull();
-        const rows = await h.sql<{ status: string; closed_at: Date | null }>('writer_pay', `select status, closed_at from pay.pay_cycles where id = $1`, [ref.cycleId]);
-        expect(rows[0]?.status).toBe('closed');
-        // The close is stamped with the injected instant, not the database's.
-        expect((rows[0]?.closed_at as Date).getTime()).toBeGreaterThan(Date.now() + 2 * DAY);
-      });
-    } finally {
-      await future.closeDb();
-    }
+    await clockHarness.withRollback(async (h) => {
+      const ref = await reference(h);
+      const span = await storedSpan(h);
+      // A cutoff in the database's future, clear of every stored cycle; the clock stands a further 10 days on.
+      const cutoff = new Date(Math.max(span.latest.getTime(), Date.now()) + 30 * DAY);
+      injected = new Date(cutoff.getTime() + 10 * DAY).toISOString() as Instant;
+      await setWindow(h, ref.cycleId, cutoff);
+
+      const closed = await h.command(CloseCycle, system('pay.close_cycle'), {});
+      expect(closed.ok).toBe(true);
+      if (!closed.ok) return;
+      expect(closed.value.closedCycleId).toBe(ref.cycleId);
+      expect(closed.value.openedCycleId).not.toBeNull();
+      const rows = await h.sql<{ status: string; closed_at: Date | null }>('writer_pay', `select status, closed_at from pay.pay_cycles where id = $1`, [ref.cycleId]);
+      expect(rows[0]?.status).toBe('closed');
+      // The close is stamped with the injected instant, not the database's.
+      expect((rows[0]?.closed_at as Date).getTime()).toBeGreaterThan(cutoff.getTime());
+    });
   });
 
   test('PAY-CLK: a cycle whose cutoff has passed only on the database clock stays open', async () => {
-    const past = createPayHarness({ clock: fixedClock(-3 * DAY) });
-    try {
-      await past.withRollback(async (h) => {
-        const ref = await reference(h);
-        // Cutoff one day in the database's past, but still a day ahead of the injected clock.
-        await moveCutoff(h, ref.cycleId, -1 * DAY);
-        const closed = await h.command(CloseCycle, system('pay.close_cycle'), {});
-        expect(closed.ok).toBe(true);
-        if (!closed.ok) return;
-        expect(closed.value.closedCycleId).toBeNull();
-        expect(closed.value.openedCycleId).toBeNull();
-        const rows = await h.sql<{ status: string }>('writer_pay', `select status from pay.pay_cycles where id = $1`, [ref.cycleId]);
-        expect(rows[0]?.status).toBe('open');
-      });
-    } finally {
-      await past.closeDb();
-    }
+    await clockHarness.withRollback(async (h) => {
+      const ref = await reference(h);
+      const span = await storedSpan(h);
+      // A cutoff in the database's past, clear of every stored cycle; the clock sits 10 days before it.
+      const cutoff = new Date(Math.min(span.earliest.getTime(), Date.now()) - 30 * DAY);
+      injected = new Date(cutoff.getTime() - 10 * DAY).toISOString() as Instant;
+      await setWindow(h, ref.cycleId, cutoff);
+
+      const closed = await h.command(CloseCycle, system('pay.close_cycle'), {});
+      expect(closed.ok).toBe(true);
+      if (!closed.ok) return;
+      expect(closed.value.closedCycleId).toBeNull();
+      expect(closed.value.openedCycleId).toBeNull();
+      const rows = await h.sql<{ status: string }>('writer_pay', `select status from pay.pay_cycles where id = $1`, [ref.cycleId]);
+      expect(rows[0]?.status).toBe('open');
+    });
   });
 });

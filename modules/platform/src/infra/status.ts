@@ -4,6 +4,7 @@
  * append-only.
  */
 import { fail, ok, type DbTransaction, type Instant, type Result } from '@pantheons/kernel';
+import type { ServiceComponent } from '@pantheons/contracts/platform';
 import { at, atReq, guarded, num, sql } from './db';
 
 export type IncidentStatus = 'investigating' | 'identified' | 'monitoring' | 'resolved';
@@ -18,7 +19,7 @@ export interface IncidentRow {
   title: string;
   status: IncidentStatus;
   impact: 'none' | 'minor' | 'major' | 'critical';
-  affectedComponents: string[];
+  affectedComponents: ServiceComponent[];
   whatItMeans: string;
   workLogCredit: boolean;
   affectsTenantData: boolean;
@@ -36,7 +37,7 @@ interface IncidentRaw {
   title: string;
   status: IncidentStatus;
   impact: IncidentRow['impact'];
-  affected_components: string[];
+  affected_components: ServiceComponent[];
   what_it_means: string;
   work_log_credit: boolean;
   affects_tenant_data: boolean;
@@ -210,8 +211,8 @@ export interface MaintenanceWindowRow {
   startsAt: Instant;
   endsAt: Instant;
   expectedEndAt: Instant;
-  affectedComponents: string[];
-  affectedHosts: string[];
+  affectedComponents: ServiceComponent[];
+  affectedHosts: ('app' | 'labs' | 'ops' | 'api')[];
   announceFrom: Instant;
   deadlineShiftSeconds: number;
   lockVersion: number;
@@ -224,8 +225,8 @@ interface WindowRaw {
   starts_at: Date;
   ends_at: Date;
   expected_end_at: Date;
-  affected_components: string[];
-  affected_hosts: string[];
+  affected_components: ServiceComponent[];
+  affected_hosts: ('app' | 'labs' | 'ops' | 'api')[];
   announce_from: Date;
   deadline_shift_seconds: number;
   lock_version?: number;

@@ -26,7 +26,7 @@ export const ReturnScopeForChanges = defineCommand({
     if (!scopeCanBeReturned(scope.status)) return labsFail('INVALID_TRANSITION', { status: scope.status });
     return ctx.asWriter('labs', async (w) => {
       const dr = await ctx.recordDecision({
-        action: 'CLOCK/pause', reasonCode: 'waiting_on_lab', reasoning: input.reason, subject: { type: 'project_scope', id: scope.id },
+        action: 'CLOCK/pause', reasonCode: 'CLOCK/waiting_on_lab', reasoning: input.reason, subject: { type: 'project_scope', id: scope.id },
         labOrgId: scope.labOrgId, commitments: [],
       });
       if (!dr.ok) return dr;

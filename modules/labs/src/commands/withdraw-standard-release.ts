@@ -33,7 +33,7 @@ export const WithdrawStandardRelease = defineCommand({
     const standard = await getStandard(ctx.tx, release.standardId);
     return ctx.asWriter('labs', async (w) => {
       const dr = await ctx.recordDecision({
-        action: 'STD-CHANGE/withdraw', reasonCode: 'withdraw', reasoning: input.reasoning, subject: { type: 'standard_release', id: release.id }, labOrgId: release.labOrgId,
+        action: 'STD-CHANGE/withdraw', reasonCode: 'STD-CHANGE/withdraw', reasoning: input.reasoning, subject: { type: 'standard_release', id: release.id }, labOrgId: release.labOrgId,
         secondApproverUserId: input.secondApproverUserId, reversesDrId: release.decisionRecordId, commitments: ['C3'],
       });
       if (!dr.ok) return dr;

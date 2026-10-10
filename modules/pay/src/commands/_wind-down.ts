@@ -70,6 +70,7 @@ export async function calculateNotice(ctx: Pick<QueryContext, 'query' | 'tx' | '
   };
   const result = calculateWindDown(inputs);
   const sha256 = await sha256Hex(canonicalJson(calculationInputs(inputs, result)));
-  // 14 carries neither the lab nor the project on a placement; the caller fills them from 13's engagement terms.
+  // 14 carries neither the lab nor the project on a placement. The caller fills the project from 13's engagement
+  // terms; the lab stays null because no system-callable 13 query exposes an engagement's lab org (reported).
   return ok({ inputs, result, sha256, practitionerId: t.practitionerId, engagementId: t.engagementId, labOrgId: null, projectId: null, fieldId: summary.value.fieldId, currency: t.lockedRate.currency });
 }

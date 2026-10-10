@@ -99,7 +99,7 @@ export const PublishStandardRelease = defineCommand({
     return ctx.asWriter('labs', async (w) => {
       const commitments = input.requiresRetraining ? (['C3', 'C1'] as const) : (['C3'] as const);
       const dr = await ctx.recordDecision({
-        action: `STD-CHANGE/${input.changeType}`, reasonCode: input.changeType, reasoning: input.reasoning, subject: { type: 'standard_version', id: version.id },
+        action: `STD-CHANGE/${input.changeType}`, reasonCode: `STD-CHANGE/${input.changeType}`, reasoning: input.reasoning, subject: { type: 'standard_version', id: version.id },
         labOrgId: standard.labOrgId, secondApproverUserId: input.secondApproverUserId ?? undefined, commitments: [...commitments],
         facts: { effective_at: effectiveAt, grace_ends_at: graceEndsAt, min_grace_days_applied: minDays, legal_approver_user_id: input.legalApproverUserId },
       });

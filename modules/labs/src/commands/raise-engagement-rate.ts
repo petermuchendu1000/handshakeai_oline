@@ -48,7 +48,7 @@ export const RaiseEngagementRate = defineCommand({
     if (!counts.ok) return counts;
     return ctx.asWriter('labs', async (w) => {
       const dr = await ctx.recordDecision({
-        action: 'ENG-TERMS/rate_increase', reasonCode: 'rate_increase', reasoning: input.reasoning, subject: { type: 'engagement', id: e.id }, labOrgId: e.labOrgId,
+        action: 'ENG-TERMS/rate_increase', reasonCode: 'ENG-TERMS/rate_increase', reasoning: input.reasoning, subject: { type: 'engagement', id: e.id }, labOrgId: e.labOrgId,
         secondApproverUserId: input.secondApproverUserId, commitments: ['C3'], facts: { previous_rate_minor: e.rateMinor.toString(), new_rate_minor: input.newRateMinor.toString() },
       });
       if (!dr.ok) return dr;

@@ -44,7 +44,8 @@ export const jobs: readonly JobDeclaration[] = [
   defineJob({
     jobName: 'platform.execute_retention',
     cron: '17 2 * * *',
-    kind: 'long',
+    // 26 §7 runs this as `ExecuteRetentionWorkflow`: a durable Workflow, one step per (policy, target) batch.
+    kind: 'workflow',
     maxRuntimeSeconds: 900,
     isCommitmentCritical: true,
     environmentScope: 'all',

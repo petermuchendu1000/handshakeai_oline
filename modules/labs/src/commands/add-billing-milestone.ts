@@ -45,7 +45,7 @@ export const AddBillingMilestone = defineCommand({
       const sourceId = await newId(w);
       let decisionRecordId: string | null = null;
       if (manual) {
-        const dr = await ctx.recordDecision({ action: 'BILLING/manual_line', reasonCode: 'manual_line', reasoning: input.reasoning as string, subject: { type: 'project', id: project.id }, labOrgId: project.labOrgId, commitments: [], facts: { amount_minor: input.amountMinor.toString(), sow_amount_minor: fixed?.toString() ?? null } });
+        const dr = await ctx.recordDecision({ action: 'BILLING/manual_line', reasonCode: 'BILLING/manual_line', reasoning: input.reasoning as string, subject: { type: 'project', id: project.id }, labOrgId: project.labOrgId, commitments: [], facts: { amount_minor: input.amountMinor.toString(), sow_amount_minor: fixed?.toString() ?? null } });
         if (!dr.ok) return dr;
         decisionRecordId = dr.value.decisionRecordId;
       }

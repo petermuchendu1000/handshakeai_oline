@@ -6,7 +6,7 @@
  *
  * Every handler calls one of Platform's own commands; none writes SQL itself.
  */
-import { executeCommand, ok, subscribe, toUuid, type CommandEnvironment, type Result } from '@pantheons/kernel';
+import { executeCommand, fail, ok, subscribe, toUuid, type CommandEnvironment, type Result } from '@pantheons/kernel';
 import { ContentDiligenceDocumentPublished } from '@pantheons/contracts/content';
 import { DeliveryBatchContentDeleted } from '@pantheons/contracts/delivery';
 import { IamAccountDeletionCompleted, IamSsoConnectionChanged } from '@pantheons/contracts/iam';
@@ -117,15 +117,7 @@ export const onAccountDeletionCompleted = subscribe<typeof IamAccountDeletionCom
   async (env, event) => {
     const hasher = (env as CommandEnvironment & { analyticsSubjectHash?: (userId: string) => Promise<string> }).analyticsSubjectHash;
     if (hasher === undefined) {
-      return {
-        ok: false,
-        error: {
-          code: 'PLATFORM.DEPENDENCY_UNAVAILABLE',
-          category: 'dependency',
-          message: 'analytics subject hasher not wired',
-          details: { port: 'analyticsSubjectHash' },
-        },
-      } as Result<void>;
+      return fail({ code: 'PLATFORM.DEPENDENCY_UNAVAILABLE', category: 'dependency', details: { port: 'analyticsSubjectHash' } });
     }
     const userId = id(event.payload.user_id);
     if (userId === null) return ok();

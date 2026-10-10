@@ -66,7 +66,7 @@ export const IssueEngagementNotice = defineCommand({
     return ctx.asWriter('labs', async (w) => {
       let decisionRecordId: string | null = null;
       if (action !== null) {
-        const dr = await ctx.recordDecision({ action, reasonCode: input.noticeType, reasoning: input.reasoning as string, subject: { type: 'engagement', id: e.id }, labOrgId: e.labOrgId, commitments: ['C2'] });
+        const dr = await ctx.recordDecision({ action, reasonCode: `ENG-TERMS/${input.noticeType}`, reasoning: input.reasoning as string, subject: { type: 'engagement', id: e.id }, labOrgId: e.labOrgId, commitments: ['C2'] });
         if (!dr.ok) return dr;
         decisionRecordId = dr.value.decisionRecordId;
       }

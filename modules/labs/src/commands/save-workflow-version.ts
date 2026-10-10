@@ -75,7 +75,7 @@ export const SaveWorkflowVersion = defineCommand({
       }
       let decisionRecordId: string | null = null;
       if (needsDecision) {
-        const dr = await ctx.recordDecision({ action: 'STD-CHANGE/workflow_change', reasonCode: 'workflow_change', reasoning: input.reasoning as string, subject: { type: 'workflow_version', id: versionId }, labOrgId: workflow.labOrgId, commitments: ['C10', 'C1'] });
+        const dr = await ctx.recordDecision({ action: 'STD-CHANGE/workflow_change', reasonCode: 'STD-CHANGE/workflow_change', reasoning: input.reasoning as string, subject: { type: 'workflow_version', id: versionId }, labOrgId: workflow.labOrgId, commitments: ['C10', 'C1'] });
         if (!dr.ok) return dr;
         decisionRecordId = dr.value.decisionRecordId;
       }

@@ -113,7 +113,7 @@ export const DeclareIncident = defineCommand({
           objectType: 'incident',
           objectId: created.value.incidentId,
           objectRef: created.value.ref,
-          details: { kind: input.kind, impact: input.impact, components: input.affectedComponents },
+          details: { kind: input.kind, impact: input.impact, components: input.affectedComponents.join(',') },
         });
         const emitted = await emitIncident(ctx, created.value.incidentId);
         if (!emitted.ok) return emitted;
@@ -188,11 +188,13 @@ export const ResolveIncident = defineCommand({
 /** On `pay.pay_run.late` (26 §4.12 item 2, §5.4). Idempotent: one open `pay_run` incident at a time. */
 export const OpenPayRunIncident = defineCommand({
   name: 'platform.OpenPayRunIncident',
+  // The pay-run reference is deliberately not used in the incident text: S-12 is public, so the incident names
+  // the component, never a run, a practitioner or an amount (26 §5.1 "Text lint").
   input: z.object({ payRunId: z.string().min(1), scheduledPayOn: z.string().optional() }),
   output: z.object({ incidentId: z.uuid(), ref: z.string(), created: z.boolean() }),
   consequential: false,
   authorize: (actor) => isSystem(actor),
-  handler: async (ctx, input) => {
+  handler: async (ctx) => {
     const open = await openIncidentOfKind(ctx.tx, 'pay_run', 'pay_runs');
     if (open !== null) return ok({ incidentId: open.incidentId, ref: open.ref, created: false });
     return ctx.asWriter('platform', async (w) => {
@@ -341,7 +343,7 @@ export const ScheduleMaintenanceWindow = defineCommand({
           providerRef: input.providerRef,
         });
         if (!created.ok) return created;
-        await ctx.recordAudit({ action: 'create', objectType: 'maintenance_window', objectId: created.value.windowId, details: { starts_at: input.startsAt, ends_at: input.endsAt, hosts: input.affectedHosts } });
+        await ctx.recordAudit({ action: 'create', objectType: 'maintenance_window', objectId: created.value.windowId, details: { starts_at: input.startsAt, ends_at: input.endsAt, hosts: input.affectedHosts.join(',') } });
         const emitted = await ctx.emit(
           PlatformMaintenanceWindowChanged,
           {
@@ -661,6 +663,7 @@ export const AcceptSecurityRisk = defineCommand({
       reasonCode: input.reasonCode,
       reasoning: input.justification,
       subject: { type: 'security_finding', id: input.findingId },
+      commitments: [],
       secondApproverUserId: input.secondApproverUserId,
     });
     if (!dr.ok) return dr;
@@ -712,10 +715,20 @@ export const RecordBreachAssessment = defineCommand({
     if (!dr.ok) return dr;
     return ctx.asWriter('platform', async (w) => {
       const created = await insertBreachAssessment(w, {
-        ...input,
+        incidentId: input.incidentId,
+        supersedesAssessmentId: input.supersedesAssessmentId,
         detectedAt: input.detectedAt as Instant,
+        riskLevel: input.riskLevel,
+        regimes: input.regimes,
+        categoriesAffected: input.categoriesAffected,
+        affectedPractitionerCount: input.affectedPractitionerCount,
+        affectedLabOrgIds: input.affectedLabOrgIds,
+        notifyAuthority: input.notifyAuthority,
+        notifySubjects: input.notifySubjects,
+        rationaleCode: input.reasonCode,
         decisionRecordId: dr.value.decisionRecordId,
         assessedByStaffMemberId: ctx.actor.userId as string,
+        approvedByStaffMemberId: input.approvedByStaffMemberId,
       });
       if (!created.ok) return created;
       await ctx.recordAudit({
