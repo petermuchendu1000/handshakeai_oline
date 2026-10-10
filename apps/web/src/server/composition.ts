@@ -17,6 +17,7 @@ import * as iam from '@pantheons/iam';
 import * as labs from '@pantheons/labs';
 import * as ops from '@pantheons/ops';
 import * as profile from '@pantheons/profile';
+import * as staffing from '@pantheons/staffing';
 import * as standing from '@pantheons/standing';
 import * as vetting from '@pantheons/vetting';
 import * as work from '@pantheons/work';
@@ -38,6 +39,21 @@ import type { z } from 'zod';
 import { getDb } from './db';
 import { getServerEnv } from './env';
 
+// ---- Staffing waitlist tokens ---------------------------------------------------------------------------------
+
+let staffingTokensInstance: staffing.WaitlistTokens | undefined;
+/**
+ * The confirm/unsubscribe token signer `staffing.GetWaitlistContact` needs (14 §5.2), built lazily from
+ * `STAFFING_HASH_PEPPER` (a dev-only pepper when absent, so the M-19 waitlist renders locally; a real deploy sets it).
+ */
+function staffingWaitlistTokens(): staffing.WaitlistTokens {
+  if (!staffingTokensInstance) {
+    const pepper = getServerEnv().STAFFING_HASH_PEPPER ?? 'dev-only-staffing-waitlist-pepper-min-32-characters';
+    staffingTokensInstance = new staffing.HmacWaitlistTokens(new staffing.HmacKeyedHasher(pepper));
+  }
+  return staffingTokensInstance;
+}
+
 // ---- Registries -----------------------------------------------------------------------------------------------
 
 export const queryRegistry = new QueryRegistry();
@@ -49,6 +65,9 @@ for (const definition of vetting.queries) queryRegistry.register(definition);
 for (const definition of ops.queries) queryRegistry.register(definition);
 for (const definition of labs.queries) queryRegistry.register(definition);
 for (const definition of comms.queries) queryRegistry.register(definition);
+for (const definition of staffing.queries) queryRegistry.register(definition);
+// staffing.GetWaitlistContact needs the waitlist token port; the composition root supplies it lazily (14 §5.2).
+queryRegistry.register(staffing.makeGetWaitlistContact(staffingWaitlistTokens));
 
 export const subscriptions: readonly SubscriberRegistration[] = [
   ...(iam.subscribers as unknown as SubscriberRegistration[]),
@@ -59,10 +78,11 @@ export const subscriptions: readonly SubscriberRegistration[] = [
   ...(ops.subscribers as unknown as SubscriberRegistration[]),
   ...(labs.subscribers as unknown as SubscriberRegistration[]),
   ...(comms.subscribers as unknown as SubscriberRegistration[]),
+  ...(staffing.subscribers as unknown as SubscriberRegistration[]),
 ];
 
 /** Job name → declaration (module `jobs.ts`); Platform's own jobs are handled by the jobs route itself. */
-export const jobs: ReadonlyMap<string, iam.JobDeclaration> = new Map([...iam.jobs, ...profile.jobs, ...work.jobs, ...standing.jobs, ...vetting.jobs, ...ops.jobs, ...labs.jobs, ...comms.jobs].map((j) => [j.jobName, j]));
+export const jobs: ReadonlyMap<string, iam.JobDeclaration> = new Map([...iam.jobs, ...profile.jobs, ...work.jobs, ...standing.jobs, ...vetting.jobs, ...ops.jobs, ...labs.jobs, ...comms.jobs, ...staffing.jobs].map((j) => [j.jobName, j]));
 
 /** Declared flag defaults (modules' `flags.ts`), used when a flag has no row (ADR-0029, fail closed to the declaration). */
 const flagDefaults: Readonly<Record<string, boolean | string>> = Object.fromEntries(Object.entries(work.flags).map(([k, f]) => [k, f.default]));

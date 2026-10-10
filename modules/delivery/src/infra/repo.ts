@@ -144,7 +144,7 @@ export async function insertBatch(sql: Sql, b: { labOrgId: string; projectId: st
   const r = rows[0] as { id: string; ref: string };
   return r;
 }
-export async function setBatchStatus(sql: Sql, id: string, from: readonly string[], to: string, extra: Partial<{ itemCount: number; correctionCount: number; retractionCount: number; excludedCount: number; fileCount: number; totalBytes: number; standardVersionIds: string[]; briefTypes: string[]; manifestFileId: string; manifestSignature: string; signingKeyRef: string; readyAt: string; deliveredAt: string; releasedBy: string; acceptanceDueAt: string; acceptedAt: string; supersededByBatchId: string; preparationErrorCode: string | null; cancelledReason: string; filesDeletedAt: string; deletionReceiptId: string; diffSummary: Record<string, unknown> }>): Promise<boolean> {
+export async function setBatchStatus(sql: Sql, id: string, from: readonly string[], to: string, extra: Partial<{ itemCount: number; correctionCount: number; retractionCount: number; excludedCount: number; fileCount: number; totalBytes: number; standardVersionIds: string[]; briefTypes: string[]; manifestFileId: string; manifestSignature: string; signingKeyRef: string; readyAt: string; deliveredAt: string; releasedBy: string; acceptanceDueAt: string; acceptedAt: string; supersededByBatchId: string; preparationErrorCode: string | null; cancelledReason: string; filesDeletedAt: string; deletionReceiptId: string; diffSummary: Record<string, unknown> }> = {}): Promise<boolean> {
   const rows = await sql<{ id: string }[]>`
     update delivery.delivery_batches set status = ${to},
       item_count = coalesce(${extra.itemCount ?? null}::int, item_count),

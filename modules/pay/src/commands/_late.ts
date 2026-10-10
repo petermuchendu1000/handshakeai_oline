@@ -60,3 +60,28 @@ export async function maybeLateForReleasedHold(ctx: CommandContext, w: Tx, hold:
   if (!d) return ok({ incidentId: null });
   return openLateIncident(ctx, w, { practitionerId: hold.practitionerId, subjectType: 'hold_release', payRunItemId: null, holdId: hold.id, scheduledPayOn: d.toISOString().slice(0, 10), affectedAmountMinor: amountMinor, currency: hold.currency, cause: 'released_hold' });
 }
+
+/**
+ * Credits one open, compensable incident whose item is in payment (shared by IssueLateCompensation and the daily
+ * sweep). Returns the credit line id, or null when the parameters are unset or the item has not been sent. Reads the
+ * snapshot taken on the incident; business days from the published pay date to the pay date.
+ */
+export async function creditIncident(
+  ctx: CommandContext, w: Tx,
+  inc: { id: string; practitionerId: string; payRunItemId: string | null; scheduledPayOn: string; affectedAmountMinor: bigint; currency: string; snapshot: Record<string, { value: unknown } | null> },
+  helpers: { lateCredit: (a: bigint, d: number, p: { bpsPerBusinessDay: number; capBps: number; minimumMinor: bigint }) => bigint; businessDays: (from: string, to: string) => number; accrue: (spec: { practitionerId: string; sourceId: string; amountMinor: bigint; currency: string }) => Promise<{ ok: true; value: { id: string } } | { ok: false; error: unknown }> },
+): Promise<{ creditLineId: string | null; creditMinor: bigint; days: number }> {
+  const bps = inc.snapshot['C5.late_credit_bps_per_business_day']?.value;
+  const cap = inc.snapshot['C5.late_credit_cap_bps']?.value;
+  const min = inc.snapshot['C5.late_credit_minimum_minor']?.value;
+  if (bps == null || cap == null || min == null) return { creditLineId: null, creditMinor: 0n, days: 0 };
+  const paidRows = inc.payRunItemId ? await q(w)<{ d: Date | null }[]>`select max(paid_at) as d from pay.payout_attempts a where a.pay_run_item_id = ${inc.payRunItemId} and a.status = 'paid'` : [];
+  const paidOn = paidRows[0]?.d ? paidRows[0].d.toISOString().slice(0, 10) : ctx.now.slice(0, 10);
+  const days = helpers.businessDays(inc.scheduledPayOn, paidOn);
+  const credit = helpers.lateCredit(inc.affectedAmountMinor, days, { bpsPerBusinessDay: Number(bps), capBps: Number(cap), minimumMinor: BigInt(min as string | number) });
+  if (credit <= 0n) return { creditLineId: null, creditMinor: 0n, days };
+  const line = await helpers.accrue({ practitionerId: inc.practitionerId, sourceId: inc.id, amountMinor: credit, currency: inc.currency });
+  if (!line.ok) return { creditLineId: null, creditMinor: 0n, days };
+  await q(w)`update pay.late_pay_incidents set status = 'credited', credit_line_id = ${line.value.id}, accrued_credit_minor = ${credit.toString()}, business_days_late = ${days}, paid_on = ${paidOn} where id = ${inc.id} and status = 'open'`;
+  return { creditLineId: line.value.id, creditMinor: credit, days };
+}
