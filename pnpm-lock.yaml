@@ -57,18 +57,33 @@ importers:
       '@pantheons/adapters':
         specifier: workspace:*
         version: link:../../packages/adapters
+      '@pantheons/comms':
+        specifier: workspace:*
+        version: link:../../modules/comms
+      '@pantheons/content':
+        specifier: workspace:*
+        version: link:../../modules/content
       '@pantheons/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
       '@pantheons/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@pantheons/delivery':
+        specifier: workspace:*
+        version: link:../../modules/delivery
       '@pantheons/iam':
         specifier: workspace:*
         version: link:../../modules/iam
       '@pantheons/kernel':
         specifier: workspace:*
         version: link:../../packages/kernel
+      '@pantheons/labs':
+        specifier: workspace:*
+        version: link:../../modules/labs
+      '@pantheons/ledger':
+        specifier: workspace:*
+        version: link:../../modules/ledger
       '@pantheons/lexicon':
         specifier: workspace:*
         version: link:../../packages/lexicon
@@ -78,12 +93,30 @@ importers:
       '@pantheons/ops':
         specifier: workspace:*
         version: link:../../modules/ops
+      '@pantheons/pay':
+        specifier: workspace:*
+        version: link:../../modules/pay
       '@pantheons/platform':
         specifier: workspace:*
         version: link:../../modules/platform
+      '@pantheons/profile':
+        specifier: workspace:*
+        version: link:../../modules/profile
+      '@pantheons/quality':
+        specifier: workspace:*
+        version: link:../../modules/quality
+      '@pantheons/record':
+        specifier: workspace:*
+        version: link:../../modules/record
+      '@pantheons/staffing':
+        specifier: workspace:*
+        version: link:../../modules/staffing
       '@pantheons/standing':
         specifier: workspace:*
         version: link:../../modules/standing
+      '@pantheons/support':
+        specifier: workspace:*
+        version: link:../../modules/support
       '@pantheons/ui':
         specifier: workspace:*
         version: link:../../packages/ui

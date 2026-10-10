@@ -36,7 +36,18 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "server-only": "0.0.1",
-    "zod": "4.6.5"
+    "zod": "4.6.5",
+    "@pantheons/profile": "workspace:*",
+    "@pantheons/labs": "workspace:*",
+    "@pantheons/staffing": "workspace:*",
+    "@pantheons/quality": "workspace:*",
+    "@pantheons/pay": "workspace:*",
+    "@pantheons/record": "workspace:*",
+    "@pantheons/ledger": "workspace:*",
+    "@pantheons/delivery": "workspace:*",
+    "@pantheons/comms": "workspace:*",
+    "@pantheons/content": "workspace:*",
+    "@pantheons/support": "workspace:*"
   },
   "devDependencies": {
     "@opennextjs/cloudflare": "1.20.9",
