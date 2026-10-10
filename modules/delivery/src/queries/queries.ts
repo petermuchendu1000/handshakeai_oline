@@ -42,7 +42,7 @@ const mapBatch = (r: RawBatch) => ({
   fileCount: r.fileCount as number, totalBytes: Number(r.totalBytes ?? 0), manifestSha256: (r.manifestSha256 as string) ?? null, securityTier: r.securityTier as string,
   deliveredAt: iso(r.deliveredAt as string | null), acceptanceDueAt: iso(r.acceptanceDueAt as string | null), acceptedAt: iso(r.acceptedAt as string | null),
   retentionUntil: r.retentionUntil as string, filesDeletedAt: iso(r.filesDeletedAt as string | null), supersededByBatchId: (r.supersededByBatchId as string) ?? null,
-  supersedesBatchId: (r.supersedesBatchId as string) ?? null, preparationErrorCode: (r.preparationErrorCode as string) ?? null,
+  supersedesBatchId: (r.supersedesBatchId as string) ?? null, preparationErrorCode: (r.preparationErrorCode as string) ?? null, projectId: r.projectId as string,
 });
 
 export const listDeliveries = defineQuery(ListDeliveries, {
