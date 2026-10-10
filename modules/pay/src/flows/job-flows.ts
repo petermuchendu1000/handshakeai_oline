@@ -217,14 +217,18 @@ export async function snapshotFxRates(rt: PayRuntime, correlationId: string): Pr
   return summary({ attempted: list.value.pairs.length, applied: stored.ok ? stored.value.inserted : 0, skipped: stored.ok ? 0 : rates.length });
 }
 
-/** What the jobs route needs: the flow behind each provider-calling job name, with the cron it is declared on. */
-export const providerJobs: Readonly<Record<string, { cron: string; run: (rt: PayRuntime, correlationId: string) => Promise<JobRunSummary> }>> = {
-  [EXECUTE_DUE_ATTEMPTS_JOB]: { cron: '*/5 * * * *', run: runDuePayouts },
-  [POLL_PAYOUTS_JOB]: { cron: '*/15 * * * *', run: pollPayouts },
-  [RESOLVE_UNKNOWN_JOB]: { cron: '*/10 * * * *', run: resolveUnknownPayouts },
-  [SYNC_PAYEE_STATUS_JOB]: { cron: '0 5 * * *', run: syncPayeeStatus },
-  [RECONCILE_PROVIDER_JOB]: { cron: '20 3 * * *', run: reconcileProviderAccounts },
-  [SNAPSHOT_FX_JOB]: { cron: '30 16 * * 1-5', run: snapshotFxRates },
+/**
+ * What the jobs route needs: the flow behind each provider-calling job name, with the cron and scope it is declared
+ * on, in the same shape 11 and 13 export (so `job-dispatch.ts` reads all three the same way). Every one of these job
+ * names is also declared in `jobs.ts`, so the release's schedule set is complete from the declarations alone.
+ */
+export const providerJobs: Readonly<Record<string, { cron: string; environmentScope: 'all' | 'production'; run: (rt: PayRuntime, correlationId: string) => Promise<JobRunSummary> }>> = {
+  [EXECUTE_DUE_ATTEMPTS_JOB]: { cron: '*/5 * * * *', environmentScope: 'all', run: runDuePayouts },
+  [POLL_PAYOUTS_JOB]: { cron: '*/15 * * * *', environmentScope: 'all', run: pollPayouts },
+  [RESOLVE_UNKNOWN_JOB]: { cron: '*/10 * * * *', environmentScope: 'all', run: resolveUnknownPayouts },
+  [SYNC_PAYEE_STATUS_JOB]: { cron: '0 5 * * *', environmentScope: 'all', run: syncPayeeStatus },
+  [RECONCILE_PROVIDER_JOB]: { cron: '20 3 * * *', environmentScope: 'all', run: reconcileProviderAccounts },
+  [SNAPSHOT_FX_JOB]: { cron: '30 16 * * 1-5', environmentScope: 'all', run: snapshotFxRates },
 };
 
 /** The attempt work list shape the flows pass around (re-exported for the composition root's types). */
