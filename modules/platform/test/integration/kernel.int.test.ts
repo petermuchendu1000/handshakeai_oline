@@ -15,8 +15,11 @@ const staff = (roles: readonly ('data_owner' | 'security_admin')[]) =>
 
 test('platform.business_days_are_holiday_aware: the reader 17 Pay was missing', async () => {
   await withRollback(async (h) => {
-    // Thu 24 Dec 2026 + 2 business days skips Christmas Day and the Boxing Day substitute (28 Dec).
-    // A weekday-only count — what pay had to do in its own domain — would answer Mon 28 Dec.
+    // Thu 24 Dec 2026 + 2 business days skips Christmas Day and the Boxing Day substitute (28 Dec), so the two
+    // business days are Tue 29 and Wed 30 and the deadline is the END of Wed 30 — which `add_business_time`
+    // returns as the exclusive boundary, 31 Dec 00:00 London (the convention platform/business_calendars
+    // already asserts). A weekday-only count, which is what 17 Pay had to do in its own domain, would answer
+    // Mon 28 Dec: two whole days earlier than the promise.
     const due = await h.query(ComputeDueAt, anon, {
       calendarCode: 'GB-ENG',
       from: '2026-12-24T10:00:00.000Z',
@@ -25,7 +28,7 @@ test('platform.business_days_are_holiday_aware: the reader 17 Pay was missing', 
     });
     expect(due.ok, JSON.stringify(due)).toBe(true);
     if (!due.ok) return;
-    expect(due.value.dueAt.slice(0, 10)).toBe('2026-12-30');
+    expect(due.value.dueAt.slice(0, 10)).toBe('2026-12-31');
     expect(due.value.timeZone).toBe('Europe/London');
   });
 });

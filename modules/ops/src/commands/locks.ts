@@ -136,8 +136,12 @@ async function releaseLock(ctx: CommandContext, lockId: string, reasoning: strin
   if (!l) return ofail('notFound');
   if (l.status !== 'confirmed') return ofail('conflict', { status: l.status });
   const status = await callUpstream(ctx.query, ctx.tx, GetRecoveryStatus, { practitionerId: l.practitionerId, since: l.appliedAt });
+  // 10 answers `met` keyed by its own requirement names; ours are 18's (`iam.on_protective_lock_reviewed`
+  // maps reset_mfa -> mfa_reenrol and reverify_identity -> reverify_contact_points on the way in, so the
+  // same three facts come back under those names). `null` is "10 cannot confirm it", which `unmetRequirements`
+  // reads as unmet (G8, C4): a lock is never released on a fact nobody checked.
   const met: Record<string, boolean | null> = status.available
-    ? { reverify_identity: status.value.reverifyIdentity ?? null, reset_mfa: status.value.resetMfa ?? null, confirm_payout_method: status.value.confirmPayoutMethod ?? null }
+    ? { reverify_identity: status.value.met.reverifyContactPoints, reset_mfa: status.value.met.mfaReenrol, confirm_payout_method: status.value.met.confirmPayoutMethod }
     : {};
   const unmet = unmetRequirements(l.recoveryRequirements, met);
   if (unmet.length > 0) return ofail('recoveryIncomplete', { unmet, source: status.available ? 'owners' : 'unavailable' });

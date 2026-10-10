@@ -7,8 +7,10 @@
  * is a runtime failure on a live surface, which is how `GetRateCard`, `CalculateWindDown` and `GetReferenceFxRate`
  * came to be called with inputs 17 rejects outright. Importing makes the next drift a build break instead.
  *
- * A call to an unregistered query, or an answer that does not parse, fails closed (00 §10, AP11): no offer without
- * terms and a rate card, no notice without a computed wind-down (X8), no match run without engagement terms.
+ * A call to an unregistered query, or an answer that does not parse, fails closed (00 §10, AP11): no notice without
+ * a computed wind-down (X8), no match run without engagement terms, no offer without the terms it is composed from.
+ * The offer's C17 floor is the engagement's own card-backed rate, not a second resolution of the card — see
+ * `ListingFacts.rateCard` in `domain/offers.ts` for why 17 cannot answer that question from what 14 holds.
  *
  * **Still awaiting an owner's descriptor** (requested under `35` R-070; declared below as the shape staffing needs,
  * and only these): 11 `GetMatchingFacts`; 12 `ListQualificationResults`; 13 `GetOnboardingEstimates`;

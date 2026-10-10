@@ -291,9 +291,10 @@ export async function insertProposal(
   const s0 = sql(writer);
   const r = await guarded(writer, (s) => s<{ id: string }[]>`
     insert into platform.change_proposals
-      (target_kind, target_key, proposed_change, base_version_no, status, reason, proposed_by_user_id, expires_at)
+      (target_kind, target_key, proposed_change, base_version_no, status, reason, proposed_by_user_id,
+       proposed_at, expires_at)
     values (${input.targetKind}, ${input.targetKey}, ${s0.json(input.proposedChange as never)}, ${input.baseVersionNo},
-            'pending', ${input.reason}, ${input.proposedByUserId}::uuid, ${input.expiresAt}::timestamptz)
+            'pending', ${input.reason}, ${input.proposedByUserId}::uuid, now(), ${input.expiresAt}::timestamptz)
     returning id`);
   if (!r.ok) return r;
   const id = r.value[0]?.id;

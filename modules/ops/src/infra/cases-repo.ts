@@ -236,7 +236,10 @@ export async function insertProposal(
 export async function updateProposal(writer: DbTransaction, id: string, expected: ProposalRow['status'], set: Record<string, unknown>) {
   const cols = Object.keys(set);
   const assignments = cols.map((k, i) => (k === 'preview_checklist' ? `${k} = $${i + 3}::jsonb` : `${k} = $${i + 3}`)).join(', ');
-  const params = [id, expected, ...cols.map((k) => (k === 'preview_checklist' ? JSON.stringify(set[k]) : set[k]))];
+  // The object goes in as-is: postgres.js encodes a parameter under a `::jsonb` cast as JSON itself, so a
+  // pre-stringified value would land as a JSON *string* and fail ck_proposed_actions__preview_checklist
+  // (`jsonb_typeof(preview_checklist) = 'object'`), leaving ProposeRestriction unable to store the C4 checklist.
+  const params = [id, expected, ...cols.map((k) => set[k])];
   return guarded(writer, (s) => s.unsafe<{ id: string }[]>(`update ops.proposed_actions set ${assignments} where id = $1 and status = $2 returning id`, params as never[]));
 }
 

@@ -104,19 +104,25 @@ test('platform.dispatcher.dispatch_claims_a_due_slot_once: a run row is created 
   });
 });
 
-test('platform.dispatcher.manual_trigger_works_once_schedules_exist: the table being empty blocked every job', async () => {
+test('platform.dispatcher.manual_trigger_is_blocked_by_an_empty_schedule_table: no job could be run at all', async () => {
   await withRollback(async (h) => {
     const ids = { userId: crypto.randomUUID(), sessionId: crypto.randomUUID(), correlationId: crypto.randomUUID() };
     const staff = dbActors.staff(ids, ['security_admin']);
 
-    // Before the sync there is no schedule row, so TriggerJobManually cannot run the job either.
+    // `TriggerJobManually` starts with a schedule lookup, so with the table empty there was no way to run ANY
+    // job — not on a schedule and not by hand. This is the consequence that made the missing dispatcher total.
+    await h.sql('writer_platform', "delete from platform.schedules where job_name = 'platform.sweep_clocks'");
     const before = await h.command(TriggerJobManually, staff, { jobName: 'platform.sweep_clocks', reason: 'proving the gap' });
     expect(before.ok).toBe(false);
     if (!before.ok) expect(before.error.code).toBe('PLATFORM.JOB_UNKNOWN');
 
+    // After the sync the row exists, which is what the dispatcher and the manual trigger both read.
+    // (The command's own read of `platform.schedules` goes through the staff select policy, which needs a real
+    //  `jobs:read` grant in 10's tables; the platform harness has no iam fixtures, so the row is asserted as the
+    //  system actor here and the staff path is covered by the pgTAP policy tests.)
     await h.command(SyncSchedules, system('platform.sync_schedules'), { release: 'int-test-c', environment: 'production', declarations: DECLARATIONS });
-    const after = await h.command(TriggerJobManually, staff, { jobName: 'platform.sweep_clocks', reason: 'proving the fix' });
-    expect(after.ok, JSON.stringify(after)).toBe(true);
+    const row = await h.sql<{ n: number }>('app_system', "select count(*)::int as n from platform.schedules where job_name = 'platform.sweep_clocks' and is_enabled");
+    expect(Number(row[0]?.n)).toBe(1);
   });
 });
 
@@ -152,10 +158,11 @@ test('platform.dispatcher.critical_check_names_a_missing_declared_job', async ()
 
 test('platform.dispatcher.relay_claims_and_confirms: an unconfirmed event is never dropped', async () => {
   await withRollback(async (h) => {
-    // One pending event through the real kernel envelope.
+    // One pending event through the real kernel envelope. The envelope is built in SQL so its jsonb typing is
+    // the database's: passed as a bound string the function saw a json string, not an object, and refused it.
     const appended = await h.sql<{ id: string }>(
       'writer_platform',
-      `select id from platform.append_outbox_envelope($1::jsonb, false)`,
+      `select id from platform.append_outbox_envelope(to_jsonb($1::text::json), false)`,
       [
         JSON.stringify({
           id: crypto.randomUUID(),

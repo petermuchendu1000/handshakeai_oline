@@ -81,15 +81,24 @@ function toDefinition(r: DefRaw): SlaDefinitionRow {
   };
 }
 
+/**
+ * Through the definer reader, not the table: `sla_definitions` is granted to `authenticated` only, and
+ * `PreviewDueAt` is reachable by an anonymous visitor on E-53 (26 §5.2). Reading the table directly made the
+ * query die with "permission denied" for exactly the caller the document names first.
+ */
 export async function activeDefinition(tx: DbTransaction, clockCode: string): Promise<SlaDefinitionRow | null> {
-  const rows = await sql(tx)<DefRaw[]>`
-    select * from platform.sla_definitions where clock_code = ${clockCode} and status = 'active'`;
+  const rows = await sql(tx)<DefRaw[]>`select * from platform.active_sla_definition(${clockCode})`;
   const row = rows[0];
   return row ? toDefinition(row) : null;
 }
 
+/**
+ * Includes drafts, which is the point: this is what `ActivateSlaDefinition` reads before it activates one. The
+ * table policy hides drafts from every request role, so reading the table directly made activation answer
+ * NOT_FOUND for every row it existed to act on.
+ */
 export async function definitionById(tx: DbTransaction, definitionId: string): Promise<SlaDefinitionRow | null> {
-  const rows = await sql(tx)<DefRaw[]>`select * from platform.sla_definitions where id = ${definitionId}`;
+  const rows = await sql(tx)<DefRaw[]>`select * from platform.sla_definition_by_id(${definitionId})`;
   const row = rows[0];
   return row ? toDefinition(row) : null;
 }

@@ -6,14 +6,14 @@
  * run-time defect and not a type error, which is why every query whose owner publishes a descriptor is imported
  * below and `tooling/arch` check 10 fails on a local copy of one.
  *
- * The six descriptors that remain are names no owner publishes yet (check 10 warns on each). Their shapes mirror the
+ * The five descriptors that remain are names no owner publishes yet (check 10 warns on each). Their shapes mirror the
  * owner's documented signature (module doc §5.2), parsed leniently, and every call answers
  * `<MODULE>.QUERY_NOT_REGISTERED` until the owner registers the query; the caller then applies its documented
  * failure rule (A-01 "unavailable since", G8 fail closed, claimability fail closed).
  * Owners owed a descriptor in `packages/contracts/src/<owner>/descriptors.ts`:
  *   17 `pay.ListHoldsForCase`, `pay.GetPayoutFingerprintMatches` · 20 `ledger.GetMetricStatus` ·
  *   18 `standing.ListRestrictions` (18 publishes `ListActiveRestrictions`, whose shape is not this one) ·
- *   15 `work.ListProtectedSessionTotals` · 10 `iam.GetRecoveryStatus`.
+ *   15 `work.ListProtectedSessionTotals`.
  */
 import { queryDescriptor, type AnyQueryDescriptor, type DbTransaction, type Instant, type QueryCaller } from '@pantheons/kernel';
 import { z } from 'zod';
@@ -25,7 +25,7 @@ const loose = <T extends z.ZodRawShape>(shape: T) => z.object(shape).passthrough
 export { GetCommitmentHealthTiles } from '@pantheons/contracts/ledger';
 export { GetVettingQueueCounts } from '@pantheons/contracts/vetting';
 export { ListRecentDecisions, GetDecisionTrail, GetDecisionRecord } from '@pantheons/contracts/standing';
-export { ListStaffGrants } from '@pantheons/contracts/iam';
+export { ListStaffGrants, GetRecoveryStatus } from '@pantheons/contracts/iam';
 export { ListCompletedTraining } from '@pantheons/contracts/work';
 export { RenderPractitionerNotice } from '@pantheons/contracts/comms';
 export { ListAtRiskClocks } from '@pantheons/contracts/platform';
@@ -64,13 +64,6 @@ export const GetPayoutFingerprintMatches = queryDescriptor({
   name: 'pay.GetPayoutFingerprintMatches',
   input: z.object({ payoutMethodId: id }),
   output: loose({ practitionerId: id, matchingPractitionerIds: z.array(id) }),
-});
-
-/** Recovery facts for ReleaseProtectiveLock (10 MFA reset, 11 re-verification, 17 payout confirmation). */
-export const GetRecoveryStatus = queryDescriptor({
-  name: 'iam.GetRecoveryStatus',
-  input: z.object({ practitionerId: id, since: z.string() }),
-  output: loose({ reverifyIdentity: z.boolean().nullable().optional(), resetMfa: z.boolean().nullable().optional(), confirmPayoutMethod: z.boolean().nullable().optional() }),
 });
 
 export type Upstream<T> = { readonly available: true; readonly value: T } | { readonly available: false; readonly code: string };
