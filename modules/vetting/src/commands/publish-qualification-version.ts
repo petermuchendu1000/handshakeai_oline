@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { checkPublish } from '../domain/qualification';
 import { getBandScheme, getQualification, getVersion, publishVersion } from '../infra/qualifications-repo';
 import { callUpstream, GetRateCard, GetStandardVersion } from '../infra/upstream';
-import { errorsOf, isStaffWith, staffCan, vfail } from './support';
+import { errorsOf, isStaffWith, staffCan, vfail, lockQualificationVersion, lockQualification } from './support';
 
 const REFUSAL_TO_ERROR = {
   rate_card_required: 'rateCardRequired',
@@ -30,10 +30,10 @@ export const PublishQualificationVersion = defineCommand({
   errors: errorsOf('rateCardRequired', 'standardVersionNotLive', 'criteriaInvalid', 'samePersonCannotApprove', 'bandSchemeInvalid', 'proctoringNotAllowed', 'notFound', 'invalidState'),
   authorize: (actor) => isStaffWith(actor, ['qa_lead', 'supply_ops']),
   handler: async (ctx, input) => {
-    const version = await getVersion(ctx.tx, input.versionId, true);
+    const version = await lockQualificationVersion(ctx, input.versionId);
     if (!version) return vfail('notFound');
     if (version.status !== 'draft') return vfail('invalidState', { status: version.status });
-    const qual = await getQualification(ctx.tx, version.qualificationId, true);
+    const qual = await lockQualification(ctx, version.qualificationId);
     if (!qual) return vfail('notFound');
     if (!(await staffCan(ctx, 'qualifications:configure', qual.fieldId))) return vfail('invalidState', { reason: 'not_field_scoped' });
     const scheme = await getBandScheme(ctx.tx, version.bandSchemeId);

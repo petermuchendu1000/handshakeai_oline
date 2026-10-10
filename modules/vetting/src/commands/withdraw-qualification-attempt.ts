@@ -8,7 +8,7 @@ import { VettingQualificationAttemptExpired, VettingQualificationAttemptWithdraw
 import { z } from 'zod';
 import { attemptsDue, getAttempt, updateAttempt } from '../infra/attempts-repo';
 import { refreshOpenChecklists } from './qualification-support';
-import { errorsOf, inSavepoint, isPractitioner, isSystemFor, vfail } from './support';
+import { errorsOf, inSavepoint, isPractitioner, isSystemFor, vfail, lockAttempt } from './support';
 
 export const WithdrawQualificationAttempt = defineCommand({
   name: 'vetting.WithdrawQualificationAttempt',
@@ -18,7 +18,7 @@ export const WithdrawQualificationAttempt = defineCommand({
   errors: errorsOf('invalidState', 'notFound'),
   authorize: (actor) => isPractitioner(actor) || isSystemFor(actor, ['vetting.on_practitioner_closed']),
   handler: async (ctx, input) => {
-    const attempt = await getAttempt(ctx.tx, input.attemptId, ctx.actor.kind === 'system');
+    const attempt = ctx.actor.kind === 'system' ? await lockAttempt(ctx, input.attemptId) : await getAttempt(ctx.tx, input.attemptId);
     if (!attempt || (ctx.actor.kind === 'practitioner' && attempt.practitionerId !== ctx.actor.practitionerId)) return vfail('notFound');
     if (attempt.status !== 'in_progress') return vfail('invalidState', { status: attempt.status });
     return ctx.asWriter('vetting', async (w) => {
@@ -43,7 +43,7 @@ export const ExpireQualificationAttempt = defineCommand({
   errors: [],
   authorize: (actor) => isSystemFor(actor, [EXPIRE_ATTEMPTS_JOB]),
   handler: async (ctx, input) => {
-    const due = input.attemptId ? [await getAttempt(ctx.tx, input.attemptId, true)].filter((a) => a !== null && a.status === 'in_progress' && a.resumeBy < ctx.now) : await attemptsDue(ctx.tx, 'expire', ctx.now, input.batchSize);
+    const due = input.attemptId ? [await lockAttempt(ctx, input.attemptId)].filter((a) => a !== null && a.status === 'in_progress' && a.resumeBy < ctx.now) : await attemptsDue(ctx.tx, 'expire', ctx.now, input.batchSize);
     let expired = 0;
     for (const a of due) {
       if (!a) continue;

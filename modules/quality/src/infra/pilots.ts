@@ -21,8 +21,8 @@ export async function pilotsOf(tx: DbTransaction, projectId: string): Promise<Pi
   return rows.map(map);
 }
 
-export async function pilotById(tx: DbTransaction, id: string): Promise<PilotRow | null> {
-  const rows = await q(tx).unsafe<PilotRow[]>(`select ${COLUMNS} from quality.pilot_rounds where id = $1 for update`, [id]);
+export async function pilotById(tx: DbTransaction, id: string, forUpdate = false): Promise<PilotRow | null> {
+  const rows = await q(tx).unsafe<PilotRow[]>(`select ${COLUMNS} from quality.pilot_rounds where id = $1${forUpdate ? ' for update' : ''}`, [id]);
   return rows[0] ? map(rows[0]) : null;
 }
 

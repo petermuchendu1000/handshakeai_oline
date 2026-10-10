@@ -139,6 +139,11 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
       id: '01-reason-codes',
       title: 'standing: publish version 1 of the reason-code taxonomy (unblocks every Decision Record)',
       run: async (ctx) => {
+        const already = await rt.sql<{ n: string }>(`select count(*)::text as n from standing.reason_code_versions where status = 'published'`);
+        if (already[0]?.n !== '0') {
+          ctx.note('a published reason-code version already exists; nothing to do');
+          return;
+        }
         const drafted = ctx.expect(
           'standing.DraftReasonCodeVersion',
           await rt.command(standing.DraftReasonCodeVersion, p('trust-lead').actor, {
@@ -187,6 +192,14 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
              on conflict (key) do update set owner_staff_id = excluded.owner_staff_id`,
           [staffId],
         );
+        const existing = await rt.sql<{ id: string }>(
+          `select v.id from content.legal_document_versions v join content.legal_documents d on d.id = v.legal_document_id
+             where d.key = 'practitioner_agreement' order by v.effective_on desc limit 1`,
+        );
+        if (existing[0]) {
+          ctx.note(`a practitioner_agreement version already exists (${existing[0].id}); nothing to do`);
+          return;
+        }
         const published = ctx.expect(
           'content.PublishLegalDocumentVersion(practitioner_agreement)',
           await rt.command(content.PublishLegalDocumentVersion, p('content-designer').actor, {
@@ -334,7 +347,9 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         const versions = await rt.sql<{ id: string }>(`select v.id from work.brief_type_versions v join work.brief_types t on t.id = v.brief_type_id where t.code = 'pairwise' and v.release = 'seed'`);
         const versionId = versions[0]?.id;
         if (!versionId) throw new StepFailure('work.SyncBriefTypeRegistry registered no pairwise version for release "seed"');
-        ctx.expect('work.ActivateBriefTypeVersion', await rt.command(work.ActivateBriefTypeVersion, p('supply-ops').actor, { versionId }));
+        const status = await rt.sql<{ status: string }>(`select status from work.brief_type_versions where id = $1`, [versionId]);
+        if (status[0]?.status === 'active') ctx.note('the pairwise version is already active; nothing to do');
+        else ctx.expect('work.ActivateBriefTypeVersion', await rt.command(work.ActivateBriefTypeVersion, p('supply-ops').actor, { versionId }));
         world.briefTypeVersionId = versionId;
         await relay(ctx, true);
         ctx.note(`pairwise brief type version ${versionId}`);
@@ -423,7 +438,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         if (schemes[0]?.status !== 'published') {
           ctx.expect(
             'vetting.PublishScoreBandScheme',
-            await rt.command(vetting.PublishScoreBandScheme, p('supply-ops').actor, { schemeId, approvedBy: p('vetting-reviewer').userId, reasonCode: 'QUAL-DEF/band_scheme', reasoning: 'Sample seeded A–E bands (D-61 default).' }),
+            await rt.command(vetting.PublishScoreBandScheme, p('supply-ops').actor, { schemeId, approvedBy: p('vetting-reviewer').userId, reasonCode: 'QUAL-DEF/band_scheme_published', reasoning: 'Sample seeded A–E bands (D-61 default).' }),
           );
         }
 
@@ -476,7 +491,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         world.qualificationVersionId = draft.versionId;
         ctx.expect(
           'vetting.PublishQualificationVersion',
-          await rt.command(vetting.PublishQualificationVersion, p('supply-ops').actor, { versionId: draft.versionId, approvedBy: p('vetting-reviewer').userId, reasonCode: 'QUAL-DEF/publish', reasoning: 'Sample seeded qualification.' }),
+          await rt.command(vetting.PublishQualificationVersion, p('supply-ops').actor, { versionId: draft.versionId, approvedBy: p('vetting-reviewer').userId, reasonCode: 'QUAL-DEF/version_published', reasoning: 'Sample seeded qualification.' }),
         );
         ctx.expect(
           'vetting.LinkQualificationToEngagement',
@@ -648,6 +663,15 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         const agreementVersionId = agreement[0]?.id;
         if (!agreementVersionId) throw new StepFailure('no practitioner_agreement version in content.legal_document_versions (step 02-legal failed)');
 
+        const open = await rt.sql<{ id: string; status: string; checklist_version: number }>(
+          `select id, status, checklist_version from vetting.applications where practitioner_id = $1 order by created_at desc limit 1`,
+          [applicant.practitionerId],
+        );
+        if (open[0]) {
+          world.applicationId = open[0].id;
+          ctx.note(`an application already exists for the applicant (${open[0].id}, ${open[0].status}); reusing it`);
+          return;
+        }
         const intent = ctx.expect(
           'vetting.StartApplicationIntent',
           await rt.command(vetting.StartApplicationIntent, { kind: 'anonymous', userId: null, correlationId: corr(), locale: 'en', timeZone: 'UTC' }, {
@@ -673,7 +697,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
           await rt.command(vetting.ConvertApplicationIntent, applicant.actor, { practitionerId: applicant.practitionerId as string, emailSha256: applicant.emailSha256 }) as never,
         ) as { applicationId?: string };
         await relay(ctx, true);
-        const applications = await rt.sql<{ id: string; status: string; checklist_version: number }>(`select id, status, checklist_version from vetting.applications where practitioner_id = $1 order by started_at desc limit 1`,
+        const applications = await rt.sql<{ id: string; status: string; checklist_version: number }>(`select id, status, checklist_version from vetting.applications where practitioner_id = $1 order by created_at desc limit 1`,
           [applicant.practitionerId],
         );
         const application = applications[0];
@@ -767,7 +791,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
           await rt.command(vetting.DraftVettingDecision, reviewer.actor, {
             applicationId: need('applicationId'),
             outcome: 'admit',
-            reasonCode: 'APP-ADMIT/meets_standard',
+            reasonCode: 'APP/meets_panel_requirements',
             reasoning: 'Sample reasoning: the sample qualification met the sample threshold band.',
           }) as never,
         ) as { draftId: string; lockVersion?: number };
@@ -991,14 +1015,14 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
     );
     ctx.expect(`vetting.ConvertApplicationIntent(${persona.key})`, await rt.command(vetting.ConvertApplicationIntent, persona.actor, { practitionerId: persona.practitionerId as string, emailSha256: persona.emailSha256 }));
     await rt.drainOutbox();
-    const applications = await rt.sql<{ id: string; checklist_version: number }>(`select id, checklist_version from vetting.applications where practitioner_id = $1 order by started_at desc limit 1`, [persona.practitionerId]);
+    const applications = await rt.sql<{ id: string; checklist_version: number }>(`select id, checklist_version from vetting.applications where practitioner_id = $1 order by created_at desc limit 1`, [persona.practitionerId]);
     const applicationId = applications[0]?.id;
     if (!applicationId) throw new StepFailure(`ConvertApplicationIntent produced no application for ${persona.key}`);
     ctx.expect(`vetting.MarkApplicationComplete(${persona.key})`, await rt.command(vetting.MarkApplicationComplete, persona.actor, { applicationId, checklistVersion: applications[0]?.checklist_version ?? 1 }));
     await rt.drainOutbox();
     const draft = ctx.expect(
       `vetting.DraftVettingDecision(${persona.key})`,
-      await rt.command(vetting.DraftVettingDecision, p('vetting-reviewer').actor, { applicationId, outcome: 'admit', reasonCode: 'APP-ADMIT/meets_standard', reasoning: `Sample seeded admission for ${persona.displayName}.` }) as never,
+      await rt.command(vetting.DraftVettingDecision, p('vetting-reviewer').actor, { applicationId, outcome: 'admit', reasonCode: 'APP/meets_panel_requirements', reasoning: `Sample seeded admission for ${persona.displayName}.` }) as never,
     ) as { draftId: string };
     const meta = await rt.sql<{ sha: string | null; lock_version: number }>(`select preview_snapshot_sha256 as sha, lock_version from vetting.vetting_decisions where id = $1`, [draft.draftId]);
     ctx.expect(

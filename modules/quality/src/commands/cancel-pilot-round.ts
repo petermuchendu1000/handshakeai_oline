@@ -14,7 +14,7 @@ export const CancelPilotRound = defineCommand({
   authorize: (a) => isSystem(a) || isDeliveryLead(a),
   handler: async (ctx, input) =>
     ctx.asWriter('quality', async (w) => {
-      const p = await pilotById(w, input.pilotRoundId);
+      const p = await pilotById(w, input.pilotRoundId, true);
       if (!p) return qfail('notFound');
       if (!isSystem(ctx.actor) && !(await staffCan(ctx.tx, 'quality:read', p.labOrgId))) return qfail('notFound');
       return guarded(w, async (sql) => ((await setPilotStatus(sql, p.id, ['planned', 'in_progress'], 'cancelled')) ? ok({ pilotRoundId: p.id, status: 'cancelled' as const }) : qfail('invalidTransition')));

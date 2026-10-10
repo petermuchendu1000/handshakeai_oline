@@ -10,10 +10,20 @@
  * Staff members and their access grants are inserted directly for the same reason: 10 has no command that hires a
  * staff member (A-24 does it by hand in production, outside the MVP code path), and `iam.access_grants` rows are
  * reference data for the vetting/finance/ops personas the slice needs.
+ *
+ * **Idempotent against a half-wiped database.** Twelve agents share one local stack and reset it at different
+ * times, so the normal state is "`auth.users` still has last run's personas, every domain table is empty" (or the
+ * reverse). Every persona therefore has a *stable* id derived from the run seed and its key — not from the clock —
+ * and `createPersona` adopts whatever already exists at that id instead of inserting beside it: a surviving
+ * `auth.users` row is reused and normalised, a stale row holding the same address under a different id is
+ * removed, and a persona whose `iam.users` row outlived its `profile.practitioners` row has the practitioner
+ * re-created through `profile.CreatePractitioner` (the same command the `iam.user.created` subscriber runs).
  */
 import { CompleteSignIn } from '@pantheons/iam';
+import { CreatePractitioner } from '@pantheons/profile';
 import type { ActorContext, StaffRole } from '@pantheons/kernel';
 import type { SeedRuntime } from './composition';
+import { stableId } from './determinism';
 
 export interface PersonaSpec {
   /** Stable key: the id and e-mail are derived from it, so the same key is the same person on every run. */
@@ -48,23 +58,38 @@ export async function sha256Hex(text: string): Promise<string> {
 
 /** Inserts the GoTrue user (so the browser can sign in by magic link) and runs the real CompleteSignIn. */
 export async function createPersona(rt: SeedRuntime, spec: PersonaSpec, correlationId: string): Promise<Persona> {
-  const userId = rt.newId();
-  const sessionId = rt.newId();
+  const userId = stableId(rt.seed, `user:${spec.key}`);
+  const sessionId = stableId(rt.seed, `session:${spec.key}`);
   const email = `canary-${spec.key}@example.test`;
   const emailSha256 = await sha256Hex(email);
+
+  // A row left by an older run under a different id would collide on `auth.users.email`. These are this seeder's
+  // own synthetic personas (the `canary-…@example.test` guard is deliberate), so the stale one goes.
+  await rt.sql(`delete from auth.users where email = $1 and id <> $2 and email like 'canary-%@example.test'`, [email, userId]);
 
   // GoTrue scans these token columns into Go `string`s, so a NULL in any of them makes every
   // `/auth/v1/admin/users/*` and token call fail with `500 Database error loading user`
   // ("converting NULL to string is unsupported") — a seeded user could not sign in at all. GoTrue's own
-  // convention is the empty string, so the seeder writes `''`.
-  await rt.sql(`insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at,
+  // convention is the empty string, so the seeder writes `''` on insert AND on an adopted row.
+  await rt.sql(
+    `insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at,
         raw_app_meta_data, raw_user_meta_data, is_sso_user, is_anonymous,
         confirmation_token, recovery_token, email_change, email_change_token_new, email_change_token_current,
         phone_change, phone_change_token, reauthentication_token)
        values ($1, $2, 'authenticated', 'authenticated', $3, now(), now(), now(),
         '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, false, false,
         '', '', '', '', '', '', '', '')
-       on conflict (id) do nothing`,
+       on conflict (id) do update set
+         email = excluded.email,
+         email_confirmed_at = coalesce(auth.users.email_confirmed_at, excluded.email_confirmed_at),
+         confirmation_token = coalesce(auth.users.confirmation_token, ''),
+         recovery_token = coalesce(auth.users.recovery_token, ''),
+         email_change = coalesce(auth.users.email_change, ''),
+         email_change_token_new = coalesce(auth.users.email_change_token_new, ''),
+         email_change_token_current = coalesce(auth.users.email_change_token_current, ''),
+         phone_change = coalesce(auth.users.phone_change, ''),
+         phone_change_token = coalesce(auth.users.phone_change_token, ''),
+         reauthentication_token = coalesce(auth.users.reauthentication_token, '')`,
     [userId, EMPTY_UUID, email],
   );
 
@@ -72,31 +97,40 @@ export async function createPersona(rt: SeedRuntime, spec: PersonaSpec, correlat
   // (10 §4.1, `IAM.HOST_NOT_ALLOWED`), and no MVP command hires one — A-24 does it by hand. So the staff rows go
   // in first, which also means `iam.users` must exist before CompleteSignIn runs for those personas.
   if (spec.staffRoles?.length) {
-    await rt.sql(`insert into iam.users (id, signup_host, first_signed_in_at, last_signed_in_at, actor_kinds_held)
+    await rt.sql(
+      `insert into iam.users (id, signup_host, first_signed_in_at, last_signed_in_at, actor_kinds_held)
          values ($1, 'ops', now(), now(), array['staff']) on conflict (id) do nothing`,
       [userId],
     );
-    await rt.sql(`insert into iam.staff_members (user_id, display_name, team, status, started_on)
-         values ($1, $2, $3, 'active', current_date) on conflict (user_id) do nothing`,
+    await rt.sql(
+      `insert into iam.staff_members (user_id, display_name, team, status, started_on)
+         values ($1, $2, $3, 'active', current_date)
+         on conflict (user_id) do update set status = 'active', display_name = excluded.display_name`,
       [userId, `Sample ${spec.displayName}`, spec.team ?? 'delivery'],
     );
     for (const role of spec.staffRoles) {
-      await rt.sql(`insert into iam.access_grants (staff_member_id, role_id, client_scope, client_lab_org_ids, field_scope, field_ids, starts_at, expires_at, decision_record_id, recorded_by)
+      // An expired or missing grant is both possible after a partial wipe; refresh rather than duplicate.
+      await rt.sql(
+        `insert into iam.access_grants (staff_member_id, role_id, client_scope, client_lab_org_ids, field_scope, field_ids, starts_at, expires_at, decision_record_id, recorded_by)
            select sm.id, r.id, 'all', '{}', 'all', '{}', now() - interval '1 minute', now() + interval '365 days', gen_random_uuid(), sm.user_id
-             from iam.staff_members sm, iam.roles r where sm.user_id = $1 and r.code = $2`,
+             from iam.staff_members sm, iam.roles r
+            where sm.user_id = $1 and r.code = $2
+              and not exists (select 1 from iam.access_grants g where g.staff_member_id = sm.id and g.role_id = r.id and g.expires_at > now())`,
         [userId, role],
       );
     }
   }
 
   if (spec.skipSignIn) {
-    await rt.sql(`insert into iam.users (id, signup_host, first_signed_in_at, last_signed_in_at, actor_kinds_held)
+    await rt.sql(
+      `insert into iam.users (id, signup_host, first_signed_in_at, last_signed_in_at, actor_kinds_held)
          values ($1, $2, now(), now(), array['lab_member']) on conflict (id) do nothing`,
       [userId, spec.host],
     );
-    await rt.sql(`insert into iam.session_contexts (session_id, user_id, actor_kind, host, auth_method, aal, last_seen_at, idle_expires_at, absolute_expires_at, lab_org_id)
+    await rt.sql(
+      `insert into iam.session_contexts (session_id, user_id, actor_kind, host, auth_method, aal, last_seen_at, idle_expires_at, absolute_expires_at, lab_org_id)
          values ($1, $2, 'lab_member', $3, 'email_code', 'aal2', now(), now() + interval '12 hours', now() + interval '30 days', $4)
-         on conflict (session_id) do nothing`,
+         on conflict (session_id) do update set lab_org_id = excluded.lab_org_id, idle_expires_at = excluded.idle_expires_at, absolute_expires_at = excluded.absolute_expires_at`,
       [sessionId, userId, spec.host, spec.labOrgId ?? null],
     );
     return {
@@ -110,22 +144,27 @@ export async function createPersona(rt: SeedRuntime, spec: PersonaSpec, correlat
     };
   }
 
+  // CompleteSignIn is idempotent for an existing user (it raises the session's AAL rather than re-creating it),
+  // but a session context left by an earlier run would collide on `session_id`, so a surviving one is reused.
+  const existingSession = await rt.sql<{ session_id: string }>(`select session_id from iam.session_contexts where session_id = $1`, [sessionId]);
   const aal = spec.host === 'ops' ? 'aal2' : 'aal1';
-  const signIn = await rt.command(CompleteSignIn, { kind: 'anonymous', userId: null, correlationId, locale: 'en', timeZone: 'UTC' }, {
-    host: spec.host,
-    userId,
-    sessionId,
-    aal,
-    authMethod: 'email_code',
-    emailNormalised: email,
-    emailSha256,
-    attemptId: null,
-    deviceLabel: null,
-    deviceSha256: null,
-    locale: 'en',
-    timeZone: 'UTC',
-  });
-  if (!signIn.ok) throw new Error(`CompleteSignIn(${spec.key}): ${signIn.error.code} ${JSON.stringify(signIn.error.details ?? {})}`);
+  if (existingSession.length === 0) {
+    const signIn = await rt.command(CompleteSignIn, { kind: 'anonymous', userId: null, correlationId, locale: 'en', timeZone: 'UTC' }, {
+      host: spec.host,
+      userId,
+      sessionId,
+      aal,
+      authMethod: 'email_code',
+      emailNormalised: email,
+      emailSha256,
+      attemptId: null,
+      deviceLabel: null,
+      deviceSha256: null,
+      locale: 'en',
+      timeZone: 'UTC',
+    });
+    if (!signIn.ok) throw new Error(`CompleteSignIn(${spec.key}): ${signIn.error.code} ${JSON.stringify(signIn.error.details ?? {})}`);
+  }
 
   const actor: ActorContext = spec.staffRoles?.length
     ? { kind: 'staff', userId, staffRoles: [...spec.staffRoles], sessionId, aal: 'aal2', correlationId, locale: 'en', timeZone: 'UTC' }
@@ -134,9 +173,18 @@ export async function createPersona(rt: SeedRuntime, spec: PersonaSpec, correlat
   return { key: spec.key, userId, sessionId, email, displayName: `Sample ${spec.displayName}`, emailSha256, actor };
 }
 
-/** After the `iam.user.created` → `profile.practitioner.created` hand-off, bind the practitioner id to the actor. */
+/**
+ * After the `iam.user.created` → `profile.practitioner.created` hand-off, bind the practitioner id to the actor.
+ * If `iam.users` survived a wipe that took `profile.practitioners` with it, no `iam.user.created` is emitted on a
+ * re-run, so the practitioner is re-created through the very command that subscriber runs.
+ */
 export async function bindPractitioner(rt: SeedRuntime, persona: Persona): Promise<string | null> {
-  const rows = await rt.sql<{ id: string }>(`select id from profile.practitioners where user_id = $1`, [persona.userId]);
+  let rows = await rt.sql<{ id: string }>(`select id from profile.practitioners where user_id = $1`, [persona.userId]);
+  if (rows.length === 0) {
+    const created = await rt.command(CreatePractitioner, rt.systemActor('profile.create_practitioner', persona.actor.correlationId), { userId: persona.userId, locale: 'en', timeZone: 'UTC' });
+    if (!created.ok) return null;
+    rows = await rt.sql<{ id: string }>(`select id from profile.practitioners where user_id = $1`, [persona.userId]);
+  }
   const id = rows[0]?.id ?? null;
   if (id) {
     persona.practitionerId = id;

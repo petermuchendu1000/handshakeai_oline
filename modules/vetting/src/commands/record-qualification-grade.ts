@@ -12,7 +12,7 @@ import { CriterionBandsV1 } from '../domain/schemas';
 import { currentGrades, getAttempt, insertGrade, listAttempts, updateAttempt } from '../infra/attempts-repo';
 import { getBandScheme, getVersion } from '../infra/qualifications-repo';
 import { callUpstream, GetQualificationRun, GetReviewOutcomesForAttempt } from '../infra/upstream';
-import { errorsOf, isSystemFor, vfail } from './support';
+import { errorsOf, isSystemFor, vfail, lockAttempt } from './support';
 
 export const RecordQualificationGrade = defineCommand({
   name: 'vetting.RecordQualificationGrade',
@@ -26,7 +26,7 @@ export const RecordQualificationGrade = defineCommand({
     const located = await locateAttempt(ctx, raw);
     if (located === null) return ok({ gradeId: null, attemptStatus: 'unknown', proposedBandCode: null });
     const input = { ...raw, attemptId: located.attemptId, briefId: located.briefId };
-    const attempt = await getAttempt(ctx.tx, input.attemptId, true);
+    const attempt = await lockAttempt(ctx, input.attemptId);
     if (!attempt) return vfail('notFound');
     if (attempt.status === 'result_issued' || attempt.status === 'expired' || attempt.status === 'withdrawn') return ok({ gradeId: null, attemptStatus: attempt.status, proposedBandCode: attempt.proposedBandCode });
     const existing = (await currentGrades(ctx.tx, attempt.id)).find((g) => g.briefId === input.briefId) ?? null;

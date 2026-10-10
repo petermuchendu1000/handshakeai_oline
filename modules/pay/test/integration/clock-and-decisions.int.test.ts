@@ -82,6 +82,10 @@ function decisionCalls(): DecisionCall[] {
       const templated = [...reasonField.matchAll(/`([A-Za-z-]+)\/\$\{([^}]+)\}`/g)].map((m) => ({ family: m[1] as string, expression: m[2] as string }));
       const fromInput = templated.filter((t) => t.expression === 'input.reasonCode');
       const enumCodes = fromInput.length > 0 ? inputReasonEnum(source) : [];
+      // A code read from a stored row (`hold.reasonCode`): the command's declared `reasonFamily` bounds it.
+      const storedFamily = /'([A-Za-z-]+)\/[a-z_]+'/.test(reasonField) || templated.length > 0 || reasonField.trim() === ''
+        ? null
+        : /reasonFamily:\s*'([A-Za-z-]+)'/.exec(source)?.[1] ?? null;
       calls.push({
         file: name,
         line: source.slice(0, start).split('\n').length,
@@ -91,7 +95,7 @@ function decisionCalls(): DecisionCall[] {
           ...fromInput.flatMap((t) => enumCodes.map((c) => `${t.family}/${c}`)),
         ],
         // A code chosen by anything other than the input enum: every seeded code of the family must be covered.
-        reasonFamilies: templated.filter((t) => t.expression !== 'input.reasonCode').map((t) => t.family),
+        reasonFamilies: [...templated.filter((t) => t.expression !== 'input.reasonCode').map((t) => t.family), ...(storedFamily === null ? [] : [storedFamily])],
         commitments: commitmentField === undefined || mapped !== undefined ? null : [...commitmentField.matchAll(/'(C\d+)'/g)].map((m) => m[1] as string),
         perReasonCommitments: mapped === undefined ? null : perReasonMap(source, mapped, fromInput[0]?.family ?? ''),
       });

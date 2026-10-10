@@ -23,7 +23,7 @@ export const FlagGoldDispute = defineCommand({
       const item = await goldItemById(w, input.goldItemId);
       if (!item) return qfail('notFound');
       if (!isSystem(ctx.actor)) {
-        const version = await versionById(w, item.goldSetVersionId);
+        const version = await versionById(w, item.goldSetVersionId, true);
         const set = version ? await goldSetById(w, version.goldSetId) : null;
         if (!set || !(await canAuthorGold(ctx, w, set))) return qfail('notFound');
       }

@@ -35,8 +35,8 @@ export async function versionsOf(tx: DbTransaction, goldSetIds: readonly string[
   return rows.map((r) => ({ ...r, publishedAt: iso(r.publishedAt) }));
 }
 
-export async function versionById(tx: DbTransaction, id: string): Promise<GoldVersionRow | null> {
-  const rows = await q(tx).unsafe<GoldVersionRow[]>(`select ${VERSION_COLUMNS} from quality.gold_set_versions where id = $1 for update`, [id]);
+export async function versionById(tx: DbTransaction, id: string, forUpdate = false): Promise<GoldVersionRow | null> {
+  const rows = await q(tx).unsafe<GoldVersionRow[]>(`select ${VERSION_COLUMNS} from quality.gold_set_versions where id = $1${forUpdate ? ' for update' : ''}`, [id]);
   return rows[0] ? { ...rows[0], publishedAt: iso(rows[0].publishedAt) } : null;
 }
 
@@ -150,8 +150,8 @@ const ROUND_COLUMNS = `id, lab_org_id as "labOrgId", engagement_id as "engagemen
   matched_count as "matchedCount", scored_count as "scoredCount", pending_dispute_count as "pendingDisputeCount",
   first_completed_outcome as "firstCompletedOutcome", completed_at as "completedAt"`;
 
-export async function roundById(tx: DbTransaction, id: string): Promise<RoundRow | null> {
-  const rows = await q(tx).unsafe<RoundRow[]>(`select ${ROUND_COLUMNS} from quality.calibration_rounds where id = $1 for update`, [id]);
+export async function roundById(tx: DbTransaction, id: string, forUpdate = false): Promise<RoundRow | null> {
+  const rows = await q(tx).unsafe<RoundRow[]>(`select ${ROUND_COLUMNS} from quality.calibration_rounds where id = $1${forUpdate ? ' for update' : ''}`, [id]);
   return rows[0] ? { ...rows[0], completedAt: iso(rows[0].completedAt) } : null;
 }
 

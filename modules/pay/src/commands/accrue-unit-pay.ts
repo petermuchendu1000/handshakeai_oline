@@ -42,7 +42,7 @@ export const AccrueUnitPay = defineCommand({
       if (input.placementId !== null) {
         const terms = await ctx.query(StaffingGetPlacementTerms, ctx.tx, { placementId: input.placementId, at: input.submittedAt });
         if (!terms.ok) return terms;
-        if (terms.value.rateUnit === card.rateUnit) locked = BigInt(terms.value.lockedRateMinor);
+        if (terms.value.rateUnit === card.rateUnit) locked = BigInt(terms.value.lockedRate.amountMinor);
       }
       const policy = await textParam(ctx, 'pay.submitted_time_payable_policy');
       if (!policy.ok) return policy;

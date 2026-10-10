@@ -191,7 +191,7 @@ export const OpenInvestigation = defineCommand({
       return guarded(w, async (sql) => {
         const id = await insertInvestigation(sql, { labOrgId, subjectPractitionerId: [...subjects][0] as string, projectId: input.projectId ?? null });
         await setSignalStatus(sql, input.signalIds, ['recorded'], 'linked', id);
-        const inv = (await investigationById(w, id)) as InvestigationRow;
+        const inv = (await investigationById(w, id, true)) as InvestigationRow;
         const status = await relink(sql, w, inv);
         await ctx.recordAudit({ action: 'create', objectType: 'authenticity_investigation', objectId: id, labOrgId, subjectPractitionerId: inv.subjectPractitionerId, clientVisibility: 'none', details: { signals: input.signalIds.length } });
         return ok({ investigationId: id, status });
@@ -207,7 +207,7 @@ export const LinkSignal = defineCommand({
   authorize: isAuthenticityStaff,
   handler: async (ctx, input) =>
     ctx.asWriter('quality', async (w) => {
-      const inv = await investigationById(w, input.investigationId);
+      const inv = await investigationById(w, input.investigationId, true);
       if (!inv || !(await decideAllowed(ctx, inv.labOrgId))) return qfail('notFound');
       if (inv.status === 'decided') return qfail('invalidTransition');
       const signals = await signalsWhere(w, 'id = any($1::uuid[])', [input.signalIds]);
@@ -215,7 +215,7 @@ export const LinkSignal = defineCommand({
       return guarded(w, async (sql) => {
         await setSignalStatus(sql, input.signalIds, ['recorded'], 'linked', inv.id);
         const status = await relink(sql, w, inv);
-        const after = (await investigationById(w, inv.id)) as InvestigationRow;
+        const after = (await investigationById(w, inv.id, true)) as InvestigationRow;
         return ok({ investigationId: inv.id, status, independentSignalCount: after.independentSignalCount });
       });
     }),
@@ -238,7 +238,7 @@ export const RequestInvestigationAccount = defineCommand({
   authorize: anyOf(isAuthenticityStaff, isLegalApprover),
   handler: async (ctx, input) =>
     ctx.asWriter('quality', async (w) => {
-      const inv = await investigationById(w, input.investigationId);
+      const inv = await investigationById(w, input.investigationId, true);
       if (!inv) return qfail('notFound');
       if (inv.status !== 'open') return qfail('invalidTransition');
       if (input.mode === 'waive') {
@@ -270,7 +270,7 @@ export const RecordInvestigationAccount = defineCommand({
   authorize: anyOf(isAuthenticityStaff, isPractitioner, isSystem),
   handler: async (ctx, input) =>
     ctx.asWriter('quality', async (w) => {
-      const inv = await investigationById(w, input.investigationId);
+      const inv = await investigationById(w, input.investigationId, true);
       if (!inv) return qfail('notFound');
       if (isPractitioner(ctx.actor) && inv.subjectPractitionerId !== practitionerIdOf(ctx.actor)) return qfail('notFound');
       if (isAuthenticityStaff(ctx.actor) && !(await decideAllowed(ctx, inv.labOrgId))) return qfail('notFound');
@@ -312,7 +312,7 @@ export const RecordInvestigationFinding = defineCommand({
   authorize: isAuthenticityStaff,
   handler: async (ctx, input) =>
     ctx.asWriter('quality', async (w) => {
-      const inv = await investigationById(w, input.investigationId);
+      const inv = await investigationById(w, input.investigationId, true);
       if (!inv || !(await decideAllowed(ctx, inv.labOrgId))) return qfail('notFound');
       const allowedFrom: Record<typeof input.outcome, readonly string[]> = { cleared: ['open', 'needs_corroboration', 'analysis'], coaching: ['open', 'analysis'], restriction_proposed: ['analysis'] };
       if (inv.status === 'needs_corroboration' && input.outcome !== 'cleared') return qfail('detectorOnly');

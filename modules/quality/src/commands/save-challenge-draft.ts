@@ -72,7 +72,7 @@ export const SaveChallengeDraft = defineCommand({
         const res = await q(w)<{ round_id: string; gold_item_id: string; lab_org_id: string | null }[]>`select calibration_round_id as round_id, gold_item_id, lab_org_id from quality.calibration_results where id = ${s.calibrationResultId}`;
         const r0 = res[0];
         if (!r0) return qfail('notFound');
-        const round = await roundById(w, r0.round_id);
+        const round = await roundById(w, r0.round_id, true);
         if (!round || round.practitionerId !== me) return qfail('notSubjectAuthor');
         if (!round.completedAt) return qfail('invalidTransition', { reason: 'round_not_completed' });
         const days = await param(ctx, 'C10.challenge_window_days');

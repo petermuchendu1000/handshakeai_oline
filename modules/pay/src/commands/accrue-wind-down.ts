@@ -50,7 +50,10 @@ export const AccrueWindDown = defineCommand({
       if (!calc.ok) return calc;
       const c = calc.value;
       const billing = await ctx.query(LabsGetEngagementTerms, ctx.tx, { engagementId: c.engagementId });
-      const billableClass = billing.ok && billing.value.windDownBilling ? billing.value.windDownBilling : 'absorbed';
+      // 13 types `windDownBilling` as a string; only the two settled values are honoured (D-33 is open).
+      const billed = billing.ok ? billing.value.windDownBilling : null;
+      const billableClass: 'absorbed' | 'billed_at_cost' = billed === 'billed_at_cost' ? 'billed_at_cost' : 'absorbed';
+      const projectId = billing.ok ? billing.value.projectId : null;
       const recomputed = c.result.amountMinor;
       const promised = input.promisedAmountMinor === null ? null : BigInt(input.promisedAmountMinor);
       const revision = prior.length;
@@ -65,7 +68,7 @@ export const AccrueWindDown = defineCommand({
           const r = await accrueSimple(ctx, w, {
             practitionerId: c.practitionerId, lineType: 'wind_down', sourceType: 'ending_notice', sourceId, amountMinor: amount, currency: c.currency,
             rateSource: 'formula', rateMinor: c.result.hourlyRateMinor, rateUnit: 'hour', billableClass, explanationCode: code,
-            decisionRecordId: input.noticeDecisionRecordId, placementId: input.placementId, engagementId: c.engagementId, projectId: c.projectId,
+            decisionRecordId: input.noticeDecisionRecordId, placementId: input.placementId, engagementId: c.engagementId, projectId,
             labOrgId: c.labOrgId, fieldId: c.fieldId, workDateOn: input.endOn,
           }, 'accepted', input.causeEventId);
           if (!r.ok) return r;

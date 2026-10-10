@@ -72,6 +72,8 @@ export type LooseCommand = CommandDefinition<string, z.ZodType, unknown>;
 
 export interface SeedRuntime {
   readonly db: Db;
+  /** The run seed, for `stableId` (ids that must survive a partial wipe). */
+  readonly seed: string;
   readonly clock: SeedClock;
   readonly prng: SeededPrng;
   readonly newId: () => string;
@@ -172,6 +174,7 @@ export function createRuntime(options: { seed: string; startAt: string; database
 
   const runtime: SeedRuntime = {
     db,
+    seed: options.seed,
     clock,
     prng,
     newId,

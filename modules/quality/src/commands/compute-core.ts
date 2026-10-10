@@ -151,7 +151,7 @@ export async function computeRun(ctx: CommandContext, sql: Sql, w: DbTransaction
   for (const row of rows) ids.push({ id: await insertSnapshot(sql, row), row });
 
   if (run.pilotRoundId) {
-    const pilot = await pilotById(w, run.pilotRoundId);
+    const pilot = await pilotById(w, run.pilotRoundId, true);
     if (pilot && pilot.status === 'in_progress') {
       for (const c of await criteriaOf(w, pilot.id)) {
         const metric = c.metric === 'agreement' || c.metric === 'ceiling_fraction' ? 'panel_agreement' : c.metric === 'gold_accuracy' ? 'gold_accuracy' : c.metric === 'realism_share' ? 'realism_share' : null;

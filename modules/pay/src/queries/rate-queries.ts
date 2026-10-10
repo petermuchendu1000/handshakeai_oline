@@ -28,7 +28,7 @@ export const getBriefRateQuoteQuery = defineQuery(GetBriefRateQuote, {
     let lockedUnit: string | null = null;
     if (input.placementId) {
       const terms = await ctx.query(StaffingGetPlacementTerms, ctx.tx, { placementId: input.placementId, at });
-      if (terms.ok) { lockedRateMinor = BigInt(terms.value.lockedRateMinor); lockedUnit = terms.value.rateUnit; }
+      if (terms.ok) { lockedRateMinor = BigInt(terms.value.lockedRate.amountMinor); lockedUnit = terms.value.rateUnit; }
     }
     const card = await getRateCard(ctx.tx, { paySubject: input.paySubject, fieldId: input.fieldId, level: input.level ?? null, payLocationGroup: null, at });
     if (!card) return fail({ code: 'PAY.RATE_CARD_MISSING', category: 'precondition' });

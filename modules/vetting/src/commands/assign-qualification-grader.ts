@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { getAttempt, updateAttempt } from '../infra/attempts-repo';
 import { getQualification } from '../infra/qualifications-repo';
 import { callUpstream, GetConflictExclusions, GetRefereeEligibilityForField } from '../infra/upstream';
-import { errorsOf, isStaffWith, isSystemFor, vfail } from './support';
+import { errorsOf, isStaffWith, isSystemFor, vfail, lockAttempt } from './support';
 
 export const AssignQualificationGrader = defineCommand({
   name: 'vetting.AssignQualificationGrader',
@@ -18,7 +18,7 @@ export const AssignQualificationGrader = defineCommand({
   errors: errorsOf('graderNotFieldQualified', 'actorExcludedByConflict', 'invalidState', 'notFound', 'dependencyUnavailable'),
   authorize: (actor) => isStaffWith(actor, ['qa_lead']) || isSystemFor(actor, ['vetting.grader_handover']),
   handler: async (ctx, input) => {
-    const attempt = await getAttempt(ctx.tx, input.attemptId, true);
+    const attempt = await lockAttempt(ctx, input.attemptId);
     if (!attempt) return vfail('notFound');
     if (attempt.status !== 'graded' && attempt.status !== 'submitted') return vfail('invalidState', { status: attempt.status });
     const qual = await getQualification(ctx.tx, attempt.qualificationId);

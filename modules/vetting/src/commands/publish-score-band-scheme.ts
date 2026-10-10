@@ -6,7 +6,7 @@ import { defineCommand, ok } from '@pantheons/kernel';
 import { z } from 'zod';
 import { validateBandScheme } from '../domain/qualification';
 import { getBandScheme, publishBandScheme } from '../infra/qualifications-repo';
-import { errorsOf, isStaffWith, vfail } from './support';
+import { errorsOf, isStaffWith, vfail, lockBandScheme } from './support';
 
 export const PublishScoreBandScheme = defineCommand({
   name: 'vetting.PublishScoreBandScheme',
@@ -17,7 +17,7 @@ export const PublishScoreBandScheme = defineCommand({
   errors: errorsOf('bandSchemeInvalid', 'samePersonCannotApprove', 'notFound', 'invalidState'),
   authorize: (actor) => isStaffWith(actor, ['data_owner']),
   handler: async (ctx, input) => {
-    const scheme = await getBandScheme(ctx.tx, input.schemeId, true);
+    const scheme = await lockBandScheme(ctx, input.schemeId);
     if (!scheme) return vfail('notFound');
     if (scheme.status !== 'draft') return vfail('invalidState', { status: scheme.status });
     if (input.approvedBy === ctx.actor.userId) return vfail('samePersonCannotApprove');

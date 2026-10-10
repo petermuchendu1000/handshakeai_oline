@@ -23,7 +23,7 @@ export const RetireGoldItem = defineCommand({
     ctx.asWriter('quality', async (w) => {
       const item = await goldItemById(w, input.goldItemId);
       if (!item || item.status === 'retired') return qfail('invalidTransition');
-      const version = await versionById(w, item.goldSetVersionId);
+      const version = await versionById(w, item.goldSetVersionId, true);
       const set = version ? await goldSetById(w, version.goldSetId) : null;
       if (!set || !(await canAuthorGold(ctx, w, set, 'gold_sets:approve'))) return qfail('notFound');
       const dr = await ctx.recordDecision({ action: 'GOLD/retire', reasonCode: input.reason, reasoning: input.reasoning, subject: { type: 'gold_item', id: tid('gld', item.id) }, ...(set.labOrgId ? { labOrgId: set.labOrgId } : {}), actorFieldId: set.fieldId, commitments: ['C16'] });

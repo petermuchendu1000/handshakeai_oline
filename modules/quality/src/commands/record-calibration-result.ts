@@ -31,7 +31,7 @@ export const RecordCalibrationResult = defineCommand({
   handler: async (ctx, input) =>
     ctx.asWriter('quality', async (w) => {
       if (input.revisionNo !== 1) return ok({ resultId: null, isMatch: false, roundCompleted: false, outcome: null });
-      const round = await roundById(w, input.calibrationRoundId);
+      const round = await roundById(w, input.calibrationRoundId, true);
       if (!round || round.status === 'cancelled') return qfail('notFound');
       const items = await q(w)<{ id: string; status: string; reference_values: Record<string, string | number> | null }[]>`
         select id, status, reference_values from quality.gold_items where gold_set_version_id = ${round.goldSetVersionId} and item_id = ${input.itemId}`;
@@ -51,7 +51,7 @@ export const RecordCalibrationResult = defineCommand({
       const status = input.problemReported ? 'excluded_problem_report' : gold.status === 'disputed' ? 'excluded_disputed' : gold.status === 'retired' ? 'excluded_retired' : 'scored';
       return guarded(w, async (sql) => {
         const id = await insertResult(sql, { labOrgId: round.labOrgId, roundId: round.id, goldItemId: gold.id, briefId: input.briefId, submissionId: input.submissionId, unitResults: score.unitResults as Record<string, unknown>, isMatch: status === 'scored' && score.isMatch, decidingClauseId: score.decidingClauseId, status, supersedesId: null, resultVersion: 1 });
-        const fresh = await roundById(w, round.id);
+        const fresh = await roundById(w, round.id, true);
         const r = await recountRound(ctx, sql, w, fresh ?? round);
         if (!r.ok) return r;
         return ok({ resultId: id, isMatch: status === 'scored' && score.isMatch, roundCompleted: r.value.completed, outcome: r.value.outcome });

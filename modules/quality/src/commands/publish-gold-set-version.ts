@@ -24,7 +24,7 @@ export const PublishGoldSetVersion = defineCommand({
   authorize: (a) => isQaLead(a) || isPractitioner(a),
   handler: async (ctx, input) =>
     ctx.asWriter('quality', async (w) => {
-      const version = await versionById(w, input.goldSetVersionId);
+      const version = await versionById(w, input.goldSetVersionId, true);
       if (!version || version.status !== 'draft') return qfail('invalidTransition');
       const set = await goldSetById(w, version.goldSetId);
       if (!set || !(await canAuthorGold(ctx, w, set, 'gold_sets:approve'))) return qfail('notFound');

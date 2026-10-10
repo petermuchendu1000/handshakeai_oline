@@ -165,7 +165,7 @@ export const RecalculateAfterGoldChange = defineCommand({
       let revised = 0;
       for (const roundId of roundIds) {
         const r = await guarded(w, async (sql) => {
-          const round = await roundById(w, roundId);
+          const round = await roundById(w, roundId, true);
           if (!round || round.status === 'cancelled') return ok(false);
           const latest = (await latestResults(w, round.id)).find((x) => x.goldItemId === item.id);
           if (status && latest && latest.status === 'scored') {

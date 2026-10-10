@@ -7,6 +7,9 @@ import { VETTING_ERRORS, type VettingErrorName } from '../domain/errors';
 import { sql } from '../infra/rows';
 import { getApplication, type ApplicationRow } from '../infra/applications-repo';
 import { getDraft, type DraftRow } from '../infra/decisions-repo';
+import { getAttempt, type AttemptRow } from '../infra/attempts-repo';
+import { getAiSummary, getScreening, type AiSummaryRow, type ScreeningRow } from '../infra/other-repos';
+import { getBandScheme, getQualification, getVersion, type BandSchemeRow, type QualificationRow, type VersionRow } from '../infra/qualifications-repo';
 import { callUpstream, GetConflictExclusions, GetTaxonomy } from '../infra/upstream';
 
 export function vfail(name: VettingErrorName, details?: Record<string, unknown>): Result<never> {
@@ -130,4 +133,28 @@ export function lockApplication(ctx: CommandContext, applicationId: string): Pro
 
 export function lockDraft(ctx: CommandContext, draftId: string): Promise<DraftRow | null> {
   return ctx.asWriter('vetting', (w) => getDraft(w, draftId, true));
+}
+
+export function lockAttempt(ctx: CommandContext, attemptId: string): Promise<AttemptRow | null> {
+  return ctx.asWriter('vetting', (w) => getAttempt(w, attemptId, true));
+}
+
+export function lockQualification(ctx: CommandContext, qualificationId: string): Promise<QualificationRow | null> {
+  return ctx.asWriter('vetting', (w) => getQualification(w, qualificationId, true));
+}
+
+export function lockQualificationVersion(ctx: CommandContext, versionId: string): Promise<VersionRow | null> {
+  return ctx.asWriter('vetting', (w) => getVersion(w, versionId, true));
+}
+
+export function lockBandScheme(ctx: CommandContext, schemeId: string): Promise<BandSchemeRow | null> {
+  return ctx.asWriter('vetting', (w) => getBandScheme(w, schemeId, true));
+}
+
+export function lockAiSummary(ctx: CommandContext, summaryId: string): Promise<AiSummaryRow | null> {
+  return ctx.asWriter('vetting', (w) => getAiSummary(w, summaryId, true));
+}
+
+export function lockScreening(ctx: CommandContext, by: { id?: string; attemptId?: string; bookingRef?: string }): Promise<ScreeningRow | null> {
+  return ctx.asWriter('vetting', (w) => getScreening(w, by, true));
 }

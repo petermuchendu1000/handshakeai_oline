@@ -251,23 +251,23 @@ export async function enabledTargetsForCategory(tx: DbTransaction, categoryCode:
 export async function runRetentionBatch(
   retention: DbTransaction,
   input: { policyId: string; target: RetentionTargetRow; asOf: Instant },
-): Promise<Result<{ outcome: 'erased' | 'held' | 'nothing_due' | 'not_installed'; candidateCount: number; receiptId: string | null; heldCount: number }>> {
+): Promise<Result<{ outcome: 'erased' | 'held' | 'nothing_due' | 'not_installed'; candidateCount: number; receiptId: string | null; heldCount: number; labOrgId: string | null; subjectPractitionerId: string | null }>> {
   const s = sql(retention);
   if (input.target.candidatesFunction === null) {
-    return ok({ outcome: 'not_installed', candidateCount: 0, receiptId: null, heldCount: 0 });
+    return ok({ outcome: 'not_installed', candidateCount: 0, receiptId: null, heldCount: 0, labOrgId: null, subjectPractitionerId: null });
   }
   const installed = await s<{ candidates: string | null; eraser: string | null }[]>`
     select to_regprocedure(${`${input.target.candidatesFunction}(uuid,timestamptz,integer)`})::text as candidates,
            to_regprocedure(${`${input.target.eraseFunction}(uuid[])`})::text as eraser`;
   if (!installed[0]?.candidates || !installed[0]?.eraser) {
-    return ok({ outcome: 'not_installed', candidateCount: 0, receiptId: null, heldCount: 0 });
+    return ok({ outcome: 'not_installed', candidateCount: 0, receiptId: null, heldCount: 0, labOrgId: null, subjectPractitionerId: null });
   }
   return guarded(retention, async (sp) => {
     const candidates = await sp.unsafe<{ id: string }[]>(
       `select id from ${input.target.candidatesFunction}($1, $2, $3)`,
       [input.policyId, input.asOf, input.target.batchSize],
     );
-    if (candidates.length === 0) return { outcome: 'nothing_due' as const, candidateCount: 0, receiptId: null, heldCount: 0 };
+    if (candidates.length === 0) return { outcome: 'nothing_due' as const, candidateCount: 0, receiptId: null, heldCount: 0, labOrgId: null, subjectPractitionerId: null };
     const ids = candidates.map((c) => c.id);
     const held: string[] = [];
     const free: string[] = [];
@@ -285,7 +285,7 @@ export async function runRetentionBatch(
           ${input.target.ownerModule}, ${input.target.eraseFunction}, ${held}::uuid[], ${input.target.targetId}::uuid)`;
       }
     }
-    if (free.length === 0) return { outcome: 'held' as const, candidateCount: ids.length, receiptId: null, heldCount: held.length };
+    if (free.length === 0) return { outcome: 'held' as const, candidateCount: ids.length, receiptId: null, heldCount: held.length, labOrgId: null, subjectPractitionerId: null };
     const erased = await sp.unsafe<{ erased: number }[]>(`select ${input.target.eraseFunction}($1) as erased`, [free]);
     const digest = await sp<{ d: string }[]>`select platform.scope_digest(${free}::uuid[]) as d`;
     const receipt = await sp<{ id: string }[]>`
@@ -298,6 +298,11 @@ export async function runRetentionBatch(
       candidateCount: ids.length,
       receiptId: receipt[0]?.id ?? null,
       heldCount: held.length,
+      // A generic (policy, target) batch spans whatever the owning module's candidates function returned, so it
+      // names no single tenant or practitioner. 26 §5.3 sets those fields "when single-subject"; the executor
+      // leaves them null and the caller withholds the event rather than inventing an id.
+      labOrgId: null,
+      subjectPractitionerId: null,
     };
   });
 }

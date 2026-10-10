@@ -24,7 +24,7 @@ export const AssignGoldAdjudicators = defineCommand({
     ctx.asWriter('quality', async (w) => {
       const item = await goldItemById(w, input.goldItemId);
       if (!item) return qfail('notFound');
-      const version = await versionById(w, item.goldSetVersionId);
+      const version = await versionById(w, item.goldSetVersionId, true);
       const set = version ? await goldSetById(w, version.goldSetId) : null;
       if (!set) return qfail('notFound');
       if (!isSystem(ctx.actor) && !(await canAuthorGold(ctx, w, set))) return qfail('notFound');

@@ -11,7 +11,7 @@ import { AssistClaimsV1 } from '../domain/schemas';
 import { getApplication } from '../infra/applications-repo';
 import { getAiSummary, insertAiSummary, latestAiSummary, supersedeAiSummaries, updateAiSummary } from '../infra/other-repos';
 import { flagOn } from '../infra/parameters';
-import { errorsOf, isStaffWith, staffCan, vfail } from './support';
+import { errorsOf, isStaffWith, staffCan, vfail, lockAiSummary } from './support';
 
 export const GenerateAiAssistSummary = defineCommand({
   name: 'vetting.GenerateAiAssistSummary',
@@ -48,7 +48,7 @@ export const ApplyAiAssistSummary = defineCommand({
   errors: errorsOf('aiOutputInvalid', 'invalidState', 'notFound'),
   authorize: (actor) => actor.kind === 'system',
   handler: async (ctx, input) => {
-    const s = await getAiSummary(ctx.tx, input.summaryId, true);
+    const s = await lockAiSummary(ctx, input.summaryId);
     if (!s) return vfail('notFound');
     return ctx.asWriter('vetting', async (w) => {
       if (input.phase === 'claim') {

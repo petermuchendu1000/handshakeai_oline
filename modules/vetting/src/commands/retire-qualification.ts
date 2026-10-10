@@ -10,7 +10,7 @@ import { addDaysToInstant } from '../domain/dates';
 import { listAttempts } from '../infra/attempts-repo';
 import { readNumber } from '../infra/parameters';
 import { getQualification, retireQualification } from '../infra/qualifications-repo';
-import { errorsOf, isStaffWith, staffCan, vfail } from './support';
+import { errorsOf, isStaffWith, staffCan, vfail, lockQualification } from './support';
 
 export const RetireQualification = defineCommand({
   name: 'vetting.RetireQualification',
@@ -21,7 +21,7 @@ export const RetireQualification = defineCommand({
   errors: errorsOf('attemptsInFlight', 'notFound', 'invalidState'),
   authorize: (actor) => isStaffWith(actor, ['qa_lead']),
   handler: async (ctx, input) => {
-    const qual = await getQualification(ctx.tx, input.qualificationId, true);
+    const qual = await lockQualification(ctx, input.qualificationId);
     if (!qual) return vfail('notFound');
     if (qual.status !== 'active') return vfail('invalidState', { status: qual.status });
     if (!(await staffCan(ctx, 'qualifications:configure', qual.fieldId))) return vfail('invalidState', { reason: 'not_field_scoped' });

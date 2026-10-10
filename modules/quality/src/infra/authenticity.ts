@@ -53,8 +53,8 @@ const INV = `id, lab_org_id as "labOrgId", subject_practitioner_id as "subjectPr
 
 const mapInv = (r: InvestigationRow): InvestigationRow => ({ ...r, accountRequestedAt: iso(r.accountRequestedAt), accountReceivedAt: iso(r.accountReceivedAt), createdAt: iso(r.createdAt) as string });
 
-export async function investigationById(tx: DbTransaction, id: string): Promise<InvestigationRow | null> {
-  const rows = await q(tx).unsafe<InvestigationRow[]>(`select ${INV} from quality.authenticity_investigations where id = $1 for update`, [id]);
+export async function investigationById(tx: DbTransaction, id: string, forUpdate = false): Promise<InvestigationRow | null> {
+  const rows = await q(tx).unsafe<InvestigationRow[]>(`select ${INV} from quality.authenticity_investigations where id = $1${forUpdate ? ' for update' : ''}`, [id]);
   return rows[0] ? mapInv(rows[0]) : null;
 }
 

@@ -27,7 +27,7 @@ export const AdjudicateGoldItem = defineCommand({
       const me = practitionerIdOf(ctx.actor);
       const item = await goldItemById(w, input.goldItemId);
       if (!item || !['candidate', 'disputed'].includes(item.status)) return qfail('invalidTransition');
-      const version = await versionById(w, item.goldSetVersionId);
+      const version = await versionById(w, item.goldSetVersionId, true);
       const set = version ? await goldSetById(w, version.goldSetId) : null;
       if (!set) return qfail('notFound');
       const qual = (await qualificationsOf(w, me)).find((q) => q.fieldId === set.fieldId && q.status === 'active');

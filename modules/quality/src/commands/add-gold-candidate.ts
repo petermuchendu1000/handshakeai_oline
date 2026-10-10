@@ -24,7 +24,7 @@ export const AddGoldCandidate = defineCommand({
   authorize: (a) => isQaLead(a) || isPractitioner(a) || a.kind === 'lab_member',
   handler: async (ctx, input) =>
     ctx.asWriter('quality', async (w) => {
-      const version = await versionById(w, input.goldSetVersionId);
+      const version = await versionById(w, input.goldSetVersionId, true);
       if (!version || version.status !== 'draft') return qfail('invalidTransition', { reason: 'version_not_draft' });
       const set = await goldSetById(w, version.goldSetId);
       if (!set) return qfail('notFound');

@@ -15,7 +15,7 @@ import { finaliseUpload, registerUpload } from '../infra/kernel';
 import { getScreening, insertScreening, recordingFileId, updateScreening } from '../infra/other-repos';
 import { flagOn, readNumber } from '../infra/parameters';
 import { getVersion } from '../infra/qualifications-repo';
-import { errorsOf, isPractitioner, isStaffWith, staffCan, vfail } from './support';
+import { errorsOf, isPractitioner, isStaffWith, staffCan, vfail, lockAttempt, lockScreening } from './support';
 
 const QUESTION_SET_VERSION = 1;
 
@@ -24,7 +24,7 @@ async function screeningEnabled(ctx: CommandContext): Promise<boolean> {
 }
 
 async function ownConversationAttempt(ctx: CommandContext, attemptId: string) {
-  const attempt = await getAttempt(ctx.tx, attemptId, true);
+  const attempt = await lockAttempt(ctx, attemptId);
   if (!attempt) return null;
   if (ctx.actor.kind === 'practitioner' && attempt.practitionerId !== ctx.actor.practitionerId) return null;
   const version = await getVersion(ctx.tx, attempt.qualificationVersionId);
@@ -44,7 +44,7 @@ export const ChooseScreeningFormat = defineCommand({
     if (!own) return vfail('notFound');
     if (own.attempt.status !== 'in_progress') return vfail('invalidState', { status: own.attempt.status });
     if (!formatAvailable(input.format, { aiScreening: await flagOn(ctx.flags, 'vetting.ai_screening'), schedulingConfigured: input.schedulingConfigured })) return vfail('formatUnavailable');
-    const existing = await getScreening(ctx.tx, { attemptId: own.attempt.id }, true);
+    const existing = await lockScreening(ctx, { attemptId: own.attempt.id });
     const start = initialStatus(input.format);
     return ctx.asWriter('vetting', async (w) => {
       if (existing) {
@@ -68,9 +68,9 @@ export const ScheduleScreeningConversation = defineCommand({
   errors: errorsOf('bookingUnknown', 'invalidState'),
   authorize: (actor) => actor.kind === 'system',
   handler: async (ctx, input) => {
-    const attempt = await getAttempt(ctx.tx, input.attemptId, true);
+    const attempt = await lockAttempt(ctx, input.attemptId);
     if (!attempt) return vfail('bookingUnknown');
-    const existing = (await getScreening(ctx.tx, { bookingRef: input.bookingRef }, true)) ?? (await getScreening(ctx.tx, { attemptId: attempt.id }, true));
+    const existing = (await lockScreening(ctx, { bookingRef: input.bookingRef })) ?? (await lockScreening(ctx, { attemptId: attempt.id }));
     return ctx.asWriter('vetting', async (w) => {
       if (input.kind === 'cancelled') {
         if (!existing) return vfail('bookingUnknown');
@@ -98,7 +98,7 @@ export const StartScreeningConversation = defineCommand({
   authorize: (actor) => isPractitioner(actor) || isStaffWith(actor, ['vetting_reviewer']) || actor.kind === 'system',
   handler: async (ctx, input) => {
     if (!(await screeningEnabled(ctx))) return vfail('formatUnavailable', { reason: 'flag_off' });
-    const conv = await getScreening(ctx.tx, { id: input.conversationId }, true);
+    const conv = await lockScreening(ctx, { id: input.conversationId });
     if (!conv) return vfail('notFound');
     const attempt = await getAttempt(ctx.tx, conv.attemptId);
     if (!attempt || (ctx.actor.kind === 'practitioner' && attempt.practitionerId !== ctx.actor.practitionerId)) return vfail('notFound');
@@ -141,7 +141,7 @@ export const CompleteScreeningConversation = defineCommand({
   errors: errorsOf('invalidState', 'notFound'),
   authorize: (actor) => isPractitioner(actor) || actor.kind === 'system',
   handler: async (ctx, input) => {
-    const conv = await getScreening(ctx.tx, { id: input.conversationId }, true);
+    const conv = await lockScreening(ctx, { id: input.conversationId });
     if (!conv) return vfail('notFound');
     const attempt = await getAttempt(ctx.tx, conv.attemptId);
     if (!attempt || (ctx.actor.kind === 'practitioner' && attempt.practitionerId !== ctx.actor.practitionerId)) return vfail('notFound');
@@ -187,7 +187,7 @@ export const FlagScreeningConversation = defineCommand({
   errors: errorsOf('invalidState', 'notFound'),
   authorize: isPractitioner,
   handler: async (ctx, input) => {
-    const conv = await getScreening(ctx.tx, { id: input.conversationId }, true);
+    const conv = await lockScreening(ctx, { id: input.conversationId });
     if (!conv) return vfail('notFound');
     const attempt = await getAttempt(ctx.tx, conv.attemptId);
     if (!attempt || attempt.practitionerId !== ctx.actor.practitionerId) return vfail('notFound');
@@ -207,7 +207,7 @@ export const ResolveScreeningFlag = defineCommand({
   errors: errorsOf('invalidState', 'notFound'),
   authorize: (actor) => isStaffWith(actor, ['vetting_reviewer', 'qa_lead']),
   handler: async (ctx, input) => {
-    const conv = await getScreening(ctx.tx, { id: input.conversationId }, true);
+    const conv = await lockScreening(ctx, { id: input.conversationId });
     if (!conv) return vfail('notFound');
     if (conv.status !== 'flagged') return vfail('invalidState', { status: conv.status });
     if (!(await staffCan(ctx, 'screening:read', null))) return vfail('notFound');
@@ -229,7 +229,7 @@ export const CancelScreeningConversation = defineCommand({
   errors: errorsOf('invalidState', 'notFound'),
   authorize: (actor) => isPractitioner(actor) || actor.kind === 'system',
   handler: async (ctx, input) => {
-    const conv = await getScreening(ctx.tx, { id: input.conversationId }, true);
+    const conv = await lockScreening(ctx, { id: input.conversationId });
     if (!conv) return vfail('notFound');
     const attempt = await getAttempt(ctx.tx, conv.attemptId);
     if (!attempt || (ctx.actor.kind === 'practitioner' && attempt.practitionerId !== ctx.actor.practitionerId)) return vfail('notFound');

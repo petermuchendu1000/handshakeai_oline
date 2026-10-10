@@ -23,7 +23,7 @@ export const DecidePilot = defineCommand({
   authorize: isLabMember,
   handler: async (ctx, input) =>
     ctx.asWriter('quality', async (w) => {
-      const p = await pilotById(w, input.pilotRoundId);
+      const p = await pilotById(w, input.pilotRoundId, true);
       if (!p || p.labOrgId !== ctx.actor.labOrgId) return qfail('notFound');
       if (!(await labCan(ctx.tx, p.labOrgId, 'pilots:decide', p.projectId))) return qfail('notFound');
       if (p.status !== 'results_ready') return qfail('pilotNotReady', { status: p.status });

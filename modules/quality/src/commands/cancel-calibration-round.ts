@@ -12,7 +12,7 @@ export const CancelCalibrationRound = defineCommand({
   authorize: (a) => isSystem(a),
   handler: async (ctx, input) =>
     ctx.asWriter('quality', async (w) => {
-      const rounds = 'roundId' in input ? [await roundById(w, input.roundId)].filter((r) => r !== null) : await openRoundsWhere(w, input.practitionerId, input.engagementId);
+      const rounds = 'roundId' in input ? [await roundById(w, input.roundId, true)].filter((r) => r !== null) : await openRoundsWhere(w, input.practitionerId, input.engagementId);
       return guarded(w, async (sql) => {
         let n = 0;
         for (const r of rounds) if (r && (await setRoundStatus(sql, r.id, ['issued', 'in_progress'], 'cancelled'))) n += 1;

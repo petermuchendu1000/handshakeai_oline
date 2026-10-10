@@ -18,7 +18,7 @@ export const ReviseCalibrationResult = defineCommand({
   authorize: (a) => isSystem(a),
   handler: async (ctx, input) =>
     ctx.asWriter('quality', async (w) => {
-      const round = await roundById(w, input.roundId);
+      const round = await roundById(w, input.roundId, true);
       const item = await goldItemById(w, input.goldItemId);
       if (!round || !item) return qfail('notFound');
       const current = (await latestResults(w, round.id)).find((r) => r.goldItemId === item.id);

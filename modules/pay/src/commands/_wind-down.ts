@@ -8,7 +8,8 @@ import { canonicalJson } from '../domain/canonical';
 import { calculateWindDown, calculationInputs, type ExpectedHoursRule, type WindDownInputs, type WindDownResult } from '../domain/wind-down';
 import { daysBetweenDates, addDays } from '../domain/schedule';
 import { q, sha256Hex, type Tx } from '../infra/db';
-import { StaffingGetPlacementTerms } from '../infra/upstream';
+import { cardById } from '../infra/rates';
+import { StaffingGetPlacementSummary, StaffingGetPlacementTerms } from '../infra/upstream';
 import { readParameter } from './_shared';
 
 export interface NoticeFacts {
@@ -51,17 +52,24 @@ export async function expectedHoursRule(ctx: Pick<QueryContext, 'query' | 'tx' |
 export async function calculateNotice(ctx: Pick<QueryContext, 'query' | 'tx' | 'getParameter' | 'now'>, f: NoticeFacts): Promise<Result<NoticeCalculation>> {
   const terms = await ctx.query(StaffingGetPlacementTerms, ctx.tx, { placementId: f.placementId, at: f.asOf });
   if (!terms.ok) return terms;
+  // 14 holds the field, 15's events do not (R-021). Fail closed rather than attribute the line to no field.
+  const summary = await ctx.query(StaffingGetPlacementSummary, ctx.tx, { placementId: f.placementId });
+  if (!summary.ok) return summary;
   const rule = await expectedHoursRule(ctx);
   if (!rule.ok) return rule;
   const trailing = await trailingSecondsPerWeek(ctx.tx, f.placementId, f.asOf);
   const t = terms.value;
+  // A unit-rated placement needs the card's estimate range for its hourly equivalent; 14 carries the card id, and
+  // the card is 17's own row.
+  const card = t.rateUnit === 'hour' ? null : await cardById(ctx.tx, t.rateCardId);
   const inputs: WindDownInputs = {
-    mode: 'notice', asOf: f.asOf, noticeDaysRequired: t.noticeDaysRequired, noticeDaysGiven: Math.max(0, daysBetweenDates(f.noticeOn, f.endOn)),
+    mode: 'notice', asOf: f.asOf, noticeDaysRequired: t.noticeDays, noticeDaysGiven: Math.max(0, daysBetweenDates(f.noticeOn, f.endOn)),
     hoursReductionBps: f.hoursReductionBps, expectedHoursRule: rule.value.rule, expectedHoursRuleVersion: rule.value.version,
-    offerSecondsPerWeek: t.expectedSecondsPerWeek, trailingSecondsPerWeek: trailing, lockedRateMinor: BigInt(t.lockedRateMinor), lockedRateUnit: t.rateUnit,
-    unitEstimateMinSeconds: t.estimateMinSeconds ?? null, unitEstimateMaxSeconds: t.estimateMaxSeconds ?? null, currency: t.currency,
+    offerSecondsPerWeek: t.expectedWeeklySeconds, trailingSecondsPerWeek: trailing, lockedRateMinor: BigInt(t.lockedRate.amountMinor), lockedRateUnit: t.rateUnit,
+    unitEstimateMinSeconds: card?.estimateMinSeconds ?? null, unitEstimateMaxSeconds: card?.estimateMaxSeconds ?? null, currency: t.lockedRate.currency,
   };
   const result = calculateWindDown(inputs);
   const sha256 = await sha256Hex(canonicalJson(calculationInputs(inputs, result)));
-  return ok({ inputs, result, sha256, practitionerId: t.practitionerId, engagementId: t.engagementId, labOrgId: t.labOrgId ?? null, projectId: t.projectId ?? null, fieldId: t.fieldId ?? null, currency: t.currency });
+  // 14 carries neither the lab nor the project on a placement; the caller fills them from 13's engagement terms.
+  return ok({ inputs, result, sha256, practitionerId: t.practitionerId, engagementId: t.engagementId, labOrgId: null, projectId: null, fieldId: summary.value.fieldId, currency: t.lockedRate.currency });
 }

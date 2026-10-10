@@ -21,7 +21,7 @@ import { sql } from '../infra/rows';
 import { putText } from '../infra/texts';
 import { callUpstream, GetRefereeEligibilityForField } from '../infra/upstream';
 import { refreshOpenChecklists } from './qualification-support';
-import { conflictCheck, errorsOf, fieldTaxonomy, isPractitioner, isStaffWith, roleLabel, staffCan, vfail } from './support';
+import { conflictCheck, errorsOf, fieldTaxonomy, isPractitioner, isStaffWith, roleLabel, staffCan, vfail, lockAttempt } from './support';
 
 /**
  * RESULT_EVENT_NOTE: `@pantheons/contracts/vetting` (generated from 12 §5.3) requires `application_id` and
@@ -48,7 +48,7 @@ export const IssueQualificationResult = defineCommand({
   errors: errorsOf('notGraded', 'criterionReasonRequired', 'bandOverrideReasonRequired', 'graderNotFieldQualified', 'actorExcludedByConflict', 'criteriaInvalid', 'notFound'),
   authorize: (actor) => isPractitioner(actor) || isStaffWith(actor, ['vetting_reviewer', 'qa_lead']),
   handler: async (ctx, input) => {
-    const attempt = await getAttempt(ctx.tx, input.attemptId, true);
+    const attempt = await lockAttempt(ctx, input.attemptId);
     if (!attempt) return vfail('notFound');
     if (attempt.status !== 'graded' || attempt.proposedBandCode === null) return vfail('notGraded', { status: attempt.status });
     const version = await getVersion(ctx.tx, attempt.qualificationVersionId);
