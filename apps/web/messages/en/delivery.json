@@ -67,9 +67,9 @@
   "L-17.restrictedNeedsApproval": "A Restricted destination needs a second approver before it is verified.",
   "L-17.bucketDisabled": "Bucket and API destinations are not available yet; download delivery is supported.",
 
-  "L-20.header.title": "Deletion certificates",
-  "L-20.header.lede": "Signed receipts for delivered content removed at the end of its retention.",
-  "L-20.unavailable": "Deletion certificates aren't available right now. Please check back shortly.",
+  "L-20.certificates.title": "Deletion certificates",
+  "L-20.certificates.lede": "Signed receipts for delivered content removed at the end of its retention.",
+  "L-20.certificates.unavailable": "Deletion certificates aren't available right now. Please check back shortly.",
   "L-20.empty": "No content has reached the end of its retention yet.",
   "L-20.col.ref": "Batch",
   "L-20.col.deletedAt": "Deleted",

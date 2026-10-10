@@ -18,20 +18,20 @@ import { t } from '../../../../_delivery/messages';
  */
 export const pageId = 'L-20';
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: t('L-20.header.title') };
+export const metadata: Metadata = { title: t('L-20.certificates.title') };
 
 export default async function Page() {
   const path = '/security/deletion-certificates';
   const { actor } = await requireActor(path);
   const result = await runQuery(ListDeletionCertificates, actor, {});
-  const title = t('L-20.header.title');
+  const title = t('L-20.certificates.title');
   const when = (iso: string) => formatDate(iso, { timeZone: actor.timeZone });
 
   if (!result.ok) {
     return (
       <LabSurfaceShell title={title} currentHref="/security">
         <PageHeader title={title} />
-        <Unavailable title={t('L-20.unavailable')} retryHref={path} supportHref="/support" />
+        <Unavailable title={t('L-20.certificates.unavailable')} retryHref={path} supportHref="/support" />
       </LabSurfaceShell>
     );
   }
@@ -40,7 +40,7 @@ export default async function Page() {
 
   return (
     <LabSurfaceShell title={title} currentHref="/security">
-      <PageHeader title={title} lede={t('L-20.header.lede')} />
+      <PageHeader title={title} lede={t('L-20.certificates.lede')} />
 
       <div className="pa-q-stack">
         <Card title={title} headingLevel={2}>
