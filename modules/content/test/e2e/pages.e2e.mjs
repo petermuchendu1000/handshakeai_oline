@@ -90,6 +90,56 @@ function unseed() {
   psql(`update content.diligence_documents set status = 'withdrawn' where series_key like '${SEED_PREFIX}%' and status <> 'withdrawn'`);
 }
 
+const MAILPIT = 'http://127.0.0.1:54324';
+
+async function latestLinkFor(email) {
+  for (let i = 0; i < 60; i += 1) {
+    const search = await (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}&limit=1`)).json();
+    const id = search.messages?.[0]?.ID;
+    if (id) {
+      const message = await (await fetch(`${MAILPIT}/api/v1/message/${id}`)).json();
+      const m = /token=([0-9a-f]+)&(?:amp;)?type=(\w+)/.exec(message.HTML ?? message.Text ?? '');
+      if (m) return { tokenHash: m[1], type: m[2] };
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  return null;
+}
+
+/**
+ * A synthetic lab admin so L-26 renders as a signed-in client team sees it: sign in by email link on the labs host
+ * (which creates the user), then attach a membership of a synthetic lab org with the `lab_admin` role, which holds
+ * `diligence:read` and `diligence:write` (23 §6.1).
+ */
+async function signInAsLabAdmin(page) {
+  const email = `e2e-content-${Date.now()}@example.org`;
+  await page.goto(`${LABS}/auth`);
+  await page.getByLabel('Email address').fill(email);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.waitForURL(/\/auth\/check-email/);
+  const link = await latestLinkFor(email);
+  if (link === null) return false;
+  const attempt = (await page.context().cookies(LABS)).find((c) => c.name === 'pa_si')?.value.split('.')[0];
+  await page.goto(`${LABS}/api/auth/confirm?attempt=${attempt}&token_hash=${link.tokenHash}&type=${link.type}`);
+  const userId = psql(`select id from iam.users order by first_signed_in_at desc limit 1`);
+  const labOrgId = psql(`
+    with existing as (select id from labs.lab_orgs where name = 'Sample Lab (synthetic)' limit 1),
+         made as (
+           insert into labs.lab_orgs (name, sector_label, data_region, status)
+           select 'Sample Lab (synthetic)', 'frontier_lab', 'eu-west', 'active'
+            where not exists (select 1 from existing)
+           returning id)
+    select id from made union all select id from existing limit 1`);
+  psql(`
+    insert into iam.lab_memberships (lab_org_id, user_id, role_id, project_scope, status, joined_at)
+    select '${labOrgId}', '${userId}', r.id, 'all', 'active', now()
+      from iam.roles r
+     where r.code = 'lab_admin'
+       and not exists (select 1 from iam.lab_memberships m where m.lab_org_id = '${labOrgId}' and m.user_id = '${userId}')`);
+  psql(`update iam.users set actor_kinds_held = array['lab_member'] where id = '${userId}'`);
+  return true;
+}
+
 async function shoot(page, name, url) {
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(600);
@@ -108,9 +158,12 @@ async function main() {
       await shoot(page, `M-32-trust-${suffix}`, `${MARKETING}/trust`);
       await shoot(page, `S-17-cookies-${suffix}`, `${MARKETING}/legal/cookies`);
       await shoot(page, `S-18-subprocessors-${suffix}`, `${MARKETING}/legal/subprocessors`);
-      // L-26 needs a signed-in lab member; without a session the shell redirects to sign-in, which is itself the
-      // honest state to record (S-05).
-      await shoot(page, `L-26-diligence-${suffix}`, `${LABS}/diligence`);
+      // L-26 as a signed-in client team sees it; without a session the shell redirects to sign-in (S-05).
+      const signedIn = await signInAsLabAdmin(page).catch((error) => {
+        console.log(`SKIP lab sign-in: ${error.message}`);
+        return false;
+      });
+      await shoot(page, `L-26-diligence-${suffix}${signedIn ? '' : '-signed-out'}`, `${LABS}/diligence`);
       // JavaScript off: every read page on this module works without it (23 §9, 37 §11).
       const noJs = await browser.newContext({ viewport, javaScriptEnabled: false, deviceScaleFactor: 1 });
       const plain = await noJs.newPage();

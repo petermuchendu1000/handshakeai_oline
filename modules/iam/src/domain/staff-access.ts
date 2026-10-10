@@ -34,15 +34,20 @@ export function needsTwoPeople(permissions: readonly string[], roleFlag: boolean
 
 /**
  * Permissions that make a grant too powerful to hold across every client at once (10 §4.5 item 2): reading
- * tenant content, revealing personal data, or deciding on tenant data. A role holding any of them must list
- * its tenants (A-29 "per-client segregation"); `security_admin` is the stated exception, because its job is
- * the platform itself.
+ * tenant content, revealing a person's details from an account, or deciding. A role holding any of them must
+ * list its tenants (A-29 "per-client segregation").
+ *
+ * `support:reveal_pii` is deliberately not on this list: it reveals the details of the person who wrote a
+ * support ticket (24's own data), not a tenant's, which is why 10 §4.5 item 2 names `support_agent` as a role
+ * that may legitimately hold client scope `all` "for routing". `accounts:reveal_pii` — 10's own contact
+ * points — is on it. [decided in build: the doc names the rule, not the permission codes.]
  */
+export const CLIENT_SCOPE_ALL_FORBIDDEN_PERMISSIONS = ['content:read', 'accounts:reveal_pii'] as const;
+
 export function requiresListedClients(permissions: readonly string[]): boolean {
-  return permissions.some((p) => {
-    const verb = p.split(':')[1] ?? '';
-    return p === 'content:read' || verb === 'reveal_pii' || verb === 'decide';
-  });
+  return permissions.some(
+    (p) => (CLIENT_SCOPE_ALL_FORBIDDEN_PERMISSIONS as readonly string[]).includes(p) || (p.split(':')[1] ?? '') === 'decide',
+  );
 }
 
 export function scopeTooBroad(roleCode: string, permissions: readonly string[], clientScope: Scope): boolean {

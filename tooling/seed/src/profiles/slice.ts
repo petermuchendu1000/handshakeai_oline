@@ -120,7 +120,6 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
           { key: 'finance-two', displayName: 'Finance Approver Two', host: 'ops', staffRoles: ['finance_approver'], team: 'finance' },
           { key: 'content-designer', displayName: 'Content Designer', host: 'ops', staffRoles: ['content_designer', 'legal_approver'], team: 'content' },
           { key: 'trust-lead', displayName: 'Trust and Safety Lead', host: 'ops', staffRoles: ['ts_lead'], team: 'trust_safety' },
-          { key: 'lab-admin', displayName: 'Lab Admin', host: 'labs', skipSignIn: true },
         ];
         for (const spec of specs) world.personas[spec.key] = await createPersona(rt, spec, corr());
         await relay(ctx, true);
@@ -269,6 +268,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         const hashes = await rt.sql<{ content_sha256: string | null }>('postgres', `select content_sha256 from labs.standard_versions where id = $1`, [drafted.standardVersionId]);
         const sha = hashes[0]?.content_sha256;
         if (!sha) throw new StepFailure('labs.SubmitStandardVersionForApproval left content_sha256 null, so no approval can be bound to it');
+        world.personas['lab-admin'] = await createPersona(rt, { key: 'lab-admin', displayName: 'Lab Admin', host: 'labs', skipSignIn: true, labOrgId: project.labOrgId }, corr());
         await rt.sql(
           'postgres',
           `insert into iam.lab_memberships (lab_org_id, user_id, role_id, project_scope, status, joined_at)

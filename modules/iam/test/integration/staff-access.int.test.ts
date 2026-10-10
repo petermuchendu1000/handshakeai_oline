@@ -21,8 +21,13 @@ import { anonymous, closeDb, fixtureIds, hex64, withRollback, type Harness } fro
 
 afterAll(closeDb);
 
-/** One signed-in ops person with a staff record, MFA enrolled and an `aal2` session. */
-async function staffPerson(h: Harness, team: 'security' | 'delivery' | 'finance' | 'appeals') {
+/**
+ * One signed-in ops person with a staff record, MFA enrolled and an `aal2` session. `bootstrapRole` inserts a
+ * grant directly, the way the K4 bootstrap migration does for the founder's first `security_admin` grant
+ * (10 §4.5 item 7): a staff record on its own grants nothing, so an approver needs one to read a request at
+ * all (`access_requests__select__approver` asks `app.staff_can('staff_access:approve')`).
+ */
+async function staffPerson(h: Harness, team: 'security' | 'delivery' | 'finance' | 'appeals', bootstrapRole?: 'security_admin') {
   const ids = fixtureIds();
   const email = `canary-${ids.userId.slice(0, 8)}@pantheonsai.test`;
   const signedIn = await h.command(CompleteSignIn, anonymous(), {
@@ -60,6 +65,16 @@ async function staffPerson(h: Harness, team: 'security' | 'delivery' | 'finance'
     startedOn: '2026-01-05',
   });
   if (!created.ok) throw new Error(created.error.code);
+  if (bootstrapRole !== undefined) {
+    await h.sql(
+      'writer_iam',
+      `insert into iam.access_grants (staff_member_id, role_id, client_scope, field_scope, starts_at, expires_at,
+                                      decision_record_id, recorded_by)
+       select $1, r.id, 'all', 'all', now() - interval '1 minute', now() + interval '30 days', gen_random_uuid(), $2
+         from iam.roles r where r.code = $3`,
+      [created.value.staffMemberId, ids.userId, bootstrapRole],
+    );
+  }
   return { ids, actor, staffMemberId: created.value.staffMemberId };
 }
 
@@ -129,8 +144,8 @@ describe('iam.RequestStaffAccess and iam.GrantStaffAccess (C16)', () => {
   test('iam.grant_above_read_requires_two_people, iam.grant_mirrors_to_client_audit and iam.grant_requires_expiry', async () => {
     await withRollback(async (h) => {
       const requester = await staffPerson(h, 'delivery');
-      const first = await staffPerson(h, 'security');
-      const second = await staffPerson(h, 'appeals');
+      const first = await staffPerson(h, 'security', 'security_admin');
+      const second = await staffPerson(h, 'appeals', 'security_admin');
       const tenant = sampleTenant(h);
 
       const requested = await h.command(RequestStaffAccess, requester.actor, {
@@ -147,7 +162,8 @@ describe('iam.RequestStaffAccess and iam.GrantStaffAccess (C16)', () => {
 
       // `delivery_lead` holds verbs above reading, so one approver is not enough (I-10-03).
       const firstApproval = await h.command(GrantStaffAccess, first.actor, { requestId: requested.value.requestId, overrides: {} });
-      expect(firstApproval.ok && firstApproval.value.stage).toBe('awaiting_second_approval');
+      if (!firstApproval.ok) throw new Error(`first approval: ${firstApproval.error.code} ${JSON.stringify(firstApproval.error.details ?? {})}`);
+      expect(firstApproval.value.stage).toBe('awaiting_second_approval');
       expect(await h.sql('app_system', 'select 1 from iam.access_grants where access_request_id = $1', [requested.value.requestId])).toHaveLength(0);
 
       // The same person cannot be the second approver.
@@ -192,7 +208,7 @@ describe('iam.RequestStaffAccess and iam.GrantStaffAccess (C16)', () => {
   test('iam.access_grants_append_only: a granted row is never updated or deleted', async () => {
     await withRollback(async (h) => {
       const requester = await staffPerson(h, 'delivery');
-      const approver = await staffPerson(h, 'security');
+      const approver = await staffPerson(h, 'security', 'security_admin');
       const tenant = sampleTenant(h);
       const requested = await h.command(RequestStaffAccess, requester.actor, {
         roleCode: 'support_agent',
@@ -216,7 +232,7 @@ describe('iam.RevokeStaffAccess and iam.OffboardStaffMember (C16)', () => {
   test('revoking the last grant ends the ops sessions and the lab sees the revocation', async () => {
     await withRollback(async (h) => {
       const requester = await staffPerson(h, 'delivery');
-      const approver = await staffPerson(h, 'security');
+      const approver = await staffPerson(h, 'security', 'security_admin');
       const tenant = sampleTenant(h);
       const requested = await h.command(RequestStaffAccess, requester.actor, {
         roleCode: 'support_agent',
@@ -306,7 +322,7 @@ describe('iam.ListEligibleStaff (two-person rules, Ops §0.5)', () => {
       const a = await staffPerson(h, 'appeals');
       const b = await staffPerson(h, 'appeals');
       const tenant = sampleTenant(h);
-      const approver = await staffPerson(h, 'security');
+      const approver = await staffPerson(h, 'security', 'security_admin');
       // Give both appeals people a real grant of the role the rule needs.
       for (const person of [a, b]) {
         const requested = await h.command(RequestStaffAccess, person.actor, {
@@ -318,11 +334,11 @@ describe('iam.ListEligibleStaff (two-person rules, Ops §0.5)', () => {
           days: 30,
           justification: 'Reviewing appeals for the sample pilot.',
         });
-        if (!requested.ok) throw new Error(requested.error.code);
+        if (!requested.ok) throw new Error(`eligible-staff request: ${requested.error.code} ${JSON.stringify(requested.error.details ?? {})}`);
         const firstApproval = await h.command(GrantStaffAccess, approver.actor, { requestId: requested.value.requestId, overrides: {} });
         if (!firstApproval.ok) throw new Error(firstApproval.error.code);
         if (firstApproval.value.stage === 'awaiting_second_approval') {
-          const other = await staffPerson(h, 'delivery');
+          const other = await staffPerson(h, 'delivery', 'security_admin');
           const second = await h.command(ApproveStaffAccessSecond, other.actor, { requestId: requested.value.requestId });
           if (!second.ok) throw new Error(second.error.code);
         }

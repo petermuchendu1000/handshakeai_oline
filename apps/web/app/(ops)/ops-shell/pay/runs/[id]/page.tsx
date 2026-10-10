@@ -6,6 +6,7 @@ import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { getServerEnv } from '@/server/env';
 import { OpsSurfaceShell } from '@/shells/surface-shells';
+import { exceptionTone, runTone } from '../../_lib/tones';
 import { t } from '../../_lib/messages';
 
 /** A-17 Pay run, `/pay/runs/[id]` (17 §4.3, §4.4, §5.2 GetPayRun; C5, two-person). Items, exceptions and the
@@ -25,14 +26,14 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     <OpsSurfaceShell environment={getServerEnv().ENVIRONMENT} currentHref="/pay/runs">
       <PageHeader title={t('A-17.header.title')} lede={t('A-17.header.lede')} />
       <Card title={t('A-17.run.title')} headingLevel={2}>
-        <StatusChip tone="standing">{d.run.status}</StatusChip>
+        <StatusChip tone={runTone(d.run.status)}>{d.run.status}</StatusChip>
         <p>{t('A-17.run.statements', { n: d.statementsPublished })}</p>
       </Card>
       <Card title={t('A-17.exceptions.title')} headingLevel={2}>
         {d.exceptions.length === 0 ? <EmptyState title={t('A-17.exceptions.empty')} /> : (
           <Table caption={t('A-17.exceptions.title')} captionHidden density="compact">
             <thead><tr><Th>{t('A-17.exceptions.type')}</Th><Th>{t('A-17.exceptions.severity')}</Th><Th>{t('A-17.exceptions.status')}</Th><Th>{t('A-17.exceptions.resolution')}</Th></tr></thead>
-            <tbody>{d.exceptions.map((e) => <tr key={e.exceptionId}><Td>{e.type}</Td><Td><StatusChip tone={e.severity === 'blocking' ? 'notice' : 'standing'}>{e.severity}</StatusChip></Td><Td>{e.status}</Td><Td>{e.resolution ?? '—'}</Td></tr>)}</tbody>
+            <tbody>{d.exceptions.map((e) => <tr key={e.exceptionId}><Td>{e.type}</Td><Td><StatusChip tone={exceptionTone(e.severity, e.status)}>{e.severity}</StatusChip></Td><Td>{e.status}</Td><Td>{e.resolution ?? '—'}</Td></tr>)}</tbody>
           </Table>
         )}
       </Card>

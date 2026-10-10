@@ -6,6 +6,7 @@ import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { getServerEnv } from '@/server/env';
 import { OpsSurfaceShell } from '@/shells/surface-shells';
+import { holdTone } from '../../_lib/tones';
 import { t } from '../../_lib/messages';
 
 /** A-18 Practitioner pay ledger, `/pay/practitioners/[id]` (17 §5.2 GetPractitionerPayLedger; C16). Pay read
@@ -38,7 +39,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         {d.holds.length === 0 ? <EmptyState title={t('A-18.holds.empty')} /> : (
           <Table caption={t('A-18.holds.title')} captionHidden density="compact">
             <thead><tr><Th>{t('A-18.holds.amount')}</Th><Th>{t('A-18.holds.reason')}</Th><Th>{t('A-18.holds.status')}</Th></tr></thead>
-            <tbody>{d.holds.map((h) => <tr key={h.holdId}><Td><MoneyAmount amountMinor={h.amountMinor} currency={h.currency} font="mono" /></Td><Td>{h.reasonCode}</Td><Td><StatusChip tone="notice">{h.status}</StatusChip></Td></tr>)}</tbody>
+            <tbody>{d.holds.map((h) => <tr key={h.holdId}><Td><MoneyAmount amountMinor={h.amountMinor} currency={h.currency} font="mono" /></Td><Td>{h.reasonCode}</Td><Td><StatusChip tone={holdTone(h.status)}>{h.status}</StatusChip></Td></tr>)}</tbody>
           </Table>
         )}
       </Card>

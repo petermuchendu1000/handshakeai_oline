@@ -6,6 +6,7 @@ import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { getServerEnv } from '@/server/env';
 import { OpsSurfaceShell } from '@/shells/surface-shells';
+import { holdTone, payQueryTone } from '../_lib/tones';
 import { t } from '../_lib/messages';
 
 /** A-19 Pay queries and holds, `/pay/disputes` (17 §4.8, §4.9, §5.2 ListDisputesAndHolds; C4, C5). The finance queue:
@@ -33,7 +34,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           {!d || d.disputes.length === 0 ? <EmptyState title={t('A-19.disputes.empty')} /> : (
             <Table caption={t('A-19.disputes.title')} captionHidden density="compact">
               <thead><tr><Th>{t('A-19.disputes.ref')}</Th><Th>{t('A-19.disputes.category')}</Th><Th>{t('A-19.disputes.status')}</Th><Th>{t('A-19.disputes.decideBy')}</Th></tr></thead>
-              <tbody>{d.disputes.map((q) => <tr key={q.disputeId}><Td>{q.ref}</Td><Td>{q.category}</Td><Td><StatusChip tone="standing">{q.status}</StatusChip></Td><Td>{q.decideByOn ? when(q.decideByOn) : '—'}</Td></tr>)}</tbody>
+              <tbody>{d.disputes.map((q) => <tr key={q.disputeId}><Td>{q.ref}</Td><Td>{q.category}</Td><Td><StatusChip tone={payQueryTone(q.status)}>{q.status}</StatusChip></Td><Td>{q.decideByOn ? when(q.decideByOn) : '—'}</Td></tr>)}</tbody>
             </Table>
           )}
         </Card>
@@ -42,7 +43,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           {!d || d.holds.length === 0 ? <EmptyState title={t('A-19.holds.empty')} /> : (
             <Table caption={t('A-19.holds.title')} captionHidden density="compact">
               <thead><tr><Th>{t('A-19.holds.amount')}</Th><Th>{t('A-19.holds.basis')}</Th><Th>{t('A-19.holds.reason')}</Th><Th>{t('A-19.holds.status')}</Th></tr></thead>
-              <tbody>{d.holds.map((h) => <tr key={h.holdId}><Td><MoneyAmount amountMinor={h.amountMinor} currency={h.currency} font="mono" /></Td><Td>{h.basisType}</Td><Td>{h.reasonCode}</Td><Td><StatusChip tone="notice">{h.status}</StatusChip></Td></tr>)}</tbody>
+              <tbody>{d.holds.map((h) => <tr key={h.holdId}><Td><MoneyAmount amountMinor={h.amountMinor} currency={h.currency} font="mono" /></Td><Td>{h.basisType}</Td><Td>{h.reasonCode}</Td><Td><StatusChip tone={holdTone(h.status)}>{h.status}</StatusChip></Td></tr>)}</tbody>
             </Table>
           )}
         </Card>

@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { ListPayRuns } from '@pantheons/contracts/pay';
-import { Card, EmptyState, MoneyAmount, PageHeader, StatusChip, Table, Td, Th, formatDate } from '@pantheons/ui';
+import { Card, EmptyState, PageHeader, StatusChip, Table, Td, Th, formatDate } from '@pantheons/ui';
 import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { getServerEnv } from '@/server/env';
 import { OpsSurfaceShell } from '@/shells/surface-shells';
+import { runTone } from '../_lib/tones';
 import { t } from '../_lib/messages';
 
 /** A-16 Pay runs, `/pay/runs` (17 §4.3, §5.2 ListPayRuns; C5). The schedule strip, on-time record, reconciliation
@@ -39,7 +40,7 @@ export default async function Page() {
                 <tr key={run.payRunId}>
                   <Td><a href={`/pay/runs/${run.payRunId}`}>{when(run.scheduledPayOn)}</a></Td>
                   <Td>{run.kind}</Td>
-                  <Td><StatusChip tone={run.status === 'late' || run.status === 'partially_failed' ? 'notice' : 'standing'}>{run.status}</StatusChip></Td>
+                  <Td><StatusChip tone={runTone(run.status)}>{run.status}</StatusChip></Td>
                   <Td>{run.practitionerCount}</Td>
                   <Td>{run.failures}</Td>
                 </tr>

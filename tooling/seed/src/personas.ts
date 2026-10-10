@@ -24,6 +24,8 @@ export interface PersonaSpec {
   readonly team?: string;
   /** Lab members: no MVP command creates a lab membership, and `labs` sign-in needs one, so skip CompleteSignIn. */
   readonly skipSignIn?: boolean;
+  /** The lab org a seeded lab-member session is bound to (`iam.session_contexts` requires it). */
+  readonly labOrgId?: string;
 }
 
 export interface Persona {
@@ -51,10 +53,19 @@ export async function createPersona(rt: SeedRuntime, spec: PersonaSpec, correlat
   const email = `canary-${spec.key}@example.test`;
   const emailSha256 = await sha256Hex(email);
 
+  // GoTrue scans these token columns into Go `string`s, so a NULL in any of them makes every
+  // `/auth/v1/admin/users/*` and token call fail with `500 Database error loading user`
+  // ("converting NULL to string is unsupported") — a seeded user could not sign in at all. GoTrue's own
+  // convention is the empty string, so the seeder writes `''`.
   await rt.sql(
     'postgres',
-    `insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at, raw_app_meta_data, raw_user_meta_data, is_sso_user, is_anonymous)
-       values ($1, $2, 'authenticated', 'authenticated', $3, now(), now(), now(), '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, false, false)
+    `insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at,
+        raw_app_meta_data, raw_user_meta_data, is_sso_user, is_anonymous,
+        confirmation_token, recovery_token, email_change, email_change_token_new, email_change_token_current,
+        phone_change, phone_change_token, reauthentication_token)
+       values ($1, $2, 'authenticated', 'authenticated', $3, now(), now(), now(),
+        '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, false, false,
+        '', '', '', '', '', '', '', '')
        on conflict (id) do nothing`,
     [userId, EMPTY_UUID, email],
   );
@@ -95,10 +106,10 @@ export async function createPersona(rt: SeedRuntime, spec: PersonaSpec, correlat
     );
     await rt.sql(
       'postgres',
-      `insert into iam.session_contexts (session_id, user_id, actor_kind, host, auth_method, aal, last_seen_at, idle_expires_at, absolute_expires_at)
-         values ($1, $2, 'lab_member', $3, 'email_code', 'aal2', now(), now() + interval '12 hours', now() + interval '30 days')
+      `insert into iam.session_contexts (session_id, user_id, actor_kind, host, auth_method, aal, last_seen_at, idle_expires_at, absolute_expires_at, lab_org_id)
+         values ($1, $2, 'lab_member', $3, 'email_code', 'aal2', now(), now() + interval '12 hours', now() + interval '30 days', $4)
          on conflict (session_id) do nothing`,
-      [sessionId, userId, spec.host],
+      [sessionId, userId, spec.host, spec.labOrgId ?? null],
     );
     return {
       key: spec.key,
@@ -107,7 +118,7 @@ export async function createPersona(rt: SeedRuntime, spec: PersonaSpec, correlat
       email,
       displayName: `Sample ${spec.displayName}`,
       emailSha256,
-      actor: { kind: 'lab_member', userId, labOrgId: '', sessionId, aal: 'aal2', correlationId, locale: 'en', timeZone: 'UTC' } as ActorContext,
+      actor: { kind: 'lab_member', userId, labOrgId: spec.labOrgId ?? '', sessionId, aal: 'aal2', correlationId, locale: 'en', timeZone: 'UTC' } as ActorContext,
     };
   }
 

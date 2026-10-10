@@ -6,6 +6,7 @@ import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { getServerEnv } from '@/server/env';
 import { OpsSurfaceShell } from '@/shells/surface-shells';
+import { methodVersionTone } from '../_lib/tones';
 import { t } from '../_lib/messages';
 
 /** A-20 Rate methods (v1), `/pay/rates` (17 §4.14, §5.2 GetRateTables; C3, C17, C18). Every method version and its
@@ -27,7 +28,7 @@ export default async function Page() {
         <Card key={m.rateMethodId} title={m.name} headingLevel={2}>
           {m.versions.map((v) => (
             <div key={v.rateMethodVersionId}>
-              <p>v{v.versionNo} · <StatusChip tone={v.status === 'published' ? 'standing' : 'notice'}>{v.status}</StatusChip></p>
+              <p>v{v.versionNo} · <StatusChip tone={methodVersionTone(v.status)}>{v.status}</StatusChip></p>
               {v.cards.length > 0 ? (
                 <Table caption={`v${v.versionNo}`} captionHidden density="compact">
                   <thead><tr><Th>{t('A-20.cards.subject')}</Th><Th>{t('A-20.cards.rate')}</Th><Th>{t('A-20.cards.unit')}</Th></tr></thead>
