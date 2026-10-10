@@ -71,7 +71,7 @@
   "E-20.rate": "Locked rate",
   "E-20.notice": "Notice period",
   "E-20.group.before_first_brief": "Before your first brief",
-  "E-20.group.before_first_payout": "Before your first payout",
+  "E-20.group.before_first_payout": "Before you are first paid",
   "E-20.status.locked": "Locked",
   "E-20.status.not_started": "Not started",
   "E-20.status.in_progress": "In progress",
