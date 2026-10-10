@@ -175,6 +175,28 @@ export function baseRoleFor(actor: ActorContext): BaseDbRole {
 }
 
 /**
+ * The idempotency scope an actor claims keys under, in the only shape
+ * `platform.idempotency_keys.ck_idempotency_keys__scope` accepts:
+ * `user:<uuid>`, `api_key:<uuid>` or the literal `system`.
+ *
+ * It is a formatter and not a bare id on purpose. A bare uuid, the word `anonymous`, or a system actor's job name
+ * (`ops.recompute_claimability` — a name, never the literal `system`) all fail the check constraint; the insert
+ * then aborts the command's transaction and the caller sees `<MODULE>.INTERNAL {"sqlstate":"25P02"}` for the
+ * aborted transaction rather than the constraint, which is why the same mistake survived in two modules at once.
+ *
+ * `null` means the actor can hold no scope: an anonymous caller has no identity to scope a key to, and the
+ * constraint offers no form for one. A command that declares an `idempotencyKey` input must therefore not
+ * authorise anonymous callers; callers of this function treat `null` as that wiring mistake, not as a request
+ * error.
+ */
+export function idempotencyScopeFor(actor: ActorContext): string | null {
+  if (actor.kind === 'system') return 'system';
+  if (actor.userId !== null) return `user:${actor.userId}`;
+  if (actor.apiKeyId !== undefined) return `api_key:${actor.apiKeyId}`;
+  return null;
+}
+
+/**
  * Claims placed in `request.jwt.claims` by `db.withActor` (00 §5.1: `actor_kind`, `user_id`,
  * `practitioner_id`, `session_id`, `aal`; plus `sub` and `role` because Supabase's `auth.uid()` and
  * `auth.role()` read them). `app.aal()` reads `aal` and treats null as `aal1`.

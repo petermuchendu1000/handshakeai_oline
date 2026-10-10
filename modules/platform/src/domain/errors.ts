@@ -21,6 +21,7 @@ export const PLATFORM_ERRORS = {
   jobUnknown: e('JOB_UNKNOWN', 'not_found'),
   twoPersonRequired: e('TWO_PERSON_REQUIRED', 'precondition'),
   idempotencyKeyReused: e('IDEMPOTENCY_KEY_REUSED', 'validation'),
+  idempotencyScopeInvalid: e('IDEMPOTENCY_SCOPE_INVALID', 'validation'),
   conflict: e('CONFLICT', 'conflict'),
   notFound: e('NOT_FOUND', 'not_found'),
   // Audit

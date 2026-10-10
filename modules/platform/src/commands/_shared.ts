@@ -65,6 +65,27 @@ async function sha256Of(tx: DbTransaction, text: string): Promise<string> {
 }
 
 /**
+ * The scope an idempotency key is claimed under (26 §2.2 `idempotency_keys`).
+ *
+ * `ck_idempotency_keys__scope` admits exactly `user:<uuid>`, `api_key:<uuid>` and the literal `system`. This
+ * used to pass `ctx.actor.userId ?? ctx.actor.job ?? 'anonymous'`, so all three branches were wrong: a signed-in
+ * actor wrote a bare uuid, a job wrote a job NAME, and an anonymous caller wrote `anonymous`. Each failed the
+ * check constraint, which aborted the transaction and surfaced as an opaque `25P02` with the cause only in the
+ * Postgres log — so EVERY platform command taking an `idempotencyKey` failed for a signed-in actor. The same
+ * line exists in `modules/ops/src/commands/support.ts`; `platform.normalise_idempotency_scope` (migration
+ * 20261010400500) is the upstream fix that stops any caller getting it wrong again.
+ *
+ * An anonymous actor has no scope to claim under, so it fails closed with a named error rather than writing a
+ * row under a scope somebody else could collide with.
+ */
+export function idempotencyScope(actor: ActorContext): Result<string> {
+  if (actor.kind === 'api_key' && actor.apiKeyId !== undefined) return ok(`api_key:${actor.apiKeyId}`);
+  if (actor.userId !== null) return ok(`user:${actor.userId}`);
+  if (actor.kind === 'system') return ok('system');
+  return pfail('idempotencyScopeInvalid', { actorKind: actor.kind });
+}
+
+/**
  * Runs a write group once per idempotency key (26 §4.9, §3.3). A replay returns the stored response; the same key
  * with a different request is refused with `PLATFORM.IDEMPOTENCY_KEY_REUSED`. Call inside `asWriter`.
  */
@@ -76,7 +97,9 @@ export async function onceForKey<T>(
   fn: () => Promise<Result<T>>,
 ): Promise<Result<T>> {
   if (key === undefined) return fn();
-  const scope = ctx.actor.userId ?? ctx.actor.job ?? 'anonymous';
+  const scoped = idempotencyScope(ctx.actor);
+  if (!scoped.ok) return scoped;
+  const scope = scoped.value;
   const requestSha = await sha256Of(writer, JSON.stringify(input));
   const claimed = await sql(writer)<{ outcome: string; response: unknown }[]>`
     select outcome, response from platform.claim_idempotency_key(${scope}, ${ctx.command}, ${key}, ${requestSha})`;
