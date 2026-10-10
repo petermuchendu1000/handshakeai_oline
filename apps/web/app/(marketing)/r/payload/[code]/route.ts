@@ -1,5 +1,5 @@
 /**
- * `/r/verify/:code.json` (19 §4.4 item 5): the canonical signed payload, signature and key reference, for an
+ * `/r/payload/:code` (19 §4.4 item 5): the canonical signed payload, signature and key reference as JSON, for an
  * offline check against `/r/keys.json`. Public; a missing or withdrawn code returns 404.
  */
 import { GetVerifyPayload } from '@pantheons/contracts/record';
@@ -12,7 +12,7 @@ const anon = (): ActorContext => ({ kind: 'anonymous', userId: null, correlation
 
 export async function GET(_request: Request, { params }: { params: Promise<{ code: string }> }): Promise<Response> {
   const { code } = await params;
-  const r = await runQuery(GetVerifyPayload, anon(), { code: code.replace(/\.json$/, '') });
+  const r = await runQuery(GetVerifyPayload, anon(), { code });
   if (!r.ok || r.value === null) return Response.json({ error: 'not_found' }, { status: 404 });
   return Response.json(r.value, { headers: { 'cache-control': 'public, max-age=300' } });
 }

@@ -34,7 +34,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
         <EmptyState title={t('A-26.noAccess')} icon="lock" />
       ) : (
         <Card title={title}>
-          <Table>
+          <Table caption={title} captionHidden>
             <thead><tr><Th>{t('A-26.col.key')}</Th><Th>{t('A-26.col.name')}</Th><Th>{t('A-26.col.status')}</Th><Th>{t('A-26.col.current')}</Th></tr></thead>
             <tbody>
               {metrics.map((m) => (
@@ -52,7 +52,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
 
       {console.ok && console.value.detail ? (
         <Card title={`${console.value.detail.key} · ${t('A-26.detail.versions')}`}>
-          <Table>
+          <Table caption={`${console.value.detail.key} versions`} captionHidden>
             <thead><tr><Th>v</Th><Th>status</Th><Th>computation_ref</Th><Th>query_sha256</Th></tr></thead>
             <tbody>
               {console.value.detail.versions.map((v) => (

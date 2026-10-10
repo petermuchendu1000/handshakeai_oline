@@ -49,7 +49,7 @@ export default async function Page({ params }: { params: Promise<{ code: string 
           {v.state === 'superseded' && v.currentCode ? <p><Link href={`/r/verify/${v.currentCode}`}>{t('E-36.verify.superseded')}</Link></p> : null}
         </Card>
       ) : null}
-      <p className="pa-muted"><Link href="/r/keys.json">keys.json</Link> · <Link href={`/r/verify/${code}.json`}>payload (JSON)</Link></p>
+      <p className="pa-muted"><Link href="/r/keys.json">keys.json</Link> · <Link href={`/r/payload/${code}`}>payload (JSON)</Link></p>
     </main>
   );
 }
