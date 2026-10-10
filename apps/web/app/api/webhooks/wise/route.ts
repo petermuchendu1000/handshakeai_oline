@@ -13,7 +13,7 @@
  */
 import { NextResponse, type NextRequest } from 'next/server';
 import { handleWiseWebhook } from '@pantheons/pay';
-import { systemActor } from '@pantheons/kernel';
+import { HTTP_STATUS, systemActor } from '@pantheons/kernel';
 import { CORRELATION_HEADER, uuidV7 } from '@/server/correlation';
 import { payRuntime, resolveProviderAccountId } from '@/server/pay-runtime';
 
@@ -38,7 +38,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const headers = Object.fromEntries([...request.headers.entries()]);
   const actor = systemActor('pay.poll_payouts', correlationId);
   const result = await handleWiseWebhook(payRuntime(), actor, providerAccountId, rawBody, headers);
-  if (!result.ok) return NextResponse.json({ code: result.error.code }, { status: 500, headers: { 'cache-control': 'no-store' } });
+  // The error's own category decides the status (kernel HTTP_STATUS), so an event about something we do not hold
+  // answers 4xx and the provider stops retrying, while a genuine internal failure answers 5xx and is retried.
+  if (!result.ok) return NextResponse.json({ code: result.error.code }, { status: HTTP_STATUS[result.error.category], headers: { 'cache-control': 'no-store' } });
   const outcome = result.value;
   const status = outcome.signatureValid ? 200 : 400;
   return NextResponse.json({ handled: outcome.handled, kind: outcome.kind }, { status, headers: { 'cache-control': 'no-store' } });

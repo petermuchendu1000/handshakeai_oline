@@ -15,7 +15,7 @@
  */
 import { NextResponse, type NextRequest } from 'next/server';
 import { handleStripeWebhook } from '@pantheons/pay';
-import { systemActor } from '@pantheons/kernel';
+import { HTTP_STATUS, systemActor } from '@pantheons/kernel';
 import { CORRELATION_HEADER, uuidV7 } from '@/server/correlation';
 import { payRuntime, resolveProviderAccountId } from '@/server/pay-runtime';
 
@@ -40,7 +40,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const headers = Object.fromEntries([...request.headers.entries()]);
   const actor = systemActor('pay.poll_payouts', correlationId);
   const result = await handleStripeWebhook(payRuntime(), actor, providerAccountId, rawBody, headers);
-  if (!result.ok) return NextResponse.json({ code: result.error.code }, { status: 500, headers: { 'cache-control': 'no-store' } });
+  // The error's own category decides the status (kernel HTTP_STATUS), so an event about something we do not hold
+  // answers 4xx and the provider stops retrying, while a genuine internal failure answers 5xx and is retried.
+  if (!result.ok) return NextResponse.json({ code: result.error.code }, { status: HTTP_STATUS[result.error.category], headers: { 'cache-control': 'no-store' } });
   const outcome = result.value;
   // An invalid signature is a client error, never a retry: Stripe must not resend a delivery we refused.
   const status = outcome.signatureValid ? 200 : 400;
