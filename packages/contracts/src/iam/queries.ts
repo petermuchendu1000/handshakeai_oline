@@ -22,6 +22,7 @@ export const queryNames = [
   'iam.ListStaffGrants',
   'iam.ListAccessRequests',
   'iam.GetAccessReview',
+  'iam.GetRecoveryStatus',
   'iam.GetRolesMatrix',
   'iam.ListEligibleStaff',
   'iam.GetContactPointConsents',

@@ -536,6 +536,35 @@ export const GetAccessReview = queryDescriptor({
   }),
 });
 
+/**
+ * `GetRecoveryStatus` (10 §4.11; A-21 "release the lock", called by 19's ops console).
+ *
+ * After a protective lock is reviewed, the reviewer records what the person must do before they are back in
+ * (`iam.RecordProtectiveLockRequirements`: re-enrol MFA, re-verify a contact point, confirm a payout method).
+ * This query answers, for the release panel, **what was required and what 10 can confirm has been done**.
+ *
+ * `met` is deliberately three-valued. 10 owns the MFA fact and the contact-point fact and answers those
+ * truthfully; the payout-method confirmation belongs to 17, so 10 answers `null` — "not confirmed here" —
+ * rather than `false`, which would read as "they have not done it", or `true`, which would release a lock on
+ * a fact nobody checked. `outstanding` is the fail-closed reading the panel should gate on: a requirement
+ * that was set and is not positively confirmed is outstanding (G8).
+ */
+export const GetRecoveryStatus = queryDescriptor({
+  name: 'iam.GetRecoveryStatus',
+  input: z.object({ userId: uuid.optional(), practitionerId: uuid.optional() }),
+  output: z.object({
+    userId: uuid,
+    /** The lock the requirements belong to; null when the account is not under a protective lock. */
+    lockId: uuid.nullable(),
+    locked: z.boolean(),
+    requirements: z.object({ mfaReenrol: z.boolean(), reverifyContactPoints: z.boolean(), confirmPayoutMethod: z.boolean() }),
+    /** `null` means 10 cannot confirm this one; it never means "no". */
+    met: z.object({ mfaReenrol: z.boolean().nullable(), reverifyContactPoints: z.boolean().nullable(), confirmPayoutMethod: z.boolean().nullable() }),
+    /** Requirements set and not positively confirmed. Empty means every requirement 10 was given is met. */
+    outstanding: z.array(z.enum(['mfa_reenrol', 'reverify_contact_points', 'confirm_payout_method'])),
+  }),
+});
+
 /** `GetRolesMatrix` (10 §5.2; L-21 and A-29 render it from the catalogue, never from hand-written copy). */
 export const GetRolesMatrix = queryDescriptor({
   name: 'iam.GetRolesMatrix',

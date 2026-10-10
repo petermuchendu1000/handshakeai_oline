@@ -949,6 +949,12 @@ export const manifest = defineManifest({
       ]
     },
     {
+      "name": "iam.GetRecoveryStatus",
+      "pages": [
+        "A-21"
+      ]
+    },
+    {
       "name": "iam.GetRolesMatrix",
       "pages": [
         "L-21",

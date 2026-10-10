@@ -1640,6 +1640,7 @@ All commands validate input with zod, run inside `db.withActor`, and write throu
 | `ListStaffGrants` | staff with `staff_access:read` | People, roles, scopes, last access, expiry, derived state | Staff only | A-29 |
 | `ListAccessRequests` | approvers | Pending requests with requester, scope, justification | `staff_access:approve` | A-29 |
 | `GetAccessReview` | reviewers, security_admin | Items assigned, progress, due date | Reviewer's items; `security_admin` all | A-29 |
+| `GetRecoveryStatus` *(added in build, 19)* | staff (`accounts:read`), system | What the reviewer required after a protective lock and what 10 can confirm is done; the payout confirmation is 17's, so it answers `null` and stays outstanding (fail closed) | Staff only | A-21 |
 | `GetRolesMatrix` | lab users, staff | Roles × permissions with scope notes | Lab roles to lab members; staff roles to staff | L-21, A-29 |
 | `ListEligibleStaff` | 18 (`AssignAppealReviewer`), 16, 12 | Staff holding a permission in a client and field scope, active, aal2-capable | System and staff callers | A-24, A-14 |
 | `GetContactPointConsents` | 22 | Channel availability and consent timestamps per user | System (22) only | E-48, S-29 |

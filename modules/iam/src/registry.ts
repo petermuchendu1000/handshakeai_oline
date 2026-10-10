@@ -90,6 +90,7 @@ import {
   getAccountClosureStatus,
   getDataExportStatus,
   getPrivacyOverview,
+  getRecoveryStatus,
   getSecurityEvents,
   listContactPoints,
   listOwnConflictDeclarations,
@@ -210,6 +211,7 @@ export const queries: readonly QueryDefinition[] = [
   listOwnConflictDeclarations,
   listAccessRequests,
   getAccessReview,
+  getRecoveryStatus,
   getRolesMatrix,
   exportPractitionerData,
   // L-17 and L-21
@@ -317,6 +319,7 @@ export {
   GetAccountClosureStatus,
   GetDataExportStatus,
   GetPrivacyOverview,
+  GetRecoveryStatus,
   GetRolesMatrix,
   GetSecurityEvents,
   ListAccessRequests,

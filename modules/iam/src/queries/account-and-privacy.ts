@@ -3,11 +3,13 @@
  * RLS, so none of these SQL statements carries a `user_id` filter, and a revoked session reads nothing
  * (I-10-06).
  */
-import { defineQuery, fail, ok } from '@pantheons/kernel';
+import { defineQuery, fail, isStaff, isSystem, ok } from '@pantheons/kernel';
+import { sqlOf } from '@pantheons/db';
 import {
   GetAccountClosureStatus,
   GetDataExportStatus,
   GetPrivacyOverview,
+  GetRecoveryStatus,
   GetSecurityEvents,
   ListContactPoints,
   ListOwnConflictDeclarations,
@@ -132,4 +134,58 @@ export const getSecurityEvents = defineQuery(GetSecurityEvents, {
 export const listOwnConflictDeclarations = defineQuery(ListOwnConflictDeclarations, {
   authorize: isSignedIn,
   handler: async (ctx, input) => ok({ declarations: await listOwnDeclarations(ctx.tx, input.limit) }),
+});
+
+/**
+ * iam.GetRecoveryStatus (10 §4.11; A-21 release panel, called by 19).
+ *
+ * What the reviewer required after a protective lock, and what 10 can confirm has been done. Two of the
+ * three facts are 10's own; the payout confirmation is 17's, so it answers `null` — "not confirmed here" —
+ * and stays in `outstanding`. A release panel that gated on a `false` we invented, or on a `true` nobody
+ * checked, would let an account back in on an unverified fact; failing closed is the only safe default
+ * for a control that exists because the account may have been taken over.
+ *
+ * Reading through the `security definer` user helper is not needed: ops staff hold `accounts:read` and the
+ * `users__select__staff` policy already covers them, and the query refuses a non-staff caller outright.
+ */
+export const getRecoveryStatus = defineQuery(GetRecoveryStatus, {
+  authorize: (actor) => isStaff(actor) || isSystem(actor),
+  handler: async (ctx, input) => {
+    const userId =
+      input.userId ??
+      (input.practitionerId === undefined
+        ? null
+        : ((
+            await sqlOf(ctx.tx)<{ user_id: string }[]>`select user_id from profile.practitioners where id = ${input.practitionerId}`
+          )[0]?.user_id ?? null));
+    if (userId === null) return fail(IAM_ERRORS.notFound);
+    const rows = await sqlOf(ctx.tx)<
+      { protective_lock_id: string | null; lock_recovery_requirements: Record<string, boolean> | null; mfa_enrolled_at: Date | null; verified_contact_points: number }[]
+    >`
+      select u.protective_lock_id, u.lock_recovery_requirements, u.mfa_enrolled_at,
+             (select count(*) from iam.contact_points cp
+               where cp.user_id = u.id and cp.status = 'verified' and cp.verified_at > coalesce(u.updated_at, u.first_signed_in_at))::int
+               as verified_contact_points
+        from iam.users u
+       where u.id = ${userId}`;
+    const row = rows[0];
+    if (row === undefined) return fail(IAM_ERRORS.notFound);
+    const set = row.lock_recovery_requirements ?? {};
+    const requirements = {
+      mfaReenrol: set['mfa_reenrol'] === true,
+      reverifyContactPoints: set['reverify_contact_points'] === true,
+      confirmPayoutMethod: set['confirm_payout_method'] === true,
+    };
+    const met = {
+      mfaReenrol: requirements.mfaReenrol ? row.mfa_enrolled_at !== null : null,
+      reverifyContactPoints: requirements.reverifyContactPoints ? row.verified_contact_points > 0 : null,
+      // 17 owns the payout-method confirmation; 10 never claims it either way.
+      confirmPayoutMethod: null,
+    };
+    const outstanding: ('mfa_reenrol' | 'reverify_contact_points' | 'confirm_payout_method')[] = [];
+    if (requirements.mfaReenrol && met.mfaReenrol !== true) outstanding.push('mfa_reenrol');
+    if (requirements.reverifyContactPoints && met.reverifyContactPoints !== true) outstanding.push('reverify_contact_points');
+    if (requirements.confirmPayoutMethod && met.confirmPayoutMethod !== true) outstanding.push('confirm_payout_method');
+    return ok({ userId, lockId: row.protective_lock_id, locked: row.protective_lock_id !== null, requirements, met, outstanding });
+  },
 });
