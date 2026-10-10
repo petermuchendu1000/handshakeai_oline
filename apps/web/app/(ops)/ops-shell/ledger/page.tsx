@@ -7,6 +7,7 @@ import { runQuery } from '@/server/composition';
 import { getServerEnv } from '@/server/env';
 import { OpsSurfaceShell } from '@/shells/surface-shells';
 import { t } from '../../../(marketing)/ledger/_lib/messages';
+import { dataQualityTone, freezeTone, metricStatusTone } from './_lib/tones';
 
 /**
  * A-26 Ledger metrics console: every metric with its definition version, computation and data-quality checks, and the
@@ -16,8 +17,6 @@ import { t } from '../../../(marketing)/ledger/_lib/messages';
 export const pageId = 'A-26';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: t('A-26.header.title') };
-
-const STATUS_TONE = { draft: 'neutral', live_internal: 'review', published: 'standing', retired: 'restricted' } as const;
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
   const sp = await searchParams;
@@ -41,7 +40,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
                 <tr key={m.metricId}>
                   <Td><span className="pa-mono">{m.key}</span></Td>
                   <Td>{m.name}</Td>
-                  <Td><StatusChip tone={STATUS_TONE[m.status as keyof typeof STATUS_TONE] ?? 'neutral'}>{m.status}</StatusChip></Td>
+                  <Td><StatusChip tone={metricStatusTone(m.status)}>{m.status}</StatusChip></Td>
                   <Td className="pa-mono">{m.currentValue ?? '—'}</Td>
                 </tr>
               ))}
@@ -63,7 +62,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
           {console.value.detail.dataQuality.length > 0 ? (
             <>
               <h3>{t('A-26.detail.dq')}</h3>
-              <ul>{console.value.detail.dataQuality.map((d, i) => <li key={i}>{d.checkKey}: <StatusChip tone={d.result === 'fail' ? 'restricted' : d.result === 'warn' ? 'review' : 'standing'}>{d.result}</StatusChip> {d.observed ?? ''}</li>)}</ul>
+              <ul>{console.value.detail.dataQuality.map((d, i) => <li key={i}>{d.checkKey}: <StatusChip tone={dataQualityTone(d.result)}>{d.result}</StatusChip> {d.observed ?? ''}</li>)}</ul>
             </>
           ) : null}
         </Card>
@@ -71,7 +70,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
 
       {freeze.ok && freeze.value ? (
         <Card title={`${t('A-26.freeze.title')} · ${freeze.value.quarter}`}>
-          <p><StatusChip tone="review">{freeze.value.status}</StatusChip> settle {freeze.value.settleOn} · due {freeze.value.dueOn}</p>
+          <p><StatusChip tone={freezeTone(freeze.value.status)}>{freeze.value.status}</StatusChip> settle {freeze.value.settleOn} · due {freeze.value.dueOn}</p>
           <h3>{t('A-26.freeze.checklist')}</h3>
           <ul>
             {Object.entries(freeze.value.checklist).map(([k, ok]) => <li key={k}>{ok ? '✓' : '✗'} {k}</li>)}

@@ -62,6 +62,8 @@ export const CONTENT_ERRORS = {
   // Subscriptions (§3.8)
   tokenInvalid: e('CONTENT.TOKEN_INVALID', 'validation'),
   botCheckFailed: e('CONTENT.BOT_CHECK_FAILED', 'validation'),
+  /** The check could not be run at all (no provider configured, or the call failed): never an implicit pass. */
+  botCheckUnavailable: e('CONTENT.BOT_CHECK_UNAVAILABLE', 'dependency'),
 } as const;
 
 export type ContentErrorKey = keyof typeof CONTENT_ERRORS;
