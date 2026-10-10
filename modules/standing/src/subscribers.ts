@@ -3,6 +3,7 @@
  * in its own transaction as `systemActor(<consumer>)` with the consumer receipt first, so a redelivery is a no-op.
  * Handlers call Standing commands; they never write SQL themselves.
  */
+import type { SchemaName } from '@pantheons/kernel';
 import { CommsMessageSent } from '@pantheons/contracts/comms';
 import { IamAccountDeletionCompleted, IamStaffAccessExpired, IamStaffAccessRevoked } from '@pantheons/contracts/iam';
 import { OpsCaseClosed, OpsCaseFraudFindingRecorded } from '@pantheons/contracts/ops';
@@ -81,7 +82,51 @@ export const subscribers = [
 /**
  * The command each consumer runs, for the composition root to bind the Decision Record recorder (the DR names the
  * command; 18 §2.2 command_name). Only `on_case_closed` records DRs through the recorder (WithdrawAccountReview).
+ *
+ * The registry is not limited to 18's own consumers: a consequential command run inside ANY module's subscriber
+ * fails closed with `STANDING.KERNEL_COMMAND_UNBOUND` until its consumer is named here, because the recorder refuses
+ * to write a DR that names no command. 17's consumers are therefore bound below (reported by the pay build). Each
+ * entry names the module that owns the command, and the database still fences the rest: under `writer_<module>`
+ * only that module's actions are accepted.
  */
-export const consumerCommands: Readonly<Record<string, { module: 'standing'; name: string }>> = Object.fromEntries(
-  subscribers.map((sub) => [sub.consumer, { module: 'standing' as const, name: sub.consumer === 'standing.on_case_closed' ? 'standing.WithdrawAccountReview' : sub.consumer === 'standing.on_appeal_submitted' ? 'standing.CaptureSystemRecordEvidence' : 'standing.ApplyUpstreamEvent' }]),
-);
+export interface ConsumerCommand {
+  readonly module: SchemaName;
+  readonly name: string;
+}
+
+/**
+ * 17 Pay: the command each of its subscribers runs (17 §5.4). `on_fraud_finding_reversed` runs the consequential
+ * `RestoreForfeitedLines` and is the binding pay needs today; the hold, dispute and payout-method consumers are
+ * bound too, so a command that becomes consequential later does not fail closed silently. 17's own money releases
+ * (`ReleaseHold`, `CreateAdjustment`) are run by jobs, which the jobs registry binds — no subscriber runs them, so
+ * there is no consumer to bind for those [decided in build: bind what exists; reported to 17].
+ */
+const payConsumerCommands: Readonly<Record<string, ConsumerCommand>> = {
+  'pay.on_fraud_finding_reversed': { module: 'pay', name: 'pay.RestoreForfeitedLines' },
+  'pay.on_account_review_opened': { module: 'pay', name: 'pay.LinkOrProposeHold' },
+  'pay.on_account_review_decided': { module: 'pay', name: 'pay.RecordHoldCondition' },
+  'pay.on_fraud_finding_recorded': { module: 'pay', name: 'pay.RecordHoldCondition' },
+  'pay.on_case_closed': { module: 'pay', name: 'pay.RecordHoldCondition' },
+  'pay.on_appeal_decided': { module: 'pay', name: 'pay.RecordHoldCondition' },
+  'pay.on_appeal_submitted': { module: 'pay', name: 'pay.EscalatePayDispute' },
+  'pay.on_protective_lock_applied': { module: 'pay', name: 'pay.FreezeRecentPayoutMethods' },
+  'pay.on_protective_lock_released': { module: 'pay', name: 'pay.ResumePayoutMethods' },
+};
+
+export const consumerCommands: Readonly<Record<string, ConsumerCommand>> = {
+  ...Object.fromEntries(
+    subscribers.map((sub) => [
+      sub.consumer,
+      {
+        module: 'standing' as const,
+        name:
+          sub.consumer === 'standing.on_case_closed'
+            ? 'standing.WithdrawAccountReview'
+            : sub.consumer === 'standing.on_appeal_submitted'
+              ? 'standing.CaptureSystemRecordEvidence'
+              : 'standing.ApplyUpstreamEvent',
+      },
+    ]),
+  ),
+  ...payConsumerCommands,
+};

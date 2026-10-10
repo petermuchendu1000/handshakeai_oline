@@ -21,7 +21,13 @@ const args = new Map(
 
 const profile = args.get('profile') ?? 'slice';
 const seed = args.get('seed') ?? `pantheons-${profile}-v1`;
-const startAt = args.get('at') ?? '2026-10-10T09:00:00.000Z';
+/**
+ * The injected clock's start instant. Reference data seeded by the migrations records `effective_from = now()`,
+ * so a clock fixed in the past cannot resolve a single parameter (`PLATFORM.PARAMETER_MISSING`): the default is
+ * therefore the next whole minute from the wall clock, and `--at` pins it for a reproducible run. Once the
+ * parameter migrations seed a fixed historical `effective_from`, the default can become a constant.
+ */
+const startAt = args.get('at') ?? new Date(Math.ceil(Date.now() / 60_000) * 60_000).toISOString();
 const outPath = args.get('out') ?? resolve(import.meta.dirname, '../.out', `${profile}.json`);
 
 if (profile !== 'slice') {

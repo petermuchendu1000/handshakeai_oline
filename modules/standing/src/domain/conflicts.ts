@@ -3,14 +3,14 @@
  * read through `GetConflictRules`, and the computation of exclusions from facts the owners supply.
  */
 export const CONFLICT_RULES = [
-  { rule: 'is_subject', source: 'the case subject', appliesTo: ['account_review', 'appeal', 'promotion_application'] },
+  { rule: 'is_subject', source: 'the case subject', appliesTo: ['account_review', 'appeal', 'promotion_application', 'challenge'] },
   { rule: 'made_or_approved_original_dr', source: 'standing.decision_records (actor or second approver of the decision under review)', appliesTo: ['account_review', 'appeal'] },
   { rule: 'made_or_approved_related_dr', source: 'standing.decision_records on the same case or the T&S case that opened it', appliesTo: ['account_review', 'appeal'] },
   { rule: 'investigated_ts_case', source: 'ops.GetCase participants', appliesTo: ['account_review', 'appeal'] },
-  { rule: 'current_referee_or_panel_lead', source: 'quality.ListRefereeRelationships, staffing.GetStaffing', appliesTo: ['appeal', 'promotion_application'] },
+  { rule: 'current_referee_or_panel_lead', source: 'quality.ListRefereeRelationships, staffing.GetStaffing', appliesTo: ['appeal', 'promotion_application', 'challenge'] },
   { rule: 'requesting_delivery_lead', source: 'the ending notice or case', appliesTo: ['appeal'] },
   { rule: 'reports_to_original_decider', source: 'iam.GetReportingLine', appliesTo: ['account_review', 'appeal'] },
-  { rule: 'declared_conflict', source: 'iam.ListDeclaredConflicts', appliesTo: ['account_review', 'appeal', 'promotion_application'] },
+  { rule: 'declared_conflict', source: 'iam.ListDeclaredConflicts', appliesTo: ['account_review', 'appeal', 'promotion_application', 'challenge'] },
   { rule: 'practitioner_advocate_for_subject', source: 'app.is_advocate_for (support advocate assignment, D-49)', appliesTo: ['account_review', 'appeal'] },
   { rule: 'decided_earlier_level', source: 'standing.appeal_decisions of the parent appeal', appliesTo: ['appeal'] },
 ] as const;

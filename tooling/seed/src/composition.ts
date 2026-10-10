@@ -71,6 +71,11 @@ export interface SeedRuntime {
   query<D extends AnyQueryDescriptor>(descriptor: D, actor: ActorContext, input: z.input<D['input']>): Promise<Result<z.output<D['output']>>>;
   /** Raw SQL as a chosen role. Only for things no command owns (`auth.users`, assertions, reference reads). */
   sql<T extends Record<string, unknown>>(role: string, text: string, params?: readonly unknown[]): Promise<T[]>;
+  /**
+   * A command by its `<module>.<Name>` key. Several modules (pay, quality) export only their `commands` array,
+   * not each definition, so the seeder looks commands up by name instead of importing them one by one.
+   */
+  lookup(key: string): CommandDefinition<string, never, never>;
   /** The actor a seeded job or consumer runs as. */
   systemActor(job: `${SchemaName}.${string}`, correlationId: string): ActorContext;
   /** Runs the real `platform.deliver_event` for every undelivered outbox event until the outbox is quiet. */
@@ -96,6 +101,17 @@ export function createRuntime(options: { seed: string; startAt: string; database
   // staffing.GetWaitlistContact needs the waitlist token port (14 §5.2); the seeder never reads it, but the
   // registry must be complete or an unrelated query call fails with QUERY_NOT_REGISTERED.
   registry.register(staffing.makeGetWaitlistContact(() => new staffing.HmacWaitlistTokens(new staffing.HmacKeyedHasher('seed-only-staffing-waitlist-pepper-min-32-chars'))));
+
+  const commandsByKey = new Map<string, CommandDefinition<string, never, never>>();
+  for (const m of Object.values(MODULES)) {
+    for (const c of ((m as { commands?: readonly unknown[] }).commands ?? []) as { module: string; name: string }[]) {
+      // `name` already carries the module prefix for some modules (`pay.AccrueWorkTime`) and not others, so
+      // both spellings are registered and the seeder can ask for either.
+      const definition = c as unknown as CommandDefinition<string, never, never>;
+      commandsByKey.set(c.name, definition);
+      if (!c.name.startsWith(`${c.module}.`)) commandsByKey.set(`${c.module}.${c.name}`, definition);
+    }
+  }
 
   const subscriptions: readonly SubscriberRegistration[] = Object.values(MODULES).flatMap((m) => ((m as { subscribers?: readonly unknown[] }).subscribers ?? []) as SubscriberRegistration[]);
   const jobs = new Map(Object.values(MODULES).flatMap((m) => [...(((m as { jobs?: Iterable<never> }).jobs ?? []) as Iterable<{ jobName: string }>)]).map((j) => [j.jobName, j])) as SeedRuntime['jobs'];
@@ -153,9 +169,16 @@ export function createRuntime(options: { seed: string; startAt: string; database
       }),
     async sql(role, text, params = []) {
       return (await db.sql.begin(async (sql) => {
-        await sql.unsafe(`set local role ${role}`);
+        // `postgres` means the connection's own role: module tables are owned by `owner_<schema>` and granted to
+        // writer/reader roles only, so read-back assertions run unrestricted rather than as a writer role.
+        await sql.unsafe(role === 'postgres' ? 'reset role' : `set local role ${role}`);
         return sql.unsafe(text, params as never[]);
       })) as never;
+    },
+    lookup(key) {
+      const definition = commandsByKey.get(key);
+      if (!definition) throw new Error(`no command "${key}" is registered with the seeder (keys: ${[...commandsByKey.keys()].filter((k) => k.startsWith(key.split('.')[0] ?? '')).slice(0, 8).join(', ')}…)`);
+      return definition as CommandDefinition<string, never, never>;
     },
     systemActor: (job, correlationId) => systemActor(job, correlationId),
     async drainOutbox() {

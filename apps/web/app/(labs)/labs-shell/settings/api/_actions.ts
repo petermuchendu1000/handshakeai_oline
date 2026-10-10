@@ -22,18 +22,9 @@ import type { ActorContext, AppError, Result } from '@pantheons/kernel';
 import { requireActor } from '@/server/actor';
 import { commsRuntime } from '@/server/comms-runtime';
 import { errorReference, runCommand } from '@/server/composition';
+import type { SecretState } from './state';
 
 const PATH = '/settings/api';
-
-export interface SecretState {
-  /** The signing secret, shown once and never again; null on every render but the one after creation. */
-  readonly secret: string | null;
-  readonly verified: boolean;
-  readonly errorCode: string | null;
-  readonly errorRef: string | null;
-}
-
-export const noSecret: SecretState = { secret: null, verified: false, errorCode: null, errorRef: null };
 
 const str = (form: FormData, name: string): string => {
   const value = form.get(name);

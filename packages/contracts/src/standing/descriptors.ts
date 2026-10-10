@@ -76,6 +76,13 @@ export const decisionRecordCardSchema = z.object({
   reasoning: z.string().nullable(),
   reasoningErased: z.boolean(),
   snapshotSha256: sha.nullable(),
+  /**
+   * The practitioner-visible snapshot: what the practitioner was actually told at the time, rendered from the
+   * snapshot template and hashed into `snapshotSha256` (18 §4.2). The A-25 appeal page shows it beside the
+   * reasoning, so a reviewer reads the notice the practitioner read. Null when the decision carried no snapshot or
+   * the text has been erased under the retention policy; unlike `reasoning` it is not staff-only.
+   */
+  snapshotText: z.string().nullable(),
   evidence: z.array(decisionEvidenceSchema),
   /** Staff and jobs only (null for the practitioner's card). */
   chain: z.object({ chainDay: civilDate, chainSeq: z.number().int(), rowSha256: sha, dayStatus: z.string().nullable() }).nullable(),
@@ -321,10 +328,14 @@ export const GetEvidenceItem = queryDescriptor({
   output: z.object({ evidenceItemId: id, mediaKind: z.string(), source: z.string(), capturedAt: instant, contentSha256: sha, description: z.string().nullable(), fileId: uuid, signedUrl: z.string().nullable() }).nullable(),
 });
 
+/** The cases 18 records conflict exclusions for (18 §4.4; `challenge` is 16's, 16 §4.2). */
+export const CONFLICT_CASE_TYPES = ['account_review', 'appeal', 'promotion_application', 'ts_case', 'challenge'] as const;
+export type ConflictCaseType = (typeof CONFLICT_CASE_TYPES)[number];
+
 /** `GetConflictExclusions(caseType, caseId)` (35 R-085, R-070): 16, 17, 24 (fails closed in the caller when unavailable). */
 export const GetConflictExclusions = queryDescriptor({
   name: 'standing.GetConflictExclusions',
-  input: z.object({ caseType: z.enum(['account_review', 'appeal', 'promotion_application', 'ts_case']), caseId: id }),
+  input: z.object({ caseType: z.enum(CONFLICT_CASE_TYPES), caseId: id }),
   output: z.array(z.object({ userId: uuid, rule: z.string(), sourceRefType: z.string().nullable(), sourceRefId: uuid.nullable() })),
 });
 

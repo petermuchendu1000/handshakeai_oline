@@ -223,7 +223,7 @@ export function Issues({ issues, timeZone, emptyTitle }: { issues: readonly Issu
     <ul className="pa-q-list">
       {issues.map((issue) => (
         <li key={issue.issueId}>
-          <Heading level={4}>
+          <Heading level={3}>
             {issue.issueNo}. {issue.categoryKey}
           </Heading>
           <p className="pa-q-meta">

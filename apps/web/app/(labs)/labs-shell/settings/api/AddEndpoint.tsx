@@ -9,7 +9,8 @@
  */
 import { useActionState } from 'react';
 import { Banner, Button, Card, Checkbox, ChoiceGroup, Field, Input } from '@pantheons/ui';
-import { addEndpointAction, rotateSecretAction, noSecret, type SecretState } from './_actions';
+import { addEndpointAction, rotateSecretAction } from './_actions';
+import { noSecret, type SecretState } from './state';
 
 export interface AddEndpointLabels {
   readonly title: string;

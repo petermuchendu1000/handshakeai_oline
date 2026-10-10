@@ -18,6 +18,8 @@ async function practitionerCard(tx: DbTransaction, by: { id: string } | { ref: s
   if (!r) return null;
   const all = await sql<{ id: string; ref: string; reverses_dr_id: string | null; reversal_kind: string | null }[]>`select id, ref, reverses_dr_id, reversal_kind from standing.practitioner_decision_records()`;
   const visible = await citationsOf(tx, 'decision_record', r.id, true).catch(() => []);
+  // The snapshot is what this practitioner was told, so their own card carries its text (18 §4.2), not only its hash.
+  const snapshotText = r.snapshot_sha256 ? await companionText(tx, r.snapshot_sha256).catch(() => null) : null;
   return {
     decisionRecordId: formatTypedId('dcr', r.id), ref: r.ref, action: r.action, producerModule: '', reasonCode: r.reason_code, reasonCodeVersionNo: r.reason_code_version_no,
     actorKind: r.actor_kind, actorRole: r.actor_role, hasSecondApprover: false, secondApproverRole: null, subject: { type: r.subject_type, id: r.subject_id },
@@ -25,7 +27,7 @@ async function practitionerCard(tx: DbTransaction, by: { id: string } | { ref: s
     reviewRoute: r.review_route_type && r.review_sla_code ? { type: r.review_route_type, slaCode: r.review_sla_code } : null,
     reversesDrRef: r.reverses_dr_id ? (all.find((x) => x.id === r.reverses_dr_id)?.ref ?? null) : null, reversalKind: r.reversal_kind,
     reversedBy: all.filter((x) => x.reverses_dr_id === r.id).map((x) => ({ ref: x.ref, reversalKind: x.reversal_kind ?? 'reverse' })),
-    authorisedByDrRef: null, recordedAt: r.recorded_at as DecisionRecordCard['recordedAt'], reasoning: null, reasoningErased: false, snapshotSha256: r.snapshot_sha256,
+    authorisedByDrRef: null, recordedAt: r.recorded_at as DecisionRecordCard['recordedAt'], reasoning: null, reasoningErased: false, snapshotSha256: r.snapshot_sha256, snapshotText,
     evidence: visible.map((c) => ({ evidenceItemId: formatTypedId('evd', c.evidence_item_id), position: c.position, visible: true, redactionReasonCode: null, source: c.source, mediaKind: c.media_kind, contentSha256: c.content_sha256 })),
     chain: null,
   };
@@ -51,6 +53,9 @@ export const getDecisionRecord = defineQuery(GetDecisionRecord, {
     if (!r) return ok(null);
     const staffView = ctx.actor.kind === 'staff' || ctx.actor.kind === 'system';
     const reasoning = staffView ? await companionText(ctx.tx, r.reasoning_sha256) : null;
+    // A-25 shows "what the practitioner was told" beside the reasoning, so the snapshot text is on every audience's
+    // card (it is the practitioner's own notice; the reasoning above stays staff-only).
+    const snapshotText = r.snapshot_sha256 ? await companionText(ctx.tx, r.snapshot_sha256) : null;
     const card: DecisionRecordCard = {
       decisionRecordId: formatTypedId('dcr', r.id),
       ref: r.ref,
@@ -74,6 +79,7 @@ export const getDecisionRecord = defineQuery(GetDecisionRecord, {
       reasoning,
       reasoningErased: staffView && reasoning === null,
       snapshotSha256: r.snapshot_sha256,
+      snapshotText,
       evidence: staffView
         ? (await citationsOf(ctx.tx, 'decision_record', r.id)).map((c) => ({
             evidenceItemId: formatTypedId('evd', c.evidence_item_id), position: c.position, visible: c.is_practitioner_visible,

@@ -22,6 +22,8 @@ export interface PersonaSpec {
   readonly host: 'app' | 'labs' | 'ops';
   readonly staffRoles?: readonly StaffRole[];
   readonly team?: string;
+  /** Lab members: no MVP command creates a lab membership, and `labs` sign-in needs one, so skip CompleteSignIn. */
+  readonly skipSignIn?: boolean;
 }
 
 export interface Persona {
@@ -82,6 +84,31 @@ export async function createPersona(rt: SeedRuntime, spec: PersonaSpec, correlat
         [userId, role],
       );
     }
+  }
+
+  if (spec.skipSignIn) {
+    await rt.sql(
+      'postgres',
+      `insert into iam.users (id, signup_host, first_signed_in_at, last_signed_in_at, actor_kinds_held)
+         values ($1, $2, now(), now(), array['lab_member']) on conflict (id) do nothing`,
+      [userId, spec.host],
+    );
+    await rt.sql(
+      'postgres',
+      `insert into iam.session_contexts (session_id, user_id, actor_kind, host, auth_method, aal, last_seen_at, idle_expires_at, absolute_expires_at)
+         values ($1, $2, 'lab_member', $3, 'email_code', 'aal2', now(), now() + interval '12 hours', now() + interval '30 days')
+         on conflict (session_id) do nothing`,
+      [sessionId, userId, spec.host],
+    );
+    return {
+      key: spec.key,
+      userId,
+      sessionId,
+      email,
+      displayName: `Sample ${spec.displayName}`,
+      emailSha256,
+      actor: { kind: 'lab_member', userId, labOrgId: '', sessionId, aal: 'aal2', correlationId, locale: 'en', timeZone: 'UTC' } as ActorContext,
+    };
   }
 
   const aal = spec.host === 'ops' ? 'aal2' : 'aal1';
