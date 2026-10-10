@@ -51,7 +51,7 @@ create policy calibration_needs__select__staff on quality.calibration_needs for 
   using ((select app.staff_can('quality:read', lab_org_id)));
 create policy calibration_needs__select__own on quality.calibration_needs for select to authenticated
   using (practitioner_id = (select app.practitioner_id()));
-create policy calibration_needs__write__writer on quality.calibration_needs for insert to writer_quality with check (true);
+create policy calibration_needs__insert__writer on quality.calibration_needs for insert to writer_quality with check (true);
 create policy calibration_needs__update__writer on quality.calibration_needs for update to writer_quality using (true) with check (true);
 
 grant select on quality.calibration_needs to authenticated, app_system, writer_quality;
