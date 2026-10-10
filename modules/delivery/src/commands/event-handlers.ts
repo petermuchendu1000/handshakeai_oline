@@ -6,7 +6,6 @@ import { defineCommand, isSystem, ok } from '@pantheons/kernel';
 import { z } from 'zod';
 import { setScheduleStatus } from '../infra/repo';
 import { guarded, q } from '../infra/sql';
-import { dfail } from './common';
 
 const system = (a: Parameters<typeof isSystem>[0]): boolean => isSystem(a);
 
@@ -89,4 +88,3 @@ export const NoteFindingRecorded = defineCommand({
     }),
 });
 
-void dfail;

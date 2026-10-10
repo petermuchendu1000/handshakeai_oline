@@ -6,7 +6,7 @@ import { defineCommand, isSystem, ok } from '@pantheons/kernel';
 import { DeliveryScheduleRevised } from '@pantheons/contracts/delivery';
 import { z } from 'zod';
 import { isStaff, staffCan } from '../infra/access';
-import { insertSchedule, reviseSchedule, scheduleById, schedulesForProject, setScheduleStatus } from '../infra/repo';
+import { insertSchedule, reviseSchedule, scheduleById, setScheduleStatus } from '../infra/repo';
 import { guarded } from '../infra/sql';
 import { callUpstream, LabsGetProject, LabsGetSow } from '../infra/upstream';
 import { dfail, tid } from './common';
@@ -87,4 +87,3 @@ export const CancelScheduledDelivery = defineCommand({
     }),
 });
 
-void schedulesForProject;

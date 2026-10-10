@@ -11,7 +11,7 @@ import { DeliveryBatchReady, DeliveryDatasheetGenerated } from '@pantheons/contr
 import { z } from 'zod';
 import { buildManifest, sha256OfCanonical, sha256sums, type ManifestFile } from '../domain/canonical';
 import { buildDatasheet, ledgerRef, schemaRef, suppressSmallN, type DatasheetSection, type Figure } from '../domain/datasheet';
-import { isStaff, labCan, staffCan } from '../infra/access';
+import { isStaff, staffCan } from '../infra/access';
 import { batchById, batchItemIds, criterionResults, filesOfBatch, insertDatasheet, insertFile, latestDatasheet, schemaById, setBatchStatus, setDatasheetStatus } from '../infra/repo';
 import { guarded } from '../infra/sql';
 import { callUpstream, LabsGetProject, QualityGetBatchQualitySummary } from '../infra/upstream';
@@ -153,7 +153,6 @@ export const CorrectDatasheet = defineCommand({
         await setDatasheetStatus(sql, d.id, ['draft'], 'final', { finalisedAt: ctx.now });
         const e = await ctx.emit(DeliveryDatasheetGenerated, { batch_id: tid('bat', batch.id), datasheet_id: tid('dsh', d.id), version_no: d.versionNo, content_sha256: sha }, { aggregateId: batch.id, tenantId: batch.labOrgId });
         if (!e.ok) return e;
-        void labCan;
         return ok({ datasheetId: d.id, versionNo: d.versionNo });
       });
     }),

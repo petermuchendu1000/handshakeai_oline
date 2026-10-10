@@ -8,8 +8,8 @@
 import { defineCommand, isSystem, ok } from '@pantheons/kernel';
 import { DeliveryBatchCancelled, DeliveryBatchPrepared } from '@pantheons/contracts/delivery';
 import { z } from 'zod';
-import { isStaff, labCan, staffCan } from '../infra/access';
-import { batchById, destinationById, insertBatch, insertBatchItem, insertExclusion, preparingBatchExists, schemaById, scheduleById, setBatchStatus, setScheduleStatus, upsertCriterionResult } from '../infra/repo';
+import { isStaff, staffCan } from '../infra/access';
+import { batchById, destinationById, insertBatch, insertBatchItem, insertExclusion, preparingBatchExists, schemaById, setBatchStatus, setScheduleStatus, upsertCriterionResult } from '../infra/repo';
 import { guarded } from '../infra/sql';
 import { callUpstream, LabsGetProject, LabsGetSow, QualityListDeliverableVerdicts } from '../infra/upstream';
 import { addDaysInstant, dfail, param, tid } from './common';
@@ -150,10 +150,8 @@ export const CancelBatch = defineCommand({
         if (batch.scheduleId) await setScheduleStatus(sql, batch.scheduleId, ['in_qa'], 'in_production', { clearBatch: true });
         const e = await ctx.emit(DeliveryBatchCancelled, { batch_id: tid('bat', batch.id), reason_code: input.reason.slice(0, 64) }, { aggregateId: batch.id, tenantId: batch.labOrgId });
         if (!e.ok) return e;
-        void labCan;
         return ok({ batchId: batch.id, status: 'cancelled' as const });
       });
     }),
 });
 
-void scheduleById;
