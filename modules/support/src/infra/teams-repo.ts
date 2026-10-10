@@ -85,7 +85,7 @@ export async function endMember(w: DbTransaction, id: string): Promise<boolean> 
   return r.count === 1;
 }
 
-export async function updateMember(w: DbTransaction, id: string, patch: { awayFromOn?: string | null; awayUntilOn?: string | null; workingDays?: number[]; hoursStart?: string; hoursEnd?: string; timeZone?: string; preferredChannel?: string; bookingUrl?: string | null }): Promise<boolean> {
+export async function updateMember(w: DbTransaction, id: string, patch: { awayFromOn?: string | null; awayUntilOn?: string | null; workingDays?: number[] | undefined; hoursStart?: string | undefined; hoursEnd?: string | undefined; timeZone?: string | undefined; preferredChannel?: string | undefined; bookingUrl?: string | null | undefined }): Promise<boolean> {
   const sql = sqlOf(w);
   const r = await sql`update support.account_team_members set
       away_from_on = case when ${'awayFromOn' in patch} then ${patch.awayFromOn ?? null}::date else away_from_on end,
