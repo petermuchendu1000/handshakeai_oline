@@ -14,33 +14,13 @@ import { ListReferralLinks as StaffingReferralDescriptor } from '@pantheons/cont
 const uuid = z.uuid();
 const instant = z.iso.datetime({ offset: true });
 
-/**
- * 15 `GetSubmissionFacts` [requested from 15; 16 §4.1 step 2 needs author, field, tenant and purpose, which
- * `work.GetSubmissionForReview` (Referee-facing) does not carry]: the facts Quality samples and projects.
+/*
+ * 15 now publishes `GetSubmissionFacts` (the facts 16 §4.1 step 2 samples on, which the Referee-facing
+ * `GetSubmissionForReview` deliberately omits). It carries no field: 15 holds none, so it returns the placement and
+ * 14's `GetPlacementSummary` answers the field (`submissionField` below).
  */
-export const WorkGetSubmissionFacts = queryDescriptor({
-  name: 'work.GetSubmissionFacts',
-  input: z.object({ submissionId: uuid }),
-  output: z.object({
-    submissionId: uuid,
-    briefId: uuid,
-    itemId: uuid,
-    labOrgId: uuid.nullable(),
-    projectId: uuid.nullable(),
-    engagementId: uuid.nullable(),
-    authorPractitionerId: uuid,
-    fieldId: uuid,
-    briefTypeCode: z.string(),
-    purpose: z.string(),
-    revisionNo: z.number().int().positive(),
-    standardVersionId: uuid,
-    submittedAt: instant,
-    answers: z.record(z.string(), z.unknown()).nullable(),
-    /** Characters in rationale and free-text answers (input to time_length_anomaly, 16 §4.10). */
-    freeTextCharacters: z.number().int().nonnegative(),
-    coAuthorPractitionerIds: z.array(uuid),
-  }),
-});
+export { GetSubmissionFacts as WorkGetSubmissionFacts } from '@pantheons/contracts/work';
+export { GetPlacementSummary as StaffingGetPlacementSummary } from '@pantheons/contracts/staffing';
 
 /*
  * 13, 19, 18 and 14 now publish their descriptors; Quality calls them through the adapters below, which map the

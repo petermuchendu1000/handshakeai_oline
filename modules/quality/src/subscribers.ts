@@ -29,7 +29,7 @@ import { SampleSubmission } from './commands/sample-submission';
 import { submissionFacts } from './commands/sampling-core';
 import { StartCalibrationRound } from './commands/start-calibration-round';
 import { q } from './infra/sql';
-import { callUpstream, WorkGetSubmissionFacts } from './infra/upstream';
+import { callUpstream, StaffingGetPlacementSummary, WorkGetSubmissionFacts } from './infra/upstream';
 
 type Step = readonly [AnyCommandDefinition, unknown];
 type Plan = Step | readonly Step[] | null;
@@ -76,11 +76,16 @@ async function intakePlan(e: DomainEvent<string, Record<string, unknown>>, env: 
   if (f.purpose === 'calibration' && roundId) {
     return ok([cmd(RecordCalibrationResult), { calibrationRoundId: roundId, submissionId, briefId: f.briefId, itemId: f.itemId, briefType: f.briefTypeCode, revisionNo: f.revisionNo, answers: f.answers }]);
   }
+  // 15 holds no field (it returns the placement instead), so 14 answers it. Fail closed: an assessment is never
+  // written with a guessed field (16 §4.1 step 2).
+  if (f.placementId === null) return qfail('upstreamShape', { submissionId, issues: ['placementId'] });
+  const placement = await callUpstream(env.query, env.tx, StaffingGetPlacementSummary, { placementId: f.placementId });
+  if (!placement.ok) return placement;
   const sv = await callUpstream(env.query, env.tx, GetStandardVersion, { standardVersionId: f.standardVersionId, headerOnly: true });
   const releaseEffectiveAt = sv.ok ? (sv.value.release?.effectiveAt ?? null) : null;
   const parsed = submissionFacts.safeParse({
     submissionId, briefId: f.briefId, itemId: f.itemId, labOrgId: f.labOrgId, projectId: f.projectId, engagementId: f.engagementId,
-    authorPractitionerId: f.authorPractitionerId, fieldId: f.fieldId, briefType: f.briefTypeCode, purpose: f.purpose, standardVersionId: f.standardVersionId,
+    authorPractitionerId: f.authorPractitionerId, fieldId: placement.value.fieldId, briefType: f.briefTypeCode, purpose: f.purpose, standardVersionId: f.standardVersionId,
     revisionNo: f.revisionNo, submittedAt: f.submittedAt, answers: f.answers, releaseEffectiveAt,
   });
   if (!parsed.success) return qfail('upstreamShape', { submissionId, issues: parsed.error.issues.slice(0, 3).map((i) => i.path.join('.')) });

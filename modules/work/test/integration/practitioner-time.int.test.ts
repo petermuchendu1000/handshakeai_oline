@@ -4,7 +4,7 @@
  * person's own credited time on one engagement, so the query must answer the system caller and refuse every
  * request actor — above all a lab member, who may never see per-person time.
  */
-import { GetPractitionerEngagementTimeStats } from '@pantheons/contracts/work';
+import { GetPractitionerEngagementTimeStats, GetSubmissionFacts } from '@pantheons/contracts/work';
 import { createDbHarness, dbActors, fixtureIds, type Harness } from '@pantheons/testing/db';
 import { afterAll, describe, expect, test } from 'vitest';
 import { answersSha256 } from '../../src/domain/jcs';
@@ -18,7 +18,7 @@ afterAll(closeDb);
 const key = () => crypto.randomUUID();
 
 /** One brief taken from reservation to a submitted (closed) session, with `seconds` of counted time on it. */
-async function workOneBrief(h: Harness, p: PractitionerFixture, engagementId: string, seconds: number): Promise<void> {
+async function workOneBrief(h: Harness, p: PractitionerFixture, engagementId: string, seconds: number): Promise<string> {
   // A fresh tab per brief: a draft lease is held per tab, so reusing one across briefs is refused.
   const TAB = crypto.randomUUID();
   const r = await h.command(ReserveNextBrief, p.actor, { engagementId, idempotencyKey: key() });
@@ -37,6 +37,7 @@ async function workOneBrief(h: Harness, p: PractitionerFixture, engagementId: st
   const full = { choice: { choice: 'A' }, reason };
   const submitted = await h.command(SubmitBrief, p.actor, { briefId, idempotencyKey: key(), answersSha256: await answersSha256(full), tabId: TAB });
   if (!submitted.ok) throw new Error(`submit ${submitted.error.code}`);
+  return submitted.value.submissionId as string;
 }
 
 describe('work.GetPractitionerEngagementTimeStats (19 hours_logged)', () => {
@@ -98,6 +99,60 @@ describe('work.GetPractitionerEngagementTimeStats (19 hours_logged)', () => {
       expect((await h.query(GetPractitionerEngagementTimeStats, p.actor, input)).ok).toBe(false);
       const staff = await makeStaff(h, ['supply_ops']);
       expect((await h.query(GetPractitionerEngagementTimeStats, staff, input)).ok).toBe(false);
+    });
+  });
+});
+
+describe('work.GetSubmissionFacts (16 sampling intake and the time-length check)', () => {
+  test('carries author, tenant, purpose, the placement and the free-text length', async () => {
+    await withRollback(async (h) => {
+      await registerPlugins(h);
+      const p = await makePractitioner(h);
+      const e = await makeEngagement(h, 1);
+      await placePractitioner(h, p, e);
+      const submissionId = await workOneBrief(h, p, e.engagementId, 600);
+      const r = await h.query(GetSubmissionFacts, system(), { submissionId });
+      expect(r.ok).toBe(true);
+      if (!r.ok) return;
+      expect(r.value).toMatchObject({
+        submissionId,
+        labOrgId: e.labOrgId,
+        projectId: e.projectId,
+        engagementId: e.engagementId,
+        authorPractitionerId: p.practitionerId,
+        briefTypeCode: 'pairwise',
+        purpose: 'production',
+        revisionNo: 1,
+      });
+      // The placement is how the caller reaches the field: 15 holds none.
+      expect(r.value.placementId).not.toBeNull();
+      // 'A cites the clause correctly' (28) plus the choice value 'A' (1); the clause-chip UUID is an id, not prose.
+      expect(r.value.freeTextCharacters).toBe(29);
+      expect(r.value.coAuthorPractitionerIds).toEqual([]);
+    });
+  });
+
+  test('names the other authors of the same item, never the author themself', async () => {
+    await withRollback(async (h) => {
+      await registerPlugins(h);
+      const a = await makePractitioner(h);
+      const b = await makePractitioner(h);
+      const e = await makeEngagement(h, 1, { authorings: 2 });
+      await placePractitioner(h, a, e);
+      await placePractitioner(h, b, e);
+      const submissionId = await workOneBrief(h, a, e.engagementId, 300);
+      await workOneBrief(h, b, e.engagementId, 300);
+      const r = await h.query(GetSubmissionFacts, system(), { submissionId });
+      expect(r.ok && r.value.coAuthorPractitionerIds).toEqual([b.practitionerId]);
+    });
+  });
+
+  test('an unknown submission is WORK.NOT_FOUND, and no request actor may read it', async () => {
+    await withRollback(async (h) => {
+      const unknown = await h.query(GetSubmissionFacts, system(), { submissionId: crypto.randomUUID() });
+      expect(!unknown.ok && unknown.error.code).toBe('WORK.NOT_FOUND');
+      const p = await makePractitioner(h);
+      expect((await h.query(GetSubmissionFacts, p.actor, { submissionId: crypto.randomUUID() })).ok).toBe(false);
     });
   });
 });

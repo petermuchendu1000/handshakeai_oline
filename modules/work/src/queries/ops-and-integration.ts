@@ -273,9 +273,16 @@ export const getEngagementTimeStats = defineQuery(GetEngagementTimeStats, {
   },
 });
 
-/** Characters in every free-text (string) value of an answers payload, at any depth (16 §4.10 length rate). */
+const UUID_VALUE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Characters the author actually wrote, at any depth of an answers payload (16 §4.10 length rate). Identifiers an
+ * answer carries (clause chips, item ids) are strings but not prose, so a value that is exactly a UUID is skipped;
+ * counting it would make a one-word rationale with three clause citations look like a long answer
+ * [decided in build: 15's answers payload is plugin-shaped, so the rule is on the value, not on a field list].
+ */
 export function freeTextCharacters(answers: unknown): number {
-  if (typeof answers === 'string') return answers.length;
+  if (typeof answers === 'string') return UUID_VALUE.test(answers) ? 0 : answers.length;
   if (Array.isArray(answers)) return answers.reduce<number>((n, v) => n + freeTextCharacters(v), 0);
   if (answers !== null && typeof answers === 'object') return Object.values(answers).reduce<number>((n, v) => n + freeTextCharacters(v), 0);
   return 0;
