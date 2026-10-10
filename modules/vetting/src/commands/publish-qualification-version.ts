@@ -4,7 +4,7 @@
  * formats (13), a published band scheme containing the threshold, 2–6 criteria with clauses, an estimate range, and
  * no proctoring unless D-72 allows it (it does not yet). DR `QUAL-DEF/publish`; emits `vetting.qualification.published`.
  */
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { VettingQualificationPublished } from '@pantheons/contracts/vetting';
 import { z } from 'zod';
 import { checkPublish } from '../domain/qualification';
@@ -56,7 +56,8 @@ export const PublishQualificationVersion = defineCommand({
     });
     if (!dr.ok) return dr;
     return ctx.asWriter('vetting', async (w) => {
-      await publishVersion(w, { versionId: version.id, qualificationId: qual.id, publishedBy: ctx.actor.userId as string, approvedBy: input.approvedBy, decisionRecordId: dr.value.decisionRecordId });
+      // qualification_versions.decision_record_id is a uuid column; `decisionRecordId` is the typed form (`dcr_…`).
+      await publishVersion(w, { versionId: version.id, qualificationId: qual.id, publishedBy: ctx.actor.userId as string, approvedBy: input.approvedBy, decisionRecordId: toUuid(dr.value.decisionRecordId) });
       const emitted = await ctx.emit(VettingQualificationPublished, { qualification_id: qual.id, version_id: version.id, field_id: qual.fieldId, format: version.format }, { aggregateId: qual.id });
       if (!emitted.ok) return emitted;
       return ok({ versionId: version.id, decisionRecordRef: dr.value.ref });

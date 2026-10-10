@@ -106,29 +106,26 @@ psql(`insert into iam.lab_memberships (lab_org_id, user_id, role_id, project_sco
 psql(`update iam.users set actor_kinds_held = array['lab_member'] where id = '${adminId}'`);
 
 // -------------------------------------------------------------------------------- what L-20 reads (26 §4.13)
-// The tenant's security profile: where the data is held, and what we have and have not recorded. `attestations`
-// is deliberately left with one recorded and one missing entry, because D-14 is the whole point of this page:
-// an attestation we do not hold must render as "not recorded yet", never as silence.
+// The tenant's security profile: where the data is held and when we last reviewed it. `last_security_review_on`
+// is set and `security_contact_staff_member_id` is left null on purpose, because D-14 is the whole point of this
+// page: a fact we do not hold renders as "not recorded yet", never as silence or as a reassuring default.
 psql(`insert into platform.tenant_security_profiles
-        (lab_org_id, data_region, residency_commitment, subprocessor_regions, incident_state, attestations,
-         last_reviewed_at, reviewed_by_user_id)
-      values ('${labOrgId}', 'eu-west', 'eu_only', array['eu-west','eu-central'], 'none',
-              jsonb_build_object('soc2_type2', jsonb_build_object('status','recorded','as_of','2026-06-30'),
-                                 'iso27001', jsonb_build_object('status','not_recorded')),
-              now() - interval '9 days', '${adminId}')`);
+        (lab_org_id, data_region, storage_region, last_security_review_on, open_findings_count, incident_state,
+         last_content_deleted_on)
+      values ('${labOrgId}', 'eu-west', 'eu-west', current_date - 9, 0, 'none', current_date - 2)`);
 
-// Two deletion receipts, the C15 artefact the page lists. Both are real rows written the ordinary way, so the
-// digest and the reference are whatever the table computes.
 psql(`select platform.record_deletion_receipt(
-        p_scope => 'practitioner_account', p_subject_kind => 'practitioner',
-        p_subject_ref => 'SAMPLE-SUBJECT-${RUN}', p_lab_org_id => '${labOrgId}'::uuid,
-        p_category_code => 'lab_item_content', p_rows_deleted => 148, p_rows_anonymised => 12,
-        p_executed_by => 'platform.execute_retention', p_notes => 'Sample receipt for the module 26 screenshot run.')`);
+        p_kind => 'tenant_content_deletion', p_owner_module => 'platform',
+        p_scope_digest_sha256 => encode(sha256(('sample-tenant-content-${RUN}')::bytea), 'hex'),
+        p_executed_at => now() - interval '11 days', p_category_code => 'lab_item_content',
+        p_lab_org_id => '${labOrgId}'::uuid, p_row_count => 2041, p_object_count => 37,
+        p_bytes_deleted => 48211904, p_is_lab_visible => true)`);
 psql(`select platform.record_deletion_receipt(
-        p_scope => 'retention_batch', p_subject_kind => 'lab_org',
-        p_subject_ref => '${labOrgId}', p_lab_org_id => '${labOrgId}'::uuid,
-        p_category_code => 'lab_item_content', p_rows_deleted => 2041, p_rows_anonymised => 0,
-        p_executed_by => 'platform.execute_retention', p_notes => 'Sample scheduled batch for the screenshot run.')`);
+        p_kind => 'retention', p_owner_module => 'platform',
+        p_scope_digest_sha256 => encode(sha256(('sample-retention-batch-${RUN}')::bytea), 'hex'),
+        p_executed_at => now() - interval '2 days', p_category_code => 'lab_item_content',
+        p_lab_org_id => '${labOrgId}'::uuid, p_row_count => 148, p_object_count => 0,
+        p_bytes_deleted => 1048576, p_is_lab_visible => true)`);
 
 // ------------------------------------------------------------------------------ what L-19 reads (26 §4.6, D-19)
 // Staff and system touches of this tenant's data, each with the reason the actor gave. Practitioner activity is
@@ -138,26 +135,34 @@ const staffUserId = psql(`with ins as (
     insert into iam.users (id, signup_host, first_signed_in_at, last_signed_in_at, actor_kinds_held)
     values (gen_random_uuid(), 'ops', now() - interval '90 days', now() - interval '1 day', array['staff'])
     returning id) select id from ins`);
-psql(`insert into iam.staff_members (user_id, display_name, team, status, started_on)
-      values ('${staffUserId}', 'SAMPLE-STAFF Delivery reviewer', 'ops', 'active', current_date - 90)`);
+const staffMemberId = psql(`with ins as (
+    insert into iam.staff_members (user_id, display_name, team, status, started_on)
+    values ('${staffUserId}', 'SAMPLE-STAFF Delivery reviewer', 'ops', 'active', current_date - 90)
+    returning id) select id from ins`);
 
-function audit(actorKind, actorUserId, action, objectType, result, visibility, hoursAgo, reason) {
+function audit(row) {
   psql(`insert into platform.audit_log
-          (actor_kind, actor_user_id, actor_module, action, object_type, object_id, lab_org_id, result,
-           client_visibility, reason, recorded_at, details)
-        values ('${actorKind}', ${actorUserId === null ? 'null' : `'${actorUserId}'`},
-                ${actorKind === 'system' ? `'platform'` : 'null'}, '${action}', '${objectType}',
-                gen_random_uuid(), '${labOrgId}', '${result}', '${visibility}',
-                ${reason === null ? 'null' : `'${reason}'`}, now() - interval '${hoursAgo} hours',
+          (actor_kind, actor_user_id, actor_staff_member_id, actor_job, action, object_type, object_id,
+           lab_org_id, result, denial_code, purpose_code, justification_ref, client_visibility, correlation_id,
+           recorded_at, details)
+        values ('${row.actorKind}', ${row.userId ? `'${row.userId}'` : 'null'},
+                ${row.staffMemberId ? `'${row.staffMemberId}'` : 'null'},
+                ${row.job ? `'${row.job}'` : 'null'}, '${row.action}', '${row.objectType}', gen_random_uuid(),
+                '${labOrgId}', '${row.result}', ${row.denialCode ? `'${row.denialCode}'` : 'null'},
+                ${row.purpose ? `'${row.purpose}'` : 'null'},
+                ${row.justification ? `'${row.justification}'` : 'null'},
+                '${row.visibility}', gen_random_uuid(), now() - interval '${row.hoursAgo} hours',
                 jsonb_build_object('note', 'Sample audit row for the module 26 screenshot run'))`);
 }
-audit('staff', staffUserId, 'view', 'delivery', 'success', 'visible', 2, 'Checked a delivery the lab reported as short.');
-audit('staff', staffUserId, 'export', 'delivery', 'success', 'visible', 26, 'Exported the delivery manifest at the lab’’s request.');
-audit('staff', staffUserId, 'view', 'item', 'denied', 'visible', 49, 'Opened an item outside the granted project scope; refused.');
-audit('system', null, 'delete', 'retention_batch', 'success', 'visible', 73, 'Scheduled retention batch for category lab_item_content.');
-audit('system', null, 'edit', 'security_profile', 'success', 'visible', 220, 'Recorded the tenant data region review.');
+audit({ actorKind: 'staff', userId: staffUserId, staffMemberId, action: 'view', objectType: 'delivery', result: 'success', purpose: 'project_support', justification: 'SAMPLE-TICKET-4821', visibility: 'visible', hoursAgo: 2 });
+audit({ actorKind: 'staff', userId: staffUserId, staffMemberId, action: 'export', objectType: 'delivery', result: 'success', purpose: 'project_support', justification: 'SAMPLE-TICKET-4821', visibility: 'visible', hoursAgo: 26 });
+audit({ actorKind: 'staff', userId: staffUserId, staffMemberId, action: 'view', objectType: 'item', result: 'denied', denialCode: 'PROJECT_SCOPE', purpose: 'project_support', visibility: 'visible', hoursAgo: 49 });
+audit({ actorKind: 'system', job: 'platform.execute_retention', action: 'retention_execute', objectType: 'retention_batch', result: 'success', visibility: 'visible', hoursAgo: 73 });
+audit({ actorKind: 'system', job: 'platform.refresh_tenant_security', action: 'edit', objectType: 'security_profile', result: 'success', visibility: 'visible', hoursAgo: 220 });
+// Practitioner work on this tenant's items: `aggregate_only`, so L-19 can be photographed proving D-19 — the
+// lab sees how much work happened, never which individual did it.
 for (let i = 0; i < 7; i += 1) {
-  audit('practitioner', null, 'edit', 'brief', 'success', 'internal', 3 + i * 5, null);
+  audit({ actorKind: 'practitioner', action: 'edit', objectType: 'brief', result: 'success', visibility: 'aggregate_only', hoursAgo: 3 + i * 5 });
 }
 
 // ------------------------------------------------------------------------------------------------------ the shots
