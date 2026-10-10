@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { actorClaims, actorContextSchema, baseRoleFor, hasStaffRole, systemActor, type ActorContext } from '../src/index';
+import { actorClaims, actorContextSchema, baseRoleFor, hasStaffRole, idempotencyScopeFor, systemActor, type ActorContext } from '../src/index';
 
 const U = '0192f1c4-7a3e-7c21-9b8e-2f6d0c1a9e55';
 const P = '0192f1c4-7a3e-7c21-9b8e-2f6d0c1a9e56';
@@ -28,6 +28,21 @@ describe('ActorContext (00 §5.1)', () => {
     expect(baseRoleFor({ kind: 'anonymous', userId: null, correlationId: C, locale: 'en', timeZone: 'UTC' })).toBe('anon');
     expect(baseRoleFor(systemActor('platform.relay_outbox', C))).toBe('app_system');
     expect(baseRoleFor(practitioner)).toBe('authenticated');
+  });
+
+  // `ck_idempotency_keys__scope`: scope ~ '^(user|api_key):[0-9a-f-]{36}$' or scope = 'system'.
+  const SCOPE = /^(user|api_key):[0-9a-f-]{36}$/;
+  test('idempotency scope is the shape ck_idempotency_keys__scope accepts, never a bare id', () => {
+    const staff: ActorContext = { kind: 'staff', userId: U, staffRoles: ['ts_lead'], sessionId: U, aal: 'aal2', correlationId: C, locale: 'en', timeZone: 'UTC' };
+    const apiKey: ActorContext = { kind: 'api_key', userId: null, apiKeyId: P, labOrgId: U, correlationId: C, locale: 'en', timeZone: 'UTC' };
+    expect(idempotencyScopeFor(staff)).toBe(`user:${U}`);
+    expect(idempotencyScopeFor(practitioner)).toBe(`user:${U}`);
+    expect(idempotencyScopeFor(apiKey)).toBe(`api_key:${P}`);
+    // A job actor's scope is the literal `system`, never the job name, which would fail the constraint.
+    expect(idempotencyScopeFor(systemActor('ops.recompute_claimability', C))).toBe('system');
+    for (const actor of [staff, practitioner, apiKey]) expect(idempotencyScopeFor(actor)).toMatch(SCOPE);
+    // No form exists for an anonymous caller, so none is invented: null, for the caller to refuse.
+    expect(idempotencyScopeFor({ kind: 'anonymous', userId: null, correlationId: C, locale: 'en', timeZone: 'UTC' })).toBeNull();
   });
 
   test('hasStaffRole only for staff actors', () => {

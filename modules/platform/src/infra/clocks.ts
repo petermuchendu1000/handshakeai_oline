@@ -5,7 +5,7 @@
  * holds Platform's own reads and the two writes Platform owns: activating a definition and adding holidays.
  */
 import { fail, ok, type DbTransaction, type Instant, type Result } from '@pantheons/kernel';
-import { at, atReq, guarded, num, sql } from './db';
+import { at, atReq, guarded, num, sql, uuidOf } from './db';
 
 export interface SlaDefinitionRow {
   definitionId: string;
@@ -263,7 +263,7 @@ export async function explainBreach(
 ): Promise<Result<void>> {
   const r = await guarded(writer, (s) => s`
     select platform.explain_breach(${input.clockId}::uuid, ${input.reasonCode}, ${input.note},
-      ${input.actorKind}, ${input.actorId}::uuid, ${input.correlationId}::uuid)`);
+      ${input.actorKind}, ${uuidOf(input.actorId)}::uuid, ${input.correlationId}::uuid)`);
   if (!r.ok) return r;
   return ok(undefined);
 }

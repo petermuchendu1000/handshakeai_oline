@@ -87,3 +87,28 @@ describe('select … for update is only ever taken on a writer handle', () => {
     expect(offenders).toEqual([]);
   });
 });
+
+describe('an idempotency scope is formatted, never a bare id', () => {
+  test('onceForKey takes its scope from idempotencyScopeFor', () => {
+    // `ck_idempotency_keys__scope` accepts only `user:<uuid>`, `api_key:<uuid>` or `system`. A bare uuid, the word
+    // `anonymous`, and a system actor's job name all fail it, aborting the transaction so the caller sees
+    // `OPS.INTERNAL {"sqlstate":"25P02"}` for the aborted transaction instead of the constraint. The kernel owns
+    // the one formatter (`idempotencyScopeFor`), so ops must not build the value itself.
+    const code = stripComments(readFileSync(join(srcDir, 'commands', 'support.ts'), 'utf8'));
+    expect(code).toMatch(/const scope = idempotencyScopeFor\(ctx\.actor\)/);
+    expect(code).not.toMatch(/ctx\.actor\.userId \?\? ctx\.actor\.job/);
+  });
+
+  test('no file in ops builds an idempotency scope of its own', () => {
+    const offenders: string[] = [];
+    for (const file of sourceFiles(srcDir)) {
+      const code = stripComments(readFileSync(file, 'utf8'));
+      if (!/idempotency_key|idempotencyScope/.test(code)) continue;
+      // The only permitted producer of a scope value is the kernel helper.
+      for (const line of code.split('\n')) {
+        if (/\bscope\b\s*=(?!=)/.test(line) && !line.includes('idempotencyScopeFor(')) offenders.push(`${relative(srcDir, file)}: ${line.trim()}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+});

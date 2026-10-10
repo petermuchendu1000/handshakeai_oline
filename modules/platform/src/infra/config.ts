@@ -4,7 +4,7 @@
  * `feature_flag_versions` are append-only, so a past decision stays re-explainable (00 §12.3).
  */
 import { fail, ok, type DbTransaction, type Instant, type Result } from '@pantheons/kernel';
-import { at, atReq, guarded, num, sql } from './db';
+import { at, atReq, guarded, num, sql, uuidOf } from './db';
 
 export type TargetKind = 'config_parameter' | 'feature_flag' | 'schedule';
 export type ProposalStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn' | 'expired';
@@ -105,7 +105,7 @@ export async function appendParameterVersion(
       insert into platform.config_parameter_versions
         (parameter_id, version_no, value, effective_from, reason, set_by_user_id, second_approver_user_id, decision_record_id)
       values (${input.parameterId}, ${currentNo + 1}, ${s0.json(input.value as never)}, ${input.effectiveFrom}::timestamptz,
-              ${input.reason}, ${input.setByUserId}::uuid, ${input.secondApproverUserId}::uuid, ${input.decisionRecordId}::uuid)
+              ${input.reason}, ${uuidOf(input.setByUserId)}::uuid, ${uuidOf(input.secondApproverUserId)}::uuid, ${uuidOf(input.decisionRecordId)}::uuid)
       returning version_no`;
     const versionNo = num(rows[0]?.version_no, currentNo + 1);
     await s`update platform.config_parameters set current_version_no = ${versionNo} where id = ${input.parameterId}`;
@@ -148,7 +148,7 @@ export async function appendFlagVersion(
     }
     const rows = await s<{ version_no: number }[]>`
       insert into platform.feature_flag_versions (flag_id, version_no, rules, reason, set_by_user_id)
-      values (${input.flagId}, ${currentNo + 1}, ${s0.json(input.rules as never)}, ${input.reason}, ${input.setByUserId}::uuid)
+      values (${input.flagId}, ${currentNo + 1}, ${s0.json(input.rules as never)}, ${input.reason}, ${uuidOf(input.setByUserId)}::uuid)
       returning version_no`;
     const versionNo = num(rows[0]?.version_no, currentNo + 1);
     await s`update platform.feature_flags set current_version_no = ${versionNo} where id = ${input.flagId}`;
@@ -294,7 +294,7 @@ export async function insertProposal(
       (target_kind, target_key, proposed_change, base_version_no, status, reason, proposed_by_user_id,
        proposed_at, expires_at)
     values (${input.targetKind}, ${input.targetKey}, ${s0.json(input.proposedChange as never)}, ${input.baseVersionNo},
-            'pending', ${input.reason}, ${input.proposedByUserId}::uuid, now(), ${input.expiresAt}::timestamptz)
+            'pending', ${input.reason}, ${uuidOf(input.proposedByUserId)}::uuid, now(), ${input.expiresAt}::timestamptz)
     returning id`);
   if (!r.ok) return r;
   const id = r.value[0]?.id;
@@ -310,9 +310,9 @@ export async function closeProposal(
     const rows = await s<{ id: string }[]>`
       update platform.change_proposals
          set status = ${input.status},
-             approved_by_user_id = ${input.approvedByUserId}::uuid,
+             approved_by_user_id = ${uuidOf(input.approvedByUserId)}::uuid,
              decided_at = now(),
-             decision_record_id = ${input.decisionRecordId}::uuid,
+             decision_record_id = ${uuidOf(input.decisionRecordId)}::uuid,
              rejection_reason = coalesce(${input.reason}, rejection_reason)
        where id = ${input.proposalId} and status = 'pending'
       returning id`;

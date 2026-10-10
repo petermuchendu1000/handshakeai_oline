@@ -2,12 +2,15 @@
  * Labs against real Postgres (rolled back per test): the lead lifecycle M-43 → tenant (SubmitLead with the per-email
  * limit and the SLA-LEAD-REPLY clock seeded by 20261009130000, RecordLeadContact, QualifyLead, ConvertLead creating
  * the tenant, project and scope), the staff Leads views, and a billing usage round-trip (RecordUsage from a system
- * actor → PrepareInvoiceDraft → IssueInvoice → GetInvoice) proving the aggregation and the draft-line links.
+ * actor → PrepareInvoiceDraft → IssueInvoice → GetInvoice) proving the aggregation and the draft-line links, and
+ * the two reads 14 depends on: `GetEngagementTerms`' places count following who is asking rather than what the
+ * listing prints (D-70 is a display choice, 14 I-7 needs the real cap), and `ListDemandSchedule`'s per-field weekly
+ * seconds, including a withheld places count staying unknown instead of collapsing to a week of no demand.
  */
 import { afterAll, describe, expect, it } from 'vitest';
 import type { ActorContext, StaffRole } from '@pantheons/kernel';
 import { dbActors } from '@pantheons/testing/db';
-import { GetLead, ListLeads } from '@pantheons/contracts/labs';
+import { GetEngagementTerms, GetLead, ListDemandSchedule, ListLeads } from '@pantheons/contracts/labs';
 import { SubmitLead } from '../../src/commands/submit-lead';
 import { RecordLeadContact } from '../../src/commands/record-lead-contact';
 import { QualifyLead } from '../../src/commands/qualify-lead';
@@ -114,5 +117,146 @@ describe('labs lead lifecycle (M-43 → tenant)', () => {
       const r = await h.command(SubmitLead, dbActors.anonymous(), leadInput({ botCheck: 'failed' }));
       expect(r.ok).toBe(false);
       if (!r.ok) expect(r.error.code).toBe('LABS.BOT_CHECK_FAILED');
+    }));
+});
+
+/**
+ * The fixture these two tests share: a tenant whose SOW is signed, with one open engagement that runs across the
+ * current week and a live listing that withholds the number of places (D-70). Rows go in through `postgres` in the
+ * states the guard triggers allow — drafts first, then the transitions — because the point here is the query's
+ * behaviour, not the commands that build the chain.
+ */
+async function signedEngagement(h: Harness, opts: { showPlacesCount: boolean; places: number | null }): Promise<{ labOrgId: string; projectId: string; engagementId: string; fieldId: string }> {
+  const ids = { org: uuid(), proj: uuid(), sow: uuid(), sowv: uuid(), std: uuid(), stdv: uuid(), wf: uuid(), wfv: uuid(), eng: uuid(), listing: uuid(), field: uuid(), any: uuid() };
+  await h.sql('postgres', `
+    insert into labs.lab_orgs (id, name, sector_label, data_region, status)
+      values ('${ids.org}', 'Sample Lab ${ids.org.slice(0, 8)}', 'frontier_lab', 'eu-west-1', 'active');
+    insert into labs.projects (id, lab_org_id, name, code_name, origin, security_tier, data_region, content_retention_days, time_zone, phase)
+      values ('${ids.proj}', '${ids.org}', 'Sample project', 'sample-${ids.proj.slice(0, 8)}', 'internal', 'standard', 'eu-west-1', 90, 'Europe/London', 'production');
+    insert into labs.workflows (id, lab_org_id, project_id, is_platform_default)
+      values ('${ids.wf}', '${ids.org}', '${ids.proj}', true);
+    insert into labs.standards (id, lab_org_id, project_id, title, slug, field_id, status)
+      values ('${ids.std}', '${ids.org}', '${ids.proj}', 'Sample Standard', 'sample-standard', '${ids.field}', 'active');
+    insert into labs.sows (id, lab_org_id, project_id, kind, title, status)
+      values ('${ids.sow}', '${ids.org}', '${ids.proj}', 'initial', 'Sample statement of work', 'negotiating');
+    insert into labs.sow_versions (id, lab_org_id, sow_id, version_no, status, body, currency, price_model, unit_prices,
+      price_total_minor, billing_cadence, payment_terms_days, planned_start_on, planned_end_on, acceptance_criteria,
+      delivery_schedule, security_tier, content_retention_days, breach_notice_hours, practitioner_notice_days,
+      monitoring_policy, lab_ending_notice_days, wind_down_billing, pay_share_disclosure, rework_at_our_cost, required_lab_signatures)
+      values ('${ids.sowv}', '${ids.org}', '${ids.sow}', 1, 'draft', '{"clauses":[]}', 'GBP', 'per_item', '{"item":900}',
+        10800000, 'monthly', 30, current_date - 30, current_date + 90, '{}', '[]', 'standard', 90, 72, 14,
+        'output_only', 14, 'absorbed', 'not_shown', true, 1);
+    update labs.sow_versions set status = 'sent', sent_at = now() - interval '20 days' where id = '${ids.sowv}';
+    update labs.sow_versions set status = 'signed', signed_at = now() - interval '10 days' where id = '${ids.sowv}';
+    update labs.sows set status = 'signed', signed_version_id = '${ids.sowv}', signed_at = now() - interval '10 days' where id = '${ids.sow}';
+    insert into labs.engagements (id, lab_org_id, project_id, title, summary, status, brief_type_codes, requirements,
+      requirements_schema_version, standard_id, workflow_id, rate_card_id, rate_method_version_id, rate_minor, rate_unit,
+      currency, hours_per_week_min, hours_per_week_max, expected_length_days, expected_start_on, expected_end_on,
+      time_zone, notice_days, monitoring_policy, sector_label, eligible_country_codes, wind_down_billing, places_count, opened_at)
+      values ('${ids.eng}', '${ids.org}', '${ids.proj}', 'Sample briefs', 'Sample summary of the work.', 'draft',
+        '{rubric_grade}', '{"fieldIds":["${ids.field}"],"credentials":[],"minYearsInPractice":8,"currentPracticeRequired":true,"languages":["en"]}',
+        1, '${ids.std}', '${ids.wf}', '${ids.any}', '${ids.any}', 6500, 'brief', 'GBP',
+        10, 20, 180, current_date - 20, current_date + 160, 'Europe/London', 14, 'output_only', 'frontier_lab',
+        '{GB}', 'absorbed', ${opts.places === null ? 'null' : String(opts.places)}, now() - interval '20 days');
+    update labs.engagements set status = 'open' where id = '${ids.eng}';
+    insert into labs.engagement_listings (id, lab_org_id, engagement_id, slug, status, description, contract_summary, content_schema_version, published_at, is_indexable, show_places_count)
+      values ('${ids.listing}', '${ids.org}', '${ids.eng}', 'sample-briefs-${ids.eng.slice(0, 8)}', 'unpublished', '{}', '[]', 1, now() - interval '20 days', true, ${opts.showPlacesCount});
+    update labs.engagement_listings set status = 'live' where id = '${ids.listing}';`);
+  return { labOrgId: ids.org, projectId: ids.proj, engagementId: ids.eng, fieldId: ids.field };
+}
+
+/** A signed-in practitioner who is not on the engagement: the audience D-70's display rule is about. */
+async function practitioner(h: Harness): Promise<ActorContext> {
+  const userId = uuid();
+  const sessionId = uuid();
+  const practitionerId = uuid();
+  const tag = userId.slice(0, 8);
+  await h.sql('postgres', `
+    insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
+      values ('${userId}', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'canary-prac-${tag}@example.test', now(), now(), now());
+    insert into iam.users (id, signup_host, first_signed_in_at, last_signed_in_at, actor_kinds_held)
+      values ('${userId}', 'app', now(), now(), array['practitioner']);
+    insert into iam.session_contexts (session_id, user_id, actor_kind, host, auth_method, aal, last_seen_at, idle_expires_at, absolute_expires_at)
+      values ('${sessionId}', '${userId}', 'practitioner', 'app', 'email_code', 'aal1', now(), now() + interval '12 hours', now() + interval '30 days');
+    insert into profile.practitioners (id, user_id, handle, professional_name, status, profile_confirmed_at)
+      values ('${practitionerId}', '${userId}', 'sample-${tag}', 'Sample Practitioner', 'active', now());`);
+  return dbActors.practitioner({ userId, sessionId, correlationId: uuid(), practitionerId });
+}
+
+describe('labs.GetEngagementTerms places count follows who is asking (D-70, 14 I-7)', () => {
+  it('labs.int.places_count_real_for_system_withheld_from_a_listing_only_reader', () =>
+    withRollback(async (h) => {
+      const f = await signedEngagement(h, { showPlacesCount: false, places: 40 });
+
+      // 14's offer composer caps offers with the real number: withholding it from a listing is a display choice,
+      // not a secret from the system that enforces the cap.
+      const asSystem = await h.query(GetEngagementTerms, dbActors.system('labs.int_test'), { engagementId: f.engagementId });
+      expect(asSystem.ok).toBe(true);
+      if (!asSystem.ok) return;
+      expect(asSystem.value.placesCount).toBe(40);
+      expect(asSystem.value.placesCountWithheldFromListing).toBe(true);
+      // The same answer carries the field of record and the project's tier, which 12 and 14 gate on.
+      expect(asSystem.value.fieldId).toBe(f.fieldId);
+      expect(asSystem.value.securityTier).toBe('standard');
+      expect(asSystem.value.labOrgId).toBe(f.labOrgId);
+
+      // A practitioner who is not on the engagement reads it only because the listing is live, so the listing's
+      // own answer applies and the withheld number is not handed out.
+      const reader = await practitioner(h);
+      const asReader = await h.query(GetEngagementTerms, reader, { engagementId: f.engagementId });
+      expect(asReader.ok).toBe(true);
+      if (!asReader.ok) return;
+      expect(asReader.value.placesCount).toBeNull();
+      expect(asReader.value.placesCountWithheldFromListing).toBe(true);
+    }));
+
+  it('labs.int.places_count_shown_when_the_listing_shows_it', () =>
+    withRollback(async (h) => {
+      const f = await signedEngagement(h, { showPlacesCount: true, places: 12 });
+      const reader = await practitioner(h);
+      const asReader = await h.query(GetEngagementTerms, reader, { engagementId: f.engagementId });
+      expect(asReader.ok).toBe(true);
+      if (!asReader.ok) return;
+      expect(asReader.value.placesCount).toBe(12);
+      expect(asReader.value.placesCountWithheldFromListing).toBe(false);
+    }));
+});
+
+describe('labs.ListDemandSchedule answers per field and ISO week (14 §4.2 S(w))', () => {
+  it('labs.int.demand_schedule_signed_seconds_per_field_and_week', () =>
+    withRollback(async (h) => {
+      const f = await signedEngagement(h, { showPlacesCount: true, places: 5 });
+      const r = await h.query(ListDemandSchedule, dbActors.system('labs.int_test'), { weeks: 4 });
+      expect(r.ok).toBe(true);
+      if (!r.ok) return;
+      // The weights for pipeline deals are an open decision (D-38), and the query says so rather than publishing 0
+      // as though it were a measurement.
+      expect(r.value.pipelineWeighting).toBe('weights_not_decided');
+      const row = r.value.rows.find((x) => x.projectId === f.projectId);
+      expect(row).toBeDefined();
+      if (!row) return;
+      expect(row.signed).toBe(true);
+      expect(row.schedule.length).toBe(4); // the engagement runs across every week of the window
+      const week = row.schedule[0];
+      expect(week?.fieldId).toBe(f.fieldId);
+      expect(week?.signedSowSeconds).toBe(5 * 10 * 3600);
+      expect(week?.pipelineSeconds).toBe(0);
+      expect(week?.engagementsWithUnknownPlaces).toBe(0);
+    }));
+
+  it('labs.int.demand_schedule_withheld_places_are_unknown_not_zero', () =>
+    withRollback(async (h) => {
+      const f = await signedEngagement(h, { showPlacesCount: false, places: null });
+      const r = await h.query(ListDemandSchedule, dbActors.system('labs.int_test'), { weeks: 2 });
+      expect(r.ok).toBe(true);
+      if (!r.ok) return;
+      const row = r.value.rows.find((x) => x.projectId === f.projectId);
+      expect(row).toBeDefined();
+      if (!row) return;
+      // No places stated: the hours it buys are unknown. They must not be counted as a week of no demand, because
+      // a zero would read on A-07 as a panel that needs nobody.
+      expect(row.schedule[0]?.signedSowSeconds).toBe(0);
+      expect(row.schedule[0]?.engagementsCounted).toBe(0);
+      expect(row.schedule[0]?.engagementsWithUnknownPlaces).toBe(1);
     }));
 });

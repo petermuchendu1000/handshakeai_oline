@@ -8,6 +8,7 @@
  */
 import { queryDescriptor, type DbTransaction, type QueryCaller, type AnyQueryDescriptor } from '@pantheons/kernel';
 import { z } from 'zod';
+import { GetRateCard as PayGetRateCard } from '@pantheons/contracts/pay';
 import { sql } from './rows';
 
 const id = z.string().min(1);
@@ -155,12 +156,17 @@ export const GetQualificationRun = queryDescriptor({
 
 // ---- 17 Pay -----------------------------------------------------------------------------------------------------
 
-/** 17 §5.2 `GetRateCard(pay_subject, field_id, level, pay_location_group, at)` (35 R-100). */
-export const GetRateCard = queryDescriptor({
-  name: 'pay.GetRateCard',
-  input: z.object({ paySubject: z.string(), fieldId: id, level: z.string().nullable(), payLocationGroup: z.string().nullable(), at: z.string(), rateCardId: id.optional() }),
-  output: loose({ rateCardId: id, rateMinor: z.union([z.string(), z.number(), z.bigint()]), currency: z.string().length(3), unit: z.string() }).nullable(),
-});
+/**
+ * 17 §5.2 `GetRateCard(pay_subject, field_id, level, pay_location_group, at)` (35 R-100) — **17's own descriptor**.
+ *
+ * The local copy this replaces required a `unit` key. 17 answers `rateUnit`, so every answer failed the re-parse
+ * and `PublishQualificationVersion` refused with `VETTING.RATE_CARD_REQUIRED` however good the card was — the
+ * published global card for `qualification` matches 17's resolution exactly. Nothing here read `unit` (all three
+ * call sites hardcode `'hour'`), so the key only ever existed to be wrong. 17 validates the answer against its own
+ * descriptor, so a local restatement is a runtime defect and not a type error; importing makes the next one a
+ * build break.
+ */
+export const GetRateCard = PayGetRateCard;
 
 // ---- 18 Standing ------------------------------------------------------------------------------------------------
 

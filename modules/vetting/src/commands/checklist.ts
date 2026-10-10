@@ -112,7 +112,7 @@ export async function requirementRows(ctx: Pick<CommandContext, 'query' | 'tx' |
   rows.push({ kind: 'phone', requirement: target.phoneRequired ? 'required' : 'optional', subjectType: null, subjectId: null });
   if (target.backgroundCheckRequired) rows.push({ kind: 'background_check', requirement: 'client_required', subjectType: 'background_check', subjectId: null });
   for (const q of quals) {
-    const rate = await callUpstream(ctx.query, ctx.tx, GetRateCard, { paySubject: 'qualification', fieldId: q.qualification.fieldId, level: null, payLocationGroup: null, at: ctx.now, rateCardId: q.version.rateCardId });
+    const rate = await callUpstream(ctx.query, ctx.tx, GetRateCard, { paySubject: 'qualification', fieldId: q.qualification.fieldId, level: null, payLocationGroup: null, at: ctx.now });
     const payRate = rate.available && rate.value !== null ? { minor: BigInt(String(rate.value.rateMinor)), currency: rate.value.currency.toUpperCase(), unit: 'hour' as const } : null;
     rows.push({
       kind: q.version.format === 'conversation' ? 'screening_conversation' : 'qualification',

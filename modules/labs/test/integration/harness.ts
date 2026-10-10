@@ -14,6 +14,7 @@ import {
   executeCommand,
   executeQuery,
   fail,
+  formatTypedId,
   instantFromEpochMs,
   isCommitmentParameterKey,
   ok,
@@ -117,10 +118,14 @@ export async function withRollback(fn: (h: Harness) => Promise<void>, seed: Part
         return row ? ok({ id: row.id, type: descriptor.type, version: descriptor.version, aggregateSeq: Number(row.aggregate_seq) }) : fail({ code: 'PLATFORM.OUTBOX_APPEND_FAILED', category: 'internal' });
       },
       decisions: {
+        // The real recorder answers the canonical typed id (`formatTypedId('dcr', …)`, 18's case kernel), and this
+        // stand-in used to answer a bare uuid. That one difference made the harness more forgiving than production
+        // in the one dimension that broke: every decision-record column in the schema is `uuid` and the outbox
+        // envelope casts `decision_record_id::uuid`, so a command that forgot to convert passed here and failed in
+        // the journey. It answers the typed form now, so the conversion is exercised rather than assumed.
         recordDecision: async (input) => {
           world.decisions.push(input);
-          const id = crypto.randomUUID();
-          return ok({ decisionRecordId: id, ref: `DR-2026-10-09-${String(world.decisions.length).padStart(6, '0')}` });
+          return ok({ decisionRecordId: formatTypedId('dcr', newId()), ref: `DR-2026-10-09-${String(world.decisions.length).padStart(6, '0')}` });
         },
       },
       audit: pgAuditRecorder,

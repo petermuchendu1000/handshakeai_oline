@@ -32,7 +32,7 @@ async function summaries(ctx: QueryContext, quals: readonly QualificationRow[]) 
     const published = v && v.status !== 'draft' ? v : undefined;
     let payRate = null;
     if (published) {
-      const rate = await callUpstream(ctx.query, ctx.tx, GetRateCard, { paySubject: 'qualification', fieldId: q.fieldId, level: null, payLocationGroup: null, at: ctx.now, rateCardId: published.rateCardId });
+      const rate = await callUpstream(ctx.query, ctx.tx, GetRateCard, { paySubject: 'qualification', fieldId: q.fieldId, level: null, payLocationGroup: null, at: ctx.now });
       if (rate.available && rate.value) payRate = { minor: String(rate.value.rateMinor), currency: rate.value.currency.toUpperCase(), unit: 'hour' as const };
     }
     out.push({
@@ -186,7 +186,7 @@ export const getScreeningConversationQuery = defineQuery(GetScreeningConversatio
     const conv = await getScreening(ctx.tx, { attemptId: a.id });
     if (ctx.actor.kind === 'staff' && conv?.interviewerStaffId !== ctx.actor.userId) return ok(null);
     const ai = await flagOn(ctx.flags, 'vetting.ai_screening');
-    const rate = await callUpstream(ctx.query, ctx.tx, GetRateCard, { paySubject: 'qualification', fieldId: q.fieldId, level: null, payLocationGroup: null, at: ctx.now, rateCardId: v.rateCardId });
+    const rate = await callUpstream(ctx.query, ctx.tx, GetRateCard, { paySubject: 'qualification', fieldId: q.fieldId, level: null, payLocationGroup: null, at: ctx.now });
     return ok({
       attemptId: a.id, attemptStatus: a.status, qualificationName: q.name, estimateMinSeconds: v.estimateMinSeconds, estimateMaxSeconds: v.estimateMaxSeconds,
       payRate: rate.available && rate.value ? { minor: String(rate.value.rateMinor), currency: rate.value.currency.toUpperCase(), unit: 'hour' as const } : null,

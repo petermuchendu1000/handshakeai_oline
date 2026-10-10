@@ -37,7 +37,7 @@ export const PublishQualificationVersion = defineCommand({
     if (!qual) return vfail('notFound');
     if (!(await staffCan(ctx, 'qualifications:configure', qual.fieldId))) return vfail('invalidState', { reason: 'not_field_scoped' });
     const scheme = await getBandScheme(ctx.tx, version.bandSchemeId);
-    const rate = await callUpstream(ctx.query, ctx.tx, GetRateCard, { paySubject: 'qualification', fieldId: qual.fieldId, level: null, payLocationGroup: null, at: ctx.now, rateCardId: version.rateCardId });
+    const rate = await callUpstream(ctx.query, ctx.tx, GetRateCard, { paySubject: 'qualification', fieldId: qual.fieldId, level: null, payLocationGroup: null, at: ctx.now });
     let standardState: 'live' | 'scheduled' | 'other' | 'none' = 'none';
     if (version.standardVersionId !== null) {
       const sv = await callUpstream(ctx.query, ctx.tx, GetStandardVersion, { standardVersionId: version.standardVersionId });

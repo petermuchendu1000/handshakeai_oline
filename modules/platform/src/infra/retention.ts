@@ -4,7 +4,7 @@
  * due, whether a legal hold covers it, and writes the receipt.
  */
 import { fail, ok, type DbTransaction, type Instant, type Result } from '@pantheons/kernel';
-import { at, atReq, big, guarded, num, sql } from './db';
+import { at, atReq, big, guarded, num, sql, uuidOf } from './db';
 
 export interface RetentionPolicyRow {
   policyId: string;
@@ -142,7 +142,7 @@ export async function publishPolicy(
       update platform.retention_policies
          set status = 'published', effective_from = ${input.effectiveFrom}::timestamptz,
              published_by = ${input.publishedBy}::uuid, second_approver = ${input.secondApprover}::uuid,
-             decision_record_id = ${input.decisionRecordId}::uuid
+             decision_record_id = ${uuidOf(input.decisionRecordId)}::uuid
        where id = ${input.policyId}`;
     return { supersededPolicyId: superseded[0]?.id ?? null };
   });
@@ -177,7 +177,7 @@ export async function placeHold(
   const r = await guarded(writer, (s) => s<{ id: string }[]>`
     insert into platform.legal_holds (scope_type, scope_id, category_codes, reason_code, reference, status, placed_by_staff_member_id, placed_at)
     values (${input.scopeType}, ${input.scopeId}::uuid, ${[...input.categoryCodes] as string[]}, ${input.reasonCode},
-            ${input.reference}, 'active', ${input.placedByStaffMemberId}::uuid, now())
+            ${input.reference}, 'active', ${uuidOf(input.placedByStaffMemberId)}::uuid, now())
     returning id`);
   if (!r.ok) return r;
   const id = r.value[0]?.id;
@@ -192,7 +192,7 @@ export async function releaseHold(
   const r = await guarded(writer, async (s) => {
     const rows = await s<{ id: string }[]>`
       update platform.legal_holds
-         set status = 'released', released_by_staff_member_id = ${input.releasedByStaffMemberId}::uuid, released_at = now()
+         set status = 'released', released_by_staff_member_id = ${uuidOf(input.releasedByStaffMemberId)}::uuid, released_at = now()
        where id = ${input.holdId} and status = 'active' and lock_version = ${input.lockVersion}
       returning id`;
     if (rows.length === 0) throw Object.assign(new Error('CONFLICT: hold already released'), { code: '40001' });

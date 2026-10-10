@@ -5,7 +5,7 @@
  */
 import { fail, ok, type DbTransaction, type Instant, type Result } from '@pantheons/kernel';
 import type { ServiceComponent } from '@pantheons/contracts/platform';
-import { at, atReq, guarded, num, sql } from './db';
+import { at, atReq, guarded, num, sql, uuidOf } from './db';
 
 export type IncidentStatus = 'investigating' | 'identified' | 'monitoring' | 'resolved';
 export type IncidentKind = 'service' | 'pay_run' | 'integrity' | 'personal_data_breach';
@@ -377,7 +377,7 @@ export async function upsertProfile(
   const r = await guarded(writer, (s) => s`
     insert into platform.tenant_security_profiles
       (lab_org_id, data_region, storage_region, security_contact_staff_member_id, last_security_review_on)
-    values (${input.labOrgId}, ${input.dataRegion}, ${input.storageRegion}, ${input.securityContactStaffMemberId}::uuid,
+    values (${input.labOrgId}, ${input.dataRegion}, ${input.storageRegion}, ${uuidOf(input.securityContactStaffMemberId)}::uuid,
             ${input.lastSecurityReviewOn}::date)
     on conflict (lab_org_id) do update
       set data_region = excluded.data_region,
@@ -482,7 +482,7 @@ export async function updateFinding(
       update platform.security_findings
          set status = ${input.status},
              resolved_on = ${input.resolvedOn}::date,
-             accepted_decision_record_id = coalesce(${input.acceptedDecisionRecordId}::uuid, accepted_decision_record_id)
+             accepted_decision_record_id = coalesce(${uuidOf(input.acceptedDecisionRecordId)}::uuid, accepted_decision_record_id)
        where id = ${input.findingId} and lock_version = ${input.lockVersion}
       returning id`;
     if (rows.length === 0) throw Object.assign(new Error('CONFLICT: finding moved'), { code: '40001' });
@@ -520,7 +520,7 @@ export async function insertBreachAssessment(
             ${input.riskLevel}, ${[...input.regimes] as string[]}, ${[...input.categoriesAffected] as string[]},
             ${input.affectedPractitionerCount}, ${[...input.affectedLabOrgIds] as string[]}::uuid[],
             ${input.notifyAuthority}, ${input.notifySubjects}, ${input.rationaleCode},
-            ${input.decisionRecordId}::uuid, ${input.assessedByStaffMemberId}::uuid, ${input.approvedByStaffMemberId}::uuid)
+            ${uuidOf(input.decisionRecordId)}::uuid, ${uuidOf(input.assessedByStaffMemberId)}::uuid, ${uuidOf(input.approvedByStaffMemberId)}::uuid)
     returning id`);
   if (!r.ok) return r;
   const id = r.value[0]?.id;

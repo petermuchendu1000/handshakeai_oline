@@ -337,7 +337,7 @@ export const GrantStaffAccess = defineCommand({
     // `access_grants.decision_record_id`, `platform.start_clock`'s `::uuid` cast and this command's own
     // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function — two forms
     // of one id inside a single function is how a missed conversion survives a reading.
-    const decisionRecordId = toUuid(dr.value.decisionRecordId);
+    const decisionRecordId = dr.value.decisionRecordId;
 
     return ctx.asWriter('iam', async (w) => {
       const grantId = await insertAccessGrant(w, {
