@@ -112,7 +112,13 @@ export async function withRollback(fn: (h: Harness) => Promise<void>, seed: Part
         const prepared = prepareEvent(descriptor, payload, meta, { emittingModule: descriptor.producer, actor, eventId: newId(), occurredAt: clock.now(), release: 'int-test' });
         if (!prepared.ok) return prepared;
         const e = prepared.value;
-        const envelope = { ...e, aggregate: { type: e.aggregate.type, id: toUuid(e.aggregate.id) }, actor: { ...e.actor, id: e.actor.id === null ? null : toUuid(e.actor.id) }, subject_practitioner_id: e.subject_practitioner_id === null ? null : toUuid(e.subject_practitioner_id) };
+        // Every typed id in the envelope becomes a uuid, exactly as `PgOutboxWriter` does in production
+        // (`modules/platform/src/infra/outbox.ts` `uuidOrNull`). `decision_record_id` belongs in that list: the
+        // kernel stamps the command's last decision record onto the envelope and the recorder answers a typed
+        // `dcr_…`, so leaving it out would fail `append_outbox_envelope` in tests only — a fake harder than the
+        // real thing, which is as misleading as one that is easier.
+        const asUuid = (v: string | null | undefined): string | null => (v === null || v === undefined ? null : toUuid(v));
+        const envelope = { ...e, aggregate: { type: e.aggregate.type, id: toUuid(e.aggregate.id) }, actor: { ...e.actor, id: asUuid(e.actor.id) }, subject_practitioner_id: asUuid(e.subject_practitioner_id), decision_record_id: asUuid(e.decision_record_id), tenant_id: asUuid(e.tenant_id), causation_id: asUuid(e.causation_id) };
         const rows = await sql<{ id: string; aggregate_seq: bigint }[]>`select id, aggregate_seq from platform.append_outbox_envelope(${sql.json(envelope as never)}, ${descriptor.isUrgent})`;
         const row = rows[0];
         return row ? ok({ id: row.id, type: descriptor.type, version: descriptor.version, aggregateSeq: Number(row.aggregate_seq) }) : fail({ code: 'PLATFORM.OUTBOX_APPEND_FAILED', category: 'internal' });

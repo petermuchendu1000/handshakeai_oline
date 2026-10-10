@@ -99,6 +99,17 @@ This is the second human for two-person controls (§5) becoming a hard blocker r
 |---|---|---|
 | **Environments: build the sandbox runtime ourselves, or run on a partner's?** And which domains come first? | D-83 (open) | Both change what the service is. M-36 `/labs/environments` is built and live, and names **no date**, because naming one would invent two commitments rather than one. The page takes a date the moment there is one. |
 
+## 4f. Engagement requirements v2: what happens to existing rows? (ADR-0034)
+
+An engagement's credential and language requirements are currently stored as the lab's own free text, which **cannot be gated on at all** — not loosely, not approximately. Matching therefore refuses rather than matching people against a bar we have stopped checking. That refusal is correct but blocks any engagement stating a credential or language bar, which is most real ones.
+
+v2 fixes the schema. The question is the existing rows, and it cannot be answered by machine — free text does not map to taxonomy ids:
+
+- **Option A (recommended in the ADR):** a human pass per live engagement, now while there are few. v1 then stops existing.
+- **Option B:** v1 rows stay, explicitly advisory and ungateable.
+
+Two sub-questions if B: may matching use the three gateable members while naming the ungated ones, or refuse outright as now? And who does the pass — a dropped requirement needs the **lab's** agreement, not ours.
+
 ## 4e. May more than one rate method be active at once? (silent mispricing risk)
 
 `pay.get_rate_card` takes the in-force version of **every** active method, and nothing limits `pay.rate_methods` to one active row — the unique index is on `key` alone. Two active methods with cards on the same dimensions both match, and the precedence chain ends in `(rate_unit, id)`, so **which rate applies depends on uuid ordering**. The publish lint cannot catch it: it only sees the version being submitted, not other active methods.
