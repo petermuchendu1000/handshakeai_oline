@@ -19,7 +19,6 @@ import {
 import { findDocumentById } from '../infra/documents-repo';
 import { staffMemberForUser, userHoldsRole } from '../infra/staff';
 import { revalidate } from '../infra/runtime';
-import { decide } from './_decide';
 import { CONTENT_ERRORS, fail, isStaffWith, param, typed } from './_support';
 
 const decimal = z.string().regex(/^-?\d+(\.\d+)?$/);
@@ -157,9 +156,8 @@ export const PublishBenchmark = defineCommand({
     releasedOn: civilDate.nullable().default(null),
     reasoning: z.string().trim().min(1).max(4000),
   }),
-  output: z.object({ benchmarkId: z.uuid(), benchmarkVersionId: z.uuid(), decisionRecordId: z.uuid() }),
-  consequential: true,
-  reasonFamily: 'BENCHMARK',
+  output: z.object({ benchmarkId: z.uuid(), benchmarkVersionId: z.uuid(), reviewedByUserId: z.uuid() }),
+  consequential: false,
   commitments: ['C6', 'C16'],
   errors: ['CONTENT.CLIENT_DATA_CONSENT_REQUIRED', 'CONTENT.METHOD_UNPUBLISHED', 'CONTENT.SAME_APPROVER', 'CONTENT.NOT_FOUND', 'CONTENT.BENCHMARK_VERSION_FROZEN'],
   authorize: (actor) => isStaffWith(actor, ['data_owner']),
@@ -194,21 +192,19 @@ export const PublishBenchmark = defineCommand({
     if (version.createdBy === null || !(await userHoldsRole(ctx.tx, version.createdBy, 'data_owner'))) {
       return fail({ ...CONTENT_ERRORS.sameApprover, details: { reason: 'author_not_data_owner' } });
     }
-    const dr = await decide(ctx, {
-      action: 'BENCHMARK/publish',
-      reasonCode: version.versionNo === 1 ? 'first_publication' : 'new_version',
-      reasoning: input.reasoning,
-      subject: { type: 'benchmark_version', id: version.id },
-      commitments: ['C6', 'C16'],
-      secondApproverUserId: version.createdBy,
-      facts: { slug: benchmark.slug, version_no: version.versionNo, method_version: version.methodVersion, rows: results.length },
-    });
-    if (!dr.ok) return dr;
     return ctx.asWriter('content', async (w) => {
       if (!(await publishBenchmarkVersion(w, version.id, input.releasedOn ?? today))) return fail(CONTENT_ERRORS.benchmarkFrozen);
       await supersedeOtherVersions(w, benchmark.id, version.id);
       await setBenchmarkCurrent(w, benchmark.id, version.id);
-      await ctx.recordAudit({ action: 'publish', objectType: 'benchmark_version', objectId: version.id, decisionRecordId: dr.value.decisionRecordId, details: { slug: benchmark.slug, version_no: version.versionNo } });
+      // The two-person record (23 §3.6): the author drafted it, this data owner published it, with the reasoning.
+      await ctx.recordAudit({
+        action: 'publish', objectType: 'benchmark_version', objectId: version.id,
+        details: {
+          slug: benchmark.slug, version_no: version.versionNo, method_version: version.methodVersion,
+          rows: results.length, author_user_id: version.createdBy, reviewed_by_user_id: ctx.actor.userId,
+          reasoning: input.reasoning.slice(0, 500),
+        },
+      });
       const emitted = await ctx.emit(
         ContentBenchmarkPublished,
         { benchmark_id: typed.benchmark(benchmark.id), version_id: typed.benchmarkVersion(version.id) },
@@ -216,7 +212,7 @@ export const PublishBenchmark = defineCommand({
       );
       if (!emitted.ok) return emitted;
       await revalidate([`benchmark:${benchmark.slug}`, 'list:research_article', 'list:benchmarks', 'sitemap']);
-      return ok({ benchmarkId: benchmark.id, benchmarkVersionId: version.id, decisionRecordId: dr.value.decisionRecordId });
+      return ok({ benchmarkId: benchmark.id, benchmarkVersionId: version.id, reviewedByUserId: ctx.actor.userId as string });
     });
   },
 });
@@ -228,9 +224,8 @@ export const RetractBenchmarkVersion = defineCommand({
     note: z.string().trim().min(10).max(2000),
     secondApproverUserId: z.uuid(),
   }),
-  output: z.object({ benchmarkVersionId: z.uuid(), decisionRecordId: z.uuid() }),
-  consequential: true,
-  reasonFamily: 'BENCHMARK',
+  output: z.object({ benchmarkVersionId: z.uuid(), secondApproverUserId: z.uuid() }),
+  consequential: false,
   commitments: ['C6', 'C22'],
   errors: ['CONTENT.SAME_APPROVER', 'CONTENT.NOT_FOUND', 'CONTENT.BENCHMARK_VERSION_FROZEN'],
   authorize: (actor) => isStaffWith(actor, ['data_owner']),
@@ -241,21 +236,19 @@ export const RetractBenchmarkVersion = defineCommand({
     if (input.secondApproverUserId === ctx.actor.userId) return fail(CONTENT_ERRORS.sameApprover);
     if (!(await userHoldsRole(ctx.tx, input.secondApproverUserId, 'data_owner'))) return fail({ ...CONTENT_ERRORS.sameApprover, details: { reason: 'second_approver_not_data_owner' } });
     const benchmark = await findBenchmarkById(ctx.tx, version.benchmarkId);
-    const dr = await decide(ctx, {
-      action: 'BENCHMARK/retract',
-      reasonCode: 'retraction',
-      reasoning: input.note,
-      subject: { type: 'benchmark_version', id: version.id },
-      commitments: ['C6', 'C22'],
-      secondApproverUserId: input.secondApproverUserId,
-      facts: { slug: benchmark?.slug ?? '', version_no: version.versionNo },
-    });
-    if (!dr.ok) return dr;
     return ctx.asWriter('content', async (w) => {
       if (!(await retractBenchmarkVersion(w, version.id, input.note))) return fail(CONTENT_ERRORS.benchmarkFrozen);
-      await ctx.recordAudit({ action: 'edit', objectType: 'benchmark_version', objectId: version.id, decisionRecordId: dr.value.decisionRecordId, details: { status: 'retracted' } });
+      // Two people (23 §3.6); the rows stay visible, struck, with the retraction note on the article and the board.
+      await ctx.recordAudit({
+        action: 'edit', objectType: 'benchmark_version', objectId: version.id,
+        details: {
+          status: 'retracted', slug: benchmark?.slug ?? '', version_no: version.versionNo,
+          retracted_by_user_id: ctx.actor.userId, second_approver_user_id: input.secondApproverUserId,
+          note: input.note.slice(0, 500),
+        },
+      });
       if (benchmark) await revalidate([`benchmark:${benchmark.slug}`, 'list:research_article']);
-      return ok({ benchmarkVersionId: version.id, decisionRecordId: dr.value.decisionRecordId });
+      return ok({ benchmarkVersionId: version.id, secondApproverUserId: input.secondApproverUserId });
     });
   },
 });

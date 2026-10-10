@@ -1,11 +1,12 @@
 /**
- * Decision Records 23 writes (00 §12.1; 23 §5.1). Two actions: `TERMS-CHANGE/publish` and `TERMS-CHANGE/withdraw`
- * for practitioner-facing legal versions (C19, C3), and `BENCHMARK/publish` / `BENCHMARK/retract` for research
- * numbers (C6, C16, C22), both two-person. The subject is the document or the benchmark version, never a person.
+ * Decision Records 23 writes (00 §12.1; 23 §5.1): `TERMS-CHANGE/publish` and `TERMS-CHANGE/withdraw` for a
+ * material change to practitioner-facing legal terms (C19, C3). The subject is the legal document or its version,
+ * never a person. Benchmarks write no Decision Record: 23 §5.1 gives them none and a research number is not one of
+ * 00 §12.1's consequential subjects; their two-person rule is enforced in the command and recorded in the audit.
  */
 import type { CommandContext, CommitmentId, RecordDecisionInput, RecordedDecision, Result } from '@pantheons/kernel';
 
-export type ContentDecisionAction = 'TERMS-CHANGE/publish' | 'TERMS-CHANGE/withdraw' | 'BENCHMARK/publish' | 'BENCHMARK/retract';
+export type ContentDecisionAction = 'TERMS-CHANGE/publish' | 'TERMS-CHANGE/withdraw';
 
 export interface ContentDecision {
   readonly action: ContentDecisionAction;
