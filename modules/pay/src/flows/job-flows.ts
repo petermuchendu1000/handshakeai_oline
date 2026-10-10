@@ -11,7 +11,7 @@
 import { systemActor, type ActorContext } from '@pantheons/kernel';
 import { ApplyPayeeStatus } from '../commands/apply-payee-status';
 import { ApplyPayoutResult } from '../commands/apply-payout-result';
-import { IngestProviderReport } from '../commands/ingest-provider-report';
+import { IngestProviderReport, INGEST_PROVIDER_REPORTS_JOB } from '../commands/ingest-provider-report';
 import { ListDuePayoutAttempts, ListFxPairsToSnapshot, ListPayeesToSync, ListPayoutsToPoll, ListProviderAccountsToReconcile, ListUnknownPayouts, type AttemptWork } from '../commands/provider-worklists';
 import { ReconcileProviderAccount } from '../commands/reconcile-provider-account';
 import { ResolveUnknownPayout } from '../commands/resolve-unknown-payout';
@@ -24,7 +24,6 @@ export const EXECUTE_DUE_ATTEMPTS_JOB = 'pay.execute_due_attempts';
 export const POLL_PAYOUTS_JOB = 'pay.poll_payouts';
 export const RESOLVE_UNKNOWN_JOB = 'pay.resolve_unknown_payouts';
 export const SYNC_PAYEE_STATUS_JOB = 'pay.sync_payee_status';
-export const RECONCILE_PROVIDER_JOB = 'pay.reconcile_provider_accounts';
 export const SNAPSHOT_FX_JOB = 'pay.snapshot_fx_rates';
 
 export interface JobRunSummary {
@@ -166,11 +165,11 @@ async function sha256Hex(text: string): Promise<string> {
 }
 
 /**
- * `pay.reconcile_provider_accounts`: fetches each account's report window and balances, stores them, then runs the
+ * `pay.ingest_provider_reports`: fetches each account's report window and balances, stores them, then runs the
  * matching command. Ingestion and matching are separate transactions so a long provider page cannot hold either.
  */
 export async function reconcileProviderAccounts(rt: PayRuntime, correlationId: string): Promise<JobRunSummary> {
-  const actor = actorFor(RECONCILE_PROVIDER_JOB, correlationId);
+  const actor = actorFor(INGEST_PROVIDER_REPORTS_JOB, correlationId);
   const list = await rt.command(ListProviderAccountsToReconcile, actor, {});
   if (!list.ok) return summary({});
   const windowEndAt = new Date().toISOString();
@@ -227,7 +226,7 @@ export const providerJobs: Readonly<Record<string, { cron: string; environmentSc
   [POLL_PAYOUTS_JOB]: { cron: '*/15 * * * *', environmentScope: 'all', run: pollPayouts },
   [RESOLVE_UNKNOWN_JOB]: { cron: '*/10 * * * *', environmentScope: 'all', run: resolveUnknownPayouts },
   [SYNC_PAYEE_STATUS_JOB]: { cron: '0 5 * * *', environmentScope: 'all', run: syncPayeeStatus },
-  [RECONCILE_PROVIDER_JOB]: { cron: '20 3 * * *', environmentScope: 'all', run: reconcileProviderAccounts },
+  [INGEST_PROVIDER_REPORTS_JOB]: { cron: '15 3 * * *', environmentScope: 'all', run: reconcileProviderAccounts },
   [SNAPSHOT_FX_JOB]: { cron: '30 16 * * 1-5', environmentScope: 'all', run: snapshotFxRates },
 };
 

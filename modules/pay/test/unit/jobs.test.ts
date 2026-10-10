@@ -15,7 +15,7 @@ const PROVIDER_JOBS = [
   'pay.poll_payouts',
   'pay.resolve_unknown_payouts',
   'pay.sync_payee_status',
-  'pay.reconcile_provider_accounts',
+  'pay.ingest_provider_reports',
   'pay.snapshot_fx_rates',
 ] as const;
 

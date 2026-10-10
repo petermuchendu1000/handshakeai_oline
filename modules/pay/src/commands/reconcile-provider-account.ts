@@ -13,17 +13,17 @@ import { newId, q } from '../infra/db';
 import { ensureOpenPeriod, postEntry, accountBalance } from '../infra/journal';
 import { attemptsWhere } from '../infra/runs';
 import { finishReconRun, insertBalanceSnapshot, insertMatch, openReconRun, reportLinesForRun, upsertReconException } from '../infra/reconciliation';
+import { INGEST_PROVIDER_REPORTS_JOB } from './ingest-provider-report';
 import { guarded, numberParam, payFail } from './_shared';
 
 const uuid = z.uuid();
-export const RECONCILE_PROVIDER_JOB = 'pay.reconcile_provider_accounts';
 
 export const ReconcileProviderAccount = defineCommand({
   name: 'pay.ReconcileProviderAccount',
   input: z.object({ providerAccountId: uuid, windowStartAt: z.string(), windowEndAt: z.string(), balance: z.object({ availableMinor: z.string().regex(/^-?\d+$/), pendingMinor: z.string().regex(/^-?\d+$/) }).nullable().default(null) }),
   output: z.object({ reconciliationRunId: uuid, matched: z.number().int(), exceptions: z.number().int() }),
   consequential: false,
-  authorize: (actor) => isSystem(actor, RECONCILE_PROVIDER_JOB) || isSystem(actor),
+  authorize: (actor) => isSystem(actor, INGEST_PROVIDER_REPORTS_JOB) || isSystem(actor),
   handler: (ctx, input) =>
     guarded<{ reconciliationRunId: string; matched: number; exceptions: number }>(async () => {
       const tolerance = await numberParam(ctx, 'pay.recon_tolerance_minor');

@@ -122,7 +122,7 @@ export const ListProviderAccountsToReconcile = defineCommand({
   input: z.object({}),
   output: z.object({ due: z.number().int(), accounts: z.array(z.object({ providerAccountId: uuid, currency: z.string() })) }),
   consequential: false,
-  authorize: sys('pay.reconcile_provider_accounts'),
+  authorize: sys('pay.ingest_provider_reports'),
   handler: (ctx) =>
     guarded<{ due: number; accounts: { providerAccountId: string; currency: string }[] }>(async () => {
       const rows = await q(ctx.tx)<{ id: string; currency: string }[]>`select id, currency from pay.provider_accounts order by created_at`;
