@@ -143,7 +143,9 @@ export const onAccountReviewOpened = subscribe<typeof StandingAccountReviewOpene
   const existing = await advocateFor(env.tx, practitionerId);
   if (existing && existing.scope === 'practitioner') return done;
   const { ListEligibleStaff } = await import('./infra/upstream');
-  const eligible = await env.query(ListEligibleStaff, env.tx, { role: 'practitioner_advocate' });
+  // 10 excludes anyone who declared a conflict with the subject when the subject is named (Ops §0.5); the local
+  // descriptor that stood in infra/upstream.ts could not pass it, so every candidate came back unfiltered.
+  const eligible = await env.query(ListEligibleStaff, env.tx, { role: 'practitioner_advocate', subjectPractitionerId: practitionerId });
   const advocate = eligible.ok ? eligible.value.staff[0] : undefined;
   if (advocate === undefined) return done; // A-01 alert path (no eligible advocate) is the job's concern.
   const r = await executeCommand(AssignAdvocate, env, { scopeKind: 'practitioner', practitionerId, advocateStaffMemberId: advocate.staffMemberId, reasonCode: 'new_case' });
