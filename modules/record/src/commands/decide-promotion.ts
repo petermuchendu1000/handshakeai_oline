@@ -6,7 +6,7 @@
  * explanation. DR `LEVEL/promote` or `LEVEL/decline_promotion`; StopClock; on promotion the level changes.
  */
 import { RecordPromotionDecided } from '@pantheons/contracts/record';
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { RECORD_ERRORS } from '../domain/errors';
 import { declineCoversUnmet, declineReasonSchema, evaluateCriteria, LEVEL_RANK, satisfiesDeciderRule, type DeciderRule } from '../domain/levels';
@@ -109,7 +109,7 @@ export const DecidePromotion = defineCommand({
       const decided = await updateApplication(w, app.id, ['under_review'], {
         status: 'decided',
         outcome: input.outcome,
-        decidedDrId: dr.value.decisionRecordId,
+        decidedDrId: toUuid(dr.value.decisionRecordId),
         ...(input.outcome === 'declined' ? { declineReasons: reasons } : {}),
       });
       if (!decided) return fail(RECORD_ERRORS.conflict);
@@ -123,7 +123,7 @@ export const DecidePromotion = defineCommand({
           source: 'promotion_decision',
           criteriaVersionId: criteriaRow.id,
           applicationId: app.id,
-          drId: dr.value.decisionRecordId,
+          drId: toUuid(dr.value.decisionRecordId),
           authorisedByDrId: null,
           remedyId: null,
           criteriaSummary: criteriaSummary(evaluated.results),

@@ -4,7 +4,7 @@
  * from 18's events with the published appeal-decision DR, verified through `standing.GetDecisionRecord`. Idempotent
  * on `remedy_id`; `record.level.changed` carries it so 18 marks the remedy fulfilled.
  */
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { RECORD_ERRORS } from '../domain/errors';
 import { classifyLevelChange, LEVEL_CODES } from '../domain/levels';
@@ -66,7 +66,7 @@ export const ApplyLevelChangeFromAppeal = defineCommand({
         source: 'appeal_decision',
         criteriaVersionId: null,
         applicationId: null,
-        drId: dr.value.decisionRecordId,
+        drId: toUuid(dr.value.decisionRecordId),
         authorisedByDrId: input.appealDecisionDrId,
         remedyId: input.remedyId,
         criteriaSummary: [],

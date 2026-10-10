@@ -3,7 +3,7 @@
  * RecordCredentialVerification (staff officer or the system for an exact registry match, expiry and registry outages),
  * the two-person forgery referral, and the expiry and re-check jobs.
  */
-import { defineCommand, fail, isSystem, ok, type CommandContext, type CommitmentId, type DbTransaction, type Result } from '@pantheons/kernel';
+import { defineCommand, fail, isSystem, ok, toUuid, type CommandContext, type CommitmentId, type DbTransaction, type Result } from '@pantheons/kernel';
 import {
   ProfileCredentialDisciplineFlagFound,
   ProfileCredentialExpired,
@@ -116,7 +116,7 @@ export async function recordVerification(ctx: CommandContext, input: RecordInput
         facts: { method: input.method, result: input.result, evidence_grade: input.evidenceGrade, registry_id: input.registryId },
       });
       if (!dr.ok) return dr;
-      drId = dr.value.decisionRecordId;
+      drId = toUuid(dr.value.decisionRecordId);
     }
     const latest = await latestVerification(w, c.id);
     const vid = await insertVerification(w, {
@@ -259,9 +259,9 @@ export const ApproveForgeryReferral = defineCommand({
       });
       if (!dr.ok) return dr;
       const latest = await latestVerification(w, c.id);
-      await insertVerification(w, { credentialId: c.id, attemptKind: latest?.attemptKind ?? 'initial', method: latest?.method ?? 'document_review', result: 'forgery_referred', evidenceGrade: null, registryId: latest?.registryId ?? null, registryCheckedAt: null, matchSummary: null, evidenceItemId, decisionRecordId: dr.value.decisionRecordId, decidedByKind: 'staff', decidedBy: proposer, secondApproverId: ctx.actor.userId, recordedBy: ctx.actor.userId });
+      await insertVerification(w, { credentialId: c.id, attemptKind: latest?.attemptKind ?? 'initial', method: latest?.method ?? 'document_review', result: 'forgery_referred', evidenceGrade: null, registryId: latest?.registryId ?? null, registryCheckedAt: null, matchSummary: null, evidenceItemId, decisionRecordId: toUuid(dr.value.decisionRecordId), decidedByKind: 'staff', decidedBy: proposer, secondApproverId: ctx.actor.userId, recordedBy: ctx.actor.userId });
       await setPendingReferral(w, c.id, null, null);
-      if (c.slaClockId) await pauseClock(w, c.slaClockId, 'referred_to_trust_and_safety', dr.value.decisionRecordId, clockActor(ctx));
+      if (c.slaClockId) await pauseClock(w, c.slaClockId, 'referred_to_trust_and_safety', toUuid(dr.value.decisionRecordId), clockActor(ctx));
       const e = await ctx.emit(ProfileCredentialForgerySuspected, { credential_id: tid('crd', c.id), decision_record_id: tid('dcr', dr.value.decisionRecordId) }, { aggregateId: c.id, subjectPractitionerId: c.practitionerId });
       return e.ok ? ok({ outcome: 'referred' as const }) : e;
     });
@@ -286,7 +286,7 @@ export const ExpireCredential = defineCommand({
       for (const c of due) {
         const dr = await ctx.recordDecision({ action: 'CRED/expire', reasonCode: PROFILE_REASON_CODES.credExpired, reasoning: `The credential's expiry date ${c.expiresOn} has passed.`, subject: { type: 'credential', id: c.id }, subjectPractitionerId: c.practitionerId, commitments: ['C16'], proposedByRule: 'profile.expire_credentials@v1', facts: { basis: 'expiry_date', expires_on: c.expiresOn } });
         if (!dr.ok) return dr;
-        const vid = await insertVerification(w, { credentialId: c.id, attemptKind: 'scheduled_recheck', method: c.method ?? 'document_review', result: 'expired', evidenceGrade: null, registryId: null, registryCheckedAt: null, matchSummary: null, evidenceItemId: null, decisionRecordId: dr.value.decisionRecordId, decidedByKind: 'system', decidedBy: null, secondApproverId: null, recordedBy: null });
+        const vid = await insertVerification(w, { credentialId: c.id, attemptKind: 'scheduled_recheck', method: c.method ?? 'document_review', result: 'expired', evidenceGrade: null, registryId: null, registryCheckedAt: null, matchSummary: null, evidenceItemId: null, decisionRecordId: toUuid(dr.value.decisionRecordId), decidedByKind: 'system', decidedBy: null, secondApproverId: null, recordedBy: null });
         await setCredentialState(w, c.id, { status: 'expired', currentVerificationId: vid });
         const e = await ctx.emit(ProfileCredentialExpired, { credential_id: tid('crd', c.id), basis: 'expiry_date', decision_record_id: tid('dcr', dr.value.decisionRecordId) }, { aggregateId: c.id, subjectPractitionerId: c.practitionerId, decisionRecordId: dr.value.decisionRecordId });
         if (!e.ok) return e;

@@ -3,7 +3,7 @@
  * `practitioner` in the panel's field. DR `LEVEL/initial` (a favourable system action), a level entry, and
  * `record.level.changed`. Idempotent per practitioner and field.
  */
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { holderName } from '../infra/issue-code';
 import { findCurrentLevel } from '../infra/levels';
@@ -42,7 +42,7 @@ export const AssignInitialLevel = defineCommand({
         source: 'panel_admission',
         criteriaVersionId: null,
         applicationId: null,
-        drId: dr.value.decisionRecordId,
+        drId: toUuid(dr.value.decisionRecordId),
         authorisedByDrId: null,
         remedyId: null,
         criteriaSummary: [],

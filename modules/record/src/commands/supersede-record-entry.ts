@@ -5,7 +5,7 @@
  * or a named-credit change; the staff `data_correction` path needs `record:write` (qa_lead or delivery_lead), a
  * support ticket and a second approver. DR `RECORD/supersede`; new code, old code superseded.
  */
-import { defineCommand, ok, type CommandContext, type Result } from '@pantheons/kernel';
+import { defineCommand, ok, type CommandContext, type Result, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { RECORD_ERRORS } from '../domain/errors';
 import { factsEqual } from '../domain/facts';
@@ -95,7 +95,7 @@ export async function runSupersede(ctx: CommandContext, input: SupersedeInput): 
         recordDescriptionId: old.record_description_id,
         descriptionState: old.description_state,
         reason: input.reason,
-        drId: dr.value.decisionRecordId,
+        drId: toUuid(dr.value.decisionRecordId),
         authorisedByDrId: input.authorisedByDrId ?? null,
         remedyId: input.remedyId ?? null,
         holderName: name,

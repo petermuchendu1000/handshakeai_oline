@@ -6,7 +6,7 @@
  * decision; the DR records only the mechanical supersession; reported].
  */
 import { RecordDescriptionLapsed } from '@pantheons/contracts/record';
-import { defineCommand, isSystem, ok } from '@pantheons/kernel';
+import { defineCommand, isSystem, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { dayOf } from '../domain/calendar';
 import { decideDescription, findEffectiveDescription, listLapsableProposals } from '../infra/entries';
@@ -42,7 +42,7 @@ export const LapseRecordDescriptions = defineCommand({
               proposedByRule: LAPSE_RECORD_DESCRIPTIONS_JOB,
             });
             if (!dr.ok) return dr;
-            const n = await rebindEntries(ctx, w, affected, { descriptionId: effective.id, reason: 'description_approved', drId: dr.value.decisionRecordId });
+            const n = await rebindEntries(ctx, w, affected, { descriptionId: effective.id, reason: 'description_approved', drId: toUuid(dr.value.decisionRecordId) });
             if (!n.ok) return n;
           }
         }

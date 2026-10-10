@@ -3,7 +3,7 @@
  * and retire. A version is immutable from `in_review` (trigger, LED-2); approval is two-person and records DR
  * `LEDGER/definition`; publishing and retiring a metric are two-person (data_owner + legal_approver) and public.
  */
-import { defineCommand, ok, type CommandContext, type DbTransaction, type Result } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid, type CommandContext, type DbTransaction, type Result } from '@pantheons/kernel';
 import { LedgerMetricDefinitionRevised } from '@pantheons/contracts/ledger';
 import { z } from 'zod';
 import { COMMITMENT_ID, GROUP_KEYS, METRIC_KEY, SLUG, isPayMetric, versionFieldsSchema as versionFields, versionTexts, type VersionFields } from '../domain/definition';
@@ -213,7 +213,7 @@ export const ApproveDefinitionVersion = defineCommand({
         facts: { metric_key: metric.key, version_no: v.version_no, query_sha256: v.query_sha256, effective_from_quarter: v.effective_from_quarter },
       });
       if (!dr.ok) return dr;
-      const approved = await updateVersionStatus(w, v.id, 'in_review', 'approved', { approvedBy: v.submitted_by!, secondApproverId: me, decisionRecordId: dr.value.decisionRecordId });
+      const approved = await updateVersionStatus(w, v.id, 'in_review', 'approved', { approvedBy: v.submitted_by!, secondApproverId: me, decisionRecordId: toUuid(dr.value.decisionRecordId) });
       if (!approved) return fail(LEDGER_ERRORS.conflict);
       const ev = await emitRevised(ctx, metric, 'approved', v.id);
       if (!ev.ok) return ev;

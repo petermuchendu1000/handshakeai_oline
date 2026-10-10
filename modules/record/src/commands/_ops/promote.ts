@@ -1,5 +1,5 @@
 /** Automatic promotion (19 §4.7 item 3): favourable system action, DR `LEVEL/promote_auto` naming the criteria version. */
-import { fail, ok, type CommandContext, type Result } from '@pantheons/kernel';
+import { fail, ok, type CommandContext, type Result, toUuid } from '@pantheons/kernel';
 import { RECORD_ERRORS } from '../../domain/errors';
 import { evaluateCriteria, nextLevel, type LevelCode } from '../../domain/levels';
 import { holderName } from '../../infra/issue-code';
@@ -48,7 +48,7 @@ export async function promoteAutomatically(ctx: CommandContext, practitionerId: 
       source: 'criteria_automatic',
       criteriaVersionId: criteriaRow.id,
       applicationId: null,
-      drId: dr.value.decisionRecordId,
+      drId: toUuid(dr.value.decisionRecordId),
       authorisedByDrId: null,
       remedyId: null,
       criteriaSummary: criteriaSummary(evaluated.results),

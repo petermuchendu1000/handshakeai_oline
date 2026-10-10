@@ -6,7 +6,7 @@
  * letter's verify code, and `record.letter.signed` (22 notice; 17 accrues the signer's paid unit, R-111).
  */
 import { RecordLetterSigned } from '@pantheons/contracts/record';
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { businessDaysBetween, dayOf } from '../domain/calendar';
 import { RECORD_ERRORS } from '../domain/errors';
@@ -85,9 +85,9 @@ export const SignReferenceLetter = defineCommand({
       if (!dr.ok) return dr;
       const bodySha = await putText(w, 'letter_body', finalBody, r.practitioner_id);
       const typedSha = await putText(w, 'typed_signature', input.typedSignature, r.practitioner_id);
-      const signed = await signLetter(w, l.id, input.lockVersion, { bodySha, claims, signerUserId: ctx.actor.userId as string, signerRoleLabel: roleLabel, typedSha, drId: dr.value.decisionRecordId });
+      const signed = await signLetter(w, l.id, input.lockVersion, { bodySha, claims, signerUserId: ctx.actor.userId as string, signerRoleLabel: roleLabel, typedSha, drId: toUuid(dr.value.decisionRecordId) });
       if (!signed) return fail(RECORD_ERRORS.conflict);
-      if (!(await updateRequest(w, r.id, ['drafting'], { status: 'signed', decidedDrId: dr.value.decisionRecordId }))) return fail(RECORD_ERRORS.conflict);
+      if (!(await updateRequest(w, r.id, ['drafting'], { status: 'signed', decidedDrId: toUuid(dr.value.decisionRecordId) }))) return fail(RECORD_ERRORS.conflict);
       const written = await writeNewEntry(ctx, w, {
         entryType: 'reference_letter',
         status: 'final',

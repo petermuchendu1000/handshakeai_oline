@@ -4,7 +4,7 @@
  * superseded, so the name disappears from every link and the public page at once; old codes report "superseded".
  */
 import { RecordDescriptionApproved } from '@pantheons/contracts/record';
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { RECORD_ERRORS } from '../domain/errors';
 import { labCan } from '../infra/authz';
@@ -53,11 +53,11 @@ export const WithdrawNamedCredit = defineCommand({
         clientDisplayName: null,
         proposedByUserId: ctx.actor.userId,
         decidedByUserId: ctx.actor.userId,
-        decisionDrId: dr.value.decisionRecordId,
+        decisionDrId: toUuid(dr.value.decisionRecordId),
         approvalDueOn: null,
       });
       await clearClientNameForEngagement(w, input.engagementId);
-      const n = await rebindEntries(ctx, w, affected, { descriptionId: next.id, reason: 'named_credit_changed', drId: dr.value.decisionRecordId });
+      const n = await rebindEntries(ctx, w, affected, { descriptionId: next.id, reason: 'named_credit_changed', drId: toUuid(dr.value.decisionRecordId) });
       if (!n.ok) return n;
       const emitted = await ctx.emit(
         RecordDescriptionApproved,

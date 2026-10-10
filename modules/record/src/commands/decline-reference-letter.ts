@@ -4,7 +4,7 @@
  * removed); 17 accrues the signer's paid unit (R-111).
  */
 import { RecordLetterDeclined } from '@pantheons/contracts/record';
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { RECORD_ERRORS } from '../domain/errors';
 import { ALTERNATIVES, DECLINE_REASON_CODES } from '../domain/letters';
@@ -52,7 +52,7 @@ export const DeclineReferenceLetter = defineCommand({
         declineReasonCode: reasonCode,
         declineTextSha: textSha,
         alternative,
-        decidedDrId: dr.value.decisionRecordId,
+        decidedDrId: toUuid(dr.value.decisionRecordId),
       });
       if (!updated) return fail(RECORD_ERRORS.conflict);
       const emitted = await ctx.emit(RecordLetterDeclined, { request_id: typed.request(r.id), reason_code: reasonCode, alternative }, { aggregateId: r.id, subjectPractitionerId: r.practitioner_id });

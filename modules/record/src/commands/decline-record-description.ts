@@ -3,7 +3,7 @@
  * `RECORD/decline_description`; entries waiting on the proposal are resolved on the sector default and get codes.
  */
 import { RecordDescriptionDeclined } from '@pantheons/contracts/record';
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { RECORD_ERRORS } from '../domain/errors';
 import { labCan } from '../infra/authz';
@@ -38,10 +38,10 @@ export const DeclineRecordDescription = defineCommand({
         commitments: ['C11'],
       });
       if (!dr.ok) return dr;
-      if (!(await decideDescription(w, d.id, input.lockVersion, 'declined', { userId: ctx.actor.userId, drId: dr.value.decisionRecordId, declineNote: input.declineNote }))) return fail(RECORD_ERRORS.conflict);
+      if (!(await decideDescription(w, d.id, input.lockVersion, 'declined', { userId: ctx.actor.userId, drId: toUuid(dr.value.decisionRecordId), declineNote: input.declineNote }))) return fail(RECORD_ERRORS.conflict);
       const effective = await findEffectiveDescription(w, d.engagement_id);
       if (!effective) return fail(RECORD_ERRORS.notFound);
-      const n = await rebindEntries(ctx, w, affected, { descriptionId: effective.id, reason: 'description_approved', drId: dr.value.decisionRecordId });
+      const n = await rebindEntries(ctx, w, affected, { descriptionId: effective.id, reason: 'description_approved', drId: toUuid(dr.value.decisionRecordId) });
       if (!n.ok) return n;
       const emitted = await ctx.emit(
         RecordDescriptionDeclined,

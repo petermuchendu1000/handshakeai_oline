@@ -5,7 +5,7 @@
  * description (pending entries become verifiable).
  */
 import { RecordDescriptionApproved } from '@pantheons/contracts/record';
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { RECORD_ERRORS } from '../domain/errors';
 import { labCan } from '../infra/authz';
@@ -41,8 +41,8 @@ export const ApproveRecordDescription = defineCommand({
       if (!dr.ok) return dr;
       const previous = await findEffectiveDescription(w, d.engagement_id);
       if (previous) await decideDescription(w, previous.id, null, 'superseded', { userId: null, drId: null });
-      if (!(await decideDescription(w, d.id, input.lockVersion, 'approved', { userId: ctx.actor.userId, drId: dr.value.decisionRecordId }))) return fail(RECORD_ERRORS.conflict);
-      const n = await rebindEntries(ctx, w, affected, { descriptionId: d.id, reason: 'description_approved', drId: dr.value.decisionRecordId });
+      if (!(await decideDescription(w, d.id, input.lockVersion, 'approved', { userId: ctx.actor.userId, drId: toUuid(dr.value.decisionRecordId) }))) return fail(RECORD_ERRORS.conflict);
+      const n = await rebindEntries(ctx, w, affected, { descriptionId: d.id, reason: 'description_approved', drId: toUuid(dr.value.decisionRecordId) });
       if (!n.ok) return n;
       const emitted = await ctx.emit(
         RecordDescriptionApproved,
