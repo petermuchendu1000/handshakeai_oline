@@ -421,10 +421,25 @@ export const GetBillingSummary = queryDescriptor({
 // ------------------------------------------------------------------------------------------------------------------
 // System
 // ------------------------------------------------------------------------------------------------------------------
+/**
+ * `GetLabOrgSetup` (10 system only, `35` R-070): what the first-admin invite needs about a new tenant (S-01).
+ *
+ * `orgName` is the lab org's own name — the one it is called in the portal, not `legalName`, which belongs on a
+ * contract, and not the first admin's name, which is a person. It is what the invitation names, so a new lab is not
+ * invited to "your organisation" by a platform that appears not to know who they are.
+ */
 export const GetLabOrgSetup = queryDescriptor({
   name: 'labs.GetLabOrgSetup',
   input: z.object({ labOrgId: uuid }),
-  output: z.object({ labOrgId: uuid, dataRegion: z.string(), defaultSecurityTier: z.string(), status: z.string(), firstAdmin: z.object({ email: z.string(), name: z.string() }).nullable() }),
+  output: z.object({
+    labOrgId: uuid,
+    orgName: z.string(),
+    legalName: z.string().nullable(),
+    dataRegion: z.string(),
+    defaultSecurityTier: z.string(),
+    status: z.string(),
+    firstAdmin: z.object({ email: z.string(), name: z.string() }).nullable(),
+  }),
 });
 
 export const ExportPractitionerData = queryDescriptor({

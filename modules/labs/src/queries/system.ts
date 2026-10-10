@@ -14,7 +14,7 @@ export const getLabOrgSetup = defineQuery(GetLabOrgSetup, {
   handler: async (ctx, input) => {
     const s = await labOrgSetup(ctx.tx, input.labOrgId);
     if (!s) return labsFail('NOT_FOUND');
-    return ok({ labOrgId: s.labOrgId, dataRegion: s.dataRegion, defaultSecurityTier: s.defaultSecurityTier, status: s.status, firstAdmin: s.contactEmail && s.contactName ? { email: s.contactEmail, name: s.contactName } : null });
+    return ok({ labOrgId: s.labOrgId, orgName: s.orgName, legalName: s.legalName, dataRegion: s.dataRegion, defaultSecurityTier: s.defaultSecurityTier, status: s.status, firstAdmin: s.contactEmail && s.contactName ? { email: s.contactEmail, name: s.contactName } : null });
   },
 });
 

@@ -235,12 +235,16 @@ export async function countOpenProjects(tx: DbTransaction, labOrgId: string): Pr
   return rows[0]?.n ?? 0;
 }
 
-/** GetLabOrgSetup (system): the conversion contact, data region and default tier for 10's first-admin invite. */
-export async function labOrgSetup(tx: DbTransaction, labOrgId: string): Promise<{ labOrgId: string; dataRegion: string; defaultSecurityTier: string; contactEmail: string | null; contactName: string | null; status: OrgStatus } | null> {
-  const rows = await sqlOf(tx)<{ id: string; data_region: string; default_security_tier: string; work_email: string | null; full_name: string | null; status: OrgStatus }[]>`
-    select o.id, o.data_region, o.default_security_tier, l.work_email, l.full_name, o.status
+/**
+ * GetLabOrgSetup (system): the org's own name, the conversion contact, data region and default tier for 10's
+ * first-admin invite. The name is the tenant's `name`; `legal_name` is nullable and belongs on a contract, so the
+ * invitation has something to print either way.
+ */
+export async function labOrgSetup(tx: DbTransaction, labOrgId: string): Promise<{ labOrgId: string; orgName: string; legalName: string | null; dataRegion: string; defaultSecurityTier: string; contactEmail: string | null; contactName: string | null; status: OrgStatus } | null> {
+  const rows = await sqlOf(tx)<{ id: string; name: string; legal_name: string | null; data_region: string; default_security_tier: string; work_email: string | null; full_name: string | null; status: OrgStatus }[]>`
+    select o.id, o.name, o.legal_name, o.data_region, o.default_security_tier, l.work_email, l.full_name, o.status
       from labs.lab_orgs o left join labs.leads l on l.id = o.source_lead_id
      where o.id = ${labOrgId}`;
   const r = rows[0];
-  return r ? { labOrgId: r.id, dataRegion: r.data_region, defaultSecurityTier: r.default_security_tier, contactEmail: r.work_email, contactName: r.full_name, status: r.status } : null;
+  return r ? { labOrgId: r.id, orgName: r.name, legalName: r.legal_name, dataRegion: r.data_region, defaultSecurityTier: r.default_security_tier, contactEmail: r.work_email, contactName: r.full_name, status: r.status } : null;
 }
