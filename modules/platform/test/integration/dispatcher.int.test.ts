@@ -122,19 +122,24 @@ test('platform.dispatcher.catch_up_runs_the_latest_missed_slot_only: an outage c
     if (!tick.ok) return;
     expect(tick.value.unschedulableCount).toBe(0);
 
-    // The per-minute sweep claimed the latest missed slot and is now ahead of the tick, so the backlog is gone
-    // in one tick rather than 180 of them.
+    // Everything is measured against the TICK's own instant, not the test process's clock: `next_due_at` is set
+    // from the database clock and `tickAt` comes from the command context, and comparing the two directly makes
+    // the assertion about clock skew rather than about dispatch.
+    const tickAt = tick.value.tickAt;
+
+    // The per-minute sweep claimed the LATEST missed slot — within one minute of the tick, not three hours
+    // behind it — and is now ahead of the tick, so the backlog is gone in one tick rather than in 180 of them.
     const sweep = tick.value.claims.find((c) => c.jobName === 'platform.sweep_clocks');
     expect(sweep, 'the sweep was claimed').toBeDefined();
-    const sweepRow = await h.sql<{ ahead: boolean }>('app_system', "select next_due_at > now() as ahead from platform.schedules where job_name = 'platform.sweep_clocks'");
+    if (sweep) expect(new Date(tickAt).getTime() - new Date(sweep.dueAt).getTime()).toBeLessThan(60_000);
+    const sweepRow = await h.sql<{ ahead: boolean }>('app_system', 'select next_due_at > $1::timestamptz as ahead from platform.schedules where job_name = $2', [tickAt, 'platform.sweep_clocks']);
     expect(sweepRow[0]?.ahead).toBe(true);
-    if (sweep) expect(new Date(sweep.dueAt).getTime()).toBeGreaterThan(Date.now() - 180_000);
 
     // Retention advanced by exactly ONE of its own slots, so it is still behind and the next tick picks up the
     // next missed day: every slot is run, because every slot has distinct work. Under the latest-only rule it
     // would have jumped straight to tomorrow and two days of due deletions would never have been executed —
     // which for C15 is the one failure that must not be possible.
-    const retentionRow = await h.sql<{ ahead: boolean }>('app_system', "select next_due_at > now() as ahead from platform.schedules where job_name = 'platform.execute_retention'");
+    const retentionRow = await h.sql<{ ahead: boolean }>('app_system', 'select next_due_at > $1::timestamptz as ahead from platform.schedules where job_name = $2', [tickAt, 'platform.execute_retention']);
     expect(retentionRow[0]?.ahead).toBe(false);
   });
 });
