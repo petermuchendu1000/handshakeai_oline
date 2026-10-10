@@ -74,6 +74,8 @@ export interface TicketRow {
   readonly audience: Audience;
   readonly contactRouteId: string;
   readonly routeKey: string;
+  /** The route's own `label_key` (`<page>.<group>.<name>`), which the catalogue resolves to the Topic label. */
+  readonly labelKey: string;
   readonly originChannel: 'in_app' | 'public_form' | 'support_email' | 'system';
   readonly originPageId: string | null;
   readonly requesterUserId: string | null;
@@ -111,7 +113,7 @@ export interface TicketRow {
   readonly lockVersion: number;
 }
 
-const TICKET_COLUMNS = `t.id, t.ref, t.audience, t.contact_route_id as "contactRouteId", r.key as "routeKey", t.origin_channel as "originChannel",
+const TICKET_COLUMNS = `t.id, t.ref, t.audience, t.contact_route_id as "contactRouteId", r.key as "routeKey", r.label_key as "labelKey", t.origin_channel as "originChannel",
   t.origin_page_id as "originPageId", t.requester_user_id as "requesterUserId", t.requester_practitioner_id as "requesterPractitionerId",
   t.requester_email as "requesterEmail", t.requester_email_sha256 as "requesterEmailSha256", t.lab_org_id as "labOrgId", t.project_id as "projectId",
   t.visibility, t.subject, t.priority, t.sla_tier_clock_code as "slaTierClockCode", t.status, t.assigned_team as "assignedTeam",

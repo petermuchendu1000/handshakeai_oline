@@ -10,7 +10,9 @@ import { privacyWhere } from '../infra/privacy-repo';
 
 function summary(t: TicketRow): z.infer<typeof ticketSummarySchema> {
   return {
-    id: t.id, ref: t.ref, routeKey: t.routeKey, labelKey: `topic.${t.routeKey}`, subject: t.subject, status: t.status, priority: t.priority, replyDueAt: t.replyDueAt,
+    // The route's own `label_key` from support.contact_routes, never a key built from the route key: the catalogue
+    // has no `topic.<route_key>` entry, so that fell back to the literal word "Topic" in every queue and list cell.
+    id: t.id, ref: t.ref, routeKey: t.routeKey, labelKey: t.labelKey, subject: t.subject, status: t.status, priority: t.priority, replyDueAt: t.replyDueAt,
     isOverdue: t.isOverdue, overdueEscalatedRole: t.overdueEscalatedRole, updatedAt: t.updatedAt, createdAt: t.createdAt, audience: t.audience,
     assignedTeam: t.assignedTeam, assigneeStaffId: t.assigneeStaffId, requesterLabel: t.requesterPractitionerId ? 'Practitioner' : t.audience === 'lab' ? 'Lab member' : t.requesterEmail ?? 'Visitor',
   };

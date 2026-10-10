@@ -71,7 +71,7 @@ describe('select … for update is only ever taken on a writer handle', () => {
         if (!/for\s+update/i.test(fn)) continue;
         const name = /function\s+(\w+)\s*\(/.exec(fn);
         const params = /function\s+\w+\s*\(([\s\S]*?)\)\s*:/.exec(fn);
-        if (name) helpers.set(name[1], { unconditional: params === null || !/\b(lock|forUpdate)\b/.test(params[1]) });
+        if (name?.[1]) helpers.set(name[1], { unconditional: !/\b(lock|forUpdate)\b/.test(params?.[1] ?? '') });
       }
     }
     const offenders: string[] = [];
