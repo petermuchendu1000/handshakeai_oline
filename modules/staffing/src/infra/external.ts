@@ -184,10 +184,11 @@ function publishedTermsFacts(t: z.output<typeof LabsContract.GetEngagementTerms.
     standardVersionId: t.standardVersionId,
     mustRequirements: mustCriteriaFrom(t.requirements),
     /**
-     * D-70 lets a lab withhold the number from its **listing**, so 13 answers `null`. 14 does not take that as
-     * "unlimited" or as zero: `placesAvailable` is the I-7 cap that stops an engagement being over-offered, and
-     * an offer sent beyond the real places cannot be honoured. A withheld number therefore lands in `missing` and
-     * the offer path refuses — 13 owes 14 the real count by a system-callable route, since 14 is not the listing.
+     * The engagement's cap on places. 14 is a system caller, so 13 serves it the **real** count even when the lab
+     * has declined to print the number on its listing (D-70) — the display choice is not a secret from the module
+     * enforcing the cap. A `null` therefore means the lab stated no cap at all, which `engagementTermsFrom`
+     * refuses on: `placesAvailable` is the I-7 cap, and both defaults are wrong, since "unlimited" over-offers
+     * beyond what can be honoured and zero sends nothing.
      */
     places: t.placesCount,
     rate: { amountMinor: t.rateMinor, currency: t.currency, unit: t.rateUnit, rateCardId: t.rateCardId, rateMethodVersionId: t.rateMethodVersionId },
@@ -219,6 +220,23 @@ function publishedTermsFacts(t: z.output<typeof LabsContract.GetEngagementTerms.
  * it shrinks on its own as 13 fills the contract in and cannot drift from the schema.
  */
 export function engagementTermsFrom(t: z.output<typeof LabsContract.GetEngagementTerms.output>): Result<EngagementTerms> {
+  /**
+   * The two nulls behind `placesCount` are different failures and must not collapse into one (D-70):
+   *
+   * - **withheld from the listing** — the number exists, and a system caller is entitled to it, so 14 receiving
+   *   `null` here means it was served the listing's answer rather than the system's. That is an entitlement
+   *   problem to fix, not an engagement without a cap, and saying "the lab stated no cap" would send whoever
+   *   reads the error looking in the wrong place.
+   * - **no cap stated** — genuinely unfillable, since no query can invent a cap the lab never set. The generic
+   *   path below names `places`, and the offer refuses until the engagement has one.
+   */
+  if (t.placesCount === null && t.placesCountWithheldFromListing) {
+    return fail({
+      code: 'STAFFING.DEPENDENCY_UNAVAILABLE' as ErrorCode,
+      category: 'dependency',
+      details: { query: 'labs.GetEngagementTerms', cause: 'places_withheld_from_caller', needs: 'the real places count, which 13 serves to a system caller' },
+    });
+  }
   // A bar 14 cannot gate on is its own refusal, not a missing field: the fields are all there, the vocabulary is
   // not. Reported separately so the fix is read as "EngagementRequirements v2", not "13 owes another key".
   if (mustCriteriaFrom(t.requirements) === null) {

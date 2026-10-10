@@ -243,12 +243,29 @@ describe('labs.GetEngagementTerms — what 13 publishes, and what is still owed 
     if (!bad.ok) expect(String((bad.error.details as { missing: string }).missing).split(',')).toContain('monitoringPolicy');
   });
 
-  test('a withheld places count refuses rather than reading as unlimited or zero', () => {
-    // D-70 lets a lab withhold the number from its listing; `placesAvailable` is the I-7 cap, so 14 cannot send
-    // offers without it. Either wrong default over-offers the engagement or sends nothing.
-    const r = engagementTermsFrom(parse({ placesCount: null }));
+  test('no cap stated refuses, naming places — neither unlimited nor zero', () => {
+    // `placesAvailable` is the I-7 cap, so 14 cannot send offers without it: "unlimited" over-offers beyond what
+    // can be honoured and zero sends nothing. No query can invent a cap the lab never set.
+    const r = engagementTermsFrom(parse({ placesCount: null, placesCountWithheldFromListing: false }));
     expect(r.ok).toBe(false);
     if (!r.ok) expect(String((r.error.details as { missing: string }).missing).split(',')).toContain('places');
+  });
+
+  test('withheld-from-listing is a different failure from no cap stated', () => {
+    // D-70 is a display choice, and 14 is a system caller, so 13 serves it the real count. A null with the flag
+    // set means 14 was served the listing's answer — an entitlement problem, not an engagement without a cap.
+    const r = engagementTermsFrom(parse({ placesCount: null, placesCountWithheldFromListing: true }));
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.error.details).toMatchObject({ cause: 'places_withheld_from_caller' });
+    // Must not be reported as a missing field, which would send the reader looking in the wrong place.
+    expect((r.error.details as { missing?: string }).missing).toBeUndefined();
+  });
+
+  test('a withheld number that 13 does serve to the system composes normally', () => {
+    const r = engagementTermsFrom(parse({ placesCount: 5, placesCountWithheldFromListing: true }));
+    const missing = r.ok ? [] : String((r.error.details as { missing?: string }).missing ?? '').split(',');
+    expect(missing).not.toContain('places');
   });
 
   test('a null security tier refuses and never reads as unrestricted', () => {

@@ -112,7 +112,6 @@ export const KNOWN_LOCAL_UPSTREAM_DESCRIPTORS: readonly string[] = [
   'vetting|iam.GetContactEmailHash',
   'vetting|labs.GetEngagementTerms',
   'vetting|labs.GetStandardVersion',
-  'vetting|pay.GetRateCard',
   'vetting|profile.GetProfile',
   'vetting|profile.GetReusableSteps',
   'vetting|profile.GetTaxonomy',
