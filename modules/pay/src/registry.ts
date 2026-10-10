@@ -39,6 +39,7 @@ import { ExecutePayoutAttempt } from './commands/execute-payout-attempt';
 import { ForfeitHeldLines } from './commands/forfeit-held-lines';
 import { FreezeRecentPayoutMethods } from './commands/freeze-payout-methods';
 import { IngestProviderReport } from './commands/ingest-provider-report';
+import { ListDuePayoutAttempts, ListFxPairsToSnapshot, ListPayeesToSync, ListPayoutsToPoll, ListProviderAccountsToReconcile, ListUnknownPayouts } from './commands/provider-worklists';
 import { IssueLateCompensation } from './commands/issue-late-compensation';
 import { LinkOrProposeHold } from './commands/link-or-propose-hold';
 import { MarkLinesAccepted } from './commands/mark-lines-accepted';
@@ -151,6 +152,12 @@ export const commands: readonly AnyCommandDefinition[] = [
   IngestProviderReport,
   IssueLateCompensation,
   LinkOrProposeHold,
+  ListDuePayoutAttempts,
+  ListFxPairsToSnapshot,
+  ListPayeesToSync,
+  ListPayoutsToPoll,
+  ListProviderAccountsToReconcile,
+  ListUnknownPayouts,
   MarkLinesAccepted,
   MarkPayRunReady,
   MarkPayoutMethodsEligible,
