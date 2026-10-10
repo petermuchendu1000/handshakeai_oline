@@ -25,7 +25,7 @@ export async function saveDraftAction(formData: FormData): Promise<void> {
   const { actor } = await requireActor(`/standing/reviews/${key}/appeal`);
   const result = await runCommand(SaveAppealDraft, actor, {
     subject: subjectOf(key), step: 1, revision: Number(str(formData, 'revision') || '0'),
-    content: { responses: readResponses(formData), statement: strOrNull(formData, 'statement') },
+    content: { responses: readResponses(formData), ...(strOrNull(formData, 'statement') ? { statement: str(formData, 'statement') } : {}) },
   });
   await finish(result, actor, `/standing/reviews/${key}/appeal`, 'E-42', 'saved');
 }

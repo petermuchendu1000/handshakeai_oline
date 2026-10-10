@@ -66,7 +66,7 @@ export default async function Page({ searchParams }: { searchParams: Params }) {
         <section className="pa-two-col__main">
           <h2 className="pa-h2">{t('E-39.open.title')}</h2>
           {openItems.length === 0 ? (
-            <EmptyState title={t('E-39.empty.title')} body={t('E-39.empty.body')} action={<Button href="/good-standing" variant="secondary">{t('E-39.empty.action')}</Button>} />
+            <EmptyState title={t('E-39.empty.title')} action={<Button href="/good-standing" variant="secondary">{t('E-39.empty.action')}</Button>}>{t('E-39.empty.body')}</EmptyState>
           ) : (
             openItems.map((item) => (
               <Card key={item.id} title={t(`E-39.open.type.${item.type}`)}>

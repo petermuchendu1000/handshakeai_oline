@@ -554,6 +554,9 @@ importers:
       '@pantheons/observability':
         specifier: workspace:*
         version: link:../../packages/observability
+      age-encryption:
+        specifier: 0.3.1
+        version: 0.3.1
       server-only:
         specifier: 0.0.1
         version: 0.0.1

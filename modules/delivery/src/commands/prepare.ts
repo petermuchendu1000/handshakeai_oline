@@ -6,7 +6,7 @@
  * confirmed by an authenticity finding are excluded with a reason, never delivered.
  */
 import { defineCommand, isSystem, ok } from '@pantheons/kernel';
-import { DeliveryBatchPrepared } from '@pantheons/contracts/delivery';
+import { DeliveryBatchCancelled, DeliveryBatchPrepared } from '@pantheons/contracts/delivery';
 import { z } from 'zod';
 import { isStaff, labCan, staffCan } from '../infra/access';
 import { batchById, destinationById, insertBatch, insertBatchItem, insertExclusion, preparingBatchExists, schemaById, scheduleById, setBatchStatus, setScheduleStatus, upsertCriterionResult } from '../infra/repo';
@@ -145,7 +145,6 @@ export const CancelBatch = defineCommand({
       const batch = await batchById(w, input.batchId, true);
       if (!batch || !(await staffCan(ctx.tx, 'deliveries:write', batch.labOrgId))) return dfail('notFound');
       if (['delivered', 'accepted', 'superseded'].includes(batch.status)) return dfail('alreadyReleased');
-      const { DeliveryBatchCancelled } = await import('@pantheons/contracts/delivery');
       return guarded(w, async (sql) => {
         if (!(await setBatchStatus(sql, batch.id, ['preparing', 'ready'], 'cancelled', { cancelledReason: input.reason }))) return dfail('invalidTransition');
         if (batch.scheduleId) await setScheduleStatus(sql, batch.scheduleId, ['in_qa'], 'in_production', { clearBatch: true });

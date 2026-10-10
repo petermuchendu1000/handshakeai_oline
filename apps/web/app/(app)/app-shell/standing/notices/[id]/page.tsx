@@ -34,9 +34,10 @@ export default async function Page({ params }: { params: Params }) {
       <Card title={t('E-40.unavailable.title')}>
         <EmptyState
           title={t('E-40.unavailable.title')}
-          body={t('E-40.unavailable.body')}
           action={<Button href="/standing" variant="primary">{t('E-40.unavailable.action')}</Button>}
-        />
+        >
+          {t('E-40.unavailable.body')}
+        </EmptyState>
       </Card>
       <Card title={t('E-40.performance.title')}>
         <p>{t('E-40.performance.body')}</p>

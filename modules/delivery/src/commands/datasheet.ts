@@ -6,8 +6,8 @@
  * from the recorded batch items, signs its canonical bytes with the Ed25519 ArtifactSigner (fail closed if the signer
  * is unwired), checks every SOW criterion is measured, and freezes the batch. CorrectDatasheet is two-person.
  */
-import { defineCommand, isSystem, ok, type DbTransaction } from '@pantheons/kernel';
-import { DeliveryDatasheetGenerated } from '@pantheons/contracts/delivery';
+import { defineCommand, isSystem, ok, type CommandContext, type DbTransaction } from '@pantheons/kernel';
+import { DeliveryBatchReady, DeliveryDatasheetGenerated } from '@pantheons/contracts/delivery';
 import { z } from 'zod';
 import { buildManifest, sha256OfCanonical, sha256sums, type ManifestFile } from '../domain/canonical';
 import { buildDatasheet, ledgerRef, schemaRef, suppressSmallN, type DatasheetSection, type Figure } from '../domain/datasheet';
@@ -18,7 +18,7 @@ import { callUpstream, LabsGetProject, QualityGetBatchQualitySummary } from '../
 import { deliveryPorts } from '../runtime';
 import { dfail, param, tid } from './common';
 
-async function assembleDatasheet(ctx: Parameters<Parameters<typeof import('@pantheons/kernel').defineCommand>[0]['handler']>[0], w: DbTransaction, batch: NonNullable<Awaited<ReturnType<typeof batchById>>>, schemaVersion: string, dsVersion: number, projectName: string, minN: number): Promise<Record<string, unknown>> {
+async function assembleDatasheet(ctx: CommandContext, w: DbTransaction, batch: NonNullable<Awaited<ReturnType<typeof batchById>>>, schemaVersion: string, dsVersion: number, projectName: string, minN: number): Promise<Record<string, unknown>> {
   const summary = await callUpstream(ctx.query, ctx.tx, QualityGetBatchQualitySummary, { batchId: batch.id, projectId: batch.projectId });
   const q = summary.ok ? summary.value : null;
   const agreement = q?.agreement ?? null;
@@ -124,7 +124,6 @@ export const MarkBatchReady = defineCommand({
         const manifestSha = sha256OfCanonical(signedManifest);
         await insertFile(sql, { labOrgId: batch.labOrgId, batchId: batch.id, fileId: batch.id, pathInBatch: 'SHA256SUMS', role: 'checksums', briefType: null, rowCount: null, schemaVersion: null, sizeBytes: sha256sums(files).length, encryption: 'none', signingKeyRef: null });
         if (!(await setBatchStatus(sql, batch.id, ['preparing'], 'ready', { readyAt: ctx.now, manifestSignature: sig.signature, signingKeyRef: sig.keyRef, fileCount: fileCount + 2, standardVersionIds: batch.standardVersionIds }))) return dfail('invalidTransition');
-        const { DeliveryBatchReady } = await import('@pantheons/contracts/delivery');
         const e = await ctx.emit(DeliveryBatchReady, { batch_id: tid('bat', batch.id), project_id: tid('prj', batch.projectId), manifest_sha256: manifestSha }, { aggregateId: batch.id, tenantId: batch.labOrgId });
         if (!e.ok) return e;
         return ok({ batchId: batch.id, status: 'ready' as const, manifestSha256: manifestSha });
