@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { GetLabAccessSettings, GetRolesMatrix, ListLabMembers, ListStaffWithTenantAccess } from '@pantheons/contracts/iam';
-import { Banner, Button, Card, Checkbox, ChoiceGroup, EmptyState, Field, Input, PageHeader, Radio, Select, StatusChip, Table, Td, Textarea, Th, formatDate, type StatusTone } from '@pantheons/ui';
+import { Banner, Button, Card, Checkbox, ChoiceGroup, EmptyState, Field, Input, Link, PageHeader, Radio, Select, StatusChip, Table, Td, Textarea, Th, formatDate, type StatusTone } from '@pantheons/ui';
 import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { LabSurfaceShell } from '@/shells/surface-shells';
@@ -73,12 +73,22 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
   const roleName = (code: string) => roles.find((r) => r.roleCode === code)?.roleName ?? code;
   const roleOptions = roles.map((r) => ({ value: r.roleCode, label: r.roleName }));
+
   /**
-   * Whether this session may change access. The settings query needs `org:configure` (or `security:read`),
-   * so a refusal there is the honest signal that the person can read the page but not act on it — better
-   * than showing forms that will refuse on submit.
+   * Whether this session may change access. The settings query needs `org:configure`, so a refusal there is
+   * the honest signal that the person cannot act — better than showing forms that refuse on submit.
+   *
+   * But "cannot act" has two very different causes, and saying the wrong one sends the person to the wrong
+   * place. `app.has_lab_permission` returns false for **every** permission of a role that requires two-step
+   * sign-in while the session is still `aal1` (35 R-086), so a genuine admin on a fresh email-link session
+   * sees exactly what someone with no permission sees. Telling them "ask one of your admins" when they *are*
+   * the admin is both wrong and a dead end. The session's own membership row is visible to its owner even at
+   * `aal1`, so the role is known, and the roles matrix says whether that role requires the step-up.
    */
+  const myMembership = members.find((m) => m.userId === actor.userId) ?? null;
+  const myRole = myMembership === null ? null : (roles.find((r) => r.roleCode === myMembership.roleCode) ?? null);
   const mayConfigure = settingsResult !== null && settingsResult.ok;
+  const needsStepUp = !mayConfigure && actor.aal !== 'aal2' && myRole?.requiresMfa === true;
   const guestMaxDays = settings?.policy.guestMaxDays ?? settings?.policy.defaultGuestMaxDays ?? 0;
 
   return (
@@ -88,7 +98,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       {notice === null ? null : <Banner tone="standing" live="polite">{tDynamic(`L-21.notice.${notice}`, 'L-21.notice.invited')}</Banner>}
       {error === null ? null : <Banner tone="restricted">{tError(error)}</Banner>}
       {membersResult !== null && !membersResult.ok ? <Banner tone="notice">{tError(membersResult.error.code)}</Banner> : null}
-      {mayConfigure ? null : <Banner tone="info" title={t('L-21.readOnly.title')}>{t('L-21.readOnly')}</Banner>}
+      {mayConfigure ? null : needsStepUp ? (
+        <Banner tone="review" title={t('L-21.stepUp.title')} action={<Link href="/auth/mfa">{t('L-21.stepUp.action')}</Link>}>
+          {t('L-21.stepUp')}
+        </Banner>
+      ) : (
+        <Banner tone="info" title={t('L-21.readOnly.title')}>{t('L-21.readOnly')}</Banner>
+      )}
+      {/* A refusal that is neither of those is said out loud rather than rendered as an absent card. */}
+      {mayConfigure || needsStepUp || settingsResult === null || settingsResult.ok ? null : (
+        <Banner tone="notice">{t('L-21.settingsUnavailable')}</Banner>
+      )}
 
       {/* I-10-08 stated on the page, not only enforced in the database. */}
       <Banner tone="info" title={t('L-21.lastAdmin.title')}>{t('L-21.lastAdmin')}</Banner>

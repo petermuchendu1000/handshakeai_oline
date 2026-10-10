@@ -8,8 +8,8 @@
  * straight from the action to the screen, with no URL, no cookie and no second read (37 §10). The table, the
  * revoke buttons and every other control on the page are server-rendered forms that work with JavaScript off.
  *
- * The one-time panel stays until the person ticks "I have stored this key": the confirm gates the form, not
- * the display, so nothing can scroll the key away before it has been copied (L-17 accessibility note).
+ * Every label is a finished string: a Server Component cannot pass a function across this boundary, and the
+ * sentences need the catalogue and the viewer's time zone, so the server actions build them.
  */
 import { useActionState, useState } from 'react';
 import { Banner, Button, Card, Checkbox, ChoiceGroup, Field, Input, Select, Textarea } from '@pantheons/ui';
@@ -34,22 +34,21 @@ export interface ApiKeyLabels {
   readonly stored: string;
   readonly rotate: string;
   readonly rotatedTitle: string;
-  readonly overlap: (date: string) => string;
-  readonly error: (code: string) => string;
 }
 
 /** The one-time panel. Read-only field so the key can be selected and copied but not edited by accident. */
 function RevealedKey({ state, labels }: { state: KeyState; labels: ApiKeyLabels }) {
   const [stored, setStored] = useState(false);
-  if (state.errorCode !== null) return <Banner tone="restricted">{labels.error(state.errorCode)}</Banner>;
+  if (state.errorText !== null) return <Banner tone="restricted">{state.errorText}</Banner>;
   if (state.key === null) return null;
   return (
-    <Banner tone="notice" title={state.oldKeyStopsAt === null ? labels.shownOnceTitle : labels.rotatedTitle}>
+    <Banner tone="notice" title={state.overlapText === null ? labels.shownOnceTitle : labels.rotatedTitle} live="polite">
       <p>{labels.shownOnce}</p>
-      {state.oldKeyStopsAt === null ? null : <p>{labels.overlap(state.oldKeyStopsAt)}</p>}
+      {state.overlapText === null ? null : <p>{state.overlapText}</p>}
       <Field label={labels.value}>
-        <Input readOnly value={state.key} aria-live="polite" />
+        <Input readOnly value={state.key} />
       </Field>
+      {/* The confirm gates nothing but itself: the key stays on screen until the person says they have it. */}
       <Checkbox name="stored" label={labels.stored} checked={stored} onChange={(e) => setStored(e.currentTarget.checked)} />
     </Banner>
   );

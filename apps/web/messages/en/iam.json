@@ -285,5 +285,11 @@
   "L-21.members.lastActive": "Last active",
   "L-21.policy.emailLink.on": "Sign-in by an email link is on. It is the way in that does not depend on anything else, so we keep it available unless you require single sign-on.",
   "L-21.policy.emailLink.off": "Sign-in by an email link is off because you require single sign-on. Lifting that requirement turns it back on.",
-  "L-21.remove.revokeKeys": "Also revoke the API keys this person created"
+  "L-21.remove.revokeKeys": "Also revoke the API keys this person created",
+  "L-21.stepUp.title": "Finish two-step sign-in to change access",
+  "L-21.stepUp": "Your role needs two-step sign-in before it can do anything, so this session can read the page but not change it. Set up or complete two-step sign-in and come back.",
+  "L-21.stepUp.action": "Go to two-step sign-in",
+  "L-17.keys.stepUp.title": "Finish two-step sign-in to manage keys",
+  "L-17.keys.stepUp": "Creating, rotating and revoking keys needs two-step sign-in. This session has not completed it, so the keys are shown read-only.",
+  "L-21.settingsUnavailable": "The sign-in policy and single sign-on could not be loaded, so they are not shown rather than shown wrong."
 }

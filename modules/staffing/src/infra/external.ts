@@ -32,6 +32,17 @@ const uuid = z.uuid();
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const minor = z.string().regex(/^(0|[1-9][0-9]*)$/);
 const rateUnit = z.enum(['hour', 'brief', 'item', 'review', 'module']);
+export type RateUnit = z.infer<typeof rateUnit>;
+
+/**
+ * 13 carries a rate unit as an open string; 14 stores the five it prices against (`ck` on `staffing.placements`).
+ * `null` for anything else, so an engagement priced in a unit 14 does not know is left off the board rather than
+ * shown under the wrong unit.
+ */
+export function asRateUnit(value: string): RateUnit | null {
+  const parsed = rateUnit.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
 
 export const criterionSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('field'), fieldId: uuid, subFieldId: uuid.optional() }),

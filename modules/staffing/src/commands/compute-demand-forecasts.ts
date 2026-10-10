@@ -13,7 +13,7 @@ import { isSystemActor } from '../domain/authz';
 import { computeForecast, fieldHours, FORECAST_METHOD_VERSION, weekStart, type ForecastParameters } from '../domain/intake';
 import { addDays } from '../domain/matching';
 import { readNumbers } from '../infra/db';
-import { callExternal, LabsListDemandSchedule, WorkGetWeeklyHoursByField } from '../infra/external';
+import { callExternal, demandWeeksForField, LabsListDemandSchedule, WorkGetWeeklyHoursByField } from '../infra/external';
 import { engagementsOfField, insertForecastRows, listPanels, memberCapacities, memberCounts, setForecastStatus, setPanelIntake, weeklyDepartureRateBps, type PanelRow } from '../infra/panels-repo';
 import { decide, todayIn } from './_shared';
 
@@ -66,8 +66,11 @@ export const ComputeDemandForecasts = defineCommand({
     };
 
     for (const panel of panels) {
-      const demand = await callExternal(ctx, LabsListDemandSchedule, { fieldIds: [panel.fieldId], fromWeekOn: firstWeek, weeks: p.horizonWeeks });
-      if (!demand.ok) {
+      // 13 answers every signed SOW's schedule, not a per-field weekly breakdown; `demandWeeksForField` takes the
+      // rows that carry what the forecast needs. Nothing usable counts as unavailable, exactly like 13 being down.
+      const demand = await callExternal(ctx, LabsListDemandSchedule, {});
+      const demandWeeks = demand.ok ? demandWeeksForField(demand.value.rows, panel.fieldId) : null;
+      if (demandWeeks === null) {
         counts.unavailable += 1;
         const ageDays = panel.forecastAsOf === null ? Infinity : (Date.parse(ctx.now) - Date.parse(panel.forecastAsOf)) / 86_400_000;
         if (panel.forecastStatus === 'current' && ageDays > maxAgeDays) {
@@ -84,7 +87,7 @@ export const ComputeDemandForecasts = defineCommand({
             const admitted = (await memberCounts(ctx.tx, panel.id)).admitted;
       const weeks = Array.from({ length: p.horizonWeeks }, (_, i) => {
         const weekOn = addDays(firstWeek, 7 * i);
-        const rows = demand.value.rows.filter((r) => r.weekOn === weekOn && r.fieldId === panel.fieldId);
+        const rows = demandWeeks.filter((r) => r.weekOn === weekOn);
         return { weekOn, signedSowSeconds: rows.reduce((n, r) => n + r.signedSowSeconds, 0), pipelineWeightedSeconds: rows.reduce((n, r) => n + r.pipelineWeightedSeconds, 0) };
       });
       const forecast = computeForecast(

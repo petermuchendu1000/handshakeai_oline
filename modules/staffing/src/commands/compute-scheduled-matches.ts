@@ -18,7 +18,7 @@ export const ComputeScheduledMatches = defineCommand({
     if (!listings.ok) return fail(STAFFING_ERRORS.dependency);
     let completed = 0;
     let failed = 0;
-    for (const l of listings.value.items) {
+    for (const l of listings.value.listings) {
       const r = await executeCommand(ComputeMatches, envOf(ctx), { engagementId: l.engagementId, trigger: 'scheduled' });
       if (r.ok && r.value.status === 'completed') completed += 1;
       else failed += 1;

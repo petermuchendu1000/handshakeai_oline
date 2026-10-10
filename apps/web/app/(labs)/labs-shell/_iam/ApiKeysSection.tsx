@@ -11,8 +11,8 @@
  * A revoked key keeps its row, greyed, because a lab doing its own security review needs to see that the key
  * existed and when it stopped (L-17 "Revoked: retained in table").
  */
-import { ListApiKeys } from '@pantheons/contracts/iam';
-import { Banner, Button, Card, EmptyState, StatusChip, Table, Td, Th, formatDate, type StatusTone } from '@pantheons/ui';
+import { GetRolesMatrix, ListApiKeys, ListLabMembers } from '@pantheons/contracts/iam';
+import { Banner, Button, Card, EmptyState, Link, StatusChip, Table, Td, Th, formatDate, type StatusTone } from '@pantheons/ui';
 import type { ActorContext } from '@pantheons/kernel';
 import { runQuery } from '@/server/composition';
 import { CreateApiKey, RotateApiKey, type ApiKeyLabels } from './CreateApiKey';
@@ -28,8 +28,21 @@ export async function ApiKeysSection({ actor, params }: { actor: ActorContext; p
   const labOrgId = actor.labOrgId;
   const notice = typeof params['keyNotice'] === 'string' ? params['keyNotice'] : null;
   const errorCode = typeof params['keyError'] === 'string' ? params['keyError'] : null;
-  const result = labOrgId === undefined ? null : await runQuery(ListApiKeys, actor, { labOrgId, limit: 50 });
+  const [result, membersResult, rolesResult] = await Promise.all([
+    labOrgId === undefined ? null : runQuery(ListApiKeys, actor, { labOrgId, limit: 50 }),
+    labOrgId === undefined ? null : runQuery(ListLabMembers, actor, { labOrgId }),
+    runQuery(GetRolesMatrix, actor, { actorKind: 'lab_member' }),
+  ]);
   const data = result !== null && result.ok ? result.value : null;
+  /**
+   * `app.has_lab_permission` refuses every permission of a role that requires two-step sign-in while the
+   * session is still `aal1` (35 R-086). So "Create key" would refuse with `IAM.NOT_A_MEMBER` for a genuine
+   * lab engineer who simply has not stepped up — a refusal that reads as "you are not allowed" when the
+   * truth is "not yet in this session". The section says which it is instead of hiding the difference.
+   */
+  const myRoleCode = (membersResult !== null && membersResult.ok ? membersResult.value.members : []).find((m) => m.userId === actor.userId)?.roleCode ?? null;
+  const myRole = myRoleCode === null || !rolesResult.ok ? null : (rolesResult.value.roles.find((r) => r.roleCode === myRoleCode) ?? null);
+  const needsStepUp = actor.aal !== 'aal2' && myRole?.requiresMfa === true;
   const when = (iso: string) => formatDate(iso, { timeZone: actor.timeZone });
 
   const labels: ApiKeyLabels = {
@@ -50,8 +63,6 @@ export async function ApiKeysSection({ actor, params }: { actor: ActorContext; p
     stored: t('L-17.keys.stored.label'),
     rotate: t('L-17.keys.rotate'),
     rotatedTitle: t('L-17.keys.rotate.title'),
-    overlap: (date: string) => t('L-17.keys.rotate.overlap', { date: when(date) }),
-    error: (code: string) => tError(code),
   };
 
   const expiring = (data?.keys ?? []).filter((k) => k.expiringSoon);
@@ -70,6 +81,12 @@ export async function ApiKeysSection({ actor, params }: { actor: ActorContext; p
           {t('L-17.keys.unavailable')}
         </Banner>
       ) : null}
+
+      {!needsStepUp ? null : (
+        <Banner tone="review" title={t('L-17.keys.stepUp.title')} action={<Link href="/auth/mfa">{t('L-21.stepUp.action')}</Link>}>
+          {t('L-17.keys.stepUp')}
+        </Banner>
+      )}
 
       {expiring.length === 0 ? null : (
         <Banner tone="notice" title={t('L-17.keys.expiringSoon.title')}>
@@ -115,7 +132,7 @@ export async function ApiKeysSection({ actor, params }: { actor: ActorContext; p
                   <StatusChip tone={STATE_TONE[key.state] ?? 'notice'}>{tDynamic(`L-17.keys.state.${key.state}`, 'L-17.keys.state.active')}</StatusChip>
                 </Td>
                 <Td>
-                  {key.state !== 'active' ? (
+                  {key.state !== 'active' || needsStepUp ? (
                     '—'
                   ) : (
                     <>
@@ -135,7 +152,7 @@ export async function ApiKeysSection({ actor, params }: { actor: ActorContext; p
         </Table>
       )}
 
-      {data !== null && data.apiAvailable ? <CreateApiKey labels={labels} scopes={data.scopes} /> : null}
+      {data !== null && data.apiAvailable && !needsStepUp ? <CreateApiKey labels={labels} scopes={data.scopes} /> : null}
     </Card>
   );
 }

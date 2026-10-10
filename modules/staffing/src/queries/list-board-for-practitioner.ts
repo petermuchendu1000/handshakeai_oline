@@ -9,7 +9,7 @@ import { ListBoardForPractitioner } from '@pantheons/contracts/staffing';
 import { isPractitioner } from '../domain/authz';
 import { boardClass, evaluateGates, isBelowPrivateMinimum, reusableSteps, tierValues, type Policy } from '../domain/matching';
 import { matchInput } from '../domain/snapshots';
-import { callExternal, fxPpm, LabsListEngagementListings, VettingCheckEligibility } from '../infra/external';
+import { asRateUnit, callExternal, fxPpm, LabsListEngagementListings, VettingCheckEligibility } from '../infra/external';
 import { ownFeatures } from '../infra/features-repo';
 import { placementHistory } from '../infra/offers-repo';
 import { publishedPolicy } from '../infra/policy-repo';
@@ -37,6 +37,8 @@ export const listBoardForPractitioner = defineQuery(ListBoardForPractitioner, {
     const items = [];
     let hidden = 0;
     for (const l of listings.value.listings) {
+      const unit = asRateUnit(l.rateUnit);
+      if (unit === null) continue;
       const terms = await loadTerms(ctx, l.engagementId);
       if (!terms.ok) continue;
       const e = await engagementOf(ctx, terms.value);
@@ -60,7 +62,10 @@ export const listBoardForPractitioner = defineQuery(ListBoardForPractitioner, {
       const tiers = tierValues(e, spec, p, policy, runCtx);
       const current = history.filter((h) => h.fieldId === e.fieldId && h.rateUnit === e.rate.unit && h.currency === e.rate.currency && h.endedOn === null).sort((a, b) => (a.lockedAt < b.lockedAt ? 1 : -1))[0];
       items.push({
-        engagementId: l.engagementId, slug: l.slug, title: l.title, sectorLabel: l.sectorLabel, rate: l.rate, postedAt: l.postedAt, eligibilityClass: cls,
+        engagementId: l.engagementId, slug: l.slug, title: l.title, sectorLabel: l.sectorLabel,
+        // 13 carries the rate flat on the card and `publishedAt` for when it went up; a listing with no publish
+        // instant sorts last rather than being dropped from the board.
+        rate: { amountMinor: l.rateMinor, currency: l.currency, unit }, postedAt: l.publishedAt ?? '', eligibilityClass: cls,
         reasons: gates.flatMap((g) => g.reasons).filter((r) => r.audience !== 'staff'), stepsDone: steps.done, stepsTotal: steps.total,
         paysLess: current !== undefined && BigInt(e.rate.amountMinor) < BigInt(current.lockedRateMinor), hiddenBelowMinimum: below, _met: tiers.t2Met,
       });

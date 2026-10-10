@@ -30,9 +30,11 @@ import {
   type ApiKeyScope,
 } from '@pantheons/iam';
 import type { ActorContext, AppError, Result } from '@pantheons/kernel';
+import { formatDate } from '@pantheons/ui';
 import { requireActor } from '@/server/actor';
 import { runCommand } from '@/server/composition';
 import { iamRuntime } from '@/server/iam-runtime';
+import { t, tError } from './messages';
 import { noKey, type KeyState } from './state';
 
 const MEMBERS = '/settings/members';
@@ -190,7 +192,7 @@ const isScope = (value: string): value is ApiKeyScope => (API_KEY_SCOPES as read
 export async function createApiKeyAction(_previous: KeyState, form: FormData): Promise<KeyState> {
   const { actor } = await requireActor(API);
   const labOrgId = actor.labOrgId;
-  if (labOrgId === undefined) return { ...noKey, errorCode: 'IAM.NOT_A_MEMBER' };
+  if (labOrgId === undefined) return { ...noKey, errorText: tError('IAM.NOT_A_MEMBER') };
   const days = int(form, 'expiresInDays');
   const result = await createApiKey(iamRuntime(), actor, {
     labOrgId,
@@ -199,15 +201,18 @@ export async function createApiKeyAction(_previous: KeyState, form: FormData): P
     ipAllowlist: lines(form, 'ipAllowlist'),
     expiresAt: days === null ? null : new Date(Date.now() + days * 86_400_000).toISOString(),
   });
-  if (!result.ok) return { ...noKey, errorCode: result.error.code };
-  return { key: result.value.key, oldKeyStopsAt: null, errorCode: null };
+  if (!result.ok) return { ...noKey, errorText: tError(result.error.code) };
+  return { key: result.value.key, overlapText: null, errorText: null };
 }
 
 export async function rotateApiKeyAction(_previous: KeyState, form: FormData): Promise<KeyState> {
   const { actor } = await requireActor(API);
   const result = await rotateApiKey(iamRuntime(), actor, str(form, 'apiKeyId'));
-  if (!result.ok) return { ...noKey, errorCode: result.error.code };
-  return { key: result.value.key, oldKeyStopsAt: result.value.oldKeyStopsAt, errorCode: null };
+  if (!result.ok) return { ...noKey, errorText: tError(result.error.code) };
+  // The sentence is built here: the client island may not be handed a formatter, and only the server knows
+  // the catalogue and the viewer's time zone.
+  const overlapText = t('L-17.keys.rotate.overlap', { date: formatDate(result.value.oldKeyStopsAt, { timeZone: actor.timeZone }) });
+  return { key: result.value.key, overlapText, errorText: null };
 }
 
 export async function revokeApiKeyAction(form: FormData): Promise<void> {
