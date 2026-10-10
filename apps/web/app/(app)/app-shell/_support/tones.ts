@@ -122,7 +122,7 @@ export function deliveryTone(status: string): Tone {
  * The support desk's queue banner (A-31). A tick is earned only by an empty queue: work still waiting on us is
  * not an achievement, however well the clocks are running.
  */
-export function queueTone(counts: { readonly awaitingStaff: number; readonly overdue: number }): Tone {
+export function queueTone(counts: { readonly awaitingStaff: number; readonly overdue: number }): StatusTone {
   if (counts.overdue > 0) return 'restricted';
   if (counts.awaitingStaff > 0) return 'notice';
   return 'standing';
