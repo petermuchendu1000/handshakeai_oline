@@ -6,17 +6,13 @@
 import { formatTypedId, ok, type ActorContext, type QueryDefinition, type StaffRole } from '@pantheons/kernel';
 import type { Harness } from '@pantheons/testing/db';
 import { dbActors } from '@pantheons/testing/db';
+import { GetEngagementTerms, GetStandardVersion, GetTrainingModule } from '@pantheons/contracts/labs';
+import { GetExposureAllowance } from '@pantheons/contracts/ops';
+import { GetRateCard } from '@pantheons/contracts/pay';
+import { GetActiveRestrictions } from '@pantheons/contracts/standing';
+import { GetPlacementTerms } from '@pantheons/contracts/staffing';
+import { GetQualificationRunSpec } from '@pantheons/contracts/vetting';
 import { SyncBriefTypeRegistry } from '../../src/registry';
-import {
-  LabsGetPinnedStandard,
-  LabsGetStandardVersion,
-  OpsGetProtectedSettings,
-  PayGetRateCard,
-  StandingGetActiveRestrictions,
-  StaffingGetPlacement,
-  LabsGetTrainingModule,
-  VettingGetQualificationRunSpec,
-} from '../../src/infra/upstream';
 
 const uuid = (): string => crypto.randomUUID();
 const q = (v: string | null): string => (v === null ? 'null' : `'${v.replace(/'/g, "''")}'`);
@@ -140,25 +136,68 @@ export async function placePractitioner(h: Harness, p: PractitionerFixture, e: E
 export const STANDARD_VERSION_ID = '0192f2a0-0000-7000-8000-00000000c0e0';
 export const CLAUSE_ID = '0192f2a0-0000-7000-8000-00000000c1a0';
 
+const STANDARD_ID = '0192f2a0-0000-7000-8000-00000000d0e0';
+
 export interface UpstreamFakes {
-  restrictions: { restrictionId: string; scope: 'new_briefs' | 'engagement' | 'account' | 'field' | 'other'; engagementId: string | null; inFlightPolicy: 'finish_and_pay' | 'return_and_pay' }[];
+  restrictions: { restrictionId: string; scope: 'engagement' | 'new_briefs' | 'referee' | 'account'; engagementId: string | null; fieldId?: string | null; kind?: 'interim' | 'final' | 'protective'; inFlightPolicy: 'finish_and_pay' | 'return_and_pay' }[];
+  /** null = 25's query unavailable; a value drives `GetExposureAllowance`. */
   protected: { optedIn: boolean; categories: string[] | null; capReached: boolean; capResetAt: string | null } | null;
   capSeconds: number;
   failStandard?: boolean;
 }
 
-/** Stand-ins for the upstream queries Work calls (13, 14, 17, 18, 25), registered in the harness registry only. */
+const money = (minor: string | number) => ({ amountMinor: String(minor), currency: 'GBP' });
+
+/** Owner query descriptors (13, 14, 17, 18, 25, 12) stubbed with valid outputs, registered in the harness only. */
 export function upstreamFakes(state: UpstreamFakes): QueryDefinition[] {
-  const def = (d: unknown, handler: () => unknown): QueryDefinition => ({ descriptor: d, handler: async () => handler() }) as unknown as QueryDefinition;
+  const def = (d: unknown, handler: (input: Record<string, unknown>) => unknown): QueryDefinition => ({ descriptor: d, handler: async (_ctx: unknown, input: Record<string, unknown>) => handler(input) }) as unknown as QueryDefinition;
+  const dependency = (module: string) => ({ ok: false as const, error: { code: `${module}.DEPENDENCY_UNAVAILABLE`, category: 'dependency', messageKey: 'x', refCode: 'ERR-000000' } });
+  const standardHeader = {
+    standardId: STANDARD_ID, standardVersionId: STANDARD_VERSION_ID, title: 'Sample Standard', versionLabel: 'v3.2', status: 'live', projectId: STANDARD_ID,
+    contentSha256: null, scoringScheme: null, proposedChangeType: null, changeSummary: null, basedOnVersionId: null, release: null, contentDeleted: false, comments: [],
+  };
+  const clause = {
+    clauseId: CLAUSE_ID, clauseKey: 'c-4-2', number: '§4.2', parentClauseKey: null, kind: 'rule', title: 'Sample clause', body: 'Sample clause text.',
+    appliesToBriefTypes: [], sortOrder: 1, changeMarker: 'unchanged', draftRevision: 0,
+  };
   return [
-    def(LabsGetPinnedStandard, () => (state.failStandard ? { ok: false, error: { code: 'LABS.DEPENDENCY_UNAVAILABLE', category: 'dependency', messageKey: 'x', refCode: 'ERR-000000' } } : ok({ standardVersionId: STANDARD_VERSION_ID, versionLabel: 'v3.2' }))),
-    def(LabsGetStandardVersion, () => ok({ standardVersionId: STANDARD_VERSION_ID, versionLabel: 'v3.2', effectiveFrom: null, clauses: [{ clauseId: CLAUSE_ID, code: '§4.2', title: 'Sample clause', body: 'Sample clause text.' }] })),
-    def(StandingGetActiveRestrictions, () => ok({ restrictions: state.restrictions })),
-    def(OpsGetProtectedSettings, () => (state.protected === null ? { ok: false, error: { code: 'OPS.DEPENDENCY_UNAVAILABLE', category: 'dependency', messageKey: 'x', refCode: 'ERR-000000' } } : ok(state.protected))),
-    def(PayGetRateCard, () => ok({ capSeconds: state.capSeconds })),
-    def(StaffingGetPlacement, () => ({ ok: false, error: { code: 'STAFFING.QUERY_NOT_REGISTERED', category: 'internal', messageKey: 'x', refCode: 'ERR-000000' } })),
-    def(LabsGetTrainingModule, () => ({ ok: false, error: { code: 'LABS.QUERY_NOT_REGISTERED', category: 'internal', messageKey: 'x', refCode: 'ERR-000000' } })),
-    def(VettingGetQualificationRunSpec, () => ({ ok: false, error: { code: 'VETTING.QUERY_NOT_REGISTERED', category: 'internal', messageKey: 'x', refCode: 'ERR-000000' } })),
+    def(GetStandardVersion, (input) =>
+      state.failStandard
+        ? dependency('LABS')
+        : ok({ ...standardHeader, clauses: input['headerOnly'] === true ? [] : [clause] }),
+    ),
+    def(GetEngagementTerms, (input) =>
+      ok({
+        engagementId: input['engagementId'], projectId: STANDARD_ID, title: 'Sample engagement', summary: 'Sample engagement summary.', status: 'active', briefTypeCodes: ['pairwise'], requirements: {},
+        rateMinor: '9500', rateUnit: 'hour', currency: 'GBP', rateCardId: STANDARD_ID, hoursPerWeekMin: 5, hoursPerWeekMax: 20, expectedLengthDays: 60, expectedStartOn: '2026-10-01', expectedEndOn: '2026-12-15',
+        timeZone: 'UTC', noticeDays: 14, monitoringPolicy: 'output_only', proctoringScope: null, sectorLabel: 'Frontier lab', clientName: null, clientNameDisclosure: 'withheld', eligibleCountryCodes: [],
+        workAuthorisationRequired: false, visaSponsorshipOffered: false, isProtected: false, protectedCategories: [], protectedPremiumBps: null, paysLessThanPredecessor: false, predecessorEngagementId: null, windDownBilling: 'offer_hours',
+        standard: { standardId: STANDARD_ID, title: 'Sample Standard', liveVersionLabel: 'v3.2' }, reviewSampleRateBps: 2000, placesCount: null, closesOn: null, openedAt: null, closedAt: null, lockVersion: 1, listing: null,
+      }),
+    ),
+    def(GetActiveRestrictions, () => ok(state.restrictions.map((r) => ({
+      restrictionId: r.restrictionId, scope: r.scope, engagementId: r.engagementId, fieldId: r.fieldId ?? null, kind: r.kind ?? 'interim', inFlightPolicy: r.inFlightPolicy, effectiveFrom: '2026-10-01T00:00:00.000Z', reviewOn: '2026-10-20',
+    })))),
+    def(GetExposureAllowance, () => {
+      if (state.protected === null) return dependency('OPS');
+      const s = state.protected;
+      const reason = !s.optedIn ? 'not_opted_in' : s.capReached ? 'daily_cap' : 'ok';
+      return ok({ allowed: reason === 'ok', reason, remainingDailySeconds: s.capReached ? 0 : 3600, remainingWeeklySeconds: s.capReached ? 0 : 36000, warnBeforeEach: false, resetAt: s.capResetAt?.slice(0, 10) ?? '2026-10-11' });
+    }),
+    def(GetRateCard, (input) =>
+      ok({
+        rateCardId: STANDARD_ID, rateMethodId: STANDARD_ID, rateMethodVersionId: STANDARD_ID, versionNo: 1, paySubject: input['paySubject'], fieldId: null, level: null, payLocationGroup: 'global',
+        rateMinor: '9500', rateUnit: 'hour', currency: 'GBP', estimateMinSeconds: 600, estimateMaxSeconds: 1080, capSeconds: state.capSeconds, overrunCapKind: 'multiple_of_estimate_max', overrunCapMultipleBps: 20000, protectedPremiumBps: 0,
+      }),
+    ),
+    def(GetPlacementTerms, (input) =>
+      ok({
+        placementId: input['placementId'], practitionerId: STANDARD_ID, engagementId: STANDARD_ID, status: 'active', lockedRate: money('9500'), rateUnit: 'hour', rateCardId: STANDARD_ID, rateMethodVersionId: STANDARD_ID,
+        expectedWeeklySeconds: 72000, maxWeeklySeconds: 144000, noticeDays: 14, startOn: '2026-10-01', plannedEndOn: null, timeZone: 'UTC', readyAt: '2026-10-01T00:00:00.000Z', rateHistory: [],
+      }),
+    ),
+    def(GetTrainingModule, () => dependency('LABS')),
+    def(GetQualificationRunSpec, () => dependency('VETTING')),
   ];
 }
 

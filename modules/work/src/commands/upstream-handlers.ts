@@ -4,7 +4,7 @@
  * session with its time (C1); a step-away from Protected work leaves no skip record and is never scored (C14).
  * Every handler is idempotent (platform consumer receipts) and records the event it applied (`source_event_id`).
  */
-import { addSeconds, compareInstants, defineCommand, instantSchema, ok, toUuid, type CommandContext, type DbTransaction, type Result } from '@pantheons/kernel';
+import { addSeconds, compareInstants, defineCommand, instantSchema, ok, type CommandContext, type DbTransaction, type Result } from '@pantheons/kernel';
 import { sqlOf } from '@pantheons/db';
 import { z } from 'zod';
 import { unfreezeReservation } from '../domain/reservation';
@@ -54,7 +54,7 @@ export const UpsertEligibilityFromPlacement = handler(
   { eventId, placementId: z.uuid(), engagementId: z.uuid(), practitionerId: z.uuid(), labOrgId: z.uuid().nullable(), rate: rate.nullable().default(null) },
   async (ctx, w, i) => {
     let lockedRate = i.rate;
-    let labOrgId = i.labOrgId;
+    const labOrgId = i.labOrgId;
     if (lockedRate === null || labOrgId === null) {
       // 14's placement terms carry the locked rate, not the tenant: the tenant comes from the event or nothing.
       const placement = await placementTerms(ctx.query, w, { placementId: i.placementId });
