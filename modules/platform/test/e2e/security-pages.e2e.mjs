@@ -27,11 +27,27 @@ const SHOTS = new URL('../../../../docs/screenshots/platform/', import.meta.url)
 mkdirSync(SHOTS, { recursive: true });
 
 function psql(sql) {
-  return execFileSync('psql', ['-h', '127.0.0.1', '-p', '54322', '-U', 'postgres', '-d', 'postgres', '-Atc', sql], {
-    env: { ...process.env, PGPASSWORD: 'postgres' },
-  })
-    .toString()
-    .trim();
+  try {
+    return execFileSync('psql', ['-h', '127.0.0.1', '-p', '54322', '-U', 'postgres', '-d', 'postgres', '-Atc', sql], {
+      env: { ...process.env, PGPASSWORD: 'postgres' },
+    })
+      .toString()
+      .trim();
+  } catch (error) {
+    // execFileSync puts psql's message in a Buffer, which prints as a wall of byte codes: show the text.
+    throw new Error(`psql failed: ${String(error.stderr ?? '').trim()}\n  statement: ${sql.slice(0, 300)}`);
+  }
+}
+
+/**
+ * The same statement, but as the module's writer role. `platform.record_deletion_receipt` refuses any caller
+ * that is not `writer_<owner_module>` or `app_retention` (26 §6.2), so a receipt cannot be forged from outside
+ * the module that owns the data — including by a superuser at a psql prompt. The seed therefore becomes the
+ * writer for one transaction rather than inserting the row behind the function's back, so what is photographed
+ * is a receipt written exactly the way the retention executor writes one.
+ */
+function asWriter(role, sql) {
+  return psql(`begin; set local role ${role}; ${sql}; commit`);
 }
 
 async function latestLinkFor(email) {
@@ -114,13 +130,13 @@ psql(`insert into platform.tenant_security_profiles
          last_content_deleted_on)
       values ('${labOrgId}', 'eu-west', 'eu-west', current_date - 9, 0, 'none', current_date - 2)`);
 
-psql(`select platform.record_deletion_receipt(
+asWriter('writer_platform', `select platform.record_deletion_receipt(
         p_kind => 'tenant_content_deletion', p_owner_module => 'platform',
         p_scope_digest_sha256 => encode(sha256(('sample-tenant-content-${RUN}')::bytea), 'hex'),
         p_executed_at => now() - interval '11 days', p_category_code => 'lab_item_content',
         p_lab_org_id => '${labOrgId}'::uuid, p_row_count => 2041, p_object_count => 37,
         p_bytes_deleted => 48211904, p_is_lab_visible => true)`);
-psql(`select platform.record_deletion_receipt(
+asWriter('writer_platform', `select platform.record_deletion_receipt(
         p_kind => 'retention', p_owner_module => 'platform',
         p_scope_digest_sha256 => encode(sha256(('sample-retention-batch-${RUN}')::bytea), 'hex'),
         p_executed_at => now() - interval '2 days', p_category_code => 'lab_item_content',
@@ -137,7 +153,7 @@ const staffUserId = psql(`with ins as (
     returning id) select id from ins`);
 const staffMemberId = psql(`with ins as (
     insert into iam.staff_members (user_id, display_name, team, status, started_on)
-    values ('${staffUserId}', 'SAMPLE-STAFF Delivery reviewer', 'ops', 'active', current_date - 90)
+    values ('${staffUserId}', 'SAMPLE-STAFF Delivery reviewer', 'delivery', 'active', current_date - 90)
     returning id) select id from ins`);
 
 function audit(row) {

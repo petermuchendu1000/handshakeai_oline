@@ -65,12 +65,6 @@ export async function getProject(tx: DbTransaction, projectId: string): Promise<
   return rows[0] ? toProject(rows[0]) : null;
 }
 
-/** Row-locked read for commands that move the phase (00 §8.5). */
-export async function lockProject(tx: DbTransaction, projectId: string): Promise<ProjectRow | null> {
-  const rows = await sqlOf(tx).unsafe<ProjectDb[]>(`select ${PROJECT_COLUMNS} from labs.projects where id = $1 for update`, [projectId]);
-  return rows[0] ? toProject(rows[0]) : null;
-}
-
 export async function listProjectsForOrg(tx: DbTransaction, labOrgId: string): Promise<ProjectRow[]> {
   const rows = await sqlOf(tx).unsafe<ProjectDb[]>(`select ${PROJECT_COLUMNS} from labs.projects where lab_org_id = $1 order by created_at desc`, [labOrgId]);
   return rows.map(toProject);

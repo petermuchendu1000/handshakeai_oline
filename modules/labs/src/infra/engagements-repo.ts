@@ -81,11 +81,6 @@ export async function getEngagement(tx: DbTransaction, engagementId: string): Pr
   return rows[0] ? toEng(rows[0]) : null;
 }
 
-export async function lockEngagement(tx: DbTransaction, engagementId: string): Promise<EngagementRow | null> {
-  const rows = await sqlOf(tx).unsafe<EngDb[]>(`select ${ECOLS} from labs.engagements where id = $1 for update`, [engagementId]);
-  return rows[0] ? toEng(rows[0]) : null;
-}
-
 export async function listEngagementsForProject(tx: DbTransaction, projectId: string): Promise<EngagementRow[]> {
   const rows = await sqlOf(tx).unsafe<EngDb[]>(`select ${ECOLS} from labs.engagements where project_id = $1 order by created_at`, [projectId]);
   return rows.map(toEng);
