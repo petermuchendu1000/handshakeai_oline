@@ -6,7 +6,7 @@
  *
  * [decided in build] `consequential: false`, recording the DR for the types 13 §3.15 requires it for (reported).
  */
-import { civilDateIn, defineCommand, instantSchema, ok } from '@pantheons/kernel';
+import { civilDateIn, defineCommand, instantSchema, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { ISSUABLE_NOTICE_TYPES } from '../domain/enums';
 import { labsCodes, labsFail } from '../domain/errors';
@@ -68,7 +68,7 @@ export const IssueEngagementNotice = defineCommand({
       if (action !== null) {
         const dr = await ctx.recordDecision({ action, reasonCode: `ENG-TERMS/${input.noticeType}`, reasoning: input.reasoning as string, subject: { type: 'engagement', id: e.id }, labOrgId: e.labOrgId, commitments: ['C2'] });
         if (!dr.ok) return dr;
-        decisionRecordId = dr.value.decisionRecordId;
+        decisionRecordId = toUuid(dr.value.decisionRecordId);
       }
       if (input.noticeType === 'timeline_change' && !(await extendEndDate(w, e.id, input.newEndOn as string))) return labsFail('TIMELINE_SHORTENING_IS_ENDING');
       const n = await issueInternalNotice(ctx, w, {

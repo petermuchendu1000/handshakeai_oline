@@ -5,7 +5,7 @@
  * cap or blind-first carries a DR (`STD-CHANGE/workflow_change`) and a `review_process` notice per engagement.
  */
 import { LabsWorkflowVersionSaved } from '@pantheons/contracts/labs';
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { canonicalJson } from '../domain/canonical';
 import { labsCodes, labsFail } from '../domain/errors';
@@ -77,7 +77,7 @@ export const SaveWorkflowVersion = defineCommand({
       if (needsDecision) {
         const dr = await ctx.recordDecision({ action: 'STD-CHANGE/workflow_change', reasonCode: 'STD-CHANGE/workflow_change', reasoning: input.reasoning as string, subject: { type: 'workflow_version', id: versionId }, labOrgId: workflow.labOrgId, commitments: ['C10', 'C1'] });
         if (!dr.ok) return dr;
-        decisionRecordId = dr.value.decisionRecordId;
+        decisionRecordId = toUuid(dr.value.decisionRecordId);
       }
       const activated = await guarded(w, async () => activateWorkflowVersion(w, workflow.id, versionId, ctx.actor.userId, decisionRecordId));
       if (!activated.ok) return activated;

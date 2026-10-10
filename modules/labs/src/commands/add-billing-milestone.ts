@@ -2,7 +2,7 @@
  * `labs.AddBillingMilestone` (13 §5.1.6, §4.13 item 1): a fixed fee from the SOW (pilot, calibration, standards
  * authoring, minimum true-up). An amount that differs from the SOW's needs reasoning and a DR `BILLING/manual_line`.
  */
-import { civilDateIn, defineCommand, ok } from '@pantheons/kernel';
+import { civilDateIn, defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { billingPeriodOn } from '../domain/billing';
 import { clauseKeySchema } from '../domain/enums';
@@ -47,7 +47,7 @@ export const AddBillingMilestone = defineCommand({
       if (manual) {
         const dr = await ctx.recordDecision({ action: 'BILLING/manual_line', reasonCode: 'BILLING/manual_line', reasoning: input.reasoning as string, subject: { type: 'project', id: project.id }, labOrgId: project.labOrgId, commitments: [], facts: { amount_minor: input.amountMinor.toString(), sow_amount_minor: fixed?.toString() ?? null } });
         if (!dr.ok) return dr;
-        decisionRecordId = dr.value.decisionRecordId;
+        decisionRecordId = toUuid(dr.value.decisionRecordId);
       }
       const id = await insertUsage(w, {
         labOrgId: project.labOrgId, projectId: project.id, engagementId: null, lineType: input.lineType, sourceType: manual ? 'manual' : 'milestone', sourceId, sourceEventId: null,

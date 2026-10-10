@@ -11,7 +11,7 @@
  * pilot's DR from the event, and `pilot`/`production` moves carry none, so a kernel-forced DR would be wrong (reported).
  */
 import { LabsProjectPhaseChanged } from '@pantheons/contracts/labs';
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { projectPhaseSchema, type ProjectPhase } from '../domain/enums';
 import { labsCodes, labsFail } from '../domain/errors';
@@ -100,7 +100,7 @@ export const AdvanceProjectPhase = defineCommand({
           action, reasonCode: input.reasonCode as string, reasoning: input.reasoning as string, subject: { type: 'project', id: head.id }, labOrgId: head.labOrgId, commitments: ['C2'],
         });
         if (!dr.ok) return dr;
-        decisionRecordId = dr.value.decisionRecordId;
+        decisionRecordId = toUuid(dr.value.decisionRecordId);
       }
       if (!(await setPhase(w, head.id, from, input.toPhase, input.toPhase === 'winding_down'))) return labsFail('PHASE_TRANSITION_INVALID', { from, to: input.toPhase });
       const reasonCode = phaseNeedsDecision(input.toPhase) ? (input.reasonCode ?? action) : input.reasonCode;

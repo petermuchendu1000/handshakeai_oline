@@ -5,7 +5,7 @@
  * There is no path that lowers a rate: a lower rate is a new engagement with `predecessor_engagement_id`.
  */
 import { LabsEngagementRateRaised } from '@pantheons/contracts/labs';
-import { defineCommand, instantSchema, ok } from '@pantheons/kernel';
+import { defineCommand, instantSchema, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { labsCodes, labsFail } from '../domain/errors';
 import { lintReason } from '../domain/lint';
@@ -52,11 +52,16 @@ export const RaiseEngagementRate = defineCommand({
         secondApproverUserId: input.secondApproverUserId, commitments: ['C3'], facts: { previous_rate_minor: e.rateMinor.toString(), new_rate_minor: input.newRateMinor.toString() },
       });
       if (!dr.ok) return dr;
+      // Every decision-record column in the schema is `uuid`, and the outbox envelope's `decision_record_id` is
+      // cast `::uuid` as well, so the id reaches SQL in database form. The typed id (`dcr_…`) would raise
+      // `invalid input syntax for type uuid`, abort the transaction, and then be reported as the abort (`25P02`)
+      // rather than the type error.
+      const decisionRecordId = toUuid(dr.value.decisionRecordId);
       const notice = await issueInternalNotice(ctx, w, {
         labOrgId: e.labOrgId, engagementId: e.id, timeZone: e.timeZone, noticeType: 'rate_increase', title: 'Your rate is going up',
         whatChanges: `The rate rises from ${e.rateMinor.toString()} to ${input.newRateMinor.toString()} (${e.currency} minor units per ${e.rateUnit}) from ${input.effectiveAt.slice(0, 10)}.`,
         why: input.noticeWhy, options: ['accept', 'ask_question'], effectiveAt: input.effectiveAt, requiresAcknowledgement: false,
-        previousRateMinor: e.rateMinor, newRateMinor: input.newRateMinor, decisionRecordId: dr.value.decisionRecordId, recipientCount: counts.value.get(e.id)?.activePlacements ?? 0,
+        previousRateMinor: e.rateMinor, newRateMinor: input.newRateMinor, decisionRecordId, recipientCount: counts.value.get(e.id)?.activePlacements ?? 0,
       });
       if (!notice.ok) return notice;
       const raised = await guarded(w, async () => raiseRate(w, e.id, e.rateMinor, input.newRateMinor));
@@ -67,7 +72,7 @@ export const RaiseEngagementRate = defineCommand({
         effective_at: input.effectiveAt, apply_to_active_placements: input.applyToActivePlacements,
       }, { aggregateId: e.id, tenantId: e.labOrgId });
       if (!emitted.ok) return emitted;
-      await ctx.recordAudit({ action: 'edit', objectType: 'engagement', objectId: e.id, labOrgId: e.labOrgId, projectId: e.projectId, decisionRecordId: dr.value.decisionRecordId, clientVisibility: 'visible', details: { rate_raised: true } });
+      await ctx.recordAudit({ action: 'edit', objectType: 'engagement', objectId: e.id, labOrgId: e.labOrgId, projectId: e.projectId, decisionRecordId, clientVisibility: 'visible', details: { rate_raised: true } });
       return ok({ engagementId: e.id, noticeId: notice.value.noticeId, newRateMinor: input.newRateMinor.toString() });
     });
   },

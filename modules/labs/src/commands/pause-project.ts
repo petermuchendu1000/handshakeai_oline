@@ -4,7 +4,7 @@
  * `ENG-TERMS/client_pause`; one `pause` notice per engagement with placements; `labs.project.paused`.
  */
 import { LabsProjectPaused } from '@pantheons/contracts/labs';
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { PAUSE_REASONS } from '../domain/enums';
 import { labsCodes, labsFail } from '../domain/errors';
@@ -53,8 +53,13 @@ export const PauseProject = defineCommand({
         facts: { pause_decide_by_at: decideBy, max_pause_business_days: maxDays.value.value },
       });
       if (!dr.ok) return dr;
+      // Every decision-record column in the schema is `uuid`, and the outbox envelope's `decision_record_id` is
+      // cast `::uuid` as well, so the id reaches SQL in database form. The typed id (`dcr_…`) would raise
+      // `invalid input syntax for type uuid`, abort the transaction, and then be reported as the abort (`25P02`)
+      // rather than the type error.
+      const decisionRecordId = toUuid(dr.value.decisionRecordId);
       if (!(await setPause(w, project.id, { pausedAt: ctx.now, reason: input.pauseReason, expectedResumeOn: input.expectedResumeOn, decideByAt: decideBy }))) return labsFail('PAUSE_ALREADY_ACTIVE');
-      await insertPhaseChange(w, { labOrgId: project.labOrgId, projectId: project.id, changeKind: 'pause', fromPhase: project.phase, toPhase: null, cause: 'command', causeEventId: null, reasonCode: `ENG-TERMS/${input.pauseReason}`, decisionRecordId: dr.value.decisionRecordId, actorKind: actorKindOf(ctx.actor), recordedBy: ctx.actor.userId });
+      await insertPhaseChange(w, { labOrgId: project.labOrgId, projectId: project.id, changeKind: 'pause', fromPhase: project.phase, toPhase: null, cause: 'command', causeEventId: null, reasonCode: `ENG-TERMS/${input.pauseReason}`, decisionRecordId, actorKind: actorKindOf(ctx.actor), recordedBy: ctx.actor.userId });
       const noticeIds: string[] = [];
       for (const e of engagements) {
         const c = counts.value.get(e.id);
@@ -62,14 +67,14 @@ export const PauseProject = defineCommand({
         const n = await issueInternalNotice(ctx, w, {
           labOrgId: project.labOrgId, engagementId: e.id, timeZone: e.timeZone, noticeType: 'pause', title: 'Work is paused by the client',
           whatChanges: `No new briefs are issued from ${ctx.now.slice(0, 10)}. Briefs you already hold keep their time. A decision on resuming or ending is due by ${decideBy.slice(0, 10)}.`,
-          why: input.noticeWhy, options: ['accept', 'ask_question'], effectiveAt: ctx.now, requiresAcknowledgement: true, decisionRecordId: dr.value.decisionRecordId, recipientCount: c.activePlacements,
+          why: input.noticeWhy, options: ['accept', 'ask_question'], effectiveAt: ctx.now, requiresAcknowledgement: true, decisionRecordId, recipientCount: c.activePlacements,
         });
         if (!n.ok) return n;
         noticeIds.push(n.value.noticeId);
       }
       const emitted = await ctx.emit(LabsProjectPaused, { project_id: tid('prj', project.id), pause_reason: input.pauseReason, pause_decide_by_at: decideBy }, { aggregateId: project.id, tenantId: project.labOrgId });
       if (!emitted.ok) return emitted;
-      await ctx.recordAudit({ action: 'edit', objectType: 'project', objectId: project.id, labOrgId: project.labOrgId, projectId: project.id, decisionRecordId: dr.value.decisionRecordId, clientVisibility: 'visible', details: { paused: input.pauseReason } });
+      await ctx.recordAudit({ action: 'edit', objectType: 'project', objectId: project.id, labOrgId: project.labOrgId, projectId: project.id, decisionRecordId, clientVisibility: 'visible', details: { paused: input.pauseReason } });
       return ok({ projectId: project.id, pauseDecideByAt: decideBy, noticeIds });
     });
   },

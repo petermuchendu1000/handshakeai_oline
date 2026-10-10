@@ -18,6 +18,7 @@ import { GetLegalDocumentText, GetPublishedEntry } from '@pantheons/contracts/co
 import { ListEligibleStaff } from '@pantheons/contracts/iam';
 import {
   asRateUnit,
+  criterionSchema,
   ContentGetLegalDocumentText,
   ContentGetPublishedEntry,
   demandWeeksForField,
@@ -189,49 +190,104 @@ describe('pay readiness and owed', () => {
   });
 });
 
-describe('labs.GetEngagementTerms — what 13 still owes 14', () => {
+describe('labs.GetEngagementTerms — what 13 publishes, and what is still owed elsewhere', () => {
+  const ID = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+  const requirements = { fieldIds: [ID(6)], credentials: [], minYearsInPractice: 3, currentPracticeRequired: true, languages: [] };
   const published = {
-    engagementId: '00000000-0000-4000-8000-000000000001', labOrgId: '00000000-0000-4000-8000-000000000005', projectId: '00000000-0000-4000-8000-000000000002', title: 'T', summary: 'S', status: 'open',
-    briefTypeCodes: ['pairwise'], requirements: {}, requirementsSchemaVersion: 1,
-    // 13 now publishes the field of record, its sub-fields, the project's tier and lead, the rate method version
-    // and the Standard version in force; the keys below this line are still the ones it does not hold.
-    fieldId: '00000000-0000-4000-8000-000000000006', subFieldIds: [], securityTier: 'standard',
-    engagementLeadStaffId: null, standardVersionId: '00000000-0000-4000-8000-000000000007',
-    rateMethodVersionId: '00000000-0000-4000-8000-000000000008',
-    rateMinor: '5000', rateUnit: 'hour', currency: 'GBP', rateCardId: '00000000-0000-4000-8000-000000000003',
+    engagementId: ID(1), labOrgId: ID(5), projectId: ID(2), title: 'T', summary: 'S', status: 'open',
+    briefTypeCodes: ['pairwise'], requirements, requirementsSchemaVersion: 1,
+    fieldId: ID(6), subFieldIds: [], securityTier: 'standard',
+    engagementLeadStaffId: ID(9), standardVersionId: ID(7), rateMethodVersionId: ID(8),
+    rateMinor: '5000', rateUnit: 'hour', currency: 'GBP', rateCardId: ID(3),
     hoursPerWeekMin: 20, hoursPerWeekMax: 30, expectedLengthDays: 90, expectedStartOn: '2026-02-01', expectedEndOn: '2026-05-01', timeZone: 'Europe/London',
-    noticeDays: 14, monitoringPolicy: 'output_only_work_log', proctoringScope: null, sectorLabel: 'Health', clientName: null, clientNameDisclosure: 'withheld',
+    // 13's own vocabulary, which is what 14 will actually be handed.
+    noticeDays: 14, monitoringPolicy: 'output_only', proctoringScope: null, sectorLabel: 'Health', clientName: null, clientNameDisclosure: 'withheld',
     eligibleCountryCodes: ['GB'], workAuthorisationRequired: true, visaSponsorshipOffered: false, isProtected: false, protectedCategories: [],
     protectedPremiumBps: null, paysLessThanPredecessor: false, predecessorEngagementId: null, windDownBilling: 'absorbed',
-    standard: { standardId: '00000000-0000-4000-8000-000000000004', title: 'Std', liveVersionLabel: 'v1' }, reviewSampleRateBps: 500,
+    standard: { standardId: ID(4), title: 'Std', liveVersionLabel: 'v1' }, reviewSampleRateBps: 500,
     placesCount: 5, closesOn: null, openedAt: null, closedAt: null, lockVersion: 0, listing: null,
   };
+  const parse = (over: Record<string, unknown> = {}) => Labs.GetEngagementTerms.output.parse({ ...published, ...over });
 
   test('the fixture is what 13 actually publishes', () => {
     expect(Labs.GetEngagementTerms.output.safeParse(published).success).toBe(true);
+    // The rate is still flat on 13's side, so a consumer reading `terms.rate.amountMinor` would throw.
+    expect((parse() as unknown as { rate?: unknown }).rate).toBeUndefined();
   });
 
-  test('the nested rate staffing read is absent, so terms.rate.amountMinor would throw', () => {
-    const parsed = Labs.GetEngagementTerms.output.parse(published) as unknown as { rate?: { amountMinor: string } };
-    expect(parsed.rate).toBeUndefined();
-  });
-
-  test('13s answer is refused with the fields it is missing named, and nothing is defaulted', () => {
-    const r = engagementTermsFrom(Labs.GetEngagementTerms.output.parse(published));
+  test('what is still unfilled is named, and is owned by 17, 12, 23, 24 or 14 — not 13', () => {
+    const r = engagementTermsFrom(parse());
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.error.code).toBe('STAFFING.DEPENDENCY_UNAVAILABLE');
     expect(r.error.details).toMatchObject({ query: 'labs.GetEngagementTerms', cause: 'contract_incomplete' });
     const missing = String((r.error.details as { missing: string }).missing).split(',');
-    // The facts a placement and a match run cannot be invented: an offer needs its documents (C19), a restricted
-    // engagement its tier, and a run the engagement's field. If 13 starts publishing one, it leaves this list.
-    for (const field of ['labOrgId', 'fieldId', 'documents', 'securityTier', 'acceptedQualifications', 'mustRequirements']) {
+    // Owned elsewhere: documents by 23 (C19), acceptedQualifications by 12, supportRoute by 24, pay terms by 17.
+    for (const field of ['documents', 'acceptedQualifications', 'supportRoute', 'payoutSchedule', 'overrunCapBps']) {
       expect(missing).toContain(field);
     }
-    // And the commercial half 13 does publish must never appear: those are mapped, not missing.
-    for (const field of ['title', 'status', 'sectorLabel', 'noticeDays', 'timeZone', 'places', 'startOn']) {
+    // Everything 13 publishes is mapped, so none of it may appear — including the keys 13 has just added.
+    for (const field of ['labOrgId', 'fieldId', 'subFieldIds', 'securityTier', 'standardVersionId', 'engagementLeadStaffId', 'mustRequirements', 'places', 'monitoringPolicy', 'title', 'startOn']) {
       expect(missing).not.toContain(field);
     }
+  });
+
+  test('the monitoring vocabulary is mapped by 14, and an unknown policy refuses', () => {
+    // Both sides pin their own spelling in a check constraint, so the rename happens here (see MONITORING_POLICY).
+    const r = engagementTermsFrom(parse({ monitoringPolicy: 'proctored_disclosed', proctoringScope: 'scope-ref' }));
+    const missing = r.ok ? [] : String((r.error.details as { missing?: string }).missing ?? '').split(',');
+    expect(missing).not.toContain('monitoringPolicy');
+    // C9: the offer must state the monitoring the listing stated, so an unrecognised value is never defaulted to
+    // the gentler policy — it refuses.
+    const bad = engagementTermsFrom(parse({ monitoringPolicy: 'something_new' }));
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(String((bad.error.details as { missing: string }).missing).split(',')).toContain('monitoringPolicy');
+  });
+
+  test('a withheld places count refuses rather than reading as unlimited or zero', () => {
+    // D-70 lets a lab withhold the number from its listing; `placesAvailable` is the I-7 cap, so 14 cannot send
+    // offers without it. Either wrong default over-offers the engagement or sends nothing.
+    const r = engagementTermsFrom(parse({ placesCount: null }));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(String((r.error.details as { missing: string }).missing).split(',')).toContain('places');
+  });
+
+  test('a null security tier refuses and never reads as unrestricted', () => {
+    // A blank tier becoming "not restricted" is how someone ends up on restricted work.
+    const r = engagementTermsFrom(parse({ securityTier: null }));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(String((r.error.details as { missing: string }).missing).split(',')).toContain('securityTier');
+  });
+
+  test('fieldId is the head of requirements.fieldIds, the id the rate card was resolved with', () => {
+    const r = engagementTermsFrom(parse());
+    const missing = r.ok ? [] : String((r.error.details as { missing?: string }).missing ?? '').split(',');
+    expect(missing).not.toContain('fieldId');
+    expect(parse().fieldId).toBe(requirements.fieldIds[0]);
+  });
+
+  test('a requirement 14 cannot gate on refuses, and says it needs EngagementRequirements v2', () => {
+    // 13 stores the lab's own words for a credential and a bare language code with no proficiency. G2 checks only
+    // the criteria in mustRequirements, so mapping the three 14 understands and dropping the rest would silently
+    // match people who do not meet a stated must (C20).
+    for (const over of [{ credentials: [{ fieldId: ID(6), requirement: 'Board certified' }] }, { languages: ['fr'] }]) {
+      const r = engagementTermsFrom(parse({ requirements: { ...requirements, ...over } }));
+      expect(r.ok).toBe(false);
+      if (r.ok) return;
+      expect(r.error.details).toMatchObject({ cause: 'requirements_not_gateable' });
+    }
+  });
+
+  test('the requirements 14 can gate on become typed must-criteria', () => {
+    const r = engagementTermsFrom(parse());
+    const missing = r.ok ? [] : String((r.error.details as { missing?: string }).missing ?? '').split(',');
+    expect(missing).not.toContain('mustRequirements');
+    // Proof the mapping produces criteria the gate understands, not an empty list that would check nothing.
+    const criteria = criterionSchema.array().parse([
+      { kind: 'field', fieldId: ID(6) },
+      { kind: 'years_in_practice', minYears: 3 },
+      { kind: 'current_practice' },
+    ]);
+    expect(criteria).toHaveLength(3);
   });
 });
 

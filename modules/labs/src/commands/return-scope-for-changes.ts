@@ -3,7 +3,7 @@
  * `waiting_on_lab` under a DR (`CLOCK/pause`, 00 §12.2); `labs.project_scope.returned`.
  */
 import { LabsProjectScopeReturned } from '@pantheons/contracts/labs';
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { labsCodes, labsFail } from '../domain/errors';
 import { scopeCanBeReturned } from '../domain/scope';
@@ -30,14 +30,19 @@ export const ReturnScopeForChanges = defineCommand({
         labOrgId: scope.labOrgId, commitments: [],
       });
       if (!dr.ok) return dr;
+      // Every decision-record column in the schema is `uuid`, and the outbox envelope's `decision_record_id` is
+      // cast `::uuid` as well, so the id reaches SQL in database form. The typed id (`dcr_…`) would raise
+      // `invalid input syntax for type uuid`, abort the transaction, and then be reported as the abort (`25P02`)
+      // rather than the type error.
+      const decisionRecordId = toUuid(dr.value.decisionRecordId);
       if (!(await moveScope(w, scope.id, ['submitted', 'in_review'], { status: 'returned', returnedReason: input.reason }))) return labsFail('INVALID_TRANSITION');
       if (scope.slaClockId) {
-        const paused = await pauseClock(w, scope.slaClockId, 'waiting_on_lab', dr.value.decisionRecordId, { kind: 'staff', id: ctx.actor.userId, correlationId: ctx.actor.correlationId });
+        const paused = await pauseClock(w, scope.slaClockId, 'waiting_on_lab', decisionRecordId, { kind: 'staff', id: ctx.actor.userId, correlationId: ctx.actor.correlationId });
         if (!paused.ok) return paused;
       }
       const emitted = await ctx.emit(LabsProjectScopeReturned, { scope_id: tid('scp', scope.id), project_id: tid('prj', scope.projectId) }, { aggregateId: scope.id, tenantId: scope.labOrgId });
       if (!emitted.ok) return emitted;
-      await ctx.recordAudit({ action: 'edit', objectType: 'project_scope', objectId: scope.id, labOrgId: scope.labOrgId, projectId: scope.projectId, decisionRecordId: dr.value.decisionRecordId, details: { status: 'returned' } });
+      await ctx.recordAudit({ action: 'edit', objectType: 'project_scope', objectId: scope.id, labOrgId: scope.labOrgId, projectId: scope.projectId, decisionRecordId, details: { status: 'returned' } });
       return ok({ scopeId: scope.id, status: 'returned' as const });
     });
   },

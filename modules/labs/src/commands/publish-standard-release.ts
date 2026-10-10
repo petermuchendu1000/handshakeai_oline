@@ -8,7 +8,7 @@
  * `standard_release` notice per affected engagement, events. An immediate `initial` release becomes live at once.
  */
 import { LabsStandardReleasePublished } from '@pantheons/contracts/labs';
-import { defineCommand, instantSchema, ok, type Instant } from '@pantheons/kernel';
+import { defineCommand, instantSchema, ok, toUuid, type Instant } from '@pantheons/kernel';
 import { z } from 'zod';
 import { changeTypeSchema } from '../domain/enums';
 import { labsCodes, labsFail } from '../domain/errors';
@@ -104,12 +104,18 @@ export const PublishStandardRelease = defineCommand({
         facts: { effective_at: effectiveAt, grace_ends_at: graceEndsAt, min_grace_days_applied: minDays, legal_approver_user_id: input.legalApproverUserId },
       });
       if (!dr.ok) return dr;
+      // `recordDecision` answers the canonical typed id (`dcr_01M4K…`); every decision-record column in the schema
+      // is `uuid`, so anything bound into SQL takes the database form. Writing the typed form raises
+      // `invalid input syntax for type uuid`, which aborts the transaction and then surfaces as the abort
+      // (`25P02`) rather than as the type error — the real cause hidden behind its own consequence. Events keep the
+      // typed form (00 §9.1), and `recordAudit` accepts either since the shared fix in `packages/db/src/audit.ts`.
+      const decisionRecordId = toUuid(dr.value.decisionRecordId);
       const releaseId = await newId(w);
       let slaClockId: string | null = null;
       if (!initialWithoutPractitioners) {
         const clock = await startClock(w, {
           clockCode: 'SLA-RULE-GRACE', subjectType: 'standard_release', subjectId: releaseId, targetValue: minDays, parameterVersionRef: versionRef, labOrgId: standard.labOrgId,
-          dueAt: effectiveAt, startDecisionRecordId: dr.value.decisionRecordId, actorKind: 'staff', actorId: ctx.actor.userId, correlationId: ctx.actor.correlationId,
+          dueAt: effectiveAt, startDecisionRecordId: decisionRecordId, actorKind: 'staff', actorId: ctx.actor.userId, correlationId: ctx.actor.correlationId,
         });
         if (!clock.ok) return labsFail('RULE_GRACE_CLOCK_UNAVAILABLE', clock.error.details as Record<string, unknown>);
         slaClockId = clock.value.clockId;
@@ -120,7 +126,7 @@ export const PublishStandardRelease = defineCommand({
         changeType: input.changeType, reason: input.reasonForPractitioners, publishedAt, effectiveAt, graceEndsAt, minGraceParameterKey: graceKey, minGraceDaysApplied: minDays,
         requiresRetraining: input.requiresRetraining, refresherTrainingModuleId: input.refresherTrainingModuleId, recalibrationRequested: input.recalibrationRequested,
         goldSetImpact: input.goldSetImpact, affectedEngagementIds: affected.map((e) => e.id), inFlightBriefCount: inFlight?.inFlightBriefCount ?? 0,
-        publishedByUserId: userOf(ctx.actor), secondApproverUserId: input.secondApproverUserId, legalApproverUserId: input.legalApproverUserId, decisionRecordId: dr.value.decisionRecordId,
+        publishedByUserId: userOf(ctx.actor), secondApproverUserId: input.secondApproverUserId, legalApproverUserId: input.legalApproverUserId, decisionRecordId,
       });
       const noticeIds: string[] = [];
       if (!initialWithoutPractitioners) {
@@ -131,7 +137,7 @@ export const PublishStandardRelease = defineCommand({
             title: `${urgent ? 'Urgent change: ' : ''}${standard.title} v${version.versionLabel}`,
             whatChanges: `Standard v${version.versionLabel} applies to briefs reserved from ${effectiveAt.slice(0, 10)}. Briefs pinned to the earlier version may be submitted until ${graceEndsAt.slice(0, 10)} and are judged under that version.`,
             why: input.reasonForPractitioners, options: ['accept', 'ask_question', 'decline_with_wind_down'], effectiveAt, requiresAcknowledgement: true,
-            standardReleaseId: releaseId, decisionRecordId: dr.value.decisionRecordId, recipientCount: countMap.get(e.id)?.activePlacements ?? 0,
+            standardReleaseId: releaseId, decisionRecordId, recipientCount: countMap.get(e.id)?.activePlacements ?? 0,
           });
           if (!n.ok) return n;
           noticeIds.push(n.value.noticeId);
@@ -147,7 +153,7 @@ export const PublishStandardRelease = defineCommand({
         { aggregateId: releaseId, tenantId: standard.labOrgId },
       );
       if (!emitted.ok) return emitted;
-      await ctx.recordAudit({ action: 'publish', objectType: 'standard_release', objectId: releaseId, labOrgId: standard.labOrgId, projectId: standard.projectId, decisionRecordId: dr.value.decisionRecordId, clientVisibility: 'visible', details: { change_type: input.changeType, version_label: version.versionLabel } });
+      await ctx.recordAudit({ action: 'publish', objectType: 'standard_release', objectId: releaseId, labOrgId: standard.labOrgId, projectId: standard.projectId, decisionRecordId, clientVisibility: 'visible', details: { change_type: input.changeType, version_label: version.versionLabel } });
       let live = false;
       if (Date.parse(effectiveAt) <= Date.parse(publishedAt)) {
         const effective = await makeEffectiveInTx(ctx, w, releaseId);
