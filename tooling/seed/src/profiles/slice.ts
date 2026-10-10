@@ -22,6 +22,7 @@ import * as vetting from '@pantheons/vetting';
 import * as work from '@pantheons/work';
 import type { StaffRole } from '@pantheons/kernel';
 import type { SeedRuntime } from '../composition';
+import { stableId } from '../determinism';
 import { bindPractitioner, createPersona, sha256Hex, type Persona } from '../personas';
 import { StepFailure, type Step, type StepContext } from '../steps';
 
@@ -206,7 +207,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
             ownerUserId: p(ownerKey).userId,
             reasoning: `Sample seeded owner for ${c.code}: the seeded staff persona for the ${c.owner_function} function, so its parameters have a named owner.`,
             secondApproverUserId: p('content-designer').userId,
-            idempotencyKey: `seed-owner-${c.code}`,
+            idempotencyKey: stableId(rt.seed, `owner:${c.code}`),
           });
           if (set.ok) owned += 1;
           else ctx.note(`[soft] ops.SetCommitmentOwner(${c.code}) → ${set.error.code}${set.error.details ? ` ${JSON.stringify(set.error.details)}` : ''}`);
@@ -234,7 +235,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
             ...(Array.isArray(row.allowed_values) && row.allowed_values.length > 0 ? { allowedValues: row.allowed_values } : {}),
             effectiveFrom: rt.clock.peek(),
             rationale: `Sample seeded proposal of the value already proposed for ${row.param_key}, so the slice world has an effective value for it.`,
-            idempotencyKey: `seed-param-${row.param_key}`,
+            idempotencyKey: stableId(rt.seed, `param:${row.param_key}`),
           });
           if (!set.ok) {
             failures.push(`SetCommitmentParameter(${row.param_key}) → ${set.error.code}${set.error.details ? ` ${JSON.stringify(set.error.details)}` : ''}`);
@@ -519,12 +520,40 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         if (schemes[0]?.status !== 'published') {
           ctx.expect(
             'vetting.PublishScoreBandScheme',
-            await rt.command(vetting.PublishScoreBandScheme, p('supply-ops').actor, { schemeId, approvedBy: p('vetting-reviewer').userId, reasonCode: 'QUAL-DEF/band_scheme_published', reasoning: 'Sample seeded A to E score bands for the slice world, taking the D-61 default scheme unchanged.' }),
+            await rt.command(vetting.PublishScoreBandScheme, p('supply-ops').actor, { schemeId, approvedBy: p('vetting-reviewer').userId, reasonCode: 'QUAL-DEF/band_scheme_published', reasoning: 'Sample seeded A to E score bands for the slice world, taking the seeded default scheme unchanged.' }),
           );
         }
 
+        const rateCards0 = await rt.sql<{ id: string }>(`select id from pay.rate_cards where rate_method_version_id = $1 and pay_subject = 'qualification' limit 1`, [need('rateMethodVersionId')]);
+        const rateCardId0 = rateCards0[0]?.id;
+        if (!rateCardId0) throw new StepFailure('no pay.rate_cards row for pay_subject = qualification');
+        const draft0 = ctx.expect(
+          'vetting.DraftQualificationVersion',
+          await rt.command(vetting.DraftQualificationVersion, p('supply-ops').actor, {
+            create: { slug: 'sample-preference-qualification', name: 'Sample preference qualification', fieldId: FIELD_INTERNAL_MEDICINE },
+            format: 'written',
+            description: 'Sample qualification: six sample pairwise briefs graded against the sample Standard.',
+            standardVersionId: need('standardVersionId'),
+            labOrgId: need('labOrgId'),
+            briefCount: 6,
+            briefTypeIds: [],
+            rateCardId: rateCardId0,
+            estimateMinSeconds: 600,
+            estimateMaxSeconds: 1080,
+            bandSchemeId: schemeId,
+            thresholdBandCode: 'meets',
+            criteria: [{ key: 'accuracy', label: 'Sample accuracy', clause_ids: [], weight_bps: 10_000 }],
+            aggregationMethod: 'median_per_criterion_min_overall',
+            maxAttempts: 2,
+            cooloffDays: 14,
+            aiToolsPolicy: 'not_allowed',
+          }) as never,
+        ) as { versionId: string; qualificationId: string };
+        world.qualificationId = draft0.qualificationId;
+        world.qualificationVersionId = draft0.versionId;
+        const qualificationId = draft0.qualificationId;
+
         // The qualification's own brief configuration (scope `qualification`) and its six items.
-        const qualificationId = rt.newId();
         const qualConfig = ctx.expect(
           'work.DraftBriefConfigVersion(qualification scope)',
           await rt.command(work.DraftBriefConfigVersion, p('supply-ops').actor, {
@@ -541,42 +570,13 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         world.qualConfigVersionId = qualConfig.configVersionId;
         await relay(ctx, true);
 
-        const rateCards = await rt.sql<{ id: string }>(`select id from pay.rate_cards where rate_method_version_id = $1 and pay_subject = 'qualification' limit 1`, [need('rateMethodVersionId')]);
-        const rateCardId = rateCards[0]?.id;
-        if (!rateCardId) throw new StepFailure('no pay.rate_cards row for pay_subject = qualification');
-
-        const draft = ctx.expect(
-          'vetting.DraftQualificationVersion',
-          await rt.command(vetting.DraftQualificationVersion, p('supply-ops').actor, {
-            qualificationId,
-            create: { slug: 'sample-preference-qualification', name: 'Sample preference qualification', fieldId: FIELD_INTERNAL_MEDICINE },
-            format: 'written',
-            description: 'Sample qualification: six sample pairwise briefs graded against the sample Standard.',
-            standardVersionId: need('standardVersionId'),
-            labOrgId: need('labOrgId'),
-            briefCount: 6,
-            briefTypeIds: [],
-            rateCardId,
-            estimateMinSeconds: 600,
-            estimateMaxSeconds: 1080,
-            bandSchemeId: schemeId,
-            thresholdBandCode: 'C',
-            criteria: [{ key: 'accuracy', label: 'Sample accuracy', clause_ids: [], weight_bps: 10_000 }],
-            aggregationMethod: 'median_per_criterion_min_overall',
-            maxAttempts: 2,
-            cooloffDays: 14,
-            aiToolsPolicy: 'not_allowed',
-          }) as never,
-        ) as { versionId: string; qualificationId: string };
-        world.qualificationId = draft.qualificationId ?? qualificationId;
-        world.qualificationVersionId = draft.versionId;
         ctx.expect(
           'vetting.PublishQualificationVersion',
-          await rt.command(vetting.PublishQualificationVersion, p('supply-ops').actor, { versionId: draft.versionId, approvedBy: p('vetting-reviewer').userId, reasonCode: 'QUAL-DEF/version_published', reasoning: 'Sample seeded qualification version for the slice world, with six sample pairwise briefs and one criterion.' }),
+          await rt.command(vetting.PublishQualificationVersion, p('supply-ops').actor, { versionId: draft0.versionId, approvedBy: p('vetting-reviewer').userId, reasonCode: 'QUAL-DEF/version_published', reasoning: 'Sample seeded qualification version for the slice world, with six sample pairwise briefs and one criterion.' }),
         );
         ctx.expect(
           'vetting.LinkQualificationToEngagement',
-          await rt.command(vetting.LinkQualificationToEngagement, p('supply-ops').actor, { qualificationId: world.qualificationId, labOrgId: need('labOrgId'), engagementId: need('engagementId'), acceptedBandCode: 'C' }),
+          await rt.command(vetting.LinkQualificationToEngagement, p('supply-ops').actor, { qualificationId: world.qualificationId, labOrgId: need('labOrgId'), engagementId: need('engagementId'), acceptedBandCode: 'meets' }),
         );
         await relay(ctx, true);
 
@@ -849,9 +849,9 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
           'vetting.IssueQualificationResult',
           await rt.command(vetting.IssueQualificationResult, p('supply-ops').actor, {
             attemptId: need('attemptId'),
-            criteria: [{ key: 'accuracy', bandCode: 'B', reason: 'Sample reason: the sample verdicts cited the sample clause.' }],
+            criteria: [{ key: 'accuracy', bandCode: 'meets', reason: 'Sample reason: the sample verdicts cited the sample clause.' }],
             summary: 'Sample qualification summary for the slice world.',
-            bandCode: 'B',
+            bandCode: 'meets',
           }),
         );
         await relay(ctx, true);
