@@ -168,6 +168,95 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
       },
     },
 
+    // ── 0d. Commitment parameters. 25 holds the operational parameters commitments depend on; the migrations
+    //        seed them as PROPOSED with their values, and nothing approves them, so on a fresh database every
+    //        command that reads one fails `PLATFORM.PARAMETER_MISSING … source: commitment` (labs.DefineEngagement
+    //        on `C2.min_notice_days.long` is the one that blocks this slice). Approval is a genuine two-person,
+    //        cross-function control (25 §3.9), so the seeder drives it with real staff personas through the real
+    //        commands rather than writing the row: the commitment's owner proposes the value ALREADY IN
+    //        `ops.commitment_parameters` (the seeder never invents a number) and a second persona from a
+    //        different sign-off function approves it.
+    //        [these are PROPOSED values approved by SYNTHETIC staff on a local database — not a real sign-off]
+    {
+      id: '01b-commitment-parameters',
+      title: 'ops: commitment owners set, then every proposed parameter approved by two people from different functions',
+      run: async (ctx) => {
+        // data_owner → the `ops` sign-off function, legal_approver → `legal`, finance_approver → `finance`.
+        const ownerFor: Record<string, string> = { ops: 'supply-ops', legal: 'content-designer', finance: 'finance-one' };
+        const approverFor: Record<string, string> = { ops: 'content-designer', legal: 'finance-one', finance: 'content-designer' };
+
+        const commitments = await rt.sql<{ code: string; owner_function: string; owner_staff_id: string | null }>(
+          `select c.code, c.owner_function, c.owner_staff_id from ops.commitments c
+             where exists (select 1 from ops.commitment_parameters p where p.commitment_id = c.id and p.status = 'proposed')
+             order by c.code`,
+        );
+        let owned = 0;
+        for (const c of commitments) {
+          const ownerKey = ownerFor[c.owner_function];
+          if (!ownerKey) {
+            ctx.note(`[skip] ${c.code}: owner function ${c.owner_function} has no seeded persona`);
+            continue;
+          }
+          if (c.owner_staff_id) {
+            owned += 1;
+            continue;
+          }
+          const set = await rt.command(rt.lookup('ops.SetCommitmentOwner'), p('supply-ops').actor, {
+            code: c.code,
+            ownerUserId: p(ownerKey).userId,
+            reasoning: `Sample seeded owner for ${c.code}: the seeded staff persona for the ${c.owner_function} function, so its parameters have a named owner.`,
+            secondApproverUserId: p('content-designer').userId,
+            idempotencyKey: `seed-owner-${c.code}`,
+          });
+          if (set.ok) owned += 1;
+          else ctx.note(`[soft] ops.SetCommitmentOwner(${c.code}) → ${set.error.code}${set.error.details ? ` ${JSON.stringify(set.error.details)}` : ''}`);
+        }
+        ctx.note(`commitments with an owner: ${owned}/${commitments.length}`);
+
+        const proposed = await rt.sql<{ param_key: string; value: unknown; value_type: string; unit_key: string | null; allowed_values: unknown; owner_function: string }>(
+          `select p.param_key, p.value, p.value_type, p.unit_key, p.allowed_values, c.owner_function
+             from ops.commitment_parameters p join ops.commitments c on c.id = p.commitment_id
+            where p.status = 'proposed' order by p.param_key`,
+        );
+        let approved = 0;
+        const failures: string[] = [];
+        for (const row of proposed) {
+          const ownerKey = ownerFor[row.owner_function];
+          const approverKey = approverFor[row.owner_function];
+          if (!ownerKey || !approverKey) continue;
+          // The value, type, unit and allowed values all come from the row the migration proposed; only the
+          // effective date is the seeder's, so the world is usable from the moment it is seeded.
+          const set = await rt.command(rt.lookup('ops.SetCommitmentParameter'), p(ownerKey).actor, {
+            paramKey: row.param_key,
+            value: row.value,
+            valueType: row.value_type,
+            ...(row.unit_key ? { unitKey: row.unit_key } : {}),
+            ...(Array.isArray(row.allowed_values) && row.allowed_values.length > 0 ? { allowedValues: row.allowed_values } : {}),
+            effectiveFrom: rt.clock.peek(),
+            rationale: `Sample seeded proposal of the value already proposed for ${row.param_key}, so the slice world has an effective value for it.`,
+            idempotencyKey: `seed-param-${row.param_key}`,
+          });
+          if (!set.ok) {
+            failures.push(`SetCommitmentParameter(${row.param_key}) → ${set.error.code}${set.error.details ? ` ${JSON.stringify(set.error.details)}` : ''}`);
+            continue;
+          }
+          const parameterId = (set.value as { parameterId: string }).parameterId;
+          const ok = await rt.command(rt.lookup('ops.ApproveCommitmentParameter'), p(approverKey).actor, {
+            parameterId,
+            reasoning: `Sample seeded second-person approval of ${row.param_key} by a persona from a different sign-off function, exercising the two-person control.`,
+          });
+          if (ok.ok) approved += 1;
+          else failures.push(`ApproveCommitmentParameter(${row.param_key}) → ${ok.error.code}${ok.error.details ? ` ${JSON.stringify(ok.error.details)}` : ''}`);
+        }
+        await relay(ctx, true);
+        ctx.note(`commitment parameters approved by two people: ${approved}/${proposed.length}`);
+        for (const f of failures.slice(0, 8)) ctx.note(`[failed] ${f}`);
+        const effective = await rt.sql<{ n: string }>(`select count(*)::text as n from ops.commitment_parameters where status = 'approved'`);
+        ctx.note(`ops.commitment_parameters approved rows: ${effective[0]?.n}`);
+        if (approved === 0) throw new StepFailure(`no commitment parameter could be approved by seeded staff: ${failures[0] ?? 'no attempts'}`);
+      },
+    },
+
     // ── 0b. Practitioner agreement (C19: the apply form needs the version in force) ─────────────────────────────
     {
       id: '02-legal',
