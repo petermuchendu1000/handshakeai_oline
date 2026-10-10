@@ -21,7 +21,7 @@ export function guardFailure(error: unknown): Result<never> | null {
   const e = error as PgError;
   const msg = typeof e?.message === 'string' ? e.message : '';
   const m = /^(DELIVERY\.[A-Z_]+):/.exec(msg);
-  if (m) return fail({ code: m[1] as `${string}.${string}`, category: e.code === '23001' ? 'conflict' : 'precondition', details: { guard: msg.slice(0, 200) } });
+  if (m) return fail({ code: m[1] as `DELIVERY.${string}`, category: e.code === '23001' ? 'conflict' : 'precondition', details: { guard: msg.slice(0, 200) } });
   if (e.code === '23505') return fail({ code: DELIVERY_ERRORS.invalidTransition.code, category: 'conflict', details: { constraint: e.constraint_name ?? 'unique' } });
   if (e.code === '23514') return fail({ code: 'DELIVERY.CONSTRAINT_VIOLATED', category: 'validation', details: { constraint: e.constraint_name ?? 'check' } });
   return null;

@@ -60,6 +60,7 @@ select platform.tag_columns('record.verify_code_signatures', 'internal');
 -- The sharing pause applies to entries finalised after it began (19 §4.3 item 5); record_settings kept only the flag.
 alter table record.record_settings add column pause_started_at timestamptz;
 alter table record.record_settings add constraint ck_record_settings__pause_started check (pause_new_public_sharing = (pause_started_at is not null));
+comment on column record.record_settings.pause_started_at is 'internal';
 
 -- WithdrawLetterRequest deletes the unsigned draft (19 §3.7 "Draft deleted"); signed letters are never deleted
 -- (reference_letters__freeze). The 710000 migration gave writer_record no delete policy here.

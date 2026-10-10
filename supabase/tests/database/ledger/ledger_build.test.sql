@@ -31,8 +31,8 @@ select is((select value #>> '{}' from platform.get_parameter('ledger.reporting_c
 select has_table('ledger'::name, 'artifact_resignatures'::name, 'artifact_resignatures table exists');
 select has_table('ledger'::name, 'pending_approvals'::name, 'pending_approvals table exists');
 insert into platform.signing_keys (key_ref, purpose, public_key, fingerprint_sha256, status, activated_at, retired_at)
-values ('art-2026-01-cnbuildold', 'artifact', 'cnbuildoldAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', encode(sha256('cnbuildold'::bytea), 'hex'), 'compromised', now(), now()),
-       ('art-2026-10-cnbuildnew', 'artifact', 'cnbuildnewAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', encode(sha256('cnbuildnew'::bytea), 'hex'), 'active', now(), null);
+values ('art-2026-01-cnbuildold', 'artifact', 'cnbuildoldAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', encode(sha256('cnbuildold'::bytea), 'hex'), 'retired', now(), now()),
+       ('art-2026-10-cnbuildnew', 'artifact', 'cnbuildnewAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', encode(sha256('cnbuildnew'::bytea), 'hex'), 'active', now(), null);
 select tests.act_as_writer('ledger');
 insert into ledger.artifact_resignatures (target_kind, target_id, signing_key_ref, replaced_key_ref, sha256, signature)
 values ('publication_artifact', gen_random_uuid(), 'art-2026-10-cnbuildnew', 'art-2026-01-cnbuildold', repeat('a', 64), repeat('Z', 48));

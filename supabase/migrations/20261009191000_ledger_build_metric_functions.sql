@@ -30,6 +30,8 @@ set search_path = ''
 as $$
 begin
   return query
+  select r.scope_type, r.scope_key, r.lab_org_id, r.project_id, r.component, r.value_int::bigint, r.value_dec::numeric(18,6), r.currency::char(3), r.ci_low_dec::numeric(18,6), r.ci_high_dec::numeric(18,6), r.n::int, r.n_secondary::int, r.max_contributor_share_bps::int, r.distinct_contributors::int, r.max_single_tenant_n::int
+    from (
   with d as (
     select a.application_id, a.practitioner_id, a.field_id, a.within_sla
       from vetting.rv_applications a
@@ -45,7 +47,8 @@ begin
   select 'field', app.typed_id('fld', d.field_id), null, null, 'value',
          (10000 * count(*) filter (where d.within_sla) / count(*))::bigint,
          null, null, null, null, count(*)::int, null, null, count(distinct d.practitioner_id)::int, null
-    from d where d.field_id is not null group by d.field_id;
+    from d where d.field_id is not null group by d.field_id
+    ) as r(scope_type, scope_key, lab_org_id, project_id, component, value_int, value_dec, currency, ci_low_dec, ci_high_dec, n, n_secondary, max_contributor_share_bps, distinct_contributors, max_single_tenant_n);
 end;
 $$;
 
@@ -78,6 +81,8 @@ set search_path = ''
 as $$
 begin
   return query
+  select r.scope_type, r.scope_key, r.lab_org_id, r.project_id, r.component, r.value_int::bigint, r.value_dec::numeric(18,6), r.currency::char(3), r.ci_low_dec::numeric(18,6), r.ci_high_dec::numeric(18,6), r.n::int, r.n_secondary::int, r.max_contributor_share_bps::int, r.distinct_contributors::int, r.max_single_tenant_n::int
+    from (
   with d as (
     select c.challenge_id, c.field_id, coalesce(c.on_time, false) as on_time
       from quality.rv_review_challenges c
@@ -93,7 +98,8 @@ begin
   select 'field', app.typed_id('fld', d.field_id), null, null, 'value',
          (10000 * count(*) filter (where d.on_time) / count(*))::bigint,
          null, null, null, null, count(*)::int, null, null, count(distinct d.challenge_id)::int, null
-    from d where d.field_id is not null group by d.field_id;
+    from d where d.field_id is not null group by d.field_id
+    ) as r(scope_type, scope_key, lab_org_id, project_id, component, value_int, value_dec, currency, ci_low_dec, ci_high_dec, n, n_secondary, max_contributor_share_bps, distinct_contributors, max_single_tenant_n);
 end;
 $$;
 
@@ -128,13 +134,16 @@ set search_path = ''
 as $$
 begin
   return query
+  select r.scope_type, r.scope_key, r.lab_org_id, r.project_id, r.component, r.value_int::bigint, r.value_dec::numeric(18,6), r.currency::char(3), r.ci_low_dec::numeric(18,6), r.ci_high_dec::numeric(18,6), r.n::int, r.n_secondary::int, r.max_contributor_share_bps::int, r.distinct_contributors::int, r.max_single_tenant_n::int
+    from (
   select 'network'::text, 'all'::text, null::uuid, null::uuid, 'value'::text,
          count(*)::bigint, null::numeric(18,6), null::char(3), null::numeric(18,6), null::numeric(18,6),
          count(*)::int, null::int, null::int, count(distinct h.subject_id)::int, null::int
     from platform.rv_sla_clock_history h
    where h.clock_code = 'SLA-HOLD-REVIEW' and h.started_at <= p_as_of
      and h.breached_at is not null and h.breached_at <= p_as_of
-     and (h.stopped_at is null or h.stopped_at > p_as_of) and h.recorded_at <= p_as_of;
+     and (h.stopped_at is null or h.stopped_at > p_as_of) and h.recorded_at <= p_as_of
+    ) as r(scope_type, scope_key, lab_org_id, project_id, component, value_int, value_dec, currency, ci_low_dec, ci_high_dec, n, n_secondary, max_contributor_share_bps, distinct_contributors, max_single_tenant_n);
 end;
 $$;
 
@@ -168,6 +177,8 @@ set search_path = ''
 as $$
 begin
   return query
+  select r.scope_type, r.scope_key, r.lab_org_id, r.project_id, r.component, r.value_int::bigint, r.value_dec::numeric(18,6), r.currency::char(3), r.ci_low_dec::numeric(18,6), r.ci_high_dec::numeric(18,6), r.n::int, r.n_secondary::int, r.max_contributor_share_bps::int, r.distinct_contributors::int, r.max_single_tenant_n::int
+    from (
   with latest as (
     select distinct on (l.practitioner_id, l.field_id) l.practitioner_id, l.field_id, l.level_code, l.level_rank
       from record.rv_levels l
@@ -183,7 +194,8 @@ begin
   union all
   select 'level', h.level_code, null, null, 'count', count(*)::bigint, null, null, null, null,
          count(*)::int, null, null, count(*)::int, null
-    from headline h group by h.level_code;
+    from headline h group by h.level_code
+    ) as r(scope_type, scope_key, lab_org_id, project_id, component, value_int, value_dec, currency, ci_low_dec, ci_high_dec, n, n_secondary, max_contributor_share_bps, distinct_contributors, max_single_tenant_n);
 end;
 $$;
 

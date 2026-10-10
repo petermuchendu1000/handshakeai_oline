@@ -10,7 +10,9 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint .",
-    "test:unit": "vitest run"
+    "test:unit": "vitest run",
+    "test:int": "pantheons-db-lock vitest run --config vitest.int.config.js",
+    "test:prop": "vitest run test/property"
   },
   "dependencies": {
     "@pantheons/contracts": "workspace:*",
