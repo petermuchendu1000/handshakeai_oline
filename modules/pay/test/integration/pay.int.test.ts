@@ -10,6 +10,7 @@ import { ApplyPayoutResult } from '../../src/commands/apply-payout-result';
 import { ApprovePayRun } from '../../src/commands/approve-pay-run';
 import { CreateAdjustment } from '../../src/commands/create-adjustment';
 import { MarkPayRunReady } from '../../src/commands/mark-pay-run-ready';
+import { OpenPayDispute } from '../../src/commands/open-pay-dispute';
 import { PreparePayRun } from '../../src/commands/prepare-pay-run';
 import { SendPayRun } from '../../src/commands/send-pay-run';
 import { harness, practitioner, reference, staff, system } from './fixtures';
@@ -149,4 +150,31 @@ describe('A-19 pay queries and holds', () => {
       });
     });
   }
+});
+
+describe('pay.dispute.opened: the published decision deadline (C5)', () => {
+  test('decide_by_on is null while the C5 dispute-decision SLA is unseeded, never today', async () => {
+    await withRollback(async (h) => {
+      const ref = await reference(h);
+      const pr = await practitioner(h);
+      const accr = await h.command(AccrueWorkTime, system('pay.on_work_session_closed'), {
+        workSessionId: crypto.randomUUID(), practitionerId: pr.practitionerId, subjectType: 'training_module', subjectId: crypto.randomUUID(),
+        paySubject: 'qualification', creditedSeconds: 3600, closedAt: new Date().toISOString(),
+      });
+      expect(accr.ok).toBe(true);
+      if (!accr.ok) return;
+      void ref;
+      const opened = await h.command(OpenPayDispute, pr.actor, {
+        lineIds: accr.value.lineIds, category: 'rate_wrong', description: 'The rate on this line does not match the card I accepted.',
+      });
+      expect(opened.ok).toBe(true);
+      if (!opened.ok) return;
+      // The parameter is not seeded, so there is no honest deadline to publish yet.
+      expect(opened.value.decideByOn).toBeNull();
+      const events = await h.sql<{ payload: Record<string, unknown> }>('app_system', `select payload from platform.outbox_events where type = 'pay.dispute.opened' order by recorded_at desc`);
+      expect(events[0]?.payload['decide_by_on']).toBeNull();
+      const stored = await h.sql<{ decide_by_on: Date | null }>('app_system', 'select decide_by_on from pay.pay_disputes where id = $1', [opened.value.disputeId]);
+      expect(stored[0]?.decide_by_on).toBeNull();
+    });
+  });
 });
