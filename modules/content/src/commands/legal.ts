@@ -6,7 +6,7 @@
  * the version row, and it is refused when the notice period is shorter than the published one
  * (`CONTENT.NOTICE_TOO_SHORT`). Only one scheduled version per document exists at a time (§10.2).
  */
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { ContentLegalDocumentEffective, ContentLegalDocumentPublished, LEGAL_ACCEPTANCE_CONTEXTS, LEGAL_DOCUMENT_KEYS } from '@pantheons/contracts/content';
 import { z } from 'zod';
 import { checkNoticeAndStatus, checkPlainSummary, isPractitionerFacing } from '../domain/legal';
@@ -97,7 +97,13 @@ export const PublishLegalDocumentVersion = defineCommand({
         facts: { legal_document_key: doc.key, version_label: input.versionLabel, effective_on: input.effectiveOn },
       });
       if (!dr.ok) return dr;
-      decisionRecordId = dr.value.decisionRecordId;
+      // `ctx.recordDecision` answers the **typed** id `dcr_…` (00 §9.1) and Postgres rejects `'dcr_…'::uuid`
+      // outright. Converted once, here, so only one form of the id exists below and every sink it reaches gets
+      // the uuid one: `legal_document_versions.decision_record_id`, `platform.audit_log.decision_record_id`, the
+      // outbox envelope's own `decision_record_id` (cast in SQL by `platform.append_outbox_envelope`) and this
+      // command's `z.uuid()` output. The event *payload* is the one place that wants the typed form, and it says
+      // so at the point of use by calling `typed.dr(...)`.
+      decisionRecordId = toUuid(dr.value.decisionRecordId);
     }
     return ctx.asWriter('content', async (w) => {
       const versionId = await insertLegalVersion(w, {
@@ -138,7 +144,9 @@ export const PublishLegalDocumentVersion = defineCommand({
           audience: doc.audience,
           ...(decisionRecordId ? { decision_record_id: typed.dr(decisionRecordId) } : {}),
         },
-        { aggregateId: doc.id },
+        // The envelope's `decision_record_id` is a SQL sink like any other, and the kernel copies the last
+        // recorded decision's **typed** id into it unless the meta names one — so name the uuid form.
+        { aggregateId: doc.id, decisionRecordId },
       );
       if (!emitted.ok) return emitted;
       await revalidate([`route:${doc.route}`, 'legal:hub', `legal:${doc.key}`]);
@@ -174,7 +182,8 @@ export const WithdrawLegalDocumentVersion = defineCommand({
         facts: { version_label: version.versionLabel },
       });
       if (!dr.ok) return dr;
-      decisionRecordId = dr.value.decisionRecordId;
+      // Typed `dcr_…` in, uuid out, as above: the audit row and this command's `z.uuid()` output both take a uuid.
+      decisionRecordId = toUuid(dr.value.decisionRecordId);
     }
     return ctx.asWriter('content', async (w) => {
       if (!(await setLegalVersionStatus(w, version.id, 'withdrawn'))) return fail(CONTENT_ERRORS.alreadyInForce);
