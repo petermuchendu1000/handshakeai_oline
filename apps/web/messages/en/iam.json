@@ -13,6 +13,7 @@
   "E-09.channel.label": "How should we send the code?",
   "E-09.channel.sms": "Text message",
   "E-09.channel.whatsapp": "WhatsApp",
+  "E-09.consent.label": "What may we send you? (both optional, and separate)",
   "E-09.consent.security.label": "Send me security messages about my account",
   "E-09.consent.security.hint": "Needed if you want to use this number to get back into your account.",
   "E-09.consent.alerts.label": "Send me alerts about briefs and offers",
