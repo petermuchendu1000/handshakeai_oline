@@ -297,7 +297,7 @@ export async function insertEntry(w: DbTransaction, e: NewEntry): Promise<EntryR
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::date,$15::date,$16::jsonb,$17,$18,$19, case when $6 = 'final' then now() end)
      returning ${ENTRY_COLUMNS}`,
     [e.id, e.lineageId, e.versionNo, e.practitionerId, e.entryType, e.status, e.sourceType, e.sourceId, e.fieldId, e.engagementId,
-      e.recordDescriptionId, e.descriptionState, e.role, e.startedOn, e.endedOn, JSON.stringify(e.facts), e.supersedesId, e.supersedeReason,
+      e.recordDescriptionId, e.descriptionState, e.role, e.startedOn, e.endedOn, e.facts, e.supersedesId, e.supersedeReason,
       e.supersedeDrId] as never[],
   );
   return entry(rows[0]);
@@ -318,7 +318,7 @@ export async function finaliseInProgress(
     `update record.record_entries set status = 'final', facts = $2::jsonb, ended_on = $3::date, record_description_id = $4,
         description_state = $5, role = coalesce($6, role), started_on = coalesce($7::date, started_on), finalised_at = now()
       where id = $1 and status = 'in_progress' returning ${ENTRY_COLUMNS}`,
-    [id, JSON.stringify(patch.facts), patch.endedOn, patch.recordDescriptionId, patch.descriptionState, patch.role, patch.startedOn] as never[],
+    [id, patch.facts, patch.endedOn, patch.recordDescriptionId, patch.descriptionState, patch.role, patch.startedOn] as never[],
   );
   return rows[0] ? entry(rows[0]) : null;
 }

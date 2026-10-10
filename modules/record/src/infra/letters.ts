@@ -169,7 +169,7 @@ export async function upsertDraft(w: DbTransaction, requestId: string, templateV
      on conflict (request_id) do update set template_version = excluded.template_version, draft_body = excluded.draft_body, claims = excluded.claims
        where record.reference_letters.status = 'draft'
      returning ${LETTER_COLUMNS}`,
-    [requestId, templateVersion, body, JSON.stringify(claims)] as never[],
+    [requestId, templateVersion, body, claims] as never[],
   );
   return letter(rows[0]);
 }
@@ -177,7 +177,7 @@ export async function upsertDraft(w: DbTransaction, requestId: string, templateV
 export async function saveDraft(w: DbTransaction, id: string, lockVersion: number, body: string, claims: readonly Claim[]): Promise<boolean> {
   const rows = await sql(w).unsafe(
     `update record.reference_letters set draft_body = $3, claims = $4::jsonb where id = $1 and status = 'draft' and lock_version = $2 returning id`,
-    [id, lockVersion, body, JSON.stringify(claims)] as never[],
+    [id, lockVersion, body, claims] as never[],
   );
   return rows.length === 1;
 }
@@ -192,7 +192,7 @@ export async function signLetter(
     `update record.reference_letters set status = 'signed', draft_body = null, body_sha256 = $3, claims = $4::jsonb, signer_user_id = $5,
         signer_role_label = $6, signature_typed_name_sha256 = $7, signed_at = now(), signed_dr_id = $8
       where id = $1 and status = 'draft' and lock_version = $2 returning ${LETTER_COLUMNS}`,
-    [id, lockVersion, s.bodySha, JSON.stringify(s.claims), s.signerUserId, s.signerRoleLabel, s.typedSha, s.drId] as never[],
+    [id, lockVersion, s.bodySha, s.claims, s.signerUserId, s.signerRoleLabel, s.typedSha, s.drId] as never[],
   );
   return rows[0] ? letter(rows[0]) : null;
 }

@@ -112,7 +112,7 @@ const DRAFT_PATCH: Record<keyof DraftPatch, string> = {
 export async function updateDraft(writer: DbTransaction, draftId: string, patch: DraftPatch, expectedLockVersion?: number): Promise<boolean> {
   const entries = Object.entries(patch).filter(([, v]) => v !== undefined) as [keyof DraftPatch, unknown][];
   if (entries.length === 0) return true;
-  const params: unknown[] = [draftId, ...entries.map(([k, v]) => (k === 'capacitySnapshot' && v !== null ? JSON.stringify(v) : v))];
+  const params: unknown[] = [draftId, ...entries.map(([, v]) => v)];
   let where = 'id = $1';
   if (expectedLockVersion !== undefined) {
     params.push(expectedLockVersion);

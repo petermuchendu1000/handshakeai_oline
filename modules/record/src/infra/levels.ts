@@ -183,7 +183,7 @@ export async function insertCriteriaDraft(
   const rows = await sql(w).unsafe(
     `insert into record.level_criteria_versions (level_code, version_no, status, decision_mode, requires_calibration, criteria, decider_rule,
        pay_rate_method_version_id, pay_step_key) values ($1,$2,'draft',$3,$4,$5::jsonb,$6,$7,$8) returning ${CRITERIA_COLUMNS}`,
-    [c.levelCode, c.versionNo, c.decisionMode, c.requiresCalibration, JSON.stringify(c.criteria), c.deciderRule, c.payRateMethodVersionId, c.payStepKey] as never[],
+    [c.levelCode, c.versionNo, c.decisionMode, c.requiresCalibration, c.criteria, c.deciderRule, c.payRateMethodVersionId, c.payStepKey] as never[],
   );
   return criteria(rows[0]);
 }
@@ -196,7 +196,7 @@ export async function updateCriteriaDraft(
   const rows = await sql(w).unsafe(
     `update record.level_criteria_versions set decision_mode = $2, requires_calibration = $3, criteria = $4::jsonb, decider_rule = $5,
         pay_rate_method_version_id = $6, pay_step_key = $7 where id = $1 and status = 'draft' returning id`,
-    [id, c.decisionMode, c.requiresCalibration, JSON.stringify(c.criteria), c.deciderRule, c.payRateMethodVersionId, c.payStepKey] as never[],
+    [id, c.decisionMode, c.requiresCalibration, c.criteria, c.deciderRule, c.payRateMethodVersionId, c.payStepKey] as never[],
   );
   return rows.length === 1;
 }
@@ -299,7 +299,7 @@ export async function insertApplication(
   const rows = await sql(w).unsafe(
     `insert into record.promotion_applications (id, practitioner_id, field_id, target_level_code, criteria_version_id, criteria_snapshot, status)
      values ($1,$2,$3,$4,$5,$6::jsonb,$7) returning ${APPLICATION_COLUMNS}`,
-    [a.id, a.practitionerId, a.fieldId, a.target, a.criteriaVersionId, JSON.stringify(a.snapshot), a.status] as never[],
+    [a.id, a.practitionerId, a.fieldId, a.target, a.criteriaVersionId, a.snapshot, a.status] as never[],
   );
   return application(rows[0]);
 }
@@ -332,7 +332,7 @@ export async function updateApplication(
         decided_at = case when $3 = 'decided' then now() else decided_at end
       where id = $1 and status = any ($2::text[]) returning ${APPLICATION_COLUMNS}`,
     [id, from as never, patch.status ?? null, patch.calibrationRoundId ?? null, patch.assignedDeciderUserId ?? null, patch.slaClockId ?? null,
-      patch.decisionDueOn ?? null, patch.outcome ?? null, patch.declineReasons ? JSON.stringify(patch.declineReasons) : null, patch.decidedDrId ?? null] as never[],
+      patch.decisionDueOn ?? null, patch.outcome ?? null, patch.declineReasons ?? null, patch.decidedDrId ?? null] as never[],
   );
   return rows[0] ? application(rows[0]) : null;
 }

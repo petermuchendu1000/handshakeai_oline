@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Card, EmptyState, PageHeader, StatusChip, formatDate } from '@pantheons/ui';
+import { Badge, Card, EmptyState, PageHeader, formatDate } from '@pantheons/ui';
 import { GetPublicRecord } from '@pantheons/contracts/record';
 import type { ActorContext } from '@pantheons/kernel';
 import { runQuery } from '@/server/composition';
@@ -45,10 +45,17 @@ export default async function Page({ params }: { params: Promise<{ handle: strin
       <PageHeader title={name} eyebrow={m ? t('E-36.header.recordRef', { ref: m.recordRef }) : undefined} />
       {m && showLevels && m.fields.length > 0 ? (
         <Card title={t('E-36.levels')}>
+          {/*
+            * A level is an attained standing on the Record, not a status with an outstanding/settled axis, and
+            * `StatusChip tone="standing"` gave every level — `practitioner` included — the success tick while the
+            * label varied. Status colour stays reserved for Standing meaning (E-30), so the level renders as the
+            * brass seal the blueprint specifies for Record entries (01 §"Record entry + seal"). This is the public
+            * Record, so it has to match the signed-in twin (E-35, `app-shell/record/page.tsx`) exactly.
+            */}
           <ul>
             {m.fields.map((f) => (
               <li key={f.fieldId}>
-                <StatusChip tone="standing">{f.levelCode.replace(/_/g, ' ')}</StatusChip> {f.label ?? ''}
+                <Badge variant="seal">{f.levelCode.replace(/_/g, ' ')}</Badge> {f.label ?? ''}
               </li>
             ))}
           </ul>

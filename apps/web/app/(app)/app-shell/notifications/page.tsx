@@ -84,7 +84,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   {/* The group is a category, never a verdict: a standing notice must not read as a tick. */}
                   <StatusChip tone="neutral">{t(`E-55.group.${item.group}`)}</StatusChip>
                   {item.status === 'unread' ? <StatusChip tone="notice">{t('E-55.unread')}</StatusChip> : null}
-                  {item.isActionNeeded ? <StatusChip tone="review">{t('E-55.group.action_needed')}</StatusChip> : null}
+                  {/* Something the reader must actually do: the attention glyph, not an info mark. */}
+                  {item.isActionNeeded ? <StatusChip tone="notice">{t('E-55.group.action_needed')}</StatusChip> : null}
                   <span>{when(item.createdAt)}</span>
                   <span>{item.messageRef}</span>
                 </p>

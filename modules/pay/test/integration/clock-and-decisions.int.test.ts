@@ -25,7 +25,19 @@ afterAll(async () => { await harness.closeDb(); });
 
 const COMMANDS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'commands');
 
-interface DecisionCall { readonly file: string; readonly line: number; readonly actions: string[]; readonly reasonCodes: string[]; readonly reasonFamilies: string[]; readonly commitments: string[] | null }
+interface DecisionCall {
+  readonly file: string;
+  readonly line: number;
+  readonly actions: string[];
+  /** Reason codes this call can name, as `family/code`. */
+  readonly reasonCodes: string[];
+  /** Families whose every seeded code this call can name, when the code is only known at runtime. */
+  readonly reasonFamilies: string[];
+  /** The literal `commitments` array, or null when the call passes none. */
+  readonly commitments: string[] | null;
+  /** `family/code` → commitments, when the call picks them from a map keyed by the input's reason code. */
+  readonly perReasonCommitments: Map<string, string[]> | null;
+}
 
 /** The object literal passed to `ctx.recordDecision({ … })`, by brace matching from the call. */
 function literalAt(source: string, from: number): string {
@@ -35,6 +47,24 @@ function literalAt(source: string, from: number): string {
     else if (source[i] === '}') { depth -= 1; if (depth === 0) return source.slice(from, i + 1); }
   }
   throw new Error('unbalanced recordDecision literal');
+}
+
+/** The values of `reasonCode: z.enum([…])` in the command's input schema, when it has one. */
+function inputReasonEnum(source: string): string[] {
+  const field = /reasonCode:\s*z\.enum\(\[([^\]]*)\]\)/.exec(source)?.[1];
+  return field === undefined ? [] : [...field.matchAll(/'([a-z_]+)'/g)].map((m) => m[1] as string);
+}
+
+/** `const NAME = { reason: ['C1','C5'], … }` in the same file, when the call indexes it by the input reason code. */
+function perReasonMap(source: string, name: string, family: string): Map<string, string[]> {
+  const start = source.indexOf(`const ${name} = {`);
+  if (start < 0) throw new Error(`${name} is not declared in the same file`);
+  const body = literalAt(source, source.indexOf('{', start));
+  const out = new Map<string, string[]>();
+  for (const entry of body.matchAll(/([a-z_]+):\s*\[([^\]]*)\]/g)) {
+    out.set(`${family}/${entry[1] as string}`, [...(entry[2] as string).matchAll(/'(C\d+)'/g)].map((m) => m[1] as string));
+  }
+  return out;
 }
 
 function decisionCalls(): DecisionCall[] {
@@ -47,14 +77,23 @@ function decisionCalls(): DecisionCall[] {
       const actionField = /action:\s*([^,]+?),/.exec(body)?.[1] ?? '';
       const reasonField = /reasonCode:\s*(.+?),\s*(?:reasoning|subject|commitments|facts|secondApprover|proposedByRule)/s.exec(body)?.[1] ?? '';
       const commitmentField = /commitments:\s*\[([^\]]*)\]/.exec(body)?.[1];
+      const mapped = /commitments:\s*\[\.\.\.([A-Za-z_][A-Za-z_0-9]*)\[input\.reasonCode\]\]/.exec(body)?.[1];
+      // `PAY-ADJ/${input.reasonCode}`: the input enum names exactly the codes this command can record.
+      const templated = [...reasonField.matchAll(/`([A-Za-z-]+)\/\$\{([^}]+)\}`/g)].map((m) => ({ family: m[1] as string, expression: m[2] as string }));
+      const fromInput = templated.filter((t) => t.expression === 'input.reasonCode');
+      const enumCodes = fromInput.length > 0 ? inputReasonEnum(source) : [];
       calls.push({
         file: name,
         line: source.slice(0, start).split('\n').length,
         actions: [...actionField.matchAll(/'([A-Z][A-Za-z-]*\/[a-z_]+)'/g)].map((m) => m[1] as string),
-        reasonCodes: [...reasonField.matchAll(/'([A-Za-z-]+\/[a-z_]+)'/g)].map((m) => m[1] as string),
-        // `PAY-HOLD/${reason}`: the code is chosen at runtime, so every seeded code of the family must be covered.
-        reasonFamilies: [...reasonField.matchAll(/`([A-Za-z-]+)\/\$\{/g)].map((m) => m[1] as string),
-        commitments: commitmentField === undefined ? null : [...commitmentField.matchAll(/'(C\d+)'/g)].map((m) => m[1] as string),
+        reasonCodes: [
+          ...[...reasonField.matchAll(/'([A-Za-z-]+\/[a-z_]+)'/g)].map((m) => m[1] as string),
+          ...fromInput.flatMap((t) => enumCodes.map((c) => `${t.family}/${c}`)),
+        ],
+        // A code chosen by anything other than the input enum: every seeded code of the family must be covered.
+        reasonFamilies: templated.filter((t) => t.expression !== 'input.reasonCode').map((t) => t.family),
+        commitments: commitmentField === undefined || mapped !== undefined ? null : [...commitmentField.matchAll(/'(C\d+)'/g)].map((m) => m[1] as string),
+        perReasonCommitments: mapped === undefined ? null : perReasonMap(source, mapped, fromInput[0]?.family ?? ''),
       });
     }
   }
@@ -89,11 +128,13 @@ describe('every pay decision record keeps the commitments its action and reason 
           for (const key of reasonKeys.length > 0 ? reasonKeys : [null]) {
             const codeCommitments = key === null ? [] : codes.get(key);
             if (codeCommitments === undefined) { problems.push(`${where}: reason code ${String(key)} is not a seeded, active reason code`); continue; }
+            const recorded = call.perReasonCommitments === null ? call.commitments : call.perReasonCommitments.get(key ?? '') ?? null;
+            if (call.perReasonCommitments !== null && recorded === null) { problems.push(`${where}: reason ${String(key)} has no entry in the per-reason commitments map`); continue; }
             // A DR without an explicit `commitments` array inherits the required set, so it can never drop one.
-            if (call.commitments === null) continue;
+            if (recorded === null) continue;
             const required = [...new Set([...actionCommitments, ...codeCommitments])];
-            const missing = required.filter((c) => !(call.commitments as string[]).includes(c));
-            if (missing.length > 0) problems.push(`${where}: ${action} + ${String(key)} requires ${required.sort().join(',')} but the DR records ${(call.commitments as string[]).join(',')} (missing ${missing.join(',')})`);
+            const missing = required.filter((c) => !recorded.includes(c));
+            if (missing.length > 0) problems.push(`${where}: ${action} + ${String(key)} requires ${required.sort().join(',')} but the DR records ${recorded.join(',')} (missing ${missing.join(',')})`);
           }
         }
       }

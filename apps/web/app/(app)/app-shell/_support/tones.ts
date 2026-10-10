@@ -11,7 +11,7 @@
  */
 import type { StatusTone } from '@pantheons/ui';
 
-export type Tone = StatusTone;
+export type Tone = StatusTone | 'neutral';
 
 /**
  * Ticket status (24 §3.1). Only a resolved ticket is done. An overdue ticket is `notice`, which is the colour the
