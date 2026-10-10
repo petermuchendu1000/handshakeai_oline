@@ -109,7 +109,7 @@ export async function resolveUnknownPayouts(rt: PayRuntime, correlationId: strin
       const occurredAt = (found !== 'not_found' ? found.occurredAt : null) ?? new Date().toISOString();
       const r = await rt.command(ResolveUnknownPayout, actor, {
         payoutAttemptId: work.payoutAttemptId, found: found !== 'not_found',
-        ...(found !== 'not_found' ? { to: found.status === 'returned' ? 'failed' : found.status, providerTransferRef: found.providerTransferRef, providerPayoutRef: found.providerPayoutRef ?? null } : {}),
+        ...(found !== 'not_found' ? { to: found.status, providerTransferRef: found.providerTransferRef, providerPayoutRef: found.providerPayoutRef ?? null } : {}),
         occurredAt,
       });
       if (r.ok) applied += 1;
