@@ -30,14 +30,6 @@ type Group = (typeof GROUPS)[number];
 
 const NOTICES: Readonly<Record<string, string>> = { read: 'E-55.markedRead', all_read: 'E-55.markedAllRead' };
 
-const TONES: Readonly<Record<string, 'standing' | 'notice' | 'review' | 'restricted' | 'neutral'>> = {
-  standing: 'standing',
-  notice: 'notice',
-  review: 'review',
-  restricted: 'restricted',
-  neutral: 'neutral',
-};
-
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { actor } = await requireActor('/notifications');
   const sp = await searchParams;
@@ -89,7 +81,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             {data.items.map((item) => (
               <li key={item.id} className="pa-feed__item">
                 <p className="pa-feed__meta">
-                  <StatusChip tone={TONES[item.tone] ?? 'neutral'}>{t(`E-55.group.${item.group}`)}</StatusChip>
+                  {/* The group is a category, never a verdict: a standing notice must not read as a tick. */}
+                  <StatusChip tone="neutral">{t(`E-55.group.${item.group}`)}</StatusChip>
                   {item.status === 'unread' ? <StatusChip tone="notice">{t('E-55.unread')}</StatusChip> : null}
                   {item.isActionNeeded ? <StatusChip tone="review">{t('E-55.group.action_needed')}</StatusChip> : null}
                   <span>{when(item.createdAt)}</span>

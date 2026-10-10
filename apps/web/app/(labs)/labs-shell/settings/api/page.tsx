@@ -7,6 +7,7 @@ import { LabSurfaceShell } from '@/shells/surface-shells';
 import '../../../../(app)/app-shell/_comms/comms.css';
 import { dateTime } from '../../../../(app)/app-shell/_comms/format';
 import { errorText, t, tDynamic } from '../../../../(app)/app-shell/_comms/messages';
+import { deliveryTone, endpointTone } from '../../../../(app)/app-shell/_support/tones';
 import { AddEndpoint, RotateSecret, type AddEndpointLabels } from './AddEndpoint';
 import { disableEndpointAction, enableEndpointAction, replayDeliveryAction, revokeEndpointAction, verifyEndpointAction } from './_actions';
 
@@ -96,7 +97,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   <Td>{endpoint.url}</Td>
                   <Td>{endpoint.eventTypes.join(', ')}</Td>
                   <Td>
-                    <StatusChip tone={endpoint.status === 'active' ? 'standing' : endpoint.status === 'disabled' ? 'notice' : 'neutral'}>
+                    <StatusChip tone={endpointTone(endpoint.status)}>
                       {tDynamic(`L-17.status.${endpoint.status}`, 'L-17.status.pending_verification')}
                     </StatusChip>
                     {endpoint.disabledReason !== null ? <p>{tDynamic(`L-17.disabledReason.${endpoint.disabledReason}`, 'L-17.disabledReason.lab_request')}</p> : null}
@@ -173,7 +174,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   <Td>{delivery.eventType}</Td>
                   <Td>{delivery.endpointUrl}</Td>
                   <Td>
-                    <StatusChip tone={delivery.status === 'delivered' ? 'standing' : delivery.status === 'failed' ? 'review' : 'neutral'}>
+                    <StatusChip tone={deliveryTone(delivery.status)}>
                       {tDynamic(`L-17.delivery.state.${delivery.status}`, 'L-17.delivery.status')}
                     </StatusChip>
                     {delivery.lastStatusCode !== null ? ` · ${delivery.lastStatusCode}` : ''}

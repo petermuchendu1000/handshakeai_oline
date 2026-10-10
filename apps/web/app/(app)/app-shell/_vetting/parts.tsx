@@ -21,11 +21,18 @@ const STEP_STATUS_TO_UI: Record<ChecklistStepView['status'], Step['status']> = {
   not_required: 'done',
 };
 
+/**
+ * Application status → tone. `StatusChip` takes its glyph from the tone (standing = check, notice = clock,
+ * review = info, restricted = alert, neutral = not started), so `decided` must not be `standing`: the outcome
+ * behind it can be a decline or a waitlist, and a success tick beside "Decided" would read as admitted. The
+ * outcome chip (`OutcomeChip`) carries the tone that belongs to the outcome. The ops twin of this map is
+ * `applicationTone` in `app/(ops)/ops-shell/vetting/_lib/tones.ts`.
+ */
 const APP_STATUS_TONE: Record<string, StatusTone | 'neutral'> = {
   in_progress: 'neutral',
   under_review: 'review',
   information_requested: 'notice',
-  decided: 'standing',
+  decided: 'review',
   withdrawn: 'neutral',
 };
 

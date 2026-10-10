@@ -10,6 +10,7 @@ import { OpsSurfaceShell } from '@/shells/surface-shells';
 import { CredentialStatus, Outcome, methodLabel } from '../../../../../(app)/app-shell/_profile/components';
 import { t, tDynamic } from '../../../../../(app)/app-shell/_profile/messages';
 import { approveForgeryAction, revealIdentityAction } from '../../_actions';
+import { verificationResultTone } from '../../_lib/tones';
 
 /**
  * A-04 credential case (11 §4.4). The claim as entered, the check history with match text (documents masked), the SLA
@@ -81,7 +82,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
               <li key={h.verificationId} className="pa-profile-entry">
                 <div className="pa-profile-entry__meta">
                   <strong>{methodLabel(h.method)}</strong>
-                  <StatusChip tone="review">{h.result}</StatusChip>
+                  <StatusChip tone={verificationResultTone(h.result)}>{h.result}</StatusChip>
                   <span>{when(h.recordedAt)}</span>
                   <span className="pa-profile-muted">{h.decidedByKind}</span>
                 </div>

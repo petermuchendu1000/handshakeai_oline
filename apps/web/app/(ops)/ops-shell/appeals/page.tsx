@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { GetAppealsQueue } from '@pantheons/contracts/standing';
-import { Banner, Button, Card, EmptyState, PageHeader, StatusChip, Table, Td, Th, formatDate } from '@pantheons/ui';
+import { Banner, Button, Card, EmptyState, MoneyAmount, PageHeader, StatusChip, Table, Td, Th, formatDate } from '@pantheons/ui';
 import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { getServerEnv } from '@/server/env';
 import { OpsSurfaceShell } from '@/shells/surface-shells';
 import { t } from './_lib/messages';
+import { appealClockTone } from './_lib/tones';
 import { takeNextAction } from './actions';
 import './_lib/standing.css';
 
@@ -21,7 +22,6 @@ export const metadata: Metadata = { title: t('A-24.header.title') };
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 const FILTERS = ['all', 'mine', 'unassigned', 'at_risk', 'escalated'] as const;
-const CLOCK_TONE = { on_track: 'standing', at_risk: 'notice', breached: 'restricted' } as const;
 
 export default async function Page({ searchParams }: { searchParams: Search }) {
   const { actor, view } = await requireActor('/appeals');
@@ -89,8 +89,8 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
                 <Td>{row.reviewLevel}</Td>
                 <Td>{when(row.submittedAt)}</Td>
                 <Td>{when(row.decisionDueAt)}</Td>
-                <Td><StatusChip tone={CLOCK_TONE[row.clockState]}>{t(`A-24.clock.${row.clockState}`)}</StatusChip></Td>
-                <Td>{row.heldAmountMinor ? <StatusChip tone="notice">{row.heldCurrency} {row.heldAmountMinor}</StatusChip> : '—'}</Td>
+                <Td><StatusChip tone={appealClockTone(row.clockState)}>{t(`A-24.clock.${row.clockState}`)}</StatusChip></Td>
+                <Td>{row.heldAmountMinor !== null && row.heldCurrency !== null ? <StatusChip tone="notice"><MoneyAmount amountMinor={row.heldAmountMinor} currency={row.heldCurrency as 'USD'} /></StatusChip> : '—'}</Td>
                 <Td>{row.assignedToMe ? t('A-24.assigned.me') : row.assigned ? t('A-24.assigned.yes') : t('A-24.assigned.no')}</Td>
                 <Td><a href={`/appeals/${row.appealId}`}>{t('A-24.eligibility.open')}</a></Td>
               </tr>

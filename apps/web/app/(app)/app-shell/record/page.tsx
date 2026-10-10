@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Banner, Card, EmptyState, PageHeader, StatusChip, formatDate } from '@pantheons/ui';
+import { Badge, Banner, Card, EmptyState, PageHeader, StatusChip, formatDate } from '@pantheons/ui';
 import { GetRecord } from '@pantheons/contracts/record';
 import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
@@ -30,7 +30,13 @@ export default async function Page() {
 
       {v.masthead.fields.length > 0 ? (
         <Card title={t('E-35.section.levels')}>
-          <ul>{v.masthead.fields.map((f) => <li key={f.fieldId}><StatusChip tone="standing">{f.levelCode.replace(/_/g, ' ')}</StatusChip> {f.label ?? ''}</li>)}</ul>
+          {/*
+            * A level is an attained standing on the Record, not a status with an outstanding/settled axis, and
+            * `StatusChip tone="standing"` gave every level — `practitioner` included — the success tick while the
+            * label varied. Status colour stays reserved for Standing meaning (E-30), so the level renders as the
+            * brass seal the blueprint specifies for Record entries (01 §"Record entry + seal").
+            */}
+          <ul>{v.masthead.fields.map((f) => <li key={f.fieldId}><Badge variant="seal">{f.levelCode.replace(/_/g, ' ')}</Badge> {f.label ?? ''}</li>)}</ul>
         </Card>
       ) : null}
 

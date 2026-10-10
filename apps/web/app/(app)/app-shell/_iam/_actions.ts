@@ -9,21 +9,19 @@
 import { redirect } from 'next/navigation';
 import {
   CancelAccountDeletion,
-  DeclareConflict,
-  EndConflictDeclaration,
   RequestDataExport,
   ScheduleAccountDeletion,
   removeContactPoint,
   sendPhoneCode,
   verifyPhoneCode,
 } from '@pantheons/iam';
+
 import { requireActor } from '@/server/actor';
 import { runCommand } from '@/server/composition';
 import { iamRuntime } from '@/server/iam-runtime';
 
 const PHONE_PATH = '/verify/phone';
 const DELETE_PATH = '/settings/delete';
-const CONFLICTS_PATH = '/settings/conflicts';
 
 const text = (form: FormData, name: string): string => {
   const value = form.get(name);
@@ -62,15 +60,17 @@ export async function removeContactPointAction(form: FormData): Promise<void> {
 
 export async function scheduleAccountDeletionAction(form: FormData): Promise<void> {
   const { actor } = await requireActor(DELETE_PATH);
-  const reasonChoice = text(form, 'reasonChoice');
+  // The reason is optional and never delays the deletion (E-51); an unknown value is simply not recorded.
+  const reasons = ['not_enough_work', 'pay', 'found_other_work', 'privacy', 'experience', 'other'] as const;
+  const reasonChoice = reasons.find((r) => r === text(form, 'reasonChoice')) ?? null;
   const reasonText = text(form, 'reasonText');
   const result = await runCommand(ScheduleAccountDeletion, actor, {
     confirmText: text(form, 'confirmText'),
-    reasonChoice: reasonChoice === '' ? null : reasonChoice,
+    reasonChoice,
     reasonText: reasonText === '' ? null : reasonText,
   });
   if (!result.ok) redirect(`${DELETE_PATH}?error=${encodeURIComponent(result.error.code)}`);
-  redirect(`${DELETE_PATH}?notice=${result.value.status}`);
+  redirect(`${DELETE_PATH}?notice=${(result.value as { status: 'blocked' | 'scheduled' }).status}`);
 }
 
 export async function cancelAccountDeletionAction(form: FormData): Promise<void> {
@@ -85,25 +85,4 @@ export async function requestDataExportAction(): Promise<void> {
   const result = await runCommand(RequestDataExport, actor, {});
   if (!result.ok) redirect(`/settings/privacy?error=${encodeURIComponent(result.error.code)}`);
   redirect('/settings/privacy?notice=export_requested');
-}
-
-export async function declareConflictAction(form: FormData): Promise<void> {
-  const { actor } = await requireActor(CONFLICTS_PATH);
-  const subjectType = text(form, 'subjectType');
-  const note = text(form, 'note');
-  const result = await runCommand(DeclareConflict, actor, {
-    subjectType: subjectType === 'practitioner' || subjectType === 'lab_org' ? subjectType : 'user',
-    subjectId: text(form, 'subjectId'),
-    kind: (['personal', 'financial', 'employment', 'other'] as const).find((k) => k === text(form, 'kind')) ?? 'other',
-    note: note === '' ? null : note,
-  });
-  if (!result.ok) redirect(`${CONFLICTS_PATH}?error=${encodeURIComponent(result.error.code)}`);
-  redirect(`${CONFLICTS_PATH}?notice=declared`);
-}
-
-export async function endConflictDeclarationAction(form: FormData): Promise<void> {
-  const { actor } = await requireActor(CONFLICTS_PATH);
-  const result = await runCommand(EndConflictDeclaration, actor, { declarationId: text(form, 'declarationId'), note: null });
-  if (!result.ok) redirect(`${CONFLICTS_PATH}?error=${encodeURIComponent(result.error.code)}`);
-  redirect(`${CONFLICTS_PATH}?notice=ended`);
 }

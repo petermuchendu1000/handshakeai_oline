@@ -9,6 +9,7 @@ import { getServerEnv } from '@/server/env';
 import { OpsSurfaceShell } from '@/shells/surface-shells';
 import '../../../(app)/app-shell/_comms/comms.css';
 import { errorText, t, tDynamic } from '../../../(app)/app-shell/_support/messages';
+import { privacyClockTone, privacyStatusTone } from '../../../(app)/app-shell/_support/tones';
 
 /**
  * A-32 Ops privacy desk, `/privacy-requests` (24 §4.10; C15).
@@ -76,16 +77,20 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     <Td>{tDynamic(`E-49.requests.type.${request.requestType}`, 'E-49.requests.col.type')}</Td>
                     <Td>{tDynamic(`A-32.regime.${request.regime}`, 'A-32.col.regime')}</Td>
                     <Td>{tDynamic(`A-32.identity.${request.identityStatus}`, 'A-32.col.identity')}</Td>
-                    <Td>{tDynamic(`E-49.requests.state.${request.status}`, 'E-49.requests.status')}</Td>
+                    <Td>
+                      <StatusChip tone={privacyStatusTone(request.status)}>
+                        {tDynamic(`E-49.requests.state.${request.status}`, 'E-49.requests.status')}
+                      </StatusChip>
+                    </Td>
                     <Td>{formatDate(request.dueAt, { timeZone: actor.timeZone, long: true })}</Td>
                     <Td>
-                      {request.closedAt !== null ? (
-                        <StatusChip tone="standing">{t('A-32.clock.stopped')}</StatusChip>
-                      ) : daysLeft < 0 ? (
-                        <StatusChip tone="restricted">{t('A-32.clock.past', { days: Math.abs(daysLeft) })}</StatusChip>
-                      ) : (
-                        <StatusChip tone={daysLeft <= 5 ? 'notice' : 'neutral'}>{t('A-32.clock.left', { days: daysLeft })}</StatusChip>
-                      )}
+                      <StatusChip tone={privacyClockTone(request.closedAt !== null, daysLeft)}>
+                        {request.closedAt !== null
+                          ? t('A-32.clock.stopped')
+                          : daysLeft < 0
+                            ? t('A-32.clock.past', { days: Math.abs(daysLeft) })
+                            : t('A-32.clock.left', { days: daysLeft })}
+                      </StatusChip>
                       {request.extensionReasonCode !== null ? <StatusChip tone="notice">{t('A-32.clock.extended')}</StatusChip> : null}
                     </Td>
                   </tr>

@@ -15,9 +15,9 @@ import {
   formatDate,
   formatMoney,
   type CurrencyCode,
-  type StatusTone,
 } from '@pantheons/ui';
 import { errorText, t, tDynamic, type LabsMessageKey } from './messages';
+import { labsStatusTone } from './tones';
 import './labs.css';
 
 export type Search = Record<string, string | string[] | undefined>;
@@ -129,34 +129,9 @@ export function Money({ minor, currency }: { minor: string; currency: string }) 
   return <MoneyAmount amountMinor={minor} currency={code} font="mono" />;
 }
 
-const TONES: Record<string, StatusTone> = {
-  draft: 'review',
-  sent: 'notice',
-  in_review: 'review',
-  submitted: 'review',
-  changes_requested: 'notice',
-  returned: 'notice',
-  signed: 'standing',
-  accepted: 'standing',
-  live: 'standing',
-  published: 'notice',
-  scheduled: 'notice',
-  effective: 'standing',
-  superseded: 'review',
-  withdrawn: 'restricted',
-  void: 'restricted',
-  overdue: 'restricted',
-  paid: 'standing',
-  issued: 'notice',
-  open: 'standing',
-  closed: 'review',
-  active: 'standing',
-  retired: 'review',
-};
-
 /** A status chip whose label comes from the catalogue (`component.status.<value>`) and never colour alone. */
 export function Status({ value }: { value: string }) {
-  return <StatusChip tone={TONES[value] ?? 'review'}>{tDynamic(`component.status.${value}`, 'component.status.unknown')}</StatusChip>;
+  return <StatusChip tone={labsStatusTone(value)}>{tDynamic(`component.status.${value}`, 'component.status.unknown')}</StatusChip>;
 }
 
 interface BodyLike {

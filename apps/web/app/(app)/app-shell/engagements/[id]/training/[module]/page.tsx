@@ -83,7 +83,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       />
       <Outcome sp={sp} />
 
-      <Banner tone="standing" title={t('E-21.paid.title')}>
+      <Banner tone="review" title={t('E-21.paid.title')}>
         <Gate
           commitment="C1"
           gateKey="c1.training_is_paid"

@@ -13,6 +13,7 @@ import { Card, EmptyState, StatusChip } from '@pantheons/ui';
 import type { z } from 'zod';
 import { dateTime } from './format';
 import { t, tDynamic } from './messages';
+import { ticketTone } from './tones';
 
 type Ticket = NonNullable<z.output<typeof GetTicket.output>>;
 
@@ -24,13 +25,6 @@ export interface TicketSlaFacts {
   readonly replyDueAt: string | null;
 }
 
-export function statusTone(status: string, isOverdue: boolean): 'standing' | 'notice' | 'review' | 'neutral' {
-  if (isOverdue) return 'review';
-  if (status === 'resolved') return 'standing';
-  if (status === 'waiting_on_requester') return 'notice';
-  return 'neutral';
-}
-
 /** "Reply by <absolute instant>" or the honest overdue line with the role it escalated to. */
 export function slaLine(ticket: TicketSlaFacts, timeZone: string): string | null {
   if (ticket.isOverdue) return t('E-54.overdue', { role: tDynamic(`component.support.role.${ticket.overdueEscalatedRole ?? 'support_agent'}`, 'component.support.role.support_agent') });
@@ -40,7 +34,7 @@ export function slaLine(ticket: TicketSlaFacts, timeZone: string): string | null
 
 export function TicketStatus({ ticket }: { ticket: TicketSlaFacts }) {
   return (
-    <StatusChip tone={statusTone(ticket.status, ticket.isOverdue)}>
+    <StatusChip tone={ticketTone(ticket.status, ticket.isOverdue)}>
       {tDynamic(`E-54.status.${ticket.status}`, 'E-54.col.status')}
     </StatusChip>
   );

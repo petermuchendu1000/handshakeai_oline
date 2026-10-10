@@ -8,6 +8,7 @@ import { runQuery } from '@/server/composition';
 import { getServerEnv } from '@/server/env';
 import { OpsSurfaceShell } from '@/shells/surface-shells';
 import { t } from '../../_lib/messages';
+import { signalSeverityTone } from '../../_lib/tones';
 
 /**
  * A-21 Trust & safety, `/trust-safety` (25 §5.3). The T&S console: untriaged signals, open cases, active
@@ -20,7 +21,6 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: t('A-21.header.title') };
 
 const TABS = ['signals', 'cases', 'restrictions', 'locks', 'closed'] as const;
-const SEV_TONE = { low: 'neutral', medium: 'notice', high: 'review', critical: 'restricted' } as const;
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { actor, view } = await requireActor('/trust-safety');
@@ -79,7 +79,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     </Td>
                     <Td>{s.ruleKey ? t('A-21.signals.rule', { key: s.ruleKey, version: s.ruleVersion ?? 0 }) : s.sourceKind}</Td>
                     <Td>
-                      <StatusChip tone={SEV_TONE[s.severity]}>{sev(s.severity)}</StatusChip>
+                      <StatusChip tone={signalSeverityTone(s.severity)}>{sev(s.severity)}</StatusChip>
                     </Td>
                     <Td>{s.subjectPseudonym}</Td>
                     <Td>{s.relatedSignals}</Td>

@@ -8,6 +8,7 @@ import { getServerEnv } from '@/server/env';
 import { OpsSurfaceShell } from '@/shells/surface-shells';
 import { ChecklistStepper, OutcomeChip } from '../../../../(app)/app-shell/_vetting/parts';
 import { t, tDynamic } from '../../../../(app)/app-shell/_vetting/messages';
+import { aiSummaryTone, applicationTone } from '../_lib/tones';
 
 /**
  * A-03 Applicant case and decision, `/vetting/:applicationId` (ops). The file a reviewer reads: steps, credentials,
@@ -43,7 +44,7 @@ export default async function Page({ params }: { params: Promise<{ applicantId: 
         title={title}
         eyebrow={c.application.pseudonym ?? t('A-03.header.eyebrow')}
         breadcrumbs={[{ href: '/vetting', label: t('A-02.header.title') }, { label: c.application.ref }]}
-        action={<StatusChip tone="review">{tDynamic(`component.vettingAppStatus.${c.application.status}`, 'component.vettingAppStatus.under_review')}</StatusChip>}
+        action={<StatusChip tone={applicationTone(c.application.status)}>{tDynamic(`component.vettingAppStatus.${c.application.status}`, 'component.vettingAppStatus.under_review')}</StatusChip>}
       />
 
       {c.conflict.excludedSelf ? <p className="pa-notice">{t('A-03.conflict.excluded')}</p> : null}
@@ -89,7 +90,7 @@ export default async function Page({ params }: { params: Promise<{ applicantId: 
           <p className="pa-muted">{t('A-03.ai.none')}</p>
         ) : (
           <>
-            <p><StatusChip tone="review">{tDynamic(`A-03.ai.status.${c.aiSummary.status}`, 'A-03.ai.status.ready')}</StatusChip>{c.aiSummary.model ? ` · ${t('A-03.ai.model', { model: c.aiSummary.model })}` : ''}</p>
+            <p><StatusChip tone={aiSummaryTone(c.aiSummary.status)}>{tDynamic(`A-03.ai.status.${c.aiSummary.status}`, 'A-03.ai.status.ready')}</StatusChip>{c.aiSummary.model ? ` · ${t('A-03.ai.model', { model: c.aiSummary.model })}` : ''}</p>
             <ul>
               {c.aiSummary.claims.map((claim, i) => (
                 <li key={i}>{claim.text} <span className="pa-muted">({t('A-03.ai.evidence')}: {claim.evidenceRefs.map((e) => e.type).join(', ')})</span></li>

@@ -9,6 +9,7 @@ import { OpsSurfaceShell } from '@/shells/surface-shells';
 import '../../../../(app)/app-shell/_comms/comms.css';
 import { dateTime } from '../../../../(app)/app-shell/_support/format';
 import { errorText, t, tDynamic } from '../../../../(app)/app-shell/_support/messages';
+import { privacyClockTone } from '../../../../(app)/app-shell/_support/tones';
 import {
   decideRequestAction,
   extendRequestAction,
@@ -91,13 +92,13 @@ export default async function Page({
               <p>{t('A-32.clock.received', { when: dateTime(request.receivedAt, actor.timeZone) })}</p>
               <p>{t('E-49.requests.dueBy', { when: formatDate(request.dueAt, { timeZone: actor.timeZone, long: true }) })}</p>
               <p>
-                {request.closedAt !== null ? (
-                  <StatusChip tone="standing">{t('A-32.clock.stoppedOn', { when: formatDate(request.closedAt, { timeZone: actor.timeZone, long: true }) })}</StatusChip>
-                ) : daysLeft < 0 ? (
-                  <StatusChip tone="restricted">{t('A-32.clock.past', { days: Math.abs(daysLeft) })}</StatusChip>
-                ) : (
-                  <StatusChip tone={daysLeft <= 5 ? 'notice' : 'neutral'}>{t('A-32.clock.left', { days: daysLeft })}</StatusChip>
-                )}
+                <StatusChip tone={privacyClockTone(request.closedAt !== null, daysLeft)}>
+                  {request.closedAt !== null
+                    ? t('A-32.clock.stoppedOn', { when: formatDate(request.closedAt, { timeZone: actor.timeZone, long: true }) })
+                    : daysLeft < 0
+                      ? t('A-32.clock.past', { days: Math.abs(daysLeft) })
+                      : t('A-32.clock.left', { days: daysLeft })}
+                </StatusChip>
                 <StatusChip tone="neutral">{tDynamic(`A-32.regime.${request.regime}`, 'A-32.col.regime')}</StatusChip>
                 <StatusChip tone="neutral">{tDynamic(`A-32.identity.${request.identityStatus}`, 'A-32.col.identity')}</StatusChip>
               </p>

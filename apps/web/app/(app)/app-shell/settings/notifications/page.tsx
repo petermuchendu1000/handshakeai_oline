@@ -113,10 +113,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     <tr key={category.category} className={highlight === category.category ? 'pa-matrix-row--highlight' : undefined}>
                       <Th scope="row">
                         {tDynamic(`E-48.category.${category.category}`, 'E-48.matrix.category')}
+                        {/*
+                          * "Always on" is a constraint the practitioner cannot switch off, not something they
+                          * achieved: `tone="standing"` put a success tick on a locked row. It is informational
+                          * (E-48.matrix.lockedWhy says why), so it takes the review tone's info glyph.
+                          */}
                         {category.hasLockedChannels ? (
                           <>
                             {' '}
-                            <StatusChip tone="standing">{t('E-48.matrix.locked')}</StatusChip>
+                            <StatusChip tone="review">{t('E-48.matrix.locked')}</StatusChip>
                           </>
                         ) : null}
                       </Th>
@@ -128,7 +133,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                         if (cell.isLocked)
                           return (
                             <Td key={channel}>
-                              <StatusChip tone="standing">{t('E-48.matrix.locked')}</StatusChip>
+                              <StatusChip tone="review">{t('E-48.matrix.locked')}</StatusChip>
                               <span className="pa-visually-hidden">{label}</span>
                             </Td>
                           );

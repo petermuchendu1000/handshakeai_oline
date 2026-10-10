@@ -6,6 +6,7 @@ import { runQuery } from '@/server/composition';
 import { getServerEnv } from '@/server/env';
 import { OpsSurfaceShell } from '@/shells/surface-shells';
 import { t } from '@/i18n/staffing';
+import { endingBatchTone, endingNoticeTone, placementTone } from '../../_lib/tones';
 
 /** A-10 Wind-down and endings: live placements and ending batches with wind-down pay (C2); counts/pseudonyms only. */
 export const pageId = 'A-10';
@@ -42,7 +43,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               {plan.livePlacements.map((p) => (
                 <tr key={p.placementId}>
                   <Td>{p.pseudonym ?? '—'}</Td>
-                  <Td><StatusChip tone="standing">{p.status}</StatusChip></Td>
+                  <Td><StatusChip tone={placementTone(p.status)}>{p.status}</StatusChip></Td>
                   <Td>{p.startOn}</Td>
                   <Td>{p.plannedEndOn ?? '—'}</Td>
                   <Td numeric>{p.noticeDays}</Td>
@@ -61,7 +62,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         plan.batches.map((batch) => (
           <Card key={batch.batchId} title={`${t('A-10.batch.scope')}: ${batch.scope}`}>
             <p className="pa-small">
-              {t('A-10.batch.reason')}: {batch.reasonCode} · <StatusChip tone="review">{batch.status}</StatusChip>
+              {t('A-10.batch.reason')}: {batch.reasonCode} · <StatusChip tone={endingBatchTone(batch.status)}>{batch.status}</StatusChip>
               {batch.requiresSecondApprover ? <> <Badge>{t('A-10.batch.secondApprover')}</Badge></> : null}
             </p>
             <p>{t('A-10.batch.windDown')}: <MoneyAmount amountMinor={batch.totalWindDown.amountMinor} currency={batch.totalWindDown.currency as 'USD'} /> · {t('A-10.batch.proposedEnd')}: {batch.proposedEndOn}</p>
@@ -75,7 +76,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                     <tr key={n.endingNoticeId}>
                       <Td><span className="pa-mono">{n.ref}</span></Td>
                       <Td>{n.pseudonym ?? '—'}</Td>
-                      <Td><StatusChip tone={n.status === 'blocked' ? 'restricted' : 'review'}>{n.blockedErrorCode ?? n.status}</StatusChip></Td>
+                      <Td><StatusChip tone={endingNoticeTone(n.status)}>{n.blockedErrorCode ?? n.status}</StatusChip></Td>
                       <Td>{n.endOn}</Td>
                       <Td><MoneyAmount amountMinor={n.windDown.amountMinor} currency={n.windDown.currency as 'USD'} /></Td>
                     </tr>

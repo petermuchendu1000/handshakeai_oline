@@ -7,6 +7,7 @@ import { runQuery } from '@/server/composition';
 import { getServerEnv } from '@/server/env';
 import { OpsSurfaceShell } from '@/shells/surface-shells';
 import { t } from '../../_lib/messages';
+import { welfareRequestTone } from '../../_lib/tones';
 
 /**
  * A-23 Protected Assignments welfare, `/welfare` (25 §4.9, §5.3; C14, C15). Sensitive work stays opt-in,
@@ -58,7 +59,7 @@ export default async function Page() {
                     <Td>{r.ref}</Td>
                     <Td>{r.kind}</Td>
                     <Td>{r.subjectPseudonym}</Td>
-                    <Td>{r.acknowledgedAt ? <StatusChip tone="standing">{r.status}</StatusChip> : <StatusChip tone="notice">{r.status}</StatusChip>}</Td>
+                    <Td><StatusChip tone={welfareRequestTone(r.status)}>{r.status}</StatusChip></Td>
                     <Td>{r.dueAt ? when(r.dueAt) : '—'}</Td>
                   </tr>
                 ))}

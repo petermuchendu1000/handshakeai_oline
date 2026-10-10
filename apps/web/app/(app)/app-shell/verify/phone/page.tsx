@@ -39,15 +39,15 @@ export default async function Page({ searchParams }: { searchParams: Params }) {
         <PageHeader title={title} lede={t('E-09.header.lede')} />
 
         {error === 'IAM.CONTACT_POINT_IN_USE' ? (
-          <Banner tone="warning" title={t('E-09.inUse.title')}>
+          <Banner tone="review" title={t('E-09.inUse.title')}>
             {t('E-09.inUse.body')} <Button href="/support/new?category=account_access" variant="secondary">{t('E-09.inUse.action')}</Button>
           </Banner>
         ) : error !== undefined ? (
-          <Banner tone="warning" title={t('E-09.header.title')}>{tError(error)}</Banner>
+          <Banner tone="review" title={t('E-09.header.title')}>{tError(error)}</Banner>
         ) : null}
 
         {notice === 'verified' && verifiedPhone !== null ? (
-          <Banner tone="success" title={t('E-09.verified.title')}>
+          <Banner tone="standing" title={t('E-09.verified.title')}>
             {t('E-09.verified.body', {
               number: verifiedPhone.valueMasked,
               consents:
@@ -110,11 +110,11 @@ export default async function Page({ searchParams }: { searchParams: Params }) {
               {list.map((point) => (
                 <li key={point.contactPointId}>
                   <span>{point.valueMasked}</span>{' '}
-                  <StatusChip tone={point.isBouncing ? 'warning' : point.status === 'verified' ? 'positive' : 'neutral'}>
+                  <StatusChip tone={point.isBouncing ? 'review' : point.status === 'verified' ? 'standing' : 'neutral'}>
                     {point.isBouncing ? t('E-09.points.bouncing') : point.status === 'verified' ? t('E-09.points.verified') : t('E-09.points.unverified')}
                   </StatusChip>{' '}
                   {point.isPrimary ? <StatusChip tone="neutral">{t('E-09.points.primary')}</StatusChip> : null}{' '}
-                  {point.verifiedAt === null ? null : <span>{formatDate(point.verifiedAt, actor.timeZone)}</span>}{' '}
+                  {point.verifiedAt === null ? null : <span>{formatDate(point.verifiedAt, { timeZone: actor.timeZone })}</span>}{' '}
                   {point.kind === 'phone' || !point.isPrimary ? (
                     <form action={removeContactPointAction}>
                       <input type="hidden" name="contactPointId" value={point.contactPointId} />

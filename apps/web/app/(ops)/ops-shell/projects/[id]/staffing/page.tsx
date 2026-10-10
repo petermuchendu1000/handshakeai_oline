@@ -6,6 +6,7 @@ import { runQuery } from '@/server/composition';
 import { getServerEnv } from '@/server/env';
 import { OpsSurfaceShell } from '@/shells/surface-shells';
 import { t } from '@/i18n/staffing';
+import { candidateEligibilityTone, offerTone, placementTone } from '../../_lib/tones';
 
 /** A-08 Staffing: per engagement of a project — places, the latest run with ranked candidates, offers and the roster. */
 export const pageId = 'A-08';
@@ -60,7 +61,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                     <tr key={c.matchCandidateId}>
                       <Td numeric>{c.rankPosition ?? '—'}</Td>
                       <Td>{c.pseudonym ?? t('A-08.anon')}</Td>
-                      <Td><StatusChip tone={c.eligibility === 'eligible' ? 'standing' : 'neutral'}>{c.eligibility}</StatusChip></Td>
+                      <Td><StatusChip tone={candidateEligibilityTone(c.eligibility)}>{c.eligibility}</StatusChip></Td>
                       <Td>{c.status}</Td>
                       <Td numeric>{c.daysWaiting}</Td>
                     </tr>
@@ -77,7 +78,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                 <thead><tr><Th>{t('A-08.col.ref')}</Th><Th>{t('A-08.col.pseudonym')}</Th><Th>{t('A-08.col.status')}</Th></tr></thead>
                 <tbody>
                   {e.offers.map((o) => (
-                    <tr key={o.offerId}><Td><span className="pa-mono">{o.ref}</span></Td><Td>{o.pseudonym ?? t('A-08.anon')}</Td><Td><StatusChip tone="review">{o.status}</StatusChip></Td></tr>
+                    <tr key={o.offerId}><Td><span className="pa-mono">{o.ref}</span></Td><Td>{o.pseudonym ?? t('A-08.anon')}</Td><Td><StatusChip tone={offerTone(o.status)}>{o.status}</StatusChip></Td></tr>
                   ))}
                 </tbody>
               </Table>
@@ -93,7 +94,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                   {e.placements.map((p) => (
                     <tr key={p.placementId}>
                       <Td>{p.pseudonym ?? t('A-08.anon')}</Td>
-                      <Td><StatusChip tone="standing">{p.status}</StatusChip></Td>
+                      <Td><StatusChip tone={placementTone(p.status)}>{p.status}</StatusChip></Td>
                       <Td><MoneyAmount amountMinor={p.lockedRate.amountMinor} currency={p.lockedRate.currency as 'USD'} per={p.rateUnit} /></Td>
                       <Td>{p.startOn}</Td>
                     </tr>

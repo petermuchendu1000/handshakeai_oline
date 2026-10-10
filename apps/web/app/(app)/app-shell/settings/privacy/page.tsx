@@ -6,6 +6,7 @@ import { errorReference, runQuery } from '@/server/composition';
 import { AppSurfaceShell } from '@/shells/surface-shells';
 import '../../_comms/comms.css';
 import { errorText, t, tDynamic } from '../../_support/messages';
+import { privacyStatusTone } from '../../_support/tones';
 import { openPrivacyRequestAction, withdrawPrivacyRequestAction } from './_actions';
 
 /**
@@ -104,7 +105,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   <Td>{request.ref}</Td>
                   <Td>{tDynamic(`E-49.requests.type.${request.requestType}`, 'E-49.requests.title')}</Td>
                   <Td>
-                    <StatusChip tone={request.status === 'refused' ? 'restricted' : request.status === 'fulfilled' ? 'standing' : 'notice'}>
+                    <StatusChip tone={privacyStatusTone(request.status)}>
                       {tDynamic(`E-49.requests.state.${request.status}`, 'E-49.requests.status')}
                     </StatusChip>
                   </Td>

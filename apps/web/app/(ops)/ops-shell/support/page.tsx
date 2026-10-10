@@ -10,6 +10,7 @@ import { OpsSurfaceShell } from '@/shells/surface-shells';
 import '../../../(app)/app-shell/_comms/comms.css';
 import { dateTime } from '../../../(app)/app-shell/_support/format';
 import { errorText, t, tDynamic } from '../../../(app)/app-shell/_support/messages';
+import { queueTone } from '../../../(app)/app-shell/_support/tones';
 import { TicketStatus, slaLine } from '../../../(app)/app-shell/_support/thread';
 
 /**
@@ -55,7 +56,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       {!queueResult.ok ? <Banner tone="notice">{errorText(queueResult.error.code, loadRef)}</Banner> : null}
 
       {queue !== null ? (
-        <Banner tone={queue.counts.overdue > 0 ? 'review' : 'standing'}>
+        <Banner tone={queueTone(queue.counts)}>
           {t('A-31.counts', { awaiting: queue.counts.awaitingStaff, overdue: queue.counts.overdue, waiting: queue.counts.waitingOnRequester })}
         </Banner>
       ) : null}

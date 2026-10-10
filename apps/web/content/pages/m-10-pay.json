@@ -7,21 +7,31 @@
   "hero": {
     "eyebrow": "Pay",
     "title": {
-      "gate": ["C6"],
+      "gate": [
+        "C6"
+      ],
       "key": "M-10.hero.title",
       "live": "Don't judge us by posted rates. Judge us by what people actually earned.",
       "prelive": "How pay will work, before any rate is posted"
     },
     "lede": [
       {
-        "gate": ["C6"],
+        "gate": [
+          "C6"
+        ],
         "key": "M-10.hero.lede",
         "live": "Here's the method, the medians and the schedule.",
         "prelive": "Here is the method and the schedule as planned. Realised pay figures will follow once there is a full quarter to report; until then there are none, and there will never be an advertised maximum."
       }
     ],
-    "primary": { "href": "/briefs", "label": "Join a panel" },
-    "secondary": { "href": "/agreement#s5-pay", "label": "The pay clauses in the draft agreement" }
+    "primary": {
+      "href": "/briefs",
+      "label": "Join a panel"
+    },
+    "secondary": {
+      "href": "/agreement#s5-pay",
+      "label": "The pay clauses in the draft agreement"
+    }
   },
   "sections": [
     {
@@ -29,7 +39,9 @@
       "eyebrow": "Realised pay",
       "title": "What practitioners actually earned, by field",
       "lede": {
-        "gate": ["C6"],
+        "gate": [
+          "C6"
+        ],
         "key": "M-10.realised.lede",
         "live": "Median realised hourly pay with all required time included, the range, median hours and the number of practitioners, by field.",
         "prelive": "We will publish realised pay by field after the first full quarter of paid work. No figures exist yet. Rows with too few practitioners will say so instead of showing a figure, and no row will be hidden because it looks bad."
@@ -42,21 +54,37 @@
       "eyebrow": "Pay-setting method",
       "title": "How a rate will be set",
       "lede": {
-        "gate": ["C17"],
+        "gate": [
+          "C17"
+        ],
         "key": "M-10.method.lede",
         "live": "The published method behind every rate.",
         "prelive": "The method is being decided. These are the inputs it will use; the parts that are not decided are marked."
       },
       "layout": "steps",
       "steps": [
-        { "id": "method-base", "title": "Field and level", "body": ["A base rate for the field and the practitioner's level."] },
-        { "id": "method-complexity", "title": "Brief complexity", "body": ["Complexity bands for the kind of judgment the brief asks for."] },
+        {
+          "id": "method-base",
+          "title": "Field and level",
+          "body": [
+            "A base rate for the field and the practitioner's level."
+          ]
+        },
+        {
+          "id": "method-complexity",
+          "title": "Brief complexity",
+          "body": [
+            "Complexity bands for the kind of judgment the brief asks for."
+          ]
+        },
         {
           "id": "method-location",
           "title": "Location",
           "body": [
             {
-              "gate": ["C17"],
+              "gate": [
+                "C17"
+              ],
               "key": "M-10.method.location",
               "live": "Identical work is paid at the same rate wherever you are, or by the published location method.",
               "prelive": "Not decided yet: either the same rate for identical work wherever you are, or a published location method with its table. We will publish whichever we choose before any brief opens."
@@ -68,7 +96,9 @@
           "title": "Protected Assignments",
           "body": [
             {
-              "gate": ["C14"],
+              "gate": [
+                "C14"
+              ],
               "key": "M-10.method.protected",
               "live": "Opt-in briefs with sensitive material are paid at a premium.",
               "prelive": "Planned: opt-in briefs with sensitive material will be paid at a premium. These briefs are not part of the first release."
@@ -80,7 +110,9 @@
           "title": "What never changes a rate mid-engagement",
           "body": [
             {
-              "gate": ["C3"],
+              "gate": [
+                "C3"
+              ],
               "key": "M-10.method.lock",
               "live": "The rate you start at is the rate you finish at. A new engagement that pays less is labelled as paying less.",
               "prelive": "Planned: the rate in your offer will not go down during the engagement, and a new engagement that pays less will be labelled as paying less."
@@ -93,7 +125,9 @@
       "id": "whole-time",
       "eyebrow": "Whole-Time Pay",
       "title": {
-        "gate": ["C1"],
+        "gate": [
+          "C1"
+        ],
         "key": "M-10.whole.title",
         "live": "Every hour we ask for is an hour we pay for.",
         "prelive": "Paying for every hour we ask for"
@@ -103,19 +137,74 @@
         {
           "table": {
             "caption": "Required activities and how each will be paid (planned)",
-            "head": ["Activity", "How it will be paid"],
+            "head": [
+              "Activity",
+              "How it will be paid"
+            ],
             "rows": [
-              ["Qualification brief", { "gate": ["C1"], "key": "M-10.whole.qualification", "live": "Paid at the stated rate for the actual time, up to the published cap.", "prelive": "Planned: paid at the stated rate for the actual time, up to a published cap." }],
-              ["Screening conversation", { "gate": ["C1"], "key": "M-10.whole.screening", "live": "Paid at the stated rate.", "prelive": "Planned: paid at the stated rate." }],
-              ["Standards training", { "gate": ["C1"], "key": "M-10.whole.training", "live": "Paid at the stated rate.", "prelive": "Planned: paid at the stated rate." }],
-              ["Calibration rounds", { "gate": ["C1"], "key": "M-10.whole.calibration", "live": "Paid at the stated rate.", "prelive": "Planned: paid at the stated rate." }],
-              ["Onboarding paperwork", { "gate": ["C1"], "key": "M-10.whole.paperwork", "live": "Unpaid only when it is under the stated short threshold; otherwise paid.", "prelive": "Planned: unpaid only when it is under a short threshold we will state; otherwise paid." }]
+              [
+                "Qualification brief",
+                {
+                  "gate": [
+                    "C1"
+                  ],
+                  "key": "M-10.whole.qualification",
+                  "live": "Paid at the stated rate for the actual time, up to the published cap.",
+                  "prelive": "Planned: paid at the stated rate for the actual time, up to a published cap."
+                }
+              ],
+              [
+                "Screening conversation",
+                {
+                  "gate": [
+                    "C1"
+                  ],
+                  "key": "M-10.whole.screening",
+                  "live": "Paid at the stated rate.",
+                  "prelive": "Planned: paid at the stated rate."
+                }
+              ],
+              [
+                "Standards training",
+                {
+                  "gate": [
+                    "C1"
+                  ],
+                  "key": "M-10.whole.training",
+                  "live": "Paid at the stated rate.",
+                  "prelive": "Planned: paid at the stated rate."
+                }
+              ],
+              [
+                "Calibration rounds",
+                {
+                  "gate": [
+                    "C1"
+                  ],
+                  "key": "M-10.whole.calibration",
+                  "live": "Paid at the stated rate.",
+                  "prelive": "Planned: paid at the stated rate."
+                }
+              ],
+              [
+                "Onboarding paperwork",
+                {
+                  "gate": [
+                    "C1"
+                  ],
+                  "key": "M-10.whole.paperwork",
+                  "live": "Unpaid only when it is under the stated short threshold; otherwise paid.",
+                  "prelive": "Planned: unpaid only when it is under a short threshold we will state; otherwise paid."
+                }
+              ]
             ]
           }
         },
         {
           "p": {
-            "gate": ["C1"],
+            "gate": [
+              "C1"
+            ],
             "key": "M-10.whole.overrun",
             "live": "If our time estimate runs long, our pay runs long with it, up to the published cap.",
             "prelive": "Planned: if a step takes longer than our estimate, the actual time will be paid, up to a cap we will publish next to every estimate."
@@ -129,26 +218,48 @@
       "title": "When and how you will be paid",
       "layout": "steps",
       "steps": [
-        { "id": "cycle-work", "title": "Work period", "body": ["Accepted work and paid time accrue in a pay cycle."] },
-        { "id": "cycle-statement", "title": "Statement ready", "body": ["Your statement lists every line: brief time, qualification time, calibration, and any wind-down or late-payment lines."] },
+        {
+          "id": "cycle-work",
+          "title": "Work period",
+          "body": [
+            "Accepted work and paid time accrue in a pay cycle."
+          ]
+        },
+        {
+          "id": "cycle-statement",
+          "title": "Statement ready",
+          "body": [
+            "Your statement lists every line: brief time, qualification time, calibration, and any wind-down or late-payment lines."
+          ]
+        },
         {
           "id": "cycle-run",
           "title": "Pay run date",
           "body": [
             {
-              "gate": ["C5"],
+              "gate": [
+                "C5"
+              ],
               "key": "M-10.schedule.run",
               "live": "Pay runs on the published schedule.",
               "prelive": "Planned: pay will run on a schedule published before the first engagement starts. The cycle length and pay day are not set yet."
             }
           ]
         },
-        { "id": "cycle-arrive", "title": "Funds arrive", "body": ["Pay is sent through a payment provider that serves your country. The providers by country will be listed here before the first pay run."] }
+        {
+          "id": "cycle-arrive",
+          "title": "Funds arrive",
+          "body": [
+            "Pay is sent through a payment provider that serves your country. The providers by country will be listed here before the first pay run."
+          ]
+        }
       ],
       "blocks": [
         {
           "p": {
-            "gate": ["C5"],
+            "gate": [
+              "C5"
+            ],
             "key": "M-10.schedule.late",
             "live": "If we pay late, we pay compensation for the delay, shown as its own line on your statement.",
             "prelive": "Planned: if we pay late, we will pay compensation for the delay, shown as its own line on your statement. The rule will be published with the schedule."
@@ -164,14 +275,21 @@
       "blocks": [
         {
           "p": {
-            "gate": ["C5"],
+            "gate": [
+              "C5"
+            ],
             "key": "M-10.disputes",
             "live": "Query any line. A person decides. Any amount in dispute is held aside, not lost, and released if the review succeeds.",
             "prelive": "Planned: you will be able to query any line, and a person will decide. Any amount in dispute will be held aside, not lost, and released if the review succeeds."
           }
         }
       ],
-      "links": [{ "href": "/good-standing#paid-in-full", "label": "Paid in full" }]
+      "links": [
+        {
+          "href": "/good-standing#paid-in-full",
+          "label": "Paid in full"
+        }
+      ]
     },
     {
       "id": "costs",
@@ -179,7 +297,9 @@
       "title": "What you would have to pay for",
       "layout": "text",
       "blocks": [
-        { "p": "Nothing, by default. If a brief ever needs equipment or software you would have to provide, the brief will say so before you apply." }
+        {
+          "p": "Nothing, by default. If a brief ever needs equipment or software you would have to provide, the brief will say so before you apply."
+        }
       ]
     },
     {
@@ -191,24 +311,51 @@
         {
           "id": "posted-rates",
           "q": "Why are there no rates on this page?",
-          "a": ["No brief is open, so no rate has been set. When briefs open, each will show its rate and unit on the brief itself. This page will carry the method and, after a full quarter, what people actually earned."]
+          "a": [
+            "No brief is open, so no rate has been set. When briefs open, each will show its rate and unit on the brief itself. This page will carry the method and, after a full quarter, what people actually earned."
+          ]
         },
         {
           "id": "currency",
           "q": "Which currency will I be paid in?",
-          "a": ["That depends on the payment provider for your country. The list of countries, providers and currencies will be published before the first pay run."]
+          "a": [
+            "That depends on the payment provider for your country. The list of countries, providers and currencies will be published before the first pay run."
+          ]
         },
         {
           "id": "tax",
           "q": "Who handles tax?",
-          "a": ["You contract as an independent professional and are responsible for your own tax. We will collect the tax forms your country requires and give you statements for every pay run."]
+          "a": [
+            "You contract as an independent professional and are responsible for your own tax. We will collect the tax forms your country requires and give you statements for every pay run."
+          ]
         }
       ]
     }
   ],
   "closing": {
     "title": "Pay you can check before you apply",
-    "primary": { "href": "/briefs", "label": "Join a panel" },
-    "secondary": { "href": "/#open-ledger", "label": "What the Open Ledger will report" }
+    "primary": {
+      "href": "/briefs",
+      "label": "Join a panel"
+    },
+    "secondary": {
+      "href": "/#open-ledger",
+      "label": "What the Open Ledger will report"
+    }
+  },
+  "strings": {
+    "schedule.cycle": "Pay cycles run {cadence}. A cycle closes on {weekday} at {time} UTC, and pay is sent {days} business days later.",
+    "schedule.upcoming": "The next pay dates on that schedule are {dates}.",
+    "schedule.weekday.1": "Monday",
+    "schedule.weekday.2": "Tuesday",
+    "schedule.weekday.3": "Wednesday",
+    "schedule.weekday.4": "Thursday",
+    "schedule.weekday.5": "Friday",
+    "schedule.weekday.6": "Saturday",
+    "schedule.weekday.7": "Sunday",
+    "rates.caption": "Posted rates",
+    "rates.subject": "What is paid for",
+    "rates.rate": "Rate",
+    "rates.unit": "Per"
   }
 }

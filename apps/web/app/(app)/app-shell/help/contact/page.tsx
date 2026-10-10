@@ -165,7 +165,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
           {/* Redirect card: a better-fitting route, which never blocks sending (24 §4.2 item 3). */}
           {route.redirectKind !== 'none' ? (
-            <Banner tone="standing">{tDynamic(`E-53.redirect.${route.redirectKind}`, 'E-53.intro.body')}</Banner>
+            <Banner tone="review">{tDynamic(`E-53.redirect.${route.redirectKind}`, 'E-53.intro.body')}</Banner>
           ) : null}
 
           {/* The practitioner's Advocate, when they have one (24 §4.2; E-39 card). */}

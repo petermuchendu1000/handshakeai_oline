@@ -152,7 +152,6 @@
   "L-17.delivery.when": "When",
   "L-17.delivery.state.pending": "Waiting",
   "L-17.delivery.state.delivering": "Sending",
-  "L-17.delivery.state.delivered": "Delivered",
   "L-17.delivery.state.retrying": "Retrying",
   "L-17.delivery.state.failed": "Failed",
   "L-17.catalogue": "What we send",
@@ -225,5 +224,7 @@
   "A-30.notice.published": "Published.",
   "A-30.notice.changesRequested": "Changes requested; a new draft is open.",
   "A-30.notice.testSent": "Test sent to your own address.",
-  "A-30.notice.retired": "Template retired."
+  "A-30.notice.retired": "Template retired.",
+  "L-17.delivery.state.succeeded": "Delivered",
+  "L-17.delivery.state.cancelled": "Cancelled"
 }

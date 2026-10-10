@@ -10,6 +10,7 @@ import { OpsSurfaceShell } from '@/shells/surface-shells';
 import '../../../../(app)/app-shell/_comms/comms.css';
 import { dateTime } from '../../../../(app)/app-shell/_comms/format';
 import { errorText, t, tDynamic } from '../../../../(app)/app-shell/_comms/messages';
+import { lintTone, templateStatusTone } from '../../../../(app)/app-shell/_support/tones';
 
 /**
  * A-30 Notification template manager, `/admin/templates` (22 §4.5).
@@ -84,7 +85,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     {row.isRightsTemplate ? (
                       <>
                         {' '}
-                        <StatusChip tone="standing">{t('A-30.list.rights')}</StatusChip>
+                        <StatusChip tone="review">{t('A-30.list.rights')}</StatusChip>
                       </>
                     ) : null}
                   </Td>
@@ -93,7 +94,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   <Td>{row.commitments.length === 0 ? '—' : row.commitments.join(', ')}</Td>
                   <Td numeric>{row.currentVersionNo ?? '—'}</Td>
                   <Td>
-                    <StatusChip tone={row.latestStatus === 'published' ? 'standing' : row.latestStatus === 'in_review' ? 'review' : 'neutral'}>
+                    <StatusChip tone={templateStatusTone(row.latestStatus)}>
                       {tDynamic(`A-30.status.${row.latestStatus ?? 'draft'}`, 'A-30.status.draft')}
                     </StatusChip>
                   </Td>
@@ -101,7 +102,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     {row.lintStatus === null ? (
                       '—'
                     ) : (
-                      <StatusChip tone={row.lintStatus === 'errors' ? 'restricted' : row.lintStatus === 'warnings' ? 'notice' : 'standing'}>
+                      <StatusChip tone={lintTone(row.lintStatus)}>
                         {tDynamic(`A-30.lint.${row.lintStatus}`, 'A-30.lint.pass')}
                       </StatusChip>
                     )}

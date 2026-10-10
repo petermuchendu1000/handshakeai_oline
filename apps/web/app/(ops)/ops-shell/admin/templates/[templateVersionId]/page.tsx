@@ -9,6 +9,7 @@ import { OpsSurfaceShell } from '@/shells/surface-shells';
 import '../../../../../(app)/app-shell/_comms/comms.css';
 import { dateTime } from '../../../../../(app)/app-shell/_comms/format';
 import { errorText, t, tDynamic } from '../../../../../(app)/app-shell/_comms/messages';
+import { lintTone, templateStatusTone } from '../../../../../(app)/app-shell/_support/tones';
 import { publishVersionAction, requestChangesAction, saveDraftAction, sendTestAction, submitVersionAction } from '../_actions';
 
 /**
@@ -85,10 +86,10 @@ export default async function Page({
           <div className="pa-support-main">
             <Card title={t('A-30.editor.content')} headingLevel={2}>
               <p>
-                <StatusChip tone={version.status === 'published' ? 'standing' : version.status === 'in_review' ? 'review' : 'neutral'}>
+                <StatusChip tone={templateStatusTone(version.status)}>
                   {tDynamic(`A-30.status.${version.status}`, 'A-30.status.draft')}
                 </StatusChip>
-                {version.isRightsTemplate ? <StatusChip tone="standing">{t('A-30.list.rights')}</StatusChip> : null}
+                {version.isRightsTemplate ? <StatusChip tone="review">{t('A-30.list.rights')}</StatusChip> : null}
                 {version.isAiDrafted ? <StatusChip tone="notice">{t('A-30.editor.aiDrafted')}</StatusChip> : null}
                 {version.approverRole !== null ? <StatusChip tone="neutral">{tDynamic(`A-30.approver.${version.approverRole}`, 'A-30.rules.twoPerson')}</StatusChip> : null}
               </p>
@@ -229,7 +230,7 @@ export default async function Page({
               ) : (
                 <>
                   <p>
-                    <StatusChip tone={lint.status === 'errors' ? 'restricted' : lint.status === 'warnings' ? 'notice' : 'standing'}>
+                    <StatusChip tone={lintTone(lint.status)}>
                       {tDynamic(`A-30.lint.${lint.status}`, 'A-30.lint.pass')}
                     </StatusChip>
                   </p>
