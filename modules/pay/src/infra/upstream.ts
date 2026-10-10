@@ -12,6 +12,7 @@ import { GetPlacementSummary, GetPlacementTerms } from '@pantheons/contracts/sta
 import { GetLevel } from '@pantheons/contracts/record';
 import { GetEngagementTerms } from '@pantheons/contracts/labs';
 import { GetSubmissionFacts } from '@pantheons/contracts/work';
+import { GetVerificationStatus } from '@pantheons/contracts/profile';
 
 const uuid = z.uuid();
 
@@ -48,9 +49,9 @@ export const WorkListClosedSessions = queryDescriptor({
   ),
 });
 
-/** 11: the practitioner's declared residence country (work authorisation, E-08). */
-export const ProfileGetPayCountry = queryDescriptor({
-  name: 'profile.GetWorkAuthorisation',
-  input: z.object({ practitionerId: uuid }),
-  output: z.object({ residenceCountry: z.string().regex(/^[A-Z]{2}$/).nullable(), taxResidenceCountry: z.string().nullable().optional() }).passthrough(),
-});
+/**
+ * 11: the practitioner's declared residence and tax residence country, which 11 publishes inside
+ * `GetVerificationStatus` (`workAuthorisation`) — there is no narrower query, and 17 needs only those two fields.
+ * Owner, staff or system may call it, which covers accrual (system), E-33 (the practitioner) and ops.
+ */
+export const ProfileGetWorkAuthorisation = GetVerificationStatus;

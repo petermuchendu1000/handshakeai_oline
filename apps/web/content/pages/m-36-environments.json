@@ -50,7 +50,7 @@
           "id": "hard-realism",
           "title": "An unrealistic environment teaches the wrong thing",
           "body": [
-            "A task that is only shaped like the work rewards the shape. The specifications we intend to ship are written by people who do the job now, against the tools and constraints they actually have."
+            "A problem that is only shaped like the work rewards the shape. The specifications we intend to ship are written by people who do the job now, against the tools and constraints they actually have."
           ]
         },
         {
@@ -77,7 +77,7 @@
         {
           "title": "Environment specifications",
           "status": "Planned",
-          "body": ["The task statement, the tools in scope, the constraints and the failure conditions, written by practitioners in the field."]
+          "body": ["The problem statement, the tools in scope, the constraints and the failure conditions, written by practitioners in the field."]
         },
         {
           "title": "Verifiers and rubric graders",
@@ -113,7 +113,7 @@
             "head": ["Shape", "What it would cover", "Best for"],
             "rows": [
               ["Verifier audit", "Reading your existing verifiers against practitioners' judgment of the same runs, and reporting where they part company.", "Finding out whether what you already have measures what you think."],
-              ["Domain task set", "Task statements and reference solutions in one field, without the runtime.", "Adding real domain work to an environment you run yourself."],
+              ["Domain problem set", "Problem statements and reference solutions in one field, without the runtime.", "Adding real domain work to an environment you run yourself."],
               ["Full environment build", "Specifications, verifiers, graders and probes, built to run in your sandbox.", "A domain where you have no coverage at all."],
               ["Ongoing maintenance", "Keeping specifications and verifiers current as the field and your models move.", "An environment that has to stay honest over time."]
             ]
