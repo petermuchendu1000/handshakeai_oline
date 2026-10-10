@@ -158,15 +158,22 @@ psql(`insert into iam.lab_invitations (lab_org_id, membership_id, email_normalis
 
 // ------------------------------------------------------------------------------------------- our own staff
 // D-82: the lab reads which of our staff can reach its data. Synthetic staff, clearly marked.
-psql(`insert into iam.staff_members (user_id, display_name, team, status, started_on)
-      select '${adminId}', 'SAMPLE-STAFF Vetting reviewer', 'vetting', 'active', current_date
-       where not exists (select 1 from iam.staff_members where user_id = '${adminId}')`);
+// A staff user of our own, separate from the lab admin: the lab admin is the customer, not our employee.
+const staffUserId = psql(`with ins as (
+    insert into iam.users (id, signup_host, first_signed_in_at, last_signed_in_at, actor_kinds_held)
+    values (gen_random_uuid(), 'ops', now() - interval '60 days', now() - interval '1 day', array['staff'])
+    returning id)
+  select id from ins`);
+const staffMemberId = psql(`with ins as (
+    insert into iam.staff_members (user_id, display_name, team, status, started_on)
+    values ('${staffUserId}', 'SAMPLE-STAFF Support agent', 'support', 'active', current_date - 60)
+    returning id)
+  select id from ins`);
 psql(`insert into iam.access_grants (staff_member_id, role_id, client_scope, client_lab_org_ids, field_scope,
                                      field_ids, starts_at, expires_at, decision_record_id, recorded_by)
-      select sm.id, r.id, 'listed', array['${labOrgId}']::uuid[], 'all', '{}',
-             now() - interval '2 days', now() + interval '28 days', gen_random_uuid(), '${adminId}'
-        from iam.staff_members sm, iam.roles r
-       where sm.user_id = '${adminId}' and r.code = 'support_agent'`);
+      select '${staffMemberId}', r.id, 'listed', array['${labOrgId}']::uuid[], 'all', '{}',
+             now() - interval '2 days', now() + interval '28 days', gen_random_uuid(), '${staffUserId}'
+        from iam.roles r where r.code = 'support_agent'`);
 
 // -------------------------------------------------------------------------------------------- keys and SSO
 setFlag('iam.lab_api', false);
