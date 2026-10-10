@@ -6,7 +6,7 @@
  * `PAY-HOLD/approve`, `pay.hold.created`.
  */
 import { PayHoldCreated } from '@pantheons/contracts/pay';
-import { defineCommand, formatTypedId, ok } from '@pantheons/kernel';
+import { defineCommand, formatTypedId, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { isFinanceApprover } from '../domain/authz';
 import { PAY_ERRORS } from '../domain/errors';

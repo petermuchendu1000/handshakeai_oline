@@ -4,7 +4,7 @@
  * R-106). Lines go back to accepted (or submitted), DR `PAY-HOLD/release`, `pay.hold.released`; a release after the
  * date the lines would have been paid opens a late incident.
  */
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { canReleaseHolds } from '../domain/authz';
 import { getHold, releaseHoldLines } from './_holds';

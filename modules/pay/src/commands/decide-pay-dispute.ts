@@ -6,7 +6,7 @@
  * without an action available).
  */
 import { PayDisputeDecided } from '@pantheons/contracts/pay';
-import { defineCommand, formatTypedId, ok } from '@pantheons/kernel';
+import { defineCommand, formatTypedId, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { canDecideDisputes, isFinanceApprover } from '../domain/authz';
 import { PAY_ERRORS } from '../domain/errors';

@@ -5,7 +5,7 @@
  * (collectedVia stripe_connect, no in-app file). `pay.tax_form.submitted`.
  */
 import { PayTaxFormSubmitted } from '@pantheons/contracts/pay';
-import { defineCommand, formatTypedId, ok } from '@pantheons/kernel';
+import { defineCommand, formatTypedId, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { isPractitioner } from '../domain/authz';
 import { w8benValidUntil } from '../domain/schedule';

@@ -2,7 +2,7 @@
  * pay.ReverseJournalEntry (17 §2.2.7 rule 5): a finance_approver reverses one entry with its mirror image, at most
  * once, with a Decision Record (PAY-ADJ journal_correction). Corrections are reversals, never edits (principle 2).
  */
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { isFinanceApprover } from '../domain/authz';
 import { entryInfo, reverseEntry } from '../infra/journal';

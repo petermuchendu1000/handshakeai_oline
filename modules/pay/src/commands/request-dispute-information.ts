@@ -3,7 +3,7 @@
  * `needs_input` and its clock pauses with reason `waiting_for_practitioner` and a DR `CLOCK/pay_dispute_pause` (§12.2).
  */
 import { PayDisputeInformationRequested } from '@pantheons/contracts/pay';
-import { defineCommand, formatTypedId, ok } from '@pantheons/kernel';
+import { defineCommand, formatTypedId, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { canDecideDisputes } from '../domain/authz';
 import { q } from '../infra/db';

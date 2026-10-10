@@ -3,7 +3,7 @@
  * open exception (→ investigating) and resolves it. `journal_correction_posted` needs a correcting entry and a DR;
  * `provider_claim_opened`, `timing_difference` and `explained_other` are explained with a note. (§3.14)
  */
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { isFinanceApprover } from '../domain/authz';
 import { q } from '../infra/db';

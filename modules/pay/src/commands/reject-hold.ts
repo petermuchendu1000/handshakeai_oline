@@ -1,5 +1,5 @@
 /** pay.RejectHold (17 §3.3, §5.1): the second person rejects a proposal; no line is touched. DR `PAY-HOLD/reject`. */
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { isFinanceApprover } from '../domain/authz';
 import { q } from '../infra/db';

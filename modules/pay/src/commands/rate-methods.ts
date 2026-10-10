@@ -5,7 +5,7 @@
  * the parameter snapshot, publishes it, supersedes the previous one and records a DR [RATE]. `pay.rate_method.published`.
  */
 import { PayRateMethodPublished } from '@pantheons/contracts/pay';
-import { defineCommand, formatTypedId, ok } from '@pantheons/kernel';
+import { defineCommand, formatTypedId, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { canApproveRates, canWriteRates } from '../domain/authz';
 import { PAY_ERRORS } from '../domain/errors';

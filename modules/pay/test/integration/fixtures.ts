@@ -4,17 +4,22 @@
  * roles inside the rolled-back test transaction. Upstream queries (11, 14, 15) are stubbed. Values are canaries.
  */
 import { createDbHarness, dbActors, fixtureIds, type Harness } from '@pantheons/testing/db';
-import { defineQuery, fail, ok, type ActorContext, type Clock, type DecisionRecorder, type QueryDefinition, type StaffRole } from '@pantheons/kernel';
+import { defineQuery, fail, formatTypedId, ok, type ActorContext, type Clock, type DecisionRecorder, type QueryDefinition, type StaffRole } from '@pantheons/kernel';
 import { ProfileGetPayCountry, RecordGetLevel, StaffingGetPlacementSummary, StaffingGetPlacementTerms } from '../../src/infra/upstream';
 import { GetCommitmentParameter } from '@pantheons/contracts/ops';
 import { queries } from '../../src/registry';
 
 export const recordedDecisions: { action: string; reasonCode: string; secondApproverUserId?: string }[] = [];
+/**
+ * Stands in for 18's kernel RecordDecision. It returns a **typed** id (`dcr_…`), exactly as the real recorder does
+ * (`createDecisionRecorder` formats one), so a command that writes it into a uuid column or returns it from a
+ * `z.uuid()` output fails here instead of only against a live database.
+ */
 const recorder: DecisionRecorder = {
   async recordDecision(input) {
     recordedDecisions.push({ action: input.action, reasonCode: input.reasonCode, ...(input.secondApproverUserId ? { secondApproverUserId: input.secondApproverUserId } : {}) });
     const id = crypto.randomUUID();
-    return ok({ decisionRecordId: id, ref: `DR-2026-10-10-${id.slice(0, 6)}` });
+    return ok({ decisionRecordId: formatTypedId('dcr', id), ref: `DR-2026-10-10-${id.slice(0, 6)}` });
   },
 };
 

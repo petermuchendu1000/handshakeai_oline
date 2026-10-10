@@ -4,7 +4,7 @@
  * review with a pay effect. Lines must be the practitioner's, unpaid, not in an approved run and not already held;
  * never "the whole balance". DR `PAY-HOLD/propose`. The database refuses a closed basis (`PAY.HOLD_REQUIRES_CASE`).
  */
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { canWriteHolds } from '../domain/authz';
 import { PAY_ERRORS } from '../domain/errors';

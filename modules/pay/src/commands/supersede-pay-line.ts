@@ -5,7 +5,7 @@
  * [decided in build] declared non-consequential because the system path (the practitioner's own correction) records
  * no staff decision; the staff path records its DR in the same transaction, which the database requires.
  */
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { isFinancePreparer, isPayJobOrConsumer } from '../domain/authz';
 import { PAY_ERRORS } from '../domain/errors';

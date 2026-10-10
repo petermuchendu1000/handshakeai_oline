@@ -4,7 +4,7 @@
  * finding a credit adjustment restores the amount with a DR citing the reversal, plus a late incident (`released_hold`).
  * Idempotent by finding id.
  */
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { isPayJobOrConsumer } from '../domain/authz';
 import { q } from '../infra/db';

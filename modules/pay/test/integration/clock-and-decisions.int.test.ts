@@ -18,7 +18,8 @@ import { type Clock, type Instant } from '@pantheons/kernel';
 import { type Harness } from '@pantheons/testing/db';
 import { afterAll, describe, expect, test } from 'vitest';
 import { CloseCycle } from '../../src/commands/close-cycle';
-import { createPayHarness, harness, reference, system } from './fixtures';
+import { DraftRateMethodVersion, PublishRateMethodVersion, SubmitRateMethodForApproval } from '../../src/commands/rate-methods';
+import { createPayHarness, harness, reference, staff, system } from './fixtures';
 
 afterAll(async () => {
   await harness.closeDb();
@@ -160,6 +161,45 @@ describe('every pay decision record keeps the commitments its action and reason 
       const rows = await h.sql<{ action: string; commitments: string[] }>('writer_standing', `select action, default_commitments as commitments from standing.decision_action_types where action = $1`, [action as string]);
       const declared = [...(/commitments:\s*\[([^\]]*)\]/.exec(publish)?.[1] ?? '').matchAll(/'(C\d+)'/g)].map((m) => m[1] as string);
       expect(rows[0]?.commitments.every((c) => declared.includes(c))).toBe(true);
+    });
+  });
+});
+
+// ---- 1b. A published rate method version, through the real commands ---------------------------------------------
+
+describe('pay.PublishRateMethodVersion writes its decision record', () => {
+  test('PAY-DR: draft → in review → published, with the DR id stored as a uuid', async () => {
+    await harness.withRollback(async (h) => {
+      const author = await staff(h, ['finance_preparer']);
+      const approver = await staff(h, ['finance_approver']);
+      const second = await staff(h, ['legal_approver']);
+
+      const draft = await h.command(DraftRateMethodVersion, author.actor, {
+        methodKey: 'canary_published', methodName: 'Canary published method', overrunCapKind: 'multiple_of_estimate_max',
+        overrunCapMultipleBps: 15_000, protectedPremiumBps: 1000,
+        cards: [{ paySubject: 'qualification', rateMinor: '6000', rateUnit: 'hour', currency: 'GBP', estimateMinSeconds: 1800, estimateMaxSeconds: 3600, capSeconds: 7200 }],
+      });
+      expect(draft.ok).toBe(true);
+      if (!draft.ok) return;
+
+      const submitted = await h.command(SubmitRateMethodForApproval, author.actor, { rateMethodVersionId: draft.value.rateMethodVersionId });
+      expect(submitted.ok).toBe(true);
+
+      // The approver is neither the author nor the second approver (two distinct people, 17 §4.14).
+      const published = await h.command(PublishRateMethodVersion, approver.actor, {
+        rateMethodVersionId: draft.value.rateMethodVersionId, secondApproverUserId: second.userId,
+        reasoning: 'Canary publication of the rate method version for the integration test.',
+      });
+      expect(published.ok).toBe(true);
+      if (!published.ok) return;
+      // The recorder hands back a typed `dcr_…` id; the column and the output are uuids.
+      expect(published.value.decisionRecordId).toMatch(/^[0-9a-f-]{36}$/);
+
+      const rows = await h.sql<{ status: string; publish_dr_id: string | null; effective_from_at: Date | null }>(
+        'writer_pay', `select status, publish_dr_id::text as publish_dr_id, effective_from_at from pay.rate_method_versions where id = $1`, [draft.value.rateMethodVersionId]);
+      expect(rows[0]?.status).toBe('published');
+      expect(rows[0]?.publish_dr_id).toBe(published.value.decisionRecordId);
+      expect(rows[0]?.effective_from_at).not.toBeNull();
     });
   });
 });

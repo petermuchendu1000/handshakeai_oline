@@ -4,7 +4,7 @@
  * with no account review after `C5.hold_max_unnotified_hours`, and every hold whose review clock breached without a
  * renewal (`C5.hold_breach_action = auto_release_unless_renewed`, R-106). An unreadable parameter skips only its rule.
  */
-import { defineCommand, isSystem, ok } from '@pantheons/kernel';
+import { defineCommand, isSystem, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { autoReleaseReason } from '../domain/holds-disputes';
 import { q } from '../infra/db';

@@ -5,7 +5,7 @@
  * `legal_approver`. JE 2030→5900 carrying the DR `PAY-HOLD/forfeit`; `pay.hold.forfeited`.
  */
 import { PayHoldForfeited } from '@pantheons/contracts/pay';
-import { defineCommand, formatTypedId, ok } from '@pantheons/kernel';
+import { defineCommand, formatTypedId, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { isFinanceApprover } from '../domain/authz';
 import { PAY_ERRORS } from '../domain/errors';

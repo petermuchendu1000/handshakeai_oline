@@ -3,7 +3,7 @@
  * hold once, with a DR citing new evidence; the clock is extended to a new due date. A second renewal is refused and
  * the sweep releases the hold. The breach stays counted either way.
  */
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { isFinanceApprover } from '../domain/authz';
 import { q } from '../infra/db';

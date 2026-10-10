@@ -4,7 +4,7 @@
  * each such classification is a Decision Record (PAY-RUN/late_classify). A reclassification to compensable lets
  * IssueLateCompensation credit it.
  */
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { isFinanceApprover } from '../domain/authz';
 import { q } from '../infra/db';

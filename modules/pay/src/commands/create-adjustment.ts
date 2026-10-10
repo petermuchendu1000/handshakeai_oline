@@ -3,7 +3,7 @@
  * a reason sentence and a second person above `pay.adjustment_two_person_threshold_minor`; a debit needs a recorded
  * fraud finding for this practitioner, a second person and must not exceed the unpaid accepted balance. DR `PAY-ADJ`.
  */
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { isFinancePreparer, isPayJobOrConsumer } from '../domain/authz';
 import { PAY_ERRORS } from '../domain/errors';

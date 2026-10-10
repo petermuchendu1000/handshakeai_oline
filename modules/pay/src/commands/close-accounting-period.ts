@@ -3,7 +3,7 @@
  * reconciliation. The trial balance hash is stored and the period becomes read-only; a DR (PAY-ADJ period_close)
  * records the close. The export runs after commit (pay.export_journal).
  */
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { isFinanceApprover } from '../domain/authz';
 import { sha256Hex, q } from '../infra/db';

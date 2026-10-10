@@ -3,7 +3,7 @@
  * `hold_for_review` record a DR (PAY-RUN); `exclude_carry` leaves the lines to wait; `explained` clears a warning.
  * Exceptions are never dropped (A-17): every open one is resolved before the run is ready.
  */
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { isFinancePreparer } from '../domain/authz';
 import { PAY_ERRORS } from '../domain/errors';

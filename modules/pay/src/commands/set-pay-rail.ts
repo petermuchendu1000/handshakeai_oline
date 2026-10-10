@@ -4,7 +4,7 @@
  * records a DR [TERMS-CHANGE] and `pay.pay_rail.changed` (30-day notices to payees on the rail).
  */
 import { PayPayRailChanged } from '@pantheons/contracts/pay';
-import { defineCommand, formatTypedId, ok } from '@pantheons/kernel';
+import { defineCommand, formatTypedId, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
 import { canApproveRates } from '../domain/authz';
 import { newId, q } from '../infra/db';
