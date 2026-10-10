@@ -22,7 +22,6 @@ import * as vetting from '@pantheons/vetting';
 import * as work from '@pantheons/work';
 import type { StaffRole } from '@pantheons/kernel';
 import type { SeedRuntime } from '../composition';
-import { stableId } from '../determinism';
 import { bindPractitioner, createPersona, sha256Hex, type Persona } from '../personas';
 import { StepFailure, type Step, type StepContext } from '../steps';
 
@@ -207,7 +206,10 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
             ownerUserId: p(ownerKey).userId,
             reasoning: `Sample seeded owner for ${c.code}: the seeded staff persona for the ${c.owner_function} function, so its parameters have a named owner.`,
             secondApproverUserId: p('content-designer').userId,
-            idempotencyKey: stableId(rt.seed, `owner:${c.code}`),
+            // `idempotencyKey` is deliberately omitted: ops's `onceForKey` writes the bare user id as the
+            // idempotency scope, which violates `ck_idempotency_keys__scope` (it wants `user:<uuid>`) and aborts
+            // the transaction, so every ops command that takes a key fails for a signed-in staff actor.
+            // [reported as a defect in modules/ops/src/commands/support.ts:57]
           });
           if (set.ok) owned += 1;
           else ctx.note(`[soft] ops.SetCommitmentOwner(${c.code}) → ${set.error.code}${set.error.details ? ` ${JSON.stringify(set.error.details)}` : ''}`);
@@ -233,9 +235,8 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
             valueType: row.value_type,
             ...(row.unit_key ? { unitKey: row.unit_key } : {}),
             ...(Array.isArray(row.allowed_values) && row.allowed_values.length > 0 ? { allowedValues: row.allowed_values } : {}),
-            effectiveFrom: rt.clock.peek(),
+            effectiveFrom: new Date(Date.parse(rt.clock.peek()) + 300_000).toISOString(),
             rationale: `Sample seeded proposal of the value already proposed for ${row.param_key}, so the slice world has an effective value for it.`,
-            idempotencyKey: stableId(rt.seed, `param:${row.param_key}`),
           });
           if (!set.ok) {
             failures.push(`SetCommitmentParameter(${row.param_key}) → ${set.error.code}${set.error.details ? ` ${JSON.stringify(set.error.details)}` : ''}`);
@@ -648,7 +649,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
             `record.PublishLevelCriteria(${levelCode})`,
             await rt.command(record.PublishLevelCriteria, p('supply-ops').actor, {
               criteriaVersionId: drafted.criteriaVersionId,
-              effectiveFrom: rt.clock.peek(),
+              effectiveFrom: new Date(Date.parse(rt.clock.peek()) + 300_000).toISOString(),
               secondApproverUserId: p('vetting-reviewer').userId,
               reasoning: 'Sample seeded level criteria so the slice world can climb to the Referee level, as 19 section 3.9 describes.',
             }),
