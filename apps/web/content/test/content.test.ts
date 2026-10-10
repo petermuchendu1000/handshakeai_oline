@@ -222,3 +222,30 @@ describe('GatedSchema refuses variants that say the same thing (CNT-GATE)', () =
     expect(result.success === false && result.error.issues[0]?.path).toEqual(['prelive']);
   });
 });
+
+/**
+ * The release's legal catalogue (`src/server/content-runtime.ts`) is a hand-written import list,
+ * because a Worker has no filesystem to enumerate `content/legal/` at run time. So an eleventh
+ * legal document would be shipped and served by nothing: `GetLegalDocumentText` would return null
+ * for a document a practitioner can be shown, or asked to sign. This test makes that impossible by
+ * reading the catalogue as text — the one file whose shape is fixed by that constraint.
+ */
+describe('legal catalogue', () => {
+  const runtime = readFileSync(join(root, '../src/server/content-runtime.ts'), 'utf8');
+  /** `content/legal/terms.json` → `legal/terms.json`, to compare with `legalFiles`. */
+  const relative = (path: string): string => path.replace(/^content\//, '');
+  const catalogued = [...runtime.matchAll(/sourcePath:\s*'(content\/legal\/[^']+\.json)'/g)].map((m) => relative(m[1] ?? ''));
+  const imported = [...runtime.matchAll(/from\s*'\.\.\/\.\.\/(content\/legal\/[^']+\.json)'/g)].map((m) => relative(m[1] ?? ''));
+
+  it('serves every legal document in content/legal', () => {
+    expect([...catalogued].sort()).toEqual([...legalFiles].sort());
+  });
+
+  it('imports the source behind every catalogue entry', () => {
+    expect([...imported].sort()).toEqual([...catalogued].sort());
+  });
+
+  it('lists each document once', () => {
+    expect(catalogued.filter((p, i) => catalogued.indexOf(p) !== i)).toEqual([]);
+  });
+});
