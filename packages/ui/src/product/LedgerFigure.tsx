@@ -184,7 +184,10 @@ export function LedgerFigure({
       figure.ci.confidenceBps === undefined
         ? msg('component.ledgerFigure.ci', { low: figure.ci.low, high: figure.ci.high })
         : msg('component.ledgerFigure.ciLevel', {
-            level: String(Math.round(figure.ci.confidenceBps / 100)),
+            // formatBps, not a hand-rolled /100: Math.round would caption a 97.5% interval "98% CI", which is
+            // the overstatement the comment above warns about, one decimal place smaller. The unit also comes
+            // from the locale formatter rather than a typed "%" in the copy.
+            level: formatBps(figure.ci.confidenceBps, locale),
             low: figure.ci.low,
             high: figure.ci.high,
           }),
