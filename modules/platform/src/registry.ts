@@ -4,6 +4,7 @@
  */
 import type { CommandDefinition, JobDeclaration, QueryDefinition } from '@pantheons/kernel';
 
+import { DispatchDueJobs, RelayOutbox, SyncSchedules } from './commands/dispatch';
 import { FinishJobRun } from './commands/finish-job-run';
 import { RecordConsumerFailure } from './commands/record-consumer-failure';
 import { ActivateSlaDefinition, CheckCalendarCoverage, ExplainBreach, SweepClocks, UpsertCalendarHolidays } from './commands/clocks';
@@ -107,6 +108,9 @@ export { manifest } from './manifest';
 
 export const commands = [
   // Events, jobs and the edge
+  DispatchDueJobs,
+  RelayOutbox,
+  SyncSchedules,
   FinishJobRun,
   RecordConsumerFailure,
   MarkConsumerDead,

@@ -12,7 +12,7 @@ import type { Instant, QueryContext } from '@pantheons/kernel';
 import { listAudienceFigures, latestStaffValue } from '../infra/computations';
 import { findDefinitionByKey, findVersion, type VersionRow } from '../infra/registry';
 import { latestPublishedCell } from '../infra/publications';
-import { optionalIntParam } from '../commands/_support';
+import { optionalCommitmentIntParam, optionalIntParam } from '../commands/_support';
 
 export function audienceOf(actor: ActorContext): FigureAudience {
   if (actor.kind === 'staff') return 'staff';
@@ -81,8 +81,10 @@ export async function resolveFigure(ctx: QueryContext, req: LedgerFigureRequest,
 
 async function kThresholdFor(aud: 'public' | 'lab', policy: VersionPolicy, ctx: QueryContext, now: Instant): Promise<number | null> {
   const t = {
-    publicMinN: await optionalIntParam({ getParameter: ctx.getParameter, now }, 'C6.public_min_n'),
-    publicMinProjects: await optionalIntParam({ getParameter: ctx.getParameter, now }, 'C6.public_min_projects'),
+    // C6 values are commitment parameters and live in ops.commitment_parameters (20 §2.4), never in
+    // platform.config_parameters; reading them from 26 always answered null and suppressed every public figure.
+    publicMinN: await optionalCommitmentIntParam(ctx, 'C6.public_min_n'),
+    publicMinProjects: await optionalCommitmentIntParam(ctx, 'C6.public_min_projects'),
     nonpersonMinN: await optionalIntParam({ getParameter: ctx.getParameter, now }, 'ledger.nonperson_min_n'),
     projectMinN: await optionalIntParam({ getParameter: ctx.getParameter, now }, 'ledger.project_min_n'),
     dominanceMaxShareBps: null,

@@ -32,7 +32,7 @@ import { unexplainedBreaches } from '../infra/platform';
 import { findDefinition, latestPublishedMethod, listDefinitions, listVersions, type VersionRow } from '../infra/registry';
 import { insertPublication } from '../infra/publications';
 import { sha256Hex } from '../infra/runtime';
-import { decide, fail, intParam, isStaffWith, userId } from './_support';
+import { commitmentIntParam, decide, fail, isStaffWith, userId } from './_support';
 
 export const OPEN_QUARTER_JOB = 'ledger.open_quarter';
 export const START_FREEZE_JOB = 'ledger.start_freeze';
@@ -45,9 +45,11 @@ export const OpenQuarter = defineCommand({
   authorize: (actor) => isSystem(actor, OPEN_QUARTER_JOB) || actor.kind === 'system',
   handler: async (ctx, input) => {
     if (await findFreezeByQuarter(ctx.tx, input.quarter)) return ok({ quarterFreezeId: null, created: false });
-    const settle = await intParam(ctx, 'C6.freeze_settle_business_days');
+    // Both are commitment parameters (20 §2.4: C6-prefixed values live in ops.commitment_parameters), so they are
+    // read through 25 and not through platform.config_parameters, which holds no C6 key by design.
+    const settle = await commitmentIntParam(ctx, 'C6.freeze_settle_business_days');
     if (!settle.ok) return settle;
-    const due = await intParam(ctx, 'C6.freeze_due_business_days');
+    const due = await commitmentIntParam(ctx, 'C6.freeze_due_business_days');
     if (!due.ok) return due;
     const d = freezeDates(input.quarter, settle.value, due.value);
     const row = await ctx.asWriter('ledger', (w) => insertFreeze(w, { quarter: input.quarter, periodStart: d.periodStart, periodEnd: d.periodEnd, settleOn: d.settleOn, dueOn: d.dueOn }));
@@ -76,22 +78,34 @@ async function requiredComputations(ctx: CommandContext, quarter: string): Promi
 export const StartFreezeComputation = defineCommand({
   name: 'ledger.StartFreezeComputation',
   input: z.object({ quarter: z.string().regex(/^\d{4}-Q[1-4]$/).optional(), freezeId: z.uuid().optional() }),
-  output: z.object({ freezeId: z.uuid(), runId: z.uuid(), asOf: z.string() }),
+  output: z.object({ freezeId: z.uuid().nullable(), runId: z.uuid().nullable(), asOf: z.string(), skipped: z.enum(['no_freeze_for_quarter', 'freeze_not_open', 'not_yet_due']).nullable() }),
   consequential: false,
   errors: ['LEDGER.TOO_EARLY', 'LEDGER.METHOD_NOT_PUBLISHED'],
   authorize: (actor) => isSystem(actor, START_FREEZE_JOB) || actor.kind === 'system',
+  /**
+   * `ledger.start_freeze` runs every day (`15 4 * * *`) for the whole quarter, so on all but one of those days
+   * there is nothing to start. Asking for a quarter is a sweep and reports a clean no-op in that case, the way
+   * `pay.close_cycle` answers `{ closedCycleId: null }`: a commitment-critical job that fails every day would
+   * bury the one real failure. Asking for a specific `freezeId` is an exact request and still fails when that
+   * freeze does not exist. A missing published method is never skipped — once a freeze is open and due, that is a
+   * real failure of a C6 commitment (20 §4.4).
+   */
   handler: async (ctx, input) => {
+    const sweep = input.freezeId === undefined;
     const freeze = input.freezeId ? await findFreeze(ctx.tx, input.freezeId) : input.quarter ? await findFreezeByQuarter(ctx.tx, input.quarter) : null;
-    if (!freeze) return fail(LEDGER_ERRORS.notFound);
-    if (freeze.status !== 'open') return fail(LEDGER_ERRORS.freezeNotOpen);
-    if (freeze.settle_on > ctx.now.slice(0, 10)) return fail({ ...LEDGER_ERRORS.tooEarly, details: { settle_on: freeze.settle_on } });
+    const noop = (skipped: 'no_freeze_for_quarter' | 'freeze_not_open' | 'not_yet_due') => ok({ freezeId: null, runId: null, asOf: ctx.now, skipped });
+    if (!freeze) return sweep ? noop('no_freeze_for_quarter') : fail(LEDGER_ERRORS.notFound);
+    if (freeze.status !== 'open') return sweep ? noop('freeze_not_open') : fail(LEDGER_ERRORS.freezeNotOpen);
+    if (freeze.settle_on > ctx.now.slice(0, 10)) {
+      return sweep ? noop('not_yet_due') : fail({ ...LEDGER_ERRORS.tooEarly, details: { settle_on: freeze.settle_on } });
+    }
     const method = await latestPublishedMethod(ctx.tx);
     if (!method) return fail(LEDGER_ERRORS.methodNotPublished);
     const runId = crypto.randomUUID();
     const updated = await ctx.asWriter('ledger', (w) => startComputing(w, freeze.id, ['open'], runId, ctx.now, method.id));
     if (!updated) return fail(LEDGER_ERRORS.conflict);
     // The ledger.freeze_quarter Workflow computes each required version; it then calls CompleteFreezeComputation.
-    return ok({ freezeId: freeze.id, runId, asOf: ctx.now });
+    return ok({ freezeId: freeze.id, runId, asOf: ctx.now, skipped: null });
   },
 });
 

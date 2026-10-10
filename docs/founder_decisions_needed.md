@@ -33,6 +33,7 @@ Nothing prices work or pays anyone until these exist, and none of it may be inve
 | LiveKit API secret | Screening and counselling video (v1) | LiveKit Cloud → Settings → Keys |
 | Documenso API key (or accept the in-app typed signature for lab SOWs) | Lab contract signing | Documenso → Settings → API tokens |
 | Anthropic API key, or confirm Cloudflare Workers AI replaces it | CV parsing, AI assist | — |
+| **Cloudflare Turnstile site key and secret key** | **Every public form.** Without it the bot check fails closed and the waitlist, research-updates and lab-contact forms refuse every submission — verified: 0 rows stored | Cloudflare dashboard → Turnstile → Add site |
 
 ## 2. Infrastructure plan (`docs/architecture/36_infrastructure_setup_plan.md`)
 

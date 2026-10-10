@@ -17,6 +17,9 @@ export { ApproveChange, ArchiveFeatureFlag, ExpireChangeProposals, ProposeChange
 export { CheckLegalHold, DraftRetentionPolicy, ExecuteRetention, PlaceLegalHold, PublishRetentionPolicy, ReleaseLegalHold } from './commands/retention';
 export { BumpConfigStamp, EraseAnalyticsSubject, ForwardAnalytics, IndexDocument, RecordAnalyticsConsent, RemoveDocument, TrackEvent } from './commands/search-analytics';
 export { CheckCriticalSchedules, EvaluateSlos, MarkConsumerDead, RequestEventReplay, RollupAuditDaily, RollupNoopJobRuns, SweepStuckJobRuns, TriggerJobManually } from './commands/ops-tooling';
+export { DispatchDueJobs, RelayOutbox, SyncSchedules } from './commands/dispatch';
+export { criticalJobNames, runDispatchTick, type DispatchClaim, type DispatchRuntime, type TickOutcome } from './flows/dispatch';
+export { CronInvalidError, firesAt, nextFireAfter, parseCron, slotKey } from './domain/cron';
 export {
   AcceptSecurityRisk,
   CancelMaintenanceWindow,

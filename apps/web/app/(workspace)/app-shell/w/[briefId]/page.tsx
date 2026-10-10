@@ -128,6 +128,7 @@ export default async function Page({ params, searchParams }: { params: Params; s
               estimate={brief.estimate}
               params={{ autosaveDebounceMs: w.params.autosaveDebounceMs, heartbeatIntervalSeconds: w.params.heartbeatIntervalSeconds, idleHoldMinutes: w.config.idleHoldMinutes ?? w.params.idleHoldMinutes }}
               policyHref="/work-log-policy"
+              optionKeys={(manifest?.artefacts ?? []).map((a) => a.key)}
             />
           )}
         </main>

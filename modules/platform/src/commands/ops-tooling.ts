@@ -158,7 +158,12 @@ export const RollupAuditDaily = defineCommand({
  */
 export const CheckCriticalSchedules = defineCommand({
   name: 'platform.CheckCriticalSchedules',
-  input: z.object({}),
+  /**
+   * `expectedCriticalJobs` is the list of commitment-critical jobs the running release declares. The dispatch
+   * tick passes it; without it the check still fails closed on an empty table, but it cannot name which job is
+   * missing, so the tick always passes it.
+   */
+  input: z.object({ expectedCriticalJobs: z.array(z.string().regex(/^[a-z_]+\.[a-z_]+$/)).max(500).default([]) }),
   output: z.object({
     allPass: z.boolean(),
     schedules: z.array(z.object({ jobName: z.string(), isEnabled: z.boolean(), graceSeconds: z.number().int(), lastSucceededAt: z.string().nullable(), withinGrace: z.boolean() })),
@@ -167,10 +172,27 @@ export const CheckCriticalSchedules = defineCommand({
   }),
   consequential: false,
   authorize: (actor) => isSystem(actor, 'platform.check_critical_schedules'),
-  handler: async (ctx) => {
+  handler: async (ctx, input) => {
     const schedules = await criticalScheduleStates(ctx.tx);
     const counts = await opsHealthCounts(ctx.tx);
     const failures = schedules.filter((s) => !s.isEnabled || !s.withinGrace).map((s) => s.jobName);
+
+    /*
+     * FAIL CLOSED ON NOTHING TO WATCH. A verification pass found this check answering
+     * `{"allPass": true, "schedules": []}` because `platform.schedules` was empty: the one control designed to
+     * notice that a commitment-critical job had stopped was actively reassuring instead. An absent schedule and
+     * a healthy schedule must never look the same, so:
+     *   - no critical schedule registered at all is a failure (`schedules:none_registered`), and
+     *   - any job the release declares critical but the table does not hold is named
+     *     (`schedules:missing:<job>`).
+     * Better Stack heartbeat H3 is only pinged when `allPass` is true (ADR-0030), so a missing dispatcher now
+     * pages the founder instead of passing silently.
+     */
+    if (schedules.length === 0) failures.push('schedules:none_registered');
+    const registered = new Set(schedules.map((s) => s.jobName));
+    for (const jobName of input.expectedCriticalJobs) {
+      if (!registered.has(jobName)) failures.push(`schedules:missing:${jobName}`);
+    }
     if (counts.deadLetterCount > 0) failures.push('consumer_receipts:dead');
     return ok({
       allPass: failures.length === 0,
