@@ -50,10 +50,11 @@ export default async function Page({ params, searchParams }: { params: Params; s
       {sp['error'] ? <Banner tone="restricted">{t(`errors.${sp['error']}` as 'errors.generic', { ref: String(sp['ref'] ?? '—') })}</Banner> : null}
 
       <Card title={t('A-25.original.title')}>
-        {c.original?.snapshotText ? (
+        {c.original ? <p className="pa-muted">{c.original.ref} · {c.original.action} · {c.original.reasonCode}</p> : null}
+        {c.original?.reasoning ? (
           <>
             <h4>{t('A-25.original.snapshot')}</h4>
-            <p className="pa-reasoning">{c.original.snapshotText}</p>
+            <p className="pa-reasoning">{c.original.reasoning}</p>
           </>
         ) : null}
       </Card>

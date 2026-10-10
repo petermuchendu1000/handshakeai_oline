@@ -64,7 +64,7 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
       </nav>
 
       {rows.length === 0 ? (
-        <EmptyState title={t('A-24.empty.title')} body={t('A-24.empty.body')} />
+        <EmptyState title={t('A-24.empty.title')}>{t('A-24.empty.body')}</EmptyState>
       ) : (
         <Table caption={title} captionHidden density="compact">
           <thead>
