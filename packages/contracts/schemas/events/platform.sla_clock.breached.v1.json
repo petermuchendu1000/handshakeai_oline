@@ -23,7 +23,8 @@
       "commitment_ids": {
         "type": "array",
         "items": {
-          "$ref": "#/$defs/EntityId"
+          "type": "string",
+          "pattern": "^C([1-9]|1[0-9]|2[0-2])$"
         }
       }
     },
