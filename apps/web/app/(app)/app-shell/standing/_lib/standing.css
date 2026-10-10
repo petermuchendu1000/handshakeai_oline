@@ -1,0 +1,146 @@
+/* Layout for module 18's Standing and appeals pages. Colour and type come from @pantheons/ui components and
+   tokens; this file only arranges them and stays legible at phone width. */
+
+.pa-h2 {
+  font-family: var(--pa-font-serif, "Source Serif 4", Georgia, serif);
+  font-size: 1.35rem;
+  font-weight: 600;
+  margin: 1.5rem 0 0.75rem;
+}
+
+.pa-muted {
+  color: var(--pa-ink-600, #5a6472);
+  font-size: 0.9rem;
+}
+
+.pa-two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+.pa-two-col__main > * + *,
+.pa-two-col__rail > * + * {
+  margin-top: 1rem;
+}
+
+.pa-standing-hero {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+.pa-standing-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+}
+.pa-standing-timeline li {
+  display: flex;
+  flex-direction: column;
+  min-width: 7rem;
+  border-top: 3px solid var(--pa-border, #d7dce3);
+  padding-top: 0.4rem;
+}
+.pa-standing-timeline li[aria-current="step"] {
+  border-top-color: var(--pa-action, #2f5fe0);
+  font-weight: 600;
+}
+.pa-standing-timeline__label {
+  font-weight: 600;
+}
+.pa-standing-timeline__meta {
+  color: var(--pa-ink-600, #5a6472);
+  font-size: 0.85rem;
+}
+
+.pa-evidence {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0.5rem 0;
+}
+.pa-evidence dt {
+  font-weight: 600;
+}
+.pa-evidence dd {
+  margin: 0;
+}
+
+.pa-rights,
+.pa-thread {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pa-rights > li + li,
+.pa-thread > li + li {
+  margin-top: 0.75rem;
+}
+
+.pa-respond {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+.pa-reasoning {
+  white-space: pre-wrap;
+}
+
+.pa-finding {
+  border: 1px solid var(--pa-border, #d7dce3);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin: 0.75rem 0;
+}
+
+.pa-stance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  border: 0;
+  padding: 0;
+  margin: 0 0 0.5rem;
+}
+
+.pa-checkbox {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.pa-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+.pa-kpi {
+  font-family: var(--pa-font-mono, "JetBrains Mono", monospace);
+  font-size: 1.75rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.pa-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 1rem 0;
+}
+.pa-filters a[aria-current="page"] {
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+@media (max-width: 760px) {
+  .pa-two-col {
+    grid-template-columns: 1fr;
+  }
+}
