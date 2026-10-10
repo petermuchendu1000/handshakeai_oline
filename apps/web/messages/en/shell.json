@@ -49,6 +49,9 @@
   "component.nav.reviews": "Reviews",
   "component.nav.governance": "Governance",
   "component.nav.commitments": "Commitments",
+  "component.nav.privacyRequests": "Privacy requests",
+  "component.nav.templates": "Message templates",
+  "component.nav.apiKeys": "API keys",
   "S-06.neutral.reason": "This page doesn't exist or you don't have access.",
   "S-06.neutral.reasonLabs": "This page doesn't exist or you don't have access. Ask your organisation admin."
 }

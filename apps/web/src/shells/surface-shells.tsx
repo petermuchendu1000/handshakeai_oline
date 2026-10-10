@@ -104,6 +104,7 @@ const labNav: readonly NavGroup[] = [
     items: [
       { href: '/support', label: t('component.nav.support'), icon: 'help' },
       { href: '/settings/members', label: t('component.nav.settings'), icon: 'settings' },
+      { href: '/settings/api', label: t('component.nav.apiKeys'), icon: 'lock' },
     ],
   },
 ];
@@ -144,7 +145,20 @@ const opsNav: readonly NavGroup[] = [
     ],
   },
   { label: t('component.nav.appeals'), items: [{ href: '/appeals', label: t('component.nav.reviews'), icon: 'standing' }] },
-  { label: t('component.nav.governance'), items: [{ href: '/commitments', label: t('component.nav.commitments'), icon: 'seal' }] },
+  {
+    label: t('component.nav.support'),
+    items: [
+      { href: '/support', label: t('component.nav.cases'), icon: 'help' },
+      { href: '/privacy-requests', label: t('component.nav.privacyRequests'), icon: 'lock' },
+    ],
+  },
+  {
+    label: t('component.nav.governance'),
+    items: [
+      { href: '/commitments', label: t('component.nav.commitments'), icon: 'seal' },
+      { href: '/admin/templates', label: t('component.nav.templates'), icon: 'inbox' },
+    ],
+  },
 ];
 
 const OPS_ENVIRONMENT: Record<Environment, OpsShellProps['environment']> = {
