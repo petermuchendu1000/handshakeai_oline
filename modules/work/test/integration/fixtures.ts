@@ -174,7 +174,7 @@ export function upstreamFakes(state: UpstreamFakes): QueryDefinition[] {
         rateMinor: '9500', rateUnit: 'hour', currency: 'GBP', rateCardId: STANDARD_ID, hoursPerWeekMin: 5, hoursPerWeekMax: 20, expectedLengthDays: 60, expectedStartOn: '2026-10-01', expectedEndOn: '2026-12-15',
         timeZone: 'UTC', noticeDays: 14, monitoringPolicy: 'output_only', proctoringScope: null, sectorLabel: 'Frontier lab', clientName: null, clientNameDisclosure: 'withheld', eligibleCountryCodes: [],
         workAuthorisationRequired: false, visaSponsorshipOffered: false, isProtected: false, protectedCategories: [], protectedPremiumBps: null, paysLessThanPredecessor: false, predecessorEngagementId: null, windDownBilling: 'offer_hours',
-        standard: { standardId: STANDARD_ID, title: 'Sample Standard', liveVersionLabel: 'v3.2' }, reviewSampleRateBps: 2000, placesCount: null, closesOn: null, openedAt: null, closedAt: null, lockVersion: 1, listing: null,
+        standard: { standardId: STANDARD_ID, title: 'Sample Standard', liveVersionLabel: 'v3.2' }, reviewSampleRateBps: 2000, placesCount: null, placesCountWithheldFromListing: false, closesOn: null, openedAt: null, closedAt: null, lockVersion: 1, listing: null,
       }),
     ),
     def(GetActiveRestrictions, () => ok(state.restrictions.map((r) => ({

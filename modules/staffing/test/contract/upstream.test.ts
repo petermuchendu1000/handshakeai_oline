@@ -205,7 +205,7 @@ describe('labs.GetEngagementTerms — what 13 publishes, and what is still owed 
     eligibleCountryCodes: ['GB'], workAuthorisationRequired: true, visaSponsorshipOffered: false, isProtected: false, protectedCategories: [],
     protectedPremiumBps: null, paysLessThanPredecessor: false, predecessorEngagementId: null, windDownBilling: 'absorbed',
     standard: { standardId: ID(4), title: 'Std', liveVersionLabel: 'v1' }, reviewSampleRateBps: 500,
-    placesCount: 5, closesOn: null, openedAt: null, closedAt: null, lockVersion: 0, listing: null,
+    placesCount: 5, placesCountWithheldFromListing: false, closesOn: null, openedAt: null, closedAt: null, lockVersion: 0, listing: null,
   };
   const parse = (over: Record<string, unknown> = {}) => Labs.GetEngagementTerms.output.parse({ ...published, ...over });
 

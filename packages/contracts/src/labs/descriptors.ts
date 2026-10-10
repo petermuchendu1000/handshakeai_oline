@@ -262,7 +262,18 @@ const terms = z.object({
   eligibleCountryCodes: z.array(z.string()), workAuthorisationRequired: z.boolean(), visaSponsorshipOffered: z.boolean(), isProtected: z.boolean(), protectedCategories: z.array(z.string()),
   protectedPremiumBps: z.number().int().nullable(), paysLessThanPredecessor: z.boolean(), predecessorEngagementId: uuid.nullable(), windDownBilling: z.string(),
   standard: z.object({ standardId: uuid, title: z.string(), liveVersionLabel: z.string().nullable() }), reviewSampleRateBps: z.number().int().nullable(),
-  placesCount: z.number().int().nullable(), closesOn: date.nullable(), openedAt: instant.nullable(), closedAt: instant.nullable(), lockVersion: z.number().int(),
+  /**
+   * The engagement's real cap on places, for the system and for anyone entitled to it: 14's offer composer caps
+   * offers with it (I-7), so a default in either direction is wrong — "unlimited" over-offers beyond what can be
+   * honoured, and zero sends nothing. D-70 lets a lab decline to *print* the number on its public listing, which is
+   * a display choice and not a secret from the system enforcing the cap: `app_system`, the tenant, staff and a
+   * practitioner already on the engagement read the real count, and a caller reading only because the listing is
+   * live or closed sees what the listing shows. `placesCountWithheldFromListing` tells the two nulls apart — the
+   * lab stated no cap (an offer must refuse) versus the lab withheld it from the listing (it must not).
+   */
+  placesCount: z.number().int().nullable(),
+  placesCountWithheldFromListing: z.boolean(),
+  closesOn: date.nullable(), openedAt: instant.nullable(), closedAt: instant.nullable(), lockVersion: z.number().int(),
   listing: z.object({ listingId: uuid, slug: z.string(), status: z.string(), lockVersion: z.number().int() }).nullable(),
 });
 

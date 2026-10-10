@@ -36,7 +36,8 @@ export const getEngagementTerms = defineQuery(GetEngagementTerms, {
     const access = await tenantAccess(ctx, e.labOrgId, e.projectId, { lab: 'projects:read', staff: 'projects:read', practitioner: true });
     if (!access.ok) return access;
     const listing = await getListingForEngagement(ctx.tx, e.id);
-    if (access.value === 'practitioner' && !(await isEngagedOn(ctx, e.id)) && !(listing && (listing.status === 'live' || listing.status === 'closed'))) return labsFail('NOT_FOUND');
+    const engaged = access.value === 'practitioner' ? await isEngagedOn(ctx, e.id) : false;
+    if (access.value === 'practitioner' && !engaged && !(listing && (listing.status === 'live' || listing.status === 'closed'))) return labsFail('NOT_FOUND');
     if (access.value === 'lab' && e.status === 'draft') return labsFail('NOT_FOUND');
     const org = await getLabOrg(ctx.tx, e.labOrgId);
     const project = await getProject(ctx.tx, e.projectId);
@@ -50,6 +51,7 @@ export const getEngagementTerms = defineQuery(GetEngagementTerms, {
     // priced for. The tail are the sub-fields. Both are read through the stored shape, never guessed.
     const requirements = engagementRequirementsSchema.safeParse(e.requirements);
     const fieldIds = requirements.success ? requirements.data.fieldIds : [];
+    const listingOnly = access.value === 'practitioner' && !engaged;
     return ok({
       engagementId: e.id, labOrgId: e.labOrgId, projectId: e.projectId, title: e.title, summary: e.summary, status: e.status, briefTypeCodes: e.briefTypeCodes,
       requirements: requirements.success ? requirements.data : { fieldIds: [], credentials: [], minYearsInPractice: null, currentPracticeRequired: false, languages: [] },
@@ -69,7 +71,15 @@ export const getEngagementTerms = defineQuery(GetEngagementTerms, {
       windDownBilling: e.windDownBilling,
       standard: { standardId: e.standardId, title: standard?.title ?? '', liveVersionLabel: live?.versionLabel ?? null },
       reviewSampleRateBps: activeVersion?.sampleRateBps ?? null,
-      placesCount: e.placesCount, closesOn: e.closesOn, openedAt: e.openedAt, closedAt: e.closedAt, lockVersion: e.lockVersion,
+      // D-70 is a *listing display* choice: a lab may decline to print the number of places publicly. It is not a
+      // secret from the system that enforces the cap, so 14's offer composer, the tenant, staff and a practitioner
+      // already on the engagement read the real count, and only a caller reading because the listing is live or
+      // closed sees the listing's own answer. The flag says which case a null is, so "the lab stated no cap" is
+      // never confused with "the lab withheld it from the listing" — the first must refuse an offer, the second
+      // must not.
+      placesCount: listingOnly && listing !== null && !listing.showPlacesCount ? null : e.placesCount,
+      placesCountWithheldFromListing: listing !== null && !listing.showPlacesCount,
+      closesOn: e.closesOn, openedAt: e.openedAt, closedAt: e.closedAt, lockVersion: e.lockVersion,
       listing: listing ? { listingId: listing.id, slug: listing.slug, status: listing.status, lockVersion: listing.lockVersion } : null,
     });
   },
