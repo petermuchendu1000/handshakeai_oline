@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { GetAppealCase } from '@pantheons/contracts/standing';
-import { Banner, Button, Card, Field, Radio, Select, Textarea, formatDate } from '@pantheons/ui';
+import { Banner, Button, Card, Field, Radio, Select, Textarea } from '@pantheons/ui';
 import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { getServerEnv } from '@/server/env';

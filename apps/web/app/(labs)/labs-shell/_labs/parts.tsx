@@ -5,8 +5,18 @@
  * comes from `apps/web/messages/en/labs.json` through `./messages`.
  */
 import type { ReactNode } from 'react';
-import { Card, Heading, MoneyAmount, StatusChip, formatDate, formatMoney, type CurrencyCode, type StatusTone } from '@pantheons/ui';
-import { Banner } from '@pantheons/ui';
+import {
+  Banner,
+  Card,
+  ErrorState,
+  Heading,
+  MoneyAmount,
+  StatusChip,
+  formatDate,
+  formatMoney,
+  type CurrencyCode,
+  type StatusTone,
+} from '@pantheons/ui';
 import { errorText, t, tDynamic, type LabsMessageKey } from './messages';
 import './labs.css';
 

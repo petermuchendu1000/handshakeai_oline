@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Button, Card, EmptyState, ErrorState, PageHeader, Table, Td, Th, formatDate } from '@pantheons/ui';
+import { Button, Card, EmptyState, PageHeader, Table, Td, Th, formatDate } from '@pantheons/ui';
 import { GetOrgHome } from '@pantheons/contracts/labs';
 import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { LabSurfaceShell } from '@/shells/surface-shells';
-import { Figure, Figures, Money, Outcome, PhaseTrack, Status, phaseLabel, type Search } from './_labs/parts';
+import { Figure, Figures, Money, Outcome, PhaseTrack, Status, Unavailable, phaseLabel, type Search } from './_labs/parts';
 import { t, tDynamic } from './_labs/messages';
 
 /**
@@ -28,7 +28,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
     return (
       <LabSurfaceShell title={title} currentHref="/">
         <PageHeader title={title} />
-        <ErrorState title={t('L-01.unavailable.title')} body={t('L-01.unavailable.body')} />
+        <Unavailable
+          title={t('L-01.unavailable.title')}
+          primary={<Button href="/">{t('component.unavailable.retry')}</Button>}
+          secondary={<Link href="/support">{t('component.unavailable.support')}</Link>}
+        />
       </LabSurfaceShell>
     );
   }
@@ -49,7 +53,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
         <div className="pa-labs-main">
           <Card title={t('L-01.decisions.title')} headingLevel={2}>
             {home.decisions.length === 0 ? (
-              <EmptyState title={t('L-01.decisions.empty')} body={t('L-01.decisions.emptyBody')} icon="check" />
+              <EmptyState title={t('L-01.decisions.empty')} next={t('L-01.decisions.emptyBody')} icon="check" />
             ) : (
               <ul className="pa-labs-timeline">
                 {home.decisions.map((d) => (
@@ -74,7 +78,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
             {home.projects.length === 0 ? (
               <EmptyState
                 title={t('L-01.projects.empty')}
-                body={t('L-01.projects.emptyBody')}
+                next={t('L-01.projects.emptyBody')}
                 action={<Button href="/projects/new" variant="primary">{t('L-01.header.scope')}</Button>}
                 icon="folder"
               />
