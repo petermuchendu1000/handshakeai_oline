@@ -3,7 +3,7 @@
  * "All staff commands take an idempotencyKey … stored in platform.idempotency_keys for 24 h"), the commitment and
  * operational parameter reads, and the role label recorded on DRs (D-40: role, never a name).
  */
-import { fail, ok, type ActorContext, type CommandContext, type ErrorCode, type Result, type StaffRole } from '@pantheons/kernel';
+import { fail, idempotencyScopeFor, ok, type ActorContext, type CommandContext, type ErrorCode, type Result, type StaffRole } from '@pantheons/kernel';
 import { z } from 'zod';
 import { OPS_ERRORS, type OpsErrorName } from '../domain/errors';
 import { commitmentParameter, numberConfig, sha256Of, sql } from '../infra/db';
@@ -51,10 +51,18 @@ export const LEAD_ROLES: readonly StaffRole[] = ['ts_lead', 'appeals_lead', 'wel
 /**
  * Runs a write group once per idempotency key (platform.claim_idempotency_key / complete_idempotency_key). A
  * replay returns the stored response; a key reused with a different input is refused. Call inside asWriter.
+ *
+ * The scope is `idempotencyScopeFor`, not the bare `ctx.actor.userId`: `ck_idempotency_keys__scope` accepts only
+ * `user:<uuid>`, `api_key:<uuid>` or `system`, so a bare uuid aborted the transaction and every ops command taking
+ * an `idempotencyKey` failed for a signed-in staff actor with an opaque `OPS.INTERNAL {"sqlstate":"25P02"}`.
+ * `null` means the actor can hold no scope at all, which only an anonymous caller can be; no ops command that
+ * takes an `idempotencyKey` authorises one, so it is a wiring mistake and throws rather than silently running the
+ * group without its replay guard.
  */
 export async function onceForKey<T>(ctx: CommandContext, writer: CommandContext['tx'], key: string | undefined, input: unknown, fn: () => Promise<Result<T>>): Promise<Result<T>> {
   if (key === undefined) return fn();
-  const scope = ctx.actor.userId ?? ctx.actor.job ?? 'anonymous';
+  const scope = idempotencyScopeFor(ctx.actor);
+  if (scope === null) throw new Error(`${ctx.command}: an idempotency key needs an actor that can hold a scope; ${ctx.actor.kind} cannot`);
   const requestSha = await sha256Of(writer, JSON.stringify(input));
   const claimed = await sql(writer)<{ outcome: string; response: unknown }[]>`select outcome, response from platform.claim_idempotency_key(${scope}, ${ctx.command}, ${key}, ${requestSha})`;
   if (claimed[0]?.outcome === 'replay') return ok(claimed[0].response as T);
