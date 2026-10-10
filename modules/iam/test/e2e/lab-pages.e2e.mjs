@@ -232,9 +232,19 @@ await shoot('L-21-step-up-needed', '/settings/members');
 await page.goto(`${LABS}/auth/mfa/setup`);
 await page.getByRole('button', { name: 'Set up an authenticator app' }).click();
 const secret = await page.getByTestId('totp-secret').textContent({ timeout: 30_000 });
-await page.getByLabel('6-digit code from the app').fill(totp(secret));
-await page.getByRole('button', { name: 'Turn on' }).click();
-await page.getByText('Save your recovery codes').waitFor({ timeout: 30_000 });
+// A code can straddle a 30-second TOTP step, so one retry on a fresh step rather than a flaky run.
+for (let attempt = 0; attempt < 3; attempt += 1) {
+  if (attempt > 0) await page.waitForTimeout(31_000 - (Date.now() % 30_000));
+  await page.getByLabel('6-digit code from the app').fill(totp(secret));
+  await page.getByRole('button', { name: 'Turn on' }).click();
+  const saved = await page
+    .getByText('Save your recovery codes')
+    .waitFor({ timeout: 30_000 })
+    .then(() => true)
+    .catch(() => false);
+  if (saved) break;
+  if (attempt === 2) throw new Error(`two-step enrolment never completed: ${(await page.textContent('main')) ?? ''}`.slice(0, 500));
+}
 await page.getByLabel("I've stored these somewhere safe").check();
 await page.getByRole('link', { name: 'Finish' }).click();
 await page.waitForLoadState('domcontentloaded');
