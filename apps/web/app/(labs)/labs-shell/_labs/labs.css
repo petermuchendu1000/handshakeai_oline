@@ -113,14 +113,13 @@
   padding-left: var(--pa-space-3);
   min-width: 0;
 }
-.pa-labs-diff__row--added {
-  border-left-color: var(--pa-standing);
-}
-.pa-labs-diff__row--removed {
-  border-left-color: var(--pa-restricted);
-}
+/* A diff is an editorial fact, not a judgement: a clause being added is not good news and a clause being removed
+   is not an alarm, so the kinds share one neutral rule and the `<ins>`/`<del>` marks plus their visually hidden
+   "Added"/"Removed" labels carry the meaning. The standing palette stays for standing. */
+.pa-labs-diff__row--added,
+.pa-labs-diff__row--removed,
 .pa-labs-diff__row--modified {
-  border-left-color: var(--pa-notice);
+  border-left-color: var(--pa-line-strong);
 }
 .pa-labs-diff ins,
 .pa-labs-diff del {

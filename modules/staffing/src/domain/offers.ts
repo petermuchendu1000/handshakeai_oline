@@ -45,6 +45,18 @@ export type TermOverrides = z.infer<typeof termOverridesSchema>;
 export interface ListingFacts {
   monitoringPolicy: 'output_only_work_log' | 'client_proctoring';
   proctoringDisclosureRef: string | null;
+  /**
+   * The card-backed rate the offer may not go below (C17). This is the engagement's **own** published rate, which
+   * is the card 13 resolved and enforced C17 against when it defined the engagement (13 §4.8, `35` R-100), carried
+   * on `labs.GetEngagementTerms` as `rateMinor`/`rateUnit`/`currency`/`rateCardId`.
+   *
+   * 14 does not re-resolve the card from 17: `pay.GetRateCard` answers by **pay subject**, field, level and
+   * location group and deliberately refuses lookup by `rateCardId` (a caller holding an id already has the card,
+   * and asking by id would skip the effective-from window and the field/level fallback). 14 holds neither a pay
+   * subject nor the engagement's field, so any such call would have to guess which card to compare against — and a
+   * comparison against the wrong card is worse than no second check. The guard is unchanged: an override still
+   * cannot take an offer below the card, in the same unit and currency.
+   */
   rateCard: { rateCardId: string; amountMinor: string; currency: string; unit: RateUnit };
 }
 

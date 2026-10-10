@@ -9,6 +9,7 @@
  */
 import { queryDescriptor } from '@pantheons/kernel';
 import { z } from 'zod';
+import { factsQueryInputSchema, factsQueryOutputSchema } from '../comms/descriptors';
 
 const uuid = z.uuid();
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -362,11 +363,23 @@ export const GetInvite = queryDescriptor({
   output: z.object({ state: z.enum(['valid', 'paused', 'revoked', 'invalid']), referrerDisplay: z.enum(['name', 'colleague_in_field']).nullable(), panel: panelFacts.nullable(), engagementId: uuid.nullable(), bonusTermsVersionRef: z.string().nullable() }),
 });
 
-/** `GetWaitlistContact` (22, system): the address and the one-click links of a subscription at send time. */
+/**
+ * `GetWaitlistContact` (22, system): the address and the one-click tokens of a subscription at send time.
+ *
+ * This is a **facts query** — `notification_types.facts_query` for `staffing.waitlist_confirm` (M-19) and
+ * `staffing.waitlist_opening` (M-04), both `visitor`/`requester` — so it answers 22's facts contract and nothing
+ * else: 22 parses every facts query with `factsQueryOutputSchema` and a different shape is `FACTS_UNAVAILABLE`
+ * (`cause: OUTPUT_SHAPE`), which means no email is rendered or sent at all. A `requester` type reads the visitor's
+ * address here, never from the event (22 §3.6), so the answer carries `recipients` as well as `facts`.
+ *
+ * The facts are **tokens**, not paths: the template owns the link (`/waitlist/confirm?token={confirm_token}`), and
+ * the token is a keyed MAC of the subscription id minted at send time, so it lives only in the email while the
+ * database keeps its hash.
+ */
 export const GetWaitlistContact = queryDescriptor({
   name: 'staffing.GetWaitlistContact',
-  input: z.object({ subscriptionId: uuid }),
-  output: z.object({ status: z.string(), email: z.string().nullable(), confirmPath: z.string().nullable(), unsubscribePath: z.string(), panelSlug: z.string().nullable() }),
+  input: factsQueryInputSchema,
+  output: factsQueryOutputSchema,
 });
 
 // ---- system ------------------------------------------------------------------------------------------------------

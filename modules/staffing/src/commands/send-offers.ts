@@ -14,7 +14,7 @@ import { STAFFING_ERRORS } from '../domain/errors';
 import { belowPrivateMinimum } from '../domain/matching';
 import { checkTermsForSend, missingSkipReasons, offerTermsSchema, placesAvailable, SKIP_REASON_CODES, type OfferTerms } from '../domain/offers';
 import { readNumbers, sha256Text } from '../infra/db';
-import { callExternal, fxPpm, PayGetRateCard } from '../infra/external';
+import { fxPpm } from '../infra/external';
 import { findFeatures } from '../infra/features-repo';
 import { candidatesOf, engagementLoad, findCandidate, markCandidate } from '../infra/matching-repo';
 import { currentRevision, findOffer, markSent, offersOfEngagement, touchFeaturesOffered, type OfferRow, type RevisionRow } from '../infra/offers-repo';
@@ -50,8 +50,6 @@ export const SendOffers = defineCommand({
     const t = terms.value;
     if (!(await staffCan(ctx.tx, 'offers:write', t.labOrgId))) return fail(STAFFING_ERRORS.forbidden);
     if (t.status !== 'open') return fail(STAFFING_ERRORS.engagementNotOpen);
-    const card = await callExternal(ctx, PayGetRateCard, { rateCardId: t.rate.rateCardId, at: ctx.now }, { code: STAFFING_ERRORS.rateBelowRateCard.code, category: 'precondition' });
-    if (!card.ok) return card;
     const params = await readNumbers(ctx, ['C2.notice_days_min', 'staffing.offer_expiry_days']);
     if (!params.ok) return params;
     const policy = await loadPolicy(ctx);
@@ -64,7 +62,7 @@ export const SendOffers = defineCommand({
       const rev = await currentRevision(ctx.tx, o);
       const parsed = offerTermsSchema.safeParse(rev?.terms);
       if (!rev || !parsed.success) return fail({ ...STAFFING_ERRORS.validation, details: { offerId: id, reason: 'terms_schema' } });
-      const refusal = checkTermsForSend(parsed.data, { monitoringPolicy: t.monitoringPolicy, proctoringDisclosureRef: t.proctoringDisclosureRef, rateCard: card.value }, params.value['C2.notice_days_min']);
+      const refusal = checkTermsForSend(parsed.data, { monitoringPolicy: t.monitoringPolicy, proctoringDisclosureRef: t.proctoringDisclosureRef, rateCard: t.rate }, params.value['C2.notice_days_min']);
       if (refusal) return fail({ ...REFUSAL[refusal], details: { offerId: id } });
       if (o.matchCandidateId !== null) {
         const c = await findCandidate(ctx.tx, o.matchCandidateId);

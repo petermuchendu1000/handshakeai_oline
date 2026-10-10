@@ -186,7 +186,11 @@ export type DemandWeek = z.infer<typeof demandWeekSchema>;
  * show on A-07 as a panel that needs nobody.
  */
 export function demandWeeksForField(rows: readonly { readonly schedule: unknown }[], fieldId: string): DemandWeek[] | null {
-  const parsed = z.array(demandWeekSchema).safeParse(rows.flatMap((r) => (Array.isArray(r.schedule) ? r.schedule : [])));
+  const entries = rows.flatMap((r) => (Array.isArray(r.schedule) ? r.schedule : []));
+  // No row carried a schedule list at all, so there is nothing to read — which is not the same as a week of no
+  // demand. An empty result from a schedule that *was* read would be zero; an unread schedule must stay unknown.
+  if (entries.length === 0) return null;
+  const parsed = z.array(demandWeekSchema).safeParse(entries);
   if (!parsed.success) return null;
   return parsed.data.filter((d) => d.fieldId === fieldId);
 }

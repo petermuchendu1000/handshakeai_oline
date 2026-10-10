@@ -72,8 +72,9 @@ export async function unsubscribeWaitlist(rt: StaffingRuntime, actor: ActorConte
  *
  * This stops the sending, which is what one-click unsubscribe must do, and it is the strongest action available
  * from an address alone: `UnsubscribeFromWaitlist` moves the row to `unsubscribed` and erases the address, but it
- * needs the subscription's own token. The emailed footer link and CTA use that token route; this one is the
- * header's fallback until `staffing.GetWaitlistContact` returns its tokens in 22's facts shape (see the report).
+ * needs the subscription's own token. The emailed footer link and CTA use that token route. This stays the
+ * header's fallback for a request that arrives with only an address; `staffing.GetWaitlistContact` now returns
+ * `unsubscribe_token` in 22's facts shape, so a header built from the facts can take the erasing route instead.
  */
 export async function unsubscribeWaitlistByEmail(rt: StaffingRuntime, actor: ActorContext, email: string): Promise<Result<{ stopped: number }>> {
   const emailHmac = await rt.hasher.hash('email', normaliseEmail(email));

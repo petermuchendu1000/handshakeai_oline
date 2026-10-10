@@ -9,6 +9,7 @@
 // `iam.lab_api` and `iam.lab_sso` are turned on for the run, because both features are v1 and the pages are
 // photographed in both states: the honest "not switched on yet" state and the working one.
 import { execFileSync } from 'node:child_process';
+import { createHmac } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 
@@ -57,6 +58,21 @@ async function signInByLink(page, host, email) {
   await page.waitForLoadState('domcontentloaded');
 }
 
+/** RFC 6238, so the run can complete a real two-step sign-in instead of faking the session's `aal`. */
+function totp(secretBase32, now = Date.now()) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const clean = secretBase32.replace(/[\s=]/g, '').toUpperCase();
+  let bits = '';
+  for (const c of clean) bits += alphabet.indexOf(c).toString(2).padStart(5, '0');
+  const key = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(now / 1000 / 30)));
+  const mac = createHmac('sha1', key).update(counter).digest();
+  const offset = mac[mac.length - 1] & 0xf;
+  const code = (mac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000;
+  return String(code).padStart(6, '0');
+}
+
 /** A flag is a versioned rules row (26 §2.2, ADR-0029); the newest version wins. */
 function setFlag(key, on) {
   psql(
@@ -68,6 +84,11 @@ function setFlag(key, on) {
      update platform.feature_flags set current_version_no = v.version_no from v where platform.feature_flags.id = v.flag_id`,
   );
 }
+
+// A fresh tenant per run: the invitation token hash and the key prefix are both unique columns, so reusing
+// one organisation would make the second run collide rather than re-seed.
+const RUN = Date.now().toString(16).slice(-8);
+const hex = (n) => Array.from({ length: n }, (_, i) => RUN[i % RUN.length]).join('');
 
 const browser = await chromium
   .launch({ executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome' })
@@ -86,12 +107,10 @@ await signInByLink(page, APP, email);
 const adminId = psql(`select id from iam.users order by first_signed_in_at desc limit 1`);
 
 const labOrgId = psql(`
-  with existing as (select id from labs.lab_orgs where name = 'Sample Lab (synthetic)' limit 1),
-       made as (insert into labs.lab_orgs (name, sector_label, data_region, status)
-                select 'Sample Lab (synthetic)', 'frontier_lab', 'eu-west', 'active'
-                 where not exists (select 1 from existing)
+  with made as (insert into labs.lab_orgs (name, sector_label, data_region, status)
+                values ('Sample Lab (synthetic ${RUN})', 'frontier_lab', 'eu-west', 'active')
                 returning id)
-  select id from made union all select id from existing limit 1`);
+  select id from made`);
 psql(`insert into iam.lab_access_policies (lab_org_id, allow_google, mfa_required_all, session_max_hours)
       values ('${labOrgId}', false, false, 12) on conflict (lab_org_id) do nothing`);
 psql(`insert into iam.lab_memberships (lab_org_id, user_id, role_id, project_scope, status, joined_at)
@@ -135,7 +154,7 @@ const invitedMembership = psql(`with ins as (
 psql(`insert into iam.lab_invitations (lab_org_id, membership_id, email_normalised, email_sha256, kind,
                                        token_sha256, status, expires_at, send_count, last_sent_at, invited_by_user_id)
       values ('${labOrgId}', '${invitedMembership}', 'sample.colleague@example.org', repeat('a', 64), 'member',
-              repeat('b', 64), 'pending', now() + interval '5 days', 2, now() - interval '1 day', '${adminId}')`);
+              '${hex(64)}', 'pending', now() + interval '5 days', 2, now() - interval '1 day', '${adminId}')`);
 
 // ------------------------------------------------------------------------------------------- our own staff
 // D-82: the lab reads which of our staff can reach its data. Synthetic staff, clearly marked.
@@ -156,10 +175,10 @@ setFlag('iam.lab_sso', false);
 // Two keys: one healthy, one inside the fourteen-day notice window, so both L-17 states are photographed.
 psql(`insert into iam.api_keys (lab_org_id, name, key_prefix, secret_sha256, scopes, project_scope,
                                 expires_at, status, created_by_user_id, last_used_at, last_used_ip_region)
-      values ('${labOrgId}', 'Sample ingest pipeline', 'pak_a1b2c3d4', repeat('c', 64),
+      values ('${labOrgId}', 'Sample ingest pipeline', 'pak_${hex(8)}', repeat('c', 64),
               array['items:write','deliveries:read'], 'all', now() + interval '72 days', 'active',
               '${adminId}', now() - interval '35 minutes', 'eu-west'),
-             ('${labOrgId}', 'Sample delivery puller', 'pak_e5f6a7b8', repeat('d', 64),
+             ('${labOrgId}', 'Sample delivery puller', 'pak_${hex(8).split('').reverse().join('')}', repeat('d', 64),
               array['deliveries:read'], 'all', now() + interval '6 days', 'active',
               '${adminId}', now() - interval '2 days', 'us-east')`);
 
@@ -168,11 +187,11 @@ const ssoConnection = psql(`with ins as (
       values ('${labOrgId}', 'saml', 'Sample Identity Provider', 'verifying') returning id)
     select id from ins`);
 psql(`insert into iam.sso_connection_domains (lab_org_id, sso_connection_id, domain, verification_token)
-      values ('${labOrgId}', '${ssoConnection}', 'sample-lab.example.org', 'sampletoken0000000000000000abcd')`);
+      values ('${labOrgId}', '${ssoConnection}', 'sample-lab-${RUN}.example.org', 'sampletoken${hex(20)}')`);
 
 // ------------------------------------------------------------------------------------------------ the shots
 await signInByLink(page, LABS, email);
-const mobileContext = await browser.newContext({
+let mobileContext = await browser.newContext({
   viewport: { width: 390, height: 844 },
   isMobile: true,
   hasTouch: true,
@@ -195,14 +214,44 @@ async function shoot(name, path) {
   process.stdout.write(`shot ${name}\n`);
 }
 
+// First, the state a fresh email-link session is really in. `lab_admin` requires two-step sign-in, and
+// `app.has_lab_permission` refuses every permission of such a role while the session is `aal1` (35 R-086),
+// so the admin can read these pages and change nothing. Both pages are photographed saying exactly that,
+// because this is what a new admin sees on their first visit and the wrong explanation sends them nowhere.
+setFlag('iam.lab_api', true);
+await shoot('L-21-step-up-needed', '/settings/members');
+
+// Now complete the step-up for real — enrol TOTP and answer a challenge — rather than editing the session.
+await page.goto(`${LABS}/auth/mfa/setup`);
+await page.getByRole('button', { name: 'Set up an authenticator app' }).click();
+const secret = await page.getByTestId('totp-secret').textContent({ timeout: 30_000 });
+await page.getByLabel('6-digit code from the app').fill(totp(secret));
+await page.getByRole('button', { name: 'Turn on' }).click();
+await page.getByText('Save your recovery codes').waitFor({ timeout: 30_000 });
+await page.getByLabel("I've stored these somewhere safe").check();
+await page.getByRole('link', { name: 'Finish' }).click();
+await page.waitForLoadState('domcontentloaded');
+
+// The mobile context is rebuilt from the stepped-up session, so the phone shows the admin view too.
+const stepped = await browser.newContext({
+  viewport: { width: 390, height: 844 },
+  isMobile: true,
+  hasTouch: true,
+  storageState: await desktop.storageState(),
+});
+stepped.setDefaultTimeout(180_000);
+stepped.setDefaultNavigationTimeout(180_000);
+mobileContext = stepped;
+
 // L-17 keys with the API off: the section says the API is not open yet rather than offering a create form.
+setFlag('iam.lab_api', false);
 await shoot('L-17-keys-unavailable', '/settings/api');
 
 // L-17 keys with the API on: the table, the expiry notice, and "Create key".
 setFlag('iam.lab_api', true);
 await shoot('L-17-keys', '/settings/api');
 
-// L-21 with single sign-on not yet switched on: people, invitations, policy, roles matrix and our staff.
+// L-21 as an admin who has stepped up: people, invitations, invite form, policy, roles matrix and our staff.
 await shoot('L-21-access-control', '/settings/members');
 
 // L-21 with single sign-on on: the connection, its DNS record and the enforcement guard.
