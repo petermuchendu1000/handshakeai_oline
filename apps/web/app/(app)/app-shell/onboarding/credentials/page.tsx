@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { GetProfile, GetTaxonomy, GetVerificationStatus } from '@pantheons/contracts/profile';
-import { Button, Card, Checkbox, Field, Input, PageHeader, Select, StatusChip, Textarea, formatDate } from '@pantheons/ui';
+import { Button, Card, Field, Input, PageHeader, Select, StatusChip, formatDate } from '@pantheons/ui';
 import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { AppSurfaceShell } from '@/shells/surface-shells';

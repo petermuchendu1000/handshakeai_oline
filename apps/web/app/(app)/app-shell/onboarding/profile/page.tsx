@@ -35,7 +35,6 @@ export default async function Page({ searchParams }: { searchParams: Params }) {
   ]);
   const p = profile.ok ? profile.value : null;
   const fields = taxonomy.ok ? taxonomy.value.fields.filter((f) => f.status === 'active') : [];
-  const fieldLabel = new Map(fields.map((f) => [f.id, f.label]));
   const fieldOptions = fields.map((f) => ({ value: f.id, label: '— '.repeat(Math.max(0, f.depth)) + f.label }));
   const limit = maxBytes ? `${Math.round(maxBytes / (1024 * 1024))} MB` : '20 MB';
   const title = t('E-02.header.title');

@@ -40,7 +40,6 @@
   "component.profileError.title": "That didn't save",
   "component.profileError.generic": "Something went wrong on our side. Nothing was changed. Reference: {ref}.",
   "component.profileError.dependency": "A service we rely on is not responding. Nothing was changed; please try again in a few minutes. Reference: {ref}.",
-
   "errors.PROFILE.CV_TYPE_NOT_ALLOWED": "This file type isn't accepted. Upload a PDF or a Word (DOCX) file.",
   "errors.PROFILE.CV_TOO_LARGE": "This file is {size}. The limit is {limit}.",
   "errors.PROFILE.CV_PARSE_NOT_RETRYABLE": "We can't read this file again. Try another file, or fill in your profile by hand.",
@@ -88,7 +87,6 @@
   "errors.VETTING.QUERY_NOT_REGISTERED": "We can't check eligibility for your country right now, so nothing was saved. Please try again later.",
   "errors.STANDING.KERNEL_NOT_WIRED": "Decisions can't be recorded right now, so nothing was changed.",
   "errors.PLATFORM.PARAMETER_MISSING": "A setting this step needs isn't configured yet, so nothing was changed.",
-
   "E-02.header.title": "Start with your CV",
   "E-02.header.deck": "We'll fill in your profile from it. You check and correct everything before anyone sees it.",
   "E-02.upload.label": "Your CV",
@@ -138,8 +136,8 @@
   "E-02.fields.other": "Other fields you practise now",
   "E-02.fields.suggested": "Suggested from your CV",
   "E-02.fields.describe": "Can't find your field? Describe it",
-  "E-02.fields.describeButton": "Send to our team",
-  "E-02.fields.describeSent": "Thanks. Our team reviews field suggestions; meanwhile choose the nearest field.",
+  "E-02.fields.describeButton": "Send to our verification team",
+  "E-02.fields.describeSent": "Thanks. Our verification team reviews field suggestions; meanwhile choose the nearest field.",
   "E-02.languages.title": "Languages",
   "E-02.languages.language": "Language",
   "E-02.languages.level": "Level",
@@ -149,7 +147,6 @@
   "E-02.languages.level.basic": "Basic",
   "E-02.confirm": "Confirm and continue",
   "E-02.confirmHint": "Continue needs your current role and a main field.",
-
   "E-03.header.title": "Your fields and credentials",
   "E-03.header.deck": "Add the licences, certifications and degrees you hold. For each one we show how we'll check it, before you add it.",
   "E-03.requirements.none": "Add any credentials you hold. They help with engagements that ask for them.",
@@ -193,7 +190,6 @@
   "E-03.fields.setting": "Practice setting",
   "E-03.fields.save": "Save fields",
   "E-03.continue": "Continue to availability",
-
   "E-04.header.title": "Availability and preferences",
   "E-04.header.deck": "Tell us when and how much you want to work. We use this to forecast briefs for you, not to schedule you.",
   "E-04.hours.title": "Hours",
@@ -234,7 +230,6 @@
   "E-04.contact.body": "Choose how we contact you about briefs and offers in Settings → Notifications.",
   "E-04.save": "Save availability",
   "E-04.finish": "Finish profile",
-
   "E-06.header.title": "Confirm your identity",
   "E-06.header.facts": "About 3 minutes · Unpaid · Done once",
   "E-06.why.why": "Labs require that every practitioner is a verified person, and it protects your account from impersonation.",
@@ -269,7 +264,6 @@
   "E-06.check.didit_document_only": "a document-only check",
   "E-06.check.didit_assisted": "an assisted check",
   "E-06.check.live_video_check": "a short live video call (not recorded)",
-
   "E-07.header.title": "Credential verification status",
   "E-07.header.deck": "Where each check stands, how we checked it and when it will finish.",
   "E-07.summary": "{total} credentials · {verified} verified · {checking} checking",
@@ -289,7 +283,6 @@
   "E-07.footer": "Verified credentials appear on your Practice Record with a seal. You choose who can see them.",
   "E-07.empty": "No credentials yet. Add them on the credentials step.",
   "E-07.add": "Add a credential",
-
   "E-08.header.title": "Where you live and work",
   "E-08.header.facts": "About 2 minutes · Unpaid · Done once (update it if you move)",
   "E-08.why.why": "To make sure you can legally work with us as an independent professional where you live, and to apply the right pay rail and tax treatment.",
@@ -310,7 +303,7 @@
   "E-08.declarations.work_from_country.callout": "Where you work decides which rules and pay rail apply.",
   "E-08.declarations.tell_us_of_changes": "I'll tell you if any of this changes.",
   "E-08.declarations.tell_us_of_changes.callout": "Update this page whenever your residence or status changes.",
-  "E-08.next": "Tax forms come later, before your first payout, not now.",
+  "E-08.next": "Tax forms come later, before your first payment, not now.",
   "E-08.confirm": "Confirm",
   "E-08.current": "On file: residence {residence}, tax residence {tax}, declared {date}.",
   "E-08.eligibility.eligible": "We can engage practitioners resident here.",
@@ -321,7 +314,6 @@
   "E-08.nameChange.reason": "Reason, in a sentence",
   "E-08.nameChange.submit": "Request the change",
   "E-08.nameChange.pending": "Your change to {name} is waiting for a new identity verification.",
-
   "E-09.header.title": "Add your phone",
   "E-09.header.facts": "About 1 minute · Unpaid · Optional",
   "E-09.why.why": "Only if you want alerts about briefs and offers, or a phone for account recovery.",
@@ -329,7 +321,6 @@
   "E-09.why.howLong": "Until you remove it or delete your account.",
   "E-09.unavailable": "Adding a phone isn't available yet. It's optional: nothing you apply for needs it today.",
   "E-09.back": "Back to your profile",
-
   "E-10.header.title": "Background check",
   "E-10.header.deck": "Only when an engagement's client requires it. The requirement was shown on the listing before you applied.",
   "E-10.empty": "No engagement you have accepted asks for a background check.",
@@ -356,7 +347,6 @@
   "E-10.status.needs_review": "Needs review: a person will look at it with you before any decision.",
   "E-10.status.declined": "Declined",
   "E-10.status.expired": "Expired: the client asks for a fresh check",
-
   "E-47.header.title": "Settings: profile",
   "E-47.header.deck": "Keep your details, fields, credentials and availability accurate. Each item says how it was verified.",
   "E-47.identity.title": "Identity",
@@ -405,7 +395,6 @@
   "E-47.handle.why": "The short name in your Practice Record address. Whether the record is public is your choice in Record settings.",
   "E-47.handle.label": "Handle",
   "E-47.handle.claim": "Save handle",
-
   "A-04.header.title": "Credential verification desk",
   "A-04.header.lede": "Verify each credential against a primary record and record exactly how.",
   "A-04.tabs.queue": "Credentials",
