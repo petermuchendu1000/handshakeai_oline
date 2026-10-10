@@ -1667,7 +1667,7 @@ Events marked *added* were not in `03` §3.1; `31` §3 is now the canonical regi
 | `iam.lab_member.joined` | 1 | Invitation accepted or JIT | `lab_org_id`, `membership_id`, `user_id`, `role_code` | 22 (`lab.security_event`, S-30.7 admin notice, integration round 2) |
 | `iam.lab_member.role_changed` | 1 | Role or scope changed | `lab_org_id`, `membership_id`, `from_role_code`, `to_role_code`, `project_scope` | 22 (`lab.security_event`) |
 | `iam.lab_member.suspended` | 1 | Suspended, guest expired or removed | `lab_org_id`, `membership_id`, `removed` | 22 (`lab.security_event`), 24 |
-| `iam.api_key.created` | 1 | Key created or rotated | `lab_org_id`, `api_key_id`, `scopes`, `expires_at`, `rotated_from_id` | 22 (`lab.security_event` admin notice, integration round 2) |
+| `iam.api_key.created` | 1 | Key created or rotated | `lab_org_id`, `api_key_id`, `scopes`, `expires_at`, `rotated_from_id` (null for a key that was created rather than rotated) | 22 (`lab.security_event` admin notice, integration round 2) |
 | `iam.api_key.revoked` | 1 | Revoked or expired | `lab_org_id`, `api_key_id`, `reason` | 22 (`lab.security_event`, integration round 2) |
 | `iam.staff_access.granted` | 1 | Grant inserted | `grant_id`, `staff_member_id`, `role_code`, `client_scope`, `client_lab_org_ids`, `field_scope`, `field_ids`, `expires_at`, `is_break_glass` | 22 (`staff.access_changed` grantee notice, integration round 2), 25 (A-27 two-person coverage) |
 | `iam.staff_access.revoked` | 1 | Revocation inserted | `grant_id`, `staff_member_id`, `kind` | 18, 22 (`staff.access_changed`), 24, 25 |

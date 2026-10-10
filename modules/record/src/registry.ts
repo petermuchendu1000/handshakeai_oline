@@ -58,7 +58,7 @@ import { getPublicRecord } from './queries/get-public-record';
 import { getRecord } from './queries/get-record';
 import { getShareLinkToken, getSharingSettings } from './queries/get-sharing-settings';
 import { getReferenceLetter, listLetterRequestsForSigner, listReferenceLetters } from './queries/letters';
-import { getLevel, getLevelLadder, getLevelProgress, listLevelCriteriaVersions } from './queries/levels';
+import { getLevel, getLevelLadder, getLevelProgress, listLevelCriteriaVersions, listLevels } from './queries/levels';
 import { exportPractitionerData, getPromotionApplication, getRecordSummary, listPromotionQueue, listRecordDescriptions } from './queries/misc';
 import { resolveShareLink } from './queries/resolve-share-link';
 import { getSigningKeys, getVerifyPayload, verifyCode } from './queries/verify-code';
@@ -147,6 +147,7 @@ export const queries: readonly QueryDefinition[] = [
   getLevelLadder,
   getLevelProgress,
   getLevel,
+  listLevels,
   listLevelCriteriaVersions,
   getRecordSummary,
   listPromotionQueue,

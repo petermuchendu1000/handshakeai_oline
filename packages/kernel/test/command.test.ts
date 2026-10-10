@@ -129,6 +129,22 @@ describe('defineCommand / executeCommand (00 §10, §12.1)', () => {
     expect(!result.ok && result.error.code).toBe('PAY.INTERNAL');
     expect(!result.ok && result.error.category).toBe('internal');
     expect(!result.ok && (result.error.details as { sqlstate?: string })?.sqlstate).toBe('42501');
+    // A broken constraint must name the constraint and the relation, or the real cause never reaches the caller.
+    const violated = defineCommand({
+      name: 'pay.Violated',
+      input: z.object({}),
+      consequential: false,
+      authorize: () => true,
+      handler: async () => {
+        throw Object.assign(new Error('violates check constraint'), {
+          code: '23514', constraint_name: 'ck_decision_records__subject_type', table_name: 'decision_records', schema_name: 'standing',
+          detail: 'Failing row contains (… personal data …)',
+        });
+      },
+    });
+    const broken = await executeCommand(violated, env, {});
+    expect(!broken.ok && broken.error.details).toMatchObject({ sqlstate: '23514', constraint: 'ck_decision_records__subject_type', relation: 'standing.decision_records' });
+    expect(JSON.stringify(broken.ok ? {} : broken.error)).not.toContain('personal data');
     // A programming error has no SQLSTATE and still surfaces as a crash, so bugs are not quietly swallowed.
     await expect(executeCommand(bug, env, {})).rejects.toThrow(/not a function/);
   });

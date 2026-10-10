@@ -43,6 +43,20 @@ export const IAM_ERRORS = {
   inviteExpired: { code: 'IAM.INVITE_EXPIRED', category: 'precondition' },
   inviteEmailMismatch: { code: 'IAM.INVITE_EMAIL_MISMATCH', category: 'forbidden' },
   notAMember: { code: 'IAM.NOT_A_MEMBER', category: 'not_found' },
+  roleNotLabRole: { code: 'IAM.ROLE_NOT_LAB_ROLE', category: 'validation' },
+
+  // Lab SSO (L-21; 10 §3.6)
+  ssoNotAvailable: { code: 'IAM.SSO_NOT_AVAILABLE', category: 'precondition' },
+  ssoRequired: { code: 'IAM.SSO_REQUIRED', category: 'precondition' },
+  ssoUntested: { code: 'IAM.SSO_UNTESTED', category: 'precondition' },
+  domainClaimed: { code: 'IAM.DOMAIN_CLAIMED', category: 'conflict' },
+  metadataInvalid: { code: 'IAM.METADATA_INVALID', category: 'validation' },
+  dnsNotFound: { code: 'IAM.DNS_NOT_FOUND', category: 'precondition' },
+
+  // Lab API keys (L-17; 10 §3.10)
+  apiNotAvailable: { code: 'IAM.API_NOT_AVAILABLE', category: 'precondition' },
+  expiryRequired: { code: 'IAM.EXPIRY_REQUIRED', category: 'validation' },
+  expiryTooLong: { code: 'IAM.EXPIRY_TOO_LONG', category: 'validation' },
 
   // Account closure and data export (E-49, E-51; C5, C15)
   confirmationMismatch: { code: 'IAM.CONFIRMATION_MISMATCH', category: 'validation' },

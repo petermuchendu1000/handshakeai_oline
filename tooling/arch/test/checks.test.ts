@@ -89,4 +89,33 @@ describe('module manifest checks (33 §2.5)', () => {
     const record = manifest('record', 19, { consumes: [{ type: 'pay.rate_method.published', version: 1, handler: 'onRateMethodPublished' }] });
     expect(checks([pay, record]).filter((x) => x.startsWith('7 '))).toEqual([]);
   });
+
+  // 9 guards the defect that had 68 of the 97 subject types in use rejected by the ledger: a DR recorded against an
+  // unregistered subject fails at insert with a constraint name and no cause.
+  describe('9: Decision Record subject types are registered', () => {
+    const withSubjects = (registered: string[], used: Record<string, string[]>): string[] =>
+      runChecks([manifest('vetting', 12), manifest('labs', 13)], {
+        ...ctx,
+        subjectTypes: { registered: new Set(registered), used: new Map(Object.entries(used).map(([k, v]) => [k, new Set(v)])) },
+      })
+        .filter((f) => f.severity === 'error')
+        .map((f) => `${f.check}|${f.module}|${f.message}`);
+
+    test('passes when every subject type a module passes is in the registry', () => {
+      expect(withSubjects(['application', 'score_band_scheme', 'standard_version'], { vetting: ['application', 'score_band_scheme'], labs: ['standard_version'] })).toEqual([]);
+    });
+
+    test('fails, naming the module and the subject type, when one is not registered', () => {
+      const out = withSubjects(['application'], { vetting: ['application', 'score_band_scheme'], labs: ['standard_version'] });
+      expect(out).toHaveLength(2);
+      expect(out[0]).toContain("9 dr-subject-type-registered|vetting|records a Decision Record against subject type 'score_band_scheme'");
+      expect(out[1]).toContain("9 dr-subject-type-registered|labs|records a Decision Record against subject type 'standard_version'");
+    });
+
+    test('fails when no migration seeds the registry at all', () => {
+      expect(withSubjects([], { vetting: ['application'] })).toEqual([
+        '9 dr-subject-type-registered|standing|no migration seeds standing.decision_subject_types; the subject-type registry is missing',
+      ]);
+    });
+  });
 });

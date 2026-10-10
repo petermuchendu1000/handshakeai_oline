@@ -130,7 +130,7 @@ export const IamApiKeyCreated = defineEvent({
     api_key_id: f.entityId,
     scopes: z.unknown(),
     expires_at: f.instant,
-    rotated_from_id: f.entityId,
+    rotated_from_id: f.entityId.nullable(),
   }).passthrough(),
   payloadSpecified: true,
   auditOnly: false,

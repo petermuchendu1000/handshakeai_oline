@@ -70,14 +70,15 @@ export function WorkspaceSurfaceShell({
   children,
 }: {
   title: string;
-  briefRef: string;
+  /** The brief's own reference. Omitted when the brief did not resolve: the route param is a UUID, not a ref. */
+  briefRef?: string;
   children: ReactNode;
 }) {
   return (
     <WorkspaceShell
       back={{ href: '/home', label: t('component.nav.backHome') }}
       title={title}
-      briefRef={briefRef}
+      {...(briefRef ? { briefRef } : {})}
       verdictRail={null}
     >
       {children}

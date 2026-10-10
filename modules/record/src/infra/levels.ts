@@ -22,6 +22,17 @@ export async function listCurrentLevels(tx: DbTransaction, practitionerId: strin
   return rows.map(current);
 }
 
+/** Current levels for many practitioners at once (`record.ListLevels`), highest rank first within each. */
+export async function listCurrentLevelsFor(tx: DbTransaction, practitionerIds: readonly string[]): Promise<CurrentLevelRow[]> {
+  if (practitionerIds.length === 0) return [];
+  const s = sql(tx);
+  const rows = await s<CurrentLevelRow[]>`select practitioner_id, field_id, level_code, level_rank, level_assignment_id, since
+                                            from record.current_levels
+                                           where practitioner_id = any(${s.array([...new Set(practitionerIds)])}::uuid[])
+                                           order by practitioner_id, level_rank desc, field_id`;
+  return rows.map(current);
+}
+
 export async function findCurrentLevel(tx: DbTransaction, practitionerId: string, fieldId: string): Promise<CurrentLevelRow | null> {
   const rows = await sql(tx)<CurrentLevelRow[]>`select practitioner_id, field_id, level_code, level_rank, level_assignment_id, since
                                                from record.current_levels where practitioner_id = ${practitionerId} and field_id = ${fieldId}`;

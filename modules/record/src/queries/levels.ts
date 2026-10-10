@@ -4,10 +4,10 @@
  * and ListLevelCriteriaVersions (A-12 levels tab, staff).
  */
 import { GetLedgerFigure } from '@pantheons/contracts/ledger';
-import { GetLevel, GetLevelLadder, GetLevelProgress, ListLevelCriteriaVersions } from '@pantheons/contracts/record';
+import { GetLevel, GetLevelLadder, GetLevelProgress, ListLevelCriteriaVersions, ListLevels } from '@pantheons/contracts/record';
 import { defineQuery, ok, type QueryContext } from '@pantheons/kernel';
 import { capabilitiesOf, isLevelCode, LEVEL_CODES, LEVEL_RANK, nextLevel, type Capability, type LevelCode } from '../domain/levels';
-import { listApplications, listAssignments, listCriteriaVersions, listCurrentLevels, listProgress } from '../infra/levels';
+import { listApplications, listAssignments, listCriteriaVersions, listCurrentLevels, listCurrentLevelsFor, listProgress } from '../infra/levels';
 import { PayGetPublicPaySheet } from '../infra/upstream';
 import { anyone, isPractitionerActor } from './_authz';
 import { fieldLabels } from './_views';
@@ -88,6 +88,34 @@ export const getLevel = defineQuery(GetLevel, {
     const caps = new Set<Capability>();
     for (const b of input.fieldId ? (field ? [field] : []) : byField) for (const c of capabilitiesOf(b.levelCode)) caps.add(c);
     return ok({ field, byField, headline: head ? { levelCode: head.levelCode, rank: head.rank } : null, capabilities: [...caps] });
+  },
+});
+
+/**
+ * `record.ListLevels`: `GetLevel` for many practitioners in one round trip (16's cohort fairness needs a `level:`
+ * cohort). System and staff only, because it answers for people other than the caller; a practitioner reads their
+ * own level through `GetLevel`. Practitioners with no current level are absent from the result.
+ */
+export const listLevels = defineQuery(ListLevels, {
+  authorize: (actor) => actor.kind === 'system' || actor.kind === 'staff',
+  handler: async (ctx, input) => {
+    const rows = await listCurrentLevelsFor(ctx.tx, input.practitionerIds);
+    const byPractitioner = new Map<string, { fieldId: string; levelCode: LevelCode; rank: number; since: string }[]>();
+    for (const l of rows) {
+      const entry = { fieldId: l.field_id, levelCode: l.level_code, rank: l.level_rank, since: l.since };
+      byPractitioner.set(l.practitioner_id, [...(byPractitioner.get(l.practitioner_id) ?? []), entry]);
+    }
+    return ok(
+      [...byPractitioner].map(([practitionerId, byField]) => {
+        const head = byField[0] ?? null;
+        return {
+          practitionerId,
+          field: input.fieldId ? (byField.find((b) => b.fieldId === input.fieldId) ?? null) : null,
+          byField,
+          headline: head ? { levelCode: head.levelCode, rank: head.rank } : null,
+        };
+      }),
+    );
   },
 });
 

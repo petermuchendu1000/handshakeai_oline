@@ -115,7 +115,7 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `iam.account_deletion.completed` | 10 | `closure_id`, `user_id`, `practitioner_id` (null for an account with no practitioner record) | `account_deletion` · closure_id | 11, 12, 13, 14, 15, 16, 17, 18, 19, 22, 23, 24, 25, 26 | yes |
 | `iam.account_deletion.erasure_confirmed` | 10 | `closure_id`, `receipt_count`, `held_count`, `scheduled_count` | `account_deletion` · closure_id | a/a only | yes |
 | `iam.account_deletion.scheduled` | 10 | `closure_id`, `user_id`, `practitioner_id` (null for an account with no practitioner record), `blocked`, `cooling_off_ends_at` | `account_deletion` · closure_id | 14, 17, 22 | yes |
-| `iam.api_key.created` | 10 | `lab_org_id`, `api_key_id`, `scopes`, `expires_at`, `rotated_from_id` | `api_key` · api_key_id | 22 | yes |
+| `iam.api_key.created` | 10 | `lab_org_id`, `api_key_id`, `scopes`, `expires_at`, `rotated_from_id` (null for a key that was created rather than rotated) | `api_key` · api_key_id | 22 | yes |
 | `iam.api_key.revoked` | 10 | `lab_org_id`, `api_key_id`, `reason` | `api_key` · api_key_id | 22 | yes |
 | `iam.auth_email.sent` | 10 | `user_id` (null for new addresses), `template_version_id`, `provider_message_id`, `attempt_id` | `auth_email` · attempt_id | 22 | yes |
 | `iam.break_glass.invoked` | 10 | `grant_id`, `staff_member_id`, `client_lab_org_ids`, `incident_ref`, `clock_id` | `break_glass` · grant_id | 22, 25 | yes |

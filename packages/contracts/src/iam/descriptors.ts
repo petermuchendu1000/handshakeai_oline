@@ -556,3 +556,93 @@ export const ExportPractitionerData = queryDescriptor({
     fileIds: z.array(uuid),
   }),
 });
+
+// =============================================================================================================
+// L-17 (API keys) and L-21 (access control): the lab-portal read models (10 §5.2, §9).
+// =============================================================================================================
+
+/** `ListApiKeys` (10 §5.2; L-17). Never the secret: it exists in clear only in the result of the call that made it. */
+export const ListApiKeys = queryDescriptor({
+  name: 'iam.ListApiKeys',
+  input: z.object({ labOrgId: uuid, limit: z.number().int().min(1).max(200).default(50) }),
+  output: z.object({
+    keys: z.array(
+      z.object({
+        apiKeyId: uuid,
+        name: z.string(),
+        keyPrefix: z.string(),
+        scopes: z.array(z.string()),
+        projectScope: z.enum(['all', 'selected']),
+        projectIds: z.array(uuid),
+        createdByUserId: uuid,
+        expiresAt: z.string(),
+        status: z.enum(['active', 'revoked', 'expired']),
+        /** Derived from the clock, so an expired key reads as expired before any job has run. */
+        state: z.enum(['active', 'revoked', 'expired']),
+        /** True within the L-17 notice window: "this key stops working on <date>". */
+        expiringSoon: z.boolean(),
+        lastUsedAt: z.string().nullable(),
+        lastUsedIpRegion: z.string().nullable(),
+        rotatedFromId: uuid.nullable(),
+      }),
+    ),
+    /** False until the lab API is switched on (flag `iam.lab_api`; L-17 is v1). */
+    apiAvailable: z.boolean(),
+    expiryNoticeDays: z.number().int().positive(),
+    maxExpiryDays: z.number().int().positive(),
+    scopes: z.array(z.string()),
+  }),
+});
+
+/** `GetLabAccessSettings` (10 §5.2; L-21, and the L-20 security line). */
+export const GetLabAccessSettings = queryDescriptor({
+  name: 'iam.GetLabAccessSettings',
+  input: z.object({ labOrgId: uuid }),
+  output: z.object({
+    policy: z.object({
+      allowEmailLink: z.boolean(),
+      allowGoogle: z.boolean(),
+      mfaRequiredAll: z.boolean(),
+      sessionMaxHours: z.number().int().positive().nullable(),
+      guestMaxDays: z.number().int().positive().nullable(),
+      defaultSessionMaxHours: z.number().int().positive(),
+      defaultGuestMaxDays: z.number().int().positive(),
+    }),
+    sso: z.array(
+      z.object({
+        ssoConnectionId: uuid,
+        protocol: z.enum(['saml', 'oidc']),
+        idpDisplayName: z.string(),
+        status: z.enum(['draft', 'verifying', 'active', 'disabled']),
+        isEnforced: z.boolean(),
+        lastErrorCode: z.string().nullable(),
+        domains: z.array(z.object({ ssoConnectionDomainId: uuid, domain: z.string(), verifiedAt: z.string().nullable(), record: z.string() })),
+      }),
+    ),
+    /** False until lab SSO is switched on (flag `iam.lab_sso`; Supabase Pro, `02` row 6). */
+    ssoAvailable: z.boolean(),
+  }),
+});
+
+/** `ListStaffWithTenantAccess` (10 §5.2; L-19, L-21 — D-82: a lab sees which of our staff can reach its data). */
+export const ListStaffWithTenantAccess = queryDescriptor({
+  name: 'iam.ListStaffWithTenantAccess',
+  input: z.object({ labOrgId: uuid, limit: z.number().int().min(1).max(200).default(50) }),
+  output: z.object({
+    staff: z.array(
+      z.object({
+        /** `pii:direct` by design: a lab is told who, by name, can reach its data (C16, D-82). */
+        displayName: z.string(),
+        team: z.string(),
+        isExternal: z.boolean(),
+        roleCode: z.string(),
+        roleName: z.string(),
+        startsAt: z.string(),
+        expiresAt: z.string(),
+        isBreakGlass: z.boolean(),
+        /** The ticket or project reference the grant was justified by; never the staff-written text. */
+        justificationRef: z.string().nullable(),
+      }),
+    ),
+  }),
+});

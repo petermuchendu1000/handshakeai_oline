@@ -97,11 +97,25 @@ function issues(error: z.ZodError): { path: string; code: string }[] {
  * inside `infra/` (quality's and platform's `guarded`); anything that reaches here is a bug, so it comes back as
  * `<MODULE>.INTERNAL` — category `internal`, which 33 §8.4 sends to Sentry and 26 §4.9 gives an `ERR-` reference —
  * and the runner rolls the transaction back exactly as it does for any other error Result (37 §2, PLT-1).
+ * The detail names the SQLSTATE, the constraint and the relation, because without the constraint name a broken
+ * check looks like an unrelated internal error in every module (that is how the Decision Record subject-type gap
+ * stayed invisible).
  */
-function sqlstateOf(error: unknown): string | null {
+function driverErrorDetails(error: unknown): Record<string, string> | null {
   if (typeof error !== 'object' || error === null) return null;
-  const code = (error as { code?: unknown }).code;
-  return typeof code === 'string' && /^[0-9A-Z]{5}$/.test(code) ? code : null;
+  const e = error as { code?: unknown; constraint_name?: unknown; table_name?: unknown; schema_name?: unknown };
+  if (typeof e.code !== 'string' || !/^[0-9A-Z]{5}$/.test(e.code)) return null;
+  // SQLSTATE, constraint and relation only. postgres.js puts the offending row in `detail` and often in `message`,
+  // which can carry personal data (00 §9.1), so neither is copied into an error the caller may see or log.
+  const text = (v: unknown): string | null => (typeof v === 'string' && v.length > 0 && v.length <= 120 ? v : null);
+  const constraint = text(e.constraint_name);
+  const relation = text(e.table_name);
+  const schema = text(e.schema_name);
+  return {
+    sqlstate: e.code,
+    ...(constraint !== null ? { constraint } : {}),
+    ...(relation !== null ? { relation: schema !== null ? `${schema}.${relation}` : relation } : {}),
+  };
 }
 
 /**
@@ -171,9 +185,9 @@ export async function executeCommand<TName extends string, TIn extends z.ZodType
   try {
     result = await definition.handler(ctx, input);
   } catch (error) {
-    const sqlstate = sqlstateOf(error);
-    if (sqlstate === null) throw error;                        // a programming error: let it surface as a crash
-    return err(kernelError(module, 'internal', { command: definition.name, sqlstate }));
+    const details = driverErrorDetails(error);
+    if (details === null) throw error;                         // a programming error: let it surface as a crash
+    return err(kernelError(module, 'internal', { command: definition.name, ...details }));
   }
   if (!result.ok) return result;
   if (definition.consequential && decisions.length === 0) {

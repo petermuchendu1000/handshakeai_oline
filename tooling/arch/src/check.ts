@@ -11,6 +11,7 @@ import { MODULES, REPO_ROOT } from './docs.js';
 import { readBlueprintPageIds } from './generate/page-ids.js';
 import { reasonCodeFamilies } from './generate/module-doc.js';
 import { readEventRegistry } from './generate/registry.js';
+import { registeredSubjectTypes, usedSubjectTypes } from './generate/subject-types.js';
 import { runChecks, type Finding } from './checks.js';
 
 async function loadManifests(): Promise<ModuleManifest[]> {
@@ -29,6 +30,7 @@ const findings: Finding[] = runChecks(manifests, {
   pageIds: new Set(readBlueprintPageIds()),
   permissionPattern: PERMISSION_PATTERN,
   registry: readEventRegistry(),
+  subjectTypes: { registered: registeredSubjectTypes(), used: usedSubjectTypes() },
 });
 
 const errors = findings.filter((f) => f.severity === 'error');

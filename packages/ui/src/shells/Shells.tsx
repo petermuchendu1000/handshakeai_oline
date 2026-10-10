@@ -449,8 +449,8 @@ export type WorkspaceShellProps = ThemeProp & {
   back: { href: string; label: string };
   /** Engagement name. */
   title: ReactNode;
-  /** Brief ID in mono, e.g. BR-48213. */
-  briefRef: string;
+  /** Brief ID in mono, e.g. BR-48213: omit when the brief did not resolve, never the raw route param. */
+  briefRef?: string;
   /** "Brief 14 · about 26 left this week": omit when unknown, never a fake count. */
   position?: ReactNode;
   /** Brief type, Standard version and rate/estimate chips. */
@@ -500,8 +500,8 @@ export function WorkspaceShell({
         <div className="pa-wshell__identity">
           <p className="pa-wshell__title">{title}</p>
           <p className="pa-wshell__sub">
-            <code className="pa-mono">{briefRef}</code>
-            {position ? <span> · {position}</span> : null}
+            {briefRef ? <code className="pa-mono">{briefRef}</code> : null}
+            {position ? <span>{briefRef ? ' · ' : ''}{position}</span> : null}
           </p>
         </div>
         {chips ? <div className="pa-wshell__chips">{chips}</div> : null}

@@ -12,7 +12,7 @@ import { z } from 'zod';
 export { GetLevelCriteriaFacts as QualityGetLevelCriteriaFacts, GetRecordReviewFacts as QualityGetRecordReviewFacts } from '@pantheons/contracts/quality';
 export { GetDecisionRecord as StandingGetDecisionRecord } from '@pantheons/contracts/standing';
 export { GetQualificationResult as VettingGetQualificationResult } from '@pantheons/contracts/vetting';
-export { ListCompletedTraining as WorkListCompletedTraining } from '@pantheons/contracts/work';
+export { ListCompletedTraining as WorkListCompletedTraining, GetPractitionerEngagementTimeStats as WorkGetPractitionerEngagementTimeStats } from '@pantheons/contracts/work';
 
 const uuid = z.uuid();
 

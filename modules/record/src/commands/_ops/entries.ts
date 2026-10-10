@@ -11,7 +11,7 @@ import { supersedeCode, findCodeForTarget } from '../../infra/codes';
 import { ensureSettings, insertEntry, insertVisibility, markSuperseded, type EntryRow, type NewEntry } from '../../infra/entries';
 import { issueVerifyCode } from '../../infra/issue-code';
 import { recordPorts } from '../../infra/runtime';
-import { LabsGetEngagementTerms, QualityGetRecordReviewFacts, StaffingGetPlacementSummary } from '../../infra/upstream';
+import { LabsGetEngagementTerms, QualityGetRecordReviewFacts, StaffingGetPlacementSummary, WorkGetPractitionerEngagementTimeStats } from '../../infra/upstream';
 import { typed } from '../_support';
 
 export function newId(ctx: Pick<CommandContext, 'now'>): string {
@@ -47,29 +47,35 @@ export async function gatherEngagementFacts(ctx: CommandContext, placementId: st
   const s = summary.value;
   const terms = await ctx.query(LabsGetEngagementTerms, ctx.tx, { engagementId: s.engagementId });
   if (!terms.ok) return upstream(terms.error);
-  // 15's GetEngagementTimeStats is an engagement aggregate (no per-practitioner hours), so hours stay null and
-  // accepted briefs come from 16's decisive review bands [decided in build; reported].
+  // 15 answers the practitioner's own focused time on this engagement (`work.GetPractitionerEngagementTimeStats`);
+  // accepted briefs come from 16's decisive review bands. The query is `app_system` only and never reaches a lab
+  // surface (C20, C9, D-07); 19 shows the figure only when the holder has `show_hours` on.
+  const time = await ctx.query(WorkGetPractitionerEngagementTimeStats, ctx.tx, { engagementId: s.engagementId, practitionerId: s.practitionerId });
+  if (!time.ok) return upstream(time.error);
   const review = await ctx.query(QualityGetRecordReviewFacts, ctx.tx, { practitionerId: s.practitionerId, engagementId: s.engagementId });
   if (!review.ok) return upstream(review.error);
   const r = review.value;
   const accepted = (r.bands['meets'] ?? 0) + (r.bands['exceeds'] ?? 0);
   const reversed = r.challenges.revised + r.challenges.overturned;
-  // 14's summary carries no role, notice days or upheld-after-review flag: role is `practitioner` unless 14 adds it,
-  // and a C4-upheld ending is read from the ending reason category [decided in build; reported to 14].
+  // 14's summary now carries the role (from its mirror of 19's level), the notice actually given, and
+  // `upheldAfterReview` — true only for a C4 performance ending whose notice became effective. The previous
+  // derivation compared `endingReasonCategory` with `'performance_upheld'`, which no `^ENG-END/[a-z_]+$` reason
+  // code can ever equal, so it was always false and no entry was ever marked upheld after review.
   const ended = s.endedOn !== null;
-  const upheldAfterReview = s.endingReasonCategory === 'performance_upheld';
+  const upheldAfterReview = s.upheldAfterReview;
   void options;
   const facts = {
     sector_label: terms.value.sectorLabel,
     standard_version_labels: terms.value.standardVersionLabels,
     outcome_category: ended ? outcomeFromEndKind(s.endKind, upheldAfterReview) : null,
-    notice_days: null,
+    notice_days: s.noticeDays,
     briefs_accepted: accepted,
     review_agreement_bps: r.decisiveReviews > 0 ? Math.round((accepted * 10000) / r.decisiveReviews) : null,
     review_n: r.decisiveReviews,
     challenges_upheld: Math.max(0, r.challenges.decided - reversed),
     challenges_reversed: reversed,
-    hours_logged: null,
+    // Seconds on closed sessions, as hours to two decimals (00 §7.1: the Record carries the figure, not the log).
+    hours_logged: Math.round((Number(time.value.loggedSeconds) / 3600) * 100) / 100,
     ...(terms.value.fieldLabel ? { field_label: terms.value.fieldLabel } : {}),
     as_of: ctx.now,
   };
@@ -80,7 +86,7 @@ export async function gatherEngagementFacts(ctx: CommandContext, placementId: st
     engagementId: s.engagementId,
     labOrgId: terms.value.labOrgId,
     fieldId: s.fieldId,
-    role: 'practitioner' as const,
+    role: s.role,
     startedOn: s.startOn,
     endedOn: s.endedOn,
     ended,

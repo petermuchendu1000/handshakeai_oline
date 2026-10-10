@@ -18,6 +18,14 @@ export interface CheckContext {
   readonly permissionPattern: RegExp;
   /** Optional: the 31 §3 registry for the documentation-drift warnings. */
   readonly registry?: readonly RegistryEvent[];
+  /**
+   * Optional, for check 9: the Decision Record subject types `standing.decision_subject_types` registers, and the
+   * `subject: { type: '…' }` literals each module's source passes.
+   */
+  readonly subjectTypes?: {
+    readonly registered: ReadonlySet<string>;
+    readonly used: ReadonlyMap<string, ReadonlySet<string>>;
+  };
 }
 
 /** 19 REC-3: the pay events the ladder exception (P4) lets 19 hear. Their handlers never write pay into Record facts. */
@@ -162,5 +170,23 @@ export function runChecks(manifests: readonly ModuleManifest[], ctx: CheckContex
       }
     }
   }
+  // 9. Every Decision Record subject type a module passes is registered in standing.decision_subject_types
+  //    (18 §2.2 subject_type; the ledger has a foreign key to that registry). Without this check the failure is a
+  //    run-time check/FK violation inside record_decision, which reads as an unrelated internal error.
+  if (ctx.subjectTypes) {
+    const { registered, used } = ctx.subjectTypes;
+    if (registered.size === 0) {
+      add('9 dr-subject-type-registered', 'standing', 'no migration seeds standing.decision_subject_types; the subject-type registry is missing');
+    } else {
+      for (const [schema, types] of used) {
+        for (const type of [...types].sort()) {
+          if (!registered.has(type)) {
+            add('9 dr-subject-type-registered', schema, `records a Decision Record against subject type '${type}', which standing.decision_subject_types does not register; add it in a reference migration (35 R-112 pattern) or the DR insert fails`);
+          }
+        }
+      }
+    }
+  }
+
   return findings;
 }
