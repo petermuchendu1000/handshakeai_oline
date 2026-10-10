@@ -28,12 +28,13 @@ export interface WorkspaceClientProps {
   policyHref: string;
   /** Artefact keys of the brief (A, B, …): the ranking and per-dimension controls name the responses. */
   optionKeys?: readonly string[];
+  optionLabels?: Readonly<Record<string, string>>;
 }
 
 const mono = (): number => Math.round(typeof performance !== 'undefined' ? performance.now() : Date.now());
 const uuid = (): string => (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
 
-export function WorkspaceClient({ briefId, questions, initialAnswers, session, estimate, params, policyHref, optionKeys = [] }: WorkspaceClientProps) {
+export function WorkspaceClient({ briefId, questions, initialAnswers, session, estimate, params, policyHref, optionKeys = [], optionLabels = {} }: WorkspaceClientProps) {
   const tabId = useMemo(uuid, []);
   const [answers, setAnswers] = useState<Record<string, AnswerState>>(() => Object.fromEntries(Object.entries(initialAnswers).map(([k, a]) => [k, { value: a.value, rev: a.rev }])));
   const [save, setSave] = useState<SaveState>('idle');
@@ -201,7 +202,7 @@ export function WorkspaceClient({ briefId, questions, initialAnswers, session, e
       <div>
         {questions.map((q) => (
           <div key={q.key} className="pa-ws-question">
-            <QuestionControl question={q} value={answers[q.key]?.value} onChange={(next) => onChange(q.key, next)} optionKeys={optionKeys} />
+            <QuestionControl question={q} value={answers[q.key]?.value} onChange={(next) => onChange(q.key, next)} optionKeys={optionKeys} optionLabels={optionLabels} />
           </div>
         ))}
       </div>

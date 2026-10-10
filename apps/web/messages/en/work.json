@@ -1,5 +1,6 @@
 {
   "component.workspace.skipToQuestions": "Skip to questions",
+  "component.workspace.questions.label": "Questions",
   "component.workspace.back": "Back to engagement",
   "component.workspace.backHome": "Back to home",
   "component.workspace.questions": "Questions",
@@ -40,6 +41,8 @@
   "component.workspace.criteria.weighted": "Weighted: {total} / {max}",
   "component.workspace.criteria.evidence": "Add the passage that supports this score",
   "component.workspace.artefact.response": "Response {label}",
+  "component.workspace.choice.tie": "They are equally good",
+  "component.workspace.choice.bothUnacceptable": "Neither is acceptable",
   "component.workspace.artefact.failed": "{label} didn’t load. Retry · Report a problem",
   "component.workspace.protected.hidden": "Protected content hidden. {note} Click to reveal.",
   "component.workspace.protected.reveal": "Show this content",

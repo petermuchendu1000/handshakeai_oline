@@ -8,7 +8,7 @@
  *     `STANDING.KERNEL_NOT_WIRED` without one (37 §5).
  */
 import { createDbHarness, dbActors } from '@pantheons/testing/db';
-import { defineQuery, fail, ok, type DecisionRecorder, type QueryDefinition } from '@pantheons/kernel';
+import { defineQuery, fail, formatTypedId, ok, type DecisionRecorder, type QueryDefinition } from '@pantheons/kernel';
 import { GetPayOwed } from '@pantheons/contracts/pay';
 import { ListActivePlacements } from '@pantheons/contracts/staffing';
 import { queries } from '../../src/registry';
@@ -59,9 +59,17 @@ const fakePlacements = defineQuery(ListActivePlacements, {
     }),
 });
 
-/** Records a Decision Record row through 18's own kernel function, so the DR id on a grant is a real one. */
+/**
+ * The Decision Recorder the commands see in tests.
+ *
+ * It answers the **typed** id `dcr_…`, because that is what the real one answers (`packages/db/src/audit.ts`).
+ * This fake used to hand back a bare uuid, and that single difference hid a live defect: every
+ * `decision_record_id` the staff-access commands wrote went into a uuid column, a `::uuid` cast and a
+ * `z.uuid()` output untranslated, and the tests passed because the fake had already done the conversion the
+ * production code was missing. A fake that is easier to satisfy than the real thing proves nothing.
+ */
 export const decisions: DecisionRecorder = {
-  recordDecision: async () => ok({ decisionRecordId: crypto.randomUUID(), ref: 'DR-2026-10-10-000001' }),
+  recordDecision: async () => ok({ decisionRecordId: formatTypedId('dcr', crypto.randomUUID()), ref: 'DR-2026-10-10-000001' }),
 };
 
 const withUpstreams = [...queries, fakePayOwed, fakePlacements] as unknown as readonly QueryDefinition[];

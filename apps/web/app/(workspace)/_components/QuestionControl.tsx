@@ -15,19 +15,29 @@ import { t } from '@/i18n/messages';
  * drag ranking, in-browser test runners — layer on top of these shapes without changing them.
  *
  * `optionKeys` are the artefact keys of the brief (A, B, …): the kinds that rank or rate the responses need to
- * name them, and the question schema does not carry them.
+ * name them, and the question schema does not carry them. `optionLabels` are those artefacts' own labels, so a
+ * practitioner chooses between "Response A" and "Response B" rather than between bare keys, and the two synthetic
+ * choices a preference question can add name themselves in words rather than as `tie` and `both_unacceptable`.
  */
 export function QuestionControl({
   question,
   value,
   onChange,
   optionKeys = [],
+  optionLabels = {},
 }: {
   question: Question;
   value: unknown;
   onChange: (next: unknown) => void;
   optionKeys?: readonly string[];
+  optionLabels?: Readonly<Record<string, string>>;
 }) {
+  const labelOf = (opt: string): string =>
+    opt === 'tie'
+      ? t('component.workspace.choice.tie')
+      : opt === 'both_unacceptable'
+        ? t('component.workspace.choice.bothUnacceptable')
+        : (optionLabels[opt] ?? opt);
   const rec = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {});
 
   switch (question.kind) {
@@ -37,7 +47,7 @@ export function QuestionControl({
       return (
         <ChoiceGroup legend={question.label} required={question.required} hint={question.help}>
           {options.map((opt) => (
-            <Radio key={opt} name={question.key} label={opt} checked={current === opt} onChange={() => onChange({ choice: opt })} />
+            <Radio key={opt} name={question.key} label={labelOf(opt)} checked={current === opt} onChange={() => onChange({ choice: opt })} />
           ))}
         </ChoiceGroup>
       );

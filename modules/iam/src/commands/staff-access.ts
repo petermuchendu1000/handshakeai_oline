@@ -337,7 +337,7 @@ export const GrantStaffAccess = defineCommand({
     // `access_grants.decision_record_id`, `platform.start_clock`'s `::uuid` cast and this command's own
     // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function — two forms
     // of one id inside a single function is how a missed conversion survives a reading.
-    const decisionRecordId = toUuid(decisionRecordId);
+    const decisionRecordId = toUuid(dr.value.decisionRecordId);
 
     return ctx.asWriter('iam', async (w) => {
       const grantId = await insertAccessGrant(w, {
@@ -444,7 +444,7 @@ export const ApproveStaffAccessSecond = defineCommand({
     // `access_grants.decision_record_id`, `platform.start_clock`'s `::uuid` cast and this command's own
     // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function — two forms
     // of one id inside a single function is how a missed conversion survives a reading.
-    const decisionRecordId = toUuid(decisionRecordId);
+    const decisionRecordId = toUuid(dr.value.decisionRecordId);
 
     return ctx.asWriter('iam', async (w) => {
       const grantId = await insertAccessGrant(w, {
@@ -533,7 +533,7 @@ export const RevokeStaffAccess = defineCommand({
     // `access_grants.decision_record_id`, `platform.start_clock`'s `::uuid` cast and this command's own
     // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function — two forms
     // of one id inside a single function is how a missed conversion survives a reading.
-    const decisionRecordId = toUuid(decisionRecordId);
+    const decisionRecordId = toUuid(dr.value.decisionRecordId);
 
     return ctx.asWriter('iam', async (w) => {
       if (!(await insertGrantRevocation(w, {
@@ -615,7 +615,7 @@ export const InvokeBreakGlass = defineCommand({
     // `access_grants.decision_record_id`, `platform.start_clock`'s `::uuid` cast and this command's own
     // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function — two forms
     // of one id inside a single function is how a missed conversion survives a reading.
-    const decisionRecordId = toUuid(decisionRecordId);
+    const decisionRecordId = toUuid(dr.value.decisionRecordId);
 
     return ctx.asWriter('iam', async (w) => {
       const grantId = await insertAccessGrant(w, {
@@ -699,7 +699,7 @@ export const OffboardStaffMember = defineCommand({
     // `access_grants.decision_record_id`, `platform.start_clock`'s `::uuid` cast and this command's own
     // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function — two forms
     // of one id inside a single function is how a missed conversion survives a reading.
-    const decisionRecordId = toUuid(decisionRecordId);
+    const decisionRecordId = toUuid(dr.value.decisionRecordId);
 
     const actingStaff = ctx.actor.userId === null ? null : await findStaffMemberByUser(ctx.tx, ctx.actor.userId);
     return ctx.asWriter('iam', async (w) => {
@@ -820,7 +820,7 @@ export const ConfirmAccessReviewItem = defineCommand({
     // `access_grants.decision_record_id`, `platform.start_clock`'s `::uuid` cast and this command's own
     // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function — two forms
     // of one id inside a single function is how a missed conversion survives a reading.
-    const decisionRecordId = toUuid(decisionRecordId);
+    const decisionRecordId = toUuid(dr.value.decisionRecordId);
 
     return ctx.asWriter('iam', async (w) => {
       const replacementGrantId = await insertAccessGrant(w, {
@@ -904,7 +904,7 @@ export const RevokeAccessReviewItem = defineCommand({
     // `access_grants.decision_record_id`, `platform.start_clock`'s `::uuid` cast and this command's own
     // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function — two forms
     // of one id inside a single function is how a missed conversion survives a reading.
-    const decisionRecordId = toUuid(decisionRecordId);
+    const decisionRecordId = toUuid(dr.value.decisionRecordId);
 
     return ctx.asWriter('iam', async (w) => {
       await insertGrantRevocation(w, {
@@ -968,7 +968,7 @@ export const LapseUnconfirmedReviewItems = defineCommand({
     // `access_grants.decision_record_id`, `platform.start_clock`'s `::uuid` cast and this command's own
     // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function — two forms
     // of one id inside a single function is how a missed conversion survives a reading.
-    const decisionRecordId = toUuid(decisionRecordId);
+    const decisionRecordId = toUuid(dr.value.decisionRecordId);
     return ctx.asWriter('iam', async (w) => {
       let lapsed = 0;
       for (const item of items) {

@@ -68,7 +68,9 @@ export default async function Page({ params, searchParams }: { params: Params; s
 
   return (
     <WorkspaceSurfaceShell title={t('W-01.header.title')} briefRef={brief.ref}>
-      <a href="#main" className="pa-visually-hidden">{t('component.workspace.skipToQuestions')}</a>
+      {/* The shell already owns the page's one <main> and its skip link. This second link skips the artefacts,
+          which can be long, and lands on the questions; it must not create a second main landmark to do it. */}
+      <a href="#questions" className="pa-visually-hidden">{t('component.workspace.skipToQuestions')}</a>
 
       {brief.purpose === 'qualification' ? <div className="pa-ws-disclosure">{t('component.workspace.disclosure.qualification')}</div> : null}
       {brief.protectedCategory ? <div className="pa-ws-disclosure">{t('component.workspace.disclosure.protected')}</div> : null}
@@ -116,7 +118,7 @@ export default async function Page({ params, searchParams }: { params: Params; s
           </div>
         ) : null}
 
-        <main id="main">
+        <section id="questions" aria-label={t('component.workspace.questions.label')}>
           {questions.length === 0 ? (
             <EmptyState title={t('W-01.empty.answers')} icon="info" />
           ) : (
@@ -129,9 +131,10 @@ export default async function Page({ params, searchParams }: { params: Params; s
               params={{ autosaveDebounceMs: w.params.autosaveDebounceMs, heartbeatIntervalSeconds: w.params.heartbeatIntervalSeconds, idleHoldMinutes: w.config.idleHoldMinutes ?? w.params.idleHoldMinutes }}
               policyHref="/work-log-policy"
               optionKeys={(manifest?.artefacts ?? []).map((a) => a.key)}
+              optionLabels={Object.fromEntries((manifest?.artefacts ?? []).map((a) => [a.key, a.label ?? t('component.workspace.artefact.response', { label: a.key })]))}
             />
           )}
-        </main>
+        </section>
 
         <Card title={t('component.workspace.checklist.title')}>
           <p className="pa-ws-report-tile__help">{t('W-01.header.estimate', { range: formatEstimate(brief.estimate.minSeconds, brief.estimate.maxSeconds) })}</p>
