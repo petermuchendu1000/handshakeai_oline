@@ -96,7 +96,7 @@ import {
   listOwnConflictDeclarations,
 } from './queries/account-and-privacy';
 import { exportPractitionerData, getAccessReview, getRolesMatrix, listAccessRequests } from './queries/staff-access-views';
-import { getLabAccessSettings, listApiKeysQuery, listStaffWithTenantAccess } from './queries/lab-access-views';
+import { getLabAccessSettings, listApiKeysQuery, listStaffWithTenantAccess, listTenantsWithoutAdmin } from './queries/lab-access-views';
 
 export const commands: readonly AnyCommandDefinition[] = [
   RequestSignIn,
@@ -218,10 +218,11 @@ export const queries: readonly QueryDefinition[] = [
   listApiKeysQuery,
   getLabAccessSettings,
   listStaffWithTenantAccess,
+  listTenantsWithoutAdmin,
 ] as unknown as readonly QueryDefinition[];
 
 export { subscribers } from './subscribers';
-export { jobs, type JobDeclaration } from './jobs';
+export { jobs, providerJobs, type JobDeclaration } from './jobs';
 export {
   AcceptLabInvitation,
   AddContactPoint,
@@ -327,5 +328,6 @@ export {
   ListContactPoints,
   ListOwnConflictDeclarations,
   ListStaffWithTenantAccess,
+  ListTenantsWithoutAdmin,
   GetLabAccessSettings,
 } from '@pantheons/contracts/iam';

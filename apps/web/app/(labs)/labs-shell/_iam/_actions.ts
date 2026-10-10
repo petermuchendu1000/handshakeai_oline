@@ -32,6 +32,7 @@ import {
 import type { ActorContext, AppError, Result } from '@pantheons/kernel';
 import { formatDate } from '@pantheons/ui';
 import { requireActor } from '@/server/actor';
+import { getServerEnv } from '@/server/env';
 import { runCommand } from '@/server/composition';
 import { iamRuntime } from '@/server/iam-runtime';
 import { t, tError } from './messages';
@@ -88,13 +89,17 @@ export async function inviteLabMemberAction(form: FormData): Promise<void> {
     kind,
     // A date input gives a civil date; the end of that day is what an admin means by "access ends then".
     expiresAt: expiresAt === '' ? null : `${expiresAt}T23:59:59.000Z`,
+    // The accept link lands on the app host: an invitee with no account cannot sign in on labs (10 §4.1).
+    acceptUrlBase: getServerEnv().APP_ORIGIN ?? '',
   });
-  await finish(MEMBERS, result, 'invited');
+  // The row exists either way; "invited" would be a lie if the email never left, so the two are separate.
+  await finish(MEMBERS, result, result.ok && !result.value.delivered ? 'invited_not_sent' : 'invited');
 }
 
 export async function resendLabInvitationAction(form: FormData): Promise<void> {
   const { actor } = await requireActor(MEMBERS);
-  await finish(MEMBERS, await resendLabInvitation(iamRuntime(), actor, str(form, 'invitationId')), 'resent');
+  const resent = await resendLabInvitation(iamRuntime(), actor, str(form, 'invitationId'), getServerEnv().APP_ORIGIN ?? '');
+  await finish(MEMBERS, resent, resent.ok && !resent.value.delivered ? 'invited_not_sent' : 'resent');
 }
 
 export async function revokeLabInvitationAction(form: FormData): Promise<void> {

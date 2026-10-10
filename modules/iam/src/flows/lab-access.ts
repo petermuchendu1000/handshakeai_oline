@@ -123,15 +123,14 @@ export async function inviteLabMember(
     expiresAt: form.expiresAt ?? null,
   });
   if (!invited.ok) return invited;
-  // The organisation's own name, so the email says what the person is joining. 13 may not have one yet, and
-  // the template describes rather than guesses when it does not.
-  const setup = await rt.query(GetLabOrgSetup, actor, { labOrgId: form.labOrgId });
   const delivered = await sendInvitation(rt, {
     to: email,
     acceptUrl: acceptUrl(form.acceptUrlBase, token),
-    orgName: setup.ok ? (setup.value.firstAdmin?.name ?? null) : null,
-    roleName: invited.value.roleCode,
-    expiresAt: invited.value.expiresAt ?? rt.clock.now(),
+    // 13 publishes no organisation name on `GetLabOrgSetup`, so the template says "your organisation"
+    // rather than printing something that is not the lab's name. [reported to 13 as a one-field ask.]
+    orgName: null,
+    roleName: invited.value.roleName,
+    expiresAt: invited.value.invitationExpiresAt,
     kind: form.kind ?? 'member',
     resend: false,
     idempotencyKey: invited.value.invitationId,
@@ -140,12 +139,74 @@ export async function inviteLabMember(
 }
 
 /** L-21 "Resend". A new token, so a link that leaked stops working the moment the admin resends. */
-export async function resendLabInvitation(rt: IamRuntime, actor: ActorContext, invitationId: string): Promise<Result<{ invitationId: string; token: string; sendCount: number }>> {
+export async function resendLabInvitation(
+  rt: IamRuntime,
+  actor: ActorContext,
+  invitationId: string,
+  acceptUrlBase: string,
+): Promise<Result<{ invitationId: string; token: string; sendCount: number; delivered: boolean }>> {
   const token = randomSecret(rt);
   const tokenSha256 = await rt.hasher.hash('invitation_token', token);
   const resent = await rt.command(ResendLabInvitation, actor, { invitationId, tokenSha256 });
   if (!resent.ok) return resent;
-  return ok({ invitationId: resent.value.invitationId, token, sendCount: resent.value.sendCount });
+  const delivered = await sendInvitation(rt, {
+    to: resent.value.emailNormalised,
+    acceptUrl: acceptUrl(acceptUrlBase, token),
+    orgName: null,
+    roleName: resent.value.roleName,
+    expiresAt: resent.value.invitationExpiresAt,
+    kind: resent.value.kind,
+    resend: true,
+    // The send count makes the key new each time, so a resend is not deduplicated as the first send.
+    idempotencyKey: `${resent.value.invitationId}:${resent.value.sendCount}`,
+  });
+  return ok({ invitationId: resent.value.invitationId, token, sendCount: resent.value.sendCount, delivered });
+}
+
+/**
+ * `iam.invite_pending_first_admins` (10 §4.4 item 1, §7). The job that stops a new tenant being created with
+ * nobody able to get into it.
+ *
+ * `ProvisionLabOrgAccess` creates the tenant's policy on `labs.lab_org.created` and reports whether 13 could
+ * name a first admin — but it cannot invite one, because an invitation needs a token, and minting a token
+ * needs `random` and `hasher`, which a command environment does not have. A flow does. So the invitation is
+ * made here, as a recurring sweep rather than a one-shot on the event: if 13 had not registered the first
+ * admin by the time the event arrived, nothing would ever come back for that tenant.
+ *
+ * A tenant appears in `ListTenantsWithoutAdmin` only while **nobody** can reach it — no active member and no
+ * live invitation — so the sweep is idempotent: once the invitation exists the tenant stops being listed.
+ */
+export async function inviteFirstAdmins(
+  rt: IamRuntime,
+  correlationId: string,
+  options: { readonly acceptUrlBase: string; readonly limit?: number },
+): Promise<Result<{ considered: number; invited: number; waitingOnLabs: number; notDelivered: number }>> {
+  const system = systemActor('iam.invite_pending_first_admins', correlationId);
+  const tenants = await rt.query(ListTenantsWithoutAdmin, system, { limit: options.limit ?? 50 });
+  if (!tenants.ok) return tenants;
+  let invited = 0;
+  let waitingOnLabs = 0;
+  let notDelivered = 0;
+  for (const labOrgId of tenants.value.labOrgIds) {
+    const setup = await rt.query(GetLabOrgSetup, system, { labOrgId });
+    const address = setup.ok ? (setup.value.firstAdmin?.email ?? null) : null;
+    // No admin registered yet is a normal state, not a failure: the next sweep looks again.
+    if (address === null) {
+      waitingOnLabs += 1;
+      continue;
+    }
+    const sent = await inviteLabMember(rt, system, {
+      labOrgId,
+      email: address,
+      roleCode: 'lab_admin',
+      kind: 'member',
+      acceptUrlBase: options.acceptUrlBase,
+    });
+    if (!sent.ok) continue;
+    invited += 1;
+    if (!sent.value.delivered) notDelivered += 1;
+  }
+  return ok({ considered: tenants.value.labOrgIds.length, invited, waitingOnLabs, notDelivered });
 }
 
 /** S-05: the invitee opens the link. The token is hashed here and compared in the database, never looked up in clear. */

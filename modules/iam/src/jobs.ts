@@ -8,6 +8,8 @@
  * promise). Those are the ones heartbeat H3 covers (33 §5).
  */
 import type { AnyCommandDefinition } from '@pantheons/kernel';
+import { inviteFirstAdmins } from './flows/lab-access';
+import type { IamRuntime } from './flows/runtime';
 import { ConfirmAccountErasures, ExecuteAccountDeletions, ReevaluateAccountClosures } from './commands/account-closure';
 import { ExpireDataExportLinks } from './commands/data-export';
 import { EXPIRE_GRANTS_JOB, ExpireGrants } from './commands/expire-grants';
@@ -70,3 +72,25 @@ export const jobs: readonly JobDeclaration[] = [
   // Housekeeping (10 §7 `iam.purge_ephemeral`)
   job('iam.purge_ephemeral', '47 * * * *', PurgeEphemeral, { maxRuntimeSeconds: 120 }),
 ];
+
+/**
+ * Jobs that must run **outside** a transaction because they call a provider, in the shape the composition
+ * root's job dispatcher already understands (`apps/web/src/server/job-dispatch.ts`; the precedent is 11, 13
+ * and 17). A `JobDeclaration` carries a command, and a command environment has no `random`, `hasher` or
+ * `email` — which is exactly why the first-admin invitation could not be made from a subscriber or an
+ * ordinary job, and why a new lab was created with nobody able to get in.
+ *
+ * `acceptUrlBase` is the **app** host, not the labs host: an invitee who has never signed in cannot complete
+ * a labs sign-in (`CompleteSignIn` refuses a host the person has no membership on, 10 §4.1 step 8), and the
+ * membership they are being invited into is still `invited`. The app host lets anyone in, and the accept
+ * page sends them on to the lab portal afterwards.
+ */
+export const providerJobs: Readonly<
+  Record<string, { cron: string; environmentScope: 'all' | 'production'; run: (rt: IamRuntime, correlationId: string, options: { acceptUrlBase: string }) => Promise<unknown> }>
+> = {
+  'iam.invite_pending_first_admins': {
+    cron: '19 * * * *',
+    environmentScope: 'all',
+    run: (rt, correlationId, options) => inviteFirstAdmins(rt, correlationId, { acceptUrlBase: options.acceptUrlBase }),
+  },
+};

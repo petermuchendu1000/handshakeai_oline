@@ -293,5 +293,19 @@
   "L-17.keys.stepUp": "Creating, rotating and revoking keys needs two-step sign-in. This session has not completed it, so the keys are shown read-only.",
   "L-21.settingsUnavailable": "The sign-in policy and single sign-on could not be loaded, so they are not shown rather than shown wrong.",
   "L-21.members.who": "Who",
-  "L-21.members.who.unknown": "No invitation on record"
+  "L-21.members.who.unknown": "No invitation on record",
+  "S-05.invite.title": "Join your organisation",
+  "S-05.invite.lede": "You were invited to a lab organisation on Pantheons AI. Accepting adds this account to it.",
+  "S-05.invite.accept": "Accept the invitation",
+  "S-05.invite.accepted.title": "You are in",
+  "S-05.invite.accepted": "This account is now part of the organisation as {role}. The lab portal is where the work is.",
+  "S-05.invite.goToPortal": "Go to the lab portal",
+  "S-05.invite.mfa.title": "One more step: two-step sign-in",
+  "S-05.invite.mfa": "Your role needs two-step sign-in before it can do anything in the lab portal. Set it up now and you are ready.",
+  "S-05.invite.mfa.action": "Set up two-step sign-in",
+  "S-05.invite.wrongAddress.title": "This link was sent to a different address",
+  "S-05.invite.wrongAddress": "You have to hold the address the invitation was sent to before you can accept, so a forwarded link does not let someone else in. Sign in with that address, or ask an admin to invite the address you use.",
+  "S-05.invite.expired.title": "This link no longer works",
+  "S-05.invite.expired": "Invitation links expire, and they stop working as soon as they are used or a new one is sent. Ask an admin in the organisation to send another.",
+  "L-21.notice.invited_not_sent": "The invitation was created, but the email did not go out. Use Resend to try again — the person has no link until it does."
 }

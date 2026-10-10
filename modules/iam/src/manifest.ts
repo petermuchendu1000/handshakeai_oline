@@ -984,6 +984,10 @@ export const manifest = defineManifest({
       ]
     },
     {
+      "name": "iam.ListTenantsWithoutAdmin",
+      "pages": []
+    },
+    {
       "name": "iam.GetRecoveryStatus",
       "pages": [
         "A-21"
@@ -1295,6 +1299,11 @@ export const manifest = defineManifest({
     {
       "name": "iam.expire_access_requests",
       "trigger": "`7 * * * *`",
+      "critical": false
+    },
+    {
+      "name": "iam.invite_pending_first_admins",
+      "trigger": "`19 * * * *`",
       "critical": false
     },
     {

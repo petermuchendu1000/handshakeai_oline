@@ -44,7 +44,7 @@ export const metadata: Metadata = { title: t('L-21.header.title') };
 const PATH = '/settings/members';
 const STATUS_TONE: Readonly<Record<string, StatusTone>> = { active: 'standing', invited: 'notice', suspended: 'review', removed: 'restricted' };
 const SSO_TONE: Readonly<Record<string, StatusTone>> = { draft: 'notice', verifying: 'notice', active: 'standing', disabled: 'restricted' };
-const NOTICES = ['invited', 'resent', 'revoked', 'role_changed', 'suspended', 'reinstated', 'removed', 'policy', 'sso_configured', 'sso_verified', 'sso_enforced', 'sso_relaxed', 'sso_disabled'] as const;
+const NOTICES = ['invited', 'invited_not_sent', 'resent', 'revoked', 'role_changed', 'suspended', 'reinstated', 'removed', 'policy', 'sso_configured', 'sso_verified', 'sso_enforced', 'sso_relaxed', 'sso_disabled'] as const;
 /** The proof window `iam.SetSsoEnforcement` applies before it will let a tenant require single sign-on. */
 const ENFORCEMENT_PROOF_HOURS = 24;
 
@@ -95,7 +95,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     <LabSurfaceShell title={title} currentHref={PATH}>
       <PageHeader title={title} lede={t('L-21.header.lede')} />
 
-      {notice === null ? null : <Banner tone="standing" live="polite">{tDynamic(`L-21.notice.${notice}`, 'L-21.notice.invited')}</Banner>}
+      {notice === null ? null : (
+        <Banner tone={notice === 'invited_not_sent' ? 'review' : 'standing'} live="polite">
+          {tDynamic(`L-21.notice.${notice}`, 'L-21.notice.invited')}
+        </Banner>
+      )}
       {error === null ? null : <Banner tone="restricted">{tError(error)}</Banner>}
       {membersResult !== null && !membersResult.ok ? <Banner tone="notice">{tError(membersResult.error.code)}</Banner> : null}
       {mayConfigure ? null : needsStepUp ? (

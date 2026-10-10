@@ -59,6 +59,7 @@ export {
   GrantStaffAccess,
   InvokeBreakGlass,
   jobs,
+  providerJobs,
   LapseUnconfirmedReviewItems,
   MarkContactPointBouncing,
   MarkDataExportFailed,
@@ -119,6 +120,8 @@ export { confirmLink, handleSendEmailHook, type HookOutcome } from './flows/auth
 export { normaliseEmailForContactPoint, removeContactPoint, sendPhoneCode, verifyPhoneCode, type PhoneCodeSent } from './flows/contact-points';
 export {
   acceptLabInvitation,
+  acceptUrl,
+  inviteFirstAdmins,
   configureSso,
   createApiKey,
   inviteLabMember,

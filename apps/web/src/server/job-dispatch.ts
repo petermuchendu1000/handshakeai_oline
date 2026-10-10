@@ -22,11 +22,14 @@
  */
 import 'server-only';
 import * as comms from '@pantheons/comms';
+import * as iam from '@pantheons/iam';
 import * as labs from '@pantheons/labs';
 import * as pay from '@pantheons/pay';
 import * as profile from '@pantheons/profile';
 import { jobs } from './composition';
 import { commsRuntime } from './comms-runtime';
+import { getServerEnv } from './env';
+import { iamRuntime } from './iam-runtime';
 import { labsRuntime } from './labs-runtime';
 import { payRuntime } from './pay-runtime';
 import { profileRuntime } from './profile-runtime';
@@ -48,6 +51,14 @@ const flows: Readonly<Record<string, JobFlow>> = {
   ...Object.fromEntries(Object.entries(profile.providerJobs).map(([name, j]) => [name, (c: string) => j.run(profileRuntime(), c)])),
   ...Object.fromEntries(Object.entries(labs.providerJobs).map(([name, j]) => [name, (c: string) => j.run(labsRuntime(), c)])),
   ...Object.fromEntries(Object.entries(pay.providerJobs).map(([name, j]) => [name, (c: string) => j.run(payRuntime(), c)])),
+  // 10's first-admin sweep needs the app origin, because the accept link has to land on a host an invitee
+  // who has never signed in can actually sign in on (10 §4.4 item 1).
+  ...Object.fromEntries(
+    Object.entries(iam.providerJobs).map(([name, j]) => [
+      name,
+      (c: string) => j.run(iamRuntime(), c, { acceptUrlBase: getServerEnv().APP_ORIGIN ?? '' }),
+    ]),
+  ),
 };
 
 export function resolveJob(jobName: string): ResolvedJob {
@@ -95,6 +106,7 @@ export function jobDeclarations(): JobScheduleDeclaration[] {
   const providerOnly: readonly { readonly name: string; readonly cron: string; readonly scope?: 'production' | 'all' }[] = [
     ...Object.entries(profile.providerJobs).map(([name, j]) => ({ name, cron: j.cron })),
     ...Object.entries(labs.providerJobs).map(([name, j]) => ({ name, cron: j.cron, scope: j.environmentScope })),
+    ...Object.entries(iam.providerJobs).map(([name, j]) => ({ name, cron: j.cron, scope: j.environmentScope })),
   ];
   for (const entry of providerOnly) {
     if (out.has(entry.name)) continue;
