@@ -83,8 +83,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
       {requestRef !== null ? <Banner tone="standing" live="polite">{t('component.documentRequest.submitted', { ref: requestRef, dueBy: dueLine(requests, requestRef, zone) })}</Banner> : null}
       {errorCode !== null ? <Banner tone="restricted" live="polite">{t('component.documentRequest.error')}</Banner> : null}
-      {subscribeState === 'pending' ? <Banner tone="review" live="polite">{t('component.updateSubscription.pending')}</Banner> : null}
-      {subscribeState === 'already' ? <Banner tone="review" live="polite">{t('component.updateSubscription.alreadyActive')}</Banner> : null}
+      {subscribeState === 'received' ? <Banner tone="review" live="polite">{t('component.updateSubscription.received')}</Banner> : null}
       {subscribeState === 'error' ? <Banner tone="notice" live="polite">{t('component.updateSubscription.error')}</Banner> : null}
 
       {/* 1. The library. */}

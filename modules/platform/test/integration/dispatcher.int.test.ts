@@ -1,0 +1,206 @@
+/**
+ * The scheduling layer, proved by invocation (26 §4.1, §4.4, ADR-0020).
+ *
+ * A verification pass found that none of the declared jobs could fire in any environment: `platform.schedules`
+ * held zero rows, nothing advanced `next_due_at`, and `platform.check_critical_schedules` answered
+ * `{"allPass": true, "schedules": []}` — the one control meant to notice a stopped commitment-critical job was
+ * actively reassuring because the table it reads was empty. These tests run the real commands against Postgres.
+ */
+import { afterAll, expect, test } from 'vitest';
+import { dbActors, withRollback, closeDb } from './harness';
+import { DispatchDueJobs, RelayOutbox, SyncSchedules } from '../../src/commands/dispatch';
+import { CheckCriticalSchedules } from '../../src/commands/ops-tooling';
+import { TriggerJobManually } from '../../src/commands/ops-tooling';
+import { jobs } from '../../src/jobs';
+
+afterAll(closeDb);
+
+const system = (job: `platform.${string}`) => dbActors.system(job);
+
+const DECLARATIONS = jobs.map((j) => ({
+  jobName: j.jobName,
+  cron: j.cron,
+  kind: j.kind,
+  maxRuntimeSeconds: j.maxRuntimeSeconds,
+  isCommitmentCritical: j.isCommitmentCritical,
+  environmentScope: j.environmentScope,
+  ownerModule: 'platform',
+}));
+
+test('platform.dispatcher.sync_schedules_populates_the_table: a release syncs every declaration with a next_due_at', async () => {
+  await withRollback(async (h) => {
+    const before = await h.sql<{ n: number }>('app_system', 'select count(*)::int as n from platform.schedules');
+    const synced = await h.command(SyncSchedules, system('platform.sync_schedules'), {
+      release: 'int-test-a',
+      environment: 'production',
+      declarations: DECLARATIONS,
+    });
+    expect(synced.ok, JSON.stringify(synced)).toBe(true);
+    if (!synced.ok) return;
+    expect(synced.value.upsertedCount).toBe(DECLARATIONS.length);
+    expect(synced.value.invalidCron).toEqual([]);
+
+    const after = await h.sql<{ n: number }>('app_system', 'select count(*)::int as n from platform.schedules');
+    expect(Number(after[0]?.n)).toBe(Number(before[0]?.n) + DECLARATIONS.length);
+    // Every synced row can fire: a null next_due_at would be a schedule that never runs and never complains.
+    const unschedulable = await h.sql<{ job_name: string }>(
+      'app_system',
+      "select job_name from platform.schedules where declared_in_release = 'int-test-a' and next_due_at is null",
+    );
+    expect(unschedulable).toEqual([]);
+  });
+});
+
+test('platform.dispatcher.preview_syncs_nothing: a preview deploy can never start a job (35 R-140)', async () => {
+  await withRollback(async (h) => {
+    const synced = await h.command(SyncSchedules, system('platform.sync_schedules'), {
+      release: 'int-test-preview',
+      environment: 'preview',
+      declarations: DECLARATIONS,
+    });
+    expect(synced.ok).toBe(true);
+    if (!synced.ok) return;
+    expect(synced.value.upsertedCount).toBe(0);
+    expect(synced.value.skippedCount).toBe(DECLARATIONS.length);
+  });
+});
+
+test('platform.dispatcher.invalid_cron_is_refused_before_anything_is_written', async () => {
+  await withRollback(async (h) => {
+    const synced = await h.command(SyncSchedules, system('platform.sync_schedules'), {
+      release: 'int-test-bad',
+      environment: 'production',
+      declarations: [{ ...(DECLARATIONS[0] as (typeof DECLARATIONS)[number]), jobName: 'platform.never_fires', cron: '99 * * * *' }],
+    });
+    expect(synced.ok).toBe(false);
+    if (synced.ok) return;
+    expect(synced.error.code).toBe('PLATFORM.VALUE_INVALID');
+    const written = await h.sql<{ n: number }>('app_system', "select count(*)::int as n from platform.schedules where job_name = 'platform.never_fires'");
+    expect(Number(written[0]?.n)).toBe(0);
+  });
+});
+
+test('platform.dispatcher.dispatch_claims_a_due_slot_once: a run row is created and next_due_at advances', async () => {
+  await withRollback(async (h) => {
+    await h.command(SyncSchedules, system('platform.sync_schedules'), { release: 'int-test-b', environment: 'production', declarations: DECLARATIONS });
+    // Make one schedule due in the past so the tick has something to claim.
+    await h.sql('writer_platform', "update platform.schedules set next_due_at = now() - interval '2 minutes' where job_name = 'platform.sweep_clocks'");
+
+    const first = await h.command(DispatchDueJobs, system('platform.dispatch_due_jobs'), { maxJobs: 10 });
+    expect(first.ok, JSON.stringify(first)).toBe(true);
+    if (!first.ok) return;
+    const claimed = first.value.claims.find((c) => c.jobName === 'platform.sweep_clocks');
+    expect(claimed, 'the due schedule was claimed').toBeDefined();
+
+    const run = await h.sql<{ status: string; trigger_kind: string }>('app_system', 'select status, trigger_kind from platform.job_runs where id = $1', [claimed?.runId]);
+    expect(run[0]?.status).toBe('running');
+    expect(run[0]?.trigger_kind).toBe('cron');
+
+    // next_due_at moved past the slot, so a second tick in the same minute claims nothing again.
+    const second = await h.command(DispatchDueJobs, system('platform.dispatch_due_jobs'), { maxJobs: 10 });
+    expect(second.ok).toBe(true);
+    if (!second.ok) return;
+    expect(second.value.claims.map((c) => c.jobName)).not.toContain('platform.sweep_clocks');
+  });
+});
+
+test('platform.dispatcher.manual_trigger_works_once_schedules_exist: the table being empty blocked every job', async () => {
+  await withRollback(async (h) => {
+    const ids = { userId: crypto.randomUUID(), sessionId: crypto.randomUUID(), correlationId: crypto.randomUUID() };
+    const staff = dbActors.staff(ids, ['security_admin']);
+
+    // Before the sync there is no schedule row, so TriggerJobManually cannot run the job either.
+    const before = await h.command(TriggerJobManually, staff, { jobName: 'platform.sweep_clocks', reason: 'proving the gap' });
+    expect(before.ok).toBe(false);
+    if (!before.ok) expect(before.error.code).toBe('PLATFORM.JOB_UNKNOWN');
+
+    await h.command(SyncSchedules, system('platform.sync_schedules'), { release: 'int-test-c', environment: 'production', declarations: DECLARATIONS });
+    const after = await h.command(TriggerJobManually, staff, { jobName: 'platform.sweep_clocks', reason: 'proving the fix' });
+    expect(after.ok, JSON.stringify(after)).toBe(true);
+  });
+});
+
+test('platform.dispatcher.critical_check_fails_closed_on_an_empty_table: an absent schedule is not a healthy one', async () => {
+  await withRollback(async (h) => {
+    // The state the verification pass measured: no schedules at all.
+    await h.sql('postgres', 'delete from platform.schedules');
+    const empty = await h.command(CheckCriticalSchedules, system('platform.check_critical_schedules'), { expectedCriticalJobs: [] });
+    expect(empty.ok).toBe(true);
+    if (!empty.ok) return;
+    expect(empty.value.schedules).toEqual([]);
+    // This is the fix: allPass is false, not true, when there is nothing to watch.
+    expect(empty.value.allPass).toBe(false);
+    expect(empty.value.failures).toContain('schedules:none_registered');
+  });
+});
+
+test('platform.dispatcher.critical_check_names_a_missing_declared_job', async () => {
+  await withRollback(async (h) => {
+    await h.command(SyncSchedules, system('platform.sync_schedules'), { release: 'int-test-d', environment: 'production', declarations: DECLARATIONS });
+    const checked = await h.command(CheckCriticalSchedules, system('platform.check_critical_schedules'), {
+      expectedCriticalJobs: ['platform.sweep_clocks', 'comms.deliver_messages'],
+    });
+    expect(checked.ok).toBe(true);
+    if (!checked.ok) return;
+    // comms' job is not in this test's declarations, so the check names it rather than reporting healthy.
+    expect(checked.value.failures).toContain('schedules:missing:comms.deliver_messages');
+    expect(checked.value.allPass).toBe(false);
+  });
+});
+
+test('platform.dispatcher.relay_claims_and_confirms: an unconfirmed event is never dropped', async () => {
+  await withRollback(async (h) => {
+    // One pending event through the real kernel envelope.
+    const appended = await h.sql<{ id: string }>(
+      'writer_platform',
+      `select id from platform.append_outbox_envelope($1::jsonb, false)`,
+      [
+        JSON.stringify({
+          id: crypto.randomUUID(),
+          type: 'platform.incident.updated',
+          version: 1,
+          occurred_at: new Date().toISOString(),
+          producer: { module: 'platform', release: 'int-test' },
+          aggregate: { type: 'incident', id: crypto.randomUUID() },
+          actor: { kind: 'system', id: null, job: 'platform.relay_outbox' },
+          tenant_id: null,
+          subject_practitioner_id: null,
+          decision_record_id: null,
+          correlation_id: crypto.randomUUID(),
+          causation_id: null,
+          pii: 'none',
+          payload: {
+            incident_id: crypto.randomUUID(),
+            ref: 'INC-ABCDEF',
+            kind: 'service',
+            status: 'investigating',
+            impact: 'minor',
+            affected_components: ['workspace'],
+            started_at: new Date().toISOString(),
+            resolved_at: new Date().toISOString(),
+            work_log_credit: false,
+            affects_tenant_data: false,
+            affected_lab_org_ids: [],
+          },
+        }),
+      ],
+    );
+    const eventId = appended[0]?.id as string;
+
+    const claimed = await h.command(RelayOutbox, system('platform.relay_outbox'), { batchSize: 50 });
+    expect(claimed.ok, JSON.stringify(claimed)).toBe(true);
+    if (!claimed.ok) return;
+    expect(claimed.value.claimed.map((c) => c.eventId)).toContain(eventId);
+
+    // A claim alone deletes nothing: a failed queue send must retry, not lose the event.
+    const stillPending = await h.sql<{ n: number }>('app_system', 'select count(*)::int as n from platform.outbox_pending where event_id = $1', [eventId]);
+    expect(Number(stillPending[0]?.n)).toBe(1);
+
+    const confirmed = await h.command(RelayOutbox, system('platform.relay_outbox'), { deliveredEventIds: [eventId], claimBatch: false });
+    expect(confirmed.ok).toBe(true);
+    if (!confirmed.ok) return;
+    expect(confirmed.value.deletedCount).toBe(1);
+    const gone = await h.sql<{ n: number }>('app_system', 'select count(*)::int as n from platform.outbox_pending where event_id = $1', [eventId]);
+    expect(Number(gone[0]?.n)).toBe(0);
+  });
+});

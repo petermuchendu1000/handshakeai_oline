@@ -5,18 +5,24 @@
 export type LogLevel = 'info' | 'warn' | 'error';
 
 export interface LogFields {
-  event: 'job.run.started' | 'job.run.finished' | 'config.invalid' | 'request.completed';
+  event: 'job.run.started' | 'job.run.finished' | 'config.invalid' | 'request.completed' | 'dispatch.not_configured';
   env?: string;
   release?: string;
   correlation_id?: string;
   job?: string;
-  outcome?: 'ok' | 'failed';
+  /** `partial`: the tick dispatched, but a job failed or a commitment-critical schedule was missing. */
+  outcome?: 'ok' | 'failed' | 'partial';
   error_code?: string | null;
   status?: number | null;
   duration_ms?: number;
   scheduled_time?: string;
   web_release?: string | null;
   variables?: readonly string[];
+  due_count?: number;
+  dispatched?: number;
+  relayed?: number;
+  heartbeat_all_pass?: boolean;
+  failures?: string | null;
 }
 
 export function log(level: LogLevel, fields: LogFields, now: Date = new Date()): void {

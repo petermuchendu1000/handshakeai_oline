@@ -1,9 +1,9 @@
 /**
  * Pay's scheduled sweep commands (17 §7): backstops to the PayRunWorkflow and event handlers, each a system command
  * safe to re-run. AccrueLateCredits credits due incidents; ReleaseDueHolds opens a hold-release run when a release
- * would miss its SLA; SettlePayeeBalances closes settled payees; TaxFormExpiryNotices ages tax forms; the payout
- * sweeps (ExecuteDueAttempts, PollPayouts, ResolveUnknownPayouts) surface the due attempt ids the flow then drives
- * against the rail; the remaining backstops scan and report counts (alerts are 26's, not wired here).
+ * would miss its SLA; SettlePayeeBalances closes settled payees; TaxFormExpiryNotices ages tax forms; the remaining
+ * backstops scan and report counts (alerts are 26's, not wired here). The payout and payee work lists moved to
+ * `provider-worklists.ts`: their jobs call a provider, so they run as flows outside any transaction.
  */
 import { defineCommand, isSystem, ok, type CommandContext } from '@pantheons/kernel';
 import { z } from 'zod';
@@ -73,15 +73,12 @@ function scanCount(name: string, job: string, sql: (ctx: CommandContext) => Prom
   });
 }
 
-/** Backstops the Workflow drives against the rail; these surface the due count (the flow executes the provider calls). */
-export const ExecuteDueAttempts = scanCount('pay.ExecuteDueAttempts', 'pay.execute_due_attempts', async (ctx) => (await q(ctx.tx)<{ n: number }[]>`select count(*)::int as n from pay.payout_attempts where (status = 'created' and created_at < ${ctx.now}::timestamptz - interval '10 minutes') or (status = 'failed' and next_retry_at is not null and next_retry_at <= ${ctx.now}::timestamptz)`)[0]?.n ?? 0);
-export const PollPayouts = scanCount('pay.PollPayouts', 'pay.poll_payouts', async (ctx) => (await q(ctx.tx)<{ n: number }[]>`select count(*)::int as n from pay.payout_attempts where status in ('submitting','submitted','in_transit','unknown')`)[0]?.n ?? 0);
-export const ResolveUnknownPayouts = scanCount('pay.ResolveUnknownPayouts', 'pay.resolve_unknown_payouts', async (ctx) => (await q(ctx.tx)<{ n: number }[]>`select count(*)::int as n from pay.payout_attempts where status = 'unknown' or (status = 'submitting' and updated_at < ${ctx.now}::timestamptz - interval '10 minutes')`)[0]?.n ?? 0);
+/** Remaining backstops: a count each, for 26's alerting. The provider-calling work lists live in
+ *  `provider-worklists.ts`, because their jobs run as flows outside a transaction. */
 export const FundCheck = scanCount('pay.FundCheck', 'pay.fund_check', async (ctx) => (await q(ctx.tx)<{ n: number }[]>`select count(*)::int as n from pay.pay_runs where status in ('approved','ready','draft') and scheduled_pay_on <= (${ctx.now}::timestamptz + interval '2 days')::date`)[0]?.n ?? 0);
 export const PrepareDeadlineCheck = scanCount('pay.PrepareDeadlineCheck', 'pay.prepare_deadline_check', async (ctx) => (await q(ctx.tx)<{ n: number }[]>`select count(*)::int as n from pay.pay_runs where status not in ('approved','sent','partially_failed','settled') and send_not_before_at <= ${ctx.now}::timestamptz + interval '24 hours'`)[0]?.n ?? 0);
 export const RebuildProjections = scanCount('pay.RebuildProjections', 'pay.rebuild_projections', async () => 0);
 export const PeriodCloseReminder = scanCount('pay.PeriodCloseReminder', 'pay.period_close_reminder', async (ctx) => (await q(ctx.tx)<{ n: number }[]>`select count(*)::int as n from pay.accounting_periods where status = 'open' and period_key < to_char(${ctx.now}::timestamptz, 'YYYY-MM')`)[0]?.n ?? 0);
 export const ExportJournal = scanCount('pay.ExportJournal', 'pay.export_journal', async () => 0);
-export const SyncPayeeStatus = scanCount('pay.SyncPayeeStatus', 'pay.sync_payee_status', async (ctx) => (await q(ctx.tx)<{ n: number }[]>`select count(*)::int as n from pay.payout_methods where status in ('pending_setup','verifying','needs_attention')`)[0]?.n ?? 0);
 export const SettlePayeeBalances = scanCount('pay.SettlePayeeBalances', 'pay.settle_payee_balances', async (ctx) => (await q(ctx.tx)<{ n: number }[]>`select count(*)::int as n from pay.payees where status = 'closure_pending'`)[0]?.n ?? 0);
 export const ReleaseDueHolds = scanCount('pay.ReleaseDueHolds', 'pay.release_due_holds', async (ctx) => (await q(ctx.tx)<{ n: number }[]>`select count(*)::int as n from pay.pay_line_states where status = 'released'`)[0]?.n ?? 0);

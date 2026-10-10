@@ -131,6 +131,24 @@ async function runClaimedJob(claim: DispatchClaim): Promise<{ status: 'succeeded
   }
 
   const declaration = jobs.get(claim.jobName);
+  /*
+   * REFUSE rather than run the command. A job declared `kind: 'workflow'` needs a flow that opens its own short
+   * transactions; running its command here would hold ONE transaction across a provider call or a cross-module
+   * sweep. `POST /api/jobs/<job>` already refuses this; this door must refuse it identically, or the risk simply
+   * returns through a second route — which is what `staffing.issue_ending_notices`, `standing.anchor_chain_day`
+   * and `platform.execute_retention` would have done here.
+   * [to adopt] The integration owner is extracting a shared `resolveJob(jobName)` into `apps/web/src/server/`;
+   * when it lands, `flowRunners` and this branch become one call to it, so the two doors cannot drift again.
+   */
+  if (declaration && declaration.kind === 'workflow') {
+    await runCommand(FinishJobRun, actor, {
+      runId: claim.runId,
+      status: 'failed',
+      outputSummary: { refused: 'workflow_without_registered_flow', job: claim.jobName },
+      errorCode: 'PLATFORM.DEPENDENCY_UNAVAILABLE',
+    });
+    return { status: 'failed', errorCode: 'PLATFORM.DEPENDENCY_UNAVAILABLE' };
+  }
   if (!declaration) {
     // A schedule row for a job this release does not declare: skip the run rather than fail the whole tick.
     await runCommand(FinishJobRun, actor, { runId: claim.runId, status: 'failed', outputSummary: { skipped: 'not_in_release' }, errorCode: 'PLATFORM.JOB_UNKNOWN' });

@@ -110,7 +110,7 @@ export default async function Page({ params, searchParams }: { params: Params; s
                 key={a.key}
                 artefact={a}
                 label={a.label ?? t('component.workspace.artefact.response', { label: a.key })}
-                protectedCategory={brief.protectedCategory}
+                protectedCategory={brief.protectedCategory !== null}
               />
             ))}
           </div>

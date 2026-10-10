@@ -48,5 +48,7 @@ export async function subscribeOwnershipAction(form: FormData): Promise<void> {
     botCheckPassed: true,
   });
   if (!result.ok) redirect('/diligence?subscribe=error#subscribe');
-  redirect(`/diligence?subscribe=${result.value.status === 'active' ? 'already' : 'pending'}#subscribe`);
+  // One answer either way: the form takes any address, so a distinct "already subscribed" reply would let a signed-in
+  // member test whether a colleague's or an outsider's address is on the list.
+  redirect('/diligence?subscribe=received#subscribe');
 }

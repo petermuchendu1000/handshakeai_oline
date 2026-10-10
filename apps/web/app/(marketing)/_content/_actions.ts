@@ -9,6 +9,9 @@
  * before the command sees it (00 §8.4): the command stores the address for the double opt-in send and the hash for
  * dedupe, and never receives a raw address it does not need.
  *
+ * A subscription answers the same whether or not the address was already on the list (email enumeration), and the
+ * copy says so rather than leaving the reader to infer it.
+ *
  * The bot check is a real verification, not the presence of a form field: the Turnstile token is posted to the
  * provider through 23's `BotCheck` port (23 §8). A token that is absent or forged fails, and a check that cannot
  * be RUN at all — no `TURNSTILE_SECRET_KEY`, so the port is null — refuses the submission with its own outcome
@@ -75,7 +78,10 @@ export async function subscribeAction(form: FormData): Promise<void> {
     botCheckPassed: true,
   });
   if (!result.ok) redirect(`${back}?subscribe=error#subscribe`);
-  redirect(`${back}?subscribe=${result.value.status === 'active' ? 'already' : 'pending'}#subscribe`);
+  // One answer whether or not the address was already subscribed: a distinct "already subscribed" reply would let
+  // anyone test addresses one at a time and learn who is on a list. Same pattern as M-19's waitlist, which answers
+  // STAFFING.ALREADY_SUBSCRIBED exactly like a success, and the copy says so out loud.
+  redirect(`${back}?subscribe=received#subscribe`);
 }
 
 /** `content.RequestDocument` (§3.9) from a public page: a prospect with a verified contact and Turnstile. */
