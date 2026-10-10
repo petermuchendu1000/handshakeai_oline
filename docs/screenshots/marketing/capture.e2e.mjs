@@ -77,6 +77,10 @@ const PAGES = [
 /** An error banner or a server error is a defect, not a screenshot: the run reports it and fails. */
 const BAD = /available right now|Something broke on our side|Application error|Internal Server Error/i;
 
+/** ONLY=<substring> re-captures just the pages whose name matches, e.g. after a copy change. */
+const ONLY = process.env.ONLY ?? '';
+const SELECTED = PAGES.filter(([name]) => name.includes(ONLY));
+
 const failures = [];
 
 async function shoot(page, name, path, suffix) {
@@ -111,8 +115,16 @@ async function main() {
   try {
     for (const [suffix, viewport] of [['desktop', DESKTOP], ['mobile', MOBILE]]) {
       const context = await browser.newContext({ viewport, deviceScaleFactor: 1 });
-      const page = await context.newPage();
-      for (const [name, path] of PAGES) await shoot(page, name, path, suffix);
+      // A fresh page per capture: a long-lived tab crashes under memory pressure when several
+      // agents share the machine, and a crashed tab cannot be navigated again.
+      for (const [name, path] of SELECTED) {
+        const page = await context.newPage();
+        try {
+          await shoot(page, name, path, suffix);
+        } finally {
+          await page.close();
+        }
+      }
       await context.close();
     }
   } finally {
@@ -123,7 +135,7 @@ async function main() {
     for (const f of failures) console.log(`  ${f}`);
     process.exitCode = 1;
   } else {
-    console.log(`\nAll ${PAGES.length * 2} captures clean.`);
+    console.log(`\nAll ${SELECTED.length * 2} captures clean.`);
   }
 }
 
