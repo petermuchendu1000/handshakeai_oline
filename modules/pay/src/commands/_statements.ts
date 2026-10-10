@@ -29,7 +29,7 @@ export async function publishStatementsForRun(
   items: readonly ItemRow[],
   itemLineIds: ReadonlyMap<string, string[]>,
 ): Promise<Result<{ statementIds: string[] }>> {
-  const version = await publishedVersion(w);
+  const version = await publishedVersion(w, ctx.now);
   if (version === null) return payFail('methodNotPublished');
   const statementIds: string[] = [];
   for (const item of items) {

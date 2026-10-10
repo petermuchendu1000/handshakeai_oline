@@ -26,7 +26,7 @@ export const EnforceHoldLimits = defineCommand({
       const rows = await q(ctx.tx)<{ id: string; basis_type: 'account_review' | 'ts_case' | 'pay_dispute' | 'review'; activated_at: Date | null; closed: boolean; breached: boolean; extended: boolean }[]>`
         select h.id, h.basis_type, h.activated_at,
                pay.hold_basis_closed(h.basis_type, h.basis_id) as closed,
-               coalesce(c.status = 'breached' or (c.status = 'running' and c.due_at < now()), false) as breached,
+               coalesce(c.status = 'breached' or (c.status = 'running' and c.due_at < ${ctx.now}::timestamptz), false) as breached,
                exists (select 1 from platform.sla_clock_events e where e.clock_id = h.hold_sla_clock_id and e.event_type = 'extended') as extended
           from pay.holds h left join platform.sla_clocks c on c.id = h.hold_sla_clock_id
          where h.status = 'active' order by h.activated_at limit ${input.batchSize}`;

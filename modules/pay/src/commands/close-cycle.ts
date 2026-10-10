@@ -22,7 +22,9 @@ export const CloseCycle = defineCommand({
   authorize: (actor) => isSystem(actor, CLOSE_CYCLE_JOB) || isSystem(actor),
   handler: (ctx) =>
     guarded<{ closedCycleId: string | null; openedCycleId: string | null }>(async () => {
-      const due = await q(ctx.tx)<{ id: string; cutoff_at: Date; scheduled_pay_on: Date }[]>`select id, cutoff_at, scheduled_pay_on from pay.pay_cycles where status = 'open' and cutoff_at <= now()`;
+      // Due-ness is judged against `ctx.now`, the one clock the kernel injects (00 §7.2): reading the database's
+      // own `now()` here made the job unrunnable on an injected clock, so no seeded world could ever close a cycle.
+      const due = await q(ctx.tx)<{ id: string; cutoff_at: Date; scheduled_pay_on: Date }[]>`select id, cutoff_at, scheduled_pay_on from pay.pay_cycles where status = 'open' and cutoff_at <= ${ctx.now}::timestamptz`;
       const c = due[0];
       if (!c) return ok({ closedCycleId: null, openedCycleId: null });
       const p = await scheduleParameters(ctx);
@@ -31,9 +33,9 @@ export const CloseCycle = defineCommand({
       let nextCutoff = c.cutoff_at.getTime() + step;
       while (nextCutoff <= Date.parse(ctx.now)) nextCutoff += step;
       const next = cycleForCutoff(nextCutoff, p.value, WEEKDAYS_ONLY);
-      const versionId = await scheduleVersionId(ctx.tx);
+      const versionId = await scheduleVersionId(ctx.tx, ctx.now);
       return ctx.asWriter('pay', async (w) => {
-        await q(w)`update pay.pay_cycles set status = 'closed', closed_at = now() where id = ${c.id} and status = 'open'`;
+        await q(w)`update pay.pay_cycles set status = 'closed', closed_at = ${ctx.now}::timestamptz where id = ${c.id} and status = 'open'`;
         const rows = await q(w)<{ id: string }[]>`
           insert into pay.pay_cycles (cadence, period_start_at, cutoff_at, scheduled_pay_on, send_not_before_at, schedule_parameter_version_id)
           values (${p.value.cadence}, ${c.cutoff_at}, ${next.cutoffAt}, ${next.scheduledPayOn}, ${next.sendNotBeforeAt}, ${versionId}) returning id`;

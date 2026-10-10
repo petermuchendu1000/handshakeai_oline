@@ -41,10 +41,13 @@ export const SupersedePayLine = defineCommand({
       return ctx.asWriter('pay', async (w) => {
         let drId: string | null = null;
         if (isStaff || input.fraudFindingId !== null) {
+          // The recorded commitments must cover the union of the action's and the reason code's defaults
+          // (`standing.record_decision`): PAY-ADJ/supersede carries C1 and C5, and PAY-ADJ/notice_change adds C2.
+          const noticeChange = input.reason === 'notice_change';
           const dr = await ctx.recordDecision({
-            action: 'PAY-ADJ/supersede', reasonCode: input.reason === 'notice_change' ? 'PAY-ADJ/notice_change' : 'PAY-ADJ/staff_correction',
+            action: 'PAY-ADJ/supersede', reasonCode: noticeChange ? 'PAY-ADJ/notice_change' : 'PAY-ADJ/staff_correction',
             reasoning: input.reasoning ?? 'Pay line corrected by reversal and replacement (17 §4.11).', subject: { type: 'pay_line', id: line.id },
-            subjectPractitionerId: line.practitionerId, commitments: ['C5'],
+            subjectPractitionerId: line.practitionerId, commitments: noticeChange ? ['C1', 'C2', 'C5'] : ['C1', 'C5'],
           });
           if (!dr.ok) return dr;
           drId = dr.value.decisionRecordId;

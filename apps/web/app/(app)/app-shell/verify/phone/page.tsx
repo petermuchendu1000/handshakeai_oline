@@ -63,7 +63,7 @@ export default async function Page({ searchParams }: { searchParams: Params }) {
         ) : null}
 
         {/* A phone never signs anyone in: said on the page, not only in the code (D-52). */}
-        <Banner tone="info" title={t('E-09.header.title')}>{t('E-09.notFactor')}</Banner>
+        <Banner tone="info" title={t('E-09.notFactor.title')}>{t('E-09.notFactor')}</Banner>
 
         {!available ? (
           <Banner tone="notice" title={t('E-09.unavailable.title')}>{t('E-09.unavailable.body')}</Banner>

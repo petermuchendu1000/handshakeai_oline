@@ -66,14 +66,14 @@
   "E-51.scheduled.title": "Your account will be deleted on {date}",
   "E-51.scheduled.body": "You can cancel until then. Nothing is deleted before that date.",
   "E-51.cancel": "Cancel deletion",
-  "E-51.reason.label": "Why are you leaving? (optional)",
+  "E-51.reason.label": "Why are you leaving?",
   "E-51.reason.not_enough_work": "Not enough work",
   "E-51.reason.pay": "Pay",
   "E-51.reason.found_other_work": "Found other work",
   "E-51.reason.privacy": "Privacy",
   "E-51.reason.experience": "The experience",
   "E-51.reason.other": "Something else",
-  "E-51.reasonText.label": "Anything you want to add? (optional)",
+  "E-51.reasonText.label": "Anything you want to add?",
   "E-51.confirm.label": "Type delete to confirm",
   "E-51.confirm.hint": "This asks us to delete your account after a cooling-off period of {days} days.",
   "E-51.submit": "Schedule deletion",
@@ -89,5 +89,8 @@
   "E-51.notForfeit": "Deleting your account never gives up pay you've earned.",
   "errors.IAM.CONFIRMATION_MISMATCH": "Type the word delete to confirm.",
   "errors.IAM.INVALID_STATE": "That's already been done, or can't be done now.",
-  "errors.IAM.REAUTH_REQUIRED": "Confirm it's you first."
+  "errors.IAM.REAUTH_REQUIRED": "Confirm it's you first.",
+  "E-09.notFactor.title": "How you sign in doesn’t change",
+  "E-51.notForfeit.title": "Your pay is safe",
+  "E-51.reason.hint": "Optional. Telling us never delays the deletion."
 }

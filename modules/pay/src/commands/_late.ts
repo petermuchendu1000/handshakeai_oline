@@ -55,7 +55,7 @@ export async function maybeLateForReleasedHold(ctx: CommandContext, w: Tx, hold:
   if (hold.activatedAt === null) return ok({ incidentId: null });
   const missed = await q(w)<{ d: Date }[]>`
     select min(c.scheduled_pay_on) as d from pay.pay_cycles c
-     where c.scheduled_pay_on >= (${hold.activatedAt}::timestamptz at time zone 'UTC')::date and c.scheduled_pay_on < (now() at time zone 'UTC')::date`;
+     where c.scheduled_pay_on >= (${hold.activatedAt}::timestamptz at time zone 'UTC')::date and c.scheduled_pay_on < (${ctx.now}::timestamptz at time zone 'UTC')::date`;
   const d = missed[0]?.d;
   if (!d) return ok({ incidentId: null });
   return openLateIncident(ctx, w, { practitionerId: hold.practitionerId, subjectType: 'hold_release', payRunItemId: null, holdId: hold.id, scheduledPayOn: d.toISOString().slice(0, 10), affectedAmountMinor: amountMinor, currency: hold.currency, cause: 'released_hold' });

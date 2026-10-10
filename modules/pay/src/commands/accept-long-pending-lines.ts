@@ -19,7 +19,7 @@ export const AcceptLongPendingLines = defineCommand({
     guarded(async () => {
       const days = await numberParam(ctx, 'pay.submitted_time_max_pending_days');
       if (!days.ok) return days;
-      const lines = await linesWhere(ctx.tx, `s.status = 'submitted' and l.recorded_at <= now() - make_interval(days => $1::int) order by l.recorded_at limit $2`, [days.value, input.batchSize]);
+      const lines = await linesWhere(ctx.tx, `s.status = 'submitted' and l.recorded_at <= $1::timestamptz - make_interval(days => $2::int) order by l.recorded_at limit $3`, [ctx.now, days.value, input.batchSize]);
       return ctx.asWriter('pay', async (w) => {
         let n = 0;
         for (const l of lines) {

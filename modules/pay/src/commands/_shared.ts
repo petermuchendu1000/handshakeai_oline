@@ -93,10 +93,11 @@ export async function openCycle(tx: Tx): Promise<{ id: string; cutoffAt: Date; s
   return r ? { id: r.id, cutoffAt: r.cutoff_at, scheduledPayOn: r.scheduled_pay_on } : null;
 }
 
-export async function publishedVersion(tx: Tx): Promise<{ id: string; versionNo: number; protectedPremiumBps: number } | null> {
+/** The method of record at `now` (the caller passes `ctx.now`; never the database clock, 00 §7.2). */
+export async function publishedVersion(tx: Tx, now: string): Promise<{ id: string; versionNo: number; protectedPremiumBps: number } | null> {
   const rows = await q(tx)<{ id: string; version_no: number; protected_premium_bps: number }[]>`
     select v.id, v.version_no, v.protected_premium_bps from pay.rate_method_versions v join pay.rate_methods m on m.id = v.rate_method_id
-     where v.status = 'published' and m.status = 'active' and v.effective_from_at <= now() order by v.effective_from_at desc limit 1`;
+     where v.status = 'published' and m.status = 'active' and v.effective_from_at <= ${now}::timestamptz order by v.effective_from_at desc limit 1`;
   const r = rows[0];
   return r ? { id: r.id, versionNo: r.version_no, protectedPremiumBps: r.protected_premium_bps } : null;
 }

@@ -14,10 +14,10 @@ import { scheduleParameters } from './_schedule';
 
 export const OPEN_CYCLES_JOB = 'pay.open_cycles';
 
-export async function scheduleVersionId(tx: Parameters<typeof q>[0]): Promise<string> {
+export async function scheduleVersionId(tx: Parameters<typeof q>[0], now: string): Promise<string> {
   const rows = await q(tx)<{ id: string }[]>`
     select v.id from platform.config_parameter_versions v join platform.config_parameters p on p.id = v.parameter_id
-     where p.key = 'pay.cycle_cadence' and v.effective_from <= now() order by v.effective_from desc, v.version_no desc limit 1`;
+     where p.key = 'pay.cycle_cadence' and v.effective_from <= ${now}::timestamptz order by v.effective_from desc, v.version_no desc limit 1`;
   return rows[0]?.id ?? '00000000-0000-0000-0000-000000000000';
 }
 
@@ -40,7 +40,7 @@ export const OpenCycles = defineCommand({
       const next = specs.find((s) => Date.parse(s.cutoffAt) > Date.parse(ctx.now)) ?? specs[specs.length - 1];
       if (!next) return ok({ openCycleId: null, created: false });
       specs = [{ ...next, periodStartAt: lastCutoff ?? next.periodStartAt }];
-      const versionId = await scheduleVersionId(ctx.tx);
+      const versionId = await scheduleVersionId(ctx.tx, ctx.now);
       return ctx.asWriter('pay', async (w) => {
         const s = specs[0] ?? next;
         const rows = await q(w)<{ id: string }[]>`

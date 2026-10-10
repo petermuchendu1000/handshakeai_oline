@@ -78,7 +78,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         {error === null ? null : <Banner tone="review" title={title}>{tError(error)}</Banner>}
 
         {/* C5 said on the page, not only in the code. */}
-        <Banner tone="info" title={title}>{t('E-51.notForfeit')}</Banner>
+        <Banner tone="info" title={t('E-51.notForfeit.title')}>{t('E-51.notForfeit')}</Banner>
 
         {closure !== null && closure.status === 'blocked' ? (
           <Card title={t('E-51.blockers.title')} headingLevel={2}>
@@ -140,7 +140,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         {canSchedule ? (
           <Card title={title} headingLevel={2}>
             <form action={scheduleAccountDeletionAction}>
-              <ChoiceGroup legend={t('E-51.reason.label')}>
+              <ChoiceGroup legend={t('E-51.reason.label')} hint={t('E-51.reason.hint')}>
                 {REASONS.map((reason) => (
                   <Radio key={reason} name="reasonChoice" value={reason} label={t(`E-51.reason.${reason}`)} />
                 ))}

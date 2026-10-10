@@ -20,8 +20,8 @@ export const MarkPayoutMethodsEligible = defineCommand({
   handler: (ctx) =>
     guarded<{ ready: number }>(async () => {
       const rows = await q(ctx.tx)<{ id: string; practitioner_id: string }[]>`
-        select id, practitioner_id from pay.payout_methods where status = 'ready' and frozen_by_lock_id is null and eligible_from_at <= now()
-          and eligible_from_at > now() - interval '2 hours'`;
+        select id, practitioner_id from pay.payout_methods where status = 'ready' and frozen_by_lock_id is null and eligible_from_at <= ${ctx.now}::timestamptz
+          and eligible_from_at > ${ctx.now}::timestamptz - interval '2 hours'`;
       return ctx.asWriter('pay', async () => {
         for (const m of rows) { const e = await ctx.emit(PayPayoutMethodReady, { payout_method_id: formatTypedId('pom', m.id), practitioner_id: m.practitioner_id }, { aggregateId: m.id, subjectPractitionerId: m.practitioner_id }); if (!e.ok) return e; }
         return ok({ ready: rows.length });

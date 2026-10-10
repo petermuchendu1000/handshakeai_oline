@@ -47,7 +47,7 @@ export async function accrueSimple(ctx: CommandContext, w: Tx, spec: SimpleLineS
   if (cycle === null) return payFail('noOpenCycle');
   let versionId = spec.rateMethodVersionId ?? null;
   if (versionId === null) {
-    const v = await publishedVersion(w);
+    const v = await publishedVersion(w, ctx.now);
     if (v === null) return payFail('methodNotPublished');
     versionId = v.id;
   }

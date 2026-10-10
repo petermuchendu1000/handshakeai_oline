@@ -50,7 +50,7 @@ export const ResolveReconciliationException = defineCommand({
       return ctx.asWriter('pay', async (w) => {
         let drId: string | null = null;
         if (input.resolution === 'journal_correction_posted') {
-          const dr = await ctx.recordDecision({ action: 'PAY-ADJ/supersede', reasonCode: 'PAY-ADJ/journal_correction', reasoning: input.reasoning, subject: { type: 'reconciliation_exception', id: ex.id }, commitments: ['C5'] });
+          const dr = await ctx.recordDecision({ action: 'PAY-ADJ/supersede', reasonCode: 'PAY-ADJ/journal_correction', reasoning: input.reasoning, subject: { type: 'reconciliation_exception', id: ex.id }, commitments: ['C1', 'C5'] });
           if (!dr.ok) return dr;
           drId = dr.value.decisionRecordId;
         }

@@ -34,7 +34,7 @@ export const SubmitTaxForm = defineCommand({
       return ctx.asWriter('pay', async (w) => {
         let drId: string | null = null;
         if (input.collectedVia === 'in_app') {
-          const dr = await ctx.recordDecision({ action: 'SIGN/tax_form', reasonCode: 'SIGN/tax_form_signature', reasoning: `W-8BEN signed: ${input.signatureText}`, subject: { type: 'tax_profile', id: profileId }, subjectPractitionerId: practitionerId, commitments: ['C5'], facts: { form_type: input.formType, document_sha256: input.documentSha256 } });
+          const dr = await ctx.recordDecision({ action: 'SIGN/tax_form', reasonCode: 'SIGN/tax_form_signature', reasoning: `W-8BEN signed: ${input.signatureText}`, subject: { type: 'tax_profile', id: profileId }, subjectPractitionerId: practitionerId, commitments: ['C15'], facts: { form_type: input.formType, document_sha256: input.documentSha256 } });
           if (!dr.ok) return dr;
           drId = dr.value.decisionRecordId;
         }

@@ -31,7 +31,7 @@ export const CloseAccountingPeriod = defineCommand({
          where e.period_key = ${input.periodKey} group by a.code, a.currency order by a.code, a.currency`;
       const hash = await sha256Hex(JSON.stringify(tb));
       return ctx.asWriter('pay', async (w) => {
-        const dr = await ctx.recordDecision({ action: 'PAY-ADJ/period_close', reasonCode: 'PAY-ADJ/period_close', reasoning: input.reasoning, subject: { type: 'accounting_period', id: input.periodKey }, commitments: ['C5'], facts: { trial_balance_sha256: hash } });
+        const dr = await ctx.recordDecision({ action: 'PAY-ADJ/period_close', reasonCode: 'PAY-ADJ/period_close', reasoning: input.reasoning, subject: { type: 'accounting_period', id: input.periodKey }, commitments: ['C5', 'C6'], facts: { trial_balance_sha256: hash } });
         if (!dr.ok) return dr;
         await q(w)`update pay.accounting_periods set status = 'closing' where period_key = ${input.periodKey} and status = 'open'`;
         await q(w)`update pay.accounting_periods set status = 'closed', closed_by = ${ctx.actor.userId}, close_dr_id = ${dr.value.decisionRecordId}, trial_balance_sha256 = ${hash} where period_key = ${input.periodKey} and status = 'closing'`;

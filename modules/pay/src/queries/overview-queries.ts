@@ -41,7 +41,7 @@ export const getPayOverviewQuery = defineQuery(GetPayOverview, {
     const method = methods[0];
     const paidThisYear = await q(ctx.tx)<{ currency: string; amount: string; run_count: number; late_count: number }[]>`
       select i.currency, sum(i.net_amount_minor)::text as amount, count(distinct i.pay_run_id)::int as run_count, 0::int as late_count
-        from pay.pay_run_items i where i.practitioner_id = ${practitionerId} and i.status = 'paid' and extract(year from i.updated_at) = extract(year from now()) group by i.currency`;
+        from pay.pay_run_items i where i.practitioner_id = ${practitionerId} and i.status = 'paid' and extract(year from i.updated_at) = extract(year from ${ctx.now}::timestamptz) group by i.currency`;
     return ok({
       asOf: ctx.now,
       payee: payee ? { countryCode: payee.countryCode, contractCurrency: payee.contractCurrency, status: payee.status, paidThisYearBasis: 'calendar_year' as const } : null,
@@ -78,7 +78,7 @@ export const getPublicPaySheetQuery = defineQuery(GetPublicPaySheet, {
   handler: async (ctx) => {
     const ver = await q(ctx.tx)<{ id: string; version_no: number; effective_from_at: Date; location_policy: string; overrun_cap_kind: string; overrun_cap_multiple_bps: number | null; protected_premium_bps: number; changelog: string | null }[]>`
       select v.id, v.version_no, v.effective_from_at, v.location_policy, v.overrun_cap_kind, v.overrun_cap_multiple_bps, v.protected_premium_bps, v.changelog
-        from pay.rate_method_versions v join pay.rate_methods m on m.id = v.rate_method_id where v.status = 'published' and m.status = 'active' and v.effective_from_at <= now() order by v.effective_from_at desc limit 1`;
+        from pay.rate_method_versions v join pay.rate_methods m on m.id = v.rate_method_id where v.status = 'published' and m.status = 'active' and v.effective_from_at <= ${ctx.now}::timestamptz order by v.effective_from_at desc limit 1`;
     const v = ver[0];
     const cards = v ? await versionCards(ctx.tx, v.id) : [];
     const cadence = await ctx.getParameter<string>('pay.cycle_cadence', ctx.now);

@@ -102,5 +102,21 @@ await shoot(page, 'E-09-add-phone', mobileContext, '/verify/phone');
 // E-51 with nothing owed: the deletion can be scheduled.
 await shoot(page, 'E-51-delete-account', mobileContext, '/settings/delete');
 
+// E-51 blocked by pay (C5). The blockers are written in the ClosureBlockersV1 shape the command produces, so
+// the page is photographed rendering exactly what `ScheduleAccountDeletion` would store when 17 reports money
+// owed and 14 reports a live placement; the amounts are synthetic.
+psql(
+  `insert into iam.account_closures (user_id, status, cooling_off_ends_at, blockers, created_by)
+   values ('${userId}', 'blocked', now() + interval '7 days',
+           '[{"kind":"pay_owed","amount":{"amountMinor":"12500","currency":"GBP"},"expectedOn":"2026-11-02"},
+             {"kind":"pay_held","amount":{"amountMinor":"4000","currency":"GBP"},"accountReviewRef":"AR-1182","reviewBy":"2026-11-01"},
+             {"kind":"active_engagement","count":1}]'::jsonb, '${userId}')`,
+);
+await shoot(page, 'E-51-blocked-pay-owed', mobileContext, '/settings/delete');
+
+// …and the scheduled state with its cooling-off date and Cancel (E-51 banner on every page).
+psql(`update iam.account_closures set status = 'scheduled', blockers = '[]'::jsonb where user_id = '${userId}'`);
+await shoot(page, 'E-51-scheduled', mobileContext, '/settings/delete');
+
 await browser.close();
 console.log('done');

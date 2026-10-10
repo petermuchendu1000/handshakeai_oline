@@ -81,7 +81,7 @@ export const getLateCompensationLogQuery = defineQuery(GetLateCompensationLog, {
         from pay.late_pay_incidents i order by i.scheduled_pay_on desc`;
     const params = await q(ctx.tx).unsafe<{ key: string; val: string }[]>(
       `select p.key, v.value::text as val from platform.config_parameters p join platform.config_parameter_versions v on v.parameter_id = p.id
-        where p.key = any($1) and v.effective_from <= now() order by v.effective_from desc`, [LATE_PARAMETER_KEYS as unknown as string[]] as never);
+        where p.key = any($1) and v.effective_from <= $2::timestamptz order by v.effective_from desc`, [LATE_PARAMETER_KEYS as unknown as string[], ctx.now] as never);
     const byKey = new Map(params.map((p) => [p.key, p.val]));
     const num = (k: string) => { const v = byKey.get(k); return v == null ? null : Number(JSON.parse(v)); };
     const boolv = (k: string) => { const v = byKey.get(k); return v == null ? null : JSON.parse(v) === true; };

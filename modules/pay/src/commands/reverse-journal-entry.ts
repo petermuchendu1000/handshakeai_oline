@@ -23,7 +23,7 @@ export const ReverseJournalEntry = defineCommand({
       if (!info) return payFail('notFound');
       if (info.reversed) return payFail('entryAlreadyReversed');
       return ctx.asWriter('pay', async (w) => {
-        const dr = await ctx.recordDecision({ action: 'PAY-ADJ/supersede', reasonCode: 'PAY-ADJ/journal_correction', reasoning: input.reasoning, subject: { type: 'journal_entry', id: input.journalEntryId }, commitments: ['C5'], facts: { idempotency_key: input.idempotencyKey } });
+        const dr = await ctx.recordDecision({ action: 'PAY-ADJ/supersede', reasonCode: 'PAY-ADJ/journal_correction', reasoning: input.reasoning, subject: { type: 'journal_entry', id: input.journalEntryId }, commitments: ['C1', 'C5'], facts: { idempotency_key: input.idempotencyKey } });
         if (!dr.ok) return dr;
         const reversalId = await reverseEntry(w, input.journalEntryId, `reverse:${input.idempotencyKey}`, dr.value.decisionRecordId);
         await ctx.recordAudit({ action: 'create', objectType: 'journal_entry', objectId: reversalId, decisionRecordId: dr.value.decisionRecordId });
