@@ -34,6 +34,30 @@ const RecordWithdraw = defineCommand({
   },
 });
 
+/**
+ * Same DR, but with a reason code no taxonomy version holds. `record_decision` joins only the **published**
+ * version, so an unknown code and a code that exists only in a draft fail identically
+ * (`STANDING.REASON_CODE_NOT_CURRENT`). The control is stated this way because whether a taxonomy is published is
+ * ambient state of the shared database — migration 20261010590000 publishes version 1 on every fresh reset, and a
+ * seeded world publishes one too — so asserting "the taxonomy is a draft" was a test that passed or failed
+ * depending on what else had run.
+ */
+const RecordUnknownReason = defineCommand({
+  name: 'standing.TestRecordUnknownReason',
+  consequential: true,
+  reasonFamily: 'REVIEW',
+  input: z.object({ subjectId: z.uuid(), reasoning: z.string() }),
+  authorize: () => true,
+  handler: async (ctx, input) =>
+    ctx.recordDecision({
+      action: 'REVIEW/withdraw',
+      reasonCode: 'REVIEW/not_in_any_published_version',
+      reasoning: input.reasoning,
+      subject: { type: 'account_review', id: input.subjectId },
+      commitments: ['C4'],
+    }),
+});
+
 const OpsRecordsStandingAction = defineCommand({
   name: 'ops.TestRecordStandingAction',
   consequential: true,
@@ -146,11 +170,15 @@ describe('standing.RecordDecision wired into the CommandEnvironment', () => {
     });
   });
 
-  test('standing.kernel_reason_code_not_current: no DR while the taxonomy is a draft (fail closed)', async () => {
+  test('standing.kernel_reason_code_not_current: a reason code outside the published taxonomy records no DR (fail closed)', async () => {
     await withRollback(async (h) => {
-      const result = await h.command(RecordWithdraw, job(), { subjectId: crypto.randomUUID(), reasoning: REASONING, inWriter: false });
+      await publishTaxonomy(h);
+      const result = await h.command(RecordUnknownReason, job(), { subjectId: crypto.randomUUID(), reasoning: REASONING });
       expect(result.ok).toBe(false);
       if (!result.ok) expect(result.error.code).toBe('STANDING.REASON_CODE_NOT_CURRENT');
+      // Nothing was written: the DR, its text and its chain row roll back together (PLT-1).
+      const rows = await h.sql('app_system', "select 1 from standing.decision_records where reason_code = 'REVIEW/not_in_any_published_version'");
+      expect(rows).toHaveLength(0);
     });
   });
 

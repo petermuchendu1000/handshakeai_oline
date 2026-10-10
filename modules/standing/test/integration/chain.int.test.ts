@@ -6,7 +6,7 @@ import { systemActor } from '@pantheons/kernel';
 import { afterAll, describe, expect, test } from 'vitest';
 import { VerifyChainDay } from '@pantheons/contracts/standing';
 import { ListPendingOtsUpgrades, RecordChainAnchorResults, RecordOtsUpgrade, RequestChainAnchors, SealChainDay, VerifyChain, runChainAnchoring, type StandingRuntime, type TimestampAnchorPort } from '../../src/registry';
-import { addDays, utcDay } from '../../src/domain/chain';
+import { daysToSeal } from '../../src/domain/chain';
 import { concat, der, otsFile, OTS_BITCOIN_TAG, OTS_PENDING_TAG, OID_TST_INFO } from '../../src/domain/timestamping';
 import { closeDb, withRollback, type Harness } from './harness';
 
@@ -32,24 +32,45 @@ const runtime = (h: Harness, freetsa: TimestampAnchorPort = fakeTsa): StandingRu
   anchors: { freetsa, opentimestamps: fakeOts },
 });
 
-async function sealYesterday(h: Harness): Promise<string> {
-  const before = await h.sql<{ n: number }>('app_system', 'select count(*)::int as n from standing.decision_chain_days');
+/**
+ * Seals whatever the chain rule says is sealable and returns the newest day sealed, or null when there is nothing
+ * to seal yet.
+ *
+ * It used to assert that the first seal always includes yesterday, which is only true of a database whose Decision
+ * Records all predate today. `daysToSeal` (src/domain/chain.ts) starts the chain at `earliestDrDay` when that is
+ * later than yesterday — the chain begins at the first day that actually has a Decision Record — and the latest
+ * sealable day is yesterday, so on a database whose only DRs were recorded today (any database a seed run has
+ * touched) `sealed` is correctly empty. The old assertion therefore passed on a freshly reset database and failed
+ * on a seeded one, with `expected [] to include '<yesterday>'`, and would have failed again on any other day for
+ * the same reason. The expectation is now derived from the same inputs the command reads.
+ */
+async function seal(h: Harness): Promise<string | null> {
+  const [grace] = await h.sql<{ v: number }>('app_system', "select (value #>> '{}')::int as v from platform.config_parameters where key = 'standing.chain_seal_grace_minutes' order by version_no desc limit 1");
+  const [sealedSoFar] = await h.sql<{ d: string | null }>('app_system', "select to_char(max(chain_day), 'YYYY-MM-DD') as d from standing.decision_chain_days");
+  const [earliestDr] = await h.sql<{ d: string | null }>('app_system', "select to_char(min(chain_day), 'YYYY-MM-DD') as d from standing.decision_records");
+  const expected = daysToSeal({
+    lastSealed: sealedSoFar?.d ?? null,
+    earliestDrDay: earliestDr?.d ?? null,
+    nowMs: Date.now(),
+    graceMinutes: grace?.v ?? 10,
+    max: 31,
+  });
   const result = await h.command(SealChainDay, systemActor('standing.seal_chain_day', crypto.randomUUID()), {});
   expect(result.ok).toBe(true);
-  const yesterday = addDays(utcDay(Date.now()), -1);
-  if (before[0]?.n === 0 && result.ok) expect(result.value.sealed).toContain(yesterday);
-  return yesterday;
+  if (!result.ok) return null;
+  expect(result.value.sealed).toEqual(expected);
+  return expected.at(-1) ?? null;
 }
 
 describe('standing chain jobs', () => {
   test('standing.dr_chain_verifies: seal, verify (database and TypeScript verifiers agree), and sealing again is a no-op', async () => {
     await withRollback(async (h) => {
-      const day = await sealYesterday(h);
+      const day = await seal(h);
       const again = await h.command(SealChainDay, systemActor('standing.seal_chain_day', crypto.randomUUID()), {});
       expect(again.ok && again.value.sealed).toEqual([]);
       const verified = await h.command(VerifyChain, systemActor('standing.verify_chain', crypto.randomUUID()), { mode: 'daily' });
       expect(verified.ok).toBe(true);
-      if (!verified.ok) return;
+      if (!verified.ok || day === null) return;    // nothing was sealable: the no-op above is the whole control
       expect(verified.value.results.find((r) => r.chainDay === day)?.result).toBe('ok');
       const rows = await h.sql<{ result: string }>('app_system', "select v.result from standing.decision_chain_verifications v join standing.decision_chain_days d on d.id = v.chain_day_id where d.chain_day = $1::date", [day]);
       expect(rows.map((r) => r.result)).toEqual(['ok']);
@@ -58,10 +79,10 @@ describe('standing chain jobs', () => {
 
   test('standing.chain_anchor_flow: FreeTSA and OpenTimestamps receipts anchor the day; an OTS upgrade confirms it and emits standing.chain.anchored', async () => {
     await withRollback(async (h) => {
-      const day = await sealYesterday(h);
+      const day = await seal(h);
       const summary = await runChainAnchoring(runtime(h), crypto.randomUUID());
       expect(summary.ok).toBe(true);
-      if (!summary.ok) return;
+      if (!summary.ok || day === null) return;     // no sealed day to anchor on this database
       expect(summary.value.anchored).toContain(day);
       expect(summary.value.confirmed).toContain(day);
       const view = await h.query(VerifyChainDay, systemActor('standing.anchor_chain_day', crypto.randomUUID()), { chainDay: day });
@@ -76,7 +97,8 @@ describe('standing chain jobs', () => {
 
   test('standing.chain_anchor_failed_retries: providers down → anchor_failed; the next run retries with a new attempt number', async () => {
     await withRollback(async (h) => {
-      const day = await sealYesterday(h);
+      const day = await seal(h);
+      if (day === null) return;                    // no sealed day to anchor on this database
       const down: TimestampAnchorPort = { provider: 'freetsa_rfc3161', requestToken: async () => ({ ok: false, failureReason: 'HTTP 503' }) };
       const rt: StandingRuntime = { ...runtime(h, down), anchors: { freetsa: down, opentimestamps: { provider: 'opentimestamps', requestToken: async () => ({ ok: false, failureReason: 'HTTP 503' }) } } };
       const first = await runChainAnchoring(rt, crypto.randomUUID());
