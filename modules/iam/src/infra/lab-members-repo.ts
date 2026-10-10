@@ -8,6 +8,7 @@ export interface MembershipRow {
   readonly userId: string | null;
   readonly roleId: string;
   readonly roleCode: string;
+  readonly roleName: string;
   readonly roleRequiresMfa: boolean;
   readonly projectScope: 'all' | 'selected';
   readonly status: 'invited' | 'active' | 'suspended' | 'removed';
@@ -21,6 +22,7 @@ interface MembershipDbRow {
   user_id: string | null;
   role_id: string;
   role_code: string;
+  role_name: string;
   requires_mfa: boolean;
   project_scope: 'all' | 'selected';
   status: MembershipRow['status'];
@@ -31,6 +33,7 @@ interface MembershipDbRow {
 const toMembership = (r: MembershipDbRow): MembershipRow => ({
   membershipId: r.id,
   labOrgId: r.lab_org_id,
+  roleName: r.role_name,
   userId: r.user_id,
   roleId: r.role_id,
   roleCode: r.role_code,
@@ -164,6 +167,8 @@ export interface InvitationRow {
   readonly invitationId: string;
   readonly labOrgId: string;
   readonly membershipId: string;
+  /** The address the invitation was sent to, so a resend can reach it (`pii:direct`, tenant-scoped). */
+  readonly emailNormalised: string;
   readonly emailSha256: string;
   readonly kind: 'member' | 'guest';
   readonly status: 'pending' | 'accepted' | 'revoked' | 'expired';
@@ -175,6 +180,7 @@ interface InvitationDbRow {
   id: string;
   lab_org_id: string;
   membership_id: string;
+  email_normalised: string;
   email_sha256: string;
   kind: 'member' | 'guest';
   status: InvitationRow['status'];
@@ -186,6 +192,7 @@ const toInvitation = (r: InvitationDbRow): InvitationRow => ({
   invitationId: r.id,
   labOrgId: r.lab_org_id,
   membershipId: r.membership_id,
+  emailNormalised: r.email_normalised,
   emailSha256: r.email_sha256,
   kind: r.kind,
   status: r.status,

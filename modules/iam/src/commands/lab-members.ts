@@ -174,7 +174,7 @@ export const InviteLabMember = defineCommand({
       );
       if (!emitted.ok) return emitted;
       const invitationExpiresAt = new Date(Date.parse(ctx.now) + ttlDays.value * 86_400_000).toISOString();
-      return ok({ membershipId, invitationId, roleCode: input.roleCode, expiresAt, invitationExpiresAt, roleName: role.roleName });
+      return ok({ membershipId, invitationId, roleCode: input.roleCode, expiresAt, invitationExpiresAt, roleName: role.name });
     });
   },
 });
