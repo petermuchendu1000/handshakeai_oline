@@ -18,7 +18,11 @@ export const RunScheduledNotifications = defineCommand({
   consequential: false,
   authorize: (actor) => isCommsSystem(actor, RUN_SCHEDULED_JOB),
   handler: async (ctx, input) => {
-    const due = await dueScheduled(ctx.tx, input.batchSize);
+    // `dueScheduled` claims the batch with `for update … skip locked`, and FOR UPDATE needs UPDATE on the table.
+    // The job runs as a system actor on `app_system`, which holds UPDATE on nothing, so reading it through
+    // `ctx.tx` raised 42501 and the job failed on every run. The claim is taken as the writer; the lock then
+    // holds for the rest of this transaction, which is exactly as long as the rows are being processed.
+    const due = await ctx.asWriter('comms', (w) => dueScheduled(w, input.batchSize));
     let fired = 0;
     let cancelled = 0;
     let errors = 0;

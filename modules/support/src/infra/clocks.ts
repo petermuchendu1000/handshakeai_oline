@@ -49,6 +49,10 @@ export async function stopClock(w: DbTransaction, clockId: string | null, reason
   return r.ok ? { ok: true, value: r.value[0]?.outcome ?? 'met' } : r;
 }
 
+/**
+ * `decisionRecordId` is cast to `uuid` here, so the caller passes the database form: `toUuid(dr.value.decisionRecordId)`,
+ * never the typed id. A typed id reaches this as a cast failure, not a type error (18's commands show the pattern).
+ */
 export async function extendClock(w: DbTransaction, clockId: string, newDueAt: string, reasonCode: string, decisionRecordId: string, actor: ActorContext): Promise<Result<void>> {
   const r = await guarded(w, (s) => s`select platform.extend_clock(${clockId}::uuid, ${newDueAt}::timestamptz, ${reasonCode}, ${decisionRecordId}::uuid, ${actorKind(actor)}, ${actor.userId}::uuid, ${corr(actor)}::uuid)`);
   return r.ok ? { ok: true, value: undefined } : r;
