@@ -6,10 +6,12 @@ import {
   GetConsents, GetContentHealth, GetCopyGate, GetLegalDocument, ListDiligenceDocuments, ListTopicSubscribers,
 } from '@pantheons/contracts/content';
 import { CONTENT_ERRORS } from '../../src/domain/errors';
-import { afterAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, test } from 'vitest';
 import { CacheCommitmentClaimability, DefineBenchmark, DraftBenchmarkVersion, ForwardOpenDoorRequest, PublishBenchmark, PublishLegalDocumentVersion, RecordArticleFeedback, RecordBenchmarkResults, RecordConsent, RecordLegalAcceptance, RequestDocument, RevokeConsent, Subscribe, SubmitPressRequest, UploadDiligenceDocument } from '../../src/registry';
-import { closeDb, withRollback, type Harness } from './harness';
+import { closeDb, ensureTestFixtures, withRollback, type Harness } from './harness';
 
+// The pgTAP fixture helpers these tests build their personas with are dropped by `supabase db reset`.
+beforeAll(ensureTestFixtures);
 afterAll(closeDb);
 
 const hex64 = (seed: string) => seed.padEnd(64, '0').slice(0, 64).replace(/[^0-9a-f]/g, '0');

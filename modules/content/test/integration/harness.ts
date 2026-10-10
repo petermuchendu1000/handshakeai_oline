@@ -8,6 +8,7 @@
  * Upstream queries of other modules are registered as fakes per test (`fake`), because a module test may not
  * import another module (33 §2.5).
  */
+import { execFileSync } from 'node:child_process';
 import { createDb, pgAuditRecorder, setLocalRoleStatement, type Db, type TransactionSql } from '@pantheons/db';
 import {
   defineQuery,
@@ -50,6 +51,20 @@ export const db = (): Db => (shared ??= createDb({ connection: DATABASE_URL, max
 export async function closeDb(): Promise<void> {
   await shared?.close();
   shared = undefined;
+}
+
+/**
+ * The shared pgTAP fixture helpers (`tests.make_practitioner`, `tests.make_staff`, …) live in the `tests` schema,
+ * which `supabase/tests/database/000_setup.sql` creates and `supabase db reset` drops. Another agent resetting the
+ * stack therefore leaves the schema missing until someone runs the pgTAP suite again, which would make this suite
+ * fail for a reason that has nothing to do with the module. Applying the setup file here makes the harness
+ * self-sufficient: it is the same file `supabase test db` applies, and it recreates the schema from scratch.
+ */
+export async function ensureTestFixtures(): Promise<void> {
+  const present = await db().sql<{ ok: boolean }[]>`select true as ok from pg_catalog.pg_namespace where nspname = 'tests'`;
+  if (present.length > 0) return;
+  const setup = new URL('../../../../supabase/tests/database/000_setup.sql', import.meta.url).pathname;
+  execFileSync('psql', ['-v', 'ON_ERROR_STOP=1', '-q', '-f', setup, DATABASE_URL], { stdio: 'pipe' });
 }
 
 export interface World {
