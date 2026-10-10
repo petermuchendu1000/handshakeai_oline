@@ -132,3 +132,142 @@ export async function providerEventSeen(tx: Tx, attemptId: string, providerEvent
   const rows = await q(tx)<{ n: number }[]>`select count(*)::int as n from pay.payout_attempt_events where payout_attempt_id = ${attemptId} and provider_event_ref = ${providerEventRef}`;
   return (rows[0]?.n ?? 0) > 0;
 }
+
+// ---- Writes (writer_pay) ----------------------------------------------------------------------------------------
+
+export interface NewRun {
+  readonly id: string;
+  readonly kind: 'scheduled' | 'ad_hoc';
+  readonly cycleId: string | null;
+  readonly adHocPurpose: string | null;
+  readonly scheduledPayOn: string;
+  readonly sendNotBeforeAt: string;
+}
+
+export async function insertRun(w: Tx, r: NewRun): Promise<void> {
+  await q(w)`insert into pay.pay_runs (id, kind, cycle_id, ad_hoc_purpose, scheduled_pay_on, send_not_before_at)
+    values (${r.id}, ${r.kind}, ${r.cycleId}, ${r.adHocPurpose}, ${r.scheduledPayOn}, ${r.sendNotBeforeAt})`;
+}
+
+export async function setRunDraft(w: Tx, runId: string, d: { inputsSha256: string; checks: Record<string, unknown>; funding: Record<string, unknown>[]; totals: Record<string, unknown>[]; itemCount: number; slaClockId?: string | null }): Promise<void> {
+  const sql = q(w);
+  await sql`update pay.pay_runs set status = case when status = 'ready' then 'draft' else status end, prepared_at = now(),
+    inputs_sha256 = ${d.inputsSha256}, checks = ${sql.json(d.checks as never)}, funding = ${sql.json(d.funding as never)},
+    totals = ${sql.json(d.totals as never)}, item_count = ${d.itemCount},
+    sla_clock_id = coalesce(${d.slaClockId ?? null}, sla_clock_id)
+    where id = ${runId}`;
+}
+
+export async function setRunStatus(w: Tx, runId: string, status: RunStatus, extra: Record<string, unknown> = {}): Promise<void> {
+  const sql = q(w);
+  const cols = Object.entries(extra).map(([k, v]) => sql`, ${sql(k)} = ${v as never}`);
+  await sql`update pay.pay_runs set status = ${status}${cols.length ? sql`${cols.reduce((a, b) => sql`${a}${b}`)}` : sql``} where id = ${runId}`;
+}
+
+export async function deleteItem(w: Tx, itemId: string): Promise<void> {
+  await q(w)`delete from pay.pay_run_items where id = ${itemId} and status in ('proposed','excluded')`;
+}
+
+export interface UpsertItem {
+  readonly id: string;
+  readonly payRunId: string;
+  readonly practitionerId: string;
+  readonly payoutMethodId: string | null;
+  readonly providerAccountId: string | null;
+  readonly currency: string;
+  readonly creditMinor: bigint;
+  readonly debitMinor: bigint;
+  readonly netMinor: bigint;
+  readonly lineCount: number;
+  readonly status: 'proposed' | 'excluded';
+  readonly exclusionReason: string | null;
+}
+
+export async function insertItem(w: Tx, i: UpsertItem): Promise<string> {
+  const rows = await q(w)<{ id: string }[]>`
+    insert into pay.pay_run_items (id, pay_run_id, practitioner_id, payout_method_id, provider_account_id, currency,
+      credit_minor, debit_minor, net_amount_minor, line_count, status, exclusion_reason)
+    values (${i.id}, ${i.payRunId}, ${i.practitionerId}, ${i.payoutMethodId}, ${i.providerAccountId}, ${i.currency},
+      ${i.creditMinor.toString()}, ${i.debitMinor.toString()}, ${i.netMinor.toString()}, ${i.lineCount}, ${i.status}, ${i.exclusionReason})
+    on conflict (pay_run_id, practitioner_id, currency, coalesce(payout_method_id, '00000000-0000-0000-0000-000000000000'::uuid))
+      do update set provider_account_id = excluded.provider_account_id, credit_minor = excluded.credit_minor,
+        debit_minor = excluded.debit_minor, net_amount_minor = excluded.net_amount_minor, line_count = excluded.line_count,
+        status = excluded.status, exclusion_reason = excluded.exclusion_reason
+      where pay.pay_run_items.status in ('proposed','excluded')
+    returning id`;
+  if (rows[0]) return rows[0].id;
+  const existing = await q(w)<{ id: string }[]>`select id from pay.pay_run_items where pay_run_id = ${i.payRunId} and practitioner_id = ${i.practitionerId} and currency = ${i.currency} and coalesce(payout_method_id, '00000000-0000-0000-0000-000000000000'::uuid) = coalesce(${i.payoutMethodId}::uuid, '00000000-0000-0000-0000-000000000000'::uuid)`;
+  return (existing[0] as { id: string }).id;
+}
+
+export async function moveItem(w: Tx, itemId: string, status: ItemStatus): Promise<void> {
+  await q(w)`update pay.pay_run_items set status = ${status} where id = ${itemId}`;
+}
+
+export async function insertItemLine(w: Tx, l: { payRunItemId: string; payLineId: string; amountMinor: bigint; direction: 'credit' | 'debit' }): Promise<void> {
+  await q(w)`insert into pay.pay_run_item_lines (pay_run_item_id, pay_line_id, amount_minor, direction)
+    values (${l.payRunItemId}, ${l.payLineId}, ${l.amountMinor.toString()}, ${l.direction})
+    on conflict (pay_run_item_id, pay_line_id) do nothing`;
+}
+
+export interface ExceptionRow {
+  readonly id: string;
+  readonly payRunId: string;
+  readonly payRunItemId: string | null;
+  readonly payLineId: string | null;
+  readonly exceptionType: string;
+  readonly severity: 'blocking' | 'warning';
+  readonly status: 'open' | 'resolved';
+  readonly resolution: string | null;
+  readonly resolutionNote: string | null;
+  readonly resolvedBy: string | null;
+}
+
+type RawException = { id: string; pay_run_id: string; pay_run_item_id: string | null; pay_line_id: string | null; exception_type: string; severity: 'blocking' | 'warning'; status: 'open' | 'resolved'; resolution: string | null; resolution_note: string | null; resolved_by: string | null };
+
+function mapException(r: RawException): ExceptionRow {
+  return { id: r.id, payRunId: r.pay_run_id, payRunItemId: r.pay_run_item_id, payLineId: r.pay_line_id, exceptionType: r.exception_type, severity: r.severity, status: r.status, resolution: r.resolution, resolutionNote: r.resolution_note, resolvedBy: r.resolved_by };
+}
+
+export async function exceptionsOfRun(tx: Tx, runId: string): Promise<ExceptionRow[]> {
+  const rows = await q(tx)<RawException[]>`select id, pay_run_id, pay_run_item_id, pay_line_id, exception_type, severity, status, resolution, resolution_note, resolved_by from pay.pay_run_exceptions where pay_run_id = ${runId} order by severity, exception_type`;
+  return rows.map(mapException);
+}
+
+export async function getException(tx: Tx, id: string, forUpdate = false): Promise<ExceptionRow | null> {
+  const rows = await q(tx).unsafe<RawException[]>(`select id, pay_run_id, pay_run_item_id, pay_line_id, exception_type, severity, status, resolution, resolution_note, resolved_by from pay.pay_run_exceptions where id = $1${forUpdate ? ' for update' : ''}`, [id]);
+  return rows[0] ? mapException(rows[0]) : null;
+}
+
+export async function upsertException(w: Tx, e: { payRunId: string; payRunItemId: string | null; payLineId: string | null; exceptionType: string; severity: 'blocking' | 'warning' }): Promise<void> {
+  await q(w)`insert into pay.pay_run_exceptions (pay_run_id, pay_run_item_id, pay_line_id, exception_type, severity)
+    values (${e.payRunId}, ${e.payRunItemId}, ${e.payLineId}, ${e.exceptionType}, ${e.severity})
+    on conflict (pay_run_id, exception_type, coalesce(pay_line_id, pay_run_item_id, '00000000-0000-0000-0000-000000000000'::uuid)) do nothing`;
+}
+
+export async function resolveException(w: Tx, id: string, r: { resolution: string; resolvedBy: string | null; resolutionDrId: string | null; resolutionNote: string | null }): Promise<void> {
+  await q(w)`update pay.pay_run_exceptions set status = 'resolved', resolution = ${r.resolution}, resolved_by = ${r.resolvedBy},
+    resolved_at = now(), resolution_dr_id = ${r.resolutionDrId}, resolution_note = ${r.resolutionNote} where id = ${id} and status = 'open'`;
+}
+
+export async function insertAttempt(w: Tx, a: { id: string; payRunItemId: string; attemptNo: number; idempotencyKey: string; providerAccountId: string; rail: string; providerObjectType: AttemptRow['providerObjectType']; ourReference: string; amountMinor: bigint; currency: string }): Promise<void> {
+  await q(w)`insert into pay.payout_attempts (id, pay_run_item_id, attempt_no, idempotency_key, provider_account_id, rail, provider_object_type, our_reference, amount_minor, currency)
+    values (${a.id}, ${a.payRunItemId}, ${a.attemptNo}, ${a.idempotencyKey}, ${a.providerAccountId}, ${a.rail}, ${a.providerObjectType}, ${a.ourReference}, ${a.amountMinor.toString()}, ${a.currency})`;
+}
+
+export async function updateAttempt(w: Tx, id: string, fields: Record<string, unknown>): Promise<void> {
+  const sql = q(w);
+  const sets = Object.entries(fields).map(([k, v]) => sql`${sql(k)} = ${v as never}`);
+  if (sets.length === 0) return;
+  await sql`update pay.payout_attempts set ${sets.reduce((a, b) => sql`${a}, ${b}`)} where id = ${id}`;
+}
+
+export async function lastAttempt(tx: Tx, payRunItemId: string): Promise<AttemptRow | null> {
+  const rows = await q(tx).unsafe<RawAttempt[]>(`select ${ATTEMPT_COLS} from pay.payout_attempts where pay_run_item_id = $1 order by attempt_no desc limit 1`, [payRunItemId]);
+  return rows[0] ? mapAttempt(rows[0]) : null;
+}
+
+export async function runItemLineRows(tx: Tx, itemId: string): Promise<{ payLineId: string; amountMinor: bigint; direction: 'credit' | 'debit' }[]> {
+  const rows = await q(tx)<{ pay_line_id: string; amount_minor: string; direction: 'credit' | 'debit' }[]>`select pay_line_id, amount_minor::text, direction from pay.pay_run_item_lines where pay_run_item_id = ${itemId} order by pay_line_id`;
+  return rows.map((r) => ({ payLineId: r.pay_line_id, amountMinor: BigInt(r.amount_minor), direction: r.direction }));
+}

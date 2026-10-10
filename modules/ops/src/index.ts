@@ -5,3 +5,4 @@
 import 'server-only';
 
 export { manifest } from './manifest';
+export * from './registry';

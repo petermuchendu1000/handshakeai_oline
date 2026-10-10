@@ -84,6 +84,9 @@ importers:
       '@pantheons/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@pantheons/vetting':
+        specifier: workspace:*
+        version: link:../../modules/vetting
       '@pantheons/work':
         specifier: workspace:*
         version: link:../../modules/work

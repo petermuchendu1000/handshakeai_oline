@@ -130,7 +130,7 @@ describe('appeal lifecycle', () => {
       expect(saved.ok).toBe(true);
       if (!saved.ok) return;
       const published = await h.command(PublishAppealDecision, w.reviewer, { appealId: sent.value.appealId, lockVersion: saved.value.lockVersion, idempotencyKey: crypto.randomUUID() });
-      if (!published.ok) throw new Error(JSON.stringify(published.error));
+      expect(published.ok).toBe(true);
       if (!published.ok) return;
       expect(published.value.outcome).toBe('overturned');
       const status = await h.query(GetStandingStatus, w.practitioner, {});
@@ -185,7 +185,7 @@ describe('appeal lifecycle', () => {
       const w = await world(h);
       const otherLead = await makeStaff(h, ['ts_lead']);
       const withdrawn = await h.command(WithdrawAccountReview, otherLead, { accountReviewId: w.reviewId, reasoning: 'The investigation found the overlap was a cited public standard, so the review is withdrawn.', commandExecutionId: crypto.randomUUID() });
-      if (!withdrawn.ok) throw new Error(JSON.stringify(withdrawn.error));
+      expect(withdrawn.ok).toBe(true);
       expect(withdrawn.ok && withdrawn.value.liftedRestrictions).toBe(1);
       const status = await h.query(GetStandingStatus, w.practitioner, {});
       expect(status.ok && status.value.status).toBe('good_standing');

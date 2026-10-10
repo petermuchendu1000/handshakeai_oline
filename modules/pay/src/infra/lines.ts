@@ -206,3 +206,33 @@ export async function lineEvents(tx: Tx, lineIds: readonly string[]): Promise<{ 
     select pay_line_id, seq, event_type, occurred_at from pay.pay_line_events where pay_line_id = any(${lineIds as never}::uuid[]) order by pay_line_id, seq`;
   return rows.map((r) => ({ payLineId: r.pay_line_id, seq: r.seq, eventType: r.event_type, occurredAt: r.occurred_at }));
 }
+
+/** Lines payable in a run (17 §4.3 item 2): accepted/released/carried_forward, not held, not in another live item,
+ *  earned in a cycle whose cutoff is on or before the run cycle's cutoff. ageCycles counts closed cycles since. */
+export async function payableLinesForCutoff(tx: Tx, cutoffAt: string, practitionerIds: readonly string[] | null): Promise<{ payLineId: string; practitionerId: string; currency: string; direction: 'credit' | 'debit'; amountMinor: bigint; lineType: string; ageCycles: number }[]> {
+  const rows = await q(tx).unsafe<{ pay_line_id: string; practitioner_id: string; currency: string; direction: 'credit' | 'debit'; amount_minor: string; line_type: string; age_cycles: number }[]>(
+    `select s.pay_line_id, s.practitioner_id, s.currency, l.direction, s.amount_minor::text, s.line_type,
+            (select count(*)::int from pay.pay_cycles cc where cc.cutoff_at <= $1::timestamptz and cc.cutoff_at >= c.cutoff_at) as age_cycles
+       from pay.pay_line_states s
+       join pay.pay_lines l on l.id = s.pay_line_id
+       join pay.pay_cycles c on c.id = s.cycle_id
+      where s.status in ('accepted','released','carried_forward')
+        and c.cutoff_at <= $1::timestamptz
+        and ($2::uuid[] is null or s.practitioner_id = any($2::uuid[]))
+        and not exists (select 1 from pay.pay_run_item_lines x
+                          join pay.pay_run_items i on i.id = x.pay_run_item_id
+                         where x.pay_line_id = s.pay_line_id and i.status not in ('failed','returned','excluded'))
+      order by s.practitioner_id, s.currency, s.pay_line_id`,
+    [cutoffAt, (practitionerIds ?? null) as never],
+  );
+  return rows.map((r) => ({ payLineId: r.pay_line_id, practitionerId: r.practitioner_id, currency: r.currency.trim(), direction: r.direction, amountMinor: BigInt(r.amount_minor), lineType: r.line_type, ageCycles: r.age_cycles }));
+}
+
+/** Trailing median item net for a practitioner (A-17 amount rule): median of prior paid run items. */
+export async function trailingMedianNet(tx: Tx, practitionerId: string, currency: string): Promise<bigint | null> {
+  const rows = await q(tx)<{ m: string | null }[]>`
+    select percentile_cont(0.5) within group (order by net_amount_minor)::bigint::text as m
+      from pay.pay_run_items i join pay.pay_runs r on r.id = i.pay_run_id
+     where i.practitioner_id = ${practitionerId} and i.currency = ${currency} and i.status in ('paid','in_transit','sending','included')`;
+  return rows[0]?.m == null ? null : BigInt(rows[0].m);
+}
