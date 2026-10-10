@@ -219,9 +219,41 @@ export const GetWorkflow = queryDescriptor({
   }),
 });
 
+/**
+ * `EngagementRequirements` v1 as 13 stores it (13 §2.2 `labs.engagements.requirements`), typed here instead of an
+ * untyped record so 12 and 14 read the requirement bar without re-parsing jsonb. Every member has a default: a row
+ * written before a member existed must not turn a read into a dependency outage.
+ *
+ * `credentials` carries the lab's own words (`requirement`), not a credential-type id from 11's taxonomy, and
+ * `languages` carries codes with no proficiency. A consumer that gates on a typed credential or a language level
+ * therefore cannot be served from here yet — that needs `EngagementRequirements` v2 and a migration, and guessing
+ * an id would gate the wrong people.
+ */
+const engagementRequirements = z.object({
+  fieldIds: z.array(uuid).default([]),
+  credentials: z.array(z.object({ fieldId: uuid, requirement: z.string() })).default([]),
+  minYearsInPractice: z.number().int().nullable().default(null),
+  currentPracticeRequired: z.boolean().default(false),
+  languages: z.array(z.string()).default([]),
+});
+
 const terms = z.object({
-  engagementId: uuid, projectId: uuid, title: z.string(), summary: z.string(), status: z.string(), briefTypeCodes: z.array(z.string()), requirements: z.record(z.string(), z.unknown()),
-  rateMinor: minor, rateUnit: z.string(), currency: z.string(), rateCardId: uuid, hoursPerWeekMin: z.number().int(), hoursPerWeekMax: z.number().int(),
+  engagementId: uuid, labOrgId: uuid, projectId: uuid, title: z.string(), summary: z.string(), status: z.string(), briefTypeCodes: z.array(z.string()),
+  requirements: engagementRequirements, requirementsSchemaVersion: z.number().int(),
+  /**
+   * The field this engagement is priced and paneled on, and its sub-fields: `requirements.fieldIds` head and tail.
+   * `DefineEngagement` resolves the rate card with `fieldIds[0]` (13 §4.8 item 1), so the head is the field of
+   * record — a different answer here would panel against a field the terms were not priced for. Null only when the
+   * requirements carry no field at all, which `DefineEngagement` does not allow.
+   */
+  fieldId: uuid.nullable(), subFieldIds: z.array(uuid),
+  /** The project's tier, copied from the signed SOW (13 §4.6 step 5). 14 gates restricted work on it. */
+  securityTier: z.string(),
+  /** The project's delivery lead (`labs.projects.delivery_lead_staff_user_id`); null before one is assigned. */
+  engagementLeadStaffId: uuid.nullable(),
+  /** The Standard version in force for this engagement; null until the Standard has a live version. */
+  standardVersionId: uuid.nullable(),
+  rateMinor: minor, rateUnit: z.string(), currency: z.string(), rateCardId: uuid, rateMethodVersionId: uuid, hoursPerWeekMin: z.number().int(), hoursPerWeekMax: z.number().int(),
   expectedLengthDays: z.number().int(), expectedStartOn: date, expectedEndOn: date, timeZone: z.string(), noticeDays: z.number().int(), monitoringPolicy: z.string(),
   proctoringScope: z.string().nullable(), sectorLabel: z.string(), clientName: z.string().nullable(), clientNameDisclosure: z.enum(['withheld', 'after_contract', 'permitted']),
   eligibleCountryCodes: z.array(z.string()), workAuthorisationRequired: z.boolean(), visaSponsorshipOffered: z.boolean(), isProtected: z.boolean(), protectedCategories: z.array(z.string()),
