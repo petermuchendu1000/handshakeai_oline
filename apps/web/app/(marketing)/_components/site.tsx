@@ -55,6 +55,9 @@ const footerColumns: readonly FooterColumn[] = [
       { href: '/labs', label: t('component.mfooter.link.labs') },
       { href: '/labs/evaluations', label: t('component.mfooter.link.evaluations') },
       { href: '/labs/expert-data', label: t('component.mfooter.link.expertData') },
+      // M-36 is in the footer but not the lab nav: the service is not open, and the primary navigation is for
+      // what a client team can actually ask for today.
+      { href: '/labs/environments', label: t('component.mfooter.link.environments') },
       { href: '/labs/quality', label: t('component.mfooter.link.quality') },
       { href: '/trust', label: t('component.mfooter.link.trust') },
       { href: '/labs/network', label: t('component.mfooter.link.network') },
