@@ -37,7 +37,7 @@ describe('pay jobs', () => {
 
   test('providerJobs names and crons match the declarations', () => {
     for (const [name, flow] of Object.entries(providerJobs)) {
-      const job = byName.get(name);
+      const job = jobs.find((j) => j.jobName === name);
       expect(job, `providerJobs has ${name}, which is not a declared job`).toBeDefined();
       expect(flow.cron).toBe(job?.cron);
     }

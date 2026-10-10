@@ -9,7 +9,7 @@
   "E-52.contactSla": "A person replies within {value} {unit}.",
   "E-52.incident": "Many people are asking about this. Here is the latest.",
   "E-53.header.title": "Contact a person",
-  "E-53.intro.body": "Pick a topic. We show the reply time before you send, and a person always reads your message.",
+  "E-53.intro.body": "Pick a topic. You see the reply time before you send, and your message goes to a person; an AI answer first is optional and labelled.",
   "E-53.topic.label": "What is this about?",
   "E-53.topic.pay": "Pay",
   "E-53.topic.good_standing": "My standing",

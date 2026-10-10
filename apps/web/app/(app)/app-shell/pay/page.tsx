@@ -52,7 +52,7 @@ export default async function Page() {
             </tbody>
           </Table>
         )}
-        <p>{t('E-29.balances.neverLost')}</p>
+        <p>{t('E-29.balances.holdNote')}</p>
       </Card>
 
       {d?.nextPay ? (

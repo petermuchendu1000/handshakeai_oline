@@ -93,7 +93,7 @@
   "E-29.balances.emptyBody": "When you work on an open brief, pay is credited here.",
   "E-29.balances.held": "On hold",
   "E-29.balances.inPayment": "In payment",
-  "E-29.balances.neverLost": "Money is never lost: held pay is set aside with a reason and a review date, never taken.",
+  "E-29.balances.holdNote": "A hold does not take pay off this list: the amount moves to \u2018On hold\u2019 and keeps its basis and review date.",
   "E-29.balances.pending": "Accepted",
   "E-29.balances.title": "Your balances",
   "E-29.header.lede": "What is pending, held and paid, and when your next pay arrives.",
