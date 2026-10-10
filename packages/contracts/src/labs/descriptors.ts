@@ -247,8 +247,11 @@ const terms = z.object({
    * requirements carry no field at all, which `DefineEngagement` does not allow.
    */
   fieldId: uuid.nullable(), subFieldIds: z.array(uuid),
-  /** The project's tier, copied from the signed SOW (13 §4.6 step 5). 14 gates restricted work on it. */
-  securityTier: z.string(),
+  /**
+   * The project's tier, copied from the signed SOW (13 §4.6 step 5). 14 gates restricted work on it, so an unknown
+   * tier is `null` and never an empty string: a consumer must fail rather than read "not restricted" into a gap.
+   */
+  securityTier: z.string().nullable(),
   /** The project's delivery lead (`labs.projects.delivery_lead_staff_user_id`); null before one is assigned. */
   engagementLeadStaffId: uuid.nullable(),
   /** The Standard version in force for this engagement; null until the Standard has a live version. */

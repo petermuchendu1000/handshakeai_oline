@@ -12,7 +12,8 @@ import { readFileSync } from 'node:fs';
 import { configureContent } from '../../src/infra/runtime';
 import { catalogueContentSource, legalSourceSha256 } from '../../src/infra/content-source';
 import type { LegalSource } from '../../src/domain/legal-render';
-import { GetLegalDocumentText } from '@pantheons/contracts/content';
+import { GetLegalDocumentText, GetSubscriptionContact } from '@pantheons/contracts/content';
+import { factsQueryOutputSchema } from '@pantheons/contracts/comms';
 import { closeDb, ensureTestFixtures, withRollback, type Harness } from './harness';
 
 // The pgTAP fixture helpers these tests build their personas with are dropped by `supabase db reset`.
@@ -491,5 +492,56 @@ test('content.subscribe_is_not_an_email_enumeration_oracle (app side): the same 
     // An audit row is written both times, so the trail does not reveal which submissions were new either.
     const audits = await h.sql<{ n: string }>('app_system', `select count(*)::text as n from platform.audit_log where object_type = 'update_subscription' and object_id = '${subscriptionId}'`);
     expect(Number(audits[0]?.n)).toBe(2);
+  });
+});
+
+test('content.subscription_confirm_chain (app side): Subscribe emits, and the facts query answers 22 contract', async () => {
+  // 22 can only send the confirmation email if both halves exist: an event to trigger the notification type, and a
+  // facts query whose OUTPUT SHAPE it can parse (a different shape is FACTS_UNAVAILABLE and sends nothing).
+  await withRollback(async (h) => {
+    const anon = { kind: 'anonymous' as const, userId: null, correlationId: uuid(), locale: 'en', timeZone: 'UTC' };
+    const subscribed = await h.command(Subscribe, anon, {
+      topic: 'research', email: 'reader@example.test', emailSha256: hex64('f0'), labOrgId: null, botCheckPassed: true,
+    });
+    if (!subscribed.ok) throw new Error(`subscribe failed: ${subscribed.error.code}`);
+    const subscriptionId = subscribed.value.subscriptionId;
+
+    // 1. The event is on the outbox, pseudonymous: the address is NOT in the payload (00 §9.1).
+    const events = await h.sql<{ type: string; payload: Record<string, unknown>; aggregate_id: string }>(
+      'app_system', `select type, payload, aggregate_id from platform.outbox_events where type = 'content.subscription.pending'`);
+    expect(events.length).toBe(1);
+    expect(events[0]?.payload['topic']).toBe('research');
+    expect(JSON.stringify(events[0]?.payload)).not.toContain('reader@example.test');
+    expect(events[0]?.aggregate_id).toBe(subscriptionId);
+
+    // 2. The facts query answers 22's contract exactly, with the visitor's address and the confirm token.
+    const system = { kind: 'system' as const, userId: null, job: 'comms.deliver_messages', correlationId: uuid(), locale: 'en', timeZone: 'UTC' };
+    const factsInput = {
+      typeKey: 'content.subscription_confirm',
+      event: {
+        id: uuid(), type: 'content.subscription.pending', occurredAt: new Date().toISOString(),
+        aggregate: { type: 'update_subscription', id: subscriptionId },
+        tenantId: null, subjectPractitionerId: null,
+        payload: { subscription_id: `ups_${subscriptionId}`, topic: 'research' },
+      },
+      subject: null, recipientUserId: null,
+    };
+    const facts = await h.query(GetSubscriptionContact, system, factsInput as never);
+    if (!facts.ok) throw new Error(`facts failed: ${facts.error.code}`);
+    // The shape is the feature: 22 parses it with this very schema.
+    expect(factsQueryOutputSchema.safeParse(facts.value).success).toBe(true);
+    expect(facts.value.stillRelevant).toBe(true);
+    // `kind: 'visitor'` is required, and is what makes 22 resolve the PUBLIC origin for the link.
+    expect(facts.value.recipients?.[0]).toMatchObject({ kind: 'visitor', email: 'reader@example.test' });
+    expect(facts.value.facts['confirm_token']).toMatch(/^[0-9a-f]{64}$/);
+
+    // 3. Once confirmed, a second confirmation email is cancelled rather than sent.
+    await h.sql('writer_content', `update content.update_subscriptions set status = 'active', confirmed_at = now() where id = '${subscriptionId}'`);
+    const after = await h.query(GetSubscriptionContact, system, factsInput as never);
+    expect(after.ok && after.value.stillRelevant).toBe(false);
+
+    // 4. Only `app_system` may read it: it returns an address.
+    const asStaff = await h.query(GetSubscriptionContact, await staffActor(h, 'comms_editor'), factsInput as never);
+    expect(asStaff.ok).toBe(false);
   });
 });

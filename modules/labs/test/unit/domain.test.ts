@@ -6,6 +6,7 @@ import { completionBps } from '../../src/domain/scope';
 import { minimumNoticeDays, paysLessThanPredecessor } from '../../src/domain/engagements';
 import { isPhaseTransitionAllowed } from '../../src/domain/project';
 import { defaultWorkflowGraph, validateWorkflow } from '../../src/domain/workflow';
+import { demandWeeks, weekStart, weekWindow } from '../../src/domain/demand';
 
 describe('labs billing', () => {
   test('hoursAmountMinor rounds half-up (00 §7.1)', () => {
@@ -99,5 +100,45 @@ describe('labs scope, engagements, phase, workflow', () => {
   });
   test('the house default workflow validates (C10)', () => {
     expect(validateWorkflow(defaultWorkflowGraph(2), 2)).toEqual([]);
+  });
+});
+
+describe('labs demand schedule (13 §5.2; 14 §4.2 S(w) and P(w))', () => {
+  const eng = (over: Partial<Parameters<typeof demandWeeks>[0][number]> = {}) => ({
+    fieldId: '0199aaaa-0000-7000-8000-00000000000a', placesCount: 4, hoursPerWeekMin: 10,
+    expectedStartOn: '2026-10-05', expectedEndOn: '2026-11-01', ...over,
+  });
+
+  test('weekStart is the ISO Monday, matching staffing.demand_forecasts.week_on', () => {
+    expect(weekStart('2026-10-10')).toBe('2026-10-05'); // a Saturday → that week's Monday
+    expect(weekStart('2026-10-05')).toBe('2026-10-05');
+    expect(weekWindow('2026-10-10', 3)).toEqual(['2026-10-05', '2026-10-12', '2026-10-19']);
+  });
+
+  test('a signed SOW states signed seconds and nothing pipeline', () => {
+    const rows = demandWeeks([eng()], weekWindow('2026-10-10', 2), true);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ weekOn: '2026-10-05', signedSowSeconds: 4 * 10 * 3600, pipelineSeconds: 0, pipelineWeightedSeconds: 0, engagementsCounted: 1 });
+  });
+
+  test('an unsigned SOW states unweighted pipeline seconds, never a weighted figure (D-38 open)', () => {
+    const rows = demandWeeks([eng()], weekWindow('2026-10-10', 1), false);
+    expect(rows[0]).toMatchObject({ signedSowSeconds: 0, pipelineSeconds: 4 * 10 * 3600, pipelineWeightedSeconds: 0 });
+  });
+
+  test('withheld places are unknown, not zero: they add no seconds and are counted apart', () => {
+    const rows = demandWeeks([eng({ placesCount: null }), eng()], weekWindow('2026-10-10', 1), true);
+    expect(rows[0]).toMatchObject({ signedSowSeconds: 4 * 10 * 3600, engagementsCounted: 1, engagementsWithUnknownPlaces: 1 });
+  });
+
+  test('an engagement contributes only to the weeks it runs', () => {
+    const rows = demandWeeks([eng({ expectedStartOn: '2026-10-05', expectedEndOn: '2026-10-09' })], weekWindow('2026-10-10', 3), true);
+    expect(rows.map((r) => r.weekOn)).toEqual(['2026-10-05']);
+  });
+
+  test('two fields in one week stay separate rows', () => {
+    const rows = demandWeeks([eng(), eng({ fieldId: '0199aaaa-0000-7000-8000-00000000000b', placesCount: 1 })], weekWindow('2026-10-10', 1), true);
+    expect(rows).toHaveLength(2);
+    expect(rows.map((r) => r.signedSowSeconds)).toEqual([4 * 10 * 3600, 1 * 10 * 3600]);
   });
 });

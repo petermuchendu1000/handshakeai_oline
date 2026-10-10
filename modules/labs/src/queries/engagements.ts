@@ -8,12 +8,12 @@
 import { defineQuery, ok, type QueryContext } from '@pantheons/kernel';
 import { GetEngagementListing, GetEngagementTerms, ListEngagementListings, ListEngagementNotices } from '@pantheons/contracts/labs';
 import { labsFail } from '../domain/errors';
-import { listingBadges, listingVariant } from '../domain/engagements';
+import { engagementRequirementsSchema, listingBadges, listingVariant, REQUIREMENTS_SCHEMA_VERSION } from '../domain/engagements';
 import { suppressSmallN } from '../domain/notices';
 import { getLabOrg } from '../infra/orgs-repo';
 import { ackCounts, getEngagement, getListingForEngagement, getPublicListingBySlug, listNotices, listPublicListings, ownAcknowledgements, type PublicListingRow } from '../infra/engagements-repo';
 import { getStandard, getStandardVersion } from '../infra/standards-repo';
-import { getWorkflow, getWorkflowForProject, listWorkflowVersions } from '../infra/projects-repo';
+import { getProject, getWorkflow, getWorkflowForProject, listWorkflowVersions } from '../infra/projects-repo';
 import { sqlOf } from '../infra/sql';
 import { isLabOrStaff, isPractitioner, isSystemActor } from '../commands/_shared';
 import { civilDateIn, tenantAccess } from './_access';
@@ -39,14 +39,27 @@ export const getEngagementTerms = defineQuery(GetEngagementTerms, {
     if (access.value === 'practitioner' && !(await isEngagedOn(ctx, e.id)) && !(listing && (listing.status === 'live' || listing.status === 'closed'))) return labsFail('NOT_FOUND');
     if (access.value === 'lab' && e.status === 'draft') return labsFail('NOT_FOUND');
     const org = await getLabOrg(ctx.tx, e.labOrgId);
+    const project = await getProject(ctx.tx, e.projectId);
     const standard = await getStandard(ctx.tx, e.standardId);
     const live = standard?.liveVersionId ? await getStandardVersion(ctx.tx, standard.liveVersionId) : null;
     const workflow = e.workflowId ? await getWorkflow(ctx.tx, e.workflowId) : await getWorkflowForProject(ctx.tx, e.projectId);
     const activeVersion = workflow?.activeVersionId ? (await listWorkflowVersions(ctx.tx, workflow.id)).find((v) => v.id === workflow.activeVersionId) ?? null : null;
     const disclosure = org?.clientNameDisclosure ?? 'withheld';
+    // The field of record is the head of `requirements.fieldIds`: `DefineEngagement` resolves the rate card with
+    // exactly that id (13 §4.8 item 1), so panelling on anything else would staff a field the terms were not
+    // priced for. The tail are the sub-fields. Both are read through the stored shape, never guessed.
+    const requirements = engagementRequirementsSchema.safeParse(e.requirements);
+    const fieldIds = requirements.success ? requirements.data.fieldIds : [];
     return ok({
-      engagementId: e.id, projectId: e.projectId, title: e.title, summary: e.summary, status: e.status, briefTypeCodes: e.briefTypeCodes, requirements: e.requirements,
-      rateMinor: e.rateMinor.toString(), rateUnit: e.rateUnit, currency: e.currency, rateCardId: e.rateCardId, hoursPerWeekMin: e.hoursPerWeekMin, hoursPerWeekMax: e.hoursPerWeekMax,
+      engagementId: e.id, labOrgId: e.labOrgId, projectId: e.projectId, title: e.title, summary: e.summary, status: e.status, briefTypeCodes: e.briefTypeCodes,
+      requirements: requirements.success ? requirements.data : { fieldIds: [], credentials: [], minYearsInPractice: null, currentPracticeRequired: false, languages: [] },
+      requirementsSchemaVersion: REQUIREMENTS_SCHEMA_VERSION,
+      fieldId: fieldIds[0] ?? null, subFieldIds: fieldIds.slice(1),
+      securityTier: project?.securityTier ?? null,
+      engagementLeadStaffId: project?.deliveryLeadStaffUserId ?? null,
+      standardVersionId: standard?.liveVersionId ?? null,
+      rateMinor: e.rateMinor.toString(), rateUnit: e.rateUnit, currency: e.currency, rateCardId: e.rateCardId, rateMethodVersionId: e.rateMethodVersionId,
+      hoursPerWeekMin: e.hoursPerWeekMin, hoursPerWeekMax: e.hoursPerWeekMax,
       expectedLengthDays: e.expectedLengthDays, expectedStartOn: e.expectedStartOn, expectedEndOn: e.expectedEndOn, timeZone: e.timeZone, noticeDays: e.noticeDays, monitoringPolicy: e.monitoringPolicy,
       proctoringScope: e.proctoringScope, sectorLabel: e.sectorLabel,
       clientName: e.clientNameShown && disclosure === 'permitted' ? (org?.publicDisplayName ?? null) : null,

@@ -599,6 +599,11 @@ export const manifest = defineManifest({
       "type": "content.press_request.submitted",
       "version": 1,
       "auditOnly": false
+    },
+    {
+      "type": "content.subscription.pending",
+      "version": 1,
+      "auditOnly": false
     }
   ],
   "consumes": [

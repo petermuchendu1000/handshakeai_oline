@@ -245,6 +245,7 @@ for (let attempt = 0; attempt < 3; attempt += 1) {
     .then(() => true)
     .catch(() => false);
   if (saved) break;
+  process.stdout.write(`enrol attempt ${attempt} did not reach step 3; url=${page.url()} text=${((await page.textContent('body')) ?? '').replace(/\s+/g, ' ').slice(0, 300)}\n`);
   if (attempt === 2) throw new Error(`two-step enrolment never completed: ${((await page.textContent('body')) ?? '').slice(0, 600)}`);
 }
 await page.getByLabel("I've stored these somewhere safe").check();

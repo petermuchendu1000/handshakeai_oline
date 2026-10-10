@@ -36,6 +36,7 @@ import { listDiligenceDocuments, listDocumentRequests, listPressRequests } from 
 import { getPageByRoute, getPublishedEntry, getSitemap, listDocuments } from './queries/documents';
 import { getCopyGate, getCopyGates } from './queries/gates';
 import { getHelpArticle, searchHelpArticles } from './queries/help';
+import { getSubscriptionContact } from './queries/subscriptions';
 import { getLegalAcceptanceStatus, getLegalDocument, getLegalDocumentDiff, getLegalDocumentText } from './queries/legal';
 
 export const commands: readonly AnyCommandDefinition[] = [
@@ -114,6 +115,7 @@ export const queries: readonly QueryDefinition[] = [
   listTopicSubscribersQuery,
   getContentHealth,
   exportPractitionerData,
+  getSubscriptionContact,
 ] as unknown as readonly QueryDefinition[];
 
 export { subscribers } from './subscribers';

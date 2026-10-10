@@ -24,8 +24,16 @@ async function call<T>(path: string, method: string, body: unknown): Promise<Api
 export const claimLease = (briefId: string, tabId: string, force = false) =>
   call<{ lease: 'granted'; draftRev: number; answersRevs: Record<string, number>; sessionId: string | null }>(`/api/work/briefs/${briefId}/lease`, 'POST', { tab_id: tabId, force });
 
+/**
+ * `work.OpenBrief` returns the session it opened, NOT a meter: its output is `{ briefId, sessionId, seq, reopened }`
+ * (`modules/work/src/commands/open-brief.ts`). This was declared here as if it returned `meterState` and
+ * `totalSeconds`, and because `call` casts the JSON rather than parsing it, nothing caught the mismatch: the
+ * workspace read two fields that were never in the body, set the meter to `undefined`, and `formatDuration` threw
+ * `RangeError: Duration must be a non-negative number of seconds`, taking the whole brief page down. The meter
+ * comes from `heartbeat` and `sendEvents`, which really do return one.
+ */
 export const openBrief = (briefId: string, tabId: string, clientMonoMs: number, clientEventId: string) =>
-  call<{ sessionId: string; meterState: string; loggedSeconds: number; totalSeconds: number }>(`/api/work/briefs/${briefId}/open`, 'POST', { tab_id: tabId, client_mono_ms: clientMonoMs, client_event_id: clientEventId });
+  call<{ briefId: string; sessionId: string; seq: number; reopened: boolean }>(`/api/work/briefs/${briefId}/open`, 'POST', { tab_id: tabId, client_mono_ms: clientMonoMs, client_event_id: clientEventId });
 
 export const saveAnswer = (briefId: string, body: Record<string, unknown>) =>
   call<{ status: string; rev: number; draftRev: number; savedAt: string }>(`/api/work/briefs/${briefId}/draft`, 'PATCH', body);

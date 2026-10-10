@@ -61,10 +61,11 @@ export function WorkspaceClient({ briefId, questions, initialAnswers, session, e
       if (cancelled || !lease.ok) return;
       const opened = await openBrief(briefId, tabId, mono(), uuid());
       if (cancelled || !opened.ok) return;
+      // OpenBrief answers with the session it opened, not with a meter, so only the session id is taken from it.
+      // The meter stays on the server-rendered figures until the first heartbeat, which does carry one; reading a
+      // meter that was never in the body is what set `elapsed` to `undefined` and crashed the page.
       sessionRef.current = opened.value.sessionId;
       setSessionId(opened.value.sessionId);
-      setMeterState(opened.value.meterState);
-      setElapsed(opened.value.totalSeconds);
     })();
     return () => {
       cancelled = true;

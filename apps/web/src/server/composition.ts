@@ -41,7 +41,7 @@ import {
   type Result,
   type SchemaName,
 } from '@pantheons/kernel';
-import { createEmit, PgFlagsClient, PgOutboxWriter, PgParameterReader, recordErrorReference, jobs as platformJobs, type SubscriberRegistration } from '@pantheons/platform';
+import { createEmit, PgFlagsClient, PgOutboxWriter, PgParameterReader, recordErrorReference, jobs as platformJobs, queries as platformQueries, subscribers as platformSubscribers, type SubscriberRegistration } from '@pantheons/platform';
 import type { z } from 'zod';
 import { configureContentPorts } from './content-runtime';
 import { getDb } from './db';
@@ -83,6 +83,7 @@ for (const definition of quality.queries) queryRegistry.register(definition);
 for (const definition of delivery.queries) queryRegistry.register(definition);
 for (const definition of pay.queries) queryRegistry.register(definition);
 for (const definition of content.queries) queryRegistry.register(definition);
+for (const definition of platformQueries) queryRegistry.register(definition);
 
 // 23 holds its ports in a module-level holder rather than on the CommandEnvironment, so they are configured here,
 // at composition load, before any content query or command can run (content-runtime.ts; every port fails closed).
@@ -105,6 +106,7 @@ export const subscriptions: readonly SubscriberRegistration[] = [
   ...(delivery.subscribers as unknown as SubscriberRegistration[]),
   ...(pay.subscribers as unknown as SubscriberRegistration[]),
   ...(content.subscribers as unknown as SubscriberRegistration[]),
+  ...(platformSubscribers as unknown as SubscriberRegistration[]),
 ];
 
 /**

@@ -26,19 +26,25 @@ export function WorkLogMeter({
   policyHref,
   className,
 }: WorkLogMeterProps) {
-  const minutes = Math.floor(elapsedSeconds / 60);
-  const minE = Math.round(estimate.minSeconds / 60);
-  const maxE = Math.round(estimate.maxSeconds / 60);
-  const scaleMax = Math.max(estimate.maxSeconds, elapsedSeconds) || 1;
-  const within = Math.min(elapsedSeconds, estimate.maxSeconds) / scaleMax;
-  const over =
-    elapsedSeconds > estimate.maxSeconds ? (elapsedSeconds - estimate.maxSeconds) / scaleMax : 0;
+  // `formatDuration` is right to refuse a negative or non-finite duration, but a meter is a read-out of a number
+  // the server owns, and a bad number must not take the brief page down with it: a practitioner mid-brief would
+  // lose the page and their place in the work. So the meter shows the honest floor of zero and keeps rendering,
+  // and the defect stays visible upstream where the figure is produced rather than being papered over there.
+  const safeElapsed = Number.isFinite(elapsedSeconds) ? Math.max(0, elapsedSeconds) : 0;
+  const safeMin = Number.isFinite(estimate.minSeconds) ? Math.max(0, estimate.minSeconds) : 0;
+  const safeMax = Number.isFinite(estimate.maxSeconds) ? Math.max(safeMin, estimate.maxSeconds) : safeMin;
+  const minutes = Math.floor(safeElapsed / 60);
+  const minE = Math.round(safeMin / 60);
+  const maxE = Math.round(safeMax / 60);
+  const scaleMax = Math.max(safeMax, safeElapsed) || 1;
+  const within = Math.min(safeElapsed, safeMax) / scaleMax;
+  const over = safeElapsed > safeMax ? (safeElapsed - safeMax) / scaleMax : 0;
   const isOver = over > 0;
   const valueText = `${minutes} minutes, estimate ${minE} to ${maxE}${isOver ? ', over estimate, still paid' : ''}${paused ? ', paused' : ''}`;
   return (
     <div className={cx('pa-worklog', paused && 'pa-worklog--paused', className)}>
       <span className="pa-worklog__label">{msg('component.workLog.label')}</span>
-      <span className="pa-worklog__elapsed pa-mono">{formatDuration(elapsedSeconds)}</span>
+      <span className="pa-worklog__elapsed pa-mono">{formatDuration(safeElapsed)}</span>
       <span
         className="pa-worklog__track"
         role="meter"

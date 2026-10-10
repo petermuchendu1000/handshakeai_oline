@@ -304,13 +304,60 @@ export async function resolveSowComment(tx: DbTransaction, commentId: string, by
   return rows.length === 1;
 }
 
-/** Signed SOW versions' delivery schedules for 14's demand forecast (ListDemandSchedule; no practitioner data). */
-export async function signedSchedules(tx: DbTransaction): Promise<{ projectId: string; labOrgId: string; deliverySchedule: unknown; plannedStartOn: string | null; plannedEndOn: string | null }[]> {
-  const rows = await sqlOf(tx)<{ project_id: string; lab_org_id: string; delivery_schedule: unknown; planned_start_on: string | null; planned_end_on: string | null }[]>`
-    select s.project_id, s.lab_org_id, v.delivery_schedule, v.planned_start_on::text as planned_start_on, v.planned_end_on::text as planned_end_on
-      from labs.sows s join labs.sow_versions v on v.id = s.signed_version_id and v.lab_org_id = s.lab_org_id
-     where s.status = 'signed'`;
-  return rows.map((r) => ({ projectId: r.project_id, labOrgId: r.lab_org_id, deliverySchedule: r.delivery_schedule, plannedStartOn: r.planned_start_on, plannedEndOn: r.planned_end_on }));
+export interface DemandSowRow {
+  readonly projectId: string;
+  readonly labOrgId: string;
+  readonly sowStatus: string;
+  readonly signed: boolean;
+  readonly plannedStartOn: string | null;
+  readonly plannedEndOn: string | null;
+  readonly engagements: { fieldId: string; placesCount: number | null; hoursPerWeekMin: number; expectedStartOn: string; expectedEndOn: string }[];
+}
+
+/**
+ * Demand sources for 14's capacity forecast (`ListDemandSchedule`; 13 §5.2): every SOW still in play — `signed` is
+ * S(w), `negotiating` is the pipeline — with the live engagements of its project and the field each one draws on.
+ *
+ * The field comes from the engagement's Standard (`labs.standards.field_id`), and the hours from the engagement's
+ * own places and weekly commitment, so a demand figure is the terms the lab signed rather than a reading of the
+ * SOW's free-form `delivery_schedule` jsonb, which carries planned batches of items and no hours at all. Void SOWs
+ * and engagements that are over (`closed`, `ended`) place no demand and are left out. No practitioner data.
+ */
+export async function demandSources(tx: DbTransaction): Promise<DemandSowRow[]> {
+  const rows = await sqlOf(tx)<{
+    project_id: string; lab_org_id: string; sow_status: string; planned_start_on: string | null; planned_end_on: string | null;
+    field_id: string | null; places_count: number | null; hours_per_week_min: number | null; expected_start_on: string | null; expected_end_on: string | null;
+  }[]>`
+    with sow_plan as (
+      select s.id, s.project_id, s.lab_org_id, s.status as sow_status,
+             coalesce(s.signed_version_id, (select v2.id from labs.sow_versions v2
+                                             where v2.sow_id = s.id and v2.lab_org_id = s.lab_org_id
+                                             order by v2.version_no desc limit 1)) as version_id
+        from labs.sows s
+       where s.status in ('signed', 'negotiating')
+    )
+    select sp.project_id, sp.lab_org_id, sp.sow_status,
+           v.planned_start_on::text as planned_start_on, v.planned_end_on::text as planned_end_on,
+           st.field_id, e.places_count, e.hours_per_week_min,
+           e.expected_start_on::text as expected_start_on, e.expected_end_on::text as expected_end_on
+      from sow_plan sp
+      left join labs.sow_versions v on v.id = sp.version_id and v.lab_org_id = sp.lab_org_id
+      left join labs.engagements e on e.project_id = sp.project_id and e.lab_org_id = sp.lab_org_id and e.status in ('draft', 'open')
+      left join labs.standards st on st.id = e.standard_id and st.lab_org_id = e.lab_org_id
+     order by sp.project_id`;
+  const byProject = new Map<string, DemandSowRow>();
+  for (const r of rows) {
+    const key = `${r.project_id}|${r.sow_status}`;
+    const row = byProject.get(key) ?? {
+      projectId: r.project_id, labOrgId: r.lab_org_id, sowStatus: r.sow_status, signed: r.sow_status === 'signed',
+      plannedStartOn: r.planned_start_on, plannedEndOn: r.planned_end_on, engagements: [],
+    };
+    if (r.field_id !== null && r.hours_per_week_min !== null && r.expected_start_on !== null && r.expected_end_on !== null) {
+      row.engagements.push({ fieldId: r.field_id, placesCount: r.places_count, hoursPerWeekMin: r.hours_per_week_min, expectedStartOn: r.expected_start_on, expectedEndOn: r.expected_end_on });
+    }
+    byProject.set(key, row);
+  }
+  return [...byProject.values()];
 }
 
 /** The signed version of a project's current SOW (open guards, wind-down billing, invoice pricing). */

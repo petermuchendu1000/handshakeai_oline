@@ -1,16 +1,17 @@
 /**
  * Staff reads (13 §5.2; A-06, A-07): the projects list (client name masked unless the reader is the project's
  * delivery lead, A-29), leads with their SLA clock (delivery_lead, `leads:read`), the control room and the
- * signed-SOW demand schedule for 14 (system only; no practitioner data).
+ * demand schedule per field and ISO week for 14 (system only; no practitioner data).
  */
 import { defineQuery, ok } from '@pantheons/kernel';
 import { GetControlRoom, GetLead, ListDemandSchedule, ListLeads, ListProjects } from '@pantheons/contracts/labs';
+import { demandWeeks, weekWindow } from '../domain/demand';
 import { labsFail } from '../domain/errors';
 import { getLabOrg, getLead, listLeads } from '../infra/orgs-repo';
 import { getScopeForProject, getWorkflowForProject, listVisibleProjects, listWorkflowVersions } from '../infra/projects-repo';
 import { getListingForEngagement, listEngagementsForProject, listNotices } from '../infra/engagements-repo';
 import { listReleases, listStandardsForProject } from '../infra/standards-repo';
-import { listSignatures, listSowVersions, listSowsForProject, signedSchedules } from '../infra/sow-repo';
+import { demandSources, listSignatures, listSowVersions, listSowsForProject } from '../infra/sow-repo';
 import { countUnbilledUsage, listInvoicesForOrg } from '../infra/billing-repo';
 import { isStaff, isSystemActor, staffCan } from '../commands/_shared';
 import { projectFor } from './_access';
@@ -114,7 +115,35 @@ export const getControlRoom = defineQuery(GetControlRoom, {
   },
 });
 
+/**
+ * Demand per field and ISO week for 14's forecast (13 §5.2; 14 §4.2 S(w) and P(w)).
+ *
+ * This used to answer one row per signed SOW carrying that version's free-form `delivery_schedule` jsonb, which the
+ * schema constrains only to an array or an object and which holds planned batches of items, never hours per field.
+ * Its one consumer needs signed and pipeline seconds per field per week, so it had to guess and then fall back to
+ * "unavailable". The hours are now computed from the terms the lab actually signed — each live engagement's places
+ * × hours per week, attributed to its Standard's field for every week it runs.
+ *
+ * `pipelineWeighting` is `weights_not_decided` because the probability weights for pipeline deals are owned per
+ * D-38, which is still open; the unweighted pipeline hours are published as themselves so nothing is invented and
+ * nothing is lost. An empty answer means no engagement is running in the window, which is an absence of demand and
+ * not an outage — the difference matters, because 14 closes intake on "no demand".
+ */
 export const listDemandSchedule = defineQuery(ListDemandSchedule, {
   authorize: (a) => isSystemActor(a),
-  handler: async (ctx) => ok({ rows: (await signedSchedules(ctx.tx)).map((r) => ({ projectId: r.projectId, labOrgId: r.labOrgId, plannedStartOn: r.plannedStartOn, plannedEndOn: r.plannedEndOn, schedule: r.deliverySchedule })) }),
+  handler: async (ctx, input) => {
+    const weeks = weekWindow(ctx.now.slice(0, 10), input.weeks);
+    return ok({
+      pipelineWeighting: 'weights_not_decided' as const,
+      rows: (await demandSources(ctx.tx)).map((r) => ({
+        projectId: r.projectId,
+        labOrgId: r.labOrgId,
+        sowStatus: r.sowStatus,
+        signed: r.signed,
+        plannedStartOn: r.plannedStartOn,
+        plannedEndOn: r.plannedEndOn,
+        schedule: demandWeeks(r.engagements, weeks, r.signed),
+      })),
+    });
+  },
 });

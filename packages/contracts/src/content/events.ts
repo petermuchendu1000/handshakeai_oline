@@ -267,5 +267,22 @@ export const ContentPressRequestSubmitted = defineEvent({
   isUrgent: false,
 });
 
+/**
+ * `content.subscription.pending` v1. Ordering key: `subscription_id`.
+ * Payload source: producer §5.3. Consumers (31 §3, informational): 22.
+ */
+export const ContentSubscriptionPending = defineEvent({
+  type: 'content.subscription.pending',
+  version: 1,
+  orderingKey: 'subscription_id',
+  payload: z.object({
+    subscription_id: f.entityId,
+    topic: z.unknown(),
+  }).passthrough(),
+  payloadSpecified: true,
+  auditOnly: false,
+  isUrgent: false,
+});
+
 /** Every event module 23 (`content`) publishes, in registry order. */
-export const events = [ContentBenchmarkPublished, ContentConsentRecorded, ContentConsentRevoked, ContentContributionAccepted, ContentCopyGateChanged, ContentDiligenceDocumentPublished, ContentDocumentPublished, ContentDocumentRetired, ContentDocumentRequestFulfilled, ContentDocumentRequestSubmitted, ContentLegalDocumentEffective, ContentLegalDocumentPublished, ContentOpenDoorForwarded, ContentPressRequestSubmitted] as const;
+export const events = [ContentBenchmarkPublished, ContentConsentRecorded, ContentConsentRevoked, ContentContributionAccepted, ContentCopyGateChanged, ContentDiligenceDocumentPublished, ContentDocumentPublished, ContentDocumentRetired, ContentDocumentRequestFulfilled, ContentDocumentRequestSubmitted, ContentLegalDocumentEffective, ContentLegalDocumentPublished, ContentOpenDoorForwarded, ContentPressRequestSubmitted, ContentSubscriptionPending] as const;

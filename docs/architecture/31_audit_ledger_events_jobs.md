@@ -423,6 +423,7 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `content.legal_document.published` | 23 | `legal_document_key`, `version_id`, `version_label`, `effective_on`, `is_material`, `audience`, `decision_record_id?` | `legal_document` · legal_document_key | 22 | yes |
 | `content.open_door.forwarded` | 23 | `press_request_id`, `practitioner_ids[]` (recipients only) | `open_door` · press_request_id | 22 | yes |
 | `content.press_request.submitted` | 23 | `press_request_id`, `request_kind`, `field_id?`, `deadline_on?` | `press_request` · press_request_id | 22 | yes |
+| `content.subscription.pending` | 23 | `subscription_id`, `topic` | `update_subscription` · subscription_id | 22 | yes |
 | `support.account_team.changed` | 24 | `lab_org_id` (tenant), `slot`, `project_id?`, `change` | `account_team` · lab_org_id | 22 | yes |
 | `support.advocate.assigned` | 24 | `practitioner_id`, `advocate_staff_member_id`, `reason_code` | `advocate` · practitioner_id | 22 | yes |
 | `support.advocate.case_notified` | 24 | `practitioner_id`, `advocate_staff_member_id`, `account_review_id` | `advocate` · practitioner_id | 22 | yes |
