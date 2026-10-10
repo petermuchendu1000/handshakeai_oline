@@ -107,7 +107,9 @@ export async function appendParameterVersion(
       values (${input.parameterId}, ${currentNo + 1}, ${s0.json(input.value as never)}, ${input.effectiveFrom}::timestamptz,
               ${input.reason}, ${input.setByUserId}::uuid, ${input.secondApproverUserId}::uuid, ${input.decisionRecordId}::uuid)
       returning version_no`;
-    return { versionNo: num(rows[0]?.version_no, currentNo + 1) };
+    const versionNo = num(rows[0]?.version_no, currentNo + 1);
+    await s`update platform.config_parameters set current_version_no = ${versionNo} where id = ${input.parameterId}`;
+    return { versionNo };
   });
 }
 
@@ -117,26 +119,25 @@ export interface FeatureFlagRow {
   kind: 'release' | 'kill_switch' | 'experiment' | 'ops';
   ownerModule: string;
   description: string;
-  isProtective: boolean;
   currentVersionNo: number;
   archivedAt: Instant | null;
   rules: unknown;
 }
 
 export async function flagByKey(tx: DbTransaction, key: string): Promise<FeatureFlagRow | null> {
-  const rows = await sql(tx)<{ id: string; key: string; kind: FeatureFlagRow['kind']; owner_module: string; description: string; is_protective: boolean; current_version_no: number; archived_at: Date | null; rules: unknown }[]>`
-    select f.id, f.key, f.kind, f.owner_module, f.description, f.is_protective, f.current_version_no, f.archived_at,
+  const rows = await sql(tx)<{ id: string; key: string; kind: FeatureFlagRow['kind']; owner_module: string; description: string; current_version_no: number; archived_at: Date | null; rules: unknown }[]>`
+    select f.id, f.key, f.kind, f.owner_module, f.description, f.current_version_no, f.archived_at,
            (select rules from platform.feature_flag_versions v where v.flag_id = f.id order by v.version_no desc limit 1) as rules
       from platform.feature_flags f where f.key = ${key}`;
   const row = rows[0];
   return row
-    ? { flagId: row.id, key: row.key, kind: row.kind, ownerModule: row.owner_module, description: row.description, isProtective: row.is_protective, currentVersionNo: row.current_version_no, archivedAt: at(row.archived_at), rules: row.rules }
+    ? { flagId: row.id, key: row.key, kind: row.kind, ownerModule: row.owner_module, description: row.description, currentVersionNo: row.current_version_no, archivedAt: at(row.archived_at), rules: row.rules }
     : null;
 }
 
 export async function appendFlagVersion(
   writer: DbTransaction,
-  input: { flagId: string; rules: unknown; reason: string; setByUserId: string | null; secondApproverUserId: string | null; baseVersionNo: number | null },
+  input: { flagId: string; rules: unknown; reason: string; setByUserId: string | null; baseVersionNo: number | null },
 ): Promise<Result<{ versionNo: number }>> {
   const s0 = sql(writer);
   return guarded(writer, async (s) => {
@@ -146,8 +147,8 @@ export async function appendFlagVersion(
       throw Object.assign(new Error('CONFLICT: flag version moved'), { code: '40001' });
     }
     const rows = await s<{ version_no: number }[]>`
-      insert into platform.feature_flag_versions (flag_id, version_no, rules, reason, set_by_user_id, second_approver_user_id)
-      values (${input.flagId}, ${currentNo + 1}, ${s0.json(input.rules as never)}, ${input.reason}, ${input.setByUserId}::uuid, ${input.secondApproverUserId}::uuid)
+      insert into platform.feature_flag_versions (flag_id, version_no, rules, reason, set_by_user_id)
+      values (${input.flagId}, ${currentNo + 1}, ${s0.json(input.rules as never)}, ${input.reason}, ${input.setByUserId}::uuid)
       returning version_no`;
     const versionNo = num(rows[0]?.version_no, currentNo + 1);
     await s`update platform.feature_flags set current_version_no = ${versionNo} where id = ${input.flagId}`;
@@ -311,7 +312,7 @@ export async function closeProposal(
              approved_by_user_id = ${input.approvedByUserId}::uuid,
              decided_at = now(),
              decision_record_id = ${input.decisionRecordId}::uuid,
-             decision_reason = coalesce(${input.reason}, decision_reason)
+             rejection_reason = coalesce(${input.reason}, rejection_reason)
        where id = ${input.proposalId} and status = 'pending'
       returning id`;
     if (rows.length === 0) throw Object.assign(new Error('CONFLICT: proposal already decided'), { code: '40001' });
