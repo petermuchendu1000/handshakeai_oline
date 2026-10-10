@@ -253,13 +253,9 @@ export async function admissionsSince(tx: DbTransaction, panelId: string, since:
 }
 
 /** Admitted practitioners with free capacity and no offer for `idleDays` (A-05 idle check, F1). */
-export async function idleCount(tx: DbTransaction, panelId: string, idleDays: number, now: string): Promise<number> {
-  const rows = await sql(tx)<{ n: number }[]>`
-    select count(*)::int as n from staffing.panel_memberships m
-      join staffing.candidate_features f on f.practitioner_id = m.practitioner_id
-     where m.panel_id = ${panelId} and m.status = 'admitted'
-       and coalesce(f.available_weekly_seconds, 0) > f.committed_weekly_seconds
-       and coalesce(f.last_offered_at, f.first_admitted_at, m.admitted_at) <= ${now}::timestamptz - make_interval(days => ${idleDays})`;
+export async function idleCount(tx: DbTransaction, panelId: string, idleDays: number): Promise<number> {
+  // candidate_features is system-and-writer only (14 §6.2); the count comes from a permission-checked definer.
+  const rows = await sql(tx)<{ n: number }[]>`select staffing.panel_idle_count(${panelId}::uuid, ${idleDays}) as n`;
   return rows[0]?.n ?? 0;
 }
 
