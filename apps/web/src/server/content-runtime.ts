@@ -6,13 +6,15 @@
  * caller answer `CONTENT.DEPENDENCY_UNAVAILABLE` (or, for `GetLegalDocumentText`, `CONTENT.LEGAL_TEXT_UNAVAILABLE`)
  * and the page shows its honest "could not be read just now" state. None of these is a guess or a placeholder:
  *
- *   - `source` (ContentSourcePort) is null. It must return the RENDERED body of a legal version matched by
- *     `sourceSha256`, and the precomputed version-to-version diff artefact. The release carries neither: the
- *     architecture's source format is MDX (02 row 27) and the app has no MDX compiler (`apps/web/content/schema.ts`
- *     says so), so `apps/web/content/legal/*.json` carries structured sections with no `sha256` and no HTML, and
- *     nothing builds a diff at deploy time. The legal PAGES render from those JSON catalogues directly and are
- *     unaffected; only `GetLegalDocumentText` and `GetLegalDiff` degrade. Wiring this needs the MDX pipeline and the
- *     deploy-time diff step, not a line here. [reported]
+ *   - `source` (ContentSourcePort) is the release's own legal catalogue, through 23's `catalogueContentSource`.
+ *     No MDX compiler was needed in the end: the catalogue is already structured with stable anchors, which renders
+ *     and diffs more cleanly than prose would. It is injected rather than read from disk because Workers have no
+ *     filesystem and the app already imports these ten files. Two behaviours worth knowing when something is wrong:
+ *     a hash mismatch returns NULL, never a body that differs from the one someone signed (C19, C3), so a release
+ *     whose catalogue has drifted answers `CONTENT.LEGAL_TEXT_UNAVAILABLE` and the page says so; and gated copy
+ *     hashes its PRE-LIVE variant, so claiming a commitment never invalidates a signature or overstates what was
+ *     signed. A version is readable when it was published with `legalSourceSha256(source)`, exported from the same
+ *     module so publisher and port cannot drift.
  *   - `cache` (CacheRevalidator) is null. Next 16's `revalidateTag(tag, profile)` needs a configured cache profile
  *     and may only be called from a Server Action; `next.config.ts` configures no `cacheLife` profiles and no
  *     tag-based ISR, and 23's commands also run from `/api/jobs/*`. Pages expire on their own max-age meanwhile,
@@ -28,11 +30,37 @@
  * environment (ADR-0031), never the repository.
  */
 import 'server-only';
-import { configureContent, type BotCheck, type ContentHasher } from '@pantheons/content';
+import { catalogueContentSource, configureContent, type BotCheck, type ContentHasher, type LegalCatalogue } from '@pantheons/content';
+import clientTerms from '../../content/legal/client-terms.json';
+import cookies from '../../content/legal/cookies.json';
+import dpa from '../../content/legal/dpa.json';
+import practitionerAgreement from '../../content/legal/practitioner-agreement.json';
+import privacyPractitioners from '../../content/legal/privacy-practitioners.json';
+import privacyRequests from '../../content/legal/privacy-requests.json';
+import privacy from '../../content/legal/privacy.json';
+import responsibleDisclosure from '../../content/legal/responsible-disclosure.json';
+import subprocessors from '../../content/legal/subprocessors.json';
+import terms from '../../content/legal/terms.json';
 
 const env = (name: string): string | undefined => {
   const v = process.env[name];
   return v && v.trim().length > 0 ? v : undefined;
+};
+
+/** Every legal document this release ships; `GetLegalDocumentText` serves a version only if its hash still matches. */
+const legalCatalogue: LegalCatalogue = {
+  documents: [
+  { source: clientTerms, sourcePath: 'content/legal/client-terms.json' },
+  { source: cookies, sourcePath: 'content/legal/cookies.json' },
+  { source: dpa, sourcePath: 'content/legal/dpa.json' },
+  { source: practitionerAgreement, sourcePath: 'content/legal/practitioner-agreement.json' },
+  { source: privacyPractitioners, sourcePath: 'content/legal/privacy-practitioners.json' },
+  { source: privacyRequests, sourcePath: 'content/legal/privacy-requests.json' },
+  { source: privacy, sourcePath: 'content/legal/privacy.json' },
+  { source: responsibleDisclosure, sourcePath: 'content/legal/responsible-disclosure.json' },
+  { source: subprocessors, sourcePath: 'content/legal/subprocessors.json' },
+  { source: terms, sourcePath: 'content/legal/terms.json' },
+  ],
 };
 
 /**
@@ -88,7 +116,7 @@ export function configureContentPorts(): void {
   if (configured) return;
   configured = true;
   configureContent({
-    source: null,
+    source: catalogueContentSource(legalCatalogue),
     cache: null,
     botCheck: botCheck(),
     nda: null,
