@@ -179,3 +179,29 @@ export async function taxProfilesOf(tx: Tx, practitionerId: string): Promise<Tax
 export function currentTaxProfile(rows: readonly TaxProfileRow[]): TaxProfileRow | null {
   return rows.find((r) => ['submitted', 'validating', 'valid', 'expiring'].includes(r.status)) ?? rows[0] ?? null;
 }
+
+// ---- Writes (writer_pay) ----------------------------------------------------------------------------------------
+
+export async function insertMethod(w: Tx, m: { id: string; practitionerId: string; payRailId: string; providerAccountId: string; providerPayeeRef: string | null; displayHint: string | null; payoutCurrency: string; priority: 1 | 2; changedAt: string; eligibleFromAt: string }): Promise<void> {
+  await q(w)`insert into pay.payout_methods (id, practitioner_id, pay_rail_id, provider_account_id, provider_payee_ref, display_hint, payout_currency, priority, changed_at, eligible_from_at)
+    values (${m.id}, ${m.practitionerId}, ${m.payRailId}, ${m.providerAccountId}, ${m.providerPayeeRef}, ${m.displayHint}, ${m.payoutCurrency}, ${m.priority}, ${m.changedAt}, ${m.eligibleFromAt})`;
+}
+
+export async function updateMethod(w: Tx, id: string, fields: Record<string, unknown>): Promise<void> {
+  const sql = q(w);
+  const sets = Object.entries(fields).map(([k, v]) => sql`${sql(k)} = ${v as never}`);
+  if (sets.length === 0) return;
+  await sql`update pay.payout_methods set ${sets.reduce((a, b) => sql`${a}, ${b}`)} where id = ${id}`;
+}
+
+export async function insertTaxProfile(w: Tx, t: { id: string; practitionerId: string; formType: string; collectedVia: string; status: string; signedAt: string | null; signatureDrId: string | null; fileId: string | null; documentSha256: string | null; treatyClaimed: boolean; validUntilOn: string | null; supersedesId: string | null }): Promise<void> {
+  await q(w)`insert into pay.tax_profiles (id, practitioner_id, form_type, collected_via, status, signed_at, signature_dr_id, file_id, document_sha256, treaty_claimed, valid_until_on, supersedes_id)
+    values (${t.id}, ${t.practitionerId}, ${t.formType}, ${t.collectedVia}, ${t.status}, ${t.signedAt}, ${t.signatureDrId}, ${t.fileId}, ${t.documentSha256}, ${t.treatyClaimed}, ${t.validUntilOn}, ${t.supersedesId})`;
+}
+
+export async function updateTaxProfile(w: Tx, id: string, fields: Record<string, unknown>): Promise<void> {
+  const sql = q(w);
+  const sets = Object.entries(fields).map(([k, v]) => sql`${sql(k)} = ${v as never}`);
+  if (sets.length === 0) return;
+  await sql`update pay.tax_profiles set ${sets.reduce((a, b) => sql`${a}, ${b}`)} where id = ${id}`;
+}
