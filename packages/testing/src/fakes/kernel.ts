@@ -16,6 +16,7 @@ import {
   type Result,
   type ResolvedParameter,
   recordDecisionInputSchema,
+  toUuid,
   isCommitmentParameterKey,
 } from '@pantheons/kernel';
 
@@ -37,7 +38,15 @@ export class FakeDecisionRecorder implements DecisionRecorder {
   }
 }
 
-/** Records audit rows in memory with the role they were written as (RecordAudit runs as writer or system). */
+/**
+ * Records audit rows in memory with the role they were written as (RecordAudit runs as writer or system).
+ *
+ * The id fields go through `toUuid` because the real recorder does (`@pantheons/db` `recordAuditRow` ->
+ * `platform.record_audit`, where all nine are `uuid`). A fake that accepted any string would be easier to satisfy
+ * than the database: a caller passing a typed `dcr_…` would pass here and fail in production, and a test asserting
+ * on `rows` would see a value the database never stores. `toUuid` accepts either form and throws on neither-form,
+ * which is exactly what the parameter does.
+ */
 export class FakeAuditRecorder implements AuditRecorder {
   readonly rows: (AuditRecord & { id: string; role: DbTransaction['role'] })[] = [];
   readonly #ids: IdGenerator;
@@ -47,14 +56,23 @@ export class FakeAuditRecorder implements AuditRecorder {
   }
 
   async recordAudit(tx: DbTransaction, record: AuditRecord): Promise<string> {
+    const uuidOrNull = (value: string | null | undefined): string | null => (value === null || value === undefined ? null : toUuid(value));
+    const normalised: AuditRecord = {
+      ...record,
+      objectId: uuidOrNull(record.objectId) as AuditRecord['objectId'],
+      ...(record.decisionRecordId === undefined ? {} : { decisionRecordId: uuidOrNull(record.decisionRecordId) }),
+      ...(record.subjectPractitionerId === undefined ? {} : { subjectPractitionerId: uuidOrNull(record.subjectPractitionerId) }),
+      ...(record.labOrgId === undefined ? {} : { labOrgId: uuidOrNull(record.labOrgId) }),
+      ...(record.projectId === undefined ? {} : { projectId: uuidOrNull(record.projectId) }),
+    };
     if (tx.role === 'authenticated' || tx.role === 'anon') {
       // platform.record_audit derives the actor from the claims for request roles; mirror that.
       const id = this.#ids.newId();
-      this.rows.push({ ...record, actorKind: tx.actor.kind, actorUserId: tx.actor.userId, id, role: tx.role });
+      this.rows.push({ ...normalised, actorKind: tx.actor.kind, actorUserId: tx.actor.userId, id, role: tx.role });
       return id;
     }
     const id = this.#ids.newId();
-    this.rows.push({ ...record, id, role: tx.role });
+    this.rows.push({ ...normalised, id, role: tx.role });
     return id;
   }
 }
