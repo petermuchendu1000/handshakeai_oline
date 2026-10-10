@@ -3,6 +3,7 @@
  * Covers the money path (accrual → acceptance → cycle close → run preparation → two-person approval with statement
  * publication → payout settlement) and corrections by adjustment. Run with `pnpm --filter @pantheons/pay test:int`.
  */
+import { ListDisputesAndHolds } from '@pantheons/contracts/pay';
 import { afterAll, describe, expect, test } from 'vitest';
 import { AccrueWorkTime } from '../../src/commands/accrue-work-time';
 import { ApplyPayoutResult } from '../../src/commands/apply-payout-result';
@@ -113,4 +114,32 @@ describe('pay money path', () => {
       expect(BigInt(line[0]!.amount_minor)).toBe(500n);
     });
   });
+});
+
+describe('A-19 pay queries and holds', () => {
+  // Regression: the holds filter was built with a tagged template, so Postgres received `from pay.holds $1` and the
+  // page 500'd on both tabs. Both `status` branches are covered so the clause can never be bound as a parameter again.
+  for (const status of ['open', 'all'] as const) {
+    test(`pay.ListDisputesAndHolds runs with status=${status} and returns the open hold`, async () => {
+      await withRollback(async (h) => {
+        await reference(h);
+        const pr = await practitioner(h);
+        const reader = await staff(h, ['finance_preparer']);
+
+        // One active hold and one resolved hold, so `open` filters and `all` does not.
+        await h.sql('writer_pay', `insert into pay.holds (practitioner_id, reason_code, basis_type, basis_id, status, proposed_by, proposed_dr_id, approved_by, approved_dr_id, held_amount_minor, currency, hold_sla_clock_id, activated_at)
+          values ($1, 'PAY-HOLD/unnotified', 'account_review', gen_random_uuid(), 'active', gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), 2500, 'GBP', gen_random_uuid(), now())`, [pr.practitionerId]);
+        await h.sql('writer_pay', `insert into pay.holds (practitioner_id, reason_code, basis_type, basis_id, status, resolution, proposed_by, proposed_dr_id, approved_by, approved_dr_id, resolved_at, resolved_dr_id, held_amount_minor, currency, hold_sla_clock_id, activated_at)
+          values ($1, 'PAY-HOLD/staff_release', 'ts_case', gen_random_uuid(), 'resolved', 'released_in_full', gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), now(), gen_random_uuid(), 1000, 'GBP', gen_random_uuid(), now())`, [pr.practitionerId]);
+
+        const r = await h.query(ListDisputesAndHolds, reader.actor, { tab: 'holds', status });
+        expect(r.ok).toBe(true);
+        if (!r.ok) return;
+        const statuses = r.value.holds.map((x) => x.status).sort();
+        if (status === 'open') expect(statuses).toEqual(['active']);
+        else expect(statuses).toEqual(['active', 'resolved']);
+        expect(r.value.counts.activeHolds).toBe(1);
+      });
+    });
+  }
 });

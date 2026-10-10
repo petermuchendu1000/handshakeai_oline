@@ -277,7 +277,7 @@ describe('iam.InvokeBreakGlass (C16, 35 R-136)', () => {
       // Break-glass has no granter: the person answers for it in the post-hoc review instead.
       expect(grant[0]?.granted_by).toBeNull();
       expect(grant[0]?.short).toBe(true);
-      const clock = await h.sql<{ clock_code: string }>('app_system', 'select d.clock_code from platform.sla_clocks c join platform.sla_definitions d on d.id = c.sla_definition_id where c.id = $1', [result.value.reviewClockId]);
+      const clock = await h.sql<{ clock_code: string }>('app_system', 'select c.clock_code from platform.sla_clocks c where c.id = $1', [result.value.reviewClockId]);
       expect(clock).toEqual([{ clock_code: 'SLA-BREAK-GLASS-REVIEW' }]);
       const event = await h.sql('app_system', "select 1 from platform.outbox_events where type = 'iam.break_glass.invoked' and aggregate_id = $1", [result.value.grantId]);
       expect(event).toHaveLength(1);

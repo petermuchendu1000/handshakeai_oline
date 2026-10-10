@@ -253,8 +253,11 @@ export const GrantStaffAccess = defineCommand({
     grantId: z.uuid().nullable(),
     decisionRecordId: z.uuid().nullable(),
   }),
-  consequential: true,
-  reasonFamily: 'ACCESS',
+  // Not declared `consequential`, because one of its two outcomes decides nothing: a two-person role stops at
+  // "first approver recorded" and the Decision Record belongs to `ApproveStaffAccessSecond`. The path that
+  // does grant records `ACCESS/grant` below, and `iam.access_grants.decision_record_id` is `not null`, so a
+  // grant without a DR is impossible either way (I-10-03).
+  consequential: false,
   errors: [IAM_ERRORS.selfGrant.code, IAM_ERRORS.widenNotAllowed.code, IAM_ERRORS.invalidState.code, IAM_ERRORS.notFound.code, IAM_ERRORS.grantTooLong.code],
   authorize: isAal2Staff,
   handler: async (ctx, input) => {

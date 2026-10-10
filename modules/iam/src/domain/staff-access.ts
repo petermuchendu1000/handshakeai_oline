@@ -33,14 +33,22 @@ export function needsTwoPeople(permissions: readonly string[], roleFlag: boolean
 }
 
 /**
- * Client scope `all` is allowed only when every permission the role carries is masked reading (for example
- * `support_agent`, which routes tickets), or for `security_admin`. Anything that can read tenant content,
- * reveal personal data or decide must list its tenants (A-29 "per-client segregation").
+ * Permissions that make a grant too powerful to hold across every client at once (10 §4.5 item 2): reading
+ * tenant content, revealing personal data, or deciding on tenant data. A role holding any of them must list
+ * its tenants (A-29 "per-client segregation"); `security_admin` is the stated exception, because its job is
+ * the platform itself.
  */
+export function requiresListedClients(permissions: readonly string[]): boolean {
+  return permissions.some((p) => {
+    const verb = p.split(':')[1] ?? '';
+    return p === 'content:read' || verb === 'reveal_pii' || verb === 'decide';
+  });
+}
+
 export function scopeTooBroad(roleCode: string, permissions: readonly string[], clientScope: Scope): boolean {
   if (clientScope === 'listed') return false;
   if (roleCode === 'security_admin') return false;
-  return !permissions.every((p) => (p.split(':')[1] ?? '') === 'read_masked');
+  return requiresListedClients(permissions);
 }
 
 export function grantTooLong(days: number, maxDays: number): boolean {
