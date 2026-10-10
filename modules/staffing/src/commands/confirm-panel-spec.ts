@@ -9,7 +9,8 @@ import { z } from 'zod';
 import { isLabMember } from '../domain/authz';
 import { STAFFING_ERRORS } from '../domain/errors';
 import { canonicalSha256 } from '../domain/hash';
-import { callExternal, LabsGetEngagementTerms, LabsGetProject } from '../infra/external';
+import { callExternal, LabsGetProject } from '../infra/external';
+import { loadTerms } from './_match-inputs';
 import { labCan } from '../infra/scope';
 import { confirmSpec, findSpec, requirementsOf } from '../infra/specs-repo';
 
@@ -32,7 +33,7 @@ export const ConfirmPanelSpec = defineCommand({
     const listingMusts = new Set<string>();
     let first = true;
     for (const { engagementId } of project.value.engagements) {
-      const terms = await callExternal(ctx, LabsGetEngagementTerms, { engagementId });
+      const terms = await loadTerms(ctx, engagementId);
       if (!terms.ok) return terms;
       if (terms.value.status !== 'open' && terms.value.status !== 'draft') continue;
       const own = new Set(terms.value.mustRequirements.map((c) => canonicalSha256(c)));

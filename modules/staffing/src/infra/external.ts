@@ -120,6 +120,52 @@ export type EngagementTerms = z.infer<typeof engagementTermsSchema>;
 
 /** 13 §5.2: one engagement's terms (`35` R-070). See `engagementTermsSchema` above for what 13 does not yet carry. */
 export const LabsGetEngagementTerms = LabsContract.GetEngagementTerms;
+
+/** 13's terms in staffing's names and units: the commercial half of `engagementTermsSchema`, and only that half. */
+function publishedTermsFacts(t: z.output<typeof LabsContract.GetEngagementTerms.output>): Record<string, unknown> {
+  return {
+    engagementId: t.engagementId,
+    projectId: t.projectId,
+    title: t.title,
+    status: t.status,
+    sectorLabel: t.sectorLabel,
+    clientName: t.clientName,
+    places: t.placesCount,
+    // 13 carries the rate flat; `rateMethodVersionId` is not published, so the rate stays incomplete here too.
+    rate: { amountMinor: t.rateMinor, currency: t.currency, unit: t.rateUnit, rateCardId: t.rateCardId },
+    // 13 states the week in hours; 14 prices and stores seconds.
+    expectedWeeklySeconds: t.hoursPerWeekMin * 3600,
+    maxWeeklySeconds: t.hoursPerWeekMax * 3600,
+    startOn: t.expectedStartOn,
+    plannedEndOn: t.expectedEndOn,
+    timeZone: t.timeZone,
+    noticeDays: t.noticeDays,
+    eligibleCountries: t.eligibleCountryCodes,
+    // 13 publishes every Protected category; 14's offer labels one (C14).
+    protectedCategory: t.protectedCategories[0] ?? null,
+    monitoringPolicy: t.monitoringPolicy,
+    proctoringDisclosureRef: t.proctoringScope,
+    briefTypes: t.briefTypeCodes,
+    refereeReviewRateBps: t.reviewSampleRateBps,
+  };
+}
+
+/**
+ * 13's answer as the engagement facts 14 needs, or a dependency failure **naming the fields 13 still owes**.
+ *
+ * The mapping above is every field 13 publishes, renamed and converted. The rest of `engagementTermsSchema` is not
+ * renamed — it is absent — so this cannot succeed until 13 publishes it, and the failure says exactly which keys
+ * are missing rather than reporting a generic shape mismatch. Nothing is defaulted: a fabricated `documents` list
+ * would put unsigned documents on an offer (C19), a guessed `securityTier` would place someone on restricted work,
+ * and an invented `fieldId` would match against the wrong field. The missing list comes from zod's own issues, so
+ * it shrinks on its own as 13 fills the contract in and cannot drift from the schema.
+ */
+export function engagementTermsFrom(t: z.output<typeof LabsContract.GetEngagementTerms.output>): Result<EngagementTerms> {
+  const parsed = engagementTermsSchema.safeParse(publishedTermsFacts(t));
+  if (parsed.success) return ok(parsed.data);
+  const missing = [...new Set(parsed.error.issues.map((i) => i.path.join('.')))].sort();
+  return fail({ code: 'STAFFING.DEPENDENCY_UNAVAILABLE' as ErrorCode, category: 'dependency', details: { query: 'labs.GetEngagementTerms', cause: 'contract_incomplete', missing: missing.join(',') } });
+}
 /** 13 §5.2: the open listings board (E-14). Rows are `listings`, with the rate flat on the card. */
 export const LabsListEngagementListings = LabsContract.ListEngagementListings;
 /** 13 §5.2: signed-SOW and pipeline schedule (`35` R-070), answered per project — not per field and week. */

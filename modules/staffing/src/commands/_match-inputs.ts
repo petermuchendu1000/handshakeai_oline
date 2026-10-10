@@ -8,7 +8,7 @@ import { STAFFING_ERRORS } from '../domain/errors';
 import { type MatchParameters, type Policy, type GateCode, type TierCode } from '../domain/matching';
 import { engagementSnapshot, POLICY_PARAMETER_KEYS, type TermsFacts } from '../domain/snapshots';
 import { readNumber } from '../infra/db';
-import { callExternal, LabsGetEngagementTerms, type EngagementTerms } from '../infra/external';
+import { callExternal, engagementTermsFrom, LabsGetEngagementTerms, type EngagementTerms } from '../infra/external';
 import { findPanelByField } from '../infra/panels-repo';
 import { publishedPolicy } from '../infra/policy-repo';
 
@@ -26,7 +26,8 @@ export function termsFacts(t: EngagementTerms): TermsFacts {
 }
 
 export async function loadTerms(ctx: Ctx, engagementId: string): Promise<Result<EngagementTerms>> {
-  return callExternal(ctx, LabsGetEngagementTerms, { engagementId }, { code: 'STAFFING.DEPENDENCY_UNAVAILABLE', category: 'dependency' });
+  const answer = await callExternal(ctx, LabsGetEngagementTerms, { engagementId }, { code: 'STAFFING.DEPENDENCY_UNAVAILABLE', category: 'dependency' });
+  return answer.ok ? engagementTermsFrom(answer.value) : answer;
 }
 
 /** The pool's panels: the engagement field's panel, plus its parent when the engagement accepts the parent field. */

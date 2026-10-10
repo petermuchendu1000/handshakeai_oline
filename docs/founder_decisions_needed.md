@@ -74,6 +74,12 @@ Three keys have two competing names in the docs; the owner picks one: notice day
 
 Also from the marketing build: notice periods, review time limit, breach-notice window, retention periods and pay schedule to publish on the public pages.
 
+## 4a. Decisions that block a public page
+
+| Decision | Register | Why it is blocking |
+|---|---|---|
+| **Environments: build the sandbox runtime ourselves, or run on a partner's?** And which domains come first? | D-83 (open) | Both change what the service is. M-36 `/labs/environments` is built and live, and names **no date**, because naming one would invent two commitments rather than one. The page takes a date the moment there is one. |
+
 ## 5. People
 
 - A second eligible human for every two-person control (pay-run approval, restrictions, fraud findings, commitment sign-off). Until then those commitments stay pre-live (R-087).
