@@ -4,7 +4,7 @@ import { Banner, Button, Card, Field, Gate, Heading, Input, PageHeader, Select, 
 import { GetProject } from '@pantheons/contracts/labs';
 import { runQuery } from '@/server/composition';
 import { LabSurfaceShell } from '@/shells/surface-shells';
-import { requireLabActor } from '../../_labs/server';
+import { requireLabActor, stepUpHref } from '../../_labs/server';
 import { pauseProjectAction, resumeProjectAction } from '../../_labs/actions';
 import { t, tDynamic } from '../../_labs/messages';
 import { Money, Outcome, PhaseTrack, Status, Unavailable, phaseLabel, type Search } from '../../_labs/parts';
@@ -24,7 +24,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { id } = await params;
   const sp = await searchParams;
   const path = `/projects/${id}`;
-  const { actor } = await requireLabActor(path);
+  const { actor, view } = await requireLabActor(path);
   const result = await runQuery(GetProject, actor, { projectId: id });
   const title = t('L-04.header.title');
 
@@ -33,6 +33,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <LabSurfaceShell title={title} currentHref="/">
         <PageHeader title={title} />
         <Unavailable
+          stepUp={stepUpHref(view, path)}
           title={t('L-04.unavailable.title')}
           primary={<Button href={path}>{t('component.unavailable.retry')}</Button>}
           secondary={<Link href="/">{t('L-01.header.title')}</Link>}

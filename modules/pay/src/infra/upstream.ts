@@ -2,9 +2,9 @@
  * Queries 17 calls in other modules (17 §8). Where the owning contract now declares the descriptor, 17 imports and
  * re-exports it, so the shape 17 reads is the shape the owner validates — the registry resolves by name and checks
  * the output against the *owner's* descriptor, so a local copy that has drifted is a runtime defect, not a type
- * error. `work.ListClosedSessions` and `profile.GetWorkAuthorisation` have no contract yet (37 §18), so 17 declares
- * what the documents promise (15 §4.12, 11 §5.2); until the owner registers them a call returns
- * `<MODULE>.QUERY_NOT_REGISTERED` and pay fails closed: no line is priced on a guess (AP11).
+ * error. Only `work.ListClosedSessions` has no contract yet (37 §18), so 17 declares what 15 §4.12 promises; until
+ * 15 registers it the call returns `WORK.QUERY_NOT_REGISTERED` and the work-log reconciliation reports nothing
+ * rather than guessing. Nothing here prices a line on a guess (AP11).
  */
 import { queryDescriptor } from '@pantheons/kernel';
 import { z } from 'zod';

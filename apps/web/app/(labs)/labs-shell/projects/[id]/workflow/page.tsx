@@ -4,7 +4,7 @@ import { Banner, Button, Card, Heading, PageHeader, Table, Td, Th, formatBps, fo
 import { GetWorkflow } from '@pantheons/contracts/labs';
 import { runQuery } from '@/server/composition';
 import { LabSurfaceShell } from '@/shells/surface-shells';
-import { requireLabActor } from '../../../_labs/server';
+import { requireLabActor, stepUpHref } from '../../../_labs/server';
 import { t, tDynamic } from '../../../_labs/messages';
 import { Outcome, Status, Unavailable, type Search } from '../../../_labs/parts';
 
@@ -49,7 +49,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { id } = await params;
   const sp = await searchParams;
   const path = `/projects/${id}/workflow`;
-  const { actor } = await requireLabActor(path);
+  const { actor, view } = await requireLabActor(path);
   const result = await runQuery(GetWorkflow, actor, { projectId: id });
   const title = t('L-06.header.title');
 
@@ -58,6 +58,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <LabSurfaceShell title={title} currentHref="/">
         <PageHeader title={title} />
         <Unavailable
+          stepUp={stepUpHref(view, path)}
           title={t('L-06.unavailable.title')}
           primary={<Button href={`/projects/${id}`}>{t('L-04.header.title')}</Button>}
           secondary={<Link href="/">{t('L-01.header.title')}</Link>}

@@ -7,7 +7,7 @@ import { errorReference, runQuery } from '@/server/composition';
 import { AppSurfaceShell } from '@/shells/surface-shells';
 import '../../_comms/comms.css';
 import { dateTime } from '../../_support/format';
-import { errorText, t, tDynamic } from '../../_support/messages';
+import { errorText, routeLabel, t, tDynamic } from '../../_support/messages';
 import { TicketStatus, slaLine } from '../../_support/thread';
 
 /**
@@ -67,7 +67,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   <Td>
                     <Link href={`/help/tickets/${ticket.ref}`}>{ticket.ref}</Link>
                   </Td>
-                  <Td>{tDynamic(ticket.labelKey, 'E-54.col.topic')}</Td>
+                  <Td>{routeLabel(ticket.routeKey, ticket.labelKey)}</Td>
                   <Td>{ticket.subject}</Td>
                   <Td>
                     <TicketStatus ticket={ticket} />

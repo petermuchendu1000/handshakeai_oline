@@ -5,7 +5,7 @@
  */
 import { createDbHarness, dbActors, fixtureIds, type Harness } from '@pantheons/testing/db';
 import { defineQuery, fail, formatTypedId, ok, type ActorContext, type Clock, type DecisionRecorder, type QueryDefinition, type StaffRole } from '@pantheons/kernel';
-import { ProfileGetPayCountry, RecordGetLevel, StaffingGetPlacementSummary, StaffingGetPlacementTerms } from '../../src/infra/upstream';
+import { ProfileGetWorkAuthorisation, RecordGetLevel, StaffingGetPlacementSummary, StaffingGetPlacementTerms } from '../../src/infra/upstream';
 import { GetCommitmentParameter } from '@pantheons/contracts/ops';
 import { queries } from '../../src/registry';
 
@@ -24,7 +24,8 @@ const recorder: DecisionRecorder = {
 };
 
 const stubs = [
-  defineQuery(ProfileGetPayCountry, { handler: async (_c, i) => ok({ residenceCountry: 'GB', practitionerId: i.practitionerId } as never) }),
+  // 11 answers the declaration inside GetVerificationStatus; only `workAuthorisation` matters to 17.
+  defineQuery(ProfileGetWorkAuthorisation, { handler: async () => ok({ credentials: [], identity: { status: 'not_started', identityVerificationId: null, method: null, attemptNo: 0, maxAttempts: null, failureCode: null, handoffState: null, passedAt: null, documentCountry: null, vendorDataDeleteOn: null, manualReview: null }, workAuthorisation: { status: 'current', versionNo: 1, residenceCountry: 'GB', taxResidenceCountry: 'GB', eligibilityStatus: 'eligible', declaredAt: '2026-10-01T00:00:00.000Z' }, backgroundChecks: [] } as never) }),
   defineQuery(RecordGetLevel, { handler: async (_c, i) => ok({ field: i.fieldId ? { fieldId: i.fieldId, levelCode: 'practitioner', rank: 1, since: '2026-10-01T00:00:00.000Z' } : null, byField: [], headline: null, capabilities: [] } as never) }),
   // No placement in these fixtures: both placement reads fail closed, as they do for non-placement work.
   defineQuery(StaffingGetPlacementTerms, { handler: async (_c, _i) => fail({ code: 'STAFFING.NOT_FOUND', category: 'not_found' }) }),

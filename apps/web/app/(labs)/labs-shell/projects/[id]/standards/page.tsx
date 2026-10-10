@@ -4,7 +4,7 @@ import { Banner, Button, Card, Field, Gate, Heading, PageHeader, Select, Table, 
 import { GetStandardChangeImpact, GetStandardDiff, GetStandardVersion, ListStandardVersions } from '@pantheons/contracts/labs';
 import { runQuery } from '@/server/composition';
 import { LabSurfaceShell } from '@/shells/surface-shells';
-import { requireLabActor } from '../../../_labs/server';
+import { requireLabActor, stepUpHref } from '../../../_labs/server';
 import { approveStandardVersionAction, commentOnStandardClauseAction } from '../../../_labs/actions';
 import { t, tDynamic } from '../../../_labs/messages';
 import { Clause, Comments, DiffRow, Outcome, Status, Unavailable, clauseBodyLines, type Search } from '../../../_labs/parts';
@@ -23,7 +23,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { id } = await params;
   const sp = await searchParams;
   const path = `/projects/${id}/standards`;
-  const { actor } = await requireLabActor(path);
+  const { actor, view } = await requireLabActor(path);
   const listResult = await runQuery(ListStandardVersions, actor, { projectId: id });
   const title = t('L-05.header.title');
 
@@ -32,6 +32,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <LabSurfaceShell title={title} currentHref="/">
         <PageHeader title={title} />
         <Unavailable
+          stepUp={stepUpHref(view, path)}
           title={t('L-05.unavailable.title')}
           primary={<Button href={`/projects/${id}`}>{t('L-04.header.title')}</Button>}
           secondary={<Link href="/">{t('L-01.header.title')}</Link>}

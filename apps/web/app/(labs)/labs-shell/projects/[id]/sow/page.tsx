@@ -4,7 +4,7 @@ import { Banner, Button, Card, Field, Gate, Heading, Input, PageHeader, Table, T
 import { GetSow, GetSowDiff } from '@pantheons/contracts/labs';
 import { runQuery } from '@/server/composition';
 import { LabSurfaceShell } from '@/shells/surface-shells';
-import { requireLabActor } from '../../../_labs/server';
+import { requireLabActor, stepUpHref } from '../../../_labs/server';
 import { commentOnSowClauseAction, requestSowChangesAction, resolveSowCommentAction, signSowAction } from '../../../_labs/actions';
 import { t, tDynamic } from '../../../_labs/messages';
 import { Comments, DiffRow, Money, Outcome, Status, Unavailable, type Search } from '../../../_labs/parts';
@@ -22,7 +22,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { id } = await params;
   const sp = await searchParams;
   const path = `/projects/${id}/sow`;
-  const { actor } = await requireLabActor(path);
+  const { actor, view } = await requireLabActor(path);
 
   const requestedVersion = typeof sp['version'] === 'string' ? sp['version'] : null;
   const result = await runQuery(GetSow, actor, requestedVersion ? { sowVersionId: requestedVersion } : { projectId: id });
@@ -33,6 +33,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <LabSurfaceShell title={title} currentHref="/">
         <PageHeader title={title} />
         <Unavailable
+          stepUp={stepUpHref(view, path)}
           title={t('L-03.unavailable.title')}
           primary={<Button href={`/projects/${id}`}>{t('L-04.header.title')}</Button>}
           secondary={<Link href="/">{t('L-01.header.title')}</Link>}

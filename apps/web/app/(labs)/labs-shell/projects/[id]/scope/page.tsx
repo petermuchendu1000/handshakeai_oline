@@ -5,7 +5,7 @@ import { GetProjectScope, GetScopeImpact } from '@pantheons/contracts/labs';
 import { GetTaxonomy } from '@pantheons/contracts/profile';
 import { runQuery } from '@/server/composition';
 import { LabSurfaceShell } from '@/shells/surface-shells';
-import { requireLabActor } from '../../../_labs/server';
+import { requireLabActor, stepUpHref } from '../../../_labs/server';
 import { saveScopeStepAction, submitScopeAction, withdrawScopeAction } from '../../../_labs/actions';
 import { t, tDynamic } from '../../../_labs/messages';
 import { Outcome, Status, Unavailable, type Search } from '../../../_labs/parts';
@@ -24,7 +24,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { id } = await params;
   const sp = await searchParams;
   const path = `/projects/${id}/scope`;
-  const { actor } = await requireLabActor(path);
+  const { actor, view } = await requireLabActor(path);
 
   const [scopeResult, impactResult, taxonomyResult] = await Promise.all([
     runQuery(GetProjectScope, actor, { projectId: id }),
@@ -38,6 +38,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <LabSurfaceShell title={title} currentHref="/">
         <PageHeader title={title} />
         <Unavailable
+          stepUp={stepUpHref(view, path)}
           title={t('L-02.unavailable.title')}
           primary={<Button href={path}>{t('component.unavailable.retry')}</Button>}
           secondary={<Link href="/">{t('L-01.header.title')}</Link>}

@@ -6,7 +6,7 @@ import { requireActor } from '@/server/actor';
 import { errorReference, runQuery } from '@/server/composition';
 import { LabSurfaceShell } from '@/shells/surface-shells';
 import '../../../(app)/app-shell/_comms/comms.css';
-import { errorText, t, tDynamic } from '../../../(app)/app-shell/_support/messages';
+import { errorText, routeLabel, t, tDynamic } from '../../../(app)/app-shell/_support/messages';
 import { TicketStatus, slaLine } from '../../../(app)/app-shell/_support/thread';
 import { openLabTicketAction, setSharedChannelAction } from './_actions';
 
@@ -133,7 +133,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   <Td>
                     <Link href={`/support/${ticket.ref}`}>{ticket.ref}</Link>
                   </Td>
-                  <Td>{tDynamic(ticket.labelKey, 'E-54.col.topic')}</Td>
+                  <Td>{routeLabel(ticket.routeKey, ticket.labelKey)}</Td>
                   <Td>{ticket.subject}</Td>
                   <Td>{ticket.priority !== null ? t(`L-25.priority.${ticket.priority}`) : '—'}</Td>
                   <Td>

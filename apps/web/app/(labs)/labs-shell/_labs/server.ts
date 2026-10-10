@@ -69,8 +69,12 @@ export function one(sp: Record<string, string | string[] | undefined>, name: str
 /**
  * The lab portal's actor. Lab roles that carry `requires_mfa` (every role except finance and guest, 10 §4.2)
  * only hold their permissions on an `aal2` session: `app.has_lab_permission` refuses an `aal1` session, so every
- * labs query would come back empty and the page would claim it could not load. Send the member to enrol or to
- * the challenge instead, keeping `next`, exactly as the ops console does.
+ * labs query comes back refused and the page would otherwise claim it could not load. When the actor view says
+ * MFA is required, send the member to enrol or to the challenge, keeping `next`, as the ops console does.
+ *
+ * `iam.GetActorContext` does not yet read the lab role's `requires_mfa` — it reports every lab member as
+ * `nudged` (its own comment says the lab-role facts arrive later) — so this gate cannot fire today. `stepUpHref`
+ * below covers that gap from the refusal itself, and the page offers the step-up rather than a dead end.
  */
 export async function requireLabActor(path: string): Promise<SignedInActor> {
   const signedIn = await requireActor(path);
@@ -79,4 +83,15 @@ export async function requireLabActor(path: string): Promise<SignedInActor> {
     redirect(`/auth/mfa${view.mfaEnrolled ? '' : '/setup'}?next=${encodeURIComponent(path)}`);
   }
   return signedIn;
+}
+
+/**
+ * Where to send a lab member whose query was refused while their session is `aal1`: that is exactly the state the
+ * database refuses for a role carrying `requires_mfa`, and turning two-step sign-in on is the one action that
+ * fixes it. Returns null when the session is already `aal2`, so a genuine missing permission is never dressed up
+ * as an MFA problem.
+ */
+export function stepUpHref(view: SignedInActor['view'], path: string): string | null {
+  if (view.aal === 'aal2') return null;
+  return `/auth/mfa${view.mfaEnrolled ? '' : '/setup'}?next=${encodeURIComponent(path)}`;
 }

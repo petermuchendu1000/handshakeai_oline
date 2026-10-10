@@ -6,7 +6,7 @@ import { requireActor } from '@/server/actor';
 import { errorReference, runQuery } from '@/server/composition';
 import { LabSurfaceShell } from '@/shells/surface-shells';
 import '../../../../(app)/app-shell/_comms/comms.css';
-import { errorText, t, tDynamic } from '../../../../(app)/app-shell/_support/messages';
+import { errorText, routeLabel, t, tDynamic } from '../../../../(app)/app-shell/_support/messages';
 import { TicketContext, TicketStatus, TicketThread, slaLine } from '../../../../(app)/app-shell/_support/thread';
 import { replyLabTicketAction, resolveLabTicketAction } from '../_actions';
 
@@ -53,7 +53,7 @@ export default async function Page({
   return (
     <LabSurfaceShell title={`${t('L-25.header.title')} · ${data?.ticket.ref ?? ref}`} currentHref="/support">
       {/* LabShell renders the breadcrumb trail itself, so a second nav here would duplicate that landmark. */}
-      <PageHeader title={title} lede={data !== null ? `${data.ticket.ref} · ${tDynamic(data.ticket.labelKey, 'E-54.col.topic')}` : ''} />
+      <PageHeader title={title} lede={data !== null ? `${data.ticket.ref} · ${routeLabel(data.ticket.routeKey, data.ticket.labelKey)}` : ''} />
 
       {noticeKey !== undefined ? <Banner tone="standing">{tDynamic(noticeKey, 'L-25.notice.opened')}</Banner> : null}
       {errorCode !== null ? <Banner tone="restricted">{errorText(errorCode, errorRef)}</Banner> : null}

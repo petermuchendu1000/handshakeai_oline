@@ -9,7 +9,7 @@ import { getServerEnv } from '@/server/env';
 import { OpsSurfaceShell } from '@/shells/surface-shells';
 import '../../../(app)/app-shell/_comms/comms.css';
 import { dateTime } from '../../../(app)/app-shell/_support/format';
-import { errorText, t, tDynamic } from '../../../(app)/app-shell/_support/messages';
+import { errorText, routeLabel, t, tDynamic } from '../../../(app)/app-shell/_support/messages';
 import { queueTone } from '../../../(app)/app-shell/_support/tones';
 import { TicketStatus, slaLine } from '../../../(app)/app-shell/_support/thread';
 
@@ -94,7 +94,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   <Td>
                     <Link href={`${PATH}/${ticket.ref}`}>{ticket.ref}</Link>
                   </Td>
-                  <Td>{tDynamic(ticket.labelKey, 'A-31.col.route')}</Td>
+                  <Td>{routeLabel(ticket.routeKey, ticket.labelKey)}</Td>
                   <Td>{ticket.subject}</Td>
                   <Td>{ticket.requesterLabel}</Td>
                   <Td>{tDynamic(`A-31.team.${ticket.assignedTeam}`, 'A-31.col.team')}</Td>

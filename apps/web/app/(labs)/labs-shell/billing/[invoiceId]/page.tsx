@@ -4,7 +4,7 @@ import { Button, Card, Gate, PageHeader, Table, Td, Th, formatDate } from '@pant
 import { GetInvoice } from '@pantheons/contracts/labs';
 import { runQuery } from '@/server/composition';
 import { LabSurfaceShell } from '@/shells/surface-shells';
-import { requireLabActor } from '../../_labs/server';
+import { requireLabActor, stepUpHref } from '../../_labs/server';
 import { t, tDynamic } from '../../_labs/messages';
 import { Money, Outcome, Status, Unavailable, type Search } from '../../_labs/parts';
 
@@ -20,7 +20,7 @@ export const metadata: Metadata = { title: t('L-22.invoice.title') };
 export default async function Page({ params, searchParams }: { params: Promise<{ invoiceId: string }>; searchParams: Promise<Search> }) {
   const { invoiceId } = await params;
   const sp = await searchParams;
-  const { actor } = await requireLabActor(`/billing/${invoiceId}`);
+  const { actor, view } = await requireLabActor(`/billing/${invoiceId}`);
   const result = await runQuery(GetInvoice, actor, { invoiceId });
   const title = t('L-22.invoice.title');
 
@@ -29,6 +29,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <LabSurfaceShell title={title} currentHref="/billing">
         <PageHeader title={title} />
         <Unavailable
+          stepUp={stepUpHref(view, `/billing/${invoiceId}`)}
           title={t('L-22.invoice.unavailable')}
           primary={<Button href="/billing">{t('L-22.header.title')}</Button>}
           secondary={<Link href="/">{t('L-01.header.title')}</Link>}

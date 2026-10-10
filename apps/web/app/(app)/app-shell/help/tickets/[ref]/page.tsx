@@ -6,7 +6,7 @@ import { requireActor } from '@/server/actor';
 import { errorReference, runQuery } from '@/server/composition';
 import { AppSurfaceShell } from '@/shells/surface-shells';
 import '../../../_comms/comms.css';
-import { errorText, t, tDynamic } from '../../../_support/messages';
+import { errorText, routeLabel, t, tDynamic } from '../../../_support/messages';
 import { TicketContext, TicketStatus, TicketThread, slaLine } from '../../../_support/thread';
 import { declineEscalationAction, rateAction, reopenAction, replyAction, resolveAction } from './_actions';
 
@@ -56,7 +56,7 @@ export default async function Page({
   return (
     <AppSurfaceShell title={title} currentHref="/help">
       <Breadcrumbs items={[{ href: '/help/tickets', label: t('E-54.header.title') }, { label: data?.ticket.ref ?? ref }]} />
-      <PageHeader title={title} lede={data !== null ? `${data.ticket.ref} · ${tDynamic(data.ticket.labelKey, 'E-54.col.topic')}` : ''} />
+      <PageHeader title={title} lede={data !== null ? `${data.ticket.ref} · ${routeLabel(data.ticket.routeKey, data.ticket.labelKey)}` : ''} />
 
       {noticeKey !== undefined ? <Banner tone="standing">{tDynamic(noticeKey, 'E-54.notice.replied')}</Banner> : null}
       {errorCode !== null ? <Banner tone="restricted">{errorText(errorCode, errorRef)}</Banner> : null}

@@ -4,7 +4,7 @@ import { Banner, Button, Card, EmptyState, Field, Input, PageHeader, Table, Td, 
 import { GetBillingSummary, ListInvoices } from '@pantheons/contracts/labs';
 import { runQuery } from '@/server/composition';
 import { LabSurfaceShell } from '@/shells/surface-shells';
-import { requireLabActor } from '../_labs/server';
+import { requireLabActor, stepUpHref } from '../_labs/server';
 import { setProjectBillingRefAction } from '../_labs/actions';
 import { t, tDynamic } from '../_labs/messages';
 import { Figure, Figures, Money, Outcome, Status, Unavailable, type Search } from '../_labs/parts';
@@ -20,7 +20,7 @@ export const metadata: Metadata = { title: t('L-22.header.title') };
 
 export default async function Page({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
-  const { actor } = await requireLabActor('/billing');
+  const { actor, view } = await requireLabActor('/billing');
   const [summaryResult, invoicesResult] = await Promise.all([runQuery(GetBillingSummary, actor, {}), runQuery(ListInvoices, actor, {})]);
   const title = t('L-22.header.title');
 
@@ -29,6 +29,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
       <LabSurfaceShell title={title} currentHref="/billing">
         <PageHeader title={title} />
         <Unavailable
+          stepUp={stepUpHref(view, '/billing')}
           title={t('L-22.unavailable.title')}
           primary={<Button href="/billing">{t('component.unavailable.retry')}</Button>}
           secondary={<Link href="/">{t('L-01.header.title')}</Link>}

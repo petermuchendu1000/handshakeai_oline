@@ -6,11 +6,17 @@
 import type { CommandContext } from '@pantheons/kernel';
 import type { Tx } from '../infra/db';
 import { entityForCountry, getPayee, insertPayee } from '../infra/payees';
-import { ProfileGetPayCountry } from '../infra/upstream';
+import { ProfileGetWorkAuthorisation } from '../infra/upstream';
 
+/**
+ * The declared residence country, asked of 11 only when 17 has no payee yet: the declaration lives inside
+ * `GetVerificationStatus`, which also carries credentials, identity and background checks, and an accrual for a
+ * practitioner who already has a payee needs none of it.
+ */
 export async function payCountryOf(ctx: CommandContext, practitionerId: string): Promise<string | null> {
-  const r = await ctx.query(ProfileGetPayCountry, ctx.tx, { practitionerId });
-  return r.ok ? r.value.residenceCountry : null;
+  if (await getPayee(ctx.tx, practitionerId)) return null;
+  const r = await ctx.query(ProfileGetWorkAuthorisation, ctx.tx, { practitionerId });
+  return r.ok ? r.value.workAuthorisation.residenceCountry : null;
 }
 
 /** Call `payCountryOf` before `asWriter` (other modules' queries run in the request role, never as writer_pay). */

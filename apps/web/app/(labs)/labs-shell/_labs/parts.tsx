@@ -7,6 +7,7 @@
 import type { ReactNode } from 'react';
 import {
   Banner,
+  Button,
   Card,
   ErrorState,
   Heading,
@@ -50,14 +51,27 @@ export function Outcome({ sp }: { sp: Search }) {
  * The state when a query could not be read (S §0.1): what happened, whether the work is safe, what to do, who to
  * ask, and two exits. Used instead of rendering a half page from a failed query.
  */
-export function Unavailable({ title, primary, secondary, reference }: { title: string; primary: ReactNode; secondary: ReactNode; reference?: string }) {
+export function Unavailable({
+  title,
+  primary,
+  secondary,
+  reference,
+  stepUp,
+}: {
+  title: string;
+  primary: ReactNode;
+  secondary: ReactNode;
+  reference?: string;
+  /** Set when the reader's session is `aal1`: the refusal is then almost always the missing MFA step-up. */
+  stepUp?: string | null;
+}) {
   return (
     <ErrorState
       title={title}
       safety={t('component.unavailable.safety')}
-      nextSteps={t('component.unavailable.next')}
+      nextSteps={stepUp ? t('component.unavailable.nextStepUp') : t('component.unavailable.next')}
       contact={t('component.unavailable.contact')}
-      primaryAction={primary}
+      primaryAction={stepUp ? <Button href={stepUp}>{t('component.unavailable.stepUp')}</Button> : primary}
       secondaryAction={secondary}
       {...(reference ? { reference } : {})}
     />

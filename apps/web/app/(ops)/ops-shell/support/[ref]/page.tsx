@@ -8,7 +8,7 @@ import { getServerEnv } from '@/server/env';
 import { RevealTicketRequester } from '@pantheons/support';
 import { OpsSurfaceShell } from '@/shells/surface-shells';
 import '../../../../(app)/app-shell/_comms/comms.css';
-import { errorText, t, tDynamic } from '../../../../(app)/app-shell/_support/messages';
+import { errorText, routeLabel, t, tDynamic } from '../../../../(app)/app-shell/_support/messages';
 import { TicketContext, TicketStatus, TicketThread, slaLine } from '../../../../(app)/app-shell/_support/thread';
 import {
   assignToMeAction,
@@ -104,7 +104,7 @@ export default async function Page({
   return (
     <OpsSurfaceShell environment={getServerEnv().ENVIRONMENT} currentHref="/">
       <Breadcrumbs items={[{ href: DESK, label: t('A-31.header.title') }, { label: data?.ticket.ref ?? ref }]} />
-      <PageHeader title={title} lede={data !== null ? `${data.ticket.ref} · ${tDynamic(data.ticket.labelKey, 'A-31.col.route')}` : ''} />
+      <PageHeader title={title} lede={data !== null ? `${data.ticket.ref} · ${routeLabel(data.ticket.routeKey, data.ticket.labelKey)}` : ''} />
 
       {noticeKey !== undefined ? <Banner tone="standing">{tDynamic(noticeKey, 'A-31.notice.replied')}</Banner> : null}
       {errorCode !== null ? <Banner tone="restricted">{errorText(errorCode, errorRef)}</Banner> : null}

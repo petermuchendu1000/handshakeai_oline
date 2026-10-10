@@ -34,3 +34,31 @@ export function targetText(target: { readonly value: number; readonly unit: stri
   if (target === null) return null;
   return t('component.support.target', { value: target.value, unit: tDynamic(`component.support.unit.${target.unit}`, 'component.support.unit.hours') });
 }
+
+/**
+ * The label for a contact route.
+ *
+ * `support.ListTickets` / `GetSupportQueue` build `labelKey` as `topic.<routeKey>` rather than returning the
+ * route's own `label_key` column, so the catalogue key it names does not exist and every topic cell fell back to
+ * the column heading. This resolves the route's real key instead: the row's `labelKey` first (so it starts working
+ * the moment 24 returns the column), then the namespaces the seeded catalogue actually uses (24 §2.3). Reported.
+ */
+const ROUTE_LABEL_KEYS = (routeKey: string): readonly string[] => [
+  `E-53.topic.${routeKey}`,
+  `L-25.category.${routeKey}`,
+  `A-31.route.${routeKey}`,
+  `S-04.topic.${routeKey}`,
+  `E-49.topic.${routeKey}`,
+  `M-16.topic.${routeKey}`,
+  `S-19.topic.${routeKey}`,
+  `S-21.topic.${routeKey}`,
+  `S-06.topic.${routeKey}`,
+];
+
+export function routeLabel(routeKey: string, labelKey?: string): string {
+  if (labelKey !== undefined && hasKey(labelKey)) return t(labelKey);
+  for (const candidate of ROUTE_LABEL_KEYS(routeKey)) {
+    if (hasKey(candidate)) return t(candidate);
+  }
+  return t('E-54.col.topic');
+}

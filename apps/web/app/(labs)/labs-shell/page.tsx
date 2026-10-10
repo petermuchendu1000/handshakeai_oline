@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Button, Card, EmptyState, PageHeader, Table, Td, Th, formatDate } from '@pantheons/ui';
 import { GetOrgHome } from '@pantheons/contracts/labs';
 import { runQuery } from '@/server/composition';
-import { requireLabActor } from './_labs/server';
+import { requireLabActor, stepUpHref } from './_labs/server';
 import { LabSurfaceShell } from '@/shells/surface-shells';
 import { Figure, Figures, Money, Outcome, PhaseTrack, Status, Unavailable, phaseLabel, type Search } from './_labs/parts';
 import { t, tDynamic } from './_labs/messages';
@@ -20,7 +20,7 @@ export const metadata: Metadata = { title: t('L-01.header.title') };
 
 export default async function Page({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
-  const { actor } = await requireLabActor('/');
+  const { actor, view } = await requireLabActor('/');
   const result = await runQuery(GetOrgHome, actor, {});
   const title = t('L-01.header.title');
 
@@ -29,6 +29,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
       <LabSurfaceShell title={title} currentHref="/">
         <PageHeader title={title} />
         <Unavailable
+          stepUp={stepUpHref(view, '/')}
           title={t('L-01.unavailable.title')}
           primary={<Button href="/">{t('component.unavailable.retry')}</Button>}
           secondary={<Link href="/support">{t('component.unavailable.support')}</Link>}
