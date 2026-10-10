@@ -9,3 +9,4 @@ export * from './registry';
 export { configureContent, contentPorts } from './infra/runtime';
 export type { ContentPorts, ContentSourcePort, CacheRevalidator, BotCheck, NdaEnvelopePort, ContentHasher } from './domain/ports';
 export { CONTENT_ERRORS } from './domain/errors';
+export { lintContentSource, lintReport, hasLintErrors, LINT_RULE_IDS, EMPTY_FACTS, type LintFacts, type LintFinding, type LintSource } from './domain/lint';

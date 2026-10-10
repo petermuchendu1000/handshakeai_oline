@@ -50,6 +50,7 @@ export const typed = {
   labOrg: (id: string) => formatTypedId('lab', id),
   field: (id: string) => formatTypedId('fld', id),
   user: (id: string) => formatTypedId('usr', id),
+  dr: (id: string) => formatTypedId('dcr', id),
 };
 
 /** Reads a numeric parameter (00 §12.3); a missing one fails the command closed. */

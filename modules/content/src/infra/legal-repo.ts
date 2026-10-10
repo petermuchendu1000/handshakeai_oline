@@ -67,6 +67,12 @@ export async function findLegalDocumentByKey(tx: DbTransaction, key: string): Pr
   return rows[0] ? toDoc(rows[0]) : null;
 }
 
+export async function findLegalDocumentById(tx: DbTransaction, id: string): Promise<LegalDocumentRow | null> {
+  const s = sql(tx);
+  const rows = await s<RawDoc[]>`select ${s.unsafe(DOC_COLS)} from content.legal_documents where id = ${id}`;
+  return rows[0] ? toDoc(rows[0]) : null;
+}
+
 export async function listLegalDocuments(tx: DbTransaction): Promise<LegalDocumentRow[]> {
   const s = sql(tx);
   const rows = await s<RawDoc[]>`select ${s.unsafe(DOC_COLS)} from content.legal_documents order by hub_group, page_id`;

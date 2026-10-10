@@ -1,0 +1,137 @@
+/**
+ * 23's event handlers (23 §5.4). Every handler calls one of 23's own commands or revalidates cache tags; none
+ * writes SQL itself, and each runs in its own transaction as `systemActor('content.on_…')` with
+ * `platform.claim_consumer_receipt` first, so a redelivery is a no-op.
+ *
+ * Note what is deliberately absent: `content.consent.revoked` has no consumer in 19 or 25 — revocation is
+ * read-time only (23 §5.3 note, Q-CNT-13), and 23 itself withdraws the dependent versions inside `RevokeConsent`.
+ */
+import { auditRecordFor, executeCommand, ok, subscribe, type AnyCommandDefinition, type CommandEnvironment, type Result } from '@pantheons/kernel';
+import { LabsEngagementClosed, LabsEngagementOpened } from '@pantheons/contracts/labs';
+import { LedgerMetricRestated, LedgerQuarterPublished } from '@pantheons/contracts/ledger';
+import { OpsCommitmentClaimabilityChanged } from '@pantheons/contracts/ops';
+import { QualityAgreementComputed } from '@pantheons/contracts/quality';
+import { CacheCommitmentClaimability } from './commands/engagement';
+import { listStaleCeilingVersions } from './infra/benchmarks-repo';
+import { sql } from './infra/sql';
+import { revalidate } from './infra/runtime';
+
+const OPTS = { version: 1, ordered: false, maxAttempts: 10 } as const;
+
+async function run(def: AnyCommandDefinition, env: CommandEnvironment, input: unknown): Promise<Result<void>> {
+  const r = await executeCommand(def as never, env, input);
+  return r.ok ? ok(undefined) : r;
+}
+
+/**
+ * `ops.commitment.claimability_changed` → update the cached claimability of every gate of that commitment, emit
+ * `content.copy_gate.changed` for the gates whose variant moved, and revalidate their tags. Only `claimed`
+ * switches a gate to live (35 R-116); anything else, including an unreadable status, stays pre-live.
+ */
+export const onClaimabilityChanged = subscribe<typeof OpsCommitmentClaimabilityChanged, CommandEnvironment>(
+  OpsCommitmentClaimabilityChanged, 'content.on_claimability_changed', OPTS,
+  async (env, event) => {
+    const code = String(event.payload['commitment_id'] ?? event.payload['code'] ?? '');
+    const claimability = String(event.payload['claimability'] ?? event.payload['status'] ?? 'unknown');
+    if (!/^C([1-9]|1[0-9]|2[0-2])$/.test(code)) return ok(undefined);
+    const known = ['not_claimable', 'claimable', 'claimed', 'revoked', 'unknown'];
+    return run(CacheCommitmentClaimability as unknown as AnyCommandDefinition, env, {
+      commitmentId: code,
+      claimability: known.includes(claimability) ? claimability : 'unknown',
+      asOf: null,
+    });
+  },
+);
+
+/** `ledger.quarter.published` → revalidate pages embedding the published metric keys and the footer strip (§4.3). */
+export const onQuarterPublished = subscribe<typeof LedgerQuarterPublished, CommandEnvironment>(
+  LedgerQuarterPublished, 'content.on_quarter_published', OPTS,
+  async (env) => {
+    await revalidate([...(await routesEmbeddingAnyMetric(env)), 'ledger:footer-strip', 'ledger:quarter']);
+    return ok(undefined);
+  },
+);
+
+/** `ledger.metric.restated` → revalidate the pages using that metric; 20's restatement marker renders there. */
+export const onMetricRestated = subscribe<typeof LedgerMetricRestated, CommandEnvironment>(
+  LedgerMetricRestated, 'content.on_metric_restated', OPTS,
+  async (env, event) => {
+    const key = String(event.payload['metric_key'] ?? '');
+    const tags = key === '' ? [] : [`ledger:${key}`, ...(await routesEmbeddingMetric(env, key))];
+    await revalidate([...tags, 'ledger:footer-strip']);
+    return ok(undefined);
+  },
+);
+
+/** `labs.engagement.opened` / `.closed` → revalidate the field pages and hubs that show brief chips (M-03, M-02). */
+export const onEngagementOpened = subscribe<typeof LabsEngagementOpened, CommandEnvironment>(
+  LabsEngagementOpened, 'content.on_engagement_listing_changed', OPTS,
+  async (env, event) => revalidateFieldSurfaces(env, event.payload['field_id']),
+);
+
+export const onEngagementClosed = subscribe<typeof LabsEngagementClosed, CommandEnvironment>(
+  LabsEngagementClosed, 'content.on_engagement_listing_closed', OPTS,
+  async (env, event) => revalidateFieldSurfaces(env, event.payload['field_id']),
+);
+
+/**
+ * `quality.agreement.computed` → a draft `expert_ceiling` row citing a superseded snapshot is stale; the data owner
+ * is warned through the audit trail (the row itself stays, the publish guard refuses a stale version).
+ */
+export const onAgreementComputed = subscribe<typeof QualityAgreementComputed, CommandEnvironment>(
+  QualityAgreementComputed, 'content.on_agreement_computed', OPTS,
+  async (env, event) => {
+    const superseded = event.payload['supersedes_snapshot_id'] ?? event.payload['snapshot_id'];
+    if (typeof superseded !== 'string') return ok(undefined);
+    const stale = await listStaleCeilingVersions(env.tx, [superseded]);
+    for (const versionId of stale) {
+      await env.audit.recordAudit(env.tx, auditRecordFor(env.actor, {
+        action: 'view', objectType: 'benchmark_version', objectId: versionId,
+        details: { stale_expert_ceiling: true, snapshot_id: superseded },
+      }));
+    }
+    return ok(undefined);
+  },
+);
+
+async function revalidateFieldSurfaces(env: CommandEnvironment, fieldId: unknown): Promise<Result<void>> {
+  const tags = ['list:field_page', 'sitemap', 'list:guide', 'list:story'];
+  if (typeof fieldId === 'string') {
+    const s = sql(env.tx);
+    const rows = await s<{ route: string }[]>`
+      select route from content.documents
+       where status = 'published' and field_id::text = ${fieldId.replace(/^fld_/, '')}`;
+    tags.push(...rows.map((r) => `route:${r.route}`));
+  }
+  await revalidate(tags);
+  return ok(undefined);
+}
+
+async function routesEmbeddingAnyMetric(env: CommandEnvironment): Promise<string[]> {
+  const s = sql(env.tx);
+  const rows = await s<{ route: string }[]>`
+    select distinct d.route
+      from content.documents d
+      join content.document_versions v on v.id = d.current_version_id
+     where d.status = 'published' and cardinality(v.ledger_metric_keys) > 0`;
+  return rows.map((r) => `route:${r.route}`);
+}
+
+async function routesEmbeddingMetric(env: CommandEnvironment, key: string): Promise<string[]> {
+  const s = sql(env.tx);
+  const rows = await s<{ route: string }[]>`
+    select distinct d.route
+      from content.documents d
+      join content.document_versions v on v.id = d.current_version_id
+     where d.status = 'published' and ${key} = any (v.ledger_metric_keys)`;
+  return rows.map((r) => `route:${r.route}`);
+}
+
+export const subscribers = [
+  onClaimabilityChanged,
+  onQuarterPublished,
+  onMetricRestated,
+  onEngagementOpened,
+  onEngagementClosed,
+  onAgreementComputed,
+] as const;
