@@ -31,6 +31,10 @@ export const queryNames = [
   'iam.FindUserByContactHash',
   'iam.GetReportingLine',
   'iam.ListDeclaredConflicts',
+  'iam.ListContactPoints',
+  'iam.ListOwnConflictDeclarations',
+  'iam.ListStaffWithRole',
+  'iam.GetContactEmailHash',
 ] as const;
 
 export type IamQueryName = (typeof queryNames)[number];

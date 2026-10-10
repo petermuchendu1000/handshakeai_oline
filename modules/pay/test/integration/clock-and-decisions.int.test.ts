@@ -174,7 +174,7 @@ async function moveCutoff(h: Harness, cycleId: string, offsetMs: number): Promis
 
 describe('pay.CloseCycle judges the cutoff by ctx.now', () => {
   test('PAY-CLK: a cycle past its cutoff on the injected clock closes, though the database clock says it has not', async () => {
-    const future = createPayHarness(fixedClock(3 * DAY));
+    const future = createPayHarness({ clock: fixedClock(3 * DAY) });
     try {
       await future.withRollback(async (h) => {
         const ref = await reference(h);
@@ -196,7 +196,7 @@ describe('pay.CloseCycle judges the cutoff by ctx.now', () => {
   });
 
   test('PAY-CLK: a cycle whose cutoff has passed only on the database clock stays open', async () => {
-    const past = createPayHarness(fixedClock(-3 * DAY));
+    const past = createPayHarness({ clock: fixedClock(-3 * DAY) });
     try {
       await past.withRollback(async (h) => {
         const ref = await reference(h);

@@ -89,6 +89,22 @@ function issues(error: z.ZodError): { path: string; code: string }[] {
 }
 
 /**
+ * A driver error that escaped a command handler. A `raise exception` from a guard, a denied privilege, a broken
+ * constraint — postgres.js throws them with a five-character SQLSTATE in `code`, and a thrown error leaves the
+ * request with no `Result` at all: the page 500s and the real cause (for example `permission denied for table
+ * vetting.score_band_schemes`, a `select … for update` taken in the actor's base role instead of the module's
+ * writer role) never reaches the error catalogue. Expected database refusals are mapped to the module's own codes
+ * inside `infra/` (quality's and platform's `guarded`); anything that reaches here is a bug, so it comes back as
+ * `<MODULE>.INTERNAL` — category `internal`, which 33 §8.4 sends to Sentry and 26 §4.9 gives an `ERR-` reference —
+ * and the runner rolls the transaction back exactly as it does for any other error Result (37 §2, PLT-1).
+ */
+function sqlstateOf(error: unknown): string | null {
+  if (typeof error !== 'object' || error === null) return null;
+  const code = (error as { code?: unknown }).code;
+  return typeof code === 'string' && /^[0-9A-Z]{5}$/.test(code) ? code : null;
+}
+
+/**
  * Runs a command. The caller owns the transaction and must roll it back when the result is not ok
  * (`@pantheons/db` `transaction()` does).
  */
@@ -151,7 +167,14 @@ export async function executeCommand<TName extends string, TIn extends z.ZodType
     flags: env.flags,
   };
 
-  const result = await definition.handler(ctx, input);
+  let result: Result<TOut>;
+  try {
+    result = await definition.handler(ctx, input);
+  } catch (error) {
+    const sqlstate = sqlstateOf(error);
+    if (sqlstate === null) throw error;                        // a programming error: let it surface as a crash
+    return err(kernelError(module, 'internal', { command: definition.name, sqlstate }));
+  }
   if (!result.ok) return result;
   if (definition.consequential && decisions.length === 0) {
     return err(kernelError(module, 'decisionRecordMissing', { command: definition.name }));

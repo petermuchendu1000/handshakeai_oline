@@ -56,7 +56,10 @@ export const onWorkSessionClosed = on(work.WorkWorkSessionClosed, 'pay.on_work_s
   const paySubject = str(p['pay_subject']);
   const subjectType = str(p['subject_type']);
   const credited = int(p['credited_seconds']) ?? 0;
-  if (!practitionerId || !paySubject || !subjectType || credited === 0) return ok(); // priced by 15's pay_subject; without it the nightly re-accrual retries
+  // Priced by 15's `pay_subject`; without it the nightly re-accrual retries. `field_id` and `rate_quote_id` are
+  // read only if a payload ever carries them: 15 holds neither (R-021), so AccrueWorkTime resolves the field from
+  // 14's placement summary and the quote from 17's own card lookup.
+  if (!practitionerId || !paySubject || !subjectType || credited === 0) return ok();
   return done(await executeCommand(AccrueWorkTime, env, {
     workSessionId: id(p['work_session_id']) as string, practitionerId, subjectType: subjectType as never, subjectId: id(p['subject_id']) as string,
     reviewKind: (str(p['review_kind']) as never) ?? null, isRework: p['is_rework'] === true, placementId: id(p['placement_id']), engagementId: id(p['engagement_id']),
@@ -78,6 +81,8 @@ export const onBriefSubmitted = on(work.WorkBriefSubmitted, 'pay.on_brief_submit
   const p = payload(e);
   const practitionerId = subject(e);
   const paySubject = str(p['pay_subject']);
+  // The payload has no placement or field (R-021); AccrueUnitPay reads both from 15's submission facts and 14's
+  // placement summary, and fails closed rather than pricing a field-rated brief off the generic card.
   if (!practitionerId || !paySubject) return ok();
   return done(await executeCommand(AccrueUnitPay, env, { briefId: id(p['brief_id']) as string, submissionId: id(p['submission_id']) as string, practitionerId, paySubject: paySubject as never, engagementId: id(p['engagement_id']), fieldId: id(p['field_id']), submittedAt: str(p['submitted_at']) ?? env.clock.now(), causeEventId: toUuid(e.id) }));
 });

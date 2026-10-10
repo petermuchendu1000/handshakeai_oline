@@ -60,7 +60,6 @@ export const commandNames = [
   'iam.CompleteAccountDeletion',
   'iam.ConfirmAccountErasures',
   'iam.SetAccessLimited',
-  'iam.ClearAccessLimited',
   'iam.DeclareConflict',
   'iam.EndConflictDeclaration',
   'iam.MarkContactPointBouncing',
@@ -68,6 +67,18 @@ export const commandNames = [
   'iam.RecordAuthEmailSent',
   'iam.RecordActorKindHeld',
   'iam.ExpireGrants',
+  'iam.CountContactCodeAttempt',
+  'iam.ProvisionLabOrgAccess',
+  'iam.ApplyProtectiveLock',
+  'iam.ReleaseProtectiveLock',
+  'iam.RecordSecurityEvent',
+  'iam.ReevaluateAccountClosures',
+  'iam.ExecuteAccountDeletions',
+  'iam.ExpireAccessRequests',
+  'iam.LapseUnconfirmedReviewItems',
+  'iam.StartDataExport',
+  'iam.ExpireDataExportLinks',
+  'iam.PurgeEphemeral',
 ] as const;
 
 export type IamCommandName = (typeof commandNames)[number];

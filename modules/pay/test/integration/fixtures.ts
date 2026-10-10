@@ -4,7 +4,7 @@
  * roles inside the rolled-back test transaction. Upstream queries (11, 14, 15) are stubbed. Values are canaries.
  */
 import { createDbHarness, dbActors, fixtureIds, type Harness } from '@pantheons/testing/db';
-import { defineQuery, fail, ok, type ActorContext, type Clock, type DecisionRecorder, type Instant, type StaffRole } from '@pantheons/kernel';
+import { defineQuery, fail, ok, type ActorContext, type Clock, type DecisionRecorder, type Instant, type QueryDefinition, type StaffRole } from '@pantheons/kernel';
 import { ProfileGetPayCountry, RecordGetLevel, StaffingGetPlacementSummary, StaffingGetPlacementTerms } from '../../src/infra/upstream';
 import { GetCommitmentParameter } from '@pantheons/contracts/ops';
 import { queries } from '../../src/registry';
@@ -40,11 +40,21 @@ function commitmentValue(key: string): unknown {
 }
 
 /**
- * One harness, optionally on an injected clock: commands must judge due-ness against `ctx.now` (00 §7.2), so the
- * clock tests run the real commands with a clock that is nowhere near the database's own `now()`.
+ * One harness. `clock` runs the real commands on an instant nowhere near the database's own `now()`, because a
+ * command must judge due-ness by `ctx.now` (00 §7.2); `stubs` replaces an upstream stub by query name, for the
+ * tests that need a placement to exist.
  */
-export const createPayHarness = (clock?: Clock) =>
-  createDbHarness({ name: 'pay', queries: [...(queries as never[]), ...stubs] as never, decisions: recorder, flags: { 'pay.payouts_enabled': true }, ...(clock ? { clock } : {}) });
+export const createPayHarness = (options: { clock?: Clock; stubs?: readonly QueryDefinition[] } = {}) => {
+  const overrides = new Map((options.stubs ?? []).map((q) => [q.descriptor.name, q]));
+  const base = (stubs as QueryDefinition[]).filter((q) => !overrides.has(q.descriptor.name));
+  return createDbHarness({
+    name: 'pay',
+    queries: [...(queries as never[]), ...base, ...overrides.values()] as never,
+    decisions: recorder,
+    flags: { 'pay.payouts_enabled': true },
+    ...(options.clock ? { clock: options.clock } : {}),
+  });
+};
 
 export const harness = createPayHarness();
 

@@ -101,6 +101,38 @@ describe('defineCommand / executeCommand (00 §10, §12.1)', () => {
     expect(!result.ok && result.error.code).toBe('PAY.EVENT_PRODUCER_MISMATCH');
   });
 
+  test('a driver error that escapes the handler comes back as a Result, never as a thrown PostgresError', async () => {
+    // Reproduces the defect class behind `permission denied for table vetting.score_band_schemes`: a `select … for
+    // update` taken in the actor's base role threw a raw PostgresError straight out of the command, so the request
+    // had no Result at all and the real cause never reached the error catalogue.
+    const denied = defineCommand({
+      name: 'pay.Denied',
+      input: z.object({}),
+      consequential: false,
+      authorize: () => true,
+      handler: async () => {
+        throw Object.assign(new Error('permission denied for table pay.pay_runs'), { code: '42501' });
+      },
+    });
+    const bug = defineCommand({
+      name: 'pay.Bug',
+      input: z.object({}),
+      consequential: false,
+      authorize: () => true,
+      handler: async () => {
+        throw new TypeError('x is not a function');
+      },
+    });
+    const { env } = fakeEnvironment();
+    const result = await executeCommand(denied, env, {});
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.error.code).toBe('PAY.INTERNAL');
+    expect(!result.ok && result.error.category).toBe('internal');
+    expect(!result.ok && (result.error.details as { sqlstate?: string })?.sqlstate).toBe('42501');
+    // A programming error has no SQLSTATE and still surfaces as a crash, so bugs are not quietly swallowed.
+    await expect(executeCommand(bug, env, {})).rejects.toThrow(/not a function/);
+  });
+
   test('ctx.recordAudit writes as the writer role inside asWriter, with the actor and correlation id filled in', async () => {
     const audited = defineCommand({
       name: 'pay.Audited',

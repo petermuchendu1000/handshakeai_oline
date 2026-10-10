@@ -147,7 +147,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         const drafted = ctx.expect(
           'standing.DraftReasonCodeVersion',
           await rt.command(standing.DraftReasonCodeVersion, p('trust-lead').actor, {
-            changeSummary: 'Sample seeded taxonomy version for the slice world.',
+            changeSummary: 'Sample seeded reason-code taxonomy version for the slice world, completing the codes the publish lint requires.',
             // The migration seeds six RESTRICT codes without `allowed_scopes` or `in_flight_policy`, which the
             // publish lint refuses (18 §3.7). The seeder completes them through the real edit path.
             // [reported as a defect: the seeded taxonomy cannot be published as it stands]
@@ -166,7 +166,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
           await rt.command(standing.PublishReasonCodeVersion, p('trust-lead').actor, {
             versionNo: drafted.versionNo,
             secondApproverUserId: p('content-designer').userId,
-            reasoning: 'Sample seeded publication of the reason-code taxonomy so Decision Records can be recorded.',
+            reasoning: 'Sample seeded publication of version one of the reason-code taxonomy, so consequential commands can record Decision Records at all.',
             commandExecutionId: rt.newId(),
           }),
         );
@@ -214,7 +214,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
             gitCommitSha: rt.prng.hex(40),
             approvedByStaffId: staffId,
             reasonCode: 'material_change',
-            reasoning: 'Sample seeded agreement so the apply form can cite the version in force (C19).',
+            reasoning: 'Sample seeded practitioner agreement version, so the apply form can cite the version in force as C19 requires.',
           }),
         );
         ctx.note(`agreement version ${JSON.stringify(published)}`);
@@ -294,7 +294,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
             standardVersionId: drafted.standardVersionId,
             changeType: 'initial',
             reasonForPractitioners: 'Sample initial release of the sample Standard.',
-            reasoning: 'Sample seeded release for the slice world.',
+            reasoning: 'Sample seeded initial release of the sample Standard, so the slice world has an effective Standard version.',
             secondApproverUserId: p('vetting-reviewer').userId,
           }) as never,
         ) as { standardReleaseId: string };
@@ -329,7 +329,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
           await rt.command(rt.lookup('pay.PublishRateMethodVersion'), p('finance-one').actor, {
             rateMethodVersionId: drafted.rateMethodVersionId,
             secondApproverUserId: p('finance-two').userId,
-            reasoning: 'Sample seeded rate method for the slice world.',
+            reasoning: 'Sample seeded rate method version for the slice world, with cards for qualification, pairwise and referee review time.',
           }),
         );
         await relay(ctx, true);
@@ -418,7 +418,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
             intakeStatus: 'open',
             placesSet: 8,
             waitlistOrderRule: 'first_come',
-            reasoning: 'Sample seeded intake so admission is not waitlist-only (90 §7.2).',
+            reasoning: 'Sample seeded panel intake so the slice can admit an applicant rather than only waitlist them, per 90 section 7.2.',
           }),
         );
         await relay(ctx, true);
@@ -438,7 +438,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         if (schemes[0]?.status !== 'published') {
           ctx.expect(
             'vetting.PublishScoreBandScheme',
-            await rt.command(vetting.PublishScoreBandScheme, p('supply-ops').actor, { schemeId, approvedBy: p('vetting-reviewer').userId, reasonCode: 'QUAL-DEF/band_scheme_published', reasoning: 'Sample seeded A–E bands (D-61 default).' }),
+            await rt.command(vetting.PublishScoreBandScheme, p('supply-ops').actor, { schemeId, approvedBy: p('vetting-reviewer').userId, reasonCode: 'QUAL-DEF/band_scheme_published', reasoning: 'Sample seeded A to E score bands for the slice world, taking the D-61 default scheme unchanged.' }),
           );
         }
 
@@ -491,7 +491,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         world.qualificationVersionId = draft.versionId;
         ctx.expect(
           'vetting.PublishQualificationVersion',
-          await rt.command(vetting.PublishQualificationVersion, p('supply-ops').actor, { versionId: draft.versionId, approvedBy: p('vetting-reviewer').userId, reasonCode: 'QUAL-DEF/version_published', reasoning: 'Sample seeded qualification.' }),
+          await rt.command(vetting.PublishQualificationVersion, p('supply-ops').actor, { versionId: draft.versionId, approvedBy: p('vetting-reviewer').userId, reasonCode: 'QUAL-DEF/version_published', reasoning: 'Sample seeded qualification version for the slice world, with six sample pairwise briefs and one criterion.' }),
         );
         ctx.expect(
           'vetting.LinkQualificationToEngagement',
@@ -569,7 +569,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
               criteriaVersionId: drafted.criteriaVersionId,
               effectiveFrom: rt.clock.peek(),
               secondApproverUserId: p('vetting-reviewer').userId,
-              reasoning: 'Sample seeded level criteria so the slice can reach the Referee level (19 §3.9).',
+              reasoning: 'Sample seeded level criteria so the slice world can climb to the Referee level, as 19 section 3.9 describes.',
             }),
           );
           criteriaVersions[levelCode] = drafted.criteriaVersionId;
@@ -603,7 +603,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
             await rt.command(record.DecidePromotion, p('supply-ops').actor, {
               applicationId: application.applicationId,
               outcome: 'promoted',
-              reasoning: 'Sample seeded promotion so the slice has a Referee (90 §7.2).',
+              reasoning: 'Sample seeded promotion to the Referee level, so the slice world has a Referee who can review submissions.',
               declineReasons: [],
               lockVersion: lock[0]?.lock_version ?? 1,
             }),
@@ -630,7 +630,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
             `quality.ProposeRefereeQualification(${key})`,
             await rt.command(rt.lookup('quality.ProposeRefereeQualification'), p('supply-ops').actor, { practitionerId: persona.practitionerId as string, fieldId: FIELD_INTERNAL_MEDICINE }) as never,
           ) as { qualificationId: string };
-          ctx.expect(`quality.QualifyReferee(${key})`, await rt.command(rt.lookup('quality.QualifyReferee'), p('supply-ops').actor, { qualificationId: proposed.qualificationId, reasoning: 'Sample seeded Referee qualification for the slice world.' }));
+          ctx.expect(`quality.QualifyReferee(${key})`, await rt.command(rt.lookup('quality.QualifyReferee'), p('supply-ops').actor, { qualificationId: proposed.qualificationId, reasoning: 'Sample seeded Referee qualification for the slice world, so a Referee can review the seeded submissions.' }));
           ctx.expect(
             `quality.AssignRefereeToProject(${key})`,
             await rt.command(rt.lookup('quality.AssignRefereeToProject'), p('supply-ops').actor, {
@@ -639,7 +639,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
               projectId: need('projectId'),
               projectFieldId: FIELD_INTERNAL_MEDICINE,
               engagementId: need('engagementId'),
-              reasoning: 'Sample seeded project assignment.',
+              reasoning: 'Sample seeded assignment of this Referee to the sample project, so sampled submissions have a reviewer.',
             }),
           );
         }
@@ -792,7 +792,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
             applicationId: need('applicationId'),
             outcome: 'admit',
             reasonCode: 'APP/meets_panel_requirements',
-            reasoning: 'Sample reasoning: the sample qualification met the sample threshold band.',
+            reasoning: 'Sample reasoning: the sample qualification result met the sample threshold band for this sample panel.',
           }) as never,
         ) as { draftId: string; lockVersion?: number };
         const snapshot = await rt.sql<{ sha: string | null }>(`select preview_snapshot_sha256 as sha from vetting.vetting_decisions where id = $1`, [draft.draftId]);
@@ -823,7 +823,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
           'staffing.ComposeOffer',
           await rt.command(staffing.ComposeOffer, p('supply-ops').actor, {
             engagementId: need('engagementId'),
-            manual: { practitionerId: p('applicant').practitionerId as string, reasonCode: 'MATCH-SKIP/other_with_note', note: 'Sample seeded manual offer for the slice world.' },
+            manual: { practitionerId: p('applicant').practitionerId as string, reasonCode: 'MATCH-SKIP/other_with_note', note: 'Sample seeded manual offer for the slice world, composed for the admitted sample practitioner.' },
           }) as never,
         ) as { offerId: string };
         ctx.expect('staffing.SendOffers', await rt.command(staffing.SendOffers, p('supply-ops').actor, { engagementId: need('engagementId'), offerIds: [offer.offerId] }));
@@ -927,10 +927,10 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         // approvals come from two further finance approvers.
         ctx.expect('pay.MarkPayRunReady(preparer)', await rt.command(rt.lookup('pay.MarkPayRunReady'), p('finance-preparer').actor, { payRunId: run.payRunId }));
 
-        ctx.expect('pay.ApprovePayRun(finance-one)', await rt.command(rt.lookup('pay.ApprovePayRun'), p('finance-one').actor, { payRunId: run.payRunId, inputsSha256: sha, reasoning: 'Sample first approval.', idempotencyKey: `seed-approve-1-${run.payRunId}` }));
-        const sameAgain = await rt.command(rt.lookup('pay.ApprovePayRun'), p('finance-one').actor, { payRunId: run.payRunId, inputsSha256: sha, reasoning: 'Sample duplicate approval.', idempotencyKey: `seed-approve-1b-${run.payRunId}` });
+        ctx.expect('pay.ApprovePayRun(finance-one)', await rt.command(rt.lookup('pay.ApprovePayRun'), p('finance-one').actor, { payRunId: run.payRunId, inputsSha256: sha, reasoning: 'Sample first finance approval of the seeded pay run, recorded by the first of two distinct approvers.', idempotencyKey: `seed-approve-1-${run.payRunId}` }));
+        const sameAgain = await rt.command(rt.lookup('pay.ApprovePayRun'), p('finance-one').actor, { payRunId: run.payRunId, inputsSha256: sha, reasoning: 'Sample duplicate approval attempt by the same approver, to check the two-person control refuses it.', idempotencyKey: `seed-approve-1b-${run.payRunId}` });
         ctx.note(`second approval by the SAME approver → ${sameAgain.ok ? 'ACCEPTED (two-person rule not enforced)' : sameAgain.error.code}`);
-        ctx.expect('pay.ApprovePayRun(finance-two)', await rt.command(rt.lookup('pay.ApprovePayRun'), p('finance-two').actor, { payRunId: run.payRunId, inputsSha256: sha, reasoning: 'Sample second approval.', idempotencyKey: `seed-approve-2-${run.payRunId}` }));
+        ctx.expect('pay.ApprovePayRun(finance-two)', await rt.command(rt.lookup('pay.ApprovePayRun'), p('finance-two').actor, { payRunId: run.payRunId, inputsSha256: sha, reasoning: 'Sample second finance approval of the seeded pay run, recorded by a second, distinct approver.', idempotencyKey: `seed-approve-2-${run.payRunId}` }));
         await relay(ctx, true);
         ctx.soft('pay.SendPayRun', await rt.command(rt.lookup('pay.SendPayRun'), p('finance-preparer').actor, { payRunId: run.payRunId }));
         await relay(ctx, true);
@@ -1022,7 +1022,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
     await rt.drainOutbox();
     const draft = ctx.expect(
       `vetting.DraftVettingDecision(${persona.key})`,
-      await rt.command(vetting.DraftVettingDecision, p('vetting-reviewer').actor, { applicationId, outcome: 'admit', reasonCode: 'APP/meets_panel_requirements', reasoning: `Sample seeded admission for ${persona.displayName}.` }) as never,
+      await rt.command(vetting.DraftVettingDecision, p('vetting-reviewer').actor, { applicationId, outcome: 'admit', reasonCode: 'APP/meets_panel_requirements', reasoning: `Sample seeded admission of ${persona.displayName} to the sample panel, so they can hold a level in the field.` }) as never,
     ) as { draftId: string };
     const meta = await rt.sql<{ sha: string | null; lock_version: number }>(`select preview_snapshot_sha256 as sha, lock_version from vetting.vetting_decisions where id = $1`, [draft.draftId]);
     ctx.expect(
