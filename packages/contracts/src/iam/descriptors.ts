@@ -214,6 +214,13 @@ export const FindUserByContactHash = queryDescriptor({
  * Separation of duties: anyone who has declared an active conflict with the subject in scope
  * (`labOrgId`, `subjectUserId`, `subjectPractitionerId`) is excluded, as is every id in `excludeUserIds`
  * (Ops §0.5; the caller passes the people it must not pick, e.g. the first approver and the requester).
+ *
+ * **Every separation-of-duties input is optional in the schema and mandatory in practice.** Omitting one
+ * does not widen the list safely — it removes an exclusion, so the query happily returns the very person the
+ * caller must not pick, and nothing raises. A caller that is choosing a *reviewer, approver, assignee or
+ * advocate* must pass the subject it is choosing for (`subjectUserId` / `subjectPractitionerId` / `labOrgId`)
+ * and everyone already involved (`excludeUserIds`, and `excludeTeams` where a whole team is conflicted).
+ * A caller that is only routing an alert to whoever holds a permission may pass none of them.
  */
 export const ListEligibleStaff = queryDescriptor({
   name: 'iam.ListEligibleStaff',

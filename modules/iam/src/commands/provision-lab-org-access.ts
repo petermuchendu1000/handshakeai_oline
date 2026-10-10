@@ -3,39 +3,28 @@
  * policy and an invitation for its first admin, created by the system. Without an admin the lab has no
  * portal access at all, so the handler retries and its dead letter alerts supply ops.
  *
- * The first admin's address comes from 13's public query `labs.GetLabOrgSetup` (`35` R-070). If 13 has not
- * registered it, the policy row is still created and the command reports `invited: false`, so the retry can
- * invite later rather than leaving the tenant with no policy at all.
+ * The first admin's address comes from 13's published descriptor `labs.GetLabOrgSetup` (`35` R-070), imported
+ * from `@pantheons/contracts/labs`. If 13 has no first admin registered yet, the policy row is still created
+ * and the command reports `firstAdminAddressAvailable: false`, so the retry can invite later rather than
+ * leaving the tenant with no policy at all.
  * [decided in build: 10 §4.4 names the flow; the split between policy and invitation is ours.]
+ *
+ * This file used to declare its own local descriptor for 13's query, naming `firstAdminEmail`, `signerEmail`
+ * and `contactEmail` — none of which 13 answers — and all three `.optional()`. The registry resolves a query
+ * by **name** and validates the answer against the **owner's** schema, so the parse succeeded and every
+ * field read `undefined` forever: a new tenant never got its first-admin invitation and nothing ever raised.
+ * A local descriptor for someone else's published query is a static-typing fiction; always import theirs.
  */
 import { defineCommand, isSystem, ok, type QueryCaller, type DbTransaction } from '@pantheons/kernel';
-import { queryDescriptor } from '@pantheons/kernel';
+import { GetLabOrgSetup } from '@pantheons/contracts/labs';
 import { z } from 'zod';
 import { ensureLabAccessPolicy } from '../infra/lab-access-repo';
 import { recordAudit } from '../infra/audit';
 
-/**
- * 13 §5.2 `labs.GetLabOrgSetup` (`35` R-070), in the shape 10 needs: who to invite as the first admin.
- * [decided in build: 13 has not published a typed descriptor; the fields are the minimum 10 uses and are
- * reported to 13. Unavailable ⇒ no invitation this attempt, never a wrong one.]
- */
-export const LabsGetLabOrgSetup = queryDescriptor({
-  name: 'labs.GetLabOrgSetup',
-  input: z.object({ labOrgId: z.uuid() }),
-  output: z
-    .object({
-      labOrgId: z.uuid(),
-      firstAdminEmail: z.string().nullable().optional(),
-      signerEmail: z.string().nullable().optional(),
-      contactEmail: z.string().nullable().optional(),
-    })
-    .nullable(),
-});
-
 async function firstAdminAddress(ctx: { readonly query: QueryCaller; readonly tx: DbTransaction }, labOrgId: string): Promise<string | null> {
-  const setup = await ctx.query(LabsGetLabOrgSetup, ctx.tx, { labOrgId });
-  if (!setup.ok || setup.value === null) return null;
-  return setup.value.firstAdminEmail ?? setup.value.signerEmail ?? setup.value.contactEmail ?? null;
+  const setup = await ctx.query(GetLabOrgSetup, ctx.tx, { labOrgId });
+  if (!setup.ok) return null;
+  return setup.value.firstAdmin?.email ?? null;
 }
 
 export const ProvisionLabOrgAccess = defineCommand({
