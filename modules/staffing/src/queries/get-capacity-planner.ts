@@ -30,7 +30,7 @@ export const getCapacityPlanner = defineQuery(GetCapacityPlanner, {
       out.push({
         panelId: p.id, slug: p.slug, displayNameKey: p.displayNameKey, intakeStatus: p.intakeStatus, forecastStatus: p.forecastStatus, publishedExpectedOn: p.publishedExpectedOn,
         fieldId: p.fieldId, placesRemaining: p.placesRemaining, computedExpectedOn: p.computedExpectedOn, forecastAsOf: p.forecastAsOf, admitted: counts.admitted, waitlisted: counts.waitlisted,
-        neverOffered: counts.neverOffered, idle: idleDays.ok ? await idleCount(ctx.tx, p.id, idleDays.value, ctx.now) : null, placesRecommended: recommended,
+        neverOffered: counts.neverOffered, idle: idleDays.ok ? await idleCount(ctx.tx, p.id, idleDays.value) : null, placesRecommended: recommended,
         intakeVersion: setting && version !== null ? { versionNo: version, placesSet: setting.placesSet, waitlistOrderRule: setting.waitlistOrderRule, effectiveAt: setting.effectiveAt } : null,
         forecast: (f?.weeks ?? []).map((w) => ({ weekOn: w.weekOn, signedSowSeconds: w.signedSowSeconds, pipelineWeightedSeconds: w.pipelineWeightedSeconds, capacitySeconds: w.capacitySeconds, newPlacesForecast: w.newPlacesForecast, actualWorkedSeconds: w.actualWorkedSeconds })),
       });

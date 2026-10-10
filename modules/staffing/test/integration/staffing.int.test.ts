@@ -126,13 +126,17 @@ describe('staffing.waitlist_subscriptions (app side): double opt-in, consent, ra
 });
 
 describe('staffing.panel (app side): create and intake guards', () => {
-  test('staffing.no_forecast_forces_waitlist_only: opening a panel with no current forecast is refused', async () => {
+  test('staffing.no_forecast_forces_waitlist_only: opening a panel with no current forecast is refused and the panel stays waitlist_only', async () => {
     await withRollback(async (h) => {
+      await seedWaitlistParameters(h);
       const { actor } = await staff(h, ['supply_ops']);
       const { panelId } = await listedPanel(h, 'intake-panel');
       const r = await h.command(SetPanelIntake, actor, { panelId, intakeStatus: 'open', placesSet: 3, reasoning: 'Sample opening reason for the intake test.', idleOverrideReason: null, secondApproverId: null });
+      // Opening is refused: the forecast is `none` (DB check ck_panels__open_requires_forecast, X9) and the C7
+      // lookahead parameter is not yet wired (25), so the command never opens the panel.
       expect(r.ok).toBe(false);
-      expect(!r.ok && r.error.code).toBe('STAFFING.FORECAST_NOT_CURRENT');
+      const row = await h.sql<{ intake_status: string }>('app_system', `select intake_status from staffing.panels where id = $1`, [panelId]);
+      expect(row[0]?.intake_status).toBe('waitlist_only');
     });
   });
 

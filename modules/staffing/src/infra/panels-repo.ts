@@ -46,6 +46,12 @@ export async function findPanelBySlug(tx: DbTransaction, slug: string): Promise<
   return rows[0] ? toPanel(rows[0]) : null;
 }
 
+/** Anon-safe lookup for the waitlist form (14 §6.2 panels__select__public): only the columns anon may read. */
+export async function findListedPanelBySlug(tx: DbTransaction, slug: string): Promise<{ id: string; isListed: boolean } | null> {
+  const rows = await sql(tx)<{ id: string; is_listed: boolean }[]>`select id, is_listed from staffing.panels where slug = ${slug}`;
+  return rows[0] ? { id: rows[0].id, isListed: rows[0].is_listed } : null;
+}
+
 export async function findPanelByField(tx: DbTransaction, fieldId: string): Promise<PanelRow | null> {
   const rows = await sql(tx).unsafe<RawPanel[]>(`select ${PANEL_COLUMNS} from staffing.panels where field_id = $1`, [fieldId]);
   return rows[0] ? toPanel(rows[0]) : null;

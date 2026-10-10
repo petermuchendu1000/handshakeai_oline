@@ -11,7 +11,7 @@ import { either, isAnonymous, isPractitioner } from '../domain/authz';
 import { STAFFING_ERRORS } from '../domain/errors';
 import { subscribeOutcome } from '../domain/referrals';
 import { readNumbers, sha256Text, sql } from '../infra/db';
-import { findPanelBySlug } from '../infra/panels-repo';
+import { findListedPanelBySlug } from '../infra/panels-repo';
 import { countryCodeFor, findSubscription, insertSubscription, renewPending } from '../infra/waitlist-repo';
 
 const hex64 = z.string().regex(/^[0-9a-f]{64}$/);
@@ -53,7 +53,7 @@ export const SubscribeToWaitlist = defineCommand({
     if (limited[0]?.allowed !== true) return fail({ ...STAFFING_ERRORS.rateLimited, details: { retryAt: limited[0]?.retry_at?.toISOString() ?? null } });
     const countryCode = await countryCodeFor(ctx.tx, input.country);
     if (countryCode === null) return fail({ ...STAFFING_ERRORS.validation, details: { field: 'country' } });
-    const panel = input.panelSlug !== null ? await findPanelBySlug(ctx.tx, input.panelSlug) : null;
+    const panel = input.panelSlug !== null ? await findListedPanelBySlug(ctx.tx, input.panelSlug) : null;
     if (input.panelSlug !== null && (!panel || !panel.isListed)) return fail({ ...STAFFING_ERRORS.validation, details: { field: 'panelSlug' } });
     const expiresAt = new Date(Date.parse(ctx.now) + limits.value['staffing.waitlist_unconfirmed_ttl_hours'] * 3_600_000).toISOString();
     return ctx.asWriter('staffing', async (w) => {

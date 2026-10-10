@@ -57,7 +57,7 @@ export const SetPanelIntake = defineCommand({
       for (const w of forecast.weeks.slice(0, lookahead.value)) cum = Math.max(cum, w.newPlacesForecast);
       recommended = cum;
     }
-    const idle = await idleCount(ctx.tx, panel.id, idleDays.value, ctx.now);
+    const idle = await idleCount(ctx.tx, panel.id, idleDays.value);
     const refusal = checkIntakeDecision({
       target: input.intakeStatus, placesSet: input.placesSet, placesRecommended: recommended, forecastStatus: panel.forecastStatus,
       idlePractitionersN: idle, idleOverrideReason: input.idleOverrideReason, actorId: ctx.actor.userId as string,

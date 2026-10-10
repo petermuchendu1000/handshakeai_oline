@@ -179,6 +179,34 @@ $$;
 comment on function staffing.own_candidate_features() is
   'ListBoardForPractitioner read helper (14 §4.5.8): the caller''s own candidate_features row; nobody else''s.';
 
+-- Idle admitted members of a panel (A-05 idle check, F1): admitted, with free capacity, not offered for
+-- `p_idle_days`. candidate_features is system-and-writer only (14 §6.2), so the SetPanelIntake guard reads this
+-- count through a definer that checks the staff permission; it returns a number, never an identifier.
+create or replace function staffing.panel_idle_count(p_panel_id uuid, p_idle_days int)
+returns int
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_n int;
+begin
+  if not (app.is_system() or app.staff_can('panels:configure', null)) then
+    return 0;
+  end if;
+  select count(*)::int into v_n
+    from staffing.panel_memberships m
+    join staffing.candidate_features f on f.practitioner_id = m.practitioner_id
+   where m.panel_id = p_panel_id and m.status = 'admitted'
+     and coalesce(f.available_weekly_seconds, 0) > f.committed_weekly_seconds
+     and coalesce(f.last_offered_at, f.first_admitted_at, m.admitted_at) <= pg_catalog.now() - pg_catalog.make_interval(days => p_idle_days);
+  return coalesce(v_n, 0);
+end;
+$$;
+comment on function staffing.panel_idle_count(uuid, int) is
+  'SetPanelIntake idle check (14 §3.1, F1): count of idle admitted members for staff panels:configure or system; no identifiers.';
+
 -- The owner role reads the tables the helpers count (forced RLS applies to owners too).
 create policy panels__select__helper on staffing.panels for select to staffing_owner using (true);
 create policy panel_memberships__select__helper on staffing.panel_memberships for select to staffing_owner using (true);
@@ -200,3 +228,5 @@ grant execute on function staffing.engagement_staffing_counts(uuid, uuid) to aut
 grant execute on function staffing.panel_builder_counts(uuid, uuid, uuid) to authenticated, app_system;
 grant execute on function staffing.invite_by_code(text) to anon, authenticated, app_system;
 grant execute on function staffing.own_run_summary(uuid) to authenticated;
+revoke all on function staffing.panel_idle_count(uuid, int) from public;
+grant execute on function staffing.panel_idle_count(uuid, int) to authenticated, app_system;
