@@ -11,7 +11,8 @@ import { supersedeCode, findCodeForTarget } from '../../infra/codes';
 import { ensureSettings, insertEntry, insertVisibility, markSuperseded, type EntryRow, type NewEntry } from '../../infra/entries';
 import { issueVerifyCode } from '../../infra/issue-code';
 import { recordPorts } from '../../infra/runtime';
-import { LabsGetEngagementTerms, QualityGetRecordReviewFacts, StaffingGetPlacementSummary, WorkGetPractitionerEngagementTimeStats } from '../../infra/upstream';
+import { QualityGetRecordReviewFacts, StaffingGetPlacementSummary, WorkGetPractitionerEngagementTimeStats } from '../../infra/upstream';
+import { engagementTerms } from './terms';
 import { typed } from '../_support';
 
 export function newId(ctx: Pick<CommandContext, 'now'>): string {
@@ -45,8 +46,8 @@ export async function gatherEngagementFacts(ctx: CommandContext, placementId: st
   const summary = await ctx.query(StaffingGetPlacementSummary, ctx.tx, { placementId });
   if (!summary.ok) return upstream(summary.error);
   const s = summary.value;
-  const terms = await ctx.query(LabsGetEngagementTerms, ctx.tx, { engagementId: s.engagementId });
-  if (!terms.ok) return upstream(terms.error);
+  const terms = await engagementTerms(ctx, s.engagementId, s.fieldId);
+  if (!terms.ok) return terms;
   // 15 answers the practitioner's own focused time on this engagement (`work.GetPractitionerEngagementTimeStats`);
   // accepted briefs come from 16's decisive review bands. The query is `app_system` only and never reaches a lab
   // surface (C20, C9, D-07); 19 shows the figure only when the holder has `show_hours` on.

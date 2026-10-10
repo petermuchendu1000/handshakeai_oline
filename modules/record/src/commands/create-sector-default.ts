@@ -5,7 +5,8 @@
  */
 import { defineCommand, ok } from '@pantheons/kernel';
 import { z } from 'zod';
-import { engagementTerms, ensureSectorDefault } from './_ops/descriptions';
+import { ensureSectorDefault } from './_ops/descriptions';
+import { engagementTerms } from './_ops/terms';
 import { isAnySystem } from './_support';
 
 export const CreateSectorDefault = defineCommand({

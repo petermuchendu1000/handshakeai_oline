@@ -11,7 +11,8 @@ import { findEntryBySource } from '../infra/entries';
 import { holderName } from '../infra/issue-code';
 import { VettingGetQualificationResult } from '../infra/upstream';
 import { RECORD_ERRORS } from '../domain/errors';
-import { engagementTerms, ensureSectorDefault } from './_ops/descriptions';
+import { ensureSectorDefault } from './_ops/descriptions';
+import { engagementTerms } from './_ops/terms';
 import { gatherEngagementFacts, writeNewEntry } from './_ops/entries';
 import { fail, isAnySystem } from './_support';
 

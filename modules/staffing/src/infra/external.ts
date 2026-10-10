@@ -13,6 +13,12 @@
  */
 import { fail, ok, queryDescriptor, type AnyQueryDescriptor, type DbTransaction, type ErrorCode, type QueryCaller, type Result } from '@pantheons/kernel';
 import { z } from 'zod';
+import * as PayContract from '@pantheons/contracts/pay';
+import * as LabsContract from '@pantheons/contracts/labs';
+import { ListEligibleStaff } from '@pantheons/contracts/iam';
+import { GetLegalDocumentText, GetPublishedEntry } from '@pantheons/contracts/content';
+import { CountAcceptedSubmissions } from '@pantheons/contracts/quality';
+import { decimalToPpm, PPM } from '../domain/fx';
 export { CheckEligibility as VettingCheckEligibility } from '@pantheons/contracts/vetting';
 export { GetLevel as RecordGetLevel } from '@pantheons/contracts/record';
 export { GetWeeklyHoursByField as WorkGetWeeklyHoursByField, ListCompletedTraining as WorkListCompletedTraining } from '@pantheons/contracts/work';
@@ -99,51 +105,74 @@ export const LabsGetProject = queryDescriptor({
   output: z.object({ projectId: uuid, labOrgId: uuid, name: z.string(), phase: z.string(), engagementIds: z.array(uuid) }),
 });
 
-export const windDownResultSchema = z.object({
-  amountMinor: minor,
-  currency: z.string().regex(/^[A-Z]{3}$/),
-  noticeDaysRequired: z.number().int().min(0),
-  noticeDaysGiven: z.number().int().min(0),
-  shortfallDays: z.number().int().min(0),
-  expectedHoursBasis: z.enum(['offer_hours', 'trailing_4w_avg', 'higher_of']),
-  expectedWeeklySecondsOffer: z.number().int().positive(),
-  expectedWeeklySecondsTrailing: z.number().int().min(0).nullable(),
-  ruleVersion: z.string().min(1),
-  calculationSha256: z.string().regex(/^[0-9a-f]{64}$/),
-});
-export type WindDownResult = z.infer<typeof windDownResultSchema>;
-export const PayCalculateWindDown = queryDescriptor({
-  name: 'pay.CalculateWindDown',
-  input: z.object({
-    mode: z.enum(['notice', 'example']),
-    placementId: uuid.optional(),
-    example: z.object({ rateAmountMinor: minor, currency: z.string(), rateUnit, rateCardId: uuid, rateMethodVersionId: uuid, expectedWeeklySeconds: z.number().int(), noticeDays: z.number().int() }).optional(),
-    issuedOn: isoDate,
-    endOn: isoDate,
-    lostWeeklySeconds: z.number().int().positive().optional(),
-  }),
-  output: windDownResultSchema,
-});
-export const PayGetRateCard = queryDescriptor({
-  name: 'pay.GetRateCard',
-  input: z.object({ rateCardId: uuid, at: z.string() }),
-  output: z.object({ rateCardId: uuid, amountMinor: minor, currency: z.string(), unit: rateUnit, rateMethodVersionId: uuid }),
-});
-export const PayGetReferenceFxRate = queryDescriptor({
-  name: 'pay.GetReferenceFxRate',
-  input: z.object({ from: z.string(), to: z.string() }),
-  output: z.object({ ratePpm: z.number().int().positive(), fetchedAt: z.string() }),
-});
-export const PayGetPayOwed = queryDescriptor({
-  name: 'pay.GetPayOwed',
-  input: z.object({ practitionerId: uuid }),
-  output: z.object({ outstandingMinor: minor, holdsMinor: minor, currency: z.string(), finalPayOn: isoDate.nullable() }),
-});
-export const PayGetPayeeReadiness = queryDescriptor({
-  name: 'pay.GetPayeeReadiness',
-  input: z.object({ practitionerId: uuid }),
-  output: z.object({ ready: z.boolean(), readyOn: isoDate.nullable(), firstCutoffAt: z.string().nullable() }),
-});
+// ------------------------------------------------------------------------------------------------------------------
+// 17 Pay — the owner publishes these typed, so staffing imports the owner's descriptor (see the file header).
+// ------------------------------------------------------------------------------------------------------------------
+
+/** 17 §5.2: the wind-down formula in all three modes (`35` R-103). `notice` is the only input to a notice (X8). */
+export const PayCalculateWindDown = PayContract.CalculateWindDown;
+/** 17 §5.2: the published card for a **pay subject**, field, level and location group (`35` R-100). */
+export const PayGetRateCard = PayContract.GetRateCard;
+/** 17 §5.2: the day's ECB reference pair, or `null` when none is stored. `rate` is a decimal string (00 §7.3). */
+export const PayGetReferenceFxRate = PayContract.GetReferenceFxRate;
+/** 17 §5.2: outstanding accepted pay, holds and the next pay date, for A-10's wind-down plan (14 §5.2). */
+export const PayGetPayOwed = PayContract.GetPayOwed;
+/** 17 §5.2: whether a payee can be paid, and what is missing if not (14 §4.8 placement start). */
+export const PayGetPayeeReadiness = PayContract.GetPayeeReadiness;
+
+/**
+ * The wind-down facts staffing stores on `staffing.ending_notices` and puts on the notice event. These are 17's
+ * numbers, renamed once here, at the boundary, to the spellings the table's check constraints already pin
+ * (`expected_hours_basis in ('offer_hours','trailing_4w_avg','higher_of')`) — so adopting 17's contract needs no
+ * migration. 17 returns the per-notice inputs nested under `inputs` and calls the formula `formulaVersion`.
+ */
+export interface WindDownResult {
+  readonly amountMinor: string;
+  readonly currency: string;
+  readonly noticeDaysRequired: number;
+  readonly noticeDaysGiven: number;
+  readonly shortfallDays: number;
+  readonly expectedHoursBasis: 'offer_hours' | 'trailing_4w_avg' | 'higher_of';
+  readonly expectedWeeklySecondsOffer: number;
+  readonly expectedWeeklySecondsTrailing: number | null;
+  readonly ruleVersion: string;
+  readonly calculationSha256: string;
+}
+
+/** 17's `expectedHoursRule` spelling ⇒ the spelling `ck_ending_notices__expected_hours_basis` allows. */
+const EXPECTED_HOURS_BASIS = {
+  offer_hours: 'offer_hours',
+  trailing_4_week_average: 'trailing_4w_avg',
+  higher_of: 'higher_of',
+} as const satisfies Record<z.output<typeof PayContract.CalculateWindDown.output>['inputs']['expectedHoursRule'], WindDownResult['expectedHoursBasis']>;
+
+/** 17's answer in the shape staffing stores. Flattens `inputs` and maps `formulaVersion` ⇒ `ruleVersion`. */
+export function windDownView(v: z.output<typeof PayContract.CalculateWindDown.output>): WindDownResult {
+  return {
+    amountMinor: v.amountMinor,
+    currency: v.currency,
+    noticeDaysRequired: v.inputs.noticeDaysRequired,
+    noticeDaysGiven: v.inputs.noticeDaysGiven,
+    shortfallDays: v.inputs.shortfallDays,
+    expectedHoursBasis: EXPECTED_HOURS_BASIS[v.inputs.expectedHoursRule],
+    expectedWeeklySecondsOffer: v.inputs.offerSecondsPerWeek,
+    expectedWeeklySecondsTrailing: v.inputs.trailingSecondsPerWeek,
+    ruleVersion: v.formulaVersion,
+    calculationSha256: v.calculationSha256,
+  };
+}
+
+/**
+ * `GetReferenceFxRate` in the unit G8 compares in. `null` means "no usable rate" — the pair is not stored, or 17 is
+ * unavailable — and the caller must treat that as below the private minimum, never as parity. Same currency is
+ * `PPM` (1:1) without a call, because 17 answers `null` for that pair by design.
+ */
+export async function fxPpm(ctx: { readonly query: QueryCaller; readonly tx: DbTransaction }, base: string, quote: string): Promise<number | null> {
+  if (base === quote) return PPM;
+  const r = await callExternal(ctx, PayGetReferenceFxRate, { base, quote });
+  if (!r.ok || r.value === null) return null;
+  return decimalToPpm(r.value.rate);
+}
 
 export const matchingFactsSchema = z.object({
   practitionerId: uuid,

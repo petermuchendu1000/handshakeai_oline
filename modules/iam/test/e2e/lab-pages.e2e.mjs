@@ -15,7 +15,7 @@ import { mkdirSync } from 'node:fs';
 const require = createRequire('/opt/node-tools/node_modules/');
 const { chromium } = require('playwright');
 
-const PORT = process.env.BASE_PORT ?? '3210';
+const PORT = process.env.BASE_PORT ?? '3610';
 const APP = `http://app.localhost:${PORT}`;
 const LABS = `http://labs.localhost:${PORT}`;
 const MAILPIT = 'http://127.0.0.1:54324';

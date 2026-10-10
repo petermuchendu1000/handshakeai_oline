@@ -12,7 +12,7 @@ import { RECORD_ERRORS } from '../domain/errors';
 import { lintDescription } from '../domain/sharing';
 import { staffCan } from '../infra/authz';
 import { findPendingProposal, insertDescription, nextDescriptionVersion } from '../infra/entries';
-import { engagementTerms } from './_ops/descriptions';
+import { engagementTerms } from './_ops/terms';
 import { fail, isStaffWith, param, typed } from './_support';
 
 export const ProposeRecordDescription = defineCommand({

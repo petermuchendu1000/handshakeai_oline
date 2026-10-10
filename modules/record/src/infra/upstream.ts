@@ -18,20 +18,16 @@ const uuid = z.uuid();
 
 
 /** 13: sector, Standard version labels and the lab's client-name disclosure (13 §5.2, 35 R-159). */
-export const LabsGetEngagementTerms = queryDescriptor({
-  name: 'labs.GetEngagementTerms',
-  input: z.object({ engagementId: uuid }),
-  output: z.object({
-    engagementId: uuid,
-    labOrgId: uuid,
-    sectorLabel: z.string().min(1),
-    standardVersionLabels: z.array(z.string()),
-    clientNameDisclosure: z.enum(['permitted', 'not_permitted']),
-    /** Names the description lint refuses without named credit; never rendered by 19. */
-    clientNames: z.array(z.string()),
-    fieldLabel: z.string().nullable().default(null),
-  }),
-});
+/**
+ * 13's own contract, imported rather than restated. The local copy it replaces drifted in four ways, and the first
+ * was silent and serious: `clientNameDisclosure` was declared as `permitted | not_permitted` while 13 answers
+ * `withheld | after_contract | permitted` (13 §2.2 CLIENT_NAME_DISCLOSURES), so for the two commonest values the
+ * output parse failed and every description proposal and entry finalisation on that engagement read 13 as
+ * unavailable (C15/C20: named credit is permitted only when the client has permitted it). It also invented
+ * `labOrgId`, `standardVersionLabels` and `fieldLabel`, none of which 13 answers; `_ops/descriptions.ts` now
+ * derives those from what 13 and 11 do publish.
+ */
+export { GetEngagementTerms as LabsGetEngagementTerms, GetProject as LabsGetProject } from '@pantheons/contracts/labs';
 
 
 
@@ -93,13 +89,6 @@ export const StandingGetRemedy = queryDescriptor({
   }).nullable(),
 });
 
-/** 18: the review route for a declined promotion on E-38 (18 §5.2 GetReviewableDecision). */
-export const StandingGetReviewableDecision = queryDescriptor({
-  name: 'standing.GetReviewableDecision',
-  input: z.object({ decisionRecordId: uuid }),
-  output: z.object({ reviewRoute: z.string().nullable(), appealOpen: z.boolean(), href: z.string().nullable() }),
-});
-
 /** 17: published pay steps by field and level (17 §5.2 GetPublicPaySheet). Amounts are 17's text, never computed here. */
 export const PayGetPublicPaySheet = queryDescriptor({
   name: 'pay.GetPublicPaySheet',
@@ -119,6 +108,12 @@ export {
   CountDirectoryViews as StaffingCountDirectoryViews,
 } from '@pantheons/contracts/staffing';
 export { GetTaxonomy as ProfileGetTaxonomy, ListRecordCredentials as ProfileListRecordCredentials } from '@pantheons/contracts/profile';
+/**
+ * E-38's review route for a declined promotion comes from 18's own `GetReviewableDecision`
+ * (`@pantheons/contracts/standing`), which answers `{ reviewRoute: { type, slaCode } | null, openAppeal, … } | null`.
+ * The local restatement that used to sit here declared a flat `appealOpen: boolean` that the owner's output has no
+ * field for, so an open appeal would have read as none; nothing consumed it, and it is deleted rather than kept.
+ */
 
 /**
  * 14: the field of a panel, for `staffing.panel_membership.admitted` (the payload carries only `panel_id`). Not on

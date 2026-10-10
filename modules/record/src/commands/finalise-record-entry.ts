@@ -10,7 +10,8 @@ import { z } from 'zod';
 import { RECORD_ERRORS } from '../domain/errors';
 import { finaliseInProgress, findEntryBySource, findPendingProposal } from '../infra/entries';
 import { holderName, issueVerifyCode } from '../infra/issue-code';
-import { engagementTerms, ensureSectorDefault } from './_ops/descriptions';
+import { ensureSectorDefault } from './_ops/descriptions';
+import { engagementTerms } from './_ops/terms';
 import { gatherEngagementFacts } from './_ops/entries';
 import { fail, isAnySystem, typed } from './_support';
 

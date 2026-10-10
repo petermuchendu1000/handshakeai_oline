@@ -95,7 +95,6 @@ export function localUpstreamDescriptors(): LocalDescriptor[] {
  * `standing.GetReviewableDecision` (`appealOpen` does not exist, so an open appeal reads as none).
  */
 export const KNOWN_LOCAL_UPSTREAM_DESCRIPTORS: readonly string[] = [
-  'iam|labs.GetLabOrgSetup',
   'record|iam.ListDeclaredConflicts',
   'record|iam.ListStaffWithRole',
   'record|labs.GetEngagementTerms',
