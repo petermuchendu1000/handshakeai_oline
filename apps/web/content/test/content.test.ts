@@ -11,6 +11,7 @@ import { lintBannedWords, lintPlaceholders } from '@pantheons/lexicon';
 import { defaultMessages } from '@pantheons/ui/messages';
 import {
   FieldsCatalogueSchema,
+  GatedSchema,
   LegalDocumentSchema,
   PageSchema,
   collectStrings,
@@ -188,5 +189,36 @@ describe('content catalogues', () => {
     allFiles.forEach((f) => walk(read(f)));
     const dupes = keys.filter((k, i) => keys.indexOf(k) !== i);
     expect(dupes).toEqual([]);
+  });
+});
+
+describe('GatedSchema refuses variants that say the same thing (CNT-GATE)', () => {
+  const gate = (over: Record<string, unknown> = {}) => ({
+    gate: ['C4'],
+    key: 'M-07.hero.promise',
+    live: 'Decided within the published window.',
+    prelive: 'Planned: decided within a published window.',
+    ...over,
+  });
+
+  it('parses a well-formed gate', () => {
+    expect(GatedSchema.safeParse(gate()).success).toBe(true);
+  });
+
+  it('refuses identical variants, so the build fails rather than a page claiming it as live', () => {
+    const same = gate({ prelive: 'Decided within the published window.' });
+    expect(GatedSchema.safeParse(same).success).toBe(false);
+  });
+
+  it('treats a difference nobody could read as no difference', () => {
+    // Case and whitespace only: the rendered sentence is the same either way.
+    expect(GatedSchema.safeParse(gate({ prelive: 'decided within the   published window.' })).success).toBe(false);
+    expect(GatedSchema.safeParse(gate({ prelive: ' Decided within the published window. ' })).success).toBe(false);
+  });
+
+  it('points the finding at the variant to fix', () => {
+    const result = GatedSchema.safeParse(gate({ prelive: 'Decided within the published window.' }));
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(['prelive']);
   });
 });
