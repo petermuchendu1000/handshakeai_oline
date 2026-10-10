@@ -122,8 +122,10 @@ test('platform.dispatcher.manual_trigger_works_once_schedules_exist: the table b
 
 test('platform.dispatcher.critical_check_fails_closed_on_an_empty_table: an absent schedule is not a healthy one', async () => {
   await withRollback(async (h) => {
-    // The state the verification pass measured: no schedules at all.
-    await h.sql('postgres', 'delete from platform.schedules');
+    // The state the verification pass measured: nothing for the check to watch. Reproduced by clearing the
+    // criticality flag rather than deleting rows, because the check reads only commitment-critical schedules —
+    // and that is exactly the condition under which it used to answer `allPass: true`.
+    await h.sql('writer_platform', 'update platform.schedules set is_commitment_critical = false');
     const empty = await h.command(CheckCriticalSchedules, system('platform.check_critical_schedules'), { expectedCriticalJobs: [] });
     expect(empty.ok).toBe(true);
     if (!empty.ok) return;

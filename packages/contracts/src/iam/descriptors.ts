@@ -272,6 +272,10 @@ export const ListLabMembers = queryDescriptor({
         projectIds: z.array(uuid),
         expiresAt: z.string().nullable(),
         joinedAt: z.string().nullable(),
+        /** Last seen on the labs host, or null when they have never signed in (L-21 "Last active"). */
+        lastActiveAt: z.string().nullable(),
+        /** Optimistic-concurrency key: L-21's role, suspend, reinstate and remove controls pass it back. */
+        lockVersion: z.number().int().nonnegative(),
       }),
     ),
     invitations: z.array(

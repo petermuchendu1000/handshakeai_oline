@@ -51,6 +51,11 @@ export const RecordArticleFeedback = defineCommand({
   },
 });
 
+/**
+ * `content.Subscribe` (23 §3.8). The command reports truthfully whether the address was already subscribed,
+ * because that is a server-side fact its callers need; the PUBLIC surfaces collapse the two into one answer, so
+ * the page cannot be used to find out who is on a list (the same rule M-19's waitlist follows).
+ */
 export const Subscribe = defineCommand({
   name: 'content.Subscribe',
   input: z.object({
@@ -69,19 +74,26 @@ export const Subscribe = defineCommand({
     if (ctx.actor.userId === null && !input.botCheckPassed) return fail(CONTENT_ERRORS.botCheckFailed);
     if (ctx.actor.userId === null && input.email === null) return fail({ ...CONTENT_ERRORS.validation, details: { reason: 'email_required' } });
     return ctx.asWriter('content', async (w) => {
+      // Both paths run exactly the same statements in the same order, so an address that is already subscribed
+      // cannot be told apart from a new one by timing either (the public surfaces already give one answer for
+      // both; see `_actions.ts`). The upsert is `on conflict do nothing`, so an existing row is left untouched.
       // The lookup runs as the writer: an anonymous subscriber may not read the table (§6.2 owner-only select).
       const existing = await findSubscriptionByTopicAndHash(w, input.topic, input.emailSha256);
-      if (existing && existing.status === 'active') return ok({ subscriptionId: existing.id, status: 'active' as const, created: false });
       const sub = await upsertSubscription(w, {
         topic: input.topic, userId: ctx.actor.userId, labOrgId: input.labOrgId, email: input.email,
         emailSha256: input.emailSha256,
       });
+      const wasAlreadyActive = existing?.status === 'active';
       await ctx.recordAudit({
         action: 'create', objectType: 'update_subscription', objectId: sub.id,
         actorKind: ctx.actor.kind, actorUserId: ctx.actor.userId,
-        details: { topic: input.topic },
+        details: { topic: input.topic, already_subscribed: wasAlreadyActive },
       });
-      return ok({ subscriptionId: sub.id, status: 'pending_confirmation' as const, created: sub.created });
+      return ok({
+        subscriptionId: sub.id,
+        status: wasAlreadyActive ? ('active' as const) : ('pending_confirmation' as const),
+        created: sub.created,
+      });
     });
   },
 });

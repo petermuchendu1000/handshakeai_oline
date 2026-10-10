@@ -464,3 +464,32 @@ test('content.legal_text_round_trips_from_the_published_catalogue (app side): pu
     configureContent({ source: null });
   }
 });
+
+test('content.subscribe_is_not_an_email_enumeration_oracle (app side): the same work either way', async () => {
+  // The public surfaces answer identically whether or not an address was already subscribed (M-19's waitlist rule).
+  // Here the command half: re-subscribing an active address does the same work, writes the same audit action and
+  // leaves exactly one row, so nothing downstream can tell the two apart either.
+  await withRollback(async (h) => {
+    const anon = { kind: 'anonymous' as const, userId: null, correlationId: uuid(), locale: 'en', timeZone: 'UTC' };
+    const emailSha256 = hex64('5ub');
+    const first = await h.command(Subscribe, anon, {
+      topic: 'subprocessors', email: 'reader@example.test', emailSha256, labOrgId: null, botCheckPassed: true,
+    });
+    expect(first.ok && first.value.status).toBe('pending_confirmation');
+    const subscriptionId = (first as { value: { subscriptionId: string } }).value.subscriptionId;
+    await h.sql('writer_content', `update content.update_subscriptions set status = 'active', confirmed_at = now() where id = '${subscriptionId}'`);
+
+    const again = await h.command(Subscribe, anon, {
+      topic: 'subprocessors', email: 'reader@example.test', emailSha256, labOrgId: null, botCheckPassed: true,
+    });
+    // The command still reports the fact (its callers need it) but changes nothing and never creates a second row.
+    expect(again.ok).toBe(true);
+    expect(again.ok && again.value.subscriptionId).toBe(subscriptionId);
+    const rows = await h.sql<{ id: string; status: string }>('app_system', `select id, status from content.update_subscriptions where email_sha256 = '${emailSha256}'`);
+    expect(rows.length).toBe(1);
+    expect(rows[0]?.status).toBe('active');
+    // An audit row is written both times, so the trail does not reveal which submissions were new either.
+    const audits = await h.sql<{ n: string }>('app_system', `select count(*)::text as n from platform.audit_log where object_type = 'update_subscription' and object_id = '${subscriptionId}'`);
+    expect(Number(audits[0]?.n)).toBe(2);
+  });
+});

@@ -4,9 +4,15 @@ import { Card, EmptyState, PageHeader } from '@pantheons/ui';
 import { GetMetricDetail } from '@pantheons/contracts/ledger';
 import type { ActorContext } from '@pantheons/kernel';
 import { runQuery } from '@/server/composition';
+import { MarketingSite } from '../../_components/site';
 import { t } from '../_lib/messages';
 
-/** M-21 Ledger figure detail, `/ledger/:slug`: the definition, change log, consumers and restatements. */
+/**
+ * M-21 Ledger figure detail, `/ledger/:slug`: the definition, change log, consumers and restatements.
+ *
+ * Wrapped in <MarketingSite> like every other page of the public site, so a figure's definition page carries the
+ * header, navigation and footer. <MarketingShell> renders the <main> landmark; this page adds only its content.
+ */
 export const pageId = 'M-21';
 export const dynamic = 'force-dynamic';
 
@@ -22,10 +28,19 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const r = await runQuery(GetMetricDetail, anon(), { slugOrKey: slug });
-  if (!r.ok || !r.value) return <main className="pa-container"><PageHeader title={t('M-21.notFound')} /><EmptyState title={t('M-21.notFound')} icon="info" /></main>;
+  if (!r.ok || !r.value)
+    return (
+      <MarketingSite audience="practitioners" currentHref="/#open-ledger">
+        <div className="mk-page" data-page-id={pageId}>
+          <PageHeader title={t('M-21.notFound')} />
+          <EmptyState title={t('M-21.notFound')} icon="info" />
+        </div>
+      </MarketingSite>
+    );
   const m = r.value;
   return (
-    <main className="pa-container">
+    <MarketingSite audience="practitioners" currentHref="/#open-ledger">
+      <div className="mk-page" data-page-id={pageId}>
       <PageHeader title={m.name} eyebrow={`${t('M-21.eyebrow')} · ${m.key}`} />
       {m.status === 'retired' && m.retiredReason ? <p>{t('M-21.retired', { reason: m.retiredReason })}{m.successorSlug ? <> <Link href={`/ledger/${m.successorSlug}`}>{t('M-21.successor', { name: m.successorSlug })}</Link></> : null}</p> : null}
       {m.current ? (
@@ -55,6 +70,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
           <ul>{m.restatements.map((s, i) => <li key={i}>{s.quarter}: {s.reason} ({s.cause})</li>)}</ul>
         </Card>
       ) : null}
-    </main>
+      </div>
+    </MarketingSite>
   );
 }

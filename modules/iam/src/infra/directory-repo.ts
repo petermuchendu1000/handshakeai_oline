@@ -198,6 +198,8 @@ export interface LabMemberRow {
   readonly projectIds: readonly string[];
   readonly expiresAt: string | null;
   readonly joinedAt: string | null;
+  readonly lastActiveAt: string | null;
+  readonly lockVersion: number;
 }
 
 /** Members of a tenant, optionally narrowed to role codes (L-21; 22 addresses a tenant's admins). */
@@ -206,11 +208,15 @@ export async function listLabMembers(tx: DbTransaction, labOrgId: string, roles:
     {
       user_id: string | null; id: string; role_code: string; role_name: string; status: string;
       project_scope: 'all' | 'selected'; project_ids: string[]; expires_at: Date | null; joined_at: Date | null;
+      last_active_at: Date | null; lock_version: number;
     }[]
   >`
     select m.user_id, m.id, r.code as role_code, r.name as role_name, m.status, m.project_scope,
            coalesce((select array_agg(mp.project_id) from iam.lab_membership_projects mp where mp.membership_id = m.id), '{}') as project_ids,
-           m.expires_at, m.joined_at
+           m.expires_at, m.joined_at, m.lock_version,
+           -- "Last active" comes from a definer helper: a lab admin cannot read a colleague's session rows
+           -- through RLS, and an empty read there would show as "never signed in", which is a lie (L-21).
+           iam.lab_member_last_active(m.lab_org_id, m.user_id) as last_active_at
       from iam.lab_memberships m
       join iam.roles r on r.id = m.role_id
      where m.lab_org_id = ${labOrgId}
@@ -229,6 +235,8 @@ export async function listLabMembers(tx: DbTransaction, labOrgId: string, roles:
       projectIds: r.project_ids,
       expiresAt: iso(r.expires_at),
       joinedAt: iso(r.joined_at),
+      lastActiveAt: iso(r.last_active_at),
+      lockVersion: r.lock_version,
     }));
 }
 

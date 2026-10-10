@@ -5,6 +5,7 @@ import type { LedgerFigureData } from '@pantheons/ui';
 import { GetPublicLedger } from '@pantheons/contracts/ledger';
 import type { ActorContext } from '@pantheons/kernel';
 import { runQuery } from '@/server/composition';
+import { MarketingSite } from '../_components/site';
 import { t } from './_lib/messages';
 
 /**
@@ -22,10 +23,19 @@ export const metadata: Metadata = { title: t('M-20.header.title'), description: 
 export default async function Page({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const sp = await searchParams;
   const r = await runQuery(GetPublicLedger, anon(), sp.q ? { quarter: sp.q } : {});
-  if (!r.ok) return <main className="pa-container"><PageHeader title={t('M-20.header.title')} /><EmptyState title={t('M-20.empty')} icon="info" /></main>;
+  if (!r.ok)
+    return (
+      <MarketingSite audience="practitioners" currentHref="/#open-ledger">
+        <div className="mk-page" data-page-id={pageId}>
+          <PageHeader title={t('M-20.header.title')} />
+          <EmptyState title={t('M-20.empty')} icon="info" />
+        </div>
+      </MarketingSite>
+    );
   const v = r.value;
   return (
-    <main className="pa-container">
+    <MarketingSite audience="practitioners" currentHref="/#open-ledger">
+      <div className="mk-page" data-page-id={pageId}>
       <PageHeader title={t('M-20.header.title')} lede={t('M-20.header.lede')} />
       {v.state === 'interim' ? (
         <>
@@ -77,6 +87,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
           ) : null}
         </>
       )}
-    </main>
+      </div>
+    </MarketingSite>
   );
 }

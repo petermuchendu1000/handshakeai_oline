@@ -8,12 +8,13 @@ import '../../../../(app)/app-shell/_comms/comms.css';
 import { dateTime } from '../../../../(app)/app-shell/_comms/format';
 import { errorText, t, tDynamic } from '../../../../(app)/app-shell/_comms/messages';
 import { deliveryTone, endpointTone } from '../../../../(app)/app-shell/_support/tones';
+import { ApiKeysSection } from '../../_iam/ApiKeysSection';
 import { AddEndpoint, RotateSecret, type AddEndpointLabels } from './AddEndpoint';
 import { disableEndpointAction, enableEndpointAction, replayDeliveryAction, revokeEndpointAction, verifyEndpointAction } from './_actions';
 
 /**
- * L-17 webhooks section, `/settings/api` on the labs host (22 §3.5, §4.6; 22 owns only this section of L-17 —
- * API keys are 10's and are not built here, so the page says so rather than showing an empty keys table).
+ * L-17 webhooks section, `/settings/api` on the labs host (22 §3.5, §4.6; 22 owns only these sections of
+ * L-17 — the API keys section is 10's and is rendered here from `_iam/ApiKeysSection`).
  *
  * Endpoints with their status and failure streak, the event catalogue with its signature scheme and API version,
  * and the recent deliveries with the response code each attempt got — including the failures, with "Replay" where
@@ -228,10 +229,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         )}
       </Card>
 
-      {/* API keys are 10's part of L-17 and are not built here. */}
-      <Card title={t('L-17.keys.title')} headingLevel={2}>
-        <EmptyState title={t('L-17.keys.unavailable')} />
-      </Card>
+      {/* 10 owns the API keys section of L-17 and renders it from its own module and catalogue. */}
+      <ApiKeysSection actor={actor} params={sp} />
     </LabSurfaceShell>
   );
 }
