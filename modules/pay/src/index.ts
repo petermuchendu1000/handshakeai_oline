@@ -20,6 +20,12 @@ export { makeRailResolver } from './infra/rails/resolver';
 export { EcbFxPort } from './infra/fx/ecb';
 export { AgeSealer } from './infra/seal/age-sealer';
 export type { PayRuntime } from './flows/runtime';
+/**
+ * The one command a Server Action runs directly rather than through a flow (E-32 "Open a pay query"); every other
+ * write from a page goes through the flows below. [added by the web-integration owner: `registry.ts` exports only
+ * the `commands` array, which a Server Action cannot name a definition from with its input type intact.]
+ */
+export { OpenPayDispute } from './commands/open-pay-dispute';
 export { submitTaxFormFlow } from './flows/tax-form';
 export { setupPayoutMethodFlow } from './flows/setup-method';
 export { executePayoutFlow } from './flows/payout';
