@@ -13,8 +13,9 @@
 import marketing from '../../messages/en/marketing.json';
 import marketingStates from '../../messages/en/marketing-states.json';
 import shell from '../../messages/en/shell.json';
+import work from '../../messages/en/work.json';
 
-const en = { ...shell, ...marketing, ...marketingStates } as const;
+const en = { ...shell, ...marketing, ...marketingStates, ...work } as const;
 
 export type MessageKey = keyof typeof en;
 

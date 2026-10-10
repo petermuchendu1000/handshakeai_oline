@@ -75,6 +75,9 @@ importers:
       '@pantheons/observability':
         specifier: workspace:*
         version: link:../../packages/observability
+      '@pantheons/ops':
+        specifier: workspace:*
+        version: link:../../modules/ops
       '@pantheons/platform':
         specifier: workspace:*
         version: link:../../modules/platform

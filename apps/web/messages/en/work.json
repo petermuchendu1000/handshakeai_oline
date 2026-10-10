@@ -55,8 +55,6 @@
   "component.workspace.state.withdrawn": "This brief was withdrawn by the delivery team. Your time is paid.",
   "component.workspace.state.notOpen": "This brief is no longer open for editing.",
   "component.workspace.contentUnavailable": "The content for this brief isn’t available right now. Report a problem and we’ll look into it. Your time keeps counting.",
-
-  "W-01.header.title": "Brief workspace",
   "W-01.header.estimate": "est. {range}",
   "W-01.orientation.what": "What this brief asks",
   "W-01.orientation.why": "Why it matters",
@@ -64,7 +62,6 @@
   "W-01.prompt.label": "User prompt",
   "W-01.prompt.context": "System context",
   "W-01.empty.answers": "This brief has no questions configured yet.",
-
   "W-05.header.title": "Referee review",
   "W-05.author.heading": "Author’s verdict",
   "W-05.author.pseudonym": "Practitioner · {level}",
@@ -74,7 +71,6 @@
   "W-05.decision.managedBy": "Review decisions and issues are handled on the Referee console.",
   "W-05.issues.heading": "Issues",
   "W-05.notAssigned": "You are not the assigned Referee for this submission.",
-
   "W-06.header.title": "Verdict received",
   "W-06.status.received": "Verdict received",
   "W-06.status.responseReceived": "Response received",
@@ -110,7 +106,6 @@
   "W-06.actions.done": "I’m done for now",
   "W-06.reported.title": "Problem reported",
   "W-06.reported.body": "This brief was set aside. Your time is paid.",
-
   "W-07.header.title": "No briefs available",
   "W-07.headline": "No briefs this week",
   "W-07.headlineEngagement": "No briefs this week on this engagement",
@@ -131,7 +126,6 @@
   "W-07.notify.body": "We’ll let you know as soon as there’s work.",
   "W-07.actions.outlook": "See panel outlook",
   "W-07.actions.home": "Back to home",
-
   "W-08.title": "Report a problem with this brief",
   "W-08.intro": "Tell us what’s wrong. Reporting is never scored and your time is paid.",
   "W-08.category.broken_content": "Content is broken",
@@ -163,7 +157,6 @@
   "W-08.sent": "Report sent. Usually acknowledged within a few working hours. You’ll see the reply on your engagement page.",
   "W-08.duplicate": "Other practitioners reported this too. The delivery lead is on it.",
   "W-08.welfare": "Talk to someone now: a paid counselling session is available.",
-
   "E-12.header.title": "Paid qualification",
   "E-12.banner": "Paid qualification · est. {range} · Work log running",
   "E-12.position": "Brief {n} of {total}",
@@ -174,7 +167,6 @@
   "E-12.submit": "Submit qualification",
   "E-12.allDone": "All briefs answered. You can submit your qualification.",
   "E-12.pending": "Submitted. A Referee is reviewing; you’ll get your score band and reasons.",
-
   "E-23.header.title": "Engagement overview",
   "E-23.facts.status": "Status",
   "E-23.facts.rate": "Rate",
@@ -200,7 +192,6 @@
   "E-23.reports.status.acknowledged": "Acknowledged",
   "E-23.reports.status.resolved": "Resolved",
   "E-23.notActive": "You don’t have an active placement on this engagement.",
-
   "E-31.header.title": "Work log",
   "E-31.lede": "We log time per brief from when you open it to when you submit, minus pauses you take. We don’t record your screen, keystrokes or audio.",
   "E-31.policyLink": "What we log",
@@ -224,7 +215,6 @@
   "E-31.status.accepted": "Accepted",
   "E-31.status.in_review": "In review",
   "E-31.status.edited": "Edited",
-
   "work.action.reserveError": "Couldn’t start a brief ({code}).",
   "work.action.submitError": "Couldn’t submit ({code}). Your draft is safe.",
   "work.action.skipError": "Couldn’t skip ({code}).",
