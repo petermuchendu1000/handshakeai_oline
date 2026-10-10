@@ -8,6 +8,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { lintBannedWords, lintPlaceholders } from '@pantheons/lexicon';
+import { defaultMessages } from '@pantheons/ui/messages';
 import {
   FieldsCatalogueSchema,
   LegalDocumentSchema,
@@ -28,9 +29,20 @@ const legalFiles = listJson('legal');
 const messageFiles = listJson('../messages/en');
 const allFiles = [...listJson('pages'), ...legalFiles, ...messageFiles, 'metrics.json'];
 
-const strings = allFiles.flatMap((file) =>
-  collectStrings(read(file)).map((s) => ({ ...s, file })),
-);
+/**
+ * Shared component defaults (`@pantheons/ui`). They are rendered on every surface, so the same
+ * rules apply, but they are a TypeScript module rather than a JSON catalogue and were outside
+ * this guard's scope until 10 October 2026 — which is how `component.ledgerFigure.ci` came to
+ * hard-code a confidence level over an interval whose level is configurable (ADR-0032 open
+ * question). A gate cannot be expressed here at all, so every string is read as un-gated: a
+ * commitment promise does not belong in a component default.
+ */
+const UI_MESSAGES_FILE = 'packages/ui/src/messages.ts';
+
+const strings = [
+  ...allFiles.flatMap((file) => collectStrings(read(file)).map((s) => ({ ...s, file }))),
+  ...collectStrings(defaultMessages).map((s) => ({ ...s, file: UI_MESSAGES_FILE })),
+];
 /** What a visitor can see today: every plain string and every pre-live variant. */
 const visible = strings.filter((s) => !s.path.endsWith('.live') && !s.path.endsWith('_source'));
 
@@ -91,6 +103,8 @@ describe('content catalogues', () => {
     expect(findings).toEqual([]);
   });
 
+  // Keys are not compared with the component defaults: an app catalogue is expected to carry a
+  // `component.*` key of its own and pass it to the component's `labels` prop.
   it('keeps message keys unique across the app catalogues', () => {
     const keys = messageFiles.flatMap((f) => Object.keys(read(f) as Record<string, string>));
     expect(keys.filter((k, i) => keys.indexOf(k) !== i)).toEqual([]);

@@ -2,9 +2,14 @@
  * Topic subscription form (23 §3.8): M-31 and L-26 ownership changes, S-18 subprocessor changes, M-41 research.
  * Double opt-in — one confirmation email, nothing else until it is confirmed, and an unsubscribe link in every
  * email 22 sends. Plain POST and a 303 redirect, so it works with JavaScript off.
+ *
+ * The automated bot check (<BotCheck>) writes the `cf-turnstile-response` field that `subscribeAction` verifies
+ * against Cloudflare before `content.Subscribe` runs. With no site key configured there is no widget and the
+ * action refuses the submission (23 §8: fail, never silently drop); the check's banner says that here.
  */
 import { Banner, Button, Field, Input } from '@pantheons/ui';
 import type { SubscriptionTopic } from '@pantheons/contracts/content';
+import { BotCheck } from '../_components/bot-check';
 import { subscribeAction } from './_actions';
 import { t } from './messages';
 
@@ -41,6 +46,7 @@ export function SubscribeForm({
       <Field label={t(LEGEND[topic] as never)} required>
         <Input name="email" type="email" autoComplete="email" required aria-label={t('component.updateSubscription.email')} />
       </Field>
+      <BotCheck action="subscribe" />
       <p className="mk-form__note">{t('component.updateSubscription.doubleOptIn')}</p>
       <div className="mk-form__actions">
         <Button type="submit">{t('component.updateSubscription.submit')}</Button>

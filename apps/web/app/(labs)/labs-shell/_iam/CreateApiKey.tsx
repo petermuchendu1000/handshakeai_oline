@@ -11,11 +11,10 @@
  * The one-time panel stays until the person ticks "I have stored this key": the confirm gates the form, not
  * the display, so nothing can scroll the key away before it has been copied (L-17 accessibility note).
  */
-import { useState } from 'react';
+import { useActionState, useState } from 'react';
 import { Banner, Button, Card, Checkbox, ChoiceGroup, Field, Input, Select, Textarea } from '@pantheons/ui';
 import { createApiKeyAction, rotateApiKeyAction } from './_actions';
 import { noKey, type KeyState } from './state';
-import { useActionState } from 'react';
 
 export interface ApiKeyLabels {
   readonly create: string;

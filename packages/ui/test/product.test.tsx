@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   Gate,
   LedgerFigure,
@@ -11,6 +11,7 @@ import {
   TermsChipRow,
   WorkLogMeter,
   formatLedgerValue,
+  gateVariantsIndistinct,
   isStale,
   isSuppressed,
   mostSevereStanding,
@@ -51,6 +52,66 @@ describe('Gate', () => {
     expect(live).not.toContain('PRELIVE TEXT');
     expect(live).toContain('data-gate-commitment="C4"');
     expect(live).toContain('data-gate-key="k.c4"');
+  });
+
+  /**
+   * The four gates on the practitioner Standing centre (E-39) that passed one catalogue entry to
+   * both props on 10 October 2026, so all four Good Standing promises rendered their live wording
+   * whether or not A-27 had claimed the commitment (ADR-0032). The copy has its own pre-live
+   * variants now; these assert that the component can no longer be used that way at all.
+   */
+  const SHIPPED_LIVE_UNCLAIMED = [
+    ['C2', 'component.standing.rights.notice'],
+    ['C4', 'component.standing.rights.reasons'],
+    ['C4', 'component.standing.rights.review'],
+    ['C5', 'component.standing.rights.paid'],
+  ] as const;
+
+  it.each(SHIPPED_LIVE_UNCLAIMED)('refuses one entry in both variants (%s, %s)', (commitment, key) => {
+    const entry = `A Good Standing promise, from ${key}.`;
+    // Refused on the call site alone: not conditional on the claim state, because waiting for
+    // `claimed` would surface the defect only once the promise had already shipped.
+    expect(() =>
+      renderToStaticMarkup(<Gate commitment={commitment} live={entry} prelive={entry} />),
+    ).toThrow(/ADR-0032/);
+    expect(() =>
+      renderToStaticMarkup(
+        <Gate commitment={commitment} live={entry} prelive={entry} variant="live" claimability="claimed" />,
+      ),
+    ).toThrow(/say the same thing/);
+  });
+
+  it('falls to the pre-live branch rather than throwing in front of a visitor (production)', () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    try {
+      const html = renderToStaticMarkup(
+        <Gate commitment="C5" live="SAME" prelive="SAME" variant="live" claimability="claimed" />,
+      );
+      expect(html).toContain('data-gate-variant="prelive"');
+      expect(html).toContain('data-gate-refused="indistinct-variants"');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('compares what a variant says, not how it is wrapped', () => {
+    expect(() =>
+      renderToStaticMarkup(
+        <Gate commitment="C4" as="div" live={<p>One sentence.</p>} prelive={<p> one   SENTENCE. </p>} />,
+      ),
+    ).toThrow(/ADR-0032/);
+    expect(gateVariantsIndistinct('one', 'another')).toBe(false);
+    // Unreadable words are "cannot tell", never "the same", so a figure or icon in both
+    // variants is not refused.
+    expect(gateVariantsIndistinct(null, null)).toBe(false);
+    expect(gateVariantsIndistinct(<hr />, <hr />)).toBe(false);
+    // The Standing-centre pair as it ships now: a pre-live variant of its own.
+    expect(
+      gateVariantsIndistinct(
+        'Notice before an engagement ends, or pay for the notice period in its place.',
+        'Planned: notice before an engagement ends, or pay for the notice period in its place.',
+      ),
+    ).toBe(false);
   });
 
   it('annotates for design review and passes axe', async () => {
@@ -135,7 +196,10 @@ describe('LedgerFigure', () => {
     expect(container.textContent).toContain('Restated: sample correction note');
     expect(container.textContent).toContain('Does not apply to this period');
     expect(container.textContent).toContain('Figure unavailable. See the last published Ledger');
-    expect(container.textContent).toContain('95% CI 0.40–0.60');
+    // No confidence level: `ledgerFigureSchema.ci` carries no level and `quality.confidence_bps`
+    // is configurable, so stating 95% would be a hand-typed statistic (X11).
+    expect(container.textContent).toContain('CI 0.40–0.60');
+    expect(container.textContent).not.toContain('95%');
     expect(screen.getByRole('link', { name: /Inspect/ })).toBeTruthy();
     await expectNoAxeViolations(container);
   });

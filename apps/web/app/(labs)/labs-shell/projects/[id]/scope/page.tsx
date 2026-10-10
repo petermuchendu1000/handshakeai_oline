@@ -3,9 +3,9 @@ import Link from 'next/link';
 import { Banner, Button, Card, Heading, PageHeader, formatBps, formatCount, formatDate } from '@pantheons/ui';
 import { GetProjectScope, GetScopeImpact } from '@pantheons/contracts/labs';
 import { GetTaxonomy } from '@pantheons/contracts/profile';
-import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { LabSurfaceShell } from '@/shells/surface-shells';
+import { requireLabActor } from '../../../_labs/server';
 import { saveScopeStepAction, submitScopeAction, withdrawScopeAction } from '../../../_labs/actions';
 import { t, tDynamic } from '../../../_labs/messages';
 import { Outcome, Status, Unavailable, type Search } from '../../../_labs/parts';
@@ -24,7 +24,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { id } = await params;
   const sp = await searchParams;
   const path = `/projects/${id}/scope`;
-  const { actor } = await requireActor(path);
+  const { actor } = await requireLabActor(path);
 
   const [scopeResult, impactResult, taxonomyResult] = await Promise.all([
     runQuery(GetProjectScope, actor, { projectId: id }),

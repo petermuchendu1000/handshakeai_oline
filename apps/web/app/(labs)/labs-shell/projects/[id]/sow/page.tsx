@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Banner, Button, Card, Field, Gate, Heading, Input, PageHeader, Table, Td, Textarea, Th, formatBps, formatDate } from '@pantheons/ui';
 import { GetSow, GetSowDiff } from '@pantheons/contracts/labs';
-import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { LabSurfaceShell } from '@/shells/surface-shells';
+import { requireLabActor } from '../../../_labs/server';
 import { commentOnSowClauseAction, requestSowChangesAction, resolveSowCommentAction, signSowAction } from '../../../_labs/actions';
 import { t, tDynamic } from '../../../_labs/messages';
 import { Comments, DiffRow, Money, Outcome, Status, Unavailable, type Search } from '../../../_labs/parts';
@@ -22,7 +22,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { id } = await params;
   const sp = await searchParams;
   const path = `/projects/${id}/sow`;
-  const { actor } = await requireActor(path);
+  const { actor } = await requireLabActor(path);
 
   const requestedVersion = typeof sp['version'] === 'string' ? sp['version'] : null;
   const result = await runQuery(GetSow, actor, requestedVersion ? { sowVersionId: requestedVersion } : { projectId: id });

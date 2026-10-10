@@ -32,7 +32,8 @@ export {
 } from '@pantheons/contracts/comms';
 
 export { commsSystem, type CommsOrigins, type CommsRuntime } from './flows/runtime';
-export { composeEmail, runDeliverMessages } from './flows/deliver-messages';
+export { composeEmail, publicOrigin, runDeliverMessages } from './flows/deliver-messages';
+export { normaliseAddress, signVisitorUnsubscribeToken, verifyVisitorUnsubscribeToken, type VisitorUnsubscribeClaim } from './domain/visitor-unsubscribe';
 export { pingEndpoint, registerWebhookEndpoint, rotateWebhookSecret, runDeliverWebhooks } from './flows/webhooks';
 export { ingestResendWebhook, rootMessageId, type IngestOutcome } from './flows/resend-webhooks';
 export { runReconcileProviderStatus, sendTestMessage, unsubscribeWithToken } from './flows/maintenance';

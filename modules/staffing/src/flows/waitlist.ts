@@ -1,11 +1,19 @@
 /**
  * The M-19 waitlist flows (14 §4.3): Turnstile, the keyed email hash and the confirm token are prepared here, so the
  * commands never see a pepper; the address itself is stored only because 22 sends to it (pii:direct, erasable).
+ *
+ * Who calls what:
+ *   subscribeToWaitlist         `/forms/waitlist` (M-19 and the other pages that carry the form)
+ *   confirmWaitlist             `/waitlist/confirm?token=…` — the double opt-in link in the confirmation email
+ *   unsubscribeWaitlist         `/waitlist/unsubscribe?token=…` — the one-click link in every waitlist email
+ *   unsubscribeWaitlistByEmail  `/updates/unsubscribe?token=…` — 22's RFC 8058 header for visitor mail, which
+ *                               knows the address it sent to but not which subscription it belongs to
  */
 import { fail, ok, type ActorContext, type Result } from '@pantheons/kernel';
 import { STAFFING_ERRORS } from '../domain/errors';
 import { ConfirmWaitlistSubscription } from '../commands/confirm-waitlist-subscription';
 import { SubscribeToWaitlist } from '../commands/subscribe-to-waitlist';
+import { SuppressWaitlistSubscription } from '../commands/suppress-waitlist-subscription';
 import { UnsubscribeFromWaitlist } from '../commands/unsubscribe-from-waitlist';
 import { sha256Hex } from '../infra/keyed-hash';
 import type { StaffingRuntime } from './runtime';
@@ -55,4 +63,20 @@ export async function unsubscribeWaitlist(rt: StaffingRuntime, actor: ActorConte
   if (id === null) return fail(STAFFING_ERRORS.tokenInvalid);
   const r = await rt.command(UnsubscribeFromWaitlist, actor, { subscriptionId: id });
   return r.ok ? ok(r.value) : r;
+}
+
+/**
+ * One-click unsubscribe where the caller knows the ADDRESS but not the subscription (22's visitor
+ * `List-Unsubscribe` header, RFC 8058). The address is hashed with the staffing pepper here, so the command still
+ * never sees it, and every confirmed subscription on that hash stops receiving mail.
+ *
+ * This stops the sending, which is what one-click unsubscribe must do, and it is the strongest action available
+ * from an address alone: `UnsubscribeFromWaitlist` moves the row to `unsubscribed` and erases the address, but it
+ * needs the subscription's own token. The emailed footer link and CTA use that token route; this one is the
+ * header's fallback until `staffing.GetWaitlistContact` returns its tokens in 22's facts shape (see the report).
+ */
+export async function unsubscribeWaitlistByEmail(rt: StaffingRuntime, actor: ActorContext, email: string): Promise<Result<{ stopped: number }>> {
+  const emailHmac = await rt.hasher.hash('email', normaliseEmail(email));
+  const r = await rt.command(SuppressWaitlistSubscription, actor, { emailHmac });
+  return r.ok ? ok({ stopped: r.value.suppressed }) : r;
 }

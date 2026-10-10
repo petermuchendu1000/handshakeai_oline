@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Banner, Button, Card, Field, Gate, Heading, PageHeader, Select, Table, Td, Textarea, Th, formatCount, formatDate } from '@pantheons/ui';
 import { GetStandardChangeImpact, GetStandardDiff, GetStandardVersion, ListStandardVersions } from '@pantheons/contracts/labs';
-import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { LabSurfaceShell } from '@/shells/surface-shells';
+import { requireLabActor } from '../../../_labs/server';
 import { approveStandardVersionAction, commentOnStandardClauseAction } from '../../../_labs/actions';
 import { t, tDynamic } from '../../../_labs/messages';
 import { Clause, Comments, DiffRow, Outcome, Status, Unavailable, clauseBodyLines, type Search } from '../../../_labs/parts';
@@ -23,7 +23,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { id } = await params;
   const sp = await searchParams;
   const path = `/projects/${id}/standards`;
-  const { actor } = await requireActor(path);
+  const { actor } = await requireLabActor(path);
   const listResult = await runQuery(ListStandardVersions, actor, { projectId: id });
   const title = t('L-05.header.title');
 

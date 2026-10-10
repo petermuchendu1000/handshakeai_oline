@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Banner, Button, Card, Heading, PageHeader, Table, Td, Th, formatBps, formatDate } from '@pantheons/ui';
 import { GetWorkflow } from '@pantheons/contracts/labs';
-import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { LabSurfaceShell } from '@/shells/surface-shells';
+import { requireLabActor } from '../../../_labs/server';
 import { t, tDynamic } from '../../../_labs/messages';
 import { Outcome, Status, Unavailable, type Search } from '../../../_labs/parts';
 
@@ -49,7 +49,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { id } = await params;
   const sp = await searchParams;
   const path = `/projects/${id}/workflow`;
-  const { actor } = await requireActor(path);
+  const { actor } = await requireLabActor(path);
   const result = await runQuery(GetWorkflow, actor, { projectId: id });
   const title = t('L-06.header.title');
 

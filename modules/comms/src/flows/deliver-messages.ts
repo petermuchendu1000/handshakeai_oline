@@ -10,6 +10,7 @@ import type { Category } from '../domain/catalogue';
 import { replyAddress } from '../domain/inbound';
 import { wrapEmail } from '../domain/render';
 import { signUnsubscribeToken } from '../domain/tokens';
+import { signVisitorUnsubscribeToken } from '../domain/visitor-unsubscribe';
 import { commsSystem, type CommsRuntime } from './runtime';
 
 const WHY: Readonly<Record<Category, string>> = {
@@ -46,6 +47,28 @@ export interface ComposedEmail {
   readonly replyTo: string | undefined;
 }
 
+/**
+ * The public site's origin, where a VISITOR's links live: a visitor has no app account, so their message's CTA is
+ * rendered on `https://pantheonsai.com` (notify-core's `APP_ORIGINS.public`) and their unsubscribe link belongs on
+ * the same host. `CommsOrigins` carries only `app`, `labs` and `ops`, so the public host is derived from the app
+ * origin's own host table (`apps/web/src/server/surface.ts`): `app.`/`staging-app.` is the app label of the same
+ * site, and `app.localhost` is the local one. A shape this does not recognise falls back to the apex.
+ *
+ * This is the one thing here that guesses rather than reads configuration. `CommsOrigins` should gain a `public`
+ * field (owner: the composition root and `flows/runtime.ts`); this function then becomes `rt.origins.public`.
+ */
+export function publicOrigin(rt: CommsRuntime): string {
+  try {
+    const url = new URL(rt.origins.app);
+    const host = url.host.replace(/^app\./, '').replace(/^staging-app\./, 'staging.');
+    if (host === url.host) return 'https://pantheonsai.com';
+    url.host = host;
+    return url.origin;
+  } catch {
+    return 'https://pantheonsai.com';
+  }
+}
+
 export async function composeEmail(rt: CommsRuntime, s: Sendable): Promise<ComposedEmail> {
   const origin = originFor(rt, s.recipientKind);
   const category = s.category as Category;
@@ -53,6 +76,16 @@ export async function composeEmail(rt: CommsRuntime, s: Sendable): Promise<Compo
   if (!s.isRights && s.recipientUserId !== null) {
     const token = await signUnsubscribeToken(rt.unsubscribeKey, { userId: s.recipientUserId, category, channel: 'email' });
     unsubscribeUrl = `${rt.origins.app}/unsubscribe?token=${encodeURIComponent(token)}`;
+  } else if (!s.isRights && s.recipientUserId === null) {
+    /*
+     * A visitor (M-19 waitlist, 23 topic lists, M-23/M-32 acknowledgements) has no user id, so the account-holder
+     * token cannot be signed for them. Until this branch existed, marketing email to non-account holders carried
+     * neither an unsubscribe link nor the RFC 8058 header — a promise broken in copy and a marketing-email
+     * compliance problem. The visitor token is signed over the delivery address and the category, and the public
+     * route it names stops further email to that address (22 §4.9 item 3).
+     */
+    const token = await signVisitorUnsubscribeToken(rt.unsubscribeKey, { address: s.to, category });
+    unsubscribeUrl = `${publicOrigin(rt)}/updates/unsubscribe?token=${encodeURIComponent(token)}`;
   }
   const wrapped = wrapEmail({
     body: { subject: s.subject, preheader: s.preheader, textBody: s.textBody, htmlBody: s.htmlBody },
@@ -60,11 +93,11 @@ export async function composeEmail(rt: CommsRuntime, s: Sendable): Promise<Compo
     messageRef: s.ref,
     mood: s.recipientKind === 'lab_member' ? 'lab_dark' : 'paper',
     why: whyFor(category),
-    preferencesUrl: s.recipientKind === 'visitor' ? `${rt.origins.app}/help/contact` : `${origin}/settings/notifications`,
+    preferencesUrl: s.recipientKind === 'visitor' ? `${publicOrigin(rt)}/help/contact` : `${origin}/settings/notifications`,
     unsubscribeUrl,
     isRights: s.isRights,
     replyable: s.replyToken !== null,
-    contactUrl: `${s.recipientKind === 'lab_member' ? rt.origins.labs + '/support' : rt.origins.app + '/help/contact'}`,
+    contactUrl: s.recipientKind === 'lab_member' ? `${rt.origins.labs}/support` : s.recipientKind === 'visitor' ? `${publicOrigin(rt)}/help/contact` : `${rt.origins.app}/help/contact`,
     appHost: new URL(origin).host,
     entityLine: 'Pantheons AI',
   });

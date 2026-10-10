@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Banner, Button, Card, Field, Gate, Heading, Input, PageHeader, Select, StatusChip, Table, Td, Textarea, Th, TermsChipRow, formatDate } from '@pantheons/ui';
 import { GetProject } from '@pantheons/contracts/labs';
-import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { LabSurfaceShell } from '@/shells/surface-shells';
+import { requireLabActor } from '../../_labs/server';
 import { pauseProjectAction, resumeProjectAction } from '../../_labs/actions';
 import { t, tDynamic } from '../../_labs/messages';
 import { Money, Outcome, PhaseTrack, Status, Unavailable, phaseLabel, type Search } from '../../_labs/parts';
@@ -24,7 +24,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { id } = await params;
   const sp = await searchParams;
   const path = `/projects/${id}`;
-  const { actor } = await requireActor(path);
+  const { actor } = await requireLabActor(path);
   const result = await runQuery(GetProject, actor, { projectId: id });
   const title = t('L-04.header.title');
 

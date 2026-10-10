@@ -18,7 +18,14 @@ export const defaultMessages = {
   'component.ledgerFigure.retired': 'Retired metric',
   'component.ledgerFigure.unavailable': 'Figure unavailable. See the last published Ledger',
   'component.ledgerFigure.forecast': 'Forecast',
-  'component.ledgerFigure.ci': '95% CI {low}–{high}',
+  /**
+   * No confidence level: it is a configuration value (`quality.confidence_bps`, which
+   * `publish-agreement-method-version.ts` accepts anywhere in (0.5, 1)), and the figure payload
+   * (`ledgerFigureSchema.ci` is `{low, high}`) does not carry it. Stating "95%" over a 90%
+   * interval would be an invented statistic (CLAUDE.md principle 5, X11). Once the payload
+   * carries the level, add a second key that interpolates it and use that when it is present.
+   */
+  'component.ledgerFigure.ci': 'CI {low}–{high}',
   'component.ledgerFigure.loading': 'Loading figure',
   'component.ledgerFigure.inspect': 'Inspect',
   'component.gate.prelive': 'Pre-live',

@@ -13,6 +13,19 @@ describe('baseline web hardening (30 §3.5)', () => {
     expect(csp).not.toContain('unsafe-inline');
   });
 
+  it('names Cloudflare Turnstile in script-src and frame-src, and nothing else', () => {
+    const csp = contentSecurityPolicy({ nonce: 'abc', environment: 'production', isDevServer: false });
+    // The bot check's script and its challenge iframe (30 §3.5 TB1); frame-src was 'none', which blocked it.
+    expect(csp).toContain(`script-src 'self' 'nonce-abc' 'strict-dynamic' https://challenges.cloudflare.com`);
+    expect(csp).toContain('frame-src https://challenges.cloudflare.com');
+    expect(csp).not.toContain(`frame-src 'none'`);
+    // No other directive gains a host: the widget needs no connect-src, img-src or style-src change.
+    expect(csp).toContain(`connect-src 'self'`);
+    expect(csp).toContain(`img-src 'self' data: blob:`);
+    expect(csp).toContain(`style-src 'self' 'nonce-abc'`);
+    expect(csp.match(/challenges\.cloudflare\.com/g)).toHaveLength(2);
+  });
+
   it('allows eval only for the dev server and never upgrades local http', () => {
     const csp = contentSecurityPolicy({ nonce: 'n', environment: 'local', isDevServer: true });
     expect(csp).toContain(`'unsafe-eval'`);

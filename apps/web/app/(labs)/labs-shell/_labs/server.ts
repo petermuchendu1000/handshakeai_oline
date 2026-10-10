@@ -6,6 +6,7 @@
 import 'server-only';
 import { redirect } from 'next/navigation';
 import type { ActorContext, AppError, Result } from '@pantheons/kernel';
+import { requireActor, type SignedInActor } from '@/server/actor';
 import { errorReference } from '@/server/composition';
 
 export const str = (form: FormData, name: string): string => {
@@ -63,4 +64,19 @@ export function idempotencyKey(prefix: string): string {
 export function one(sp: Record<string, string | string[] | undefined>, name: string): string | null {
   const v = sp[name];
   return typeof v === 'string' && v.length > 0 ? v : null;
+}
+
+/**
+ * The lab portal's actor. Lab roles that carry `requires_mfa` (every role except finance and guest, 10 §4.2)
+ * only hold their permissions on an `aal2` session: `app.has_lab_permission` refuses an `aal1` session, so every
+ * labs query would come back empty and the page would claim it could not load. Send the member to enrol or to
+ * the challenge instead, keeping `next`, exactly as the ops console does.
+ */
+export async function requireLabActor(path: string): Promise<SignedInActor> {
+  const signedIn = await requireActor(path);
+  const { view } = signedIn;
+  if (view.mfaRequirement === 'required' && view.aal !== 'aal2') {
+    redirect(`/auth/mfa${view.mfaEnrolled ? '' : '/setup'}?next=${encodeURIComponent(path)}`);
+  }
+  return signedIn;
 }

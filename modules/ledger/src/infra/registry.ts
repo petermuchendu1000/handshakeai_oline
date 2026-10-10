@@ -169,7 +169,7 @@ export async function insertVersion(w: DbTransaction, metricId: string, versionN
      values ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11,$12,$13,$14::text[],$15::text[],$16::text[],$17,$18,$19,$20::text[],$21,$22,$23::bigint,$24::numeric,$25,$26,$27,$28)
      returning ${VER_COLS}`,
     [
-      metricId, versionNo, f.plainDefinition, f.numerator, f.denominator, f.inclusionRules, f.exclusionRules, JSON.stringify(f.components), f.unitLabel,
+      metricId, versionNo, f.plainDefinition, f.numerator, f.denominator, f.inclusionRules, f.exclusionRules, f.components as never, f.unitLabel,
       f.privacyUnit, f.minNPublic, f.minNLab, f.dominanceApplies, f.allowedScopes as never, f.audiences as never, f.periodTypes as never, f.isForecast,
       f.computationRef, querySha256, f.sourceViews as never, f.targetDirection, f.targetComponent, f.targetValueInt, f.targetValueDec, f.refreshCadence,
       f.methodVersionId, f.changeNote, f.effectiveFromQuarter,

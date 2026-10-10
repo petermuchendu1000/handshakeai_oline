@@ -6,6 +6,14 @@
  * name do not exist yet: the Supabase project URL and the PostHog reverse-proxy path in
  * `connect-src`, the Didit (E-06) and Cal.com (M-43) `frame-src` exceptions, and the
  * `report-to` endpoint. Each is added with the feature that needs it.
+ *
+ * The one host exception that IS here is Cloudflare Turnstile (`02` row 14; 30 §3.5 TB1): the
+ * bot check on every public write (S-01, E-09, M-19, M-41, S-14) loads its script from
+ * `challenges.cloudflare.com` and renders the challenge in an iframe on the same host, so that
+ * one host is named in `script-src` and `frame-src` and nothing else changes. `frame-src` was
+ * `'none'`, which blocked the widget outright. `script-src` keeps its nonce and
+ * `strict-dynamic`, so a CSP3 browser still only runs the nonced tag and what it loads; the host
+ * entry is what a CSP2-only browser falls back to.
  */
 import type { Environment } from './surface';
 
@@ -25,8 +33,11 @@ export interface CspOptions {
   isDevServer: boolean;
 }
 
+/** Cloudflare Turnstile's script and challenge-iframe host (`(marketing)/_components/bot-check.tsx`). */
+export const TURNSTILE_HOST = 'https://challenges.cloudflare.com';
+
 export function contentSecurityPolicy({ nonce, environment, isDevServer }: CspOptions): string {
-  const scriptSrc = [`'self'`, `'nonce-${nonce}'`, `'strict-dynamic'`];
+  const scriptSrc = [`'self'`, `'nonce-${nonce}'`, `'strict-dynamic'`, TURNSTILE_HOST];
   if (isDevServer) scriptSrc.push(`'unsafe-eval'`);
   const connectSrc = [`'self'`];
   if (isDevServer) connectSrc.push('ws:');
@@ -37,7 +48,7 @@ export function contentSecurityPolicy({ nonce, environment, isDevServer }: CspOp
     `img-src 'self' data: blob:`,
     `font-src 'self'`,
     `connect-src ${connectSrc.join(' ')}`,
-    `frame-src 'none'`,
+    `frame-src ${TURNSTILE_HOST}`,
     `frame-ancestors 'none'`,
     `form-action 'self'`,
     `base-uri 'self'`,

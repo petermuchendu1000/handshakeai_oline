@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Button, Card, EmptyState, PageHeader, Table, Td, Th, formatDate } from '@pantheons/ui';
 import { GetOrgHome } from '@pantheons/contracts/labs';
-import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
+import { requireLabActor } from './_labs/server';
 import { LabSurfaceShell } from '@/shells/surface-shells';
 import { Figure, Figures, Money, Outcome, PhaseTrack, Status, Unavailable, phaseLabel, type Search } from './_labs/parts';
 import { t, tDynamic } from './_labs/messages';
@@ -20,7 +20,7 @@ export const metadata: Metadata = { title: t('L-01.header.title') };
 
 export default async function Page({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
-  const { actor } = await requireActor('/');
+  const { actor } = await requireLabActor('/');
   const result = await runQuery(GetOrgHome, actor, {});
   const title = t('L-01.header.title');
 

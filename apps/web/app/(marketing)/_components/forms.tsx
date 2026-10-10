@@ -10,11 +10,17 @@
  * "does not send anything yet" line must not appear on it.
  *
  * Works without JavaScript: a plain POST and a 303 redirect.
+ *
+ * Every form carries the automated bot check (<BotCheck>, 30 §3.5 TB1). The widget writes the
+ * `cf-turnstile-response` field the server verifies; when no site key is configured there is no
+ * widget, the server refuses every submission, and the check's own banner says so before anyone
+ * types (14 §8, 23 §8: fail closed, never a silent pass).
  */
 import { Banner, Button } from '@pantheons/ui';
 import type { ReactNode } from 'react';
 import type { FormName } from '../_lib/forms';
 import { t } from '@/i18n/messages';
+import { BotCheck } from './bot-check';
 
 export function PostForm({
   form,
@@ -56,6 +62,7 @@ export function PostForm({
       {result ?? <NotOpenNotice show={notOpen} />}
       <input type="hidden" name="return" value={returnPath} />
       {children}
+      <BotCheck action={form} />
       <p className="mk-form__note">{note ?? t('component.notOpen.formNote')}</p>
       <div className="mk-form__actions">
         <Button type="submit">{submitLabel}</Button>

@@ -9,6 +9,7 @@
   ],
   "exports": {
     ".": "./src/index.ts",
+    "./messages": "./src/messages.ts",
     "./tokens": "./src/tokens/index.ts",
     "./styles.css": "./src/styles/index.css",
     "./gallery": "./src/gallery/index.ts",

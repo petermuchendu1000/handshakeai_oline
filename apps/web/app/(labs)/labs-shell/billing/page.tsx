@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Banner, Button, Card, EmptyState, Field, Input, PageHeader, Table, Td, Th, formatDate, formatMoney, type CurrencyCode } from '@pantheons/ui';
 import { GetBillingSummary, ListInvoices } from '@pantheons/contracts/labs';
-import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { LabSurfaceShell } from '@/shells/surface-shells';
+import { requireLabActor } from '../_labs/server';
 import { setProjectBillingRefAction } from '../_labs/actions';
 import { t, tDynamic } from '../_labs/messages';
 import { Figure, Figures, Money, Outcome, Status, Unavailable, type Search } from '../_labs/parts';
@@ -20,7 +20,7 @@ export const metadata: Metadata = { title: t('L-22.header.title') };
 
 export default async function Page({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
-  const { actor } = await requireActor('/billing');
+  const { actor } = await requireLabActor('/billing');
   const [summaryResult, invoicesResult] = await Promise.all([runQuery(GetBillingSummary, actor, {}), runQuery(ListInvoices, actor, {})]);
   const title = t('L-22.header.title');
 

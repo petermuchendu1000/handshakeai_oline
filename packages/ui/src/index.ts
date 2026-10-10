@@ -54,7 +54,7 @@ export type { Crumb } from './components/Breadcrumbs';
 export { Stepper } from './components/Stepper';
 export type { Step, StepperProps, StepStatus } from './components/Stepper';
 
-export { Gate, resolveGateVariant } from './product/Gate';
+export { Gate, gateVariantText, gateVariantsIndistinct, resolveGateVariant } from './product/Gate';
 export type { Claimability, CommitmentId, GateProps, GateVariant } from './product/Gate';
 export {
   LedgerFigure,

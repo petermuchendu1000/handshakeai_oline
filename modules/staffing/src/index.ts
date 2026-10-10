@@ -8,7 +8,7 @@
 import 'server-only';
 export { manifest } from './manifest';
 export * from './registry';
-export { confirmWaitlist, normaliseEmail, subscribeToWaitlist, unsubscribeWaitlist, type WaitlistForm } from './flows/waitlist';
+export { confirmWaitlist, normaliseEmail, subscribeToWaitlist, unsubscribeWaitlist, unsubscribeWaitlistByEmail, type WaitlistForm } from './flows/waitlist';
 export { createReferralLink, sendReferralInvite } from './flows/referrals';
 export type { StaffingRuntime } from './flows/runtime';
 export type { BotCheckPort, KeyedHasher, RandomBytes, WaitlistTokens } from './flows/ports';

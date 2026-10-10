@@ -163,9 +163,14 @@ export const TEMPLATE_CONTENT: Readonly<Record<string, TemplateContent>> = {
   'staffing.panel_left': c(
     'You have left the {panel_name} panel', 'You left {panel_name}', 'Your membership of {panel_name} has ended.', 'Your Practice Record stays yours.',
     [['Panel', 'panel_name'], ['Ended on', 'ended_on', 'date']], 'Go to home', '/home'),
+  // Double opt-in (14 §3.4): the CTA is the confirm ROUTE, which is the only thing that moves the subscription out
+  // of pending_confirmation. It used to point at /panels/{field_slug}/notify — the form itself — so the link could
+  // never confirm anything and every subscription was deleted by staffing.purge_unconfirmed_waitlist.
+  // `confirm_token` is the keyed MAC of the subscription id; `staffing.GetWaitlistContact` mints it at send time.
   'staffing.waitlist_confirm': c(
     'Confirm your email for {panel_name} briefs', 'Confirm your email', 'Confirm you want one email when briefs open on {panel_name}.',
-    'We send one email when briefs open on this panel, and nothing else.', [['Panel', 'panel_name']], 'Confirm my email', '/panels/{field_slug}/notify'),
+    'We send one email when briefs open on this panel, and nothing else. If you do nothing, the address is deleted and you hear nothing from us.',
+    [['Panel', 'panel_name']], 'Confirm my email', '/waitlist/confirm?token={confirm_token}'),
   'staffing.waitlist_opening': c(
     'Briefs are open on {panel_name}', 'Briefs are open on {panel_name}', 'Briefs are now open on {panel_name}.',
     'This is the one email you asked for. You are not subscribed to anything else.', [['Panel', 'panel_name'], ['Opened on', 'opened_on', 'date']], 'See open briefs', '/briefs'),

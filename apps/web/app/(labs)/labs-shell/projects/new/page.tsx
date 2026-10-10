@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Button, Card, Field, Input, PageHeader, Textarea } from '@pantheons/ui';
-import { requireActor } from '@/server/actor';
 import { LabSurfaceShell } from '@/shells/surface-shells';
+import { requireLabActor } from '../../_labs/server';
 import { createProjectScopeAction } from '../../_labs/actions';
 import { t } from '../../_labs/messages';
 import { Outcome, type Search } from '../../_labs/parts';
@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: t('L-02.new.title') };
 
 export default async function Page({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
-  const { actor } = await requireActor('/projects/new');
+  const { actor } = await requireLabActor('/projects/new');
   const title = t('L-02.new.title');
 
   return (
