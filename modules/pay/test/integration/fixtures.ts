@@ -4,7 +4,7 @@
  * roles inside the rolled-back test transaction. Upstream queries (11, 14, 15) are stubbed. Values are canaries.
  */
 import { createDbHarness, dbActors, fixtureIds, type Harness } from '@pantheons/testing/db';
-import { defineQuery, fail, ok, type ActorContext, type DecisionRecorder, type StaffRole } from '@pantheons/kernel';
+import { defineQuery, fail, ok, type ActorContext, type Clock, type DecisionRecorder, type Instant, type StaffRole } from '@pantheons/kernel';
 import { ProfileGetPayCountry, RecordGetLevel, StaffingGetPlacementTerms } from '../../src/infra/upstream';
 import { GetCommitmentParameter } from '@pantheons/contracts/ops';
 import { queries } from '../../src/registry';
@@ -37,7 +37,20 @@ function commitmentValue(key: string): unknown {
   }
 }
 
-export const harness = createDbHarness({ name: 'pay', queries: [...(queries as never[]), ...stubs] as never, decisions: recorder, flags: { 'pay.payouts_enabled': true } });
+/**
+ * One harness, optionally on an injected clock: commands must judge due-ness against `ctx.now` (00 §7.2), so the
+ * clock tests run the real commands with a clock that is nowhere near the database's own `now()`.
+ */
+export const createPayHarness = (clock?: Clock) =>
+  createDbHarness({ name: 'pay', queries: [...(queries as never[]), ...stubs] as never, decisions: recorder, flags: { 'pay.payouts_enabled': true }, ...(clock ? { clock } : {}) });
+
+export const harness = createPayHarness();
+
+/** A fixed clock at `offsetMs` from the real instant, for tests that must move time without touching the database. */
+export const fixedClock = (offsetMs: number): Clock => {
+  const at = new Date(Date.now() + offsetMs).toISOString() as Instant;
+  return { now: () => at };
+};
 
 const one = <T>(rows: T[]): T => { const r = rows[0]; if (r === undefined) throw new Error('fixture returned no row'); return r; };
 

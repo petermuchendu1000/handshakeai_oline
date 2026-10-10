@@ -15,6 +15,20 @@ import { guarded, numberParam, payFail, practitionerOfUser } from './_shared';
 
 const uuid = z.uuid();
 
+/**
+ * The commitments each adjustment reason binds, as the seeded `PAY-ADJ` reason codes declare them: a DR may add to
+ * that set but never drop one (`standing.record_decision` → `STANDING.COMMITMENTS_REMOVED`). Every adjustment is C5
+ * pay; correcting unpaid or missing work is also C1, an underpaid rate C3, and a remedy payment C4.
+ */
+const DR_COMMITMENTS = {
+  time_underpaid: ['C1', 'C5'],
+  rate_underpaid: ['C3', 'C5'],
+  work_missing: ['C1', 'C5'],
+  remedy_compensation: ['C4', 'C5'],
+  dispute_outcome: ['C5'],
+  fraud_offset: ['C5'],
+} as const;
+
 export const CreateAdjustment = defineCommand({
   name: 'pay.CreateAdjustment',
   input: z.object({
@@ -62,7 +76,7 @@ export const CreateAdjustment = defineCommand({
         const dr = await ctx.recordDecision({
           action: input.direction === 'debit' ? 'PAY-ADJ/debit' : input.reasonCode === 'dispute_outcome' ? 'PAY-ADJ/dispute_outcome' : 'PAY-ADJ/credit',
           reasonCode: `PAY-ADJ/${input.reasonCode}`, reasoning: input.reasoning, subject: { type: 'pay_adjustment', id: adjustmentId },
-          subjectPractitionerId: input.practitionerId, commitments: ['C5'],
+          subjectPractitionerId: input.practitionerId, commitments: [...DR_COMMITMENTS[input.reasonCode]],
           ...(input.secondApproverUserId && needsSecond ? { secondApproverUserId: input.secondApproverUserId } : {}),
           facts: { amount_minor: input.amountMinor, currency: input.currency, direction: input.direction, idempotency_key: input.idempotencyKey },
         });

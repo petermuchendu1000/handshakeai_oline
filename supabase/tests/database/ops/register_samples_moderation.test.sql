@@ -8,7 +8,9 @@ select tests.make_practitioner() as prc \gset
 select tests.make_staff(array['ts_lead']) as lead \gset
 select tests.make_staff(array['ts_lead']) as lead2 \gset
 select tests.make_staff(array['legal_approver']) as legal \gset
-update standing.reason_code_versions set status = 'published', effective_from = now() - interval '1 minute' where version_no = 1;
+-- Taxonomy v1 is published by migration 20261010590000; this stays for older databases and is a no-op once it is
+-- (a published version is frozen, so the update must not touch it).
+update standing.reason_code_versions set status = 'published', effective_from = now() - interval '1 minute' where version_no = 1 and status = 'draft';
 
 -- Controls are seeded from the §1.3 tables; control keys carry their test IDs.
 select ok((select count(*) >= 50 from ops.enforcement_controls), 'ops.register.seeded: the enforcement controls of 25 §1.3 are seeded');

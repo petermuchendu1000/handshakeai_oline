@@ -38,10 +38,14 @@ begin
 end $$;
 grant execute on function pg_temp.rd(jsonb) to public;
 
--- Draft taxonomy: nothing can be recorded until a version is published (18 §3.7).
-select throws_like($$ select pg_temp.rd('{}') $$, 'STANDING.REASON_CODE_NOT_CURRENT%',
-                   'standing.record_decision: a draft taxonomy records nothing');
-update standing.reason_code_versions set status = 'published', effective_from = now() - interval '1 minute' where version_no = 1;
+-- A code that is not in the published taxonomy records nothing (18 §3.7): the lookup joins only the published
+-- version, so a code held in a draft version and an unknown code both fail the same way. Taxonomy v1 is published
+-- by migration 20261010590000, so the case is made with a code no version holds.
+select throws_like($$ select pg_temp.rd('{"reasonCode":"RESTRICT/not_in_any_version"}') $$, 'STANDING.REASON_CODE_NOT_CURRENT%',
+                   'standing.record_decision: a reason code outside the published taxonomy records nothing');
+-- Taxonomy v1 is published by migration 20261010590000; this stays for older databases and is a no-op once it is
+-- (a published version is frozen, so the update must not touch it).
+update standing.reason_code_versions set status = 'published', effective_from = now() - interval '1 minute' where version_no = 1 and status = 'draft';
 
 -- Evidence: a clean, hashed file; a detector-only item for C16.
 insert into platform.files (id, bucket, object_path, path_scope, practitioner_id, owner_module, owner_type, owner_id,

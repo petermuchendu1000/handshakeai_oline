@@ -9,7 +9,9 @@ select plan(5);
 
 select tests.make_practitioner() as prc \gset
 select tests.make_staff(array['ts_lead']) as ts_lead \gset
-update standing.reason_code_versions set status = 'published', effective_from = now() - interval '1 minute' where version_no = 1;
+-- Taxonomy v1 is published by migration 20261010590000; this stays for older databases and is a no-op once it is
+-- (a published version is frozen, so the update must not touch it).
+update standing.reason_code_versions set status = 'published', effective_from = now() - interval '1 minute' where version_no = 1 and status = 'draft';
 
 -- Runs record_decision as writer_standing with a fresh command id each call.
 create function pg_temp.rd(p_input jsonb) returns text language plpgsql as $$

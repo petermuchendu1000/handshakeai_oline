@@ -16,7 +16,7 @@ import {
   setLegalVersionStatus,
 } from '../infra/legal-repo';
 import { revalidate } from '../infra/runtime';
-import { CONTENT_ERRORS, fail, isAnySystem, isLabMember, isPractitioner, isStaffWith, param, typed } from './_support';
+import { CONTENT_ERRORS, commitmentParam, fail, isAnySystem, isLabMember, isPractitioner, isStaffWith, typed } from './_support';
 import { decide } from './_decide';
 
 const sha256 = z.string().regex(/^[0-9a-f]{64}$/);
@@ -65,7 +65,9 @@ export const PublishLegalDocumentVersion = defineCommand({
     }
     // §10.2: only one pending version; the later one must withdraw or replace the pending one.
     if (existing.some((v) => v.status === 'scheduled')) return fail(CONTENT_ERRORS.pendingVersionExists);
-    const noticeDays = await param(ctx, 'content.terms_change_notice_days');
+    // C19's contracted period when 25 has it in force, 23's stopgap of the same value until then (see
+    // `commitmentParam`). A material change never takes effect sooner than whichever is in force (CNT-4).
+    const noticeDays = await commitmentParam(ctx, 'C19.terms_change_notice_days', 'content.terms_change_notice_days');
     if (!noticeDays.ok) return noticeDays;
     const versionNo = await nextLegalVersionNo(ctx.tx, doc.id);
     const checked = checkNoticeAndStatus({

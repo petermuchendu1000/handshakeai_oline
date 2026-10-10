@@ -94,9 +94,12 @@ select tests.reset_actor();
 -- Legal hub (CNT-3, C19)
 -- ---------------------------------------------------------------------------------------------------------
 select tests.act_as_writer('content');
-insert into content.legal_documents (id, key, page_id, route, audience, hub_group, owner_staff_id)
-values ('0192f2a0-0000-7000-8000-00000000c301', 'practitioner_agreement', 'S-15', '/legal/practitioner-agreement', 'practitioners', 'practitioners', gen_random_uuid()),
-       ('0192f2a0-0000-7000-8000-00000000c302', 'cookies', 'S-17', '/legal/cookies', 'everyone', 'everyone', gen_random_uuid());
+-- The legal hub is reference data seeded by migration (20261010230300), so these two documents already exist:
+-- the fixture adopts the real rows under the ids the assertions below use rather than inserting duplicates.
+update content.legal_documents set id = '0192f2a0-0000-7000-8000-00000000c301', owner_staff_id = gen_random_uuid()
+ where key = 'practitioner_agreement';
+update content.legal_documents set id = '0192f2a0-0000-7000-8000-00000000c302', owner_staff_id = gen_random_uuid()
+ where key = 'cookies';
 insert into content.legal_document_versions (id, legal_document_id, version_no, version_label, effective_on, published_at, is_material, plain_summary,
   change_summary, source_sha256, git_commit_sha, approved_by_staff_id, status)
 values ('0192f2a0-0000-7000-8000-00000000c401', '0192f2a0-0000-7000-8000-00000000c301', 1, 'v1.0', current_date, now(), true, '["You are paid for all required time."]',
@@ -155,7 +158,13 @@ select is(tests.visible_count('content.legal_acceptances'), 2, 'content.rls.lega
 select tests.act_as_staff(:'stf_qa');
 select is(tests.visible_count('content.legal_acceptances'), 0, 'content.rls.legal_acceptances_staff_without_grant_denied');
 select tests.act_as_anon();
-select is(tests.visible_count('content.legal_documents'), 2, 'content.rls.legal_documents_public_reads');
+-- The legal hub is seeded reference data (20261010230300), so the count is the whole registry, not this file's
+-- two fixtures: what matters is that an anonymous reader sees every legal document (23 §6.2, hub nav is public).
+select is(tests.visible_count('content.legal_documents'),
+          (select count(*)::int from content.legal_documents),
+          'content.rls.legal_documents_public_reads');
+select cmp_ok(tests.visible_count('content.legal_documents'), '>=', 13,
+              'content.rls.legal_documents_public_reads: the whole seeded hub is publicly readable');
 select is(tests.visible_count('content.legal_document_versions'), 2, 'content.rls.legal_document_versions_public_reads_every_version');
 select throws_ok($$ select * from content.legal_acceptances $$, '42501', null, 'content.rls.legal_acceptances_anon_denied');
 select tests.act_as_system();

@@ -325,7 +325,7 @@
   "A-31.team.welfare": "Welfare",
   "A-31.privacy.empty": "No open privacy requests.",
   "A-31.health.title": "How this desk is doing",
-  "A-31.health.empty": "The health figures are not available right now.",
+  "A-31.health.empty": "These figures are not available to this desk yet. The queue above is the live list.",
   "A-31.health.firstReplies": "First replies",
   "A-31.health.met": "Met",
   "A-31.health.missed": "Missed",

@@ -21,7 +21,7 @@
   "component.updateSubscription.researchLegend": "Get told when new research goes up",
   "component.updateSubscription.email": "Email address",
   "component.updateSubscription.submit": "Subscribe",
-  "component.updateSubscription.doubleOptIn": "We send one email to confirm the address. Nothing else until you confirm, and you can unsubscribe from every email we send.",
+  "component.updateSubscription.doubleOptIn": "We send one email to confirm the address, and nothing else until you confirm it. Subscribing runs an automated anti-spam check first; if the check cannot be completed, nothing is kept. The page that completes the confirmation is still being built, and so is the unsubscribe link; to be taken off a list in the meantime, email support@pantheonsai.com.",
   "component.updateSubscription.pending": "Check your inbox: we sent one email to confirm this address.",
   "component.updateSubscription.alreadyActive": "That address is already subscribed to this topic.",
   "component.updateSubscription.error": "The subscription could not be recorded. Nothing was kept; try again.",

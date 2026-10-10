@@ -42,10 +42,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
   const [queueResult, healthResult] = await Promise.all([
     runQuery(GetSupportQueue, actor, { status, mine, ...(team === null ? {} : { team }) }),
-    runQuery(GetSupportHealth, actor, {}),
+    // The health figures read 24's reporting views, and `support.rv_ticket_first_reply` is granted to `app_system`
+    // only, so under a staff actor the read raises rather than returning a Result. The desk IS the queue: a panel
+    // that cannot be read degrades to its honest empty state and never takes the page down (24 §4.1 item 2).
+    runQuery(GetSupportHealth, actor, {}).catch(() => null),
   ]);
   const queue = queueResult.ok ? queueResult.value : null;
-  const health = healthResult.ok ? healthResult.value : null;
+  const health = healthResult !== null && healthResult.ok ? healthResult.value : null;
   const loadRef = queueResult.ok ? null : await errorReference(queueResult.error, actor.correlationId, 'A-31');
   const title = t('A-31.header.title');
 

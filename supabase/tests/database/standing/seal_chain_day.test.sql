@@ -12,7 +12,9 @@ select ((l.classid::bigint << 32) | l.objid::bigint) as key
   from pg_locks l
  where l.locktype = 'advisory' and l.pid = pg_backend_pid() and l.objsubid = 1;
 
-update standing.reason_code_versions set status = 'published', effective_from = now() - interval '1 minute' where version_no = 1;
+-- Taxonomy v1 is published by migration 20261010590000; this stays for older databases and is a no-op once it is
+-- (a published version is frozen, so the update must not touch it).
+update standing.reason_code_versions set status = 'published', effective_from = now() - interval '1 minute' where version_no = 1 and status = 'draft';
 
 select is(standing.chain_day_lock_key('2026-10-08'), hashtextextended('standing.dr_chain:2026-10-08', 0),
           'standing.seal_takes_chain_day_lock: the day lock key is hashtextextended(''standing.dr_chain:'' || chain_day, 0)');

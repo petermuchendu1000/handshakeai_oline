@@ -16,7 +16,9 @@ select tests.make_staff(array['appeals_lead']) as alead \gset
 -- Taxonomy: RESTRICT/account_sharing may restrict any scope; publish version 1 (18 §3.7).
 update standing.reason_codes set allowed_scopes = '{engagement,new_briefs,referee,account}', in_flight_policy = 'finish_and_pay'
  where family = 'RESTRICT' and code = 'account_sharing';
-update standing.reason_code_versions set status = 'published', effective_from = now() - interval '1 minute' where version_no = 1;
+-- Taxonomy v1 is published by migration 20261010590000; this stays for older databases and is a no-op once it is
+-- (a published version is frozen, so the update must not touch it).
+update standing.reason_code_versions set status = 'published', effective_from = now() - interval '1 minute' where version_no = 1 and status = 'draft';
 
 -- C4.permitted_interim_scopes (35 R-108): approved by a second person. The next version after any seeded proposal
 -- (20261009000600 seeds version 1 as `proposed`), approved by id so the seeded proposal stays untouched.

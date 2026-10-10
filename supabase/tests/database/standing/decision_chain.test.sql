@@ -59,7 +59,9 @@ select is(standing.day_root_sha256(repeat('0', 64), '2026-10-07', 0, standing.da
 -- ---------------------------------------------------------------------------------------------------------
 -- Fixtures: a published taxonomy, a practitioner, one clean evidence file
 -- ---------------------------------------------------------------------------------------------------------
-update standing.reason_code_versions set status = 'published', effective_from = now() - interval '1 minute' where version_no = 1;
+-- Taxonomy v1 is published by migration 20261010590000; this stays for older databases and is a no-op once it is
+-- (a published version is frozen, so the update must not touch it).
+update standing.reason_code_versions set status = 'published', effective_from = now() - interval '1 minute' where version_no = 1 and status = 'draft';
 select tests.make_practitioner() as prc \gset
 select tests.make_staff(array['ts_lead']) as ts_lead \gset
 select tests.make_staff(array['legal_approver']) as legal \gset

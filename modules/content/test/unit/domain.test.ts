@@ -7,6 +7,7 @@ import { canRevoke, checkGrant, expiryWarningOn, isActiveAt, subjectKindsFor, wi
 import { gateCacheTag, isCommitmentId, resolveVariant, unknownGate } from '../../src/domain/gates';
 import { checkNoticeAndStatus, checkPlainSummary, daysBetween, isPractitionerFacing, nextVersionLabel, parseVersionRef, requiresAcknowledgement } from '../../src/domain/legal';
 import { resolveTarget } from '../../src/domain/redirects';
+import { commitmentParam } from '../../src/commands/_support';
 
 describe('content.gate_fails_closed_to_prelive (CNT-2)', () => {
   test('only a claimed commitment renders the live variant', () => {
@@ -228,5 +229,30 @@ describe('content.slug_change_requires_redirect (CNT-5): no chains, no loops', (
 
   test('a 410 has no target and never chains', () => {
     expect(resolveTarget([{ fromPath: '/b', toPath: '/c', statusCode: 301 }], '/a', null)).toEqual({ ok: true, toPath: null, rewritten: false });
+  });
+});
+
+describe('content.notice_days_prefers_the_commitment_parameter (C19, 00 §12.3)', () => {
+  const ctx = (values: Record<string, number>) => ({
+    now: '2026-10-10T00:00:00.000Z' as never,
+    getParameter: async <T,>(key: string) =>
+      key in values
+        ? { ok: true as const, value: { key, value: values[key] as T, versionNo: 1, effectiveFrom: '2026-10-10T00:00:00.000Z' as never, source: 'config' as const } }
+        : { ok: false as const, error: { code: 'PLATFORM.PARAMETER_MISSING' as const, category: 'precondition' as const, messageKey: '', refCode: 'ERR-000000' } },
+  });
+
+  test('the contracted C19 value wins as soon as 25 has it in force', async () => {
+    const result = await commitmentParam(ctx({ 'C19.terms_change_notice_days': 45, 'content.terms_change_notice_days': 30 }), 'C19.terms_change_notice_days', 'content.terms_change_notice_days');
+    expect(result.ok && result.value).toBe(45);
+  });
+
+  test('the stopgap is used while C19 is still proposed, so a version can be published at all', async () => {
+    const result = await commitmentParam(ctx({ 'content.terms_change_notice_days': 30 }), 'C19.terms_change_notice_days', 'content.terms_change_notice_days');
+    expect(result.ok && result.value).toBe(30);
+  });
+
+  test('with neither readable the command fails closed rather than guessing a notice period', async () => {
+    const result = await commitmentParam(ctx({}), 'C19.terms_change_notice_days', 'content.terms_change_notice_days');
+    expect(result.ok).toBe(false);
   });
 });

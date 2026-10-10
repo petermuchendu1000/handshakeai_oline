@@ -44,8 +44,8 @@ select is((select count(*)::int from standing.decision_action_types where action
 select ok((select is_adverse from standing.decision_action_types where action = 'AUTH/restriction_proposed'), 'restriction_proposed is adverse');
 select ok((select requires_field_qualification from standing.decision_action_types where action = 'REFEREE/qualify'), 'REFEREE/qualify is field-qualified');
 select ok(
-  (select exists (select 1 from standing.reason_codes rc join standing.reason_code_versions v on v.id = rc.reason_code_version_id where v.version_no = 1 and v.status = 'draft' and rc.family = 'GOLD' and rc.code = 'over_exposed')),
-  'GOLD/over_exposed reason code is in the draft taxonomy');
+  (select exists (select 1 from standing.reason_codes rc join standing.reason_code_versions v on v.id = rc.reason_code_version_id where v.version_no = 1 and rc.family = 'GOLD' and rc.code = 'over_exposed')),
+  'GOLD/over_exposed reason code is in taxonomy version 1');
 select ok(
   (select exists (select 1 from standing.reason_codes rc join standing.reason_code_versions v on v.id = rc.reason_code_version_id where v.version_no = 1 and rc.family = 'AUTH' and rc.code = 'evidence_standard_met')),
   'AUTH/evidence_standard_met reason code exists');

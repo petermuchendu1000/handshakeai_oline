@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { GetCase } from '@pantheons/contracts/ops';
-import { Card, EmptyState, PageHeader, StatusChip, Table, Td, Th, formatDate } from '@pantheons/ui';
+import { Card, EmptyState, MoneyAmount, PageHeader, StatusChip, Table, Td, Th, formatDate } from '@pantheons/ui';
 import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { getServerEnv } from '@/server/env';
@@ -182,7 +182,7 @@ export default async function Page({ params }: { params: Promise<{ caseId: strin
               {data.fraudFindings.map((f) => (
                 <tr key={f.id}>
                   <Td>
-                    {f.amountMinor} {f.currency}
+                    <MoneyAmount amountMinor={f.amountMinor} currency={f.currency as 'USD'} />
                   </Td>
                   <Td>{f.status}</Td>
                   <Td>{f.approvedAt ? when(f.approvedAt) : '—'}</Td>

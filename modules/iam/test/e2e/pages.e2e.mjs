@@ -49,7 +49,7 @@ async function signInByLink(page, email) {
   await page.waitForLoadState('domcontentloaded');
 }
 
-async function shoot(page, name, mobileContext, path) {
+async function shoot(page, name, _unused, path) {
   if (path) {
     await page.goto(`${APP}${path}`);
     await page.waitForLoadState('domcontentloaded');
@@ -65,16 +65,23 @@ async function shoot(page, name, mobileContext, path) {
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome' }).catch(() => chromium.launch());
 const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-const mobileContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 const page = await desktop.newPage();
+/** Built after sign-in from the desktop context's cookies, so the phone photographs the signed-in page. */
+let mobileContext = null;
 // `next dev` compiles a route on first request, so give every navigation room for a cold compile.
 desktop.setDefaultTimeout(180_000);
 desktop.setDefaultNavigationTimeout(180_000);
-mobileContext.setDefaultTimeout(180_000);
-mobileContext.setDefaultNavigationTimeout(180_000);
 
 const email = `sample-practitioner-${Date.now()}@example.org`;
 await signInByLink(page, email);
+mobileContext = await browser.newContext({
+  viewport: { width: 390, height: 844 },
+  isMobile: true,
+  hasTouch: true,
+  storageState: await desktop.storageState(),
+});
+mobileContext.setDefaultTimeout(180_000);
+mobileContext.setDefaultNavigationTimeout(180_000);
 const userId = psql(`select id from iam.users where id = (select u.id from iam.users u order by u.created_at desc limit 1)`);
 // A synthetic practitioner record, so E-51 consults 17 and 14 the way it does for a real one.
 psql(`insert into profile.practitioners (user_id, status, professional_name) values ('${userId}', 'active', 'Sample Practitioner') on conflict (user_id) do nothing`);

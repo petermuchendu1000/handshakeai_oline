@@ -64,6 +64,28 @@ export async function param(ctx: Pick<CommandContext, 'getParameter' | 'now'>, k
   return ok(value);
 }
 
+/**
+ * The commitment parameter 25 owns, falling back to 23's stopgap while it is not yet in force (00 §12.3).
+ *
+ * `C19.terms_change_notice_days` is the contracted value and the one A-27 approves. It is seeded `proposed`, and
+ * `getParameter` fails closed on a proposed parameter, so reading it alone would make every legal publication
+ * impossible until 25 signs it off. 23 therefore seeds `content.terms_change_notice_days` with the SAME value
+ * (30 days, the period S-13 publishes) and reads it only when the commitment parameter is not yet readable.
+ *
+ * The fallback is explicit on purpose: the day A-27 marks C19's parameter current, the commitment value starts
+ * winning here with no code change — the approval becomes a configuration event. Until then the two values must
+ * not drift; changing one without the other is recorded as a known bug in 23 §4.4 and cross-referenced in 25.
+ */
+export async function commitmentParam(
+  ctx: Pick<CommandContext, 'getParameter' | 'now'>,
+  commitmentKey: string,
+  stopgapKey: string,
+): Promise<Result<number>> {
+  const contracted = await param(ctx, commitmentKey);
+  if (contracted.ok) return contracted;
+  return param(ctx, stopgapKey);
+}
+
 export async function params<K extends string>(ctx: Pick<CommandContext, 'getParameter' | 'now'>, keys: readonly K[]): Promise<Result<Record<K, number>>> {
   const out = {} as Record<K, number>;
   for (const k of keys) {
