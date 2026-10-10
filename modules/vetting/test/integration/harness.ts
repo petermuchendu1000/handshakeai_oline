@@ -12,6 +12,7 @@ import { createDb, pgAuditRecorder, setLocalRoleStatement, type Db, type Transac
 import {
   defineQuery,
   executeCommand,
+  formatTypedId,
   executeQuery,
   fail,
   instantFromEpochMs,
@@ -119,7 +120,11 @@ export async function withRollback(fn: (h: Harness) => Promise<void>, seed: Part
       decisions: {
         recordDecision: async (input) => {
           world.decisions.push(input);
-          const id = crypto.randomUUID();
+          // The REAL recorder answers a typed id (`standing/src/infra/decision-recorder.ts:105` returns
+          // `formatTypedId('dcr', …)`), so this fake must too. A fake that answers a bare uuid has already done
+          // the conversion the production code owes: that is why these tests passed over the typed-id defects in
+          // `qualifications-repo.ts` that blocked the qualification journey.
+          const id = formatTypedId('dcr', crypto.randomUUID());
           return ok({ decisionRecordId: id, ref: `DR-2026-10-09-${String(world.decisions.length).padStart(6, '0')}` });
         },
       },

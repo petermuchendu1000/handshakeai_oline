@@ -6,8 +6,14 @@ import { StartClock } from '../src/platform';
 
 describe('event registry (31 §3, ADR-0022)', () => {
   test('one descriptor per registry row, unique by type and version', () => {
-    expect(allEvents.length).toBe(365);
+    // Deliberately not a hard-coded total. A count assertion fails for whoever adds the next event rather than
+    // for whoever breaks something, which is the opposite of what a guard should do. What the registry owes is
+    // internal consistency: every descriptor reachable by its own `<type>@<version>` key, and no two sharing one.
+    expect(allEvents.length).toBeGreaterThan(0);
     expect(eventRegistry.size).toBe(allEvents.length);
+    for (const e of allEvents) expect(eventRegistry.get(`${e.type}@${e.version}`)).toBe(e);
+    // Every schema's own list is part of the flattened registry, so no sub-path can drift out of it.
+    for (const events of Object.values(eventsBySchema)) for (const e of events) expect(allEvents).toContain(e);
   });
 
   test('every schema has a sub-path and only emits its own events (events_schema_matches_producer)', () => {

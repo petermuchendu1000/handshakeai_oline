@@ -4,7 +4,7 @@
  * personal data (33 §3.5).
  */
 import { createDbHarness, dbActors, fixtureIds, type Harness } from '@pantheons/testing/db';
-import { fail, ok, type ActorContext, type DecisionRecorder, type StaffRole } from '@pantheons/kernel';
+import { fail, ok, type ActorContext, type DecisionRecorder, type StaffRole, formatTypedId } from '@pantheons/kernel';
 import { queries } from '../../src/registry';
 
 /** Records what consequential commands asked for and answers with fresh ids (the real kernel is 18's, tested there). */
@@ -12,8 +12,12 @@ export const recordedDecisions: { action: string; reasonCode: string; subject: {
 const recorder: DecisionRecorder = {
   async recordDecision(input) {
     recordedDecisions.push({ action: input.action, reasonCode: input.reasonCode, subject: input.subject, ...(input.secondApproverUserId ? { secondApproverUserId: input.secondApproverUserId } : {}) });
-    const id = crypto.randomUUID();
-    return ok({ decisionRecordId: id, ref: `DR-2026-10-09-${id.slice(0, 6)}` });
+    // The REAL recorder answers a typed id (`standing/src/infra/decision-recorder.ts:105` returns
+    // `formatTypedId('dcr', …)`), so this fake must too. A fake that answers a bare uuid has already done the
+    // conversion the production code owes, and the suite then proves nothing about the uuid sinks the id
+    // reaches — the column, the audit row, the outbox envelope and the command's own `z.uuid()` output.
+    const id = formatTypedId('dcr', crypto.randomUUID());
+    return ok({ decisionRecordId: id, ref: `DR-2026-10-09-${id.slice(4, 10)}` });
   },
 };
 const failClosed: DecisionRecorder = { recordDecision: async () => fail({ code: 'STANDING.KERNEL_NOT_WIRED', category: 'internal' }) };
