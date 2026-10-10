@@ -9,7 +9,7 @@
  * `app_system` grant on it is reported rather than taken here.
  */
 import { sqlOf } from '@pantheons/db';
-import type { DbTransaction } from '@pantheons/kernel';
+import { timeZoneOrUtc, type DbTransaction } from '@pantheons/kernel';
 
 export type ContactKind = 'email' | 'phone';
 export type RecipientKind = 'practitioner' | 'lab_member' | 'staff';
@@ -80,7 +80,9 @@ export async function findRecipient(
     practitionerId: r.practitioner_id,
     labOrgId: r.lab_org_id,
     locale: r.locale,
-    timeZone: r.time_zone,
+    // 22 schedules quiet hours and send windows from this, so an unresolvable zone is worse here than on a
+    // page: it would throw inside a job rather than in front of the person it concerns.
+    timeZone: timeZoneOrUtc(r.time_zone),
     userStatus: r.status,
   };
 }

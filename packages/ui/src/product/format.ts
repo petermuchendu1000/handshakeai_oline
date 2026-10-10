@@ -89,6 +89,17 @@ export function formatEstimate(minSeconds: number, maxSeconds: number): string {
   return lo === hi ? `about ${lo} min` : `${lo}–${hi} min`;
 }
 
+/** A zone `Intl` can resolve, or UTC. Kept local so `@pantheons/ui` does not depend on the kernel. */
+function safeZone(timeZone: string | undefined): string {
+  if (timeZone === undefined) return 'UTC';
+  try {
+    new Intl.DateTimeFormat('en', { timeZone });
+    return timeZone;
+  } catch {
+    return 'UTC';
+  }
+}
+
 /** "8 Oct 2026" (UTC civil date by default). */
 export function formatDate(
   iso: string,
@@ -96,11 +107,16 @@ export function formatDate(
 ): string {
   const d = new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso);
   if (Number.isNaN(d.getTime())) throw new RangeError(`Invalid date: ${iso}`);
+  // `Intl` throws `RangeError: Invalid time zone specified` for a zone it cannot resolve, and this function is
+  // called from server-rendered pages — so one stale stored zone used to take out a whole page for one
+  // person, with no client error and nothing to reproduce from another account. A date in the wrong zone is a
+  // small wrong answer; a page that will not render is a large one. The callers validate at their own
+  // boundaries; this is the backstop that keeps a bad value from reaching the reader as a crash.
   const parts = new Intl.DateTimeFormat(options.locale ?? 'en-GB', {
     ...(options.long ? { weekday: 'long', month: 'long' } : { month: 'short' }),
     day: 'numeric',
     year: 'numeric',
-    timeZone: options.timeZone ?? 'UTC',
+    timeZone: safeZone(options.timeZone),
   }).formatToParts(d);
   // "Wednesday 16 October 2026" (00 §7.2): drop the locale's punctuation between parts.
   return parts

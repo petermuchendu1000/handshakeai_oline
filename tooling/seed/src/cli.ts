@@ -6,6 +6,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { createRuntime } from './composition';
+import { bootstrapSteps } from './profiles/bootstrap';
 import { sliceSteps } from './profiles/slice';
 import { printSummary, runSteps } from './steps';
 
@@ -38,7 +39,12 @@ if (profile !== 'slice') {
 console.log(`seed profile=${profile} seed=${seed} at=${startAt}`);
 const rt = createRuntime({ seed, startAt });
 const { steps, world } = sliceSteps(rt);
-const outcomes = await runSteps(steps);
+/**
+ * The release-sync catalogues run first, before any fixture. They are reference data, not fixtures: without them
+ * `comms.templates` is empty and no message of any kind can be rendered or sent, and `support.contact_routes` is
+ * empty so E-53 has no topics. See `profiles/bootstrap.ts`.
+ */
+const outcomes = await runSteps([...bootstrapSteps(rt), ...steps]);
 await rt.close();
 printSummary(outcomes);
 

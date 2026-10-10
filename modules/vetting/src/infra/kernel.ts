@@ -3,7 +3,7 @@
  * rate limits, file registration and deletion receipts. Clock and file functions check that the calling role is
  * `writer_vetting`, so these run inside `ctx.asWriter('vetting', …)`.
  */
-import type { ActorContext, DbTransaction, Instant } from '@pantheons/kernel';
+import { toUuid, type ActorContext, type DbTransaction, type Instant } from '@pantheons/kernel';
 import { at, sql } from './rows';
 
 // ---- SLA clocks (26 §3.8) ---------------------------------------------------------------------------------------
@@ -48,12 +48,19 @@ export async function startClock(
   return { clockId, dueAt: at(due[0]?.due_at ?? null) as Instant };
 }
 
+/**
+ * `platform.pause_clock` and `resume_clock` both take `p_decision_record_id uuid`, and the decision record arrives
+ * here in the **typed** form from more than one direction: fresh from `ctx.recordDecision` (`dcr_…`), and read back
+ * out of an application event's `facts.pause_decision_record_id`, where it was stored as jsonb. Converting in these
+ * two functions covers every caller, which a call-site fix would not: a typed id raised `invalid input syntax for
+ * type uuid`, and the aborted transaction then surfaced as `VETTING.INTERNAL` with the real cause hidden.
+ */
 export async function pauseClock(writer: DbTransaction, clockId: string, reasonCode: string, decisionRecordId: string, actor: ActorContext): Promise<void> {
-  await sql(writer)`select platform.pause_clock(${clockId}, ${reasonCode}, ${decisionRecordId}, ${actor.kind}, ${actor.userId}, ${actor.correlationId})`;
+  await sql(writer)`select platform.pause_clock(${clockId}, ${reasonCode}, ${toUuid(decisionRecordId)}, ${actor.kind}, ${actor.userId}, ${actor.correlationId})`;
 }
 
 export async function resumeClock(writer: DbTransaction, clockId: string, decisionRecordId: string, actor: ActorContext): Promise<Instant> {
-  const rows = await sql(writer)<{ due: Date }[]>`select platform.resume_clock(${clockId}, ${decisionRecordId}, ${actor.kind}, ${actor.userId}, ${actor.correlationId}) as due`;
+  const rows = await sql(writer)<{ due: Date }[]>`select platform.resume_clock(${clockId}, ${toUuid(decisionRecordId)}, ${actor.kind}, ${actor.userId}, ${actor.correlationId}) as due`;
   return at(rows[0]?.due ?? null) as Instant;
 }
 

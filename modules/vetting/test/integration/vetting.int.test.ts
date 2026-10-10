@@ -194,12 +194,20 @@ describe('the human decision (C8)', () => {
       expect(clocks[0]?.n).toBe(1);
     }));
 
-  it('stays in progress, never under review without a clock, while 26 has not defined SLA-APP-DECIDE', () =>
+  it('stays in progress, never under review without a clock, when SLA-APP-DECIDE is not defined', () =>
     withRollback(async (h) => {
+      // The property is "no clock definition means no `under_review`", so the test establishes that premise itself
+      // rather than relying on 26 not having seeded `SLA-APP-DECIDE` yet. It has since seeded it, and this test
+      // then asserted the opposite of what the code now does — a test that could only pass before that migration
+      // landed. The supersede rolls back with the transaction (`active -> superseded` is the one change
+      // `sla_definitions__immutable_after_active` allows).
+      await h.sql('postgres', `update platform.sla_definitions set status = 'superseded' where clock_code = 'SLA-APP-DECIDE' and status = 'active'`);
       const t = upstream(h, 'done');
       const p = await practitioner(h);
       const r = await h.command(StartApplication, p.actor, startInput(t));
       expect(r.ok && r.value.status).toBe('in_progress');
+      const clocks = await h.sql<{ n: number }>('postgres', `select count(*)::int as n from platform.sla_clocks where clock_code = 'SLA-APP-DECIDE' and subject_id = $1`, [r.ok ? r.value.applicationId : '00000000-0000-0000-0000-000000000000']);
+      expect(clocks[0]?.n).toBe(0);
     }));
 
   it('issues a decline with reasons, what would change, a role label and an appeal route; a DR per decision', () =>

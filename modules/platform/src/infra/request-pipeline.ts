@@ -3,7 +3,8 @@
  * RecordErrorReference. Each runs in the caller's transaction (error references: in their own short one).
  */
 import { sqlOf } from '@pantheons/db';
-import { fail, instantFromEpochMs, ok, type DbTransaction, type Instant, type Result } from '@pantheons/kernel';
+import { fail, instantFromEpochMs, ok, type ActorContext, type DbTransaction, type Instant, type Result } from '@pantheons/kernel';
+import { idempotencyScope } from '../commands/_shared';
 
 export interface RateLimitDecision {
   readonly allowed: boolean;
@@ -23,13 +24,25 @@ export async function checkRateLimit(tx: DbTransaction, input: { policyKey: stri
 
 export type IdempotencyClaim = { readonly outcome: 'claimed' } | { readonly outcome: 'replay'; readonly response: unknown };
 
+/**
+ * Claim an idempotency key for one actor (26 §4.9).
+ *
+ * Takes the ACTOR rather than a scope string on purpose. `ck_idempotency_keys__scope` admits only
+ * `user:<uuid>`, `api_key:<uuid>` and `system`, and a caller that builds that string by hand gets it wrong —
+ * which is exactly what happened in two modules at once, where a bare uuid failed the constraint, aborted the
+ * transaction and surfaced as an opaque `25P02`. This is the HTTP request path, so it is where a non-command
+ * caller would next build the value; taking the actor makes the whole class unrepresentable here.
+ */
 export async function claimIdempotencyKey(
   tx: DbTransaction,
-  input: { scope: string; command: string; key: string; requestSha256: string },
+  input: { actor: ActorContext; command: string; key: string; requestSha256: string },
 ): Promise<Result<IdempotencyClaim>> {
+  const scoped = idempotencyScope(input.actor);
+  if (!scoped.ok) return scoped;
+  const scope = scoped.value;
   try {
     const rows = await sqlOf(tx)<{ outcome: 'claimed' | 'replay'; response: unknown }[]>`
-      select outcome, response from platform.claim_idempotency_key(${input.scope}, ${input.command}, ${input.key}, ${input.requestSha256})`;
+      select outcome, response from platform.claim_idempotency_key(${scope}, ${input.command}, ${input.key}, ${input.requestSha256})`;
     const row = rows[0];
     if (!row) throw new Error('platform.claim_idempotency_key returned no row');
     return ok(row.outcome === 'replay' ? { outcome: 'replay', response: row.response } : { outcome: 'claimed' });
@@ -42,9 +55,13 @@ export async function claimIdempotencyKey(
   }
 }
 
-export async function completeIdempotencyKey(tx: DbTransaction, input: { scope: string; command: string; key: string; response: unknown; status?: number }): Promise<void> {
+/** The completion half, scoped from the same actor so a claim and its completion cannot land on different scopes. */
+export async function completeIdempotencyKey(tx: DbTransaction, input: { actor: ActorContext; command: string; key: string; response: unknown; status?: number }): Promise<Result<void>> {
+  const scoped = idempotencyScope(input.actor);
+  if (!scoped.ok) return scoped;
   const sql = sqlOf(tx);
-  await sql`select platform.complete_idempotency_key(${input.scope}, ${input.command}, ${input.key}, ${sql.json(input.response as never)}, ${input.status ?? null})`;
+  await sql`select platform.complete_idempotency_key(${scoped.value}, ${input.command}, ${input.key}, ${sql.json(input.response as never)}, ${input.status ?? null})`;
+  return ok(undefined);
 }
 
 /** RecordErrorReference (26 §4.9 item 4): call in its own transaction, never the failed one. */

@@ -109,19 +109,23 @@ test('content.material_change_needs_notice (app side): a material revision with 
     // the one place that keeps the typed form (00 §9.1).
     const drId = scheduled.value.decisionRecordId;
     expect(drId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+    // Each row is selected by the v2.0 version itself, not by recency: v1.0 published in the same transaction
+    // carries no Decision Record, and the two share a timestamp often enough for `order by … desc` to pick the
+    // wrong one and pass by accident.
     const stored = await h.sql<{ dr: string | null }>(
-      'app_system', `select decision_record_id::text as dr from content.legal_document_versions where version_label = 'v2.0'`);
+      'app_system', `select decision_record_id::text as dr from content.legal_document_versions where id = $1`,
+      [scheduled.value.versionId]);
     expect(stored[0]?.dr).toBe(drId);
     const envelope = await h.sql<{ dr: string | null; payload_dr: string | null }>(
       'app_system', `select decision_record_id::text as dr, payload ->> 'decision_record_id' as payload_dr
-                       from platform.outbox_events where type = 'content.legal_document.published'
-                       order by occurred_at desc limit 1`);
+                       from platform.outbox_events
+                      where type = 'content.legal_document.published' and payload ->> 'version_label' = 'v2.0'`);
     expect(envelope[0]?.dr).toBe(drId);
     expect(envelope[0]?.payload_dr).toBe(formatTypedId('dcr', drId as string));
     const audited = await h.sql<{ dr: string | null }>(
       'postgres', `select decision_record_id::text as dr from platform.audit_log
-                     where object_type = 'legal_document_version' and action = 'publish'
-                     order by recorded_at desc limit 1`);
+                    where object_type = 'legal_document_version' and action = 'publish' and object_id = $1`,
+      [scheduled.value.versionId]);
     expect(audited[0]?.dr).toBe(drId);
 
     // The page shows the version in force and the pending banner (S-13, S-15).

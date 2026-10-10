@@ -5,7 +5,7 @@
  * revoked session reads nothing (I-10-06).
  */
 import { sqlOf } from '@pantheons/db';
-import { instantFromEpochMs, type DbTransaction, type Instant } from '@pantheons/kernel';
+import { instantFromEpochMs, timeZoneOrUtc, type DbTransaction, type Instant } from '@pantheons/kernel';
 
 export interface ResolvedSessionRow {
   readonly actorKind: 'anonymous' | 'practitioner' | 'lab_member' | 'staff';
@@ -60,7 +60,11 @@ export async function resolveSession(tx: DbTransaction, sessionId: string): Prom
     absoluteExpiresAt: instantFromEpochMs(r.absolute_expires_at.getTime()),
     userStatus: r.status,
     locale: r.locale,
-    timeZone: r.time_zone,
+    // The read boundary, and the one that matters for rows already stored. IANA renames and removes zones, so
+    // a value that was valid when it was written can stop being valid; `Intl` then throws rather than
+    // returning anything, and the throw lands in whichever page next formatted a date. Degrading here means a
+    // person whose zone was deprecated sees UTC, not a crashed page — and never a refused session.
+    timeZone: timeZoneOrUtc(r.time_zone),
     mfaEnrolled: r.mfa_enrolled_at !== null,
     labMfaRequired: r.lab_mfa_required,
   };

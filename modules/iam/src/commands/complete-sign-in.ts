@@ -14,7 +14,7 @@
  * Idempotent per Supabase session id: re-running for the same session only raises its assurance level (used
  * after the S-04 TOTP challenge).
  */
-import { defineCommand, fail, formatTypedId, ok } from '@pantheons/kernel';
+import { defineCommand, fail, formatTypedId, ok, timeZoneOrUtcSchema } from '@pantheons/kernel';
 import { IamSignInNewDevice, IamUserCreated } from '@pantheons/contracts/iam';
 import { z } from 'zod';
 import { IAM_ERRORS } from '../domain/errors';
@@ -51,7 +51,12 @@ export const completeSignInInput = z.object({
   deviceLabel: z.string().max(80).nullable(),
   deviceSha256: sha256.nullable(),
   locale: z.string().min(2).max(35).default('en'),
-  timeZone: z.string().min(1).max(64).default('UTC'),
+  /**
+   * The browser's guess (`Intl.DateTimeFormat().resolvedOptions().timeZone`), so it is incidental and
+   * unverifiable: coerced to UTC when it is not a zone `Intl` can resolve, never a reason to refuse a
+   * sign-in. Storing an unresolvable one is what made E-14 crash for one person and nobody else.
+   */
+  timeZone: timeZoneOrUtcSchema.default('UTC'),
 });
 
 export const CompleteSignIn = defineCommand({

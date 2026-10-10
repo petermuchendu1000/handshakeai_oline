@@ -3,6 +3,7 @@
  * one actor; the host decides its kind.
  */
 import { z } from 'zod';
+import { timeZoneOrUtcSchema } from './time';
 import type { SchemaName } from './schemas';
 
 export const ACTOR_KINDS = ['anonymous', 'practitioner', 'lab_member', 'staff', 'api_key', 'system'] as const;
@@ -109,7 +110,13 @@ export const actorContextSchema = z
     aal: z.enum(ASSURANCE_LEVELS).optional(),
     correlationId: uuid,
     locale: z.string().min(2),
-    timeZone: z.string().min(1),
+    /**
+     * Coerced, not refused. Every page formats dates with this value, and `Intl` throws on a zone it cannot
+     * resolve — so a stale one used to take out a whole server-rendered page for one person. IANA renames and
+     * removes zones, so a value that was valid when stored can stop being valid later; refusing the actor
+     * would turn a misread date into a lockout. The data boundaries that read and write it validate too.
+     */
+    timeZone: timeZoneOrUtcSchema,
   })
   .superRefine((a, ctx) => {
     const need = (cond: boolean, message: string): void => {
