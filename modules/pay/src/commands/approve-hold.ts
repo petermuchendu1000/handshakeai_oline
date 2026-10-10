@@ -52,7 +52,7 @@ export const ApproveHold = defineCommand({
                                              null, null, ${hold.practitionerId}::uuid, null, ${dr.value.decisionRecordId}::uuid, 'staff', ${ctx.actor.userId}::uuid, ${ctx.actor.correlationId}::uuid)`;
         const c = clock[0];
         if (!c) return payFail('notConfigured', { reason: 'SLA-HOLD-REVIEW' });
-        await q(w)`update pay.holds set status = 'active', approved_by = ${ctx.actor.userId}, approved_dr_id = ${dr.value.decisionRecordId}, activated_at = now(),
+        await q(w)`update pay.holds set status = 'active', approved_by = ${ctx.actor.userId}, approved_dr_id = ${dr.value.decisionRecordId}, activated_at = ${ctx.now}::timestamptz,
                      hold_sla_clock_id = ${c.id}, held_amount_minor = ${amount.toString()} where id = ${hold.id} and status = 'proposed'`;
         for (const l of lines) {
           const r = await appendLineEvent(ctx, w, lineForEvent(l), { event: 'held', idempotencyKey: `hold:${hold.id}:${l.id}`, holdId: hold.id, decisionRecordId: dr.value.decisionRecordId });

@@ -45,7 +45,7 @@ export const PreparePayRun = defineCommand({
           const payRunItemId = e.payRunItemIndex === null ? null : itemIds[e.payRunItemIndex] ?? null;
           await upsertException(w, { payRunId: runId, payRunItemId, payLineId: e.payLineId, exceptionType: e.exceptionType, severity: e.severity });
         }
-        await setRunDraft(w, runId, { inputsSha256: plan.value.inputsSha256, checks: plan.value.checks, funding: plan.value.funding, totals: plan.value.totals, itemCount: plan.value.items.filter((i) => i.status === 'proposed').length });
+        await setRunDraft(w, runId, { inputsSha256: plan.value.inputsSha256, checks: plan.value.checks, funding: plan.value.funding, totals: plan.value.totals, itemCount: plan.value.items.filter((i) => i.status === 'proposed').length, preparedAt: ctx.now });
         const run = await getRun(w, runId);
         const shortfall = plan.value.funding.some((f) => f.covered !== true);
         const e = await ctx.emit(PayPayRunPrepared, { pay_run_id: formatTypedId('run', runId), exceptions: plan.value.exceptions.length, ...(shortfall ? { funding_shortfall: true } : {}) }, { aggregateId: runId });

@@ -71,7 +71,7 @@ export async function releaseHoldLines(ctx: CommandContext, w: Tx, hold: HoldRow
   const all = await getLines(w, hold.lineIds);
   const resolution = holdResolution(all.map((l) => ({ status: l.status ?? 'released', forfeited: l.status === 'forfeited' })));
   if (resolution !== null) {
-    await q(w)`update pay.holds set status = 'resolved', resolution = ${resolution}, resolved_at = now(), resolved_dr_id = ${decisionRecordId} where id = ${hold.id} and status = 'active'`;
+    await q(w)`update pay.holds set status = 'resolved', resolution = ${resolution}, resolved_at = ${ctx.now}::timestamptz, resolved_dr_id = ${decisionRecordId} where id = ${hold.id} and status = 'active'`;
     await stopClock(w, hold.holdSlaClockId, 'met', ctx.actor.correlationId);
   }
   if (amount > 0n) {

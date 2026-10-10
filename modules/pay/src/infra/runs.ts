@@ -157,9 +157,9 @@ export async function insertRun(w: Tx, r: NewRun): Promise<void> {
     values (${r.id}, ${r.kind}, ${r.cycleId}, ${r.adHocPurpose}, ${r.scheduledPayOn}, ${r.sendNotBeforeAt})`;
 }
 
-export async function setRunDraft(w: Tx, runId: string, d: { inputsSha256: string; checks: Record<string, unknown>; funding: Record<string, unknown>[]; totals: Record<string, unknown>[]; itemCount: number; slaClockId?: string | null }): Promise<void> {
+export async function setRunDraft(w: Tx, runId: string, d: { inputsSha256: string; checks: Record<string, unknown>; funding: Record<string, unknown>[]; totals: Record<string, unknown>[]; itemCount: number; preparedAt: string; slaClockId?: string | null }): Promise<void> {
   const sql = q(w);
-  await sql`update pay.pay_runs set status = case when status = 'ready' then 'draft' else status end, prepared_at = now(),
+  await sql`update pay.pay_runs set status = case when status = 'ready' then 'draft' else status end, prepared_at = ${d.preparedAt}::timestamptz,
     inputs_sha256 = ${d.inputsSha256}, checks = ${sql.json(d.checks as never)}, funding = ${sql.json(d.funding as never)},
     totals = ${sql.json(d.totals as never)}, item_count = ${d.itemCount},
     sla_clock_id = coalesce(${d.slaClockId ?? null}, sla_clock_id)
@@ -253,9 +253,9 @@ export async function upsertException(w: Tx, e: { payRunId: string; payRunItemId
     on conflict (pay_run_id, exception_type, coalesce(pay_line_id, pay_run_item_id, '00000000-0000-0000-0000-000000000000'::uuid)) do nothing`;
 }
 
-export async function resolveException(w: Tx, id: string, r: { resolution: string; resolvedBy: string | null; resolutionDrId: string | null; resolutionNote: string | null }): Promise<void> {
+export async function resolveException(w: Tx, id: string, r: { resolution: string; resolvedBy: string | null; resolutionDrId: string | null; resolutionNote: string | null; resolvedAt: string }): Promise<void> {
   await q(w)`update pay.pay_run_exceptions set status = 'resolved', resolution = ${r.resolution}, resolved_by = ${r.resolvedBy},
-    resolved_at = now(), resolution_dr_id = ${r.resolutionDrId}, resolution_note = ${r.resolutionNote} where id = ${id} and status = 'open'`;
+    resolved_at = ${r.resolvedAt}::timestamptz, resolution_dr_id = ${r.resolutionDrId}, resolution_note = ${r.resolutionNote} where id = ${id} and status = 'open'`;
 }
 
 export async function insertAttempt(w: Tx, a: { id: string; payRunItemId: string; attemptNo: number; idempotencyKey: string; providerAccountId: string; rail: string; providerObjectType: AttemptRow['providerObjectType']; ourReference: string; amountMinor: bigint; currency: string }): Promise<void> {

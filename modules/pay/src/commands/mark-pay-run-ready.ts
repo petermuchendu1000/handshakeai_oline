@@ -27,7 +27,7 @@ export const MarkPayRunReady = defineCommand({
       if (run.status !== 'draft' && run.status !== 'late') return payFail('transitionInvalid', { status: run.status });
       if (run.inputsSha256 === null) return payFail('transitionInvalid', { reason: 'not_prepared' });
       return ctx.asWriter('pay', async (w) => {
-        await q(w)`update pay.pay_runs set status = 'ready', ready_by = ${ctx.actor.userId}, ready_at = now() where id = ${run.id} and status in ('draft','late')`;
+        await q(w)`update pay.pay_runs set status = 'ready', ready_by = ${ctx.actor.userId}, ready_at = ${ctx.now}::timestamptz where id = ${run.id} and status in ('draft','late')`;
         await ctx.recordAudit({ action: 'edit', objectType: 'pay_run', objectId: run.id });
         return ok({ payRunId: run.id, inputsSha256: run.inputsSha256 as string });
       });

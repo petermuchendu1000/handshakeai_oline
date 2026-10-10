@@ -39,7 +39,7 @@ export const CreateAdHocPayRun = defineCommand({
           itemIds.push(await insertItem(w, { id: newId(ctx.now), payRunId: runId, practitionerId: item.practitionerId, payoutMethodId: item.payoutMethodId, providerAccountId: item.providerAccountId, currency: item.currency, creditMinor: item.creditMinor, debitMinor: item.debitMinor, netMinor: item.netMinor, lineCount: item.lines.length, status: item.status, exclusionReason: item.exclusionReason }));
         }
         for (const e of plan.value.exceptions) await upsertException(w, { payRunId: runId, payRunItemId: e.payRunItemIndex === null ? null : itemIds[e.payRunItemIndex] ?? null, payLineId: e.payLineId, exceptionType: e.exceptionType, severity: e.severity });
-        await setRunDraft(w, runId, { inputsSha256: plan.value.inputsSha256, checks: plan.value.checks, funding: plan.value.funding, totals: plan.value.totals, itemCount: plan.value.items.filter((i) => i.status === 'proposed').length });
+        await setRunDraft(w, runId, { inputsSha256: plan.value.inputsSha256, checks: plan.value.checks, funding: plan.value.funding, totals: plan.value.totals, itemCount: plan.value.items.filter((i) => i.status === 'proposed').length, preparedAt: ctx.now });
         return ok({ payRunId: runId, itemCount: plan.value.items.filter((i) => i.status === 'proposed').length, blockingExceptions: plan.value.exceptions.filter((x) => x.severity === 'blocking').length });
       });
     }),

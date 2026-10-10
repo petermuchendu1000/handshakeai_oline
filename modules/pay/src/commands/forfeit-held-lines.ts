@@ -65,7 +65,7 @@ export const ForfeitHeldLines = defineCommand({
         const all = await getLines(w, hold.lineIds);
         const resolution = holdResolution(all.map((l) => ({ status: l.status ?? 'released', forfeited: l.status === 'forfeited' })));
         if (resolution !== null) {
-          await q(w)`update pay.holds set status = 'resolved', resolution = ${resolution}, resolved_at = now(), resolved_dr_id = ${dr.value.decisionRecordId} where id = ${hold.id} and status = 'active'`;
+          await q(w)`update pay.holds set status = 'resolved', resolution = ${resolution}, resolved_at = ${ctx.now}::timestamptz, resolved_dr_id = ${dr.value.decisionRecordId} where id = ${hold.id} and status = 'active'`;
           await stopClock(w, hold.holdSlaClockId, 'met', ctx.actor.correlationId);
         }
         const e = await ctx.emit(PayHoldForfeited, { hold_id: formatTypedId('hld', hold.id), amount: moneyJson(amount, hold.currency), fraud_finding_id: input.fraudFindingId, dr_id: dr.value.decisionRecordId }, { aggregateId: hold.id, subjectPractitionerId: hold.practitionerId });

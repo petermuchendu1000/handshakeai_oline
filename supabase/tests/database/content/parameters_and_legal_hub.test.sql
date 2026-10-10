@@ -27,8 +27,8 @@ select is((platform.get_parameter('content.press_ack_business_days', now())).val
           'content.press_ack: acknowledgement within one business day (M-23)');
 
 -- Legal-hub registry ------------------------------------------------------------------------------------------
--- The rows are seeded only when a legal_approver exists (reported); either way every key present must be a
--- key of the check constraint, carry a unique route and name its S-page.
+-- Every registry row is one of the 13 keys of the check constraint, carries a unique route and names its S-page.
+-- (The rows themselves are seeded unconditionally by the B5 forward fix, 20261010230300.)
 select ok(
   (select count(*) = 0 from content.legal_documents d
     where d.key not in ('terms','privacy','privacy_practitioners','privacy_requests_form','practitioner_agreement',

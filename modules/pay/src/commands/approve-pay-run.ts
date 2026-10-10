@@ -72,7 +72,7 @@ export const ApprovePayRun = defineCommand({
         const included = await itemsOfRun(w, run.id);
         const published = await publishStatementsForRun(ctx, w, { id: run.id, kind: run.kind, cycleId: run.cycleId, scheduledPayOn: run.scheduledPayOn }, included, itemLineIds);
         if (!published.ok) return published;
-        await q(w)`update pay.pay_runs set status = 'approved', approved_by = ${ctx.actor.userId}, approved_at = now(), approval_dr_id = ${dr.value.decisionRecordId} where id = ${run.id} and status in ('ready','late')`;
+        await q(w)`update pay.pay_runs set status = 'approved', approved_by = ${ctx.actor.userId}, approved_at = ${ctx.now}::timestamptz, approval_dr_id = ${dr.value.decisionRecordId} where id = ${run.id} and status in ('ready','late')`;
         await ctx.recordAudit({ action: 'publish', objectType: 'pay_run', objectId: run.id, decisionRecordId: dr.value.decisionRecordId });
         const totals = (run.totals as { currency: string; amountMinor: string }[]) ?? [];
         const e = await ctx.emit(PayPayRunApproved, { pay_run_id: formatTypedId('run', run.id), dr_id: formatTypedId('dcr', dr.value.decisionRecordId), totals }, { aggregateId: run.id });

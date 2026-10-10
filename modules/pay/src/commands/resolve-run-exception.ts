@@ -37,7 +37,7 @@ export const ResolveRunException = defineCommand({
           if (!dr.ok) return dr;
           drId = dr.value.decisionRecordId;
         }
-        await q(w)`update pay.pay_run_exceptions set status = 'resolved', resolution = ${input.resolution}, resolved_by = ${ctx.actor.userId}, resolved_at = now(), resolution_dr_id = ${drId}, resolution_note = ${input.note} where id = ${ex.id} and status = 'open'`;
+        await q(w)`update pay.pay_run_exceptions set status = 'resolved', resolution = ${input.resolution}, resolved_by = ${ctx.actor.userId}, resolved_at = ${ctx.now}::timestamptz, resolution_dr_id = ${drId}, resolution_note = ${input.note} where id = ${ex.id} and status = 'open'`;
         // exclude_carry excludes the item so its lines wait; pay/explained keep the proposed item.
         if (input.resolution === 'exclude_carry' && ex.payRunItemId) await moveItem(w, ex.payRunItemId, 'excluded');
         await ctx.recordAudit({ action: 'edit', objectType: 'pay_run_exception', objectId: ex.id, ...(drId ? { decisionRecordId: drId } : {}) });
