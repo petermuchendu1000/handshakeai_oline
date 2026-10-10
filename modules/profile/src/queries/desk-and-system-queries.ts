@@ -14,6 +14,7 @@ import {
   GetCredentialMix,
   GetPseudonymousProfile,
   GetPseudonyms,
+  GetRecordHolder,
   ListCredentialQueue,
   ListIdentityReviews,
   ListTaxonomySuggestions,
@@ -21,7 +22,7 @@ import {
 import { PROFILE_ERRORS } from '../domain/errors';
 import { suppressSmallN, SMALL_N_K } from '../domain/pool';
 import { credentialQueue, findCredential, listCredentials, listVerifications } from '../infra/credentials-repo';
-import { findAvailability, findIdentity, ownPseudonyms, pseudonymsFor } from '../infra/practitioner-repo';
+import { findAvailability, findIdentity, ownPseudonyms, pseudonymsFor, recordHolders } from '../infra/practitioner-repo';
 import { currentCv, listEducation, listExperience, listLanguages, listLinks, listOpenSuggestions, listPractitionerFields } from '../infra/sections-repo';
 import { listRegistries } from '../infra/taxonomy-repo';
 import { countPool, identityReviewQueue, listBgc, listIdv, listWorkAuths } from '../infra/verification-repo';
@@ -107,6 +108,21 @@ export const countVerifiedPool = defineQuery(CountVerifiedPool, {
     if (ctx.actor.kind === 'lab_member' && input.labOrgId === null) return fail({ code: 'PROFILE.FORBIDDEN', category: 'forbidden' });
     const r = await countPool(ctx.tx, criteria, input.labOrgId);
     return ok({ matching: r.matching, active30d: r.active30d, available: r.available, suppressed: r.suppressed, kThreshold: r.k });
+  },
+});
+
+/**
+ * `GetRecordHolder` (19 masthead and signed verify payloads, 35 R-070). The name is the D-69 professional name; the
+ * legal name reaches only the holder themself, because `profile.practitioner_identities` carries an owner-only
+ * select policy and this query never runs a definer function or the audited `RevealPii` path. Every row carries the
+ * `prc_…` Record reference, which is what 19 renders when `verifiedName` is null (C15, PRF-6).
+ */
+export const getRecordHolder = defineQuery(GetRecordHolder, {
+  authorize: (actor) => isSystem(actor) || actor.kind === 'staff' || actor.kind === 'practitioner',
+  handler: async (ctx, input) => {
+    const ids = ctx.actor.kind === 'practitioner' ? input.practitionerIds.filter((id) => id === ctx.actor.practitionerId) : input.practitionerIds;
+    const rows = await recordHolders(ctx.tx, ids);
+    return ok(rows.map((r) => ({ practitionerId: r.id, userId: r.userId, verifiedName: r.professionalName ?? r.legalName, recordRef: subjectRef(r.id) })));
   },
 });
 

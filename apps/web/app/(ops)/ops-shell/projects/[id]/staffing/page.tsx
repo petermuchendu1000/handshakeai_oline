@@ -12,8 +12,8 @@ export const pageId = 'A-08';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: t('A-08.header.title') };
 
-export default async function Page({ params }: { params: Promise<{ projectId: string }> }) {
-  const { projectId } = await params;
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id: projectId } = await params;
   const { actor } = await requireActor(`/projects/${projectId}/staffing`);
   const r = await runQuery(GetStaffing, actor, { projectId });
   const title = t('A-08.header.title');

@@ -12,8 +12,8 @@ export const pageId = 'A-10';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: t('A-10.header.title') };
 
-export default async function Page({ params }: { params: Promise<{ projectId: string }> }) {
-  const { projectId } = await params;
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id: projectId } = await params;
   const { actor } = await requireActor(`/projects/${projectId}/endings`);
   const r = await runQuery(GetWindDownPlan, actor, { projectId });
   const title = t('A-10.header.title');

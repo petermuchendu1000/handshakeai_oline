@@ -12,6 +12,7 @@ import {
   GetEngagementTimeStats,
   GetEstimateAccuracy,
   GetItemImport,
+  GetPractitionerEngagementTimeStats,
   GetProcessEvidence,
   GetVerdictExport,
   GetWeeklyHoursByField,
@@ -267,6 +268,35 @@ export const getEngagementTimeStats = defineQuery(GetEngagementTimeStats, {
        where b.engagement_id = ${input.engagementId} and w.status = 'closed'
        group by t.code having count(*) >= ${MIN_AGGREGATE_N}`;
     return ok(rows.map((r) => ({ briefTypeCode: r.code, n: Number(r.n), medianSeconds: Number(r.p50), p10Seconds: Number(r.p10), p90Seconds: Number(r.p90), reworkShareBps: Number(r.rework) })));
+  },
+});
+
+/**
+ * One practitioner's own time on one engagement (19 `hours_logged`). Deliberately not an aggregate and therefore
+ * `app_system` only: no lab actor may read it (C9, C20, D-07), and 19 publishes it only on the owner's Record and
+ * only when `show_hours` is on. Held and paused seconds are excluded — credited focused time only (15 §4.4).
+ */
+export const getPractitionerEngagementTimeStats = defineQuery(GetPractitionerEngagementTimeStats, {
+  authorize: (a) => isSystem(a),
+  handler: async (ctx, input) => {
+    const rows = await sqlOf(ctx.tx)<{ s: number; n: number; briefs: number; rework: number; first_at: Date | null; last_at: Date | null }[]>`
+      select coalesce(sum(w.logged_seconds + w.added_seconds + w.outage_credit_seconds), 0)::int as s,
+             count(*)::int as n, count(distinct w.brief_id)::int as briefs,
+             count(*) filter (where w.seq > 1)::int as rework,
+             min(w.closed_at) as first_at, max(w.closed_at) as last_at
+        from work.work_sessions w join work.briefs b on b.id = w.brief_id
+       where b.engagement_id = ${input.engagementId} and w.practitioner_id = ${input.practitionerId} and w.status = 'closed'`;
+    const r = rows[0];
+    return ok({
+      engagementId: input.engagementId,
+      practitionerId: input.practitionerId,
+      loggedSeconds: Number(r?.s ?? 0),
+      sessions: Number(r?.n ?? 0),
+      briefsWorked: Number(r?.briefs ?? 0),
+      reworkSessions: Number(r?.rework ?? 0),
+      firstClosedAt: r?.first_at ? r.first_at.toISOString() : null,
+      lastClosedAt: r?.last_at ? r.last_at.toISOString() : null,
+    });
   },
 });
 

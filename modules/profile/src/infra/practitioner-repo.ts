@@ -36,6 +36,21 @@ export async function findPractitioner(tx: DbTransaction, id: string): Promise<P
   return rows[0] ? practitionerCols(rows[0]) : null;
 }
 
+/**
+ * Record holders for `GetRecordHolder` (19): user id and the D-69 professional name, plus the legal name only where
+ * RLS admits the reader (`profile.practitioner_identities` has an owner-only select policy, so the join yields a
+ * legal name to the holder themself and to nobody else).
+ */
+export async function recordHolders(tx: DbTransaction, ids: readonly string[]): Promise<readonly { id: string; userId: string; professionalName: string | null; legalName: string | null }[]> {
+  if (ids.length === 0) return [];
+  const rows = await sqlOf(tx)<{ id: string; user_id: string; professional_name: string | null; legal_name: string | null }[]>`
+    select p.id, p.user_id, p.professional_name, i.legal_name
+      from profile.practitioners p
+      left join profile.practitioner_identities i on i.practitioner_id = p.id
+     where p.id = any(${ids as string[]}::uuid[])`;
+  return rows.map((r) => ({ id: r.id, userId: r.user_id, professionalName: r.professional_name, legalName: r.legal_name }));
+}
+
 export async function findPractitionerByUser(tx: DbTransaction, userId: string): Promise<PractitionerRow | null> {
   const rows = await sqlOf(tx)`select * from profile.practitioners where user_id = ${userId}`;
   return rows[0] ? practitionerCols(rows[0]) : null;

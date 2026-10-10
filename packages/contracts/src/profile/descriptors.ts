@@ -273,6 +273,20 @@ export const ListRecordCredentials = queryDescriptor({
   output: z.array(z.object({ credentialId: uuid, typeLabel: z.string(), category: z.string(), fieldId: uuid.nullable(), method: z.enum(VERIFICATION_METHOD_VALUES), evidenceGrade: z.enum(['primary', 'secondary']), verifiedOn: date, status: z.enum(['verified', 'expired']), activeUntil: date.nullable() })),
 });
 
+/**
+ * `GetRecordHolder` (19 sync; 35 R-070): the Record holder's user id and the name the Practice Record masthead and
+ * the signed verify payload may carry. `verifiedName` is the D-69 professional name when the holder set one; the
+ * legal name is returned only to the holder themself (`profile.practitioner_identities` RLS admits no other reader —
+ * permitted staff use the audited `RevealPii` path, never this query). When no name may be shown, `verifiedName` is
+ * null and the caller renders `recordRef` (the `prc_…` Record reference) instead, so a lab or an unpermitted staff
+ * reader never learns a name (PRF-6, C15, X10).
+ */
+export const GetRecordHolder = queryDescriptor({
+  name: 'profile.GetRecordHolder',
+  input: z.object({ practitionerIds: z.array(uuid).min(1).max(200) }),
+  output: z.array(z.object({ practitionerId: uuid, userId: uuid, verifiedName: z.string().nullable(), recordRef: z.string() })),
+});
+
 /** `GetCohortAttributes` (16 sync, system only): field, sub-field, region group, practice setting; never the country. */
 export const GetCohortAttributes = queryDescriptor({
   name: 'profile.GetCohortAttributes',

@@ -577,6 +577,17 @@ export const ListOpenChallenges = queryDescriptor({
   output: z.array(z.object({ challengeId: uuid, ref: z.string(), role: z.enum(['challenger', 'subject_referee', 'second_referee']), status: z.string(), submittedAt: instant.nullable() })),
 });
 
+/**
+ * `CountAcceptedSubmissions` (14 referral eligibility and qualification, 35 R-070): how many of this practitioner's
+ * submissions a Referee accepted — decisive, decided reviews banded `meets` or `exceeds`. System only (14 calls it
+ * for `CreateReferralLink` and `QualifyReferral`); a count, never the reviews themselves.
+ */
+export const CountAcceptedSubmissions = queryDescriptor({
+  name: 'quality.CountAcceptedSubmissions',
+  input: z.object({ practitionerId: uuid }),
+  output: z.object({ count: z.number().int().min(0) }),
+});
+
 /** `ExportPractitionerData` (10 exporter registry, 34 §9.4, 35 R-125). */
 export const ExportPractitionerData = queryDescriptor({
   name: 'quality.ExportPractitionerData',
@@ -589,5 +600,5 @@ export const queryDescriptors = [
   GetQaOverview, GetRefereeRoster, GetGoldSets, GetInvestigations, GetPilot, GetQualityDashboard, GetPerformanceTables, GetSample,
   ListLabIssues, GetLabIssue, GetQualityHeadline, GetBatchQualitySummary, GetOverlapPlan, GetGoldInjection, GetCeilingEligibility,
   GetReviewOutcomesForAttempt, GetMethod, GetRefereeEligibilityForField, GetRecordReviewFacts, GetLevelCriteriaFacts,
-  ListDeliverableVerdicts, ListRefereeRelationships, ListOpenChallenges, ExportPractitionerData,
+  ListDeliverableVerdicts, ListRefereeRelationships, ListOpenChallenges, CountAcceptedSubmissions, ExportPractitionerData,
 ] as const;

@@ -1,0 +1,95 @@
+/* Modules 22 and 24 pages (E-48, E-49, E-52–E-55, L-17, L-25, A-30–A-32): layout only, design tokens only. */
+
+/* E-55 notifications feed and the ticket thread (E-54, L-25, A-31). */
+.pa-feed {
+  display: grid;
+  gap: var(--pa-space-4);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pa-feed__item {
+  display: grid;
+  gap: var(--pa-space-2);
+  padding-block-end: var(--pa-space-4);
+  border-block-end: 1px solid var(--pa-line);
+  min-width: 0;
+}
+.pa-feed__item:last-child {
+  border-block-end: 0;
+  padding-block-end: 0;
+}
+.pa-feed__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pa-space-2);
+  align-items: center;
+  margin: 0;
+  font-size: var(--pa-text-14);
+  color: var(--pa-ink-600);
+}
+.pa-feed__title {
+  margin: 0;
+  font-weight: 500;
+}
+.pa-feed__body {
+  margin: 0;
+  white-space: pre-wrap;
+}
+/* An internal note or an AI draft: set apart so it is never mistaken for what the reader was sent. */
+.pa-feed__item--internal {
+  padding-inline-start: var(--pa-space-3);
+  border-inline-start: 3px solid var(--pa-line-strong);
+}
+
+/* Two-column reading layout: content and a rail of facts. Single column below 960px. */
+.pa-support-layout {
+  display: grid;
+  gap: var(--pa-space-6);
+  min-width: 0;
+}
+.pa-support-layout > * {
+  min-width: 0;
+}
+@media (min-width: 960px) {
+  .pa-support-layout--rail {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: start;
+  }
+}
+.pa-support-main {
+  display: grid;
+  gap: var(--pa-space-6);
+  min-width: 0;
+}
+
+/* Card grids: help categories (E-52), account team (L-25). */
+.pa-support-grid {
+  display: grid;
+  gap: var(--pa-space-4);
+  grid-template-columns: 1fr;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+@media (min-width: 640px) {
+  .pa-support-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .pa-support-grid--three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* The row a notification email deep-linked to (E-48 `?category=`). */
+.pa-matrix-row--highlight > * {
+  background: var(--pa-surface-sunk);
+}
+
+/* An article body rendered from its Markdown source: readable measure, no decoration. */
+.pa-article {
+  max-width: var(--pa-reading-measure);
+  white-space: pre-wrap;
+}

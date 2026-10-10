@@ -247,11 +247,49 @@ export const ListLivePlacements = queryDescriptor({
   output: z.object({ placements: z.array(placementListItem) }),
 });
 
-/** `GetPlacementSummary` (19 in-process): facts for Record finalisation; pseudonymous. */
+/** The Practice Record's `role on the engagement` enum (19 §2.2 `record.entries.role`). */
+export const PLACEMENT_ROLES = ['practitioner', 'referee', 'standards_author', 'panel_lead'] as const;
+export type PlacementRole = (typeof PLACEMENT_ROLES)[number];
+
+/**
+ * `GetPlacementSummary` (19 in-process): facts for Record finalisation; pseudonymous.
+ *
+ * `role` is derived from `staffing.candidate_features.level` (14's own mirror of 19's level, kept by
+ * `RefreshCandidateFeatures`), mapped onto 19's role enum — `senior_practitioner` is a practitioner role. 14 holds no
+ * separate role column, so a practitioner with no mirrored level reads as `practitioner`
+ * [decided in build: derive from the mirrored level rather than leave 19 defaulting].
+ *
+ * `noticeDays` is the notice actually given on the ending notice (`end_on - issued_on`) once one is issued, and the
+ * placement's contractual `notice_days` before that. `upheldAfterReview` is true only for a C4 performance ending
+ * (`ENG-END/quality`) that opened an account review and whose notice became `effective` rather than `withdrawn`, so
+ * 19 no longer has to read the flag out of `endingReasonCategory`.
+ */
 export const GetPlacementSummary = queryDescriptor({
   name: 'staffing.GetPlacementSummary',
   input: z.object({ placementId: uuid }),
-  output: z.object({ placementId: uuid, practitionerId: uuid, engagementId: uuid, fieldId: uuid, startOn: isoDate, endedOn: isoDate.nullable(), endKind: z.string().nullable(), endingReasonCategory: z.string().nullable() }),
+  output: z.object({
+    placementId: uuid,
+    practitionerId: uuid,
+    engagementId: uuid,
+    fieldId: uuid,
+    role: z.enum(PLACEMENT_ROLES),
+    startOn: isoDate,
+    endedOn: isoDate.nullable(),
+    endKind: z.string().nullable(),
+    endingReasonCategory: z.string().nullable(),
+    noticeDays: z.number().int().nonnegative(),
+    upheldAfterReview: z.boolean(),
+  }),
+});
+
+/**
+ * `GetPanelField` (19 sync, 35 R-070): the field a panel belongs to, because `staffing.panel_membership.admitted`
+ * carries only the panel id. System only; a panel is not tenant data.
+ */
+export const GetPanelField = queryDescriptor({
+  name: 'staffing.GetPanelField',
+  input: z.object({ panelId: uuid }),
+  output: z.object({ panelId: uuid, fieldId: uuid }),
 });
 
 /** `CountDirectoryViews` (v1, 19): lab directory views of a card per period; the directory is v1 (D-78). */

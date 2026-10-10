@@ -20,8 +20,8 @@ function criterionSummary(kind: string, criterion: Record<string, unknown>): str
   return typeof label === 'string' ? `${kind}: ${label}` : kind;
 }
 
-export default async function Page({ params }: { params: Promise<{ projectId: string }> }) {
-  const { projectId } = await params;
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id: projectId } = await params;
   const { actor } = await requireActor(`/projects/${projectId}/panel`);
   const r = await runQuery(GetPanelBuilder, actor, { projectId });
   const title = t('L-07.header.title');

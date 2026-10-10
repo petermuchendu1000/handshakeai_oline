@@ -552,6 +552,31 @@ export const GetEngagementTimeStats = queryDescriptor({
   output: z.array(z.object({ briefTypeCode: z.string(), n: seconds, medianSeconds: seconds, p10Seconds: seconds, p90Seconds: seconds, reworkShareBps: z.number().int().nonnegative() })),
 });
 
+/**
+ * `GetPractitionerEngagementTimeStats` (19 Record finalisation): the per-practitioner variant of
+ * `GetEngagementTimeStats`, so a Practice Record entry can show `hours_logged` instead of null.
+ *
+ * C20 / C9 / D-07: this is **never** reachable by a lab member. The query is `app_system` only, the Work log is not
+ * lab-readable at all, and nothing here is aggregated across people — which is exactly why it must stay off every
+ * lab surface. The owner-facing figure 19 renders is the practitioner's own time, and 19 shows it only when the
+ * holder has `show_hours` on.
+ */
+export const GetPractitionerEngagementTimeStats = queryDescriptor({
+  name: 'work.GetPractitionerEngagementTimeStats',
+  input: z.object({ engagementId: uuid, practitionerId: uuid }),
+  output: z.object({
+    engagementId: uuid,
+    practitionerId: uuid,
+    /** Logged + added + outage-credited seconds on closed sessions; focused time only (no spyware, C20). */
+    loggedSeconds: seconds,
+    sessions: seconds,
+    briefsWorked: seconds,
+    reworkSessions: seconds,
+    firstClosedAt: z.string().nullable(),
+    lastClosedAt: z.string().nullable(),
+  }),
+});
+
 /** `CountTrainingInProgress` (13 `RetireTrainingModule` guard). */
 export const CountTrainingInProgress = queryDescriptor({
   name: 'work.CountTrainingInProgress',

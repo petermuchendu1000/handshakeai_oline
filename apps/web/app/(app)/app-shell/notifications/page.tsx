@@ -7,6 +7,7 @@ import { errorReference, runQuery } from '@/server/composition';
 import { hostOfSurface } from '@/server/request';
 import { AppSurfaceShell } from '@/shells/surface-shells';
 import { headers } from 'next/headers';
+import '../_comms/comms.css';
 import { dateTime } from '../_comms/format';
 import { errorText, t, tDynamic } from '../_comms/messages';
 import { markAllNotificationsReadAction, markNotificationReadAction } from './_actions';
