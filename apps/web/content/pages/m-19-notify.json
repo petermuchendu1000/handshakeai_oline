@@ -2,7 +2,7 @@
   "pageId": "M-19",
   "meta": {
     "title": "Get notified",
-    "description": "Join the list for your field and we will email you once, when briefs open. Joining is not an application."
+    "description": "Ask to be told once, by email, when briefs open in your field. Asking is not an application, and it does not put you in front of the queue."
   },
   "hero": {
     "eyebrow": "Panel status",
@@ -12,15 +12,32 @@
   "sections": [
     {
       "id": "next",
-      "eyebrow": "What happens next",
-      "title": "What joining the list means",
+      "eyebrow": "What happens when you submit",
+      "title": "What the form does with what you type",
       "layout": "text",
       "blocks": [
         {
           "list": [
-            "You will get one email when briefs open in your field and country.",
-            { "gate": ["C7"], "key": "M-19.next.honest", "live": "We'll never tell you a panel is open when it isn't.", "prelive": "Planned: we will never tell you a panel is open when it isn't." },
-            "You can leave the list with one click from any email."
+            "Submitting hands your entry to the subscription service, which keeps the email address you give us, a keyed hash of it, the field (or, if you typed one we do not run yet, your words, as a signal of demand), your country, the hours band if you pick one, which boxes you ticked, the version of the wording you ticked them against, and the page you came from. Nothing else, and no account is created.",
+            "An automated anti-spam check runs before any of that is kept. If the check cannot be completed, nothing is kept and this page says so.",
+            "Your entry is held unconfirmed, and one email goes to the address so you can confirm it is yours. An unconfirmed entry is deleted automatically when its confirmation window closes.",
+            "Submitting the same address twice does not make a second entry. An entry still waiting to be confirmed gets a fresh window instead.",
+            "The answer on this page is the same whether or not the address was already on the list, so the page cannot be used to find out who is on it.",
+            { "gate": ["C7"], "key": "M-19.next.honest", "live": "We'll never tell you a panel is open when it isn't.", "prelive": "Planned: we will never tell you a panel is open when it isn't." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "not-finished",
+      "eyebrow": "Not finished yet",
+      "title": "Two parts of this list are still being built",
+      "layout": "text",
+      "blocks": [
+        {
+          "list": [
+            "The confirmation step has no page to land on yet, so an entry cannot be confirmed today. Until that page exists, an entry stays unconfirmed and is then deleted.",
+            "There is no self-service way to leave the list yet, and the emails for this list carry no unsubscribe link. To be taken off it, or to ask what is held about you, email support@pantheonsai.com."
           ]
         }
       ]
@@ -47,15 +64,29 @@
     "form.email": "Email",
     "form.field": "Field",
     "form.fieldOther": "Your field",
-    "form.fieldOtherHint": "For example: oncology, tax law, computational biology.",
+    "form.fieldOtherHint": "For example: oncology, tax law, computational biology. A field we do not run yet is kept as a signal of demand, not as a place on a list.",
     "form.country": "Country you live in",
+    "form.countryHint": "We match this against the countries we hold on file. If we cannot match it, nothing is kept and the page asks you to try another wording.",
     "form.hours": "How many hours a week could you offer?",
     "form.hoursUnset": "Prefer not to say",
     "form.hoursLow": "Up to 10",
     "form.hoursMid": "10 to 20",
     "form.hoursHigh": "More than 20",
-    "form.consentBriefs": "Email me when a brief in my field opens",
-    "form.consentUpdates": "Send me occasional updates about Pantheons AI",
-    "form.submit": "Notify me"
+    "form.consentBriefs": "Email me once when briefs open on this panel (required: without this nothing is kept)",
+    "form.consentUpdates": "Separately, send me occasional updates about Pantheons AI",
+    "form.submit": "Notify me",
+    "form.note": "Submitting this form subscribes you to one email about this panel. Joining is not an application, it is not a place in a queue, and it does not mean you have been admitted.",
+    "result.ok.title": "Your entry has been taken",
+    "result.ok.body": "If this address was not on the list, it is now held unconfirmed and one email has been sent to it. If it was already on the list, nothing changed. We give the same answer either way.",
+    "result.needsConsent.title": "The first box has to be ticked",
+    "result.needsConsent.body": "Nothing was kept. The service will not hold an address without the consent to email it, so tick the first box and submit again. The second box stays yours to leave unticked.",
+    "result.needsDetail.title": "We could not use one of the details",
+    "result.needsDetail.body": "Nothing was kept. Either the country did not match a country we hold on file, or there is no list open for this field yet. Check the country wording and submit again.",
+    "result.tooMany.title": "Too many attempts from your connection",
+    "result.tooMany.body": "Nothing was kept this time. The limit counts attempts against a keyed hash of your network address, never the address itself. Wait a while and submit again.",
+    "result.checkFailed.title": "The automated check could not be completed",
+    "result.checkFailed.body": "Nothing was kept. This check has to pass before anything is stored, and it fails closed rather than let anything through. It is not working on this site yet, so submissions are refused here today; we are fixing it.",
+    "result.error.title": "Something went wrong on our side",
+    "result.error.body": "Nothing was kept. Try again, and if it keeps happening email support@pantheonsai.com."
   }
 }

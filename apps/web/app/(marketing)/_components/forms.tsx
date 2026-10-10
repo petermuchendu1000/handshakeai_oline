@@ -1,8 +1,14 @@
 /**
- * Forms on public pages whose services are not running yet (M-04 notify, M-05 apply, M-13,
- * M-19, M-31/M-32 document requests, M-43, S-14 rights request, S-21 report). Each form posts
- * to `/forms/<name>`, which keeps nothing and redirects back with `?status=not-open`
- * (`../forms/[form]/route.ts`). A visible line under every form says so before anyone types.
+ * Forms on public pages. For most of them the service behind the form is not running yet (M-04
+ * notify, M-05 apply, M-13, M-31/M-32 document requests, M-43, S-14 rights request, S-21
+ * report): the form posts to `/forms/<name>`, which keeps nothing and redirects back with
+ * `?status=not-open` (`../forms/[form]/route.ts`), and a visible line under the form says so
+ * before anyone types.
+ *
+ * The M-19 waitlist form is the exception: its service is live, so it passes its own `note`
+ * (what the live service keeps) and its own `result` banner (what the submission did), and the
+ * "does not send anything yet" line must not appear on it.
+ *
  * Works without JavaScript: a plain POST and a 303 redirect.
  */
 import { Banner, Button } from '@pantheons/ui';
@@ -18,6 +24,8 @@ export function PostForm({
   id = 'form',
   labelledBy,
   notOpen = false,
+  note,
+  result,
 }: {
   form: FormName;
   /** Path of the page that renders the form; the not-open notice is shown there. */
@@ -28,6 +36,13 @@ export function PostForm({
   labelledBy?: string;
   /** True after a submission came back from `/forms/<name>`: the notice shows at the form. */
   notOpen?: boolean;
+  /**
+   * Replaces the "this form does not send anything yet" line. A form whose service is live
+   * passes the line that describes what that service keeps, so the page never understates it.
+   */
+  note?: string;
+  /** Result banner for a live form, rendered where the not-open notice would be. */
+  result?: ReactNode;
 }) {
   return (
     <form
@@ -38,10 +53,10 @@ export function PostForm({
       aria-labelledby={labelledBy}
       noValidate={false}
     >
-      <NotOpenNotice show={notOpen} />
+      {result ?? <NotOpenNotice show={notOpen} />}
       <input type="hidden" name="return" value={returnPath} />
       {children}
-      <p className="mk-form__note">{t('component.notOpen.formNote')}</p>
+      <p className="mk-form__note">{note ?? t('component.notOpen.formNote')}</p>
       <div className="mk-form__actions">
         <Button type="submit">{submitLabel}</Button>
       </div>

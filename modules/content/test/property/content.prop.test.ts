@@ -3,7 +3,7 @@
  * invariant of the module document, not a restatement of the implementation.
  */
 import fc from 'fast-check';
-import { describe, expect, test } from 'vitest';
+import { describe, test } from 'vitest';
 import { checkPublish, rankBands } from '../../src/domain/benchmarks';
 import { isActiveAt, withdrawalDueAt } from '../../src/domain/consents';
 import { resolveVariant } from '../../src/domain/gates';

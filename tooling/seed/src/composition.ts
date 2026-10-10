@@ -21,7 +21,6 @@ import {
   type CommandDefinition,
   type CommandEnvironment,
   type DbTransaction,
-  type DomainEvent,
   type QueryDefinition,
   type IdGenerator,
   type Result,
@@ -81,8 +80,15 @@ export interface SeedRuntime {
   readonly jobs: ReadonlyMap<string, SeedJob>;
   command<TIn extends z.ZodType, TOut>(definition: CommandDefinition<string, TIn, TOut>, actor: ActorContext, input: z.input<TIn>): Promise<Result<TOut>>;
   query<D extends AnyQueryDescriptor>(descriptor: D, actor: ActorContext, input: z.input<D['input']>): Promise<Result<z.output<D['output']>>>;
-  /** Raw SQL as a chosen role. Only for things no command owns (`auth.users`, assertions, reference reads). */
-  sql<T extends Record<string, unknown>>(role: string, text: string, params?: readonly unknown[]): Promise<T[]>;
+  /**
+   * Raw SQL as the seeder's own login role — never with `SET ROLE`, which only `@pantheons/db`'s
+   * `withActor`/`asWriter` may issue (30 §4.5, ADR-0016). Used only for rows no Pantheons command owns
+   * (`auth.users`, `iam.staff_members` and grants, `iam.lab_memberships`, reference rows a migration owns) and
+   * for read-back assertions.
+   */
+  sql<T extends Record<string, unknown>>(text: string, params?: readonly unknown[]): Promise<T[]>;
+  /** Raw SQL inside `withActor`, i.e. as a real actor with its claims and base role (RLS applies). */
+  sqlAs<T extends Record<string, unknown>>(actor: ActorContext, text: string, params?: readonly unknown[]): Promise<T[]>;
   /**
    * A command by its `<module>.<Name>` key. Several modules (pay, quality) export only their `commands` array,
    * not each definition, so the seeder looks commands up by name instead of importing them one by one.
@@ -179,13 +185,11 @@ export function createRuntime(options: { seed: string; startAt: string; database
         const env = environment(tx, actor);
         return env.query(descriptor, tx, input) as never;
       }),
-    async sql(role, text, params = []) {
-      return (await db.sql.begin(async (sql) => {
-        // `postgres` means the connection's own role: module tables are owned by `owner_<schema>` and granted to
-        // writer/reader roles only, so read-back assertions run unrestricted rather than as a writer role.
-        await sql.unsafe(role === 'postgres' ? 'reset role' : `set local role ${role}`);
-        return sql.unsafe(text, params as never[]);
-      })) as never;
+    async sql(text, params = []) {
+      return (await db.sql.begin(async (sql) => sql.unsafe(text, params as never[]))) as never;
+    },
+    async sqlAs(actor, text, params = []) {
+      return withActor(db, actor, async (tx) => (await sqlOf(tx).unsafe(text, params as never[])) as never);
     },
     lookup(key) {
       const definition = commandsByKey.get(key);
@@ -199,7 +203,6 @@ export function createRuntime(options: { seed: string; startAt: string; database
       // Up to 40 passes: a hand-off chain (iam → profile → vetting → staffing → work → pay) emits as it goes.
       for (let pass = 0; pass < 40; pass += 1) {
         const pending = await runtime.sql<{ id: string; type: string }>(
-          'app_system',
           `select e.id, e.type from platform.outbox_events e
              where not exists (select 1 from platform.consumer_receipts r where r.event_id = e.id)
              order by e.occurred_at, e.aggregate_seq limit 200`,
@@ -214,7 +217,6 @@ export function createRuntime(options: { seed: string; startAt: string; database
           if (matching.length === 0) {
             // No subscriber: record a receipt so the relay does not look at it again.
             await runtime.sql(
-              'writer_platform',
               `insert into platform.consumer_receipts (consumer, event_id, source, aggregate_type, aggregate_id, aggregate_seq, status, processed_at)
                  values ('platform.no_subscriber', $1, 'outbox', $2, $3, $4, 'processed', now())
                  on conflict (consumer, event_id) do nothing`,

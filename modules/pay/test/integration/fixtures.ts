@@ -67,10 +67,18 @@ export async function reference(h: Harness): Promise<Reference> {
   await h.sql('writer_pay', `update pay.rate_method_versions set status = 'published', effective_from_at = now() - interval '1 day', published_at = now() - interval '1 day', publish_dr_id = gen_random_uuid() where id = $1`, [v.id]);
   await h.sql('writer_pay', `update pay.rate_methods set current_version_id = $1 where id = $2`, [v.id, rm.id]);
   await h.sql('writer_pay', `insert into pay.accounting_periods (period_key) values (to_char(now(), 'YYYY-MM')) on conflict do nothing`);
-  const cutoff = new Date(Date.now() + 3 * 86400000).toISOString();
-  const payOn = new Date(Date.now() + 8 * 86400000).toISOString().slice(0, 10);
-  const cyc = one(await h.sql<{ id: string }>('writer_pay', `insert into pay.pay_cycles (cadence, period_start_at, cutoff_at, scheduled_pay_on, send_not_before_at, schedule_parameter_version_id, status)
-    values ('biweekly', now() - interval '11 days', $1, $2, $3, gen_random_uuid(), 'open') returning id`, [cutoff, payOn, `${payOn}T00:00:00.000Z`]));
+  // Exactly one cycle is open at a time (uq_pay_cycles__one_open), and the wired pay.open_cycles job keeps one on
+  // the shared database. Reuse it when it is there; otherwise open one in a window that starts after every cycle
+  // already stored, so the no-overlap exclusion constraint cannot collide with rows another suite left behind.
+  const open = await h.sql<{ id: string }>('writer_pay', `select id from pay.pay_cycles where status = 'open' limit 1`);
+  const cyc = open[0] ?? one(await h.sql<{ id: string }>('writer_pay', `
+    with w as (
+      select date_trunc('milliseconds', greatest(now() - interval '11 days',
+               coalesce((select max(cutoff_at) from pay.pay_cycles), '-infinity'::timestamptz) + interval '1 second')) as start_at)
+    insert into pay.pay_cycles (cadence, period_start_at, cutoff_at, scheduled_pay_on, send_not_before_at, schedule_parameter_version_id, status)
+    select 'biweekly', w.start_at, w.start_at + interval '14 days', (w.start_at + interval '19 days')::date,
+           date_trunc('day', w.start_at + interval '19 days'), gen_random_uuid(), 'open'
+      from w returning id`));
   return { contractingEntityId: ce.id, providerAccountId: pa.id, payRailId: rail.id, rateMethodVersionId: v.id, rateCardId: card.id, cycleId: cyc.id };
 }
 

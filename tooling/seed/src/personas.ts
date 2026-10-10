@@ -57,9 +57,7 @@ export async function createPersona(rt: SeedRuntime, spec: PersonaSpec, correlat
   // `/auth/v1/admin/users/*` and token call fail with `500 Database error loading user`
   // ("converting NULL to string is unsupported") — a seeded user could not sign in at all. GoTrue's own
   // convention is the empty string, so the seeder writes `''`.
-  await rt.sql(
-    'postgres',
-    `insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at,
+  await rt.sql(`insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at,
         raw_app_meta_data, raw_user_meta_data, is_sso_user, is_anonymous,
         confirmation_token, recovery_token, email_change, email_change_token_new, email_change_token_current,
         phone_change, phone_change_token, reauthentication_token)
@@ -74,22 +72,16 @@ export async function createPersona(rt: SeedRuntime, spec: PersonaSpec, correlat
   // (10 §4.1, `IAM.HOST_NOT_ALLOWED`), and no MVP command hires one — A-24 does it by hand. So the staff rows go
   // in first, which also means `iam.users` must exist before CompleteSignIn runs for those personas.
   if (spec.staffRoles?.length) {
-    await rt.sql(
-      'postgres',
-      `insert into iam.users (id, signup_host, first_signed_in_at, last_signed_in_at, actor_kinds_held)
+    await rt.sql(`insert into iam.users (id, signup_host, first_signed_in_at, last_signed_in_at, actor_kinds_held)
          values ($1, 'ops', now(), now(), array['staff']) on conflict (id) do nothing`,
       [userId],
     );
-    await rt.sql(
-      'postgres',
-      `insert into iam.staff_members (user_id, display_name, team, status, started_on)
+    await rt.sql(`insert into iam.staff_members (user_id, display_name, team, status, started_on)
          values ($1, $2, $3, 'active', current_date) on conflict (user_id) do nothing`,
       [userId, `Sample ${spec.displayName}`, spec.team ?? 'delivery'],
     );
     for (const role of spec.staffRoles) {
-      await rt.sql(
-        'postgres',
-        `insert into iam.access_grants (staff_member_id, role_id, client_scope, client_lab_org_ids, field_scope, field_ids, starts_at, expires_at, decision_record_id, recorded_by)
+      await rt.sql(`insert into iam.access_grants (staff_member_id, role_id, client_scope, client_lab_org_ids, field_scope, field_ids, starts_at, expires_at, decision_record_id, recorded_by)
            select sm.id, r.id, 'all', '{}', 'all', '{}', now() - interval '1 minute', now() + interval '365 days', gen_random_uuid(), sm.user_id
              from iam.staff_members sm, iam.roles r where sm.user_id = $1 and r.code = $2`,
         [userId, role],
@@ -98,15 +90,11 @@ export async function createPersona(rt: SeedRuntime, spec: PersonaSpec, correlat
   }
 
   if (spec.skipSignIn) {
-    await rt.sql(
-      'postgres',
-      `insert into iam.users (id, signup_host, first_signed_in_at, last_signed_in_at, actor_kinds_held)
+    await rt.sql(`insert into iam.users (id, signup_host, first_signed_in_at, last_signed_in_at, actor_kinds_held)
          values ($1, $2, now(), now(), array['lab_member']) on conflict (id) do nothing`,
       [userId, spec.host],
     );
-    await rt.sql(
-      'postgres',
-      `insert into iam.session_contexts (session_id, user_id, actor_kind, host, auth_method, aal, last_seen_at, idle_expires_at, absolute_expires_at, lab_org_id)
+    await rt.sql(`insert into iam.session_contexts (session_id, user_id, actor_kind, host, auth_method, aal, last_seen_at, idle_expires_at, absolute_expires_at, lab_org_id)
          values ($1, $2, 'lab_member', $3, 'email_code', 'aal2', now(), now() + interval '12 hours', now() + interval '30 days', $4)
          on conflict (session_id) do nothing`,
       [sessionId, userId, spec.host, spec.labOrgId ?? null],
@@ -148,7 +136,7 @@ export async function createPersona(rt: SeedRuntime, spec: PersonaSpec, correlat
 
 /** After the `iam.user.created` → `profile.practitioner.created` hand-off, bind the practitioner id to the actor. */
 export async function bindPractitioner(rt: SeedRuntime, persona: Persona): Promise<string | null> {
-  const rows = await rt.sql<{ id: string }>('app_system', `select id from profile.practitioners where user_id = $1`, [persona.userId]);
+  const rows = await rt.sql<{ id: string }>(`select id from profile.practitioners where user_id = $1`, [persona.userId]);
   const id = rows[0]?.id ?? null;
   if (id) {
     persona.practitionerId = id;

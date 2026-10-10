@@ -83,6 +83,42 @@ async function staffPerson(h: Harness, team: 'security' | 'delivery' | 'finance'
  * and the owning module validates it at command time; the pgTAP fixtures do the same.
  */
 const SAMPLE_TENANT = '0192f3a0-0000-7000-8000-00000000a001';
+
+/**
+ * Requests a role and takes it all the way to a grant. Every staff role in the seeded catalogue is
+ * `is_two_person_grant`, so this always needs two distinct approvers — which is the point of C16.
+ */
+async function grantRole(
+  h: Harness,
+  args: {
+    readonly requester: Awaited<ReturnType<typeof staffPerson>>;
+    readonly firstApprover: Awaited<ReturnType<typeof staffPerson>>;
+    readonly secondApprover: Awaited<ReturnType<typeof staffPerson>>;
+    readonly roleCode: string;
+    readonly clientScope: 'all' | 'listed';
+    readonly clientLabOrgIds?: readonly string[];
+    readonly days?: number;
+    readonly justification?: string;
+  },
+): Promise<string> {
+  const requested = await h.command(RequestStaffAccess, args.requester.actor, {
+    roleCode: args.roleCode,
+    clientScope: args.clientScope,
+    clientLabOrgIds: [...(args.clientLabOrgIds ?? [])],
+    fieldScope: 'all',
+    fieldIds: [],
+    days: args.days ?? 30,
+    justification: args.justification ?? 'Sample justification for the pilot, at least ten characters long.',
+    justificationRef: 'TCK-1001',
+  });
+  if (!requested.ok) throw new Error(`request: ${requested.error.code} ${JSON.stringify(requested.error.details ?? {})}`);
+  const first = await h.command(GrantStaffAccess, args.firstApprover.actor, { requestId: requested.value.requestId, overrides: {} });
+  if (!first.ok) throw new Error(`first approval: ${first.error.code} ${JSON.stringify(first.error.details ?? {})}`);
+  if (first.value.stage === 'granted' && first.value.grantId !== null) return first.value.grantId;
+  const second = await h.command(ApproveStaffAccessSecond, args.secondApprover.actor, { requestId: requested.value.requestId });
+  if (!second.ok) throw new Error(`second approval: ${second.error.code} ${JSON.stringify(second.error.details ?? {})}`);
+  return second.value.grantId;
+}
 function sampleTenant(_h: Harness): string {
   return SAMPLE_TENANT;
 }
@@ -208,52 +244,33 @@ describe('iam.RequestStaffAccess and iam.GrantStaffAccess (C16)', () => {
   test('iam.access_grants_append_only: a granted row is never updated or deleted', async () => {
     await withRollback(async (h) => {
       const requester = await staffPerson(h, 'delivery');
-      const approver = await staffPerson(h, 'security', 'security_admin');
-      const tenant = sampleTenant(h);
-      const requested = await h.command(RequestStaffAccess, requester.actor, {
-        roleCode: 'support_agent',
-        clientScope: 'all',
-        clientLabOrgIds: [],
-        fieldScope: 'all',
-        fieldIds: [],
-        days: 30,
-        justification: 'Routing tickets for the sample pilot.',
-      });
-      if (!requested.ok) throw new Error(requested.error.code);
-      const granted = await h.command(GrantStaffAccess, approver.actor, { requestId: requested.value.requestId, overrides: {} });
-      expect(granted.ok).toBe(true);
-      if (!granted.ok || granted.value.grantId === null) return;
-      await expect(h.sql('writer_iam', 'update iam.access_grants set expires_at = now() + interval $$400 days$$ where id = $1', [granted.value.grantId])).rejects.toThrow();
+      const first = await staffPerson(h, 'security', 'security_admin');
+      const second = await staffPerson(h, 'appeals', 'security_admin');
+      const grantId = await grantRole(h, { requester, firstApprover: first, secondApprover: second, roleCode: 'support_agent', clientScope: 'all' });
+      // Extending access is a new row with `supersedes_grant_id`, never an edit of the old one (I-10-04).
+      await expect(h.sql('writer_iam', "update iam.access_grants set expires_at = now() + interval '400 days' where id = $1", [grantId])).rejects.toThrow();
+      await expect(h.sql('writer_iam', 'delete from iam.access_grants where id = $1', [grantId])).rejects.toThrow();
     });
   });
 });
 
 describe('iam.RevokeStaffAccess and iam.OffboardStaffMember (C16)', () => {
-  test('revoking the last grant ends the ops sessions and the lab sees the revocation', async () => {
+  test('revoking the last grant ends the ops sessions and the revocation is recorded', async () => {
     await withRollback(async (h) => {
       const requester = await staffPerson(h, 'delivery');
-      const approver = await staffPerson(h, 'security', 'security_admin');
-      const tenant = sampleTenant(h);
-      const requested = await h.command(RequestStaffAccess, requester.actor, {
-        roleCode: 'support_agent',
-        clientScope: 'all',
-        clientLabOrgIds: [],
-        fieldScope: 'all',
-        fieldIds: [],
-        days: 30,
-        justification: 'Routing tickets for the sample pilot.',
-      });
-      if (!requested.ok) throw new Error(requested.error.code);
-      const granted = await h.command(GrantStaffAccess, approver.actor, { requestId: requested.value.requestId, overrides: {} });
-      if (!granted.ok || granted.value.grantId === null) throw new Error('grant not created');
+      const first = await staffPerson(h, 'security', 'security_admin');
+      const second = await staffPerson(h, 'appeals', 'security_admin');
+      const grantId = await grantRole(h, { requester, firstApprover: first, secondApprover: second, roleCode: 'support_agent', clientScope: 'all' });
 
-      const revoked = await h.command(RevokeStaffAccess, approver.actor, { grantId: granted.value.grantId, reasonCode: 'no_longer_needed' });
+      const revoked = await h.command(RevokeStaffAccess, first.actor, { grantId, reasonCode: 'no_longer_needed' });
       expect(revoked.ok).toBe(true);
-      const rows = await h.sql<{ kind: string }>('app_system', 'select kind from iam.access_grant_revocations where access_grant_id = $1', [granted.value.grantId]);
+      const rows = await h.sql<{ kind: string }>('app_system', 'select kind from iam.access_grant_revocations where access_grant_id = $1', [grantId]);
       expect(rows).toEqual([{ kind: 'manual' }]);
-      const event = await h.sql('app_system', "select 1 from platform.outbox_events where type = 'iam.staff_access.revoked' and aggregate_id = $1", [granted.value.grantId]);
+      const event = await h.sql('app_system', "select 1 from platform.outbox_events where type = 'iam.staff_access.revoked' and aggregate_id = $1", [grantId]);
       expect(event).toHaveLength(1);
-      expect(tenant).toBeTruthy();
+      // The requester held nothing else, so there is no reason for them to be in the ops console any more.
+      const sessions = await h.sql<{ revoked_reason: string }>('app_system', 'select revoked_reason from iam.session_contexts where user_id = $1', [requester.ids.userId]);
+      expect(sessions).toEqual([{ revoked_reason: 'grant_revoked' }]);
     });
   });
 
@@ -323,25 +340,18 @@ describe('iam.ListEligibleStaff (two-person rules, Ops §0.5)', () => {
       const b = await staffPerson(h, 'appeals');
       const tenant = sampleTenant(h);
       const approver = await staffPerson(h, 'security', 'security_admin');
+      const other = await staffPerson(h, 'delivery', 'security_admin');
       // Give both appeals people a real grant of the role the rule needs.
       for (const person of [a, b]) {
-        const requested = await h.command(RequestStaffAccess, person.actor, {
+        await grantRole(h, {
+          requester: person,
+          firstApprover: approver,
+          secondApprover: other,
           roleCode: 'appeals_reviewer',
           clientScope: 'listed',
           clientLabOrgIds: [tenant],
-          fieldScope: 'all',
-          fieldIds: [],
-          days: 30,
           justification: 'Reviewing appeals for the sample pilot.',
         });
-        if (!requested.ok) throw new Error(`eligible-staff request: ${requested.error.code} ${JSON.stringify(requested.error.details ?? {})}`);
-        const firstApproval = await h.command(GrantStaffAccess, approver.actor, { requestId: requested.value.requestId, overrides: {} });
-        if (!firstApproval.ok) throw new Error(firstApproval.error.code);
-        if (firstApproval.value.stage === 'awaiting_second_approval') {
-          const other = await staffPerson(h, 'delivery', 'security_admin');
-          const second = await h.command(ApproveStaffAccessSecond, other.actor, { requestId: requested.value.requestId });
-          if (!second.ok) throw new Error(second.error.code);
-        }
       }
 
       const system = systemActor('iam.on_standing_status_changed', a.ids.correlationId);

@@ -14,14 +14,13 @@
  * see personas.ts) and for read-back assertions. Every other row is a command's output.
  */
 import * as content from '@pantheons/content';
-import * as iam from '@pantheons/iam';
 import * as labs from '@pantheons/labs';
 import * as record from '@pantheons/record';
 import * as staffing from '@pantheons/staffing';
 import * as standing from '@pantheons/standing';
 import * as vetting from '@pantheons/vetting';
 import * as work from '@pantheons/work';
-import type { ActorContext, StaffRole } from '@pantheons/kernel';
+import type { StaffRole } from '@pantheons/kernel';
 import type { SeedRuntime } from '../composition';
 import { bindPractitioner, createPersona, sha256Hex, type Persona } from '../personas';
 import { StepFailure, type Step, type StepContext } from '../steps';
@@ -77,7 +76,7 @@ export interface SliceWorld {
   prodSubmissionId?: string;
   cycleId?: string;
   payRunId?: string;
-  statementId?: string;
+  statementId?: string | undefined;
 }
 
 export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: SliceWorld } {
@@ -150,8 +149,8 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
               family: 'RESTRICT',
               code,
               description: `Sample seeded description for RESTRICT/${code}.`,
-              allowedScopes: ['engagement', 'new_briefs', 'referee', 'account'],
-              inFlightPolicy: 'finish_and_pay',
+              allowedScopes: ['engagement', 'new_briefs', 'referee', 'account'] as ('engagement' | 'new_briefs' | 'referee' | 'account')[],
+              inFlightPolicy: 'finish_and_pay' as const,
             })),
           }) as never,
         ) as { versionNo: number; codes: number };
@@ -166,7 +165,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
           }),
         );
         await relay(ctx, true);
-        const published = await rt.sql<{ n: string }>('postgres', `select count(*)::text as n from standing.reason_codes r join standing.reason_code_versions v on v.id = r.reason_code_version_id where v.status = 'published'`);
+        const published = await rt.sql<{ n: string }>(`select count(*)::text as n from standing.reason_codes r join standing.reason_code_versions v on v.id = r.reason_code_version_id where v.status = 'published'`);
         ctx.note(`published reason codes: ${published[0]?.n}`);
       },
     },
@@ -176,15 +175,13 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
       id: '02-legal',
       title: 'content: publish and make effective the practitioner agreement version',
       run: async (ctx) => {
-        const staffRows = await rt.sql<{ id: string }>('postgres', `select id from iam.staff_members where user_id = $1`, [p('content-designer').userId]);
+        const staffRows = await rt.sql<{ id: string }>(`select id from iam.staff_members where user_id = $1`, [p('content-designer').userId]);
         const staffId = staffRows[0]?.id;
         if (!staffId) throw new StepFailure('content designer has no iam.staff_members row');
         // `20261010230000_content_seed_parameters_and_legal_hub.sql` seeds content.legal_documents only when a
         // legal_approver staff member already exists, which is never true on a fresh reset, so the row the
         // migration owns is inserted here. [reported as a defect]
-        await rt.sql(
-          'postgres',
-          `insert into content.legal_documents (key, page_id, route, audience, hub_group, owner_staff_id)
+        await rt.sql(`insert into content.legal_documents (key, page_id, route, audience, hub_group, owner_staff_id)
              values ('practitioner_agreement', 'S-15', '/legal/practitioner-agreement', 'practitioners', 'practitioners', $1)
              on conflict (key) do update set owner_staff_id = excluded.owner_staff_id`,
           [staffId],
@@ -265,13 +262,11 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         );
         // The approval is bound to the version's own content hash, and 13 needs BOTH sides: the lab's approver
         // and ours (qa_lead). The lab member is seeded directly: no MVP command creates a lab membership.
-        const hashes = await rt.sql<{ content_sha256: string | null }>('postgres', `select content_sha256 from labs.standard_versions where id = $1`, [drafted.standardVersionId]);
+        const hashes = await rt.sql<{ content_sha256: string | null }>(`select content_sha256 from labs.standard_versions where id = $1`, [drafted.standardVersionId]);
         const sha = hashes[0]?.content_sha256;
         if (!sha) throw new StepFailure('labs.SubmitStandardVersionForApproval left content_sha256 null, so no approval can be bound to it');
         world.personas['lab-admin'] = await createPersona(rt, { key: 'lab-admin', displayName: 'Lab Admin', host: 'labs', skipSignIn: true, labOrgId: project.labOrgId }, corr());
-        await rt.sql(
-          'postgres',
-          `insert into iam.lab_memberships (lab_org_id, user_id, role_id, project_scope, status, joined_at)
+        await rt.sql(`insert into iam.lab_memberships (lab_org_id, user_id, role_id, project_scope, status, joined_at)
              select $1, $2, r.id, 'all', 'active', now() from iam.roles r where r.code = 'lab_admin'
              on conflict do nothing`,
           [project.labOrgId, p('lab-admin').userId],
@@ -324,7 +319,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
           }),
         );
         await relay(ctx, true);
-        const cards = await rt.sql<{ n: string }>('postgres', `select count(*)::text as n from pay.rate_cards where rate_method_version_id = $1`, [drafted.rateMethodVersionId]);
+        const cards = await rt.sql<{ n: string }>(`select count(*)::text as n from pay.rate_cards where rate_method_version_id = $1`, [drafted.rateMethodVersionId]);
         ctx.note(`rate cards: ${cards[0]?.n}`);
       },
     },
@@ -335,7 +330,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
       title: 'work: brief-type registry synced and the pairwise version activated',
       run: async (ctx) => {
         ctx.expect('work.SyncBriefTypeRegistry', await rt.command(work.SyncBriefTypeRegistry, rt.systemActor('work.sync_brief_type_registry', corr()), { release: 'seed', dryRun: false }));
-        const versions = await rt.sql<{ id: string }>('postgres', `select v.id from work.brief_type_versions v join work.brief_types t on t.id = v.brief_type_id where t.code = 'pairwise' and v.release = 'seed'`);
+        const versions = await rt.sql<{ id: string }>(`select v.id from work.brief_type_versions v join work.brief_types t on t.id = v.brief_type_id where t.code = 'pairwise' and v.release = 'seed'`);
         const versionId = versions[0]?.id;
         if (!versionId) throw new StepFailure('work.SyncBriefTypeRegistry registered no pairwise version for release "seed"');
         ctx.expect('work.ActivateBriefTypeVersion', await rt.command(work.ActivateBriefTypeVersion, p('supply-ops').actor, { versionId }));
@@ -420,7 +415,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
       id: '07-qualification',
       title: 'vetting + work: score bands, a published qualification, its brief config and six items',
       run: async (ctx) => {
-        const schemes = await rt.sql<{ id: string; status: string }>('postgres', `select id, status from vetting.score_band_schemes order by version_no desc limit 1`);
+        const schemes = await rt.sql<{ id: string; status: string }>(`select id, status from vetting.score_band_schemes order by version_no desc limit 1`);
         const schemeId = schemes[0]?.id;
         if (!schemeId) throw new StepFailure('no vetting.score_band_schemes row (D-61 v1 bands are reference data)');
         world.bandSchemeId = schemeId;
@@ -449,7 +444,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         world.qualConfigVersionId = qualConfig.configVersionId;
         await relay(ctx, true);
 
-        const rateCards = await rt.sql<{ id: string }>('postgres', `select id from pay.rate_cards where rate_method_version_id = $1 and pay_subject = 'qualification' limit 1`, [need('rateMethodVersionId')]);
+        const rateCards = await rt.sql<{ id: string }>(`select id from pay.rate_cards where rate_method_version_id = $1 and pay_subject = 'qualification' limit 1`, [need('rateMethodVersionId')]);
         const rateCardId = rateCards[0]?.id;
         if (!rateCardId) throw new StepFailure('no pay.rate_cards row for pay_subject = qualification');
 
@@ -586,7 +581,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
           ) as { applicationId: string };
           await relay(ctx, true);
           ctx.soft(`record.AssignPromotionDecider(${key})`, await rt.command(record.AssignPromotionDecider, p('supply-ops').actor, { applicationId: application.applicationId, deciderUserId: p('supply-ops').userId }));
-          const lock = await rt.sql<{ lock_version: number }>('postgres', `select lock_version from record.promotion_applications where id = $1`, [application.applicationId]);
+          const lock = await rt.sql<{ lock_version: number }>(`select lock_version from record.promotion_applications where id = $1`, [application.applicationId]);
           ctx.expect(
             `record.DecidePromotion(${key})`,
             await rt.command(record.DecidePromotion, p('supply-ops').actor, {
@@ -598,7 +593,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
             }),
           );
           await relay(ctx, true);
-          const level = await rt.sql<{ level_code: string }>('postgres', `select level_code from record.level_assignments where practitioner_id = $1 and field_id = $2 and ended_at is null order by started_at desc limit 1`, [persona.practitionerId, FIELD_INTERNAL_MEDICINE]);
+          const level = await rt.sql<{ level_code: string }>(`select level_code from record.level_assignments where practitioner_id = $1 and field_id = $2 and ended_at is null order by started_at desc limit 1`, [persona.practitionerId, FIELD_INTERNAL_MEDICINE]);
           ctx.note(`${key} level: ${level[0]?.level_code ?? 'none'}`);
         }
         } catch (error) {
@@ -646,9 +641,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
       title: 'vetting: application intent from the listing, converted, completed (E-01, E-05)',
       run: async (ctx) => {
         const applicant = p('applicant');
-        const agreement = await rt.sql<{ id: string }>(
-          'postgres',
-          `select v.id from content.legal_document_versions v join content.legal_documents d on d.id = v.legal_document_id
+        const agreement = await rt.sql<{ id: string }>(`select v.id from content.legal_document_versions v join content.legal_documents d on d.id = v.legal_document_id
              where d.key = 'practitioner_agreement' order by v.effective_on desc limit 1`,
         );
         const agreementVersionId = agreement[0]?.id;
@@ -662,6 +655,9 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
             displayName: 'CANARY-NAME-7Q2K Sample Practitioner',
             emailSha256: applicant.emailSha256,
             ipSha256: rt.prng.hex(64),
+            panelId: null,
+            linkedinUrl: null,
+            registryUrl: null,
             declaresNoLinkedin: true,
             agreementVersionId,
             eligibilityAck: true,
@@ -676,9 +672,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
           await rt.command(vetting.ConvertApplicationIntent, applicant.actor, { practitionerId: applicant.practitionerId as string, emailSha256: applicant.emailSha256 }) as never,
         ) as { applicationId?: string };
         await relay(ctx, true);
-        const applications = await rt.sql<{ id: string; status: string; checklist_version: number }>(
-          'postgres',
-          `select id, status, checklist_version from vetting.applications where practitioner_id = $1 order by started_at desc limit 1`,
+        const applications = await rt.sql<{ id: string; status: string; checklist_version: number }>(`select id, status, checklist_version from vetting.applications where practitioner_id = $1 order by started_at desc limit 1`,
           [applicant.practitionerId],
         );
         const application = applications[0];
@@ -687,13 +681,13 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         ctx.note(`application ${application.id} status ${application.status}`);
 
         ctx.soft('vetting.RefreshApplicationChecklist', await rt.command(vetting.RefreshApplicationChecklist, rt.systemActor('vetting.refresh_application_checklist', corr()), { applicationId: application.id, causeEventId: rt.newId() }));
-        const fresh = await rt.sql<{ checklist_version: number }>('postgres', `select checklist_version from vetting.applications where id = $1`, [application.id]);
+        const fresh = await rt.sql<{ checklist_version: number }>(`select checklist_version from vetting.applications where id = $1`, [application.id]);
         ctx.expect(
           'vetting.MarkApplicationComplete',
           await rt.command(vetting.MarkApplicationComplete, p('applicant').actor, { applicationId: application.id, checklistVersion: fresh[0]?.checklist_version ?? application.checklist_version }),
         );
         await relay(ctx, true);
-        const clocks = await rt.sql<{ n: string }>('postgres', `select count(*)::text as n from platform.sla_clocks where subject_id = $1`, [application.id]);
+        const clocks = await rt.sql<{ n: string }>(`select count(*)::text as n from platform.sla_clocks where subject_id = $1`, [application.id]);
         ctx.note(`SLA clocks on the application: ${clocks[0]?.n}`);
       },
     },
@@ -711,7 +705,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         world.attemptId = attempt.attemptId;
         ctx.expect('work.IssueQualificationBriefs', await rt.command(work.IssueQualificationBriefs, rt.systemActor('work.issue_qualification_briefs', corr()), { attemptId: attempt.attemptId }));
         await relay(ctx, true);
-        const briefs = await rt.sql<{ id: string }>('postgres', `select id from work.briefs where pool_type = 'qualification' and practitioner_id = $1 order by reserved_at`, [applicant.practitionerId]);
+        const briefs = await rt.sql<{ id: string }>(`select id from work.briefs where pool_type = 'qualification' and practitioner_id = $1 order by reserved_at`, [applicant.practitionerId]);
         world.qualBriefIds = briefs.map((b) => b.id);
         if (world.qualBriefIds.length === 0) throw new StepFailure('work.IssueQualificationBriefs created no work.briefs rows');
         ctx.note(`${world.qualBriefIds.length} qualification briefs`);
@@ -721,9 +715,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
           world.qualSubmissionIds.push(submissionId);
         }
         await relay(ctx, true);
-        const lines = await rt.sql<{ n: string; secs: string }>(
-          'postgres',
-          `select count(*)::text as n, coalesce(sum(credited_seconds),0)::text as secs from pay.pay_lines where practitioner_id = $1 and pay_subject = 'qualification'`,
+        const lines = await rt.sql<{ n: string; secs: string }>(`select count(*)::text as n, coalesce(sum(credited_seconds),0)::text as secs from pay.pay_lines where practitioner_id = $1 and pay_subject = 'qualification'`,
           [applicant.practitionerId],
         );
         ctx.note(`qualification pay lines: ${lines[0]?.n} (${lines[0]?.secs}s) — pay.c1 qualification paid regardless of result`);
@@ -757,7 +749,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
           }),
         );
         await relay(ctx, true);
-        const drs = await rt.sql<{ n: string }>('postgres', `select count(*)::text as n from standing.decision_records where action_key like 'QUAL-RESULT%'`);
+        const drs = await rt.sql<{ n: string }>(`select count(*)::text as n from standing.decision_records where action_key like 'QUAL-RESULT%'`);
         ctx.note(`QUAL-RESULT decision records: ${drs[0]?.n}`);
       },
     },
@@ -778,8 +770,8 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
             reasoning: 'Sample reasoning: the sample qualification met the sample threshold band.',
           }) as never,
         ) as { draftId: string; lockVersion?: number };
-        const snapshot = await rt.sql<{ sha: string | null }>('postgres', `select preview_snapshot_sha256 as sha from vetting.vetting_decisions where id = $1`, [draft.draftId]);
-        const lock = await rt.sql<{ lock_version: number }>('postgres', `select lock_version from vetting.vetting_decisions where id = $1`, [draft.draftId]);
+        const snapshot = await rt.sql<{ sha: string | null }>(`select preview_snapshot_sha256 as sha from vetting.vetting_decisions where id = $1`, [draft.draftId]);
+        const lock = await rt.sql<{ lock_version: number }>(`select lock_version from vetting.vetting_decisions where id = $1`, [draft.draftId]);
         const decided = ctx.expect(
           'vetting.DecideApplication',
           await rt.command(vetting.DecideApplication, reviewer.actor, {
@@ -791,7 +783,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         world.vettingDecisionId = draft.draftId;
         ctx.note(`decision ${draft.draftId} ${JSON.stringify(decided)}`);
         await relay(ctx);
-        const memberships = await rt.sql<{ n: string }>('postgres', `select count(*)::text as n from staffing.panel_memberships where practitioner_id = $1`, [p('applicant').practitionerId]);
+        const memberships = await rt.sql<{ n: string }>(`select count(*)::text as n from staffing.panel_memberships where practitioner_id = $1`, [p('applicant').practitionerId]);
         ctx.note(`panel memberships: ${memberships[0]?.n}`);
         if (memberships[0]?.n === '0') throw new StepFailure('staffing.AdmitToPanel did not run on vetting.application.decided (R-036 hand-off)');
       },
@@ -811,7 +803,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         ) as { offerId: string };
         ctx.expect('staffing.SendOffers', await rt.command(staffing.SendOffers, p('supply-ops').actor, { engagementId: need('engagementId'), offerIds: [offer.offerId] }));
         await relay(ctx, true);
-        const revision = await rt.sql<{ revision_no: number }>('postgres', `select revision_no from staffing.offers where id = $1`, [offer.offerId]);
+        const revision = await rt.sql<{ revision_no: number }>(`select revision_no from staffing.offers where id = $1`, [offer.offerId]);
         ctx.expect(
           'staffing.AcceptOffer',
           await rt.command(staffing.AcceptOffer, p('applicant').actor, { offerId: offer.offerId, revisionNo: revision[0]?.revision_no ?? 1, monitoringPolicyVersionRef: 'sample-monitoring-v1' }),
@@ -820,7 +812,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         world.placementId = placement.placementId;
         ctx.expect('staffing.MarkPlacementReady', await rt.command(staffing.MarkPlacementReady, p('supply-ops').actor, { placementId: placement.placementId }));
         await relay(ctx);
-        const eligibility = await rt.sql<{ ready_at: string | null }>('postgres', `select ready_at from work.work_eligibility where placement_id = $1`, [placement.placementId]);
+        const eligibility = await rt.sql<{ ready_at: string | null }>(`select ready_at from work.work_eligibility where placement_id = $1`, [placement.placementId]);
         if (eligibility.length === 0) throw new StepFailure('staffing.placement.* did not produce a work.work_eligibility row (R-040 hand-off)');
         if (!eligibility[0]?.ready_at) throw new StepFailure('work.work_eligibility.ready_at is null after MarkPlacementReady (R-040)');
         ctx.note(`placement ${placement.placementId} ready at ${eligibility[0]?.ready_at}`);
@@ -841,10 +833,10 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         await relay(ctx, true);
         world.prodSubmissionId = await workOneBrief(ctx, applicant, reserved.briefId);
         await relay(ctx, true);
-        const pinned = await rt.sql<{ standard_version_id: string | null }>('postgres', `select standard_version_id from work.briefs where id = $1`, [reserved.briefId]);
+        const pinned = await rt.sql<{ standard_version_id: string | null }>(`select standard_version_id from work.briefs where id = $1`, [reserved.briefId]);
         ctx.note(`brief ${reserved.briefId} pinned Standard ${pinned[0]?.standard_version_id ?? 'NULL'}`);
         if (!pinned[0]?.standard_version_id) throw new StepFailure('work.c3_brief_pin_immutable: the reserved production brief has no pinned standard_version_id');
-        const lines = await rt.sql<{ n: string }>('postgres', `select count(*)::text as n from pay.pay_lines where brief_id = $1`, [reserved.briefId]);
+        const lines = await rt.sql<{ n: string }>(`select count(*)::text as n from pay.pay_lines where brief_id = $1`, [reserved.briefId]);
         if (lines[0]?.n === '0') throw new StepFailure('no pay line accrued on submission of the production brief (R-101)');
         ctx.note(`pay lines on the production brief: ${lines[0]?.n}`);
       },
@@ -858,7 +850,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         const referee = p('referee-b');
         await refereeReview(ctx, referee, need('prodSubmissionId'), 'production');
         await relay(ctx);
-        const accepted = await rt.sql<{ status: string }>('postgres', `select status from pay.pay_lines where brief_id = $1 order by accrued_at limit 1`, [need('prodBriefId')]);
+        const accepted = await rt.sql<{ status: string }>(`select status from pay.pay_lines where brief_id = $1 order by accrued_at limit 1`, [need('prodBriefId')]);
         ctx.note(`production pay line status after review: ${accepted[0]?.status ?? 'none'}`);
       },
     },
@@ -874,7 +866,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         await relay(ctx, true);
         // The cycle closes only once its cutoff has passed; the injected clock moves past it (the seeder owns
         // time, so no sleeping and no raw UPDATE of the cycle).
-        const cutoffs = await rt.sql<{ cutoff_at: string }>('postgres', `select cutoff_at from pay.pay_cycles where status = 'open' order by cutoff_at limit 1`);
+        const cutoffs = await rt.sql<{ cutoff_at: string }>(`select cutoff_at from pay.pay_cycles where status = 'open' order by cutoff_at limit 1`);
         if (cutoffs[0]) {
           const skip = Date.parse(cutoffs[0].cutoff_at) - Date.parse(rt.clock.peek()) + 60_000;
           if (skip > 0) {
@@ -884,7 +876,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         }
         ctx.soft('pay.CloseCycle', await rt.command(rt.lookup('pay.CloseCycle'), rt.systemActor('pay.close_cycle', corr()), {}));
         await relay(ctx, true);
-        const cycles = await rt.sql<{ id: string; status: string }>('postgres', `select id, status from pay.pay_cycles order by cutoff_at desc limit 3`);
+        const cycles = await rt.sql<{ id: string; status: string }>(`select id, status from pay.pay_cycles order by cutoff_at desc limit 3`);
         ctx.note(`cycles: ${cycles.map((c) => `${c.id.slice(0, 8)}:${c.status}`).join(', ')}`);
         const closed = cycles.find((c) => c.status === 'closed');
         let run: { payRunId: string; inputsSha256?: string };
@@ -902,7 +894,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
           ) as typeof run;
         }
         world.payRunId = run.payRunId;
-        const inputs = await rt.sql<{ inputs_sha256: string }>('postgres', `select inputs_sha256 from pay.pay_runs where id = $1`, [run.payRunId]);
+        const inputs = await rt.sql<{ inputs_sha256: string }>(`select inputs_sha256 from pay.pay_runs where id = $1`, [run.payRunId]);
         const sha = run.inputsSha256 ?? inputs[0]?.inputs_sha256;
         if (!sha) throw new StepFailure('pay.PreparePayRun produced no inputs_sha256 to approve against');
 
@@ -918,9 +910,9 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         await relay(ctx, true);
         ctx.soft('pay.SendPayRun', await rt.command(rt.lookup('pay.SendPayRun'), p('finance-one').actor, { payRunId: run.payRunId }));
         await relay(ctx, true);
-        const statements = await rt.sql<{ id: string; status: string }>('postgres', `select id, status from pay.statements where pay_run_id = $1`, [run.payRunId]);
+        const statements = await rt.sql<{ id: string; status: string }>(`select id, status from pay.statements where pay_run_id = $1`, [run.payRunId]);
         ctx.note(`statements: ${statements.map((s) => `${s.id.slice(0, 8)}:${s.status}`).join(', ') || 'none'}`);
-        world.statementId = statements[0]?.id;
+        world.statementId = statements[0]?.id ?? undefined;
         if (!world.statementId) throw new StepFailure('the approved pay run published no pay.statements row (pay.c5 statement before money)');
       },
     },
@@ -930,9 +922,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
       id: '19-statement',
       title: 'pay: every statement line traces to a Work log session (E-30)',
       run: async (ctx) => {
-        const lines = await rt.sql<{ n: string; with_session: string }>(
-          'postgres',
-          `select count(*)::text as n, count(*) filter (where l.work_session_id is not null)::text as with_session
+        const lines = await rt.sql<{ n: string; with_session: string }>(`select count(*)::text as n, count(*) filter (where l.work_session_id is not null)::text as with_session
              from pay.statement_lines sl join pay.pay_lines l on l.id = sl.pay_line_id where sl.statement_id = $1`,
           [need('statementId')],
         );
@@ -951,8 +941,8 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         await relay(ctx, true);
         ctx.soft('standing.VerifyChain', await rt.command(standing.VerifyChain, rt.systemActor('standing.verify_chain_full', corr()), { mode: 'full' }));
         await relay(ctx, true);
-        const days = await rt.sql<{ n: string }>('postgres', `select count(*)::text as n from standing.decision_chain_days`);
-        const verifications = await rt.sql<{ n: string; ok: string }>('postgres', `select count(*)::text as n, count(*) filter (where result = 'verified')::text as ok from standing.decision_chain_verifications`);
+        const days = await rt.sql<{ n: string }>(`select count(*)::text as n from standing.decision_chain_days`);
+        const verifications = await rt.sql<{ n: string; ok: string }>(`select count(*)::text as n, count(*) filter (where result = 'verified')::text as ok from standing.decision_chain_verifications`);
         ctx.note(`chain days ${days[0]?.n}; verifications ${verifications[0]?.n} (verified ${verifications[0]?.ok})`);
       },
     },
@@ -976,9 +966,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
    * for the Referee personas, who need a membership before 19 will give them a level.
    */
   async function admitToPanel(ctx: StepContext, persona: Persona): Promise<string> {
-    const agreement = await rt.sql<{ id: string }>(
-      'postgres',
-      `select v.id from content.legal_document_versions v join content.legal_documents d on d.id = v.legal_document_id
+    const agreement = await rt.sql<{ id: string }>(`select v.id from content.legal_document_versions v join content.legal_documents d on d.id = v.legal_document_id
          where d.key = 'practitioner_agreement' order by v.effective_on desc limit 1`,
     );
     const agreementVersionId = agreement[0]?.id;
@@ -991,6 +979,9 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         displayName: `CANARY-NAME-7Q2K ${persona.displayName}`,
         emailSha256: persona.emailSha256,
         ipSha256: rt.prng.hex(64),
+        panelId: null,
+        linkedinUrl: null,
+        registryUrl: null,
         declaresNoLinkedin: true,
         agreementVersionId,
         eligibilityAck: true,
@@ -1000,7 +991,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
     );
     ctx.expect(`vetting.ConvertApplicationIntent(${persona.key})`, await rt.command(vetting.ConvertApplicationIntent, persona.actor, { practitionerId: persona.practitionerId as string, emailSha256: persona.emailSha256 }));
     await rt.drainOutbox();
-    const applications = await rt.sql<{ id: string; checklist_version: number }>('postgres', `select id, checklist_version from vetting.applications where practitioner_id = $1 order by started_at desc limit 1`, [persona.practitionerId]);
+    const applications = await rt.sql<{ id: string; checklist_version: number }>(`select id, checklist_version from vetting.applications where practitioner_id = $1 order by started_at desc limit 1`, [persona.practitionerId]);
     const applicationId = applications[0]?.id;
     if (!applicationId) throw new StepFailure(`ConvertApplicationIntent produced no application for ${persona.key}`);
     ctx.expect(`vetting.MarkApplicationComplete(${persona.key})`, await rt.command(vetting.MarkApplicationComplete, persona.actor, { applicationId, checklistVersion: applications[0]?.checklist_version ?? 1 }));
@@ -1009,13 +1000,13 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
       `vetting.DraftVettingDecision(${persona.key})`,
       await rt.command(vetting.DraftVettingDecision, p('vetting-reviewer').actor, { applicationId, outcome: 'admit', reasonCode: 'APP-ADMIT/meets_standard', reasoning: `Sample seeded admission for ${persona.displayName}.` }) as never,
     ) as { draftId: string };
-    const meta = await rt.sql<{ sha: string | null; lock_version: number }>('postgres', `select preview_snapshot_sha256 as sha, lock_version from vetting.vetting_decisions where id = $1`, [draft.draftId]);
+    const meta = await rt.sql<{ sha: string | null; lock_version: number }>(`select preview_snapshot_sha256 as sha, lock_version from vetting.vetting_decisions where id = $1`, [draft.draftId]);
     ctx.expect(
       `vetting.DecideApplication(${persona.key})`,
       await rt.command(vetting.DecideApplication, p('vetting-reviewer').actor, { draftId: draft.draftId, previewSnapshotSha256: meta[0]?.sha ?? rt.prng.hex(64), lockVersion: meta[0]?.lock_version ?? 1 }),
     );
     await rt.drainOutbox();
-    const memberships = await rt.sql<{ id: string }>('postgres', `select id from staffing.panel_memberships where practitioner_id = $1 order by admitted_at desc limit 1`, [persona.practitionerId]);
+    const memberships = await rt.sql<{ id: string }>(`select id from staffing.panel_memberships where practitioner_id = $1 order by admitted_at desc limit 1`, [persona.practitionerId]);
     const membershipId = memberships[0]?.id;
     if (!membershipId) throw new StepFailure(`staffing.AdmitToPanel produced no membership for ${persona.key} (R-036 hand-off)`);
     return membershipId;
@@ -1038,8 +1029,8 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
     ) as { importId: string };
     ctx.soft(`work.ProcessItemImport(${tag})`, await rt.command(work.ProcessItemImport, rt.systemActor('work.process_item_import', corr()), { importId: imported.importId, rows, last: true }));
     await rt.drainOutbox();
-    const errors = await rt.sql<{ row_errors: unknown; status: string }>('postgres', `select row_errors, status from work.item_imports where id = $1`, [imported.importId]);
-    const ids = await rt.sql<{ id: string }>('postgres', `select id from work.items where brief_config_version_id = $1 order by priority desc`, [briefConfigVersionId]);
+    const errors = await rt.sql<{ row_errors: unknown; status: string }>(`select row_errors, status from work.item_imports where id = $1`, [imported.importId]);
+    const ids = await rt.sql<{ id: string }>(`select id from work.items where brief_config_version_id = $1 order by priority desc`, [briefConfigVersionId]);
     if (ids.length === 0) throw new StepFailure(`work.ImportItems(${tag}) created no items; import status ${errors[0]?.status}, row errors ${JSON.stringify(errors[0]?.row_errors)}`);
     return ids.map((r) => r.id);
   }
@@ -1052,7 +1043,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
   async function workOneBrief(ctx: StepContext, persona: Persona, briefId: string): Promise<string> {
     const tabId = rt.newId();
     ctx.expect(`work.OpenBrief(${briefId.slice(0, 8)})`, await rt.command(work.OpenBrief, persona.actor, { briefId, tabId }));
-    const sessions = await rt.sql<{ id: string }>('postgres', `select id from work.work_sessions where subject_id = $1 and practitioner_id = $2 order by started_at desc limit 1`, [briefId, persona.practitionerId]);
+    const sessions = await rt.sql<{ id: string }>(`select id from work.work_sessions where subject_id = $1 and practitioner_id = $2 order by started_at desc limit 1`, [briefId, persona.practitionerId]);
     const sessionId = sessions[0]?.id;
     if (!sessionId) throw new StepFailure(`work.OpenBrief opened no work.work_sessions row for brief ${briefId}`);
     let rev = 0;
@@ -1079,9 +1070,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
 
   /** A full Referee pass over one submission: sampled, review started, own verdict, approved. */
   async function refereeReview(ctx: StepContext, referee: Persona, submissionId: string, purpose: 'qualification' | 'production'): Promise<string> {
-    const rows = await rt.sql<{ brief_id: string; item_id: string; revision_no: number; submitted_at: string }>(
-      'postgres',
-      `select brief_id, item_id, revision_no, submitted_at from work.submissions where id = $1`,
+    const rows = await rt.sql<{ brief_id: string; item_id: string; revision_no: number; submitted_at: string }>(`select brief_id, item_id, revision_no, submitted_at from work.submissions where id = $1`,
       [submissionId],
     );
     const s = rows[0];

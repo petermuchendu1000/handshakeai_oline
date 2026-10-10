@@ -46,7 +46,7 @@ describe('pay money path', () => {
 
       // Close the open cycle so the line is payable in a run for that cycle (CloseCycle's scheduling is covered by
       // pgTAP; here we close directly to keep the test independent of the anchor date).
-      await h.sql('writer_pay', `update pay.pay_cycles set status = 'closed', closed_at = now(), cutoff_at = date_trunc('milliseconds', now() - interval '1 minute') where id = $1`, [ref.cycleId]);
+      await h.sql('writer_pay', `update pay.pay_cycles set status = 'closed', closed_at = now() where id = $1`, [ref.cycleId]);
 
       // Prepare the run for the closed cycle.
       const prep = await h.command(PreparePayRun, preparer.actor, { cycleId: ref.cycleId, balances: [{ providerAccountId: ref.providerAccountId, availableMinor: '100000' }] });
@@ -127,10 +127,17 @@ describe('A-19 pay queries and holds', () => {
         const reader = await staff(h, ['finance_preparer']);
 
         // One active hold and one resolved hold, so `open` filters and `all` does not.
-        await h.sql('writer_pay', `insert into pay.holds (practitioner_id, reason_code, basis_type, basis_id, status, proposed_by, proposed_dr_id, approved_by, approved_dr_id, held_amount_minor, currency, hold_sla_clock_id, activated_at)
-          values ($1, 'PAY-HOLD/unnotified', 'account_review', gen_random_uuid(), 'active', gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), 2500, 'GBP', gen_random_uuid(), now())`, [pr.practitionerId]);
-        await h.sql('writer_pay', `insert into pay.holds (practitioner_id, reason_code, basis_type, basis_id, status, resolution, proposed_by, proposed_dr_id, approved_by, approved_dr_id, resolved_at, resolved_dr_id, held_amount_minor, currency, hold_sla_clock_id, activated_at)
-          values ($1, 'PAY-HOLD/staff_release', 'ts_case', gen_random_uuid(), 'resolved', 'released_in_full', gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), now(), gen_random_uuid(), 1000, 'GBP', gen_random_uuid(), now())`, [pr.practitionerId]);
+        const hold = async (reason: string, basis: string, amount: number) => {
+          const rows = await h.sql<{ id: string }>('writer_pay', `insert into pay.holds (practitioner_id, reason_code, basis_type, basis_id, proposed_by, proposed_dr_id, held_amount_minor, currency)
+            values ($1, $2, $3, gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), $4, 'GBP') returning id`, [pr.practitionerId, reason, basis, amount]);
+          const id = (rows[0] as { id: string }).id;
+          // A hold starts proposed and is activated by a second person (17 §3.3); the guard enforces the walk.
+          await h.sql('writer_pay', `update pay.holds set status = 'active', approved_by = gen_random_uuid(), approved_dr_id = gen_random_uuid(), activated_at = now(), hold_sla_clock_id = gen_random_uuid() where id = $1`, [id]);
+          return id;
+        };
+        await hold('PAY-HOLD/unnotified', 'account_review', 2500);
+        const released = await hold('PAY-HOLD/staff_release', 'ts_case', 1000);
+        await h.sql('writer_pay', `update pay.holds set status = 'resolved', resolution = 'released_in_full', resolved_at = now(), resolved_dr_id = gen_random_uuid() where id = $1`, [released]);
 
         const r = await h.query(ListDisputesAndHolds, reader.actor, { tab: 'holds', status });
         expect(r.ok).toBe(true);

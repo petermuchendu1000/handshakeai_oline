@@ -24,27 +24,25 @@ export const VerifyContactPoint = defineCommand({
   handler: async (ctx, input) => {
     const maxAttempts = await readNumber(ctx, 'iam.otp_max_attempts');
     if (!maxAttempts.ok) return maxAttempts;
-    // RLS hides other people's contact points, so a challenge found here belongs to the actor.
-    const challenge = await findLiveChallenge(ctx.tx, input.contactPointId);
-    if (challenge === null) return fail(IAM_ERRORS.notFound);
-
-    const outcome = checkPhoneChallenge(challenge, input.codeSha256, ctx.now, maxAttempts.value);
-    if (outcome !== 'verified') {
-      // A wrong code still counts, and the count is committed: the attempt must survive the refusal, so the
-      // write happens in its own statement and the command returns success-shaped failure through `fail`
-      // only after it. (`fail` rolls the transaction back, so the count is written by a separate command path:
-      // the flow re-runs CountContactCodeAttempt. See flows/contact-points.ts.)
-      return fail(
-        outcome === 'expired' || outcome === 'consumed'
-          ? IAM_ERRORS.codeExpired
-          : outcome === 'locked'
-            ? IAM_ERRORS.rateLimited
-            : IAM_ERRORS.codeInvalid,
-      );
-    }
-
     const userId = ctx.actor.userId as string;
+    // `contact_point_challenges` is system-only (10 §6.2: no request role may read it), so the read happens as
+    // the writer and the ownership check is explicit rather than left to RLS.
     return ctx.asWriter('iam', async (w) => {
+      const challenge = await findLiveChallenge(w, input.contactPointId);
+      if (challenge === null || challenge.userId !== userId) return fail(IAM_ERRORS.notFound);
+
+      const outcome = checkPhoneChallenge(challenge, input.codeSha256, ctx.now, maxAttempts.value);
+      if (outcome !== 'verified') {
+        // A refused command rolls its own transaction back (37 §2), so the attempt cannot be counted here;
+        // the flow runs `CountContactCodeAttempt` after the refusal so the limit is still enforceable.
+        return fail(
+          outcome === 'expired' || outcome === 'consumed'
+            ? IAM_ERRORS.codeExpired
+            : outcome === 'locked'
+              ? IAM_ERRORS.rateLimited
+              : IAM_ERRORS.codeInvalid,
+        );
+      }
       const verified = await markContactPointVerified(
         w,
         challenge.challengeId,
@@ -93,12 +91,11 @@ export const CountContactCodeAttempt = defineCommand({
   output: z.object({ counted: z.boolean() }),
   consequential: false,
   authorize: isSignedIn,
-  handler: async (ctx, input) => {
-    const challenge = await findLiveChallenge(ctx.tx, input.contactPointId);
-    if (challenge === null) return ok({ counted: false });
-    return ctx.asWriter('iam', async (w) => {
+  handler: async (ctx, input) =>
+    ctx.asWriter('iam', async (w) => {
+      const challenge = await findLiveChallenge(w, input.contactPointId);
+      if (challenge === null || challenge.userId !== ctx.actor.userId) return ok({ counted: false });
       await countChallengeAttempt(w, challenge.challengeId);
       return ok({ counted: true });
-    });
-  },
+    }),
 });
