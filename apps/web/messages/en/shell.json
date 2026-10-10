@@ -11,6 +11,7 @@
   "component.surfaceChooser.labs": "Lab portal",
   "component.surfaceChooser.ops": "Ops console",
   "component.shell.noRole": "No role selected",
+  "component.shell.environmentRegion": "Environment notice",
   "component.nav.home": "Home",
   "component.nav.briefs": "Briefs",
   "component.nav.engagements": "Engagements",
