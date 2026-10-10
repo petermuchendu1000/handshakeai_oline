@@ -18,14 +18,24 @@ afterAll(async () => closeDb());
 
 const system = () => systemActor(COMPUTE_EXCLUSIONS_JOB, crypto.randomUUID());
 
-/** 10's declared conflicts, faked per test: the conflicted user ids this practitioner declared. */
+/**
+ * 10's declared conflicts, faked once (the harness registry keeps the first registration per name) and steered per
+ * test through this mutable state.
+ */
+const iam: { userIds: string[]; available: boolean } = { userIds: [], available: true };
+registerTestQuery(
+  defineQuery(ListDeclaredConflicts, {
+    authorize: () => true,
+    handler: async () =>
+      iam.available
+        ? ok(iam.userIds.map((userId) => ({ userId, declaredAt: new Date(0).toISOString() })))
+        : ({ ok: false, error: { code: 'IAM.QUERY_NOT_REGISTERED', category: 'dependency' } } as never),
+  }) as never,
+);
+
 function declaredConflicts(userIds: readonly string[], available = true): void {
-  registerTestQuery(
-    defineQuery(ListDeclaredConflicts, {
-      authorize: () => true,
-      handler: async () => (available ? ok(userIds.map((userId) => ({ userId, declaredAt: new Date(0).toISOString() }))) : ({ ok: false, error: { code: 'IAM.QUERY_NOT_REGISTERED', category: 'dependency' } } as never)),
-    }) as never,
-  );
+  iam.userIds = [...userIds];
+  iam.available = available;
 }
 
 describe('standing.conflict_exclusions: case type challenge (16 §4.2)', () => {

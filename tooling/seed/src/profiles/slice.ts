@@ -150,8 +150,8 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
               family: 'RESTRICT',
               code,
               description: `Sample seeded description for RESTRICT/${code}.`,
-              allowedScopes: ['engagement', 'new_briefs', 'referee', 'account'] as const,
-              inFlightPolicy: 'finish_and_pay' as const,
+              allowedScopes: ['engagement', 'new_briefs', 'referee', 'account'],
+              inFlightPolicy: 'finish_and_pay',
             })),
           }) as never,
         ) as { versionNo: number; codes: number };

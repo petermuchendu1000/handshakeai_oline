@@ -22,6 +22,8 @@ import {
   type CommandEnvironment,
   type DbTransaction,
   type DomainEvent,
+  type QueryDefinition,
+  type IdGenerator,
   type Result,
   type SchemaName,
 } from '@pantheons/kernel';
@@ -59,6 +61,16 @@ export const LOCAL_DATABASE_URL = 'postgresql://postgres:postgres@127.0.0.1:5432
 /** Every module the seeder may call, in the order the composition root lists them. */
 const MODULES = { iam, profile, work, standing, vetting, ops, labs, comms, staffing, support, record, ledger, quality, delivery, pay, content };
 
+/** A job declaration as the seeder needs it (every module's `jobs.ts` shape). */
+export interface SeedJob {
+  readonly jobName: string;
+  readonly command: { readonly module: SchemaName; readonly name: string };
+  readonly input: (c: { runId: string; payload: Record<string, unknown> }) => unknown;
+}
+
+/** A command definition looked up by name: its input type is opaque, so the caller passes a plain object. */
+export type LooseCommand = CommandDefinition<string, z.ZodType, unknown>;
+
 export interface SeedRuntime {
   readonly db: Db;
   readonly clock: SeedClock;
@@ -66,7 +78,7 @@ export interface SeedRuntime {
   readonly newId: () => string;
   readonly registry: QueryRegistry;
   readonly subscriptions: readonly SubscriberRegistration[];
-  readonly jobs: ReadonlyMap<string, { readonly command: { module: SchemaName; name: string }; readonly input: (c: { runId: string; payload: Record<string, unknown> }) => unknown }>;
+  readonly jobs: ReadonlyMap<string, SeedJob>;
   command<TIn extends z.ZodType, TOut>(definition: CommandDefinition<string, TIn, TOut>, actor: ActorContext, input: z.input<TIn>): Promise<Result<TOut>>;
   query<D extends AnyQueryDescriptor>(descriptor: D, actor: ActorContext, input: z.input<D['input']>): Promise<Result<z.output<D['output']>>>;
   /** Raw SQL as a chosen role. Only for things no command owns (`auth.users`, assertions, reference reads). */
@@ -75,7 +87,7 @@ export interface SeedRuntime {
    * A command by its `<module>.<Name>` key. Several modules (pay, quality) export only their `commands` array,
    * not each definition, so the seeder looks commands up by name instead of importing them one by one.
    */
-  lookup(key: string): CommandDefinition<string, never, never>;
+  lookup(key: string): LooseCommand;
   /** The actor a seeded job or consumer runs as. */
   systemActor(job: `${SchemaName}.${string}`, correlationId: string): ActorContext;
   /** Runs the real `platform.deliver_event` for every undelivered outbox event until the outbox is quiet. */
@@ -92,29 +104,29 @@ export function createRuntime(options: { seed: string; startAt: string; database
   const clock = new SeedClock(options.startAt);
   const prng = new SeededPrng(options.seed);
   const { newId } = seedIds(clock, prng);
-  const ids = { newId };
+  const ids: IdGenerator = { newId: () => newId() as never };
   const release = options.release ?? 'seed';
   const db = createDb({ connection: options.databaseUrl ?? process.env['DATABASE_URL'] ?? LOCAL_DATABASE_URL, max: 4, applicationName: 'pantheons-seed' });
 
   const registry = new QueryRegistry();
-  for (const m of Object.values(MODULES)) for (const definition of (m as { queries?: readonly never[] }).queries ?? []) registry.register(definition);
+  for (const m of Object.values(MODULES)) for (const definition of ((m as unknown as { queries?: readonly QueryDefinition[] }).queries ?? [])) registry.register(definition);
   // staffing.GetWaitlistContact needs the waitlist token port (14 §5.2); the seeder never reads it, but the
   // registry must be complete or an unrelated query call fails with QUERY_NOT_REGISTERED.
   registry.register(staffing.makeGetWaitlistContact(() => new staffing.HmacWaitlistTokens(new staffing.HmacKeyedHasher('seed-only-staffing-waitlist-pepper-min-32-chars'))));
 
-  const commandsByKey = new Map<string, CommandDefinition<string, never, never>>();
+  const commandsByKey = new Map<string, LooseCommand>();
   for (const m of Object.values(MODULES)) {
-    for (const c of ((m as { commands?: readonly unknown[] }).commands ?? []) as { module: string; name: string }[]) {
+    for (const c of (((m as unknown as { commands?: readonly unknown[] }).commands ?? []) as { module: string; name: string }[])) {
       // `name` already carries the module prefix for some modules (`pay.AccrueWorkTime`) and not others, so
       // both spellings are registered and the seeder can ask for either.
-      const definition = c as unknown as CommandDefinition<string, never, never>;
+      const definition = c as unknown as LooseCommand;
       commandsByKey.set(c.name, definition);
       if (!c.name.startsWith(`${c.module}.`)) commandsByKey.set(`${c.module}.${c.name}`, definition);
     }
   }
 
-  const subscriptions: readonly SubscriberRegistration[] = Object.values(MODULES).flatMap((m) => ((m as { subscribers?: readonly unknown[] }).subscribers ?? []) as SubscriberRegistration[]);
-  const jobs = new Map(Object.values(MODULES).flatMap((m) => [...(((m as { jobs?: Iterable<never> }).jobs ?? []) as Iterable<{ jobName: string }>)]).map((j) => [j.jobName, j])) as SeedRuntime['jobs'];
+  const subscriptions: readonly SubscriberRegistration[] = Object.values(MODULES).flatMap((m) => ((m as unknown as { subscribers?: readonly unknown[] }).subscribers ?? []) as SubscriberRegistration[]);
+  const jobs: ReadonlyMap<string, SeedJob> = new Map(Object.values(MODULES).flatMap((m) => [...(((m as unknown as { jobs?: Iterable<SeedJob> }).jobs ?? []) as Iterable<SeedJob>)]).map((j) => [j.jobName, j]));
   const consumerCommands = new Map(Object.entries(standing.consumerCommands).map(([consumer, c]) => [consumer, { module: c.module as SchemaName, name: c.name }]));
   const flagDefaults: Readonly<Record<string, boolean | string>> = Object.fromEntries(Object.entries(work.flags).map(([k, f]) => [k, (f as { default: boolean | string }).default]));
 
@@ -178,7 +190,7 @@ export function createRuntime(options: { seed: string; startAt: string; database
     lookup(key) {
       const definition = commandsByKey.get(key);
       if (!definition) throw new Error(`no command "${key}" is registered with the seeder (keys: ${[...commandsByKey.keys()].filter((k) => k.startsWith(key.split('.')[0] ?? '')).slice(0, 8).join(', ')}…)`);
-      return definition as CommandDefinition<string, never, never>;
+      return definition;
     },
     systemActor: (job, correlationId) => systemActor(job, correlationId),
     async drainOutbox() {
