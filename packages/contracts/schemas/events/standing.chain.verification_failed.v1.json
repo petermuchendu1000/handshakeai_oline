@@ -8,13 +8,19 @@
       "chain_day": {},
       "result": {},
       "first_bad_dr_id": {
-        "$ref": "#/$defs/EntityId"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/EntityId"
+          },
+          {
+            "type": "null"
+          }
+        ]
       }
     },
     "required": [
       "chain_day",
-      "result",
-      "first_bad_dr_id"
+      "result"
     ],
     "additionalProperties": {},
     "$defs": {

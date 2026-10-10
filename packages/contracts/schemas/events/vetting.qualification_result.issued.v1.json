@@ -9,7 +9,14 @@
         "$ref": "#/$defs/EntityId"
       },
       "application_id": {
-        "$ref": "#/$defs/EntityId"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/EntityId"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "practitioner_id": {
         "$ref": "#/$defs/EntityId"
@@ -20,12 +27,18 @@
       "outcome": {},
       "band_code": {},
       "supersedes_result_id": {
-        "$ref": "#/$defs/EntityId"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/EntityId"
+          },
+          {
+            "type": "null"
+          }
+        ]
       }
     },
     "required": [
       "qualification_result_id",
-      "application_id",
       "practitioner_id",
       "qualification_id",
       "outcome",

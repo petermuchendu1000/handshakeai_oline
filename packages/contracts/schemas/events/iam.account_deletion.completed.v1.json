@@ -12,7 +12,14 @@
         "$ref": "#/$defs/EntityId"
       },
       "practitioner_id": {
-        "$ref": "#/$defs/EntityId"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/EntityId"
+          },
+          {
+            "type": "null"
+          }
+        ]
       }
     },
     "required": [

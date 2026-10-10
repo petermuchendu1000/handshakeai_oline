@@ -29,7 +29,14 @@
         "$ref": "#/$defs/EntityId"
       },
       "fraud_finding_dr_id": {
-        "$ref": "#/$defs/EntityId"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/EntityId"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "remedies": {
         "type": "array",

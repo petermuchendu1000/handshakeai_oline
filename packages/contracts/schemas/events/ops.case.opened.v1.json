@@ -11,14 +11,20 @@
       "case_type": {},
       "origin": {},
       "lab_org_id": {
-        "$ref": "#/$defs/EntityId"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/EntityId"
+          },
+          {
+            "type": "null"
+          }
+        ]
       }
     },
     "required": [
       "case_id",
       "case_type",
-      "origin",
-      "lab_org_id"
+      "origin"
     ],
     "additionalProperties": {},
     "$defs": {

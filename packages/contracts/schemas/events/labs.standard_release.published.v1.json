@@ -12,7 +12,14 @@
         "$ref": "#/$defs/EntityId"
       },
       "previous_version_id": {
-        "$ref": "#/$defs/EntityId"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/EntityId"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "change_type": {},
       "effective_at": {

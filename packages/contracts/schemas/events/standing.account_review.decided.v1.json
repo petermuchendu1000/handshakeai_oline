@@ -10,19 +10,32 @@
       },
       "outcome": {},
       "appeal_id": {
-        "$ref": "#/$defs/EntityId"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/EntityId"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "dr_id": {
         "$ref": "#/$defs/EntityId"
       },
       "revises_dr_id": {
-        "$ref": "#/$defs/EntityId"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/EntityId"
+          },
+          {
+            "type": "null"
+          }
+        ]
       }
     },
     "required": [
       "account_review_id",
       "outcome",
-      "appeal_id",
       "dr_id",
       "revises_dr_id"
     ],

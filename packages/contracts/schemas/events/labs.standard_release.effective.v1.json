@@ -12,7 +12,14 @@
         "$ref": "#/$defs/EntityId"
       },
       "superseded_version_id": {
-        "$ref": "#/$defs/EntityId"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/EntityId"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "grace_ends_at": {
         "type": "string",
