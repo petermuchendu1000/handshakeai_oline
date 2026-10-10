@@ -15,14 +15,16 @@ const state: UpstreamFakes = { restrictions: [], protected: { optedIn: false, ca
 const { withRollback, closeDb } = createDbHarness({ name: 'work-practitioner-time', queries: [...queries, ...upstreamFakes(state)] });
 afterAll(closeDb);
 
-const TAB = '0192f2a0-0000-7000-8000-0000000000ab';
 const key = () => crypto.randomUUID();
 
 /** One brief taken from reservation to a submitted (closed) session, with `seconds` of counted time on it. */
 async function workOneBrief(h: Harness, p: PractitionerFixture, engagementId: string, seconds: number): Promise<void> {
+  // A fresh tab per brief: a draft lease is held per tab, so reusing one across briefs is refused.
+  const TAB = crypto.randomUUID();
   const r = await h.command(ReserveNextBrief, p.actor, { engagementId, idempotencyKey: key() });
   if (!r.ok) throw new Error(`reserve ${r.error.code}`);
-  const briefId = r.value.briefId as string;
+  if (typeof r.value.briefId !== 'string') throw new Error(`reserve gave no brief: ${r.value.outcome}`);
+  const briefId = r.value.briefId;
   const lease = await h.command(ClaimDraftLease, p.actor, { briefId, tabId: TAB, force: false });
   if (!lease.ok) throw new Error(`lease ${lease.error.code}`);
   const open = await h.command(OpenBrief, p.actor, { briefId, tabId: TAB, clientMonoMs: 1000 });
@@ -35,7 +37,6 @@ async function workOneBrief(h: Harness, p: PractitionerFixture, engagementId: st
   const full = { choice: { choice: 'A' }, reason };
   const submitted = await h.command(SubmitBrief, p.actor, { briefId, idempotencyKey: key(), answersSha256: await answersSha256(full), tabId: TAB });
   if (!submitted.ok) throw new Error(`submit ${submitted.error.code}`);
-  void RecordWorkLogEvent;
 }
 
 describe('work.GetPractitionerEngagementTimeStats (19 hours_logged)', () => {
@@ -64,7 +65,8 @@ describe('work.GetPractitionerEngagementTimeStats (19 hours_logged)', () => {
       await registerPlugins(h);
       const p = await makePractitioner(h);
       const other = await makePractitioner(h);
-      const e1 = await makeEngagement(h, 1);
+      // e1 carries two items: p and the other practitioner each author one.
+      const e1 = await makeEngagement(h, 2);
       const e2 = await makeEngagement(h, 1);
       await placePractitioner(h, p, e1);
       await placePractitioner(h, p, e2);
@@ -87,6 +89,7 @@ describe('work.GetPractitionerEngagementTimeStats (19 hours_logged)', () => {
 
   test('C20/C9/D-07: no lab member, practitioner or staff actor may read per-person time here', async () => {
     await withRollback(async (h) => {
+      await registerPlugins(h);
       const p = await makePractitioner(h);
       const e = await makeEngagement(h, 1);
       const input = { engagementId: e.engagementId, practitionerId: p.practitionerId };
