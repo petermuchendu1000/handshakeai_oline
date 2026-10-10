@@ -13,11 +13,9 @@
   "component.diligenceList.empty": "No documents are published in this category yet. Ask the account team and we will say what exists and what does not.",
   "component.diligenceList.unavailable": "The document library could not be read just now. Nothing is missing from it; try again, or ask the account team.",
   "component.diligenceList.jurisdiction": "Jurisdiction {code}",
-
   "component.ownershipDisclosure.pending": "The ownership disclosure is not published yet. When it is, it will be listed here with its date, and every client admin is told.",
   "component.ownershipDisclosure.link": "Read the ownership disclosure",
   "component.ownershipDisclosure.dated": "Dated {date}",
-
   "component.updateSubscription.ownershipLegend": "Get told when the ownership disclosure changes",
   "component.updateSubscription.subprocessorsLegend": "Get told when the subprocessor list changes",
   "component.updateSubscription.researchLegend": "Get told when new research goes up",
@@ -27,11 +25,13 @@
   "component.updateSubscription.pending": "Check your inbox: we sent one email to confirm this address.",
   "component.updateSubscription.alreadyActive": "That address is already subscribed to this topic.",
   "component.updateSubscription.error": "The subscription could not be recorded. Nothing was kept; try again.",
-
+  "component.updateSubscription.bot": "That did not pass the automated check. Please try again; if it keeps happening, email us and a person will add you.",
+  "component.updateSubscription.checkUnavailable": "We could not run the automated check just now, so nothing was recorded. Please try again in a few minutes.",
   "component.documentRequest.submitted": "Request {ref} received. We answer by {dueBy}.",
   "component.documentRequest.ndaNote": "One document in this request is released under a mutual NDA. We send the NDA to sign; nothing is released before it is signed.",
   "component.documentRequest.error": "The request could not be recorded. Nothing was kept; try again.",
-
+  "component.documentRequest.bot": "That did not pass the automated check. Please try again; if it keeps happening, email the account team and a person will take the request.",
+  "component.documentRequest.checkUnavailable": "We could not run the automated check just now, so nothing was recorded. Please try again in a few minutes.",
   "L-26.header.title": "Diligence pack",
   "L-26.header.description": "Every document we can give you for a security or procurement review, with its true status. Where something does not exist yet, this page says so and when we expect it.",
   "L-26.library.title": "Document library",
@@ -64,17 +64,14 @@
   "L-26.new.items": "Documents",
   "L-26.new.requestType": "What do you need?",
   "L-26.new.notes": "Anything else we should know",
-
   "M-31.ownership.disclosureTitle": "The published disclosure",
   "M-31.ownership.documentsTitle": "Ownership and governance documents",
   "M-32.documents.libraryTitle": "What is published today",
   "M-32.status.attestationsTitle": "Attestations and their true status",
-
   "S-18.subprocessors.listTitle": "Subprocessors in force",
   "S-18.subprocessors.unavailable": "The subprocessor list could not be read just now. The published page is the source; try again in a moment.",
   "S-18.subprocessors.versionLine": "Version {label}, in force from {effective}.",
   "S-18.subprocessors.pending": "A change is published and takes effect on {effective}: {summary}",
-
   "S-17.cookies.versionLine": "Version {label}, in force from {effective}.",
   "S-17.cookies.noBanner": "This site sets no analytics or advertising cookies, so there is nothing to accept or reject here.",
   "S-17.cookies.signalApplied": "We have applied your browser's privacy signal, so product analytics stay off.",

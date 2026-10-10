@@ -15,7 +15,7 @@ const LEGEND: Readonly<Record<SubscriptionTopic, string>> = {
   legal_changes: 'component.updateSubscription.ownershipLegend',
 };
 
-export type SubscribeState = 'pending' | 'already' | 'error' | undefined;
+export type SubscribeState = 'pending' | 'already' | 'error' | 'bot' | 'check-unavailable' | undefined;
 
 export function SubscribeForm({
   topic,
@@ -31,6 +31,8 @@ export function SubscribeForm({
       {state === 'pending' ? <Banner tone="review" title={t('component.updateSubscription.pending')} live="polite" /> : null}
       {state === 'already' ? <Banner tone="review" title={t('component.updateSubscription.alreadyActive')} live="polite" /> : null}
       {state === 'error' ? <Banner tone="notice" title={t('component.updateSubscription.error')} live="polite" /> : null}
+      {state === 'bot' ? <Banner tone="notice" title={t('component.updateSubscription.bot')} live="polite" /> : null}
+      {state === 'check-unavailable' ? <Banner tone="notice" title={t('component.updateSubscription.checkUnavailable')} live="polite" /> : null}
       <input type="hidden" name="topic" value={topic} />
       <input type="hidden" name="return" value={returnPath} />
       <Field label={t(LEGEND[topic] as never)} required>
