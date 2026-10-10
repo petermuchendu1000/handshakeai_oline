@@ -557,7 +557,17 @@ export const GetAccessReview = queryDescriptor({
  */
 export const GetRecoveryStatus = queryDescriptor({
   name: 'iam.GetRecoveryStatus',
-  input: z.object({ userId: uuid.optional(), practitionerId: uuid.optional() }),
+  input: z.object({
+    userId: uuid.optional(),
+    practitionerId: uuid.optional(),
+    /**
+     * Only count a step done **after** this instant — the moment the lock was applied. Without it an
+     * authenticator the attacker enrolled before the takeover was noticed would read as "MFA re-enrolled",
+     * and the lock would release on the attacker's own factor. Omitted means "ever", which is weaker, so
+     * callers releasing a lock always pass the lock's `applied_at`.
+     */
+    since: instant.optional(),
+  }),
   output: z.object({
     userId: uuid,
     /** The lock the requirements belong to; null when the account is not under a protective lock. */

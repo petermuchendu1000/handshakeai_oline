@@ -159,12 +159,18 @@ export const getRecoveryStatus = defineQuery(GetRecoveryStatus, {
             await sqlOf(ctx.tx)<{ user_id: string }[]>`select user_id from profile.practitioners where id = ${input.practitionerId}`
           )[0]?.user_id ?? null));
     if (userId === null) return fail(IAM_ERRORS.notFound);
+    // `since` is the moment the lock was applied. Counting a step done before it would release the lock on
+    // the attacker's own authenticator, so a step only counts when it is newer than the lock.
+    const since = input.since ?? null;
     const rows = await sqlOf(ctx.tx)<
-      { protective_lock_id: string | null; lock_recovery_requirements: Record<string, boolean> | null; mfa_enrolled_at: Date | null; verified_contact_points: number }[]
+      { protective_lock_id: string | null; lock_recovery_requirements: Record<string, boolean> | null; mfa_reenrolled: boolean; verified_contact_points: number }[]
     >`
-      select u.protective_lock_id, u.lock_recovery_requirements, u.mfa_enrolled_at,
+      select u.protective_lock_id, u.lock_recovery_requirements,
+             (u.mfa_enrolled_at is not null and (${since}::timestamptz is null or u.mfa_enrolled_at > ${since}::timestamptz))
+               as mfa_reenrolled,
              (select count(*) from iam.contact_points cp
-               where cp.user_id = u.id and cp.status = 'verified' and cp.verified_at > coalesce(u.updated_at, u.first_signed_in_at))::int
+               where cp.user_id = u.id and cp.status = 'verified'
+                 and (${since}::timestamptz is null or cp.verified_at > ${since}::timestamptz))::int
                as verified_contact_points
         from iam.users u
        where u.id = ${userId}`;
@@ -177,7 +183,7 @@ export const getRecoveryStatus = defineQuery(GetRecoveryStatus, {
       confirmPayoutMethod: set['confirm_payout_method'] === true,
     };
     const met = {
-      mfaReenrol: requirements.mfaReenrol ? row.mfa_enrolled_at !== null : null,
+      mfaReenrol: requirements.mfaReenrol ? row.mfa_reenrolled : null,
       reverifyContactPoints: requirements.reverifyContactPoints ? row.verified_contact_points > 0 : null,
       // 17 owns the payout-method confirmation; 10 never claims it either way.
       confirmPayoutMethod: null,
