@@ -117,7 +117,10 @@ export const PublishRateMethodVersion = defineCommand({
       if (lowered.length > 0) return payFail('methodWouldLowerLockedRate', { placements: lowered.length });
       const effectiveFromAt = input.effectiveFromAt ?? ctx.now;
       return ctx.asWriter('pay', async (w) => {
-        const dr = await ctx.recordDecision({ action: 'RATE/rail_change', reasonCode: 'RATE/method_version', reasoning: input.reasoning, subject: { type: 'rate_method_version', id: v.id }, commitments: ['C3', 'C17', 'C18'], secondApproverUserId: input.secondApproverUserId, facts: { version_no: v.versionNo, effective_from_at: effectiveFromAt } });
+        // RATE/publish is the action for publishing a method version (its default commitment C17 is in this DR's
+        // list); RATE/rail_change declares C20 and belongs to SetPayRail, so naming it here had the kernel refuse
+        // with STANDING.COMMITMENTS_REMOVED and no method could ever be published.
+        const dr = await ctx.recordDecision({ action: 'RATE/publish', reasonCode: 'RATE/method_version', reasoning: input.reasoning, subject: { type: 'rate_method_version', id: v.id }, commitments: ['C3', 'C17', 'C18'], secondApproverUserId: input.secondApproverUserId, facts: { version_no: v.versionNo, effective_from_at: effectiveFromAt } });
         if (!dr.ok) return dr;
         const previous = await publishedVersionOf(w, v.rateMethodId);
         if (previous) await setVersionStatus(w, previous, 'superseded');
