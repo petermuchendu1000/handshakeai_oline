@@ -35,7 +35,7 @@ export default async function Page() {
 
       <Card title={t('E-29.balances.title')} headingLevel={2}>
         {!d || d.balances.length === 0 ? (
-          <EmptyState title={t('E-29.balances.empty')} body={t('E-29.balances.emptyBody')} />
+          <EmptyState title={t('E-29.balances.empty')}>{t('E-29.balances.emptyBody')}</EmptyState>
         ) : (
           <Table caption={t('E-29.balances.title')} captionHidden density="compact">
             <thead><tr><Th>{t('E-29.balances.currency')}</Th><Th>{t('E-29.balances.pending')}</Th><Th>{t('E-29.balances.held')}</Th><Th>{t('E-29.balances.inPayment')}</Th></tr></thead>

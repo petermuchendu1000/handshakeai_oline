@@ -21,7 +21,7 @@ export default async function Page() {
     <AppSurfaceShell title={t('E-57.header.title')} currentHref="/pay">
       <PageHeader title={t('E-57.header.title')} lede={t('E-57.header.lede')} />
       <Card title={t('E-57.list.title')} headingLevel={2}>
-        {rows.length === 0 ? <EmptyState title={t('E-57.list.empty')} body={t('E-57.list.emptyBody')} /> : (
+        {rows.length === 0 ? <EmptyState title={t('E-57.list.empty')}>{t('E-57.list.emptyBody')}</EmptyState> : (
           <Table caption={t('E-57.list.title')} captionHidden density="compact">
             <thead><tr><Th>{t('E-57.list.year')}</Th><Th>{t('E-57.list.form')}</Th><Th>{t('E-57.list.issued')}</Th></tr></thead>
             <tbody>{rows.map((x) => <tr key={x.taxDocumentId}><Td>{x.taxYear}</Td><Td>{x.form}</Td><Td>{when(x.issuedAt)}</Td></tr>)}</tbody>

@@ -23,7 +23,7 @@ export default async function Page() {
   return (
     <OpsSurfaceShell environment={getServerEnv().ENVIRONMENT} currentHref="/pay/rates">
       <PageHeader title={t('A-20.header.title')} lede={t('A-20.header.lede')} />
-      {!d || d.methods.length === 0 ? <EmptyState title={t('A-20.empty')} body={t('A-20.emptyBody')} /> : d.methods.map((m) => (
+      {!d || d.methods.length === 0 ? <EmptyState title={t('A-20.empty')}>{t('A-20.emptyBody')}</EmptyState> : d.methods.map((m) => (
         <Card key={m.rateMethodId} title={m.name} headingLevel={2}>
           {m.versions.map((v) => (
             <div key={v.rateMethodVersionId}>

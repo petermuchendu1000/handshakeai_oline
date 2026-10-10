@@ -25,7 +25,7 @@ export default async function Page({ params }: { params: Promise<{ cycle: string
     return (
       <AppSurfaceShell title={title} currentHref="/pay">
         <PageHeader title={title} />
-        <EmptyState title={t('E-30.detail.none')} body={t('E-30.detail.noneBody')} />
+        <EmptyState title={t('E-30.detail.none')}>{t('E-30.detail.noneBody')}</EmptyState>
       </AppSurfaceShell>
     );
   }

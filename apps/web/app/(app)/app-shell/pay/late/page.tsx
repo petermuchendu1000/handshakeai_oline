@@ -22,7 +22,7 @@ export default async function Page() {
       <PageHeader title={t('E-34.header.title')} lede={t('E-34.header.lede')} />
       <Card title={t('E-34.log.title')} headingLevel={2}>
         {!d || d.incidents.length === 0 ? (
-          <EmptyState title={t('E-34.log.empty')} body={t('E-34.log.emptyBody')} />
+          <EmptyState title={t('E-34.log.empty')}>{t('E-34.log.emptyBody')}</EmptyState>
         ) : (
           <Table caption={t('E-34.log.title')} captionHidden density="compact">
             <thead><tr><Th>{t('E-34.log.payOn')}</Th><Th>{t('E-34.log.daysLate')}</Th><Th>{t('E-34.log.affected')}</Th><Th>{t('E-34.log.credit')}</Th><Th>{t('E-34.log.status')}</Th></tr></thead>
