@@ -146,13 +146,9 @@ async function evaluateChecklist(
 
 /** Every version change effective this quarter has a change note (20 §4.4 item; `version_no > 1` rows carry one by constraint). */
 async function definitionsNotedCheck(ctx: CommandContext, quarter: string, required: readonly RequiredComputation[]): Promise<boolean> {
-  const seen = new Set(required.map((r) => r.versionId));
-  for (const id of seen) {
-    const v = await ctx.tx.query<{ version_no: number; change_note: string | null; effective_from_quarter: string }>(
-      `select version_no, change_note, effective_from_quarter from ledger.metric_definition_versions where id = $1`,
-      [id],
-    );
-    const row = v[0];
+  const { findVersion } = await import('../infra/registry');
+  for (const id of new Set(required.map((r) => r.versionId))) {
+    const row = await findVersion(ctx.tx, id);
     if (row && row.effective_from_quarter === quarter && row.version_no > 1 && !row.change_note) return false;
   }
   return true;

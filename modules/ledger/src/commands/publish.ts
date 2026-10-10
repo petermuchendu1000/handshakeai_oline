@@ -9,16 +9,7 @@ import { z } from 'zod';
 import { LEDGER_ERRORS } from '../domain/errors';
 import { lintLedgerText } from '../domain/lint';
 import { freezePublicValues, markReady, renderRevision, type PublicCell } from './_ops/publish';
-import {
-  currentCells,
-  findPublication,
-  findRestatement,
-  findPublishedFigures,
-  insertRestatement,
-  listPublishedFigures,
-  updatePublication,
-  updateRestatement,
-} from '../infra/publications';
+import { findPublication, findPublishedFigures, findRestatement, insertRestatement, updatePublication, updateRestatement } from '../infra/publications';
 import { findFreeze } from '../infra/freezes';
 import { findDefinition } from '../infra/registry';
 import { computeOne } from './_ops/compute';
@@ -120,7 +111,7 @@ export const PublishQuarter = defineCommand({
         facts: { quarter: publication.quarter, revision_no: publication.revision_no },
       });
       if (!dr.ok) return dr;
-      const updated = await updatePublication(w, publication.id, ['ready', 'scheduled'], { status: 'published', publishedBy: bySystem ? undefined : userId(ctx), drId: dr.value.decisionRecordId, clearPublishAt: true });
+      const updated = await updatePublication(w, publication.id, ['ready', 'scheduled'], { status: 'published', ...(bySystem ? {} : { publishedBy: userId(ctx) }), drId: dr.value.decisionRecordId, clearPublishAt: true });
       if (!updated) return fail(LEDGER_ERRORS.conflict);
       const ev = await ctx.emit(LedgerQuarterPublished, { publication_id: publication.id, quarter: publication.quarter, revision_no: updated.revision_no, published_at: ctx.now }, { aggregateId: publication.id, decisionRecordId: dr.value.decisionRecordId });
       if (!ev.ok) return ev;
@@ -257,5 +248,23 @@ export const MarkRestatementPublished = defineCommand({
     if (!rendered.ok) return rendered;
     await ctx.asWriter('ledger', (w) => updateRestatement(w, restatement.id, ['approved'], { published: true }));
     return ok({ restatementId: restatement.id, status: 'published' });
+  },
+});
+
+export const PublishDuePublications = defineCommand({
+  name: 'ledger.PublishDuePublications',
+  input: z.object({}),
+  output: z.object({ published: z.number().int() }),
+  consequential: false,
+  authorize: (actor) => isSystem(actor, PUBLISH_SCHEDULED_JOB) || actor.kind === 'system',
+  handler: async (ctx) => {
+    const { listPublications } = await import('../infra/publications');
+    const due = (await listPublications(ctx.tx, ['scheduled'])).filter((p) => p.publish_at !== null && p.publish_at <= ctx.now);
+    let published = 0;
+    for (const p of due) {
+      const r = await PublishQuarter.handler(ctx, { publicationId: p.id, bySchedule: true });
+      if (r.ok && r.value.state === 'published') published += 1;
+    }
+    return ok({ published });
   },
 });

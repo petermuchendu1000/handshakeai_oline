@@ -113,7 +113,8 @@ export async function computeOne(ctx: CommandContext, req: ComputeRequest): Prom
     );
     return ok({ computationId: id, status: 'failed', errorCode: 'LEDGER.QUERY_HASH_MISMATCH' });
   }
-  const timeout = (await ctx.getParameter<number>('ledger.computation_timeout_ms', ctx.now)).value?.value ?? 60000;
+  const timeoutParam = await ctx.getParameter<number>('ledger.computation_timeout_ms', ctx.now);
+  const timeout = timeoutParam.ok ? timeoutParam.value.value : 60000;
   const run = await runMetricFunction(ctx.tx, v.computation_ref, { periodType: req.periodType, start: req.periodStart, end: req.periodEnd, asOf: req.asOf }, Number(timeout));
   if (!run.ok) {
     const id = await ctx.asWriter('ledger', (w) =>
