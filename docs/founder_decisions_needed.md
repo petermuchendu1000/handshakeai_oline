@@ -94,6 +94,15 @@ This is the second human for two-person controls (§5) becoming a hard blocker r
 |---|---|---|
 | **Environments: build the sandbox runtime ourselves, or run on a partner's?** And which domains come first? | D-83 (open) | Both change what the service is. M-36 `/labs/environments` is built and live, and names **no date**, because naming one would invent two commitments rather than one. The page takes a date the moment there is one. |
 
+## 4c. One pricing question (ADR-0033)
+
+Does a published **rate-card change apply to an engagement already scoped against the previous card**?
+
+- If **no** (C3 Rule Lock reading): the current behaviour is correct and permanent — an offer's floor comes from the engagement's own card-backed rate.
+- If **yes**: module 14 must re-ask module 17 at offer time, which also needs module 13 to publish the engagement's field.
+
+Either answer is implementable; the code works today. Found because the old path refused **every** offer with "rate below rate card" while pay had never been asked.
+
 ## 5. People
 
 - A second eligible human for every two-person control (pay-run approval, restrictions, fraud findings, commitment sign-off). Until then those commitments stay pre-live (R-087).

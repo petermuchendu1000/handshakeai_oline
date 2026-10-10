@@ -109,10 +109,11 @@ test('platform.dispatcher.manual_trigger_is_blocked_by_an_empty_schedule_table: 
     const ids = { userId: crypto.randomUUID(), sessionId: crypto.randomUUID(), correlationId: crypto.randomUUID() };
     const staff = dbActors.staff(ids, ['security_admin']);
 
-    // `TriggerJobManually` starts with a schedule lookup, so with the table empty there was no way to run ANY
-    // job — not on a schedule and not by hand. This is the consequence that made the missing dispatcher total.
-    await h.sql('writer_platform', "delete from platform.schedules where job_name = 'platform.sweep_clocks'");
-    const before = await h.command(TriggerJobManually, staff, { jobName: 'platform.sweep_clocks', reason: 'proving the gap' });
+    // `TriggerJobManually` starts with a schedule lookup, so with no row there was no way to run ANY job — not
+    // on a schedule and not by hand. This is the consequence that made the missing dispatcher total.
+    // (`writer_platform` has no DELETE on `schedules` — only `app_retention` deletes platform rows, 26 §6.2 —
+    //  so the absent row is simulated by asking for a job name no release declares.)
+    const before = await h.command(TriggerJobManually, staff, { jobName: 'platform.not_a_declared_job', reason: 'proving the gap' });
     expect(before.ok).toBe(false);
     if (!before.ok) expect(before.error.code).toBe('PLATFORM.JOB_UNKNOWN');
 

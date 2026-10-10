@@ -132,12 +132,13 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
     },
 
     // ── 0c. The reason-code taxonomy. Every consequential command records a Decision Record, and the kernel
-    //        refuses a reason code whose version is not published (`STANDING.REASON_CODE_NOT_CURRENT`). The
-    //        migrations seed all 182 codes as a DRAFT version, so on a fresh database nothing consequential can
-    //        run until a ts_lead publishes version 1 with a legal_approver as the second approver (18 §3.7).
+    //        refuses a reason code whose version is not published. `20261010590000_standing_publish_reason_code_
+    //        taxonomy_v1.sql` now completes and publishes version 1 (including the six RESTRICT codes that used
+    //        to lack `allowed_scopes`), so this step is normally a no-op; it stays as a guard and as the path for
+    //        a database whose taxonomy is somehow still a draft.
     {
       id: '01-reason-codes',
-      title: 'standing: publish version 1 of the reason-code taxonomy (unblocks every Decision Record)',
+      title: 'standing: version 1 of the reason-code taxonomy is published (a migration now does this)',
       run: async (ctx) => {
         const already = await rt.sql<{ n: string }>(`select count(*)::text as n from standing.reason_code_versions where status = 'published'`);
         if (already[0]?.n !== '0') {
@@ -147,17 +148,8 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         const drafted = ctx.expect(
           'standing.DraftReasonCodeVersion',
           await rt.command(standing.DraftReasonCodeVersion, p('trust-lead').actor, {
-            changeSummary: 'Sample seeded reason-code taxonomy version for the slice world, completing the codes the publish lint requires.',
-            // The migration seeds six RESTRICT codes without `allowed_scopes` or `in_flight_policy`, which the
-            // publish lint refuses (18 §3.7). The seeder completes them through the real edit path.
-            // [reported as a defect: the seeded taxonomy cannot be published as it stands]
-            edits: ['identity_mismatch', 'account_sharing', 'undisclosed_ai_use', 'confidentiality_breach', 'harassment', 'payment_fraud'].map((code) => ({
-              family: 'RESTRICT',
-              code,
-              description: `Sample seeded description for RESTRICT/${code}.`,
-              allowedScopes: ['engagement', 'new_briefs', 'referee', 'account'] as ('engagement' | 'new_briefs' | 'referee' | 'account')[],
-              inFlightPolicy: 'finish_and_pay' as const,
-            })),
+            changeSummary: 'Sample seeded reason-code taxonomy version for the slice world, published so Decision Records can be recorded.',
+            edits: [],
           }) as never,
         ) as { versionNo: number; codes: number };
         ctx.note(`draft version ${drafted.versionNo} with ${drafted.codes} codes`);
