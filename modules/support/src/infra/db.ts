@@ -1,8 +1,6 @@
 /** SQL helpers: database guard errors (`SUPPORT.X: …`, `PLATFORM.X: …`) become Results inside a savepoint. */
-import { sqlOf } from '@pantheons/db';
+import { sqlOf, type TransactionSql } from '@pantheons/db';
 import { fail, uuidV7FromParts, webCryptoRandom, type DbTransaction, type ErrorCategory, type ErrorCode, type Result } from '@pantheons/kernel';
-
-type TransactionSql = Parameters<Parameters<ReturnType<typeof sqlOf>['savepoint']>[0]>[0];
 
 const CATEGORY_BY_REASON: Readonly<Record<string, ErrorCategory>> = {
   INVALID_STATE: 'conflict', ROUTE_RETIRED: 'precondition', ROUTE_NOT_AVAILABLE: 'precondition', REOPEN_WINDOW_CLOSED: 'precondition',
