@@ -68,9 +68,10 @@ export const Subscribe = defineCommand({
     // Anonymous subscribers pass Turnstile (§3.8); a signed-in person is already known.
     if (ctx.actor.userId === null && !input.botCheckPassed) return fail(CONTENT_ERRORS.botCheckFailed);
     if (ctx.actor.userId === null && input.email === null) return fail({ ...CONTENT_ERRORS.validation, details: { reason: 'email_required' } });
-    const existing = await findSubscriptionByTopicAndHash(ctx.tx, input.topic, input.emailSha256);
-    if (existing && existing.status === 'active') return ok({ subscriptionId: existing.id, status: 'active' as const, created: false });
     return ctx.asWriter('content', async (w) => {
+      // The lookup runs as the writer: an anonymous subscriber may not read the table (§6.2 owner-only select).
+      const existing = await findSubscriptionByTopicAndHash(w, input.topic, input.emailSha256);
+      if (existing && existing.status === 'active') return ok({ subscriptionId: existing.id, status: 'active' as const, created: false });
       const sub = await upsertSubscription(w, {
         topic: input.topic, userId: ctx.actor.userId, labOrgId: input.labOrgId, email: input.email,
         emailSha256: input.emailSha256,
@@ -100,7 +101,7 @@ export const ConfirmSubscription = defineCommand({
   errors: ['CONTENT.TOKEN_INVALID', 'CONTENT.NOT_FOUND', 'CONTENT.CONFLICT'],
   authorize: () => true,
   handler: async (ctx, input) => {
-    const sub = await findSubscription(ctx.tx, input.subscriptionId);
+    const sub = await ctx.asWriter('content', (w) => findSubscription(w, input.subscriptionId));
     if (!sub) return fail(CONTENT_ERRORS.notFound);
     if (sub.status === 'active') return ok({ subscriptionId: sub.id, topic: sub.topic });
     if (sub.status !== 'pending_confirmation') return fail(CONTENT_ERRORS.conflict);
@@ -132,7 +133,7 @@ export const Unsubscribe = defineCommand({
   errors: ['CONTENT.TOKEN_INVALID', 'CONTENT.NOT_FOUND'],
   authorize: () => true,
   handler: async (ctx, input) => {
-    const sub = await findSubscription(ctx.tx, input.subscriptionId);
+    const sub = await ctx.asWriter('content', (w) => findSubscription(w, input.subscriptionId));
     if (!sub) return fail(CONTENT_ERRORS.notFound);
     // The owner needs no token; anyone else needs the one from the email footer.
     const isOwner = sub.userId !== null && sub.userId === ctx.actor.userId;

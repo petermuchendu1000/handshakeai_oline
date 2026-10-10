@@ -14,6 +14,7 @@ import {
   GetItemImport,
   GetPractitionerEngagementTimeStats,
   GetProcessEvidence,
+  GetSubmissionFacts,
   GetVerdictExport,
   GetWeeklyHoursByField,
   ListComparableVerdicts,
@@ -268,6 +269,75 @@ export const getEngagementTimeStats = defineQuery(GetEngagementTimeStats, {
        where b.engagement_id = ${input.engagementId} and w.status = 'closed'
        group by t.code having count(*) >= ${MIN_AGGREGATE_N}`;
     return ok(rows.map((r) => ({ briefTypeCode: r.code, n: Number(r.n), medianSeconds: Number(r.p50), p10Seconds: Number(r.p10), p90Seconds: Number(r.p90), reworkShareBps: Number(r.rework) })));
+  },
+});
+
+/** Characters in every free-text (string) value of an answers payload, at any depth (16 §4.10 length rate). */
+export function freeTextCharacters(answers: unknown): number {
+  if (typeof answers === 'string') return answers.length;
+  if (Array.isArray(answers)) return answers.reduce<number>((n, v) => n + freeTextCharacters(v), 0);
+  if (answers !== null && typeof answers === 'object') return Object.values(answers).reduce<number>((n, v) => n + freeTextCharacters(v), 0);
+  return 0;
+}
+
+/**
+ * 16's sampling intake (§4.1 step 2) and the time-length check (§4.10): the author, tenant, purpose and answers of
+ * one submission. `GetSubmissionForReview` is the Referee's read and carries none of that by design. 15 holds no
+ * field, so the placement is returned and the caller resolves the field from 14 (no cross-module read, R-021).
+ */
+export const getSubmissionFacts = defineQuery(GetSubmissionFacts, {
+  authorize: (a) => isSystem(a),
+  handler: async (ctx, input) => {
+    const sql = sqlOf(ctx.tx);
+    const rows = await sql<
+      {
+        id: string;
+        brief_id: string;
+        item_id: string;
+        lab_org_id: string | null;
+        project_id: string | null;
+        engagement_id: string | null;
+        placement_id: string | null;
+        practitioner_id: string;
+        purpose: string;
+        revision_no: number;
+        standard_version_id: string;
+        submitted_at: Date;
+        code: string;
+      }[]
+    >`
+      select s.id, s.brief_id, b.item_id, s.lab_org_id, i.project_id, b.engagement_id, b.placement_id, s.practitioner_id,
+             b.purpose, s.revision_no, s.standard_version_id, s.submitted_at, t.code
+        from work.submissions s
+        join work.briefs b on b.id = s.brief_id
+        join work.items i on i.id = b.item_id
+        join work.brief_type_versions v on v.id = s.brief_type_version_id
+        join work.brief_types t on t.id = v.brief_type_id
+       where s.id = ${toUuid(input.submissionId)}`;
+    const r = rows[0];
+    if (!r) return fail(WORK_ERRORS.notFound);
+    const answers = await submissionAnswers(ctx.tx, r.id);
+    const coAuthors = await sql<{ practitioner_id: string }[]>`
+      select distinct b.practitioner_id from work.briefs b
+       where b.item_id = ${r.item_id} and b.practitioner_id <> ${r.practitioner_id} and b.status not in ('voided', 'returned')`;
+    return ok({
+      submissionId: r.id,
+      briefId: r.brief_id,
+      itemId: r.item_id,
+      labOrgId: r.lab_org_id,
+      projectId: r.project_id,
+      engagementId: r.engagement_id,
+      placementId: r.placement_id,
+      authorPractitionerId: r.practitioner_id,
+      briefTypeCode: r.code,
+      purpose: r.purpose,
+      revisionNo: Number(r.revision_no),
+      standardVersionId: r.standard_version_id,
+      submittedAt: r.submitted_at.toISOString(),
+      answers,
+      freeTextCharacters: freeTextCharacters(answers),
+      coAuthorPractitionerIds: coAuthors.map((c) => c.practitioner_id),
+    });
   },
 });
 

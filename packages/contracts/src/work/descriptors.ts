@@ -553,6 +553,42 @@ export const GetEngagementTimeStats = queryDescriptor({
 });
 
 /**
+ * `GetSubmissionFacts` (16 §4.1 step 2 intake and the §4.10 time-length check; 35 R-070): the facts Quality samples
+ * and projects. `GetSubmissionForReview` is the Referee-facing read and deliberately carries no author or tenant, so
+ * sampling needs its own query. System only.
+ *
+ * There is no `fieldId`: 15 holds none (no column on briefs, items or submissions, and no cross-module read, 00 §4 /
+ * R-021). `placementId` is here instead, so the caller resolves the field from 14's `GetPlacementSummary`
+ * [decided in build: expose the placement rather than invent a field on 15's tables].
+ */
+export const GetSubmissionFacts = queryDescriptor({
+  name: 'work.GetSubmissionFacts',
+  input: z.object({ submissionId: uuid }),
+  output: z.object({
+    submissionId: uuid,
+    briefId: uuid,
+    itemId: uuid,
+    labOrgId: uuid.nullable(),
+    projectId: uuid.nullable(),
+    engagementId: uuid.nullable(),
+    /** 14's placement, from which the caller reads the field (`staffing.GetPlacementSummary`). */
+    placementId: uuid.nullable(),
+    authorPractitionerId: uuid,
+    briefTypeCode: z.string(),
+    purpose: z.string(),
+    revisionNo: z.number().int().positive(),
+    standardVersionId: uuid,
+    submittedAt: z.string(),
+    answers: z.record(z.string(), z.unknown()).nullable(),
+    /** Characters in every free-text answer value (input to 16's `time_length_anomaly`). */
+    freeTextCharacters: seconds,
+    /** Other practitioners who authored the same item (overlap authorings), never the author themself. */
+    coAuthorPractitionerIds: z.array(uuid),
+  }),
+  errors: ['WORK.NOT_FOUND'],
+});
+
+/**
  * `GetPractitionerEngagementTimeStats` (19 Record finalisation): the per-practitioner variant of
  * `GetEngagementTimeStats`, so a Practice Record entry can show `hours_logged` instead of null.
  *

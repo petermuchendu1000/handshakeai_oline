@@ -1,6 +1,6 @@
 # Founder decisions and inputs needed
 
-*Updated 9 October 2026. Everything here blocks a live feature or claim, not the build: the system ships with these switched off, pending or labelled "will be published" until each is answered.*
+*Updated 10 October 2026. Everything here blocks a live feature or claim, not the build: the system ships with these switched off, pending or labelled "will be published" until each is answered.*
 
 ## 1. Credentials
 
@@ -8,6 +8,27 @@
 |---|---|---|
 | Stripe secret key, webhook signing secret (UK account under the Ltd) | Payouts, lab invoicing | Stripe Dashboard → Developers → API keys / Webhooks |
 | Wise API token (when the first practitioner is outside Stripe's payout countries) | Gap payout rail | Wise Business → Settings → API tokens |
+
+### 1a. Exact payout credentials (pay module, built 10 Oct)
+
+The pay module runs today on a fake rail: nothing can leave a bank account. Each live
+rail needs, stored in the secrets manager under `provider_accounts.secrets_ref` and
+never in the repo, with `PAY_RAILS=live` set to switch off the fake rail:
+
+| Rail | Fields |
+|---|---|
+| Stripe Connect | `api_key` — a **restricted** key with Transfers write, Connect accounts write, Balance read, Balance transactions read; `webhook_secret` (`whsec_…`) subscribed to `account.*`, `transfer.*`, `payout.*` |
+| Stripe Global Payouts | `api_key`, `webhook_secret`, `financial_account` id; the account also needs Stripe-Version preview access for money-management |
+| Wise Business | `api_token` (transfers scope), `profile_id`, `public_key_pem` (Wise's webhook RSA public key). Wise's strong-customer-authentication steps for balance statements and funding stay manual — runbook 33 |
+
+### 1b. Reference data only you can supply
+
+Nothing prices work or pays anyone until these exist, and none of it may be invented:
+
+- **Contracting entity:** registered legal name and address of the UK Ltd, currency GBP (ADR-0015).
+- **Provider accounts and the active rail** once the credentials above exist.
+- **A published rate method version and rate cards** — the posted rates. The commands to
+  draft, submit and publish these are built and need two people to approve.
 | Sentry DSN, or a token with `project:write` | Error monitoring | Sentry → Project → Settings → Client Keys |
 | LiveKit API secret | Screening and counselling video (v1) | LiveKit Cloud → Settings → Keys |
 | Documenso API key (or accept the in-app typed signature for lab SOWs) | Lab contract signing | Documenso → Settings → API tokens |
@@ -41,6 +62,7 @@ The database holds these as named parameters with no value; the pages say "will 
 | C3 Rule Lock | Grace days for criterion changes and scope changes |
 | C4 Reasons and review | Maximum appeal extension; appeal decision on-time target |
 | C5 Paid in full and on time | Fraud standard of proof and who may sign a fraud finding; hold review and release deadlines; dispute deadlines; late-pay compensation amounts; notice before a payout-rail change |
+| C5 — exact consequences today | Without `C5.hold_review_sla_business_days` a pay hold **cannot be activated** at all; without `C5.late_credit_*` a late payment is recorded as an incident but no credit is issued; without the dispute deadline the "decide by" clock on a pay query is best-effort rather than published |
 | C7 Work-First Intake | Maximum forecast age; share of places offered from pipeline forecasts |
 | C10 Challenges | Challenge decision deadline |
 | C14 Protected work | Weekly caps; counselling sessions offered |

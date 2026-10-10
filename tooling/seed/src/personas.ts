@@ -57,21 +57,16 @@ export async function createPersona(rt: SeedRuntime, spec: PersonaSpec, correlat
     [userId, EMPTY_UUID, email],
   );
 
-  const aal = spec.host === 'ops' ? 'aal2' : 'aal1';
-  const signIn = await rt.command(CompleteSignIn, { kind: 'anonymous', userId: null, correlationId, locale: 'en', timeZone: 'UTC' }, {
-    host: spec.host,
-    userId,
-    sessionId,
-    aal,
-    authMethod: 'email_code',
-    emailNormalised: email,
-    emailSha256,
-    locale: 'en',
-    timeZone: 'UTC',
-  });
-  if (!signIn.ok) throw new Error(`CompleteSignIn(${spec.key}): ${signIn.error.code} ${JSON.stringify(signIn.error.details ?? {})}`);
-
+  // A staff sign-in on `ops` is refused unless the person is already an active staff member with a grant
+  // (10 §4.1, `IAM.HOST_NOT_ALLOWED`), and no MVP command hires one — A-24 does it by hand. So the staff rows go
+  // in first, which also means `iam.users` must exist before CompleteSignIn runs for those personas.
   if (spec.staffRoles?.length) {
+    await rt.sql(
+      'postgres',
+      `insert into iam.users (id, signup_host, first_signed_in_at, last_signed_in_at, actor_kinds_held)
+         values ($1, 'ops', now(), now(), array['staff']) on conflict (id) do nothing`,
+      [userId],
+    );
     await rt.sql(
       'postgres',
       `insert into iam.staff_members (user_id, display_name, team, status, started_on)
@@ -87,8 +82,24 @@ export async function createPersona(rt: SeedRuntime, spec: PersonaSpec, correlat
         [userId, role],
       );
     }
-    await rt.sql('postgres', `update iam.users set actor_kinds_held = array(select distinct unnest(actor_kinds_held || array['staff'])) where id = $1`, [userId]);
   }
+
+  const aal = spec.host === 'ops' ? 'aal2' : 'aal1';
+  const signIn = await rt.command(CompleteSignIn, { kind: 'anonymous', userId: null, correlationId, locale: 'en', timeZone: 'UTC' }, {
+    host: spec.host,
+    userId,
+    sessionId,
+    aal,
+    authMethod: 'email_code',
+    emailNormalised: email,
+    emailSha256,
+    attemptId: null,
+    deviceLabel: null,
+    deviceSha256: null,
+    locale: 'en',
+    timeZone: 'UTC',
+  });
+  if (!signIn.ok) throw new Error(`CompleteSignIn(${spec.key}): ${signIn.error.code} ${JSON.stringify(signIn.error.details ?? {})}`);
 
   const actor: ActorContext = spec.staffRoles?.length
     ? { kind: 'staff', userId, staffRoles: [...spec.staffRoles], sessionId, aal: 'aal2', correlationId, locale: 'en', timeZone: 'UTC' }

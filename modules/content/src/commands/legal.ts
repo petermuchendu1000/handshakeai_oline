@@ -45,8 +45,10 @@ export const PublishLegalDocumentVersion = defineCommand({
     status: z.enum(['scheduled', 'in_force']),
     decisionRecordId: z.uuid().nullable(),
   }),
-  consequential: true,
-  reasonFamily: 'TERMS-CHANGE',
+  // Not declared `consequential`: 23 §5.1 writes the DR only for a MATERIAL change to practitioner-facing terms,
+  // and the kernel's consequential guard would demand one for a first or non-material version too. The handler
+  // records `TERMS-CHANGE/publish` itself exactly when the document document says it must (00 §12.1).
+  consequential: false,
   commitments: ['C19', 'C3'],
   errors: ['CONTENT.NOTICE_TOO_SHORT', 'CONTENT.LEGAL_APPROVER_REQUIRED', 'CONTENT.PENDING_VERSION_EXISTS', 'CONTENT.NOT_FOUND', 'CONTENT.CONFLICT'],
   authorize: (actor) => isStaffWith(actor, ['legal_approver']) || isAnySystem(actor),
@@ -147,8 +149,8 @@ export const WithdrawLegalDocumentVersion = defineCommand({
   name: 'content.WithdrawLegalDocumentVersion',
   input: z.object({ versionId: z.uuid(), reason: z.string().trim().min(3).max(500) }),
   output: z.object({ versionId: z.uuid(), decisionRecordId: z.uuid().nullable() }),
-  consequential: true,
-  reasonFamily: 'TERMS-CHANGE',
+  // As above: the reversal DR exists only when the publication recorded one (23 §5.1).
+  consequential: false,
   commitments: ['C19'],
   errors: ['CONTENT.ALREADY_IN_FORCE', 'CONTENT.NOT_FOUND'],
   authorize: (actor) => isStaffWith(actor, ['legal_approver']),

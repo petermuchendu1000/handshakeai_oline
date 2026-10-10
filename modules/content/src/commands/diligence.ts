@@ -70,7 +70,7 @@ export const UploadDiligenceDocument = defineCommand({
           return fail(CONTENT_ERRORS.conflict);
         }
         await supersedeSeries(w, input.seriesKey, existing.id);
-        await ctx.recordAudit({ action: 'upload', objectType: 'diligence_document', objectId: existing.id, clientVisibility: 'visible', details: { series_key: input.seriesKey, status: 'current' } });
+        await ctx.recordAudit({ action: 'upload', objectType: 'diligence_document', objectId: existing.id, details: { series_key: input.seriesKey, status: 'current' } });
         const emitted = await publishEvent(ctx, existing.id, input.category, input.seriesKey);
         if (!emitted.ok) return emitted;
         await revalidate(['route:/trust', 'route:/labs/independence', 'diligence:library']);
@@ -81,7 +81,7 @@ export const UploadDiligenceDocument = defineCommand({
     return ctx.asWriter('content', async (w) => {
       const diligenceDocumentId = await insertDiligence(w, { ...input, ownerStaffId, status });
       if (status === 'current') await supersedeSeries(w, input.seriesKey, diligenceDocumentId);
-      await ctx.recordAudit({ action: 'upload', objectType: 'diligence_document', objectId: diligenceDocumentId, clientVisibility: 'visible', details: { series_key: input.seriesKey, category: input.category, status } });
+      await ctx.recordAudit({ action: 'upload', objectType: 'diligence_document', objectId: diligenceDocumentId, details: { series_key: input.seriesKey, category: input.category, status } });
       if (status === 'current') {
         const emitted = await publishEvent(ctx, diligenceDocumentId, input.category, input.seriesKey);
         if (!emitted.ok) return emitted;
@@ -116,7 +116,7 @@ export const WithdrawDiligenceDocument = defineCommand({
     if (!document) return fail(CONTENT_ERRORS.notFound);
     return ctx.asWriter('content', async (w) => {
       if (!(await withdrawDiligence(w, document.id))) return fail(CONTENT_ERRORS.conflict);
-      await ctx.recordAudit({ action: 'edit', objectType: 'diligence_document', objectId: document.id, clientVisibility: 'visible', details: { status: 'withdrawn', reason: input.reason.slice(0, 120) } });
+      await ctx.recordAudit({ action: 'edit', objectType: 'diligence_document', objectId: document.id, details: { status: 'withdrawn', reason: input.reason.slice(0, 120) } });
       await revalidate(['route:/trust', 'route:/labs/independence', 'diligence:library']);
       return ok({ diligenceDocumentId: document.id });
     });
@@ -174,8 +174,11 @@ export const RequestDocument = defineCommand({
         dueAt,
       });
       const itemCount = await insertRequestItems(w, documentRequestId, input.diligenceDocumentIds);
+      // `clientVisibility` needs a tenant (platform.audit_log ck_audit_log__client_visibility_tenant): a lab
+      // member's request is mirrored to their L-19 log; a prospect has no org to mirror it to yet.
       await ctx.recordAudit({
-        action: 'create', objectType: 'document_request', objectId: documentRequestId, clientVisibility: 'visible',
+        action: 'create', objectType: 'document_request', objectId: documentRequestId,
+        ...(isProspect ? {} : { clientVisibility: 'visible' as const, labOrgId: ctx.actor.labOrgId as string }),
         actorKind: ctx.actor.kind, actorUserId: ctx.actor.userId,
         details: { ref, request_type: input.requestType, items: itemCount },
       });
@@ -217,7 +220,7 @@ export const AssignDocumentRequest = defineCommand({
         ...(needsNda ? { ndaStatus: 'pending' as const, ndaEnvelopeRef: input.ndaEnvelopeRef } : {}),
       });
       if (!moved) return fail(CONTENT_ERRORS.conflict);
-      await ctx.recordAudit({ action: 'edit', objectType: 'document_request', objectId: request.id, clientVisibility: 'visible', details: { status, nda: needsNda } });
+      await ctx.recordAudit({ action: 'edit', objectType: 'document_request', objectId: request.id, ...tenant(request.labOrgId), details: { status, nda: needsNda } });
       return ok({ documentRequestId: request.id, status });
     });
   },
@@ -241,7 +244,7 @@ export const RecordNdaSigned = defineCommand({
       if (!(await setRequestStatus(w, request.id, { status: 'in_progress', from: ['nda_pending'], ndaStatus: 'signed', ndaEnvelopeRef: input.ndaEnvelopeRef }))) {
         return fail(CONTENT_ERRORS.conflict);
       }
-      await ctx.recordAudit({ action: 'edit', objectType: 'document_request', objectId: request.id, clientVisibility: 'visible', details: { nda_status: 'signed' } });
+      await ctx.recordAudit({ action: 'edit', objectType: 'document_request', objectId: request.id, ...tenant(request.labOrgId), details: { nda_status: 'signed' } });
       return ok({ documentRequestId: request.id });
     });
   },
@@ -273,11 +276,11 @@ export const FulfilDocumentRequest = defineCommand({
         await markItemReleased(w, item.id);
         await ctx.recordAudit({
           action: 'download', objectType: 'diligence_document', objectId: item.diligenceDocumentId,
-          clientVisibility: 'visible',
+          ...tenant(request.labOrgId),
           details: { document_request_ref: request.ref, title: item.title, access_mode: item.accessMode },
         });
       }
-      await ctx.recordAudit({ action: 'edit', objectType: 'document_request', objectId: request.id, clientVisibility: 'visible', details: { status: 'fulfilled', items: items.length } });
+      await ctx.recordAudit({ action: 'edit', objectType: 'document_request', objectId: request.id, ...tenant(request.labOrgId), details: { status: 'fulfilled', items: items.length } });
       const emitted = await ctx.emit(
         ContentDocumentRequestFulfilled,
         { document_request_id: typed.documentRequest(request.id), ...(request.labOrgId ? { lab_org_id: typed.labOrg(request.labOrgId) } : {}) },
@@ -303,7 +306,7 @@ export const DeclineDocumentRequest = defineCommand({
       if (!(await setRequestStatus(w, request.id, { status: 'declined', from: ['submitted', 'nda_pending', 'in_progress'], declineReason: input.reason }))) {
         return fail(CONTENT_ERRORS.conflict);
       }
-      await ctx.recordAudit({ action: 'edit', objectType: 'document_request', objectId: request.id, clientVisibility: 'visible', details: { status: 'declined' } });
+      await ctx.recordAudit({ action: 'edit', objectType: 'document_request', objectId: request.id, ...tenant(request.labOrgId), details: { status: 'declined' } });
       return ok({ documentRequestId: request.id });
     });
   },
@@ -325,6 +328,11 @@ export const WatchDocumentRequestSla = defineCommand({
     return ok({ overdue: overdue.length });
   },
 });
+
+/** A staff action on a tenant's request is mirrored to that lab's L-19 log (C16); a prospect has no org yet. */
+function tenant(labOrgId: string | null): { clientVisibility: 'visible'; labOrgId: string } | Record<string, never> {
+  return labOrgId === null ? {} : { clientVisibility: 'visible', labOrgId };
+}
 
 /** Business days without a holiday calendar yet: weekends are skipped (reported for 26's business calendar). */
 export function addBusinessDays(fromIso: string, days: number): string {
