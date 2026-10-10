@@ -5,3 +5,7 @@
 import 'server-only';
 
 export { manifest } from './manifest';
+export * from './registry';
+export { configureContent, contentPorts } from './infra/runtime';
+export type { ContentPorts, ContentSourcePort, CacheRevalidator, BotCheck, NdaEnvelopePort, ContentHasher } from './domain/ports';
+export { CONTENT_ERRORS } from './domain/errors';

@@ -126,7 +126,7 @@ export async function insertLegalVersion(w: DbTransaction, v: {
       (legal_document_id, version_no, version_label, effective_on, published_at, is_material, non_material_reason,
        plain_summary, change_summary, source_sha256, git_commit_sha, approved_by_staff_id, decision_record_id, status)
     values (${v.legalDocumentId}, ${v.versionNo}, ${v.versionLabel}, ${v.effectiveOn}, now(), ${v.isMaterial},
-            ${v.nonMaterialReason}, ${s.json([...v.plainSummary])}, ${v.changeSummary}, ${v.sourceSha256},
+            ${v.nonMaterialReason}, ${s.json([...v.plainSummary] as never)}, ${v.changeSummary}, ${v.sourceSha256},
             ${v.gitCommitSha}, ${v.approvedByStaffId}, ${v.decisionRecordId}, ${v.status})
     returning id`;
   return rows[0]?.id as string;

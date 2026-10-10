@@ -84,7 +84,7 @@ export async function insertConsent(w: DbTransaction, c: {
       (consent_type, subject_kind, practitioner_id, lab_org_id, external_person_name, external_person_email, scope,
        consent_text_sha256, granted_via, evidence_file_id, expires_on, is_paid_contribution, status)
     values (${c.consentType}, ${c.subjectKind}, ${c.practitionerId}, ${c.labOrgId}, ${c.externalPersonName},
-            ${c.externalPersonEmail}, ${s.json(c.scope)}, ${c.consentTextSha256}, ${c.grantedVia},
+            ${c.externalPersonEmail}, ${s.json(c.scope as never)}, ${c.consentTextSha256}, ${c.grantedVia},
             ${c.evidenceFileId}, ${c.expiresOn}, ${c.isPaidContribution}, 'active')
     returning id`;
   return rows[0]?.id as string;

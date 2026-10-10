@@ -328,12 +328,12 @@ export async function insertVersion(w: DbTransaction, v: {
        benchmark_version_ids, copy_gate_keys, consent_ids, media_asset_ids, account_panels, authors,
        reading_minutes, lint_result, lint_rule_version, approved_by_staff_id, published_at, status, correction_note)
     values (${v.documentId}, ${v.versionNo}, ${v.gitCommitSha}, ${v.sourceSha256}, ${v.compiledSha256}, ${v.release},
-            ${v.title}, ${v.summary}, ${s.json(v.frontmatter)}, ${v.frontmatterSchemaVersion}, ${v.bodyText},
-            ${[...v.ledgerMetricKeys] as string[]}::text[], ${s.json([...v.figureDefinitionRefs])},
+            ${v.title}, ${v.summary}, ${s.json(v.frontmatter as never)}, ${v.frontmatterSchemaVersion}, ${v.bodyText},
+            ${[...v.ledgerMetricKeys] as string[]}::text[], ${s.json([...v.figureDefinitionRefs] as never)},
             ${[...v.benchmarkVersionIds] as string[]}::uuid[], ${[...v.copyGateKeys] as string[]}::text[],
             ${[...v.consentIds] as string[]}::uuid[], ${[...v.mediaAssetIds] as string[]}::uuid[],
-            ${[...v.accountPanels] as string[]}::text[], ${s.json([...v.authors])}, ${v.readingMinutes},
-            ${s.json(v.lintResult)}, ${v.lintRuleVersion}, ${v.approvedByStaffId}, now(), 'published',
+            ${[...v.accountPanels] as string[]}::text[], ${s.json([...v.authors] as never)}, ${v.readingMinutes},
+            ${s.json(v.lintResult as never)}, ${v.lintRuleVersion}, ${v.approvedByStaffId}, now(), 'published',
             ${v.correctionNote})
     returning id`;
   return rows[0]?.id as string;
