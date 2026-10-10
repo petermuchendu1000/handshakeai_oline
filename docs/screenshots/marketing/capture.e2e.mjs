@@ -70,10 +70,14 @@ const PAGES = [
   ['m-33-quality', '/labs/quality'],
   ['m-34-evaluations', '/labs/evaluations'],
   ['m-35-expert-data', '/labs/expert-data'],
+  ['m-36-environments', '/labs/environments'],
   ['m-37-network', '/labs/network'],
   ['m-43-scope', '/labs/scope'],
-  // S-18 is not an M page, but it carries the same subscribe form as M-31, so a copy change there
-  // makes its capture stale too. It keeps the name the earlier run gave it.
+  // Not M pages, but public pages on this host whose status tones the marketing sweep owns: S-18 carries the
+  // same subscribe form as M-31, and S-08/S-12 are the two pages where a status colour is chosen per row.
+  // They keep the uppercase names the earlier legal run gave that set.
+  ['S-08-maintenance', '/maintenance'],
+  ['S-12-status', '/status'],
   ['S-18-subprocessors', '/legal/subprocessors'],
 ];
 
