@@ -4,7 +4,7 @@
  * personal data (33 §3.5).
  */
 import { createDbHarness, dbActors, fixtureIds, type Harness } from '@pantheons/testing/db';
-import { fail, ok, type ActorContext, type DecisionRecorder, type StaffRole, formatTypedId } from '@pantheons/kernel';
+import { fail, formatTypedId, ok, type ActorContext, type DecisionRecorder, type StaffRole } from '@pantheons/kernel';
 import { queries } from '../../src/registry';
 
 /** Records what consequential commands asked for and answers with fresh ids (the real kernel is 18's, tested there). */

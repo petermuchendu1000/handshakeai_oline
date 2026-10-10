@@ -12,8 +12,8 @@ import { createDb, pgAuditRecorder, setLocalRoleStatement, type Db, type Transac
 import {
   defineQuery,
   executeCommand,
-  formatTypedId,
   executeQuery,
+  formatTypedId,
   fail,
   instantFromEpochMs,
   isCommitmentParameterKey,

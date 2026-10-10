@@ -99,6 +99,17 @@ This is the second human for two-person controls (§5) becoming a hard blocker r
 |---|---|---|
 | **Environments: build the sandbox runtime ourselves, or run on a partner's?** And which domains come first? | D-83 (open) | Both change what the service is. M-36 `/labs/environments` is built and live, and names **no date**, because naming one would invent two commitments rather than one. The page takes a date the moment there is one. |
 
+## 4e. May more than one rate method be active at once? (silent mispricing risk)
+
+`pay.get_rate_card` takes the in-force version of **every** active method, and nothing limits `pay.rate_methods` to one active row — the unique index is on `key` alone. Two active methods with cards on the same dimensions both match, and the precedence chain ends in `(rate_unit, id)`, so **which rate applies depends on uuid ordering**. The publish lint cannot catch it: it only sees the version being submitted, not other active methods.
+
+Nothing is mispriced today (one method is active), and no pricing semantics were changed pending your answer.
+
+- **"At most one active method"** → a partial unique index. Simple, and probably what is intended.
+- **"Several may be active"** → the lint must be extended across all active methods, and the precedence needs a defined tiebreak that is not uuid order.
+
+This was found because a test fixture and a reference seed planted cards on identical dimensions and the test silently priced against the wrong one.
+
 ## 4d. Must every offerable engagement carry a place cap?
 
 A lab may publish a listing **without** a number of places — "Limited intake" is a supported shape (D-70), and the public listing page is built for it. But an offer needs a cap to know how many to send.
