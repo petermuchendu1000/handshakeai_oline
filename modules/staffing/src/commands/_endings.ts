@@ -74,7 +74,7 @@ export async function issueOne(ctx: CommandContext, noticeId: string): Promise<R
     const e = await ctx.emit(
       StaffingPlacementEndingNoticeIssued,
       {
-        ending_notice_id: formatTypedId('enn', notice.id), placement_id: formatTypedId('plc', placement.id), kind: notice.kind, reason_code: notice.reasonCode, end_on: endOn,
+        ending_notice_id: formatTypedId('enn', notice.id), placement_id: formatTypedId('plc', placement.id), kind: notice.kind, reason_code: notice.reasonCode, notice_on: issuedOn, end_on: endOn,
         notice_days_required: notice.noticeDaysRequired, notice_days_given: Math.max(0, notice.noticeDaysRequired - shortfall), shortfall_days: shortfall,
         wind_down: { amount_minor: amount, currency: wd.value.currency }, wind_down_calc_sha256: wd.value.calculationSha256, decision_record_id: dr.value,
       },

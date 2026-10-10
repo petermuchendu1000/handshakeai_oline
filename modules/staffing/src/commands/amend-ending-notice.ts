@@ -30,6 +30,8 @@ export const AmendEndingNotice = defineCommand({
     if (!n) return fail(STAFFING_ERRORS.notFound);
     if (!(await staffCan(ctx.tx, 'endings:write', n.labOrgId))) return fail(STAFFING_ERRORS.forbidden);
     if (n.status !== 'issued' || n.issuedOn === null) return fail(STAFFING_ERRORS.invalidTransition);
+    // The notice's issue date, which an amendment never changes: 17 dates wind-down pay from it (C2).
+    const noticeOn: string = n.issuedOn;
     const placement = await findPlacement(ctx.tx, n.placementId);
     if (!placement) return fail(STAFFING_ERRORS.notFound);
     const wd = await windDownFor(ctx, placement.id, n.issuedOn, input.newEndOn, n.lostWeeklySeconds ?? undefined);
@@ -51,7 +53,7 @@ export const AmendEndingNotice = defineCommand({
       await ctx.recordAudit({ action: 'edit', objectType: 'ending_notice', objectId: n.id, objectRef: n.ref, labOrgId: n.labOrgId, decisionRecordId: dr.value, details: { amendment_no: no } });
       const e = await ctx.emit(
         StaffingPlacementEndingNoticeAmended,
-        { ending_notice_id: formatTypedId('enn', n.id), placement_id: formatTypedId('plc', n.placementId), old_end_on: n.endOn, new_end_on: input.newEndOn, old_wind_down: { amount_minor: n.windDownMinor, currency: n.currency }, new_wind_down: { amount_minor: newMinor, currency: n.currency }, practitioner_agreement_dr_id: input.practitionerAgreementDrId },
+        { ending_notice_id: formatTypedId('enn', n.id), placement_id: formatTypedId('plc', n.placementId), notice_on: noticeOn, old_end_on: n.endOn, new_end_on: input.newEndOn, old_wind_down: { amount_minor: n.windDownMinor, currency: n.currency }, new_wind_down: { amount_minor: newMinor, currency: n.currency }, practitioner_agreement_dr_id: input.practitionerAgreementDrId },
         { aggregateId: n.id, tenantId: n.labOrgId, subjectPractitionerId: n.practitionerId },
       );
       return e.ok ? ok({ amendmentNo: no, endOn: input.newEndOn, windDownMinor: newMinor }) : e;

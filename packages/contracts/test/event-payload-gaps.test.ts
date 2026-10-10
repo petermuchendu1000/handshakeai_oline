@@ -1,0 +1,91 @@
+/**
+ * The payload fields consumers were missing (reported by the 17 Pay build). Each is now in the producing module's
+ * §5.3 table and therefore in the generated descriptor, which `ctx.emit` validates — so an emitter that forgets a
+ * required field fails at emit time instead of leaving the consumer to guess.
+ */
+import { describe, expect, test } from 'vitest';
+import { StaffingPlacementEndingNoticeAmended, StaffingPlacementEndingNoticeIssued } from '../src/staffing/events';
+import { WorkBriefSubmitted, WorkWorkSessionClosed } from '../src/work/events';
+import { PayDisputeOpened } from '../src/pay/events';
+import { StandingAccountReviewDecided, StandingAppealDecided, StandingChainVerificationFailed } from '../src/standing/events';
+import { VettingQualificationResultIssued } from '../src/vetting/events';
+
+const uuid = () => crypto.randomUUID();
+
+describe('work pays from pay_subject (17 §5.4)', () => {
+  const session = {
+    work_session_id: uuid(), subject_type: 'brief', subject_id: uuid(), engagement_id: uuid(), lab_org_id: uuid(),
+    focused_seconds: 600, credited_seconds: 0, is_rework: false, closed_at: new Date().toISOString(), placement_id: uuid(),
+    protected_category: null, close_reason: 'submitted', paused_seconds: 0, held_seconds: 0, cap_seconds: 7200,
+  };
+
+  test('work.work_session.closed carries pay_subject, and null is a valid answer for unpriced work', () => {
+    expect(WorkWorkSessionClosed.payload.safeParse({ ...session, pay_subject: 'pairwise' }).success).toBe(true);
+    expect(WorkWorkSessionClosed.payload.safeParse({ ...session, pay_subject: null }).success).toBe(true);
+    expect(Object.keys(WorkWorkSessionClosed.payload.shape)).toContain('pay_subject');
+  });
+
+  test('work.brief.submitted carries pay_subject', () => {
+    expect(Object.keys(WorkBriefSubmitted.payload.shape)).toContain('pay_subject');
+    expect(
+      WorkBriefSubmitted.payload.safeParse({
+        brief_id: uuid(), submission_id: uuid(), revision_no: 1, item_id: uuid(), engagement_id: uuid(),
+        brief_type_code: 'pairwise', purpose: 'production', pay_subject: 'pairwise', standard_version_id: uuid(),
+        submitted_at: new Date().toISOString(), client_submitted_at: new Date().toISOString(), is_offline_queued: false, is_late_offline: false,
+      }).success,
+    ).toBe(true);
+  });
+});
+
+describe('staffing dates wind-down pay from notice_on (C2)', () => {
+  const issued = {
+    ending_notice_id: uuid(), placement_id: uuid(), kind: 'early_end', reason_code: 'ENG-END/scope_change',
+    end_on: '2026-11-01', notice_days_required: 14, notice_days_given: 14, shortfall_days: 0,
+    wind_down: { amount_minor: '0', currency: 'GBP' }, wind_down_calc_sha256: 'a'.repeat(64), decision_record_id: uuid(),
+  };
+
+  test('ending_notice_issued requires notice_on: an emitter cannot omit it and leave 17 to assume today', () => {
+    expect(StaffingPlacementEndingNoticeIssued.payload.safeParse(issued).success).toBe(false);
+    expect(StaffingPlacementEndingNoticeIssued.payload.safeParse({ ...issued, notice_on: '2026-10-18' }).success).toBe(true);
+  });
+
+  test('ending_notice_amended requires notice_on, which an amendment never changes', () => {
+    const amended = {
+      ending_notice_id: uuid(), placement_id: uuid(), old_end_on: '2026-11-01', new_end_on: '2026-11-15',
+      old_wind_down: { amount_minor: '0', currency: 'GBP' }, new_wind_down: { amount_minor: '0', currency: 'GBP' },
+      practitioner_agreement_dr_id: null,
+    };
+    expect(StaffingPlacementEndingNoticeAmended.payload.safeParse(amended).success).toBe(false);
+    expect(StaffingPlacementEndingNoticeAmended.payload.safeParse({ ...amended, notice_on: '2026-10-18' }).success).toBe(true);
+  });
+});
+
+describe('ids that are genuinely absent are nullable, not a nil UUID', () => {
+  test('pay.dispute.opened.decide_by_on is null until the C5 SLA parameter is seeded', () => {
+    const base = { pay_dispute_id: 'pqy_01JA00000000000000000000AB', ref: 'PQ-ABC123', category: 'rate_wrong' };
+    expect(PayDisputeOpened.payload.safeParse({ ...base, decide_by_on: null }).success).toBe(true);
+    expect(PayDisputeOpened.payload.safeParse({ ...base, decide_by_on: '2026-11-01' }).success).toBe(true);
+  });
+
+  test('standing may say "no appeal", "no revision" and "no fraud finding" without inventing a uuid', () => {
+    expect(
+      StandingAccountReviewDecided.payload.safeParse({ account_review_id: uuid(), outcome: 'withdrawn', appeal_id: null, dr_id: uuid(), revises_dr_id: null }).success,
+    ).toBe(true);
+    expect(
+      StandingAppealDecided.payload.safeParse({
+        appeal_id: uuid(), subject: { type: 'account_review', id: uuid() }, outcome: 'upheld', grounds: ['process'],
+        dr_id: uuid(), original_dr_id: uuid(), fraud_finding_dr_id: null, remedies: [],
+      }).success,
+    ).toBe(true);
+    expect(StandingChainVerificationFailed.payload.safeParse({ chain_day: '2026-10-09', result: 'row_hash_mismatch', first_bad_dr_id: null }).success).toBe(true);
+  });
+
+  test('a vetting result with no application and no predecessor parses', () => {
+    expect(
+      VettingQualificationResultIssued.payload.safeParse({
+        qualification_result_id: uuid(), application_id: null, practitioner_id: uuid(), qualification_id: uuid(),
+        outcome: 'qualified', band_code: 'B', supersedes_result_id: null,
+      }).success,
+    ).toBe(true);
+  });
+});

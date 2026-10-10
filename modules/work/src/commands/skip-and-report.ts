@@ -20,6 +20,7 @@ import { insertNote, openSessionOf } from '../infra/sessions';
 import { sqlOf } from '@pantheons/db';
 import {
   briefRate,
+  briefSessionContext,
   closeSession,
   failNotFound,
   failTransition,
@@ -55,7 +56,7 @@ export const SkipBrief = defineCommand({
       const open = await openSessionOf(w, 'brief', brief.id);
       let total = 0;
       if (open) {
-        const closed = await closeSession(ctx, w, params.value, open.id, 'skipped', { present: true, extra: { rate: briefRate(brief), purpose: brief.purpose } });
+        const closed = await closeSession(ctx, w, params.value, open.id, 'skipped', { present: true, extra: await briefSessionContext(w, brief) });
         if (!closed.ok) return closed;
         total = closed.value.loggedSeconds + closed.value.addedSeconds + closed.value.outageCreditSeconds;
       }
@@ -174,7 +175,7 @@ export const ReportProblem = defineCommand({
       if (target?.status === 'set_aside') {
         const open = await openSessionOf(w, 'brief', brief.id);
         if (open) {
-          const closed = await closeSession(ctx, w, params.value, open.id, 'set_aside', { present: true, extra: { rate: briefRate(brief), purpose: brief.purpose } });
+          const closed = await closeSession(ctx, w, params.value, open.id, 'set_aside', { present: true, extra: await briefSessionContext(w, brief) });
           if (!closed.ok) return closed;
         }
         const moved = await updateBrief(w, brief.id, ['in_progress'], { status: 'set_aside' });

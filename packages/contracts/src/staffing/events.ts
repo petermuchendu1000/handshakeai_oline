@@ -358,6 +358,7 @@ export const StaffingPlacementEndingNoticeAmended = defineEvent({
   payload: z.object({
     ending_notice_id: f.entityId,
     placement_id: f.entityId,
+    notice_on: f.civilDate,
     practitioner_agreement_dr_id: f.entityId.nullable(),
   }).passthrough(),
   payloadSpecified: true,
@@ -378,6 +379,7 @@ export const StaffingPlacementEndingNoticeIssued = defineEvent({
     placement_id: f.entityId,
     kind: z.unknown(),
     reason_code: z.unknown(),
+    notice_on: f.civilDate,
     end_on: f.civilDate,
     notice_days_required: z.unknown(),
     notice_days_given: z.unknown(),

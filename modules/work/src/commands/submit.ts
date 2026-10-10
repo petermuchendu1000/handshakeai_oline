@@ -31,8 +31,8 @@ import { findConfig, refreshQueueCounts } from '../infra/catalogue';
 import { readNumbers } from '../infra/parameters';
 import type { BriefRow } from '../infra/rows';
 import { latestSessionOf, openSessionOf } from '../infra/sessions';
-import { standardVersion } from '../infra/upstream';
-import { briefRate, closeSession, failNotFound, failTransition, isPractitioner, practitionerIdOf, typed, workLogParams } from './_shared';
+import { standardVersion, paySubjectFor } from '../infra/upstream';
+import { briefRate, briefSessionContext, closeSession, failNotFound, failTransition, isPractitioner, practitionerIdOf, typed, workLogParams } from './_shared';
 
 /** Attestation copy when the configuration names none (C16; template key and version, `ck_submissions__attestation_key`). */
 export const DEFAULT_ATTESTATION_KEY = 'work.attestation.own_work@1';
@@ -148,7 +148,7 @@ async function submit(ctx: CommandContext, input: z.output<typeof submitInput>, 
       if (!target) return failNotFound();
       sessionId = target.id;
       if (open) {
-        const closed = await closeSession(ctx, w, params.value, open.id, 'submitted', { present: true, tabId: input.tabId, extra: { rate: briefRate(brief), purpose: brief.purpose } });
+        const closed = await closeSession(ctx, w, params.value, open.id, 'submitted', { present: true, tabId: input.tabId, extra: await briefSessionContext(w, brief) });
         if (!closed.ok) return closed;
       }
     }
@@ -196,6 +196,8 @@ async function submit(ctx: CommandContext, input: z.output<typeof submitInput>, 
       engagement_id: brief.engagementId,
       brief_type_code: config.briefTypeCode,
       purpose: brief.purpose,
+      // The 17 pay subject the unit prices under; null for measurement purposes that carry no pay (AP11).
+      pay_subject: paySubjectFor(brief.purpose, config.briefTypeCode),
       ...(brief.qualificationAttemptId ? { qualification_attempt_id: brief.qualificationAttemptId } : {}),
       ...(brief.calibrationRoundId ? { calibration_round_id: brief.calibrationRoundId } : {}),
       standard_version_id: brief.standardVersionId,

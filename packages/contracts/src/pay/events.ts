@@ -106,7 +106,7 @@ export const PayDisputeOpened = defineEvent({
     ref: f.ref,
     category: z.unknown(),
     amount_in_question: z.unknown().optional(),
-    decide_by_on: f.civilDate,
+    decide_by_on: f.civilDate.nullable(),
     origin: z.object({ module: z.unknown(), ref: f.ref }).passthrough().optional(),
   }).passthrough(),
   payloadSpecified: true,

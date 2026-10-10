@@ -21,6 +21,7 @@ export const IAM_ERRORS = {
   voipNotAccepted: { code: 'IAM.VOIP_NOT_ACCEPTED', category: 'validation' },
   lastEmail: { code: 'IAM.LAST_EMAIL', category: 'precondition' },
   phoneNotAvailable: { code: 'IAM.PHONE_VERIFICATION_NOT_AVAILABLE', category: 'precondition' },
+  invalidPhone: { code: 'IAM.INVALID_PHONE', category: 'validation' },
 
   // Staff access (A-29; 10 §4.5, §5.1)
   grantTooLong: { code: 'IAM.GRANT_TOO_LONG', category: 'validation' },

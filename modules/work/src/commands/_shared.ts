@@ -23,9 +23,10 @@ import type { ReturnCause, SessionCloseReason, VoidCause } from '../domain/machi
 import { applyEvent, findGap, latestGap, type Gap, type IncomingEvent, type SessionState, type WorkLogParams } from '../domain/work-log';
 import { WorkBriefReturned, WorkBriefVoided, WorkWorkSessionClosed } from '../events';
 import { freeSlot, setDraftExpiry, updateBrief } from '../infra/briefs';
-import { refreshQueueCounts } from '../infra/catalogue';
+import { findConfig, refreshQueueCounts } from '../infra/catalogue';
 import { readNumbers } from '../infra/parameters';
 import type { BriefRow, SessionRow } from '../infra/rows';
+import { sessionPaySubject } from '../infra/upstream';
 import { appendEvent, findSession, openSessionOf, otherCountingSession, saveSession, sessionEvents, type EventToAppend } from '../infra/sessions';
 
 // ---- authorisation ------------------------------------------------------------------------------------------
@@ -162,6 +163,8 @@ export function serverEndAt(session: SessionState, now: Instant, present: boolea
 export interface ClosedSessionContext {
   readonly rate?: { readonly amountMinor: string; readonly currency: string; readonly unit: string } | null;
   readonly purpose?: string | null;
+  /** The brief type of a brief session, so the event can name the 17 pay subject its time prices under. */
+  readonly briefTypeCode?: string | null;
 }
 
 /** Emits `work.work_session.closed` (C1, 35 R-051): facts only; the practitioner is the envelope subject. */
@@ -189,6 +192,8 @@ export async function emitSessionClosed(ctx: CommandContext, s: SessionRow, extr
       estimate_max_seconds: s.estimateMaxSeconds,
       ...(extra.rate ? { rate: { amount_minor: extra.rate.amountMinor, currency: extra.rate.currency, unit: extra.rate.unit } } : {}),
       ...(extra.purpose ? { purpose: extra.purpose } : {}),
+      // 17 prices this time under its pay subject; null for measurement work that is not priced (AP11).
+      pay_subject: sessionPaySubject({ subjectType: s.subjectType, purpose: extra.purpose ?? null, briefTypeCode: extra.briefTypeCode ?? null }),
     },
     { aggregateId: s.id, tenantId: s.labOrgId, subjectPractitionerId: s.practitionerId },
   );
@@ -196,6 +201,15 @@ export async function emitSessionClosed(ctx: CommandContext, s: SessionRow, extr
 }
 
 export const briefRate = (b: BriefRow) => ({ amountMinor: b.rateMinor, currency: b.currency, unit: b.rateUnit });
+
+/**
+ * The closed-session facts of a brief: its rate snapshot, purpose and brief type (the last for the event's
+ * `pay_subject`). One config read; a brief whose config has gone leaves the pay subject null rather than guessed.
+ */
+export async function briefSessionContext(tx: DbTransaction, b: BriefRow): Promise<ClosedSessionContext> {
+  const config = await findConfig(tx, b.briefConfigVersionId);
+  return { rate: briefRate(b), purpose: b.purpose, briefTypeCode: config?.briefTypeCode ?? null };
+}
 
 /**
  * Closes a session with the event for its terminal path (`submitted` for a submission, `closed` otherwise) and emits
@@ -237,7 +251,7 @@ export async function closeBriefSession(
 ): Promise<Result<SessionRow | null>> {
   const open = await openSessionOf(w, 'brief', brief.id);
   if (!open) return ok(null);
-  return closeSession(ctx, w, params, open.id, reason, { present, extra: { rate: briefRate(brief), purpose: brief.purpose } });
+  return closeSession(ctx, w, params, open.id, reason, { present, extra: await briefSessionContext(w, brief) });
 }
 
 /**

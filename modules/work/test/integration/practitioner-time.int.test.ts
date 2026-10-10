@@ -156,3 +156,25 @@ describe('work.GetSubmissionFacts (16 sampling intake and the time-length check)
     });
   });
 });
+
+/** The emitted payload of an event, newest first. */
+const emitted = (h: Harness, type: string) =>
+  h.sql<{ payload: Record<string, unknown> }>('app_system', `select payload from platform.outbox_events where type = $1 order by recorded_at desc`, [type]);
+
+describe('pay_subject on the events 17 prices from (17 §5.4)', () => {
+  test('work.brief.submitted and work.work_session.closed both name the pay subject', async () => {
+    await withRollback(async (h) => {
+      await registerPlugins(h);
+      const p = await makePractitioner(h);
+      const e = await makeEngagement(h, 1);
+      await placePractitioner(h, p, e);
+      await workOneBrief(h, p, e.engagementId, 600);
+      const submitted = await emitted(h, 'work.brief.submitted');
+      // A production brief prices under its brief type, so 17 can pick a rate card without a second query.
+      expect(submitted[0]?.payload['pay_subject']).toBe('pairwise');
+      const closed = await emitted(h, 'work.work_session.closed');
+      expect(closed[0]?.payload['pay_subject']).toBe('pairwise');
+      expect(closed[0]?.payload['subject_type']).toBe('brief');
+    });
+  });
+});

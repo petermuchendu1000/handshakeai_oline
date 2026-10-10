@@ -53,16 +53,20 @@ export { completeWithCode, completeWithLink, finishSignIn, isHostRefusal, startS
 export { resolveActor, revokeOtherSessions, revokeSession, signOut, type ActorView, type ResolvedActor } from './flows/session';
 export { completeTotpChallenge, confirmTotpSetup, startTotpSetup } from './flows/mfa';
 export { confirmLink, handleSendEmailHook, type HookOutcome } from './flows/auth-email';
+export { normaliseEmailForContactPoint, removeContactPoint, sendPhoneCode, verifyPhoneCode, type PhoneCodeSent } from './flows/contact-points';
 
 export { HmacKeyedHasher } from './infra/keyed-hash';
 export { SupabaseAuthPort } from './infra/supabase-auth';
 export { SupabaseAuthAdminPort } from './infra/auth-admin-port';
 export { JwksTokenVerifier } from './infra/jwt';
 export type { FetchLike } from './infra/http';
-export type { AuthAdminPort, AuthPort, AuthSession, BotCheckPort, KeyedHasher, TokenVerifier, TotpEnrolment, VerifiedClaims } from './domain/ports';
+export type { AuthAdminPort, AuthPort, AuthSession, BotCheckPort, DnsPort, KeyedHasher, SmsPort, TokenVerifier, TotpEnrolment, VerifiedClaims } from './domain/ports';
 
 export { IAM_ERRORS } from './domain/errors';
 export { isSignInHost, LANDING_PATH, type SignInHost } from './domain/hosts';
 export { safeNextPath } from './domain/next-path';
 export { isReachableWhenLimited, LIMITED_SHELL_ALLOWLIST } from './domain/limited-shell';
 export { isStepUpRecent, STEP_UP_PATH, stepUpWindowSeconds } from './domain/step-up';
+export { maskPhone, normalisePhone, PHONE_CHANNELS, phoneInputSchema, type PhoneChannel } from './domain/phone';
+export { ERASER_MODULES, EXPORTER_MODULES, exportQueryName, outstandingErasers } from './domain/registries';
+export { DELETE_CONFIRMATION, type ClosureBlocker } from './domain/closure';

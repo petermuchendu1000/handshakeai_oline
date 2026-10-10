@@ -229,6 +229,30 @@ export function paySubjectFor(purpose: string, briefTypeCode: string): PaySubjec
   return (PAY_SUBJECTS as readonly string[]).includes(subject) ? (subject as PaySubject) : null;
 }
 
+/** The pay subjects a Work log session can price under: the brief subjects above plus the non-brief session kinds. */
+export type SessionPaySubject = PaySubject | 'referee_review' | 'screening';
+
+/**
+ * The 17 pay subject a closed session's time prices under (`work.work_session.closed.pay_subject`). 17's accrual
+ * needs it to pick a rate card, and before this field existed its subscriber skipped the event and waited for the
+ * nightly re-accrual. Null is a real answer: `ceiling`, `realism` and `gold_check` briefs are measurement work with
+ * no pay subject, and 17 must not price them on a guess (AP11).
+ */
+export function sessionPaySubject(input: { subjectType: 'brief' | 'review' | 'training_module' | 'calibration_round' | 'screening_conversation'; purpose?: string | null; briefTypeCode?: string | null }): SessionPaySubject | null {
+  switch (input.subjectType) {
+    case 'review':
+      return 'referee_review';
+    case 'training_module':
+      return 'training';
+    case 'calibration_round':
+      return 'calibration';
+    case 'screening_conversation':
+      return 'screening';
+    case 'brief':
+      return input.purpose && input.briefTypeCode ? paySubjectFor(input.purpose, input.briefTypeCode) : null;
+  }
+}
+
 export interface RateCardFacts {
   readonly capSeconds: number;
   readonly rate: { amountMinor: string; unit: RateUnit; currency: string };
