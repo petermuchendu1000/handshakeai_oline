@@ -158,8 +158,6 @@
   "L-17.catalogue.empty": "The event catalogue is not available right now.",
   "L-17.catalogue.scheme": "Signed with {scheme}. API version {version}.",
   "L-17.catalogue.fields": "Fields in the payload",
-  "L-17.keys.title": "API keys",
-  "L-17.keys.unavailable": "API keys are not part of this page yet.",
   "L-17.notice.verified": "Endpoint verified.",
   "L-17.notice.disabled": "Endpoint switched off.",
   "L-17.notice.enabled": "Endpoint switched on.",
