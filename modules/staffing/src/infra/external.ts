@@ -1,15 +1,19 @@
 /**
- * Queries staffing calls in other modules (14 §8), declared here by descriptor because `@pantheons/contracts`
- * carries names only (37 §18). Each descriptor states the shape staffing relies on; the owners' implementations
- * are registered in the composition root under the same name. A call to an unregistered query, or an answer that
- * does not parse against the shape below, fails closed (00 §10, AP11): no offer without terms and a rate card, no
- * notice without a computed wind-down (X8), no match run without engagement terms.
+ * Queries staffing calls in other modules (14 §8).
  *
- * Shapes requested from the owners (reported): 13 `GetEngagementTerms`, `ListEngagementListings`,
- * `ListDemandSchedule`, `GetProject`; 17 `CalculateWindDown`, `GetRateCard`, `GetReferenceFxRate`, `GetPayOwed`,
- * `GetPayeeReadiness`; 11 `GetMatchingFacts`, `CountVerifiedPool`, `GetLegalName`; 12 `CheckEligibility`,
- * `GetQualificationResult`, `ListQualificationResults`; 15 `GetWeeklyHoursByField`; 18 `GetOfferRestriction`;
- * 19 `GetLevel`; 25 `GetProtectedSettings`.
+ * **Where the owner publishes a typed descriptor, staffing imports and re-exports it** rather than restating the
+ * shape (37 §18; the pattern 17 uses in its own `infra/upstream.ts`). The registry resolves a query by name and
+ * validates the answer against the *owner's* descriptor, so a local copy that has drifted is not a type error — it
+ * is a runtime failure on a live surface, which is how `GetRateCard`, `CalculateWindDown` and `GetReferenceFxRate`
+ * came to be called with inputs 17 rejects outright. Importing makes the next drift a build break instead.
+ *
+ * A call to an unregistered query, or an answer that does not parse, fails closed (00 §10, AP11): no offer without
+ * terms and a rate card, no notice without a computed wind-down (X8), no match run without engagement terms.
+ *
+ * **Still awaiting an owner's descriptor** (requested under `35` R-070; declared below as the shape staffing needs,
+ * and only these): 11 `GetMatchingFacts`; 12 `ListQualificationResults`; 13 `GetOnboardingEstimates`;
+ * 18 `GetOfferRestriction`; 25 `GetProtectedOptIn` (25 publishes `GetProtectedSettings`, which answers the
+ * signed-in practitioner only — matching needs another person's opt-in).
  */
 import { fail, ok, queryDescriptor, type AnyQueryDescriptor, type DbTransaction, type ErrorCode, type QueryCaller, type Result } from '@pantheons/kernel';
 import { z } from 'zod';
@@ -86,24 +90,18 @@ export const engagementTermsSchema = z.object({
 });
 export type EngagementTerms = z.infer<typeof engagementTermsSchema>;
 
-export const LabsGetEngagementTerms = queryDescriptor({ name: 'labs.GetEngagementTerms', input: z.object({ engagementId: uuid }), output: engagementTermsSchema });
-export const LabsListEngagementListings = queryDescriptor({
-  name: 'labs.ListEngagementListings',
-  input: z.object({ fieldIds: z.array(uuid).optional() }),
-  output: z.object({
-    items: z.array(z.object({ engagementId: uuid, slug: z.string(), title: z.string(), fieldId: uuid, sectorLabel: z.string(), rate: z.object({ amountMinor: minor, currency: z.string(), unit: rateUnit }), postedAt: z.string() })),
-  }),
-});
-export const LabsListDemandSchedule = queryDescriptor({
-  name: 'labs.ListDemandSchedule',
-  input: z.object({ fieldIds: z.array(uuid), fromWeekOn: isoDate, weeks: z.number().int().min(1).max(26) }),
-  output: z.object({ rows: z.array(z.object({ fieldId: uuid, weekOn: isoDate, signedSowSeconds: z.number().int().min(0), pipelineWeightedSeconds: z.number().int().min(0) })) }),
-});
-export const LabsGetProject = queryDescriptor({
-  name: 'labs.GetProject',
-  input: z.object({ projectId: uuid }),
-  output: z.object({ projectId: uuid, labOrgId: uuid, name: z.string(), phase: z.string(), engagementIds: z.array(uuid) }),
-});
+// ------------------------------------------------------------------------------------------------------------------
+// 13 Labs — the owner publishes these typed, so staffing imports the owner's descriptor.
+// ------------------------------------------------------------------------------------------------------------------
+
+/** 13 §5.2: one engagement's terms (`35` R-070). See `engagementTermsSchema` above for what 13 does not yet carry. */
+export const LabsGetEngagementTerms = LabsContract.GetEngagementTerms;
+/** 13 §5.2: the open listings board (E-14). Rows are `listings`, with the rate flat on the card. */
+export const LabsListEngagementListings = LabsContract.ListEngagementListings;
+/** 13 §5.2: signed-SOW and pipeline schedule (`35` R-070), answered per project — not per field and week. */
+export const LabsListDemandSchedule = LabsContract.ListDemandSchedule;
+/** 13 §5.2: one project. The summary is nested under `project`; `engagements` are chips, not bare ids. */
+export const LabsGetProject = LabsContract.GetProject;
 
 // ------------------------------------------------------------------------------------------------------------------
 // 17 Pay — the owner publishes these typed, so staffing imports the owner's descriptor (see the file header).
@@ -216,11 +214,8 @@ export async function callExternal<D extends AnyQueryDescriptor>(
 }
 
 
-export const IamListEligibleStaff = queryDescriptor({
-  name: 'iam.ListEligibleStaff',
-  input: z.object({ permission: z.string(), labOrgId: uuid.optional() }),
-  output: z.object({ users: z.array(z.object({ userId: uuid })) }),
-});
+/** 10 §5.2: staff holding a permission. 10 carries a `users` array expressly for 14's two-person check. */
+export const IamListEligibleStaff = ListEligibleStaff;
 
 /** Two-person rule: the named approver holds the permission (10 `ListEligibleStaff`); unavailable ⇒ refused. */
 export async function approverHolds(ctx: { readonly query: QueryCaller; readonly tx: DbTransaction }, userId: string, permission: string, labOrgId?: string): Promise<boolean> {
@@ -228,11 +223,8 @@ export async function approverHolds(ctx: { readonly query: QueryCaller; readonly
   return eligible.ok && eligible.value.users.some((u) => u.userId === userId);
 }
 
-export const ContentGetPublishedEntry = queryDescriptor({
-  name: 'content.GetPublishedEntry',
-  input: z.object({ key: z.string() }),
-  output: z.object({ key: z.string(), published: z.boolean(), versionRef: z.string().nullable() }),
-});
+/** 23 §5.2: whether a key is published, for the matching policy's public summary (C20). */
+export const ContentGetPublishedEntry = GetPublishedEntry;
 
 export const LabsGetOnboardingEstimates = queryDescriptor({
   name: 'labs.GetOnboardingEstimates',
