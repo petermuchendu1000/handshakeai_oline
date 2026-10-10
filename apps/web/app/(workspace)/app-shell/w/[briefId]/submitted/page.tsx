@@ -36,9 +36,9 @@ export default async function Page({ params, searchParams }: { params: Params; s
   return (
     <WorkspaceSurfaceShell title={t('W-06.header.title')} briefRef={c.ref}>
       <div className="pa-ws-centered">
-        <h1 className="pa-h2" tabIndex={-1}>
+        <h2 className="pa-h2" tabIndex={-1}>
           {reported ? t('W-06.reported.title') : isQual ? t('W-06.qualification.title') : t('W-06.status.received')}
-        </h1>
+        </h2>
         {reported ? <p>{t('W-06.reported.body')}</p> : null}
         {sp['corrected'] === '1' ? <Banner tone="notice" live="polite">{t('W-06.time.underReview')}</Banner> : null}
         {typeof sp['error'] === 'string' ? <Banner tone="notice">{t('work.action.correctionError', { code: sp['error'] })}</Banner> : null}

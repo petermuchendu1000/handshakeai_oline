@@ -1748,6 +1748,7 @@ a.pa-stepper__name {
 }
 .pa-wshell__title {
   margin: 0;
+  font-size: var(--pa-text-16);
   font-weight: var(--pa-weight-semibold);
 }
 .pa-wshell__sub {

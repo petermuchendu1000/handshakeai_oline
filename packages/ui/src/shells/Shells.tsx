@@ -498,7 +498,10 @@ export function WorkspaceShell({
           <span className="pa-visually-hidden">{back.label}</span>
         </A>
         <div className="pa-wshell__identity">
-          <p className="pa-wshell__title">{title}</p>
+          {/* The page's one h1: the brief workspace had no heading at all, which axe reports as
+              `page-has-heading-one` and which leaves a screen-reader user with no way to orient on the
+              surface they do the work in. Styling is unchanged; `.pa-wshell__title` sets the size. */}
+          <h1 className="pa-wshell__title">{title}</h1>
           <p className="pa-wshell__sub">
             {briefRef ? <code className="pa-mono">{briefRef}</code> : null}
             {position ? <span>{briefRef ? ' · ' : ''}{position}</span> : null}

@@ -28,26 +28,34 @@ function sourceFiles() {
     .map((f) => path.join(MIGRATIONS, f));
 }
 
+/**
+ * `-- …` comments removed, line by line, outside single quotes. The WHOLE file is stripped before the values
+ * block is located, because a migration's header comment may legitimately quote `as (values` while explaining
+ * this very format — and a comment must never be able to break the parser.
+ */
+function withoutComments(sql) {
+  return sql
+    .split('\n')
+    .map((l) => {
+      let out = '', inq = false;
+      for (let i = 0; i < l.length; i++) {
+        const c = l[i];
+        if (c === "'") inq = !inq;
+        if (!inq && c === '-' && l[i + 1] === '-') break;
+        out += c;
+      }
+      return out;
+    })
+    .join('\n');
+}
+
 function rowsOf(file) {
-const sql = fs.readFileSync(file, 'utf8');
+const sql = withoutComments(fs.readFileSync(file, 'utf8'));
 const start = sql.indexOf('as (values');
 if (start < 0) return [];
 const end = sql.indexOf('\n)\ninsert into comms.notification_types');
 if (end < 0) throw new Error(`${path.basename(file)}: no insert into comms.notification_types after the values block`);
-const body = sql.slice(start + 'as (values'.length, end);
-// strip comments
-const lines = body.split('\n').map((l) => {
-  // remove -- comments not inside quotes
-  let out = '', inq = false;
-  for (let i = 0; i < l.length; i++) {
-    const c = l[i];
-    if (c === "'") inq = !inq;
-    if (!inq && c === '-' && l[i + 1] === '-') break;
-    out += c;
-  }
-  return out;
-});
-const text = lines.join('\n');
+const text = sql.slice(start + 'as (values'.length, end);
 // tokenize tuples
 const tuples = [];
 let i = 0;

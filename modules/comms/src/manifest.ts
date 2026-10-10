@@ -1526,6 +1526,11 @@ export const manifest = defineManifest({
       "handler": "content.document_request_fulfilled"
     },
     {
+      "type": "content.subscription.pending",
+      "version": 1,
+      "handler": "content.subscription_confirm"
+    },
+    {
       "type": "ops.welfare_request.opened",
       "version": 1,
       "handler": "staff.welfare_request_opened"
