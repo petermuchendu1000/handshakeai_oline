@@ -9,14 +9,14 @@ import { z } from 'zod';
 import { addDays, utcDate } from '../domain/dates';
 import { reasonCodeAllowed } from '../domain/decision';
 import { InformationRequestV1 } from '../domain/schemas';
-import { appendEvent, getApplication, updateApplication } from '../infra/applications-repo';
+import { appendEvent, updateApplication } from '../infra/applications-repo';
 import { insertDecision, insertDraft, supersedeOpenDrafts, updateDraft } from '../infra/decisions-repo';
 import { pauseClock } from '../infra/kernel';
 import { applicationClock } from './checklist';
 import { readNumber } from '../infra/parameters';
 import { putText } from '../infra/texts';
 import { applicationResult, fieldContext, renderPreview } from './decision-service';
-import { conflictCheck, errorsOf, isStaffWith, roleLabel, staffCan, vfail } from './support';
+import { conflictCheck, errorsOf, isStaffWith, roleLabel, staffCan, vfail, lockApplication } from './support';
 
 export const RequestMoreInformation = defineCommand({
   name: 'vetting.RequestMoreInformation',
@@ -35,7 +35,7 @@ export const RequestMoreInformation = defineCommand({
   errors: errorsOf('oneItemPerRequest', 'deciderNotFieldQualified', 'actorExcludedByConflict', 'invalidState', 'notFound', 'reasonRequired'),
   authorize: (actor) => isStaffWith(actor, ['vetting_reviewer', 'ts_lead']),
   handler: async (ctx, input) => {
-    const app = await getApplication(ctx.tx, input.applicationId, { forUpdate: true });
+    const app = await lockApplication(ctx, input.applicationId);
     if (!app) return vfail('notFound');
     if (app.status !== 'under_review') return vfail('invalidState', { status: app.status });
     if (!reasonCodeAllowed('need_info', input.reasonCode)) return vfail('reasonRequired');

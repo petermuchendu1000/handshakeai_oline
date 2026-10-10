@@ -321,3 +321,13 @@ export async function clearDraftLines(tx: DbTransaction, invoiceId: string): Pro
   await sql`delete from labs.draft_line_usage d using labs.invoice_lines l where d.invoice_line_id = l.id and l.invoice_id = ${invoiceId}`;
   await sql`delete from labs.invoice_lines where invoice_id = ${invoiceId}`;
 }
+
+/** Usage rows of a project not yet billed on an issued invoice (A-07 control room count). */
+export async function countUnbilledUsage(tx: DbTransaction, projectId: string): Promise<number> {
+  const rows = await sqlOf(tx)<{ n: number }[]>`
+    select count(*)::int as n from labs.usage_records u
+     where u.project_id = ${projectId}
+       and not exists (select 1 from labs.usage_allocations b where b.usage_record_id = u.id and b.allocation_kind = 'bill'
+                         and not exists (select 1 from labs.usage_allocations r where r.reverses_allocation_id = b.id))`;
+  return rows[0]?.n ?? 0;
+}

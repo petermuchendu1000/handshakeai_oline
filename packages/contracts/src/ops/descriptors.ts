@@ -61,6 +61,8 @@ export type QueueItemView = z.infer<typeof queueItemSchema>;
 
 export const healthTileSchema = z.object({
   metricKey: z.string(),
+  name: z.string(),
+  valueKind: z.string().nullable(),
   commitmentIds: z.array(z.string()),
   state: z.string(),
   value: z.string().nullable(),

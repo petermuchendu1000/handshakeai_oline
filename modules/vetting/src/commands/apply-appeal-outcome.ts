@@ -9,14 +9,15 @@ import { defineCommand, ok, type CommandContext, type Result } from '@pantheons/
 import { VettingApplicationDecided } from '@pantheons/contracts/vetting';
 import { z } from 'zod';
 import { capacityAllowsAdmit } from '../domain/decision';
-import { appendEvent, getApplication, updateApplication } from '../infra/applications-repo';
+import type { getApplication} from '../infra/applications-repo';
+import { appendEvent, updateApplication } from '../infra/applications-repo';
 import { getDecision, insertDecision, insertDraft, openDraftFor } from '../infra/decisions-repo';
 import { clockDefinition, startClock } from '../infra/kernel';
 import { readNumberWithVersion } from '../infra/parameters';
 import { putText } from '../infra/texts';
 import { callUpstream, GetDecisionRecord } from '../infra/upstream';
 import { applicationResult, panelCapacity, reviewDates } from './decision-service';
-import { errorsOf, isSystemFor, vfail } from './support';
+import { errorsOf, isSystemFor, vfail, lockApplication } from './support';
 
 const remedy = z.object({ remedyId: z.uuid(), effectType: z.string(), targetType: z.string(), targetId: z.uuid() });
 
@@ -32,7 +33,7 @@ export const ApplyAppealOutcome = defineCommand({
     for (const r of input.remedies) {
       if (r.effectType !== 'reinstate_application' && r.effectType !== 'reconsider_application') continue;
       const original = r.targetType === 'application' ? null : await getDecision(ctx.tx, r.targetId);
-      const app = await getApplication(ctx.tx, original?.applicationId ?? r.targetId, { forUpdate: true });
+      const app = await lockApplication(ctx, original?.applicationId ?? r.targetId);
       if (!app || app.status !== 'decided') return vfail('remedyTargetUnknown', { remedyId: r.remedyId });
       const outcome = r.effectType === 'reinstate_application' ? await reinstate(ctx, app, input.drId, r.remedyId) : await reconsider(ctx, app, r.remedyId);
       if (!outcome.ok) return outcome;

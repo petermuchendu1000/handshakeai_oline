@@ -8,9 +8,9 @@ import { defineCommand, ok } from '@pantheons/kernel';
 import { z } from 'zod';
 import { OUTCOMES, previewChecklist } from '../domain/decision';
 import { getApplication } from '../infra/applications-repo';
-import { getDraft, insertDraft, openDraftFor, updateDraft } from '../infra/decisions-repo';
+import { insertDraft, openDraftFor, updateDraft } from '../infra/decisions-repo';
 import { applicationResult, fieldContext, needsSecondReview, panelCapacity, renderPreview, secondReviewFields } from './decision-service';
-import { conflictCheck, errorsOf, isStaffWith, roleLabel, staffCan, vfail } from './support';
+import { conflictCheck, errorsOf, isStaffWith, roleLabel, staffCan, vfail, lockDraft } from './support';
 
 export const DraftVettingDecision = defineCommand({
   name: 'vetting.DraftVettingDecision',
@@ -30,7 +30,7 @@ export const DraftVettingDecision = defineCommand({
   handler: async (ctx, input) => {
     const app = await getApplication(ctx.tx, input.applicationId);
     if (!app) return vfail('notFound');
-    let draft = input.draftId ? await getDraft(ctx.tx, input.draftId, true) : await openDraftFor(ctx.tx, app.id);
+    let draft = input.draftId ? await lockDraft(ctx, input.draftId) : await openDraftFor(ctx.tx, app.id);
     const remedyOrRevision = draft !== null && (draft.origin === 'appeal_remedy' || draft.origin === 'result_revision');
     if (!(app.status === 'under_review' || app.status === 'information_requested' || (app.status === 'decided' && remedyOrRevision))) return vfail('invalidState', { status: app.status });
     if (!(await staffCan(ctx, 'applications:decide', app.fieldId))) return vfail('deciderNotFieldQualified');

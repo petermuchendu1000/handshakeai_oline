@@ -64,9 +64,24 @@ async function enterActor(sql: TransactionSql, actor: ActorContext): Promise<PgT
   return new PgTransaction(sql, actor, role);
 }
 
+/**
+ * Commitment parameters (`C<n>.*`) live in 25 and the production reader does not route them yet (reported); tests
+ * set the values they need here, per test (cleared by `withRollback`).
+ */
+const overrides = new Map<string, unknown>();
+export function setTestParameter(key: string, value: unknown): void {
+  overrides.set(key, value);
+}
+
+/** Other modules' queries a test needs (fakes standing in for 10, 22): registered once per process. */
+export function registerTestQuery(definition: QueryDefinition): void {
+  if (!registry.get(definition.descriptor.name)) registry.register(definition);
+}
+
 function environment(tx: DbTransaction, actor: ActorContext, sql: TransactionSql, bound?: RecordingCommand): CommandEnvironment {
   const parameters = {
     async getParameter<T>(key: string, at: string): Promise<Result<{ key: string; value: T; versionNo: number; effectiveFrom: never; source: 'config' }>> {
+      if (overrides.has(key)) return ok({ key, value: overrides.get(key) as T, versionNo: 1, effectiveFrom: instantFromEpochMs(0) as never, source: 'config' as const });
       const rows = await sql<{ value: T; version_no: number; effective_from: Date }[]>`select value, version_no, effective_from from platform.get_parameter(${key}, ${at})`;
       const row = rows[0];
       if (!row) return fail({ code: 'PLATFORM.PARAMETER_MISSING', category: 'precondition', details: { key } });
@@ -118,6 +133,7 @@ export interface Harness {
 
 /** One test = one transaction, always rolled back. */
 export async function withRollback(fn: (h: Harness) => Promise<void>): Promise<void> {
+  overrides.clear();
   try {
     await db().sql.begin(async (root) => {
       const harness: Harness = {

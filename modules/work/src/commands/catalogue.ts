@@ -27,7 +27,7 @@ import {
   setCurrentVersion,
   setPluginVersionStatus,
 } from '../infra/catalogue';
-import { callUpstream, LabsGetEngagementTerms, LabsGetStandardVersion } from '../infra/upstream';
+import { engagementTerms, standardVersion } from '../infra/upstream';
 import { failNotFound, failTransition, isStaffWith, isSystemActor, typed } from './_shared';
 
 /** work.SyncBriefTypeRegistry (R-143): new versions registered; a changed hash for a registered version fails. */
@@ -141,7 +141,7 @@ export const DraftBriefConfigVersion = defineCommand({
     if (!parsed.success) return fail({ ...WORK_ERRORS.configInvalid, details: { issues: parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })) as never } });
     if (input.clauseIds.length > 0) {
       if (input.validatedStandardVersionId === null) return fail(WORK_ERRORS.clauseNotInStandard);
-      const standard = await callUpstream(ctx.query, ctx.tx, LabsGetStandardVersion, { standardVersionId: input.validatedStandardVersionId });
+      const standard = await standardVersion(ctx.query, ctx.tx, { standardVersionId: input.validatedStandardVersionId });
       if (!standard.ok) return fail({ ...WORK_ERRORS.standardUnresolved, details: { cause: standard.code } });
       const known = new Set<string>(standard.value.clauses.map((c) => toUuid(c.clauseId)));
       if (input.clauseIds.some((c) => !known.has(c))) return fail(WORK_ERRORS.clauseNotInStandard);
@@ -204,7 +204,7 @@ export const PublishBriefConfigVersion = defineCommand({
 
     let open = false;
     if (config.scopeType === 'engagement' && previous) {
-      const terms = await callUpstream(ctx.query, ctx.tx, LabsGetEngagementTerms, { engagementId: config.scopeId });
+      const terms = await engagementTerms(ctx.query, ctx.tx, { engagementId: config.scopeId });
       open = !terms.ok || terms.value.status === 'open' || terms.value.status === 'active';
     }
     const needsRelease = open && input.changeClass === 'judgment';

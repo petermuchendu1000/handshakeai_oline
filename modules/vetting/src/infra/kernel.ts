@@ -42,7 +42,9 @@ export async function startClock(
       p_subject_practitioner_id => ${c.practitionerId}, p_actor_kind => ${c.actor.kind}, p_actor_id => ${c.actor.userId},
       p_correlation_id => ${c.actor.correlationId}) as id`;
   const clockId = rows[0]?.id as string;
-  const due = await s<{ due_at: Date }[]>`select due_at from platform.sla_clocks where id = ${clockId}`;
+  // The writer role cannot read platform.sla_clocks (reported to 26); the kernel's own preview gives the same due
+  // time for the same start instant, target and (default) calendar.
+  const due = await s<{ due_at: Date }[]>`select platform.preview_due_at(${c.clockCode}, now(), ${c.targetValue}::int, null) as due_at`;
   return { clockId, dueAt: at(due[0]?.due_at ?? null) as Instant };
 }
 

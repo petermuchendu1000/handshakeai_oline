@@ -15,7 +15,7 @@ import { findConfig, setItemStatus } from '../infra/catalogue';
 import { findEligibility } from '../infra/eligibility';
 import { readNumbers } from '../infra/parameters';
 import { ITEM_COLUMNS, toItem, type BriefRow, type ItemRow, type RawRow } from '../infra/rows';
-import { callUpstream, LabsGetPinnedStandard, PayGetRateCard, VettingGetQualificationRunSpec } from '../infra/upstream';
+import { pinnedStandard, qualificationRunSpec, rateCard } from '../infra/upstream';
 import { isSystemActor, typed } from './_shared';
 
 const issuedOutput = z.object({ briefIds: z.array(z.uuid()), created: z.number().int().nonnegative() });
@@ -63,20 +63,24 @@ export const IssueQualificationBriefs = defineCommand({
     const attemptId = toUuid(input.attemptId);
     const p = await readNumbers(ctx, ['work.qualification_reservation_days']);
     if (!p.ok) return p;
-    const spec = await callUpstream(ctx.query, ctx.tx, VettingGetQualificationRunSpec, { attemptId });
+    const spec = await qualificationRunSpec(ctx.query, ctx.tx, { attemptId });
     if (!spec.ok) return fail({ code: 'WORK.QUALIFICATION_SPEC_UNAVAILABLE', category: 'dependency', details: { cause: spec.code } });
     const s = spec.value;
     return ctx.asWriter('work', async (w) => {
       const existing = await briefsWhere(w, { qualificationAttemptId: attemptId });
       if (existing.length >= s.briefCount) return ok({ briefIds: existing.map((b) => b.id), created: 0 });
-      const config = await findConfig(w, s.briefConfigVersionId);
-      if (!config || config.status !== 'published') return fail(WORK_ERRORS.configNotPublished);
       const items = await unseenPoolItems(w, 'qualification', s.poolId, toUuid(s.practitionerId), s.briefCount - existing.length);
       if (items.length < s.briefCount - existing.length) return fail({ ...WORK_ERRORS.poolExhausted, details: { needed: s.briefCount - existing.length, found: items.length } });
       const until = qualificationReservationUntil(ctx.now, p.value['work.qualification_reservation_days']);
       const created: BriefRow[] = [];
       let slot = existing.length;
       for (const item of items) {
+        // 12 names the pool and the brief types; each pool item carries its own published configuration.
+        const config = await findConfig(w, item.briefConfigVersionId);
+        if (!config || config.status !== 'published') return fail(WORK_ERRORS.configNotPublished);
+        if (s.briefTypeIds.length > 0 && !s.briefTypeIds.includes(config.briefTypeId)) return fail(WORK_ERRORS.configNotPublished);
+        const card = await rateCard(ctx.query, w, { purpose: 'qualification', briefTypeCode: config.briefTypeCode, at: ctx.now, estimateMaxSeconds: config.estimateMaxSeconds });
+        if (!card.ok) return fail({ ...WORK_ERRORS.rateUnresolved, details: { cause: card.code } });
         slot += 1;
         const b = await insertBrief(w, {
           labOrgId: item.labOrgId,
@@ -94,10 +98,10 @@ export const IssueQualificationBriefs = defineCommand({
           standardVersionId: toUuid(s.standardVersionId),
           estimateMinSeconds: config.estimateMinSeconds,
           estimateMaxSeconds: config.estimateMaxSeconds,
-          rateMinor: s.rate.amountMinor,
-          rateUnit: s.rate.unit,
-          currency: s.rate.currency,
-          capSeconds: s.capSeconds,
+          rateMinor: card.value.rate.amountMinor,
+          rateUnit: card.value.rate.unit,
+          currency: card.value.rate.currency,
+          capSeconds: card.value.capSeconds,
           protectedCategory: item.protectedCategory,
           reservedAt: ctx.now,
           reservedUntil: until,
@@ -137,14 +141,14 @@ export const IssueCalibrationBriefs = defineCommand({
       if (mine.length > 0) return ok({ briefIds: mine.map((b) => b.id), created: 0 });
       const facts = await findEligibility(w, pid, engagementId);
       if (!facts || facts.placementStatus !== 'active' || !facts.lockedRateMinor || !facts.rateUnit || !facts.currency) return fail(WORK_ERRORS.notEligible);
-      const standard = await callUpstream(ctx.query, w, LabsGetPinnedStandard, { engagementId, at: ctx.now });
+      const standard = await pinnedStandard(ctx.query, w, { engagementId, at: ctx.now });
       if (!standard.ok) return fail({ ...WORK_ERRORS.standardUnresolved, details: { cause: standard.code } });
       const items = await lockItemsById(w, input.itemIds.map(toUuid));
       const created: BriefRow[] = [];
       for (const item of items) {
         const config = await findConfig(w, item.briefConfigVersionId);
         if (!config || config.status !== 'published') continue;
-        const card = await callUpstream(ctx.query, w, PayGetRateCard, { paySubject: 'calibration', briefTypeCode: config.briefTypeCode, engagementId, at: ctx.now });
+        const card = await rateCard(ctx.query, w, { purpose: 'calibration', briefTypeCode: config.briefTypeCode, at: ctx.now, estimateMaxSeconds: config.estimateMaxSeconds });
         if (!card.ok) return fail({ ...WORK_ERRORS.rateUnresolved, details: { cause: card.code } });
         const b = await insertBrief(w, {
           labOrgId: item.labOrgId,
@@ -211,8 +215,8 @@ export const IssueCeilingBriefs = defineCommand({
           if (already.some((b) => b.practitionerId === pid)) continue;
           const facts = await findEligibility(w, pid, item.engagementId);
           if (!facts || facts.placementStatus !== 'active' || !facts.lockedRateMinor || !facts.rateUnit || !facts.currency) continue;
-          const standard = await callUpstream(ctx.query, w, LabsGetPinnedStandard, { engagementId: item.engagementId, at: ctx.now });
-          const card = await callUpstream(ctx.query, w, PayGetRateCard, { paySubject: 'ceiling', briefTypeCode: config.briefTypeCode, engagementId: item.engagementId, at: ctx.now });
+          const standard = await pinnedStandard(ctx.query, w, { engagementId: item.engagementId, at: ctx.now });
+          const card = await rateCard(ctx.query, w, { purpose: 'ceiling', briefTypeCode: config.briefTypeCode, at: ctx.now, estimateMaxSeconds: config.estimateMaxSeconds });
           if (!standard.ok || !card.ok) return fail(WORK_ERRORS.rateUnresolved);
           const b = await insertBrief(w, {
             labOrgId: item.labOrgId,

@@ -12,7 +12,7 @@ import { briefsOfPractitioner, findBrief } from '../infra/briefs';
 import { eligibilityByPlacement, patchEligibility, setRestrictionOnEligibility, upsertEligibility } from '../infra/eligibility';
 import { BRIEF_COLUMNS, toBrief, type BriefRow, type RawRow } from '../infra/rows';
 import { findSession, openSessionOf } from '../infra/sessions';
-import { callUpstream, StaffingGetPlacement } from '../infra/upstream';
+import { placementTerms } from '../infra/upstream';
 import { isSystemActor, persistEvent, returnBrief, workLogParams } from './_shared';
 import type { ReturnCause } from '../domain/machines';
 
@@ -56,11 +56,9 @@ export const UpsertEligibilityFromPlacement = handler(
     let lockedRate = i.rate;
     let labOrgId = i.labOrgId;
     if (lockedRate === null || labOrgId === null) {
-      const placement = await callUpstream(ctx.query, w, StaffingGetPlacement, { placementId: i.placementId });
-      if (placement.ok) {
-        lockedRate ??= placement.value.lockedRate;
-        labOrgId ??= toUuid(placement.value.labOrgId);
-      }
+      // 14's placement terms carry the locked rate, not the tenant: the tenant comes from the event or nothing.
+      const placement = await placementTerms(ctx.query, w, { placementId: i.placementId });
+      if (placement.ok) lockedRate ??= placement.value.lockedRate;
     }
     if (labOrgId === null) return 0;
     await upsertEligibility(w, {
@@ -92,7 +90,7 @@ export const SetEligibilityEnd = handler('work.SetEligibilityEnd', { eventId, pl
 export const RaiseEligibilityRate = handler('work.RaiseEligibilityRate', { eventId, placementId: z.uuid(), rate: rate.nullable().default(null) }, async (ctx, w, i) => {
   let r = i.rate;
   if (r === null) {
-    const placement = await callUpstream(ctx.query, w, StaffingGetPlacement, { placementId: i.placementId });
+    const placement = await placementTerms(ctx.query, w, { placementId: i.placementId });
     r = placement.ok ? placement.value.lockedRate : null;
   }
   if (r === null) return 0;

@@ -17,7 +17,7 @@ export const OpenDefaultReview = defineCommand({
   output: z.object({ opened: z.array(z.string()) }),
   authorize: (actor) => isSystem(actor, OPEN_DEFAULT_REVIEWS_JOB),
   handler: async (ctx, input) => {
-    const due = await reviewsPastWindow(ctx.tx, input.batchSize);
+    const due = await reviewsPastWindow(ctx.tx, input.batchSize, ctx.now);
     if (due.length === 0) return ok({ opened: [] });
     const sla = await appealSla(ctx);
     if (!sla.ok) return sla;

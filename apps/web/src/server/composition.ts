@@ -40,15 +40,17 @@ export const queryRegistry = new QueryRegistry();
 for (const definition of iam.queries) queryRegistry.register(definition);
 for (const definition of profile.queries) queryRegistry.register(definition);
 for (const definition of work.queries) queryRegistry.register(definition);
+for (const definition of standing.queries) queryRegistry.register(definition);
 
 export const subscriptions: readonly SubscriberRegistration[] = [
   ...(iam.subscribers as unknown as SubscriberRegistration[]),
   ...(profile.subscribers as unknown as SubscriberRegistration[]),
   ...(work.subscribers as unknown as SubscriberRegistration[]),
+  ...(standing.subscribers as unknown as SubscriberRegistration[]),
 ];
 
 /** Job name → declaration (module `jobs.ts`); Platform's own jobs are handled by the jobs route itself. */
-export const jobs: ReadonlyMap<string, iam.JobDeclaration> = new Map([...iam.jobs, ...profile.jobs, ...work.jobs].map((j) => [j.jobName, j]));
+export const jobs: ReadonlyMap<string, iam.JobDeclaration> = new Map([...iam.jobs, ...profile.jobs, ...work.jobs, ...standing.jobs].map((j) => [j.jobName, j]));
 
 /** Declared flag defaults (modules' `flags.ts`), used when a flag has no row (ADR-0029, fail closed to the declaration). */
 const flagDefaults: Readonly<Record<string, boolean | string>> = Object.fromEntries(Object.entries(work.flags).map(([k, f]) => [k, f.default]));
@@ -65,14 +67,22 @@ export interface BoundCommand {
 }
 
 /**
- * The command a system actor runs when its job is a declared job (the jobs route builds the environment before it
- * names the command). Subscribers are not bound here: their consequential commands record DRs once the kernel
- * passes the running command to `DecisionRecorder.recordDecision` (reported to the kernel owner); until then
- * `STANDING.KERNEL_COMMAND_UNBOUND` fails them closed.
+ * Consumer → the command its handler runs, for modules that declare it (Standing's `consumerCommands`): the
+ * subscriber environment is built before the handler names its command.
+ */
+const consumerCommands: ReadonlyMap<string, BoundCommand> = new Map(Object.entries(standing.consumerCommands).map(([consumer, c]) => [consumer, { module: c.module, name: c.name }]));
+
+/**
+ * The command a system actor runs when its job is a declared job or a consumer that declared its command (the jobs
+ * route builds the environment before it names the command). Other subscribers are not bound: their consequential
+ * commands record DRs once the kernel passes the running command to `DecisionRecorder.recordDecision` (reported to
+ * the kernel owner); until then `STANDING.KERNEL_COMMAND_UNBOUND` fails them closed.
  */
 function jobCommandOf(actor: ActorContext): BoundCommand | undefined {
-  const declared = actor.kind === 'system' && actor.job ? jobs.get(actor.job) : undefined;
-  return declared ? { module: declared.command.module, name: declared.command.name } : undefined;
+  if (actor.kind !== 'system' || !actor.job) return undefined;
+  const declared = jobs.get(actor.job);
+  if (declared) return { module: declared.command.module, name: declared.command.name };
+  return consumerCommands.get(actor.job);
 }
 
 function release(): string {

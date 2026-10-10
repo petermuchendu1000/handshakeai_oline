@@ -9,10 +9,9 @@
 import { defineCommand, ok } from '@pantheons/kernel';
 import { z } from 'zod';
 import { checkDecide, type IssuableOutcome } from '../domain/decision';
-import { getApplication } from '../infra/applications-repo';
-import { getDraft, updateDraft } from '../infra/decisions-repo';
+import { updateDraft } from '../infra/decisions-repo';
 import { applicationResult, fieldContext, issueDecision, missingEvidence, needsSecondReview, panelCapacity, renderPreview, secondReviewFields } from './decision-service';
-import { conflictCheck, errorsOf, isStaffWith, roleLabel, staffCan, vfail } from './support';
+import { conflictCheck, errorsOf, isStaffWith, roleLabel, staffCan, vfail, lockDraft, lockApplication } from './support';
 
 const DECIDE_ERRORS = errorsOf('panelAtCapacity', 'evidencePending', 'reasonRequired', 'whatWouldChangeRequired', 'bandMismatch', 'previewStale', 'deciderNotFieldQualified', 'actorExcludedByConflict', 'tsCosignRequired', 'invalidState', 'notFound', 'dependencyUnavailable');
 
@@ -24,13 +23,13 @@ export const DecideApplication = defineCommand({
   errors: DECIDE_ERRORS,
   authorize: (actor) => isStaffWith(actor, ['vetting_reviewer', 'ts_lead']),
   handler: async (ctx, input) => {
-    const draft = await getDraft(ctx.tx, input.draftId, true);
+    const draft = await lockDraft(ctx, input.draftId);
     if (!draft) return vfail('notFound');
     if (draft.status !== 'drafting') return vfail('invalidState', { status: draft.status });
     if (draft.lockVersion !== input.lockVersion) return vfail('previewStale', { reason: 'lock_version' });
     // AP4 / VET-12: rule and remedy drafts need a human preparer before they can be decided.
     if (draft.preparedBy === null || draft.preparedBy !== ctx.actor.userId) return vfail('invalidState', { reason: 'adopt_draft_first' });
-    const app = await getApplication(ctx.tx, draft.applicationId, { forUpdate: true });
+    const app = await lockApplication(ctx, draft.applicationId);
     if (!app) return vfail('notFound');
     const reconsideration = draft.origin === 'appeal_remedy' || draft.origin === 'result_revision';
     if (!(app.status === 'under_review' || app.status === 'information_requested' || (app.status === 'decided' && reconsideration))) return vfail('invalidState', { status: app.status });

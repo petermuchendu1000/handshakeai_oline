@@ -1,165 +1,35 @@
 /**
- * Queries Work calls in other modules (15 §8 "sync query" rows), as consumer-side descriptors. The owners have not
- * published typed descriptors yet (their `packages/contracts/src/<schema>/descriptors.ts` lists names only), so these
- * shapes are Work's proposal [decided in build: reported to 12, 13, 14, 17, 18, 25]; when an owner publishes its
- * descriptor this file re-exports it instead.
+ * Queries Work calls in other modules (15 §8 "sync query" rows), through the owners' published descriptors in
+ * `@pantheons/contracts/<schema>`. Each adapter maps the owner's shape onto the small fact set Work needs, so the
+ * commands never depend on an owner's whole view.
  *
- * Every call fails closed (AP11): an unregistered query (`<MODULE>.QUERY_NOT_REGISTERED`) or an error means no
- * reservation, no rate, no Protected item. Nothing is guessed.
+ * Every call fails closed (AP11): an unregistered query (`<MODULE>.QUERY_NOT_REGISTERED`), an error or a fact the
+ * owner does not publish means no reservation, no rate, no Protected item. Nothing is guessed.
+ *
+ * Mappings decided where the owners' shapes and 15 §8 differ [decided in build: reported to 12, 13, 14, 17, 18, 25]:
+ * - Pinned Standard (13 has no "engagement at instant" query): the engagement's Standard (`GetEngagementTerms`) and
+ *   its live version (`GetStandardVersion` by `standardId`) at reservation time.
+ * - Overrun cap (17 `GetRateCard` by pay subject): `capSeconds`, else the multiple of the estimate's upper bound.
+ * - Protected eligibility (25 `GetExposureAllowance`, per category): opt-in, consent to the category and the caps.
+ * - Restrictions (18): a `referee` restriction does not stop authoring work; every other scope is applied.
+ * - Placement (14 `GetPlacementTerms`): the tenant is not in it, so callers that need it keep the event's value.
+ * - Training module (13): the engagement is not in it; the caller passes the engagement it starts from.
  */
-import { instantSchema, queryDescriptor, type Instant, type QueryCaller, type DbTransaction } from '@pantheons/kernel';
-import { z } from 'zod';
-
-const uuid = z.uuid();
-
-/** 13 `GetPinnedStandard` (X2): the Standard version new work on an engagement pins at an instant. */
-export const LabsGetPinnedStandard = queryDescriptor({
-  name: 'labs.GetPinnedStandard',
-  input: z.object({ engagementId: uuid, at: instantSchema }),
-  output: z.object({ standardVersionId: uuid, versionLabel: z.string() }),
-});
-
-/** 13 `GetStandardVersion`: clause IDs of a (immutable) version, for validation and the Standards panel. */
-export const LabsGetStandardVersion = queryDescriptor({
-  name: 'labs.GetStandardVersion',
-  input: z.object({ standardVersionId: uuid }),
-  output: z.object({
-    standardVersionId: uuid,
-    versionLabel: z.string(),
-    effectiveFrom: instantSchema.nullable(),
-    clauses: z.array(z.object({ clauseId: uuid, code: z.string(), title: z.string(), body: z.string() })),
-  }),
-});
-
-/** 13 `GetStandardDiff`: the grace strip ("v3.3 takes effect 21 Oct. 3 clauses change"). */
-export const LabsGetStandardDiff = queryDescriptor({
-  name: 'labs.GetStandardDiff',
-  input: z.object({ standardVersionId: uuid }),
-  output: z.object({ nextVersionLabel: z.string(), effectiveAt: instantSchema, changedClauseIds: z.array(uuid) }).nullable(),
-});
-
-/** 13 `GetEngagementTerms`: facts E-23 and W-01 show beside the queue (name, sector, terms, disclosure band). */
-export const LabsGetEngagementTerms = queryDescriptor({
-  name: 'labs.GetEngagementTerms',
-  input: z.object({ engagementId: uuid }),
-  output: z.object({
-    engagementId: uuid,
-    displayName: z.string(),
-    clientSector: z.string().nullable(),
-    status: z.string(),
-    noticeDays: z.number().int().nullable(),
-    proctoringRequired: z.boolean(),
-  }),
-});
-
-/** 13 `GetTrainingModule` (E-21): the module's lessons and the Standard version it teaches (C3). */
-export const LabsGetTrainingModule = queryDescriptor({
-  name: 'labs.GetTrainingModule',
-  input: z.object({ trainingModuleId: uuid }),
-  output: z.object({
-    trainingModuleId: uuid,
-    engagementId: uuid,
-    standardVersionId: uuid,
-    status: z.enum(['draft', 'published', 'retired']),
-    title: z.string(),
-    lessons: z.array(z.object({ key: z.string(), title: z.string(), required: z.boolean(), hasKnowledgeCheck: z.boolean() })),
-  }),
-});
-
-/** 18 `GetActiveRestrictions` (35 R-096): read inside `ReserveNextBrief`, same transaction. */
-export const StandingGetActiveRestrictions = queryDescriptor({
-  name: 'standing.GetActiveRestrictions',
-  input: z.object({ practitionerId: uuid }),
-  output: z.object({
-    restrictions: z.array(
-      z.object({
-        restrictionId: uuid,
-        scope: z.enum(['new_briefs', 'engagement', 'account', 'field', 'other']),
-        engagementId: uuid.nullable(),
-        inFlightPolicy: z.enum(['finish_and_pay', 'return_and_pay']),
-      }),
-    ),
-  }),
-});
-
-/** 25 `GetProtectedSettings` (X12, C14): opt-in, categories and whether the exposure cap is reached. */
-export const OpsGetProtectedSettings = queryDescriptor({
-  name: 'ops.GetProtectedSettings',
-  input: z.object({ practitionerId: uuid }),
-  output: z.object({ optedIn: z.boolean(), categories: z.array(z.string()).nullable(), capReached: z.boolean(), capResetAt: instantSchema.nullable() }),
-});
-
-/** 17 `GetRateCard` (35 R-100): the overrun cap for a brief type (C1). */
-export const PayGetRateCard = queryDescriptor({
-  name: 'pay.GetRateCard',
-  input: z.object({ paySubject: z.string(), briefTypeCode: z.string(), engagementId: uuid.nullable(), at: instantSchema }),
-  output: z.object({ capSeconds: z.number().int().positive() }),
-});
-
-/** 17 `GetPayOverview`: pending pay for W-06 (a Ledger figure). */
-export const PayGetPayOverview = queryDescriptor({
-  name: 'pay.GetPayOverview',
-  input: z.object({}),
-  output: z.object({ pendingMinor: z.string(), currency: z.string(), nextPayRunOn: z.string().nullable() }),
-});
-
-/** 12 `GetQualificationRunSpec` (proposed to 12, 15 §8): pool, count, configuration, rate snapshot, cap. */
-export const VettingGetQualificationRunSpec = queryDescriptor({
-  name: 'vetting.GetQualificationRunSpec',
-  input: z.object({ attemptId: uuid }),
-  output: z.object({
-    attemptId: uuid,
-    practitionerId: uuid,
-    poolId: uuid,
-    briefCount: z.number().int().positive(),
-    briefConfigVersionId: uuid,
-    standardVersionId: uuid,
-    rate: z.object({ amountMinor: z.string(), unit: z.enum(['hour', 'brief', 'item', 'review', 'module']), currency: z.string() }),
-    capSeconds: z.number().int().positive(),
-  }),
-});
-
-/** 14 placement facts when an event payload does not carry them (locked rate, tenant). */
-export const StaffingGetPlacement = queryDescriptor({
-  name: 'staffing.GetPlacement',
-  input: z.object({ placementId: uuid }),
-  output: z.object({
-    placementId: uuid,
-    engagementId: uuid,
-    practitionerId: uuid,
-    labOrgId: uuid,
-    status: z.string(),
-    lockedRate: z.object({ amountMinor: z.string(), unit: z.enum(['hour', 'brief', 'item', 'review', 'module']), currency: z.string() }).nullable(),
-    readyAt: instantSchema.nullable(),
-  }),
-});
-
-/** 14 `GetPanelOutlook` (W-07 outlook card). */
-export const StaffingGetPanelOutlook = queryDescriptor({
-  name: 'staffing.GetPanelOutlook',
-  input: z.object({ engagementId: uuid.nullable() }),
-  output: z.object({ expectedWeekOf: z.string().nullable(), reasonKey: z.string().nullable() }),
-});
-
-/** 16 `GetReviewDetail` (rework banner and issue pins). */
-export const QualityGetReviewDetail = queryDescriptor({
-  name: 'quality.GetReviewDetail',
-  input: z.object({ briefId: uuid }),
-  output: z
-    .object({
-      reviewId: uuid,
-      mustFixCount: z.number().int().nonnegative(),
-      noteCount: z.number().int().nonnegative(),
-      refereeLabel: z.string(),
-      issues: z.array(z.object({ issueId: uuid, severity: z.enum(['must_fix', 'note']), category: z.string(), clauseId: uuid.nullable(), anchor: z.unknown(), comment: z.string() })),
-    })
-    .nullable(),
-});
+import type { DbTransaction, Instant, QueryCaller } from '@pantheons/kernel';
+import { GetEngagementTerms, GetStandardVersion, GetTrainingModule } from '@pantheons/contracts/labs';
+import { GetExposureAllowance } from '@pantheons/contracts/ops';
+import { GetRateCard } from '@pantheons/contracts/pay';
+import { GetActiveRestrictions } from '@pantheons/contracts/standing';
+import { GetPlacementTerms } from '@pantheons/contracts/staffing';
+import { GetQualificationRunSpec } from '@pantheons/contracts/vetting';
+import type { z } from 'zod';
 
 export type UpstreamResult<T> = { ok: true; value: T } | { ok: false; code: string };
 
+type Descriptor = Parameters<QueryCaller>[0];
+
 /** Calls an upstream query; any failure (including not registered) is returned as a code, never thrown. */
-export async function callUpstream<D extends Parameters<QueryCaller>[0]>(query: QueryCaller, tx: DbTransaction, d: D, input: z.input<D['input']>): Promise<UpstreamResult<z.output<D['output']>>> {
+export async function callUpstream<D extends Descriptor>(query: QueryCaller, tx: DbTransaction, d: D, input: z.input<D['input']>): Promise<UpstreamResult<z.output<D['output']>>> {
   try {
     const r = await query(d, tx, input);
     return r.ok ? { ok: true, value: r.value } : { ok: false, code: r.error.code };
@@ -168,4 +38,287 @@ export async function callUpstream<D extends Parameters<QueryCaller>[0]>(query: 
   }
 }
 
-export type { Instant };
+const missing = (module: string, fact: string): { ok: false; code: string } => ({ ok: false, code: `${module.toUpperCase()}.FACT_UNAVAILABLE:${fact}` });
+
+export type RateUnit = 'hour' | 'brief' | 'item' | 'review' | 'module';
+const RATE_UNITS: readonly string[] = ['hour', 'brief', 'item', 'review', 'module'];
+const isRateUnit = (u: string): u is RateUnit => RATE_UNITS.includes(u);
+
+// ---- 13 Labs -----------------------------------------------------------------------------------------------------
+
+export interface StandardClause {
+  readonly clauseId: string;
+  readonly code: string;
+  readonly title: string;
+  readonly body: string;
+}
+export interface StandardFacts {
+  readonly standardVersionId: string;
+  readonly versionLabel: string;
+  readonly effectiveFrom: string | null;
+  readonly clauses: readonly StandardClause[];
+}
+
+/** Plain text of a clause body (13 stores rich bodies as JSON; the panel shows text only). */
+function bodyText(body: unknown): string {
+  if (typeof body === 'string') return body;
+  if (body !== null && typeof body === 'object') {
+    const parts: string[] = [];
+    const walk = (v: unknown): void => {
+      if (typeof v === 'string') parts.push(v);
+      else if (Array.isArray(v)) v.forEach(walk);
+      else if (v !== null && typeof v === 'object') {
+        const o = v as Record<string, unknown>;
+        if (typeof o['text'] === 'string') parts.push(o['text']);
+        for (const k of ['content', 'children', 'blocks']) if (k in o) walk(o[k]);
+      }
+    };
+    walk(body);
+    return parts.join(' ').trim();
+  }
+  return '';
+}
+
+/** 13 `GetStandardVersion`: clause IDs of an immutable version, for validation and the Standards panel. */
+export async function standardVersion(query: QueryCaller, tx: DbTransaction, input: { standardVersionId: string }): Promise<UpstreamResult<StandardFacts>> {
+  const r = await callUpstream(query, tx, GetStandardVersion, { standardVersionId: input.standardVersionId, headerOnly: false });
+  if (!r.ok) return r;
+  if (r.value.contentDeleted) return missing('labs', 'standard_content_deleted');
+  return {
+    ok: true,
+    value: {
+      standardVersionId: r.value.standardVersionId,
+      versionLabel: r.value.versionLabel,
+      effectiveFrom: r.value.release?.effectiveAt ?? null,
+      clauses: [...r.value.clauses].sort((a, b) => a.sortOrder - b.sortOrder).map((c) => ({ clauseId: c.clauseId, code: c.number, title: c.title, body: bodyText(c.body) })),
+    },
+  };
+}
+
+/** The Standard version new work on an engagement pins (X2): the engagement's Standard, its live version now. */
+export async function pinnedStandard(query: QueryCaller, tx: DbTransaction, input: { engagementId: string; at: Instant }): Promise<UpstreamResult<{ standardVersionId: string; versionLabel: string }>> {
+  const terms = await callUpstream(query, tx, GetEngagementTerms, { engagementId: input.engagementId });
+  if (!terms.ok) return terms;
+  const live = await callUpstream(query, tx, GetStandardVersion, { standardId: terms.value.standard.standardId, headerOnly: true });
+  if (!live.ok) return live;
+  const effective = live.value.release?.effectiveAt ?? null;
+  if (effective !== null && effective > input.at) return missing('labs', 'standard_not_yet_effective');
+  return { ok: true, value: { standardVersionId: live.value.standardVersionId, versionLabel: live.value.versionLabel } };
+}
+
+export interface EngagementFacts {
+  readonly engagementId: string;
+  readonly displayName: string;
+  readonly clientSector: string | null;
+  readonly status: string;
+  readonly noticeDays: number | null;
+  readonly proctoringRequired: boolean;
+  readonly standardTitle: string;
+  readonly standardLiveVersionLabel: string | null;
+}
+
+/** 13 `GetEngagementTerms`: facts E-23 and W-01 show beside the queue (name, sector, terms, disclosure band). */
+export async function engagementTerms(query: QueryCaller, tx: DbTransaction, input: { engagementId: string }): Promise<UpstreamResult<EngagementFacts>> {
+  const r = await callUpstream(query, tx, GetEngagementTerms, { engagementId: input.engagementId });
+  if (!r.ok) return r;
+  const t = r.value;
+  return {
+    ok: true,
+    value: {
+      engagementId: t.engagementId,
+      displayName: t.title,
+      clientSector: t.sectorLabel,
+      status: t.status,
+      noticeDays: t.noticeDays,
+      proctoringRequired: t.proctoringScope !== null,
+      standardTitle: t.standard.title,
+      standardLiveVersionLabel: t.standard.liveVersionLabel,
+    },
+  };
+}
+
+export interface TrainingModuleFacts {
+  readonly trainingModuleId: string;
+  readonly standardVersionId: string;
+  readonly status: string;
+  readonly title: string;
+  readonly lessons: readonly { key: string; title: string; required: boolean }[];
+}
+
+function lessonsOf(raw: unknown): { key: string; title: string; required: boolean }[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((l) => {
+    if (l === null || typeof l !== 'object') return [];
+    const o = l as Record<string, unknown>;
+    const key = typeof o['key'] === 'string' ? o['key'] : null;
+    if (key === null) return [];
+    return [{ key, title: typeof o['title'] === 'string' ? o['title'] : key, required: o['required'] !== false }];
+  });
+}
+
+/** 13 `GetTrainingModule` (E-21): the module's lessons and the Standard version it teaches (C3). */
+export async function trainingModule(query: QueryCaller, tx: DbTransaction, input: { trainingModuleId: string }): Promise<UpstreamResult<TrainingModuleFacts>> {
+  const r = await callUpstream(query, tx, GetTrainingModule, { trainingModuleId: input.trainingModuleId });
+  if (!r.ok) return r;
+  const m = r.value.modules.find((x) => x.trainingModuleId === input.trainingModuleId);
+  if (!m) return missing('labs', 'training_module');
+  return { ok: true, value: { trainingModuleId: m.trainingModuleId, standardVersionId: m.standardVersionId, status: m.status, title: m.title, lessons: lessonsOf(m.lessons) } };
+}
+
+// ---- 18 Standing -------------------------------------------------------------------------------------------------
+
+export interface RestrictionFacts {
+  readonly restrictionId: string;
+  readonly scope: 'new_briefs' | 'engagement' | 'account';
+  readonly engagementId: string | null;
+  readonly inFlightPolicy: 'finish_and_pay' | 'return_and_pay';
+}
+
+/** 18 `GetActiveRestrictions` (35 R-096): read inside `ReserveNextBrief`, same transaction. */
+export async function activeRestrictions(query: QueryCaller, tx: DbTransaction, input: { practitionerId: string }): Promise<UpstreamResult<{ restrictions: RestrictionFacts[] }>> {
+  const r = await callUpstream(query, tx, GetActiveRestrictions, { practitionerId: input.practitionerId });
+  if (!r.ok) return r;
+  const restrictions = r.value.flatMap((x): RestrictionFacts[] =>
+    x.scope === 'referee' ? [] : [{ restrictionId: x.restrictionId, scope: x.scope, engagementId: x.engagementId, inFlightPolicy: x.inFlightPolicy }],
+  );
+  return { ok: true, value: { restrictions } };
+}
+
+// ---- 25 Ops ------------------------------------------------------------------------------------------------------
+
+export interface ProtectedFacts {
+  readonly optedIn: boolean;
+  readonly categories: readonly string[] | null;
+  readonly capReached: boolean;
+  readonly capResetAt: string | null;
+}
+
+/** 25 `GetExposureAllowance` for one category (X12, C14): opt-in, consent to the category, the caps. */
+export async function protectedAllowance(
+  query: QueryCaller,
+  tx: DbTransaction,
+  input: { practitionerId: string; engagementId: string; category: string; estimateMaxSeconds: number },
+): Promise<UpstreamResult<ProtectedFacts>> {
+  const r = await callUpstream(query, tx, GetExposureAllowance, {
+    practitionerId: input.practitionerId,
+    engagementId: input.engagementId,
+    categoryKeys: [input.category],
+    inFlightEstimateMaxSeconds: input.estimateMaxSeconds,
+  });
+  if (!r.ok) return r;
+  const a = r.value;
+  return {
+    ok: true,
+    value: {
+      optedIn: a.reason !== 'not_opted_in',
+      categories: a.reason === 'category_not_consented' ? [] : [input.category],
+      capReached: a.reason === 'daily_cap' || a.reason === 'weekly_cap',
+      capResetAt: `${a.resetAt}T00:00:00.000Z`,
+    },
+  };
+}
+
+// ---- 17 Pay ------------------------------------------------------------------------------------------------------
+
+/** 17 pay subjects Work reserves under: brief types for production, the purpose otherwise. */
+const PAY_SUBJECTS = ['pairwise', 'ranked', 'rubric_grade', 'rubric_author', 'reference_response', 'code', 'qualification', 'training', 'calibration'] as const;
+type PaySubject = (typeof PAY_SUBJECTS)[number];
+
+export function paySubjectFor(purpose: string, briefTypeCode: string): PaySubject | null {
+  const subject = purpose === 'production' ? briefTypeCode : purpose;
+  return (PAY_SUBJECTS as readonly string[]).includes(subject) ? (subject as PaySubject) : null;
+}
+
+export interface RateCardFacts {
+  readonly capSeconds: number;
+  readonly rate: { amountMinor: string; unit: RateUnit; currency: string };
+}
+
+/** 17 `GetRateCard` (35 R-100): the overrun cap (C1) and the card rate, for an estimate's upper bound. */
+export async function rateCard(
+  query: QueryCaller,
+  tx: DbTransaction,
+  input: { purpose: string; briefTypeCode: string; at: Instant; estimateMaxSeconds: number },
+): Promise<UpstreamResult<RateCardFacts>> {
+  const subject = paySubjectFor(input.purpose, input.briefTypeCode);
+  if (subject === null) return missing('pay', `pay_subject:${input.purpose}`);
+  const r = await callUpstream(query, tx, GetRateCard, { paySubject: subject, at: input.at });
+  if (!r.ok) return r;
+  const card = r.value;
+  if (card === null) return missing('pay', 'rate_card');
+  const cap =
+    card.capSeconds ??
+    (card.overrunCapKind === 'multiple_of_estimate_max' && card.overrunCapMultipleBps !== null ? Math.ceil((input.estimateMaxSeconds * card.overrunCapMultipleBps) / 10_000) : null);
+  if (cap === null || cap <= 0) return missing('pay', 'overrun_cap');
+  if (!isRateUnit(card.rateUnit)) return missing('pay', `rate_unit:${card.rateUnit}`);
+  return { ok: true, value: { capSeconds: cap, rate: { amountMinor: card.rateMinor, unit: card.rateUnit, currency: card.currency } } };
+}
+
+// ---- 12 Vetting --------------------------------------------------------------------------------------------------
+
+export interface QualificationRunFacts {
+  readonly attemptId: string;
+  readonly practitionerId: string;
+  readonly poolId: string;
+  readonly briefCount: number;
+  readonly briefTypeIds: readonly string[];
+  readonly standardVersionId: string;
+  readonly estimate: { minSeconds: number; maxSeconds: number };
+  readonly resumeBy: string;
+}
+
+/** 12 `GetQualificationRunSpec` (35 R-070): the attempt's pool, count, types and pinned Standard. */
+export async function qualificationRunSpec(query: QueryCaller, tx: DbTransaction, input: { attemptId: string }): Promise<UpstreamResult<QualificationRunFacts>> {
+  const r = await callUpstream(query, tx, GetQualificationRunSpec, { attemptId: input.attemptId });
+  if (!r.ok) return r;
+  const s = r.value;
+  if (s === null) return missing('vetting', 'attempt');
+  if (s.status !== 'in_progress') return missing('vetting', `attempt_status:${s.status}`);
+  if (s.standardVersionId === null) return missing('vetting', 'standard_version');
+  return {
+    ok: true,
+    value: {
+      attemptId: s.attemptId,
+      practitionerId: s.practitionerId,
+      poolId: s.itemPoolId,
+      briefCount: s.briefCount,
+      briefTypeIds: s.briefTypeIds,
+      standardVersionId: s.standardVersionId,
+      estimate: { minSeconds: s.estimateMinSeconds, maxSeconds: s.estimateMaxSeconds },
+      resumeBy: s.resumeBy,
+    },
+  };
+}
+
+// ---- 14 Staffing -------------------------------------------------------------------------------------------------
+
+export interface PlacementFacts {
+  readonly placementId: string;
+  readonly engagementId: string;
+  readonly practitionerId: string;
+  readonly status: 'onboarding' | 'active' | 'ending' | 'ended';
+  readonly lockedRate: { amountMinor: string; unit: RateUnit; currency: string } | null;
+  readonly readyAt: string | null;
+}
+
+/** 14 `GetPlacementTerms`: placement facts when an event payload does not carry them (locked rate, readiness). */
+export async function placementTerms(query: QueryCaller, tx: DbTransaction, input: { placementId: string; at?: Instant }): Promise<UpstreamResult<PlacementFacts>> {
+  const r = await callUpstream(query, tx, GetPlacementTerms, { placementId: input.placementId, ...(input.at ? { at: input.at } : {}) });
+  if (!r.ok) return r;
+  const p = r.value;
+  return {
+    ok: true,
+    value: {
+      placementId: p.placementId,
+      engagementId: p.engagementId,
+      practitionerId: p.practitionerId,
+      status: p.status,
+      lockedRate: { amountMinor: p.lockedRate.amountMinor, unit: p.rateUnit, currency: p.lockedRate.currency },
+      readyAt: p.readyAt,
+    },
+  };
+}
+
+/** Placement statuses under which new work may be reserved (14: `ending` keeps work open until the end date). */
+export const WORKING_PLACEMENT = new Set<PlacementFacts['status']>(['active', 'ending']);
+

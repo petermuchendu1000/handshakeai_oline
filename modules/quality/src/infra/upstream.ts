@@ -54,6 +54,13 @@ export const ProfileGetPseudonyms = queryDescriptor({
   output: z.array(z.object({ practitionerId: uuid, pseudonym: z.string(), level: z.string().nullable() })),
 });
 
+/** 11 `GetCohortAttributes` [shape requested] (16 §4.8.15 cohorts; pseudonymous, QA lead only). */
+export const ProfileGetCohortAttributes = queryDescriptor({
+  name: 'profile.GetCohortAttributes',
+  input: z.object({ practitionerIds: z.array(uuid).max(500) }),
+  output: z.array(z.object({ practitionerId: uuid, subFieldId: uuid.nullable(), level: z.string().nullable(), countryGroup: z.string().nullable() })),
+});
+
 export function isNotRegistered(code: string): boolean {
   return code.endsWith('.QUERY_NOT_REGISTERED');
 }

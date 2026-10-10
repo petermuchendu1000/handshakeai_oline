@@ -38,12 +38,12 @@ export async function accountReviewsOf(tx: DbTransaction, practitionerId: string
   return q(tx).unsafe<AccountReviewRow[]>(`select ${REVIEW_COLS} from standing.account_reviews where practitioner_id = $1::uuid order by opened_at desc limit 100`, [practitionerId]);
 }
 
-export async function reviewsPastWindow(tx: DbTransaction, limit: number): Promise<AccountReviewRow[]> {
+export async function reviewsPastWindow(tx: DbTransaction, limit: number, at: string): Promise<AccountReviewRow[]> {
   return q(tx).unsafe<AccountReviewRow[]>(
     `select ${REVIEW_COLS} from standing.account_reviews r
-      where r.status in ('open','in_review') and r.kind = 'review' and r.respond_by_at < now()
+      where r.status in ('open','in_review') and r.kind = 'review' and r.respond_by_at < $2::timestamptz
         and not exists (select 1 from standing.appeals a where a.account_review_id = r.id and a.review_level = 1 and a.status <> 'withdrawn')
-      order by r.respond_by_at limit $1`, [limit]);
+      order by r.respond_by_at limit $1`, [limit, at]);
 }
 
 export async function reviewsDueSoon(tx: DbTransaction, withinDays: number, limit: number): Promise<AccountReviewRow[]> {
@@ -293,19 +293,18 @@ export async function draft(tx: DbTransaction, practitionerId: string, subjectTy
 export async function upsertDraft(w: DbTransaction, d: { practitionerId: string; subjectType: string; subjectId: string; level: number; step: number; content: Record<string, unknown>; expectedRevision: number; retentionDays: number }): Promise<{ revision: number; updated_at: string } | null> {
   const sql = q(w);
   if (d.expectedRevision === 0) {
-    const rows = await sql.unsafe<{ revision: number; updated_at: string }[]>(
-      `insert into standing.appeal_drafts (practitioner_id, subject_type, subject_id, review_level, current_step, content, expires_at)
-       values ($1::uuid, $2, $3::uuid, $4, $5, $6::jsonb, now() + make_interval(days => $7))
-       on conflict (practitioner_id, subject_type, subject_id, review_level) do nothing
-       returning revision, ${ts('updated_at')} as updated_at`,
-      [d.practitionerId, d.subjectType, d.subjectId, d.level, d.step, JSON.stringify(d.content), d.retentionDays]);
+    const rows = await sql<{ revision: number; updated_at: string }[]>`
+      insert into standing.appeal_drafts (practitioner_id, subject_type, subject_id, review_level, current_step, content, expires_at)
+      values (${d.practitionerId}, ${d.subjectType}, ${d.subjectId}, ${d.level}, ${d.step}, ${sql.json(d.content as never)}, now() + make_interval(days => ${d.retentionDays}))
+      on conflict (practitioner_id, subject_type, subject_id, review_level) do nothing
+      returning revision, to_char(updated_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as updated_at`;
     return rows[0] ?? null;
   }
-  const rows = await sql.unsafe<{ revision: number; updated_at: string }[]>(
-    `update standing.appeal_drafts set current_step = $5, content = $6::jsonb, revision = revision + 1, updated_at = now(), expires_at = now() + make_interval(days => $7)
-      where practitioner_id = $1::uuid and subject_type = $2 and subject_id = $3::uuid and review_level = $4 and revision = $8
-      returning revision, ${ts('updated_at')} as updated_at`,
-    [d.practitionerId, d.subjectType, d.subjectId, d.level, d.step, JSON.stringify(d.content), d.retentionDays, d.expectedRevision]);
+  const rows = await sql<{ revision: number; updated_at: string }[]>`
+    update standing.appeal_drafts set current_step = ${d.step}, content = ${sql.json(d.content as never)}, revision = revision + 1, updated_at = now(),
+           expires_at = now() + make_interval(days => ${d.retentionDays})
+     where practitioner_id = ${d.practitionerId} and subject_type = ${d.subjectType} and subject_id = ${d.subjectId} and review_level = ${d.level} and revision = ${d.expectedRevision}
+     returning revision, to_char(updated_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as updated_at`;
   return rows[0] ?? null;
 }
 
@@ -480,7 +479,9 @@ export async function adjustNotice(w: DbTransaction, practitionerId: string, del
 }
 
 export async function exclusionsOf(tx: DbTransaction, caseType: string, caseId: string): Promise<{ excluded_user_id: string; rule: string; source_ref_type: string | null; source_ref_id: string | null }[]> {
-  return q(tx)`select excluded_user_id, rule, source_ref_type, source_ref_id from standing.get_conflict_exclusions(${caseType}, ${caseId})` as never;
+  // Direct read: RLS lets staff with appeals:read, jobs and Standing's writer see exclusion rows (the definer function
+  // standing.get_conflict_exclusions is for other modules' writers).
+  return q(tx)`select excluded_user_id, rule, source_ref_type, source_ref_id from standing.conflict_exclusions where case_type = ${caseType} and case_id = ${caseId} order by recorded_at, rule` as never;
 }
 
 export async function myExclusions(tx: DbTransaction, userId: string): Promise<{ case_type: string; case_id: string; rule: string; source_ref_id: string | null }[]> {
@@ -530,7 +531,8 @@ export async function startAppealClock(w: DbTransaction, c: { appealId: string; 
   const rows = await sql<{ id: string }[]>`select platform.start_clock('SLA-APPEAL', 'appeal', ${c.appealId}, ${c.target}, ${c.parameterRef}, ${c.calendarId},
       null, ${c.practitionerId}, null, null, ${c.actorKind}, ${c.actorId}, ${c.correlationId}) as id`;
   const id = (rows[0] as { id: string }).id;
-  const due = await sql<{ d: string }[]>`select to_char(due_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as d from platform.sla_clocks where id = ${id}`;
+  // The writer cannot read platform.sla_clocks; PreviewDueAt is the same computation start_clock made at now() (35 R-137).
+  const due = await sql<{ d: string }[]>`select to_char(platform.preview_due_at('SLA-APPEAL', now(), ${c.target}, ${c.calendarId}) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as d`;
   return { id, due_at: (due[0] as { d: string }).d };
 }
 

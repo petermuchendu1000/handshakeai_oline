@@ -7,11 +7,9 @@
 import { defineCommand, hasStaffRole, ok } from '@pantheons/kernel';
 import { z } from 'zod';
 import { checkApprover, checkDecide, type IssuableOutcome } from '../domain/decision';
-import { getApplication } from '../infra/applications-repo';
-import { getDraft } from '../infra/decisions-repo';
 import { camel } from './decide-application';
 import { applicationResult, fieldContext, issueDecision, missingEvidence, panelCapacity, renderPreview } from './decision-service';
-import { conflictCheck, errorsOf, isStaffWith, roleLabel, staffCan, vfail } from './support';
+import { conflictCheck, errorsOf, isStaffWith, roleLabel, staffCan, vfail, lockDraft, lockApplication } from './support';
 
 export const ApproveVettingDecision = defineCommand({
   name: 'vetting.ApproveVettingDecision',
@@ -22,11 +20,11 @@ export const ApproveVettingDecision = defineCommand({
   errors: errorsOf('samePersonCannotApprove', 'panelAtCapacity', 'evidencePending', 'reasonRequired', 'whatWouldChangeRequired', 'bandMismatch', 'previewStale', 'deciderNotFieldQualified', 'actorExcludedByConflict', 'tsCosignRequired', 'invalidState', 'notFound', 'dependencyUnavailable'),
   authorize: (actor) => isStaffWith(actor, ['vetting_reviewer', 'ts_lead']),
   handler: async (ctx, input) => {
-    const draft = await getDraft(ctx.tx, input.draftId, true);
+    const draft = await lockDraft(ctx, input.draftId);
     if (!draft) return vfail('notFound');
     if (draft.status !== 'awaiting_second_review') return vfail('invalidState', { status: draft.status });
     if (draft.lockVersion !== input.lockVersion) return vfail('previewStale', { reason: 'lock_version' });
-    const app = await getApplication(ctx.tx, draft.applicationId, { forUpdate: true });
+    const app = await lockApplication(ctx, draft.applicationId);
     if (!app) return vfail('notFound');
     const tsFlagged = app.blockedReason === 'ts_hold';
     const approver = checkApprover({ preparedBy: draft.preparedBy, approverId: ctx.actor.userId as string, tsFlagged, approverIsTsLead: hasStaffRole(ctx.actor, 'ts_lead') });

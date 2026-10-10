@@ -13,7 +13,7 @@ import { findEligibility } from '../infra/eligibility';
 import { readNumbers } from '../infra/parameters';
 import { findTraining, findTrainingById, insertTraining, saveTraining } from '../infra/records';
 import { findSession, insertSession, openSessionOf, sessionEvents, appendEvent, saveSession } from '../infra/sessions';
-import { callUpstream, LabsGetTrainingModule } from '../infra/upstream';
+import { trainingModule } from '../infra/upstream';
 import { closeSession, failNotFound, failTransition, isPractitioner, isSystemActor, practitionerIdOf, typed, workLogParams } from './_shared';
 
 const REVIEW_KINDS = ['review', 'challenge', 'adjudication'] as const;
@@ -82,7 +82,8 @@ const trainingOutput = z.object({ progressId: z.uuid(), sessionId: z.uuid().null
 /** StartTrainingModule (E-21, §4.16): progress and a `training_module` session; resuming reuses both. */
 export const StartTrainingModule = defineCommand({
   name: 'work.StartTrainingModule',
-  input: z.object({ trainingModuleId: z.uuid() }),
+  /** 13's module carries no engagement; E-21 starts from the engagement the module belongs to [decided in build]. */
+  input: z.object({ trainingModuleId: z.uuid(), engagementId: z.uuid() }),
   output: trainingOutput,
   consequential: false,
   errors: [WORK_ERRORS.moduleNotAvailable.code, WORK_ERRORS.notEligible.code],
@@ -91,9 +92,9 @@ export const StartTrainingModule = defineCommand({
     const pid = practitionerIdOf(ctx);
     const existing = await findTraining(ctx.tx, pid, input.trainingModuleId);
     if (existing?.status === 'completed') return ok({ progressId: existing.id, sessionId: null, status: 'completed' as const });
-    const module = await callUpstream(ctx.query, ctx.tx, LabsGetTrainingModule, { trainingModuleId: input.trainingModuleId });
+    const module = await trainingModule(ctx.query, ctx.tx, { trainingModuleId: input.trainingModuleId });
     if (!module.ok || module.value.status !== 'published') return fail({ ...WORK_ERRORS.moduleNotAvailable, details: { cause: module.ok ? module.value.status : module.code } });
-    const engagementId = toUuid(module.value.engagementId);
+    const engagementId = toUuid(input.engagementId);
     const facts = await findEligibility(ctx.tx, pid, engagementId);
     if (!facts || facts.placementStatus !== 'active') return fail(WORK_ERRORS.notEligible);
     return ctx.asWriter('work', async (w) => {
@@ -177,7 +178,7 @@ export const CompleteTrainingModule = defineCommand({
     const t = await findTrainingById(ctx.tx, input.progressId);
     if (!t || t.practitionerId !== pid) return failNotFound();
     if (t.status === 'completed') return ok({ progressId: t.id, sessionId: t.currentSessionId, status: 'completed' as const });
-    const module = await callUpstream(ctx.query, ctx.tx, LabsGetTrainingModule, { trainingModuleId: t.trainingModuleId });
+    const module = await trainingModule(ctx.query, ctx.tx, { trainingModuleId: t.trainingModuleId });
     if (!module.ok) return fail({ ...WORK_ERRORS.moduleNotAvailable, details: { cause: module.code } });
     const missing = module.value.lessons.filter((l) => l.required && !t.lessons[l.key]).map((l) => l.key);
     if (missing.length > 0) return fail({ ...WORK_ERRORS.lessonsIncomplete, details: { missing: missing.join(',') } });

@@ -11,7 +11,7 @@ import { isOpenApplication } from '../domain/application';
 import { appendEvent, getApplication, updateApplication } from '../infra/applications-repo';
 import { supersedeOpenDrafts } from '../infra/decisions-repo';
 import { stopClockIfOpen } from '../infra/kernel';
-import { errorsOf, isPractitioner, isSystemFor, vfail } from './support';
+import { errorsOf, isPractitioner, isSystemFor, vfail, lockApplication } from './support';
 
 export const WithdrawApplication = defineCommand({
   name: 'vetting.WithdrawApplication',
@@ -21,7 +21,7 @@ export const WithdrawApplication = defineCommand({
   errors: errorsOf('invalidState', 'notFound'),
   authorize: (actor) => isPractitioner(actor) || isSystemFor(actor, ['vetting.on_practitioner_closed', 'vetting.erase_applicant_texts']),
   handler: async (ctx, input) => {
-    const app = await getApplication(ctx.tx, input.applicationId, { forUpdate: ctx.actor.kind === 'system' });
+    const app = await (ctx.actor.kind === 'system' ? lockApplication(ctx, input.applicationId) : getApplication(ctx.tx, input.applicationId));
     if (!app || (ctx.actor.kind === 'practitioner' && app.practitionerId !== ctx.actor.practitionerId)) return vfail('notFound');
     if (!isOpenApplication(app.status)) return vfail('invalidState', { status: app.status });
     const by = ctx.actor.kind === 'system' ? 'system' : 'practitioner';

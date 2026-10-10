@@ -5,11 +5,10 @@
  */
 import { defineCommand, ok } from '@pantheons/kernel';
 import { z } from 'zod';
-import { getApplication } from '../infra/applications-repo';
-import { getDraft, updateDraft } from '../infra/decisions-repo';
+import { updateDraft } from '../infra/decisions-repo';
 import { readNumber } from '../infra/parameters';
 import { applicationResult, fieldContext, issueDecision, panelCapacity, renderPreview } from './decision-service';
-import { conflictCheck, errorsOf, inSavepoint, isStaffWith, roleLabel, staffCan, vfail } from './support';
+import { conflictCheck, errorsOf, inSavepoint, isStaffWith, roleLabel, staffCan, vfail, lockDraft, lockApplication } from './support';
 
 export const ConfirmCapacityWaitlist = defineCommand({
   name: 'vetting.ConfirmCapacityWaitlist',
@@ -27,9 +26,9 @@ export const ConfirmCapacityWaitlist = defineCommand({
     const failed: { draftId: string; code: string }[] = [];
     for (const draftId of input.draftIds) {
       const r = await inSavepoint(ctx, async () => {
-        const draft = await getDraft(ctx.tx, draftId, true);
+        const draft = await lockDraft(ctx, draftId);
         if (!draft || draft.origin !== 'capacity_rule' || draft.status !== 'drafting') return vfail('invalidState', { draftId });
-        const app = await getApplication(ctx.tx, draft.applicationId, { forUpdate: true });
+        const app = await lockApplication(ctx, draft.applicationId);
         if (!app || app.status !== 'under_review') return vfail('invalidState', { draftId });
         if (!(await staffCan(ctx, 'applications:decide', app.fieldId))) return vfail('deciderNotFieldQualified');
         const conflict = await conflictCheck(ctx, app.id, app.practitionerId);
@@ -54,7 +53,7 @@ export const ConfirmCapacityWaitlist = defineCommand({
     }
     let discarded = 0;
     for (const draftId of input.excludeDraftIds) {
-      const d = await getDraft(ctx.tx, draftId, true);
+      const d = await lockDraft(ctx, draftId);
       if (d && d.origin === 'capacity_rule' && d.status === 'drafting') {
         await ctx.asWriter('vetting', (w) => updateDraft(w, d.id, { status: 'discarded' }));
         discarded += 1;

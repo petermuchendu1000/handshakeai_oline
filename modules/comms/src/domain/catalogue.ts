@@ -4,7 +4,7 @@
  * payload filters ("outcome decline", "priority p1"), resolve keys and the scheduled nudges of §5.4.
  * Pure: no I/O.
  */
-import { CATALOGUE_ROWS, CATALOGUE_VERSION } from './catalogue.generated';
+import { CATALOGUE_ROWS as GENERATED_ROWS, CATALOGUE_VERSION as GENERATED_VERSION } from './catalogue.generated';
 
 export const CHANNELS = ['in_app', 'email', 'sms', 'push'] as const;
 export type Channel = (typeof CHANNELS)[number];
@@ -52,7 +52,22 @@ export interface CatalogueType {
   readonly status: CatalogueStatus;
 }
 
-export { CATALOGUE_ROWS, CATALOGUE_VERSION };
+/**
+ * Facts queries that answer 22's facts contract under a different name than the seed row gives: a module's page
+ * query (`support.GetPrivacyRequest`) has its own input shape, so the privacy types read the ticket facts query of 24,
+ * which handles both tickets and privacy requests [decided in build: one contract-shaped facts query per module].
+ * The release sync mirrors the change into `comms.notification_types` (catalogue version 2).
+ */
+const FACTS_QUERY_OVERRIDES: Readonly<Record<string, string>> = {
+  'support.privacy_request_received': 'support.GetTicketNotificationFacts',
+  'support.privacy_request_decided': 'support.GetTicketNotificationFacts',
+};
+
+export const CATALOGUE_VERSION = GENERATED_VERSION + 1;
+export const CATALOGUE_ROWS: readonly CatalogueType[] = (GENERATED_ROWS as readonly CatalogueType[]).map((t) => {
+  const factsQuery = FACTS_QUERY_OVERRIDES[t.key];
+  return factsQuery === undefined ? t : { ...t, factsQuery };
+});
 
 const BY_KEY: ReadonlyMap<string, CatalogueType> = new Map(CATALOGUE_ROWS.map((t) => [t.key, t]));
 
@@ -113,6 +128,7 @@ const CONDITIONS: Readonly<Record<string, (e: CatalogueEvent) => boolean>> = {
   'content.subprocessors_update': (e) => str(e.payload['legal_document_key']) === 'subprocessors',
   'content.research_update': (e) => e.type === 'content.benchmark.published' || str(e.payload['type']) === 'research_article',
   'ledger.first_edition': (e) => Number(e.payload['revision_no'] ?? -1) === 0,
+  'support.ticket_reply': (e) => str(e.payload['author_kind']) === 'staff',
   'support.ticket_acknowledged': (e) => str(e.payload['route_key']) !== 'privacy' && str(e.payload['origin_channel']) !== 'system',
   'staff.lab_p1_page': (e) => str(e.payload['audience']) === 'lab' && str(e.payload['priority']) === 'p1',
   'staff.lab_p1_security_page': (e) => str(e.payload['priority']) === 'p1' && str(e.payload['route_key']) === 'lab_security',

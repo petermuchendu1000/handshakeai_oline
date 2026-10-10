@@ -13,7 +13,7 @@ import { engagementsWithItems, refreshQueueCounts } from '../infra/catalogue';
 import { readNumbers } from '../infra/parameters';
 import { atReq, SESSION_COLUMNS, toSession, type RawRow } from '../infra/rows';
 import { sessionEvents } from '../infra/sessions';
-import { callUpstream, StaffingGetPlacement } from '../infra/upstream';
+import { placementTerms, WORKING_PLACEMENT } from '../infra/upstream';
 import { isSystemActor } from './_shared';
 
 export interface Mismatch {
@@ -108,9 +108,9 @@ export const RebuildEligibility = defineCommand({
       let unconfirmed = 0;
       for (const r of rows) {
         if (!r.placement_id) continue;
-        const p = await callUpstream(ctx.query, w, StaffingGetPlacement, { placementId: r.placement_id });
+        const p = await placementTerms(ctx.query, w, { placementId: r.placement_id });
         if (!p.ok) unconfirmed += 1;
-        else if (p.value.status === 'active') {
+        else if (WORKING_PLACEMENT.has(p.value.status)) {
           confirmed += 1;
           await sql`update work.work_eligibility set ready_at = coalesce(ready_at, ${p.value.readyAt}::timestamptz), updated_at = now() where id = ${r.id}`;
         } else {

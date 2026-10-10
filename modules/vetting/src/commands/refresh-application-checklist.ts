@@ -11,10 +11,10 @@
 import { defineCommand, ok } from '@pantheons/kernel';
 import { z } from 'zod';
 import { isOpenApplication } from '../domain/application';
-import { getApplication, listApplicationsOf, listApplicationsWhere, type ApplicationRow } from '../infra/applications-repo';
+import { listApplicationsOf, listApplicationsWhere, type ApplicationRow } from '../infra/applications-repo';
 import { sql } from '../infra/rows';
 import { applyChecklist, checklistConfig } from './checklist';
-import { errorsOf, inSavepoint, vfail } from './support';
+import { errorsOf, inSavepoint, vfail, lockApplication } from './support';
 
 export const RefreshApplicationChecklist = defineCommand({
   name: 'vetting.RefreshApplicationChecklist',
@@ -37,7 +37,7 @@ export const RefreshApplicationChecklist = defineCommand({
   handler: async (ctx, input) => {
     let apps: ApplicationRow[];
     if (input.applicationId !== undefined) {
-      const app = await getApplication(ctx.tx, input.applicationId, { forUpdate: true });
+      const app = await lockApplication(ctx, input.applicationId);
       if (!app) return vfail('notFound');
       apps = [app];
     } else if (input.engagementId !== undefined) {

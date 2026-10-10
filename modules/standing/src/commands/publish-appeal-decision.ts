@@ -60,6 +60,8 @@ export const PublishAppealDecision = defineCommand({
     if (!a) return fail(STANDING_ERRORS.notFound);
     if (a.status !== 'assigned' || a.assigned_reviewer_user_id !== ctx.actor.userId) return fail({ code: 'STANDING.NOT_ASSIGNED_REVIEWER', category: 'forbidden' });
     if (!(await staffCan(ctx.tx, 'appeals:decide', null, a.requires_field_qualification ? a.field_id : null))) return fail(a.requires_field_qualification ? STANDING_ERRORS.fieldQualificationRequired : { code: 'STANDING.FORBIDDEN', category: 'forbidden' });
+    // Still eligible (18 §3.3): exclusions only grow, and a new one since assignment stops the publish (§4.5 failure paths).
+    if ((await excludedUsers(ctx, a.id, a.account_review_id)).includes(ctx.actor.userId as string)) return fail(STANDING_ERRORS.actorExcludedByConflict);
     const d = await decisionOf(ctx.tx, a.id);
     if (!d || d.status !== 'draft') return fail(d?.status === 'published' ? STANDING_ERRORS.decisionAlreadyPublished : STANDING_ERRORS.decisionIncomplete);
     if (d.lock_version !== input.lockVersion) return fail({ ...STANDING_ERRORS.conflict, details: { reason: 'decision_lock_version' } });

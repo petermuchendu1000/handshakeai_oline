@@ -5,6 +5,8 @@
 import { fail, type ActorContext, type CommandContext, type ErrorCode, type Result, type StaffRole } from '@pantheons/kernel';
 import { VETTING_ERRORS, type VettingErrorName } from '../domain/errors';
 import { sql } from '../infra/rows';
+import { getApplication, type ApplicationRow } from '../infra/applications-repo';
+import { getDraft, type DraftRow } from '../infra/decisions-repo';
 import { callUpstream, GetConflictExclusions, GetTaxonomy } from '../infra/upstream';
 
 export function vfail(name: VettingErrorName, details?: Record<string, unknown>): Result<never> {
@@ -115,4 +117,17 @@ export async function inSavepoint<T>(ctx: { tx: CommandContext['tx'] }, fn: () =
     if (error instanceof SavepointRollback) return error.result;
     return fail({ code: 'VETTING.DEPENDENCY_UNAVAILABLE', category: 'dependency', details: { reason: 'statement_failed' } });
   }
+}
+
+/**
+ * Row locks for read-modify-write commands. `SELECT … FOR UPDATE` needs the UPDATE privilege, which only the writer
+ * role holds, so the lock is taken as `writer_vetting`; it lasts until the command's transaction ends. Call outside
+ * any `asWriter` scope (scopes cannot nest).
+ */
+export function lockApplication(ctx: CommandContext, applicationId: string): Promise<ApplicationRow | null> {
+  return ctx.asWriter('vetting', (w) => getApplication(w, applicationId, { forUpdate: true }));
+}
+
+export function lockDraft(ctx: CommandContext, draftId: string): Promise<DraftRow | null> {
+  return ctx.asWriter('vetting', (w) => getDraft(w, draftId, true));
 }

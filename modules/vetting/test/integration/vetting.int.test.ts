@@ -1,0 +1,281 @@
+/**
+ * Vetting against real Postgres (rolled back per test): the application lifecycle with the C1 guard, the human
+ * decision with reasons, "what would change" and an appeal route (C8), the information-request clock pause, and
+ * jurisdiction eligibility answered from data (M-13). Other modules' queries are fakes registered per test.
+ */
+import { afterAll, describe, expect, it } from 'vitest';
+import type { ActorContext, StaffRole } from '@pantheons/kernel';
+import { dbActors } from '@pantheons/testing/db';
+import { CheckEligibility, GetApplicationStatus, GetApplicantQueue, ListApplications, ListJurisdictionEligibility } from '@pantheons/contracts/vetting';
+import { DecideApplication } from '../../src/commands/decide-application';
+import { DraftVettingDecision } from '../../src/commands/draft-vetting-decision';
+import { ProvideRequestedInformation } from '../../src/commands/provide-requested-information';
+import { RequestMoreInformation } from '../../src/commands/request-more-information';
+import { SetJurisdictionEligibility } from '../../src/commands/set-jurisdiction-eligibility';
+import { StartApplication } from '../../src/commands/start-application';
+import { WithdrawApplication } from '../../src/commands/withdraw-application';
+import { GetConflictExclusions, GetEngagementTerms, GetLegalDocument, GetPanelCapacity, GetPanelOutlook, GetReusableSteps, GetStandingStatus, GetTaxonomy } from '../../src/infra/upstream';
+import { closeDb, withRollback, type Harness } from './harness';
+
+afterAll(closeDb);
+
+const uuid = (): string => crypto.randomUUID();
+
+async function practitioner(h: Harness): Promise<{ actor: ActorContext; practitionerId: string }> {
+  const userId = uuid();
+  const sessionId = uuid();
+  const practitionerId = uuid();
+  const tag = userId.slice(0, 8);
+  await h.sql('postgres', `
+    insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
+      values ('${userId}', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'canary-${tag}@example.test', now(), now(), now());
+    insert into iam.users (id, signup_host, first_signed_in_at, last_signed_in_at, actor_kinds_held) values ('${userId}', 'app', now(), now(), array['practitioner']);
+    insert into iam.session_contexts (session_id, user_id, actor_kind, host, auth_method, aal, last_seen_at, idle_expires_at, absolute_expires_at)
+      values ('${sessionId}', '${userId}', 'practitioner', 'app', 'email_code', 'aal1', now(), now() + interval '12 hours', now() + interval '30 days');
+    insert into profile.practitioners (id, user_id, professional_name) values ('${practitionerId}', '${userId}', 'Sample practitioner ${tag}');`);
+  return { actor: dbActors.practitioner({ userId, sessionId, practitionerId, correlationId: uuid() }), practitionerId };
+}
+
+async function staff(h: Harness, roles: readonly StaffRole[]): Promise<ActorContext> {
+  const userId = uuid();
+  const sessionId = uuid();
+  const tag = userId.slice(0, 8);
+  const grants = roles
+    .map((r) => `insert into iam.access_grants (staff_member_id, role_id, client_scope, client_lab_org_ids, field_scope, field_ids, starts_at, expires_at, decision_record_id, recorded_by)
+      select (select id from iam.staff_members where user_id = '${userId}'), r.id, 'all', '{}', 'all', '{}', now() - interval '1 minute', now() + interval '30 days', gen_random_uuid(), '${userId}' from iam.roles r where r.code = '${r}';`)
+    .join('\n');
+  await h.sql('postgres', `
+    insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
+      values ('${userId}', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'canary-staff-${tag}@example.test', now(), now(), now());
+    insert into iam.users (id, signup_host, first_signed_in_at, last_signed_in_at, actor_kinds_held) values ('${userId}', 'ops', now(), now(), array['staff']);
+    insert into iam.session_contexts (session_id, user_id, actor_kind, host, auth_method, aal, last_seen_at, idle_expires_at, absolute_expires_at)
+      values ('${sessionId}', '${userId}', 'staff', 'ops', 'email_code', 'aal2', now(), now() + interval '12 hours', now() + interval '30 days');
+    insert into iam.staff_members (user_id, display_name, team, status, started_on) values ('${userId}', 'Sample staff ${tag}', 'supply', 'active', current_date);
+    ${grants}`);
+  return dbActors.staff({ userId, sessionId, correlationId: uuid() }, roles);
+}
+
+interface Target {
+  engagementId: string;
+  panelId: string;
+  fieldId: string;
+  labOrgId: string;
+}
+
+/** Fakes for 11, 13, 14, 18, 23: an open engagement, a good-standing practitioner, profile steps as given. */
+function upstream(h: Harness, steps: 'done' | 'open', target: Target = { engagementId: uuid(), panelId: uuid(), fieldId: uuid(), labOrgId: uuid() }): Target {
+  const at = new Date(Date.now() - 86_400_000).toISOString();
+  h.fake(GetEngagementTerms, () => ({ engagementId: target.engagementId, labOrgId: target.labOrgId, status: 'open', title: 'Sample engagement', fieldId: target.fieldId, panelId: target.panelId, closedOn: null }));
+  h.fake(GetPanelOutlook, () => ({ panelId: target.panelId, fieldId: target.fieldId, name: 'Sample panel', intakeStatus: 'open' as const }));
+  h.fake(GetPanelCapacity, () => ({ intakeStatus: 'open' as const, placesRemaining: 5, asOf: at }));
+  h.fake(GetStandingStatus, () => ({ status: 'good_standing', activeScopes: [] }));
+  h.fake(GetConflictExclusions, () => ({ excludedUserIds: [] }));
+  h.fake(GetTaxonomy, () => ({ fields: [{ id: target.fieldId, slug: 'sample-field', label: 'Sample field' }] }));
+  h.fake(GetLegalDocument, () => ({ versionId: uuid(), versionLabel: 'v1' }));
+  const kinds = ['profile', 'credentials', 'availability', 'identity', 'work_authorisation', 'phone'] as const;
+  h.fake(GetReusableSteps, () => ({ steps: kinds.map((kind) => (steps === 'done' ? { kind, status: 'done' as const, doneAt: at } : { kind, status: 'not_started' as const })), residenceCountryCode: null }));
+  return target;
+}
+
+/** `SLA-APP-DECIDE` as 26 will define it (not seeded yet; reported), in calendar days so no calendar is needed. */
+async function defineDecisionClock(h: Harness): Promise<void> {
+  await h.sql('postgres', `
+    with p as (insert into platform.config_parameters (key, owner_module, value_type, unit, description, is_public)
+               values ('vetting.int_test_app_decide_days', 'vetting', 'int', 'days', 'int test', false) returning id)
+    insert into platform.config_parameter_versions (parameter_id, version_no, value, effective_from, reason, set_by_user_id)
+    select id, 1, '10'::jsonb, now() - interval '1 minute', 'int test', '00000000-0000-0000-0000-000000000000' from p;
+    insert into platform.sla_definitions (clock_code, version_no, status, name, starts_on, stops_on, unit, target_parameter_key, calendar_rule, allowed_pause_reasons, owner_module)
+    values ('SLA-APP-DECIDE', 99, 'active', 'Application decision (test)', 'vetting.application.completed', 'vetting.decision.issued', 'calendar_days', 'vetting.int_test_app_decide_days',
+            'practitioner_residence', array['waiting_for_applicant', 'requirements_changed'], 'vetting');`);
+}
+
+const startInput = (t: Target) => ({ targetType: 'engagement' as const, engagementId: t.engagementId, panelId: null, source: 'direct' as const, idempotencyKey: `apply-${uuid()}` });
+
+describe('StartApplication and the C1 guard', () => {
+  it('fails closed when the C1 threshold cannot be read', () =>
+    withRollback(async (h) => {
+      const t = upstream(h, 'open');
+      const p = await practitioner(h);
+      delete h.world.commitments['C1.unpaid_step_max_seconds'];
+      const r = await h.command(StartApplication, p.actor, startInput(t));
+      expect(r.ok).toBe(false);
+    }));
+
+  it('refuses a checklist whose unpaid step is over the C1 threshold (VET-4)', () =>
+    withRollback(
+      async (h) => {
+        const t = upstream(h, 'open');
+        const p = await practitioner(h);
+        const r = await h.command(StartApplication, p.actor, startInput(t));
+        expect(r.ok).toBe(false);
+        if (!r.ok) expect(r.error.code).toBe('VETTING.C1_STEP_TEMPLATE_INVALID');
+      },
+      { commitments: { 'C1.unpaid_step_max_seconds': 120 } },
+    ));
+
+  it('starts one application per target and lists it for its owner only', () =>
+    withRollback(async (h) => {
+      const t = upstream(h, 'open');
+      const p = await practitioner(h);
+      const r = await h.command(StartApplication, p.actor, startInput(t));
+      expect(r.ok).toBe(true);
+      if (!r.ok) return;
+      expect(r.value.status).toBe('in_progress');
+      expect(r.value.ref).toMatch(/^AP-[0-9A-Z]{6}$/);
+
+      const again = await h.command(StartApplication, p.actor, startInput(t));
+      expect(again.ok).toBe(false);
+      if (!again.ok) expect(again.error.code).toBe('VETTING.ALREADY_APPLIED');
+
+      const mine = await h.query(ListApplications, p.actor, {});
+      expect(mine.ok && mine.value.map((a) => a.applicationId)).toEqual([r.value.applicationId]);
+      const other = await practitioner(h);
+      const theirs = await h.query(ListApplications, other.actor, {});
+      expect(theirs.ok && theirs.value).toEqual([]);
+      const status = await h.query(GetApplicationStatus, other.actor, { applicationId: r.value.applicationId });
+      expect(status.ok && status.value).toBeNull();
+
+      const own = await h.query(GetApplicationStatus, p.actor, { applicationId: r.value.applicationId });
+      expect(own.ok).toBe(true);
+      if (!own.ok || !own.value) return;
+      const kinds = own.value.steps.map((s) => s.kind);
+      expect(kinds).toEqual(expect.arrayContaining(['profile', 'credentials', 'availability', 'identity', 'decision']));
+      // C1: every unpaid step is within the threshold that was in force.
+      for (const s of own.value.steps.filter((x) => !x.isPaid)) expect(s.estimateMaxSeconds).toBeLessThanOrEqual(300);
+
+      const outbox = await h.sql<{ n: number }>('postgres', `select count(*)::int as n from platform.outbox_events where type = 'vetting.application.started' and aggregate_id = $1`, [r.value.applicationId]);
+      expect(outbox[0]?.n).toBe(1);
+    }));
+
+  it('lets the practitioner withdraw an open application', () =>
+    withRollback(async (h) => {
+      const t = upstream(h, 'open');
+      const p = await practitioner(h);
+      const r = await h.command(StartApplication, p.actor, startInput(t));
+      if (!r.ok) throw new Error(r.error.code);
+      const w = await h.command(WithdrawApplication, p.actor, { applicationId: r.value.applicationId });
+      expect(w.ok).toBe(true);
+      const twice = await h.command(WithdrawApplication, p.actor, { applicationId: r.value.applicationId });
+      expect(twice.ok).toBe(false);
+    }));
+});
+
+describe('the human decision (C8)', () => {
+  async function underReview(h: Harness) {
+    const t = upstream(h, 'done');
+    await defineDecisionClock(h);
+    const p = await practitioner(h);
+    const r = await h.command(StartApplication, p.actor, startInput(t));
+    if (!r.ok) throw new Error(r.error.code);
+    return { t, p, applicationId: r.value.applicationId, status: r.value.status };
+  }
+
+  it('goes straight to a person when every step is reused, with a running decision clock', () =>
+    withRollback(async (h) => {
+      const { p, applicationId, status } = await underReview(h);
+      expect(status).toBe('under_review');
+      const own = await h.query(GetApplicationStatus, p.actor, { applicationId });
+      expect(own.ok && own.value?.decisionDueOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      const clocks = await h.sql<{ n: number }>('postgres', `select count(*)::int as n from platform.sla_clocks where subject_id = $1 and clock_code = 'SLA-APP-DECIDE'`, [applicationId]);
+      expect(clocks[0]?.n).toBe(1);
+    }));
+
+  it('stays in progress, never under review without a clock, while 26 has not defined SLA-APP-DECIDE', () =>
+    withRollback(async (h) => {
+      const t = upstream(h, 'done');
+      const p = await practitioner(h);
+      const r = await h.command(StartApplication, p.actor, startInput(t));
+      expect(r.ok && r.value.status).toBe('in_progress');
+    }));
+
+  it('issues a decline with reasons, what would change, a role label and an appeal route; a DR per decision', () =>
+    withRollback(async (h) => {
+      const { p, applicationId } = await underReview(h);
+      const reviewer = await staff(h, ['vetting_reviewer']);
+
+      const forbidden = await h.command(DraftVettingDecision, p.actor, { applicationId, outcome: 'decline', reasonCode: 'APP/meets_panel_requirements', reasoning: 'x' });
+      expect(forbidden.ok).toBe(false);
+
+      const draft = await h.command(DraftVettingDecision, reviewer, {
+        applicationId, outcome: 'decline', reasonCode: 'APP/credential_not_verifiable',
+        reasoning: 'The sample credential could not be matched to the field. The panel needs a verified registration.',
+        whatWouldChange: 'A verified registration in the field would change this decision.',
+      });
+      if (!draft.ok) throw new Error(`draft: ${draft.error.code}`);
+      const lock = await h.sql<{ lock_version: number }>('postgres', `select lock_version from vetting.vetting_decision_drafts where id = $1`, [draft.value.draftId]);
+      const decided = await h.command(DecideApplication, reviewer, { draftId: draft.value.draftId, previewSnapshotSha256: draft.value.previewSnapshotSha256, lockVersion: lock[0]?.lock_version ?? 0 });
+      if (!decided.ok) throw new Error(`decide: ${decided.error.code} ${JSON.stringify(decided.error.details ?? {})}`);
+      expect(decided.value.status).toBe('issued');
+      expect(h.world.decisions.some((d) => d.action === 'APP/decline')).toBe(true);
+
+      const own = await h.query(GetApplicationStatus, p.actor, { applicationId });
+      if (!own.ok || !own.value) throw new Error('status');
+      expect(own.value.status).toBe('decided');
+      const d = own.value.currentDecision;
+      expect(d?.outcome).toBe('decline');
+      expect(d?.whatWouldChange).toContain('verified registration');
+      expect(d?.reviewRoute).not.toBeNull();
+      expect(d?.decidedByRoleLabel).toBeTruthy();
+      // D-40: the practitioner sees a role, never the reviewer's name.
+      expect(JSON.stringify(own.value)).not.toContain('Sample staff');
+    }));
+
+  it('pauses the decision clock while information is requested and resumes it when provided', () =>
+    withRollback(async (h) => {
+      const { p, applicationId } = await underReview(h);
+      const reviewer = await staff(h, ['vetting_reviewer']);
+      const asked = await h.command(RequestMoreInformation, reviewer, {
+        applicationId, reasonCode: 'APP/information_needed', reasoning: 'The registration number is needed to verify the credential.',
+        requestedItem: { item_kind: 'clarification', label: 'Your registration number' }, idempotencyKey: `ask-${uuid()}`,
+      });
+      if (!asked.ok) throw new Error(`ask: ${asked.error.code}`);
+      expect(h.world.decisions.map((d) => d.action)).toEqual(expect.arrayContaining(['APP/request_info', 'CLOCK/application_pause']));
+      const paused = await h.query(GetApplicationStatus, p.actor, { applicationId });
+      expect(paused.ok && paused.value?.isPaused).toBe(true);
+
+      const empty = await h.command(ProvideRequestedInformation, p.actor, { applicationId, idempotencyKey: `give-${uuid()}` });
+      expect(empty.ok).toBe(false);
+      const given = await h.command(ProvideRequestedInformation, p.actor, { applicationId, responseText: 'Sample registration 0000', idempotencyKey: `give-${uuid()}` });
+      expect(given.ok).toBe(true);
+      const events = await h.sql<{ event_type: string }>('postgres', `select e.event_type from platform.sla_clock_events e join platform.sla_clocks c on c.id = e.clock_id where c.subject_id = $1 order by e.recorded_at, e.event_type`, [applicationId]);
+      expect(events.map((e) => e.event_type)).toEqual(expect.arrayContaining(['paused', 'resumed']));
+    }));
+
+  it('shows staff the queue and never lets a system actor decide', () =>
+    withRollback(async (h) => {
+      const { applicationId } = await underReview(h);
+      const reviewer = await staff(h, ['vetting_reviewer']);
+      const queue = await h.query(GetApplicantQueue, reviewer, {} as never);
+      expect(queue.ok).toBe(true);
+      if (queue.ok) expect(JSON.stringify(queue.value)).toContain(applicationId);
+      const sys = await h.command(DraftVettingDecision, dbActors.system('vetting.int_test'), { applicationId, outcome: 'admit', reasonCode: 'APP/meets_panel_requirements', reasoning: 'x' });
+      expect(sys.ok).toBe(false);
+      if (!sys.ok) expect(sys.error.code).toMatch(/FORBIDDEN|UNAUTHORI[SZ]ED/);
+    }));
+});
+
+describe('jurisdiction eligibility (M-13)', () => {
+  it('answers from data: listed rows as set by a legal approver, unlisted countries as "not yet"', () =>
+    withRollback(async (h) => {
+      const legal = await staff(h, ['legal_approver']);
+      const set = await h.command(SetJurisdictionEligibility, legal, {
+        countryCode: 'GB', eligibility: 'eligible', waitlistAllowed: false, reasonCode: 'ELIGIBILITY/jurisdiction_set', reasoning: 'Sample: a contracting entity is in place.',
+      });
+      if (!set.ok) throw new Error(`set: ${set.error.code}`);
+      expect(h.world.decisions.some((d) => d.action === 'ELIGIBILITY/set')).toBe(true);
+
+      const anon = dbActors.anonymous();
+      const gb = await h.query(CheckEligibility, anon, { countryCode: 'GB' });
+      expect(gb.ok && gb.value.eligibility).toBe('eligible');
+      const xx = await h.query(CheckEligibility, anon, { countryCode: 'ZZ' });
+      expect(xx.ok && xx.value.eligibility).toBe('not_yet');
+      expect(xx.ok && xx.value.listed).toBe(false);
+
+      const list = await h.query(ListJurisdictionEligibility, anon, {});
+      expect(list.ok && list.value.eligible.map((e) => e.countryCode)).toContain('GB');
+
+      const reviewer = await staff(h, ['vetting_reviewer']);
+      const refused = await h.command(SetJurisdictionEligibility, reviewer, { countryCode: 'FR', eligibility: 'eligible', waitlistAllowed: false, reasonCode: 'ELIGIBILITY/jurisdiction_set', reasoning: 'x' });
+      expect(refused.ok).toBe(false);
+    }));
+});

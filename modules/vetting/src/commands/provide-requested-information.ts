@@ -10,7 +10,7 @@ import { appendEvent, getApplication, updateApplication } from '../infra/applica
 import { resumeClock } from '../infra/kernel';
 import { putText } from '../infra/texts';
 import { applicationClock } from './checklist';
-import { errorsOf, isPractitioner, vfail } from './support';
+import { errorsOf, isPractitioner, vfail, lockApplication } from './support';
 
 export const ProvideRequestedInformation = defineCommand({
   name: 'vetting.ProvideRequestedInformation',
@@ -20,7 +20,7 @@ export const ProvideRequestedInformation = defineCommand({
   errors: errorsOf('requestedItemMissing', 'invalidState', 'notFound'),
   authorize: (actor) => isPractitioner(actor) || actor.kind === 'system',
   handler: async (ctx, input) => {
-    const app = await getApplication(ctx.tx, input.applicationId, { forUpdate: ctx.actor.kind === 'system' });
+    const app = await (ctx.actor.kind === 'system' ? lockApplication(ctx, input.applicationId) : getApplication(ctx.tx, input.applicationId));
     if (!app || (ctx.actor.kind === 'practitioner' && app.practitionerId !== ctx.actor.practitionerId)) return vfail('notFound');
     if (app.status !== 'information_requested') return vfail('invalidState', { status: app.status });
     if (ctx.actor.kind === 'practitioner' && (input.responseText ?? '').length === 0 && input.fileIds.length === 0) return vfail('requestedItemMissing');

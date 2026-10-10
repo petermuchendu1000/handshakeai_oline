@@ -272,7 +272,13 @@ export const GetSendCapacity = queryDescriptor({
 export const GetInboundMessage = queryDescriptor({
   name: 'comms.GetInboundMessage',
   input: z.object({ inboundMessageId: uuid }),
-  output: z.object({ id: uuid, textBody: z.string(), attachmentFileIds: z.array(uuid), threadKey: z.string().nullable(), fromAddressSha256: z.string(), targetType: z.string().nullable(), targetId: uuid.nullable(), receivedAt: iso }).nullable(),
+  output: z
+    .object({
+      id: uuid, textBody: z.string(), attachmentFileIds: z.array(uuid), threadKey: z.string().nullable(), fromAddressSha256: z.string(), targetType: z.string().nullable(), targetId: uuid.nullable(), receivedAt: iso,
+      /** The sender's address and subject from the stored provider webhook, for 24's visitor tickets (24 §4.9); system and support only. */
+      fromAddress: z.string().nullable(), subject: z.string().nullable(), messageIdSha256: z.string().nullable(),
+    })
+    .nullable(),
 });
 
 /** `ExportPractitionerData` (10's exporter registry, 34 §9.4, 35 R-125). */

@@ -1,4 +1,6 @@
 /** Message queries (22 §5.2): GetMessageSnapshot, ListMessagesForSubject, GetSendCapacity, GetInboundMessage, ExportPractitionerData. */
+import { bareAddress } from '../domain/inbound';
+import { sha256Hex } from '../domain/render';
 import { ExportPractitionerData, GetInboundMessage, GetMessageSnapshot, GetSendCapacity, ListMessagesForSubject } from '@pantheons/contracts/comms';
 import { sqlOf } from '@pantheons/db';
 import { defineQuery, ok } from '@pantheons/kernel';
@@ -61,7 +63,15 @@ export const getInboundMessageQuery = defineQuery(GetInboundMessage, {
   authorize: (actor) => actor.kind === 'system' || hasAnyStaffRole(actor, ['support_agent']),
   handler: async (ctx, input) => {
     const m = await inboundById(ctx.tx, input.inboundMessageId);
-    return ok(m ? { ...m, receivedAt: m.receivedAt.toISOString() } : null);
+    if (m === null) return ok(null);
+    const { fromHeader, messageId, status: _status, ...rest } = m;
+    return ok({
+      ...rest,
+      receivedAt: m.receivedAt.toISOString(),
+      fromAddress: fromHeader === null ? null : bareAddress(fromHeader).toLowerCase(),
+      subject: m.subject === null ? null : m.subject.slice(0, 200),
+      messageIdSha256: messageId === null ? null : await sha256Hex(messageId.trim().toLowerCase()),
+    });
   },
 });
 

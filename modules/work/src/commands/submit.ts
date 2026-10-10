@@ -31,7 +31,7 @@ import { findConfig, refreshQueueCounts } from '../infra/catalogue';
 import { readNumbers } from '../infra/parameters';
 import type { BriefRow } from '../infra/rows';
 import { latestSessionOf, openSessionOf } from '../infra/sessions';
-import { callUpstream, LabsGetStandardVersion } from '../infra/upstream';
+import { standardVersion } from '../infra/upstream';
 import { briefRate, closeSession, failNotFound, failTransition, isPractitioner, practitionerIdOf, typed, workLogParams } from './_shared';
 
 /** Attestation copy when the configuration names none (C16; template key and version, `ck_submissions__attestation_key`). */
@@ -122,7 +122,7 @@ async function submit(ctx: CommandContext, input: z.output<typeof submitInput>, 
     let clauseIds = new Set<string>();
     if (cited.clauseIds.length > 0) {
       // Clause citations are checked against the pinned version; unverifiable citations are not accepted blind.
-      const standard = await callUpstream(ctx.query, w, LabsGetStandardVersion, { standardVersionId: brief.standardVersionId });
+      const standard = await standardVersion(ctx.query, w, { standardVersionId: brief.standardVersionId });
       if (!standard.ok) return fail({ ...WORK_ERRORS.standardUnresolved, details: { cause: standard.code } });
       clauseIds = new Set(standard.value.clauses.map((c) => toUuid(c.clauseId)));
     }

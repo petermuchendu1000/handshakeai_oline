@@ -64,14 +64,19 @@ export interface InboundView {
   readonly targetType: string | null;
   readonly targetId: string | null;
   readonly receivedAt: Date;
+  readonly fromHeader: string | null;
+  readonly subject: string | null;
+  readonly messageId: string | null;
 }
 
 export async function inboundById(tx: DbTransaction, id: string): Promise<InboundView | null> {
   const rows = await sqlOf(tx)<InboundView[]>`
     select i.id, i.text_body as "textBody", i.attachment_file_ids as "attachmentFileIds", i.thread_key as "threadKey",
            i.from_address_sha256 as "fromAddressSha256", i.status, r.target_type as "targetType", r.target_id as "targetId",
-           i.received_at as "receivedAt"
-      from comms.inbound_messages i left join comms.reply_routes r on r.id = i.reply_route_id where i.id = ${id}`;
+           i.received_at as "receivedAt", w.payload -> 'data' ->> 'from' as "fromHeader",
+           w.payload -> 'data' ->> 'subject' as "subject", w.payload -> 'data' ->> 'message_id' as "messageId"
+      from comms.inbound_messages i left join comms.reply_routes r on r.id = i.reply_route_id
+      left join platform.webhook_inbox w on w.id = i.webhook_inbox_id where i.id = ${id}`;
   return rows[0] ?? null;
 }
 

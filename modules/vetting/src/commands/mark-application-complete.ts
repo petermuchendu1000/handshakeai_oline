@@ -6,10 +6,10 @@
 import { defineCommand, ok } from '@pantheons/kernel';
 import { z } from 'zod';
 import { isApplicantWorkDone } from '../domain/application';
-import { getApplication, listSteps } from '../infra/applications-repo';
+import { listSteps } from '../infra/applications-repo';
 import { clockDefinition } from '../infra/kernel';
 import { completeApplication } from './checklist';
-import { errorsOf, vfail } from './support';
+import { errorsOf, vfail, lockApplication } from './support';
 
 export const MarkApplicationComplete = defineCommand({
   name: 'vetting.MarkApplicationComplete',
@@ -19,7 +19,7 @@ export const MarkApplicationComplete = defineCommand({
   errors: errorsOf('invalidState', 'notFound'),
   authorize: (actor) => actor.kind === 'system',
   handler: async (ctx, input) => {
-    const app = await getApplication(ctx.tx, input.applicationId, { forUpdate: true });
+    const app = await lockApplication(ctx, input.applicationId);
     if (!app) return vfail('notFound');
     if (app.status === 'under_review') return ok({ status: app.status, blocked: null });
     if (app.status !== 'in_progress' || app.checklistVersion !== input.checklistVersion) return vfail('invalidState', { status: app.status, checklistVersion: app.checklistVersion });

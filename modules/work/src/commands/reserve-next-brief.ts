@@ -14,7 +14,7 @@ import { activeBriefsOn, ensureDraft, insertBrief, lockCandidateItems, reReserve
 import { publishedConfig, refreshQueueCounts } from '../infra/catalogue';
 import { findEligibility } from '../infra/eligibility';
 import { readNumbers } from '../infra/parameters';
-import { callUpstream, LabsGetPinnedStandard, OpsGetProtectedSettings, PayGetRateCard, StaffingGetPlacement, StandingGetActiveRestrictions } from '../infra/upstream';
+import { activeRestrictions, pinnedStandard, placementTerms, protectedAllowance, rateCard, WORKING_PLACEMENT } from '../infra/upstream';
 import { isPractitioner, practitionerIdOf, typed } from './_shared';
 
 /** How many queued candidates one reservation looks at before giving up on Protected skips. */
@@ -55,14 +55,14 @@ export const ReserveNextBrief = defineCommand({
     let facts = await findEligibility(ctx.tx, pid, input.engagementId);
     if (facts === null || isProjectionStale(facts.updatedAt, ctx.now, p.value['work.eligibility_max_staleness_seconds'])) {
       if (facts?.placementId) {
-        const placement = await callUpstream(ctx.query, ctx.tx, StaffingGetPlacement, { placementId: facts.placementId });
-        if (!placement.ok || placement.value.status !== 'active') return fail(WORK_ERRORS.notEligible);
-        facts = { ...facts, readyAt: placement.value.readyAt ?? facts.readyAt, updatedAt: ctx.now };
+        const placement = await placementTerms(ctx.query, ctx.tx, { placementId: facts.placementId, at: ctx.now });
+        if (!placement.ok || !WORKING_PLACEMENT.has(placement.value.status)) return fail(WORK_ERRORS.notEligible);
+        facts = { ...facts, readyAt: (placement.value.readyAt as typeof facts.readyAt) ?? facts.readyAt, updatedAt: ctx.now };
       } else {
         return fail(WORK_ERRORS.notEligible);
       }
     }
-    const restrictions = await callUpstream(ctx.query, ctx.tx, StandingGetActiveRestrictions, { practitionerId: pid });
+    const restrictions = await activeRestrictions(ctx.query, ctx.tx, { practitionerId: pid });
     if (!restrictions.ok) return fail({ ...WORK_ERRORS.restrictionsUnavailable, details: { cause: restrictions.code } });
     const blocking = restrictions.value.restrictions.filter((r) => r.scope === 'new_briefs' || r.scope === 'account' || (r.scope === 'engagement' && r.engagementId === input.engagementId));
     const endsAt = facts.endsOn === null ? null : addSeconds(`${facts.endsOn}T00:00:00.000Z` as never, 86_400);
@@ -82,27 +82,27 @@ export const ReserveNextBrief = defineCommand({
       // Step 3: the next item, SKIP LOCKED; Protected items only with opt-in and under the cap (X12).
       const candidates = await lockCandidateItems(w, 'engagement', input.engagementId, pid, CANDIDATE_WINDOW);
       if (candidates.length === 0) return ok({ outcome: 'none' as const, briefId: null, emptyReason: 'no_items' as const });
-      let protectedSettings: ProtectedSettings | null | undefined;
+      const protectedByCategory = new Map<string, ProtectedSettings | null>();
       let skippedForCap = false;
       for (const item of candidates) {
+        const config = await publishedConfig(w, 'engagement', input.engagementId, item.briefTypeId);
+        if (!config) continue;
         if (item.protectedCategory !== null) {
-          if (protectedSettings === undefined) {
-            const s = await callUpstream(ctx.query, w, OpsGetProtectedSettings, { practitionerId: pid });
-            protectedSettings = s.ok ? s.value : null;
+          if (!protectedByCategory.has(item.protectedCategory)) {
+            const s = await protectedAllowance(ctx.query, w, { practitionerId: pid, engagementId: input.engagementId, category: item.protectedCategory, estimateMaxSeconds: config.estimateMaxSeconds });
+            protectedByCategory.set(item.protectedCategory, s.ok ? s.value : null);
           }
-          const allowed = protectedItemAllowed(item.protectedCategory, protectedSettings);
+          const allowed = protectedItemAllowed(item.protectedCategory, protectedByCategory.get(item.protectedCategory) ?? null);
           if (allowed !== 'allowed') {
             if (allowed === 'cap_reached') skippedForCap = true;
             continue;
           }
         }
-        const config = await publishedConfig(w, 'engagement', input.engagementId, item.briefTypeId);
-        if (!config) continue;
 
         // Step 5: Standard pin (13) and overrun cap (17); unresolvable means no brief (fail closed).
-        const standard = await callUpstream(ctx.query, w, LabsGetPinnedStandard, { engagementId: input.engagementId, at: ctx.now });
+        const standard = await pinnedStandard(ctx.query, w, { engagementId: input.engagementId, at: ctx.now });
         if (!standard.ok) return fail({ ...WORK_ERRORS.standardUnresolved, details: { cause: standard.code } });
-        const card = await callUpstream(ctx.query, w, PayGetRateCard, { paySubject: 'brief', briefTypeCode: config.briefTypeCode, engagementId: input.engagementId, at: ctx.now });
+        const card = await rateCard(ctx.query, w, { purpose: 'production', briefTypeCode: config.briefTypeCode, at: ctx.now, estimateMaxSeconds: config.estimateMaxSeconds });
         if (!card.ok) return fail({ ...WORK_ERRORS.rateUnresolved, details: { cause: card.code } });
 
         const pins = {
