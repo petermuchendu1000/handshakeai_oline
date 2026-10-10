@@ -40,21 +40,22 @@ function methodView(m: MethodRow): MethodView {
  */
 export async function prepareRun(
   ctx: CommandContext,
+  tx: Tx,
   args: { cutoffAt: string; sendAt: string; practitionerIds: readonly string[] | null; available: ReadonlyMap<string, bigint>; isClosureFinal?: boolean },
 ): Promise<Result<RunPlan>> {
   const params = await numberParams(ctx, ['pay.minimum_payout_minor', 'pay.minimum_payout_max_carry_cycles', 'pay.exception_time_edit_threshold_seconds', 'pay.exception_amount_median_multiple_bps'] as const);
   if (!params.ok) return params;
-  const raw = await payableLinesForCutoff(ctx.tx, args.cutoffAt, args.practitionerIds);
+  const raw = await payableLinesForCutoff(tx, args.cutoffAt, args.practitionerIds);
   const lines: PayableLine[] = raw.map((r) => ({ payLineId: r.payLineId, practitionerId: r.practitionerId, currency: r.currency, direction: r.direction, amountMinor: r.amountMinor, lineType: r.lineType as PayableLine['lineType'], ageCycles: r.ageCycles }));
   const practitionerIds = [...new Set(lines.map((l) => l.practitionerId))];
 
-  const methods = await methodsOf(ctx.tx, practitionerIds);
+  const methods = await methodsOf(tx, practitionerIds);
   const methodsByP = new Map<string, MethodRow[]>();
   for (const m of methods) (methodsByP.get(m.practitionerId) ?? methodsByP.set(m.practitionerId, []).get(m.practitionerId)!).push(m);
   const payees = new Map<string, PayeeView>();
   for (const practitionerId of practitionerIds) {
-    const prow = await q(ctx.tx)<{ status: string }[]>`select status from pay.payees where practitioner_id = ${practitionerId}`;
-    const tax = currentTaxProfile(await taxProfilesOf(ctx.tx, practitionerId));
+    const prow = await q(tx)<{ status: string }[]>`select status from pay.payees where practitioner_id = ${practitionerId}`;
+    const tax = currentTaxProfile(await taxProfilesOf(tx, practitionerId));
     payees.set(practitionerId, {
       practitionerId,
       status: prow[0] ? payeeStatusOf(prow[0].status) : 'active',
@@ -78,12 +79,12 @@ export async function prepareRun(
       continue;
     }
     // Amount rule: item net above the median multiple (A-17).
-    const median = await trailingMedianNet(ctx.tx, item.practitionerId, item.currency);
+    const median = await trailingMedianNet(tx, item.practitionerId, item.currency);
     if (overMedianMultiple(item.netMinor, median, params.value['pay.exception_amount_median_multiple_bps'])) {
       exceptions.push({ exceptionType: 'amount_over_median_multiple', severity: 'blocking', payRunItemIndex: idx, payLineId: null });
     }
     // rate_below_lock: a line priced at the lock because the card was lower (explanation_code priced_at_lock).
-    const below = await q(ctx.tx)<{ id: string }[]>`
+    const below = await q(tx)<{ id: string }[]>`
       select l.id from pay.pay_lines l where l.id = any(${item.lines.map((x) => x.payLineId) as never}::uuid[]) and l.explanation_code = 'priced_at_lock' limit 1`;
     if (below[0]) exceptions.push({ exceptionType: 'rate_below_lock', severity: 'blocking', payRunItemIndex: idx, payLineId: below[0].id });
   }

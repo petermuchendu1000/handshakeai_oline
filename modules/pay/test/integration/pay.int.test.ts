@@ -7,7 +7,6 @@ import { afterAll, describe, expect, test } from 'vitest';
 import { AccrueWorkTime } from '../../src/commands/accrue-work-time';
 import { ApplyPayoutResult } from '../../src/commands/apply-payout-result';
 import { ApprovePayRun } from '../../src/commands/approve-pay-run';
-import { CloseCycle } from '../../src/commands/close-cycle';
 import { CreateAdjustment } from '../../src/commands/create-adjustment';
 import { MarkPayRunReady } from '../../src/commands/mark-pay-run-ready';
 import { PreparePayRun } from '../../src/commands/prepare-pay-run';
@@ -35,14 +34,18 @@ describe('pay money path', () => {
       if (!accr.ok) return;
       expect(accr.value.lineIds.length).toBeGreaterThan(0);
 
+      // A ready payout method and a valid tax profile, so the run item is proposed (not excluded for setup).
+      await h.sql('writer_pay', `insert into pay.payout_methods (practitioner_id, pay_rail_id, provider_account_id, provider_payee_ref, payout_currency, status, priority, changed_at, eligible_from_at)
+        values ($1, $2, $3, 'acct_canary_payee', 'GBP', 'ready', 1, now() - interval '3 days', now() - interval '2 days')`, [pr.practitionerId, ref.payRailId, ref.providerAccountId]);
+      await h.sql('writer_pay', `insert into pay.tax_profiles (practitioner_id, form_type, collected_via, status) values ($1, 'none_required', 'in_app', 'valid')`, [pr.practitionerId]);
+
       // The line is accepted on submission (policy on_submission): balance sits in 2020 (accepted).
       const accepted = await h.sql<{ b: string }>('app_system', `select coalesce(sum(balance_minor),0)::text as b from pay.gl_accounts a join pay.gl_account_balances g on g.gl_account_id = a.id where a.code = '2020' and a.practitioner_id = $1`, [pr.practitionerId]);
       expect(BigInt(accepted[0]!.b)).toBe(6000n);
 
-      // Close the open cycle so the line is payable in a run for that cycle.
-      await h.sql('writer_pay', `update pay.pay_cycles set cutoff_at = now() - interval '1 minute' where id = $1`, [ref.cycleId]);
-      const closed = await h.command(CloseCycle, system('pay.close_cycle'), {});
-      expect(closed.ok).toBe(true);
+      // Close the open cycle so the line is payable in a run for that cycle (CloseCycle's scheduling is covered by
+      // pgTAP; here we close directly to keep the test independent of the anchor date).
+      await h.sql('writer_pay', `update pay.pay_cycles set status = 'closed', closed_at = now(), cutoff_at = date_trunc('milliseconds', now() - interval '1 minute') where id = $1`, [ref.cycleId]);
 
       // Prepare the run for the closed cycle.
       const prep = await h.command(PreparePayRun, preparer.actor, { cycleId: ref.cycleId, balances: [{ providerAccountId: ref.providerAccountId, availableMinor: '100000' }] });
@@ -69,6 +72,15 @@ describe('pay money path', () => {
       const inPay = await h.sql<{ b: string }>('app_system', `select coalesce(sum(balance_minor),0)::text as b from pay.gl_accounts a join pay.gl_account_balances g on g.gl_account_id = a.id where a.code = '2040' and a.practitioner_id = $1`, [pr.practitionerId]);
       expect(BigInt(inPay[0]!.b)).toBe(6000n);
 
+      // Fund the provider float so the payout cash entry (1030←1020) does not overdraw 1020 (RecordFunding covers
+      // 1040←1010 in production; here we land it straight onto 1020 from the entity bank, which may go negative).
+      await h.sql('writer_pay', `select pay.post_journal_entry(
+        jsonb_build_object('entryType','funding','effectiveAt','','correctsPeriodKey','','sourceType','provider_report_line','sourceId',$1::text,'decisionRecordId','','idempotencyKey','canary-fund-1','descriptionCode','pay.funding.landed'),
+        jsonb_build_array(
+          jsonb_build_object('account',jsonb_build_object('code','1020','currency','GBP','providerAccountId',$2::text),'direction','debit','amountMinor','6000','currency','GBP'),
+          jsonb_build_object('account',jsonb_build_object('code','1010','currency','GBP','contractingEntityId',$3::text),'direction','credit','amountMinor','6000','currency','GBP')))`,
+        [ref.providerAccountId, ref.providerAccountId, ref.contractingEntityId]);
+
       // Send the run (one attempt per item) then settle it paid; the line reaches 1030 (cash out) and item is paid.
       await h.sql('writer_pay', `update pay.pay_runs set send_not_before_at = now() - interval '1 minute' where id = $1`, [runId]);
       const sent = await h.command(SendPayRun, system('pay.send_pay_run'), { payRunId: runId });
@@ -92,7 +104,8 @@ describe('pay money path', () => {
       await reference(h);
       const pr = await practitioner(h);
       const preparer = await staff(h, ['finance_preparer']);
-      const r = await h.command(CreateAdjustment, preparer.actor, { practitionerId: pr.practitionerId, direction: 'credit', amountMinor: '500', currency: 'GBP', reasonCode: 'remedy_compensation', reasoning: 'Canary make-good for a corrected rate', idempotencyKey: 'canary-adj-1' });
+      const approver = await staff(h, ['finance_approver']);
+      const r = await h.command(CreateAdjustment, preparer.actor, { practitionerId: pr.practitionerId, direction: 'credit', amountMinor: '500', currency: 'GBP', reasonCode: 'remedy_compensation', reasoning: 'Canary make-good for a corrected rate', secondApproverUserId: approver.userId, idempotencyKey: 'canary-adj-1' });
       expect(r.ok).toBe(true);
       if (!r.ok) return;
       const line = await h.sql<{ amount_minor: string; line_type: string }>('app_system', `select amount_minor::text, line_type from pay.pay_lines where id = $1`, [r.value.lineId]);

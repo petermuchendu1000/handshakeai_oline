@@ -70,7 +70,7 @@ export async function reference(h: Harness): Promise<Reference> {
   const cutoff = new Date(Date.now() + 3 * 86400000).toISOString();
   const payOn = new Date(Date.now() + 8 * 86400000).toISOString().slice(0, 10);
   const cyc = one(await h.sql<{ id: string }>('writer_pay', `insert into pay.pay_cycles (cadence, period_start_at, cutoff_at, scheduled_pay_on, send_not_before_at, schedule_parameter_version_id, status)
-    values ('biweekly', now() - interval '11 days', $1, $2, $3, (select v.id from platform.config_parameter_versions v join platform.config_parameters p on p.id = v.parameter_id where p.key = 'pay.cycle_cadence' order by v.version_no desc limit 1), 'open') returning id`, [cutoff, payOn, `${payOn}T00:00:00.000Z`]));
+    values ('biweekly', now() - interval '11 days', $1, $2, $3, gen_random_uuid(), 'open') returning id`, [cutoff, payOn, `${payOn}T00:00:00.000Z`]));
   return { contractingEntityId: ce.id, providerAccountId: pa.id, payRailId: rail.id, rateMethodVersionId: v.id, rateCardId: card.id, cycleId: cyc.id };
 }
 

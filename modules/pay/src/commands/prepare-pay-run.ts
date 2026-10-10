@@ -31,11 +31,10 @@ export const PreparePayRun = defineCommand({
       if (existing && ['approved', 'sending', 'sent', 'partially_failed', 'settled'].includes(existing.status)) return payFail('transitionInvalid', { status: existing.status });
       const sendAt = c.send_not_before_at.toISOString();
       const available = new Map(input.balances.map((b) => [b.providerAccountId, BigInt(b.availableMinor)]));
-      const plan = await prepareRun(ctx, { cutoffAt: c.cutoff_at.toISOString(), sendAt, practitionerIds: null, available });
-      if (!plan.ok) return plan;
-
       const runId = existing?.id ?? newId(ctx.now);
       return ctx.asWriter('pay', async (w) => {
+        const plan = await prepareRun(ctx, w, { cutoffAt: c.cutoff_at.toISOString(), sendAt, practitionerIds: null, available });
+        if (!plan.ok) return plan;
         if (!existing) await insertRun(w, { id: runId, kind: 'scheduled', cycleId: input.cycleId, adHocPurpose: null, scheduledPayOn: c.send_not_before_at.toISOString().slice(0, 10), sendNotBeforeAt: sendAt });
         const itemIds: (string | null)[] = [];
         for (const item of plan.value.items) {

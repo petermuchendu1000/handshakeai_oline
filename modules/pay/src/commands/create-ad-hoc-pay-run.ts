@@ -29,10 +29,10 @@ export const CreateAdHocPayRun = defineCommand({
       const sendAt = `${payOn}T00:00:00.000Z`;
       const practitionerIds = input.practitionerIds.length > 0 ? input.practitionerIds : null;
       const available = new Map(input.balances.map((b) => [b.providerAccountId, BigInt(b.availableMinor)]));
-      const plan = await prepareRun(ctx, { cutoffAt: ctx.now, sendAt, practitionerIds, available, isClosureFinal: input.purpose === 'closure_final_pay' });
-      if (!plan.ok) return plan;
       const runId = newId(ctx.now);
       return ctx.asWriter('pay', async (w) => {
+        const plan = await prepareRun(ctx, w, { cutoffAt: ctx.now, sendAt, practitionerIds, available, isClosureFinal: input.purpose === 'closure_final_pay' });
+        if (!plan.ok) return plan;
         await insertRun(w, { id: runId, kind: 'ad_hoc', cycleId: null, adHocPurpose: input.purpose, scheduledPayOn: payOn, sendNotBeforeAt: sendAt });
         const itemIds: (string | null)[] = [];
         for (const item of plan.value.items) {
