@@ -126,7 +126,9 @@ psql(`update iam.users set actor_kinds_held = array['lab_member'] where id = '${
 // ----------------------------------------------------------------------------------------------- colleagues
 // Two synthetic colleagues so the people table is photographed with rows, including a suspended one, and a
 // guest whose access ends on a date. Their user rows are inserted directly: these people never sign in.
+let colleagueNo = 0;
 function colleague(roleCode, status, joinedDaysAgo, expiresInDays) {
+  colleagueNo += 1;
   // `psql -Atc` prints the command tag after a RETURNING row, so every insert that yields an id is wrapped
   // in a CTE and selected: otherwise the value carries "INSERT 0 1" into the next statement.
   const id = psql(`with ins as (
@@ -134,10 +136,23 @@ function colleague(roleCode, status, joinedDaysAgo, expiresInDays) {
                      values (gen_random_uuid(), 'labs', now() - interval '${joinedDaysAgo} days',
                              now() - interval '${joinedDaysAgo} days', array['lab_member']) returning id)
                    select id from ins`);
-  psql(`insert into iam.lab_memberships (lab_org_id, user_id, role_id, project_scope, status, joined_at, expires_at)
-        select '${labOrgId}', '${id}', r.id, 'all', '${status}', now() - interval '${joinedDaysAgo} days',
-               ${expiresInDays === null ? 'null' : `now() + interval '${expiresInDays} days'`}
-          from iam.roles r where r.code = '${roleCode}'`);
+  const membershipId = psql(`with ins as (
+      insert into iam.lab_memberships (lab_org_id, user_id, role_id, project_scope, status, joined_at, expires_at)
+      select '${labOrgId}', '${id}', r.id, 'all', '${status}', now() - interval '${joinedDaysAgo} days',
+             ${expiresInDays === null ? 'null' : `now() + interval '${expiresInDays} days'`}
+        from iam.roles r where r.code = '${roleCode}'
+      returning id)
+    select id from ins`);
+  // Every real member arrives through an invitation, and L-21 names them by the masked address it carried.
+  // Seeding the accepted invitation is what makes the "Who" column show what production will show.
+  const n = String(colleagueNo);
+  psql(`insert into iam.lab_invitations (lab_org_id, membership_id, email_normalised, email_sha256, kind,
+                                         token_sha256, status, expires_at, send_count, last_sent_at,
+                                         invited_by_user_id, accepted_by_user_id, accepted_at)
+        values ('${labOrgId}', '${membershipId}', 'sample.${roleCode}@example.org', '${hex(63)}${n}', 'member',
+                '${hex(63)}${n}', 'accepted', now() - interval '${joinedDaysAgo} days', 1,
+                now() - interval '${joinedDaysAgo} days', '${adminId}', '${id}',
+                now() - interval '${joinedDaysAgo} days')`);
   return id;
 }
 const researcher = colleague('lab_researcher', 'active', 30, null);
