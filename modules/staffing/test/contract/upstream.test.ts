@@ -283,7 +283,6 @@ describe('staffing.GetWaitlistContact answers 22s facts contract', () => {
     const answer = {
       recipients: [{ userId: null, kind: 'visitor', email: 'a@b.c', emailSha256: 'b'.repeat(64) }],
       facts: { panel_name: 'Clinical medicine', field_slug: 'clinical-medicine', confirm_token: 'tok', unsubscribe_token: 'tok2', opened_on: '2026-01-01' },
-      subject: { type: 'waitlist_subscription', id: '00000000-0000-4000-8000-000000000001' },
       stillRelevant: true,
     };
     expect(GetWaitlistContact.output.safeParse(answer).success).toBe(true);

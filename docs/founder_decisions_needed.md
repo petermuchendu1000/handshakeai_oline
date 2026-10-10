@@ -74,6 +74,20 @@ Three keys have two competing names in the docs; the owner picks one: notice day
 
 Also from the marketing build: notice periods, review time limit, breach-notice window, retention periods and pay schedule to publish on the public pages.
 
+## 4b. Commitment parameters awaiting two-person approval — these block live features now
+
+All 39 rows in `ops.commitment_parameters` are `status = 'proposed'`, and the reader returns only `approved` rows. Approving one is a two-person Ops decision (`COMMIT/parameter`). Until then:
+
+| Parameter | Proposed | What stays broken |
+|---|---|---|
+| `C6.freeze_settle_business_days` | 10 | **No Open Ledger quarter can be opened at all** |
+| `C6.freeze_due_business_days` | 20 | Same |
+| `C6.public_min_n` | 30 | **Every public Open Ledger figure is suppressed** |
+| `C6.public_min_projects` | 3 | Same |
+| `C5.hold_review_sla_business_days` | — | A pay hold cannot be activated |
+
+This is the second human for two-person controls (§5) becoming a hard blocker rather than a future one: the Open Ledger is one of the three things we point at as proof the company is honest, and it cannot publish anything until these are approved.
+
 ## 4a. Decisions that block a public page
 
 | Decision | Register | Why it is blocking |

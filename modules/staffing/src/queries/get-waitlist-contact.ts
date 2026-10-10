@@ -63,7 +63,6 @@ export function makeGetWaitlistContact(tokens: () => WaitlistTokens) {
           unsubscribe_token: await t.unsubscribeToken(subscriptionId),
           opened_on: event.occurredAt.slice(0, 10),
         },
-        subject: { type: 'waitlist_subscription', id: subscriptionId },
         stillRelevant: input.typeKey !== 'staffing.waitlist_confirm' || c.status === 'pending_confirmation',
       });
     },
