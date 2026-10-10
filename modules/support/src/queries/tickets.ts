@@ -1,13 +1,14 @@
 /** Ticket and desk queries (24 §5.2). Visibility is RLS plus these statements; staff see masked PII. */
 import { sqlOf } from '@pantheons/db';
 import { defineQuery, ok } from '@pantheons/kernel';
-import { GetSupportQueue, GetTicket, ListTickets, ListTicketsLinkedTo, ticketSummarySchema } from '@pantheons/contracts/support';
+import { GetSupportQueue, GetTicket, ListTickets, ListTicketsLinkedTo, type ticketSummarySchema } from '@pantheons/contracts/support';
+import type { z } from 'zod';
 import { roleLabelOf } from '../commands/authorize';
 import { canReadTicket, isAdvocateFor, staffCan, staffMayWrite } from '../infra/authz';
 import { currentEscalations, eventsOf, linksOf, messagesOf, ratingOf, ticketByRef, ticketById, ticketsWhere, type TicketRow } from '../infra/tickets-repo';
 import { privacyWhere } from '../infra/privacy-repo';
 
-function summary(t: TicketRow): import('zod').infer<typeof ticketSummarySchema> {
+function summary(t: TicketRow): z.infer<typeof ticketSummarySchema> {
   return {
     id: t.id, ref: t.ref, routeKey: t.routeKey, labelKey: `topic.${t.routeKey}`, subject: t.subject, status: t.status, priority: t.priority, replyDueAt: t.replyDueAt,
     isOverdue: t.isOverdue, overdueEscalatedRole: t.overdueEscalatedRole, updatedAt: t.updatedAt, createdAt: t.createdAt, audience: t.audience,

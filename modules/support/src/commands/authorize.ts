@@ -17,8 +17,8 @@ export function hasRole(actor: ActorContext, roles: readonly string[]): boolean 
   return isStaff(actor) && (actor.staffRoles ?? []).some((r) => roles.includes(r));
 }
 
-export function isSupportSystem(actor: ActorContext): boolean {
-  return isSystem(actor) && (actor.job ?? '').startsWith('support.');
+export function isSupportSystem(actor: ActorContext, job?: string): boolean {
+  return isSystem(actor) && (job === undefined ? (actor.job ?? '').startsWith('support.') : actor.job === job);
 }
 
 export function isSignedIn(actor: ActorContext): boolean {

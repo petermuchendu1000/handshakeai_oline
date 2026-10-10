@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { SUPPORT_ERRORS } from '../domain/errors';
 import { LAB_LINK_KINDS, tierClockCode, type Priority } from '../domain/routes';
 import { canReadTicket, currentStaffMemberId, isAdvocateFor, staffCan, staffMayWrite } from '../infra/authz';
-import { currentEscalations, insertEvent, insertLink, linksOf, removeLink, routeByKey, ticketById, updateTicket, type TicketRow } from '../infra/tickets-repo';
+import { insertEvent, insertLink, removeLink, routeByKey, ticketById, updateTicket, type TicketRow } from '../infra/tickets-repo';
 import { supersedeRound } from './_clock';
 import { systemNote } from './thread';
 import { isStaff } from './authorize';

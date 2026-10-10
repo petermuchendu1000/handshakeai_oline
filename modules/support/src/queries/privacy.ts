@@ -23,6 +23,7 @@ export const listPrivacyRequestsQuery = defineQuery(ListPrivacyRequests, {
 export const getPrivacyRequestQuery = defineQuery(GetPrivacyRequest, {
   authorize: (actor) => actor.kind === 'practitioner' || actor.kind === 'lab_member' || actor.kind === 'staff',
   handler: async (ctx, input) => {
+    void input;
     const pr = input.privacyRequestId ? await privacyById(ctx.tx, input.privacyRequestId) : input.ref ? await privacyByRef(ctx.tx, input.ref) : null;
     if (pr === null) return ok(null);
     const isOwner = pr.requesterUserId !== null && pr.requesterUserId === ctx.actor.userId;
@@ -45,7 +46,7 @@ export const getAdvocateQuery = defineQuery(GetAdvocate, {
 
 export const getLabSupportQuery = defineQuery(GetLabSupport, {
   authorize: (actor) => actor.kind === 'lab_member' || actor.kind === 'staff',
-  handler: async (ctx, input) => {
+  handler: async (ctx) => {
     const labOrgId = ctx.actor.kind === 'lab_member' ? (ctx.actor.labOrgId as string) : null;
     if (labOrgId === null) return ok({ team: [], targets: [], tickets: [], categories: [], sharedChannel: { kind: 'none', label: null } });
     const team = await teamOf(ctx.tx, labOrgId);
