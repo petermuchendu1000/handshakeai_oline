@@ -96,7 +96,8 @@ test('content.material_change_needs_notice (app side): a material revision with 
       sourceSha256: hex64('b'), gitCommitSha: 'b'.repeat(40), approvedByStaffId: staffMemberId.staffMemberId,
       reasonCode: 'material_change', reasoning: 'Material change to the terms.',
     });
-    expect(scheduled.ok && scheduled.value.status).toBe('scheduled');
+    if (!scheduled.ok) throw new Error(`publish v2 failed: ${scheduled.error.code} ${JSON.stringify(scheduled.error.details)}`);
+    expect(scheduled.value.status).toBe('scheduled');
     // 00 §12.1: a material change to practitioner-facing terms carries a Decision Record.
     expect(h.world.decisions.map((d) => d.action)).toEqual(['TERMS-CHANGE/publish']);
 
