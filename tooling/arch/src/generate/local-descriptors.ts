@@ -89,20 +89,22 @@ export function localUpstreamDescriptors(): LocalDescriptor[] {
  *
  * Every entry below was compared field by field against the owner's contract on 10 October 2026; the drifts are
  * listed in the audit that introduced this check. The worst of them are silent: vetting's `profile.GetReusableSteps`
- * (owner answers an array, the local shape an object), vetting's `comms.RenderPractitionerNotice` and
- * `standing.GetDecisionRecord` (the local input keys are not the owner's, so every call is INPUT_INVALID),
- * record's `labs.GetEngagementTerms` (`clientNameDisclosure` has three values, not two — C15/C20) and record's
- * `standing.GetReviewableDecision` (`appealOpen` does not exist, so an open appeal reads as none).
+ * (owner answers an array, the local shape an object) and vetting's `comms.RenderPractitionerNotice` and
+ * `standing.GetDecisionRecord` (the local input keys are not the owner's, so every call is INPUT_INVALID).
+ *
+ * Resolved and removed: record's `labs.GetEngagementTerms` (`clientNameDisclosure` had two values where 13 answers
+ * three, so for `withheld` and `after_contract` the output parse failed and 13 read as unavailable — C15/C20) and
+ * record's `standing.GetReviewableDecision` (a flat `appealOpen` the owner's output has no field for). 19 now
+ * imports 13's contract and derives `labOrgId`, `standardVersionLabels` and `fieldLabel` from what 13 and 11
+ * publish; the dead `GetReviewableDecision` restatement is deleted.
  */
 export const KNOWN_LOCAL_UPSTREAM_DESCRIPTORS: readonly string[] = [
   'record|iam.ListDeclaredConflicts',
   'record|iam.ListStaffWithRole',
-  'record|labs.GetEngagementTerms',
   'record|pay.GetPublicPaySheet',
   'record|profile.GetRecordHolder',
   'record|staffing.GetPanelField',
   'record|standing.GetActiveRestrictions',
-  'record|standing.GetReviewableDecision',
   'staffing|content.GetLegalDocumentText',
   'staffing|content.GetPublishedEntry',
   'staffing|iam.ListEligibleStaff',

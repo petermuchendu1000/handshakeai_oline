@@ -1,6 +1,5 @@
 /** Description operations shared by entry and description commands (19 §3.2, §4.2). */
-import { fail, ok, type CommandContext, type DbTransaction, type Result } from '@pantheons/kernel';
-import { RECORD_ERRORS } from '../../domain/errors';
+import { ok, type CommandContext, type DbTransaction, type Result } from '@pantheons/kernel';
 import { sectorDefaultTitle } from '../../domain/sharing';
 import { type EngagementTermsView } from './terms';
 import { findEffectiveDescription, insertDescription, nextDescriptionVersion, type DescriptionRow } from '../../infra/entries';
