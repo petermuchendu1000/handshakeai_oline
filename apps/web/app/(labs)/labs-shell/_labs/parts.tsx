@@ -36,6 +36,24 @@ export function Outcome({ sp }: { sp: Search }) {
   return null;
 }
 
+/**
+ * The state when a query could not be read (S §0.1): what happened, whether the work is safe, what to do, who to
+ * ask, and two exits. Used instead of rendering a half page from a failed query.
+ */
+export function Unavailable({ title, primary, secondary, reference }: { title: string; primary: ReactNode; secondary: ReactNode; reference?: string }) {
+  return (
+    <ErrorState
+      title={title}
+      safety={t('component.unavailable.safety')}
+      nextSteps={t('component.unavailable.next')}
+      contact={t('component.unavailable.contact')}
+      primaryAction={primary}
+      secondaryAction={secondary}
+      {...(reference ? { reference } : {})}
+    />
+  );
+}
+
 /** A figure tile: value, label and the as-of line. `null` renders the honest "not available yet" text. */
 export function Figure({ label, value, meta }: { label: string; value: string | null; meta?: string | null }) {
   return (

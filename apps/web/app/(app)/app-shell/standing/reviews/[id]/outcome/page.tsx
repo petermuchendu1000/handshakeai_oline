@@ -19,7 +19,6 @@ export const metadata: Metadata = { title: t('E-43.header.eyebrow') };
 type Params = Promise<{ id: string }>;
 type Search = Promise<Record<string, string | string[] | undefined>>;
 const HERO = { overturned: 'E-43.hero.overturned', partly_upheld: 'E-43.hero.partly_upheld', upheld: 'E-43.hero.upheld' } as const;
-const TONE = { overturned: 'standing', partly_upheld: 'review', upheld: 'restricted' } as const;
 
 export default async function Page({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { id } = await params;

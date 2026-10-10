@@ -28,7 +28,6 @@ export default async function Page({ params, searchParams }: { params: Params; s
   if (view.aal !== 'aal2') redirect(`/auth/mfa${view.mfaEnrolled ? '' : '/setup'}?next=${encodeURIComponent(`/appeals/${id}`)}`);
   const sp = await searchParams;
   const result = await runQuery(GetAppealCase, actor, { appealId: id });
-  const when = (iso: string) => formatDate(iso, { timeZone: actor.timeZone });
   const title = t('A-25.header.title');
 
   if (!result.ok || !result.value) {

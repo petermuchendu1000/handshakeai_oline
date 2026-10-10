@@ -7,6 +7,11 @@
 import type { FailureCode } from '../../domain/types';
 import { RailUnavailableError, WebhookSignatureError, type NormalisedProviderEvent, type NormalisedReportLine, type OnboardInput, type PayeeStatus, type PayoutRail, type ProviderBalance, type SendInput, type SendResult } from '../../domain/ports';
 
+function wiseSend(s: string): SendResult['status'] {
+  const w = wiseState(s);
+  return w === 'returned' ? 'in_transit' : (w ?? 'in_transit');
+}
+
 function wiseState(s: string): NormalisedProviderEvent['status'] {
   switch (s) {
     case 'outgoing_payment_sent': return 'paid';
@@ -23,9 +28,11 @@ export class WiseRail implements PayoutRail {
   private get base(): string { return this.cfg.baseUrl ?? 'https://api.wise.com'; }
 
   private async call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+    const init: RequestInit = { method, headers: { authorization: `Bearer ${this.cfg.apiToken}`, 'content-type': 'application/json' } };
+    if (body) init.body = JSON.stringify(body);
     let res: Response;
     try {
-      res = await fetch(`${this.base}${path}`, { method, headers: { authorization: `Bearer ${this.cfg.apiToken}`, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+      res = await fetch(`${this.base}${path}`, init);
     } catch (e) {
       throw new RailUnavailableError(`wise unreachable: ${(e as Error).message}`);
     }
@@ -61,12 +68,12 @@ export class WiseRail implements PayoutRail {
     if (input.providerTransferRef) return this.getStatus(input.providerTransferRef);
     const list = await this.call<{ id: number; customerTransactionId?: string; status: string }[]>('GET', `/v1/transfers?profile=${this.cfg.profileId}&limit=100`);
     const hit = list.find((t) => t.customerTransactionId === input.idempotencyKey.replace(/^pyt_/, ''));
-    return hit ? { status: wiseState(hit.status) ?? 'in_transit', providerObjectType: 'wise_transfer', providerTransferRef: String(hit.id), destinationCurrency: 'GBP', occurredAt: new Date().toISOString() } : 'not_found';
+    return hit ? { status: wiseSend(hit.status), providerObjectType: 'wise_transfer', providerTransferRef: String(hit.id), destinationCurrency: 'GBP', occurredAt: new Date().toISOString() } : 'not_found';
   }
 
   async getStatus(ref: string): Promise<SendResult> {
     const t = await this.call<{ id: number; status: string }>('GET', `/v1/transfers/${ref}`);
-    return { status: wiseState(t.status) ?? 'in_transit', providerObjectType: 'wise_transfer', providerTransferRef: String(t.id), destinationCurrency: 'GBP', occurredAt: new Date().toISOString() };
+    return { status: wiseSend(t.status), providerObjectType: 'wise_transfer', providerTransferRef: String(t.id), destinationCurrency: 'GBP', occurredAt: new Date().toISOString() };
   }
 
   async *listReportLines(window: { from: string; to: string }): AsyncIterable<NormalisedReportLine> {
@@ -93,17 +100,19 @@ export class WiseRail implements PayoutRail {
   async parseWebhook(rawBody: string, headers: Readonly<Record<string, string>>): Promise<NormalisedProviderEvent> {
     const sig = headers['x-signature-sha256'] ?? headers['X-Signature-SHA256'] ?? '';
     if (!sig) throw new WebhookSignatureError('missing X-Signature-SHA256');
-    let key: CryptoKey;
+    let ok: boolean;
     try {
       const der = Uint8Array.from(atob(this.cfg.publicKeyPem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), (c) => c.charCodeAt(0));
-      key = await crypto.subtle.importKey('spki', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+      const key = await crypto.subtle.importKey('spki', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+      ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, Uint8Array.from(atob(sig), (c) => c.charCodeAt(0)), new TextEncoder().encode(rawBody));
     } catch (e) {
       throw new WebhookSignatureError(`bad Wise public key: ${(e as Error).message}`);
     }
-    const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, Uint8Array.from(atob(sig), (c) => c.charCodeAt(0)), new TextEncoder().encode(rawBody));
     if (!ok) throw new WebhookSignatureError('signature mismatch');
     const evt = JSON.parse(rawBody) as { data?: { resource?: { id?: number }; current_state?: string }; event_type?: string; sent_at?: string };
     const state = evt.data?.current_state ?? '';
-    return { providerEventId: `${evt.data?.resource?.id ?? ''}:${state}`, kind: 'payout', occurredAt: evt.sent_at ?? new Date().toISOString(), providerTransferRef: evt.data?.resource?.id ? String(evt.data.resource.id) : null, status: wiseState(state), ...(wiseState(state) === 'failed' ? { failureCode: 'other' as FailureCode, providerFailureCode: state } : {}) };
+    const status = wiseState(state);
+    const base: NormalisedProviderEvent = { providerEventId: `${evt.data?.resource?.id ?? ''}:${state}`, kind: 'payout', occurredAt: evt.sent_at ?? new Date().toISOString(), providerTransferRef: evt.data?.resource?.id ? String(evt.data.resource.id) : null, status };
+    return status === 'failed' ? { ...base, failureCode: 'other' as FailureCode, providerFailureCode: state } : base;
   }
 }

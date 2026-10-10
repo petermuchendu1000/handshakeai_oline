@@ -27,9 +27,13 @@ export class StripeConnectRail implements PayoutRail {
   constructor(private readonly cfg: { apiKey: string; webhookSecret: string; connectedAccount?: string; apiVersion?: string }) {}
 
   private async call<T>(method: 'GET' | 'POST', path: string, body?: Record<string, string | number | undefined>, headers: Record<string, string> = {}): Promise<T> {
+    const h: Record<string, string> = { authorization: `Bearer ${this.cfg.apiKey}`, 'content-type': 'application/x-www-form-urlencoded', ...headers };
+    if (this.cfg.apiVersion) h['Stripe-Version'] = this.cfg.apiVersion;
+    const init: RequestInit = { method, headers: h };
+    if (body) init.body = form(body);
     let res: Response;
     try {
-      res = await fetch(`${API}${path}`, { method, headers: { authorization: `Bearer ${this.cfg.apiKey}`, 'content-type': 'application/x-www-form-urlencoded', ...(this.cfg.apiVersion ? { 'Stripe-Version': this.cfg.apiVersion } : {}), ...headers }, body: body ? form(body) : undefined });
+      res = await fetch(`${API}${path}`, init);
     } catch (e) {
       throw new RailUnavailableError(`stripe unreachable: ${(e as Error).message}`);
     }
@@ -108,7 +112,8 @@ export class StripeConnectRail implements PayoutRail {
     const occurredAt = new Date(evt.created * 1000).toISOString();
     if (evt.type.startsWith('payout.') || evt.type.startsWith('transfer.')) {
       const status: NormalisedProviderEvent['status'] = evt.type.endsWith('.paid') ? 'paid' : evt.type.endsWith('.failed') ? 'failed' : evt.type.endsWith('.reversed') ? 'returned' : 'in_transit';
-      return { providerEventId: evt.id, kind: 'payout', occurredAt, providerTransferRef: String(obj['id']), ourReference: (obj['metadata'] as Record<string, string> | undefined)?.['payout_attempt_id'] ?? null, status, ...(status === 'failed' ? { failureCode: 'other' as FailureCode, providerFailureCode: String(obj['failure_code'] ?? '') } : {}) };
+      const base: NormalisedProviderEvent = { providerEventId: evt.id, kind: 'payout', occurredAt, providerTransferRef: String(obj['id']), ourReference: (obj['metadata'] as Record<string, string> | undefined)?.['payout_attempt_id'] ?? null, status };
+      return status === 'failed' ? { ...base, failureCode: 'other' as FailureCode, providerFailureCode: String(obj['failure_code'] ?? '') } : base;
     }
     if (evt.type.startsWith('account.')) {
       const payouts = obj['payouts_enabled'] === true;

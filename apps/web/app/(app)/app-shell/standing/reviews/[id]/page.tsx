@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { GetAccountReview } from '@pantheons/contracts/standing';
-import { Banner, Button, Card, Field, StatusChip, Table, Td, Th, Textarea, formatDate } from '@pantheons/ui';
+import { Banner, Button, Card, Field, StatusChip, Textarea, formatDate } from '@pantheons/ui';
 import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { AppSurfaceShell } from '@/shells/surface-shells';
@@ -19,7 +19,6 @@ export const metadata: Metadata = { title: t('E-41.header.title.review') };
 
 type Params = Promise<{ id: string }>;
 type Search = Promise<Record<string, string | string[] | undefined>>;
-const RESTRICTABLE = ['engagement', 'new_briefs', 'referee', 'account'] as const;
 
 export default async function Page({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { id } = await params;

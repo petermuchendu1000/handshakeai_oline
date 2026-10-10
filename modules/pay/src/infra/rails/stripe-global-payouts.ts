@@ -16,6 +16,10 @@ async function hmacSha256Hex(key: string, message: string): Promise<string> {
   return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+function sendStatus(s: string): SendResult['status'] {
+  return s === 'posted' ? 'paid' : s === 'failed' ? 'failed' : 'in_transit';
+}
+
 function statusOf(s: string): NormalisedProviderEvent['status'] {
   return s === 'posted' ? 'paid' : s === 'failed' ? 'failed' : s === 'returned' || s === 'canceled' ? 'returned' : 'in_transit';
 }
@@ -25,9 +29,11 @@ export class StripeGlobalPayoutsRail implements PayoutRail {
   constructor(private readonly cfg: { apiKey: string; webhookSecret: string; financialAccount: string; apiVersion?: string }) {}
 
   private async call<T>(method: 'GET' | 'POST', path: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
+    const init: RequestInit = { method, headers: { authorization: `Bearer ${this.cfg.apiKey}`, 'content-type': 'application/json', 'Stripe-Version': this.cfg.apiVersion ?? PREVIEW, ...headers } };
+    if (body) init.body = JSON.stringify(body);
     let res: Response;
     try {
-      res = await fetch(`${API}${path}`, { method, headers: { authorization: `Bearer ${this.cfg.apiKey}`, 'content-type': 'application/json', 'Stripe-Version': this.cfg.apiVersion ?? PREVIEW, ...headers }, body: body ? JSON.stringify(body) : undefined });
+      res = await fetch(`${API}${path}`, init);
     } catch (e) {
       throw new RailUnavailableError(`stripe gp unreachable: ${(e as Error).message}`);
     }
@@ -54,19 +60,19 @@ export class StripeGlobalPayoutsRail implements PayoutRail {
 
   async send(input: SendInput): Promise<SendResult> {
     const op = await this.call<{ id: string; status: string }>('POST', '/v2/money_management/outbound_payments', { from: { financial_account: this.cfg.financialAccount, currency: input.currency.toLowerCase() }, to: { recipient: input.providerPayeeRef, currency: input.destinationCurrency.toLowerCase() }, amount: { value: Number(input.amountMinor), currency: input.currency.toLowerCase() }, metadata: { payout_attempt_id: input.ourReference, transfer_group: input.group } }, { 'Idempotency-Key': input.idempotencyKey });
-    return { status: statusOf(op.status) ?? 'in_transit', providerObjectType: 'stripe_outbound_payment', providerTransferRef: op.id, providerPayoutRef: op.id, destinationCurrency: input.destinationCurrency, occurredAt: new Date().toISOString() };
+    return { status: sendStatus(op.status), providerObjectType: 'stripe_outbound_payment', providerTransferRef: op.id, providerPayoutRef: op.id, destinationCurrency: input.destinationCurrency, occurredAt: new Date().toISOString() };
   }
 
   async lookupByReference(input: { idempotencyKey: string; ourReference: string; group: string; providerTransferRef: string | null }): Promise<SendResult | 'not_found'> {
     if (input.providerTransferRef) return this.getStatus(input.providerTransferRef);
     const list = await this.call<{ data: { id: string; status: string; metadata?: Record<string, string> }[] }>('GET', `/v2/money_management/outbound_payments?limit=100`);
     const hit = list.data.find((o) => o.metadata?.['payout_attempt_id'] === input.ourReference);
-    return hit ? { status: statusOf(hit.status) ?? 'in_transit', providerObjectType: 'stripe_outbound_payment', providerTransferRef: hit.id, destinationCurrency: 'GBP', occurredAt: new Date().toISOString() } : 'not_found';
+    return hit ? { status: sendStatus(hit.status), providerObjectType: 'stripe_outbound_payment', providerTransferRef: hit.id, destinationCurrency: 'GBP', occurredAt: new Date().toISOString() } : 'not_found';
   }
 
   async getStatus(ref: string): Promise<SendResult> {
     const o = await this.call<{ id: string; status: string }>('GET', `/v2/money_management/outbound_payments/${ref}`);
-    return { status: statusOf(o.status) ?? 'in_transit', providerObjectType: 'stripe_outbound_payment', providerTransferRef: o.id, destinationCurrency: 'GBP', occurredAt: new Date().toISOString() };
+    return { status: sendStatus(o.status), providerObjectType: 'stripe_outbound_payment', providerTransferRef: o.id, destinationCurrency: 'GBP', occurredAt: new Date().toISOString() };
   }
 
   async *listReportLines(): AsyncIterable<NormalisedReportLine> {
@@ -89,7 +95,8 @@ export class StripeGlobalPayoutsRail implements PayoutRail {
     const occurredAt = evt.created ? new Date(evt.created * 1000).toISOString() : new Date().toISOString();
     if (evt.type.includes('outbound_payment')) {
       const status = statusOf(String(obj['status'] ?? ''));
-      return { providerEventId: evt.id, kind: 'payout', occurredAt, providerTransferRef: String(obj['id']), ourReference: (obj['metadata'] as Record<string, string> | undefined)?.['payout_attempt_id'] ?? null, status, ...(status === 'failed' ? { failureCode: 'other' as FailureCode } : {}) };
+      const base: NormalisedProviderEvent = { providerEventId: evt.id, kind: 'payout', occurredAt, providerTransferRef: String(obj['id']), ourReference: (obj['metadata'] as Record<string, string> | undefined)?.['payout_attempt_id'] ?? null, status };
+      return status === 'failed' ? { ...base, failureCode: 'other' as FailureCode } : base;
     }
     return { providerEventId: evt.id, kind: 'ignored', occurredAt };
   }

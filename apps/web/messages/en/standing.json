@@ -235,7 +235,7 @@
   "errors.generic": "Something went wrong (reference {ref}). Please try again.",
   "errors.STANDING.CONFLICT": "This changed while you were working. Reload and try again.",
   "errors.STANDING.APPEAL_ALREADY_OPEN": "A review is already open for this.",
-  "errors.STANDING.NO_ELIGIBLE_APPEAL": "There's no appeal you're eligible to take right now.",
+  "errors.STANDING.NO_ELIGIBLE_APPEAL": "There's nothing you're eligible to take right now.",
   "errors.STANDING.REVIEWER_EXCLUDED": "You were involved in this decision, so you can't review it.",
   "errors.STANDING.REVIEWER_AT_CAPACITY": "You're at your limit of open appeals.",
   "errors.STANDING.DECISION_INCOMPLETE": "The decision needs an outcome, reasoning, and a finding on each reason.",
