@@ -11,13 +11,26 @@
 // A 4xx/5xx or an error banner is reported as a failure and no file is written for it, so a
 // half-broken run can never be mistaken for a clean one.
 import { createRequire } from 'node:module';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 
 const require = createRequire('/opt/node-tools/node_modules/');
 const { chromium } = require('playwright');
 
-const PORT = process.env.BASE_PORT ?? '3400';
-const BASE = `http://pantheonsai.localhost:${PORT}`;
+/**
+ * The dev server's port. Several agents share one `next dev` in this repo and it moves when one
+ * of them restarts it, so the port is read from Next's own lock file unless BASE_PORT says
+ * otherwise, and re-read whenever a navigation is refused.
+ */
+const LOCK = new URL('../../../apps/web/.next/dev/lock', import.meta.url).pathname;
+function livePort() {
+  if (process.env.BASE_PORT) return process.env.BASE_PORT;
+  try {
+    return String(JSON.parse(readFileSync(LOCK, 'utf8')).port);
+  } catch {
+    return '3000';
+  }
+}
+let BASE = `http://pantheonsai.localhost:${livePort()}`;
 const OUT = process.env.OUT;
 mkdirSync(OUT, { recursive: true });
 
@@ -67,8 +80,20 @@ const BAD = /available right now|Something broke on our side|Application error|I
 const failures = [];
 
 async function shoot(page, name, path, suffix) {
-  const url = `${BASE}${path}`;
-  const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 180000 });
+  let response = null;
+  let url = `${BASE}${path}`;
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    try {
+      url = `${BASE}${path}`;
+      response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 180000 });
+      break;
+    } catch (error) {
+      // A restarted dev server listens on a new port: re-read it and try the same page again.
+      if (attempt === 5) throw error;
+      await page.waitForTimeout(10000);
+      BASE = `http://pantheonsai.localhost:${livePort()}`;
+    }
+  }
   const status = response?.status() ?? 0;
   await page.waitForTimeout(700);
   const text = await page.content();

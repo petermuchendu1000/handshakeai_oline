@@ -9,7 +9,8 @@ export interface LegalDocumentRow {
   route: string;
   audience: 'everyone' | 'practitioners' | 'labs';
   hubGroup: 'everyone' | 'practitioners' | 'labs' | 'security';
-  ownerStaffId: string;
+  /** Null until Legal assigns an owner: the registry row exists before any staff member does (B5 forward fix). */
+  ownerStaffId: string | null;
   currentVersionId: string | null;
   pendingVersionId: string | null;
 }
@@ -44,7 +45,7 @@ const VER_COL_NAMES = [
 const VER_COLS = VER_COL_NAMES.join(', ');
 const VER_COLS_V = VER_COL_NAMES.map((c) => `v.${c}`).join(', ');
 
-type RawDoc = { id: string; key: string; page_id: string; route: string; audience: LegalDocumentRow['audience']; hub_group: LegalDocumentRow['hubGroup']; owner_staff_id: string; current_version_id: string | null; pending_version_id: string | null };
+type RawDoc = { id: string; key: string; page_id: string; route: string; audience: LegalDocumentRow['audience']; hub_group: LegalDocumentRow['hubGroup']; owner_staff_id: string | null; current_version_id: string | null; pending_version_id: string | null };
 type RawVer = { id: string; legal_document_id: string; version_no: number; version_label: string; effective_on: Date; published_at: Date; is_material: boolean; non_material_reason: string | null; plain_summary: unknown; change_summary: string; source_sha256: string; git_commit_sha: string; pdf_file_id: string | null; docx_file_id: string | null; approved_by_staff_id: string; decision_record_id: string | null; status: LegalVersionRow['status']; superseded_at: Date | null };
 
 const toDoc = (r: RawDoc): LegalDocumentRow => ({
