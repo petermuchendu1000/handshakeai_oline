@@ -336,10 +336,49 @@ export const GetControlRoom = queryDescriptor({
   }),
 });
 
+/**
+ * One ISO week of demand on one field (13 §5.2; 14 §4.2 `wfi-1.0`, S(w) and P(w), and `staffing.demand_forecasts`).
+ *
+ * `signedSowSeconds` is what the lab has signed for: places × hours per week, summed over the field's engagements
+ * running that week. `pipelineWeightedSeconds` is Σ probability × hours and stays 0 while the probability weights
+ * are an open decision (D-38); the real unweighted hours of unsigned SOWs are in `pipelineSeconds`, so a consumer
+ * can weight them itself the moment the weights exist. `engagementsWithUnknownPlaces` counts engagements whose
+ * places are withheld (D-70 "Limited intake"): their hours are unknown, never counted as zero, so a partial figure
+ * reads as the floor it is.
+ */
+const demandWeek = z.object({
+  fieldId: uuid,
+  weekOn: date,
+  signedSowSeconds: z.number().int().nonnegative(),
+  pipelineWeightedSeconds: z.number().int().nonnegative(),
+  pipelineSeconds: z.number().int().nonnegative(),
+  engagementsCounted: z.number().int().nonnegative(),
+  engagementsWithUnknownPlaces: z.number().int().nonnegative(),
+});
+
+/**
+ * Signed and pipeline demand per field and ISO week, for 14's capacity forecast (`35` R-070). No practitioner data.
+ *
+ * `pipelineWeighting` says whether P(w) can be trusted: `weights_not_decided` means every `pipelineWeightedSeconds`
+ * is 0 for want of D-38's weights, not because there is no pipeline. An empty `rows` means no project has an
+ * engagement running in the window — a real absence of demand, which 14 is specified to treat as "no forecast"
+ * (X9), not as an outage.
+ */
 export const ListDemandSchedule = queryDescriptor({
   name: 'labs.ListDemandSchedule',
-  input: z.object({}),
-  output: z.object({ rows: z.array(z.object({ projectId: uuid, labOrgId: uuid, plannedStartOn: date.nullable(), plannedEndOn: date.nullable(), schedule: z.unknown() })) }),
+  input: z.object({ weeks: z.number().int().min(1).max(26).default(8) }),
+  output: z.object({
+    pipelineWeighting: z.enum(['available', 'weights_not_decided']),
+    rows: z.array(z.object({
+      projectId: uuid,
+      labOrgId: uuid,
+      sowStatus: z.string(),
+      signed: z.boolean(),
+      plannedStartOn: date.nullable(),
+      plannedEndOn: date.nullable(),
+      schedule: z.array(demandWeek),
+    })),
+  }),
 });
 
 // ------------------------------------------------------------------------------------------------------------------
