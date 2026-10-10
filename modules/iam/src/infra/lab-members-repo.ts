@@ -51,7 +51,7 @@ export async function findLabRole(tx: DbTransaction, roleCode: string): Promise<
 
 export async function findMembership(tx: DbTransaction, membershipId: string): Promise<MembershipRow | null> {
   const rows = await sqlOf(tx)<MembershipDbRow[]>`
-    select m.id, m.lab_org_id, m.user_id, m.role_id, r.code as role_code, r.requires_mfa, m.project_scope,
+    select m.id, m.lab_org_id, m.user_id, m.role_id, r.code as role_code, r.name as role_name, r.requires_mfa, m.project_scope,
            m.status, m.expires_at, m.lock_version
       from iam.lab_memberships m join iam.roles r on r.id = m.role_id
      where m.id = ${membershipId}`;
@@ -62,7 +62,7 @@ export async function findMembership(tx: DbTransaction, membershipId: string): P
 /** A live (not removed) membership of this person in this tenant, if any — the `ALREADY_MEMBER` check. */
 export async function findLiveMembershipByEmailHash(tx: DbTransaction, labOrgId: string, emailSha256: string): Promise<MembershipRow | null> {
   const rows = await sqlOf(tx)<MembershipDbRow[]>`
-    select m.id, m.lab_org_id, m.user_id, m.role_id, r.code as role_code, r.requires_mfa, m.project_scope,
+    select m.id, m.lab_org_id, m.user_id, m.role_id, r.code as role_code, r.name as role_name, r.requires_mfa, m.project_scope,
            m.status, m.expires_at, m.lock_version
       from iam.lab_memberships m
       join iam.roles r on r.id = m.role_id
@@ -222,7 +222,7 @@ export async function insertInvitation(
 
 export async function findInvitation(tx: DbTransaction, invitationId: string): Promise<InvitationRow | null> {
   const rows = await sqlOf(tx)<InvitationDbRow[]>`
-    select id, lab_org_id, membership_id, email_sha256, kind, status, expires_at, send_count
+    select id, lab_org_id, membership_id, email_normalised, email_sha256, kind, status, expires_at, send_count
       from iam.lab_invitations where id = ${invitationId}`;
   const r = rows[0];
   return r === undefined ? null : toInvitation(r);
@@ -234,7 +234,7 @@ export async function findInvitation(tx: DbTransaction, invitationId: string): P
  */
 export async function findInvitationByToken(tx: DbTransaction, tokenSha256: string): Promise<InvitationRow | null> {
   const rows = await sqlOf(tx)<InvitationDbRow[]>`
-    select id, lab_org_id, membership_id, email_sha256, kind, status, expires_at, send_count
+    select id, lab_org_id, membership_id, email_normalised, email_sha256, kind, status, expires_at, send_count
       from iam.lab_invitations where token_sha256 = ${tokenSha256}`;
   const r = rows[0];
   return r === undefined ? null : toInvitation(r);

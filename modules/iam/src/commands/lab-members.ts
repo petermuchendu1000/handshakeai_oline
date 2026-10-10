@@ -93,7 +93,16 @@ export const InviteLabMember = defineCommand({
     kind: z.enum(INVITATION_KINDS).default('member'),
     expiresAt: z.string().nullable().default(null),
   }),
-  output: z.object({ membershipId: z.uuid(), invitationId: z.uuid(), roleCode: z.string(), expiresAt: z.string().nullable() }),
+  output: z.object({
+    membershipId: z.uuid(),
+    invitationId: z.uuid(),
+    roleCode: z.string(),
+    /** When the **membership** ends (guests only); null for a colleague. */
+    expiresAt: z.string().nullable(),
+    /** When the **link** stops working. The email states this one, not the membership expiry. */
+    invitationExpiresAt: z.string(),
+    roleName: z.string(),
+  }),
   consequential: false,
   errors: [IAM_ERRORS.alreadyMember.code, IAM_ERRORS.guestExpiryRequired.code, IAM_ERRORS.notFound.code, IAM_ERRORS.notAMember.code],
   authorize: (actor) => isSignedIn(actor) || isSystem(actor),
@@ -164,7 +173,8 @@ export const InviteLabMember = defineCommand({
         { aggregateId: membershipId, tenantId: input.labOrgId },
       );
       if (!emitted.ok) return emitted;
-      return ok({ membershipId, invitationId, roleCode: input.roleCode, expiresAt });
+      const invitationExpiresAt = new Date(Date.parse(ctx.now) + ttlDays.value * 86_400_000).toISOString();
+      return ok({ membershipId, invitationId, roleCode: input.roleCode, expiresAt, invitationExpiresAt, roleName: role.roleName });
     });
   },
 });
@@ -173,7 +183,16 @@ export const InviteLabMember = defineCommand({
 export const ResendLabInvitation = defineCommand({
   name: 'iam.ResendLabInvitation',
   input: z.object({ invitationId: z.uuid(), tokenSha256: sha256 }),
-  output: z.object({ invitationId: z.uuid(), membershipId: z.uuid(), sendCount: z.number().int().positive() }),
+  output: z.object({
+    invitationId: z.uuid(),
+    membershipId: z.uuid(),
+    sendCount: z.number().int().positive(),
+    /** The address and the new link expiry, so the flow can send the replacement link (10 §3.5). */
+    emailNormalised: z.string(),
+    invitationExpiresAt: z.string(),
+    roleName: z.string(),
+    kind: z.enum(INVITATION_KINDS),
+  }),
   consequential: false,
   errors: [IAM_ERRORS.sendLimit.code, IAM_ERRORS.notFound.code, IAM_ERRORS.notAMember.code],
   authorize: isSignedIn,
@@ -210,7 +229,15 @@ export const ResendLabInvitation = defineCommand({
         { aggregateId: invitation.membershipId, tenantId: invitation.labOrgId },
       );
       if (!emitted.ok) return emitted;
-      return ok({ invitationId: input.invitationId, membershipId: invitation.membershipId, sendCount: invitation.sendCount + 1 });
+      return ok({
+        invitationId: input.invitationId,
+        membershipId: invitation.membershipId,
+        sendCount: invitation.sendCount + 1,
+        emailNormalised: invitation.emailNormalised,
+        invitationExpiresAt: new Date(Date.parse(ctx.now) + ttlDays.value * 86_400_000).toISOString(),
+        roleName: membership?.roleName ?? membership?.roleCode ?? 'lab_guest',
+        kind: invitation.kind,
+      });
     });
   },
 });
