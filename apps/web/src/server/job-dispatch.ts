@@ -24,7 +24,6 @@ import 'server-only';
 import * as comms from '@pantheons/comms';
 import * as labs from '@pantheons/labs';
 import * as profile from '@pantheons/profile';
-import type { JobDeclaration } from '@pantheons/kernel';
 import { jobs } from './composition';
 import { commsRuntime } from './comms-runtime';
 import { labsRuntime } from './labs-runtime';
@@ -33,9 +32,12 @@ import { profileRuntime } from './profile-runtime';
 /** A module flow that runs OUTSIDE any transaction and opens its own short ones per command (00 §10, 26 §4.6). */
 export type JobFlow = (correlationId: string) => Promise<unknown>;
 
+/** The declaration shape the composition root's registry actually holds (the kernel's, via each module's re-export). */
+export type RegisteredJob = NonNullable<ReturnType<typeof jobs.get>>;
+
 export type ResolvedJob =
-  | { readonly path: 'workflow'; readonly run: JobFlow; readonly declaration: JobDeclaration | null }
-  | { readonly path: 'command'; readonly declaration: JobDeclaration }
+  | { readonly path: 'workflow'; readonly run: JobFlow; readonly declaration: RegisteredJob | null }
+  | { readonly path: 'command'; readonly declaration: RegisteredJob }
   | { readonly path: 'refuse'; readonly reason: 'not_declared' | 'workflow_flow_missing' };
 
 /** Provider flows, keyed by job name. Standing's and vetting's are not here: their runtimes are still pending. */
