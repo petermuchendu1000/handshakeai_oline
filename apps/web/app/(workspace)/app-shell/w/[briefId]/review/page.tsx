@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
 import { Banner, Card, EmptyState } from '@pantheons/ui';
-import { baseConfigSchema, contentManifestSchema, type Artefact } from '@pantheons/work/client';
+import { baseConfigSchema, contentManifestSchema } from '@pantheons/work/client';
 import { GetBriefWorkspace, GetSubmissionForReview } from '@pantheons/contracts/work';
 import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { t } from '@/i18n/messages';
 import { WorkspaceSurfaceShell } from '@/shells/surface-shells';
+import { ArtefactPane } from '../../../../_components/Artefact';
+import { formatAnswer } from '../../../../_components/answers';
 
 /**
  * W-05 Referee review mode — the UI shell only (15 §2.3.8: "the renderer serves the Referee review surface too").
@@ -16,12 +18,6 @@ export const pageId = 'W-05';
 export const metadata: Metadata = { title: t('W-05.header.title') };
 
 type Params = Promise<{ briefId: string }>;
-
-function artefactText(a: Artefact): string {
-  if (a.kind === 'prose' || a.kind === 'markdown' || a.kind === 'code') return a.text;
-  if (a.kind === 'conversation') return a.turns.map((turn) => `${turn.role}: ${turn.text}`).join('\n\n');
-  return `[${a.kind}]`;
-}
 
 export default async function Page({ params }: { params: Params }) {
   const { briefId } = await params;
@@ -51,10 +47,7 @@ export default async function Page({ params }: { params: Params }) {
         {manifest && manifest.artefacts.length > 0 ? (
           <div className={`pa-ws-compare ${manifest.artefacts.length === 2 ? 'pa-ws-compare--2' : ''}`}>
             {manifest.artefacts.map((a) => (
-              <div key={a.key} className="pa-ws-artefact">
-                <p className="pa-ws-artefact__label">{a.label ?? a.key}</p>
-                <div className="pa-ws-artefact__body">{artefactText(a)}</div>
-              </div>
+              <ArtefactPane key={a.key} artefact={a} label={a.label ?? a.key} protectedCategory={ws.ok && ws.value.brief.protectedCategory !== null} />
             ))}
           </div>
         ) : null}
@@ -64,7 +57,7 @@ export default async function Page({ params }: { params: Params }) {
             {(config.success ? config.data.questions : []).map((q) => (
               <div key={q.key} className="pa-ws-question">
                 <dt className="pa-ws-question__label">{q.label}</dt>
-                <dd className="pa-ws-artefact__body">{answers[q.key] === undefined ? '—' : JSON.stringify(answers[q.key])}</dd>
+                <dd className="pa-ws-artefact__body">{formatAnswer(q, answers[q.key])}</dd>
               </div>
             ))}
           </dl>

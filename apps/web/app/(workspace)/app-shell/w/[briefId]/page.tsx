@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import { Banner, Button, Card, ChoiceGroup, EmptyState, Field, Radio, Textarea, formatEstimate } from '@pantheons/ui';
-import { baseConfigSchema, contentManifestSchema, type Artefact } from '@pantheons/work/client';
+import { baseConfigSchema, contentManifestSchema } from '@pantheons/work/client';
 import { GetBriefWorkspace } from '@pantheons/contracts/work';
 import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { t } from '@/i18n/messages';
 import { WorkspaceSurfaceShell } from '@/shells/surface-shells';
+import { ArtefactPane } from '../../../_components/Artefact';
 import { WorkspaceClient } from '../../../_components/WorkspaceClient';
 import { reportProblemAction, skipBriefAction, submitBriefAction } from '../../../_actions';
 
@@ -18,13 +19,6 @@ type Search = Promise<Record<string, string | string[] | undefined>>;
 
 const SKIP_REASONS = ['outside_field', 'conflict_of_interest', 'rather_not_review', 'something_broken', 'other'] as const;
 const REPORT_CATEGORIES = ['broken_content', 'identical_or_empty', 'unclear_standard', 'outside_field_or_conflict', 'harmful_content', 'personal_data', 'technical', 'accessibility', 'other'] as const;
-
-function artefactText(a: Artefact): string {
-  if (a.kind === 'prose' || a.kind === 'markdown' || a.kind === 'code') return a.text;
-  if (a.kind === 'conversation') return a.turns.map((turn) => `${turn.role}: ${turn.text}`).join('\n\n');
-  if (a.kind === 'step_structured') return a.steps.map((s) => s.text).join('\n\n');
-  return `[${a.kind}]`;
-}
 
 export default async function Page({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { briefId } = await params;
@@ -106,10 +100,12 @@ export default async function Page({ params, searchParams }: { params: Params; s
         ) : manifest && manifest.artefacts.length > 0 ? (
           <div className={`pa-ws-compare ${manifest.artefacts.length === 2 ? 'pa-ws-compare--2' : ''}`}>
             {manifest.artefacts.map((a) => (
-              <div key={a.key} className={`pa-ws-artefact ${brief.protectedCategory ? 'pa-ws-artefact--protected' : ''}`}>
-                <p className="pa-ws-artefact__label">{a.label ?? t('component.workspace.artefact.response', { label: a.key })}</p>
-                <div className="pa-ws-artefact__body">{artefactText(a)}</div>
-              </div>
+              <ArtefactPane
+                key={a.key}
+                artefact={a}
+                label={a.label ?? t('component.workspace.artefact.response', { label: a.key })}
+                protectedCategory={brief.protectedCategory}
+              />
             ))}
           </div>
         ) : null}

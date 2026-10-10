@@ -36,7 +36,19 @@
 }
 .pa-ws-artefact__label { font-weight: 600; margin: 0 0 8px; }
 .pa-ws-artefact__body { white-space: pre-wrap; max-width: 75ch; }
-.pa-ws-artefact--protected .pa-ws-artefact__body { filter: blur(8px); user-select: none; }
+/* Protected-category content sits behind a deliberate reveal (see _components/Artefact.tsx). The earlier
+   `filter: blur(8px)` hid it from sighted practitioners only — a screen reader still read it straight out — and
+   nothing anywhere could un-hide it, so the brief could not be worked at all. */
+.pa-ws-artefact--protected { border-color: var(--pa-notice, #8a6d1f); }
+.pa-ws-protected__summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: var(--pa-space-2) 0;
+  min-height: var(--pa-hit-target, 44px);
+  display: flex;
+  align-items: center;
+}
+.pa-ws-protected__note { font-size: var(--pa-text-14); color: var(--pa-ink-600); margin: 0 0 var(--pa-space-3); }
 .pa-ws-question { margin: 0 0 20px; }
 .pa-ws-question__label { display: block; font-weight: 600; margin-bottom: 8px; }
 .pa-ws-criteria { width: 100%; border-collapse: collapse; }

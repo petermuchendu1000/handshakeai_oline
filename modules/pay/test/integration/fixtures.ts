@@ -4,7 +4,7 @@
  * roles inside the rolled-back test transaction. Upstream queries (11, 14, 15) are stubbed. Values are canaries.
  */
 import { createDbHarness, dbActors, fixtureIds, type Harness } from '@pantheons/testing/db';
-import { defineQuery, fail, ok, type ActorContext, type Clock, type DecisionRecorder, type Instant, type QueryDefinition, type StaffRole } from '@pantheons/kernel';
+import { defineQuery, fail, ok, type ActorContext, type Clock, type DecisionRecorder, type QueryDefinition, type StaffRole } from '@pantheons/kernel';
 import { ProfileGetPayCountry, RecordGetLevel, StaffingGetPlacementSummary, StaffingGetPlacementTerms } from '../../src/infra/upstream';
 import { GetCommitmentParameter } from '@pantheons/contracts/ops';
 import { queries } from '../../src/registry';
@@ -58,11 +58,6 @@ export const createPayHarness = (options: { clock?: Clock; stubs?: readonly Quer
 
 export const harness = createPayHarness();
 
-/** A fixed clock at `offsetMs` from the real instant, for tests that must move time without touching the database. */
-export const fixedClock = (offsetMs: number): Clock => {
-  const at = new Date(Date.now() + offsetMs).toISOString() as Instant;
-  return { now: () => at };
-};
 
 const one = <T>(rows: T[]): T => { const r = rows[0]; if (r === undefined) throw new Error('fixture returned no row'); return r; };
 

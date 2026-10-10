@@ -171,10 +171,16 @@ export const onLabIssueResolved = subscribe<typeof QualityLabIssueResolved, Comm
   }));
 });
 
-/** `iam.account_deletion.completed` → 13's eraser (35 R-122, R-123). */
-export const onAccountDeleted = subscribe<typeof IamAccountDeletionCompleted, CommandEnvironment>(IamAccountDeletionCompleted, ACCOUNT_DELETED_CONSUMER, opts, async (env, event) =>
-  done(await executeCommand(RecordLabsAccountDeletion, env, { practitionerId: toUuid(event.payload.practitioner_id), closureId: toUuid(event.payload.closure_id) })),
-);
+/**
+ * `iam.account_deletion.completed` → 13's eraser (35 R-122, R-123). `practitioner_id` is nullable in the contract
+ * (a lab-member-only account closes with no practitioner), and 13 holds nothing to erase for such a closure, so the
+ * receipt is left to the modules that do: the consumer acknowledges and writes nothing.
+ */
+export const onAccountDeleted = subscribe<typeof IamAccountDeletionCompleted, CommandEnvironment>(IamAccountDeletionCompleted, ACCOUNT_DELETED_CONSUMER, opts, async (env, event) => {
+  const practitionerId = uuidOf(event.payload.practitioner_id);
+  if (practitionerId === null) return { ok: true, value: undefined };
+  return done(await executeCommand(RecordLabsAccountDeletion, env, { practitionerId, closureId: toUuid(event.payload.closure_id) }));
+});
 
 export const subscribers = [
   onPilotDecided, onPanelSpecConfirmed, onWindDownPayLineAccepted, onBatchAccepted, onItemFinalised, onWorkSessionClosed, onTimeCorrectionDecided,
