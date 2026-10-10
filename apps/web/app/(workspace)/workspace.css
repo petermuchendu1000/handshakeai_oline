@@ -1,0 +1,52 @@
+/* Workspace surface styles on @pantheons/ui tokens (W §0). No inline styles (strict style-src CSP). */
+.pa-ws-disclosure {
+  padding: 8px 16px;
+  font: var(--pa-font-meta, 500 13px/1.4 var(--pa-font-sans));
+  background: var(--pa-color-review-surface, #eef2f8);
+  color: var(--pa-color-ink-700, #22314a);
+  border-bottom: 1px solid var(--pa-color-line, #e3dfd4);
+}
+.pa-ws-orientation {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+  background: var(--pa-color-surface-sunk, #f2f0ea);
+  border: 1px solid var(--pa-color-line, #e3dfd4);
+  border-radius: 8px;
+}
+.pa-ws-orientation dt { font-weight: 600; }
+.pa-ws-orientation dd { margin: 0 0 4px; }
+.pa-ws-prompt {
+  padding: 16px;
+  margin-bottom: 16px;
+  background: var(--pa-color-surface, #fff);
+  border: 1px solid var(--pa-color-line, #e3dfd4);
+  border-radius: 8px;
+  max-width: 75ch;
+}
+.pa-ws-prompt__label { font-weight: 600; margin: 0 0 8px; }
+.pa-ws-compare { display: grid; gap: 16px; margin-bottom: 16px; }
+@media (min-width: 900px) { .pa-ws-compare--2 { grid-template-columns: 1fr 1fr; } }
+.pa-ws-artefact {
+  padding: 12px 16px;
+  background: var(--pa-color-surface, #fff);
+  border: 1px solid var(--pa-color-line, #e3dfd4);
+  border-radius: 8px;
+}
+.pa-ws-artefact__label { font-weight: 600; margin: 0 0 8px; }
+.pa-ws-artefact__body { white-space: pre-wrap; max-width: 75ch; }
+.pa-ws-artefact--protected .pa-ws-artefact__body { filter: blur(8px); user-select: none; }
+.pa-ws-question { margin: 0 0 20px; }
+.pa-ws-question__label { display: block; font-weight: 600; margin-bottom: 8px; }
+.pa-ws-criteria { width: 100%; border-collapse: collapse; }
+.pa-ws-criteria th, .pa-ws-criteria td { text-align: left; padding: 8px; border-bottom: 1px solid var(--pa-color-line, #e3dfd4); vertical-align: top; }
+.pa-ws-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.pa-ws-worklog { display: flex; align-items: center; gap: 8px; }
+.pa-ws-centered { max-width: 640px; margin: 24px auto; padding: 0 16px; display: grid; gap: 16px; }
+.pa-ws-centered--wide { max-width: 720px; }
+.pa-ws-report-grid { display: grid; gap: 8px; }
+@media (min-width: 640px) { .pa-ws-report-grid { grid-template-columns: 1fr 1fr; } }
+.pa-ws-report-tile { text-align: left; padding: 12px; border: 1px solid var(--pa-color-line, #e3dfd4); border-radius: 8px; background: var(--pa-color-surface, #fff); cursor: pointer; }
+.pa-ws-report-tile__title { font-weight: 600; }
+.pa-ws-report-tile__help { font: var(--pa-font-meta, 500 13px/1.4 var(--pa-font-sans)); color: var(--pa-color-ink-500, #5a6b85); }

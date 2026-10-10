@@ -124,6 +124,7 @@ export const PublishAppealDecision = defineCommand({
 
       // Remedies; the in-module ones run now, each with its own DR authorised by this decision.
       const kernel = createCaseKernel({ tx: w, actor: ctx.actor, module: 'standing', parameters: { getParameter: ctx.getParameter }, now: () => ctx.now });
+      const liftSnapshot = { templateVersionId: rendered.value.templateVersionId, channel: 'page' as const, text: rendered.value.textBody, sha256: rendered.value.bodySha256 };
       const emitted: { remedy_id: string; direction: string; effect_type: string; target: { type: string | null; id: string | null }; amount: null; params: Record<string, unknown> }[] = [];
       for (const [i, p] of plans.entries()) {
         let status = 'ordered';
@@ -131,7 +132,8 @@ export const PublishAppealDecision = defineCommand({
           const target = active.find((r) => r.id === p.targetRefId);
           if (!target) continue;
           if (p.effectType === 'lift_restriction') {
-            const lifted = await kernel.liftRestriction({ restrictionId: target.id, liftReason: 'decision', reasonCode: target.reason_code, reasoning: `Lifted by the published review decision ${dr.value.ref}.`, authorisedByDrId: drUuid, commandExecutionId: await uuidFor(w, `${input.idempotencyKey}:lift:${i}`) });
+            // RESTRICT/lift notifies the practitioner (S-28.5); its snapshot is the same E-43 outcome the page shows.
+            const lifted = await kernel.liftRestriction({ restrictionId: target.id, liftReason: 'decision', reasonCode: target.reason_code, reasoning: `Lifted by the published review decision ${dr.value.ref}.`, authorisedByDrId: drUuid, snapshot: liftSnapshot, commandExecutionId: await uuidFor(w, `${input.idempotencyKey}:lift:${i}`) });
             if (!lifted.ok) return lifted;
           } else {
             const evidence = (await citationsOf(w, 'decision_record', target.imposed_dr_id)).map((c) => ({ evidenceItemId: c.evidence_item_id, visible: c.is_practitioner_visible, ...(c.redaction_reason_code ? { redactionReasonCode: c.redaction_reason_code } : {}) }));

@@ -5,6 +5,7 @@
  * withdrawn by the origin team and its clock stopped; linked holds are released by 17 from the decided event (their
  * ids are in the DR facts); status recomputed; S-28.5 follows `standing.account_review.decided` (outcome `withdrawn`).
  */
+import { RenderPractitionerNotice } from '@pantheons/contracts/comms';
 import { StandingAccountReviewDecided, StandingAppealWithdrawn } from '@pantheons/contracts/standing';
 import { defineCommand, fail, hasStaffRole, isSystem, ok, toUuid } from '@pantheons/kernel';
 import { z } from 'zod';
@@ -40,11 +41,18 @@ export const WithdrawAccountReview = defineCommand({
     });
     if (!dr.ok) return dr;
     const drUuid = toUuid(dr.value.decisionRecordId);
+    // RESTRICT/lift notifies the practitioner (S-28.5); its snapshot is the withdrawal notice (22's published template).
+    const rendered = await ctx.query(RenderPractitionerNotice, ctx.tx, {
+      typeKey: 'standing.review_outcome', locale: ctx.actor.locale, timeZone: ctx.actor.timeZone,
+      facts: { review_ref: review.ref, outcome: 'withdrawn', decided_on: ctx.now.slice(0, 10), reasoning: input.reasoning },
+    });
+    if (!rendered.ok) return fail({ code: 'STANDING.SNAPSHOT_UNAVAILABLE', category: 'dependency', details: { cause: rendered.error.code } });
+    const liftSnapshot = { templateVersionId: rendered.value.templateVersionId, channel: 'page' as const, text: rendered.value.textBody, sha256: rendered.value.bodySha256 };
     return ctx.asWriter('standing', async (w) => {
       const kernel = createCaseKernel({ tx: w, actor: ctx.actor, module: 'standing', parameters: { getParameter: ctx.getParameter }, now: () => ctx.now });
       const active = (await restrictionsOfReview(w, review.id)).filter((r) => r.status === 'active');
       for (const [i, r] of active.entries()) {
-        const lifted = await kernel.liftRestriction({ restrictionId: r.id, liftReason: 'withdrawn', reasonCode: r.reason_code, reasoning: `Lifted because account review ${review.ref} was withdrawn (${dr.value.ref}).`, authorisedByDrId: drUuid, commandExecutionId: `${input.commandExecutionId.slice(0, 24)}${String(i).padStart(12, '0')}` });
+        const lifted = await kernel.liftRestriction({ restrictionId: r.id, liftReason: 'withdrawn', reasonCode: r.reason_code, reasoning: `Lifted because account review ${review.ref} was withdrawn (${dr.value.ref}).`, authorisedByDrId: drUuid, snapshot: liftSnapshot, commandExecutionId: `${input.commandExecutionId.slice(0, 24)}${String(i).padStart(12, '0')}` });
         if (!lifted.ok) return lifted;
       }
       for (const a of (await appealsOfSubject(w, 'account_review', review.id)).filter((x) => ['submitted', 'assigned', 'escalated'].includes(x.status))) {

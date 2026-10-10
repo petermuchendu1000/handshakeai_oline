@@ -1,19 +1,189 @@
 import type { Metadata } from 'next';
+import { Banner, Button, Card, ChoiceGroup, EmptyState, Field, Radio, Textarea, formatEstimate } from '@pantheons/ui';
+import { baseConfigSchema, contentManifestSchema, type Artefact } from '@pantheons/work/client';
+import { GetBriefWorkspace } from '@pantheons/contracts/work';
+import { requireActor } from '@/server/actor';
+import { runQuery } from '@/server/composition';
 import { t } from '@/i18n/messages';
 import { WorkspaceSurfaceShell } from '@/shells/surface-shells';
+import { WorkspaceClient } from '../../../_components/WorkspaceClient';
+import { reportProblemAction, skipBriefAction, submitBriefAction } from '../../../_actions';
 
-/** W-01 Brief workspace: general shell, `/w/:briefId` on the app host. Placeholder. */
+/** W-01 Brief workspace: the general shell that W-02–W-04 and E-12 render inside (brief type resolved server-side). */
 export const pageId = 'W-01';
-
 export const metadata: Metadata = { title: t('W-01.header.title') };
 
-export default async function Page({ params }: { params: Promise<{ briefId: string }> }) {
+type Params = Promise<{ briefId: string }>;
+type Search = Promise<Record<string, string | string[] | undefined>>;
+
+const SKIP_REASONS = ['outside_field', 'conflict_of_interest', 'rather_not_review', 'something_broken', 'other'] as const;
+const REPORT_CATEGORIES = ['broken_content', 'identical_or_empty', 'unclear_standard', 'outside_field_or_conflict', 'harmful_content', 'personal_data', 'technical', 'accessibility', 'other'] as const;
+
+function artefactText(a: Artefact): string {
+  if (a.kind === 'prose' || a.kind === 'markdown' || a.kind === 'code') return a.text;
+  if (a.kind === 'conversation') return a.turns.map((turn) => `${turn.role}: ${turn.text}`).join('\n\n');
+  if (a.kind === 'step_structured') return a.steps.map((s) => s.text).join('\n\n');
+  return `[${a.kind}]`;
+}
+
+export default async function Page({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { briefId } = await params;
-  const title = t('W-01.header.title');
+  const sp = await searchParams;
+  const { actor } = await requireActor(`/w/${briefId}`);
+  const r = await runQuery(GetBriefWorkspace, actor, { briefId });
+  if (!r.ok) {
+    return (
+      <WorkspaceSurfaceShell title={t('W-01.header.title')} briefRef={briefId}>
+        <div className="pa-ws-centered">
+          <EmptyState title={t('component.workspace.state.notOpen')} icon="info" />
+          <Button href="/home" variant="secondary">{t('component.workspace.backHome')}</Button>
+        </div>
+      </WorkspaceSurfaceShell>
+    );
+  }
+  const w = r.value;
+  const brief = w.brief;
+
+  // Terminal / set-aside states get a full-pane notice (time paid), not an editor (W-01 "Components and states").
+  if (brief.status === 'returned' || brief.status === 'voided' || brief.status === 'skipped') {
+    const msg = brief.status === 'voided' ? t('component.workspace.state.withdrawn') : t('component.workspace.state.reservationExpired');
+    return (
+      <WorkspaceSurfaceShell title={t('W-01.header.title')} briefRef={brief.ref}>
+        <div className="pa-ws-centered">
+          <EmptyState title={msg} icon="clock" />
+          {brief.engagementId ? <Button href={`/engagements/${brief.engagementId}`} variant="secondary">{t('component.workspace.back')}</Button> : null}
+        </div>
+      </WorkspaceSurfaceShell>
+    );
+  }
+
+  const config = baseConfigSchema.safeParse(w.config.config);
+  const questions = config.success ? config.data.questions : [];
+  const orientation = config.success ? config.data.orientation : undefined;
+  const content = w.content.state === 'available' && w.content.manifest ? contentManifestSchema.safeParse(w.content.manifest) : null;
+  const manifest = content?.success ? content.data : null;
+  const initialAnswers = Object.fromEntries((w.draft?.answers ?? []).map((a) => [a.questionKey, { value: a.value, rev: a.rev }]));
+  const showReport = sp['report'] === '1';
+  const errorCode = typeof sp['error'] === 'string' ? sp['error'] : null;
+
   return (
-    <WorkspaceSurfaceShell title={title} briefRef={briefId}>
-      <p className="pa-eyebrow">{t('component.shell.productName')}</p>
-      <h1 className="pa-h1">{title}</h1>
+    <WorkspaceSurfaceShell title={t('W-01.header.title')} briefRef={brief.ref}>
+      <a href="#main" className="pa-visually-hidden">{t('component.workspace.skipToQuestions')}</a>
+
+      {brief.purpose === 'qualification' ? <div className="pa-ws-disclosure">{t('component.workspace.disclosure.qualification')}</div> : null}
+      {brief.protectedCategory ? <div className="pa-ws-disclosure">{t('component.workspace.disclosure.protected')}</div> : null}
+
+      <div className="pa-ws-centered pa-ws-centered--wide">
+        {errorCode ? <Banner tone="notice">{t('work.action.submitError', { code: errorCode })}</Banner> : null}
+        {typeof sp['reported'] === 'string' ? <Banner tone="standing" live="polite">{t('W-08.sent')}</Banner> : null}
+
+        {brief.reworkRound > 0 ? (
+          <Banner tone="review" title={t('component.workspace.rework.title')}>{t('component.workspace.rework.body', { count: brief.reworkRound })}</Banner>
+        ) : null}
+
+        {orientation ? (
+          <section className="pa-ws-orientation" aria-label={t('W-01.orientation.what')}>
+            <dl>
+              <dt>{t('W-01.orientation.what')}</dt>
+              <dd>{orientation.what}</dd>
+              <dt>{t('W-01.orientation.why')}</dt>
+              <dd>{orientation.why}</dd>
+              <dt>{t('W-01.orientation.how')}</dt>
+              <dd>{orientation.how}</dd>
+            </dl>
+          </section>
+        ) : null}
+
+        {manifest?.prompt ? (
+          <div className="pa-ws-prompt">
+            <p className="pa-ws-prompt__label">{t('W-01.prompt.label')}</p>
+            <div className="pa-ws-artefact__body">{manifest.prompt.kind === 'conversation' ? manifest.prompt.turns.map((turn, i) => <p key={i}>{turn.role}: {turn.text}</p>) : manifest.prompt.text}</div>
+          </div>
+        ) : null}
+
+        {w.content.state !== 'available' ? (
+          <Banner tone="notice" live="polite">{t('component.workspace.contentUnavailable')}</Banner>
+        ) : manifest && manifest.artefacts.length > 0 ? (
+          <div className={`pa-ws-compare ${manifest.artefacts.length === 2 ? 'pa-ws-compare--2' : ''}`}>
+            {manifest.artefacts.map((a) => (
+              <div key={a.key} className={`pa-ws-artefact ${brief.protectedCategory ? 'pa-ws-artefact--protected' : ''}`}>
+                <p className="pa-ws-artefact__label">{a.label ?? t('component.workspace.artefact.response', { label: a.key })}</p>
+                <div className="pa-ws-artefact__body">{artefactText(a)}</div>
+              </div>
+            ))}
+          </div>
+        ) : null}
+
+        <main id="main">
+          {questions.length === 0 ? (
+            <EmptyState title={t('W-01.empty.answers')} icon="info" />
+          ) : (
+            <WorkspaceClient
+              briefId={briefId}
+              questions={questions}
+              initialAnswers={initialAnswers}
+              session={w.session ? { sessionId: w.session.sessionId, loggedSeconds: w.session.loggedSeconds, meterState: w.session.meterState, countingSince: w.session.countingSince } : null}
+              estimate={brief.estimate}
+              params={{ autosaveDebounceMs: w.params.autosaveDebounceMs, heartbeatIntervalSeconds: w.params.heartbeatIntervalSeconds, idleHoldMinutes: w.config.idleHoldMinutes ?? w.params.idleHoldMinutes }}
+              policyHref="/work-log-policy"
+            />
+          )}
+        </main>
+
+        <Card title={t('component.workspace.checklist.title')}>
+          <p className="pa-ws-report-tile__help">{t('W-01.header.estimate', { range: formatEstimate(brief.estimate.minSeconds, brief.estimate.maxSeconds) })}</p>
+          <form action={submitBriefAction}>
+            <input type="hidden" name="briefId" value={briefId} />
+            {brief.reworkRound > 0 ? <input type="hidden" name="rework" value="1" /> : null}
+            {w.config.requiresAttestation ? (
+              <Field label={t('component.workspace.checklist.attestation')} required>
+                <input type="checkbox" name="attestation" className="pa-choice__input" required />
+              </Field>
+            ) : null}
+            <Button type="submit" variant="primary">{brief.purpose === 'qualification' ? t('E-12.submit') : t('component.workspace.submit')}</Button>
+          </form>
+        </Card>
+
+        <div className="pa-ws-worklog">
+          <Button href={`/w/${briefId}?report=1`} variant="tertiary">{t('component.workspace.report.open')}</Button>
+          <details>
+            <summary className="pa-link">{t('component.workspace.skip.open')}</summary>
+            <form action={skipBriefAction}>
+              <input type="hidden" name="briefId" value={briefId} />
+              <ChoiceGroup legend={t('component.workspace.skip.open')}>
+                {SKIP_REASONS.map((reason) => (
+                  <Radio key={reason} name="reason" value={reason} label={t(`W-08.category.${reason === 'something_broken' ? 'broken_content' : reason === 'rather_not_review' ? 'harmful_content' : reason === 'conflict_of_interest' ? 'outside_field_or_conflict' : 'other'}` as 'W-08.category.other')} />
+                ))}
+              </ChoiceGroup>
+              <Button type="submit" variant="secondary" size="sm">{t('component.workspace.skip.open')}</Button>
+            </form>
+          </details>
+        </div>
+
+        {showReport ? (
+          <Card as="section" title={t('W-08.title')}>
+            <p>{t('W-08.intro')}</p>
+            <form action={reportProblemAction} className="pa-ws-report-grid">
+              <input type="hidden" name="briefId" value={briefId} />
+              <ChoiceGroup legend={t('W-08.title')} required>
+                {REPORT_CATEGORIES.map((cat) => (
+                  <Radio key={cat} name="category" value={cat} label={t(`W-08.category.${cat}`)} hint={t(`W-08.category.${cat}.help`)} />
+                ))}
+              </ChoiceGroup>
+              <Field label={t('W-08.details.label')} hint={t('W-08.details.hint')}>
+                <Textarea name="description" rows={3} maxLength={2000} />
+              </Field>
+              <ChoiceGroup legend={t('W-08.handling.label')}>
+                <Radio name="handling" value="keep_working" label={t('W-08.handling.keep_working')} defaultChecked />
+                <Radio name="handling" value="set_aside" label={t('W-08.handling.set_aside')} />
+              </ChoiceGroup>
+              <p className="pa-ws-report-tile__help">{t('W-08.reassure')}</p>
+              <Button type="submit" variant="primary">{t('W-08.send')}</Button>
+              <Button href={`/w/${briefId}`} variant="tertiary">{t('W-08.cancel')}</Button>
+            </form>
+          </Card>
+        ) : null}
+      </div>
     </WorkspaceSurfaceShell>
   );
 }

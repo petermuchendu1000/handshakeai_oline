@@ -2,7 +2,7 @@
 -- labs.c2_sow_requires_wind_down_estimate, drafts staff-only, one open version, cross-tenant denial.
 begin;
 \ir _fixtures.psql
-select plan(19);
+select plan(20);
 
 select tests.make_tenant('A') as lab_a \gset
 select tests.make_tenant('B') as lab_b \gset
@@ -46,11 +46,18 @@ select throws_like(format($$ update labs.sow_versions set pdf_sha256 = repeat('c
 select throws_like(format($$ update labs.sow_versions set status = 'draft' where id = %L $$, :'v1'),
                    '%LABS.SOW_TRANSITION_INVALID%', 'labs.sow_versions_no_return_to_draft');
 select throws_like(format($$ delete from labs.sow_versions where id = %L $$, :'v1'), '%LABS.SOW_IMMUTABLE%', 'labs.sow_versions_never_deleted');
-select throws_like(format($$ insert into labs.sow_versions (lab_org_id, sow_id, version_no, body, currency, price_model, billing_cadence,
+-- One open *draft* per SOW (13 §3.7, migration 20261009130000): a new draft may coexist with a sent version (the
+-- negotiation loop drafts v2 from the sent v1), but two drafts are rejected.
+select lives_ok(format($$ insert into labs.sow_versions (lab_org_id, sow_id, version_no, body, currency, price_model, billing_cadence,
                                payment_terms_days, security_tier, content_retention_days, breach_notice_hours, practitioner_notice_days,
                                monitoring_policy, lab_ending_notice_days) values (%L, %L, 2, '{}', 'USD', 'per_item', 'monthly', 30,
                                'standard', 30, 72, 7, 'output_only', 7) $$, :'lab_a', :'sow'),
-                   '%uq_sow_versions__one_open%', 'labs.sow_versions_one_open_version');
+                'labs.sow_versions_draft_alongside_sent');
+select throws_like(format($$ insert into labs.sow_versions (lab_org_id, sow_id, version_no, body, currency, price_model, billing_cadence,
+                               payment_terms_days, security_tier, content_retention_days, breach_notice_hours, practitioner_notice_days,
+                               monitoring_policy, lab_ending_notice_days) values (%L, %L, 3, '{}', 'USD', 'per_item', 'monthly', 30,
+                               'standard', 30, 72, 7, 'output_only', 7) $$, :'lab_a', :'sow'),
+                   '%uq_sow_versions__one_draft%', 'labs.sow_versions_one_open_draft');
 select throws_like(format($$ update labs.sows set project_id = gen_random_uuid() where id = %L $$, :'sow'),
                    '%LABS.SOW_IMMUTABLE%', 'labs.sows_lineage_frozen_except_status');
 select tests.assert_cross_tenant_denied('labs.sows', :'lab_a', :'lab_b');

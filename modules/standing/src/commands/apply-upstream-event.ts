@@ -3,8 +3,9 @@
  * subscriber. Every case is idempotent by the source event id (`standing_events.source_event_id` is unique; remedy
  * transitions are compare-and-set), runs as the subscriber's system actor and recomputes the Standing projection.
  */
+import { RenderPractitionerNotice } from '@pantheons/contracts/comms';
 import { CommsGetMessageSnapshot } from './upstream-comms';
-import { defineCommand, isSystem, ok } from '@pantheons/kernel';
+import { defineCommand, fail, isSystem, ok } from '@pantheons/kernel';
 import { sqlOf, PgTransaction } from '@pantheons/db';
 import { z } from 'zod';
 import { createCaseKernel } from '../infra/case-kernel';
@@ -142,11 +143,18 @@ export const ApplyUpstreamEvent = defineCommand({
         const autoLift = breachAction.ok && breachAction.value.value === 'auto_lift_unless_renewed';
         if (autoLift && a.account_review_id) {
           const interim = (await restrictionsOfReview(ctx.tx, a.account_review_id)).filter((r) => r.status === 'active' && r.kind === 'interim');
+          // RESTRICT/lift notifies the practitioner (S-28.5); render the breach-lift notice once for the snapshot.
+          const rendered = interim.length > 0 ? await ctx.query(RenderPractitionerNotice, ctx.tx, {
+            typeKey: 'standing.review_outcome', locale: ctx.actor.locale, timeZone: ctx.actor.timeZone,
+            facts: { outcome: 'interim_lifted', decided_on: ctx.now.slice(0, 10), reasoning: 'The review was not decided by its due date, so the interim restriction lifts (C4 interim breach rule).' },
+          }) : null;
+          if (rendered && !rendered.ok) return fail({ code: 'STANDING.SNAPSHOT_UNAVAILABLE', category: 'dependency', details: { cause: rendered.error.code } });
+          const liftSnapshot = rendered?.ok ? { templateVersionId: rendered.value.templateVersionId, channel: 'page' as const, text: rendered.value.textBody, sha256: rendered.value.bodySha256 } : undefined;
           const lifted = await ctx.asWriter('standing', async (w) => {
             const kernel = createCaseKernel({ tx: w, actor: ctx.actor, module: 'standing', parameters: { getParameter: ctx.getParameter }, now: () => ctx.now });
             for (const r of interim) {
               const key = (await sqlOf(w)<{ id: string }[]>`select app.uuid_v5('standing.breach_lift', ${`${src}:${r.id}`}) as id`)[0]?.id as string;
-              const res = await kernel.liftRestriction({ restrictionId: r.id, liftReason: 'decision', reasonCode: r.reason_code, reasoning: 'The review was not decided by its due date, so the interim restriction lifts (C4 interim breach rule).', commandExecutionId: key });
+              const res = await kernel.liftRestriction({ restrictionId: r.id, liftReason: 'decision', reasonCode: r.reason_code, reasoning: 'The review was not decided by its due date, so the interim restriction lifts (C4 interim breach rule).', ...(liftSnapshot ? { snapshot: liftSnapshot } : {}), commandExecutionId: key });
               if (!res.ok) return res;
             }
             return ok(undefined);

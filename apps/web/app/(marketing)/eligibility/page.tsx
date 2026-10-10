@@ -1,41 +1,98 @@
 import type { Metadata } from 'next';
-import { Field, Input, Radio } from '@pantheons/ui';
+import { Button, Card, Field, Select, StatusChip } from '@pantheons/ui';
+import type { ActorContext } from '@pantheons/kernel';
+import { CheckEligibility, ListJurisdictionEligibility } from '@pantheons/contracts/vetting';
+import { runQuery } from '@/server/composition';
 import { definePage } from '../../../content/schema';
 import json from '../../../content/pages/m-13-eligibility.json';
-import { PostForm } from '../_components/forms';
 import { StandardPage, firstParam, type SearchParams } from '../_components/sections';
 import { MarketingSite } from '../_components/site';
+import { t } from '../../(app)/app-shell/_vetting/messages';
 
 /**
- * M-13 Eligibility ("Can I work from…?"), `/eligibility`. The country list (eligibility answers)
- * needs live data that does not exist yet, so the checker posts to the not-open endpoint.
+ * M-13 Eligibility ("Can I work from…?"), `/eligibility`. Answered from data (vetting.ListJurisdictionEligibility
+ * and CheckEligibility), never a hard-coded country list: the checker is a GET form (works with JavaScript off)
+ * that resolves one country, and the published rows are grouped by status. Only this page's data loading and form
+ * handler are wired here; the page's chrome and copy stay in the content catalogue.
  */
 export const pageId = 'M-13';
+export const dynamic = 'force-dynamic';
 
 const page = definePage(json);
 const s = page.strings;
-function str(key: string): string {
-  return s[key] ?? '';
-}
+const str = (key: string): string => s[key] ?? '';
+
+const anon = (): ActorContext => ({ kind: 'anonymous', userId: null, correlationId: crypto.randomUUID(), locale: 'en', timeZone: 'UTC' });
 
 export const metadata: Metadata = { title: page.meta.title, description: page.meta.description };
 
+const ANSWER_KEY = { eligible: 'S-11.eligible.title', not_yet: 'S-11.notYet.title', not_possible: 'S-11.notPossible.title' } as const;
+const ANSWER_TONE = { eligible: 'standing', not_yet: 'review', not_possible: 'restricted' } as const;
+
 export default async function Page({ searchParams }: { searchParams: SearchParams }) {
-  const notOpen = firstParam((await searchParams).status) === 'not-open';
+  const actor = anon();
+  const raw = firstParam((await searchParams).country);
+  const country = raw && /^[A-Za-z]{2}$/.test(raw) ? raw.toUpperCase() : null;
+
+  const [list, answer] = await Promise.all([
+    runQuery(ListJurisdictionEligibility, actor, {}),
+    country ? runQuery(CheckEligibility, actor, { countryCode: country, regionCode: null, source: 'm13' }) : Promise.resolve(null),
+  ]);
+  const data = list.ok ? list.value : { eligible: [], notYet: [], notPossible: [], countries: [] };
+  const a = answer && answer.ok ? answer.value : null;
+  const countryName = (code: string) => data.countries.find((c) => c.code === code)?.name ?? code;
+
+  const groups: { title: string; rows: typeof data.eligible }[] = [
+    { title: t('M-13.groups.eligible'), rows: data.eligible },
+    { title: t('M-13.groups.notYet'), rows: data.notYet },
+    { title: t('M-13.groups.notPossible'), rows: data.notPossible },
+  ];
+
   const checker = (
-    <PostForm form="eligibility" returnPath="/eligibility" submitLabel={str('form.submit')} notOpen={notOpen}>
-      <Field label={str('form.country')} hint={str('form.countryHint')} required>
-        <Input name="country" autoComplete="country-name" required />
-      </Field>
-      <fieldset>
-        <legend className="mk-form__step">{str('form.authorisation')}</legend>
-        <p className="mk-form__note">{str('form.authorisationHint')}</p>
-        <Radio name="authorisation" value="yes" label={str('form.yes')} />
-        <Radio name="authorisation" value="no" label={str('form.no')} />
-        <Radio name="authorisation" value="unsure" label={str('form.unsure')} />
-      </fieldset>
-    </PostForm>
+    <div className="mk-eligibility">
+      <form method="get" action="/eligibility" className="mk-form">
+        <Field label={str('form.country')} hint={str('form.countryHint')} required>
+          <Select
+            name="country"
+            required
+            defaultValue={country ?? ''}
+            placeholder={str('form.country')}
+            options={data.countries.map((c) => ({ value: c.code, label: c.name }))}
+          />
+        </Field>
+        <div className="mk-form__actions">
+          <Button type="submit">{str('form.submit')}</Button>
+        </div>
+      </form>
+
+      {a ? (
+        <Card title={t('M-13.answer.heading')} headingLevel={3}>
+          <p>
+            <StatusChip tone={ANSWER_TONE[a.eligibility]}>{t(ANSWER_KEY[a.eligibility], { country: countryName(a.countryCode) })}</StatusChip>
+          </p>
+          {a.eligibility === 'not_yet' && a.expectedOn ? <p className="mk-form__note">{t('S-11.notYet.expected', { date: a.expectedOn })}</p> : null}
+        </Card>
+      ) : null}
+
+      {groups.every((g) => g.rows.length === 0) ? (
+        <p className="mk-form__note">{t('M-13.empty')}</p>
+      ) : (
+        groups
+          .filter((g) => g.rows.length > 0)
+          .map((g) => (
+            <section key={g.title} className="mk-eligibility__group">
+              <h3>{g.title}</h3>
+              <ul>
+                {g.rows.map((r) => (
+                  <li key={`${r.countryCode}-${r.regionCode ?? ''}`}>{r.countryName ?? countryName(r.countryCode)}</li>
+                ))}
+              </ul>
+            </section>
+          ))
+      )}
+    </div>
   );
+
   return (
     <MarketingSite audience="practitioners" currentHref="/eligibility">
       <StandardPage page={page} slots={{ checker }} />

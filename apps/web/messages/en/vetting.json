@@ -22,7 +22,6 @@
   "E-01.paid.unpaid": "Unpaid",
   "E-01.effort.about": "About {min}",
   "E-01.effort.range": "{min}–{max}",
-
   "E-05.list.title": "My applications",
   "E-05.list.deck": "Every application you have started, and what each is waiting on.",
   "E-05.list.empty": "You have not started an application yet.",
@@ -56,7 +55,6 @@
   "E-05.detail.notFound": "We could not find that application.",
   "E-05.membership.admitted": "You were admitted to the panel.",
   "E-05.membership.waitlisted": "You are on the panel's list for the next opening.",
-
   "E-11.header.title": "Qualifications",
   "E-11.header.deck": "Paid exercises that show a panel how you work. Each one is reviewed by experienced practitioners.",
   "E-11.available.title": "Available qualifications",
@@ -82,7 +80,6 @@
   "E-11.outcome.not_qualified": "Not qualified",
   "E-11.retake": "You can take this again from {date}.",
   "E-11.validUntil": "Valid until {date}.",
-
   "E-12.header.title": "{name}",
   "E-12.header.eyebrow": "Qualification",
   "E-12.header.deck": "Everything this exercise involves before you begin.",
@@ -106,7 +103,6 @@
   "E-12.run.resumeBy": "Resume by {date}.",
   "E-12.run.open": "Open the exercise",
   "E-12.run.booking": "This exercise runs in the brief workspace.",
-
   "E-13.header.title": "Conversation: {name}",
   "E-13.header.eyebrow": "Qualification",
   "E-13.notFound": "We could not find that conversation.",
@@ -121,7 +117,6 @@
   "E-13.recordingNote": "If this conversation is recorded, the recording is encrypted and deleted on {date}.",
   "E-13.pay": "Pay",
   "E-13.time": "Time",
-
   "E-14.header.title": "Result: {name}",
   "E-14.header.eyebrow": "Qualification result",
   "E-14.notFound": "We could not find that result.",
@@ -141,7 +136,6 @@
   "E-14.challenge": "If you think a part was reviewed wrongly, you can challenge this result until {date}.",
   "E-14.retake": "You can take this again from {date}.",
   "E-14.validUntil": "This result is valid until {date}.",
-
   "A-02.header.title": "Applications",
   "A-02.header.deck": "People waiting on a decision, results to issue, and second reviews.",
   "A-02.tabs.ready": "Ready to review",
@@ -167,7 +161,6 @@
   "A-02.demand.closed": "Closed",
   "A-02.demand.unavailable": "Capacity unavailable",
   "A-02.demand.places": "{places} places",
-
   "A-03.header.title": "Application {ref}",
   "A-03.header.eyebrow": "Applicant",
   "A-03.notFound": "We could not find that application.",
@@ -195,7 +188,6 @@
   "A-03.notes.title": "Case notes",
   "A-03.notes.empty": "No case notes.",
   "A-03.missingEvidence": "Still needed before a decision: {items}",
-
   "S-11.header.title": "Not open in your region yet",
   "S-11.header.deck": "We can only take people on where we have a contracting entity and a way to pay you properly.",
   "S-11.eligible.title": "Good news — we are open where you are",
@@ -211,7 +203,11 @@
   "S-11.check.label": "Country",
   "S-11.check.submit": "Check",
   "S-11.link.eligibility": "See everywhere we are open",
-
+  "M-13.groups.eligible": "Where we are open",
+  "M-13.groups.notYet": "Opening as we go",
+  "M-13.groups.notPossible": "Not available",
+  "M-13.answer.heading": "Your answer",
+  "M-13.empty": "We have not published a region list yet. Check a specific country above.",
   "component.vettingStep.profile": "Complete your profile",
   "component.vettingStep.credentials": "Add your credentials",
   "component.vettingStep.availability": "Set your availability",
