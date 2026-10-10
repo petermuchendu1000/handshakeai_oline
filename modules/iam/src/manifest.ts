@@ -633,15 +633,6 @@ export const manifest = defineManifest({
       "pages": []
     },
     {
-      "name": "iam.ClearAccessLimited",
-      "kernel": false,
-      "job": false,
-      "consequential": false,
-      "reasonFamily": null,
-      "calls": [],
-      "pages": []
-    },
-    {
       "name": "iam.DeclareConflict",
       "kernel": false,
       "job": false,
@@ -719,6 +710,134 @@ export const manifest = defineManifest({
       "pages": [
         "A-29"
       ]
+    },
+    {
+      "name": "iam.CountContactCodeAttempt",
+      "kernel": false,
+      "job": false,
+      "consequential": false,
+      "reasonFamily": null,
+      "calls": [],
+      "pages": [
+        "E-09"
+      ]
+    },
+    {
+      "name": "iam.ProvisionLabOrgAccess",
+      "kernel": false,
+      "job": false,
+      "consequential": false,
+      "reasonFamily": null,
+      "calls": [],
+      "pages": [
+        "L-21"
+      ]
+    },
+    {
+      "name": "iam.ApplyProtectiveLock",
+      "kernel": false,
+      "job": false,
+      "consequential": false,
+      "reasonFamily": null,
+      "calls": [],
+      "pages": [
+        "S-01"
+      ]
+    },
+    {
+      "name": "iam.ReleaseProtectiveLock",
+      "kernel": false,
+      "job": false,
+      "consequential": false,
+      "reasonFamily": null,
+      "calls": [],
+      "pages": [
+        "S-01"
+      ]
+    },
+    {
+      "name": "iam.RecordSecurityEvent",
+      "kernel": false,
+      "job": false,
+      "consequential": false,
+      "reasonFamily": null,
+      "calls": [],
+      "pages": [
+        "E-50"
+      ]
+    },
+    {
+      "name": "iam.ReevaluateAccountClosures",
+      "kernel": false,
+      "job": true,
+      "consequential": false,
+      "reasonFamily": null,
+      "calls": [],
+      "pages": [
+        "E-51"
+      ]
+    },
+    {
+      "name": "iam.ExecuteAccountDeletions",
+      "kernel": false,
+      "job": true,
+      "consequential": false,
+      "reasonFamily": null,
+      "calls": [],
+      "pages": []
+    },
+    {
+      "name": "iam.ExpireAccessRequests",
+      "kernel": false,
+      "job": true,
+      "consequential": false,
+      "reasonFamily": null,
+      "calls": [],
+      "pages": [
+        "A-29"
+      ]
+    },
+    {
+      "name": "iam.LapseUnconfirmedReviewItems",
+      "kernel": false,
+      "job": true,
+      "consequential": true,
+      "reasonFamily": "ACCESS",
+      "calls": [],
+      "pages": [
+        "A-29"
+      ]
+    },
+    {
+      "name": "iam.StartDataExport",
+      "kernel": false,
+      "job": false,
+      "consequential": false,
+      "reasonFamily": null,
+      "calls": [],
+      "pages": [
+        "E-49"
+      ]
+    },
+    {
+      "name": "iam.ExpireDataExportLinks",
+      "kernel": false,
+      "job": true,
+      "consequential": false,
+      "reasonFamily": null,
+      "calls": [],
+      "pages": [
+        "E-49"
+      ]
+    },
+    {
+      "name": "iam.PurgeEphemeral",
+      "kernel": false,
+      "job": true,
+      "consequential": false,
+      "reasonFamily": null,
+      "calls": [],
+      "pages": []
     }
   ],
   "queries": [
@@ -893,6 +1012,32 @@ export const manifest = defineManifest({
         "A-24",
         "A-12",
         "E-45"
+      ]
+    },
+    {
+      "name": "iam.ListContactPoints",
+      "pages": [
+        "E-09",
+        "E-50"
+      ]
+    },
+    {
+      "name": "iam.ListOwnConflictDeclarations",
+      "pages": [
+        "A-29",
+        "E-45"
+      ]
+    },
+    {
+      "name": "iam.ListStaffWithRole",
+      "pages": [
+        "A-12"
+      ]
+    },
+    {
+      "name": "iam.GetContactEmailHash",
+      "pages": [
+        "E-01"
       ]
     }
   ],

@@ -71,7 +71,7 @@ export const IamAccountDeletionCompleted = defineEvent({
   payload: z.object({
     closure_id: f.entityId,
     user_id: f.entityId,
-    practitioner_id: f.entityId,
+    practitioner_id: f.entityId.nullable(),
   }).passthrough(),
   payloadSpecified: true,
   auditOnly: false,
@@ -108,7 +108,7 @@ export const IamAccountDeletionScheduled = defineEvent({
   payload: z.object({
     closure_id: f.entityId,
     user_id: f.entityId,
-    practitioner_id: f.entityId,
+    practitioner_id: f.entityId.nullable(),
     blocked: z.unknown(),
     cooling_off_ends_at: f.instant,
   }).passthrough(),

@@ -124,11 +124,9 @@ export const ScheduleAccountDeletion = defineCommand({
         {
           closure_id: formatTypedId('clo', closure.closureId),
           user_id: formatTypedId('usr', userId),
-          // The contract types `practitioner_id` as a required entity id, so a user who was never a
-          // practitioner carries their own typed user id here: a real id that no eraser keyed on a
-          // practitioner will match. [decided in build: reported to contracts — the field should be nullable,
-          // because lab members and staff close accounts too.]
-          practitioner_id: account.practitionerId === null ? formatTypedId('usr', userId) : formatTypedId('prc', account.practitionerId),
+          // Null for an account with no practitioner record: lab members and staff close accounts too, and an
+          // eraser keyed on a practitioner then has nothing to erase and still writes its receipt.
+          practitioner_id: account.practitionerId === null ? null : formatTypedId('prc', account.practitionerId),
           blocked: status === 'blocked',
           cooling_off_ends_at: closure.coolingOffEndsAt,
         },
@@ -288,7 +286,7 @@ export const ExecuteAccountDeletion = defineCommand({
         {
           closure_id: formatTypedId('clo', closure.closureId),
           user_id: formatTypedId('usr', closure.userId),
-          practitioner_id: closure.practitionerId === null ? formatTypedId('usr', closure.userId) : formatTypedId('prc', closure.practitionerId),
+          practitioner_id: closure.practitionerId === null ? null : formatTypedId('prc', closure.practitionerId),
         },
         { aggregateId: closure.closureId, ...(closure.practitionerId === null ? {} : { subjectPractitionerId: closure.practitionerId }) },
       );
@@ -520,7 +518,7 @@ export const ExecuteAccountDeletions = defineCommand({
           {
             closure_id: formatTypedId('clo', closure.closureId),
             user_id: formatTypedId('usr', closure.userId),
-            practitioner_id: closure.practitionerId === null ? formatTypedId('usr', closure.userId) : formatTypedId('prc', closure.practitionerId),
+            practitioner_id: closure.practitionerId === null ? null : formatTypedId('prc', closure.practitionerId),
           },
           { aggregateId: closure.closureId, ...(closure.practitionerId === null ? {} : { subjectPractitionerId: closure.practitionerId }) },
         );
