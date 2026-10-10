@@ -315,8 +315,9 @@ export interface DemandSowRow {
 }
 
 /**
- * Demand sources for 14's capacity forecast (`ListDemandSchedule`; 13 §5.2): every SOW still in play — `signed` is
- * S(w), `negotiating` is the pipeline — with the live engagements of its project and the field each one draws on.
+ * Demand sources for 14's capacity forecast (`ListDemandSchedule`; 13 §5.2): one row per project with a SOW still
+ * in play — `signed` is S(w), `negotiating` is the pipeline — with the project's live engagements and the field each
+ * one draws on.
  *
  * The field comes from the engagement's Standard (`labs.standards.field_id`), and the hours from the engagement's
  * own places and weekly commitment, so a demand figure is the terms the lab signed rather than a reading of the
@@ -329,12 +330,17 @@ export async function demandSources(tx: DbTransaction): Promise<DemandSowRow[]> 
     field_id: string | null; places_count: number | null; hours_per_week_min: number | null; expected_start_on: string | null; expected_end_on: string | null;
   }[]>`
     with sow_plan as (
-      select s.id, s.project_id, s.lab_org_id, s.status as sow_status,
+      -- One row per project, not per SOW: an engagement belongs to its project, so a project holding a signed SOW
+      -- and a negotiating amendment at the same time must not have its hours counted once as signed and again as
+      -- pipeline. Signed wins, and its own version supplies the planned dates.
+      select distinct on (s.project_id)
+             s.project_id, s.lab_org_id, s.status as sow_status,
              coalesce(s.signed_version_id, (select v2.id from labs.sow_versions v2
                                              where v2.sow_id = s.id and v2.lab_org_id = s.lab_org_id
                                              order by v2.version_no desc limit 1)) as version_id
         from labs.sows s
        where s.status in ('signed', 'negotiating')
+       order by s.project_id, (s.status = 'signed') desc, s.signed_at desc nulls last, s.id
     )
     select sp.project_id, sp.lab_org_id, sp.sow_status,
            v.planned_start_on::text as planned_start_on, v.planned_end_on::text as planned_end_on,
@@ -347,7 +353,7 @@ export async function demandSources(tx: DbTransaction): Promise<DemandSowRow[]> 
      order by sp.project_id`;
   const byProject = new Map<string, DemandSowRow>();
   for (const r of rows) {
-    const key = `${r.project_id}|${r.sow_status}`;
+    const key = r.project_id;
     const row = byProject.get(key) ?? {
       projectId: r.project_id, labOrgId: r.lab_org_id, sowStatus: r.sow_status, signed: r.sow_status === 'signed',
       plannedStartOn: r.planned_start_on, plannedEndOn: r.planned_end_on, engagements: [],
