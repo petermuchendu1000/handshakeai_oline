@@ -78,8 +78,13 @@ export interface ScheduleRow { id: string; labOrgId: string; projectId: string; 
 const SCH_COLS = `id, lab_org_id as "labOrgId", project_id as "projectId", sow_version_id as "sowVersionId", sequence_no as "sequenceNo", planned_on as "plannedOn",
   planned_item_count as "plannedItemCount", brief_types as "briefTypes", status, batch_id as "batchId", revised_on as "revisedOn", revision_reason as "revisionReason"`;
 
-export async function scheduleById(tx: DbTransaction, id: string): Promise<ScheduleRow | null> {
-  const rows = await q(tx).unsafe<ScheduleRow[]>(`select ${SCH_COLS} from delivery.delivery_schedules where id = $1 for update`, [id]);
+/**
+ * `forUpdate` only ever on a writer handle: `select … for update` needs the UPDATE privilege, which the actor base
+ * roles (`anon`, `authenticated`, `app_system`) do not hold on this table, so a lock taken on `ctx.tx` raises
+ * `permission denied`. Defaulting to no lock keeps a read path from taking one by accident.
+ */
+export async function scheduleById(tx: DbTransaction, id: string, forUpdate = false): Promise<ScheduleRow | null> {
+  const rows = await q(tx).unsafe<ScheduleRow[]>(`select ${SCH_COLS} from delivery.delivery_schedules where id = $1${forUpdate ? ' for update' : ''}`, [id]);
   return rows[0] ?? null;
 }
 export async function schedulesForProject(tx: DbTransaction, projectId: string): Promise<ScheduleRow[]> {

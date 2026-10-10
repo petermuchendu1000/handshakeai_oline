@@ -62,9 +62,15 @@ export async function insertPrivacy(w: DbTransaction, p: { id: string; ref: stri
       ${p.description}, ${p.dataCategories}, ${p.identityStatus}, ${p.identityMethod}, 'received', ${p.receivedAt}, ${p.clockId}, ${p.dueAt}, ${p.ticketId})`;
 }
 
+/**
+ * `fulfilment_refs` is the one jsonb column here and its value goes in as a JS array, never pre-stringified:
+ * postgres.js resolves the parameter to jsonb (from the cast, or from the column when there is none) and encodes
+ * it itself, so a `JSON.stringify` first lands a JSON *string* and breaks
+ * `ck_privacy_requests__fulfilment_refs` (`jsonb_typeof(fulfilment_refs) = 'array'`).
+ */
 export async function updatePrivacy(w: DbTransaction, id: string, patch: Readonly<Record<string, unknown>>): Promise<boolean> {
   const entries = Object.entries(patch);
-  const sets = entries.map(([k], i) => `${k} = $${i + 2}`).join(', ');
+  const sets = entries.map(([k], i) => (k === 'fulfilment_refs' ? `${k} = $${i + 2}::jsonb` : `${k} = $${i + 2}`)).join(', ');
   const r = await sqlOf(w).unsafe(`update support.privacy_requests set ${sets}, lock_version = lock_version + 1 where id = $1`, [id, ...entries.map(([, v]) => v)] as never[]);
   return r.count === 1;
 }

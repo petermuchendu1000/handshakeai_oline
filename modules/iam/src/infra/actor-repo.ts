@@ -21,6 +21,13 @@ export interface ResolvedSessionRow {
   readonly locale: string;
   readonly timeZone: string;
   readonly mfaEnrolled: boolean;
+  /**
+   * Whether this lab member's role, or their organisation's policy, requires two-step sign-in (10 §4.2 item 3).
+   * Read through `iam.lab_member_mfa_required`, a definer: `iam.lab_access_policies` needs `org:configure`,
+   * which `app.has_lab_permission` withholds until the session is `aal2` — so the fact that would tell the
+   * person to enrol is otherwise unreadable exactly while they have not enrolled. False for other kinds.
+   */
+  readonly labMfaRequired: boolean;
 }
 
 export async function resolveSession(tx: DbTransaction, sessionId: string): Promise<ResolvedSessionRow | null> {
@@ -29,11 +36,13 @@ export async function resolveSession(tx: DbTransaction, sessionId: string): Prom
       actor_kind: ResolvedSessionRow['actorKind']; practitioner_id: string | null; staff_member_id: string | null; id: string;
       lab_org_id: string | null; aal: 'aal1' | 'aal2'; last_seen_at: Date; idle_expires_at: Date; absolute_expires_at: Date;
       status: ResolvedSessionRow['userStatus']; locale: string; time_zone: string; mfa_enrolled_at: Date | null;
+      lab_mfa_required: boolean;
     }[]
   >`
     select app.actor_kind() as actor_kind, app.practitioner_id() as practitioner_id, app.staff_member_id() as staff_member_id,
            sc.id, sc.lab_org_id, sc.aal, sc.last_seen_at, sc.idle_expires_at, sc.absolute_expires_at,
-           u.status, u.locale, u.time_zone, u.mfa_enrolled_at
+           u.status, u.locale, u.time_zone, u.mfa_enrolled_at,
+           coalesce(iam.lab_member_mfa_required(sc.lab_org_id, sc.user_id), false) as lab_mfa_required
       from iam.session_contexts sc
       join iam.users u on u.id = sc.user_id
      where sc.session_id = ${sessionId}`;
@@ -53,6 +62,7 @@ export async function resolveSession(tx: DbTransaction, sessionId: string): Prom
     locale: r.locale,
     timeZone: r.time_zone,
     mfaEnrolled: r.mfa_enrolled_at !== null,
+    labMfaRequired: r.lab_mfa_required,
   };
 }
 

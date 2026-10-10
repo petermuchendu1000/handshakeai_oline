@@ -56,7 +56,7 @@ export const ReviseScheduledDelivery = defineCommand({
   authorize: isStaff,
   handler: async (ctx, input) =>
     ctx.asWriter('delivery', async (w) => {
-      const entry = await scheduleById(w, input.entryId);
+      const entry = await scheduleById(w, input.entryId, true);
       if (!entry || !(await staffCan(ctx.tx, 'deliveries:write', entry.labOrgId))) return dfail('notFound');
       return guarded(w, async (sql) => {
         if (!(await reviseSchedule(sql, entry.id, input.revisedOn, input.reason, ctx.actor.userId as string))) return dfail('invalidTransition');
@@ -75,7 +75,7 @@ export const CancelScheduledDelivery = defineCommand({
   authorize: isStaff,
   handler: async (ctx, input) =>
     ctx.asWriter('delivery', async (w) => {
-      const entry = await scheduleById(w, input.entryId);
+      const entry = await scheduleById(w, input.entryId, true);
       if (!entry || !(await staffCan(ctx.tx, 'deliveries:write', entry.labOrgId))) return dfail('notFound');
       return guarded(w, async (sql) => {
         await reviseSchedule(sql, entry.id, entry.plannedOn, input.reason, ctx.actor.userId as string);

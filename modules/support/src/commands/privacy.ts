@@ -193,7 +193,7 @@ export const RecordPrivacyFulfilment = defineCommand({
       if (!dr.ok) return dr;
       const stopped = await stopClock(w, row.clockId, 'decided', ctx.actor);
       if (!stopped.ok) return stopped;
-      await updatePrivacy(w, row.id, { status: 'fulfilled', decision_record_id: dr.value.decisionRecordId, fulfilment_refs: JSON.stringify(input.refs), closed_at: ctx.now });
+      await updatePrivacy(w, row.id, { status: 'fulfilled', decision_record_id: dr.value.decisionRecordId, fulfilment_refs: input.refs, closed_at: ctx.now });
       await insertPrivacyEvent(w, { privacyRequestId: row.id, eventType: 'decided', fromStatus: row.status, toStatus: 'fulfilled', decisionRecordId: dr.value.decisionRecordId, detail: { outcome: 'fulfilled' }, actorKind: actorKind(ctx), actorId: ctx.actor.userId });
       const e = await ctx.emit(SupportPrivacyRequestDecided, { privacy_request_id: row.id, outcome: 'fulfilled', decision_record_id: dr.value.decisionRecordId }, { aggregateId: row.id, subjectPractitionerId: row.subjectPractitionerId, decisionRecordId: dr.value.decisionRecordId });
       if (!e.ok) return e;
