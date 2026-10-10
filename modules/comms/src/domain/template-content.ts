@@ -483,6 +483,23 @@ export const TEMPLATE_CONTENT: Readonly<Record<string, TemplateContent>> = {
   'content.open_door_request': c(
     'A journalist would like to talk to practitioners', 'Open Door request', 'A request from {outlet_label} was forwarded to you.',
     'Reply only if you want to. We never track replies, and saying nothing has no effect.', [['From', 'outlet_label'], ['Topic', 'topic_label']], 'See the request', '/settings/profile'),
+  /**
+   * The double opt-in confirmation for 23's topic subscriptions. Copy follows `staffing.waitlist_confirm` (the
+   * identical pattern on M-19) and the wording already live on the landing page it links to
+   * (`component.listConfirm.*`, `component.updateSubscription.doubleOptIn`); nothing here is new wording.
+   *
+   * The route takes two parameters because `/updates/confirm` reads `?s=<subscription id>&t=<token>`.
+   *
+   * `topic` is the stored topic key ('research', 'subprocessors', 'ownership', 'legal_changes'), because that is
+   * what `content.GetSubscriptionContact` returns today. A `topic_label` fact would let this name the list in
+   * words, as `content.open_door_request` already does with `topic_label` — asked of 23.
+   */
+  'content.subscription_confirm': c(
+    'Confirm your email address', 'Confirm your email',
+    'Confirm this address and you get the updates you asked for. Nothing is sent until you do.',
+    'Nothing is sent to this address until you confirm it. If you do nothing, the address is deleted and you hear nothing from us. Every update we send carries a link that takes you off the list in one click.',
+    [['Updates', 'topic']],
+    'Confirm my email', '/updates/confirm?s={subscription_id}&t={confirm_token}'),
   'ledger.first_edition': c(
     'The first Open Ledger edition is published', 'The Open Ledger is published', 'The {quarter_label} edition of the Open Ledger is out.', 'You asked for one email when the first edition is published.',
     [['Edition', 'quarter_label']], 'Read the Ledger', '/ledger'),

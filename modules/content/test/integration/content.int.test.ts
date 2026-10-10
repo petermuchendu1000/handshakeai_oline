@@ -5,6 +5,7 @@
 import {
   GetConsents, GetContentHealth, GetCopyGate, GetLegalDocument, ListDiligenceDocuments, ListTopicSubscribers,
 } from '@pantheons/contracts/content';
+import { formatTypedId } from '@pantheons/kernel';
 import { CONTENT_ERRORS } from '../../src/domain/errors';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { CacheCommitmentClaimability, DefineBenchmark, DraftBenchmarkVersion, ForwardOpenDoorRequest, PublishBenchmark, PublishLegalDocumentVersion, RecordArticleFeedback, RecordBenchmarkResults, RecordConsent, RecordLegalAcceptance, RequestDocument, RevokeConsent, Subscribe, SubmitPressRequest, UploadDiligenceDocument } from '../../src/registry';
@@ -100,6 +101,28 @@ test('content.material_change_needs_notice (app side): a material revision with 
     expect(scheduled.value.status).toBe('scheduled');
     // 00 §12.1: a material change to practitioner-facing terms carries a Decision Record.
     expect(h.world.decisions.map((d) => d.action)).toEqual(['TERMS-CHANGE/publish']);
+
+    // `ctx.recordDecision` answers the **typed** id `dcr_…`, and four sinks here take a uuid: the version
+    // column, the audit row, the outbox envelope (`(p_event ->> 'decision_record_id')::uuid` inside
+    // `platform.append_outbox_envelope`) and this command's own `z.uuid()` output. Asserted one by one, because a
+    // missed conversion otherwise surfaces only as an opaque `25P02` from the aborted transaction. The payload is
+    // the one place that keeps the typed form (00 §9.1).
+    const drId = scheduled.value.decisionRecordId;
+    expect(drId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+    const stored = await h.sql<{ dr: string | null }>(
+      'app_system', `select decision_record_id::text as dr from content.legal_document_versions where version_label = 'v2.0'`);
+    expect(stored[0]?.dr).toBe(drId);
+    const envelope = await h.sql<{ dr: string | null; payload_dr: string | null }>(
+      'app_system', `select decision_record_id::text as dr, payload ->> 'decision_record_id' as payload_dr
+                       from platform.outbox_events where type = 'content.legal_document.published'
+                       order by occurred_at desc limit 1`);
+    expect(envelope[0]?.dr).toBe(drId);
+    expect(envelope[0]?.payload_dr).toBe(formatTypedId('dcr', drId as string));
+    const audited = await h.sql<{ dr: string | null }>(
+      'postgres', `select decision_record_id::text as dr from platform.audit_log
+                     where object_type = 'legal_document_version' and action = 'publish'
+                     order by recorded_at desc limit 1`);
+    expect(audited[0]?.dr).toBe(drId);
 
     // The page shows the version in force and the pending banner (S-13, S-15).
     const page = await h.query(GetLegalDocument, { kind: 'anonymous', userId: null, correlationId: uuid(), locale: 'en', timeZone: 'UTC' }, { documentKey: 'terms', versionLabel: null });
