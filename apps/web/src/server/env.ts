@@ -50,8 +50,16 @@ export const serverEnvSchema = z.object({
   // routes answer 503; no unsubscribe key → one-click links fall back to 10's pepper, then a dev-only constant).
   /** Svix secret of the Resend webhook endpoints, `whsec_…`. */
   RESEND_WEBHOOK_SECRET: z.string().min(1).optional(),
-  /** HMAC key for RFC 8058 one-click unsubscribe tokens. */
+  /** HMAC key for RFC 8058 one-click unsubscribe tokens (`COMMS_UNSUBSCRIBE_SECRET` is the preferred name). */
   COMMS_UNSUBSCRIBE_KEY: z.string().min(1).optional(),
+  COMMS_UNSUBSCRIBE_SECRET: z.string().min(1).optional(),
+  /** 256-bit secrets key-encryption key, base64 (`KEK_SECRETS_V<n>`): comms key-wrap, record/ledger token cipher. */
+  KEK_SECRETS_V1: z.string().min(1).optional(),
+  // Support (24) answer model (Workers AI), flag-gated; unconfigured → the unavailable model (no auto-answers).
+  SUPPORT_WORKERS_AI_ACCOUNT_ID: z.string().min(1).optional(),
+  SUPPORT_WORKERS_AI_API_TOKEN: z.string().min(1).optional(),
+  /** Quality (16) sampling keyring, base64 per version (`QUALITY_SAMPLING_KEY_V<n>`); unconfigured → review more. */
+  QUALITY_SAMPLING_KEY_V1: z.string().min(1).optional(),
   // Panels, matching and staffing (14). HMAC pepper for the waitlist email hash and confirm/unsubscribe tokens
   // (14 §2.2). Optional at boot; `staffing-runtime.ts` and the composition root fall back to a dev-only pepper so the
   // M-19 waitlist renders locally. A real deployment sets it (`wrangler secret bulk`, ADR-0031).

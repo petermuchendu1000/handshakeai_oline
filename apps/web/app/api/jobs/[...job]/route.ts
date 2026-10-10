@@ -23,11 +23,34 @@ import {
   verifyJobToken,
   type JobTokenIssuer,
 } from '@pantheons/platform';
+import * as comms from '@pantheons/comms';
+import * as labs from '@pantheons/labs';
+import * as profile from '@pantheons/profile';
 import { commandEnvironment, jobs, runCommand, subscriptions } from '@/server/composition';
+import { commsRuntime } from '@/server/comms-runtime';
 import { getDb } from '@/server/db';
 import { getServerEnv } from '@/server/env';
+import { labsRuntime } from '@/server/labs-runtime';
+import { profileRuntime } from '@/server/profile-runtime';
 
 type JobName = `${SchemaName}.${string}`;
+
+/**
+ * Provider-calling jobs (`kind: 'workflow'` in the module's jobs.ts, plus profile/labs `providerJobs`): the whole
+ * flow runs OUTSIDE a transaction (00 §10, 26 §4.6), through its module runtime, which opens its own short
+ * transactions per command. The single-command path below handles every other job. Standing's and vetting's
+ * provider jobs are not wired here yet (their runtimes are pending) and were not reached through this route before.
+ */
+const workflowRunners: Readonly<Record<string, (correlationId: string) => Promise<unknown>>> = {
+  ...Object.fromEntries(Object.entries(comms.workflows).map(([name, fn]) => [name, (c: string) => (fn as (rt: ReturnType<typeof commsRuntime>, c: string) => Promise<unknown>)(commsRuntime(), c)])),
+  ...Object.fromEntries(Object.entries(profile.providerJobs).map(([name, j]) => [name, (c: string) => j.run(profileRuntime(), c)])),
+  ...Object.fromEntries(Object.entries(labs.providerJobs).map(([name, j]) => [name, (c: string) => j.run(labsRuntime(), c)])),
+};
+
+/** A flow that returns a kernel `Result` (comms workflows) vs one that returns a plain summary (provider jobs). */
+function isResultLike(v: unknown): v is { ok: boolean; value?: unknown; error?: { code?: string } } {
+  return typeof v === 'object' && v !== null && 'ok' in v && typeof (v as { ok: unknown }).ok === 'boolean';
+}
 
 function secretFor(issuer: JobTokenIssuer): string | undefined {
   const env = getServerEnv();
@@ -73,6 +96,19 @@ export async function POST(request: NextRequest, context: { params: Promise<{ jo
           },
         })
       : { skipped: 'unknown_event' };
+  } else if (workflowRunners[jobName]) {
+    // Provider-calling workflow: run the whole flow outside any transaction (it opens its own per command).
+    try {
+      const result = await workflowRunners[jobName]!(run.correlationId);
+      if (isResultLike(result)) {
+        if (result.ok) output = (result.value ?? {}) as Record<string, unknown>;
+        else failure = result.error?.code ?? kernelError('platform', 'dependencyUnavailable').code;
+      } else {
+        output = (result ?? {}) as Record<string, unknown>;
+      }
+    } catch {
+      failure = kernelError('platform', 'dependencyUnavailable').code;
+    }
   } else {
     const declaration = jobs.get(jobName);
     if (!declaration) {

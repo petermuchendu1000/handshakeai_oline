@@ -69,7 +69,7 @@ function origins(): CommsOrigins {
 
 /** One-click unsubscribe key (RFC 8058); the dedicated secret, else 10's pepper, else a dev-only constant. */
 function unsubscribeKey(): Uint8Array {
-  const source = env('COMMS_UNSUBSCRIBE_KEY') ?? env('IAM_HASH_PEPPER') ?? 'dev-only-comms-unsubscribe-key-not-for-production';
+  const source = env('COMMS_UNSUBSCRIBE_SECRET') ?? env('COMMS_UNSUBSCRIBE_KEY') ?? env('IAM_HASH_PEPPER') ?? 'dev-only-comms-unsubscribe-key-not-for-production';
   return new TextEncoder().encode(source);
 }
 

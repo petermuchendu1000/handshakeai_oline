@@ -36,6 +36,7 @@ const practitionerFooter: readonly NavItem[] = [
   { href: '/help', label: t('component.nav.help'), icon: 'help' },
   { href: '/notifications', label: t('component.nav.notifications'), icon: 'bell' },
   { href: '/settings/profile', label: t('component.nav.account'), icon: 'user' },
+  { href: '/settings/protected', label: t('component.nav.protected'), icon: 'lock' },
 ];
 
 /** Practitioner app (E §0.1). */
@@ -129,7 +130,14 @@ const opsNav: readonly NavGroup[] = [
   { label: t('component.nav.projects'), items: [{ href: '/projects', label: t('component.nav.projects'), icon: 'folder' }] },
   { label: t('component.nav.qa'), items: [{ href: '/qa', label: t('component.nav.qa'), icon: 'check' }] },
   { label: t('component.nav.pay'), items: [{ href: '/pay/runs', label: t('component.nav.payRuns'), icon: 'pay' }] },
-  { label: t('component.nav.trustSafety'), items: [{ href: '/trust-safety', label: t('component.nav.cases'), icon: 'alert' }] },
+  {
+    label: t('component.nav.trustSafety'),
+    items: [
+      { href: '/trust-safety', label: t('component.nav.cases'), icon: 'alert' },
+      { href: '/floor/moderation', label: t('component.nav.moderation'), icon: 'alert' },
+      { href: '/welfare', label: t('component.nav.welfare'), icon: 'standing' },
+    ],
+  },
   { label: t('component.nav.appeals'), items: [{ href: '/appeals', label: t('component.nav.reviews'), icon: 'standing' }] },
   { label: t('component.nav.governance'), items: [{ href: '/commitments', label: t('component.nav.commitments'), icon: 'seal' }] },
 ];
