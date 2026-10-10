@@ -143,11 +143,17 @@ export function createDbHarness(options: DbHarnessOptions): DbHarness {
         const prepared = prepareEvent(descriptor, payload, meta, { emittingModule: descriptor.producer, actor, eventId: newId(), occurredAt: clock.now(), release });
         if (!prepared.ok) return prepared;
         const e = prepared.value;
+        // Every typed id in the envelope becomes a uuid, exactly as `PgOutboxWriter` does it in production (26
+        // §2.2): the kernel stamps the command's last decision record onto the envelope (`command.ts` meta), and
+        // 18's recorder returns a typed `dcr_…`, so leaving that one unconverted failed the insert in tests only.
+        const uuidOrNull = (value: string | null | undefined): string | null => (value === null || value === undefined ? null : toUuid(value));
         const envelope = {
           ...e,
           aggregate: { type: e.aggregate.type, id: toUuid(e.aggregate.id) },
-          actor: { ...e.actor, id: e.actor.id === null ? null : toUuid(e.actor.id) },
-          subject_practitioner_id: e.subject_practitioner_id === null ? null : toUuid(e.subject_practitioner_id),
+          actor: { ...e.actor, id: uuidOrNull(e.actor.id) },
+          tenant_id: uuidOrNull(e.tenant_id),
+          subject_practitioner_id: uuidOrNull(e.subject_practitioner_id),
+          decision_record_id: uuidOrNull(e.decision_record_id),
         };
         const rows = await sql<{ id: string; aggregate_seq: bigint }[]>`select id, aggregate_seq from platform.append_outbox_envelope(${sql.json(envelope as never)}, ${descriptor.isUrgent})`;
         const row = rows[0];
