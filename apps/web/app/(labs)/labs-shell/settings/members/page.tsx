@@ -103,7 +103,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 <Th>{t('L-21.members.role')}</Th>
                 <Th>{t('L-21.members.projects')}</Th>
                 <Th>{t('L-21.members.joined')}</Th>
-                <Th>{t('L-21.staff.from')}</Th>
+                <Th>{t('L-21.members.lastActive')}</Th>
                 <Th>{t('L-21.members.status')}</Th>
                 <Th>{t('L-21.members.actions')}</Th>
               </tr>
@@ -157,7 +157,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                           <input type="hidden" name="membershipId" value={member.membershipId} />
                           <input type="hidden" name="lockVersion" value={member.lockVersion} />
                           {/* Removing a person does not silently stop a pipeline their key runs (L-17). */}
-                          <Checkbox name="revokeKeys" label={t('L-17.keys.revoke')} />
+                          <Checkbox name="revokeKeys" label={t('L-21.remove.revokeKeys')} />
                           <Button type="submit" variant="tertiary" size="sm">
                             {t('L-21.remove')}
                           </Button>
@@ -249,7 +249,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <Card title={t('L-21.policy.title')} headingLevel={2}>
           <p>{t('L-21.policy.lede')}</p>
           {/* Email-link sign-in is not a control here: it is turned off and on by enforcing single sign-on. */}
-          <p>{settings.policy.allowEmailLink ? t('L-21.policy.allowEmailLink.label') : t('L-21.sso.enforce')}</p>
+          <p>{settings.policy.allowEmailLink ? t('L-21.policy.emailLink.on') : t('L-21.policy.emailLink.off')}</p>
           <form action={setLabAccessPolicyAction}>
             <Checkbox name="allowGoogle" label={t('L-21.policy.allowGoogle.label')} defaultChecked={settings.policy.allowGoogle} />
             <Checkbox

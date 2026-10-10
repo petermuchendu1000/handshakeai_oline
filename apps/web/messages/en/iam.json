@@ -281,5 +281,9 @@
   "errors.IAM.EXPIRY_REQUIRED": "Every key needs an expiry date.",
   "errors.IAM.EXPIRY_TOO_LONG": "That expiry date is further out than we allow.",
   "errors.IAM.CONFLICT": "Someone else changed this while you had the page open. Reload and try again.",
-  "errors.IAM.VALIDATION": "Check the fields above: something in the form was not accepted."
+  "errors.IAM.VALIDATION": "Check the fields above: something in the form was not accepted.",
+  "L-21.members.lastActive": "Last active",
+  "L-21.policy.emailLink.on": "Sign-in by an email link is on. It is the way in that does not depend on anything else, so we keep it available unless you require single sign-on.",
+  "L-21.policy.emailLink.off": "Sign-in by an email link is off because you require single sign-on. Lifting that requirement turns it back on.",
+  "L-21.remove.revokeKeys": "Also revoke the API keys this person created"
 }
