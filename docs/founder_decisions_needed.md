@@ -86,10 +86,21 @@ All 39 rows in `ops.commitment_parameters` are `status = 'proposed'`, and the re
 | `C6.public_min_projects` | 3 | Same |
 | `C5.hold_review_sla_business_days` | — | A pay hold cannot be activated |
 
-**Two things block approval itself, found by running the control for the first time:**
+**Three things block approval itself, found by running the control for the first time:**
 
 1. **Every commitment ships with no owner** (`owner_staff_id = NULL`), and the approval guard fails closed on a null owner — so **no parameter is approvable by anyone** until each commitment has a named owner. That is a people decision, not a code one: C1–C22 each need an accountable human.
 2. **All 39 parameters carry `effective_from = 2026-10-24`**, so even approved as shipped they resolve to nothing before that date. Either the date moves or the first approvals must set their own.
+3. **The Open Ledger's owner must hold the `research` sign-off function specifically.** Each commitment
+   carries an accountable function (`ops`, `legal`, `finance`, `research` or `exec`), and the approval guard
+   wants the owner or another function's sign-off holder. Counting the 39 parameters by function:
+   `ops` 15, `finance` 15, `legal` 4, **`research` 5 — all five of them C6's**. C6 is the only commitment
+   with parameters in that function (C22 is also `research` but has no parameters), so a `research` owner
+   unlocks exactly one thing, the Open Ledger, and nothing else waits on it. The other 34 parameters need
+   only the `ops`, `legal` and `finance` owners. The second approver must come from a different function, so
+   they can be any of the other three.
+
+   This is why the seeded demonstration world cannot model C6 at all: it seeds no `research` persona, so
+   01b skips C6 and the Open Ledger stays unpublishable even in a world built to show the system working.
 
 This is the second human for two-person controls (§5) becoming a hard blocker rather than a future one: the Open Ledger is one of the three things we point at as proof the company is honest, and it cannot publish anything until these are approved.
 
