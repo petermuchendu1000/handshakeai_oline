@@ -1,4 +1,5 @@
 import type { ElementType, ReactNode } from 'react';
+import type { LedgerFigure as LedgerFigureData, LedgerFigureState, LedgerPeriodType, LedgerValueKind } from '@pantheons/contracts/ledger';
 import { Icon } from '../icons/Icon';
 import { cx } from '../internal/cx';
 import { msg } from '../messages';
@@ -10,56 +11,15 @@ import {
   formatDate,
   formatDuration,
   formatMoney,
-  type CurrencyCode,
 } from './format';
 
 /**
- * The figure contract returned by `ledger.GetLedgerFigure` (20 §4.7). Mirrored here so the
- * UI package stays client-safe and independent of module packages; when
- * `@pantheons/contracts/ledger` exists, this type should be imported from there instead.
+ * The figure contract returned by `ledger.GetLedgerFigure` (20 §4.7). `@pantheons/contracts/ledger` owns it
+ * (`ledgerFigureSchema`); this package re-exports it under the name the components and the gallery already use, so
+ * there is one definition instead of a structural mirror that can drift. The import is types only — nothing from
+ * contracts (or `zod`) reaches the client bundle. `test/ledger-figure-contract.test.ts` keeps the two assignable.
  */
-export type LedgerValueKind =
-  | 'count'
-  | 'ratio_bps'
-  | 'money_minor'
-  | 'money_minor_per_hour'
-  | 'seconds'
-  | 'days'
-  | 'coefficient';
-export type LedgerFigureState =
-  | 'live'
-  | 'published'
-  | 'pre_live'
-  | 'suppressed'
-  | 'not_applicable'
-  | 'restated'
-  | 'stale'
-  | 'retired'
-  | 'unavailable';
-export type LedgerPeriodType = 'rolling_30d' | 'week' | 'month' | 'quarter' | 'project_to_date';
-
-export type LedgerFigureData = {
-  key: `LG-${string}`;
-  slug: string;
-  name: string;
-  component: string;
-  state: LedgerFigureState;
-  value?: { kind: LedgerValueKind; int?: string; dec?: string; currency?: CurrencyCode };
-  ci?: { low: string; high: string };
-  n?: number;
-  kThreshold?: number;
-  isForecast: boolean;
-  /** ISO instant. */
-  asOf?: string;
-  period: { type: LedgerPeriodType; start: string; end: string };
-  /** The definition_ref (X11, 35 R-030): every figure resolves to a definition version. */
-  definition: { versionId: string; versionNo: number; plain: string };
-  target?: { direction: 'higher_is_better' | 'lower_is_better' | string; value: string };
-  firstPublicationQuarter?: string;
-  restatement?: { id: string; reason: string };
-  /** /ledger/<slug> (M-21) for public metrics; personal figures link to their line items. */
-  href: string;
-};
+export type { LedgerFigureData, LedgerFigureState, LedgerPeriodType, LedgerValueKind };
 
 /** Suppressed when the service says so, or defensively when n is below the audience's k. */
 export function isSuppressed(f: Pick<LedgerFigureData, 'state' | 'n' | 'kThreshold'>): boolean {

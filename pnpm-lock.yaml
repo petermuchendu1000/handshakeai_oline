@@ -1417,6 +1417,9 @@ importers:
       '@eslint/js':
         specifier: 9.39.5
         version: 9.39.5
+      '@pantheons/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@pantheons/lexicon':
         specifier: workspace:*
         version: link:../lexicon

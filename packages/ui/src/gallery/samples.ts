@@ -87,7 +87,8 @@ export const sampleFigures: Record<string, LedgerFigureData> = {
     slug: 'sample-prelive',
     name: 'Sample figure before first publication',
     state: 'pre_live',
-    firstPublicationQuarter: '2027-Q1 (sample)',
+    // The contract's format is `YYYY-Q[1-4]` (ledgerFigureSchema); the "(sample)" marker belongs in the name.
+    firstPublicationQuarter: '2027-Q1',
     definition: {
       versionId: 'mdv_sample_prelive_v1',
       versionNo: 1,

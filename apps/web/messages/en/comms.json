@@ -131,5 +131,7 @@
   "E-55.settings.title": "Notification settings",
   "E-55.settings.body": "Choose which of these reach you by email, and which stay in the app.",
   "E-55.settings.action": "Open notification settings",
-  "errors.generic": "Something went wrong on our side. Reference {ref}. If you tell a person this reference, they can look it up."
+  "errors.generic": "Something went wrong on our side. Reference {ref}. If you tell a person this reference, they can look it up.",
+  "component.unsubscribe.stillInApp": "Turning off an email does not turn off the message: you will still see it in the app. Messages about your rights or your security cannot be switched off.",
+  "component.unsubscribe.rights": "This kind of email cannot be switched off"
 }

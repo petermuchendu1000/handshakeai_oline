@@ -71,6 +71,7 @@ import * as dashboardQ from './queries/dashboard';
 import * as labIssueQ from './queries/lab-issues';
 import * as pilotQ from './queries/pilot';
 import * as qaQ from './queries/qa';
+import * as referralQ from './queries/referrals';
 import * as reviewQ from './queries/review';
 import * as systemQ from './queries/system';
 
@@ -90,7 +91,7 @@ const isQuery = (v: unknown): v is QueryDefinition => typeof v === 'object' && v
 
 export const commands: readonly AnyCommandDefinition[] = modules.flatMap((m) => Object.values(m)).filter(isCommand);
 
-export const queries: readonly QueryDefinition[] = [reviewQ, challengeQ, calibrationQ, qaQ, pilotQ, dashboardQ, labIssueQ, systemQ]
+export const queries: readonly QueryDefinition[] = [reviewQ, challengeQ, calibrationQ, qaQ, pilotQ, dashboardQ, labIssueQ, systemQ, referralQ]
   .flatMap((m) => Object.values(m))
   .filter(isQuery) as unknown as readonly QueryDefinition[];
 
