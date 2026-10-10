@@ -41,7 +41,7 @@ import {
   type Result,
   type SchemaName,
 } from '@pantheons/kernel';
-import { createEmit, PgFlagsClient, PgOutboxWriter, PgParameterReader, recordErrorReference, type SubscriberRegistration } from '@pantheons/platform';
+import { createEmit, PgFlagsClient, PgOutboxWriter, PgParameterReader, recordErrorReference, jobs as platformJobs, type SubscriberRegistration } from '@pantheons/platform';
 import type { z } from 'zod';
 import { configureContentPorts } from './content-runtime';
 import { getDb } from './db';
@@ -107,8 +107,14 @@ export const subscriptions: readonly SubscriberRegistration[] = [
   ...(content.subscribers as unknown as SubscriberRegistration[]),
 ];
 
-/** Job name → declaration (module `jobs.ts`); Platform's own jobs are handled by the jobs route itself. */
-export const jobs: ReadonlyMap<string, iam.JobDeclaration> = new Map([...iam.jobs, ...profile.jobs, ...work.jobs, ...standing.jobs, ...vetting.jobs, ...ops.jobs, ...labs.jobs, ...comms.jobs, ...staffing.jobs, ...support.jobs, ...record.jobs, ...ledger.jobs, ...quality.jobs, ...delivery.jobs, ...pay.jobs, ...content.jobs].map((j) => [j.jobName, j]));
+/**
+ * Job name → declaration (module `jobs.ts`). 26's own twelve dispatcher jobs belong here too: the jobs route
+ * special-cases only `platform.deliver_event`, so until they were added every one of them — including the
+ * commitment-critical `platform.sweep_clocks`, `platform.check_critical_schedules` and
+ * `platform.execute_retention` — answered PLATFORM.NOT_FOUND at `POST /api/jobs/<job>` instead of running.
+ * (26's queries and subscribers are still not registered; reported separately, module 26 is in flight.)
+ */
+export const jobs: ReadonlyMap<string, iam.JobDeclaration> = new Map([...iam.jobs, ...profile.jobs, ...work.jobs, ...standing.jobs, ...vetting.jobs, ...ops.jobs, ...labs.jobs, ...comms.jobs, ...staffing.jobs, ...support.jobs, ...record.jobs, ...ledger.jobs, ...quality.jobs, ...delivery.jobs, ...pay.jobs, ...content.jobs, ...platformJobs].map((j) => [j.jobName, j]));
 
 /**
  * Declared flag defaults (modules' `flags.ts`), used when a flag has no row (ADR-0029, fail closed to the
