@@ -11,6 +11,12 @@ export const jobsEnvSchema = z.object({
   RELEASE_SHA: z.string().regex(/^(?:[0-9a-f]{7,40}|dev)$/),
   /** Origin the web Worker is addressed by (sets the Host header on service-binding calls). */
   WEB_ORIGIN: z.url(),
+  /**
+   * The `jobs` issuer's job-token secret (36 §3), used to mint the token for `POST /api/dispatch`. Optional in
+   * the schema so a tick without it fails with a named `dispatch.not_configured` rather than a config error that
+   * never reaches a log; the tick still throws, so the cron invocation is recorded as failed.
+   */
+  JOB_TOKEN_SECRET: z.string().min(32).optional(),
 });
 
 export type JobsVars = z.infer<typeof jobsEnvSchema>;

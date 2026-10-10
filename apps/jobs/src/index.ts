@@ -1,10 +1,17 @@
 /**
  * pantheons-jobs Worker entry (ADR-0020, 26 §4.4, 33 §2.2).
- * - scheduled(): the single `* * * * *` Cron Trigger. A failed heartbeat throws so the cron
- *   event is recorded as failed in Workers Logs and the dashboard.
- * - fetch(): `GET /health` (33 §8.6). Last-tick and last-relay instants need storage (KV or
- *   Postgres) and are added with the relay; for now it reports release and environment.
+ * - scheduled(): the single `* * * * *` Cron Trigger, and the only thing in Pantheons that makes a schedule
+ *   happen. It runs the dispatch tick (`POST /api/dispatch` on the web Worker, through the service binding),
+ *   which syncs `platform.schedules` on a fresh release, relays the outbox, claims every due slot and runs its
+ *   job. A tick that cannot dispatch throws, so the cron invocation is recorded as failed in Workers Logs and
+ *   the Sentry cron monitor misses its check-in.
+ *
+ *   Until this landed the tick only called `GET /api/health` ("for now each tick logs a heartbeat"), so none of
+ *   the 171 declared jobs could fire in any environment — sixty of them commitment-critical — and nothing said
+ *   so. The web health check is kept as a second signal, but it no longer stands in for dispatching.
+ * - fetch(): `GET /health` (33 §8.6).
  */
+import { runDispatchTick } from './dispatch';
 import { ConfigInvalidError, parseJobsVars, type JobsVars } from './env';
 import { runHeartbeat } from './heartbeat';
 import { log } from './log';
@@ -23,9 +30,23 @@ function loadVars(env: Env): JobsVars {
 export default {
   async scheduled(controller, env): Promise<void> {
     const vars = loadVars(env);
-    const result = await runHeartbeat(vars, (request) => env.WEB.fetch(request), new Date(controller.scheduledTime));
-    if (result.outcome !== 'ok') {
-      throw new Error(`jobs.heartbeat failed (status ${String(result.status)})`);
+    const scheduledTime = new Date(controller.scheduledTime);
+    const fetchWeb = (request: Request): Promise<Response> => env.WEB.fetch(request);
+
+    const dispatch = await runDispatchTick(vars, fetchWeb, scheduledTime);
+    // The web health check stays as a second, independent signal; it is no longer the tick's purpose.
+    const heartbeat = await runHeartbeat(vars, fetchWeb, scheduledTime);
+
+    if (dispatch.outcome === 'failed') {
+      throw new Error(`platform.dispatch_due_jobs failed (status ${String(dispatch.status)}: ${dispatch.failures.join(',') || 'unknown'})`);
+    }
+    if (heartbeat.outcome !== 'ok') {
+      throw new Error(`jobs.heartbeat failed (status ${String(heartbeat.status)})`);
+    }
+    // A partial tick (a job failed, or a commitment-critical schedule is missing) is recorded as a failed cron
+    // invocation too: ADR-0030 pings H1/H3 only on a clean tick, so this is what pages the founder.
+    if (dispatch.outcome === 'partial' || !dispatch.heartbeatAllPass) {
+      throw new Error(`platform.dispatch_due_jobs incomplete (${dispatch.failures.join(',') || 'heartbeat_withheld'})`);
     }
   },
 

@@ -19,6 +19,8 @@ export { BumpConfigStamp, EraseAnalyticsSubject, ForwardAnalytics, IndexDocument
 export { CheckCriticalSchedules, EvaluateSlos, MarkConsumerDead, RequestEventReplay, RollupAuditDaily, RollupNoopJobRuns, SweepStuckJobRuns, TriggerJobManually } from './commands/ops-tooling';
 export { DispatchDueJobs, RelayOutbox, SyncSchedules } from './commands/dispatch';
 export { criticalJobNames, runDispatchTick, type DispatchClaim, type DispatchRuntime, type TickOutcome } from './flows/dispatch';
+export { BATCHES_PER_PASS, executeRetentionFlow, MAX_PASSES, type RetentionFlowOutcome, type RetentionFlowRuntime } from './flows/retention';
+export { workflows } from './workflows';
 export { CronInvalidError, firesAt, nextFireAfter, parseCron, slotKey } from './domain/cron';
 export {
   AcceptSecurityRisk,

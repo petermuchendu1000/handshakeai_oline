@@ -37,9 +37,16 @@ import {
   type DispatchClaim,
   type DispatchRuntime,
 } from '@pantheons/platform';
+import * as comms from '@pantheons/comms';
+import * as labs from '@pantheons/labs';
+import * as platform from '@pantheons/platform';
+import * as profile from '@pantheons/profile';
 import { commandEnvironment, jobs, runCommand, subscriptions } from '@/server/composition';
+import { commsRuntime } from '@/server/comms-runtime';
 import { getDb } from '@/server/db';
 import { getServerEnv } from '@/server/env';
+import { labsRuntime } from '@/server/labs-runtime';
+import { profileRuntime } from '@/server/profile-runtime';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,9 +54,31 @@ const DISPATCH_JOB = 'platform.dispatch_due_jobs';
 
 const problem = (status: number, code: string) => NextResponse.json({ code }, { status, headers: { 'cache-control': 'no-store' } });
 
-/** The declarations of the running release, in the shape `SyncSchedules` takes. */
+/**
+ * A flow a claimed job runs instead of a single command: 22's `workflows`, 26's `workflows`, and 11's and 13's
+ * `providerJobs`. Each opens its own short transactions, so none of them may run inside one (00 §10, 26 §4.6).
+ */
+const flowRunners: Readonly<Record<string, (correlationId: string) => Promise<unknown>>> = {
+  ...Object.fromEntries(Object.entries(comms.workflows).map(([name, fn]) => [name, (c: string) => (fn as (rt: ReturnType<typeof commsRuntime>, c: string) => Promise<unknown>)(commsRuntime(), c)])),
+  ...Object.fromEntries(Object.entries(profile.providerJobs).map(([name, j]) => [name, (c: string) => j.run(profileRuntime(), c)])),
+  ...Object.fromEntries(Object.entries(labs.providerJobs).map(([name, j]) => [name, (c: string) => j.run(labsRuntime(), c)])),
+  'platform.execute_retention': () =>
+    platform.executeRetentionFlow({
+      // Each group of batches is its own transaction: a late failure never rolls back a receipt already written.
+      executeRetention: (input) => runCommand(platform.ExecuteRetention, systemActor('platform.execute_retention'), input) as never,
+      now: () => new Date().toISOString(),
+    }),
+};
+
+/**
+ * The declarations of the running release. There are TWO declaration sites and the sync must read both: besides
+ * each module's `jobs.ts`, 11 Profile and 13 Labs declare scheduled jobs in a `providerJobs` map that carries its
+ * own `cron`, because the kernel's `JobDeclaration` has no flow slot. A sync that read only `jobs` would leave
+ * those seven with no schedule row — invisible even after the dispatcher works, which is the very failure this
+ * route exists to end.
+ */
 function declarations(): DispatchRuntime['declarations'] {
-  return [...jobs.values()].map((j) => ({
+  const fromJobs = [...jobs.values()].map((j) => ({
     jobName: j.jobName,
     cron: j.cron,
     kind: j.kind,
@@ -58,11 +87,49 @@ function declarations(): DispatchRuntime['declarations'] {
     environmentScope: j.environmentScope,
     ownerModule: j.jobName.split('.')[0] as string,
   }));
+  const known = new Set(fromJobs.map((j) => j.jobName));
+  const fromProviders: DispatchRuntime['declarations'][number][] = [];
+  const addProviderJob = (jobName: string, cron: string, environmentScope: 'production' | 'all'): void => {
+    if (known.has(jobName)) return;
+    known.add(jobName);
+    fromProviders.push({
+      jobName,
+      cron,
+      kind: 'workflow',
+      // A provider-calling flow runs outside a transaction; 300 s is the longest a dispatched flow may take
+      // before `platform.sweep_stuck_job_runs` times its run out.
+      maxRuntimeSeconds: 300,
+      isCommitmentCritical: false,
+      environmentScope,
+      ownerModule: jobName.split('.')[0] as string,
+    });
+  };
+  for (const [jobName, j] of Object.entries(profile.providerJobs)) addProviderJob(jobName, j.cron, 'all');
+  for (const [jobName, j] of Object.entries(labs.providerJobs)) addProviderJob(jobName, j.cron, j.environmentScope);
+  return [...fromJobs, ...fromProviders];
 }
 
 /** Runs one claimed job's command and finishes its run, exactly as `POST /api/jobs/<job>` does. */
 async function runClaimedJob(claim: DispatchClaim): Promise<{ status: 'succeeded' | 'failed' | 'skipped'; errorCode: string | null }> {
   const actor: ActorContext = systemActor(claim.jobName as `${SchemaName}.${string}`, claim.correlationId);
+  const flow = flowRunners[claim.jobName];
+  if (flow) {
+    // Outside any transaction: the flow opens its own per command (00 §10).
+    let output: Record<string, unknown> = {};
+    let failure: string | null = null;
+    try {
+      const result = await flow(claim.correlationId);
+      output = (result ?? {}) as Record<string, unknown>;
+      const errorCode = (output as { errorCode?: unknown }).errorCode;
+      if (typeof errorCode === 'string') failure = errorCode;
+    } catch (error) {
+      failure = 'PLATFORM.DEPENDENCY_UNAVAILABLE';
+      output = { thrown: error instanceof Error ? error.name : 'unknown' };
+    }
+    await runCommand(FinishJobRun, actor, { runId: claim.runId, status: failure ? 'failed' : 'succeeded', outputSummary: output, errorCode: failure });
+    return { status: failure ? 'failed' : 'succeeded', errorCode: failure };
+  }
+
   const declaration = jobs.get(claim.jobName);
   if (!declaration) {
     // A schedule row for a job this release does not declare: skip the run rather than fail the whole tick.

@@ -40,7 +40,7 @@ export default async function Page({ params, searchParams }: { params: Params; s
           {reported ? t('W-06.reported.title') : isQual ? t('W-06.qualification.title') : t('W-06.status.received')}
         </h1>
         {reported ? <p>{t('W-06.reported.body')}</p> : null}
-        {sp['corrected'] === '1' ? <Banner tone="standing">{t('W-06.time.underReview', { duration: formatDuration(c.time.totalSeconds), reason: '' })}</Banner> : null}
+        {sp['corrected'] === '1' ? <Banner tone="notice" live="polite">{t('W-06.time.underReview')}</Banner> : null}
         {typeof sp['error'] === 'string' ? <Banner tone="notice">{t('work.action.correctionError', { code: sp['error'] })}</Banner> : null}
 
         <Card title={t('W-06.time.title')}>

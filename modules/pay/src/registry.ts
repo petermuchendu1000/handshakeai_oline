@@ -228,5 +228,5 @@ export const queries: readonly QueryDefinition[] = [
 ] as unknown as readonly QueryDefinition[];
 
 export { subscribers } from './subscribers';
-export { jobs } from './jobs';
+export { jobs, providerJobs } from './jobs';
 export { flags } from './flags';

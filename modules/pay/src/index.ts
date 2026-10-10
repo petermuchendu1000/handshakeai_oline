@@ -29,4 +29,5 @@ export { OpenPayDispute } from './commands/open-pay-dispute';
 export { submitTaxFormFlow } from './flows/tax-form';
 export { setupPayoutMethodFlow } from './flows/setup-method';
 export { executePayoutFlow } from './flows/payout';
+export { pollPayouts, reconcileProviderAccounts, resolveUnknownPayouts, runDuePayouts, snapshotFxRates, syncPayeeStatus, type JobRunSummary } from './flows/job-flows';
 export { handleStripeWebhook, handleWiseWebhook } from './flows/webhooks';

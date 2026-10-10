@@ -118,7 +118,7 @@
   "W-06.time.reasonHint": "Edits apply to this submission only, until the cycle closes. Large edits go to your engagement lead.",
   "W-06.time.save": "Save correction",
   "W-06.time.cancel": "Cancel",
-  "W-06.time.underReview": "Corrected to {duration} ({reason}) · under review",
+  "W-06.time.underReview": "Your time correction was sent and is under review. Your logged time is unchanged until it is decided, and all of your time is paid.",
   "W-06.pay.title": "Pay",
   "W-06.pay.pending": "Pending",
   "W-06.pay.pendingNote": "Pending = accepted or in review; paid on the next pay run. Accepted work stays paid.",

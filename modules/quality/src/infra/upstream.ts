@@ -30,10 +30,11 @@ export { GetPlacementSummary as StaffingGetPlacementSummary } from '@pantheons/c
  *     The earlier local `profile.GetPseudonymousProfile` descriptor here asked for a batch of a query that answers
  *     one code at a time, so every call failed the output parse and the workspace showed no pseudonym at all.
  *   - cohorts: `profile.GetCohortAttributes` answers field, sub-field, region group and practice setting. It carries
- *     no level: a level is 19's, and 19 publishes only `record.GetLevel` for one practitioner at a time, so a
- *     batch level cohort is not available (reported to 19; the fairness cohorts below use what 11 and 16 publish).
+ *     no level, because a level is 19's; 19 now publishes `record.ListLevels`, the batch form of `GetLevel`, so the
+ *     `level:` cohort is read from 19 rather than dropped.
  */
 export { GetPseudonyms as ProfileGetPseudonyms, GetCohortAttributes as ProfileGetCohortAttributes } from '@pantheons/contracts/profile';
+export { ListLevels as RecordListLevels } from '@pantheons/contracts/record';
 
 export function isNotRegistered(code: string): boolean {
   return code.endsWith('.QUERY_NOT_REGISTERED');

@@ -18,7 +18,7 @@ import { activeMethod, finishRun, insertRun, insertSnapshot, openRun, startRun }
 import { insertFlag, refereeWindowFacts } from '../infra/referees';
 import { endReview, reviewById, softDeleteDraftsOfReview, staleReviews } from '../infra/reviews';
 import { guarded, q } from '../infra/sql';
-import { ProfileGetCohortAttributes, tryUpstream } from '../infra/upstream';
+import { ProfileGetCohortAttributes, RecordListLevels, tryUpstream } from '../infra/upstream';
 import { recountRound } from './calibration-core';
 import { params, tid } from './common';
 import { computeRun } from './compute-core';
@@ -265,6 +265,10 @@ export const ComputeCohortFairness = defineCommand({
       const attrs = await tryUpstream(ctx.query, ctx.tx, ProfileGetCohortAttributes, { practitionerIds: authors.slice(0, 500) });
       if (!attrs) return ok({ engagements: 0, tests: 0, flagged: 0, skipped: 'cohort_attributes_unavailable' });
       const cohortOf = new Map(attrs.map((a) => [a.practitionerId, a]));
+      // The `level:` cohort comes from 19's batch `ListLevels`. When 19 has not registered it the cohort is left
+      // out rather than guessed (§4.8.15 "never a guessed cohort"); the other cohorts still run.
+      const levels = await tryUpstream(ctx.query, ctx.tx, RecordListLevels, { practitionerIds: authors.slice(0, 500) });
+      const levelOf = new Map((levels ?? []).map((l) => [l.practitionerId, l.headline?.levelCode ?? null]));
       const method = await activeMethod(w, 'AGR');
       if (!method) return ok({ engagements: 0, tests: 0, flagged: 0, skipped: 'method_not_active' });
       type Row = (typeof rows)[number];
@@ -278,14 +282,16 @@ export const ComputeCohortFairness = defineCommand({
         for (const r of list) {
           const a = cohortOf.get(r.author);
           if (!a) continue;
-          // Cohorts from what 11 publishes in batch (field, sub-field, region group, practice setting). A level
-          // cohort would need a batch level query from 19, which publishes only the per-practitioner GetLevel
-          // (reported); a guessed level cohort would be worse than none (§4.8.15 "never a guessed cohort").
+          // Cohorts from what 11 publishes in batch (field, sub-field, region group, practice setting) plus the
+          // practitioner's headline level from 19's `ListLevels`. A practitioner 19 has no level for contributes to
+          // the other cohorts but to no `level:` cohort — an absent level is not a cohort of its own.
+          const level = levelOf.get(r.author) ?? null;
           for (const key of [
             `region_group:${a.regionGroup ?? 'unknown'}`,
             `practice_setting:${a.practiceSettingCode ?? 'unknown'}`,
             ...(a.fieldId ? [`field:${a.fieldId}`] : []),
             ...(a.subFieldId ? [`sub_field:${a.subFieldId}`] : []),
+            ...(level ? [`level:${level}`] : []),
           ]) {
             const c = counts.get(key) ?? { reworked: 0, reviewed: 0 };
             c.reviewed += 1;
