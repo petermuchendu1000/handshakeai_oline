@@ -31,11 +31,11 @@ export function Unavailable({
   return (
     <ErrorState
       title={title}
-      safety={t('component.unavailable.safety')}
-      nextSteps={t('component.unavailable.next')}
-      contact={t('component.unavailable.contact')}
-      primaryAction={<Button href={retryHref}>{t('component.unavailable.retry')}</Button>}
-      secondaryAction={<Link href={supportHref}>{t('component.unavailable.support')}</Link>}
+      safety={t('component.deliveryUnavailable.safety')}
+      nextSteps={t('component.deliveryUnavailable.next')}
+      contact={t('component.deliveryUnavailable.contact')}
+      primaryAction={<Button href={retryHref}>{t('component.deliveryUnavailable.retry')}</Button>}
+      secondaryAction={<Link href={supportHref}>{t('component.deliveryUnavailable.support')}</Link>}
       {...(reference ? { reference } : {})}
     />
   );

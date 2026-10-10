@@ -9,7 +9,7 @@ import { reserveNextBriefAction } from '../../../../(workspace)/_actions';
 
 /** Lexicon label for a brief type code, falling back to the code when unknown. */
 function briefTypeLabel(code: string): string {
-  const key = `component.briefType.${code}` as MessageKey;
+  const key = `component.workBriefType.${code}` as MessageKey;
   try {
     return t(key);
   } catch {

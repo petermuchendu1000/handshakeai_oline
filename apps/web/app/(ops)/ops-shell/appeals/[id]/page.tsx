@@ -47,7 +47,7 @@ export default async function Page({ params, searchParams }: { params: Params; s
 
       {sp['notice'] === 'saved' ? <Banner tone="standing">{t('A-25.saved', { time: '' })}</Banner> : null}
       {sp['notice'] === 'published' || c.published ? <Banner tone="standing">{t('A-25.published')}</Banner> : null}
-      {sp['error'] ? <Banner tone="restricted">{t(`errors.${sp['error']}` as 'errors.generic', { ref: String(sp['ref'] ?? '—') })}</Banner> : null}
+      {sp['error'] ? <Banner tone="restricted">{t(`errors.${sp['error']}` as 'errors.standingGeneric', { ref: String(sp['ref'] ?? '—') })}</Banner> : null}
 
       <Card title={t('A-25.original.title')}>
         {c.original ? <p className="pa-muted">{c.original.ref} · {c.original.action} · {c.original.reasonCode}</p> : null}

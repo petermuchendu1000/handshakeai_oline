@@ -232,7 +232,7 @@
   "A-25.exclusions.title": "People excluded from this appeal",
   "A-25.notFound": "This appeal isn't available to you, or you were involved in the original decision.",
 
-  "errors.generic": "Something went wrong (reference {ref}). Please try again.",
+  "errors.standingGeneric": "Something went wrong (reference {ref}). Please try again.",
   "errors.STANDING.CONFLICT": "This changed while you were working. Reload and try again.",
   "errors.STANDING.APPEAL_ALREADY_OPEN": "A review is already open for this.",
   "errors.STANDING.NO_ELIGIBLE_APPEAL": "There's nothing you're eligible to take right now.",

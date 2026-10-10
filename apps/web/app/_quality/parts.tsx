@@ -50,11 +50,11 @@ export function Unavailable({
   return (
     <ErrorState
       title={title}
-      safety={t('component.unavailable.safety')}
-      nextSteps={t('component.unavailable.next')}
-      contact={t('component.unavailable.contact')}
-      primaryAction={<Button href={retryHref}>{t('component.unavailable.retry')}</Button>}
-      secondaryAction={<Link href={supportHref}>{t('component.unavailable.support')}</Link>}
+      safety={t('component.qualityUnavailable.safety')}
+      nextSteps={t('component.qualityUnavailable.next')}
+      contact={t('component.qualityUnavailable.contact')}
+      primaryAction={<Button href={retryHref}>{t('component.qualityUnavailable.retry')}</Button>}
+      secondaryAction={<Link href={supportHref}>{t('component.qualityUnavailable.support')}</Link>}
       {...(reference ? { reference } : {})}
     />
   );

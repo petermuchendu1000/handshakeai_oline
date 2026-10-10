@@ -154,7 +154,7 @@ export function LegalDocumentView({
               <div>
                 <dt>{t('component.legal.metaVersion')}</dt>
                 <dd>
-                  {doc.versionLabel} · {t('component.status.draft')}
+                  {doc.versionLabel} · {t('component.docStatus.draft')}
                 </dd>
               </div>
               <div>

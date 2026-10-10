@@ -8,10 +8,41 @@
  */
 import 'server-only';
 
-export { manifest } from './manifest';
+export { commands, jobs, manifest, queries, subscribers } from './registry';
 
 export { FinishJobRun } from './commands/finish-job-run';
 export { RecordConsumerFailure } from './commands/record-consumer-failure';
+export { ActivateSlaDefinition, CheckCalendarCoverage, ExplainBreach, SweepClocks, UpsertCalendarHolidays } from './commands/clocks';
+export { ApproveChange, ArchiveFeatureFlag, ExpireChangeProposals, ProposeChange, RejectChange, SetConfigParameter, SetFeatureFlag, SetScheduleEnabled, WithdrawChange } from './commands/config';
+export { CheckLegalHold, DraftRetentionPolicy, ExecuteRetention, PlaceLegalHold, PublishRetentionPolicy, ReleaseLegalHold } from './commands/retention';
+export { BumpConfigStamp, EraseAnalyticsSubject, ForwardAnalytics, IndexDocument, RecordAnalyticsConsent, RemoveDocument, TrackEvent } from './commands/search-analytics';
+export { CheckCriticalSchedules, EvaluateSlos, MarkConsumerDead, RequestEventReplay, RollupAuditDaily, RollupNoopJobRuns, SweepStuckJobRuns, TriggerJobManually } from './commands/ops-tooling';
+export {
+  AcceptSecurityRisk,
+  CancelMaintenanceWindow,
+  CompleteMaintenanceWindow,
+  DeclareIncident,
+  ExtendMaintenanceWindow,
+  OpenIntegrityIncident,
+  OpenPayRunIncident,
+  PostIncidentUpdate,
+  RecordBreachAssessment,
+  RecordSecurityAssessment,
+  RecordSecurityFinding,
+  RefreshTenantSecurityProfile,
+  ResolveIncident,
+  ResolvePayRunIncident,
+  ScheduleMaintenanceWindow,
+  SetTenantSecurityProfile,
+  StartMaintenanceWindow,
+  SweepMaintenance,
+  UpdateSecurityFinding,
+} from './commands/status';
+
+export { businessDaysBetween, computeDueAt, getCalendar, listCalendars, listHolidays, CONTRACTING_ENTITY_CALENDAR_CODE } from './infra/calendars';
+export { decideTrack, findEventSpec, ANALYTICS_EVENTS, propertyNameIsForbidden } from './domain/analytics';
+export { lintPublicNote, pathTokens, NOTE_MAX_CHARS } from './domain/text-lint';
+export { PLATFORM_ERRORS, platformErrorFromDatabase } from './domain/errors';
 
 export { createEmit, PgOutboxWriter, type EmitOptions } from './infra/outbox';
 export { numberParameter, PgParameterReader } from './infra/parameters';

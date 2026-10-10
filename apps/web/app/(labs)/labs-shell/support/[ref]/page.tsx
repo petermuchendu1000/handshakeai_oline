@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { GetTicket } from '@pantheons/contracts/support';
-import { Banner, Breadcrumbs, Button, Card, Field, PageHeader, StatusChip, Textarea } from '@pantheons/ui';
+import { Banner, Button, Card, Field, PageHeader, StatusChip, Textarea } from '@pantheons/ui';
 import { requireActor } from '@/server/actor';
 import { errorReference, runQuery } from '@/server/composition';
 import { LabSurfaceShell } from '@/shells/surface-shells';
@@ -51,8 +51,8 @@ export default async function Page({
   const title = data !== null ? data.ticket.subject : t('L-25.header.title');
 
   return (
-    <LabSurfaceShell title={title} currentHref="/support">
-      <Breadcrumbs items={[{ href: '/support', label: t('L-25.header.title') }, { label: data?.ticket.ref ?? ref }]} />
+    <LabSurfaceShell title={`${t('L-25.header.title')} · ${data?.ticket.ref ?? ref}`} currentHref="/support">
+      {/* LabShell renders the breadcrumb trail itself, so a second nav here would duplicate that landmark. */}
       <PageHeader title={title} lede={data !== null ? `${data.ticket.ref} · ${tDynamic(data.ticket.labelKey, 'E-54.col.topic')}` : ''} />
 
       {noticeKey !== undefined ? <Banner tone="standing">{tDynamic(noticeKey, 'L-25.notice.opened')}</Banner> : null}

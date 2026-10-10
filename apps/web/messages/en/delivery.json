@@ -60,8 +60,8 @@
   "L-16.files.col.checksum": "SHA-256",
   "L-16.files.col.size": "Size",
 
-  "L-17.header.title": "Destination setup",
-  "L-17.header.lede": "Configure where delivered data goes. Changes need recent multi-factor authentication.",
+  "L-17.destinations.title": "Destination setup",
+  "L-17.destinations.lede": "Configure where delivered data goes. Changes need recent multi-factor authentication.",
   "L-17.unavailable": "Destination setup isn't available right now. Please check back shortly.",
   "L-17.mfaRequired": "Please re-authenticate to change a destination.",
   "L-17.restrictedNeedsApproval": "A Restricted destination needs a second approver before it is verified.",
@@ -123,10 +123,10 @@
   "A-07.deliveries.col.destination": "Destination",
   "A-07.deliveries.byStatus.empty": "No batches exist yet.",
 
-  "component.unavailable.safety": "Nothing is lost: prepared batches, manifests and acceptance records are unchanged.",
-  "component.unavailable.next": "Try again in a moment. If it keeps happening, tell us and we will look it up.",
-  "component.unavailable.contact": "Support can trace this with the reference below.",
-  "component.unavailable.retry": "Try again",
-  "component.unavailable.support": "Get help",
+  "component.deliveryUnavailable.safety": "Nothing is lost: prepared batches, manifests and acceptance records are unchanged.",
+  "component.deliveryUnavailable.next": "Try again in a moment. If it keeps happening, tell us and we will look it up.",
+  "component.deliveryUnavailable.contact": "Support can trace this with the reference below.",
+  "component.deliveryUnavailable.retry": "Try again",
+  "component.deliveryUnavailable.support": "Get help",
   "component.datasheet.canonicalNote": "The JSON datasheet is the canonical record; Markdown and PDF render from it."
 }

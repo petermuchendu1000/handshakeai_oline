@@ -75,7 +75,7 @@ export default async function Page({ params, searchParams }: { params: Params; s
       </div>
 
       {sp['notice'] === 'saved' ? <Banner tone="standing">{t('E-42.saved', { time: d.draft ? when(d.draft.savedAt) : '' })}</Banner> : null}
-      {sp['error'] ? <Banner tone="restricted">{t(`errors.${sp['error']}` as 'errors.generic', { ref: String(sp['ref'] ?? '—') })}</Banner> : null}
+      {sp['error'] ? <Banner tone="restricted">{t(`errors.${sp['error']}` as 'errors.standingGeneric', { ref: String(sp['ref'] ?? '—') })}</Banner> : null}
 
       <form action={submitAppealAction}>
         <input type="hidden" name="subjectKey" value={id} />
