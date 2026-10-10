@@ -88,12 +88,12 @@ export const getSupportHealthQuery = defineQuery(GetSupportHealth, {
   authorize: (actor) => actor.kind === 'staff',
   handler: async (ctx) => {
     if (!(await staffCan(ctx.tx, 'support:read'))) return ok({ byRoute: [], ai: { generated: 0, helpful: 0, sentAnyway: 0 }, ratings: { count: 0, average: null }, reopenRateBps: null, unexplainedBreaches: 0 });
-    // Through the definer reader, not the view: support.rv_ticket_first_reply is granted to app_system alone (the
-    // Open Ledger reads it as a job) and this query runs on ctx.tx as `authenticated`, which the view refuses with
-    // `permission denied`. 37 §3: a system-only object is never widened for a query; a narrow definer reader is
-    // added instead. The helper re-checks `support:read` itself and answers counts only.
+    // The view is `security_invoker` and 20261010600000 grants it to `authenticated`, so this read runs under the
+    // caller's own policies on support.ticket_events/tickets/contact_routes and platform.sla_clocks: the figures
+    // are this staff member's masked queue. Before that grant the view was app_system only and A-31 answered 500.
     const byRoute = await sqlOf(ctx.tx)<{ routeKey: string; firstReplies: number; met: number; missed: number }[]>`
-      select route_key as "routeKey", first_replies as "firstReplies", met, missed from support.ticket_first_reply_by_route()`;
+      select route_key as "routeKey", count(*) filter (where clock_round = 1)::int as "firstReplies", count(*) filter (where outcome = 'met')::int as met, count(*) filter (where outcome = 'missed')::int as missed
+        from support.rv_ticket_first_reply group by route_key`;
     const ai = await sqlOf(ctx.tx)<{ generated: number; helpful: number; sentAnyway: number }[]>`select count(*) filter (where status = 'generated')::int as generated, count(*) filter (where was_helpful)::int as helpful, count(*) filter (where sent_anyway)::int as "sentAnyway" from support.ai_answers`;
     const ratings = await sqlOf(ctx.tx)<{ count: number; average: number | null }[]>`select count(*)::int as count, avg(score)::float as average from support.ticket_ratings`;
     const breaches = await sqlOf(ctx.tx)<{ n: number }[]>`select count(*)::int as n from platform.sla_clocks where owner_module = 'support' and breached_at is not null and breach_explanation_code is null`;

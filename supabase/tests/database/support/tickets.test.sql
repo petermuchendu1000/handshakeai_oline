@@ -130,13 +130,20 @@ select is(tests.visible_count('support.tickets', format('requester_practitioner_
           'support.rls.tickets_masked_queue_for_every_staff_role (24 §6.1 support:read_masked)');
 select tests.reset_actor();
 
--- Reporting views (34 §6.3): app_system only.
+-- Reporting views (34 §6.3): app_system reads all; staff read their own masked queue through security_invoker
+-- (20261010600000, for the A-31 health panel); anon and an actor with no staff permission read nothing.
 select tests.act_as_system();
 select ok((select count(*) from support.rv_ticket_first_reply) >= 5, 'support.rv_ticket_first_reply: one row per ticket and clock round');
 select ok((select count(*) from support.rv_ticket_first_reply where outcome = 'missed') >= 1, 'support.rv_ticket_first_reply: misses are reported');
 select ok((select sum(ticket_count) from support.rv_ticket_volume) >= 5, 'support.rv_ticket_volume: per route and week');
 select tests.act_as_staff(:'agent');
-select throws_ok($$ select * from support.rv_ticket_first_reply $$, '42501', null, 'support.rv_ticket_first_reply: not for request roles');
+select ok((select count(*) from support.rv_ticket_first_reply) >= 1, 'support.rv_ticket_first_reply: staff read it for the A-31 health panel');
+select tests.act_as_practitioner(:'prc_1');
+select is((select count(*) from support.rv_ticket_first_reply where audience = 'lab')::int, 0,
+          'support.rv_ticket_first_reply: security_invoker keeps a practitioner out of lab rows');
+select tests.act_as_anon();
+select is((select count(*) from support.rv_ticket_first_reply)::int, 0,
+          'support.rv_ticket_first_reply: nothing for anon');
 select tests.reset_actor();
 
 select * from tests.assert_cross_tenant_denied('support.tickets', :'lab_a', :'lab_b');
