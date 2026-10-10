@@ -110,6 +110,50 @@ describe('content catalogues', () => {
     expect(keys.filter((k, i) => keys.indexOf(k) !== i)).toEqual([]);
   });
 
+  /**
+   * The four E-39 Standing-centre gates that shipped their live wording whether or not A-27 had
+   * claimed the commitment, because the page passed one catalogue entry to both of `<Gate>`'s
+   * props (ADR-0032). `<Gate>` now refuses that outright (`packages/ui/test/product.test.tsx`);
+   * this pins the catalogue side — that each of the four really does have its own wording.
+   */
+  const SHIPPED_LIVE_UNCLAIMED: readonly (readonly [string, string])[] = [
+    ['component.standing.rights.notice', 'component.standing.rights.noticePrelive'],
+    ['component.standing.rights.reasons', 'component.standing.rights.reasonsPrelive'],
+    ['component.standing.rights.review', 'component.standing.rights.reviewPrelive'],
+    ['component.standing.rights.paid', 'component.standing.rights.paidPrelive'],
+  ];
+
+  it('never repeats a live variant word for word as its own pre-live variant', () => {
+    const app: Record<string, string> = Object.assign(
+      {},
+      ...messageFiles.map((f) => read(f) as Record<string, string>),
+    );
+    const norm = (t: string): string => t.replace(/\s+/g, ' ').trim().toLowerCase();
+    /** The names the catalogues give the live half of a `…Prelive` / `…Pre` key. */
+    const liveKeyFor = (pre: string): string | undefined => {
+      const base = pre.replace(/(?:Prelive|PreLive|prelive|Pre)$/, '');
+      if (base === pre) return undefined;
+      return [base, `${base}Live`, `${base}Body`, base.replace(/Live$/, '')].find(
+        (k) => k !== pre && app[k] !== undefined,
+      );
+    };
+    const swept = Object.keys(app).flatMap((pre) => {
+      const live = liveKeyFor(pre);
+      return live === undefined ? [] : [[live, pre] as const];
+    });
+    // The sweep is a heuristic over key names, so the four that actually shipped live are also
+    // named outright: a rename must not quietly take them out of scope.
+    for (const [live, pre] of SHIPPED_LIVE_UNCLAIMED) {
+      expect(Object.keys(app)).toContain(live);
+      expect(Object.keys(app)).toContain(pre);
+    }
+    expect(swept.length).toBeGreaterThanOrEqual(SHIPPED_LIVE_UNCLAIMED.length);
+    const findings = [...swept, ...SHIPPED_LIVE_UNCLAIMED]
+      .filter(([live, pre]) => norm(app[live] ?? '') === norm(app[pre] ?? ''))
+      .map(([live, pre]) => `${pre} repeats ${live}: ${app[live]}`);
+    expect([...new Set(findings)]).toEqual([]);
+  });
+
   it('gives every gate a unique key', () => {
     const keys: string[] = [];
     const walk = (v: unknown): void => {
