@@ -1,0 +1,119 @@
+/**
+ * The three things other modules reported as blocking (26 §4.5, §3.7, §4.8), proved against Postgres.
+ */
+import { afterAll, expect, test } from 'vitest';
+import { ComputeDueAt, GetSlaDefinition, PreviewDueAt } from '@pantheons/contracts/platform';
+import { dbActors, withRollback, closeDb } from './harness';
+import { ActivateSlaDefinition } from '../../src/commands/clocks';
+import { ApproveChange, SetConfigParameter } from '../../src/commands/config';
+
+afterAll(closeDb);
+
+const anon = dbActors.anonymous();
+const staff = (roles: readonly ('data_owner' | 'security_admin')[]) =>
+  dbActors.staff({ userId: crypto.randomUUID(), sessionId: crypto.randomUUID(), correlationId: crypto.randomUUID() }, roles);
+
+test('platform.business_days_are_holiday_aware: the reader 17 Pay was missing', async () => {
+  await withRollback(async (h) => {
+    // Thu 24 Dec 2026 + 2 business days skips Christmas Day and the Boxing Day substitute (28 Dec).
+    // A weekday-only count — what pay had to do in its own domain — would answer Mon 28 Dec.
+    const due = await h.query(ComputeDueAt, anon, {
+      calendarCode: 'GB-ENG',
+      from: '2026-12-24T10:00:00.000Z',
+      amount: 2,
+      unit: 'business_days',
+    });
+    expect(due.ok, JSON.stringify(due)).toBe(true);
+    if (!due.ok) return;
+    expect(due.value.dueAt.slice(0, 10)).toBe('2026-12-30');
+    expect(due.value.timeZone).toBe('Europe/London');
+  });
+});
+
+test('platform.compute_due_at_fails_closed_on_an_unknown_calendar', async () => {
+  await withRollback(async (h) => {
+    const due = await h.query(ComputeDueAt, anon, { calendarCode: 'XX-NONE', from: '2026-12-24T10:00:00.000Z', amount: 2, unit: 'business_days' });
+    expect(due.ok).toBe(false);
+    if (!due.ok) expect(due.error.code).toBe('PLATFORM.CALENDAR_INCOMPLETE');
+  });
+});
+
+test('platform.preview_due_at_matches_the_clock: a page promises the date the clock would keep (35 R-137)', async () => {
+  await withRollback(async (h) => {
+    const preview = await h.query(PreviewDueAt, anon, { clockCode: 'SLA-TS-TRIAGE', at: '2026-12-24T10:00:00.000Z' });
+    expect(preview.ok, JSON.stringify(preview)).toBe(true);
+    if (!preview.ok) return;
+    const direct = await h.query(ComputeDueAt, anon, {
+      calendarCode: preview.value.calendarCode,
+      from: '2026-12-24T10:00:00.000Z',
+      amount: preview.value.targetValue,
+      unit: preview.value.targetUnit,
+    });
+    expect(direct.ok).toBe(true);
+    if (direct.ok) expect(preview.value.dueAt).toBe(direct.value.dueAt);
+  });
+});
+
+test('platform.c_linked_clock_needs_a_signoff_to_activate: the A-27 gate is real (26 §3.7)', async () => {
+  await withRollback(async (h) => {
+    const draft = await h.sql<{ id: string }>('app_system', "select id from platform.sla_definitions where clock_code = 'SLA-HOLD-REVIEW'");
+    const definitionId = draft[0]?.id as string;
+    expect(definitionId, 'SLA-HOLD-REVIEW is seeded').toBeDefined();
+
+    const withoutSignoff = await h.command(ActivateSlaDefinition, staff(['data_owner']), { definitionId, signoffRef: null, reason: 'activate without a sign-off' });
+    expect(withoutSignoff.ok).toBe(false);
+    if (!withoutSignoff.ok) expect(withoutSignoff.error.code).toBe('PLATFORM.SIGNOFF_REQUIRED');
+
+    // Still draft, so platform.start_clock still refuses it: the gate is not advisory.
+    const stillDraft = await h.query(GetSlaDefinition, anon, { clockCode: 'SLA-HOLD-REVIEW' });
+    expect(stillDraft.ok).toBe(true);
+    if (stillDraft.ok) expect(stillDraft.value).toBeNull();
+
+    const withSignoff = await h.command(ActivateSlaDefinition, staff(['data_owner']), { definitionId, signoffRef: 'SGN-INT-TEST', reason: 'activate with the ops sign-off' });
+    expect(withSignoff.ok, JSON.stringify(withSignoff)).toBe(true);
+    if (!withSignoff.ok) return;
+    expect(withSignoff.value.clockCode).toBe('SLA-HOLD-REVIEW');
+    const active = await h.query(GetSlaDefinition, anon, { clockCode: 'SLA-HOLD-REVIEW' });
+    expect(active.ok && active.value?.status).toBe('active');
+  });
+});
+
+test('platform.two_person_parameter_change: a two-person parameter proposes instead of applying (26 §4.8)', async () => {
+  await withRollback(async (h) => {
+    // Make one parameter two-person, as the commitment-adjacent ones are.
+    await h.sql('writer_platform', "update platform.config_parameters set requires_two_person = true where key = 'platform.retention_max_lag_days'");
+    const proposer = staff(['data_owner']);
+    const approver = staff(['security_admin']);
+
+    const proposed = await h.command(SetConfigParameter, proposer, { key: 'platform.retention_max_lag_days', value: 5, reason: 'tighten the retention lag' });
+    expect(proposed.ok, JSON.stringify(proposed)).toBe(true);
+    if (!proposed.ok) return;
+    expect(proposed.value.outcome).toBe('proposed');
+    expect(proposed.value.proposalId).not.toBeNull();
+
+    // The value has not moved: a proposal changes nothing until a second person approves it.
+    const unchanged = await h.sql<{ value: number }>('app_system', "select (value #>> '{}')::int as value from platform.config_parameter_versions v join platform.config_parameters p on p.id = v.parameter_id where p.key = 'platform.retention_max_lag_days' order by version_no desc limit 1");
+    expect(Number(unchanged[0]?.value)).toBe(7);
+
+    // The proposer cannot approve their own proposal.
+    const selfApproval = await h.command(ApproveChange, proposer, { proposalId: proposed.value.proposalId as string, justification: 'approving my own change' });
+    expect(selfApproval.ok).toBe(false);
+    if (!selfApproval.ok) expect(selfApproval.error.code).toBe('PLATFORM.SELF_APPROVAL');
+
+    // A second person applies it. The parameter is not `is_consequential`, so no Decision Record is required;
+    // a consequential one fails closed with STANDING.KERNEL_NOT_WIRED until 18 wires RecordDecision.
+    const approved = await h.command(ApproveChange, approver, { proposalId: proposed.value.proposalId as string, justification: 'second approval of the retention lag change' });
+    expect(approved.ok, JSON.stringify(approved)).toBe(true);
+    if (!approved.ok) return;
+    const applied = await h.sql<{ value: number }>('app_system', "select (value #>> '{}')::int as value from platform.config_parameter_versions v join platform.config_parameters p on p.id = v.parameter_id where p.key = 'platform.retention_max_lag_days' order by version_no desc limit 1");
+    expect(Number(applied[0]?.value)).toBe(5);
+  });
+});
+
+test('platform.c_prefixed_key_rejected: a commitment parameter never changes here (26 §4.8 item 1)', async () => {
+  await withRollback(async (h) => {
+    const refused = await h.command(SetConfigParameter, staff(['data_owner']), { key: 'C5.hold_review_sla_business_days', value: 5, reason: 'try to set a commitment parameter' });
+    expect(refused.ok).toBe(false);
+    if (!refused.ok) expect(refused.error.code).toBe('PLATFORM.COMMITMENT_PARAMETER_IN_25');
+  });
+});
