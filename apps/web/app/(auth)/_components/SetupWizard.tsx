@@ -24,7 +24,15 @@ function Steps({ current }: { current: 1 | 2 | 3 }) {
   );
 }
 
-export function SetupWizard({ next }: { next: string }) {
+export interface AlreadyOnLabels {
+  readonly title: string;
+  readonly body: string;
+  readonly security: string;
+  readonly securityHref: string | null;
+  readonly continueLabel: string;
+}
+
+export function SetupWizard({ next, alreadyEnrolled = false, alreadyOn }: { next: string; alreadyEnrolled?: boolean; alreadyOn?: AlreadyOnLabels }) {
   const [state, act, pending] = useActionState(setupAction, initial);
   const [stored, setStored] = useState(false);
 
@@ -77,6 +85,26 @@ export function SetupWizard({ next }: { next: string }) {
             {t('S-04.setup.verify')}
           </Button>
         </form>
+      </>
+    );
+  }
+
+  // Step one only. A factor that already exists cannot be enrolled a second time, so the begin button is
+  // replaced by the truth and a way onward — never by a control that will fail.
+  if (alreadyEnrolled && alreadyOn !== undefined) {
+    return (
+      <>
+        <Banner tone="standing" title={alreadyOn.title}>
+          {alreadyOn.body}
+        </Banner>
+        {alreadyOn.securityHref === null ? null : (
+          <Button href={alreadyOn.securityHref} variant="secondary" fullWidth>
+            {alreadyOn.security}
+          </Button>
+        )}
+        <Button href={next} variant="primary" fullWidth>
+          {alreadyOn.continueLabel}
+        </Button>
       </>
     );
   }

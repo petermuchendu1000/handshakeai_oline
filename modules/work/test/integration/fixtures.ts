@@ -168,7 +168,9 @@ export function upstreamFakes(state: UpstreamFakes): QueryDefinition[] {
     ),
     def(GetEngagementTerms, (input) =>
       ok({
-        engagementId: input['engagementId'], projectId: STANDARD_ID, title: 'Sample engagement', summary: 'Sample engagement summary.', status: 'active', briefTypeCodes: ['pairwise'], requirements: {},
+        engagementId: input['engagementId'], labOrgId: STANDARD_ID, projectId: STANDARD_ID, title: 'Sample engagement', summary: 'Sample engagement summary.', status: 'active', briefTypeCodes: ['pairwise'],
+        requirements: { fieldIds: [STANDARD_ID], credentials: [], minYearsInPractice: null, currentPracticeRequired: false, languages: [] }, requirementsSchemaVersion: 1,
+        fieldId: STANDARD_ID, subFieldIds: [], securityTier: 'standard', engagementLeadStaffId: null, standardVersionId: STANDARD_ID, rateMethodVersionId: STANDARD_ID,
         rateMinor: '9500', rateUnit: 'hour', currency: 'GBP', rateCardId: STANDARD_ID, hoursPerWeekMin: 5, hoursPerWeekMax: 20, expectedLengthDays: 60, expectedStartOn: '2026-10-01', expectedEndOn: '2026-12-15',
         timeZone: 'UTC', noticeDays: 14, monitoringPolicy: 'output_only', proctoringScope: null, sectorLabel: 'Frontier lab', clientName: null, clientNameDisclosure: 'withheld', eligibleCountryCodes: [],
         workAuthorisationRequired: false, visaSponsorshipOffered: false, isProtected: false, protectedCategories: [], protectedPremiumBps: null, paysLessThanPredecessor: false, predecessorEngagementId: null, windDownBilling: 'offer_hours',
