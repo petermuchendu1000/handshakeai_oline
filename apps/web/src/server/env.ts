@@ -40,6 +40,43 @@ export const serverEnvSchema = z.object({
   TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
   CI_JOB_TOKEN_SECRET: z.string().min(32).optional(),
   BACKUP_JOB_TOKEN_SECRET: z.string().min(32).optional(),
+  // Surface origins used to build absolute links in emails and webhooks (22, 11). Optional: the runtimes fall back to
+  // the environment's default hosts (local `http://<surface>.localhost:3000`, else `https://<surface>.pantheonsai.com`).
+  APP_ORIGIN: z.url().optional(),
+  LABS_ORIGIN: z.url().optional(),
+  OPS_ORIGIN: z.url().optional(),
+  // Communications (22). All optional so the Worker boots without a provider; `comms-runtime.ts` fails each port
+  // closed when its secret is absent (no provider → the Receiving API returns null; no Svix secret → the webhook
+  // routes answer 503; no unsubscribe key → one-click links fall back to 10's pepper, then a dev-only constant).
+  /** Svix secret of the Resend webhook endpoints, `whsec_…`. */
+  RESEND_WEBHOOK_SECRET: z.string().min(1).optional(),
+  /** HMAC key for RFC 8058 one-click unsubscribe tokens. */
+  COMMS_UNSUBSCRIBE_KEY: z.string().min(1).optional(),
+  // Panels, matching and staffing (14). HMAC pepper for the waitlist email hash and confirm/unsubscribe tokens
+  // (14 §2.2). Optional at boot; `staffing-runtime.ts` and the composition root fall back to a dev-only pepper so the
+  // M-19 waitlist renders locally. A real deployment sets it (`wrangler secret bulk`, ADR-0031).
+  STAFFING_HASH_PEPPER: z.string().min(32).optional(),
+  // Labs (13) provider configuration (names per labs-runtime.ts). All optional and read directly from `process.env`
+  // by `labs-runtime.ts`; declared here so a deploy's configuration is validated in one place and fails closed.
+  CALCOM_API_KEY: z.string().min(1).optional(),
+  LABS_CALCOM_BOOKING_URL: z.url().optional(),
+  LABS_CALCOM_WEBHOOK_SECRET: z.string().min(1).optional(),
+  LABS_IP_HASH_PEPPER: z.string().min(1).optional(),
+  LABS_FAKE_PROVIDERS: z.string().optional(),
+  // Profile (11) provider configuration (names per profile-runtime.ts). All optional and read directly from
+  // `process.env` by `profile-runtime.ts`/`storage-admin-port.ts`; declared here so a deploy's configuration is
+  // validated in one place and each port fails closed when its secret is absent.
+  CLOUDFLARE_ACCOUNT_ID: z.string().min(1).optional(),
+  CLOUDFLARE_WORKERS_AI_TOKEN: z.string().min(1).optional(),
+  DIDIT_API_KEY: z.string().min(1).optional(),
+  DIDIT_WORKFLOW_ID: z.string().min(1).optional(),
+  DIDIT_DOCUMENT_ONLY_WORKFLOW_ID: z.string().min(1).optional(),
+  DIDIT_WEBHOOK_SECRET: z.string().min(1).optional(),
+  /** 256-bit PII key-encryption key, base64 (`KEK_PII_V<n>`); further versions are read straight from `process.env`. */
+  KEK_PII_V1: z.string().min(1).optional(),
+  PROFILE_CREDENTIAL_NUMBER_PEPPER: z.string().min(1).optional(),
+  SUPABASE_STORAGE_ADMIN_KEY: z.string().min(1).optional(),
+  PROFILE_FAKE_PROVIDERS: z.string().optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
