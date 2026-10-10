@@ -22,6 +22,7 @@ import * as vetting from '@pantheons/vetting';
 import * as work from '@pantheons/work';
 import type { StaffRole } from '@pantheons/kernel';
 import type { SeedRuntime } from '../composition';
+import { stableId } from '../determinism';
 import { bindPractitioner, createPersona, sha256Hex, type Persona } from '../personas';
 import { StepFailure, type Step, type StepContext } from '../steps';
 
@@ -206,10 +207,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
             ownerUserId: p(ownerKey).userId,
             reasoning: `Sample seeded owner for ${c.code}: the seeded staff persona for the ${c.owner_function} function, so its parameters have a named owner.`,
             secondApproverUserId: p('content-designer').userId,
-            // `idempotencyKey` is deliberately omitted: ops's `onceForKey` writes the bare user id as the
-            // idempotency scope, which violates `ck_idempotency_keys__scope` (it wants `user:<uuid>`) and aborts
-            // the transaction, so every ops command that takes a key fails for a signed-in staff actor.
-            // [reported as a defect in modules/ops/src/commands/support.ts:57]
+            idempotencyKey: stableId(rt.seed, `owner:${c.code}`),
           });
           if (set.ok) owned += 1;
           else ctx.note(`[soft] ops.SetCommitmentOwner(${c.code}) → ${set.error.code}${set.error.details ? ` ${JSON.stringify(set.error.details)}` : ''}`);
