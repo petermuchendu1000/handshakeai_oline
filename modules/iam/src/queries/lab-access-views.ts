@@ -109,24 +109,18 @@ export const getLabAccessSettings = defineQuery(GetLabAccessSettings, {
  * iam.ListStaffWithTenantAccess (10 §5.2; L-19, L-21). D-82: a lab sees, read-only, which Pantheons AI staff
  * can reach its data, under which role, from when to when, and whether it was break-glass. The staff-written
  * justification text never appears — only the reference the lab can quote back at us (C16).
+ *
+ * The read goes through `iam.tenant_staff_access_rows`, a narrow `security definer` helper, because
+ * `iam.access_grants` and `iam.staff_members` are *our* staff records and RLS hides them from a lab member.
+ * Read directly the query came back empty, and L-21 renders empty as "No Pantheons AI staff currently hold
+ * access to your data" — the opposite of the truth, on the page we offer as proof of C16.
  */
 export const listStaffWithTenantAccess = defineQuery(ListStaffWithTenantAccess, {
   authorize: (actor) => inTenant(actor) || isStaff(actor) || isSystem(actor),
   handler: async (ctx, input) => {
     const rows = await sqlOf(ctx.tx)<
       { display_name: string; team: string; is_external: boolean; role_code: string; role_name: string; starts_at: Date; expires_at: Date; is_break_glass: boolean; justification_ref: string | null }[]
-    >`
-      select sm.display_name, sm.team, sm.is_external, r.code as role_code, r.name as role_name,
-             g.starts_at, g.expires_at, g.is_break_glass,
-             (select a.justification_ref from iam.access_requests a where a.id = g.access_request_id) as justification_ref
-        from iam.access_grants g
-        join iam.staff_members sm on sm.id = g.staff_member_id
-        join iam.roles r on r.id = g.role_id
-       where g.expires_at > now()
-         and (g.client_scope = 'all' or ${input.labOrgId}::uuid = any (g.client_lab_org_ids))
-         and not exists (select 1 from iam.access_grant_revocations rv where rv.access_grant_id = g.id)
-       order by g.is_break_glass desc, g.expires_at
-       limit ${input.limit}`;
+    >`select * from iam.tenant_staff_access_rows(${input.labOrgId}, ${input.limit})`;
     return ok({
       staff: rows.map((r) => ({
         displayName: r.display_name,

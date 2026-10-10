@@ -60,6 +60,27 @@ describe('upstream descriptors are the owners own objects', () => {
   });
 });
 
+/**
+ * The five queries 14 needs that no owner publishes yet (`35` R-070). Each is declared locally in `external.ts` as
+ * the shape staffing needs. This is the ratchet in the other direction: the day an owner publishes one, this test
+ * fails and says to delete the local copy and import it, which is how the others came to drift in the first place.
+ */
+describe('queries still awaiting an owners descriptor', () => {
+  test.each([
+    ['profile.GetMatchingFacts', () => import('@pantheons/contracts/profile')],
+    ['standing.GetOfferRestriction', () => import('@pantheons/contracts/standing')],
+    ['ops.GetProtectedOptIn', () => import('@pantheons/contracts/ops')],
+    ['labs.GetOnboardingEstimates', () => import('@pantheons/contracts/labs')],
+    ['vetting.ListQualificationResults', () => import('@pantheons/contracts/vetting')],
+  ])('%s is not published yet — import it and drop the local copy once it is', async (name, load) => {
+    const owner = (await load()) as Record<string, unknown>;
+    const published = Object.values(owner).filter(
+      (v): v is { name: string } => typeof v === 'object' && v !== null && 'name' in v && typeof (v as { name: unknown }).name === 'string',
+    );
+    expect(published.map((d) => d.name)).not.toContain(name);
+  });
+});
+
 describe('pay.GetRateCard is resolved by pay subject, never by card id', () => {
   // The old call. It must stay rejected, so nobody reintroduces it believing 17 will answer.
   test('a call by rateCardId is rejected', () => {
