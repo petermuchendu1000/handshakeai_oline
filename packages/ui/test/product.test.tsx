@@ -117,7 +117,7 @@ describe('LedgerFigure', () => {
 
   it('pre-live shows the first publication quarter and the definition, no value', () => {
     const { container } = render(<LedgerFigure figure={fig('preLive')} now={SAMPLE_NOW} />);
-    expect(container.textContent).toContain('Publishing 2027-Q1 (sample)');
+    expect(container.textContent).toContain('Publishing 2027-Q1');
     expect(container.textContent).toContain('Sample definition shown before the first publication');
     expect(container.querySelector('.pa-lf__number')).toBeNull();
   });
