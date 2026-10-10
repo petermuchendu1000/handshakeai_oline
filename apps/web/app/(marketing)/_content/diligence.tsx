@@ -7,7 +7,7 @@
  * current document links straight away, anything else says how to get it, and a pending row says when it is
  * expected. When the query cannot be answered the section says so instead of rendering an empty library (M §0.4).
  */
-import { Banner, EmptyState, formatDate, Link, StatusChip, Table, Td, Th } from '@pantheons/ui';
+import { Badge, Banner, EmptyState, formatDate, Link, Table, Td, Th } from '@pantheons/ui';
 import { ListDiligenceDocuments, type DiligenceCategory } from '@pantheons/contracts/content';
 import type { ActorContext } from '@pantheons/kernel';
 import { runQuery } from '@/server/composition';
@@ -82,9 +82,13 @@ export function DiligenceList({ library, timeZone = 'UTC' }: { library: Diligenc
                 : null}
             </Td>
             <Td>
-              <StatusChip tone={item.accessMode === 'public' ? 'standing' : 'review'}>
-                {t(ACCESS_LABEL[item.accessMode] as never)}
-              </StatusChip>
+              {/*
+                * How a document can be reached is a category, not a status: there is no outstanding/settled axis
+                * to colour. `StatusChip tone="standing"` put the success tick on "Open to anyone" while the row's
+                * real state ("audit not started") sat beside it in plain text, so the one coloured thing in the
+                * row was the one thing that was not a status. Status colour stays reserved for Standing meaning.
+                */}
+              <Badge>{t(ACCESS_LABEL[item.accessMode] as never)}</Badge>
             </Td>
             <Td>{item.documentOn === null ? '—' : formatDate(item.documentOn, { timeZone })}</Td>
           </tr>

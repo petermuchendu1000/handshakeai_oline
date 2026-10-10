@@ -20,24 +20,32 @@
           "list": [
             "Submitting hands your entry to the subscription service, which keeps the email address you give us, a keyed hash of it, the field (or, if you typed one we do not run yet, your words, as a signal of demand), your country, the hours band if you pick one, which boxes you ticked, the version of the wording you ticked them against, and the page you came from. Nothing else, and no account is created.",
             "An automated anti-spam check runs before any of that is kept. If the check cannot be completed, nothing is kept and this page says so.",
-            "Your entry is held unconfirmed, and one email goes to the address so you can confirm it is yours. An unconfirmed entry is deleted automatically when its confirmation window closes.",
+            "Your entry is held unconfirmed, and one email goes to the address with a link that confirms it. Until you follow that link nothing is sent to you, and the entry is deleted automatically when its confirmation window closes.",
             "Submitting the same address twice does not make a second entry. An entry still waiting to be confirmed gets a fresh window instead.",
             "The answer on this page is the same whether or not the address was already on the list, so the page cannot be used to find out who is on it.",
-            { "gate": ["C7"], "key": "M-19.next.honest", "live": "We'll never tell you a panel is open when it isn't.", "prelive": "Planned: we will never tell you a panel is open when it isn't." }
+            {
+              "gate": [
+                "C7"
+              ],
+              "key": "M-19.next.honest",
+              "live": "We'll never tell you a panel is open when it isn't.",
+              "prelive": "Planned: we will never tell you a panel is open when it isn't."
+            }
           ]
         }
       ]
     },
     {
-      "id": "not-finished",
-      "eyebrow": "Not finished yet",
-      "title": "Two parts of this list are still being built",
+      "id": "leaving",
+      "eyebrow": "Leaving the list",
+      "title": "One click, from any email",
       "layout": "text",
       "blocks": [
         {
           "list": [
-            "The confirmation step has no page to land on yet, so an entry cannot be confirmed today. Until that page exists, an entry stays unconfirmed and is then deleted.",
-            "There is no self-service way to leave the list yet, and the emails for this list carry no unsubscribe link. To be taken off it, or to ask what is held about you, email support@pantheonsai.com."
+            "Every email we send to this list carries a link that takes the address off it in one click, and your mail provider's own unsubscribe button posts to the same place.",
+            "Nothing you have to do is on a deadline: if you never confirm the address, the entry is deleted on its own and you hear nothing from us.",
+            "To ask what is held about you, or to be taken off by hand, email support@pantheonsai.com."
           ]
         }
       ]
@@ -48,9 +56,18 @@
       "title": "Read the terms now; it saves time later",
       "layout": "text",
       "links": [
-        { "href": "/good-standing", "label": "Good Standing" },
-        { "href": "/pay", "label": "Pay sheet and method" },
-        { "href": "/agreement", "label": "The draft agreement" }
+        {
+          "href": "/good-standing",
+          "label": "Good Standing"
+        },
+        {
+          "href": "/pay",
+          "label": "Pay sheet and method"
+        },
+        {
+          "href": "/agreement",
+          "label": "The draft agreement"
+        }
       ]
     }
   ],
@@ -77,7 +94,7 @@
     "form.submit": "Notify me",
     "form.note": "Submitting this form subscribes you to one email about this panel. Joining is not an application, it is not a place in a queue, and it does not mean you have been admitted.",
     "result.ok.title": "Your entry has been taken",
-    "result.ok.body": "If this address was not on the list, it is now held unconfirmed and one email has been sent to it. If it was already on the list, nothing changed. We give the same answer either way.",
+    "result.ok.body": "If this address was not on the list, it is now held unconfirmed and one email has been sent to it; open that email and follow the link to confirm. If it was already on the list, nothing changed and no email was sent. We give the same answer either way.",
     "result.needsConsent.title": "The first box has to be ticked",
     "result.needsConsent.body": "Nothing was kept. The service will not hold an address without the consent to email it, so tick the first box and submit again. The second box stays yours to leave unticked.",
     "result.needsDetail.title": "We could not use one of the details",
@@ -85,7 +102,7 @@
     "result.tooMany.title": "Too many attempts from your connection",
     "result.tooMany.body": "Nothing was kept this time. The limit counts attempts against a keyed hash of your network address, never the address itself. Wait a while and submit again.",
     "result.checkFailed.title": "The automated check could not be completed",
-    "result.checkFailed.body": "Nothing was kept. This check has to pass before anything is stored, and it fails closed rather than let anything through. It is not working on this site yet, so submissions are refused here today; we are fixing it.",
+    "result.checkFailed.body": "Nothing was kept. The check has to pass before anything is stored, and it fails closed rather than let anything through. If the notice above says the check is not set up on this site yet, that is the reason; otherwise, try again.",
     "result.error.title": "Something went wrong on our side",
     "result.error.body": "Nothing was kept. Try again, and if it keeps happening email support@pantheonsai.com."
   }

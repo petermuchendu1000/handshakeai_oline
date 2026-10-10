@@ -13,9 +13,12 @@ select tests.make_staff(array['appeals_reviewer']) as rev \gset
 select tests.make_staff(array['appeals_reviewer']) as rev_conflicted \gset
 select tests.make_staff(array['appeals_lead']) as alead \gset
 
--- Taxonomy: RESTRICT/account_sharing may restrict any scope; publish version 1 (18 §3.7).
-update standing.reason_codes set allowed_scopes = '{engagement,new_briefs,referee,account}', in_flight_policy = 'finish_and_pay'
- where family = 'RESTRICT' and code = 'account_sharing';
+-- Taxonomy: RESTRICT/account_sharing may restrict any scope; publish version 1 (18 §3.7). Migration
+-- 20261010590000 already gives every RESTRICT code the full scope catalogue and `finish_and_pay`, and a published
+-- version is frozen (reason_codes__freeze), so this edit applies only while version 1 is still a draft.
+update standing.reason_codes c set allowed_scopes = '{engagement,new_briefs,referee,account}', in_flight_policy = 'finish_and_pay'
+  from standing.reason_code_versions v
+ where v.id = c.reason_code_version_id and v.status = 'draft' and c.family = 'RESTRICT' and c.code = 'account_sharing';
 -- Taxonomy v1 is published by migration 20261010590000; this stays for older databases and is a no-op once it is
 -- (a published version is frozen, so the update must not touch it).
 update standing.reason_code_versions set status = 'published', effective_from = now() - interval '1 minute' where version_no = 1 and status = 'draft';

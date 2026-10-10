@@ -36,8 +36,11 @@ export const metadata: Metadata = { title: page.meta.title, description: page.me
  * generic form endpoint still uses it, and on this page it can only mean the submission was
  * refused before anything was stored.
  */
-const RESULTS: Readonly<Record<string, { key: string; tone: 'standing' | 'review' | 'restricted' }>> = {
-  waitlisted: { key: 'ok', tone: 'standing' },
+const RESULTS: Readonly<Record<string, { key: string; tone: 'standing' | 'notice' | 'review' | 'restricted' }>> = {
+  // `notice`, not `standing`: the entry is held pending the visitor's own confirmation and is deleted if it never
+  // comes, so the success tick would say "done" about something that is not done. The clock says what is true, and
+  // the tick belongs on /waitlist/confirm, where the thing it marks has actually happened.
+  waitlisted: { key: 'ok', tone: 'notice' },
   'needs-consent': { key: 'needsConsent', tone: 'review' },
   'needs-detail': { key: 'needsDetail', tone: 'review' },
   'too-many': { key: 'tooMany', tone: 'review' },

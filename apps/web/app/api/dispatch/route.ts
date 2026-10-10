@@ -159,7 +159,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         sqlOf(tx)<{ n: number }[]>`select count(*)::int as n from platform.schedules where declared_in_release = ${env.RELEASE_SHA}`);
       return (rows[0]?.n ?? 0) > 0;
     },
-    syncSchedules: (input) => runCommand(SyncSchedules, tickActor, { ...input, environment: env.ENVIRONMENT, dryRun: false }) as never,
+    syncSchedules: (input) => runCommand(SyncSchedules, tickActor, { release: input.release, environment: env.ENVIRONMENT, declarations: [...input.declarations], dryRun: false }) as never,
     claimDueJobs: (input) => runCommand(DispatchDueJobs, tickActor, input) as never,
     relayOutbox: (input) => runCommand(RelayOutbox, tickActor, { deliveredEventIds: [...input.deliveredEventIds] }) as never,
     runJob: runClaimedJob,

@@ -1,0 +1,146 @@
+{
+  "pageId": "M-36",
+  "meta": {
+    "title": "Environments and verifiers",
+    "description": "Coded environments, verifiers and rubric graders built with practitioners in the field. Not open yet: this page is the method and the open questions, not an offer."
+  },
+  "hero": {
+    "eyebrow": "Environments and verifiers",
+    "title": "Environments a model cannot talk its way past",
+    "status": "Not open. We are not taking this work yet and we are not naming a date for it.",
+    "lede": [
+      "Coded environments where the check is a verifier that runs, and a standard written by someone who does the job, rather than a reader who can be persuaded.",
+      "We have not built one, delivered one, or decided whether we would run the sandbox ourselves or with a partner. This page is the method we intend to use and the questions still open, so you can tell us early whether it is worth our building."
+    ],
+    "primary": { "href": "/labs/scope?service=environments", "label": "Register interest" },
+    "secondary": { "href": "/labs/quality", "label": "The Referee Standard" },
+    "microline": "Registering interest is not an order and puts nothing in a queue. It tells us which domains to build for first."
+  },
+  "sections": [
+    {
+      "id": "status",
+      "eyebrow": "Where this actually stands",
+      "title": "What is true today",
+      "layout": "text",
+      "blocks": [
+        {
+          "list": [
+            "No environment has been built and none has been delivered. There is nothing to show you and no sample to send.",
+            "Whether we build the sandbox runtime ourselves or run on a partner's is an open decision, and which domains come first is open with it. Both change what we could offer and when, so we are not naming a quarter.",
+            "When that decision is made we will say what it was and what it means for this page. If you have registered interest, you will hear it from us at the same time."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hard",
+      "eyebrow": "Why this is hard",
+      "title": "Most of the difficulty is in the checking, not the coding",
+      "layout": "steps",
+      "steps": [
+        {
+          "id": "hard-reward-hack",
+          "title": "Environments get gamed",
+          "body": [
+            "A model under training will find the shortest route to the reward, and in a coded environment that is usually a flaw in the environment rather than the skill you meant to teach. Catching it means someone who knows what the real job looks like reading what the model actually did.",
+            "So the design we intend includes a probe for the shortcuts we already know about, and a practitioner reading a sample of the runs for the ones we do not."
+          ]
+        },
+        {
+          "id": "hard-realism",
+          "title": "An unrealistic environment teaches the wrong thing",
+          "body": [
+            "A task that is only shaped like the work rewards the shape. The specifications we intend to ship are written by people who do the job now, against the tools and constraints they actually have."
+          ]
+        },
+        {
+          "id": "hard-verifier",
+          "title": "Verifiers need judgment, not just assertions",
+          "body": [
+            "A test that passes is not the same as work that is right. Where the question has a defensible answer rather than a correct one, the check needs a standard and a qualified reader, and the verifier has to be measured against them rather than trusted.",
+            {
+              "gate": ["C16"],
+              "key": "M-36.hard.measured",
+              "live": "Verifier agreement with expert ranking is reported per project.",
+              "prelive": "Planned: verifier agreement with expert ranking, reported per project."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ships",
+      "eyebrow": "What it would ship",
+      "title": "What we intend the work to produce",
+      "layout": "cards",
+      "cards": [
+        {
+          "title": "Environment specifications",
+          "status": "Planned",
+          "body": ["The task statement, the tools in scope, the constraints and the failure conditions, written by practitioners in the field."]
+        },
+        {
+          "title": "Verifiers and rubric graders",
+          "status": "Planned",
+          "body": ["Checks that run, plus graders against a standard a Standards Author wrote, for the parts no assertion can settle."]
+        },
+        {
+          "title": "Verifier meta-evaluation",
+          "status": "Planned",
+          "body": ["The verifier's own output compared against practitioners' ranking of the same runs, so you can see where it agrees with them and where it does not."]
+        },
+        {
+          "title": "Reward-hack probes",
+          "status": "Planned",
+          "body": ["A set of runs aimed at the shortcuts the environment makes available, with what each one found."]
+        },
+        {
+          "title": "Work in your framework",
+          "status": "Planned",
+          "body": ["Specifications and verifiers shaped to run in the sandbox you already use, rather than requiring ours."]
+        }
+      ]
+    },
+    {
+      "id": "options",
+      "eyebrow": "Shapes",
+      "title": "How we would scope it",
+      "layout": "text",
+      "blocks": [
+        {
+          "table": {
+            "caption": "Shapes we would scope an environments engagement into. None of these is available to buy today.",
+            "head": ["Shape", "What it would cover", "Best for"],
+            "rows": [
+              ["Verifier audit", "Reading your existing verifiers against practitioners' judgment of the same runs, and reporting where they part company.", "Finding out whether what you already have measures what you think."],
+              ["Domain task set", "Task statements and reference solutions in one field, without the runtime.", "Adding real domain work to an environment you run yourself."],
+              ["Full environment build", "Specifications, verifiers, graders and probes, built to run in your sandbox.", "A domain where you have no coverage at all."],
+              ["Ongoing maintenance", "Keeping specifications and verifiers current as the field and your models move.", "An environment that has to stay honest over time."]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "open",
+      "eyebrow": "Open questions",
+      "title": "What we have not settled",
+      "layout": "text",
+      "blocks": [
+        {
+          "list": [
+            "Whether to build the sandbox runtime or to run on a partner's. This decides how much of the stack is ours to keep honest, and it is not made.",
+            "Which domains to build for first. We would rather hear that from the labs that need them than guess it."
+          ]
+        },
+        { "p": "Both are recorded as open in our own decision register. We would rather publish the question than a date we cannot stand behind." }
+      ]
+    }
+  ],
+  "closing": {
+    "title": "Tell us what you would need, and when.",
+    "body": "It changes what we build and in what order. It does not commit you to anything.",
+    "primary": { "href": "/labs/scope?service=environments", "label": "Register interest" },
+    "secondary": { "href": "/labs/evaluations", "label": "Evaluations and rubrics" }
+  }
+}

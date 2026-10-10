@@ -33,7 +33,6 @@
   "L-19.export.title": "Export",
   "L-19.export.lede": "An export is itself recorded here. Exports need a recent sign-in step-up.",
   "L-19.export.unavailable": "Export is not available yet.",
-
   "L-20.header.title": "Security overview",
   "L-20.header.lede": "Where your data is held, who has looked at it, how long we keep it, and what we have deleted.",
   "L-20.region.title": "Where your data is held",
@@ -91,7 +90,6 @@
   "L-20.breach.window": "We will tell your security contact within {hours} hours of assessing a breach that affects your data.",
   "L-20.unavailable": "We could not load your security overview.",
   "L-20.accessLog.link": "Access log",
-
   "S-08.header.title": "We are doing planned maintenance",
   "S-08.header.lede": "Here is when we expect to be back and what it means for your work.",
   "S-08.facts.started": "Started",
@@ -115,11 +113,12 @@
   "S-08.upcoming.none": "No maintenance is planned.",
   "S-08.statusPage": "Service status",
   "S-08.unavailable": "We could not load the maintenance details.",
-
   "S-12.header.title": "Service status",
   "S-12.header.lede": "What is working, what is not, and what it means for your work and your pay.",
   "S-12.components.title": "Components",
   "S-12.components.operational": "Operational",
+  "S-12.components.noIncident": "No incident open",
+  "S-12.components.basis": "This list says whether we have an incident open against each part of the service. It is not a live check of each one, so \"no incident open\" means nobody has reported a problem, not that something has just tested it.",
   "S-12.components.affected": "Affected",
   "S-12.component.sign_in": "Sign in",
   "S-12.component.workspace": "Workspace",
@@ -154,7 +153,6 @@
   "S-12.payRuns.unavailable": "The pay-run panel is not available yet.",
   "S-12.asOf": "As of {time}",
   "S-12.unavailable": "We could not load the service status.",
-
   "component.platformClock.dueAt": "Due {time}",
   "component.platformClock.atRisk": "Due soon",
   "component.platformClock.breached": "Past its date",
