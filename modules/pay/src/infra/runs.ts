@@ -14,18 +14,26 @@ export interface RunRow {
   readonly readyBy: string | null;
   readonly approvedBy: string | null;
   readonly wasLate: boolean;
+  readonly lateBusinessDays: number;
   readonly checks: Record<string, unknown>;
   readonly funding: Record<string, unknown>[];
+  readonly totals: { currency: string; amountMinor: string }[];
+  readonly itemCount: number;
+  readonly readyAt: string | null;
+  readonly approvedAt: string | null;
+  readonly approvalDrId: string | null;
+  readonly sentAt: string | null;
+  readonly settledAt: string | null;
   readonly slaClockId: string | null;
 }
 
-type RawRun = { id: string; kind: RunRow['kind']; cycle_id: string | null; ad_hoc_purpose: string | null; scheduled_pay_on: Date; send_not_before_at: Date; status: RunStatus; inputs_sha256: string | null; ready_by: string | null; approved_by: string | null; was_late: boolean; checks: Record<string, unknown>; funding: Record<string, unknown>[]; sla_clock_id: string | null };
+type RawRun = { id: string; kind: RunRow['kind']; cycle_id: string | null; ad_hoc_purpose: string | null; scheduled_pay_on: Date; send_not_before_at: Date; status: RunStatus; inputs_sha256: string | null; ready_by: string | null; approved_by: string | null; was_late: boolean; late_business_days: number; checks: Record<string, unknown>; funding: Record<string, unknown>[]; totals: { currency: string; amountMinor: string }[]; item_count: number; ready_at: Date | null; approved_at: Date | null; approval_dr_id: string | null; sent_at: Date | null; settled_at: Date | null; sla_clock_id: string | null };
 
 function mapRun(r: RawRun): RunRow {
-  return { id: r.id, kind: r.kind, cycleId: r.cycle_id, adHocPurpose: r.ad_hoc_purpose, scheduledPayOn: civilReq(r.scheduled_pay_on), sendNotBeforeAt: isoReq(r.send_not_before_at), status: r.status, inputsSha256: r.inputs_sha256, readyBy: r.ready_by, approvedBy: r.approved_by, wasLate: r.was_late, checks: r.checks, funding: r.funding, slaClockId: r.sla_clock_id };
+  return { id: r.id, kind: r.kind, cycleId: r.cycle_id, adHocPurpose: r.ad_hoc_purpose, scheduledPayOn: civilReq(r.scheduled_pay_on), sendNotBeforeAt: isoReq(r.send_not_before_at), status: r.status, inputsSha256: r.inputs_sha256, readyBy: r.ready_by, approvedBy: r.approved_by, wasLate: r.was_late, lateBusinessDays: r.late_business_days, checks: r.checks, funding: r.funding, totals: r.totals, itemCount: r.item_count, readyAt: iso(r.ready_at), approvedAt: iso(r.approved_at), approvalDrId: r.approval_dr_id, sentAt: iso(r.sent_at), settledAt: iso(r.settled_at), slaClockId: r.sla_clock_id };
 }
 
-const RUN_COLS = 'id, kind, cycle_id, ad_hoc_purpose, scheduled_pay_on, send_not_before_at, status, inputs_sha256, ready_by, approved_by, was_late, checks, funding, sla_clock_id';
+const RUN_COLS = 'id, kind, cycle_id, ad_hoc_purpose, scheduled_pay_on, send_not_before_at, status, inputs_sha256, ready_by, approved_by, was_late, late_business_days, checks, funding, totals, item_count, ready_at, approved_at, approval_dr_id, sent_at, settled_at, sla_clock_id';
 
 export async function getRun(tx: Tx, id: string, forUpdate = false): Promise<RunRow | null> {
   const rows = await q(tx).unsafe<RawRun[]>(`select ${RUN_COLS} from pay.pay_runs where id = $1${forUpdate ? ' for update' : ''}`, [id]);

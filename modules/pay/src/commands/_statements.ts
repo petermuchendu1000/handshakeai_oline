@@ -9,7 +9,7 @@ import { statementLines, statementTotals, type StatementSourceLine } from '../do
 import { newId, q, type Tx } from '../infra/db';
 import { getLines, type LineRow } from '../infra/lines';
 import { currentTaxProfile, taxProfilesOf } from '../infra/payees';
-import { publishedVersion } from './_shared';
+import { payFail, publishedVersion } from './_shared';
 import type { ItemRow } from '../infra/runs';
 
 function sourceLine(l: LineRow, opts: { inRun: boolean; wasReleased: boolean; statusOutsideRun: 'held' | 'pending' | null }): StatementSourceLine {
@@ -30,7 +30,7 @@ export async function publishStatementsForRun(
   itemLineIds: ReadonlyMap<string, string[]>,
 ): Promise<Result<{ statementIds: string[] }>> {
   const version = await publishedVersion(w);
-  if (version === null) return { ok: false, error: { code: 'PAY.METHOD_NOT_PUBLISHED', category: 'precondition', refCode: 'PAY.METHOD_NOT_PUBLISHED' } };
+  if (version === null) return payFail('methodNotPublished');
   const statementIds: string[] = [];
   for (const item of items) {
     if (item.status !== 'included') continue;
@@ -51,7 +51,7 @@ export async function publishStatementsForRun(
     const lines = statementLines(source);
     const payeeRow = await q(w)<{ contracting_entity_id: string }[]>`select contracting_entity_id from pay.payees where practitioner_id = ${item.practitionerId}`;
     const contractingEntityId = payeeRow[0]?.contracting_entity_id;
-    if (!contractingEntityId) return { ok: false, error: { code: 'PAY.NO_CONTRACTING_ENTITY', category: 'precondition', refCode: 'PAY.NO_CONTRACTING_ENTITY' } };
+    if (!contractingEntityId) return payFail('noContractingEntity');
     const tax = currentTaxProfile(await taxProfilesOf(w, item.practitionerId));
     const ref = newRefCode('ST');
     const header = {
