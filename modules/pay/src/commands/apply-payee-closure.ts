@@ -5,9 +5,9 @@
  */
 import { defineCommand, isSystem, ok } from '@pantheons/kernel';
 import { z } from 'zod';
-import { q } from '../infra/db';
+
 import { getPayee, methodsOf, setPayeeStatus, updateMethod } from '../infra/payees';
-import { guarded, payFail } from './_shared';
+import { guarded } from './_shared';
 
 const uuid = z.uuid();
 export const APPLY_PAYEE_CLOSURE_JOB = 'pay.apply_payee_closure';

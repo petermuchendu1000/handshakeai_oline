@@ -20,7 +20,7 @@ export interface WebhookOutcome {
 
 async function handle(rt: PayRuntime, actor: ActorContext, providerAccountId: string, rawBody: string, headers: Record<string, string>): Promise<Result<WebhookOutcome>> {
   const account = await rt.providerAccount(providerAccountId);
-  if (!account) return fail({ code: 'PAY.NOT_FOUND', category: 'notFound' });
+  if (!account) return fail({ code: 'PAY.NOT_FOUND', category: 'not_found' });
   const adapter = rt.rails.forAccount(account);
   let event;
   try {

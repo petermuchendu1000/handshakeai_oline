@@ -12,7 +12,7 @@ function wiseSend(s: string): SendResult['status'] {
   return w === 'returned' ? 'in_transit' : (w ?? 'in_transit');
 }
 
-function wiseState(s: string): NormalisedProviderEvent['status'] {
+function wiseState(s: string): 'submitted' | 'in_transit' | 'paid' | 'failed' | 'returned' {
   switch (s) {
     case 'outgoing_payment_sent': return 'paid';
     case 'bounced_back': case 'charged_back': return 'returned';

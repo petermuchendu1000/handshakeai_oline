@@ -4,7 +4,7 @@
  * forfeits pay (C5): the payee keeps its pseudonymous id so the books stay consistent.
  */
 import { PayBalanceSettled } from '@pantheons/contracts/pay';
-import { defineCommand, formatTypedId, isSystem, ok } from '@pantheons/kernel';
+import { defineCommand, isSystem, ok } from '@pantheons/kernel';
 import { z } from 'zod';
 import { PAY_ERRORS } from '../domain/errors';
 import { setPayeeStatus, getPayee } from '../infra/payees';

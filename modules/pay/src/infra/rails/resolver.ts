@@ -19,7 +19,7 @@ export function makeRailResolver(opts: { mode: 'fake' | 'live'; secrets?: RailSe
     forAccount(account): PayoutRail {
       if (opts.mode === 'fake') return new FakeRail(account.provider === 'stripe' ? (account.product === 'connect' ? 'stripe_connect' : 'stripe_global_payouts') : 'wise', account.product);
       const s = opts.secrets?.get(account.secretsRef) ?? {};
-      if (account.provider === 'stripe' && account.product === 'connect') return new StripeConnectRail({ apiKey: s['api_key'] ?? '', webhookSecret: s['webhook_secret'] ?? '', connectedAccount: s['connected_account'] });
+      if (account.provider === 'stripe' && account.product === 'connect') return new StripeConnectRail({ apiKey: s['api_key'] ?? '', webhookSecret: s['webhook_secret'] ?? '', ...(s['connected_account'] ? { connectedAccount: s['connected_account'] } : {}) });
       if (account.provider === 'stripe' && account.product === 'global_payouts') return new StripeGlobalPayoutsRail({ apiKey: s['api_key'] ?? '', webhookSecret: s['webhook_secret'] ?? '', financialAccount: s['financial_account'] ?? account.externalAccountRef });
       return new WiseRail({ apiToken: s['api_token'] ?? '', profileId: s['profile_id'] ?? account.externalAccountRef, publicKeyPem: s['public_key_pem'] ?? '', baseUrl: account.mode === 'test' ? 'https://api.sandbox.transferwise.tech' : 'https://api.wise.com' });
     },

@@ -20,7 +20,7 @@ function sendStatus(s: string): SendResult['status'] {
   return s === 'posted' ? 'paid' : s === 'failed' ? 'failed' : 'in_transit';
 }
 
-function statusOf(s: string): NormalisedProviderEvent['status'] {
+function statusOf(s: string): 'submitted' | 'in_transit' | 'paid' | 'failed' | 'returned' {
   return s === 'posted' ? 'paid' : s === 'failed' ? 'failed' : s === 'returned' || s === 'canceled' ? 'returned' : 'in_transit';
 }
 

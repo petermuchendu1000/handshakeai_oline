@@ -5,7 +5,7 @@
  * sweeps (ExecuteDueAttempts, PollPayouts, ResolveUnknownPayouts) surface the due attempt ids the flow then drives
  * against the rail; the remaining backstops scan and report counts (alerts are 26's, not wired here).
  */
-import { defineCommand, isSystem, ok } from '@pantheons/kernel';
+import { defineCommand, isSystem, ok, type CommandContext } from '@pantheons/kernel';
 import { z } from 'zod';
 import { businessDaysBetween, WEEKDAYS_ONLY } from '../domain/schedule';
 import { lateCredit } from '../domain/schedule';
@@ -66,7 +66,7 @@ export const TaxFormExpiryNotices = defineCommand({
     }),
 });
 
-function scanCount(name: string, job: string, sql: (ctx: import('@pantheons/kernel').CommandContext) => Promise<number>) {
+function scanCount(name: string, job: string, sql: (ctx: CommandContext) => Promise<number>) {
   return defineCommand({
     name, input: z.object({}), output: z.object({ due: z.number().int() }), consequential: false, authorize: sys(job),
     handler: (ctx) => guarded<{ due: number }>(async () => ok({ due: await sql(ctx) })),
