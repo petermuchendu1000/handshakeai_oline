@@ -187,8 +187,9 @@ for (let i = 0; i < 7; i += 1) {
  */
 function mintJobToken(job, runId, secret) {
   const now = Math.floor(Date.now() / 1000);
-  const body = Buffer.from(JSON.stringify({ job, run_id: runId, iss: 'jobs', iat: now, exp: now + 120 })).toString('base64url');
-  const message = `v1.jobs.${body}`;
+  // THREE parts, with the issuer inside the payload: `v1.<payload b64url>.<hmac b64url>`. The four-part form
+  // this first used is what `verifyJobToken` refuses as malformed — the same mistake the jobs Worker was making.
+  const message = `v1.${Buffer.from(JSON.stringify({ job, run_id: runId, iss: 'jobs', iat: now, exp: now + 120 })).toString('base64url')}`;
   return `${message}.${createHmac('sha256', secret).update(message).digest('base64url')}`;
 }
 
@@ -234,7 +235,12 @@ await signInByLink(page, LABS, email);
 
 // Complete the step-up for real — enrol TOTP and answer a challenge — rather than editing the session.
 await page.goto(`${LABS}/auth/mfa/setup`);
-await page.getByRole('button', { name: 'Set up an authenticator app' }).click();
+await page.waitForLoadState('domcontentloaded');
+const setUp = page.getByRole('button', { name: 'Set up an authenticator app' });
+if ((await setUp.count()) === 0) {
+  throw new Error(`/auth/mfa/setup did not offer enrolment. url=${page.url()} body=${((await page.textContent('body')) ?? '').replace(/\s+/g, ' ').slice(0, 600)}`);
+}
+await setUp.click();
 const secret = await page.getByTestId('totp-secret').textContent({ timeout: 30_000 });
 for (let attempt = 0; attempt < 3; attempt += 1) {
   if (attempt > 0) await page.waitForTimeout(31_000 - (Date.now() % 30_000));
