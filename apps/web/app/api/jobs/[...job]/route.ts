@@ -36,10 +36,23 @@ import { profileRuntime } from '@/server/profile-runtime';
 type JobName = `${SchemaName}.${string}`;
 
 /**
- * Provider-calling jobs (`kind: 'workflow'` in the module's jobs.ts, plus profile/labs `providerJobs`): the whole
- * flow runs OUTSIDE a transaction (00 §10, 26 §4.6), through its module runtime, which opens its own short
- * transactions per command. The single-command path below handles every other job. Standing's and vetting's
- * provider jobs are not wired here yet (their runtimes are pending) and were not reached through this route before.
+ * Provider-calling jobs: the whole flow runs OUTSIDE a transaction (00 §10, 26 §4.6), through its module runtime,
+ * which opens its own short transactions per command. The single-command path below handles every other job.
+ *
+ * A module declares such a job in one of two places, because the kernel `JobDeclaration` has no flow slot (11 and
+ * 13 both reported this): `kind: 'workflow'` in its `jobs.ts`, or an entry in its `providerJobs` / `workflows` map,
+ * which carries its own `cron` and so is a schedule declaration in its own right. Seven jobs exist only in the
+ * second form — `labs.render_sow_pdf`, `labs.sync_invoice_to_provider`, `labs.sync_billing_customer`,
+ * `labs.reconcile_provider_invoices`, `profile.run_registry_lookup`, `profile.check_registry_health`,
+ * `profile.purge_vendor_identity_data`. They are scheduled jobs, not event-triggered ones, so whatever syncs
+ * `platform.schedules` has to read BOTH maps or those seven will never get a schedule row. [reported]
+ *
+ * `profile.reconcile_identity_sessions` is declared `kind: 'short'` yet has a flow here, and 11's own header says
+ * the route "needs to call the flow". The flow wins, deliberately: the declaration cannot express it until the
+ * kernel gains a flow slot, so flipping the route to honour `kind` would run the DB-only command and silently skip
+ * the provider reconciliation. [reported to the kernel owner with 11 and 13]
+ *
+ * Standing's and vetting's provider jobs are not wired here (their runtimes are pending).
  */
 const workflowRunners: Readonly<Record<string, (correlationId: string) => Promise<unknown>>> = {
   ...Object.fromEntries(Object.entries(comms.workflows).map(([name, fn]) => [name, (c: string) => (fn as (rt: ReturnType<typeof commsRuntime>, c: string) => Promise<unknown>)(commsRuntime(), c)])),
@@ -113,6 +126,16 @@ export async function POST(request: NextRequest, context: { params: Promise<{ jo
     const declaration = jobs.get(jobName);
     if (!declaration) {
       failure = kernelError('platform', 'notFound').code;
+    } else if (declaration.kind === 'workflow') {
+      /*
+       * Declared a workflow, but its module registers no flow above: `staffing.issue_ending_notices`,
+       * `standing.anchor_chain_day` and `platform.execute_retention`, all three commitment-critical. Running them
+       * on the single-command path would put a long, cross-module operation inside ONE transaction — retention
+       * executes deletes across every module's tables and would hold locks for as long as that takes. Refusing is
+       * the safe reading of the declaration: the run is recorded `failed` with a code its owner can see, instead of
+       * the route quietly doing the thing the declaration says not to do. [reported to 14, 18 and 26]
+       */
+      failure = kernelError('platform', 'dependencyUnavailable').code;
     } else {
       const result = await transaction(getDb(), actor, (tx) =>
         executeCommand(declaration.command, commandEnvironment(tx, actor), declaration.input({ runId: run.id, payload })),
