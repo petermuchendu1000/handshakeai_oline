@@ -59,11 +59,13 @@ export async function reference(h: Harness): Promise<Reference> {
   const rail = one(await h.sql<{ id: string }>('writer_pay', `insert into pay.pay_rails (country_code, rail, provider_account_id, contracting_entity_id, source_currency, payout_currency, fee_formula, fee_borne_by, speed_min_business_days, speed_max_business_days, priority, status, change_dr_id)
     values ('GB', 'stripe_connect', $1, $2, 'GBP', 'GBP', '{"fixed_minor":0,"fixed_currency":"GBP","bps":0,"fx_bps":0}'::jsonb, 'platform', 1, 2, 1, 'active', gen_random_uuid()) returning id`, [pa.id, ce.id]));
   const rm = one(await h.sql<{ id: string }>('writer_pay', `insert into pay.rate_methods (key, name, status) values ('canary_method', 'Canary method', 'active') returning id`));
-  const v = one(await h.sql<{ id: string }>('writer_pay', `insert into pay.rate_method_versions (rate_method_id, version_no, status, location_policy, overrun_cap_kind, overrun_cap_multiple_bps, protected_premium_bps, unit_overrun_rule, wind_down_formula_version, late_credit_formula_version, parameter_snapshot, body, content_sha256, effective_from_at, published_at, publish_dr_id)
-    values ($1, 1, 'published', 'parity', 'multiple_of_estimate_max', 15000, 1000, 'hourly_equivalent_to_cap', 'wd_v1', 'lc_v1', '[]'::jsonb, '{}'::jsonb, repeat('a',64), now() - interval '1 day', now() - interval '1 day', gen_random_uuid()) returning id`, [rm.id]));
-  await h.sql('writer_pay', `update pay.rate_methods set current_version_id = $1 where id = $2`, [v.id, rm.id]);
+  const v = one(await h.sql<{ id: string }>('writer_pay', `insert into pay.rate_method_versions (rate_method_id, version_no, status, location_policy, overrun_cap_kind, overrun_cap_multiple_bps, protected_premium_bps, unit_overrun_rule, wind_down_formula_version, late_credit_formula_version, parameter_snapshot, body)
+    values ($1, 1, 'draft', 'parity', 'multiple_of_estimate_max', 15000, 1000, 'hourly_equivalent_to_cap', 'wd_v1', 'lc_v1', '[]'::jsonb, '{}'::jsonb) returning id`, [rm.id]));
   const card = one(await h.sql<{ id: string }>('writer_pay', `insert into pay.rate_cards (rate_method_version_id, pay_subject, pay_location_group, rate_minor, rate_unit, currency, estimate_min_seconds, estimate_max_seconds, cap_seconds)
     values ($1, 'qualification', 'global', 6000, 'hour', 'GBP', 1800, 3600, 7200) returning id`, [v.id]));
+  await h.sql('writer_pay', `update pay.rate_method_versions set status = 'in_review', content_sha256 = repeat('a',64) where id = $1`, [v.id]);
+  await h.sql('writer_pay', `update pay.rate_method_versions set status = 'published', effective_from_at = now() - interval '1 day', published_at = now() - interval '1 day', publish_dr_id = gen_random_uuid() where id = $1`, [v.id]);
+  await h.sql('writer_pay', `update pay.rate_methods set current_version_id = $1 where id = $2`, [v.id, rm.id]);
   await h.sql('writer_pay', `insert into pay.accounting_periods (period_key) values (to_char(now(), 'YYYY-MM')) on conflict do nothing`);
   const cutoff = new Date(Date.now() + 3 * 86400000).toISOString();
   const payOn = new Date(Date.now() + 8 * 86400000).toISOString().slice(0, 10);
