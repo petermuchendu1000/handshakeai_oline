@@ -20,13 +20,32 @@ export type Commitment = (typeof COMMITMENT_IDS)[number];
  * A commitment-stating string (playbook §3.4). `live` renders only when every listed
  * commitment is `claimed` in the Commitment Register (A-27); otherwise `prelive`.
  */
-export const GatedSchema = z.strictObject({
-  gate: z.array(z.enum(COMMITMENT_IDS)).min(1),
-  key: z.string().regex(/^[MS]-\d{2}\.[a-z0-9.-]+$/),
-  live: z.string().min(1),
-  prelive: z.string().min(1),
-});
+export const GatedSchema = z
+  .strictObject({
+    gate: z.array(z.enum(COMMITMENT_IDS)).min(1),
+    key: z.string().regex(/^[MS]-\d{2}\.[a-z0-9.-]+$/),
+    live: z.string().min(1),
+    prelive: z.string().min(1),
+  })
+  /**
+   * The two variants must SAY different things (`23` CNT-GATE). A gate whose variants are identical renders the
+   * live promise whatever 25 reports, which is the fail-open defect that once shipped Good Standing promises as
+   * live. `<Gate>` refuses such a pair at render time too; refusing it here makes the catalogue unparseable, so
+   * the build fails instead of a page quietly claiming something that is not true yet.
+   *
+   * The comparison is on what each variant reads as, not on identity: case folded and whitespace collapsed, so a
+   * difference that nobody could see in the rendered sentence buys no pass.
+   */
+  .refine((gated) => normaliseVariant(gated.live) !== normaliseVariant(gated.prelive), {
+    error: 'A gate\'s live and prelive variants must say different things (CNT-GATE).',
+    path: ['prelive'],
+  });
 export type Gated = z.infer<typeof GatedSchema>;
+
+/** What a variant reads as: case folded, whitespace collapsed, surrounding space trimmed. */
+function normaliseVariant(text: string): string {
+  return text.replace(/\s+/g, ' ').trim().toLowerCase();
+}
 
 /** Plain text or gated text. Plain text never states a commitment as a promise. */
 export const TextSchema = z.union([z.string().min(1), GatedSchema]);
