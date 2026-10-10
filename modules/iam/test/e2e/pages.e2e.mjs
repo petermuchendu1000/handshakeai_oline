@@ -67,6 +67,11 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const mobileContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 const page = await desktop.newPage();
+// `next dev` compiles a route on first request, so give every navigation room for a cold compile.
+desktop.setDefaultTimeout(180_000);
+desktop.setDefaultNavigationTimeout(180_000);
+mobileContext.setDefaultTimeout(180_000);
+mobileContext.setDefaultNavigationTimeout(180_000);
 
 const email = `sample-practitioner-${Date.now()}@example.org`;
 await signInByLink(page, email);
@@ -74,12 +79,24 @@ const userId = psql(`select id from iam.users where id = (select u.id from iam.u
 // A synthetic practitioner record, so E-51 consults 17 and 14 the way it does for a real one.
 psql(`insert into profile.practitioners (user_id, status, professional_name) values ('${userId}', 'active', 'Sample Practitioner') on conflict (user_id) do nothing`);
 
+/** A flag is a versioned rules row (26 §2.2, ADR-0029); the newest version wins. */
+function setFlag(key, on) {
+  psql(
+    `with f as (select id, current_version_no + 1 as next from platform.feature_flags where key = '${key}'),
+          v as (insert into platform.feature_flag_versions (flag_id, version_no, rules, reason, set_by_user_id)
+                select f.id, f.next, jsonb_build_object('default', ${on ? 'true' : 'false'}),
+                       'Screenshot run for the module 10 build', '00000000-0000-0000-0000-000000000000'
+                  from f returning flag_id, version_no)
+     update platform.feature_flags set current_version_no = v.version_no from v where platform.feature_flags.id = v.flag_id`,
+  );
+}
+
 // E-09 with the flag off: the step says honestly that it is not available yet (D-52).
-psql(`update platform.feature_flags set is_enabled = false where key = 'iam.phone_verification'`);
+setFlag('iam.phone_verification', false);
 await shoot(page, 'E-09-unavailable', mobileContext, '/verify/phone');
 
 // E-09 with the flag on: the real form, both consents separate, and the phone-is-not-a-factor line.
-psql(`update platform.feature_flags set is_enabled = true where key = 'iam.phone_verification'`);
+setFlag('iam.phone_verification', true);
 await shoot(page, 'E-09-add-phone', mobileContext, '/verify/phone');
 
 // E-51 with nothing owed: the deletion can be scheduled.

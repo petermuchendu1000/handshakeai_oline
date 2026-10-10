@@ -51,19 +51,25 @@ export default async function Page() {
     </Table>
   ) : null;
 
-  const scheduleSlot = schedule?.cadence ? (
-    <>
-      <p>
-        {fill('schedule.cycle', {
+  // Every part of the published schedule is nullable: the sentence is shown only when the whole of it is set,
+  // because half a schedule read as a statement would say something we have not decided.
+  const cycleLine =
+    schedule && schedule.cadence !== null && schedule.cutoffWeekday !== null && schedule.cutoffTimeUtc !== null && schedule.payDayOffsetBusinessDays !== null
+      ? fill('schedule.cycle', {
           cadence: schedule.cadence,
           weekday: str(`schedule.weekday.${schedule.cutoffWeekday}`),
           time: schedule.cutoffTimeUtc,
           days: String(schedule.payDayOffsetBusinessDays),
-        })}
-      </p>
-      {schedule.upcoming.length > 0 ? (
-        <p>{fill('schedule.upcoming', { dates: schedule.upcoming.slice(0, 3).map((u) => u.scheduledPayOn).join(', ') })}</p>
-      ) : null}
+        })
+      : null;
+  const upcomingLine =
+    schedule && schedule.upcoming.length > 0
+      ? fill('schedule.upcoming', { dates: schedule.upcoming.slice(0, 3).map((u) => u.scheduledPayOn).join(', ') })
+      : null;
+  const scheduleSlot = cycleLine !== null || upcomingLine !== null ? (
+    <>
+      {cycleLine !== null ? <p>{cycleLine}</p> : null}
+      {upcomingLine !== null ? <p>{upcomingLine}</p> : null}
     </>
   ) : null;
 

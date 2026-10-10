@@ -8,6 +8,11 @@ import {
 import { CONTENT_ERRORS } from '../../src/domain/errors';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { CacheCommitmentClaimability, DefineBenchmark, DraftBenchmarkVersion, ForwardOpenDoorRequest, PublishBenchmark, PublishLegalDocumentVersion, RecordArticleFeedback, RecordBenchmarkResults, RecordConsent, RecordLegalAcceptance, RequestDocument, RevokeConsent, Subscribe, SubmitPressRequest, UploadDiligenceDocument } from '../../src/registry';
+import { readFileSync } from 'node:fs';
+import { configureContent } from '../../src/infra/runtime';
+import { catalogueContentSource, legalSourceSha256 } from '../../src/infra/content-source';
+import type { LegalSource } from '../../src/domain/legal-render';
+import { GetLegalDocumentText } from '@pantheons/contracts/content';
 import { closeDb, ensureTestFixtures, withRollback, type Harness } from './harness';
 
 // The pgTAP fixture helpers these tests build their personas with are dropped by `supabase db reset`.
@@ -420,3 +425,42 @@ async function publishedStory(h: Harness, consentId: string | null) {
 }
 
 void world;
+
+test('content.legal_text_round_trips_from_the_published_catalogue (app side): publish then read the signed text', async () => {
+  // The whole chain 14's E-18 signing depends on: the release renders and hashes a legal document, the sync
+  // publishes a version carrying that hash, and GetLegalDocumentText hands back the very text that was published
+  // (C19: you sign the version you were shown). Uses the real published catalogue, not a fixture.
+  const file = new URL('../../../../apps/web/content/legal/terms.json', import.meta.url).pathname;
+  const source = JSON.parse(readFileSync(file, 'utf8')) as LegalSource;
+  const sourceSha256 = await legalSourceSha256(source);
+  configureContent({ source: catalogueContentSource({ documents: [{ source, sourcePath: 'content/legal/terms.json' }] }) });
+  try {
+    await withRollback(async (h) => {
+      const s = await staff(h, 'legal_approver');
+      await ensureLegalDocument(h, 'terms', 'S-13', '/legal/terms', s.staffMemberId);
+      const actor = { kind: 'staff' as const, userId: s.userId, staffRoles: ['legal_approver'], sessionId: s.sessionId, aal: 'aal2' as const, correlationId: uuid(), locale: 'en', timeZone: 'UTC' };
+      const published = await h.command(PublishLegalDocumentVersion, actor, {
+        legalDocumentKey: 'terms', versionLabel: source.versionLabel, effectiveOn: today(), isMaterial: false,
+        nonMaterialReason: null, plainSummary: source.plainSummary.map((b) => (typeof b === 'string' ? b : b.prelive)),
+        changeSummary: source.changeSummary, sourceSha256, gitCommitSha: 'f'.repeat(40),
+        approvedByStaffId: s.staffMemberId, reasonCode: 'clarification', reasoning: 'First publication.',
+      });
+      if (!published.ok) throw new Error(`publish failed: ${published.error.code}`);
+
+      const text = await h.query(GetLegalDocumentText, actor, { versionRef: published.value.versionId, summaryVersionRef: null });
+      expect(text.ok).toBe(true);
+      expect(text.ok && text.value.sha256).toBe(sourceSha256);
+      expect(text.ok && text.value.html).toContain('<h1>');
+      // Every anchor the published page links to is in the signed body.
+      for (const section of source.sections) expect(text.ok && text.value.html).toContain(`id="${section.id}"`);
+
+      // A release whose catalogue drifted from the published hash answers unavailable, never a different body.
+      configureContent({ source: catalogueContentSource({ documents: [{ source: { ...source, title: `${source.title} (edited)` }, sourcePath: 'content/legal/terms.json' }] }) });
+      const drifted = await h.query(GetLegalDocumentText, actor, { versionRef: published.value.versionId, summaryVersionRef: null });
+      expect(drifted.ok).toBe(false);
+      expect(!drifted.ok && drifted.error.code).toBe(CONTENT_ERRORS.legalTextUnavailable.code);
+    });
+  } finally {
+    configureContent({ source: null });
+  }
+});
