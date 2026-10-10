@@ -11,6 +11,7 @@ import { z } from 'zod';
 import { GetPlacementSummary, GetPlacementTerms } from '@pantheons/contracts/staffing';
 import { GetLevel } from '@pantheons/contracts/record';
 import { GetEngagementTerms } from '@pantheons/contracts/labs';
+import { GetSubmissionFacts } from '@pantheons/contracts/work';
 
 const uuid = z.uuid();
 
@@ -25,6 +26,9 @@ export const RecordGetLevel = GetLevel;
 
 /** 13: the engagement's wind-down billing setting (35 R-104; `absorbed` until D-33). */
 export const LabsGetEngagementTerms = GetEngagementTerms;
+
+/** 15: the submission's placement, lab and project, because its events carry no field (R-021). */
+export const WorkGetSubmissionFacts = GetSubmissionFacts;
 
 /** 15: closed paid sessions in a window, for the work_log_vs_lines reconciliation (17 §4.12). */
 export const WorkListClosedSessions = queryDescriptor({

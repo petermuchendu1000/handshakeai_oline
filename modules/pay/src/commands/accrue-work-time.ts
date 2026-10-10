@@ -15,7 +15,7 @@ import type { NewLine } from '../infra/lines';
 import { linesByBrief, linesBySource } from '../infra/lines';
 import { newId } from '../infra/db';
 import { cardById, getRateCard, type ResolvedCard } from '../infra/rates';
-import { RecordGetLevel, StaffingGetPlacementTerms } from '../infra/upstream';
+import { RecordGetLevel, StaffingGetPlacementSummary, StaffingGetPlacementTerms } from '../infra/upstream';
 import { accrueLine, guarded, openCycle, payFail, textParam } from './_shared';
 import { ensurePayeeFor, payCountryOf } from './_payees';
 
@@ -60,22 +60,30 @@ export const AccrueWorkTime = defineCommand({
 
       let lockedRateMinor: bigint | null = null;
       let lockedUnit: string | null = null;
+      // 15 holds no field on a session, item or submission and may not read 14's (R-021), so the field comes from
+      // the placement. Fail closed when it cannot be read: a field-rated card must never be chosen by guess (AP11).
+      let fieldId = input.fieldId;
       if (input.placementId !== null) {
         const terms = await ctx.query(StaffingGetPlacementTerms, ctx.tx, { placementId: input.placementId, at: input.closedAt });
         if (!terms.ok) return terms; // never priced on a guess (AP11); the event is retried
-        lockedRateMinor = BigInt(terms.value.lockedRateMinor);
+        lockedRateMinor = BigInt(terms.value.lockedRate.amountMinor);
         lockedUnit = terms.value.rateUnit;
+        if (fieldId === null) {
+          const summary = await ctx.query(StaffingGetPlacementSummary, ctx.tx, { placementId: input.placementId });
+          if (!summary.ok) return summary;
+          fieldId = summary.value.fieldId;
+        }
       }
 
       let level: string | null = null;
-      if (input.fieldId !== null) {
-        const lv = await ctx.query(RecordGetLevel, ctx.tx, { practitionerId: input.practitionerId, fieldId: input.fieldId });
-        if (lv.ok) level = lv.value.level;
+      if (fieldId !== null) {
+        const lv = await ctx.query(RecordGetLevel, ctx.tx, { practitionerId: input.practitionerId, fieldId });
+        if (lv.ok) level = lv.value.field?.levelCode ?? null;
         else if (input.placementId === null) return lv; // non-placement work prices by level (C18)
       }
 
       let card: ResolvedCard | null = input.rateQuoteId !== null ? await cardById(ctx.tx, input.rateQuoteId) : null;
-      card ??= await getRateCard(ctx.tx, { paySubject: input.paySubject, fieldId: input.fieldId, level, payLocationGroup: null, at: input.closedAt });
+      card ??= await getRateCard(ctx.tx, { paySubject: input.paySubject, fieldId, level, payLocationGroup: null, at: input.closedAt });
       card ??= await getRateCard(ctx.tx, { paySubject: input.paySubject, fieldId: null, level: null, payLocationGroup: null, at: input.closedAt });
       if (card === null) return payFail('rateCardMissing', { paySubject: input.paySubject });
 
@@ -105,7 +113,7 @@ export const AccrueWorkTime = defineCommand({
             id, practitionerId: input.practitionerId, lineType: p.lineType, direction: 'credit', sourceType: 'work_session',
             sourceId: input.workSessionId, revision: 0, correctsLineId: null, cycleId: cycle.id, workDateOn,
             placementId: input.placementId, engagementId: input.engagementId, projectId: input.projectId, labOrgId: input.labOrgId,
-            briefId, fieldId: input.fieldId, level,
+            briefId, fieldId, level,
             rateSource: p.rateMinor === null ? 'formula' : input.placementId !== null ? 'placement_locked' : 'rate_card',
             rateCardId: card.rateCardId, rateMethodVersionId: card.rateMethodVersionId, rateMinor: p.rateMinor, rateUnit: p.rateUnit,
             loggedSeconds: p.loggedSeconds, paidSeconds: p.paidSeconds, capSeconds: p.capSeconds,

@@ -7,11 +7,10 @@
  * when the window would overlap a scheduled pay run (C5, D-58): Platform owns the window, Finance owns the pay
  * calendar, and an override is a two-person change with a Decision Record (35 R-148).
  */
-import { defineCommand, isSystem, ok, type Instant } from '@pantheons/kernel';
+import { defineCommand, isSystem, ok, type CommandContext, type Instant, type Result } from '@pantheons/kernel';
 import { z } from 'zod';
-import { ListUpcomingPayRuns } from '@pantheons/contracts/pay';
-import { PlatformIncidentUpdated, PlatformMaintenanceWindowChanged } from '@pantheons/contracts/platform';
-import { SERVICE_COMPONENTS } from '@pantheons/contracts/platform';
+import { ListPayRuns } from '@pantheons/contracts/pay';
+import { PlatformIncidentUpdated, PlatformMaintenanceWindowChanged, SERVICE_COMPONENTS } from '@pantheons/contracts/platform';
 import { lintPublicNote } from '../domain/text-lint';
 import { numberParameter } from '../infra/parameters';
 import {
@@ -44,7 +43,7 @@ function lintIncidentText(title: string, whatItMeans: string): { ok: boolean; fi
   return { ok: a.ok && b.ok, findings: [...a.findings, ...b.findings] };
 }
 
-async function emitIncident(ctx: Parameters<typeof incidentById>[0] extends never ? never : import('@pantheons/kernel').CommandContext, incidentId: string): Promise<import('@pantheons/kernel').Result<void>> {
+async function emitIncident(ctx: CommandContext, incidentId: string): Promise<Result<void>> {
   const incident = await incidentById(ctx.tx, incidentId);
   if (incident === null) return pfail('notFound', { incidentId });
   const emitted = await ctx.emit(
@@ -313,14 +312,16 @@ export const ScheduleMaintenanceWindow = defineCommand({
 
     // C5: a pay run never falls inside a maintenance window. If 17 has not registered its query the command
     // fails closed on the dependency rather than scheduling a window it cannot check.
-    const payRuns = await ctx.query(ListUpcomingPayRuns, ctx.tx, {});
-    if (!payRuns.ok) return pfail('dependencyUnavailable', { query: 'pay.ListUpcomingPayRuns', error: payRuns.error.code });
+    const payRuns = await ctx.query(ListPayRuns, ctx.tx, { limit: 30 });
+    if (!payRuns.ok) return pfail('dependencyUnavailable', { query: 'pay.ListPayRuns', error: payRuns.error.code });
     const windowStart = Date.parse(input.startsAt);
     const windowEnd = Date.parse(input.endsAt);
-    for (const run of payRuns.value as readonly { scheduledPayOn?: string; payOn?: string }[]) {
-      const payOn = run.scheduledPayOn ?? run.payOn;
-      if (payOn === undefined) continue;
-      const dayStart = Date.parse(`${payOn.slice(0, 10)}T00:00:00.000Z`);
+    const payDays = [
+      ...payRuns.value.schedule.upcoming.map((c) => c.scheduledPayOn),
+      ...payRuns.value.runs.filter((r) => r.status !== 'settled' && r.status !== 'sent').map((r) => r.scheduledPayOn),
+    ];
+    for (const payOn of payDays) {
+      const dayStart = Date.parse(`${String(payOn).slice(0, 10)}T00:00:00.000Z`);
       const dayEnd = dayStart + 86_400_000;
       if (windowStart < dayEnd && windowEnd > dayStart) {
         return pfail('maintenanceOverlapsPayRun', { payOn });
@@ -362,7 +363,7 @@ export const ScheduleMaintenanceWindow = defineCommand({
   },
 });
 
-async function emitWindow(ctx: import('@pantheons/kernel').CommandContext, windowId: string): Promise<import('@pantheons/kernel').Result<void>> {
+async function emitWindow(ctx: CommandContext, windowId: string): Promise<Result<void>> {
   const w = await windowById(ctx.tx, windowId);
   if (w === null) return pfail('notFound', { windowId });
   const emitted = await ctx.emit(
