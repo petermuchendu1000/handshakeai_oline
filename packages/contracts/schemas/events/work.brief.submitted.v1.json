@@ -24,6 +24,14 @@
       },
       "brief_type_code": {},
       "purpose": {},
+      "pay_subject": {
+        "anyOf": [
+          {},
+          {
+            "type": "null"
+          }
+        ]
+      },
       "qualification_attempt_id": {
         "$ref": "#/$defs/EntityId"
       },

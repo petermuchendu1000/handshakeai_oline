@@ -49,6 +49,14 @@
       },
       "protected_category": {},
       "close_reason": {},
+      "pay_subject": {
+        "anyOf": [
+          {},
+          {
+            "type": "null"
+          }
+        ]
+      },
       "paused_seconds": {
         "type": "integer",
         "minimum": 0,
