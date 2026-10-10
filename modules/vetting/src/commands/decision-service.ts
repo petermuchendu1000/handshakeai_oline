@@ -3,7 +3,7 @@
  * ConfirmCapacityWaitlist and RequestMoreInformation (12 §3.4, §4.4–§4.6). Everything runs in the command's
  * transaction; the issue path records the DR first and writes the decision with its ID (C8, VET-1).
  */
-import { ok, type CommandContext, type Result } from '@pantheons/kernel';
+import { ok, toUuid, type CommandContext, type Result } from '@pantheons/kernel';
 import { VettingApplicationDecided } from '@pantheons/contracts/vetting';
 import { addDays, utcDate } from '../domain/dates';
 import { capacityAllowsAdmit, decisionAction, reviewRouteFor, type CapacityFacts, type IssuableOutcome, type Outcome } from '../domain/decision';
@@ -174,7 +174,7 @@ export async function issueDecision(ctx: CommandContext, i: IssueInput): Promise
       decidedBy: i.decidedBy,
       decidedByRoleLabel: i.decidedByRoleLabel,
       secondApproverId: i.secondApproverId,
-      decisionRecordId: dr.value.decisionRecordId,
+      decisionRecordId: toUuid(dr.value.decisionRecordId),
       draftId: i.draft?.id ?? null,
       reviewRoute: route,
       reviewDeadlineOn: dates.value.reviewDeadlineOn,

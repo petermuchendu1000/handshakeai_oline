@@ -9,14 +9,14 @@ import { entityForCountry, getPayee, insertPayee } from '../infra/payees';
 import { ProfileGetWorkAuthorisation } from '../infra/upstream';
 
 /**
- * The declared residence country, asked of 11 only when 17 has no payee yet: the declaration lives inside
- * `GetVerificationStatus`, which also carries credentials, identity and background checks, and an accrual for a
- * practitioner who already has a payee needs none of it.
+ * The declared residence country, asked of 11 only when 17 has no payee yet — an accrual for a practitioner who
+ * already has one needs no declaration at all. `null` whenever 11 cannot answer (including while the narrow query
+ * is unregistered): the caller then accrues without a payee and creates it later, never on a guessed country.
  */
 export async function payCountryOf(ctx: CommandContext, practitionerId: string): Promise<string | null> {
   if (await getPayee(ctx.tx, practitionerId)) return null;
   const r = await ctx.query(ProfileGetWorkAuthorisation, ctx.tx, { practitionerId });
-  return r.ok ? r.value.workAuthorisation.residenceCountry : null;
+  return r.ok ? r.value.residenceCountry : null;
 }
 
 /** Call `payCountryOf` before `asWriter` (other modules' queries run in the request role, never as writer_pay). */

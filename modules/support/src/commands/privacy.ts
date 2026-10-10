@@ -5,7 +5,7 @@
  * new one; no new identity documents are collected (24 §4.10 item 3).
  */
 import { SupportPrivacyRequestDecided, SupportPrivacyRequestExtended, SupportPrivacyRequestOpened } from '@pantheons/contracts/support';
-import { defineCommand, fail, newRefCode, ok, type CommandContext } from '@pantheons/kernel';
+import { defineCommand, fail, newRefCode, ok, toUuid, type CommandContext } from '@pantheons/kernel';
 import { z } from 'zod';
 import { SUPPORT_ERRORS } from '../domain/errors';
 import { extendedDueAt, isOpenPrivacy, regimeForCountry, statutoryDueAt, type Regime } from '../domain/privacy';
@@ -168,7 +168,7 @@ export const ExtendPrivacyRequest = defineCommand({
       const started = await startClock(w, { clockCode: 'SLA-PRIVACY-EXTENSION', subjectType: 'privacy_request', subjectId: row.id, targetValue: extTarget.value, parameterVersionRef: `${EXT_PARAM[row.regime]}@1`, labOrgId: null, practitionerId: row.subjectPractitionerId, dueAt: newDueAt, actor: ctx.actor });
       if (!started.ok) return started;
       await updatePrivacy(w, row.id, { status: 'extended', extension_reason_code: input.reasonCode, clock_id: started.value.clockId, due_at: started.value.dueAt });
-      await insertPrivacyEvent(w, { privacyRequestId: row.id, eventType: 'extended', fromStatus: 'in_progress', toStatus: 'extended', decisionRecordId: dr.value.decisionRecordId, detail: { reason_code: input.reasonCode, new_due_at: started.value.dueAt }, actorKind: actorKind(ctx), actorId: ctx.actor.userId });
+      await insertPrivacyEvent(w, { privacyRequestId: row.id, eventType: 'extended', fromStatus: 'in_progress', toStatus: 'extended', decisionRecordId: toUuid(dr.value.decisionRecordId), detail: { reason_code: input.reasonCode, new_due_at: started.value.dueAt }, actorKind: actorKind(ctx), actorId: ctx.actor.userId });
       const e = await ctx.emit(SupportPrivacyRequestExtended, { privacy_request_id: row.id, new_due_at: started.value.dueAt, decision_record_id: dr.value.decisionRecordId }, { aggregateId: row.id, subjectPractitionerId: row.subjectPractitionerId, decisionRecordId: dr.value.decisionRecordId });
       if (!e.ok) return e;
       return ok({ newDueAt: started.value.dueAt, decisionRecordId: dr.value.decisionRecordId });
@@ -193,8 +193,8 @@ export const RecordPrivacyFulfilment = defineCommand({
       if (!dr.ok) return dr;
       const stopped = await stopClock(w, row.clockId, 'decided', ctx.actor);
       if (!stopped.ok) return stopped;
-      await updatePrivacy(w, row.id, { status: 'fulfilled', decision_record_id: dr.value.decisionRecordId, fulfilment_refs: input.refs, closed_at: ctx.now });
-      await insertPrivacyEvent(w, { privacyRequestId: row.id, eventType: 'decided', fromStatus: row.status, toStatus: 'fulfilled', decisionRecordId: dr.value.decisionRecordId, detail: { outcome: 'fulfilled' }, actorKind: actorKind(ctx), actorId: ctx.actor.userId });
+      await updatePrivacy(w, row.id, { status: 'fulfilled', decision_record_id: toUuid(dr.value.decisionRecordId), fulfilment_refs: input.refs, closed_at: ctx.now });
+      await insertPrivacyEvent(w, { privacyRequestId: row.id, eventType: 'decided', fromStatus: row.status, toStatus: 'fulfilled', decisionRecordId: toUuid(dr.value.decisionRecordId), detail: { outcome: 'fulfilled' }, actorKind: actorKind(ctx), actorId: ctx.actor.userId });
       const e = await ctx.emit(SupportPrivacyRequestDecided, { privacy_request_id: row.id, outcome: 'fulfilled', decision_record_id: dr.value.decisionRecordId }, { aggregateId: row.id, subjectPractitionerId: row.subjectPractitionerId, decisionRecordId: dr.value.decisionRecordId });
       if (!e.ok) return e;
       return ok({ decisionRecordId: dr.value.decisionRecordId });
@@ -222,8 +222,8 @@ export const DecidePrivacyRequest = defineCommand({
       if (!dr.ok) return dr;
       const stopped = await stopClock(w, row.clockId, 'decided', ctx.actor);
       if (!stopped.ok) return stopped;
-      await updatePrivacy(w, row.id, { status, decision_record_id: dr.value.decisionRecordId, closed_at: ctx.now });
-      await insertPrivacyEvent(w, { privacyRequestId: row.id, eventType: 'decided', fromStatus: row.status, toStatus: status, decisionRecordId: dr.value.decisionRecordId, detail: { outcome: status, reason_code: input.reasonCode }, actorKind: actorKind(ctx), actorId: ctx.actor.userId });
+      await updatePrivacy(w, row.id, { status, decision_record_id: toUuid(dr.value.decisionRecordId), closed_at: ctx.now });
+      await insertPrivacyEvent(w, { privacyRequestId: row.id, eventType: 'decided', fromStatus: row.status, toStatus: status, decisionRecordId: toUuid(dr.value.decisionRecordId), detail: { outcome: status, reason_code: input.reasonCode }, actorKind: actorKind(ctx), actorId: ctx.actor.userId });
       const e = await ctx.emit(SupportPrivacyRequestDecided, { privacy_request_id: row.id, outcome: status, decision_record_id: dr.value.decisionRecordId }, { aggregateId: row.id, subjectPractitionerId: row.subjectPractitionerId, decisionRecordId: dr.value.decisionRecordId });
       if (!e.ok) return e;
       return ok({ decisionRecordId: dr.value.decisionRecordId, status });

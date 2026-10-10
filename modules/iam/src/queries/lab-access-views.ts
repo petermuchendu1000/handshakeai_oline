@@ -4,7 +4,7 @@
  * grants a lab is entitled to see (D-82).
  */
 import { defineQuery, fail, isStaff, isSystem, ok } from '@pantheons/kernel';
-import { GetLabAccessSettings, ListApiKeys, ListStaffWithTenantAccess } from '@pantheons/contracts/iam';
+import { GetLabAccessSettings, ListApiKeys, ListStaffWithTenantAccess, ListTenantsWithoutAdmin } from '@pantheons/contracts/iam';
 import { sqlOf } from '@pantheons/db';
 import { API_KEY_SCOPES, apiKeyState, verificationRecord } from '../domain/lab-access';
 import { IAM_ERRORS } from '../domain/errors';
@@ -134,5 +134,31 @@ export const listStaffWithTenantAccess = defineQuery(ListStaffWithTenantAccess, 
         justificationRef: r.justification_ref,
       })),
     });
+  },
+});
+
+/**
+ * iam.ListTenantsWithoutAdmin (10 §4.4 item 1): tenants nobody can get into. A `lab_access_policies` row
+ * means `ProvisionLabOrgAccess` ran, so the tenant exists as far as 10 is concerned; no active membership and
+ * no pending invitation means no human can reach it. That is the state the first-admin job exists to clear,
+ * and the reason it must be a *recurring* job rather than a one-shot on the creation event: if 13 had not yet
+ * named the first admin when the event arrived, nothing else would ever come back for it.
+ */
+export const listTenantsWithoutAdmin = defineQuery(ListTenantsWithoutAdmin, {
+  authorize: (actor) => isSystem(actor),
+  handler: async (ctx, input) => {
+    const rows = await sqlOf(ctx.tx)<{ lab_org_id: string }[]>`
+      select p.lab_org_id
+        from iam.lab_access_policies p
+       where not exists (
+               select 1 from iam.lab_memberships m
+                where m.lab_org_id = p.lab_org_id
+                  and (m.status in ('active', 'suspended')
+                       or (m.status = 'invited'
+                           and exists (select 1 from iam.lab_invitations i
+                                        where i.membership_id = m.id and i.status = 'pending' and i.expires_at > now()))))
+       order by p.lab_org_id
+       limit ${input.limit}`;
+    return ok({ labOrgIds: rows.map((r) => r.lab_org_id) });
   },
 });

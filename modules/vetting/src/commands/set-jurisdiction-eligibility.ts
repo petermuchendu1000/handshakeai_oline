@@ -4,7 +4,7 @@
  * `ELIGIBILITY/set`; emits `vetting.jurisdiction.eligibility_changed` (14 notifies waitlists; 12 re-evaluates open
  * applications).
  */
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { VettingJurisdictionEligibilityChanged } from '@pantheons/contracts/vetting';
 import { z } from 'zod';
 import { checkEligibilityInput, ELIGIBILITY_VALUES, REASON_CATEGORIES } from '../domain/eligibility';
@@ -41,7 +41,7 @@ export const SetJurisdictionEligibility = defineCommand({
       const previous = await lockCurrentEligibility(w, input.countryCode, input.regionCode);
       const versionNo = (await maxEligibilityVersion(w, input.countryCode, input.regionCode)) + 1;
       if (previous) await supersedeEligibility(w, previous.id);
-      const eligibilityId = await insertEligibility(w, { ...input, versionNo, setBy: ctx.actor.userId as string, effectiveAt: ctx.now, decisionRecordId: dr.value.decisionRecordId });
+      const eligibilityId = await insertEligibility(w, { ...input, versionNo, setBy: ctx.actor.userId as string, effectiveAt: ctx.now, decisionRecordId: toUuid(dr.value.decisionRecordId) });
       const emitted = await ctx.emit(
         VettingJurisdictionEligibilityChanged,
         { country_code: input.countryCode, ...(input.regionCode ? { region_code: input.regionCode } : {}), eligibility: input.eligibility, previous_eligibility: previous?.eligibility ?? null, waitlist_allowed: input.waitlistAllowed, version_no: versionNo },

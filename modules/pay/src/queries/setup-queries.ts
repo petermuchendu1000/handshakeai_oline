@@ -34,7 +34,7 @@ export const getPaySetupQuery = defineQuery(GetPaySetup, {
     if (!practitionerId) return ok({ payee: null, countryCode: input.countryCode ?? null, rails: [], methods: [], taxProfile: null, taxFormNeeded: null, readiness: { ready: false, missing: ['payee'] }, nextPayOn: null, owedMinor: '0', methodChangeHoldHours: null });
     const payee = await getPayee(ctx.tx, practitionerId);
     const declared = await ctx.query(ProfileGetWorkAuthorisation, ctx.tx, { practitionerId });
-    const countryCode = input.countryCode ?? payee?.countryCode ?? (declared.ok ? declared.value.workAuthorisation.residenceCountry : null);
+    const countryCode = input.countryCode ?? payee?.countryCode ?? (declared.ok ? declared.value.residenceCountry : null);
     const rails = await railsForCountry(ctx.tx, countryCode);
     const methods = (await methodsOf(ctx.tx, [practitionerId])).filter((m) => m.status !== 'removed');
     const tp = currentTaxProfile(await taxProfilesOf(ctx.tx, practitionerId));

@@ -142,8 +142,8 @@ select tests.act_as_practitioner(:'prc_1');
 select is((select count(*) from support.rv_ticket_first_reply where audience = 'lab')::int, 0,
           'support.rv_ticket_first_reply: security_invoker keeps a practitioner out of lab rows');
 select tests.act_as_anon();
-select is((select count(*) from support.rv_ticket_first_reply)::int, 0,
-          'support.rv_ticket_first_reply: nothing for anon');
+select throws_ok($$ select * from support.rv_ticket_first_reply $$, '42501', null,
+                 'support.rv_ticket_first_reply: never for anon (the grant stops at authenticated)');
 select tests.reset_actor();
 
 select * from tests.assert_cross_tenant_denied('support.tickets', :'lab_a', :'lab_b');

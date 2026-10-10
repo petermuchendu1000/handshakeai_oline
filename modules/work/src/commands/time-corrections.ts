@@ -5,7 +5,7 @@
  * (`TIME-CORR/accept`, `TIME-CORR/reject`). Staff never lower a practitioner's time (C5); staff edits are never
  * invisible (the E-31 audit drawer shows each one with its reason and DR).
  */
-import { defineCommand, fail, ok } from '@pantheons/kernel';
+import { defineCommand, fail, ok, toUuid } from '@pantheons/kernel';
 import { sqlOf } from '@pantheons/db';
 import { z } from 'zod';
 import { WORK_ERRORS } from '../domain/errors';
@@ -117,7 +117,7 @@ export const DecideTimeCorrection = defineCommand({
         facts: { logged_seconds: c.loggedSeconds, requested_seconds: c.requestedSeconds, delta_seconds: c.deltaSeconds },
       });
       if (!dr.ok) return dr;
-      const done = await decideCorrection(w, c.id, { status, decidedBy: ctx.actor.userId, decisionReason: input.reason, decisionRecordId: dr.value.decisionRecordId });
+      const done = await decideCorrection(w, c.id, { status, decidedBy: ctx.actor.userId, decisionReason: input.reason, decisionRecordId: toUuid(dr.value.decisionRecordId) });
       if (!done) return failTransition(c.status, status);
       const emitted = await ctx.emit(
         WorkTimeCorrectionDecided,

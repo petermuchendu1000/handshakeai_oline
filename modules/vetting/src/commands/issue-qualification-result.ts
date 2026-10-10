@@ -6,7 +6,7 @@
  * practitioner snapshot and the challenge route (C10); stops `SLA-QUAL-RESULT`; emits
  * `vetting.qualification_result.issued`.
  */
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { VettingQualificationResultIssued } from '@pantheons/contracts/vetting';
 import { z } from 'zod';
 import { utcDate } from '../domain/dates';
@@ -118,7 +118,7 @@ export const IssueQualificationResult = defineCommand({
       const resultId = await insertResult(w, {
         attemptId: attempt.id, practitionerId: attempt.practitionerId, qualificationVersionId: version.id, outcome, bandCode: input.bandCode, proposedBandCode: attempt.proposedBandCode as string,
         thresholdBandCode: version.thresholdBandCode, bandSchemeVersion: scheme?.versionNo ?? 1, bandOverrideReasonSha256: overrideSha, summarySha256: summarySha,
-        isPartiallyGraded: attempt.excludedBriefCount > 0, decidedByKind, decidedBy, decidedByRoleLabel: label, decisionRecordId: dr.value.decisionRecordId, cause: 'initial',
+        isPartiallyGraded: attempt.excludedBriefCount > 0, decidedByKind, decidedBy, decidedByRoleLabel: label, decisionRecordId: toUuid(dr.value.decisionRecordId), cause: 'initial',
         supersedesResultId: null, challengeDeadlineOn: dates.challengeDeadlineOn, retakeAvailableOn: dates.retakeAvailableOn, validUntil: dates.validUntil, issuedAt: ctx.now,
       });
       const criteria = [];

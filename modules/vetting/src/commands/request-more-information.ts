@@ -3,7 +3,7 @@
  * with DR `APP/request_info`, pauses `SLA-APP-DECIDE` (reason `waiting_for_applicant`) under its own `CLOCK/pause`
  * DR, supersedes open drafts and emits `vetting.application.information_requested`. Never auto-declines.
  */
-import { defineCommand, ok } from '@pantheons/kernel';
+import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { VettingApplicationInformationRequested } from '@pantheons/contracts/vetting';
 import { z } from 'zod';
 import { addDays, utcDate } from '../domain/dates';
@@ -79,7 +79,7 @@ export const RequestMoreInformation = defineCommand({
       const decisionId = await insertDecision(w, {
         applicationId: app.id, practitionerId: app.practitionerId, fieldId: app.fieldId, outcome: 'need_info', reasonCode: input.reasonCode, reasoningSha256: reasoningSha,
         whatWouldChangeSha256: itemSha, bandCode: result?.result.bandCode ?? null, qualificationResultId: result?.result.id ?? null, capacitySnapshot: null,
-        decidedBy: ctx.actor.userId as string, decidedByRoleLabel: label, secondApproverId: null, decisionRecordId: dr.value.decisionRecordId, draftId,
+        decidedBy: ctx.actor.userId as string, decidedByRoleLabel: label, secondApproverId: null, decisionRecordId: toUuid(dr.value.decisionRecordId), draftId,
         reviewRoute: 'none', reviewDeadlineOn: null, reapplyAvailableOn: null, cause: 'initial', remedyId: null, supersedesDecisionId: null, issuedAt: ctx.now,
       });
       await updateDraft(w, draftId, { status: 'issued', issuedDecisionId: decisionId });

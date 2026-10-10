@@ -12,7 +12,6 @@ import { GetPlacementSummary, GetPlacementTerms } from '@pantheons/contracts/sta
 import { GetLevel } from '@pantheons/contracts/record';
 import { GetEngagementTerms } from '@pantheons/contracts/labs';
 import { GetSubmissionFacts } from '@pantheons/contracts/work';
-import { GetVerificationStatus } from '@pantheons/contracts/profile';
 
 const uuid = z.uuid();
 
@@ -50,8 +49,22 @@ export const WorkListClosedSessions = queryDescriptor({
 });
 
 /**
- * 11: the practitioner's declared residence and tax residence country, which 11 publishes inside
- * `GetVerificationStatus` (`workAuthorisation`) — there is no narrower query, and 17 needs only those two fields.
- * Owner, staff or system may call it, which covers accrual (system), E-33 (the practitioner) and ops.
+ * 11: the practitioner's declared residence and tax residence country — the pay country for a payee row (§3.11)
+ * and the tax form that follows from it. Owner, staff or system may call it, which covers accrual (system), E-33
+ * (the practitioner) and ops.
+ *
+ * **11 owes this narrow query.** 11 publishes the declaration only inside `GetVerificationStatus`, which also
+ * carries identity (document country, failure codes, handoff state, manual-review reasons), credentials and
+ * background checks. 17 reading that would hand the pay module identity-verification detail it has no business
+ * holding, so the gap stays open on **data-minimisation** grounds (C15; a module reads the least it needs), not
+ * because the wide query is unavailable — it is available, and is the wrong contract.
+ *
+ * Until 11 registers it the call answers `PROFILE.QUERY_NOT_REGISTERED` and both callers degrade rather than
+ * guess: an accrual still accrues and the payee is created later (§3.11 "Pay never waits for it"), and E-33 shows
+ * no prefilled country. Nothing is priced or paid on a missing declaration.
  */
-export const ProfileGetWorkAuthorisation = GetVerificationStatus;
+export const ProfileGetWorkAuthorisation = queryDescriptor({
+  name: 'profile.GetWorkAuthorisation',
+  input: z.object({ practitionerId: uuid }),
+  output: z.object({ residenceCountry: z.string().nullable(), taxResidenceCountry: z.string().nullable() }),
+});

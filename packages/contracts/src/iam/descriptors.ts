@@ -680,6 +680,17 @@ export const GetLabAccessSettings = queryDescriptor({
   }),
 });
 
+/**
+ * `ListTenantsWithoutAdmin` (10 §4.4 item 1): tenants that have been provisioned but have nobody who can get
+ * in — no active member and no invitation still pending. System only; the job that invites the first admin
+ * reads it. A tenant that appears here cannot be used by the customer at all, so it is a defect, not a state.
+ */
+export const ListTenantsWithoutAdmin = queryDescriptor({
+  name: 'iam.ListTenantsWithoutAdmin',
+  input: z.object({ limit: z.number().int().min(1).max(200).default(50) }),
+  output: z.object({ labOrgIds: z.array(uuid) }),
+});
+
 /** `ListStaffWithTenantAccess` (10 §5.2; L-19, L-21 — D-82: a lab sees which of our staff can reach its data). */
 export const ListStaffWithTenantAccess = queryDescriptor({
   name: 'iam.ListStaffWithTenantAccess',

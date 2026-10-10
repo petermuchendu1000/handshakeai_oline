@@ -222,7 +222,7 @@ export const PublishBriefConfigVersion = defineCommand({
           ...(input.secondApproverUserId ? { secondApproverUserId: input.secondApproverUserId } : {}),
         });
         if (!dr.ok) return dr;
-        const moved = await setConfigStatus(w, config.id, ['draft'], { status: 'scheduled', changeClass: 'judgment', publishedAt: ctx.now, publishedBy: ctx.actor.userId, effectiveAt: ctx.now, standardReleaseId: input.standardReleaseId, decisionRecordId: dr.value.decisionRecordId });
+        const moved = await setConfigStatus(w, config.id, ['draft'], { status: 'scheduled', changeClass: 'judgment', publishedAt: ctx.now, publishedBy: ctx.actor.userId, effectiveAt: ctx.now, standardReleaseId: input.standardReleaseId, decisionRecordId: toUuid(dr.value.decisionRecordId) });
         if (!moved) return failTransition(config.status, 'scheduled');
         await ctx.recordAudit({ action: 'publish', objectType: 'brief_config_version', objectId: config.id, labOrgId: config.labOrgId, decisionRecordId: dr.value.decisionRecordId, details: { status: 'scheduled' } });
         return ok({ configVersionId: config.id, status: 'scheduled' as const });

@@ -261,7 +261,7 @@ export const CreditOutageTime = defineCommand({
           facts: { seconds, incident_ref: input.incidentRef },
         });
         if (!dr.ok) return dr;
-        await appendEvent(w, { sessionId: session.id, type: 'outage_credit', cause: 'incident', source: 'system', tabId: null, occurredAt: ctx.now, clientEventId: null, clientOccurredAt: null, clientMonoMs: null, seconds, refersToGapFrom: gapFrom, incidentRef: input.incidentRef, decisionRecordId: dr.value.decisionRecordId });
+        await appendEvent(w, { sessionId: session.id, type: 'outage_credit', cause: 'incident', source: 'system', tabId: null, occurredAt: ctx.now, clientEventId: null, clientOccurredAt: null, clientMonoMs: null, seconds, refersToGapFrom: gapFrom, incidentRef: input.incidentRef, decisionRecordId: toUuid(dr.value.decisionRecordId) });
         await saveSession(w, session.id, { ...session, outageCreditSeconds: session.outageCreditSeconds + seconds });
         if (session.status === 'closed') {
           const e = await ctx.emit(WorkWorkSessionCredited, { session_id: typed.session(session.id), seconds, incident_ref: input.incidentRef, decision_record_id: dr.value.decisionRecordId }, { aggregateId: session.id, tenantId: session.labOrgId, subjectPractitionerId: session.practitionerId });

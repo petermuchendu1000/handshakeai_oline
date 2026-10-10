@@ -7,13 +7,16 @@
  * invitation token (which goes into the link 22 emails) and the API key (which L-17 shows once). Neither is
  * ever stored, logged or put in an event (I-10-13).
  */
-import { fail, ok, type ActorContext, type Result } from '@pantheons/kernel';
+import { fail, ok, systemActor, type ActorContext, type Result } from '@pantheons/kernel';
+import { GetLabOrgSetup } from '@pantheons/contracts/labs';
+import { ListTenantsWithoutAdmin } from '@pantheons/contracts/iam';
 import { AcceptLabInvitation, InviteLabMember, ResendLabInvitation } from '../commands/lab-members';
 import { CreateApiKey, RotateApiKey } from '../commands/api-keys';
 import { ConfigureSso, VerifySsoDomain } from '../commands/lab-sso';
 import { IAM_ERRORS } from '../domain/errors';
 import { emailInputSchema, normaliseEmail } from '../domain/email';
 import { apiKeyPrefix, formatApiKey, txtRecordsProveDomain, verificationRecord, type InvitationKind } from '../domain/lab-access';
+import { renderInvitationEmail } from '../domain/invitation-email';
 import type { IamRuntime } from './runtime';
 
 /** base64url over 32 random bytes: 43 characters, no padding (the token and the key secret share the shape). */
@@ -27,10 +30,64 @@ function randomSecret(rt: IamRuntime): string {
 export interface InvitationSent {
   readonly membershipId: string;
   readonly invitationId: string;
-  /** The link token, in plain form, for this one call only: 22 puts it in the email and we never keep it. */
+  /**
+   * The link token, in plain form, for this one call only. It is used to build the accept link and is then
+   * dropped: it is never stored, logged, put in an event or returned to a browser (I-10-13).
+   */
   readonly token: string;
   readonly roleCode: string;
   readonly expiresAt: string | null;
+  /**
+   * Whether the invitation email actually went out. False means the row exists and the person has no way to
+   * use it — the caller shows that rather than reporting a send that did not happen.
+   */
+  readonly delivered: boolean;
+}
+
+/**
+ * Sends the accept link. 10 sends this one itself rather than handing it to 22: see
+ * `domain/invitation-email.ts` for why the token cannot leave the module. A send failure is returned, never
+ * thrown and never swallowed — an invitation nobody receives is the whole bug this path exists to fix.
+ */
+async function sendInvitation(
+  rt: IamRuntime,
+  args: {
+    readonly to: string;
+    readonly acceptUrl: string;
+    readonly orgName: string | null;
+    readonly roleName: string;
+    readonly expiresAt: string;
+    readonly kind: InvitationKind;
+    readonly resend: boolean;
+    readonly idempotencyKey: string;
+  },
+): Promise<boolean> {
+  const email = renderInvitationEmail({
+    orgName: args.orgName,
+    roleName: args.roleName,
+    acceptUrl: args.acceptUrl,
+    expiresOn: args.expiresAt.slice(0, 10),
+    kind: args.kind,
+    resend: args.resend,
+  });
+  try {
+    await rt.email.send({
+      from: rt.emailFrom,
+      to: [args.to],
+      subject: email.subject,
+      html: email.html,
+      text: email.text,
+      idempotencyKey: args.idempotencyKey,
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** `<base>/invite/<token>`: the app host, because an invitee who has never signed in cannot sign in on labs. */
+export function acceptUrl(base: string, token: string): string {
+  return `${base.replace(/\/+$/, '')}/invite/${encodeURIComponent(token)}`;
 }
 
 /** L-21 "Invite people" and L-03's guest signer. The address is normalised and hashed before the command. */
@@ -45,6 +102,8 @@ export async function inviteLabMember(
     readonly projectIds?: readonly string[];
     readonly kind?: InvitationKind;
     readonly expiresAt?: string | null;
+    /** Origin of the app host; the accept link is built from it. */
+    readonly acceptUrlBase: string;
   },
 ): Promise<Result<InvitationSent>> {
   const parsed = emailInputSchema.safeParse(form.email);
@@ -64,7 +123,20 @@ export async function inviteLabMember(
     expiresAt: form.expiresAt ?? null,
   });
   if (!invited.ok) return invited;
-  return ok({ ...invited.value, token });
+  // The organisation's own name, so the email says what the person is joining. 13 may not have one yet, and
+  // the template describes rather than guesses when it does not.
+  const setup = await rt.query(GetLabOrgSetup, actor, { labOrgId: form.labOrgId });
+  const delivered = await sendInvitation(rt, {
+    to: email,
+    acceptUrl: acceptUrl(form.acceptUrlBase, token),
+    orgName: setup.ok ? (setup.value.firstAdmin?.name ?? null) : null,
+    roleName: invited.value.roleCode,
+    expiresAt: invited.value.expiresAt ?? rt.clock.now(),
+    kind: form.kind ?? 'member',
+    resend: false,
+    idempotencyKey: invited.value.invitationId,
+  });
+  return ok({ ...invited.value, token, delivered });
 }
 
 /** L-21 "Resend". A new token, so a link that leaked stops working the moment the admin resends. */
