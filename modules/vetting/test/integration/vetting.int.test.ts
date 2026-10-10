@@ -77,16 +77,30 @@ function upstream(h: Harness, steps: 'done' | 'open', target: Target = { engagem
   return target;
 }
 
-/** `SLA-APP-DECIDE` as 26 will define it (not seeded yet; reported), in calendar days so no calendar is needed. */
+/**
+ * `SLA-APP-DECIDE` in calendar days, so these tests need no business calendar.
+ *
+ * 26 now seeds `SLA-APP-DECIDE` v1 as `active` (in `business_days` on a `contracting_entity` calendar), and
+ * `uq_sla_definitions__active` is a partial unique index on `clock_code where status = 'active'`. So the blind
+ * insert this used to do failed with `duplicate key value violates unique constraint
+ * "uq_sla_definitions__active"` from the moment that seed landed — a fixture that could only pass on a database
+ * nobody else had touched. It steps the active definition aside instead, which
+ * `sla_definitions__immutable_after_active` permits (`active -> superseded` is its one allowed transition), and
+ * takes the next free `version_no` rather than a fixed 99 so it cannot collide with
+ * `uq_sla_definitions__clock_code__version_no` either. Every statement here is inside the test's transaction and
+ * rolls back with it, so the shared database is left exactly as it was found.
+ */
 async function defineDecisionClock(h: Harness): Promise<void> {
   await h.sql('postgres', `
     with p as (insert into platform.config_parameters (key, owner_module, value_type, unit, description, is_public)
                values ('vetting.int_test_app_decide_days', 'vetting', 'int', 'days', 'int test', false) returning id)
     insert into platform.config_parameter_versions (parameter_id, version_no, value, effective_from, reason, set_by_user_id)
     select id, 1, '10'::jsonb, now() - interval '1 minute', 'int test', '00000000-0000-0000-0000-000000000000' from p;
+    update platform.sla_definitions set status = 'superseded' where clock_code = 'SLA-APP-DECIDE' and status = 'active';
     insert into platform.sla_definitions (clock_code, version_no, status, name, starts_on, stops_on, unit, target_parameter_key, calendar_rule, allowed_pause_reasons, owner_module)
-    values ('SLA-APP-DECIDE', 99, 'active', 'Application decision (test)', 'vetting.application.completed', 'vetting.decision.issued', 'calendar_days', 'vetting.int_test_app_decide_days',
-            'practitioner_residence', array['waiting_for_applicant', 'requirements_changed'], 'vetting');`);
+    select 'SLA-APP-DECIDE', coalesce(max(version_no), 0) + 1, 'active', 'Application decision (test)', 'vetting.application.completed', 'vetting.decision.issued', 'calendar_days',
+           'vetting.int_test_app_decide_days', 'practitioner_residence', array['waiting_for_applicant', 'requirements_changed'], 'vetting'
+      from platform.sla_definitions where clock_code = 'SLA-APP-DECIDE';`);
 }
 
 const startInput = (t: Target) => ({ targetType: 'engagement' as const, engagementId: t.engagementId, panelId: null, source: 'direct' as const, idempotencyKey: `apply-${uuid()}` });
