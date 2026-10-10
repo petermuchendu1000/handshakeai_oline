@@ -152,11 +152,17 @@ async function signedEngagement(h: Harness, opts: { showPlacesCount: boolean; pl
     insert into labs.sow_signature_texts (typed_name_sha256, lab_org_id, typed_name, signer_title)
       values (repeat('b', 64), '${ids.org}', 'Sample Lab Signer', 'Head of Data'),
              (repeat('c', 64), '${ids.org}', 'Sample Company Signatory', 'Director');
-    insert into labs.sow_signatures (lab_org_id, sow_version_id, party, signer_role, typed_name_sha256, method, signed_content_sha256, reauth_at)
-      values ('${ids.org}', '${ids.sowv}', 'lab', 'lab_signer', repeat('b', 64), 'typed_in_app', repeat('a', 64), now() - interval '10 days'),
-             ('${ids.org}', '${ids.sowv}', 'pantheons', 'company_signatory', repeat('c', 64), 'typed_in_app', repeat('a', 64), now() - interval '10 days');
+    insert into labs.sow_signatures (lab_org_id, sow_version_id, party, signer_role, signer_user_id, typed_name_sha256, method, signed_content_sha256, reauth_at)
+      values ('${ids.org}', '${ids.sowv}', 'lab', 'lab_signer', '${ids.any}', repeat('b', 64), 'typed_in_app', repeat('a', 64), now() - interval '10 days'),
+             ('${ids.org}', '${ids.sowv}', 'pantheons', 'company_signatory', '${ids.any}', repeat('c', 64), 'typed_in_app', repeat('a', 64), now() - interval '10 days');
     update labs.sow_versions set status = 'signed', signed_at = now() - interval '10 days' where id = '${ids.sowv}';
     update labs.sows set status = 'signed', signed_version_id = '${ids.sowv}', signed_at = now() - interval '10 days' where id = '${ids.sow}';
+    -- Signing is what points the project at its SOW (13 §4.6 step 5), and the engagement guard reads it from there.
+    update labs.projects set current_sow_id = '${ids.sow}' where id = '${ids.proj}';
+    -- An engagement opens only on a project past contracting, and the phase guard allows one step at a time.
+    update labs.projects set phase = 'contracting' where id = '${ids.proj}';
+    update labs.projects set phase = 'panel_forming' where id = '${ids.proj}';
+    update labs.projects set phase = 'production' where id = '${ids.proj}';
     insert into labs.engagements (id, lab_org_id, project_id, title, summary, status, brief_type_codes, requirements,
       requirements_schema_version, standard_id, workflow_id, rate_card_id, rate_method_version_id, rate_minor, rate_unit,
       currency, hours_per_week_min, hours_per_week_max, expected_length_days, expected_start_on, expected_end_on,
