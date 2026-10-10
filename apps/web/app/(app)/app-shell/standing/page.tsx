@@ -84,10 +84,10 @@ export default async function Page({ searchParams }: { searchParams: Params }) {
         <aside className="pa-two-col__rail">
           <Card title={t('component.standing.rights.title')}>
             <ul className="pa-rights">
-              <li><Gate commitment="C2" live={t('component.standing.rights.notice')} prelive={t('component.standing.rights.notice')} /></li>
-              <li><Gate commitment="C4" live={t('component.standing.rights.reasons')} prelive={t('component.standing.rights.reasons')} /></li>
-              <li><Gate commitment="C4" live={t('component.standing.rights.review')} prelive={t('component.standing.rights.review')} /></li>
-              <li><Gate commitment="C5" live={t('component.standing.rights.paid')} prelive={t('component.standing.rights.paid')} /></li>
+              <li><Gate commitment="C2" live={t('component.standing.rights.notice')} prelive={t('component.standing.rights.noticePrelive')} /></li>
+              <li><Gate commitment="C4" live={t('component.standing.rights.reasons')} prelive={t('component.standing.rights.reasonsPrelive')} /></li>
+              <li><Gate commitment="C4" live={t('component.standing.rights.review')} prelive={t('component.standing.rights.reviewPrelive')} /></li>
+              <li><Gate commitment="C5" live={t('component.standing.rights.paid')} prelive={t('component.standing.rights.paidPrelive')} /></li>
             </ul>
           </Card>
           <Card title={t('component.standing.contact.title')}>

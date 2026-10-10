@@ -130,7 +130,7 @@
   "A-08.anon": "Pseudonymous",
 
   "A-10.header.title": "Wind-down and endings",
-  "A-10.header.lede": "Live placements and the ending batches with their wind-down pay.",
+  "A-10.header.lede": "Live placements and the ending batches with their wind-down pay lines.",
   "A-10.notFound": "This project isn't available.",
   "A-10.live.title": "Live placements",
   "A-10.live.none": "No live placements.",
@@ -146,7 +146,7 @@
   "A-10.batch.scope": "Scope",
   "A-10.batch.reason": "Reason",
   "A-10.batch.status": "Status",
-  "A-10.batch.windDown": "Total wind-down pay",
+  "A-10.batch.windDown": "Total of the wind-down pay lines",
   "A-10.batch.proposedEnd": "Proposed end",
   "A-10.batch.secondApprover": "Needs a second approver",
   "A-10.col.windDown": "Wind-down",

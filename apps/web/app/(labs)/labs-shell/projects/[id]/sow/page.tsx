@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Banner, Button, Card, Field, Gate, Heading, Input, PageHeader, Table, Td, Textarea, Th, formatDate } from '@pantheons/ui';
+import { Banner, Button, Card, Field, Gate, Heading, Input, PageHeader, Table, Td, Textarea, Th, formatBps, formatDate } from '@pantheons/ui';
 import { GetSow, GetSowDiff } from '@pantheons/contracts/labs';
 import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
@@ -236,8 +236,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             ) : (
               <p>
                 {v.payShare.bps !== null
-                  ? t('L-03.payShare.exact', { percent: (v.payShare.bps / 100).toFixed(1) })
-                  : t('L-03.payShare.band', { min: ((v.payShare.bandMinBps ?? 0) / 100).toFixed(0), max: ((v.payShare.bandMaxBps ?? 0) / 100).toFixed(0) })}
+                  ? t('L-03.payShare.exact', { share: formatBps(v.payShare.bps) })
+                  : t('L-03.payShare.band', { min: formatBps(v.payShare.bandMinBps ?? 0), max: formatBps(v.payShare.bandMaxBps ?? 0) })}
               </p>
             )}
             <p className="pa-labs-meta">{t('L-03.payShare.method')}</p>

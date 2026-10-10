@@ -43,6 +43,7 @@
   "component.workspace.artefact.failed": "{label} didn’t load. Retry · Report a problem",
   "component.workspace.protected.hidden": "Protected content hidden. {note} Click to reveal.",
   "component.workspace.protected.reveal": "Show this content",
+  "component.workspace.state.seeSubmission": "See your submission",
   "component.workspace.protected.note": "You opted in to this Protected assignment. Step away at any time; your time is paid and stepping away carries no penalty.",
   "component.workspace.standards.pinned": "You are judged against Standard {version}",
   "component.workspace.standards.search": "Search clauses (press /)",

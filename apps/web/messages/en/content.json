@@ -59,7 +59,7 @@
   "L-26.requests.statusWithdrawn": "Withdrawn",
   "L-26.requests.unavailable": "Your requests could not be read just now. They are not lost; try again in a moment.",
   "L-26.new.title": "Request documents",
-  "L-26.new.intro": "Choose what you need. We answer within the published number of business days, and we tell you if something does not exist.",
+  "L-26.new.intro": "Choose what you need. Your request gets a date we answer by, and we tell you if something does not exist.",
   "L-26.new.submit": "Send the request",
   "L-26.new.items": "Documents",
   "L-26.new.requestType": "What do you need?",

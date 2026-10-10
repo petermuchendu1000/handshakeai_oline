@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { GetReviewRecord } from '@pantheons/contracts/quality';
-import { Card, EmptyState, Gate, Link, PageHeader, StatusChip, Table, Td, Th, formatDate } from '@pantheons/ui';
+import { Card, EmptyState, Gate, Link, PageHeader, StatusChip, Table, Td, Th, formatBps, formatDate } from '@pantheons/ui';
 import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { AppSurfaceShell } from '@/shells/surface-shells';
@@ -51,7 +51,7 @@ export default async function Page() {
             {t('E-26.basis', { reviews: record.basis.reviews, briefs: record.basis.briefs })}
             {record.basis.reviewRateBps === null
               ? ''
-              : ` · ${t('E-26.reviewRate', { rate: (record.basis.reviewRateBps / 100).toFixed(1) })}`}
+              : ` · ${t('E-26.reviewRate', { rate: formatBps(record.basis.reviewRateBps) })}`}
           </p>
           <Table caption={t('E-26.band')} captionHidden density="compact">
             <thead>

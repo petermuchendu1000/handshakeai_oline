@@ -27,7 +27,7 @@ export default async function Page({ params }: { params: Params }) {
   const review = submissionId ? await runQuery(GetSubmissionForReview, actor, { submissionId }) : null;
   if (!review || !review.ok) {
     return (
-      <WorkspaceSurfaceShell title={t('W-05.header.title')} briefRef={briefId}>
+      <WorkspaceSurfaceShell title={t('W-05.header.title')} >
         <div className="pa-ws-centered">
           <EmptyState title={t('W-05.notAssigned')} icon="info" />
         </div>

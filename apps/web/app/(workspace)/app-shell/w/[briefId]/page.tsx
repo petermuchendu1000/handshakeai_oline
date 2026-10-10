@@ -27,7 +27,7 @@ export default async function Page({ params, searchParams }: { params: Params; s
   const r = await runQuery(GetBriefWorkspace, actor, { briefId });
   if (!r.ok) {
     return (
-      <WorkspaceSurfaceShell title={t('W-01.header.title')} briefRef={briefId}>
+      <WorkspaceSurfaceShell title={t('W-01.header.title')}>
         <div className="pa-ws-centered">
           <EmptyState title={t('component.workspace.state.notOpen')} icon="info" />
           <Button href="/home" variant="secondary">{t('component.workspace.backHome')}</Button>
@@ -45,7 +45,13 @@ export default async function Page({ params, searchParams }: { params: Params; s
       <WorkspaceSurfaceShell title={t('W-01.header.title')} briefRef={brief.ref}>
         <div className="pa-ws-centered">
           <EmptyState title={msg} icon="clock" />
-          {brief.engagementId ? <Button href={`/engagements/${brief.engagementId}`} variant="secondary">{t('component.workspace.back')}</Button> : null}
+          <div className="pa-ws-actions">
+            {/* A closed brief that was submitted has a real next step: the submission itself (W-06). */}
+            {brief.currentSubmissionId ? (
+              <Button href={`/w/${briefId}/submitted`} variant="primary">{t('component.workspace.state.seeSubmission')}</Button>
+            ) : null}
+            {brief.engagementId ? <Button href={`/engagements/${brief.engagementId}`} variant="secondary">{t('component.workspace.back')}</Button> : null}
+          </div>
         </div>
       </WorkspaceSurfaceShell>
     );

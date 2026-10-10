@@ -210,7 +210,7 @@
   "E-56.terms.title": "Terms",
   "E-56.terms.caps": "Exposure cap: {daily} per day, {weekly} per week.",
   "E-56.terms.capsUnset": "Exposure caps are not set yet, so Protected Assignments are not open.",
-  "E-56.terms.counselling": "Paid counselling: {sessions} sessions. Confidential — we never see what you discuss.",
+  "E-56.terms.counselling": "Paid counselling: {sessions} sessions. Confidential: what you discuss stays with the provider.",
   "E-56.terms.counsellingGatePrelive": "Paid counselling will be offered once Protected Assignments launch.",
   "E-56.settings.title": "Your settings",
   "E-56.settings.categories": "Categories",

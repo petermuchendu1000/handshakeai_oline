@@ -24,7 +24,7 @@ export default async function Page({ searchParams }: { searchParams: Params }) {
   const reason: Reason = state.ok && (REASON_KEYS as readonly string[]).includes(state.value.reason) ? (state.value.reason as Reason) : 'no_items';
   const headline = engagementId ? t('W-07.headlineEngagement') : t('W-07.headline');
   return (
-    <WorkspaceSurfaceShell title={t('W-07.header.title')} briefRef="">
+    <WorkspaceSurfaceShell title={t('W-07.header.title')}>
       <div className="pa-ws-centered pa-ws-centered--wide">
         <EmptyState title={headline} icon="clock">{t(`W-07.reason.${reason}`)}</EmptyState>
         <Card title={t('W-07.outlook.title')}>

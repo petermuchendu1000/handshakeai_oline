@@ -21,7 +21,7 @@ export default async function Page({ params, searchParams }: { params: Params; s
   const r = await runQuery(GetSubmissionConfirmation, actor, { briefId });
   if (!r.ok) {
     return (
-      <WorkspaceSurfaceShell title={t('W-06.header.title')} briefRef={briefId}>
+      <WorkspaceSurfaceShell title={t('W-06.header.title')}>
         <div className="pa-ws-centered">
           <Banner tone="notice">{t('work.action.submitError', { code: r.error.code })}</Banner>
           <Button href="/home" variant="secondary">{t('W-06.actions.done')}</Button>

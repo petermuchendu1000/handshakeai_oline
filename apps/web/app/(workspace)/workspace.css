@@ -55,6 +55,7 @@
 .pa-ws-criteria th, .pa-ws-criteria td { text-align: left; padding: 8px; border-bottom: 1px solid var(--pa-color-line, #e3dfd4); vertical-align: top; }
 .pa-ws-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .pa-ws-worklog { display: flex; align-items: center; gap: 8px; }
+.pa-ws-actions { display: flex; flex-wrap: wrap; gap: var(--pa-space-3); align-items: center; justify-content: center; }
 .pa-ws-centered { max-width: 640px; margin: 24px auto; padding: 0 16px; display: grid; gap: 16px; }
 .pa-ws-centered--wide { max-width: 720px; }
 .pa-ws-report-grid { display: grid; gap: 8px; }
