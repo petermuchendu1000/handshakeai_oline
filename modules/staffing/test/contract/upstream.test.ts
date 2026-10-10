@@ -191,8 +191,14 @@ describe('pay readiness and owed', () => {
 
 describe('labs.GetEngagementTerms — what 13 still owes 14', () => {
   const published = {
-    engagementId: '00000000-0000-4000-8000-000000000001', projectId: '00000000-0000-4000-8000-000000000002', title: 'T', summary: 'S', status: 'open',
-    briefTypeCodes: ['pairwise'], requirements: {}, rateMinor: '5000', rateUnit: 'hour', currency: 'GBP', rateCardId: '00000000-0000-4000-8000-000000000003',
+    engagementId: '00000000-0000-4000-8000-000000000001', labOrgId: '00000000-0000-4000-8000-000000000005', projectId: '00000000-0000-4000-8000-000000000002', title: 'T', summary: 'S', status: 'open',
+    briefTypeCodes: ['pairwise'], requirements: {}, requirementsSchemaVersion: 1,
+    // 13 now publishes the field of record, its sub-fields, the project's tier and lead, the rate method version
+    // and the Standard version in force; the keys below this line are still the ones it does not hold.
+    fieldId: '00000000-0000-4000-8000-000000000006', subFieldIds: [], securityTier: 'standard',
+    engagementLeadStaffId: null, standardVersionId: '00000000-0000-4000-8000-000000000007',
+    rateMethodVersionId: '00000000-0000-4000-8000-000000000008',
+    rateMinor: '5000', rateUnit: 'hour', currency: 'GBP', rateCardId: '00000000-0000-4000-8000-000000000003',
     hoursPerWeekMin: 20, hoursPerWeekMax: 30, expectedLengthDays: 90, expectedStartOn: '2026-02-01', expectedEndOn: '2026-05-01', timeZone: 'Europe/London',
     noticeDays: 14, monitoringPolicy: 'output_only_work_log', proctoringScope: null, sectorLabel: 'Health', clientName: null, clientNameDisclosure: 'withheld',
     eligibleCountryCodes: ['GB'], workAuthorisationRequired: true, visaSponsorshipOffered: false, isProtected: false, protectedCategories: [],

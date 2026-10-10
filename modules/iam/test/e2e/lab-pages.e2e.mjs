@@ -90,9 +90,13 @@ function setFlag(key, on) {
 const RUN = Date.now().toString(16).slice(-8);
 const hex = (n) => Array.from({ length: n }, (_, i) => RUN[i % RUN.length]).join('');
 
-const browser = await chromium
-  .launch({ executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome' })
-  .catch(() => chromium.launch());
+// Several agents share this container, so the browser runs lean: /dev/shm is small here and a full-page
+// screenshot of a long page is the first thing to be killed when memory runs out.
+const LAUNCH = {
+  executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome',
+  args: ['--disable-dev-shm-usage', '--no-sandbox', '--disable-gpu', '--disable-extensions', '--js-flags=--max-old-space-size=512'],
+};
+const browser = await chromium.launch(LAUNCH).catch(() => chromium.launch({ args: LAUNCH.args }));
 const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const page = await desktop.newPage();
 // `next dev` compiles a route on first request, so give every navigation room for a cold compile.
