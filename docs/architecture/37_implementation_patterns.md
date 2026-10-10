@@ -327,3 +327,53 @@ Test titles start with the document's test ID (ADR-0027); `(app side)` marks the
 | ~~`@pantheons/testing` has no DB harness~~ **Closed:** `@pantheons/testing/db` (`createDbHarness`, `dbActors`, `pantheons-db-lock`) | IAM's integration tests use it | testing |
 | DecisionRecorder not wired | Consequential commands fail closed (`STANDING.KERNEL_NOT_WIRED`) | 18 + composition root |
 | Ordering guard and `MarkConsumerDead` not in `deliverEvent` | Unordered delivery with receipts and failure counts only | 26 |
+
+## 19. The seeder (`tooling/seed`)
+
+`pnpm seed --profile=slice` builds a fixture world by calling **real module commands** through a composition root
+of its own, so every Decision Record, outbox event, work-log second and pay line in a seeded world is produced by
+the code production runs (`33` §3.5, `90` §7.2). Raw SQL appears only for rows no Pantheons command owns.
+
+```
+tooling/seed/src/
+  composition.ts    the seeder's composition root: one QueryRegistry over every module's `queries`, the real
+                    `standing.createDecisionRecorder`, `PgOutboxWriter`, `PgParameterReader`, `PgFlagsClient`,
+                    `pgAuditRecorder`; `command()` / `query()` mirror `runCommand` / `runQuery`; `lookup(name)`
+                    finds a command by `<module>.<Name>` (pay and quality export only their `commands` array);
+                    `drainOutbox()` is the relay
+  determinism.ts    `SeededPrng` (xoshiro128**), `SeedClock` (fixed start, ticks on every read), `seedIds`
+  personas.ts       `auth.users` + the real `iam.CompleteSignIn`; staff members and grants
+  steps.ts          the step runner: each step passes or fails with the command and its error code
+  profiles/slice.ts the 22-step slice world
+```
+
+Four rules the seeder keeps, and the reason for each:
+
+| Rule | Why |
+|---|---|
+| Through commands | A fixture written with `insert` proves nothing: the point of the slice is that the hand-offs, DRs and clocks happen. `ctx.expect(...)` unwraps a `Result` and fails the step with the module's own error code, so a broken hand-off is reported, never papered over |
+| No `SET ROLE` | `pantheons/no-set-role-outside-db` (`30` §4.5, ADR-0016): only `@pantheons/db`'s `withActor`/`asWriter` may assume an identity. `rt.sql(...)` runs as the seeder's own login role for rows no command owns and for read-back assertions; `rt.sqlAs(actor, ...)` goes through `withActor` when something must be read as a real actor |
+| The relay is real | `platform.deliver_event` is a queue-driven job in production. `drainOutbox()` loads each undelivered `platform.outbox_events` row and runs the real `deliverEvent` with the real subscriber registrations, recording failures through `platform.RecordConsumerFailure` exactly as the jobs route does. A consumer failure is reported as a step failure, with the consumer and its error code |
+| Everything synthetic | Names are "Sample …", addresses are `canary-<key>@example.test`, direct-identifier fields carry the `CANARY-` prefix the X10 scans look for (`33` §3.5) |
+
+**Run it** (local stack up, under the shared database lock, because a seeded world wants a fresh database):
+
+```sh
+flock /tmp/supabase-db.lock sh -c 'pnpm exec supabase db reset && pnpm seed --profile=slice'
+```
+
+`--seed=<string>` picks the PRNG seed, `--at=<instant>` pins the clock, `--out=<path>` moves the world file
+(default `tooling/seed/.out/slice.json`: every seeded id, every persona's e-mail, and the outcome of every step,
+which is what capture scripts and `e2e.slice_listing_to_statement` read).
+
+Two things the seeder must know about the environment, both worth keeping in mind elsewhere:
+
+- **`auth.users` token columns are `''`, never NULL.** GoTrue scans `confirmation_token`, `recovery_token`,
+  `email_change`, `email_change_token_new`, `email_change_token_current`, `phone_change`, `phone_change_token` and
+  `reauthentication_token` into Go strings; one NULL makes every `/auth/v1/admin/users/*` and token call answer
+  `500 Database error loading user` ("converting NULL to string is unsupported"), so a seeded persona cannot sign
+  in at all. Anything that writes `auth.users` directly writes the empty string.
+- **The clock cannot start in the past.** Parameters seeded by migrations record `effective_from = now()`, so a
+  clock fixed earlier than the migration run resolves no parameter at all (`PLATFORM.PARAMETER_MISSING`). The
+  default start instant is therefore the next whole minute of wall-clock time; `--at` pins it for a reproducible
+  run. Seeding parameters with a fixed historical `effective_from` would let the default become a constant.
