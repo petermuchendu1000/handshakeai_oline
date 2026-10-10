@@ -33,3 +33,39 @@ export const unconfiguredScreeningRoom: ScreeningRoomPort = {
   issueToken: async () => ({ ok: false }),
   stagingRecordingPath: (roomRef) => `staging/${roomRef}/recording`,
 };
+
+export interface VettingPorts {
+  readonly clock: VettingRuntime['clock'];
+  readonly hasher: KeyedEmailHasher;
+  readonly command: VettingRuntime['command'];
+  readonly query: VettingRuntime['query'];
+  readonly botCheck?: BotCheckPort;
+  readonly textGeneration?: TextGenerationPort;
+  readonly scheduling?: SchedulingPort;
+  readonly screeningRoom?: ScreeningRoomPort;
+  readonly sealer?: SensitiveObjectSealer | null;
+  readonly screeningStore?: ScreeningObjectStore | null;
+}
+
+/** No bot check wired: the port says so, and the caller refuses rather than silently accepting (00 §10). */
+export const unavailableBotCheck: BotCheckPort = { verify: async () => 'unavailable' };
+
+/**
+ * Builds the runtime 12's flows take (37 §8). The composition root calls this once and hands the result to
+ * `runFlowJob` and the Server Actions; each unwired provider port keeps its documented fail-closed default, so a
+ * flow degrades to its fallback instead of inventing a result (00 §10).
+ */
+export function configureVetting(ports: VettingPorts): VettingRuntime {
+  return {
+    clock: ports.clock,
+    hasher: ports.hasher,
+    command: ports.command,
+    query: ports.query,
+    botCheck: ports.botCheck ?? unavailableBotCheck,
+    textGeneration: ports.textGeneration ?? unavailableTextGeneration,
+    scheduling: ports.scheduling ?? unconfiguredScheduling,
+    screeningRoom: ports.screeningRoom ?? unconfiguredScreeningRoom,
+    sealer: ports.sealer ?? null,
+    screeningStore: ports.screeningStore ?? null,
+  };
+}

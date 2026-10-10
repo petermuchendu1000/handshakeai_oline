@@ -26,6 +26,7 @@ export {
 } from '@pantheons/contracts/support';
 
 export { draftAiAnswer, type DraftOutcome, type DraftRequest } from './flows/draft-ai-answer';
+export { configureSupport, unavailableBotCheck, unavailableEmailHasher, type SupportPorts } from './flows/configure';
 export type { SupportRuntime } from './flows/runtime';
 export { WorkersAiAnswerModel, FakeAnswerModel, WORKERS_AI_SUPPORT_MODEL } from './infra/workers-ai-answer-model';
 export { unavailableAnswerModel, type BotCheckPort, type EmailHasher, type SupportAnswerModel } from './domain/ports';

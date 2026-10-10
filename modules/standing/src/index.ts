@@ -11,3 +11,5 @@ import 'server-only';
 
 export { manifest } from './manifest';
 export * from './registry';
+export { configureStanding, unavailableAnchor, unconfiguredAnchors, type StandingPorts, type StandingRuntime } from './flows/runtime';
+export { runFlowJob, flowJobNames } from './flows/jobs';
