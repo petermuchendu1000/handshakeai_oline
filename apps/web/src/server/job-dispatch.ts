@@ -23,10 +23,12 @@
 import 'server-only';
 import * as comms from '@pantheons/comms';
 import * as labs from '@pantheons/labs';
+import * as pay from '@pantheons/pay';
 import * as profile from '@pantheons/profile';
 import { jobs } from './composition';
 import { commsRuntime } from './comms-runtime';
 import { labsRuntime } from './labs-runtime';
+import { payRuntime } from './pay-runtime';
 import { profileRuntime } from './profile-runtime';
 
 /** A module flow that runs OUTSIDE any transaction and opens its own short ones per command (00 §10, 26 §4.6). */
@@ -45,6 +47,7 @@ const flows: Readonly<Record<string, JobFlow>> = {
   ...Object.fromEntries(Object.entries(comms.workflows).map(([name, fn]) => [name, (c: string) => (fn as (rt: ReturnType<typeof commsRuntime>, c: string) => Promise<unknown>)(commsRuntime(), c)])),
   ...Object.fromEntries(Object.entries(profile.providerJobs).map(([name, j]) => [name, (c: string) => j.run(profileRuntime(), c)])),
   ...Object.fromEntries(Object.entries(labs.providerJobs).map(([name, j]) => [name, (c: string) => j.run(labsRuntime(), c)])),
+  ...Object.fromEntries(Object.entries(pay.providerJobs).map(([name, j]) => [name, (c: string) => j.run(payRuntime(), c)])),
 };
 
 export function resolveJob(jobName: string): ResolvedJob {
@@ -87,6 +90,8 @@ export function jobDeclarations(): JobScheduleDeclaration[] {
       ownerModule: j.jobName.split('.')[0] as string,
     });
   }
+  // 17 is absent on purpose: all six of its provider jobs are declared in `jobs.ts` as well, so the loop above
+  // already carries them with the module's own runtime and criticality rather than this file's stand-ins.
   const providerOnly: readonly { readonly name: string; readonly cron: string; readonly scope?: 'production' | 'all' }[] = [
     ...Object.entries(profile.providerJobs).map(([name, j]) => ({ name, cron: j.cron })),
     ...Object.entries(labs.providerJobs).map(([name, j]) => ({ name, cron: j.cron, scope: j.environmentScope })),
