@@ -4,6 +4,7 @@
  * trusted alone: the booking is re-read from Cal.com and must carry the lead reference set by the booking link.
  */
 import { ok, systemActor, type ActorContext, type Result } from '@pantheons/kernel';
+import { hmacSha256Hex, timingSafeEqualHex } from '../infra/hash';
 import { AttachLeadBooking } from '../commands/attach-lead-booking';
 import { SubmitLead } from '../commands/submit-lead';
 import { labsFail } from '../domain/errors';
@@ -78,4 +79,36 @@ export async function attachBookingFromWebhook(rt: LabsRuntime, bookingUid: stri
   const r = await rt.command(AttachLeadBooking, systemActor('labs.on_calcom_booking', correlationId), { leadRef: booking.value.leadRef, bookingRef: booking.value.uid, startsAt: booking.value.startsAt });
   if (!r.ok) return r.error.code === 'LABS.LEAD_NOT_FOUND' ? ok({ attached: false }) : r;
   return ok({ attached: r.value.attached });
+}
+
+/**
+ * Cal.com `BOOKING_CREATED` webhook (13 §5.4, §8). The raw body is verified against `x-cal-signature-256`
+ * (HMAC-SHA256 of the exact bytes under the configured secret) before anything is parsed; with no secret configured
+ * the hook is rejected (fail closed). The body is never trusted for the booking details: only the booking `uid` is
+ * taken from it and the booking is re-read from Cal.com (`AttachLeadBooking` via `attachBookingFromWebhook`). An
+ * unknown lead is accepted and ignored (13 §5.4).
+ */
+export async function handleCalcomWebhook(
+  rt: LabsRuntime,
+  secret: string | null,
+  raw: string,
+  headers: { get(name: string): string | null },
+  correlationId: string,
+): Promise<{ code: string; status: number }> {
+  if (raw.length > 1_000_000) return { code: 'LABS.WEBHOOK_TOO_LARGE', status: 413 };
+  if (!secret) return { code: 'LABS.WEBHOOK_NOT_CONFIGURED', status: 503 };
+  const signature = headers.get('x-cal-signature-256');
+  if (!signature || !timingSafeEqualHex(signature.toLowerCase(), await hmacSha256Hex(secret, raw))) return { code: 'LABS.WEBHOOK_SIGNATURE_INVALID', status: 401 };
+  let body: { triggerEvent?: unknown; payload?: { uid?: unknown; bookingUid?: unknown } };
+  try {
+    body = JSON.parse(raw) as typeof body;
+  } catch {
+    return { code: 'LABS.WEBHOOK_BODY_INVALID', status: 400 };
+  }
+  if (body.triggerEvent !== 'BOOKING_CREATED') return { code: 'LABS.WEBHOOK_IGNORED', status: 200 };
+  const uid = typeof body.payload?.uid === 'string' ? body.payload.uid : typeof body.payload?.bookingUid === 'string' ? body.payload.bookingUid : null;
+  if (!uid) return { code: 'LABS.WEBHOOK_IGNORED', status: 200 };
+  const r = await attachBookingFromWebhook(rt, uid, correlationId);
+  if (!r.ok) return { code: r.error.code, status: 502 };
+  return { code: r.value.attached ? 'LABS.BOOKING_ATTACHED' : 'LABS.BOOKING_IGNORED', status: 200 };
 }

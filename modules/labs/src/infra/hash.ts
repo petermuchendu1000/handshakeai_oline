@@ -16,3 +16,17 @@ export async function sha256HexBytes(bytes: Uint8Array): Promise<string> {
 }
 
 export const webCryptoSha256: Sha256Port = { hex: sha256Hex, hexBytes: sha256HexBytes };
+
+/** HMAC-SHA256 hex of `message` under `secret` (Cal.com `x-cal-signature-256`, WebCrypto). */
+export async function hmacSha256Hex(secret: string, message: string): Promise<string> {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return toHex(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message)));
+}
+
+/** Constant-time comparison of two equal-length hex strings. */
+export function timingSafeEqualHex(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
