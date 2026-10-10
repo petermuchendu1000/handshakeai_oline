@@ -1,0 +1,97 @@
+/* Modules 16 and 21 pages (E-22, E-26–E-28, E-45, A-11–A-15, L-10–L-16, L-20): layout only, tokens only.
+   Mobile first. No inline styles (CSP style-src has no unsafe-inline) and nothing is carried by colour alone. */
+.pa-q-grid {
+  display: grid;
+  gap: var(--pa-space-4);
+  min-width: 0;
+}
+.pa-q-grid > * {
+  min-width: 0;
+}
+@media (min-width: 720px) {
+  .pa-q-grid--two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pa-q-grid--three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 960px) {
+  .pa-q-grid--four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .pa-q-layout--rail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: var(--pa-space-6);
+    align-items: start;
+  }
+}
+.pa-q-stack {
+  display: grid;
+  gap: var(--pa-space-4);
+  min-width: 0;
+}
+.pa-q-tile {
+  border: 1px solid var(--pa-line);
+  border-radius: var(--pa-radius-card);
+  padding: var(--pa-space-4);
+  background: var(--pa-surface);
+}
+.pa-q-tile__label {
+  font-size: var(--pa-text-14);
+  color: var(--pa-ink-600);
+  margin: 0 0 var(--pa-space-1);
+}
+.pa-q-tile__value {
+  font-family: var(--pa-font-mono);
+  font-size: var(--pa-text-24);
+  margin: 0;
+}
+.pa-q-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pa-space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pa-q-dots__item {
+  border: 1px solid var(--pa-line);
+  border-radius: var(--pa-radius-chip);
+  font-size: var(--pa-text-14);
+  padding: var(--pa-space-1) var(--pa-space-2);
+}
+.pa-q-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.pa-q-list > li + li {
+  border-top: 1px solid var(--pa-line);
+  margin-top: var(--pa-space-3);
+  padding-top: var(--pa-space-3);
+}
+.pa-q-steps {
+  margin: 0;
+  padding-left: var(--pa-space-6);
+}
+.pa-q-steps > li + li {
+  margin-top: var(--pa-space-2);
+}
+.pa-q-meta {
+  font-size: var(--pa-text-14);
+  color: var(--pa-ink-600);
+  margin: var(--pa-space-1) 0 0;
+}
+.pa-q-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pa-space-3);
+  align-items: center;
+}
+.pa-q-scroll {
+  overflow-x: auto;
+  min-width: 0;
+}

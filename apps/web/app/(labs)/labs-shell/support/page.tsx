@@ -6,7 +6,6 @@ import { requireActor } from '@/server/actor';
 import { errorReference } from '@/server/composition';
 import { LabSurfaceShell } from '@/shells/surface-shells';
 import '../../../(app)/app-shell/_comms/comms.css';
-import { dateTime } from '../../../(app)/app-shell/_support/format';
 import { errorText, t, tDynamic } from '../../../(app)/app-shell/_support/messages';
 import { runSupportQuery } from '../../../(app)/app-shell/_support/server';
 import { TicketStatus, slaLine } from '../../../(app)/app-shell/_support/thread';

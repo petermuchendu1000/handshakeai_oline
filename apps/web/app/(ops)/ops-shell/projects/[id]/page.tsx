@@ -8,6 +8,8 @@ import { runQuery } from '@/server/composition';
 import { getServerEnv } from '@/server/env';
 import { OpsSurfaceShell } from '@/shells/surface-shells';
 import { t, tDynamic } from '../../../../(labs)/labs-shell/_labs/messages';
+import { DeliveriesSection } from '../../../../_delivery/DeliveriesSection';
+import { t as tDelivery } from '../../../../_delivery/messages';
 import { Figure, Figures, Money, Outcome, PhaseTrack, Status, Unavailable, phaseLabel, type Search } from '../../../../(labs)/labs-shell/_labs/parts';
 
 /**
@@ -19,7 +21,7 @@ export const pageId = 'A-07';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: t('A-07.header.title') };
 
-const TABS = ['overview', 'sows', 'engagements', 'pay'] as const;
+const TABS = ['overview', 'sows', 'engagements', 'pay', 'deliveries'] as const;
 type Tab = (typeof TABS)[number];
 
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Search> }) {
@@ -70,7 +72,11 @@ export default async function Page({ params, searchParams }: { params: Promise<{
 
       <TabNav
         label={title}
-        items={TABS.map((v) => ({ href: `${path}?tab=${v}`, label: tDynamic(`A-07.tabs.${v}`, 'A-07.tabs.overview'), current: v === tab }))}
+        items={TABS.map((v) => ({
+          href: `${path}?tab=${v}`,
+          label: v === 'deliveries' ? tDelivery('A-07.deliveries.title') : tDynamic(`A-07.tabs.${v}`, 'A-07.tabs.overview'),
+          current: v === tab,
+        }))}
       />
 
       {tab === 'overview' ? (
@@ -246,6 +252,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           </p>
         </Card>
       ) : null}
+
+      {/* Deliveries (module 21): the only section of A-07 module 21 owns; the shell above is module 13's. */}
+      {tab === 'deliveries' ? <DeliveriesSection actor={actor} projectId={id} /> : null}
     </OpsSurfaceShell>
   );
 }

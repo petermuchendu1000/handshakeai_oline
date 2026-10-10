@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Banner, Button, Card, Field, Heading, Input, PageHeader, Table, Td, Textarea, Th, formatDate } from '@pantheons/ui';
+import { Banner, Button, Card, Field, Gate, Heading, Input, PageHeader, Table, Td, Textarea, Th, formatDate } from '@pantheons/ui';
 import { GetSow, GetSowDiff } from '@pantheons/contracts/labs';
 import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
@@ -218,7 +218,14 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                 </div>
               ) : null}
             </dl>
-            <p className="pa-labs-meta">{t('L-03.rail.windDownNote')}</p>
+            <Gate
+              commitment="C2"
+              gateKey="c2.wind_down_pay"
+              as="div"
+              className="pa-labs-meta"
+              live={t('L-03.rail.windDownLive')}
+              prelive={t('L-03.rail.windDownPrelive')}
+            />
           </Card>
 
           <Card title={t('L-03.payShare.title')} headingLevel={2}>

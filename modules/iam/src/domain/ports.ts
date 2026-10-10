@@ -6,7 +6,7 @@ import type { Instant } from '@pantheons/kernel';
 
 /** HMAC-SHA-256 keyed with `IAM_HASH_PEPPER` (10 §2.2 hash conventions): lowercase hex. */
 export interface KeyedHasher {
-  hash(purpose: 'email' | 'ip' | 'nonce' | 'device' | 'recovery_code', value: string): Promise<string>;
+  hash(purpose: 'email' | 'ip' | 'nonce' | 'device' | 'recovery_code' | 'phone' | 'contact_code' | 'invitation_token' | 'api_key_secret', value: string): Promise<string>;
 }
 
 /** Claims IAM reads from a verified Supabase access token (00 §5.1 plus `aal`, `amr`). */
@@ -79,4 +79,21 @@ export interface AuthAdminPort {
 /** Cloudflare Turnstile (10 §8 `BotCheckPort`): `unavailable` lets the request through under the normal throttles (logged). */
 export interface BotCheckPort {
   verify(token: string | null, remoteIp: string | null): Promise<'passed' | 'failed' | 'unavailable'>;
+}
+
+/**
+ * SMS and WhatsApp verification codes (10 §8 `SmsPort`, §4.9). The provider is deferred (`02` row 34, D-52),
+ * so the flag `iam.phone_verification` is off and the composition root wires an implementation that fails
+ * closed with `unavailable`; E-09 then shows the step as not available yet rather than pretending.
+ *
+ * This port sends **verification codes for a contact point**. It is never an authentication path: no sign-in
+ * code is ever sent to a phone (I-10-11, `iam.phone_not_auth_factor`).
+ */
+export interface SmsPort {
+  sendVerificationCode(to: string, channel: 'sms' | 'whatsapp', code: string, locale: string): Promise<AuthResult<void>>;
+}
+
+/** DNS over HTTPS for SSO domain verification (10 §8 `DnsPort`): TXT records of one name, or null on failure. */
+export interface DnsPort {
+  lookupTxt(name: string): Promise<readonly string[] | null>;
 }

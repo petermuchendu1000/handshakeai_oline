@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Banner, Button, Card, Field, Heading, Input, PageHeader, Select, StatusChip, Table, Td, Textarea, Th, TermsChipRow, formatDate } from '@pantheons/ui';
+import { Banner, Button, Card, Field, Gate, Heading, Input, PageHeader, Select, StatusChip, Table, Td, Textarea, Th, TermsChipRow, formatDate } from '@pantheons/ui';
 import { GetProject } from '@pantheons/contracts/labs';
 import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
@@ -78,7 +78,10 @@ export default async function Page({ params, searchParams }: { params: Promise<{
               { id: 'notice', label: t('L-04.terms.notice', { days: firstEngagement.noticeDays }) },
               { id: 'monitoring', label: tDynamic(`component.monitoring.${firstEngagement.monitoringPolicy}`, 'component.monitoring.other') },
               { id: 'windDown', label: tDynamic(`component.windDown.${firstEngagement.windDownBilling}`, 'component.windDown.other') },
-              { id: 'rateLock', label: t('L-04.terms.rateLock') },
+              {
+                id: 'rateLock',
+                label: <Gate commitment="C3" gateKey="c3.rate_lock" live={t('L-04.terms.rateLockLive')} prelive={t('L-04.terms.rateLockPrelive')} />,
+              },
             ]}
           />
           <p className="pa-labs-meta">{t('L-04.terms.note')}</p>
@@ -188,7 +191,14 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                 ))}
               </ul>
             )}
-            <p className="pa-labs-meta">{t('L-04.standards.ruleLock')}</p>
+            <Gate
+              commitment="C3"
+              gateKey="c3.rule_lock"
+              as="div"
+              className="pa-labs-meta"
+              live={t('L-04.standards.ruleLockLive')}
+              prelive={t('L-04.standards.ruleLockPrelive')}
+            />
           </Card>
 
           <Card title={t('L-04.security.title')} headingLevel={2}>
@@ -247,7 +257,14 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                 <Button type="submit" variant="secondary">
                   {t('L-04.pause.submit')}
                 </Button>
-                <p className="pa-labs-meta">{t('L-04.pause.cost')}</p>
+                <Gate
+                  commitment="C2"
+                  gateKey="c2.wind_down_pay"
+                  as="div"
+                  className="pa-labs-meta"
+                  live={t('L-04.pause.costLive')}
+                  prelive={t('L-04.pause.costPrelive')}
+                />
               </form>
             )}
           </Card>

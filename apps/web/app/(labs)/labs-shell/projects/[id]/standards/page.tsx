@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Banner, Button, Card, Field, Heading, PageHeader, Select, Table, Td, Textarea, Th, formatCount, formatDate } from '@pantheons/ui';
+import { Banner, Button, Card, Field, Gate, Heading, PageHeader, Select, Table, Td, Textarea, Th, formatCount, formatDate } from '@pantheons/ui';
 import { GetStandardChangeImpact, GetStandardDiff, GetStandardVersion, ListStandardVersions } from '@pantheons/contracts/labs';
 import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
@@ -272,7 +272,13 @@ export default async function Page({ params, searchParams }: { params: Promise<{
 
             <Card title={t('L-05.governance.title')} headingLevel={2}>
               <Heading level={3}>{t('L-05.governance.ruleLockTitle')}</Heading>
-              <p>{t('L-05.governance.ruleLock')}</p>
+              <Gate
+                commitment="C3"
+                gateKey="c3.rule_lock"
+                as="div"
+                live={<p>{t('L-05.governance.ruleLockLive')}</p>}
+                prelive={<p>{t('L-05.governance.ruleLockPrelive')}</p>}
+              />
               <p className="pa-labs-meta">{t('L-05.governance.grandfathering')}</p>
             </Card>
           </aside>

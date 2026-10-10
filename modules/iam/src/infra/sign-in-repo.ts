@@ -180,7 +180,10 @@ export async function insertSessionContext(
 /** Raises the observed assurance level; never lowers it. */
 export async function raiseSessionAal(writer: DbTransaction, sessionId: string, userId: string, aal: 'aal1' | 'aal2'): Promise<boolean> {
   const rows = await sqlOf(writer)<{ id: string }[]>`
-    update iam.session_contexts set aal = ${aal}
+    update iam.session_contexts
+       set aal = ${aal},
+           -- The moment of the step-up, which iam.RequireRecentMfa measures against (35 R-081).
+           aal2_reached_at = case when ${aal} = 'aal2' then now() else aal2_reached_at end
      where session_id = ${sessionId} and user_id = ${userId} and revoked_at is null and (aal = 'aal1' and ${aal} = 'aal2')
     returning id`;
   return rows.length > 0;
