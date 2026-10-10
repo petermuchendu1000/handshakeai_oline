@@ -75,7 +75,9 @@ export const OpenPayDispute = defineCommand({
         if (clock) await q(w)`update pay.pay_disputes set sla_clock_id = ${clock.id} where id = ${id}`;
         const e = await ctx.emit(PayDisputeOpened, {
           pay_dispute_id: formatTypedId('pqy', id), ref, category: input.category, amount_in_question: moneyJson(amount, currencies[0] ?? 'GBP'),
-          decide_by_on: decideBy ?? today, ...(input.origin ? { origin: input.origin } : {}),
+          // Null until the C5 dispute-decision SLA parameter is seeded: "we will publish the date" is honest, a
+          // date computed from an unseeded parameter is a fabricated deadline (C5, never invent a figure).
+          decide_by_on: decideBy, ...(input.origin ? { origin: input.origin } : {}),
         }, { aggregateId: id, subjectPractitionerId: practitionerId });
         if (!e.ok) return e;
         return ok({ disputeId: id, ref, decideByOn: decideBy });
