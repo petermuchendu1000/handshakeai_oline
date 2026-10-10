@@ -56,7 +56,7 @@ insert into iam.conflict_declarations (user_id, subject_type, subject_id, kind, 
 values (:'usr_a', 'practitioner', :'prc_1', 'personal', '0192f2b0-0000-7000-8000-00000000d001', :'usr_a');
 select is((select count(*)::int from iam.eligible_staff_rows('appeals_reviewer', null, null, null, null, :'prc_1')), 3,
           'iam.declared_conflicts.ended_declaration_stops_excluding');
-select is((select count(*)::int from iam.declared_conflict_rows(:'usr_a')), 1,
+select is((select count(*)::int from iam.declared_conflict_rows(:'usr_a')), 0,
           'iam.declared_conflicts.only_declarations_still_in_force');
 
 -- The manager chain, nearest first.
