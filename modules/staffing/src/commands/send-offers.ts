@@ -14,7 +14,7 @@ import { STAFFING_ERRORS } from '../domain/errors';
 import { belowPrivateMinimum } from '../domain/matching';
 import { checkTermsForSend, missingSkipReasons, offerTermsSchema, placesAvailable, SKIP_REASON_CODES, type OfferTerms } from '../domain/offers';
 import { readNumbers, sha256Text } from '../infra/db';
-import { callExternal, PayGetRateCard, PayGetReferenceFxRate } from '../infra/external';
+import { callExternal, fxPpm, PayGetRateCard } from '../infra/external';
 import { findFeatures } from '../infra/features-repo';
 import { candidatesOf, engagementLoad, findCandidate, markCandidate } from '../infra/matching-repo';
 import { currentRevision, findOffer, markSent, offersOfEngagement, touchFeaturesOffered, type OfferRow, type RevisionRow } from '../infra/offers-repo';
@@ -78,8 +78,8 @@ export const SendOffers = defineCommand({
       if (f?.privateMinimum) {
         const fx: Record<string, number> = {};
         if (f.privateMinimum.currency !== parsed.data.rate.currency) {
-          const r = await callExternal(ctx, PayGetReferenceFxRate, { from: f.privateMinimum.currency, to: parsed.data.rate.currency });
-          if (r.ok) fx[f.privateMinimum.currency] = r.value.ratePpm;
+          const ppm = await fxPpm(ctx, f.privateMinimum.currency, parsed.data.rate.currency);
+          if (ppm !== null) fx[f.privateMinimum.currency] = ppm;
         }
         below = belowPrivateMinimum(parsed.data.rate, t.hourlyEquivalentMinor, f.privateMinimum, policy.value.parameters.fxToleranceBps, fx);
       }

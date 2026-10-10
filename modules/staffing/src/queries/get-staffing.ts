@@ -21,8 +21,8 @@ export const getStaffing = defineQuery(GetStaffing, {
     const offers = await offersOfProject(ctx.tx, input.projectId);
     const placements = await placementsWhere(ctx.tx, { projectId: input.projectId });
     const runs = await runsOfProject(ctx.tx, input.projectId);
-    const engagementIds = [...new Set([...(project.ok ? project.value.engagementIds : []), ...offers.map((o) => o.engagementId), ...placements.map((p) => p.engagementId), ...runs.map((r) => r.engagementId)])];
-    const labOrgId = project.ok ? project.value.labOrgId : (offers[0]?.labOrgId ?? placements[0]?.labOrgId ?? runs[0]?.labOrgId ?? null);
+    const engagementIds = [...new Set([...(project.ok ? project.value.engagements.map((e) => e.engagementId) : []), ...offers.map((o) => o.engagementId), ...placements.map((p) => p.engagementId), ...runs.map((r) => r.engagementId)])];
+    const labOrgId = project.ok ? project.value.project.labOrgId : (offers[0]?.labOrgId ?? placements[0]?.labOrgId ?? runs[0]?.labOrgId ?? null);
     const engagements = [];
     let termsAvailable = project.ok;
     for (const engagementId of engagementIds) {

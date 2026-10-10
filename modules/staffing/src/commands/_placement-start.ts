@@ -9,7 +9,7 @@ import { StaffingOfferWithdrawn, StaffingPlacementStarted } from '@pantheons/con
 import { STAFFING_ERRORS } from '../domain/errors';
 import { offerTermsSchema } from '../domain/offers';
 import { planOnboarding, type StepKind } from '../domain/placements';
-import { callExternal, LabsGetOnboardingEstimates, PayGetPayeeReadiness } from '../infra/external';
+import { callExternal, LabsGetOnboardingEstimates, nextPayCutoffAt, PayGetPayeeReadiness } from '../infra/external';
 import { findFeatures } from '../infra/features-repo';
 import { currentRevision, findOffer, markClosed, releasePlace, signaturesOf } from '../infra/offers-repo';
 import { insertPlacement, insertSteps, placementOfOffer } from '../infra/placements-repo';
@@ -45,6 +45,7 @@ export async function startPlacement(ctx: CommandContext, offerId: string): Prom
   const features = await ctx.asWriter('staffing', (w) => findFeatures(w, offer.practitionerId));
   const payee = await callExternal(ctx, PayGetPayeeReadiness, { practitionerId: offer.practitionerId });
   const estimates = await callExternal(ctx, LabsGetOnboardingEstimates, { engagementId: offer.engagementId });
+  const payCutoffAt = payee.ok && !payee.value.ready ? await nextPayCutoffAt(ctx) : null;
   const asOf = features?.refreshedAt.slice(0, 10) ?? null;
   const steps = planOnboarding({
     signedAt: ctx.now,
@@ -58,7 +59,9 @@ export async function startPlacement(ctx: CommandContext, offerId: string): Prom
     trainedOn: features?.trainedStandardIds.includes(terms.data.work.standardVersionId) ? asOf : null,
     requiresCalibration: t.requiresCalibration,
     calibratedOn: features?.calibratedStandardIds.includes(terms.data.work.standardVersionId) ? asOf : null,
-    payoutReadyOn: payee.ok && payee.value.ready ? payee.value.readyOn : null,
+    // 17 answers whether the payee is ready, not the day it became ready, so a ready payee is dated the day the
+    // check ran — an observation, like the as-of dates above, not a guessed day.
+    payoutReadyOn: payee.ok && payee.value.ready ? ctx.now.slice(0, 10) : null,
   });
   const dr = await decide(ctx, {
     action: 'PLACEMENT/start', reasoning: 'All engagement documents are signed; the accepted terms are locked (Rate Lock).',
@@ -76,7 +79,7 @@ export async function startPlacement(ctx: CommandContext, offerId: string): Prom
     });
     const est: Partial<Record<StepKind, { min: number; max: number }>> = {};
     if (estimates.ok) for (const s of estimates.value.steps) est[s.kind] = { min: s.minSeconds, max: s.maxSeconds };
-    await insertSteps(w, offer.labOrgId, placementId, steps, est, payee.ok ? payee.value.firstCutoffAt : null);
+    await insertSteps(w, offer.labOrgId, placementId, steps, est, payCutoffAt);
     await releasePlace(w, offer.id);
     await ctx.recordAudit({ action: 'create', objectType: 'placement', objectId: placementId, labOrgId: offer.labOrgId, subjectPractitionerId: offer.practitionerId, decisionRecordId: dr.value });
     const e = await ctx.emit(

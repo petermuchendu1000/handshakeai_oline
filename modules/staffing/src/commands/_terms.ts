@@ -1,8 +1,7 @@
 /** OfferTerms v1 from 13's engagement terms and 17's worked wind-down example (14 §4.6 item 5, §4.7). */
 import { ok, type Result } from '@pantheons/kernel';
 import { applyOverrides, offerTermsSchema, type OfferTerms, type TermOverrides } from '../domain/offers';
-import { callExternal, PayCalculateWindDown, type EngagementTerms } from '../infra/external';
-import { STAFFING_ERRORS } from '../domain/errors';
+import { windDownExample, type EngagementTerms } from '../infra/external';
 import type { Ctx } from './_match-inputs';
 
 export function baseTerms(t: EngagementTerms, windDownExampleMinor: string, windDownRuleVersion: string): OfferTerms {
@@ -25,19 +24,15 @@ export function baseTerms(t: EngagementTerms, windDownExampleMinor: string, wind
  * Terms with overrides and the worked example for the whole notice period, `mode = 'example'` (estimate, never
  * accrued, R-103). 17 unavailable ⇒ no offer (fail closed).
  */
-export async function composeTerms(ctx: Ctx, t: EngagementTerms, overrides: TermOverrides, issuedOn: string): Promise<Result<OfferTerms>> {
+export async function composeTerms(ctx: Ctx, t: EngagementTerms, overrides: TermOverrides): Promise<Result<OfferTerms>> {
   const draft = applyOverrides(baseTerms(t, '0', 'pending'), overrides);
-  const example = await callExternal(
-    ctx,
-    PayCalculateWindDown,
-    {
-      mode: 'example',
-      example: { rateAmountMinor: draft.rate.amountMinor, currency: draft.rate.currency, rateUnit: draft.rate.unit, rateCardId: draft.rate.rateCardId, rateMethodVersionId: draft.rate.rateMethodVersionId, expectedWeeklySeconds: draft.hours.expectedWeeklySeconds, noticeDays: draft.ending.noticeDays },
-      issuedOn,
-      endOn: issuedOn,
-    },
-    { code: STAFFING_ERRORS.windDownUnavailable.code, category: 'dependency' },
-  );
+  const example = await windDownExample(ctx, {
+    noticeDays: draft.ending.noticeDays,
+    offerSecondsPerWeek: draft.hours.expectedWeeklySeconds,
+    rateMinor: draft.rate.amountMinor,
+    rateUnit: draft.rate.unit,
+    currency: draft.rate.currency,
+  });
   if (!example.ok) return example;
   return ok({ ...draft, ending: { ...draft.ending, windDownExampleMinor: example.value.amountMinor, windDownRuleVersion: example.value.ruleVersion } });
 }

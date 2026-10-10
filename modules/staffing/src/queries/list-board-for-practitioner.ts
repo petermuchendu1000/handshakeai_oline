@@ -9,7 +9,7 @@ import { ListBoardForPractitioner } from '@pantheons/contracts/staffing';
 import { isPractitioner } from '../domain/authz';
 import { boardClass, evaluateGates, isBelowPrivateMinimum, reusableSteps, tierValues, type Policy } from '../domain/matching';
 import { matchInput } from '../domain/snapshots';
-import { callExternal, LabsListEngagementListings, PayGetReferenceFxRate, VettingCheckEligibility } from '../infra/external';
+import { callExternal, fxPpm, LabsListEngagementListings, VettingCheckEligibility } from '../infra/external';
 import { ownFeatures } from '../infra/features-repo';
 import { placementHistory } from '../infra/offers-repo';
 import { publishedPolicy } from '../infra/policy-repo';
@@ -36,14 +36,14 @@ export const listBoardForPractitioner = defineQuery(ListBoardForPractitioner, {
     const history = await placementHistory(ctx.tx, f.practitionerId);
     const items = [];
     let hidden = 0;
-    for (const l of listings.value.items) {
+    for (const l of listings.value.listings) {
       const terms = await loadTerms(ctx, l.engagementId);
       if (!terms.ok) continue;
       const e = await engagementOf(ctx, terms.value);
       const fx: Record<string, number> = {};
       if (f.privateMinimum && f.privateMinimum.currency !== e.rate.currency) {
-        const r = await callExternal(ctx, PayGetReferenceFxRate, { from: f.privateMinimum.currency, to: e.rate.currency });
-        if (r.ok) fx[f.privateMinimum.currency] = r.value.ratePpm;
+        const ppm = await fxPpm(ctx, f.privateMinimum.currency, e.rate.currency);
+        if (ppm !== null) fx[f.privateMinimum.currency] = ppm;
       }
       const runCtx = { runId: `board:${f.practitionerId}`, now: ctx.now, countryEligible, fxPpm: fx };
       const p = matchInput(f, e.fieldId, undefined, []);

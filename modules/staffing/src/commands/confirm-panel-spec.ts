@@ -31,7 +31,7 @@ export const ConfirmPanelSpec = defineCommand({
     if (!project.ok) return project;
     const listingMusts = new Set<string>();
     let first = true;
-    for (const engagementId of project.value.engagementIds) {
+    for (const { engagementId } of project.value.engagements) {
       const terms = await callExternal(ctx, LabsGetEngagementTerms, { engagementId });
       if (!terms.ok) return terms;
       if (terms.value.status !== 'open' && terms.value.status !== 'draft') continue;

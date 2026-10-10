@@ -104,9 +104,13 @@ psql(`update iam.users set actor_kinds_held = array['lab_member'] where id = '${
 // Two synthetic colleagues so the people table is photographed with rows, including a suspended one, and a
 // guest whose access ends on a date. Their user rows are inserted directly: these people never sign in.
 function colleague(roleCode, status, joinedDaysAgo, expiresInDays) {
-  const id = psql(`insert into iam.users (id, signup_host, first_signed_in_at, last_signed_in_at, actor_kinds_held)
-                   values (gen_random_uuid(), 'labs', now() - interval '${joinedDaysAgo} days',
-                           now() - interval '${joinedDaysAgo} days', array['lab_member']) returning id`);
+  // `psql -Atc` prints the command tag after a RETURNING row, so every insert that yields an id is wrapped
+  // in a CTE and selected: otherwise the value carries "INSERT 0 1" into the next statement.
+  const id = psql(`with ins as (
+                     insert into iam.users (id, signup_host, first_signed_in_at, last_signed_in_at, actor_kinds_held)
+                     values (gen_random_uuid(), 'labs', now() - interval '${joinedDaysAgo} days',
+                             now() - interval '${joinedDaysAgo} days', array['lab_member']) returning id)
+                   select id from ins`);
   psql(`insert into iam.lab_memberships (lab_org_id, user_id, role_id, project_scope, status, joined_at, expires_at)
         select '${labOrgId}', '${id}', r.id, 'all', '${status}', now() - interval '${joinedDaysAgo} days',
                ${expiresInDays === null ? 'null' : `now() + interval '${expiresInDays} days'`}
@@ -123,8 +127,11 @@ psql(`insert into iam.session_contexts (session_id, user_id, actor_kind, host, l
               now() - interval '3 hours', now() + interval '1 day', now() + interval '7 days')`);
 
 // An invitation still waiting, with its masked address and resend count.
-const invitedMembership = psql(`insert into iam.lab_memberships (lab_org_id, user_id, role_id, project_scope, status)
-  select '${labOrgId}', null, r.id, 'all', 'invited' from iam.roles r where r.code = 'lab_project_manager' returning id`);
+const invitedMembership = psql(`with ins as (
+    insert into iam.lab_memberships (lab_org_id, user_id, role_id, project_scope, status)
+    select '${labOrgId}', null, r.id, 'all', 'invited' from iam.roles r where r.code = 'lab_project_manager'
+    returning id)
+  select id from ins`);
 psql(`insert into iam.lab_invitations (lab_org_id, membership_id, email_normalised, email_sha256, kind,
                                        token_sha256, status, expires_at, send_count, last_sent_at, invited_by_user_id)
       values ('${labOrgId}', '${invitedMembership}', 'sample.colleague@example.org', repeat('a', 64), 'member',
@@ -156,8 +163,10 @@ psql(`insert into iam.api_keys (lab_org_id, name, key_prefix, secret_sha256, sco
               array['deliveries:read'], 'all', now() + interval '6 days', 'active',
               '${adminId}', now() - interval '2 days', 'us-east')`);
 
-const ssoConnection = psql(`insert into iam.sso_connections (lab_org_id, protocol, idp_display_name, status)
-      values ('${labOrgId}', 'saml', 'Sample Identity Provider', 'verifying') returning id`);
+const ssoConnection = psql(`with ins as (
+      insert into iam.sso_connections (lab_org_id, protocol, idp_display_name, status)
+      values ('${labOrgId}', 'saml', 'Sample Identity Provider', 'verifying') returning id)
+    select id from ins`);
 psql(`insert into iam.sso_connection_domains (lab_org_id, sso_connection_id, domain, verification_token)
       values ('${labOrgId}', '${ssoConnection}', 'sample-lab.example.org', 'sampletoken0000000000000000abcd')`);
 

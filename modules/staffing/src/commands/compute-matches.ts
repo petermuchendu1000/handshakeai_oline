@@ -15,7 +15,7 @@ import { canonicalSha256 } from '../domain/hash';
 import { inPool, mustRowsNotOnListing, runMatching, type RunInputs, type TaskFamilyFact } from '../domain/matching';
 import { matchInput, specSnapshot } from '../domain/snapshots';
 import { readNumber } from '../infra/db';
-import { callExternal, PayGetReferenceFxRate, VettingCheckEligibility } from '../infra/external';
+import { callExternal, fxPpm as fxRatePpm, VettingCheckEligibility } from '../infra/external';
 import { poolFeatures } from '../infra/features-repo';
 import { completeRun, engagementLoad, failRun, insertCandidates, insertRun, insertRunInputs, latestRun, liveEngagementsOf, supersedePrevious } from '../infra/matching-repo';
 import { staffCan } from '../infra/scope';
@@ -67,8 +67,8 @@ export const ComputeMatches = defineCommand({
     }
     const fxPpm: Record<string, number> = {};
     for (const cur of [...new Set(features.map((f) => f.privateMinimum?.currency).filter((c): c is string => c !== undefined && c !== t.rate.currency))].sort()) {
-      const fx = await callExternal(ctx, PayGetReferenceFxRate, { from: cur, to: t.rate.currency });
-      if (fx.ok) fxPpm[cur] = fx.value.ratePpm; // missing ⇒ ambiguous ⇒ counted as below the minimum (G8)
+      const ppm = await fxRatePpm(ctx, cur, t.rate.currency);
+      if (ppm !== null) fxPpm[cur] = ppm; // missing ⇒ ambiguous ⇒ counted as below the minimum (G8)
     }
     // Concurrent task families of live placements on other engagements (G13); unknown terms count as no family.
     const lives = await liveEngagementsOf(ctx.tx, features.map((f) => f.practitionerId));

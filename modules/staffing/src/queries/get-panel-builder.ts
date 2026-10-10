@@ -27,7 +27,7 @@ export const getPanelBuilder = defineQuery(GetPanelBuilder, {
   handler: async (ctx, input) => {
     const specs = await specsOfProject(ctx.tx, input.projectId);
     const project = await callExternal(ctx, LabsGetProject, { projectId: input.projectId });
-    const labOrgId = project.ok ? project.value.labOrgId : (specs[0]?.labOrgId ?? (ctx.actor.kind === 'lab_member' ? ctx.actor.labOrgId : undefined));
+    const labOrgId = project.ok ? project.value.project.labOrgId : (specs[0]?.labOrgId ?? (ctx.actor.kind === 'lab_member' ? ctx.actor.labOrgId : undefined));
     if (!labOrgId || (ctx.actor.kind === 'lab_member' && ctx.actor.labOrgId !== labOrgId)) return fail(STAFFING_ERRORS.notFound);
     const spec = specs.find((s) => s.status === 'draft') ?? specs.find((s) => s.status === 'confirmed') ?? null;
     const confirmed = specs.find((s) => s.status === 'confirmed') ?? null;
@@ -37,8 +37,8 @@ export const getPanelBuilder = defineQuery(GetPanelBuilder, {
     let fieldId: string | null = null;
     const fieldRow = rows.find((r) => r.strength === 'must' && r.criterion.kind === 'field');
     if (fieldRow && fieldRow.criterion.kind === 'field') fieldId = fieldRow.criterion.fieldId;
-    if (fieldId === null && project.ok && project.value.engagementIds[0]) {
-      const t = await loadTerms(ctx, project.value.engagementIds[0]);
+    if (fieldId === null && project.ok && project.value.engagements[0]) {
+      const t = await loadTerms(ctx, project.value.engagements[0].engagementId);
       if (t.ok) fieldId = t.value.fieldId;
     }
     let poolAvailable = true;

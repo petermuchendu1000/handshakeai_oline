@@ -37,7 +37,7 @@ export const ComposeOffer = defineCommand({
     const t = terms.value;
     if (!(await staffCan(ctx.tx, 'offers:write', t.labOrgId))) return fail(STAFFING_ERRORS.forbidden);
     if (t.status !== 'open') return fail(STAFFING_ERRORS.engagementNotOpen);
-    const composed = await composeTerms(ctx, t, input.termOverrides, todayIn(ctx, t.timeZone));
+    const composed = await composeTerms(ctx, t, input.termOverrides);
     if (!composed.ok) return composed;
     const lookback = await readNumber(ctx, 'staffing.pays_less_lookback_days');
     if (!lookback.ok) return lookback;

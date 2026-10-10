@@ -43,6 +43,17 @@ export function batchStatusAfter(statuses: readonly string[]): 'issuing' | 'issu
   return 'issued';
 }
 
+/**
+ * An hours reduction as 17 takes it. Staffing records the weekly seconds a practitioner loses; 17
+ * `CalculateWindDown(mode = 'notice')` takes the reduction in basis points of the offer's hours, and treats `null`
+ * as a full ending. Rounds to nearest, and clamps into 17's accepted 1–10000: a reduction that rounds to zero is
+ * still a reduction (1 bp), and one at or beyond the whole offer is the whole offer (10000).
+ */
+export function hoursReductionBps(lostWeeklySeconds: number | null, offerSecondsPerWeek: number): number | null {
+  if (lostWeeklySeconds === null || lostWeeklySeconds <= 0 || offerSecondsPerWeek <= 0) return null;
+  return Math.min(10_000, Math.max(1, Math.round((lostWeeklySeconds / offerSecondsPerWeek) * 10_000)));
+}
+
 /** A wind-down result is usable only when a short notice carries an amount above zero and its calculation hash (X8). */
 export function windDownUsable(shortfall: number, amountMinor: bigint, calcSha256: string | null): boolean {
   return shortfall === 0 || (amountMinor > 0n && calcSha256 !== null);

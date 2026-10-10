@@ -45,6 +45,19 @@ export const criterionSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('level'), minLevel: z.enum(['practitioner', 'senior_practitioner', 'referee', 'standards_author', 'panel_lead']) }),
 ]);
 
+/**
+ * The engagement facts the offer composer and a match run need (14 §4.5.1, §4.6). This is **not** what 13 publishes:
+ * `labs.GetEngagementTerms` carries the commercial terms (rate flat as `rateMinor`/`rateUnit`/`currency`/
+ * `rateCardId`, `hoursPerWeekMin`/`Max`, `placesCount`, `expectedStartOn`, `eligibleCountryCodes`,
+ * `protectedCategories`, `briefTypeCodes`, `standard`, `requirements` as an untyped record) and not the staffing
+ * facts below. Until 13 adds them (`labOrgId`, `fieldId`, `subFieldIds`, `acceptsParentField`,
+ * `rateMethodVersionId`, `hourlyEquivalentMinor`, typed `mustRequirements`, `acceptedQualifications`, `documents`,
+ * `securityTier`, `requiresIdentityVerification`, `requiresCalibration`, `requiresClientChecks`, `taskFamily`,
+ * `excludeConcurrentTaskFamily`, `engagementLeadStaffId`, `supportRoute`, `windDownRuleVersion`, `payoutSchedule`,
+ * `paidActivities`, `overrunCapBps`, `standardVersionId`), no offer can be composed from 13's answer alone: the
+ * fields are absent, not renamed. `engagementTermsGap` lists them, and the contract test asserts the list is
+ * exactly what is still missing, so it shrinks as 13 publishes and cannot quietly grow.
+ */
 export const engagementTermsSchema = z.object({
   engagementId: uuid,
   labOrgId: uuid,
@@ -117,6 +130,19 @@ export const PayGetReferenceFxRate = PayContract.GetReferenceFxRate;
 export const PayGetPayOwed = PayContract.GetPayOwed;
 /** 17 §5.2: whether a payee can be paid, and what is missing if not (14 §4.8 placement start). */
 export const PayGetPayeeReadiness = PayContract.GetPayeeReadiness;
+/** 17 §5.2: the published pay schedule. 14 reads only the next cutoff, to date the `pay_setup` step (E-19). */
+export const PayGetPublicPaySheet = PayContract.GetPublicPaySheet;
+
+/**
+ * When pay set-up has to be done by. `GetPayeeReadiness` answers *whether* a payee is ready and what is missing, not
+ * when the next cutoff is, so the date comes from the published schedule: the first cycle still open. `null` leaves
+ * the step undated rather than inventing a deadline a practitioner would be held to.
+ */
+export async function nextPayCutoffAt(ctx: { readonly query: QueryCaller; readonly tx: DbTransaction }): Promise<string | null> {
+  const sheet = await callExternal(ctx, PayGetPublicPaySheet, {});
+  if (!sheet.ok) return null;
+  return sheet.value.schedule.upcoming.find((c) => c.status === 'open')?.cutoffAt ?? null;
+}
 
 /**
  * The wind-down facts staffing stores on `staffing.ending_notices` and puts on the notice event. These are 17's
@@ -158,6 +184,37 @@ export function windDownView(v: z.output<typeof PayContract.CalculateWindDown.ou
     ruleVersion: v.formulaVersion,
     calculationSha256: v.calculationSha256,
   };
+}
+
+/**
+ * `mode = 'notice'` — the only input to a notice (X8, `35` R-103). 17 reads the placement itself, so staffing passes
+ * the placement and the two dates; an hours reduction is expressed as a **reduction in basis points**, which is how
+ * 17 takes it (staffing stores the lost seconds, so `hoursReductionBps` converts at the call site).
+ */
+export async function windDownForNotice(
+  ctx: { readonly query: QueryCaller; readonly tx: DbTransaction },
+  input: { placementId: string; noticeOn: string; endOn: string; hoursReductionBps: number | null },
+): Promise<Result<WindDownResult>> {
+  const r = await callExternal(ctx, PayCalculateWindDown, { mode: 'notice', ...input }, { code: 'STAFFING.WIND_DOWN_UNAVAILABLE' as ErrorCode, category: 'dependency' });
+  return r.ok ? ok(windDownView(r.value)) : r;
+}
+
+/**
+ * `mode = 'example'` — the worked example on an offer, labelled "estimate" and never accrued (`35` R-103). The
+ * example covers the **whole** notice period, so nothing is given against what is required (`noticeDaysGiven = 0`,
+ * shortfall = the full notice), which is the figure the offer shows under "if we end this early".
+ */
+export async function windDownExample(
+  ctx: { readonly query: QueryCaller; readonly tx: DbTransaction },
+  input: { noticeDays: number; offerSecondsPerWeek: number; rateMinor: string; rateUnit: z.output<typeof PayContract.rateUnitSchema>; currency: string },
+): Promise<Result<WindDownResult>> {
+  const r = await callExternal(
+    ctx,
+    PayCalculateWindDown,
+    { mode: 'example', noticeDaysRequired: input.noticeDays, noticeDaysGiven: 0, offerSecondsPerWeek: input.offerSecondsPerWeek, rateMinor: input.rateMinor, rateUnit: input.rateUnit, currency: input.currency },
+    { code: 'STAFFING.WIND_DOWN_UNAVAILABLE' as ErrorCode, category: 'dependency' },
+  );
+  return r.ok ? ok(windDownView(r.value)) : r;
 }
 
 /**
@@ -232,11 +289,8 @@ export const LabsGetOnboardingEstimates = queryDescriptor({
   output: z.object({ steps: z.array(z.object({ kind: z.enum(['documents', 'verification', 'client_checks', 'mfa', 'standards_training', 'calibration', 'pay_setup']), minSeconds: z.number().int().positive(), maxSeconds: z.number().int().positive() })) }),
 });
 
-export const QualityCountAcceptedSubmissions = queryDescriptor({
-  name: 'quality.CountAcceptedSubmissions',
-  input: z.object({ practitionerId: uuid }),
-  output: z.object({ count: z.number().int().min(0) }),
-});
+/** 16 §5.2: accepted-submission count for referral eligibility (`35` R-070). */
+export const QualityCountAcceptedSubmissions = CountAcceptedSubmissions;
 
 /** 25's GetProtectedSettings answers the signed-in practitioner only; matching needs another person's opt-in (requested). */
 export const OpsGetProtectedOptIn = queryDescriptor({
@@ -251,8 +305,5 @@ export const VettingListQualificationResults = queryDescriptor({
   output: z.object({ items: z.array(z.object({ qualificationId: uuid, bandCode: z.string().nullable(), outcome: z.string(), issuedAt: z.string() })) }),
 });
 
-export const ContentGetLegalDocumentText = queryDescriptor({
-  name: 'content.GetLegalDocumentText',
-  input: z.object({ versionRef: z.string(), summaryVersionRef: z.string().nullable() }),
-  output: z.object({ html: z.string(), sha256: z.string().regex(/^[0-9a-f]{64}$/), summaryHtml: z.string().nullable() }),
-});
+/** 23 §5.2: a legal version's text and hash, for the signing pack (C19). */
+export const ContentGetLegalDocumentText = GetLegalDocumentText;

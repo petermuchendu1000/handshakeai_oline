@@ -24,10 +24,10 @@ export const DraftPanelSpec = defineCommand({
   handler: async (ctx, input) => {
     const project = await callExternal(ctx, LabsGetProject, { projectId: input.projectId });
     if (!project.ok) return project;
-    const labOrgId = project.value.labOrgId;
+    const labOrgId = project.value.project.labOrgId;
     const allowed = ctx.actor.kind === 'lab_member' ? ctx.actor.labOrgId === labOrgId && (await labCan(ctx.tx, labOrgId, 'panel_specs:read')) : await staffCan(ctx.tx, 'matching:read', labOrgId);
     if (!allowed) return fail(STAFFING_ERRORS.forbidden);
-    if (!OPEN_PHASES.includes(project.value.phase)) return fail({ ...STAFFING_ERRORS.validation, details: { reason: 'project_phase', phase: project.value.phase } });
+    if (!OPEN_PHASES.includes(project.value.project.phase)) return fail({ ...STAFFING_ERRORS.validation, details: { reason: 'project_phase', phase: project.value.project.phase } });
     if (!compositionWithin100(input.compositionTargets)) return fail({ ...STAFFING_ERRORS.validation, details: { reason: 'composition_over_100' } });
     const existing = await specsOfProject(ctx.tx, input.projectId);
     if (existing.some((s) => s.status === 'draft')) return fail({ ...STAFFING_ERRORS.conflict, details: { reason: 'draft_exists' } });

@@ -6,16 +6,16 @@
  */
 import { fail, formatTypedId, ok, type CommandContext, type ErrorCode, type Result } from '@pantheons/kernel';
 import { StaffingPlacementEndingNoticeIssued } from '@pantheons/contracts/staffing';
-import { batchStatusAfter, shortfallDays, windDownUsable } from '../domain/endings';
+import { batchStatusAfter, hoursReductionBps, shortfallDays, windDownUsable } from '../domain/endings';
 import { STAFFING_ERRORS } from '../domain/errors';
 import { sql } from '../infra/db';
-import { callExternal, PayCalculateWindDown, type WindDownResult } from '../infra/external';
+import { windDownForNotice, type WindDownResult } from '../infra/external';
 import { findBatch, findNotice, issueNotice, noticesWhere, openAccountReview, setBatchStatus, setNoticeClock, setNoticeStatus, startNoticeClock } from '../infra/endings-repo';
 import { findPlacement, setPlacementStatus } from '../infra/placements-repo';
 import { decide, todayIn } from './_shared';
 
-export async function windDownFor(ctx: CommandContext, placementId: string, issuedOn: string, endOn: string, lostWeeklySeconds?: number): Promise<Result<WindDownResult>> {
-  return callExternal(ctx, PayCalculateWindDown, { mode: 'notice', placementId, issuedOn, endOn, ...(lostWeeklySeconds ? { lostWeeklySeconds } : {}) }, { code: STAFFING_ERRORS.windDownUnavailable.code, category: 'dependency' });
+export async function windDownFor(ctx: CommandContext, placementId: string, issuedOn: string, endOn: string, reductionBps: number | null = null): Promise<Result<WindDownResult>> {
+  return windDownForNotice(ctx, { placementId, noticeOn: issuedOn, endOn, hoursReductionBps: reductionBps });
 }
 
 async function clockDefined(ctx: CommandContext): Promise<boolean> {
@@ -39,7 +39,7 @@ export async function issueOne(ctx: CommandContext, noticeId: string): Promise<R
   const owesNone = notice.kind === 'planned_end' || notice.kind === 'practitioner_request';
   const wd: Result<WindDownResult> = owesNone
     ? ok({ amountMinor: '0', currency: notice.currency, noticeDaysRequired: notice.noticeDaysRequired, noticeDaysGiven: notice.noticeDaysRequired, shortfallDays: 0, expectedHoursBasis: notice.expectedHoursBasis as WindDownResult['expectedHoursBasis'], expectedWeeklySecondsOffer: notice.expectedWeeklySecondsOffer, expectedWeeklySecondsTrailing: notice.expectedWeeklySecondsTrailing, ruleVersion: notice.windDownRuleVersion, calculationSha256: notice.windDownCalcSha256 ?? '0'.repeat(64) })
-    : await windDownFor(ctx, placement.id, issuedOn, endOn, notice.lostWeeklySeconds ?? undefined);
+    : await windDownFor(ctx, placement.id, issuedOn, endOn, hoursReductionBps(notice.lostWeeklySeconds, notice.expectedWeeklySecondsOffer));
   if (!wd.ok) return wd;
   const shortfall = owesNone ? 0 : shortfallDays(notice.noticeDaysRequired, issuedOn, endOn);
   // The amount on the notice is a floor (R-102): never below what the calculator showed when the batch was approved.
