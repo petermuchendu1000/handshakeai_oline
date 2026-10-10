@@ -94,6 +94,15 @@ This is the second human for two-person controls (§5) becoming a hard blocker r
 |---|---|---|
 | **Environments: build the sandbox runtime ourselves, or run on a partner's?** And which domains come first? | D-83 (open) | Both change what the service is. M-36 `/labs/environments` is built and live, and names **no date**, because naming one would invent two commitments rather than one. The page takes a date the moment there is one. |
 
+## 4d. Must every offerable engagement carry a place cap?
+
+A lab may publish a listing **without** a number of places — "Limited intake" is a supported shape (D-70), and the public listing page is built for it. But an offer needs a cap to know how many to send.
+
+- **If yes:** the guard belongs at `OpenEngagement`, and a lab could no longer open an engagement without stating a cap.
+- **If no:** the offer path correctly refuses on an engagement with no stated cap, and that refusal will surface on the first real engagement that has none.
+
+Nothing is broken either way; the system currently fails closed, which is the safe default. Found while fixing a related privacy leak (below).
+
 ## 4c. One pricing question (ADR-0033)
 
 Does a published **rate-card change apply to an engagement already scoped against the previous card**?
