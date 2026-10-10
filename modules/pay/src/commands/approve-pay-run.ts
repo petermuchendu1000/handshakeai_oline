@@ -62,7 +62,7 @@ export const ApprovePayRun = defineCommand({
           const ordered = orderForMove(lineRows, 'included');
           const ids: string[] = [];
           for (const l of ordered) {
-            const r = await appendLineEvent(ctx, w, lineForEvent(l), { event: 'included', idempotencyKey: `include:${run.id}:${l.id}`, payRunId: run.id, decisionRecordId: dr.value.decisionRecordId });
+            const r = await appendLineEvent(ctx, w, lineForEvent(l), { event: 'included', idempotencyKey: `include:${run.id}:${l.id}`, payRunId: run.id, decisionRecordId: toUuid(dr.value.decisionRecordId) });
             if (!r.ok) return r;
             await insertItemLine(w, { payRunItemId: item.id, payLineId: l.id, amountMinor: l.amountMinor, direction: l.direction });
             ids.push(l.id);
@@ -72,12 +72,12 @@ export const ApprovePayRun = defineCommand({
         const included = await itemsOfRun(w, run.id);
         const published = await publishStatementsForRun(ctx, w, { id: run.id, kind: run.kind, cycleId: run.cycleId, scheduledPayOn: run.scheduledPayOn }, included, itemLineIds);
         if (!published.ok) return published;
-        await q(w)`update pay.pay_runs set status = 'approved', approved_by = ${ctx.actor.userId}, approved_at = ${ctx.now}::timestamptz, approval_dr_id = ${dr.value.decisionRecordId} where id = ${run.id} and status in ('ready','late')`;
-        await ctx.recordAudit({ action: 'publish', objectType: 'pay_run', objectId: run.id, decisionRecordId: dr.value.decisionRecordId });
+        await q(w)`update pay.pay_runs set status = 'approved', approved_by = ${ctx.actor.userId}, approved_at = ${ctx.now}::timestamptz, approval_dr_id = ${toUuid(dr.value.decisionRecordId)} where id = ${run.id} and status in ('ready','late')`;
+        await ctx.recordAudit({ action: 'publish', objectType: 'pay_run', objectId: run.id, decisionRecordId: toUuid(dr.value.decisionRecordId) });
         const totals = (run.totals as { currency: string; amountMinor: string }[]) ?? [];
-        const e = await ctx.emit(PayPayRunApproved, { pay_run_id: formatTypedId('run', run.id), dr_id: formatTypedId('dcr', dr.value.decisionRecordId), totals }, { aggregateId: run.id });
+        const e = await ctx.emit(PayPayRunApproved, { pay_run_id: formatTypedId('run', run.id), dr_id: formatTypedId('dcr', toUuid(dr.value.decisionRecordId)), totals }, { aggregateId: run.id });
         if (!e.ok) return e;
-        return ok({ payRunId: run.id, decisionRecordId: dr.value.decisionRecordId, statementsPublished: published.value.statementIds.length });
+        return ok({ payRunId: run.id, decisionRecordId: toUuid(dr.value.decisionRecordId), statementsPublished: published.value.statementIds.length });
       });
     }),
 });

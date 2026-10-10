@@ -49,21 +49,21 @@ export const ApproveHold = defineCommand({
         const clock = await q(w)<{ id: string; due_at: Date }[]>`
           select c.id, c.due_at from platform.sla_clocks c
            where c.id = platform.start_clock('SLA-HOLD-REVIEW', 'pay_hold', ${hold.id}::uuid, ${target.value}::int, ${ref.ok ? ref.value.ref : 'C5.hold_review_sla_business_days'},
-                                             null, null, ${hold.practitionerId}::uuid, null, ${dr.value.decisionRecordId}::uuid, 'staff', ${ctx.actor.userId}::uuid, ${ctx.actor.correlationId}::uuid)`;
+                                             null, null, ${hold.practitionerId}::uuid, null, ${toUuid(dr.value.decisionRecordId)}::uuid, 'staff', ${ctx.actor.userId}::uuid, ${ctx.actor.correlationId}::uuid)`;
         const c = clock[0];
         if (!c) return payFail('notConfigured', { reason: 'SLA-HOLD-REVIEW' });
-        await q(w)`update pay.holds set status = 'active', approved_by = ${ctx.actor.userId}, approved_dr_id = ${dr.value.decisionRecordId}, activated_at = ${ctx.now}::timestamptz,
+        await q(w)`update pay.holds set status = 'active', approved_by = ${ctx.actor.userId}, approved_dr_id = ${toUuid(dr.value.decisionRecordId)}, activated_at = ${ctx.now}::timestamptz,
                      hold_sla_clock_id = ${c.id}, held_amount_minor = ${amount.toString()} where id = ${hold.id} and status = 'proposed'`;
         for (const l of lines) {
-          const r = await appendLineEvent(ctx, w, lineForEvent(l), { event: 'held', idempotencyKey: `hold:${hold.id}:${l.id}`, holdId: hold.id, decisionRecordId: dr.value.decisionRecordId });
+          const r = await appendLineEvent(ctx, w, lineForEvent(l), { event: 'held', idempotencyKey: `hold:${hold.id}:${l.id}`, holdId: hold.id, decisionRecordId: toUuid(dr.value.decisionRecordId) });
           if (!r.ok) return r;
         }
         const e = await ctx.emit(PayHoldCreated, {
           hold_id: formatTypedId('hld', hold.id), basis_type: hold.basisType, basis_id: hold.basisId, amount: moneyJson(amount, hold.currency), line_count: lines.length,
-          dr_id: dr.value.decisionRecordId, sla_due_on: c.due_at.toISOString().slice(0, 10),
+          dr_id: toUuid(dr.value.decisionRecordId), sla_due_on: c.due_at.toISOString().slice(0, 10),
         }, { aggregateId: hold.id, subjectPractitionerId: hold.practitionerId });
         if (!e.ok) return e;
-        return ok({ holdId: hold.id, decisionRecordId: dr.value.decisionRecordId, slaDueAt: c.due_at.toISOString() });
+        return ok({ holdId: hold.id, decisionRecordId: toUuid(dr.value.decisionRecordId), slaDueAt: c.due_at.toISOString() });
       });
     }),
 });

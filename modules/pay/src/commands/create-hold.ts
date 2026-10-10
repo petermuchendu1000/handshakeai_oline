@@ -54,10 +54,10 @@ export const CreateHold = defineCommand({
         });
         if (!dr.ok) return dr;
         await q(w)`insert into pay.holds (id, practitioner_id, reason_code, basis_type, basis_id, proposed_by, proposed_dr_id, currency)
-                   values (${holdId}, ${input.practitionerId}, ${`PAY-HOLD/${input.reasonCode}`}, ${input.basisType}, ${input.basisId}, ${nilIfSystem(ctx.actor.userId)}, ${dr.value.decisionRecordId}, ${currency})`;
+                   values (${holdId}, ${input.practitionerId}, ${`PAY-HOLD/${input.reasonCode}`}, ${input.basisType}, ${input.basisId}, ${nilIfSystem(ctx.actor.userId)}, ${toUuid(dr.value.decisionRecordId)}, ${currency})`;
         for (const l of lines) await q(w)`insert into pay.hold_lines (hold_id, pay_line_id, amount_minor) values (${holdId}, ${l.id}, ${l.amountMinor.toString()})`;
-        await ctx.recordAudit({ action: 'create', objectType: 'pay_hold', objectId: holdId, subjectPractitionerId: input.practitionerId, decisionRecordId: dr.value.decisionRecordId });
-        return ok({ holdId, decisionRecordId: dr.value.decisionRecordId, amountMinor: amount.toString(), currency });
+        await ctx.recordAudit({ action: 'create', objectType: 'pay_hold', objectId: holdId, subjectPractitionerId: input.practitionerId, decisionRecordId: toUuid(dr.value.decisionRecordId) });
+        return ok({ holdId, decisionRecordId: toUuid(dr.value.decisionRecordId), amountMinor: amount.toString(), currency });
       });
     }),
 });

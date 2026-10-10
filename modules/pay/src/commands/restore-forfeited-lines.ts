@@ -50,7 +50,7 @@ export const RestoreForfeitedLines = defineCommand({
         for (const l of forfeited) byCurrency.set(l.currency.trim(), (byCurrency.get(l.currency.trim()) ?? 0n) + BigInt(l.amount_minor));
         let restored = 0;
         for (const [currency, amount] of byCurrency) {
-          const r = await writeAdjustment(ctx, w, { practitionerId: f.practitioner_id, direction: 'credit', amountMinor: amount, currency, reasonCode: 'remedy_compensation', relatedLineId: forfeited[0]?.id ?? null, disputeId: null, remedyId: null, fraudFindingId: null, decisionRecordId: dr.value.decisionRecordId, requestedBy: NIL_UUID, approvedBy: null });
+          const r = await writeAdjustment(ctx, w, { practitionerId: f.practitioner_id, direction: 'credit', amountMinor: amount, currency, reasonCode: 'remedy_compensation', relatedLineId: forfeited[0]?.id ?? null, disputeId: null, remedyId: null, fraudFindingId: null, decisionRecordId: toUuid(dr.value.decisionRecordId), requestedBy: NIL_UUID, approvedBy: null });
           if (!r.ok) return r;
           restored += 1;
         }

@@ -27,7 +27,7 @@ export const RequestDisputeInformation = defineCommand({
         if (d.slaClockId) {
           const dr = await ctx.recordDecision({ action: 'CLOCK/pay_dispute_pause', reasonCode: 'CLOCK/waiting_for_practitioner', reasoning: 'Clock paused while finance waits for the practitioner\'s information.', subject: { type: 'pay_dispute', id: d.id }, subjectPractitionerId: d.practitionerId, commitments: ['C5'] });
           if (!dr.ok) return dr;
-          await q(w)`select platform.pause_clock(${d.slaClockId}::uuid, 'waiting_for_practitioner', ${dr.value.decisionRecordId}::uuid, 'staff', ${ctx.actor.userId}::uuid, ${ctx.actor.correlationId}::uuid)`;
+          await q(w)`select platform.pause_clock(${d.slaClockId}::uuid, 'waiting_for_practitioner', ${toUuid(dr.value.decisionRecordId)}::uuid, 'staff', ${ctx.actor.userId}::uuid, ${ctx.actor.correlationId}::uuid)`;
         }
         const e = await ctx.emit(PayDisputeInformationRequested, { pay_dispute_id: formatTypedId('pqy', d.id) }, { aggregateId: d.id, subjectPractitionerId: d.practitionerId });
         return e.ok ? ok({ disputeId: d.id }) : e;

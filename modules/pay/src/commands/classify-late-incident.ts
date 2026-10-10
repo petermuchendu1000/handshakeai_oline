@@ -33,10 +33,10 @@ export const ClassifyLateIncident = defineCommand({
         if (input.compensable) {
           await q(w)`update pay.late_pay_incidents set cause = ${input.cause} where id = ${inc.id} and compensable`;
         } else {
-          await q(w)`update pay.late_pay_incidents set status = 'not_compensable', compensable = false, cause = ${input.cause}, classification_dr_id = ${dr.value.decisionRecordId} where id = ${inc.id} and status = 'open'`;
+          await q(w)`update pay.late_pay_incidents set status = 'not_compensable', compensable = false, cause = ${input.cause}, classification_dr_id = ${toUuid(dr.value.decisionRecordId)} where id = ${inc.id} and status = 'open'`;
         }
-        await ctx.recordAudit({ action: 'edit', objectType: 'late_pay_incident', objectId: inc.id, subjectPractitionerId: inc.practitioner_id, decisionRecordId: dr.value.decisionRecordId });
-        return ok({ incidentId: inc.id, decisionRecordId: dr.value.decisionRecordId });
+        await ctx.recordAudit({ action: 'edit', objectType: 'late_pay_incident', objectId: inc.id, subjectPractitionerId: inc.practitioner_id, decisionRecordId: toUuid(dr.value.decisionRecordId) });
+        return ok({ incidentId: inc.id, decisionRecordId: toUuid(dr.value.decisionRecordId) });
       });
     }),
 });

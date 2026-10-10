@@ -43,12 +43,12 @@ export const SetPayRail = defineCommand({
         if (!dr.ok) return dr;
         const sql = q(w);
         await sql`insert into pay.pay_rails (id, country_code, rail, provider_account_id, source_currency, payout_currency, fee_formula, fee_borne_by, speed_min_business_days, speed_max_business_days, priority, status, retire_on, change_dr_id)
-          values (${railId}, ${input.countryCode}, ${input.rail}, ${input.providerAccountId}, ${input.sourceCurrency}, ${input.payoutCurrency}, ${sql.json(input.feeFormula as never)}, ${input.feeBorneBy}, ${input.speedMinBusinessDays}, ${input.speedMaxBusinessDays}, ${input.priority}, ${input.status}, ${input.retireOn}, ${input.status === 'planned' ? null : dr.value.decisionRecordId})
+          values (${railId}, ${input.countryCode}, ${input.rail}, ${input.providerAccountId}, ${input.sourceCurrency}, ${input.payoutCurrency}, ${sql.json(input.feeFormula as never)}, ${input.feeBorneBy}, ${input.speedMinBusinessDays}, ${input.speedMaxBusinessDays}, ${input.priority}, ${input.status}, ${input.retireOn}, ${input.status === 'planned' ? null : toUuid(dr.value.decisionRecordId)})
           on conflict (id) do update set fee_formula = excluded.fee_formula, fee_borne_by = excluded.fee_borne_by, speed_min_business_days = excluded.speed_min_business_days, speed_max_business_days = excluded.speed_max_business_days, priority = excluded.priority, status = excluded.status, retire_on = excluded.retire_on, change_dr_id = excluded.change_dr_id`;
-        await ctx.recordAudit({ action: 'config_change', objectType: 'pay_rail', objectId: railId, decisionRecordId: dr.value.decisionRecordId });
+        await ctx.recordAudit({ action: 'config_change', objectType: 'pay_rail', objectId: railId, decisionRecordId: toUuid(dr.value.decisionRecordId) });
         const e = await ctx.emit(PayPayRailChanged, { pay_rail_id: formatTypedId('rail', railId), country_code: input.countryCode, status: input.status, ...(input.retireOn ? { retire_on: input.retireOn } : {}) }, { aggregateId: railId });
         if (!e.ok) return e;
-        return ok({ payRailId: railId, decisionRecordId: dr.value.decisionRecordId });
+        return ok({ payRailId: railId, decisionRecordId: toUuid(dr.value.decisionRecordId) });
       });
     }),
 });

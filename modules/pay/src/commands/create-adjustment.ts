@@ -84,11 +84,11 @@ export const CreateAdjustment = defineCommand({
         const r = await writeAdjustment(ctx, w, {
           practitionerId: input.practitionerId, direction: input.direction, amountMinor: amount, currency: input.currency, reasonCode: input.reasonCode,
           relatedLineId: input.relatedLineId, disputeId: input.disputeId, remedyId: input.remedyId, fraudFindingId: input.fraudFindingId,
-          decisionRecordId: dr.value.decisionRecordId, requestedBy: ctx.actor.userId ?? NIL_UUID, approvedBy: needsSecond ? input.secondApproverUserId : null, id: adjustmentId,
+          decisionRecordId: toUuid(dr.value.decisionRecordId), requestedBy: ctx.actor.userId ?? NIL_UUID, approvedBy: needsSecond ? input.secondApproverUserId : null, id: adjustmentId,
         });
         if (!r.ok) return r;
-        await ctx.recordAudit({ action: 'create', objectType: 'pay_adjustment', objectId: r.value.adjustmentId, subjectPractitionerId: input.practitionerId, decisionRecordId: dr.value.decisionRecordId });
-        return ok({ ...r.value, decisionRecordId: dr.value.decisionRecordId });
+        await ctx.recordAudit({ action: 'create', objectType: 'pay_adjustment', objectId: r.value.adjustmentId, subjectPractitionerId: input.practitionerId, decisionRecordId: toUuid(dr.value.decisionRecordId) });
+        return ok({ ...r.value, decisionRecordId: toUuid(dr.value.decisionRecordId) });
       });
     }),
 });

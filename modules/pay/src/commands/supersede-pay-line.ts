@@ -50,7 +50,7 @@ export const SupersedePayLine = defineCommand({
             subjectPractitionerId: line.practitionerId, commitments: noticeChange ? ['C1', 'C2', 'C5'] : ['C1', 'C5'],
           });
           if (!dr.ok) return dr;
-          drId = dr.value.decisionRecordId;
+          drId = toUuid(dr.value.decisionRecordId);
         }
         const r = await supersedeLine(ctx, w, line, {
           ...(input.newCreditedSeconds !== undefined ? { newCreditedSeconds: input.newCreditedSeconds } : {}),

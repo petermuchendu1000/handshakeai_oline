@@ -40,8 +40,8 @@ export const EnforceHoldLimits = defineCommand({
         const res = await ctx.asWriter('pay', async (w) => {
           const dr = await ctx.recordDecision({ action: 'PAY-HOLD/release', reasonCode: `PAY-HOLD/${reason}`, reasoning: `Released automatically: ${reason.replace(/_/g, ' ')} (C5, X4).`, subject: { type: 'pay_hold', id: hold.id }, subjectPractitionerId: hold.practitionerId, commitments: ['C5'], proposedByRule: `pay.enforce_hold_limits:${reason}` });
           if (!dr.ok) return dr;
-          decisions.push(dr.value.decisionRecordId);
-          return releaseHoldLines(ctx, w, hold, null, dr.value.decisionRecordId);
+          decisions.push(toUuid(dr.value.decisionRecordId));
+          return releaseHoldLines(ctx, w, hold, null, toUuid(dr.value.decisionRecordId));
         });
         if (!res.ok) return res;
         released += 1;

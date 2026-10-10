@@ -32,9 +32,9 @@ export const ReleaseHold = defineCommand({
       return ctx.asWriter('pay', async (w) => {
         const dr = await ctx.recordDecision({ action: 'PAY-HOLD/release', reasonCode: `PAY-HOLD/${input.cause}`, reasoning: input.reasoning, subject: { type: 'pay_hold', id: hold.id }, subjectPractitionerId: hold.practitionerId, commitments: ['C5'] });
         if (!dr.ok) return dr;
-        const r = await releaseHoldLines(ctx, w, hold, input.lineIds, dr.value.decisionRecordId);
+        const r = await releaseHoldLines(ctx, w, hold, input.lineIds, toUuid(dr.value.decisionRecordId));
         if (!r.ok) return r;
-        return ok({ ...r.value, decisionRecordId: dr.value.decisionRecordId });
+        return ok({ ...r.value, decisionRecordId: toUuid(dr.value.decisionRecordId) });
       });
     }),
 });

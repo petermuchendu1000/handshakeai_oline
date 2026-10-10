@@ -64,26 +64,26 @@ export const DecidePayDispute = defineCommand({
         if (!dr.ok) return dr;
         if (credit > 0n) {
           const firstLine = await q(w)<{ pay_line_id: string }[]>`select pay_line_id from pay.pay_dispute_lines where pay_dispute_id = ${d.id} order by pay_line_id limit 1`;
-          const a = await writeAdjustment(ctx, w, { practitionerId: d.practitionerId, direction: 'credit', amountMinor: credit, currency: d.currency, reasonCode: input.creditReason, relatedLineId: firstLine[0]?.pay_line_id ?? null, disputeId: d.id, remedyId: null, fraudFindingId: null, decisionRecordId: dr.value.decisionRecordId, requestedBy: ctx.actor.userId as string, approvedBy: input.secondApproverUserId });
+          const a = await writeAdjustment(ctx, w, { practitionerId: d.practitionerId, direction: 'credit', amountMinor: credit, currency: d.currency, reasonCode: input.creditReason, relatedLineId: firstLine[0]?.pay_line_id ?? null, disputeId: d.id, remedyId: null, fraudFindingId: null, decisionRecordId: toUuid(dr.value.decisionRecordId), requestedBy: ctx.actor.userId as string, approvedBy: input.secondApproverUserId });
           if (!a.ok) return a;
         }
         for (const h of holds) {
           const hold = await getHold(w, h.hold_id);
           if (hold && hold.status === 'active') {
-            const r = await releaseHoldLines(ctx, w, hold, null, dr.value.decisionRecordId);
+            const r = await releaseHoldLines(ctx, w, hold, null, toUuid(dr.value.decisionRecordId));
             if (!r.ok) return r;
           }
         }
         const windowEnd = windowDays.ok ? new Date(Date.parse(ctx.now) + windowDays.value * 86_400_000).toISOString() : null;
         await q(w)`update pay.pay_disputes set status = 'resolved', outcome = ${outcome}, decision_level = ${level}, decided_by = ${ctx.actor.userId},
-                     decision_dr_id = ${dr.value.decisionRecordId}, second_reviewer_id = ${level === 2 ? ctx.actor.userId : null},
+                     decision_dr_id = ${toUuid(dr.value.decisionRecordId)}, second_reviewer_id = ${level === 2 ? ctx.actor.userId : null},
                      second_review_window_ends_at = ${level === 1 ? windowEnd : null}
                     where id = ${d.id} and status in ('with_finance','in_second_review')`;
         await addMessage(w, { disputeId: d.id, authorKind: 'staff', authorUserId: ctx.actor.userId, kind: 'decision_notice', body: `${input.reasoning}\n\nRule: ${input.ruleCited}` });
         await stopClock(w, d.slaClockId, 'decided', ctx.actor.correlationId);
-        const e = await ctx.emit(PayDisputeDecided, { pay_dispute_id: formatTypedId('pqy', d.id), level, outcome, amount_changed: moneyJson(credit, d.currency), dr_id: dr.value.decisionRecordId }, { aggregateId: d.id, subjectPractitionerId: d.practitionerId });
+        const e = await ctx.emit(PayDisputeDecided, { pay_dispute_id: formatTypedId('pqy', d.id), level, outcome, amount_changed: moneyJson(credit, d.currency), dr_id: toUuid(dr.value.decisionRecordId) }, { aggregateId: d.id, subjectPractitionerId: d.practitionerId });
         if (!e.ok) return e;
-        return ok({ disputeId: d.id, outcome, level, decisionRecordId: dr.value.decisionRecordId });
+        return ok({ disputeId: d.id, outcome, level, decisionRecordId: toUuid(dr.value.decisionRecordId) });
       });
     }),
 });

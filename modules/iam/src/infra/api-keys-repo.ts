@@ -50,9 +50,6 @@ const toKey = (r: ApiKeyDbRow): ApiKeyRow => ({
   lastUsedAt: r.last_used_at === null ? null : r.last_used_at.toISOString(),
 });
 
-const COLUMNS = `id, lab_org_id, name, key_prefix, secret_sha256, scopes, project_scope,
-  (select array_agg(host(c)::text || '/' || masklen(c)) from unnest(ip_allowlist) c) as ip_allowlist,
-  expires_at, status, created_by_user_id, rotated_from_id, last_used_at`;
 
 export async function insertApiKey(
   writer: DbTransaction,

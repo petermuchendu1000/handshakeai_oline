@@ -52,7 +52,7 @@ export const ResolveReconciliationException = defineCommand({
         if (input.resolution === 'journal_correction_posted') {
           const dr = await ctx.recordDecision({ action: 'PAY-ADJ/supersede', reasonCode: 'PAY-ADJ/journal_correction', reasoning: input.reasoning, subject: { type: 'reconciliation_exception', id: ex.id }, commitments: ['C1', 'C5'] });
           if (!dr.ok) return dr;
-          drId = dr.value.decisionRecordId;
+          drId = toUuid(dr.value.decisionRecordId);
         }
         await q(w)`update pay.reconciliation_exceptions set status = ${status}, resolution = ${input.resolution}, correcting_journal_entry_id = ${input.correctingJournalEntryId}, resolution_dr_id = ${drId}, resolved_by = ${ctx.actor.userId}, resolution_note = ${input.note}, expected_resolution_on = ${input.expectedResolutionOn} where id = ${ex.id} and status in ('open','investigating')`;
         await ctx.recordAudit({ action: 'edit', objectType: 'reconciliation_exception', objectId: ex.id, ...(drId ? { decisionRecordId: drId } : {}) });

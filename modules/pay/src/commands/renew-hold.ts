@@ -27,8 +27,8 @@ export const RenewHold = defineCommand({
       return ctx.asWriter('pay', async (w) => {
         const dr = await ctx.recordDecision({ action: 'PAY-HOLD/renew', reasonCode: 'PAY-HOLD/renewed_new_evidence', reasoning: input.reasoning, subject: { type: 'pay_hold', id: hold.id }, subjectPractitionerId: hold.practitionerId, commitments: ['C5'], evidence: input.evidenceItemIds.map((id) => ({ evidenceItemId: id, visible: true })) });
         if (!dr.ok) return dr;
-        await q(w)`select platform.extend_clock(${hold.holdSlaClockId}::uuid, ${input.newDueAt}::timestamptz, 'renewed_new_evidence', ${dr.value.decisionRecordId}::uuid, 'staff', ${ctx.actor.userId}::uuid, ${ctx.actor.correlationId}::uuid)`;
-        return ok({ holdId: hold.id, decisionRecordId: dr.value.decisionRecordId });
+        await q(w)`select platform.extend_clock(${hold.holdSlaClockId}::uuid, ${input.newDueAt}::timestamptz, 'renewed_new_evidence', ${toUuid(dr.value.decisionRecordId)}::uuid, 'staff', ${ctx.actor.userId}::uuid, ${ctx.actor.correlationId}::uuid)`;
+        return ok({ holdId: hold.id, decisionRecordId: toUuid(dr.value.decisionRecordId) });
       });
     }),
 });

@@ -35,7 +35,7 @@ export const ResolveRunException = defineCommand({
         if (needsDr) {
           const dr = await ctx.recordDecision({ action: 'PAY-RUN/exception', reasonCode: input.resolution === 'pay' ? 'PAY-RUN/exception_paid' : 'PAY-RUN/exception_held', reasoning: input.reasoning as string, subject: { type: 'pay_run_exception', id: ex.id }, commitments: ['C5'], facts: { resolution: input.resolution, exception_type: ex.exceptionType } });
           if (!dr.ok) return dr;
-          drId = dr.value.decisionRecordId;
+          drId = toUuid(dr.value.decisionRecordId);
         }
         await q(w)`update pay.pay_run_exceptions set status = 'resolved', resolution = ${input.resolution}, resolved_by = ${ctx.actor.userId}, resolved_at = ${ctx.now}::timestamptz, resolution_dr_id = ${drId}, resolution_note = ${input.note} where id = ${ex.id} and status = 'open'`;
         // exclude_carry excludes the item so its lines wait; pay/explained keep the proposed item.

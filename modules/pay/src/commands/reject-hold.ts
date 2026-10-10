@@ -23,8 +23,8 @@ export const RejectHold = defineCommand({
       return ctx.asWriter('pay', async (w) => {
         const dr = await ctx.recordDecision({ action: 'PAY-HOLD/reject', reasonCode: 'PAY-HOLD/proposal_rejected', reasoning: input.reasoning, subject: { type: 'pay_hold', id: hold.id }, subjectPractitionerId: hold.practitionerId, commitments: ['C5'] });
         if (!dr.ok) return dr;
-        await q(w)`update pay.holds set status = 'rejected', approved_by = ${ctx.actor.userId}, approved_dr_id = ${dr.value.decisionRecordId} where id = ${hold.id} and status = 'proposed'`;
-        return ok({ holdId: hold.id, decisionRecordId: dr.value.decisionRecordId });
+        await q(w)`update pay.holds set status = 'rejected', approved_by = ${ctx.actor.userId}, approved_dr_id = ${toUuid(dr.value.decisionRecordId)} where id = ${hold.id} and status = 'proposed'`;
+        return ok({ holdId: hold.id, decisionRecordId: toUuid(dr.value.decisionRecordId) });
       });
     }),
 });

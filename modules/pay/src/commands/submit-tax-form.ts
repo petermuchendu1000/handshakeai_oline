@@ -36,7 +36,7 @@ export const SubmitTaxForm = defineCommand({
         if (input.collectedVia === 'in_app') {
           const dr = await ctx.recordDecision({ action: 'SIGN/tax_form', reasonCode: 'SIGN/tax_form_signature', reasoning: `W-8BEN signed: ${input.signatureText}`, subject: { type: 'tax_profile', id: profileId }, subjectPractitionerId: practitionerId, commitments: ['C15'], facts: { form_type: input.formType, document_sha256: input.documentSha256 } });
           if (!dr.ok) return dr;
-          drId = dr.value.decisionRecordId;
+          drId = toUuid(dr.value.decisionRecordId);
         }
         if (current) await updateTaxProfile(w, current.id, { status: 'superseded' });
         await insertTaxProfile(w, { id: profileId, practitionerId, formType: input.formType, collectedVia: input.collectedVia, status: input.collectedVia === 'stripe_connect' ? 'validating' : 'submitted', signedAt: input.collectedVia === 'in_app' ? ctx.now : null, signatureDrId: drId, fileId: input.fileId, documentSha256: input.documentSha256, treatyClaimed: input.treatyClaimed, validUntilOn: input.formType === 'w8ben' ? w8benValidUntil(ctx.now) : null, supersedesId: current?.id ?? null });

@@ -59,18 +59,18 @@ export const ForfeitHeldLines = defineCommand({
         });
         if (!dr.ok) return dr;
         for (const l of lines) {
-          const r = await appendLineEvent(ctx, w, lineForEvent(l), { event: 'forfeited', idempotencyKey: `forfeit:${hold.id}:${l.id}`, holdId: hold.id, decisionRecordId: dr.value.decisionRecordId });
+          const r = await appendLineEvent(ctx, w, lineForEvent(l), { event: 'forfeited', idempotencyKey: `forfeit:${hold.id}:${l.id}`, holdId: hold.id, decisionRecordId: toUuid(dr.value.decisionRecordId) });
           if (!r.ok) return r;
         }
         const all = await getLines(w, hold.lineIds);
         const resolution = holdResolution(all.map((l) => ({ status: l.status ?? 'released', forfeited: l.status === 'forfeited' })));
         if (resolution !== null) {
-          await q(w)`update pay.holds set status = 'resolved', resolution = ${resolution}, resolved_at = ${ctx.now}::timestamptz, resolved_dr_id = ${dr.value.decisionRecordId} where id = ${hold.id} and status = 'active'`;
+          await q(w)`update pay.holds set status = 'resolved', resolution = ${resolution}, resolved_at = ${ctx.now}::timestamptz, resolved_dr_id = ${toUuid(dr.value.decisionRecordId)} where id = ${hold.id} and status = 'active'`;
           await stopClock(w, hold.holdSlaClockId, 'met', ctx.actor.correlationId);
         }
-        const e = await ctx.emit(PayHoldForfeited, { hold_id: formatTypedId('hld', hold.id), amount: moneyJson(amount, hold.currency), fraud_finding_id: input.fraudFindingId, dr_id: dr.value.decisionRecordId }, { aggregateId: hold.id, subjectPractitionerId: hold.practitionerId });
+        const e = await ctx.emit(PayHoldForfeited, { hold_id: formatTypedId('hld', hold.id), amount: moneyJson(amount, hold.currency), fraud_finding_id: input.fraudFindingId, dr_id: toUuid(dr.value.decisionRecordId) }, { aggregateId: hold.id, subjectPractitionerId: hold.practitionerId });
         if (!e.ok) return e;
-        return ok({ forfeited: lines.length, decisionRecordId: dr.value.decisionRecordId });
+        return ok({ forfeited: lines.length, decisionRecordId: toUuid(dr.value.decisionRecordId) });
       });
     }),
 });

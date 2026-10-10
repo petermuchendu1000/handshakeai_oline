@@ -124,12 +124,12 @@ export const PublishRateMethodVersion = defineCommand({
         if (!dr.ok) return dr;
         const previous = await publishedVersionOf(w, v.rateMethodId);
         if (previous) await setVersionStatus(w, previous, 'superseded');
-        await setVersionStatus(w, v.id, 'published', { effective_from_at: effectiveFromAt, published_at: ctx.now, publish_dr_id: dr.value.decisionRecordId });
+        await setVersionStatus(w, v.id, 'published', { effective_from_at: effectiveFromAt, published_at: ctx.now, publish_dr_id: toUuid(dr.value.decisionRecordId) });
         await setCurrentVersion(w, v.rateMethodId, v.id);
-        await ctx.recordAudit({ action: 'publish', objectType: 'rate_method_version', objectId: v.id, decisionRecordId: dr.value.decisionRecordId });
+        await ctx.recordAudit({ action: 'publish', objectType: 'rate_method_version', objectId: v.id, decisionRecordId: toUuid(dr.value.decisionRecordId) });
         const e = await ctx.emit(PayRateMethodPublished, { rate_method_version_id: formatTypedId('rmv', v.id), version_no: v.versionNo, effective_from_at: effectiveFromAt }, { aggregateId: v.id });
         if (!e.ok) return e;
-        return ok({ rateMethodVersionId: v.id, decisionRecordId: dr.value.decisionRecordId });
+        return ok({ rateMethodVersionId: v.id, decisionRecordId: toUuid(dr.value.decisionRecordId) });
       });
     }),
 });

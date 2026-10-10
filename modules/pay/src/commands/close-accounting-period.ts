@@ -34,9 +34,9 @@ export const CloseAccountingPeriod = defineCommand({
         const dr = await ctx.recordDecision({ action: 'PAY-ADJ/period_close', reasonCode: 'PAY-ADJ/period_close', reasoning: input.reasoning, subject: { type: 'accounting_period', id: input.periodKey }, commitments: ['C5', 'C6'], facts: { trial_balance_sha256: hash } });
         if (!dr.ok) return dr;
         await q(w)`update pay.accounting_periods set status = 'closing' where period_key = ${input.periodKey} and status = 'open'`;
-        await q(w)`update pay.accounting_periods set status = 'closed', closed_by = ${ctx.actor.userId}, close_dr_id = ${dr.value.decisionRecordId}, trial_balance_sha256 = ${hash} where period_key = ${input.periodKey} and status = 'closing'`;
-        await ctx.recordAudit({ action: 'edit', objectType: 'accounting_period', objectId: input.periodKey, decisionRecordId: dr.value.decisionRecordId });
-        return ok({ periodKey: input.periodKey, trialBalanceSha256: hash, decisionRecordId: dr.value.decisionRecordId });
+        await q(w)`update pay.accounting_periods set status = 'closed', closed_by = ${ctx.actor.userId}, close_dr_id = ${toUuid(dr.value.decisionRecordId)}, trial_balance_sha256 = ${hash} where period_key = ${input.periodKey} and status = 'closing'`;
+        await ctx.recordAudit({ action: 'edit', objectType: 'accounting_period', objectId: input.periodKey, decisionRecordId: toUuid(dr.value.decisionRecordId) });
+        return ok({ periodKey: input.periodKey, trialBalanceSha256: hash, decisionRecordId: toUuid(dr.value.decisionRecordId) });
       });
     }),
 });
