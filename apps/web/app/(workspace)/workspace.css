@@ -79,3 +79,18 @@
 .pa-ws-report-tile { text-align: left; padding: 12px; border: 1px solid var(--pa-color-line, #e3dfd4); border-radius: 8px; background: var(--pa-color-surface, #fff); cursor: pointer; }
 .pa-ws-report-tile__title { font-weight: 600; }
 .pa-ws-report-tile__help { font: var(--pa-font-meta, 500 13px/1.4 var(--pa-font-sans)); color: var(--pa-color-ink-500, #5a6b85); }
+
+/* A criterion's score group: the criterion is the row header, so the group's legend is for assistive
+   technology only. Hidden the standard way, never with `display: none`, which would remove it from the
+   accessibility tree and leave the radios unnamed. */
+.pa-ws-criterion-choices > .pa-field__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

@@ -103,7 +103,7 @@ A lab may publish a listing **without** a number of places — "Limited intake" 
 
 Nothing is broken either way; the system currently fails closed, which is the safe default. Found while fixing a related privacy leak (below).
 
-## 4c. One pricing question (ADR-0033)
+## 4c. One pricing question (ADR-0036)
 
 Does a published **rate-card change apply to an engagement already scoped against the previous card**?
 

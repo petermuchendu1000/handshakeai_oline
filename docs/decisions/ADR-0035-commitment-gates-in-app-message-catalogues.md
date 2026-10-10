@@ -1,4 +1,4 @@
-# ADR-0032: Commitment gates must be visible to the copy guard in app catalogues
+# ADR-0035: Commitment gates must be visible to the copy guard in app catalogues
 
 - **Status:** Partly implemented (10 Oct 2026). The `<Gate>` refusal and the guard's scope are built;
   the catalogue shape is still proposed and needs a decision before the app catalogues grow further.

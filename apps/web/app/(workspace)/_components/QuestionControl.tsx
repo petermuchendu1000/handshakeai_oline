@@ -136,7 +136,10 @@ export function QuestionControl({
                       {c.must_pass ? <span className="pa-ws-report-tile__help"> {t('component.workspace.answer.mustPass')}</span> : null}
                     </th>
                     <td>
-                      <ChoiceGroup legend={c.statement} required={question.required}>
+                      {/* The criterion is already the row header; repeating it as a visible legend made every
+                          row say the same sentence twice. The legend stays for assistive technology, which
+                          needs the radio group named, and is hidden from sight. */}
+                      <ChoiceGroup legend={c.statement} required={question.required} className="pa-ws-criterion-choices">
                         {options.map((o) => (
                           <Radio
                             key={o.v}

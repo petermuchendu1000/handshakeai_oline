@@ -1,4 +1,4 @@
-# ADR-0033: Where an offer's C17 rate floor comes from
+# ADR-0036: Where an offer's C17 rate floor comes from
 
 - **Status:** Proposed (10 Oct 2026). Needs a decision; the code works either way today.
 - **Deciders:** Founder, with Claude
