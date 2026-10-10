@@ -8,6 +8,7 @@ import { getServerEnv } from '@/server/env';
 import { OpsSurfaceShell } from '@/shells/surface-shells';
 import { t } from '../_lib/messages';
 import { publishDecisionAction, saveDecisionAction } from '../actions';
+import '../_lib/standing.css';
 
 /**
  * A-25 Appeal decision (`/appeals/:id`): the original decision and its snapshot, the practitioner's statement and

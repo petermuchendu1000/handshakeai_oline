@@ -3,6 +3,7 @@ import { Banner, Button, Card, EmptyState } from '@pantheons/ui';
 import { requireActor } from '@/server/actor';
 import { AppSurfaceShell } from '@/shells/surface-shells';
 import { t } from '../../_lib/messages';
+import '../../_lib/standing.css';
 
 /**
  * E-40 Engagement ending notice (`/standing/notices/:id`). The notice body (end date, notice days, wind-down pay)

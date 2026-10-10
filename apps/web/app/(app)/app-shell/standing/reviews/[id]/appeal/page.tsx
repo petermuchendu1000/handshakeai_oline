@@ -6,6 +6,7 @@ import { runQuery } from '@/server/composition';
 import { AppSurfaceShell } from '@/shells/surface-shells';
 import { t } from '../../../_lib/messages';
 import { saveDraftAction, submitAppealAction } from './actions';
+import '../../../_lib/standing.css';
 
 /**
  * E-42 Request a review (`/standing/reviews/:key/appeal`): respond to each reason (agree / disagree / partly) with a

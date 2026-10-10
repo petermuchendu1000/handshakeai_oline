@@ -8,6 +8,7 @@ import { getServerEnv } from '@/server/env';
 import { OpsSurfaceShell } from '@/shells/surface-shells';
 import { t } from './_lib/messages';
 import { takeNextAction } from './actions';
+import './_lib/standing.css';
 
 /**
  * A-24 Appeals queue (`/appeals`): every request for a review within the reviewer's grant scope, held pay first,

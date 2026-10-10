@@ -4,6 +4,7 @@
  * method, what would resolve it, and the visible evidence only). No client JS: these render server-side.
  */
 import { Card, StatusChip, formatDate } from '@pantheons/ui';
+import './standing.css';
 import { t, tDynamic } from './messages';
 
 type TimelineNode = { node: 'notice' | 'reasons' | 'review' | 'paid'; date: string | null; state: 'done' | 'current' | 'upcoming' };
