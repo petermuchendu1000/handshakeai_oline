@@ -113,6 +113,26 @@ export const LabsGetEngagementTerms = LabsContract.GetEngagementTerms;
 export const LabsListEngagementListings = LabsContract.ListEngagementListings;
 /** 13 §5.2: signed-SOW and pipeline schedule (`35` R-070), answered per project — not per field and week. */
 export const LabsListDemandSchedule = LabsContract.ListDemandSchedule;
+
+/** The per-field, per-week demand a panel forecast needs (14 §4.4). */
+export const demandWeekSchema = z.object({ fieldId: uuid, weekOn: isoDate, signedSowSeconds: z.number().int().min(0), pipelineWeightedSeconds: z.number().int().min(0) });
+export type DemandWeek = z.infer<typeof demandWeekSchema>;
+
+/**
+ * Weekly demand for one field, or `null` when 13's answer does not carry it.
+ *
+ * 13 answers one row per signed SOW — project, lab org, planned dates, and the SOW version's own
+ * `delivery_schedule` jsonb, which the schema constrains only to `array` or `object`. The forecast needs signed and
+ * pipeline-weighted seconds per field per week, so each row's schedule is parsed against exactly that shape and
+ * anything else is discarded. `null` (no row carries it) means **demand is unavailable**, which the caller treats
+ * like 13 being down: the forecast goes stale and says so. It is never read as "no demand", because a zero would
+ * show on A-07 as a panel that needs nobody.
+ */
+export function demandWeeksForField(rows: readonly { readonly schedule: unknown }[], fieldId: string): DemandWeek[] | null {
+  const parsed = z.array(demandWeekSchema).safeParse(rows.flatMap((r) => (Array.isArray(r.schedule) ? r.schedule : [])));
+  if (!parsed.success) return null;
+  return parsed.data.filter((d) => d.fieldId === fieldId);
+}
 /** 13 §5.2: one project. The summary is nested under `project`; `engagements` are chips, not bare ids. */
 export const LabsGetProject = LabsContract.GetProject;
 
