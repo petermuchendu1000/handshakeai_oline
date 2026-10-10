@@ -27,6 +27,7 @@ import { WORK_ERRORS } from '../domain/errors';
 import { sha256Hex } from '../domain/jcs';
 import { addBusinessHours } from '../domain/time-corrections';
 import { briefTypes, findImport, pluginVersions } from '../infra/catalogue';
+import { submissionAnswers } from '../infra/briefs';
 import { readNumbers } from '../infra/parameters';
 import { atReq, at, type RawRow } from '../infra/rows';
 
