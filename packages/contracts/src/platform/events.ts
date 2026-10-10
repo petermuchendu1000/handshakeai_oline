@@ -224,7 +224,7 @@ export const PlatformSlaClockBreached = defineEvent({
     subject: z.unknown(),
     due_at: f.instant,
     breached_at: f.instant,
-    commitment_ids: f.entityIds,
+    commitment_ids: z.array(z.string().regex(/^C([1-9]|1[0-9]|2[0-2])$/)),
   }).passthrough(),
   payloadSpecified: true,
   auditOnly: false,

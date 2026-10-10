@@ -12,6 +12,23 @@ export function eventConstName(type: string): string {
     .join('');
 }
 
+/**
+ * Names ending in `_id` or `_ids` that are NOT entity ids, so the `<name>_id` rule of 00 §6 must not apply. Keep this list
+ * tiny and justified; each entry is a name the documents use for a coded value, and typing it as an entity id makes
+ * every payload carrying it fail `EVENT_PAYLOAD_INVALID` at emit time.
+ *
+ *   `commitment_id` is a commitment C-code (C1–C22, playbook §3.4), e.g. `content.copy_gate.changed` (23 §2.2).
+ *   25's `commitment_parameters.commitment_id` is a uuid FK, but no event or command payload carries that column; a
+ *   payload that ever needs it must name it differently, or this exception has to become a per-event override.
+ */
+const COMMITMENT_CODE = 'z.string().regex(/^C([1-9]|1[0-9]|2[0-2])$/)';
+
+const NON_ENTITY_ID_FIELDS: Readonly<Record<string, string>> = {
+  commitment_id: COMMITMENT_CODE,
+  /** `platform.sla_definitions.commitment_ids` is `text[]` of C-codes (`ck_sla_definitions__commitment_ids`). */
+  commitment_ids: `z.array(${COMMITMENT_CODE})`,
+};
+
 /** Field schema by the column naming rules of 00 §6; anything the rules do not type stays `z.unknown()`. */
 export function fieldExpression(field: PayloadField): string {
   const n = field.name;
@@ -25,6 +42,8 @@ export function fieldExpression(field: PayloadField): string {
   } else if (/(^|_)page_id$/.test(n)) {
     // A blueprint page ID (`E-56`, `W-08`), not an entity ID (00 §6).
     base = 'z.string().regex(/^[MEWLAS]-[0-9]{2,3}$/)';
+  } else if (NON_ENTITY_ID_FIELDS[n] !== undefined) {
+    base = NON_ENTITY_ID_FIELDS[n] as string;
   } else if (/_ids$/.test(n)) {
     base = 'f.entityIds';
   } else if (/_id$/.test(n)) {

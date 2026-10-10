@@ -709,7 +709,8 @@ export const manifest = defineManifest({
   "parameters": {
     "owns": [
       "content.consent_withdrawal_days",
-      "content.legal_document"
+      "content.legal_document",
+      "content.terms_change_notice_days"
     ],
     "reads": [
       "C19.terms_change_notice_days"

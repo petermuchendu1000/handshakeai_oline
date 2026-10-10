@@ -926,6 +926,14 @@ Every "N value" behind a commitment (`00` §12.3). Read by all modules through `
 
 Indexes: `ix_commitment_parameters__param_key_effective_from_desc where status = 'approved'` (the `getParameter` path, cached per request); trigger `commitment_parameters__immutable_after_approval`. Operational parameters that are not tied to a commitment (`ops.*`, `work.*`) live in `platform.config_parameters` (26).
 
+**`C19.terms_change_notice_days` is shadowed by a 23 stopgap (build note, 10 Oct 2026).** The commitment parameter is
+seeded `proposed`, and `getParameter` fails closed on a `proposed` parameter, so 23 could not publish a legal version
+at all; 23 therefore seeded the shadow key in `platform.config_parameters` (30 days, `content.` namespace) and reads
+that. 25 never reads the shadow key.
+The commitment parameter remains the authoritative key (`00` §12.3) and takes over at its A-27 approval (§3.11), which
+is also when 23 switches its read and a reference migration retires the shadow key. Both values are 30: changing one
+without the other is a drift bug. Full note in `23` §4.4 "Duplicated parameter, stopgap".
+
 Operational parameters this module reads from `platform.config_parameters` (26; changed by `SetConfigParameter`, audited, not commitment-gated): `ops.min_reasoning_chars` (rec. 80), `ops.signal_triage_business_days` (rec. 2), `ops.enforcement_result_max_age_days` (rec. 7), `ops.weakening_notice_days` (rec. 14), `ops.signoff_min_distinct_people` (2, set by `35` R-087), `ops.two_person_min_eligible_humans` (rec. 2), `ops.claim_breach_alert_threshold_bps` (rec. 500), `ops.welfare_small_n` (default 5, `00` §4), `ops.decision_sample_size` (default 5, A-01), `ops.harmful_report_rate_alert_bps` (v1). All "rec." values are proposals pending Ops sign-off.
 
 Initial parameter keys owned or read by this module (values pending the cited decisions; "rec." values are the blueprint's recommendations, not decisions):

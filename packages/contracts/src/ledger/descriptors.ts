@@ -29,6 +29,9 @@ export const ledgerMetricKeySchema = z.string().regex(/^LG-[A-Z0-9]+(-[A-Z0-9]+)
 
 const decimalString = z.string().regex(/^-?\d+(\.\d+)?$/);
 
+/** A figure's reporting period (20 §4.7): the type and the inclusive bounds every figure and report carries. */
+export const periodView = z.object({ type: z.enum(LEDGER_PERIOD_TYPES), start: z.string(), end: z.string() });
+
 export const ledgerFigureSchema = z.object({
   key: ledgerMetricKeySchema,
   slug: z.string().min(1),
@@ -50,7 +53,7 @@ export const ledgerFigureSchema = z.object({
   isForecast: z.boolean(),
   /** ISO instant. */
   asOf: z.string().optional(),
-  period: z.object({ type: z.enum(LEDGER_PERIOD_TYPES), start: z.string(), end: z.string() }),
+  period: periodView,
   definition: z.object({ versionId: z.string(), versionNo: z.number().int().nonnegative(), plain: z.string() }),
   target: z.object({ direction: z.enum(LEDGER_TARGET_DIRECTIONS), value: z.string() }).optional(),
   firstPublicationQuarter: z.string().regex(/^\d{4}-Q[1-4]$/).optional(),
@@ -103,8 +106,6 @@ export const GetCommitmentHealthTiles = queryDescriptor({
 });
 
 // ---- Page queries (20 §5.2). Implementations live in module 20; these are the typed descriptors. ----------------
-
-const periodView = z.object({ type: z.enum(LEDGER_PERIOD_TYPES), start: z.string(), end: z.string() });
 
 /** M-20 public report. */
 export const GetPublicLedger = queryDescriptor({

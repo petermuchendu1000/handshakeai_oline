@@ -9,6 +9,8 @@ import { WorkBriefSubmitted, WorkWorkSessionClosed } from '../src/work/events';
 import { PayDisputeOpened } from '../src/pay/events';
 import { StandingAccountReviewDecided, StandingAppealDecided, StandingChainVerificationFailed } from '../src/standing/events';
 import { VettingQualificationResultIssued } from '../src/vetting/events';
+import { ContentCopyGateChanged } from '../src/content/events';
+import { PlatformSlaClockBreached } from '../src/platform/events';
 
 const uuid = () => crypto.randomUUID();
 
@@ -87,5 +89,23 @@ describe('ids that are genuinely absent are nullable, not a nil UUID', () => {
         outcome: 'qualified', band_code: 'B', supersedes_result_id: null,
       }).success,
     ).toBe(true);
+  });
+});
+
+describe('`_id` names that are not entity ids (generator exception, 00 §6)', () => {
+  test('content.copy_gate.changed.commitment_id is a C-code, so a gate change is not rejected as a bad id', () => {
+    const base = { gate_key: 'open_ledger_live', variant: 'live' };
+    expect(ContentCopyGateChanged.payload.safeParse({ ...base, commitment_id: 'C19' }).success).toBe(true);
+    expect(ContentCopyGateChanged.payload.safeParse({ ...base, commitment_id: 'C22' }).success).toBe(true);
+    // The old `<name>_id` typing accepted a uuid and rejected every real value — the opposite of the truth.
+    expect(ContentCopyGateChanged.payload.safeParse({ ...base, commitment_id: uuid() }).success).toBe(false);
+    expect(ContentCopyGateChanged.payload.safeParse({ ...base, commitment_id: 'C23' }).success).toBe(false);
+  });
+
+  test('platform.sla_clock.breached.commitment_ids are C-codes too (ck_sla_definitions__commitment_ids)', () => {
+    const base = { clock_id: uuid(), clock_code: 'SLA-APPEAL', subject: { type: 'appeal', id: uuid() }, due_at: new Date().toISOString(), breached_at: new Date().toISOString() };
+    expect(PlatformSlaClockBreached.payload.safeParse({ ...base, commitment_ids: ['C6'] }).success).toBe(true);
+    expect(PlatformSlaClockBreached.payload.safeParse({ ...base, commitment_ids: [] }).success).toBe(true);
+    expect(PlatformSlaClockBreached.payload.safeParse({ ...base, commitment_ids: [uuid()] }).success).toBe(false);
   });
 });

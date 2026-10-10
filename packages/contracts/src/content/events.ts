@@ -90,8 +90,6 @@ export const ContentCopyGateChanged = defineEvent({
   orderingKey: 'gate_key',
   payload: z.object({
     gate_key: z.unknown(),
-    // `commitment_id` is a C-code (C1–C22, playbook §3.4), not an entity id: the generator's `<name>_id` rule
-    // does not apply here (reported to the contracts owner so the generator keeps this shape).
     commitment_id: z.string().regex(/^C([1-9]|1[0-9]|2[0-2])$/),
     variant: z.unknown(),
   }).passthrough(),

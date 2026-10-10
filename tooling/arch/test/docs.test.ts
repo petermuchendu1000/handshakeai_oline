@@ -44,6 +44,10 @@ describe('payload parsing', () => {
     expect(t('sample_rate_bps')).toBe('f.bps');
     expect(t('provider_message_id')).toBe('f.externalId');
     expect(t('amount')).toBe('z.unknown()');
+    // A name ending in `_id` that is not an entity id: typing it as one made every copy-gate change fail
+    // EVENT_PAYLOAD_INVALID, and a hand fix in the generated file would be stomped by the next run.
+    expect(t('commitment_id')).toBe('z.string().regex(/^C([1-9]|1[0-9]|2[0-2])$/)');
+    expect(t('commitment_ids')).toBe('z.array(z.string().regex(/^C([1-9]|1[0-9]|2[0-2])$/))');
     expect(eventConstName('pay.statement.published')).toBe('PayStatementPublished');
   });
 });
