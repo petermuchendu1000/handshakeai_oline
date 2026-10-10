@@ -17,13 +17,19 @@ export const AcceptBatch = defineCommand({
   input: z.object({ batchId: z.uuid(), decision: z.enum(['accepted', 'accepted_with_note']).default('accepted'), note: z.string().trim().max(2000).optional() }),
   output: z.object({ batchId: z.uuid(), status: z.literal('accepted') }),
   consequential: false,
-  errors: ['DELIVERY.NOT_DELIVERED', 'DELIVERY.ALREADY_DECIDED'],
+  errors: ['DELIVERY.NOT_DELIVERED', 'DELIVERY.ALREADY_DECIDED', 'DELIVERY.REASON_REQUIRED'],
   authorize: isLabMember,
   handler: async (ctx, input) =>
     ctx.asWriter('delivery', async (w) => {
       const batch = await batchById(w, input.batchId, true);
       if (!batch || ctx.actor.labOrgId !== batch.labOrgId || !(await labCan(ctx.tx, batch.labOrgId, 'deliveries:decide', batch.projectId))) return dfail('notFound');
       if (batch.status !== 'delivered') return dfail('notDelivered');
+      // `accepted_with_note` must carry a note: `ck_batch_acceptances__note_required` wants
+      // `char_length(btrim(note)) >= 1`. The input makes `note` optional and `.trim()`s it, so both an omitted note
+      // and a whitespace-only one reached the constraint, aborting the transaction so the lab member saw
+      // `DELIVERY.INTERNAL {"sqlstate":"25P02"}` instead of being told a note is required. RequestRework already
+      // guards its own `basis === 'other'` arm of the same constraint; this is the other arm.
+      if (input.decision === 'accepted_with_note' && (input.note ?? '').length === 0) return dfail('reasonRequired', { field: 'note' });
       return guarded(w, async (sql) => {
         const id = await insertAcceptance(sql, { labOrgId: batch.labOrgId, batchId: batch.id, decision: input.decision, failingCriterionKeys: null, reworkBasis: null, affectedItemCount: null, note: input.note ?? null, decidedBy: ctx.actor.userId ?? null });
         if (id === null) return dfail('alreadyDecided');

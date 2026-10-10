@@ -15,6 +15,7 @@ import {
   executeCommand,
   executeQuery,
   fail,
+  formatTypedId,
   instantFromEpochMs,
   isCommitmentParameterKey,
   ok,
@@ -134,7 +135,11 @@ export async function withRollback(fn: (h: Harness) => Promise<void>, seed: Part
       decisions: {
         recordDecision: async (input) => {
           world.decisions.push(input);
-          const id = crypto.randomUUID();
+          // The REAL recorder answers a typed id (`standing/infra/decision-recorder.ts` returns
+          // `formatTypedId('dcr', …)`), so this fake must too. A fake that answers a bare uuid has already done the
+          // conversion the production code owes, and the suite then proves nothing about every uuid sink the id
+          // reaches — the column, the audit row and the outbox envelope.
+          const id = formatTypedId('dcr', crypto.randomUUID());
           return ok({ decisionRecordId: id, ref: `DR-2026-10-09-${String(world.decisions.length).padStart(6, '0')}` });
         },
       },

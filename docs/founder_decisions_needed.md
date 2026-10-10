@@ -86,6 +86,11 @@ All 39 rows in `ops.commitment_parameters` are `status = 'proposed'`, and the re
 | `C6.public_min_projects` | 3 | Same |
 | `C5.hold_review_sla_business_days` | — | A pay hold cannot be activated |
 
+**Two things block approval itself, found by running the control for the first time:**
+
+1. **Every commitment ships with no owner** (`owner_staff_id = NULL`), and the approval guard fails closed on a null owner — so **no parameter is approvable by anyone** until each commitment has a named owner. That is a people decision, not a code one: C1–C22 each need an accountable human.
+2. **All 39 parameters carry `effective_from = 2026-10-24`**, so even approved as shipped they resolve to nothing before that date. Either the date moves or the first approvals must set their own.
+
 This is the second human for two-person controls (§5) becoming a hard blocker rather than a future one: the Open Ledger is one of the three things we point at as proof the company is honest, and it cannot publish anything until these are approved.
 
 ## 4a. Decisions that block a public page
