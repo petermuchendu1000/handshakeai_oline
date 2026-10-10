@@ -13,6 +13,7 @@ import 'server-only';
 import { systemClock, webCryptoIds } from '@pantheons/adapters';
 import { pgAuditRecorder, transaction, withActor } from '@pantheons/db';
 import * as comms from '@pantheons/comms';
+import * as content from '@pantheons/content';
 import * as delivery from '@pantheons/delivery';
 import * as iam from '@pantheons/iam';
 import * as labs from '@pantheons/labs';
@@ -42,6 +43,7 @@ import {
 } from '@pantheons/kernel';
 import { createEmit, PgFlagsClient, PgOutboxWriter, PgParameterReader, recordErrorReference, type SubscriberRegistration } from '@pantheons/platform';
 import type { z } from 'zod';
+import { configureContentPorts } from './content-runtime';
 import { getDb } from './db';
 import { getServerEnv } from './env';
 
@@ -80,6 +82,11 @@ for (const definition of ledger.queries) queryRegistry.register(definition);
 for (const definition of quality.queries) queryRegistry.register(definition);
 for (const definition of delivery.queries) queryRegistry.register(definition);
 for (const definition of pay.queries) queryRegistry.register(definition);
+for (const definition of content.queries) queryRegistry.register(definition);
+
+// 23 holds its ports in a module-level holder rather than on the CommandEnvironment, so they are configured here,
+// at composition load, before any content query or command can run (content-runtime.ts; every port fails closed).
+configureContentPorts();
 
 export const subscriptions: readonly SubscriberRegistration[] = [
   ...(iam.subscribers as unknown as SubscriberRegistration[]),
@@ -97,15 +104,17 @@ export const subscriptions: readonly SubscriberRegistration[] = [
   ...(quality.subscribers as unknown as SubscriberRegistration[]),
   ...(delivery.subscribers as unknown as SubscriberRegistration[]),
   ...(pay.subscribers as unknown as SubscriberRegistration[]),
+  ...(content.subscribers as unknown as SubscriberRegistration[]),
 ];
 
 /** Job name → declaration (module `jobs.ts`); Platform's own jobs are handled by the jobs route itself. */
-export const jobs: ReadonlyMap<string, iam.JobDeclaration> = new Map([...iam.jobs, ...profile.jobs, ...work.jobs, ...standing.jobs, ...vetting.jobs, ...ops.jobs, ...labs.jobs, ...comms.jobs, ...staffing.jobs, ...support.jobs, ...record.jobs, ...ledger.jobs, ...quality.jobs, ...delivery.jobs, ...pay.jobs].map((j) => [j.jobName, j]));
+export const jobs: ReadonlyMap<string, iam.JobDeclaration> = new Map([...iam.jobs, ...profile.jobs, ...work.jobs, ...standing.jobs, ...vetting.jobs, ...ops.jobs, ...labs.jobs, ...comms.jobs, ...staffing.jobs, ...support.jobs, ...record.jobs, ...ledger.jobs, ...quality.jobs, ...delivery.jobs, ...pay.jobs, ...content.jobs].map((j) => [j.jobName, j]));
 
 /**
  * Declared flag defaults (modules' `flags.ts`), used when a flag has no row (ADR-0029, fail closed to the
- * declaration). Every module that declares flags belongs here: 17 and 25 are the only two that do today, and a
- * module left out would silently fall back to `false`/absent instead of its declared safe state.
+ * declaration). Every module that declares flags belongs here: 17 and 25 are the only two with a `flags.ts`
+ * today (checked again when 23 was wired: it declares none), and a module left out would silently fall back to
+ * `false`/absent instead of its declared safe state.
  */
 const flagDefaults: Readonly<Record<string, boolean | string>> = Object.fromEntries(
   [...Object.entries(work.flags), ...Object.entries(pay.flags)].map(([k, f]) => [k, f.default]),
