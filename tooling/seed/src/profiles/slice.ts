@@ -235,7 +235,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
             valueType: row.value_type,
             ...(row.unit_key ? { unitKey: row.unit_key } : {}),
             ...(Array.isArray(row.allowed_values) && row.allowed_values.length > 0 ? { allowedValues: row.allowed_values } : {}),
-            effectiveFrom: new Date(Date.parse(rt.clock.peek()) + 300_000).toISOString(),
+            effectiveFrom: new Date(Date.parse(rt.clock.peek()) + 30_000).toISOString(),
             rationale: `Sample seeded proposal of the value already proposed for ${row.param_key}, so the slice world has an effective value for it.`,
           });
           if (!set.ok) {
@@ -250,6 +250,9 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
           if (ok.ok) approved += 1;
           else failures.push(`ApproveCommitmentParameter(${row.param_key}) → ${ok.error.code}${ok.error.details ? ` ${JSON.stringify(ok.error.details)}` : ''}`);
         }
+        // `checkEffectiveFrom` refuses a date at or before `ctx.now`, so each value is effective a little ahead;
+        // the injected clock then moves past that, or every later step would read the parameter as missing.
+        rt.clock.advance(10 * 60_000);
         await relay(ctx, true);
         ctx.note(`commitment parameters approved by two people: ${approved}/${proposed.length}`);
         for (const f of failures.slice(0, 8)) ctx.note(`[failed] ${f}`);
@@ -649,7 +652,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
             `record.PublishLevelCriteria(${levelCode})`,
             await rt.command(record.PublishLevelCriteria, p('supply-ops').actor, {
               criteriaVersionId: drafted.criteriaVersionId,
-              effectiveFrom: new Date(Date.parse(rt.clock.peek()) + 300_000).toISOString(),
+              effectiveFrom: new Date(Date.parse(rt.clock.peek()) + 30_000).toISOString(),
               secondApproverUserId: p('vetting-reviewer').userId,
               reasoning: 'Sample seeded level criteria so the slice world can climb to the Referee level, as 19 section 3.9 describes.',
             }),
