@@ -200,7 +200,7 @@
   "A-24.assigned.no": "Unassigned",
   "A-24.eligibility.ok": "You are eligible",
   "A-24.eligibility.open": "Open this appeal",
-  "A-24.empty.title": "No appeals match this filter",
+  "A-24.empty.title": "Nothing matches this filter",
   "A-24.empty.body": "When a practitioner asks for a review, it appears here for an eligible reviewer.",
   "A-24.excluded.title": "Appeals you cannot see",
   "A-24.excluded.body": "{n} appeal(s) are hidden from you because you were involved in the original decision.",
