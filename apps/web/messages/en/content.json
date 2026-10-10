@@ -20,7 +20,7 @@
 
   "component.updateSubscription.ownershipLegend": "Get told when the ownership disclosure changes",
   "component.updateSubscription.subprocessorsLegend": "Get told when the subprocessor list changes",
-  "component.updateSubscription.researchLegend": "Get told when we publish research",
+  "component.updateSubscription.researchLegend": "Get told when new research goes up",
   "component.updateSubscription.email": "Email address",
   "component.updateSubscription.submit": "Subscribe",
   "component.updateSubscription.doubleOptIn": "We send one email to confirm the address. Nothing else until you confirm, and you can unsubscribe from every email we send.",

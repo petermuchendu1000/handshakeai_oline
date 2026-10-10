@@ -1,6 +1,6 @@
 {
   "M-20.header.title": "The Open Ledger",
-  "M-20.header.lede": "Every number we publish is a promise we can show our work for. Here is how the network is doing.",
+  "M-20.header.lede": "Each figure on this page carries its definition, the quarter it covers and how it was worked out.",
   "M-20.interim": "The first quarterly edition publishes after our first full quarter. Until then, these are the metrics we will report and how each is defined.",
   "M-20.published": "{quarter} edition, revision {rev}, published {date}.",
   "M-20.audit.unaudited": "Unaudited (independent audit begins in year two).",

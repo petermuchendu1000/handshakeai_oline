@@ -194,7 +194,7 @@
   "S-11.eligible.body": "You can apply from {country}.",
   "S-11.eligible.action": "See open engagements",
   "S-11.notYet.title": "Not open in {country} yet",
-  "S-11.notYet.body": "We are not set up in {country} yet. We publish where we are open as it changes.",
+  "S-11.notYet.body": "We are not set up in {country} yet. This page changes as that changes.",
   "S-11.notYet.expected": "We expect to open here around {date}.",
   "S-11.notYet.waitlist": "Leave your details and we will tell you when we open.",
   "S-11.notPossible.title": "We cannot take people on in {country}",

@@ -1,0 +1,105 @@
+// @ts-nocheck
+// Marketing (M) page screenshots, desktop 1440x900 and mobile 390x844, modelled on
+// modules/content/test/e2e/pages.e2e.mjs. Writes into a staging directory; only a complete,
+// clean run is copied into docs/screenshots/marketing/.
+// It lives here, beside the captures it produces, because the marketing surface owns this folder.
+//
+//   BASE_PORT=<next dev port> OUT=/tmp/shots node docs/screenshots/marketing/capture.e2e.mjs
+//   # then, only if the run reports no failures:
+//   cp /tmp/shots/*.png docs/screenshots/marketing/
+//
+// A 4xx/5xx or an error banner is reported as a failure and no file is written for it, so a
+// half-broken run can never be mistaken for a clean one.
+import { createRequire } from 'node:module';
+import { mkdirSync } from 'node:fs';
+
+const require = createRequire('/opt/node-tools/node_modules/');
+const { chromium } = require('playwright');
+
+const PORT = process.env.BASE_PORT ?? '3400';
+const BASE = `http://pantheonsai.localhost:${PORT}`;
+const OUT = process.env.OUT;
+mkdirSync(OUT, { recursive: true });
+
+const DESKTOP = { width: 1440, height: 900 };
+const MOBILE = { width: 390, height: 844 };
+
+/** name -> path. One entry per M page that exists, plus the states worth evidencing. */
+const PAGES = [
+  ['m-01-home', '/'],
+  ['m-01-home-labs', '/?for=labs'],
+  ['m-02-practitioners', '/practitioners'],
+  ['m-03-field-medicine', '/practitioners/fields/medicine'],
+  ['m-03-field-law', '/practitioners/fields/law'],
+  ['m-03-field-software', '/practitioners/fields/software'],
+  ['m-04-briefs', '/briefs'],
+  ['m-05-listing', '/briefs/sample-cardiology-evaluation-briefs'],
+  ['m-05-listing-not-open', '/briefs/sample-cardiology-evaluation-briefs?status=not-open'],
+  ['m-06-how-it-works', '/how-it-works'],
+  ['m-07-good-standing', '/good-standing'],
+  ['m-10-pay', '/pay'],
+  ['m-11-work-log-policy', '/work-log-policy'],
+  ['m-12-agreement', '/agreement'],
+  ['m-13-eligibility', '/eligibility'],
+  ['m-16-faq', '/help/practitioners'],
+  ['m-16-faq-search', '/help/practitioners?q=pay'],
+  ['m-19-notify', '/panels/medicine/notify'],
+  ['m-19-notify-check-failed', '/panels/medicine/notify?status=check-failed'],
+  ['m-19-notify-needs-consent', '/panels/medicine/notify?status=needs-consent'],
+  ['m-19-notify-waitlisted', '/panels/medicine/notify?status=waitlisted'],
+  ['m-19-notify-other-field', '/panels/oncology/notify'],
+  ['m-20-ledger', '/ledger'],
+  ['m-21-ledger-figure', '/ledger/realised-pay'],
+  ['m-24-about', '/about'],
+  ['m-30-labs', '/labs'],
+  ['m-31-independence', '/labs/independence'],
+  ['m-32-trust', '/trust'],
+  ['m-33-quality', '/labs/quality'],
+  ['m-34-evaluations', '/labs/evaluations'],
+  ['m-35-expert-data', '/labs/expert-data'],
+  ['m-37-network', '/labs/network'],
+  ['m-43-scope', '/labs/scope'],
+];
+
+/** An error banner or a server error is a defect, not a screenshot: the run reports it and fails. */
+const BAD = /available right now|Something broke on our side|Application error|Internal Server Error/i;
+
+const failures = [];
+
+async function shoot(page, name, path, suffix) {
+  const url = `${BASE}${path}`;
+  const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 180000 });
+  const status = response?.status() ?? 0;
+  await page.waitForTimeout(700);
+  const text = await page.content();
+  if (status >= 400 || BAD.test(text)) {
+    failures.push(`${name}-${suffix}: HTTP ${status} ${BAD.exec(text)?.[0] ?? ''} ← ${url}`);
+    console.log(`BAD  ${name}-${suffix} HTTP ${status} ← ${url}`);
+    return;
+  }
+  await page.screenshot({ path: `${OUT}/${name}-${suffix}.png`, fullPage: true });
+  console.log(`SHOT ${name}-${suffix} HTTP ${status} ← ${url}`);
+}
+
+async function main() {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? undefined });
+  try {
+    for (const [suffix, viewport] of [['desktop', DESKTOP], ['mobile', MOBILE]]) {
+      const context = await browser.newContext({ viewport, deviceScaleFactor: 1 });
+      const page = await context.newPage();
+      for (const [name, path] of PAGES) await shoot(page, name, path, suffix);
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+  }
+  if (failures.length > 0) {
+    console.log(`\n${failures.length} FAILURES:`);
+    for (const f of failures) console.log(`  ${f}`);
+    process.exitCode = 1;
+  } else {
+    console.log(`\nAll ${PAGES.length * 2} captures clean.`);
+  }
+}
+
+await main();
