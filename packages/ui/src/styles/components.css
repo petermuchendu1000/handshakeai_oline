@@ -681,10 +681,13 @@
   font-weight: var(--pa-weight-semibold);
   line-height: var(--pa-leading-heading);
 }
+/* The reassurance under an error headline ("Nothing was changed and nothing was lost") is a statement of fact,
+   not a success: the standing green read as a tick beside a page that had just failed. Neutral ink with medium
+   weight keeps it the first thing read after the title without dressing a failure as a success. */
 .pa-error-state__safety {
   margin: 0;
   font-weight: var(--pa-weight-medium);
-  color: var(--pa-standing);
+  color: var(--pa-ink-900);
 }
 .pa-error-state__next,
 .pa-error-state__contact {
