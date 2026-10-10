@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import { GetPayDispute } from '@pantheons/contracts/pay';
-import { Card, EmptyState, MoneyAmount, PageHeader, StatusChip, Table, Td, Th, formatDate } from '@pantheons/ui';
+import { Card, EmptyState, PageHeader, StatusChip, Table, Td, Th, formatDate } from '@pantheons/ui';
 import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { AppSurfaceShell } from '@/shells/surface-shells';
+import { payQueryTone } from '../../_lib/tones';
 import { t } from '../../_lib/messages';
 
 /** E-32 Pay query, `/pay/disputes/[id]` (17 §4.9, §5.2 GetPayDispute). The thread, the lines in question and the
@@ -23,7 +24,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     <AppSurfaceShell title={t('E-32.detail.title')} currentHref="/pay">
       <PageHeader title={`${t('E-32.detail.title')} · ${d.dispute.ref}`} lede={t('E-32.detail.never')} />
       <Card title={t('E-32.detail.summary')} headingLevel={2}>
-        <p>{d.dispute.category} · <StatusChip tone="standing">{d.dispute.status}</StatusChip></p>
+        <p>{d.dispute.category} · <StatusChip tone={payQueryTone(d.dispute.status)}>{d.dispute.status}</StatusChip></p>
         {d.dispute.decideByOn ? <p>{t('E-32.detail.decideBy', { date: when(d.dispute.decideByOn) })}</p> : null}
         {d.dispute.outcome ? <p>{t('E-32.detail.outcome')}: {d.dispute.outcome}</p> : null}
       </Card>

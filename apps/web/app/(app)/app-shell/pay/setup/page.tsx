@@ -4,6 +4,7 @@ import { Banner, Button, Card, Checkbox, ChoiceGroup, EmptyState, Field, Input, 
 import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { AppSurfaceShell } from '@/shells/surface-shells';
+import { methodTone, taxTone } from '../_lib/tones';
 import { t } from '../_lib/messages';
 import { setupPayMethodAction, submitTaxFormAction } from './actions';
 
@@ -65,7 +66,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         {d?.methods.length ? (
           <Table caption={t('E-33.method.title')} captionHidden density="compact">
             <thead><tr><Th>{t('E-33.method.hint')}</Th><Th>{t('E-33.method.status')}</Th></tr></thead>
-            <tbody>{d.methods.map((m) => <tr key={m.payoutMethodId}><Td>{m.displayHint ?? `${m.rail} · ${m.payoutCurrency}`}</Td><Td><StatusChip tone={m.status === 'ready' ? 'standing' : 'notice'}>{m.status}</StatusChip></Td></tr>)}</tbody>
+            <tbody>{d.methods.map((m) => <tr key={m.payoutMethodId}><Td>{m.displayHint ?? `${m.rail} · ${m.payoutCurrency}`}</Td><Td><StatusChip tone={methodTone(m.status)}>{m.status}</StatusChip></Td></tr>)}</tbody>
           </Table>
         ) : <EmptyState title={t('E-33.method.empty')} />}
         {activeRails.length > 0 && countryCode ? (
@@ -90,7 +91,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
       <Card title={t('E-33.tax.title')} headingLevel={2}>
         {d?.taxProfile ? (
-          <p>{d.taxProfile.formType.toUpperCase()} · <StatusChip tone={d.taxProfile.status === 'valid' ? 'standing' : 'notice'}>{d.taxProfile.status}</StatusChip></p>
+          <p>{d.taxProfile.formType.toUpperCase()} · <StatusChip tone={taxTone(d.taxProfile.status)}>{d.taxProfile.status}</StatusChip></p>
         ) : d?.taxFormNeeded ? (
           <p>{t('E-33.tax.needed', { form: d.taxFormNeeded.formType.toUpperCase() })}</p>
         ) : <EmptyState title={t('E-33.tax.empty')} />}

@@ -4,6 +4,7 @@ import { Card, EmptyState, MoneyAmount, PageHeader, StatusChip, Table, Td, Th, f
 import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { AppSurfaceShell } from '@/shells/surface-shells';
+import { lateIncidentTone } from '../_lib/tones';
 import { t } from '../_lib/messages';
 
 /** E-34 Late pay log, `/pay/late` (17 §4.7, §5.2 GetLateCompensationLog; C5, D-28). When pay is late through our
@@ -33,7 +34,7 @@ export default async function Page() {
                   <Td>{i.businessDaysLate}</Td>
                   <Td><MoneyAmount amountMinor={i.affectedAmountMinor} currency={i.currency} font="mono" /></Td>
                   <Td>{i.creditMinor ? <MoneyAmount amountMinor={i.creditMinor} currency={i.currency} font="mono" /> : <MoneyAmount amountMinor={i.accruedCreditMinor} currency={i.currency} font="mono" />}</Td>
-                  <Td><StatusChip tone={i.status === 'credited' ? 'standing' : i.status === 'not_compensable' ? 'notice' : 'standing'}>{i.status}</StatusChip></Td>
+                  <Td><StatusChip tone={lateIncidentTone(i.status)}>{i.status}</StatusChip></Td>
                 </tr>
               ))}
             </tbody>

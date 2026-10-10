@@ -4,6 +4,7 @@ import { Card, EmptyState, MoneyAmount, PageHeader, StatusChip, Table, Td, Th, f
 import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { AppSurfaceShell } from '@/shells/surface-shells';
+import { lineTone, statementTone } from '../../_lib/tones';
 import { t } from '../../_lib/messages';
 
 /** E-30 Statement, `/pay/statements/[cycle]` (17 §4.4, §5.2 GetStatement; C5 statement before money, C6
@@ -38,7 +39,7 @@ export default async function Page({ params }: { params: Promise<{ cycle: string
         <p>{t('E-30.detail.credits')}: <MoneyAmount amountMinor={s.creditsMinor} currency={s.currency} font="mono" /></p>
         <p>{t('E-30.detail.held')}: <MoneyAmount amountMinor={s.heldMinor} currency={s.currency} font="mono" /></p>
         <p>{t('E-30.detail.net')}: <MoneyAmount amountMinor={s.netMinor} currency={s.currency} font="mono" /></p>
-        <p><StatusChip tone="standing">{s.status}</StatusChip></p>
+        <p><StatusChip tone={statementTone(s.status)}>{s.status}</StatusChip></p>
         <p>{t('E-30.detail.entity', { name: s.contractingEntity.legalName })}</p>
         <p>{t('E-30.detail.hash', { hash: s.documentSha256.slice(0, 16) })}</p>
       </Card>
@@ -52,7 +53,7 @@ export default async function Page({ params }: { params: Promise<{ cycle: string
                   <Td>{l.lineType}</Td>
                   <Td>{l.paidSeconds != null ? formatDuration(l.paidSeconds) : '—'}</Td>
                   <Td><MoneyAmount amountMinor={l.amountMinor} currency={s.currency} font="mono" /></Td>
-                  <Td><StatusChip tone={l.status === 'held' ? 'notice' : 'standing'}>{l.status}</StatusChip></Td>
+                  <Td><StatusChip tone={lineTone(l.status)}>{l.status}</StatusChip></Td>
                 </tr>
               ))}
             </tbody>

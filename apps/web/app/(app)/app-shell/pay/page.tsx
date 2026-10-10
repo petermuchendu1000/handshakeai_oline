@@ -4,6 +4,7 @@ import { Card, EmptyState, Gate, MoneyAmount, PageHeader, StatusChip, Table, Td,
 import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { AppSurfaceShell } from '@/shells/surface-shells';
+import { holdTone, nextPayTone } from './_lib/tones';
 import { t } from './_lib/messages';
 
 /**
@@ -28,7 +29,7 @@ export default async function Page() {
 
       {d?.action ? (
         <Card title={t('E-29.action.title')} headingLevel={2}>
-          <StatusChip tone={d.action.tone === 'restricted' ? 'notice' : 'standing'}>{t(`E-29.action.${d.action.kind}` as never)}</StatusChip>
+          <StatusChip tone={d.action.tone}>{t(`E-29.action.${d.action.kind}` as never)}</StatusChip>
           <p><a href={d.action.href}>{t('E-29.action.resolve')}</a></p>
         </Card>
       ) : null}
@@ -58,7 +59,7 @@ export default async function Page() {
         <Card title={t('E-29.next.title')} headingLevel={2}>
           <p>{t('E-29.next.on', { date: when(d.nextPay.scheduledPayOn) })}</p>
           {d.nextPay.amountMinor && d.nextPay.currency ? <p><MoneyAmount amountMinor={d.nextPay.amountMinor} currency={d.nextPay.currency} font="mono" /></p> : null}
-          <StatusChip tone="standing">{t(`E-29.next.${d.nextPay.status}` as never)}</StatusChip>
+          <StatusChip tone={nextPayTone(d.nextPay.status)}>{t(`E-29.next.${d.nextPay.status}` as never)}</StatusChip>
         </Card>
       ) : null}
 
@@ -72,7 +73,7 @@ export default async function Page() {
                 <tr key={h.holdId}>
                   <Td><MoneyAmount amountMinor={h.amountMinor} currency={h.currency} font="mono" /></Td>
                   <Td>{t(`E-29.holds.basis.${h.basisType}` as never)}</Td>
-                  <Td><StatusChip tone="notice">{h.status}</StatusChip></Td>
+                  <Td><StatusChip tone={holdTone(h.status)}>{h.status}</StatusChip></Td>
                 </tr>
               ))}
             </tbody>

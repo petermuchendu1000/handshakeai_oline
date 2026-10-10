@@ -45,7 +45,7 @@ export async function openWelfareRequestAction(form: FormData): Promise<void> {
     sourcePageId: 'E-53',
     ...(message === '' ? {} : { message }),
   });
-  if (!result.ok) await failTo(result.error, actor, { topic: 'safety_welfare' });
+  if (!result.ok) return failTo(result.error, actor, { topic: 'safety_welfare' });
   redirect(at(PATH, { sent: 'welfare', ref: result.value.ref, ...(result.value.dueAt !== null ? { due: result.value.dueAt } : {}) }));
 }
 
@@ -71,6 +71,6 @@ export async function openTicketAction(form: FormData): Promise<void> {
         return [UUID.test(target) ? { kind, id: target } : { kind, ref: target.slice(0, 40) }];
       }),
   });
-  if (!result.ok) await failTo(result.error, actor, { topic: routeKey });
+  if (!result.ok) return failTo(result.error, actor, { topic: routeKey });
   redirect(at(PATH, { sent: 'ticket', ref: result.value.ref, ...(result.value.replyDueAt !== null ? { due: result.value.replyDueAt } : {}) }));
 }

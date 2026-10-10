@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import { ListPayDisputes } from '@pantheons/contracts/pay';
-import { Card, EmptyState, MoneyAmount, PageHeader, StatusChip, Table, Td, Th, formatDate } from '@pantheons/ui';
+import { Card, EmptyState, PageHeader, StatusChip, Table, Td, Th, formatDate } from '@pantheons/ui';
 import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { AppSurfaceShell } from '@/shells/surface-shells';
+import { payQueryTone } from '../_lib/tones';
 import { t } from '../_lib/messages';
 
 /** E-32 Pay queries, `/pay/disputes` (17 §4.9, §5.2 ListPayDisputes). A pay query never holds the queried lines; it
@@ -32,7 +33,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 <tr key={q.disputeId}>
                   <Td><a href={`/pay/disputes/${q.disputeId}`}>{q.ref}</a></Td>
                   <Td>{q.category}</Td>
-                  <Td><StatusChip tone="standing">{q.status}</StatusChip></Td>
+                  <Td><StatusChip tone={payQueryTone(q.status)}>{q.status}</StatusChip></Td>
                   <Td>{q.decideByOn ? when(q.decideByOn) : '—'}</Td>
                 </tr>
               ))}

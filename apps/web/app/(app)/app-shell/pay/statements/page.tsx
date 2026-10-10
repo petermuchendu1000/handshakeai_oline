@@ -4,6 +4,7 @@ import { Card, EmptyState, MoneyAmount, PageHeader, StatusChip, Table, Td, Th, f
 import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
 import { AppSurfaceShell } from '@/shells/surface-shells';
+import { statementTone } from '../_lib/tones';
 import { t } from '../_lib/messages';
 
 /** E-30 Statements list, `/pay/statements` (17 §5.2 ListStatements; C5, C6). Each statement is published with or
@@ -32,7 +33,7 @@ export default async function Page() {
                   <Td><a href={`/pay/statements/${s.cycleId ?? s.statementId}`}>{s.ref}</a></Td>
                   <Td>{when(s.scheduledPayOn)}</Td>
                   <Td><MoneyAmount amountMinor={s.netMinor} currency={s.currency} font="mono" /></Td>
-                  <Td><StatusChip tone="standing">{s.status}</StatusChip></Td>
+                  <Td><StatusChip tone={statementTone(s.status)}>{s.status}</StatusChip></Td>
                 </tr>
               ))}
             </tbody>

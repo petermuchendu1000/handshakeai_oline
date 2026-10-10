@@ -45,7 +45,7 @@ export async function openLabTicketAction(form: FormData): Promise<void> {
     ...((PRIORITIES as readonly string[]).includes(priority) ? { priority: priority as Priority } : {}),
     ...(projectId === '' ? {} : { projectId }),
   });
-  if (!result.ok) await finish(result, actor, PATH, {});
+  if (!result.ok) return finish(result, actor, PATH, {});
   redirect(at(`${PATH}/${encodeURIComponent(result.value.ref)}`, { notice: 'opened' }));
 }
 

@@ -80,12 +80,16 @@ export async function disableEndpointAction(form: FormData): Promise<void> {
 
 export async function enableEndpointAction(form: FormData): Promise<void> {
   const { actor } = await requireActor(PATH);
-  await finish(await runCommand(EnableWebhookEndpoint, actor, { endpointId: str(form, 'endpointId'), reason: 'lab_request' }), actor, 'enabled');
+  // `comms.EnableWebhookEndpoint` takes no reason: enabling only returns the endpoint to pending verification,
+  // and the audit row the kernel writes already names the actor, the object and the time (22 §3.4).
+  await finish(await runCommand(EnableWebhookEndpoint, actor, { endpointId: str(form, 'endpointId') }), actor, 'enabled');
 }
 
 export async function revokeEndpointAction(form: FormData): Promise<void> {
   const { actor } = await requireActor(PATH);
-  await finish(await runCommand(RevokeWebhookEndpoint, actor, { endpointId: str(form, 'endpointId'), reason: 'lab_request' }), actor, 'revoked');
+  // `comms.RevokeWebhookEndpoint` takes no reason either; only disabling carries one, because that reason travels
+  // on `comms.webhook_endpoint.disabled` to the ticket 24 opens (22 §3.4, 35 R-056).
+  await finish(await runCommand(RevokeWebhookEndpoint, actor, { endpointId: str(form, 'endpointId') }), actor, 'revoked');
 }
 
 export async function replayDeliveryAction(form: FormData): Promise<void> {
