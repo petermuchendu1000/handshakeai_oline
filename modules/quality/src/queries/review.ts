@@ -13,7 +13,7 @@ import { challengeForReview, pointsOf } from '../infra/challenges';
 import { issuesForReview, messagesForIssues, recentOutcomesForAuthor, reviewById, reviewsForAssessment, type IssueRow } from '../infra/reviews';
 import { ProfileGetPseudonyms, tryUpstream } from '../infra/upstream';
 import { iso, q } from '../infra/sql';
-import { isoOrNull, isoReq, isPract, isStaff, labelOf } from './common';
+import { isoReq, isPract, isStaff, labelOf } from './common';
 
 async function pseudonym(ctx: QueryContext, labOrgId: string | null, practitionerId: string): Promise<{ pseudonym: string | null; level: string | null }> {
   const rows = await tryUpstream(ctx.query, ctx.tx, ProfileGetPseudonyms, { labOrgId, practitionerIds: [practitionerId] });

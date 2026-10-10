@@ -5,6 +5,7 @@
  * Φ uses the complementary error function of W. J. Cody ("Rational Chebyshev approximations for the error function",
  * Math. Comp. 23, 1969), as in R's pnorm, absolute accuracy better than 1e-15 for |x| ≤ 38.
  */
+/* eslint-disable no-loss-of-precision -- AS241 and Cody rational-approximation constants are double-precision literals; the inexact representation is the published algorithm. */
 
 function polyval(coefficients: readonly number[], x: number): number {
   let r = 0;

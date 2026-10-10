@@ -237,3 +237,13 @@ export async function ratingsForGoldItem(tx: DbTransaction, itemId: string, unit
        and rater_role = 'author' and is_first_revision and rater_practitioner_id is not null
      order by rater_practitioner_id, unit_key, observed_at`;
 }
+
+/** Active, under-exposed items of a published version never served to the practitioner (gold injection, 16 §5.2). */
+export async function unseenActiveItemsForInjection(tx: DbTransaction, versionId: string, practitionerId: string, maxExposures: number): Promise<GoldItemRow[]> {
+  return q(tx).unsafe<GoldItemRow[]>(
+    `select ${ITEM_COLUMNS} from quality.gold_items g where g.gold_set_version_id = $1 and g.status = 'active' and g.exposure_count < $3
+       and not exists (select 1 from quality.calibration_results r join quality.calibration_rounds c on c.id = r.calibration_round_id where r.gold_item_id = g.id and c.practitioner_id = $2)
+     order by g.exposure_count asc limit 1`,
+    [versionId, practitionerId, maxExposures],
+  );
+}

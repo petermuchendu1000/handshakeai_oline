@@ -5,3 +5,5 @@
 import 'server-only';
 
 export { manifest } from './manifest';
+export * from './registry';
+export { QUALITY_ERRORS } from './domain/errors';
