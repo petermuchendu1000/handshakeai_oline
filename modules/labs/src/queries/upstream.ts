@@ -14,9 +14,6 @@ const anyOutput = z.unknown();
 
 const d = <const N extends string>(name: N) => queryDescriptor({ name, input: anyInput, output: anyOutput });
 
-export const PayGetRateCard = d('pay.GetRateCard');
-export const PayCalculateWindDown = d('pay.CalculateWindDown');
-export const VettingCheckEligibility = d('vetting.CheckEligibility');
 export const StaffingGetEngagementStaffingCounts = d('staffing.GetEngagementStaffingCounts');
 export const StaffingGetPanelBuilder = d('staffing.GetPanelBuilder');
 export const StaffingGetPanelCapacity = d('staffing.GetPanelCapacity');
@@ -61,25 +58,16 @@ export async function upstreamTyped<D extends AnyQueryDescriptor>(query: QueryCa
   return ok(result.value);
 }
 
-const minor = z.union([z.bigint(), z.number().int(), z.string().regex(/^-?\d+$/)]).transform((v) => BigInt(v));
 
-/** 17 §5.2 `GetRateCard`: the one card that applies at an instant. */
-export const rateCardShape = z
-  .object({
-    rateCardId: z.string(),
-    rateMethodVersionId: z.string(),
-    amountMinor: minor,
-    unit: z.string(),
-    currency: z.string(),
-    protectedPremiumBps: z.number().int().nullable().optional(),
-  })
-  .passthrough();
-
-/** 17 §5.2 `CalculateWindDown` (projection): an estimate, never accrued (R-103). */
-export const windDownShape = z.object({ amountMinor: minor, currency: z.string().optional(), calculationSha256: z.string().optional() }).passthrough();
-
-/** 12 `CheckEligibility`: `eligible` / `not_yet` / `not_possible`. */
-export const eligibilityShape = z.object({ status: z.enum(['eligible', 'not_yet', 'not_possible']) }).passthrough();
+/*
+ * 17's `GetRateCard`, `CalculateWindDown` and 12's `CheckEligibility` had local names and local shapes here, and the
+ * card shape had drifted: it read `amountMinor`/`unit` where 17 answers `rateMinor`/`rateUnit`, so every parse of a
+ * correct answer would have failed closed as a dependency outage. Nothing read them — `DefineEngagement` and the
+ * wind-down and eligibility callers all go through `upstreamTyped` with the owner's descriptor from
+ * `@pantheons/contracts` — so rather than correcting two field names, the duplicates are gone. A local re-declaration
+ * of a query whose owner publishes a typed descriptor is a defect waiting for its first caller: the registry checks
+ * the answer against the owner's shape, so drift here cannot be caught by the compiler.
+ */
 
 /** 14 `GetEngagementStaffingCounts`: per engagement. */
 export const staffingCountsShape = z

@@ -64,6 +64,9 @@ function origins(): CommsOrigins {
     app: env('APP_ORIGIN') ?? (local ? 'http://app.localhost:3000' : 'https://app.pantheonsai.com'),
     labs: env('LABS_ORIGIN') ?? (local ? 'http://labs.localhost:3000' : 'https://labs.pantheonsai.com'),
     ops: env('OPS_ORIGIN') ?? (local ? 'http://ops.localhost:3000' : 'https://ops.pantheonsai.com'),
+    // The public site, where a visitor's CTA and unsubscribe link live. Declared here rather than derived from
+    // APP_ORIGIN's host label, so no one has to guess how the app host relates to the apex (22 CommsOrigins).
+    public: env('PUBLIC_ORIGIN') ?? (local ? 'http://localhost:3000' : 'https://pantheonsai.com'),
   };
 }
 

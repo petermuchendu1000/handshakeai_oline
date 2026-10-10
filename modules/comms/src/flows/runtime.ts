@@ -11,6 +11,13 @@ export interface CommsOrigins {
   readonly app: string;
   readonly labs: string;
   readonly ops: string;
+  /**
+   * The public site, `https://pantheonsai.com` (`http://localhost:3000` locally). A **visitor** has no app
+   * account, so their message's CTA and their unsubscribe link both belong here, and notify-core already renders
+   * visitor CTAs on this origin: without it the body and the shell of the same email point at two hosts.
+   * Declared rather than derived from `app`, so no one has to guess the relationship between the host labels.
+   */
+  readonly public: string;
 }
 
 export interface CommsRuntime {

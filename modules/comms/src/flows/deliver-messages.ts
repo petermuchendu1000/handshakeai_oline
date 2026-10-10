@@ -55,23 +55,12 @@ export interface ComposedEmail {
 /**
  * The public site's origin, where a VISITOR's links live: a visitor has no app account, so their message's CTA is
  * rendered on `https://pantheonsai.com` (notify-core's `APP_ORIGINS.public`) and their unsubscribe link belongs on
- * the same host. `CommsOrigins` carries only `app`, `labs` and `ops`, so the public host is derived from the app
- * origin's own host table (`apps/web/src/server/surface.ts`): `app.`/`staging-app.` is the app label of the same
- * site, and `app.localhost` is the local one. A shape this does not recognise falls back to the apex.
- *
- * This is the one thing here that guesses rather than reads configuration. `CommsOrigins` should gain a `public`
- * field (owner: the composition root and `flows/runtime.ts`); this function then becomes `rt.origins.public`.
+ * the same host. It is read from configuration (`CommsOrigins.public`), never derived from the app origin's host
+ * label: the relationship between `app.pantheonsai.com` and the apex is a deployment fact, not something this
+ * module should infer.
  */
 export function publicOrigin(rt: CommsRuntime): string {
-  try {
-    const url = new URL(rt.origins.app);
-    const host = url.host.replace(/^app\./, '').replace(/^staging-app\./, 'staging.');
-    if (host === url.host) return 'https://pantheonsai.com';
-    url.host = host;
-    return url.origin;
-  } catch {
-    return 'https://pantheonsai.com';
-  }
+  return rt.origins.public;
 }
 
 export async function composeEmail(rt: CommsRuntime, s: Sendable): Promise<ComposedEmail> {

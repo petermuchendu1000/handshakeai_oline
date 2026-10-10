@@ -237,13 +237,15 @@ for (let attempt = 0; attempt < 3; attempt += 1) {
   if (attempt > 0) await page.waitForTimeout(31_000 - (Date.now() % 30_000));
   await page.getByLabel('6-digit code from the app').fill(totp(secret));
   await page.getByRole('button', { name: 'Turn on' }).click();
+  // The recovery-code list is the structural marker of step 3, so the check does not depend on copy.
   const saved = await page
-    .getByText('Save your recovery codes')
+    .locator('.pa-auth__codes li')
+    .first()
     .waitFor({ timeout: 30_000 })
     .then(() => true)
     .catch(() => false);
   if (saved) break;
-  if (attempt === 2) throw new Error(`two-step enrolment never completed: ${(await page.textContent('main')) ?? ''}`.slice(0, 500));
+  if (attempt === 2) throw new Error(`two-step enrolment never completed: ${((await page.textContent('body')) ?? '').slice(0, 600)}`);
 }
 await page.getByLabel("I've stored these somewhere safe").check();
 await page.getByRole('link', { name: 'Finish' }).click();

@@ -136,7 +136,7 @@ describe('unsubscribe tokens (RFC 8058)', () => {
 
 describe('composeEmail attaches an unsubscribe link to visitor mail (RFC 8058)', () => {
   const runtime = {
-    origins: { app: 'https://app.pantheonsai.com', labs: 'https://labs.pantheonsai.com', ops: 'https://ops.pantheonsai.com' },
+    origins: { app: 'https://app.pantheonsai.com', labs: 'https://labs.pantheonsai.com', ops: 'https://ops.pantheonsai.com', public: 'https://pantheonsai.com' },
     unsubscribeKey: new Uint8Array(32).fill(3),
   } as unknown as CommsRuntime;
 
@@ -187,10 +187,11 @@ describe('composeEmail attaches an unsubscribe link to visitor mail (RFC 8058)',
     expect(mail.headers['List-Unsubscribe']).toMatch(/^<https:\/\/app\.pantheonsai\.com\/unsubscribe\?token=/);
   });
 
-  test('publicOrigin drops the app label of whichever site it is given', () => {
-    expect(publicOrigin({ origins: { app: 'https://app.pantheonsai.com' } } as CommsRuntime)).toBe('https://pantheonsai.com');
-    expect(publicOrigin({ origins: { app: 'https://staging-app.pantheonsai.com' } } as CommsRuntime)).toBe('https://staging.pantheonsai.com');
-    expect(publicOrigin({ origins: { app: 'http://app.localhost:3000' } } as CommsRuntime)).toBe('http://localhost:3000');
+  test('publicOrigin reads the configured public site, it never infers one from the app host', () => {
+    expect(publicOrigin({ origins: { app: 'https://app.pantheonsai.com', public: 'https://pantheonsai.com' } } as CommsRuntime)).toBe('https://pantheonsai.com');
+    expect(publicOrigin({ origins: { app: 'https://staging-app.pantheonsai.com', public: 'https://staging.pantheonsai.com' } } as CommsRuntime)).toBe('https://staging.pantheonsai.com');
+    // A deployment whose public host is unrelated to its app host still gets the right answer.
+    expect(publicOrigin({ origins: { app: 'http://app.localhost:3000', public: 'http://localhost:3000' } } as CommsRuntime)).toBe('http://localhost:3000');
   });
 });
 
