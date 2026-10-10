@@ -103,6 +103,9 @@ function environment(tx: DbTransaction, actor: ActorContext, sql: TransactionSql
         aggregate: { type: e.aggregate.type, id: toUuid(e.aggregate.id) },
         actor: { ...e.actor, id: e.actor.id === null ? null : toUuid(e.actor.id) },
         subject_practitioner_id: e.subject_practitioner_id === null ? null : toUuid(e.subject_practitioner_id),
+        // The command context stamps its recorded DR here as a typed id; append_outbox_envelope casts it to uuid.
+        decision_record_id: e.decision_record_id === null ? null : toUuid(e.decision_record_id),
+        causation_id: e.causation_id === null ? null : toUuid(e.causation_id),
       };
       const rows = await sql<{ id: string; aggregate_seq: bigint }[]>`select id, aggregate_seq from platform.append_outbox_envelope(${sql.json(envelope as never)}, ${descriptor.isUrgent})`;
       const row = rows[0];
