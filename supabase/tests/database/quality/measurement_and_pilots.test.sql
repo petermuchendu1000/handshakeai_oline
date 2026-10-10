@@ -28,9 +28,14 @@ select tests.make_staff(array['data_owner']) as data_owner \gset
 -- ---------------------------------------------------------------------------------------------------------
 -- Methods and ceiling references are public once published (M-33, L-11)
 -- ---------------------------------------------------------------------------------------------------------
+-- Migration 20261009160300 seeds the canonical active `AGR-1` so ComputeAgreement has an active method at rest, and
+-- `agreement_methods` is append-only (`agreement_methods__no_delete`) with one active version per key
+-- (`uq_agreement_methods__one_active`). This file therefore exercises the publish DR guard, the activation and the
+-- freeze-after-publish trigger on its own method key `TST` instead of a second `AGR` lineage; the seeded AGR-1 stays
+-- exactly as the migration left it, and the public-read count below accounts for it.
 insert into quality.agreement_methods (id, method_key, version_no, spec, spec_sha256, plain_summary)
-values (:'agm', 'AGR', 1, '{"primary":"krippendorff_alpha"}', repeat('a', 64), 'Krippendorff''s alpha with bootstrap CI.'),
-       (:'agm2', 'AGR', 2, '{"primary":"krippendorff_alpha","v":2}', repeat('b', 64), 'Draft of the next method version.');
+values (:'agm', 'TST', 1, '{"primary":"krippendorff_alpha"}', repeat('a', 64), 'Krippendorff''s alpha with bootstrap CI.'),
+       (:'agm2', 'TST', 2, '{"primary":"krippendorff_alpha","v":2}', repeat('b', 64), 'Draft of the next method version.');
 select throws_like(format($$ update quality.agreement_methods set status = 'active' where id = %L $$, :'agm'),
                    '%ck_agreement_methods__published%', 'quality.agreement_methods.publish_needs_approver_and_dr: METHOD/publish is a DR (C6)');
 update quality.agreement_methods set status = 'active', approved_by_user_id = :'data_owner', decision_record_id = gen_random_uuid(), activated_at = now() where id = :'agm';
@@ -41,7 +46,8 @@ select throws_like($$ insert into quality.ceiling_references (label, citation, s
 insert into quality.ceiling_references (id, label, citation, statistic, value_bps, task_family)
 values ('01920000-0000-7000-8000-00000000a801', 'Published human-human agreement', 'Example Author et al., Example Journal of Evaluation, volume 1, 2026.', 'krippendorff_alpha', 7000, 'pairwise, medicine');
 select tests.act_as_anon();
-select is((select count(*)::int from quality.agreement_methods), 1, 'quality.rls.agreement_methods_public_reads_published_only');
+-- Two non-draft rows: the seeded AGR-1 and this file's TST-1. TST-2 is a draft and must stay invisible.
+select is((select count(*)::int from quality.agreement_methods), 2, 'quality.rls.agreement_methods_public_reads_published_only');
 select is((select count(*)::int from quality.ceiling_references), 1, 'quality.rls.ceiling_references_public_reads');
 select throws_ok($$ select * from quality.agreement_snapshots $$, '42501', null, 'quality.rls.agreement_snapshots_anon_denied');
 select tests.reset_actor();
@@ -125,7 +131,7 @@ select tests.reset_actor();
 select tests.act_as_system();
 select is((select count(*)::int from quality.rv_project_agreement where is_latest_for_scope), 1,
           'quality.rv_project_agreement: one latest project-scope panel agreement row');
-select is((select method_key || ':' || method_version_no || ':' || n_raters from quality.rv_project_agreement where is_latest_for_scope), 'AGR:1:12',
+select is((select method_key || ':' || method_version_no || ':' || n_raters from quality.rv_project_agreement where is_latest_for_scope), 'TST:1:12',
           'quality.rv_project_agreement: each row names its method version and n raters (LG-IAA)');
 select is((select count(*)::int from quality.rv_project_gold_accuracy), 1, 'quality.rv_project_gold_accuracy: project-scope accuracy rows (LG-GOLD)');
 select lives_ok($$ select * from quality.rv_review_challenges $$, 'quality.rv_review_challenges: readable by app_system (LG-REF-REV, LG-CHAL-SLA)');
