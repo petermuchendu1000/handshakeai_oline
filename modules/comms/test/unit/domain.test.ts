@@ -1,3 +1,5 @@
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { admit, budgetCapFor, chooseChannels, dedupeKey, isInQuietHours, nextUtcDayStart, quietHoursEnd, sendRetryAt } from '../../src/domain/channels';
 import { classifyAttempt, containsPractitionerIdentifier, webhookRetryAt, webhookUrlAllowed, shouldDisable } from '../../src/domain/webhooks';
@@ -196,6 +198,19 @@ describe('composeEmail attaches an unsubscribe link to visitor mail (RFC 8058)',
 });
 
 describe('catalogue', () => {
+  /**
+   * The assurance the generated file's header has always claimed and nothing enforced: the catalogue in code and
+   * the notification-type migrations hold the same rows. Without it, a forward migration adding a type drifts from
+   * `CATALOGUE_ROWS` silently — and `comms.notify_from_catalogue` subscribes from the code side, so the drift
+   * decides what actually gets sent.
+   */
+  test('catalogue.matches_seed: the generated catalogue is what the migrations say', () => {
+    const script = fileURLToPath(new URL('../../scripts/catalogue-from-seed.mjs', import.meta.url));
+    const run = spawnSync(process.execPath, [script, '--check'], { encoding: 'utf8' });
+    expect(`${run.stdout}${run.stderr}`.trim()).toContain('up to date');
+    expect(run.status).toBe(0);
+  });
+
   test('rights types are C2–C5', () => {
     expect(isRightsType({ commitments: ['C4'] })).toBe(true);
     expect(isRightsType({ commitments: ['C8'] })).toBe(false);

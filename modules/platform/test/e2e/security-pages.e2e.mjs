@@ -181,6 +181,45 @@ for (let i = 0; i < 7; i += 1) {
   audit({ actorKind: 'practitioner', action: 'edit', objectType: 'brief', result: 'success', visibility: 'aggregate_only', hoursAgo: 3 + i * 5 });
 }
 
+/**
+ * The 36 §3 job-token encoding, so this run can drive the real dispatcher door rather than writing rollup rows
+ * by hand. `/api/dispatch` accepts a token minted for `platform.dispatch_due_jobs` and nothing else.
+ */
+function mintTickToken(secret) {
+  const now = Math.floor(Date.now() / 1000);
+  const payload = { job: 'platform.dispatch_due_jobs', run_id: crypto.randomUUID(), iss: 'jobs', iat: now, exp: now + 120 };
+  const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const message = `v1.jobs.${body}`;
+  return `${message}.${createHmac('sha256', secret).update(message).digest('base64url')}`;
+}
+
+/** One real tick: the dispatcher claims every due slot and the route runs each claimed job. */
+async function dispatchTick(secret) {
+  // Node's resolver does not answer for `app.localhost` the way a browser does, so the request goes to the
+  // loopback address with the host named in the header, which is what the host router reads anyway.
+  const res = await fetch(`http://127.0.0.1:${PORT}/api/dispatch`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${mintTickToken(secret)}`, 'content-type': 'application/json', host: `app.localhost:${PORT}` },
+    body: JSON.stringify({}),
+  });
+  const body = await res.json();
+  process.stdout.write(`dispatch tick http=${res.status} ${JSON.stringify(body).slice(0, 400)}\n`);
+  return body;
+}
+
+// The aggregated practitioner card reads `platform.audit_daily_rollups`, which the `platform.rollup_audit_daily`
+// job fills — nothing reads raw `audit_log` rows for it, because D-19's whole point is that the lab sees counts
+// that were computed, not lines that were hidden. So the run makes that job due and drives ONE REAL TICK through
+// `/api/dispatch`: the dispatcher claims the slot, the route runs the command, and the card is photographed with
+// the numbers production would put there rather than with rows written straight into the rollup table.
+const jobSecret = process.env.JOB_TOKEN_SECRET;
+if (jobSecret) {
+  psql(`update platform.schedules set next_due_at = now() - interval '30 seconds' where job_name = 'platform.rollup_audit_daily'`);
+  await dispatchTick(jobSecret);
+} else {
+  process.stdout.write('JOB_TOKEN_SECRET not set: the aggregated card is photographed in its honest empty state\n');
+}
+
 // ------------------------------------------------------------------------------------------------------ the shots
 await signInByLink(page, LABS, email);
 

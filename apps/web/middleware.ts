@@ -22,6 +22,7 @@ import {
 } from './src/server/security-headers';
 import {
   APEX_HOST,
+  PATHNAME_HEADER,
   SURFACE_CHOOSER_PATH,
   SURFACE_COOKIE,
   SURFACE_HEADER,
@@ -94,6 +95,12 @@ export function middleware(request: NextRequest): NextResponse {
   requestHeaders.set(CORRELATION_HEADER, correlationId);
   requestHeaders.set(SURFACE_HEADER, surface);
   requestHeaders.set(NONCE_HEADER, nonce);
+  // The request target, so `requireActor` can send someone back to the exact URL they were on
+  // rather than the bare path constant the page passed it. Without this a `?notice=` is lost on
+  // every re-auth bounce, and the confirmation of whatever the person just did never appears.
+  // `actor.ts` only trusts it when it starts with the caller's own path, so it can add a query
+  // string back but can never redirect someone somewhere else.
+  requestHeaders.set(PATHNAME_HEADER, `${pathname}${request.nextUrl.search}`);
   // Next.js reads the nonce from the request CSP header and applies it to its own scripts.
   requestHeaders.set('content-security-policy', csp);
 

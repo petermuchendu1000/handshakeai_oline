@@ -35,6 +35,13 @@ const INTERNAL_SEGMENTS: ReadonlySet<string> = new Set(
 export const APEX_HOST = 'pantheonsai.com';
 /** Request header the middleware sets to the resolved surface (read by pages and route handlers). */
 export const SURFACE_HEADER = 'x-pa-surface';
+/**
+ * Request header the middleware sets to the request target (`pathname` + `search`). `requireActor`
+ * reads it so a re-auth bounce returns the person to the exact URL they were on, query string and
+ * all, rather than the bare path constant the page passed. It is only ever trusted when it starts
+ * with the caller's own path, so it can restore a query but never redirect someone elsewhere.
+ */
+export const PATHNAME_HEADER = 'x-pa-pathname';
 export const SURFACE_COOKIE = 'pa_surface';
 export const SURFACE_CHOOSER_PATH = '/__surface';
 
