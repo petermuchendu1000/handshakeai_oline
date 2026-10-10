@@ -89,8 +89,14 @@ export async function reference(h: Harness): Promise<Reference> {
   const rm = one(await h.sql<{ id: string }>('writer_pay', `insert into pay.rate_methods (key, name, status) values ('canary_method', 'Canary method', 'active') returning id`));
   const v = one(await h.sql<{ id: string }>('writer_pay', `insert into pay.rate_method_versions (rate_method_id, version_no, status, location_policy, overrun_cap_kind, overrun_cap_multiple_bps, protected_premium_bps, unit_overrun_rule, wind_down_formula_version, late_credit_formula_version, parameter_snapshot, body)
     values ($1, 1, 'draft', 'parity', 'multiple_of_estimate_max', 15000, 1000, 'hourly_equivalent_to_cap', 'wd_v1', 'lc_v1', '[]'::jsonb, '{}'::jsonb) returning id`, [rm.id]));
-  const card = one(await h.sql<{ id: string }>('writer_pay', `insert into pay.rate_cards (rate_method_version_id, pay_subject, pay_location_group, rate_minor, rate_unit, currency, estimate_min_seconds, estimate_max_seconds, cap_seconds)
-    values ($1, 'qualification', 'global', 6000, 'hour', 'GBP', 1800, 3600, 7200) returning id`, [v.id]));
+  // `pay.get_rate_card` resolves across every active method, and this canary card shares its dimensions
+  // (`qualification`, no field, no level, `global`, `hour`) with any card the reference seed plants on the shared
+  // database. Identical dimensions tie all the way down to `c.id`, so whichever id sorts first wins and the suite
+  // would price against someone else's rate — it did, reading 9500 where the canary says 6000. The id is pinned to
+  // the lowest possible value so this card wins that tie whatever else is in force.
+  const card = one(await h.sql<{ id: string }>('writer_pay', `insert into pay.rate_cards (id, rate_method_version_id, pay_subject, pay_location_group, rate_minor, rate_unit, currency, estimate_min_seconds, estimate_max_seconds, cap_seconds)
+    values ('00000000-0000-7000-8000-000000000001', $1, 'qualification', 'global', 6000, 'hour', 'GBP', 1800, 3600, 7200)
+    on conflict (id) do update set rate_method_version_id = excluded.rate_method_version_id, rate_minor = excluded.rate_minor returning id`, [v.id]));
   await h.sql('writer_pay', `update pay.rate_method_versions set status = 'in_review', content_sha256 = repeat('a',64) where id = $1`, [v.id]);
   await h.sql('writer_pay', `update pay.rate_method_versions set status = 'published', effective_from_at = now() - interval '1 day', published_at = now() - interval '1 day', publish_dr_id = gen_random_uuid() where id = $1`, [v.id]);
   await h.sql('writer_pay', `update pay.rate_methods set current_version_id = $1 where id = $2`, [v.id, rm.id]);

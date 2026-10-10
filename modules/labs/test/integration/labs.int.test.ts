@@ -132,7 +132,7 @@ async function signedEngagement(h: Harness, opts: { showPlacesCount: boolean; pl
     insert into labs.lab_orgs (id, name, sector_label, data_region, status)
       values ('${ids.org}', 'Sample Lab ${ids.org.slice(0, 8)}', 'frontier_lab', 'eu-west-1', 'active');
     insert into labs.projects (id, lab_org_id, name, code_name, origin, security_tier, data_region, content_retention_days, time_zone, phase)
-      values ('${ids.proj}', '${ids.org}', 'Sample project', 'sample-${ids.proj.slice(0, 8)}', 'internal', 'standard', 'eu-west-1', 90, 'Europe/London', 'production');
+      values ('${ids.proj}', '${ids.org}', 'Sample project', 'sample-${ids.proj.slice(0, 8)}', 'internal', 'standard', 'eu-west-1', 90, 'Europe/London', 'scoping');
     insert into labs.workflows (id, lab_org_id, project_id, is_platform_default)
       values ('${ids.wf}', '${ids.org}', '${ids.proj}', true);
     insert into labs.standards (id, lab_org_id, project_id, title, slug, field_id, status)
@@ -146,7 +146,15 @@ async function signedEngagement(h: Harness, opts: { showPlacesCount: boolean; pl
       values ('${ids.sowv}', '${ids.org}', '${ids.sow}', 1, 'draft', '{"clauses":[]}', 'GBP', 'per_item', '{"item":900}',
         10800000, 'monthly', 30, current_date - 30, current_date + 90, '{}', '[]', 'standard', 90, 72, 14,
         'output_only', 14, 'absorbed', 'not_shown', true, 1);
-    update labs.sow_versions set status = 'sent', sent_at = now() - interval '20 days' where id = '${ids.sowv}';
+    update labs.sow_versions set status = 'sent', sent_at = now() - interval '20 days',
+      content_sha256 = repeat('a', 64), wind_down_estimate_minor = 2140000, wind_down_estimate_as_of = now() - interval '20 days'
+      where id = '${ids.sowv}';
+    insert into labs.sow_signature_texts (typed_name_sha256, lab_org_id, typed_name, signer_title)
+      values (repeat('b', 64), '${ids.org}', 'Sample Lab Signer', 'Head of Data'),
+             (repeat('c', 64), '${ids.org}', 'Sample Company Signatory', 'Director');
+    insert into labs.sow_signatures (lab_org_id, sow_version_id, party, signer_role, typed_name_sha256, method, signed_content_sha256, reauth_at)
+      values ('${ids.org}', '${ids.sowv}', 'lab', 'lab_signer', repeat('b', 64), 'typed_in_app', repeat('a', 64), now() - interval '10 days'),
+             ('${ids.org}', '${ids.sowv}', 'pantheons', 'company_signatory', repeat('c', 64), 'typed_in_app', repeat('a', 64), now() - interval '10 days');
     update labs.sow_versions set status = 'signed', signed_at = now() - interval '10 days' where id = '${ids.sowv}';
     update labs.sows set status = 'signed', signed_version_id = '${ids.sowv}', signed_at = now() - interval '10 days' where id = '${ids.sow}';
     insert into labs.engagements (id, lab_org_id, project_id, title, summary, status, brief_type_codes, requirements,
