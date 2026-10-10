@@ -59,7 +59,7 @@ describe('template lifecycle (22 §3.1; two-person publish, COM-12)', () => {
       if (!draft.ok) throw new Error(draft.error.code);
       const sub = await h.command(SubmitTemplateVersion, author, { templateVersionId: draft.value.versionId });
       expect(sub.ok).toBe(true);
-      const note = draft.value.lintStatus === 'warnings' ? 'ok' : null;
+      const note = draft.value.lintStatus === 'warnings' ? 'Reviewed.' : null;
       const published = await h.command(PublishTemplateVersion, author, { templateVersionId: draft.value.versionId, warningsNote: note });
       expect(published.ok).toBe(false);
       if (!published.ok) expect(published.error.code).toBe('COMMS.APPROVER_INELIGIBLE');
