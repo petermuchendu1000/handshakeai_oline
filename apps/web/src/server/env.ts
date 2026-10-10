@@ -85,6 +85,24 @@ export const serverEnvSchema = z.object({
   PROFILE_CREDENTIAL_NUMBER_PEPPER: z.string().min(1).optional(),
   SUPABASE_STORAGE_ADMIN_KEY: z.string().min(1).optional(),
   PROFILE_FAKE_PROVIDERS: z.string().optional(),
+  // Pay (17) payout rails and document sealing (names per pay-runtime.ts). All optional and read directly from
+  // `process.env` by `pay-runtime.ts`; declared here so a deploy's configuration is validated in one place and each
+  // port fails closed when its secret is absent. No Stripe or Wise credentials exist yet (02 §3), so the default is
+  // the FakeRail and `pay.payouts_enabled` is off.
+  /** `live` selects the real Stripe/Wise adapters; anything else (including absent) keeps the FakeRail. */
+  PAY_RAILS: z.enum(['fake', 'live']).optional(),
+  /**
+   * age (X25519) recipient public key for sealed pay documents (W-8BEN, statements; ADR-0017, 35 R-078). Further
+   * versions are read straight from `process.env` as `FILES_AGE_RECIPIENT_V<n>`; the highest present version seals.
+   * Absent → `submitTaxFormFlow` rejects rather than store a plaintext form.
+   */
+  FILES_AGE_RECIPIENT_V1: z.string().min(1).optional(),
+  /**
+   * The `pay.provider_accounts.id` a provider webhook belongs to, when the provider's payload does not name our
+   * account. Optional: absent and unresolvable → the webhook route answers 503 and stores nothing.
+   */
+  PAY_STRIPE_PROVIDER_ACCOUNT_ID: z.uuid().optional(),
+  PAY_WISE_PROVIDER_ACCOUNT_ID: z.uuid().optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
