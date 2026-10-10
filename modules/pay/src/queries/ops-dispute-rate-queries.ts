@@ -25,11 +25,10 @@ export const listDisputesAndHoldsQuery = defineQuery(ListDisputesAndHolds, {
       input.status === 'open' ? [open] as never : []);
     // The status filter is a fixed clause chosen by `input.status`, spliced through `.unsafe` with its values bound:
     // a tagged template would bind the clause itself as a parameter and Postgres would refuse `from pay.holds $1`.
-    const holds = await q(ctx.tx).unsafe<Record<string, unknown>[]>(
-      `select h.id, h.held_amount_minor::text as amount, h.currency, h.basis_type, h.basis_id, h.status, h.activated_at, h.practitioner_id, h.reason_code, h.created_at, h.proposed_by, h.approved_by, h.hold_sla_clock_id, h.resolution,
-              (select count(*)::int from pay.hold_lines hl where hl.hold_id = h.id) as line_count
-         from pay.holds h where ${input.status === 'open' ? 'h.status = any($1)' : 'true'} order by h.created_at desc limit 200`,
-      input.status === 'open' ? [OPEN_HOLD_STATUSES] as never : []);
+    const holds = await q(ctx.tx)<Record<string, unknown>[]>`
+      select h.id, h.held_amount_minor::text as amount, h.currency, h.basis_type, h.basis_id, h.status, h.activated_at, h.practitioner_id, h.reason_code, h.created_at, h.proposed_by, h.approved_by, h.hold_sla_clock_id, h.resolution,
+             (select count(*)::int from pay.hold_lines hl where hl.hold_id = h.id) as line_count
+        from pay.holds h ${input.status === 'open' ? "where h.status in ('proposed','active')" : ''} order by h.created_at desc limit 200`;
     const counts = await q(ctx.tx)<{ open_disputes: number; active_holds: number; proposed_holds: number }[]>`
       select (select count(*)::int from pay.pay_disputes where status = any(${open})) as open_disputes,
              (select count(*)::int from pay.holds where status = 'active') as active_holds,

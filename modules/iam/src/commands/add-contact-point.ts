@@ -40,11 +40,12 @@ export const AddContactPoint = defineCommand({
     const ttl = await readNumber(ctx, input.kind === 'phone' ? 'iam.phone_code_ttl_seconds' : 'iam.otp_ttl_seconds');
     if (!ttl.ok) return ttl;
 
-    // E-09 "this number is already linked to another account" routes to a person (E-53), never a silent merge.
-    if (await isValueVerifiedAnywhere(ctx.tx, input.kind, input.valueSha256)) return fail(IAM_ERRORS.contactPointInUse);
-
     const userId = ctx.actor.userId as string;
     return ctx.asWriter('iam', async (w) => {
+      // E-09 "this number is already linked to another account" routes to a person (E-53), never a silent
+      // merge. The question is about *every* account, so it is asked as the writer: as the actor, RLS would
+      // only show their own rows and the check would always pass.
+      if (await isValueVerifiedAnywhere(w, input.kind, input.valueSha256)) return fail(IAM_ERRORS.contactPointInUse);
       const added = await insertContactPointWithChallenge(w, {
         userId,
         kind: input.kind,
