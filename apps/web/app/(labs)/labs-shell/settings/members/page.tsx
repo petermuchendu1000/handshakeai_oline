@@ -120,6 +120,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           <Table caption={t('L-21.members.table')} captionHidden density="compact">
             <thead>
               <tr>
+                <Th>{t('L-21.members.who')}</Th>
                 <Th>{t('L-21.members.role')}</Th>
                 <Th>{t('L-21.members.projects')}</Th>
                 <Th>{t('L-21.members.joined')}</Th>
@@ -131,6 +132,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <tbody>
               {members.map((member) => (
                 <tr key={member.membershipId}>
+                  {/* The masked address the person was invited at: without it, Suspend and Remove act on an
+                      unnamed row, which is not a control anyone should be asked to use. */}
+                  <Th scope="row">{member.emailMasked ?? t('L-21.members.who.unknown')}</Th>
                   <Td>
                     {member.roleName}
                     {member.expiresAt === null ? null : <p>{t('L-21.members.expires', { date: when(member.expiresAt) })}</p>}

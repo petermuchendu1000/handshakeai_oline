@@ -281,6 +281,12 @@ export const ListLabMembers = queryDescriptor({
         joinedAt: z.string().nullable(),
         /** Last seen on the labs host, or null when they have never signed in (L-21 "Last active"). */
         lastActiveAt: z.string().nullable(),
+        /**
+         * The masked address this person was invited at, so an admin can tell two colleagues holding the
+         * same role apart before suspending one of them. Null for a membership that arrived without an
+         * invitation (the first admin, a just-in-time SSO member): 10 will not guess at an identity.
+         */
+        emailMasked: z.string().nullable(),
         /** Optimistic-concurrency key: L-21's role, suspend, reinstate and remove controls pass it back. */
         lockVersion: z.number().int().nonnegative(),
       }),

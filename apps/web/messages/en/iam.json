@@ -291,5 +291,7 @@
   "L-21.stepUp.action": "Go to two-step sign-in",
   "L-17.keys.stepUp.title": "Finish two-step sign-in to manage keys",
   "L-17.keys.stepUp": "Creating, rotating and revoking keys needs two-step sign-in. This session has not completed it, so the keys are shown read-only.",
-  "L-21.settingsUnavailable": "The sign-in policy and single sign-on could not be loaded, so they are not shown rather than shown wrong."
+  "L-21.settingsUnavailable": "The sign-in policy and single sign-on could not be loaded, so they are not shown rather than shown wrong.",
+  "L-21.members.who": "Who",
+  "L-21.members.who.unknown": "No invitation on record"
 }

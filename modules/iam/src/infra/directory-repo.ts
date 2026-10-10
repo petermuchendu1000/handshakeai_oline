@@ -199,6 +199,7 @@ export interface LabMemberRow {
   readonly expiresAt: string | null;
   readonly joinedAt: string | null;
   readonly lastActiveAt: string | null;
+  readonly emailMasked: string | null;
   readonly lockVersion: number;
 }
 
@@ -208,7 +209,7 @@ export async function listLabMembers(tx: DbTransaction, labOrgId: string, roles:
     {
       user_id: string | null; id: string; role_code: string; role_name: string; status: string;
       project_scope: 'all' | 'selected'; project_ids: string[]; expires_at: Date | null; joined_at: Date | null;
-      last_active_at: Date | null; lock_version: number;
+      last_active_at: Date | null; lock_version: number; email_normalised: string | null;
     }[]
   >`
     select m.user_id, m.id, r.code as role_code, r.name as role_name, m.status, m.project_scope,
@@ -216,7 +217,11 @@ export async function listLabMembers(tx: DbTransaction, labOrgId: string, roles:
            m.expires_at, m.joined_at, m.lock_version,
            -- "Last active" comes from a definer helper: a lab admin cannot read a colleague's session rows
            -- through RLS, and an empty read there would show as "never signed in", which is a lie (L-21).
-           iam.lab_member_last_active(m.lab_org_id, m.user_id) as last_active_at
+           iam.lab_member_last_active(m.lab_org_id, m.user_id) as last_active_at,
+           -- The address the person was invited at, so L-21 can tell two holders of one role apart. Null
+           -- for a membership that arrived without an invitation; 10 never guesses at an identity.
+           (select i.email_normalised from iam.lab_invitations i where i.membership_id = m.id order by i.created_at limit 1)
+             as email_normalised
       from iam.lab_memberships m
       join iam.roles r on r.id = m.role_id
      where m.lab_org_id = ${labOrgId}
@@ -236,6 +241,7 @@ export async function listLabMembers(tx: DbTransaction, labOrgId: string, roles:
       expiresAt: iso(r.expires_at),
       joinedAt: iso(r.joined_at),
       lastActiveAt: iso(r.last_active_at),
+      emailMasked: r.email_normalised === null ? null : maskAddress(r.email_normalised),
       lockVersion: r.lock_version,
     }));
 }
