@@ -58,4 +58,14 @@ describe('other formats', () => {
     expect(formatDate('2026-10-16T09:12:00Z', { long: true })).toBe('Friday 16 October 2026');
     expect(() => formatDate('not a date')).toThrow(RangeError);
   });
+  /**
+   * A zone `Intl` cannot resolve throws `RangeError`, and this runs on server-rendered pages — one stale
+   * stored zone used to take out a whole page for the one person who had it. A date in the wrong zone is a
+   * small wrong answer; a page that will not render is a large one.
+   */
+  it('falls back to UTC rather than throwing on a zone Intl cannot resolve', () => {
+    expect(() => formatDate('2026-10-08', { timeZone: 'Europe/Kyiv_Oblast' })).not.toThrow();
+    expect(formatDate('2026-10-08', { timeZone: 'Europe/Kyiv_Oblast' })).toBe('8 Oct 2026');
+    expect(formatDate('2026-10-08T23:30:00Z', { timeZone: 'Pacific/Auckland' })).toBe('9 Oct 2026');
+  });
 });

@@ -32,7 +32,7 @@ import { readNumbers } from '../infra/parameters';
 import type { BriefRow } from '../infra/rows';
 import { latestSessionOf, openSessionOf } from '../infra/sessions';
 import { standardVersion, paySubjectFor } from '../infra/upstream';
-import { briefRate, briefSessionContext, closeSession, failNotFound, failTransition, isPractitioner, practitionerIdOf, typed, workLogParams } from './_shared';
+import { briefSessionContext, closeSession, failNotFound, failTransition, isPractitioner, practitionerIdOf, typed, workLogParams } from './_shared';
 
 /** Attestation copy when the configuration names none (C16; template key and version, `ck_submissions__attestation_key`). */
 export const DEFAULT_ATTESTATION_KEY = 'work.attestation.own_work@1';

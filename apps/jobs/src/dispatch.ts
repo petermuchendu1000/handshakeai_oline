@@ -52,9 +52,19 @@ function base64url(bytes: Uint8Array): string {
 }
 
 /**
- * The 36 §3 job-token encoding: `v1.<issuer>.<payload base64url>.<hmac base64url>`, signed with the issuer's
- * secret. Minted here rather than imported from `@pantheons/platform`, because this Worker must not pull in the
- * module's database dependencies.
+ * The 36 §3 job-token encoding:
+ *
+ *     v1.<b64url(JSON{job, run_id, iss, iat, exp})>.<b64url(HMAC-SHA256(secret, "v1." + payloadB64))>
+ *
+ * THREE dot-separated parts, with the issuer inside the payload — not a separate segment. This used to emit
+ * `v1.jobs.<payload>.<sig>`, four parts, and sign that string: `verifyJobToken` refuses anything that is not
+ * three parts, and `peekIssuer` reads part 1 as the payload, so it decoded the literal `jobs` and answered
+ * null. Every tick the Cron Trigger fired was therefore rejected by `/api/dispatch` with
+ * PLATFORM.UNAUTHENTICATED before any job could run — the minute dispatcher could not authenticate at all.
+ *
+ * Minted here rather than imported from `@pantheons/platform`, because this Worker must not pull in the
+ * module's database dependencies; `modules/platform/src/domain/job-token.ts` holds the verifier and the same
+ * encoding, and `job-token.test.ts` holds the round trip between them.
  */
 export async function mintTickToken(options: { job: string; runId: string; secret: string; nowSeconds: number; ttlSeconds?: number }): Promise<string> {
   const payload = {
@@ -64,8 +74,7 @@ export async function mintTickToken(options: { job: string; runId: string; secre
     iat: options.nowSeconds,
     exp: options.nowSeconds + (options.ttlSeconds ?? 120),
   };
-  const body = base64url(ENCODER.encode(JSON.stringify(payload)));
-  const message = `v1.jobs.${body}`;
+  const message = `v1.${base64url(ENCODER.encode(JSON.stringify(payload)))}`;
   const key = await crypto.subtle.importKey('raw', ENCODER.encode(options.secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const signature = new Uint8Array(await crypto.subtle.sign('HMAC', key, ENCODER.encode(message)));
   return `${message}.${base64url(signature)}`;

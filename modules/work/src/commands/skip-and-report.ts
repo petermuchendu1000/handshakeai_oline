@@ -19,7 +19,6 @@ import { duplicateReporters, findReport, findReportByKey, insertReport, insertSk
 import { insertNote, openSessionOf } from '../infra/sessions';
 import { sqlOf } from '@pantheons/db';
 import {
-  briefRate,
   briefSessionContext,
   closeSession,
   failNotFound,

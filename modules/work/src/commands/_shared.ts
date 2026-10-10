@@ -200,7 +200,9 @@ export async function emitSessionClosed(ctx: CommandContext, s: SessionRow, extr
   return emitted.ok ? ok() : emitted;
 }
 
-export const briefRate = (b: BriefRow) => ({ amountMinor: b.rateMinor, currency: b.currency, unit: b.rateUnit });
+/** The rate snapshot a session carries. Module-private: brief sessions go through `briefSessionContext`, so the
+ * closed event always names a brief type and never emits a null `pay_subject` for priced work. */
+const briefRate = (b: BriefRow) => ({ amountMinor: b.rateMinor, currency: b.currency, unit: b.rateUnit });
 
 /**
  * The closed-session facts of a brief: its rate snapshot, purpose and brief type (the last for the event's
