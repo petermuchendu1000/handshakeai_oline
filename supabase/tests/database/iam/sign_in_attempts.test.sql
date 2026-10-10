@@ -18,10 +18,14 @@ select is((select count(*)::int from iam.sign_in_attempts), 0, 'iam.rls.sign_in_
 select tests.act_as_anon();
 select is((select count(*)::int from iam.sign_in_attempts), 0, 'iam.rls.sign_in_attempts_anon_denied');
 select tests.act_as_system();
-select is((select count(*)::int from iam.sign_in_attempts), 1, 'iam.rls.sign_in_attempts_system_reads');
+-- Scoped to this test's own fixture: the shared local stack also carries rows written by the dev server and
+-- the e2e run, and an isolation control must not depend on the table being otherwise empty.
+select is((select count(*)::int from iam.sign_in_attempts where email_sha256 = repeat('d', 64)), 1,
+          'iam.rls.sign_in_attempts_system_reads');
 select tests.act_as_retention();
 delete from iam.sign_in_attempts;
-select is((select count(*)::int from iam.sign_in_attempts), 0, 'iam.rls.sign_in_attempts_retention_deletes');
+select is((select count(*)::int from iam.sign_in_attempts where email_sha256 = repeat('d', 64)), 0,
+          'iam.rls.sign_in_attempts_retention_deletes');
 
 select * from finish();
 rollback;

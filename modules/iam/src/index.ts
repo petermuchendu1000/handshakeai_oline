@@ -28,7 +28,25 @@ export {
   subscribers,
   type JobDeclaration,
 } from './registry';
-export { GetActorContext, GetGatedRouteContext, GetMfaStatus, GetSessionExpiry, GetSignInStatus, ListSessions, ListStaffGrants } from '@pantheons/contracts/iam';
+export {
+  FindUserByContactHash,
+  GetActorContext,
+  GetContactEmailHash,
+  GetContactPointConsents,
+  GetDeliveryAddress,
+  GetGatedRouteContext,
+  GetMfaStatus,
+  GetReportingLine,
+  GetSessionExpiry,
+  GetSignInStatus,
+  ListDeclaredConflicts,
+  ListEligibleStaff,
+  ListLabMembers,
+  ListSessions,
+  ListStaffGrants,
+  ListStaffWithRole,
+  RequireRecentMfa,
+} from '@pantheons/contracts/iam';
 
 export { anonymousActor, type IamRuntime, type RequestFacts } from './flows/runtime';
 export { completeWithCode, completeWithLink, finishSignIn, isHostRefusal, startSignIn, type LinkOutcome, type MfaNext, type SignedIn, type StartedSignIn } from './flows/sign-in';
@@ -47,3 +65,4 @@ export { IAM_ERRORS } from './domain/errors';
 export { isSignInHost, LANDING_PATH, type SignInHost } from './domain/hosts';
 export { safeNextPath } from './domain/next-path';
 export { isReachableWhenLimited, LIMITED_SHELL_ALLOWLIST } from './domain/limited-shell';
+export { isStepUpRecent, STEP_UP_PATH, stepUpWindowSeconds } from './domain/step-up';

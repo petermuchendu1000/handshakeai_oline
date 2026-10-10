@@ -10,6 +10,7 @@ import { mfaRequirement } from '../../src/domain/mfa-policy';
 import { safeNextPath } from '../../src/domain/next-path';
 import { canonicalRecoveryCode, generateRecoveryCodes, RECOVERY_CODES_PER_BATCH } from '../../src/domain/recovery-codes';
 import { sessionExpiryAtStart, shouldTouch, slideIdleExpiry } from '../../src/domain/session-policy';
+import { isStepUpRecent, stepUpWindowSeconds } from '../../src/domain/step-up';
 import { signStandardWebhook, verifyStandardWebhook } from '../../src/domain/standard-webhooks';
 import { registerAttempt, throttleKey } from '../../src/domain/throttle';
 
@@ -132,5 +133,23 @@ describe('Standard Webhooks (Send Email Hook)', () => {
     expect(await verifyStandardWebhook({ ...base, body: '{"a":2}' })).toBe('bad_signature');
     expect(await verifyStandardWebhook({ ...base, nowSeconds: now + 301 })).toBe('stale');
     expect(await verifyStandardWebhook({ ...base, id: null })).toBe('missing_headers');
+  });
+});
+
+describe('step-up window (10 §5.2 RequireRecentMfa, 35 R-081)', () => {
+  test('iam.step_up_window_never_longer_than_the_parameter: a longer request is clamped', () => {
+    expect(stepUpWindowSeconds(600, 3600)).toBe(600);
+    expect(stepUpWindowSeconds(600, 120)).toBe(120);
+    expect(stepUpWindowSeconds(600, null)).toBe(600);
+    expect(stepUpWindowSeconds(600, 0)).toBe(600);
+  });
+
+  test('iam.step_up_fails_closed: an unknown or future step-up is never recent', () => {
+    const now = '2026-10-10T12:00:00.000Z';
+    expect(isStepUpRecent(null, now, 600)).toBe(false);
+    expect(isStepUpRecent('2026-10-10T12:00:01.000Z', now, 600)).toBe(false);
+    expect(isStepUpRecent('not-a-time', now, 600)).toBe(false);
+    expect(isStepUpRecent('2026-10-10T11:50:00.000Z', now, 600)).toBe(true);
+    expect(isStepUpRecent('2026-10-10T11:49:59.000Z', now, 600)).toBe(false);
   });
 });

@@ -14,10 +14,14 @@ select is((select count(*)::int from iam.auth_throttles), 0, 'iam.rls.auth_throt
 select tests.act_as_anon();
 select is((select count(*)::int from iam.auth_throttles), 0, 'iam.rls.auth_throttles_anon_denied');
 select tests.act_as_system();
-select is((select count(*)::int from iam.auth_throttles), 1, 'iam.rls.auth_throttles_system_reads');
+-- Scoped to this test's own fixture: the shared local stack also carries rows written by the dev server and
+-- the e2e run, and an isolation control must not depend on the table being otherwise empty.
+select is((select count(*)::int from iam.auth_throttles where throttle_key = 'otp_request:email:' || repeat('f', 64)), 1,
+          'iam.rls.auth_throttles_system_reads');
 select tests.act_as_retention();
 delete from iam.auth_throttles;
-select is((select count(*)::int from iam.auth_throttles), 0, 'iam.rls.auth_throttles_retention_deletes');
+select is((select count(*)::int from iam.auth_throttles where throttle_key = 'otp_request:email:' || repeat('f', 64)), 0,
+          'iam.rls.auth_throttles_retention_deletes');
 
 select * from finish();
 rollback;
