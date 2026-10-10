@@ -22,9 +22,13 @@ async function targetFor(ctx: Parameters<Parameters<typeof defineQuery>[1]['hand
   return n.ok ? { value: n.value, unit: UNIT[clockCode] ?? 'business_hours' } : null;
 }
 
-async function searchArticles(ctx: Parameters<Parameters<typeof defineQuery>[1]['handler']>[0], query: string, pageId?: string): Promise<{ slug: string; title: string; snippet: string }[]> {
-  const r = await ctx.query(SearchHelpArticles, ctx.tx, { query, audience: ctx.actor.kind === 'lab_member' ? 'lab' : 'practitioner', limit: 5, ...(pageId ? { pageId } : {}) });
-  return r.ok ? r.value.results.map((a) => ({ slug: a.slug, title: a.title, snippet: a.snippet })) : [];
+/**
+ * 23's help search. Its input names no page, so the page the question came from cannot narrow it [reported to 23];
+ * its results carry no `slug`, so 24 uses 23's `route` as the article key `GetHelpArticleView` reads back.
+ */
+async function searchArticles(ctx: Parameters<Parameters<typeof defineQuery>[1]['handler']>[0], query: string): Promise<{ slug: string; title: string; snippet: string }[]> {
+  const r = await ctx.query(SearchHelpArticles, ctx.tx, { query, audience: ctx.actor.kind === 'lab_member' ? 'lab' : 'practitioner', limit: 5 });
+  return r.ok ? r.value.results.map((a) => ({ slug: a.route, title: a.title, snippet: a.snippet })) : [];
 }
 
 export const getContactOptionsQuery = defineQuery(GetContactOptions, {
@@ -55,7 +59,8 @@ export const getHelpHomeQuery = defineQuery(GetHelpHome, {
     // Chip rules read owning modules' queries; those descriptors are not all published yet, so unresolved rules are
     // simply not shown [decided in build: fail-open per chip, 24 §4.1 item 2].
     const chips = pickChips(matched, max.ok ? max.value : 4).map((c) => ({ ruleKey: c.ruleKey, labelKey: c.labelKey, articleRoute: c.articleRoute }));
-    const articles = await searchArticles(ctx, 'getting started', input.pageId);
+    const articles = await searchArticles(ctx, 'getting started');
+    void input.pageId;
     const human = await targetFor(ctx, 'SLA-SUPPORT-HUMAN');
     void CHIP_RULES;
     return ok({ chips, categories: [...HELP_CATEGORIES], articles, contentAvailable: articles.length > 0, humanTarget: human });
@@ -65,7 +70,7 @@ export const getHelpHomeQuery = defineQuery(GetHelpHome, {
 export const getHelpForPageQuery = defineQuery(GetHelpForPage, {
   authorize: (actor) => actor.kind === 'practitioner' || actor.kind === 'lab_member',
   handler: async (ctx, input) => {
-    const articles = await searchArticles(ctx, input.pageId, input.pageId);
+    const articles = await searchArticles(ctx, input.pageId);
     const human = await targetFor(ctx, 'SLA-SUPPORT-HUMAN');
     return ok({ articles, humanTarget: human });
   },
@@ -74,10 +79,11 @@ export const getHelpForPageQuery = defineQuery(GetHelpForPage, {
 export const getHelpArticleViewQuery = defineQuery(GetHelpArticleView, {
   authorize: (actor) => actor.kind === 'practitioner' || actor.kind === 'lab_member' || actor.kind === 'anonymous',
   handler: async (ctx, input) => {
-    const a = await ctx.query(GetHelpArticle, ctx.tx, { slug: input.slug });
+    // 24's `slug` is 23's `route` (23 keys help documents by route; see infra/upstream.ts).
+    const a = await ctx.query(GetHelpArticle, ctx.tx, { route: input.slug, documentId: null });
     if (!a.ok || a.value === null) return ok(null);
     const human = await targetFor(ctx, 'SLA-SUPPORT-HUMAN');
-    return ok({ slug: a.value.slug, title: a.value.title, summary: a.value.summary, bodyMarkdown: a.value.bodyMarkdown, humanTarget: human });
+    return ok({ slug: a.value.document.route, title: a.value.document.title, summary: a.value.document.summary, bodyMarkdown: a.value.bodyText, humanTarget: human });
   },
 });
 

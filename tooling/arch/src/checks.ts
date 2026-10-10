@@ -26,6 +26,14 @@ export interface CheckContext {
     readonly registered: ReadonlySet<string>;
     readonly used: ReadonlyMap<string, ReadonlySet<string>>;
   };
+  /**
+   * Optional, for check 10: the query names `@pantheons/contracts/<owner>/descriptors.ts` publishes, and every
+   * `queryDescriptor({ name: '<other>.<Query>' … })` a module declares for a query it does not own.
+   */
+  readonly upstreamDescriptors?: {
+    readonly published: ReadonlySet<string>;
+    readonly local: readonly { readonly module: string; readonly name: string; readonly owner: string; readonly file: string }[];
+  };
 }
 
 /** 19 REC-3: the pay events the ladder exception (P4) lets 19 hear. Their handlers never write pay into Record facts. */
@@ -184,6 +192,37 @@ export function runChecks(manifests: readonly ModuleManifest[], ctx: CheckContex
             add('9 dr-subject-type-registered', schema, `records a Decision Record against subject type '${type}', which standing.decision_subject_types does not register; add it in a reference migration (35 R-112 pattern) or the DR insert fails`);
           }
         }
+      }
+    }
+  }
+
+  // 10. No module declares its own descriptor for a query another module owns (R-021, 37 §18).
+  //     The registry resolves by NAME and validates the answer against the OWNER's descriptor
+  //     (`QueryRegistry.caller` → `executeQuery`), so a local copy is never checked against the contract: it only
+  //     decides the type the caller sees. When the two disagree the call still succeeds and the caller reads
+  //     `undefined` behind a non-optional type (silently wrong money, levels, disclosure flags) or re-parses the
+  //     owner's answer against its own shape and reports a healthy owner as unavailable. Three separate defects of
+  //     this class have shipped, so the only safe local descriptor is one the owner does not publish yet.
+  if (ctx.upstreamDescriptors) {
+    const { published, local } = ctx.upstreamDescriptors;
+    const seen = new Set<string>();
+    for (const d of [...local].sort((a, b) => `${a.module}${a.name}`.localeCompare(`${b.module}${b.name}`))) {
+      const key = `${d.module}|${d.name}|${d.file}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (published.has(d.name)) {
+        add(
+          '10 upstream-descriptor-is-the-owners',
+          d.module,
+          `${d.file} declares a local descriptor for ${d.name}, which ${d.owner} publishes: import it from @pantheons/contracts/${d.owner} instead. The registry validates the answer against the owner's descriptor, so a local shape that drifts is a run-time defect and not a type error`,
+        );
+      } else {
+        add(
+          '10 upstream-descriptor-has-no-contract',
+          d.module,
+          `${d.file} declares a local descriptor for ${d.name}, which @pantheons/contracts/${d.owner} does not publish: ${d.owner} owes a descriptor in packages/contracts/src/${d.owner}/descriptors.ts. Until it exists the shape cannot be checked against the owner and the call answers ${d.owner.toUpperCase()}.QUERY_NOT_REGISTERED or drifts unseen`,
+          'warning',
+        );
       }
     }
   }

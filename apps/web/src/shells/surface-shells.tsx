@@ -3,8 +3,9 @@
  *
  * Navigation lists only items whose blueprint page has a route (00_README.md page index);
  * items without an index route yet (practitioner "Engagements", lab "Projects" and "Network")
- * are left out rather than pointed at a guessed URL. No counts, Standing dots, org names or
- * roles are shown: none exist until sign-in and the modules behind them are wired.
+ * are left out rather than pointed at a guessed URL. No counts, Standing dots or org names are shown: none
+ * exist until the modules behind them are wired. The ops header chip is wired: it reads the roles the
+ * session actually holds (see `opsRoleChip`).
  * The environment banner is rendered once by the root layout, so no `banner` is passed here.
  */
 import type { ReactNode } from 'react';
@@ -17,7 +18,10 @@ import {
   type NavItem,
   type OpsShellProps,
 } from '@pantheons/ui';
+import { GetRolesMatrix } from '@pantheons/contracts/iam';
 import { t } from '@/i18n/messages';
+import { currentActor } from '@/server/actor';
+import { runQuery } from '@/server/composition';
 import type { Environment } from '@/server/surface';
 
 function mark<T extends NavItem>(items: readonly T[], currentHref: string | undefined): T[] {
@@ -151,8 +155,30 @@ const OPS_ENVIRONMENT: Record<Environment, OpsShellProps['environment']> = {
   production: 'production',
 };
 
+/**
+ * The header chip, from the session's own roles (10 §4.3, §5.2). It used to be the constant
+ * "No role selected", which was wrong twice over: there is no role picker to select from, and a staff member
+ * working a queue they are authorised for was being told they held nothing. On a console where every
+ * consequential action is recorded against a named human, that is exactly the wrong thing to be unsure of.
+ *
+ * So the chip states what the session actually carries, and says when the roles cannot be exercised yet:
+ * staff permissions never apply below aal2 (I-10-05), so roles plus `aal1` reads as "two-step sign-in
+ * needed" rather than as working access. Display names come from the seeded role catalogue, never from
+ * hand-written labels, and an unknown code falls back to the code itself instead of to a guess.
+ */
+async function opsRoleChip(): Promise<string> {
+  const resolved = await currentActor();
+  if (resolved.status !== 'active') return t('component.shell.notSignedIn');
+  const { view } = resolved;
+  if (view.kind !== 'staff' || view.staffRoles.length === 0) return t('component.shell.noRoleHeld');
+  const matrix = await runQuery(GetRolesMatrix, resolved.actor, { actorKind: 'staff' });
+  const nameOf = (code: string) => (matrix.ok ? (matrix.value.roles.find((r) => r.roleCode === code)?.roleName ?? code) : code);
+  const roles = view.staffRoles.map(nameOf).join(' · ');
+  return view.aal === 'aal2' ? t('component.shell.actingAs', { roles }) : t('component.shell.actingAsNeedsMfa', { roles });
+}
+
 /** Ops console (A §0.1). */
-export function OpsSurfaceShell({
+export async function OpsSurfaceShell({
   environment,
   currentHref,
   children,
@@ -164,7 +190,7 @@ export function OpsSurfaceShell({
   return (
     <OpsShell
       nav={opsNav.map((g) => ({ ...g, items: mark(g.items, currentHref) }))}
-      roleChip={t('component.shell.noRole')}
+      roleChip={await opsRoleChip()}
       environment={OPS_ENVIRONMENT[environment]}
     >
       {children}

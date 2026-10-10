@@ -4,6 +4,10 @@ import { classifyAttempt, containsPractitionerIdentifier, webhookRetryAt, webhoo
 import { signPayload, verifySignature } from '../../src/domain/svix';
 import { bareAddress, replyAddress, replyTokenFrom, spamScore, stripQuotedHistory } from '../../src/domain/inbound';
 import { signUnsubscribeToken, verifyUnsubscribeToken } from '../../src/domain/tokens';
+import { signVisitorUnsubscribeToken, verifyVisitorUnsubscribeToken } from '../../src/domain/visitor-unsubscribe';
+import { composeEmail, publicOrigin } from '../../src/flows/deliver-messages';
+import type { Sendable } from '../../src/commands/deliver-message';
+import type { CommsRuntime } from '../../src/flows/runtime';
 import { CATALOGUE_ROWS, isRightsType, resolveKeyFor, subscribedEventTypes } from '../../src/domain/catalogue';
 import { renderAuthEmail } from '../../src/domain/auth-email';
 
@@ -115,6 +119,78 @@ describe('unsubscribe tokens (RFC 8058)', () => {
     expect(claim).toMatchObject({ category: 'product_news', channel: 'email' });
     expect(await verifyUnsubscribeToken(key, token + 'x')).toBeNull();
     expect(await verifyUnsubscribeToken(new Uint8Array(32).fill(8), token)).toBeNull();
+  });
+
+  test('a visitor token round-trips the address and category, and is not a user token', async () => {
+    const key = new Uint8Array(32).fill(7);
+    const token = await signVisitorUnsubscribeToken(key, { address: 'Visitor@Example.com', category: 'offers_and_briefs' });
+    expect(await verifyVisitorUnsubscribeToken(key, token)).toEqual({ address: 'visitor@example.com', category: 'offers_and_briefs' });
+    expect(await verifyVisitorUnsubscribeToken(key, token + 'x')).toBeNull();
+    expect(await verifyVisitorUnsubscribeToken(new Uint8Array(32).fill(8), token)).toBeNull();
+    // The two shapes cannot be mistaken for each other, so neither route can act on the wrong one.
+    expect(await verifyUnsubscribeToken(key, token)).toBeNull();
+    const userToken = await signUnsubscribeToken(key, { userId: '00000000-0000-0000-0000-000000000001', category: 'product_news', channel: 'email' });
+    expect(await verifyVisitorUnsubscribeToken(key, userToken)).toBeNull();
+  });
+});
+
+describe('composeEmail attaches an unsubscribe link to visitor mail (RFC 8058)', () => {
+  const runtime = {
+    origins: { app: 'https://app.pantheonsai.com', labs: 'https://labs.pantheonsai.com', ops: 'https://ops.pantheonsai.com' },
+    unsubscribeKey: new Uint8Array(32).fill(3),
+  } as unknown as CommsRuntime;
+
+  const sendable = (over: Partial<Sendable> = {}): Sendable => ({
+    messageId: '00000000-0000-0000-0000-0000000000a1',
+    ref: 'MSG-2026-10-10-000001',
+    typeKey: 'staffing.waitlist_confirm',
+    category: 'offers_and_briefs',
+    isRights: false,
+    to: 'visitor@example.com',
+    recipientUserId: null,
+    recipientKind: 'visitor',
+    subject: 'Confirm your email',
+    preheader: null,
+    textBody: 'Confirm your email.',
+    htmlBody: null,
+    replyToken: null,
+    reservedAt: '2026-10-10T10:00:00.000Z',
+    ...over,
+  });
+
+  test('a visitor gets the header pair, the footer link and the public host', async () => {
+    const mail = await composeEmail(runtime, sendable());
+    expect(mail.headers['List-Unsubscribe']).toMatch(/^<https:\/\/pantheonsai\.com\/updates\/unsubscribe\?token=/);
+    expect(mail.headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
+    expect(mail.text).toContain('https://pantheonsai.com/updates/unsubscribe?token=');
+    // Its own host, not the app's: a visitor has no account there.
+    expect(mail.text).not.toContain('app.pantheonsai.com');
+  });
+
+  test('the link carries a token this key verifies, naming the address and category', async () => {
+    const mail = await composeEmail(runtime, sendable());
+    const token = decodeURIComponent(/token=([^>]+)>/.exec(mail.headers['List-Unsubscribe'] as string)?.[1] ?? '');
+    expect(await verifyVisitorUnsubscribeToken(runtime.unsubscribeKey, token)).toEqual({
+      address: 'visitor@example.com',
+      category: 'offers_and_briefs',
+    });
+  });
+
+  test('a rights message to a visitor still carries no unsubscribe (C3: it cannot be switched off)', async () => {
+    const mail = await composeEmail(runtime, sendable({ isRights: true, category: 'standing' }));
+    expect(mail.headers['List-Unsubscribe']).toBeUndefined();
+    expect(mail.headers['List-Unsubscribe-Post']).toBeUndefined();
+  });
+
+  test('an account holder keeps the user token on the app host', async () => {
+    const mail = await composeEmail(runtime, sendable({ recipientUserId: '00000000-0000-0000-0000-000000000001', recipientKind: 'practitioner', category: 'product_news' }));
+    expect(mail.headers['List-Unsubscribe']).toMatch(/^<https:\/\/app\.pantheonsai\.com\/unsubscribe\?token=/);
+  });
+
+  test('publicOrigin drops the app label of whichever site it is given', () => {
+    expect(publicOrigin({ origins: { app: 'https://app.pantheonsai.com' } } as CommsRuntime)).toBe('https://pantheonsai.com');
+    expect(publicOrigin({ origins: { app: 'https://staging-app.pantheonsai.com' } } as CommsRuntime)).toBe('https://staging.pantheonsai.com');
+    expect(publicOrigin({ origins: { app: 'http://app.localhost:3000' } } as CommsRuntime)).toBe('http://localhost:3000');
   });
 });
 

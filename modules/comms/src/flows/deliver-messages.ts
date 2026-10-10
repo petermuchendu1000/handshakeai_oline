@@ -36,8 +36,13 @@ function whyFor(category: Category): string {
   return WHY[category];
 }
 
+/**
+ * The host a recipient's links open on. A VISITOR has no account on the app host, so their links belong on the
+ * public site — the same choice notify-core makes when it renders their CTA (`APP_ORIGINS.public`), so the body
+ * and the shell now agree instead of pointing at two different hosts.
+ */
 function originFor(rt: CommsRuntime, kind: Sendable['recipientKind']): string {
-  return kind === 'lab_member' ? rt.origins.labs : kind === 'staff' ? rt.origins.ops : rt.origins.app;
+  return kind === 'lab_member' ? rt.origins.labs : kind === 'staff' ? rt.origins.ops : kind === 'visitor' ? publicOrigin(rt) : rt.origins.app;
 }
 
 export interface ComposedEmail {
@@ -93,11 +98,11 @@ export async function composeEmail(rt: CommsRuntime, s: Sendable): Promise<Compo
     messageRef: s.ref,
     mood: s.recipientKind === 'lab_member' ? 'lab_dark' : 'paper',
     why: whyFor(category),
-    preferencesUrl: s.recipientKind === 'visitor' ? `${publicOrigin(rt)}/help/contact` : `${origin}/settings/notifications`,
+    preferencesUrl: s.recipientKind === 'visitor' ? `${origin}/help/contact` : `${origin}/settings/notifications`,
     unsubscribeUrl,
     isRights: s.isRights,
     replyable: s.replyToken !== null,
-    contactUrl: s.recipientKind === 'lab_member' ? `${rt.origins.labs}/support` : s.recipientKind === 'visitor' ? `${publicOrigin(rt)}/help/contact` : `${rt.origins.app}/help/contact`,
+    contactUrl: s.recipientKind === 'lab_member' ? `${rt.origins.labs}/support` : `${origin}/help/contact`,
     appHost: new URL(origin).host,
     entityLine: 'Pantheons AI',
   });

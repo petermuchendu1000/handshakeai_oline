@@ -33,7 +33,8 @@ export const PublishTemplateVersion = defineCommand({
     if (v.lintStatus === 'warnings' && input.warningsNote === null) return fail(COMMS_ERRORS.warningsNoteRequired);
     for (const key of v.copyGateKeys) {
       const gate = await ctx.query(GetCopyGate, ctx.tx, { key });
-      if (!gate.ok || gate.value === null || !gate.value.exists) return fail({ ...COMMS_ERRORS.gateUnknown, details: { key } });
+      // 23 always answers (an unknown gate is `exists: false` with the pre-live variant), so there is no null case.
+      if (!gate.ok || !gate.value.exists) return fail({ ...COMMS_ERRORS.gateUnknown, details: { key } });
     }
     const type = await typeById(ctx.tx, v.typeId);
     return ctx.asWriter('comms', async (w) => {

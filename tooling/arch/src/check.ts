@@ -1,6 +1,7 @@
 /**
  * `pnpm --filter @pantheons/arch check`: the module-graph checks of 33 §2.5 (layer B5), run against
- * every module's manifest. Errors (checks 1–7) exit 1; warnings (check 8, docs drift) do not.
+ * every module's manifest. Errors (checks 1–7, 9, 10) exit 1; warnings (check 8 docs drift, check 10's
+ * missing owner contracts) do not.
  * `--json <file>` also writes the findings as JSON for the CI artefact.
  */
 import { writeFileSync } from 'node:fs';
@@ -12,6 +13,7 @@ import { readBlueprintPageIds } from './generate/page-ids.js';
 import { reasonCodeFamilies } from './generate/module-doc.js';
 import { readEventRegistry } from './generate/registry.js';
 import { registeredSubjectTypes, usedSubjectTypes } from './generate/subject-types.js';
+import { localUpstreamDescriptors, publishedQueryDescriptors } from './generate/local-descriptors.js';
 import { runChecks, type Finding } from './checks.js';
 
 async function loadManifests(): Promise<ModuleManifest[]> {
@@ -31,6 +33,7 @@ const findings: Finding[] = runChecks(manifests, {
   permissionPattern: PERMISSION_PATTERN,
   registry: readEventRegistry(),
   subjectTypes: { registered: registeredSubjectTypes(), used: usedSubjectTypes() },
+  upstreamDescriptors: { published: publishedQueryDescriptors(), local: localUpstreamDescriptors() },
 });
 
 const errors = findings.filter((f) => f.severity === 'error');

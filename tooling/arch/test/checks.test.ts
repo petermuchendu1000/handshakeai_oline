@@ -118,4 +118,33 @@ describe('module manifest checks (33 §2.5)', () => {
       ]);
     });
   });
+
+  describe('10: an upstream query descriptor is the owner\'s, never a local copy', () => {
+    const withDescriptors = (published: string[], local: { module: string; name: string; owner: string; file: string }[]) =>
+      runChecks([manifest('vetting', 12), manifest('ops', 25)], { ...ctx, upstreamDescriptors: { published: new Set(published), local } }).map((f) => `${f.severity}|${f.check}|${f.module}|${f.message}`);
+
+    const vettingLocal = { module: 'vetting', name: 'profile.GetReusableSteps', owner: 'profile', file: 'modules/vetting/src/infra/upstream.ts' };
+
+    test('passes when a module declares no descriptor for another module\'s query', () => {
+      expect(withDescriptors(['profile.GetReusableSteps'], [])).toEqual([]);
+    });
+
+    test('fails when the owner publishes the descriptor and the caller declares its own anyway', () => {
+      const out = withDescriptors(['profile.GetReusableSteps'], [vettingLocal]);
+      expect(out).toHaveLength(1);
+      expect(out[0]).toContain('error|10 upstream-descriptor-is-the-owners|vetting|');
+      expect(out[0]).toContain('import it from @pantheons/contracts/profile');
+    });
+
+    test('warns, rather than fails, when the owner publishes nothing to import', () => {
+      const out = withDescriptors([], [{ module: 'ops', name: 'ledger.GetMetricStatus', owner: 'ledger', file: 'modules/ops/src/infra/upstream.ts' }]);
+      expect(out).toHaveLength(1);
+      expect(out[0]).toContain('warning|10 upstream-descriptor-has-no-contract|ops|');
+      expect(out[0]).toContain('packages/contracts/src/ledger/descriptors.ts');
+    });
+
+    test('a module\'s own queries are not upstream descriptors', () => {
+      expect(withDescriptors(['ops.GetCase'], [])).toEqual([]);
+    });
+  });
 });

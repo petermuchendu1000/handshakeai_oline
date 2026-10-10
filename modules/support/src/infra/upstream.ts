@@ -1,61 +1,36 @@
 /**
- * Queries of other modules that 24 calls (24 §1 "Depends on"), as descriptors in the shape their documents give.
- * 10 (FindUserByContactHash, GetDeliveryAddress, ListEligibleStaff) and 23 (SearchHelpArticles, GetHelpArticle) have
- * not published typed descriptors yet; the callers degrade (a chip or panel is omitted, the AI answer says "no
- * confident answer") or fail closed where a decision depends on them (advocate exclusions).
+ * Queries of other modules that 24 calls (24 §1 "Depends on").
+ *
+ * All five are published by their owners, so 24 imports and re-exports the owner's descriptor. The query registry
+ * resolves a call by **name** and validates the answer against the **owner's** descriptor
+ * (`QueryRegistry.caller` → `executeQuery`), so a local mirror is never checked against the contract: it only
+ * decides the type 24 sees, and a mirror that drifts is a run-time defect rather than a type error. The mirrors that
+ * stood here had drifted badly:
+ *   - `content.SearchHelpArticles` asked for `documentVersionId`, `slug` and `score`, none of which 23 returns
+ *     (it answers `documentId`, `versionId`, `route`, `rank`), and sent `audience: 'public'`, which is not one of
+ *     23's audiences (`practitioner`, `lab`, `everyone`) — the help search and the AI answer's grounding set would
+ *     have read nothing at all.
+ *   - `content.GetHelpArticle` was keyed on `slug`, which 23's input does not name, so the key was stripped and both
+ *     of 23's optional selectors defaulted to null: E-52 would have shown "article not found" for every article.
+ *   - `iam.ListEligibleStaff` could not pass the separation-of-duties exclusions 10 accepts (`subjectPractitionerId`,
+ *     `excludeUserIds`), which is exactly what the advocate-exclusion rule needs.
+ * Checked by `tooling/arch` check 10.
+ *
+ * Where a caller degrades (a chip or panel omitted, the AI answer says "no confident answer") it does so on the
+ * owner's `Result`, and fails closed where a decision depends on it (advocate exclusions).
  */
-import { queryDescriptor } from '@pantheons/kernel';
-import { z } from 'zod';
-
-const uuid = z.uuid();
 
 /** 10 §5.2 `FindUserByContactHash` (35 R-149): a user only for exactly one verified contact point. */
-export const FindUserByContactHash = queryDescriptor({
-  name: 'iam.FindUserByContactHash',
-  input: z.object({ addressSha256: z.string().regex(/^[0-9a-f]{64}$/) }),
-  output: z.object({ userId: uuid, actorKind: z.enum(['practitioner', 'lab_member', 'staff']), practitionerId: uuid.nullable(), labOrgId: uuid.nullable() }).nullable(),
-});
-
 /** 10 §5.2 `GetDeliveryAddress` (the same descriptor 22 calls). */
-export const GetDeliveryAddress = queryDescriptor({
-  name: 'iam.GetDeliveryAddress',
-  input: z.object({ userId: uuid.optional(), practitionerId: uuid.optional(), staffMemberId: uuid.optional(), channel: z.enum(['email', 'sms', 'in_app']) }),
-  output: z
-    .object({
-      userId: uuid,
-      recipientKind: z.enum(['practitioner', 'lab_member', 'staff']),
-      practitionerId: uuid.nullable(),
-      labOrgId: uuid.nullable(),
-      locale: z.string(),
-      timeZone: z.string(),
-      address: z.string().nullable(),
-      addressSha256: z.string().regex(/^[0-9a-f]{64}$/).nullable(),
-      contactPointId: uuid.nullable(),
-      changedAt: z.string().nullable(),
-      closed: z.boolean(),
-    })
-    .nullable(),
-});
+/** 10 §5.2 `ListEligibleStaff` (role or permission, with the Ops §0.5 exclusions). */
+export { FindUserByContactHash, GetDeliveryAddress, ListEligibleStaff } from '@pantheons/contracts/iam';
 
-/** 10 §5.2 `ListEligibleStaff` (the same descriptor 22 calls). */
-export const ListEligibleStaff = queryDescriptor({
-  name: 'iam.ListEligibleStaff',
-  input: z.object({ role: z.string(), labOrgId: uuid.nullable().optional(), projectId: uuid.nullable().optional(), fieldId: uuid.nullable().optional() }),
-  output: z.object({ staff: z.array(z.object({ userId: uuid, staffMemberId: uuid, firstName: z.string().nullable().optional() })) }),
-});
-
-/** 23 `SearchHelpArticles` (24 §4.1, §4.3): published help articles ranked for a query. */
-export const SearchHelpArticles = queryDescriptor({
-  name: 'content.SearchHelpArticles',
-  input: z.object({ query: z.string().min(1).max(500), audience: z.enum(['practitioner', 'lab', 'public']).default('practitioner'), limit: z.number().int().min(1).max(20).default(5), pageId: z.string().optional() }),
-  output: z.object({
-    results: z.array(z.object({ documentVersionId: uuid, slug: z.string(), title: z.string(), snippet: z.string(), score: z.number(), bodyText: z.string().optional(), category: z.string().optional() })),
-  }),
-});
-
-/** 23 `GetHelpArticle` (E-52 article view). */
-export const GetHelpArticle = queryDescriptor({
-  name: 'content.GetHelpArticle',
-  input: z.object({ slug: z.string().min(1).max(200) }),
-  output: z.object({ documentVersionId: uuid, slug: z.string(), title: z.string(), summary: z.string().nullable(), bodyMarkdown: z.string(), category: z.string().nullable(), accountPanels: z.array(z.string()) }).nullable(),
-});
+/**
+ * 23 `SearchHelpArticles` and `GetHelpArticle` (24 §4.1, §4.3, §4.5; E-52).
+ *
+ * 23 keys help documents by `route` and its search results carry no `slug`, while 24's own published surface
+ * (`support.GetHelpArticleView.slug`, `GetHelpHome.articles[].slug`) carries one string per article. 24 therefore
+ * uses 23's `route` as that key, and `GetHelpArticleView` looks the article back up by it, so the two round-trip.
+ * [reported to 23: publish `slug` on `SearchHelpArticles.results` if the route is not meant to be the key.]
+ */
+export { SearchHelpArticles, GetHelpArticle } from '@pantheons/contracts/content';

@@ -8,7 +8,7 @@ import { uuidV7FromParts, webCryptoRandom, type ActorContext, type Result } from
 import { checkAnswer, SYSTEM_PROMPT, type AnswerSource, type BlockReason } from '../domain/ai-checks';
 import { scrubPii } from '../domain/scrub';
 import { RecordAiAnswer } from '../commands/ai-answer';
-import { SearchHelpArticles } from '../infra/upstream';
+import { GetHelpArticle, SearchHelpArticles } from '../infra/upstream';
 import type { SupportRuntime } from './runtime';
 
 export interface DraftRequest {
@@ -36,8 +36,16 @@ export async function draftAiAnswer(rt: SupportRuntime, actor: ActorContext, req
   const record = (o: DraftOutcome, extra: { sourceIds?: string[]; model?: string; inputTokens?: number | null; outputTokens?: number | null; latencyMs?: number | null } = {}): Promise<Result<unknown>> =>
     rt.command(RecordAiAnswer, actor, { id, purpose: req.purpose, ticketId: req.ticketId, requesterUserId: req.requesterUserId, routeKey: req.routeKey, questionText: scrubbed, answerText: o.answerText, sourceIds: extra.sourceIds ?? [], status: o.status, blockReason: o.blockReason, model: extra.model ?? rt.answerModel.model, inputTokens: extra.inputTokens ?? null, outputTokens: extra.outputTokens ?? null, latencyMs: extra.latencyMs ?? null });
 
+  // 23's search ranks published versions but returns no body text, so each candidate above the score threshold is
+  // read with `GetHelpArticle` to ground the answer in the published text (24 §4.3: no source, no answer).
+  // `rank` is 23's relevance score, the figure `support.ai_min_source_score` is compared against.
   const search = await rt.query(SearchHelpArticles, actor, { query: scrubbed, audience: actor.kind === 'lab_member' ? 'lab' : 'practitioner', limit: 5 });
-  const sources: AnswerSource[] = search.ok ? search.value.results.filter((r) => r.score >= req.minSourceScore && (r.bodyText ?? '').length > 0).map((r) => ({ id: r.documentVersionId, title: r.title, text: r.bodyText as string })) : [];
+  const sources: AnswerSource[] = [];
+  for (const r of search.ok ? search.value.results.filter((x) => x.rank >= req.minSourceScore) : []) {
+    const article = await rt.query(GetHelpArticle, actor, { route: r.route, documentId: null });
+    const text = article.ok && article.value !== null ? article.value.bodyText : '';
+    if (text.length > 0) sources.push({ id: r.versionId, title: r.title, text });
+  }
   if (sources.length === 0) {
     const r = await record({ status: 'no_confident_answer', aiAnswerId: id, answerText: null, blockReason: null });
     return r.ok ? { ok: true, value: { status: 'no_confident_answer', aiAnswerId: id, answerText: null, blockReason: null } } : r;
