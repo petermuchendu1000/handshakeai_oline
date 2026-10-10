@@ -712,6 +712,41 @@ export const manifest = defineManifest({
       ]
     },
     {
+      "name": "iam.ExpireLabInvitations",
+      "kernel": false,
+      "job": true,
+      "consequential": false,
+      "reasonFamily": null,
+      "calls": [],
+      "pages": [
+        "L-21",
+        "S-05"
+      ]
+    },
+    {
+      "name": "iam.ExpireGuestMemberships",
+      "kernel": false,
+      "job": true,
+      "consequential": false,
+      "reasonFamily": null,
+      "calls": [],
+      "pages": [
+        "L-21",
+        "L-03"
+      ]
+    },
+    {
+      "name": "iam.ExpireApiKeys",
+      "kernel": false,
+      "job": true,
+      "consequential": false,
+      "reasonFamily": null,
+      "calls": [],
+      "pages": [
+        "L-17"
+      ]
+    },
+    {
       "name": "iam.CountContactCodeAttempt",
       "kernel": false,
       "job": false,
