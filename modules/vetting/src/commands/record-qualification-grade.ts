@@ -9,7 +9,7 @@ import { defineCommand, ok, type CommandContext } from '@pantheons/kernel';
 import { z } from 'zod';
 import { proposeBand } from '../domain/qualification';
 import { CriterionBandsV1 } from '../domain/schemas';
-import { currentGrades, getAttempt, insertGrade, listAttempts, updateAttempt } from '../infra/attempts-repo';
+import { currentGrades, insertGrade, listAttempts, updateAttempt } from '../infra/attempts-repo';
 import { getBandScheme, getVersion } from '../infra/qualifications-repo';
 import { callUpstream, GetQualificationRun, GetReviewOutcomesForAttempt } from '../infra/upstream';
 import { errorsOf, isSystemFor, vfail, lockAttempt } from './support';

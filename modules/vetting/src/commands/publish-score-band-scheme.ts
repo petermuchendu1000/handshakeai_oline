@@ -5,7 +5,7 @@
 import { defineCommand, ok } from '@pantheons/kernel';
 import { z } from 'zod';
 import { validateBandScheme } from '../domain/qualification';
-import { getBandScheme, publishBandScheme } from '../infra/qualifications-repo';
+import { publishBandScheme } from '../infra/qualifications-repo';
 import { errorsOf, isStaffWith, vfail, lockBandScheme } from './support';
 
 export const PublishScoreBandScheme = defineCommand({

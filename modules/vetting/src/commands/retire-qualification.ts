@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { addDaysToInstant } from '../domain/dates';
 import { listAttempts } from '../infra/attempts-repo';
 import { readNumber } from '../infra/parameters';
-import { getQualification, retireQualification } from '../infra/qualifications-repo';
+import { retireQualification } from '../infra/qualifications-repo';
 import { errorsOf, isStaffWith, staffCan, vfail, lockQualification } from './support';
 
 export const RetireQualification = defineCommand({

@@ -8,7 +8,7 @@ import { defineCommand, ok } from '@pantheons/kernel';
 import { VettingQualificationPublished } from '@pantheons/contracts/vetting';
 import { z } from 'zod';
 import { checkPublish } from '../domain/qualification';
-import { getBandScheme, getQualification, getVersion, publishVersion } from '../infra/qualifications-repo';
+import { getBandScheme, publishVersion } from '../infra/qualifications-repo';
 import { callUpstream, GetRateCard, GetStandardVersion } from '../infra/upstream';
 import { errorsOf, isStaffWith, staffCan, vfail, lockQualificationVersion, lockQualification } from './support';
 

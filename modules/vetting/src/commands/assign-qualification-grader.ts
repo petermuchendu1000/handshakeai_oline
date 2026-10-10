@@ -5,7 +5,7 @@
  */
 import { defineCommand, ok } from '@pantheons/kernel';
 import { z } from 'zod';
-import { getAttempt, updateAttempt } from '../infra/attempts-repo';
+import { updateAttempt } from '../infra/attempts-repo';
 import { getQualification } from '../infra/qualifications-repo';
 import { callUpstream, GetConflictExclusions, GetRefereeEligibilityForField } from '../infra/upstream';
 import { errorsOf, isStaffWith, isSystemFor, vfail, lockAttempt } from './support';

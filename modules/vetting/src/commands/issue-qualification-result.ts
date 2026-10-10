@@ -12,7 +12,7 @@ import { z } from 'zod';
 import { utcDate } from '../domain/dates';
 import { checkIssue, meetsBand, resultDates } from '../domain/qualification';
 import { AnchorV1, bandCode, criterionKey } from '../domain/schemas';
-import { getAttempt, insertCriteria, insertResult, listAttempts, updateAttempt } from '../infra/attempts-repo';
+import { insertCriteria, insertResult, listAttempts, updateAttempt } from '../infra/attempts-repo';
 import { sha256Hex } from '../infra/hash';
 import { stopClockIfOpen } from '../infra/kernel';
 import { readNumber } from '../infra/parameters';

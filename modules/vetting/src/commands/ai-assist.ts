@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { canTransitionAiSummary } from '../domain/ai-assist';
 import { AssistClaimsV1 } from '../domain/schemas';
 import { getApplication } from '../infra/applications-repo';
-import { getAiSummary, insertAiSummary, latestAiSummary, supersedeAiSummaries, updateAiSummary } from '../infra/other-repos';
+import { insertAiSummary, latestAiSummary, supersedeAiSummaries, updateAiSummary } from '../infra/other-repos';
 import { flagOn } from '../infra/parameters';
 import { errorsOf, isStaffWith, staffCan, vfail, lockAiSummary } from './support';
 
