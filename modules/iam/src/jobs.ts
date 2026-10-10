@@ -13,6 +13,8 @@ import { ExpireDataExportLinks } from './commands/data-export';
 import { EXPIRE_GRANTS_JOB, ExpireGrants } from './commands/expire-grants';
 import { ExpireAccessRequests, LapseUnconfirmedReviewItems, OpenQuarterlyAccessReview } from './commands/staff-access';
 import { PurgeEphemeral } from './commands/purge-ephemeral';
+import { ExpireApiKeys } from './commands/api-keys';
+import { ExpireGuestMemberships, ExpireLabInvitations } from './commands/lab-members';
 
 export interface JobDeclaration {
   readonly jobName: `${string}.${string}`;
@@ -55,6 +57,12 @@ export const jobs: readonly JobDeclaration[] = [
   job('iam.reevaluate_account_closures', '21 5 * * *', ReevaluateAccountClosures, { isCommitmentCritical: true, maxRuntimeSeconds: 300 }),
   job('iam.execute_account_deletions', '25 * * * *', ExecuteAccountDeletions, { isCommitmentCritical: true, maxRuntimeSeconds: 300 }),
   job('iam.confirm_account_erasures', '*/15 * * * *', ConfirmAccountErasures, { isCommitmentCritical: true, maxRuntimeSeconds: 120 }),
+
+  // Lab memberships and keys (10 §7). A guest whose access outlives its expiry is a C16 harm, so that job
+  // is the one of the three that alerts on lag.
+  job('iam.expire_invitations', '9 * * * *', ExpireLabInvitations),
+  job('iam.expire_guest_memberships', '13 * * * *', ExpireGuestMemberships),
+  job('iam.expire_api_keys', '*/5 * * * *', ExpireApiKeys),
 
   // Data export (10 §7)
   job('iam.expire_data_export_links', '35 * * * *', ExpireDataExportLinks),

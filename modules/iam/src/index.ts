@@ -13,8 +13,29 @@
 import 'server-only';
 export { manifest } from './manifest';
 export {
+  AcceptLabInvitation,
   AddContactPoint,
   ApplyProtectiveLock,
+  AuthenticateApiKey,
+  ChangeLabMemberRole,
+  ConfigureSso,
+  CreateApiKey,
+  DisableSso,
+  ExpireApiKeys,
+  ExpireGuestMemberships,
+  ExpireLabInvitations,
+  InviteLabMember,
+  ReinstateLabMember,
+  RemoveLabMember,
+  ResendLabInvitation,
+  RevokeApiKey,
+  RevokeLabInvitation,
+  RotateApiKey,
+  SetLabAccessPolicy,
+  SetSsoEnforcement,
+  SubmitSsoConnection,
+  SuspendLabMember,
+  VerifySsoDomain,
   ApproveStaffAccessSecond,
   CancelAccountDeletion,
   commands,
@@ -96,6 +117,17 @@ export { resolveActor, revokeOtherSessions, revokeSession, signOut, type ActorVi
 export { completeTotpChallenge, confirmTotpSetup, startTotpSetup } from './flows/mfa';
 export { confirmLink, handleSendEmailHook, type HookOutcome } from './flows/auth-email';
 export { normaliseEmailForContactPoint, removeContactPoint, sendPhoneCode, verifyPhoneCode, type PhoneCodeSent } from './flows/contact-points';
+export {
+  acceptLabInvitation,
+  configureSso,
+  createApiKey,
+  inviteLabMember,
+  resendLabInvitation,
+  rotateApiKey,
+  verifySsoDomain,
+  type CreatedApiKey,
+  type InvitationSent,
+} from './flows/lab-access';
 
 export { HmacKeyedHasher } from './infra/keyed-hash';
 export { SupabaseAuthPort } from './infra/supabase-auth';
@@ -110,5 +142,6 @@ export { safeNextPath } from './domain/next-path';
 export { isReachableWhenLimited, LIMITED_SHELL_ALLOWLIST } from './domain/limited-shell';
 export { isStepUpRecent, STEP_UP_PATH, stepUpWindowSeconds } from './domain/step-up';
 export { maskPhone, normalisePhone, PHONE_CHANNELS, phoneInputSchema, type PhoneChannel } from './domain/phone';
+export { API_KEY_SCOPES, apiKeyState, INVITATION_KINDS, LAB_ROLE_CODES, parseApiKey, verificationRecord, type ApiKeyScope, type InvitationKind, type LabRoleCode } from './domain/lab-access';
 export { ERASER_MODULES, EXPORTER_MODULES, exportQueryName, outstandingErasers } from './domain/registries';
 export { DELETE_CONFIRMATION, type ClosureBlocker } from './domain/closure';

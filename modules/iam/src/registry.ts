@@ -15,6 +15,21 @@ import {
   ScheduleAccountDeletion,
 } from './commands/account-closure';
 import { AddContactPoint } from './commands/add-contact-point';
+import { AuthenticateApiKey, CreateApiKey, ExpireApiKeys, RevokeApiKey, RotateApiKey } from './commands/api-keys';
+import {
+  AcceptLabInvitation,
+  ChangeLabMemberRole,
+  ExpireGuestMemberships,
+  ExpireLabInvitations,
+  InviteLabMember,
+  ReinstateLabMember,
+  RemoveLabMember,
+  ResendLabInvitation,
+  RevokeLabInvitation,
+  SetLabAccessPolicy,
+  SuspendLabMember,
+} from './commands/lab-members';
+import { ConfigureSso, DisableSso, SetSsoEnforcement, SubmitSsoConnection, VerifySsoDomain } from './commands/lab-sso';
 import { CompleteSignIn } from './commands/complete-sign-in';
 import {
   DownloadDataExport,
@@ -80,6 +95,7 @@ import {
   listOwnConflictDeclarations,
 } from './queries/account-and-privacy';
 import { exportPractitionerData, getAccessReview, getRolesMatrix, listAccessRequests } from './queries/staff-access-views';
+import { getLabAccessSettings, listApiKeysQuery, listStaffWithTenantAccess } from './queries/lab-access-views';
 
 export const commands: readonly AnyCommandDefinition[] = [
   RequestSignIn,
@@ -138,6 +154,30 @@ export const commands: readonly AnyCommandDefinition[] = [
   MarkDataExportFailed,
   DownloadDataExport,
   ExpireDataExportLinks,
+  // Lab memberships and invitations (L-21, L-03, S-05)
+  InviteLabMember,
+  ResendLabInvitation,
+  RevokeLabInvitation,
+  AcceptLabInvitation,
+  ChangeLabMemberRole,
+  SuspendLabMember,
+  ReinstateLabMember,
+  RemoveLabMember,
+  SetLabAccessPolicy,
+  ExpireLabInvitations,
+  ExpireGuestMemberships,
+  // Lab SSO (L-21, v1 behind iam.lab_sso)
+  ConfigureSso,
+  SubmitSsoConnection,
+  VerifySsoDomain,
+  SetSsoEnforcement,
+  DisableSso,
+  // Lab API keys (L-17, v1 behind iam.lab_api)
+  CreateApiKey,
+  RotateApiKey,
+  RevokeApiKey,
+  AuthenticateApiKey,
+  ExpireApiKeys,
   // Housekeeping
   PurgeEphemeral,
 ] as unknown as readonly AnyCommandDefinition[];
@@ -172,13 +212,38 @@ export const queries: readonly QueryDefinition[] = [
   getAccessReview,
   getRolesMatrix,
   exportPractitionerData,
+  // L-17 and L-21
+  listApiKeysQuery,
+  getLabAccessSettings,
+  listStaffWithTenantAccess,
 ] as unknown as readonly QueryDefinition[];
 
 export { subscribers } from './subscribers';
 export { jobs, type JobDeclaration } from './jobs';
 export {
+  AcceptLabInvitation,
   AddContactPoint,
   ApplyProtectiveLock,
+  AuthenticateApiKey,
+  ChangeLabMemberRole,
+  ConfigureSso,
+  CreateApiKey,
+  DisableSso,
+  ExpireApiKeys,
+  ExpireGuestMemberships,
+  ExpireLabInvitations,
+  InviteLabMember,
+  ReinstateLabMember,
+  RemoveLabMember,
+  ResendLabInvitation,
+  RevokeApiKey,
+  RevokeLabInvitation,
+  RotateApiKey,
+  SetLabAccessPolicy,
+  SetSsoEnforcement,
+  SubmitSsoConnection,
+  SuspendLabMember,
+  VerifySsoDomain,
   ApproveStaffAccessSecond,
   CancelAccountDeletion,
   CompleteAccountDeletion,
@@ -255,6 +320,9 @@ export {
   GetRolesMatrix,
   GetSecurityEvents,
   ListAccessRequests,
+  ListApiKeys,
   ListContactPoints,
   ListOwnConflictDeclarations,
+  ListStaffWithTenantAccess,
+  GetLabAccessSettings,
 } from '@pantheons/contracts/iam';
