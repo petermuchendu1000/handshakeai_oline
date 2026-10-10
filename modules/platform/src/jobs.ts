@@ -12,6 +12,7 @@
 import { defineJob, type JobDeclaration } from '@pantheons/kernel';
 import { CheckCalendarCoverage, SweepClocks } from './commands/clocks';
 import { ExpireChangeProposals } from './commands/config';
+import { ExpireAbandonedUploads } from './commands/files';
 import { ExecuteRetention } from './commands/retention';
 import { ForwardAnalytics } from './commands/search-analytics';
 import { RefreshTenantSecurityProfile, SweepMaintenance } from './commands/status';
@@ -51,6 +52,16 @@ export const jobs: readonly JobDeclaration[] = [
     environmentScope: 'all',
     command: ExecuteRetention,
     input: () => ({ maxBatches: 50 }),
+  }),
+  defineJob({
+    jobName: 'platform.expire_abandoned_uploads',
+    cron: '23 * * * *',
+    kind: 'short',
+    maxRuntimeSeconds: 60,
+    isCommitmentCritical: false,
+    environmentScope: 'all',
+    command: ExpireAbandonedUploads,
+    input: () => ({ batchSize: 200 }),
   }),
   defineJob({
     jobName: 'platform.sweep_stuck_job_runs',

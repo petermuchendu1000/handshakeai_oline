@@ -5,6 +5,7 @@
 import type { CommandDefinition, JobDeclaration, QueryDefinition } from '@pantheons/kernel';
 
 import { DispatchDueJobs, RelayOutbox, SyncSchedules } from './commands/dispatch';
+import { ExpireAbandonedUploads, QuarantineFile, ResolveQuarantine } from './commands/files';
 import { FinishJobRun } from './commands/finish-job-run';
 import { RecordConsumerFailure } from './commands/record-consumer-failure';
 import { ActivateSlaDefinition, CheckCalendarCoverage, ExplainBreach, SweepClocks, UpsertCalendarHolidays } from './commands/clocks';
@@ -138,6 +139,10 @@ export const commands = [
   RejectChange,
   WithdrawChange,
   ExpireChangeProposals,
+  // Files
+  ExpireAbandonedUploads,
+  QuarantineFile,
+  ResolveQuarantine,
   // Retention
   DraftRetentionPolicy,
   PublishRetentionPolicy,

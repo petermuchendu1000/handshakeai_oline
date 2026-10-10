@@ -18,6 +18,7 @@ export { CheckLegalHold, DraftRetentionPolicy, ExecuteRetention, PlaceLegalHold,
 export { BumpConfigStamp, EraseAnalyticsSubject, ForwardAnalytics, IndexDocument, RecordAnalyticsConsent, RemoveDocument, TrackEvent } from './commands/search-analytics';
 export { CheckCriticalSchedules, EvaluateSlos, MarkConsumerDead, RequestEventReplay, RollupAuditDaily, RollupNoopJobRuns, SweepStuckJobRuns, TriggerJobManually } from './commands/ops-tooling';
 export { DispatchDueJobs, RelayOutbox, SyncSchedules } from './commands/dispatch';
+export { ExpireAbandonedUploads, QuarantineFile, ResolveQuarantine } from './commands/files';
 export { criticalJobNames, runDispatchTick, type DispatchClaim, type DispatchRuntime, type TickOutcome } from './flows/dispatch';
 export { BATCHES_PER_PASS, executeRetentionFlow, MAX_PASSES, type RetentionFlowOutcome, type RetentionFlowRuntime } from './flows/retention';
 export { workflows } from './workflows';
