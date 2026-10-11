@@ -4,8 +4,17 @@
  * (`ctx.query(GetPayOwed, tx, input)`), never by importing @pantheons/pay. Money is minor units as a decimal string
  * plus an ISO 4217 code (00 §7.1); instants are ISO strings; IDs are database UUIDs.
  */
-import { queryDescriptor } from '@pantheons/kernel';
+import { queryDescriptor, timeZoneOrUtcSchema } from '@pantheons/kernel';
 import { z } from 'zod';
+
+/**
+ * A time zone in a query **output** coerces to UTC rather than refusing (`timeZoneOrUtcSchema`), the opposite of
+ * the rule a chosen input gets. See ADR-0037. `executeQuery` returns `output.data`, so the coercion is what the
+ * reader is handed and no renderer can be passed a zone `Intl.DateTimeFormat` throws on; a refusal would instead
+ * fail the whole query for a reader that did not write the row and cannot fix it, over one stored string that
+ * only decides how a date reads. The owning module refuses a bad zone at the write.
+ */
+const timeZone = timeZoneOrUtcSchema;
 
 const uuid = z.uuid();
 const minor = z.string().regex(/^(0|[1-9][0-9]*)$/);
@@ -432,7 +441,7 @@ export const GetPublicPaySheet = queryDescriptor({
     method: z
       .object({ rateMethodVersionId: uuid, versionNo: int, effectiveFromAt: instant, locationPolicy: z.enum(['parity', 'location_table']), overrunCapKind: z.enum(['multiple_of_estimate_max', 'fixed_per_subject']), overrunCapMultipleBps: int.nullable(), protectedPremiumBps: nonneg, changelog: z.string().nullable(), cards: z.array(rateCard) })
       .nullable(),
-    schedule: z.object({ cadence: z.string().nullable(), cutoffWeekday: int.nullable(), cutoffTimeUtc: z.string().nullable(), payDayOffsetBusinessDays: int.nullable(), referenceTimeZone: z.string().nullable(), methodChangeHoldHours: int.nullable(), upcoming: z.array(cycleView) }),
+    schedule: z.object({ cadence: z.string().nullable(), cutoffWeekday: int.nullable(), cutoffTimeUtc: z.string().nullable(), payDayOffsetBusinessDays: int.nullable(), referenceTimeZone: timeZone.nullable(), methodChangeHoldHours: int.nullable(), upcoming: z.array(cycleView) }),
     rails: z.array(railViewSchema),
   }),
 });

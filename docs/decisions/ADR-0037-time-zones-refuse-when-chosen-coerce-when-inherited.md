@@ -65,3 +65,37 @@ already been resolved or replaced with UTC at the module boundary in
   the other, so both checks stay.
 - A new schema field holding a time zone uses one of the two kernel rules. A bare
   `z.string()` for a zone is a defect, not a style choice.
+
+## Addendum — the three open calls, settled (11 Oct 2026, coordinator)
+
+The build agent left three judgements open rather than burying them. All three of its
+choices stand, with the reasoning recorded here so they are not re-litigated.
+
+1. **`offerTermsSchema.dates.timeZone` keeps the refusal.** The residual risk is real: an
+   offer snapshot already stored with a zone IANA later drops makes `accept-offer` answer
+   `STAFFING.VALIDATION`, so a practitioner could not accept an offer they were sent. That
+   is still the better failure. The alternative silently rewrites a hashed, append-only
+   contract record and then tells the practitioner on E-17 that a term changed when nobody
+   changed it — a false statement to the person the record is about, which is worse than a
+   loud refusal with a one-expiry window. **Follow-up owed:** the refusal is currently an
+   opaque `STAFFING.VALIDATION`. It should name the cause, because the recovery (re-issue
+   the offer) is obvious to someone who knows and invisible to someone who does not.
+2. **`engagementTermsSchema` (module 14 reading 13) coerces.** Both readings are honest —
+   the value *was* chosen, by a delivery lead in another module — but refusing costs every
+   offer and every match run on that engagement, and module 13 now refuses the bad value at
+   the write, which is where someone can still fix it. A boundary assertion that fails
+   closed over a display string is not worth that blast radius.
+3. **`matchingFactsSchema` keeps `null` meaning "not stated".** Folding it into UTC would
+   write a claim nobody made into `candidate_features.time_zone`.
+
+**One correction to the handover note.** `comms.SetQuietHours` was reported as a live
+instance of this defect because its input is `z.string().nullable()`. It is not: the handler
+checks the value with the same `isValidTimeZone` and answers the named
+`COMMS.TIME_ZONE_INVALID`, which is a *better* refusal than the schema's, because it is a
+declared error code a caller can render rather than a generic validation failure. Swapping
+in `timeZoneSchema` there would make the command's declared error dead. It stays as it is.
+
+**Done in this pass:** the twelve remaining bare `z.string()` time zones in query outputs —
+`comms` 4, `iam` 2, `labs` 3, `pay` 1, `profile` 1, `support` 1 — now use the coercing rule
+through a local `timeZone` const, matching `platform` and `staffing`. `contracts`
+typechecks and its 28 tests pass.

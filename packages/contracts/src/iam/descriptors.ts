@@ -3,8 +3,17 @@
  * and the web app call IAM queries through these (`ctx.query(GetActorContext, tx, input)`); IAM registers the
  * implementations (`defineQuery(descriptor, …)` in `modules/iam/src/queries/`).
  */
-import { instantSchema, queryDescriptor } from '@pantheons/kernel';
+import { instantSchema, queryDescriptor, timeZoneOrUtcSchema } from '@pantheons/kernel';
 import { z } from 'zod';
+
+/**
+ * A time zone in a query **output** coerces to UTC rather than refusing (`timeZoneOrUtcSchema`), the opposite of
+ * the rule a chosen input gets. See ADR-0037. `executeQuery` returns `output.data`, so the coercion is what the
+ * reader is handed and no renderer can be passed a zone `Intl.DateTimeFormat` throws on; a refusal would instead
+ * fail the whole query for a reader that did not write the row and cannot fix it, over one stored string that
+ * only decides how a date reads. The owning module refuses a bad zone at the write.
+ */
+const timeZone = timeZoneOrUtcSchema;
 
 /** The hosts a person signs in on (00 §5.1: the host decides the actor kind). Mirrors IAM's `domain/hosts.ts`. */
 export const SIGN_IN_HOSTS = ['app', 'labs', 'ops'] as const;
@@ -35,7 +44,7 @@ export const GetActorContext = queryDescriptor({
       limited: z.boolean(),
       deletionScheduled: z.boolean(),
       locale: z.string(),
-      timeZone: z.string(),
+      timeZone,
       idleExpiresAt: instant,
       absoluteExpiresAt: instant,
       /** Write `last_seen_at` now (`iam.session_touch_seconds`, 10 §4.3 item 3). */
@@ -152,7 +161,7 @@ export const GetDeliveryAddress = queryDescriptor({
       practitionerId: uuid.nullable(),
       labOrgId: uuid.nullable(),
       locale: z.string(),
-      timeZone: z.string(),
+      timeZone,
       /** The verified address itself (`pii:direct`); null for `in_app` and when no verified point exists. */
       address: z.string().nullable(),
       /** IAM's keyed hash of the address: what 22's suppressions and reply routes key on (R-070). */

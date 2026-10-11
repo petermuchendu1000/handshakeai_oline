@@ -3,9 +3,18 @@
  * `support.GetTicketNotificationFacts` answers 22's facts contract (`comms` factsQueryInputSchema / OutputSchema) for
  * the ticket and privacy-request notification types.
  */
-import { queryDescriptor } from '@pantheons/kernel';
+import { queryDescriptor, timeZoneOrUtcSchema } from '@pantheons/kernel';
 import { z } from 'zod';
 import { factsQueryInputSchema, factsQueryOutputSchema } from '../comms/descriptors';
+
+/**
+ * A time zone in a query **output** coerces to UTC rather than refusing (`timeZoneOrUtcSchema`), the opposite of
+ * the rule a chosen input gets. See ADR-0037. `executeQuery` returns `output.data`, so the coercion is what the
+ * reader is handed and no renderer can be passed a zone `Intl.DateTimeFormat` throws on; a refusal would instead
+ * fail the whole query for a reader that did not write the row and cannot fix it, over one stored string that
+ * only decides how a date reads. The owning module refuses a bad zone at the write.
+ */
+const timeZone = timeZoneOrUtcSchema;
 
 const uuid = z.uuid();
 const iso = z.string();
@@ -99,7 +108,7 @@ export const GetLabSupport = queryDescriptor({
   name: 'support.GetLabSupport',
   input: z.object({ projectId: uuid.optional() }),
   output: z.object({
-    team: z.array(z.object({ slot: z.string(), memberKind: z.string(), displayName: z.string(), availableNow: z.boolean(), hours: z.string(), timeZone: z.string(), preferredChannel: z.string(), bookingUrl: z.string().nullable(), isDeputyCover: z.boolean() })),
+    team: z.array(z.object({ slot: z.string(), memberKind: z.string(), displayName: z.string(), availableNow: z.boolean(), hours: z.string(), timeZone, preferredChannel: z.string(), bookingUrl: z.string().nullable(), isDeputyCover: z.boolean() })),
     targets: z.array(z.object({ priority, value: z.number().nullable(), unit: z.string(), outOfHoursText: z.string().nullable() })),
     tickets: z.array(ticketSummarySchema),
     categories: z.array(z.object({ key: z.string(), labelKey: z.string(), redirectKind: z.string() })),

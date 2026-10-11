@@ -4,8 +4,17 @@
  * (`modules/profile/src/queries/`). Lab-facing shapes never carry `practitioner_id`, names, country or contact data
  * (PRF-6, X10); the private minimum rate appears only in the owner's and matching's shapes (PRF-13).
  */
-import { queryDescriptor } from '@pantheons/kernel';
+import { queryDescriptor, timeZoneOrUtcSchema } from '@pantheons/kernel';
 import { z } from 'zod';
+
+/**
+ * A time zone in a query **output** coerces to UTC rather than refusing (`timeZoneOrUtcSchema`), the opposite of
+ * the rule a chosen input gets. See ADR-0037. `executeQuery` returns `output.data`, so the coercion is what the
+ * reader is handed and no renderer can be passed a zone `Intl.DateTimeFormat` throws on; a refusal would instead
+ * fail the whole query for a reader that did not write the row and cannot fix it, over one stored string that
+ * only decides how a date reads. The owning module refuses a bad zone at the write.
+ */
+const timeZone = timeZoneOrUtcSchema;
 
 const uuid = z.uuid();
 const instant = z.string();
@@ -210,7 +219,7 @@ export const GetAvailability = queryDescriptor({
   input: z.object({ practitionerId: uuid.optional() }),
   output: z.object({
     hoursBand: z.enum(['under_10', '10_20', '20_30', '30_plus']).nullable(),
-    timeZone: z.string(),
+    timeZone,
     startOn: date.nullable(),
     workingWindowsMask: z.number().int().nullable(),
     preferredEngagementTypes: z.array(z.string()),

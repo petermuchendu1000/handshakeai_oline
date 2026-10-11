@@ -5,8 +5,17 @@
  * practitioner identifier, per-person time or per-person amount (X10, C20, D-07); counts are small-n suppressed
  * (null below 5) where a lab reads them.
  */
-import { queryDescriptor } from '@pantheons/kernel';
+import { queryDescriptor, timeZoneOrUtcSchema } from '@pantheons/kernel';
 import { z } from 'zod';
+
+/**
+ * A time zone in a query **output** coerces to UTC rather than refusing (`timeZoneOrUtcSchema`), the opposite of
+ * the rule a chosen input gets. See ADR-0037. `executeQuery` returns `output.data`, so the coercion is what the
+ * reader is handed and no renderer can be passed a zone `Intl.DateTimeFormat` throws on; a refusal would instead
+ * fail the whole query for a reader that did not write the row and cannot fix it, over one stored string that
+ * only decides how a date reads. The owning module refuses a bad zone at the write.
+ */
+const timeZone = timeZoneOrUtcSchema;
 
 const uuid = z.uuid();
 const instant = z.string();
@@ -90,7 +99,7 @@ export const GetProject = queryDescriptor({
   name: 'labs.GetProject',
   input: z.object({ projectId: uuid }),
   output: z.object({
-    project: projectSummary.extend({ pauseReason: z.string().nullable(), pausedAt: instant.nullable(), plannedStartOn: date.nullable(), plannedEndOn: date.nullable(), poNumber: z.string().nullable(), lockVersion: z.number().int(), contentRetentionDays: z.number().int(), contentDeletedAt: instant.nullable(), timeZone: z.string() }),
+    project: projectSummary.extend({ pauseReason: z.string().nullable(), pausedAt: instant.nullable(), plannedStartOn: date.nullable(), plannedEndOn: date.nullable(), poNumber: z.string().nullable(), lockVersion: z.number().int(), contentRetentionDays: z.number().int(), contentDeletedAt: instant.nullable(), timeZone }),
     phaseHistory: z.array(z.object({ changeKind: z.string(), fromPhase: z.string().nullable(), toPhase: z.string().nullable(), cause: z.string(), actorKind: z.string(), recordedAt: instant })),
     setup: z.object({ sowSigned: z.boolean(), standardLive: z.boolean(), workflowActive: z.boolean(), panelSpecConfirmed: z.boolean(), scopeStatus: z.string().nullable() }),
     standards: z.array(z.object({ standardId: uuid, title: z.string(), liveVersionLabel: z.string().nullable(), pending: z.array(z.object({ releaseId: uuid, versionLabel: z.string(), changeType: z.string(), effectiveAt: instant, graceEndsAt: instant, status: z.string() })) })),
@@ -257,7 +266,7 @@ const terms = z.object({
   /** The Standard version in force for this engagement; null until the Standard has a live version. */
   standardVersionId: uuid.nullable(),
   rateMinor: minor, rateUnit: z.string(), currency: z.string(), rateCardId: uuid, rateMethodVersionId: uuid, hoursPerWeekMin: z.number().int(), hoursPerWeekMax: z.number().int(),
-  expectedLengthDays: z.number().int(), expectedStartOn: date, expectedEndOn: date, timeZone: z.string(), noticeDays: z.number().int(), monitoringPolicy: z.string(),
+  expectedLengthDays: z.number().int(), expectedStartOn: date, expectedEndOn: date, timeZone, noticeDays: z.number().int(), monitoringPolicy: z.string(),
   proctoringScope: z.string().nullable(), sectorLabel: z.string(), clientName: z.string().nullable(), clientNameDisclosure: z.enum(['withheld', 'after_contract', 'permitted']),
   eligibleCountryCodes: z.array(z.string()), workAuthorisationRequired: z.boolean(), visaSponsorshipOffered: z.boolean(), isProtected: z.boolean(), protectedCategories: z.array(z.string()),
   protectedPremiumBps: z.number().int().nullable(), paysLessThanPredecessor: z.boolean(), predecessorEngagementId: uuid.nullable(), windDownBilling: z.string(),
@@ -339,7 +348,7 @@ export const GetControlRoom = queryDescriptor({
   name: 'labs.GetControlRoom',
   input: z.object({ projectId: uuid }),
   output: z.object({
-    project: projectSummary.extend({ clientName: z.string(), sectorLabel: z.string(), timeZone: z.string(), lockVersion: z.number().int() }),
+    project: projectSummary.extend({ clientName: z.string(), sectorLabel: z.string(), timeZone, lockVersion: z.number().int() }),
     scope: z.object({ scopeId: uuid, status: z.string(), completionBps: z.number().int(), submittedAt: instant.nullable() }).nullable(),
     sows: z.array(z.object({ sowId: uuid, kind: z.string(), status: z.string(), versions: z.array(z.object({ sowVersionId: uuid, versionNo: z.number().int(), status: z.string(), windDownEstimateMinor: minor.nullable(), contentSha256: z.string().nullable(), pdfAvailable: z.boolean(), signatures: z.number().int() })) })),
     engagements: z.array(engagementChip.extend({ listingStatus: z.string().nullable(), listingSlug: z.string().nullable(), lockVersion: z.number().int(), noticeCount: z.number().int() })),

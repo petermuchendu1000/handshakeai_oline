@@ -10,6 +10,10 @@ const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 
 export const SetQuietHours = defineCommand({
   name: 'comms.SetQuietHours',
+  // The zone stays `z.string()` deliberately, against ADR-0037's "a bare z.string() for a zone is a defect":
+  // quiet hours IS a chosen site, but the handler below refuses a bad zone with the declared
+  // COMMS.TIME_ZONE_INVALID, which a caller can render. `timeZoneSchema` here would answer a generic
+  // validation failure instead and leave that declared error code dead. Do not "fix" this by swapping it.
   input: z.object({ isEnabled: z.boolean(), startLocal: hhmm, endLocal: hhmm, timeZone: z.string().nullable().default(null) }),
   output: z.object({ saved: z.literal(true) }),
   consequential: false,

@@ -7,8 +7,17 @@
  * capacity state. Until 22 registers it, callers get `<MODULE>.QUERY_NOT_REGISTERED` and IAM falls back to its
  * compiled-in template.
  */
-import { queryDescriptor } from '@pantheons/kernel';
+import { queryDescriptor, timeZoneOrUtcSchema } from '@pantheons/kernel';
 import { z } from 'zod';
+
+/**
+ * A time zone in a query **output** coerces to UTC rather than refusing (`timeZoneOrUtcSchema`), the opposite of
+ * the rule a chosen input gets. See ADR-0037. `executeQuery` returns `output.data`, so the coercion is what the
+ * reader is handed and no renderer can be passed a zone `Intl.DateTimeFormat` throws on; a refusal would instead
+ * fail the whole query for a reader that did not write the row and cannot fix it, over one stored string that
+ * only decides how a date reads. The owning module refuses a bad zone at the write.
+ */
+const timeZone = timeZoneOrUtcSchema;
 
 export const RenderAuthEmail = queryDescriptor({
   name: 'comms.RenderAuthEmail',
@@ -86,7 +95,7 @@ export const factsQueryOutputSchema = z.object({
         practitionerId: uuid.nullable().optional(),
         labOrgId: uuid.nullable().optional(),
         locale: z.string().optional(),
-        timeZone: z.string().optional(),
+        timeZone: timeZone.optional(),
       }),
     )
     .optional(),
@@ -136,7 +145,7 @@ export const GetNotificationPreferences = queryDescriptor({
   input: z.object({ audience: z.enum(['practitioner', 'lab_member', 'staff']), projectId: uuid.nullable().optional() }),
   output: z.object({
     categories: z.array(z.object({ category: z.string(), digestible: z.boolean(), hasLockedChannels: z.boolean(), cells: z.array(cell) })),
-    quietHours: z.object({ isEnabled: z.boolean(), startLocal: z.string(), endLocal: z.string(), timeZone: z.string() }),
+    quietHours: z.object({ isEnabled: z.boolean(), startLocal: z.string(), endLocal: z.string(), timeZone }),
     channelsVerified: z.object({ email: z.boolean(), sms: z.boolean(), push: z.boolean() }),
   }),
 });
@@ -219,7 +228,7 @@ export const PreviewTemplate = queryDescriptor({
 /** `RenderPractitionerNotice` (22 §4.2): the published rendering a deciding module stores on its Decision Record. */
 export const RenderPractitionerNotice = queryDescriptor({
   name: 'comms.RenderPractitionerNotice',
-  input: z.object({ typeKey: z.string(), facts: z.record(z.string(), factValueSchema), locale: z.string().default('en'), timeZone: z.string().default('UTC') }),
+  input: z.object({ typeKey: z.string(), facts: z.record(z.string(), factValueSchema), locale: z.string().default('en'), timeZone: timeZone.default('UTC') }),
   output: z.object({ templateVersionId: uuid, subject: z.string().nullable(), textBody: z.string(), htmlBody: z.string().nullable(), facts: z.array(z.object({ label: z.string(), value: z.string() })), bodySha256: z.string().regex(/^[0-9a-f]{64}$/) }),
 });
 
@@ -289,7 +298,7 @@ export const ExportPractitionerData = queryDescriptor({
     messages: z.array(z.object({ ref: z.string(), typeKey: z.string(), channel: z.string(), status: z.string(), createdAt: iso, subject: z.string().nullable(), textBody: z.string().nullable() })),
     notifications: z.array(z.object({ title: z.string(), status: z.string(), createdAt: iso })),
     preferences: z.array(z.object({ category: z.string(), channel: z.string(), isEnabled: z.boolean(), digest: z.string() })),
-    quietHours: z.object({ isEnabled: z.boolean(), startLocal: z.string(), endLocal: z.string(), timeZone: z.string().nullable() }).nullable(),
+    quietHours: z.object({ isEnabled: z.boolean(), startLocal: z.string(), endLocal: z.string(), timeZone: timeZone.nullable() }).nullable(),
   }),
 });
 
