@@ -78,46 +78,54 @@ const payRunId = w.payRunId ?? '';
 const statementId = w.statementId ?? one(`select id from pay.statements order by created_at desc limit 1`);
 
 /**
- * name -> [host, path]. The order is the journey's, and the numbers continue the ones already in this folder so
- * a page keeps its name across runs. A page whose id is empty (its step failed) is dropped rather than shot
- * against a missing row.
+ * name -> [surface, path]. A surface is a host plus the persona signed in on it: `ops` pages are permissioned
+ * per role (10 §4.1 access grants), so the vetting queue is photographed as the vetting reviewer, the pay run as
+ * the finance preparer and delivery as supply ops — one signed-in context each, not one staff account that can
+ * see everything. The order is the journey's, and the numbers continue the ones already in this folder so a page
+ * keeps its name across runs. A page whose id is empty (its step failed) is dropped rather than shot against a
+ * missing row.
  */
+const MKT = { host: MARKETING, persona: null };
+const PRACTITIONER = { host: APP, persona: 'applicant' };
+const DELIVERY = { host: OPS, persona: 'supply-ops' };
+const VETTING = { host: OPS, persona: 'vetting-reviewer' };
+const FINANCE = { host: OPS, persona: 'finance-preparer' };
 const PAGES = [
-  ['01-m-05-listing', MARKETING, w.listingSlug ? `/briefs/${w.listingSlug}` : ''],
-  ['01b-m-04-listings', MARKETING, '/briefs'],
-  ['02-e-01-apply', APP, engagementId ? `/apply/${engagementId}` : ''],
-  ['03-e-15-home', APP, '/home'],
-  ['04-e-12-qualifications', APP, '/qualifications'],
-  ['05-w-02-workspace', APP, qualBriefId ? `/w/${qualBriefId}` : ''],
-  ['06-w-06-submitted', APP, qualBriefId ? `/w/${qualBriefId}/submitted` : ''],
-  ['07-e-14-result', APP, attemptId ? `/qualifications/${attemptId}/result` : ''],
-  ['08-e-16-briefs', APP, '/briefs'],
-  ['11-e-29-pay', APP, '/pay'],
-  ['12-e-30-statements', APP, '/pay/statements'],
+  ['01-m-05-listing', MKT, w.listingSlug ? `/briefs/${w.listingSlug}` : ''],
+  ['01b-m-04-listings', MKT, '/briefs'],
+  ['02-e-01-apply', PRACTITIONER, engagementId ? `/apply/${engagementId}` : ''],
+  ['03-e-15-home', PRACTITIONER, '/home'],
+  ['04-e-12-qualifications', PRACTITIONER, '/qualifications'],
+  ['05-w-02-workspace', PRACTITIONER, qualBriefId ? `/w/${qualBriefId}` : ''],
+  ['06-w-06-submitted', PRACTITIONER, qualBriefId ? `/w/${qualBriefId}/submitted` : ''],
+  ['07-e-14-result', PRACTITIONER, attemptId ? `/qualifications/${attemptId}/result` : ''],
+  ['08-e-16-briefs', PRACTITIONER, '/briefs'],
+  ['11-e-29-pay', PRACTITIONER, '/pay'],
+  ['12-e-30-statements', PRACTITIONER, '/pay/statements'],
   // Pages this folder did not have, each one empty before the slice reached its step.
-  ['15-e-05-applications', APP, '/applications'],
-  ['16-e-06-application', APP, applicationId ? `/applications/${applicationId}` : ''],
-  ['17-e-17-placement', APP, placementId ? `/placements/${placementId}` : ''],
-  ['18-e-19-engagement', APP, engagementId ? `/engagements/${engagementId}` : ''],
-  ['19-w-02-production-brief', APP, prodBriefId ? `/w/${prodBriefId}` : ''],
-  ['20-e-31-work-log', APP, '/pay/work-log'],
-  ['21-e-30-statement', APP, statementId ? `/pay/statements/${statementId}` : ''],
-  ['22-e-26-record', APP, '/record'],
-  ['23-e-27-reviews', APP, '/record/reviews'],
-  ['24-e-24-standing', APP, '/standing'],
+  ['15-e-05-applications', PRACTITIONER, '/applications'],
+  ['16-e-06-application', PRACTITIONER, applicationId ? `/applications/${applicationId}` : ''],
+  ['17-e-17-placement', PRACTITIONER, placementId ? `/placements/${placementId}` : ''],
+  ['18-e-19-engagement', PRACTITIONER, engagementId ? `/engagements/${engagementId}` : ''],
+  ['19-w-02-production-brief', PRACTITIONER, prodBriefId ? `/w/${prodBriefId}` : ''],
+  ['20-e-31-work-log', PRACTITIONER, '/pay/work-log'],
+  ['21-e-30-statement', PRACTITIONER, statementId ? `/pay/statements/${statementId}` : ''],
+  ['22-e-26-record', PRACTITIONER, '/record'],
+  ['23-e-27-reviews', PRACTITIONER, '/record/reviews'],
+  ['24-e-24-standing', PRACTITIONER, '/standing'],
   // Ops console.
-  ['09-a-02-vetting-queue', OPS, '/vetting'],
-  ['10-a-03-application', OPS, applicantId ? `/vetting/${applicantId}` : ''],
-  ['13-a-16-pay-runs', OPS, '/pay/runs'],
-  ['14-a-18-rates', OPS, '/pay/rates'],
-  ['25-a-17-pay-run', OPS, payRunId ? `/pay/runs/${payRunId}` : ''],
-  ['26-a-05-projects', OPS, '/projects'],
-  ['27-a-06-project', OPS, w.projectId ? `/projects/${w.projectId}` : ''],
-  ['28-a-07-project-staffing', OPS, w.projectId ? `/projects/${w.projectId}/staffing` : ''],
-  ['29-a-11-qa', OPS, '/qa'],
-  ['30-a-13-referees', OPS, '/qa/referees'],
-  ['31-a-14-capacity', OPS, '/capacity'],
-  ['32-a-27-commitments', OPS, '/commitments'],
+  ['09-a-02-vetting-queue', VETTING, '/vetting'],
+  ['10-a-03-application', VETTING, applicantId ? `/vetting/${applicantId}` : ''],
+  ['13-a-16-pay-runs', FINANCE, '/pay/runs'],
+  ['14-a-18-rates', FINANCE, '/pay/rates'],
+  ['25-a-17-pay-run', FINANCE, payRunId ? `/pay/runs/${payRunId}` : ''],
+  ['26-a-05-projects', DELIVERY, '/projects'],
+  ['27-a-06-project', DELIVERY, w.projectId ? `/projects/${w.projectId}` : ''],
+  ['28-a-07-project-staffing', DELIVERY, w.projectId ? `/projects/${w.projectId}/staffing` : ''],
+  ['29-a-11-qa', DELIVERY, '/qa'],
+  ['30-a-13-referees', DELIVERY, '/qa/referees'],
+  ['31-a-14-capacity', DELIVERY, '/capacity'],
+  ['32-a-27-commitments', DELIVERY, '/commitments'],
 ].filter(([name, , path]) => path !== '' && name.includes(ONLY));
 
 // ------------------------------------------------------------------------------------------------- sign-in
@@ -222,45 +230,46 @@ const LAUNCH = {
 async function main() {
   const browser = await chromium.launch(LAUNCH).catch(() => chromium.launch({ args: LAUNCH.args }));
   try {
-    // Two signed-in sessions: the applicant on `app`, a staff persona on `ops`. The storage state of each is
-    // reused for the phone context so the phone photographs the signed-in page rather than a sign-in form.
-    const appCtx = await browser.newContext({ viewport: DESKTOP });
-    appCtx.setDefaultTimeout(180_000);
-    appCtx.setDefaultNavigationTimeout(180_000);
-    const appPage = await appCtx.newPage();
-    await signInByLink(appPage, APP, world.world.personas.applicant.email);
-    await appPage.close();
-
-    const opsCtx = await browser.newContext({ viewport: DESKTOP });
-    opsCtx.setDefaultTimeout(180_000);
-    opsCtx.setDefaultNavigationTimeout(180_000);
-    const opsPage = await opsCtx.newPage();
-    await signInByLink(opsPage, OPS, world.world.personas['supply-ops'].email);
-    await enrolOrAnswerMfa(opsPage);
-    await opsPage.close();
-
-    const states = { [APP]: await appCtx.storageState(), [OPS]: await opsCtx.storageState() };
+    // One signed-in storage state per persona the sweep needs, built once on a desktop context and reused for
+    // the phone context so the phone photographs the signed-in page rather than a sign-in form. A staff
+    // sign-in on `ops` completes a real second step (10 §4.1 requires aal2), so the factor is enrolled here.
+    const personaKeys = [...new Set(PAGES.map(([, surface]) => surface.persona).filter((k) => k !== null))];
+    const states = new Map();
+    for (const key of personaKeys) {
+      const persona = world.world.personas[key];
+      if (!persona) throw new Error(`the seeded world has no persona "${key}"`);
+      const host = PAGES.find(([, surface]) => surface.persona === key)[1].host;
+      const context = await browser.newContext({ viewport: DESKTOP });
+      context.setDefaultTimeout(180_000);
+      context.setDefaultNavigationTimeout(180_000);
+      const page = await context.newPage();
+      await signInByLink(page, host, persona.email);
+      if (host === OPS) await enrolOrAnswerMfa(page);
+      states.set(key, await context.storageState());
+      console.log(`SIGNED IN ${key} on ${host}`);
+      await page.close();
+      await context.close();
+    }
 
     for (const [suffix, viewport] of [['desktop', DESKTOP], ['mobile', MOBILE]]) {
       const contexts = new Map();
-      const contextFor = async (host) => {
-        if (!contexts.has(host)) {
+      const contextFor = async (surface) => {
+        const key = surface.persona ?? 'anonymous';
+        if (!contexts.has(key)) {
           const context = await browser.newContext({
             viewport,
             ...(suffix === 'mobile' ? { isMobile: true, hasTouch: true } : {}),
-            ...(states[host] ? { storageState: states[host] } : {}),
+            ...(states.has(key) ? { storageState: states.get(key) } : {}),
           });
           context.setDefaultTimeout(180_000);
           context.setDefaultNavigationTimeout(180_000);
-          contexts.set(host, context);
+          contexts.set(key, context);
         }
-        return contexts.get(host);
+        return contexts.get(key);
       };
-      for (const [name, host, path] of PAGES) await shoot(await contextFor(host), name, host, path, suffix);
+      for (const [name, surface, path] of PAGES) await shoot(await contextFor(surface), name, surface.host, path, suffix);
       for (const context of contexts.values()) await context.close();
     }
-    await appCtx.close();
-    await opsCtx.close();
   } finally {
     await browser.close();
   }
