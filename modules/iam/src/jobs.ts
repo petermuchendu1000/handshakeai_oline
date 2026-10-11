@@ -8,6 +8,7 @@
  * promise). Those are the ones heartbeat H3 covers (33 §5).
  */
 import type { AnyCommandDefinition } from '@pantheons/kernel';
+import { runDataExportWorkflow, type DataExportWorkflowRuntime } from './flows/data-export';
 import { inviteFirstAdmins } from './flows/lab-access';
 import type { IamRuntime } from './flows/runtime';
 import { ConfirmAccountErasures, ExecuteAccountDeletions, ReevaluateAccountClosures } from './commands/account-closure';
@@ -94,3 +95,23 @@ export const providerJobs: Readonly<
     run: (rt, correlationId, options) => inviteFirstAdmins(rt, correlationId, { acceptUrlBase: options.acceptUrlBase }),
   },
 };
+
+/**
+ * `DataExportWorkflow` (10 §7 `iam.data_export`), in the shape the jobs route's workflow runners take — the
+ * same shape 22 and 26 use. It is a flow and not a `JobDeclaration` for the reason the whole file above gives:
+ * it calls fifteen other modules' export queries and then writes an object to a bucket, and one transaction
+ * across all of that would roll back the first step on the last exporter's failure.
+ *
+ * The runtime carries two things a command environment cannot: the bound exporter list (a flow may not import
+ * another module's query descriptor, 00 §4) and the storage port that puts the archive in the bucket.
+ */
+export const workflows = {
+  'iam.data_export': {
+    cron: '*/10 * * * *',
+    environmentScope: 'all' as const,
+    isCommitmentCritical: true,
+    run: (rt: DataExportWorkflowRuntime, correlationId: string) => runDataExportWorkflow(rt, correlationId),
+  },
+} as const;
+
+export type IamWorkflowName = keyof typeof workflows;

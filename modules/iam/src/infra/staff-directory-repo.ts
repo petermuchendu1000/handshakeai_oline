@@ -136,101 +136,53 @@ export async function readStepUpAt(tx: DbTransaction, sessionId: string): Promis
 }
 
 /**
- * The facts behind `iam.CheckPermission` (10 §5.2), for the **caller's own** access only and as booleans only:
- * does a live grant or membership carry this permission at all, does its scope reach the tenant, field or
- * project asked about, and is the assurance level this permission needs the one the session has.
+ * The facts behind `iam.CheckPermission` (10 §5.2), read through the narrow `security definer` helper
+ * `iam.permission_check` (`20261011100000_iam_permission_check_helper.sql`).
  *
- * `allowed` is not computed here. The two `app.*` helpers answer that, in the same statement, so the query and
- * the RLS policies can never disagree (`CheckPermission` "evaluates the same rules as the RLS helpers").
+ * Why a helper and not a query here: the two facts that separate "you do not have this permission" from "you
+ * have it, but not for this project" live in `iam.lab_membership_projects` and `iam.lab_access_policies`, and
+ * neither is readable by an ordinary lab member — both policies ask for `members:read`, which is exactly the
+ * sort of permission a caller may be asking about. Read as the actor those rows come back empty and the answer
+ * would be a confident wrong one.
  *
- * No role code, no grant id and no other person's data leaves this function (principle 4).
+ * `allowed` is `app.staff_can` / `app.has_lab_permission` itself, so this can never drift from RLS. Everything
+ * returned is a boolean about the **caller's own** access: no role code, no grant id, no other person's data
+ * (principle 4).
  */
 export interface PermissionProbe {
   readonly allowed: boolean;
   readonly permissionHeld: boolean;
   readonly clientScopeCovers: boolean;
   readonly fieldScopeCovers: boolean;
+  readonly projectScopeCovers: boolean;
   readonly assuranceSatisfied: boolean;
+  readonly tenantMatches: boolean;
 }
 
-export async function probeStaffPermission(
+export async function probePermission(
   tx: DbTransaction,
-  args: { readonly permission: string; readonly labOrgId: string | null; readonly fieldId: string | null },
+  args: { readonly permission: string; readonly labOrgId: string | null; readonly fieldId: string | null; readonly projectId: string | null },
 ): Promise<PermissionProbe> {
   const rows = await sqlOf(tx)<
-    { allowed: boolean; permission_held: boolean; client_scope_covers: boolean; field_scope_covers: boolean; assurance_satisfied: boolean }[]
-  >`
-    with live as (
-      select g.client_scope, g.client_lab_org_ids, g.field_scope, g.field_ids
-        from iam.staff_members sm
-        join iam.access_grants g on g.staff_member_id = sm.id
-        join iam.roles r on r.id = g.role_id and r.status = 'active' and r.actor_kind = 'staff'
-        join iam.role_permissions rp on rp.role_id = r.id
-        join iam.permissions p on p.id = rp.permission_id and p.code = ${args.permission}
-       where sm.user_id = app.uid()
-         and sm.status = 'active'
-         and g.starts_at <= now()
-         and g.expires_at > now()
-         and not exists (select 1 from iam.access_grant_revocations rv where rv.access_grant_id = g.id)
-         and not exists (select 1 from iam.access_grants g2 where g2.supersedes_grant_id = g.id and g2.starts_at <= now())
-    )
-    select app.staff_can(${args.permission}, ${args.labOrgId}, ${args.fieldId}) as allowed,
-           exists (select 1 from live) as permission_held,
-           exists (select 1 from live where ${args.labOrgId}::uuid is null or client_scope = 'all' or ${args.labOrgId}::uuid = any (client_lab_org_ids)) as client_scope_covers,
-           exists (select 1 from live where ${args.fieldId}::uuid is null or field_scope = 'all' or ${args.fieldId}::uuid = any (field_ids)) as field_scope_covers,
-           -- Every staff session needs the second step (35 R-080): there is no staff permission at aal1.
-           (app.aal() = 'aal2') as assurance_satisfied`;
+    {
+      allowed: boolean;
+      permission_held: boolean;
+      client_scope_covers: boolean;
+      field_scope_covers: boolean;
+      project_scope_covers: boolean;
+      assurance_satisfied: boolean;
+      tenant_matches: boolean;
+    }[]
+  >`select * from iam.permission_check(${args.permission}, ${args.labOrgId}, ${args.fieldId}, ${args.projectId})`;
   const r = rows[0];
+  // A helper that answered nothing is "no", never "yes": fail closed (AP11).
   return {
     allowed: r?.allowed === true,
     permissionHeld: r?.permission_held === true,
     clientScopeCovers: r?.client_scope_covers === true,
     fieldScopeCovers: r?.field_scope_covers === true,
-    assuranceSatisfied: r?.assurance_satisfied === true,
-  };
-}
-
-export interface LabPermissionProbe {
-  readonly allowed: boolean;
-  readonly permissionHeld: boolean;
-  readonly projectScopeCovers: boolean;
-  readonly assuranceSatisfied: boolean;
-}
-
-export async function probeLabPermission(
-  tx: DbTransaction,
-  args: { readonly permission: string; readonly labOrgId: string; readonly projectId: string | null },
-): Promise<LabPermissionProbe> {
-  const rows = await sqlOf(tx)<
-    { allowed: boolean; permission_held: boolean; project_scope_covers: boolean; assurance_satisfied: boolean }[]
-  >`
-    with live as (
-      select m.id, m.project_scope, (r.requires_mfa or coalesce(p.mfa_required_all, false) or ${args.permission} = 'content:read') as needs_aal2
-        from iam.lab_memberships m
-        join iam.roles r on r.id = m.role_id and r.status = 'active' and r.actor_kind = 'lab_member'
-        join iam.role_permissions rp on rp.role_id = r.id
-        join iam.permissions perm on perm.id = rp.permission_id and perm.code = ${args.permission}
-        left join iam.lab_access_policies p on p.lab_org_id = m.lab_org_id
-       where m.lab_org_id = ${args.labOrgId}
-         and m.user_id = app.uid()
-         and m.status = 'active'
-         and (m.expires_at is null or m.expires_at > now())
-    )
-    select app.has_lab_permission(${args.labOrgId}, ${args.permission}, ${args.projectId}) as allowed,
-           exists (select 1 from live) as permission_held,
-           exists (
-             select 1 from live l
-              where l.project_scope = 'all'
-                 or (${args.projectId}::uuid is not null
-                     and exists (select 1 from iam.lab_membership_projects mp
-                                  where mp.lab_org_id = ${args.labOrgId} and mp.membership_id = l.id and mp.project_id = ${args.projectId}::uuid))
-           ) as project_scope_covers,
-           exists (select 1 from live l where not l.needs_aal2 or app.aal() = 'aal2') as assurance_satisfied`;
-  const r = rows[0];
-  return {
-    allowed: r?.allowed === true,
-    permissionHeld: r?.permission_held === true,
     projectScopeCovers: r?.project_scope_covers === true,
     assuranceSatisfied: r?.assurance_satisfied === true,
+    tenantMatches: r?.tenant_matches === true,
   };
 }

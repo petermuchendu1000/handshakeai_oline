@@ -44,6 +44,7 @@ export {
   ConfirmAccessReviewItem,
   ConfirmAccountErasures,
   CountContactCodeAttempt,
+  CountRecoveryCodeAttempt,
   CreateStaffMember,
   DeclareConflict,
   DenyStaffAccess,
@@ -60,6 +61,7 @@ export {
   InvokeBreakGlass,
   jobs,
   providerJobs,
+  workflows,
   LapseUnconfirmedReviewItems,
   MarkContactPointBouncing,
   MarkDataExportFailed,
@@ -75,8 +77,12 @@ export {
   RecordSecurityEvent,
   ReevaluateAccountClosure,
   ReevaluateAccountClosures,
+  RegenerateRecoveryCodes,
+  RegisterDataExportFile,
   ReleaseProtectiveLock,
   RemoveContactPoint,
+  RemoveMfaFactor,
+  ReportUnrecognisedSignIn,
   RequestDataExport,
   RequestSignIn,
   RequestStaffAccess,
@@ -84,15 +90,19 @@ export {
   RevokeOtherSessions,
   RevokeSession,
   RevokeStaffAccess,
+  ResetMfaForUser,
   ScheduleAccountDeletion,
+  SelectLabOrg,
   SetAccessLimited,
   StartDataExport,
   subscribers,
+  UseRecoveryCode,
   VerifyContactPoint,
   WithdrawStaffAccessRequest,
   type JobDeclaration,
 } from './registry';
 export {
+  CheckPermission,
   FindUserByContactHash,
   GetActorContext,
   GetContactEmailHash,
@@ -115,7 +125,15 @@ export {
 export { anonymousActor, type IamRuntime, type RequestFacts } from './flows/runtime';
 export { completeWithCode, completeWithLink, finishSignIn, isHostRefusal, startSignIn, type LinkOutcome, type MfaNext, type SignedIn, type StartedSignIn } from './flows/sign-in';
 export { resolveActor, revokeOtherSessions, revokeSession, signOut, type ActorView, type ResolvedActor } from './flows/session';
-export { completeTotpChallenge, confirmTotpSetup, startTotpSetup } from './flows/mfa';
+export { completeTotpChallenge, confirmTotpSetup, regenerateRecoveryCodes, removeMfaFactor, reportUnrecognisedSignIn, startTotpSetup, useRecoveryCode } from './flows/mfa';
+export {
+  runDataExportWorkflow,
+  MAX_ARCHIVE_BYTES,
+  type ArchiveStorePort,
+  type DataExportRunOutcome,
+  type DataExportWorkflowRuntime,
+  type RegisteredExporter,
+} from './flows/data-export';
 export { confirmLink, handleSendEmailHook, type HookOutcome } from './flows/auth-email';
 export { normaliseEmailForContactPoint, removeContactPoint, sendPhoneCode, verifyPhoneCode, type PhoneCodeSent } from './flows/contact-points';
 export {
@@ -146,5 +164,7 @@ export { isReachableWhenLimited, LIMITED_SHELL_ALLOWLIST } from './domain/limite
 export { isStepUpRecent, STEP_UP_PATH, stepUpWindowSeconds } from './domain/step-up';
 export { maskPhone, normalisePhone, PHONE_CHANNELS, phoneInputSchema, type PhoneChannel } from './domain/phone';
 export { API_KEY_SCOPES, apiKeyState, INVITATION_KINDS, LAB_ROLE_CODES, parseApiKey, verificationRecord, type ApiKeyScope, type InvitationKind, type LabRoleCode } from './domain/lab-access';
-export { ERASER_MODULES, EXPORTER_MODULES, exportQueryName, outstandingErasers } from './domain/registries';
+export { ERASER_MODULES, EXPORTER_MODULES, exportQueryName, outstandingErasers, type ExporterModule } from './domain/registries';
+export { permissionGap, type PermissionFacts, type PermissionGap } from './domain/permission';
+export { ARCHIVE_README, archiveEntries, buildZipArchive, crc32, isSafeArchiveName } from './domain/archive';
 export { DELETE_CONFIRMATION, type ClosureBlocker } from './domain/closure';

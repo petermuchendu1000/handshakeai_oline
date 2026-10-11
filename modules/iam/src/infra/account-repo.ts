@@ -463,3 +463,46 @@ export async function userIdForPractitioner(tx: DbTransaction, practitionerId: s
   const rows = await sqlOf(tx)<{ user_id: string }[]>`select user_id from app.practitioner_user_facts(${practitionerId})`;
   return rows[0]?.user_id ?? null;
 }
+
+/**
+ * Requests the `DataExportWorkflow` may start: never started, or a failed attempt still under
+ * `iam.data_export_max_attempts`. Ordered by `due_at`, so the request closest to its 48-hour promise is
+ * prepared first (I-10-16).
+ */
+export async function findStartableExports(tx: DbTransaction, maxAttempts: number, limit: number): Promise<ExportRow[]> {
+  const rows = await sqlOf(tx)<ExportDbRow[]>`
+    select * from iam.data_export_requests
+     where status in ('requested','failed') and attempt_count < ${maxAttempts}
+     order by due_at
+     limit ${limit}`;
+  return rows.map(toExport);
+}
+
+/**
+ * `platform.register_upload` for the archive (26 §4.3; ADR-0007: bucket `data-exports`, owner 10, practitioner
+ * path scope, retention category `data_export`). The path is built by 26, never passed in.
+ *
+ * `pii_sensitive` because an export is everything we hold about one person in one object: the strictest
+ * classification the catalogue has is the only honest one for it.
+ */
+export async function registerExportFile(
+  writer: DbTransaction,
+  f: { readonly requestId: string; readonly practitionerId: string; readonly sizeBytes: number; readonly maxSizeBytes: number; readonly userId: string },
+): Promise<{ fileId: string; bucket: string; objectPath: string; uploadExpiresAt: string }> {
+  const rows = await sqlOf(writer)<{ file_id: string; object_path: string; upload_expires_at: Date }[]>`
+    select file_id, object_path, upload_expires_at from platform.register_upload(
+      p_bucket => 'data-exports', p_path_scope => 'practitioner', p_owner_module => 'iam',
+      p_owner_type => 'data_export_request', p_owner_id => ${f.requestId}, p_classification => 'pii_sensitive',
+      p_declared_mime_type => 'application/zip', p_declared_size_bytes => ${f.sizeBytes},
+      p_max_size_bytes => ${f.maxSizeBytes}, p_practitioner_id => ${f.practitionerId},
+      p_original_filename => 'pantheons-data-export.zip', p_extension => 'zip',
+      p_uploaded_by_user_id => ${f.userId})`;
+  const r = rows[0];
+  if (r === undefined) throw new Error('iam.RegisterDataExportFile: register_upload returned no row');
+  return { fileId: r.file_id, bucket: 'data-exports', objectPath: r.object_path, uploadExpiresAt: r.upload_expires_at.toISOString() };
+}
+
+/** `platform.finalise_upload`: the bytes are in the bucket, so the file carries its real size and checksum. */
+export async function finaliseExportFile(writer: DbTransaction, fileId: string, sizeBytes: number, sha256: string): Promise<void> {
+  await sqlOf(writer)`select platform.finalise_upload(${fileId}, ${sizeBytes}, ${sha256}, 'application/zip')`;
+}

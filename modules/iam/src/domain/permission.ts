@@ -23,7 +23,8 @@ export type PermissionGap =
   | 'aal2';
 
 export interface PermissionFacts {
-  readonly actorKind: 'anonymous' | 'pending' | 'practitioner' | 'lab_member' | 'staff' | 'system' | 'api_key';
+  /** The kernel's `ActorKind` (00 §5.1). `system` never reaches here: the query answers it before the probe. */
+  readonly actorKind: 'anonymous' | 'practitioner' | 'lab_member' | 'staff' | 'api_key' | 'system';
   /** What the RLS helper answered for the exact question asked. */
   readonly allowed: boolean;
   /** A live grant or membership whose role carries the permission, ignoring assurance and scope. */
@@ -47,7 +48,7 @@ export interface PermissionFacts {
  */
 export function permissionGap(facts: PermissionFacts): PermissionGap {
   if (facts.allowed) return 'none';
-  if (facts.actorKind === 'anonymous' || facts.actorKind === 'pending') return 'not_signed_in';
+  if (facts.actorKind === 'anonymous') return 'not_signed_in';
   if (facts.actorKind === 'practitioner' || facts.actorKind === 'api_key') return 'wrong_actor_kind';
   if (facts.actorKind === 'lab_member' && !facts.tenantMatches) return 'wrong_tenant';
   if (!facts.permissionHeld) return 'permission';

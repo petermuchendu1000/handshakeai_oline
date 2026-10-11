@@ -36,6 +36,7 @@ import {
   ExpireDataExportLinks,
   MarkDataExportFailed,
   MarkDataExportReady,
+  RegisterDataExportFile,
   RequestDataExport,
   StartDataExport,
 } from './commands/data-export';
@@ -62,6 +63,9 @@ import {
 } from './commands/staff-access';
 import { CountContactCodeAttempt, VerifyContactPoint } from './commands/verify-contact-point';
 import { EnrollMfaFactor } from './commands/enroll-mfa-factor';
+import { CountRecoveryCodeAttempt, RegenerateRecoveryCodes, RemoveMfaFactor, ResetMfaForUser, UseRecoveryCode } from './commands/mfa';
+import { ReportUnrecognisedSignIn } from './commands/report-unrecognised-sign-in';
+import { SelectLabOrg } from './commands/select-lab-org';
 import { ExpireGrants } from './commands/expire-grants';
 import { ExtendSession } from './commands/extend-session';
 import { RecordActorKindHeld } from './commands/record-actor-kind-held';
@@ -75,6 +79,7 @@ import { getContactEmailHash } from './queries/get-contact-email-hash';
 import { getContactPointConsents } from './queries/get-contact-point-consents';
 import { getDeliveryAddress } from './queries/get-delivery-address';
 import { getGatedRouteContext } from './queries/get-gated-route-context';
+import { checkPermission } from './queries/check-permission';
 import { getMfaStatus } from './queries/get-mfa-status';
 import { getSessionExpiry } from './queries/get-session-expiry';
 import { getReportingLine } from './queries/get-reporting-line';
@@ -101,9 +106,17 @@ import { getLabAccessSettings, listApiKeysQuery, listStaffWithTenantAccess, list
 export const commands: readonly AnyCommandDefinition[] = [
   RequestSignIn,
   CompleteSignIn,
+  SelectLabOrg,
+  // Two-step sign-in (S-04, E-50; 10 §4.2)
   EnrollMfaFactor,
+  RemoveMfaFactor,
+  UseRecoveryCode,
+  CountRecoveryCodeAttempt,
+  RegenerateRecoveryCodes,
+  ResetMfaForUser,
   RevokeSession,
   RevokeOtherSessions,
+  ReportUnrecognisedSignIn,
   ExtendSession,
   RecordAuthEmailSent,
   RecordActorKindHeld,
@@ -151,6 +164,7 @@ export const commands: readonly AnyCommandDefinition[] = [
   // Data export (E-49; C15)
   RequestDataExport,
   StartDataExport,
+  RegisterDataExportFile,
   MarkDataExportReady,
   MarkDataExportFailed,
   DownloadDataExport,
@@ -185,6 +199,7 @@ export const commands: readonly AnyCommandDefinition[] = [
 
 export const queries: readonly QueryDefinition[] = [
   getActorContext,
+  checkPermission,
   getSignInStatus,
   getGatedRouteContext,
   getMfaStatus,
@@ -222,7 +237,7 @@ export const queries: readonly QueryDefinition[] = [
 ] as unknown as readonly QueryDefinition[];
 
 export { subscribers } from './subscribers';
-export { jobs, providerJobs, type JobDeclaration } from './jobs';
+export { jobs, providerJobs, workflows, type IamWorkflowName, type JobDeclaration } from './jobs';
 export {
   AcceptLabInvitation,
   AddContactPoint,
@@ -254,6 +269,7 @@ export {
   ConfirmAccessReviewItem,
   ConfirmAccountErasures,
   CountContactCodeAttempt,
+  CountRecoveryCodeAttempt,
   CreateStaffMember,
   DeclareConflict,
   DenyStaffAccess,
@@ -282,8 +298,12 @@ export {
   RecordSecurityEvent,
   ReevaluateAccountClosure,
   ReevaluateAccountClosures,
+  RegenerateRecoveryCodes,
+  RegisterDataExportFile,
   ReleaseProtectiveLock,
   RemoveContactPoint,
+  RemoveMfaFactor,
+  ReportUnrecognisedSignIn,
   RequestDataExport,
   RequestSignIn,
   RequestStaffAccess,
@@ -291,13 +311,17 @@ export {
   RevokeOtherSessions,
   RevokeSession,
   RevokeStaffAccess,
+  ResetMfaForUser,
   ScheduleAccountDeletion,
+  SelectLabOrg,
   SetAccessLimited,
   StartDataExport,
+  UseRecoveryCode,
   VerifyContactPoint,
   WithdrawStaffAccessRequest,
 };
 export {
+  CheckPermission,
   FindUserByContactHash,
   GetActorContext,
   GetContactEmailHash,

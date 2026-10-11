@@ -355,6 +355,35 @@ export const RequireRecentMfa = queryDescriptor({
 // data export, E-51 deletion, E-55 conflicts, A-29 staff access.
 // =============================================================================================================
 
+/**
+ * `CheckPermission` (10 §5.2): "may this actor do this, and if not, what is missing?"
+ *
+ * Called by other modules' `authorize` predicates and by pages deciding whether to offer a control. `allowed`
+ * is the answer `app.staff_can` / `app.has_lab_permission` gives, so it can never disagree with the RLS policy
+ * that will decide the write; `missing` is the one requirement a caller can act on.
+ *
+ * It answers with booleans and one enum about the **caller's own** access, never with role codes, grant ids,
+ * scope lists or anything about another person (principle 4): a consumer that needs one field is given one
+ * field.
+ */
+export const CheckPermission = queryDescriptor({
+  name: 'iam.CheckPermission',
+  input: z.object({
+    permission: z.string().min(1).max(64),
+    /** The tenant the question is about: required for a lab permission, optional for a staff one. */
+    labOrgId: uuid.optional(),
+    fieldId: uuid.optional(),
+    projectId: uuid.optional(),
+  }),
+  output: z.object({
+    allowed: z.boolean(),
+    /** `none` when allowed. Otherwise the requirement to act on; `aal2` is the only one the person can close. */
+    missing: z.enum(['none', 'not_signed_in', 'wrong_actor_kind', 'permission', 'client_scope', 'field_scope', 'project_scope', 'wrong_tenant', 'aal2']),
+    /** Where to send someone whose only gap is the second step (S-04); null for every other answer. */
+    stepUpPath: z.string().nullable(),
+  }),
+});
+
 /** `ListContactPoints` (10 §9 E-09/E-50 "contact point state"): the owner's own, always masked. */
 export const ListContactPoints = queryDescriptor({
   name: 'iam.ListContactPoints',

@@ -13,14 +13,17 @@ import { isStepUpRecent, stepUpWindowSeconds } from '../domain/step-up';
 import {
   countExportDownload,
   expireExportLinks,
+  finaliseExportFile,
   findExport,
   findLatestExport,
   findOpenExport,
+  findStartableExports,
   findUserAccount,
   markExportFailed,
   markExportPreparing,
   markExportReady,
   insertExportRequest,
+  registerExportFile,
 } from '../infra/account-repo';
 import { recordAudit } from '../infra/audit';
 import { readNumber } from '../infra/parameters';
@@ -75,27 +78,94 @@ export const RequestDataExport = defineCommand({
   },
 });
 
-/** iam.StartDataExport: the workflow's first step moves `requested` → `preparing` and counts the attempt. */
+/**
+ * iam.StartDataExport: the workflow's first step, `requested` or `failed` → `preparing`, counting the attempt.
+ *
+ * With no `requestId` it **claims** the next startable request instead — the one closest to its 48-hour
+ * promise, still under `iam.data_export_max_attempts`. That is how the sweep runs the workflow without a queue
+ * to carry `iam.data_export.requested`: the claim and the status change are one statement, so two runs of the
+ * sweep cannot both pick up the same request.
+ */
 export const StartDataExport = defineCommand({
   name: 'iam.StartDataExport',
-  input: z.object({ requestId: z.uuid() }),
-  output: z.object({ requestId: z.uuid(), started: z.boolean(), attempt: z.number().int().nonnegative(), practitionerId: z.uuid().nullable() }),
+  input: z.object({ requestId: z.uuid().optional() }),
+  output: z.object({
+    requestId: z.uuid().nullable(),
+    started: z.boolean(),
+    attempt: z.number().int().nonnegative(),
+    practitionerId: z.uuid().nullable(),
+    userId: z.uuid().nullable(),
+    requestedAt: z.string().nullable(),
+    dueAt: z.string().nullable(),
+  }),
   consequential: false,
+  authorize: (actor) => isSystem(actor),
+  handler: async (ctx, input) => {
+    const maxAttempts = await readNumber(ctx, 'iam.data_export_max_attempts');
+    if (!maxAttempts.ok) return maxAttempts;
+    const nothing = { requestId: null, started: false, attempt: 0, practitionerId: null, userId: null, requestedAt: null, dueAt: null };
+
+    const candidates =
+      input.requestId === undefined
+        ? await findStartableExports(ctx.tx, maxAttempts.value, 1)
+        : [await findExport(ctx.tx, input.requestId)].filter((r): r is NonNullable<typeof r> => r !== null);
+    const request = candidates[0];
+    if (request === undefined) return input.requestId === undefined ? ok(nothing) : fail(IAM_ERRORS.notFound);
+
+    return ctx.asWriter('iam', async (w) => {
+      const started = await markExportPreparing(w, request.requestId);
+      if (!started && input.requestId === undefined) return ok(nothing);
+      return ok({
+        requestId: request.requestId,
+        started,
+        attempt: request.attemptCount + (started ? 1 : 0),
+        practitionerId: request.practitionerId,
+        userId: request.userId,
+        requestedAt: request.requestedAt,
+        dueAt: request.dueAt,
+      });
+    });
+  },
+});
+
+/**
+ * iam.RegisterDataExportFile: the workflow's step between "the archive bytes exist" and "the person may have
+ * them". 26 owns file rows and paths, so the registration is a kernel call in IAM's own transaction (26 §4.3),
+ * and the object path is built there rather than here (00 §4).
+ *
+ * A request with no practitioner record cannot be registered: the `data-exports` bucket holds
+ * practitioner-scoped objects only (ADR-0007), so there is no path to put the archive on. The workflow reports
+ * that as a stated failure code rather than inventing a scope the bucket catalogue does not have.
+ */
+export const RegisterDataExportFile = defineCommand({
+  name: 'iam.RegisterDataExportFile',
+  input: z.object({ requestId: z.uuid(), sizeBytes: z.number().int().positive(), maxSizeBytes: z.number().int().positive() }),
+  output: z.object({ fileId: z.uuid(), bucket: z.string(), objectPath: z.string(), uploadExpiresAt: z.string() }),
+  consequential: false,
+  errors: [IAM_ERRORS.notFound.code, IAM_ERRORS.invalidState.code],
   authorize: (actor) => isSystem(actor),
   handler: async (ctx, input) => {
     const request = await findExport(ctx.tx, input.requestId);
     if (request === null) return fail(IAM_ERRORS.notFound);
-    return ctx.asWriter('iam', async (w) => {
-      const started = await markExportPreparing(w, input.requestId);
-      return ok({ requestId: input.requestId, started, attempt: request.attemptCount + (started ? 1 : 0), practitionerId: request.practitionerId });
-    });
+    if (request.status !== 'preparing') return fail(IAM_ERRORS.invalidState);
+    const practitionerId = request.practitionerId;
+    if (practitionerId === null) return fail({ ...IAM_ERRORS.notFound, details: { reason: 'no_practitioner_record' } });
+    return ctx.asWriter('iam', async (w) =>
+      ok(await registerExportFile(w, { requestId: input.requestId, practitionerId, sizeBytes: input.sizeBytes, maxSizeBytes: input.maxSizeBytes, userId: request.userId })),
+    );
   },
 });
 
 /** iam.MarkDataExportReady (10 §5.1; the workflow's `FinaliseDataExport` step). */
 export const MarkDataExportReady = defineCommand({
   name: 'iam.MarkDataExportReady',
-  input: z.object({ requestId: z.uuid(), fileId: z.uuid(), fileSha256: z.string().regex(/^[0-9a-f]{64}$/) }),
+  input: z.object({
+    requestId: z.uuid(),
+    fileId: z.uuid(),
+    fileSha256: z.string().regex(/^[0-9a-f]{64}$/),
+    /** Given by the workflow: the file is finalised in this transaction, so `ready` means the bytes are there. */
+    fileSizeBytes: z.number().int().positive().nullable().default(null),
+  }),
   output: z.object({ requestId: z.uuid(), linkExpiresAt: z.string(), onTime: z.boolean() }),
   consequential: false,
   errors: [IAM_ERRORS.invalidState.code, IAM_ERRORS.notFound.code],
@@ -106,6 +176,9 @@ export const MarkDataExportReady = defineCommand({
     const existing = await findExport(ctx.tx, input.requestId);
     if (existing === null) return fail(IAM_ERRORS.notFound);
     return ctx.asWriter('iam', async (w) => {
+      // `ready` promises a complete file: finalising it here means the size and checksum 26 holds are the ones
+      // this command recorded, in one transaction, and a rollback leaves the upload pending rather than ready.
+      if (input.fileSizeBytes !== null) await finaliseExportFile(w, input.fileId, input.fileSizeBytes, input.fileSha256);
       const request = await markExportReady(w, input.requestId, input.fileId, input.fileSha256, linkDays.value);
       if (request === null) return fail(IAM_ERRORS.invalidState);
       const onTime = Date.parse(request.readyAt ?? ctx.now) <= Date.parse(request.dueAt);
