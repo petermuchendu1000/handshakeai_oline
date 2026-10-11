@@ -33,6 +33,11 @@ export const queryNames = [
   'platform.ListDeadLetters',
   'platform.GetReferenceData',
   'platform.GetAnalyticsConsent',
+  'platform.BusinessDaysBetween',
+  'platform.ListSlaDefinitions',
+  'platform.ListIncidents',
+  'platform.ListConfigParameters',
+  'platform.ListChangeProposals',
 ] as const;
 
 export type PlatformQueryName = (typeof queryNames)[number];

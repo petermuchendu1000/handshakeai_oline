@@ -57,6 +57,12 @@ export async function findPanelByField(tx: DbTransaction, fieldId: string): Prom
   return rows[0] ? toPanel(rows[0]) : null;
 }
 
+/** The as-of time of the panel's published expected wait (`published_expected_as_of`); null when none is published. */
+export async function publishedExpectedAsOf(tx: DbTransaction, panelId: string): Promise<string | null> {
+  const rows = await sql(tx)<{ at: Date | null }[]>`select published_expected_as_of as at from staffing.panels where id = ${panelId}`;
+  return rows[0]?.at?.toISOString() ?? null;
+}
+
 export async function listPanels(tx: DbTransaction): Promise<PanelRow[]> {
   const rows = await sql(tx).unsafe<RawPanel[]>(`select ${PANEL_COLUMNS} from staffing.panels order by slug`);
   return rows.map(toPanel);

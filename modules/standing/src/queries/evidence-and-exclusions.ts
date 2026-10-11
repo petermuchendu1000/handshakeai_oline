@@ -3,7 +3,7 @@ import { defineQuery, fail, formatTypedId, isSystem, ok } from '@pantheons/kerne
 import { sqlOf } from '@pantheons/db';
 import { accountReview, accountReviewsOf, appealsOf, exclusionsOf, restrictionsOf, reviewReasons, standingEventsOf } from '../infra/case-repo';
 import { citationsOf } from '../infra/decision-repo';
-import { staffCan } from '../infra/staff-repo';
+import { staffCan, staffCanReadCaseExclusions } from '../infra/staff-repo';
 import { uuidOf } from '../commands/shared';
 
 /** `GetEvidenceItem` (18 §5.2): practitioner (visible citations on own cases, by RLS) or staff with `evidence:read`. */
@@ -22,14 +22,30 @@ export const getEvidenceItem = defineQuery(GetEvidenceItem, {
   },
 });
 
-/** `GetConflictExclusions(caseType, caseId)` (35 R-085): jobs of 16, 17, 24 and the appeals lead. */
+/**
+ * `GetConflictExclusions(caseType, caseId)` (35 R-085): jobs of 12, 16, 17 and 24, and the staff who decide the
+ * case.
+ *
+ * The permission comes from the case type, not from one hard-coded name
+ * (`standing.conflict_case_types.read_permissions`, 18 §4.4). It used to be `appeals:read` for every type, and a
+ * vetting reviewer holds none, so 12's whole conflict check was answered `FORBIDDEN` — `dependency` in 12, which
+ * refuses the decision. Registering 12's case types without this would have moved the refusal from 18's input
+ * validation to 18's authorisation and changed nothing a reviewer can see.
+ *
+ * A **practitioner** caller reads only the rows that exclude themselves: 12's Referee grader issues a
+ * qualification result as a practitioner actor and all it may ask is "am I excluded from this case". The other
+ * names on a case are staff-scoped (18 §4.4 step 4, principle 4) — the RLS policy enforces the same split, so
+ * this is a second lock on the same door, not the only one.
+ */
 export const getConflictExclusions = defineQuery(GetConflictExclusions, {
-  authorize: (actor) => actor.kind === 'system' || actor.kind === 'staff',
+  authorize: (actor) => actor.kind === 'system' || actor.kind === 'staff' || (actor.kind === 'practitioner' && actor.userId !== null),
   handler: async (ctx, input) => {
     const id = uuidOf(input.caseId);
     if (!id) return ok([]);
-    if (ctx.actor.kind === 'staff' && !(await staffCan(ctx.tx, 'appeals:read'))) return fail({ code: 'STANDING.FORBIDDEN', category: 'forbidden' });
-    return ok((await exclusionsOf(ctx.tx, input.caseType, id)).map((x) => ({ userId: x.excluded_user_id, rule: x.rule, sourceRefType: x.source_ref_type, sourceRefId: x.source_ref_id })));
+    if (ctx.actor.kind === 'staff' && !(await staffCanReadCaseExclusions(ctx.tx, input.caseType))) return fail({ code: 'STANDING.FORBIDDEN', category: 'forbidden' });
+    const rows = await exclusionsOf(ctx.tx, input.caseType, id);
+    const mine = ctx.actor.kind === 'practitioner' ? rows.filter((x) => x.excluded_user_id === ctx.actor.userId) : rows;
+    return ok(mine.map((x) => ({ userId: x.excluded_user_id, rule: x.rule, sourceRefType: x.source_ref_type, sourceRefId: x.source_ref_id })));
   },
 });
 

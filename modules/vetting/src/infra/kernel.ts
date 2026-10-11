@@ -155,3 +155,37 @@ export async function recordDeletionReceipt(
       p_is_practitioner_visible => ${r.practitionerVisible}) as id`;
   return rows[0]?.id as string;
 }
+
+// ---- 18 Standing: the conflict-exclusion kernel (18 §4.4, 35 R-085) ---------------------------------------------
+
+/**
+ * `standing.compute_conflict_exclusions(case_type, case_id, facts, job)` — 18's OHS kernel function, called from
+ * `writer_vetting` exactly as 25 calls it for `ts_case` (12 §1 lists it among the 18 calls this module makes).
+ * Exclusions only grow, and the unique key `(case_type, case_id, excluded_user_id, rule)` makes a re-run a no-op,
+ * so this is safe to call before every assignment and every decision (18 §4.4 step 2). Returns the rows added.
+ *
+ * 18's case types `application` and `qualification_attempt` are registered in `standing.conflict_case_types`; an
+ * unregistered one is refused by the foreign key, not silently stored.
+ */
+export async function computeConflictExclusions(
+  writer: DbTransaction,
+  caseType: 'application' | 'qualification_attempt',
+  caseId: string,
+  facts: readonly { userId: string; rule: string; sourceRefType?: string; sourceRefId?: string }[],
+): Promise<number> {
+  const s = sql(writer);
+  const rows = await s<{ n: number }[]>`
+    select standing.compute_conflict_exclusions(${caseType}, ${caseId}::uuid, ${s.json(facts as never)}, 'vetting.compute_case_exclusions') as n`;
+  return rows[0]?.n ?? 0;
+}
+
+/**
+ * The case subject's user id, for the `is_subject` exclusion. 12 holds only `practitioner_id` (no foreign key
+ * crosses a module schema, R-021), so this goes through the shared kernel helper
+ * `app.practitioner_user_facts`, which `writer_vetting` alone may execute — the mapping is never readable from
+ * the actor's own role.
+ */
+export async function subjectUserId(writer: DbTransaction, practitionerId: string): Promise<string | null> {
+  const rows = await sql(writer)<{ user_id: string | null }[]>`select user_id from app.practitioner_user_facts(${practitionerId}::uuid)`;
+  return rows[0]?.user_id ?? null;
+}

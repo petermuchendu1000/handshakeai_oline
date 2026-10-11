@@ -7,8 +7,8 @@ import { defineCommand, ok } from '@pantheons/kernel';
 import { z } from 'zod';
 import { updateAttempt } from '../infra/attempts-repo';
 import { getQualification } from '../infra/qualifications-repo';
-import { callUpstream, GetConflictExclusions, GetRefereeEligibilityForField } from '../infra/upstream';
-import { errorsOf, isStaffWith, isSystemFor, vfail, lockAttempt } from './support';
+import { callUpstream, GetRefereeEligibilityForField } from '../infra/upstream';
+import { caseExclusions, errorsOf, isStaffWith, isSystemFor, vfail, lockAttempt } from './support';
 
 export const AssignQualificationGrader = defineCommand({
   name: 'vetting.AssignQualificationGrader',
@@ -29,8 +29,11 @@ export const AssignQualificationGrader = defineCommand({
       if (!eligible.available) return vfail('dependencyUnavailable', { query: 'quality.GetRefereeEligibilityForField' });
       if (!eligible.value.eligible) return vfail('graderNotFieldQualified');
     }
-    const ex = await callUpstream(ctx.query, ctx.tx, GetConflictExclusions, { caseType: 'qualification_attempt', caseId: attempt.id });
-    if (!ex.available) return vfail('dependencyUnavailable', { query: 'standing.GetConflictExclusions' });
+    // The whole set: the question is whether the GRADER is excluded. This is also where the attempt's exclusion
+    // set is computed, so the Referee who later issues the result (a practitioner actor, which 10 will not answer
+    // conflict facts for) reads a set that is already there.
+    const ex = await caseExclusions(ctx, 'qualification_attempt', attempt.id, attempt.practitionerId);
+    if (!ex.ok) return ex;
     if (ex.value.some((e) => e.userId === input.graderId)) return vfail('actorExcludedByConflict');
     return ctx.asWriter('vetting', async (w) => {
       const moved = await updateAttempt(w, attempt.id, { graderId: input.graderId }, input.lockVersion);

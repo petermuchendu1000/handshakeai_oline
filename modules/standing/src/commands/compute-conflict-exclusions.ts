@@ -17,17 +17,21 @@ export const ComputeConflictExclusions = defineCommand({
   name: 'standing.ComputeConflictExclusions',
   consequential: false,
   /**
-   * `challenge` (16 §4.2) is computed from the facts 18 owns for it: the subject author's declared conflicts
-   * (10's `ListDeclaredConflicts`) and the author themself. 16's own rules — the original Referee, the review chain,
-   * adjudicators and referral partners — stay 16's and are merged there, because 18 holds none of them.
+   * `challenge` (16 §4.2), `application` and `qualification_attempt` (12 §4.1) are computed from the facts 18 owns
+   * for a case with a practitioner subject: that person's declared conflicts (10's `ListDeclaredConflicts`) and the
+   * person themself under `is_subject`. The owning module's own rules stay the owner's and are merged there — 16's
+   * original Referee, review chain, adjudicators and referral partners; 12's field scope — because 18 holds none
+   * of them. 12 normally computes through `standing.compute_conflict_exclusions` from `writer_vetting` inside its
+   * own decision transaction (the OHS kernel route, 12 §1); this command is the same computation for a job or the
+   * appeals lead, and the two meet on the same rows because exclusions only grow.
    */
   input: z.object({
-    caseType: z.enum(['account_review', 'appeal', 'challenge']),
+    caseType: z.enum(['account_review', 'appeal', 'challenge', 'application', 'qualification_attempt']),
     caseId: z.string().min(1),
     reviewerUserId: z.uuid().optional(),
-    /** Required for `challenge`: the author whose submission is challenged (the case subject). */
+    /** Required for `challenge`, `application` and `qualification_attempt`: the practitioner the case is about. */
     subjectPractitionerId: z.uuid().optional(),
-    /** Required for `challenge`: that author's user id, recorded under `is_subject`. */
+    /** That person's user id, recorded under `is_subject`. */
     subjectUserId: z.uuid().optional(),
   }),
   output: z.object({ added: z.number().int() }),
@@ -36,7 +40,7 @@ export const ComputeConflictExclusions = defineCommand({
     const id = uuidOf(input.caseId);
     if (!id) return fail(STANDING_ERRORS.notFound);
     let facts: { userId: string; rule: string; sourceRefType?: string; sourceRefId?: string }[] = [];
-    if (input.caseType === 'challenge') {
+    if (input.caseType === 'challenge' || input.caseType === 'application' || input.caseType === 'qualification_attempt') {
       if (!input.subjectPractitionerId) return fail({ code: 'STANDING.EXCLUSION_INPUT_INVALID', category: 'validation', details: { missing: 'subjectPractitionerId' } });
       const declared = await declaredConflictFacts(ctx, input.subjectPractitionerId);
       if (!declared.ok) return declared;

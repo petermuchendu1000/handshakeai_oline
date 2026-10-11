@@ -304,6 +304,39 @@ export const GetPanelField = queryDescriptor({
   output: z.object({ panelId: uuid, fieldId: uuid }),
 });
 
+/**
+ * `GetPanelFacts` (12 sync; 14 §5.2): a panel's own facts **by id, or by the field it serves**, for a caller that
+ * is not the practitioner whose memberships `GetPanelOutlook` answers.
+ *
+ * 14 published a panel's name and published expected date on two surfaces only — `GetPanelOutlook`, which takes no
+ * input and is `authorize: isPractitioner`, and `GetPanelStatus`, keyed by slug — so 12, whose applications carry a
+ * panel **id** and whose staff and system callers are not practitioners, could reach neither. The E-05 lede showed
+ * no panel name and the capacity-waitlist draft could not state the date the applicant is waiting for, which is
+ * the one fact that notice is about (12 §4.1, C7).
+ *
+ * `fieldId` as an alternative input is what an **engagement**-target application needs: the panel an admitted
+ * applicant joins is the field panel for the engagement's field, and a panel is 14's entity — 13 holds no panel
+ * column and no event gives it one, so an engagement's terms cannot answer it (R-021).
+ *
+ * The facts are the ones `GetPanelStatus` already publishes publicly, plus the field and the as-of time of the
+ * published date. A panel is network data, not tenant data, so there is nothing here to scope to a lab, and
+ * nothing that names a person.
+ */
+export const GetPanelFacts = queryDescriptor({
+  name: 'staffing.GetPanelFacts',
+  input: z.object({ panelId: uuid.optional(), fieldId: uuid.optional() }),
+  output: z.object({
+    panel: panelFacts.extend({
+      fieldId: uuid,
+      /** The as-of time of `publishedExpectedOn`; null when no wait has been published (LG-WAIT). */
+      publishedExpectedAsOf: instant.nullable(),
+      placesRemaining: z.number().int(),
+      isListed: z.boolean(),
+    }).nullable(),
+    asOf: instant,
+  }),
+});
+
 /** `CountDirectoryViews` (v1, 19): lab directory views of a card per period; the directory is v1 (D-78). */
 export const CountDirectoryViews = queryDescriptor({
   name: 'staffing.CountDirectoryViews',

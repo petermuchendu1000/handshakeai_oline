@@ -31,7 +31,7 @@ import * as profile from '@pantheons/profile';
 import { jobs } from './composition';
 import { commsRuntime } from './comms-runtime';
 import { getServerEnv } from './env';
-import { iamRuntime } from './iam-runtime';
+import { dataExportRuntime, iamRuntime } from './iam-runtime';
 import { labsRuntime } from './labs-runtime';
 import { payRuntime } from './pay-runtime';
 import { platformRuntime, unboundCatalogues, type ReleasePhase } from './platform-runtime';
@@ -86,6 +86,9 @@ const flows: Readonly<Record<string, JobFlow>> = {
   ...Object.fromEntries(
     Object.entries(platform.workflows).map(([name, fn]) => [name, platformFlow(name, fn as (rt: platform.PlatformRuntime) => Promise<unknown>)]),
   ),
+  // 10's `DataExportWorkflow` (10 §4.8): a flow, because it calls every module's exporter and then writes an
+  // object to a bucket. `dataExportRuntime()` binds the exporter list, which a flow cannot import itself.
+  ...Object.fromEntries(Object.entries(iam.workflows).map(([name, w]) => [name, (c: string) => w.run(dataExportRuntime(), c)])),
 };
 
 export function resolveJob(jobName: string): ResolvedJob {
@@ -130,10 +133,12 @@ export function jobDeclarations(): JobScheduleDeclaration[] {
   }
   // 17 is absent on purpose: all six of its provider jobs are declared in `jobs.ts` as well, so the loop above
   // already carries them with the module's own runtime and criticality rather than this file's stand-ins.
-  const providerOnly: readonly { readonly name: string; readonly cron: string; readonly scope?: 'production' | 'all' }[] = [
+  const providerOnly: readonly { readonly name: string; readonly cron: string; readonly scope?: 'production' | 'all'; readonly critical?: boolean }[] = [
     ...Object.entries(profile.providerJobs).map(([name, j]) => ({ name, cron: j.cron })),
     ...Object.entries(labs.providerJobs).map(([name, j]) => ({ name, cron: j.cron, scope: j.environmentScope })),
     ...Object.entries(iam.providerJobs).map(([name, j]) => ({ name, cron: j.cron, scope: j.environmentScope })),
+    // 10's export workflow states its own criticality: the 48-hour promise is C15's (10 §7).
+    ...Object.entries(iam.workflows).map(([name, w]) => ({ name, cron: w.cron, scope: w.environmentScope, critical: w.isCommitmentCritical })),
   ];
   for (const entry of providerOnly) {
     if (out.has(entry.name)) continue;
@@ -142,7 +147,7 @@ export function jobDeclarations(): JobScheduleDeclaration[] {
       cron: entry.cron,
       kind: 'workflow',
       maxRuntimeSeconds: PROVIDER_ONLY_MAX_RUNTIME_SECONDS,
-      isCommitmentCritical: false,
+      isCommitmentCritical: entry.critical ?? false,
       environmentScope: entry.scope ?? 'all',
       ownerModule: entry.name.split('.')[0] as string,
     });

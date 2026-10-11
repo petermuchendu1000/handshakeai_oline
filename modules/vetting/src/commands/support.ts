@@ -10,7 +10,8 @@ import { getDraft, type DraftRow } from '../infra/decisions-repo';
 import { getAttempt, type AttemptRow } from '../infra/attempts-repo';
 import { getAiSummary, getScreening, type AiSummaryRow, type ScreeningRow } from '../infra/other-repos';
 import { getBandScheme, getQualification, getVersion, type BandSchemeRow, type QualificationRow, type VersionRow } from '../infra/qualifications-repo';
-import { callUpstream, GetConflictExclusions, GetTaxonomy } from '../infra/upstream';
+import { callUpstream, GetConflictExclusions, GetTaxonomy, ListDeclaredConflicts } from '../infra/upstream';
+import { computeConflictExclusions, subjectUserId } from '../infra/kernel';
 
 export function vfail(name: VettingErrorName, details?: Record<string, unknown>): Result<never> {
   const e = VETTING_ERRORS[name];
@@ -46,15 +47,58 @@ export async function isOwnApplication(ctx: { tx: CommandContext['tx']; actor: A
 }
 
 /**
- * Conflict exclusions for a human decision on an application (18 `GetConflictExclusions`, case type `application`).
- * The applicant themself is always excluded. When 18 cannot answer, the check fails closed (18 §5.1: "else fail
- * closed").
+ * Recomputes the case's exclusion set from the facts 18 cannot see for itself, then reads it back
+ * (18 §4.4 step 2: "every assignment and every decision publish re-runs the computation"; 12 §1 lists
+ * `standing.ComputeConflictExclusions` among the 18 calls this module makes).
+ *
+ * **Why the compute and not only the read.** 18 registering `application` and `qualification_attempt` makes the
+ * query answerable; it does not make the answer true. With no source, every case answers an empty set, which a
+ * conflict check reads as "nobody is excluded" — a fail-open that no test would notice. The facts are:
+ * `declared_conflict` from 10's `ListDeclaredConflicts` (who has declared a conflict about this applicant), and
+ * `is_subject` for the applicant themself, which is what blocks a practitioner who also holds a staff grant from
+ * being assigned to their own application by someone else (12 §10.2). 10 is read **before** `asWriter`, as the
+ * owner's RLS expects, and unavailable is a dependency failure, never an empty set.
+ *
+ * Only a staff or system actor recomputes: 10 lets a practitioner ask only what they themselves declared, so a
+ * Referee grader (a practitioner actor, `IssueQualificationResult`) reads the set the `qa_lead` computed when it
+ * assigned them, and 18 answers that caller only the rows that exclude them.
+ */
+async function refreshExclusions(ctx: CommandContext, caseType: 'application' | 'qualification_attempt', caseId: string, practitionerId: string): Promise<Result<void>> {
+  if (ctx.actor.kind !== 'staff' && ctx.actor.kind !== 'system') return { ok: true, value: undefined };
+  const declared = await callUpstream(ctx.query, ctx.tx, ListDeclaredConflicts, { practitionerId });
+  if (!declared.available) return vfail('dependencyUnavailable', { query: 'iam.ListDeclaredConflicts', code: declared.code });
+  await ctx.asWriter('vetting', async (w) => {
+    const subject = await subjectUserId(w, practitionerId);
+    const facts = [
+      ...declared.value.map((d) => ({ userId: d.userId, rule: 'declared_conflict' })),
+      ...(subject === null ? [] : [{ userId: subject, rule: 'is_subject' }]),
+    ];
+    if (facts.length > 0) await computeConflictExclusions(w, caseType, caseId, facts);
+  });
+  return { ok: true, value: undefined };
+}
+
+/**
+ * The case's effective exclusion set, recomputed first (18 `GetConflictExclusions`). When 18 or 10 cannot answer,
+ * the caller fails closed (18 §5.1: "else fail closed").
+ */
+export async function caseExclusions(ctx: CommandContext, caseType: 'application' | 'qualification_attempt', caseId: string, practitionerId: string): Promise<Result<readonly { userId: string; rule: string }[]>> {
+  const refreshed = await refreshExclusions(ctx, caseType, caseId, practitionerId);
+  if (!refreshed.ok) return refreshed;
+  const answer = await callUpstream(ctx.query, ctx.tx, GetConflictExclusions, { caseType, caseId });
+  if (!answer.available) return vfail('dependencyUnavailable', { query: 'standing.GetConflictExclusions', code: answer.code });
+  return { ok: true, value: answer.value };
+}
+
+/**
+ * Conflict exclusions for a human decision on an application or a qualification attempt. The applicant themself is
+ * always excluded, whichever way the exclusion set reads.
  */
 export async function conflictCheck(ctx: CommandContext, caseId: string, practitionerId: string, caseType: 'application' | 'qualification_attempt' = 'application'): Promise<Result<{ excluded: boolean }>> {
   if (await isOwnApplication(ctx, practitionerId)) return { ok: true, value: { excluded: true } };
-  const answer = await callUpstream(ctx.query, ctx.tx, GetConflictExclusions, { caseType, caseId });
-  if (!answer.available) return vfail('dependencyUnavailable', { query: 'standing.GetConflictExclusions', code: answer.code });
-  return { ok: true, value: { excluded: ctx.actor.userId !== null && answer.value.some((e) => e.userId === ctx.actor.userId) } };
+  const set = await caseExclusions(ctx, caseType, caseId, practitionerId);
+  if (!set.ok) return set;
+  return { ok: true, value: { excluded: ctx.actor.userId !== null && set.value.some((e) => e.userId === ctx.actor.userId) } };
 }
 
 const ROLE_LABELS: Partial<Record<StaffRole, string>> = {

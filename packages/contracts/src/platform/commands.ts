@@ -50,6 +50,7 @@ export const commandNames = [
   'platform.MirrorDeletionReceipt',
   'platform.RecordDeletionReceipt',
   'platform.IssueDeletionCertificate',
+  'platform.CheckLegalHold',
   'platform.StartClock',
   'platform.ExtendClock',
   'platform.PauseClock',
@@ -59,6 +60,7 @@ export const commandNames = [
   'platform.SweepClocks',
   'platform.ActivateSlaDefinition',
   'platform.UpsertCalendarHolidays',
+  'platform.CheckCalendarCoverage',
   'platform.SetFeatureFlag',
   'platform.ArchiveFeatureFlag',
   'platform.SetConfigParameter',
@@ -66,6 +68,7 @@ export const commandNames = [
   'platform.ApproveChange',
   'platform.RejectChange',
   'platform.WithdrawChange',
+  'platform.ExpireChangeProposals',
   'platform.IndexDocument',
   'platform.RemoveDocument',
   'platform.RecordAnalyticsConsent',
@@ -90,6 +93,13 @@ export const commandNames = [
   'platform.RecordSecurityFinding',
   'platform.UpdateSecurityFinding',
   'platform.AcceptSecurityRisk',
+  'platform.EraseAnalyticsSubject',
+  'platform.BumpConfigStamp',
+  'platform.OpenPayRunIncident',
+  'platform.ResolvePayRunIncident',
+  'platform.OpenIntegrityIncident',
+  'platform.SweepMaintenance',
+  'platform.RefreshTenantSecurityProfile',
 ] as const;
 
 export type PlatformCommandName = (typeof commandNames)[number];

@@ -6,8 +6,7 @@
 import { defineCommand, ok } from '@pantheons/kernel';
 import { z } from 'zod';
 import { getApplication, updateApplication } from '../infra/applications-repo';
-import { callUpstream, GetConflictExclusions } from '../infra/upstream';
-import { conflictCheck, errorsOf, isStaffWith, staffCan, vfail } from './support';
+import { caseExclusions, conflictCheck, errorsOf, isStaffWith, staffCan, vfail } from './support';
 
 export const AssignApplication = defineCommand({
   name: 'vetting.AssignApplication',
@@ -28,8 +27,11 @@ export const AssignApplication = defineCommand({
         if (c.value.excluded) return vfail('actorExcludedByConflict');
       } else {
         if (!(await staffCan(ctx, 'applications:assign', app.fieldId))) return vfail('assigneeNotFieldQualified', { reason: 'assigner_scope' });
-        const ex = await callUpstream(ctx.query, ctx.tx, GetConflictExclusions, { caseType: 'application', caseId: app.id });
-        if (!ex.available) return vfail('dependencyUnavailable', { query: 'standing.GetConflictExclusions' });
+        // The whole set, not just the assigner's own rows: the question is whether the ASSIGNEE is excluded.
+        // Recomputed first, so an applicant who also holds a staff grant cannot be assigned to their own case
+        // (`is_subject`, 12 §10.2) and a declared conflict reaches the assignment.
+        const ex = await caseExclusions(ctx, 'application', app.id, app.practitionerId);
+        if (!ex.ok) return ex;
         if (ex.value.some((e) => e.userId === input.assigneeId)) return vfail('actorExcludedByConflict');
       }
     }

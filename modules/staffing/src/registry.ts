@@ -97,6 +97,7 @@ import { getOffer } from './queries/get-offer';
 import { getOnboarding } from './queries/get-onboarding';
 import { getPanelBuilder } from './queries/get-panel-builder';
 import { getPanelCapacity } from './queries/get-panel-capacity';
+import { getPanelFacts } from './queries/get-panel-facts';
 import { getPanelField } from './queries/get-panel-field';
 import { getPanelOutlook } from './queries/get-panel-outlook';
 import { getPanelStatus } from './queries/get-panel-status';
@@ -211,6 +212,7 @@ export const queries: readonly QueryDefinition[] = [
   getOnboarding,
   getPanelBuilder,
   getPanelCapacity,
+  getPanelFacts,
   getPanelField,
   getPanelOutlook,
   getPanelStatus,
