@@ -35,6 +35,20 @@ Nothing prices work or pays anyone until these exist, and none of it may be inve
 | Anthropic API key, or confirm Cloudflare Workers AI replaces it | CV parsing, AI assist | — |
 | **Cloudflare Turnstile site key and secret key** | **Every public form.** Without it the bot check fails closed and the waitlist, research-updates and lab-contact forms refuse every submission — verified: 0 rows stored | Cloudflare dashboard → Turnstile → Add site |
 
+### 1c. Two secrets with no value anywhere yet (platform wiring, 11 Oct)
+
+Both are **generated, not obtained**: 32 bytes of randomness each
+(`openssl rand -base64 32`), stored in Doppler under the config each environment
+deploys from (ADR-0031), never in the repository. Both bindings are wired and both fail
+closed without a value, so nothing is half-configured — but one of them stops the
+platform dead:
+
+| Secret | What stops without it | How to supply it |
+|---|---|---|
+| **`JOB_TOKEN_SECRET`** | **Everything scheduled in Pantheons.** The jobs Worker's minute tick mints a job token with it; without a value every tick logs `dispatch.not_configured` and throws, so no pay run, no SLA clock sweep, no retention, no email delivery, no heartbeat. The binding is declared in `apps/jobs/wrangler.jsonc` for all three environments and in `tooling/ops/worker-secrets/jobs.txt`; the same value must be set for the web Worker, which verifies the token | Doppler → the environment's config → `JOB_TOKEN_SECRET` (the same value for web and jobs in one environment; a different value per environment) |
+| `ANALYTICS_ID_PEPPER` | Erasing a deleted account's analytics rows. `distinct_sha256 = HMAC(ANALYTICS_ID_PEPPER, user_id)` is the only identifier analytics carries, so without the pepper `platform.on_account_deletion_completed` refuses with `PLATFORM.DEPENDENCY_UNAVAILABLE` and retries — the erasure is deferred, never silently skipped, and the ops dead-letter list shows it (30 §6.2 rotates this one yearly on purpose) | Doppler → `ANALYTICS_ID_PEPPER` (web Worker; already optional in `tooling/ops/worker-secrets/web.txt`) |
+
+
 ## 2. Infrastructure plan (`docs/architecture/36_infrastructure_setup_plan.md`)
 
 Reply "approve the infra plan" with these answers:

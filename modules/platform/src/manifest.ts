@@ -482,6 +482,18 @@ export const manifest = defineManifest({
       ]
     },
     {
+      "name": "platform.CheckLegalHold",
+      "kernel": true,
+      "job": false,
+      "consequential": false,
+      "reasonFamily": null,
+      "calls": [],
+      "pages": [
+        "E-49",
+        "L-20"
+      ]
+    },
+    {
       "name": "platform.StartClock",
       "kernel": true,
       "job": false,
@@ -583,6 +595,17 @@ export const manifest = defineManifest({
       "pages": []
     },
     {
+      "name": "platform.CheckCalendarCoverage",
+      "kernel": false,
+      "job": true,
+      "consequential": false,
+      "reasonFamily": null,
+      "calls": [],
+      "pages": [
+        "A-29"
+      ]
+    },
+    {
       "name": "platform.SetFeatureFlag",
       "kernel": false,
       "job": false,
@@ -653,6 +676,17 @@ export const manifest = defineManifest({
       "job": false,
       "consequential": true,
       "reasonFamily": "CONFIG",
+      "calls": [],
+      "pages": [
+        "A-29"
+      ]
+    },
+    {
+      "name": "platform.ExpireChangeProposals",
+      "kernel": false,
+      "job": true,
+      "consequential": false,
+      "reasonFamily": null,
       "calls": [],
       "pages": [
         "A-29"
@@ -932,6 +966,85 @@ export const manifest = defineManifest({
         "L-20",
         "A-27"
       ]
+    },
+    {
+      "name": "platform.EraseAnalyticsSubject",
+      "kernel": false,
+      "job": false,
+      "consequential": false,
+      "reasonFamily": null,
+      "calls": [],
+      "pages": [
+        "E-49",
+        "E-51"
+      ]
+    },
+    {
+      "name": "platform.BumpConfigStamp",
+      "kernel": false,
+      "job": false,
+      "consequential": false,
+      "reasonFamily": null,
+      "calls": [],
+      "pages": [
+        "A-29"
+      ]
+    },
+    {
+      "name": "platform.OpenPayRunIncident",
+      "kernel": false,
+      "job": false,
+      "consequential": false,
+      "reasonFamily": null,
+      "calls": [],
+      "pages": [
+        "S-12"
+      ]
+    },
+    {
+      "name": "platform.ResolvePayRunIncident",
+      "kernel": false,
+      "job": false,
+      "consequential": false,
+      "reasonFamily": null,
+      "calls": [],
+      "pages": [
+        "S-12"
+      ]
+    },
+    {
+      "name": "platform.OpenIntegrityIncident",
+      "kernel": false,
+      "job": false,
+      "consequential": false,
+      "reasonFamily": null,
+      "calls": [],
+      "pages": [
+        "S-12"
+      ]
+    },
+    {
+      "name": "platform.SweepMaintenance",
+      "kernel": false,
+      "job": true,
+      "consequential": false,
+      "reasonFamily": null,
+      "calls": [],
+      "pages": [
+        "S-08",
+        "S-12"
+      ]
+    },
+    {
+      "name": "platform.RefreshTenantSecurityProfile",
+      "kernel": false,
+      "job": false,
+      "consequential": false,
+      "reasonFamily": null,
+      "calls": [],
+      "pages": [
+        "L-20"
+      ]
     }
   ],
   "queries": [
@@ -1135,6 +1248,38 @@ export const manifest = defineManifest({
       "pages": [
         "S-17",
         "E-50"
+      ]
+    },
+    {
+      "name": "platform.BusinessDaysBetween",
+      "pages": [
+        "E-42",
+        "A-24"
+      ]
+    },
+    {
+      "name": "platform.ListSlaDefinitions",
+      "pages": [
+        "A-01",
+        "A-27"
+      ]
+    },
+    {
+      "name": "platform.ListIncidents",
+      "pages": [
+        "S-12"
+      ]
+    },
+    {
+      "name": "platform.ListConfigParameters",
+      "pages": [
+        "A-29"
+      ]
+    },
+    {
+      "name": "platform.ListChangeProposals",
+      "pages": [
+        "A-29"
       ]
     }
   ],

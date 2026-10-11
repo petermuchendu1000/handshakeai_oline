@@ -2174,6 +2174,7 @@ Realtime is the only browser channel to Supabase besides Storage signed URLs and
 | `MirrorDeletionReceipt` (job) *(added)* | system `platform.mirror_deletion_receipt` | `receiptId` | Receipt committed | One JSON line to R2 `pantheons-backups/deletion-replay/YYYY/MM/DD/` (ADR-0028, `35` R-130) | `DEPENDENCY` → retry; sweep re-sends unmirrored receipts | receipt id | — |
 | `RecordDeletionReceipt` (kernel) | writer roles, `app_retention` | kind, category, counts, digest, subject or tenant, visibility flags | — | Receipt with `DEL-` ref | — | caller's natural key | E-49, E-51, L-15, L-20 |
 | `IssueDeletionCertificate` *(added)* | system | `receiptId` | Receipt `is_lab_visible` | Pre-allocates the receipt ID and `DEL-` ref, renders and signs the PDF, registers it in `certificates` (`owner_type = deletion_receipt`), then inserts the receipt with `certificate_file_id` in the same step. If rendering fails the receipt is inserted without it and the certificate is attached later as a file owned by the receipt (L-20 reads files by owner; receipts stay append-only) | `DEPENDENCY` (signer) → retry | receipt id | L-20, L-15 |
+| `CheckLegalHold` (kernel) *(added in build, 37)* | owning module's erasure path; `legal_approver`, `data_owner` | scope type, `scopeId?`, `categoryCode?` | — | None: the same answer as `IsUnderLegalHold`, as a command, for the erasure paths that already run inside another module's transaction and cannot open a query of their own | — | read-only | E-49, L-20 |
 
 **SLA clocks and calendars**
 
@@ -2188,6 +2189,7 @@ Realtime is the only browser channel to Supabase besides Storage signed URLs and
 | `SweepClocks` (job) *(added)* | system | — | — | at-risk and breach events (§4.5) | — | (clock, event type) | A-01 |
 | `ActivateSlaDefinition` *(added)* | migration seed; `data_owner` for non-C clocks | `definitionId`, `signoffRef?` | §3.7 | `active`; previous `superseded`; audit | `PLATFORM.SIGNOFF_REQUIRED` | status check | A-27 |
 | `UpsertCalendarHolidays` *(added)* | `data_owner`; migration | `calendarCode`, year, dates, source | Year complete | Holiday rows; audit | — | (calendar, date) | — |
+| `CheckCalendarCoverage` (job) *(added in build, 37)* | system `platform.check_calendar_coverage` | `year?` (default: next year) | Runs on 1 November, before clocks in that year would need it | Lists active calendars with no holidays for that year; a clock in that year fails closed until they are filled, so this is the warning that comes first | — | read-only | A-29 |
 
 **Flags, configuration and change proposals**
 
@@ -2197,6 +2199,7 @@ Realtime is the only browser channel to Supabase besides Storage signed URLs and
 | `ArchiveFeatureFlag` *(added)* | staff `flags:configure` | `key` | No reference in code (CI check) | `archived_at` | — | — | — |
 | `SetConfigParameter` | staff `config:configure` | `key`, `value`, `effectiveFrom`, `reason` | Not C-prefixed; value valid; two-person → proposal | New version; audit; DR [CONFIG] if consequential; `platform.config_parameter.changed` | `PLATFORM.COMMITMENT_PARAMETER_IN_25`, `PLATFORM.VALUE_INVALID` | `current_version_no` | A-29, A-27 (read) |
 | `ProposeChange` / `ApproveChange` / `RejectChange` / `WithdrawChange` *(added)* | staff with the target's configure permission; approver ≠ proposer | `targetKind`, `targetKey`, `proposedChange`, `reason`; `proposalId` | §3.12 | Apply on approval; DR [CONFIG] if consequential; audit | `PLATFORM.SELF_APPROVAL`, `CONFLICT` (base moved) | status check | A-29 |
+| `ExpireChangeProposals` (job) *(added in build, 37)* | system `platform.expire_change_proposals` | — | Proposal still `pending` past its `expires_at` (§3.12) | `expired`; the target is left exactly as it was, so a lapsed proposal is never applied by default | — | status check | A-29 |
 
 **Search, analytics, incidents, security**
 
@@ -2217,6 +2220,12 @@ Realtime is the only browser channel to Supabase besides Storage signed URLs and
 | `RewrapCiphertexts` (job) *(added)* | system `platform.rewrap_ciphertexts` | KEK family, target version | New KEK version present | Re-wraps every DEK in registered columns; old KEK destroyed after 30 days with DR `ACCESS/key_destroyed` (`35` R-077) | `DEPENDENCY` → retry; resumable by cursor | (column, row id, version) | — |
 | `EvaluateSlos` (job) *(added)* | system `platform.evaluate_slos` | hour | — | Append `slo_measurements` (`35` R-147) | retry | (slo, window) | A-01, A-29 |
 | `RecordSecurityAssessment` / `RecordSecurityFinding` / `UpdateSecurityFinding` / `AcceptSecurityRisk` *(added)* | `security_admin` (+ `legal_approver` to accept) | §2.2 fields | §3.11 | Rows; profile counts | `PLATFORM.CANNOT_ACCEPT_CRITICAL` | `lock_version` | L-20, A-27 |
+| `EraseAnalyticsSubject` *(added in build, 37)* | system (`platform.on_account_deletion_completed`) | `subjectSha256` | The hash is HMAC(`ANALYTICS_ID_PEPPER`, user id), which only the runtime can compute, so the subscriber refuses without that port rather than erasing nothing (§4.11 item 5, C15) | Deletes the subject's `analytics_consents` and `analytics_events`; deletion receipt; audit `delete` | `PLATFORM.DEPENDENCY_UNAVAILABLE` (no hash port) → retried | subject hash | E-49, E-51 |
+| `BumpConfigStamp` *(added in build, 37)* | system (the §5.4 handler for 26's own config and flag events) | `kind`, `key`, `versionNo` | — | Returns the KV version stamp its consumer flow writes; a command may not call KV itself (00 §10), and `platform.config_cache_seconds` bounds the staleness until the stamp is wired (§4.8 item 5) | — | (kind, key, version) | A-29 |
+| `OpenPayRunIncident` / `ResolvePayRunIncident` *(added in build, 37)* | system (on `pay.pay_run.late` and `pay.pay_run.sent`) | `payRunId` | One open `pay_run` incident at a time; public text names the component only, never a run, a person or an amount (§5.1 "Text lint", C16) | Opens or resolves the S-12 incident with its first update; `platform.incident.updated` | — | the open incident of that kind | S-12 |
+| `OpenIntegrityIncident` *(added in build, 37)* | system (on `standing.chain.verification_failed`) | `detail?` | One open `integrity` incident at a time (§4.12 item 4a, `35` R-050) | A `critical` incident on `public_site` saying recorded decisions are unchanged and the check itself is under investigation; `platform.incident.updated` | — | the open incident of that kind | S-12 |
+| `SweepMaintenance` (job) *(added in build, 37)* | system `platform.sweep_maintenance` | — | §3.10 | Due windows started, overrunning ones marked, ended ones completed; `platform.maintenance_window.changed` | — | `lock_version` | S-08, S-12 |
+| `RefreshTenantSecurityProfile` *(added in build, 37)* | system (the §5.4 handler for `platform.incident.updated`; every tenant on the nightly run) | `labOrgId?` (null = every tenant) | — | Recomputes the L-20 tenant security projection | — | (lab org) | L-20 |
 
 ### 5.2 Queries
 
@@ -2246,6 +2255,11 @@ Realtime is the only browser channel to Supabase besides Storage signed URLs and
 | `ListJobRuns` / `ListSchedules` / `ListDeadLetters` *(added)* | staff `jobs:read`, `outbox:read` | Runs, schedules, failing and dead receipts | Staff | A-29 Platform tab, A-01 tile |
 | `GetReferenceData` *(added)* | any | Countries, currencies with minor units, languages, calendars | Public | every form with a country or currency |
 | `GetAnalyticsConsent` *(added)* | own subject | Current consent per surface | Own | S-17 banner, E-50 |
+| `BusinessDaysBetween(calendar, from, to)` *(added in build, 37; pure read)* | owner modules; any page that states a working-day promise | Whole business days between two instants, in the calendar's own zone | — | E-42, A-24 |
+| `ListSlaDefinitions` *(added in build, 37)* | staff; the A-27 catalogue and the clock-health tile | Every clock definition with code, version, status, name, unit and target parameter key | Reference data; no tenant or personal fields | A-01, A-27 |
+| `ListIncidents` *(added in build, 37)* | anon, any user | Recent incidents, newest first, public fields only | Public columns only, as `GetServiceStatus`; never a person, a pay run or an amount | S-12 |
+| `ListConfigParameters` *(added in build, 37)* | staff `config:read` | A-29's parameter table: key, owner module, value type, unit, description, public flag, current version | Staff only; the public ones are also readable through `GetConfig` | A-29 |
+| `ListChangeProposals` *(added in build, 37)* | staff `config:read` | Two-person change proposals and their state (§3.12, §4.8) | Staff only | A-29 |
 
 ### 5.3 Events published
 
