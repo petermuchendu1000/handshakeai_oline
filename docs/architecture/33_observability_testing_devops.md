@@ -243,6 +243,9 @@ Module manifest checks (`pnpm arch:graph`):
 6. Every page ID in a manifest exists in `design_research/blueprint/00_README.md`.
 7. Forbidden subscriptions from module docs: `pay` subscribes to no `labs.invoice.*` event (PAY-I19, `13` L19); `record` subscribes to no `pay.*` event.
 8. **Docs drift report** (warning, not failure): commands, events and jobs in manifests compared with the tables in each module document's §5 and §7; the diff is uploaded as a CI artefact weekly so documents and code converge.
+9. Every Decision Record subject type a module passes is registered in `standing.decision_subject_types` (`18` §2.2); without it the failure is a foreign-key violation inside `record_decision`, which reads as an unrelated internal error.
+10. No module declares its own descriptor for a query another module owns (`35` R-021, `37` §18): the registry resolves by name and validates the answer against the **owner's** descriptor, so a local copy that drifts is a run-time defect and not a type error. Warning for the shrinking backlog in `tooling/arch/src/generate/local-descriptors.ts`.
+11. Every payload key a subscriber reads exists in the owning module's generated descriptor for that event (`31` §3 and the producer's §5.3). Event payloads are `.passthrough()` on purpose (ADR-0038: the §5.3 tables list key fields only, `31` §2.1), so a renamed or misspelled key is a silent `undefined` rather than a validation error, and the handlers that widen the envelope to `Record<string, unknown>` defeat `tsc` as well. Errors on a key no event reaching the read declares; warnings on a key only some of a shared handler's events carry, on a nullable field read with nothing testing it, on the shrinking backlog in `tooling/arch/src/generate/payload-reads.ts`, and on any read shape the scan cannot name — it never counts an unreadable call site as checked.
 
 ### 2.6 Root configuration (scaffold verbatim, then adjust)
 

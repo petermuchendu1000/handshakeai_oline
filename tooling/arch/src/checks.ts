@@ -3,6 +3,7 @@
  */
 import type { ModuleManifest } from '@pantheons/kernel';
 import type { RegistryEvent } from './generate/registry.js';
+import type { PayloadReadScan, PayloadShape } from './generate/payload-reads.js';
 
 export interface Finding {
   readonly check: string;
@@ -36,6 +37,52 @@ export interface CheckContext {
     /** `<module>|<query name>` the check reports as a warning: the shrinking backlog it was introduced against. */
     readonly known?: readonly string[];
   };
+  /**
+   * Optional, for check 11: every payload key each module's `src/subscribers.ts` reads, the key tree each owner's
+   * generated descriptor declares, and the reads the scanner could see happening but could not name a key for.
+   */
+  readonly payloadReads?: {
+    readonly scan: PayloadReadScan;
+    /** `<module>|<event type>|<key path>` reported as a warning: the shrinking backlog it was introduced against. */
+    readonly known?: readonly string[];
+  };
+}
+
+/**
+ * Walk a key path into a declared payload shape. Returns the path truncated at the first key the owner does not
+ * declare, or null when the whole path is declared. The walk stops at a scalar, an array and a `z.unknown()` field:
+ * `linked_hold_ids.map` and `subject.id` (where 26 publishes `subject` without a shape) are JavaScript members of a
+ * declared value, not further payload keys, and nothing below them can be checked against the document.
+ */
+function undeclaredPrefix(shape: PayloadShape, path: readonly string[]): string[] | null {
+  let cur: PayloadShape | null = shape;
+  const walked: string[] = [];
+  for (const part of path) {
+    if (cur === null) return null;
+    if (part === '[]') continue;
+    const field = cur.get(part);
+    if (field === undefined) return [...walked, part];
+    walked.push(part);
+    if (field.isArray || field.unknownShape) cur = null;
+    else cur = field.nested;
+  }
+  return null;
+}
+
+/** The nullability of the last declared key on a path, or null when the path is not fully declared. */
+function nullableLeaf(shape: PayloadShape, path: readonly string[]): boolean | null {
+  let cur: PayloadShape | null = shape;
+  let nullable: boolean | null = null;
+  for (const part of path) {
+    if (cur === null) return null; // the path continued past a scalar: a member of the value, not a key
+    if (part === '[]') continue;
+    const field = cur.get(part);
+    if (field === undefined) return null;
+    nullable = field.nullable || field.optional;
+    if (field.isArray || field.unknownShape) cur = null;
+    else cur = field.nested;
+  }
+  return nullable;
 }
 
 /** 19 REC-3: the pay events the ladder exception (P4) lets 19 hear. Their handlers never write pay into Record facts. */
@@ -234,6 +281,90 @@ export function runChecks(manifests: readonly ModuleManifest[], ctx: CheckContex
     }
     for (const entry of [...known].sort()) {
       if (!stillThere.has(entry)) add('10 upstream-descriptor-backlog-stale', entry.split('|')[0] ?? '', `${entry} is on the known backlog in tooling/arch/src/generate/local-descriptors.ts but no longer declared: delete the entry`, 'warning');
+    }
+  }
+
+  // 11. Every payload key a subscriber reads exists in the owning module's generated descriptor for that event.
+  //     `packages/contracts/src/<owner>/events.ts` is generated from 31 §3 and the producer's §5.3 table, and every
+  //     payload object ends in `.passthrough()` because those tables list key fields only (31 §2.1). Passthrough is
+  //     deliberate — a producer may add a field without breaking its consumers (ADR-0041) — and it is also what
+  //     turns a renamed or misspelled key from a validation failure into a silent `undefined`. Most subscribers
+  //     widen the envelope to `Record<string, unknown>` before indexing it, so `tsc` sees nothing either, and the
+  //     handler then takes the wrong branch, or calls its command with a missing argument and dead-letters. This has
+  //     shipped repeatedly: `pay.on_appeal_decided` read `fraud_finding_id` from `standing.appeal.decided` (the
+  //     field is `fraud_finding_dr_id`) so the forfeiture branch was unreachable, and `pay.on_account_review_decided`
+  //     read a `finding` 18 has never published so every closed review auto-released held pay.
+  if (ctx.payloadReads) {
+    const { scan } = ctx.payloadReads;
+    const known = new Set(ctx.payloadReads.known ?? []);
+    const stillThere = new Set<string>();
+    // One expression may be reached by several events (a shared helper such as 12's `practitionerOf`). A key is only
+    // missing when *no* event that reaches the expression declares it; when some do, the read is polymorphic and the
+    // guarded fallback it usually sits in is legitimate, so it is a warning.
+    // Grouped by the *key path at a source position*, not by read: one position is read several times in one
+    // expression (`typeof p.x === 'string' && p.x.length > 0 ? p.x : null` is three reads of `x`), and a guard on
+    // any of them guards the position.
+    type Expr = { module: string; file: string; line: number; path: readonly string[]; missing: Map<string, Set<string>>; declared: Set<string>; guards: Set<string>; nullable: boolean };
+    const exprs = new Map<string, Expr>();
+    for (const r of scan.reads) {
+      const shape = scan.declared.get(r.eventType);
+      if (shape === undefined) continue; // not an event this registry owns
+      const key = `${r.module}|${r.file}|${r.line}|${r.path.join('.')}`;
+      const e = exprs.get(key) ?? { module: r.module, file: r.file, line: r.line, path: r.path, missing: new Map<string, Set<string>>(), declared: new Set<string>(), guards: new Set<string>(), nullable: false };
+      const prefix = undeclaredPrefix(shape, r.path);
+      if (prefix === null) {
+        e.declared.add(r.eventType);
+        e.guards.add(r.guard);
+        if (nullableLeaf(shape, r.path) === true) e.nullable = true;
+      } else {
+        const name = prefix.join('.');
+        e.missing.set(name, (e.missing.get(name) ?? new Set<string>()).add(r.eventType));
+      }
+      exprs.set(key, e);
+    }
+    const ordered = [...exprs.values()].sort((a, b) => `${a.file}${String(a.line).padStart(5, '0')}${a.path.join('.')}`.localeCompare(`${b.file}${String(b.line).padStart(5, '0')}${b.path.join('.')}`));
+    // The nullable half of the class: a declared field that may be null or absent, read where null travels on.
+    // Three deliveries of `iam.account_deletion.completed` with a null `practitioner_id` crashed or dead-lettered
+    // this way, one of them stopping a C15 erasure for every lab-member and staff closure. `guard` is a syntactic
+    // reading (see `ReadGuard`), so this is a warning: it cannot see every guard, and a command whose own input is
+    // nullable does not need one.
+    for (const e of ordered) {
+      if (!e.nullable || e.guards.has('tested') || e.guards.has('narrowed') || e.guards.size === 0) continue;
+      add('11 nullable-payload-read-unguarded', e.module, `${e.file}:${e.line} reads ${[...e.declared].sort().join(', ')} → \`${e.path.join('.')}\` with no null check; the owner declares it nullable or optional, so null or undefined travels into whatever this handler does next (\`String(null)\` is the string "null", which is what dead-lettered three C15 erasers)`, 'warning');
+    }
+    const saidPoly = new Set<string>();
+    for (const e of ordered) {
+      for (const [missing, events] of e.missing) {
+        const sorted = [...events].sort();
+        if (e.declared.size > 0) {
+          const polyKey = `${e.module}|${e.file}|${e.line}|${missing}`;
+          if (saidPoly.has(polyKey)) continue;
+          saidPoly.add(polyKey);
+          const carry = [...e.declared].sort();
+          add('11 payload-key-not-on-every-event', e.module, `${e.file}:${e.line} reads \`${missing}\`, which ${sorted.join(', ')} ${sorted.length > 1 ? 'do' : 'does'} not declare (${carry.join(', ')} ${carry.length > 1 ? 'do' : 'does'}): a shared handler reading a key only some of its events carry. Fine behind a fallback; a defect if the fallback is what the other events need`, 'warning');
+          continue;
+        }
+        for (const eventType of sorted) {
+          const entry = `${e.module}|${eventType}|${missing}`;
+          const backlogged = known.has(entry);
+          if (backlogged) stillThere.add(entry);
+          const shape = scan.declared.get(eventType);
+          const declares = shape ? [...shape.keys()].join(', ') : '';
+          add(
+            '11 payload-key-is-declared-by-the-owner',
+            e.module,
+            `${e.file}:${e.line} reads \`${missing}\` from ${eventType}, which declares [${declares}]. The payload schema is \`.passthrough()\`, so the read is a silent \`undefined\` rather than a validation error and \`tsc\` cannot see it: fix the key, or query the owner for what the event does not carry. Never add a field to an event to make a consumer compile — the field goes in the owner's §5.3 table and \`pnpm --filter @pantheons/arch generate\` writes the contract${backlogged ? ' (on the known backlog in tooling/arch/src/generate/payload-reads.ts; delete the entry once it is fixed)' : ''}`,
+            backlogged ? 'warning' : 'error',
+          );
+        }
+      }
+    }
+    for (const entry of [...known].sort()) {
+      if (!stillThere.has(entry)) add('11 payload-read-backlog-stale', entry.split('|')[0] ?? '', `${entry} is on the known backlog in tooling/arch/src/generate/payload-reads.ts but no subscriber reads it any more: delete the entry`, 'warning');
+    }
+    // What the scan can see happening but cannot name. A gate that hides these is worse than no gate.
+    for (const o of scan.opaque) {
+      add('11 payload-read-unreadable', o.module, `${o.file}:${o.line} (${o.eventType || 'shared handler'}): ${o.reason}. This read is NOT checked against the owner's descriptor`, 'warning');
     }
   }
 

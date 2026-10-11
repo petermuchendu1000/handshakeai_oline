@@ -26,6 +26,8 @@ import { RecordExposure } from './commands/protected';
 const OPTS = { version: 1, ordered: false, maxAttempts: 10 } as const;
 const done: Result<void> = ok(undefined);
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v.length > 0 ? v : undefined);
+/** A nullable payload id reaches a consumer as this when the producer has nothing to name; it is not a value. */
+const NIL_UUID = '00000000-0000-0000-0000-000000000000';
 
 function run(def: AnyCommandDefinition, env: CommandEnvironment, input: unknown): Promise<Result<void>> {
   return executeCommand(def, env, input).then((r) => (r.ok ? done : r)) as Promise<Result<void>>;
@@ -85,11 +87,20 @@ export const onProblemReport = subscribe<typeof WorkProblemReportSubmitted, Comm
   return run(OpenWelfareFromProblemReport as unknown as AnyCommandDefinition, env, { problemReportId: String(e.payload.report_id), practitionerId: e.subject_practitioner_id, ...(str(e.payload.brief_id) ? { briefId: String(e.payload.brief_id) } : {}), ...(e.tenant_id ? { labOrgId: e.tenant_id } : {}) });
 });
 
+/**
+ * `work.work_session.closed` with a protected category → an exposure entry (C19, 25 §4.6).
+ * `lab_org_id` is nullable (15 §5.3: a qualification, training or calibration session belongs to no lab) and
+ * `ops.RecordExposure` requires `labOrgId: uuid`, so `String(e.payload.lab_org_id)` handed it the string `"null"`
+ * and the delivery failed input validation ten times into the dead letter. There is nothing to attribute the
+ * exposure to without a lab org: the consumer acknowledges and writes nothing. Reported for 25's owners — if
+ * non-lab protected sessions must be counted, `labOrgId` has to become nullable in the command and the table.
+ */
 export const onWorkSessionClosed = subscribe<typeof WorkWorkSessionClosed, CommandEnvironment>(WorkWorkSessionClosed, 'ops.on_work_session_closed', OPTS, (env, e) => {
   const categories = (e.payload.protected_category as string[] | string | null) ?? null;
   const keys = Array.isArray(categories) ? categories : typeof categories === 'string' ? [categories] : [];
-  if (keys.length === 0 || !e.subject_practitioner_id) return Promise.resolve(done);
-  return run(RecordExposure as unknown as AnyCommandDefinition, env, { workSessionId: String(e.payload.work_session_id), practitionerId: e.subject_practitioner_id, engagementId: String(e.payload.engagement_id), labOrgId: e.tenant_id ?? String(e.payload.lab_org_id), ...(str(e.payload.brief_id) ? { briefId: String(e.payload.brief_id) } : {}), categoryKeys: keys, focusedSeconds: Number(e.payload.focused_seconds ?? 0), startedAt: str(e.payload.closed_at) ?? e.occurred_at, correction: false });
+  const labOrgId = e.tenant_id ?? str(e.payload.lab_org_id);
+  if (keys.length === 0 || !e.subject_practitioner_id || labOrgId === undefined) return Promise.resolve(done);
+  return run(RecordExposure as unknown as AnyCommandDefinition, env, { workSessionId: String(e.payload.work_session_id), practitionerId: e.subject_practitioner_id, engagementId: String(e.payload.engagement_id), labOrgId, ...(str(e.payload.brief_id) ? { briefId: String(e.payload.brief_id) } : {}), categoryKeys: keys, focusedSeconds: Number(e.payload.focused_seconds ?? 0), startedAt: str(e.payload.closed_at) ?? e.occurred_at, correction: false });
 });
 
 export const onTimeCorrection = subscribe<typeof WorkTimeCorrectionDecided, CommandEnvironment>(WorkTimeCorrectionDecided, 'ops.on_time_correction', OPTS, (env, e) =>
@@ -101,9 +112,21 @@ export const onAppealSubmitted = subscribe<typeof StandingAppealSubmitted, Comma
   str(e.payload.original_dr_id) ? run(ApplyAppealSubmitted as unknown as AnyCommandDefinition, env, { originalDrId: String(e.payload.original_dr_id), appealId: String(e.payload.appeal_id) }) : Promise.resolve(done),
 );
 
-export const onAppealDecided = subscribe<typeof StandingAppealDecided, CommandEnvironment>(StandingAppealDecided, 'ops.on_appeal_decided', OPTS, (env, e) =>
-  str(e.payload.original_dr_id) ? run(ApplyAppealDecided as unknown as AnyCommandDefinition, env, { originalDrId: String(e.payload.original_dr_id), appealDrId: String(e.payload.dr_id), outcome: String(e.payload.outcome), fraudReasonRemoved: Boolean(e.payload.fraud_finding_dr_id) }) : Promise.resolve(done),
-);
+/**
+ * `standing.appeal.decided` → the case follows the review (25 §4.1). `fraud_finding_dr_id` is nullable in the
+ * contract and 18's producer emits the **NIL UUID** when the decision carries no fraud finding, so
+ * `Boolean(e.payload.fraud_finding_dr_id)` was true for every appeal: on a `partly_upheld` outcome
+ * `ApplyAppealDecided` reversed every approved fraud finding on the case — a consequential, DR-recording reversal
+ * that restores held pay — whether or not the decision cited one. A nullable id is tested against the NIL UUID,
+ * never for truthiness.
+ */
+export const onAppealDecided = subscribe<typeof StandingAppealDecided, CommandEnvironment>(StandingAppealDecided, 'ops.on_appeal_decided', OPTS, (env, e) => {
+  const fraudFindingDrId = str(e.payload.fraud_finding_dr_id);
+  const citesFraudFinding = fraudFindingDrId !== undefined && fraudFindingDrId !== NIL_UUID;
+  return str(e.payload.original_dr_id)
+    ? run(ApplyAppealDecided as unknown as AnyCommandDefinition, env, { originalDrId: String(e.payload.original_dr_id), appealDrId: String(e.payload.dr_id), outcome: String(e.payload.outcome), fraudReasonRemoved: citesFraudFinding })
+    : Promise.resolve(done);
+});
 
 export const onRestrictionLifted = subscribe<typeof StandingRestrictionLifted, CommandEnvironment>(StandingRestrictionLifted, 'ops.on_restriction_lifted', OPTS, (env, e) =>
   run(ApplyRestrictionLifted as unknown as AnyCommandDefinition, env, { restrictionId: String(e.payload.restriction_id), reason: String(e.payload.reason) }),

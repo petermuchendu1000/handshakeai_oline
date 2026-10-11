@@ -1,6 +1,7 @@
 import type { ModuleManifest } from '@pantheons/kernel';
 import { describe, expect, test } from 'vitest';
 import { runChecks } from '../src/checks';
+import type { OpaquePayloadRead, PayloadRead, PayloadShape, ReadGuard } from '../src/generate/payload-reads';
 
 function manifest(schema: string, moduleNumber: number, partial: Partial<ModuleManifest> = {}): ModuleManifest {
   return {
@@ -163,6 +164,97 @@ describe('module manifest checks (33 §2.5)', () => {
       const out = withDescriptors(['profile.GetReusableSteps', 'profile.GetTaxonomy'], [vettingLocal, { ...vettingLocal, name: 'profile.GetTaxonomy' }], ['vetting|profile.GetTaxonomy']);
       expect(out.filter((x) => x.startsWith('error|'))).toHaveLength(1);
       expect(out.filter((x) => x.startsWith('error|'))[0]).toContain('profile.GetReusableSteps');
+    });
+  });
+
+  describe('11: a subscriber only reads payload keys the owner declares', () => {
+    // `.passthrough()` on event payloads means a key the owner never declared is `undefined`, not a validation
+    // error, and the subscribers widen the envelope to `Record<string, unknown>` before indexing it, so `tsc` is
+    // silent too. These are the two halves of the class, on a hand-built scan rather than the repository.
+    const shape = (fields: Record<string, { nullable?: boolean; optional?: boolean; nested?: PayloadShape; isArray?: boolean; unknownShape?: boolean }>): PayloadShape =>
+      new Map(Object.entries(fields).map(([k, v]) => [k, { nullable: v.nullable ?? false, optional: v.optional ?? false, nested: v.nested ?? null, isArray: v.isArray ?? false, unknownShape: v.unknownShape ?? false }]));
+
+    const appealDecided = shape({ appeal_id: {}, outcome: {}, fraud_finding_dr_id: { nullable: true }, subject: { unknownShape: true } });
+    const declared = new Map<string, PayloadShape>([
+      ['standing.appeal.decided', appealDecided],
+      ['standing.account_review.decided', shape({ account_review_id: {}, outcome: {} })],
+    ]);
+    const read = (path: string[], eventType = 'standing.appeal.decided', guard: ReadGuard = 'narrowed', line = 190) =>
+      ({ module: 'pay', file: 'modules/pay/src/subscribers.ts', line, eventType, path, guard });
+    const withReads = (reads: PayloadRead[], known: string[] = [], opaque: OpaquePayloadRead[] = []): string[] =>
+      runChecks([manifest('pay', 17)], { ...ctx, payloadReads: { scan: { reads, opaque, declared }, known } })
+        .filter((f) => f.check.startsWith('11 '))
+        .map((f) => `${f.severity}|${f.check}|${f.module}|${f.message}`);
+
+    test('a declared key, read through a narrowing helper, says nothing', () => {
+      expect(withReads([read(['appeal_id']), read(['outcome'])])).toEqual([]);
+    });
+
+    test('the key that shipped: `fraud_finding_id` on standing.appeal.decided is an error naming the real fields', () => {
+      const out = withReads([read(['fraud_finding_id'])]);
+      expect(out).toHaveLength(1);
+      expect(out[0]).toContain('error|11 payload-key-is-declared-by-the-owner|pay|');
+      expect(out[0]).toContain('reads `fraud_finding_id` from standing.appeal.decided');
+      expect(out[0]).toContain('fraud_finding_dr_id');
+    });
+
+    test('and `finding` on standing.account_review.decided', () => {
+      const out = withReads([read(['finding'], 'standing.account_review.decided', 'narrowed', 174)]);
+      expect(out).toHaveLength(1);
+      expect(out[0]).toContain('error|11 payload-key-is-declared-by-the-owner|pay|');
+      expect(out[0]).toContain('reads `finding` from standing.account_review.decided');
+    });
+
+    test('a path is reported truncated at the first key the owner does not declare', () => {
+      const out = withReads([read(['amount', 'amount_minor'])]);
+      expect(out[0]).toContain('reads `amount` from');
+      expect(out[0]).not.toContain('amount.amount_minor');
+    });
+
+    test('nothing below a `z.unknown()` field is claimed to be checked', () => {
+      expect(withReads([read(['subject', 'id']), read(['subject', 'type'])])).toEqual([]);
+    });
+
+    test('a key only some of a shared handler\'s events carry is a warning, not an error', () => {
+      const out = withReads([read(['outcome']), read(['outcome'], 'standing.account_review.decided'), read(['appeal_id']), read(['appeal_id'], 'standing.account_review.decided')]);
+      expect(out.filter((x) => x.startsWith('error|'))).toEqual([]);
+      expect(out).toHaveLength(1);
+      expect(out[0]).toContain('warning|11 payload-key-not-on-every-event|pay|');
+      expect(out[0]).toContain('reads `appeal_id`');
+    });
+
+    test('an entry on the known backlog warns instead of failing, and says where the entry lives', () => {
+      const out = withReads([read(['fraud_finding_id'])], ['pay|standing.appeal.decided|fraud_finding_id']);
+      expect(out).toHaveLength(1);
+      expect(out[0]).toContain('warning|11 payload-key-is-declared-by-the-owner|pay|');
+      expect(out[0]).toContain('tooling/arch/src/generate/payload-reads.ts');
+    });
+
+    test('the backlog never excuses a key it does not name', () => {
+      const out = withReads([read(['fraud_finding_id']), read(['finding'])], ['pay|standing.appeal.decided|finding']);
+      const errors = out.filter((x) => x.startsWith('error|'));
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toContain('fraud_finding_id');
+    });
+
+    test('a backlog entry nobody reads any more warns that it is stale', () => {
+      const out = withReads([read(['appeal_id'])], ['pay|standing.appeal.decided|fraud_finding_id']);
+      expect(out).toEqual(['warning|11 payload-read-backlog-stale|pay|pay|standing.appeal.decided|fraud_finding_id is on the known backlog in tooling/arch/src/generate/payload-reads.ts but no subscriber reads it any more: delete the entry']);
+    });
+
+    test('a nullable field read with nothing testing it warns; a guard anywhere on that read silences it', () => {
+      const raw = withReads([read(['fraud_finding_dr_id'], 'standing.appeal.decided', 'raw')]);
+      expect(raw).toHaveLength(1);
+      expect(raw[0]).toContain('warning|11 nullable-payload-read-unguarded|pay|');
+      expect(withReads([read(['fraud_finding_dr_id'], 'standing.appeal.decided', 'raw'), read(['fraud_finding_dr_id'], 'standing.appeal.decided', 'tested')])).toEqual([]);
+      expect(withReads([read(['appeal_id'], 'standing.appeal.decided', 'raw')])).toEqual([]);
+    });
+
+    test('a read the scanner cannot name is reported, not passed over as checked', () => {
+      const out = withReads([], [], [{ module: 'pay', file: 'modules/pay/src/subscribers.ts', line: 188, eventType: 'record.letter.signed', reason: 'computed key on payload: no literal' }]);
+      expect(out).toHaveLength(1);
+      expect(out[0]).toContain('warning|11 payload-read-unreadable|pay|');
+      expect(out[0]).toContain('is NOT checked against the owner');
     });
   });
 });
