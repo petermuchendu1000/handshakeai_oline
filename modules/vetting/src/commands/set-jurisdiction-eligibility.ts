@@ -8,7 +8,7 @@ import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { VettingJurisdictionEligibilityChanged } from '@pantheons/contracts/vetting';
 import { z } from 'zod';
 import { checkEligibilityInput, ELIGIBILITY_VALUES, REASON_CATEGORIES } from '../domain/eligibility';
-import { insertEligibility, lockCurrentEligibility, maxEligibilityVersion, supersedeEligibility } from '../infra/other-repos';
+import { insertEligibility, lockCurrentEligibility, maxEligibilityVersion, newId, supersedeEligibility } from '../infra/other-repos';
 import { errorsOf, isStaffWith, staffCan, vfail } from './support';
 
 export const SetJurisdictionEligibility = defineCommand({
@@ -35,13 +35,27 @@ export const SetJurisdictionEligibility = defineCommand({
     const refusal = checkEligibilityInput(input);
     if (refusal === 'reason_required') return vfail('eligibilityReasonRequired');
     if (refusal !== null) return vfail('invalidState', { reason: 'invalid_input' });
-    const dr = await ctx.recordDecision({ action: 'ELIGIBILITY/set', reasonCode: input.reasonCode, reasoning: input.reasoning, subject: { type: 'jurisdiction', id: `${input.countryCode}${input.regionCode ? `:${input.regionCode}` : ''}` }, commitments: ['C7'] });
+    // A Decision Record's `subject_id` is a uuid (18 §2.2, `standing.record_decision`), so the subject is the
+    // eligibility VERSION this command is about to write, not the jurisdiction's code. `GB` was passed here
+    // before, and `toUuid` threw `TypeError: Not a typed ID: GB` out of the kernel conversion — so this command
+    // could never list a single country, which is why `vetting.jurisdiction_eligibility` was empty on every
+    // database and `labs.DefineEngagement` refused every engagement with `COUNTRY_NOT_ELIGIBLE`. The id is
+    // minted first so the row the DR names is the row that gets written; the country and region are in `facts`.
+    const eligibilityId = await newId(ctx.tx);
+    const dr = await ctx.recordDecision({
+      action: 'ELIGIBILITY/set',
+      reasonCode: input.reasonCode,
+      reasoning: input.reasoning,
+      subject: { type: 'jurisdiction', id: eligibilityId },
+      commitments: ['C7'],
+      facts: { country_code: input.countryCode, region_code: input.regionCode, eligibility: input.eligibility, reason_category: input.reasonCategory },
+    });
     if (!dr.ok) return dr;
     return ctx.asWriter('vetting', async (w) => {
       const previous = await lockCurrentEligibility(w, input.countryCode, input.regionCode);
       const versionNo = (await maxEligibilityVersion(w, input.countryCode, input.regionCode)) + 1;
       if (previous) await supersedeEligibility(w, previous.id);
-      const eligibilityId = await insertEligibility(w, { ...input, versionNo, setBy: ctx.actor.userId as string, effectiveAt: ctx.now, decisionRecordId: toUuid(dr.value.decisionRecordId) });
+      await insertEligibility(w, { ...input, id: eligibilityId, versionNo, setBy: ctx.actor.userId as string, effectiveAt: ctx.now, decisionRecordId: toUuid(dr.value.decisionRecordId) });
       const emitted = await ctx.emit(
         VettingJurisdictionEligibilityChanged,
         { country_code: input.countryCode, ...(input.regionCode ? { region_code: input.regionCode } : {}), eligibility: input.eligibility, previous_eligibility: previous?.eligibility ?? null, waitlist_allowed: input.waitlistAllowed, version_no: versionNo },

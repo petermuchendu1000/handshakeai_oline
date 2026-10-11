@@ -104,14 +104,24 @@ export async function supersedeEligibility(writer: DbTransaction, id: string): P
   await sql(writer)`update vetting.jurisdiction_eligibility set status = 'superseded' where id = ${id} and status = 'current'`;
 }
 
+/**
+ * One uuid, minted by the database so it has the same v7 ordering as every row id (the idiom module 11, 13, 18
+ * and 25 already use). Needed when a row's id must exist BEFORE the row: a Decision Record's `subject_id` is a
+ * uuid, so the subject has to be identifiable at the moment the DR is recorded.
+ */
+export async function newId(tx: DbTransaction): Promise<string> {
+  const rows = await sql(tx)<{ id: string }[]>`select app.uuid_v7() as id`;
+  return (rows[0] as { id: string }).id;
+}
+
 export async function insertEligibility(
   writer: DbTransaction,
-  e: { countryCode: string; regionCode: string | null; versionNo: number; eligibility: Eligibility; reasonCategory: ReasonCategory | null; expectedOn: string | null; contractingEntityRef: string | null; publicNoteKey: string | null; waitlistAllowed: boolean; setBy: string; effectiveAt: Instant; decisionRecordId: string },
+  e: { id: string; countryCode: string; regionCode: string | null; versionNo: number; eligibility: Eligibility; reasonCategory: ReasonCategory | null; expectedOn: string | null; contractingEntityRef: string | null; publicNoteKey: string | null; waitlistAllowed: boolean; setBy: string; effectiveAt: Instant; decisionRecordId: string },
 ): Promise<string> {
   const rows = await sql(writer)<{ id: string }[]>`
-    insert into vetting.jurisdiction_eligibility (country_code, region_code, version_no, eligibility, reason_category, expected_on, contracting_entity_ref, public_note_key,
+    insert into vetting.jurisdiction_eligibility (id, country_code, region_code, version_no, eligibility, reason_category, expected_on, contracting_entity_ref, public_note_key,
       waitlist_allowed, status, set_by, effective_at, decision_record_id, recorded_by)
-    values (${e.countryCode}, ${e.regionCode}, ${e.versionNo}, ${e.eligibility}, ${e.reasonCategory}, ${e.expectedOn}, ${e.contractingEntityRef}, ${e.publicNoteKey},
+    values (${e.id}, ${e.countryCode}, ${e.regionCode}, ${e.versionNo}, ${e.eligibility}, ${e.reasonCategory}, ${e.expectedOn}, ${e.contractingEntityRef}, ${e.publicNoteKey},
       ${e.waitlistAllowed}, 'current', ${e.setBy}, ${e.effectiveAt}, ${e.decisionRecordId}, app.uid())
     returning id`;
   return rows[0]?.id as string;
