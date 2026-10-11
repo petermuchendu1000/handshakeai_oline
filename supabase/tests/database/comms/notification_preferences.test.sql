@@ -1,6 +1,6 @@
 -- comms.notification_preferences (22 §2.2, §4.9; COM-2 E-48 write guard).
 begin;
-select no_plan();
+select plan(14);
 
 select tests.make_tenant('A') as lab_a \gset
 select tests.make_tenant('B') as lab_b \gset

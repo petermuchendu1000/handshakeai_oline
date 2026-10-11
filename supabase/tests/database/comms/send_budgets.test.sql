@@ -1,7 +1,7 @@
 -- comms.send_budgets and comms.reserve_send_budget (22 §2.2, §4.4; COM-7; 02 row 9; 35 R-150).
 -- Resend Free: 100 a day, 3,000 a month; reserve 30 for p0/p1; nudge headroom 20 (the parameter defaults).
 begin;
-select no_plan();
+select plan(24);
 
 select tests.make_practitioner() as prc \gset
 select tests.make_staff(array['comms_editor']) as editor \gset

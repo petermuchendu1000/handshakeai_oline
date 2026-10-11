@@ -1,7 +1,7 @@
 -- comms.notification_types (22 §2.2 catalogue, 35 R-034, R-045, integration round 2): seeded catalogue, rights lock,
 -- required facts, lock-screen privacy, catalogue resolution, RLS.
 begin;
-select no_plan();
+select plan(24);
 
 select tests.make_practitioner() as prc \gset
 

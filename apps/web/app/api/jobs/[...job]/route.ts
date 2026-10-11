@@ -89,6 +89,15 @@ export async function POST(request: NextRequest, context: { params: Promise<{ jo
         else failure = result.error?.code ?? kernelError('platform', 'dependencyUnavailable').code;
       } else {
         output = (result ?? {}) as Record<string, unknown>;
+        /*
+         * A flow that reports its own failure in its summary (the release phases: `allPassed: false` with an
+         * `errorCode`) must fail the RUN, not just say so in the body. CI decides on the HTTP status
+         * (`tooling/ops/src/job-call.ts` exits on `response.ok`), and `deploy-production.yml` rolls both Workers
+         * back only when the sync step fails — so without this a release sync that installed nothing answered
+         * 200 and the deploy stood. The dispatch route has always read `errorCode` this way; both doors must.
+         */
+        const errorCode = (output as { errorCode?: unknown }).errorCode;
+        if (typeof errorCode === 'string') failure = errorCode;
       }
     } catch {
       failure = kernelError('platform', 'dependencyUnavailable').code;

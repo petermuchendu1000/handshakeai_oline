@@ -257,9 +257,27 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
           if (ok.ok) approved += 1;
           else failures.push(`ApproveCommitmentParameter(${row.param_key}) → ${ok.error.code}${ok.error.details ? ` ${JSON.stringify(ok.error.details)}` : ''}`);
         }
-        // `checkEffectiveFrom` refuses a date at or before `ctx.now`, so each value is effective a little ahead;
-        // the injected clock then moves past that, or every later step would read the parameter as missing.
-        rt.clock.advance(10 * 60_000);
+        // `checkEffectiveFrom` refuses a date at or before `ctx.now`, so every value is proposed effective a
+        // little ahead and the injected clock then has to move past it, or every later step reads the
+        // parameter as missing — which is exactly what `PLATFORM.PARAMETER_MISSING` meant here before.
+        //
+        // The instant to move past is READ BACK OUT OF THE DATABASE, not computed from the Node clock. A blind
+        // `advance(10 * 60_000)` happened to be enough, but it was arithmetic on one clock about a row written
+        // under another: `SeedClock` ticks a second per read, so the injected clock runs minutes ahead of real
+        // time inside a loop this size, and the overshoot future-dates every later row in the world for no
+        // reason. Advancing to one second past the latest `effective_from` the database actually holds is both
+        // sufficient and minimal, whatever the two clocks think of each other.
+        // Epoch seconds, not a rendered timestamp: `::text` on a timestamptz is a Postgres-shaped string that
+        // `Date.parse` reads only by accident, and the point of this read is to stop guessing about time.
+        const latest = await rt.sql<{ epoch: string | null }>(
+          `select extract(epoch from max(effective_from))::text as epoch from ops.commitment_parameters where status = 'approved'`,
+        );
+        if (latest[0]?.epoch) {
+          const latestMs = Number(latest[0].epoch) * 1000;
+          const gap = latestMs + 1_000 - Date.parse(rt.clock.peek());
+          if (gap > 0) rt.clock.advance(gap);
+          ctx.note(`latest approved effective_from ${new Date(latestMs).toISOString()}; injected clock advanced ${Math.max(gap, 0)}ms to ${rt.clock.peek()}`);
+        }
         await relay(ctx, true);
         ctx.note(`commitment parameters approved by two people: ${approved}/${proposed.length} (attempted ${proposed.length - skipped.length}, not attempted ${skipped.length})`);
         for (const f of failures) ctx.note(`[failed] ${f}`);

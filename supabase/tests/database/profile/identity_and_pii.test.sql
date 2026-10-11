@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 grant usage on schema extensions to app_system, app_retention;
-select * from no_plan();
+select * from plan(38);
 
 select tests.make_practitioner() as prc_1 \gset
 select tests.make_practitioner() as prc_2 \gset

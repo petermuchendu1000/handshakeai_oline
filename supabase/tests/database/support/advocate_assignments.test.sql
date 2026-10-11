@@ -1,7 +1,7 @@
 -- support.advocate_assignments (24 §2.2, §4.8; D-49; 35 R-085, R-086): append-only staff decisions projected into
 -- advocate_current in the same transaction; app.is_advocate_for feeds 18's read policy and conflict exclusion.
 begin;
-select no_plan();
+select plan(15);
 
 select tests.make_practitioner() as prc_1 \gset
 select tests.make_practitioner() as prc_2 \gset

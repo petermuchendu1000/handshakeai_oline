@@ -1,6 +1,6 @@
 -- comms.chat_integrations (v1, S-30, D-59): Slack/Teams installs per lab; token never selectable.
 begin;
-select no_plan();
+select plan(8);
 
 select tests.comms_lab_permissions();
 select tests.make_tenant('A') as lab_a \gset

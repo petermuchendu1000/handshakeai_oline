@@ -1,6 +1,6 @@
 -- comms.messages (22 §2.2, §3.2; COM-1, COM-2, COM-6, COM-11) and the reporting view comms.rv_rights_notice_delivery.
 begin;
-select no_plan();
+select plan(24);
 
 select tests.make_tenant('A') as lab_a \gset
 select tests.make_practitioner() as prc_1 \gset

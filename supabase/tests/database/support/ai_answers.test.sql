@@ -1,6 +1,6 @@
 -- support.ai_answers (24 §2.2, §3.7, §4.3; C8, I-3, I-4): labelled, sourced, never a gate; feedback set once.
 begin;
-select no_plan();
+select plan(16);
 
 select tests.make_practitioner() as prc_1 \gset
 select tests.make_practitioner() as prc_2 \gset

@@ -1,6 +1,6 @@
 -- comms.webhook_delivery_attempts (22 §2.2): append-only attempt log, tenant-scoped.
 begin;
-select no_plan();
+select plan(11);
 
 select tests.comms_lab_permissions();
 select tests.make_tenant('A') as lab_a \gset

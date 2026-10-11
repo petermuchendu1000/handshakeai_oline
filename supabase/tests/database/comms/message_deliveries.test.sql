@@ -1,6 +1,6 @@
 -- comms.message_deliveries (22 §2.2, §4.3): append-only provider events, deduped on provider_event_id.
 begin;
-select no_plan();
+select plan(10);
 
 select tests.make_practitioner() as prc_1 \gset
 select tests.make_practitioner() as prc_2 \gset

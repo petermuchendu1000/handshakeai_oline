@@ -1,6 +1,6 @@
 -- support.account_teams (24 §2.2, §3.5; L-25): one per tenant, opt-in shared channel with acknowledgement.
 begin;
-select no_plan();
+select plan(12);
 
 select tests.support_lab_permissions();
 select tests.make_tenant('A') as lab_a \gset

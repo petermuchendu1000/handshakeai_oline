@@ -1,6 +1,6 @@
 -- support.contact_routes (24 §2.2, §2.3): the seeded catalogue, route rules the database holds, RLS.
 begin;
-select no_plan();
+select plan(14);
 
 select tests.make_practitioner() as prc \gset
 

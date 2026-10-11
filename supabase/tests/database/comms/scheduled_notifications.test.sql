@@ -1,6 +1,6 @@
 -- comms.scheduled_notifications (22 §2.2, §3.6): one pending nudge per type and subject; staff and jobs read.
 begin;
-select no_plan();
+select plan(6);
 
 select tests.make_practitioner() as prc \gset
 select tests.make_staff(array['support_agent']) as agent \gset

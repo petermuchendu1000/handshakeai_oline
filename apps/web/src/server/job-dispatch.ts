@@ -11,9 +11,10 @@
  *      `JobDeclaration` gains a flow slot (reported by 11 and 13).
  *   2. no declaration and no flow → `not_declared`: a schedule row for a job this release does not carry.
  *   3. declared `kind: 'workflow'` with no flow registered → `workflow_flow_missing`, refused rather than run.
- *      `staffing.issue_ending_notices`, `standing.anchor_chain_day` and `platform.execute_retention` are in this
- *      state, all three commitment-critical; running them as single commands puts a long cross-module operation
- *      inside ONE transaction, and retention deletes across every module's tables. Reported to 14, 18 and 26.
+ *      `staffing.issue_ending_notices` and `standing.anchor_chain_day` are in this state, both
+ *      commitment-critical; running them as single commands puts a long cross-module operation inside ONE
+ *      transaction. Reported to 14 and 18. `platform.execute_retention` was the third until 26's `workflows` were
+ *      bound below — retention deletes across every module's tables, so it may never hold one transaction.
  *   4. otherwise the declared command, inside one transaction.
  *
  * `jobDeclarations()` is the release's schedule set, and it unions BOTH declaration sites: `jobs.ts` and the
@@ -25,6 +26,7 @@ import * as comms from '@pantheons/comms';
 import * as iam from '@pantheons/iam';
 import * as labs from '@pantheons/labs';
 import * as pay from '@pantheons/pay';
+import * as platform from '@pantheons/platform';
 import * as profile from '@pantheons/profile';
 import { jobs } from './composition';
 import { commsRuntime } from './comms-runtime';
@@ -32,6 +34,7 @@ import { getServerEnv } from './env';
 import { iamRuntime } from './iam-runtime';
 import { labsRuntime } from './labs-runtime';
 import { payRuntime } from './pay-runtime';
+import { platformRuntime, unboundCatalogues, type ReleasePhase } from './platform-runtime';
 import { profileRuntime } from './profile-runtime';
 
 /** A module flow that runs OUTSIDE any transaction and opens its own short ones per command (00 §10, 26 §4.6). */
@@ -44,6 +47,27 @@ export type ResolvedJob =
   | { readonly path: 'workflow'; readonly run: JobFlow; readonly declaration: RegisteredJob | null }
   | { readonly path: 'command'; readonly declaration: RegisteredJob }
   | { readonly path: 'refuse'; readonly reason: 'not_declared' | 'workflow_flow_missing' };
+
+/**
+ * 26's own registered flows (`platform.workflows`), bound to one `PlatformRuntime`: the retention sweep and both
+ * phases of the two-phase release (ADR-0032). They belong in this map like every other module's, and until they
+ * were here `platform.execute_retention` was refused as `workflow_flow_missing` at `POST /api/jobs/<job>` and the
+ * dispatch route carried a private overlay of its own — an overlay that duplicates the real map is the next thing
+ * to drift, so it is gone.
+ *
+ * The release outcome is returned with `unboundCatalogues` appended: the flow reports the steps it ran, and this
+ * says which catalogues this release does not carry at all, so a short step list can never read as a complete one.
+ */
+function platformFlow(name: string, fn: (rt: platform.PlatformRuntime) => Promise<unknown>): JobFlow {
+  return async (correlationId: string): Promise<unknown> => {
+    // `platform.release_preflight` is the read-only phase; every other flow of 26 applies.
+    const phase: ReleasePhase = name === 'platform.release_preflight' ? 'preflight' : 'sync';
+    const input = { correlationId, phase, declarations: jobDeclarations() };
+    const outcome = await fn(platformRuntime(input));
+    if (name === 'platform.execute_retention') return outcome;
+    return { ...(outcome as Record<string, unknown>), unboundCatalogues: unboundCatalogues(input) };
+  };
+}
 
 /** Provider flows, keyed by job name. Standing's and vetting's are not here: their runtimes are still pending. */
 const flows: Readonly<Record<string, JobFlow>> = {
@@ -58,6 +82,9 @@ const flows: Readonly<Record<string, JobFlow>> = {
       name,
       (c: string) => j.run(iamRuntime(), c, { acceptUrlBase: getServerEnv().APP_ORIGIN ?? '' }),
     ]),
+  ),
+  ...Object.fromEntries(
+    Object.entries(platform.workflows).map(([name, fn]) => [name, platformFlow(name, fn as (rt: platform.PlatformRuntime) => Promise<unknown>)]),
   ),
 };
 

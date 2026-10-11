@@ -1,6 +1,6 @@
 -- comms.webhook_deliveries (22 §2.2, §3.5): tenant composite keys, one delivery per endpoint and event, retries.
 begin;
-select no_plan();
+select plan(12);
 
 select tests.comms_lab_permissions();
 select tests.make_tenant('A') as lab_a \gset

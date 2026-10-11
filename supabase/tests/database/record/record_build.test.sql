@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 grant usage on schema extensions to app_system, app_retention;
-select * from no_plan();
+select * from plan(11);
 
 -- Build resolvers exist and run read-only.
 select has_function('record'::name, 'public_masthead'::name, 'public_masthead resolver installed');

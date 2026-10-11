@@ -1,6 +1,6 @@
 -- support.advocate_current (24 §2.2): projection, one row per scope, rebuildable (job support.rebuild_advocate_current).
 begin;
-select no_plan();
+select plan(9);
 
 select tests.make_practitioner() as prc_1 \gset
 select tests.make_staff(array['practitioner_advocate']) as adv \gset

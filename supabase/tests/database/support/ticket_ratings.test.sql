@@ -1,6 +1,6 @@
 -- support.ticket_ratings (24 §2.2, E-54): one rating per resolution by the requester; only the comment is erasable.
 begin;
-select no_plan();
+select plan(12);
 
 select tests.make_practitioner() as prc_1 \gset
 select tests.make_practitioner() as prc_2 \gset

@@ -1,7 +1,7 @@
 -- Support never decides (24 §1.3, I-5; C4, C5, D-53): writer_support and support_owner hold no write on Standing or
 -- Pay tables, and execute only the Standing kernel commands every writer may call (a privacy outcome is a DR).
 begin;
-select no_plan();
+select plan(6);
 
 select is_empty($$ select c.oid::regclass::text || ' ' || priv
                     from pg_class c join pg_namespace n on n.oid = c.relnamespace

@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 grant usage on schema extensions to app_system, app_retention;
-select * from no_plan();
+select * from plan(16);
 
 -- Metric functions are installed as `ledger.fn_<key>_v<N>(text,date,date,timestamptz)` with an `_inputs` companion.
 select has_function('ledger'::name, 'fn_lg_app_sla_v1'::name, 'LG-APP-SLA v1 function installed');

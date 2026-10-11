@@ -1,6 +1,6 @@
 -- comms.in_app_notifications (22 §2.2, §3.3): E-55 items, owner-only, state machine.
 begin;
-select no_plan();
+select plan(12);
 
 select tests.make_practitioner() as prc_1 \gset
 select tests.make_practitioner() as prc_2 \gset

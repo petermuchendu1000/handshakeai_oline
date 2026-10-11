@@ -1,7 +1,7 @@
 -- comms.templates (22 §2.2): one per type and channel, rights flag copied from the type, staff-only; deploy check
 -- comms.catalogue_complete (mechanism).
 begin;
-select no_plan();
+select plan(13);
 
 select tests.make_practitioner() as prc \gset
 select tests.make_staff(array['comms_editor']) as editor \gset

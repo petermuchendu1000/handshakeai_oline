@@ -1,6 +1,6 @@
 -- comms.reply_routes (22 §2.2, §4.8; 35 R-149): per-message reply tokens and the static support@ route.
 begin;
-select no_plan();
+select plan(7);
 
 select tests.make_practitioner() as prc \gset
 select tests.make_staff(array['comms_editor']) as editor \gset

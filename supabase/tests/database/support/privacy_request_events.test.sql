@@ -1,6 +1,6 @@
 -- support.privacy_request_events (24 §2.2): append-only history; decided and extended need their DR.
 begin;
-select no_plan();
+select plan(8);
 
 select tests.make_practitioner() as prc_1 \gset
 select tests.make_practitioner() as prc_2 \gset

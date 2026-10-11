@@ -1,6 +1,6 @@
 -- comms.push_subscriptions (v1, S-29, D-81): owner-scoped, encrypted endpoint and keys never selectable.
 begin;
-select no_plan();
+select plan(6);
 
 select tests.make_practitioner() as prc_1 \gset
 select tests.make_practitioner() as prc_2 \gset

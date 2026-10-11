@@ -1,7 +1,7 @@
 -- comms.template_versions (22 §2.2, §3.1; COM-11, COM-12): immutable after draft, two-person publish, Legal for
 -- rights templates, required facts, no images, in-app CTA routes, one published version per template.
 begin;
-select no_plan();
+select plan(24);
 
 select tests.make_practitioner() as prc \gset
 select tests.make_staff(array['legal_approver']) as legal \gset

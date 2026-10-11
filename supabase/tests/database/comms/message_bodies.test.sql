@@ -1,7 +1,7 @@
 -- comms.message_bodies (22 §2.2): erasable companion; owner and comms:read staff read; insert-only; app_retention
 -- deletes whole rows and the message keeps its metadata (22 §5.4 comms.on_account_deleted).
 begin;
-select no_plan();
+select plan(9);
 
 select tests.make_practitioner() as prc_1 \gset
 select tests.make_practitioner() as prc_2 \gset

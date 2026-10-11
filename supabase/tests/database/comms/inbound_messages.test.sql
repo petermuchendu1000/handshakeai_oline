@@ -1,6 +1,6 @@
 -- comms.inbound_messages (22 §2.2, §4.8): parsed inbound mail, status set once, retention-deletable.
 begin;
-select no_plan();
+select plan(9);
 
 select tests.make_practitioner() as prc \gset
 select tests.make_staff(array['support_agent']) as agent \gset

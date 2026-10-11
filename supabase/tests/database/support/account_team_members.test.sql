@@ -1,6 +1,6 @@
 -- support.account_team_members (24 §2.2, §3.5; I-15, AP5): named contacts, pseudonymous practitioner liaisons, deputies.
 begin;
-select no_plan();
+select plan(15);
 
 select tests.support_lab_permissions();
 select tests.make_tenant('A') as lab_a \gset

@@ -1,6 +1,6 @@
 -- comms.quiet_hours (22 §2.2; S-29 defaults 21:00-08:00, 3 non-security pushes a day).
 begin;
-select no_plan();
+select plan(7);
 
 select tests.make_practitioner() as prc_1 \gset
 select tests.make_practitioner() as prc_2 \gset

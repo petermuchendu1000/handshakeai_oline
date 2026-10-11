@@ -1,6 +1,6 @@
 -- comms.suppressions (22 §2.2): one active suppression per address, complaints never block rights in-app copies.
 begin;
-select no_plan();
+select plan(7);
 
 select tests.make_practitioner() as prc \gset
 select tests.make_staff(array['support_agent']) as agent \gset

@@ -1,6 +1,6 @@
 -- comms.topic_subscriptions (v1, M-20, 35 R-161): account or visitor subscriber, double opt-in.
 begin;
-select no_plan();
+select plan(8);
 
 select tests.make_practitioner() as prc_1 \gset
 select tests.make_practitioner() as prc_2 \gset

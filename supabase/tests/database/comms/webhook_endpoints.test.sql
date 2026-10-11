@@ -1,6 +1,6 @@
 -- comms.webhook_endpoints (22 §2.2, §3.4; COM-9): tenant rows, secrets never selectable, state machine.
 begin;
-select no_plan();
+select plan(19);
 
 select tests.comms_lab_permissions();
 select tests.make_tenant('A') as lab_a \gset

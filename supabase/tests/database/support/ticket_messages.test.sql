@@ -1,6 +1,6 @@
 -- support.ticket_messages (24 §2.2; I-2, I-4; C8; erasure 24 §4.11): insert-only erasable thread.
 begin;
-select no_plan();
+select plan(28);
 
 select tests.support_lab_permissions();
 select tests.make_tenant('A') as lab_a \gset

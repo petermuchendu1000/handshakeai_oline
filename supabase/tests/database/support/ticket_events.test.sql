@@ -1,6 +1,6 @@
 -- support.ticket_events (24 §2.2): append-only history; requesters see a filtered timeline.
 begin;
-select no_plan();
+select plan(12);
 
 select tests.support_lab_permissions();
 select tests.make_tenant('A') as lab_a \gset

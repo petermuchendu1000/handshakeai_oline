@@ -1,6 +1,6 @@
 -- support.ticket_escalations (24 §2.2, §3.3, §4.5): append-only hand-offs; Support routes, the target decides.
 begin;
-select no_plan();
+select plan(14);
 
 select tests.support_lab_permissions();
 select tests.make_tenant('A') as lab_a \gset

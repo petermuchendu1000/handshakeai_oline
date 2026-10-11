@@ -1,6 +1,6 @@
 -- support.ticket_links (24 §2.2; I-8, I-14; C20): pointers only, lab kinds restricted, staff-only T&S links.
 begin;
-select no_plan();
+select plan(15);
 
 select tests.support_lab_permissions();
 select tests.make_tenant('A') as lab_a \gset

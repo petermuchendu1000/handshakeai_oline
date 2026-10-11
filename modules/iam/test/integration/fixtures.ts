@@ -7,8 +7,9 @@
  *   · a Decision Recorder, because the staff-access commands are consequential and fail closed with
  *     `STANDING.KERNEL_NOT_WIRED` without one (37 §5).
  */
-import { createDbHarness, dbActors } from '@pantheons/testing/db';
-import { defineQuery, fail, formatTypedId, ok, type DecisionRecorder, type QueryDefinition } from '@pantheons/kernel';
+import { createDbHarness, dbActors, type Harness as DbHarness } from '@pantheons/testing/db';
+import { defineQuery, fail, ok, type QueryDefinition } from '@pantheons/kernel';
+import { assertDecisionsWouldBeAccepted, clearRecordedDecisions, decisions, recordedDecisions } from './decisions';
 import { GetPayOwed } from '@pantheons/contracts/pay';
 import { ListActivePlacements } from '@pantheons/contracts/staffing';
 import { queries } from '../../src/registry';
@@ -59,28 +60,39 @@ const fakePlacements = defineQuery(ListActivePlacements, {
     }),
 });
 
-/**
- * The Decision Recorder the commands see in tests.
- *
- * It answers the **typed** id `dcr_…`, because that is what the real one answers (`packages/db/src/audit.ts`).
- * This fake used to hand back a bare uuid, and that single difference hid a live defect: every
- * `decision_record_id` the staff-access commands wrote went into a uuid column, a `::uuid` cast and a
- * `z.uuid()` output untranslated, and the tests passed because the fake had already done the conversion the
- * production code was missing. A fake that is easier to satisfy than the real thing proves nothing.
- */
-export const decisions: DecisionRecorder = {
-  recordDecision: async () => ok({ decisionRecordId: formatTypedId('dcr', crypto.randomUUID()), ref: 'DR-2026-10-10-000001' }),
-};
+export { decisions, recordedDecisions } from './decisions';
 
 const withUpstreams = [...queries, fakePayOwed, fakePlacements] as unknown as readonly QueryDefinition[];
 
 /** The harness with the upstream fakes and a Decision Recorder wired. */
-export const { withRollback, closeDb } = createDbHarness({
+const harness = createDbHarness({
   name: 'iam-rest',
   queries: withUpstreams,
   decisions,
   flags: { 'iam.phone_verification': true },
 });
+
+export const closeDb = harness.closeDb;
+
+/**
+ * The harness's `withRollback`, plus the check that makes the Decision Recorder fake worth trusting: after the
+ * test body, every Decision Record the test wrote is replayed against the live `standing.*` catalogues, which
+ * is what `standing.record_decision` checks in SQL (see `decisions.ts`). A command that records an action,
+ * reason code, subject type, reasoning length or commitment set 18 would refuse fails here.
+ *
+ * `actorKind` is the kind the recorded decisions were made by; staff unless a test says otherwise, because
+ * `allowed_actor_kinds` differs between a person and a job.
+ */
+export async function withRollback(fn: (h: DbHarness) => Promise<void>, options: { readonly decisionActorKind?: string } = {}): Promise<void> {
+  await harness.withRollback(async (h) => {
+    clearRecordedDecisions();
+    await fn(h);
+    await assertDecisionsWouldBeAccepted((role, text, params) => h.sql(role as never, text, params as never) as Promise<Record<string, unknown>[]>, options.decisionActorKind ?? 'staff');
+  });
+}
+
+/** How many Decision Records the test body wrote, for the tests that assert on the count. */
+export const decisionCount = (): number => recordedDecisions().length;
 
 export { fixtureIds, hex64, type Harness } from '@pantheons/testing/db';
 export const anonymous = dbActors.anonymous;

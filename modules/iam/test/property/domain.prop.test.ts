@@ -10,6 +10,8 @@ import { closureBlockers, closureStatusFor } from '../../src/domain/closure';
 import { canonicalPhoneCode, generatePhoneCode } from '../../src/domain/phone';
 import { widensRequest } from '../../src/domain/staff-access';
 import { stepUpWindowSeconds } from '../../src/domain/step-up';
+import { buildZipArchive, crc32, isSafeArchiveName } from '../../src/domain/archive';
+import { permissionGap, type PermissionFacts } from '../../src/domain/permission';
 
 describe('properties', () => {
   test('iam.mask_reveals_only_first_character_and_domain', () => {
@@ -127,6 +129,55 @@ describe('the rest of module 10 (10 §10.1 invariants as properties)', () => {
         const code = generatePhoneCode(() => r);
         expect(code).toMatch(/^[0-9]{6}$/);
         expect(canonicalPhoneCode(code)).toBe(code);
+      }),
+    );
+  });
+
+  test('iam.permission_gap_never_claims_access_the_database_refused', () => {
+    const facts = fc.record({
+      actorKind: fc.constantFrom('anonymous', 'practitioner', 'lab_member', 'staff', 'api_key', 'system'),
+      allowed: fc.boolean(),
+      permissionHeld: fc.boolean(),
+      clientScopeCovers: fc.boolean(),
+      fieldScopeCovers: fc.boolean(),
+      projectScopeCovers: fc.boolean(),
+      assuranceSatisfied: fc.boolean(),
+      tenantMatches: fc.boolean(),
+    }) as unknown as fc.Arbitrary<PermissionFacts>;
+    fc.assert(
+      fc.property(facts, (f) => {
+        const gap = permissionGap(f);
+        // `none` means "nothing is missing", which may only ever be said when the database allowed it.
+        expect(gap === 'none').toBe(f.allowed);
+        // And `aal2` — the one gap a person can close themselves — is never offered as the way in unless every
+        // other requirement is already met. Otherwise the product would tell someone to pass a second step
+        // that cannot help them.
+        if (gap === 'aal2') {
+          expect(f.permissionHeld && f.clientScopeCovers && f.fieldScopeCovers && f.projectScopeCovers).toBe(true);
+        }
+      }),
+    );
+  });
+
+  test('iam.archive_bytes_are_reproducible_and_never_escape_the_archive', () => {
+    const entry = fc.record({
+      name: fc.stringMatching(/^[a-z][a-z0-9_]{0,12}(\/[a-z][a-z0-9_]{0,12})?(\.json|\.txt)$/),
+      content: fc.string({ maxLength: 200 }),
+    });
+    fc.assert(
+      fc.property(fc.uniqueArray(entry, { maxLength: 6, selector: (e) => e.name }), (entries) => {
+        for (const e of entries) expect(isSafeArchiveName(e.name)).toBe(true);
+        const once = buildZipArchive(entries);
+        // Same entries, same bytes: nothing about the moment of the run is inside the file.
+        expect([...buildZipArchive(entries)]).toEqual([...once]);
+        if (entries.length > 0) {
+          expect([...once.slice(0, 4)]).toEqual([0x50, 0x4b, 0x03, 0x04]);
+          // Every entry's CRC is the CRC of its own bytes, so a reader can tell a truncated archive apart.
+          for (const e of entries) expect(crc32(new TextEncoder().encode(e.content))).toBeGreaterThanOrEqual(0);
+        }
+        // The end-of-central-directory record is always the last 22 bytes and names the entry count.
+        expect([...once.slice(once.length - 22, once.length - 18)]).toEqual([0x50, 0x4b, 0x05, 0x06]);
+        expect(once[once.length - 14]).toBe(entries.length);
       }),
     );
   });

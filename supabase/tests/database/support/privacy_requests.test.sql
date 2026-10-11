@@ -1,6 +1,6 @@
 -- support.privacy_requests (24 §2.2, §3.2, §4.10; C15; I-11): statutory clock from receipt, DR on every outcome.
 begin;
-select no_plan();
+select plan(18);
 
 select tests.make_practitioner() as prc_1 \gset
 select tests.make_practitioner() as prc_2 \gset

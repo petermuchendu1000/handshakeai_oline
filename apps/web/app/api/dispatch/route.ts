@@ -28,13 +28,11 @@ import { executeCommand, systemActor, type ActorContext, type SchemaName } from 
 import {
   CheckCriticalSchedules,
   DispatchDueJobs,
-  ExecuteRetention,
   FinishJobRun,
   RelayOutbox,
   SyncSchedules,
   criticalJobNames,
   deliverEvent,
-  executeRetentionFlow,
   loadOutboxEvent,
   peekIssuer,
   RecordConsumerFailure,
@@ -54,25 +52,11 @@ const DISPATCH_JOB = 'platform.dispatch_due_jobs';
 
 const problem = (status: number, code: string) => NextResponse.json({ code }, { status, headers: { 'cache-control': 'no-store' } });
 
-/**
- * Module 26's own flow, until it is added to `job-dispatch.ts`'s `flows` map (a one-line change that file's owner
- * holds). `platform.execute_retention` is declared `kind: 'workflow'` precisely because 26 §4.7's sweep calls
- * every module's erase function: one transaction across all of them would let a late failure roll back deletions
- * whose receipts were already written, and a deletion receipt is an append-only fact (CLAUDE.md principle 2).
- */
-const PLATFORM_FLOWS: Readonly<Record<string, JobFlow>> = {
-  'platform.execute_retention': (correlationId: string) =>
-    executeRetentionFlow({
-      executeRetention: (input) => runCommand(ExecuteRetention, systemActor('platform.execute_retention', correlationId), input) as never,
-      now: () => new Date().toISOString(),
-    }),
-};
-
 /** Runs one claimed job the way the shared resolver says, then finishes its run. */
 async function runClaimedJob(claim: DispatchClaim): Promise<{ status: 'succeeded' | 'failed' | 'skipped'; errorCode: string | null }> {
   const actor: ActorContext = systemActor(claim.jobName as `${SchemaName}.${string}`, claim.correlationId);
   const resolved = resolveJob(claim.jobName);
-  const flow: JobFlow | null = PLATFORM_FLOWS[claim.jobName] ?? (resolved.path === 'workflow' ? resolved.run : null);
+  const flow: JobFlow | null = resolved.path === 'workflow' ? resolved.run : null;
 
   if (flow !== null) {
     // Outside any transaction: the flow opens its own per command (00 §10, 26 §4.6).
