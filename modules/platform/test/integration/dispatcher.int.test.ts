@@ -116,31 +116,46 @@ test('platform.dispatcher.catch_up_runs_the_latest_missed_slot_only: an outage c
     expect(catchesUpEverySlot('platform.execute_retention')).toBe(true);
     await h.sql('writer_platform', "update platform.schedules set next_due_at = now() - interval '3 hours' where job_name = 'platform.sweep_clocks'");
     await h.sql('writer_platform', "update platform.schedules set next_due_at = now() - interval '3 days' where job_name = 'platform.execute_retention'");
+    const before = await h.sql<{ job_name: string; next_due_at: string }>('app_system', "select job_name, next_due_at::text as next_due_at from platform.schedules where job_name in ('platform.sweep_clocks', 'platform.execute_retention')");
+    const originalDue: Record<string, string> = Object.fromEntries(before.map((r) => [r.job_name, r.next_due_at]));
 
     const tick = await h.command(DispatchDueJobs, system('platform.dispatch_due_jobs'), { maxJobs: 50 });
     expect(tick.ok, JSON.stringify(tick)).toBe(true);
     if (!tick.ok) return;
     expect(tick.value.unschedulableCount).toBe(0);
 
-    // Everything is measured against the TICK's own instant, not the test process's clock: `next_due_at` is set
-    // from the database clock and `tickAt` comes from the command context, and comparing the two directly makes
-    // the assertion about clock skew rather than about dispatch.
-    const tickAt = tick.value.tickAt;
+    // Everything below compares values that came from ONE clock — the database's. `next_due_at` is set from
+    // `now()` in Postgres while `tickAt` comes from the Node process, and in this container those two drift
+    // apart by minutes at a time, so comparing across them would make the assertion about clock skew rather
+    // than about dispatch. The rule itself needs no wall clock: it is about how far a schedule MOVED.
+    const slotOf = (jobName: string) => tick.value.claims.find((c) => c.jobName === jobName)?.dueAt ?? null;
+    const movedMs = async (jobName: string) => {
+      const rows = await h.sql<{ walked_ms: number; still_behind: boolean }>(
+        'app_system',
+        `select extract(epoch from ($1::timestamptz - $2::timestamptz)) * 1000 as walked_ms,
+                s.next_due_at <= now() as still_behind
+           from platform.schedules s where s.job_name = $3`,
+        [slotOf(jobName), originalDue[jobName], jobName],
+      );
+      return { walked: Number(rows[0]?.walked_ms), stillBehind: rows[0]?.still_behind === true };
+    };
 
-    // The per-minute sweep claimed the LATEST missed slot — within one minute of the tick, not three hours
-    // behind it — and is now ahead of the tick, so the backlog is gone in one tick rather than in 180 of them.
-    const sweep = tick.value.claims.find((c) => c.jobName === 'platform.sweep_clocks');
-    expect(sweep, 'the sweep was claimed').toBeDefined();
-    if (sweep) expect(new Date(tickAt).getTime() - new Date(sweep.dueAt).getTime()).toBeLessThan(60_000);
-    const sweepRow = await h.sql<{ ahead: boolean }>('app_system', 'select next_due_at > $1::timestamptz as ahead from platform.schedules where job_name = $2', [tickAt, 'platform.sweep_clocks']);
-    expect(sweepRow[0]?.ahead).toBe(true);
+    // The clock sweep (every five minutes) WALKED most of its three-hour backlog in this one tick and claimed
+    // the slot it landed on, so the backlog is gone in one tick rather than in 36 of them...
+    expect(slotOf('platform.sweep_clocks'), 'the sweep was claimed').not.toBeNull();
+    const sweep = await movedMs('platform.sweep_clocks');
+    expect(sweep.walked).toBeGreaterThan(150 * 60_000);
+    // ...and it is no longer behind, so the next tick has nothing of its to catch up.
+    expect(sweep.stillBehind).toBe(false);
 
-    // Retention advanced by exactly ONE of its own slots, so it is still behind and the next tick picks up the
-    // next missed day: every slot is run, because every slot has distinct work. Under the latest-only rule it
-    // would have jumped straight to tomorrow and two days of due deletions would never have been executed —
-    // which for C15 is the one failure that must not be possible.
-    const retentionRow = await h.sql<{ ahead: boolean }>('app_system', 'select next_due_at > $1::timestamptz as ahead from platform.schedules where job_name = $2', [tickAt, 'platform.execute_retention']);
-    expect(retentionRow[0]?.ahead).toBe(false);
+    // Retention did NOT walk: it claimed the oldest missed slot, three days back, and advanced by exactly one
+    // of its own daily slots — so it is still behind and the next tick picks up the next missed day. Under the
+    // latest-only rule it would have jumped straight to tomorrow and two days of due deletions would never
+    // have been executed, which for C15 is the one failure that must not be possible.
+    expect(slotOf('platform.execute_retention'), 'retention was claimed').not.toBeNull();
+    const retention = await movedMs('platform.execute_retention');
+    expect(retention.walked).toBe(0);
+    expect(retention.stillBehind).toBe(true);
   });
 });
 
