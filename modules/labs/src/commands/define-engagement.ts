@@ -11,8 +11,8 @@ import { LabsEngagementRequirementsChanged } from '@pantheons/contracts/labs';
 import { defineCommand, ok } from '@pantheons/kernel';
 import { z } from 'zod';
 import { canonicalJson } from '../domain/canonical';
-import { MONITORING_POLICIES, RATE_UNITS, countryCodeSchema, sectorLabelSchema, slugSchema } from '../domain/enums';
-import { contractSummarySchema, defineProblems, engagementRequirementsSchema, listingDescriptionSchema, minimumNoticeDays, paysLessThanPredecessor } from '../domain/engagements';
+import { MONITORING_POLICIES, RATE_UNITS, countryCodeSchema, sectorLabelSchema, slugSchema, timeZoneSchema } from '../domain/enums';
+import { contractSummarySchema, defineProblems, engagementRequirementsSchema, listingDescriptionSchema, paysLessThanPredecessor } from '../domain/engagements';
 import { labsCodes, labsFail } from '../domain/errors';
 import { getEngagement, insertEngagement, insertListing, slugInUse, updateEngagementDraft, updateListing } from '../infra/engagements-repo';
 import { getLabOrg } from '../infra/orgs-repo';
@@ -47,7 +47,9 @@ export const DefineEngagement = defineCommand({
     hoursPerWeekMax: z.number().int().min(1).max(80),
     expectedStartOn: date,
     expectedEndOn: date,
-    timeZone: z.string().min(1).max(64),
+    // The engagement's calendar: closing dates and C2 notice are counted in it (`now() at time zone time_zone`
+    // in `engagements-repo`, `civilDateIn` in the renderers), and a delivery lead can still fix it here.
+    timeZone: timeZoneSchema,
     noticeDays: z.number().int().min(0).max(365),
     monitoringPolicy: z.enum(MONITORING_POLICIES).default('output_only'),
     proctoringScope: z.string().trim().min(1).max(1000).nullable().default(null),
@@ -87,13 +89,18 @@ export const DefineEngagement = defineCommand({
     if (!cardResult.ok) return cardResult;
     if (cardResult.value === null) return labsFail('DEPENDENCY_UNAVAILABLE', { query: 'pay.GetRateCard', cause: 'no_rate_card' });
     const card = { value: { rateCardId: cardResult.value.rateCardId, rateMethodVersionId: cardResult.value.rateMethodVersionId, amountMinor: BigInt(cardResult.value.rateMinor), unit: cardResult.value.rateUnit, currency: cardResult.value.currency, protectedPremiumBps: cardResult.value.protectedPremiumBps } };
-    const long = await numberParam(ctx, 'C2.min_notice_days.long');
-    if (!long.ok) return long;
-    const short = await numberParam(ctx, 'C2.min_notice_days.short');
-    if (!short.ok) return short;
     const threshold = await numberParam(ctx, 'C2.long_engagement_threshold_days');
     if (!threshold.ok) return threshold;
     const lengthDays = Math.round((Date.parse(`${input.expectedEndOn}T00:00:00Z`) - Date.parse(`${input.expectedStartOn}T00:00:00Z`)) / 86_400_000);
+    // C2's minimum notice is one of two parameters, and the engagement's own length decides which one applies
+    // (`minimumNoticeDays`, 13 §4.8 item 1, D-39). Only that one is read. `C2.min_notice_days.short` has no
+    // decided value yet (`docs/founder_decisions_needed.md` §4, deliberately not seeded by
+    // `20261009000600_ops_seed_commitment_parameter_proposals.sql`), and reading it here regardless refused
+    // EVERY engagement of every length with PLATFORM.PARAMETER_MISSING — including the long ones whose minimum
+    // it does not govern. A short engagement still fails closed on it, which is the correct answer until the
+    // founder sets it.
+    const minimumNotice = await numberParam(ctx, lengthDays > threshold.value.value ? 'C2.min_notice_days.long' : 'C2.min_notice_days.short');
+    if (!minimumNotice.ok) return minimumNotice;
     const ineligible: string[] = [];
     for (const country of [...new Set(input.eligibleCountryCodes)]) {
       const e = await upstreamTyped(ctx.query, ctx.tx, CheckEligibility, { countryCode: country, regionCode: null });
@@ -104,7 +111,7 @@ export const DefineEngagement = defineCommand({
     const problems = defineProblems({
       rateMinor: input.rateMinor, rateUnit: input.rateUnit, currency: input.currency,
       card: { rateCardId: card.value.rateCardId, rateMethodVersionId: card.value.rateMethodVersionId, amountMinor: card.value.amountMinor, unit: card.value.unit, currency: card.value.currency, protectedPremiumBps: card.value.protectedPremiumBps ?? null },
-      noticeDays: input.noticeDays, minimumNoticeDays: minimumNoticeDays(lengthDays, { long: long.value.value, short: short.value.value, longThresholdDays: threshold.value.value }),
+      noticeDays: input.noticeDays, minimumNoticeDays: minimumNotice.value.value,
       sectorLabel: input.sectorLabel, clientNameShown: input.clientNameShown, orgDisclosure: org.clientNameDisclosure, orgHasPermissionFile: org.disclosurePermissionFileId !== null,
       monitoringPolicy: input.monitoringPolicy, proctoringScope: input.proctoringScope, proctoredFlagOn: flags['labs.proctored_engagements'] === true,
       isProtected: input.isProtected, protectedCategories: input.protectedCategories, protectedPremiumBps: input.protectedPremiumBps, ineligibleCountries: ineligible,

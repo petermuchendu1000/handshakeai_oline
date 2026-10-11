@@ -2,7 +2,7 @@
 import { LabsLabOrgCreated } from '@pantheons/contracts/labs';
 import { defineCommand, ok } from '@pantheons/kernel';
 import { z } from 'zod';
-import { sectorLabelSchema } from '../domain/enums';
+import { sectorLabelSchema, timeZoneSchema } from '../domain/enums';
 import { labsCodes, labsFail } from '../domain/errors';
 import { orgAcceptsProjects } from '../domain/project';
 import { codeNameTaken } from '../infra/projects-repo';
@@ -18,7 +18,8 @@ export const CreateProject = defineCommand({
     name: z.string().trim().min(1).max(200),
     codeName: z.string().trim().min(1).max(60).nullable().default(null),
     securityTier: z.enum(['standard', 'restricted']),
-    timeZone: z.string().min(1).max(64),
+    // The project's working calendar, typed by a delivery lead who can still correct it: refused, not coerced.
+    timeZone: timeZoneSchema,
     withScope: z.boolean().default(false),
   }).refine((v) => (v.labOrgId === null) !== (v.newTenant === null), { message: 'labOrgId or newTenant' }),
   output: z.object({ labOrgId: z.uuid(), projectId: z.uuid(), codeName: z.string() }),

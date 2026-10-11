@@ -5,7 +5,7 @@
 import { LabsLabOrgCreated } from '@pantheons/contracts/labs';
 import { defineCommand, ok } from '@pantheons/kernel';
 import { z } from 'zod';
-import { sectorLabelSchema } from '../domain/enums';
+import { sectorLabelSchema, timeZoneSchema } from '../domain/enums';
 import { labsCodes, labsFail } from '../domain/errors';
 import { leadAllows, scopePrefillFromLead } from '../domain/leads';
 import { stopClock } from '../infra/clocks';
@@ -23,7 +23,8 @@ export const ConvertLead = defineCommand({
     dataRegion: z.string().regex(/^[a-z0-9-]{2,40}$/),
     defaultSecurityTier: z.enum(['standard', 'restricted']),
     projectName: z.string().trim().min(1).max(200),
-    timeZone: z.string().min(1).max(64).default('Europe/London'),
+    // Chosen in the conversion form; the default only applies when the field is absent.
+    timeZone: timeZoneSchema.default('Europe/London'),
     confirmNewTenant: z.boolean().default(false),
   }),
   output: z.object({ labOrgId: z.uuid(), projectId: z.uuid(), scopeId: z.uuid() }),

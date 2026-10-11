@@ -1,6 +1,7 @@
 /** `labs.CreateProjectScope` (13 §5.1.2, §3.3): a lab starts L-02: project `scoping` (`lab_portal`), scope `draft`, steps, workflow. */
 import { defineCommand, ok } from '@pantheons/kernel';
 import { z } from 'zod';
+import { timeZoneSchema } from '../domain/enums';
 import { labsCodes, labsFail } from '../domain/errors';
 import { orgAcceptsProjects } from '../domain/project';
 import { getLabOrg } from '../infra/orgs-repo';
@@ -9,7 +10,8 @@ import { setUpProject } from './_project-setup';
 
 export const CreateProjectScope = defineCommand({
   name: 'labs.CreateProjectScope',
-  input: z.object({ projectName: z.string().trim().min(1).max(200), objective: z.string().trim().max(4000).nullable().default(null), timeZone: z.string().min(1).max(64).default('UTC') }),
+  // `timeZone` is the project calendar a lab member picks in L-02: refused when `Intl` cannot resolve it.
+  input: z.object({ projectName: z.string().trim().min(1).max(200), objective: z.string().trim().max(4000).nullable().default(null), timeZone: timeZoneSchema.default('UTC') }),
   output: z.object({ projectId: z.uuid(), scopeId: z.uuid() }),
   consequential: false,
   errors: labsCodes('ORG_NOT_ACTIVE'),

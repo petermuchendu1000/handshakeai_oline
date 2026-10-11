@@ -4,11 +4,22 @@
  * these (`ctx.query(ComputeDueAt, ctx.tx, input)`); Platform registers the implementations in
  * `modules/platform/src/queries/`.
  */
-import { civilDateSchema, instantSchema, queryDescriptor } from '@pantheons/kernel';
+import { civilDateSchema, instantSchema, queryDescriptor, timeZoneOrUtcSchema } from '@pantheons/kernel';
 import { z } from 'zod';
 
 const uuid = z.uuid();
 const instant = instantSchema;
+
+/**
+ * A time zone in a query **output** coerces to UTC rather than refusing (`timeZoneOrUtcSchema`), which is the
+ * opposite of the rule a chosen input gets. Checked against the registry before deciding: `executeQuery`
+ * (`packages/kernel/src/query.ts`) runs `descriptor.output.safeParse(result.value)` and returns `output.data`,
+ * so a transform in an output is not cosmetic — the reader is handed the coerced value and no renderer can be
+ * passed a zone `Intl.DateTimeFormat` throws on. A refusal there becomes `outputInvalid`, which fails the whole
+ * query for a reader that did not write the row and cannot fix it, over one stored string that only decides how
+ * a date reads. Inputs are where a zone is refused; the owning module does that at the write.
+ */
+const timeZone = timeZoneOrUtcSchema;
 
 export const CLOCK_UNITS = ['business_days', 'business_hours', 'hours', 'calendar_days', 'same_day'] as const;
 export const CLOCK_STATUSES = ['running', 'paused', 'breached', 'stopped'] as const;
@@ -37,7 +48,7 @@ const businessCalendar = z.object({
   calendarId: uuid,
   code: z.string(),
   name: z.string(),
-  timeZone: z.string(),
+  timeZone,
   weekendIsodows: z.array(z.number().int().min(1).max(7)),
   businessHoursStart: z.string(),
   businessHoursEnd: z.string(),
@@ -69,7 +80,7 @@ export const ComputeDueAt = queryDescriptor({
     amount: z.number().int().min(0).max(3650),
     unit: z.enum(CLOCK_UNITS),
   }),
-  output: z.object({ dueAt: instant, calendarCode: z.string(), calendarId: uuid, timeZone: z.string() }),
+  output: z.object({ dueAt: instant, calendarCode: z.string(), calendarId: uuid, timeZone }),
   errors: ['PLATFORM.CALENDAR_INCOMPLETE'],
 });
 
@@ -94,7 +105,7 @@ export const PreviewDueAt = queryDescriptor({
     targetValue: z.number().int(),
     targetUnit: z.enum(CLOCK_UNITS),
     calendarCode: z.string(),
-    timeZone: z.string(),
+    timeZone,
   }),
   errors: ['PLATFORM.DEFINITION_MISSING', 'PLATFORM.PARAMETER_MISSING', 'PLATFORM.CALENDAR_INCOMPLETE'],
 });

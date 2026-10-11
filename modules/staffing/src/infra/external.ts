@@ -17,7 +17,7 @@
  * 18 `GetOfferRestriction`; 25 `GetProtectedOptIn` (25 publishes `GetProtectedSettings`, which answers the
  * signed-in practitioner only — matching needs another person's opt-in).
  */
-import { fail, ok, queryDescriptor, type AnyQueryDescriptor, type DbTransaction, type ErrorCode, type QueryCaller, type Result } from '@pantheons/kernel';
+import { fail, ok, queryDescriptor, timeZoneOrUtcSchema, type AnyQueryDescriptor, type DbTransaction, type ErrorCode, type QueryCaller, type Result } from '@pantheons/kernel';
 import { z } from 'zod';
 import * as PayContract from '@pantheons/contracts/pay';
 import * as LabsContract from '@pantheons/contracts/labs';
@@ -96,7 +96,10 @@ export const engagementTermsSchema = z.object({
   maxWeeklySeconds: z.number().int().positive(),
   startOn: isoDate,
   plannedEndOn: isoDate.nullable(),
-  timeZone: z.string().min(1),
+  // 13's zone, read back from 13's storage: inherited here, so UTC rather than a refusal. An answer that does
+  // not parse fails closed (no offer composed, no match run), and IANA removes zones, so refusing a zone 13
+  // stored while it was still valid would take out every offer on that engagement over how a date reads.
+  timeZone: timeZoneOrUtcSchema,
   noticeDays: z.number().int().min(0),
   eligibleCountries: z.array(z.string().regex(/^[A-Z]{2}$/)),
   protectedCategory: z.string().nullable(),
@@ -401,7 +404,11 @@ export const matchingFactsSchema = z.object({
   practitionerId: uuid,
   status: z.enum(['active', 'closed']),
   countryCode: z.string().regex(/^[A-Z]{2}$/).nullable(),
-  timeZone: z.string().nullable(),
+  // 11's stored availability zone. `null` means "not stated" and must stay `null` — `refresh-candidate-features`
+  // copies it into `candidate_features.time_zone`, where UTC would be a claim nobody made. Non-null is coerced:
+  // `time_zone` is a FORBIDDEN_FACTOR, so this can never rank or exclude anyone, and a stale zone must not stop a
+  // match run that does not read it.
+  timeZone: timeZoneOrUtcSchema.nullable(),
   fields: z.array(z.object({ fieldId: uuid, subFieldIds: z.array(uuid), years: z.number().int().nullable(), currentPractice: z.boolean(), practiceSetting: z.string().nullable() })),
   verifiedCredentials: z.array(z.object({ credentialTypeId: uuid, jurisdiction: z.string(), verifiedOn: isoDate.nullable(), method: z.string(), expiresOn: isoDate.nullable() })),
   languages: z.array(z.object({ language: z.string(), proficiency: z.string() })),

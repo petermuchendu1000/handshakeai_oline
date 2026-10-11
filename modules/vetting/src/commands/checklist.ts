@@ -14,7 +14,7 @@ import { currentResults, listAttempts } from '../infra/attempts-repo';
 import { clockDefinition, pauseClock, resumeClock, startClock, type ClockDefinitionFacts } from '../infra/kernel';
 import { readJson, readNumber, readNumberWithVersion } from '../infra/parameters';
 import { getBandSchemesByIds, getVersionsByIds, linksForEngagement, listQualifications, type QualificationRow, type VersionRow } from '../infra/qualifications-repo';
-import { callUpstream, GetEngagementTerms, GetPanelOutlook, GetRateCard, GetReusableSteps } from '../infra/upstream';
+import { callUpstream, GetEngagementTerms, GetIdentitySummary, GetPanelCapacity, GetPanelField, GetRateCard, GetReusableSteps } from '../infra/upstream';
 import { vfail } from './support';
 
 export interface ResolvedTarget {
@@ -41,20 +41,34 @@ export async function resolveTarget(ctx: Pick<CommandContext, 'query' | 'tx'>, t
     const terms = await callUpstream(ctx.query, ctx.tx, GetEngagementTerms, { engagementId: t.engagementId });
     if (!terms.available) return vfail('dependencyUnavailable', { query: 'labs.GetEngagementTerms', code: terms.code });
     const v = terms.value;
-    const panelId = v.panelId ?? t.panelId;
+    // 13's terms carry no panel (the panel is 14's): the application's own `panel_id` is the only source. Gap reported to 13.
+    const panelId = t.panelId;
     if (!panelId) return vfail('dependencyUnavailable', { query: 'labs.GetEngagementTerms', reason: 'no_panel' });
+    // 13 answers `fieldId: uuid | null` (null only when the requirements carry no field, which DefineEngagement
+    // does not allow): fail rather than plan a checklist against no field.
+    if (v.fieldId === null) return vfail('dependencyUnavailable', { query: 'labs.GetEngagementTerms', reason: 'no_field' });
     return ok({
-      targetType: 'engagement', engagementId: t.engagementId, panelId, fieldId: v.fieldId, labOrgId: v.labOrgId, title: v.title ?? null,
-      isOpen: v.status === 'open', closedOn: v.closedOn ?? null, backgroundCheckRequired: v.backgroundCheckRequired ?? false,
-      phoneRequired: v.phoneRequired ?? false, workAuthorisationRequired: v.workAuthorisationRequired ?? true,
+      targetType: 'engagement', engagementId: t.engagementId, panelId, fieldId: v.fieldId, labOrgId: v.labOrgId, title: v.title,
+      isOpen: v.status === 'open', closedOn: v.closedAt !== null ? v.closedAt.slice(0, 10) : v.closesOn,
+      // 13 publishes neither `background_check_required` nor `phone_required` on its terms (only
+      // `workAuthorisationRequired`): both read false until 13 answers them, so a client-required background check
+      // is missing from the checklist. Gap reported to 13.
+      backgroundCheckRequired: false,
+      phoneRequired: false, workAuthorisationRequired: v.workAuthorisationRequired,
     });
   }
   if (t.panelId === null) return vfail('notFound', { target: 'panel' });
-  const outlook = await callUpstream(ctx.query, ctx.tx, GetPanelOutlook, { panelId: t.panelId });
-  if (!outlook.available) return vfail('dependencyUnavailable', { query: 'staffing.GetPanelOutlook', code: outlook.code });
-  const o = outlook.value;
+  // 14's published `GetPanelOutlook` takes no input and answers the calling practitioner's own memberships
+  // (`authorize: isPractitioner`), so a panel's facts by id come from `GetPanelField` (system) and
+  // `GetPanelCapacity` (system, supply_ops, delivery_lead, vetting_reviewer). 14 publishes no human panel name by
+  // id — only a `displayNameKey` on the practitioner-facing answer — so the title stays null rather than render a
+  // lexicon key to an applicant. Gap reported to 14.
+  const field = await callUpstream(ctx.query, ctx.tx, GetPanelField, { panelId: t.panelId });
+  if (!field.available) return vfail('dependencyUnavailable', { query: 'staffing.GetPanelField', code: field.code });
+  const capacity = await callUpstream(ctx.query, ctx.tx, GetPanelCapacity, { panelId: t.panelId });
+  if (!capacity.available) return vfail('dependencyUnavailable', { query: 'staffing.GetPanelCapacity', code: capacity.code });
   return ok({
-    targetType: 'panel', engagementId: null, panelId: t.panelId, fieldId: o.fieldId, labOrgId: null, title: o.name ?? null, isOpen: o.intakeStatus !== 'closed',
+    targetType: 'panel', engagementId: null, panelId: t.panelId, fieldId: field.value.fieldId, labOrgId: null, title: null, isOpen: capacity.value.intakeStatus !== 'closed',
     closedOn: null, backgroundCheckRequired: false, phoneRequired: false, workAuthorisationRequired: true,
   });
 }
@@ -128,6 +142,19 @@ export async function requirementRows(ctx: Pick<CommandContext, 'query' | 'tx' |
   return rows;
 }
 
+/**
+ * 11's reusable-step statuses mapped to 12's step facts (12 §4.2). 11 answers `attention` and `with_a_person`
+ * where 12's planner says `needs_attention` and `waiting`; the local descriptor this replaces declared 12's own
+ * names on 11's answer, so every answer failed the re-parse and the checklist never saw a single step fact.
+ */
+const REUSABLE_STEP_STATUS: Record<'not_started' | 'in_progress' | 'done' | 'attention' | 'with_a_person', StepFact['status']> = {
+  not_started: 'not_started',
+  in_progress: 'in_progress',
+  done: 'done',
+  attention: 'needs_attention',
+  with_a_person: 'waiting',
+};
+
 /** Facts from 11 and from this module's own attempts and results; `profileAvailable = false` keeps 11's rows as they are. */
 export async function gatherFacts(
   ctx: Pick<CommandContext, 'query' | 'tx'>,
@@ -140,9 +167,11 @@ export async function gatherFacts(
   const facts = new Map<string, StepFact>();
   const reusable = await callUpstream(ctx.query, ctx.tx, GetReusableSteps, { practitionerId });
   if (reusable.available) {
-    for (const s of reusable.value.steps) {
+    for (const s of reusable.value) {
       const doneAt = s.doneAt ?? null;
-      facts.set(s.kind, { status: s.status, doneAt, waitingDetailKey: s.waitingDetailKey ?? null, reused: doneAt !== null && applicationCreatedAt !== null && doneAt < applicationCreatedAt });
+      // 11's statuses are its own (`attention`, `with_a_person`); it answers no waiting-detail key, and no
+      // `availability` or `phone` step (12 plans both as rows of its own). Gap reported to 11.
+      facts.set(s.kind, { status: REUSABLE_STEP_STATUS[s.status], doneAt, waitingDetailKey: null, reused: doneAt !== null && applicationCreatedAt !== null && doneAt < applicationCreatedAt });
     }
   }
   if (hint?.kind === 'phone') facts.set('phone', { status: 'done', doneAt: null });
@@ -170,7 +199,9 @@ export async function gatherFacts(
       }
     }
   }
-  return { facts, profileAvailable: reusable.available, residenceCountryCode: reusable.available ? (reusable.value.residenceCountryCode ?? null) : null };
+  // The residence country is 11's `GetIdentitySummary` (11 §5.2, published for 12), not a field of the step facts.
+  const identity = await callUpstream(ctx.query, ctx.tx, GetIdentitySummary, { practitionerId });
+  return { facts, profileAvailable: reusable.available, residenceCountryCode: identity.available ? identity.value.residenceCountry : null };
 }
 
 export interface ApplyOutcome {

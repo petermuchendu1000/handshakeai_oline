@@ -7,7 +7,7 @@
  * the stated zone, instants ISO with offset (00 §7.2). Lab-facing outputs carry counts only (X10, C20); a count below
  * the suppression threshold is `null` ("fewer than 5").
  */
-import { queryDescriptor } from '@pantheons/kernel';
+import { queryDescriptor, timeZoneOrUtcSchema } from '@pantheons/kernel';
 import { z } from 'zod';
 import { factsQueryInputSchema, factsQueryOutputSchema } from '../comms/descriptors';
 
@@ -17,6 +17,17 @@ const instant = z.string().min(20);
 const minor = z.string().regex(/^(0|[1-9][0-9]*)$/);
 const rateUnit = z.enum(['hour', 'brief', 'item', 'review', 'module']);
 const money = z.object({ amountMinor: minor, currency: z.string().regex(/^[A-Z]{3}$/) });
+
+/**
+ * A time zone in a query **output** coerces to UTC rather than refusing (`timeZoneOrUtcSchema`), which is the
+ * opposite of the rule a chosen input gets. Checked against the registry before deciding: `executeQuery`
+ * (`packages/kernel/src/query.ts`) runs `descriptor.output.safeParse(result.value)` and returns `output.data`,
+ * so a transform in an output is not cosmetic — the reader is handed the coerced value and no renderer can be
+ * passed a zone `Intl.DateTimeFormat` throws on. A refusal there becomes `outputInvalid`, which fails the whole
+ * query for a reader that did not write the row and cannot fix it, over one stored string that only decides how
+ * a date reads. Inputs are where a zone is refused; the owning module does that at the write.
+ */
+const timeZone = timeZoneOrUtcSchema;
 /** A suppressed count: null below the threshold (suppressSmallN, X10). */
 const suppressed = z.number().int().min(0).nullable();
 
@@ -202,7 +213,7 @@ export const GetOnboarding = queryDescriptor({
     rateUnit,
     noticeDays: z.number().int(),
     startOn: isoDate,
-    timeZone: z.string(),
+    timeZone,
     readyAt: instant.nullable(),
     steps: z.array(stepEntry),
     summary: z.object({ done: z.number().int(), total: z.number().int(), leftSeconds: z.number().int(), paidSeconds: z.number().int() }),
@@ -227,7 +238,7 @@ export const GetPlacementTerms = queryDescriptor({
     noticeDays: z.number().int(),
     startOn: isoDate,
     plannedEndOn: isoDate.nullable(),
-    timeZone: z.string(),
+    timeZone,
     readyAt: instant.nullable(),
     rateHistory: z.array(z.object({ kind: z.string(), oldRateMinor: minor.nullable(), newRateMinor: minor.nullable(), effectiveOn: isoDate })),
   }),
@@ -328,7 +339,7 @@ export const GetEndingNotice = queryDescriptor({
     status: z.enum(['pending', 'blocked', 'issued', 'effective', 'withdrawn']),
     issuedOn: isoDate.nullable(),
     endOn: isoDate,
-    timeZone: z.string(),
+    timeZone,
     noticeDaysRequired: z.number().int(),
     noticeDaysGiven: z.number().int().nullable(),
     shortfallDays: z.number().int(),
@@ -497,7 +508,7 @@ export const GetWindDownPlan = queryDescriptor({
   input: z.object({ projectId: uuid }),
   output: z.object({
     projectId: uuid,
-    livePlacements: z.array(z.object({ placementId: uuid, pseudonym: z.string().nullable(), status: z.string(), startOn: isoDate, plannedEndOn: isoDate.nullable(), noticeDays: z.number().int(), earliestFullNoticeOn: isoDate, lockedRate: money, rateUnit, timeZone: z.string() })),
+    livePlacements: z.array(z.object({ placementId: uuid, pseudonym: z.string().nullable(), status: z.string(), startOn: isoDate, plannedEndOn: isoDate.nullable(), noticeDays: z.number().int(), earliestFullNoticeOn: isoDate, lockedRate: money, rateUnit, timeZone })),
     batches: z.array(z.object({ batchId: uuid, scope: z.string(), reasonCode: z.string(), status: z.string(), requiresSecondApprover: z.boolean(), totalWindDown: money, proposedEndOn: isoDate, createdAt: instant, notices: z.array(noticeRow) })),
   }),
 });

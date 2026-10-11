@@ -4,7 +4,7 @@
  * audited. Advocate assignment fails closed if 18 lists the staff member as excluded on an open case (35 R-085).
  */
 import { SupportAccountTeamChanged, SupportAdvocateAssigned } from '@pantheons/contracts/support';
-import { defineCommand, fail, ok, type CommandContext } from '@pantheons/kernel';
+import { defineCommand, fail, ok, timeZoneSchema, type CommandContext } from '@pantheons/kernel';
 import { z } from 'zod';
 import { SUPPORT_ERRORS } from '../domain/errors';
 import { labCan, staffCan } from '../infra/authz';
@@ -60,7 +60,10 @@ export const SetAccountTeamMember = defineCommand({
     staffMemberId: z.uuid().optional(), practitionerId: z.uuid().optional(), namedToClientConsentId: z.uuid().optional(),
     isDeputy: z.boolean().default(false), deputyForMemberId: z.uuid().optional(),
     workingDays: z.array(z.number().int().min(1).max(7)).default([1, 2, 3, 4, 5]), hoursStart: z.string().regex(/^\d{2}:\d{2}$/).default('09:00'), hoursEnd: z.string().regex(/^\d{2}:\d{2}$/).default('17:00'),
-    timeZone: z.string().default('Europe/London'), preferredChannel: z.enum(['in_app', 'email', 'shared_channel']).default('in_app'), bookingUrl: z.string().url().optional(),
+    // The member's own working hours, set by a staff member who can still correct them, and read by
+    // `availableNow` and the "hours" line L-25 shows a lab: refused, not coerced to UTC, which would quietly
+    // move a liaison's day. The `.default` only applies when the field is absent.
+    timeZone: timeZoneSchema.default('Europe/London'), preferredChannel: z.enum(['in_app', 'email', 'shared_channel']).default('in_app'), bookingUrl: z.string().url().optional(),
   }),
   output: z.object({ memberId: z.uuid() }),
   consequential: false,
@@ -134,7 +137,9 @@ export const SetAwayPeriod = defineCommand({
 
 export const UpdateMemberHours = defineCommand({
   name: 'support.UpdateMemberHours',
-  input: z.object({ memberId: z.uuid(), workingDays: z.array(z.number().int().min(1).max(7)).optional(), hoursStart: z.string().regex(/^\d{2}:\d{2}$/).optional(), hoursEnd: z.string().regex(/^\d{2}:\d{2}$/).optional(), timeZone: z.string().optional(), preferredChannel: z.enum(['in_app', 'email', 'shared_channel']).optional(), bookingUrl: z.string().url().nullable().optional() }),
+  // `timeZone` is the same chosen working-hours zone as in `SetAccountTeamMember`; `coalesce` in `updateMember`
+  // leaves it untouched when absent, so an absent field and an unresolvable one are not the same thing.
+  input: z.object({ memberId: z.uuid(), workingDays: z.array(z.number().int().min(1).max(7)).optional(), hoursStart: z.string().regex(/^\d{2}:\d{2}$/).optional(), hoursEnd: z.string().regex(/^\d{2}:\d{2}$/).optional(), timeZone: timeZoneSchema.optional(), preferredChannel: z.enum(['in_app', 'email', 'shared_channel']).optional(), bookingUrl: z.string().url().nullable().optional() }),
   output: z.object({ updated: z.boolean() }),
   consequential: false,
   authorize: (actor) => isStaff(actor),

@@ -30,7 +30,7 @@ export const AssignApplication = defineCommand({
         if (!(await staffCan(ctx, 'applications:assign', app.fieldId))) return vfail('assigneeNotFieldQualified', { reason: 'assigner_scope' });
         const ex = await callUpstream(ctx.query, ctx.tx, GetConflictExclusions, { caseType: 'application', caseId: app.id });
         if (!ex.available) return vfail('dependencyUnavailable', { query: 'standing.GetConflictExclusions' });
-        if (ex.value.excludedUserIds.includes(input.assigneeId)) return vfail('actorExcludedByConflict');
+        if (ex.value.some((e) => e.userId === input.assigneeId)) return vfail('actorExcludedByConflict');
       }
     }
     return ctx.asWriter('vetting', async (w) => {

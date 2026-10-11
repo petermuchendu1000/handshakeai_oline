@@ -31,7 +31,7 @@ export const AssignQualificationGrader = defineCommand({
     }
     const ex = await callUpstream(ctx.query, ctx.tx, GetConflictExclusions, { caseType: 'qualification_attempt', caseId: attempt.id });
     if (!ex.available) return vfail('dependencyUnavailable', { query: 'standing.GetConflictExclusions' });
-    if (ex.value.excludedUserIds.includes(input.graderId)) return vfail('actorExcludedByConflict');
+    if (ex.value.some((e) => e.userId === input.graderId)) return vfail('actorExcludedByConflict');
     return ctx.asWriter('vetting', async (w) => {
       const moved = await updateAttempt(w, attempt.id, { graderId: input.graderId }, input.lockVersion);
       if (!moved) return vfail('invalidState', { reason: 'lock_version' });

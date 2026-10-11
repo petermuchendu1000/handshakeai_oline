@@ -2,7 +2,7 @@
  * The practitioner aggregate (11 §3.1, §4.1, §4.9): CreatePractitioner (consumer of `iam.user.created`),
  * ClosePractitioner (consumer of `iam.account_deletion.completed`), EnsurePseudonym and ClaimHandle.
  */
-import { defineCommand, fail, isSystem, ok, toUuid, webCryptoRandom, type CommandContext, type DbTransaction, type Result } from '@pantheons/kernel';
+import { defineCommand, fail, isSystem, ok, timeZoneOrUtcSchema, toUuid, webCryptoRandom, type CommandContext, type DbTransaction, type Result } from '@pantheons/kernel';
 import { ProfileHandleClaimed, ProfilePractitionerClosed, ProfilePractitionerCreated } from '@pantheons/contracts/profile';
 import { z } from 'zod';
 import { PROFILE_ERRORS } from '../domain/errors';
@@ -49,7 +49,11 @@ export const CREATE_PRACTITIONER_CONSUMER = 'profile.on_user_created';
  */
 export const CreatePractitioner = defineCommand({
   name: 'profile.CreatePractitioner',
-  input: z.object({ userId: anyId, locale: z.string().min(2).default('en'), timeZone: z.string().min(1).default('UTC') }),
+  // `timeZone` is **inherited**, not chosen: it arrives from `iam.user.created` (the browser's guess at sign-up),
+  // nobody is on a screen to correct it, and refusing it would stop a practitioner record from existing at all.
+  // UTC, then, matching `isKnownTimeZone` below — which stays, because the row is used by Postgres `at time zone`
+  // and `pg_timezone_names` is not the same set as `Intl`'s.
+  input: z.object({ userId: anyId, locale: z.string().min(2).default('en'), timeZone: timeZoneOrUtcSchema.default('UTC') }),
   output: z.object({ practitionerId: z.uuid(), created: z.boolean() }),
   consequential: false,
   errors: [PROFILE_ERRORS.alreadyExists.code],

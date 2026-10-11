@@ -50,11 +50,11 @@ export async function isOwnApplication(ctx: { tx: CommandContext['tx']; actor: A
  * The applicant themself is always excluded. When 18 cannot answer, the check fails closed (18 §5.1: "else fail
  * closed").
  */
-export async function conflictCheck(ctx: CommandContext, caseId: string, practitionerId: string, caseType = 'application'): Promise<Result<{ excluded: boolean }>> {
+export async function conflictCheck(ctx: CommandContext, caseId: string, practitionerId: string, caseType: 'application' | 'qualification_attempt' = 'application'): Promise<Result<{ excluded: boolean }>> {
   if (await isOwnApplication(ctx, practitionerId)) return { ok: true, value: { excluded: true } };
   const answer = await callUpstream(ctx.query, ctx.tx, GetConflictExclusions, { caseType, caseId });
   if (!answer.available) return vfail('dependencyUnavailable', { query: 'standing.GetConflictExclusions', code: answer.code });
-  return { ok: true, value: { excluded: ctx.actor.userId !== null && answer.value.excludedUserIds.includes(ctx.actor.userId) } };
+  return { ok: true, value: { excluded: ctx.actor.userId !== null && answer.value.some((e) => e.userId === ctx.actor.userId) } };
 }
 
 const ROLE_LABELS: Partial<Record<StaffRole, string>> = {

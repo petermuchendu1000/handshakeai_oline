@@ -1,129 +1,134 @@
 /**
  * Queries of other modules as vetting calls them: through the query registry by name, never by importing the
- * module (33 §2.4). `@pantheons/contracts/<schema>` publishes names only today, so each descriptor mirrors the
- * owner's documented signature (module doc §5.2) and every answer is re-parsed leniently here. An owner that has
- * not registered its query, or answers in a shape this module cannot read, is reported as `unavailable`, and each
- * caller applies the failure rule its document states (fail closed, waitlist only, "unavailable since").
- * Owners: move these descriptors into the contracts package and this file imports them (reported).
+ * module (33 §2.4, R-021).
+ *
+ * Every descriptor below is the **owner's** published one from `@pantheons/contracts/<owner>`. The registry
+ * resolves a call by name and validates the answer against the owner's descriptor (`QueryRegistry.caller` →
+ * `executeQuery`), so a local restatement is never checked against anything: it only decides the type this module
+ * sees. When the two disagree the call still "succeeds" and `callUpstream` then re-parses the owner's answer
+ * against the local shape and reports a healthy owner as unavailable — a run-time refusal that neither `tsc` nor a
+ * test with a fake can catch. `pay.GetRateCard` cost this module its whole qualification-publish path once already
+ * (a local `unit` key where 17 answers `rateUnit`), so the five descriptors still declared here are the only ones
+ * the owner cannot serve as published, and each says why.
+ *
+ * An owner that has not registered its query, or answers in a shape this module cannot read, is reported as
+ * `unavailable`, and each caller applies the failure rule its document states (fail closed, waitlist only,
+ * "unavailable since").
  */
 import { queryDescriptor, type DbTransaction, type QueryCaller, type AnyQueryDescriptor } from '@pantheons/kernel';
 import { z } from 'zod';
+import { RenderPractitionerNotice as CommsRenderPractitionerNotice } from '@pantheons/contracts/comms';
+import { GetLegalDocument as ContentGetLegalDocument } from '@pantheons/contracts/content';
+import { GetEngagementTerms as LabsGetEngagementTerms, GetStandardVersion as LabsGetStandardVersion } from '@pantheons/contracts/labs';
 import { GetRateCard as PayGetRateCard } from '@pantheons/contracts/pay';
+import { GetIdentitySummary as ProfileGetIdentitySummary, GetProfile as ProfileGetProfile, GetReusableSteps as ProfileGetReusableSteps, GetTaxonomy as ProfileGetTaxonomy } from '@pantheons/contracts/profile';
+import { GetPanelCapacity as StaffingGetPanelCapacity, GetPanelField as StaffingGetPanelField } from '@pantheons/contracts/staffing';
+import { GetStandingStatus as StandingGetStandingStatus, ListReasonCodes as StandingListReasonCodes } from '@pantheons/contracts/standing';
+import { GetQualificationRun as WorkGetQualificationRun } from '@pantheons/contracts/work';
 import { sql } from './rows';
 
 const id = z.string().min(1);
-const loose = <T extends z.ZodRawShape>(shape: T) => z.object(shape).passthrough();
 
 // ---- 11 Practitioner Profile -------------------------------------------------------------------------------------
 
-export const ReusableStepKind = z.enum(['profile', 'credentials', 'availability', 'identity', 'work_authorisation', 'phone', 'background_check']);
-export const ReusableStepFact = loose({
-  kind: ReusableStepKind,
-  status: z.enum(['not_started', 'in_progress', 'waiting', 'needs_attention', 'done', 'unverifiable']),
-  doneAt: z.string().nullable().optional(),
-  reusableUntil: z.string().nullable().optional(),
-  blockingReason: z.string().nullable().optional(),
-  waitingDetailKey: z.string().nullable().optional(),
-});
-/** 11 §5.2 `GetReusableSteps` (12, 14 sync): per step kind status, done_at, reusable_until, blocking_reason. */
-export const GetReusableSteps = queryDescriptor({
-  name: 'profile.GetReusableSteps',
-  input: z.object({ practitionerId: id }),
-  output: loose({ steps: z.array(ReusableStepFact), residenceCountryCode: z.string().nullable().optional() }),
-});
+/**
+ * 11's own descriptors. `GetReusableSteps` answers a **bare array** of step facts; the local copy this replaces
+ * wrapped them in `{ steps, residenceCountryCode }`, so the re-parse failed on every answer: the checklist kept
+ * 11's rows frozen ("profile unavailable"), `ReevaluateJurisdiction` skipped every application, and
+ * `proposeEligibilityDraft` always answered `residence_unknown`. The invented `residenceCountryCode` is 11's
+ * `GetIdentitySummary.residenceCountry` (a query 11 publishes for 12 — 11 §5.2), which is why that descriptor is
+ * imported here too. 11's step statuses are `attention` / `with_a_person`, not the local copy's `needs_attention` /
+ * `waiting`, and 11 answers no `waitingDetailKey`; `domain/application.ts` maps them (`reusableStepFact`).
+ */
+export const GetReusableSteps = ProfileGetReusableSteps;
+export const GetIdentitySummary = ProfileGetIdentitySummary;
 
-/** 11 §5.2 `GetTaxonomy` (public): current published fields. */
-export const GetTaxonomy = queryDescriptor({
-  name: 'profile.GetTaxonomy',
-  input: z.object({}),
-  output: loose({ versionNo: z.number().optional(), fields: z.array(loose({ id, slug: z.string(), label: z.string(), parentId: z.string().nullable().optional() })) }),
-});
+/**
+ * `GetTaxonomy`: the local copy declared `versionNo` as an optional **number**, where 11 answers
+ * `number | null` — the first answer with no published version in force would have failed the re-parse and read as
+ * "11 unavailable", which in `support.ts` means no field labels anywhere in 12's staff pages.
+ */
+export const GetTaxonomy = ProfileGetTaxonomy;
 
-/** 11 §5.2 `GetVerificationStatus` (12; staff): per credential status and method; identity and work-auth status. */
+/**
+ * `GetProfile` (A-03, 12 §8 "11 GetProfile / GetVerificationStatus"). The local copy invented `headline`,
+ * `yearsOfPractice` and `currentRole`, which 11 does not answer at all, and declared `fields` and `languages` as
+ * arrays of strings where 11 answers arrays of objects — so the re-parse failed and the A-03 applicant case showed
+ * no profile at all. 11 masks the answer for staff callers itself (`identity` null, `masked` set), and
+ * `queries/staff.ts` forwards an explicit projection rather than the owner's whole answer (X10, PRF-6).
+ */
+export const GetProfile = ProfileGetProfile;
+
+/**
+ * **Deliberately narrower than 11's `GetVerificationStatus`, and not to be replaced by it.** 11's published
+ * descriptor carries the identity-verification record (attempt counts, failure codes, handoff state, document
+ * country, vendor deletion date, manual-review reasons), the work-authorisation declaration and every background
+ * check, none of which 12 reads: the two call sites here want the credential list for the A-03 card and for the
+ * AI-assist evidence bundle, and nothing else. `ProfileGetWorkAuthorisation` was reverted for exactly this reason
+ * (ADR-0025, principle 4), and this shape is `z.object` rather than passthrough so the rest is dropped at the
+ * module boundary instead of travelling into an AI prompt.
+ *
+ * The field names are 11's (`credentialId`, `typeLabel`, `verifiedAt`): the local copy said `id`, `label` and
+ * `verifiedOn`, so every answer failed the re-parse and both call sites read 11 as unavailable — A-03 showed
+ * "no credentials" for every applicant and the evidence bundle carried none.
+ */
 export const GetVerificationStatus = queryDescriptor({
   name: 'profile.GetVerificationStatus',
   input: z.object({ practitionerId: id }),
-  output: loose({
-    credentials: z.array(loose({ id, label: z.string(), status: z.string(), method: z.string().nullable().optional(), verifiedOn: z.string().nullable().optional() })),
-    identityStatus: z.string().nullable().optional(),
-    workAuthorisationStatus: z.string().nullable().optional(),
-  }),
-});
-
-/** 11 §5.2 `GetProfile` (staff masked): headline, entries, fields, languages. */
-export const GetProfile = queryDescriptor({
-  name: 'profile.GetProfile',
-  input: z.object({ practitionerId: id }),
-  output: loose({
-    headline: z.string().nullable().optional(),
-    yearsOfPractice: z.number().nullable().optional(),
-    currentRole: z.string().nullable().optional(),
-    languages: z.array(z.string()).optional(),
-    fields: z.array(z.string()).optional(),
+  output: z.object({
+    credentials: z.array(z.object({ credentialId: id, typeLabel: z.string(), status: z.string(), method: z.string().nullable(), verifiedAt: z.string().nullable() })),
   }),
 });
 
 // ---- 13 Labs ------------------------------------------------------------------------------------------------------
 
-/** 13 §5.2 `GetEngagementTerms` (12 system): status, field, panel, requirement bar, accepted qualifications. */
-export const GetEngagementTerms = queryDescriptor({
-  name: 'labs.GetEngagementTerms',
-  input: z.object({ engagementId: id }),
-  output: loose({
-    engagementId: id,
-    labOrgId: id,
-    status: z.string(),
-    title: z.string().nullable().optional(),
-    fieldId: id,
-    panelId: id.nullable().optional(),
-    closedOn: z.string().nullable().optional(),
-    backgroundCheckRequired: z.boolean().optional(),
-    workAuthorisationRequired: z.boolean().optional(),
-    phoneRequired: z.boolean().optional(),
-    requirementVersionNo: z.number().optional(),
-  }),
-});
+/**
+ * 13's own descriptor. The local copy drifted five ways: `fieldId` was required where 13 answers
+ * `uuid | null` (an answer with no field failed the re-parse), `requirementVersionNo` is 13's
+ * `requirementsSchemaVersion`, `closedOn` is `closesOn` / `closedAt`, and `panelId`, `backgroundCheckRequired` and
+ * `phoneRequired` are not on 13's surface at all — they read `undefined` behind optional types, so a
+ * client-required background check was silently dropped from the checklist and an engagement application fell back
+ * to the application's own `panel_id` for its panel. Those three are reported to 13 as gaps.
+ */
+export const GetEngagementTerms = LabsGetEngagementTerms;
 
-/** 13 §5.2 `GetStandardVersion`: version status (publish guard: `live` or `scheduled`). */
-export const GetStandardVersion = queryDescriptor({
-  name: 'labs.GetStandardVersion',
-  input: z.object({ standardVersionId: id }),
-  output: loose({ status: z.string(), versionLabel: z.string().nullable().optional() }),
-});
+/**
+ * 13's own descriptor. Only the version's `status` is read (the publish guard), and 13's answer carries every
+ * clause body and comment, so `publish-qualification-version.ts` asks for `headerOnly: true`.
+ */
+export const GetStandardVersion = LabsGetStandardVersion;
 
 // ---- 14 Staffing ------------------------------------------------------------------------------------------------
 
-/** 14 §5.2 `GetPanelCapacity` (12 sync): intake_status, places_remaining, as_of. */
-export const GetPanelCapacity = queryDescriptor({
-  name: 'staffing.GetPanelCapacity',
-  input: z.object({ panelId: id }),
-  output: loose({ intakeStatus: z.enum(['open', 'waitlist_only', 'closed']), placesRemaining: z.number().int(), asOf: z.string() }),
-});
-
-/** 14 §5.2 `GetPanelOutlook`: panel status, field, expected wait, membership state. */
-export const GetPanelOutlook = queryDescriptor({
-  name: 'staffing.GetPanelOutlook',
-  input: z.object({ panelId: id }),
-  output: loose({
-    panelId: id,
-    fieldId: id,
-    name: z.string().nullable().optional(),
-    intakeStatus: z.enum(['open', 'waitlist_only', 'closed']),
-    expectedWaitText: z.string().nullable().optional(),
-    expectedOpeningOn: z.string().nullable().optional(),
-    membershipStatus: z.string().nullable().optional(),
-  }),
-});
+/**
+ * 14's own descriptors. `GetPanelCapacity` matched 14's contract field for field (the one descriptor in this sweep
+ * that had not drifted). `GetPanelField` replaces part of the local `staffing.GetPanelOutlook`: 14's published
+ * `GetPanelOutlook` takes no input and answers the **calling practitioner's** memberships plus the listed panels
+ * (`authorize: isPractitioner`), so 12's system, staff and anonymous calls for one panel by id could only ever
+ * answer FORBIDDEN or fail the re-parse — panel-target applications could not be started at all. The panel's field
+ * comes from `GetPanelField` and its intake state from `GetPanelCapacity`; the panel's display name and published
+ * expected date are not reachable by a non-practitioner caller and are reported to 14 as a gap.
+ */
+export const GetPanelCapacity = StaffingGetPanelCapacity;
+export const GetPanelField = StaffingGetPanelField;
 
 // ---- 16 Quality -------------------------------------------------------------------------------------------------
 
-/** 16 §5.2 `GetReviewOutcomesForAttempt` (12): per-brief criterion bands, reasons, clauses, Referee roles. */
+/**
+ * **Owner gap, reported to 16; not replaceable by 16's published `GetReviewOutcomesForAttempt`.** 16 publishes that
+ * name with `{ submissionIds }` as its input and a per-submission summary (`decision`, `band`, `outcomeType`,
+ * `issues`) as its answer. 12 holds no submission ids at this point, and needs what 12 §4.3 item 3 says it needs:
+ * the **criterion bands** of the review, by brief, with the Referee who gave them, to copy into
+ * `qualification_brief_grades`. Until 16 answers that, every call here fails input validation inside 16 and
+ * `RecordQualificationGrade` refuses with `dependency` — the shape below is the documented one (12 §5.2, 16 §5.2),
+ * kept so the call site is honest about what it needs.
+ */
 export const GetReviewOutcomesForAttempt = queryDescriptor({
   name: 'quality.GetReviewOutcomesForAttempt',
   input: z.object({ attemptId: id }),
-  output: loose({
+  output: z.object({
     reviews: z.array(
-      loose({
+      z.object({
         briefId: id,
         submissionId: id.nullable().optional(),
         reviewId: id,
@@ -135,86 +140,105 @@ export const GetReviewOutcomesForAttempt = queryDescriptor({
   }),
 });
 
-/** 16 §5.2 `GetRefereeEligibilityForField`: whether a practitioner is an active Referee in a field (or its parent). */
+/**
+ * **Owner gap, reported to 16.** 16 publishes `quality.GetRefereeEligibilityForField` with `{ fieldId }` as its
+ * input and `{ activeReferees }` as its answer — a count for the A-05 planner, not an answer about a person. 12
+ * needs "is this practitioner an active Referee in this field (or its parent)" to admit a grader
+ * (`AssignQualificationGrader`, `IssueQualificationResult`), which 16 answers today only inside the staff-facing
+ * `GetRefereeRoster` (load caps, flags, challenge statistics) — far more than 12 may read. Both call sites fail
+ * closed while the gap is open.
+ */
 export const GetRefereeEligibilityForField = queryDescriptor({
   name: 'quality.GetRefereeEligibilityForField',
   input: z.object({ practitionerId: id, fieldId: id }),
-  output: loose({ eligible: z.boolean(), levelLabel: z.string().nullable().optional() }),
+  output: z.object({ eligible: z.boolean(), levelLabel: z.string().nullable().optional() }),
 });
 
 // ---- 15 Work ----------------------------------------------------------------------------------------------------
 
-/** 15 §5.2 `GetQualificationRun`: the attempt's briefs and their states. */
-export const GetQualificationRun = queryDescriptor({
-  name: 'work.GetQualificationRun',
-  input: z.object({ attemptId: id }),
-  output: loose({
-    briefs: z.array(loose({ briefId: id, status: z.string(), submittedAt: z.string().nullable().optional() })),
-    loggedSeconds: z.number().int().nonnegative().optional(),
-  }),
-});
+/**
+ * 15's own descriptor. The local copy added `loggedSeconds` and a per-brief `submittedAt`, neither of which 15
+ * answers (they read `undefined` behind optional types), and missed `allDone`, which is exactly the fact
+ * `SubmitQualificationAttempt` computes by hand.
+ */
+export const GetQualificationRun = WorkGetQualificationRun;
 
 // ---- 17 Pay -----------------------------------------------------------------------------------------------------
 
 /**
  * 17 §5.2 `GetRateCard(pay_subject, field_id, level, pay_location_group, at)` (35 R-100) — **17's own descriptor**.
  *
- * The local copy this replaces required a `unit` key. 17 answers `rateUnit`, so every answer failed the re-parse
+ * The local copy this replaced required a `unit` key. 17 answers `rateUnit`, so every answer failed the re-parse
  * and `PublishQualificationVersion` refused with `VETTING.RATE_CARD_REQUIRED` however good the card was — the
  * published global card for `qualification` matches 17's resolution exactly. Nothing here read `unit` (all three
- * call sites hardcode `'hour'`), so the key only ever existed to be wrong. 17 validates the answer against its own
- * descriptor, so a local restatement is a runtime defect and not a type error; importing makes the next one a
- * build break.
+ * call sites hardcode `'hour'`), so the key only ever existed to be wrong.
  */
 export const GetRateCard = PayGetRateCard;
 
 // ---- 18 Standing ------------------------------------------------------------------------------------------------
 
-/** 18 §5.2 `GetStandingStatus`: status, access mode, active restriction scopes. */
-export const GetStandingStatus = queryDescriptor({
-  name: 'standing.GetStandingStatus',
-  input: z.object({ practitionerId: id }),
-  output: loose({ status: z.string(), accessMode: z.string().optional(), activeScopes: z.array(z.string()).default([]) }),
-});
+/** 18's own descriptors. `GetStandingStatus` had not drifted in the fields 12 reads (`activeScopes`). */
+export const GetStandingStatus = StandingGetStandingStatus;
 
-/** 18 §5.2 `GetConflictExclusions` (35 R-085): people excluded from deciding a case. */
+/**
+ * `ListReasonCodes`: the local copy declared the answer as a bare **array** of codes, where 18 answers
+ * `{ version, codes }`, so the re-parse failed and A-03 offered only 12's own built-in reason codes and never the
+ * published taxonomy's.
+ */
+export const ListReasonCodes = StandingListReasonCodes;
+
+/**
+ * **Owner gap, reported to 18; narrowed on purpose until it is closed.** 18's published `GetConflictExclusions`
+ * takes `caseType` from `CONFLICT_CASE_TYPES` (`account_review`, `appeal`, `promotion_application`, `ts_case`,
+ * `challenge`). 12 decides on `application` and `qualification_attempt` cases (12 §4.1, 18 §4.4 step 0), neither of
+ * which 18 registers, so every call here fails input validation inside 18 and — because the conflict check fails
+ * closed — `DraftVettingDecision`, `DecideApplication`, `ApproveVettingDecision`, `RequestMoreInformation`,
+ * `AssignApplication`, `ConfirmCapacityWaitlist` and `IssueQualificationResult` all refuse with `dependency`. That
+ * is the whole human decision path of module 12. 18 owes the two case types.
+ *
+ * The answer shape below is 18's (a bare array of `{ userId, rule, … }`): the local copy said
+ * `{ excludedUserIds, rules }`, so even once the case types land the re-parse would have failed next.
+ */
 export const GetConflictExclusions = queryDescriptor({
   name: 'standing.GetConflictExclusions',
-  input: z.object({ caseType: z.string(), caseId: id }),
-  output: loose({ excludedUserIds: z.array(id), rules: z.array(loose({ userId: id, rule: z.string() })).optional() }),
+  input: z.object({ caseType: z.enum(['application', 'qualification_attempt']), caseId: id }),
+  output: z.array(z.object({ userId: id, rule: z.string() })),
 });
 
-/** 18 §5.2 `GetDecisionRecord`: the DR's actor (appeal reviewer) and reference. */
+/**
+ * **Owner gap, reported to 18.** 18's published `GetDecisionRecord` answers the DR **card**, which carries
+ * `actorKind` and `actorRole` but deliberately no actor user id ("names are not part of the card", D-40). 12 needs
+ * the deciding user id for its own append-only `decided_by` column when it reinstates an application after an
+ * appeal (`ApplyAppealOutcome`) or revises a result from a challenge (`ReviseQualificationResult`), and has no
+ * other source for it. 18 owes a system-only answer for that; both call sites fail closed meanwhile.
+ *
+ * The input key is 18's (`decisionRecord`, which takes an id or a `DR-…` ref); the local copy said
+ * `decisionRecordId`, so every call failed input validation inside 18 before the missing actor could even matter.
+ */
 export const GetDecisionRecord = queryDescriptor({
   name: 'standing.GetDecisionRecord',
-  input: z.object({ decisionRecordId: id }),
-  output: loose({ decisionRecordId: id, ref: z.string(), actorUserId: id.nullable(), action: z.string() }),
-});
-
-/** 18 §5.2 `ListReasonCodes`: codes of the published taxonomy version with labels. */
-export const ListReasonCodes = queryDescriptor({
-  name: 'standing.ListReasonCodes',
-  input: z.object({ family: z.string() }),
-  output: z.array(loose({ family: z.string(), code: z.string(), label: z.string().optional() })),
+  input: z.object({ decisionRecord: id }),
+  output: z.object({ decisionRecordId: id, ref: z.string(), action: z.string(), actorUserId: id.nullable().optional() }).nullable(),
 });
 
 // ---- 22 Communications ------------------------------------------------------------------------------------------
 
-/** 22 §5.2 `RenderPractitionerNotice` (sync, inside the deciding transaction). */
-export const RenderPractitionerNotice = queryDescriptor({
-  name: 'comms.RenderPractitionerNotice',
-  input: z.object({ notificationType: z.string(), locale: z.string(), facts: z.record(z.string(), z.unknown()) }),
-  output: loose({ templateVersionId: id, subject: z.string(), textBody: z.string(), htmlBody: z.string().optional(), bodySha256: z.string() }),
-});
+/**
+ * 22's own descriptor. The local copy named the template key `notificationType`; 22's input key is `typeKey`, so
+ * every render failed input validation inside 22 and every S-25 notice fell back to 12's own plain-text snapshot.
+ * 22 also answers `subject: string | null` (the local copy required a string), a `facts` table and
+ * `htmlBody: string | null` rather than an optional key.
+ */
+export const RenderPractitionerNotice = CommsRenderPractitionerNotice;
 
 // ---- 23 Content --------------------------------------------------------------------------------------------------
 
-/** 23 §5.2 `GetLegalDocument`: the version in force (C19: the agreement beside the Apply button). */
-export const GetLegalDocument = queryDescriptor({
-  name: 'content.GetLegalDocument',
-  input: z.object({ documentKey: z.string() }),
-  output: loose({ versionId: id, versionLabel: z.string().nullable().optional() }),
-});
+/**
+ * 23's own descriptor. 23 answers `null` when the document has no version in force, which the local copy's object
+ * shape could not parse, and takes `documentKey` from `LEGAL_DOCUMENT_KEYS` rather than any string (C19: the
+ * agreement beside the Apply button must be the version in force).
+ */
+export const GetLegalDocument = ContentGetLegalDocument;
 
 // ---- The calling helper -----------------------------------------------------------------------------------------
 

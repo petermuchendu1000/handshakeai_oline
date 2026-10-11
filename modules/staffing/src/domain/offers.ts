@@ -3,6 +3,7 @@
  * monitoring equals the listing, C17 rate not below the card, C2 notice not below the minimum), the C3 "pays less"
  * comparison, the never-worse revision rule (I-8) and the places invariant (I-7). Pure.
  */
+import { timeZoneSchema } from '@pantheons/kernel';
 import { z } from 'zod';
 
 const sha256 = z.string().regex(/^[0-9a-f]{64}$/);
@@ -23,7 +24,17 @@ export const offerTermsSchema = z.object({
     rateLock: z.literal(true),
   }),
   hours: z.object({ expectedWeeklySeconds: z.number().int().positive(), maxWeeklySeconds: z.number().int().positive() }),
-  dates: z.object({ startOn: isoDate, plannedEndOn: isoDate.nullable(), timeZone: z.string().min(1) }),
+  /**
+   * The zone `startOn` and `plannedEndOn` are counted in — and the zone every notice date in the placement is
+   * later counted in (`todayIn`, `_endings`). Refused rather than coerced, and for a second reason on top of
+   * "someone can still fix it": the terms are a hashed, append-only snapshot (`terms_sha256` over
+   * `standing.jcs(terms)`), and `offerTermsSchema` is also what reads one back (`accept-offer`,
+   * `revise-offer`, `send-offers`). A coercing rule there would hand the reader a `dates` block that no longer
+   * matches its own hash, and `changedFields` in `revise-offer` would report a term change to the practitioner
+   * that nobody made. The compose path cannot fail on this: `baseTerms` is fed `EngagementTerms`, whose zone
+   * `infra/external` has already resolved or replaced with UTC at the module boundary.
+   */
+  dates: z.object({ startOn: isoDate, plannedEndOn: isoDate.nullable(), timeZone: timeZoneSchema }),
   ending: z.object({ noticeDays: z.number().int().min(0), windDownExampleMinor: minor, windDownRuleVersion: z.string().min(1) }),
   work: z.object({ briefTypes: z.array(z.string().min(1)).min(1), standardVersionId: z.uuid(), refereeReviewRateBps: z.number().int().min(0).max(10_000) }),
   monitoring: z.object({ policy: z.enum(['output_only_work_log', 'client_proctoring']), proctoringDisclosureRef: z.string().min(1).nullable() }),

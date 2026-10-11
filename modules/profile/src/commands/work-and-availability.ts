@@ -2,7 +2,7 @@
  * Work authorisation (11 §3.5, §4.6; E-08) and availability (11 §2.2; E-04, E-47; C20, PRF-13): DeclareWorkAuthorisation,
  * SetAvailability, SetPrivateMinimumRate, PauseLookingForWork, ResumeLookingForWork and the resume job.
  */
-import { defineCommand, fail, isSystem, ok, type CommandContext, type DbTransaction, type EmittedEvent, type Result } from '@pantheons/kernel';
+import { defineCommand, fail, isSystem, ok, timeZoneSchema, type CommandContext, type DbTransaction, type EmittedEvent, type Result } from '@pantheons/kernel';
 import { CheckEligibility } from '@pantheons/contracts/vetting';
 import { ProfileAvailabilityChanged, ProfileLookingForWorkPaused, ProfileLookingForWorkResumed, ProfileWorkAuthorisationDeclared } from '@pantheons/contracts/profile';
 import { z } from 'zod';
@@ -86,7 +86,11 @@ export const SetAvailability = defineCommand({
   name: 'profile.SetAvailability',
   input: z.object({
     hoursBand: z.enum(HOURS_BANDS).nullable(),
-    timeZone: z.string().min(1).max(64),
+    // The practitioner's own availability zone, chosen in E-04 and corrigible on the same screen, so it is
+    // refused rather than coerced: UTC would silently move the working windows they just drew. Two checks, not
+    // one — this rule is what `Intl` can resolve for every renderer, and `isKnownTimeZone` below is what
+    // Postgres can resolve for `at time zone`; neither set is a superset of the other.
+    timeZone: timeZoneSchema,
     startOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().default(null),
     workingWindowsMask: z.number().int().min(0).max(2_097_151).nullable().default(null),
     preferredEngagementTypes: z.array(z.enum(ENGAGEMENT_TYPES)).max(4).default([]),

@@ -10,6 +10,8 @@ export const IAM_ERRORS = {
   hostNotAllowed: { code: 'IAM.HOST_NOT_ALLOWED', category: 'forbidden' },
   accountLocked: { code: 'IAM.ACCOUNT_LOCKED', category: 'precondition' },
   mfaNotVerified: { code: 'IAM.MFA_NOT_VERIFIED', category: 'precondition' },
+  /** Removing the last factor of an account whose policy requires two-step sign-in (10 §5.1 `RemoveMfaFactor`). */
+  mfaRequiredByPolicy: { code: 'IAM.MFA_REQUIRED_BY_POLICY', category: 'precondition' },
   notFound: { code: 'IAM.NOT_FOUND', category: 'not_found' },
   codeInvalid: { code: 'IAM.CODE_INVALID', category: 'validation' },
   codeExpired: { code: 'IAM.CODE_EXPIRED', category: 'precondition' },

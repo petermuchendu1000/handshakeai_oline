@@ -151,7 +151,17 @@ export const clauseKeySchema = z.string().regex(/^[a-z0-9][a-z0-9_.-]{0,80}$/);
 export const slugSchema = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(120);
 export const countryCodeSchema = z.string().regex(/^[A-Z]{2}$/);
 export const currencySchema = z.string().regex(/^[A-Z]{3}$/);
-export const timeZoneSchema = z.string().regex(/^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)*$/).max(64);
+/**
+ * The kernel's rule, not a second one. The regex this replaces (`^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$`, the shape
+ * `ck_projects__time_zone` and `ck_engagements__time_zone` check) accepted `Europe/Kyiv_Oblast`,
+ * `Mars/Olympus_Mons` and `Atlantis`: all three shape-valid, all three a `RangeError` the first time
+ * `Intl.DateTimeFormat` sees them. A project's calendar drives delivery dates, closing dates and notice
+ * arithmetic, so a zone that only looks validated is worse here than a misread date — and the name also
+ * collided with the kernel's, so two spellings of "a time zone" were in scope in the same module. Every one of
+ * the 418 zones `Intl` resolves still satisfies both check constraints (longest is 30 characters), so this is
+ * strictly narrower than the regex and needs no migration.
+ */
+export { timeZoneSchema } from '@pantheons/kernel';
 export const civilDateInput = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export const sha256Schema = z.string().regex(/^[0-9a-f]{64}$/);
 export const versionLabelSchema = z.string().regex(/^[0-9]+\.[0-9]+$/);
