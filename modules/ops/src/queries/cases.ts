@@ -52,7 +52,8 @@ export const listSignalsAndCases = defineQuery(ListSignalsAndCases, {
     const signals = await signalRows(ctx, `s.status = 'new'`, []);
     const open = await cases.listCases(ctx.tx, { open: true, limit: input.limit });
     const closed = await cases.listCases(ctx.tx, { open: false, limit: input.limit, closedSinceDays: 90 });
-    const restrictions = await callUpstream(ctx.query, ctx.tx, ListRestrictions, { status: 'active' });
+    // 18's `ListActiveRestrictions` is active by definition and takes a page limit.
+    const restrictions = await callUpstream(ctx.query, ctx.tx, ListRestrictions, { limit: input.limit });
     const locks = await welfare.listLocks(ctx.tx, input.limit);
     const reviewDue = new Map<string, string | null>();
     for (const l of locks) {
@@ -64,7 +65,7 @@ export const listSignalsAndCases = defineQuery(ListSignalsAndCases, {
       signals,
       openCases: await Promise.all(open.map((c) => caseRow(ctx, c))),
       closedCases: await Promise.all(closed.map((c) => caseRow(ctx, c))),
-      restrictions: asUpstream(restrictions.available ? { available: true as const, value: restrictions.value.map((r) => ({ restrictionId: r.restrictionId, scope: r.scope, kind: r.kind, reviewOn: r.reviewOn ?? null, caseRef: null })) } : restrictions, ctx.now),
+      restrictions: asUpstream(restrictions.available ? { available: true as const, value: restrictions.value.map((r) => ({ restrictionId: r.restrictionId, scope: r.scope, kind: r.kind, reviewOn: r.reviewOn, caseRef: r.accountReviewRef })) } : restrictions, ctx.now),
       locks: locks.map((l) => ({ id: l.id, subjectPseudonym: practitionerPseudonym(l.practitionerId), practitionerId: l.practitionerId, trigger: l.trigger, status: l.status, appliedAt: l.appliedAt, appliedByMe: l.appliedBy === ctx.actor.userId, reviewDueAt: reviewDue.get(l.id) ?? null, notified: l.notifiedMessageId !== null, recoveryRequirements: l.recoveryRequirements })),
       rules: rules.map((r) => ({ id: r.id, ruleKey: r.ruleKey, versionNo: r.versionNo, status: r.status, signalType: r.signalType, detectorKind: r.detectorKind, inputs: r.inputs, evaluationMode: r.evaluationMode })),
     } as never);

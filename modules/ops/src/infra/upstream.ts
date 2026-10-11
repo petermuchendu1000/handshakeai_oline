@@ -12,7 +12,6 @@
  * failure rule (A-01 "unavailable since", G8 fail closed, claimability fail closed).
  * Owners owed a descriptor in `packages/contracts/src/<owner>/descriptors.ts`:
  *   17 `pay.ListHoldsForCase`, `pay.GetPayoutFingerprintMatches` · 20 `ledger.GetMetricStatus` ·
- *   18 `standing.ListRestrictions` (18 publishes `ListActiveRestrictions`, whose shape is not this one) ·
  *   15 `work.ListProtectedSessionTotals`.
  */
 import { queryDescriptor, type AnyQueryDescriptor, type DbTransaction, type Instant, type QueryCaller } from '@pantheons/kernel';
@@ -25,6 +24,14 @@ const loose = <T extends z.ZodRawShape>(shape: T) => z.object(shape).passthrough
 export { GetCommitmentHealthTiles } from '@pantheons/contracts/ledger';
 export { GetVettingQueueCounts } from '@pantheons/contracts/vetting';
 export { ListRecentDecisions, GetDecisionTrail, GetDecisionRecord } from '@pantheons/contracts/standing';
+/**
+ * A-21 "Restrictions active" comes from 18's own `ListActiveRestrictions` (the staff variant of
+ * `GetActiveRestrictions`), not from a `standing.ListRestrictions` of ops's own: that name is not registered
+ * anywhere, so the panel answered `STANDING.QUERY_NOT_REGISTERED` and read "unavailable since" forever while the
+ * query that answers it sat beside it in 18's contract. 18 answers every field ops reads, and `accountReviewRef`
+ * besides — which is the `caseRef` this panel had been filling with null.
+ */
+export { ListActiveRestrictions as ListRestrictions } from '@pantheons/contracts/standing';
 export { ListStaffGrants, GetRecoveryStatus } from '@pantheons/contracts/iam';
 export { ListCompletedTraining } from '@pantheons/contracts/work';
 export { RenderPractitionerNotice } from '@pantheons/contracts/comms';
@@ -43,13 +50,6 @@ export const GetMetricStatus = queryDescriptor({
   name: 'ledger.GetMetricStatus',
   input: z.object({ keys: z.array(z.string()) }),
   output: z.array(loose({ key: z.string(), status: z.string() })),
-});
-
-/** 18 §5.2 `ListRestrictions` (A-21 "Restrictions active"). */
-export const ListRestrictions = queryDescriptor({
-  name: 'standing.ListRestrictions',
-  input: z.object({ status: z.string().default('active') }),
-  output: z.array(loose({ restrictionId: id, scope: z.string(), kind: z.string(), reviewOn: z.string().nullable().optional(), accountReviewId: id.nullable().optional() })),
 });
 
 /** 15 §5.2 `ListProtectedSessionTotals` (nightly exposure reconciliation). */
