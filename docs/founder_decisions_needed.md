@@ -191,6 +191,25 @@ Does a published **rate-card change apply to an engagement already scoped agains
 
 Either answer is implementable; the code works today. Found because the old path refused **every** offer with "rate below rate card" while pay had never been asked.
 
+## 4g. The referral bonus has never been priced, so none has ever been paid (D-56)
+
+`pay.on_referral_qualified` was reading an `amount` off `staffing.referral.qualified`. That event does not
+carry one and never did: module 14 publishes `bonus_terms_version_ref` — the S-20 terms version — deliberately
+rather than a figure, because the amount belongs to the published terms and not to an event payload.
+
+So the handler has always read `undefined`. **No referral bonus has ever accrued, and nothing recorded that one
+was skipped.** The read now uses the declared key, and `AccrueReferralBonus` fails closed rather than inventing
+a figure, which is correct under principle 5 — but it stays failing closed until two things exist:
+
+- **D-56 answered** — the referral bonus amount and the conditions under which it qualifies.
+- the amount readable from the published S-20 terms, which needs module 23's legal-document query wired to the
+  terms version the event names.
+
+Until then anyone who referred a practitioner who qualified has earned nothing and has not been told. That is
+the part worth deciding quickly even if the figure takes longer: a referral page that offers a bonus the system
+cannot pay is the kind of claim the positioning playbook forbids, so either D-56 gets an answer or the offer
+comes off the page.
+
 ## 5. People
 
 - A second eligible human for every two-person control (pay-run approval, restrictions, fraud findings, commitment sign-off). Until then those commitments stay pre-live (R-087).
