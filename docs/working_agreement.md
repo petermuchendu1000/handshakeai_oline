@@ -11,6 +11,30 @@
 5. **Every UI change comes with a screenshot** for the founder.
 6. **Commit and push finished work continuously** on the session's feature branch; `main` is production.
 
+## Build-environment hazards (measured, not assumed)
+
+These cost real time before they were identified. They are properties of the sandbox the build runs in, not of the
+system being built, so they belong here rather than in the architecture.
+
+1. **The Node and Postgres clocks drift apart by minutes.** Any test, fixture or seeder that compares a Node
+   timestamp against a database one is measuring skew, not time. It made one test flap and is the likely cause of
+   every approved commitment parameter landing with an `effective_from` one to six minutes in the future, which in
+   turn made a correctly-working parameter reader look broken. Read the time back out of the database rather than
+   doing arithmetic on the Node clock.
+2. **`cp -al` is not an isolated copy of this tree.** It hard-links, so a patch meant for the copy writes through
+   to the shared working tree. One such patch briefly removed committed wiring from `apps/web/src/server/composition.ts`.
+3. **`git add` followed by a later `git commit` is unsafe while other agents are working.** A concurrent commit in
+   that window sweeps the staged files into an unrelated commit; it happened once, and the fix is correct but filed
+   under the wrong subject. Stage and commit in one atomic command under `flock /tmp/git.lock`, and never `git add -A`.
+4. **A Vitest integration fixture that commits into a shared reference table makes pgTAP order-dependent.**
+   `modules/staffing/test/integration/fixtures.ts` `seedCountry()` inserts into `platform.countries` through
+   `asSuperuser` and never rolls back, so whether a pgTAP fixture sees an empty table depends on whether that suite
+   ran first. Use values that cannot collide (the ISO 3166-1 user-assigned range `QX`/`QY`/`QZ` is reserved for
+   private use and is never a real country) or roll back.
+5. **Locks are shared and long-held:** `flock /tmp/git.lock` for commits, `flock /tmp/supabase-db.lock` for anything
+   touching the database, `flock /tmp/pnpm-install.lock` for installs. Take the database lock once and hold it for a
+   whole run rather than per file, and wait rather than breaking it.
+
 ## Business facts decided
 
 | Decision | Answer | Register |
