@@ -222,10 +222,18 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         );
         let approved = 0;
         const failures: string[] = [];
+        /** Every parameter the step did NOT attempt, by reason: a count with no reason hides rows (see below). */
+        const skipped: string[] = [];
         for (const row of proposed) {
           const ownerKey = ownerFor[row.owner_function];
           const approverKey = approverFor[row.owner_function];
-          if (!ownerKey || !approverKey) continue;
+          if (!ownerKey || !approverKey) {
+            // Reported, never silent: this guard used to `continue` quietly, so the step printed
+            // "approved 34/39" with no failure line and the five rows it never tried were invisible — which
+            // is exactly the shape of a seeder hiding its own gaps. They are all C6's (`research`).
+            skipped.push(`${row.param_key} (owner function ${row.owner_function} has no seeded ${!ownerKey ? 'owner' : 'approver'} persona)`);
+            continue;
+          }
           // The value, type, unit and allowed values all come from the row the migration proposed; only the
           // effective date is the seeder's, so the world is usable from the moment it is seeded.
           const set = await rt.command(rt.lookup('ops.SetCommitmentParameter'), p(ownerKey).actor, {
@@ -253,10 +261,25 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         // the injected clock then moves past that, or every later step would read the parameter as missing.
         rt.clock.advance(10 * 60_000);
         await relay(ctx, true);
-        ctx.note(`commitment parameters approved by two people: ${approved}/${proposed.length}`);
-        for (const f of failures.slice(0, 8)) ctx.note(`[failed] ${f}`);
+        ctx.note(`commitment parameters approved by two people: ${approved}/${proposed.length} (attempted ${proposed.length - skipped.length}, not attempted ${skipped.length})`);
+        for (const f of failures) ctx.note(`[failed] ${f}`);
+        for (const s of skipped) ctx.note(`[skip] ${s}`);
+        if (approved + failures.length + skipped.length !== proposed.length) {
+          ctx.note(`[defect] ${proposed.length - approved - failures.length - skipped.length} proposed parameters are unaccounted for`);
+        }
         const effective = await rt.sql<{ n: string }>(`select count(*)::text as n from ops.commitment_parameters where status = 'approved'`);
         ctx.note(`ops.commitment_parameters approved rows: ${effective[0]?.n}`);
+        // Keys the architecture documents state no value for are never proposed by the migration, so they are
+        // not in `proposed` at all and no count above would show them. They are named here because each one
+        // fails a command closed until the founder sets it (`docs/founder_decisions_needed.md` §4).
+        const unseeded = await rt.sql<{ param_key: string }>(
+          `select k.param_key from (values ('C2.min_notice_days.short'), ('C2.min_change_notice_days'),
+                                          ('C3.min_grace_days.criterion_change'), ('C3.min_grace_days.scope_change'),
+                                          ('C5.hold_review_sla_business_days')) as k(param_key)
+             where not exists (select 1 from ops.commitment_parameters p where p.param_key = k.param_key)
+             order by k.param_key`,
+        );
+        for (const u of unseeded) ctx.note(`[awaiting founder] ${u.param_key}: no value in any document, so nothing proposes it`);
         if (approved === 0) throw new StepFailure(`no commitment parameter could be approved by seeded staff: ${failures[0] ?? 'no attempts'}`);
       },
     },
@@ -305,6 +328,52 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         ctx.note(`agreement version ${JSON.stringify(published)}`);
         ctx.soft('content.ApplyEffectiveLegalVersions', await rt.command(content.ApplyEffectiveLegalVersions, rt.systemActor('content.apply_effective_legal_versions', corr()), { batchSize: 50 }));
         await relay(ctx, true);
+      },
+    },
+
+    // ── 0e. Jurisdiction eligibility (12 §3.7, §4.9). `vetting.jurisdiction_eligibility` is empty on a fresh
+    //        database and `resolveEligibility` reports an unlisted country `not_yet` — correctly, since nothing
+    //        has been published about it. The consequence is absolute: `labs.DefineEngagement` refuses
+    //        `LABS.COUNTRY_NOT_ELIGIBLE` for EVERY country, so no engagement, listing, application, placement,
+    //        brief or pay line can exist at all until a legal approver lists one country. No migration seeds a
+    //        country (90 §M4: "never hard-coded countries"), so the seeder sets the single jurisdiction the
+    //        founder has decided on — the United Kingdom, where the contracting entity is incorporated (D-02,
+    //        ADR-0015) — through the real command, as the legal_approver persona.
+    //        [a SYNTHETIC legal approver on a local database; a real listing needs the C20 classification
+    //         opinion for the jurisdiction, recorded in `docs/founder_decisions_needed.md`]
+    {
+      id: '02b-eligibility',
+      title: 'vetting: the United Kingdom listed as an eligible jurisdiction (nothing can be engaged until one is)',
+      run: async (ctx) => {
+        const already = await rt.sql<{ eligibility: string }>(
+          `select eligibility from vetting.jurisdiction_eligibility where country_code = 'GB' and region_code is null and status = 'current'`,
+        );
+        if (already[0]) {
+          ctx.note(`GB is already listed as ${already[0].eligibility}; nothing to do`);
+          return;
+        }
+        const set = ctx.expect(
+          'vetting.SetJurisdictionEligibility(GB)',
+          await rt.command(vetting.SetJurisdictionEligibility, p('content-designer').actor, {
+            countryCode: 'GB',
+            regionCode: null,
+            eligibility: 'eligible',
+            reasonCategory: null,
+            expectedOn: null,
+            publicNoteKey: null,
+            waitlistAllowed: true,
+            contractingEntityRef: null,
+            reasonCode: 'ELIGIBILITY/jurisdiction_set',
+            reasoning:
+              'Sample seeded listing of the United Kingdom as eligible on a local database, so the slice world can define an engagement at all. The contracting entity is a UK company (D-02, ADR-0015); a real listing needs the C20 classification opinion for the jurisdiction.',
+          }) as never,
+        ) as { versionNo: number; decisionRecordRef: string };
+        await relay(ctx, true);
+        ctx.note(`GB eligible, version ${set.versionNo}, ${set.decisionRecordRef}`);
+        const listed = await rt.sql<{ n: string }>(
+          `select count(*)::text as n from vetting.jurisdiction_eligibility where status = 'current' and eligibility = 'eligible'`,
+        );
+        ctx.note(`eligible jurisdictions: ${listed[0]?.n}`);
       },
     },
 
