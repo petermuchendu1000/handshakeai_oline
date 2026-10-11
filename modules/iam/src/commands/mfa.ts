@@ -242,10 +242,15 @@ export const ResetMfaForUser = defineCommand({
   input: z.object({
     userId: z.uuid(),
     ticketRef: z.string().trim().min(3).max(200),
-    reasonCode: z.string().min(1).max(64).default('mfa_reset'),
+    /**
+     * `identity_reverified` is the seeded ACCESS reason code for this decision (`standing.reason_codes`); there
+     * is no `mfa_reset` code, and an unseeded code is refused by the recorder.
+     */
+    reasonCode: z.string().min(1).max(64).default('identity_reverified'),
     /** 11's identity-verification result the decision rests on; null is allowed only with a stated reason. */
     identityVerificationRef: z.string().trim().min(3).max(200).nullable().default(null),
-    justification: z.string().trim().min(10).max(1000),
+    /** The DR's `reasoning`: `ACCESS/mfa_reset` asks for 40 characters (`min_reasoning_chars`). */
+    justification: z.string().trim().min(40).max(1000),
   }),
   output: z.object({ userId: z.uuid(), sessionsRevoked: z.number().int().nonnegative(), decisionRecordId: z.uuid() }),
   consequential: true,
@@ -259,8 +264,13 @@ export const ResetMfaForUser = defineCommand({
       action: 'ACCESS/mfa_reset',
       reasonCode: input.reasonCode,
       reasoning: input.justification,
+      // The subject is the **account**, not the person's work identity: the decision is about who may sign in,
+      // and it must be recordable for a lab member or staff member with no practitioner record
+      // (`20261011100100_iam_decision_subject_type_user.sql` registers the type and says why both exist).
       subject: { type: 'user', id: input.userId },
-      commitments: ['C16'],
+      // `ACCESS/mfa_reset` and `identity_reverified` both default to C15 and C16; a DR may add commitments,
+      // never drop one (`STANDING.COMMITMENTS_REMOVED`).
+      commitments: ['C15', 'C16'],
       facts: { ticket_ref: input.ticketRef, identity_verification_ref: input.identityVerificationRef },
     });
     if (!dr.ok) return dr;

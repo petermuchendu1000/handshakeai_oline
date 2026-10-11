@@ -30,6 +30,14 @@ export const serverEnvSchema = z.object({
   DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//).optional(),
   /** HMAC pepper for keyed hashes of emails, IPs, nonces and codes (10 §2.2). */
   IAM_HASH_PEPPER: z.string().min(32).optional(),
+  /**
+   * HMAC pepper for the analytics subject hash, `distinct_sha256 = HMAC(ANALYTICS_ID_PEPPER, user_id)` (26 §4.11
+   * item 5, 34 §4.4 item 4, ADR-0008; 30 §6.2 rotates it yearly, which breaks cross-year linkage on purpose).
+   * Optional, and the absence is load-bearing: without it the composition root puts no `analyticsSubjectHash`
+   * port on the CommandEnvironment and `platform.on_account_deletion_completed` fails closed with
+   * PLATFORM.DEPENDENCY_UNAVAILABLE and retries, so an erasure is deferred, never silently skipped (C15).
+   */
+  ANALYTICS_ID_PEPPER: z.string().min(32).optional(),
   /** Supabase Send Email Hook secret, `v1,whsec_<base64>` (36 SB-13). */
   SUPABASE_AUTH_HOOK_SECRET: z.string().regex(/^v1,whsec_[A-Za-z0-9+/=]+$/).optional(),
   /** Sender of auth email (S-02 names it): `no-reply@mail.pantheonsai.com` in staging and production. */

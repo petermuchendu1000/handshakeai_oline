@@ -126,7 +126,12 @@ export const RequestStaffAccess = defineCommand({
   input: scopeInput.extend({
     roleCode: z.string().min(1).max(64),
     days: z.number().int().min(1).max(365),
-    justification: z.string().trim().min(10).max(1000),
+    /**
+     * This text becomes the Decision Record's `reasoning` when the request is approved, and
+     * `standing.decision_action_types.min_reasoning_chars` for `ACCESS/grant` is 40. A shorter justification
+     * would be accepted here and then refused at the grant, which is the worst place to find out.
+     */
+    justification: z.string().trim().min(40).max(1000),
     justificationRef: z.string().trim().max(200).nullable().default(null),
   }),
   output: z.object({ requestId: z.uuid(), roleCode: z.string() }),
@@ -523,7 +528,9 @@ export const RevokeStaffAccess = defineCommand({
     const dr = await ctx.recordDecision({
       action: 'ACCESS/revoke',
       reasonCode: input.reasonCode,
-      reasoning: input.note ?? `Access revoked (${input.kind}).`,
+      // A default long enough to be recordable: `ACCESS/revoke` asks for 40 characters, and "Access revoked
+      // (manual)." is 25. A DR that cannot be written is a revocation that cannot be made.
+      reasoning: input.note ?? `This access grant is revoked (${input.kind}); the role is no longer needed for the work it was granted for.`,
       subject: { type: 'access_grant', id: input.grantId },
       commitments: ['C16'],
       facts: { role_code: grant.roleCode, kind: input.kind },
@@ -580,7 +587,8 @@ export const InvokeBreakGlass = defineCommand({
     reasonCode: z.string().min(1).max(64),
     incidentRef: z.string().trim().min(1).max(200),
     hours: z.number().int().min(1).max(72),
-    justification: z.string().trim().min(10).max(1000),
+    /** The DR's `reasoning`: `ACCESS/break_glass` asks for 40 characters (`min_reasoning_chars`). */
+    justification: z.string().trim().min(40).max(1000),
   }),
   output: z.object({ grantId: z.uuid(), decisionRecordId: z.uuid(), expiresInHours: z.number().int().positive(), reviewClockId: z.uuid() }),
   consequential: true,
@@ -689,7 +697,9 @@ export const OffboardStaffMember = defineCommand({
     const dr = await ctx.recordDecision({
       action: 'ACCESS/revoke',
       reasonCode: input.reasonCode,
-      reasoning: `Offboarding on ${input.endedOn}: every active grant ends.`,
+      // Never "offboarding": the word is banned in every audience (playbook §5.2, lexicon `offboard`), and the
+      // recorder lints the reasoning, so the DR — and with it the revocation — was refused outright.
+      reasoning: `This staff member's last day is ${input.endedOn}; every active grant of theirs ends with it.`,
       subject: { type: 'staff_member', id: input.staffMemberId },
       commitments: ['C16'],
       facts: { grants: grantIds.length },
@@ -810,7 +820,7 @@ export const ConfirmAccessReviewItem = defineCommand({
     const dr = await ctx.recordDecision({
       action: 'ACCESS/confirm',
       reasonCode: input.reasonCode,
-      reasoning: input.note ?? `Confirmed in access review ${item.periodLabel}.`,
+      reasoning: input.note ?? `Confirmed in the ${item.periodLabel} access review: this access is still needed for the work it was granted for.`,
       subject: { type: 'access_grant', id: item.accessGrantId },
       commitments: ['C16'],
       facts: { period_label: item.periodLabel, days },
@@ -894,7 +904,7 @@ export const RevokeAccessReviewItem = defineCommand({
     const dr = await ctx.recordDecision({
       action: 'ACCESS/revoke',
       reasonCode: input.reasonCode,
-      reasoning: input.note ?? `Not confirmed in access review ${item.periodLabel}.`,
+      reasoning: input.note ?? `Not confirmed in the ${item.periodLabel} access review: the reviewer did not say this access is still needed.`,
       subject: { type: 'access_grant', id: item.accessGrantId },
       commitments: ['C16'],
       facts: { period_label: item.periodLabel },

@@ -235,7 +235,7 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `staffing.panel_membership.waitlisted` | 14 | membership_id, panel_id, expected_admission_on | `panel_membership` · membership_id | 12, (20), 22 | yes |
 | `staffing.panel_spec.confirmed` | 14 | panel_spec_id, project_id, version_no, places_needed | `panel_spec` · panel_spec_id | 13, own | yes |
 | `staffing.placement.ended` | 14 | placement_id, ended_on, end_kind, ending_notice_id | `placement` · placement_id | 10, 15, 16, 18, 19, (20), 22 | yes |
-| `staffing.placement.ending_notice_amended` | 14 | ending_notice_id, placement_id, old/new end_on, old/new wind_down | `placement` · placement_id | 17, 18, 22 | yes |
+| `staffing.placement.ending_notice_amended` | 14 | ending_notice_id, placement_id, old_end_on, new_end_on, old_wind_down {amount_minor, currency}, new_wind_down {amount_minor, currency} | `placement` · placement_id | 17, 18, 22 | yes |
 | `staffing.placement.ending_notice_issued` | 14 | ending_notice_id, placement_id, kind, reason_code, end_on, notice_days_required, notice_days_given, shortfall_days, wind_down {amount_minor, … | `placement` · placement_id | 15, 17, 18, (20), 22 | yes |
 | `staffing.placement.ending_notice_withdrawn` | 14 | ending_notice_id, placement_id, decision_record_id | `placement` · placement_id | 17, 22 | yes |
 | `staffing.placement.extended` | 14 | placement_id, old/new planned_end_on | `placement` · placement_id | 19, 22 | yes |

@@ -349,7 +349,6 @@ export const StaffingPlacementEnded = defineEvent({
 /**
  * `staffing.placement.ending_notice_amended` v1. Ordering key: `placement_id`.
  * Payload source: producer §5.3. Consumers (31 §3, informational): 17, 18, 22.
- * Unparsed payload notes: old/new end_on; old/new wind_down.
  */
 export const StaffingPlacementEndingNoticeAmended = defineEvent({
   type: 'staffing.placement.ending_notice_amended',
@@ -359,6 +358,10 @@ export const StaffingPlacementEndingNoticeAmended = defineEvent({
     ending_notice_id: f.entityId,
     placement_id: f.entityId,
     notice_on: f.civilDate,
+    old_end_on: f.civilDate,
+    new_end_on: f.civilDate,
+    old_wind_down: z.object({ amount_minor: f.minorUnits, currency: f.currency }).passthrough(),
+    new_wind_down: z.object({ amount_minor: f.minorUnits, currency: f.currency }).passthrough(),
     practitioner_agreement_dr_id: f.entityId.nullable(),
   }).passthrough(),
   payloadSpecified: true,

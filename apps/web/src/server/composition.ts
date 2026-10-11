@@ -128,6 +128,33 @@ const flagDefaults: Readonly<Record<string, boolean | string>> = Object.fromEntr
   [...Object.entries(work.flags), ...Object.entries(pay.flags)].map(([k, f]) => [k, f.default]),
 );
 
+// ---- Analytics subject hash ----------------------------------------------------------------------------------
+
+let analyticsHmacKey: Promise<CryptoKey> | undefined;
+
+/**
+ * `distinct_sha256 = HMAC(ANALYTICS_ID_PEPPER, user_id)` (26 §4.11 item 5, §2043; 34 §4.4 item 4; ADR-0008), the
+ * only identifier analytics ever carries. A command may not compute it, because the pepper is a secret the
+ * runtime holds, so `platform.on_account_deletion_completed` asks the environment for this port and refuses with
+ * `PLATFORM.DEPENDENCY_UNAVAILABLE` when it is absent — which is correct and must stay correct: the subscriber
+ * retries, so the erasure is deferred and never silently skipped (C15). Returning `undefined` without the pepper
+ * is therefore the fail-closed path, not a gap; a guessed key would write a hash that matches no analytics
+ * subject and report the erasure as done.
+ *
+ * Construction, defined once here because nothing else in the system produces one yet: raw HMAC-SHA-256 of the
+ * user id under the pepper, lower-case hex — exactly what 34 and 26 state, and deliberately NOT 10's keyed hash
+ * of `<kind>:<value>` (R-070), whose domain separation would make a different digest.
+ */
+function analyticsSubjectHash(): ((userId: string) => Promise<string>) | undefined {
+  const pepper = getServerEnv().ANALYTICS_ID_PEPPER;
+  if (!pepper) return undefined;
+  return async (userId: string): Promise<string> => {
+    analyticsHmacKey ??= crypto.subtle.importKey('raw', new TextEncoder().encode(pepper), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const mac = await crypto.subtle.sign('HMAC', await analyticsHmacKey, new TextEncoder().encode(userId));
+    return Array.from(new Uint8Array(mac), (b) => b.toString(16).padStart(2, '0')).join('');
+  };
+}
+
 // ---- Kernel services ----------------------------------------------------------------------------------------
 
 export const clock = systemClock;
@@ -177,7 +204,7 @@ export function commandEnvironment(tx: DbTransaction, actor: ActorContext, comma
     ...(bound ? { bound: { module: bound.module, command: bound.name } } : {}),
   });
   const flags = new PgFlagsClient(() => tx, actor, getServerEnv().ENVIRONMENT, flagDefaults);
-  return {
+  const environment: CommandEnvironment = {
     actor,
     tx,
     clock,
@@ -188,6 +215,15 @@ export function commandEnvironment(tx: DbTransaction, actor: ActorContext, comma
     parameters,
     flags,
   };
+  // 26's analytics erasure port, when the pepper is configured. The kernel's `CommandEnvironment` has no slot for
+  // it yet, so it is attached structurally, which is how 26's subscriber reads it (reported to the kernel owner).
+  const subjectHash = analyticsSubjectHash();
+  if (subjectHash === undefined) return environment;
+  const withAnalytics: CommandEnvironment & { analyticsSubjectHash: (userId: string) => Promise<string> } = {
+    ...environment,
+    analyticsSubjectHash: subjectHash,
+  };
+  return withAnalytics;
 }
 
 /** One command, one transaction: an error result rolls back state, outbox rows and DR together (PLT-1). */
