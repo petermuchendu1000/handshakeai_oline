@@ -36,10 +36,16 @@ export const onUserCreated = subscribe<typeof IamUserCreated, CommandEnvironment
   return done(await executeCommand(CreatePractitioner, env, { userId: String(event.payload.user_id), locale, timeZone: 'UTC' }));
 });
 
-/** `iam.account_deletion.completed` → ClosePractitioner (11 §4.8); erasure follows on `profile.practitioner.closed`. */
-export const onAccountDeletionCompleted = subscribe<typeof IamAccountDeletionCompleted, CommandEnvironment>(IamAccountDeletionCompleted, 'profile.on_account_deletion_completed', { version: 1, ordered: false, maxAttempts: 10 }, async (env, event) =>
-  done(await executeCommand(ClosePractitioner, env, { practitionerId: String(event.payload.practitioner_id) })),
-);
+/**
+ * `iam.account_deletion.completed` → ClosePractitioner (11 §4.8); erasure follows on `profile.practitioner.closed`.
+ * `practitioner_id` is null for a closure with no practitioner record (10 §5.3: lab members and staff close
+ * accounts too), and 11 then has no practitioner to close: acknowledge and write nothing.
+ */
+export const onAccountDeletionCompleted = subscribe<typeof IamAccountDeletionCompleted, CommandEnvironment>(IamAccountDeletionCompleted, 'profile.on_account_deletion_completed', { version: 1, ordered: false, maxAttempts: 10 }, async (env, event) => {
+  const practitionerId = typeof event.payload.practitioner_id === 'string' && event.payload.practitioner_id.length > 0 ? event.payload.practitioner_id : null;
+  if (practitionerId === null) return ok();
+  return done(await executeCommand(ClosePractitioner, env, { practitionerId }));
+});
 
 /** Own `profile.practitioner.closed` → the registered eraser (R-123): PII, files, companion texts, deletion receipt. */
 export const onPractitionerClosed = subscribe<typeof ProfilePractitionerClosed, CommandEnvironment>(ProfilePractitionerClosed, 'profile.on_practitioner_closed', { version: 1, ordered: false, maxAttempts: 10 }, async (env, event) => {

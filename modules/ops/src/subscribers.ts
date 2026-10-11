@@ -166,10 +166,17 @@ export const onClockResumed = subscribe<typeof PlatformSlaClockResumed, CommandE
 export const onClockStopped = subscribe<typeof PlatformSlaClockStopped, CommandEnvironment>(PlatformSlaClockStopped, 'ops.on_sla_clock_stopped', OPTS, clockEvent('stopped'));
 export const onClockBreachExplained = subscribe<typeof PlatformSlaClockBreachExplained, CommandEnvironment>(PlatformSlaClockBreachExplained, 'ops.on_sla_clock_breach_explained', OPTS, clockEvent('breach_explained'));
 
-/** Registered eraser (35 R-123, R-124): welfare, consent and exposure erased; case records kept under `ts_case`. */
-export const onAccountDeleted = subscribe<typeof IamAccountDeletionCompleted, CommandEnvironment>(IamAccountDeletionCompleted, 'ops.on_account_deleted', OPTS, (env, e) =>
-  run(EraseOnAccountDeletion as unknown as AnyCommandDefinition, env, { practitionerId: String(e.payload.practitioner_id), closureId: String(e.payload.closure_id) }),
-);
+/**
+ * Registered eraser (35 R-123, R-124): welfare, consent and exposure erased; case records kept under `ts_case`.
+ * `practitioner_id` is null for a closure with no practitioner record (10 §5.3: lab members and staff close
+ * accounts too). Everything 25 holds here is keyed on a practitioner, so there is nothing to erase and no
+ * receipt of its own to write: the consumer acknowledges and writes nothing.
+ */
+export const onAccountDeleted = subscribe<typeof IamAccountDeletionCompleted, CommandEnvironment>(IamAccountDeletionCompleted, 'ops.on_account_deleted', OPTS, (env, e) => {
+  const practitionerId = str(e.payload.practitioner_id);
+  if (practitionerId === undefined) return Promise.resolve(done);
+  return run(EraseOnAccountDeletion as unknown as AnyCommandDefinition, env, { practitionerId: toUuid(practitionerId), closureId: String(e.payload.closure_id) });
+});
 
 export const subscribers = [
   onForgerySuspected, onIdvFailed, onIdvReferred, onDisciplineFlag, onDuplicateCredential, onUnrecognisedSignIn, onMfaRemoved, onOfferParityFlagged, onPayoutMethodChanged,

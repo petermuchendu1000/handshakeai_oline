@@ -4,7 +4,7 @@
  * Handlers parse the envelope and call 19's commands; they never write SQL. Failure → outbox retry with backoff,
  * dead letter → alert (26).
  */
-import { executeCommand, ok, subscribe, type AnyCommandDefinition, type CommandEnvironment, type Result } from '@pantheons/kernel';
+import { executeCommand, ok, subscribe, toUuid, type AnyCommandDefinition, type CommandEnvironment, type Result } from '@pantheons/kernel';
 import { IamAccountDeletionCompleted } from '@pantheons/contracts/iam';
 import { LabsEngagementOpened } from '@pantheons/contracts/labs';
 import { PayRateMethodPublished } from '@pantheons/contracts/pay';
@@ -265,7 +265,13 @@ export const onPromotionClockBreached = subscribe<typeof PlatformSlaClockBreache
  * are erased at once rather than after a window [decided in build; reported].
  */
 export const onAccountDeleted = subscribe<typeof IamAccountDeletionCompleted, CommandEnvironment>(IamAccountDeletionCompleted, 'record.on_account_deleted', OPTS, async (env, e) => {
-  const input = { practitionerId: e.payload.practitioner_id, closureId: e.payload.closure_id };
+  // `practitioner_id` is null for a closure with no practitioner record (10 §5.3: lab members and staff close
+  // accounts too), and 19 holds no Practice Record for such an account: acknowledge and write nothing. Both
+  // commands take the database form, and the payload carries typed IDs.
+  const practitionerId = str(e.payload.practitioner_id);
+  const closureId = str(e.payload.closure_id);
+  if (practitionerId === null || closureId === null) return ok(undefined);
+  const input = { practitionerId: toUuid(practitionerId), closureId: toUuid(closureId) };
   const first = await run(EraseOnAccountDeletion as unknown as AnyCommandDefinition, env, input);
   if (!first.ok) return first;
   return run(EraseAfterDeletion as unknown as AnyCommandDefinition, env, input);

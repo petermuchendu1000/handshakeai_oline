@@ -11,6 +11,8 @@ import { StandingAccountReviewDecided, StandingAppealDecided, StandingChainVerif
 import { VettingQualificationResultIssued } from '../src/vetting/events';
 import { ContentCopyGateChanged } from '../src/content/events';
 import { PlatformSlaClockBreached } from '../src/platform/events';
+import { IamAccountDeletionCompleted, IamAccountDeletionScheduled, IamApiKeyCreated } from '../src/iam/events';
+import { OpsProtectedSteppedAway } from '../src/ops/events';
 
 const uuid = () => crypto.randomUUID();
 
@@ -82,6 +84,23 @@ describe('ids that are genuinely absent are nullable, not a nil UUID', () => {
     expect(StandingChainVerificationFailed.payload.safeParse({ chain_day: '2026-10-09', result: 'row_hash_mismatch', first_bad_dr_id: null }).success).toBe(true);
   });
 
+  test('a closure with no practitioner record says null, not the person own user id (10 §5.3)', () => {
+    // Before 60621ab the field was required, so the command put the closing person's own `usr_` id in a
+    // practitioner-keyed slot and no eraser could ever match it. Every consumer must now survive the null:
+    // 11, 19 and 25 guard it in their handlers.
+    const completed = { closure_id: uuid(), user_id: uuid() };
+    expect(IamAccountDeletionCompleted.payload.safeParse({ ...completed, practitioner_id: null }).success).toBe(true);
+    expect(IamAccountDeletionCompleted.payload.safeParse({ ...completed, practitioner_id: uuid() }).success).toBe(true);
+    const scheduled = { ...completed, blocked: false, cooling_off_ends_at: new Date().toISOString() };
+    expect(IamAccountDeletionScheduled.payload.safeParse({ ...scheduled, practitioner_id: null }).success).toBe(true);
+  });
+
+  test('iam.api_key.created.rotated_from_id is null for a key that was created rather than rotated', () => {
+    const base = { lab_org_id: uuid(), api_key_id: uuid(), scopes: ['read'], expires_at: new Date().toISOString() };
+    expect(IamApiKeyCreated.payload.safeParse({ ...base, rotated_from_id: null }).success).toBe(true);
+    expect(IamApiKeyCreated.payload.safeParse({ ...base, rotated_from_id: uuid() }).success).toBe(true);
+  });
+
   test('a vetting result with no application and no predecessor parses', () => {
     expect(
       VettingQualificationResultIssued.payload.safeParse({
@@ -100,6 +119,15 @@ describe('`_id` names that are not entity ids (generator exception, 00 §6)', ()
     // The old `<name>_id` typing accepted a uuid and rejected every real value — the opposite of the truth.
     expect(ContentCopyGateChanged.payload.safeParse({ ...base, commitment_id: uuid() }).success).toBe(false);
     expect(ContentCopyGateChanged.payload.safeParse({ ...base, commitment_id: 'C23' }).success).toBe(false);
+  });
+
+  test('ops.protected.stepped_away.source_page_id is a page ID, which is what the command accepts', () => {
+    // The producer input is a `z.enum` of page IDs (`E-56`, `E-04`, `M-05`, `W-08`, `W-01`), none of which the
+    // `<name>_id` entity-id typing accepted — so v1 as snapshotted described a shape never emitted.
+    const base = { practitioner_id: uuid() };
+    expect(OpsProtectedSteppedAway.payload.safeParse({ ...base, source_page_id: 'E-56' }).success).toBe(true);
+    expect(OpsProtectedSteppedAway.payload.safeParse({ ...base, source_page_id: 'W-08' }).success).toBe(true);
+    expect(OpsProtectedSteppedAway.payload.safeParse({ ...base, source_page_id: uuid() }).success).toBe(false);
   });
 
   test('platform.sla_clock.breached.commitment_ids are C-codes too (ck_sla_definitions__commitment_ids)', () => {
