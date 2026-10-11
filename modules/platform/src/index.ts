@@ -20,8 +20,9 @@ export { CheckCriticalSchedules, EvaluateSlos, MarkConsumerDead, RequestEventRep
 export { DispatchDueJobs, RelayOutbox, SyncSchedules } from './commands/dispatch';
 export { ExpireAbandonedUploads, QuarantineFile, ResolveQuarantine } from './commands/files';
 export { criticalJobNames, runDispatchTick, type DispatchClaim, type DispatchRuntime, type TickOutcome } from './flows/dispatch';
+export { runReleasePreflight, runReleaseSync, type ReleaseOutcome, type ReleaseRuntime, type ReleaseStep, type ReleaseStepResult } from './flows/release';
 export { BATCHES_PER_PASS, executeRetentionFlow, MAX_PASSES, type RetentionFlowOutcome, type RetentionFlowRuntime } from './flows/retention';
-export { workflows } from './workflows';
+export { workflows, type PlatformRuntime } from './workflows';
 export { CronInvalidError, firesAt, nextFireAfter, parseCron, slotKey } from './domain/cron';
 export {
   AcceptSecurityRisk,

@@ -19,6 +19,8 @@ export const PLATFORM_ERRORS = {
   piiInEvent: e('PII_IN_EVENT', 'validation'),
   nothingToReplay: e('NOTHING_TO_REPLAY', 'precondition'),
   jobUnknown: e('JOB_UNKNOWN', 'not_found'),
+  releasePreflightFailed: e('RELEASE_PREFLIGHT_FAILED', 'precondition'),
+  releaseSyncFailed: e('RELEASE_SYNC_FAILED', 'precondition'),
   twoPersonRequired: e('TWO_PERSON_REQUIRED', 'precondition'),
   idempotencyKeyReused: e('IDEMPOTENCY_KEY_REUSED', 'validation'),
   idempotencyScopeInvalid: e('IDEMPOTENCY_SCOPE_INVALID', 'validation'),
