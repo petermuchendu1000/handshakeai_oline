@@ -71,37 +71,53 @@ interface ActionTypeRow {
   default_commitments: string[];
 }
 
-type Sql = (role: string, text: string, params?: readonly unknown[]) => Promise<Record<string, unknown>[]>;
+interface ReasonCodeRow {
+  code: string;
+  family: string;
+  is_active: boolean;
+  default_commitments: string[];
+}
+
+/** The catalogue 18 validates against, read once per process. */
+export interface DecisionCatalogues {
+  readonly actions: readonly ActionTypeRow[];
+  readonly reasonCodes: readonly ReasonCodeRow[];
+  readonly subjectTypes: readonly string[];
+}
+
+type CatalogueLoader = () => Promise<DecisionCatalogues>;
+
+let cached: DecisionCatalogues | undefined;
+
+/**
+ * Loads the catalogues **outside** the test transaction, through the loader the fixtures give it. Outside,
+ * because a test that asserts a write is refused (`access_grants` is append-only, so an `update` raises) leaves
+ * its own transaction aborted, and a check that then read from it would fail with `25P02` and blame the wrong
+ * thing. The catalogues are reference data that no test changes, so reading them once is also faster.
+ */
+export async function loadDecisionCatalogues(load: CatalogueLoader): Promise<DecisionCatalogues> {
+  cached ??= await load();
+  return cached;
+}
 
 /**
  * Replays what `standing.record_decision` checks in SQL. Anything it would refuse is thrown with the code 18
  * would answer, so the failure names the rule rather than "a test broke".
  */
-export async function assertDecisionsWouldBeAccepted(sql: Sql, actorKind: string): Promise<void> {
+export async function assertDecisionsWouldBeAccepted(load: CatalogueLoader, actorKind: string): Promise<void> {
   if (recorded.length === 0) return;
+  const catalogues = await loadDecisionCatalogues(load);
   const problems: string[] = [];
   for (const { input } of recorded) {
-    const actions = (await sql(
-      'app_system',
-      `select action, allowed_families, allowed_actor_kinds, requires_second_approver, min_reasoning_chars, default_commitments
-         from standing.decision_action_types where action = $1`,
-      [input.action],
-    )) as unknown as ActionTypeRow[];
-    const action = actions[0];
+    const action = catalogues.actions.find((a) => a.action === input.action);
     if (action === undefined) {
       problems.push(`STANDING.UNKNOWN_ACTION: ${input.action} is not in standing.decision_action_types`);
       continue;
     }
-    const subjectTypes = await sql('app_system', 'select code from standing.decision_subject_types where code = $1', [input.subject.type]);
-    if (subjectTypes.length === 0) {
+    if (!catalogues.subjectTypes.includes(input.subject.type)) {
       problems.push(`fk_decision_records__subject_type: subject type "${input.subject.type}" (${input.action}) is not in standing.decision_subject_types`);
     }
-    const codes = (await sql(
-      'app_system',
-      'select family, is_active, default_commitments from standing.reason_codes where code = $1 and family = any ($2)',
-      [input.reasonCode, action.allowed_families],
-    )) as unknown as { family: string; is_active: boolean; default_commitments: string[] }[];
-    const code = codes[0];
+    const code = catalogues.reasonCodes.find((c) => c.code === input.reasonCode && action.allowed_families.includes(c.family));
     if (code === undefined || !code.is_active) {
       problems.push(`STANDING.REASON_CODE_NOT_CURRENT: "${input.reasonCode}" is not an active reason code of ${action.allowed_families.join('/')} (${input.action})`);
     }
@@ -116,8 +132,7 @@ export async function assertDecisionsWouldBeAccepted(sql: Sql, actorKind: string
     }
     const required = new Set([...action.default_commitments, ...(code?.default_commitments ?? [])]);
     const given = new Set(input.commitments ?? []);
-    const removed = [...required].filter((c) => !given.has(c));
-    if (removed.length > 0) {
+    if ([...required].some((c) => !given.has(c))) {
       problems.push(`STANDING.COMMITMENTS_REMOVED: ${input.action} must carry ${[...required].sort().join(',')}, got ${[...given].sort().join(',') || 'none'}`);
     }
   }

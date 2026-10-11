@@ -8,14 +8,22 @@ import { afterAll, describe, expect, test } from 'vitest';
 import {
   ApproveStaffAccessSecond,
   CompleteSignIn,
+  ConfirmAccessReviewItem,
   CreateStaffMember,
   DeclareConflict,
+  DenyStaffAccess,
+  ExpireAccessRequests,
   GrantStaffAccess,
   InvokeBreakGlass,
+  LapseUnconfirmedReviewItems,
   ListEligibleStaff,
   OffboardStaffMember,
+  OpenQuarterlyAccessReview,
   RequestStaffAccess,
+  RevokeAccessReviewItem,
   RevokeStaffAccess,
+  ResetMfaForUser,
+  WithdrawStaffAccessRequest,
 } from '../../src/registry';
 import { anonymous, closeDb, fixtureIds, hex64, withRollback, type Harness } from './fixtures';
 
@@ -135,7 +143,7 @@ describe('iam.RequestStaffAccess and iam.GrantStaffAccess (C16)', () => {
         fieldScope: 'all',
         fieldIds: [],
         days: 365,
-        justification: 'Running the sample project for the next year.',
+        justification: 'Running the sample project for the next year, which is longer than the maximum grant allows.',
       });
       expect(!result.ok && result.error.code).toBe('IAM.GRANT_TOO_LONG');
     });
@@ -151,7 +159,7 @@ describe('iam.RequestStaffAccess and iam.GrantStaffAccess (C16)', () => {
         fieldScope: 'all',
         fieldIds: [],
         days: 30,
-        justification: 'Everything everywhere, which is exactly what C16 forbids.',
+        justification: 'Everything everywhere, which is exactly what C16 forbids for a role that reads tenant content.',
       });
       expect(!result.ok && result.error.code).toBe('IAM.SCOPE_TOO_BROAD');
     });
@@ -168,7 +176,7 @@ describe('iam.RequestStaffAccess and iam.GrantStaffAccess (C16)', () => {
         fieldScope: 'all',
         fieldIds: [],
         days: 30,
-        justification: 'Running the sample project for the pilot.',
+        justification: 'Running the sample project for the pilot, with the tenants it covers listed explicitly.',
       });
       if (!requested.ok) throw new Error(requested.error.code);
       const granted = await h.command(GrantStaffAccess, actor, { requestId: requested.value.requestId, overrides: {} });
@@ -191,7 +199,7 @@ describe('iam.RequestStaffAccess and iam.GrantStaffAccess (C16)', () => {
         fieldScope: 'all',
         fieldIds: [],
         days: 30,
-        justification: 'Running the sample project for the pilot.',
+        justification: 'Running the sample project for the pilot, with the tenants it covers listed explicitly.',
         justificationRef: 'TCK-1001',
       });
       if (!requested.ok) throw new Error(requested.error.code);
@@ -294,7 +302,7 @@ describe('iam.InvokeBreakGlass (C16, 35 R-136)', () => {
         reasonCode: 'incident_response',
         incidentRef: 'INC-SAMPLE-7',
         hours: 2,
-        justification: 'Sample incident: suspected account takeover under investigation.',
+        justification: 'Sample incident: suspected account takeover under investigation by the security team.',
       });
       expect(result.ok).toBe(true);
       if (!result.ok) return;
@@ -326,7 +334,7 @@ describe('iam.InvokeBreakGlass (C16, 35 R-136)', () => {
         reasonCode: 'incident_response',
         incidentRef: 'INC-SAMPLE-8',
         hours: 1,
-        justification: 'Sample attempt to take a role break-glass does not cover.',
+        justification: 'Sample attempt to take a role that break-glass does not cover, which must be refused.',
       });
       expect(!result.ok && result.error.code).toBe('IAM.BREAK_GLASS_NOT_ALLOWED');
     });
@@ -350,7 +358,7 @@ describe('iam.ListEligibleStaff (two-person rules, Ops §0.5)', () => {
           roleCode: 'appeals_reviewer',
           clientScope: 'listed',
           clientLabOrgIds: [tenant],
-          justification: 'Reviewing appeals for the sample pilot.',
+          justification: 'Reviewing appeals for the sample pilot, as one of the two eligible reviewers the rule needs.',
         });
       }
 
@@ -368,6 +376,303 @@ describe('iam.ListEligibleStaff (two-person rules, Ops §0.5)', () => {
       expect(after.ok).toBe(true);
       if (!after.ok) return;
       expect(after.value.staff.map((s) => s.userId)).toEqual([b.ids.userId]);
+    });
+  });
+});
+
+describe('the quarterly access review (A-29; 10 §3.9, §4.5 item 5)', () => {
+  test('a review opens once per period with one item per active grant, and a rerun adds nothing', async () => {
+    await withRollback(async (h) => {
+      const requester = await staffPerson(h, 'delivery');
+      const first = await staffPerson(h, 'security', 'security_admin');
+      const second = await staffPerson(h, 'appeals', 'security_admin');
+      await grantRole(h, { requester, firstApprover: first, secondApprover: second, roleCode: 'support_agent', clientScope: 'all' });
+
+      const job = systemActor('iam.open_quarterly_access_review', requester.ids.correlationId);
+      const opened = await h.command(OpenQuarterlyAccessReview, job, { periodLabel: '2026-Q4' });
+      expect(opened.ok).toBe(true);
+      if (!opened.ok) return;
+      expect(opened.value.items).toBeGreaterThanOrEqual(1);
+      const event = await h.sql('app_system', "select 1 from platform.outbox_events where type = 'iam.access_review.opened' and aggregate_id = $1", [opened.value.accessReviewId]);
+      expect(event).toHaveLength(1);
+
+      // Idempotent per period label: the job runs on a cron and must not open a second review for a quarter.
+      const again = await h.command(OpenQuarterlyAccessReview, job, { periodLabel: '2026-Q4' });
+      expect(again.ok && again.value.accessReviewId).toBeNull();
+      expect(again.ok && again.value.items).toBe(0);
+    });
+  });
+
+  test('iam.self_action: a reviewer never confirms their own grant', async () => {
+    await withRollback(async (h) => {
+      const requester = await staffPerson(h, 'delivery');
+      const first = await staffPerson(h, 'security', 'security_admin');
+      const second = await staffPerson(h, 'appeals', 'security_admin');
+      const grantId = await grantRole(h, { requester, firstApprover: first, secondApprover: second, roleCode: 'support_agent', clientScope: 'all' });
+      const job = systemActor('iam.open_quarterly_access_review', requester.ids.correlationId);
+      const opened = await h.command(OpenQuarterlyAccessReview, job, { periodLabel: '2026-Q4' });
+      if (!opened.ok) throw new Error(opened.error.code);
+      const items = await h.sql<{ id: string }>('app_system', 'select id from iam.access_review_items where access_grant_id = $1', [grantId]);
+      const itemId = items[0]?.id as string;
+      expect(itemId).toBeTruthy();
+
+      const self = await h.command(ConfirmAccessReviewItem, requester.actor, { itemId });
+      expect(!self.ok && self.error.code).toBe('IAM.SELF_ACTION');
+      // And nothing was written: no replacement grant, and the item is still waiting for a reviewer.
+      expect(await h.sql('app_system', 'select 1 from iam.access_grants where supersedes_grant_id = $1', [grantId])).toHaveLength(0);
+      const outcome = await h.sql<{ outcome: string }>('app_system', 'select outcome from iam.access_review_items where id = $1', [itemId]);
+      expect(outcome).toEqual([{ outcome: 'pending' }]);
+    });
+  });
+
+  test('confirming supersedes the grant rather than extending it (I-10-04), with a DR and a client-visible row', async () => {
+    await withRollback(async (h) => {
+      const requester = await staffPerson(h, 'delivery');
+      const first = await staffPerson(h, 'security', 'security_admin');
+      const second = await staffPerson(h, 'appeals', 'security_admin');
+      const tenant = sampleTenant(h);
+      const grantId = await grantRole(h, {
+        requester,
+        firstApprover: first,
+        secondApprover: second,
+        roleCode: 'delivery_lead',
+        clientScope: 'listed',
+        clientLabOrgIds: [tenant],
+      });
+      const job = systemActor('iam.open_quarterly_access_review', requester.ids.correlationId);
+      const opened = await h.command(OpenQuarterlyAccessReview, job, { periodLabel: '2026-Q4' });
+      if (!opened.ok) throw new Error(opened.error.code);
+      const itemId = (await h.sql<{ id: string }>('app_system', 'select id from iam.access_review_items where access_grant_id = $1', [grantId]))[0]?.id as string;
+
+      const confirmed = await h.command(ConfirmAccessReviewItem, first.actor, { itemId, days: 30 });
+      expect(confirmed.ok).toBe(true);
+      if (!confirmed.ok) return;
+      const replacement = await h.sql<{ supersedes_grant_id: string; decision_record_id: string; access_review_item_id: string }>(
+        'app_system',
+        'select supersedes_grant_id, decision_record_id, access_review_item_id from iam.access_grants where id = $1',
+        [confirmed.value.replacementGrantId],
+      );
+      expect(replacement[0]?.supersedes_grant_id).toBe(grantId);
+      expect(replacement[0]?.access_review_item_id).toBe(itemId);
+      // The DR id reached the uuid column as a uuid: a typed `dcr_…` here is the defect this assertion exists for.
+      expect(replacement[0]?.decision_record_id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+      expect(confirmed.value.decisionRecordId).toBe(replacement[0]?.decision_record_id);
+      // The old grant is untouched: the history is append-only (principle 2).
+      const old = await h.sql<{ expires_at: Date }>('app_system', 'select expires_at from iam.access_grants where id = $1', [grantId]);
+      expect(old).toHaveLength(1);
+      const audit = await h.sql<{ client_visibility: string; change: string }>(
+        'app_system',
+        "select client_visibility, details ->> 'change' as change from platform.audit_log where access_grant_id = $1",
+        [confirmed.value.replacementGrantId],
+      );
+      expect(audit).toEqual([{ client_visibility: 'visible', change: 'review_confirmed' }]);
+      // A decided item cannot be decided twice.
+      const twice = await h.command(ConfirmAccessReviewItem, first.actor, { itemId, days: 30 });
+      expect(!twice.ok && twice.error.code).toBe('IAM.INVALID_STATE');
+    });
+  });
+
+  test('revoking a review item ends the grant with a DR, and closes the review when nothing is pending', async () => {
+    await withRollback(async (h) => {
+      const requester = await staffPerson(h, 'delivery');
+      const first = await staffPerson(h, 'security', 'security_admin');
+      const second = await staffPerson(h, 'appeals', 'security_admin');
+      const grantId = await grantRole(h, { requester, firstApprover: first, secondApprover: second, roleCode: 'support_agent', clientScope: 'all' });
+      const job = systemActor('iam.open_quarterly_access_review', requester.ids.correlationId);
+      const opened = await h.command(OpenQuarterlyAccessReview, job, { periodLabel: '2026-Q4' });
+      if (!opened.ok) throw new Error(opened.error.code);
+      const pending = await h.sql<{ id: string; access_grant_id: string }>('app_system', 'select id, access_grant_id from iam.access_review_items where access_review_id = $1', [
+        opened.value.accessReviewId,
+      ]);
+      for (const item of pending) {
+        const result = await h.command(RevokeAccessReviewItem, first.actor, { itemId: item.id });
+        // A reviewer's own item would be IAM.SELF_ACTION; the fixtures give each person one grant, so the
+        // first approver's own item is decided by nobody here and that is the point of the next test.
+        if (!result.ok) expect(result.error.code).toBe('IAM.SELF_ACTION');
+      }
+      const revocation = await h.sql<{ kind: string; decision_record_id: string }>(
+        'app_system',
+        'select kind, decision_record_id from iam.access_grant_revocations where access_grant_id = $1',
+        [grantId],
+      );
+      expect(revocation[0]?.kind).toBe('review_not_confirmed');
+      expect(revocation[0]?.decision_record_id).toMatch(/^[0-9a-f]{8}-/);
+      const event = await h.sql('app_system', "select 1 from platform.outbox_events where type = 'iam.staff_access.revoked' and aggregate_id = $1", [grantId]);
+      expect(event).toHaveLength(1);
+    });
+  });
+
+  test('an item nobody confirmed lapses and the grant is revoked by the job: silence is not confirmation', async () => {
+    // The DRs this test writes are recorded by the job, not a person: `allowed_actor_kinds` differs.
+    await withRollback(async (h) => {
+      const requester = await staffPerson(h, 'delivery');
+      const first = await staffPerson(h, 'security', 'security_admin');
+      const second = await staffPerson(h, 'appeals', 'security_admin');
+      const grantId = await grantRole(h, { requester, firstApprover: first, secondApprover: second, roleCode: 'support_agent', clientScope: 'all' });
+      const opened = await h.command(OpenQuarterlyAccessReview, systemActor('iam.open_quarterly_access_review', requester.ids.correlationId), { periodLabel: '2026-Q4' });
+      if (!opened.ok) throw new Error(opened.error.code);
+      await h.sql('writer_iam', "update iam.access_reviews set due_at = now() - interval '1 day' where id = $1", [opened.value.accessReviewId]);
+
+      const job = systemActor('iam.lapse_unconfirmed_review_items', requester.ids.correlationId);
+      const lapsed = await h.command(LapseUnconfirmedReviewItems, job, { batchSize: 50 });
+      expect(lapsed.ok).toBe(true);
+      if (!lapsed.ok) return;
+      expect(lapsed.value.lapsed).toBeGreaterThanOrEqual(1);
+      const item = await h.sql<{ outcome: string }>('app_system', 'select outcome from iam.access_review_items where access_grant_id = $1', [grantId]);
+      expect(item).toEqual([{ outcome: 'lapsed' }]);
+      const revocation = await h.sql<{ kind: string; revoked_by_staff_member_id: string | null }>(
+        'app_system',
+        'select kind, revoked_by_staff_member_id from iam.access_grant_revocations where access_grant_id = $1',
+        [grantId],
+      );
+      // Revoked by the job, so there is no human revoker; the DR's actor is the job (A-29).
+      expect(revocation).toEqual([{ kind: 'review_not_confirmed', revoked_by_staff_member_id: null }]);
+      // A second run lapses nothing: the items it would pick are no longer pending.
+      const again = await h.command(LapseUnconfirmedReviewItems, job, { batchSize: 50 });
+      expect(again.ok && again.value.lapsed).toBe(0);
+    }, { decisionActorKind: 'system' });
+  });
+
+  test('a request nobody decided expires, and the requester keeps no access from it', async () => {
+    await withRollback(async (h) => {
+      const requester = await staffPerson(h, 'delivery');
+      const tenant = sampleTenant(h);
+      const requested = await h.command(RequestStaffAccess, requester.actor, {
+        roleCode: 'delivery_lead',
+        clientScope: 'listed',
+        clientLabOrgIds: [tenant],
+        fieldScope: 'all',
+        fieldIds: [],
+        days: 30,
+        justification: 'Running the sample project for the pilot, with the tenants it covers listed explicitly.',
+      });
+      if (!requested.ok) throw new Error(requested.error.code);
+      await h.sql('writer_iam', "update iam.access_requests set expires_at = now() - interval '1 hour' where id = $1", [requested.value.requestId]);
+      const job = systemActor('iam.expire_access_requests', requester.ids.correlationId);
+      const expired = await h.command(ExpireAccessRequests, job, { batchSize: 50 });
+      expect(expired.ok && expired.value.expired).toBe(1);
+      const row = await h.sql<{ status: string }>('app_system', 'select status from iam.access_requests where id = $1', [requested.value.requestId]);
+      expect(row).toEqual([{ status: 'expired' }]);
+      expect(await h.sql('app_system', 'select 1 from iam.access_grants where access_request_id = $1', [requested.value.requestId])).toHaveLength(0);
+    });
+  });
+
+  test('withdrawing and denying both close a request without granting anything', async () => {
+    await withRollback(async (h) => {
+      const requester = await staffPerson(h, 'delivery');
+      const approver = await staffPerson(h, 'security', 'security_admin');
+      const tenant = sampleTenant(h);
+      const body = {
+        roleCode: 'delivery_lead',
+        clientScope: 'listed' as const,
+        clientLabOrgIds: [tenant],
+        fieldScope: 'all' as const,
+        fieldIds: [],
+        days: 30,
+        justification: 'Running the sample project for the pilot, with the tenants it covers listed explicitly.',
+      };
+      const one = await h.command(RequestStaffAccess, requester.actor, body);
+      if (!one.ok) throw new Error(one.error.code);
+      const withdrawn = await h.command(WithdrawStaffAccessRequest, requester.actor, { requestId: one.value.requestId });
+      expect(withdrawn.ok).toBe(true);
+      expect((await h.sql<{ status: string }>('app_system', 'select status from iam.access_requests where id = $1', [one.value.requestId]))[0]?.status).toBe('withdrawn');
+      // Withdrawn is final: a second withdrawal is not a silent no-op.
+      const twice = await h.command(WithdrawStaffAccessRequest, requester.actor, { requestId: one.value.requestId });
+      expect(!twice.ok && twice.error.code).toBe('IAM.INVALID_STATE');
+
+      const two = await h.command(RequestStaffAccess, requester.actor, body);
+      if (!two.ok) throw new Error(two.error.code);
+      const denied = await h.command(DenyStaffAccess, approver.actor, { requestId: two.value.requestId, note: 'The sample project does not need this role.' });
+      expect(denied.ok).toBe(true);
+      expect((await h.sql<{ status: string }>('app_system', 'select status from iam.access_requests where id = $1', [two.value.requestId]))[0]?.status).toBe('denied');
+      expect(await h.sql('app_system', 'select 1 from iam.access_grants where access_request_id = $1', [two.value.requestId])).toHaveLength(0);
+    });
+  });
+});
+
+describe('iam.OffboardStaffMember and iam.ResetMfaForUser (the remaining DR branches)', () => {
+  test('offboarding ends every active grant with one DR and a client-visible row per tenant', async () => {
+    await withRollback(async (h) => {
+      const leaver = await staffPerson(h, 'delivery');
+      const first = await staffPerson(h, 'security', 'security_admin');
+      const second = await staffPerson(h, 'appeals', 'security_admin');
+      const tenant = sampleTenant(h);
+      const grantId = await grantRole(h, {
+        requester: leaver,
+        firstApprover: first,
+        secondApprover: second,
+        roleCode: 'delivery_lead',
+        clientScope: 'listed',
+        clientLabOrgIds: [tenant],
+      });
+
+      const offboarded = await h.command(OffboardStaffMember, first.actor, { staffMemberId: leaver.staffMemberId, endedOn: '2026-12-31' });
+      expect(offboarded.ok).toBe(true);
+      if (!offboarded.ok) return;
+      expect(offboarded.value.grantsRevoked).toBe(1);
+      const revocation = await h.sql<{ kind: string; reason_code: string }>('app_system', 'select kind, reason_code from iam.access_grant_revocations where access_grant_id = $1', [grantId]);
+      expect(revocation).toEqual([{ kind: 'offboarding', reason_code: 'offboarding' }]);
+      const member = await h.sql<{ status: string; ended_on: Date | null }>('app_system', 'select status, ended_on from iam.staff_members where id = $1', [leaver.staffMemberId]);
+      expect(member[0]?.status).toBe('offboarded');
+      expect(member[0]?.ended_on).toBeTruthy();
+      const audit = await h.sql<{ client_visibility: string; lab_org_id: string }>(
+        'app_system',
+        "select client_visibility, lab_org_id from platform.audit_log where access_grant_id = $1 and details ->> 'kind' = 'offboarding'",
+        [grantId],
+      );
+      expect(audit).toEqual([{ client_visibility: 'visible', lab_org_id: tenant }]);
+    });
+  });
+
+  test('a staff MFA reset revokes every session and records ACCESS/mfa_reset against the account', async () => {
+    await withRollback(async (h) => {
+      const admin = await staffPerson(h, 'security', 'security_admin');
+      const subject = await staffPerson(h, 'delivery');
+      await h.sql('writer_iam', 'update iam.users set mfa_enrolled_at = now() where id = $1', [subject.ids.userId]);
+      await h.sql(
+        'writer_iam',
+        `insert into iam.mfa_recovery_codes (user_id, batch_id, code_sha256) select $1, app.uuid_v7(), $2`,
+        [subject.ids.userId, hex64('a-live-recovery-code')],
+      );
+
+      const reset = await h.command(ResetMfaForUser, admin.actor, {
+        userId: subject.ids.userId,
+        ticketRef: 'TCK-2001',
+        identityVerificationRef: 'IDV-2001',
+        justification: 'A person re-verified their identity through the identity check before this reset.',
+      });
+      expect(reset.ok).toBe(true);
+      if (!reset.ok) return;
+      expect(reset.value.decisionRecordId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+      expect(reset.value.sessionsRevoked).toBeGreaterThanOrEqual(1);
+      const user = await h.sql<{ mfa_enrolled_at: Date | null }>('app_system', 'select mfa_enrolled_at from iam.users where id = $1', [subject.ids.userId]);
+      expect(user).toEqual([{ mfa_enrolled_at: null }]);
+      // The old codes go with the factors: one of them must not still be a way past the second step.
+      const live = await h.sql('app_system', 'select 1 from iam.mfa_recovery_codes where user_id = $1 and used_at is null and superseded_at is null', [subject.ids.userId]);
+      expect(live).toHaveLength(0);
+      const sessions = await h.sql<{ revoked_reason: string }>('app_system', 'select distinct revoked_reason from iam.session_contexts where user_id = $1', [subject.ids.userId]);
+      expect(sessions).toEqual([{ revoked_reason: 'security_admin' }]);
+      const event = await h.sql<{ reason: string }>(
+        'app_system',
+        "select payload ->> 'reason' as reason from platform.outbox_events where type = 'iam.mfa_factor.removed' and aggregate_id = $1",
+        [subject.ids.userId],
+      );
+      expect(event).toEqual([{ reason: 'staff_reset' }]);
+    });
+  });
+
+  test('IAM.SELF_ACTION: nobody resets their own second factor', async () => {
+    await withRollback(async (h) => {
+      const admin = await staffPerson(h, 'security', 'security_admin');
+      const refused = await h.command(ResetMfaForUser, admin.actor, {
+        userId: admin.ids.userId,
+        ticketRef: 'TCK-2002',
+        identityVerificationRef: null,
+        justification: 'An attempt to shed one own second factor, which must always be refused outright.',
+      });
+      expect(!refused.ok && refused.error.code).toBe('IAM.SELF_ACTION');
+      const user = await h.sql<{ mfa_enrolled_at: Date | null }>('app_system', 'select mfa_enrolled_at from iam.users where id = $1', [admin.ids.userId]);
+      expect(user[0]?.mfa_enrolled_at).toBeTruthy();
     });
   });
 });

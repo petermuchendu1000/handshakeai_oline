@@ -75,6 +75,24 @@ const harness = createDbHarness({
 export const closeDb = harness.closeDb;
 
 /**
+ * The `standing.*` catalogues, read on the pool rather than inside the test transaction (see `decisions.ts`).
+ * The harness's login role is the owner, so RLS does not hide reference data from it.
+ */
+const loadCatalogues = async () => {
+  const sql = harness.db().sql;
+  const [actions, reasonCodes, subjectTypes] = await Promise.all([
+    sql`select action, allowed_families, allowed_actor_kinds, requires_second_approver, min_reasoning_chars, default_commitments from standing.decision_action_types`,
+    sql`select code, family, is_active, default_commitments from standing.reason_codes`,
+    sql`select code from standing.decision_subject_types`,
+  ]);
+  return {
+    actions: actions as never,
+    reasonCodes: reasonCodes as never,
+    subjectTypes: (subjectTypes as unknown as { code: string }[]).map((r) => r.code),
+  };
+};
+
+/**
  * The harness's `withRollback`, plus the check that makes the Decision Recorder fake worth trusting: after the
  * test body, every Decision Record the test wrote is replayed against the live `standing.*` catalogues, which
  * is what `standing.record_decision` checks in SQL (see `decisions.ts`). A command that records an action,
@@ -87,7 +105,7 @@ export async function withRollback(fn: (h: DbHarness) => Promise<void>, options:
   await harness.withRollback(async (h) => {
     clearRecordedDecisions();
     await fn(h);
-    await assertDecisionsWouldBeAccepted((role, text, params) => h.sql(role as never, text, params as never) as Promise<Record<string, unknown>[]>, options.decisionActorKind ?? 'staff');
+    await assertDecisionsWouldBeAccepted(loadCatalogues, options.decisionActorKind ?? 'staff');
   });
 }
 
