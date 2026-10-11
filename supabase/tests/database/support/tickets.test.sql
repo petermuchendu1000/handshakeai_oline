@@ -138,9 +138,15 @@ select ok((select count(*) from support.rv_ticket_first_reply where outcome = 'm
 select ok((select sum(ticket_count) from support.rv_ticket_volume) >= 5, 'support.rv_ticket_volume: per route and week');
 select tests.act_as_staff(:'agent');
 select ok((select count(*) from support.rv_ticket_first_reply) >= 1, 'support.rv_ticket_first_reply: staff read it for the A-31 health panel');
+-- Scoping this to `audience = 'lab'` asserted nothing: a practitioner holds no staff permission, so
+-- `ticket_events__select__staff` and `tickets__select__staff` give it no rows at all and the lab count is 0
+-- however badly the view leaks. Count the whole view, which is the property 20261010600000 relies on: for an
+-- actor with no staff permission the panel is empty, not an error and not someone else's rows.
 select tests.act_as_practitioner(:'prc_1');
-select is((select count(*) from support.rv_ticket_first_reply where audience = 'lab')::int, 0,
-          'support.rv_ticket_first_reply: security_invoker keeps a practitioner out of lab rows');
+select is((select count(*) from support.rv_ticket_first_reply)::int, 0,
+          'support.rv_ticket_first_reply: security_invoker gives an actor with no staff permission no rows at all');
+-- Two defences, both needed for this to throw: the view's grant stops at `authenticated`, and behind it
+-- security_invoker checks anon against the relations underneath (it holds SELECT on none of them).
 select tests.act_as_anon();
 select throws_ok($$ select * from support.rv_ticket_first_reply $$, '42501', null,
                  'support.rv_ticket_first_reply: never for anon (the grant stops at authenticated)');

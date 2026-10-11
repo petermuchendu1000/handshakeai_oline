@@ -1,9 +1,10 @@
 -- platform.countries (26 §2.2, 35 R-004): ISO 3166-1 codes with a Ledger region group; public read.
 --
--- The table is no longer empty — a migration now seeds real countries, GB among them — so this test uses the
--- ISO 3166-1 user-assigned range (QM–QZ, XA–XZ), which is reserved for private use and can never collide with a
--- seeded country. It also asserts that its own row is readable rather than counting the whole table, so adding
--- another country to the seed cannot fail a test about RLS.
+-- No migration seeds this table, but it is not reliably empty either: the staffing Vitest integration fixtures
+-- (modules/staffing/test/integration/fixtures.ts seedCountry) commit a GB row into the same local database, so
+-- whether a real country is present depends on what ran before pgTAP. This test therefore uses the ISO 3166-1
+-- user-assigned range (QM–QZ, XA–XZ), reserved for private use and never a real country, and asserts that its
+-- own row is readable instead of counting the whole table — a test about RLS must not depend on cardinality.
 begin;
 select plan(4);
 
