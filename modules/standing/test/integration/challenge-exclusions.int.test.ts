@@ -28,7 +28,16 @@ registerTestQuery(
     authorize: () => true,
     handler: async () =>
       iam.available
-        ? ok(iam.userIds.map((userId) => ({ userId, declaredAt: new Date(0).toISOString() })))
+        ? ok(iam.userIds.map((userId, i) => ({
+            declarationId: `00000000-0000-7000-8000-0000000000${String(i).padStart(2, '0')}`,
+            userId,
+            kind: 'personal' as const,
+            subjectType: 'practitioner' as const,
+            subjectUserId: null,
+            subjectPractitionerId: null,
+            subjectLabOrgId: null,
+            declaredAt: new Date(0).toISOString(),
+          })))
         : ({ ok: false, error: { code: 'IAM.QUERY_NOT_REGISTERED', category: 'dependency' } } as never),
   }) as never,
 );

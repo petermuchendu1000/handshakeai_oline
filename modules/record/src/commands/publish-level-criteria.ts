@@ -34,7 +34,13 @@ export const PublishLevelCriteria = defineCommand({
     if (row.pay_step_key !== null) {
       const sheet = await ctx.query(PayGetPublicPaySheet, ctx.tx, {});
       if (!sheet.ok) return fail({ ...RECORD_ERRORS.payStepMissing, details: { cause: sheet.error.code } });
-      const found = sheet.value.rateMethodVersionId === row.pay_rate_method_version_id && sheet.value.steps.some((s) => s.levelCode === row.level_code && s.stepKey === row.pay_step_key);
+      // 17's published method and its cards: the level this criteria version prices must be on the same rate
+      // method version the row cites. 17 publishes no **step key**, so `row.pay_step_key` cannot be checked
+      // against it (gap reported to 17); the level is checked instead. The local descriptor read
+      // `sheet.value.rateMethodVersionId`, which does not exist on 17's answer, so this guard refused every
+      // level with a pay step however well it matched.
+      const method = sheet.value.method;
+      const found = method !== null && method.rateMethodVersionId === row.pay_rate_method_version_id && method.cards.some((c) => c.level === row.level_code);
       if (!found) return fail(RECORD_ERRORS.payStepMissing);
     } else if (row.level_code !== 'practitioner') {
       return fail(RECORD_ERRORS.payStepMissing);

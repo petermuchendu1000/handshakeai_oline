@@ -37,38 +37,33 @@ export { GetEngagementTerms as LabsGetEngagementTerms, GetProject as LabsGetProj
 
 
 /**
- * 11: the holder's verified name (D-69 professional name if set) and user id, for the masthead and signed payloads.
- * Not on 11's §5.2 yet [decided in build; reported]: without it the masthead shows the Record ID and payloads carry
- * `holder_name: null`.
+ * 11's own descriptor (it is on 11's §5.2 now). The local copy it replaces read the three fields 19 uses and left
+ * out `recordRef` — the `prc_…` reference 11 publishes precisely so a caller that may not show a name renders the
+ * Record reference instead (PRF-6, C15). Nothing else differed: no read of 19's drifted on this one.
  */
-export const ProfileGetRecordHolder = queryDescriptor({
-  name: 'profile.GetRecordHolder',
-  input: z.object({ practitionerIds: z.array(uuid).min(1).max(200) }),
-  output: z.array(z.object({ practitionerId: uuid, userId: uuid, verifiedName: z.string().nullable() })),
-});
+export { GetRecordHolder as ProfileGetRecordHolder } from '@pantheons/contracts/profile';
 
-/** 10: declared conflicts (10 §5.2 ListDeclaredConflicts, kinds only). */
-export const IamListDeclaredConflicts = queryDescriptor({
-  name: 'iam.ListDeclaredConflicts',
-  input: z.object({ userId: uuid }),
-  output: z.array(z.object({ subjectUserId: uuid.nullable(), subjectPractitionerId: uuid.nullable(), kind: z.string() })),
-});
+/**
+ * 10's own descriptors, imported rather than restated.
+ *
+ * `ListDeclaredConflicts`: 10 answers `declarationId`, `subjectType`, `subjectLabOrgId` and `declaredAt` besides
+ * the three fields 19 reads, and types `kind` as an enum rather than a string; every field 19 reads was already
+ * right, so no decider or signer check was wrong. 10's input is a choice of question — `userId` asks what this
+ * person declared, a subject asks who declared about them — and 19 asks the first, which is what its three call
+ * sites want (the decider's or signer's own declarations).
+ *
+ * `ListStaffWithRole`: 10 also answers `staffMemberId`. 19 reads `userId` and `fieldIds` only.
+ */
+export { ListDeclaredConflicts as IamListDeclaredConflicts, ListStaffWithRole as IamListStaffWithRole } from '@pantheons/contracts/iam';
 
-/** 10: staff holding a role with field scope (deciders and letter assigners on A-12). */
-export const IamListStaffWithRole = queryDescriptor({
-  name: 'iam.ListStaffWithRole',
-  input: z.object({ role: z.string(), fieldId: uuid.optional() }),
-  output: z.array(z.object({ userId: uuid, fieldIds: z.array(uuid) })),
-});
-
-
-
-/** 18: active restrictions (18 §5.2 GetActiveRestrictions). */
-export const StandingGetActiveRestrictions = queryDescriptor({
-  name: 'standing.GetActiveRestrictions',
-  input: z.object({ practitionerId: uuid }),
-  output: z.array(z.object({ restrictionId: uuid, scope: z.string(), engagementId: uuid.nullable(), fieldId: uuid.nullable() })),
-});
+/**
+ * 18's own descriptor. The local copy typed `scope` as a free string where 18 answers an enum, and left out
+ * `kind`, `inFlightPolicy`, `effectiveFrom` and `reviewOn`. 19 reads `scope` against `'account'` and `'referee'`,
+ * both of which 18's enum carries, so neither the promotion deferral (D-04) nor the signer check was reading a
+ * value 18 never sends — the string type just meant a typo in either of those comparisons would not have been a
+ * build break. It is one now.
+ */
+export { GetActiveRestrictions as StandingGetActiveRestrictions } from '@pantheons/contracts/standing';
 
 
 /**
@@ -89,17 +84,21 @@ export const StandingGetRemedy = queryDescriptor({
   }).nullable(),
 });
 
-/** 17: published pay steps by field and level (17 §5.2 GetPublicPaySheet). Amounts are 17's text, never computed here. */
-export const PayGetPublicPaySheet = queryDescriptor({
-  name: 'pay.GetPublicPaySheet',
-  input: z.object({ fieldId: uuid.optional() }),
-  output: z.object({
-    rateMethodVersionId: uuid,
-    versionNo: z.number().int().positive(),
-    effectiveFrom: z.string(),
-    steps: z.array(z.object({ levelCode: z.string(), fieldId: uuid.nullable(), stepKey: z.string(), label: z.string() })),
-  }),
-});
+/**
+ * 17's own descriptor. This is the worst drift of 19's set: the local copy declared a flat
+ * `{ rateMethodVersionId, versionNo, effectiveFrom, steps[] }`, and 17 answers
+ * `{ method: { rateMethodVersionId, versionNo, effectiveFromAt, …, cards[] } | null, schedule, rails }`. Not one
+ * key matched, so `sheet.value.steps` was `undefined` behind a non-optional array type and every consumer either
+ * read a silent `undefined` or **threw** — `GetLevelLadder` and `GetLevelProgress` call `.find` on it, so the
+ * level ladder (E-31, M-10) was a 500 whenever 17's query was registered, and `PublishLevelCriteria` refused every
+ * level with a pay step because `undefined !== row.pay_rate_method_version_id`.
+ *
+ * Two things 19 needs are genuinely not on 17's surface and are reported as gaps: a **step key** per level (19's
+ * `level_criteria_versions.pay_step_key` is checked against it) and a **label** for the ladder's `payStep` (19
+ * states 17's text and never computes an amount, 19 §4.11). 17's cards carry `level`, so the coverage check and
+ * the publish guard now match on the level.
+ */
+export { GetPublicPaySheet as PayGetPublicPaySheet } from '@pantheons/contracts/pay';
 
 /** Owners' published descriptors (14, 11): consumed as they are. */
 export {
@@ -116,12 +115,8 @@ export { GetTaxonomy as ProfileGetTaxonomy, ListRecordCredentials as ProfileList
  */
 
 /**
- * 14: the field of a panel, for `staffing.panel_membership.admitted` (the payload carries only `panel_id`). Not on
- * 14's surface yet [decided in build; reported]: without it the event dead-letters and the nightly evaluation
- * leaves the member without a level until 14 answers.
+ * 14's own descriptor, for `staffing.panel_membership.admitted` (the payload carries only `panel_id`). 14 publishes
+ * it now and it matches the local copy field for field — the one descriptor of 19's six that had not drifted at
+ * all. Imported so 14's next change to it breaks the build here instead of dead-lettering the event.
  */
-export const StaffingGetPanelField = queryDescriptor({
-  name: 'staffing.GetPanelField',
-  input: z.object({ panelId: uuid }),
-  output: z.object({ panelId: uuid, fieldId: uuid }),
-});
+export { GetPanelField as StaffingGetPanelField } from '@pantheons/contracts/staffing';

@@ -250,7 +250,11 @@ export const CheckLevelRateCards = defineCommand({
   handler: async (ctx, input) => {
     const sheet = await ctx.query(PayGetPublicPaySheet, ctx.tx, {});
     if (!sheet.ok) return fail({ ...RECORD_ERRORS.upstreamUnavailable, details: { cause: sheet.error.code } });
-    const missing = LEVEL_CODES.filter((code) => !sheet.value.steps.some((s) => s.levelCode === code));
+    // 17 answers its published cards under `method`, each carrying the `level` it prices (and `method` is null
+    // until a rate method is published). The local descriptor's `steps` array did not exist on the answer, so
+    // this filter threw on `undefined.some` for every run of the coverage check.
+    const cards = sheet.value.method?.cards ?? [];
+    const missing = LEVEL_CODES.filter((code) => !cards.some((c) => c.level === code));
     if (missing.length > 0) {
       await ctx.recordAudit({ action: 'view', objectType: 'level_rate_card_check', objectId: input.rateMethodVersionId, details: { missing_levels: missing.join(',') } });
     }

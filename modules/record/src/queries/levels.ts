@@ -12,13 +12,18 @@ import { PayGetPublicPaySheet } from '../infra/upstream';
 import { anyone, isPractitionerActor } from './_authz';
 import { fieldLabels } from './_views';
 
-async function ladder(ctx: QueryContext, fieldId: string | undefined) {
+/**
+ * The level ladder. `_fieldId` is the caller's field: the only field-dependent line of the ladder is the pay step,
+ * and 17 publishes no step key or label per level (gap reported), so nothing narrows by field today. 17's
+ * `GetPublicPaySheet` takes no input either — the local descriptor's `fieldId` was stripped by 17's own input
+ * parse, so the field filter never narrowed anything even before that.
+ */
+async function ladder(ctx: QueryContext, _fieldId: string | undefined) {
   const published = await listCriteriaVersions(ctx.tx, ['published']);
-  const sheet = await ctx.query(PayGetPublicPaySheet, ctx.tx, fieldId ? { fieldId } : {});
+  const sheet = await ctx.query(PayGetPublicPaySheet, ctx.tx, {});
   const steps = [];
   for (const code of LEVEL_CODES) {
     const c = published.find((p) => p.level_code === code) ?? null;
-    const step = sheet.ok ? sheet.value.steps.find((s) => s.levelCode === code && (s.fieldId === null || s.fieldId === (fieldId ?? null))) : undefined;
     const holders = await ctx.query(GetLedgerFigure, ctx.tx, { key: 'LG-LEVELS', scopeType: 'level', scopeKey: code, component: 'count' });
     steps.push({
       levelCode: code,
@@ -30,7 +35,11 @@ async function ladder(ctx: QueryContext, fieldId: string | undefined) {
       deciderRule: c?.decider_rule ?? null,
       requiresCalibration: c?.requires_calibration ?? false,
       criteria: Array.isArray(c?.criteria) ? (c.criteria as never[]) : [],
-      payStep: step && sheet.ok ? { label: step.label, asOf: sheet.value.effectiveFrom } : null,
+      // 17 publishes no label for a level's pay step, and 19 states 17's text rather than computing an amount
+      // (19 §4.11), so the ladder shows no pay line until 17 answers one (gap reported to 17). `payAvailable`
+      // still says whether 17 answered at all. The local descriptor invented `steps[].label` and a flat
+      // `effectiveFrom`, so this line threw on `undefined.find` and the whole ladder query 500ed.
+      payStep: null,
       holders: holders.ok ? holders.value : null,
     });
   }

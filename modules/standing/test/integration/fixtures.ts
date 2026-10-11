@@ -94,7 +94,8 @@ export function setManagers(userId: string, managerUserIds: string[]): void {
 
 /** Fakes for 10's conflict facts and 22's notice rendering (contracts only; behaviour is the test's). */
 export function registerUpstreamFakes(): void {
-  registerTestQuery(defineQuery(GetReportingLine, { handler: async (_ctx, input) => ok({ userId: input.userId, managerUserIds: managers.get(input.userId) ?? [] }) }) as never);
+  // 10 answers the staff-member ids beside the user ids, and takes `userId` or `staffMemberId` as its question.
+  registerTestQuery(defineQuery(GetReportingLine, { handler: async (_ctx, input) => ok({ userId: input.userId as string, staffMemberId: null, managerUserIds: managers.get(input.userId as string) ?? [], managerStaffMemberIds: [] }) }) as never);
   registerTestQuery(defineQuery(ListDeclaredConflicts, { handler: async () => ok([]) }) as never);
   registerTestQuery(defineQuery(RenderPractitionerNotice, {
     handler: async (_ctx, input) => {

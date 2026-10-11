@@ -99,14 +99,6 @@ export function localUpstreamDescriptors(): LocalDescriptor[] {
  * publish; the dead `GetReviewableDecision` restatement is deleted.
  */
 export const KNOWN_LOCAL_UPSTREAM_DESCRIPTORS: readonly string[] = [
-  'record|iam.ListDeclaredConflicts',
-  'record|iam.ListStaffWithRole',
-  'record|pay.GetPublicPaySheet',
-  'record|profile.GetRecordHolder',
-  'record|staffing.GetPanelField',
-  'record|standing.GetActiveRestrictions',
-  'standing|iam.GetReportingLine',
-  'standing|iam.ListDeclaredConflicts',
   'vetting|profile.GetVerificationStatus',
   'vetting|quality.GetRefereeEligibilityForField',
   'vetting|quality.GetReviewOutcomesForAttempt',
