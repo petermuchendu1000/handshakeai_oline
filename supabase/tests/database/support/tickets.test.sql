@@ -1,6 +1,6 @@
 -- support.tickets (24 §2.2, §3.1, §3.4, §6.2; I-1, I-6, I-7, I-8; C14, C16, C20) and the reporting views.
 begin;
-select no_plan();
+select plan(41);
 
 select tests.support_lab_permissions();
 select tests.make_tenant('A') as lab_a \gset

@@ -24,7 +24,7 @@ const subscribeInput = (over: Partial<Parameters<typeof SubscribeToWaitlist.hand
   email: 'canary@example.test',
   emailHmac: hex('email-canary'),
   subFieldIds: [] as string[],
-  country: 'GB',
+  country: 'QY',
   hoursBand: '10_20' as const,
   consentOpeningAlerts: true as const,
   consentUpdates: false,

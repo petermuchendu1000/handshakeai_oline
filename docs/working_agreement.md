@@ -27,11 +27,20 @@ system being built, so they belong here rather than in the architecture.
    that window sweeps the staged files into an unrelated commit; it happened once, and the fix is correct but filed
    under the wrong subject. Stage and commit in one atomic command under `flock /tmp/git.lock`, and never `git add -A`.
 4. **A Vitest integration fixture that commits into a shared reference table makes pgTAP order-dependent.**
-   `modules/staffing/test/integration/fixtures.ts` `seedCountry()` inserts into `platform.countries` through
-   `asSuperuser` and never rolls back, so whether a pgTAP fixture sees an empty table depends on whether that suite
-   ran first. Use values that cannot collide (the ISO 3166-1 user-assigned range `QX`/`QY`/`QZ` is reserved for
-   private use and is never a real country) or roll back.
-5. **Locks are shared and long-held:** `flock /tmp/git.lock` for commits, `flock /tmp/supabase-db.lock` for anything
+   `modules/staffing/test/integration/fixtures.ts` `seedCountry()` inserted a real `GB` into `platform.countries`,
+   so whether a pgTAP fixture saw an empty table depended on whether that suite ran first. Use values that cannot
+   collide (the ISO 3166-1 user-assigned range `QM`–`QZ` is reserved for private use and is never a real country)
+   or roll back. **Re-measured on 11 October 2026:** all five integration harnesses (`@pantheons/testing/db` and
+   the content, labs, standing and vetting copies) wrap every test in `sql.begin` and throw `Rollback`, and running
+   all fourteen module `test:int` suites back to back moved not one row in any of the 450 tables of the product
+   schemas, `platform.countries` included — so nothing commits today. `seedCountry()` now seeds `QY` anyway, as the
+   second defence, because the colliding value is one accident away from coming back.
+5. **A pgTAP file on `no_plan()` can lose its whole tail and still report "all subtests passed".** One un-trapped
+   error (a query as `anon` or another non-privileged actor outside `throws_ok`, a constraint violation in a
+   fixture insert) aborts the transaction, so every later assertion and `finish()` produce nothing. Without a
+   count there is no "planned 41 but ran 36" to read — only `Parse errors: No plan found in TAP output` under a
+   reassuring subtest line. Every file carries an explicit `plan(n)` (37 §15); get `n` by running the file.
+6. **Locks are shared and long-held:** `flock /tmp/git.lock` for commits, `flock /tmp/supabase-db.lock` for anything
    touching the database, `flock /tmp/pnpm-install.lock` for installs. Take the database lock once and hold it for a
    whole run rather than per file, and wait rather than breaking it.
 

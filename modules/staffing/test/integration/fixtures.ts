@@ -56,7 +56,15 @@ export async function seedWaitlistParameters(h: Harness): Promise<void> {
   await asSuperuser(h, values);
 }
 
-export async function seedCountry(h: Harness, code = 'GB', name = 'United Kingdom', currency = 'GBP'): Promise<void> {
+/**
+ * A country for the waitlist FK. The code is `QY`, from the ISO 3166-1 user-assigned range (`QM`–`QZ`), which is
+ * reserved for private use and is never a real country, so this row cannot collide with a real one that a
+ * migration, the seeder or a pgTAP fixture creates — `platform.countries` is shared, and `supabase/tests/database`
+ * owns `QX` (platform/countries.test.sql) and `GB` (staffing/00_fixtures.test.sql). The insert is inside
+ * `withRollback`'s transaction and is undone with it; the non-colliding code is the second defence, for the day
+ * something commits here by accident.
+ */
+export async function seedCountry(h: Harness, code = 'QY', name = 'Sample Country QY', currency = 'GBP'): Promise<void> {
   await asSuperuser(h, `insert into platform.countries (code, name, region_group, default_currency)
     values ('${code}', '${name}', 'europe', '${currency}') on conflict (code) do nothing;`);
 }
