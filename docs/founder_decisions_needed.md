@@ -104,6 +104,33 @@ All 39 rows in `ops.commitment_parameters` are `status = 'proposed'`, and the re
 
 This is the second human for two-person controls (§5) becoming a hard blocker rather than a future one: the Open Ledger is one of the three things we point at as proof the company is honest, and it cannot publish anything until these are approved.
 
+## 4g. Two gates that stop an engagement existing at all (measured by running the seeded journey)
+
+Both were found by driving the whole journey of 90 §7 through the real commands from a reset database. Neither is
+a code defect; each is a decision with no answer yet, and each one is total — not a degraded page, but no
+engagement, so no listing, no application, no placement, no brief and no pay line.
+
+1. **`C2.min_notice_days.short` — the notice period for a short engagement.** §4 already lists it as missing.
+   What was not known is the size of the hole: `labs.DefineEngagement` read both halves of C2's minimum
+   (`.long` and `.short`) before looking at the engagement's length, so the unset one refused **every**
+   engagement, long or short, with `PLATFORM.PARAMETER_MISSING`. The command now reads only the half the
+   engagement's own length selects (`C2.long_engagement_threshold_days`, approved at 28 days), so an engagement
+   **longer than 28 days works today** and one of 28 days or less still fails closed — correctly, because we
+   have not said what notice it carries. Until the value is set we can offer no short engagement at all.
+   The documents state no number: 13 §10.3 and 14 Q-10 give 7 days for "over 4 weeks" and nothing for under.
+
+2. **No jurisdiction is eligible until a legal approver lists one.** `vetting.jurisdiction_eligibility` is
+   empty on a fresh database, and an unlisted country resolves to `not_yet` (correctly — nothing has been
+   published about it), so `labs.DefineEngagement` refuses `LABS.COUNTRY_NOT_ELIGIBLE` for every country.
+   No migration seeds a country and none should (90 §M4: M-13 answers "from `vetting.jurisdiction_eligibility`
+   and the rail table, never hard-coded countries"). The first real row needs the **C20 worker-classification
+   opinion for that jurisdiction** plus a payout rail that reaches it, and it is set by a `legal_approver`
+   through `vetting.SetJurisdictionEligibility` with a Decision Record. The obvious first jurisdiction is the
+   United Kingdom, where the entity is incorporated (D-02, ADR-0015) — but it is your decision and counsel's,
+   not the build's.
+   The local seeded world lists the United Kingdom through that same command as a **synthetic** staff persona,
+   purely so the demonstration journey can run; that is not a sign-off and nothing in production reads it.
+
 ## 4a. Decisions that block a public page
 
 | Decision | Register | Why it is blocking |
