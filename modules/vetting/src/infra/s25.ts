@@ -106,11 +106,15 @@ export function renderS25Fallback(message: S25Message, f: S25Facts): { subject: 
  * DR snapshot shape of 18 §5.1 (template version, channel, text, sha256).
  */
 export async function renderS25(ctx: Pick<CommandContext, 'query' | 'tx'>, message: S25Message, facts: S25Facts): Promise<{ templateVersionId: string; channel: 'email'; subject: string; text: string; sha256: string }> {
-  const rendered = await callUpstream(ctx.query, ctx.tx, RenderPractitionerNotice, { notificationType: NOTIFICATION_TYPES[message], locale: 'en', facts: { ...facts } });
-  if (rendered.available) {
-    return { templateVersionId: rendered.value.templateVersionId, channel: 'email', subject: rendered.value.subject, text: rendered.value.textBody, sha256: await sha256Hex(`${rendered.value.subject}\n\n${rendered.value.textBody}`) };
-  }
+  // 22's input key is `typeKey` (the local descriptor this replaces said `notificationType`, so every render
+  // failed input validation inside 22 and every S-25 notice silently used the fallback below), and 22 answers
+  // `subject: string | null` — an email needs one, so a template without a subject keeps the fallback's.
+  const rendered = await callUpstream(ctx.query, ctx.tx, RenderPractitionerNotice, { typeKey: NOTIFICATION_TYPES[message], locale: 'en', facts: { ...facts } });
   const fallback = renderS25Fallback(message, facts);
+  if (rendered.available) {
+    const subject = rendered.value.subject ?? fallback.subject;
+    return { templateVersionId: rendered.value.templateVersionId, channel: 'email', subject, text: rendered.value.textBody, sha256: await sha256Hex(`${subject}\n\n${rendered.value.textBody}`) };
+  }
   return { templateVersionId: S25_FALLBACK_TEMPLATE_VERSION, channel: 'email', subject: fallback.subject, text: fallback.text, sha256: await sha256Hex(`${fallback.subject}\n\n${fallback.text}`) };
 }
 

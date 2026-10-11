@@ -40,7 +40,9 @@ export const PublishQualificationVersion = defineCommand({
     const rate = await callUpstream(ctx.query, ctx.tx, GetRateCard, { paySubject: 'qualification', fieldId: qual.fieldId, level: null, payLocationGroup: null, at: ctx.now });
     let standardState: 'live' | 'scheduled' | 'other' | 'none' = 'none';
     if (version.standardVersionId !== null) {
-      const sv = await callUpstream(ctx.query, ctx.tx, GetStandardVersion, { standardVersionId: version.standardVersionId });
+      // Only the version's status is read, so ask 13 for the header: its full answer carries every clause body
+      // and comment, which the publish guard has no use for.
+      const sv = await callUpstream(ctx.query, ctx.tx, GetStandardVersion, { standardVersionId: version.standardVersionId, headerOnly: true });
       standardState = !sv.available ? 'other' : sv.value.status === 'live' || sv.value.status === 'scheduled' ? sv.value.status : 'other';
     }
     const refusal = checkPublish({

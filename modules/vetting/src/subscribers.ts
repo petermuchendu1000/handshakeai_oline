@@ -8,6 +8,7 @@ import {
   IamAccountDeletionCompleted,
   IamContactPointVerified,
 } from '@pantheons/contracts/iam';
+import { GetContactEmailHash } from '@pantheons/contracts/iam';
 import { LabsEngagementClosed, LabsEngagementRequirementsChanged } from '@pantheons/contracts/labs';
 import { PlatformFileScanned, PlatformSlaClockBreached } from '@pantheons/contracts/platform';
 import * as profile from '@pantheons/contracts/profile';
@@ -38,8 +39,6 @@ import { RecordQualificationGrade } from './commands/record-qualification-grade'
 import { RefreshApplicationChecklist } from './commands/refresh-application-checklist';
 import { ReviseQualificationResult } from './commands/revise-qualification-result';
 import { callUpstream } from './infra/upstream';
-import { queryDescriptor } from '@pantheons/kernel';
-import { z as zod } from 'zod';
 
 const OPTIONS = { version: 1, ordered: false, maxAttempts: 10 } as const;
 const id = (v: unknown): string | null => (typeof v === 'string' && v.length > 0 ? toUuid(v) : null);
@@ -49,12 +48,13 @@ async function run<TIn extends z.ZodType, TOut>(def: CommandDefinition<string, T
   return r.ok ? ok() : r;
 }
 
-/** `iam.GetContactEmailHash` (10, reported as needed): the verified primary email hash of a user, for intent conversion. */
-export const GetContactEmailHash = queryDescriptor({
-  name: 'iam.GetContactEmailHash',
-  input: zod.object({ userId: zod.uuid() }),
-  output: zod.object({ emailSha256: zod.string().regex(/^[0-9a-f]{64}$/) }).nullable(),
-});
+/**
+ * `iam.GetContactEmailHash` (10 §5.2): the verified primary email hash of a user, for intent conversion — 10's own
+ * descriptor, re-exported under the name this file already used. It is the one descriptor in this sweep whose
+ * local copy matched the owner's contract field for field; it is imported anyway, so that 10's next change to it
+ * is a build break here and not a silent `undefined`.
+ */
+export { GetContactEmailHash };
 
 export const onPractitionerCreated = subscribe<typeof profile.ProfilePractitionerCreated, CommandEnvironment>(profile.ProfilePractitionerCreated, 'vetting.on_practitioner_created', OPTIONS, async (env, event) => {
   const userId = id(event.payload.user_id);

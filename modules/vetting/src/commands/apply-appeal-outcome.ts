@@ -44,8 +44,13 @@ export const ApplyAppealOutcome = defineCommand({
 });
 
 async function reinstate(ctx: CommandContext, app: NonNullable<Awaited<ReturnType<typeof getApplication>>>, drId: string, remedyId: string): Promise<Result<{ decisionId: string | null; draftId: string | null }>> {
-  const dr = await callUpstream(ctx.query, ctx.tx, GetDecisionRecord, { decisionRecordId: drId });
-  if (!dr.available || dr.value.actorUserId === null) return vfail('dependencyUnavailable', { query: 'standing.GetDecisionRecord' });
+  // 18's input key is `decisionRecord` (id or `DR-…` ref) and its answer is nullable. 18's DR card carries no
+  // actor user id by design (D-40), and `vetting_decisions.decided_by` needs one: fail closed and name the gap.
+  const dr = await callUpstream(ctx.query, ctx.tx, GetDecisionRecord, { decisionRecord: drId });
+  if (!dr.available || dr.value === null) return vfail('dependencyUnavailable', { query: 'standing.GetDecisionRecord' });
+  const decidedBy = dr.value.actorUserId ?? null;
+  if (decidedBy === null) return vfail('dependencyUnavailable', { query: 'standing.GetDecisionRecord', reason: 'no_actor_user_id' });
+  const card = dr.value;
   const capacity = await panelCapacity(ctx, app.panelId);
   // C7 still applies: no place → a front-of-line waitlist place, stated in the appeal outcome (12 §4.7 item 2).
   const outcome = capacityAllowsAdmit(capacity) ? 'admit' : 'waitlist';
@@ -54,8 +59,8 @@ async function reinstate(ctx: CommandContext, app: NonNullable<Awaited<ReturnTyp
   const result = await applicationResult(ctx, app);
   return ctx.asWriter('vetting', async (w) => {
     const reasoning = outcome === 'admit'
-      ? `Admitted after an independent review of your appeal (${dr.value.ref}).`
-      : `Your appeal was upheld (${dr.value.ref}). The panel has no open place for current forecast work, so you are first in line for the next opening.`;
+      ? `Admitted after an independent review of your appeal (${card.ref}).`
+      : `Your appeal was upheld (${card.ref}). The panel has no open place for current forecast work, so you are first in line for the next opening.`;
     const reasoningSha = await putText(w, 'decision_reasoning', reasoning, app.practitionerId);
     const changeSha = outcome === 'waitlist' ? await putText(w, 'what_would_change', 'The panel reopens to new members when there is forecast work.', app.practitionerId) : null;
     const decisionId = await insertDecision(w, {
@@ -63,7 +68,7 @@ async function reinstate(ctx: CommandContext, app: NonNullable<Awaited<ReturnTyp
       // [decided in build] reinstatements carry the appeal's own code; no DR is recorded here (the appeal DR is the source).
       reasonCode: outcome === 'admit' ? 'APP/appeal_reinstated' : 'APP/panel_at_capacity', reasoningSha256: reasoningSha, whatWouldChangeSha256: changeSha,
       bandCode: result?.result.bandCode ?? null, qualificationResultId: result?.result.id ?? null, capacitySnapshot: capacity ? { ...capacity } : outcome === 'admit' ? {} : null,
-      decidedBy: dr.value.actorUserId as string, decidedByRoleLabel: 'Appeals reviewer', secondApproverId: null, decisionRecordId: drId, draftId: null,
+      decidedBy, decidedByRoleLabel: 'Appeals reviewer', secondApproverId: null, decisionRecordId: drId, draftId: null,
       reviewRoute: outcome === 'waitlist' ? 'appeal' : 'none', reviewDeadlineOn: dates.value.reviewDeadlineOn, reapplyAvailableOn: null, cause: 'appeal_outcome', remedyId,
       supersedesDecisionId: app.currentDecisionId, issuedAt: ctx.now,
     });

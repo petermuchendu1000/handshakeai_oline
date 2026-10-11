@@ -9,7 +9,6 @@ import { defineCommand, ok } from '@pantheons/kernel';
 import { z } from 'zod';
 import { listApplicationsWhere } from '../infra/applications-repo';
 import { insertDraft, listDrafts, openDraftFor, updateDraft } from '../infra/decisions-repo';
-import { callUpstream, GetPanelOutlook } from '../infra/upstream';
 import { applicationResult } from './decision-service';
 import { isSystemFor } from './support';
 
@@ -31,9 +30,12 @@ export const ProposeCapacityWaitlist = defineCommand({
       });
       return ok({ drafted: 0, discarded: drafts.length });
     }
-    const outlook = await callUpstream(ctx.query, ctx.tx, GetPanelOutlook, { panelId: input.panelId });
-    const expected = outlook.available ? (outlook.value.expectedWaitText ?? (outlook.value.expectedOpeningOn ? `The panel reopens, expected ${outlook.value.expectedOpeningOn}.` : null)) : null;
-    const whatWouldChange = expected ?? 'The panel reopens to new members when there is forecast work. No date yet.';
+    // "What would change" would name 14's published expected opening date, but 14 answers it only on
+    // `GetPanelOutlook`, which takes no input and answers the **calling practitioner's** memberships
+    // (`authorize: isPractitioner`) — unreachable for this system job, which holds a panel id. The local
+    // descriptor this replaces asked that query for one panel by id, so the answer never parsed and the text was
+    // always the no-date fallback below. Gap reported to 14 (a panel's published expected date by id).
+    const whatWouldChange = 'The panel reopens to new members when there is forecast work. No date yet.';
     let drafted = 0;
     for (const app of apps) {
       if (await openDraftFor(ctx.tx, app.id)) continue;

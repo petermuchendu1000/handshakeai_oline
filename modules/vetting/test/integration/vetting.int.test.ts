@@ -14,7 +14,7 @@ import { RequestMoreInformation } from '../../src/commands/request-more-informat
 import { SetJurisdictionEligibility } from '../../src/commands/set-jurisdiction-eligibility';
 import { StartApplication } from '../../src/commands/start-application';
 import { WithdrawApplication } from '../../src/commands/withdraw-application';
-import { GetConflictExclusions, GetEngagementTerms, GetLegalDocument, GetPanelCapacity, GetPanelOutlook, GetReusableSteps, GetStandingStatus, GetTaxonomy } from '../../src/infra/upstream';
+import { GetConflictExclusions, GetEngagementTerms, GetIdentitySummary, GetLegalDocument, GetPanelCapacity, GetReusableSteps, GetStandingStatus, GetTaxonomy } from '../../src/infra/upstream';
 import { closeDb, withRollback, type Harness } from './harness';
 
 afterAll(closeDb);
@@ -62,18 +62,53 @@ interface Target {
   labOrgId: string;
 }
 
-/** Fakes for 11, 13, 14, 18, 23: an open engagement, a good-standing practitioner, profile steps as given. */
+/**
+ * Fakes for 11, 13, 14, 18, 23: an open engagement, a good-standing practitioner, profile steps as given.
+ *
+ * Every answer here is the **owner's** published shape, because the descriptors now are: a fake is the only place
+ * a module test can disagree with its upstreams, and the shapes these used to answer (a `{ steps }` wrapper on
+ * 11's array, `{ excludedUserIds }` for 18's array, a two-field 13 engagement, `label`/`verifiedOn` on 11's
+ * credentials) were the drift the production code had been written against. They are spelled out in full rather
+ * than cast, so the next owner change breaks this file instead of a run.
+ */
 function upstream(h: Harness, steps: 'done' | 'open', target: Target = { engagementId: uuid(), panelId: uuid(), fieldId: uuid(), labOrgId: uuid() }): Target {
   const at = new Date(Date.now() - 86_400_000).toISOString();
-  h.fake(GetEngagementTerms, () => ({ engagementId: target.engagementId, labOrgId: target.labOrgId, status: 'open', title: 'Sample engagement', fieldId: target.fieldId, panelId: target.panelId, closedOn: null }));
-  h.fake(GetPanelOutlook, () => ({ panelId: target.panelId, fieldId: target.fieldId, name: 'Sample panel', intakeStatus: 'open' as const }));
-  h.fake(GetPanelCapacity, () => ({ intakeStatus: 'open' as const, placesRemaining: 5, asOf: at }));
-  h.fake(GetStandingStatus, () => ({ status: 'good_standing', activeScopes: [] }));
-  h.fake(GetConflictExclusions, () => ({ excludedUserIds: [] }));
-  h.fake(GetTaxonomy, () => ({ fields: [{ id: target.fieldId, slug: 'sample-field', label: 'Sample field' }] }));
-  h.fake(GetLegalDocument, () => ({ versionId: uuid(), versionLabel: 'v1' }));
-  const kinds = ['profile', 'credentials', 'availability', 'identity', 'work_authorisation', 'phone'] as const;
-  h.fake(GetReusableSteps, () => ({ steps: kinds.map((kind) => (steps === 'done' ? { kind, status: 'done' as const, doneAt: at } : { kind, status: 'not_started' as const })), residenceCountryCode: null }));
+  const today = at.slice(0, 10);
+  h.fake(GetEngagementTerms, () => ({
+    engagementId: target.engagementId, labOrgId: target.labOrgId, projectId: uuid(), title: 'Sample engagement', summary: 'Sample summary', status: 'open', briefTypeCodes: ['sample'],
+    requirements: { fieldIds: [target.fieldId], credentials: [], minYearsInPractice: null, currentPracticeRequired: false, languages: [] }, requirementsSchemaVersion: 1,
+    fieldId: target.fieldId, subFieldIds: [], securityTier: 'standard', engagementLeadStaffId: null, standardVersionId: null,
+    rateMinor: '12000', rateUnit: 'hour', currency: 'EUR', rateCardId: uuid(), rateMethodVersionId: uuid(), hoursPerWeekMin: 5, hoursPerWeekMax: 20,
+    expectedLengthDays: 90, expectedStartOn: today, expectedEndOn: today, timeZone: 'UTC', noticeDays: 14, monitoringPolicy: 'none',
+    proctoringScope: null, sectorLabel: 'Sample sector', clientName: null, clientNameDisclosure: 'withheld' as const,
+    eligibleCountryCodes: [], workAuthorisationRequired: true, visaSponsorshipOffered: false, isProtected: false, protectedCategories: [],
+    protectedPremiumBps: null, paysLessThanPredecessor: false, predecessorEngagementId: null, windDownBilling: 'billed',
+    standard: { standardId: uuid(), title: 'Sample standard', liveVersionLabel: null }, reviewSampleRateBps: null,
+    placesCount: 5, placesCountWithheldFromListing: false, closesOn: null, openedAt: at, closedAt: null, lockVersion: 1, listing: null,
+  }));
+  h.fake(GetPanelCapacity, () => ({ panelId: target.panelId, intakeStatus: 'open' as const, placesRemaining: 5, asOf: at }));
+  h.fake(GetStandingStatus, () => ({
+    practitionerId: uuid(), status: 'good_standing' as const, accessMode: 'full' as const, activeScopes: [], openAccountReviewCount: 0, openAppealCount: 0,
+    activeNoticeCount: 0, nextNoticeEndOn: null, mostUrgent: null, computedAt: at,
+  }));
+  h.fake(GetConflictExclusions, () => []);
+  h.fake(GetTaxonomy, () => ({
+    versionNo: 1, publishedAt: at,
+    fields: [{ id: target.fieldId, parentId: null, slug: 'sample-field', label: 'Sample field', synonyms: [], depth: 0, status: 'active' as const }],
+    credentialTypes: [], practiceSettings: [],
+  }));
+  h.fake(GetLegalDocument, () => ({
+    legalDocumentId: uuid(), documentKey: 'practitioner_agreement' as const, pageId: 'S-10', route: '/practitioner-agreement', audience: 'practitioners' as const, hubGroup: 'practitioners' as const,
+    versionId: uuid(), versionNo: 1, versionLabel: 'v1.0', effectiveOn: today, publishedAt: at, isMaterial: true, nonMaterialReason: null,
+    plainSummary: [], changeSummary: 'First version', sourceSha256: 'a'.repeat(64), pdfFileId: null, docxFileId: null, status: 'in_force' as const,
+    isArchive: false, supersededAt: null, pendingVersion: null, changeStrip: [], ownAcceptance: null,
+  }));
+  h.fake(GetIdentitySummary, () => ({ hasLegalName: true, legalNameLocked: false, residenceCountry: null, taxResidenceCountry: null, identityStatus: 'passed' as const, eligibilityStatus: 'eligible' as const }));
+  // 11 answers a bare array, and only these five step kinds (no `availability`, no `phone`).
+  const kinds = ['profile', 'credentials', 'identity', 'work_authorisation', 'background_check'] as const;
+  h.fake(GetReusableSteps, () => kinds.map((kind) => (steps === 'done'
+    ? { kind, status: 'done' as const, doneAt: at, reusableUntil: null, blockingReason: null }
+    : { kind, status: 'not_started' as const, doneAt: null, reusableUntil: null, blockingReason: null })));
   return target;
 }
 

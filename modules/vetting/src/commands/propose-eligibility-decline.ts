@@ -9,7 +9,7 @@ import { resolveEligibility } from '../domain/eligibility';
 import { getApplication } from '../infra/applications-repo';
 import { insertDraft, openDraftFor } from '../infra/decisions-repo';
 import { currentEligibility } from '../infra/other-repos';
-import { callUpstream, GetReusableSteps } from '../infra/upstream';
+import { callUpstream, GetIdentitySummary } from '../infra/upstream';
 import { applicationResult } from './decision-service';
 import { isSystemFor } from './support';
 
@@ -34,8 +34,10 @@ export async function proposeEligibilityDraft(ctx: CommandContext, applicationId
     if (await openDraftFor(ctx.tx, app.id)) return ok({ drafted: false, reason: 'draft_exists' });
     let country = input.countryCode ?? null;
     if (country === null) {
-      const facts = await callUpstream(ctx.query, ctx.tx, GetReusableSteps, { practitionerId: app.practitionerId });
-      country = facts.available ? (facts.value.residenceCountryCode ?? null) : null;
+      // 11's `GetIdentitySummary` (published for 12), not a field of `GetReusableSteps`: the local copy's
+      // invented `residenceCountryCode` meant this always answered `residence_unknown`.
+      const identity = await callUpstream(ctx.query, ctx.tx, GetIdentitySummary, { practitionerId: app.practitionerId });
+      country = identity.available ? identity.value.residenceCountry : null;
     }
     if (country === null) return ok({ drafted: false, reason: 'residence_unknown' });
     const answer = resolveEligibility(await currentEligibility(ctx.tx, country), country, null);

@@ -16,7 +16,7 @@ import { isUnderLegalHold, readClock, recordDeletionReceipt, requestFileDeletion
 import { clearRecording, currentEligibility, decidedBefore, deleteApplicationEvidence, deleteDecisionTexts, deleteTextsOf, recordingsDue, screeningFilesOf } from '../infra/other-repos';
 import { readNumber } from '../infra/parameters';
 import { asRetention } from '../infra/rows';
-import { callUpstream, GetReusableSteps } from '../infra/upstream';
+import { callUpstream, GetIdentitySummary } from '../infra/upstream';
 import { applicationClock, applyChecklist } from './checklist';
 import { proposeEligibilityDraft } from './propose-eligibility-decline';
 import { locateAttempt } from './record-qualification-grade';
@@ -369,8 +369,12 @@ export const ReevaluateJurisdiction = defineCommand({
     let cleared = 0;
     let drafted = 0;
     for (const app of apps) {
-      const facts = await callUpstream(ctx.query, ctx.tx, GetReusableSteps, { practitionerId: app.practitionerId });
-      if (!facts.available || facts.value.residenceCountryCode !== input.countryCode) continue;
+      // The residence country is 11's `GetIdentitySummary` (11 §5.2, published for 12). The local
+      // `GetReusableSteps` copy this replaces invented a `residenceCountryCode` on 11's step facts and wrapped
+      // 11's array in an object, so the answer never parsed and this job skipped every application: a
+      // jurisdiction that stopped being eligible blocked nobody.
+      const identity = await callUpstream(ctx.query, ctx.tx, GetIdentitySummary, { practitionerId: app.practitionerId });
+      if (!identity.available || identity.value.residenceCountry !== input.countryCode) continue;
       const shouldBlock = answer.listed && answer.eligibility !== 'eligible';
       if (shouldBlock && app.blockedReason === null) {
         await ctx.asWriter('vetting', (w) => updateApplication(w, app.id, { blockedReason: 'jurisdiction' }));

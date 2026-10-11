@@ -13,7 +13,7 @@ import { listAttempts } from '../infra/attempts-repo';
 import { clockDefinition } from '../infra/kernel';
 import { readJson, readNumber } from '../infra/parameters';
 import { getBandSchemesByIds, getVersionsByIds } from '../infra/qualifications-repo';
-import { callUpstream, GetEngagementTerms, GetLegalDocument, GetPanelOutlook } from '../infra/upstream';
+import { callUpstream, GetEngagementTerms, GetLegalDocument } from '../infra/upstream';
 import { requirementRows, resolveTarget, targetQualifications } from '../commands/checklist';
 import { bandLabel, decisionCards, stepViews, taxonomyLabels } from './views';
 
@@ -22,6 +22,7 @@ const signedInPractitioner = (actor: ActorContext) => actor.kind === 'practition
 export const getApplyCard = defineQuery(GetApplyCard, {
   handler: async (ctx, input) => {
     const target = await resolveTarget(ctx, input);
+    // 23 answers null when the agreement has no version in force (C19: no version, no Apply button).
     const agreement = await callUpstream(ctx.query, ctx.tx, GetLegalDocument, { documentKey: 'practitioner_agreement' });
     const windowDays = await (async () => {
       const def = await clockDefinition(ctx.tx, 'SLA-APP-DECIDE');
@@ -31,7 +32,7 @@ export const getApplyCard = defineQuery(GetApplyCard, {
     })();
     const base = {
       target: { ...input, fieldId: target.ok ? target.value.fieldId : null, title: target.ok ? target.value.title : null },
-      agreementVersionId: agreement.available ? agreement.value.versionId : null,
+      agreementVersionId: agreement.available && agreement.value !== null ? agreement.value.versionId : null,
       decisionWindowBusinessDays: windowDays,
     };
     if (!target.ok) return ok({ ...base, status: 'unavailable' as const, closedOn: null, steps: [], c1ThresholdSeconds: null, alreadyAppliedRef: null });
@@ -72,8 +73,10 @@ async function targetTitle(ctx: Pick<QueryContext, 'query' | 'tx'>, app: { targe
     const t = await callUpstream(ctx.query, ctx.tx, GetEngagementTerms, { engagementId: app.engagementId });
     return t.available ? (t.value.title ?? null) : null;
   }
-  const o = await callUpstream(ctx.query, ctx.tx, GetPanelOutlook, { panelId: app.panelId });
-  return o.available ? (o.value.name ?? null) : null;
+  // 14 publishes no human panel name by id: `GetPanelOutlook` is practitioner-scoped and carries a lexicon
+  // `displayNameKey`, and `GetPanelStatus` is keyed by slug. The lede falls back to the field label rather than
+  // print a lexicon key (E-05). Gap reported to 14.
+  return null;
 }
 
 export const getApplicationStatus = defineQuery(GetApplicationStatus, {

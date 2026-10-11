@@ -47,7 +47,7 @@ export const getAiEvidenceBundle = defineQuery(GetAiEvidenceBundle, {
       items.push({ type: 'application_step', id: s.id, facts: { kind: s.kind, status: s.status, requirement: s.requirement } });
     }
     const verification = await callUpstream(ctx.query, ctx.tx, GetVerificationStatus, { practitionerId: app.practitionerId });
-    if (verification.available) for (const c of verification.value.credentials) items.push({ type: 'credential', id: c.id, facts: { label: c.label, status: c.status, method: c.method ?? null } });
+    if (verification.available) for (const c of verification.value.credentials) items.push({ type: 'credential', id: c.credentialId, facts: { label: c.typeLabel, status: c.status, method: c.method ?? null } });
     const attempts = await listAttempts(ctx.tx, { practitionerId: app.practitionerId });
     const results = await currentResults(ctx.tx, { attemptIds: attempts.map((a) => a.id) });
     for (const r of results) {

@@ -54,6 +54,8 @@ export const StartApplicationIntent = defineCommand({
     // C19: the agreement shown beside the button must be the version in force.
     const agreement = await callUpstream(ctx.query, ctx.tx, GetLegalDocument, { documentKey: 'practitioner_agreement' });
     if (!agreement.available) return vfail('dependencyUnavailable', { query: 'content.GetLegalDocument', code: agreement.code });
+    // 23's answer is nullable: no version of the agreement is in force, so there is nothing to accept (C19).
+    if (agreement.value === null) return vfail('dependencyUnavailable', { query: 'content.GetLegalDocument', reason: 'no_version_in_force' });
     if (agreement.value.versionId !== input.agreementVersionId) return vfail('agreementVersionStale');
 
     const expiresAt = addSeconds(ctx.now, limits.value['vetting.intent_ttl_days'] * 86_400);

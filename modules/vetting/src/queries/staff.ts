@@ -5,6 +5,7 @@
  * RevealScreeningRecording.
  */
 import { defineQuery, ok, type QueryContext } from '@pantheons/kernel';
+import type { z } from 'zod';
 import { GetApplicantCase, GetApplicantQueue, GetVettingQueueCounts } from '@pantheons/contracts/vetting';
 import { previewChecklist, reasonCodesFor, OUTCOMES } from '../domain/decision';
 import { listApplicationsWhere, listEvents, listSteps, getApplication, type ApplicationRow } from '../infra/applications-repo';
@@ -77,6 +78,19 @@ export const getApplicantQueue = defineQuery(GetApplicantQueue, {
   },
 });
 
+/** The A-03 projection of 11's `GetProfile`: practice facts only (no identity, CV internals, links or pseudonyms). */
+function applicantProfile(p: z.output<(typeof GetProfile)['output']>): Record<string, unknown> {
+  return {
+    status: p.status,
+    profileConfirmedAt: p.profileConfirmedAt,
+    lastUpdatedAt: p.lastUpdatedAt,
+    fields: p.fields.map((f) => ({ label: f.label, isPrimary: f.isPrimary, yearsInPractice: f.yearsInPractice, isCurrentPractice: f.isCurrentPractice })),
+    languages: p.languages.map((l) => ({ code: l.code, level: l.level })),
+    experience: p.experience.map((e) => ({ role: e.role, organisation: e.organisation, startOn: e.startOn, endOn: e.endOn, isCurrent: e.isCurrent, confirmed: e.confirmed })),
+    education: p.education.map((e) => ({ degree: e.degree, institution: e.institution, completedYear: e.completedYear, confirmed: e.confirmed })),
+  };
+}
+
 export const getApplicantCase = defineQuery(GetApplicantCase, {
   authorize: isStaff,
   handler: async (ctx, input) => {
@@ -120,20 +134,29 @@ export const getApplicantCase = defineQuery(GetApplicantCase, {
     const allBands = attempts.flatMap((a) => bands(a.qualificationVersionId));
     const reasonCodes = await callUpstream(ctx.query, ctx.tx, ListReasonCodes, { family: 'APP' });
     const codes = Object.fromEntries(OUTCOMES.map((o) => [o, reasonCodesFor(o)])) as Record<(typeof OUTCOMES)[number], string[]>;
-    if (reasonCodes.available) for (const o of OUTCOMES) codes[o] = [...new Set([...codes[o], ...reasonCodes.value.map((c) => `APP/${c.code}`).filter((c) => o === 'admit' || o === 'need_info' || codes[o].includes(c))])];
+    // 18 answers `{ version, codes }`, not a bare array: the local copy's array shape meant A-03 never offered the
+    // published taxonomy's codes, only 12's compiled-in list.
+    if (reasonCodes.available) for (const o of OUTCOMES) codes[o] = [...new Set([...codes[o], ...reasonCodes.value.codes.map((c) => `APP/${c.code}`).filter((c) => o === 'admit' || o === 'need_info' || codes[o].includes(c))])];
     const preview = draft && draft.reasonCode
       ? renderS25Fallback(messageForOutcome(draft.outcome), { ref: app.ref, targetLabel: labels.get(app.fieldId) ?? app.ref, bandLabel: bandLabel(allBands, draft.bandCode), reasonLabel: draft.reasonCode, reasoning: draft.reasoning, whatWouldChange: draft.whatWouldChange })
       : null;
     return ok({
       application: { ...row, practitionerId: app.practitionerId, engagementId: app.engagementId, panelId: app.panelId, createdAt: app.createdAt, completedAt: app.completedAt, lockVersion: app.lockVersion },
       steps: await stepViews(ctx, steps),
-      profile: profile.available ? (profile.value as Record<string, unknown>) : null,
-      credentials: verification.available ? verification.value.credentials.map((c) => ({ label: c.label, status: c.status, method: c.method ?? null, verifiedOn: c.verifiedOn ?? null })) : null,
+      // A-03 reviews an applicant's practice, so the card carries the practice facts and nothing else. 11 masks
+      // its own answer for staff (`identity` null, `masked` set), and this projection keeps the rest of 11's
+      // answer — CV parse state, links, pseudonyms, the owner-only identity block — out of 12's payload (X10,
+      // PRF-6, principle 4). The local descriptor this replaces invented `headline`, `yearsOfPractice` and
+      // `currentRole`, and typed `fields` and `languages` as string arrays, so 11's answer failed the re-parse
+      // and this card showed no profile at all.
+      profile: profile.available ? applicantProfile(profile.value) : null,
+      // 11's field names: `typeLabel`, and `verifiedAt` as an instant (A-03 shows the day it was verified).
+      credentials: verification.available ? verification.value.credentials.map((c) => ({ label: c.typeLabel, status: c.status, method: c.method ?? null, verifiedOn: c.verifiedAt !== null ? c.verifiedAt.slice(0, 10) : null })) : null,
       results: resultViews,
       screening: conv ? { conversationId: conv.id, format: conv.format, status: conv.status, transcriptAvailable: conv.transcriptFileId !== null, recordingDeleteOn: conv.recordingDeleteOn, recordingDeleted: conv.recordingDeletedAt !== null, flaggedReason: conv.flaggedReason } : null,
       aiSummary: ai ? { summaryId: ai.id, status: ai.status, model: ai.model, generatedAt: ai.generatedAt, claims: (ai.claims ?? []).map((c) => ({ text: c.text, evidenceRefs: c.evidence_refs })) } : null,
       aiAssistEnabled: await flagOn(ctx.flags, 'vetting.ai_assist'),
-      conflict: { checked: conflict.available, excludedSelf: conflict.available && ctx.actor.userId !== null && conflict.value.excludedUserIds.includes(ctx.actor.userId) },
+      conflict: { checked: conflict.available, excludedSelf: conflict.available && ctx.actor.userId !== null && conflict.value.some((e) => e.userId === ctx.actor.userId) },
       notes: notes.map((n) => ({ noteId: n.id, authorId: n.authorId, body: n.body, createdAt: n.createdAt })),
       draft: draft ? {
         draftId: draft.id, origin: draft.origin, outcome: draft.outcome, reasonCode: draft.reasonCode, reasoning: draft.reasoning, whatWouldChange: draft.whatWouldChange, bandCode: draft.bandCode,

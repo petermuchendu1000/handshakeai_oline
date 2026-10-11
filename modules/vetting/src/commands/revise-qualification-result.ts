@@ -49,9 +49,12 @@ export const ReviseQualificationResult = defineCommand({
     const prevCriteria = await criteriaOf(ctx.tx, [previous.id]);
     let decidedBy = input.decidedBy ?? null;
     if (decidedBy === null) {
-      const dr = await callUpstream(ctx.query, ctx.tx, GetDecisionRecord, { decisionRecordId: input.sourceDecisionRecordId });
-      if (!dr.available || dr.value.actorUserId === null) return vfail('sourceDrRequired', { reason: 'source_dr_unreadable' });
-      decidedBy = dr.value.actorUserId;
+      // 18's input key is `decisionRecord`; its card is nullable and carries no actor user id (D-40), which this
+      // append-only result row needs. Fail closed and name the gap rather than record a result decided by nobody.
+      const dr = await callUpstream(ctx.query, ctx.tx, GetDecisionRecord, { decisionRecord: input.sourceDecisionRecordId });
+      if (!dr.available || dr.value === null) return vfail('sourceDrRequired', { reason: 'source_dr_unreadable' });
+      decidedBy = dr.value.actorUserId ?? null;
+      if (decidedBy === null) return vfail('sourceDrRequired', { reason: 'source_dr_no_actor_user_id' });
     }
     const label = input.decidedByRoleLabel ?? (input.cause === 'challenge_outcome' ? 'Second Referee' : 'Appeals reviewer');
     const r = await ctx.asWriter('vetting', async (w) => {
