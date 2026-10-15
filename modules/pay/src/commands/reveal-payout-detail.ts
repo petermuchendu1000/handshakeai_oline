@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { anyRole } from '../domain/authz';
 import { q } from '../infra/db';
 import { methodById } from '../infra/payees';
-import { guarded, payFail, practitionerOfUser } from './_shared';
+import { guarded, payFail, practitionerOfUser, staffCan } from './_shared';
 
 const uuid = z.uuid();
 
@@ -20,6 +20,11 @@ export const RevealPayoutDetail = defineCommand({
   authorize: (actor) => anyRole(actor, ['finance_approver']),
   handler: (ctx, input) =>
     guarded<{ displayHint: string | null; providerPayeeRef: string | null; taxFileId: string | null }>(async () => {
+      // `authorize` holds the finance_approver role, which is not the same as the grant: no policy on
+      // `pay.payout_methods` or `pay.tax_profiles` tests `pay:reveal_pii` (they test `pay:read`, through
+      // `app.pay_staff_full`), so without this the permission is enforced by nothing but the role mapping in
+      // the IAM seed and a reveal keeps working after the permission is withdrawn from the role.
+      if (!(await staffCan(ctx.tx, 'pay:reveal_pii'))) return payFail('forbidden', { reason: 'pay:reveal_pii' });
       if (input.payoutMethodId) {
         const m = await methodById(ctx.tx, input.payoutMethodId);
         if (!m) return payFail('notFound');

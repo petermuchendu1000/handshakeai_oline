@@ -216,6 +216,20 @@ export async function practitionerOfUser(tx: Tx, userId: string | null): Promise
   return rows[0]?.p ?? null;
 }
 
+/**
+ * The request actor's own grant for a permission (`app.staff_can`, 00 §5.3 — the permission column of 17 §6.1).
+ *
+ * 17's convention is that a role set in `domain/authz.ts` mirrors `iam.role_permissions` and RLS carries the row
+ * check, so a query needs no permission call. That holds only while every permission a command names is also the
+ * one its tables' policies test. Where it is not — `pay:reveal_pii`, which no policy tests — the role literal is
+ * the whole enforcement, and it keeps passing after the permission is withdrawn from the role. This asks the
+ * grant itself, which also brings the `aal2` requirement that `actor.staffRoles` does not carry.
+ */
+export async function staffCan(tx: Tx, permission: string): Promise<boolean> {
+  const rows = await q(tx)<{ ok: boolean }[]>`select app.staff_can(${permission}) as ok`;
+  return rows[0]?.ok === true;
+}
+
 export function typed(prefix: Parameters<typeof formatTypedId>[0], id: string): string {
   return formatTypedId(prefix, id);
 }

@@ -100,7 +100,21 @@ function mayWriteConfigs(actor: ActorContext): boolean {
   return isStaffWith(actor, ['delivery_lead']) || (actor.kind === 'lab_member' && actor.userId !== null);
 }
 
-async function labMayWrite(ctx: CommandContext, labOrgId: string | null): Promise<boolean> {
+/**
+ * The scope half of `mayWriteConfigs`, for both actor kinds — `items.ts` `canWriteItems` is the same shape.
+ *
+ * `mayWriteConfigs` tests `actor.staffRoles`, which `activeStaffRoleCodes` builds without reading `client_scope`
+ * or the session's `aal`, so a `delivery_lead` scoped to one lab satisfied it for every lab: `labOrgId` is
+ * caller-supplied and the old `labMayWrite` returned true for any non-lab_member. `app.staff_can` asks the grant
+ * instead, which carries both the client scope and the `aal2` requirement. A null `labOrgId` (the `qualification`
+ * and `calibration_set` scopes) satisfies the scope clause for any holder of the permission, as it does in the
+ * policies.
+ */
+async function mayWriteScope(ctx: CommandContext, labOrgId: string | null): Promise<boolean> {
+  if (ctx.actor.kind === 'staff') {
+    const rows = await sqlOf(ctx.tx)<{ ok: boolean }[]>`select app.staff_can('brief_configs:write', ${labOrgId}::uuid) as ok`;
+    return rows[0]?.ok === true;
+  }
   if (ctx.actor.kind !== 'lab_member') return true;
   if (labOrgId === null) return false;
   const rows = await sqlOf(ctx.tx)<{ ok: boolean }[]>`select app.has_lab_permission(${labOrgId}::uuid, 'standards:write') as ok`;
@@ -132,7 +146,7 @@ export const DraftBriefConfigVersion = defineCommand({
   handler: async (ctx, input) => {
     if (input.estimateMaxSeconds < input.estimateMinSeconds) return fail({ ...WORK_ERRORS.configInvalid, details: { field: 'estimate' } });
     if (input.scopeType === 'engagement' && input.labOrgId === null) return fail({ ...WORK_ERRORS.configInvalid, details: { field: 'lab_org_id' } });
-    if (!(await labMayWrite(ctx, input.labOrgId))) return fail(WORK_ERRORS.forbidden);
+    if (!(await mayWriteScope(ctx, input.labOrgId))) return fail(WORK_ERRORS.forbidden);
     const versionRow = (await pluginVersions(ctx.tx)).find((v) => v.id === input.briefTypeVersionId);
     if (!versionRow || versionRow.status === 'retired') return fail({ ...WORK_ERRORS.configInvalid, details: { field: 'brief_type_version_id' } });
     const plugin = pluginByKey(versionRow.validatorKey);
@@ -197,7 +211,7 @@ export const PublishBriefConfigVersion = defineCommand({
   handler: async (ctx, input) => {
     const config = await findConfig(ctx.tx, input.configVersionId);
     if (!config) return failNotFound();
-    if (!(await labMayWrite(ctx, config.labOrgId))) return fail(WORK_ERRORS.forbidden);
+    if (!(await mayWriteScope(ctx, config.labOrgId))) return fail(WORK_ERRORS.forbidden);
     if (config.status !== 'draft') return failTransition(config.status, 'published');
     const previous = await publishedConfig(ctx.tx, config.scopeType, config.scopeId, config.briefTypeId);
     if (input.changeClass === 'initial' && previous) return fail({ ...WORK_ERRORS.configInvalid, details: { field: 'change_class' } });
@@ -254,6 +268,11 @@ export const RetireBriefConfigVersion = defineCommand({
     ctx.asWriter('work', async (w) => {
       const config = await findConfig(w, input.configVersionId);
       if (!config) return failNotFound();
+      // `findConfig` runs as `writer_work`, whose select policy is `using (true)`, so nothing above this has
+      // checked the tenant: the lab half of `mayWriteConfigs` admits any lab member, and the staff half any
+      // delivery_lead. `app.staff_can` is security definer over the request's claims, so it answers the same
+      // inside `asWriter`; a system actor holds no grant and is scoped by its own authorisation.
+      if (!isSystemActor(ctx.actor) && !(await mayWriteScope(ctx, config.labOrgId))) return fail(WORK_ERRORS.forbidden);
       if (!canTransition(CONFIG_TRANSITIONS, config.status, 'retired')) return failTransition(config.status, 'retired');
       if ((await queuedItemsUsingConfig(w, config.id)) > 0) return failTransition(config.status, 'retired');
       if (!(await setConfigStatus(w, config.id, ['published'], { status: 'retired' }))) return failTransition(config.status, 'retired');
