@@ -9,7 +9,7 @@
     "build:worker": "opennextjs-cloudflare build --env staging",
     "preview:worker": "opennextjs-cloudflare build --env local && opennextjs-cloudflare preview --env local",
     "deploy:staging": "opennextjs-cloudflare deploy --env staging -- --var RELEASE_SHA:$(git rev-parse --short HEAD)",
-    "typecheck": "next typegen && wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts >/dev/null && tsc --noEmit",
+    "typecheck": "next typegen && wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts >/dev/null && NODE_OPTIONS=--max-old-space-size=8192 tsc --noEmit",
     "test:unit": "vitest run",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "lint": "eslint .",
