@@ -19,6 +19,7 @@ import { queryDescriptor, type DbTransaction, type QueryCaller, type AnyQueryDes
 import { z } from 'zod';
 import { RenderPractitionerNotice as CommsRenderPractitionerNotice } from '@pantheons/contracts/comms';
 import { GetLegalDocument as ContentGetLegalDocument } from '@pantheons/contracts/content';
+import { ListDeclaredConflicts as IamListDeclaredConflicts } from '@pantheons/contracts/iam';
 import { GetEngagementTerms as LabsGetEngagementTerms, GetStandardVersion as LabsGetStandardVersion } from '@pantheons/contracts/labs';
 import { GetRateCard as PayGetRateCard } from '@pantheons/contracts/pay';
 import { GetIdentitySummary as ProfileGetIdentitySummary, GetProfile as ProfileGetProfile, GetReusableSteps as ProfileGetReusableSteps, GetTaxonomy as ProfileGetTaxonomy } from '@pantheons/contracts/profile';
@@ -28,6 +29,17 @@ import { GetQualificationRun as WorkGetQualificationRun } from '@pantheons/contr
 import { sql } from './rows';
 
 const id = z.string().min(1);
+
+// ---- 10 Identity and access ---------------------------------------------------------------------------------------
+
+/**
+ * `ListDeclaredConflicts` (10 §5.2, 35 R-085), as `refreshExclusions` in `commands/support.ts` asks it: with a
+ * `practitionerId` subject, so 10 answers who has declared a conflict **about** this applicant, and each row's
+ * `userId` is the declarer the case must exclude. 10's published descriptor, the way 18 and 19 take it
+ * (`modules/standing/src/queries/upstream.ts`, `modules/record/src/infra/upstream.ts`); the answer carries kinds
+ * only, never the note text, which does not leave 10.
+ */
+export const ListDeclaredConflicts = IamListDeclaredConflicts;
 
 // ---- 11 Practitioner Profile -------------------------------------------------------------------------------------
 
