@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Banner, Card, EmptyState } from '@pantheons/ui';
-import { baseConfigSchema, contentManifestSchema } from '@pantheons/work/client';
+import { baseConfigSchema, contentManifestSchema, seededOrder } from '@pantheons/work/client';
 import { GetBriefWorkspace, GetSubmissionForReview } from '@pantheons/contracts/work';
 import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
@@ -38,15 +38,22 @@ export default async function Page({ params }: { params: Params }) {
   const config = baseConfigSchema.safeParse(r.config);
   const content = r.content ? contentManifestSchema.safeParse(r.content) : null;
   const manifest = content?.success ? content.data : null;
+  // The same W-02 position-bias order the author saw: 15 derives the seed from the brief, so the Referee reads
+  // A and B as the author read them. Reviewing a differently-shuffled pair would make their verdicts disagree
+  // about which response is which.
+  const artefacts =
+    manifest !== null && manifest.display?.randomise_order === true
+      ? seededOrder(manifest.artefacts, r.orderSeed)
+      : (manifest?.artefacts ?? []);
   const answers = (r.answers ?? {}) as Record<string, unknown>;
   return (
     <WorkspaceSurfaceShell title={t('W-05.header.title')} briefRef={r.briefRef}>
       <div className="pa-ws-centered pa-ws-centered--wide">
         <Banner tone="review">{t('W-05.decision.managedBy')}</Banner>
 
-        {manifest && manifest.artefacts.length > 0 ? (
-          <div className={`pa-ws-compare ${manifest.artefacts.length === 2 ? 'pa-ws-compare--2' : ''}`}>
-            {manifest.artefacts.map((a) => (
+        {manifest && artefacts.length > 0 ? (
+          <div className={`pa-ws-compare ${artefacts.length === 2 ? 'pa-ws-compare--2' : ''}`}>
+            {artefacts.map((a) => (
               <ArtefactPane key={a.key} artefact={a} label={a.label ?? a.key} protectedCategory={ws.ok && ws.value.brief.protectedCategory !== null} />
             ))}
           </div>

@@ -12,6 +12,7 @@
     "lint": "turbo run lint",
     "test:unit": "turbo run test:unit",
     "test:db": "supabase test db",
+    "db:lint": "node tooling/ops/src/db-lint.ts",
     "seed": "pnpm --filter @pantheons/seed seed",
     "check": "turbo run lint typecheck test:unit",
     "dev:jobs": "pnpm --filter @pantheons/jobs dev",

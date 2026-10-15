@@ -5,6 +5,11 @@
 # apps/web/src/server/env.ts (CONFIG_INVALID, 33 §4.3 item 1), so only what every release needs is
 # required here.
 JOB_TOKEN_SECRET
+# The database handle every server page needs (apps/web/src/server/db.ts, ADR-0016). 33 §4.3 item 1 and 02 §3.1
+# want a Hyperdrive binding for login role `app_server`; no Hyperdrive config exists and 36 §4 has no step that
+# creates one, so until it does, a deployed Worker reaches Postgres only through this secret — without it every
+# database-backed page throws CONFIG_INVALID. Optional so a marketing-only release still deploys.
+DATABASE_URL?
 SUPABASE_URL?
 SUPABASE_PUBLISHABLE_KEY?
 SUPABASE_AUTH_ADMIN_KEY?
@@ -19,6 +24,10 @@ BACKUP_JOB_TOKEN_SECRET?
 KEK_PII_V*?
 KEK_SECRETS_V*?
 FILES_AGE_IDENTITY_V*?
+# The app reads the *recipient* public key to seal a document (env.ts FILES_AGE_RECIPIENT_V1; absent means
+# submitTaxFormFlow refuses rather than storing plaintext). The identity glob above cannot match that name, so
+# without this line the key can never reach the Worker and W-8BEN submission fails closed on every release.
+FILES_AGE_RECIPIENT_V*?
 RECORD_SIGNING_KEY_*?
 ARTIFACT_SIGNING_KEY_*?
 RESEND_API_KEY?

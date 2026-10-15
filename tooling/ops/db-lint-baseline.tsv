@@ -1,0 +1,22 @@
+# db:lint baseline — violations in migrations already merged to `main` (33 §6.2 "Immutable once merged").
+#
+# `pr.yml` fails any pull request that modifies, renames or deletes a file under `supabase/migrations`, so these
+# five files cannot be corrected in place: their headers are wrong and must stay wrong. Each line here is a
+# deliberate exemption with the reason it is safe; the statements were read, not assumed. Anything not listed
+# fails the lint, so a new migration cannot join this list by accident.
+#
+# A line is `<file>` TAB `<rule>` TAB `<exact message>`. A line without a message is ignored, because the message
+# is what pins the exemption to one defect rather than silencing the rule for the whole file.
+#
+# To clear an entry: write the correction into a NEW migration (for a header, restate it correctly in the next
+# migration that touches the same objects) and delete the line.
+#
+20261009130000_labs_build_seeds_and_billing_links.sql	MIG-HEADER	no "-- module:" line (33 §6.2)
+20261009130000_labs_build_seeds_and_billing_links.sql	MIG-HEADER	no "-- forward-fix:" line; there are no down migrations (33 §6.2)
+20261009130000_labs_build_seeds_and_billing_links.sql	MIG-HEADER	no "-- class:" line; one of expand | contract | data | reference (33 §6.2)
+20261010180000_standing_favourable_actions_no_evidence_gate.sql	MIG-HEADER	no "-- module:" line (33 §6.2)
+20261010180000_standing_favourable_actions_no_evidence_gate.sql	MIG-HEADER	no "-- forward-fix:" line; there are no down migrations (33 §6.2)
+20261010180000_standing_favourable_actions_no_evidence_gate.sql	MIG-HEADER	no "-- class:" line; one of expand | contract | data | reference (33 §6.2)
+20261010230200_content_fix_version_immutability_guards.sql	MIG-HEADER	class "forward-fix" is not one of expand | contract | data | reference (33 §6.2)
+20261010230300_content_seed_legal_hub_unconditionally.sql	MIG-HEADER	class "forward-fix" is not one of expand | contract | data | reference (33 §6.2)
+20261010300000_platform_scoped_clock_read_for_writers.sql	MIG-CLASS	drop policy sla_clocks__select__writer_support needs "-- class: contract" (33 §6.2 Contract), not "expand"
