@@ -6,10 +6,19 @@ import { citationsOf } from '../infra/decision-repo';
 import { staffCan, staffCanReadCaseExclusions } from '../infra/staff-repo';
 import { uuidOf } from '../commands/shared';
 
-/** `GetEvidenceItem` (18 §5.2): practitioner (visible citations on own cases, by RLS) or staff with `evidence:read`. */
+/**
+ * `GetEvidenceItem` (18 §5.2): practitioner (visible citations on own cases, by RLS) or staff with `evidence:read`.
+ *
+ * The staff check is a second lock on the same door, not the only one: the `standing.evidence_items` select policy
+ * already requires `app.staff_can('evidence:read', lab_org_id)` (18 §6.1), so a staff member without the grant was
+ * never shown a row. Without the explicit check that reads back as `null` — "no such evidence" — which tells a
+ * reviewer who has lost a grant that the item is gone rather than that they may not see it. `evidence:read` belongs
+ * to ts_investigator, ts_lead, appeals_reviewer, appeals_lead and legal_approver.
+ */
 export const getEvidenceItem = defineQuery(GetEvidenceItem, {
   authorize: (actor) => actor.kind === 'practitioner' || actor.kind === 'staff',
   handler: async (ctx, input) => {
+    if (ctx.actor.kind === 'staff' && !(await staffCan(ctx.tx, 'evidence:read'))) return fail({ code: 'STANDING.FORBIDDEN', category: 'forbidden' });
     const id = uuidOf(input.evidenceItemId);
     if (!id) return ok(null);
     const rows = await sqlOf(ctx.tx)<{ id: string; media_kind: string; source: string; captured_at: string; content_sha256: string; file_id: string }[]>`

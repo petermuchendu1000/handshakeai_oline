@@ -92,7 +92,10 @@ export const serverEnvSchema = z.object({
   LABS_FAKE_PROVIDERS: z.string().optional(),
   // Profile (11) provider configuration (names per profile-runtime.ts). All optional and read directly from
   // `process.env` by `profile-runtime.ts`/`storage-admin-port.ts`; declared here so a deploy's configuration is
-  // validated in one place and each port fails closed when its secret is absent.
+  // validated in one place and each port fails closed when its secret is absent. `SUPABASE_STORAGE_ADMIN_KEY` is
+  // deliberately absent, as `SUPABASE_AUTH_ADMIN_KEY` is: `pantheons/admin-client-fence` (ADR-0016) keeps the admin
+  // key names inside `storage-admin-port.ts` and `auth-admin-port.ts`, which read them from `process.env` and fail
+  // closed, so naming either one here would breach the fence this schema cannot be inside.
   CLOUDFLARE_ACCOUNT_ID: z.string().min(1).optional(),
   CLOUDFLARE_WORKERS_AI_TOKEN: z.string().min(1).optional(),
   DIDIT_API_KEY: z.string().min(1).optional(),
@@ -102,7 +105,6 @@ export const serverEnvSchema = z.object({
   /** 256-bit PII key-encryption key, base64 (`KEK_PII_V<n>`); further versions are read straight from `process.env`. */
   KEK_PII_V1: z.string().min(1).optional(),
   PROFILE_CREDENTIAL_NUMBER_PEPPER: z.string().min(1).optional(),
-  SUPABASE_STORAGE_ADMIN_KEY: z.string().min(1).optional(),
   PROFILE_FAKE_PROVIDERS: z.string().optional(),
   // Pay (17) payout rails and document sealing (names per pay-runtime.ts). All optional and read directly from
   // `process.env` by `pay-runtime.ts`; declared here so a deploy's configuration is validated in one place and each
