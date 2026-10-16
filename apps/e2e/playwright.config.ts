@@ -97,44 +97,65 @@ export default defineConfig({
   },
   ...(webServer === undefined ? {} : { webServer }),
   projects: [
+    // Not one of the §7.9 projects: a `dependencies` setup that waits for every inventoried page to
+    // compile and answer 200, so a cold `next dev` cannot turn a first-hit 404 into a test failure.
+    // See tests/warmup/reachable.setup.ts for the measurement behind it.
+    {
+      name: 'warmup',
+      testMatch: /warmup\/.*\.setup\.ts$/,
+      use: { ...devices['Desktop Chrome'], ...chromiumLaunch },
+    },
     {
       name: 'smoke',
       testMatch: /smoke\/.*\.spec\.ts$/,
+      dependencies: ['warmup'],
       use: { ...devices['Desktop Chrome'], ...chromiumLaunch },
     },
     {
       name: 'js-off',
       testMatch: /js-off\/.*\.spec\.ts$/,
+      dependencies: ['warmup'],
       use: { ...devices['Desktop Chrome'], ...chromiumLaunch, javaScriptEnabled: false },
     },
     {
       name: 'a11y',
       testMatch: /a11y\/.*\.spec\.ts$/,
+      dependencies: ['warmup'],
       use: { ...devices['Desktop Chrome'], ...chromiumLaunch },
     },
     {
       name: 'privacy',
       testMatch: /privacy\/.*\.spec\.ts$/,
+      dependencies: ['warmup'],
       use: { ...devices['Desktop Chrome'], ...chromiumLaunch },
     },
     {
       name: 'resilience',
       testMatch: /resilience\/.*\.spec\.ts$/,
+      dependencies: ['warmup'],
       use: { ...devices['Desktop Chrome'], ...chromiumLaunch },
     },
     {
       name: 'journeys',
       testMatch: /journeys\/.*\.spec\.ts$/,
+      dependencies: ['warmup'],
       use: { ...devices['Desktop Chrome'], ...chromiumLaunch },
     },
+    // The warm-up runs in Chromium, which is all these need — it warms the server, not the browser.
+    // Note for whoever first runs these: Chromium and Firefox resolve `*.localhost` to loopback
+    // themselves, which is how the suite reaches the three shell hosts without a hosts-file entry.
+    // WebKit's behaviour here is untested; if `app.localhost` does not resolve, the three
+    // `surface_sign_in_loads` cases are what will say so.
     {
       name: 'cross-browser',
       testMatch: /(?:smoke|js-off)\/.*\.spec\.ts$/,
+      dependencies: ['warmup'],
       use: { ...devices['Desktop Firefox'] },
     },
     {
       name: 'cross-browser-webkit',
       testMatch: /(?:smoke|js-off)\/.*\.spec\.ts$/,
+      dependencies: ['warmup'],
       use: { ...devices['Desktop Safari'] },
     },
   ],
