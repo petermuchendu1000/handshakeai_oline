@@ -25,11 +25,22 @@ source of truth for it is Walden's own site rather than any description of it.
 **1. The brand source is Walden's served CSS, not a style guide about it.**
 
 The theme was read from `waldenu.edu`: the live `wal_base_2024` theme, 1.41 MB + 56.8 KB of
-stylesheets, plus the rendered DOM. Web search surfaced Walden LibGuides brand pages from 2018
-("Walden Brown `#423500`", "Walden Gold `#d3a02a`", "Walden Aqua `#00657c`") but the two guides
-disagree with each other on the brown, and the 2024 theme has moved on from the gold. Where the
-served CSS and a 2018 guide differ, **the served CSS wins** — it is what the brand looks like today.
-`#00657c` survives in the current theme and is the one value both agree on.
+stylesheets, plus the rendered DOM.
+
+The published alternative was checked and rejected on the evidence. The two Walden LibGuides
+branding pages — [waldenadminguide/branding](https://academicguides.waldenu.edu/waldenadminguide/branding)
+and [waldenstyleguide/branding](https://academicguides.waldenu.edu/waldenstyleguide/branding) —
+are **library page-styling guides, not the university palette**. Both state the same short list:
+Brown `#574319` for H2 box headers, Grey `#DDDDDD` for box borders, White `#FFF`, Black `#000`,
+Red `#FF0000`, and `#ECDBAC` for footer links. For the actual colour requirements both point at an
+image (`styleguide_colors.jpg`), which is not machine-readable, so neither page can serve as a
+source at all. Measured against the live theme: `#574319` appears **0 times**, `#ECDBAC` 0 times,
+`#DDDDDD` once. The one value these pages and the live CSS share in spirit is the teal — `#00657c`
+occurs twice in the current theme — and it is the brand teal we take as `review`.
+
+So the served CSS is not merely preferred over a style guide; for colour it is the only source
+that exists in a readable form. Where the two could differ, **the served CSS wins** — it is what
+the brand looks like today.
 
 **2. Every token is a literal or a measured derivation, and says which it is.**
 
