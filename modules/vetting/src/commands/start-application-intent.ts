@@ -43,8 +43,8 @@ export const StartApplicationIntent = defineCommand({
     // [decided in build] The intent shares the sign-in throttles that the same form submission triggers (10 §4.1).
     const limits = await readNumbers(ctx, ['iam.otp_requests_per_email_per_10min', 'iam.otp_requests_per_ip_per_hour', 'vetting.intent_ttl_days']);
     if (!limits.ok) return limits;
-    const byEmail = await checkRateLimit(ctx.tx, 'vetting.intent.email', input.emailSha256, limits.value['iam.otp_requests_per_email_per_10min'], 600);
-    const byIp = await checkRateLimit(ctx.tx, 'vetting.intent.ip', input.ipSha256, limits.value['iam.otp_requests_per_ip_per_hour'], 3600);
+    const byEmail = await checkRateLimit(ctx.tx, 'vetting.intent_email', { kind: 'email', hash: input.emailSha256 }, limits.value['iam.otp_requests_per_email_per_10min'], 600);
+    const byIp = await checkRateLimit(ctx.tx, 'vetting.intent_ip', { kind: 'ip', hash: input.ipSha256 }, limits.value['iam.otp_requests_per_ip_per_hour'], 3600);
     if (!byEmail.allowed || !byIp.allowed) return vfail('rateLimited', { retryAt: byEmail.retryAt ?? byIp.retryAt });
 
     const target = await resolveTarget(ctx, input);

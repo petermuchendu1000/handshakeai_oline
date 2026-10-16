@@ -13,6 +13,7 @@ import { ProvideRequestedInformation } from '../../src/commands/provide-requeste
 import { RequestMoreInformation } from '../../src/commands/request-more-information';
 import { SetJurisdictionEligibility } from '../../src/commands/set-jurisdiction-eligibility';
 import { StartApplication } from '../../src/commands/start-application';
+import { StartApplicationIntent } from '../../src/commands/start-application-intent';
 import { WithdrawApplication } from '../../src/commands/withdraw-application';
 import { GetConflictExclusions, GetEngagementTerms, GetIdentitySummary, GetLegalDocument, GetPanelCapacity, GetPanelFacts, GetReusableSteps, GetStandingStatus, GetTaxonomy, ListDeclaredConflicts } from '../../src/infra/upstream';
 import { closeDb, withRollback, type Harness } from './harness';
@@ -271,6 +272,90 @@ describe('StartApplication and the C1 guard', () => {
       expect(w.ok, w.ok ? '' : JSON.stringify(w.error)).toBe(true);
       const twice = await h.command(WithdrawApplication, p.actor, { applicationId: r.value.applicationId });
       expect(twice.ok).toBe(false);
+    }));
+});
+
+/**
+ * **E-01's anonymous half, which nothing drove until now.** `StartApplicationIntent` is the first command of the
+ * Apply path (E-01 field 1–3 and the sticky apply bar on M-05; 12 §5.1), and it had never been executed against a
+ * real database by any test: the signed-in `StartApplication` above has no rate-limit call, so the suite was green
+ * while the anonymous path was dead for every visitor.
+ *
+ * What it was dead on: the two `platform.check_rate_limit` calls passed `vetting.intent.email` / `vetting.intent.ip`
+ * — **two** dots — and the kernel's insert violated `ck_rate_limit_counters__policy_key` (`^[a-z_]+\.[a-z0-9_]+$`,
+ * one dot; 26 §2.2). Postgres 23514 aborted the command transaction, so the visitor got `VETTING.INTERNAL` and no
+ * intent was ever written. The subject keys were a bare sha256 with no `<kind>:` prefix, which
+ * `ck_rate_limit_counters__subject_key` refuses next. Both shapes are asserted here, from the counter rows the
+ * command actually wrote, so a future caller cannot regress either half silently.
+ */
+describe('StartApplicationIntent: E-01 anonymous apply (12 §5.1)', () => {
+  const hex = (c: string): string => c.repeat(64);
+
+  /** The agreement version rendered beside the button must be the one in force (C19), so the fake pins its id. */
+  function agreement(h: Harness): string {
+    const versionId = uuid();
+    const at = new Date(Date.now() - 86_400_000).toISOString();
+    h.fake(GetLegalDocument, () => ({
+      legalDocumentId: uuid(), documentKey: 'practitioner_agreement' as const, pageId: 'S-10', route: '/practitioner-agreement', audience: 'practitioners' as const, hubGroup: 'practitioners' as const,
+      versionId, versionNo: 1, versionLabel: 'v1.0', effectiveOn: at.slice(0, 10), publishedAt: at, isMaterial: true, nonMaterialReason: null,
+      plainSummary: [], changeSummary: 'First version', sourceSha256: hex('a'), pdfFileId: null, docxFileId: null, status: 'in_force' as const,
+      isArchive: false, supersededAt: null, pendingVersion: null, changeStrip: [], ownAcceptance: null,
+    }));
+    return versionId;
+  }
+
+  const intentInput = (t: Target, agreementVersionId: string, emailSha256: string, ipSha256: string) => ({
+    targetType: 'engagement' as const, engagementId: t.engagementId, panelId: null,
+    displayName: 'Sample applicant', emailSha256, ipSha256, linkedinUrl: null, declaresNoLinkedin: true,
+    registryUrl: null, agreementVersionId, eligibilityAck: true as const, source: 'listing' as const, botCheck: 'passed' as const,
+  });
+
+  it('writes the intent and both rate-limit counters in the shapes 26 §2.2 admits', () =>
+    withRollback(async (h) => {
+      const t = upstream(h, 'open');
+      const versionId = agreement(h);
+      const r = await h.command(StartApplicationIntent, dbActors.anonymous(uuid()), intentInput(t, versionId, hex('b'), hex('c')));
+      expect(r.ok, r.ok ? '' : JSON.stringify(r.error)).toBe(true);
+      if (!r.ok) return;
+
+      const stored = await h.sql<{ n: number }>('postgres', `select count(*)::int as n from vetting.application_intents where id = $1 and engagement_id = $2`, [r.value.intentId, t.engagementId]);
+      expect(stored[0]?.n).toBe(1);
+
+      // The rows the command wrote, not a restatement of the literals: `rate_limit_counters` is system-scope.
+      const counters = await h.sql<{ policy_key: string; subject_key: string; hit_count: number }>(
+        'postgres',
+        `select policy_key, subject_key, hit_count from platform.rate_limit_counters where policy_key like 'vetting.%' order by policy_key`,
+      );
+      expect(counters.map((c) => c.policy_key)).toEqual(['vetting.intent_email', 'vetting.intent_ip']);
+      expect(counters.map((c) => c.subject_key)).toEqual([`email:${hex('b')}`, `ip:${hex('c')}`]);
+      for (const c of counters) {
+        expect(c.policy_key).toMatch(/^[a-z_]+\.[a-z0-9_]+$/);
+        expect(c.subject_key).toMatch(/^[a-z_]+:[0-9a-zA-Z_-]+$/);
+        expect(c.hit_count).toBe(1);
+      }
+    }));
+
+  it('refuses the email hash over `iam.otp_requests_per_email_per_10min` with a retry time', () =>
+    withRollback(async (h) => {
+      const t = upstream(h, 'open');
+      const versionId = agreement(h);
+      const actor = dbActors.anonymous(uuid());
+      const limits = await h.sql<{ value: number }>('postgres', `select (select value from platform.get_parameter('iam.otp_requests_per_email_per_10min', now()))::int as value`);
+      const limit = limits[0]?.value ?? 0;
+      expect(limit).toBeGreaterThan(0);
+
+      // The upsert on (email_sha256, target) makes every call but the first a refresh of the same intent (12 §5.1).
+      for (let i = 0; i < limit; i += 1) {
+        const ok_ = await h.command(StartApplicationIntent, actor, intentInput(t, versionId, hex('d'), hex('e')));
+        expect(ok_.ok, ok_.ok ? '' : `call ${i + 1}: ${JSON.stringify(ok_.error)}`).toBe(true);
+      }
+      const over = await h.command(StartApplicationIntent, actor, intentInput(t, versionId, hex('d'), hex('e')));
+      expect(over.ok).toBe(false);
+      if (!over.ok) {
+        expect(over.error.code).toBe('VETTING.RATE_LIMITED');
+        // 00 §11 P5: an absolute retry time, never a countdown.
+        expect(typeof (over.error.details as { retryAt?: unknown }).retryAt).toBe('string');
+      }
     }));
 });
 

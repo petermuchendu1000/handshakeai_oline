@@ -106,7 +106,40 @@ export async function readClock(tx: DbTransaction, clockId: string): Promise<Clo
 
 // ---- Rate limits, legal holds, files, receipts -----------------------------------------------------------------
 
-export async function checkRateLimit(tx: DbTransaction, policyKey: string, subjectKey: string, limit: number, windowSeconds: number): Promise<{ allowed: boolean; retryAt: Instant | null }> {
+/**
+ * The policies this module registers with 26. A policy key is `<module>.<policy>` — exactly **one** dot
+ * (`ck_rate_limit_counters__policy_key`, `^[a-z_]+\.[a-z0-9_]+$`; 26 §2.2 `platform.rate_limit_counters` states
+ * the same check and gives `api.requests_per_key`, `ledger.project_export`, `record.verify_lookup`,
+ * `platform.search_anon` as the registered examples). 12 §5.1 asks `StartApplicationIntent` for a "rate limit per
+ * email hash and IP bucket" and names neither policy, so these two names are this module's, in that shape.
+ */
+export type VettingRateLimitPolicy = 'vetting.intent_email' | 'vetting.intent_ip';
+
+/** A subject is `<kind>:<id or keyed hash>` (`ck_rate_limit_counters__subject_key`); never a raw IP or email. */
+export interface RateLimitSubject {
+  readonly kind: 'email' | 'ip';
+  /** Peppered sha256 of the address or IP — hashed by the route, so the raw value never reaches this module. */
+  readonly hash: string;
+}
+
+/**
+ * `platform.check_rate_limit` (26 §4.9 step 2), in the caller's transaction.
+ *
+ * Policy and subject are **typed** rather than taken as two strings, which is how this went wrong: the call passed
+ * `'vetting.intent.email'` (two dots) and a bare sha256 with no `<kind>:` prefix, so the kernel's insert violated
+ * `ck_rate_limit_counters__policy_key` (23514) before any counter existed. That aborted the command transaction,
+ * so **every** attempt to start an engagement application — E-01's Apply path, and seed steps 09 and 11 — died as
+ * `VETTING.INTERNAL` with the real cause hidden. Same class of defect, and the same cure, as `claimIdempotencyKey`
+ * in `modules/platform/src/infra/request-pipeline.ts`: make the malformed key unrepresentable at the call site.
+ */
+export async function checkRateLimit(
+  tx: DbTransaction,
+  policyKey: VettingRateLimitPolicy,
+  subject: RateLimitSubject,
+  limit: number,
+  windowSeconds: number,
+): Promise<{ allowed: boolean; retryAt: Instant | null }> {
+  const subjectKey = `${subject.kind}:${subject.hash}`;
   const rows = await sql(tx)<{ allowed: boolean; retry_at: Date | null }[]>`select allowed, retry_at from platform.check_rate_limit(${policyKey}, ${subjectKey}, ${limit}, ${windowSeconds})`;
   const r = rows[0];
   return { allowed: r?.allowed ?? false, retryAt: at(r?.retry_at ?? null) };
