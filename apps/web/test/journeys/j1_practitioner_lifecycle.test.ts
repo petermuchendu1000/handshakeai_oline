@@ -395,6 +395,12 @@ describeJourney('e2e.j1_practitioner_lifecycle', 'journey 1: a public listing to
      * This is the census of what composing the modules actually breaks, and it is the most useful thing these
      * suites produce. Each entry is `<consumer>|<event>|<error>`; a new one fails this test, and a fixed one fails
      * it too (the entry must then be deleted), so neither direction can pass unnoticed.
+     *
+     * Two kinds of failure appear here and they have different owners. `PLATFORM.EVENT_PAYLOAD_INVALID` means
+     * the envelope never reached the consumer at all: the PRODUCER emitted null into a field its own descriptor
+     * types non-nullable, so the fix is the producer's §5.3 row and a regenerate. Every other code is the
+     * consumer's own command refusing what it was given. The receipt status vocabulary is
+     * `processed` / `failing` / `dead` — there is no `delivered`.
      */
     // NOT in this census, and recorded here rather than dropped: on a database that had reached a qualification
     // attempt, `work.on_qualification_attempt_started` on `vetting.qualification_attempt.started` was observed
@@ -414,8 +420,10 @@ describeJourney('e2e.j1_practitioner_lifecycle', 'journey 1: a public listing to
         { fromWorld: true, why: '19 rejects 17\'s published-rate-method payload, so the ladder\'s pay steps are never refreshed from a new method version (C17, C18). OWED: 17 and 19 disagree about the payload.' },
       'delivery.on_sow_signed|labs.sow.signed|LABS.FORBIDDEN':
         { fromWorld: true, why: '§4.11 row 2 (21 `planScheduleFromSow`). 21\'s consumer reads 13 as a system actor and 13 refuses it, so a signed SOW produces no delivery schedule. OWED: 13 admits the system actor to the query 21 reads, or 21 reads another.' },
-      'ops.on_sla_clock_stopped|platform.sla_clock.stopped|PLATFORM.EVENT_PAYLOAD_INVALID':
-        { fromWorld: true, why: '25 rejects 26\'s own clock-stopped payload, so no SLA breach or on-time fact reaches A-27 from a stopped clock. OWED: 26 and 25 disagree about the payload.' },
+      'ops.on_sla_clock_stopped|platform.sla_clock.stopped|PLATFORM.EVENT_PAYLOAD_INVALID': {
+        fromWorld: true,
+        why: 'UNDELIVERABLE, not a handler failure. PLATFORM.EVENT_PAYLOAD_INVALID in a relay failure is always one class: the PRODUCER emits null into a field its own descriptor types non-nullable, so the envelope never reaches the consumer and the fix is in 26 §5.3 plus a regenerate, never in 25. `platform.sla_clock.started` and `platform.retention.executed` were fixed this way in 97c1978; `platform.sla_clock.stopped` still is not, so no SLA breach or on-time fact reaches A-27 from a stopped clock. OWED by 26.',
+      },
       'comms.notify_from_catalogue|iam.mfa_factor.enrolled|COMMS.RECIPIENTS_UNAVAILABLE':
         { fromWorld: true, why: '22 cannot resolve a recipient for a staff MFA enrolment, so the S-04 confirmation is never sent. OWED by 22 (or the event should have no notification type).' },
       'comms.notify_from_catalogue|content.legal_document.published|COMMS.RECIPIENTS_UNAVAILABLE':
