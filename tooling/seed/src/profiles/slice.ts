@@ -1030,7 +1030,9 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         const applicant = p('applicant');
         const reserved = ctx.expect(
           'work.ReserveNextBrief',
-          await rt.command(work.ReserveNextBrief, applicant.actor, { engagementId: need('engagementId'), idempotencyKey: `seed-reserve-${need('engagementId')}` }) as never,
+          // `work.ReserveNextBrief` declares `idempotencyKey: z.uuid()` (13 §5.1 line 1887: the key is a UUID),
+          // so a readable `seed-…` label is refused with `WORK.INPUT_INVALID {idempotencyKey, invalid_format}`.
+          await rt.command(work.ReserveNextBrief, applicant.actor, { engagementId: need('engagementId'), idempotencyKey: stableId(rt.seed, `reserve:${need('engagementId')}`) }) as never,
         ) as { briefId: string };
         world.prodBriefId = reserved.briefId;
         await relay(ctx, true);
@@ -1265,7 +1267,8 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
     const answersSha256 = await sha256Hex(JSON.stringify(ANSWERS));
     const submitted = ctx.expect(
       `work.SubmitBrief(${briefId.slice(0, 8)})`,
-      await rt.command(work.SubmitBrief, persona.actor, { briefId, idempotencyKey: `seed-submit-${briefId}`, answersSha256, attested: true, tabId }) as never,
+      // `work.SubmitBrief` also declares `idempotencyKey: z.uuid()`; same reason as the reservation above.
+      await rt.command(work.SubmitBrief, persona.actor, { briefId, idempotencyKey: stableId(rt.seed, `submit:${briefId}`), answersSha256, attested: true, tabId }) as never,
     ) as { submissionId: string };
     return submitted.submissionId;
   }
