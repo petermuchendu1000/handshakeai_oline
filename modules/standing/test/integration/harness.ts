@@ -34,6 +34,7 @@ import {
   type QueryDefinition,
   type Result,
 } from '@pantheons/kernel';
+import { sqlIdempotencyStore } from '@pantheons/testing/db';
 import type { z } from 'zod';
 import { queries } from '../../src/registry';
 import { createDecisionRecorder, type RecordingCommand } from '../../src/registry';
@@ -116,6 +117,9 @@ function environment(tx: DbTransaction, actor: ActorContext, sql: TransactionSql
     audit: pgAuditRecorder,
     parameters: parameters as never,
     flags,
+    // 26's ClaimIdempotencyKey/CompleteIdempotencyKey (26 §4.9 item 3): `executeCommand` claims a declared
+    // `idempotencyKey` around the handler, and refuses the command when this is absent (ADR-0049).
+    idempotency: sqlIdempotencyStore(),
   };
 }
 

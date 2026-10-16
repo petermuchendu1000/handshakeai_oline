@@ -41,7 +41,7 @@ import {
   type Result,
   type SchemaName,
 } from '@pantheons/kernel';
-import { createEmit, PgFlagsClient, PgOutboxWriter, PgParameterReader, recordErrorReference, jobs as platformJobs, queries as platformQueries, subscribers as platformSubscribers, type SubscriberRegistration } from '@pantheons/platform';
+import { createEmit, PgFlagsClient, PgOutboxWriter, PgParameterReader, pgIdempotencyStore, recordErrorReference, jobs as platformJobs, queries as platformQueries, subscribers as platformSubscribers, type SubscriberRegistration } from '@pantheons/platform';
 import type { z } from 'zod';
 import { configureContentPorts } from './content-runtime';
 import { getDb } from './db';
@@ -127,6 +127,9 @@ export const jobs: ReadonlyMap<string, iam.JobDeclaration> = new Map([...iam.job
 const flagDefaults: Readonly<Record<string, boolean | string>> = Object.fromEntries(
   [...Object.entries(work.flags), ...Object.entries(pay.flags)].map(([k, f]) => [k, f.default]),
 );
+
+/** 26's idempotency claim/complete pair; stateless, so one instance serves every transaction (26 §4.9 item 3). */
+const idempotencyStore = pgIdempotencyStore();
 
 // ---- Analytics subject hash ----------------------------------------------------------------------------------
 
@@ -214,6 +217,10 @@ export function commandEnvironment(tx: DbTransaction, actor: ActorContext, comma
     audit: pgAuditRecorder,
     parameters,
     flags,
+    // 26's ClaimIdempotencyKey/CompleteIdempotencyKey (26 §4.9 item 3): the kernel claims a declared
+    // `idempotencyKey` around the handler, so retry safety no longer depends on each handler remembering
+    // (ADR-0049).
+    idempotency: idempotencyStore,
   };
   // 26's analytics erasure port, when the pepper is configured. The kernel's `CommandEnvironment` has no slot for
   // it yet, so it is attached structurally, which is how 26's subscriber reads it (reported to the kernel owner).

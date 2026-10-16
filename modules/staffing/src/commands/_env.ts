@@ -15,5 +15,8 @@ export function envOf(ctx: CommandContext): CommandEnvironment {
     parameters: { getParameter: ctx.getParameter },
     flags: ctx.flags,
     audit: { recordAudit: (_tx, record) => ctx.recordAudit(record) },
+    // Passed through so an inner command declaring an `idempotencyKey` is claimed rather than refused
+    // (26 §4.9 item 3; ADR-0049). No staffing command declares one today, which is why this was easy to miss.
+    ...(ctx.idempotency !== undefined ? { idempotency: ctx.idempotency } : {}),
   };
 }

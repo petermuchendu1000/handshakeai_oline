@@ -15,7 +15,7 @@ import {
 } from '@pantheons/kernel';
 import { FakeClock, SeededIdGenerator } from './fakes/clock';
 import { InMemoryOutbox, emitTo } from './fakes/events';
-import { FakeAuditRecorder, FakeDecisionRecorder, withFlags, withParameters } from './fakes/kernel';
+import { FakeAuditRecorder, FakeDecisionRecorder, FakeIdempotencyStore, withFlags, withParameters } from './fakes/kernel';
 
 export interface ActorOverrides {
   readonly ids?: IdGenerator;
@@ -81,6 +81,8 @@ export interface TestEnvironment {
   readonly outbox: InMemoryOutbox;
   readonly decisions: FakeDecisionRecorder;
   readonly audit: FakeAuditRecorder;
+  /** The claims `executeCommand` made for a declared `idempotencyKey` (26 §4.9 item 3). */
+  readonly idempotency: FakeIdempotencyStore;
   readonly registry: QueryRegistry;
   readonly tx: FakeTransaction;
 }
@@ -100,6 +102,7 @@ export function testCommandEnvironment(options: {
   const outbox = new InMemoryOutbox();
   const decisions = new FakeDecisionRecorder(ids);
   const audit = new FakeAuditRecorder(ids);
+  const idempotency = new FakeIdempotencyStore();
   const registry = options.registry ?? new QueryRegistry();
   const parameters = options.parameters && 'getParameter' in options.parameters ? (options.parameters as ParameterReader) : withParameters((options.parameters as Record<string, unknown> | undefined) ?? {});
   const flags = options.flags && 'evaluate' in options.flags ? (options.flags as FlagsClient) : withFlags((options.flags as Record<string, boolean | string> | undefined) ?? {});
@@ -114,6 +117,7 @@ export function testCommandEnvironment(options: {
     audit,
     parameters,
     flags,
+    idempotency,
   };
-  return { env, clock, ids, outbox, decisions, audit, registry, tx };
+  return { env, clock, ids, outbox, decisions, audit, registry, tx, idempotency };
 }

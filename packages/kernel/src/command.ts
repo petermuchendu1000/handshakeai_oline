@@ -9,6 +9,7 @@ import { auditRecordFor, type AuditEntry, type AuditRecorder } from './audit';
 import type { CommitmentId, DecisionRecorder, RecordDecisionInput, RecordedDecision } from './decision';
 import type { EmitFn, EmitMeta } from './events';
 import type { FlagsClient } from './flags';
+import { declaresIdempotencyKey, idempotencyKeyOf, type IdempotencyDisposition, type IdempotencyStore } from './idempotency';
 import type { ParameterReader } from './parameters';
 import { moduleOfQualifiedName, type QueryCaller } from './query';
 import { err, kernelError, ok, type ErrorCode, type Result } from './result';
@@ -37,6 +38,12 @@ export interface CommandContext {
   asWriter<T>(schema: SchemaName, fn: (writer: DbTransaction) => Promise<T>): Promise<T>;
   readonly getParameter: ParameterReader['getParameter'];
   readonly flags: FlagsClient;
+  /**
+   * 26's idempotency claim/complete, so a command that builds a `CommandEnvironment` to run another command in
+   * the same transaction (`modules/staffing/src/commands/_env.ts`) passes it on rather than handing the inner
+   * command an environment that fails closed on a declared key.
+   */
+  readonly idempotency?: IdempotencyStore;
 }
 
 /** What the composition root supplies to run a command (everything except per-command tracking). */
@@ -50,6 +57,17 @@ export interface CommandEnvironment {
   readonly audit: AuditRecorder;
   readonly parameters: ParameterReader;
   readonly flags: FlagsClient;
+  /**
+   * 26's `ClaimIdempotencyKey` / `CompleteIdempotencyKey` (26 §4.9 item 3).
+   *
+   * Optional on the interface, but NOT optional in effect: when a command carries an `idempotencyKey` and this is
+   * absent, `executeCommand` refuses the command rather than running it without its retry guard. That is the
+   * stronger of the two designs. A required property is only checked where TypeScript can see the literal, so an
+   * environment widened with `as never`, built in JavaScript, or spread from a partial still slips through — while
+   * failing closed catches every one of them at run time and names the cause. Silently dropping the guard is the
+   * exact defect this port closes (ADR-0049), so it must not be reachable by forgetting to wire a field.
+   */
+  readonly idempotency?: IdempotencyStore;
 }
 
 interface CommandSpecBase<TName extends string, TIn extends z.ZodType, TOut> {
@@ -58,6 +76,12 @@ interface CommandSpecBase<TName extends string, TIn extends z.ZodType, TOut> {
   output?: z.ZodType<TOut>;
   commitments?: readonly CommitmentId[];
   errors?: readonly ErrorCode[];
+  /**
+   * Who honours `idempotencyKey`. Omitted means `kernel`: `executeCommand` claims the key before the handler and
+   * completes it after, per 26 §4.9 item 3. Set `handler` ONLY when the command already carries a stronger
+   * module-local natural key (a unique index or a derived primary key); the tripwire test holds the closed list.
+   */
+  idempotency?: IdempotencyDisposition;
   authorize(actor: ActorContext, input: z.output<TIn>): boolean | Promise<boolean>;
   handler(ctx: CommandContext, input: z.output<TIn>): Promise<Result<TOut>>;
 }
@@ -70,6 +94,8 @@ export type CommandSpec<TName extends string, TIn extends z.ZodType, TOut> =
 export type CommandDefinition<TName extends string = string, TIn extends z.ZodType = z.ZodType, TOut = unknown> = CommandSpec<TName, TIn, TOut> & {
   readonly kind: 'command';
   readonly module: SchemaName;
+  /** Whether the declared input schema carries an `idempotencyKey` (read by the tripwire test). */
+  readonly declaresIdempotencyKey: boolean;
 };
 
 export type AnyCommandDefinition = CommandDefinition<string, z.ZodType, unknown>;
@@ -81,7 +107,7 @@ export function defineCommand<const TName extends string, TIn extends z.ZodType,
   if (spec.consequential && !/^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*$/.test(spec.reasonFamily)) {
     throw new Error(`${spec.name}: reasonFamily ${spec.reasonFamily} is not a reason-code family`);
   }
-  return { ...spec, kind: 'command', module };
+  return { ...spec, kind: 'command', module, declaresIdempotencyKey: declaresIdempotencyKey(spec.input) };
 }
 
 function issues(error: z.ZodError): { path: string; code: string }[] {
@@ -179,7 +205,33 @@ export async function executeCommand<TName extends string, TIn extends z.ZodType
     recordAudit: (entry) => env.audit.recordAudit(current, auditRecordFor(env.actor, entry)),
     getParameter: (key, at) => env.parameters.getParameter(key, at),
     flags: env.flags,
+    ...(env.idempotency !== undefined ? { idempotency: env.idempotency } : {}),
   };
+
+  /** Typed output for a value that did not come from this run's handler (a replay). */
+  const asOutput = (value: unknown): Result<TOut> => {
+    if (!definition.output) return ok(value as TOut);
+    const parsedOutput = definition.output.safeParse(value);
+    if (!parsedOutput.success) return err(kernelError(module, 'outputInvalid', { command: definition.name, issues: issues(parsedOutput.error) }));
+    return ok(parsedOutput.data);
+  };
+
+  /**
+   * Claim the key FIRST in the command transaction (26 §4.9 item 3). `asWriter` because `EXECUTE` on
+   * `platform.claim_idempotency_key` is granted to the `writer_<schema>` roles only, never to `authenticated`.
+   * A claim is a row in this transaction, so an error result rolls it back with everything else (26 §3.3, PLT-1).
+   */
+  const key = definition.idempotency === 'handler' ? null : idempotencyKeyOf(input);
+  const store = env.idempotency;
+  if (key !== null && store === undefined) {
+    // Fail closed (AP11). Running the command here would be the original defect: a key accepted and discarded.
+    return err(kernelError(module, 'internal', { command: definition.name, reason: 'idempotency_store_not_wired' }));
+  }
+  if (key !== null && store !== undefined) {
+    const claim = await ctx.asWriter(module, (writer) => store.claim(writer, { actor: env.actor, command: definition.name, key, request: input }));
+    if (!claim.ok) return claim;                               // key reused with another request, or still processing
+    if (claim.value.outcome === 'replay') return asOutput(claim.value.response);
+  }
 
   let result: Result<TOut>;
   try {
@@ -193,12 +245,14 @@ export async function executeCommand<TName extends string, TIn extends z.ZodType
   if (definition.consequential && decisions.length === 0) {
     return err(kernelError(module, 'decisionRecordMissing', { command: definition.name }));
   }
-  if (definition.output) {
-    const output = definition.output.safeParse(result.value);
-    if (!output.success) return err(kernelError(module, 'outputInvalid', { command: definition.name, issues: issues(output.error) }));
-    return ok(output.data);
+  const output = asOutput(result.value);
+  if (!output.ok) return output;
+  // ... and complete it LAST, so the stored response is exactly what this caller is handed and a retry replays it.
+  if (key !== null && store !== undefined) {
+    const completed = await ctx.asWriter(module, (writer) => store.complete(writer, { actor: env.actor, command: definition.name, key, response: output.value }));
+    if (!completed.ok) return completed;
   }
-  return result;
+  return output;
 }
 
 /**

@@ -182,11 +182,27 @@ export const ImportItems = defineCommand({
       source: z.enum(['upload', 'api', 'bucket']),
       fileId: z.uuid().nullable().default(null),
       rows: z.array(z.unknown()).max(50_000).nullable().default(null),
+      // `min(1)`, not the shared 8–255 rule, and deliberately so: this key is stored in
+      // `work.item_imports.idempotency_key`, whose own `ck_item_imports__idempotency_key` is
+      // `char_length between 1 and 200`. Measured on the live cluster: `'abc'` passes that check and fails
+      // `ck_idempotency_keys__key` (>= 8). Raising the floor to 8 would reject keys this table accepts and
+      // narrow the lab import API (L-17), so the floor stays and the key stays out of `platform.idempotency_keys`
+      // — see `idempotency: 'handler'` below.
       idempotencyKey: z.string().min(1).max(200),
     })
     .refine((v) => v.fileId !== null || v.rows !== null, { message: 'a file or rows' }),
   output: importOutput,
   consequential: false,
+  /**
+   * This command's retry guard is its own NATURAL key, not `platform.idempotency_keys`:
+   * `uq_item_imports__idem (lab_org_id, idempotency_key)` plus the `findImportByKey` replay below. That is the
+   * stronger guard here — it is scoped to the TENANT, which is what a lab API key needs (two users of one lab
+   * retrying the same import must collide, and a user-scoped platform claim would not make them), it survives the
+   * platform table's 24-hour TTL, and it admits the 1–200 range the column allows. Letting the kernel claim as
+   * well would push a 1–7 character key into `ck_idempotency_keys__key` and abort the transaction (`25P02`).
+   * The closed list of commands allowed to say this lives in `packages/kernel/test/idempotency-declared.test.ts`.
+   */
+  idempotency: 'handler',
   errors: [WORK_ERRORS.configNotPublished.code, WORK_ERRORS.importFileUnreadable.code, WORK_ERRORS.forbidden.code],
   authorize: mayImport,
   handler: async (ctx, input) => {

@@ -3,8 +3,8 @@
  * RecordErrorReference. Each runs in the caller's transaction (error references: in their own short one).
  */
 import { sqlOf } from '@pantheons/db';
-import { fail, instantFromEpochMs, ok, type ActorContext, type DbTransaction, type Instant, type Result } from '@pantheons/kernel';
-import { idempotencyScope } from '../commands/_shared';
+import { fail, instantFromEpochMs, ok, type ActorContext, type DbTransaction, type IdempotencyStore, type Instant, type Result } from '@pantheons/kernel';
+import { idempotencyScope, sha256Of } from '../commands/_shared';
 
 export interface RateLimitDecision {
   readonly allowed: boolean;
@@ -62,6 +62,26 @@ export async function completeIdempotencyKey(tx: DbTransaction, input: { actor: 
   const sql = sqlOf(tx);
   await sql`select platform.complete_idempotency_key(${scoped.value}, ${input.command}, ${input.key}, ${sql.json(input.response as never)}, ${input.status ?? null})`;
   return ok(undefined);
+}
+
+/**
+ * The kernel's `IdempotencyStore` port (26 §4.9 item 3), wired by the composition root so `executeCommand` claims
+ * a declared `idempotencyKey` before the handler and completes it after.
+ *
+ * It exists because the kernel may not reach a database (`kernel-has-no-io`: it depends on zod only), and because
+ * eleven commands declared the key and never referenced it again — the key was validated and discarded, so a
+ * double-submitted form wrote a second row (ADR-0049). The request is hashed HERE rather than in the kernel for
+ * the same reason, with the same SQL expression `onceForKey` uses, so a key claimed by either route carries the
+ * same `request_sha256` and PLT-24 holds across both.
+ */
+export function pgIdempotencyStore(): IdempotencyStore {
+  return {
+    async claim(tx, input) {
+      const requestSha256 = await sha256Of(tx, JSON.stringify(input.request));
+      return claimIdempotencyKey(tx, { actor: input.actor, command: input.command, key: input.key, requestSha256 });
+    },
+    complete: (tx, input) => completeIdempotencyKey(tx, { actor: input.actor, command: input.command, key: input.key, response: input.response ?? null, status: 200 }),
+  };
 }
 
 /** RecordErrorReference (26 §4.9 item 4): call in its own transaction, never the failed one. */

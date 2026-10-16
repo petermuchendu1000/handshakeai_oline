@@ -58,6 +58,7 @@ export {
   checkRateLimit,
   claimIdempotencyKey,
   completeIdempotencyKey,
+  pgIdempotencyStore,
   recordErrorReference,
   type IdempotencyClaim,
   type RateLimitDecision,

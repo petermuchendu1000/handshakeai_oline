@@ -10,9 +10,12 @@ import {
   type RecordDecisionInput,
   type RecordedDecision,
   type DecisionRecorder,
+  type ActorContext,
   type AuditRecord,
   type AuditRecorder,
   type DbTransaction,
+  type IdempotencyClaim,
+  type IdempotencyStore,
   type Result,
   type ResolvedParameter,
   recordDecisionInputSchema,
@@ -88,6 +91,52 @@ export function withParameters(values: Readonly<Record<string, unknown>>, effect
       return ok({ key, value: values[key] as T, versionNo: 1, effectiveFrom: instant(effectiveFrom), source: isCommitmentParameterKey(key) ? 'commitment' : 'config' });
     },
   };
+}
+
+/**
+ * 26's claim/complete pair in memory (26 §3.3), for unit tests that do not reach a database.
+ *
+ * It keeps the three answers the real function gives, because a fake that only ever says "claimed" would let a
+ * replay or a reuse bug through: a live `completed` row with the same request replays its stored response, the
+ * same key with a DIFFERENT request is `PLATFORM.IDEMPOTENCY_KEY_REUSED` (PLT-24), and a key still
+ * `in_progress` is a conflict. The request hash is `JSON.stringify` rather than sha256 — the kernel never reads
+ * it, so only equality matters.
+ */
+export class FakeIdempotencyStore implements IdempotencyStore {
+  readonly claims: { scope: string; command: string; key: string }[] = [];
+  readonly #rows = new Map<string, { request: string; status: 'in_progress' | 'completed'; response: unknown }>();
+
+  static scopeOf(actor: ActorContext): string {
+    if (actor.kind === 'api_key' && actor.apiKeyId !== undefined) return `api_key:${actor.apiKeyId}`;
+    if (actor.userId !== null) return `user:${actor.userId}`;
+    return 'system';
+  }
+
+  #id(actor: ActorContext, command: string, key: string): string {
+    return `${FakeIdempotencyStore.scopeOf(actor)}\u0000${command}\u0000${key}`;
+  }
+
+  async claim(_tx: DbTransaction, input: { actor: ActorContext; command: string; key: string; request: unknown }): Promise<Result<IdempotencyClaim>> {
+    const id = this.#id(input.actor, input.command, input.key);
+    const request = JSON.stringify(input.request);
+    const existing = this.#rows.get(id);
+    if (existing) {
+      if (existing.request !== request) return fail({ code: 'PLATFORM.IDEMPOTENCY_KEY_REUSED', category: 'validation' });
+      if (existing.status === 'in_progress') return fail({ code: 'PLATFORM.CONFLICT', category: 'conflict' });
+      return ok({ outcome: 'replay', response: existing.response });
+    }
+    this.#rows.set(id, { request, status: 'in_progress', response: null });
+    this.claims.push({ scope: FakeIdempotencyStore.scopeOf(input.actor), command: input.command, key: input.key });
+    return ok({ outcome: 'claimed' });
+  }
+
+  async complete(_tx: DbTransaction, input: { actor: ActorContext; command: string; key: string; response: unknown }): Promise<Result<void>> {
+    const id = this.#id(input.actor, input.command, input.key);
+    const existing = this.#rows.get(id);
+    if (!existing || existing.status !== 'in_progress') return fail({ code: 'PLATFORM.CONFLICT', category: 'conflict' });
+    this.#rows.set(id, { ...existing, status: 'completed', response: JSON.parse(JSON.stringify(input.response ?? null)) as unknown });
+    return ok(undefined);
+  }
 }
 
 /** Flags from a fixture; unknown keys evaluate to false. */

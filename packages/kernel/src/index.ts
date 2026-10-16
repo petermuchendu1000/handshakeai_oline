@@ -14,6 +14,7 @@ export * from './ids/prefixes.generated';
 export * from './ids/ref-codes';
 export * from './ids/typed-id';
 export * from './ids/uuid';
+export * from './idempotency';
 export * from './jobs';
 export * from './kernel-commands';
 export * from './manifest';

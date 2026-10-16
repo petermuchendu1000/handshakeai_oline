@@ -38,7 +38,7 @@ import {
   type ResolvedParameter,
   type Result,
 } from '@pantheons/kernel';
-import { enterActor } from '@pantheons/testing/db';
+import { enterActor, sqlIdempotencyStore } from '@pantheons/testing/db';
 import type { z } from 'zod';
 import { queries } from '../../src/registry';
 
@@ -131,6 +131,9 @@ export async function withRollback(fn: (h: Harness) => Promise<void>, seed: Part
       audit: pgAuditRecorder,
       parameters: params,
       flags,
+      // 26's ClaimIdempotencyKey/CompleteIdempotencyKey (26 §4.9 item 3): `executeCommand` claims a declared
+      // `idempotencyKey` around the handler, and refuses the command when this is absent (ADR-0049).
+      idempotency: sqlIdempotencyStore(),
     };
   }
   try {

@@ -33,6 +33,7 @@ import {
   PgFlagsClient,
   PgOutboxWriter,
   PgParameterReader,
+  pgIdempotencyStore,
   RecordConsumerFailure,
   type SubscriberRegistration,
 } from '@pantheons/platform';
@@ -137,6 +138,8 @@ export function createRuntime(options: { seed: string; startAt: string; database
   const jobs: ReadonlyMap<string, SeedJob> = new Map(Object.values(MODULES).flatMap((m) => [...(((m as unknown as { jobs?: Iterable<SeedJob> }).jobs ?? []) as Iterable<SeedJob>)]).map((j) => [j.jobName, j]));
   const consumerCommands = new Map(Object.entries(standing.consumerCommands).map(([consumer, c]) => [consumer, { module: c.module as SchemaName, name: c.name }]));
   const flagDefaults: Readonly<Record<string, boolean | string>> = Object.fromEntries(Object.entries(work.flags).map(([k, f]) => [k, (f as { default: boolean | string }).default]));
+  /** Stateless, so one instance serves every transaction (26 §4.9 item 3). */
+  const idempotencyStore = pgIdempotencyStore();
 
   function boundFor(actor: ActorContext, explicit?: { module: SchemaName; name: string }): { module: SchemaName; name: string } | undefined {
     if (explicit) return explicit;
@@ -169,6 +172,10 @@ export function createRuntime(options: { seed: string; startAt: string; database
       audit: pgAuditRecorder,
       parameters,
       flags,
+      // 26's ClaimIdempotencyKey/CompleteIdempotencyKey (26 §4.9 item 3): `executeCommand` claims a declared
+      // `idempotencyKey` around the handler, and refuses the command when this is absent (ADR-0049). The
+      // seeder drives real commands with real keys, so it needs the real store, not a stub.
+      idempotency: idempotencyStore,
     };
   }
 
