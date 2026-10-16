@@ -2414,7 +2414,7 @@ All payloads are IDs and facts (`pii: pseudonymous`); money per `00` §7.1. The 
 | `pay.dispute.decided` | 1 | Decision at any level | `pay_dispute_id`, `level`, `outcome`, `amount_changed`, `dr_id` | 18 (history, second-level route), 22; (20) reporting view `rv_pay_disputes` |
 | `pay.cycle.closed` | 1 | Cutoff passed | `cycle_id`, `scheduled_pay_on` | 17 (Workflow start), 22 (optional "cycle closed") |
 | `pay.pay_run.prepared` | 1 | Draft ready for review | `pay_run_id`, `exceptions`, `funding_shortfall?` | 26 (S-12 status, R-025); ops alert if shortfall; 25 struck: A-01 reads `pay.ListPayRuns` (`35` R-035) |
-| `pay.pay_run.approved` | 1 | Approved | `pay_run_id`, totals per currency, `dr_id` | 26 (S-12 status), audit |
+| `pay.pay_run.approved` | 1 | Approved | `pay_run_id`, `totals[]` (one entry per currency, the `pay.pay_runs.totals` jsonb value passed through as stored, whose entries carry `currency` and `amountMinor`), `dr_id` | 26 (S-12 status), audit |
 | `pay.pay_run.sent` | 1 | All items sent or failed | `pay_run_id`, `sent_count`, `failed_count`, `was_late` | 26 (S-12); (20) reporting view `rv_pay_runs`; 25 struck (R-035) |
 | `pay.pay_run.late` | 1 | Pay day ended unsent | `pay_run_id`, `unsent_count`, `cause` | 26 (S-12 incident), 22; 25 struck: the A-01 restricted tile reads `pay.ListPayRuns` (R-035) |
 | `pay.pay_run.settled` *(new)* | 1 | Reconciled | `pay_run_id` | (20) reporting view `rv_pay_runs`; audit/analytics only, no subscriber (26 struck in integration round 3: 26 §5.4, normative per R-032, handles `pay.pay_run.approved`, `.sent` and `.late` only) |

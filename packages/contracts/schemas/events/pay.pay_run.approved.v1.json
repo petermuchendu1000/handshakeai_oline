@@ -8,12 +8,17 @@
       "pay_run_id": {
         "$ref": "#/$defs/EntityId"
       },
+      "totals": {
+        "type": "array",
+        "items": {}
+      },
       "dr_id": {
         "$ref": "#/$defs/EntityId"
       }
     },
     "required": [
       "pay_run_id",
+      "totals",
       "dr_id"
     ],
     "additionalProperties": {},

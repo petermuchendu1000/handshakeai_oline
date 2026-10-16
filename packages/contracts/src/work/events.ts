@@ -82,6 +82,7 @@ export const WorkBriefResubmitted = defineEvent({
     engagement_id: f.entityId,
     brief_type_code: z.unknown(),
     purpose: z.unknown(),
+    pay_subject: z.unknown().nullable().optional(),
     qualification_attempt_id: f.entityId.optional(),
     calibration_round_id: f.entityId.optional(),
     standard_version_id: f.entityId,

@@ -297,7 +297,6 @@ export const PayPayRailChanged = defineEvent({
 /**
  * `pay.pay_run.approved` v1. Ordering key: `pay_run_id`.
  * Payload source: producer §5.3. Consumers (31 §3, informational): 26.
- * Unparsed payload notes: totals per currency.
  */
 export const PayPayRunApproved = defineEvent({
   type: 'pay.pay_run.approved',
@@ -305,6 +304,7 @@ export const PayPayRunApproved = defineEvent({
   orderingKey: 'pay_run_id',
   payload: z.object({
     pay_run_id: f.entityId,
+    totals: z.array(z.unknown()),
     dr_id: f.entityId,
   }).passthrough(),
   payloadSpecified: true,

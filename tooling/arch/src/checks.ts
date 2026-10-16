@@ -6,6 +6,7 @@ import type { RegistryEvent } from './generate/registry.js';
 import type { PayloadReadScan, PayloadShape } from './generate/payload-reads.js';
 import type { RecordedReasonCode } from './generate/reason-codes.js';
 import type { TemplatedAction } from './generate/decision-actions.js';
+import type { DeclaredEvent, EmitSite, UnreadableEmit } from './generate/emitted-keys.js';
 
 export interface Finding {
   readonly check: string;
@@ -69,6 +70,19 @@ export interface CheckContext {
     readonly families: ReadonlyMap<string, ReadonlySet<string>>;
     /** `<module>|<reason code>` reported as a warning: the shrinking backlog it was introduced against. */
     readonly known?: readonly string[];
+  };
+  /**
+   * Optional, for check 14: the payload keys each `ctx.emit(Descriptor, { … })` call sends, and the keys that
+   * descriptor declares. The producer side of check 11 — and the authoritative one, because the emit site is
+   * where the truth is and the descriptor is generated from a document that can be wrong about it.
+   */
+  readonly emittedKeys?: {
+    readonly declared: ReadonlyMap<string, DeclaredEvent>;
+    readonly sites: readonly EmitSite[];
+    /** `<module>|<event type>|<key>` reported as a warning: the shrinking backlog it was introduced against. */
+    readonly known?: readonly string[];
+    /** Emits whose payload is not an object literal; reported rather than skipped. */
+    readonly unreadable?: readonly UnreadableEmit[];
   };
 }
 
@@ -511,6 +525,51 @@ export function runChecks(manifests: readonly ModuleManifest[], ctx: CheckContex
       }
     }
   }
+
+
+  // ---------------------------------------------------------------------------------------------------------
+  // 14. A command emits a payload key its own descriptor does not declare (producer side of check 11).
+  //
+  // The descriptors are generated from each module's §5.3 payload cell, so a cell that is wrong about its own
+  // emitter produces a contract that is wrong about it too — and `payload` is `.passthrough()`, so the key
+  // travels and nothing anywhere fails. The consumer is simply told the key is not there, and writes a fallback
+  // for a value that already arrived. That is what put six reads of the SLA clock events on check 11's list
+  // while `platform._emit_clock_event` had been sending all of them since it was written.
+  //
+  // The fix is NEVER to drop the key from the emitter to quieten this, and never to hand-edit a generated file:
+  // the emit site is the truth, the §5.3 cell is what is wrong, and `pnpm --filter @pantheons/arch generate`
+  // writes the contract from the corrected cell. A field the emitter spreads conditionally is written in the
+  // cell with a parenthetical containing "null" and "when", which is what makes the field
+  // `.nullable().optional()`.
+  if (ctx.emittedKeys) {
+    const known = new Set(ctx.emittedKeys.known ?? []);
+    const stillThere = new Set<string>();
+    for (const site of ctx.emittedKeys.sites) {
+      const declared = ctx.emittedKeys.declared.get(site.exportName);
+      if (declared === undefined) continue;
+      for (const key of [...site.keys].sort()) {
+        if (declared.keys.has(key)) continue;
+        const entry = `${site.module}|${declared.type}|${key}`;
+        const backlogged = known.has(entry);
+        if (backlogged) stillThere.add(entry);
+        add(
+          '14 emitted-key-not-declared',
+          site.module,
+          `${site.file}:${site.line} emits \`${key}\` on ${declared.type}, which its own descriptor does not declare (it declares [${[...declared.keys].sort().join(', ')}]). The payload is \`.passthrough()\`, so the key travels and nothing fails — every consumer is simply told it is not there. Correct the owner's §5.3 payload cell and re-run \`pnpm --filter @pantheons/arch generate\`; never drop the key from the emitter and never hand-edit a generated file${backlogged ? ' (on the known backlog in tooling/arch/src/generate/emitted-keys.ts; delete the entry once the cell is fixed)' : ''}`,
+          backlogged ? 'warning' : 'error',
+        );
+      }
+    }
+    for (const entry of [...known].sort()) {
+      if (!stillThere.has(entry)) {
+        add('14 emitted-key-backlog-stale', entry.split('|')[0] ?? '', `${entry} is on the known backlog in tooling/arch/src/generate/emitted-keys.ts but is no longer emitted undeclared: delete the entry`, 'warning');
+      }
+    }
+    for (const u of ctx.emittedKeys.unreadable ?? []) {
+      add('14 emitted-payload-unreadable', u.module, `${u.file}:${u.line} emits ${u.exportName} with a payload that is not an object literal (\`${u.expression.trim().slice(0, 60)}\`), so no static check can say which keys it sends`, 'warning');
+    }
+  }
+
 
   return findings;
 }

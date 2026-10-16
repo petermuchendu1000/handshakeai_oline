@@ -7,10 +7,20 @@
     "properties": {
       "placement_id": {
         "$ref": "#/$defs/EntityId"
+      },
+      "old_planned_end_on": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "new_planned_end_on": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
       }
     },
     "required": [
-      "placement_id"
+      "placement_id",
+      "old_planned_end_on",
+      "new_planned_end_on"
     ],
     "additionalProperties": {},
     "$defs": {

@@ -418,7 +418,6 @@ export const StaffingPlacementEndingNoticeWithdrawn = defineEvent({
 /**
  * `staffing.placement.extended` v1. Ordering key: `placement_id`.
  * Payload source: producer §5.3. Consumers (31 §3, informational): 19, 22.
- * Unparsed payload notes: old/new planned_end_on.
  */
 export const StaffingPlacementExtended = defineEvent({
   type: 'staffing.placement.extended',
@@ -426,6 +425,8 @@ export const StaffingPlacementExtended = defineEvent({
   orderingKey: 'placement_id',
   payload: z.object({
     placement_id: f.entityId,
+    old_planned_end_on: f.civilDate,
+    new_planned_end_on: f.civilDate,
   }).passthrough(),
   payloadSpecified: true,
   auditOnly: false,
@@ -435,7 +436,6 @@ export const StaffingPlacementExtended = defineEvent({
 /**
  * `staffing.placement.rate_raised` v1. Ordering key: `placement_id`.
  * Payload source: producer §5.3. Consumers (31 §3, informational): 15, (20), 22.
- * Unparsed payload notes: old/new rate.
  */
 export const StaffingPlacementRateRaised = defineEvent({
   type: 'staffing.placement.rate_raised',
@@ -443,6 +443,8 @@ export const StaffingPlacementRateRaised = defineEvent({
   orderingKey: 'placement_id',
   payload: z.object({
     placement_id: f.entityId,
+    old_rate: z.object({ amount_minor: f.minorUnits, currency: f.currency }).passthrough(),
+    new_rate: z.object({ amount_minor: f.minorUnits, currency: f.currency }).passthrough(),
     effective_on: f.civilDate,
     decision_record_id: f.entityId,
   }).passthrough(),
