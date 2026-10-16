@@ -91,9 +91,26 @@ function on<D extends AnyEventDescriptor>(descriptor: D, plan: (e: DomainEvent<D
 }
 
 const cmd = (c: unknown) => c as AnyCommandDefinition;
+/**
+ * The locked rate out of `staffing.placement.started`, whose contract declares the unit as a SIBLING of the
+ * amount — `locked_rate: { amount_minor, currency }` beside `rate_unit` — which is what 14 emits
+ * (`modules/staffing/src/commands/_placement-start.ts:89`). Reading `locked_rate.unit` found nothing, so this
+ * returned null on every placement and the handler's owner-query fallback answered every single one; the rate was
+ * right in the payload. `.passthrough()` on the payload is why neither `tsc` nor the event schema saw it, and
+ * `pnpm arch:graph` is what did.
+ *
+ * `staffing.placement.rate_raised` deliberately gets nothing from here. It carries `old_rate` and `new_rate`
+ * (`raise-placement-rate.ts:57`) and no unit at all — the unit does not change on a raise — so there is no
+ * complete rate in that payload to read, and `RaiseEligibilityRate` keeps querying 14 for it. That is the
+ * alternative the check names ("query the owner for what the event does not carry"), not a gap: a field is never
+ * added to an event to make a consumer compile.
+ */
 const rateFrom = (p: Record<string, unknown>) => {
-  const r = (p['locked_rate'] ?? p['rate']) as { amount_minor?: string; unit?: string; currency?: string } | undefined;
-  return r?.amount_minor && r.unit && r.currency ? { amountMinor: String(r.amount_minor), unit: r.unit, currency: r.currency } : null;
+  const r = p['locked_rate'] as { amount_minor?: string; currency?: string } | undefined;
+  const unit = p['rate_unit'];
+  return r?.amount_minor && r.currency && typeof unit === 'string' && unit !== ''
+    ? { amountMinor: String(r.amount_minor), unit, currency: r.currency }
+    : null;
 };
 
 export const subscribers = [
@@ -101,7 +118,10 @@ export const subscribers = [
   on(StaffingPlacementStarted, (e) => [cmd(UpsertEligibilityFromPlacement), { eventId: e.id, placementId: id(e.payload['placement_id']), engagementId: id(e.payload['engagement_id']), practitionerId: id(e.payload['practitioner_id']), labOrgId: optId(e.tenant_id), rate: rateFrom(e.payload) }]),
   on(StaffingPlacementReady, (e) => [cmd(MarkEligibilityReady), { eventId: e.id, placementId: id(e.payload['placement_id']), readyAt: e.payload['ready_at'] }]),
   on(StaffingPlacementEndingNoticeIssued, (e) => [cmd(SetEligibilityEnd), { eventId: e.id, placementId: id(e.payload['placement_id']), endOn: e.payload['end_on'] }]),
-  on(StaffingPlacementRateRaised, (e) => [cmd(RaiseEligibilityRate), { eventId: e.id, placementId: id(e.payload['placement_id']), rate: rateFrom(e.payload) }]),
+  // `rate: null` on purpose, so `RaiseEligibilityRate` queries 14 for the new rate: the event carries `old_rate`
+  // and `new_rate` with no unit, and this projection stores a unit. Calling `rateFrom` here only looked like it
+  // read the raise.
+  on(StaffingPlacementRateRaised, (e) => [cmd(RaiseEligibilityRate), { eventId: e.id, placementId: id(e.payload['placement_id']), rate: null }]),
   on(StaffingPlacementEnded, (e) => [cmd(EndPlacementWork), { eventId: e.id, placementId: id(e.payload['placement_id']) }]),
   // 18 Standing
   on(StandingRestrictionImposed, (e) =>
