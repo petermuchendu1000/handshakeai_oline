@@ -95,16 +95,28 @@ jobs:
         run: pnpm turbo run typecheck --affected --concurrency=1
       - name: Lint, unit, property and contract tests (affected packages)
         run: pnpm turbo run lint test:unit test:prop test:contract --affected
+      # NO `--if-present` ON ANY OF THESE FOUR, and that is the point of the step rather than a tidy-up.
+      # `pnpm run --if-present test:ids` stood here while NO `test:ids` script existed anywhere in the
+      # repository — not in the root package.json, not in turbo.json, not in any package; the only occurrence of
+      # the string in the whole repository was this line. So the test-ID registry check of 33 §7.2 had never run
+      # once, and the step reported success while doing two of the three things its name claims. All four scripts
+      # exist in the root package.json now, and a missing one must fail here instead of vanishing.
+      #
+      # `test:ids` waives ONE source: `verify` has no database, so there is no pgTAP run to read, and the `.sql`
+      # files are not a substitute (measured: 689 run-time-generated descriptions missed, ~419 invented from
+      # table names and flag keys — `tooling/release/src/test-ids.ts`). The waiver is loud, not silent: the
+      # source prints as NOT COLLECTED and the "documented ID with no test" check does not run AT ALL rather
+      # than run on a partial set. The `db` job below runs the complete check with `--tap`.
       - name: Architecture, copy and test-ID checks
         run: |
-          pnpm run --if-present arch:deps
-          pnpm run --if-present arch:graph
-          pnpm run --if-present copy:lint
-          pnpm run --if-present test:ids
+          pnpm run arch:deps
+          pnpm run arch:graph
+          pnpm run copy:lint
+          pnpm run test:ids --allow-uncollected pgtap
       - name: Migration lint and contract schema diff
         run: |
-          pnpm run --if-present db:lint
-          pnpm run --if-present contracts:check
+          pnpm run db:lint
+          pnpm run contracts:check
       - name: Merged migrations are immutable
         env:
           BASE_REF: origin/${{ github.base_ref }}
@@ -172,6 +184,13 @@ jobs:
             pnpm run --if-present db:types
             git diff --exit-code -- packages/db/src/database.types.ts
           fi
+      # The complete test-ID registry check of 33 §7.2, which `verify` cannot run: with the pgTAP capture from
+      # the step above in hand all four sources are present, so the "an ID named in a document with no test
+      # carrying it" check runs for real instead of being skipped. It reads that TAP and lists the Vitest and
+      # Playwright suites itself (`vitest list`, `playwright test --list` — no browser, nothing executed).
+      # Last in the job on purpose: a registry finding must not stop the database suites from reporting.
+      - name: Test-ID registry, complete (33 §7.2, all four sources)
+        run: pnpm run test:ids --tap .enforcement/pgtap.tap
       - name: Merge the integration Vitest reports for review
         if: always()
         # The default output is `.enforcement/vitest.json`, which is deliberately NOT named `vitest-<task>.json`,

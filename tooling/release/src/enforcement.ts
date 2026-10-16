@@ -94,8 +94,12 @@ export function normaliseTestId(id: string): string {
   return id;
 }
 
-/** The first ID found scanning innermost title outward: a test's own ID is more specific than its `describe`'s. */
-function idFromTitles(titles: readonly string[]): string | null {
+/**
+ * The first ID found scanning innermost title outward: a test's own ID is more specific than its `describe`'s.
+ * Exported for `test-ids.ts`, so the registry of 33 §7.2 and this evidence file cannot disagree about what
+ * counts as a test carrying an ID.
+ */
+export function idFromTitles(titles: readonly string[]): string | null {
   for (let i = titles.length - 1; i >= 0; i -= 1) {
     const id = testIdOf(titles[i] ?? '');
     if (id !== null) return id;
@@ -152,6 +156,30 @@ export function parseVitest(report: unknown): EnforcementResult[] {
 const TAP_LINE = /^\s*(not\s+ok|ok)\b[^\S\n]*(\d+)?[^\S\n]*(?:-[^\S\n]*)?(.*)$/i;
 const TAP_DIRECTIVE = /#\s*(skip|todo)\b/i;
 
+/** One TAP 13 result line, read apart from any test ID: `test-ids.ts` reads the same lines for the registry. */
+export interface TapAssertion {
+  readonly description: string;
+  readonly failed: boolean;
+  /** `# SKIP` or `# TODO` was on the line. */
+  readonly directive: boolean;
+}
+
+/**
+ * One TAP 13 result line, or null for anything else. Exported so the registry of 33 §7.2 and this evidence file
+ * read a pg_prove capture with ONE parser; `parseTap` is this plus `testIdOf` and the outcome mapping.
+ */
+export function tapAssertion(line: string): TapAssertion | null {
+  const match = TAP_LINE.exec(line);
+  if (match === null) return null;
+  const rest = match[3] ?? '';
+  const hash = rest.indexOf('#');
+  return {
+    description: (hash === -1 ? rest : rest.slice(0, hash)).trim(),
+    failed: /^not/i.test(match[1] ?? ''),
+    directive: TAP_DIRECTIVE.test(rest),
+  };
+}
+
 /**
  * TAP 13 result lines only. A `# SKIP` or `# TODO` directive makes the assertion `skipped` whatever the `ok`
  * says — a skipped assertion asserted nothing, and counting it as a pass would claim coverage that did not run.
@@ -159,16 +187,11 @@ const TAP_DIRECTIVE = /#\s*(skip|todo)\b/i;
 export function parseTap(tap: string): EnforcementResult[] {
   const out: EnforcementResult[] = [];
   for (const line of tap.split('\n')) {
-    const match = TAP_LINE.exec(line);
-    if (match === null) continue;
-    const failed = /^not/i.test(match[1] ?? '');
-    const rest = match[3] ?? '';
-    const hash = rest.indexOf('#');
-    const description = (hash === -1 ? rest : rest.slice(0, hash)).trim();
-    const id = testIdOf(description);
+    const assertion = tapAssertion(line);
+    if (assertion === null) continue;
+    const id = testIdOf(assertion.description);
     if (id === null) continue;
-    const directive = TAP_DIRECTIVE.test(rest);
-    out.push({ testName: id, outcome: directive ? 'skipped' : failed ? 'fail' : 'pass' });
+    out.push({ testName: id, outcome: assertion.directive ? 'skipped' : assertion.failed ? 'fail' : 'pass' });
   }
   return out;
 }

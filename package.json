@@ -22,6 +22,7 @@
     "release:manifest": "pnpm --filter @pantheons/release manifest",
     "release:enforcement": "pnpm --filter @pantheons/release enforcement",
     "release:vitest": "pnpm --filter @pantheons/release vitest",
+    "test:ids": "pnpm --filter @pantheons/release test-ids",
     "arch:deps": "pnpm --filter @pantheons/arch deps",
     "arch:graph": "pnpm --filter @pantheons/arch check",
     "copy:lint": "pnpm --filter @pantheons/web copy:lint",

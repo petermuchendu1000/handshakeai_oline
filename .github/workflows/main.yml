@@ -176,6 +176,13 @@ jobs:
           done
           jq -r '.stats | "e2e: expected=\(.expected) unexpected=\(.unexpected) flaky=\(.flaky) skipped=\(.skipped)"' "$report" >> "$GITHUB_STEP_SUMMARY"
           exit $status
+      # The test-ID registry of 33 §7.2, with all four of its sources: the ID columns of the documents, the
+      # Vitest and Playwright suite listings (`vitest list`, `playwright test --list` — nothing is executed) and
+      # the raw pgTAP capture the database step wrote. No `--allow-uncollected` here, unlike `pr.yml`'s `verify`:
+      # on `main` every source is present, so an uncollected one is a failure. It also writes
+      # `.enforcement/test-ids.json`, which the release artefact below carries (33 §7.2 "Output").
+      - name: Test-ID registry (33 §7.2)
+        run: pnpm run test:ids --tap .enforcement/pgtap.tap
       # Every suite above wrote its own machine-readable results: Vitest into `<package>/.enforcement/
       # vitest-<task>.json` (the shared preset in packages/tooling/vitest-config), pgTAP into
       # .enforcement/pgtap.tap (pnpm test:db:tap), Playwright into .enforcement/playwright.json when apps/e2e
