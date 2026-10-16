@@ -896,6 +896,13 @@ export const manifest = defineManifest({
       ]
     },
     {
+      "name": "labs.GetPublicEngagementFacts",
+      "pages": [
+        "E-01",
+        "M-05"
+      ]
+    },
+    {
       "name": "labs.ListEngagementNotices",
       "pages": [
         "E-25",

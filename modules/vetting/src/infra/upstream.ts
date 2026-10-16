@@ -20,7 +20,7 @@ import { z } from 'zod';
 import { RenderPractitionerNotice as CommsRenderPractitionerNotice } from '@pantheons/contracts/comms';
 import { GetLegalDocument as ContentGetLegalDocument } from '@pantheons/contracts/content';
 import { ListDeclaredConflicts as IamListDeclaredConflicts } from '@pantheons/contracts/iam';
-import { GetEngagementTerms as LabsGetEngagementTerms, GetStandardVersion as LabsGetStandardVersion } from '@pantheons/contracts/labs';
+import { GetEngagementTerms as LabsGetEngagementTerms, GetPublicEngagementFacts as LabsGetPublicEngagementFacts, GetStandardVersion as LabsGetStandardVersion } from '@pantheons/contracts/labs';
 import { GetRateCard as PayGetRateCard } from '@pantheons/contracts/pay';
 import { GetIdentitySummary as ProfileGetIdentitySummary, GetProfile as ProfileGetProfile, GetReusableSteps as ProfileGetReusableSteps, GetTaxonomy as ProfileGetTaxonomy } from '@pantheons/contracts/profile';
 import { GetPanelCapacity as StaffingGetPanelCapacity, GetPanelFacts as StaffingGetPanelFacts, GetPanelField as StaffingGetPanelField } from '@pantheons/contracts/staffing';
@@ -103,6 +103,27 @@ export const GetVerificationStatus = queryDescriptor({
  * to the application's own `panel_id` for its panel. Those three are reported to 13 as gaps.
  */
 export const GetEngagementTerms = LabsGetEngagementTerms;
+
+/**
+ * 13's own descriptor, and the **only** 13 read the anonymous half of E-01 may make.
+ *
+ * `GetEngagementTerms` is not readable by an anonymous caller and never could be: 13 §5.2 gives it to "engaged
+ * practitioners (offer or placement), lab `projects:read`, staff, 14, 12 and 19 (system)", 13 §8 dashes anonymous
+ * out of that row, and 13's published output shape requires `labOrgId`, `projectId`, `rateCardId` and
+ * `rateMethodVersionId` — four columns the `anon` role is granted no select on at all
+ * (`supabase/migrations/20261008410200_labs_create_engagements.sql:437`: "anon reads listing facts only (column
+ * grant; never lab_org_id, project or rate-card refs)"). The kernel runs a callee with the **caller's** actor
+ * (`QueryRegistry.caller`), so `StartApplicationIntent` — anonymous by 12 §5.1 and §6.1 — was asking for the terms
+ * as `anon` and every E-01 apply died on `LABS.UNAUTHENTICATED`. Admitting anonymous to the terms would only have
+ * moved the refusal to `permission denied for table engagements`, so 13 published this narrower query instead
+ * (13 §5.2, E-01 and M-05): the apply gate from `labs.public_engagement_facts`, which M-04 and M-05 already
+ * publish to anyone. It carries no fact a listing card does not.
+ *
+ * It answers neither `fieldId` nor a panel, and does not need to: the intent stores no field, and
+ * `vetting.application_intents.panel_id` is null for an engagement target by `ck_application_intents__target`, so
+ * the panel is 14's to resolve later under `StartApplication`'s practitioner or system actor.
+ */
+export const GetPublicEngagementFacts = LabsGetPublicEngagementFacts;
 
 /**
  * 13's own descriptor. Only the version's `status` is read (the publish guard), and 13's answer carries every

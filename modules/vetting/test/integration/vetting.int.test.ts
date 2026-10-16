@@ -15,7 +15,7 @@ import { SetJurisdictionEligibility } from '../../src/commands/set-jurisdiction-
 import { StartApplication } from '../../src/commands/start-application';
 import { StartApplicationIntent } from '../../src/commands/start-application-intent';
 import { WithdrawApplication } from '../../src/commands/withdraw-application';
-import { GetConflictExclusions, GetEngagementTerms, GetIdentitySummary, GetLegalDocument, GetPanelCapacity, GetPanelFacts, GetReusableSteps, GetStandingStatus, GetTaxonomy, ListDeclaredConflicts } from '../../src/infra/upstream';
+import { GetConflictExclusions, GetEngagementTerms, GetIdentitySummary, GetLegalDocument, GetPanelCapacity, GetPanelFacts, GetPublicEngagementFacts, GetReusableSteps, GetStandingStatus, GetTaxonomy, ListDeclaredConflicts } from '../../src/infra/upstream';
 import { closeDb, withRollback, type Harness } from './harness';
 
 afterAll(closeDb);
@@ -93,6 +93,20 @@ function upstream(h: Harness, steps: 'done' | 'open', target: Target = { engagem
     protectedPremiumBps: null, paysLessThanPredecessor: false, predecessorEngagementId: null, windDownBilling: 'billed',
     standard: { standardId: uuid(), title: 'Sample standard', liveVersionLabel: null }, reviewSampleRateBps: null,
     placesCount: 5, placesCountWithheldFromListing: false, closesOn: null, openedAt: at, closedAt: null, lockVersion: 1, listing: null,
+  // 13's real gate, restated (`modules/labs/src/queries/engagements.ts:32`:
+  // `isLabOrStaff(a) || isPractitioner(a) || isSystemActor(a)`). Without it this fake answered **every** actor,
+  // which is exactly how the anonymous half of E-01 stayed green here while it was dead in production: the
+  // seeded Apply path refused at `StartApplicationIntent` with `LABS.UNAUTHENTICATED` on both of its steps. The
+  // restatement is not a policy choice this module may relax — 13 §5.2 and §8 keep anonymous off the terms, and
+  // the `anon` role has no select on the four columns the published shape requires
+  // (`…410200_labs_create_engagements.sql:437`), so an admitted anonymous caller would meet
+  // `permission denied for table engagements` instead.
+  }), (a) => a.kind === 'lab_member' || a.kind === 'staff' || a.kind === 'practitioner' || a.kind === 'system');
+  // 13's narrower published query for exactly that caller (13 §5.2, E-01/M-05): the apply gate from
+  // `labs.public_engagement_facts`, which M-04 and M-05 publish to anyone, so it carries no `authorize` — as
+  // `getPublicEngagementFacts` does not.
+  h.fake(GetPublicEngagementFacts, () => ({
+    facts: { engagementId: target.engagementId, listingStatus: 'live' as const, engagementStatus: 'open', title: 'Sample engagement', closesOn: null, closedAt: null, workAuthorisationRequired: true },
   }));
   h.fake(GetPanelCapacity, () => ({ panelId: target.panelId, intakeStatus: 'open' as const, placesRemaining: 5, asOf: at }));
   // 14's `GetPanelFacts`, by field: the panel of an engagement-target application (12 §3.1 `panel_id` "Always set:
@@ -333,6 +347,55 @@ describe('StartApplicationIntent: E-01 anonymous apply (12 §5.1)', () => {
         expect(c.subject_key).toMatch(/^[a-z_]+:[0-9a-zA-Z_-]+$/);
         expect(c.hit_count).toBe(1);
       }
+    }));
+
+  /**
+   * **The second defect of this one path, found the day after the first.** With the rate-limit policy key fixed
+   * (commit `fe31436`) the command got as far as its target check and died there instead:
+   * `VETTING.DEPENDENCY_UNAVAILABLE {query: labs.GetEngagementTerms, code: LABS.UNAUTHENTICATED}`, on seed steps
+   * `09-referee-levels` and `11-apply` both. The actor is anonymous — the only actor 12 §5.1 and §6.1 admit here —
+   * and the kernel runs a callee with the caller's actor, so the terms were being asked for as `anon`.
+   *
+   * This test is what was missing: it drives the real command as the real anonymous actor and asserts the row
+   * landed, while the `GetEngagementTerms` fake above now carries 13's real gate. Route the gate back onto the
+   * terms and this fails the way production did, rather than passing on a fake that answers everyone.
+   */
+  it('gates an engagement target on 13 public facts, not the terms an anonymous caller may never read', () =>
+    withRollback(async (h) => {
+      const t = upstream(h, 'open');
+      const versionId = agreement(h);
+      const visitor = dbActors.anonymous(uuid());
+
+      // The terms, as this very actor: refused. The command must therefore not be reading them.
+      const terms = await h.query(GetEngagementTerms, visitor, { engagementId: t.engagementId });
+      expect(terms.ok).toBe(false);
+      if (!terms.ok) expect(terms.error.code).toBe('LABS.UNAUTHENTICATED');
+
+      const r = await h.command(StartApplicationIntent, visitor, intentInput(t, versionId, hex('f'), hex('a')));
+      expect(r.ok, r.ok ? '' : JSON.stringify(r.error)).toBe(true);
+      if (!r.ok) return;
+
+      // 12 §3.1 and `ck_application_intents__target`: an engagement intent carries the engagement and no panel.
+      // The panel is `StartApplication`'s to resolve, as the practitioner or as system — both may ask 14.
+      const rows = await h.sql<{ engagement_id: string | null; panel_id: string | null; target_type: string }>(
+        'postgres',
+        `select engagement_id, panel_id, target_type from vetting.application_intents where id = $1`,
+        [r.value.intentId],
+      );
+      expect(rows[0]?.target_type).toBe('engagement');
+      expect(rows[0]?.engagement_id).toBe(t.engagementId);
+      expect(rows[0]?.panel_id).toBeNull();
+    }));
+
+  it('refuses a target whose listing 13 does not publish (12 §5.1 TARGET_CLOSED)', () =>
+    withRollback(async (h) => {
+      const t = upstream(h, 'open');
+      const versionId = agreement(h);
+      // 13 answers `facts: null` for an engagement with no live or closed listing: not an outage, a shut target.
+      h.fake(GetPublicEngagementFacts, () => ({ facts: null }));
+      const r = await h.command(StartApplicationIntent, dbActors.anonymous(uuid()), intentInput(t, versionId, hex('1'), hex('2')));
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.error.code).toBe('VETTING.TARGET_CLOSED');
     }));
 
   it('refuses the email hash over `iam.otp_requests_per_email_per_10min` with a retry time', () =>
