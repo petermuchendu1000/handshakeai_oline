@@ -805,15 +805,19 @@ export const ConfirmAccessReviewItem = defineCommand({
     const [maxDays, defaultDays] = await Promise.all([readNumber(ctx, 'iam.staff_grant_max_days'), readNumber(ctx, 'iam.staff_grant_default_days')]);
     if (!maxDays.ok) return maxDays;
     if (!defaultDays.ok) return defaultDays;
+    // Each refusal names the lookup that came back empty. Four reads here can answer "not found" and they are
+    // read **as the actor**, so RLS is one of the reasons: without the detail, "the item does not exist",
+    // "the grant is not visible to you" and "you have no staff record" are one indistinguishable code.
     const item = await findReviewItem(ctx.tx, input.itemId);
-    if (item === null) return fail(IAM_ERRORS.notFound);
+    if (item === null) return fail({ ...IAM_ERRORS.notFound, details: { missing: 'access_review_item' } });
     if (item.outcome !== 'pending') return fail(IAM_ERRORS.invalidState);
     const grant = await findGrant(ctx.tx, item.accessGrantId);
     const reviewer = ctx.actor.userId === null ? null : await findStaffMemberByUser(ctx.tx, ctx.actor.userId);
-    if (grant === null || reviewer === null) return fail(IAM_ERRORS.notFound);
+    if (reviewer === null) return fail({ ...IAM_ERRORS.notFound, details: { missing: 'reviewer_staff_member' } });
+    if (grant === null) return fail({ ...IAM_ERRORS.notFound, details: { missing: 'access_grant' } });
     if (reviewer.staffMemberId === grant.staffMemberId) return fail(IAM_ERRORS.selfAction);
     const grantee = await findStaffMember(ctx.tx, grant.staffMemberId);
-    if (grantee === null) return fail(IAM_ERRORS.notFound);
+    if (grantee === null) return fail({ ...IAM_ERRORS.notFound, details: { missing: 'grantee_staff_member' } });
     const days = input.days ?? defaultDays.value;
     if (grantTooLong(days, maxDays.value)) return fail({ ...IAM_ERRORS.grantTooLong, details: { maxDays: maxDays.value } });
 
@@ -889,17 +893,26 @@ export const RevokeAccessReviewItem = defineCommand({
   output: z.object({ itemId: z.uuid(), grantId: z.uuid(), decisionRecordId: z.uuid() }),
   consequential: true,
   reasonFamily: 'ACCESS',
-  errors: [IAM_ERRORS.invalidState.code, IAM_ERRORS.notFound.code],
+  errors: [IAM_ERRORS.selfAction.code, IAM_ERRORS.invalidState.code, IAM_ERRORS.notFound.code],
   authorize: isAal2Staff,
   handler: async (ctx, input) => {
     const item = await findReviewItem(ctx.tx, input.itemId);
-    if (item === null) return fail(IAM_ERRORS.notFound);
+    if (item === null) return fail({ ...IAM_ERRORS.notFound, details: { missing: 'access_review_item' } });
     if (item.outcome !== 'pending') return fail(IAM_ERRORS.invalidState);
     const grant = await findGrant(ctx.tx, item.accessGrantId);
     const reviewer = ctx.actor.userId === null ? null : await findStaffMemberByUser(ctx.tx, ctx.actor.userId);
-    if (grant === null || reviewer === null) return fail(IAM_ERRORS.notFound);
+    if (reviewer === null) return fail({ ...IAM_ERRORS.notFound, details: { missing: 'reviewer_staff_member' } });
+    if (grant === null) return fail({ ...IAM_ERRORS.notFound, details: { missing: 'access_grant' } });
+    /**
+     * Reviewer ≠ grantee, exactly as for `ConfirmAccessReviewItem` (10 §5.1 lists `IAM.SELF_ACTION` for both
+     * commands, and §3.9 marks each "not own"). Nobody decides their own access, and here the guard also
+     * keeps the reviewer able to finish: `app.staff_can` treats a grant with any revocation row as inert, so
+     * revoking one's own grant mid-review silently strips `staff_access:approve` from the person doing the
+     * review — every remaining item then reads as IAM.NOT_FOUND under RLS and the review cannot be closed.
+     */
+    if (reviewer.staffMemberId === grant.staffMemberId) return fail(IAM_ERRORS.selfAction);
     const grantee = await findStaffMember(ctx.tx, grant.staffMemberId);
-    if (grantee === null) return fail(IAM_ERRORS.notFound);
+    if (grantee === null) return fail({ ...IAM_ERRORS.notFound, details: { missing: 'grantee_staff_member' } });
 
     const dr = await ctx.recordDecision({
       action: 'ACCESS/revoke',

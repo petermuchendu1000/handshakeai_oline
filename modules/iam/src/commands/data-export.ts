@@ -85,10 +85,14 @@ export const RequestDataExport = defineCommand({
  * promise, still under `iam.data_export_max_attempts`. That is how the sweep runs the workflow without a queue
  * to carry `iam.data_export.requested`: the claim and the status change are one statement, so two runs of the
  * sweep cannot both pick up the same request.
+ *
+ * `excludeRequestIds` is how the sweep says "not these again, I have already tried them this run". A retry
+ * belongs to the **next** sweep (see `flows/data-export.ts`), so that one transient storage or exporter
+ * failure cannot spend all `iam.data_export_max_attempts` within seconds and break the E-49 48-hour promise.
  */
 export const StartDataExport = defineCommand({
   name: 'iam.StartDataExport',
-  input: z.object({ requestId: z.uuid().optional() }),
+  input: z.object({ requestId: z.uuid().optional(), excludeRequestIds: z.array(z.uuid()).max(50).default([]) }),
   output: z.object({
     requestId: z.uuid().nullable(),
     started: z.boolean(),
@@ -107,7 +111,7 @@ export const StartDataExport = defineCommand({
 
     const candidates =
       input.requestId === undefined
-        ? await findStartableExports(ctx.tx, maxAttempts.value, 1)
+        ? await findStartableExports(ctx.tx, maxAttempts.value, 1, input.excludeRequestIds)
         : [await findExport(ctx.tx, input.requestId)].filter((r): r is NonNullable<typeof r> => r !== null);
     const request = candidates[0];
     if (request === undefined) return input.requestId === undefined ? ok(nothing) : fail(IAM_ERRORS.notFound);

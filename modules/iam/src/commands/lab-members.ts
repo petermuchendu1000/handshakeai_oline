@@ -14,6 +14,7 @@ import { z } from 'zod';
 import { IAM_ERRORS } from '../domain/errors';
 import { checkGuestExpiry, guestExpiryRequired, INVITATION_KINDS, projectScopeInvalid } from '../domain/lab-access';
 import { recordAudit } from '../infra/audit';
+import { guarded } from '../infra/db';
 import { revokeSessionsOnHost } from '../infra/account-repo';
 import { findLabAccessPolicy } from '../infra/lab-access-repo';
 import {
@@ -58,7 +59,7 @@ async function mayConfigureOrg(ctx: CommandContext, labOrgId: string): Promise<b
 async function auditTenant(
   w: DbTransaction,
   ctx: CommandContext,
-  args: { readonly action: 'create' | 'edit' | 'delete' | 'permission_change'; readonly objectType: string; readonly objectId: string; readonly labOrgId: string; readonly subjectUserId: string | null; readonly details: Record<string, string | number | boolean | null> },
+  args: { readonly action: 'create' | 'edit' | 'delete' | 'permission_change' | 'config_change'; readonly objectType: string; readonly objectId: string; readonly labOrgId: string; readonly subjectUserId: string | null; readonly details: Record<string, string | number | boolean | null> },
 ): Promise<void> {
   await recordAudit(w, {
     action: args.action,
@@ -358,15 +359,13 @@ export const ChangeLabMemberRole = defineCommand({
     if (projectScopeInvalid(input.projectScope, input.projectIds)) return fail(IAM_ERRORS.invalidState);
 
     return ctx.asWriter('iam', async (w) => {
-      // The last-admin trigger raises IAM.LAST_ADMIN; it is caught here so the caller gets a Result, not a throw.
-      try {
-        if (!(await updateMembershipRole(w, input.membershipId, role.roleId, input.projectScope, input.lockVersion))) {
-          return fail(IAM_ERRORS.invalidState);
-        }
-      } catch (error) {
-        if (error instanceof Error && error.message.includes('IAM.LAST_ADMIN')) return fail(IAM_ERRORS.lastAdmin);
-        throw error;
-      }
+      // The last-admin trigger raises IAM.LAST_ADMIN. `guarded` runs the update in a savepoint so the raise
+      // comes back as a Result and the transaction stays usable; catching it outside one leaves the
+      // transaction aborted and the caller sees IAM.INTERNAL 25P02 instead (see `infra/db.ts`).
+      const changed = await guarded(w, async (inner) =>
+        (await updateMembershipRole(inner, input.membershipId, role.roleId, input.projectScope, input.lockVersion)) ? ok(true) : fail(IAM_ERRORS.invalidState),
+      );
+      if (!changed.ok) return changed;
       await setMembershipProjects(w, membership.labOrgId, input.membershipId, input.projectScope === 'selected' ? input.projectIds : []);
       const policy = await findLabAccessPolicy(w, membership.labOrgId);
       const needsMfa = role.requiresMfa || (policy?.mfaRequiredAll ?? false);
@@ -411,12 +410,10 @@ export const SuspendLabMember = defineCommand({
     if (membership === null) return fail(IAM_ERRORS.notFound);
     if (!(await mayConfigureOrg(ctx, membership.labOrgId))) return fail(IAM_ERRORS.notAMember);
     return ctx.asWriter('iam', async (w) => {
-      try {
-        if (!(await setMembershipStatus(w, input.membershipId, 'suspended', input.lockVersion))) return fail(IAM_ERRORS.invalidState);
-      } catch (error) {
-        if (error instanceof Error && error.message.includes('IAM.LAST_ADMIN')) return fail(IAM_ERRORS.lastAdmin);
-        throw error;
-      }
+      const changed = await guarded(w, async (inner) =>
+        (await setMembershipStatus(inner, input.membershipId, 'suspended', input.lockVersion)) ? ok(true) : fail(IAM_ERRORS.invalidState),
+      );
+      if (!changed.ok) return changed;
       const sessions = membership.userId === null ? [] : await revokeSessionsOnHost(w, membership.userId, 'labs', 'membership_suspended');
       await auditTenant(w, ctx, {
         action: 'permission_change',
@@ -481,12 +478,10 @@ export const RemoveLabMember = defineCommand({
     if (membership === null) return fail(IAM_ERRORS.notFound);
     if (!(await mayConfigureOrg(ctx, membership.labOrgId))) return fail(IAM_ERRORS.notAMember);
     return ctx.asWriter('iam', async (w) => {
-      try {
-        if (!(await setMembershipStatus(w, input.membershipId, 'removed', input.lockVersion))) return fail(IAM_ERRORS.invalidState);
-      } catch (error) {
-        if (error instanceof Error && error.message.includes('IAM.LAST_ADMIN')) return fail(IAM_ERRORS.lastAdmin);
-        throw error;
-      }
+      const changed = await guarded(w, async (inner) =>
+        (await setMembershipStatus(inner, input.membershipId, 'removed', input.lockVersion)) ? ok(true) : fail(IAM_ERRORS.invalidState),
+      );
+      if (!changed.ok) return changed;
       const sessions = membership.userId === null ? [] : await revokeSessionsOnHost(w, membership.userId, 'labs', 'membership_suspended');
       let keysRevoked = 0;
       if (input.revokeKeys && membership.userId !== null) {
@@ -536,7 +531,10 @@ export const SetLabAccessPolicy = defineCommand({
     return ctx.asWriter('iam', async (w) => {
       if (!(await updateLabAccessPolicy(w, input.labOrgId, input))) return fail(IAM_ERRORS.notFound);
       await auditTenant(w, ctx, {
-        action: 'edit',
+        // `config_change`, not `edit`: this is the tenant's own sign-in and session configuration, and L-19's
+        // action filter is what a lab security reviewer uses to find exactly these changes (26 §: the same
+        // action every sibling tenant-configuration command writes, e.g. `labs/set-billing-account.ts:63`).
+        action: 'config_change',
         objectType: 'lab_access_policy',
         objectId: input.labOrgId,
         labOrgId: input.labOrgId,

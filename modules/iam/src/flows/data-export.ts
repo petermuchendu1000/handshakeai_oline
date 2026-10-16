@@ -125,13 +125,18 @@ export async function runDataExportWorkflow(rt: DataExportWorkflowRuntime, corre
   let requestsStarted = 0;
   let requestsReady = 0;
   let requestsFailed = 0;
+  // Every request this run has claimed. A failed one stays startable (that is the retry), so without this the
+  // claim — ordered by `due_at` — hands back the request that just failed and the sweep spends the whole
+  // `iam.data_export_max_attempts` budget on one transient cause instead of leaving the retry to the next run.
+  const attempted: string[] = [];
 
   for (let i = 0; i < MAX_REQUESTS_PER_RUN; i += 1) {
-    const started = await rt.command(StartDataExport, system, {});
+    const started = await rt.command(StartDataExport, system, { excludeRequestIds: [...attempted] });
     if (!started.ok) return started;
     const { requestId, practitionerId, requestedAt } = started.value;
     if (!started.value.started || requestId === null || requestedAt === null) break;
     requestsStarted += 1;
+    attempted.push(requestId);
 
     const failureCode = await prepareOne(rt, correlationId, { requestId, practitionerId, requestedAt });
     if (failureCode === null) {

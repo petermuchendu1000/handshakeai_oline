@@ -60,10 +60,33 @@ export async function staff(h: Harness, roles: StaffRole[]): Promise<{ actor: Ac
 export const system = (job: `profile.${string}` = 'profile.int_test') => dbActors.system(job);
 
 /** A local SLA-CRED-VERIFY definition (26 seeds the catalogue, 35 R-136; until it does, AddCredential fails closed). */
+/**
+ * `SLA-CRED-VERIFY` comes from the **real** clock catalogue
+ * (`20261010400000_platform_calendar_readers_and_clock_catalogue.sql:280`), so this asserts it rather than
+ * inserting one.
+ *
+ * It used to insert its own definition `on conflict do nothing`, with
+ * `allowed_pause_reasons = {waiting_for_practitioner,…}`. Once the catalogue migration seeded the same
+ * `(clock_code, version_no)`, that insert became a silent no-op — and because the invented list was the only
+ * thing that ever allowed `waiting_for_practitioner`, it had been hiding a real defect: the module passed a
+ * reason this clock does not allow, so `needs_attention` failed with 22023 against any seeded database.
+ * Asserting the catalogue row keeps the test measuring production's definition, and makes a catalogue change
+ * announce itself here instead of quietly changing what is under test.
+ */
 export async function credVerifyClock(h: Harness): Promise<void> {
-  await h.sql('writer_platform', `insert into platform.sla_definitions (clock_code, version_no, status, name, starts_on, stops_on, unit, target_parameter_key, calendar_rule, allowed_pause_reasons, owner_module, commitment_ids)
-    values ('SLA-CRED-VERIFY', 1, 'active', 'Credential verification (int test)', 'credential added', 'result recorded', 'business_days', 'profile.credential_verify_business_days', 'contracting_entity', '{waiting_for_practitioner,referred_to_trust_and_safety}', 'profile', '{}')
-    on conflict do nothing`);
+  const rows = await h.sql<{ status: string; allowed_pause_reasons: string[] }>(
+    'app_system',
+    `select status, allowed_pause_reasons from platform.sla_definitions where clock_code = 'SLA-CRED-VERIFY' and status = 'active'`,
+  );
+  const def = rows[0];
+  if (def === undefined) {
+    throw new Error("platform.sla_definitions has no active 'SLA-CRED-VERIFY'; the clock catalogue migration (20261010400000) must be applied before this suite runs");
+  }
+  for (const reason of ['waiting_for_practitioner_documents', 'referred_to_trust_and_safety']) {
+    if (!def.allowed_pause_reasons.includes(reason)) {
+      throw new Error(`SLA-CRED-VERIFY no longer allows the pause reason '${reason}' (allowed: ${def.allowed_pause_reasons.join(', ')}); 11 pauses the credential clock with it, so one of the two must change`);
+    }
+  }
 }
 
 export const MEDICINE = '0192f2b0-0000-7000-8000-000000000101';

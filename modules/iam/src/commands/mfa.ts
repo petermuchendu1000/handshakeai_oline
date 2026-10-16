@@ -121,6 +121,12 @@ export const UseRecoveryCode = defineCommand({
   input: z.object({ codeSha256: sha256 }),
   output: z.object({
     userId: z.uuid(),
+    /**
+     * Live codes left — always 0, and deliberately so: the factors go, and the rest of the batch goes with
+     * them (`clearMfaEnrolment`), because a code issued alongside a factor must not outlive it. Kept in the
+     * output because S-04 shows the number back to the person, and read from the database rather than
+     * hard-coded so it stays honest if that rule ever changes.
+     */
     codesRemaining: z.number().int().nonnegative(),
     /** Always true: the factors are gone, so the person enrols again before the session is `aal2` (S-04). */
     mustReenrol: z.boolean(),

@@ -127,10 +127,20 @@ describe('iam.UseRecoveryCode and iam.CountRecoveryCodeAttempt (S-04; 10 §4.2 i
       if (!used.ok) return;
       expect(used.value.mustReenrol).toBe(true);
       expect(used.value.alertsSecurityAdmin).toBe(false);
-      // Nine left, and the used one is marked rather than deleted (the audit trail keeps the fact).
-      expect(used.value.codesRemaining).toBe(9);
-      const consumed = await h.sql<{ n: number }>('app_system', 'select count(*)::int as n from iam.mfa_recovery_codes where user_id = $1 and used_at is not null', [ids.userId]);
-      expect(consumed).toEqual([{ n: 1 }]);
+      // **No** live code is left. Using one code deletes the factors (10 §4.2 item 2), and the codes go with
+      // the factors they were issued alongside — otherwise the other nine would still be ways past a second
+      // step that no longer exists. So `codesRemaining` is 0 and the batch is accounted for exactly: one row
+      // marked `used_at` (the audit trail keeps the fact, it is not deleted) and nine marked `superseded_at`.
+      expect(used.value.codesRemaining).toBe(0);
+      const batch = await h.sql<{ used: number; superseded: number; live: number }>(
+        'app_system',
+        `select count(*) filter (where used_at is not null)::int as used,
+                count(*) filter (where used_at is null and superseded_at is not null)::int as superseded,
+                count(*) filter (where used_at is null and superseded_at is null)::int as live
+           from iam.mfa_recovery_codes where user_id = $1`,
+        [ids.userId],
+      );
+      expect(batch).toEqual([{ used: 1, superseded: 9, live: 0 }]);
       const user = await h.sql<{ mfa_enrolled_at: Date | null }>('app_system', 'select mfa_enrolled_at from iam.users where id = $1', [ids.userId]);
       expect(user).toEqual([{ mfa_enrolled_at: null }]);
       const session = await h.sql<{ aal: string }>('app_system', 'select aal from iam.session_contexts where session_id = $1', [ids.sessionId]);

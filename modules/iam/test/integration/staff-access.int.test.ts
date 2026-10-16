@@ -408,18 +408,31 @@ describe('the quarterly access review (A-29; 10 §3.9, §4.5 item 5)', () => {
       const requester = await staffPerson(h, 'delivery');
       const first = await staffPerson(h, 'security', 'security_admin');
       const second = await staffPerson(h, 'appeals', 'security_admin');
-      const grantId = await grantRole(h, { requester, firstApprover: first, secondApprover: second, roleCode: 'support_agent', clientScope: 'all' });
+      await grantRole(h, { requester, firstApprover: first, secondApprover: second, roleCode: 'support_agent', clientScope: 'all' });
       const job = systemActor('iam.open_quarterly_access_review', requester.ids.correlationId);
       const opened = await h.command(OpenQuarterlyAccessReview, job, { periodLabel: '2026-Q4' });
       if (!opened.ok) throw new Error(opened.error.code);
-      const items = await h.sql<{ id: string }>('app_system', 'select id from iam.access_review_items where access_grant_id = $1', [grantId]);
-      const itemId = items[0]?.id as string;
+      /**
+       * The self-action actor has to be a **reviewer** acting on their **own** grant (10 §5.1 "Reviewer ≠
+       * grantee"). The requester is not one: `access_review_items__select__reviewer` asks for
+       * `staff_access:approve`, which only `security_admin` holds, so a requester cannot see the item at all
+       * and correctly gets IAM.NOT_FOUND — which would never reach the guard under test. `first` holds the
+       * bootstrap `security_admin` grant, so the review contains an item for `first`'s own grant.
+       */
+      const ownGrantId = (
+        await h.sql<{ id: string }>('app_system', 'select id from iam.access_grants where staff_member_id = $1', [first.staffMemberId])
+      )[0]?.id as string;
+      const itemId = (await h.sql<{ id: string }>('app_system', 'select id from iam.access_review_items where access_grant_id = $1', [ownGrantId]))[0]?.id as string;
       expect(itemId).toBeTruthy();
 
-      const self = await h.command(ConfirmAccessReviewItem, requester.actor, { itemId });
-      expect(!self.ok && self.error.code).toBe('IAM.SELF_ACTION');
-      // And nothing was written: no replacement grant, and the item is still waiting for a reviewer.
-      expect(await h.sql('app_system', 'select 1 from iam.access_grants where supersedes_grant_id = $1', [grantId])).toHaveLength(0);
+      const self = await h.command(ConfirmAccessReviewItem, first.actor, { itemId });
+      expect(!self.ok && self.error.code, JSON.stringify(self)).toBe('IAM.SELF_ACTION');
+      // Revoking one's own is refused by the same rule (10 §3.9 marks both "not own").
+      const selfRevoke = await h.command(RevokeAccessReviewItem, first.actor, { itemId });
+      expect(!selfRevoke.ok && selfRevoke.error.code, JSON.stringify(selfRevoke)).toBe('IAM.SELF_ACTION');
+      // And nothing was written: no replacement grant, no revocation, and the item still waits for a reviewer.
+      expect(await h.sql('app_system', 'select 1 from iam.access_grants where supersedes_grant_id = $1', [ownGrantId])).toHaveLength(0);
+      expect(await h.sql('app_system', 'select 1 from iam.access_grant_revocations where access_grant_id = $1', [ownGrantId])).toHaveLength(0);
       const outcome = await h.sql<{ outcome: string }>('app_system', 'select outcome from iam.access_review_items where id = $1', [itemId]);
       expect(outcome).toEqual([{ outcome: 'pending' }]);
     });
@@ -488,7 +501,7 @@ describe('the quarterly access review (A-29; 10 §3.9, §4.5 item 5)', () => {
         const result = await h.command(RevokeAccessReviewItem, first.actor, { itemId: item.id });
         // A reviewer's own item would be IAM.SELF_ACTION; the fixtures give each person one grant, so the
         // first approver's own item is decided by nobody here and that is the point of the next test.
-        if (!result.ok) expect(result.error.code).toBe('IAM.SELF_ACTION');
+        if (!result.ok) expect(result.error.code, JSON.stringify(result)).toBe('IAM.SELF_ACTION');
       }
       const revocation = await h.sql<{ kind: string; decision_record_id: string }>(
         'app_system',
@@ -511,7 +524,11 @@ describe('the quarterly access review (A-29; 10 §3.9, §4.5 item 5)', () => {
       const grantId = await grantRole(h, { requester, firstApprover: first, secondApprover: second, roleCode: 'support_agent', clientScope: 'all' });
       const opened = await h.command(OpenQuarterlyAccessReview, systemActor('iam.open_quarterly_access_review', requester.ids.correlationId), { periodLabel: '2026-Q4' });
       if (!opened.ok) throw new Error(opened.error.code);
-      await h.sql('writer_iam', "update iam.access_reviews set due_at = now() - interval '1 day' where id = $1", [opened.value.accessReviewId]);
+      // `ck_access_reviews__due_at` is `due_at > opened_at`, so an overdue review is one that OPENED long
+      // enough ago, not one whose due date was moved behind its own opening (20261008100100 line 552).
+      await h.sql('writer_iam', "update iam.access_reviews set opened_at = now() - interval '91 days', due_at = now() - interval '1 day' where id = $1", [
+        opened.value.accessReviewId,
+      ]);
 
       const job = systemActor('iam.lapse_unconfirmed_review_items', requester.ids.correlationId);
       const lapsed = await h.command(LapseUnconfirmedReviewItems, job, { batchSize: 50 });
@@ -529,7 +546,7 @@ describe('the quarterly access review (A-29; 10 §3.9, §4.5 item 5)', () => {
       expect(revocation).toEqual([{ kind: 'review_not_confirmed', revoked_by_staff_member_id: null }]);
       // A second run lapses nothing: the items it would pick are no longer pending.
       const again = await h.command(LapseUnconfirmedReviewItems, job, { batchSize: 50 });
-      expect(again.ok && again.value.lapsed).toBe(0);
+      expect(again.ok && again.value.lapsed, JSON.stringify(again)).toBe(0);
     }, { decisionActorKind: 'system' });
   });
 
