@@ -688,9 +688,12 @@ export const KNOWN_UNDECLARED_PAYLOAD_READS: readonly string[] = [
   'vetting|work.brief.voided|practitioner_id',
   'work|quality.challenge.assigned|referee_practitioner_id',
   'work|quality.review.started|engagement_id',
-  'work|staffing.placement.rate_raised|locked_rate',
-  'work|staffing.placement.rate_raised|rate',
-  'work|staffing.placement.started|locked_rate.unit',
-  'work|staffing.placement.started|rate',
+  // The four `work|staffing.placement.*` entries are gone: check 11 reported them stale ("no subscriber reads it
+  // any more"), and the reads really have been fixed. `modules/work/src/subscribers.ts` now reads `locked_rate`
+  // as the declared `{ amount_minor, currency }` sibling of `rate_unit` instead of the nested `locked_rate.unit`
+  // that found nothing on every placement, and `staffing.placement.rate_raised` passes `rate: null` and reads
+  // nothing at all, because that payload carries `old_rate`/`new_rate` and no unit — so there is no complete rate
+  // in it to read and `RaiseEligibilityRate` queries 14 for one. The reasoning is in that file's own comment at
+  // the `rateFrom` helper; this note only records why four entries left the list.
   'work|standing.restriction.imposed|in_flight_policy',
 ];

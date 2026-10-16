@@ -77,6 +77,15 @@
 -- not do is pass `reviewRoute` to `recordDecision`, and `is_c4` demands one
 -- (`if v_action.is_c4 and v_route_type is null then STANDING.REVIEW_ROUTE_REQUIRED`). So a true flag today would
 -- refuse every quality ending, which is the opposite of the control's purpose.
+--     ONLY HALF OF C4 IS WAITING, and it is worth being exact about which. `is_c4` makes the kernel demand two
+-- things, evidence and a review route. The EVIDENCE half is already live on this action without the flag,
+-- because it is carried by the REASON CODE instead: `ENG-END/quality` is the one code in `standing.reason_codes`
+-- with `standalone_banned = true` and `min_evidence_count = 1`, so `standing.record_decision` refuses a quality
+-- ending citing no evidence with `STANDING.STANDALONE_REASON_BANNED` whatever this row says. Measured, not
+-- assumed: `supabase/tests/database/standing/profile_and_ending_reason_actions.test.sql` records a quality
+-- ending WITH its review-record evidence and asserts the refusal WITHOUT it. So `is_c4 = false` here means
+-- "the review route is not yet demanded", never "evidence is optional", and relaxing the command's own
+-- evidence check on the strength of this flag would be a mistake.
 --     The blocker is not a line of code: `reviewRoute` is `{ type, slaCode }` and both are required, and there is
 -- NO SLA definition for an account review — `platform.sla_definitions` holds `SLA-APPEAL` (standing),
 -- `SLA-CHALLENGE`, `SLA-HOLD-REVIEW`, `SLA-IDV-REVIEW`, `SLA-LOCK-REVIEW` and `SLA-BREAK-GLASS-REVIEW`, and none
