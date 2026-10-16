@@ -163,10 +163,17 @@ export const KNOWN_UNCATALOGUED_DECISION_ACTIONS: readonly string[] = [
   // `20261016170000_standing_seed_staffing_demand_decision_actions.sql` and
   // `20261016170100_standing_seed_work_decision_actions.sql`, each flag column taken from 14 §3.x/§5.1 and
   // 15 §3.4/§5.1 with every value the documents do not state recorded as `[decided in build]` in the migration
-  // header. What those migrations deliberately did NOT catalogue is not on this backlog either, because the
-  // literal reader cannot see it: the per-notice ending actions `ENG-END/<reason code>` (`quality`,
-  // `client_scope_reduced`, `client_paused`, `engagement_complete`, `practitioner_request`) are built at run time
-  // from the notice's own reason code in `modules/staffing/src/commands/_endings.ts` and `_direct-ending.ts`, so
-  // `ACTION_LITERAL` never matches them and all five stay refused. `ENG-END/quality` is 14's one C4 adverse
-  // action (14 §1.3, §4.10 item 4) and needs its evidence minimum, review route and snapshot decided together.
+  // header. The five those migrations left — the per-notice ending actions `ENG-END/<reason code>` (`quality`,
+  // `client_scope_reduced`, `client_paused`, `engagement_complete`, `practitioner_request`), built at run time in
+  // `modules/staffing/src/commands/_endings.ts` and `_direct-ending.ts` where `ACTION_LITERAL` cannot see them —
+  // are catalogued by `20261016180100_standing_seed_staffing_ending_reason_actions.sql`. Until then no ending
+  // notice could be issued for any of the five, so C2 Notice and Wind-Down Pay had no path at all.
+  //
+  // ONE GAP IS SHARED BY BOTH MIGRATIONS AND IS NOT A CODE CHANGE. `is_c4` is false on 11's six C4 actions and on
+  // `ENG-END/quality`, because `standing.record_decision` demands a `reviewRoute` for a C4 action and
+  // `reviewRoute` is `{ type, slaCode }` with both required — and `platform.sla_definitions` has NO account-review
+  // clock (`SLA-APPEAL`, `SLA-CHALLENGE`, `SLA-HOLD-REVIEW`, `SLA-IDV-REVIEW`, `SLA-LOCK-REVIEW`,
+  // `SLA-BREAK-GLASS-REVIEW` are all something else). Naming one would invent an operational control with a
+  // target parameter and a ledger metric behind it. 18 owes that definition; the commands then pass the route and
+  // `is_c4` flips true in a later reference migration. Both migration headers say so in full.
 ];
