@@ -29,6 +29,24 @@ export interface CommandContext {
   readonly emit: EmitFn;
   recordDecision(input: RecordDecisionInput): Promise<Result<RecordedDecision>>;
   /**
+   * Declare that this run of a `consequential` command decided nothing, and why — for a sweep that found an
+   * empty set and therefore wrote nothing.
+   *
+   * `consequential` is a property of the command, not of the run: it means "when this command acts, it makes a
+   * decision that must be recorded". A sweep job that finds nothing has not acted. The kernel cannot see that
+   * for itself (it cannot know what was written), so without this the only way to pass its check is to invent a
+   * Decision Record for "nothing happened" — which would put a false entry in an append-only record that
+   * CLAUDE.md principle 2 makes permanent, to satisfy a check.
+   *
+   * **Silence is still an error.** This is not a way to opt out of the DR rule: it is a positive statement, with
+   * a reason, that nothing was owed. A command that simply forgets to record one still fails.
+   *
+   * Found because `iam.LapseUnconfirmedReviewItems` returned `ok({ lapsed: 0 })` on its idle run and the kernel
+   * answered `IAM.DECISION_RECORD_MISSING` — so the quarterly-access-review sweep reported an internal error on
+   * every tick that had nothing to lapse, which is most of them.
+   */
+  noDecisionOwed(reason: string): void;
+  /**
    * RecordAudit (26 §4.6): one `platform.audit_log` row in this transaction, actor and correlation id from
    * `ctx.actor`. Call it inside `asWriter` (or from a system actor): `platform.record_audit` accepts writer and
    * system roles. Returns the audit row id.
@@ -164,6 +182,8 @@ export async function executeCommand<TName extends string, TIn extends z.ZodType
   }
 
   const decisions: RecordedDecision[] = [];
+  /** Set by `ctx.noDecisionOwed(reason)`; see that method on `CommandContext` for why silence is still an error. */
+  let noDecisionReason: string | null = null;
   const now = env.clock.now();
   /** The handle of the innermost asWriter callback, so audit rows are written as writer_<module>. */
   let current: DbTransaction = env.tx;
@@ -187,6 +207,9 @@ export async function executeCommand<TName extends string, TIn extends z.ZodType
       const recorded = await env.decisions.recordDecision(decisionInput);
       if (recorded.ok) decisions.push(recorded.value);
       return recorded;
+    },
+    noDecisionOwed: (reason) => {
+      noDecisionReason = reason;
     },
     asWriter: (schema, fn) => {
       if (schema !== module) {
@@ -249,7 +272,7 @@ export async function executeCommand<TName extends string, TIn extends z.ZodType
     return err(kernelError(module, 'internal', { command: definition.name, ...details }));
   }
   if (!result.ok) return result;
-  if (definition.consequential && decisions.length === 0) {
+  if (definition.consequential && decisions.length === 0 && noDecisionReason === null) {
     return err(kernelError(module, 'decisionRecordMissing', { command: definition.name }));
   }
   const output = asOutput(result.value);

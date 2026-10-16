@@ -975,7 +975,13 @@ export const LapseUnconfirmedReviewItems = defineCommand({
   handler: async (ctx, input) => {
     const items = await findLapsedReviewItems(ctx.tx, input.batchSize);
     if (items.length === 0) {
-      // Nothing to decide, so no Decision Record is owed; the command is not consequential this run.
+      // Nothing to decide, so no Decision Record is owed — and that is now DECLARED rather than left implicit.
+      // Returning `ok` in silence made the kernel answer `IAM.DECISION_RECORD_MISSING` (`consequential` is a
+      // property of the command, not of the run), so this sweep reported an internal error on every tick that
+      // had nothing to lapse — which is most of them, and which the dispatch door now correctly records as a
+      // failed job run. The alternative, recording a Decision Record for "nothing happened", would put a false
+      // entry in an append-only record to satisfy a check.
+      ctx.noDecisionOwed('no access review item passed its due date, so no access was revoked and nothing was decided');
       return ok({ lapsed: 0 });
     }
     const dr = await ctx.recordDecision({

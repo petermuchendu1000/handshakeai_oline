@@ -77,6 +77,25 @@ describe('defineCommand / executeCommand (00 §10, §12.1)', () => {
     expect(!result.ok && result.error.code).toBe('PAY.DECISION_RECORD_MISSING');
   });
 
+  test('a consequential command may DECLARE that this run decided nothing, and then succeeds', async () => {
+    // The sweep case: an empty set means nothing was written and nothing was decided, so no Decision Record is
+    // owed. `iam.LapseUnconfirmedReviewItems` returned `ok` in silence and was refused on every idle tick.
+    const sweep = defineCommand({
+      name: 'pay.ReleaseHold',
+      input: z.object({}),
+      consequential: true,
+      reasonFamily: 'PAY-HOLD',
+      authorize: () => true,
+      handler: async (ctx) => {
+        ctx.noDecisionOwed('nothing was due, so nothing was released');
+        return ok(undefined);
+      },
+    });
+    const { env } = fakeEnvironment();
+    const declared = await executeCommand(sweep, env, {});
+    expect(declared.ok).toBe(true);
+  });
+
   test('a command writes only through its own writer role and emits only its own events', async () => {
     const writesOther = defineCommand({
       name: 'pay.Bad',
