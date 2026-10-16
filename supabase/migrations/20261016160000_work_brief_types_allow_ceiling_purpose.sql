@@ -1,0 +1,51 @@
+-- module: work (15)
+-- class: reference
+-- forward-fix: a brief type's allowed purposes change only through a new migration; this one is insert-or-update by
+-- natural key (code) and deletes nothing.
+--
+-- `ceiling` joins the allowed purposes of every seeded brief type that can hold production work, so that 16's
+-- expert-ceiling measurement can actually be issued.
+--
+-- What was broken. `quality.ceiling_sample.requested` → `work.IssueCeilingBriefs` (`35` R-047) issues briefs with
+-- `purpose = 'ceiling'`, `role = 'ceiling_rater'`. Two guards stand in front of that write: the command's own
+-- check (`'ceiling' = any(allowed_purposes)`, `modules/work/src/commands/issue-briefs.ts`) and the database's
+-- `work.briefs_purpose_allowed()` trigger (`20261008501100`, "the purpose is one of the brief type's allowed
+-- purposes", `35` R-010). `20261008501200` seeded every type with
+-- `array['production','qualification','calibration']` -- its own comment says "allowed purposes are the three the
+-- plugin contract names (§2.3.2)" -- so both guards refused every ceiling brief, for every type, on every
+-- project. Measured on a clean database: `IssueCeilingBriefs` answered `WORK.NOT_ELIGIBLE`
+-- (`reason: purpose_not_allowed`) before issuing anything. Until today the hand-off never got that far (15's
+-- subscriber gated on a `practitioner_ids` key 16 does not publish, so the command had never run at all), which
+-- is why the seed gap had not been observed.
+--
+-- User-visible consequence. No ceiling brief means no `ceiling` rating observation reaches 16, so no project ever
+-- has a measured expert ceiling. 16 §4.9 is explicit about what that costs: "The UI never shows an agreement
+-- figure without its ceiling, or without saying that none exists yet" -- so L-11, L-04 and A-11 show every
+-- agreement figure with "no ceiling yet" for ever, `ceiling_status` is never computed (§4.9.4), and a lab target
+-- of kind `ceiling_fraction` (§4.8.10) can never be assessed. Expert ceiling is also the comparison the
+-- positioning rests on, and an unmeasurable one may not be claimed (CLAUDE.md principle 5).
+--
+-- Why these types, and why `ceiling` only.
+--   * Which types: 16 §4.9.1 step 1 samples ceiling items from "the project's production or pilot items in the
+--     Standard version, stratified by brief type ... in proportion to volume". The sample is therefore whatever
+--     brief types the project's production items use, and the raters re-rate those same items "in the normal
+--     workspace for the brief type" (step 2). So any type that can carry production work must be able to carry a
+--     ceiling rating of that work; anything narrower would silently drop whole strata out of the sample and bias
+--     the ceiling. The seven seeded types all allow `production`, so all seven gain `ceiling`.
+--   * Why not `realism` and `gold_check`: 15 §2.2 permits all three purposes, and `35` R-070 says 15 supports all
+--     three, but nothing in 15 or 16 issues a brief with either purpose today (`ReserveNextBrief` serves a gold
+--     check as an ordinary production brief after `GetGoldInjection`), so adding them would declare a capability
+--     no code uses -- the defect class this build is clearing. They stay unseeded and are owed by 16 when the
+--     commands that need them exist.
+-- No judgement about practitioners, pay or standing is encoded here: `allowed_purposes` only says which purposes a
+-- renderer and validator can serve. Ceiling briefs are paid like any brief (16 §4.9.1 step 3, C1) through 17's
+-- rate card for the `ceiling` subject, which is unchanged.
+--
+-- RLS: none added and none changed. `work.brief_types` is reference data created by `20261008501000` with its own
+-- policies (readable by every authenticated actor, written by nobody but a migration); this statement updates one
+-- array column on existing rows and creates no object.
+
+update work.brief_types
+   set allowed_purposes = array(select distinct unnest(allowed_purposes || array['ceiling']::text[]) order by 1)
+ where 'production' = any(allowed_purposes)
+   and not ('ceiling' = any(allowed_purposes));

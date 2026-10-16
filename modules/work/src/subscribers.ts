@@ -64,7 +64,7 @@ import {
   UnfreezeProjectWork,
   UpsertEligibilityFromPlacement,
 } from './commands/upstream-handlers';
-import { briefIdsOfQualificationTarget } from './infra/subscriber-lookups';
+import { briefIdsOfQualificationTarget, ceilingRaterAssignments } from './infra/subscriber-lookups';
 
 type Step = readonly [AnyCommandDefinition, unknown];
 type Plan = Step | readonly Step[] | null | Promise<Step | readonly Step[] | null>;
@@ -162,11 +162,39 @@ export const subscribers = [
     cmd(IssueCalibrationBriefs),
     { calibrationRoundId: String(e.payload['round_id']), practitionerId: String(e.payload['practitioner_id']), engagementId: String(e.payload['engagement_id']), itemIds: (e.payload['gold_item_ids'] as unknown[]).map(String) },
   ]),
-  on(QualityCeilingSampleRequested, (e) =>
-    Array.isArray(e.payload['practitioner_ids']) ? [cmd(IssueCeilingBriefs), { sampleRequestId: String(e.payload['run_id']), practitionerIds: (e.payload['practitioner_ids'] as unknown[]).map(String), itemIds: (e.payload['item_ids'] as unknown[]).map(String) }] : null,
-  ),
-  on(QualityGoldSetPublished, (e) => [cmd(RefreshGoldCheckPool), { goldSetVersionId: String(e.payload['gold_set_version_id']), retiredItemIds: [] }]),
-  on(QualityGoldItemRetired, (e) => [cmd(RefreshGoldCheckPool), { goldSetVersionId: null, retiredItemIds: Array.isArray(e.payload['work_item_ids']) ? (e.payload['work_item_ids'] as unknown[]).map(String) : [] }]),
+  /**
+   * The expert-ceiling sample (16 §4.9.1, `35` R-047). The payload is `run_id, project_id, standard_version_id,
+   * item_ids, raters_per_item, field_id` (16 §5.3, normative): no practitioners, because 16 §5.2 gives 15
+   * `GetCeilingEligibility` ("whether a Referee may take a ceiling brief for an item", caller "15 (ceiling brief
+   * reservation)") and the payload the two parameters that question needs — the field and how many raters an
+   * item takes. 15 proposes from its own placements, 16 decides; `ceilingRaterAssignments` is that exchange.
+   *
+   * This handler used to gate on `practitioner_ids`, a key no producer has ever declared or sent, so it answered
+   * `ok()` to every delivery and `work.IssueCeilingBriefs` had never once run: no ceiling brief was ever issued,
+   * no `ceiling` observation ever reached 16, and every agreement figure was therefore shown with no ceiling at
+   * all (16 §4.9 "The UI never shows an agreement figure without its ceiling").
+   *
+   * One command per item, which is what 15 §5.1's idempotency key `(sample_request_id, item_id, practitioner_id)`
+   * describes; a sample that yields nobody anywhere goes to the command as an empty rater list so it refuses
+   * `WORK.NOT_ELIGIBLE` and the delivery retries and dead-letters, rather than passing silently a second time.
+   */
+  on(QualityCeilingSampleRequested, async (e, env) => {
+    const sampleRequestId = String(e.payload['run_id']);
+    const itemIds = Array.isArray(e.payload['item_ids']) ? (e.payload['item_ids'] as unknown[]).map(id) : [];
+    if (itemIds.length === 0) return null;
+    const assignments = await ceilingRaterAssignments(env.query, env.tx, { itemIds, fieldId: id(e.payload['field_id']), ratersPerItem: Number(e.payload['raters_per_item']) });
+    if (assignments.length === 0) return [cmd(IssueCeilingBriefs), { sampleRequestId, practitionerIds: [], itemIds }];
+    return assignments.map((a) => [cmd(IssueCeilingBriefs), { sampleRequestId, practitionerIds: [...a.practitionerIds], itemIds: [a.itemId] }] as const);
+  }),
+  on(QualityGoldSetPublished, (e) => [cmd(RefreshGoldCheckPool), { goldSetVersionId: String(e.payload['gold_set_version_id']), retiredGoldItemIds: [] }]),
+  /**
+   * A retired reference verdict leaves the check pool (`35` R-047). The payload is `gold_item_id, reason,
+   * decision_record_id` (16 §5.3) and `RefreshGoldCheckPool` withdraws **work items**, a different id space:
+   * the mapping is `quality.gold_items.item_id`, which 15 may not read (`00` §4), so the command asks 16 through
+   * `ListGoldItemWorkItems` (16 §5.2 via `35` R-070). This handler used to read a `work_item_ids` key no producer
+   * declares, so the list was always empty and a leaked or incorrect reference kept being served as a gold check.
+   */
+  on(QualityGoldItemRetired, (e) => [cmd(RefreshGoldCheckPool), { goldSetVersionId: null, retiredGoldItemIds: [id(e.payload['gold_item_id'])] }]),
   on(QualityReviewStarted, (e) => [
     cmd(OpenReviewSession),
     { reviewKind: 'review', subjectId: String(e.payload['review_id']), refereePractitionerId: String(e.payload['referee_practitioner_id']), engagementId: optId(e.payload['engagement_id']), labOrgId: optId(e.tenant_id) },

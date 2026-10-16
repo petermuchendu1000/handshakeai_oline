@@ -15,7 +15,7 @@ import { findConfig, setItemStatus } from '../infra/catalogue';
 import { findEligibility } from '../infra/eligibility';
 import { readNumbers } from '../infra/parameters';
 import { ITEM_COLUMNS, toItem, type BriefRow, type ItemRow, type RawRow } from '../infra/rows';
-import { pinnedStandard, qualificationRunSpec, rateCard } from '../infra/upstream';
+import { goldItemWorkItems, pinnedStandard, qualificationRunSpec, rateCard } from '../infra/upstream';
 import { isSystemActor, typed } from './_shared';
 
 const issuedOutput = z.object({ briefIds: z.array(z.uuid()), created: z.number().int().nonnegative() });
@@ -187,21 +187,34 @@ export const IssueCalibrationBriefs = defineCommand({
 
 /**
  * IssueCeilingBriefs (35 R-047, R-070): `ceiling_rater` briefs, purpose `ceiling`, over already-authored items for
- * practitioners eligible on the item's engagement. A brief type must list `ceiling` among its allowed purposes; the
- * seeded types do not yet (15 §2.3.7), so such a request is refused as NOT_ELIGIBLE rather than issued.
+ * practitioners eligible on the item's engagement. A brief type must list `ceiling` among its allowed purposes
+ * (`work.brief_types.allowed_purposes`, and the `briefs__purpose_allowed` trigger behind it).
+ *
+ * `practitionerIds` may be empty, and then the command refuses `NOT_ELIGIBLE`. That is not a formality: the caller
+ * is `quality.ceiling_sample.requested`, whose payload names no practitioners (16 §5.3), so "16 asked for a
+ * ceiling sample and 15 could offer it to nobody" is a real outcome of the hand-off and has to be loud. 16 only
+ * starts a measurement with ≥ 5 eligible raters in the field (`StartCeilingMeasurement`,
+ * `INSUFFICIENT_CEILING_RATERS`), so an empty answer here means those Referees are not placed on the engagements
+ * the sampled items belong to — which 16 cannot see and nobody would otherwise be told.
+ *
+ * Idempotency is `(sample_request_id, item_id, practitioner_id)` (15 §5.1), carried in the database by
+ * `uq_briefs__item_practitioner`: a `ceiling_rater` brief that already exists for a requested pairing counts as
+ * issued, so a redelivery returns the same brief ids with `created: 0` instead of refusing.
  */
 export const IssueCeilingBriefs = defineCommand({
   name: 'work.IssueCeilingBriefs',
-  input: z.object({ sampleRequestId: z.string().min(1), practitionerIds: z.array(z.string().min(1)).min(1).max(50), itemIds: z.array(z.string().min(1)).min(1).max(500) }),
+  input: z.object({ sampleRequestId: z.string().min(1), practitionerIds: z.array(z.string().min(1)).max(50), itemIds: z.array(z.string().min(1)).min(1).max(500) }),
   output: issuedOutput,
   consequential: false,
   errors: [WORK_ERRORS.notEligible.code],
   authorize: isSystemActor,
   handler: async (ctx, input) => {
+    if (input.practitionerIds.length === 0) return fail({ ...WORK_ERRORS.notEligible, details: { reason: 'no_eligible_ceiling_raters', sampleRequestId: input.sampleRequestId, items: input.itemIds.length } });
     const p = await readNumbers(ctx, ['work.reservation_window_minutes']);
     if (!p.ok) return p;
     return ctx.asWriter('work', async (w) => {
       const created: BriefRow[] = [];
+      const kept: BriefRow[] = [];
       for (const rawItem of input.itemIds) {
         const item = await findItem(w, toUuid(rawItem), true);
         if (!item || item.engagementId === null) continue;
@@ -212,7 +225,12 @@ export const IssueCeilingBriefs = defineCommand({
         for (const rawPid of input.practitionerIds) {
           const pid = toUuid(rawPid);
           const already = await briefsWhere(w, { itemId: item.id });
-          if (already.some((b) => b.practitionerId === pid)) continue;
+          const mine = already.find((b) => b.practitionerId === pid);
+          if (mine) {
+            // A redelivery of the same sample, or a pairing some other purpose already owns; neither is reissued.
+            if (mine.role === 'ceiling_rater' && mine.purpose === 'ceiling') kept.push(mine);
+            continue;
+          }
           const facts = await findEligibility(w, pid, item.engagementId);
           if (!facts || facts.placementStatus !== 'active' || !facts.lockedRateMinor || !facts.rateUnit || !facts.currency) continue;
           const standard = await pinnedStandard(ctx.query, w, { engagementId: item.engagementId, at: ctx.now });
@@ -234,9 +252,13 @@ export const IssueCeilingBriefs = defineCommand({
             standardVersionId: toUuid(standard.value.standardVersionId),
             estimateMinSeconds: config.estimateMinSeconds,
             estimateMaxSeconds: config.estimateMaxSeconds,
-            rateMinor: facts.lockedRateMinor,
-            rateUnit: facts.rateUnit as 'hour',
-            currency: facts.currency,
+            // The Referee rate from 17's card, not the engagement's locked rate: 16 §4.9.1 step 3, "Paid at the
+            // Referee rate through ordinary briefs (C1)". 17's accrual takes the higher of this snapshot and the
+            // placement's locked rate at close (17 §5.1 `AccrueWorkTime`, C3, `35` R-046), so a ceiling rater is
+            // never paid below their own rate either.
+            rateMinor: card.value.rate.amountMinor,
+            rateUnit: card.value.rate.unit,
+            currency: card.value.rate.currency,
             capSeconds: card.value.capSeconds,
             protectedCategory: item.protectedCategory,
             reservedAt: ctx.now,
@@ -248,29 +270,42 @@ export const IssueCeilingBriefs = defineCommand({
           created.push(b);
         }
       }
-      return ok({ briefIds: created.map((b) => b.id), created: created.length });
+      if (created.length === 0 && kept.length === 0) return fail({ ...WORK_ERRORS.notEligible, details: { reason: 'no_eligible_ceiling_raters', sampleRequestId: input.sampleRequestId, items: input.itemIds.length } });
+      return ok({ briefIds: [...kept, ...created].map((b) => b.id), created: created.length });
     });
   },
 });
 
 /**
- * RefreshGoldCheckPool (35 R-047): a retired gold item's work-item copy leaves every pool (withdrawn, active briefs
- * voided with time paid); additions arrive as items 16 imports into the pool (ImportItems), so a published set needs
- * no action here.
+ * RefreshGoldCheckPool (35 R-047): a retired gold item's work-item copy leaves every pool (withdrawn, so no further
+ * reservation can serve it); additions arrive as items 16 imports into the pool (ImportItems), so a published set
+ * needs no action here.
+ *
+ * The input is **gold item** ids, not work item ids, because that is what `quality.gold_item.retired` carries
+ * (`gold_item_id, reason, decision_record_id`; 16 §5.3). The two are different id spaces — the gold item is 16's
+ * reference verdict, the work item is 15's copy of the content it refers to — and the mapping
+ * (`quality.gold_items.item_id`) is in 16's schema, which 15 may not read (`00` §4). So it is asked for through
+ * 16's published `ListGoldItemWorkItems` (16 §5.2 via `35` R-070) and the command fails closed when 16 cannot
+ * answer, rather than passing an id of the wrong space to `setItemStatus`, where it would match nothing on a good
+ * day and an unrelated item on a bad one.
  */
 export const RefreshGoldCheckPool = defineCommand({
   name: 'work.RefreshGoldCheckPool',
-  input: z.object({ goldSetVersionId: z.string().min(1).nullable().default(null), retiredItemIds: z.array(z.string().min(1)).max(500).default([]) }),
+  input: z.object({ goldSetVersionId: z.string().min(1).nullable().default(null), retiredGoldItemIds: z.array(z.string().min(1)).max(500).default([]) }),
   output: z.object({ withdrawn: z.number().int().nonnegative() }),
   consequential: false,
   authorize: isSystemActor,
-  handler: async (ctx, input) =>
-    ctx.asWriter('work', async (w) => {
+  handler: async (ctx, input) => {
+    if (input.retiredGoldItemIds.length === 0) return ok({ withdrawn: 0 });
+    return ctx.asWriter('work', async (w) => {
+      const resolved = await goldItemWorkItems(ctx.query, w, { goldItemIds: input.retiredGoldItemIds.map(toUuid) });
+      if (!resolved.ok) return fail({ code: 'WORK.GOLD_ITEMS_UNAVAILABLE', category: 'dependency', details: { cause: resolved.code } });
       let withdrawn = 0;
-      for (const raw of input.retiredItemIds) {
-        const changed = await setItemStatus(w, toUuid(raw), ['queued', 'in_work', 'authored'], 'withdrawn', { withdrawnReason: 'Reference verdict retired' });
+      for (const itemId of resolved.value) {
+        const changed = await setItemStatus(w, toUuid(itemId), ['queued', 'in_work', 'authored'], 'withdrawn', { withdrawnReason: 'Reference verdict retired' });
         if (changed) withdrawn += 1;
       }
       return ok({ withdrawn });
-    }),
+    });
+  },
 });
