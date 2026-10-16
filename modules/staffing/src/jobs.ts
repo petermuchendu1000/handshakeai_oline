@@ -6,6 +6,7 @@
  * waits for the company signatory to be named; `staffing.check_client_pauses` is retired (R-052).
  */
 import { defineJob, type JobDeclaration } from '@pantheons/kernel';
+import { ISSUE_ENDING_NOTICES_JOB } from './domain/endings';
 import { CloseForecastWeeks } from './commands/close-forecast-weeks';
 import { ComputeDemandForecasts } from './commands/compute-demand-forecasts';
 import { ComputeOfferParity } from './commands/compute-offer-parity';
@@ -35,7 +36,14 @@ export const jobs: readonly JobDeclaration[] = [
   defineJob({ ...base, jobName: 'staffing.expire_offers', cron: '*/15 * * * *', isCommitmentCritical: false, command: ExpireOffers, input: () => ({}) }),
   defineJob({ ...base, jobName: 'staffing.mark_ready_on_start_date', cron: '5 * * * *', isCommitmentCritical: false, command: MarkReadyOnStartDate, input: () => ({}) }),
   defineJob({ ...base, jobName: 'staffing.issue_planned_end_notices', cron: '20 * * * *', isCommitmentCritical: true, command: IssuePlannedEndNotices, input: () => ({}) }),
-  defineJob({ ...base, kind: 'workflow', jobName: 'staffing.issue_ending_notices', cron: '*/10 * * * *', isCommitmentCritical: true, command: RunEndingNoticeBatches, input: () => ({}) }),
+  /**
+   * A Workflow, not a command: `RunEndingNoticeBatches` names the work but does all of it in ONE transaction,
+   * while 14 §7 asks for "one step per notice in its own transaction (§4.10)". The flow that keeps that promise is
+   * `workflows['staffing.issue_ending_notices']` (`runIssueEndingNotices`, flows/ending-notices.ts); the command
+   * stays as the declaration's step-by-name for the door that runs a single command. Cron, budget and criticality
+   * are unchanged.
+   */
+  defineJob({ ...base, kind: 'workflow', jobName: ISSUE_ENDING_NOTICES_JOB, cron: '*/10 * * * *', isCommitmentCritical: true, command: RunEndingNoticeBatches, input: () => ({}) }),
   defineJob({ ...base, jobName: 'staffing.end_placements', cron: '25 * * * *', isCommitmentCritical: true, command: EndPlacements, input: () => ({}) }),
   defineJob({ ...base, jobName: 'staffing.remind_unacknowledged_notices', cron: '0 9 * * *', isCommitmentCritical: false, command: RemindUnacknowledgedNotices, input: () => ({}) }),
   defineJob({ ...base, jobName: 'staffing.notify_waitlist', cron: '50 7 * * *', isCommitmentCritical: false, command: DrainWaitlistNotifications, input: () => ({}) }),

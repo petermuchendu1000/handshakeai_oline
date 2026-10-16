@@ -87,13 +87,21 @@ an ending notice (`35` R-103), and the whole path **fails closed**: if 17 cannot
 
 ## Missing tooling and values
 
-- **`staffing.issue_ending_notices` cannot run.** The job is declared `kind: 'workflow'`,
-  commitment-critical, but **no flow is registered** in the composition root, so
-  `POST /api/jobs/staffing.issue_ending_notices` is refused with `workflow_flow_missing`
-  (`apps/web/src/server/job-dispatch.ts` header; the batch runner is
-  `modules/staffing/src/commands/run-ending-notice-batches.ts`). Until it is wired, an approved batch
-  has nothing to send it: this is the single biggest blocker on this runbook and it must be fixed before
-  the beta can end anyone's placement.
+- ~~`staffing.issue_ending_notices` cannot run~~ — **wired.** The flow is
+  `modules/staffing/src/flows/ending-notices.ts`, bound in `apps/web/src/server/job-dispatch.ts` with
+  `staffing-runtime.ts`, and it runs every ten minutes. It issues ONE NOTICE PER TRANSACTION, so what
+  to expect when a pass does not go cleanly:
+  - a notice that refuses is recorded `blocked` with its code and the batch settles to
+    `partially_blocked`; **the other practitioners in the batch still get their notices.** The run is
+    reported `succeeded`, because a blocked notice is the designed fail-closed outcome (`14` §4.10
+    item 3) and a human clears it with `RetryBlockedNotices` on A-10, which the next pass then picks up.
+  - the run is reported `failed` only when a step itself refused (the work listing, the batch's status
+    moves, or a notice that could not even be recorded as blocked — `unrecorded` in `output_summary`).
+    An `unrecorded` notice is still `pending`, so the next pass retries it.
+- **No alert fires on a blocked notice.** The batch sits `partially_blocked` and A-10 lists it, as `14`
+  §7 asks, but nothing pages anyone: H3 watches schedules, not batch outcomes, and the pass deliberately
+  does not fail the run on a blocked notice. Until an alert exists, a blocked ending notice is found only
+  by someone looking at A-10 — check it daily during the beta.
 - **Notice days and the C2 minimum are not published.** `practitioner_notice_days` and
   `lab_ending_notice_days` are per-engagement SOW terms (`13` §—) — so they come from the signed SOW —
   but the C2 **minimum** they must meet is a commitment parameter with no decided value, and

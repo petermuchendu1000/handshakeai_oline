@@ -75,9 +75,13 @@ Compare three independent copies of the truth:
 
 ## Missing tooling
 
-- `standing.anchor_chain_day` is declared `kind: 'workflow'` but **no flow is registered** in the
-  composition root, so `POST /api/jobs/standing.anchor_chain_day` is refused with
-  `workflow_flow_missing` (`apps/web/src/server/job-dispatch.ts` header;
-  `modules/standing/src/flows/chain-anchoring.ts` holds the flow). Until it is wired, days seal but do
-  not anchor, so the anchor comparison in §2 may have nothing to compare against. This is a prerequisite
-  for AL-08 being actionable at all.
+- ~~`standing.anchor_chain_day` has no registered flow~~ — **wired.** The flow
+  (`modules/standing/src/flows/chain-anchoring.ts`) is bound in `apps/web/src/server/job-dispatch.ts`
+  through `apps/web/src/server/standing-runtime.ts`, so the job runs and the anchor comparison in §2 has
+  something to compare against. Two properties to know when reading a failed run:
+  - the anchors are bound **only in staging and production** (`standing-runtime.ts`): everywhere else
+    both answer `provider_not_configured`, the day stays `anchor_failed`, and the next run retries. A
+    local or CI database therefore has sealed days with no receipts, which is not a mismatch.
+  - a run that fails may still have anchored most of its days: each day gets its own transaction, and the
+    run's `error_code` is the first step that refused. The `output_summary` names `anchored`, `failed`
+    and `unrecorded`, so read it before concluding nothing anchored.

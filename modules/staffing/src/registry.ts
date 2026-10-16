@@ -14,6 +14,7 @@ import { ApplyEngagementRateRaise } from './commands/apply-engagement-rate-raise
 import { ApproveEndingNotices } from './commands/approve-ending-notices';
 import { AttributeReferral } from './commands/attribute-referral';
 import { CancelEndingNotices } from './commands/cancel-ending-notices';
+import { BeginEndingNoticeBatch, BlockEndingNotice, SettleEndingNoticeBatch } from './commands/ending-notice-pass';
 import { CloseEngagementStaffing } from './commands/close-engagement-staffing';
 import { CloseForecastWeeks } from './commands/close-forecast-weeks';
 import { CompleteOnboardingStep } from './commands/complete-onboarding-step';
@@ -108,6 +109,8 @@ import { getReferrals } from './queries/get-referrals';
 import { getSigningDocuments } from './queries/get-signing-documents';
 import { getStaffing } from './queries/get-staffing';
 import { getWindDownPlan } from './queries/get-wind-down-plan';
+import { listEndingNoticeWork } from './queries/list-ending-notice-work';
+import { runIssueEndingNotices } from './flows/ending-notices';
 import { listActivePlacements } from './queries/list-active-placements';
 import { listLivePlacements } from './queries/list-active-placements';
 import { listBoardForPractitioner } from './queries/list-board-for-practitioner';
@@ -125,6 +128,8 @@ export const commands: readonly AnyCommandDefinition[] = [
   ApplyEngagementRateRaise,
   ApproveEndingNotices,
   AttributeReferral,
+  BeginEndingNoticeBatch,
+  BlockEndingNotice,
   CancelEndingNotices,
   CloseEngagementStaffing,
   CloseForecastWeeks,
@@ -189,6 +194,7 @@ export const commands: readonly AnyCommandDefinition[] = [
   SendReferralInvite,
   SetPanelIntake,
   SetReferralTargetStatus,
+  SettleEndingNoticeBatch,
   SignEngagementDocuments,
   StartPlacement,
   SubscribeToWaitlist,
@@ -223,6 +229,7 @@ export const queries: readonly QueryDefinition[] = [
   getSigningDocuments,
   getStaffing,
   getWindDownPlan,
+  listEndingNoticeWork,
   listActivePlacements,
   listLivePlacements,
   listBoardForPractitioner,
@@ -234,6 +241,18 @@ export const queries: readonly QueryDefinition[] = [
 export { makeGetWaitlistContact } from './queries/get-waitlist-contact';
 export { subscribers } from './subscribers';
 export { jobs } from './jobs';
+
+/**
+ * Jobs of kind `workflow`: the flow the jobs door runs, each of whose steps opens its own transaction (00 §10).
+ * `staffing.issue_ending_notices` is declared `kind: 'workflow'` in `jobs.ts`, and until this map existed the door
+ * refused it as `workflow_flow_missing` — so no ending notice was ever delivered, and C2's notice period could not
+ * be kept (`docs/runbooks/RB-FT3-ending-notice.md`).
+ */
+export const workflows = { 'staffing.issue_ending_notices': runIssueEndingNotices } as const;
+
+export { runIssueEndingNotices };
+export { ListEndingNoticeWork } from './queries/descriptors';
+export type { EndingNoticeBatchOutcome, EndingNoticesSummary } from './flows/ending-notices';
 export {
   AcceptOffer,
   AcknowledgeEndingNotice,
@@ -244,6 +263,8 @@ export {
   ApplyEngagementRateRaise,
   ApproveEndingNotices,
   AttributeReferral,
+  BeginEndingNoticeBatch,
+  BlockEndingNotice,
   CancelEndingNotices,
   CloseEngagementStaffing,
   CloseForecastWeeks,
@@ -308,6 +329,7 @@ export {
   SendReferralInvite,
   SetPanelIntake,
   SetReferralTargetStatus,
+  SettleEndingNoticeBatch,
   SignEngagementDocuments,
   StartPlacement,
   SubscribeToWaitlist,

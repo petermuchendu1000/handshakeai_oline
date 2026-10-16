@@ -30,7 +30,7 @@ Everything scheduled in Pantheons happens because the jobs Worker's one `* * * *
 | No cron invocations at all | The jobs Worker is not running or not deployed — a release problem (RB-04) |
 | Ticks happening, individual job `failed` | Module-level failure; read the Sentry issue by correlation ID |
 | Run `skipped` with reason `not_in_release` | The schedule names a job the running release does not register, usually after a rollback (`33` §11.3) — deploy the release that has it, do not edit the schedule |
-| Refused with `workflow_flow_missing` | The job is declared `kind: 'workflow'` but no flow is registered in the composition root; see **Missing tooling** |
+| Refused with `workflow_flow_missing` | The job is declared `kind: 'workflow'` but no flow is registered in the composition root (`apps/web/src/server/job-dispatch.ts`). No job is in that state today; a new one appears here the moment a `kind: 'workflow'` declaration lands without its flow. It is **not** runnable by hand either: the module owner must register the flow |
 | `timed_out` runs (AL-20) | `platform.sweep_stuck_job_runs` marked them; look for a long transaction or a provider timeout inside one |
 | H1 withheld deliberately | The dispatcher heartbeat is withheld when relay lag is over threshold (`33` §8.7) — the real problem is the relay → RB-03 |
 
@@ -91,10 +91,14 @@ Everything scheduled in Pantheons happens because the jobs Worker's one `* * * *
   `package.json`,** and `tooling/ops/src/job-call.ts` has no `--slot` flag: the slot is chosen in
   `platform.TriggerJobManually` (which owns slot idempotency), and the job-call tool only executes an
   existing run. Step 2 above is the path that exists.
-- Two commitment-critical jobs are declared `kind: 'workflow'` with **no flow registered**, so
-  `POST /api/jobs/<job>` refuses them with `workflow_flow_missing`:
-  `staffing.issue_ending_notices` and `standing.anchor_chain_day`
-  (`apps/web/src/server/job-dispatch.ts` header). They cannot be run by hand until their runtimes are
-  wired; the alert will keep firing. Affects RB-05 (anchoring) and RB-FT3 (ending notices).
+- ~~Two commitment-critical jobs are declared `kind: 'workflow'` with no flow registered~~ — **wired.**
+  `staffing.issue_ending_notices` and `standing.anchor_chain_day` now resolve to flows
+  (`modules/staffing/src/flows/ending-notices.ts`, `modules/standing/src/flows/chain-anchoring.ts`), so
+  both run and both can be run by hand with `job-call.ts`. Vetting still has no runtime, so if a
+  `kind: 'workflow'` job appears for it, this bullet comes back.
+- **A flow's run can fail with most of its work done.** Both flows isolate per item: each notice and each
+  chain day gets its own transaction, and the run's `error_code` is the FIRST step that refused, not the
+  only one that happened. Read `output_summary` on A-29 before re-running — a blocked ending notice
+  (`partially_blocked` batch) is a human's job to retry on A-10, not a late job.
 - `platform.check_quota_usage` (cited by AL-15 and §8.8) exists only in the generated manifest, not as
   an implemented job.
