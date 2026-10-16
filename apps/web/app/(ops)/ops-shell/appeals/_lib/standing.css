@@ -2,7 +2,7 @@
    tokens; this file only arranges them and stays legible at phone width. */
 
 .pa-h2 {
-  font-family: var(--pa-font-serif, 'Source Serif 4', Georgia, serif);
+  font-family: var(--pa-font-serif);
   font-size: 1.35rem;
   font-weight: 600;
   margin: 1.5rem 0 0.75rem;

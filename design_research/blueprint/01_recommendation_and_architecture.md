@@ -465,6 +465,17 @@ Observations that shape our foundation:
 
 ### 3.3 Proposed foundation
 
+> **Superseded for colour and typeface by ADR-0043 (16 Oct 2026).** The brand to follow is
+> Walden's, read from Walden University's live `wal_base_2024` CSS, and the built palette lives in
+> `packages/ui/src/tokens/`. The faces are Noto Serif and Mulish, not Source Serif 4 and Public
+> Sans; the navy is Walden's `#00334c`, not "Ledger Navy" `#1F3355`; the brass is Walden Gold
+> `#fdb71a` and is a fill, never text. The colour table and the face table below are **history**:
+> do not build from them. What survives, because it is about USE rather than value, is everything
+> under "Rules" that is not a hex — status colours carry the four Good Standing meanings, no
+> gradients on UI, meta never below 12 and only at weight 500 with ink-600 or darker, tabular
+> numerals wherever money or time appears, no all-caps headings, no session replay on any surface,
+> and the data-viz palette goes through the validator before build.
+
 **Typography**
 
 | Role | Face (all open-licensed; confirm licences in brand review) | Use |

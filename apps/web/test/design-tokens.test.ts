@@ -88,6 +88,29 @@ describe('design tokens are referenced by the names that exist', () => {
     expect(files.length).toBeGreaterThan(20);
   });
 
+  it('keeps the email shell on the same palette, since an email cannot read a token', () => {
+    // Outlook drops `var()`, so `modules/comms` has to write the hex out. That made the email
+    // shell a silent third palette: before this check it carried `#f6f4ef` paper, `#d9d4c7`
+    // borders and a `#1d3557` button, none of which was ever a token in either direction. Every
+    // colour it writes must now be a value `tokens.css` defines, in either mood.
+    const render = readFileSync(
+      fileURLToPath(new URL('../../../modules/comms/src/domain/render.ts', import.meta.url)),
+      'utf8',
+    );
+    const css = /const css = `([\s\S]*?)`;/.exec(render)?.[1];
+    expect(css, 'the email stylesheet template literal').toBeTruthy();
+    const tokenValues = new Set(
+      [...readFileSync(TOKENS_CSS, 'utf8').matchAll(/--pa-[a-z0-9-]+:\s*(#[0-9a-f]{6})/g)].map(
+        (m) => (m[1] as string).toLowerCase(),
+      ),
+    );
+    const used = [...(css as string).matchAll(/#[0-9a-fA-F]{3,8}\b/g)].map((m) =>
+      m[0].toLowerCase(),
+    );
+    expect(used.length).toBeGreaterThan(10);
+    expect([...new Set(used)].filter((hex) => !tokenValues.has(hex)).sort()).toEqual([]);
+  });
+
   it('leaves no hardcoded colour in the app stylesheets', () => {
     // A var() fallback is how the wrong names hid; a stylesheet with no hex cannot hide one.
     // The one exemption is a declaration marked `theme-independent`, for a colour that must NOT
@@ -97,7 +120,9 @@ describe('design tokens are referenced by the names that exist', () => {
     for (const file of sources(join(WEB, 'app'), ['.css'])) {
       for (const block of readFileSync(file, 'utf8').split('}')) {
         if (block.includes('theme-independent')) continue;
-        const hex = block.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [];
+        // Comments are stripped: a rule may not carry a literal colour, but a comment may quote
+        // the Walden declaration a token came from, and nothing paints a comment.
+        const hex = block.replace(/\/\*[\s\S]*?\*\//g, '').match(/#[0-9a-fA-F]{3,8}\b/g) ?? [];
         if (hex.length > 0) offenders.push(`${file.replace(WEB, 'apps/web/')}: ${hex.join(' ')}`);
       }
     }

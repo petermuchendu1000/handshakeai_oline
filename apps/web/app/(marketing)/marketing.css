@@ -1,6 +1,6 @@
 /*
  * Public-site page layout (M §0.3): 12-column feel, max content 1200, gutters 24/16, section
- * gaps 96/64, H1 Source Serif 4 60/48 desktop and 38 mobile, body 18 on marketing.
+ * gaps 96/64, H1 Noto Serif 60/48 desktop and 38 mobile, body 18 on marketing.
  * Only @pantheons/ui tokens are used, so both moods (paper, lab) work by `data-theme`.
  */
 
@@ -447,9 +447,9 @@
   background: var(--pa-surface);
 }
 .mk-fork__seg[aria-current='true'] {
-  background: var(--pa-ink-900);
-  color: var(--pa-paper);
-  border-color: var(--pa-ink-900);
+  background: var(--pa-action);
+  color: var(--pa-on-action);
+  border-color: var(--pa-action);
 }
 .mk-fork__label {
   display: block;
@@ -704,8 +704,8 @@
   font-size: var(--pa-text-16);
 }
 .mk-segments a[aria-current='page'] {
-  background: var(--pa-ink-900);
-  color: var(--pa-paper);
+  background: var(--pa-action);
+  color: var(--pa-on-action);
 }
 
 /* Focus mode (M-43) ------------------------------------------------------------------------ */
