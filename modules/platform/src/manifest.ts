@@ -1281,6 +1281,10 @@ export const manifest = defineManifest({
       "pages": [
         "A-29"
       ]
+    },
+    {
+      "name": "platform.DeployGuard",
+      "pages": []
     }
   ],
   "publishes": [

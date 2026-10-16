@@ -38,6 +38,7 @@ export const queryNames = [
   'platform.ListIncidents',
   'platform.ListConfigParameters',
   'platform.ListChangeProposals',
+  'platform.DeployGuard',
 ] as const;
 
 export type PlatformQueryName = (typeof queryNames)[number];
