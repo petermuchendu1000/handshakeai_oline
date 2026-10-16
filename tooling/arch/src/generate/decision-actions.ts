@@ -89,22 +89,14 @@ export const KNOWN_UNCATALOGUED_DECISION_ACTIONS: readonly string[] = [
   'profile|IDV/pass',
   'profile|IDV/refer_ts',
   'profile|IDV/request_check',
-  // 14 Staffing: the placement lifecycle (the quantified form of "14 has no rows in 18's catalogue"), the
-  // engagement wind-down, the referral outcomes, the match policy and the engagement signature.
-  'staffing|ENG-END/amend',
-  'staffing|ENG-END/approve_batch',
-  'staffing|ENG-END/hours_reduced',
-  'staffing|ENG-END/practitioner_agreement',
-  'staffing|ENG-END/withdraw',
-  'staffing|MATCH-POLICY/publish',
-  'staffing|PLACEMENT/extend',
-  'staffing|PLACEMENT/rate_raise',
-  'staffing|PLACEMENT/start',
-  'staffing|REFERRAL/disqualify',
-  'staffing|REFERRAL/qualify',
-  'staffing|SIGN/engagement_document',
-  // 15 Work: `CONFIG/publish` is a work configuration publication; `TIME-CREDIT/outage` is the C14 Work log
-  // credit for an outage, found when `demo` resolved an incident carrying `work_log_credit`.
-  'work|CONFIG/publish',
-  'work|TIME-CREDIT/outage',
+  // 14 Staffing (12) and 15 Work (2) are gone: catalogued by
+  // `20261016170000_standing_seed_staffing_demand_decision_actions.sql` and
+  // `20261016170100_standing_seed_work_decision_actions.sql`, each flag column taken from 14 §3.x/§5.1 and
+  // 15 §3.4/§5.1 with every value the documents do not state recorded as `[decided in build]` in the migration
+  // header. What those migrations deliberately did NOT catalogue is not on this backlog either, because the
+  // literal reader cannot see it: the per-notice ending actions `ENG-END/<reason code>` (`quality`,
+  // `client_scope_reduced`, `client_paused`, `engagement_complete`, `practitioner_request`) are built at run time
+  // from the notice's own reason code in `modules/staffing/src/commands/_endings.ts` and `_direct-ending.ts`, so
+  // `ACTION_LITERAL` never matches them and all five stay refused. `ENG-END/quality` is 14's one C4 adverse
+  // action (14 §1.3, §4.10 item 4) and needs its evidence minimum, review route and snapshot decided together.
 ];
