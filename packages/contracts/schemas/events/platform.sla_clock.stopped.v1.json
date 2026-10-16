@@ -9,7 +9,10 @@
         "$ref": "#/$defs/EntityId"
       },
       "clock_code": {},
-      "subject": {},
+      "subject_type": {},
+      "subject_id": {
+        "$ref": "#/$defs/EntityId"
+      },
       "outcome": {},
       "stop_reason": {},
       "stopped_at": {
@@ -21,7 +24,8 @@
     "required": [
       "clock_id",
       "clock_code",
-      "subject",
+      "subject_type",
+      "subject_id",
       "outcome",
       "stop_reason",
       "stopped_at"

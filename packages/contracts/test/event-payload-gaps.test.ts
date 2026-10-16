@@ -131,7 +131,11 @@ describe('`_id` names that are not entity ids (generator exception, 00 §6)', ()
   });
 
   test('platform.sla_clock.breached.commitment_ids are C-codes too (ck_sla_definitions__commitment_ids)', () => {
-    const base = { clock_id: uuid(), clock_code: 'SLA-APPEAL', subject: { type: 'appeal', id: uuid() }, due_at: new Date().toISOString(), breached_at: new Date().toISOString() };
+    // The subject is the pair `subject_type` / `subject_id`, which is what `platform._emit_clock_event` builds
+    // for all seven clock events. This read `subject: { type, id }`, the nested object 26 §5.3's payload cell
+    // named in prose and the generator turned into a required field nobody ever emitted — so this fixture
+    // described a payload that has never existed, and the parse it asserts could not have run in production.
+    const base = { clock_id: uuid(), clock_code: 'SLA-APPEAL', subject_type: 'appeal', subject_id: uuid(), due_at: new Date().toISOString(), breached_at: new Date().toISOString() };
     expect(PlatformSlaClockBreached.payload.safeParse({ ...base, commitment_ids: ['C6'] }).success).toBe(true);
     expect(PlatformSlaClockBreached.payload.safeParse({ ...base, commitment_ids: [] }).success).toBe(true);
     expect(PlatformSlaClockBreached.payload.safeParse({ ...base, commitment_ids: [uuid()] }).success).toBe(false);
