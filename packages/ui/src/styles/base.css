@@ -50,6 +50,23 @@ video {
  * for a variable font means 700 (Bold) or 600 (Semibold). `--pa-heading` carries the navy; body
  * copy stays on `--pa-ink-900`, as it is in Walden's own theme. */
 
+/*
+ * Walden's own stylesheet states the heading colour ONCE, for all six levels at once:
+ *   `h1,h2,h3,h4,h5,h6,.h1,.h2,.h3,.h4,.h5,.h6{color:#00334c;...}`
+ * This is that rule. It is wrapped in `:where()` so its specificity is zero: the role classes
+ * below, and any component that needs a different colour on its own ground, still win without
+ * reaching for `!important`.
+ *
+ * Stating it per class is what let the navy go missing from the most visible headings on the
+ * site. Fifteen bespoke heading rules — `.mk-hero__title`, `.mk-section__title`,
+ * `.pa-card__title`, `.pa-dialog__title` and the rest — set the serif face and then INHERITED
+ * their colour from body, so they rendered in body ink and no amount of changing a token could
+ * have reached them. A heading element is now navy because it is a heading.
+ */
+:where(h1, h2, h3, h4, h5, h6) {
+  color: var(--pa-heading);
+}
+
 .pa-display {
   font-family: var(--pa-font-serif);
   font-weight: var(--pa-weight-bold);

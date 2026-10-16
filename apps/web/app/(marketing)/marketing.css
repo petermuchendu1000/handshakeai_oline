@@ -26,7 +26,7 @@
 }
 .mk-hero__title {
   font-family: var(--pa-font-serif);
-  font-weight: var(--pa-weight-semibold);
+  font-weight: var(--pa-weight-bold);
   font-size: var(--pa-text-38);
   line-height: var(--pa-leading-tight);
   margin: var(--pa-space-2) 0 var(--pa-space-4);
@@ -152,7 +152,7 @@
 }
 .mk-section__title {
   font-family: var(--pa-font-serif);
-  font-weight: var(--pa-weight-semibold);
+  font-weight: var(--pa-weight-bold);
   font-size: var(--pa-text-30);
   line-height: var(--pa-leading-heading);
   margin: var(--pa-space-1) 0 var(--pa-space-3);
@@ -407,7 +407,7 @@
 }
 .mk-closing__title {
   font-family: var(--pa-font-serif);
-  font-weight: var(--pa-weight-semibold);
+  font-weight: var(--pa-weight-bold);
   font-size: var(--pa-text-30);
   line-height: var(--pa-leading-heading);
   margin: 0 0 var(--pa-space-3);
@@ -593,7 +593,7 @@
 }
 .mk-doc__title {
   font-family: var(--pa-font-serif);
-  font-weight: var(--pa-weight-semibold);
+  font-weight: var(--pa-weight-bold);
   font-size: var(--pa-text-38);
   line-height: var(--pa-leading-tight);
   margin: var(--pa-space-2) 0 var(--pa-space-4);
@@ -674,7 +674,7 @@
 }
 .mk-clause__title {
   font-family: var(--pa-font-serif);
-  font-weight: var(--pa-weight-semibold);
+  font-weight: var(--pa-weight-bold);
   font-size: var(--pa-text-24);
   line-height: var(--pa-leading-heading);
   margin: 0 0 var(--pa-space-3);
