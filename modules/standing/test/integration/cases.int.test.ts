@@ -162,7 +162,11 @@ describe('appeal lifecycle', () => {
     });
   });
 
-  test('standing.default_review_opened_after_window + standing.accept_finding_does_not_forfeit: silence opens a default review; accepting opens one at once', async () => {
+  // 33 §7.2 "Carrying the ID" reads the LEADING token of a title only, so these two controls in one title left
+  // `standing.accept_finding_does_not_forfeit` carried by nothing: it is REGISTERED in `ops.enforcement_controls`
+  // against C5, so A-27 recorded it as `error` on every run and auto-revoked C5's claimability while this test
+  // passed. One case per control, each title starting with its own ID.
+  test('standing.default_review_opened_after_window: silence past the window opens a default review', async () => {
     await withRollback(async (h) => {
       const w = await world(h, false);
       // The test transaction's now() is fixed; the job compares with its own instant (later), so a window of 1 ms has passed.
@@ -172,6 +176,11 @@ describe('appeal lifecycle', () => {
       expect(job.ok, JSON.stringify(job)).toBe(true);
       if (!job.ok) return;
       expect(job.value.opened.length).toBeGreaterThanOrEqual(1);
+    });
+  });
+
+  test('standing.accept_finding_does_not_forfeit: accepting opens the review at once and forfeits no pay', async () => {
+    await withRollback(async (h) => {
       const w2 = await world(h, false);
       const accepted = await h.command(AcceptFinding, w2.practitioner, { accountReviewId: w2.reviewId, confirmed: true, idempotencyKey: crypto.randomUUID() });
       expect(accepted.ok, JSON.stringify(accepted)).toBe(true);

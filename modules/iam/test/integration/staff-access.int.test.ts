@@ -185,66 +185,100 @@ describe('iam.RequestStaffAccess and iam.GrantStaffAccess (C16)', () => {
     });
   });
 
-  test('iam.grant_above_read_requires_two_people, iam.grant_mirrors_to_client_audit and iam.grant_requires_expiry', async () => {
-    await withRollback(async (h) => {
-      const requester = await staffPerson(h, 'delivery');
-      const first = await staffPerson(h, 'security', 'security_admin');
-      const second = await staffPerson(h, 'appeals', 'security_admin');
-      const tenant = sampleTenant(h);
+  // 33 §7.2 "Carrying the ID": only the LEADING token of a title is read. This case once named all three of
+  // `iam.grant_above_read_requires_two_people`, `iam.grant_mirrors_to_client_audit` and `iam.grant_requires_expiry`
+  // in one title and carried NONE of them — not even the first, because the comma after it made the leading token
+  // non-canonical. A-27 therefore recorded all three as never run. One case per control, each title starting with
+  // its own ID; the arrangement they share (a request above `read`, approved by two distinct people) is here.
+  const grantAboveRead = async (h: Harness) => {
+    const requester = await staffPerson(h, 'delivery');
+    const first = await staffPerson(h, 'security', 'security_admin');
+    const second = await staffPerson(h, 'appeals', 'security_admin');
+    const tenant = sampleTenant(h);
 
-      const requested = await h.command(RequestStaffAccess, requester.actor, {
-        roleCode: 'delivery_lead',
-        clientScope: 'listed',
-        clientLabOrgIds: [tenant],
-        fieldScope: 'all',
-        fieldIds: [],
-        days: 30,
-        justification: 'Running the sample project for the pilot, with the tenants it covers listed explicitly.',
-        justificationRef: 'TCK-1001',
-      });
-      if (!requested.ok) throw new Error(requested.error.code);
+    const requested = await h.command(RequestStaffAccess, requester.actor, {
+      roleCode: 'delivery_lead',
+      clientScope: 'listed',
+      clientLabOrgIds: [tenant],
+      fieldScope: 'all',
+      fieldIds: [],
+      days: 30,
+      justification: 'Running the sample project for the pilot, with the tenants it covers listed explicitly.',
+      justificationRef: 'TCK-1001',
+    });
+    if (!requested.ok) throw new Error(requested.error.code);
+    return { requester, first, second, tenant, requestId: requested.value.requestId };
+  };
+
+  /** The same arrangement carried through both approvals, for the controls that assert on the granted row. */
+  const grantedAboveRead = async (h: Harness) => {
+    const w = await grantAboveRead(h);
+    const firstApproval = await h.command(GrantStaffAccess, w.first.actor, { requestId: w.requestId, overrides: {} });
+    if (!firstApproval.ok) throw new Error(`first approval: ${firstApproval.error.code} ${JSON.stringify(firstApproval.error.details ?? {})}`);
+    const approved = await h.command(ApproveStaffAccessSecond, w.second.actor, { requestId: w.requestId });
+    if (!approved.ok) throw new Error(`second approval: ${approved.error.code}`);
+    return { ...w, grantId: approved.value.grantId };
+  };
+
+  test('iam.grant_above_read_requires_two_people: one approver grants nothing, and the same person cannot be the second', async () => {
+    await withRollback(async (h) => {
+      const w = await grantAboveRead(h);
 
       // `delivery_lead` holds verbs above reading, so one approver is not enough (I-10-03).
-      const firstApproval = await h.command(GrantStaffAccess, first.actor, { requestId: requested.value.requestId, overrides: {} });
+      const firstApproval = await h.command(GrantStaffAccess, w.first.actor, { requestId: w.requestId, overrides: {} });
       if (!firstApproval.ok) throw new Error(`first approval: ${firstApproval.error.code} ${JSON.stringify(firstApproval.error.details ?? {})}`);
       expect(firstApproval.value.stage).toBe('awaiting_second_approval');
-      expect(await h.sql('app_system', 'select 1 from iam.access_grants where access_request_id = $1', [requested.value.requestId])).toHaveLength(0);
+      expect(await h.sql('app_system', 'select 1 from iam.access_grants where access_request_id = $1', [w.requestId])).toHaveLength(0);
 
       // The same person cannot be the second approver.
-      const sameAgain = await h.command(ApproveStaffAccessSecond, first.actor, { requestId: requested.value.requestId });
+      const sameAgain = await h.command(ApproveStaffAccessSecond, w.first.actor, { requestId: w.requestId });
       expect(!sameAgain.ok && sameAgain.error.code).toBe('IAM.SAME_APPROVER');
 
-      const approved = await h.command(ApproveStaffAccessSecond, second.actor, { requestId: requested.value.requestId });
+      const approved = await h.command(ApproveStaffAccessSecond, w.second.actor, { requestId: w.requestId });
       expect(approved.ok).toBe(true);
       if (!approved.ok) return;
-
-      const grant = await h.sql<{ expires_at: Date; granted_by: string; second_approver: string; within_max: boolean }>(
+      // Two distinct approvers, neither of them the grantee.
+      const grant = await h.sql<{ granted_by: string; second_approver: string }>(
         'app_system',
-        `select expires_at, granted_by_staff_member_id as granted_by, second_approver_staff_member_id as second_approver,
-                (expires_at <= starts_at + interval '90 days') as within_max
+        `select granted_by_staff_member_id as granted_by, second_approver_staff_member_id as second_approver
            from iam.access_grants where id = $1`,
         [approved.value.grantId],
+      );
+      expect(grant[0]?.granted_by).toBe(w.first.staffMemberId);
+      expect(grant[0]?.second_approver).toBe(w.second.staffMemberId);
+    });
+  });
+
+  test('iam.grant_requires_expiry: the granted row always carries an expiry, inside the maximum', async () => {
+    await withRollback(async (h) => {
+      const w = await grantedAboveRead(h);
+      const grant = await h.sql<{ expires_at: Date; within_max: boolean }>(
+        'app_system',
+        `select expires_at, (expires_at <= starts_at + interval '90 days') as within_max
+           from iam.access_grants where id = $1`,
+        [w.grantId],
       );
       // iam.grant_requires_expiry / iam.grant_capped_at_max_days
       expect(grant[0]?.expires_at).toBeTruthy();
       expect(grant[0]?.within_max).toBe(true);
-      // Two distinct approvers, neither of them the grantee.
-      expect(grant[0]?.granted_by).toBe(first.staffMemberId);
-      expect(grant[0]?.second_approver).toBe(second.staffMemberId);
+    });
+  });
 
-      // iam.grant_mirrors_to_client_audit: the lab sees the grant in its own L-19 slice.
+  test('iam.grant_mirrors_to_client_audit: the lab sees the grant in its own L-19 slice, with the reference and not the justification', async () => {
+    await withRollback(async (h) => {
+      const w = await grantedAboveRead(h);
       const audit = await h.sql<{ client_visibility: string; lab_org_id: string; justification_ref: string | null }>(
         'app_system',
         `select client_visibility, lab_org_id, details ->> 'justification_ref' as justification_ref
            from platform.audit_log where access_grant_id = $1 and action = 'permission_change'`,
-        [approved.value.grantId],
+        [w.grantId],
       );
       expect(audit).toHaveLength(1);
       expect(audit[0]?.client_visibility).toBe('visible');
-      expect(audit[0]?.lab_org_id).toBe(tenant);
+      expect(audit[0]?.lab_org_id).toBe(w.tenant);
       expect(audit[0]?.justification_ref).toBe('TCK-1001');
       // The lab never sees the staff-written justification text, only the reference.
-      const leaked = await h.sql('app_system', "select 1 from platform.audit_log where details ->> 'justification' is not null and access_grant_id = $1", [approved.value.grantId]);
+      const leaked = await h.sql('app_system', "select 1 from platform.audit_log where details ->> 'justification' is not null and access_grant_id = $1", [w.grantId]);
       expect(leaked).toHaveLength(0);
     });
   });

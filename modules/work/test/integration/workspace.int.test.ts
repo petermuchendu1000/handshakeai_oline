@@ -155,23 +155,39 @@ describe('lease, autosave and the Work log (§4.2, §4.5)', () => {
     });
   });
 
-  test('work.i18_time_added_bounded_by_gap and work.c1_hold_is_recoverable (app side)', async () => {
+  // 33 §7.2 "Carrying the ID" reads the LEADING token of a title only, so these two controls in one title left
+  // `work.c1_hold_is_recoverable` carried by nothing and A-27 recorded C1 as never run. One case per control,
+  // each title starting with its own ID; both need the same hold-then-recover arrangement, which is this helper.
+  const holdThenRecover = async (h: Harness) => {
+    await registerPlugins(h);
+    const e = await makeEngagement(h, 1);
+    const p = await makePractitioner(h);
+    await placePractitioner(h, p, e);
+    const { sessionId } = await reserveAndOpen(h, p, e.engagementId);
+    const held = await h.command(RecordWorkLogEvent, p.actor, { sessionId, tabId: TAB, events: [{ clientEventId: key(), type: 'held_idle', cause: 'idle', clientMonoMs: 1000, clientOccurredAt: null }] });
+    expect(held.ok && held.value.meterState).toBe('held');
+    const back = await h.command(RecordWorkLogEvent, p.actor, { sessionId, tabId: TAB, events: [{ clientEventId: key(), type: 'focus_gained', cause: null, clientMonoMs: 2000, clientOccurredAt: null }] });
+    expect(back.ok && back.value.meterState).toBe('running');
+    return { p, sessionId };
+  };
+
+  test('work.c1_hold_is_recoverable (app side): a hold on idle never ends the session, and focus brings the meter back', async () => {
     reset();
     await withRollback(async (h) => {
-      await registerPlugins(h);
-      const e = await makeEngagement(h, 1);
-      const p = await makePractitioner(h);
-      await placePractitioner(h, p, e);
-      const { sessionId } = await reserveAndOpen(h, p, e.engagementId);
-      const held = await h.command(RecordWorkLogEvent, p.actor, { sessionId, tabId: TAB, events: [{ clientEventId: key(), type: 'held_idle', cause: 'idle', clientMonoMs: 1000, clientOccurredAt: null }] });
-      expect(held.ok && held.value.meterState).toBe('held');
-      const back = await h.command(RecordWorkLogEvent, p.actor, { sessionId, tabId: TAB, events: [{ clientEventId: key(), type: 'focus_gained', cause: null, clientMonoMs: 2000, clientOccurredAt: null }] });
-      expect(back.ok && back.value.meterState).toBe('running');
+      const { p, sessionId } = await holdThenRecover(h);
+      // The hold deducted nothing and the session is still countable: a heartbeat keeps it running.
+      const beat = await h.command(RecordHeartbeat, p.actor, { sessionId, tabId: TAB, clientMonoMs: 3000, visible: true });
+      expect(beat.ok && beat.value.meterState).toBe('running');
+    });
+  });
+
+  test('work.i18_time_added_bounded_by_gap (app side): adding more than the uncounted gap is refused', async () => {
+    reset();
+    await withRollback(async (h) => {
+      const { p, sessionId } = await holdThenRecover(h);
       // The gap was a moment long: adding an hour to it is refused.
       const tooMuch = await h.command(AddHeldTime, p.actor, { sessionId, tabId: TAB, clientEventId: key(), seconds: 3600, gapFrom: null, cause: 'hold_gap' });
       expect(tooMuch.ok || tooMuch.error.code).toBe('WORK.TIME_ADDED_EXCEEDS_GAP');
-      const beat = await h.command(RecordHeartbeat, p.actor, { sessionId, tabId: TAB, clientMonoMs: 3000, visible: true });
-      expect(beat.ok && beat.value.meterState).toBe('running');
     });
   });
 
