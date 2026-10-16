@@ -160,7 +160,11 @@ export const subscribers = [
   // 16 Quality
   on(QualityCalibrationRoundIssued, (e) => [
     cmd(IssueCalibrationBriefs),
-    { calibrationRoundId: String(e.payload['round_id']), practitionerId: String(e.payload['practitioner_id']), engagementId: String(e.payload['engagement_id']), itemIds: (e.payload['gold_item_ids'] as unknown[]).map(String) },
+    // `goldItemIds`, not `itemIds`: the payload carries 16's gold item ids and the command resolves them to 15's
+    // work items through `ListGoldItemWorkItems`. It used to be named `itemIds` and went straight to a
+    // `work.items.id` lookup, which matched nothing, so no calibration brief was ever issued and the command
+    // still answered `ok`. The parameter name is the guard now, as it is on `RefreshGoldCheckPool`.
+    { calibrationRoundId: String(e.payload['round_id']), practitionerId: String(e.payload['practitioner_id']), engagementId: String(e.payload['engagement_id']), goldItemIds: (e.payload['gold_item_ids'] as unknown[]).map(String) },
   ]),
   /**
    * The expert-ceiling sample (16 §4.9.1, `35` R-047). The payload is `run_id, project_id, standard_version_id,

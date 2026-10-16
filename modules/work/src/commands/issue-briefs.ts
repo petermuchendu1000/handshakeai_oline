@@ -118,16 +118,30 @@ export const IssueQualificationBriefs = defineCommand({
 
 /**
  * IssueCalibrationBriefs (35 R-037): briefs over the round's calibration items for a practitioner whose placement has
- * started (training and calibration need no `ready_at`, 35 R-040). [decided in build] The round's `gold_item_ids`
- * are read as the work items 16 copies into the calibration pool; the rate snapshot is the placement's locked rate
+ * started (training and calibration need no `ready_at`, 35 R-040). The rate snapshot is the placement's locked rate
  * and the cap comes from 17's rate card for subject `calibration`.
+ *
+ * **The input is gold item ids, not work item ids**, because that is what `quality.calibration_round.issued`
+ * carries (`gold_item_ids`; 16 §5.3 line 2196) and what 15 §5.2 line 1106 describes — "Briefs over the round's
+ * **gold items**". They are different id spaces, exactly as in `RefreshGoldCheckPool` below, so the mapping is
+ * asked for through 16's published `ListGoldItemWorkItems` and the command fails closed when 16 cannot answer.
+ *
+ * It did not do that, and the consequence was silent: the ids went straight to `lockItemsById`, which looks up
+ * `work.items.id`, so it matched nothing, the loop never ran, and the command returned
+ * `ok({ briefIds: [], created: 0 })` — **no calibration brief was ever issued on E-20 or E-22**, with no error
+ * anywhere. The `[decided in build]` note that used to sit here asserted the premise that made it look right —
+ * that the round's `gold_item_ids` "are read as the work items 16 copies into the calibration pool" — and that
+ * premise is false: nothing copies items into a calibration pool, and `pool_type = 'calibration'` is admitted by
+ * the enum and reached by no path at all.
  */
 export const IssueCalibrationBriefs = defineCommand({
   name: 'work.IssueCalibrationBriefs',
-  input: z.object({ calibrationRoundId: z.string().min(1), practitionerId: z.string().min(1), engagementId: z.string().min(1), itemIds: z.array(z.string().min(1)).min(1).max(200) }),
+  input: z.object({ calibrationRoundId: z.string().min(1), practitionerId: z.string().min(1), engagementId: z.string().min(1), goldItemIds: z.array(z.string().min(1)).min(1).max(200) }),
   output: issuedOutput,
   consequential: false,
-  errors: [WORK_ERRORS.notEligible.code],
+  // `poolExhausted` and `GOLD_ITEMS_UNAVAILABLE` are declared because the command now returns them: silently
+  // answering `ok` with no briefs is what hid this defect, so both outcomes are codes a caller can see.
+  errors: [WORK_ERRORS.notEligible.code, WORK_ERRORS.poolExhausted.code, WORK_ERRORS.rateUnresolved.code, WORK_ERRORS.standardUnresolved.code, 'WORK.GOLD_ITEMS_UNAVAILABLE'],
   authorize: isSystemActor,
   handler: async (ctx, input) => {
     const roundId = toUuid(input.calibrationRoundId);
@@ -143,7 +157,14 @@ export const IssueCalibrationBriefs = defineCommand({
       if (!facts || facts.placementStatus !== 'active' || !facts.lockedRateMinor || !facts.rateUnit || !facts.currency) return fail(WORK_ERRORS.notEligible);
       const standard = await pinnedStandard(ctx.query, w, { engagementId, at: ctx.now });
       if (!standard.ok) return fail({ ...WORK_ERRORS.standardUnresolved, details: { cause: standard.code } });
-      const items = await lockItemsById(w, input.itemIds.map(toUuid));
+      // 16's gold item ids resolved to 15's work item ids before anything is locked; failing closed rather than
+      // locking an id of the wrong space, which matches nothing on a good day and an unrelated item on a bad one.
+      const resolved = await goldItemWorkItems(ctx.query, w, { goldItemIds: input.goldItemIds.map(toUuid) });
+      if (!resolved.ok) return fail({ code: 'WORK.GOLD_ITEMS_UNAVAILABLE', category: 'dependency', details: { cause: resolved.code } });
+      const items = await lockItemsById(w, resolved.value.map(toUuid));
+      // An empty set here is not an empty round: 16 named gold items and none of them resolved to a work item, so
+      // issuing nothing silently is the defect this command had. Refuse loudly instead.
+      if (items.length === 0) return fail({ ...WORK_ERRORS.poolExhausted, details: { needed: input.goldItemIds.length, found: 0, cause: 'gold_items_have_no_work_items' } });
       const created: BriefRow[] = [];
       for (const item of items) {
         const config = await findConfig(w, item.briefConfigVersionId);

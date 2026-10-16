@@ -12,7 +12,7 @@
  *     are different id spaces and 15 may not read `quality.*` (`00` §4).
  */
 import { defineQuery, formatTypedId, ok, type DomainEvent, type QueryDefinition } from '@pantheons/kernel';
-import { GetCeilingEligibility, ListGoldItemWorkItems, QualityCeilingSampleRequested, QualityGoldItemRetired } from '@pantheons/contracts/quality';
+import { GetCeilingEligibility, ListGoldItemWorkItems, QualityCalibrationRoundIssued, QualityCeilingSampleRequested, QualityGoldItemRetired } from '@pantheons/contracts/quality';
 import { createDbHarness, type Harness } from '@pantheons/testing/db';
 import { afterAll, beforeEach, describe, expect, test } from 'vitest';
 import { queries, subscribers } from '../../src/registry';
@@ -89,6 +89,19 @@ const ceilingSampleRequested = (e: EngagementFixture, itemIds: readonly string[]
       item_ids: itemIds.map((i) => formatTypedId('itm', i)),
       raters_per_item: ratersPerItem,
       field_id: formatTypedId('fld', FIELD_ID),
+    },
+    e.labOrgId,
+  );
+
+/** `quality.calibration_round.issued` exactly as 16 emits it (16 §5.3 line 2196: `gold_item_ids`). */
+const calibrationRoundIssued = (e: EngagementFixture, practitionerId: string, goldItemIds: readonly string[]) =>
+  envelope(
+    QualityCalibrationRoundIssued.type,
+    {
+      round_id: formatTypedId('clr', crypto.randomUUID()),
+      practitioner_id: formatTypedId('prc', practitionerId),
+      engagement_id: formatTypedId('eng', e.engagementId),
+      gold_item_ids: goldItemIds.map((g) => formatTypedId('gld', g)),
     },
     e.labOrgId,
   );
@@ -271,6 +284,77 @@ describe('work.on_gold_item_retired (16 §3.7, 35 R-047)', () => {
       const event = envelope('quality.gold_set.published', { gold_set_version_id: formatTypedId('gsv', GOLD_SET_VERSION_ID), standard_version_id: formatTypedId('std', STANDARD_VERSION_ID), item_count: 1 }, e.labOrgId);
       expect((await subscriberFor('work.on_gold_set_published').handle(env, event as never)).ok).toBe(true);
       expect((await itemStatuses(h, e.itemIds)).map((x) => x.status)).toEqual(['queued']);
+    });
+  });
+});
+
+/**
+ * `work.on_calibration_round_issued` (HO-02, `35` R-037). The third instance in this file of one mistake: the
+ * event carries 16's **gold item** ids and the handler used to pass them straight to a `work.items.id` lookup, so
+ * nothing matched, the loop never ran, and the command answered `ok({ briefIds: [], created: 0 })` — no
+ * calibration brief was ever issued on E-20 or E-22, with no error anywhere. The command's input is now named
+ * `goldItemIds` and resolves through 16's `ListGoldItemWorkItems`, exactly as `RefreshGoldCheckPool` does.
+ */
+describe('work.on_calibration_round_issued (16 §5.3, 35 R-037)', () => {
+  test("the round's gold items resolve through 16, and calibration briefs are issued over the work items", async () => {
+    await withRollback(async (h) => {
+      await registerPlugins(h);
+      const e = await makeEngagement(h, 2);
+      const [person] = await placed(h, e, 1);
+      const goldItemIds = [crypto.randomUUID(), crypto.randomUUID()];
+      q16.goldItems.set(goldItemIds[0] as string, e.itemIds[0] as string);
+      q16.goldItems.set(goldItemIds[1] as string, e.itemIds[1] as string);
+      const event = calibrationRoundIssued(e, person?.practitionerId as string, goldItemIds);
+      // The payload names gold items and nothing else; there is no work item id in it to take a short cut with.
+      expect(Object.keys(event.payload as Record<string, unknown>)).toContain('gold_item_ids');
+
+      const env = await h.environment(system('work.on_calibration_round_issued'));
+      const r = await subscriberFor('work.on_calibration_round_issued').handle(env, event as never);
+      expect(r.ok).toBe(true);
+
+      const briefs = await ceilingBriefs(h, e.itemIds);
+      expect(briefs.length).toBe(2);
+      for (const b of briefs) {
+        expect(b.purpose).toBe('calibration');
+        expect(b.role).toBe('author');
+        expect(b.practitioner_id).toBe(person?.practitionerId);
+      }
+      expect(briefs.map((b) => b.item_id).sort()).toEqual([...e.itemIds].sort());
+    });
+  });
+
+  test('gold items that resolve to no work item fail loudly (WORK.POOL_EXHAUSTED) rather than reporting an empty success', async () => {
+    await withRollback(async (h) => {
+      await registerPlugins(h);
+      const e = await makeEngagement(h, 1);
+      const [person] = await placed(h, e, 1);
+      // 16 names a gold item it has no work item for — which is what every call looked like before the fix,
+      // because a gold item id was being used as a work item id.
+      const env = await h.environment(system('work.on_calibration_round_issued'));
+      const r = await subscriberFor('work.on_calibration_round_issued').handle(
+        env,
+        calibrationRoundIssued(e, person?.practitionerId as string, [crypto.randomUUID()]) as never,
+      );
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.error.code).toBe('WORK.POOL_EXHAUSTED');
+      const briefs = await ceilingBriefs(h, e.itemIds);
+      expect(briefs.length).toBe(0);
+    });
+  });
+
+  test('16 unreachable: the delivery fails and retries rather than issuing nothing and reporting success', async () => {
+    await withRollback(async (h) => {
+      await registerPlugins(h);
+      const e = await makeEngagement(h, 1);
+      const [person] = await placed(h, e, 1);
+      q16.unavailable = true;
+      const env = await h.environment(system('work.on_calibration_round_issued'));
+      const r = await subscriberFor('work.on_calibration_round_issued').handle(
+        env,
+        calibrationRoundIssued(e, person?.practitionerId as string, [crypto.randomUUID()]) as never,
+      );
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.error.code).toBe('WORK.GOLD_ITEMS_UNAVAILABLE');
     });
   });
 });

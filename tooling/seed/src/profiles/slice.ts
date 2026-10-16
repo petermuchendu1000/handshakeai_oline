@@ -751,7 +751,12 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
           await rt.command(work.DraftBriefConfigVersion, p('supply-ops').actor, {
             scopeType: 'qualification',
             scopeId: qualificationId,
-            labOrgId: need('labOrgId'),
+            // No tenant: C15 (15 §1.3) is "qualification-set items carry no tenant", and 12 §2.2 sets
+            // `lab_org_id` "only when the item set is client-provided (Q-3, D-09)", which is undecided and which
+            // `work.AddQualificationItems` therefore refuses. `DraftBriefConfigVersion` requires a tenant for
+            // `engagement` scope only, so this was never needed — it just quietly marked the seeded qualification
+            // as client-provided.
+            labOrgId: null,
             briefTypeVersionId: need('briefTypeVersionId'),
             config: PAIRWISE_CONFIG,
             estimateMinSeconds: 600,
@@ -772,7 +777,30 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         );
         await relay(ctx, true);
 
-        world.qualItemIds = await importItems(ctx, qualConfig.configVersionId, 6, 'qual');
+        // 15 §5.1 `work.AddQualificationItems`, not `ImportItems`: `ImportItems` is the lab's engagement-scoped,
+        // tenant-matched, API-key import (L-17, A-07) and refuses a `qualification`-scoped configuration with
+        // `WORK.CONFIG_NOT_PUBLISHED {unmet: 'scope_type', hint: 'work.AddQualificationItems'}` — which is the
+        // error this step used to die on, naming the wrong precondition. A qualification item carries no tenant
+        // at all (C15), so the actor is staff holding `brief_configs:write` (`supply-ops` holds `delivery_lead`),
+        // not an API key; there is no `item_imports` row, so nothing to drain, and no `external_ref` (its unique
+        // index is tenant- and project-scoped, so on a platform set it would constrain nothing).
+        const qualItems = ctx.expect(
+          'work.AddQualificationItems(qual)',
+          await rt.command(work.AddQualificationItems, p('supply-ops').actor, {
+            qualificationId,
+            briefConfigVersionId: qualConfig.configVersionId,
+            rows: Array.from({ length: 6 }, (_, i) => ({ content: itemContent(i + 1), priority: 6 - i })),
+            idempotencyKey: `seed-qual-items-${qualConfig.configVersionId}`,
+          }) as never,
+        ) as { itemIds: string[]; acceptedCount: number; rejectedCount: number; alreadyPresentCount: number; errors: { row: number; path: string; code: string }[] };
+        if (qualItems.itemIds.length !== 6) {
+          throw new StepFailure(
+            `work.AddQualificationItems(qual) returned ${qualItems.itemIds.length} items ` +
+              `(${qualItems.acceptedCount} created, ${qualItems.alreadyPresentCount} already present, ` +
+              `${qualItems.rejectedCount} rows rejected): ${JSON.stringify(qualItems.errors)}`,
+          );
+        }
+        world.qualItemIds = qualItems.itemIds;
         ctx.note(`qualification ${world.qualificationId} with ${world.qualItemIds.length} items`);
       },
     },
