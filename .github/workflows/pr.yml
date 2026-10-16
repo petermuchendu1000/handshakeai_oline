@@ -178,12 +178,17 @@ jobs:
         run: |
           pnpm run --if-present seed --profile=minimal
           pnpm turbo run test:int --affected
+      # NO `--if-present` AND NO DIRECTORY GUARD, for the same reason the `verify` job's four checks carry none:
+      # `pnpm run --if-present db:types` stood here while NO `db:types` script existed in the root or in any
+      # workspace `package.json` — the only occurrence of the string in the whole repository was this line. So
+      # the generated-types drift check of 33 §6.6 had never run once, the step reported success while doing
+      # nothing, and `packages/db/src/database.types.ts` was still its placeholder. The script exists now
+      # (`tooling/release/sh/db-types.sh`, which records the two deviations from §2.6's literal command and the
+      # schema-coverage question §2.6 leaves open), and a missing one must fail here instead of vanishing.
       - name: Generated database types are current
         run: |
-          if [[ -d packages/db ]]; then
-            pnpm run --if-present db:types
-            git diff --exit-code -- packages/db/src/database.types.ts
-          fi
+          pnpm run db:types
+          git diff --exit-code -- packages/db/src/database.types.ts
       # The complete test-ID registry check of 33 §7.2, which `verify` cannot run: with the pgTAP capture from
       # the step above in hand all four sources are present, so the "an ID named in a document with no test
       # carrying it" check runs for real instead of being skipped. It reads that TAP and lists the Vitest and

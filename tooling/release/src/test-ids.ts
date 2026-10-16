@@ -801,11 +801,15 @@ export function buildRegistry(input: RegistryInput): RegistryResult {
     const status = input.moduleStatus.get(owner);
     const where = rows.map((r) => `${r.doc}:${r.line} (${r.section})`).join('; ');
     // A DIFFERENT DEFECT WITH THE SAME COUNT: the ID is in a test title, but not where 33 §7.2 says to put it
-    // ("the test or `describe` title starts with the ID"). `test('iam.grant_above_read_requires_two_people,
-    // iam.grant_mirrors_to_client_audit and iam.grant_requires_expiry', …)` names three controls in one title
-    // and carries none of them, because only the LEADING token is the ID; neither this registry nor the A-27
-    // reporter (`parseVitest`, same `testIdOf`) will ever produce a result for any of the three, so 25 records
-    // all three as `error` and revokes their commitments. Worth separating from "no test at all".
+    // ("the test or `describe` title starts with the ID"). When this check was first run it found seven, among
+    // them `test('iam.grant_above_read_requires_two_people, iam.grant_mirrors_to_client_audit and
+    // iam.grant_requires_expiry', …)`, which named three controls in one title and carried NONE of them —
+    // only the LEADING token is the ID, and the comma after the first made even that non-canonical. Neither
+    // this registry nor the A-27 reporter (`parseVitest`, same `testIdOf`) produces a result for such an ID, so
+    // 25 records it as `error` and revokes its commitment: three of the seven were registered in
+    // `ops.enforcement_controls` against C1, C3 and C5. All seven titles have since been split into one case per
+    // control, so the count is 0; the check stays because the format is one edit away from coming back.
+    // Worth separating from "no test at all".
     const mention = input.examined.find((t) => t.title.includes(id));
     const severity: Severity = status === 'built' ? 'error' : 'warning';
     if (mention !== undefined) {
@@ -1002,8 +1006,9 @@ export function owedNotes(measurements: {
         '§7.2 says the title "starts with the ID" and that "several cases may share one ID" — the converse (one case, '
         + 'several IDs) is not provided for, and `testIdOf` in `enforcement.ts` reads the leading token only, so a '
         + 'title naming three controls carries none of them. The same is true of the A-27 reporter, which is the '
-        + 'consequence: 25 records each as `error` and revokes the commitment. Splitting a multi-ID title into one '
-        + 'test per ID is a change to the tests, which this task does not own.',
+        + 'consequence: 25 records each as `error` and revokes the commitment. The seven such titles this check '
+        + 'first found have been split into one case per ID, so the count below is now 0; the rule itself is still '
+        + 'unwritten, so nothing stops the next multi-ID title.',
       implemented:
         'Reported as `document_id_mentioned_but_not_carried`, separately from "no test at all", with the title that '
         + 'mentions it. Also reported: titles that start with an ID-shaped but non-canonical token (nearly all of them '
