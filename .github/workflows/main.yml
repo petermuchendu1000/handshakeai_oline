@@ -102,6 +102,23 @@ jobs:
           pnpm --filter @pantheons/jobs run build
           pnpm run --if-present release:manifest
           du -sh apps/web/.open-next apps/jobs/dist
+      # The journey and hand-off suites of 32 §12.3 / 33 §7.9 (`apps/web/test/journeys/`, `e2e.j1_…`–`e2e.j7_…`
+      # and `e2e.handoff_<nn>`). They run BELOW the browser on the L5 harness, so they need no Supabase, no
+      # browser, no seed and no secrets — about 15 s.
+      #
+      # WHY ITS OWN STEP. `apps/web/vitest.config.ts` excludes `test/journeys/**` from the default set, so
+      # `test:unit` in "Full fast suite" above does not run them; until this step existed NOTHING ran them, while
+      # a step named for the journeys ran only Playwright. It is also deliberately not in `verify`: the suites
+      # load all seventeen modules through `src/server/composition.ts` (several hundred MB, hence
+      # `--max-old-space-size=4096` inside the script) and `apps/web#typecheck` has already been OOM-killed in
+      # that job (exit 137, bd1b098), which is why its typecheck is serialised.
+      #
+      # No `--if-present`: a missing script must fail, not pass quietly. That guard is exactly why the e2e step
+      # below ran nothing for weeks and why 33 §7.2's test-ID check never ran at all (pr.yml, this commit).
+      # The results land in `apps/web/.enforcement/vitest-test-journeys.json`, which the
+      # `<package>/.enforcement/vitest-<task>.json` glob of "Merge the Vitest reports" below already reads.
+      - name: Journey and hand-off suites (32 §12.3, 33 §7.9; no database, no browser)
+        run: pnpm --filter @pantheons/web run test:journeys
       # This step's body used to be wrapped in `if [[ -f apps/e2e/package.json ]]`, with an `else` that
       # printed a `::notice::` and exited 0 — so on every `main` build it ran nothing and said so in a
       # line nobody reads, while the job went green and the `e2e.*` controls of 33 §7.9 reported nothing
