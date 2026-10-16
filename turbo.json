@@ -16,10 +16,22 @@
       "outputs": []
     },
     "test:unit": {
-      "outputs": []
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/tooling/vitest-config/**"
+      ],
+      "outputs": [
+        ".enforcement/**"
+      ]
     },
     "test:prop": {
-      "outputs": [],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/tooling/vitest-config/**"
+      ],
+      "outputs": [
+        ".enforcement/**"
+      ],
       "env": [
         "FC_NUM_RUNS",
         "FC_SEED"
@@ -29,15 +41,24 @@
       "dependsOn": [
         "^typecheck"
       ],
-      "outputs": []
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/tooling/vitest-config/**"
+      ],
+      "outputs": [
+        ".enforcement/**"
+      ]
     },
     "test:int": {
       "inputs": [
         "src/**",
         "test/**",
-        "$TURBO_ROOT$/supabase/migrations/**"
+        "$TURBO_ROOT$/supabase/migrations/**",
+        "$TURBO_ROOT$/packages/tooling/vitest-config/**"
       ],
-      "outputs": [],
+      "outputs": [
+        ".enforcement/**"
+      ],
       "env": [
         "DATABASE_URL"
       ]

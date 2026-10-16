@@ -88,6 +88,27 @@ jobs:
         run: tooling/ops/sh/gitleaks.sh "origin/${{ github.base_ref }}"
       - name: Dependency audit (critical advisories in production dependencies)
         run: pnpm audit --prod --audit-level=critical
+      # Reviewer evidence, not a gate. Every suite above wrote `<package>/.enforcement/vitest-<task>.json`
+      # (the shared preset in packages/tooling/vitest-config), and this merges them so a reviewer can see which
+      # control tests this branch changes the outcome of — 33 §7.12: a commitment-control test can never be
+      # quarantined, so its outcome has to be visible before the merge, not after.
+      # It does NOT gate and it does NOT post: `--affected` runs a subset of the packages, so neither "no reports"
+      # nor "no test IDs" is evidence of a defect here, and a partial run posted to A-27 would record every
+      # control it did not reach as `error` and auto-revoke the commitment (25 §4.10). `main.yml` runs the whole
+      # suite and owns both the `--require-ids` gate and the post; no production secret is reachable from a PR
+      # anyway (33 §4.3 item 4).
+      - name: Merge the Vitest reports for review
+        if: always()
+        run: pnpm release:vitest --allow-empty
+      - name: Upload the enforcement sources
+        if: always() && hashFiles('.enforcement/vitest.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: enforcement-sources-verify-${{ github.event.pull_request.head.sha }}
+          path: .enforcement
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7
 
   db:
     needs: [changes, verify]
@@ -105,8 +126,12 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Start local Supabase (migrations applied from zero)
         run: pnpm exec supabase start -x "$SUPABASE_EXCLUDE"
-      - name: pgTAP catalogue and RLS tests
-        run: pnpm test:db
+      # `pnpm test:db:tap` is the same pg_prove over the same files with the same exit status as `pnpm test:db`,
+      # run verbosely so the raw TAP is captured (`tooling/release/sh/pgtap-tap.sh` explains why `supabase test db`
+      # cannot produce it). The capture is exercised on every database-affecting PR rather than first on `main`,
+      # because 38 of the 57 registered controls have no test outside pgTAP: if this breaks, A-27 hears nothing.
+      - name: pgTAP catalogue and RLS tests (raw TAP captured)
+        run: pnpm test:db:tap
       - name: Integration tests (affected packages)
         run: |
           pnpm run --if-present seed --profile=minimal
@@ -117,6 +142,20 @@ jobs:
             pnpm run --if-present db:types
             git diff --exit-code -- packages/db/src/database.types.ts
           fi
+      - name: Merge the integration Vitest reports for review
+        if: always()
+        # The default output is `.enforcement/vitest.json`, which is deliberately NOT named `vitest-<task>.json`,
+        # so a merge never picks its own previous output back up as a source.
+        run: pnpm release:vitest --allow-empty
+      - name: Upload the enforcement sources
+        if: always() && hashFiles('.enforcement/pgtap.tap') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: enforcement-sources-db-${{ github.event.pull_request.head.sha }}
+          path: .enforcement
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7
       - if: always()
         run: pnpm exec supabase stop --no-backup
 
@@ -192,8 +231,24 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - if: steps.present.outputs.run == 'true'
         name: Playwright smoke on workerd and the local database (Chromium and JS-off)
+        env:
+          # The third enforcement source (33 §7.2). `apps/e2e` does not exist, so there is no Playwright config
+          # to carry the reporter; when it does, its config should carry `list` plus this JSON file and these two
+          # lines go away. The `e2e.*` controls of 33 §7.9 and the `e2e.j1_…`–`e2e.j7_…` journeys report nothing
+          # until then.
+          PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ github.workspace }}/.enforcement/playwright.json
         run: |
           pnpm exec supabase start -x "$SUPABASE_EXCLUDE"
           pnpm --filter @pantheons/e2e exec playwright install --with-deps chromium
           pnpm run --if-present seed --profile=e2e
-          pnpm --filter @pantheons/e2e run test:e2e --project=smoke --project=js-off
+          mkdir -p .enforcement
+          pnpm --filter @pantheons/e2e run test:e2e --project=smoke --project=js-off --reporter=list,json
+      - name: Upload the Playwright enforcement source
+        if: always() && hashFiles('.enforcement/playwright.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: enforcement-sources-e2e-${{ github.event.pull_request.head.sha }}
+          path: .enforcement/playwright.json
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7

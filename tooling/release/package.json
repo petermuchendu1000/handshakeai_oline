@@ -2,7 +2,7 @@
   "name": "@pantheons/release",
   "version": "0.0.0",
   "private": true,
-  "description": "Release artefacts CI builds and posts: the two-phase release sync manifest (`release-manifest.json`, 33 \u00a711.3, ADR-0032) and the A-27 enforcement-result file (`.enforcement/results.json`, 33 \u00a77.2, 36 \u00a73).",
+  "description": "Release artefacts CI builds and posts: the two-phase release sync manifest (`release-manifest.json`, 33 §11.3, ADR-0032) and the A-27 enforcement-result file (`.enforcement/results.json`, 33 §7.2, 36 §3).",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "test:unit": "vitest run",
     "manifest": "NODE_OPTIONS=--conditions=react-server tsx src/cli-manifest.ts",
-    "enforcement": "NODE_OPTIONS=--conditions=react-server tsx src/cli-enforcement.ts"
+    "enforcement": "NODE_OPTIONS=--conditions=react-server tsx src/cli-enforcement.ts",
+    "vitest": "tsx src/cli-collect.ts"
   },
   "dependencies": {
     "@pantheons/comms": "workspace:*",

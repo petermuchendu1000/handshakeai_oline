@@ -10,7 +10,7 @@
     "preview:worker": "opennextjs-cloudflare build --env local && opennextjs-cloudflare preview --env local",
     "deploy:staging": "opennextjs-cloudflare deploy --env staging -- --var RELEASE_SHA:$(git rev-parse --short HEAD)",
     "typecheck": "next typegen && wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts >/dev/null && NODE_OPTIONS=--max-old-space-size=8192 tsc --noEmit",
-    "test:unit": "vitest run",
+    "test:unit": "vitest run --reporter=default --reporter=json --outputFile.json=.enforcement/vitest-test-unit.json",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "lint": "eslint .",
     "copy:lint": "pantheons-copy-lint --audience public messages/en/*.json content/pages/*.json content/legal/*.json content/metrics.json"

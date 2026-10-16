@@ -18,7 +18,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint .",
-    "test:unit": "vitest run",
+    "test:unit": "vitest run --reporter=default --reporter=json --outputFile.json=.enforcement/vitest-test-unit.json",
     "tokens:css": "tsx scripts/build-tokens-css.ts",
     "contrast": "tsx scripts/check-contrast.ts",
     "preview:build": "tsx preview/build.tsx",
