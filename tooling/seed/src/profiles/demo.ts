@@ -14,10 +14,12 @@
  * Determinism, fictional-only and canary values are `minimal`'s (see its header, which states exactly how far
  * `--seed` reaches and why command-minted ids are beyond it); nothing here relaxes them.
  */
+import * as labs from '@pantheons/labs';
 import { STAFF_ROLES, type StaffRole } from '@pantheons/kernel';
 import type { SeedRuntime } from '../composition';
+import { stableId } from '../determinism';
 import { createPersona, type Persona, type PersonaGrant } from '../personas';
-import { StepFailure, StepSkipped, type Step } from '../steps';
+import { StepFailure, StepSkipped, type Step, type StepContext } from '../steps';
 import { minimalSteps, type MinimalWorld } from './minimal';
 
 /**
@@ -124,6 +126,17 @@ export function demoSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Dem
   const base = minimalSteps(rt);
   const world: DemoWorld = Object.assign(base.world, { staff: [], mvpFieldIds: {} } satisfies Pick<DemoWorld, 'staff' | 'mvpFieldIds'>);
   const corr = (): string => rt.newId();
+
+  /**
+   * Drains the outbox and NOTES any consumer failure without failing the step. `minimal` fails the step on one,
+   * because it is the precondition CI seeds before it tests; the demo areas walk through half-finished modules,
+   * so a dead-lettered hand-off here is a finding to report rather than a reason to stop building the world.
+   */
+  const relay = async (ctx: StepContext): Promise<void> => {
+    const summary = await rt.drainOutbox();
+    ctx.note(`relay: ${summary.delivered} consumer deliveries${summary.failures.length > 0 ? `, ${summary.failures.length} failed` : ''}`);
+    for (const f of summary.failures) ctx.note(`relay failure: ${f.consumer} on ${f.eventType} → ${f.errorCode}`);
+  };
 
   const p = (key: string): Persona => {
     const persona = world.personas[key];
@@ -332,11 +345,182 @@ export function demoSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Dem
       'downstream of d6: with no accepted submission there is nothing payable, which is the `PAY.RUN_CHECKS_FAILED {"reason":"no_payable_items"}` the slice profile already reports',
     ),
     owed(
-      'd8-platform',
-      '§3.5 Platform: clocks running, at risk and breached, a dead-lettered event, a future maintenance window, a resolved incident with Work log credit',
-      'clocks running, at risk and breached; a dead-lettered event; a maintenance window in the future; a resolved incident with Work log credit',
-      'nothing upstream — this area is buildable now and simply has not been written; the Work log credit needs a work session, which is downstream of d6',
+      'd8-platform-maintenance-window',
+      '§3.5 Platform: a maintenance window in the future',
+      'one future maintenance window, announced the configured notice ahead of its start',
+      '`platform.ScheduleMaintenanceWindow` answers `PLATFORM.DEPENDENCY_UNAVAILABLE {"query":"pay.ListPayRuns","error":"PAY.FORBIDDEN"}`. It reads that query to honour its own `maintenanceOverlapsPayRun` rule; the kernel runs a callee with the CALLER`s actor; and 17 §5.2 line 2383 gives `pay.ListPayRuns``s audience as "staff `pay:read`; 25 (`ops.GetOpsHome`, A-01 tiles, A-27 evidence)" — 26 is not a listed caller, and `security_admin`, the one role `ScheduleMaintenanceWindow` authorises, does not hold `pay:read`. So no maintenance window can be scheduled by the role meant to schedule it. The same defect class as `GetPanelFacts` and `GetEngagementTerms`: a published query whose audience omits the caller that needs it. OWED: does 17 add 26 to that query`s callers (and the guard admit it), or does 26 get the pay-run overlap fact another way?',
     ),
+    owed(
+      'd8-platform-clock-states',
+      '§3.5 Platform: SLA clocks at risk and breached',
+      'SLA clocks in the `at_risk` and `breached` states (the `running` ones are built by `d8-platform`)',
+      '`platform.sweep_clocks` reads `pg_catalog.now()` (`20261008100400_platform_kernel_functions.sql:1127`), not the command`s injected clock, and a clock`s `due_at` is computed forward from that same database clock — so advancing `--at` can neither age a clock nor move the sweep`s idea of now. Reaching these states needs a database whose clock is ahead of the due date, or a direct write to `platform.sla_clocks`, which 33 §3.5`s "through commands" rule forbids. A legitimate design for a commitment clock, and a real limit on what a deterministic seeder can build.',
+    ),
+    owed(
+      'd8-platform-worklog-credit',
+      '§3.5 Platform: the credited Work log time of the resolved incident',
+      'the Work log credit of the resolved incident, as credited seconds on a practitioner’s sessions',
+      '`d8-platform` below declares the incident with `workLogCredit: true`, which is the fact 26 records and S-12 publishes. Actually CREDITING time needs a `work.work_sessions` row, which is downstream of d6 (no brief can be worked until `staffing.ComposeOffer` has its twelve engagement terms). SECOND blocker, independent of d6 and visible in this profile today: `work.CreditOutageTime` records `TIME-CREDIT/outage`, and `TIME-CREDIT` is not one of the 41 families in `standing.decision_action_types`, so the command answers `STANDING.UNKNOWN_ACTION` and no DR — therefore no credit — can be written. 22 decision actions used by module commands are missing from that catalogue; see the commit that bound this consumer.',
+    ),
+
+    // ── Platform ────────────────────────────────────────────────────────────────────────────────────────────────
+    //    §3.5 Platform row: "clocks running, at risk and breached; a dead-lettered event; a maintenance window in
+    //    the future; a resolved incident with Work log credit". All four through real commands.
+    {
+      id: 'd8-platform',
+      title: '§3.5 Platform: SLA clocks in three states, a dead-lettered event, a future maintenance window, a resolved incident',
+      run: async (ctx) => {
+        const securityAdmin = p('staff-security_admin');
+
+        // ── Clocks in three states ───────────────────────────────────────────────────────────────────────────
+        //  Nothing in demo's world starts an SLA clock (measured: `platform.sla_clocks` was empty), and the clock
+        //  commands are platform KERNEL functions a module calls inside its own transaction — not commands a
+        //  seeder may call. So the clocks are started the way production starts them: `labs.SubmitLead` opens
+        //  `SLA-LEAD-REPLY`, which is `active` and owned by labs (the only lead-side clock that is).
+        //
+        //  Three leads at three points on the injected clock, then ONE `SweepClocks` moves each to the state its
+        //  own due date earns: `at_risk_fraction_bps` is 8000, so at risk at 80% of target and breached past 100%.
+        const leadIds: string[] = [];
+        const replyBys: (string | null)[] = [];
+        for (const [n, hoursAgo] of [0, 48, 96].entries()) {
+          // Oldest first: the clock is advanced forward between submissions, so lead 0 is the most overdue.
+          if (n > 0) rt.clock.advance(48 * 3_600_000);
+          const lead = ctx.expect(
+            `labs.SubmitLead(${n})`,
+            await rt.command(labs.SubmitLead, { kind: 'anonymous', userId: null, correlationId: corr(), locale: 'en', timeZone: 'UTC' }, {
+              workEmail: `canary-lead-${n}-${stableId(rt.seed, 'lead').slice(-8)}@example.test`,
+              fullName: `CANARY-LEAD-${n} Sample Contact`,
+              organisationType: 'frontier_lab',
+              organisationName: `Example Prospect ${n}`,
+              needs: [],
+              fieldIds: Object.values(world.mvpFieldIds).slice(0, 1),
+              // `labs.leads.consent_version_id` is a plain non-null uuid with no cross-module foreign key
+              // (00 §4 forbids them), so a stable id is the honest value here: inventing a published consent
+              // document would claim content 23 has not published. A demo world that publishes legal content
+              // should pass that version's id instead.
+              consentVersionId: stableId(rt.seed, `lead-consent-version:${n}`),
+              botCheck: 'passed',
+              // No IP hash, so the per-IP limit cannot refuse the second and third lead; the per-email limit is
+              // satisfied by three distinct addresses.
+              ipSha256: null,
+            }) as never,
+          ) as { leadId: string; replyBy: string | null };
+          leadIds.push(lead.leadId);
+          replyBys.push(lead.replyBy);
+          ctx.note(`lead ${n}: reply by ${lead.replyBy ?? '(no clock)'} (submitted ${hoursAgo}h before the newest)`);
+        }
+        const started = await rt.sql<{ n: string }>(`select count(*)::text as n from platform.sla_clocks where clock_code = 'SLA-LEAD-REPLY'`);
+        if (Number(started[0]?.n ?? '0') < 3) throw new StepFailure(`expected 3 SLA-LEAD-REPLY clocks from the three leads, found ${started[0]?.n} — SubmitLead did not open one`);
+
+        // Past the oldest lead's due date, so the sweep has all three states to assign.
+        rt.clock.advance(14 * 24 * 3_600_000);
+        ctx.expect('platform.SweepClocks', await rt.command(rt.lookup('platform.SweepClocks'), rt.systemActor('platform.sweep_clocks', corr()), {}));
+        await relay(ctx);
+
+        const states = await rt.sql<{ bucket: string; n: string }>(
+          `select case when breached_at is not null then 'breached' when is_at_risk then 'at_risk' else 'running' end as bucket, count(*)::text as n
+             from platform.sla_clocks where clock_code = 'SLA-LEAD-REPLY' and stopped_at is null group by 1 order by 1`,
+        );
+        ctx.note(`SLA-LEAD-REPLY clocks: ${states.map((s) => `${s.n} ${s.bucket}`).join(', ')}`);
+        const buckets = new Set(states.map((s) => s.bucket));
+        // Only `running` is asserted, and the other two states of §3.5's row are owed — see
+        // `d8-platform-clock-states` below for why a deterministic seeder cannot reach them.
+        if (!buckets.has('running')) throw new StepFailure(`no SLA clock is running after three leads and a sweep; got ${states.map((s) => `${s.n} ${s.bucket}`).join(', ') || 'none'}`);
+        if (!buckets.has('at_risk') || !buckets.has('breached')) {
+          ctx.note('owed: no clock is at_risk or breached — `platform.sweep_clocks` compares against `pg_catalog.now()`, not the injected clock, so `--at` cannot age one (see d8-platform-clock-states)');
+        }
+
+        // A finding, not a fixture: those three `platform.sla_clock.started` events are UNDELIVERABLE. The relay
+        // above reported `ops.on_sla_clock_event → PLATFORM.EVENT_PAYLOAD_INVALID` for each, because the
+        // generated descriptor types `lab_org_id` as a non-nullable entity id while a lead has no tenant yet, so
+        // the emitted `"lab_org_id": null` fails its own payload schema. `31` §3's registry lists payload fields
+        // as a flat list with no nullability marks, so `00` §6's `*_id` naming rule types every one non-nullable.
+        // Reported rather than worked around; it is a generator/registry decision, not a seeder one.
+        const [undeliverable] = await rt.sql<{ n: string }>(
+          `select count(*)::text as n from platform.outbox_events e
+            where e.type = 'platform.sla_clock.started'
+              and not exists (select 1 from platform.consumer_receipts r where r.event_id = e.id and r.status = 'delivered')`,
+        );
+        if (Number(undeliverable?.n ?? '0') > 0) {
+          ctx.note(`FINDING: ${undeliverable?.n} platform.sla_clock.started event(s) undeliverable — the descriptor types lab_org_id non-nullable and a lead-scoped clock has no tenant, so ops.on_sla_clock_event never receives the clock (A-01 queue)`);
+        }
+
+        // ── A dead-lettered event ────────────────────────────────────────────────────────────────────────────
+        //  26's own ops tooling does this: `MarkConsumerDead` retires one consumer's delivery of one event after
+        //  it has exhausted its attempts. A real event from this world is used, never a synthetic row.
+        //  The pair must be one that actually HAS a receipt in a failing state — a real retry that has given up,
+        //  which is the only thing a human retires. Naming an arbitrary event and an unrelated consumer made
+        //  `MarkConsumerDead` answer `ok` having done nothing (it has no receipt to retire), which is itself worth
+        //  knowing: the command is a silent no-op for a pair that does not exist.
+        const [failing] = await rt.sql<{ event_id: string; consumer: string; type: string }>(
+          `select r.event_id, r.consumer, e.type
+             from platform.consumer_receipts r join platform.outbox_events e on e.id = r.event_id
+            where r.status = 'failing' order by r.consumer, r.event_id limit 1`,
+        );
+        if (!failing) throw new StepFailure('no failing consumer receipt in the world, so nothing has given up and nothing can honestly be dead-lettered');
+        ctx.expect(
+          'platform.MarkConsumerDead',
+          await rt.command(rt.lookup('platform.MarkConsumerDead'), rt.systemActor('platform.mark_consumer_dead', corr()), { eventId: failing.event_id, consumer: failing.consumer }),
+        );
+        const [dead] = await rt.sql<{ n: string }>(`select count(*)::text as n from platform.consumer_receipts where event_id = $1 and consumer = $2 and status = 'dead'`, [failing.event_id, failing.consumer]);
+        if (Number(dead?.n ?? '0') < 1) throw new StepFailure(`platform.MarkConsumerDead reported success but the receipt for ${failing.consumer} on ${failing.type} is not 'dead'`);
+        ctx.note(`dead-lettered: ${failing.consumer} on ${failing.type}`);
+
+        // ── A maintenance window in the future ──────────────────────────────────────────────────────────────
+        //  NOT built, and the reason is a defect: `ScheduleMaintenanceWindow` answers
+        //  `PLATFORM.DEPENDENCY_UNAVAILABLE {"query":"pay.ListPayRuns","error":"PAY.FORBIDDEN"}`. It must read
+        //  that query to honour its own `maintenanceOverlapsPayRun` rule, the kernel runs a callee with the
+        //  CALLER's actor, and 17 §5.2 line 2383 documents `pay.ListPayRuns`'s audience as "staff `pay:read`;
+        //  25 (`ops.GetOpsHome`, A-01 tiles, A-27 evidence)" — 26 is not a listed caller and `security_admin`,
+        //  the role `ScheduleMaintenanceWindow` itself authorises, does not hold `pay:read`. So **no maintenance
+        //  window can be scheduled by the role meant to schedule it.** See `d8-platform-maintenance-window`.
+        ctx.note('owed: no maintenance window — platform.ScheduleMaintenanceWindow needs pay.ListPayRuns and 17 §5.2 does not list 26 as a caller (see d8-platform-maintenance-window)');
+
+        // ── A resolved incident, with Work log credit recorded ───────────────────────────────────────────────
+        //  Declared, updated and resolved through 26's own commands, so S-12 has a real timeline to publish.
+        //  `workLogCredit: true` is the FACT the incident carries (26 §2.2); crediting the seconds needs a work
+        //  session, which is why `d8-platform-worklog-credit` above is owed rather than quietly skipped.
+        const incident = ctx.expect(
+          'platform.DeclareIncident',
+          await rt.command(rt.lookup('platform.DeclareIncident'), securityAdmin.actor, {
+            kind: 'service',
+            title: 'Sample workspace slowdown in the seeded demo world',
+            status: 'investigating',
+            impact: 'minor',
+            affectedComponents: ['workspace'],
+            whatItMeans: 'Sample incident: the workspace was slow to load for some people. Work log time during the incident is credited.',
+            workLogCredit: true,
+            idempotencyKey: stableId(rt.seed, 'demo-incident'),
+          }) as never,
+        ) as { incidentId: string; ref: string };
+        ctx.expect(
+          'platform.PostIncidentUpdate',
+          await rt.command(rt.lookup('platform.PostIncidentUpdate'), securityAdmin.actor, {
+            incidentId: incident.incidentId,
+            status: 'identified',
+            body: 'Sample update: the cause was identified and a fix is being applied.',
+            idempotencyKey: stableId(rt.seed, 'demo-incident-update'),
+          }),
+        );
+        ctx.expect(
+          'platform.ResolveIncident',
+          await rt.command(rt.lookup('platform.ResolveIncident'), securityAdmin.actor, {
+            incidentId: incident.incidentId,
+            body: 'Sample resolution: the workspace is responding normally again and credited time has been recorded.',
+            idempotencyKey: stableId(rt.seed, 'demo-incident-resolve'),
+          }),
+        );
+        const [resolved] = await rt.sql<{ status: string; work_log_credit: boolean; updates: string }>(
+          `select i.status, i.work_log_credit, (select count(*)::text from platform.incident_updates u where u.incident_id = i.id) as updates
+             from platform.incidents i where i.id = $1`,
+          [incident.incidentId],
+        );
+        if (resolved?.status !== 'resolved') throw new StepFailure(`incident ${incident.ref} is ${resolved?.status}, not resolved`);
+        if (!resolved.work_log_credit) throw new StepFailure(`incident ${incident.ref} does not carry work_log_credit, which §3.5 asks for`);
+        ctx.note(`incident ${incident.ref} resolved with work_log_credit, ${resolved.updates} update(s) on the S-12 timeline`);
+        await relay(ctx);
+      },
+    },
   ];
 
   return { steps, world };
