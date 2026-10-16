@@ -80,10 +80,13 @@ module.exports = {
     },
     {
       name: 'no-deep-module-import',
-      comment: 'Outside a module only its src/index.ts (and platform worker.ts) may be imported (B2).',
+      comment:
+        'Outside a module only its declared entry points may be imported: src/index.ts, platform worker.ts ' +
+        '(ADR-0020), work client.ts (ADR-0040). 33 §2.5 B2. Each extra entry point is named here rather than ' +
+        'matched by a glob, so adding one is a decision with an ADR, not a filename convention.',
       severity: 'error',
       from: { path: '^(apps|packages)/' },
-      to: { path: '^modules/[^/]+/src/', pathNot: '^modules/[^/]+/src/index\\.ts$|^modules/platform/src/worker\\.ts$' },
+      to: { path: '^modules/[^/]+/src/', pathNot: '^modules/[^/]+/src/index\\.ts$|^modules/platform/src/worker\\.ts$|^modules/work/src/client\\.ts$' },
     },
     {
       name: 'no-circular',

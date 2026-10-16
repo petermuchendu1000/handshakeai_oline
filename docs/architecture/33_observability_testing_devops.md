@@ -198,7 +198,7 @@ Six layers; each one fails CI on its own.
 | # | Layer | Mechanism | Catches |
 |---|---|---|---|
 | B1 | Package manager | pnpm strict `node_modules` (no hoisting, `.npmrc`: `shamefully-hoist=false`, `strict-peer-dependencies=true`); a package can import only what its `package.json` declares | A module importing a package it did not declare |
-| B2 | Package exports | Every module's `exports` map lists only `"."` (platform adds `"./worker"`); contracts exports `"./<schema>"` sub-paths | Deep imports such as `@pantheons/pay/src/domain/x` |
+| B2 | Package exports | Every module's `exports` map lists `"."`, plus a declared browser-safe entry point only where a module document requires one: `platform` adds `"./worker"` (ADR-0020) and `work` adds `"./client"` (ADR-0040 — the pure brief-type plugins, the RFC 8785 hash and the Work-log meter rules that `15` §2.3.2 and §4.6 require to run identically in the browser and on the server; its import graph is `zod` and `@pantheons/kernel` only, so it never reaches `server-only` or `@pantheons/db`). Contracts exports `"./<schema>"` sub-paths. A new module entry point needs an ADR | Deep imports such as `@pantheons/pay/src/domain/x` |
 | B3 | dependency-cruiser (`.dependency-cruiser.cjs`, run by `pnpm arch:deps`) | Rules below | Cross-module imports, impure domain code, forbidden module edges named in module docs, cycles |
 | B4 | ESLint (`eslint-plugin-pantheons`) | Custom rules below | Code-level patterns lint can see and dependency rules cannot |
 | B5 | Module manifest architecture tests (`tooling/arch`, run by `pnpm arch:graph`) | Each module's `manifest.ts` is loaded and checked as a graph | Event, query and job wiring rules from `00` and `03` |
