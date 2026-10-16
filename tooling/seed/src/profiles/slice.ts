@@ -22,6 +22,7 @@ import * as vetting from '@pantheons/vetting';
 import * as work from '@pantheons/work';
 import type { ActorContext, StaffRole } from '@pantheons/kernel';
 import type { SeedRuntime } from '../composition';
+import { contractProject } from '../contracting';
 import { stableId } from '../determinism';
 import { bindPractitioner, createPersona, sha256Hex, type Persona } from '../personas';
 import { StepFailure, type Step, type StepContext } from '../steps';
@@ -408,6 +409,10 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
             codeName: 'SAMPLE-1',
             securityTier: 'standard',
             timeZone: 'UTC',
+            // No MVP command adds a scope to a project that already exists (`CreateProjectScope` creates its own
+            // project), and `DraftSowVersion` for an initial SOW refuses without one (13 §3.3, §3.6) — so the
+            // scope has to come from here, or step `03c-contract` can never draft the SOW the engagement needs.
+            withScope: true,
           }) as never,
         ) as { projectId: string; labOrgId: string };
         world.projectId = project.projectId;
@@ -475,6 +480,48 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         ctx.soft('labs.MakeReleaseEffective', await rt.command(labs.MakeReleaseEffective, rt.systemActor('labs.make_release_effective', corr()), { standardReleaseId: release.standardReleaseId }));
         await relay(ctx, true);
         ctx.note(`standard ${drafted.standardVersionId}, release ${release.standardReleaseId}`);
+      },
+    },
+
+    // ── 1b. Contracting: the scope, the SOW and both signatures ─────────────────────────────────────────────────
+    //  `labs.OpenEngagement` needs a phase of panel_forming/pilot/production AND a signed SOW (13 §4.8 item 2,
+    //  §3.13), and only `SendSow` and a fully executed `SignSow` move the phase there (13 §3.4). `DefineEngagement`
+    //  also copies `wind_down_billing` from the signed SOW version (13 §4.8 item 1, `35` R-104), so this runs
+    //  before 06, not merely before OpenEngagement.
+    {
+      id: '03c-contract',
+      title: 'labs: scope submitted, SOW drafted, sent and signed by both sides (project reaches panel_forming)',
+      run: async (ctx) => {
+        const contracted = await contractProject(
+          rt,
+          {
+            projectId: need('projectId'),
+            // lab_admin holds projects:write and sow:approve (10 §2.2); the persona is aal2 and bound to the tenant.
+            labActor: p('lab-admin').actor,
+            deliveryLeadActor: p('supply-ops').actor,
+            // legal_approver holds sow:approve; the company signatory signs last (13 §4.3 items 4–5).
+            companySignatoryActor: p('content-designer').actor,
+            fieldIds: [FIELD_INTERNAL_MEDICINE],
+            briefTypeCodes: ['pairwise'],
+            sectorLabel: 'frontier_lab',
+            currency: 'GBP',
+            plannedStartOn: new Date(Date.parse(rt.clock.peek()) + 86_400_000).toISOString().slice(0, 10),
+            // Over 28 days on purpose: at 28 or under, `SendSow` reads `C2.min_notice_days.short`, which has no
+            // decided value and is deliberately unseeded, so a shorter SOW fails closed on PARAMETER_MISSING.
+            plannedEndOn: new Date(Date.parse(rt.clock.peek()) + 90 * 86_400_000).toISOString().slice(0, 10),
+            practitionerNoticeDays: 14,
+            labEndingNoticeDays: 14,
+            contentRetentionDays: 90,
+            securityTier: 'standard',
+            plannedPanelSize: 8,
+            expectedHoursPerWeek: 20,
+            plannedRateMinor: '9500',
+            windDownBilling: 'absorbed',
+          },
+          (text) => ctx.note(text),
+        );
+        await relay(ctx, true);
+        ctx.note(`sow version ${contracted.sowVersionId}`);
       },
     },
 

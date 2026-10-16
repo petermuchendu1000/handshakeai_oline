@@ -100,12 +100,38 @@ export async function sha256Hex(text: string): Promise<string> {
 export async function createPersona(rt: SeedRuntime, spec: PersonaSpec, correlationId: string): Promise<Persona> {
   const userId = stableId(rt.seed, `user:${spec.key}`);
   const sessionId = stableId(rt.seed, `session:${spec.key}`);
-  const email = `canary-${spec.key}@example.test`;
+  /**
+   * The address is scoped to the run seed, not just the persona key, and that is load-bearing rather than tidy.
+   *
+   * A persona key is the same in every profile — `minimal`, `demo` and `e2e` all have a `practitioner` — while
+   * the user id comes from `stableId(seed, …)` and the seed is per-profile. With `canary-<key>@example.test` the
+   * two profiles therefore claimed the SAME address under DIFFERENT user ids, and
+   * `uq_contact_points__kind_value_sha256` admits only one of them: the second profile's `CompleteSignIn` failed
+   * with `IAM.INTERNAL {"sqlstate":"23505","constraint":"uq_contact_points__kind_value_sha256"}`, an opaque
+   * internal error for what is really "another profile's world is already here". Clearing the loser's row is not
+   * a fix either: `CompleteSignIn` creates the contact point only on a first sign-in, and `iam.users` survives
+   * between runs, so the robbed persona never gets its address back and ends up signed in with no e-mail — which
+   * is what `minimal`'s X10 step then reported as "expected six token-carrying direct-identifier fields, read
+   * back 5".
+   *
+   * **`main.yml` does exactly this.** It seeds `--profile=minimal` for `turbo run test:int` (line 97) and then
+   * `--profile=e2e` for Playwright (line 116) against the same local Supabase, so the collision is a CI failure
+   * waiting for `apps/e2e` to exist, not a local inconvenience. Scoping the local part removes the class: two
+   * profiles now describe two sets of people, which is what they always were.
+   *
+   * Still every §3.5 rule: obviously fictional, `example.test`, `canary-` prefixed for the X10 scans, and
+   * deterministic — the tag is derived from the seed alone, so a given `--seed` gives the same address on every
+   * machine. The tag comes from the tail of `stableId`, because its leading characters are a fixed UUIDv7
+   * timestamp prefix that is identical for every seed.
+   */
+  const seedTag = stableId(rt.seed, 'persona-address-scope').slice(-8);
+  const email = `canary-${spec.key}-${seedTag}@example.test`;
   const emailSha256 = await sha256Hex(email);
 
   // A row left by an older run under a different id would collide on `auth.users.email`. These are this seeder's
   // own synthetic personas (the `canary-…@example.test` guard is deliberate), so the stale one goes.
   await rt.sql(`delete from auth.users where email = $1 and id <> $2 and email like 'canary-%@example.test'`, [email, userId]);
+
 
   // GoTrue scans these token columns into Go `string`s, so a NULL in any of them makes every
   // `/auth/v1/admin/users/*` and token call fail with `500 Database error loading user`

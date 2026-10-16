@@ -17,7 +17,7 @@
 import { STAFF_ROLES, type StaffRole } from '@pantheons/kernel';
 import type { SeedRuntime } from '../composition';
 import { createPersona, type Persona, type PersonaGrant } from '../personas';
-import { StepFailure, type Step, type StepContext } from '../steps';
+import { StepFailure, type Step } from '../steps';
 import { minimalSteps, type MinimalWorld } from './minimal';
 
 /**
@@ -56,28 +56,39 @@ const TWO_PERSON_RULES: readonly { readonly commitment: string; readonly role: S
   { commitment: 'C5', role: 'finance_approver', what: 'pay runs, holds and forfeiture' },
 ];
 
-/** Which team each staff role sits in, so `iam.staff_members.team` is not one value for twenty people. */
+/**
+ * Which team each staff role sits in. `iam.staff_members.team` is not decoration: 10 §2 line 626 says it is
+ * "Used by 'approver from a different team' rules (Ops §0.5)", and 25 §4.12's SoD table marks eleven of its
+ * seventeen rules "Different team: yes". So a world where twenty people share one team cannot exercise them.
+ *
+ * `ck_staff_members__team` fixes the sixteen allowed values; **no document maps a role to one of them**, so this
+ * mapping is the seeder's, made as the obvious 1:1 (each role to the team named after its function) and recorded
+ * here rather than buried. The two that are not purely mechanical: `external_auditor` goes to `external`, which
+ * is the team value R-087's contracted people need if a "different team" rule is ever to be met by one of them;
+ * and `data_owner` goes to `data` rather than `security`, because 25 §4.12's `ledger.freeze` and
+ * `signal_input.reclassify` both pair `data_owner` with `legal_approver` across teams.
+ */
 const TEAM_OF: Readonly<Record<StaffRole, string>> = {
-  vetting_reviewer: 'supply',
-  verification_officer: 'supply',
+  vetting_reviewer: 'vetting',
+  verification_officer: 'vetting',
   supply_ops: 'supply',
   delivery_lead: 'delivery',
-  qa_lead: 'delivery',
+  qa_lead: 'qa',
   finance_preparer: 'finance',
   finance_approver: 'finance',
-  ts_investigator: 'trust_and_safety',
-  ts_lead: 'trust_and_safety',
-  welfare_lead: 'trust_and_safety',
+  ts_investigator: 'trust_safety',
+  ts_lead: 'trust_safety',
+  welfare_lead: 'welfare',
   appeals_reviewer: 'appeals',
   appeals_lead: 'appeals',
-  data_owner: 'security',
+  data_owner: 'data',
   comms_editor: 'comms',
   legal_approver: 'legal',
   security_admin: 'security',
   support_agent: 'support',
   practitioner_advocate: 'advocacy',
-  content_designer: 'comms',
-  external_auditor: 'audit',
+  content_designer: 'content',
+  external_auditor: 'external',
 };
 
 export interface DemoStaffMember {
@@ -150,37 +161,69 @@ export function demoSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Dem
         // this step could write is `all`/`all`, which is the thing §3.5 asks it not to be.
         if (labOrgIds.length === 0) throw new StepFailure('no tenants in the world (minimal step 02 failed), so a `listed` client scope has no lab org to list');
 
-        // The granter and second approver. 10 §4 line 1351 makes the unattributed grant the bootstrap one only, so
-        // every grant below names a human granter and a distinct second approver — which is also what
-        // `ck_access_grants__no_self_grant` and `ck_access_grants__second_approver` are there to enforce.
-        const granter = p('staff');
-        const secondApprover = p('staff-finance');
-
         const fieldIds = Object.values(world.mvpFieldIds);
-        let i = 0;
-        for (const role of STAFF_ROLES) {
-          i += 1;
-          // Scoped, and visibly so: each person reaches one tenant and one field rather than everything, and the
-          // grants expire on a spread of near dates so that `iam.expire_access_grants` has something to do and
-          // A-24's expiring-access review has rows to show. `security_admin` is the one exception: 10 §4 line 1351
-          // makes it the bootstrap role that approves other grants, and a `listed` client scope would stop it
-          // administering the tenant it is not listed against.
-          const scoped: PersonaGrant = role === 'security_admin'
-            ? { clientScope: 'all', fieldScope: 'all', expiresInDays: 365, grantedByUserId: granter.userId, secondApproverUserId: secondApprover.userId }
-            : {
-                clientScope: 'listed',
-                clientLabOrgIds: [labOrgIds[i % labOrgIds.length] as string],
-                fieldScope: 'listed',
-                fieldIds: [fieldIds[i % fieldIds.length] as string],
-                expiresInDays: 30 + (i % 7) * 15,
-                grantedByUserId: granter.userId,
-                secondApproverUserId: secondApprover.userId,
-              };
+
+        // `security_admin` comes first, because 25 §4.12's `staff_access.grant_above_read` rule makes it the actor
+        // on `iam.GrantStaffAccess` — so it is the granter of every grant below rather than a grantee like the
+        // others. Its own grant is the one 10 §4 line 1351 allows to come from the bootstrap pair, and it keeps
+        // `all`/`all` because a `listed` client scope would stop it administering a tenant it is not listed
+        // against. Everything else is `listed`.
+        const bootstrapGranter = p('staff');
+        const bootstrapSecond = p('staff-finance');
+        const adminKey = 'staff-security_admin';
+        world.personas[adminKey] = await createPersona(
+          rt,
+          {
+            key: adminKey,
+            displayName: 'security admin',
+            host: 'ops',
+            staffRoles: ['security_admin'],
+            team: TEAM_OF.security_admin,
+            grant: { clientScope: 'all', fieldScope: 'all', expiresInDays: 365, grantedByUserId: bootstrapGranter.userId, secondApproverUserId: bootstrapSecond.userId },
+          },
+          corr(),
+        );
+        world.staff.push({ key: adminKey, role: 'security_admin', userId: world.personas[adminKey]?.userId as string, isExternal: false, clientScope: 'all', fieldScope: 'all', expiresInDays: 365 });
+
+        const granter = p(adminKey);
+
+        /**
+         * One role, one person, one scoped grant. Scoped visibly: each person reaches one tenant and one field
+         * rather than everything, and the grants expire on a spread of near dates so that
+         * `iam.expire_access_grants` has something to do and A-24's expiring-access review has rows to show.
+         */
+        const addStaff = async (role: StaffRole, n: number, secondApproverUserId: string): Promise<void> => {
+          const scoped: PersonaGrant = {
+            clientScope: 'listed',
+            clientLabOrgIds: [labOrgIds[n % labOrgIds.length] as string],
+            fieldScope: 'listed',
+            fieldIds: [fieldIds[n % fieldIds.length] as string],
+            expiresInDays: 30 + (n % 7) * 15,
+            grantedByUserId: granter.userId,
+            secondApproverUserId,
+          };
           const key = `staff-${role}`;
           world.personas[key] = await createPersona(rt, { key, displayName: role.replace(/_/g, ' '), host: 'ops', staffRoles: [role], team: TEAM_OF[role], grant: scoped }, corr());
           world.staff.push({ key, role, userId: world.personas[key]?.userId as string, isExternal: false, clientScope: scoped.clientScope, fieldScope: scoped.fieldScope, expiresInDays: scoped.expiresInDays });
+        };
+
+        // `legal_approver` is second, for the same reason `security_admin` was first: it is the second approver on
+        // every grant after it. 25 §4.12 gives the second approver on `staff_access.grant_above_read` as "manager
+        // of grantee" with "Different team: yes", and `demo` seeds no manager hierarchy —
+        // `iam.staff_members.manager_staff_member_id` is null for every persona here — so it cannot supply that
+        // person. `legal_approver` is the nearest real stand-in: a distinct human on a different team from the
+        // granter and from every grantee but itself. Seeding the hierarchy is the honest fix and is owed; the step
+        // records that below rather than leaving it implied.
+        await addStaff('legal_approver', 1, bootstrapSecond.userId);
+        const secondApprover = p('staff-legal_approver');
+
+        let i = 1;
+        for (const role of STAFF_ROLES.filter((r) => r !== 'security_admin' && r !== 'legal_approver')) {
+          i += 1;
+          await addStaff(role, i, secondApprover.userId);
         }
         ctx.note(`${world.staff.length} internal staff personas, one per role in STAFF_ROLES`);
+        ctx.note('owed: no manager hierarchy is seeded (iam.staff_members.manager_staff_member_id is null), so the second approver on these grants is legal_approver rather than the "manager of grantee" 25 §4.12 names for staff_access.grant_above_read');
 
         // Read the grants back rather than trusting the inserts: the whole point of this step is that the grants
         // are scoped and expiring, and an `all`/`all` grant that slipped through would make every later scope
@@ -206,8 +249,8 @@ export function demoSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Dem
       id: 'd3-external-people',
       title: 'the contracted people of 35 R-087 as external staff accounts (K4), so a two-person control has two humans',
       run: async (ctx) => {
-        const granter = p('staff');
-        const secondApprover = p('staff-finance');
+        const granter = p('staff-security_admin');
+        const secondApprover = p('staff-legal_approver');
         const labOrgIds = world.tenants.map((t) => t.labOrgId);
         const fieldIds = Object.values(world.mvpFieldIds);
 
@@ -225,7 +268,11 @@ export function demoSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Dem
           if (grant.clientLabOrgIds?.length === 0 || grant.fieldIds?.length === 0) throw new StepFailure('no tenant or no field to scope a contracted grant to (an earlier step failed)');
           world.personas[ext.key] = await createPersona(
             rt,
-            { key: ext.key, displayName: `external ${ext.role.replace(/_/g, ' ')}`, host: 'ops', staffRoles: [ext.role], team: TEAM_OF[ext.role], isExternal: true, externalAffiliation: ext.affiliation, grant },
+            // `team: 'external'`, not the role's own team: `ck_staff_members__team` carries an `external` value
+            // for exactly these people, and it is what lets a contracted approver satisfy a rule 25 §4.12 marks
+            // "Different team: yes" — the external QA/Standards approver sits in `external` while the internal
+            // `qa_lead` sits in `qa`, which is what C3's `standards.publish` rule needs.
+            { key: ext.key, displayName: `external ${ext.role.replace(/_/g, ' ')}`, host: 'ops', staffRoles: [ext.role], team: 'external', isExternal: true, externalAffiliation: ext.affiliation, grant },
             corr(),
           );
           world.staff.push({ key: ext.key, role: ext.role, userId: world.personas[ext.key]?.userId as string, isExternal: true, clientScope: grant.clientScope, fieldScope: grant.fieldScope, expiresInDays: grant.expiresInDays });
