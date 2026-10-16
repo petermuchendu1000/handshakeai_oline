@@ -24,7 +24,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import type { ModuleManifest } from '@pantheons/kernel';
@@ -68,6 +68,19 @@ const LIST_CONCURRENCY = 4;
 function fail(message: string): never {
   process.stderr.write(`test:ids: ${message}\n`);
   process.exit(2);
+}
+
+/**
+ * A path argument, resolved against the REPOSITORY ROOT rather than the working directory.
+ *
+ * `pnpm test:ids` is `pnpm --filter @pantheons/release test-ids`, and pnpm runs a filtered script with the
+ * PACKAGE as its working directory. So `pnpm run test:ids --tap .enforcement/pgtap.tap` — which is what both
+ * workflows pass, pointing at the file `pnpm test:db:tap` wrote at the root — looked for
+ * `tooling/release/.enforcement/pgtap.tap` and exited 2. Every path this CLI takes is written by someone standing
+ * at the root, so that is what a relative one means here. An absolute path is untouched.
+ */
+function fromRoot(path: string): string {
+  return isAbsolute(path) ? path : resolve(REPO_ROOT, path);
 }
 
 function log(message: string): void {
@@ -294,8 +307,8 @@ async function collectPlaywright(fromFile: string | undefined): Promise<{ scan: 
   let report: unknown;
   let how: string;
   if (fromFile !== undefined) {
-    report = JSON.parse(await readFile(fromFile, 'utf8')) as unknown;
-    how = `--playwright ${relative(REPO_ROOT, resolve(fromFile))}`;
+    report = JSON.parse(await readFile(fromRoot(fromFile), 'utf8')) as unknown;
+    how = `--playwright ${relative(REPO_ROOT, fromRoot(fromFile))}`;
   } else {
     if (!existsSync(join(E2E_DIR, 'package.json'))) {
       return {
@@ -348,7 +361,7 @@ const DEFAULT_TAP = join(REPO_ROOT, '.enforcement', 'pgtap.tap');
 function collectPgTap(tapFile: string | undefined): { scan: CodeScan; state: SourceState } {
   const empty: CodeScan = { tests: [], malformed: [], examined: [] };
   const sqlCount = existsSync(PGTAP_DIR) ? sqlFiles(PGTAP_DIR).length : 0;
-  const path = tapFile ?? (existsSync(DEFAULT_TAP) ? DEFAULT_TAP : undefined);
+  const path = tapFile === undefined ? (existsSync(DEFAULT_TAP) ? DEFAULT_TAP : undefined) : fromRoot(tapFile);
   if (path === undefined) {
     return {
       scan: empty,
@@ -367,7 +380,7 @@ function collectPgTap(tapFile: string | undefined): { scan: CodeScan; state: Sou
     };
   }
   const scan = scanPgTapTap(readFileSync(path, 'utf8'));
-  const detail = `${relative(REPO_ROOT, resolve(path))} (${sqlCount} .sql file(s) in the tree)`;
+  const detail = `${relative(REPO_ROOT, path)} (${sqlCount} .sql file(s) in the tree)`;
   if (scan.examined.length === 0) {
     return { scan, state: { name: 'pgtap', collected: false, detail: `${detail} holds no TAP assertion line at all; the suite asserted nothing, which is not a pass`, idCount: 0, titleCount: 0 } };
   }
@@ -492,7 +505,7 @@ async function main(): Promise<void> {
   const [vitest, playwright] = await Promise.all([
     values.vitest === undefined
       ? collectVitest()
-      : readFile(values.vitest, 'utf8').then((text) => {
+      : readFile(fromRoot(values.vitest), 'utf8').then((text) => {
           const parsed = JSON.parse(text) as unknown;
           if (!Array.isArray(parsed)) fail(`--vitest ${values.vitest ?? ''} is not a \`vitest list --json\` array`);
           const scan = scanVitestList(parsed, REPO_ROOT, sourceReader());
@@ -501,7 +514,7 @@ async function main(): Promise<void> {
             state: {
               name: 'vitest' as const,
               collected: scan.examined.length > 0,
-              detail: `--vitest ${relative(REPO_ROOT, resolve(values.vitest ?? ''))}; ${scan.phantoms.length} listed entr(y/ies) rejected as not a test call`,
+              detail: `--vitest ${relative(REPO_ROOT, fromRoot(values.vitest ?? ''))}; ${scan.phantoms.length} listed entr(y/ies) rejected as not a test call`,
               idCount: new Set(scan.tests.map((t) => t.id)).size,
               titleCount: scan.examined.length,
             },
@@ -537,7 +550,7 @@ async function main(): Promise<void> {
     idShapedTitles: registry.findings.filter((f) => f.code === 'id_shaped_title_in_code').length,
   });
 
-  const out = values.out === undefined ? DEFAULT_OUT : resolve(values.out);
+  const out = values.out === undefined ? DEFAULT_OUT : fromRoot(values.out);
   mkdirSync(dirname(out), { recursive: true });
   const artefact = {
     // 33 §7.2 "Output": `test-ids.json` (ID → layer, file, module, commitment), uploaded as a CI artefact; it is
