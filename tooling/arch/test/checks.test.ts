@@ -306,6 +306,21 @@ describe('module manifest checks (33 §2.5)', () => {
         'error|12 dr-action-catalogued|standing|no migration seeds standing.decision_action_types; the action catalogue is missing',
       ]);
     });
+
+    test('an action built at run time is reported as unchecked, naming the family the template fixes', () => {
+      const out = runChecks([manifest('staffing', 14)], {
+        ...ctx,
+        decisionActions: {
+          registered: new Set(['ENG-END/withdraw']),
+          used: new Map(),
+          templated: [{ module: 'staffing', file: 'modules/staffing/src/commands/_endings.ts', line: 56, family: 'ENG-END', expression: '`ENG-END/${notice.reasonCode}`' }],
+        },
+      }).map((f) => `${f.severity}|${f.check}|${f.module}|${f.message}`);
+      expect(out).toHaveLength(1);
+      expect(out[0]).toContain('warning|12 dr-action-unreadable|staffing|modules/staffing/src/commands/_endings.ts:56');
+      expect(out[0]).toContain('Only the family `ENG-END` is fixed');
+      expect(out[0]).toContain('is NOT checked against standing.decision_action_types');
+    });
   });
 
   // 13 guards the other half of a Decision Record. `record_decision` splits `reasonCode` on '/', so a bare code
@@ -319,6 +334,7 @@ describe('module manifest checks (33 §2.5)', () => {
       action,
       code,
       expression: code === null ? 'input.reasonCode' : null,
+      kind: 'call',
     });
     const withCodes = (recorded: RecordedReasonCode[], families: Record<string, string[]> = { 'GOLD/publish': ['GOLD'] }, known?: string[]): string[] =>
       runChecks([manifest('quality', 16), manifest('work', 15)], {
@@ -368,6 +384,20 @@ describe('module manifest checks (33 §2.5)', () => {
       expect(warnings).toHaveLength(1);
       expect(warnings[0]).toContain('TIME-CREDIT-OUTAGE');
       expect(warnings[0]).toContain('known backlog');
+    });
+
+    test('a zod `.default()` reason code is checked too, not only the one at the call', () => {
+      const out = withCodes([{ module: 'work', file: 'modules/work/src/commands/catalogue.ts', line: 229, action: null, code: 'CONFIG-PUBLISH', expression: null, kind: 'default' }]);
+      expect(out).toHaveLength(1);
+      expect(out[0]).toContain('error|13 dr-reason-code-shape|work|');
+      expect(out[0]).toContain("defaults a Decision Record `reasonCode` to 'CONFIG-PUBLISH'");
+    });
+
+    test('an UPPERCASE code is malformed even with a slash, because ck_reason_codes__code is lowercase', () => {
+      const out = withCodes([rc('TIME-CREDIT/OUTAGE')]);
+      expect(out).toHaveLength(1);
+      expect(out[0]).toContain('error|13 dr-reason-code-shape|quality|');
+      expect(out[0]).toContain('ck_reason_codes__code');
     });
 
     test('a backlog entry nobody records any more warns that it is stale', () => {

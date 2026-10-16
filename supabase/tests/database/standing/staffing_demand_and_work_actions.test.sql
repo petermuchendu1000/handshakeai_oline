@@ -32,14 +32,17 @@ select is((select count(*)::int from standing.decision_action_types
           'standing.work_decision_actions_seeded: both actions of 15 §3.4 and §5.1 are catalogued to work');
 
 -- `is_adverse` is the flag that decides whether a `system` actor needs a human's authorising DR (18 §2.2, X6).
--- Exactly two of the fourteen are adverse to the practitioner: the partial ending that takes contracted hours
--- (14 §3.10, §4.9, D-03) and the human-only referral disqualification (14 §3.15, §4.12).
+-- Three of 14's and 15's actions are adverse to the practitioner: the partial ending that takes contracted hours
+-- (14 §3.10, §4.9, D-03), the human-only referral disqualification (14 §3.15, §4.12), and the rejection of a
+-- correction to the practitioner's own Work log, whose route to contest it is 17's pay query from E-31
+-- (15 §3.7, `20261016170200`). An exact enumeration on purpose: a fourth that appears without being argued for
+-- here is a flag someone set by analogy.
 select results_eq(
   $$ select action from standing.decision_action_types
       where owning_module in ('staffing','work') and is_adverse and action not like 'INTAKE/%' and action not like 'PANEL/%'
       order by action $$,
-  $$ values ('ENG-END/hours_reduced'), ('REFERRAL/disqualify') $$,
-  'standing.staffing_demand_decision_actions_seeded: only the hours reduction and the referral disqualification are adverse');
+  $$ values ('ENG-END/hours_reduced'), ('REFERRAL/disqualify'), ('TIME-CORR/reject') $$,
+  'standing.staffing_demand_decision_actions_seeded: only the hours reduction, the referral disqualification and the rejected time correction are adverse');
 
 -- `requires_second_approver` is true only where the document makes the two-person rule UNCONDITIONAL on the
 -- transition that records the DR: 14 §3.6 (two approvers, always) and 15 §5.1/§6.1 + D-44. 14's other two-person

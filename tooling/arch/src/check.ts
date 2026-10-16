@@ -17,7 +17,7 @@ import { readEventRegistry } from './generate/registry.js';
 import { registeredSubjectTypes, usedSubjectTypes } from './generate/subject-types.js';
 import { KNOWN_LOCAL_UPSTREAM_DESCRIPTORS, localUpstreamDescriptors, publishedQueryDescriptors } from './generate/local-descriptors.js';
 import { KNOWN_UNDECLARED_PAYLOAD_READS, scanPayloadReads } from './generate/payload-reads.js';
-import { KNOWN_UNCATALOGUED_DECISION_ACTIONS, registeredDecisionActions, usedDecisionActions } from './generate/decision-actions.js';
+import { KNOWN_UNCATALOGUED_DECISION_ACTIONS, registeredDecisionActions, templatedDecisionActions, usedDecisionActions } from './generate/decision-actions.js';
 import { KNOWN_MALFORMED_REASON_CODES, decisionActionFamilies, recordedReasonCodes } from './generate/reason-codes.js';
 import { runChecks, type Finding } from './checks.js';
 
@@ -40,7 +40,7 @@ const findings: Finding[] = runChecks(manifests, {
   subjectTypes: { registered: registeredSubjectTypes(), used: usedSubjectTypes() },
   upstreamDescriptors: { published: publishedQueryDescriptors(), local: localUpstreamDescriptors(), known: KNOWN_LOCAL_UPSTREAM_DESCRIPTORS },
   payloadReads: { scan: scanPayloadReads(), known: KNOWN_UNDECLARED_PAYLOAD_READS },
-  decisionActions: { registered: registeredDecisionActions(), used: usedDecisionActions(), known: KNOWN_UNCATALOGUED_DECISION_ACTIONS },
+  decisionActions: { registered: registeredDecisionActions(), used: usedDecisionActions(), known: KNOWN_UNCATALOGUED_DECISION_ACTIONS, templated: templatedDecisionActions() },
   reasonCodes: { recorded: recordedReasonCodes(), families: decisionActionFamilies(), known: KNOWN_MALFORMED_REASON_CODES },
 });
 

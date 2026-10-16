@@ -90,7 +90,18 @@ export const WithdrawTimeCorrection = defineCommand({
 
 export const DecideTimeCorrection = defineCommand({
   name: 'work.DecideTimeCorrection',
-  input: z.object({ correctionId: z.uuid(), outcome: z.enum(['accept', 'reject']), reason: z.string().trim().min(1).max(1000), reasonCode: z.string().min(1).default('TIME-CORR-REVIEWED') }),
+  /**
+   * `reasonCode` follows the outcome, as the action does.
+   *
+   * It defaulted to the single literal `'TIME-CORR-REVIEWED'`, which `standing.record_decision` splits on '/'
+   * into the family `TIME-CORR-REVIEWED` and the empty code — nothing matches, so every decision failed
+   * `STANDING.REASON_CODE_NOT_CURRENT` and no correction could be accepted or rejected at all. The taxonomy
+   * could not hold that string either: `ck_reason_codes__code` is `^[a-z][a-z0-9_]{1,63}$`. It also said nothing
+   * about which way the decision went, so a reason and its action could disagree. Omitting the field now takes
+   * the code of whichever action the outcome selects, and a caller that supplies one must supply a TIME-CORR code
+   * (`20261016170200` seeds `accept` and `reject`).
+   */
+  input: z.object({ correctionId: z.uuid(), outcome: z.enum(['accept', 'reject']), reason: z.string().trim().min(1).max(1000), reasonCode: z.string().regex(/^TIME-CORR\/[a-z][a-z0-9_]{1,63}$/).optional() }),
   output: z.object({ correctionId: z.uuid(), status: z.enum(['accepted', 'rejected']), decisionRecordId: z.string() }),
   consequential: true,
   reasonFamily: 'TIME-CORR',
@@ -108,7 +119,7 @@ export const DecideTimeCorrection = defineCommand({
     return ctx.asWriter('work', async (w) => {
       const dr = await ctx.recordDecision({
         action: input.outcome === 'accept' ? 'TIME-CORR/accept' : 'TIME-CORR/reject',
-        reasonCode: input.reasonCode,
+        reasonCode: input.reasonCode ?? (input.outcome === 'accept' ? 'TIME-CORR/accept' : 'TIME-CORR/reject'),
         reasoning: input.reason,
         subject: { type: 'time_correction', id: c.id },
         subjectPractitionerId: c.practitionerId,

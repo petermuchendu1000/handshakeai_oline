@@ -63,6 +63,13 @@ export interface RecordedReasonCode {
   readonly code: string | null;
   /** The source text of a non-literal expression, for the warning. */
   readonly expression: string | null;
+  /**
+   * `call` for a `reasonCode` beside a `recordDecision`, `default` for a zod `.default('…')` in a command's
+   * input schema. A default has no action to check the family against, but its SHAPE is still decidable — and
+   * that is where `work.PublishBriefConfigVersion`'s `CONFIG-PUBLISH` hid, invisible to the first version of
+   * this scan, because the call site only passes `input.reasonCode` through.
+   */
+  readonly kind: 'call' | 'default';
 }
 
 function sourceFiles(dir: string): string[] {
@@ -105,6 +112,27 @@ export function recordedReasonCodes(): RecordedReasonCode[] {
           action,
           code: rc[2] ?? null,
           expression: rc[2] === undefined ? (rc[1] ?? '').trim() : null,
+          kind: 'call',
+        });
+      }
+      // A `reasonCode` DEFAULT in a command's input schema. It reaches the recorder whenever the caller omits
+      // the field, so a malformed one is the same dead command — and the call site shows only
+      // `input.reasonCode`, which this scan reports as unreadable and cannot judge.
+      //
+      // Only in a file that records a decision at all: `work.WithdrawItems` has a `reasonCode` input and is
+      // `consequential: false`, so its default is a withdrawal reason and nothing to do with 18's taxonomy.
+      if (!lines.some((l) => l.includes('recordDecision('))) continue;
+      for (let i = 0; i < lines.length; i++) {
+        const d = /\breasonCode:\s*z\b[^,\n]*?\.default\('([^']*)'\)/.exec(lines[i] ?? '');
+        if (!d) continue;
+        out.push({
+          module: m.schema,
+          file: file.startsWith(REPO_ROOT) ? file.slice(REPO_ROOT.length) : file,
+          line: i + 1,
+          action: null,
+          code: d[1] ?? '',
+          expression: null,
+          kind: 'default',
         });
       }
     }

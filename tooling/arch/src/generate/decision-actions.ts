@@ -54,15 +54,84 @@ function sourceFiles(dir: string): string[] {
 }
 
 /** Every `action: 'FAMILY/verb'` literal a module's source records, by module schema. */
+/**
+ * `action:` followed by a CHOICE between literals rather than one literal — a ternary, usually on an outcome.
+ * `ACTION_LITERAL` needs the quote to follow `action:` directly, so it saw none of these:
+ * `work.DecideTimeCorrection` picks between `'TIME-CORR/accept'` and `'TIME-CORR/reject'` and neither was
+ * reported, though neither is in the catalogue. Every literal up to the end of the expression is taken, which
+ * over-reports only if a non-action `FAMILY/verb` string sits in the same expression — and a wrongly reported
+ * action is a visible warning, where a missed one is a command that cannot write.
+ */
+const ACTION_CHOICE = /\baction:\s*(?!')([^,\n]*?'[A-Z][A-Z0-9-]*\/[a-z0-9_]+'[^,\n]*)/g;
+const FAMILY_VERB = /'([A-Z][A-Z0-9-]*\/[a-z0-9_]+)'/g;
+
 export function usedDecisionActions(): Map<string, Set<string>> {
   const out = new Map<string, Set<string>>();
   for (const m of MODULES) {
     const dir = join(REPO_ROOT, `modules/${m.schema}/src`);
     const found = new Set<string>();
     for (const file of sourceFiles(dir)) {
-      for (const hit of readFileSync(file, 'utf8').matchAll(ACTION_LITERAL)) found.add(hit[1] as string);
+      const src = readFileSync(file, 'utf8');
+      for (const hit of src.matchAll(ACTION_LITERAL)) found.add(hit[1] as string);
+      for (const choice of src.matchAll(ACTION_CHOICE)) {
+        for (const lit of (choice[1] ?? '').matchAll(FAMILY_VERB)) found.add(lit[1] as string);
+      }
     }
     if (found.size > 0) out.set(m.schema, found);
+  }
+  return out;
+}
+
+/** An action whose verb is built at run time, so no static check can say whether the catalogue holds it. */
+export interface TemplatedAction {
+  readonly module: string;
+  readonly file: string;
+  readonly line: number;
+  /** The family prefix the template fixes, e.g. `ENG-END` from `` `ENG-END/${reason}` ``, or null. */
+  readonly family: string | null;
+  readonly expression: string;
+}
+
+/**
+ * An action composed at run time rather than written out: `` action: `ENG-END/${input.reasonCode}` `` or
+ * `action: d.reasonCode`.
+ *
+ * These are REPORTED, not passed over. `ACTION_LITERAL` cannot see them, and that blind spot cost real coverage:
+ * 14's five per-notice ending actions (`ENG-END/quality`, `/client_scope_reduced`, `/client_paused`,
+ * `/engagement_complete`, `/practitioner_request`) are all built this way, were absent from the catalogue, and
+ * appeared on no backlog — so no ending notice could be issued at all while check 12 reported module 14 clean.
+ * `ENG-END/quality` is 14's one C4 adverse action, and its evidence minimum, review route and snapshot are a
+ * policy decision, which is why they are named here for their owner rather than guessed at.
+ *
+ * Same principle as check 11's unreadable payload reads: a gate that silently skips what it cannot read reports
+ * a clean module that is not clean.
+ */
+export function templatedDecisionActions(): TemplatedAction[] {
+  const out: TemplatedAction[] = [];
+  // `action: ` followed by a template literal or a bare identifier/member expression, never a quoted string.
+  const TEMPLATED = /\baction:\s*(`[^`]*`|(?!')[A-Za-z_$][\w$.?[\]']*)/g;
+  for (const m of MODULES) {
+    const dir = join(REPO_ROOT, `modules/${m.schema}/src`);
+    for (const file of sourceFiles(dir)) {
+      const lines = readFileSync(file, 'utf8').split('\n');
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i] ?? '';
+        // `recordAudit`'s own `action:` is a bare verb (`create`, `edit`) in its own vocabulary, not a DR action.
+        if (!line.includes('recordDecision') && !/^\s*action:/.test(line)) continue;
+        for (const hit of line.matchAll(TEMPLATED)) {
+          const expression = (hit[1] ?? '').trim();
+          if (expression === '') continue;
+          const family = /^`([A-Z][A-Z0-9-]*)\//.exec(expression)?.[1] ?? null;
+          out.push({
+            module: m.schema,
+            file: file.startsWith(REPO_ROOT) ? file.slice(REPO_ROOT.length) : file,
+            line: i + 1,
+            family,
+            expression,
+          });
+        }
+      }
+    }
   }
   return out;
 }

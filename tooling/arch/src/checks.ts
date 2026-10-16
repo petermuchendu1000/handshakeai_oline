@@ -5,6 +5,7 @@ import type { ModuleManifest } from '@pantheons/kernel';
 import type { RegistryEvent } from './generate/registry.js';
 import type { PayloadReadScan, PayloadShape } from './generate/payload-reads.js';
 import type { RecordedReasonCode } from './generate/reason-codes.js';
+import type { TemplatedAction } from './generate/decision-actions.js';
 
 export interface Finding {
   readonly check: string;
@@ -56,6 +57,8 @@ export interface CheckContext {
     readonly used: ReadonlyMap<string, ReadonlySet<string>>;
     /** `<module>|<action>` reported as a warning: the shrinking backlog it was introduced against. */
     readonly known?: readonly string[];
+    /** Actions composed at run time, which no static check can resolve; reported rather than skipped. */
+    readonly templated?: readonly TemplatedAction[];
   };
   /**
    * Optional, for check 13: every `reasonCode` recorded at a `recordDecision` call, and the families each
@@ -424,6 +427,17 @@ export function runChecks(manifests: readonly ModuleManifest[], ctx: CheckContex
         }
       }
     }
+    // What the scan can see happening but cannot name. 14's five per-notice `ENG-END/*` actions were built this
+    // way, were absent from the catalogue, and appeared on no backlog, so check 12 reported module 14 clean
+    // while no ending notice could be issued at all.
+    for (const t of ctx.decisionActions.templated ?? []) {
+      add(
+        '12 dr-action-unreadable',
+        t.module,
+        `${t.file}:${t.line} records \`action: ${t.expression}\`, built at run time. ${t.family === null ? 'Which action it records is NOT checked against standing.decision_action_types' : `Only the family \`${t.family}\` is fixed; which \`${t.family}/*\` actions it records is NOT checked against standing.decision_action_types`} — list them in the owning module's reference migration and they become checkable`,
+        'warning',
+      );
+    }
   }
 
   // 13. Every Decision Record reason code is `FAMILY/code`, and its family is one the action admits (18 §2.2).
@@ -449,13 +463,28 @@ export function runChecks(manifests: readonly ModuleManifest[], ctx: CheckContex
       }
       const entry = `${r.module}|${r.code}`;
       const backlogged = known.has(entry);
-      const malformed = !/^[A-Z][A-Z0-9-]*\/[a-z][a-z0-9_]*$/.test(r.code);
+      // The halves are checked against the database's own keys: `ck_reason_code_families__code` is
+      // `^[A-Z][A-Z0-9-]{1,31}$` and `ck_reason_codes__code` is `^[a-z][a-z0-9_]{1,63}$`, so an UPPERCASE code
+      // such as `TIME-CREDIT-OUTAGE` could not be seeded even if someone wanted to.
+      const wellFormed = /^[A-Z][A-Z0-9-]{1,31}\/[a-z][a-z0-9_]{1,63}$/.test(r.code);
+      /**
+       * A DEFAULT is judged more loosely than a value at the call, on purpose.
+       *
+       * At a `recordDecision` call the string goes to the recorder as written, so it must be `FAMILY/code`. A
+       * default may instead be the bare code that its recording site composes a family onto — 16's commands do
+       * exactly that through `reasonIn(action, code)`, so `'qualified'` there is correct and prefixing it would
+       * produce `REFEREE/REFEREE/qualified`. Which of the two a given default is cannot be decided statically.
+       * What CAN be decided is that a value which is neither a valid bare code nor a valid `FAMILY/code` is
+       * wrong under either reading: `TIME-CORR-REVIEWED`, `CONFIG-PUBLISH` and `TIME-CREDIT-OUTAGE` all put a
+       * hyphen where the slash belongs, and the taxonomy can hold no such row.
+       */
+      const malformed = r.kind === 'default' ? !wellFormed && !/^[a-z][a-z0-9_]{1,63}$/.test(r.code) : !wellFormed;
       if (malformed) {
         if (backlogged) stillThere.add(entry);
         add(
           '13 dr-reason-code-shape',
           r.module,
-          `${r.file}:${r.line} records \`reasonCode: '${r.code}'\`, which standing.record_decision splits on '/' into the family '${r.code.split('/')[0]}' and the code '${r.code.split('/')[1] ?? ''}'. Nothing matches, so the command fails STANDING.REASON_CODE_NOT_CURRENT and can never write. Write it as FAMILY/code${r.action === null ? '' : `, with a family \`${r.action}\` admits`}${backlogged ? ' (on the known backlog in tooling/arch/src/generate/reason-codes.ts; delete the entry once it is fixed)' : ''}`,
+          `${r.file}:${r.line} ${r.kind === 'default' ? `defaults a Decision Record \`reasonCode\` to '${r.code}'` : `records \`reasonCode: '${r.code}'\``}, which standing.record_decision splits on '/' into the family '${r.code.split('/')[0]}' and the code '${r.code.split('/')[1] ?? ''}'. Nothing matches, so the command fails STANDING.REASON_CODE_NOT_CURRENT and can never write. Write it as FAMILY/code, the family matching ck_reason_code_families__code and the code ck_reason_codes__code${r.action === null ? '' : `, with a family \`${r.action}\` admits`}${backlogged ? ' (on the known backlog in tooling/arch/src/generate/reason-codes.ts; delete the entry once it is fixed)' : ''}`,
           backlogged ? 'warning' : 'error',
         );
         continue;
