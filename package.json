@@ -18,6 +18,8 @@
     "dev:jobs": "pnpm --filter @pantheons/jobs dev",
     "preview:worker": "pnpm --filter @pantheons/web preview:worker",
     "deploy:staging": "pnpm --filter @pantheons/web deploy:staging && pnpm --filter @pantheons/jobs deploy:staging",
+    "release:manifest": "pnpm --filter @pantheons/release manifest",
+    "release:enforcement": "pnpm --filter @pantheons/release enforcement",
     "arch:deps": "pnpm --filter @pantheons/arch deps",
     "arch:graph": "pnpm --filter @pantheons/arch check",
     "copy:lint": "pnpm --filter @pantheons/web copy:lint",

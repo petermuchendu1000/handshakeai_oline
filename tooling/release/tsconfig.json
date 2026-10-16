@@ -1,0 +1,10 @@
+{
+  "extends": "@pantheons/tsconfig/library.json",
+  "compilerOptions": {
+    // The CLIs import the module packages (as `tooling/seed` does), so the program includes their sources;
+    // `erasableSyntaxOnly` (tooling/ops, which imports none) would report every enum and parameter property in
+    // them. The CLIs run under `tsx`, not Node's type stripping, so the flag buys nothing here.
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src", "test", "*.js"]
+}
