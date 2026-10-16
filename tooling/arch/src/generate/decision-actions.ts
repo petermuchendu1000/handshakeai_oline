@@ -148,16 +148,17 @@ export function templatedDecisionActions(): TemplatedAction[] {
  * rather than invented. Delete each line as its migration lands.
  */
 export const KNOWN_UNCATALOGUED_DECISION_ACTIONS: readonly string[] = [
-  // 11 Profile: the whole identity-verification decision path, plus the background check and two credential
-  // outcomes. Not one of these decisions can be recorded, so not one of the commands can complete.
-  'profile|BGC/clear',
-  'profile|CRED/expire',
-  'profile|CRED/refer_forgery',
-  'profile|IDV/manual_pass',
-  'profile|IDV/name_change',
-  'profile|IDV/pass',
-  'profile|IDV/refer_ts',
-  'profile|IDV/request_check',
+  // 11 Profile (8 literals) is gone: catalogued by
+  // `20261016180000_standing_seed_profile_decision_actions.sql`, with every flag column taken from 11 §3.3, §3.4,
+  // §3.6 and §9.1 and each value the documents do not state recorded as `[decided in build]` in the migration
+  // header. That migration catalogues ELEVEN actions, not the eight this list held: `CRED/verify`,
+  // `CRED/request_info` and `CRED/unverifiable` are returned by `profile.decisionActionFor(result)` and reach
+  // `recordDecision` as a bare identifier, so the literal reader below never saw them and they appeared on no
+  // backlog — `templatedDecisionActions()` reports the call site as unreadable, which is what surfaced them.
+  // What that migration deliberately did NOT do is flip `is_c4` true on the six actions whose commands pass C4 in
+  // `commitments`: `standing.record_decision` reads `is_c4` as two demands, evidence AND a review route, and not
+  // one profile command passes `reviewRoute`, so a true flag would refuse the very commands the catalogue rows
+  // exist to unblock. 11's review route is a policy decision (25, then 18's account review); see the header.
   // 14 Staffing (12) and 15 Work (2) are gone: catalogued by
   // `20261016170000_standing_seed_staffing_demand_decision_actions.sql` and
   // `20261016170100_standing_seed_work_decision_actions.sql`, each flag column taken from 14 §3.x/§5.1 and
