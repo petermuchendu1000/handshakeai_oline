@@ -126,8 +126,16 @@ curl -sf "$JOBS_BASE_URL/api/health/deep" | jq
 - The workflow's local build is **not** the artefact `main.yml` tested. There is no production
   `deploy` script in `apps/web` or `apps/jobs` either (only `deploy:staging`), so the production
   commands above are taken from the workflow verbatim.
-- **Deploy guard:** `deploy-production.yml` calls `node tooling/ops/src/job-call.ts --job
-  platform.deploy_guard … --method GET`, but `apps/web/app/api/jobs/[...job]/route.ts` exports only
-  `POST` — a GET there has no handler. Check the guard on A-16/A-29 (upcoming pay runs, Ledger freeze,
-  maintenance, open critical incidents) by eye as in step 1.3 and report the mismatch; do not invent a
-  POST call that has not been tested.
+- **Deploy guard:** fixed (ADR-0041). `apps/web/app/api/jobs/[...job]/route.ts` now exports `GET` for
+  the query endpoints of `26` §7, and `platform.deploy_guard` is implemented, so the workflow's call
+  works and so does the same call by hand:
+
+  ```sh
+  export CI_JOB_TOKEN_SECRET=<from Doppler prd>
+  node tooling/ops/src/job-call.ts --job platform.deploy_guard --issuer ci --method GET \
+    --base-url https://app.pantheonsai.com [--query incident=INC-ABC123]
+  ```
+
+  It exits 1 on anything but a 2xx; any `windows[]` entry with `"blocking": true` means **do not
+  deploy**, and an entry with `"unavailable": true` is a fact the guard could not read, which blocks on
+  purpose. Still check A-16/A-29 by eye as in step 1.3 if you want a second opinion.

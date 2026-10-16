@@ -599,6 +599,61 @@ export const ListConfigParameters = queryDescriptor({
   })),
 });
 
+// ---------------------------------------------------------------------------------------------------------------
+// Deploy guard (26 §4.4 item 10, §5.1 "DeployGuard (added, query endpoint)", §7 "CI token, query"; ADR-0032 item 3;
+// 33 §5.4, §11.2)
+// ---------------------------------------------------------------------------------------------------------------
+
+/**
+ * The freeze windows 33 §11.2 tabulates, one kind per row of that table. `ledger_publication` is the second half
+ * of its Ledger row ("while a freeze runs, **and on publication day**", ADR-0032 item 3 "Ledger freeze and
+ * publication"); it is a kind of its own because the two read from different places and end at different times.
+ */
+export const DEPLOY_GUARD_WINDOW_KINDS = ['pay_run', 'ledger_freeze', 'ledger_publication', 'maintenance', 'critical_incident'] as const;
+export type DeployGuardWindowKind = (typeof DEPLOY_GUARD_WINDOW_KINDS)[number];
+
+/**
+ * One window the guard looked at. `blocking` is what `deploy-production.yml` counts
+ * (`jq '[.windows[]? | select(.blocking == true)] | length'`), so a window is listed whether it blocks or not: an
+ * announced maintenance window and an incident the deploy names are reported with `blocking: false` rather than
+ * left out, because the deploy log is the only place the founder sees what the guard saw.
+ *
+ * `unavailable: true` marks a fact the guard could NOT read (a missing parameter, an owner query that is not
+ * registered). Such a window is always `blocking`: a guard that cannot see a freeze must never report "clear".
+ */
+const deployGuardWindow = z.object({
+  kind: z.enum(DEPLOY_GUARD_WINDOW_KINDS),
+  blocking: z.boolean(),
+  /** Names the window: `INC-ABC123`, `2026-Q3`, a pay-run id, a maintenance window id. */
+  ref: z.string(),
+  /** One line a human reads in the deploy log. Never a person, an amount or a tenant (26 §5.2 `ListIncidents`). */
+  title: z.string(),
+  /** Why it is (or is not) blocking, as a stable snake-case code the workflow can grep. */
+  reason: z.string(),
+  /** The window's end instant where it has one (33 §5.4 "Stop with the window and its end time"). */
+  endsAt: instant.nullable(),
+  /** The window's end day where the fact is a date, not an instant (a freeze's `due_on`, a pay day). */
+  endsOn: civilDateSchema.nullable(),
+  unavailable: z.boolean(),
+});
+
+/**
+ * `DeployGuard` (26 §7 `platform.deploy_guard`, "CI token, query"): the blocking windows for a deploy.
+ * `incident` is the `--query incident=INC-…` the deploy workflow passes when the deploy is the fix for an open
+ * critical incident; it excuses that one incident and nothing else.
+ */
+export const DeployGuard = queryDescriptor({
+  name: 'platform.DeployGuard',
+  input: z.object({ incident: z.string().min(1).max(64).optional() }),
+  output: z.object({
+    windows: z.array(deployGuardWindow),
+    blockingCount: z.number().int(),
+    /** True when any fact could not be read; those windows block, and the deploy log says which (fail closed). */
+    anyUnavailable: z.boolean(),
+    asOf: instant,
+  }),
+});
+
 export const platformDescriptors = {
   GetReferenceData,
   ComputeDueAt,
@@ -631,4 +686,5 @@ export const platformDescriptors = {
   ListChangeProposals,
   GetConfigParameter,
   ListConfigParameters,
+  DeployGuard,
 } as const;

@@ -62,7 +62,7 @@ export {
   type IdempotencyClaim,
   type RateLimitDecision,
 } from './infra/request-pipeline';
-export { loadJobRun, startJobRun, type JobRun } from './infra/job-runs';
+export { claimCallerJobRun, loadJobRun, startJobRun, type JobRun } from './infra/job-runs';
 export { deliverEvent, loadOutboxEvent, type ConsumerOutcome, type DeliveryPorts, type SubscriberRegistration } from './infra/delivery';
 export { evaluateFlagRules, flagRulesV1Schema, type FlagRulesV1, type FlagSubject } from './domain/flags';
 export {

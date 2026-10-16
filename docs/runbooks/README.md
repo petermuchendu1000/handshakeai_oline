@@ -91,10 +91,16 @@ node tooling/ops/src/job-call.ts --job <job.name> --issuer jobs \
 
 Two preconditions, both enforced in `apps/web/app/api/jobs/[...job]/route.ts`:
 
-1. **A `platform.job_runs` row must already exist** for `--run-id`, be `running` and name that job.
-   Create it with `platform.TriggerJobManually` from A-29's Platform tab (staff `jobs:write`,
-   `26` §4.4 item 6); the dispatcher's door executes it on its next tick, and the call above is only
-   needed when the dispatcher itself is down.
+1. **A `platform.job_runs` row must already exist** for `--run-id`, be `running` and name that job —
+   for an `issuer jobs` token. Create it with `platform.TriggerJobManually` from A-29's Platform tab
+   (staff `jobs:write`, `26` §4.4 item 6); the dispatcher's door executes it on its next tick, and the
+   call above is only needed when the dispatcher itself is down.
+   For `issuer ci` and `issuer backup` the door opens the row itself, keyed `<issuer>:<--run-id>`
+   (ADR-0041): those callers are workflows that cannot create one, and their run id is a GitHub run id,
+   not a `job_runs` id. One **successful** run per `--run-id` (PLT-6): re-posting a run id that already
+   succeeded answers `409 PLATFORM.CONFLICT`, so use a fresh `--run-id` for a fresh attempt.
+   A `--method GET` query endpoint (`platform.deploy_guard`, `ops.list_enforcement_tests`) has no run
+   row at all and writes nothing; it answers with the query's own JSON.
 2. **Issuer scope:** `jobs` (`JOB_TOKEN_SECRET`) may call any registered job; `ci`
    (`CI_JOB_TOKEN_SECRET`) only `content.preflight`, `ops.list_enforcement_tests`,
    `ops.record_enforcement_tests`, `platform.release_preflight`, `platform.release_sync`,

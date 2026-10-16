@@ -104,6 +104,7 @@ import {
   search,
   suggestForMissingRoute,
 } from './queries/surfaces';
+import { deployGuard } from './queries/deploy-guard';
 
 export { manifest } from './manifest';
 
@@ -212,6 +213,9 @@ export const queries = [
   getConfigParameter,
   listConfigParameters,
   listChangeProposals,
+  // The CI-token query endpoint `platform.deploy_guard` (26 §7, ADR-0032 item 3). It is in this registry, not in
+  // `jobs.ts`, because it is not a schedule: nothing dispatches it, `deploy-production.yml` reads it.
+  deployGuard,
 ] as const satisfies readonly QueryDefinition[];
 
 export { subscribers } from './subscribers';

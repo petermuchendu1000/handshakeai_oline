@@ -36,6 +36,41 @@ export async function finishJobRun(
      where id = ${input.runId} and status = 'running'`;
 }
 
+/**
+ * A run row for a caller that cannot have claimed one (26 §4.4 steps 3–4, §7's CI-token rows; 35 R-090, 30 §4.6
+ * item 3). The dispatcher claims a slot before it calls `/api/jobs/<job>`, but the CI and backup tokens come from
+ * a GitHub Actions workflow that reaches only that endpoint: it has no way to insert a row, and the `x-run-id` it
+ * sends is its own `GITHUB_RUN_ID`, not a `platform.job_runs` id. So the door opens the row itself, keyed on the
+ * caller's run id (`<issuer>:<run id>`), and `FinishJobRun` closes it like any other run.
+ *
+ * PLT-6 still holds, through the two indexes 26 §2.2 declares rather than through anything new here:
+ * `attempt` is one past the highest attempt for that key, so a CI step retried after a failure runs again, and
+ * `uq_job_runs__job_name__idempotency_key__succeeded` means one SUCCESSFUL run per caller run id — which is why
+ * this refuses up front (`null`) when that key already succeeded, instead of letting the insert pass and the
+ * finish collide after the work was done.
+ *
+ * `trigger_kind` is `manual`: 26 §2.2's check constraint admits `cron`, `event`, `manual`, `workflow_step` and
+ * `after_commit`, and has no value for a CI-token call. `manual` is the honest one of those — a production deploy
+ * is dispatched by the founder (ADR-0032) — and the `ci:`/`backup:` prefix on the idempotency key is what tells
+ * these runs apart in A-29 until 26 §2.2 gains a kind of its own.
+ */
+export async function claimCallerJobRun(
+  writer: DbTransaction,
+  input: { jobName: string; idempotencyKey: string; correlationId: string },
+): Promise<string | null> {
+  const rows = await sqlOf(writer)<{ id: string }[]>`
+    with existing as (
+      select attempt, status from platform.job_runs
+       where job_name = ${input.jobName} and idempotency_key = ${input.idempotencyKey}
+    )
+    insert into platform.job_runs (job_name, trigger_kind, idempotency_key, attempt, status, started_at, correlation_id)
+    select ${input.jobName}::text, 'manual', ${input.idempotencyKey}::text, coalesce(max(attempt), 0) + 1, 'running', now(), ${input.correlationId}::uuid
+      from existing
+     having coalesce(bool_or(status = 'succeeded'), false) = false
+    returning id`;
+  return rows[0]?.id ?? null;
+}
+
 /** Inserts a `running` row; used by the dispatcher and by tests and `pnpm ops:job` for manual runs (26 §4.4 step 6). */
 export async function startJobRun(
   writer: DbTransaction,
