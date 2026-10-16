@@ -116,11 +116,14 @@ export function recordedReasonCodes(): RecordedReasonCode[] {
  * The backlog this check was introduced against: `<module>|<reason code>` recorded in the wrong shape when the
  * check landed and not yet corrected. WARNINGS, so the check can exist today; anything new is an error.
  *
- * Only `work.CreditOutageTime`'s two call sites are here, and only because `TIME-CREDIT` has a family row but no
- * codes at all in the taxonomy, so correcting the shape alone would not make the command work: the codes land
- * with the `TIME-CREDIT/outage` catalogue row, which is itself on check 12's backlog. The other three literals
- * (`iam` `ACCESS/review_not_confirmed`, `quality` `GOLD/publish` and `METHOD/method_published`) were fixed with
- * this check rather than listed, because all three codes already exist in the taxonomy under exactly the family
- * their action allows — nothing was owed but the prefix.
+ * Empty, and the one entry it held is the model for the next: `work|TIME-CREDIT-OUTAGE` was listed only because
+ * `TIME-CREDIT` had a family row but no codes at all in the taxonomy, so correcting the shape alone would not have
+ * made `work.CreditOutageTime` work — the code had to land with the `TIME-CREDIT/outage` catalogue row, which was
+ * itself on check 12's backlog. Both landed together in `20261016170100_standing_seed_work_decision_actions.sql`
+ * and `d0f0edb`, which also corrected `work.PublishBriefConfigVersion`'s `CONFIG-PUBLISH` default — a malformed
+ * code this check could not see, because it is a zod `.default()` and not a literal at the `recordDecision` call.
+ * The other three literals (`iam` `ACCESS/review_not_confirmed`, `quality` `GOLD/publish` and
+ * `METHOD/method_published`) were fixed with this check rather than listed, because all three codes already
+ * existed in the taxonomy under exactly the family their action allows — nothing was owed but the prefix.
  */
-export const KNOWN_MALFORMED_REASON_CODES: readonly string[] = ['work|TIME-CREDIT-OUTAGE'];
+export const KNOWN_MALFORMED_REASON_CODES: readonly string[] = [];
