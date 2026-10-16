@@ -81,8 +81,14 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+      # Split for the same reason as `pr.yml`'s `verify`, and it matters more here: this job runs the WHOLE repo,
+      # so the OOM kill is certain rather than likely. `apps/web#typecheck` exits 137 (SIGKILL) when the three
+      # 8 GB composition-root typechecks run beside turbo's other parallel tasks on a 4-core / 15 GB runner;
+      # serialised it is 8m45s cold, with the other four tasks 3m06s beside it. See `pr.yml` for the measurements.
+      - name: Typecheck (serialised; the three composition roots do not fit in memory together)
+        run: pnpm turbo run typecheck --concurrency=1
       - name: Full fast suite
-        run: pnpm turbo run lint typecheck test:unit test:prop test:contract
+        run: pnpm turbo run lint test:unit test:prop test:contract
       - name: Database suite (pgTAP, integration)
         if: needs.provenance.outputs.skip_db != 'true'
         run: |

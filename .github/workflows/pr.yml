@@ -74,8 +74,27 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - name: Lint, typecheck, unit, property and contract tests (affected packages)
-        run: pnpm turbo run lint typecheck test:unit test:prop test:contract --affected
+      # Two steps, and `typecheck` serialised, because one process was being OOM-killed. Measured cold on a
+      # 4-core / 15 GB machine, which is what `ubuntu-24.04` gives:
+      #   all five tasks together, default concurrency → `@pantheons/web#typecheck` exits **137** (SIGKILL, the
+      #     OOM killer) at 5m11s. On the runner the same kill takes the runner agent with it, which is why CI
+      #     reported "the runner has received a shutdown signal" and "Force killed Turborepo tasks:
+      #     @pantheons/release#typecheck, @pantheons/seed#typecheck, @pantheons/web#typecheck" with 112 of 115
+      #     tasks already green and nothing failed.
+      #   `typecheck --concurrency=1` → 35/35, 8m45s, no kill.
+      #   the other four tasks at default concurrency → 80/80, 3m06s.
+      # So ~11m51s cold against a 25-minute ceiling, where before it could not finish at all.
+      #
+      # It is the three composition roots that force this: `apps/web`, `tooling/seed` and `tooling/release` each
+      # typecheck the whole ~2300-module graph and each needs `--max-old-space-size=8192` (4096 exits 134, so the
+      # ceiling cannot simply be lowered). Three of those plus turbo's other parallel tasks do not fit in 15 GB.
+      # Serialising the whole task is blunt — the twenty module typechecks are cheap and lose their parallelism —
+      # and it is what the measurement supports; narrowing it needs the graph itself to get cheaper
+      # (`tsc --generateTrace` over the generated contract descriptors).
+      - name: Typecheck (serialised; the three composition roots do not fit in memory together)
+        run: pnpm turbo run typecheck --affected --concurrency=1
+      - name: Lint, unit, property and contract tests (affected packages)
+        run: pnpm turbo run lint test:unit test:prop test:contract --affected
       - name: Architecture, copy and test-ID checks
         run: |
           pnpm run --if-present arch:deps
