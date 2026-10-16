@@ -314,7 +314,7 @@ describe('e2e.handoff', () => {
     for (const r of nothing) expect(r.notAssertable?.length ?? 0, `row ${r.id} asserts nothing and gives no reason`).toBeGreaterThan(0);
     // Printed so this suite's coverage is visible in the run, not only in this file.
     report(
-      `e2e.handoff: 62 rows — ${asserts.length} assert a registration or a payload (${ROWS.filter((r) => (r.gaps?.length ?? 0) > 0).length} of them also record a gap), ` +
+      `e2e.handoff: 62 rows — ${asserts.length} assert a registration or a payload (${asserts.filter((r) => (r.gaps?.length ?? 0) > 0).length} of them also record a gap), ` +
         `${gapOnly.length} record only a gap, ${nothing.length} are not assertable from the registry: ${nothing.map((r) => r.id).join(', ')}`,
     );
   });
