@@ -494,6 +494,22 @@ export const GetCeilingEligibility = queryDescriptor({
   output: z.object({ eligible: z.boolean(), reason: z.enum(['ok', 'not_qualified', 'authored_or_reviewed', 'share_cap']) }),
 });
 
+/**
+ * `ListGoldItemWorkItems` (16 §5.2 via `35` R-070; 15 `RefreshGoldCheckPool`, `35` R-047).
+ *
+ * A gold item id and the id of the work item it holds a reference verdict for are two different id spaces:
+ * `quality.gold_items.id` names the reference, `quality.gold_items.item_id` names 15's copy of the content. The
+ * only place the mapping exists is 16's schema, and 15 may not read `quality.*` (`00` §4, enforced by the
+ * module-boundary lint), so `quality.gold_item.retired` (payload `gold_item_id, reason, decision_record_id`,
+ * 16 §5.3) cannot be acted on without asking 16. This is that question, and nothing else: no reference values,
+ * no rationale, no adjudication — those stay behind `GetGoldSets`, which is staff-scoped.
+ */
+export const ListGoldItemWorkItems = queryDescriptor({
+  name: 'quality.ListGoldItemWorkItems',
+  input: z.object({ goldItemIds: z.array(uuid).min(1).max(500) }),
+  output: z.array(z.object({ goldItemId: uuid, itemId: uuid, goldSetVersionId: uuid, status: z.string() })),
+});
+
 /** `GetReviewOutcomesForAttempt` (12 IssueQualificationResult, E-14, A-03). */
 export const GetReviewOutcomesForAttempt = queryDescriptor({
   name: 'quality.GetReviewOutcomesForAttempt',
@@ -599,6 +615,6 @@ export const queryDescriptors = [
   GetReviewWorkspace, GetRefereeQueue, GetReviewRecord, GetReviewDetail, GetChallenge, GetChallengeQueue, GetCalibrationResults,
   GetQaOverview, GetRefereeRoster, GetGoldSets, GetInvestigations, GetPilot, GetQualityDashboard, GetPerformanceTables, GetSample,
   ListLabIssues, GetLabIssue, GetQualityHeadline, GetBatchQualitySummary, GetOverlapPlan, GetGoldInjection, GetCeilingEligibility,
-  GetReviewOutcomesForAttempt, GetMethod, GetRefereeEligibilityForField, GetRecordReviewFacts, GetLevelCriteriaFacts,
+  ListGoldItemWorkItems, GetReviewOutcomesForAttempt, GetMethod, GetRefereeEligibilityForField, GetRecordReviewFacts, GetLevelCriteriaFacts,
   ListDeliverableVerdicts, ListRefereeRelationships, ListOpenChallenges, CountAcceptedSubmissions, ExportPractitionerData,
 ] as const;

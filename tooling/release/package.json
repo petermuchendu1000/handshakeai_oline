@@ -13,7 +13,8 @@
     "test:unit": "vitest run",
     "manifest": "NODE_OPTIONS=--conditions=react-server tsx src/cli-manifest.ts",
     "enforcement": "NODE_OPTIONS=--conditions=react-server tsx src/cli-enforcement.ts",
-    "vitest": "tsx src/cli-collect.ts"
+    "vitest": "tsx src/cli-collect.ts",
+    "test-ids": "tsx src/cli-test-ids.ts"
   },
   "dependencies": {
     "@pantheons/comms": "workspace:*",
