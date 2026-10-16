@@ -10,6 +10,7 @@ import * as items from './commands/items';
 import * as lifecycle from './commands/lifecycle';
 import * as maintenance from './commands/maintenance';
 import * as openBrief from './commands/open-brief';
+import * as qualificationItems from './commands/qualification-items';
 import * as reserve from './commands/reserve-next-brief';
 import * as sessions from './commands/sessions';
 import * as skipReport from './commands/skip-and-report';
@@ -24,7 +25,7 @@ import * as workspace from './queries/workspace';
 const isCommand = (v: unknown): v is AnyCommandDefinition => typeof v === 'object' && v !== null && (v as { kind?: unknown }).kind === 'command';
 const isQuery = (v: unknown): v is QueryDefinition => typeof v === 'object' && v !== null && 'descriptor' in v && 'handler' in v;
 
-export const commands: readonly AnyCommandDefinition[] = [catalogue, drafts, issue, items, lifecycle, maintenance, openBrief, reserve, sessions, skipReport, submit, corrections, upstream, workLog]
+export const commands: readonly AnyCommandDefinition[] = [catalogue, drafts, issue, items, lifecycle, maintenance, openBrief, qualificationItems, reserve, sessions, skipReport, submit, corrections, upstream, workLog]
   .flatMap((m) => Object.values(m))
   .filter(isCommand);
 
@@ -41,6 +42,7 @@ export * from './commands/items';
 export * from './commands/lifecycle';
 export * from './commands/maintenance';
 export * from './commands/open-brief';
+export * from './commands/qualification-items';
 export * from './commands/reserve-next-brief';
 export * from './commands/sessions';
 export * from './commands/skip-and-report';

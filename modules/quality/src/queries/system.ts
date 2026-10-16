@@ -17,6 +17,7 @@ import {
   GetRecordReviewFacts,
   GetReviewOutcomesForAttempt,
   ListDeliverableVerdicts,
+  ListGoldItemWorkItems,
   ListOpenChallenges,
   ListRefereeRelationships,
 } from '@pantheons/contracts/quality';
@@ -133,6 +134,26 @@ export const getCeilingEligibility = defineQuery(GetCeilingEligibility, {
     const s0 = share[0] ?? { mine: 0, total: 0 };
     if (s0.total > 0 && (s0.mine + 1) / (s0.total + 1) > shareCapBps / 10000) return ok({ eligible: false, reason: 'share_cap' as const });
     return ok({ eligible: true, reason: 'ok' as const });
+  },
+});
+
+/**
+ * ListGoldItemWorkItems (16 §5.2 via `35` R-070): the work item each gold item holds a reference verdict for.
+ *
+ * `quality.gold_item.retired` carries `gold_item_id` only (16 §5.3), and 15's `RefreshGoldCheckPool` withdraws
+ * **work items** (`work.items`), so without this the retirement of a leaked or incorrect reference withdrew
+ * nothing and the item kept being served as a gold check. 15 may not read `quality.*` (`00` §4), so the mapping
+ * is published here rather than added to the event payload. Deliberately the whole mapping and nothing else:
+ * no reference values, no rationale (those are `GetGoldSets`, staff-scoped, and `GetGoldInjection` decides a
+ * single reservation). Unknown ids are absent from the answer rather than an error, so one retired-and-purged
+ * item never blocks the rest of a batch.
+ */
+export const listGoldItemWorkItems = defineQuery(ListGoldItemWorkItems, {
+  authorize: system,
+  handler: async (ctx, input) => {
+    const rows = await q(ctx.tx)<{ id: string; item_id: string; gold_set_version_id: string; status: string }[]>`
+      select id, item_id, gold_set_version_id, status from quality.gold_items where id = any(${input.goldItemIds}) order by id`;
+    return ok(rows.map((r) => ({ goldItemId: r.id, itemId: r.item_id, goldSetVersionId: r.gold_set_version_id, status: r.status })));
   },
 });
 

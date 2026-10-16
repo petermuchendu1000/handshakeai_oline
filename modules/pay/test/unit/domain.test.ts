@@ -49,7 +49,7 @@ describe('pricing (C1, C3, C14)', () => {
     expect(p.lines.map((l) => l.lineType)).toEqual(['brief_time', 'protected_premium']);
     expect(p.lines[1]?.amountMinor).toBe(450n);
   });
-  test('review sessions accrue review_time; qualification accepted on accrual regardless of result (pay.c1.qualification_paid_regardless_of_result)', () => {
+  test('pay.c1.qualification_paid_regardless_of_result: review sessions accrue review_time; qualification accepted on accrual regardless of result', () => {
     const p = priceSession({ subjectType: 'review', paySubject: 'referee_review', creditedSeconds: 600, estimateMinSeconds: null, estimateMaxSeconds: null, isProtected: false, card, snapshotRateMinor: null, lockedRateMinor: null, unitAmountMinor: null });
     expect(p.lines[0]?.lineType).toBe('review_time');
     expect(firstStatusFor('qualification_time', 'on_acceptance')).toBe('accepted');
@@ -206,7 +206,7 @@ describe('reconciliation, holds, rates, documents', () => {
     expect(holdResolution([{ status: 'released', forfeited: false }, { status: 'forfeited', forfeited: true }])).toBe('partly_forfeited');
     expect(autoReleaseReason({ status: 'active', basisType: 'ts_case', basisClosedWithoutFinding: false, activatedAt: '2026-10-01T00:00:00Z', linkedToAccountReview: false, slaBreached: false, renewedOnce: false, now: '2026-10-02T01:00:00Z', maxUnnotifiedHours: 24 })).toBe('unnotified');
   });
-  test('rate card precedence and C3 simulation (pay.c3.method_publish_cannot_lower_placements)', () => {
+  test('pay.c3.method_publish_cannot_lower_placements: rate card precedence and C3 simulation', () => {
     const cards = [
       { id: 'all', paySubject: 'pairwise' as const, fieldId: null, level: null, payLocationGroup: 'global', rateUnit: 'hour' as const, rateMinor: 5000n, currency: 'GBP' },
       { id: 'field', paySubject: 'pairwise' as const, fieldId: 'f', level: null, payLocationGroup: 'global', rateUnit: 'hour' as const, rateMinor: 6000n, currency: 'GBP' },

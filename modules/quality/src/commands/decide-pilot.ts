@@ -10,7 +10,7 @@ import { PILOT_DECISIONS } from '../domain/pilot';
 import { isLabMember, labCan } from '../infra/access';
 import { pilotById, setPilotStatus } from '../infra/pilots';
 import { guarded } from '../infra/sql';
-import { plain, qfail, tid } from './common';
+import { plain, qfail, reasonIn, tid } from './common';
 
 export const DecidePilot = defineCommand({
   name: 'quality.DecidePilot',
@@ -27,7 +27,7 @@ export const DecidePilot = defineCommand({
       if (!p || p.labOrgId !== ctx.actor.labOrgId) return qfail('notFound');
       if (!(await labCan(ctx.tx, p.labOrgId, 'pilots:decide', p.projectId))) return qfail('notFound');
       if (p.status !== 'results_ready') return qfail('pilotNotReady', { status: p.status });
-      const dr = await ctx.recordDecision({ action: `PILOT/${input.decision}` as `${string}/${string}`, reasonCode: input.decision, reasoning: input.note, subject: { type: 'pilot_round', id: tid('plt', p.id) }, labOrgId: p.labOrgId, commitments: ['C1', 'C2'] });
+      const dr = await ctx.recordDecision({ action: `PILOT/${input.decision}` as `${string}/${string}`, reasonCode: reasonIn(`PILOT/${input.decision}`, input.decision), reasoning: input.note, subject: { type: 'pilot_round', id: tid('plt', p.id) }, labOrgId: p.labOrgId, commitments: ['C1', 'C2'] });
       if (!dr.ok) return dr;
       const drId = plain(dr.value.decisionRecordId);
       return guarded(w, async (sql) => {

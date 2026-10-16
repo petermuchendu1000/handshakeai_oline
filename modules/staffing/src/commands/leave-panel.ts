@@ -25,7 +25,9 @@ export const LeavePanel = defineCommand({
     if (!m || m.status === 'inactive') return fail(STAFFING_ERRORS.notFound);
     const closing = ctx.actor.kind === 'system';
     const dr = await decide(ctx, {
-      action: 'PANEL/leave', reasoning: closing ? 'The account was closed.' : 'The practitioner chose to leave the panel.',
+      // Both texts clear `decision_action_types.min_reasoning_chars` (40 by default, 18 §2.2): the closure text
+      // was 23 characters and failed `STANDING.REASONING_TOO_SHORT` the moment PANEL/leave was catalogued.
+      action: 'PANEL/leave', reasoning: closing ? 'The account was closed, so the panel membership becomes inactive.' : 'The practitioner chose to leave the panel.',
       subject: { type: 'panel_membership', id: m.id }, subjectPractitionerId: practitionerId, commitments: ['C7'],
     });
     if (!dr.ok) return dr;

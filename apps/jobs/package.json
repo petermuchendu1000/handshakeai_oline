@@ -8,7 +8,7 @@
     "build": "wrangler deploy --dry-run --outdir dist --env staging",
     "deploy:staging": "wrangler deploy --env staging --var RELEASE_SHA:$(git rev-parse --short HEAD)",
     "typecheck": "wrangler types --env-interface Env worker-configuration.d.ts >/dev/null && tsc --noEmit",
-    "test:unit": "vitest run",
+    "test:unit": "vitest run --reporter=default --reporter=json --outputFile.json=.enforcement/vitest-test-unit.json",
     "cf-typegen": "wrangler types --env-interface Env worker-configuration.d.ts",
     "lint": "eslint ."
   },

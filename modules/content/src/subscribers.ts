@@ -6,7 +6,7 @@
  * Note what is deliberately absent: `content.consent.revoked` has no consumer in 19 or 25 — revocation is
  * read-time only (23 §5.3 note, Q-CNT-13), and 23 itself withdraws the dependent versions inside `RevokeConsent`.
  */
-import { auditRecordFor, executeCommand, ok, subscribe, type AnyCommandDefinition, type CommandEnvironment, type Result } from '@pantheons/kernel';
+import { auditRecordFor, executeCommand, ok, subscribe, toUuid, type AnyCommandDefinition, type CommandEnvironment, type Result } from '@pantheons/kernel';
 import { LabsEngagementClosed, LabsEngagementOpened } from '@pantheons/contracts/labs';
 import { LedgerMetricRestated, LedgerQuarterPublished } from '@pantheons/contracts/ledger';
 import { OpsCommitmentClaimabilityChanged } from '@pantheons/contracts/ops';
@@ -31,8 +31,11 @@ async function run(def: AnyCommandDefinition, env: CommandEnvironment, input: un
 export const onClaimabilityChanged = subscribe<typeof OpsCommitmentClaimabilityChanged, CommandEnvironment>(
   OpsCommitmentClaimabilityChanged, 'content.on_claimability_changed', OPTS,
   async (env, event) => {
-    const code = String(event.payload['commitment_id'] ?? event.payload['code'] ?? '');
-    const claimability = String(event.payload['claimability'] ?? event.payload['status'] ?? 'unknown');
+    // 25 §5.3 is normative for this payload: `commitment_code`, `from`, `to`, `event_kind`. The older
+    // `commitment_id`/`code` and `claimability`/`status` spellings are kept as fallbacks only; reading them
+    // first made every event fail the C-code test below, so no gate ever left its pre-live variant.
+    const code = String(event.payload['commitment_code'] ?? event.payload['commitment_id'] ?? event.payload['code'] ?? '');
+    const claimability = String(event.payload['to'] ?? event.payload['claimability'] ?? event.payload['status'] ?? 'unknown');
     if (!/^C([1-9]|1[0-9]|2[0-2])$/.test(code)) return ok(undefined);
     const known = ['not_claimable', 'claimable', 'claimed', 'revoked', 'unknown'];
     return run(CacheCommitmentClaimability as unknown as AnyCommandDefinition, env, {
@@ -63,10 +66,19 @@ export const onMetricRestated = subscribe<typeof LedgerMetricRestated, CommandEn
   },
 );
 
-/** `labs.engagement.opened` / `.closed` → revalidate the field pages and hubs that show brief chips (M-03, M-02). */
+/**
+ * `labs.engagement.opened` / `.closed` → revalidate the field pages and hubs that show brief chips (M-03, M-02;
+ * 23 §5.4). 13's `labs.engagement.opened` names `field_ids` (plural, an array); reading `field_id` matched
+ * nothing, so the `route:` tag of every published document in the field was left stale and only the
+ * field-independent list tags were revalidated. `labs.engagement.closed` names no field at all (13's payload is
+ * `engagement_id`, `close_reason`), so that handler keeps the one key it already read and still revalidates only
+ * the field-independent tags; reading `field_ids` there too would only add a second key 13 never sends
+ * (`arch:graph` `payload-key-is-declared-by-the-owner`). Reported, not guessed: 23 §5.4 asks for the field pages
+ * on both events, and the fix is 13 adding `field_ids` to `.closed`, or 23 resolving them from the engagement.
+ */
 export const onEngagementOpened = subscribe<typeof LabsEngagementOpened, CommandEnvironment>(
   LabsEngagementOpened, 'content.on_engagement_listing_changed', OPTS,
-  async (env, event) => revalidateFieldSurfaces(env, event.payload['field_id']),
+  async (env, event) => revalidateFieldSurfaces(env, event.payload['field_ids'] ?? event.payload['field_id']),
 );
 
 export const onEngagementClosed = subscribe<typeof LabsEngagementClosed, CommandEnvironment>(
@@ -94,13 +106,33 @@ export const onAgreementComputed = subscribe<typeof QualityAgreementComputed, Co
   },
 );
 
-async function revalidateFieldSurfaces(env: CommandEnvironment, fieldId: unknown): Promise<Result<void>> {
+/**
+ * The field ids an event names, in database form. 13 sends typed ids (`fld_…`, `00` §10), and
+ * `content.documents.field_id` is a uuid column, so each one is converted; a value that is neither a typed id nor
+ * a uuid is dropped rather than thrown, because a consumer that throws retries to the dead letter (26 §4.1).
+ */
+function fieldUuids(value: unknown): string[] {
+  const raw = Array.isArray(value) ? value : [value];
+  const out: string[] = [];
+  for (const v of raw) {
+    if (typeof v !== 'string' || v === '') continue;
+    try {
+      out.push(toUuid(v));
+    } catch {
+      continue;
+    }
+  }
+  return [...new Set(out)];
+}
+
+async function revalidateFieldSurfaces(env: CommandEnvironment, fieldIds: unknown): Promise<Result<void>> {
   const tags = ['list:field_page', 'sitemap', 'list:guide', 'list:story'];
-  if (typeof fieldId === 'string') {
+  const ids = fieldUuids(fieldIds);
+  if (ids.length > 0) {
     const s = sql(env.tx);
     const rows = await s<{ route: string }[]>`
       select route from content.documents
-       where status = 'published' and field_id::text = ${fieldId.replace(/^fld_/, '')}`;
+       where status = 'published' and field_id = any (${ids}::uuid[])`;
     tags.push(...rows.map((r) => `route:${r.route}`));
   }
   await revalidate(tags);

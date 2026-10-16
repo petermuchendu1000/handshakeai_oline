@@ -102,3 +102,76 @@ describe('withActor / asWriter (00 §5.2, ADR-0016)', () => {
     expect(PgTransaction).toBeTypeOf('function');
   });
 });
+
+/**
+ * The role restore must never replace the body's error. It used to: the restore lived in a `finally` that
+ * awaited `set local role` even when the body had just aborted the transaction, Postgres answered
+ * `25P02 in_failed_sql_transaction`, and a throw inside `finally` replaces the exception in flight. Four of
+ * module 18's integration tests reported `STANDING.INTERNAL { sqlstate: 25P02 }` while the real cause
+ * (`PLATFORM.DEFINITION_MISSING: SLA-APPEAL`) was only visible in the Postgres server log.
+ */
+describe('the role restore does not swallow the cause', () => {
+  /** A fake whose `unsafe` fails once the transaction is "aborted", the way a real one does. */
+  function abortingDb(): { db: Db; log: string[] } {
+    const log: string[] = [];
+    let aborted = false;
+    const tx = Object.assign(
+      (strings: TemplateStringsArray) => {
+        log.push(strings.join(''));
+        return Promise.resolve([]);
+      },
+      {
+        unsafe: (text: string) => {
+          log.push(text);
+          return aborted
+            ? Promise.reject(Object.assign(new Error('current transaction is aborted'), { code: '25P02' }))
+            : Promise.resolve([]);
+        },
+        abort: () => {
+          aborted = true;
+        },
+      },
+    );
+    const sql = {
+      begin: async (fn: (t: typeof tx) => Promise<unknown>) => {
+        try {
+          return await fn(tx);
+        } catch (e) {
+          log.push('rollback');
+          throw e;
+        }
+      },
+      unsafe: tx.unsafe,
+    };
+    return { db: { sql: sql as never, close: async () => undefined }, log };
+  }
+
+  test('asWriter reports the body error, not the 25P02 the restore raises', async () => {
+    const { db, log } = abortingDb();
+    const cause = new Error('PLATFORM.DEFINITION_MISSING: SLA-APPEAL');
+    await expect(
+      withActor(db, practitioner, (tx) =>
+        tx.asWriter('standing', async (w) => {
+          // What a failing kernel call does: the statement aborts the transaction, then the error propagates.
+          (sqlOf(w) as unknown as { abort: () => void }).abort();
+          throw cause;
+        }),
+      ),
+    ).rejects.toBe(cause);
+    // The restore was still attempted, and its own failure was swallowed rather than thrown.
+    expect(log).toContain(setLocalRoleStatement('authenticated'));
+    expect(log).toContain('rollback');
+  });
+
+  test('a failed restore after a SUCCESSFUL body is still a fault, because the role would leak', async () => {
+    const { db } = abortingDb();
+    await expect(
+      withActor(db, practitioner, (tx) =>
+        tx.asWriter('standing', async (w) => {
+          (sqlOf(w) as unknown as { abort: () => void }).abort();
+          return 'written';
+        }),
+      ),
+    ).rejects.toThrow(/current transaction is aborted/);
+  });
+});

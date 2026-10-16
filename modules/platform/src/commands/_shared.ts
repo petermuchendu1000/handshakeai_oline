@@ -86,29 +86,27 @@ export function idempotencyScope(actor: ActorContext): Result<string> {
 }
 
 /**
- * Runs a write group once per idempotency key (26 §4.9, §3.3). A replay returns the stored response; the same key
- * with a different request is refused with `PLATFORM.IDEMPOTENCY_KEY_REUSED`. Call inside `asWriter`.
+ * Runs a write group once per idempotency key (26 §4.9, §3.3) — now by letting the kernel do it.
+ *
+ * `executeCommand` claims the command's declared `idempotencyKey` before the handler and completes it after
+ * (ADR-0042), which is what 26 §4.9 item 3 actually asks for: "first in the command transaction ... and
+ * `CompleteIdempotencyKey` last". This helper used to claim the same (scope, command, key) itself, so leaving it
+ * in place would claim twice in one transaction: the second claim finds the first still `in_progress` and raises
+ * `CONFLICT: idempotency key still processing`, failing every command that uses it.
+ *
+ * It stays as the wrapper its ~25 call sites expect, and still means exactly what its name says — the group runs
+ * once per key — but the guarantee now comes from the door. The kernel's version is also strictly wider: it
+ * covers the whole command rather than one write group, and the response it stores is the command's validated
+ * output, so a replay returns what the first caller was handed (26 §3.3).
  */
 export async function onceForKey<T>(
-  ctx: CommandContext,
-  writer: DbTransaction,
-  key: string | undefined,
-  input: unknown,
+  _ctx: CommandContext,
+  _writer: DbTransaction,
+  _key: string | undefined,
+  _input: unknown,
   fn: () => Promise<Result<T>>,
 ): Promise<Result<T>> {
-  if (key === undefined) return fn();
-  const scoped = idempotencyScope(ctx.actor);
-  if (!scoped.ok) return scoped;
-  const scope = scoped.value;
-  const requestSha = await sha256Of(writer, JSON.stringify(input));
-  const claimed = await sql(writer)<{ outcome: string; response: unknown }[]>`
-    select outcome, response from platform.claim_idempotency_key(${scope}, ${ctx.command}, ${key}, ${requestSha})`;
-  if (claimed[0]?.outcome === 'replay') return ok(claimed[0].response as T);
-  const result = await fn();
-  if (!result.ok) return result;
-  const s = sql(writer);
-  await s`select platform.complete_idempotency_key(${scope}, ${ctx.command}, ${key}, ${s.json(result.value as never)}, 200)`;
-  return result;
+  return fn();
 }
 
 export { sha256Of };

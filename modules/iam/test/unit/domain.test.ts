@@ -26,7 +26,10 @@ describe('email', () => {
   });
 });
 
-describe('next path (open-redirect guard, iam.reauth_preserves_next)', () => {
+// 33 §7.2 "Carrying the ID": the `describe` title STARTS with the ID, so every case below carries it
+// ("several cases may share one ID"). With the ID mid-sentence no case carried it and A-27 recorded it as
+// never run.
+describe('iam.reauth_preserves_next: next path (open-redirect guard)', () => {
   test.each([
     ['/settings/security', '/settings/security'],
     ['/pay/statements/1?x=1', '/pay/statements/1?x=1'],

@@ -5,52 +5,16 @@
  * Pure: no I/O.
  */
 import { CATALOGUE_ROWS as GENERATED_ROWS, CATALOGUE_VERSION as GENERATED_VERSION } from './catalogue.generated';
+import type { Category, CatalogueType } from './catalogue-types';
 
-export const CHANNELS = ['in_app', 'email', 'sms', 'push'] as const;
-export type Channel = (typeof CHANNELS)[number];
-
-export const PRIORITY_CLASSES = ['p0_auth_security', 'p1_rights', 'p2_transactional', 'p3_nudge', 'p4_bulk'] as const;
-export type PriorityClass = (typeof PRIORITY_CLASSES)[number];
-
-export const CATEGORIES = [
-  'action_needed', 'pay', 'standing', 'engagements', 'offers_and_briefs', 'referrals', 'product_news', 'security', 'account',
-  'support', 'lab_delivery', 'lab_quality', 'lab_security', 'lab_billing', 'lab_project', 'staff_alert',
-] as const;
-export type Category = (typeof CATEGORIES)[number];
+/** The value sets and the row shape live in `catalogue-types.ts` (the generated rows name them too); re-exported here so `./catalogue` stays the one import. */
+export { CATEGORIES, CHANNELS, PRIORITY_CLASSES } from './catalogue-types';
+export type { Audience, CatalogueStatus, CatalogueType, Category, Channel, InAppGroup, PriorityClass } from './catalogue-types';
 
 /** E-48 rows a practitioner sees (blueprint E-48 layout item 2) plus account and security. */
 export const PRACTITIONER_CATEGORIES: readonly Category[] = ['action_needed', 'pay', 'standing', 'engagements', 'offers_and_briefs', 'referrals', 'product_news', 'security', 'account', 'support'];
 /** S-30 / L-27 rows. */
 export const LAB_CATEGORIES: readonly Category[] = ['lab_delivery', 'lab_quality', 'lab_security', 'lab_billing', 'lab_project', 'action_needed', 'security', 'support'];
-
-export type InAppGroup = 'action_needed' | 'pay' | 'standing' | 'engagements' | 'other';
-export type Audience = 'practitioner' | 'lab_member' | 'staff' | 'visitor' | 'any';
-export type CatalogueStatus = 'active' | 'deferred' | 'retired';
-
-export interface CatalogueType {
-  readonly key: string;
-  readonly audience: Audience;
-  readonly recipientRule: string;
-  readonly category: Category;
-  readonly inAppGroup: InAppGroup | null;
-  readonly priorityClass: PriorityClass;
-  readonly defaultChannels: readonly Channel[];
-  readonly allowedChannels: readonly Channel[];
-  readonly lockedChannels: readonly Channel[];
-  readonly respectsQuietHours: boolean;
-  readonly isLockScreenPrivate: boolean;
-  readonly isActionNeeded: boolean;
-  readonly triggerEvents: readonly string[];
-  readonly resolveOnEvents: readonly string[];
-  readonly conditionQuery: string | null;
-  readonly factsQuery: string;
-  readonly linkedPageId: string;
-  readonly commitments: readonly string[];
-  readonly requiredVariables: readonly string[];
-  readonly dedupeWindowSeconds: number;
-  readonly digestible: boolean;
-  readonly status: CatalogueStatus;
-}
 
 /**
  * Facts queries that answer 22's facts contract under a different name than the seed row gives: a module's page

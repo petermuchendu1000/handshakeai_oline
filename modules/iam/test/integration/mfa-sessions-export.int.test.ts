@@ -127,10 +127,20 @@ describe('iam.UseRecoveryCode and iam.CountRecoveryCodeAttempt (S-04; 10 §4.2 i
       if (!used.ok) return;
       expect(used.value.mustReenrol).toBe(true);
       expect(used.value.alertsSecurityAdmin).toBe(false);
-      // Nine left, and the used one is marked rather than deleted (the audit trail keeps the fact).
-      expect(used.value.codesRemaining).toBe(9);
-      const consumed = await h.sql<{ n: number }>('app_system', 'select count(*)::int as n from iam.mfa_recovery_codes where user_id = $1 and used_at is not null', [ids.userId]);
-      expect(consumed).toEqual([{ n: 1 }]);
+      // **No** live code is left. Using one code deletes the factors (10 §4.2 item 2), and the codes go with
+      // the factors they were issued alongside — otherwise the other nine would still be ways past a second
+      // step that no longer exists. So `codesRemaining` is 0 and the batch is accounted for exactly: one row
+      // marked `used_at` (the audit trail keeps the fact, it is not deleted) and nine marked `superseded_at`.
+      expect(used.value.codesRemaining).toBe(0);
+      const batch = await h.sql<{ used: number; superseded: number; live: number }>(
+        'app_system',
+        `select count(*) filter (where used_at is not null)::int as used,
+                count(*) filter (where used_at is null and superseded_at is not null)::int as superseded,
+                count(*) filter (where used_at is null and superseded_at is null)::int as live
+           from iam.mfa_recovery_codes where user_id = $1`,
+        [ids.userId],
+      );
+      expect(batch).toEqual([{ used: 1, superseded: 9, live: 0 }]);
       const user = await h.sql<{ mfa_enrolled_at: Date | null }>('app_system', 'select mfa_enrolled_at from iam.users where id = $1', [ids.userId]);
       expect(user).toEqual([{ mfa_enrolled_at: null }]);
       const session = await h.sql<{ aal: string }>('app_system', 'select aal from iam.session_contexts where session_id = $1', [ids.sessionId]);
@@ -419,9 +429,22 @@ describe('the DataExportWorkflow runner (10 §4.8; C15, I-10-16)', () => {
 
   async function practitionerWithExportRequest(h: Harness) {
     const { ids, actor } = await enrolledPractitioner(h);
-    const practitionerId = crypto.randomUUID();
-    // 11 owns practitioners; `iam.users.practitioner_id` is the join 10 keeps (no cross-schema FK, 00 §4).
-    await h.sql('writer_iam', 'update iam.users set practitioner_id = $2 where id = $1', [ids.userId, practitionerId]);
+    /*
+     * 11 owns practitioners and there is no cross-schema FK (00 §4), but the join is NOT a column on
+     * `iam.users` — that column does not exist and never has. 10 derives it with a correlated subquery on
+     * `profile.practitioners` (`modules/iam/src/infra/directory-repo.ts:58`), so the fixture has to create the
+     * practitioner 11 owns. The old `update iam.users set practitioner_id = …` asserted a schema fact that is
+     * false and failed every one of these six tests with `column "practitioner_id" of relation "users" does not
+     * exist`; a random uuid would not have been the answer anyway, because nothing would have pointed at it.
+     * Canary name only (33 §3.5), as `tests.make_practitioner` uses in the pgTAP harness.
+     */
+    const inserted = await h.sql<{ id: string }>(
+      'writer_profile',
+      "insert into profile.practitioners (user_id, professional_name) values ($1, 'CANARY-NAME-EXPORT') returning id",
+      [ids.userId],
+    );
+    const practitionerId = inserted[0]?.id;
+    if (practitionerId === undefined) throw new Error('fixture: profile.practitioners insert returned no row');
     const requested = await h.command(RequestDataExport, actor, {});
     if (!requested.ok) throw new Error(requested.error.code);
     return { ids, actor, practitionerId, requestId: requested.value.requestId, dueAt: requested.value.dueAt };

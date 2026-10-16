@@ -1,7 +1,16 @@
 // @ts-check
 /**
- * dependency-cruiser rules of 33 §2.5 (boundary layer B3). Rule names are stable: the test-ID registry
- * maps some of them to commitment tests (pay-independent-of-invoicing → pay.c5.pay_independent_of_invoice).
+ * dependency-cruiser rules of 33 §2.5 (boundary layer B3). Rule names are stable because the test-ID
+ * registry maps some of them to commitment tests.
+ *
+ * Every rule here matches on **paths**. A restriction that names a *symbol* cannot be written as one —
+ * `packages/contracts/src/<schema>/` is five generated files and no path is named after an export — and
+ * belongs in layer B4 instead (ADR-0039). Two such rules used to live here and both were wrong:
+ * `pay-independent-of-invoicing` matched paths that never existed and so could not fail, and
+ * `record-no-pay` could not express its one exception and flagged the two edges REC-3 mandates. They are
+ * now `pantheons/pay-independent-of-invoicing` and `pantheons/record-no-pay` in
+ * `packages/tooling/eslint-plugin-pantheons`, under the same names, which keeps the registry's mapping
+ * (pantheons/pay-independent-of-invoicing → pay.c5.pay_independent_of_invoice).
  *
  * 33 §2.2 places this file at the repository root as `.dependency-cruiser.cjs`; the root is owned by
  * the repository scaffold, so it lives here and the root file should be a one-line re-export:
@@ -71,30 +80,19 @@ module.exports = {
     },
     {
       name: 'no-deep-module-import',
-      comment: 'Outside a module only its src/index.ts (and platform worker.ts) may be imported (B2).',
+      comment:
+        'Outside a module only its declared entry points may be imported: src/index.ts, platform worker.ts ' +
+        '(ADR-0020), work client.ts (ADR-0040). 33 §2.5 B2. Each extra entry point is named here rather than ' +
+        'matched by a glob, so adding one is a decision with an ADR, not a filename convention.',
       severity: 'error',
       from: { path: '^(apps|packages)/' },
-      to: { path: '^modules/[^/]+/src/', pathNot: '^modules/[^/]+/src/index\\.ts$|^modules/platform/src/worker\\.ts$' },
+      to: { path: '^modules/[^/]+/src/', pathNot: '^modules/[^/]+/src/index\\.ts$|^modules/platform/src/worker\\.ts$|^modules/work/src/client\\.ts$' },
     },
     {
       name: 'no-circular',
       severity: 'error',
       from: {},
       to: { circular: true },
-    },
-    {
-      name: 'pay-independent-of-invoicing',
-      comment: 'Test ID pay.c5.pay_independent_of_invoice (PAY-I19; 13 L19).',
-      severity: 'error',
-      from: { path: '^modules/pay/' },
-      to: { path: '^packages/contracts/src/labs/(invoices|billing)' },
-    },
-    {
-      name: 'record-no-pay',
-      comment: 'Part of record.no_pay_on_record (REC-3): only GetPublicPaySheet may be read.',
-      severity: 'error',
-      from: { path: '^modules/record/' },
-      to: { path: '^packages/contracts/src/pay/', pathNot: 'GetPublicPaySheet' },
     },
     {
       name: 'provider-sdks-in-adapters',

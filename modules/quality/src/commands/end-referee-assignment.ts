@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { isDeliveryLead, isQaLead, staffCan } from '../infra/access';
 import { endAssignment } from '../infra/referees';
 import { guarded, q } from '../infra/sql';
-import { plain, qfail, tid } from './common';
+import { plain, qfail, reasonIn, tid } from './common';
 
 export const EndRefereeAssignment = defineCommand({
   name: 'quality.EndRefereeAssignment',
@@ -20,7 +20,7 @@ export const EndRefereeAssignment = defineCommand({
     const a = rows[0];
     if (!a || a.status !== 'active') return qfail('notFound');
     if (!(await staffCan(ctx.tx, 'quality:read', a.lab_org_id, a.field_id))) return qfail('notFound');
-    const dr = await ctx.recordDecision({ action: 'REFEREE/end_assignment', reasonCode: input.reason, reasoning: input.reasoning, subject: { type: 'referee_assignment', id: tid('rfa', input.assignmentId) }, subjectPractitionerId: a.practitioner_id, labOrgId: a.lab_org_id, actorFieldId: a.field_id, commitments: ['C10'] });
+    const dr = await ctx.recordDecision({ action: 'REFEREE/end_assignment', reasonCode: reasonIn('REFEREE/end_assignment', input.reason), reasoning: input.reasoning, subject: { type: 'referee_assignment', id: tid('rfa', input.assignmentId) }, subjectPractitionerId: a.practitioner_id, labOrgId: a.lab_org_id, actorFieldId: a.field_id, commitments: ['C10'] });
     if (!dr.ok) return dr;
     return ctx.asWriter('quality', (w) =>
       guarded(w, async (sql) => ((await endAssignment(sql, input.assignmentId, input.reason, ctx.now, plain(dr.value.decisionRecordId))) ? ok({ assignmentId: input.assignmentId, decisionRecordId: plain(dr.value.decisionRecordId) }) : qfail('invalidTransition'))),

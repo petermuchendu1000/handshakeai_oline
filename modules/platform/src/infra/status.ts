@@ -71,26 +71,58 @@ function toIncident(r: IncidentRaw): IncidentRow {
 const PUBLIC_INCIDENT_COLUMNS =
   'id, ref, kind, title, status, impact, affected_components, what_it_means, work_log_credit, affects_tenant_data, started_at, resolved_at';
 
+/**
+ * Every column `IncidentRaw` declares, named rather than `select *`.
+ *
+ * `select *` here was unreadable by any human actor. 26 §6.2 grants anon and authenticated SELECT on fourteen
+ * NAMED columns of `platform.incidents` (the migration's own comment: "public columns; affected_lab_org_ids
+ * withheld"), which leaves `provider_incident_id`, `affected_lab_org_ids`, `created_by`, `updated_by` and
+ * `lock_version` ungranted — and a `select *` touches all of them, so Postgres answers 42501
+ * `permission denied for table incidents` before RLS is even consulted. A staff actor's base role IS
+ * `authenticated` (`baseRoleFor`, there is no staff database role), so every read below is privileged:
+ * call them with `asWriter`'s handle, the retention handle, or a system actor's transaction — never with a
+ * command's `ctx.tx` under a human actor. `publicIncidentFacts` is the read for that case.
+ */
+const ALL_INCIDENT_COLUMNS = `${PUBLIC_INCIDENT_COLUMNS}, provider_incident_id, affected_lab_org_ids, lock_version`;
+
 export async function incidentById(tx: DbTransaction, incidentId: string): Promise<IncidentRow | null> {
-  const rows = await sql(tx)<IncidentRaw[]>`select * from platform.incidents where id = ${incidentId}`;
+  const rows = await sql(tx).unsafe<IncidentRaw[]>(`select ${ALL_INCIDENT_COLUMNS} from platform.incidents where id = $1`, [incidentId]);
   const row = rows[0];
   return row ? toIncident(row) : null;
 }
 
 export async function incidentByProviderId(tx: DbTransaction, providerIncidentId: string): Promise<IncidentRow | null> {
-  const rows = await sql(tx)<IncidentRaw[]>`select * from platform.incidents where provider_incident_id = ${providerIncidentId}`;
+  const rows = await sql(tx).unsafe<IncidentRaw[]>(`select ${ALL_INCIDENT_COLUMNS} from platform.incidents where provider_incident_id = $1`, [providerIncidentId]);
   const row = rows[0];
   return row ? toIncident(row) : null;
 }
 
 /** The open auto-incident on a component, used by OpenPayRunIncident / ResolvePayRunIncident idempotently. */
 export async function openIncidentOfKind(tx: DbTransaction, kind: IncidentKind, component: string): Promise<IncidentRow | null> {
-  const rows = await sql(tx)<IncidentRaw[]>`
-    select * from platform.incidents
-     where kind = ${kind} and status <> 'resolved' and ${component} = any (affected_components)
-     order by started_at desc limit 1`;
+  const rows = await sql(tx).unsafe<IncidentRaw[]>(
+    `select ${ALL_INCIDENT_COLUMNS} from platform.incidents
+      where kind = $1 and status <> 'resolved' and $2 = any (affected_components)
+      order by started_at desc limit 1`,
+    [kind, component],
+  );
   const row = rows[0];
   return row ? toIncident(row) : null;
+}
+
+/**
+ * The facts about one incident that ANY actor may read, for a command precondition that runs before its writer
+ * scope opens. `AssessPersonalDataBreach` needs `kind` and `ref` to refuse a non-breach incident, and it must
+ * refuse BEFORE `recordDecision` writes a Decision Record — so it cannot wait for `asWriter`, and the privileged
+ * reads above would fail it with 42501 for the security admin who is the only actor it authorises.
+ */
+export async function publicIncidentFacts(
+  tx: DbTransaction,
+  incidentId: string,
+): Promise<{ incidentId: string; ref: string; kind: IncidentKind; status: IncidentStatus } | null> {
+  const rows = await sql(tx)<{ id: string; ref: string; kind: IncidentKind; status: IncidentStatus }[]>`
+    select id, ref, kind, status from platform.incidents where id = ${incidentId}`;
+  const row = rows[0];
+  return row ? { incidentId: row.id, ref: row.ref, kind: row.kind, status: row.status } : null;
 }
 
 export interface PublicIncident extends Omit<IncidentRow, 'providerIncidentId' | 'affectedLabOrgIds' | 'lockVersion'> {
@@ -185,16 +217,29 @@ export async function appendIncidentUpdate(
   return ok({ updateId: id ?? '' });
 }
 
+/**
+ * `resolvedAt` comes from the command's clock, not the database's.
+ *
+ * This read `coalesce(resolved_at, now())`, and `now()` is the transaction's database clock while `started_at`
+ * was stamped from `ctx.now`. `ck_incidents__resolved_after_start` requires `resolved_at >= started_at`, so any
+ * caller whose injected clock is even a second ahead of the database — which the seeder's default `--at` ALWAYS
+ * is, being the next whole minute from the wall clock — could not resolve an incident it had just declared:
+ * `PLATFORM.VALUE_INVALID` on the check constraint. It also meant the incident duration S-12 publishes was
+ * measured on a clock no Decision Record or audit row refers to. Same class as `platform.sweep_clocks` reading
+ * `pg_catalog.now()`. `now()` survives only as the fallback for a caller that has no instant to give.
+ */
 export async function updateIncidentStatus(
   writer: DbTransaction,
-  input: { incidentId: string; status: IncidentStatus; impact?: IncidentRow['impact']; lockVersion: number },
+  input: { incidentId: string; status: IncidentStatus; impact?: IncidentRow['impact']; resolvedAt?: Instant; lockVersion: number },
 ): Promise<Result<void>> {
   const r = await guarded(writer, async (s) => {
     const rows = await s<{ id: string }[]>`
       update platform.incidents
          set status = ${input.status},
              impact = coalesce(${input.impact ?? null}, impact),
-             resolved_at = case when ${input.status} = 'resolved' then coalesce(resolved_at, now()) else null end
+             resolved_at = case when ${input.status} = 'resolved'
+                                then coalesce(resolved_at, ${input.resolvedAt ?? null}::timestamptz, now())
+                                else null end
        where id = ${input.incidentId} and lock_version = ${input.lockVersion}
       returning id`;
     if (rows.length === 0) throw Object.assign(new Error('CONFLICT: incident moved'), { code: '40001' });
@@ -251,8 +296,17 @@ function toWindow(r: WindowRaw): MaintenanceWindowRow {
 const PUBLIC_WINDOW_COLUMNS =
   'id, title, status, starts_at, ends_at, expected_end_at, affected_components, affected_hosts, announce_from, deadline_shift_seconds';
 
+/**
+ * The public window columns plus `lock_version`. Same 42501 as `ALL_INCIDENT_COLUMNS` above: 26 §6.2 grants anon
+ * and authenticated thirteen named columns of `platform.maintenance_windows`, withholding `cancelled_reason`,
+ * `created_by`, `updated_by` and `lock_version`, so `select *` was unreadable by any human actor and every
+ * window-lifecycle command (`Extend`, `Cancel`, `Start`, `Complete`) died on its own precondition read.
+ * Privileged: call under a writer, retention or system role, never a command's `ctx.tx` under a human actor.
+ */
+const WINDOW_COLUMNS_WITH_LOCK = `${PUBLIC_WINDOW_COLUMNS}, lock_version`;
+
 export async function windowById(tx: DbTransaction, windowId: string): Promise<MaintenanceWindowRow | null> {
-  const rows = await sql(tx)<WindowRaw[]>`select * from platform.maintenance_windows where id = ${windowId}`;
+  const rows = await sql(tx).unsafe<WindowRaw[]>(`select ${WINDOW_COLUMNS_WITH_LOCK} from platform.maintenance_windows where id = $1`, [windowId]);
   const row = rows[0];
   return row ? toWindow(row) : null;
 }

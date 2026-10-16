@@ -1,6 +1,8 @@
 /** Minimal in-test fakes; the reusable fakes live in @pantheons/testing (which depends on the kernel). */
 import {
+  IdempotencyRefused,
   QueryRegistry,
+  appError,
   formatTypedId,
   instant,
   ok,
@@ -46,11 +48,15 @@ export function fakeEnvironment(actor: ActorContext = staffActor): {
   audits: { role: string; record: AuditRecord }[];
   writes: string[];
   registry: QueryRegistry;
+  idempotencyCalls: { call: 'claim' | 'complete'; role: string; command: string; key: string }[];
 } {
   const audits: { role: string; record: AuditRecord }[] = [];
   const emitted: OutgoingEvent[] = [];
   const decisions: RecordDecisionInput[] = [];
   const writes: string[] = [];
+  /** Claim/complete calls `executeCommand` made, with the role they ran under (26 §4.9 item 3). */
+  const idempotencyCalls: { call: 'claim' | 'complete'; role: string; command: string; key: string }[] = [];
+  const keys = new Map<string, { request: string; status: 'in_progress' | 'completed'; response: unknown }>();
   const registry = new QueryRegistry();
   const clock = { now: () => instant('2026-10-16T09:12:03.120Z') };
   let n = 0;
@@ -86,6 +92,31 @@ export function fakeEnvironment(actor: ActorContext = staffActor): {
     },
     parameters: { getParameter: async (key) => ok({ key, value: 10, versionNo: 1, effectiveFrom: clock.now(), source: 'config' as const }) as never },
     flags: { evaluate: async (keys) => Object.fromEntries(keys.map((k) => [k, false])) as never },
+    // 26's claim/complete in memory, with the three answers the real function gives (26 §3.3), so a kernel test
+    // can see that a claim happened, that a replay returns the stored response and that reuse is refused.
+    idempotency: {
+      claim: async (tx, input) => {
+        const id = `${input.command}\u0000${input.key}`;
+        const request = JSON.stringify(input.request);
+        const existing = keys.get(id);
+        idempotencyCalls.push({ call: 'claim', role: tx.role, command: input.command, key: input.key });
+        if (existing) {
+          if (existing.request !== request) throw new IdempotencyRefused(appError({ code: 'PLATFORM.IDEMPOTENCY_KEY_REUSED', category: 'validation' }));
+          if (existing.status === 'in_progress') throw new IdempotencyRefused(appError({ code: 'PLATFORM.CONFLICT', category: 'conflict' }));
+          return ok({ outcome: 'replay' as const, response: existing.response });
+        }
+        keys.set(id, { request, status: 'in_progress', response: null });
+        return ok({ outcome: 'claimed' as const });
+      },
+      complete: async (tx, input) => {
+        const id = `${input.command}\u0000${input.key}`;
+        const existing = keys.get(id);
+        idempotencyCalls.push({ call: 'complete', role: tx.role, command: input.command, key: input.key });
+        if (!existing) throw new IdempotencyRefused(appError({ code: 'PLATFORM.CONFLICT', category: 'conflict' }));
+        keys.set(id, { ...existing, status: 'completed', response: input.response });
+        return ok(undefined);
+      },
+    },
   };
-  return { env, emitted, decisions, audits, writes, registry };
+  return { env, emitted, decisions, audits, writes, registry, idempotencyCalls };
 }

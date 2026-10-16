@@ -4,7 +4,7 @@
 -- work.c15_payload_erasable, work.c16_attestation_enforced (database part), app.has_active_brief_on, RLS, cross-tenant.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(57);
+select plan(58);
 
 select tests.make_tenant('A') as lab_a \gset
 select tests.make_tenant('B') as lab_b \gset
@@ -35,12 +35,32 @@ select throws_like(format('update work.briefs set estimate_max_seconds = 9999 wh
                    'work.c3_brief_pin_immutable: the estimate is pinned');
 select throws_like(format('update work.briefs set practitioner_id = %L where id = %L', :'prc2', :'brf'), 'WORK.PIN_IMMUTABLE%',
                    'work.c3_brief_pin_immutable: the brief never changes hands');
+-- The disallowed purpose is DERIVED from this brief type's own `allowed_purposes` rather than written in.
+-- It used to be the literal `'ceiling'`, and that expired: `20261016160000_work_brief_types_allow_ceiling_purpose`
+-- added `ceiling` to every type holding production work (16 §4.9.1 step 1), so the insert stopped throwing — and
+-- because `throws_like` then let the row land, the three later count assertions in this file saw two briefs where
+-- they wanted one. One migration, four failures, only one of them its own. Asserting the TRIGGER rather than a
+-- particular purpose cannot expire that way: the value is whatever `ck_brief_types__purposes` admits and this
+-- type does not.
+select p as bad_purpose
+  from unnest(array['production', 'qualification', 'calibration', 'ceiling', 'realism', 'gold_check']) as p
+ where p <> all (select unnest(t.allowed_purposes)
+                   from work.briefs b
+                   join work.brief_type_versions v on v.id = b.brief_type_version_id
+                   join work.brief_types t on t.id = v.brief_type_id
+                  where b.id = :'brf')
+ order by p
+ limit 1 \gset
+-- Both arguments cast: `isnt` is polymorphic, and two untyped literals give
+-- "could not determine polymorphic type because input has type unknown", which kills the file rather than
+-- failing one assertion (pg_prove then reports "planned 58 but ran 6").
+select isnt(:'bad_purpose'::text, ''::text, 'work.briefs: this brief type disallows at least one purpose, so the guard below is testable');
 select throws_like(format($f$insert into work.briefs (ref, lab_org_id, item_id, practitioner_id, purpose, engagement_id, placement_id, calibration_round_id,
                         brief_type_version_id, brief_config_version_id, standard_version_id, estimate_min_seconds, estimate_max_seconds, rate_minor,
                         rate_unit, currency, reserved_at, reserved_until, last_activity_at)
-                      select app.new_ref('BR'), lab_org_id, item_id, %L, 'ceiling', engagement_id, placement_id, null, brief_type_version_id,
+                      select app.new_ref('BR'), lab_org_id, item_id, %L, %L, engagement_id, placement_id, null, brief_type_version_id,
                              brief_config_version_id, standard_version_id, 600, 1200, 1, 'hour', 'USD', now(), now(), now()
-                        from work.briefs where id = %L$f$, :'prc2', :'brf'),
+                        from work.briefs where id = %L$f$, :'prc2', :'bad_purpose', :'brf'),
                    'WORK.PURPOSE_NOT_ALLOWED%', 'work.briefs: the purpose is one the brief type allows (35 R-010)');
 -- A returned brief drawn again re-pins (new work, §3.3).
 update work.briefs set status = 'returned', returned_at = now(), return_cause = 'reservation_expired' where id = :'brf';

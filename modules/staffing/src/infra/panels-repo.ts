@@ -125,7 +125,7 @@ export async function claimPlace(w: DbTransaction, panelId: string): Promise<boo
 
 export async function insertForecastRows(w: DbTransaction, runId: string, panelId: string, method: string, rows: readonly {
   weekOn: string; horizonWeek: number; signedSowSeconds: number; pipelineWeightedSeconds: number; capacitySeconds: number;
-  availabilityFactorBps: number; medianWeeklySecondsPerActive: number; newPlacesForecast: number;
+  availabilityFactorBps: number; medianWeeklySecondsPerActive: number | null; newPlacesForecast: number;
 }[]): Promise<void> {
   const s = sql(w);
   for (const r of rows) {

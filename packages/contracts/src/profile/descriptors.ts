@@ -157,7 +157,16 @@ export const GetVerificationStatus = queryDescriptor({
   }),
 });
 
-const stepKind = z.enum(['profile', 'credentials', 'identity', 'work_authorisation', 'background_check']);
+/**
+ * `availability` is here because 12 plans an `availability` checklist step as `required` (the onboarding
+ * stepper is "Profile · Credentials · Availability", `design_research/blueprint/03_practitioner_app_E01-E28.md:157`;
+ * 12 §3.1 lists the kind) and 11 owns the fact. Without it nothing could ever mark that step done, so no
+ * application could reach `under_review` and the whole C8 human decision path was unreachable.
+ * `GetReusableSteps` is the home rather than opening `GetAvailability` to 12 because 11 §5.2 describes this
+ * query as "reuse facts per step kind (12, 14 sync)" — one fact per step, not the availability aggregate
+ * (which carries the private minimum rate, PRF-13, and is published to the owner, the system and 14 only).
+ */
+const stepKind = z.enum(['profile', 'credentials', 'identity', 'work_authorisation', 'availability', 'background_check']);
 
 /** `GetReusableSteps` (12, 14 sync): reuse facts per step kind (E-05 "Done for a previous application on 12 Sep"). */
 export const GetReusableSteps = queryDescriptor({

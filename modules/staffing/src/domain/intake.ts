@@ -9,13 +9,23 @@ export type IntakeStatus = 'open' | 'waitlist_only' | 'closed';
 export type ForecastStatus = 'current' | 'stale' | 'none';
 export type WaitlistOrderRule = 'first_come' | 'sub_field_need';
 
+/**
+ * The parameters wfi-1.0 reads (§4.2). Three of them are `null`-able, and that is load-bearing rather than
+ * convenience: `C7.pipeline_only_places_fraction`, `staffing.availability_factor_floor_bps` and
+ * `staffing.availability_factor_min_n` have no value in any document and are deliberately not seeded
+ * (`supabase/migrations/20261009000600…` and `…20261010400300…` both say so), so a reader that demands all of
+ * them up front fails `PLATFORM.PARAMETER_MISSING` on every run and no forecast is ever computed. Each is needed
+ * only on the branch that uses it, so the caller reads it only there — `needsPipelineOnlyFraction` and
+ * `hasMeasuredAvailability` say which branch is live — and passes `null` otherwise. Passing `null` on a branch
+ * that does need the value throws rather than substituting a number nobody decided.
+ */
 export interface ForecastParameters {
   horizonWeeks: number; // C7.forecast_horizon_weeks
   lookaheadWeeks: number; // C7.intake_lookahead_weeks
-  pipelineOnlyPlacesFractionBps: number; // C7.pipeline_only_places_fraction (stored in bps)
-  availabilityFactorFloorBps: number;
+  pipelineOnlyPlacesFractionBps: number | null; // C7.pipeline_only_places_fraction (bps); only when S(w) = 0 ∀w
+  availabilityFactorFloorBps: number | null; // only clamps a MEASURED α
   availabilityFactorDefaultBps: number;
-  availabilityFactorMinN: number;
+  availabilityFactorMinN: number | null; // only compared against a MEASURED α's cohort
 }
 
 export interface WeekDemand {
@@ -49,7 +59,8 @@ export interface ForecastWeek {
   pipelineWeightedSeconds: number;
   capacitySeconds: number;
   availabilityFactorBps: number;
-  medianWeeklySecondsPerActive: number;
+  /** h_med. `null` when the panel has neither worked history nor declared member hours to derive it from. */
+  medianWeeklySecondsPerActive: number | null;
   newPlacesForecast: number;
   cumulativePlaces: number;
 }
@@ -67,10 +78,32 @@ function median(values: number[]): number | null {
   return s.length % 2 === 1 ? (s[mid] as number) : Math.floor(((s[mid - 1] as number) + (s[mid] as number)) / 2);
 }
 
+/**
+ * Whether any member carries the actual ÷ declared history α is measured from (§4.2). With none, α is the
+ * default by definition — `staffing.availability_factor_floor_bps` has nothing to clamp and
+ * `staffing.availability_factor_min_n` nothing to compare — so the caller need not read either.
+ */
+export function hasMeasuredAvailability(members: readonly MemberCapacity[]): boolean {
+  return members.some((m) => m.actualOverDeclaredBps !== null);
+}
+
 export function availabilityFactorBps(members: readonly MemberCapacity[], p: ForecastParameters): number {
   const history = members.map((m) => m.actualOverDeclaredBps).filter((x): x is number => x !== null);
+  if (history.length === 0) return p.availabilityFactorDefaultBps;
+  if (p.availabilityFactorMinN === null || p.availabilityFactorFloorBps === null) {
+    throw new RangeError('A measured availability factor needs staffing.availability_factor_min_n and _floor_bps (14 §4.2 α); neither has a decided value, so the caller must not claim a measurement without them');
+  }
   if (history.length < p.availabilityFactorMinN) return p.availabilityFactorDefaultBps;
   return Math.min(10_000, Math.max(p.availabilityFactorFloorBps, median(history) as number));
+}
+
+/**
+ * Whether the horizon's demand is pipeline-only, so `C7.pipeline_only_places_fraction` is needed (§4.2 P(w):
+ * "if S(w) = 0 for every w, P is multiplied by `C7.pipeline_only_places_fraction`"; §9 "Pipeline-only demand").
+ * Pass the same weeks `computeForecast` will see, already cut to the horizon.
+ */
+export function needsPipelineOnlyFraction(weeks: readonly WeekDemand[]): boolean {
+  return !weeks.some((w) => w.signedSowSeconds > 0) && weeks.some((w) => w.pipelineWeightedSeconds > 0);
 }
 
 /** wfi-1.0 (14 §4.2). No signed SOW and no pipeline in the horizon ⇒ `none`: intake waitlist only (X9). */
@@ -79,19 +112,39 @@ export function computeForecast(inputs: ForecastInputs, p: ForecastParameters): 
   const hasSow = weeks.some((w) => w.signedSowSeconds > 0);
   const hasPipeline = weeks.some((w) => w.pipelineWeightedSeconds > 0);
   if (!hasSow && !hasPipeline) return { status: 'none', weeks: [], placesRecommended: 0 };
+  if (!hasSow && p.pipelineOnlyPlacesFractionBps === null) {
+    throw new RangeError('A pipeline-only horizon needs C7.pipeline_only_places_fraction (14 §4.2 P(w)); it has no decided value, so the caller must read it rather than let a fraction be assumed');
+  }
   const alpha = availabilityFactorBps(inputs.members, p);
   const declaredMedian = median(inputs.members.map((m) => m.declaredWeeklySeconds));
-  const hMed = Math.max(1, inputs.medianWorkedWeeklySeconds ?? Math.floor(((declaredMedian ?? 0) * alpha) / 10_000));
+  /**
+   * h_med (§4.2): "median worked weekly hours per active member, trailing 8 weeks (fallback α × median
+   * declared)". A panel with no worked history AND no declared member hours — every new panel — has neither, so
+   * h_med is unknown. This used to read `Math.max(1, … ?? 0)`, substituting ONE SECOND, which turns
+   * N(w) = (D(w) − C(w)) ÷ h_med into the gap expressed in seconds: measured on the seeded world, 20 hours a
+   * week of signed demand on an empty panel recommended 72,000 places, and A-05 would have put that number in
+   * front of supply ops as "recommended". §4.2 fails closed — "a recommendation is never above zero without a
+   * forecast" — and no document gives an assumed hours-per-practitioner for a panel with no history, so with no
+   * basis for h_med there is no basis for places: N(w) is 0, h_med is recorded as unknown rather than as a
+   * number nobody computed, and opening places runs through the second approver holding `intake:approve` that
+   * §3.1 and §4.2 already require above the recommendation. The demand, capacity and published-wait figures are
+   * unaffected: the demand is real, which is the whole point of Work-First Intake.
+   */
+  const declaredFallback = declaredMedian === null ? null : Math.floor((declaredMedian * alpha) / 10_000);
+  const hMedOrNull = inputs.medianWorkedWeeklySeconds ?? declaredFallback;
+  const hMed = hMedOrNull !== null && hMedOrNull > 0 ? hMedOrNull : null;
   let cumulative = 0;
   const out: ForecastWeek[] = weeks.map((w, i) => {
-    const pipeline = hasSow ? w.pipelineWeightedSeconds : Math.floor((w.pipelineWeightedSeconds * p.pipelineOnlyPlacesFractionBps) / 10_000);
+    // `?? 0` is unreachable: the guard above refuses a pipeline-only horizon without the fraction, and when
+    // `hasSow` is false and no week carries pipeline seconds the product is 0 whatever fraction is used.
+    const pipeline = hasSow ? w.pipelineWeightedSeconds : Math.floor((w.pipelineWeightedSeconds * (p.pipelineOnlyPlacesFractionBps ?? 0)) / 10_000);
     const demand = w.signedSowSeconds + pipeline;
     const weekEnd = addDays(w.weekOn, 6);
     const declared = inputs.members
       .filter((m) => (m.availableFromOn === null || m.availableFromOn <= weekEnd) && (m.pausedUntil === null || m.pausedUntil < w.weekOn))
       .reduce((sum, m) => sum + m.declaredWeeklySeconds, 0);
     const capacity = Math.floor((declared * alpha) / 10_000);
-    const n = Math.max(0, Math.floor((demand - capacity) / hMed));
+    const n = hMed === null ? 0 : Math.max(0, Math.floor((demand - capacity) / hMed));
     const departures = Math.round(((i + 1) * inputs.weeklyDepartureRateBps * inputs.admittedCount) / 10_000);
     cumulative = Math.max(cumulative, n);
     return {

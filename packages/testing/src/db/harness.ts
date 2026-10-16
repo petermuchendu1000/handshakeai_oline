@@ -17,13 +17,15 @@
  * Needs DATABASE_URL (default: the local stack, postgresql://postgres:postgres@127.0.0.1:54322/postgres). Run under
  * the database lock (`pantheons-db-lock`, ../../bin/db-lock.js) so a reset by another agent cannot cut a run in half.
  */
-import { createDb, PgTransaction, pgAuditRecorder, setLocalRoleStatement, type Db, type TransactionSql } from '@pantheons/db';
+import { createDb, PgTransaction, pgAuditRecorder, setLocalRoleStatement, sqlOf, type Db, type TransactionSql } from '@pantheons/db';
 import {
   actorClaims,
   baseRoleFor,
   executeCommand,
   executeQuery,
+  appError,
   fail,
+  IdempotencyRefused,
   instantFromEpochMs,
   isCommitmentParameterKey,
   ok,
@@ -41,6 +43,7 @@ import {
   type DbTransaction,
   type DecisionRecorder,
   type FlagsClient,
+  type IdempotencyStore,
   type Instant,
   type ParameterReader,
   type QueryDefinition,
@@ -110,6 +113,59 @@ export function sqlParameterReader(sql: TransactionSql): ParameterReader {
   };
 }
 
+/**
+ * 26's `ClaimIdempotencyKey` / `CompleteIdempotencyKey` (26 §4.9 item 3) over raw SQL, because a module test may
+ * not import another module (33 §2.5 `no-module-to-module`) — the same reason the outbox and audit are wired with
+ * SQL here. `request_sha256` is hashed in the database so the harness and production agree byte for byte, and the
+ * scope is derived exactly as `ck_idempotency_keys__scope` requires (26 §2.2: `user:<uuid>`, `api_key:<uuid>` or
+ * `system`); `platform.normalise_idempotency_scope` refuses anything else by name.
+ */
+export function sqlIdempotencyStore(): IdempotencyStore {
+  const scopeOf = (actor: ActorContext): Result<string> => {
+    if (actor.kind === 'api_key' && actor.apiKeyId !== undefined) return ok(`api_key:${actor.apiKeyId}`);
+    if (actor.userId !== null) return ok(`user:${actor.userId}`);
+    if (actor.kind === 'system') return ok('system');
+    return fail({ code: 'PLATFORM.IDEMPOTENCY_SCOPE_INVALID', category: 'validation', details: { actorKind: actor.kind } });
+  };
+  return {
+    async claim(tx, input) {
+      const scope = scopeOf(input.actor);
+      if (!scope.ok) return scope;
+      const sql = sqlOf(tx);
+      try {
+        // The identical expression 26's own helper uses, so the harness and production hash a request alike.
+        const hashed = await sql<{ sha: string }[]>`select encode(sha256(convert_to(${JSON.stringify(input.request)}, 'UTF8')), 'hex') as sha`;
+        const rows = await sql<{ outcome: 'claimed' | 'replay'; response: unknown }[]>`
+          select outcome, response from platform.claim_idempotency_key(${scope.value}, ${input.command}, ${input.key}, ${hashed[0]?.sha as string})`;
+        const row = rows[0];
+        if (!row) return fail({ code: 'PLATFORM.INTERNAL', category: 'internal', details: { reason: 'claim_returned_no_row' } });
+        return ok(row.outcome === 'replay' ? { outcome: 'replay', response: row.response } : { outcome: 'claimed' });
+      } catch (error) {
+        // The raise has aborted the transaction, so the refusal must leave as a throw to survive `asWriter`'s
+        // role restore (see `IdempotencyRefused`). `appError` fills in messageKey/refCode.
+        const message = error instanceof Error ? error.message : '';
+        if (message.startsWith('PLATFORM.IDEMPOTENCY_KEY_REUSED')) throw new IdempotencyRefused(appError({ code: 'PLATFORM.IDEMPOTENCY_KEY_REUSED', category: 'validation' }));
+        if (message.startsWith('PLATFORM.IDEMPOTENCY_SCOPE_INVALID')) throw new IdempotencyRefused(appError({ code: 'PLATFORM.IDEMPOTENCY_SCOPE_INVALID', category: 'validation' }));
+        if (message.startsWith('CONFLICT')) throw new IdempotencyRefused(appError({ code: 'PLATFORM.CONFLICT', category: 'conflict' }));
+        throw error;
+      }
+    },
+    async complete(tx, input) {
+      const scope = scopeOf(input.actor);
+      if (!scope.ok) return scope;
+      const sql = sqlOf(tx);
+      try {
+        await sql`select platform.complete_idempotency_key(${scope.value}, ${input.command}, ${input.key}, ${sql.json((input.response ?? null) as never)}, 200)`;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : '';
+        if (message.startsWith('CONFLICT')) throw new IdempotencyRefused(appError({ code: 'PLATFORM.CONFLICT', category: 'conflict' }));
+        throw error;
+      }
+      return ok(undefined);
+    },
+  };
+}
+
 export function createDbHarness(options: DbHarnessOptions): DbHarness {
   const clock: Clock = options.clock ?? { now: () => instantFromEpochMs(Date.now()) };
   const newId = (): string => uuidV7FromParts(Date.now(), webCryptoRandom.bytes(10));
@@ -119,6 +175,7 @@ export function createDbHarness(options: DbHarnessOptions): DbHarness {
   const flags: FlagsClient = {
     evaluate: async (keys) => Object.fromEntries(keys.map((k) => [k, flagValues[k] ?? false])) as never,
   };
+  const idempotency = sqlIdempotencyStore();
   const registry = new QueryRegistry();
   for (const q of options.queries ?? []) registry.register(q);
 
@@ -164,6 +221,7 @@ export function createDbHarness(options: DbHarnessOptions): DbHarness {
       audit: pgAuditRecorder,
       parameters,
       flags,
+      idempotency,
     };
   }
 

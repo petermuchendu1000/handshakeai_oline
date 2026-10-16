@@ -239,22 +239,26 @@ export const onRateMethodPublished = subscribe<typeof PayRateMethodPublished, Co
   run(CheckLevelRateCards as unknown as AnyCommandDefinition, env, { rateMethodVersionId: e.payload.rate_method_version_id }),
 );
 
-function promotionSubject(subject: unknown): string | null {
-  if (!subject || typeof subject !== 'object') return null;
-  const s = subject as Record<string, unknown>;
-  return s['type'] === 'promotion_application' ? str(s['id']) : null;
+/**
+ * The promotion application a clock is about, from the `subject_type` / `subject_id` pair every
+ * `platform.sla_clock.*` payload carries (`platform._emit_clock_event`). It used to read a nested `subject`
+ * object, which no clock event has ever emitted, so it returned null for every event and `PromotionClockWatch`
+ * never ran — A-12's promotion-clock alerts were silent even once the events became deliverable.
+ */
+function promotionSubject(subjectType: unknown, subjectId: unknown): string | null {
+  return subjectType === 'promotion_application' ? str(subjectId) : null;
 }
 
 /** `platform.sla_clock.at_risk` for SLA-PROMOTION → qa_lead alert path (A-12). */
 export const onPromotionClockAtRisk = subscribe<typeof PlatformSlaClockAtRisk, CommandEnvironment>(PlatformSlaClockAtRisk, 'record.on_promotion_clock_at_risk', OPTS, async (env, e) => {
-  const applicationId = promotionSubject(e.payload.subject);
+  const applicationId = promotionSubject(e.payload.subject_type, e.payload.subject_id);
   if (e.payload.clock_code !== 'SLA-PROMOTION' || !applicationId) return ok(undefined);
   return run(PromotionClockWatch as unknown as AnyCommandDefinition, env, { clockId: e.payload.clock_id, event: 'at_risk', applicationId });
 });
 
 /** `platform.sla_clock.breached` for SLA-PROMOTION → the decider must explain; E-38 shows the new date. */
 export const onPromotionClockBreached = subscribe<typeof PlatformSlaClockBreached, CommandEnvironment>(PlatformSlaClockBreached, 'record.on_promotion_clock_breached', OPTS, async (env, e) => {
-  const applicationId = promotionSubject(e.payload.subject);
+  const applicationId = promotionSubject(e.payload.subject_type, e.payload.subject_id);
   if (e.payload.clock_code !== 'SLA-PROMOTION' || !applicationId) return ok(undefined);
   return run(PromotionClockWatch as unknown as AnyCommandDefinition, env, { clockId: e.payload.clock_id, event: 'breached', applicationId });
 });

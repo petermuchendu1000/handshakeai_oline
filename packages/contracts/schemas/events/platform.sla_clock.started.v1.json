@@ -15,7 +15,14 @@
         "$ref": "#/$defs/EntityId"
       },
       "lab_org_id": {
-        "$ref": "#/$defs/EntityId"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/EntityId"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "due_at": {
         "type": "string",
@@ -31,7 +38,6 @@
       "definition_version",
       "subject_type",
       "subject_id",
-      "lab_org_id",
       "due_at",
       "target_value",
       "target_unit"

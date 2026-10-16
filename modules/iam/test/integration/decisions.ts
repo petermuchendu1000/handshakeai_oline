@@ -117,9 +117,31 @@ export async function assertDecisionsWouldBeAccepted(load: CatalogueLoader, acto
     if (!catalogues.subjectTypes.includes(input.subject.type)) {
       problems.push(`fk_decision_records__subject_type: subject type "${input.subject.type}" (${input.action}) is not in standing.decision_subject_types`);
     }
-    const code = catalogues.reasonCodes.find((c) => c.code === input.reasonCode && action.allowed_families.includes(c.family));
+    /**
+     * `reasonCode` is `FAMILY/code`, and this replay must split it exactly as the function does.
+     *
+     * It used to compare the WHOLE `reasonCode` against `reason_codes.code`, which is the bare code — so it
+     * passed a bare `review_not_confirmed` (which `standing.record_decision` resolves to the family
+     * `review_not_confirmed` and the EMPTY code, matching nothing) and refused the correct
+     * `ACCESS/review_not_confirmed`. The gate asserted the opposite of the rule it claims to replay, which is
+     * why a malformed reason code survived here. The function is
+     * `20261008200100_standing_create_kernel_commands.sql` step 2: `split_part(reasonCode, '/', 1)` is the
+     * family, `split_part(reasonCode, '/', 2)` the code, and the family must then be in the action's
+     * `allowed_families`. Real Decision Records confirm the shape: `standing.decision_records.reason_code`
+     * holds `COMMIT/owner_named` for a write whose input was `COMMIT/owner_named`.
+     */
+    const slash = input.reasonCode.indexOf('/');
+    const family = slash < 0 ? '' : input.reasonCode.slice(0, slash);
+    const bare = slash < 0 ? '' : input.reasonCode.slice(slash + 1);
+    const code = catalogues.reasonCodes.find((c) => c.code === bare && c.family === family);
     if (code === undefined || !code.is_active) {
-      problems.push(`STANDING.REASON_CODE_NOT_CURRENT: "${input.reasonCode}" is not an active reason code of ${action.allowed_families.join('/')} (${input.action})`);
+      problems.push(
+        slash < 0
+          ? `STANDING.REASON_CODE_NOT_CURRENT: "${input.reasonCode}" (${input.action}) is not FAMILY/code, so it resolves to the family "${input.reasonCode}" and the empty code and matches nothing`
+          : `STANDING.REASON_CODE_NOT_CURRENT: "${input.reasonCode}" is not an active reason code (${input.action})`,
+      );
+    } else if (!action.allowed_families.includes(family)) {
+      problems.push(`STANDING.REASON_CODE_FAMILY_MISMATCH: "${input.reasonCode}" is family ${family}, and ${input.action} allows ${action.allowed_families.join(', ')}`);
     }
     if (input.reasoning.trim().length < action.min_reasoning_chars) {
       problems.push(`STANDING.REASONING_TOO_SHORT: ${input.action} needs ${action.min_reasoning_chars} characters, got ${input.reasoning.trim().length}`);

@@ -33,6 +33,7 @@ import {
   PgFlagsClient,
   PgOutboxWriter,
   PgParameterReader,
+  pgIdempotencyStore,
   RecordConsumerFailure,
   type SubscriberRegistration,
 } from '@pantheons/platform';
@@ -44,6 +45,7 @@ import * as labs from '@pantheons/labs';
 import * as ledger from '@pantheons/ledger';
 import * as ops from '@pantheons/ops';
 import * as pay from '@pantheons/pay';
+import * as platform from '@pantheons/platform';
 import * as profile from '@pantheons/profile';
 import * as quality from '@pantheons/quality';
 import * as record from '@pantheons/record';
@@ -58,7 +60,18 @@ import { SeedClock, SeededPrng, seedIds } from './determinism';
 export const LOCAL_DATABASE_URL = 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 
 /** Every module the seeder may call, in the order the composition root lists them. */
-const MODULES = { iam, profile, work, standing, vetting, ops, labs, comms, staffing, support, record, ledger, quality, delivery, pay, content };
+/**
+ * Every module whose commands, queries and subscribers the seeder may drive.
+ *
+ * `platform` was missing — all sixteen others were here and the seventeenth was not, because this file imports
+ * `@pantheons/platform` for its INFRASTRUCTURE (the outbox writer, the parameter reader, `deliverEvent`) and
+ * nobody noticed it was absent as a module. The effect: **no seed profile could drive a single platform command**
+ * (`SweepClocks`, `DeclareIncident`, `ScheduleMaintenanceWindow`, `MarkConsumerDead`, `ExecuteRetention` …), and
+ * none of 26's queries was in the seeder's query registry, so a module reading one through the seeder would get
+ * `QUERY_NOT_REGISTERED` rather than an answer. Found while building `demo`'s §3.5 Platform area, whose four
+ * fixtures are all platform commands.
+ */
+const MODULES = { iam, profile, work, standing, vetting, ops, labs, comms, staffing, support, record, ledger, quality, delivery, pay, content, platform };
 
 /** A job declaration as the seeder needs it (every module's `jobs.ts` shape). */
 export interface SeedJob {
@@ -137,6 +150,8 @@ export function createRuntime(options: { seed: string; startAt: string; database
   const jobs: ReadonlyMap<string, SeedJob> = new Map(Object.values(MODULES).flatMap((m) => [...(((m as unknown as { jobs?: Iterable<SeedJob> }).jobs ?? []) as Iterable<SeedJob>)]).map((j) => [j.jobName, j]));
   const consumerCommands = new Map(Object.entries(standing.consumerCommands).map(([consumer, c]) => [consumer, { module: c.module as SchemaName, name: c.name }]));
   const flagDefaults: Readonly<Record<string, boolean | string>> = Object.fromEntries(Object.entries(work.flags).map(([k, f]) => [k, (f as { default: boolean | string }).default]));
+  /** Stateless, so one instance serves every transaction (26 §4.9 item 3). */
+  const idempotencyStore = pgIdempotencyStore();
 
   function boundFor(actor: ActorContext, explicit?: { module: SchemaName; name: string }): { module: SchemaName; name: string } | undefined {
     if (explicit) return explicit;
@@ -169,6 +184,10 @@ export function createRuntime(options: { seed: string; startAt: string; database
       audit: pgAuditRecorder,
       parameters,
       flags,
+      // 26's ClaimIdempotencyKey/CompleteIdempotencyKey (26 §4.9 item 3): `executeCommand` claims a declared
+      // `idempotencyKey` around the handler, and refuses the command when this is absent (ADR-0042). The
+      // seeder drives real commands with real keys, so it needs the real store, not a stub.
+      idempotency: idempotencyStore,
     };
   }
 

@@ -33,7 +33,12 @@ export interface PermissionFacts {
   readonly clientScopeCovers: boolean;
   /** Staff: the grant's field scope covers the field asked about. True when no field was named. */
   readonly fieldScopeCovers: boolean;
-  /** Lab member: the membership's project scope covers the project asked about. True when none was named. */
+  /**
+   * Lab member: the membership's project scope covers the project asked about. True when the membership's
+   * scope is `all`, and true for actor kinds that have no project scope. A `selected`-scope membership covers
+   * nothing while no project is in context, because `app.has_lab_permission` fails closed there — so this is
+   * false rather than true when no project was named, which is the gap the caller can actually act on.
+   */
   readonly projectScopeCovers: boolean;
   /** The assurance level this permission needs is the one the session has (`aal2` where MFA is required). */
   readonly assuranceSatisfied: boolean;

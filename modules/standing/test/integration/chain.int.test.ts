@@ -45,7 +45,20 @@ const runtime = (h: Harness, freetsa: TimestampAnchorPort = fakeTsa): StandingRu
  * the same reason. The expectation is now derived from the same inputs the command reads.
  */
 async function seal(h: Harness): Promise<string | null> {
-  const [grace] = await h.sql<{ v: number }>('app_system', "select (value #>> '{}')::int as v from platform.config_parameters where key = 'standing.chain_seal_grace_minutes' order by version_no desc limit 1");
+  // `value` and `version_no` are columns of `platform.config_parameter_versions`, not of
+  // `platform.config_parameters` — the parameter row carries only its declaration (key, owner, type, unit,
+  // constraints). Read without the join this threw `column "value" does not exist`, which is not a missing row
+  // the `?? 10` below could cover: it failed the helper, and with it all three chain tests including
+  // `standing.dr_chain_verifies`, a registered C6 control. Same shape as the canonical read at
+  // `modules/pay/src/queries/statement-queries.ts:83`.
+  const [grace] = await h.sql<{ v: number }>(
+    'app_system',
+    `select (v.value #>> '{}')::int as v
+       from platform.config_parameters p
+       join platform.config_parameter_versions v on v.parameter_id = p.id
+      where p.key = 'standing.chain_seal_grace_minutes'
+      order by v.version_no desc limit 1`,
+  );
   const [sealedSoFar] = await h.sql<{ d: string | null }>('app_system', "select to_char(max(chain_day), 'YYYY-MM-DD') as d from standing.decision_chain_days");
   const [earliestDr] = await h.sql<{ d: string | null }>('app_system', "select to_char(min(chain_day), 'YYYY-MM-DD') as d from standing.decision_records");
   const expected = daysToSeal({

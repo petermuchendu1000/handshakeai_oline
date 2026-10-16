@@ -327,6 +327,43 @@ export async function getPublicListingBySlug(tx: DbTransaction, slug: string): P
   return rows[0] ? toPublic(rows[0]) : null;
 }
 
+export interface PublicApplyFactsRow {
+  readonly engagementId: string;
+  readonly listingStatus: string;
+  readonly engagementStatus: string;
+  readonly title: string;
+  readonly closesOn: string | null;
+  readonly closedAt: Instant | null;
+  readonly workAuthorisationRequired: boolean;
+}
+
+/**
+ * The apply gate of a public engagement, by engagement id (`GetPublicEngagementFacts`; E-01, M-05).
+ *
+ * Every column is one `labs.public_engagement_facts` publishes and the `anon` column grant admits — the view's own
+ * `listing_status in ('live','closed')` is the barrier, so an unlisted engagement answers no row rather than a
+ * refusal. `engagement_status` is read because 12 §5.1 gates on the engagement being open, not on the listing
+ * merely existing; `PCOLS` above does not carry it, because a listing card does not print it.
+ */
+export async function getPublicApplyFacts(tx: DbTransaction, engagementId: string): Promise<PublicApplyFactsRow | null> {
+  const rows = await sqlOf(tx).unsafe<Record<string, unknown>[]>(
+    `select engagement_id, listing_status, engagement_status, title, closes_on::text as closes_on, closed_at, work_authorisation_required
+       from labs.public_engagement_facts where engagement_id = $1`,
+    [engagementId],
+  );
+  const r = rows[0];
+  if (!r) return null;
+  return {
+    engagementId: r['engagement_id'] as string,
+    listingStatus: r['listing_status'] as string,
+    engagementStatus: r['engagement_status'] as string,
+    title: r['title'] as string,
+    closesOn: (r['closes_on'] as string | null) ?? null,
+    closedAt: iso(r['closed_at'] as Date | null),
+    workAuthorisationRequired: r['work_authorisation_required'] as boolean,
+  };
+}
+
 // notices ----------------------------------------------------------------------------------------------------------------
 export interface NoticeRow {
   readonly id: string;

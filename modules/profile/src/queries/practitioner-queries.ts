@@ -231,7 +231,14 @@ export const getReusableSteps = defineQuery(GetReusableSteps, {
   authorize: (actor, input) => isSystem(actor) || (actor.kind === 'practitioner' && actor.practitionerId === input.practitionerId),
   handler: async (ctx, input) => {
     const id = input.practitionerId;
-    const [p, creds, idv, wa, bgc] = await Promise.all([findPractitioner(ctx.tx, id), listCredentials(ctx.tx, id), listIdv(ctx.tx, id), listWorkAuths(ctx.tx, id), listBgc(ctx.tx, id)]);
+    const [p, creds, idv, wa, bgc, avail] = await Promise.all([
+      findPractitioner(ctx.tx, id),
+      listCredentials(ctx.tx, id),
+      listIdv(ctx.tx, id),
+      listWorkAuths(ctx.tx, id),
+      listBgc(ctx.tx, id),
+      findAvailability(ctx.tx, id),
+    ]);
     if (!p) return fail(PROFILE_ERRORS.notFound);
     const confirmed = p.profileReconfirmedAt ?? p.profileConfirmedAt;
     const live = creds.filter((c) => c.status !== 'withdrawn');
@@ -251,6 +258,31 @@ export const getReusableSteps = defineQuery(GetReusableSteps, {
       },
       { kind: 'identity', status: passed ? 'done' : review ? 'with_a_person' : idv.some((r) => r.status === 'started' || r.status === 'processing') ? 'in_progress' : 'not_started', doneAt: iso(passed?.completedAt ?? null), reusableUntil: null, blockingReason: null },
       { kind: 'work_authorisation', status: current ? 'done' : 'not_started', doneAt: iso(current?.declaredAt ?? null), reusableUntil: null, blockingReason: current && current.eligibilityStatus !== 'eligible' ? `eligibility_${current.eligibilityStatus}` : null },
+      /**
+       * Availability (E-04; the fact 12 plans its `availability` step against, 12 §3.1).
+       *
+       * "Declared" is `hours_band is not null`, which is **11's own existing test** for a usable availability
+       * declaration: `profile.pool_counts` counts the available bucket as
+       * `p.is_looking and p.hours_band is not null`
+       * (`20261008700000_profile_create_profile_credentials.sql:1134`). Nothing but `profile.SetAvailability`
+       * ever sets `hours_band` — it has no column default, while `createPractitioner` inserts the row with
+       * only a time zone (`infra/practitioner-repo.ts:71`) and `time_zone` defaults to `'UTC'`. So the row's
+       * existence, and its time zone, say nothing; `hours_band` is the one field that means a person answered.
+       *
+       * A pause (E-47 "Pause new offers") does **not** un-declare it: it is the separate, reversible second
+       * fact in that same pool expression, and it is reported as the blocking reason rather than folded into
+       * the status, so an applicant who paused does not have to redo the step to apply.
+       *
+       * `doneAt` is the row's `updated_at`: availability is one mutable row with no version history, so that
+       * is the only timestamp 11 holds for it. It feeds E-05's "Done for a previous application on 12 Sep".
+       */
+      {
+        kind: 'availability',
+        status: avail !== null && avail.hoursBand !== null ? 'done' : 'not_started',
+        doneAt: avail !== null && avail.hoursBand !== null ? iso(avail.updatedAt) : null,
+        reusableUntil: null,
+        blockingReason: avail !== null && avail.hoursBand !== null && !isLooking(iso(avail.lookingPausedUntil), ctx.now) ? 'looking_paused' : null,
+      },
     ];
     if (check) {
       steps.push({ kind: 'background_check', status: check.status === 'clear' ? 'done' : check.status === 'needs_review' ? 'with_a_person' : check.status === 'required' ? 'not_started' : 'in_progress', doneAt: iso(check.resultReceivedAt), reusableUntil: check.validUntil ? `${check.validUntil}T23:59:59.000Z` : null, blockingReason: check.status === 'declined' ? 'declined' : null });

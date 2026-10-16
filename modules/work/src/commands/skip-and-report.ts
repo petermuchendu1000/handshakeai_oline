@@ -103,6 +103,12 @@ export const ReportProblem = defineCommand({
     replayed: z.boolean(),
   }),
   consequential: false,
+  /**
+   * Its own natural key: `uq_problem_reports__idempotency_key` plus the `findReportByKey` replay below, and the
+   * same contract reason as `work.SubmitBrief` — the output's `replayed` boolean tells the workspace the report
+   * already existed, which a kernel replay of the first response could never report.
+   */
+  idempotency: 'handler',
   errors: [WORK_ERRORS.descriptionRequired.code, WORK_ERRORS.forbidden.code],
   authorize: isPractitioner,
   handler: async (ctx, input) => {

@@ -8,15 +8,23 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 grant usage on schema extensions to app_system, app_retention;
-select plan(23);
+select plan(24);
 
 -- ---------------------------------------------------------------------------------------
--- 1. A fresh database has a published taxonomy version 1 (the D0 defect).
+-- 1. A fresh database has a published taxonomy (the D0 defect).
 -- ---------------------------------------------------------------------------------------
+-- NOT "version 1": `standing.seed_reason_codes` (20261010590000) is the designed way for a later reference
+-- migration to add a code to a frozen taxonomy — it copies the published version into the next one, publishes
+-- that and supersedes the old — and 20261011000000 uses it for 26's four codes. So a fresh database legitimately
+-- serves version 2 today and version n tomorrow. What must hold is that exactly one version is published, it is
+-- the highest, and nothing is left in `draft` (a draft left behind is the D0 defect itself).
 select is((select count(*)::int from standing.reason_code_versions where status = 'published'), 1,
           'standing.taxonomy_v1_published_on_fresh_database: exactly one published reason-code version');
-select is((select version_no from standing.reason_code_versions where status = 'published'), 1,
-          'standing.taxonomy_v1_published_on_fresh_database: it is version 1');
+select is((select version_no from standing.reason_code_versions where status = 'published'),
+          (select max(version_no) from standing.reason_code_versions),
+          'standing.taxonomy_v1_published_on_fresh_database: the published version is the latest one');
+select is((select count(*)::int from standing.reason_code_versions where status = 'draft'), 0,
+          'standing.taxonomy_v1_published_on_fresh_database: no version is left in draft');
 select ok((select effective_from <= now() from standing.reason_code_versions where status = 'published'),
           'standing.taxonomy_v1_published_on_fresh_database: effective_from is already in force');
 select ok((select count(*) >= 182 from standing.reason_codes c
@@ -36,9 +44,14 @@ select is((select count(*)::int from standing.reason_codes c
             where v.status = 'published' and c.is_active and not c.standalone_banned
               and c.code in ('quality','fit','calibration_drift','irregular_activity','performance')), 0,
           'standing.restrict_codes_carry_scopes_and_in_flight_policy: pretext codes are stand-alone banned');
-select is((select count(*)::int from standing.reason_codes
-            where family = 'RESTRICT' and allowed_scopes @> array['account']::text[]
-              and in_flight_policy = 'finish_and_pay'), 6,
+-- Scoped to the published version, like the two assertions above it. Unscoped this counted every version's copy
+-- of each code (6 per version, so 12 once 20261011000000 published version 2) and would equally have passed on
+-- six rows that are only in a superseded version — which is the opposite of what it is checking.
+select is((select count(*)::int from standing.reason_codes c
+             join standing.reason_code_versions v on v.id = c.reason_code_version_id
+            where v.status = 'published' and c.family = 'RESTRICT'
+              and c.allowed_scopes @> array['account']::text[]
+              and c.in_flight_policy = 'finish_and_pay'), 6,
           'standing.restrict_codes_carry_scopes_and_in_flight_policy: all six RESTRICT codes carry the scope catalogue');
 
 -- A published version is frozen: the codes it holds cannot be edited in place (18 §2.2 reason_codes__freeze).

@@ -137,7 +137,7 @@ export async function readStepUpAt(tx: DbTransaction, sessionId: string): Promis
 
 /**
  * The facts behind `iam.CheckPermission` (10 §5.2), read through the narrow `security definer` helper
- * `iam.permission_check` (`20261011100000_iam_permission_check_helper.sql`).
+ * `iam.permission_check` (`20261016130000_iam_permission_check_helper.sql`).
  *
  * Why a helper and not a query here: the two facts that separate "you do not have this permission" from "you
  * have it, but not for this project" live in `iam.lab_membership_projects` and `iam.lab_access_policies`, and

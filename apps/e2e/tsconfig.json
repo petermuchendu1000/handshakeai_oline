@@ -1,0 +1,9 @@
+{
+  "extends": "@pantheons/tsconfig/library.json",
+  "compilerOptions": {
+    // Playwright test code runs in Node but drives a DOM through `page.evaluate`, so both libraries
+    // are needed. `library.json` already sets `types: ["node"]`, `allowJs` and `checkJs`.
+    "lib": ["es2023", "dom", "dom.iterable"]
+  },
+  "include": ["src", "tests", "playwright.config.ts", "eslint.config.js"]
+}

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Banner, Button, Card, ChoiceGroup, EmptyState, Field, Radio, Textarea, formatEstimate } from '@pantheons/ui';
-import { baseConfigSchema, contentManifestSchema } from '@pantheons/work/client';
+import { baseConfigSchema, contentManifestSchema, seededOrder } from '@pantheons/work/client';
 import { GetBriefWorkspace } from '@pantheons/contracts/work';
 import { requireActor } from '@/server/actor';
 import { runQuery } from '@/server/composition';
@@ -62,6 +62,17 @@ export default async function Page({ params, searchParams }: { params: Params; s
   const orientation = config.success ? config.data.orientation : undefined;
   const content = w.content.state === 'available' && w.content.manifest ? contentManifestSchema.safeParse(w.content.manifest) : null;
   const manifest = content?.success ? content.data : null;
+  /**
+   * W-02 position-bias control: the compare region shows the artefacts in a randomised order, never the order
+   * they are stored in, so a practitioner's preference is not an artefact of position. The seed is 15's
+   * `orderSeed(briefId)`, which is why the Referee reviewing this brief sees the same order (W-02 "labels A/B are
+   * positional, never model names"). The brief type's `display.randomise_order` decides whether it applies: a
+   * W-04 code or rewrite brief, where the original and the response are not interchangeable, leaves it off.
+   */
+  const artefacts =
+    manifest !== null && manifest.display?.randomise_order === true
+      ? seededOrder(manifest.artefacts, brief.orderSeed)
+      : (manifest?.artefacts ?? []);
   const initialAnswers = Object.fromEntries((w.draft?.answers ?? []).map((a) => [a.questionKey, { value: a.value, rev: a.rev }]));
   const showReport = sp['report'] === '1';
   const errorCode = typeof sp['error'] === 'string' ? sp['error'] : null;
@@ -105,9 +116,9 @@ export default async function Page({ params, searchParams }: { params: Params; s
 
         {w.content.state !== 'available' ? (
           <Banner tone="notice" live="polite">{t('component.workspace.contentUnavailable')}</Banner>
-        ) : manifest && manifest.artefacts.length > 0 ? (
-          <div className={`pa-ws-compare ${manifest.artefacts.length === 2 ? 'pa-ws-compare--2' : ''}`}>
-            {manifest.artefacts.map((a) => (
+        ) : manifest && artefacts.length > 0 ? (
+          <div className={`pa-ws-compare ${artefacts.length === 2 ? 'pa-ws-compare--2' : ''}`}>
+            {artefacts.map((a) => (
               <ArtefactPane
                 key={a.key}
                 artefact={a}

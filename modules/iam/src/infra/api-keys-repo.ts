@@ -2,12 +2,19 @@
 import { sqlOf } from '@pantheons/db';
 import type { DbTransaction } from '@pantheons/kernel';
 
+/**
+ * A key as every caller but the authentication path sees it: **without** `secret_sha256`.
+ *
+ * `authenticated` is granted `select` on `iam.api_keys` column by column and `secret_sha256` is deliberately
+ * left out (`20261010100200_iam_api_keys_and_sso.sql:142`; 30 §4.4 item 4). A read that names the column
+ * therefore raises `42501` for any lab member, so the secret is kept out of the shared row type rather than
+ * left to each call site to remember.
+ */
 export interface ApiKeyRow {
   readonly apiKeyId: string;
   readonly labOrgId: string;
   readonly name: string;
   readonly keyPrefix: string;
-  readonly secretSha256: string;
   readonly scopes: readonly string[];
   readonly projectScope: 'all' | 'selected';
   readonly ipAllowlist: readonly string[];
@@ -18,12 +25,16 @@ export interface ApiKeyRow {
   readonly lastUsedAt: string | null;
 }
 
+/** The authentication path's row: readable only as `writer_iam`, which is why it is a separate type. */
+export interface ApiKeySecretRow extends ApiKeyRow {
+  readonly secretSha256: string;
+}
+
 interface ApiKeyDbRow {
   id: string;
   lab_org_id: string;
   name: string;
   key_prefix: string;
-  secret_sha256: string;
   scopes: string[];
   project_scope: 'all' | 'selected';
   ip_allowlist: string[] | null;
@@ -39,7 +50,6 @@ const toKey = (r: ApiKeyDbRow): ApiKeyRow => ({
   labOrgId: r.lab_org_id,
   name: r.name,
   keyPrefix: r.key_prefix,
-  secretSha256: r.secret_sha256,
   scopes: r.scopes,
   projectScope: r.project_scope,
   ipAllowlist: r.ip_allowlist ?? [],
@@ -91,10 +101,16 @@ export async function setApiKeyProjects(writer: DbTransaction, labOrgId: string,
     on conflict (api_key_id, project_id) do nothing`;
 }
 
+/**
+ * One key by id, read **as the actor** by `RotateApiKey` and `RevokeApiKey`. It must not name
+ * `secret_sha256`: no caller needs it, and `authenticated` has no privilege on that column, so naming it
+ * turned every tenant-side rotate and revoke into `IAM.INTERNAL {"sqlstate":"42501"}` — a leaked key the
+ * customer could not revoke from L-17.
+ */
 export async function findApiKey(tx: DbTransaction, apiKeyId: string): Promise<ApiKeyRow | null> {
   const sql = sqlOf(tx);
   const rows = await sql<ApiKeyDbRow[]>`
-    select id, lab_org_id, name, key_prefix, secret_sha256, scopes, project_scope,
+    select id, lab_org_id, name, key_prefix, scopes, project_scope,
            (select array_agg(host(c)::text || '/' || masklen(c)) from unnest(ip_allowlist) c) as ip_allowlist,
            expires_at, status, created_by_user_id, rotated_from_id, last_used_at
       from iam.api_keys where id = ${apiKeyId}`;
@@ -106,14 +122,14 @@ export async function findApiKey(tx: DbTransaction, apiKeyId: string): Promise<A
  * The authentication read: by prefix only. The secret is compared in the domain, in constant time, against
  * the keyed hash — never in SQL, so a timing difference in the database cannot leak it (10 §4.6 item 1).
  */
-export async function findApiKeyByPrefix(tx: DbTransaction, keyPrefix: string): Promise<ApiKeyRow | null> {
-  const rows = await sqlOf(tx)<ApiKeyDbRow[]>`
+export async function findApiKeyByPrefix(tx: DbTransaction, keyPrefix: string): Promise<ApiKeySecretRow | null> {
+  const rows = await sqlOf(tx)<(ApiKeyDbRow & { secret_sha256: string })[]>`
     select id, lab_org_id, name, key_prefix, secret_sha256, scopes, project_scope,
            (select array_agg(host(c)::text || '/' || masklen(c)) from unnest(ip_allowlist) c) as ip_allowlist,
            expires_at, status, created_by_user_id, rotated_from_id, last_used_at
       from iam.api_keys where key_prefix = ${keyPrefix}`;
   const r = rows[0];
-  return r === undefined ? null : toKey(r);
+  return r === undefined ? null : { ...toKey(r), secretSha256: r.secret_sha256 };
 }
 
 export async function listApiKeyProjects(tx: DbTransaction, apiKeyId: string): Promise<string[]> {

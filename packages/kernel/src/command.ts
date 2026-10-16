@@ -9,6 +9,7 @@ import { auditRecordFor, type AuditEntry, type AuditRecorder } from './audit';
 import type { CommitmentId, DecisionRecorder, RecordDecisionInput, RecordedDecision } from './decision';
 import type { EmitFn, EmitMeta } from './events';
 import type { FlagsClient } from './flags';
+import { declaresIdempotencyKey, idempotencyKeyOf, IdempotencyRefused, type IdempotencyClaim, type IdempotencyDisposition, type IdempotencyStore } from './idempotency';
 import type { ParameterReader } from './parameters';
 import { moduleOfQualifiedName, type QueryCaller } from './query';
 import { err, kernelError, ok, type ErrorCode, type Result } from './result';
@@ -28,6 +29,24 @@ export interface CommandContext {
   readonly emit: EmitFn;
   recordDecision(input: RecordDecisionInput): Promise<Result<RecordedDecision>>;
   /**
+   * Declare that this run of a `consequential` command decided nothing, and why — for a sweep that found an
+   * empty set and therefore wrote nothing.
+   *
+   * `consequential` is a property of the command, not of the run: it means "when this command acts, it makes a
+   * decision that must be recorded". A sweep job that finds nothing has not acted. The kernel cannot see that
+   * for itself (it cannot know what was written), so without this the only way to pass its check is to invent a
+   * Decision Record for "nothing happened" — which would put a false entry in an append-only record that
+   * CLAUDE.md principle 2 makes permanent, to satisfy a check.
+   *
+   * **Silence is still an error.** This is not a way to opt out of the DR rule: it is a positive statement, with
+   * a reason, that nothing was owed. A command that simply forgets to record one still fails.
+   *
+   * Found because `iam.LapseUnconfirmedReviewItems` returned `ok({ lapsed: 0 })` on its idle run and the kernel
+   * answered `IAM.DECISION_RECORD_MISSING` — so the quarterly-access-review sweep reported an internal error on
+   * every tick that had nothing to lapse, which is most of them.
+   */
+  noDecisionOwed(reason: string): void;
+  /**
    * RecordAudit (26 §4.6): one `platform.audit_log` row in this transaction, actor and correlation id from
    * `ctx.actor`. Call it inside `asWriter` (or from a system actor): `platform.record_audit` accepts writer and
    * system roles. Returns the audit row id.
@@ -37,6 +56,12 @@ export interface CommandContext {
   asWriter<T>(schema: SchemaName, fn: (writer: DbTransaction) => Promise<T>): Promise<T>;
   readonly getParameter: ParameterReader['getParameter'];
   readonly flags: FlagsClient;
+  /**
+   * 26's idempotency claim/complete, so a command that builds a `CommandEnvironment` to run another command in
+   * the same transaction (`modules/staffing/src/commands/_env.ts`) passes it on rather than handing the inner
+   * command an environment that fails closed on a declared key.
+   */
+  readonly idempotency?: IdempotencyStore;
 }
 
 /** What the composition root supplies to run a command (everything except per-command tracking). */
@@ -50,6 +75,17 @@ export interface CommandEnvironment {
   readonly audit: AuditRecorder;
   readonly parameters: ParameterReader;
   readonly flags: FlagsClient;
+  /**
+   * 26's `ClaimIdempotencyKey` / `CompleteIdempotencyKey` (26 §4.9 item 3).
+   *
+   * Optional on the interface, but NOT optional in effect: when a command carries an `idempotencyKey` and this is
+   * absent, `executeCommand` refuses the command rather than running it without its retry guard. That is the
+   * stronger of the two designs. A required property is only checked where TypeScript can see the literal, so an
+   * environment widened with `as never`, built in JavaScript, or spread from a partial still slips through — while
+   * failing closed catches every one of them at run time and names the cause. Silently dropping the guard is the
+   * exact defect this port closes (ADR-0042), so it must not be reachable by forgetting to wire a field.
+   */
+  readonly idempotency?: IdempotencyStore;
 }
 
 interface CommandSpecBase<TName extends string, TIn extends z.ZodType, TOut> {
@@ -58,6 +94,12 @@ interface CommandSpecBase<TName extends string, TIn extends z.ZodType, TOut> {
   output?: z.ZodType<TOut>;
   commitments?: readonly CommitmentId[];
   errors?: readonly ErrorCode[];
+  /**
+   * Who honours `idempotencyKey`. Omitted means `kernel`: `executeCommand` claims the key before the handler and
+   * completes it after, per 26 §4.9 item 3. Set `handler` ONLY when the command already carries a stronger
+   * module-local natural key (a unique index or a derived primary key); the tripwire test holds the closed list.
+   */
+  idempotency?: IdempotencyDisposition;
   authorize(actor: ActorContext, input: z.output<TIn>): boolean | Promise<boolean>;
   handler(ctx: CommandContext, input: z.output<TIn>): Promise<Result<TOut>>;
 }
@@ -70,6 +112,8 @@ export type CommandSpec<TName extends string, TIn extends z.ZodType, TOut> =
 export type CommandDefinition<TName extends string = string, TIn extends z.ZodType = z.ZodType, TOut = unknown> = CommandSpec<TName, TIn, TOut> & {
   readonly kind: 'command';
   readonly module: SchemaName;
+  /** Whether the declared input schema carries an `idempotencyKey` (read by the tripwire test). */
+  readonly declaresIdempotencyKey: boolean;
 };
 
 export type AnyCommandDefinition = CommandDefinition<string, z.ZodType, unknown>;
@@ -81,7 +125,7 @@ export function defineCommand<const TName extends string, TIn extends z.ZodType,
   if (spec.consequential && !/^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*$/.test(spec.reasonFamily)) {
     throw new Error(`${spec.name}: reasonFamily ${spec.reasonFamily} is not a reason-code family`);
   }
-  return { ...spec, kind: 'command', module };
+  return { ...spec, kind: 'command', module, declaresIdempotencyKey: declaresIdempotencyKey(spec.input) };
 }
 
 function issues(error: z.ZodError): { path: string; code: string }[] {
@@ -138,6 +182,8 @@ export async function executeCommand<TName extends string, TIn extends z.ZodType
   }
 
   const decisions: RecordedDecision[] = [];
+  /** Set by `ctx.noDecisionOwed(reason)`; see that method on `CommandContext` for why silence is still an error. */
+  let noDecisionReason: string | null = null;
   const now = env.clock.now();
   /** The handle of the innermost asWriter callback, so audit rows are written as writer_<module>. */
   let current: DbTransaction = env.tx;
@@ -162,6 +208,9 @@ export async function executeCommand<TName extends string, TIn extends z.ZodType
       if (recorded.ok) decisions.push(recorded.value);
       return recorded;
     },
+    noDecisionOwed: (reason) => {
+      noDecisionReason = reason;
+    },
     asWriter: (schema, fn) => {
       if (schema !== module) {
         return Promise.reject(new Error(`${definition.name} may write only through writer_${module}, not writer_${schema} (00 §2, B6)`));
@@ -179,7 +228,40 @@ export async function executeCommand<TName extends string, TIn extends z.ZodType
     recordAudit: (entry) => env.audit.recordAudit(current, auditRecordFor(env.actor, entry)),
     getParameter: (key, at) => env.parameters.getParameter(key, at),
     flags: env.flags,
+    ...(env.idempotency !== undefined ? { idempotency: env.idempotency } : {}),
   };
+
+  /** Typed output for a value that did not come from this run's handler (a replay). */
+  const asOutput = (value: unknown): Result<TOut> => {
+    if (!definition.output) return ok(value as TOut);
+    const parsedOutput = definition.output.safeParse(value);
+    if (!parsedOutput.success) return err(kernelError(module, 'outputInvalid', { command: definition.name, issues: issues(parsedOutput.error) }));
+    return ok(parsedOutput.data);
+  };
+
+  /**
+   * Claim the key FIRST in the command transaction (26 §4.9 item 3). `asWriter` because `EXECUTE` on
+   * `platform.claim_idempotency_key` is granted to the `writer_<schema>` roles only, never to `authenticated`.
+   * A claim is a row in this transaction, so an error result rolls it back with everything else (26 §3.3, PLT-1).
+   */
+  const key = definition.idempotency === 'handler' ? null : idempotencyKeyOf(input);
+  const store = env.idempotency;
+  if (key !== null && store === undefined) {
+    // Fail closed (AP11). Running the command here would be the original defect: a key accepted and discarded.
+    return err(kernelError(module, 'internal', { command: definition.name, reason: 'idempotency_store_not_wired' }));
+  }
+  if (key !== null && store !== undefined) {
+    let claim: Result<IdempotencyClaim>;
+    try {
+      claim = await ctx.asWriter(module, (writer) => store.claim(writer, { actor: env.actor, command: definition.name, key, request: input }));
+    } catch (error) {
+      // A refusal travels as a throw because the raise aborted the transaction; see `IdempotencyRefused`.
+      if (error instanceof IdempotencyRefused) return err(error.appError);
+      throw error;
+    }
+    if (!claim.ok) return claim;                               // e.g. an actor that can hold no scope
+    if (claim.value.outcome === 'replay') return asOutput(claim.value.response);
+  }
 
   let result: Result<TOut>;
   try {
@@ -190,15 +272,22 @@ export async function executeCommand<TName extends string, TIn extends z.ZodType
     return err(kernelError(module, 'internal', { command: definition.name, ...details }));
   }
   if (!result.ok) return result;
-  if (definition.consequential && decisions.length === 0) {
+  if (definition.consequential && decisions.length === 0 && noDecisionReason === null) {
     return err(kernelError(module, 'decisionRecordMissing', { command: definition.name }));
   }
-  if (definition.output) {
-    const output = definition.output.safeParse(result.value);
-    if (!output.success) return err(kernelError(module, 'outputInvalid', { command: definition.name, issues: issues(output.error) }));
-    return ok(output.data);
+  const output = asOutput(result.value);
+  if (!output.ok) return output;
+  // ... and complete it LAST, so the stored response is exactly what this caller is handed and a retry replays it.
+  if (key !== null && store !== undefined) {
+    try {
+      const completed = await ctx.asWriter(module, (writer) => store.complete(writer, { actor: env.actor, command: definition.name, key, response: output.value }));
+      if (!completed.ok) return completed;
+    } catch (error) {
+      if (error instanceof IdempotencyRefused) return err(error.appError);
+      throw error;
+    }
   }
-  return result;
+  return output;
 }
 
 /**

@@ -21,6 +21,30 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
+  apps/e2e:
+    devDependencies:
+      '@axe-core/playwright':
+        specifier: 4.13.0
+        version: 4.13.0(playwright-core@1.63.0)
+      '@pantheons/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/eslint-config
+      '@pantheons/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tooling/tsconfig
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5
+      playwright:
+        specifier: 1.63.0
+        version: 1.63.0
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+
   apps/jobs:
     dependencies:
       zod:
@@ -1538,6 +1562,91 @@ importers:
       fast-check:
         specifier: 4.10.2
         version: 4.10.2
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 5.0.3
+        version: 5.0.3(@types/node@22.20.5)(jsdom@30.1.1(@noble/hashes@2.4.0))(vite@8.3.2(@types/node@22.20.5)(esbuild@0.28.2)(terser@5.16.9)(tsx@4.23.15)(yaml@2.9.1))
+
+  tooling/release:
+    dependencies:
+      '@pantheons/comms':
+        specifier: workspace:*
+        version: link:../../modules/comms
+      '@pantheons/content':
+        specifier: workspace:*
+        version: link:../../modules/content
+      '@pantheons/delivery':
+        specifier: workspace:*
+        version: link:../../modules/delivery
+      '@pantheons/iam':
+        specifier: workspace:*
+        version: link:../../modules/iam
+      '@pantheons/kernel':
+        specifier: workspace:*
+        version: link:../../packages/kernel
+      '@pantheons/labs':
+        specifier: workspace:*
+        version: link:../../modules/labs
+      '@pantheons/ledger':
+        specifier: workspace:*
+        version: link:../../modules/ledger
+      '@pantheons/ops':
+        specifier: workspace:*
+        version: link:../../modules/ops
+      '@pantheons/pay':
+        specifier: workspace:*
+        version: link:../../modules/pay
+      '@pantheons/platform':
+        specifier: workspace:*
+        version: link:../../modules/platform
+      '@pantheons/profile':
+        specifier: workspace:*
+        version: link:../../modules/profile
+      '@pantheons/quality':
+        specifier: workspace:*
+        version: link:../../modules/quality
+      '@pantheons/record':
+        specifier: workspace:*
+        version: link:../../modules/record
+      '@pantheons/staffing':
+        specifier: workspace:*
+        version: link:../../modules/staffing
+      '@pantheons/standing':
+        specifier: workspace:*
+        version: link:../../modules/standing
+      '@pantheons/support':
+        specifier: workspace:*
+        version: link:../../modules/support
+      '@pantheons/vetting':
+        specifier: workspace:*
+        version: link:../../modules/vetting
+      '@pantheons/work':
+        specifier: workspace:*
+        version: link:../../modules/work
+      tsx:
+        specifier: 4.23.15
+        version: 4.23.15
+      zod:
+        specifier: 4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@pantheons/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/eslint-config
+      '@pantheons/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tooling/tsconfig
+      '@pantheons/vitest-config':
+        specifier: workspace:*
+        version: link:../../packages/tooling/vitest-config
+      '@types/node':
+        specifier: 22.20.5
+        version: 22.20.5
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5
       typescript:
         specifier: 5.9.3
         version: 5.9.3

@@ -3,8 +3,8 @@
  * RecordErrorReference. Each runs in the caller's transaction (error references: in their own short one).
  */
 import { sqlOf } from '@pantheons/db';
-import { fail, instantFromEpochMs, ok, type ActorContext, type DbTransaction, type Instant, type Result } from '@pantheons/kernel';
-import { idempotencyScope } from '../commands/_shared';
+import { fail, IdempotencyRefused, instantFromEpochMs, ok, type ActorContext, type DbTransaction, type IdempotencyStore, type Instant, type Result } from '@pantheons/kernel';
+import { idempotencyScope, sha256Of } from '../commands/_shared';
 
 export interface RateLimitDecision {
   readonly allowed: boolean;
@@ -62,6 +62,38 @@ export async function completeIdempotencyKey(tx: DbTransaction, input: { actor: 
   const sql = sqlOf(tx);
   await sql`select platform.complete_idempotency_key(${scoped.value}, ${input.command}, ${input.key}, ${sql.json(input.response as never)}, ${input.status ?? null})`;
   return ok(undefined);
+}
+
+/**
+ * The kernel's `IdempotencyStore` port (26 §4.9 item 3), wired by the composition root so `executeCommand` claims
+ * a declared `idempotencyKey` before the handler and completes it after.
+ *
+ * It exists because the kernel may not reach a database (`kernel-has-no-io`: it depends on zod only), and because
+ * eleven commands declared the key and never referenced it again — the key was validated and discarded, so a
+ * double-submitted form wrote a second row (ADR-0042). The request is hashed HERE rather than in the kernel for
+ * the same reason, with the same SQL expression `onceForKey` uses, so a key claimed by either route carries the
+ * same `request_sha256` and PLT-24 holds across both.
+ */
+export function pgIdempotencyStore(): IdempotencyStore {
+  /**
+   * A refusal from the kernel function has already aborted the transaction, so it must leave as a throw to
+   * survive `asWriter`'s role restore — `IdempotencyRefused` carries the reason. `claimIdempotencyKey` keeps
+   * returning a `Result` for its other caller, the lab API route, which is outside a writer block.
+   */
+  const refusals = new Set(['PLATFORM.IDEMPOTENCY_KEY_REUSED', 'PLATFORM.CONFLICT', 'PLATFORM.IDEMPOTENCY_SCOPE_INVALID']);
+  return {
+    async claim(tx, input) {
+      const requestSha256 = await sha256Of(tx, JSON.stringify(input.request));
+      const claimed = await claimIdempotencyKey(tx, { actor: input.actor, command: input.command, key: input.key, requestSha256 });
+      if (!claimed.ok && refusals.has(claimed.error.code)) throw new IdempotencyRefused(claimed.error);
+      return claimed;
+    },
+    async complete(tx, input) {
+      const done = await completeIdempotencyKey(tx, { actor: input.actor, command: input.command, key: input.key, response: input.response ?? null, status: 200 });
+      if (!done.ok && refusals.has(done.error.code)) throw new IdempotencyRefused(done.error);
+      return done;
+    },
+  };
 }
 
 /** RecordErrorReference (26 §4.9 item 4): call in its own transaction, never the failed one. */

@@ -121,10 +121,13 @@ export const RotateApiKey = defineCommand({
   input: z.object({ apiKeyId: z.uuid(), keyPrefix: z.string().regex(/^pak_[0-9a-z]{8}$/), secretSha256: sha256 }),
   output: z.object({ apiKeyId: z.uuid(), keyPrefix: z.string(), rotatedFromId: z.uuid(), oldKeyStopsAt: z.string() }),
   consequential: false,
-  errors: [IAM_ERRORS.apiNotAvailable.code, IAM_ERRORS.invalidState.code, IAM_ERRORS.notAMember.code, IAM_ERRORS.notFound.code],
+  errors: [IAM_ERRORS.invalidState.code, IAM_ERRORS.notAMember.code, IAM_ERRORS.notFound.code],
   authorize: isSignedIn,
   handler: async (ctx, input) => {
-    if (!(await apiAvailable(ctx))) return fail(IAM_ERRORS.apiNotAvailable);
+    // Not gated on `iam.lab_api`: 10 §3.10 puts the flag on `CreateApiKey` alone (§5.1 lists it for Create and
+    // for neither Rotate nor Revoke). A key that exists must stay rotatable whatever the flag says — with the
+    // flag off, a customer with a suspected-leaked key would otherwise have only revocation, which cuts their
+    // pipeline off instead of handing it a new secret with an overlap (L-17).
     const existing = await findApiKey(ctx.tx, input.apiKeyId);
     if (existing === null) return fail(IAM_ERRORS.notFound);
     if (!(await mayConfigureKeys(ctx, existing.labOrgId))) return fail(IAM_ERRORS.notAMember);

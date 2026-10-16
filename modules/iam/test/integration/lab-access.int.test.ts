@@ -213,7 +213,7 @@ describe('iam.InviteLabMember and iam.AcceptLabInvitation (L-21, S-05; I-10-08)'
       if (!invited.ok) throw new Error(invited.error.code);
       for (let i = 1; i <= 4; i += 1) {
         const resent = await h.command(ResendLabInvitation, actor, { invitationId: invited.value.invitationId, tokenSha256: hex64(`resend-token-${i}`) });
-        expect(resent.ok).toBe(true);
+        expect(resent.ok, JSON.stringify(resent)).toBe(true);
         if (resent.ok) expect(resent.value.sendCount).toBe(i + 1);
       }
       // `iam.lab_invitation_max_sends` is 5, and the invitation itself counted as the first send.
@@ -224,7 +224,7 @@ describe('iam.InviteLabMember and iam.AcceptLabInvitation (L-21, S-05; I-10-08)'
       expect(old.ok).toBe(false);
 
       const revoked = await h.command(RevokeLabInvitation, actor, { invitationId: invited.value.invitationId });
-      expect(revoked.ok).toBe(true);
+      expect(revoked.ok, JSON.stringify(revoked)).toBe(true);
       const membership = await h.sql<{ status: string }>('app_system', 'select status from iam.lab_memberships where id = $1', [invited.value.membershipId]);
       expect(membership).toEqual([{ status: 'removed' }]);
       const twice = await h.command(RevokeLabInvitation, actor, { invitationId: invited.value.invitationId });
@@ -322,8 +322,21 @@ describe('iam.SelectLabOrg (the L-shell tenant switcher)', () => {
   test('a suspended membership is not a tenant anyone may switch into', async () => {
     await withRollback(async (h) => {
       const { actor, labOrgId, membershipId } = await tenantWithAdmin(h);
-      // Suspend through SQL: the last-admin guard would (rightly) refuse the command, and what is under test
-      // here is the switcher's own check, not the guard.
+      // I-10-08 is a database trigger as well as a domain check, so SQL cannot suspend the only admin either
+      // (it raises IAM.LAST_ADMIN). A second admin is promoted first, which makes suspending the first a
+      // legitimate write; what is under test here is the switcher's own check, not the guard.
+      const second = await signedInPerson(h);
+      const token = hex64(`invite-second-admin-${labOrgId}`);
+      const invited = await h.command(InviteLabMember, actor, {
+        labOrgId,
+        emailNormalised: second.email,
+        emailSha256: second.emailSha256,
+        tokenSha256: token,
+        roleCode: 'lab_admin',
+      });
+      if (!invited.ok) throw new Error(invited.error.code);
+      const secondActor = { ...second.ids, kind: 'practitioner' as const, aal: 'aal2' as const, locale: 'en', timeZone: 'UTC' };
+      expect((await h.command(AcceptLabInvitation, secondActor, { tokenSha256: token })).ok).toBe(true);
       await h.sql('writer_iam', "update iam.lab_memberships set status = 'suspended' where id = $1", [membershipId]);
       const refused = await h.command(SelectLabOrg, actor, { labOrgId });
       expect(!refused.ok && refused.error.code).toBe('IAM.NOT_A_MEMBER');
@@ -412,7 +425,7 @@ describe('iam API keys (L-17, v1 behind iam.lab_api)', () => {
       const apiKeyId = created[0]?.id as string;
 
       const authed = await h.command(AuthenticateApiKey, anonymous(), { keyPrefix: 'pak_aaaaaaaa', secretSha256: hex64('key-one'), callerIp: null, region: null });
-      expect(authed.ok && authed.value.ok).toBe(true);
+      expect(authed.ok && authed.value.ok, JSON.stringify(authed)).toBe(true);
       if (authed.ok && authed.value.ok) expect(authed.value.labOrgId).toBe(labOrgId);
 
       // A wrong secret for a real prefix is told apart from an unknown prefix, and neither is ever "allowed".
@@ -422,14 +435,14 @@ describe('iam API keys (L-17, v1 behind iam.lab_api)', () => {
       expect(unknown.ok && unknown.value.ok === false && unknown.value.reason).toBe('unknown');
 
       const rotated = await h.command(RotateApiKey, actor, { apiKeyId, keyPrefix: 'pak_bbbbbbbb', secretSha256: hex64('key-two') });
-      expect(rotated.ok).toBe(true);
+      expect(rotated.ok, JSON.stringify(rotated)).toBe(true);
       if (!rotated.ok) return;
       // The overlap is what lets a customer deploy the new key before the old one dies (L-17).
       expect(Date.parse(rotated.value.oldKeyStopsAt)).toBeGreaterThan(Date.now());
       const newKeyAuth = await h.command(AuthenticateApiKey, anonymous(), { keyPrefix: 'pak_bbbbbbbb', secretSha256: hex64('key-two'), callerIp: null, region: null });
-      expect(newKeyAuth.ok && newKeyAuth.value.ok).toBe(true);
+      expect(newKeyAuth.ok && newKeyAuth.value.ok, JSON.stringify(newKeyAuth)).toBe(true);
       const oldStillWorks = await h.command(AuthenticateApiKey, anonymous(), { keyPrefix: 'pak_aaaaaaaa', secretSha256: hex64('key-one'), callerIp: null, region: null });
-      expect(oldStillWorks.ok && oldStillWorks.value.ok).toBe(true);
+      expect(oldStillWorks.ok && oldStillWorks.value.ok, JSON.stringify(oldStillWorks)).toBe(true);
 
       // I-10-12: keys always expire. Past the overlap the job expires the old one and it stops authenticating.
       await h.sql('writer_iam', "update iam.api_keys set expires_at = now() - interval '1 minute' where id = $1", [apiKeyId]);
@@ -458,7 +471,7 @@ describe('iam API keys (L-17, v1 behind iam.lab_api)', () => {
       );
       const apiKeyId = created[0]?.id as string;
       const revoked = await h.command(RevokeApiKey, actor, { apiKeyId, reason: 'security_incident' });
-      expect(revoked.ok).toBe(true);
+      expect(revoked.ok, JSON.stringify(revoked)).toBe(true);
       const after = await h.command(AuthenticateApiKey, anonymous(), { keyPrefix: 'pak_cccccccc', secretSha256: hex64('key-three'), callerIp: null, region: null });
       expect(after.ok && after.value.ok === false && after.value.reason).toBe('revoked');
 
@@ -486,7 +499,7 @@ describe('the lab expiry jobs (10 §7)', () => {
       if (!invited.ok) throw new Error(invited.error.code);
       await h.sql('writer_iam', "update iam.lab_invitations set expires_at = now() - interval '1 hour' where id = $1", [invited.value.invitationId]);
       const expired = await h.command(ExpireLabInvitations, system('iam.expire_invitations'), { batchSize: 10 });
-      expect(expired.ok && expired.value.expired).toBe(1);
+      expect(expired.ok && expired.value.expired, JSON.stringify(expired)).toBe(1);
       const rows = await h.sql<{ status: string }>('app_system', 'select status from iam.lab_invitations where id = $1', [invited.value.invitationId]);
       expect(rows).toEqual([{ status: 'expired' }]);
       const membership = await h.sql<{ status: string }>('app_system', 'select status from iam.lab_memberships where id = $1', [invited.value.membershipId]);

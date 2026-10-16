@@ -64,7 +64,7 @@ import {
   UnfreezeProjectWork,
   UpsertEligibilityFromPlacement,
 } from './commands/upstream-handlers';
-import { briefIdsOfQualificationTarget } from './infra/subscriber-lookups';
+import { briefIdsOfQualificationTarget, ceilingRaterAssignments } from './infra/subscriber-lookups';
 
 type Step = readonly [AnyCommandDefinition, unknown];
 type Plan = Step | readonly Step[] | null | Promise<Step | readonly Step[] | null>;
@@ -91,9 +91,26 @@ function on<D extends AnyEventDescriptor>(descriptor: D, plan: (e: DomainEvent<D
 }
 
 const cmd = (c: unknown) => c as AnyCommandDefinition;
+/**
+ * The locked rate out of `staffing.placement.started`, whose contract declares the unit as a SIBLING of the
+ * amount — `locked_rate: { amount_minor, currency }` beside `rate_unit` — which is what 14 emits
+ * (`modules/staffing/src/commands/_placement-start.ts:89`). Reading `locked_rate.unit` found nothing, so this
+ * returned null on every placement and the handler's owner-query fallback answered every single one; the rate was
+ * right in the payload. `.passthrough()` on the payload is why neither `tsc` nor the event schema saw it, and
+ * `pnpm arch:graph` is what did.
+ *
+ * `staffing.placement.rate_raised` deliberately gets nothing from here. It carries `old_rate` and `new_rate`
+ * (`raise-placement-rate.ts:57`) and no unit at all — the unit does not change on a raise — so there is no
+ * complete rate in that payload to read, and `RaiseEligibilityRate` keeps querying 14 for it. That is the
+ * alternative the check names ("query the owner for what the event does not carry"), not a gap: a field is never
+ * added to an event to make a consumer compile.
+ */
 const rateFrom = (p: Record<string, unknown>) => {
-  const r = (p['locked_rate'] ?? p['rate']) as { amount_minor?: string; unit?: string; currency?: string } | undefined;
-  return r?.amount_minor && r.unit && r.currency ? { amountMinor: String(r.amount_minor), unit: r.unit, currency: r.currency } : null;
+  const r = p['locked_rate'] as { amount_minor?: string; currency?: string } | undefined;
+  const unit = p['rate_unit'];
+  return r?.amount_minor && r.currency && typeof unit === 'string' && unit !== ''
+    ? { amountMinor: String(r.amount_minor), unit, currency: r.currency }
+    : null;
 };
 
 export const subscribers = [
@@ -101,7 +118,10 @@ export const subscribers = [
   on(StaffingPlacementStarted, (e) => [cmd(UpsertEligibilityFromPlacement), { eventId: e.id, placementId: id(e.payload['placement_id']), engagementId: id(e.payload['engagement_id']), practitionerId: id(e.payload['practitioner_id']), labOrgId: optId(e.tenant_id), rate: rateFrom(e.payload) }]),
   on(StaffingPlacementReady, (e) => [cmd(MarkEligibilityReady), { eventId: e.id, placementId: id(e.payload['placement_id']), readyAt: e.payload['ready_at'] }]),
   on(StaffingPlacementEndingNoticeIssued, (e) => [cmd(SetEligibilityEnd), { eventId: e.id, placementId: id(e.payload['placement_id']), endOn: e.payload['end_on'] }]),
-  on(StaffingPlacementRateRaised, (e) => [cmd(RaiseEligibilityRate), { eventId: e.id, placementId: id(e.payload['placement_id']), rate: rateFrom(e.payload) }]),
+  // `rate: null` on purpose, so `RaiseEligibilityRate` queries 14 for the new rate: the event carries `old_rate`
+  // and `new_rate` with no unit, and this projection stores a unit. Calling `rateFrom` here only looked like it
+  // read the raise.
+  on(StaffingPlacementRateRaised, (e) => [cmd(RaiseEligibilityRate), { eventId: e.id, placementId: id(e.payload['placement_id']), rate: null }]),
   on(StaffingPlacementEnded, (e) => [cmd(EndPlacementWork), { eventId: e.id, placementId: id(e.payload['placement_id']) }]),
   // 18 Standing
   on(StandingRestrictionImposed, (e) =>
@@ -140,13 +160,45 @@ export const subscribers = [
   // 16 Quality
   on(QualityCalibrationRoundIssued, (e) => [
     cmd(IssueCalibrationBriefs),
-    { calibrationRoundId: String(e.payload['round_id']), practitionerId: String(e.payload['practitioner_id']), engagementId: String(e.payload['engagement_id']), itemIds: (e.payload['gold_item_ids'] as unknown[]).map(String) },
+    // `goldItemIds`, not `itemIds`: the payload carries 16's gold item ids and the command resolves them to 15's
+    // work items through `ListGoldItemWorkItems`. It used to be named `itemIds` and went straight to a
+    // `work.items.id` lookup, which matched nothing, so no calibration brief was ever issued and the command
+    // still answered `ok`. The parameter name is the guard now, as it is on `RefreshGoldCheckPool`.
+    { calibrationRoundId: String(e.payload['round_id']), practitionerId: String(e.payload['practitioner_id']), engagementId: String(e.payload['engagement_id']), goldItemIds: (e.payload['gold_item_ids'] as unknown[]).map(String) },
   ]),
-  on(QualityCeilingSampleRequested, (e) =>
-    Array.isArray(e.payload['practitioner_ids']) ? [cmd(IssueCeilingBriefs), { sampleRequestId: String(e.payload['run_id']), practitionerIds: (e.payload['practitioner_ids'] as unknown[]).map(String), itemIds: (e.payload['item_ids'] as unknown[]).map(String) }] : null,
-  ),
-  on(QualityGoldSetPublished, (e) => [cmd(RefreshGoldCheckPool), { goldSetVersionId: String(e.payload['gold_set_version_id']), retiredItemIds: [] }]),
-  on(QualityGoldItemRetired, (e) => [cmd(RefreshGoldCheckPool), { goldSetVersionId: null, retiredItemIds: Array.isArray(e.payload['work_item_ids']) ? (e.payload['work_item_ids'] as unknown[]).map(String) : [] }]),
+  /**
+   * The expert-ceiling sample (16 §4.9.1, `35` R-047). The payload is `run_id, project_id, standard_version_id,
+   * item_ids, raters_per_item, field_id` (16 §5.3, normative): no practitioners, because 16 §5.2 gives 15
+   * `GetCeilingEligibility` ("whether a Referee may take a ceiling brief for an item", caller "15 (ceiling brief
+   * reservation)") and the payload the two parameters that question needs — the field and how many raters an
+   * item takes. 15 proposes from its own placements, 16 decides; `ceilingRaterAssignments` is that exchange.
+   *
+   * This handler used to gate on `practitioner_ids`, a key no producer has ever declared or sent, so it answered
+   * `ok()` to every delivery and `work.IssueCeilingBriefs` had never once run: no ceiling brief was ever issued,
+   * no `ceiling` observation ever reached 16, and every agreement figure was therefore shown with no ceiling at
+   * all (16 §4.9 "The UI never shows an agreement figure without its ceiling").
+   *
+   * One command per item, which is what 15 §5.1's idempotency key `(sample_request_id, item_id, practitioner_id)`
+   * describes; a sample that yields nobody anywhere goes to the command as an empty rater list so it refuses
+   * `WORK.NOT_ELIGIBLE` and the delivery retries and dead-letters, rather than passing silently a second time.
+   */
+  on(QualityCeilingSampleRequested, async (e, env) => {
+    const sampleRequestId = String(e.payload['run_id']);
+    const itemIds = Array.isArray(e.payload['item_ids']) ? (e.payload['item_ids'] as unknown[]).map(id) : [];
+    if (itemIds.length === 0) return null;
+    const assignments = await ceilingRaterAssignments(env.query, env.tx, { itemIds, fieldId: id(e.payload['field_id']), ratersPerItem: Number(e.payload['raters_per_item']) });
+    if (assignments.length === 0) return [cmd(IssueCeilingBriefs), { sampleRequestId, practitionerIds: [], itemIds }];
+    return assignments.map((a) => [cmd(IssueCeilingBriefs), { sampleRequestId, practitionerIds: [...a.practitionerIds], itemIds: [a.itemId] }] as const);
+  }),
+  on(QualityGoldSetPublished, (e) => [cmd(RefreshGoldCheckPool), { goldSetVersionId: String(e.payload['gold_set_version_id']), retiredGoldItemIds: [] }]),
+  /**
+   * A retired reference verdict leaves the check pool (`35` R-047). The payload is `gold_item_id, reason,
+   * decision_record_id` (16 §5.3) and `RefreshGoldCheckPool` withdraws **work items**, a different id space:
+   * the mapping is `quality.gold_items.item_id`, which 15 may not read (`00` §4), so the command asks 16 through
+   * `ListGoldItemWorkItems` (16 §5.2 via `35` R-070). This handler used to read a `work_item_ids` key no producer
+   * declares, so the list was always empty and a leaked or incorrect reference kept being served as a gold check.
+   */
+  on(QualityGoldItemRetired, (e) => [cmd(RefreshGoldCheckPool), { goldSetVersionId: null, retiredGoldItemIds: [id(e.payload['gold_item_id'])] }]),
   on(QualityReviewStarted, (e) => [
     cmd(OpenReviewSession),
     { reviewKind: 'review', subjectId: String(e.payload['review_id']), refereePractitionerId: String(e.payload['referee_practitioner_id']), engagementId: optId(e.payload['engagement_id']), labOrgId: optId(e.tenant_id) },

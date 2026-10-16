@@ -14,11 +14,16 @@
  * - Restrictions (18): a `referee` restriction does not stop authoring work; every other scope is applied.
  * - Placement (14 `GetPlacementTerms`): the tenant is not in it, so callers that need it keep the event's value.
  * - Training module (13): the engagement is not in it; the caller passes the engagement it starts from.
+ * - Gold item → work item (16 `ListGoldItemWorkItems`): `quality.gold_item.retired` names the gold item and
+ *   `RefreshGoldCheckPool` withdraws work items, so the mapping is asked for rather than read out of `quality.*`.
+ * - Ceiling rater eligibility (16 `GetCeilingEligibility`): 16 answers per (Referee, item); 15 only chooses whom
+ *   to ask, from its own placements.
  */
 import type { DbTransaction, Instant, QueryCaller } from '@pantheons/kernel';
 import { GetEngagementTerms, GetStandardVersion, GetTrainingModule } from '@pantheons/contracts/labs';
 import { GetExposureAllowance } from '@pantheons/contracts/ops';
 import { GetRateCard } from '@pantheons/contracts/pay';
+import { GetCeilingEligibility, ListGoldItemWorkItems } from '@pantheons/contracts/quality';
 import { GetActiveRestrictions } from '@pantheons/contracts/standing';
 import { GetPlacementTerms } from '@pantheons/contracts/staffing';
 import { GetQualificationRunSpec } from '@pantheons/contracts/vetting';
@@ -222,21 +227,34 @@ export async function protectedAllowance(
 
 /** 17 pay subjects Work reserves under: brief types for production, the purpose otherwise. */
 const PAY_SUBJECTS = ['pairwise', 'ranked', 'rubric_grade', 'rubric_author', 'reference_response', 'code', 'qualification', 'training', 'calibration'] as const;
-type PaySubject = (typeof PAY_SUBJECTS)[number];
+type PaySubject = (typeof PAY_SUBJECTS)[number] | 'referee_review';
 
+/**
+ * A `ceiling` brief prices under `referee_review`, not under a subject of its own. 16 §4.9.1 step 3 is one line
+ * long and settles it — "Paid at the Referee rate through ordinary briefs (C1)" — and the Referee rate is 17's
+ * `referee_review` card (17 §2.2: "`referee_review` is hourly ... with the C1 overrun cap per brief type"). There
+ * is no `ceiling` in 17's `pay_subject` check constraint (17 §2.2) and none is needed. Without this mapping
+ * `rateCard` answered `PAY.FACT_UNAVAILABLE:pay_subject:ceiling`, so `IssueCeilingBriefs` refused
+ * `WORK.RATE_UNRESOLVED` for every item of every ceiling sample: the brief could not be issued, so the rating
+ * could not be paid, which is the thing C1 exists to prevent.
+ *
+ * `realism` and `gold_check` stay null, and that is still a real answer: nothing in 15 issues a brief under either
+ * purpose yet, no document names a rate for them, and 17 must not price work on a guess (AP11).
+ */
 export function paySubjectFor(purpose: string, briefTypeCode: string): PaySubject | null {
+  if (purpose === 'ceiling') return 'referee_review';
   const subject = purpose === 'production' ? briefTypeCode : purpose;
   return (PAY_SUBJECTS as readonly string[]).includes(subject) ? (subject as PaySubject) : null;
 }
 
 /** The pay subjects a Work log session can price under: the brief subjects above plus the non-brief session kinds. */
-export type SessionPaySubject = PaySubject | 'referee_review' | 'screening';
+export type SessionPaySubject = PaySubject | 'screening';
 
 /**
  * The 17 pay subject a closed session's time prices under (`work.work_session.closed.pay_subject`). 17's accrual
  * needs it to pick a rate card, and before this field existed its subscriber skipped the event and waited for the
- * nightly re-accrual. Null is a real answer: `ceiling`, `realism` and `gold_check` briefs are measurement work with
- * no pay subject, and 17 must not price them on a guess (AP11).
+ * nightly re-accrual. Null is a real answer: `realism` and `gold_check` briefs are measurement work with no pay
+ * subject, and 17 must not price them on a guess (AP11).
  */
 export function sessionPaySubject(input: { subjectType: 'brief' | 'review' | 'training_module' | 'calibration_round' | 'screening_conversation'; purpose?: string | null; briefTypeCode?: string | null }): SessionPaySubject | null {
   switch (input.subjectType) {
@@ -345,4 +363,32 @@ export async function placementTerms(query: QueryCaller, tx: DbTransaction, inpu
 
 /** Placement statuses under which new work may be reserved (14: `ending` keeps work open until the end date). */
 export const WORKING_PLACEMENT = new Set<PlacementFacts['status']>(['active', 'ending']);
+
+// ---- 16 Quality --------------------------------------------------------------------------------------------------
+
+/**
+ * 16 `ListGoldItemWorkItems` (16 §5.2 via `35` R-070): the work items a set of gold items hold reference verdicts
+ * for. `quality.gold_item.retired` names the gold item (16 §5.3) and `RefreshGoldCheckPool` withdraws work items,
+ * which are a different id space; the mapping lives in `quality.gold_items.item_id` and 15 may not read
+ * `quality.*` (`00` §4). A gold item 16 does not return is left out rather than guessed at, so a wrong or stale
+ * id can never withdraw an unrelated item.
+ */
+export async function goldItemWorkItems(query: QueryCaller, tx: DbTransaction, input: { goldItemIds: readonly string[] }): Promise<UpstreamResult<readonly string[]>> {
+  if (input.goldItemIds.length === 0) return { ok: true, value: [] };
+  const r = await callUpstream(query, tx, ListGoldItemWorkItems, { goldItemIds: [...input.goldItemIds] });
+  if (!r.ok) return r;
+  return { ok: true, value: r.value.map((g) => g.itemId) };
+}
+
+/**
+ * 16 `GetCeilingEligibility` (16 §5.2, caller "15 (ceiling brief reservation)"): whether one Referee may rate one
+ * item for the expert ceiling. 16 owns every part of that test (an active Referee qualification in the field, not
+ * having authored, reviewed or adjudicated the item, and the per-rater share cap of 16 §4.9.1 step 2); 15 only
+ * asks. Fails closed: anything other than an explicit `eligible: true` means the practitioner is not offered the
+ * item, so an unavailable 16 issues no ceiling brief rather than one that is not blind.
+ */
+export async function ceilingEligible(query: QueryCaller, tx: DbTransaction, input: { practitionerId: string; itemId: string; fieldId: string }): Promise<boolean> {
+  const r = await callUpstream(query, tx, GetCeilingEligibility, input);
+  return r.ok && r.value.eligible;
+}
 

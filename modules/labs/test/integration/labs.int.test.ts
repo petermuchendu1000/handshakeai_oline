@@ -11,7 +11,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import type { ActorContext, StaffRole } from '@pantheons/kernel';
 import { dbActors } from '@pantheons/testing/db';
 import { GetEngagementStaffingCounts } from '@pantheons/contracts/staffing';
-import { GetEngagementTerms, GetLead, ListDemandSchedule, ListLeads } from '@pantheons/contracts/labs';
+import { GetEngagementTerms, GetLead, GetPublicEngagementFacts, ListDemandSchedule, ListLeads } from '@pantheons/contracts/labs';
 import { SubmitLead } from '../../src/commands/submit-lead';
 import { RecordLeadContact } from '../../src/commands/record-lead-contact';
 import { QualifyLead } from '../../src/commands/qualify-lead';
@@ -235,6 +235,63 @@ describe('labs.GetEngagementTerms places count follows who is asking (D-70, 14 I
       if (!asReader.ok) return;
       expect(asReader.value.placesCount).toBe(12);
       expect(asReader.value.placesCountWithheldFromListing).toBe(false);
+    }));
+});
+
+/**
+ * **E-01's apply gate, and why it is not the terms (13 §5.2, §8; blueprint E-01 "Audience").**
+ *
+ * `vetting.StartApplicationIntent` is anonymous (12 §5.1, §6.1) and its one precondition is "Target open". It read
+ * `labs.GetEngagementTerms` for that, and the kernel runs a callee with the **caller's** actor, so every E-01 apply
+ * came back `VETTING.DEPENDENCY_UNAVAILABLE {query: labs.GetEngagementTerms, code: LABS.UNAUTHENTICATED}` — proven
+ * on a seeded database at steps `09-referee-levels` and `11-apply`.
+ *
+ * The guard was right and the caller was wrong, which these tests pin from both ends: 13 §5.2 gives the terms to
+ * engaged practitioners, the tenant, staff and modules 12, 14 and 19 as system, 13 §8 dashes anonymous out of that
+ * row, and the `anon` role has no select on `lab_org_id`, `project_id`, `rate_card_id` or `rate_method_version_id`
+ * at all (`…410200_labs_create_engagements.sql:437`) — four columns the published `terms` shape requires. So the
+ * refusal is not a policy that could simply be relaxed: these run under the real `anon` role, where admitting the
+ * actor would only trade `LABS.UNAUTHENTICATED` for `permission denied for table engagements`.
+ */
+describe('labs.GetPublicEngagementFacts is the anonymous apply gate of E-01 (13 §5.2)', () => {
+  it('labs.int.public_engagement_facts_answers_an_anonymous_caller', () =>
+    withRollback(async (h) => {
+      const f = await signedEngagement(h, { showPlacesCount: true, places: 12 });
+      const visitor = dbActors.anonymous();
+
+      const gate = await h.query(GetPublicEngagementFacts, visitor, { engagementId: f.engagementId });
+      expect(gate.ok, gate.ok ? '' : JSON.stringify(gate.error)).toBe(true);
+      if (!gate.ok) return;
+      expect(gate.value.facts).not.toBeNull();
+      expect(gate.value.facts?.engagementId).toBe(f.engagementId);
+      // The two facts 12 §5.1 gates "Target open" on, and nothing a listing card does not already print.
+      expect(gate.value.facts?.listingStatus).toBe('live');
+      expect(gate.value.facts?.engagementStatus).toBe('open');
+
+      // The same actor, the same engagement, the terms: refused, and refused for a reason no guard can relax.
+      const terms = await h.query(GetEngagementTerms, visitor, { engagementId: f.engagementId });
+      expect(terms.ok).toBe(false);
+      if (!terms.ok) expect(terms.error.code).toBe('LABS.UNAUTHENTICATED');
+      const denied = await h
+        .sqlAs(visitor, `select lab_org_id from labs.engagements where id = $1`, [f.engagementId])
+        .then(() => null)
+        .catch((e: unknown) => String((e as { message?: unknown }).message ?? e));
+      expect(denied).toMatch(/permission denied/i);
+    }));
+
+  it('labs.int.public_engagement_facts_is_null_without_a_live_or_closed_listing', () =>
+    withRollback(async (h) => {
+      const f = await signedEngagement(h, { showPlacesCount: true, places: 12 });
+      // The listing comes down; the engagement row stays. An anonymous visitor must learn "not applyable" without
+      // learning whether the id exists, so the answer is `null` and never a refusal. `live -> closed -> archived`
+      // is the route the listing guard allows (`…410200_labs_create_engagements.sql:391`; listings are never
+      // deleted), and `labs.public_engagement_facts` carries only `live` and `closed`.
+      await h.sql('postgres', `
+        update labs.engagement_listings set status = 'closed', closed_at = now() where engagement_id = '${f.engagementId}';
+        update labs.engagement_listings set status = 'archived', archived_at = now() where engagement_id = '${f.engagementId}';`);
+      const gate = await h.query(GetPublicEngagementFacts, dbActors.anonymous(), { engagementId: f.engagementId });
+      expect(gate.ok, gate.ok ? '' : JSON.stringify(gate.error)).toBe(true);
+      if (gate.ok) expect(gate.value.facts).toBeNull();
     }));
 });
 

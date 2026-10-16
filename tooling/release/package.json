@@ -1,0 +1,50 @@
+{
+  "name": "@pantheons/release",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Release artefacts CI builds and posts: the two-phase release sync manifest (`release-manifest.json`, 33 §11.3, ADR-0032) and the A-27 enforcement-result file (`.enforcement/results.json`, 33 §7.2, 36 §3).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "NODE_OPTIONS=--max-old-space-size=8192 tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "test:unit": "vitest run",
+    "manifest": "NODE_OPTIONS=--conditions=react-server tsx src/cli-manifest.ts",
+    "enforcement": "NODE_OPTIONS=--conditions=react-server tsx src/cli-enforcement.ts",
+    "vitest": "tsx src/cli-collect.ts",
+    "test-ids": "tsx src/cli-test-ids.ts"
+  },
+  "dependencies": {
+    "@pantheons/comms": "workspace:*",
+    "@pantheons/content": "workspace:*",
+    "@pantheons/delivery": "workspace:*",
+    "@pantheons/iam": "workspace:*",
+    "@pantheons/kernel": "workspace:*",
+    "@pantheons/labs": "workspace:*",
+    "@pantheons/ledger": "workspace:*",
+    "@pantheons/ops": "workspace:*",
+    "@pantheons/pay": "workspace:*",
+    "@pantheons/platform": "workspace:*",
+    "@pantheons/profile": "workspace:*",
+    "@pantheons/quality": "workspace:*",
+    "@pantheons/record": "workspace:*",
+    "@pantheons/staffing": "workspace:*",
+    "@pantheons/standing": "workspace:*",
+    "@pantheons/support": "workspace:*",
+    "@pantheons/vetting": "workspace:*",
+    "@pantheons/work": "workspace:*",
+    "tsx": "4.23.15",
+    "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "@pantheons/eslint-config": "workspace:*",
+    "@pantheons/tsconfig": "workspace:*",
+    "@pantheons/vitest-config": "workspace:*",
+    "@types/node": "22.20.5",
+    "eslint": "9.39.5",
+    "typescript": "5.9.3",
+    "vitest": "5.0.3"
+  }
+}

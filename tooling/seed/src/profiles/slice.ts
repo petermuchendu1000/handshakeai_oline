@@ -20,9 +20,11 @@ import * as staffing from '@pantheons/staffing';
 import * as standing from '@pantheons/standing';
 import * as vetting from '@pantheons/vetting';
 import * as work from '@pantheons/work';
-import type { StaffRole } from '@pantheons/kernel';
+import type { ActorContext, StaffRole } from '@pantheons/kernel';
 import type { SeedRuntime } from '../composition';
+import { contractProject } from '../contracting';
 import { stableId } from '../determinism';
+import { enrolStaffMfa, openPanelIntake } from '../intake';
 import { bindPractitioner, createPersona, sha256Hex, type Persona } from '../personas';
 import { StepFailure, type Step, type StepContext } from '../steps';
 
@@ -89,9 +91,21 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
     if (!persona) throw new StepFailure(`persona ${key} was not created (an earlier step failed)`);
     return persona;
   };
+  /**
+   * A fact an earlier step was supposed to put in the world.
+   *
+   * The message does NOT claim an earlier step failed, because that is not the only way to get here and the
+   * wrong guess costs real time: `standardClauseId` was absent while every earlier step had PASSED, because
+   * `labs.SaveStandardClause` answers `{ clauseKey, result }` and the seed read `clauseId` through an `as` cast,
+   * so the assignment stored `undefined`. A step that passes while writing nothing is the likelier cause of the
+   * two, since `ctx.expect` already fails a step whose command refused — so the message names both and says
+   * which to check first.
+   */
   const need = <K extends keyof SliceWorld>(k: K): NonNullable<SliceWorld[K]> => {
     const v = world[k];
-    if (v === undefined || v === null) throw new StepFailure(`${String(k)} is missing (an earlier step failed)`);
+    if (v === undefined || v === null) {
+      throw new StepFailure(`${String(k)} is not in the world: either the step that sets it did not run, or it ran and stored nothing (check the summary above for a FAIL, and if there is none, the setter is reading a field its command does not return)`);
+    }
     return v as NonNullable<SliceWorld[K]>;
   };
 
@@ -121,9 +135,24 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
           { key: 'finance-one', displayName: 'Finance Approver One', host: 'ops', staffRoles: ['finance_approver'], team: 'finance' },
           { key: 'finance-two', displayName: 'Finance Approver Two', host: 'ops', staffRoles: ['finance_approver'], team: 'finance' },
           { key: 'content-designer', displayName: 'Content Designer', host: 'ops', staffRoles: ['content_designer', 'legal_approver'], team: 'content' },
-          { key: 'trust-lead', displayName: 'Trust and Safety Lead', host: 'ops', staffRoles: ['ts_lead'], team: 'trust_safety' },
+          // `delivery_lead` as well as `ts_lead`, so a second approver for panel intake exists at all:
+          // `intake:approve` maps only to `supply_ops` and `delivery_lead`, and `supply-ops` is the actor, so
+          // without a second holder `SetPanelIntake` above the recommendation has nobody to approve it.
+          { key: 'trust-lead', displayName: 'Trust and Safety Lead', host: 'ops', staffRoles: ['ts_lead', 'delivery_lead'], team: 'trust_safety' },
         ];
         for (const spec of specs) world.personas[spec.key] = await createPersona(rt, spec, corr());
+        /**
+         * Staff permissions never apply below `aal2` (10 §4.1, I-10-05), and `iam.eligible_staff_rows` enforces
+         * it with `u.mfa_enrolled_at is not null` (`20261010100400_iam_system_read_helpers.sql:61`). `personas.ts`
+         * writes staff rows and access grants as SQL and enrols no factor, so `mfa_enrolled_at` was null for
+         * every staff persona and `iam.ListEligibleStaff` returned an empty list **for every permission** — which
+         * breaks `approverHolds` for everyone and so blocks every two-person control in the seeded world.
+         *
+         * `enrolStaffMfa` runs the real `iam.EnrollMfaFactor`. The TOTP secret itself is Supabase Auth's (10 §1)
+         * and is not seeded; what the command owns is the `aal2` session, the ten recovery codes and the
+         * `mfa_enrolled_at` marker, which is the half that gates staff permissions.
+         */
+        await enrolStaffMfa(rt, ctx, Object.values(world.personas));
         await relay(ctx, true);
         for (const key of ['applicant', 'referee-a', 'referee-b']) {
           const id = await bindPractitioner(rt, p(key));
@@ -408,6 +437,10 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
             codeName: 'SAMPLE-1',
             securityTier: 'standard',
             timeZone: 'UTC',
+            // No MVP command adds a scope to a project that already exists (`CreateProjectScope` creates its own
+            // project), and `DraftSowVersion` for an initial SOW refuses without one (13 §3.3, §3.6) — so the
+            // scope has to come from here, or step `03c-contract` can never draft the SOW the engagement needs.
+            withScope: true,
           }) as never,
         ) as { projectId: string; labOrgId: string };
         world.projectId = project.projectId;
@@ -441,8 +474,21 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
             },
             sortOrder: 1,
           }) as never,
-        ) as { clauseId: string };
-        world.standardClauseId = clause.clauseId;
+        ) as { clauseKey: string; result: 'inserted' | 'updated' };
+        /**
+         * `labs.SaveStandardClause` answers `{ clauseKey, result }` — it does NOT return the clause's id. The
+         * seed read `clause.clauseId` through an `as { clauseId: string }` cast, so `standardClauseId` was
+         * silently `undefined` and step `07-qualification` died on "standardClauseId is missing (an earlier step
+         * failed)" while every earlier step had in fact passed. The cast is what hid it from `tsc`; the id is
+         * read back by its natural key instead, which is also the only key the command gives us.
+         */
+        const clauseRows = await rt.sql<{ id: string }>(
+          `select id from labs.standard_clauses where standard_version_id = $1 and clause_key = $2`,
+          [world.standardVersionId, clause.clauseKey],
+        );
+        const clauseId = clauseRows[0]?.id;
+        if (!clauseId) throw new StepFailure(`labs.SaveStandardClause reported ${clause.result} for clause ${clause.clauseKey} but no labs.standard_clauses row carries that key on version ${world.standardVersionId}`);
+        world.standardClauseId = clauseId;
         ctx.expect(
           'labs.SubmitStandardVersionForApproval',
           await rt.command(labs.SubmitStandardVersionForApproval, p('supply-ops').actor, { standardVersionId: drafted.standardVersionId, proposedChangeType: 'initial', changeSummary: 'Sample initial Standard.' }),
@@ -475,6 +521,48 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         ctx.soft('labs.MakeReleaseEffective', await rt.command(labs.MakeReleaseEffective, rt.systemActor('labs.make_release_effective', corr()), { standardReleaseId: release.standardReleaseId }));
         await relay(ctx, true);
         ctx.note(`standard ${drafted.standardVersionId}, release ${release.standardReleaseId}`);
+      },
+    },
+
+    // ── 1b. Contracting: the scope, the SOW and both signatures ─────────────────────────────────────────────────
+    //  `labs.OpenEngagement` needs a phase of panel_forming/pilot/production AND a signed SOW (13 §4.8 item 2,
+    //  §3.13), and only `SendSow` and a fully executed `SignSow` move the phase there (13 §3.4). `DefineEngagement`
+    //  also copies `wind_down_billing` from the signed SOW version (13 §4.8 item 1, `35` R-104), so this runs
+    //  before 06, not merely before OpenEngagement.
+    {
+      id: '03c-contract',
+      title: 'labs: scope submitted, SOW drafted, sent and signed by both sides (project reaches panel_forming)',
+      run: async (ctx) => {
+        const contracted = await contractProject(
+          rt,
+          {
+            projectId: need('projectId'),
+            // lab_admin holds projects:write and sow:approve (10 §2.2); the persona is aal2 and bound to the tenant.
+            labActor: p('lab-admin').actor,
+            deliveryLeadActor: p('supply-ops').actor,
+            // legal_approver holds sow:approve; the company signatory signs last (13 §4.3 items 4–5).
+            companySignatoryActor: p('content-designer').actor,
+            fieldIds: [FIELD_INTERNAL_MEDICINE],
+            briefTypeCodes: ['pairwise'],
+            sectorLabel: 'frontier_lab',
+            currency: 'GBP',
+            plannedStartOn: new Date(Date.parse(rt.clock.peek()) + 86_400_000).toISOString().slice(0, 10),
+            // Over 28 days on purpose: at 28 or under, `SendSow` reads `C2.min_notice_days.short`, which has no
+            // decided value and is deliberately unseeded, so a shorter SOW fails closed on PARAMETER_MISSING.
+            plannedEndOn: new Date(Date.parse(rt.clock.peek()) + 90 * 86_400_000).toISOString().slice(0, 10),
+            practitionerNoticeDays: 14,
+            labEndingNoticeDays: 14,
+            contentRetentionDays: 90,
+            securityTier: 'standard',
+            plannedPanelSize: 8,
+            expectedHoursPerWeek: 20,
+            plannedRateMinor: '9500',
+            windDownBilling: 'absorbed',
+          },
+          (text) => ctx.note(text),
+        );
+        await relay(ctx, true);
+        ctx.note(`sow version ${contracted.sowVersionId}`);
       },
     },
 
@@ -584,16 +672,26 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
           await rt.command(staffing.CreatePanel, p('supply-ops').actor, { fieldId: FIELD_INTERNAL_MEDICINE, slug: 'sample-internal-medicine', displayNameKey: 'panel.sample_internal_medicine', isListed: true }) as never,
         ) as { panelId: string };
         world.panelId = panel.panelId;
-        ctx.expect(
-          'staffing.SetPanelIntake',
-          await rt.command(staffing.SetPanelIntake, p('supply-ops').actor, {
-            panelId: panel.panelId,
-            intakeStatus: 'open',
-            placesSet: 8,
-            waitlistOrderRule: 'first_come',
-            reasoning: 'Sample seeded panel intake so the slice can admit an applicant rather than only waitlist them, per 90 section 7.2.',
-          }),
-        );
+        /**
+         * Intake cannot simply be set: `14 §3.1` admits `waitlist_only → open` only while
+         * `panels.forecast_status = 'current'`, and `14 §3.3` makes the job
+         * `staffing.compute_demand_forecasts` the ONLY transition into `current` — a new panel waits for the
+         * daily cron, because `CreatePanel` triggers no recompute and `staffing.on_sow_signed` fired before this
+         * panel existed. So the seeder runs the job itself, which is what `openPanelIntake` does before setting
+         * intake, and why this step previously died on
+         * `STAFFING.FORECAST_NOT_CURRENT {"placesRecommended":0,"idle":0}`.
+         *
+         * A second approver is named because the forecast recommends 0 places for a panel with no worked
+         * history (`h_med` is unknown, so `N(w) = 0`), and 8 places is above the recommendation.
+         */
+        await openPanelIntake(rt, ctx, {
+          panelId: panel.panelId,
+          placesSet: 8,
+          actor: p('supply-ops'),
+          secondApprover: p('trust-lead'),
+          reasoning:
+            'Sample seeded panel intake so the slice can admit an applicant rather than only waitlist them, per 90 section 7.2. Signed demand exists on the field and the panel has no members yet, so the forecast recommends no places and a second approver opens them.',
+        });
         await relay(ctx, true);
         ctx.note(`panel ${panel.panelId}`);
       },
@@ -653,7 +751,12 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
           await rt.command(work.DraftBriefConfigVersion, p('supply-ops').actor, {
             scopeType: 'qualification',
             scopeId: qualificationId,
-            labOrgId: need('labOrgId'),
+            // No tenant: C15 (15 §1.3) is "qualification-set items carry no tenant", and 12 §2.2 sets
+            // `lab_org_id` "only when the item set is client-provided (Q-3, D-09)", which is undecided and which
+            // `work.AddQualificationItems` therefore refuses. `DraftBriefConfigVersion` requires a tenant for
+            // `engagement` scope only, so this was never needed — it just quietly marked the seeded qualification
+            // as client-provided.
+            labOrgId: null,
             briefTypeVersionId: need('briefTypeVersionId'),
             config: PAIRWISE_CONFIG,
             estimateMinSeconds: 600,
@@ -674,7 +777,30 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         );
         await relay(ctx, true);
 
-        world.qualItemIds = await importItems(ctx, qualConfig.configVersionId, 6, 'qual');
+        // 15 §5.1 `work.AddQualificationItems`, not `ImportItems`: `ImportItems` is the lab's engagement-scoped,
+        // tenant-matched, API-key import (L-17, A-07) and refuses a `qualification`-scoped configuration with
+        // `WORK.CONFIG_NOT_PUBLISHED {unmet: 'scope_type', hint: 'work.AddQualificationItems'}` — which is the
+        // error this step used to die on, naming the wrong precondition. A qualification item carries no tenant
+        // at all (C15), so the actor is staff holding `brief_configs:write` (`supply-ops` holds `delivery_lead`),
+        // not an API key; there is no `item_imports` row, so nothing to drain, and no `external_ref` (its unique
+        // index is tenant- and project-scoped, so on a platform set it would constrain nothing).
+        const qualItems = ctx.expect(
+          'work.AddQualificationItems(qual)',
+          await rt.command(work.AddQualificationItems, p('supply-ops').actor, {
+            qualificationId,
+            briefConfigVersionId: qualConfig.configVersionId,
+            rows: Array.from({ length: 6 }, (_, i) => ({ content: itemContent(i + 1), priority: 6 - i })),
+            idempotencyKey: `seed-qual-items-${qualConfig.configVersionId}`,
+          }) as never,
+        ) as { itemIds: string[]; acceptedCount: number; rejectedCount: number; alreadyPresentCount: number; errors: { row: number; path: string; code: string }[] };
+        if (qualItems.itemIds.length !== 6) {
+          throw new StepFailure(
+            `work.AddQualificationItems(qual) returned ${qualItems.itemIds.length} items ` +
+              `(${qualItems.acceptedCount} created, ${qualItems.alreadyPresentCount} already present, ` +
+              `${qualItems.rejectedCount} rows rejected): ${JSON.stringify(qualItems.errors)}`,
+          );
+        }
+        world.qualItemIds = qualItems.itemIds;
         ctx.note(`qualification ${world.qualificationId} with ${world.qualItemIds.length} items`);
       },
     },
@@ -1030,7 +1156,9 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         const applicant = p('applicant');
         const reserved = ctx.expect(
           'work.ReserveNextBrief',
-          await rt.command(work.ReserveNextBrief, applicant.actor, { engagementId: need('engagementId'), idempotencyKey: `seed-reserve-${need('engagementId')}` }) as never,
+          // `work.ReserveNextBrief` declares `idempotencyKey: z.uuid()` (13 §5.1 line 1887: the key is a UUID),
+          // so a readable `seed-…` label is refused with `WORK.INPUT_INVALID {idempotencyKey, invalid_format}`.
+          await rt.command(work.ReserveNextBrief, applicant.actor, { engagementId: need('engagementId'), idempotencyKey: stableId(rt.seed, `reserve:${need('engagementId')}`) }) as never,
         ) as { briefId: string };
         world.prodBriefId = reserved.briefId;
         await relay(ctx, true);
@@ -1214,12 +1342,35 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
     return membershipId;
   }
 
-  /** Imports `count` synthetic items through `work.ImportItems` / `work.ProcessItemImport` (never raw inserts). */
+  /**
+   * One active lab API key with the L-17 `items:write` scope for the sample lab, written directly: `iam.CreateApiKey`
+   * is behind the v1 flag `iam.lab_api` (10 §3.10), so no MVP command mints one — the same reason the lab membership
+   * in step `03-lab` is raw SQL.
+   */
+  async function labApiKey(tag: string): Promise<string> {
+    const prefix = `pak_${(await sha256Hex(`${rt.seed}:api-key:${tag}`)).slice(0, 8)}`;
+    const keys = await rt.sql<{ id: string }>(
+      `insert into iam.api_keys (lab_org_id, name, key_prefix, secret_sha256, scopes, project_scope, status, expires_at, created_by_user_id)
+       values ($1, $2, $3, $4, array['items:write'], 'all', 'active', now() + interval '30 days', $5)
+       on conflict (key_prefix) do update set status = 'active', expires_at = now() + interval '30 days'
+       returning id`,
+      [need('labOrgId'), `Sample import key (${tag})`, prefix, await sha256Hex(`${rt.seed}:api-key-secret:${tag}`), p('lab-admin').userId],
+    );
+    const apiKeyId = keys[0]?.id;
+    if (!apiKeyId) throw new StepFailure(`no lab API key could be seeded for the ${tag} item import`);
+    return apiKeyId;
+  }
+
+  /** Imports `count` synthetic items through `work.ImportItems` (never raw inserts). */
   async function importItems(ctx: StepContext, briefConfigVersionId: string, count: number, tag: string): Promise<string[]> {
     const rows = Array.from({ length: count }, (_, i) => ({ external_ref: `sample-${tag}-${i + 1}`, content: itemContent(i + 1), priority: count - i }));
+    // `source: 'api'` is the lab API channel (15 §2.2, §4.10): the row records the key that posted it
+    // (`ck_item_imports__api`) and carries no file, so the caller is an `api_key` actor bound to the tenant.
+    // A staff actor has no key, and `work.ImportItems` refuses that with `WORK.FORBIDDEN`.
+    const apiActor: ActorContext = { kind: 'api_key', userId: null, apiKeyId: await labApiKey(tag), labOrgId: need('labOrgId'), correlationId: corr(), locale: 'en', timeZone: 'UTC' };
     const imported = ctx.expect(
       `work.ImportItems(${tag})`,
-      await rt.command(work.ImportItems, p('supply-ops').actor, {
+      await rt.command(work.ImportItems, apiActor, {
         engagementId: need('engagementId'),
         projectId: need('projectId'),
         labOrgId: need('labOrgId'),
@@ -1229,11 +1380,16 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         idempotencyKey: `seed-items-${tag}-${briefConfigVersionId}`,
       }) as never,
     ) as { importId: string };
-    ctx.soft(`work.ProcessItemImport(${tag})`, await rt.command(work.ProcessItemImport, rt.systemActor('work.process_item_import', corr()), { importId: imported.importId, rows, last: true }));
+    // No `work.ProcessItemImport` call: with `count` under `work.import_inline_max_rows` the inline path already
+    // finished the import inside `ImportItems`, so a second call re-ingests the same rows and makes `finishImport`
+    // emit a second `work.item_import.completed`.
     await rt.drainOutbox();
-    const errors = await rt.sql<{ row_errors: unknown; status: string }>(`select row_errors, status from work.item_imports where id = $1`, [imported.importId]);
+    const imports = await rt.sql<{ status: string; rejected_count: number; failure_code: string | null }>(
+      `select status, rejected_count, failure_code from work.item_imports where id = $1`,
+      [imported.importId],
+    );
     const ids = await rt.sql<{ id: string }>(`select id from work.items where brief_config_version_id = $1 order by priority desc`, [briefConfigVersionId]);
-    if (ids.length === 0) throw new StepFailure(`work.ImportItems(${tag}) created no items; import status ${errors[0]?.status}, row errors ${JSON.stringify(errors[0]?.row_errors)}`);
+    if (ids.length === 0) throw new StepFailure(`work.ImportItems(${tag}) created no items; import status ${imports[0]?.status}, ${imports[0]?.rejected_count} rows rejected, failure code ${imports[0]?.failure_code ?? 'none'}`);
     return ids.map((r) => r.id);
   }
 
@@ -1265,7 +1421,8 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
     const answersSha256 = await sha256Hex(JSON.stringify(ANSWERS));
     const submitted = ctx.expect(
       `work.SubmitBrief(${briefId.slice(0, 8)})`,
-      await rt.command(work.SubmitBrief, persona.actor, { briefId, idempotencyKey: `seed-submit-${briefId}`, answersSha256, attested: true, tabId }) as never,
+      // `work.SubmitBrief` also declares `idempotencyKey: z.uuid()`; same reason as the reservation above.
+      await rt.command(work.SubmitBrief, persona.actor, { briefId, idempotencyKey: stableId(rt.seed, `submit:${briefId}`), answersSha256, attested: true, tabId }) as never,
     ) as { submissionId: string };
     return submitted.submissionId;
   }

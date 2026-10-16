@@ -44,7 +44,7 @@ import {
 import { commandEnvironment, runCommand, subscriptions } from '@/server/composition';
 import { getDb } from '@/server/db';
 import { getServerEnv } from '@/server/env';
-import { jobDeclarations, resolveJob, type JobFlow } from '@/server/job-dispatch';
+import { jobDeclarations, jobFlowOutcome, resolveJob, type JobFlow } from '@/server/job-dispatch';
 
 export const dynamic = 'force-dynamic';
 
@@ -63,10 +63,11 @@ async function runClaimedJob(claim: DispatchClaim): Promise<{ status: 'succeeded
     let output: Record<string, unknown> = {};
     let failure: string | null = null;
     try {
-      const result = await flow(claim.correlationId);
-      output = (result ?? {}) as Record<string, unknown>;
-      const errorCode = (output as { errorCode?: unknown }).errorCode;
-      if (typeof errorCode === 'string') failure = errorCode;
+      // `jobFlowOutcome` and not a local reading of `errorCode`: a kernel `Result` failure carries no `errorCode`,
+      // so this door used to store every failed Result-returning flow with status `succeeded` (see that helper).
+      const outcome = jobFlowOutcome(await flow(claim.correlationId), 'PLATFORM.DEPENDENCY_UNAVAILABLE');
+      output = outcome.output;
+      failure = outcome.failure;
     } catch (error) {
       failure = 'PLATFORM.DEPENDENCY_UNAVAILABLE';
       output = { thrown: error instanceof Error ? error.name : 'unknown' };

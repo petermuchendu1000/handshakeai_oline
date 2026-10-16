@@ -9,18 +9,18 @@
         "$ref": "#/$defs/EntityId"
       },
       "clock_code": {},
-      "subject": {},
-      "reason_code": {},
-      "decision_record_id": {
+      "subject_type": {},
+      "subject_id": {
         "$ref": "#/$defs/EntityId"
-      }
+      },
+      "reason_code": {}
     },
     "required": [
       "clock_id",
       "clock_code",
-      "subject",
-      "reason_code",
-      "decision_record_id"
+      "subject_type",
+      "subject_id",
+      "reason_code"
     ],
     "additionalProperties": {},
     "$defs": {

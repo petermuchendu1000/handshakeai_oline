@@ -20,6 +20,7 @@ export const queryNames = [
   'labs.GetEngagementTerms',
   'labs.ListEngagementListings',
   'labs.GetEngagementListing',
+  'labs.GetPublicEngagementFacts',
   'labs.ListEngagementNotices',
   'labs.ListProjects',
   'labs.ListLeads',

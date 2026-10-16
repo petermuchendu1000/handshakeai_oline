@@ -46,6 +46,23 @@ const scopeInput = z.object({
   fieldIds: z.array(z.uuid()).default([]),
 });
 
+/**
+ * A Decision Record reason code, in the only shape `standing.record_decision` resolves: `FAMILY/code`.
+ *
+ * Every command in this file records an `ACCESS/*` action, and `ACCESS` is the one family those actions admit
+ * (`standing.decision_action_types.allowed_families`), so the family is fixed here rather than left to a caller.
+ * It was `z.string().min(1).max(64)` with BARE defaults (`role_needed_for_work`, `offboarding`,
+ * `review_confirmed`, `review_not_confirmed`), and the function splits `reasonCode` on '/'
+ * (`20261008200100_standing_create_kernel_commands.sql` step 2), so a bare code resolved to the family
+ * `role_needed_for_work` and the EMPTY code, matched nothing, and every one of these commands failed
+ * `STANDING.REASON_CODE_NOT_CURRENT` — no staff access could be granted, revoked, confirmed or lapsed at all.
+ * The codes themselves were right and published under `ACCESS` all along; only the prefix was missing.
+ *
+ * The regex is the same guard labs, ops, profile and standing already put on their own reason codes, and it is
+ * what keeps the next bare default from compiling into a dead command.
+ */
+const accessReasonCode = z.string().regex(/^ACCESS\/[a-z][a-z0-9_]{1,55}$/);
+
 /** A staff actor acting on A-29 must be an active staff member on an `aal2` session (I-10-05). */
 const isAal2Staff = (actor: { kind: string; aal?: string }): boolean => actor.kind === 'staff' && actor.aal === 'aal2';
 
@@ -251,7 +268,7 @@ const grantOverrides = z
  */
 export const GrantStaffAccess = defineCommand({
   name: 'iam.GrantStaffAccess',
-  input: z.object({ requestId: z.uuid(), reasonCode: z.string().min(1).max(64).default('role_needed_for_work'), overrides: grantOverrides }),
+  input: z.object({ requestId: z.uuid(), reasonCode: accessReasonCode.default('ACCESS/role_needed_for_work'), overrides: grantOverrides }),
   output: z.object({
     requestId: z.uuid(),
     stage: z.enum(['granted', 'awaiting_second_approval']),
@@ -407,7 +424,7 @@ export const GrantStaffAccess = defineCommand({
  */
 export const ApproveStaffAccessSecond = defineCommand({
   name: 'iam.ApproveStaffAccessSecond',
-  input: z.object({ requestId: z.uuid(), reasonCode: z.string().min(1).max(64).default('role_needed_for_work') }),
+  input: z.object({ requestId: z.uuid(), reasonCode: accessReasonCode.default('ACCESS/role_needed_for_work') }),
   output: z.object({ requestId: z.uuid(), grantId: z.uuid(), decisionRecordId: z.uuid() }),
   consequential: true,
   reasonFamily: 'ACCESS',
@@ -508,7 +525,7 @@ export const RevokeStaffAccess = defineCommand({
   name: 'iam.RevokeStaffAccess',
   input: z.object({
     grantId: z.uuid(),
-    reasonCode: z.string().min(1).max(64),
+    reasonCode: accessReasonCode,
     kind: z.enum(['manual', 'review_not_confirmed', 'offboarding', 'security_incident']).default('manual'),
     note: z.string().trim().max(1000).nullable().default(null),
   }),
@@ -584,7 +601,7 @@ export const InvokeBreakGlass = defineCommand({
   input: z.object({
     roleCode: z.string().min(1).max(64),
     labOrgIds: z.array(z.uuid()).default([]),
-    reasonCode: z.string().min(1).max(64),
+    reasonCode: accessReasonCode,
     incidentRef: z.string().trim().min(1).max(200),
     hours: z.number().int().min(1).max(72),
     /** The DR's `reasoning`: `ACCESS/break_glass` asks for 40 characters (`min_reasoning_chars`). */
@@ -682,7 +699,7 @@ export const InvokeBreakGlass = defineCommand({
 /** iam.OffboardStaffMember (10 §4.5 item 6, §5.1): every active grant ends, sessions end, status offboarded. */
 export const OffboardStaffMember = defineCommand({
   name: 'iam.OffboardStaffMember',
-  input: z.object({ staffMemberId: z.uuid(), endedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), reasonCode: z.string().min(1).max(64).default('offboarding') }),
+  input: z.object({ staffMemberId: z.uuid(), endedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), reasonCode: accessReasonCode.default('ACCESS/offboarding') }),
   output: z.object({ staffMemberId: z.uuid(), grantsRevoked: z.number().int().nonnegative(), sessionsRevoked: z.number().int().nonnegative() }),
   consequential: true,
   reasonFamily: 'ACCESS',
@@ -795,7 +812,7 @@ export const OpenQuarterlyAccessReview = defineCommand({
  */
 export const ConfirmAccessReviewItem = defineCommand({
   name: 'iam.ConfirmAccessReviewItem',
-  input: z.object({ itemId: z.uuid(), days: z.number().int().min(1).max(365).optional(), note: z.string().trim().max(500).nullable().default(null), reasonCode: z.string().min(1).max(64).default('review_confirmed') }),
+  input: z.object({ itemId: z.uuid(), days: z.number().int().min(1).max(365).optional(), note: z.string().trim().max(500).nullable().default(null), reasonCode: accessReasonCode.default('ACCESS/review_confirmed') }),
   output: z.object({ itemId: z.uuid(), replacementGrantId: z.uuid(), decisionRecordId: z.uuid() }),
   consequential: true,
   reasonFamily: 'ACCESS',
@@ -805,15 +822,19 @@ export const ConfirmAccessReviewItem = defineCommand({
     const [maxDays, defaultDays] = await Promise.all([readNumber(ctx, 'iam.staff_grant_max_days'), readNumber(ctx, 'iam.staff_grant_default_days')]);
     if (!maxDays.ok) return maxDays;
     if (!defaultDays.ok) return defaultDays;
+    // Each refusal names the lookup that came back empty. Four reads here can answer "not found" and they are
+    // read **as the actor**, so RLS is one of the reasons: without the detail, "the item does not exist",
+    // "the grant is not visible to you" and "you have no staff record" are one indistinguishable code.
     const item = await findReviewItem(ctx.tx, input.itemId);
-    if (item === null) return fail(IAM_ERRORS.notFound);
+    if (item === null) return fail({ ...IAM_ERRORS.notFound, details: { missing: 'access_review_item' } });
     if (item.outcome !== 'pending') return fail(IAM_ERRORS.invalidState);
     const grant = await findGrant(ctx.tx, item.accessGrantId);
     const reviewer = ctx.actor.userId === null ? null : await findStaffMemberByUser(ctx.tx, ctx.actor.userId);
-    if (grant === null || reviewer === null) return fail(IAM_ERRORS.notFound);
+    if (reviewer === null) return fail({ ...IAM_ERRORS.notFound, details: { missing: 'reviewer_staff_member' } });
+    if (grant === null) return fail({ ...IAM_ERRORS.notFound, details: { missing: 'access_grant' } });
     if (reviewer.staffMemberId === grant.staffMemberId) return fail(IAM_ERRORS.selfAction);
     const grantee = await findStaffMember(ctx.tx, grant.staffMemberId);
-    if (grantee === null) return fail(IAM_ERRORS.notFound);
+    if (grantee === null) return fail({ ...IAM_ERRORS.notFound, details: { missing: 'grantee_staff_member' } });
     const days = input.days ?? defaultDays.value;
     if (grantTooLong(days, maxDays.value)) return fail({ ...IAM_ERRORS.grantTooLong, details: { maxDays: maxDays.value } });
 
@@ -885,21 +906,30 @@ export const ConfirmAccessReviewItem = defineCommand({
 /** iam.RevokeAccessReviewItem (10 §3.9, §5.1): the reviewer says the access is no longer needed. */
 export const RevokeAccessReviewItem = defineCommand({
   name: 'iam.RevokeAccessReviewItem',
-  input: z.object({ itemId: z.uuid(), reasonCode: z.string().min(1).max(64).default('review_not_confirmed'), note: z.string().trim().max(500).nullable().default(null) }),
+  input: z.object({ itemId: z.uuid(), reasonCode: accessReasonCode.default('ACCESS/review_not_confirmed'), note: z.string().trim().max(500).nullable().default(null) }),
   output: z.object({ itemId: z.uuid(), grantId: z.uuid(), decisionRecordId: z.uuid() }),
   consequential: true,
   reasonFamily: 'ACCESS',
-  errors: [IAM_ERRORS.invalidState.code, IAM_ERRORS.notFound.code],
+  errors: [IAM_ERRORS.selfAction.code, IAM_ERRORS.invalidState.code, IAM_ERRORS.notFound.code],
   authorize: isAal2Staff,
   handler: async (ctx, input) => {
     const item = await findReviewItem(ctx.tx, input.itemId);
-    if (item === null) return fail(IAM_ERRORS.notFound);
+    if (item === null) return fail({ ...IAM_ERRORS.notFound, details: { missing: 'access_review_item' } });
     if (item.outcome !== 'pending') return fail(IAM_ERRORS.invalidState);
     const grant = await findGrant(ctx.tx, item.accessGrantId);
     const reviewer = ctx.actor.userId === null ? null : await findStaffMemberByUser(ctx.tx, ctx.actor.userId);
-    if (grant === null || reviewer === null) return fail(IAM_ERRORS.notFound);
+    if (reviewer === null) return fail({ ...IAM_ERRORS.notFound, details: { missing: 'reviewer_staff_member' } });
+    if (grant === null) return fail({ ...IAM_ERRORS.notFound, details: { missing: 'access_grant' } });
+    /**
+     * Reviewer ≠ grantee, exactly as for `ConfirmAccessReviewItem` (10 §5.1 lists `IAM.SELF_ACTION` for both
+     * commands, and §3.9 marks each "not own"). Nobody decides their own access, and here the guard also
+     * keeps the reviewer able to finish: `app.staff_can` treats a grant with any revocation row as inert, so
+     * revoking one's own grant mid-review silently strips `staff_access:approve` from the person doing the
+     * review — every remaining item then reads as IAM.NOT_FOUND under RLS and the review cannot be closed.
+     */
+    if (reviewer.staffMemberId === grant.staffMemberId) return fail(IAM_ERRORS.selfAction);
     const grantee = await findStaffMember(ctx.tx, grant.staffMemberId);
-    if (grantee === null) return fail(IAM_ERRORS.notFound);
+    if (grantee === null) return fail({ ...IAM_ERRORS.notFound, details: { missing: 'grantee_staff_member' } });
 
     const dr = await ctx.recordDecision({
       action: 'ACCESS/revoke',
@@ -962,12 +992,21 @@ export const LapseUnconfirmedReviewItems = defineCommand({
   handler: async (ctx, input) => {
     const items = await findLapsedReviewItems(ctx.tx, input.batchSize);
     if (items.length === 0) {
-      // Nothing to decide, so no Decision Record is owed; the command is not consequential this run.
+      // Nothing to decide, so no Decision Record is owed — and that is now DECLARED rather than left implicit.
+      // Returning `ok` in silence made the kernel answer `IAM.DECISION_RECORD_MISSING` (`consequential` is a
+      // property of the command, not of the run), so this sweep reported an internal error on every tick that
+      // had nothing to lapse — which is most of them, and which the dispatch door now correctly records as a
+      // failed job run. The alternative, recording a Decision Record for "nothing happened", would put a false
+      // entry in an append-only record to satisfy a check.
+      ctx.noDecisionOwed('no access review item passed its due date, so no access was revoked and nothing was decided');
       return ok({ lapsed: 0 });
     }
     const dr = await ctx.recordDecision({
       action: 'ACCESS/revoke',
-      reasonCode: 'review_not_confirmed',
+      // `FAMILY/code`: `standing.record_decision` splits `reasonCode` on '/' and looks the halves up in the
+      // published taxonomy, so the bare `review_not_confirmed` resolved to the family `review_not_confirmed`
+      // and the empty code — `STANDING.REASON_CODE_NOT_CURRENT`, and no access could ever be lapsed.
+      reasonCode: 'ACCESS/review_not_confirmed',
       reasoning: 'The quarterly access review closed without a confirmation, so the access ends (A-29).',
       subject: { type: 'access_review_item', id: items[0]?.itemId as string },
       commitments: ['C16'],
@@ -985,8 +1024,10 @@ export const LapseUnconfirmedReviewItems = defineCommand({
         const grant = await findGrant(w, item.accessGrantId);
         await insertGrantRevocation(w, {
           accessGrantId: item.accessGrantId,
+          // `kind` is the revocation's own enum (`ck_access_grant_revocations__kind`); `reasonCode` is the
+          // Decision Record's, so it carries the family, matching the DR above and every other path here.
           kind: 'review_not_confirmed',
-          reasonCode: 'review_not_confirmed',
+          reasonCode: 'ACCESS/review_not_confirmed',
           revokedByStaffMemberId: null,
           decisionRecordId: decisionRecordId,
           recordedBy: null,

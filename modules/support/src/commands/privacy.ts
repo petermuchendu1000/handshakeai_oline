@@ -5,7 +5,7 @@
  * new one; no new identity documents are collected (24 §4.10 item 3).
  */
 import { SupportPrivacyRequestDecided, SupportPrivacyRequestExtended, SupportPrivacyRequestOpened } from '@pantheons/contracts/support';
-import { defineCommand, fail, newRefCode, ok, toUuid, type CommandContext } from '@pantheons/kernel';
+import { defineCommand, fail, idempotencyKeySchema, newRefCode, ok, toUuid, type CommandContext } from '@pantheons/kernel';
 import { z } from 'zod';
 import { SUPPORT_ERRORS } from '../domain/errors';
 import { extendedDueAt, isOpenPrivacy, regimeForCountry, statutoryDueAt, type Regime } from '../domain/privacy';
@@ -37,7 +37,9 @@ export const OpenPrivacyRequest = defineCommand({
     requesterEmail: z.email().max(320).optional(),
     subjectPractitionerId: z.uuid().optional(),
     captchaVerified: z.boolean().optional(),
-    idempotencyKey: z.string().max(100).optional(),
+    // 26 §2.2's own rule (8–255); `max(100)` with no floor let a 1–7 character key through zod and into
+    // `ck_idempotency_keys__key`, aborting the transaction with an opaque `25P02` (ADR-0042).
+    idempotencyKey: idempotencyKeySchema().optional(),
   }),
   output: z.object({ privacyRequestId: z.uuid(), ref: z.string(), ticketId: z.uuid().nullable(), dueAt: z.string() }),
   consequential: false,

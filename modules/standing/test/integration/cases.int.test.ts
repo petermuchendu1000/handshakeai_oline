@@ -76,7 +76,7 @@ describe('account review and restriction (kernel)', () => {
       expect(status.ok && status.value.status).toBe('restricted');
       expect(status.ok && status.value.accessMode).toBe('full');
       const view = await h.query(GetAccountReview, w.practitioner, { accountReviewId: w.reviewId });
-      expect(view.ok).toBe(true);
+      expect(view.ok, JSON.stringify(view)).toBe(true);
       if (!view.ok || !view.value) return;
       expect(view.value.reasons[0]?.sentence).toContain('Two sample submissions');
       expect(view.value.reasons[0]?.evidence.filter((e) => e.visible)).toHaveLength(1);
@@ -94,11 +94,11 @@ describe('appeal lifecycle', () => {
     await withRollback(async (h) => {
       const w = await world(h);
       const draft = await h.command(SaveAppealDraft, w.practitioner, { subject: { type: 'account_review', id: w.reviewId }, step: 1, content: { responses: [{ position: 1, stance: 'disagree', text: 'I wrote both submissions myself.' }] }, revision: 0 });
-      expect(draft.ok).toBe(true);
+      expect(draft.ok, JSON.stringify(draft)).toBe(true);
       const stale = await h.command(SaveAppealDraft, w.practitioner, { subject: { type: 'account_review', id: w.reviewId }, step: 2, content: {}, revision: 0 });
       expect(!stale.ok && stale.error.code).toBe('STANDING.CONFLICT');
       const sent = await h.command(SubmitAppeal, w.practitioner, { subject: { type: 'account_review', id: w.reviewId }, responses: [{ position: 1, stance: 'disagree', text: 'I wrote both submissions myself; my drafts are in the brief history.' }], statement: 'Sample statement.', idempotencyKey: crypto.randomUUID() });
-      expect(sent.ok).toBe(true);
+      expect(sent.ok, JSON.stringify(sent)).toBe(true);
       if (!sent.ok) return;
       expect(sent.value.ref).toMatch(/^AR-[0-9A-Z]{6}-R1$/);
       const clocks = await h.sql<{ status: string }>('app_system', "select status from platform.sla_clocks where clock_code = 'SLA-APPEAL' and subject_id = $1", [toUuid(sent.value.appealId)]);
@@ -114,7 +114,7 @@ describe('appeal lifecycle', () => {
     await withRollback(async (h) => {
       const w = await world(h);
       const sent = await h.command(SubmitAppeal, w.practitioner, { subject: { type: 'account_review', id: w.reviewId }, responses: [{ position: 1, stance: 'disagree' }], idempotencyKey: crypto.randomUUID() });
-      expect(sent.ok).toBe(true);
+      expect(sent.ok, JSON.stringify(sent)).toBe(true);
       if (!sent.ok) return;
       // The T&S lead who opened the review also holds appeals rights here: excluded by rule.
       const leadReviewer = await makeStaff(h, ['appeals_reviewer']);
@@ -122,15 +122,15 @@ describe('appeal lifecycle', () => {
       const blocked = await h.command(AssignAppealReviewer, leadReviewer, { mode: 'take_next' });
       expect(!blocked.ok && blocked.error.code).toBe('STANDING.NO_ELIGIBLE_APPEAL');
       const taken = await h.command(AssignAppealReviewer, w.reviewer, { mode: 'take_next' });
-      expect(taken.ok).toBe(true);
+      expect(taken.ok, JSON.stringify(taken)).toBe(true);
       const queue = await h.query(GetAppealsQueue, w.reviewer, {});
       expect(queue.ok && queue.value.rows.find((r) => r.assignedToMe)?.ref).toBe(sent.value.ref);
       const reasoning = 'The drafts in the brief history show both submissions were written over three days. The overlap is with a public standard text that the brief cited.';
       const saved = await h.command(SaveAppealDecisionDraft, w.reviewer, { appealId: sent.value.appealId, outcome: 'overturned', grounds: 'merits', reasoning, findings: [{ position: 1, finding: 'not_upheld', reasoning: 'The overlap is a cited standard, not undisclosed AI use.' }], lockVersion: null });
-      expect(saved.ok).toBe(true);
+      expect(saved.ok, JSON.stringify(saved)).toBe(true);
       if (!saved.ok) return;
       const published = await h.command(PublishAppealDecision, w.reviewer, { appealId: sent.value.appealId, lockVersion: saved.value.lockVersion, idempotencyKey: crypto.randomUUID() });
-      expect(published.ok).toBe(true);
+      expect(published.ok, JSON.stringify(published)).toBe(true);
       if (!published.ok) return;
       expect(published.value.outcome).toBe('overturned');
       const status = await h.query(GetStandingStatus, w.practitioner, {});
@@ -141,7 +141,7 @@ describe('appeal lifecycle', () => {
       const verbatim = await h.sql<{ same: boolean }>('app_system', 'select d.reasoning_sha256 = r.reasoning_sha256 as same from standing.appeal_decisions d join standing.decision_records r on r.id = d.dr_id where d.appeal_id = $1', [toUuid(sent.value.appealId)]);
       expect(verbatim[0]?.same).toBe(true);
       const fb = await h.command(RecordOutcomeFeedback, w.practitioner, { appealId: sent.value.appealId, clarityScore: 5 });
-      expect(fb.ok).toBe(true);
+      expect(fb.ok, JSON.stringify(fb)).toBe(true);
       const fb2 = await h.command(RecordOutcomeFeedback, w.practitioner, { appealId: sent.value.appealId, clarityScore: 4 });
       expect(!fb2.ok && fb2.error.code).toBe('STANDING.FEEDBACK_EXISTS');
     });
@@ -151,32 +151,50 @@ describe('appeal lifecycle', () => {
     await withRollback(async (h) => {
       const w = await world(h, false);
       const sent = await h.command(SubmitAppeal, w.practitioner, { subject: { type: 'account_review', id: w.reviewId }, responses: [], idempotencyKey: crypto.randomUUID() });
-      if (!sent.ok) throw new Error(sent.error.code);
+      if (!sent.ok) throw new Error(JSON.stringify(sent.error));
       const sys = await h.command(PublishAppealDecision, systemActor('standing.open_default_reviews', crypto.randomUUID()), { appealId: sent.value.appealId, lockVersion: 0, idempotencyKey: crypto.randomUUID() });
       expect(sys.ok).toBe(false);
       await h.command(AssignAppealReviewer, w.reviewer, { mode: 'take_next' });
       const saved = await h.command(SaveAppealDecisionDraft, w.reviewer, { appealId: sent.value.appealId, outcome: 'upheld', grounds: 'merits', reasoning: 'Too short.', findings: [], lockVersion: null });
-      if (!saved.ok) throw new Error(saved.error.code);
+      if (!saved.ok) throw new Error(JSON.stringify(saved.error));
       const incomplete = await h.command(PublishAppealDecision, w.reviewer, { appealId: sent.value.appealId, lockVersion: saved.value.lockVersion, idempotencyKey: crypto.randomUUID() });
       expect(!incomplete.ok && incomplete.error.code).toBe('STANDING.DECISION_INCOMPLETE');
     });
   });
 
-  test('standing.default_review_opened_after_window + standing.accept_finding_does_not_forfeit: silence opens a default review; accepting opens one at once', async () => {
+  // 33 §7.2 "Carrying the ID" reads the LEADING token of a title only, so these two controls in one title left
+  // `standing.accept_finding_does_not_forfeit` carried by nothing: it is REGISTERED in `ops.enforcement_controls`
+  // against C5, so A-27 recorded it as `error` on every run and auto-revoked C5's claimability while this test
+  // passed. One case per control, each title starting with its own ID.
+  test('standing.default_review_opened_after_window: silence past the window opens a default review', async () => {
     await withRollback(async (h) => {
       const w = await world(h, false);
       // The test transaction's now() is fixed; the job compares with its own instant (later), so a window of 1 ms has passed.
       await h.admin(`update standing.account_reviews set respond_by_at = opened_at + interval '1 millisecond' where id = $1::uuid`, [toUuid(w.reviewId)]);
       await new Promise((r) => setTimeout(r, 5));
       const job = await h.command(OpenDefaultReview, systemActor('standing.open_default_reviews', crypto.randomUUID()), {});
-      expect(job.ok && job.value.opened.length).toBeGreaterThanOrEqual(1);
+      expect(job.ok, JSON.stringify(job)).toBe(true);
+      if (!job.ok) return;
+      expect(job.value.opened.length).toBeGreaterThanOrEqual(1);
+    });
+  });
+
+  test('standing.accept_finding_does_not_forfeit: accepting opens the review at once and forfeits no pay', async () => {
+    await withRollback(async (h) => {
       const w2 = await world(h, false);
       const accepted = await h.command(AcceptFinding, w2.practitioner, { accountReviewId: w2.reviewId, confirmed: true, idempotencyKey: crypto.randomUUID() });
-      expect(accepted.ok).toBe(true);
+      expect(accepted.ok, JSON.stringify(accepted)).toBe(true);
       const origin = await h.sql<{ origin: string }>('app_system', 'select origin from standing.appeals where account_review_id = $1', [toUuid(w2.reviewId)]);
       expect(origin[0]?.origin).toBe('default_review');
-      const holds = await h.sql<{ n: number }>('app_system', "select count(*)::int as n from platform.outbox_events where type like 'pay.%'", []);
-      expect(holds[0]?.n ?? 0).toBe(0); // accepting never forfeits pay by itself (no pay event from Standing)
+      // Accepting never forfeits pay by itself: Standing emits no pay event (18 §10.2, 35 R-107/R-097).
+      // `platform.outbox_events` is append-only and shared, and 17's own seeded `pay.%` events are committed in
+      // it, so this is scoped to this test's practitioner and to the correlation of the AcceptFinding call (the
+      // repo idiom for outbox assertions) instead of counting the whole table, which only ever read zero on a
+      // database nobody else had touched.
+      const holds = await h.sql<{ n: number }>('app_system',
+        "select count(*)::int as n from platform.outbox_events where type like 'pay.%' and (subject_practitioner_id = $1 or correlation_id = $2)",
+        [toUuid(w2.practitioner.practitionerId), toUuid(w2.practitioner.correlationId as string)]);
+      expect(holds[0]?.n ?? 0).toBe(0);
     });
   });
 
@@ -185,7 +203,7 @@ describe('appeal lifecycle', () => {
       const w = await world(h);
       const otherLead = await makeStaff(h, ['ts_lead']);
       const withdrawn = await h.command(WithdrawAccountReview, otherLead, { accountReviewId: w.reviewId, reasoning: 'The investigation found the overlap was a cited public standard, so the review is withdrawn.', commandExecutionId: crypto.randomUUID() });
-      expect(withdrawn.ok).toBe(true);
+      expect(withdrawn.ok, JSON.stringify(withdrawn)).toBe(true);
       expect(withdrawn.ok && withdrawn.value.liftedRestrictions).toBe(1);
       const status = await h.query(GetStandingStatus, w.practitioner, {});
       expect(status.ok && status.value.status).toBe('good_standing');

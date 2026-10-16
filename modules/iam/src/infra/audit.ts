@@ -7,7 +7,8 @@ import { sqlOf } from '@pantheons/db';
 import type { DbTransaction } from '@pantheons/kernel';
 
 export interface AuditInput {
-  readonly action: 'login' | 'logout' | 'create' | 'edit' | 'delete' | 'permission_change' | 'view';
+  /** A subset of the kernel's `AuditAction` (`packages/kernel/src/audit.ts`), which is `ck_audit_log__action`. */
+  readonly action: 'login' | 'logout' | 'create' | 'edit' | 'delete' | 'permission_change' | 'config_change' | 'view';
   readonly objectType: string;
   readonly objectId: string | null;
   readonly correlationId: string;

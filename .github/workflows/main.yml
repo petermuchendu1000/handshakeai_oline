@@ -81,13 +81,19 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+      # Split for the same reason as `pr.yml`'s `verify`, and it matters more here: this job runs the WHOLE repo,
+      # so the OOM kill is certain rather than likely. `apps/web#typecheck` exits 137 (SIGKILL) when the three
+      # 8 GB composition-root typechecks run beside turbo's other parallel tasks on a 4-core / 15 GB runner;
+      # serialised it is 8m45s cold, with the other four tasks 3m06s beside it. See `pr.yml` for the measurements.
+      - name: Typecheck (serialised; the three composition roots do not fit in memory together)
+        run: pnpm turbo run typecheck --concurrency=1
       - name: Full fast suite
-        run: pnpm turbo run lint typecheck test:unit test:prop test:contract
+        run: pnpm turbo run lint test:unit test:prop test:contract
       - name: Database suite (pgTAP, integration)
         if: needs.provenance.outputs.skip_db != 'true'
         run: |
           pnpm exec supabase start -x "$SUPABASE_EXCLUDE"
-          pnpm test:db
+          pnpm test:db:tap
           pnpm run --if-present seed --profile=minimal
           pnpm turbo run test:int
       - name: Build once (OpenNext web bundle and jobs bundle)
@@ -96,16 +102,94 @@ jobs:
           pnpm --filter @pantheons/jobs run build
           pnpm run --if-present release:manifest
           du -sh apps/web/.open-next apps/jobs/dist
-      - name: Journey suites and e2e smoke on workerd
+      # The journey and hand-off suites of 32 §12.3 / 33 §7.9 (`apps/web/test/journeys/`, `e2e.j1_…`–`e2e.j7_…`
+      # and `e2e.handoff_<nn>`). They run BELOW the browser on the L5 harness, so they need no Supabase, no
+      # browser, no seed and no secrets — about 15 s.
+      #
+      # WHY ITS OWN STEP. `apps/web/vitest.config.ts` excludes `test/journeys/**` from the default set, so
+      # `test:unit` in "Full fast suite" above does not run them; until this step existed NOTHING ran them, while
+      # a step named for the journeys ran only Playwright. It is also deliberately not in `verify`: the suites
+      # load all seventeen modules through `src/server/composition.ts` (several hundred MB, hence
+      # `--max-old-space-size=4096` inside the script) and `apps/web#typecheck` has already been OOM-killed in
+      # that job (exit 137, bd1b098), which is why its typecheck is serialised.
+      #
+      # No `--if-present`: a missing script must fail, not pass quietly. That guard is exactly why the e2e step
+      # below ran nothing for weeks and why 33 §7.2's test-ID check never ran at all (pr.yml, this commit).
+      # The results land in `apps/web/.enforcement/vitest-test-journeys.json`, which the
+      # `<package>/.enforcement/vitest-<task>.json` glob of "Merge the Vitest reports" below already reads.
+      - name: Journey and hand-off suites (32 §12.3, 33 §7.9; no database, no browser)
+        run: pnpm --filter @pantheons/web run test:journeys
+      # This step's body used to be wrapped in `if [[ -f apps/e2e/package.json ]]`, with an `else` that
+      # printed a `::notice::` and exited 0 — so on every `main` build it ran nothing and said so in a
+      # line nobody reads, while the job went green and the `e2e.*` controls of 33 §7.9 reported nothing
+      # to A-27. The harness exists; a missing one is a failure now, not a notice.
+      - name: e2e smoke (Chromium, JS-off, axe and the canary scan)
+        env:
+          # 33 §7.9 wants these against `opennextjs-cloudflare preview` in workerd, and this job has
+          # already built the worker bundle above. `dev` is what has been measured end to end; `preview`
+          # is wired in apps/e2e/src/config.ts and not yet verified. One line changes it.
+          E2E_WEB_SERVER: dev
+          E2E_PORT: '3000'
         run: |
-          if [[ -f apps/e2e/package.json ]]; then
-            pnpm exec supabase status >/dev/null 2>&1 || pnpm exec supabase start -x "$SUPABASE_EXCLUDE"
-            pnpm --filter @pantheons/e2e exec playwright install --with-deps chromium
-            pnpm run --if-present seed --profile=e2e
-            pnpm --filter @pantheons/e2e run test:e2e --project=smoke --project=js-off
-          else
-            echo "::notice::apps/e2e does not exist yet; e2e smoke skipped"
+          if [[ ! -f apps/e2e/package.json ]]; then
+            echo "::error::apps/e2e/package.json is missing, so the e2e gate would run nothing and the e2e.* controls of 33 §7.9 would report nothing to A-27. It is not optional."
+            exit 1
           fi
+          pnpm exec supabase status >/dev/null 2>&1 || pnpm exec supabase start -x "$SUPABASE_EXCLUDE"
+          pnpm --filter @pantheons/e2e exec playwright install --with-deps chromium
+          pnpm run --if-present seed --profile=e2e
+          mkdir -p .enforcement
+          # Addresses from the committed configuration, not from `supabase status` (whose output format is
+          # not part of any contract — tooling/release/sh/pgtap-tap.sh says so); only the generated
+          # service-role key has no other source. The two E2E_* names are deliberately not the product's
+          # own admin-key names, so ADR-0016's `pantheons/admin-client-fence` stays intact.
+          api_port="$(awk '/^\[api\]/{s=1;next} /^\[/{s=0} s && /^[[:space:]]*port[[:space:]]*=/{gsub(/[^0-9]/,"");print;exit}' supabase/config.toml)"
+          db_port="$(awk '/^\[db\]/{s=1;next} /^\[/{s=0} s && /^[[:space:]]*port[[:space:]]*=/{gsub(/[^0-9]/,"");print;exit}' supabase/config.toml)"
+          export E2E_SUPABASE_URL="http://127.0.0.1:${api_port}"
+          export E2E_SUPABASE_ADMIN_KEY="$(pnpm exec supabase status -o env | sed -n 's/^SERVICE_ROLE_KEY="\(.*\)"$/\1/p')"
+          export DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:${db_port}/postgres"
+          # No `--reporter` on the command line: it REPLACES the configured reporters, and the JSON
+          # enforcement source of 33 §7.2 is one of them (apps/e2e/playwright.config.ts writes it to
+          # .enforcement/playwright.json). That replacement is why this step used to need
+          # PLAYWRIGHT_JSON_OUTPUT_NAME. `a11y` and `privacy` run "with smoke" per the §7.9 table.
+          pnpm --filter @pantheons/e2e run test:e2e \
+            --project=smoke --project=js-off --project=a11y --project=privacy
+      # Playwright exits zero on a run where every test was skipped, so "it passed" is not evidence that
+      # it ran. Every project named above must have run at least one test that was not skipped.
+      - name: Every e2e project actually ran something
+        run: |
+          report=.enforcement/playwright.json
+          if [[ ! -f "$report" ]]; then
+            echo "::error::$report was not written; the third enforcement source of 33 §7.2 is missing and the e2e.* controls would report nothing"
+            exit 1
+          fi
+          status=0
+          for project in smoke js-off a11y privacy; do
+            ran="$(jq --arg p "$project" '[.. | objects | select(.projectName? == $p and (.status? // "skipped") != "skipped")] | length' "$report")"
+            skipped="$(jq --arg p "$project" '[.. | objects | select(.projectName? == $p and (.status? // "") == "skipped")] | length' "$report")"
+            if [[ "${ran:-0}" -eq 0 ]]; then
+              echo "::error::project $project ran no test (and skipped ${skipped:-0}); it cannot report green"
+              status=1
+            else
+              echo "project $project: $ran ran, ${skipped:-0} skipped (test.fixme, blocker in the title)"
+            fi
+          done
+          jq -r '.stats | "e2e: expected=\(.expected) unexpected=\(.unexpected) flaky=\(.flaky) skipped=\(.skipped)"' "$report" >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+      # The test-ID registry of 33 §7.2, with all four of its sources: the ID columns of the documents, the
+      # Vitest and Playwright suite listings (`vitest list`, `playwright test --list` — nothing is executed) and
+      # the raw pgTAP capture the database step wrote. No `--allow-uncollected` here, unlike `pr.yml`'s `verify`:
+      # on `main` every source is present, so an uncollected one is a failure. It also writes
+      # `.enforcement/test-ids.json`, which the release artefact below carries (33 §7.2 "Output").
+      - name: Test-ID registry (33 §7.2)
+        run: pnpm run test:ids --tap .enforcement/pgtap.tap
+      # Every suite above wrote its own machine-readable results: Vitest into `<package>/.enforcement/
+      # vitest-<task>.json` (the shared preset in packages/tooling/vitest-config), pgTAP into
+      # .enforcement/pgtap.tap (pnpm test:db:tap), Playwright into .enforcement/playwright.json when apps/e2e
+      # exists. This merges the ~45 Vitest reports into the single file the reporter takes. It is NOT `always()`:
+      # a suite that failed has already failed this job, and `report` does not run on a failed build.
+      - name: Merge the Vitest reports into one enforcement source
+        run: pnpm release:vitest --require-ids
       - name: Upload release artefact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -114,7 +198,7 @@ jobs:
             apps/web/.open-next
             apps/jobs/dist
             release-manifest.json
-            .enforcement/results.json
+            .enforcement
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14
@@ -177,31 +261,119 @@ jobs:
           echo "::error::staging /api/health does not report ${GITHUB_SHA:0:7} (got '${release:-nothing}')"
           exit 1
 
+  # The ONLY job that reaches production. It owns the two halves that need the CI token — asking
+  # `ops.list_enforcement_tests` which controls are registered, and posting the results — because `build-test`,
+  # which runs the test code, must not hold a production secret (33 §4.3 item 4, §5.1). It therefore also owns
+  # running the reporter: without the registered list the file cannot be filtered, and one unregistered name
+  # makes `ops.RecordEnforcementTests` reject the whole batch (OPS.UNKNOWN_TEST_NAME, 35 R-146) — this build's
+  # suites yield 172 such names, measured.
+  # `needs: [build-test]` with no `if` means a red build never reports: a failed suite already blocks the deploy
+  # (33 §7.10 item 4), and posting a run whose suites never finished would record every control it did not reach
+  # as `error` and auto-revoke the commitment (25 §4.10) because a runner died.
   report:
-    needs: [build-test]
+    needs: [provenance, build-test]
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     env:
       CI_JOB_TOKEN_SECRET: ${{ secrets.CI_JOB_TOKEN_SECRET_PRD }}
       PRODUCTION_BASE_URL: ${{ vars.PRODUCTION_BASE_URL || 'https://app.pantheonsai.com' }}
+      SKIP_DB: ${{ needs.provenance.outputs.skip_db }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .node-version
+      # The reporter validates the file against `ops.RecordEnforcementTests.input`, the zod schema of the command
+      # that ingests it, so it imports @pantheons/ops and needs the workspace installed — setup-node alone is not
+      # enough any more.
+      - uses: ./.github/actions/setup
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-${{ github.sha }}
           path: .
-      - name: Post enforcement test results to A-27 (environment ci, 25 §4.10)
+      # `build-test` succeeded, so it ran `pnpm release:vitest --require-ids`, so the merged Vitest report exists
+      # and carries test IDs; pgTAP ran unless its results were reused from the PR (lever 2, 33 §5.5). An absent
+      # source is therefore a broken pipeline, not an empty build — the old step printed a notice and exited 0
+      # here, which made "no evidence" indistinguishable from "every control passed".
+      - name: Enforcement sources from the build
         run: |
-          if [[ ! -f .enforcement/results.json ]]; then
-            echo "::notice::no enforcement results were produced by this build"; exit 0
+          missing=()
+          [[ -f .enforcement/vitest.json ]] || missing+=(".enforcement/vitest.json")
+          if [[ "$SKIP_DB" != "true" && ! -f .enforcement/pgtap.tap ]]; then missing+=(".enforcement/pgtap.tap"); fi
+          # The third source (33 §7.2). It used to be a `::notice::` on the grounds that apps/e2e did not
+          # exist, which is the same "no evidence reads as a pass" the two above were fixed for. It exists,
+          # `build-test` fails without it, so an absent file here means the artefact lost it.
+          [[ -f .enforcement/playwright.json ]] || missing+=(".enforcement/playwright.json")
+          if ((${#missing[@]})); then
+            echo "::error::build-test passed but produced no ${missing[*]}; the A-27 evidence pipeline is broken (33 §7.2)"
+            exit 1
           fi
+          if [[ "$SKIP_DB" == "true" ]]; then
+            echo "::notice::pgTAP results were reused from the pull request (33 §5.5 lever 2), so this run carries no TAP; the pgTAP-only controls are reported by the pr.yml run of the same tree"
+          fi
+      # 33 §7.2: "asks production for the registered control test names (GET /api/jobs/ops.list_enforcement_tests,
+      # CI token)". Three outcomes, and none of them is a silent pass: `ok` posts, `pending` and `no-secret` leave
+      # the results unposted with a warning and name what is inert, anything else fails this job.
+      - name: Registered control test names (ops.list_enforcement_tests)
+        id: known
+        run: |
           if [[ -z "$CI_JOB_TOKEN_SECRET" ]]; then
-            echo "::warning::CI_JOB_TOKEN_SECRET_PRD is not configured; results not posted"; exit 0
+            echo "::warning::CI_JOB_TOKEN_SECRET_PRD is not configured, so the registered control list cannot be read and nothing is posted to A-27"
+            echo "state=no-secret" >> "$GITHUB_OUTPUT"; exit 0
           fi
+          status=0
+          node tooling/ops/src/job-call.ts --job ops.list_enforcement_tests --issuer ci --method GET \
+            --base-url "$PRODUCTION_BASE_URL" --query "commitSha=$GITHUB_SHA" \
+            --out "$RUNNER_TEMP/known.json" || status=$?
+          names="$(jq -r '(.testNames // .output.testNames // empty) | length' "$RUNNER_TEMP/known.json" 2>/dev/null || true)"
+          if [[ "$status" == "0" && -n "$names" && "$names" != "0" ]]; then
+            echo "ops.list_enforcement_tests returned $names registered control test names"
+            echo "state=ok" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # `ops.list_enforcement_tests` and `ops.record_enforcement_tests` are in CI_ALLOWED_JOBS but are
+          # declared in no `defineJob`, so until the jobs-door resolution path for them lands both answer
+          # PLATFORM.NOT_FOUND. That is a known missing dependency, reported loudly and never as success.
+          if grep -q 'PLATFORM.NOT_FOUND' "$RUNNER_TEMP/known.json" 2>/dev/null; then
+            echo "::warning::ops.list_enforcement_tests answered PLATFORM.NOT_FOUND: the job endpoint is not resolvable yet, so this build's control-test results are NOT posted to A-27"
+            echo "state=pending" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "::error::ops.list_enforcement_tests failed (exit $status); $(head -c 500 "$RUNNER_TEMP/known.json" 2>/dev/null)"
+          exit 1
+      - name: Build the A-27 evidence file (.enforcement/results.json, 36 §3)
+        if: steps.known.outputs.state == 'ok'
+        run: |
+          # The reporter's own --out default is anchored to the repository root, but its INPUT paths are resolved
+          # against the working directory, and `pnpm --filter` runs it inside tooling/release. They are absolute.
+          args=(--commit-sha "$GITHUB_SHA" --environment ci --known "$RUNNER_TEMP/known.json"
+                --vitest "$GITHUB_WORKSPACE/.enforcement/vitest.json")
+          if [[ -f .enforcement/pgtap.tap ]]; then args+=(--tap "$GITHUB_WORKSPACE/.enforcement/pgtap.tap"); fi
+          # Unconditional: "Enforcement sources from the build" above fails this job when it is absent,
+          # so there is no case left where the e2e results are quietly left out of the A-27 evidence.
+          args+=(--playwright "$GITHUB_WORKSPACE/.enforcement/playwright.json")
+          pnpm release:enforcement "${args[@]}"
+          jq -r '"\(.results | length) registered control(s) reported: " + ([.results[].outcome] | group_by(.) | map("\(length) \(.[0])") | join(", "))' \
+            .enforcement/results.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Post enforcement test results to A-27 (environment ci, 25 §4.10)
+        if: steps.known.outputs.state == 'ok'
+        run: |
           node tooling/ops/src/job-call.ts --job ops.record_enforcement_tests --issuer ci \
-            --base-url "$PRODUCTION_BASE_URL" --body-file .enforcement/results.json
+            --base-url "$PRODUCTION_BASE_URL" --body-file .enforcement/results.json --out "$RUNNER_TEMP/recorded.json"
+          jq -r '"recorded \(.output.recorded // 0), missing \((.output.missing // []) | length), revoked \((.output.revoked // []) | length)"' "$RUNNER_TEMP/recorded.json" >> "$GITHUB_STEP_SUMMARY" || true
+      - name: What was not reported
+        if: steps.known.outputs.state != 'ok'
+        run: |
+          {
+            echo "### A-27 enforcement results were NOT posted"
+            echo
+            echo "Reason: \`${{ steps.known.outputs.state }}\` (\`no-secret\`: CI_JOB_TOKEN_SECRET_PRD is unset; \`pending\`: \`ops.list_enforcement_tests\` is not resolvable yet)."
+            echo
+            echo "The sources are in the \`release-${{ github.sha }}\` artefact. No control-test outcome reached A-27 for this commit, so every commitment's claimability ages out as if the tests had not run (25 §4.10)."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the evidence file
+        if: always() && hashFiles('.enforcement/results.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: enforcement-${{ github.sha }}
+          path: .enforcement/results.json
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 90

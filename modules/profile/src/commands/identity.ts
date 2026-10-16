@@ -4,7 +4,7 @@
  * ApplyLegalNameChange, the session reconciliation and the vendor-deletion bookkeeping. The vendor session is created
  * by the flow before StartIdentityVerification (00 §10); no image is ever received or stored (PRF-3).
  */
-import { defineCommand, fail, isSystem, ok, type CommandContext, type DbTransaction, type Result } from '@pantheons/kernel';
+import { defineCommand, fail, isSystem, ok, toUuid, type CommandContext, type DbTransaction, type Result } from '@pantheons/kernel';
 import {
   ProfileIdentityVerificationFailed,
   ProfileIdentityVerificationManualReviewRequested,
@@ -146,16 +146,22 @@ export const ApplyIdentityVerificationResult = defineCommand({
     const finalStatus = next === 'passed' && !passed ? 'failed' : next;
     const failureCode = finalStatus === 'failed' ? (next === 'passed' ? 'name_mismatch' : (input.failureCode ?? 'vendor_error')) : null;
     return ctx.asWriter('profile', async (w) => {
-      let drId: string | null = null;
+      // `ctx.recordDecision` answers the **typed** id `dcr_…` (00 §9.1). Both forms are needed below and are
+      // therefore named apart: `drUuid` for `identity_verifications.decision_record_id`, a uuid column (the
+      // typed id there is `22P02 invalid input syntax for type uuid`), and `drTyped` for the event meta,
+      // which carries the typed form (the kernel fills it from the recorded decision in exactly that shape).
+      let drUuid: string | null = null;
+      let drTyped: string | null = null;
       if (passed) {
         const dr = await ctx.recordDecision({ action: 'IDV/pass', reasonCode: PROFILE_REASON_CODES.idvPassed, reasoning: 'The identity provider passed the document, liveness and face checks and the name matches the profile.', subject: { type: 'identity_verification', id: row.id }, subjectPractitionerId: row.practitionerId, commitments: ['C15'], proposedByRule: 'profile.idv_pass@v1', facts: { checks_passed: input.checksPassed, name_match: match, document_country: input.documentCountry } });
         if (!dr.ok) return dr;
-        drId = dr.value.decisionRecordId;
+        drTyped = dr.value.decisionRecordId;
+        drUuid = toUuid(dr.value.decisionRecordId);
       }
       const terminal = finalStatus === 'passed' || finalStatus === 'failed' || finalStatus === 'abandoned';
       await applyIdvResult(w, row.id, {
         status: finalStatus, failureCode, documentCountry: input.documentCountry, documentType: input.documentType, nameMatch: input.fullName ? match : null,
-        checksPassed: input.checksPassed, vendorDataDeleteOn: terminal ? deleteOn : null, decisionRecordId: drId, handoffState: finalStatus === 'processing' ? 'returned' : null, terminal,
+        checksPassed: input.checksPassed, vendorDataDeleteOn: terminal ? deleteOn : null, decisionRecordId: drUuid, handoffState: finalStatus === 'processing' ? 'returned' : null, terminal,
       });
       const meta = { aggregateId: row.id, subjectPractitionerId: row.practitionerId };
       if (passed) {
@@ -168,7 +174,7 @@ export const ApplyIdentityVerificationResult = defineCommand({
         } else {
           await lockLegalName(w, row.practitionerId, input.fullName);
         }
-        const e = await ctx.emit(ProfileIdentityVerificationPassed, { identity_verification_id: tid('idv', row.id), method: 'provider', document_country: input.documentCountry }, { ...meta, decisionRecordId: drId });
+        const e = await ctx.emit(ProfileIdentityVerificationPassed, { identity_verification_id: tid('idv', row.id), method: 'provider', document_country: input.documentCountry }, { ...meta, ...(drTyped === null ? {} : { decisionRecordId: drTyped }) });
         if (!e.ok) return e;
         return ok({ status: 'passed', changed: true, manualReviewOpened: false });
       }
@@ -264,7 +270,8 @@ export const DecideManualIdentityReview = defineCommand({
       const dr = await ctx.recordDecision({ ...base, action: 'IDV/refer_ts', reasonCode: PROFILE_REASON_CODES.idvReferred, commitments: ['C4'], secondApproverUserId: input.secondApproverUserId });
       if (!dr.ok) return dr;
       await decideManualReview(w, row.id, { status: 'referred', decidedBy: ctx.actor.userId as string, decisionRecordId: dr.value.decisionRecordId, requestedCheckCode: null, slaDueAt: null, provider: null, vendorSessionRef: null, vendorDataDeleteOn: null });
-      const e = await ctx.emit(ProfileIdentityVerificationReferred, { identity_verification_id: tid('idv', row.id), decision_record_id: tid('dcr', dr.value.decisionRecordId) }, { aggregateId: row.id, subjectPractitionerId: row.practitionerId });
+      // `tid('dcr', …)` takes a **uuid**; `dr.value.decisionRecordId` is already `dcr_…` (00 §9.1).
+      const e = await ctx.emit(ProfileIdentityVerificationReferred, { identity_verification_id: tid('idv', row.id), decision_record_id: tid('dcr', toUuid(dr.value.decisionRecordId)) }, { aggregateId: row.id, subjectPractitionerId: row.practitionerId });
       return e.ok ? ok({ status: 'referred' as const }) : e;
     });
   },

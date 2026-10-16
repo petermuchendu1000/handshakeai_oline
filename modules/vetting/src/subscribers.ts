@@ -203,9 +203,10 @@ export const onClockBreached = subscribe<typeof PlatformSlaClockBreached, Comman
   const p = event.payload as Record<string, unknown>;
   const code = String(p['clock_code']);
   if (code !== 'SLA-APP-DECIDE' && code !== 'SLA-QUAL-RESULT') return ok();
-  const subject = (p['subject'] ?? {}) as Record<string, unknown>;
-  const subjectId = id(subject['id'] ?? p['subject_id']);
-  const subjectType = String(subject['type'] ?? p['subject_type'] ?? '');
+  // The clock events name the subject as the pair `subject_type` / `subject_id`; there is no `subject` object
+  // in any of the seven (`platform._emit_clock_event` builds all of them).
+  const subjectId = id(p['subject_id']);
+  const subjectType = String(p['subject_type'] ?? '');
   return subjectId ? run(MarkOverdue, env, { clockCode: code, subjectType, subjectId }) : ok();
 });
 

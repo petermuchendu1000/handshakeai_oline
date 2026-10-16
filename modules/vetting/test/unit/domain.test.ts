@@ -159,13 +159,18 @@ describe('admission decisions (12 §3.4; C4, C7, C8)', () => {
     expect(checkDecide({ ...ok, deciderFieldQualified: false })).toBe('decider_not_field_qualified');
     expect(checkDecide({ ...ok, deciderExcluded: true })).toBe('actor_excluded_by_conflict');
   });
-  test('vetting.c7_admit_blocked_at_capacity and vetting.c7_no_forecast_waitlist_only (app side)', () => {
-    const admit = { ...ok, outcome: 'admit' as const, reasonCode: 'APP/meets_requirements', whatWouldChange: null };
+  // 33 §7.2 "Carrying the ID" allows several cases to share one ID but not one case to carry several: only the
+  // LEADING token of a title is read, so these two controls in one title left `vetting.c7_no_forecast_waitlist_only`
+  // carried by nothing. One case per control, each title starting with its own ID.
+  const admit = { ...ok, outcome: 'admit' as const, reasonCode: 'APP/meets_requirements', whatWouldChange: null };
+  test('vetting.c7_admit_blocked_at_capacity (app side): zero places or a closed intake blocks the admit', () => {
     expect(checkDecide({ ...admit, capacity: { intakeStatus: 'open', placesRemaining: 0, asOf: 'x' } })).toBe('panel_at_capacity');
-    expect(checkDecide({ ...admit, capacity: { intakeStatus: 'waitlist_only', placesRemaining: 5, asOf: 'x' } })).toBe('panel_at_capacity');
-    expect(checkDecide({ ...admit, capacity: null })).toBe('panel_at_capacity');
     expect(checkDecide({ ...admit, capacity: { intakeStatus: 'open', placesRemaining: 1, asOf: 'x' } })).toBeNull();
     expect(capacityAllowsAdmit({ intakeStatus: 'closed', placesRemaining: 10, asOf: 'x' })).toBe(false);
+  });
+  test('vetting.c7_no_forecast_waitlist_only (app side): no forecast at all, and a waitlist-only intake with places, both leave only the waitlist', () => {
+    expect(checkDecide({ ...admit, capacity: null })).toBe('panel_at_capacity');
+    expect(checkDecide({ ...admit, capacity: { intakeStatus: 'waitlist_only', placesRemaining: 5, asOf: 'x' } })).toBe('panel_at_capacity');
   });
   test('evidence pending and stale preview block the decision', () => {
     expect(checkDecide({ ...ok, missingEvidence: ['credentials'] })).toBe('evidence_pending');

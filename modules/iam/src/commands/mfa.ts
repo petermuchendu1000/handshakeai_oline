@@ -121,6 +121,12 @@ export const UseRecoveryCode = defineCommand({
   input: z.object({ codeSha256: sha256 }),
   output: z.object({
     userId: z.uuid(),
+    /**
+     * Live codes left — always 0, and deliberately so: the factors go, and the rest of the batch goes with
+     * them (`clearMfaEnrolment`), because a code issued alongside a factor must not outlive it. Kept in the
+     * output because S-04 shows the number back to the person, and read from the database rather than
+     * hard-coded so it stays honest if that rule ever changes.
+     */
     codesRemaining: z.number().int().nonnegative(),
     /** Always true: the factors are gone, so the person enrols again before the session is `aal2` (S-04). */
     mustReenrol: z.boolean(),
@@ -243,10 +249,15 @@ export const ResetMfaForUser = defineCommand({
     userId: z.uuid(),
     ticketRef: z.string().trim().min(3).max(200),
     /**
-     * `identity_reverified` is the seeded ACCESS reason code for this decision (`standing.reason_codes`); there
+     * `ACCESS/identity_reverified` is the seeded reason code for this decision (`standing.reason_codes`); there
      * is no `mfa_reset` code, and an unseeded code is refused by the recorder.
+     *
+     * `FAMILY/code` is the only shape `standing.record_decision` resolves — it splits on '/' and looks the
+     * halves up in the published taxonomy — so the bare `identity_reverified` this defaulted to resolved to the
+     * family `identity_reverified` and the empty code and failed `STANDING.REASON_CODE_NOT_CURRENT`: no MFA
+     * factor could be reset by staff at all. The regex stops the next bare default from compiling.
      */
-    reasonCode: z.string().min(1).max(64).default('identity_reverified'),
+    reasonCode: z.string().regex(/^ACCESS\/[a-z][a-z0-9_]{1,55}$/).default('ACCESS/identity_reverified'),
     /** 11's identity-verification result the decision rests on; null is allowed only with a stated reason. */
     identityVerificationRef: z.string().trim().min(3).max(200).nullable().default(null),
     /** The DR's `reasoning`: `ACCESS/mfa_reset` asks for 40 characters (`min_reasoning_chars`). */
@@ -266,7 +277,7 @@ export const ResetMfaForUser = defineCommand({
       reasoning: input.justification,
       // The subject is the **account**, not the person's work identity: the decision is about who may sign in,
       // and it must be recordable for a lab member or staff member with no practitioner record
-      // (`20261011100100_iam_decision_subject_type_user.sql` registers the type and says why both exist).
+      // (`20261016120400_iam_decision_subject_type_user.sql` registers the type and says why both exist).
       subject: { type: 'user', id: input.userId },
       // `ACCESS/mfa_reset` and `identity_reverified` both default to C15 and C16; a DR may add commitments,
       // never drop one (`STANDING.COMMITMENTS_REMOVED`).

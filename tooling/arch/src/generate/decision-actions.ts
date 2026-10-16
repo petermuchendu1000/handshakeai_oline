@@ -1,0 +1,171 @@
+/**
+ * Decision Record ACTIONS as data, for check 12: what the modules record against what the ledger accepts.
+ *
+ * `standing.decision_action_types` is the catalogue `standing.RecordDecision` validates `action` against; an action
+ * it does not hold is `STANDING.UNKNOWN_ACTION`, and since no consequential command may write without its Decision
+ * Record, such a command cannot succeed at all. That failure arrives at run time, inside a subscriber or a job,
+ * as an error code naming neither the action nor the catalogue — which is how 22 uncatalogued actions went
+ * unnoticed, among them the whole identity-verification decision path, 14's placement lifecycle and the
+ * engagement wind-down.
+ *
+ * Both sides are read straight from the repository, so the check runs in `verify` with no database. Measured
+ * against a database built from all 141 migrations: the reader below finds exactly the 148 rows the table holds,
+ * with no drift in either direction.
+ *
+ * The sibling of `subject-types.ts` (check 9), which does the same for `standing.decision_subject_types`.
+ */
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { MODULES, REPO_ROOT } from '../docs.js';
+
+const MIGRATIONS = join(REPO_ROOT, 'supabase/migrations');
+/** `action: 'FAMILY/verb'`, the only shape `recordDecision` accepts (18 §2.2). */
+const ACTION_LITERAL = /action:\s*'([A-Z][A-Z0-9-]*\/[a-z0-9_]+)'/g;
+/** One catalogue row: the first column of a `values` tuple, however the rest of the row wraps. */
+const CATALOGUE_ROW = /^\s*\('([A-Z][A-Z0-9-]*\/[a-z0-9_]+)'\s*,/gm;
+
+/**
+ * Every `action` the migrations insert into `standing.decision_action_types`. Thirteen migrations seed it.
+ *
+ * The whole file is scanned, not the statement: slicing from the `insert` to the next `;` dropped five of
+ * quality's rows, because the row comments carry section references like `(16 §4.2, §4.3; C10)` and the first
+ * semicolon in one of those ended the slice. The `FAMILY/verb` row pattern is unambiguous across the migration
+ * set — the reason-code tables beside these inserts use lowercase single-word keys — so the file-level guard is
+ * enough. Measured: 148 actions, exactly the rows the table holds after all 141 migrations.
+ */
+export function registeredDecisionActions(): Set<string> {
+  const out = new Set<string>();
+  for (const file of readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql'))) {
+    const sql = readFileSync(join(MIGRATIONS, file), 'utf8');
+    if (!sql.includes('insert into standing.decision_action_types')) continue;
+    for (const m of sql.matchAll(CATALOGUE_ROW)) out.add(m[1] as string);
+  }
+  return out;
+}
+
+function sourceFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir)) {
+    const path = join(dir, entry);
+    if (statSync(path).isDirectory()) out.push(...sourceFiles(path));
+    else if (entry.endsWith('.ts')) out.push(path);
+  }
+  return out;
+}
+
+/** Every `action: 'FAMILY/verb'` literal a module's source records, by module schema. */
+/**
+ * `action:` followed by a CHOICE between literals rather than one literal — a ternary, usually on an outcome.
+ * `ACTION_LITERAL` needs the quote to follow `action:` directly, so it saw none of these:
+ * `work.DecideTimeCorrection` picks between `'TIME-CORR/accept'` and `'TIME-CORR/reject'` and neither was
+ * reported, though neither is in the catalogue. Every literal up to the end of the expression is taken, which
+ * over-reports only if a non-action `FAMILY/verb` string sits in the same expression — and a wrongly reported
+ * action is a visible warning, where a missed one is a command that cannot write.
+ */
+const ACTION_CHOICE = /\baction:\s*(?!')([^,\n]*?'[A-Z][A-Z0-9-]*\/[a-z0-9_]+'[^,\n]*)/g;
+const FAMILY_VERB = /'([A-Z][A-Z0-9-]*\/[a-z0-9_]+)'/g;
+
+export function usedDecisionActions(): Map<string, Set<string>> {
+  const out = new Map<string, Set<string>>();
+  for (const m of MODULES) {
+    const dir = join(REPO_ROOT, `modules/${m.schema}/src`);
+    const found = new Set<string>();
+    for (const file of sourceFiles(dir)) {
+      const src = readFileSync(file, 'utf8');
+      for (const hit of src.matchAll(ACTION_LITERAL)) found.add(hit[1] as string);
+      for (const choice of src.matchAll(ACTION_CHOICE)) {
+        for (const lit of (choice[1] ?? '').matchAll(FAMILY_VERB)) found.add(lit[1] as string);
+      }
+    }
+    if (found.size > 0) out.set(m.schema, found);
+  }
+  return out;
+}
+
+/** An action whose verb is built at run time, so no static check can say whether the catalogue holds it. */
+export interface TemplatedAction {
+  readonly module: string;
+  readonly file: string;
+  readonly line: number;
+  /** The family prefix the template fixes, e.g. `ENG-END` from `` `ENG-END/${reason}` ``, or null. */
+  readonly family: string | null;
+  readonly expression: string;
+}
+
+/**
+ * An action composed at run time rather than written out: `` action: `ENG-END/${input.reasonCode}` `` or
+ * `action: d.reasonCode`.
+ *
+ * These are REPORTED, not passed over. `ACTION_LITERAL` cannot see them, and that blind spot cost real coverage:
+ * 14's five per-notice ending actions (`ENG-END/quality`, `/client_scope_reduced`, `/client_paused`,
+ * `/engagement_complete`, `/practitioner_request`) are all built this way, were absent from the catalogue, and
+ * appeared on no backlog — so no ending notice could be issued at all while check 12 reported module 14 clean.
+ * `ENG-END/quality` is 14's one C4 adverse action, and its evidence minimum, review route and snapshot are a
+ * policy decision, which is why they are named here for their owner rather than guessed at.
+ *
+ * Same principle as check 11's unreadable payload reads: a gate that silently skips what it cannot read reports
+ * a clean module that is not clean.
+ */
+export function templatedDecisionActions(): TemplatedAction[] {
+  const out: TemplatedAction[] = [];
+  // `action: ` followed by a template literal or a bare identifier/member expression, never a quoted string.
+  const TEMPLATED = /\baction:\s*(`[^`]*`|(?!')[A-Za-z_$][\w$.?[\]']*)/g;
+  for (const m of MODULES) {
+    const dir = join(REPO_ROOT, `modules/${m.schema}/src`);
+    for (const file of sourceFiles(dir)) {
+      const lines = readFileSync(file, 'utf8').split('\n');
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i] ?? '';
+        // `recordAudit`'s own `action:` is a bare verb (`create`, `edit`) in its own vocabulary, not a DR action.
+        if (!line.includes('recordDecision') && !/^\s*action:/.test(line)) continue;
+        for (const hit of line.matchAll(TEMPLATED)) {
+          const expression = (hit[1] ?? '').trim();
+          if (expression === '') continue;
+          const family = /^`([A-Z][A-Z0-9-]*)\//.exec(expression)?.[1] ?? null;
+          out.push({
+            module: m.schema,
+            file: file.startsWith(REPO_ROOT) ? file.slice(REPO_ROOT.length) : file,
+            line: i + 1,
+            family,
+            expression,
+          });
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * The backlog this check was introduced against: `<module>|<action>` recorded by a command and absent from the
+ * catalogue when the check landed. These are WARNINGS so the check can exist today; anything new is an error.
+ *
+ * Each needs a catalogue row, and a row is trust-control policy, not a value to guess: `owning_module`,
+ * `allowed_families`, `is_c4`, `is_c10`, `is_adverse`, `requires_second_approver`,
+ * `requires_field_qualification`, `requires_snapshot`, `min_reasoning_chars`, `default_commitments` and
+ * `allowed_actor_kinds` all come from the owning module's §1.3 and the commitments it argues from. A wrong
+ * `is_adverse` or `requires_second_approver` silently weakens a commitment, which is why these are reported here
+ * rather than invented. Delete each line as its migration lands.
+ */
+export const KNOWN_UNCATALOGUED_DECISION_ACTIONS: readonly string[] = [
+  // 11 Profile: the whole identity-verification decision path, plus the background check and two credential
+  // outcomes. Not one of these decisions can be recorded, so not one of the commands can complete.
+  'profile|BGC/clear',
+  'profile|CRED/expire',
+  'profile|CRED/refer_forgery',
+  'profile|IDV/manual_pass',
+  'profile|IDV/name_change',
+  'profile|IDV/pass',
+  'profile|IDV/refer_ts',
+  'profile|IDV/request_check',
+  // 14 Staffing (12) and 15 Work (2) are gone: catalogued by
+  // `20261016170000_standing_seed_staffing_demand_decision_actions.sql` and
+  // `20261016170100_standing_seed_work_decision_actions.sql`, each flag column taken from 14 §3.x/§5.1 and
+  // 15 §3.4/§5.1 with every value the documents do not state recorded as `[decided in build]` in the migration
+  // header. What those migrations deliberately did NOT catalogue is not on this backlog either, because the
+  // literal reader cannot see it: the per-notice ending actions `ENG-END/<reason code>` (`quality`,
+  // `client_scope_reduced`, `client_paused`, `engagement_complete`, `practitioner_request`) are built at run time
+  // from the notice's own reason code in `modules/staffing/src/commands/_endings.ts` and `_direct-ending.ts`, so
+  // `ACTION_LITERAL` never matches them and all five stay refused. `ENG-END/quality` is 14's one C4 adverse
+  // action (14 §1.3, §4.10 item 4) and needs its evidence minimum, review route and snapshot decided together.
+];

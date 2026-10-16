@@ -52,8 +52,8 @@ export const onPromotionDecided = apply(RecordPromotionDecided, 'standing.on_pro
 export const onLevelChanged = apply(RecordLevelChanged, 'standing.on_level_changed', (e) => ({ kind: 'remedy_confirmed', ...base(e), practitionerId: s(e.payload['practitioner_id']) ?? e.subject_practitioner_id, remedyId: s(e.payload['remedy_id']), eventType: 'level_changed', subjectId: String(e.payload['level_assignment_id']), outcome: s(e.payload['direction']), drId: s(e.payload['authorised_by_dr_id']) }));
 export const onRecordEntrySuperseded = apply(RecordEntrySuperseded, 'standing.on_record_entry_superseded', (e) => (s(e.payload['remedy_id']) ? { kind: 'remedy_confirmed', ...base(e), remedyId: s(e.payload['remedy_id']), eventType: 'record_entry_superseded', subjectId: String(e.payload['entry_id']), outcome: null, drId: null } : null));
 export const onCaseClosed = apply(OpsCaseClosed, 'standing.on_case_closed', (e) => ({ kind: 'case_closed', ...base(e), caseId: String(e.payload['case_id']), outcome: String(e.payload['outcome'] ?? ''), drId: String(e.payload['decision_record_id']) }));
-export const onAppealClockAtRisk = apply(PlatformSlaClockAtRisk, 'standing.on_appeal_clock_at_risk', (e) => (e.payload['clock_code'] === 'SLA-APPEAL' ? { kind: 'appeal_clock', ...base(e), clockId: String(e.payload['clock_id']), clockCode: 'SLA-APPEAL', event: 'at_risk', dueAt: String(e.payload['due_at']), subjectId: s((e.payload['subject'] as { id?: unknown } | undefined)?.id) } : null));
-export const onAppealClockBreached = apply(PlatformSlaClockBreached, 'standing.on_appeal_clock_breached', (e) => (e.payload['clock_code'] === 'SLA-APPEAL' ? { kind: 'appeal_clock', ...base(e), clockId: String(e.payload['clock_id']), clockCode: 'SLA-APPEAL', event: 'breached', dueAt: String(e.payload['due_at']), subjectId: s((e.payload['subject'] as { id?: unknown } | undefined)?.id) } : null));
+export const onAppealClockAtRisk = apply(PlatformSlaClockAtRisk, 'standing.on_appeal_clock_at_risk', (e) => (e.payload['clock_code'] === 'SLA-APPEAL' ? { kind: 'appeal_clock', ...base(e), clockId: String(e.payload['clock_id']), clockCode: 'SLA-APPEAL', event: 'at_risk', dueAt: String(e.payload['due_at']), subjectId: s(e.payload['subject_id']) } : null));
+export const onAppealClockBreached = apply(PlatformSlaClockBreached, 'standing.on_appeal_clock_breached', (e) => (e.payload['clock_code'] === 'SLA-APPEAL' ? { kind: 'appeal_clock', ...base(e), clockId: String(e.payload['clock_id']), clockCode: 'SLA-APPEAL', event: 'breached', dueAt: String(e.payload['due_at']), subjectId: s(e.payload['subject_id']) } : null));
 export const verifyNoticeSnapshot = apply(CommsMessageSent, 'standing.on_message_sent', (e) => (s(e.payload['decision_record_id']) && String(e.payload['type_key'] ?? '').startsWith('standing.') ? { kind: 'message_sent', ...base(e), messageId: String(e.payload['message_id']), drId: String(e.payload['decision_record_id']) } : null));
 export const onAccountDeleted = apply(IamAccountDeletionCompleted, 'standing.on_account_deleted', (e) => ({ kind: 'account_deleted', ...base(e), practitionerId: s(e.payload['practitioner_id']), closureId: String(e.payload['closure_id']) }));
 
@@ -113,6 +113,31 @@ const payConsumerCommands: Readonly<Record<string, ConsumerCommand>> = {
   'pay.on_protective_lock_released': { module: 'pay', name: 'pay.ResumePayoutMethods' },
 };
 
+/**
+ * The other four consumers in the monorepo that run a consequential command, found by sweeping every module's
+ * `subscribers.ts` for a `consequential: true` command dispatched inside a subscriber and checking it against this
+ * registry. Each was failing closed on EVERY delivery with `STANDING.KERNEL_COMMAND_UNBOUND`, retrying to
+ * `maxAttempts` and dead-lettering, so the hand-off never happened and nothing downstream of it ran:
+ *
+ * - `work.CreditOutageTime` (C14, `TIME-CREDIT/outage`): a resolved incident carrying `work_log_credit` credited
+ *   no one's Work log. Found by `demo`'s §3.5 Platform area, which resolves exactly such an incident.
+ * - `staffing.QualifyReferral` (`REFERRAL`): an accepted submission never qualified the referral that produced
+ *   it, so the referral bonus 17 accrues from `staffing.referral.qualified` was never payable.
+ * - `staffing.LeavePanel` (`PANEL`): a completed account deletion left the practitioner on their panels — a C15
+ *   erasure gap, not merely a stale row.
+ * - `support.RecordPrivacyFulfilment` (`PRIVACY`): a ready data export never recorded its fulfilment, so the C15
+ *   statutory request stayed open past its deadline with the export already delivered.
+ *
+ * Each names the module that owns the command, and the database still fences the rest: under `writer_<module>`
+ * only that module's actions are accepted.
+ */
+const otherConsumerCommands: Readonly<Record<string, ConsumerCommand>> = {
+  'work.on_incident_updated': { module: 'work', name: 'work.CreditOutageTime' },
+  'staffing.on_submission_accepted': { module: 'staffing', name: 'staffing.QualifyReferral' },
+  'staffing.on_account_deletion_completed': { module: 'staffing', name: 'staffing.LeavePanel' },
+  'support.on_data_export_ready': { module: 'support', name: 'support.RecordPrivacyFulfilment' },
+};
+
 export const consumerCommands: Readonly<Record<string, ConsumerCommand>> = {
   ...Object.fromEntries(
     subscribers.map((sub) => [
@@ -129,4 +154,5 @@ export const consumerCommands: Readonly<Record<string, ConsumerCommand>> = {
     ]),
   ),
   ...payConsumerCommands,
+  ...otherConsumerCommands,
 };

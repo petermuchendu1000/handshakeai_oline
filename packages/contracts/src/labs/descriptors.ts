@@ -288,6 +288,51 @@ const terms = z.object({
 
 export const GetEngagementTerms = queryDescriptor({ name: 'labs.GetEngagementTerms', input: z.object({ engagementId: uuid }), output: terms });
 
+/**
+ * The apply gate of a *public* engagement, by engagement id, for a caller with no account (E-01, M-05).
+ *
+ * **Why this exists and `GetEngagementTerms` cannot serve it.** 13 §5.2 gives the terms to "engaged practitioners
+ * (offer or placement), lab `projects:read`, staff, 14, 12 and 19 (system)" on pages E-17, E-23, A-08, L-07 and
+ * L-04, and 13 §8 dashes anonymous out of that row while ticking it for `ListEngagementListings` and
+ * `GetEngagementListing`. The schema says the same thing twice over: the `terms` shape above requires `labOrgId`,
+ * `projectId`, `rateCardId` and `rateMethodVersionId`, and the `anon` role is granted *no* select on any of those
+ * four columns — `supabase/migrations/20261008410200_labs_create_engagements.sql:437` ("anon reads listing facts
+ * only (column grant; never lab_org_id, project or rate-card refs); the public read model is
+ * labs.public_engagement_facts"). So an anonymous read of the terms cannot be authorised *or* answered: widening
+ * the guard only moves the refusal from `LABS.UNAUTHENTICATED` to `permission denied for table engagements`.
+ *
+ * E-01's audience is "New practitioner (no account), or a signed-out returning practitioner"
+ * (`design_research/blueprint/03_practitioner_app_E01-E28.md`, E-01 "Audience"), and 12 §5.1 gives
+ * `vetting.StartApplicationIntent` — an anonymous command — the single precondition "Target open". That fact is a
+ * listing fact, so it is served here from `labs.public_engagement_facts`: the same rows, with the same
+ * `listing_status in ('live','closed')` barrier, that M-04 and M-05 already publish to anyone. Nothing is
+ * disclosed that a listing card does not already carry, and the tenant, project, rate-card and panel facts stay
+ * where 13 §5.2 put them.
+ *
+ * `null` means "no public listing for this engagement id": the engagement may exist, but it is not one an
+ * anonymous visitor may apply to. The two statuses are both answered because they close a target for different
+ * reasons — the lab closed the engagement, or the listing came down — and 12 must not read one as the other.
+ */
+export const GetPublicEngagementFacts = queryDescriptor({
+  name: 'labs.GetPublicEngagementFacts',
+  input: z.object({ engagementId: uuid }),
+  output: z.object({
+    facts: z
+      .object({
+        engagementId: uuid,
+        /** The listing's own state: `live` is applyable, `closed` is readable but shut (D-70 redirect window). */
+        listingStatus: z.enum(['live', 'closed']),
+        /** `labs.engagements.status` — in the anon column grant, and the fact 12 §5.1 gates "Target open" on. */
+        engagementStatus: z.string(),
+        title: z.string(),
+        closesOn: date.nullable(),
+        closedAt: instant.nullable(),
+        workAuthorisationRequired: z.boolean(),
+      })
+      .nullable(),
+  }),
+});
+
 const listingCard = z.object({
   engagementId: uuid, slug: z.string(), listingStatus: z.string(), title: z.string(), summary: z.string(), briefTypeCodes: z.array(z.string()), rateMinor: minor, rateUnit: z.string(),
   currency: z.string(), hoursPerWeekMin: z.number().int(), hoursPerWeekMax: z.number().int(), expectedLengthDays: z.number().int(), noticeDays: z.number().int(),

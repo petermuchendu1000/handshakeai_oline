@@ -9,31 +9,37 @@ import { sqlOf } from '@pantheons/db';
 import { z } from 'zod';
 import { pluginByKey } from '../domain/brief-types/registry';
 import { WORK_ERRORS } from '../domain/errors';
-import { canonicalJson, sha256Hex } from '../domain/jcs';
+import { importRowSchema, validateItemRow, type RowError } from '../domain/item-rows';
 import { WorkItemImportCompleted, WorkItemImportFailed, WorkItemWithdrawn } from '../events';
 import { briefsWhere, findBrief, findItem } from '../infra/briefs';
 import { findConfig, findImport, findImportByKey, findItemByExternalRef, insertImport, insertItem, itemsOfImport, refreshQueueCounts, setItemStatus, updateImport } from '../infra/catalogue';
 import { readNumbers } from '../infra/parameters';
 import { failNotFound, failTransition, isStaffWith, isSystemActor, typed, voidBrief } from './_shared';
 
-export const importRowSchema = z.object({
-  external_ref: z.string().min(1).max(200).nullable().default(null),
-  content: z.record(z.string(), z.unknown()),
-  protected_category: z.string().regex(/^[a-z][a-z0-9_]{1,63}$/).nullable().default(null),
-  content_note_key: z.string().min(1).max(200).nullable().default(null),
-  priority: z.number().int().min(-1000).max(1000).default(0),
-});
-export type ImportRow = z.infer<typeof importRowSchema>;
-
-export interface RowError {
-  readonly row: number;
-  readonly path: string;
-  readonly code: string;
-}
+// The row shape and the per-row content validator are shared with `work.AddQualificationItems`, the other door
+// into `work.items`; they live in `domain/item-rows.ts` and are re-exported here for the module's public surface.
+export { importRowSchema, type ImportRow, type RowError } from '../domain/item-rows';
 
 /** Lab PM / engineer (`items:write`), an API key with that scope, or the delivery lead in scope (§3.2 guard). */
 function mayImport(actor: ActorContext): boolean {
   return (actor.kind === 'lab_member' && actor.userId !== null) || (actor.kind === 'api_key' && actor.apiKeyId !== undefined) || isStaffWith(actor, ['delivery_lead']);
+}
+
+/**
+ * The arrival channel the row records has to be the one the caller is actually on (15 §2.2: `api_key_id` is set
+ * "When `source = api`", `source_file_id` is "null for API rows posted inline"; §4.10 puts `api` on the lab API
+ * of L-17 and `upload`/`bucket` on a stored `platform.files` object). The two SQL guards say the same thing:
+ * `ck_item_imports__api` (`source <> 'api' or api_key_id is not null`) and `ck_item_imports__file`
+ * (`source = 'api' or source_file_id is not null`).
+ *
+ * The command therefore refuses a mismatch itself, with the codes §5.1 declares for `ImportItems`. Before this
+ * guard a lab PM or delivery lead who named `source = 'api'` — no API key on a user session, so `api_key_id`
+ * null — tripped `ck_item_imports__api` inside the writer, and the caller got `WORK.INTERNAL {sqlstate 23514}`
+ * on L-04 and A-07 instead of a reason.
+ */
+function channelMismatch(actor: ActorContext, source: 'upload' | 'api' | 'bucket', fileId: string | null): 'not_on_api' | 'no_file' | null {
+  if (source === 'api') return actor.kind === 'api_key' && actor.apiKeyId !== undefined ? null : 'not_on_api';
+  return fileId === null ? 'no_file' : null;
 }
 
 async function canWriteItems(ctx: CommandContext, labOrgId: string): Promise<boolean> {
@@ -49,18 +55,6 @@ async function canWriteItems(ctx: CommandContext, labOrgId: string): Promise<boo
   return ctx.actor.kind === 'api_key' && ctx.actor.labOrgId === labOrgId;
 }
 
-/** Media is accepted only when 26 can vouch for it (scanned clean, under the tenant prefix); until then refused. */
-function fileRefs(content: Record<string, unknown>): string[] {
-  const out: string[] = [];
-  const walk = (v: unknown, key: string | null) => {
-    if (Array.isArray(v)) v.forEach((x) => walk(x, null));
-    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, k);
-    else if (typeof v === 'string' && key !== null && key.endsWith('file_id')) out.push(v);
-  };
-  walk(content, null);
-  return out;
-}
-
 /** Validates and inserts rows for one import, inside the caller's writer transaction; returns counts and row errors. */
 async function ingestRows(w: Parameters<typeof insertItem>[0], imp: { id: string; labOrgId: string; projectId: string; engagementId: string; briefConfigVersionId: string }, rows: readonly unknown[]): Promise<{ accepted: number; rejected: number; errors: RowError[] }> {
   const config = await findConfig(w, imp.briefConfigVersionId);
@@ -73,29 +67,15 @@ async function ingestRows(w: Parameters<typeof insertItem>[0], imp: { id: string
   }
   const contentSchema = plugin.contentSchema(parsedConfig.data);
   for (const [i, raw] of rows.entries()) {
-    const row = importRowSchema.safeParse(raw);
-    if (!row.success) {
-      errors.push({ row: i + 1, path: row.error.issues[0]?.path.join('.') ?? '', code: 'WORK.ROW_INVALID' });
+    const row = await validateItemRow(importRowSchema, contentSchema, raw, i + 1);
+    if (!row.ok) {
+      errors.push(row.error);
       continue;
     }
-    const content = contentSchema.safeParse(row.data.content);
-    if (!content.success) {
-      errors.push({ row: i + 1, path: `content.${content.error.issues[0]?.path.join('.') ?? ''}`, code: 'WORK.CONTENT_INVALID' });
-      continue;
-    }
-    if (fileRefs(row.data.content).length > 0) {
-      errors.push({ row: i + 1, path: 'content', code: 'WORK.MEDIA_NOT_VERIFIABLE' });
-      continue;
-    }
-    if (row.data.protected_category !== null && row.data.content_note_key === null) {
-      errors.push({ row: i + 1, path: 'content_note_key', code: 'WORK.CONTENT_NOTE_REQUIRED' });
-      continue;
-    }
-    const sha = await sha256Hex(canonicalJson(content.data));
-    if (row.data.external_ref !== null) {
-      const existing = await findItemByExternalRef(w, imp.labOrgId, imp.projectId, row.data.external_ref);
+    if (row.row.external_ref !== null) {
+      const existing = await findItemByExternalRef(w, imp.labOrgId, imp.projectId, row.row.external_ref);
       if (existing) {
-        if (existing.contentSha256 === sha) accepted += 1;
+        if (existing.contentSha256 === row.sha) accepted += 1;
         else errors.push({ row: i + 1, path: 'external_ref', code: WORK_ERRORS.itemChangedAfterImport.code });
         continue;
       }
@@ -107,16 +87,16 @@ async function ingestRows(w: Parameters<typeof insertItem>[0], imp: { id: string
       projectId: imp.projectId,
       engagementId: imp.engagementId,
       itemImportId: imp.id,
-      externalRef: row.data.external_ref,
+      externalRef: row.row.external_ref,
       briefTypeId: config.briefTypeId,
       briefConfigVersionId: config.id,
-      contentManifest: content.data as unknown as Record<string, unknown>,
+      contentManifest: row.content,
       contentSchemaVersion: plugin.major,
-      contentSha256: sha,
-      protectedCategory: row.data.protected_category,
-      contentNoteKey: row.data.content_note_key,
+      contentSha256: row.sha,
+      protectedCategory: row.row.protected_category,
+      contentNoteKey: row.row.content_note_key,
       authoringsRequired: config.authoringsPerItem,
-      priority: row.data.priority,
+      priority: row.row.priority,
     });
     accepted += 1;
   }
@@ -150,7 +130,9 @@ const importOutput = z.object({
 
 /**
  * work.ImportItems (§3.2, §4.10). Inline rows up to `work.import_inline_max_rows` are validated in this transaction;
- * a file import is `received` and processed by `work.process_item_import` once 26's file port reads it.
+ * a file import is `received` and processed by `work.process_item_import` once 26's file port reads it. `source`
+ * names the arrival channel and has to match the caller: `api` is the lab API only (L-17, the key is recorded),
+ * `upload` and `bucket` carry a stored file (`channelMismatch`).
  */
 export const ImportItems = defineCommand({
   name: 'work.ImportItems',
@@ -163,22 +145,61 @@ export const ImportItems = defineCommand({
       source: z.enum(['upload', 'api', 'bucket']),
       fileId: z.uuid().nullable().default(null),
       rows: z.array(z.unknown()).max(50_000).nullable().default(null),
+      // `min(1)`, not the shared 8–255 rule, and deliberately so: this key is stored in
+      // `work.item_imports.idempotency_key`, whose own `ck_item_imports__idempotency_key` is
+      // `char_length between 1 and 200`. Measured on the live cluster: `'abc'` passes that check and fails
+      // `ck_idempotency_keys__key` (>= 8). Raising the floor to 8 would reject keys this table accepts and
+      // narrow the lab import API (L-17), so the floor stays and the key stays out of `platform.idempotency_keys`
+      // — see `idempotency: 'handler'` below.
       idempotencyKey: z.string().min(1).max(200),
     })
     .refine((v) => v.fileId !== null || v.rows !== null, { message: 'a file or rows' }),
   output: importOutput,
   consequential: false,
+  /**
+   * This command's retry guard is its own NATURAL key, not `platform.idempotency_keys`:
+   * `uq_item_imports__idem (lab_org_id, idempotency_key)` plus the `findImportByKey` replay below. That is the
+   * stronger guard here — it is scoped to the TENANT, which is what a lab API key needs (two users of one lab
+   * retrying the same import must collide, and a user-scoped platform claim would not make them), it survives the
+   * platform table's 24-hour TTL, and it admits the 1–200 range the column allows. Letting the kernel claim as
+   * well would push a 1–7 character key into `ck_idempotency_keys__key` and abort the transaction (`25P02`).
+   * The closed list of commands allowed to say this lives in `packages/kernel/test/idempotency-declared.test.ts`.
+   */
+  idempotency: 'handler',
   errors: [WORK_ERRORS.configNotPublished.code, WORK_ERRORS.importFileUnreadable.code, WORK_ERRORS.forbidden.code],
   authorize: mayImport,
   handler: async (ctx, input) => {
     if (!(await canWriteItems(ctx, input.labOrgId))) return fail(WORK_ERRORS.forbidden);
+    const channel = channelMismatch(ctx.actor, input.source, input.fileId);
+    if (channel === 'not_on_api') return fail(WORK_ERRORS.forbidden);
+    if (channel === 'no_file') return fail(WORK_ERRORS.importFileUnreadable);
     const p = await readNumbers(ctx, ['work.import_inline_max_rows']);
     if (!p.ok) return p;
     return ctx.asWriter('work', async (w) => {
       const existing = await findImportByKey(w, input.labOrgId, input.idempotencyKey);
       if (existing) return ok({ importId: existing.id, status: existing.status, acceptedCount: existing.acceptedCount, rejectedCount: existing.rejectedCount, errors: [], replayed: true });
       const config = await findConfig(w, input.briefConfigVersionId);
-      if (!config || config.status !== 'published' || config.scopeType !== 'engagement' || config.scopeId !== input.engagementId || config.labOrgId !== input.labOrgId) return fail(WORK_ERRORS.configNotPublished);
+      /**
+       * Five distinct failures used to collapse into a bare `WORK.CONFIG_NOT_PUBLISHED`, and that cost real time:
+       * the deep seed's qualification step failed with `WORK.CONFIG_NOT_PUBLISHED` for a configuration that WAS
+       * published — the unmet condition was `scope_type = 'engagement'`, because a qualification pool is not this
+       * command's business at all (it is `work.AddQualificationItems`). A precondition error that names the wrong
+       * precondition is how that gap stayed hidden for a fortnight.
+       *
+       * The CODE stays `CONFIG_NOT_PUBLISHED`: §5.1 declares exactly `CONFIG_NOT_PUBLISHED`,
+       * `IMPORT_FILE_UNREADABLE` and `FORBIDDEN` for `ImportItems` and gives no code for a scope mismatch, so
+       * inventing one would put a code in a caller's hands that the document does not promise. The unmet
+       * condition goes in `details`, which is where the kernel already carries machine-readable specifics.
+       */
+      const unmet = ((): Record<string, string> | null => {
+        if (!config) return { unmet: 'config_not_found', configVersionId: input.briefConfigVersionId };
+        if (config.status !== 'published') return { unmet: 'status', status: config.status };
+        if (config.scopeType !== 'engagement') return { unmet: 'scope_type', expected: 'engagement', actual: config.scopeType, hint: config.scopeType === 'qualification' ? 'work.AddQualificationItems' : 'not an engagement configuration' };
+        if (config.scopeId !== input.engagementId) return { unmet: 'scope_id', expected: input.engagementId, actual: config.scopeId };
+        if (config.labOrgId !== input.labOrgId) return { unmet: 'tenant', expected: input.labOrgId, actual: config.labOrgId ?? 'null' };
+        return null;
+      })();
+      if (unmet !== null || !config) return fail({ ...WORK_ERRORS.configNotPublished, details: unmet ?? { unmet: 'config_not_found' } });
       const imp = await insertImport(w, {
         labOrgId: input.labOrgId,
         projectId: input.projectId,

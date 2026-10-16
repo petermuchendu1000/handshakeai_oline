@@ -10,7 +10,7 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint .",
-    "test:unit": "vitest run"
+    "test:unit": "vitest run --reporter=default --reporter=json --outputFile.json=.enforcement/vitest-test-unit.json"
   },
   "devDependencies": {
     "@types/node": "22.20.5",

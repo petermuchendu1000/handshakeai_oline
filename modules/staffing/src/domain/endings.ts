@@ -8,6 +8,17 @@ import { addDays, wholeDaysBetween } from './matching';
 export const NOTICE_KINDS = ['planned_end', 'early_end', 'immediate_stop', 'hours_reduction', 'practitioner_request', 'cancel_before_start'] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
+/**
+ * The IssueEndingNoticesWorkflow's job name (14 §7, `35` R-134). It lives in the domain because four files name
+ * the same job and none of them may import another: `jobs.ts` declares the schedule, `commands/ending-notice-pass.ts`
+ * and `queries/list-ending-notice-work.ts` authorise only this job's system actor, and `flows/ending-notices.ts`
+ * builds that actor.
+ */
+export const ISSUE_ENDING_NOTICES_JOB = 'staffing.issue_ending_notices';
+
+/** Batch statuses the issuing pass may still act on (§3.13; the database allows only these transitions). */
+export const PASSABLE_BATCH_STATUSES = ['approved', 'issuing', 'partially_blocked'] as const;
+
 /** Default end date (§4.10 item 1): issue date + notice days, never earlier by default. */
 export function defaultEndOn(issueOn: string, noticeDays: number): string {
   return addDays(issueOn, noticeDays);

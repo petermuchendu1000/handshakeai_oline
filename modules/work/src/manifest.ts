@@ -47,6 +47,18 @@ export const manifest = defineManifest({
       ]
     },
     {
+      "name": "work.AddQualificationItems",
+      "kernel": false,
+      "job": false,
+      "consequential": false,
+      "reasonFamily": null,
+      "calls": [],
+      "pages": [
+        "E-12",
+        "A-13"
+      ]
+    },
+    {
       "name": "work.DraftBriefConfigVersion",
       "kernel": false,
       "job": false,

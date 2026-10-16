@@ -6,7 +6,6 @@
 import { LabsProjectPhaseChanged, LabsSowSent } from '@pantheons/contracts/labs';
 import { defineCommand, ok } from '@pantheons/kernel';
 import { z } from 'zod';
-import { minimumNoticeDays } from '../domain/engagements';
 import { labsCodes, labsFail } from '../domain/errors';
 import { civilDaysBetween } from '../domain/notices';
 import { sendSowErrorReason, sendSowProblems, sowHashInput } from '../domain/sow';
@@ -30,17 +29,27 @@ export const SendSow = defineCommand({
     if (version.status !== 'draft') return labsFail('SOW_IMMUTABLE', { status: version.status });
     const sow = await getSow(ctx.tx, version.sowId);
     if (!sow) return labsFail('NOT_FOUND');
-    const long = await numberParam(ctx, 'C2.min_notice_days.long');
-    if (!long.ok) return long;
-    const short = await numberParam(ctx, 'C2.min_notice_days.short');
-    if (!short.ok) return short;
     const threshold = await numberParam(ctx, 'C2.long_engagement_threshold_days');
     if (!threshold.ok) return threshold;
     const t = version.terms;
-    // Without planned dates the longer minimum applies (the conservative reading).
-    const minimum = t.planned_start_on && t.planned_end_on
-      ? minimumNoticeDays(civilDaysBetween(t.planned_start_on, t.planned_end_on), { long: long.value.value, short: short.value.value, longThresholdDays: threshold.value.value })
-      : Math.max(long.value.value, short.value.value);
+    // C2's minimum notice is two parameters and the SOW's planned length selects one (13 §4.8 item 1, D-39).
+    // Only the selected one is read. `C2.min_notice_days.short` has no decided value and is deliberately not
+    // seeded (`docs/founder_decisions_needed.md` §4, §4g item 1), so reading both — as this did, to take the
+    // larger as "the conservative reading" — refused EVERY SendSow with `PLATFORM.PARAMETER_MISSING`, whatever
+    // the SOW's length. That is the whole contracting path: the phase machine moves `scoping → contracting`
+    // only inside SendSow and `contracting → panel_forming` only on full execution (13 §3.4), so no project
+    // could reach a phase in which an engagement may be opened, and `OpenEngagement` answered
+    // `sow_not_signed` for a SOW that could never have been sent. `DefineEngagement` was corrected the same
+    // way (§4g item 1) and this is the same defect one command later.
+    //
+    // With no planned dates the long-engagement minimum applies: D-39 sets `.long` for engagements over four
+    // weeks and says nothing about shorter ones, so an unknown length is read as the longer case rather than
+    // assumed to be the shorter. A SOW planned at or under the threshold still fails closed on `.short`, which
+    // is the correct answer until the founder sets it.
+    const plannedDays = t.planned_start_on && t.planned_end_on ? civilDaysBetween(t.planned_start_on, t.planned_end_on) : null;
+    const minimumNotice = await numberParam(ctx, plannedDays === null || plannedDays > threshold.value.value ? 'C2.min_notice_days.long' : 'C2.min_notice_days.short');
+    if (!minimumNotice.ok) return minimumNotice;
+    const minimum = minimumNotice.value.value;
     const problems = sendSowProblems({ body: version.body, windDownEstimateMinor: t.wind_down_estimate_minor, practitionerNoticeDays: t.practitioner_notice_days, minimumNoticeDays: minimum, payShareDisclosure: t.pay_share_disclosure });
     const reason = sendSowErrorReason(problems);
     if (reason !== null) return labsFail(reason, { problems });

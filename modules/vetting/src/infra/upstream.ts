@@ -20,10 +20,10 @@ import { z } from 'zod';
 import { RenderPractitionerNotice as CommsRenderPractitionerNotice } from '@pantheons/contracts/comms';
 import { GetLegalDocument as ContentGetLegalDocument } from '@pantheons/contracts/content';
 import { ListDeclaredConflicts as IamListDeclaredConflicts } from '@pantheons/contracts/iam';
-import { GetEngagementTerms as LabsGetEngagementTerms, GetStandardVersion as LabsGetStandardVersion } from '@pantheons/contracts/labs';
+import { GetEngagementTerms as LabsGetEngagementTerms, GetPublicEngagementFacts as LabsGetPublicEngagementFacts, GetStandardVersion as LabsGetStandardVersion } from '@pantheons/contracts/labs';
 import { GetRateCard as PayGetRateCard } from '@pantheons/contracts/pay';
 import { GetIdentitySummary as ProfileGetIdentitySummary, GetProfile as ProfileGetProfile, GetReusableSteps as ProfileGetReusableSteps, GetTaxonomy as ProfileGetTaxonomy } from '@pantheons/contracts/profile';
-import { GetPanelCapacity as StaffingGetPanelCapacity, GetPanelField as StaffingGetPanelField } from '@pantheons/contracts/staffing';
+import { GetPanelCapacity as StaffingGetPanelCapacity, GetPanelFacts as StaffingGetPanelFacts, GetPanelField as StaffingGetPanelField } from '@pantheons/contracts/staffing';
 import { GetStandingStatus as StandingGetStandingStatus, ListReasonCodes as StandingListReasonCodes } from '@pantheons/contracts/standing';
 import { GetQualificationRun as WorkGetQualificationRun } from '@pantheons/contracts/work';
 import { sql } from './rows';
@@ -105,6 +105,27 @@ export const GetVerificationStatus = queryDescriptor({
 export const GetEngagementTerms = LabsGetEngagementTerms;
 
 /**
+ * 13's own descriptor, and the **only** 13 read the anonymous half of E-01 may make.
+ *
+ * `GetEngagementTerms` is not readable by an anonymous caller and never could be: 13 §5.2 gives it to "engaged
+ * practitioners (offer or placement), lab `projects:read`, staff, 14, 12 and 19 (system)", 13 §8 dashes anonymous
+ * out of that row, and 13's published output shape requires `labOrgId`, `projectId`, `rateCardId` and
+ * `rateMethodVersionId` — four columns the `anon` role is granted no select on at all
+ * (`supabase/migrations/20261008410200_labs_create_engagements.sql:437`: "anon reads listing facts only (column
+ * grant; never lab_org_id, project or rate-card refs)"). The kernel runs a callee with the **caller's** actor
+ * (`QueryRegistry.caller`), so `StartApplicationIntent` — anonymous by 12 §5.1 and §6.1 — was asking for the terms
+ * as `anon` and every E-01 apply died on `LABS.UNAUTHENTICATED`. Admitting anonymous to the terms would only have
+ * moved the refusal to `permission denied for table engagements`, so 13 published this narrower query instead
+ * (13 §5.2, E-01 and M-05): the apply gate from `labs.public_engagement_facts`, which M-04 and M-05 already
+ * publish to anyone. It carries no fact a listing card does not.
+ *
+ * It answers neither `fieldId` nor a panel, and does not need to: the intent stores no field, and
+ * `vetting.application_intents.panel_id` is null for an engagement target by `ck_application_intents__target`, so
+ * the panel is 14's to resolve later under `StartApplication`'s practitioner or system actor.
+ */
+export const GetPublicEngagementFacts = LabsGetPublicEngagementFacts;
+
+/**
  * 13's own descriptor. Only the version's `status` is read (the publish guard), and 13's answer carries every
  * clause body and comment, so `publish-qualification-version.ts` asks for `headerOnly: true`.
  */
@@ -123,6 +144,25 @@ export const GetStandardVersion = LabsGetStandardVersion;
  */
 export const GetPanelCapacity = StaffingGetPanelCapacity;
 export const GetPanelField = StaffingGetPanelField;
+
+/**
+ * 14's own descriptor. `GetPanelFacts` answers a panel by id **or by the field it serves**, and 14 published that
+ * second input for this module: "`fieldId` as an alternative input is what an engagement-target application needs:
+ * the panel an admitted applicant joins is the field panel for the engagement's field, and a panel is 14's entity —
+ * 13 holds no panel column and no event gives it one, so an engagement's terms cannot answer it (R-021)."
+ * `commands/checklist.ts` `resolveTarget` calls it, because 12 §3.1 requires every application to carry a panel and
+ * `vetting.applications.panel_id` is `not null`.
+ *
+ * **Owner gap, reported to 14.** `modules/staffing/src/queries/get-panel-facts.ts:22` gates it
+ * `either(isSystemActor, staff(…))`, and E-01 runs `StartApplication` and `GetApplyCard` as the **applicant**, so a
+ * practitioner caller is refused and the whole engagement apply path still fails closed here. The facts are the
+ * ones `staffing.public_panels_v` publishes to anyone (14's own note on the query), so admitting a practitioner
+ * discloses nothing new; 13 settled the same question the same way for the same journey
+ * (`modules/labs/src/queries/engagements.ts:32` gates `GetEngagementTerms`
+ * `isLabOrStaff(a) || isPractitioner(a) || isSystemActor(a)`). 14 owes `isPractitioner` here, and on
+ * `GetPanelField` (`isSystemActor` only) and `GetPanelCapacity` for the panel-target branch.
+ */
+export const GetPanelFacts = StaffingGetPanelFacts;
 
 // ---- 16 Quality -------------------------------------------------------------------------------------------------
 

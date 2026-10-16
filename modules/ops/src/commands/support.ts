@@ -1,12 +1,13 @@
 /**
  * Shared pieces of ops commands: authorisation predicates (25 §6.1), the error helper, idempotency keys (25 §5.1
- * "All staff commands take an idempotencyKey … stored in platform.idempotency_keys for 24 h"), the commitment and
+ * "All staff commands take an idempotencyKey … stored in platform.idempotency_keys for 24 h", honoured by the
+ * kernel since ADR-0042), the commitment and
  * operational parameter reads, and the role label recorded on DRs (D-40: role, never a name).
  */
-import { fail, idempotencyScopeFor, ok, type ActorContext, type CommandContext, type ErrorCode, type Result, type StaffRole } from '@pantheons/kernel';
+import { fail, ok, type ActorContext, type CommandContext, type ErrorCode, type Result, type StaffRole } from '@pantheons/kernel';
 import { z } from 'zod';
 import { OPS_ERRORS, type OpsErrorName } from '../domain/errors';
-import { commitmentParameter, numberConfig, sha256Of, sql } from '../infra/db';
+import { commitmentParameter, numberConfig } from '../infra/db';
 
 export function ofail(name: OpsErrorName, details?: Record<string, unknown>): Result<never> {
   const e = OPS_ERRORS[name];
@@ -49,26 +50,22 @@ export function userIdOf(actor: ActorContext): string {
 export const LEAD_ROLES: readonly StaffRole[] = ['ts_lead', 'appeals_lead', 'welfare_lead', 'qa_lead', 'delivery_lead', 'data_owner', 'legal_approver', 'finance_approver'];
 
 /**
- * Runs a write group once per idempotency key (platform.claim_idempotency_key / complete_idempotency_key). A
- * replay returns the stored response; a key reused with a different input is refused. Call inside asWriter.
+ * Runs a write group once per idempotency key — now by letting the kernel do it.
  *
- * The scope is `idempotencyScopeFor`, not the bare `ctx.actor.userId`: `ck_idempotency_keys__scope` accepts only
- * `user:<uuid>`, `api_key:<uuid>` or `system`, so a bare uuid aborted the transaction and every ops command taking
- * an `idempotencyKey` failed for a signed-in staff actor with an opaque `OPS.INTERNAL {"sqlstate":"25P02"}`.
- * `null` means the actor can hold no scope at all, which only an anonymous caller can be; no ops command that
- * takes an `idempotencyKey` authorises one, so it is a wiring mistake and throws rather than silently running the
- * group without its replay guard.
+ * `executeCommand` claims the command's declared `idempotencyKey` before the handler and completes it after
+ * (ADR-0042), which is what 26 §4.9 item 3 asks for: "first in the command transaction ... and
+ * `CompleteIdempotencyKey` last". This helper used to claim the same (scope, command, key) itself, so leaving it
+ * in place would claim twice in one transaction: the second claim finds the first still `in_progress` and raises
+ * `CONFLICT: idempotency key still processing`, failing every ops command that uses it.
+ *
+ * It stays as the wrapper its call sites expect and still means what its name says, but the guarantee now comes
+ * from the door, with one scope rule in one place — which is the point. The scope bug this helper carried (a bare
+ * `ctx.actor.userId` where `ck_idempotency_keys__scope` wants `user:<uuid>`, which aborted the transaction and
+ * surfaced as an opaque `OPS.INTERNAL {"sqlstate":"25P02"}`) existed in two copies, here and in 26, because the
+ * rule was written twice.
  */
-export async function onceForKey<T>(ctx: CommandContext, writer: CommandContext['tx'], key: string | undefined, input: unknown, fn: () => Promise<Result<T>>): Promise<Result<T>> {
-  if (key === undefined) return fn();
-  const scope = idempotencyScopeFor(ctx.actor);
-  if (scope === null) throw new Error(`${ctx.command}: an idempotency key needs an actor that can hold a scope; ${ctx.actor.kind} cannot`);
-  const requestSha = await sha256Of(writer, JSON.stringify(input));
-  const claimed = await sql(writer)<{ outcome: string; response: unknown }[]>`select outcome, response from platform.claim_idempotency_key(${scope}, ${ctx.command}, ${key}, ${requestSha})`;
-  if (claimed[0]?.outcome === 'replay') return ok(claimed[0].response as T);
-  const result = await fn();
-  if (result.ok) await sql(writer)`select platform.complete_idempotency_key(${scope}, ${ctx.command}, ${key}, ${sql(writer).json((result.value ?? null) as never)}, 200)`;
-  return result;
+export async function onceForKey<T>(_ctx: CommandContext, _writer: CommandContext['tx'], _key: string | undefined, _input: unknown, fn: () => Promise<Result<T>>): Promise<Result<T>> {
+  return fn();
 }
 
 /** A commitment parameter now; fails closed with OPS.PARAMETER_NOT_SET (AP11). */

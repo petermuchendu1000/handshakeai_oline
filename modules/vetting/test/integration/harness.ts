@@ -5,8 +5,10 @@
  *     supply them through `commitments` (values from the documents' defaults or the case under test);
  *   - a DecisionRecorder stand-in that returns fresh DR ids, so the module's own rules are tested without 18's
  *     published taxonomy (18's recorder and its seeds are tested by 18; the composition root wires the real one).
- * Upstream queries of other modules are registered as fakes per test (`upstream`), because module tests may not
- * import another module (33 §2.5).
+ * Upstream queries of other modules are registered as fakes per test (`h.fake`), because module tests may not
+ * import another module (33 §2.5 `no-module-to-module`), and `@pantheons/testing` cannot either without a
+ * dependency cycle (every module already devDepends on it). A fake may restate the owner's `authorize` so the test
+ * is refused exactly where the real registry would be.
  */
 import { createDb, pgAuditRecorder, setLocalRoleStatement, type Db, type TransactionSql } from '@pantheons/db';
 import {
@@ -38,7 +40,7 @@ import {
   type ResolvedParameter,
   type Result,
 } from '@pantheons/kernel';
-import { enterActor } from '@pantheons/testing/db';
+import { enterActor, sqlIdempotencyStore } from '@pantheons/testing/db';
 import type { z } from 'zod';
 import { queries } from '../../src/registry';
 
@@ -56,7 +58,6 @@ export async function closeDb(): Promise<void> {
 export interface World {
   commitments: Record<string, number>;
   flags: Record<string, boolean>;
-  upstream: Map<string, (input: unknown, actor: ActorContext) => unknown>;
   decisions: RecordDecisionInput[];
 }
 
@@ -67,8 +68,20 @@ export interface Harness {
   sql<T extends Record<string, unknown>>(role: DbRole | 'postgres', text: string, params?: unknown[]): Promise<T[]>;
   sqlAs<T extends Record<string, unknown>>(actor: ActorContext, text: string, params?: unknown[]): Promise<T[]>;
   environment(actor: ActorContext): Promise<CommandEnvironment>;
-  /** Registers a fake for another module's query (by descriptor). */
-  fake<D extends AnyQueryDescriptor>(descriptor: D, answer: (input: z.output<D['input']>, actor: ActorContext) => z.input<D['output']>): void;
+  /**
+   * Registers a fake for another module's query (by descriptor).
+   *
+   * `authorize` restates the **owner's** published gate, and a fake that states one refuses exactly where the owner
+   * would. Without it a fake answers every actor (`executeQuery` treats an absent `authorize` as allow-all,
+   * `packages/kernel/src/query.ts:84`), so a module test can pass a call the real registry would refuse with
+   * FORBIDDEN — the same false green as a call nothing registered, one layer in. Pass it for any upstream whose
+   * owner gates by actor kind, and cite the owner's file:line so the restatement is checkable.
+   */
+  fake<D extends AnyQueryDescriptor>(
+    descriptor: D,
+    answer: (input: z.output<D['input']>, actor: ActorContext) => z.input<D['output']>,
+    authorize?: (actor: ActorContext) => boolean,
+  ): void;
 }
 
 function parameters(sql: TransactionSql, world: World): ParameterReader {
@@ -89,7 +102,7 @@ function parameters(sql: TransactionSql, world: World): ParameterReader {
 class Rollback extends Error {}
 
 export async function withRollback(fn: (h: Harness) => Promise<void>, seed: Partial<World> = {}): Promise<void> {
-  const world: World = { commitments: { 'C1.unpaid_step_max_seconds': 300, 'C4.response_window_days': 14, 'C10.challenge_window_days': 7, 'C15.screening_recording_retention_days': 30, ...(seed.commitments ?? {}) }, flags: seed.flags ?? {}, upstream: new Map(), decisions: [] };
+  const world: World = { commitments: { 'C1.unpaid_step_max_seconds': 300, 'C4.response_window_days': 14, 'C10.challenge_window_days': 7, 'C15.screening_recording_retention_days': 30, ...(seed.commitments ?? {}) }, flags: seed.flags ?? {}, decisions: [] };
   const registry = new QueryRegistry();
   for (const q of queries) registry.register(q);
   const fakes = new Map<string, QueryDefinition>();
@@ -137,6 +150,9 @@ export async function withRollback(fn: (h: Harness) => Promise<void>, seed: Part
       audit: pgAuditRecorder,
       parameters: params,
       flags,
+      // 26's ClaimIdempotencyKey/CompleteIdempotencyKey (26 §4.9 item 3): `executeCommand` claims a declared
+      // `idempotencyKey` around the handler, and refuses the command when this is absent (ADR-0042).
+      idempotency: sqlIdempotencyStore(),
     };
   }
   try {
@@ -177,8 +193,14 @@ export async function withRollback(fn: (h: Harness) => Promise<void>, seed: Part
           const tx = await enterActor(root, actor);
           return environment(tx, actor, root);
         },
-        fake(descriptor, answer) {
-          fakes.set(descriptor.name, defineQuery(descriptor, { handler: async (ctx, input) => ok(answer(input as never, ctx.actor)) }) as QueryDefinition);
+        fake(descriptor, answer, authorize) {
+          fakes.set(
+            descriptor.name,
+            defineQuery(descriptor, {
+              ...(authorize ? { authorize: (actor: ActorContext) => authorize(actor) } : {}),
+              handler: async (ctx, input) => ok(answer(input as never, ctx.actor)),
+            }) as QueryDefinition,
+          );
         },
       };
       await fn(h);

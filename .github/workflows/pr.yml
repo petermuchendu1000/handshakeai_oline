@@ -52,7 +52,18 @@ jobs:
 
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # 25, not 15, for the fully-cold case. 33 §5.1 budgets this job at ~3 billed minutes and that still holds for
+    # the typical PR: `--affected` plus a warm `.turbo` restore. But a PR that touches `turbo.json`, the lockfile or
+    # anything else in turbo's global hash invalidates every task, and the whole repo cold measured **13m07s for
+    # 112 of 115 tasks** on `ubuntu-24.04` with `Cached: 0 cached, 115 total` — the run was cut off at 15 minutes
+    # with `@pantheons/web`, `@pantheons/seed` and `@pantheons/release` typecheck still going, and nothing had
+    # failed. Those three are the repository's three composition roots: each typechecks the whole ~2300-module
+    # graph, and each needs `--max-old-space-size=8192` to do it (a0633c2, 2281f03, b1e95c2).
+    #
+    # This raises a ceiling and does not make the work cheaper, which is the same thing the three heap commits
+    # said. The cost is in the graph, not in any one package; `tsc --generateTrace` over the generated contract
+    # descriptors is the measurement that would settle it, and it is still the real next step.
+    timeout-minutes: 25
     env:
       TURBO_SCM_BASE: origin/${{ github.base_ref }}
       TURBO_SCM_HEAD: HEAD
@@ -63,18 +74,49 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - name: Lint, typecheck, unit, property and contract tests (affected packages)
-        run: pnpm turbo run lint typecheck test:unit test:prop test:contract --affected
+      # Two steps, and `typecheck` serialised, because one process was being OOM-killed. Measured cold on a
+      # 4-core / 15 GB machine, which is what `ubuntu-24.04` gives:
+      #   all five tasks together, default concurrency → `@pantheons/web#typecheck` exits **137** (SIGKILL, the
+      #     OOM killer) at 5m11s. On the runner the same kill takes the runner agent with it, which is why CI
+      #     reported "the runner has received a shutdown signal" and "Force killed Turborepo tasks:
+      #     @pantheons/release#typecheck, @pantheons/seed#typecheck, @pantheons/web#typecheck" with 112 of 115
+      #     tasks already green and nothing failed.
+      #   `typecheck --concurrency=1` → 35/35, 8m45s, no kill.
+      #   the other four tasks at default concurrency → 80/80, 3m06s.
+      # So ~11m51s cold against a 25-minute ceiling, where before it could not finish at all.
+      #
+      # It is the three composition roots that force this: `apps/web`, `tooling/seed` and `tooling/release` each
+      # typecheck the whole ~2300-module graph and each needs `--max-old-space-size=8192` (4096 exits 134, so the
+      # ceiling cannot simply be lowered). Three of those plus turbo's other parallel tasks do not fit in 15 GB.
+      # Serialising the whole task is blunt — the twenty module typechecks are cheap and lose their parallelism —
+      # and it is what the measurement supports; narrowing it needs the graph itself to get cheaper
+      # (`tsc --generateTrace` over the generated contract descriptors).
+      - name: Typecheck (serialised; the three composition roots do not fit in memory together)
+        run: pnpm turbo run typecheck --affected --concurrency=1
+      - name: Lint, unit, property and contract tests (affected packages)
+        run: pnpm turbo run lint test:unit test:prop test:contract --affected
+      # NO `--if-present` ON ANY OF THESE FOUR, and that is the point of the step rather than a tidy-up.
+      # `pnpm run --if-present test:ids` stood here while NO `test:ids` script existed anywhere in the
+      # repository — not in the root package.json, not in turbo.json, not in any package; the only occurrence of
+      # the string in the whole repository was this line. So the test-ID registry check of 33 §7.2 had never run
+      # once, and the step reported success while doing two of the three things its name claims. All four scripts
+      # exist in the root package.json now, and a missing one must fail here instead of vanishing.
+      #
+      # `test:ids` waives ONE source: `verify` has no database, so there is no pgTAP run to read, and the `.sql`
+      # files are not a substitute (measured: 689 run-time-generated descriptions missed, ~419 invented from
+      # table names and flag keys — `tooling/release/src/test-ids.ts`). The waiver is loud, not silent: the
+      # source prints as NOT COLLECTED and the "documented ID with no test" check does not run AT ALL rather
+      # than run on a partial set. The `db` job below runs the complete check with `--tap`.
       - name: Architecture, copy and test-ID checks
         run: |
-          pnpm run --if-present arch:deps
-          pnpm run --if-present arch:graph
-          pnpm run --if-present copy:lint
-          pnpm run --if-present test:ids
+          pnpm run arch:deps
+          pnpm run arch:graph
+          pnpm run copy:lint
+          pnpm run test:ids --allow-uncollected pgtap
       - name: Migration lint and contract schema diff
         run: |
-          pnpm run --if-present db:lint
-          pnpm run --if-present contracts:check
+          pnpm run db:lint
+          pnpm run contracts:check
       - name: Merged migrations are immutable
         env:
           BASE_REF: origin/${{ github.base_ref }}
@@ -88,6 +130,27 @@ jobs:
         run: tooling/ops/sh/gitleaks.sh "origin/${{ github.base_ref }}"
       - name: Dependency audit (critical advisories in production dependencies)
         run: pnpm audit --prod --audit-level=critical
+      # Reviewer evidence, not a gate. Every suite above wrote `<package>/.enforcement/vitest-<task>.json`
+      # (the shared preset in packages/tooling/vitest-config), and this merges them so a reviewer can see which
+      # control tests this branch changes the outcome of — 33 §7.12: a commitment-control test can never be
+      # quarantined, so its outcome has to be visible before the merge, not after.
+      # It does NOT gate and it does NOT post: `--affected` runs a subset of the packages, so neither "no reports"
+      # nor "no test IDs" is evidence of a defect here, and a partial run posted to A-27 would record every
+      # control it did not reach as `error` and auto-revoke the commitment (25 §4.10). `main.yml` runs the whole
+      # suite and owns both the `--require-ids` gate and the post; no production secret is reachable from a PR
+      # anyway (33 §4.3 item 4).
+      - name: Merge the Vitest reports for review
+        if: always()
+        run: pnpm release:vitest --allow-empty
+      - name: Upload the enforcement sources
+        if: always() && hashFiles('.enforcement/vitest.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: enforcement-sources-verify-${{ github.event.pull_request.head.sha }}
+          path: .enforcement
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7
 
   db:
     needs: [changes, verify]
@@ -105,18 +168,48 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Start local Supabase (migrations applied from zero)
         run: pnpm exec supabase start -x "$SUPABASE_EXCLUDE"
-      - name: pgTAP catalogue and RLS tests
-        run: pnpm test:db
+      # `pnpm test:db:tap` is the same pg_prove over the same files with the same exit status as `pnpm test:db`,
+      # run verbosely so the raw TAP is captured (`tooling/release/sh/pgtap-tap.sh` explains why `supabase test db`
+      # cannot produce it). The capture is exercised on every database-affecting PR rather than first on `main`,
+      # because 38 of the 57 registered controls have no test outside pgTAP: if this breaks, A-27 hears nothing.
+      - name: pgTAP catalogue and RLS tests (raw TAP captured)
+        run: pnpm test:db:tap
       - name: Integration tests (affected packages)
         run: |
           pnpm run --if-present seed --profile=minimal
           pnpm turbo run test:int --affected
+      # NO `--if-present` AND NO DIRECTORY GUARD, for the same reason the `verify` job's four checks carry none:
+      # `pnpm run --if-present db:types` stood here while NO `db:types` script existed in the root or in any
+      # workspace `package.json` — the only occurrence of the string in the whole repository was this line. So
+      # the generated-types drift check of 33 §6.6 had never run once, the step reported success while doing
+      # nothing, and `packages/db/src/database.types.ts` was still its placeholder. The script exists now
+      # (`tooling/release/sh/db-types.sh`, which records the two deviations from §2.6's literal command and the
+      # schema-coverage question §2.6 leaves open), and a missing one must fail here instead of vanishing.
       - name: Generated database types are current
         run: |
-          if [[ -d packages/db ]]; then
-            pnpm run --if-present db:types
-            git diff --exit-code -- packages/db/src/database.types.ts
-          fi
+          pnpm run db:types
+          git diff --exit-code -- packages/db/src/database.types.ts
+      # The complete test-ID registry check of 33 §7.2, which `verify` cannot run: with the pgTAP capture from
+      # the step above in hand all four sources are present, so the "an ID named in a document with no test
+      # carrying it" check runs for real instead of being skipped. It reads that TAP and lists the Vitest and
+      # Playwright suites itself (`vitest list`, `playwright test --list` — no browser, nothing executed).
+      # Last in the job on purpose: a registry finding must not stop the database suites from reporting.
+      - name: Test-ID registry, complete (33 §7.2, all four sources)
+        run: pnpm run test:ids --tap .enforcement/pgtap.tap
+      - name: Merge the integration Vitest reports for review
+        if: always()
+        # The default output is `.enforcement/vitest.json`, which is deliberately NOT named `vitest-<task>.json`,
+        # so a merge never picks its own previous output back up as a source.
+        run: pnpm release:vitest --allow-empty
+      - name: Upload the enforcement sources
+        if: always() && hashFiles('.enforcement/pgtap.tap') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: enforcement-sources-db-${{ github.event.pull_request.head.sha }}
+          path: .enforcement
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7
       - if: always()
         run: pnpm exec supabase stop --no-backup
 
@@ -180,20 +273,98 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - name: Skip until the e2e package exists
-        id: present
+      # There used to be a "Skip until the e2e package exists" step here that answered `run=false` and
+      # printed a `::notice::` when `apps/e2e/package.json` was absent, which made this job report GREEN
+      # while running nothing — and with it the `e2e.*` controls of 33 §7.9 reported nothing to A-27.
+      # The package exists. A missing harness is now a failure, loudly, and nothing downstream is
+      # conditional on its presence.
+      - name: The e2e harness exists
         run: |
-          if [[ -f apps/e2e/package.json ]]; then echo "run=true" >> "$GITHUB_OUTPUT"; else
-            echo "::notice::apps/e2e does not exist yet; e2e skipped"; echo "run=false" >> "$GITHUB_OUTPUT"; fi
-      - if: steps.present.outputs.run == 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+          if [[ ! -f apps/e2e/package.json ]]; then
+            echo "::error::apps/e2e/package.json is missing, so the e2e gate would run nothing. It is not optional (33 §7.9)."
+            exit 1
+          fi
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-      - if: steps.present.outputs.run == 'true'
-        name: Playwright smoke on workerd and the local database (Chromium and JS-off)
+      - name: Playwright smoke on the local database (Chromium, JS-off, axe and the canary scan)
+        env:
+          # 33 §7.9 runs these against `opennextjs-cloudflare preview` in workerd. `dev` is what has been
+          # measured end to end; `preview` is wired in `apps/e2e/src/config.ts` and not yet verified, and
+          # this line is where it changes once it is. Saying which runtime ran is the point: a suite whose
+          # runtime nobody can name is the same kind of gate this job used to be.
+          E2E_WEB_SERVER: dev
+          E2E_PORT: '3000'
         run: |
           pnpm exec supabase start -x "$SUPABASE_EXCLUDE"
           pnpm --filter @pantheons/e2e exec playwright install --with-deps chromium
           pnpm run --if-present seed --profile=e2e
-          pnpm --filter @pantheons/e2e run test:e2e --project=smoke --project=js-off
+          mkdir -p .enforcement
+          # Addresses come from the committed configuration, not from `supabase status`, for the reason
+          # tooling/release/sh/pgtap-tap.sh gives: that output format is not part of any contract. Only
+          # the generated service-role key has no other source.
+          api_port="$(awk '/^\[api\]/{s=1;next} /^\[/{s=0} s && /^[[:space:]]*port[[:space:]]*=/{gsub(/[^0-9]/,"");print;exit}' supabase/config.toml)"
+          db_port="$(awk '/^\[db\]/{s=1;next} /^\[/{s=0} s && /^[[:space:]]*port[[:space:]]*=/{gsub(/[^0-9]/,"");print;exit}' supabase/config.toml)"
+          # These two names are e2e-only on purpose: ADR-0016 and `pantheons/admin-client-fence` confine
+          # the product's own admin-key names to the two admin ports (see apps/e2e/src/auth.ts).
+          export E2E_SUPABASE_URL="http://127.0.0.1:${api_port}"
+          export E2E_SUPABASE_ADMIN_KEY="$(pnpm exec supabase status -o env | sed -n 's/^SERVICE_ROLE_KEY="\(.*\)"$/\1/p')"
+          # The web server under test needs the database for the MVP read pages that answer 500 without it.
+          export DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:${db_port}/postgres"
+          # No `--reporter` here: the reporters belong to apps/e2e/playwright.config.ts, which writes
+          # `list` plus the JSON enforcement source of 33 §7.2 to .enforcement/playwright.json. Passing
+          # `--reporter` on the command line REPLACES the configured set and the JSON file is never
+          # written, which is how this step used to need PLAYWRIGHT_JSON_OUTPUT_NAME.
+          #
+          # `a11y` and `privacy` run "with smoke" per the 33 §7.9 table, so all four are named.
+          pnpm --filter @pantheons/e2e run test:e2e \
+            --project=smoke --project=js-off --project=a11y --project=privacy
+      # The guard that makes "green" mean something. Playwright exits non-zero on a failure, but it also
+      # exits zero on a run where every test was skipped — which is exactly what this job did for months.
+      # So: the enforcement source must exist, and EVERY project named above must have run at least one
+      # test that was not skipped.
+      - name: Every e2e project actually ran something
+        if: always()
+        run: |
+          report=.enforcement/playwright.json
+          if [[ ! -f "$report" ]]; then
+            echo "::error::$report was not written; the third enforcement source of 33 §7.2 is missing and the e2e.* controls would report nothing"
+            exit 1
+          fi
+          status=0
+          for project in smoke js-off a11y privacy; do
+            ran="$(jq --arg p "$project" '[.. | objects | select(.projectName? == $p and (.status? // "skipped") != "skipped")] | length' "$report")"
+            skipped="$(jq --arg p "$project" '[.. | objects | select(.projectName? == $p and (.status? // "") == "skipped")] | length' "$report")"
+            if [[ "${ran:-0}" -eq 0 ]]; then
+              echo "::error::project $project ran no test (and skipped ${skipped:-0}); it cannot report green"
+              status=1
+            else
+              echo "project $project: $ran ran, ${skipped:-0} skipped (test.fixme, blocker in the title)"
+            fi
+          done
+          jq -r '.stats | "totals: expected=\(.expected) unexpected=\(.unexpected) flaky=\(.flaky) skipped=\(.skipped)"' "$report" >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+      - name: Upload the Playwright enforcement source
+        if: always() && hashFiles('.enforcement/playwright.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: enforcement-sources-e2e-${{ github.event.pull_request.head.sha }}
+          path: .enforcement/playwright.json
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7
+      # Traces and the HTML report, so a failure can be read without re-running the job. Only on failure:
+      # a passing run's traces are megabytes of nothing.
+      - name: Upload the Playwright traces and report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-${{ github.event.pull_request.head.sha }}
+          path: |
+            apps/e2e/playwright-report
+            apps/e2e/test-results
+          if-no-files-found: ignore
+          retention-days: 7
+      - if: always()
+        run: pnpm exec supabase stop --no-backup || true

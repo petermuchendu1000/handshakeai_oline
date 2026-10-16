@@ -102,6 +102,28 @@ export async function publishedVersion(tx: Tx, now: string): Promise<{ id: strin
   return r ? { id: r.id, versionNo: r.version_no, protectedPremiumBps: r.protected_premium_bps } : null;
 }
 
+/**
+ * A hold as the hold steps read it (17 §2.2.4). It lives here, not next to `getHold` in `_holds.ts`, because
+ * `_late.ts` describes a hold too and `_holds.ts` calls into `_late.ts`: a row shape shared by two steps belongs in
+ * the module both already depend on.
+ */
+export interface HoldRow {
+  readonly id: string;
+  readonly practitionerId: string;
+  readonly reasonCode: string;
+  readonly basisType: 'account_review' | 'ts_case' | 'pay_dispute' | 'review';
+  readonly basisId: string;
+  readonly status: 'proposed' | 'active' | 'resolved' | 'rejected';
+  readonly proposedBy: string;
+  readonly proposedDrId: string;
+  readonly approvedBy: string | null;
+  readonly heldAmountMinor: bigint;
+  readonly currency: string;
+  readonly holdSlaClockId: string | null;
+  readonly activatedAt: string | null;
+  readonly lineIds: string[];
+}
+
 // ---- Lines ------------------------------------------------------------------------------------------------------
 
 export interface LineEventSpec {

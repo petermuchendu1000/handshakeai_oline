@@ -272,6 +272,23 @@ export async function findItemByExternalRef(tx: DbTransaction, labOrgId: string,
   return rows[0] ? toItem(rows[0]) : null;
 }
 
+/**
+ * The item of a PLATFORM pool (`pool_type` in (`qualification`,`calibration`)) carrying this content hash.
+ *
+ * `findItemByExternalRef` cannot serve that pool: `uq_items__external_ref` is keyed on
+ * `(lab_org_id, project_id, external_ref)` and a platform-set row has null in the first two, so the index
+ * constrains nothing there (15 §2.2 tenant rule). `content_sha256` is the identity that survives — it is
+ * computed over the canonical manifest and kept even after content deletion "as proof" (§2.2) — so it is what
+ * makes `work.AddQualificationItems` idempotent beyond the 24-hour life of a `platform.idempotency_keys` claim.
+ */
+export async function findPoolItemByContentSha(tx: DbTransaction, poolType: ItemRow['poolType'], poolId: string, contentSha256: string): Promise<ItemRow | null> {
+  const sql = sqlOf(tx);
+  const rows = await sql<RawRow[]>`
+    select ${sql.unsafe(ITEM_COLUMNS)} from work.items i
+     where i.lab_org_id is null and i.pool_type = ${poolType} and i.pool_id = ${poolId} and i.content_sha256 = ${contentSha256}`;
+  return rows[0] ? toItem(rows[0]) : null;
+}
+
 export interface NewItem {
   readonly labOrgId: string | null;
   readonly poolType: ItemRow['poolType'];

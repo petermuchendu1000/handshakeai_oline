@@ -141,11 +141,24 @@ export const onIncidentUpdated = subscribe<typeof PlatformIncidentUpdated, Comma
   },
 );
 
+/**
+ * A tenant-less batch refreshes nothing.
+ *
+ * `lab_org_id` is null whenever the batch is not one tenant's, and `RefreshTenantSecurityProfile` reads
+ * `labOrgId: null` as "every tenant" (`allProfileLabOrgIds`). Passing the null through would rebuild every
+ * tenant's security profile once per retention target on every sweep, for a batch that touched no tenant at all.
+ * The event only became reachable with a null here when 26 §5.3 marked the field nullable (before that
+ * `ExecuteRetention` withheld the event entirely), so this guard goes in with that change rather than after it.
+ */
 export const onRetentionExecuted = subscribe<typeof PlatformRetentionExecuted, CommandEnvironment>(
   PlatformRetentionExecuted,
   'platform.on_retention_executed',
   OPTIONS,
-  async (env, event) => done(await executeCommand(RefreshTenantSecurityProfile, env, { labOrgId: id(event.payload.lab_org_id) })),
+  async (env, event) => {
+    const labOrgId = id(event.payload.lab_org_id);
+    if (labOrgId === null) return ok();
+    return done(await executeCommand(RefreshTenantSecurityProfile, env, { labOrgId }));
+  },
 );
 
 export const onConfigParameterChanged = subscribe<typeof PlatformConfigParameterChanged, CommandEnvironment>(

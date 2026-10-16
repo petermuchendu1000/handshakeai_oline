@@ -6,12 +6,12 @@
  * small-n-suppressed acknowledgement counts (X10).
  */
 import { defineQuery, ok, type QueryContext } from '@pantheons/kernel';
-import { GetEngagementListing, GetEngagementTerms, ListEngagementListings, ListEngagementNotices } from '@pantheons/contracts/labs';
+import { GetEngagementListing, GetEngagementTerms, GetPublicEngagementFacts, ListEngagementListings, ListEngagementNotices } from '@pantheons/contracts/labs';
 import { labsFail } from '../domain/errors';
 import { engagementRequirementsSchema, listingBadges, listingVariant, REQUIREMENTS_SCHEMA_VERSION } from '../domain/engagements';
 import { suppressSmallN } from '../domain/notices';
 import { getLabOrg } from '../infra/orgs-repo';
-import { ackCounts, getEngagement, getListingForEngagement, getPublicListingBySlug, listNotices, listPublicListings, ownAcknowledgements, type PublicListingRow } from '../infra/engagements-repo';
+import { ackCounts, getEngagement, getListingForEngagement, getPublicApplyFacts, getPublicListingBySlug, listNotices, listPublicListings, ownAcknowledgements, type PublicListingRow } from '../infra/engagements-repo';
 import { getStandard, getStandardVersion } from '../infra/standards-repo';
 import { getProject, getWorkflow, getWorkflowForProject, listWorkflowVersions } from '../infra/projects-repo';
 import { sqlOf } from '../infra/sql';
@@ -81,6 +81,36 @@ export const getEngagementTerms = defineQuery(GetEngagementTerms, {
       placesCountWithheldFromListing: listing !== null && !listing.showPlacesCount,
       closesOn: e.closesOn, openedAt: e.openedAt, closedAt: e.closedAt, lockVersion: e.lockVersion,
       listing: listing ? { listingId: listing.id, slug: listing.slug, status: listing.status, lockVersion: listing.lockVersion } : null,
+    });
+  },
+});
+
+/**
+ * The apply gate of a public engagement, by engagement id (13 §5.2; E-01, M-05).
+ *
+ * **No `authorize`, exactly as `ListEngagementListings` and `GetEngagementListing` have none.** 13 §8 ticks
+ * anonymous for those two and dashes it for `GetEngagementTerms`, and this query answers the same public read
+ * model they do, so its audience is theirs. It is the narrower surface that `vetting.StartApplicationIntent`
+ * needed: that command is anonymous by 12 §5.1 and §6.1, it was calling `GetEngagementTerms`, and the kernel runs
+ * a callee with the caller's actor, so every E-01 apply refused with `LABS.UNAUTHENTICATED` and the seeded Apply
+ * path died at step 11. Widening the terms guard was not the cure — the terms require `labOrgId`, `projectId`,
+ * `rateCardId` and `rateMethodVersionId`, and the `anon` role has no select on any of them
+ * (`…410200_labs_create_engagements.sql:437`), so an admitted anonymous caller would have met
+ * `permission denied for table engagements` instead.
+ *
+ * Rows come from `labs.public_engagement_facts`, whose `listing_status in ('live','closed')` barrier is the
+ * disclosure rule: an engagement with no live or closed listing answers `null` and never a refusal, so 12 learns
+ * "not applyable" without learning whether the id exists.
+ */
+export const getPublicEngagementFacts = defineQuery(GetPublicEngagementFacts, {
+  handler: async (ctx, input) => {
+    const r = await getPublicApplyFacts(ctx.tx, input.engagementId);
+    if (!r || (r.listingStatus !== 'live' && r.listingStatus !== 'closed')) return ok({ facts: null });
+    return ok({
+      facts: {
+        engagementId: r.engagementId, listingStatus: r.listingStatus, engagementStatus: r.engagementStatus, title: r.title,
+        closesOn: r.closesOn, closedAt: r.closedAt, workAuthorisationRequired: r.workAuthorisationRequired,
+      },
     });
   },
 });

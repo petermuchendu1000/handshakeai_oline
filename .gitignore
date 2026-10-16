@@ -12,6 +12,9 @@ coverage/
 .dev.vars
 playwright-report/
 test-results/
+# Release artefacts built by main.yml's build-test job (33 §11.3, §7.2); uploaded, never committed.
+release-manifest.json
+.enforcement/
 supabase/.branches/
 supabase/.temp/
 .DS_Store

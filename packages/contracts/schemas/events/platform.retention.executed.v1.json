@@ -11,10 +11,24 @@
       "category_code": {},
       "owner_module": {},
       "lab_org_id": {
-        "$ref": "#/$defs/EntityId"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/EntityId"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "subject_practitioner_id": {
-        "$ref": "#/$defs/EntityId"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/EntityId"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "object_ids": {
         "type": "array",
@@ -32,8 +46,6 @@
       "receipt_id",
       "category_code",
       "owner_module",
-      "lab_org_id",
-      "subject_practitioner_id",
       "object_ids",
       "row_count"
     ],

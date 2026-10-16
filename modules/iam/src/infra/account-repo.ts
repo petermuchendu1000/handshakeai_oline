@@ -468,11 +468,16 @@ export async function userIdForPractitioner(tx: DbTransaction, practitionerId: s
  * Requests the `DataExportWorkflow` may start: never started, or a failed attempt still under
  * `iam.data_export_max_attempts`. Ordered by `due_at`, so the request closest to its 48-hour promise is
  * prepared first (I-10-16).
+ *
+ * `excludeIds` are the requests the **current sweep** has already attempted. Without it a request that just
+ * failed is still the startable row closest to its due date, so the next turn of the sweep's loop claims it
+ * again and one run spends the entire retry budget on one transient cause.
  */
-export async function findStartableExports(tx: DbTransaction, maxAttempts: number, limit: number): Promise<ExportRow[]> {
+export async function findStartableExports(tx: DbTransaction, maxAttempts: number, limit: number, excludeIds: readonly string[] = []): Promise<ExportRow[]> {
   const rows = await sqlOf(tx)<ExportDbRow[]>`
     select * from iam.data_export_requests
      where status in ('requested','failed') and attempt_count < ${maxAttempts}
+       and id <> all (${[...excludeIds]}::uuid[])
      order by due_at
      limit ${limit}`;
   return rows.map(toExport);
