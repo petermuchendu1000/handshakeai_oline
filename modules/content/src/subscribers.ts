@@ -71,8 +71,10 @@ export const onMetricRestated = subscribe<typeof LedgerMetricRestated, CommandEn
  * 23 §5.4). 13's `labs.engagement.opened` names `field_ids` (plural, an array); reading `field_id` matched
  * nothing, so the `route:` tag of every published document in the field was left stale and only the
  * field-independent list tags were revalidated. `labs.engagement.closed` names no field at all (13's payload is
- * `engagement_id`, `close_reason`), so that handler still revalidates only the field-independent tags —
- * reported, not guessed: 23 §5.4 asks for the field pages on both events.
+ * `engagement_id`, `close_reason`), so that handler keeps the one key it already read and still revalidates only
+ * the field-independent tags; reading `field_ids` there too would only add a second key 13 never sends
+ * (`arch:graph` `payload-key-is-declared-by-the-owner`). Reported, not guessed: 23 §5.4 asks for the field pages
+ * on both events, and the fix is 13 adding `field_ids` to `.closed`, or 23 resolving them from the engagement.
  */
 export const onEngagementOpened = subscribe<typeof LabsEngagementOpened, CommandEnvironment>(
   LabsEngagementOpened, 'content.on_engagement_listing_changed', OPTS,
@@ -81,7 +83,7 @@ export const onEngagementOpened = subscribe<typeof LabsEngagementOpened, Command
 
 export const onEngagementClosed = subscribe<typeof LabsEngagementClosed, CommandEnvironment>(
   LabsEngagementClosed, 'content.on_engagement_listing_closed', OPTS,
-  async (env, event) => revalidateFieldSurfaces(env, event.payload['field_ids'] ?? event.payload['field_id']),
+  async (env, event) => revalidateFieldSurfaces(env, event.payload['field_id']),
 );
 
 /**
