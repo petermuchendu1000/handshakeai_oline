@@ -42,13 +42,20 @@ video {
   outline-offset: var(--pa-focus-offset);
 }
 
-/* Typography roles ----------------------------------------------------------------------- */
+/* Typography roles -----------------------------------------------------------------------
+ * Walden sets ONE rule for all six heading levels —
+ *   `h1,h2,h3,h4,h5,h6,.h1..{color:#00334c;font-style:normal;font-weight:normal}`
+ * — and then gives each level a named serif face (`"Noto Serif Bold"`, `"Noto Serif Semibold"`).
+ * So in this theme every heading is navy and serif, and the weight comes from the face, which
+ * for a variable font means 700 (Bold) or 600 (Semibold). `--pa-heading` carries the navy; body
+ * copy stays on `--pa-ink-900`, as it is in Walden's own theme. */
 
 .pa-display {
   font-family: var(--pa-font-serif);
-  font-weight: var(--pa-weight-semibold);
+  font-weight: var(--pa-weight-bold);
   font-size: var(--pa-text-38);
   line-height: var(--pa-leading-tight);
+  color: var(--pa-heading);
   font-optical-sizing: auto;
   margin: 0;
 }
@@ -64,11 +71,11 @@ video {
 .pa-h2,
 .pa-h3 {
   font-family: var(--pa-font-serif);
-  font-weight: var(--pa-weight-semibold);
+  font-weight: var(--pa-weight-bold);
   line-height: var(--pa-leading-heading);
   font-optical-sizing: auto;
   margin: 0;
-  color: var(--pa-ink-900);
+  color: var(--pa-heading);
 }
 
 .pa-h1 {
@@ -81,22 +88,25 @@ video {
 
 .pa-h3 {
   font-size: var(--pa-text-20);
-  font-weight: var(--pa-weight-medium);
 }
 
+/* Walden's h4 is a serif face too (`"Noto Serif Semibold"` at its desktop size). */
 .pa-h4 {
-  font-family: var(--pa-font-sans);
+  font-family: var(--pa-font-serif);
   font-size: var(--pa-text-16);
   font-weight: var(--pa-weight-semibold);
   line-height: var(--pa-leading-heading);
+  color: var(--pa-heading);
+  font-optical-sizing: auto;
   margin: 0;
 }
 
-/* Eyebrow: small caps via font-variant-caps at 13px, +4% tracking, ink-700. Never all caps. */
+/* Eyebrow: small caps via font-variant-caps at 13px, +4% tracking, ink-700. Never all caps.
+ * Weight 600: Walden's small sans labels are a named Bold/Semibold cut, never a 500. */
 .pa-eyebrow {
   font-family: var(--pa-font-sans);
   font-size: 0.8125rem;
-  font-weight: var(--pa-weight-medium);
+  font-weight: var(--pa-weight-semibold);
   font-variant-caps: small-caps;
   letter-spacing: var(--pa-tracking-eyebrow);
   color: var(--pa-ink-700);

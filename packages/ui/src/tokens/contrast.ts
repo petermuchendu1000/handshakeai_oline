@@ -30,6 +30,7 @@ export type ContrastRequirement = {
 const grounds = ['paper', 'surface', 'surface-sunk'] as const satisfies readonly ColorTokenName[];
 const textOnGround = [
   'ink-900',
+  'heading',
   'ink-700',
   'ink-600',
   'ink-500',
@@ -44,9 +45,10 @@ const statuses = ['standing', 'notice', 'review', 'restricted'] as const;
 
 /**
  * Every foreground/background pairing the components use. Components must not
- * place a token on a background that is not listed here. Notably: brass `seal` text
- * is only allowed on paper and surface (4.43:1 on surface-sunk fails), and never on
- * `seal-fill` (3.6:1), which carries `on-seal-fill` instead.
+ * place a token on a background that is not listed here. Notably: Walden Gold darkened to
+ * `seal` is only allowed as text on paper and surface (4.30:1 on surface-sunk fails), and
+ * never on `seal-fill`, which is Walden Gold itself (2.72:1) and carries `on-seal-fill` —
+ * Walden's own navy-on-gold `.e-btn--primary` pairing — instead.
  */
 export const contrastRequirements: readonly ContrastRequirement[] = [
   ...textOnGround.flatMap((fg) =>
@@ -70,6 +72,12 @@ export const contrastRequirements: readonly ContrastRequirement[] = [
       bg: `${s}-bg` as ColorTokenName,
       min: 4.5 as const,
       use: `banner body on ${s} tint`,
+    },
+    {
+      fg: 'heading' as const,
+      bg: `${s}-bg` as ColorTokenName,
+      min: 4.5 as const,
+      use: `banner heading on ${s} tint`,
     },
     {
       fg: 'ink-700' as const,

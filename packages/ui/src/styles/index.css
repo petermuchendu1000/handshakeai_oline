@@ -2,9 +2,11 @@
  * @pantheons/ui stylesheet. Import once in the root layout:
  *   import '@pantheons/ui/styles.css';
  * Fonts are self-hosted from @fontsource-variable (OFL-1.1); no third-party font requests.
+ * Noto Serif and Mulish are the Walden brand faces (Walden's own `"Noto Serif …"` and
+ * `"Muli …"`, Muli being Mulish's former name); JetBrains Mono is ours — see tokens/scales.ts.
  */
-@import '@fontsource-variable/source-serif-4/opsz.css';
-@import '@fontsource-variable/public-sans/wght.css';
+@import '@fontsource-variable/noto-serif/wght.css';
+@import '@fontsource-variable/mulish/wght.css';
 @import '@fontsource-variable/jetbrains-mono/wght.css';
 @import './tokens.css';
 @import './base.css';

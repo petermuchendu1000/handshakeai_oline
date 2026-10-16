@@ -16,9 +16,12 @@ describe('design tokens', () => {
   it('computes WCAG contrast ratios correctly', () => {
     expect(contrastRatio('#000000', '#FFFFFF')).toBeCloseTo(21, 5);
     expect(contrastRatio('#FFFFFF', '#FFFFFF')).toBeCloseTo(1, 5);
-    // Blueprint 01 §3.3 quotes navy on paper at about 12:1 and brass on white at 5.1:1.
-    expect(contrastRatio(color.light.action, color.light.paper)).toBeGreaterThan(11.5);
-    expect(contrastRatio(color.light.seal, color.light.surface)).toBeCloseTo(5.05, 1);
+    // Walden navy #00334c on Walden paper #faf8f6, both literals from its `wal_base_2024` CSS.
+    expect(contrastRatio(color.light.action, color.light.paper)).toBeCloseTo(12.56, 1);
+    // `seal` is Walden Gold #fdb71a darkened to the first point that reads on white (4.78:1).
+    // Gold itself is 1.76:1 there, which is why it is a fill and never text — see color.ts.
+    expect(contrastRatio('#FDB71A', color.light.surface)).toBeCloseTo(1.76, 1);
+    expect(contrastRatio(color.light.seal, color.light.surface)).toBeCloseTo(4.78, 1);
   });
 
   it('every required pairing passes WCAG 2.2 AA in both themes', () => {
@@ -26,7 +29,9 @@ describe('design tokens', () => {
     expect(failures.map((f) => `${f.theme} ${f.fg} on ${f.bg} ${f.ratio.toFixed(2)}`)).toEqual([]);
   });
 
-  it('keeps brass text off its own fill (3.6:1, blueprint rule)', () => {
+  it('keeps seal text off its own Walden Gold fill (2.72:1), which carries navy instead', () => {
+    expect(color.light['seal-fill']).toBe('#FDB71A'); // `.e-btn--primary{background-color:#fdb71a}`
+    expect(color.light['on-seal-fill']).toBe('#00334C'); // `.e-btn--primary{color:#00334c}`
     expect(contrastRatio(color.light.seal, color.light['seal-fill'])).toBeLessThan(4.5);
     expect(
       contrastRatio(color.light['on-seal-fill'], color.light['seal-fill']),
