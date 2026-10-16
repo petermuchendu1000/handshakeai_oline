@@ -332,23 +332,41 @@ export type DemandWeek = z.output<typeof LabsContract.ListDemandSchedule.output>
  * Weekly demand for one field: the weeks 13 published, `[]` for a real absence of demand, or `null` when the
  * figures cannot be trusted and no forecast may be computed from them.
  *
- * The distinction is the whole point of this function, and the two wrong answers are opposite mistakes:
+ * The distinction is the whole point of this function, and there are three wrong answers, not two:
  *
- * - **`weights_not_decided` ⇒ `null`.** Every `pipelineWeightedSeconds` is 0 for want of D-38's probability
- *   weights, not because there is no pipeline; the unweighted hours are in `pipelineSeconds`. Forecasting on a
- *   zero P(w) would understate demand, and an understated forecast lapses an open panel to `waitlist_only` — it
- *   closes intake against C7 on a number nobody decided. So 14 declines to compute: the previous forecast stands
- *   and ages out by `C7.forecast_max_age_days` on its own terms. **Weight `pipelineSeconds` here when D-38 lands.**
  * - **No weeks ⇒ `[]`, not `null`.** An empty answer means no project has an engagement on this field in the
  *   window. That is a real absence, which 14 is specified to treat as "no forecast" (X9) — the honest outcome,
  *   and not an outage to be papered over by leaving a stale forecast in place.
+ * - **Unweighable pipeline hours ⇒ `null`.** With `pipelineWeighting = 'weights_not_decided'` every
+ *   `pipelineWeightedSeconds` of an UNSIGNED row is 0 for want of D-38's probability weights, not because there is
+ *   no pipeline; the unweighted hours are in `pipelineSeconds`. Reading that zero as P(w) understates demand, and
+ *   an understated forecast closes intake against C7 on a number nobody decided. So when this field's only demand
+ *   is pipeline, 14 declines to compute: the previous forecast stands and ages out by `C7.forecast_max_age_days`.
+ *   **Weight `pipelineSeconds` here when D-38 lands.**
+ * - **Signed hours ⇒ never discarded, whatever `pipelineWeighting` says.** This used to return `null` for the
+ *   whole answer whenever the weighting was unavailable, and 13 hard-codes `weights_not_decided` until D-38
+ *   settles — so S(w) was thrown away on every run of every panel, `forecast_status` could never leave `none`,
+ *   and `SetPanelIntake` refused `STAFFING.FORECAST_NOT_CURRENT` for ever: no panel could open intake at all,
+ *   which is C7's Work-First Intake refusing to admit anyone *because* there is work. S(w) carries no undecided
+ *   weight: 13 states (`modules/labs/src/domain/demand.ts`) that a signed row's `pipelineWeightedSeconds` is 0
+ *   "because it is a fact that a signed SOW contributes nothing to the pipeline — not because the pipeline is
+ *   unknown", the hours being places × hours-per-week off the signed terms. So the signed rows are kept and the
+ *   unweighable pipeline rows are dropped. The result is a forecast on exact signed demand that may *understate*
+ *   it; 14 §3.1 and §4.2 already answer that case — `places_set > places_recommended` needs a second approver
+ *   with `intake:approve` — whereas "no current forecast" has no override anywhere in the specification.
  *
  * `engagementsWithUnknownPlaces` on a week marks demand whose hours 13 could not count (D-70 withholding), so the
  * seconds are a floor, never the whole number. It is passed through untouched for the forecast to carry.
  */
 export function demandWeeksForField(answer: z.output<typeof LabsContract.ListDemandSchedule.output>, fieldId: string): DemandWeek[] | null {
-  if (answer.pipelineWeighting !== 'available') return null;
-  return answer.rows.flatMap((r) => r.schedule).filter((d) => d.fieldId === fieldId);
+  const onField = (rows: typeof answer.rows): DemandWeek[] => rows.flatMap((r) => r.schedule).filter((d) => d.fieldId === fieldId);
+  if (answer.pipelineWeighting === 'available') return onField(answer.rows);
+  const signed = onField(answer.rows.filter((r) => r.signed));
+  // A week row exists only for an engagement actually running in it (13 §5.2), so an unsigned week on this field
+  // is pipeline demand whose weight nobody has decided. With no signed hours to forecast on, that is the one case
+  // where the figures cannot be trusted and no forecast may be computed.
+  if (signed.length === 0 && onField(answer.rows.filter((r) => !r.signed)).length > 0) return null;
+  return signed;
 }
 /** 13 §5.2: one project. The summary is nested under `project`; `engagements` are chips, not bare ids. */
 export const LabsGetProject = LabsContract.GetProject;

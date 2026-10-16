@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { amendmentWorsens, batchStatusAfter, defaultEndOn, noticeKind, requiresSecondApprover, shortfallDays, windDownUsable } from '../../src/domain/endings';
-import { availabilityFactorBps, checkIntakeDecision, computeForecast, expectedAdmissionOn, fieldHours, hasSlipped, isoWeekOf, publishedWait, scheduleNotifications, waitlistOrder, weekStart, type ForecastParameters } from '../../src/domain/intake';
+import { availabilityFactorBps, checkIntakeDecision, computeForecast, expectedAdmissionOn, fieldHours, hasMeasuredAvailability, hasSlipped, isoWeekOf, needsPipelineOnlyFraction, publishedWait, scheduleNotifications, waitlistOrder, weekStart, type ForecastParameters } from '../../src/domain/intake';
 import { applyOverrides, canTransition, changedFields, checkTermsForSend, missingSkipReasons, namesMatch, offerTermsSchema, paysLess, placesAvailable, revisionWorsens } from '../../src/domain/offers';
 import { hoursReductionNeedsNotice, isReady, laterStart, onboardingSummary, planOnboarding, plannedEndNoticeDue, rateRaiseAllowed, unlockedBy } from '../../src/domain/placements';
 import { attributionAllowed, referralCanMove, referralCodeFrom, subscribeOutcome, underMonthlyCap } from '../../src/domain/referrals';
@@ -31,6 +31,40 @@ describe('Work-First Intake forecast (wfi-1.0, 14 §4.2)', () => {
     const f = computeForecast({ weeks: weeks([0], [100 * H]), members: [], medianWorkedWeeklySeconds: 10 * H, weeklyDepartureRateBps: 0, admittedCount: 0 }, params);
     expect(f.weeks[0]?.pipelineWeightedSeconds).toBe(50 * H);
     expect(f.weeks[0]?.newPlacesForecast).toBe(5);
+  });
+
+  test('an empty panel recommends no places rather than the gap in seconds', () => {
+    // Regression: h_med fell back to `Math.max(1, …)` = one second on a panel with no worked history and no
+    // declared member hours, so N(w) = (D − C) ÷ 1 was the gap in SECONDS. The seeded world's 20 hours a week
+    // of signed demand recommended 72,000 places. §4.2 fails closed: no basis for h_med, no basis for places.
+    const f = computeForecast({ weeks: weeks([20 * H]), members: [], medianWorkedWeeklySeconds: null, weeklyDepartureRateBps: 0, admittedCount: 0 }, params);
+    expect(f.status).toBe('current');
+    expect(f.weeks[0]?.signedSowSeconds).toBe(20 * H);
+    expect(f.weeks[0]?.medianWeeklySecondsPerActive).toBeNull();
+    expect(f.weeks[0]?.newPlacesForecast).toBe(0);
+    expect(f.placesRecommended).toBe(0);
+    // And the documented way past a zero recommendation is a second approver, not a fabricated h_med.
+    const d = { target: 'open' as const, placesSet: 8, placesRecommended: 0, forecastStatus: 'current' as const, idlePractitionersN: 0, idleOverrideReason: null, actorId: 'a', hasReason: true };
+    expect(checkIntakeDecision({ ...d, secondApproverId: null })).toBe('second_approver_required');
+    expect(checkIntakeDecision({ ...d, secondApproverId: 'b' })).toBeNull();
+  });
+
+  test('a parameter with no decided value is refused, never assumed', () => {
+    // `C7.pipeline_only_places_fraction`, `staffing.availability_factor_floor_bps` and `_min_n` are deliberately
+    // unseeded. The caller reads each only on the branch that needs it; claiming a branch without the value is
+    // a caller bug, and must not silently become a number nobody decided.
+    const pipelineOnly = { weeks: weeks([0], [100 * H]), members: [], medianWorkedWeeklySeconds: 10 * H, weeklyDepartureRateBps: 0, admittedCount: 0 };
+    expect(needsPipelineOnlyFraction(pipelineOnly.weeks)).toBe(true);
+    expect(() => computeForecast(pipelineOnly, { ...params, pipelineOnlyPlacesFractionBps: null })).toThrow(RangeError);
+    // Signed demand never needs the fraction, so an unset one does not stop a forecast.
+    expect(needsPipelineOnlyFraction(weeks([10 * H], [100 * H]))).toBe(false);
+    expect(computeForecast({ ...pipelineOnly, weeks: weeks([10 * H]) }, { ...params, pipelineOnlyPlacesFractionBps: null }).status).toBe('current');
+
+    const m = (bps: number | null) => ({ declaredWeeklySeconds: H, availableFromOn: null, pausedUntil: null, actualOverDeclaredBps: bps });
+    expect(hasMeasuredAvailability([m(null), m(null)])).toBe(false);
+    expect(availabilityFactorBps([m(null)], { ...params, availabilityFactorFloorBps: null, availabilityFactorMinN: null })).toBe(7_000);
+    expect(hasMeasuredAvailability([m(null), m(9_000)])).toBe(true);
+    expect(() => availabilityFactorBps([m(9_000)], { ...params, availabilityFactorMinN: null })).toThrow(RangeError);
   });
 
   test('availability factor: default below the minimum history, clamped to the floor and 1', () => {
