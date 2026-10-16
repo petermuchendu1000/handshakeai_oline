@@ -1,6 +1,8 @@
 /** Minimal in-test fakes; the reusable fakes live in @pantheons/testing (which depends on the kernel). */
 import {
+  IdempotencyRefused,
   QueryRegistry,
+  appError,
   formatTypedId,
   instant,
   fail,
@@ -100,8 +102,8 @@ export function fakeEnvironment(actor: ActorContext = staffActor): {
         const existing = keys.get(id);
         idempotencyCalls.push({ call: 'claim', role: tx.role, command: input.command, key: input.key });
         if (existing) {
-          if (existing.request !== request) return fail({ code: 'PLATFORM.IDEMPOTENCY_KEY_REUSED', category: 'validation' });
-          if (existing.status === 'in_progress') return fail({ code: 'PLATFORM.CONFLICT', category: 'conflict' });
+          if (existing.request !== request) throw new IdempotencyRefused(appError({ code: 'PLATFORM.IDEMPOTENCY_KEY_REUSED', category: 'validation' }));
+          if (existing.status === 'in_progress') throw new IdempotencyRefused(appError({ code: 'PLATFORM.CONFLICT', category: 'conflict' }));
           return ok({ outcome: 'replay' as const, response: existing.response });
         }
         keys.set(id, { request, status: 'in_progress', response: null });
@@ -111,7 +113,7 @@ export function fakeEnvironment(actor: ActorContext = staffActor): {
         const id = `${input.command}\u0000${input.key}`;
         const existing = keys.get(id);
         idempotencyCalls.push({ call: 'complete', role: tx.role, command: input.command, key: input.key });
-        if (!existing) return fail({ code: 'PLATFORM.CONFLICT', category: 'conflict' });
+        if (!existing) throw new IdempotencyRefused(appError({ code: 'PLATFORM.CONFLICT', category: 'conflict' }));
         keys.set(id, { ...existing, status: 'completed', response: input.response });
         return ok(undefined);
       },

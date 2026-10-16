@@ -3,7 +3,7 @@
  * RecordErrorReference. Each runs in the caller's transaction (error references: in their own short one).
  */
 import { sqlOf } from '@pantheons/db';
-import { fail, instantFromEpochMs, ok, type ActorContext, type DbTransaction, type IdempotencyStore, type Instant, type Result } from '@pantheons/kernel';
+import { fail, IdempotencyRefused, instantFromEpochMs, ok, type ActorContext, type DbTransaction, type IdempotencyStore, type Instant, type Result } from '@pantheons/kernel';
 import { idempotencyScope, sha256Of } from '../commands/_shared';
 
 export interface RateLimitDecision {
@@ -75,12 +75,24 @@ export async function completeIdempotencyKey(tx: DbTransaction, input: { actor: 
  * same `request_sha256` and PLT-24 holds across both.
  */
 export function pgIdempotencyStore(): IdempotencyStore {
+  /**
+   * A refusal from the kernel function has already aborted the transaction, so it must leave as a throw to
+   * survive `asWriter`'s role restore — `IdempotencyRefused` carries the reason. `claimIdempotencyKey` keeps
+   * returning a `Result` for its other caller, the lab API route, which is outside a writer block.
+   */
+  const refusals = new Set(['PLATFORM.IDEMPOTENCY_KEY_REUSED', 'PLATFORM.CONFLICT', 'PLATFORM.IDEMPOTENCY_SCOPE_INVALID']);
   return {
     async claim(tx, input) {
       const requestSha256 = await sha256Of(tx, JSON.stringify(input.request));
-      return claimIdempotencyKey(tx, { actor: input.actor, command: input.command, key: input.key, requestSha256 });
+      const claimed = await claimIdempotencyKey(tx, { actor: input.actor, command: input.command, key: input.key, requestSha256 });
+      if (!claimed.ok && refusals.has(claimed.error.code)) throw new IdempotencyRefused(claimed.error);
+      return claimed;
     },
-    complete: (tx, input) => completeIdempotencyKey(tx, { actor: input.actor, command: input.command, key: input.key, response: input.response ?? null, status: 200 }),
+    async complete(tx, input) {
+      const done = await completeIdempotencyKey(tx, { actor: input.actor, command: input.command, key: input.key, response: input.response ?? null, status: 200 });
+      if (!done.ok && refusals.has(done.error.code)) throw new IdempotencyRefused(done.error);
+      return done;
+    },
   };
 }
 

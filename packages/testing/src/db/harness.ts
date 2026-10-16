@@ -23,7 +23,9 @@ import {
   baseRoleFor,
   executeCommand,
   executeQuery,
+  appError,
   fail,
+  IdempotencyRefused,
   instantFromEpochMs,
   isCommitmentParameterKey,
   ok,
@@ -139,10 +141,12 @@ export function sqlIdempotencyStore(): IdempotencyStore {
         if (!row) return fail({ code: 'PLATFORM.INTERNAL', category: 'internal', details: { reason: 'claim_returned_no_row' } });
         return ok(row.outcome === 'replay' ? { outcome: 'replay', response: row.response } : { outcome: 'claimed' });
       } catch (error) {
+        // The raise has aborted the transaction, so the refusal must leave as a throw to survive `asWriter`'s
+        // role restore (see `IdempotencyRefused`). `appError` fills in messageKey/refCode.
         const message = error instanceof Error ? error.message : '';
-        if (message.startsWith('PLATFORM.IDEMPOTENCY_KEY_REUSED')) return fail({ code: 'PLATFORM.IDEMPOTENCY_KEY_REUSED', category: 'validation' });
-        if (message.startsWith('PLATFORM.IDEMPOTENCY_SCOPE_INVALID')) return fail({ code: 'PLATFORM.IDEMPOTENCY_SCOPE_INVALID', category: 'validation' });
-        if (message.startsWith('CONFLICT')) return fail({ code: 'PLATFORM.CONFLICT', category: 'conflict' });
+        if (message.startsWith('PLATFORM.IDEMPOTENCY_KEY_REUSED')) throw new IdempotencyRefused(appError({ code: 'PLATFORM.IDEMPOTENCY_KEY_REUSED', category: 'validation' }));
+        if (message.startsWith('PLATFORM.IDEMPOTENCY_SCOPE_INVALID')) throw new IdempotencyRefused(appError({ code: 'PLATFORM.IDEMPOTENCY_SCOPE_INVALID', category: 'validation' }));
+        if (message.startsWith('CONFLICT')) throw new IdempotencyRefused(appError({ code: 'PLATFORM.CONFLICT', category: 'conflict' }));
         throw error;
       }
     },
@@ -150,7 +154,13 @@ export function sqlIdempotencyStore(): IdempotencyStore {
       const scope = scopeOf(input.actor);
       if (!scope.ok) return scope;
       const sql = sqlOf(tx);
-      await sql`select platform.complete_idempotency_key(${scope.value}, ${input.command}, ${input.key}, ${sql.json((input.response ?? null) as never)}, 200)`;
+      try {
+        await sql`select platform.complete_idempotency_key(${scope.value}, ${input.command}, ${input.key}, ${sql.json((input.response ?? null) as never)}, 200)`;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : '';
+        if (message.startsWith('CONFLICT')) throw new IdempotencyRefused(appError({ code: 'PLATFORM.CONFLICT', category: 'conflict' }));
+        throw error;
+      }
       return ok(undefined);
     },
   };

@@ -1,6 +1,8 @@
 import {
+  appError,
   formatDecisionRecordRef,
   formatTypedId,
+  IdempotencyRefused,
   instant,
   ok,
   fail,
@@ -121,8 +123,9 @@ export class FakeIdempotencyStore implements IdempotencyStore {
     const request = JSON.stringify(input.request);
     const existing = this.#rows.get(id);
     if (existing) {
-      if (existing.request !== request) return fail({ code: 'PLATFORM.IDEMPOTENCY_KEY_REUSED', category: 'validation' });
-      if (existing.status === 'in_progress') return fail({ code: 'PLATFORM.CONFLICT', category: 'conflict' });
+      // Thrown, not returned, for the same reason the real store throws (see `IdempotencyRefused`).
+      if (existing.request !== request) throw new IdempotencyRefused(appError({ code: 'PLATFORM.IDEMPOTENCY_KEY_REUSED', category: 'validation' }));
+      if (existing.status === 'in_progress') throw new IdempotencyRefused(appError({ code: 'PLATFORM.CONFLICT', category: 'conflict' }));
       return ok({ outcome: 'replay', response: existing.response });
     }
     this.#rows.set(id, { request, status: 'in_progress', response: null });
@@ -133,7 +136,7 @@ export class FakeIdempotencyStore implements IdempotencyStore {
   async complete(_tx: DbTransaction, input: { actor: ActorContext; command: string; key: string; response: unknown }): Promise<Result<void>> {
     const id = this.#id(input.actor, input.command, input.key);
     const existing = this.#rows.get(id);
-    if (!existing || existing.status !== 'in_progress') return fail({ code: 'PLATFORM.CONFLICT', category: 'conflict' });
+    if (!existing || existing.status !== 'in_progress') throw new IdempotencyRefused(appError({ code: 'PLATFORM.CONFLICT', category: 'conflict' }));
     this.#rows.set(id, { ...existing, status: 'completed', response: JSON.parse(JSON.stringify(input.response ?? null)) as unknown });
     return ok(undefined);
   }

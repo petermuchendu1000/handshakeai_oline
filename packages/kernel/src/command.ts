@@ -9,7 +9,7 @@ import { auditRecordFor, type AuditEntry, type AuditRecorder } from './audit';
 import type { CommitmentId, DecisionRecorder, RecordDecisionInput, RecordedDecision } from './decision';
 import type { EmitFn, EmitMeta } from './events';
 import type { FlagsClient } from './flags';
-import { declaresIdempotencyKey, idempotencyKeyOf, type IdempotencyDisposition, type IdempotencyStore } from './idempotency';
+import { declaresIdempotencyKey, idempotencyKeyOf, IdempotencyRefused, type IdempotencyClaim, type IdempotencyDisposition, type IdempotencyStore } from './idempotency';
 import type { ParameterReader } from './parameters';
 import { moduleOfQualifiedName, type QueryCaller } from './query';
 import { err, kernelError, ok, type ErrorCode, type Result } from './result';
@@ -228,8 +228,15 @@ export async function executeCommand<TName extends string, TIn extends z.ZodType
     return err(kernelError(module, 'internal', { command: definition.name, reason: 'idempotency_store_not_wired' }));
   }
   if (key !== null && store !== undefined) {
-    const claim = await ctx.asWriter(module, (writer) => store.claim(writer, { actor: env.actor, command: definition.name, key, request: input }));
-    if (!claim.ok) return claim;                               // key reused with another request, or still processing
+    let claim: Result<IdempotencyClaim>;
+    try {
+      claim = await ctx.asWriter(module, (writer) => store.claim(writer, { actor: env.actor, command: definition.name, key, request: input }));
+    } catch (error) {
+      // A refusal travels as a throw because the raise aborted the transaction; see `IdempotencyRefused`.
+      if (error instanceof IdempotencyRefused) return err(error.appError);
+      throw error;
+    }
+    if (!claim.ok) return claim;                               // e.g. an actor that can hold no scope
     if (claim.value.outcome === 'replay') return asOutput(claim.value.response);
   }
 
@@ -249,8 +256,13 @@ export async function executeCommand<TName extends string, TIn extends z.ZodType
   if (!output.ok) return output;
   // ... and complete it LAST, so the stored response is exactly what this caller is handed and a retry replays it.
   if (key !== null && store !== undefined) {
-    const completed = await ctx.asWriter(module, (writer) => store.complete(writer, { actor: env.actor, command: definition.name, key, response: output.value }));
-    if (!completed.ok) return completed;
+    try {
+      const completed = await ctx.asWriter(module, (writer) => store.complete(writer, { actor: env.actor, command: definition.name, key, response: output.value }));
+      if (!completed.ok) return completed;
+    } catch (error) {
+      if (error instanceof IdempotencyRefused) return err(error.appError);
+      throw error;
+    }
   }
   return output;
 }
