@@ -200,7 +200,10 @@ export const PublishBriefConfigVersion = defineCommand({
     configVersionId: z.uuid(),
     changeClass: z.enum(['initial', 'presentation_only', 'estimate_only', 'judgment']),
     standardReleaseId: z.uuid().nullable().default(null),
-    reasonCode: z.string().min(1).default('CONFIG-PUBLISH'),
+    // `FAMILY/code`: `standing._record_decision` splits the reason code on `/` to resolve it in the published
+    // taxonomy (18 §2.2), so the old default `CONFIG-PUBLISH` could never resolve and every judgment publish
+    // failed with `STANDING.REASON_CODE_NOT_CURRENT` once the action itself was catalogued.
+    reasonCode: z.string().min(1).default('CONFIG/publish'),
     reasoning: z.string().trim().min(1).max(2000).optional(),
     secondApproverUserId: z.uuid().optional(),
   }),
