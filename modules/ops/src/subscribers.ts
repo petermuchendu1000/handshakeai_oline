@@ -169,13 +169,22 @@ export const onBreakGlass = subscribe<typeof IamBreakGlassInvoked, CommandEnviro
     : Promise.resolve(done),
 );
 
-/** 26's own clock events → the A-01 queue projection (not producer domain events, 35 R-035). */
+/**
+ * 26's own clock events → the A-01 queue projection (not producer domain events, 35 R-035).
+ *
+ * The seven payloads name the subject two ways, and this mapper has to read both (26 §5.3):
+ * `platform.sla_clock.started` carries `subject_type` and `subject_id` as separate fields, while `.at_risk`,
+ * `.breached`, `.paused`, `.stopped` and `.resumed` carry a `subject` object. Reading only `subject` put every
+ * `started` row on the A-01 queue with the literal subject type `subject` and no subject id, so the row could not
+ * be opened from A-01 or matched to the clock's later events.
+ */
 function clockEvent(kind: string) {
   return (env: CommandEnvironment, e: DomainEvent): Promise<Result<void>> => {
     const p = e.payload as Record<string, unknown>;
-    const subject = (p.subject as { type?: string; id?: string } | undefined) ?? undefined;
+    const nested = (p.subject as { type?: string; id?: string } | undefined) ?? undefined;
+    const subject = { type: nested?.type ?? str(p.subject_type), id: nested?.id ?? str(p.subject_id) };
     return run(ApplyClockEventToQueue as unknown as AnyCommandDefinition, env, {
-      eventId: e.id, kind, clockId: String(p.clock_id), clockCode: String(p.clock_code ?? ''), subjectType: subject?.type ?? 'subject', ...(subject?.id ? { subjectId: subject.id } : {}),
+      eventId: e.id, kind, clockId: String(p.clock_id), clockCode: String(p.clock_code ?? ''), subjectType: subject.type ?? 'subject', ...(subject.id ? { subjectId: subject.id } : {}),
       ...(e.subject_practitioner_id ? { subjectPractitionerId: e.subject_practitioner_id } : {}), ...(e.tenant_id ? { labOrgId: e.tenant_id } : {}), ...(str(p.due_at) ? { dueAt: String(p.due_at) } : {}),
       occurredAt: e.occurred_at, ...(str(p.breached_at) ? { breachedAt: String(p.breached_at) } : {}), commitmentIds: (p.commitment_ids as string[] | undefined) ?? [],
     });
