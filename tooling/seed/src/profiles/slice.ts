@@ -20,7 +20,7 @@ import * as staffing from '@pantheons/staffing';
 import * as standing from '@pantheons/standing';
 import * as vetting from '@pantheons/vetting';
 import * as work from '@pantheons/work';
-import type { StaffRole } from '@pantheons/kernel';
+import type { ActorContext, StaffRole } from '@pantheons/kernel';
 import type { SeedRuntime } from '../composition';
 import { stableId } from '../determinism';
 import { bindPractitioner, createPersona, sha256Hex, type Persona } from '../personas';
@@ -1216,12 +1216,35 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
     return membershipId;
   }
 
-  /** Imports `count` synthetic items through `work.ImportItems` / `work.ProcessItemImport` (never raw inserts). */
+  /**
+   * One active lab API key with the L-17 `items:write` scope for the sample lab, written directly: `iam.CreateApiKey`
+   * is behind the v1 flag `iam.lab_api` (10 §3.10), so no MVP command mints one — the same reason the lab membership
+   * in step `03-lab` is raw SQL.
+   */
+  async function labApiKey(tag: string): Promise<string> {
+    const prefix = `pak_${(await sha256Hex(`${rt.seed}:api-key:${tag}`)).slice(0, 8)}`;
+    const keys = await rt.sql<{ id: string }>(
+      `insert into iam.api_keys (lab_org_id, name, key_prefix, secret_sha256, scopes, project_scope, status, expires_at, created_by_user_id)
+       values ($1, $2, $3, $4, array['items:write'], 'all', 'active', now() + interval '30 days', $5)
+       on conflict (key_prefix) do update set status = 'active', expires_at = now() + interval '30 days'
+       returning id`,
+      [need('labOrgId'), `Sample import key (${tag})`, prefix, await sha256Hex(`${rt.seed}:api-key-secret:${tag}`), p('lab-admin').userId],
+    );
+    const apiKeyId = keys[0]?.id;
+    if (!apiKeyId) throw new StepFailure(`no lab API key could be seeded for the ${tag} item import`);
+    return apiKeyId;
+  }
+
+  /** Imports `count` synthetic items through `work.ImportItems` (never raw inserts). */
   async function importItems(ctx: StepContext, briefConfigVersionId: string, count: number, tag: string): Promise<string[]> {
     const rows = Array.from({ length: count }, (_, i) => ({ external_ref: `sample-${tag}-${i + 1}`, content: itemContent(i + 1), priority: count - i }));
+    // `source: 'api'` is the lab API channel (15 §2.2, §4.10): the row records the key that posted it
+    // (`ck_item_imports__api`) and carries no file, so the caller is an `api_key` actor bound to the tenant.
+    // A staff actor has no key, and `work.ImportItems` refuses that with `WORK.FORBIDDEN`.
+    const apiActor: ActorContext = { kind: 'api_key', userId: null, apiKeyId: await labApiKey(tag), labOrgId: need('labOrgId'), correlationId: corr(), locale: 'en', timeZone: 'UTC' };
     const imported = ctx.expect(
       `work.ImportItems(${tag})`,
-      await rt.command(work.ImportItems, p('supply-ops').actor, {
+      await rt.command(work.ImportItems, apiActor, {
         engagementId: need('engagementId'),
         projectId: need('projectId'),
         labOrgId: need('labOrgId'),
@@ -1231,11 +1254,16 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         idempotencyKey: `seed-items-${tag}-${briefConfigVersionId}`,
       }) as never,
     ) as { importId: string };
-    ctx.soft(`work.ProcessItemImport(${tag})`, await rt.command(work.ProcessItemImport, rt.systemActor('work.process_item_import', corr()), { importId: imported.importId, rows, last: true }));
+    // No `work.ProcessItemImport` call: with `count` under `work.import_inline_max_rows` the inline path already
+    // finished the import inside `ImportItems`, so a second call re-ingests the same rows and makes `finishImport`
+    // emit a second `work.item_import.completed`.
     await rt.drainOutbox();
-    const errors = await rt.sql<{ row_errors: unknown; status: string }>(`select row_errors, status from work.item_imports where id = $1`, [imported.importId]);
+    const imports = await rt.sql<{ status: string; rejected_count: number; failure_code: string | null }>(
+      `select status, rejected_count, failure_code from work.item_imports where id = $1`,
+      [imported.importId],
+    );
     const ids = await rt.sql<{ id: string }>(`select id from work.items where brief_config_version_id = $1 order by priority desc`, [briefConfigVersionId]);
-    if (ids.length === 0) throw new StepFailure(`work.ImportItems(${tag}) created no items; import status ${errors[0]?.status}, row errors ${JSON.stringify(errors[0]?.row_errors)}`);
+    if (ids.length === 0) throw new StepFailure(`work.ImportItems(${tag}) created no items; import status ${imports[0]?.status}, ${imports[0]?.rejected_count} rows rejected, failure code ${imports[0]?.failure_code ?? 'none'}`);
     return ids.map((r) => r.id);
   }
 

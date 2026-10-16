@@ -13,6 +13,7 @@ import { dirname, resolve } from 'node:path';
 import { createRuntime, type SeedRuntime } from './composition';
 import type { Persona } from './personas';
 import { bootstrapSteps } from './profiles/bootstrap';
+import { demoSteps } from './profiles/demo';
 import { minimalSteps } from './profiles/minimal';
 import { sliceSteps } from './profiles/slice';
 import { printSummary, runSteps, type Step } from './steps';
@@ -20,11 +21,16 @@ import { printSummary, runSteps, type Step } from './steps';
 /** Every profile produces its steps and a world; the world's personas are written out in one shape for all of them. */
 type ProfileFactory = (rt: SeedRuntime) => { steps: readonly Step[]; world: { personas: Record<string, Persona> } };
 
-const PROFILES: Readonly<Record<string, ProfileFactory>> = { minimal: minimalSteps, slice: sliceSteps };
+const PROFILES: Readonly<Record<string, ProfileFactory>> = { minimal: minimalSteps, demo: demoSteps, slice: sliceSteps };
 
-/** Specified in 33 §3.5 but not built; named here so an unknown-profile message tells the whole truth. */
+/**
+ * Specified in 33 §3.5 but not built; named here so an unknown-profile message tells the whole truth.
+ *
+ * `demo` has left this list and is only partly built, which is deliberate and visible rather than quiet: three of
+ * its six §3.5 areas are steps that FAIL naming the fixtures they owe and the defect that blocks them, so the
+ * profile's summary is the work list and its exit code stays 1 until the world is whole. See `profiles/demo.ts`.
+ */
 const SPECIFIED_BUT_UNBUILT: Readonly<Record<string, string>> = {
-  demo: 'the full demo world of 33 §3.5 (people at every ladder level, briefs in every state, a closed pay cycle, …)',
   e2e: '`demo` plus fixed personas with stored Playwright login states, which needs `apps/e2e` to exist',
 };
 
