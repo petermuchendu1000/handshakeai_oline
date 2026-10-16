@@ -465,7 +465,7 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `platform.file.scanned` | 26 | `file_id`, `owner_module`, `owner_type`, `owner_id`, `result` (`clean`, `blocked`), `detail_code` | `file` · file_id | 11, 12, 15 | yes |
 | `platform.incident.updated` | 26 | `incident_id`, `ref`, `status`, `impact`, `affected_components`, `started_at`, `resolved_at`, `work_log_credit`, `affects_tenant_data`, … | `incident` · incident_id | 15, 22, 24, own | yes |
 | `platform.maintenance_window.changed` | 26 | `window_id`, `status`, `starts_at`, `ends_at`, `expected_end_at`, `affected_hosts`, `affected_components`, `deadline_shift_seconds` | `maintenance_window` · window_id | 15, 22 | yes |
-| `platform.retention.executed` | 26 | `receipt_id`, `category_code`, `owner_module`, `lab_org_id`, `subject_practitioner_id`, `object_ids[]` (≤ 500), `row_count` | `retention` · receipt_id | 15, own | yes |
+| `platform.retention.executed` | 26 | `receipt_id`, `category_code`, `owner_module`, `lab_org_id` (null when the batch is not a tenant's), `subject_practitioner_id` (null when the batch is not one practitioner's), `object_ids[]` (≤ 500), `row_count` | `retention` · receipt_id | 15, own | yes |
 | `platform.signing_key.compromised` | 26 | `key_ref`, `purpose` (`record`, `artifact`), `compromised_at` | `signing_key` · `app.uuid_v5('platform.signing_key', key_ref)` | 19, 21 | yes |
 | `platform.signing_key.rotated` | 26 | `key_ref`, `purpose`, `retired_key_ref`, `fingerprint_sha256` | `signing_key` · `app.uuid_v5('platform.signing_key', key_ref)` | a/a only | yes |
 | `platform.sla_clock.at_risk` | 26 | `clock_id`, `clock_code`, subject, `due_at` | `sla_clock` · clock_id | 16, 17, 18, 19, 22, 24, 25 | yes |
@@ -473,7 +473,7 @@ Counts are taken from each module's §5.3 and §5.4 tables on 8 October 2026 (v1
 | `platform.sla_clock.breached` | 26 | `clock_id`, `clock_code`, subject, `due_at`, `breached_at`, `commitment_ids` | `sla_clock` · clock_id | 12, 16, 17, 18, 19, 22, 24, 25 | yes |
 | `platform.sla_clock.paused` | 26 | `clock_id`, `clock_code`, subject, `reason_code`, `decision_record_id` | `sla_clock` · clock_id | 25 | yes |
 | `platform.sla_clock.resumed` | 26 | `clock_id`, subject, `due_at` | `sla_clock` · clock_id | 25 | yes |
-| `platform.sla_clock.started` | 26 | `clock_id`, `clock_code`, `definition_version`, `subject_type`, `subject_id`, `lab_org_id`, `due_at`, `target_value`, `target_unit` | `sla_clock` · clock_id | 25 | yes |
+| `platform.sla_clock.started` | 26 | `clock_id`, `clock_code`, `definition_version`, `subject_type`, `subject_id`, `lab_org_id` (null for a clock with no tenant, such as a lead or a practitioner's appeal), `due_at`, `target_value`, `target_unit` | `sla_clock` · clock_id | 25 | yes |
 | `platform.sla_clock.stopped` | 26 | `clock_id`, `clock_code`, subject, `outcome`, `stop_reason`, `stopped_at` | `sla_clock` · clock_id | (20), 25 | yes |
 
 ---

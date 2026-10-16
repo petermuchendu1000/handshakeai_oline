@@ -250,13 +250,19 @@ export const ExecuteRetention = defineCommand({
         used += 1;
         const run = await runRetentionBatch(ctx.tx, { policyId: policy.policyId, target, asOf });
         if (!run.ok) return run;
-        // `platform.retention.executed` carries `lab_org_id` and `subject_practitioner_id` as REQUIRED
-        // `entityId` in the generated contract, while 26 §5.3 says they are set "when single-subject". A
-        // tenant-less batch therefore cannot be emitted without inventing an id, so the event is withheld and
-        // `eventEmitted: false` says so in the run's output summary rather than failing silently. Reported to the
-        // contracts owner: both fields need `.nullable().optional()` in packages/contracts/src/platform/events.ts.
+        /**
+         * The event is withheld only when there is no receipt to name — a batch that erased nothing.
+         *
+         * It used to be withheld unless `lab_org_id` AND `subject_practitioner_id` were both set, because the
+         * generated contract typed both as required `entityId`. A deletion receipt is a tenant's or a
+         * practitioner's and never both (`platform.deletion_receipts` declares both columns nullable, and 26 §5.3
+         * says "when single-subject"), so that condition was NEVER true: `platform.retention.executed` was never
+         * emitted at all, and 15's `MarkContentDeleted`, 21's batch marking and 22's lab notice therefore never
+         * ran — C15 erasure stopped at 26's own receipt. 26 §5.3 now marks both fields nullable and the
+         * regenerated descriptor accepts them, so the event is emitted for every receipt.
+         */
         let eventEmitted = false;
-        if (run.value.receiptId !== null && run.value.labOrgId !== null && run.value.subjectPractitionerId !== null) {
+        if (run.value.receiptId !== null) {
           const emitted = await ctx.emit(
             PlatformRetentionExecuted,
             {

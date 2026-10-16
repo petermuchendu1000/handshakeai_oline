@@ -430,20 +430,33 @@ export function demoSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Dem
           ctx.note('owed: no clock is at_risk or breached — `platform.sweep_clocks` compares against `pg_catalog.now()`, not the injected clock, so `--at` cannot age one (see d8-platform-clock-states)');
         }
 
-        // A finding, not a fixture: those three `platform.sla_clock.started` events are UNDELIVERABLE. The relay
-        // above reported `ops.on_sla_clock_event → PLATFORM.EVENT_PAYLOAD_INVALID` for each, because the
-        // generated descriptor types `lab_org_id` as a non-nullable entity id while a lead has no tenant yet, so
-        // the emitted `"lab_org_id": null` fails its own payload schema. `31` §3's registry lists payload fields
-        // as a flat list with no nullability marks, so `00` §6's `*_id` naming rule types every one non-nullable.
-        // Reported rather than worked around; it is a generator/registry decision, not a seeder one.
-        const [undeliverable] = await rt.sql<{ n: string }>(
-          `select count(*)::text as n from platform.outbox_events e
-            where e.type = 'platform.sla_clock.started'
-              and not exists (select 1 from platform.consumer_receipts r where r.event_id = e.id and r.status = 'delivered')`,
+        /**
+         * Every `platform.sla_clock.started` reaches 25's A-01 queue projection, which is the point of a clock.
+         *
+         * This is an assertion and not a note because it was a FINDING when the step was written: all three were
+         * undeliverable with `ops.on_sla_clock_event → PLATFORM.EVENT_PAYLOAD_INVALID`, because the generated
+         * descriptor typed `lab_org_id` as a non-nullable entity id while a lead-scoped clock emits
+         * `"lab_org_id": null`. 26 §5.3 now marks the field nullable and the regenerated descriptor accepts it.
+         *
+         * The status is `processed`. The first version of this check asked for `status = 'delivered'`, which
+         * `platform.consumer_receipts` never holds — its vocabulary is `processed`, `failing`, `dead` — so the
+         * check reported all three as undeliverable whatever the truth, including after they were fixed. A gate
+         * that can only return one answer is worse than none, hence the assertion.
+         */
+        const [clockEvents] = await rt.sql<{ total: string; stuck: string }>(
+          `select count(*)::text as total,
+                  count(*) filter (
+                    where not exists (select 1 from platform.consumer_receipts r where r.event_id = e.id and r.status = 'processed')
+                  )::text as stuck
+             from platform.outbox_events e where e.type = 'platform.sla_clock.started'`,
         );
-        if (Number(undeliverable?.n ?? '0') > 0) {
-          ctx.note(`FINDING: ${undeliverable?.n} platform.sla_clock.started event(s) undeliverable — the descriptor types lab_org_id non-nullable and a lead-scoped clock has no tenant, so ops.on_sla_clock_event never receives the clock (A-01 queue)`);
+        const stuck = Number(clockEvents?.stuck ?? '0');
+        if (stuck > 0) {
+          throw new StepFailure(
+            `${stuck} platform.sla_clock.started event(s) never reached ops.on_sla_clock_event, so the A-01 queue has no row for them; check the payload against the descriptor (this was PLATFORM.EVENT_PAYLOAD_INVALID on a null lab_org_id before 26 §5.3 marked it nullable)`,
+          );
         }
+        ctx.note(`platform.sla_clock.started: all ${clockEvents?.total ?? '0'} event(s) delivered to ops.on_sla_clock_event (A-01 queue)`);
 
         // ── A dead-lettered event ────────────────────────────────────────────────────────────────────────────
         //  26's own ops tooling does this: `MarkConsumerDead` retires one consumer's delivery of one event after
