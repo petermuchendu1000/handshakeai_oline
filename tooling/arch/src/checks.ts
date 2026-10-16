@@ -46,6 +46,16 @@ export interface CheckContext {
     /** `<module>|<event type>|<key path>` reported as a warning: the shrinking backlog it was introduced against. */
     readonly known?: readonly string[];
   };
+  /**
+   * Optional, for check 12: the Decision Record actions `standing.decision_action_types` registers, and the
+   * `action: 'FAMILY/verb'` literals each module's source records.
+   */
+  readonly decisionActions?: {
+    readonly registered: ReadonlySet<string>;
+    readonly used: ReadonlyMap<string, ReadonlySet<string>>;
+    /** `<module>|<action>` reported as a warning: the shrinking backlog it was introduced against. */
+    readonly known?: readonly string[];
+  };
 }
 
 /**
@@ -365,6 +375,43 @@ export function runChecks(manifests: readonly ModuleManifest[], ctx: CheckContex
     // What the scan can see happening but cannot name. A gate that hides these is worse than no gate.
     for (const o of scan.opaque) {
       add('11 payload-read-unreadable', o.module, `${o.file}:${o.line} (${o.eventType || 'shared handler'}): ${o.reason}. This read is NOT checked against the owner's descriptor`, 'warning');
+    }
+  }
+
+  // 12. Every Decision Record action a module records is in `standing.decision_action_types` (18 §2.2).
+  //     The sibling of check 9, which does this for subject types. `RecordDecision` validates `action` against
+  //     that catalogue and answers `STANDING.UNKNOWN_ACTION` for anything else; no consequential command may write
+  //     without its DR, so an uncatalogued action does not degrade the command — it makes it impossible. The
+  //     failure arrives at run time, often inside a subscriber or a job, as a code naming neither the action nor
+  //     the catalogue, which is how 22 of them went unnoticed. They are the warning backlog below; a new one is an
+  //     error, because a catalogue row is cheap to add at the time the action is written and archaeology later is
+  //     not.
+  if (ctx.decisionActions) {
+    const { registered, used } = ctx.decisionActions;
+    const known = new Set(ctx.decisionActions.known ?? []);
+    const stillThere = new Set<string>();
+    if (registered.size === 0) {
+      add('12 dr-action-catalogued', 'standing', 'no migration seeds standing.decision_action_types; the action catalogue is missing');
+    } else {
+      for (const [schema, actions] of [...used].sort(([a], [b]) => a.localeCompare(b))) {
+        for (const action of [...actions].sort()) {
+          if (registered.has(action)) continue;
+          const entry = `${schema}|${action}`;
+          const backlogged = known.has(entry);
+          if (backlogged) stillThere.add(entry);
+          add(
+            '12 dr-action-catalogued',
+            schema,
+            `records the Decision Record action '${action}', which standing.decision_action_types does not register: the command answers STANDING.UNKNOWN_ACTION and can never write. Add a catalogue row in a reference migration (35 R-112 pattern), with the policy columns taken from this module's §1.3${backlogged ? ' (on the known backlog in tooling/arch/src/generate/decision-actions.ts; delete the entry once the migration lands)' : ''}`,
+            backlogged ? 'warning' : 'error',
+          );
+        }
+      }
+      for (const entry of [...known].sort()) {
+        if (!stillThere.has(entry)) {
+          add('12 dr-action-backlog-stale', entry.split('|')[0] ?? '', `${entry} is on the known backlog in tooling/arch/src/generate/decision-actions.ts but is no longer an uncatalogued action: delete the entry`, 'warning');
+        }
+      }
     }
   }
 

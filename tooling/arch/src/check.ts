@@ -1,8 +1,8 @@
 /**
  * `pnpm --filter @pantheons/arch check`: the module-graph checks of 33 §2.5 (layer B5), run against
- * every module's manifest. Errors (checks 1–7, 9, 10, 11) exit 1; warnings (check 8 docs drift, check 10's
+ * every module's manifest. Errors (checks 1–7, 9, 10, 11, 12) exit 1; warnings (check 8 docs drift, check 10's
  * missing owner contracts, check 11's backlog, polymorphic reads, unguarded nullable reads and the read shapes
- * the scanner cannot name) do not.
+ * the scanner cannot name, and check 12's backlog) do not.
  * `--json <file>` also writes the findings as JSON for the CI artefact.
  */
 import { writeFileSync } from 'node:fs';
@@ -16,6 +16,7 @@ import { readEventRegistry } from './generate/registry.js';
 import { registeredSubjectTypes, usedSubjectTypes } from './generate/subject-types.js';
 import { KNOWN_LOCAL_UPSTREAM_DESCRIPTORS, localUpstreamDescriptors, publishedQueryDescriptors } from './generate/local-descriptors.js';
 import { KNOWN_UNDECLARED_PAYLOAD_READS, scanPayloadReads } from './generate/payload-reads.js';
+import { KNOWN_UNCATALOGUED_DECISION_ACTIONS, registeredDecisionActions, usedDecisionActions } from './generate/decision-actions.js';
 import { runChecks, type Finding } from './checks.js';
 
 async function loadManifests(): Promise<ModuleManifest[]> {
@@ -37,6 +38,7 @@ const findings: Finding[] = runChecks(manifests, {
   subjectTypes: { registered: registeredSubjectTypes(), used: usedSubjectTypes() },
   upstreamDescriptors: { published: publishedQueryDescriptors(), local: localUpstreamDescriptors(), known: KNOWN_LOCAL_UPSTREAM_DESCRIPTORS },
   payloadReads: { scan: scanPayloadReads(), known: KNOWN_UNDECLARED_PAYLOAD_READS },
+  decisionActions: { registered: registeredDecisionActions(), used: usedDecisionActions(), known: KNOWN_UNCATALOGUED_DECISION_ACTIONS },
 });
 
 const errors = findings.filter((f) => f.severity === 'error');

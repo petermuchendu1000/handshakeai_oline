@@ -257,4 +257,53 @@ describe('module manifest checks (33 §2.5)', () => {
       expect(out[0]).toContain('is NOT checked against the owner');
     });
   });
+
+  // 12 guards the sibling defect of 9, and a harder one: an unregistered ACTION is not a constraint failure at
+  // insert but `STANDING.UNKNOWN_ACTION` from the recorder, so the consequential command can never write at all.
+  // 22 were in use when the check landed, among them the whole identity-verification decision path.
+  describe('12: Decision Record actions are in the catalogue', () => {
+    const withActions = (registered: string[], used: Record<string, string[]>, known?: string[]): string[] =>
+      runChecks([manifest('profile', 11), manifest('work', 15)], {
+        ...ctx,
+        decisionActions: {
+          registered: new Set(registered),
+          used: new Map(Object.entries(used).map(([k, v]) => [k, new Set(v)])),
+          ...(known ? { known } : {}),
+        },
+      }).map((f) => `${f.severity}|${f.check}|${f.module}|${f.message}`);
+
+    test('passes when every action a module records is in the catalogue', () => {
+      expect(withActions(['IDV/pass', 'TIME-CREDIT/outage'], { profile: ['IDV/pass'], work: ['TIME-CREDIT/outage'] })).toEqual([]);
+    });
+
+    test('errors, naming the module and the action, on one the catalogue does not hold', () => {
+      const out = withActions(['IDV/pass'], { profile: ['IDV/pass', 'IDV/refer_ts'], work: ['TIME-CREDIT/outage'] });
+      expect(out.filter((x) => x.startsWith('error|'))).toHaveLength(2);
+      expect(out[0]).toContain("error|12 dr-action-catalogued|profile|records the Decision Record action 'IDV/refer_ts'");
+      expect(out[0]).toContain('STANDING.UNKNOWN_ACTION');
+      expect(out[1]).toContain("error|12 dr-action-catalogued|work|records the Decision Record action 'TIME-CREDIT/outage'");
+    });
+
+    test('the backlog downgrades the entries it names and nothing else', () => {
+      const out = withActions(['IDV/pass'], { profile: ['IDV/refer_ts'], work: ['TIME-CREDIT/outage'] }, ['work|TIME-CREDIT/outage']);
+      expect(out.filter((x) => x.startsWith('error|'))).toHaveLength(1);
+      expect(out.filter((x) => x.startsWith('error|'))[0]).toContain("'IDV/refer_ts'");
+      const warnings = out.filter((x) => x.startsWith('warning|'));
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]).toContain("'TIME-CREDIT/outage'");
+      expect(warnings[0]).toContain('known backlog');
+    });
+
+    test('a backlog entry whose migration has landed warns that it is stale', () => {
+      expect(withActions(['TIME-CREDIT/outage'], { work: ['TIME-CREDIT/outage'] }, ['work|TIME-CREDIT/outage'])).toEqual([
+        'warning|12 dr-action-backlog-stale|work|work|TIME-CREDIT/outage is on the known backlog in tooling/arch/src/generate/decision-actions.ts but is no longer an uncatalogued action: delete the entry',
+      ]);
+    });
+
+    test('fails when no migration seeds the catalogue at all', () => {
+      expect(withActions([], { work: ['TIME-CREDIT/outage'] })).toEqual([
+        'error|12 dr-action-catalogued|standing|no migration seeds standing.decision_action_types; the action catalogue is missing',
+      ]);
+    });
+  });
 });
