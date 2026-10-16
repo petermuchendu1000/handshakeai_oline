@@ -252,10 +252,24 @@ test('platform.dispatcher.relay_claims_and_confirms: an unconfirmed event is nev
     );
     const eventId = appended[0]?.id as string;
 
-    const claimed = await h.command(RelayOutbox, system('platform.relay_outbox'), { batchSize: 50 });
-    expect(claimed.ok, JSON.stringify(claimed)).toBe(true);
-    if (!claimed.ok) return;
-    expect(claimed.value.claimed.map((c) => c.eventId)).toContain(eventId);
+    /*
+     * The claim is `order by p.available_at limit batchSize` (`src/commands/dispatch.ts:298-301`), so this
+     * event — appended a moment ago — is the LAST due row. A fixed `batchSize: 50` therefore only ever reached
+     * it on a database with fewer than 50 rows already pending: once the `minimal` seed ran, 112 were, the
+     * claim took the oldest 50, and the assertion failed on an event the relay had simply not got to yet.
+     * `platform.outbox_pending` is shared, so the batch size is derived from it rather than fixed, and claimed
+     * in rounds — a claim sets `claimed_until`, so each round takes the next oldest. The batch size this test
+     * uses was never the point: what it asserts is that a claimed-but-unconfirmed event is not dropped.
+     */
+    const claimedIds: string[] = [];
+    for (let round = 0; round < 20 && !claimedIds.includes(eventId); round += 1) {
+      const claimed = await h.command(RelayOutbox, system('platform.relay_outbox'), { batchSize: 500 });
+      expect(claimed.ok, JSON.stringify(claimed)).toBe(true);
+      if (!claimed.ok) return;
+      if (claimed.value.claimed.length === 0) break;
+      claimedIds.push(...claimed.value.claimed.map((c) => c.eventId));
+    }
+    expect(claimedIds).toContain(eventId);
 
     // A claim alone deletes nothing: a failed queue send must retry, not lose the event.
     const stillPending = await h.sql<{ n: number }>('app_system', 'select count(*)::int as n from platform.outbox_pending where event_id = $1', [eventId]);
