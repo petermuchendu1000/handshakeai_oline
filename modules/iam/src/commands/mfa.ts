@@ -266,7 +266,7 @@ export const ResetMfaForUser = defineCommand({
       reasoning: input.justification,
       // The subject is the **account**, not the person's work identity: the decision is about who may sign in,
       // and it must be recordable for a lab member or staff member with no practitioner record
-      // (`20261011100100_iam_decision_subject_type_user.sql` registers the type and says why both exist).
+      // (`20261016120400_iam_decision_subject_type_user.sql` registers the type and says why both exist).
       subject: { type: 'user', id: input.userId },
       // `ACCESS/mfa_reset` and `identity_reverified` both default to C15 and C16; a DR may add commitments,
       // never drop one (`STANDING.COMMITMENTS_REMOVED`).
