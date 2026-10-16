@@ -36,6 +36,23 @@ function mayImport(actor: ActorContext): boolean {
   return (actor.kind === 'lab_member' && actor.userId !== null) || (actor.kind === 'api_key' && actor.apiKeyId !== undefined) || isStaffWith(actor, ['delivery_lead']);
 }
 
+/**
+ * The arrival channel the row records has to be the one the caller is actually on (15 §2.2: `api_key_id` is set
+ * "When `source = api`", `source_file_id` is "null for API rows posted inline"; §4.10 puts `api` on the lab API
+ * of L-17 and `upload`/`bucket` on a stored `platform.files` object). The two SQL guards say the same thing:
+ * `ck_item_imports__api` (`source <> 'api' or api_key_id is not null`) and `ck_item_imports__file`
+ * (`source = 'api' or source_file_id is not null`).
+ *
+ * The command therefore refuses a mismatch itself, with the codes §5.1 declares for `ImportItems`. Before this
+ * guard a lab PM or delivery lead who named `source = 'api'` — no API key on a user session, so `api_key_id`
+ * null — tripped `ck_item_imports__api` inside the writer, and the caller got `WORK.INTERNAL {sqlstate 23514}`
+ * on L-04 and A-07 instead of a reason.
+ */
+function channelMismatch(actor: ActorContext, source: 'upload' | 'api' | 'bucket', fileId: string | null): 'not_on_api' | 'no_file' | null {
+  if (source === 'api') return actor.kind === 'api_key' && actor.apiKeyId !== undefined ? null : 'not_on_api';
+  return fileId === null ? 'no_file' : null;
+}
+
 async function canWriteItems(ctx: CommandContext, labOrgId: string): Promise<boolean> {
   if (ctx.actor.kind === 'staff') {
     const r = await sqlOf(ctx.tx)<{ ok: boolean }[]>`select app.staff_can('work:write', ${labOrgId}::uuid) as ok`;
@@ -150,7 +167,9 @@ const importOutput = z.object({
 
 /**
  * work.ImportItems (§3.2, §4.10). Inline rows up to `work.import_inline_max_rows` are validated in this transaction;
- * a file import is `received` and processed by `work.process_item_import` once 26's file port reads it.
+ * a file import is `received` and processed by `work.process_item_import` once 26's file port reads it. `source`
+ * names the arrival channel and has to match the caller: `api` is the lab API only (L-17, the key is recorded),
+ * `upload` and `bucket` carry a stored file (`channelMismatch`).
  */
 export const ImportItems = defineCommand({
   name: 'work.ImportItems',
@@ -172,6 +191,9 @@ export const ImportItems = defineCommand({
   authorize: mayImport,
   handler: async (ctx, input) => {
     if (!(await canWriteItems(ctx, input.labOrgId))) return fail(WORK_ERRORS.forbidden);
+    const channel = channelMismatch(ctx.actor, input.source, input.fileId);
+    if (channel === 'not_on_api') return fail(WORK_ERRORS.forbidden);
+    if (channel === 'no_file') return fail(WORK_ERRORS.importFileUnreadable);
     const p = await readNumbers(ctx, ['work.import_inline_max_rows']);
     if (!p.ok) return p;
     return ctx.asWriter('work', async (w) => {
