@@ -14,7 +14,7 @@ import { RequestMoreInformation } from '../../src/commands/request-more-informat
 import { SetJurisdictionEligibility } from '../../src/commands/set-jurisdiction-eligibility';
 import { StartApplication } from '../../src/commands/start-application';
 import { WithdrawApplication } from '../../src/commands/withdraw-application';
-import { GetConflictExclusions, GetEngagementTerms, GetIdentitySummary, GetLegalDocument, GetPanelCapacity, GetPanelFacts, GetReusableSteps, GetStandingStatus, GetTaxonomy } from '../../src/infra/upstream';
+import { GetConflictExclusions, GetEngagementTerms, GetIdentitySummary, GetLegalDocument, GetPanelCapacity, GetPanelFacts, GetReusableSteps, GetStandingStatus, GetTaxonomy, ListDeclaredConflicts } from '../../src/infra/upstream';
 import { closeDb, withRollback, type Harness } from './harness';
 
 afterAll(closeDb);
@@ -103,6 +103,15 @@ function upstream(h: Harness, steps: 'done' | 'open', target: Target = { engagem
     activeNoticeCount: 0, nextNoticeEndOn: null, mostUrgent: null, computedAt: at,
   }));
   h.fake(GetConflictExclusions, () => []);
+  /*
+   * `refreshExclusions` (`src/commands/support.ts:68`) asks 10 "who has declared a conflict about this
+   * applicant" while a decision is drafted. 10 registers this query in production
+   * (`modules/iam/src/registry.ts:218`); unfaked here it answered `IAM.QUERY_NOT_REGISTERED` and the two C8
+   * decision tests failed as `VETTING.DEPENDENCY_UNAVAILABLE` — visible only once the suite started printing
+   * `error.details`. Empty is the honest answer for a freshly created applicant nobody has declared anything
+   * about, and the exclusion rules themselves are asserted by the conflict tests that fake it non-empty.
+   */
+  h.fake(ListDeclaredConflicts, () => []);
   h.fake(GetTaxonomy, () => ({
     versionNo: 1, publishedAt: at,
     fields: [{ id: target.fieldId, parentId: null, slug: 'sample-field', label: 'Sample field', synonyms: [], depth: 0, status: 'active' as const }],
@@ -115,8 +124,11 @@ function upstream(h: Harness, steps: 'done' | 'open', target: Target = { engagem
     isArchive: false, supersededAt: null, pendingVersion: null, changeStrip: [], ownAcceptance: null,
   }));
   h.fake(GetIdentitySummary, () => ({ hasLegalName: true, legalNameLocked: false, residenceCountry: null, taxResidenceCountry: null, identityStatus: 'passed' as const, eligibilityStatus: 'eligible' as const }));
-  // 11 answers a bare array, and only these five step kinds (no `availability`, no `phone`).
-  const kinds = ['profile', 'credentials', 'identity', 'work_authorisation', 'background_check'] as const;
+  // 11 answers a bare array. `availability` is in it now — 11 added the step kind to `GetReusableSteps` because
+  // 12 plans the step as `required` and nothing could mark it done, which is what kept these four tests red and
+  // made `under_review` unreachable in production. `phone` is still absent: it is optional, and 12 learns it from
+  // `iam.contact_point.verified` rather than from 11.
+  const kinds = ['profile', 'credentials', 'identity', 'work_authorisation', 'availability', 'background_check'] as const;
   h.fake(GetReusableSteps, () => kinds.map((kind) => (steps === 'done'
     ? { kind, status: 'done' as const, doneAt: at, reusableUntil: null, blockingReason: null }
     : { kind, status: 'not_started' as const, doneAt: null, reusableUntil: null, blockingReason: null })));
