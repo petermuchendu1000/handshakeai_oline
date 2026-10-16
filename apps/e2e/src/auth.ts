@@ -59,6 +59,12 @@ export function totp(secretBase32: string, now: number = Date.now()): string {
   return String(code).padStart(6, '0');
 }
 
+/**
+ * TOTP secrets this run enrolled, by persona. In memory only and never written anywhere: a factor is
+ * enrolled once per persona per database, and the next run against a fresh stack enrols a new one.
+ */
+const secrets = new Map<PersonaKey, string>();
+
 interface AdminLink {
   readonly tokenHash: string;
   readonly type: string;
@@ -104,10 +110,56 @@ export async function signIn(page: Page, persona: PersonaKey): Promise<void> {
   if (attempt === undefined) throw new Error('no pa_si sign-in-attempt cookie after submitting the address');
   await page.goto(`${base}/api/auth/confirm?attempt=${attempt}&token_hash=${tokenHash}&type=${type}`);
 
-  if (spec.totp) {
-    await page.waitForURL(/\/auth\/mfa/);
-    await page.getByLabel(/code/i).fill(totp(personaTotpSecret(persona)));
+  if (spec.totp) await completeTotp(page, persona);
+}
+
+/**
+ * Second factor for a staff persona, by enrolling if the account has no factor yet and by answering
+ * the challenge if it has.
+ *
+ * Enrolment lives here rather than in the seeder on purpose. MFA factors are GoTrue's
+ * (`auth.mfa_factors`), which 10 §1 lists as an upstream the system does not own, so there is no
+ * column for the seeder to write and a "seeded secret" could only ever be a value that does not
+ * work. The product already has the one correct path — S-04, which staff are *forced* through on
+ * first sign-in (10 §8) — so the suite walks it, keeps the secret for the run, and gets the enrolment
+ * path exercised instead of bypassed.
+ *
+ * The selectors are the product's own and are the ones `modules/iam/test/e2e/auth.e2e.mjs` already
+ * drives: `totp-secret` is the single test id S-04 exposes because a shared secret is not a role or a
+ * label (33 §7.9's "stable `data-testid`s only where roles and labels are not enough").
+ *
+ * UNVERIFIED in this container: there is no GoTrue here (no Docker, so the local `auth` schema is a
+ * stub with `auth.users` only), so this has not been run. It is why the three `ops_*` golden actions
+ * are `test.fixme` naming GoTrue rather than naming the seeder.
+ */
+async function completeTotp(page: Page, persona: PersonaKey): Promise<void> {
+  await page.waitForURL(/\/auth\/mfa/);
+  const supplied = personaTotpSecret(persona);
+
+  if (page.url().includes('/auth/mfa/setup')) {
+    // No factor yet: enrol. S-04 renders the shared secret, which becomes this run's secret.
+    const secret = (await page.getByTestId('totp-secret').textContent({ timeout: 15_000 }))?.trim();
+    if (secret === undefined || secret === '') {
+      throw new Error(`S-04 rendered no TOTP secret for ${persona}; cannot enrol a second factor`);
+    }
+    await page.getByLabel('6-digit code from the app').fill(totp(secret));
+    await page.getByRole('button', { name: /verify|continue|confirm/i }).click();
+    // S-04 hands over ten recovery codes before it lets anyone past (10 §8).
+    await page.getByText('Save your recovery codes').waitFor({ timeout: 15_000 });
+    await page.getByRole('button', { name: /continue|done|saved/i }).click();
+    secrets.set(persona, secret);
+  } else {
+    const secret = supplied ?? secrets.get(persona);
+    if (secret === undefined) {
+      throw new Error(
+        `${persona} has an enrolled TOTP factor but this run holds no secret for it. A factor lives in ` +
+          `GoTrue's auth.mfa_factors, which neither this suite nor the seeder owns, so a pre-enrolled ` +
+          `account can only be signed in with E2E_PERSONA_${persona.toUpperCase()}_TOTP_SECRET. On a ` +
+          `fresh local Supabase the account has no factor and the suite enrols it through S-04 itself.`,
+      );
+    }
+    await page.getByLabel('6-digit code').fill(totp(secret));
     await page.getByRole('button', { name: /verify|continue/i }).click();
-    await page.waitForURL((candidate) => !candidate.pathname.includes('/auth/'));
   }
+  await page.waitForURL((candidate) => !candidate.pathname.includes('/auth/'));
 }

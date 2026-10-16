@@ -23,6 +23,8 @@
  * back in the failure message when a persona cannot act.
  */
 
+import { seeded, seedEnvLocation } from './seed-env.js';
+
 export const PERSONA_KEYS = [
   'applicant',
   'practitioner',
@@ -133,10 +135,11 @@ export class MissingPersona extends Error {
   constructor(key: PersonaKey, variable: string) {
     super(
       [
-        `persona "${key}" is not configured: ${variable} is not set.`,
+        `persona "${key}" is not configured: neither ${variable} nor an entry for it in`,
+        `${seedEnvLocation()}.`,
         `This suite does not invent fixtures. The persona comes from the \`e2e\` seed profile`,
-        `(33 §3.5: "\`demo\` plus fixed personas with stored login states for Playwright"), which does not`,
-        `exist in tooling/seed yet — \`seed --profile=e2e\` in main.yml is a silent no-op.`,
+        `(33 §3.5: "\`demo\` plus fixed personas with stored login states for Playwright"), which writes`,
+        `that dotenv file; run \`pnpm seed --profile=e2e\` against a local Supabase.`,
         `Needed for: ${PERSONAS[key].goldenAction}.`,
         `World: ${PERSONAS[key].world.join('; ')}.`,
       ].join(' '),
@@ -149,29 +152,36 @@ function envName(key: PersonaKey, suffix: string): string {
   return `E2E_PERSONA_${key.toUpperCase()}_${suffix}`;
 }
 
-/** The persona's sign-in address, from the environment. Throws `MissingPersona` when unseeded. */
+/**
+ * The persona's sign-in address. Never constructed — the seeder's dotenv or a real environment
+ * variable, and nothing else, because the address carries a per-run seed tag
+ * (`canary-<key>-<seedtag>@example.test`) that this package cannot know.
+ */
 export function personaEmail(key: PersonaKey): string {
   const name = envName(key, 'EMAIL');
-  const value = process.env[name];
-  if (value === undefined || value === '') throw new MissingPersona(key, name);
+  const value = seeded(name);
+  if (value === undefined) throw new MissingPersona(key, name);
   return value;
 }
 
-/** A staff persona's seeded TOTP secret (base32), from the environment. */
-export function personaTotpSecret(key: PersonaKey): string {
-  const name = envName(key, 'TOTP_SECRET');
-  const value = process.env[name];
-  if (value === undefined || value === '') throw new MissingPersona(key, name);
-  return value;
+/**
+ * A staff persona's TOTP secret, if one was supplied — and usually none is, by design.
+ *
+ * §7.9 says staff "complete TOTP with their seeded secret", but there is nowhere in our schema to
+ * seed one: MFA factors belong to Supabase Auth (10 §1 lists it as an upstream the system does not
+ * own), so the secret lives in GoTrue's `auth.mfa_factors`, which the seeder neither owns nor can
+ * reach. Rather than have the seeder emit a secret that cannot work, this suite enrols the factor
+ * itself through the product's own S-04 page on first sign-in and keeps the secret for the run
+ * (`auth.ts`). That also means the enrolment path is exercised rather than bypassed.
+ *
+ * So this returns undefined in the normal case, and a value only when someone has deliberately
+ * supplied one for an account that is already enrolled.
+ */
+export function personaTotpSecret(key: PersonaKey): string | undefined {
+  return seeded(envName(key, 'TOTP_SECRET'));
 }
 
-/** True when every persona this suite needs is configured. Used only to word skip reasons. */
+/** True when every persona this suite needs has an address. Used only to word skip reasons. */
 export function personasConfigured(): boolean {
-  return PERSONA_KEYS.every((key) => {
-    const email = process.env[envName(key, 'EMAIL')];
-    if (email === undefined || email === '') return false;
-    if (!PERSONAS[key].totp) return true;
-    const secret = process.env[envName(key, 'TOTP_SECRET')];
-    return secret !== undefined && secret !== '';
-  });
+  return PERSONA_KEYS.every((key) => seeded(envName(key, 'EMAIL')) !== undefined);
 }

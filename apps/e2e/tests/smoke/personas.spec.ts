@@ -5,14 +5,28 @@
  * named, not stubbed out and not conditionally skipped. The bodies are real: removing the `fixme` once
  * the dependency lands is the whole change.
  *
- * Blockers, in the order they have to be cleared:
+ * The blockers, each named on the test it blocks. They are specific defects, not "not ready":
  *
- *   B1  the `e2e` seed profile does not exist. 33 §3.5 defines it as "`demo` plus fixed personas with
- *       stored login states for Playwright"; `tooling/seed` has `minimal` and `slice`, and `demo` does
- *       not exist either. `main.yml`'s `pnpm run --if-present seed --profile=e2e` is a silent no-op.
- *       `src/personas.ts` states the persona contract this suite needs.
- *   B2  E-01 Start application is dead in production, and is being fixed separately. Nothing in this
- *       suite is built on it until it holds.
+ *   B1  `staffing.ComposeOffer` answers `STAFFING.DEPENDENCY_UNAVAILABLE {"cause":"offer_facts_unsourced"}`:
+ *       twelve engagement terms an offer must state that no command in the system can fill
+ *       (documents, acceptedQualifications, supportRoute, payoutSchedule, paidActivities,
+ *       overrunCapBps, requiresIdentityVerification, requiresCalibration, requiresClientChecks,
+ *       taskFamily, excludeConcurrentTaskFamily, acceptsParentField), six of which need founder
+ *       decisions. No offer means no placement, no brief, no review, no delivery batch and nothing
+ *       payable — so it blocks four of the six golden actions here, and the `privacy` and `resilience`
+ *       projects with them. This is the deepest blocker in the system.
+ *   B2  `vetting.StartApplicationIntent` answers `VETTING.DEPENDENCY_UNAVAILABLE
+ *       {"query":"labs.GetEngagementTerms","code":"LABS.UNAUTHENTICATED"}` — module 13's query
+ *       refusing the applicant. The rest of E-01's world now exists (the engagement opens with a
+ *       `live` public listing and a signed SOW), so this is the last thing between the suite and a
+ *       real apply.
+ *   B3  No GoTrue here. A staff second factor is a row in `auth.mfa_factors`, which belongs to
+ *       Supabase Auth (10 §1 lists it as an upstream the system does not own). This container has no
+ *       Docker, so the local `auth` schema is a stub with `auth.users` only and there is no factor to
+ *       enrol or challenge. CI runs the real GoTrue through `supabase start`, where `src/auth.ts`
+ *       enrols the factor through S-04 itself — so B3 is a local blocker, not a seeder one.
+ *   B4  `pay.run` answers `PAY.RUN_CHECKS_FAILED {"reason":"no_payable_items"}`, downstream of B1:
+ *       nothing is payable until a brief has been worked.
  *
  * The journey suites `e2e.j1_…`–`e2e.j7_…` of §7.9 / 32 §12.3 run BELOW the browser, in
  * `apps/web/test/journeys/`, and are not this package's. The browser walk-throughs of the same
@@ -22,7 +36,7 @@ import { expect, test } from '../../src/fixtures.js';
 import { origin } from '../../src/surfaces.js';
 
 test.fixme(
-  'e2e.smoke.golden_apply [blocked: B1 e2e seed profile; B2 E-01 Apply is dead in production]',
+  'e2e.smoke.golden_apply [blocked: B2 vetting.StartApplicationIntent -> labs.GetEngagementTerms LABS.UNAUTHENTICATED]',
   async ({ page, as }) => {
     await as('applicant');
     // The applicant reaches E-01 from a published engagement listing, not by URL, so the smoke test
@@ -37,7 +51,7 @@ test.fixme(
   },
 );
 
-test.fixme('e2e.smoke.golden_open_and_submit_a_brief [blocked: B1 e2e seed profile]', async ({ page, as }) => {
+test.fixme('e2e.smoke.golden_open_and_submit_a_brief [blocked: B1 staffing.ComposeOffer offer_facts_unsourced, so no placement and no brief]', async ({ page, as }) => {
   await as('practitioner');
   await page.goto(`${origin('app')}/home`);
   await page.getByRole('link', { name: /brief/i }).first().click();
@@ -47,7 +61,7 @@ test.fixme('e2e.smoke.golden_open_and_submit_a_brief [blocked: B1 e2e seed profi
   await expect(page).toHaveURL(/\/w\/[^/]+\/submitted$/);
 });
 
-test.fixme('e2e.smoke.golden_review [blocked: B1 e2e seed profile]', async ({ page, as }) => {
+test.fixme('e2e.smoke.golden_review [blocked: B1 staffing.ComposeOffer offer_facts_unsourced, so nothing is submitted to review]', async ({ page, as }) => {
   await as('referee');
   await page.goto(`${origin('app')}/record/reviews`);
   await page.getByRole('link').filter({ hasText: /review/i }).first().click();
@@ -61,7 +75,7 @@ test.fixme('e2e.smoke.golden_review [blocked: B1 e2e seed profile]', async ({ pa
  * browser context signed in as a different person, and the approval control must be absent for the
  * preparer.
  */
-test.fixme('e2e.smoke.golden_approve_a_pay_run_as_two_staff [blocked: B1 e2e seed profile]', async ({ browser }) => {
+test.fixme('e2e.smoke.golden_approve_a_pay_run_as_two_staff [blocked: B4 pay.run no_payable_items (downstream of B1); B3 no GoTrue locally]', async ({ browser }) => {
   const preparing = await browser.newContext();
   const preparer = await preparing.newPage();
   const approving = await browser.newContext();
@@ -84,7 +98,7 @@ test.fixme('e2e.smoke.golden_approve_a_pay_run_as_two_staff [blocked: B1 e2e see
   }
 });
 
-test.fixme('e2e.smoke.golden_publish_a_standard_release [blocked: B1 e2e seed profile]', async ({ page, as }) => {
+test.fixme('e2e.smoke.golden_publish_a_standard_release [blocked: B3 no GoTrue locally; the world for this one exists, so it is the first ops_* action to clear in CI]', async ({ page, as }) => {
   await as('ops_standards');
   await page.goto(`${origin('ops')}/projects`);
   await page.getByRole('link', { name: /standard/i }).first().click();
@@ -92,7 +106,7 @@ test.fixme('e2e.smoke.golden_publish_a_standard_release [blocked: B1 e2e seed pr
   await expect(page.getByRole('status')).toContainText(/published/i);
 });
 
-test.fixme('e2e.smoke.golden_accept_a_delivery [blocked: B1 e2e seed profile]', async ({ page, as }) => {
+test.fixme('e2e.smoke.golden_accept_a_delivery [blocked: B1 staffing.ComposeOffer offer_facts_unsourced, so no delivery batch exists]', async ({ page, as }) => {
   await as('lab_admin');
   await page.goto(`${origin('labs')}/`);
   await page.getByRole('link', { name: /deliver/i }).first().click();

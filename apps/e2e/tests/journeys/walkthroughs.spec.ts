@@ -8,9 +8,11 @@
  * runs them through `@pantheons/web`'s own `test:journeys` script.
  *
  * Each walk-through is a sequence over several personas and several surfaces, so every one of them
- * waits on the `e2e` seed profile (33 §3.5) and on the screens it walks. They are listed here as one
- * `test.fixme` apiece, named for the journey, so the `journeys` project reports seven outstanding
- * walk-throughs rather than reporting nothing at all.
+ * waits on the same deepest blocker — `staffing.ComposeOffer` answering
+ * `STAFFING.DEPENDENCY_UNAVAILABLE {"cause":"offer_facts_unsourced"}`, which stops any practitioner
+ * being placed and so stops every journey past its first step — and on the screens it walks. They are
+ * listed here as one `test.fixme` apiece, named for the journey, so the `journeys` project reports
+ * seven outstanding walk-throughs rather than reporting nothing at all.
  */
 import { test } from '../../src/fixtures.js';
 
@@ -26,7 +28,7 @@ const JOURNEYS: readonly { readonly id: string; readonly name: string; readonly 
 
 for (const journey of JOURNEYS) {
   test.fixme(
-    `${journey.id}_browser_walkthrough: ${journey.name} (${journey.surfaces}) [blocked: e2e seed profile, 33 §3.5; below-browser suite is apps/web/test/journeys]`,
+    `${journey.id}_browser_walkthrough: ${journey.name} (${journey.surfaces}) [blocked: staffing.ComposeOffer offer_facts_unsourced; below-browser suite is apps/web/test/journeys]`,
     async () => {
       throw new Error(`${journey.id} browser walk-through is not written yet`);
     },

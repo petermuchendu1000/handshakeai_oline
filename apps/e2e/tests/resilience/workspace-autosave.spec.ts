@@ -3,14 +3,16 @@
  * reload, recovery from the IndexedDB mirror: 0 lost verdicts, ≤ 1 field lost (01 §3.4); Work log time
  * does not count while offline beyond the heartbeat timeout."
  *
- * Blocked on the `e2e` seed profile (33 §3.5) for a practitioner with an open brief, and on the
- * workspace's IndexedDB mirror existing in `apps/web`. The body is the real test.
+ * Blocked on `staffing.ComposeOffer` answering `STAFFING.DEPENDENCY_UNAVAILABLE
+ * {"cause":"offer_facts_unsourced"}` — twelve engagement terms an offer must state that no command can
+ * fill, so no practitioner is ever placed and no brief is ever open at `/w/*` — and on the workspace's
+ * IndexedDB mirror existing in `apps/web`. The bodies are the real tests.
  */
 import { expect, test } from '../../src/fixtures.js';
 import { origin } from '../../src/surfaces.js';
 
 test.fixme(
-  'e2e.resilience.workspace_autosave_survives_going_offline [blocked: e2e seed profile, 33 §3.5]',
+  'e2e.resilience.workspace_autosave_survives_going_offline [blocked: staffing.ComposeOffer offer_facts_unsourced, so no brief is open at /w/*]',
   async ({ page, context, as }) => {
     await as('practitioner');
     await page.goto(`${origin('app')}/home`);
@@ -35,7 +37,7 @@ test.fixme(
 );
 
 test.fixme(
-  'e2e.resilience.work_log_does_not_count_time_while_offline [blocked: e2e seed profile, 33 §3.5]',
+  'e2e.resilience.work_log_does_not_count_time_while_offline [blocked: staffing.ComposeOffer offer_facts_unsourced, so no work has been logged]',
   async ({ page, context, as }) => {
     await as('practitioner');
     await page.goto(`${origin('app')}/pay/work-log`);

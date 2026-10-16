@@ -30,8 +30,20 @@ test.describe('every MVP read page renders its facts', () => {
     });
   }
 
+  /**
+   * The five public MVP read pages that read the database: M-10 /pay, M-13 /eligibility, M-32 /trust,
+   * M-20 /ledger, S-12 /status. Each answers 500 with `CONFIG_INVALID: DATABASE_URL is not set` and
+   * nothing else — so they are unconfigured here, not broken, and this is not a product defect.
+   *
+   * Still `test.fixme`, and the reason is narrow: CI does start a local Supabase and the workflows now
+   * export DATABASE_URL to the web server, so this ought to pass there — but it has never been run,
+   * and arming a gate with an assertion nobody has seen pass is the mirror image of the defect this
+   * suite exists to remove. The first person to run the suite against the local stack should delete
+   * the `.fixme` (one line) and keep whatever it then says: if these five really do 500 with a
+   * database, that is an AP8 violation on five MVP pages and a red gate is the correct outcome.
+   */
   test.fixme(
-    'e2e.js_off.database_backed_read_pages_render_their_facts [blocked: needs local Supabase; these answer 500 without DATABASE_URL]',
+    'e2e.js_off.database_backed_read_pages_render_their_facts [unverified: never run against a local Supabase; delete the .fixme on the first run that has one]',
     async ({ page }) => {
       for (const mvp of DATABASE_READ_PAGES) {
         const response = await page.goto(url(mvp.surface, mvp.path));

@@ -60,7 +60,7 @@ test('e2e.privacy.no_analytics_identifier_before_consent', async ({ page }) => {
  * persona with a panel to look at.
  */
 test.fixme(
-  'labs.x10_no_canary_token_on_any_lab_page @control [blocked: e2e seed profile, 33 §3.5]',
+  'labs.x10_no_canary_token_on_any_lab_page @control [blocked: staffing.ComposeOffer offer_facts_unsourced, so no lab panel of practitioners exists to scan]',
   async ({ page, as, traffic }) => {
     await as('lab_admin');
     const labsPages = ['/', '/diligence', '/billing', '/security', '/security/access-log', '/settings/members'];
@@ -82,7 +82,7 @@ test.fixme(
  * the list can be pseudonymous while the detail view is not.
  */
 test.fixme(
-  'labs.x10_lab_panel_shows_the_pseudonym_and_no_identifier [blocked: e2e seed profile, 33 §3.5]',
+  'labs.x10_lab_panel_shows_the_pseudonym_and_no_identifier [blocked: staffing.ComposeOffer offer_facts_unsourced, so no lab panel exists]',
   async ({ page, as }) => {
     await as('lab_admin');
     await page.goto(`${origin('labs')}/`);
@@ -104,7 +104,7 @@ test.fixme(
  * 500 without a database, so there is no anonymous stand-in to point this at.
  */
 test.fixme(
-  'platform.csp_blocks_third_party_on_workspace @control [blocked: e2e seed profile, 33 §3.5]',
+  'platform.csp_blocks_third_party_on_workspace @control [blocked: staffing.ComposeOffer offer_facts_unsourced, so no practitioner has an open brief at /w/*]',
   async ({ page, as, traffic }) => {
     await as('practitioner');
     await page.goto(`${origin('app')}/home`);
