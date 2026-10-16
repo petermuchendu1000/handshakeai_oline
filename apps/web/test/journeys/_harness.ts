@@ -50,6 +50,7 @@ import {
   type Result,
   type SchemaName,
 } from '@pantheons/kernel';
+import * as platform from '@pantheons/platform';
 import {
   createEmit,
   deliverEvent,
@@ -221,7 +222,7 @@ export async function sha256Hex(text: string): Promise<string> {
  * SAME module instances the composition root loaded — one process, one module registry — so nothing is composed
  * twice and `queryRegistry`/`subscriptions` below still come from `src/server/composition.ts`.
  */
-const MODULES = { iam, profile, work, standing, vetting, ops, labs, comms, staffing, support, record, ledger, quality, delivery, pay, content };
+const MODULES = { iam, profile, work, standing, vetting, ops, labs, comms, staffing, support, record, ledger, quality, delivery, pay, content, platform };
 
 /** A command definition looked up by name: its input type is opaque, so the caller passes a plain object. */
 export type LooseCommand = CommandDefinition<string, z.ZodType, unknown>;
@@ -231,6 +232,11 @@ export interface DrainSummary {
   readonly failures: readonly { readonly consumer: string; readonly eventType: string; readonly eventId: string; readonly errorCode: string }[];
 }
 
+/**
+ * One `platform.consumer_receipts` row joined to its event's type. It carries an index signature because `sql()`
+ * is generic over `Record<string, unknown>` (postgres.js row shape); narrowing the row type instead would mean
+ * loosening the generic, which every other caller relies on.
+ */
 export interface Receipt {
   readonly consumer: string;
   readonly eventId: string;
@@ -238,6 +244,7 @@ export interface Receipt {
   readonly status: string;
   readonly attempts: number;
   readonly lastErrorCode: string | null;
+  readonly [column: string]: unknown;
 }
 
 export interface Journey {

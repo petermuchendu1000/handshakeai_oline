@@ -142,7 +142,7 @@ describeJourney('e2e.j1_practitioner_lifecycle', 'journey 1: a public listing to
           residenceCountry: 'GB',
           taxResidenceCountry: 'GB',
           // All three E-08 declarations, each with the hash of the exact copy shown (11 §4.6).
-          declarations: ['legal_to_contract', 'work_from_country', 'tell_us_of_changes'].map((key) => ({ key, accepted: true, copy_version_sha256: copySha })),
+          declarations: (['legal_to_contract', 'work_from_country', 'tell_us_of_changes'] as const).map((key) => ({ key, accepted: true, copy_version_sha256: copySha })),
           legalName: 'CANARY-NAME-7Q2K Sample Practitioner',
         }),
       );
@@ -386,7 +386,7 @@ describeJourney('e2e.j1_practitioner_lifecycle', 'journey 1: a public listing to
     for (const s of steps.all()) expect(s.decisionRecords, `step "${s.name}" removed Decision Records, which principle 2 forbids`).toBeGreaterThanOrEqual(0);
   });
 
-  it('e2e.j1_practitioner_lifecycle_relay_clean — every hand-off that dead-letters while the world is built and journey 1 runs is one of the ten recorded here', async () => {
+  it('e2e.j1_practitioner_lifecycle_relay_clean — every hand-off that dead-letters while the world is built and journey 1 runs is one of the eleven recorded here', async () => {
     /**
      * Read from `platform.consumer_receipts`, not from a drain's return value: a drain that happened inside a
      * helper reported its failures to the helper. A receipt that is not `processed` is a hand-off that retries to
@@ -400,27 +400,36 @@ describeJourney('e2e.j1_practitioner_lifecycle', 'journey 1: a public listing to
     // attempt, `work.on_qualification_attempt_started` on `vetting.qualification_attempt.started` was observed
     // dead-lettering with `WORK.INTERNAL` — §3.12 row 5. This journey cannot start an attempt (no application),
     // so it cannot reproduce it, and an entry that does not reproduce would fail the `fixed` assertion below.
-    const KNOWN: Readonly<Record<string, string>> = {
+    /**
+     * `fromWorld: true` means the world build itself produces it, so EVERY run must reproduce it whatever order
+     * vitest picks for the files (its default sequencer orders by file size, not by name). The others depend on
+     * which journeys have already run in this worker and are reported rather than asserted present.
+     */
+    const KNOWN: Readonly<Record<string, { readonly fromWorld: boolean; readonly why: string }>> = {
       'vetting.on_practitioner_created|profile.practitioner.created|VETTING.C1_STEP_TEMPLATE_INVALID':
-        '§3.12 row 2. The seeded `vetting.step_templates` give the UNPAID steps profile 240 s, credentials 300 s and identity 180 s, over the seeded C1.unpaid_step_max_seconds of 120. No application can be created by any route, so journey 1 stops at §3.2. OWED: the founder decides which of the two seeded values is wrong (see e2e.j1_practitioner_lifecycle_application_blocked).',
+        { fromWorld: true, why: '§3.12 row 2. The seeded `vetting.step_templates` give the UNPAID steps profile 240 s, credentials 300 s and identity 180 s, over the seeded C1.unpaid_step_max_seconds of 120. No application can be created by any route, so journey 1 stops at §3.2. OWED: the founder decides which of the two seeded values is wrong (see e2e.j1_practitioner_lifecycle_application_blocked).' },
       'record.on_engagement_opened|labs.engagement.opened|RECORD.INPUT_INVALID':
-        '§4.11 row 6 (19 `CreateSectorDefault`). 19 rejects the payload 13 emits, so a new engagement gets no default Record description. OWED: 13 and 19 disagree about the payload.',
+        { fromWorld: true, why: '§4.11 row 6 (19 `CreateSectorDefault`). 19 rejects the payload 13 emits, so a new engagement gets no default Record description. OWED: 13 and 19 disagree about the payload.' },
       'record.on_rate_method_published|pay.rate_method.published|RECORD.INPUT_INVALID':
-        '19 rejects 17\'s published-rate-method payload, so the ladder\'s pay steps are never refreshed from a new method version (C17, C18). OWED: 17 and 19 disagree about the payload.',
+        { fromWorld: true, why: '19 rejects 17\'s published-rate-method payload, so the ladder\'s pay steps are never refreshed from a new method version (C17, C18). OWED: 17 and 19 disagree about the payload.' },
       'delivery.on_sow_signed|labs.sow.signed|LABS.FORBIDDEN':
-        '§4.11 row 2 (21 `planScheduleFromSow`). 21\'s consumer reads 13 as a system actor and 13 refuses it, so a signed SOW produces no delivery schedule. OWED: 13 admits the system actor to the query 21 reads, or 21 reads another.',
+        { fromWorld: true, why: '§4.11 row 2 (21 `planScheduleFromSow`). 21\'s consumer reads 13 as a system actor and 13 refuses it, so a signed SOW produces no delivery schedule. OWED: 13 admits the system actor to the query 21 reads, or 21 reads another.' },
       'ops.on_sla_clock_stopped|platform.sla_clock.stopped|PLATFORM.EVENT_PAYLOAD_INVALID':
-        '25 rejects 26\'s own clock-stopped payload, so no SLA breach or on-time fact reaches A-27 from a stopped clock. OWED: 26 and 25 disagree about the payload.',
+        { fromWorld: true, why: '25 rejects 26\'s own clock-stopped payload, so no SLA breach or on-time fact reaches A-27 from a stopped clock. OWED: 26 and 25 disagree about the payload.' },
       'comms.notify_from_catalogue|iam.mfa_factor.enrolled|COMMS.RECIPIENTS_UNAVAILABLE':
-        '22 cannot resolve a recipient for a staff MFA enrolment, so the S-04 confirmation is never sent. OWED by 22 (or the event should have no notification type).',
+        { fromWorld: true, why: '22 cannot resolve a recipient for a staff MFA enrolment, so the S-04 confirmation is never sent. OWED by 22 (or the event should have no notification type).' },
       'comms.notify_from_catalogue|content.legal_document.published|COMMS.RECIPIENTS_UNAVAILABLE':
-        '22 cannot resolve recipients for a published legal document, so the C19 change notice is never sent. OWED by 22.',
+        { fromWorld: true, why: '22 cannot resolve recipients for a published legal document, so the C19 change notice is never sent. OWED by 22.' },
       'comms.notify_from_catalogue|labs.standard_release.published|COMMS.RECIPIENTS_UNAVAILABLE':
-        '§4.11 row 4 (22 S-26.4). The Standard-release notice to practitioners is never sent, which is a C3 Rule Lock notice. OWED by 22.',
+        { fromWorld: true, why: '§4.11 row 4 (22 S-26.4). The Standard-release notice to practitioners is never sent, which is a C3 Rule Lock notice. OWED by 22.' },
       'comms.notify_from_catalogue|labs.standard_version.submitted|COMMS.FACTS_UNAVAILABLE':
-        '22 cannot read the facts for the approval-request notice, so a submitted Standard version notifies nobody. OWED by 22 or 13.',
+        { fromWorld: true, why: '22 cannot read the facts for the approval-request notice, so a submitted Standard version notifies nobody. OWED by 22 or 13.' },
       'comms.notify_from_catalogue|labs.project_scope.submitted|COMMS.FACTS_UNAVAILABLE':
-        '22 cannot read the facts for the scope-submitted notice (L-02 → A-09). OWED by 22 or 13.',
+        { fromWorld: true, why: '22 cannot read the facts for the scope-submitted notice (L-02 → A-09). OWED by 22 or 13.' },
+      'comms.notify_from_catalogue|iam.account_deletion.scheduled|COMMS.FACTS_UNAVAILABLE': {
+        fromWorld: false,
+        why: 'journey 6 (§8.2). 22 cannot read the facts for the deletion-scheduled notice, so the confirmation "with the date and Cancel deletion" that §8.2 promises the practitioner is never sent. OWED by 22.',
+      },
     };
 
     const failing = await j.failingReceipts();
@@ -437,11 +446,14 @@ describeJourney('e2e.j1_practitioner_lifecycle', 'journey 1: a public listing to
       unrecorded,
       `hand-offs that dead-letter and are NOT recorded in this census. Each one is a module that cannot read what its producer emits: report it with its code and add it here.\n${unrecorded.join('\n')}`,
     ).toEqual([]);
-    const fixed = Object.keys(KNOWN).filter((k) => !seen.has(k)).sort();
+    // The world-build entries must reproduce on every run; a fixed one must be deleted from the census.
+    const fixed = Object.entries(KNOWN).filter(([k, v]) => v.fromWorld && !seen.has(k)).map(([k]) => k).sort();
     expect(
       fixed,
-      `recorded dead letters this run did NOT reproduce. Either the hand-off is fixed (delete the entry and say so) or this journey no longer exercises it:\n${fixed.map((k) => `${k} — ${KNOWN[k] as string}`).join('\n')}`,
+      `recorded dead letters that the world build no longer reproduces. Either the hand-off is fixed (delete the entry and say so) or the world no longer emits the event:\n${fixed.map((k) => `${k} — ${(KNOWN[k] as { why: string }).why}`).join('\n')}`,
     ).toEqual([]);
+    const notSeen = Object.entries(KNOWN).filter(([k, v]) => !v.fromWorld && !seen.has(k)).map(([k]) => k);
+    if (notSeen.length > 0) report(`    recorded dead letters this run did not reach (their journey had not run yet in this worker): ${notSeen.join(', ')}`);
   });
 
   it('e2e.j1_practitioner_lifecycle_qualification_pay — qualification time is paid from the Work log whatever the result (C1)', async () => {
