@@ -2,7 +2,7 @@
  * Helpers every staffing command shares: recording a Decision Record through the standing kernel (00 §12.1, 37 §5)
  * and the subject and commitment facts staffing's DRs carry. Not a command file.
  */
-import { ok, type CommandContext, type CommitmentId, type Result } from '@pantheons/kernel';
+import { ok, toUuid, type CommandContext, type CommitmentId, type Result } from '@pantheons/kernel';
 
 export interface DrInput {
   action: `${string}/${string}`;
@@ -20,7 +20,18 @@ export interface DrInput {
   evidence?: { evidenceItemId: string; visible: boolean }[] | undefined;
 }
 
-/** `ctx.recordDecision`; fails closed (STANDING.KERNEL_NOT_WIRED until 18 wires it) and returns the DR id. */
+/**
+ * `ctx.recordDecision`; fails closed (STANDING.KERNEL_NOT_WIRED until 18 wires it) and returns the DR id.
+ *
+ * **As a UUID, not as the canonical typed id.** 18 answers `decisionRecordId` as `formatTypedId('dcr', …)`
+ * (`modules/standing/src/infra/decision-recorder.ts`), which is the right shape on a surface (00 §10) and the
+ * wrong one for a column: every `decision_record_id` in `staffing.*` is `uuid`, so each of the fourteen call
+ * sites that stores what `decide()` returns inserted `dcr_<crockford>` into a uuid column and raised SQLSTATE
+ * 22P02 -- surfacing as `STAFFING.INTERNAL`, with no clue which value was bad. Measured on a clean database:
+ * `SetPanelIntake` reached `insertIntakeSetting` and died there, so no panel could open intake even with a
+ * current forecast and a second approver. `toUuid` here fixes every caller at once; 23 does the same at each
+ * call site (`modules/content/src/commands/legal.ts`).
+ */
 export async function decide(ctx: CommandContext, d: DrInput): Promise<Result<string>> {
   const recorded = await ctx.recordDecision({
     action: d.action,
@@ -36,7 +47,7 @@ export async function decide(ctx: CommandContext, d: DrInput): Promise<Result<st
     ...(d.facts ? { facts: d.facts } : {}),
     ...(d.evidence ? { evidence: d.evidence } : {}),
   });
-  return recorded.ok ? ok(recorded.value.decisionRecordId) : recorded;
+  return recorded.ok ? ok(toUuid(recorded.value.decisionRecordId)) : recorded;
 }
 
 /** The civil date of the command's instant in a zone (00 §7.2). */
