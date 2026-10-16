@@ -3,7 +3,7 @@
 // The migrations and this file hold the same rows; comms.SyncCatalogue upserts them into comms.notification_types
 // at release (35 R-143) and the unit test catalogue.matches_seed checks they agree. Never hand-edit: add a
 // migration and re-run the script.
-import type { CatalogueType } from './catalogue';
+import type { CatalogueType } from './catalogue-types';
 
 export const CATALOGUE_VERSION = 1;
 

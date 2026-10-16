@@ -3,8 +3,7 @@ import { PayLatePayDetected } from '@pantheons/contracts/pay';
 import { formatTypedId, ok, type CommandContext, type Result } from '@pantheons/kernel';
 import type { LateCause } from '../domain/types';
 import { q, type Tx } from '../infra/db';
-import type { HoldRow } from './_holds';
-import { readParameter } from './_shared';
+import { readParameter, type HoldRow } from './_shared';
 
 export const LATE_PARAMETER_KEYS = ['C5.late_credit_bps_per_business_day', 'C5.late_credit_minimum_minor', 'C5.late_credit_cap_bps', 'C5.late_credit_applies_to_released_holds'] as const;
 

@@ -5,25 +5,10 @@ import { holdResolution } from '../domain/holds-disputes';
 import { moneyJson } from '../domain/money';
 import { iso, newId, q, type Tx } from '../infra/db';
 import { getLines } from '../infra/lines';
-import { appendLineEvent, lineForEvent, payFail } from './_shared';
+import { appendLineEvent, lineForEvent, payFail, type HoldRow } from './_shared';
 import { maybeLateForReleasedHold } from './_late';
 
-export interface HoldRow {
-  readonly id: string;
-  readonly practitionerId: string;
-  readonly reasonCode: string;
-  readonly basisType: 'account_review' | 'ts_case' | 'pay_dispute' | 'review';
-  readonly basisId: string;
-  readonly status: 'proposed' | 'active' | 'resolved' | 'rejected';
-  readonly proposedBy: string;
-  readonly proposedDrId: string;
-  readonly approvedBy: string | null;
-  readonly heldAmountMinor: bigint;
-  readonly currency: string;
-  readonly holdSlaClockId: string | null;
-  readonly activatedAt: string | null;
-  readonly lineIds: string[];
-}
+export type { HoldRow };
 
 export async function getHold(tx: Tx, id: string, forUpdate = false): Promise<HoldRow | null> {
   const rows = await q(tx).unsafe<{ id: string; practitioner_id: string; reason_code: string; basis_type: HoldRow['basisType']; basis_id: string; status: HoldRow['status']; proposed_by: string; proposed_dr_id: string; approved_by: string | null; held_amount_minor: string; currency: string; hold_sla_clock_id: string | null; activated_at: Date | null; line_ids: string[] | null }[]>(
