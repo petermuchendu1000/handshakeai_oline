@@ -134,7 +134,12 @@ export async function recordVerification(ctx: CommandContext, input: RecordInput
         break;
       case 'needs_attention':
         await setCredentialState(w, c.id, { status: 'needs_attention', currentVerificationId: c.status === 'verified' ? null : vid, attentionCode: input.attentionCode, attentionDetail: input.attentionDetail });
-        if (c.slaClockId && drId) await pauseClock(w, c.slaClockId, 'waiting_for_practitioner', drId, ca);
+        // `waiting_for_practitioner_documents`, the reason `SLA-CRED-VERIFY` actually allows
+        // (`20261010400000_platform_calendar_readers_and_clock_catalogue.sql:280`; 26 §2.2 gives it as the
+        // example). `waiting_for_practitioner` is `SLA-PAY-DISPUTE`'s reason and `platform.pause_clock`
+        // refuses it here with `PLATFORM.PAUSE_REASON_NOT_ALLOWED` (22023), which rolled the whole command
+        // back — so no credential could ever enter `needs_attention` and the E-03/E-07 loop was dead.
+        if (c.slaClockId && drId) await pauseClock(w, c.slaClockId, 'waiting_for_practitioner_documents', drId, ca);
         break;
       case 'unverifiable':
         await setCredentialState(w, c.id, { status: 'unverifiable', currentVerificationId: vid });
@@ -258,11 +263,16 @@ export const ApproveForgeryReferral = defineCommand({
         subjectPractitionerId: c.practitionerId, commitments: ['C4', 'C16'], secondApproverUserId: ctx.actor.userId as string, facts: { proposed_by: proposer },
       });
       if (!dr.ok) return dr;
+      // `ctx.recordDecision` answers the **typed** id `dcr_…` (00 §9.1). Converted once, here, so only one
+      // form of the id exists below: the uuid for the uuid sinks, and `tid('dcr', …)` for the event payload.
+      // Passing the typed id back into `tid('dcr', …)` is `TypeError: Not a UUID: dcr_…` (the same shape as
+      // the correct site at line 119 above).
+      const drUuid = toUuid(dr.value.decisionRecordId);
       const latest = await latestVerification(w, c.id);
-      await insertVerification(w, { credentialId: c.id, attemptKind: latest?.attemptKind ?? 'initial', method: latest?.method ?? 'document_review', result: 'forgery_referred', evidenceGrade: null, registryId: latest?.registryId ?? null, registryCheckedAt: null, matchSummary: null, evidenceItemId, decisionRecordId: toUuid(dr.value.decisionRecordId), decidedByKind: 'staff', decidedBy: proposer, secondApproverId: ctx.actor.userId, recordedBy: ctx.actor.userId });
+      await insertVerification(w, { credentialId: c.id, attemptKind: latest?.attemptKind ?? 'initial', method: latest?.method ?? 'document_review', result: 'forgery_referred', evidenceGrade: null, registryId: latest?.registryId ?? null, registryCheckedAt: null, matchSummary: null, evidenceItemId, decisionRecordId: drUuid, decidedByKind: 'staff', decidedBy: proposer, secondApproverId: ctx.actor.userId, recordedBy: ctx.actor.userId });
       await setPendingReferral(w, c.id, null, null);
-      if (c.slaClockId) await pauseClock(w, c.slaClockId, 'referred_to_trust_and_safety', toUuid(dr.value.decisionRecordId), clockActor(ctx));
-      const e = await ctx.emit(ProfileCredentialForgerySuspected, { credential_id: tid('crd', c.id), decision_record_id: tid('dcr', dr.value.decisionRecordId) }, { aggregateId: c.id, subjectPractitionerId: c.practitionerId });
+      if (c.slaClockId) await pauseClock(w, c.slaClockId, 'referred_to_trust_and_safety', drUuid, clockActor(ctx));
+      const e = await ctx.emit(ProfileCredentialForgerySuspected, { credential_id: tid('crd', c.id), decision_record_id: tid('dcr', drUuid) }, { aggregateId: c.id, subjectPractitionerId: c.practitionerId });
       return e.ok ? ok({ outcome: 'referred' as const }) : e;
     });
   },
@@ -288,7 +298,9 @@ export const ExpireCredential = defineCommand({
         if (!dr.ok) return dr;
         const vid = await insertVerification(w, { credentialId: c.id, attemptKind: 'scheduled_recheck', method: c.method ?? 'document_review', result: 'expired', evidenceGrade: null, registryId: null, registryCheckedAt: null, matchSummary: null, evidenceItemId: null, decisionRecordId: toUuid(dr.value.decisionRecordId), decidedByKind: 'system', decidedBy: null, secondApproverId: null, recordedBy: null });
         await setCredentialState(w, c.id, { status: 'expired', currentVerificationId: vid });
-        const e = await ctx.emit(ProfileCredentialExpired, { credential_id: tid('crd', c.id), basis: 'expiry_date', decision_record_id: tid('dcr', dr.value.decisionRecordId) }, { aggregateId: c.id, subjectPractitionerId: c.practitionerId, decisionRecordId: dr.value.decisionRecordId });
+        // `tid('dcr', …)` takes a **uuid**; `dr.value.decisionRecordId` is already `dcr_…` (00 §9.1). The meta
+        // field is the one place that does take the typed form.
+        const e = await ctx.emit(ProfileCredentialExpired, { credential_id: tid('crd', c.id), basis: 'expiry_date', decision_record_id: tid('dcr', toUuid(dr.value.decisionRecordId)) }, { aggregateId: c.id, subjectPractitionerId: c.practitionerId, decisionRecordId: dr.value.decisionRecordId });
         if (!e.ok) return e;
       }
       return ok({ expired: due.length });

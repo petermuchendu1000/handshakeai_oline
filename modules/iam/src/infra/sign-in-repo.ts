@@ -167,9 +167,13 @@ export async function insertSessionContext(
   },
 ): Promise<string> {
   const rows = await sqlOf(writer)<{ id: string }[]>`
-    insert into iam.session_contexts (session_id, user_id, actor_kind, host, lab_org_id, auth_method, aal, device_label,
+    insert into iam.session_contexts (session_id, user_id, actor_kind, host, lab_org_id, auth_method, aal, aal2_reached_at, device_label,
                                       device_sha256, is_new_device, last_seen_at, idle_expires_at, absolute_expires_at, created_by)
-    values (${s.sessionId}, ${s.userId}, ${s.actorKind}, ${s.host}, ${s.labOrgId}, ${s.authMethod}, ${s.aal}, ${s.deviceLabel},
+    values (${s.sessionId}, ${s.userId}, ${s.actorKind}, ${s.host}, ${s.labOrgId}, ${s.authMethod}, ${s.aal},
+            -- A session created already at aal2 (the provider verified a factor before CompleteSignIn ran) has
+            -- reached aal2 now. Without this stamp iam.RequireRecentMfa (35 R-081) reads "no step-up ever" and
+            -- fails closed, which locks the owner out of E-50 and E-49 on a session they just proved twice.
+            case when ${s.aal} = 'aal2' then now() end, ${s.deviceLabel},
             ${s.deviceSha256}, ${s.isNewDevice}, now(), ${s.idleExpiresAt}, ${s.absoluteExpiresAt}, ${s.userId})
     returning id`;
   const id = rows[0]?.id;
@@ -177,14 +181,21 @@ export async function insertSessionContext(
   return id;
 }
 
-/** Raises the observed assurance level; never lowers it. */
+/**
+ * Raises the observed assurance level; never lowers it.
+ *
+ * An `aal2` assertion always re-stamps `aal2_reached_at` — the moment of the step-up, which
+ * `iam.RequireRecentMfa` measures against (`35` R-081) — including on a session that is **already** `aal2`.
+ * A caller only passes `aal2` once the provider has verified a factor, so that is a fresh step-up; scoping
+ * the write to `aal = 'aal1'` would make the S-04 re-challenge (10 §4.1 replay branch) and `EnrollMfaFactor`
+ * silent no-ops, leaving a stale session permanently unable to pass its own step-up check.
+ */
 export async function raiseSessionAal(writer: DbTransaction, sessionId: string, userId: string, aal: 'aal1' | 'aal2'): Promise<boolean> {
   const rows = await sqlOf(writer)<{ id: string }[]>`
     update iam.session_contexts
-       set aal = ${aal},
-           -- The moment of the step-up, which iam.RequireRecentMfa measures against (35 R-081).
-           aal2_reached_at = case when ${aal} = 'aal2' then now() else aal2_reached_at end
-     where session_id = ${sessionId} and user_id = ${userId} and revoked_at is null and (aal = 'aal1' and ${aal} = 'aal2')
+       set aal = 'aal2',
+           aal2_reached_at = now()
+     where session_id = ${sessionId} and user_id = ${userId} and revoked_at is null and ${aal} = 'aal2'
     returning id`;
   return rows.length > 0;
 }

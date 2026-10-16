@@ -226,7 +226,7 @@ describe('credentials (E-03, E-07, A-04; C16, C4, C11)', () => {
       if (!added.ok) throw new Error(added.error.code);
       await h.command(StartCredentialCheck, system(), { credentialId: added.value.credentialId });
       const attention = await h.command(RecordCredentialVerification, officer.actor, { credentialId: added.value.credentialId, method: 'document_review', result: 'needs_attention', attentionCode: 'name_mismatch', attentionDetail: 'The document shows a different surname.' });
-      expect(attention.ok).toBe(true);
+      expect(attention.ok, JSON.stringify(attention)).toBe(true);
       const paused = await h.sql<{ status: string }>('app_system', `select k.status from platform.sla_clocks k join profile.credentials c on c.sla_clock_id = k.id where c.id = $1`, [added.value.credentialId]);
       expect(paused[0]?.status).toBe('paused');
       const resolved = await h.command(ResolveCredentialAttention, p.actor, { credentialId: added.value.credentialId, resolution: 'confirm_name', explanation: 'Sample: I changed my surname after marriage.' });
@@ -310,7 +310,7 @@ describe('identity verification (E-06; C4, C15)', () => {
       const p = await practitioner(h);
       await h.sql('writer_profile', `insert into profile.identity_verifications (practitioner_id, method, attempt_no, status, provider, vendor_session_ref, started_at) values ($1, 'provider', 1, 'started', 'didit', $2, now())`, [p.practitionerId, `sess-p-${p.practitionerId}`]);
       const r = await h.command(ApplyIdentityVerificationResult, system('profile.apply_identity_verification_result'), { provider: 'didit', vendorSessionRef: `sess-p-${p.practitionerId}`, vendorEventId: 'e1', status: 'passed', failureCode: null, documentCountry: 'GB', documentType: 'passport', checksPassed: ['document', 'liveness', 'face_match'], fullName: 'Canary Sample' });
-      expect(r.ok && r.value.status).toBe('passed');
+      expect(r.ok && r.value.status, JSON.stringify(r)).toBe('passed');
       expect(recordedDecisions.at(-1)?.action).toBe('IDV/pass');
       const identity = await h.sql<{ legal_name: string; legal_name_locked_at: Date | null }>('app_system', `select legal_name, legal_name_locked_at from profile.practitioner_identities where practitioner_id = $1`, [p.practitionerId]);
       expect(identity[0]?.legal_name).toBe('Canary Sample');
