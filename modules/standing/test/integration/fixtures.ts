@@ -46,12 +46,28 @@ export async function publishTaxonomy(h: Harness): Promise<void> {
   await h.admin(`update standing.reason_code_versions set status = 'published', effective_from = now() - interval '1 minute' where version_no = 1 and status = 'draft'`);
 }
 
+/**
+ * An ACTIVE `SLA-APPEAL` definition for the test (`platform.start_clock` takes only
+ * `status = 'active'`, 26 §…; 35 R-136).
+ *
+ * 26's clock catalogue (`20261010400000_platform_calendar_readers_and_clock_catalogue.sql`) now seeds
+ * `SLA-APPEAL` v1 as **`draft`** — every C-linked clock stays draft until A-27 signs its commitment parameter
+ * off — so the blind `insert … on conflict (clock_code, version_no) do nothing` this used to do became a
+ * silent no-op from the moment that seed landed, and `start_clock` then raised
+ * `PLATFORM.DEFINITION_MISSING: SLA-APPEAL` inside every appeal command. It supersedes the active definition
+ * if there is one (`sla_definitions__immutable_after_active` allows `active -> superseded` and nothing else)
+ * and takes the next free `version_no`, so it collides with neither `uq_sla_definitions__active` (partial
+ * unique on `clock_code where status = 'active'`) nor `uq_sla_definitions__clock_code__version_no`. The
+ * seeded draft is left exactly as it is: whether SLA-APPEAL goes active in production is A-27's call, not a
+ * test's. Both statements are inside the test transaction and roll back with it.
+ */
 export async function appealClock(h: Harness): Promise<void> {
+  await h.admin(`update platform.sla_definitions set status = 'superseded' where clock_code = 'SLA-APPEAL' and status = 'active'`);
   await h.admin(`insert into platform.sla_definitions (clock_code, version_no, status, name, starts_on, stops_on, unit, target_parameter_key, calendar_rule,
                    allowed_extension_reasons, commitment_ids, owner_module, signoff_ref, effective_from)
-                 values ('SLA-APPEAL', 1, 'active', 'Appeal decided (test)', 'Appeal submitted', 'Decision published', 'business_days', 'C4.appeal_sla_business_days',
-                   'contracting_entity', '{practitioner_agreed_extension}', '{C4}', 'standing', 'A-27-TEST', now())
-                 on conflict (clock_code, version_no) do nothing`);
+                 select 'SLA-APPEAL', coalesce(max(version_no), 0) + 1, 'active', 'Appeal decided (test)', 'Appeal submitted', 'Decision published', 'business_days',
+                   'C4.appeal_sla_business_days', 'contracting_entity', '{practitioner_agreed_extension}', '{C4}', 'standing', 'A-27-TEST', now()
+                   from platform.sla_definitions where clock_code = 'SLA-APPEAL'`);
 }
 
 export async function evidence(h: Harness, practitionerId: string, source = 'ts_case'): Promise<string> {
