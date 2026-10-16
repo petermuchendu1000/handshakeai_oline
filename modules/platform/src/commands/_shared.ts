@@ -89,7 +89,7 @@ export function idempotencyScope(actor: ActorContext): Result<string> {
  * Runs a write group once per idempotency key (26 §4.9, §3.3) — now by letting the kernel do it.
  *
  * `executeCommand` claims the command's declared `idempotencyKey` before the handler and completes it after
- * (ADR-0049), which is what 26 §4.9 item 3 actually asks for: "first in the command transaction ... and
+ * (ADR-0042), which is what 26 §4.9 item 3 actually asks for: "first in the command transaction ... and
  * `CompleteIdempotencyKey` last". This helper used to claim the same (scope, command, key) itself, so leaving it
  * in place would claim twice in one transaction: the second claim finds the first still `in_progress` and raises
  * `CONFLICT: idempotency key still processing`, failing every command that uses it.

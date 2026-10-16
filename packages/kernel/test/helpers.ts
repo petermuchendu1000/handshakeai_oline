@@ -5,7 +5,6 @@ import {
   appError,
   formatTypedId,
   instant,
-  fail,
   ok,
   prepareEvent,
   uuidV7FromParts,

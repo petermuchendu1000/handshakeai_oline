@@ -151,7 +151,7 @@ export async function withRollback(fn: (h: Harness) => Promise<void>, seed: Part
       parameters: params,
       flags,
       // 26's ClaimIdempotencyKey/CompleteIdempotencyKey (26 §4.9 item 3): `executeCommand` claims a declared
-      // `idempotencyKey` around the handler, and refuses the command when this is absent (ADR-0049).
+      // `idempotencyKey` around the handler, and refuses the command when this is absent (ADR-0042).
       idempotency: sqlIdempotencyStore(),
     };
   }

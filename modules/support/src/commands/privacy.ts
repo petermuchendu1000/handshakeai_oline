@@ -38,7 +38,7 @@ export const OpenPrivacyRequest = defineCommand({
     subjectPractitionerId: z.uuid().optional(),
     captchaVerified: z.boolean().optional(),
     // 26 §2.2's own rule (8–255); `max(100)` with no floor let a 1–7 character key through zod and into
-    // `ck_idempotency_keys__key`, aborting the transaction with an opaque `25P02` (ADR-0049).
+    // `ck_idempotency_keys__key`, aborting the transaction with an opaque `25P02` (ADR-0042).
     idempotencyKey: idempotencyKeySchema().optional(),
   }),
   output: z.object({ privacyRequestId: z.uuid(), ref: z.string(), ticketId: z.uuid().nullable(), dueAt: z.string() }),

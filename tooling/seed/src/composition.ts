@@ -173,7 +173,7 @@ export function createRuntime(options: { seed: string; startAt: string; database
       parameters,
       flags,
       // 26's ClaimIdempotencyKey/CompleteIdempotencyKey (26 §4.9 item 3): `executeCommand` claims a declared
-      // `idempotencyKey` around the handler, and refuses the command when this is absent (ADR-0049). The
+      // `idempotencyKey` around the handler, and refuses the command when this is absent (ADR-0042). The
       // seeder drives real commands with real keys, so it needs the real store, not a stub.
       idempotency: idempotencyStore,
     };

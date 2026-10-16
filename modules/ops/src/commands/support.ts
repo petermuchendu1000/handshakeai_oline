@@ -1,12 +1,13 @@
 /**
  * Shared pieces of ops commands: authorisation predicates (25 §6.1), the error helper, idempotency keys (25 §5.1
- * "All staff commands take an idempotencyKey … stored in platform.idempotency_keys for 24 h"), the commitment and
+ * "All staff commands take an idempotencyKey … stored in platform.idempotency_keys for 24 h", honoured by the
+ * kernel since ADR-0042), the commitment and
  * operational parameter reads, and the role label recorded on DRs (D-40: role, never a name).
  */
-import { fail, idempotencyScopeFor, ok, type ActorContext, type CommandContext, type ErrorCode, type Result, type StaffRole } from '@pantheons/kernel';
+import { fail, ok, type ActorContext, type CommandContext, type ErrorCode, type Result, type StaffRole } from '@pantheons/kernel';
 import { z } from 'zod';
 import { OPS_ERRORS, type OpsErrorName } from '../domain/errors';
-import { commitmentParameter, numberConfig, sha256Of, sql } from '../infra/db';
+import { commitmentParameter, numberConfig } from '../infra/db';
 
 export function ofail(name: OpsErrorName, details?: Record<string, unknown>): Result<never> {
   const e = OPS_ERRORS[name];
@@ -52,7 +53,7 @@ export const LEAD_ROLES: readonly StaffRole[] = ['ts_lead', 'appeals_lead', 'wel
  * Runs a write group once per idempotency key — now by letting the kernel do it.
  *
  * `executeCommand` claims the command's declared `idempotencyKey` before the handler and completes it after
- * (ADR-0049), which is what 26 §4.9 item 3 asks for: "first in the command transaction ... and
+ * (ADR-0042), which is what 26 §4.9 item 3 asks for: "first in the command transaction ... and
  * `CompleteIdempotencyKey` last". This helper used to claim the same (scope, command, key) itself, so leaving it
  * in place would claim twice in one transaction: the second claim finds the first still `in_progress` and raises
  * `CONFLICT: idempotency key still processing`, failing every ops command that uses it.

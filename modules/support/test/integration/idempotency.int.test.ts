@@ -7,7 +7,7 @@
  * guard is the per-requester open-ticket cap), and `support.OpenPrivacyRequest` has none at all — so a retry also
  * started a SECOND statutory clock against the same C15 obligation.
  *
- * Both now go through the kernel's claim/complete (ADR-0049): the first call claims the key, the second replays the
+ * Both now go through the kernel's claim/complete (ADR-0042): the first call claims the key, the second replays the
  * stored response without running the handler.
  */
 import { afterAll, describe, expect, test } from 'vitest';

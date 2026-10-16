@@ -1,5 +1,5 @@
 /**
- * The tripwire for dead `idempotencyKey` inputs (00 §8.5, 26 §3.3, §4.9 item 3; ADR-0049).
+ * The tripwire for dead `idempotencyKey` inputs (00 §8.5, 26 §3.3, §4.9 item 3; ADR-0042).
  *
  * Eleven commands across four modules declared `idempotencyKey` in their input schema and never referenced it
  * again. The key was validated by zod and discarded: an input that looks like it provides retry safety and does

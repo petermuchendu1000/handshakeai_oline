@@ -10,7 +10,7 @@
  *
  * `standing.RecordPractitionerResponse` is the same shape (append, with a status guard that admits the status it
  * sets) and is covered by the same kernel claim, which now runs for every command whose parsed input carries a
- * key (ADR-0049).
+ * key (ADR-0042).
  */
 import { defineCommand, ok, toUuid } from '@pantheons/kernel';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';

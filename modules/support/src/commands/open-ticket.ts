@@ -48,7 +48,7 @@ export const OpenTicket = defineCommand({
       includeAiAnswer: z.boolean().default(false),
       // 26 §2.2's own rule (8–255), not `max(100)` with no floor: this command is claimed by the kernel, and a
       // 1–7 character key passed zod, then failed `ck_idempotency_keys__key` inside the claim and aborted the
-      // transaction — reaching the caller as an opaque `SUPPORT.INTERNAL {"sqlstate":"25P02"}` (ADR-0049).
+      // transaction — reaching the caller as an opaque `SUPPORT.INTERNAL {"sqlstate":"25P02"}` (ADR-0042).
       idempotencyKey: idempotencyKeySchema().optional(),
     }),
     output: openedOutput,

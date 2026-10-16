@@ -7,7 +7,7 @@
  * `idempotencyKey` in their input schema and never referenced it again. The key was validated by zod and thrown
  * away: an input that looks like it provides retry safety and does nothing. `executeCommand` now claims and
  * completes the key itself, so the guarantee comes from the door rather than from each handler remembering
- * (ADR-0049).
+ * (ADR-0042).
  *
  * The kernel may not touch a database (`kernel-has-no-io` in `tooling/arch/dependency-cruiser.cjs`: it depends on
  * zod only), so the claim is a PORT the composition root wires to 26's `security definer` functions — the same

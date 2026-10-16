@@ -70,7 +70,7 @@ export async function completeIdempotencyKey(tx: DbTransaction, input: { actor: 
  *
  * It exists because the kernel may not reach a database (`kernel-has-no-io`: it depends on zod only), and because
  * eleven commands declared the key and never referenced it again — the key was validated and discarded, so a
- * double-submitted form wrote a second row (ADR-0049). The request is hashed HERE rather than in the kernel for
+ * double-submitted form wrote a second row (ADR-0042). The request is hashed HERE rather than in the kernel for
  * the same reason, with the same SQL expression `onceForKey` uses, so a key claimed by either route carries the
  * same `request_sha256` and PLT-24 holds across both.
  */

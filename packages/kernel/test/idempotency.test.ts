@@ -1,5 +1,5 @@
 /**
- * `executeCommand`'s idempotency claim (26 §4.9 item 3, §3.3; ADR-0049).
+ * `executeCommand`'s idempotency claim (26 §4.9 item 3, §3.3; ADR-0042).
  *
  * Eleven commands declared `idempotencyKey` and never referenced it again, so these assertions are the ones that
  * were missing: that a declared key is claimed at all, that it is claimed under the writer role the grants

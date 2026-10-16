@@ -65,7 +65,7 @@ export interface CommandEnvironment {
    * stronger of the two designs. A required property is only checked where TypeScript can see the literal, so an
    * environment widened with `as never`, built in JavaScript, or spread from a partial still slips through — while
    * failing closed catches every one of them at run time and names the cause. Silently dropping the guard is the
-   * exact defect this port closes (ADR-0049), so it must not be reachable by forgetting to wire a field.
+   * exact defect this port closes (ADR-0042), so it must not be reachable by forgetting to wire a field.
    */
   readonly idempotency?: IdempotencyStore;
 }

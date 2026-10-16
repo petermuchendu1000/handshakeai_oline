@@ -89,14 +89,20 @@ describe('select … for update is only ever taken on a writer handle', () => {
 });
 
 describe('an idempotency scope is formatted, never a bare id', () => {
-  test('onceForKey takes its scope from idempotencyScopeFor', () => {
+  test('ops claims no idempotency key of its own, so it formats no scope', () => {
     // `ck_idempotency_keys__scope` accepts only `user:<uuid>`, `api_key:<uuid>` or `system`. A bare uuid, the word
-    // `anonymous`, and a system actor's job name all fail it, aborting the transaction so the caller sees
-    // `OPS.INTERNAL {"sqlstate":"25P02"}` for the aborted transaction instead of the constraint. The kernel owns
-    // the one formatter (`idempotencyScopeFor`), so ops must not build the value itself.
+    // `anonymous`, and a system actor's job name all fail it, aborting the transaction so the caller saw
+    // `OPS.INTERNAL {"sqlstate":"25P02"}` instead of the constraint — and ops had its own copy of that bug
+    // because it had its own copy of the rule.
+    //
+    // Since ADR-0042 the kernel claims a declared `idempotencyKey` around the whole command (26 §4.9 item 3), so
+    // `onceForKey` is a pass-through and ops neither claims nor scopes. This asserts the stronger property the
+    // old test was reaching for: not "ops uses the right formatter" but "ops does not format one at all", which
+    // is the only version of the rule that cannot drift out of step with 26's.
     const code = stripComments(readFileSync(join(srcDir, 'commands', 'support.ts'), 'utf8'));
-    expect(code).toMatch(/const scope = idempotencyScopeFor\(ctx\.actor\)/);
     expect(code).not.toMatch(/ctx\.actor\.userId \?\? ctx\.actor\.job/);
+    expect(code).not.toMatch(/claim_idempotency_key|complete_idempotency_key/);
+    expect(code).not.toMatch(/idempotencyScopeFor/);
   });
 
   test('no file in ops builds an idempotency scope of its own', () => {

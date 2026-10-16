@@ -219,7 +219,7 @@ export function commandEnvironment(tx: DbTransaction, actor: ActorContext, comma
     flags,
     // 26's ClaimIdempotencyKey/CompleteIdempotencyKey (26 §4.9 item 3): the kernel claims a declared
     // `idempotencyKey` around the handler, so retry safety no longer depends on each handler remembering
-    // (ADR-0049).
+    // (ADR-0042).
     idempotency: idempotencyStore,
   };
   // 26's analytics erasure port, when the pepper is configured. The kernel's `CommandEnvironment` has no slot for
