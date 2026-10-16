@@ -24,6 +24,7 @@ import type { ActorContext, StaffRole } from '@pantheons/kernel';
 import type { SeedRuntime } from '../composition';
 import { contractProject } from '../contracting';
 import { stableId } from '../determinism';
+import { enrolStaffMfa, openPanelIntake } from '../intake';
 import { bindPractitioner, createPersona, sha256Hex, type Persona } from '../personas';
 import { StepFailure, type Step, type StepContext } from '../steps';
 
@@ -90,9 +91,21 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
     if (!persona) throw new StepFailure(`persona ${key} was not created (an earlier step failed)`);
     return persona;
   };
+  /**
+   * A fact an earlier step was supposed to put in the world.
+   *
+   * The message does NOT claim an earlier step failed, because that is not the only way to get here and the
+   * wrong guess costs real time: `standardClauseId` was absent while every earlier step had PASSED, because
+   * `labs.SaveStandardClause` answers `{ clauseKey, result }` and the seed read `clauseId` through an `as` cast,
+   * so the assignment stored `undefined`. A step that passes while writing nothing is the likelier cause of the
+   * two, since `ctx.expect` already fails a step whose command refused — so the message names both and says
+   * which to check first.
+   */
   const need = <K extends keyof SliceWorld>(k: K): NonNullable<SliceWorld[K]> => {
     const v = world[k];
-    if (v === undefined || v === null) throw new StepFailure(`${String(k)} is missing (an earlier step failed)`);
+    if (v === undefined || v === null) {
+      throw new StepFailure(`${String(k)} is not in the world: either the step that sets it did not run, or it ran and stored nothing (check the summary above for a FAIL, and if there is none, the setter is reading a field its command does not return)`);
+    }
     return v as NonNullable<SliceWorld[K]>;
   };
 
@@ -122,9 +135,24 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
           { key: 'finance-one', displayName: 'Finance Approver One', host: 'ops', staffRoles: ['finance_approver'], team: 'finance' },
           { key: 'finance-two', displayName: 'Finance Approver Two', host: 'ops', staffRoles: ['finance_approver'], team: 'finance' },
           { key: 'content-designer', displayName: 'Content Designer', host: 'ops', staffRoles: ['content_designer', 'legal_approver'], team: 'content' },
-          { key: 'trust-lead', displayName: 'Trust and Safety Lead', host: 'ops', staffRoles: ['ts_lead'], team: 'trust_safety' },
+          // `delivery_lead` as well as `ts_lead`, so a second approver for panel intake exists at all:
+          // `intake:approve` maps only to `supply_ops` and `delivery_lead`, and `supply-ops` is the actor, so
+          // without a second holder `SetPanelIntake` above the recommendation has nobody to approve it.
+          { key: 'trust-lead', displayName: 'Trust and Safety Lead', host: 'ops', staffRoles: ['ts_lead', 'delivery_lead'], team: 'trust_safety' },
         ];
         for (const spec of specs) world.personas[spec.key] = await createPersona(rt, spec, corr());
+        /**
+         * Staff permissions never apply below `aal2` (10 §4.1, I-10-05), and `iam.eligible_staff_rows` enforces
+         * it with `u.mfa_enrolled_at is not null` (`20261010100400_iam_system_read_helpers.sql:61`). `personas.ts`
+         * writes staff rows and access grants as SQL and enrols no factor, so `mfa_enrolled_at` was null for
+         * every staff persona and `iam.ListEligibleStaff` returned an empty list **for every permission** — which
+         * breaks `approverHolds` for everyone and so blocks every two-person control in the seeded world.
+         *
+         * `enrolStaffMfa` runs the real `iam.EnrollMfaFactor`. The TOTP secret itself is Supabase Auth's (10 §1)
+         * and is not seeded; what the command owns is the `aal2` session, the ten recovery codes and the
+         * `mfa_enrolled_at` marker, which is the half that gates staff permissions.
+         */
+        await enrolStaffMfa(rt, ctx, Object.values(world.personas));
         await relay(ctx, true);
         for (const key of ['applicant', 'referee-a', 'referee-b']) {
           const id = await bindPractitioner(rt, p(key));
@@ -446,8 +474,21 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
             },
             sortOrder: 1,
           }) as never,
-        ) as { clauseId: string };
-        world.standardClauseId = clause.clauseId;
+        ) as { clauseKey: string; result: 'inserted' | 'updated' };
+        /**
+         * `labs.SaveStandardClause` answers `{ clauseKey, result }` — it does NOT return the clause's id. The
+         * seed read `clause.clauseId` through an `as { clauseId: string }` cast, so `standardClauseId` was
+         * silently `undefined` and step `07-qualification` died on "standardClauseId is missing (an earlier step
+         * failed)" while every earlier step had in fact passed. The cast is what hid it from `tsc`; the id is
+         * read back by its natural key instead, which is also the only key the command gives us.
+         */
+        const clauseRows = await rt.sql<{ id: string }>(
+          `select id from labs.standard_clauses where standard_version_id = $1 and clause_key = $2`,
+          [world.standardVersionId, clause.clauseKey],
+        );
+        const clauseId = clauseRows[0]?.id;
+        if (!clauseId) throw new StepFailure(`labs.SaveStandardClause reported ${clause.result} for clause ${clause.clauseKey} but no labs.standard_clauses row carries that key on version ${world.standardVersionId}`);
+        world.standardClauseId = clauseId;
         ctx.expect(
           'labs.SubmitStandardVersionForApproval',
           await rt.command(labs.SubmitStandardVersionForApproval, p('supply-ops').actor, { standardVersionId: drafted.standardVersionId, proposedChangeType: 'initial', changeSummary: 'Sample initial Standard.' }),
@@ -631,16 +672,26 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
           await rt.command(staffing.CreatePanel, p('supply-ops').actor, { fieldId: FIELD_INTERNAL_MEDICINE, slug: 'sample-internal-medicine', displayNameKey: 'panel.sample_internal_medicine', isListed: true }) as never,
         ) as { panelId: string };
         world.panelId = panel.panelId;
-        ctx.expect(
-          'staffing.SetPanelIntake',
-          await rt.command(staffing.SetPanelIntake, p('supply-ops').actor, {
-            panelId: panel.panelId,
-            intakeStatus: 'open',
-            placesSet: 8,
-            waitlistOrderRule: 'first_come',
-            reasoning: 'Sample seeded panel intake so the slice can admit an applicant rather than only waitlist them, per 90 section 7.2.',
-          }),
-        );
+        /**
+         * Intake cannot simply be set: `14 §3.1` admits `waitlist_only → open` only while
+         * `panels.forecast_status = 'current'`, and `14 §3.3` makes the job
+         * `staffing.compute_demand_forecasts` the ONLY transition into `current` — a new panel waits for the
+         * daily cron, because `CreatePanel` triggers no recompute and `staffing.on_sow_signed` fired before this
+         * panel existed. So the seeder runs the job itself, which is what `openPanelIntake` does before setting
+         * intake, and why this step previously died on
+         * `STAFFING.FORECAST_NOT_CURRENT {"placesRecommended":0,"idle":0}`.
+         *
+         * A second approver is named because the forecast recommends 0 places for a panel with no worked
+         * history (`h_med` is unknown, so `N(w) = 0`), and 8 places is above the recommendation.
+         */
+        await openPanelIntake(rt, ctx, {
+          panelId: panel.panelId,
+          placesSet: 8,
+          actor: p('supply-ops'),
+          secondApprover: p('trust-lead'),
+          reasoning:
+            'Sample seeded panel intake so the slice can admit an applicant rather than only waitlist them, per 90 section 7.2. Signed demand exists on the field and the panel has no members yet, so the forecast recommends no places and a second approver opens them.',
+        });
         await relay(ctx, true);
         ctx.note(`panel ${panel.panelId}`);
       },
