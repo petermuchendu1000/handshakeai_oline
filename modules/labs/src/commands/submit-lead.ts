@@ -10,7 +10,7 @@ import { labsCodes, labsFail } from '../domain/errors';
 import { normaliseWorkEmail, organisationNameFromDomain } from '../domain/leads';
 import { previewDueAt, startClock } from '../infra/clocks';
 import { countLeadsFromEmailSince, findOpenLeadByEmail, insertLead, setLeadClock } from '../infra/orgs-repo';
-import { sqlOf } from '../infra/sql';
+import { checkRateLimit } from '../infra/platform';
 import { numberParam, tid } from './_shared';
 
 export const SubmitLead = defineCommand({
@@ -51,8 +51,11 @@ export const SubmitLead = defineCommand({
     if (input.ipSha256 !== null) {
       // Stricter limit while bot checks are unavailable (13 §8 Turnstile row).
       const limit = input.botCheck === 'unavailable' ? Math.max(1, Math.floor(perIp.value.value / 2)) : perIp.value.value;
-      const rows = await sqlOf(ctx.tx)<{ allowed: boolean }[]>`select allowed from platform.check_rate_limit('labs.submit_lead.ip', ${input.ipSha256}, ${limit}, 3600)`;
-      if (rows[0]?.allowed !== true) return labsFail('LEAD_RATE_LIMITED');
+      // Typed policy and subject (`infra/platform.ts`): the call used to pass `'labs.submit_lead.ip'` and a bare
+      // hash, which 26's own check constraints refuse, so every genuine submission died as an internal error
+      // rather than being counted. The limit and window are still 13's own parameter and an hour (13 §4.1).
+      const limited = await checkRateLimit(ctx.tx, 'labs.submit_lead_ip', { kind: 'ip', hash: input.ipSha256 }, limit, 3600);
+      if (!limited.allowed) return labsFail('LEAD_RATE_LIMITED', limited.retryAt ? { retryAt: limited.retryAt } : undefined);
     }
 
     const written = await ctx.asWriter('labs', async (w) => {

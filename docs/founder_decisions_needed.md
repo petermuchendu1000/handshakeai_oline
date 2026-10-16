@@ -133,6 +133,18 @@ engagement, so no listing, no application, no placement, no brief and no pay lin
    have not said what notice it carries. Until the value is set we can offer no short engagement at all.
    The documents state no number: 13 §10.3 and 14 Q-10 give 7 days for "over 4 weeks" and nothing for under.
 
+   **Re-measured 16 October 2026: the same defect was still in `labs.SendSow`, one command earlier in the
+   journey, and it was larger.** `SendSow` read both halves before looking at the SOW's planned length, so the
+   unset one refused **every** statement of work of every length. The project phase machine moves
+   `scoping → contracting` only inside `SendSow` and `contracting → panel_forming` only when the SOW is fully
+   executed (13 §3.4), and `labs.OpenEngagement` requires a phase of `panel_forming` or later **and** a signed
+   SOW (13 §4.8 item 2) — so no project could ever reach a phase in which an engagement may be opened, and the
+   whole contracting path was closed. `SendSow` now reads only the half the planned length selects, and reads
+   `.long` when the SOW states no planned dates (D-39 sets `.long` for engagements over four weeks and says
+   nothing about shorter ones, so an unknown length is read as the longer case). A SOW planned at 28 days or
+   less still fails closed on `.short`. **The decision, in one line: what is the minimum notice a practitioner
+   gets on an engagement of 28 days or less, in calendar days?**
+
 2. **No jurisdiction is eligible until a legal approver lists one.** `vetting.jurisdiction_eligibility` is
    empty on a fresh database, and an unlisted country resolves to `not_yet` (correctly — nothing has been
    published about it), so `labs.DefineEngagement` refuses `LABS.COUNTRY_NOT_ELIGIBLE` for every country.
@@ -144,6 +156,24 @@ engagement, so no listing, no application, no placement, no brief and no pay lin
    not the build's.
    The local seeded world lists the United Kingdom through that same command as a **synthetic** staff persona,
    purely so the demonstration journey can run; that is not a sign-off and nothing in production reads it.
+
+## 4h. Six engagement terms an offer must state and nothing records (measured 16 October 2026)
+
+`staffing.ComposeOffer` builds `OfferTerms` v1 (14 §4.7) from `labs.GetEngagementTerms`. Twelve of its fields have
+no source; six of those are module contract gaps (17, 12, 23, 24 owe a query — named in
+`modules/staffing/src/infra/external.ts` `OWED_BY`, which the refusal now reports), and the six below are
+decisions nobody has made. Each is a term the offer prints, so an offer cannot be composed until they are
+answered — no offer, no placement, no work. None may be guessed: a default either over-promises to the
+practitioner or quietly drops a bar the lab stated (C20).
+
+| Decision, in one line | Where it would live | Consequence of the gap |
+|---|---|---|
+| Which documents does a practitioner sign to accept an engagement, and do `engagement_terms`, `confidentiality` and `ip_assignment` become published legal documents like the practitioner agreement? | 23 `content.legal_documents` (`LEGAL_DOCUMENT_KEYS` today holds `practitioner_agreement` and `client_terms` only); 14 §4.7 `documents` | `OfferTerms.documents` requires at least one document with a version, a hash, a plain summary and a page count. C19 forbids inventing one, so no offer is composable. |
+| Is a practitioner's identity verified for every engagement, or only when the engagement says so? | an engagement setting in 13, or a platform rule in 11 | The placement onboarding step of 14 §4.8 exists; nothing says whether this engagement needs it. |
+| Is a paid calibration round required before production on every engagement, or only for the levels whose criteria require one? | 13 (per engagement) or 19 `record.level_criteria_versions.requires_calibration` (per level, which is what exists) | Same: the onboarding step exists, the trigger does not. |
+| Do lab-required background checks exist as an engagement setting at MVP, and who pays for the time? | 13 (per engagement), with the pay subject `background_check` that 17 already prices | 14 §4.7 starts "client-required checks if any" on acceptance and has no way to know whether there are any. |
+| Does an engagement declare a **task family**, and may a practitioner hold a live placement on the same task family for a different lab in the same sector? | 13 `labs.engagements` (two columns); gate G13 of 14 §4.5.3 already reads them | G13 is written and cannot run. The blueprint L-07 calls neutrality the default; "default" is not a value. |
+| May an engagement be offered to practitioners on the **parent** field's panel, or only its own? | 13 (per engagement) or a 14 matching-policy parameter | The pool rule of 14 §4.5 asks the question and no table answers it. |
 
 ## 4a. Decisions that block a public page
 

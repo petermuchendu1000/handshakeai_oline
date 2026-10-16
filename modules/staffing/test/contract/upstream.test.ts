@@ -215,20 +215,38 @@ describe('labs.GetEngagementTerms — what 13 publishes, and what is still owed 
     expect((parse() as unknown as { rate?: unknown }).rate).toBeUndefined();
   });
 
-  test('what is still unfilled is named, and is owned by 17, 12, 23, 24 or 14 — not 13', () => {
+  test('what is still unfilled is named with its owner, and 13 is not blamed for it', () => {
     const r = engagementTermsFrom(parse());
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.error.details).toMatchObject({ query: 'labs.GetEngagementTerms', cause: 'contract_incomplete' });
+    // Not `labs.GetEngagementTerms … contract_incomplete`: every name below is owed by another module, and none
+    // of them is on 13's published surface (13 §5.2, `35` R-070), so naming 13's query sent readers to the
+    // wrong module. The query is named only when a fact 13 *does* publish fails to parse (`unmapped`).
+    expect(r.error.details).toMatchObject({ cause: 'offer_facts_unsourced' });
+    expect((r.error.details as { query?: string }).query).toBeUndefined();
     const missing = String((r.error.details as { missing: string }).missing).split(',');
+    const owedBy = (r.error.details as { owedBy: Record<string, string> }).owedBy;
     // Owned elsewhere: documents by 23 (C19), acceptedQualifications by 12, supportRoute by 24, pay terms by 17.
     for (const field of ['documents', 'acceptedQualifications', 'supportRoute', 'payoutSchedule', 'overrunCapBps']) {
       expect(missing).toContain(field);
+      expect(owedBy[field]).toBeTruthy();
     }
-    // Everything 13 publishes is mapped, so none of it may appear — including the keys 13 has just added.
-    for (const field of ['labOrgId', 'fieldId', 'subFieldIds', 'securityTier', 'standardVersionId', 'engagementLeadStaffId', 'mustRequirements', 'places', 'monitoringPolicy', 'title', 'startOn']) {
+    // Every unsourced field carries an owner, so nothing is reported without somewhere to take it.
+    expect(Object.keys(owedBy).sort()).toEqual([...missing].sort());
+    // Everything 13 publishes is mapped, so none of it may appear — including the keys 13 has just added, and
+    // the two 14 derives for itself rather than demanding of 13 (`windDownRuleVersion` comes from 17 inside
+    // `composeTerms`; `hourlyEquivalentMinor` is the rate itself on an hourly card, `35` R-105).
+    for (const field of ['labOrgId', 'fieldId', 'subFieldIds', 'securityTier', 'standardVersionId', 'engagementLeadStaffId', 'mustRequirements', 'places', 'monitoringPolicy', 'title', 'startOn', 'windDownRuleVersion', 'hourlyEquivalentMinor']) {
       expect(missing).not.toContain(field);
     }
+  });
+
+  test('a per-unit card leaves the hourly equivalent null, which G8 counts as below the private minimum', () => {
+    // `35` R-105: the equivalent is the unit rate × 3600 ÷ the midpoint of the card's estimate range, which needs
+    // 17's range. Nothing is guessed, and a null is the fail-closed answer, not a missing field from 13.
+    const r = engagementTermsFrom(parse({ rateUnit: 'item' }));
+    const missing = r.ok ? [] : String((r.error.details as { missing?: string }).missing ?? '').split(',');
+    expect(missing).not.toContain('hourlyEquivalentMinor');
   });
 
   test('the monitoring vocabulary is mapped by 14, and an unknown policy refuses', () => {

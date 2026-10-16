@@ -64,19 +64,27 @@ export const criterionSchema = z.discriminatedUnion('kind', [
  *
  * 13 now publishes the staffing facts it owns — `labOrgId`, `fieldId`, `subFieldIds`, `securityTier`,
  * `rateMethodVersionId`, `standardVersionId`, `engagementLeadStaffId`, and `EngagementRequirements` typed rather
- * than an untyped record. What is still unfilled is owned elsewhere, and 13 was right not to invent it:
+ * than an untyped record. Measured against a seeded world (`labs.GetEngagementTerms` for a defined engagement),
+ * what is still unfilled is owned elsewhere, and 13 was right not to invent it: see `OWED_BY` below, which names
+ * the owner and the surface for each one, and is what the refusal reports. 13 §5.2 and `35` R-070 list what
+ * `GetEngagementTerms` must carry, and none of these are on that list, so "13's contract is incomplete" was the
+ * wrong diagnosis — the fields are owed by 17, 12, 23, 24 and 14 itself.
  *
- * - **17**: `payoutSchedule`, `paidActivities`, `overrunCapBps` (`overrunCapKind` and `overrunCapMultipleBps` are
- *   already on `GetRateCard`'s answer), and `windDownRuleVersion`, which is `CalculateWindDown`'s `formulaVersion`
- *   that 14 already stores on a notice.
- * - **12**: `acceptedQualifications`. **24**: `supportRoute`. **23**: `documents`, which waits on `pages` and
- *   `summaryVersionRef`.
- * - **14 itself**: `acceptsParentField`, `hourlyEquivalentMinor`, `taskFamily`, `excludeConcurrentTaskFamily`,
- *   `requiresIdentityVerification`, `requiresCalibration`, `requiresClientChecks`.
+ * Two keys that **were** in this list are not owed by anyone and are filled here, because demanding them of 13
+ * refused every caller for nothing:
  *
- * Nothing is defaulted into a gap: a fabricated `documents` list puts unsigned documents on an offer (C19), and a
- * blank `securityTier` read as "not restricted" is how someone ends up on restricted work. The missing list comes
- * from zod's own issues, so it shrinks on its own and cannot drift from this schema.
+ * - `windDownRuleVersion` is `pay.CalculateWindDown`'s `formulaVersion`, which `composeTerms` already reads from
+ *   17 and writes over the value `baseTerms` was handed (`commands/_terms.ts`). Nothing ever read
+ *   `EngagementTerms.windDownRuleVersion`, so requiring it of 13 was dead weight on the only gate.
+ * - `hourlyEquivalentMinor` is 14's own derivation (`35` R-105). For an hourly card it *is* the rate, which 13
+ *   publishes; for a per-unit card it is the locked unit rate × 3600 ÷ the midpoint of the card's estimate range,
+ *   which needs 17's range, so it stays `null` — and `belowPrivateMinimum` already counts a `null` as below the
+ *   practitioner's minimum (G8 "ambiguity counts as below"), so the per-unit case fails closed rather than
+ *   quietly comparing against nothing.
+ *
+ * Nothing else is defaulted into a gap: a fabricated `documents` list puts unsigned documents on an offer (C19),
+ * and a blank `securityTier` read as "not restricted" is how someone ends up on restricted work. The missing list
+ * comes from zod's own issues, so it shrinks on its own and cannot drift from this schema.
  */
 export const engagementTermsSchema = z.object({
   engagementId: uuid,
@@ -122,9 +130,44 @@ export const engagementTermsSchema = z.object({
   excludeConcurrentTaskFamily: z.boolean(),
   engagementLeadStaffId: uuid,
   supportRoute: z.string(),
-  windDownRuleVersion: z.string(),
 });
 export type EngagementTerms = z.infer<typeof engagementTermsSchema>;
+
+/**
+ * Who owes each fact of `engagementTermsSchema` that has no source yet, and the surface that would fill it.
+ *
+ * This exists because the refusal used to read `labs.GetEngagementTerms … contract_incomplete`, which sent every
+ * reader to module 13 for a field 13 was never asked to publish (13 §5.2, `35` R-070). Each line below was
+ * checked against the schema, the migrations and the architecture: a field with no column, no command and no
+ * decision is an open question for its owner, not a gap in 13's answer, and it is reported as such so the next
+ * reader looks in the right place. A field 13 *does* publish but whose value does not parse is reported
+ * separately (`unmapped`), because that one really is 13's answer being wrong.
+ */
+const OWED_BY: Readonly<Record<string, string>> = {
+  acceptedQualifications:
+    '12 — `vetting.qualification_engagements` holds the link (LinkQualification), but no query publishes the accepted qualifications and bands of one engagement; `35` R-070 lists `ListQualificationResults` as still owed',
+  acceptsParentField:
+    '14 — the pool rule of 14 §4.5 (`poolPanels`), with no stored setting anywhere: no table in any schema has the column',
+  documents:
+    '23 and 14 — `content.GetLegalDocumentText` serves one version’s text and sha256, but three of the four kinds of 14 §4.7 (`engagement_terms`, `confidentiality`, `ip_assignment`) are not `content.LEGAL_DOCUMENT_KEYS`, no surface records `pages` or `summaryVersionRef`, and no command composes the list at compose time',
+  excludeConcurrentTaskFamily:
+    '13 — gate G13 (14 §4.5.3) reads "if the engagement sets `exclude_concurrent_task_family`"; `labs.engagements` has no such column and 13 §2.2 does not define one',
+  overrunCapBps:
+    '17 — `pay.rate_method_versions` holds `overrun_cap_kind` and `overrun_cap_multiple_bps` (17 §2.2), reachable from the `rateMethodVersionId` 13 publishes, but no query answers by method version; and one bps field cannot carry the `fixed_per_subject` kind at all, so `OfferTerms.pay.overrunCapBps` needs its own shape before it can be filled',
+  paidActivities:
+    '17 — the `paySubject` of every `pay.rate_cards` row of the engagement’s rate method version is the list (C1), and 13 publishes `rateMethodVersionId`, but `GetRateCard` answers by pay subject and has no by-method-version form',
+  payoutSchedule:
+    '17 — the schedule is decided and parameterised (`pay.cycle_cadence`, `pay.cycle_cutoff_weekday`, `pay.pay_day_offset_business_days`; Q-PAY-02 settled bi-weekly per `35` R-166), but no query publishes it, and 14 may not read another module’s parameters (`00` §12.3)',
+  requiresCalibration:
+    '14 and 19 — `record.level_criteria_versions.requires_calibration` is per level, not per engagement; the placement onboarding step of 14 §4.8 has no stored setting',
+  requiresClientChecks:
+    '14 — 14 §4.7 starts "client-required checks if any" on acceptance; nothing records whether this engagement has any',
+  requiresIdentityVerification: '14 — the verification onboarding step of 14 §4.8, with no stored setting on the engagement or the panel',
+  supportRoute:
+    '24 — `support.contact_routes` exists as release-synced reference data (24 §3.6, `35` R-143), but no query publishes which route an engagement’s practitioners use',
+  taskFamily:
+    '13 — the other half of G13; `quality.ceiling_references.task_family` is 16’s measurement concept, not an engagement term, and `labs.engagements` has no column',
+};
 
 // ------------------------------------------------------------------------------------------------------------------
 // 13 Labs — the owner publishes these typed, so staffing imports the owner's descriptor.
@@ -195,6 +238,14 @@ function publishedTermsFacts(t: z.output<typeof LabsContract.GetEngagementTerms.
      */
     places: t.placesCount,
     rate: { amountMinor: t.rateMinor, currency: t.currency, unit: t.rateUnit, rateCardId: t.rateCardId, rateMethodVersionId: t.rateMethodVersionId },
+    /**
+     * 14's own derivation (`35` R-105), not a fact 13 owes. For an hourly card the hourly equivalent is the rate
+     * itself; for a per-unit card it is the locked unit rate × 3600 ÷ the midpoint of the card's estimate range,
+     * which needs 17's `estimateMinSeconds`/`estimateMaxSeconds` for this card, so it stays `null` until 17
+     * serves them. `belowPrivateMinimum` reads the rate directly when the unit is `hour` and treats a `null` as
+     * below the practitioner's minimum (G8), so the per-unit case fails closed rather than comparing nothing.
+     */
+    hourlyEquivalentMinor: t.rateUnit === 'hour' ? t.rateMinor : null,
     // 13 states the week in hours; 14 prices and stores seconds.
     expectedWeeklySeconds: t.hoursPerWeekMin * 3600,
     maxWeeklySeconds: t.hoursPerWeekMax * 3600,
@@ -252,7 +303,22 @@ export function engagementTermsFrom(t: z.output<typeof LabsContract.GetEngagemen
   const parsed = engagementTermsSchema.safeParse(publishedTermsFacts(t));
   if (parsed.success) return ok(parsed.data);
   const missing = [...new Set(parsed.error.issues.map((i) => i.path.join('.')))].sort();
-  return fail({ code: 'STAFFING.DEPENDENCY_UNAVAILABLE' as ErrorCode, category: 'dependency', details: { query: 'labs.GetEngagementTerms', cause: 'contract_incomplete', missing: missing.join(',') } });
+  // Two different failures, reported apart (the point of `OWED_BY`): a fact nobody has a source for yet, which
+  // is an open question for the module named, and a fact 13 does publish whose value does not parse, which is
+  // 13's answer being wrong. Saying `labs.GetEngagementTerms … contract_incomplete` for both sent every reader
+  // to 13 for twelve fields that 13 §5.2 and `35` R-070 never put on its surface.
+  const unsourced = missing.filter((m) => OWED_BY[m] !== undefined);
+  const unmapped = missing.filter((m) => OWED_BY[m] === undefined);
+  return fail({
+    code: 'STAFFING.DEPENDENCY_UNAVAILABLE' as ErrorCode,
+    category: 'dependency',
+    details: {
+      cause: unmapped.length > 0 ? 'engagement_terms_unreadable' : 'offer_facts_unsourced',
+      missing: missing.join(','),
+      ...(unsourced.length > 0 ? { owedBy: Object.fromEntries(unsourced.map((m) => [m, OWED_BY[m] as string])) } : {}),
+      ...(unmapped.length > 0 ? { query: 'labs.GetEngagementTerms', unmapped: unmapped.join(',') } : {}),
+    },
+  });
 }
 /** 13 §5.2: the open listings board (E-14). Rows are `listings`, with the rate flat on the card. */
 export const LabsListEngagementListings = LabsContract.ListEngagementListings;
