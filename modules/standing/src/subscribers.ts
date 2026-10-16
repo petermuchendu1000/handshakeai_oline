@@ -113,6 +113,31 @@ const payConsumerCommands: Readonly<Record<string, ConsumerCommand>> = {
   'pay.on_protective_lock_released': { module: 'pay', name: 'pay.ResumePayoutMethods' },
 };
 
+/**
+ * The other four consumers in the monorepo that run a consequential command, found by sweeping every module's
+ * `subscribers.ts` for a `consequential: true` command dispatched inside a subscriber and checking it against this
+ * registry. Each was failing closed on EVERY delivery with `STANDING.KERNEL_COMMAND_UNBOUND`, retrying to
+ * `maxAttempts` and dead-lettering, so the hand-off never happened and nothing downstream of it ran:
+ *
+ * - `work.CreditOutageTime` (C14, `TIME-CREDIT/outage`): a resolved incident carrying `work_log_credit` credited
+ *   no one's Work log. Found by `demo`'s §3.5 Platform area, which resolves exactly such an incident.
+ * - `staffing.QualifyReferral` (`REFERRAL`): an accepted submission never qualified the referral that produced
+ *   it, so the referral bonus 17 accrues from `staffing.referral.qualified` was never payable.
+ * - `staffing.LeavePanel` (`PANEL`): a completed account deletion left the practitioner on their panels — a C15
+ *   erasure gap, not merely a stale row.
+ * - `support.RecordPrivacyFulfilment` (`PRIVACY`): a ready data export never recorded its fulfilment, so the C15
+ *   statutory request stayed open past its deadline with the export already delivered.
+ *
+ * Each names the module that owns the command, and the database still fences the rest: under `writer_<module>`
+ * only that module's actions are accepted.
+ */
+const otherConsumerCommands: Readonly<Record<string, ConsumerCommand>> = {
+  'work.on_incident_updated': { module: 'work', name: 'work.CreditOutageTime' },
+  'staffing.on_submission_accepted': { module: 'staffing', name: 'staffing.QualifyReferral' },
+  'staffing.on_account_deletion_completed': { module: 'staffing', name: 'staffing.LeavePanel' },
+  'support.on_data_export_ready': { module: 'support', name: 'support.RecordPrivacyFulfilment' },
+};
+
 export const consumerCommands: Readonly<Record<string, ConsumerCommand>> = {
   ...Object.fromEntries(
     subscribers.map((sub) => [
@@ -129,4 +154,5 @@ export const consumerCommands: Readonly<Record<string, ConsumerCommand>> = {
     ]),
   ),
   ...payConsumerCommands,
+  ...otherConsumerCommands,
 };
