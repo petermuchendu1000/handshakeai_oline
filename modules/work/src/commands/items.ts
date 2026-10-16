@@ -9,27 +9,16 @@ import { sqlOf } from '@pantheons/db';
 import { z } from 'zod';
 import { pluginByKey } from '../domain/brief-types/registry';
 import { WORK_ERRORS } from '../domain/errors';
-import { canonicalJson, sha256Hex } from '../domain/jcs';
+import { importRowSchema, validateItemRow, type RowError } from '../domain/item-rows';
 import { WorkItemImportCompleted, WorkItemImportFailed, WorkItemWithdrawn } from '../events';
 import { briefsWhere, findBrief, findItem } from '../infra/briefs';
 import { findConfig, findImport, findImportByKey, findItemByExternalRef, insertImport, insertItem, itemsOfImport, refreshQueueCounts, setItemStatus, updateImport } from '../infra/catalogue';
 import { readNumbers } from '../infra/parameters';
 import { failNotFound, failTransition, isStaffWith, isSystemActor, typed, voidBrief } from './_shared';
 
-export const importRowSchema = z.object({
-  external_ref: z.string().min(1).max(200).nullable().default(null),
-  content: z.record(z.string(), z.unknown()),
-  protected_category: z.string().regex(/^[a-z][a-z0-9_]{1,63}$/).nullable().default(null),
-  content_note_key: z.string().min(1).max(200).nullable().default(null),
-  priority: z.number().int().min(-1000).max(1000).default(0),
-});
-export type ImportRow = z.infer<typeof importRowSchema>;
-
-export interface RowError {
-  readonly row: number;
-  readonly path: string;
-  readonly code: string;
-}
+// The row shape and the per-row content validator are shared with `work.AddQualificationItems`, the other door
+// into `work.items`; they live in `domain/item-rows.ts` and are re-exported here for the module's public surface.
+export { importRowSchema, type ImportRow, type RowError } from '../domain/item-rows';
 
 /** Lab PM / engineer (`items:write`), an API key with that scope, or the delivery lead in scope (§3.2 guard). */
 function mayImport(actor: ActorContext): boolean {
@@ -66,18 +55,6 @@ async function canWriteItems(ctx: CommandContext, labOrgId: string): Promise<boo
   return ctx.actor.kind === 'api_key' && ctx.actor.labOrgId === labOrgId;
 }
 
-/** Media is accepted only when 26 can vouch for it (scanned clean, under the tenant prefix); until then refused. */
-function fileRefs(content: Record<string, unknown>): string[] {
-  const out: string[] = [];
-  const walk = (v: unknown, key: string | null) => {
-    if (Array.isArray(v)) v.forEach((x) => walk(x, null));
-    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, k);
-    else if (typeof v === 'string' && key !== null && key.endsWith('file_id')) out.push(v);
-  };
-  walk(content, null);
-  return out;
-}
-
 /** Validates and inserts rows for one import, inside the caller's writer transaction; returns counts and row errors. */
 async function ingestRows(w: Parameters<typeof insertItem>[0], imp: { id: string; labOrgId: string; projectId: string; engagementId: string; briefConfigVersionId: string }, rows: readonly unknown[]): Promise<{ accepted: number; rejected: number; errors: RowError[] }> {
   const config = await findConfig(w, imp.briefConfigVersionId);
@@ -90,29 +67,15 @@ async function ingestRows(w: Parameters<typeof insertItem>[0], imp: { id: string
   }
   const contentSchema = plugin.contentSchema(parsedConfig.data);
   for (const [i, raw] of rows.entries()) {
-    const row = importRowSchema.safeParse(raw);
-    if (!row.success) {
-      errors.push({ row: i + 1, path: row.error.issues[0]?.path.join('.') ?? '', code: 'WORK.ROW_INVALID' });
+    const row = await validateItemRow(importRowSchema, contentSchema, raw, i + 1);
+    if (!row.ok) {
+      errors.push(row.error);
       continue;
     }
-    const content = contentSchema.safeParse(row.data.content);
-    if (!content.success) {
-      errors.push({ row: i + 1, path: `content.${content.error.issues[0]?.path.join('.') ?? ''}`, code: 'WORK.CONTENT_INVALID' });
-      continue;
-    }
-    if (fileRefs(row.data.content).length > 0) {
-      errors.push({ row: i + 1, path: 'content', code: 'WORK.MEDIA_NOT_VERIFIABLE' });
-      continue;
-    }
-    if (row.data.protected_category !== null && row.data.content_note_key === null) {
-      errors.push({ row: i + 1, path: 'content_note_key', code: 'WORK.CONTENT_NOTE_REQUIRED' });
-      continue;
-    }
-    const sha = await sha256Hex(canonicalJson(content.data));
-    if (row.data.external_ref !== null) {
-      const existing = await findItemByExternalRef(w, imp.labOrgId, imp.projectId, row.data.external_ref);
+    if (row.row.external_ref !== null) {
+      const existing = await findItemByExternalRef(w, imp.labOrgId, imp.projectId, row.row.external_ref);
       if (existing) {
-        if (existing.contentSha256 === sha) accepted += 1;
+        if (existing.contentSha256 === row.sha) accepted += 1;
         else errors.push({ row: i + 1, path: 'external_ref', code: WORK_ERRORS.itemChangedAfterImport.code });
         continue;
       }
@@ -124,16 +87,16 @@ async function ingestRows(w: Parameters<typeof insertItem>[0], imp: { id: string
       projectId: imp.projectId,
       engagementId: imp.engagementId,
       itemImportId: imp.id,
-      externalRef: row.data.external_ref,
+      externalRef: row.row.external_ref,
       briefTypeId: config.briefTypeId,
       briefConfigVersionId: config.id,
-      contentManifest: content.data as unknown as Record<string, unknown>,
+      contentManifest: row.content,
       contentSchemaVersion: plugin.major,
-      contentSha256: sha,
-      protectedCategory: row.data.protected_category,
-      contentNoteKey: row.data.content_note_key,
+      contentSha256: row.sha,
+      protectedCategory: row.row.protected_category,
+      contentNoteKey: row.row.content_note_key,
       authoringsRequired: config.authoringsPerItem,
-      priority: row.data.priority,
+      priority: row.row.priority,
     });
     accepted += 1;
   }
@@ -216,7 +179,27 @@ export const ImportItems = defineCommand({
       const existing = await findImportByKey(w, input.labOrgId, input.idempotencyKey);
       if (existing) return ok({ importId: existing.id, status: existing.status, acceptedCount: existing.acceptedCount, rejectedCount: existing.rejectedCount, errors: [], replayed: true });
       const config = await findConfig(w, input.briefConfigVersionId);
-      if (!config || config.status !== 'published' || config.scopeType !== 'engagement' || config.scopeId !== input.engagementId || config.labOrgId !== input.labOrgId) return fail(WORK_ERRORS.configNotPublished);
+      /**
+       * Five distinct failures used to collapse into a bare `WORK.CONFIG_NOT_PUBLISHED`, and that cost real time:
+       * the deep seed's qualification step failed with `WORK.CONFIG_NOT_PUBLISHED` for a configuration that WAS
+       * published — the unmet condition was `scope_type = 'engagement'`, because a qualification pool is not this
+       * command's business at all (it is `work.AddQualificationItems`). A precondition error that names the wrong
+       * precondition is how that gap stayed hidden for a fortnight.
+       *
+       * The CODE stays `CONFIG_NOT_PUBLISHED`: §5.1 declares exactly `CONFIG_NOT_PUBLISHED`,
+       * `IMPORT_FILE_UNREADABLE` and `FORBIDDEN` for `ImportItems` and gives no code for a scope mismatch, so
+       * inventing one would put a code in a caller's hands that the document does not promise. The unmet
+       * condition goes in `details`, which is where the kernel already carries machine-readable specifics.
+       */
+      const unmet = ((): Record<string, string> | null => {
+        if (!config) return { unmet: 'config_not_found', configVersionId: input.briefConfigVersionId };
+        if (config.status !== 'published') return { unmet: 'status', status: config.status };
+        if (config.scopeType !== 'engagement') return { unmet: 'scope_type', expected: 'engagement', actual: config.scopeType, hint: config.scopeType === 'qualification' ? 'work.AddQualificationItems' : 'not an engagement configuration' };
+        if (config.scopeId !== input.engagementId) return { unmet: 'scope_id', expected: input.engagementId, actual: config.scopeId };
+        if (config.labOrgId !== input.labOrgId) return { unmet: 'tenant', expected: input.labOrgId, actual: config.labOrgId ?? 'null' };
+        return null;
+      })();
+      if (unmet !== null || !config) return fail({ ...WORK_ERRORS.configNotPublished, details: unmet ?? { unmet: 'config_not_found' } });
       const imp = await insertImport(w, {
         labOrgId: input.labOrgId,
         projectId: input.projectId,

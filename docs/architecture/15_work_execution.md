@@ -1018,6 +1018,7 @@ Transitions are enforced in `domain/` (allowed-transition tables) and mirrored b
 ```mermaid
 stateDiagram-v2
   [*] --> queued : ImportItems row accepted
+  [*] --> queued : AddQualificationItems row accepted [platform set, no tenant]
   queued --> in_work : ReserveNextBrief [last open slot taken]
   in_work --> queued : brief returned or voided [slot freed]
   queued --> authored : all required authorings submitted
@@ -1035,6 +1036,7 @@ stateDiagram-v2
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
 | — | `queued` | `ImportItems` (row) | Content valid against plugin `contentSchema(config)`; files scanned `clean`; `external_ref` unique | Insert; counts on import; `brief_queue_counts` refresh |
+| — | `queued` | `AddQualificationItems` (row) | Configuration `published` with `scope_type = qualification`, `scope_id` = the qualification and **no tenant** (C15); content valid against plugin `contentSchema(config)`; no `external_ref` (its unique index is tenant+project scoped, so on a platform set it would constrain nothing) | Insert with `lab_org_id`, `project_id`, `engagement_id` and `item_import_id` all null (§2.2: "Null for items created by the system"); de-duplicated on `content_sha256` within the pool; audit. No `brief_queue_counts` row — that projection is keyed per engagement |
 | `queued` | `in_work` | `ReserveNextBrief` | `authorings_reserved + 1 = authorings_required` | `authorings_reserved += 1` |
 | `in_work` | `queued` | `work.brief.returned` / `work.brief.voided` (internal) | Item not withdrawn | `authorings_reserved -= 1` |
 | `queued`/`in_work` | `authored` | `SubmitBrief` | `authorings_submitted = authorings_required` | Emit `work.item.authored` (consumed by 16 for multi-author aggregation and finalisation) |
@@ -1744,6 +1746,7 @@ sequenceDiagram
 - The attestation is shown on the intro screen, not sprung at submit (C16); the overrun rule comes from the rate snapshot ("we pay the actual time, up to 2× the estimate").
 - The final "Submit qualification" is 12's `SubmitQualificationAttempt`; it requires every brief of the attempt to be `submitted`, `set_aside` or `voided` (`work.GetQualificationRun` provides the state).
 - Qualification items live in a platform pool (`lab_org_id` null) unless client-provided (Q-3); `toExportRecord` is never invoked for `purpose = qualification` (C15, D-09 pending).
+- The pool is authored by `work.AddQualificationItems` (§5.1), not by `ImportItems`: 12 owns the qualification and points at the pool through `qualification_versions.item_set_ref` ("15's item pool for this qualification", 12 §2.2) but names no command of its own, and 12 §1.2 puts "Qualification items, briefs, drafts, submissions, Work log" in 15. `ImportItems` is the lab's engagement-scoped, tenant-matched, API-key import (L-17, A-07) and a qualification item carries no tenant at all (C15), so it is the wrong door by design. The two halves of what §2.2 calls "what Ops sets for a qualification" are the configuration (`DraftBriefConfigVersion` / `PublishBriefConfigVersion` at `scope_type = qualification`) and the item set, authorised alike by staff `brief_configs:write` at platform scope. **Until this command existed no qualification pool could be created, so `IssueQualificationBriefs` always answered `POOL_EXHAUSTED` and E-12 and E-14 were unreachable.**
 
 ### 4.13 Outage credit (D-35)
 
@@ -1813,6 +1816,7 @@ Commands marked † are additions to the `03` §3.6 list (§11 Q-C5). Every comm
 | `ImportItems` | lab PM, lab engineer, API key `items:write` (v1), delivery lead | engagementId, briefConfigVersionId, fileId or rows[], idempotencyKey | Config `published` for the engagement; project not `complete`; file scanned | `item_imports` `received`; job enqueued | `CONFIG_NOT_PUBLISHED`, `IMPORT_FILE_UNREADABLE`, `FORBIDDEN` | `uq_item_imports__idem` | L-04 (13), L-17, A-07 |
 | `RetryItemImport` † | same | importId | Status `failed` | Back to `received` | `INVALID_TRANSITION` | Status guard | A-07 |
 | `WithdrawItems` † | delivery lead, lab PM | itemIds[] or importId, reason | Items not `content_deleted` | Items `withdrawn`; active briefs voided (time paid); `work.item.withdrawn` (one per item); audit | `INVALID_TRANSITION` | Status guard | A-07, L-04 |
+| `AddQualificationItems` † | staff `brief_configs:write` (platform scope, `app.staff_can(…, null)`) | qualificationId, briefConfigVersionId, rows[], idempotencyKey | Configuration `published`, `scope_type = qualification`, `scope_id` = the qualification, `lab_org_id` null (C15; a client-provided set is 12 Q-3 / D-09 and is refused until decided); each row valid against the plugin's `contentSchema(config)` | Items `queued` in the `qualification` pool with no tenant, project, engagement or import row; audit. The other door into `work.items`: `ImportItems` is the lab's engagement-scoped API import and stays so | `CONFIG_NOT_PUBLISHED` (unmet condition in `details`), `CONFIG_INVALID`, `FORBIDDEN` | `platform.idempotency_keys`; a row whose `content_sha256` is already in the pool counts as present | E-12, A-13 |
 | `DraftBriefConfigVersion` † | staff `brief_configs:write`, lab `standards:write` | scope, briefTypeVersionId, config | Plugin `configSchema` passes | Draft row | `CONFIG_INVALID` | `lock_version` | L-05, A-09 |
 | `PublishBriefConfigVersion` † | staff Standards Author + lab approver (same two as a Standard release, D-44) | configVersionId, changeClass, standardReleaseId? | §3.4 guards (C3) | `published` or `scheduled`; DR `CONFIG/publish` for judgment changes on open engagements; `work.brief_config.published` | `CONFIG_CHANGE_REQUIRES_RELEASE`, `CLAUSE_NOT_IN_STANDARD` | Status guard | L-05, A-09 |
 | `ActivateBriefTypeVersion` / `DeprecateBriefTypeVersion` / `RetireBriefTypeVersion` † | staff `brief_types:configure` | versionId | §3.5 | Status change; audit | `RENDERER_UNRESOLVED`, `CONFIGS_STILL_PUBLISHED` | Status guard | A-09 |

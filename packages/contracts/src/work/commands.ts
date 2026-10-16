@@ -7,6 +7,7 @@ export const commandNames = [
   'work.ImportItems',
   'work.RetryItemImport',
   'work.WithdrawItems',
+  'work.AddQualificationItems',
   'work.DraftBriefConfigVersion',
   'work.PublishBriefConfigVersion',
   'work.ActivateBriefTypeVersion',
