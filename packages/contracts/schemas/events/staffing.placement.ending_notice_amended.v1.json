@@ -15,6 +15,50 @@
         "type": "string",
         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
       },
+      "old_end_on": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "new_end_on": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "old_wind_down": {
+        "type": "object",
+        "properties": {
+          "amount_minor": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          }
+        },
+        "required": [
+          "amount_minor",
+          "currency"
+        ],
+        "additionalProperties": {}
+      },
+      "new_wind_down": {
+        "type": "object",
+        "properties": {
+          "amount_minor": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          }
+        },
+        "required": [
+          "amount_minor",
+          "currency"
+        ],
+        "additionalProperties": {}
+      },
       "practitioner_agreement_dr_id": {
         "anyOf": [
           {
@@ -30,6 +74,10 @@
       "ending_notice_id",
       "placement_id",
       "notice_on",
+      "old_end_on",
+      "new_end_on",
+      "old_wind_down",
+      "new_wind_down",
       "practitioner_agreement_dr_id"
     ],
     "additionalProperties": {},
