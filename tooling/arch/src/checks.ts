@@ -4,6 +4,7 @@
 import type { ModuleManifest } from '@pantheons/kernel';
 import type { RegistryEvent } from './generate/registry.js';
 import type { PayloadReadScan, PayloadShape } from './generate/payload-reads.js';
+import type { RecordedReasonCode } from './generate/reason-codes.js';
 
 export interface Finding {
   readonly check: string;
@@ -54,6 +55,16 @@ export interface CheckContext {
     readonly registered: ReadonlySet<string>;
     readonly used: ReadonlyMap<string, ReadonlySet<string>>;
     /** `<module>|<action>` reported as a warning: the shrinking backlog it was introduced against. */
+    readonly known?: readonly string[];
+  };
+  /**
+   * Optional, for check 13: every `reasonCode` recorded at a `recordDecision` call, and the families each
+   * action's catalogue row admits.
+   */
+  readonly reasonCodes?: {
+    readonly recorded: readonly RecordedReasonCode[];
+    readonly families: ReadonlyMap<string, ReadonlySet<string>>;
+    /** `<module>|<reason code>` reported as a warning: the shrinking backlog it was introduced against. */
     readonly known?: readonly string[];
   };
 }
@@ -411,6 +422,63 @@ export function runChecks(manifests: readonly ModuleManifest[], ctx: CheckContex
         if (!stillThere.has(entry)) {
           add('12 dr-action-backlog-stale', entry.split('|')[0] ?? '', `${entry} is on the known backlog in tooling/arch/src/generate/decision-actions.ts but is no longer an uncatalogued action: delete the entry`, 'warning');
         }
+      }
+    }
+  }
+
+  // 13. Every Decision Record reason code is `FAMILY/code`, and its family is one the action admits (18 §2.2).
+  //     `standing.record_decision` splits `reasonCode` on `/` and looks the halves up in the published taxonomy,
+  //     then checks the family against the action's `allowed_families`. A code without its family splits to an
+  //     empty code, matches nothing, and the command fails `STANDING.REASON_CODE_NOT_CURRENT` — it cannot write
+  //     at all, exactly as with an uncatalogued action, and the error names the string without saying what is
+  //     wrong with it. Five literals were in that state. Whether the code EXISTS in the taxonomy is left to a
+  //     database-backed check; see the header of `generate/reason-codes.ts` for why.
+  if (ctx.reasonCodes) {
+    const { recorded, families } = ctx.reasonCodes;
+    const known = new Set(ctx.reasonCodes.known ?? []);
+    const stillThere = new Set<string>();
+    for (const r of recorded) {
+      if (r.code === null) {
+        add(
+          '13 dr-reason-code-unreadable',
+          r.module,
+          `${r.file}:${r.line} records a Decision Record with \`reasonCode: ${r.expression}\`, which is not a literal. Its shape is NOT checked against standing.record_decision's FAMILY/code split, nor its family against ${r.action === null ? "the action's" : `\`${r.action}\`'s`} allowed_families`,
+          'warning',
+        );
+        continue;
+      }
+      const entry = `${r.module}|${r.code}`;
+      const backlogged = known.has(entry);
+      const malformed = !/^[A-Z][A-Z0-9-]*\/[a-z][a-z0-9_]*$/.test(r.code);
+      if (malformed) {
+        if (backlogged) stillThere.add(entry);
+        add(
+          '13 dr-reason-code-shape',
+          r.module,
+          `${r.file}:${r.line} records \`reasonCode: '${r.code}'\`, which standing.record_decision splits on '/' into the family '${r.code.split('/')[0]}' and the code '${r.code.split('/')[1] ?? ''}'. Nothing matches, so the command fails STANDING.REASON_CODE_NOT_CURRENT and can never write. Write it as FAMILY/code${r.action === null ? '' : `, with a family \`${r.action}\` admits`}${backlogged ? ' (on the known backlog in tooling/arch/src/generate/reason-codes.ts; delete the entry once it is fixed)' : ''}`,
+          backlogged ? 'warning' : 'error',
+        );
+        continue;
+      }
+      if (r.action === null) continue;
+      const allowed = families.get(r.action);
+      // An action absent from the catalogue is check 12's finding, not this one's: reporting it twice would make
+      // one defect look like two and the family cannot be checked against a row that does not exist.
+      if (allowed === undefined) continue;
+      const family = r.code.split('/')[0] as string;
+      if (!allowed.has(family)) {
+        if (backlogged) stillThere.add(entry);
+        add(
+          '13 dr-reason-code-family',
+          r.module,
+          `${r.file}:${r.line} records \`${r.action}\` with the reason code '${r.code}', whose family '${family}' is not in that action's allowed_families [${[...allowed].sort().join(', ')}]. standing.record_decision fails it REASON_CODE_FAMILY_MISMATCH${backlogged ? ' (on the known backlog in tooling/arch/src/generate/reason-codes.ts)' : ''}`,
+          backlogged ? 'warning' : 'error',
+        );
+      }
+    }
+    for (const entry of [...known].sort()) {
+      if (!stillThere.has(entry)) {
+        add('13 dr-reason-code-backlog-stale', entry.split('|')[0] ?? '', `${entry} is on the known backlog in tooling/arch/src/generate/reason-codes.ts but no recorded reason code matches it any more: delete the entry`, 'warning');
       }
     }
   }

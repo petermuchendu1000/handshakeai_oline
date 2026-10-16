@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { isDeliveryLead, isQaLead, staffCan } from '../infra/access';
 import { insertAssignment, qualificationById } from '../infra/referees';
 import { guarded } from '../infra/sql';
-import { plain, qfail, tid } from './common';
+import { plain, qfail, reasonIn, tid } from './common';
 
 export const AssignRefereeToProject = defineCommand({
   name: 'quality.AssignRefereeToProject',
@@ -25,7 +25,7 @@ export const AssignRefereeToProject = defineCommand({
     const adjacent = found.fieldId !== input.projectFieldId;
     if (adjacent && (!isQaLead(ctx.actor) || !input.adjacentReason)) return qfail('fieldMismatch');
     if (!(await staffCan(ctx.tx, isQaLead(ctx.actor) ? 'quality:decide' : 'quality:read', input.labOrgId, found.fieldId))) return qfail('notFound');
-    const dr = await ctx.recordDecision({ action: adjacent ? 'REFEREE/assign_adjacent' : 'REFEREE/assign', reasonCode: adjacent ? 'adjacent_field' : 'field_match', reasoning: input.reasoning, subject: { type: 'referee_qualification', id: tid('rfq', found.id) }, subjectPractitionerId: found.practitionerId, labOrgId: input.labOrgId, actorFieldId: found.fieldId, commitments: ['C10'] });
+    const dr = await ctx.recordDecision({ action: adjacent ? 'REFEREE/assign_adjacent' : 'REFEREE/assign', reasonCode: reasonIn('REFEREE/assign', adjacent ? 'adjacent_field' : 'field_match'), reasoning: input.reasoning, subject: { type: 'referee_qualification', id: tid('rfq', found.id) }, subjectPractitionerId: found.practitionerId, labOrgId: input.labOrgId, actorFieldId: found.fieldId, commitments: ['C10'] });
     if (!dr.ok) return dr;
     return ctx.asWriter('quality', (w) =>
       guarded(w, async (sql) => {

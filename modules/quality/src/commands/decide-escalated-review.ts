@@ -42,7 +42,7 @@ export const DecideEscalatedReview = defineCommand({
       if (input.decision === 'not_accepted' && counts.total === 0) return qfail('invalidDecision', { reason: 'not_accepted_needs_must_fix' });
       const dr = await ctx.recordDecision({
         action: input.decision === 'not_accepted' ? 'REVIEW/not_accepted' : 'REVIEW/escalation_decided',
-        reasonCode: input.decision === 'not_accepted' ? 'not_accepted' : input.decision === 'approved' ? 'upheld' : 'revised',
+        reasonCode: `REVIEW/${input.decision === 'not_accepted' ? 'not_accepted' : input.decision === 'approved' ? 'upheld' : 'revised'}`,
         reasoning: input.reasoning,
         subject: { type: 'review', id: tid('rev', input.reviewId) },
         subjectPractitionerId: a.authorPractitionerId,

@@ -304,7 +304,7 @@ describe('iam.RevokeStaffAccess and iam.OffboardStaffMember (C16)', () => {
       const second = await staffPerson(h, 'appeals', 'security_admin');
       const grantId = await grantRole(h, { requester, firstApprover: first, secondApprover: second, roleCode: 'support_agent', clientScope: 'all' });
 
-      const revoked = await h.command(RevokeStaffAccess, first.actor, { grantId, reasonCode: 'no_longer_needed' });
+      const revoked = await h.command(RevokeStaffAccess, first.actor, { grantId, reasonCode: 'ACCESS/no_longer_needed' });
       expect(revoked.ok).toBe(true);
       const rows = await h.sql<{ kind: string }>('app_system', 'select kind from iam.access_grant_revocations where access_grant_id = $1', [grantId]);
       expect(rows).toEqual([{ kind: 'manual' }]);
@@ -333,7 +333,7 @@ describe('iam.InvokeBreakGlass (C16, 35 R-136)', () => {
       const result = await h.command(InvokeBreakGlass, person.actor, {
         roleCode: 'security_admin',
         labOrgIds: [tenant],
-        reasonCode: 'incident_response',
+        reasonCode: 'ACCESS/incident_response',
         incidentRef: 'INC-SAMPLE-7',
         hours: 2,
         justification: 'Sample incident: suspected account takeover under investigation by the security team.',
@@ -365,7 +365,7 @@ describe('iam.InvokeBreakGlass (C16, 35 R-136)', () => {
       const result = await h.command(InvokeBreakGlass, person.actor, {
         roleCode: 'finance_approver',
         labOrgIds: [],
-        reasonCode: 'incident_response',
+        reasonCode: 'ACCESS/incident_response',
         incidentRef: 'INC-SAMPLE-8',
         hours: 1,
         justification: 'Sample attempt to take a role that break-glass does not cover, which must be refused.',
@@ -662,7 +662,7 @@ describe('iam.OffboardStaffMember and iam.ResetMfaForUser (the remaining DR bran
       if (!offboarded.ok) return;
       expect(offboarded.value.grantsRevoked).toBe(1);
       const revocation = await h.sql<{ kind: string; reason_code: string }>('app_system', 'select kind, reason_code from iam.access_grant_revocations where access_grant_id = $1', [grantId]);
-      expect(revocation).toEqual([{ kind: 'offboarding', reason_code: 'offboarding' }]);
+      expect(revocation).toEqual([{ kind: 'offboarding', reason_code: 'ACCESS/offboarding' }]);
       const member = await h.sql<{ status: string; ended_on: Date | null }>('app_system', 'select status, ended_on from iam.staff_members where id = $1', [leaver.staffMemberId]);
       expect(member[0]?.status).toBe('offboarded');
       expect(member[0]?.ended_on).toBeTruthy();

@@ -79,7 +79,9 @@ export const PublishRetentionPolicy = defineCommand({
     policyId: z.uuid(),
     effectiveFrom: civilOrInstant,
     secondApproverUserId: z.uuid(),
-    reasonCode: z.string().regex(/^[a-z][a-z0-9_]{2,60}$/).default('publish'),
+    // `FAMILY/code` is the only shape `standing.record_decision` resolves (it splits on '/'); the bare
+    // default this carried resolved to an empty code and failed `STANDING.REASON_CODE_NOT_CURRENT`.
+    reasonCode: z.string().regex(/^RETENTION\/[a-z][a-z0-9_]{1,55}$/).default('RETENTION/publish'),
     justification: reasonText,
     idempotencyKey,
   }),

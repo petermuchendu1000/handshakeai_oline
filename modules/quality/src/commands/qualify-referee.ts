@@ -10,7 +10,7 @@ import { isQaLead, staffCan } from '../infra/access';
 import { qualificationById, setQualificationStatus } from '../infra/referees';
 import { guarded, q } from '../infra/sql';
 import { fieldLevel } from '../infra/upstream';
-import { plain, qfail, tid } from './common';
+import { plain, qfail, reasonIn, tid } from './common';
 import { REFEREE_LEVELS } from './propose-referee-qualification';
 
 export const QualifyReferee = defineCommand({
@@ -35,7 +35,7 @@ export const QualifyReferee = defineCommand({
            and purpose = 'referee_calibration' and status = 'completed' and outcome = 'calibrated' order by completed_at desc limit 1`;
       const round = rounds[0];
       if (!round) return qfail('notCalibrated');
-      const dr = await ctx.recordDecision({ action: 'REFEREE/qualify', reasonCode: input.reasonCode, reasoning: input.reasoning, subject: { type: 'referee_qualification', id: tid('rfq', found.id) }, subjectPractitionerId: found.practitionerId, actorFieldId: found.fieldId, commitments: ['C10', 'C18'] });
+      const dr = await ctx.recordDecision({ action: 'REFEREE/qualify', reasonCode: reasonIn('REFEREE/qualify', input.reasonCode), reasoning: input.reasoning, subject: { type: 'referee_qualification', id: tid('rfq', found.id) }, subjectPractitionerId: found.practitionerId, actorFieldId: found.fieldId, commitments: ['C10', 'C18'] });
       if (!dr.ok) return dr;
       return guarded(w, async (sql) => {
         if (!(await setQualificationStatus(sql, found.id, ['proposed'], 'active', { decisionRecordId: plain(dr.value.decisionRecordId), qualifiedAt: ctx.now, lastCalibratedAt: round.completed_at.toISOString(), lastCalibrationRoundId: round.id }))) return qfail('invalidTransition');

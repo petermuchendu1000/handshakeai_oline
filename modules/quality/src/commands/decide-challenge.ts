@@ -13,7 +13,7 @@ import { challengeById, clockFacts, insertDecision, pointsOf, setChallengeStatus
 import { disputeGoldItem } from '../infra/gold';
 import { decideReview, issuesForReview, reviewsForAssessment, setIssueStatus } from '../infra/reviews';
 import { guarded } from '../infra/sql';
-import { plain, qfail, tid } from './common';
+import { plain, qfail, reasonIn, tid } from './common';
 import { assessmentOfChallenge } from './challenge-common';
 import { finaliseItem } from './finalise-core';
 
@@ -63,7 +63,7 @@ export const DecideChallenge = defineCommand({
       const onTime = clock.dueAt === null || ctx.now <= clock.dueAt;
       const dr = await ctx.recordDecision({
         action: `REVIEW/${outcome}` as `${string}/${string}`,
-        reasonCode: outcome,
+        reasonCode: reasonIn(`REVIEW/${outcome}`, outcome),
         reasoning: input.reasoning,
         subject: { type: 'challenge', id: tid('chl', c.id) },
         subjectPractitionerId: c.practitionerId,

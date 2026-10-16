@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { isQaLead } from '../infra/access';
 import { goldItemById, goldSetById, retireGoldItem, versionById } from '../infra/gold';
 import { guarded } from '../infra/sql';
-import { plain, qfail, tid } from './common';
+import { plain, qfail, reasonIn, tid } from './common';
 import { canAuthorGold } from './gold-common';
 
 export const RetireGoldItem = defineCommand({
@@ -26,7 +26,7 @@ export const RetireGoldItem = defineCommand({
       const version = await versionById(w, item.goldSetVersionId, true);
       const set = version ? await goldSetById(w, version.goldSetId) : null;
       if (!set || !(await canAuthorGold(ctx, w, set, 'gold_sets:approve'))) return qfail('notFound');
-      const dr = await ctx.recordDecision({ action: 'GOLD/retire', reasonCode: input.reason, reasoning: input.reasoning, subject: { type: 'gold_item', id: tid('gld', item.id) }, ...(set.labOrgId ? { labOrgId: set.labOrgId } : {}), actorFieldId: set.fieldId, commitments: ['C16'] });
+      const dr = await ctx.recordDecision({ action: 'GOLD/retire', reasonCode: reasonIn('GOLD/retire', input.reason), reasoning: input.reasoning, subject: { type: 'gold_item', id: tid('gld', item.id) }, ...(set.labOrgId ? { labOrgId: set.labOrgId } : {}), actorFieldId: set.fieldId, commitments: ['C16'] });
       if (!dr.ok) return dr;
       const drId = plain(dr.value.decisionRecordId);
       return guarded(w, async (sql) => {

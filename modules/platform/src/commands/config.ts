@@ -407,7 +407,7 @@ async function baseVersionOf(ctx: CommandContext, kind: TargetKind, key: string)
  */
 export const ApproveChange = defineCommand({
   name: 'platform.ApproveChange',
-  input: z.object({ proposalId: z.uuid(), reasonCode: z.string().regex(/^[a-z][a-z0-9_]{2,60}$/).default('config_change'), justification: reasonText, idempotencyKey }),
+  input: z.object({ proposalId: z.uuid(), reasonCode: z.string().regex(/^CONFIG\/[a-z][a-z0-9_]{1,55}$/).default('CONFIG/config_change'), justification: reasonText, idempotencyKey }),
   output: z.object({ proposalId: z.uuid(), targetKind: z.string(), targetKey: z.string(), versionNo: z.number().int().nullable() }),
   consequential: true,
   reasonFamily: 'CONFIG',

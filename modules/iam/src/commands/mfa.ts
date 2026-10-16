@@ -249,10 +249,15 @@ export const ResetMfaForUser = defineCommand({
     userId: z.uuid(),
     ticketRef: z.string().trim().min(3).max(200),
     /**
-     * `identity_reverified` is the seeded ACCESS reason code for this decision (`standing.reason_codes`); there
+     * `ACCESS/identity_reverified` is the seeded reason code for this decision (`standing.reason_codes`); there
      * is no `mfa_reset` code, and an unseeded code is refused by the recorder.
+     *
+     * `FAMILY/code` is the only shape `standing.record_decision` resolves — it splits on '/' and looks the
+     * halves up in the published taxonomy — so the bare `identity_reverified` this defaulted to resolved to the
+     * family `identity_reverified` and the empty code and failed `STANDING.REASON_CODE_NOT_CURRENT`: no MFA
+     * factor could be reset by staff at all. The regex stops the next bare default from compiling.
      */
-    reasonCode: z.string().min(1).max(64).default('identity_reverified'),
+    reasonCode: z.string().regex(/^ACCESS\/[a-z][a-z0-9_]{1,55}$/).default('ACCESS/identity_reverified'),
     /** 11's identity-verification result the decision rests on; null is allowed only with a stated reason. */
     identityVerificationRef: z.string().trim().min(3).max(200).nullable().default(null),
     /** The DR's `reasoning`: `ACCESS/mfa_reset` asks for 40 characters (`min_reasoning_chars`). */

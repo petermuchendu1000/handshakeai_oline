@@ -2,6 +2,7 @@ import type { ModuleManifest } from '@pantheons/kernel';
 import { describe, expect, test } from 'vitest';
 import { runChecks } from '../src/checks';
 import type { OpaquePayloadRead, PayloadRead, PayloadShape, ReadGuard } from '../src/generate/payload-reads';
+import type { RecordedReasonCode } from '../src/generate/reason-codes';
 
 function manifest(schema: string, moduleNumber: number, partial: Partial<ModuleManifest> = {}): ModuleManifest {
   return {
@@ -303,6 +304,75 @@ describe('module manifest checks (33 §2.5)', () => {
     test('fails when no migration seeds the catalogue at all', () => {
       expect(withActions([], { work: ['TIME-CREDIT/outage'] })).toEqual([
         'error|12 dr-action-catalogued|standing|no migration seeds standing.decision_action_types; the action catalogue is missing',
+      ]);
+    });
+  });
+
+  // 13 guards the other half of a Decision Record. `record_decision` splits `reasonCode` on '/', so a bare code
+  // resolves to the family `<code>` and the empty code, matches nothing, and the command can never write — the
+  // same consequence as check 12's uncatalogued action, from a missing five-character prefix.
+  describe('13: Decision Record reason codes are FAMILY/code in an allowed family', () => {
+    const rc = (code: string | null, action: string | null = 'GOLD/publish', module = 'quality'): RecordedReasonCode => ({
+      module,
+      file: `modules/${module}/src/commands/x.ts`,
+      line: 7,
+      action,
+      code,
+      expression: code === null ? 'input.reasonCode' : null,
+    });
+    const withCodes = (recorded: RecordedReasonCode[], families: Record<string, string[]> = { 'GOLD/publish': ['GOLD'] }, known?: string[]): string[] =>
+      runChecks([manifest('quality', 16), manifest('work', 15)], {
+        ...ctx,
+        reasonCodes: {
+          recorded,
+          families: new Map(Object.entries(families).map(([k, v]) => [k, new Set(v)])),
+          ...(known ? { known } : {}),
+        },
+      }).map((f) => `${f.severity}|${f.check}|${f.module}|${f.message}`);
+
+    test('passes a well-formed code whose family the action admits', () => {
+      expect(withCodes([rc('GOLD/publish')])).toEqual([]);
+    });
+
+    test('errors on a bare code, naming the family and code the split would produce', () => {
+      const out = withCodes([rc('publish')]);
+      expect(out).toHaveLength(1);
+      expect(out[0]).toContain("error|13 dr-reason-code-shape|quality|modules/quality/src/commands/x.ts:7 records `reasonCode: 'publish'`");
+      expect(out[0]).toContain("the family 'publish' and the code ''");
+      expect(out[0]).toContain('STANDING.REASON_CODE_NOT_CURRENT');
+    });
+
+    test('errors when the family is well-formed but the action does not admit it', () => {
+      const out = withCodes([rc('REVIEW/upheld')]);
+      expect(out).toHaveLength(1);
+      expect(out[0]).toContain('error|13 dr-reason-code-family|quality|');
+      expect(out[0]).toContain("whose family 'REVIEW' is not in that action's allowed_families [GOLD]");
+    });
+
+    test('leaves an uncatalogued action to check 12 rather than reporting it twice', () => {
+      expect(withCodes([rc('TIME-CREDIT/outage', 'TIME-CREDIT/outage', 'work')])).toEqual([]);
+    });
+
+    test('a non-literal reason code is reported as unchecked, never passed over', () => {
+      const out = withCodes([rc(null)]);
+      expect(out).toHaveLength(1);
+      expect(out[0]).toContain('warning|13 dr-reason-code-unreadable|quality|');
+      expect(out[0]).toContain('is NOT checked');
+    });
+
+    test('the backlog downgrades the entry it names and nothing else', () => {
+      const out = withCodes([rc('publish'), rc('TIME-CREDIT-OUTAGE', 'TIME-CREDIT/outage', 'work')], { 'GOLD/publish': ['GOLD'], 'TIME-CREDIT/outage': ['TIME-CREDIT'] }, ['work|TIME-CREDIT-OUTAGE']);
+      expect(out.filter((x) => x.startsWith('error|'))).toHaveLength(1);
+      expect(out.filter((x) => x.startsWith('error|'))[0]).toContain("'publish'");
+      const warnings = out.filter((x) => x.startsWith('warning|'));
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]).toContain('TIME-CREDIT-OUTAGE');
+      expect(warnings[0]).toContain('known backlog');
+    });
+
+    test('a backlog entry nobody records any more warns that it is stale', () => {
+      expect(withCodes([rc('GOLD/publish')], { 'GOLD/publish': ['GOLD'] }, ['work|TIME-CREDIT-OUTAGE'])).toEqual([
+        'warning|13 dr-reason-code-backlog-stale|work|work|TIME-CREDIT-OUTAGE is on the known backlog in tooling/arch/src/generate/reason-codes.ts but no recorded reason code matches it any more: delete the entry',
       ]);
     });
   });

@@ -651,7 +651,9 @@ export const AcceptSecurityRisk = defineCommand({
   input: z.object({
     findingId: z.uuid(),
     secondApproverUserId: z.uuid(),
-    reasonCode: z.string().regex(/^[a-z][a-z0-9_]{2,60}$/).default('risk_accepted'),
+    // `FAMILY/code` is the only shape `standing.record_decision` resolves (it splits on '/'); the bare
+    // default this carried resolved to an empty code and failed `STANDING.REASON_CODE_NOT_CURRENT`.
+    reasonCode: z.string().regex(/^ACCESS\/[a-z][a-z0-9_]{1,55}$/).default('ACCESS/risk_accepted'),
     justification: reasonText,
   }),
   output: z.object({ findingId: z.uuid(), decisionRecordId: z.string() }),
@@ -697,7 +699,9 @@ export const RecordBreachAssessment = defineCommand({
     notifyAuthority: z.boolean(),
     notifySubjects: z.boolean(),
     approvedByStaffMemberId: z.uuid(),
-    reasonCode: z.string().regex(/^[a-z][a-z0-9_]{2,60}$/).default('breach_assessed'),
+    // `FAMILY/code` is the only shape `standing.record_decision` resolves (it splits on '/'); the bare
+    // default this carried resolved to an empty code and failed `STANDING.REASON_CODE_NOT_CURRENT`.
+    reasonCode: z.string().regex(/^BREACH\/[a-z][a-z0-9_]{1,55}$/).default('BREACH/breach_assessed'),
     justification: reasonText,
   }),
   output: z.object({ assessmentId: z.uuid(), decisionRecordId: z.string() }),

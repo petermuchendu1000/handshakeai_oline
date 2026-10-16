@@ -12,7 +12,7 @@ import { wilson } from '../domain/stats/proportion';
 import { isDataOwner, staffCan } from '../infra/access';
 import { insertAndActivateMethod } from '../infra/measurement';
 import { guarded } from '../infra/sql';
-import { plain, qfail, tid } from './common';
+import { plain, qfail, reasonIn, tid } from './common';
 
 export const methodSpecV1 = z.object({
   method_key: z.string().regex(/^[A-Z][A-Z0-9]{1,15}$/),
@@ -45,7 +45,9 @@ export const PublishAgreementMethodVersion = defineCommand({
     const parsed = methodSpecV1.safeParse(input.spec);
     if (!parsed.success || !vectorsPass()) return qfail('specInvalid');
     const sha = specSha256(input.spec);
-    const dr = await ctx.recordDecision({ action: 'METHOD/publish', reasonCode: 'method_published', reasoning: input.reasoning, subject: { type: 'agreement_method', id: `${parsed.data.method_key}-${parsed.data.version_no}` }, commitments: ['C6', 'C16'], facts: { spec_sha256: sha } });
+    // `FAMILY/code`: a bare code splits to an empty code and fails `STANDING.REASON_CODE_NOT_CURRENT`, so no
+    // agreement method version could be published at all. The code itself was already in the taxonomy.
+    const dr = await ctx.recordDecision({ action: 'METHOD/publish', reasonCode: reasonIn('METHOD/publish', 'method_published'), reasoning: input.reasoning, subject: { type: 'agreement_method', id: `${parsed.data.method_key}-${parsed.data.version_no}` }, commitments: ['C6', 'C16'], facts: { spec_sha256: sha } });
     if (!dr.ok) return dr;
     return ctx.asWriter('quality', (w) =>
       guarded(w, async (sql) => {

@@ -10,7 +10,7 @@ import { goldVersionContentSha256 } from '../domain/gold';
 import { isPractitioner, isQaLead } from '../infra/access';
 import { adjudicationsOf, goldSetById, itemsOfVersion, publishVersion, versionById } from '../infra/gold';
 import { guarded } from '../infra/sql';
-import { plain, qfail, tid } from './common';
+import { plain, qfail, reasonIn, tid } from './common';
 import { canAuthorGold } from './gold-common';
 
 export const PublishGoldSetVersion = defineCommand({
@@ -36,7 +36,9 @@ export const PublishGoldSetVersion = defineCommand({
         if (mine.length === 1 && mine[0]?.adjudicatorUserId === ctx.actor.userId) return qfail('adjudicatorsInsufficient', { reason: 'publisher_only_adjudicator' });
       }
       const sha = goldVersionContentSha256(items.map((i) => ({ itemId: i.itemId, referenceValues: i.referenceValues as Record<string, string | number> })));
-      const dr = await ctx.recordDecision({ action: 'GOLD/publish', reasonCode: 'publish', reasoning: input.reasoning, subject: { type: 'gold_set_version', id: tid('gsv', version.id) }, ...(set.labOrgId ? { labOrgId: set.labOrgId } : {}), actorFieldId: set.fieldId, commitments: ['C16', 'C3'], facts: { content_sha256: sha, item_count: items.length } });
+      // `FAMILY/code`: a bare code splits to an empty code and fails `STANDING.REASON_CODE_NOT_CURRENT`, so no
+      // gold set version could be published at all. The code itself was already in the taxonomy as GOLD/publish.
+      const dr = await ctx.recordDecision({ action: 'GOLD/publish', reasonCode: reasonIn('GOLD/publish', 'publish'), reasoning: input.reasoning, subject: { type: 'gold_set_version', id: tid('gsv', version.id) }, ...(set.labOrgId ? { labOrgId: set.labOrgId } : {}), actorFieldId: set.fieldId, commitments: ['C16', 'C3'], facts: { content_sha256: sha, item_count: items.length } });
       if (!dr.ok) return dr;
       const drId = plain(dr.value.decisionRecordId);
       return guarded(w, async (sql) => {

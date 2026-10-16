@@ -30,7 +30,7 @@ import { liveQualification } from '../infra/referees';
 import { reviewById } from '../infra/reviews';
 import { guarded, q, storeText } from '../infra/sql';
 import { qualityPorts } from '../runtime';
-import { addDays, param, plain, qfail, tid } from './common';
+import { addDays, param, plain, qfail, reasonIn, tid } from './common';
 
 /** Referee pin: a written note of at least 30 words (16 §4.10 rule `referee_suspicion`). */
 export const REFEREE_PIN_MIN_WORDS = 30;
@@ -360,7 +360,7 @@ export const RecordInvestigationFinding = defineCommand({
         }
         const dr = await ctx.recordDecision({
           action: `AUTH/${input.outcome}`,
-          reasonCode: OUTCOME_REASON[input.outcome],
+          reasonCode: reasonIn(`AUTH/${input.outcome}`, OUTCOME_REASON[input.outcome]),
           reasoning: input.analysis,
           evidence: evidenceRefs,
           subject: { type: 'authenticity_investigation', id: tid('aui', inv.id) },

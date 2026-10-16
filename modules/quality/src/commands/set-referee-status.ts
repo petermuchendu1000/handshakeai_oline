@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { isQaLead, staffCan } from '../infra/access';
 import { endAssignmentsOfQualification, flagIdsBelongTo, qualificationById, setQualificationStatus } from '../infra/referees';
 import { guarded } from '../infra/sql';
-import { plain, qfail, tid } from './common';
+import { plain, qfail, reasonIn, tid } from './common';
 
 export const SetRefereeStatus = defineCommand({
   name: 'quality.SetRefereeStatus',
@@ -29,7 +29,7 @@ export const SetRefereeStatus = defineCommand({
       const from = input.status === 'calibration_required' ? ['active'] : ['calibration_required'];
       if (!from.includes(found.status)) return qfail('invalidTransition');
       const action = input.status === 'calibration_required' ? 'REFEREE/calibration_required' : 'REFEREE/reinstate';
-      const dr = await ctx.recordDecision({ action, reasonCode: input.reasonCode, reasoning: input.reasoning, subject: { type: 'referee_qualification', id: tid('rfq', found.id) }, subjectPractitionerId: found.practitionerId, actorFieldId: found.fieldId, commitments: ['C10', 'C18'], facts: { flag_ids: input.flagIds.join(',') } });
+      const dr = await ctx.recordDecision({ action, reasonCode: reasonIn(action, input.reasonCode), reasoning: input.reasoning, subject: { type: 'referee_qualification', id: tid('rfq', found.id) }, subjectPractitionerId: found.practitionerId, actorFieldId: found.fieldId, commitments: ['C10', 'C18'], facts: { flag_ids: input.flagIds.join(',') } });
       if (!dr.ok) return dr;
       const drId = plain(dr.value.decisionRecordId);
       return guarded(w, async (sql) => {
