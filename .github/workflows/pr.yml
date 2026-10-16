@@ -249,30 +249,78 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - name: Skip until the e2e package exists
-        id: present
+      # There used to be a "Skip until the e2e package exists" step here that answered `run=false` and
+      # printed a `::notice::` when `apps/e2e/package.json` was absent, which made this job report GREEN
+      # while running nothing — and with it the `e2e.*` controls of 33 §7.9 reported nothing to A-27.
+      # The package exists. A missing harness is now a failure, loudly, and nothing downstream is
+      # conditional on its presence.
+      - name: The e2e harness exists
         run: |
-          if [[ -f apps/e2e/package.json ]]; then echo "run=true" >> "$GITHUB_OUTPUT"; else
-            echo "::notice::apps/e2e does not exist yet; e2e skipped"; echo "run=false" >> "$GITHUB_OUTPUT"; fi
-      - if: steps.present.outputs.run == 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+          if [[ ! -f apps/e2e/package.json ]]; then
+            echo "::error::apps/e2e/package.json is missing, so the e2e gate would run nothing. It is not optional (33 §7.9)."
+            exit 1
+          fi
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-      - if: steps.present.outputs.run == 'true'
-        name: Playwright smoke on workerd and the local database (Chromium and JS-off)
+      - name: Playwright smoke on the local database (Chromium, JS-off, axe and the canary scan)
         env:
-          # The third enforcement source (33 §7.2). `apps/e2e` does not exist, so there is no Playwright config
-          # to carry the reporter; when it does, its config should carry `list` plus this JSON file and these two
-          # lines go away. The `e2e.*` controls of 33 §7.9 and the `e2e.j1_…`–`e2e.j7_…` journeys report nothing
-          # until then.
-          PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ github.workspace }}/.enforcement/playwright.json
+          # 33 §7.9 runs these against `opennextjs-cloudflare preview` in workerd. `dev` is what has been
+          # measured end to end; `preview` is wired in `apps/e2e/src/config.ts` and not yet verified, and
+          # this line is where it changes once it is. Saying which runtime ran is the point: a suite whose
+          # runtime nobody can name is the same kind of gate this job used to be.
+          E2E_WEB_SERVER: dev
+          E2E_PORT: '3000'
         run: |
           pnpm exec supabase start -x "$SUPABASE_EXCLUDE"
           pnpm --filter @pantheons/e2e exec playwright install --with-deps chromium
           pnpm run --if-present seed --profile=e2e
           mkdir -p .enforcement
-          pnpm --filter @pantheons/e2e run test:e2e --project=smoke --project=js-off --reporter=list,json
+          # Addresses come from the committed configuration, not from `supabase status`, for the reason
+          # tooling/release/sh/pgtap-tap.sh gives: that output format is not part of any contract. Only
+          # the generated service-role key has no other source.
+          api_port="$(awk '/^\[api\]/{s=1;next} /^\[/{s=0} s && /^[[:space:]]*port[[:space:]]*=/{gsub(/[^0-9]/,"");print;exit}' supabase/config.toml)"
+          db_port="$(awk '/^\[db\]/{s=1;next} /^\[/{s=0} s && /^[[:space:]]*port[[:space:]]*=/{gsub(/[^0-9]/,"");print;exit}' supabase/config.toml)"
+          # These two names are e2e-only on purpose: ADR-0016 and `pantheons/admin-client-fence` confine
+          # the product's own admin-key names to the two admin ports (see apps/e2e/src/auth.ts).
+          export E2E_SUPABASE_URL="http://127.0.0.1:${api_port}"
+          export E2E_SUPABASE_ADMIN_KEY="$(pnpm exec supabase status -o env | sed -n 's/^SERVICE_ROLE_KEY="\(.*\)"$/\1/p')"
+          # The web server under test needs the database for the MVP read pages that answer 500 without it.
+          export DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:${db_port}/postgres"
+          # No `--reporter` here: the reporters belong to apps/e2e/playwright.config.ts, which writes
+          # `list` plus the JSON enforcement source of 33 §7.2 to .enforcement/playwright.json. Passing
+          # `--reporter` on the command line REPLACES the configured set and the JSON file is never
+          # written, which is how this step used to need PLAYWRIGHT_JSON_OUTPUT_NAME.
+          #
+          # `a11y` and `privacy` run "with smoke" per the 33 §7.9 table, so all four are named.
+          pnpm --filter @pantheons/e2e run test:e2e \
+            --project=smoke --project=js-off --project=a11y --project=privacy
+      # The guard that makes "green" mean something. Playwright exits non-zero on a failure, but it also
+      # exits zero on a run where every test was skipped — which is exactly what this job did for months.
+      # So: the enforcement source must exist, and EVERY project named above must have run at least one
+      # test that was not skipped.
+      - name: Every e2e project actually ran something
+        if: always()
+        run: |
+          report=.enforcement/playwright.json
+          if [[ ! -f "$report" ]]; then
+            echo "::error::$report was not written; the third enforcement source of 33 §7.2 is missing and the e2e.* controls would report nothing"
+            exit 1
+          fi
+          status=0
+          for project in smoke js-off a11y privacy; do
+            ran="$(jq --arg p "$project" '[.. | objects | select(.projectName? == $p and (.status? // "skipped") != "skipped")] | length' "$report")"
+            skipped="$(jq --arg p "$project" '[.. | objects | select(.projectName? == $p and (.status? // "") == "skipped")] | length' "$report")"
+            if [[ "${ran:-0}" -eq 0 ]]; then
+              echo "::error::project $project ran no test (and skipped ${skipped:-0}); it cannot report green"
+              status=1
+            else
+              echo "project $project: $ran ran, ${skipped:-0} skipped (test.fixme, blocker in the title)"
+            fi
+          done
+          jq -r '.stats | "totals: expected=\(.expected) unexpected=\(.unexpected) flaky=\(.flaky) skipped=\(.skipped)"' "$report" >> "$GITHUB_STEP_SUMMARY"
+          exit $status
       - name: Upload the Playwright enforcement source
         if: always() && hashFiles('.enforcement/playwright.json') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -282,3 +330,17 @@ jobs:
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 7
+      # Traces and the HTML report, so a failure can be read without re-running the job. Only on failure:
+      # a passing run's traces are megabytes of nothing.
+      - name: Upload the Playwright traces and report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-${{ github.event.pull_request.head.sha }}
+          path: |
+            apps/e2e/playwright-report
+            apps/e2e/test-results
+          if-no-files-found: ignore
+          retention-days: 7
+      - if: always()
+        run: pnpm exec supabase stop --no-backup || true

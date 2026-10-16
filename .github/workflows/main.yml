@@ -102,23 +102,63 @@ jobs:
           pnpm --filter @pantheons/jobs run build
           pnpm run --if-present release:manifest
           du -sh apps/web/.open-next apps/jobs/dist
-      - name: Journey suites and e2e smoke on workerd
+      # This step's body used to be wrapped in `if [[ -f apps/e2e/package.json ]]`, with an `else` that
+      # printed a `::notice::` and exited 0 — so on every `main` build it ran nothing and said so in a
+      # line nobody reads, while the job went green and the `e2e.*` controls of 33 §7.9 reported nothing
+      # to A-27. The harness exists; a missing one is a failure now, not a notice.
+      - name: e2e smoke (Chromium, JS-off, axe and the canary scan)
         env:
-          # Playwright's JSON reporter writes where this points (`playwright test --reporter=json` otherwise
-          # prints to stdout); it is the third source `cli-enforcement.ts --playwright` reads. `--reporter` is
-          # given on the command line because the reporter belongs to `apps/e2e`'s own config, which does not
-          # exist yet (33 §7.9); when it does, its config should carry `list` plus this JSON file instead.
-          PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ github.workspace }}/.enforcement/playwright.json
+          # 33 §7.9 wants these against `opennextjs-cloudflare preview` in workerd, and this job has
+          # already built the worker bundle above. `dev` is what has been measured end to end; `preview`
+          # is wired in apps/e2e/src/config.ts and not yet verified. One line changes it.
+          E2E_WEB_SERVER: dev
+          E2E_PORT: '3000'
         run: |
-          if [[ -f apps/e2e/package.json ]]; then
-            pnpm exec supabase status >/dev/null 2>&1 || pnpm exec supabase start -x "$SUPABASE_EXCLUDE"
-            pnpm --filter @pantheons/e2e exec playwright install --with-deps chromium
-            pnpm run --if-present seed --profile=e2e
-            mkdir -p .enforcement
-            pnpm --filter @pantheons/e2e run test:e2e --project=smoke --project=js-off --reporter=list,json
-          else
-            echo "::notice::apps/e2e does not exist yet; e2e smoke skipped, and the e2e.* control tests of 33 §7.9 report nothing"
+          if [[ ! -f apps/e2e/package.json ]]; then
+            echo "::error::apps/e2e/package.json is missing, so the e2e gate would run nothing and the e2e.* controls of 33 §7.9 would report nothing to A-27. It is not optional."
+            exit 1
           fi
+          pnpm exec supabase status >/dev/null 2>&1 || pnpm exec supabase start -x "$SUPABASE_EXCLUDE"
+          pnpm --filter @pantheons/e2e exec playwright install --with-deps chromium
+          pnpm run --if-present seed --profile=e2e
+          mkdir -p .enforcement
+          # Addresses from the committed configuration, not from `supabase status` (whose output format is
+          # not part of any contract — tooling/release/sh/pgtap-tap.sh says so); only the generated
+          # service-role key has no other source. The two E2E_* names are deliberately not the product's
+          # own admin-key names, so ADR-0016's `pantheons/admin-client-fence` stays intact.
+          api_port="$(awk '/^\[api\]/{s=1;next} /^\[/{s=0} s && /^[[:space:]]*port[[:space:]]*=/{gsub(/[^0-9]/,"");print;exit}' supabase/config.toml)"
+          db_port="$(awk '/^\[db\]/{s=1;next} /^\[/{s=0} s && /^[[:space:]]*port[[:space:]]*=/{gsub(/[^0-9]/,"");print;exit}' supabase/config.toml)"
+          export E2E_SUPABASE_URL="http://127.0.0.1:${api_port}"
+          export E2E_SUPABASE_ADMIN_KEY="$(pnpm exec supabase status -o env | sed -n 's/^SERVICE_ROLE_KEY="\(.*\)"$/\1/p')"
+          export DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:${db_port}/postgres"
+          # No `--reporter` on the command line: it REPLACES the configured reporters, and the JSON
+          # enforcement source of 33 §7.2 is one of them (apps/e2e/playwright.config.ts writes it to
+          # .enforcement/playwright.json). That replacement is why this step used to need
+          # PLAYWRIGHT_JSON_OUTPUT_NAME. `a11y` and `privacy` run "with smoke" per the §7.9 table.
+          pnpm --filter @pantheons/e2e run test:e2e \
+            --project=smoke --project=js-off --project=a11y --project=privacy
+      # Playwright exits zero on a run where every test was skipped, so "it passed" is not evidence that
+      # it ran. Every project named above must have run at least one test that was not skipped.
+      - name: Every e2e project actually ran something
+        run: |
+          report=.enforcement/playwright.json
+          if [[ ! -f "$report" ]]; then
+            echo "::error::$report was not written; the third enforcement source of 33 §7.2 is missing and the e2e.* controls would report nothing"
+            exit 1
+          fi
+          status=0
+          for project in smoke js-off a11y privacy; do
+            ran="$(jq --arg p "$project" '[.. | objects | select(.projectName? == $p and (.status? // "skipped") != "skipped")] | length' "$report")"
+            skipped="$(jq --arg p "$project" '[.. | objects | select(.projectName? == $p and (.status? // "") == "skipped")] | length' "$report")"
+            if [[ "${ran:-0}" -eq 0 ]]; then
+              echo "::error::project $project ran no test (and skipped ${skipped:-0}); it cannot report green"
+              status=1
+            else
+              echo "project $project: $ran ran, ${skipped:-0} skipped (test.fixme, blocker in the title)"
+            fi
+          done
+          jq -r '.stats | "e2e: expected=\(.expected) unexpected=\(.unexpected) flaky=\(.flaky) skipped=\(.skipped)"' "$report" >> "$GITHUB_STEP_SUMMARY"
+          exit $status
       # Every suite above wrote its own machine-readable results: Vitest into `<package>/.enforcement/
       # vitest-<task>.json` (the shared preset in packages/tooling/vitest-config), pgTAP into
       # .enforcement/pgtap.tap (pnpm test:db:tap), Playwright into .enforcement/playwright.json when apps/e2e
@@ -235,15 +275,16 @@ jobs:
           missing=()
           [[ -f .enforcement/vitest.json ]] || missing+=(".enforcement/vitest.json")
           if [[ "$SKIP_DB" != "true" && ! -f .enforcement/pgtap.tap ]]; then missing+=(".enforcement/pgtap.tap"); fi
+          # The third source (33 §7.2). It used to be a `::notice::` on the grounds that apps/e2e did not
+          # exist, which is the same "no evidence reads as a pass" the two above were fixed for. It exists,
+          # `build-test` fails without it, so an absent file here means the artefact lost it.
+          [[ -f .enforcement/playwright.json ]] || missing+=(".enforcement/playwright.json")
           if ((${#missing[@]})); then
             echo "::error::build-test passed but produced no ${missing[*]}; the A-27 evidence pipeline is broken (33 §7.2)"
             exit 1
           fi
           if [[ "$SKIP_DB" == "true" ]]; then
             echo "::notice::pgTAP results were reused from the pull request (33 §5.5 lever 2), so this run carries no TAP; the pgTAP-only controls are reported by the pr.yml run of the same tree"
-          fi
-          if [[ ! -f .enforcement/playwright.json ]]; then
-            echo "::notice::no Playwright results (apps/e2e does not exist yet); the e2e.* controls of 33 §7.9 report nothing"
           fi
       # 33 §7.2: "asks production for the registered control test names (GET /api/jobs/ops.list_enforcement_tests,
       # CI token)". Three outcomes, and none of them is a silent pass: `ok` posts, `pending` and `no-secret` leave
@@ -281,7 +322,9 @@ jobs:
           args=(--commit-sha "$GITHUB_SHA" --environment ci --known "$RUNNER_TEMP/known.json"
                 --vitest "$GITHUB_WORKSPACE/.enforcement/vitest.json")
           if [[ -f .enforcement/pgtap.tap ]]; then args+=(--tap "$GITHUB_WORKSPACE/.enforcement/pgtap.tap"); fi
-          if [[ -f .enforcement/playwright.json ]]; then args+=(--playwright "$GITHUB_WORKSPACE/.enforcement/playwright.json"); fi
+          # Unconditional: "Enforcement sources from the build" above fails this job when it is absent,
+          # so there is no case left where the e2e results are quietly left out of the A-27 evidence.
+          args+=(--playwright "$GITHUB_WORKSPACE/.enforcement/playwright.json")
           pnpm release:enforcement "${args[@]}"
           jq -r '"\(.results | length) registered control(s) reported: " + ([.results[].outcome] | group_by(.) | map("\(length) \(.[0])") | join(", "))' \
             .enforcement/results.json >> "$GITHUB_STEP_SUMMARY"

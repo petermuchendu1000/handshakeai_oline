@@ -1,0 +1,163 @@
+# Weekly pipeline (33 §5.1 row `weekly.yml`, budgeted at ~20 billed minutes).
+#
+# 33 §5.1 lists this workflow as "Full e2e on Chromium, Firefox, WebKit and JS-off; browser journeys;
+# property tests at 10,000 runs; sandbox provider tests; dependency audit; docs drift report". It did not
+# exist, which mattered more than it looked: four of the seven Playwright projects of §7.9 — `js-off`'s
+# full pass, `resilience`, `journeys` and `cross-browser` — are "weekly" in that table and had no runner
+# at all, so building them without this file would have been seven projects of which three ran nowhere.
+#
+# This file covers the parts that exist today and names the parts that do not, rather than inventing
+# steps for them:
+#
+#   e2e-weekly     the four weekly projects, plus the Chromium set again on the weekly schedule.
+#   properties     property tests at FC_NUM_RUNS=10000 (33 §7.4).
+#   audit          dependency audit (the PR pipeline only fails on `critical` in production deps).
+#   docs-drift     `pnpm --filter @pantheons/arch check`, which is the docs drift report of §5.1.
+#
+# NOT here, deliberately: the `@sandbox` provider tests of §7.8, which need Stripe/Didit/Wise sandbox
+# keys from Doppler `preview` and have no `@sandbox` tagged tests yet. A job that selected a tag nothing
+# carries would pass while running nothing, which is the defect this whole branch of work is about.
+#
+# This workflow NEVER gates a deploy. A weekly failure opens the question; it does not block `main`.
+name: weekly
+
+on:
+  schedule:
+    # 33 §5.1: `41 4 * * 0`.
+    - cron: '41 4 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly
+  cancel-in-progress: true
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+  NEXT_TELEMETRY_DISABLED: '1'
+  SUPABASE_EXCLUDE: studio,imgproxy,edge-runtime,logflare,vector,realtime,supavisor
+
+jobs:
+  # The four projects of 33 §7.9 whose "Runs" column says weekly, plus the Chromium four, so the weekly
+  # run is the full suite and not a supplement to it.
+  e2e-weekly:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      E2E_WEB_SERVER: dev
+      E2E_PORT: '3000'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Full e2e (Chromium, JS-off, axe, canary scan, resilience, journeys, Firefox and WebKit)
+        run: |
+          pnpm exec supabase start -x "$SUPABASE_EXCLUDE"
+          # All three engines, because `cross-browser` is Firefox and WebKit (§7.9).
+          pnpm --filter @pantheons/e2e exec playwright install --with-deps chromium firefox webkit
+          pnpm run --if-present seed --profile=e2e
+          mkdir -p .enforcement
+          api_port="$(awk '/^\[api\]/{s=1;next} /^\[/{s=0} s && /^[[:space:]]*port[[:space:]]*=/{gsub(/[^0-9]/,"");print;exit}' supabase/config.toml)"
+          db_port="$(awk '/^\[db\]/{s=1;next} /^\[/{s=0} s && /^[[:space:]]*port[[:space:]]*=/{gsub(/[^0-9]/,"");print;exit}' supabase/config.toml)"
+          export E2E_SUPABASE_URL="http://127.0.0.1:${api_port}"
+          export E2E_SUPABASE_ADMIN_KEY="$(pnpm exec supabase status -o env | sed -n 's/^SERVICE_ROLE_KEY="\(.*\)"$/\1/p')"
+          export DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:${db_port}/postgres"
+          # No `--reporter`: that replaces the configured set, and the JSON enforcement source is one of
+          # them (apps/e2e/playwright.config.ts).
+          pnpm --filter @pantheons/e2e run test:e2e \
+            --project=smoke --project=js-off --project=a11y --project=privacy \
+            --project=resilience --project=journeys \
+            --project=cross-browser --project=cross-browser-webkit
+      # Same guard as pr.yml and main.yml: Playwright exits zero on a run where everything was skipped,
+      # so the weekly job states per project what ran. It does NOT fail on an all-skipped weekly project:
+      # `resilience` and `journeys` are entirely `test.fixme` until the `e2e` seed profile of 33 §3.5
+      # exists, and a red weekly for a known outstanding dependency teaches people to ignore it. It says
+      # so in the summary instead, every week, with the count.
+      - name: What the weekly e2e run covered
+        if: always()
+        run: |
+          report=.enforcement/playwright.json
+          if [[ ! -f "$report" ]]; then
+            echo "::error::$report was not written; the weekly run produced no machine-readable result"
+            exit 1
+          fi
+          {
+            echo "### Weekly e2e coverage"
+            echo
+            echo "| project | ran | skipped (test.fixme) |"
+            echo "|---|---|---|"
+            for project in smoke js-off a11y privacy resilience journeys cross-browser cross-browser-webkit; do
+              ran="$(jq --arg p "$project" '[.. | objects | select(.projectName? == $p and (.status? // "skipped") != "skipped")] | length' "$report")"
+              skipped="$(jq --arg p "$project" '[.. | objects | select(.projectName? == $p and (.status? // "") == "skipped")] | length' "$report")"
+              echo "| \`$project\` | ${ran:-0} | ${skipped:-0} |"
+              if [[ "${ran:-0}" -eq 0 ]]; then
+                echo "::warning::project $project ran no test this week (${skipped:-0} skipped); every skip names its blocker in the test title"
+              fi
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the weekly Playwright report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: weekly-e2e-${{ github.run_id }}
+          path: |
+            .enforcement/playwright.json
+            apps/e2e/playwright-report
+            apps/e2e/test-results
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 14
+      - if: always()
+        run: pnpm exec supabase stop --no-backup || true
+
+  # 33 §7.4: the PR pipeline runs property tests at FC_NUM_RUNS=100; the weekly one runs them at 10,000.
+  properties:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      FC_NUM_RUNS: '10000'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm turbo run test:prop
+
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # Lower bar than the PR pipeline's `--prod --audit-level=critical` on purpose: this one is allowed
+      # to be noisy because it opens a question rather than blocking a merge.
+      - run: pnpm audit --audit-level=high
+
+  # §5.1's "docs drift report": tooling/arch's module-graph check reads every module document and reports
+  # where code and documents disagree. It exits 0 on warnings, so the report is the log, not the status.
+  docs-drift:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: |
+          pnpm arch:graph | tee "$RUNNER_TEMP/drift.txt"
+          {
+            echo "### Docs drift (33 §5.1)"
+            echo
+            echo '```'
+            tail -n 40 "$RUNNER_TEMP/drift.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
