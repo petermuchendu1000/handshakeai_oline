@@ -680,8 +680,6 @@ export const KNOWN_UNDECLARED_PAYLOAD_READS: readonly string[] = [
   'profile|staffing.offer.accepted|requires_background_check',
   'standing|pay.late_compensation.issued|remedy_id',
   'support|iam.lab_member.suspended|user_id',
-  'vetting|platform.sla_clock.breached|subject_id',
-  'vetting|platform.sla_clock.breached|subject_type',
   'vetting|quality.review.approved|practitioner_id',
   'vetting|quality.review.rework_requested|practitioner_id',
   'vetting|staffing.panel_membership.waitlisted|practitioner_id',

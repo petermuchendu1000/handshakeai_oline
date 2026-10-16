@@ -185,7 +185,8 @@ export const PlatformSlaClockAtRisk = defineEvent({
   payload: z.object({
     clock_id: f.entityId,
     clock_code: z.unknown(),
-    subject: z.unknown(),
+    subject_type: z.unknown(),
+    subject_id: f.entityId,
     due_at: f.instant,
   }).passthrough(),
   payloadSpecified: true,
@@ -221,7 +222,8 @@ export const PlatformSlaClockBreached = defineEvent({
   payload: z.object({
     clock_id: f.entityId,
     clock_code: z.unknown(),
-    subject: z.unknown(),
+    subject_type: z.unknown(),
+    subject_id: f.entityId,
     due_at: f.instant,
     breached_at: f.instant,
     commitment_ids: z.array(z.string().regex(/^C([1-9]|1[0-9]|2[0-2])$/)),
@@ -234,6 +236,7 @@ export const PlatformSlaClockBreached = defineEvent({
 /**
  * `platform.sla_clock.paused` v1. Ordering key: `clock_id`.
  * Payload source: producer §5.3. Consumers (31 §3, informational): 25.
+ * Unparsed payload notes: the pause's Decision Record id is on the outbox envelope and not in the payload.
  */
 export const PlatformSlaClockPaused = defineEvent({
   type: 'platform.sla_clock.paused',
@@ -242,9 +245,9 @@ export const PlatformSlaClockPaused = defineEvent({
   payload: z.object({
     clock_id: f.entityId,
     clock_code: z.unknown(),
-    subject: z.unknown(),
+    subject_type: z.unknown(),
+    subject_id: f.entityId,
     reason_code: z.unknown(),
-    decision_record_id: f.entityId,
   }).passthrough(),
   payloadSpecified: true,
   auditOnly: false,
@@ -261,7 +264,8 @@ export const PlatformSlaClockResumed = defineEvent({
   orderingKey: 'clock_id',
   payload: z.object({
     clock_id: f.entityId,
-    subject: z.unknown(),
+    subject_type: z.unknown(),
+    subject_id: f.entityId,
     due_at: f.instant,
   }).passthrough(),
   payloadSpecified: true,
@@ -304,7 +308,8 @@ export const PlatformSlaClockStopped = defineEvent({
   payload: z.object({
     clock_id: f.entityId,
     clock_code: z.unknown(),
-    subject: z.unknown(),
+    subject_type: z.unknown(),
+    subject_id: f.entityId,
     outcome: z.unknown(),
     stop_reason: z.unknown(),
     stopped_at: f.instant,

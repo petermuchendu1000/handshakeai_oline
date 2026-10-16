@@ -80,14 +80,15 @@ export const onWebhookDisabled = subscribe<typeof CommsWebhookEndpointDisabled, 
   return r.ok ? done : r;
 });
 
+/**
+ * The subject of a clock event, from the `subject_type` / `subject_id` pair every `platform.sla_clock.*`
+ * payload carries (`platform._emit_clock_event` builds all seven). It used to look for a nested `subject`
+ * object, which none of them emits, so it returned null every time and this consumer did nothing.
+ */
 function clockSubject(event: DomainEvent): { type: string; id: string } | null {
-  const s = (event.payload as P)['subject'];
-  if (s !== null && typeof s === 'object') {
-    const o = s as P;
-    const id = idOf(o['id']);
-    if (typeof o['type'] === 'string' && id !== null) return { type: o['type'], id };
-  }
-  return null;
+  const p = event.payload as P;
+  const id = idOf(p['subject_id']);
+  return typeof p['subject_type'] === 'string' && id !== null ? { type: p['subject_type'], id } : null;
 }
 
 export const onClockBreached = subscribe<typeof PlatformSlaClockBreached, CommandEnvironment>(PlatformSlaClockBreached, 'support.on_clock_breached', { version: 1, ordered: false, maxAttempts: 10 }, async (env, event) => {

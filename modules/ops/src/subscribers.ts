@@ -172,19 +172,27 @@ export const onBreakGlass = subscribe<typeof IamBreakGlassInvoked, CommandEnviro
 /**
  * 26's own clock events → the A-01 queue projection (not producer domain events, 35 R-035).
  *
- * The seven payloads name the subject two ways, and this mapper has to read both (26 §5.3):
- * `platform.sla_clock.started` carries `subject_type` and `subject_id` as separate fields, while `.at_risk`,
- * `.breached`, `.paused`, `.stopped` and `.resumed` carry a `subject` object. Reading only `subject` put every
- * `started` row on the A-01 queue with the literal subject type `subject` and no subject id, so the row could not
- * be opened from A-01 or matched to the clock's later events.
+ * Every one of the seven payloads names the subject the same way: `subject_type` and `subject_id`, built for all
+ * of them by one helper, `platform._emit_clock_event`. There is no `subject` object and never was.
+ *
+ * 26 §5.3 and 31 §3 used to write the word "subject" in the payload cell of five of the seven rows, meaning the
+ * pair in prose — and the contract generator read it as a FIELD, so the descriptors required a `subject` key the
+ * producer does not emit. Zod treats `z.unknown()` as non-optional inside an object, so `.at_risk`, `.breached`,
+ * `.paused`, `.resumed` and `.stopped` were ALL rejected at delivery with `PLATFORM.EVENT_PAYLOAD_INVALID`, and
+ * this consumer never ran for any of them: the A-01 queue had a clock's start and nothing else, and
+ * `platform.sla_clock.breached` reached none of the eight modules 31 §3 lists as its consumers. Both documents
+ * now name the pair, and the regenerated descriptors accept what the helper emits.
+ *
+ * The old fallback to a nested `subject` is gone with them: no descriptor declares that key, so check 11 reports
+ * reading it as a silent `undefined` the owner never promised — which is exactly what it was.
  */
 function clockEvent(kind: string) {
   return (env: CommandEnvironment, e: DomainEvent): Promise<Result<void>> => {
     const p = e.payload as Record<string, unknown>;
-    const nested = (p.subject as { type?: string; id?: string } | undefined) ?? undefined;
-    const subject = { type: nested?.type ?? str(p.subject_type), id: nested?.id ?? str(p.subject_id) };
+    const subjectType = str(p.subject_type);
+    const subjectId = str(p.subject_id);
     return run(ApplyClockEventToQueue as unknown as AnyCommandDefinition, env, {
-      eventId: e.id, kind, clockId: String(p.clock_id), clockCode: String(p.clock_code ?? ''), subjectType: subject.type ?? 'subject', ...(subject.id ? { subjectId: subject.id } : {}),
+      eventId: e.id, kind, clockId: String(p.clock_id), clockCode: String(p.clock_code ?? ''), subjectType: subjectType ?? 'subject', ...(subjectId ? { subjectId } : {}),
       ...(e.subject_practitioner_id ? { subjectPractitionerId: e.subject_practitioner_id } : {}), ...(e.tenant_id ? { labOrgId: e.tenant_id } : {}), ...(str(p.due_at) ? { dueAt: String(p.due_at) } : {}),
       occurredAt: e.occurred_at, ...(str(p.breached_at) ? { breachedAt: String(p.breached_at) } : {}), commitmentIds: (p.commitment_ids as string[] | undefined) ?? [],
     });
