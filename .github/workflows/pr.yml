@@ -52,7 +52,18 @@ jobs:
 
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # 25, not 15, for the fully-cold case. 33 §5.1 budgets this job at ~3 billed minutes and that still holds for
+    # the typical PR: `--affected` plus a warm `.turbo` restore. But a PR that touches `turbo.json`, the lockfile or
+    # anything else in turbo's global hash invalidates every task, and the whole repo cold measured **13m07s for
+    # 112 of 115 tasks** on `ubuntu-24.04` with `Cached: 0 cached, 115 total` — the run was cut off at 15 minutes
+    # with `@pantheons/web`, `@pantheons/seed` and `@pantheons/release` typecheck still going, and nothing had
+    # failed. Those three are the repository's three composition roots: each typechecks the whole ~2300-module
+    # graph, and each needs `--max-old-space-size=8192` to do it (a0633c2, 2281f03, b1e95c2).
+    #
+    # This raises a ceiling and does not make the work cheaper, which is the same thing the three heap commits
+    # said. The cost is in the graph, not in any one package; `tsc --generateTrace` over the generated contract
+    # descriptors is the measurement that would settle it, and it is still the real next step.
+    timeout-minutes: 25
     env:
       TURBO_SCM_BASE: origin/${{ github.base_ref }}
       TURBO_SCM_HEAD: HEAD
