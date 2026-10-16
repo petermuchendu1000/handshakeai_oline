@@ -14,7 +14,7 @@ import { currentResults, listAttempts } from '../infra/attempts-repo';
 import { clockDefinition, pauseClock, resumeClock, startClock, type ClockDefinitionFacts } from '../infra/kernel';
 import { readJson, readNumber, readNumberWithVersion } from '../infra/parameters';
 import { getBandSchemesByIds, getVersionsByIds, linksForEngagement, listQualifications, type QualificationRow, type VersionRow } from '../infra/qualifications-repo';
-import { callUpstream, GetEngagementTerms, GetIdentitySummary, GetPanelCapacity, GetPanelField, GetRateCard, GetReusableSteps } from '../infra/upstream';
+import { callUpstream, GetEngagementTerms, GetIdentitySummary, GetPanelCapacity, GetPanelFacts, GetPanelField, GetRateCard, GetReusableSteps } from '../infra/upstream';
 import { vfail } from './support';
 
 export interface ResolvedTarget {
@@ -41,12 +41,31 @@ export async function resolveTarget(ctx: Pick<CommandContext, 'query' | 'tx'>, t
     const terms = await callUpstream(ctx.query, ctx.tx, GetEngagementTerms, { engagementId: t.engagementId });
     if (!terms.available) return vfail('dependencyUnavailable', { query: 'labs.GetEngagementTerms', code: terms.code });
     const v = terms.value;
-    // 13's terms carry no panel (the panel is 14's): the application's own `panel_id` is the only source. Gap reported to 13.
-    const panelId = t.panelId;
-    if (!panelId) return vfail('dependencyUnavailable', { query: 'labs.GetEngagementTerms', reason: 'no_panel' });
     // 13 answers `fieldId: uuid | null` (null only when the requirements carry no field, which DefineEngagement
     // does not allow): fail rather than plan a checklist against no field.
     if (v.fieldId === null) return vfail('dependencyUnavailable', { query: 'labs.GetEngagementTerms', reason: 'no_field' });
+    // 12 §3.1 `applications.panel_id`: "Always set: the engagement's field panel, or the panel applied to", and
+    // `vetting.applications.panel_id` is `not null`. 13 holds no panel column and no event gives it one (R-021), so
+    // the panel of an engagement target is 14's `GetPanelFacts` **by field** — the input 14 published for exactly
+    // this call ("`fieldId` as an alternative input is what an engagement-target application needs",
+    // `packages/contracts/src/staffing/descriptors.ts` `GetPanelFacts`).
+    //
+    // This used to read `t.panelId` and fail closed when it was null. No production caller supplies one for an
+    // engagement: `apps/web/app/(app)/app-shell/_vetting/actions.ts` hardcodes `panelId: null`, `flows/apply.ts`
+    // `applySignedIn` sends the target id as `panelId` only for a panel target, and an engagement intent stores
+    // none. So every engagement application refused with `VETTING.DEPENDENCY_UNAVAILABLE` and the E-01 card
+    // (`queries/applications.ts` `getApplyCard`) rendered `status: 'unavailable'` — the whole Apply path, for the
+    // one target type the listing offers. A caller-supplied panel still wins, which is how the stored `panel_id`
+    // of an existing application keeps its panel on every later refresh (`refreshChecklist` below).
+    let panelId = t.panelId;
+    if (panelId === null) {
+      const panel = await callUpstream(ctx.query, ctx.tx, GetPanelFacts, { fieldId: v.fieldId });
+      if (!panel.available) return vfail('dependencyUnavailable', { query: 'staffing.GetPanelFacts', code: panel.code });
+      // 14 answers `panel: null` when the field has no panel yet. There is nothing to apply to, and nothing this
+      // module can invent: the application's panel is append-only once written.
+      if (panel.value.panel === null) return vfail('dependencyUnavailable', { query: 'staffing.GetPanelFacts', reason: 'no_panel_for_field' });
+      panelId = panel.value.panel.panelId;
+    }
     return ok({
       targetType: 'engagement', engagementId: t.engagementId, panelId, fieldId: v.fieldId, labOrgId: v.labOrgId, title: v.title,
       isOpen: v.status === 'open', closedOn: v.closedAt !== null ? v.closedAt.slice(0, 10) : v.closesOn,

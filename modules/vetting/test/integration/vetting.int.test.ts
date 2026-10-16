@@ -14,7 +14,7 @@ import { RequestMoreInformation } from '../../src/commands/request-more-informat
 import { SetJurisdictionEligibility } from '../../src/commands/set-jurisdiction-eligibility';
 import { StartApplication } from '../../src/commands/start-application';
 import { WithdrawApplication } from '../../src/commands/withdraw-application';
-import { GetConflictExclusions, GetEngagementTerms, GetIdentitySummary, GetLegalDocument, GetPanelCapacity, GetReusableSteps, GetStandingStatus, GetTaxonomy } from '../../src/infra/upstream';
+import { GetConflictExclusions, GetEngagementTerms, GetIdentitySummary, GetLegalDocument, GetPanelCapacity, GetPanelFacts, GetReusableSteps, GetStandingStatus, GetTaxonomy } from '../../src/infra/upstream';
 import { closeDb, withRollback, type Harness } from './harness';
 
 afterAll(closeDb);
@@ -71,6 +71,13 @@ interface Target {
  * credentials) were the drift the production code had been written against. They are spelled out in full rather
  * than cast, so the next owner change breaks this file instead of a run.
  */
+/** 14's published `GetPanelFacts.panel` shape, spelled out so an owner change breaks this file rather than a run. */
+const panelFacts = (target: Target, at: string) => ({
+  panelId: target.panelId, fieldId: target.fieldId, slug: 'sample-field-panel', displayNameKey: 'panels.sample_field',
+  intakeStatus: 'open' as const, forecastStatus: 'current' as const, publishedExpectedOn: at.slice(0, 10),
+  publishedExpectedAsOf: at, placesRemaining: 5, isListed: true,
+});
+
 function upstream(h: Harness, steps: 'done' | 'open', target: Target = { engagementId: uuid(), panelId: uuid(), fieldId: uuid(), labOrgId: uuid() }): Target {
   const at = new Date(Date.now() - 86_400_000).toISOString();
   const today = at.slice(0, 10);
@@ -87,6 +94,10 @@ function upstream(h: Harness, steps: 'done' | 'open', target: Target = { engagem
     placesCount: 5, placesCountWithheldFromListing: false, closesOn: null, openedAt: at, closedAt: null, lockVersion: 1, listing: null,
   }));
   h.fake(GetPanelCapacity, () => ({ panelId: target.panelId, intakeStatus: 'open' as const, placesRemaining: 5, asOf: at }));
+  // 14's `GetPanelFacts`, by field: the panel of an engagement-target application (12 §3.1 `panel_id` "Always set:
+  // the engagement's field panel"). No `authorize` here, so this fake answers the applicant; 14's real gate refuses
+  // a practitioner today, and the gap is pinned by its own test below rather than left to this fake to hide.
+  h.fake(GetPanelFacts, () => ({ panel: panelFacts(target, at), asOf: at }));
   h.fake(GetStandingStatus, () => ({
     practitionerId: uuid(), status: 'good_standing' as const, accessMode: 'full' as const, activeScopes: [], openAccountReviewCount: 0, openAppealCount: 0,
     activeNoticeCount: 0, nextNoticeEndOn: null, mostUrgent: null, computedAt: at,
@@ -148,6 +159,10 @@ describe('StartApplication and the C1 guard', () => {
       delete h.world.commitments['C1.unpaid_step_max_seconds'];
       const r = await h.command(StartApplication, p.actor, startInput(t));
       expect(r.ok).toBe(false);
+      // The code, not just the refusal: this asserted `ok === false` alone, and so passed for a year on the
+      // unrelated `no_panel` dead end in `resolveTarget` — a green test for a path it never reached. `C1.…` is a
+      // commitment parameter, which the harness's reader fails closed as `PgParameterReader` does (25 owns them).
+      if (!r.ok) expect(r.error.code).toBe('PLATFORM.PARAMETER_MISSING');
     }));
 
   it('refuses a checklist whose unpaid step is over the C1 threshold (VET-4)', () =>
@@ -167,7 +182,7 @@ describe('StartApplication and the C1 guard', () => {
       const t = upstream(h, 'open');
       const p = await practitioner(h);
       const r = await h.command(StartApplication, p.actor, startInput(t));
-      expect(r.ok).toBe(true);
+      expect(r.ok, r.ok ? '' : JSON.stringify(r.error)).toBe(true);
       if (!r.ok) return;
       expect(r.value.status).toBe('in_progress');
       expect(r.value.ref).toMatch(/^AP-[0-9A-Z]{6}$/);
@@ -185,7 +200,7 @@ describe('StartApplication and the C1 guard', () => {
       expect(status.ok && status.value).toBeNull();
 
       const own = await h.query(GetApplicationStatus, p.actor, { applicationId: r.value.applicationId });
-      expect(own.ok).toBe(true);
+      expect(own.ok, own.ok ? '' : JSON.stringify(own.error)).toBe(true);
       if (!own.ok || !own.value) return;
       const kinds = own.value.steps.map((s) => s.kind);
       expect(kinds).toEqual(expect.arrayContaining(['profile', 'credentials', 'availability', 'identity', 'decision']));
@@ -196,26 +211,93 @@ describe('StartApplication and the C1 guard', () => {
       expect(outbox[0]?.n).toBe(1);
     }));
 
+  /**
+   * **A tripwire, not a happy path.** The fakes above answer every actor, because a fake with no `authorize` is
+   * allow-all (`packages/kernel/src/query.ts:84`) — which is how a module test can pass a call the real registry
+   * refuses with FORBIDDEN. This test states 14's **published** gate instead of hiding it, so the gap is asserted
+   * rather than silently papered over by a permissive fake.
+   *
+   * 14 gates `staffing.GetPanelFacts` `either(isSystemActor, staff('supply_ops', 'delivery_lead',
+   * 'vetting_reviewer', 'qa_lead', 'ts_lead'))` (`modules/staffing/src/queries/get-panel-facts.ts:22`), and E-01
+   * runs `StartApplication` and `GetApplyCard` as the **applicant**. So today a practitioner cannot start an
+   * engagement application at all, and this pins that.
+   *
+   * **Owed by 14**: `isPractitioner` on `getPanelFacts` (and on `getPanelField`, which is `isSystemActor` only, and
+   * `getPanelCapacity`, for the panel-target branch of `resolveTarget`). It discloses nothing new — 14's own note
+   * on the query says the facts are "the ones `staffing.public_panels_v` already publishes to anyone" — and 13
+   * settled the identical question for the identical journey by admitting the applicant to `GetEngagementTerms`
+   * (`modules/labs/src/queries/engagements.ts:32`).
+   *
+   * **When 14 closes the gap this test fails**, which is the point: it then has to be deleted and the three
+   * engagement journeys above stop needing a permissive `GetPanelFacts` fake.
+   */
+  it("is refused by 14's gate on GetPanelFacts, so a practitioner cannot start an engagement application", () =>
+    withRollback(async (h) => {
+      const t = upstream(h, 'open');
+      const at = new Date(Date.now() - 86_400_000).toISOString();
+      h.fake(
+        GetPanelFacts,
+        () => ({ panel: panelFacts(t, at), asOf: at }),
+        (actor) => actor.kind === 'system' || actor.kind === 'staff',
+      );
+      const p = await practitioner(h);
+      const r = await h.command(StartApplication, p.actor, startInput(t));
+      expect(r.ok).toBe(false);
+      if (!r.ok) {
+        expect(r.error.code).toBe('VETTING.DEPENDENCY_UNAVAILABLE');
+        expect(r.error.details).toMatchObject({ query: 'staffing.GetPanelFacts', code: 'STAFFING.FORBIDDEN' });
+      }
+    }));
+
   it('lets the practitioner withdraw an open application', () =>
     withRollback(async (h) => {
       const t = upstream(h, 'open');
       const p = await practitioner(h);
       const r = await h.command(StartApplication, p.actor, startInput(t));
-      if (!r.ok) throw new Error(r.error.code);
+      if (!r.ok) throw new Error(JSON.stringify(r.error));
       const w = await h.command(WithdrawApplication, p.actor, { applicationId: r.value.applicationId });
-      expect(w.ok).toBe(true);
+      expect(w.ok, w.ok ? '' : JSON.stringify(w.error)).toBe(true);
       const twice = await h.command(WithdrawApplication, p.actor, { applicationId: r.value.applicationId });
       expect(twice.ok).toBe(false);
     }));
 });
 
+/**
+ * **These four tests are red on an owner gap in 11, not on anything in this file. Do not weaken them.**
+ *
+ * `underReview` needs `StartApplication` to reach `under_review`, which `commands/start-application.ts` does only
+ * when `isApplicantWorkDone(plan.steps)` holds: every `required`/`client_required` step `done` or `not_required`
+ * (`domain/application.ts:248`). `commands/checklist.ts:141` plans `availability` as `required` — correctly: the
+ * blueprint's onboarding stepper is "Profile · Credentials · Availability"
+ * (`design_research/blueprint/03_practitioner_app_E01-E28.md:157`) and 12 §3.1 lists the kind.
+ *
+ * Nothing can mark it done. 11 owns availability (`profile.availability`, `profile.SetAvailability`, 11 §5.2
+ * `GetAvailability`, which 11 publishes to the owner, the system and 14 — not to 12), and
+ * `profile.GetReusableSteps`, the query 11 publishes *for* 12, enumerates its step kinds as
+ * `['profile', 'credentials', 'identity', 'work_authorisation', 'background_check']`
+ * (`packages/contracts/src/profile/descriptors.ts:160`). So `gatherFacts` never receives an `availability` fact,
+ * the step stays `not_started` for ever, `isApplicantWorkDone` is never true, and **no application can reach
+ * `under_review` at all** — which makes the whole human decision path (`DraftVettingDecision`,
+ * `RequestMoreInformation`, `DecideApplication`, C8) unreachable in production, not only here.
+ *
+ * Measured, not assumed: with every other step faked `done`, the written checklist is
+ * `availability required not_started` · `credentials required done` · `decision required locked` ·
+ * `identity required done` · `phone optional not_started` · `profile required done` ·
+ * `work_authorisation required done`. `phone` is `optional`, so `availability` is the only blocker.
+ *
+ * **Owed by 11**: `availability` in `profile.GetReusableSteps`' step kinds (its doc calls that query "reuse facts
+ * per step kind (12, 14 sync)", so that is its home), or `GetAvailability` opened to 12. A `profile.availability.
+ * changed` subscriber alone is not enough — 12 also needs the state at plan time for a practitioner who set
+ * availability before applying, and an event only fires on change. 12's `phone` row has exactly that pair already
+ * (`subscribers.ts:98` hints `phone` done from `iam.contact_point.verified`), which is the shape to copy.
+ */
 describe('the human decision (C8)', () => {
   async function underReview(h: Harness) {
     const t = upstream(h, 'done');
     await defineDecisionClock(h);
     const p = await practitioner(h);
     const r = await h.command(StartApplication, p.actor, startInput(t));
-    if (!r.ok) throw new Error(r.error.code);
+    if (!r.ok) throw new Error(JSON.stringify(r.error));
     return { t, p, applicationId: r.value.applicationId, status: r.value.status };
   }
 
@@ -240,7 +322,7 @@ describe('the human decision (C8)', () => {
       const t = upstream(h, 'done');
       const p = await practitioner(h);
       const r = await h.command(StartApplication, p.actor, startInput(t));
-      expect(r.ok && r.value.status).toBe('in_progress');
+      expect(r.ok && r.value.status, r.ok ? '' : JSON.stringify(r.error)).toBe('in_progress');
       const clocks = await h.sql<{ n: number }>('postgres', `select count(*)::int as n from platform.sla_clocks where clock_code = 'SLA-APP-DECIDE' and subject_id = $1`, [r.ok ? r.value.applicationId : '00000000-0000-0000-0000-000000000000']);
       expect(clocks[0]?.n).toBe(0);
     }));
@@ -258,10 +340,10 @@ describe('the human decision (C8)', () => {
         reasoning: 'The sample credential could not be matched to the field. The panel needs a verified registration.',
         whatWouldChange: 'A verified registration in the field would change this decision.',
       });
-      if (!draft.ok) throw new Error(`draft: ${draft.error.code}`);
+      if (!draft.ok) throw new Error(`draft: ${JSON.stringify(draft.error)}`);
       const lock = await h.sql<{ lock_version: number }>('postgres', `select lock_version from vetting.vetting_decision_drafts where id = $1`, [draft.value.draftId]);
       const decided = await h.command(DecideApplication, reviewer, { draftId: draft.value.draftId, previewSnapshotSha256: draft.value.previewSnapshotSha256, lockVersion: lock[0]?.lock_version ?? 0 });
-      if (!decided.ok) throw new Error(`decide: ${decided.error.code} ${JSON.stringify(decided.error.details ?? {})}`);
+      if (!decided.ok) throw new Error(`decide: ${JSON.stringify(decided.error)}`);
       expect(decided.value.status).toBe('issued');
       expect(h.world.decisions.some((d) => d.action === 'APP/decline')).toBe(true);
 
@@ -285,7 +367,7 @@ describe('the human decision (C8)', () => {
         applicationId, reasonCode: 'APP/information_needed', reasoning: 'The registration number is needed to verify the credential.',
         requestedItem: { item_kind: 'clarification', label: 'Your registration number' }, idempotencyKey: `ask-${uuid()}`,
       });
-      if (!asked.ok) throw new Error(`ask: ${asked.error.code}`);
+      if (!asked.ok) throw new Error(`ask: ${JSON.stringify(asked.error)}`);
       expect(h.world.decisions.map((d) => d.action)).toEqual(expect.arrayContaining(['APP/request_info', 'CLOCK/application_pause']));
       const paused = await h.query(GetApplicationStatus, p.actor, { applicationId });
       expect(paused.ok && paused.value?.isPaused).toBe(true);
@@ -293,7 +375,7 @@ describe('the human decision (C8)', () => {
       const empty = await h.command(ProvideRequestedInformation, p.actor, { applicationId, idempotencyKey: `give-${uuid()}` });
       expect(empty.ok).toBe(false);
       const given = await h.command(ProvideRequestedInformation, p.actor, { applicationId, responseText: 'Sample registration 0000', idempotencyKey: `give-${uuid()}` });
-      expect(given.ok).toBe(true);
+      expect(given.ok, given.ok ? '' : JSON.stringify(given.error)).toBe(true);
       const events = await h.sql<{ event_type: string }>('postgres', `select e.event_type from platform.sla_clock_events e join platform.sla_clocks c on c.id = e.clock_id where c.subject_id = $1 order by e.recorded_at, e.event_type`, [applicationId]);
       expect(events.map((e) => e.event_type)).toEqual(expect.arrayContaining(['paused', 'resumed']));
     }));
@@ -303,7 +385,7 @@ describe('the human decision (C8)', () => {
       const { applicationId } = await underReview(h);
       const reviewer = await staff(h, ['vetting_reviewer']);
       const queue = await h.query(GetApplicantQueue, reviewer, {} as never);
-      expect(queue.ok).toBe(true);
+      expect(queue.ok, queue.ok ? '' : JSON.stringify(queue.error)).toBe(true);
       if (queue.ok) expect(JSON.stringify(queue.value)).toContain(applicationId);
       const sys = await h.command(DraftVettingDecision, dbActors.system('vetting.int_test'), { applicationId, outcome: 'admit', reasonCode: 'APP/meets_panel_requirements', reasoning: 'x' });
       expect(sys.ok).toBe(false);
@@ -318,7 +400,7 @@ describe('jurisdiction eligibility (M-13)', () => {
       const set = await h.command(SetJurisdictionEligibility, legal, {
         countryCode: 'GB', eligibility: 'eligible', waitlistAllowed: false, reasonCode: 'ELIGIBILITY/jurisdiction_set', reasoning: 'Sample: a contracting entity is in place.',
       });
-      if (!set.ok) throw new Error(`set: ${set.error.code}`);
+      if (!set.ok) throw new Error(`set: ${JSON.stringify(set.error)}`);
       expect(h.world.decisions.some((d) => d.action === 'ELIGIBILITY/set')).toBe(true);
 
       const anon = dbActors.anonymous();

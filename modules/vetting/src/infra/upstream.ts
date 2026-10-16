@@ -23,7 +23,7 @@ import { ListDeclaredConflicts as IamListDeclaredConflicts } from '@pantheons/co
 import { GetEngagementTerms as LabsGetEngagementTerms, GetStandardVersion as LabsGetStandardVersion } from '@pantheons/contracts/labs';
 import { GetRateCard as PayGetRateCard } from '@pantheons/contracts/pay';
 import { GetIdentitySummary as ProfileGetIdentitySummary, GetProfile as ProfileGetProfile, GetReusableSteps as ProfileGetReusableSteps, GetTaxonomy as ProfileGetTaxonomy } from '@pantheons/contracts/profile';
-import { GetPanelCapacity as StaffingGetPanelCapacity, GetPanelField as StaffingGetPanelField } from '@pantheons/contracts/staffing';
+import { GetPanelCapacity as StaffingGetPanelCapacity, GetPanelFacts as StaffingGetPanelFacts, GetPanelField as StaffingGetPanelField } from '@pantheons/contracts/staffing';
 import { GetStandingStatus as StandingGetStandingStatus, ListReasonCodes as StandingListReasonCodes } from '@pantheons/contracts/standing';
 import { GetQualificationRun as WorkGetQualificationRun } from '@pantheons/contracts/work';
 import { sql } from './rows';
@@ -123,6 +123,25 @@ export const GetStandardVersion = LabsGetStandardVersion;
  */
 export const GetPanelCapacity = StaffingGetPanelCapacity;
 export const GetPanelField = StaffingGetPanelField;
+
+/**
+ * 14's own descriptor. `GetPanelFacts` answers a panel by id **or by the field it serves**, and 14 published that
+ * second input for this module: "`fieldId` as an alternative input is what an engagement-target application needs:
+ * the panel an admitted applicant joins is the field panel for the engagement's field, and a panel is 14's entity —
+ * 13 holds no panel column and no event gives it one, so an engagement's terms cannot answer it (R-021)."
+ * `commands/checklist.ts` `resolveTarget` calls it, because 12 §3.1 requires every application to carry a panel and
+ * `vetting.applications.panel_id` is `not null`.
+ *
+ * **Owner gap, reported to 14.** `modules/staffing/src/queries/get-panel-facts.ts:22` gates it
+ * `either(isSystemActor, staff(…))`, and E-01 runs `StartApplication` and `GetApplyCard` as the **applicant**, so a
+ * practitioner caller is refused and the whole engagement apply path still fails closed here. The facts are the
+ * ones `staffing.public_panels_v` publishes to anyone (14's own note on the query), so admitting a practitioner
+ * discloses nothing new; 13 settled the same question the same way for the same journey
+ * (`modules/labs/src/queries/engagements.ts:32` gates `GetEngagementTerms`
+ * `isLabOrStaff(a) || isPractitioner(a) || isSystemActor(a)`). 14 owes `isPractitioner` here, and on
+ * `GetPanelField` (`isSystemActor` only) and `GetPanelCapacity` for the panel-target branch.
+ */
+export const GetPanelFacts = StaffingGetPanelFacts;
 
 // ---- 16 Quality -------------------------------------------------------------------------------------------------
 
