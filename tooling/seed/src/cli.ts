@@ -14,6 +14,7 @@ import { createRuntime, type SeedRuntime } from './composition';
 import type { Persona } from './personas';
 import { bootstrapSteps } from './profiles/bootstrap';
 import { demoSteps } from './profiles/demo';
+import { e2eDotenv, e2eSteps, type E2eWorld } from './profiles/e2e';
 import { minimalSteps } from './profiles/minimal';
 import { sliceSteps } from './profiles/slice';
 import { printSummary, runSteps, type Step } from './steps';
@@ -21,18 +22,19 @@ import { printSummary, runSteps, type Step } from './steps';
 /** Every profile produces its steps and a world; the world's personas are written out in one shape for all of them. */
 type ProfileFactory = (rt: SeedRuntime) => { steps: readonly Step[]; world: { personas: Record<string, Persona> } };
 
-const PROFILES: Readonly<Record<string, ProfileFactory>> = { minimal: minimalSteps, demo: demoSteps, slice: sliceSteps };
+const PROFILES: Readonly<Record<string, ProfileFactory>> = { minimal: minimalSteps, demo: demoSteps, e2e: e2eSteps, slice: sliceSteps };
 
 /**
- * Specified in 33 §3.5 but not built; named here so an unknown-profile message tells the whole truth.
+ * Specified in 33 §3.5 but not built; named here so an unknown-profile message tells the whole truth. All four
+ * profiles now exist, so it is empty — kept because the next profile the documents specify should land here
+ * before it lands in `PROFILES`, rather than answering "unknown profile" as if the documents had never named it.
  *
- * `demo` has left this list and is only partly built, which is deliberate and visible rather than quiet: three of
- * its six §3.5 areas are steps that FAIL naming the fixtures they owe and the defect that blocks them, so the
- * profile's summary is the work list and its exit code stays 1 until the world is whole. See `profiles/demo.ts`.
+ * `demo` and `e2e` are only partly built, which is deliberate and visible rather than quiet: the areas and
+ * personas they cannot supply are steps that FAIL naming the fixtures they owe and the defect that blocks them,
+ * so each profile's summary is its own work list and its exit code stays 1 until the world is whole. See the
+ * headers of `profiles/demo.ts` and `profiles/e2e.ts`.
  */
-const SPECIFIED_BUT_UNBUILT: Readonly<Record<string, string>> = {
-  e2e: '`demo` plus fixed personas with stored Playwright login states, which needs `apps/e2e` to exist',
-};
+const SPECIFIED_BUT_UNBUILT: Readonly<Record<string, string>> = {};
 
 const args = new Map(
   process.argv
@@ -94,4 +96,20 @@ writeFileSync(
   )}\n`,
 );
 console.log(`\nworld written to ${outPath}`);
+
+/**
+ * `e2e` also writes the dotenv `apps/e2e` reads. The harness resolves every persona from
+ * `E2E_PERSONA_<KEY>_EMAIL` and throws `MissingPersona` — naming the persona, the variable and the golden action
+ * it blocks — when one is absent, so a partial file is a legible outcome on its side and an informative one:
+ * a test whose persona exists fails on the product, and a test whose persona does not says which it needed.
+ *
+ * Addresses only. No `storageState` (it holds a short-lived token, so one written here is stale before the suite
+ * runs — §7.9 has the harness sign each persona in per run through admin `generateLink`) and no TOTP secret
+ * (a factor belongs to Supabase Auth, 10 §1, and `iam` has no column for one).
+ */
+if (profile === 'e2e') {
+  const envPath = resolve(dirname(outPath), `${profile}.env`);
+  writeFileSync(envPath, e2eDotenv(world as E2eWorld));
+  console.log(`persona addresses written to ${envPath}`);
+}
 process.exit(outcomes.some((o) => o.status === 'failed') ? 1 : 0);
