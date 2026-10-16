@@ -46,6 +46,7 @@ import {
   type ExaminedTitle,
   type Finding,
   type MalformedCodeId,
+  type PhantomVitestEntry,
   type SourceState,
   type TemplatedId,
 } from './test-ids.ts';
@@ -200,7 +201,24 @@ function parseListJson(stdout: string, label: string): unknown[] {
   return parsed;
 }
 
-async function collectVitest(): Promise<{ scan: CodeScan; state: SourceState }> {
+/** A cached synchronous reader for `scanVitestList`'s location check; the same test file holds many entries. */
+function sourceReader(): (absolutePath: string) => string | null {
+  const cache = new Map<string, string | null>();
+  return (absolutePath) => {
+    const hit = cache.get(absolutePath);
+    if (hit !== undefined) return hit;
+    let text: string | null;
+    try {
+      text = readFileSync(absolutePath, 'utf8');
+    } catch {
+      text = null;
+    }
+    cache.set(absolutePath, text);
+    return text;
+  };
+}
+
+async function collectVitest(): Promise<{ scan: CodeScan; state: SourceState; phantoms: readonly PhantomVitestEntry[] }> {
   const invocations: ListInvocation[] = [];
   for (const dir of await packageDirs(REPO_ROOT)) {
     const parsed = JSON.parse(await readFile(join(dir, 'package.json'), 'utf8')) as { scripts?: Record<string, string> };
@@ -210,12 +228,15 @@ async function collectVitest(): Promise<{ scan: CodeScan; state: SourceState }> 
     return {
       scan: { tests: [], malformed: [], examined: [] },
       state: { name: 'vitest', collected: false, detail: 'no workspace package declares a `test:*` script that runs Vitest', idCount: 0, titleCount: 0 },
+      phantoms: [],
     };
   }
 
+  const read = sourceReader();
   const tests: CodeTest[] = [];
   const malformed: MalformedCodeId[] = [];
   const examined: ExaminedTitle[] = [];
+  const phantoms: PhantomVitestEntry[] = [];
   const failures: string[] = [];
   let next = 0;
   const worker = async (): Promise<void> => {
@@ -230,10 +251,11 @@ async function collectVitest(): Promise<{ scan: CodeScan; state: SourceState }> 
         failures.push(`${invocation.label} exited ${String(result.code)}: ${result.stderr.trim().split('\n').slice(-3).join(' | ')}`);
         continue;
       }
-      const scan = scanVitestList(parseListJson(result.stdout, invocation.label), REPO_ROOT);
+      const scan = scanVitestList(parseListJson(result.stdout, invocation.label), REPO_ROOT, read);
       tests.push(...scan.tests);
       malformed.push(...scan.malformed);
       examined.push(...scan.examined);
+      phantoms.push(...scan.phantoms);
     }
   };
   await Promise.all(Array.from({ length: Math.min(LIST_CONCURRENCY, invocations.length) }, worker));
@@ -249,6 +271,7 @@ async function collectVitest(): Promise<{ scan: CodeScan; state: SourceState }> 
         idCount: ids,
         titleCount: examined.length,
       },
+      phantoms,
     };
   }
   return {
@@ -256,10 +279,11 @@ async function collectVitest(): Promise<{ scan: CodeScan; state: SourceState }> 
     state: {
       name: 'vitest',
       collected: true,
-      detail: `vitest list --json in ${invocations.length} (package, config) pair(s)`,
+      detail: `vitest list --json in ${invocations.length} (package, config) pair(s); ${phantoms.length} listed entr(y/ies) rejected as not a test call`,
       idCount: ids,
       titleCount: examined.length,
     },
+    phantoms,
   };
 }
 
@@ -471,16 +495,17 @@ async function main(): Promise<void> {
       : readFile(values.vitest, 'utf8').then((text) => {
           const parsed = JSON.parse(text) as unknown;
           if (!Array.isArray(parsed)) fail(`--vitest ${values.vitest ?? ''} is not a \`vitest list --json\` array`);
-          const scan = scanVitestList(parsed, REPO_ROOT);
+          const scan = scanVitestList(parsed, REPO_ROOT, sourceReader());
           return {
             scan,
             state: {
               name: 'vitest' as const,
               collected: scan.examined.length > 0,
-              detail: `--vitest ${relative(REPO_ROOT, resolve(values.vitest ?? ''))}`,
+              detail: `--vitest ${relative(REPO_ROOT, resolve(values.vitest ?? ''))}; ${scan.phantoms.length} listed entr(y/ies) rejected as not a test call`,
               idCount: new Set(scan.tests.map((t) => t.id)).size,
               titleCount: scan.examined.length,
             },
+            phantoms: scan.phantoms,
           };
         }),
     collectPlaywright(values.playwright),
@@ -521,6 +546,7 @@ async function main(): Promise<void> {
     spec: '33 §7.2',
     sources: [documents.state, vitest.state, pgtap.state, playwright.state],
     counts: registry.counts,
+    vitestPhantoms: vitest.phantoms,
     owed,
     findings: registry.findings,
     ids: registry.entries,
@@ -535,6 +561,15 @@ async function main(): Promise<void> {
     log(`  ${source.collected ? 'collected    ' : 'NOT COLLECTED'} ${source.name.padEnd(11)} ${String(source.idCount).padStart(4)} id(s) from ${source.titleCount} title(s) — ${source.detail}`);
   }
   if (documents.otherTokens > 0) log(`  documents: ${documents.otherTokens} token(s) in ID columns were neither an ID nor a template (prose such as \`wrk\` RLS tests)`);
+  if (vitest.phantoms.length > 0) {
+    // Not a finding about the repository: a limit of the source 33 §7.2 names. `vitest list` lists any call whose
+    // name merely STARTS with `test`/`it`/`describe`, so these were rejected by checking the source at the
+    // location it reported (see `scanVitestList`). They are printed because a helper-generated suite would land
+    // here too, and that WOULD be a real gap.
+    log(`  vitest: ${vitest.phantoms.length} listed entr(y/ies) were not a test call at the location vitest reported, so they are NOT in the registry:`);
+    for (const phantom of vitest.phantoms.slice(0, maxList)) log(`    ${phantom.file}:${phantom.line} callee \`${phantom.callee ?? 'unreadable'}\` — "${phantom.title.slice(0, 120)}"`);
+    if (vitest.phantoms.length > maxList) log(`    … and ${vitest.phantoms.length - maxList} more (all of them are in ${relative(REPO_ROOT, out)})`);
+  }
   const controlTagged = playwright.scan.tests.filter((t) => t.tags.includes('@control')).length;
   log(`  playwright: ${controlTagged} of ${playwright.scan.tests.length} ID-carrying spec(s) also carry the \`@control\` tag (33 §7.2 states the convention and no check on it)`);
 

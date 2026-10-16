@@ -5,7 +5,9 @@
  *
  * No title in this file starts with a canonical test ID, on purpose: these titles are read by the very tool they
  * test (`vitest list --json` covers `tooling/release`), and a title starting with an ID would put a test ID into
- * the registry that no document names.
+ * the registry that no document names. For the same reason the fixture helper is `carriedBy` and not `codeTest`:
+ * `vitest list` collects any call whose name merely STARTS with `test`, `it` or `describe`, which is the quirk
+ * `scanVitestList` has to defend against and which a helper named `codeTest` walks straight into.
  */
 import { describe, expect, it } from 'vitest';
 import {
@@ -16,6 +18,7 @@ import {
   layerOfPath,
   markdownTables,
   moduleOfPath,
+  calleeAt,
   scanDocument,
   scanPgTapTap,
   scanPlaywrightList,
@@ -32,7 +35,7 @@ function sources(...extra: readonly SourceState[]): SourceState[] {
   return [COLLECTED, ...extra];
 }
 
-function codeTest(partial: Partial<CodeTest> & { id: string }): CodeTest {
+function carriedBy(partial: Partial<CodeTest> & { id: string }): CodeTest {
   return {
     written: partial.id,
     kind: 'vitest',
@@ -153,6 +156,37 @@ describe('reading the three code sources', () => {
     expect(scan.examined).toHaveLength(3);
   });
 
+  it('rejects a listed entry that is not a test call at the location vitest reported', () => {
+    // The real case: `vitest list` collects `testIdOf('…')` because the callee merely starts with `test`, which
+    // put four control IDs into the registry as covered by a parser assertion (`scanVitestList`'s header).
+    const source = [
+      "describe('x', () => {",
+      "  it('a real one', () => {",
+      "    expect(testIdOf('pay.c5.real_control refuses')).toBe('pay.c5.real_control');",
+      '  ])(\'%s\', (a) => {',
+    ].join('\n');
+    const scan = scanVitestList(
+      [
+        { name: 'x > a real one', file: '/repo/t/x.test.ts', location: { line: 2, column: 3 } },
+        { name: 'x > pay.c5.real_control refuses', file: '/repo/t/x.test.ts', location: { line: 3, column: 12 } },
+        // `test.each([…])('%s', …)`: Vitest points at the title's argument list, so there is no identifier there.
+        { name: 'x > %s', file: '/repo/t/x.test.ts', location: { line: 4, column: 5 } },
+      ],
+      '/repo',
+      () => source,
+    );
+    expect(scan.tests).toHaveLength(0);
+    expect(scan.examined.map((e) => e.title)).toEqual(['x > a real one', 'x > %s']);
+    expect(scan.phantoms).toEqual([{ file: 't/x.test.ts', title: 'x > pay.c5.real_control refuses', callee: 'testIdOf', line: 3 }]);
+  });
+
+  it('reads the identifier that starts at a reported location', () => {
+    const source = ["  it('a', () => {", "    expect(testIdOf('b')).toBe('b');"].join('\n');
+    expect(calleeAt(source, 1, 3)).toBe('it');
+    expect(calleeAt(source, 2, 12)).toBe('testIdOf');
+    expect(calleeAt(source, 9, 1)).toBeNull();
+  });
+
   it('collapses one Playwright spec listed once per project and keeps its tags', () => {
     const spec = { title: 'e2e.smoke.m01_home_renders_its_facts', file: 'smoke/marketing.spec.ts', tags: ['@control'] };
     const scan = scanPlaywrightList(
@@ -239,7 +273,7 @@ describe('what fails the gate and what does not', () => {
     const twoModules = buildRegistry({
       documented: [],
       templated: [],
-      tests: [codeTest({ id: 'pay.c5.x', module: 'pay' }), codeTest({ id: 'pay.c5.x', module: 'labs', file: 'modules/labs/test/unit/y.test.ts' })],
+      tests: [carriedBy({ id: 'pay.c5.x', module: 'pay' }), carriedBy({ id: 'pay.c5.x', module: 'labs', file: 'modules/labs/test/unit/y.test.ts' })],
       malformed: [],
       examined: [],
       sources: sources(),
@@ -252,7 +286,7 @@ describe('what fails the gate and what does not', () => {
     const archTest = buildRegistry({
       documented: [],
       templated: [],
-      tests: [codeTest({ id: 'pay.c5.x', module: 'pay' }), codeTest({ id: 'pay.c5.x', module: null, file: 'tooling/arch/test/rules.test.ts' })],
+      tests: [carriedBy({ id: 'pay.c5.x', module: 'pay' }), carriedBy({ id: 'pay.c5.x', module: null, file: 'tooling/arch/test/rules.test.ts' })],
       malformed: [],
       examined: [],
       sources: sources(),
@@ -306,7 +340,7 @@ describe('what fails the gate and what does not', () => {
     const result = buildRegistry({
       documented: [{ ...documented('platform.legacy', 'platform'), written: 'plt_legacy' }],
       templated: [{ written: 'labs.c16_x_<table>', doc: 'docs/x.md', line: 2, section: '1.3' }],
-      tests: [codeTest({ id: 'platform.legacy', module: 'platform', file: 'modules/platform/test/unit/x.test.ts' }), codeTest({ id: 'pay.undocumented' })],
+      tests: [carriedBy({ id: 'platform.legacy', module: 'platform', file: 'modules/platform/test/unit/x.test.ts' }), carriedBy({ id: 'pay.undocumented' })],
       malformed: [],
       examined: [],
       sources: sources(),
@@ -325,7 +359,7 @@ describe('what fails the gate and what does not', () => {
     const result = buildRegistry({
       documented: [{ ...documented('pay.c5.x', 'pay'), commitment: 'C5' }],
       templated: [],
-      tests: [codeTest({ id: 'pay.c5.x' }), codeTest({ id: 'pay.c5.x', kind: 'pgtap', layer: 'L4 database', file: 'supabase/tests/database/pay/a.test.sql' })],
+      tests: [carriedBy({ id: 'pay.c5.x' }), carriedBy({ id: 'pay.c5.x', kind: 'pgtap', layer: 'L4 database', file: 'supabase/tests/database/pay/a.test.sql' })],
       malformed: [],
       examined: [],
       sources: sources(),

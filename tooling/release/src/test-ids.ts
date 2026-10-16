@@ -404,16 +404,77 @@ function classifyTitles(titles: readonly string[]): { id: string | null; malform
  */
 const VITEST_NAME_SEPARATOR = ' > ';
 
-/** `vitest list --json` prints `[{ name, file, location }]`, where `name` is the full name joined with ` > `. */
-export function scanVitestList(entries: readonly unknown[], repoRoot: string): CodeScan {
+/**
+ * The call names Vitest's own collector declares a test or a suite with. Anything else at an entry's reported
+ * location is NOT a test, whatever `vitest list` says it is — see `scanVitestList`.
+ */
+const TEST_CALLEES = new Set(['it', 'test', 'describe', 'suite', 'bench', 'fit', 'xit', 'fdescribe', 'xdescribe']);
+
+/** The identifier that starts at `line`:`column` of a source file, or null. 1-based, as `vitest list` reports. */
+export function calleeAt(source: string, line: number, column: number): string | null {
+  const text = source.split('\n')[line - 1];
+  if (text === undefined) return null;
+  return /^([A-Za-z_$][\w$]*)/.exec(text.slice(Math.max(0, column - 1)))?.[1] ?? null;
+}
+
+/** One `vitest list --json` entry whose reported location is not a test or suite call (see `scanVitestList`). */
+export interface PhantomVitestEntry {
+  readonly file: string;
+  readonly title: string;
+  readonly callee: string | null;
+  readonly line: number;
+}
+
+/**
+ * `vitest list --json` prints `[{ name, file, location }]`, where `name` is the full name joined with ` > `.
+ *
+ * IT LISTS THINGS THAT ARE NOT TESTS, and the registry must not believe them. Vitest's static collector matches
+ * a call by the START of its callee name, so ANY function whose name begins with `test`, `it` or `describe`,
+ * called with a string literal, is listed as a test. Measured in this very package:
+ * `expect(testIdOf('pay.c5.pay_independent_of_invoice refuses a negative adjustment'))` in
+ * `tooling/release/test/enforcement.test.ts` was listed as a test named after that string, so the registry
+ * recorded the real C5 control `pay.c5.pay_independent_of_invoice` as COVERED by a line that only checks a
+ * parser. Four control IDs arrived that way, and that is the defect this gate exists to catch, one level up.
+ * The real run disagrees with the listing: the same file runs 22 tests, not 27.
+ *
+ * So each entry's reported `location` is checked against the source, with three outcomes, measured over this
+ * repository (33 entries where the location is not a plain `it(`):
+ *   - the identifier starting there IS one Vitest declares tests with (`TEST_CALLEES`) → kept;
+ *   - it is a DIFFERENT identifier → EXCLUDED and returned in `phantoms`. 17 of them: `testIdOf` (8),
+ *     `tester` (8, `RuleTester.run` in the ESLint plugin's suite) and `testCommandEnvironment` (1);
+ *   - there is NO identifier there (the character is `(`, `]` or `)`) → kept. That is the `test.each([…])('%s →
+ *     %s', …)` shape, where Vitest points at the title's argument list rather than at the callee — 16 of them,
+ *     every one a real test. Rejecting those would have cost six `describe`-title mentions.
+ * Excluding rather than keeping a wrong-identifier entry is the deliberate direction: a false "this control is
+ * covered" hides a gap silently, while a false "no test carries it" is a loud warning.
+ *
+ * `readSource` is passed in so this stays pure; the CLI gives it a cached file reader.
+ */
+export function scanVitestList(
+  entries: readonly unknown[],
+  repoRoot: string,
+  readSource?: (absolutePath: string) => string | null,
+): CodeScan & { readonly phantoms: readonly PhantomVitestEntry[] } {
   const tests: CodeTest[] = [];
   const malformed: MalformedCodeId[] = [];
   const examined: ExaminedTitle[] = [];
+  const phantoms: PhantomVitestEntry[] = [];
   for (const raw of entries) {
-    const entry = raw as { name?: unknown; file?: unknown } | null;
+    const entry = raw as { name?: unknown; file?: unknown; location?: { line?: unknown; column?: unknown } } | null;
     const name = typeof entry?.name === 'string' ? entry.name : '';
     if (name === '') continue;
-    const file = typeof entry?.file === 'string' ? relative(repoRoot, entry.file) : '';
+    const absolute = typeof entry?.file === 'string' ? entry.file : '';
+    const file = absolute === '' ? '' : relative(repoRoot, absolute);
+    if (readSource !== undefined) {
+      const line = typeof entry?.location?.line === 'number' ? entry.location.line : 0;
+      const column = typeof entry?.location?.column === 'number' ? entry.location.column : 0;
+      const source = absolute === '' || line === 0 ? null : readSource(absolute);
+      const callee = source === null ? null : calleeAt(source, line, column);
+      if (callee !== null && !TEST_CALLEES.has(callee)) {
+        phantoms.push({ file, title: name, callee, line });
+        continue;
+      }
+    }
     examined.push({ kind: 'vitest', file, title: name });
     const parts = name.split(VITEST_NAME_SEPARATOR);
     const { id, malformed: bad } = classifyTitles(parts);
@@ -424,7 +485,7 @@ export function scanVitestList(entries: readonly unknown[], repoRoot: string): C
       malformed.push({ written: bad, kind: 'vitest', file, title: name, legacy: TEST_ID.test(normaliseTestId(bad)) });
     }
   }
-  return { tests, malformed, examined };
+  return { tests, malformed, examined, phantoms };
 }
 
 /** `playwright test --list --reporter=json`: nested `suites`, each with `specs`, each spec a title and tests. */
