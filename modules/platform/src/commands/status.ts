@@ -24,6 +24,7 @@ import {
   insertIncident,
   insertWindow,
   openIncidentOfKind,
+  publicIncidentFacts,
   refreshProfileProjection,
   updateFinding,
   updateIncidentStatus,
@@ -138,13 +139,16 @@ export const PostIncidentUpdate = defineCommand({
   errors: errorsOf('notFound', 'conflict', 'noteContainsPersonalData'),
   authorize: (actor) => isStaffWith(actor, ROLES.securityAdmin) || isSystem(actor),
   handler: async (ctx, input) => {
-    const incident = await incidentById(ctx.tx, input.incidentId);
-    if (incident === null) return pfail('notFound', { incidentId: input.incidentId });
-    if (incident.status === 'resolved') return pfail('conflict', { status: incident.status });
     const lint = lintPublicNote(input.body, { maxChars: 2000 });
     if (!lint.ok) return pfail('noteContainsPersonalData', { findings: lint.findings });
-    return ctx.asWriter('platform', (w) =>
-      onceForKey(ctx, w, input.idempotencyKey, input, async () => {
+    // The precondition read is inside the writer scope: `incidentById` is privileged (see
+    // `ALL_INCIDENT_COLUMNS`), and this command's only human actor is a security admin whose base role is
+    // `authenticated`, which may not read `lock_version`. Nothing is written before the two checks below.
+    return ctx.asWriter('platform', async (w) => {
+      const incident = await incidentById(w, input.incidentId);
+      if (incident === null) return pfail('notFound', { incidentId: input.incidentId });
+      if (incident.status === 'resolved') return pfail('conflict', { status: incident.status });
+      return onceForKey(ctx, w, input.idempotencyKey, input, async () => {
         const appended = await appendIncidentUpdate(w, { incidentId: input.incidentId, status: input.status, body: input.body, providerUpdateId: input.providerUpdateId, recordedBy: ctx.actor.userId });
         if (!appended.ok) return appended;
         const moved = await updateIncidentStatus(w, { incidentId: input.incidentId, status: input.status, ...(input.impact !== undefined ? { impact: input.impact } : {}), lockVersion: incident.lockVersion });
@@ -152,8 +156,8 @@ export const PostIncidentUpdate = defineCommand({
         const emitted = await emitIncident(ctx, input.incidentId);
         if (!emitted.ok) return emitted;
         return ok({ incidentId: input.incidentId, status: input.status });
-      }),
-    );
+      });
+    });
   },
 });
 
@@ -165,23 +169,24 @@ export const ResolveIncident = defineCommand({
   errors: errorsOf('notFound', 'conflict', 'noteContainsPersonalData'),
   authorize: (actor) => isStaffWith(actor, ROLES.securityAdmin) || isSystem(actor),
   handler: async (ctx, input) => {
-    const incident = await incidentById(ctx.tx, input.incidentId);
-    if (incident === null) return pfail('notFound', { incidentId: input.incidentId });
-    if (incident.status === 'resolved') return ok({ incidentId: input.incidentId });
     const lint = lintPublicNote(input.body, { maxChars: 2000 });
     if (!lint.ok) return pfail('noteContainsPersonalData', { findings: lint.findings });
-    return ctx.asWriter('platform', (w) =>
-      onceForKey(ctx, w, input.idempotencyKey, input, async () => {
+    // Precondition read inside the writer scope, for the same reason as `PostIncidentUpdate` above.
+    return ctx.asWriter('platform', async (w) => {
+      const incident = await incidentById(w, input.incidentId);
+      if (incident === null) return pfail('notFound', { incidentId: input.incidentId });
+      if (incident.status === 'resolved') return ok({ incidentId: input.incidentId });
+      return onceForKey(ctx, w, input.idempotencyKey, input, async () => {
         const appended = await appendIncidentUpdate(w, { incidentId: input.incidentId, status: 'resolved', body: input.body, providerUpdateId: null, recordedBy: ctx.actor.userId });
         if (!appended.ok) return appended;
-        const moved = await updateIncidentStatus(w, { incidentId: input.incidentId, status: 'resolved', lockVersion: incident.lockVersion });
+        const moved = await updateIncidentStatus(w, { incidentId: input.incidentId, status: 'resolved', resolvedAt: ctx.now, lockVersion: incident.lockVersion });
         if (!moved.ok) return moved;
         await ctx.recordAudit({ action: 'edit', objectType: 'incident', objectId: input.incidentId, objectRef: incident.ref, details: { phase: 'resolved' } });
         const emitted = await emitIncident(ctx, input.incidentId);
         if (!emitted.ok) return emitted;
         return ok({ incidentId: input.incidentId });
-      }),
-    );
+      });
+    });
   },
 });
 
@@ -235,7 +240,7 @@ export const ResolvePayRunIncident = defineCommand({
     if (open === null) return ok({ incidentId: null });
     return ctx.asWriter('platform', async (w) => {
       await appendIncidentUpdate(w, { incidentId: open.incidentId, status: 'resolved', body: 'The pay run has been sent.', providerUpdateId: null, recordedBy: null });
-      const moved = await updateIncidentStatus(w, { incidentId: open.incidentId, status: 'resolved', lockVersion: open.lockVersion });
+      const moved = await updateIncidentStatus(w, { incidentId: open.incidentId, status: 'resolved', resolvedAt: ctx.now, lockVersion: open.lockVersion });
       if (!moved.ok) return moved;
       const emitted = await emitIncident(ctx, open.incidentId);
       if (!emitted.ok) return emitted;
@@ -393,20 +398,21 @@ export const ExtendMaintenanceWindow = defineCommand({
   consequential: false,
   errors: errorsOf('notFound', 'conflict', 'valueInvalid'),
   authorize: (actor) => isStaffWith(actor, ROLES.securityAdmin) || isSystem(actor),
-  handler: async (ctx, input) => {
-    const window = await windowById(ctx.tx, input.windowId);
-    if (window === null) return pfail('notFound', { windowId: input.windowId });
-    if (window.status === 'completed' || window.status === 'cancelled') return pfail('conflict', { status: window.status });
-    if (Date.parse(input.expectedEndAt) <= Date.parse(window.expectedEndAt)) return pfail('valueInvalid', { reason: 'not_later' });
-    return ctx.asWriter('platform', async (w) => {
+  handler: async (ctx, input) =>
+    // Precondition read inside the writer scope: `windowById` reads `lock_version`, which 26 §6.2 withholds from
+    // `authenticated` — and a security admin's base role IS `authenticated` (see `WINDOW_COLUMNS_WITH_LOCK`).
+    ctx.asWriter('platform', async (w) => {
+      const window = await windowById(w, input.windowId);
+      if (window === null) return pfail('notFound', { windowId: input.windowId });
+      if (window.status === 'completed' || window.status === 'cancelled') return pfail('conflict', { status: window.status });
+      if (Date.parse(input.expectedEndAt) <= Date.parse(window.expectedEndAt)) return pfail('valueInvalid', { reason: 'not_later' });
       const moved = await updateWindow(w, { windowId: input.windowId, status: 'overrunning', expectedEndAt: input.expectedEndAt as Instant, lockVersion: window.lockVersion });
       if (!moved.ok) return moved;
       await ctx.recordAudit({ action: 'edit', objectType: 'maintenance_window', objectId: input.windowId, details: { phase: 'extended', expected_end_at: input.expectedEndAt, reason: input.reason } });
       const emitted = await emitWindow(ctx, input.windowId);
       if (!emitted.ok) return emitted;
       return ok({ windowId: input.windowId, expectedEndAt: input.expectedEndAt });
-    });
-  },
+    }),
 });
 
 export const CancelMaintenanceWindow = defineCommand({
@@ -416,19 +422,19 @@ export const CancelMaintenanceWindow = defineCommand({
   consequential: false,
   errors: errorsOf('notFound', 'conflict'),
   authorize: (actor) => isStaffWith(actor, ROLES.securityAdmin),
-  handler: async (ctx, input) => {
-    const window = await windowById(ctx.tx, input.windowId);
-    if (window === null) return pfail('notFound', { windowId: input.windowId });
-    if (window.status !== 'scheduled') return pfail('conflict', { status: window.status });
-    return ctx.asWriter('platform', async (w) => {
+  handler: async (ctx, input) =>
+    // Precondition read inside the writer scope, as `ExtendMaintenanceWindow` above.
+    ctx.asWriter('platform', async (w) => {
+      const window = await windowById(w, input.windowId);
+      if (window === null) return pfail('notFound', { windowId: input.windowId });
+      if (window.status !== 'scheduled') return pfail('conflict', { status: window.status });
       const moved = await updateWindow(w, { windowId: input.windowId, status: 'cancelled', cancelledReason: input.reason, lockVersion: window.lockVersion });
       if (!moved.ok) return moved;
       await ctx.recordAudit({ action: 'edit', objectType: 'maintenance_window', objectId: input.windowId, details: { phase: 'cancelled', reason: input.reason } });
       const emitted = await emitWindow(ctx, input.windowId);
       if (!emitted.ok) return emitted;
       return ok({ windowId: input.windowId });
-    });
-  },
+    }),
 });
 
 export const StartMaintenanceWindow = defineCommand({
@@ -438,18 +444,18 @@ export const StartMaintenanceWindow = defineCommand({
   consequential: false,
   errors: errorsOf('notFound', 'conflict'),
   authorize: (actor) => isStaffWith(actor, ROLES.securityAdmin) || isSystem(actor),
-  handler: async (ctx, input) => {
-    const window = await windowById(ctx.tx, input.windowId);
-    if (window === null) return pfail('notFound', { windowId: input.windowId });
-    if (window.status !== 'scheduled') return pfail('conflict', { status: window.status });
-    return ctx.asWriter('platform', async (w) => {
+  handler: async (ctx, input) =>
+    // Precondition read inside the writer scope, as `ExtendMaintenanceWindow` above.
+    ctx.asWriter('platform', async (w) => {
+      const window = await windowById(w, input.windowId);
+      if (window === null) return pfail('notFound', { windowId: input.windowId });
+      if (window.status !== 'scheduled') return pfail('conflict', { status: window.status });
       const moved = await updateWindow(w, { windowId: input.windowId, status: 'in_progress', lockVersion: window.lockVersion });
       if (!moved.ok) return moved;
       const emitted = await emitWindow(ctx, input.windowId);
       if (!emitted.ok) return emitted;
       return ok({ windowId: input.windowId, status: 'in_progress' });
-    });
-  },
+    }),
 });
 
 export const CompleteMaintenanceWindow = defineCommand({
@@ -459,18 +465,18 @@ export const CompleteMaintenanceWindow = defineCommand({
   consequential: false,
   errors: errorsOf('notFound', 'conflict'),
   authorize: (actor) => isStaffWith(actor, ROLES.securityAdmin) || isSystem(actor),
-  handler: async (ctx, input) => {
-    const window = await windowById(ctx.tx, input.windowId);
-    if (window === null) return pfail('notFound', { windowId: input.windowId });
-    if (window.status !== 'in_progress' && window.status !== 'overrunning') return pfail('conflict', { status: window.status });
-    return ctx.asWriter('platform', async (w) => {
+  handler: async (ctx, input) =>
+    // Precondition read inside the writer scope, as `ExtendMaintenanceWindow` above.
+    ctx.asWriter('platform', async (w) => {
+      const window = await windowById(w, input.windowId);
+      if (window === null) return pfail('notFound', { windowId: input.windowId });
+      if (window.status !== 'in_progress' && window.status !== 'overrunning') return pfail('conflict', { status: window.status });
       const moved = await updateWindow(w, { windowId: input.windowId, status: 'completed', lockVersion: window.lockVersion });
       if (!moved.ok) return moved;
       const emitted = await emitWindow(ctx, input.windowId);
       if (!emitted.ok) return emitted;
       return ok({ windowId: input.windowId, status: 'completed' });
-    });
-  },
+    }),
 });
 
 /** `platform.sweep_maintenance` (26 §7): starts due windows, marks overruns, completes ended ones. */
@@ -700,7 +706,10 @@ export const RecordBreachAssessment = defineCommand({
   errors: errorsOf('twoPersonRequired', 'notFound', 'conflict'),
   authorize: (actor) => isStaffWith(actor, ROLES.securityAdmin),
   handler: async (ctx, input) => {
-    const incident = await incidentById(ctx.tx, input.incidentId);
+    // `publicIncidentFacts`, not `incidentById`: this precondition must refuse BEFORE `recordDecision` writes a
+    // Decision Record, so it cannot wait for the writer scope — and `incidentById` reads columns 26 §6.2
+    // withholds from `authenticated`, which is a security admin's base role. `kind` is a public column.
+    const incident = await publicIncidentFacts(ctx.tx, input.incidentId);
     if (incident === null) return pfail('notFound', { incidentId: input.incidentId });
     if (incident.kind !== 'personal_data_breach') return pfail('conflict', { kind: incident.kind });
     if (input.approvedByStaffMemberId === ctx.actor.userId) return pfail('twoPersonRequired', { reason: 'approver_equals_assessor' });
