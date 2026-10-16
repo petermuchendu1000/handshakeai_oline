@@ -1,5 +1,15 @@
 -- 17 pay runs, items, exceptions, payout attempts and statements (17 §2.2.5, §2.2.6, §3.5–§3.7, §4.4, §4.5,
 -- §10.1 PAY-I5, PAY-I12–PAY-I15, PAY-I21, PAY-I22) and the protective-lock freeze of recent payout methods (R-043).
+--
+-- The frozen-method assertion below carries `pay.payout_method.frozen_method_holds_nothing`, NOT
+-- `ops.c5.lock_never_withholds_pay_owed`. That control is 25's: `25` §10.1 OTS-7 lists it, and
+-- `_integration_notes.md` names an ops unit test as its proof. Two modules claiming one control is the §16 OBS-C2
+-- error that ADR-0027 item 2 forbids ("one control, one test, one owner"), and the new `pnpm test:ids` registry
+-- caught this file and `modules/ops/test/unit/domain.test.ts` both claiming it — the single error on its first run.
+-- 33 §7.10 item 2 is the rule that applies instead: the invariant is owned by the module named there and "the
+-- other module named in `Enforced at` contributes a contract test", which is what this is, under its own id in
+-- the shape this file's sibling assertions already use (`pay.payout_method.change_hold_respected`,
+-- `pay.payout.one_live_attempt_per_item`). 25's control keeps its name, its owner and its coverage.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(43);
@@ -292,7 +302,7 @@ select throws_like(format($$ select pg_temp.attempt(%L, 1) $$, :'i3'),
 select tests.reset_actor();
 select ok((select status from pay.pay_line_states where pay_line_id = :'l3') = 'accepted'
           and not exists (select 1 from pay.holds where practitioner_id = :'prc3'),
-          'ops.c5.lock_never_withholds_pay_owed: a frozen method holds nothing; the line stays owed and payable');
+          'pay.payout_method.frozen_method_holds_nothing: a frozen method holds nothing; the line stays owed and payable');
 select is((select count(*)::int from pay.payout_attempts where pay_run_item_id = :'i1' and status not in ('failed','cancelled')), 1,
           'pay.payout.one_live_attempt_per_item: one live attempt per item');
 
