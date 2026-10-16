@@ -219,12 +219,14 @@ export interface AvailabilityRow {
   readonly preferredEngagementTypes: string[];
   readonly lookingPausedUntil: Date | null;
   readonly lookingPausedReason: string | null;
+  /** Last change to the row (`availability__set_audit_columns`); the only timestamp availability has, as it is one mutable row with no version history. */
+  readonly updatedAt: Date;
   readonly lockVersion: number;
 }
 
 export async function findAvailability(tx: DbTransaction, practitionerId: string): Promise<AvailabilityRow | null> {
   const rows = await sqlOf(tx)`select practitioner_id, hours_band, time_zone, to_char(start_on, 'YYYY-MM-DD') as start_on, working_windows_mask,
-      preferred_engagement_types, looking_paused_until, looking_paused_reason, lock_version
+      preferred_engagement_types, looking_paused_until, looking_paused_reason, updated_at, lock_version
     from profile.availability where practitioner_id = ${practitionerId}`;
   const r = rows[0];
   return r
@@ -237,6 +239,7 @@ export async function findAvailability(tx: DbTransaction, practitionerId: string
         preferredEngagementTypes: (r['preferred_engagement_types'] as string[]) ?? [],
         lookingPausedUntil: r['looking_paused_until'] as Date | null,
         lookingPausedReason: r['looking_paused_reason'] as string | null,
+        updatedAt: r['updated_at'] as Date,
         lockVersion: r['lock_version'] as number,
       }
     : null;
