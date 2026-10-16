@@ -1,7 +1,16 @@
 // @ts-check
 /**
- * dependency-cruiser rules of 33 §2.5 (boundary layer B3). Rule names are stable: the test-ID registry
- * maps some of them to commitment tests (pay-independent-of-invoicing → pay.c5.pay_independent_of_invoice).
+ * dependency-cruiser rules of 33 §2.5 (boundary layer B3). Rule names are stable because the test-ID
+ * registry maps some of them to commitment tests.
+ *
+ * Every rule here matches on **paths**. A restriction that names a *symbol* cannot be written as one —
+ * `packages/contracts/src/<schema>/` is five generated files and no path is named after an export — and
+ * belongs in layer B4 instead (ADR-0039). Two such rules used to live here and both were wrong:
+ * `pay-independent-of-invoicing` matched paths that never existed and so could not fail, and
+ * `record-no-pay` could not express its one exception and flagged the two edges REC-3 mandates. They are
+ * now `pantheons/pay-independent-of-invoicing` and `pantheons/record-no-pay` in
+ * `packages/tooling/eslint-plugin-pantheons`, under the same names, which keeps the registry's mapping
+ * (pantheons/pay-independent-of-invoicing → pay.c5.pay_independent_of_invoice).
  *
  * 33 §2.2 places this file at the repository root as `.dependency-cruiser.cjs`; the root is owned by
  * the repository scaffold, so it lives here and the root file should be a one-line re-export:
@@ -81,20 +90,6 @@ module.exports = {
       severity: 'error',
       from: {},
       to: { circular: true },
-    },
-    {
-      name: 'pay-independent-of-invoicing',
-      comment: 'Test ID pay.c5.pay_independent_of_invoice (PAY-I19; 13 L19).',
-      severity: 'error',
-      from: { path: '^modules/pay/' },
-      to: { path: '^packages/contracts/src/labs/(invoices|billing)' },
-    },
-    {
-      name: 'record-no-pay',
-      comment: 'Part of record.no_pay_on_record (REC-3): only GetPublicPaySheet may be read.',
-      severity: 'error',
-      from: { path: '^modules/record/' },
-      to: { path: '^packages/contracts/src/pay/', pathNot: 'GetPublicPaySheet' },
     },
     {
       name: 'provider-sdks-in-adapters',

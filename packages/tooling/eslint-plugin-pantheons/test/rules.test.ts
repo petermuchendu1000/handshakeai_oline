@@ -81,6 +81,68 @@ describe('pantheons/no-public-env', () => {
   });
 });
 
+describe('pantheons/record-no-pay', () => {
+  tester.run('record-no-pay', rule('record-no-pay'), {
+    valid: [
+      // REC-3's P4 ladder exception: both sanctioned symbols, in the two forms 19 actually uses.
+      { code: "import { PayRateMethodPublished } from '@pantheons/contracts/pay';", filename: '/r/modules/record/src/subscribers.ts' },
+      { code: "export { GetPublicPaySheet as PayGetPublicPaySheet } from '@pantheons/contracts/pay';", filename: '/r/modules/record/src/infra/upstream.ts' },
+      { code: "import { GetPublicPaySheet, PayRateMethodPublished } from '@pantheons/contracts/pay';", filename: '/r/modules/record/src/infra/upstream.ts' },
+      { code: "import type { GetPublicPaySheet } from '@pantheons/contracts/pay';", filename: '/r/modules/record/src/infra/upstream.ts' },
+      // Other modules may read pay freely; only 19 is fenced.
+      { code: "import * as pay from '@pantheons/contracts/pay';", filename: '/r/modules/staffing/src/subscribers.ts' },
+      { code: "import { GetLevel } from '@pantheons/contracts/record';", filename: '/r/modules/record/src/infra/upstream.ts' },
+    ],
+    invalid: [
+      { code: "import { GetStatement } from '@pantheons/contracts/pay';", filename: '/r/modules/record/src/infra/upstream.ts', errors: [{ messageId: 'forbiddenSymbol' }] },
+      {
+        code: "import { GetPublicPaySheet, PayPayLineAccrued } from '@pantheons/contracts/pay';",
+        filename: '/r/modules/record/src/subscribers.ts',
+        errors: [
+          {
+            messageId: 'forbiddenSymbol',
+            data: { name: 'PayPayLineAccrued', source: '@pantheons/contracts/pay', allowed: '`GetPublicPaySheet` and `PayRateMethodPublished`' },
+          },
+        ],
+      },
+      { code: "export { GetPayOwed } from '@pantheons/contracts/pay';", filename: '/r/modules/record/src/infra/upstream.ts', errors: [{ messageId: 'forbiddenSymbol' }] },
+      // A namespace import or `export *` names no symbol, so it would otherwise walk straight through.
+      { code: "import * as pay from '@pantheons/contracts/pay';", filename: '/r/modules/record/src/subscribers.ts', errors: [{ messageId: 'wildcardImport' }] },
+      { code: "export * from '@pantheons/contracts/pay';", filename: '/r/modules/record/src/infra/upstream.ts', errors: [{ messageId: 'wildcardImport' }] },
+    ],
+  });
+});
+
+describe('pantheons/pay-independent-of-invoicing', () => {
+  tester.run('pay-independent-of-invoicing', rule('pay-independent-of-invoicing'), {
+    valid: [
+      // What 17 really imports from 13 today (modules/pay/src/infra/upstream.ts).
+      { code: "import { GetEngagementTerms } from '@pantheons/contracts/labs';", filename: '/r/modules/pay/src/infra/upstream.ts' },
+      { code: "import { LabsEngagementOpened, LabsProjectPaused } from '@pantheons/contracts/labs';", filename: '/r/modules/pay/src/subscribers.ts' },
+      { code: "const q = 'labs.GetEngagementTerms';", filename: '/r/modules/pay/src/infra/upstream.ts' },
+      { code: "const e = 'labs.engagement.opened';", filename: '/r/modules/pay/src/subscribers.ts' },
+      // 13 owns its own invoicing, and 20 may report on it; only 17 is fenced.
+      { code: "import { GetInvoice, GetBillingSummary } from '@pantheons/contracts/labs'; const q = 'labs.ListInvoices';", filename: '/r/modules/ledger/src/queries/x.ts' },
+    ],
+    invalid: [
+      { code: "import { GetBillingSummary } from '@pantheons/contracts/labs';", filename: '/r/modules/pay/src/queries/x.ts', errors: [{ messageId: 'invoiceSymbol', data: { name: 'GetBillingSummary' } }] },
+      {
+        code: "import { GetEngagementTerms, ListInvoices } from '@pantheons/contracts/labs';",
+        filename: '/r/modules/pay/src/infra/upstream.ts',
+        errors: [{ messageId: 'invoiceSymbol', data: { name: 'ListInvoices' } }],
+      },
+      { code: "import { LabsInvoicePaid } from '@pantheons/contracts/labs';", filename: '/r/modules/pay/src/subscribers.ts', errors: [{ messageId: 'invoiceSymbol' }] },
+      { code: "export { GetInvoice as LabsGetInvoice } from '@pantheons/contracts/labs';", filename: '/r/modules/pay/src/infra/upstream.ts', errors: [{ messageId: 'invoiceSymbol' }] },
+      // The registry resolves a query by name, so a call needs no import at all (13 L19 "calls no billing query").
+      { code: "const r = await registry.query('labs.GetInvoice', { invoiceId });", filename: '/r/modules/pay/src/commands/prepare-pay-run.ts', errors: [{ messageId: 'invoiceQueryName' }] },
+      { code: "const e = 'labs.invoice.overdue';", filename: '/r/modules/pay/src/subscribers.ts', errors: [{ messageId: 'invoiceEventType' }] },
+      { code: 'const e = `labs.invoice.${verb}`;', filename: '/r/modules/pay/src/subscribers.ts', errors: [{ messageId: 'invoiceEventType' }] },
+      { code: "const e = 'labs.billing_account.changed';", filename: '/r/modules/pay/src/subscribers.ts', errors: [{ messageId: 'invoiceEventType' }] },
+      { code: "import * as labs from '@pantheons/contracts/labs';", filename: '/r/modules/pay/src/infra/upstream.ts', errors: [{ messageId: 'wildcardImport' }] },
+    ],
+  });
+});
+
 describe('pantheons/page-id-export', () => {
   tester.run('page-id-export', rule('page-id-export'), {
     valid: [

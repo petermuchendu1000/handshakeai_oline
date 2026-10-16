@@ -204,7 +204,12 @@ Six layers; each one fails CI on its own.
 | B5 | Module manifest architecture tests (`tooling/arch`, run by `pnpm arch:graph`) | Each module's `manifest.ts` is loaded and checked as a graph | Event, query and job wiring rules from `00` and `03` |
 | B6 | Database | One `writer_<schema>` role per module; kernel functions are the only cross-schema writes (`00` §5.2) | A module writing another schema's tables at runtime |
 
-dependency-cruiser rules (names are stable; the test-ID registry maps some to commitment tests):
+dependency-cruiser rules (names are stable; the test-ID registry maps some to commitment tests). Every
+rule here matches on **paths**, which is all dependency-cruiser can see: a restriction that names a
+*symbol* ("everything from `@pantheons/contracts/pay` except `GetPublicPaySheet`") cannot be written
+here, because `packages/contracts/src/<schema>/` is five generated files whose `index.ts` re-exports all
+of them, so every cross-module import resolves to one path and no path is named after an export. Those
+restrictions live in B4 instead (ADR-0039).
 
 | Rule | From | To | Severity |
 |---|---|---|---|
@@ -214,8 +219,6 @@ dependency-cruiser rules (names are stable; the test-ID registry maps some to co
 | `contracts-are-leaf` | `^packages/contracts/` | `^modules/`, `@pantheons/(db|adapters|observability|ui)` | error |
 | `jobs-worker-thin` | `^apps/jobs/` | `^modules/(?!platform/src/worker)` | error |
 | `no-circular` | any | any (cycle) | error |
-| `pay-independent-of-invoicing` (test ID `pay.c5.pay_independent_of_invoice`, PAY-I19; also `13` L19) | `^modules/pay/` | `packages/contracts/src/labs/(invoices|billing)` | error |
-| `record-no-pay` (part of `record.no_pay_on_record`, REC-3) | `^modules/record/` | `packages/contracts/src/pay/` except `GetPublicPaySheet` | error |
 | `provider-sdks-in-adapters` | anywhere except `packages/adapters/` and `modules/*/src/infra/` | `stripe`, `@anthropic-ai/sdk`, `posthog-*`, `@sentry/*` (except `packages/observability`), `resend` | error |
 
 ESLint custom rules (`eslint-plugin-pantheons`):
@@ -232,6 +235,8 @@ ESLint custom rules (`eslint-plugin-pantheons`):
 | `pantheons/flag-registered` | `evaluateFlag('x.y')` keys must exist in some module's `flags.ts` and not be archived (`26` §2.2 "fail CI if still referenced") |
 | `pantheons/no-set-role-outside-db` | The strings `set role` / `set local role` appear only in `@pantheons/db`'s `withActor`/`asWriter` (`30` §4.5) |
 | `pantheons/admin-client-fence` | The Supabase admin client constructor and the admin key names appear only in `AuthAdminPort` and `StorageAdminPort` adapters (`30` §4.6 item 3) |
+| `pantheons/record-no-pay` (import half of `record.no_pay_on_record`, REC-3) | In `modules/record/**`, the only symbols importable from `@pantheons/contracts/pay` are `GetPublicPaySheet` (the ladder's pay steps, REC-3's P4 exception) and `PayRateMethodPublished` (that exception's event); a namespace import or `export *` is itself an error, since it names no symbol. The subscription half is manifest check 7 below; the facts half is the key regex in `modules/record/src/domain/facts.ts` |
+| `pantheons/pay-independent-of-invoicing` (test ID `pay.c5.pay_independent_of_invoice`, PAY-I19; also `13` L19) | In `modules/pay/**`: no import from `@pantheons/contracts/labs` of `ListInvoices`, `GetInvoice`, `GetBillingSummary`, `LabsInvoiceIssued`, `LabsInvoiceOverdue`, `LabsInvoicePaid` or `LabsBillingAccountChanged` (13's real invoicing exports), no namespace import of that barrel, and no literal naming a billing query (`labs.ListInvoices`, `labs.GetInvoice`, `labs.GetBillingSummary`) or a `labs.invoice.*` / `labs.billing_account.*` event — the registry resolves a query by name, so L19's "calls no billing query" has no import to inspect. 17 subscribing to such an event is manifest check 7 below |
 
 Module manifest checks (`pnpm arch:graph`):
 
@@ -241,7 +246,7 @@ Module manifest checks (`pnpm arch:graph`):
 4. Names follow `00` §6: events `<schema>.<aggregate>.<verb>`, jobs `<schema>.<verb_noun>`, flags `<schema>.<feature>`, permissions `<resource>:<verb>`, parameters `<owner>.<name>` (C-prefixed only in `ops`).
 5. Every `consequential` command declares a reason-code family that 18's seed contains.
 6. Every page ID in a manifest exists in `design_research/blueprint/00_README.md`.
-7. Forbidden subscriptions from module docs: `pay` subscribes to no `labs.invoice.*` event (PAY-I19, `13` L19); `record` subscribes to no `pay.*` event.
+7. Forbidden subscriptions from module docs: `pay` subscribes to no `labs.invoice.*` event (PAY-I19, `13` L19); `record` subscribes to no `pay.*` event except `pay.rate_method.published`, REC-3's named ladder exception (`REC3_LADDER_EXCEPTIONS` in `tooling/arch/src/checks.ts`; `_integration_notes.md` Check 7). This is the subscription half of both controls; the import and call halves are the two B4 rules above (ADR-0039).
 8. **Docs drift report** (warning, not failure): commands, events and jobs in manifests compared with the tables in each module document's §5 and §7; the diff is uploaded as a CI artefact weekly so documents and code converge.
 9. Every Decision Record subject type a module passes is registered in `standing.decision_subject_types` (`18` §2.2); without it the failure is a foreign-key violation inside `record_decision`, which reads as an unrelated internal error.
 10. No module declares its own descriptor for a query another module owns (`35` R-021, `37` §18): the registry resolves by name and validates the answer against the **owner's** descriptor, so a local copy that drifts is a run-time defect and not a type error. Warning for the shrinking backlog in `tooling/arch/src/generate/local-descriptors.ts`.
