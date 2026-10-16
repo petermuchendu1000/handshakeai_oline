@@ -54,6 +54,13 @@ const HANDLER_OWNED: Readonly<Record<string, string>> = {
   'work.ImportItems':
     'uq_item_imports__idem (lab_org_id, idempotency_key) + findImportByKey. Tenant-scoped, which a user-scoped ' +
     'platform claim is not, and its column admits 1–200 characters where ck_idempotency_keys__key wants >= 8.',
+  'work.SubmitBrief':
+    'uq_submissions__idem (idempotency_key) + findSubmissionByIdempotencyKey. Also contractual: submitOutput ' +
+    'carries a `replayed` boolean, and a kernel claim replays the FIRST response (26 §3.3) in which it is false, ' +
+    'so the flag could never be true again. The index has no 24-hour TTL either.',
+  'work.ResubmitBrief': 'Same handler and the same uq_submissions__idem guard as work.SubmitBrief.',
+  'work.ReportProblem':
+    'uq_problem_reports__idempotency_key + findReportByKey, and the same `replayed` output flag as SubmitBrief.',
 };
 
 describe('every declared idempotencyKey is honoured (26 §4.9 item 3)', () => {
@@ -134,8 +141,9 @@ describe('every declared idempotencyKey is honoured (26 §4.9 item 3)', () => {
         .sort();
       // These refuse the 8-character minimum the table accepts (a uuid is 36 characters).
       // Shrink this list; never grow it. The bound is the debt ceiling, not an approval.
-      // 52 is the count MEASURED on the day this landed, not a target: it is a ratchet that may only fall.
-      expect(narrowing.length, `commands still narrowing the 26 §2.2 contract:\n${narrowing.join('\n')}`).toBeLessThanOrEqual(52);
+      // 49 is the count MEASURED on the day this landed, not a target: it is a ratchet that may only fall.
+      // (52 before work.SubmitBrief, work.ResubmitBrief and work.ReportProblem moved to their own natural key.)
+      expect(narrowing.length, `commands still narrowing the 26 §2.2 contract:\n${narrowing.join('\n')}`).toBeLessThanOrEqual(49);
       expect(narrowing.every((n) => n.includes('.'))).toBe(true);
     });
   });

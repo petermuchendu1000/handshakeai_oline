@@ -25,7 +25,7 @@ the real commands twice:
 | Command | What a retry did |
 |---|---|
 | `support.OpenTicket` | `tickets=2`, `idempotency_key_rows=0` — two tickets, no claim row |
-| `support.OpenPrivacyRequest` | A second privacy request, a second companion ticket and a second `SLA-PRIVACY-RESPONSE` clock, so one C15 statutory obligation carried two live deadlines |
+| `support.OpenPrivacyRequest` | `privacy_requests=2`, `statutory_clocks=2`, `companion_tickets=2` — one C15 statutory obligation carried two live deadlines |
 | `standing.AddAppealInformation` | Two messages on a C4 appeal thread, with two different message ids |
 | `standing.RecordPractitionerResponse` | Same shape: an append whose status guard admits the status it sets |
 | `vetting.AddCaseNote` | A duplicate case note |
@@ -35,8 +35,8 @@ places at once while each command looked fine on its own review.
 
 The format was drifting at the same time. `z.uuid()` in work, standing and platform; `min(8).max(100)` in vetting;
 `min(8).max(120)` in pay; `min(1).max(200)` in `work.ImportItems`; and `max(100)` with **no minimum at all** in
-`support.OpenTicket` and `support.OpenPrivacyRequest`. Measured across all seventeen modules: **52 commands narrow
-the declared format to `z.uuid()`**. The drift was already costing real callers — `tooling/seed/src/profiles/slice.ts`
+`support.OpenTicket` and `support.OpenPrivacyRequest`. Measured across all seventeen modules: **52 commands narrowed
+the declared format to `z.uuid()`** (49 after the three work commands above moved to their own natural key). The drift was already costing real callers — `tooling/seed/src/profiles/slice.ts`
 carries a comment that a readable `seed-…` label is refused by `work.ReserveNextBrief` with
 `WORK.INPUT_INVALID {idempotencyKey, invalid_format}` — and the two support commands with no floor were a latent
 `25P02`: a 1–7 character key passed zod and then failed `ck_idempotency_keys__key` inside the claim, aborting the
@@ -112,7 +112,15 @@ The list of commands allowed to say it is closed, held in `apps/web/test/idempot
 row is a deliberate, reviewed act — the eleven dead inputs were not a decision anybody made, and an omission must
 not be able to look like this list.
 
-One command is on it today. `work.ImportItems` keeps `min(1).max(200)` and claims nothing in
+Four commands are on it today, and the list earned its keep immediately: running the work integration suite
+caught `work.SubmitBrief` because a kernel claim broke its **output contract**. `submitOutput` carries a
+`replayed` boolean whose job is to tell the workspace the submission already existed, and a kernel replay returns
+the FIRST call's stored response (`26` §3.3), in which `replayed` is false — so the flag could never be true
+again and the output would be lying. `work.SubmitBrief`, `work.ResubmitBrief` and `work.ReportProblem` each have a
+real unique index on the key (`uq_submissions__idem`, `uq_problem_reports__idempotency_key`), which also has no
+24-hour TTL, so it still refuses a duplicate after the platform key is purged.
+
+`work.ImportItems` keeps `min(1).max(200)` and claims nothing in
 `platform.idempotency_keys`: its guard is `uq_item_imports__idem (lab_org_id, idempotency_key)` plus a
 `findImportByKey` replay, which is **scoped to the tenant** — what a lab API key needs, since two users of one lab
 retrying the same import must collide and a user-scoped platform claim would not make them — survives the platform
@@ -153,7 +161,7 @@ it is written once.
   ~25 ops and platform call sites.
 
 **Owed**
-- **52 commands still narrow the declared format to `z.uuid()`**, refusing keys `26` §2.2 accepts. Widening them
+- **49 commands still narrow the declared format to `z.uuid()`**, refusing keys `26` §2.2 accepts. Widening them
   is safe for callers (a uuid stays valid) but it is a published-contract change across modules other agents own,
   so it is recorded as a ratchet in the tripwire test rather than taken here.
 - **An anonymous caller has no scope it can hold.** `ck_idempotency_keys__scope` admits only `user:<uuid>`,

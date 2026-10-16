@@ -246,6 +246,15 @@ export const SubmitBrief = defineCommand({
   input: submitInput,
   output: submitOutput,
   consequential: false,
+  /**
+   * Its own natural key: `uq_submissions__idem (idempotency_key)` plus the `findSubmissionByIdempotencyKey`
+   * replay above. Stronger than a platform claim here, and load-bearing in the CONTRACT: `submitOutput`
+   * carries a `replayed` boolean whose whole job is to tell the workspace this submission already
+   * existed. A kernel claim replays the FIRST call's stored response (26 §3.3), in which `replayed` is
+   * false, so the flag could never be true again and the output would be lying. The unique index also has
+   * no 24-hour TTL, so it still refuses a duplicate after the platform key has been purged.
+   */
+  idempotency: 'handler',
   errors,
   authorize: isPractitioner,
   handler: (ctx, input) => submit(ctx, input, 'initial'),
@@ -256,6 +265,15 @@ export const ResubmitBrief = defineCommand({
   input: submitInput,
   output: submitOutput,
   consequential: false,
+  /**
+   * Its own natural key: `uq_submissions__idem (idempotency_key)` plus the `findSubmissionByIdempotencyKey`
+   * replay above. Stronger than a platform claim here, and load-bearing in the CONTRACT: `submitOutput`
+   * carries a `replayed` boolean whose whole job is to tell the workspace this submission already
+   * existed. A kernel claim replays the FIRST call's stored response (26 §3.3), in which `replayed` is
+   * false, so the flag could never be true again and the output would be lying. The unique index also has
+   * no 24-hour TTL, so it still refuses a duplicate after the platform key has been purged.
+   */
+  idempotency: 'handler',
   errors,
   authorize: isPractitioner,
   handler: (ctx, input) => submit(ctx, input, 'rework'),
