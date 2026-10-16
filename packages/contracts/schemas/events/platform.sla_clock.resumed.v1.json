@@ -8,6 +8,7 @@
       "clock_id": {
         "$ref": "#/$defs/EntityId"
       },
+      "clock_code": {},
       "subject_type": {},
       "subject_id": {
         "$ref": "#/$defs/EntityId"
@@ -20,6 +21,7 @@
     },
     "required": [
       "clock_id",
+      "clock_code",
       "subject_type",
       "subject_id",
       "due_at"
