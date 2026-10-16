@@ -175,6 +175,63 @@ practitioner or quietly drops a bar the lab stated (C20).
 | Does an engagement declare a **task family**, and may a practitioner hold a live placement on the same task family for a different lab in the same sector? | 13 `labs.engagements` (two columns); gate G13 of 14 §4.5.3 already reads them | G13 is written and cannot run. The blueprint L-07 calls neutrality the default; "default" is not a value. |
 | May an engagement be offered to practitioners on the **parent** field's panel, or only its own? | 13 (per engagement) or a 14 matching-policy parameter | The pool rule of 14 §4.5 asks the question and no table answers it. |
 
+## 4i. Work-First Intake: what the forecast cannot say yet (measured 16 October 2026)
+
+No panel could open intake at all until today: `SetPanelIntake` to `open` needs a current demand forecast
+(14 §3.1), the forecast job failed closed on four parameters it did not need on the live branch, and it threw
+away the signed-SOW hours 13 publishes. Both are fixed and the forecast now computes. What is left is the part
+that needs a decision rather than a fix.
+
+**1. How many practitioners does an hour of work need? (`h_med`)** 14 §4.2 scales the recommendation by
+`h_med`, "median worked weekly hours per active member, trailing 8 weeks (fallback α × median declared)".
+A panel with no worked history and no declared member hours — every panel on the day it is created — has
+neither, so `h_med` is undefined and `N(w) = (D(w) − C(w)) ÷ h_med` cannot be computed. The code used to
+substitute one second, which made the recommendation the demand gap expressed in seconds: measured, 20 hours a
+week of signed demand on a new panel recommended **72,000 places**, and A-05 would have shown supply ops that
+number as the recommendation. It now recommends **0** and records `h_med` as unknown, so the first intake on any
+new panel goes through the second approver 14 §3.1 already requires above the recommendation. That is safe, and
+it is also a permanent two-person step on every new panel.
+
+- **The decision, in one line: for a panel with no worked history, what weekly hours per practitioner should the
+  forecast assume — or is a zero recommendation plus a second approver the behaviour you want?**
+- There is a fix that needs no decision at all, and it belongs to module 13: `labs.ListDemandSchedule` computes
+  each week's seconds as `places_count × hours_per_week_min × 3600`
+  (`modules/labs/src/domain/demand.ts`) and then publishes only the product. If its `demandWeek` also carried
+  `hours_per_week_min` (or the places count), 14 could convert a gap into places from the hours the lab actually
+  signed for — the exact right answer, from a fact 13 already holds. **Owed by 13**, not by the founder.
+
+**2. Two C7 commitment parameters with no value.** Both are correctly unseeded (migration `20261009000600`
+lists them) and both are now read only on the branch that needs them, so neither blocks a forecast today.
+
+| Decision, in one line | Where it bites |
+|---|---|
+| How old may a demand forecast be before intake closes to waitlist only? (`C7.forecast_max_age_days`, in days) | 14 §3.3 `current → stale`. Until it is set, a forecast run that cannot reach 13 fails loudly rather than deciding on its own when an open panel has gone stale. |
+| What fraction of unweighted pipeline hours may support places when no SOW is signed? (`C7.pipeline_only_places_fraction`, in bps) | 14 §4.2 P(w), §9. It cannot bite until **D-38** sets the pipeline probability weights, because 13 publishes `pipelineWeighting = 'weights_not_decided'` until then and 14 forecasts on signed hours only. Answer it with D-38. |
+
+**3. Two operational parameters module 14 still owes a value** (`staffing.availability_factor_floor_bps` and
+`staffing.availability_factor_min_n`, reported to 14 by migration `20261010400300`). Both act only on a
+*measured* availability factor α, and nothing measures one yet: `ComputeDemandForecasts` passes
+`actualOverDeclaredBps: null` for every member because no source computes actual ÷ declared weekly hours
+(15 actuals ÷ 11 declared, 14 §4.2 α). So α is always the default, which is now seeded at 10000 bps — declared
+hours at face value, the top of 14 §4.2's own clamp and the conservative end for C7. These are config
+parameters, not commitments: `platform.SetConfigParameter` changes either with an audit row and no sign-off.
+**Owed by 14** (wire the α measurement, then set the floor and the cohort size), not by the founder.
+
+**4. Module 14's offer, placement, ending, referral and matching Decision Records are still refused.**
+`35` R-112 makes each module seed its own actions in `standing.decision_action_types`; 14 had seeded none, so
+every consequential staffing command raised `STANDING.UNKNOWN_ACTION`. The supply half (INTAKE, PANEL) is now
+seeded. The rest — `PLACEMENT/start`, `PLACEMENT/rate_raise`, `PLACEMENT/extend`, `MATCH-POLICY/publish`,
+`REFERRAL/qualify`, `REFERRAL/disqualify`, `SIGN/engagement_document` and the `ENG-END/*` additions
+(`amend`, `approve_batch`, `hours_reduced`, `practitioner_agreement`, `withdraw`, plus the per-reason notice
+actions) — were deliberately left out because each needs a C2 or C4 judgement that decides whether a
+practitioner gets an appeal route and what evidence a staff member must attach.
+
+- **The decision, in one line: does an ending notice, and in particular a quality-based ending, create an
+  appealable adverse decision with an evidence minimum (C4), or is the notice itself the whole C2 remedy?**
+  C4 in the playbook routes quality-based endings through an account review, which argues for adverse and C4
+  with evidence; 14 §4.9 treats the notice as the C2 path. Until this is settled no offer can be composed, no
+  placement started and no ending notice issued, each failing `STANDING.UNKNOWN_ACTION`.
+
 ## 4a. Decisions that block a public page
 
 | Decision | Register | Why it is blocking |
