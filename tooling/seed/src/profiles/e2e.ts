@@ -38,7 +38,7 @@
 import type { SeedRuntime } from '../composition';
 import { stableId } from '../determinism';
 import { bindPractitioner, createPersona, type Persona } from '../personas';
-import { StepFailure, type Step } from '../steps';
+import { StepFailure, StepSkipped, type Step } from '../steps';
 import { demoSteps, type DemoWorld } from './demo';
 
 type E2ePersonaKey = 'applicant' | 'practitioner' | 'referee' | 'lab_admin' | 'ops_pay_preparer' | 'ops_pay_approver' | 'ops_standards';
@@ -238,7 +238,7 @@ export function e2eSteps(rt: SeedRuntime): { steps: readonly Step[]; world: E2eW
           throw new StepFailure(`only ${Object.keys(world.e2ePersonas).length} of ${E2E_PERSONAS.length} identities were created; see x1`);
         }
         if (blocked.length > 0) {
-          throw new StepFailure(
+          throw new StepSkipped(
             `${blocked.length} of ${E2E_PERSONAS.length} golden actions have no world yet: ${blocked.map((s) => s.key).join(', ')}. ` +
               'Every identity exists, so apps/e2e will fail on the product defect rather than on MissingPersona; the notes above name each defect.',
           );

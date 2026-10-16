@@ -19,6 +19,23 @@ export class StepFailure extends Error {
   }
 }
 
+/**
+ * A step that cannot run yet for a reason already known and named — a §3.5 `demo` area or an `e2e` persona whose
+ * world is blocked on a defect or a founder decision. It reports SKIP, not FAIL, and does not make the run
+ * non-zero.
+ *
+ * The distinction is not cosmetic, and getting it wrong broke CI: `demo` and `e2e` were written as scorecards in
+ * which an unbuilt area FAILED, so `pnpm seed --profile=e2e` exited 1 — and the `e2e` job runs that seed inside a
+ * `bash -e` step, so the step aborted before Playwright ran and the job died on "`.enforcement/playwright.json`
+ * was not written". A known gap is not a regression; conflating the two means CI cannot tell me when the seeder
+ * actually breaks, which is the only thing I want it to tell me. FAIL is now reserved for exactly that.
+ */
+export class StepSkipped extends Error {
+  constructor(readonly detail: string) {
+    super(detail);
+  }
+}
+
 export class StepContext {
   readonly notes: string[] = [];
 
@@ -62,6 +79,11 @@ export async function runSteps(steps: readonly Step[]): Promise<readonly StepOut
       outcomes.push({ id: step.id, title: step.title, status: 'ok', notes: ctx.notes });
       console.log(`   ✓ ${step.id}`);
     } catch (error) {
+      if (error instanceof StepSkipped) {
+        outcomes.push({ id: step.id, title: step.title, status: 'skipped', detail: error.detail, notes: ctx.notes });
+        console.log(`   ⊘ ${step.id}  ${error.detail}`);
+        continue;
+      }
       const detail = error instanceof StepFailure ? error.detail : `${(error as Error).name}: ${(error as Error).message}`;
       outcomes.push({ id: step.id, title: step.title, status: 'failed', detail, notes: ctx.notes });
       console.log(`   ✗ ${step.id}  ${detail}`);
@@ -75,5 +97,6 @@ export function printSummary(outcomes: readonly StepOutcome[]): void {
   console.log('\n══ summary ══');
   for (const o of outcomes) console.log(`${o.status === 'ok' ? 'PASS' : o.status === 'skipped' ? 'SKIP' : 'FAIL'}  ${o.id}  ${o.title}${o.detail ? `\n        ${o.detail}` : ''}`);
   const failed = outcomes.filter((o) => o.status === 'failed').length;
-  console.log(`\n${outcomes.length - failed}/${outcomes.length} steps completed.`);
+  const skipped = outcomes.filter((o) => o.status === 'skipped').length;
+  console.log(`\n${outcomes.length - failed - skipped}/${outcomes.length} steps completed${skipped > 0 ? `, ${skipped} skipped on a named blocker` : ''}${failed > 0 ? `, ${failed} FAILED` : ''}.`);
 }

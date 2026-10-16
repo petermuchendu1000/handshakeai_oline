@@ -17,7 +17,7 @@
 import { STAFF_ROLES, type StaffRole } from '@pantheons/kernel';
 import type { SeedRuntime } from '../composition';
 import { createPersona, type Persona, type PersonaGrant } from '../personas';
-import { StepFailure, type Step } from '../steps';
+import { StepFailure, StepSkipped, type Step } from '../steps';
 import { minimalSteps, type MinimalWorld } from './minimal';
 
 /**
@@ -115,7 +115,7 @@ function owed(id: string, title: string, fixtures: string, blocker: string): Ste
     id,
     title,
     run: async () => {
-      throw new StepFailure(`not built. 33 §3.5 asks for: ${fixtures}. Blocked on: ${blocker}`);
+      throw new StepSkipped(`not built. 33 §3.5 asks for: ${fixtures}. Blocked on: ${blocker}`);
     },
   };
 }

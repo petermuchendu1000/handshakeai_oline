@@ -112,4 +112,16 @@ if (profile === 'e2e') {
   writeFileSync(envPath, e2eDotenv(world as E2eWorld));
   console.log(`persona addresses written to ${envPath}`);
 }
+/**
+ * Non-zero on a FAILED step only — never on a SKIP.
+ *
+ * A skip is a gap this profile already knows about and names (a §3.5 `demo` area or an `e2e` persona blocked on a
+ * defect or a founder decision); a failure is the seeder breaking. Exiting 1 on a skip conflated the two, and it
+ * broke CI rather than informing it: the `e2e` job of `pr.yml` runs `seed --profile=e2e` inside a `bash -e` step,
+ * so a scorecard exit of 1 aborted the step before Playwright ran and the job died reporting that
+ * `.enforcement/playwright.json` was missing — a confusing symptom two steps away from its cause.
+ *
+ * The summary still carries every skip and its blocker, so nothing is hidden; what changed is that the exit code
+ * now answers one question, "did the seeder do what it can do", which is the only question a caller can act on.
+ */
 process.exit(outcomes.some((o) => o.status === 'failed') ? 1 : 0);

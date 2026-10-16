@@ -45,5 +45,11 @@ alter table staffing.demand_forecasts
   add constraint ck_demand_forecasts__median
   check (median_weekly_seconds_per_active is null or median_weekly_seconds_per_active > 0);
 
+-- `internal` first, and that prefix is load-bearing rather than decoration: `staffing.demand_forecasts` carries
+-- `pii:tagged`, and `platform.catalogue.pii_tags_complete` (33 §6.4, 00 §14) requires every column of such a
+-- table to open with one of `pii:direct|pii:sensitive|pii:indirect|tenant:confidential|internal|public`. Replacing
+-- the comment without it made this the ONE column in the whole database without a classification and turned that
+-- assertion red. Every sibling column on this table is `internal`, and h_med is an aggregate of worked seconds
+-- across a panel, never a per-person figure (C20), so `internal` is what it was and what it stays.
 comment on column staffing.demand_forecasts.median_weekly_seconds_per_active is
-  'h_med (14 section 4.2): median worked weekly seconds per active member, trailing 8 weeks, or alpha x median declared. Null when the panel has neither worked history nor declared member hours, in which case new_places_forecast is 0 because the gap cannot be converted into places.';
+  'internal. h_med (14 section 4.2): median worked weekly seconds per active member, trailing 8 weeks, or alpha x median declared. Null when the panel has neither worked history nor declared member hours, in which case new_places_forecast is 0 because the gap cannot be converted into places.';
