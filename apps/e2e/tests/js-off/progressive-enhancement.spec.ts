@@ -54,17 +54,19 @@ test.describe('every MVP read page renders its facts', () => {
   );
 });
 
-test('e2e.js_off.m01_audience_fork_works_without_javascript', async ({ page }) => {
+/**
+ * M-01 is being rebuilt a section at a time and is the hero alone today, so the audience fork that
+ * used to be the golden action here is gone with the two blocks of content it switched between.
+ * What is left to prove with scripting off is that the hero is server-rendered: the sample item is
+ * static markup, so it must be readable in full with no script at all.
+ */
+test('e2e.js_off.m01_hero_renders_without_javascript', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('[data-ledger-key="LG-GOLD"]')).toHaveCount(0);
-  await page
-    .getByRole('navigation', { name: 'Choose your view' })
-    .getByRole('link', { name: 'I work at an AI lab' })
-    .click();
-  await expect(page).toHaveURL(/\?for=labs$/);
-  await expect(page.locator('[data-ledger-key="LG-GOLD"]').first()).toBeVisible();
-  // The server rendered the swap: the live region says which view is showing, with no script to set it.
-  await expect(page.getByText('Showing the AI lab view')).toBeAttached();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Become the expert AI answers to.');
+  const item = page.getByRole('figure', { name: 'What one piece of work looks like' });
+  await expect(item).toBeVisible();
+  await expect(item).toContainText('Not accepted');
+  await expect(item).toContainText('An example of the work. Not medical advice.');
 });
 
 /**

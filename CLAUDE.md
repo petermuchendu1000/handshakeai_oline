@@ -42,6 +42,26 @@ tiers first, and record every paid-upgrade trigger in `docs/architecture/02_stac
 2. **Mobile first.** Design and write the CSS for 390px first, then add complexity upward with
    `min-width` queries. A layout that starts at desktop and collapses is the wrong way round: it
    leaves the phone with whatever survived, and the phone is where practitioners read.
+3. **Write like a human, not like a robot.** This holds everywhere: UI copy, documents, commit
+   messages, replies. Say it the way you would say it out loud to the person you are writing for.
+   One idea per sentence, in the order a person would think of them, with the doer at the front.
+   Short words. The reader should never have to read a sentence twice.
+
+   The tells, and the fix for each:
+   - A noun stack where a verb belongs. "Specialist review of frontier AI" is three nouns pretending
+     to be a sentence. Say who does what: "You check what AI tells people in your field."
+   - A fronted compound subject holding the reader up. "Peer review, and a rate published before you
+     accept, are what we are building" buries the verb six words deep. Put the doer first and the
+     verb second: "We are building two things."
+   - Legalese for an ordinary fact. "Neither is in force yet" is "neither of them is running yet",
+     or better, "we are still building".
+   - Hedging that says nothing: "largely", "typically", "where appropriate", "a range of".
+   - Three qualifiers in one clause. Cut two.
+   - Writing that could have been written by anyone about anything. If a sentence would be true of
+     a payroll company and of us, it is not telling the reader about us.
+
+   The copy linter cannot see this one: it is read, by a person, out loud. If it does not sound like
+   something a human being would say to another human being, rewrite it before it ships.
 
 ## Engineering rules
 

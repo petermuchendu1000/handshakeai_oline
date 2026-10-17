@@ -65,7 +65,7 @@ export interface MvpPage {
  * corpus today, and the part of §7.11's gate that can be honestly claimed.
  */
 export const ANONYMOUS_READ_PAGES: readonly MvpPage[] = [
-  { pageId: 'M-01', surface: 'marketing', path: '/', heading: 'Judgment, held to a standard.' },
+  { pageId: 'M-01', surface: 'marketing', path: '/', heading: 'Become the expert AI answers to.' },
   {
     pageId: 'M-02',
     surface: 'marketing',
