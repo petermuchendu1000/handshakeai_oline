@@ -9,11 +9,7 @@
     "title": "Become the expert AI answers to.",
     "lede": [
       {
-        "gate": [
-          "C1",
-          "C3",
-          "C10"
-        ],
+        "gate": ["C1", "C3", "C10"],
         "key": "M-01.hero.lede",
         "live": "Specialists decide where frontier models get their field wrong. **Reviewed by peers. Paid at a rate published before you accept.**",
         "prelive": "Specialists decide where frontier models get their field wrong. **Review by peers. A rate published before you accept.** We are building both. Neither is running yet."
@@ -30,25 +26,15 @@
   },
   "sections": [],
   "strings": {
-    "who.eyebrow": "Who we are looking for",
-    "who.title": "You apply as yourself, not through your university.",
-    "who.lede": "We are opening three panels first. What counts is whether you can show where a model is wrong in your field, and say why. Nobody has to sign you off, and no employer or institution is involved.",
-    "who.field.medicine": "Medicine",
-    "who.field.medicine.body": "Clinical reasoning, triage and medication questions.",
-    "who.field.law": "Law",
-    "who.field.law.body": "Legal research, drafting and advice quality.",
-    "who.field.software": "Software",
-    "who.field.software.body": "Code review, debugging and design trade-offs.",
-    "who.schools.label": "Where specialists like this usually trained",
-    "who.schools.caveat": "None of these is a partner, none has endorsed us, and none of them is asked anything. They are here because this is the training the work needs. Yours does not have to be on this list.",
-    "who.more": "Your field is not here yet",
-    "who.school.1": "Oxford",
-    "who.school.2": "Cambridge",
-    "who.school.3": "Imperial College London",
-    "who.school.4": "UCL",
-    "who.school.5": "Johns Hopkins",
-    "who.school.6": "Harvard",
-    "who.school.7": "MIT",
-    "who.school.8": "ETH Zurich"
+    "logos.oxford": "University of Oxford",
+    "logos.cambridge": "University of Cambridge",
+    "logos.edinburgh": "University of Edinburgh",
+    "logos.hopkins": "Johns Hopkins University",
+    "logos.harvard": "Harvard University",
+    "logos.mit": "Massachusetts Institute of Technology",
+    "logos.stanford": "Stanford University",
+    "logos.yale": "Yale University",
+    "logos.eth": "ETH Zurich",
+    "logos.karolinska": "Karolinska Institutet"
   }
 }

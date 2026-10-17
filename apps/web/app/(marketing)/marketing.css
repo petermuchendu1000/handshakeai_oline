@@ -827,106 +827,88 @@
   min-width: 0;
 }
 
-/* Section 2: who the work is for (M-01).
-   Mobile first. On a phone every part is one column: head, three field cards, then the school row
-   wrapping as plain text. The 768px step puts the fields side by side; 1024px sets the head
-   against the schools. No figure anywhere in here, by design: the band answers who, not how many. */
+/* Section 2: the logo carousel (M-01). Mobile first: the track scrolls at the same speed at every
+   width, pauses on hover and on keyboard focus, and holds still for `prefers-reduced-motion`.
+   Two copies of the track make the loop seamless, so the animation travels exactly one copy. */
 
-.mk-who {
+.mk-logos {
   padding: var(--pa-space-12) 0;
   border-top: 1px solid var(--pa-line);
 }
-.mk-who__head {
-  max-width: 38rem;
-}
-.mk-who__title {
-  font-family: var(--pa-font-serif);
-  font-weight: var(--pa-weight-bold);
-  font-size: var(--pa-text-30);
-  line-height: var(--pa-leading-tight);
-  margin: var(--pa-space-2) 0 var(--pa-space-4);
-}
-.mk-who__lede {
-  font-size: var(--pa-text-18);
-  line-height: var(--pa-leading-body);
-  color: var(--pa-ink-700);
-  margin: 0;
-}
-
-.mk-who__fields {
-  list-style: none;
-  margin: var(--pa-space-8) 0 0;
-  padding: 0;
-  display: grid;
-  gap: var(--pa-space-4);
-}
-.mk-who__field {
-  padding: var(--pa-space-6);
-  background: var(--pa-surface);
-  border: 1px solid var(--pa-line);
-  border-radius: var(--pa-radius-card);
-}
-.mk-who__field-name {
-  font-family: var(--pa-font-serif);
-  font-size: var(--pa-text-20);
-  font-weight: var(--pa-weight-bold);
-  margin: 0 0 var(--pa-space-2);
-}
-.mk-who__field p {
-  margin: 0;
-  font-size: var(--pa-text-16);
-  line-height: var(--pa-leading-body);
-  color: var(--pa-ink-700);
-}
-
-.mk-who__schools {
-  margin-top: var(--pa-space-8);
-  padding-top: var(--pa-space-6);
-  border-top: 1px solid var(--pa-line);
-}
-.mk-who__schools-label {
-  margin: 0 0 var(--pa-space-4);
-  font-size: var(--pa-text-12);
-  font-weight: var(--pa-weight-bold);
-  letter-spacing: var(--pa-tracking-eyebrow);
-  text-transform: uppercase;
-  color: var(--pa-ink-600);
-}
-/* Names in our own serif rather than shipped logo files: we hold no licence to those marks, and a
-   wordmark wall would claim a relationship that the caveat underneath explicitly disclaims. */
-.mk-who__school-row {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.mk-logos__viewport {
+  --mk-logos-gap: var(--pa-space-12);
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--pa-space-3) var(--pa-space-6);
-  font-family: var(--pa-font-serif);
-  font-size: var(--pa-text-18);
-  color: var(--pa-ink-600);
+  gap: var(--mk-logos-gap);
+  overflow: hidden;
+  /* The row fades at both edges, so a mark is never cut dead at the gutter. The mask reads alpha
+     only, so `currentColor` is just an opaque stop. */
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    currentColor 40px,
+    currentColor calc(100% - 40px),
+    transparent
+  );
 }
-.mk-who__schools-caveat {
-  margin: var(--pa-space-6) 0 0;
-  max-width: 44rem;
-  font-size: var(--pa-text-14);
-  line-height: var(--pa-leading-body);
-  color: var(--pa-ink-600);
+.mk-logos__track {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--mk-logos-gap);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  animation: mk-logos-scroll 48s linear infinite;
 }
-
+.mk-logos__track img {
+  display: block;
+  /* Height alone lets a wide wordmark dwarf a crest, so the box is capped both ways and the mark
+     sits inside it. */
+  height: 36px;
+  max-width: 140px;
+  width: auto;
+  object-fit: contain;
+  /* One treatment for every mark, so a wall of crests in ten palettes reads as one row. */
+  filter: grayscale(1) opacity(0.55);
+}
+.mk-logos__viewport:hover .mk-logos__track,
+.mk-logos__viewport:focus-within .mk-logos__track {
+  animation-play-state: paused;
+}
+@keyframes mk-logos-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    /* One full copy, plus the gap that sits between the two tracks. */
+    transform: translateX(calc(-100% - var(--mk-logos-gap)));
+  }
+}
+/* Dark grounds need the marks inverted, or ten dark crests disappear into the paper. */
+[data-theme='dark'] .mk-logos__track img {
+  filter: grayscale(1) invert(1) opacity(0.7);
+}
+@media (prefers-color-scheme: dark) {
+  [data-theme='system'] .mk-logos__track img {
+    filter: grayscale(1) invert(1) opacity(0.7);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mk-logos__viewport {
+    flex-wrap: wrap;
+    mask-image: none;
+  }
+  .mk-logos__track {
+    flex-wrap: wrap;
+    animation: none;
+  }
+  .mk-logos__track[aria-hidden='true'] {
+    display: none;
+  }
+}
 @media (min-width: 768px) {
-  .mk-who__fields {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  .mk-who__school-row {
-    gap: var(--pa-space-4) var(--pa-space-8);
-    font-size: var(--pa-text-20);
-  }
-}
-@media (min-width: 1024px) {
-  .mk-who {
-    padding: var(--pa-space-16) 0;
-  }
-  .mk-who__title {
-    font-size: var(--pa-text-38);
+  .mk-logos__track img {
+    height: 44px;
+    max-width: 170px;
   }
 }

@@ -63,6 +63,10 @@ tiers first, and record every paid-upgrade trigger in `docs/architecture/02_stac
    The copy linter cannot see this one: it is read, by a person, out loud. If it does not sound like
    something a human being would say to another human being, rewrite it before it ships.
 
+4. **Never commit without the founder's authorization.** Write the code, run the gates, show the
+   result, then wait. No commit, no merge, no push, no deploy until they say so.
+5. **Precision over explanation.** Say the thing. One or two lines. The work is the argument.
+
 ## Engineering rules
 
 - TypeScript strict. Every schema change is a versioned migration. Row-level security on every table.
