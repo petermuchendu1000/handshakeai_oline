@@ -158,6 +158,13 @@ export const onMessageSent = subscribe<typeof CommsMessageSent, CommandEnvironme
 export const onCopyGateChanged = subscribe<typeof ContentCopyGateChanged, CommandEnvironment>(ContentCopyGateChanged, 'ops.on_copy_gate_changed', OPTS, (env, e) =>
   run(UpsertCommitmentClaim as unknown as AnyCommandDefinition, env, { commitment: String(e.payload.commitment_id), copyGateKey: String(e.payload.gate_key), pageIds: [], isLiveVariant: e.payload.variant === 'live', observedAt: e.occurred_at }),
 );
+/**
+ * `ledger.metric_computation.completed` → the A-27 breach-rate alert, which cannot fire yet: `breach_rate_bps` is
+ * read here and 20 publishes no figure, so `RecordMetricComputed` returns on its first line every time (25 §11
+ * Q-25-18, 20 §11 Q-20.14). `metric_key` and `computation_id` describe the RUN, not a metric — the emitter sends
+ * `run:<kind>` and the first entry's id, with the per-metric list in `computations` — so neither is a metric this
+ * could threshold on either. Left subscribed so the alert works the day that figure lands.
+ */
 export const onMetricComputed = subscribe<typeof LedgerMetricComputationCompleted, CommandEnvironment>(LedgerMetricComputationCompleted, 'ops.on_metric_computed', OPTS, (env, e) =>
   run(RecordMetricComputed as unknown as AnyCommandDefinition, env, { metricKey: String(e.payload.metric_key), computationId: String(e.payload.computation_id), ...(typeof e.payload.breach_rate_bps === 'number' ? { breachRateBps: e.payload.breach_rate_bps } : {}) }),
 );
