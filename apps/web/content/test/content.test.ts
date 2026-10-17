@@ -223,6 +223,37 @@ describe('content catalogues', () => {
       }
     });
 
+    /**
+     * The seeded Ledger figures exist so the band can be designed with numbers in it. They are
+     * invented, and a page about publishing real pay is the last place an invented number may
+     * appear in front of anybody. These three checks are what stand between the two.
+     */
+    describe('the seeded Open Ledger figures', () => {
+      const seed = read('ledger-seed.json') as {
+        _source: string;
+        figures: Record<string, { value: string; unit: string; sample: string }>;
+      };
+
+      it('says in the file that the figures are invented', () => {
+        expect(seed._source).toMatch(/INVENTED FIGURES/);
+        expect(seed._source).toMatch(/COMMITMENT_GATES/);
+      });
+
+      it('gives every figure a sample, because a figure without one says nothing', () => {
+        for (const [key, f] of Object.entries(seed.figures)) {
+          expect(f.value.trim().length, key).toBeGreaterThan(0);
+          expect(f.sample.trim().length, key).toBeGreaterThan(3);
+        }
+      });
+
+      // A ledger that only ever reports good news is a brochure. If every seeded figure were
+      // perfect, the band would be designed against a case that never happens.
+      it('includes a figure that is not perfect', () => {
+        const perfect = Object.values(seed.figures).every((f) => /^(100%|0)$/.test(f.value));
+        expect(perfect).toBe(false);
+      });
+    });
+
     // A posted band is a decision about what we will pay. A Ledger figure is a measurement of what
     // was paid. Reading one as the other is the misreading this catalogue exists to prevent.
     it('never cites one of our own figures as the source of a band', () => {

@@ -1,9 +1,15 @@
 import type { Metadata } from 'next';
-import { PanelRatesSchema, definePage, type PanelRate, type PanelRates } from '../../content/schema';
+import {
+  PanelRatesSchema,
+  definePage,
+  type PanelRate,
+  type PanelRates,
+} from '../../content/schema';
 import json from '../../content/pages/m-01-home.json';
 import panelRates from '../../content/panel-rates.json';
 import { Hero, firstParam, type SearchParams } from './_components/sections';
 import { MarketingSite } from './_components/site';
+import { ledgerBand, type LedgerBand } from './_lib/ledger-band';
 
 /**
  * M-01 Home, `/` on the marketing host.
@@ -178,8 +184,66 @@ function Briefs() {
   );
 }
 
+/**
+ * Section 5: the Open Ledger.
+ *
+ * What the four boards put here is a headcount: Handshake "750k+", Alignerr "100,000+", Outlier
+ * "900K experts", each with testimonials under it. We have no headcount and will not invent one,
+ * and a quote from somebody who has not worked for us is the first thing the playbook forbids.
+ *
+ * Mercor is the one that does something else: it publishes artefacts, its own named benchmarks,
+ * and lets a reader check them. This is that move with the artefact we actually have. Nobody on
+ * that list publishes what their people earned; Outlier publishes no rate at all.
+ *
+ * Six figures, one line each. No number is shown, because none has been measured: what is being
+ * committed to here is what will be counted, which is the part that makes a figure checkable when
+ * it arrives. The definitions in full are on the Ledger itself; six of them stacked on a phone is
+ * a wall of text, and the phone is where practitioners read.
+ */
+const LEDGER = ['1', '2', '3', '4', '5', '6'] as const;
+
+function Ledger({ band }: { band: LedgerBand }) {
+  const { figures } = band;
+  return (
+    <section className="mk-ledger" aria-labelledby="ledger-title">
+      <div className="mk-ledger__head">
+        <p className="mk-ledger__eyebrow">{s['ledger.eyebrow']}</p>
+        <h2 className="mk-ledger__title" id="ledger-title">
+          {s['ledger.title']}
+        </h2>
+        <p className="mk-ledger__lede">{s['ledger.lede']}</p>
+      </div>
+      <ul className={figures ? 'mk-ledger__grid mk-ledger__grid--figures' : 'mk-ledger__grid'}>
+        {LEDGER.map((n) => {
+          const figure = figures?.[n];
+          return (
+            <li key={n} className="mk-ledger__item">
+              {figure ? (
+                <>
+                  <p className="mk-ledger__figure">{figure.value}</p>
+                  <p className="mk-ledger__label">{s[`ledger.${n}.name`]}</p>
+                  <p className="mk-ledger__meta">{figure.sample}</p>
+                </>
+              ) : (
+                s[`ledger.${n}.name`]
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mk-ledger__foot">
+        {band.period ? `${band.period}. ` : `${s['ledger.foot']} `}
+        <a href="/ledger" className="mk-ledger__link">
+          {s['ledger.link']} <span aria-hidden="true">&#8594;</span>
+        </a>
+      </p>
+    </section>
+  );
+}
+
 export default async function Page({ searchParams }: { searchParams: SearchParams }) {
   const asked = firstParam((await searchParams).do);
+  const band = await ledgerBand();
   const task: Task = TASKS.find((t) => t === asked) ?? 'question';
   return (
     <MarketingSite audience="practitioners" currentHref="/">
@@ -188,6 +252,7 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
         <Logos />
         <Work task={task} />
         <Briefs />
+        <Ledger band={band} />
       </div>
     </MarketingSite>
   );

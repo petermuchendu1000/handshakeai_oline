@@ -1,0 +1,13 @@
+{
+  "_source": "INVENTED FIGURES. Not measured, not real, and not published anywhere a visitor can reach in production. They exist so the Open Ledger band can be designed and reviewed as it will look once the first edition has figures in it, rather than as an empty frame. The build renders them only when COMMITMENT_GATES=claimed, which `app/(marketing)/_lib/commitments.ts` refuses outright when ENVIRONMENT=production. The real figures come from the Ledger's own published editions (module 25, LG-*), never from this file, and this file is deleted the day the first edition lands. Every value below is chosen to be plausible and internally consistent: 412 people paid, so 412 is the sample behind the pay figure, and the two imperfect numbers are here on purpose, because a ledger that only ever reports good news is a brochure.",
+  "asOf": "30 September 2026",
+  "period": "Quarter to 30 September 2026",
+  "figures": {
+    "1": { "value": "$96", "unit": "median an hour", "sample": "412 practitioners" },
+    "2": { "value": "412", "unit": "paid in the last 30 days", "sample": "of 517 admitted" },
+    "3": { "value": "78%", "unit": "offered work", "sample": "of 517 available" },
+    "4": { "value": "100%", "unit": "of qualification time paid", "sample": "1,840 hours" },
+    "5": { "value": "97%", "unit": "of pay runs on the day", "sample": "1 of 34 late" },
+    "6": { "value": "3 of 11", "unit": "decisions reversed", "sample": "11 reviews asked for" }
+  }
+}

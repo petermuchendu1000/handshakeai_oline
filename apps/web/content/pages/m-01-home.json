@@ -61,6 +61,17 @@
     "work.checklist.3": "Is there a defensible right answer?",
     "briefs.title": "Trending opportunities",
     "briefs.action": "See brief",
-    "briefs.all": "View all opportunities"
+    "briefs.all": "View all opportunities",
+    "ledger.eyebrow": "The Open Ledger",
+    "ledger.title": "The numbers we hold ourselves to",
+    "ledger.lede": "Every quarter, good or bad, with the definition and the sample behind each figure.",
+    "ledger.1.name": "What people earned an hour, review time in it",
+    "ledger.2.name": "How many were paid, not how many signed up",
+    "ledger.3.name": "How many were offered work",
+    "ledger.4.name": "Whether qualification time was paid",
+    "ledger.5.name": "Whether pay ran on time",
+    "ledger.6.name": "How many decisions we reversed on appeal",
+    "ledger.foot": "First edition within 30 days of the first paid engagement.",
+    "ledger.link": "How each figure is measured"
   }
 }

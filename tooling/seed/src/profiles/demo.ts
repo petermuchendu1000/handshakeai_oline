@@ -357,6 +357,12 @@ export function demoSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Dem
       '`platform.sweep_clocks` reads `pg_catalog.now()` (`20261008100400_platform_kernel_functions.sql:1127`), not the command`s injected clock, and a clock`s `due_at` is computed forward from that same database clock, so advancing `--at` can neither age a clock nor move the sweep`s idea of now. Reaching these states needs a database whose clock is ahead of the due date, or a direct write to `platform.sla_clocks`, which 33 §3.5`s "through commands" rule forbids. A legitimate design for a commitment clock, and a real limit on what a deterministic seeder can build.',
     ),
     owed(
+      'd9-ledger-first-edition',
+      '§3.5 Ledger: a published quarter, so M-01 and M-20 carry real figures instead of the measures alone',
+      'one frozen quarter computed from real pay and work data, signed off, and published through `ledger.PublishQuarter`, so `ledger.GetPublicLedger` answers `published` and the M-01 band and M-20 both read it',
+      'the chain exists end to end (`ledger.freeze`, `ledger.compute`, `ledger.MarkPublicationReady`, `ledger.PublishQuarter`), and there is nothing to compute from: LG-PAY-MED reads pay lines, LG-ACTIVE reads paid practitioners and LG-QUAL-PAID reads qualification time, all of which are downstream of d7-pay, which is downstream of d6 and d5. A quarter frozen over an empty period computes to suppressed figures below min n, which is the correct answer and not a demo. Until then the M-01 band reads `ledger.GetPublicLedger` and falls back to the invented figures in apps/web/content/ledger-seed.json, which render only when COMMITMENT_GATES=claimed and are refused in production.',
+    ),
+    owed(
       'd8-platform-worklog-credit',
       '§3.5 Platform: the credited Work log time of the resolved incident',
       'the Work log credit of the resolved incident, as credited seconds on a practitioner’s sessions',

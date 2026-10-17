@@ -1572,3 +1572,117 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
+
+/* Section 5: the Open Ledger (M-01).
+
+   Walden alternate full-bleed bands down a page: paper, pale teal, then navy for the section that
+   carries the weight. This is that navy band. The page is otherwise all paper, and the Ledger is
+   the one part of it a reader can go and check, so it gets the dark.
+
+   Six figures, each with the definition it will be measured by, set as a record rather than as
+   marketing: serif name, hairline between, definition underneath. Mobile first: one column at
+   390px, two from 768px, three from 1024px. */
+.mk-ledger {
+  margin-top: var(--pa-space-12);
+  padding: var(--pa-space-12) var(--pa-space-6);
+  background: var(--pa-brand);
+  color: var(--pa-on-brand);
+}
+.mk-ledger__head {
+  max-width: 44rem;
+  margin-bottom: var(--pa-space-8);
+}
+.mk-ledger__eyebrow {
+  margin: 0 0 var(--pa-space-2);
+  font-size: var(--pa-text-14);
+  font-weight: var(--pa-weight-medium);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: inherit;
+}
+.mk-ledger__title {
+  margin: 0;
+  color: inherit;
+  font-family: var(--pa-font-serif);
+  font-weight: var(--pa-weight-bold);
+  font-size: var(--pa-text-30);
+  line-height: var(--pa-leading-tight);
+}
+.mk-ledger__lede {
+  margin: var(--pa-space-4) 0 0;
+  color: inherit;
+  font-size: var(--pa-text-18);
+  line-height: var(--pa-leading-body);
+}
+.mk-ledger__grid {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* A ruled list: each figure is one line with a hairline over it, the way a record is set out.
+   One column on a phone, two from 768px. */
+.mk-ledger__item {
+  padding: var(--pa-space-4) 0;
+  border-top: 1px solid var(--pa-brand-bright);
+  font-size: var(--pa-text-18);
+  line-height: var(--pa-leading-subhead);
+}
+.mk-ledger__foot {
+  margin: var(--pa-space-8) 0 0;
+  padding-top: var(--pa-space-6);
+  border-top: 1px solid var(--pa-brand-bright);
+  color: inherit;
+  font-size: var(--pa-text-16);
+}
+.mk-ledger__link {
+  color: inherit;
+  font-weight: var(--pa-weight-medium);
+  white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+  .mk-ledger {
+    padding: var(--pa-space-16) var(--pa-space-8);
+  }
+  .mk-ledger__title {
+    font-size: var(--pa-text-38);
+  }
+  .mk-ledger__grid {
+    grid-template-columns: repeat(2, 1fr);
+    column-gap: var(--pa-space-12);
+  }
+}
+
+/* With figures in it, a row becomes a record line: the number first in the serif, the label under
+   it, the sample under that. The number is what a reader came for; the sample is what makes it
+   mean anything, so it is never dropped. */
+.mk-ledger__grid--figures .mk-ledger__item {
+  padding: var(--pa-space-6) 0;
+}
+.mk-ledger__figure {
+  margin: 0;
+  font-family: var(--pa-font-serif);
+  font-weight: var(--pa-weight-bold);
+  font-size: var(--pa-text-38);
+  line-height: var(--pa-leading-tight);
+  font-variant-numeric: tabular-nums;
+}
+.mk-ledger__label {
+  margin: var(--pa-space-2) 0 0;
+  font-size: var(--pa-text-17);
+  line-height: var(--pa-leading-subhead);
+}
+.mk-ledger__meta {
+  margin: var(--pa-space-1) 0 0;
+  font-size: var(--pa-text-14);
+  opacity: 0.8;
+}
+
+@media (min-width: 1024px) {
+  .mk-ledger__grid--figures {
+    grid-template-columns: repeat(3, 1fr);
+    column-gap: var(--pa-space-8);
+  }
+}
