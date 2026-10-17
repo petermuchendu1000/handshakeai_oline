@@ -45,20 +45,25 @@ export type BriefImage = {
   readonly source: string;
 };
 
-const catalogue = images as { images: Record<string, BriefImage> };
+const catalogue = images as {
+  images: Record<string, BriefImage>;
+  fields: Record<string, BriefImage>;
+};
 
 /**
- * The photograph for a role, or its field's, or none. A role without one of its own borrows the
- * field's rather than running a stock illustration: every picture on the site is a real
- * photograph of the work, freely licensed, credited to the person who took it.
+ * The photograph for a role: its own where the picture is actually of that job, otherwise the
+ * one chosen for its field.
+ *
+ * A keyword search finds a licensed photograph for any term; it does not find a photograph of
+ * the work. Reading all 127 at once, about half were of something else, so a role keeps its own
+ * only where it was checked by eye, and the twelve field photographs were each picked from a
+ * shortlist. An electrical engineer's page carries a substation, never a steam locomotive.
  */
 export function photo(slug: string, fieldSlug: string): { src: string; credit: BriefImage } | null {
   const own = catalogue.images[slug];
   if (own) return { src: `/briefs/${slug}.webp`, credit: own };
-  const fallback = rates.roles.find((r) => r.field === fieldSlug && catalogue.images[r.slug]);
-  if (!fallback) return null;
-  const credit = catalogue.images[fallback.slug];
-  return credit ? { src: `/briefs/${fallback.slug}.webp`, credit } : null;
+  const forField = catalogue.fields[fieldSlug];
+  return forField ? { src: `/briefs/field-${fieldSlug}.webp`, credit: forField } : null;
 }
 
 type FieldWork = {

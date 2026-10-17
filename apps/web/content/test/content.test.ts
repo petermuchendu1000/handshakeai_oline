@@ -167,16 +167,22 @@ describe('content catalogues', () => {
     // Rawpixel serve their free files with a mark across the picture. The licence allows the use;
     // the mark makes a finished page look like a mock-up, so the source has to serve it clean.
     it('takes no photograph from a provider that watermarks it', () => {
-      const images = read('brief-images.json') as { images: Record<string, { source: string }> };
-      const marked = Object.entries(images.images).filter(([, v]) => /rawpixel/i.test(v.source));
+      const images = read('brief-images.json') as {
+        images: Record<string, { source: string }>;
+        fields: Record<string, { source: string }>;
+      };
+      const marked = [...Object.entries(images.images), ...Object.entries(images.fields)].filter(([, v]) =>
+        /rawpixel/i.test(v.source),
+      );
       expect(marked.map(([k]) => k)).toEqual([]);
     });
 
     it('names a licence that matches the licence it links to', () => {
       const images = read('brief-images.json') as {
         images: Record<string, { license: string; licenseUrl: string }>;
+        fields: Record<string, { license: string; licenseUrl: string }>;
       };
-      const wrong = Object.entries(images.images).filter(([, v]) => {
+      const wrong = [...Object.entries(images.images), ...Object.entries(images.fields)].filter(([, v]) => {
         const name = v.license.toLowerCase();
         const url = v.licenseUrl.toLowerCase();
         if (name.startsWith('cc0')) return !url.includes('publicdomain/zero');
@@ -187,10 +193,12 @@ describe('content catalogues', () => {
       expect(wrong.map(([k]) => k)).toEqual([]);
     });
 
-    it('gives every role a photograph of its own', () => {
-      const images = read('brief-images.json') as { images: Record<string, unknown> };
-      const without = rates.roles.filter((r) => !(r.slug in images.images));
-      expect(without.map((r) => r.slug)).toEqual([]);
+    // A role keeps a photograph of its own only where the picture is of that job. Every field has
+    // one, chosen by eye, so no brief is ever left without a photograph.
+    it('gives every field a photograph for its roles to fall back to', () => {
+      const images = read('brief-images.json') as { fields: Record<string, unknown> };
+      const without = rates.fields.filter((f) => !(f.slug in images.fields));
+      expect(without.map((f) => f.slug)).toEqual([]);
     });
 
     it('files every photograph under a role in the catalogue', () => {
