@@ -213,7 +213,7 @@
   "L-12.col.pseudonym": "Practitioner",
   "L-12.col.accepted": "Accepted on first review",
   "L-12.col.goldAccuracy": "Reference accuracy",
-  "L-12.cellHidden": "—",
+  "L-12.cellHidden": "Hidden",
 
   "L-13.header.title": "Sample inspector",
   "L-13.header.lede": "Items with their statuses and verdicts. Verdicts appear once an item clears review.",
@@ -262,7 +262,7 @@
 
   "E-26.belowTarget.title": "If your record is below the target",
   "E-26.belowTarget.gate": "A review record below the target is never by itself a reason to end your engagement without notice, reasons and a human review.",
-  "E-26.belowTarget.gatePre": "Good Standing — notice, reasons, a human review and full pay before any removal — is being built. This page will state it as a commitment once it is live.",
+  "E-26.belowTarget.gatePre": "Good Standing (notice, reasons, a human review and full pay before any removal) is being built. This page will state it as a commitment once it is live.",
   "E-26.weekly.col.week": "Week",
   "E-26.weekly.col.n": "Reviews",
   "E-26.band.col.count": "Reviews",

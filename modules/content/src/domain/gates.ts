@@ -1,6 +1,6 @@
 /**
  * Copy gates (23 §4.2, 00 §13, 35 R-116, CNT-2). Pure: given a gate row's cached claimability, decide which
- * variant renders. Fails closed — the live variant renders only when 25 reports `claimed`; `claimable`,
+ * variant renders. Fails closed, the live variant renders only when 25 reports `claimed`; `claimable`,
  * `not_claimable`, `revoked`, `unknown` and a retired gate all render pre-live (AP11).
  */
 import type { Claimability, GateVariant } from '@pantheons/contracts/content';

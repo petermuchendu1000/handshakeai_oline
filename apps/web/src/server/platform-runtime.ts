@@ -8,14 +8,14 @@
  * WHICH catalogues this release carries.
  *
  * The defect this closes: `ReleaseSync` existed and ran, but nothing bound its steps, so a release installed
- * nothing. On a fresh production database that means `comms.templates` is empty — every one of the 172
- * notification types has a catalogue row and no words to render, so **not one email of any kind can be sent** —
+ * nothing. On a fresh production database that means `comms.templates` is empty, every one of the 172
+ * notification types has a catalogue row and no words to render, so **not one email of any kind can be sent**,
  * and `support.contact_routes` is empty, which is why E-53's topic picker and the A-31 desk rendered
  * `topic.<routeKey>` label keys naming no catalogue entry. Both commands existed and worked; nobody called them.
  *
  * Two properties of `flows/release.ts` must not be undone by what is bound here:
  *   1. a failing step STOPS the sync and the rest report `skipped`, never silently passed over; and
- *   2. a release that binds NO catalogues is a failure, not a pass — the same false-green as
+ *   2. a release that binds NO catalogues is a failure, not a pass, the same false-green as
  *      `check_critical_schedules` answering `allPass: true` over an empty table.
  * So a catalogue is never bound to a step that cannot really apply it. A step that would report `applied` over an
  * empty input is worse than an unbound one: `unboundCatalogues()` names what this release does not install and
@@ -79,7 +79,7 @@ const declaredFlagKeys = (): readonly string[] => [...Object.keys(work.flags), .
  * code declares must have a row.
  *
  * It fails closed and it matters that it does. A declared flag with no row evaluates to its declared default
- * (ADR-0029, `PgFlagsClient`), so `pay.payouts_enabled` would read `false` — correct — but **nobody could ever
+ * (ADR-0029, `PgFlagsClient`), so `pay.payouts_enabled` would read `false`, correct, but **nobody could ever
  * turn it on**, because `SetFeatureFlag` cannot find it. A release that ships a kill switch no one can reach is
  * not a release that passed. [reported to 26: a `SyncFeatureFlags` command would make this an apply step]
  */
@@ -138,7 +138,7 @@ function releaseBindings(input: PlatformRuntimeInput): { steps: ReleaseStep[]; u
   };
   const briefTypes: ReleaseStep = {
     // 15: the brief-type plugin versions. A changed hash for a version already registered fails the release,
-    // which is the point — a plugin cannot change under a version that work has already run.
+    // which is the point, a plugin cannot change under a version that work has already run.
     name: 'work.SyncBriefTypeRegistry',
     run: () =>
       runCommand(work.SyncBriefTypeRegistry, actorFor('work.sync_brief_type_registry', correlationId), {
@@ -147,8 +147,8 @@ function releaseBindings(input: PlatformRuntimeInput): { steps: ReleaseStep[]; u
       }) as Promise<Result<unknown>>,
   };
 
-  // `support.SyncContactRoutes` takes no dry run and its upsert is a write, so preflight — which must apply
-  // nothing before the traffic switch (ADR-0032) — cannot run it. It is listed in the sync phase only, and the
+  // `support.SyncContactRoutes` takes no dry run and its upsert is a write, so preflight, which must apply
+  // nothing before the traffic switch (ADR-0032), cannot run it. It is listed in the sync phase only, and the
   // report names the steps it ran, so the two phases differ visibly rather than silently.
   const steps: ReleaseStep[] =
     phase === 'preflight'
@@ -195,7 +195,7 @@ export function platformRuntime(input: PlatformRuntimeInput): PlatformRuntime {
     retention: {
       // One bounded group of batches per transaction: 26 §4.7's sweep calls every module's erase function, and
       // one transaction across all of them would let a late failure roll back deletions whose receipts were
-      // already written — and a deletion receipt is an append-only fact (CLAUDE.md principle 2).
+      // already written, and a deletion receipt is an append-only fact (CLAUDE.md principle 2).
       executeRetention: (retentionInput) =>
         runCommand(ExecuteRetention, actorFor('platform.execute_retention', input.correlationId), retentionInput) as never,
       now: () => new Date().toISOString(),

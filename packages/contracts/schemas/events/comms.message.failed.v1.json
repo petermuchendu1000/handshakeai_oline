@@ -10,7 +10,25 @@
       },
       "priority_class": {},
       "type_key": {},
-      "reason": {}
+      "reason": {},
+      "subject_type": {
+        "anyOf": [
+          {},
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "subject_id": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/EntityId"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
     },
     "required": [
       "message_id",

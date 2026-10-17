@@ -9,7 +9,7 @@ import { entityForCountry, getPayee, insertPayee } from '../infra/payees';
 import { ProfileGetWorkAuthorisation } from '../infra/upstream';
 
 /**
- * The declared residence country, asked of 11 only when 17 has no payee yet — an accrual for a practitioner who
+ * The declared residence country, asked of 11 only when 17 has no payee yet, an accrual for a practitioner who
  * already has one needs no declaration at all. `null` whenever 11 cannot answer (including while the narrow query
  * is unregistered): the caller then accrues without a payee and creates it later, never on a guessed country.
  */

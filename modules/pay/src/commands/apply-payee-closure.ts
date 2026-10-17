@@ -1,5 +1,5 @@
 /**
- * pay.ApplyPayeeClosure (17 §4.15, §5.4): account-deletion lifecycle from 10 — `scheduled` puts the payee
+ * pay.ApplyPayeeClosure (17 §4.15, §5.4): account-deletion lifecycle from 10, `scheduled` puts the payee
  * `closure_pending` (minimum payout off, final pay planned), `cancelled` returns it to `active`, `completed` removes
  * the payout methods (the pseudonymous payee id is kept for the books).
  */

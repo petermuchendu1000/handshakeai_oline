@@ -38,7 +38,7 @@ export { GetEngagementTerms as LabsGetEngagementTerms, GetProject as LabsGetProj
 
 /**
  * 11's own descriptor (it is on 11's §5.2 now). The local copy it replaces read the three fields 19 uses and left
- * out `recordRef` — the `prc_…` reference 11 publishes precisely so a caller that may not show a name renders the
+ * out `recordRef`, the `prc_…` reference 11 publishes precisely so a caller that may not show a name renders the
  * Record reference instead (PRF-6, C15). Nothing else differed: no read of 19's drifted on this one.
  */
 export { GetRecordHolder as ProfileGetRecordHolder } from '@pantheons/contracts/profile';
@@ -48,8 +48,8 @@ export { GetRecordHolder as ProfileGetRecordHolder } from '@pantheons/contracts/
  *
  * `ListDeclaredConflicts`: 10 answers `declarationId`, `subjectType`, `subjectLabOrgId` and `declaredAt` besides
  * the three fields 19 reads, and types `kind` as an enum rather than a string; every field 19 reads was already
- * right, so no decider or signer check was wrong. 10's input is a choice of question — `userId` asks what this
- * person declared, a subject asks who declared about them — and 19 asks the first, which is what its three call
+ * right, so no decider or signer check was wrong. 10's input is a choice of question, `userId` asks what this
+ * person declared, a subject asks who declared about them, and 19 asks the first, which is what its three call
  * sites want (the decider's or signer's own declarations).
  *
  * `ListStaffWithRole`: 10 also answers `staffMemberId`. 19 reads `userId` and `fieldIds` only.
@@ -60,7 +60,7 @@ export { ListDeclaredConflicts as IamListDeclaredConflicts, ListStaffWithRole as
  * 18's own descriptor. The local copy typed `scope` as a free string where 18 answers an enum, and left out
  * `kind`, `inFlightPolicy`, `effectiveFrom` and `reviewOn`. 19 reads `scope` against `'account'` and `'referee'`,
  * both of which 18's enum carries, so neither the promotion deferral (D-04) nor the signer check was reading a
- * value 18 never sends — the string type just meant a typo in either of those comparisons would not have been a
+ * value 18 never sends, the string type just meant a typo in either of those comparisons would not have been a
  * build break. It is one now.
  */
 export { GetActiveRestrictions as StandingGetActiveRestrictions } from '@pantheons/contracts/standing';
@@ -89,7 +89,7 @@ export const StandingGetRemedy = queryDescriptor({
  * `{ rateMethodVersionId, versionNo, effectiveFrom, steps[] }`, and 17 answers
  * `{ method: { rateMethodVersionId, versionNo, effectiveFromAt, …, cards[] } | null, schedule, rails }`. Not one
  * key matched, so `sheet.value.steps` was `undefined` behind a non-optional array type and every consumer either
- * read a silent `undefined` or **threw** — `GetLevelLadder` and `GetLevelProgress` call `.find` on it, so the
+ * read a silent `undefined` or **threw**, `GetLevelLadder` and `GetLevelProgress` call `.find` on it, so the
  * level ladder (E-31, M-10) was a 500 whenever 17's query was registered, and `PublishLevelCriteria` refused every
  * level with a pay step because `undefined !== row.pay_rate_method_version_id`.
  *
@@ -116,7 +116,7 @@ export { GetTaxonomy as ProfileGetTaxonomy, ListRecordCredentials as ProfileList
 
 /**
  * 14's own descriptor, for `staffing.panel_membership.admitted` (the payload carries only `panel_id`). 14 publishes
- * it now and it matches the local copy field for field — the one descriptor of 19's six that had not drifted at
+ * it now and it matches the local copy field for field, the one descriptor of 19's six that had not drifted at
  * all. Imported so 14's next change to it breaks the build here instead of dead-lettering the event.
  */
 export { GetPanelField as StaffingGetPanelField } from '@pantheons/contracts/staffing';

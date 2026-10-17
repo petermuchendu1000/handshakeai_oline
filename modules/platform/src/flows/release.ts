@@ -5,12 +5,12 @@
  * can fail the deploy cleanly; sync applies them in order AFTER it, and a failure rolls the Worker back.
  *
  * Why this was the defect that meant a fresh production deploy could send no email at all: the catalogues are
- * authored in code and installed by their owning module's sync command — `comms.SyncCatalogue` builds version 1
+ * authored in code and installed by their owning module's sync command, `comms.SyncCatalogue` builds version 1
  * of all 172 notification types' templates, `support.SyncContactRoutes` installs the 23 contact routes that
  * E-53's topic picker and the A-31 desk read, and so on. Every one of those commands existed and worked.
  * Nothing ever called them, because `ReleaseSync` was a name in 26's manifest with no implementation. The
- * symptoms were reported separately by three modules — no email body for any notification type, a topic picker
- * rendering `topic.<routeKey>` label keys naming no catalogue entry, no schedules at all — and they are one bug.
+ * symptoms were reported separately by three modules, no email body for any notification type, a topic picker
+ * rendering `topic.<routeKey>` label keys naming no catalogue entry, no schedules at all, and they are one bug.
  *
  * IT IS A FLOW, NOT A COMMAND, for two reasons:
  *
@@ -20,7 +20,7 @@
  *
  *  2. Each step must commit on its own. A catalogue install that succeeded must stay installed even if a later
  *     one fails, or a half-applied release would be undone by the rollback into a state no deploy has ever
- *     produced — and the operator could not tell which half.
+ *     produced, and the operator could not tell which half.
  *
  * ORDER MATTERS and is fixed here. Schedules and flags first, because they are 26's own and everything else
  * runs under them; then the module catalogues, each of which only adds rows of its own. A step that fails stops
@@ -30,7 +30,7 @@ import type { Result } from '@pantheons/kernel';
 
 /** One catalogue's sync, as the composition root binds it. The name is what the operator sees in the report. */
 export interface ReleaseStep {
-  /** `comms.SyncCatalogue`, `support.SyncContactRoutes`, … — the command this step runs. */
+  /** `comms.SyncCatalogue`, `support.SyncContactRoutes`, …, the command this step runs. */
   readonly name: string;
   /** Read-only validation for preflight; the apply for sync. Runs in its own transaction. */
   readonly run: () => Promise<Result<unknown>>;
@@ -43,7 +43,7 @@ export interface ReleaseRuntime {
   /**
    * In order. 26 §5.1 names the catalogues: schedules, flags, brief types (15), metric consumers (20),
    * notification types (22), contact routes (24), content (23). The composition root binds whichever of those
-   * modules are registered in this release — a module that is not registered contributes no step, which is
+   * modules are registered in this release, a module that is not registered contributes no step, which is
    * correct and is reported, rather than being an error.
    */
   readonly steps: readonly ReleaseStep[];
@@ -124,7 +124,7 @@ async function runPhase(rt: ReleaseRuntime, phase: 'preflight' | 'sync'): Promis
 
 /**
  * Before the traffic switch, read-only. A failure here fails the deploy cleanly, with nothing applied and
- * nothing to roll back — which is the whole point of having two phases.
+ * nothing to roll back, which is the whole point of having two phases.
  *
  * A release with NO steps bound is itself a failure, not a pass. That distinction is the one the composite
  * heartbeat got wrong earlier in this build (`check_critical_schedules` answering `allPass: true` over an empty

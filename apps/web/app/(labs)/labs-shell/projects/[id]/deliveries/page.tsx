@@ -91,9 +91,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                           <p className="pa-q-meta">{t('L-15.contentDeleted', { on: when(b.filesDeletedAt) })}</p>
                         )}
                       </Td>
-                      <Td>{b.deliveredAt === null ? '—' : <time dateTime={b.deliveredAt}>{when(b.deliveredAt)}</time>}</Td>
+                      <Td>{b.deliveredAt === null ? '–' : <time dateTime={b.deliveredAt}>{when(b.deliveredAt)}</time>}</Td>
                       <Td>{b.itemCount}</Td>
-                      <Td>{b.briefTypes.length === 0 ? '—' : b.briefTypes.join(', ')}</Td>
+                      <Td>{b.briefTypes.length === 0 ? '–' : b.briefTypes.join(', ')}</Td>
                       <Td>
                         <BatchStatus value={b.status} />
                       </Td>

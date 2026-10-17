@@ -1,6 +1,6 @@
 /**
  * The step runner. A profile is a list of named steps; each step either completes or fails, and a failure is
- * reported with the command that failed and its error code and details — never papered over. The seeder keeps
+ * reported with the command that failed and its error code and details, never papered over. The seeder keeps
  * going after a failure so that one broken hand-off does not hide the next ten.
  */
 import type { Result } from '@pantheons/kernel';
@@ -20,12 +20,12 @@ export class StepFailure extends Error {
 }
 
 /**
- * A step that cannot run yet for a reason already known and named — a §3.5 `demo` area or an `e2e` persona whose
+ * A step that cannot run yet for a reason already known and named, a §3.5 `demo` area or an `e2e` persona whose
  * world is blocked on a defect or a founder decision. It reports SKIP, not FAIL, and does not make the run
  * non-zero.
  *
  * The distinction is not cosmetic, and getting it wrong broke CI: `demo` and `e2e` were written as scorecards in
- * which an unbuilt area FAILED, so `pnpm seed --profile=e2e` exited 1 — and the `e2e` job runs that seed inside a
+ * which an unbuilt area FAILED, so `pnpm seed --profile=e2e` exited 1, and the `e2e` job runs that seed inside a
  * `bash -e` step, so the step aborted before Playwright ran and the job died on "`.enforcement/playwright.json`
  * was not written". A known gap is not a regression; conflating the two means CI cannot tell me when the seeder
  * actually breaks, which is the only thing I want it to tell me. FAIL is now reserved for exactly that.

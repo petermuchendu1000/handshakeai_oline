@@ -48,7 +48,7 @@
   "A-26.freeze.signoffs": "Sign-offs",
   "A-26.noAccess": "You do not have access to the metrics console.",
   "component.ledger.state.pre_live": "Not yet published",
-  "component.ledger.state.suppressed": "Fewer than {k} — not shown to protect individuals",
+  "component.ledger.state.suppressed": "Fewer than {k}: not shown to protect individuals",
   "component.ledger.state.stale": "Older than one quarter",
   "component.ledger.state.unavailable": "Unavailable",
   "component.ledger.state.restated": "Restated",

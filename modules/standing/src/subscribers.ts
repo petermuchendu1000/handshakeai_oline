@@ -98,7 +98,7 @@ export interface ConsumerCommand {
  * 17 Pay: the command each of its subscribers runs (17 §5.4). `on_fraud_finding_reversed` runs the consequential
  * `RestoreForfeitedLines` and is the binding pay needs today; the hold, dispute and payout-method consumers are
  * bound too, so a command that becomes consequential later does not fail closed silently. 17's own money releases
- * (`ReleaseHold`, `CreateAdjustment`) are run by jobs, which the jobs registry binds — no subscriber runs them, so
+ * (`ReleaseHold`, `CreateAdjustment`) are run by jobs, which the jobs registry binds, no subscriber runs them, so
  * there is no consumer to bind for those [decided in build: bind what exists; reported to 17].
  */
 const payConsumerCommands: Readonly<Record<string, ConsumerCommand>> = {
@@ -123,7 +123,7 @@ const payConsumerCommands: Readonly<Record<string, ConsumerCommand>> = {
  *   no one's Work log. Found by `demo`'s §3.5 Platform area, which resolves exactly such an incident.
  * - `staffing.QualifyReferral` (`REFERRAL`): an accepted submission never qualified the referral that produced
  *   it, so the referral bonus 17 accrues from `staffing.referral.qualified` was never payable.
- * - `staffing.LeavePanel` (`PANEL`): a completed account deletion left the practitioner on their panels — a C15
+ * - `staffing.LeavePanel` (`PANEL`): a completed account deletion left the practitioner on their panels, a C15
  *   erasure gap, not merely a stale row.
  * - `support.RecordPrivacyFulfilment` (`PRIVACY`): a ready data export never recorded its fulfilment, so the C15
  *   statutory request stayed open past its deadline with the export already delivered.

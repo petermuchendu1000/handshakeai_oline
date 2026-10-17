@@ -10,13 +10,19 @@
       },
       "cause": {},
       "session_id": {
-        "$ref": "#/$defs/EntityId"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/EntityId"
+          },
+          {
+            "type": "null"
+          }
+        ]
       }
     },
     "required": [
       "brief_id",
-      "cause",
-      "session_id"
+      "cause"
     ],
     "additionalProperties": {},
     "$defs": {

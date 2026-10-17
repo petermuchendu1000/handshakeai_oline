@@ -90,7 +90,7 @@ export function DiligenceList({ library, timeZone = 'UTC' }: { library: Diligenc
                 */}
               <Badge>{t(ACCESS_LABEL[item.accessMode] as never)}</Badge>
             </Td>
-            <Td>{item.documentOn === null ? '—' : formatDate(item.documentOn, { timeZone })}</Td>
+            <Td>{item.documentOn === null ? '–' : formatDate(item.documentOn, { timeZone })}</Td>
           </tr>
         ))}
       </tbody>

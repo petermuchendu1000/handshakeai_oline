@@ -81,7 +81,7 @@ entire purpose.
    counts as "cannot tell", never as "the same", so a `<LedgerFigure>` in both variants is not
    refused. On a match the component throws outside a production build and falls to the pre-live
    branch inside one, marked `data-gate-refused="indistinct-variants"` (AP11: never throw in front
-   of a visitor). The refusal does not consult the claim state — the defect is in the call site, and
+   of a visitor). The refusal does not consult the claim state, the defect is in the call site, and
    waiting for `claimed` would surface it only once the promise had already shipped.
    `packages/ui/test/product.test.tsx` asserts it by name on the four Standing-centre gates (C2
    notice, C4 reasons, C4 review, C5 paid in full), and `apps/web/content/test/content.test.ts`
@@ -94,7 +94,7 @@ entire purpose.
    as un-gated, which is the rule: a component default cannot express a gate, so a commitment
    promise does not belong in one. This answers the open question below, and it immediately found
    the defect that prompted it: `component.ledgerFigure.ci` hard-coded "95% CI" over an interval
-   whose confidence level is `quality.confidence_bps` — a parameter
+   whose confidence level is `quality.confidence_bps`, a parameter
    `quality/publish-agreement-method-version.ts` accepts anywhere in (0.5, 1). The figure payload
    (`ledgerFigureSchema.ci`) carries `{low, high}` and no level, so the key now reads
    `CI {low}–{high}`: no level is better than a level we cannot know (principle 5, X11). When the
@@ -106,7 +106,7 @@ Assessed on 10 October 2026 and left for the founder, because it is a coordinate
 surfaces that twelve concurrent agents hold open. The shape itself is sound and cheaper than the
 "Negative" below first suggested:
 
-- An app catalogue entry becomes `{ gate, key, live, prelive }` — the shape
+- An app catalogue entry becomes `{ gate, key, live, prelive }`, the shape
   `content/schema.ts`'s `GatedSchema` already defines and `collectStrings` already understands,
   so the guard would read a gate as data. `pnpm copy:lint` already walks nested JSON, so it needs
   no change either.
@@ -141,12 +141,12 @@ the tree is busy.
 
 - **Relax the guard** so it stops flagging gated strings. Rejected: it removes the false
   positives by also removing the protection against the false negatives, which are the
-  dangerous half. The same reasoning applied to a related finding the same day — the
+  dangerous half. The same reasoning applied to a related finding the same day, the
   "95% CI" literal looked like standard notation but was a hand-typed figure over data
   whose confidence level is configurable, so relaxing the check would have hidden a real defect.
 - **Register gate key-pairs in a side file the test reads.** Workable and cheaper than
   changing the catalogue shape, but it adds a second source of truth that can fall out of
-  step with the JSX — the failure mode this ADR exists to remove.
+  step with the JSX, the failure mode this ADR exists to remove.
 - **Do nothing and rely on review.** Rejected: 31 un-gated promises reached the main branch
   under review, and four gates failed open undetected. The evidence is that review alone
   does not catch this.

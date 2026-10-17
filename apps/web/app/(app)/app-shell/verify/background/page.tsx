@@ -9,7 +9,7 @@ import { Outcome, WhyBox } from '../../_profile/components';
 import { t, tDynamic } from '../../_profile/messages';
 
 /**
- * E-10 Background check (v1; 11 §2.5, §4.9; blueprint 03). Shown only when an engagement's client requires it — the
+ * E-10 Background check (v1; 11 §2.5, §4.9; blueprint 03). Shown only when an engagement's client requires it, the
  * requirement was on the listing before the practitioner applied. Three named consents (disclosure, local notices,
  * authorisation), each recorded with the hash of the copy shown; a "needs review" result never ends anything by
  * itself (C4). Declining affects only this engagement.

@@ -4,7 +4,7 @@
  * The seeder owns persona identity; this suite never constructs an address. That is not a style
  * preference, it is a defect that was already queued: a persona's address is
  * `canary-<key>-<seedtag>@example.test`, and the seed tag is there because a persona KEY is the same
- * in every profile while the user id is derived from the run seed — so `minimal` and `e2e` would claim
+ * in every profile while the user id is derived from the run seed, so `minimal` and `e2e` would claim
  * the same address under different user ids, and `uq_contact_points__kind_value_sha256` admits only
  * one. `main.yml` seeds `minimal` and then `e2e` against the same local Supabase, so a constructed
  * address would have failed there and nowhere else.

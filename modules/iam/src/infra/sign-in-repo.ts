@@ -184,8 +184,8 @@ export async function insertSessionContext(
 /**
  * Raises the observed assurance level; never lowers it.
  *
- * An `aal2` assertion always re-stamps `aal2_reached_at` — the moment of the step-up, which
- * `iam.RequireRecentMfa` measures against (`35` R-081) — including on a session that is **already** `aal2`.
+ * An `aal2` assertion always re-stamps `aal2_reached_at`, the moment of the step-up, which
+ * `iam.RequireRecentMfa` measures against (`35` R-081), including on a session that is **already** `aal2`.
  * A caller only passes `aal2` once the provider has verified a factor, so that is a fresh step-up; scoping
  * the write to `aal = 'aal1'` would make the S-04 re-challenge (10 §4.1 replay branch) and `EnrollMfaFactor`
  * silent no-ops, leaving a stale session permanently unable to pass its own step-up check.
@@ -256,7 +256,7 @@ export async function switchSessionLabOrg(writer: DbTransaction, sessionId: stri
   return rows[0]?.id ?? null;
 }
 
-/** A live, unexpired, active membership of this user in this tenant — ids only (principle 4). */
+/** A live, unexpired, active membership of this user in this tenant, ids only (principle 4). */
 export async function activeMembershipId(tx: DbTransaction, userId: string, labOrgId: string): Promise<string | null> {
   const rows = await sqlOf(tx)<{ id: string }[]>`
     select id from iam.lab_memberships
@@ -267,7 +267,7 @@ export async function activeMembershipId(tx: DbTransaction, userId: string, labO
 }
 
 /**
- * Whether the policy requires two-step sign-in for this person, as booleans only — never the role code, the
+ * Whether the policy requires two-step sign-in for this person, as booleans only, never the role code, the
  * tenant's settings or anything else the caller did not ask for (principle 4). Feeds `mfaRequirement`.
  */
 export async function readMfaPolicyFacts(tx: DbTransaction, userId: string): Promise<{ labRoleRequiresMfa: boolean; labOrgRequiresMfa: boolean }> {

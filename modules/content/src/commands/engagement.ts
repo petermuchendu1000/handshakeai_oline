@@ -92,7 +92,7 @@ export const Subscribe = defineCommand({
       // 22 triggers the one confirmation email off this event. It is emitted on BOTH paths, so the outbox does not
       // reveal which submissions were new either; an address that is already confirmed is filtered out at send time
       // by `GetSubscriptionContact`, which answers `stillRelevant: false` rather than sending a second email.
-      // Pseudonymous (00 §9.1): the payload carries the subscription and the topic, never the address — 22 reads
+      // Pseudonymous (00 §9.1): the payload carries the subscription and the topic, never the address, 22 reads
       // the address from the facts query inside its send step.
       const emitted = await ctx.emit(
         ContentSubscriptionPending,

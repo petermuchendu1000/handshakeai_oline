@@ -1,6 +1,6 @@
 /**
  * `challenge` as a conflict-exclusion case type (18 §4.4; 16 §4.2). Before this, `standing.conflict_exclusions`
- * admitted only 18's own case types, so a challenge could record none and 16 fell back to referral links alone — a
+ * admitted only 18's own case types, so a challenge could record none and 16 fell back to referral links alone, a
  * declared conflict never reached a challenge assignment. The controls here are: the rows are accepted and read
  * back through `GetConflictExclusions`, declared conflicts become exclusions, and 10 being unavailable fails the
  * computation closed instead of answering "no conflicts".

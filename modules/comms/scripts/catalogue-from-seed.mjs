@@ -5,7 +5,7 @@
  *   node scripts/catalogue-from-seed.mjs --check    # exits non-zero if it is out of date (used by the unit test)
  *
  * It reads the original seed AND every later `*_comms_*notification_types*.sql` migration, in filename (timestamp)
- * order, because a forward migration is how a row is added once the seed has shipped — reading only the seed made
+ * order, because a forward migration is how a row is added once the seed has shipped, reading only the seed made
  * the generated catalogue drift silently from the table. A later file's row replaces an earlier one with the same
  * key, which is what the migrations' own `on conflict (key) do update` does.
  *
@@ -31,7 +31,7 @@ function sourceFiles() {
 /**
  * `-- …` comments removed, line by line, outside single quotes. The WHOLE file is stripped before the values
  * block is located, because a migration's header comment may legitimately quote `as (values` while explaining
- * this very format — and a comment must never be able to break the parser.
+ * this very format, and a comment must never be able to break the parser.
  */
 function withoutComments(sql) {
   return sql

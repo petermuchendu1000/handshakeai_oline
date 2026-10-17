@@ -1,5 +1,5 @@
 /**
- * The five-field UTC cron the minute dispatcher needs (26 §4.4, 31 §9.2). Pure: no clock, no I/O — the instant
+ * The five-field UTC cron the minute dispatcher needs (26 §4.4, 31 §9.2). Pure: no clock, no I/O, the instant
  * is always passed in, so `nextFireAfter` is testable to the minute.
  *
  * Supported, because that is all the catalogue uses: `*`, a number, `a-b` ranges, `a,b,c` lists and `*\/n` or

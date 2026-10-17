@@ -8,7 +8,7 @@
  * dependency-free writer is one we can read end to end. No external library is added for this (`02`: free
  * tiers and no new vendors without a reason).
  *
- * Nothing in here knows what the parts contain. Lab content is never exported (C16 recipe protection) — that
+ * Nothing in here knows what the parts contain. Lab content is never exported (C16 recipe protection), that
  * is the exporters' rule, and the README entry says so to the person reading the archive.
  */
 
@@ -51,7 +51,7 @@ function u32(value: number): number[] {
 
 /**
  * The archive bytes. DOS date and time are fixed at the ZIP epoch (1980-01-01 00:00) on purpose: a timestamp
- * inside the file would make the bytes — and therefore the checksum — depend on when the run happened, and the
+ * inside the file would make the bytes, and therefore the checksum, depend on when the run happened, and the
  * dates that matter (requested, ready, link expiry) are stored on the request and shown on E-49.
  */
 export function buildZipArchive(entries: readonly ArchiveEntry[]): Uint8Array {

@@ -1,5 +1,5 @@
 /**
- * `e2e.j3_money_flow` — journey 3 of `32` §5, the suite `32` §12.3 and `33` §7.9 name.
+ * `e2e.j3_money_flow`, journey 3 of `32` §5, the suite `32` §12.3 and `33` §7.9 name.
  *
  * §12.3: "Journal balanced after each step; statement before payout; Ledger freeze `reconciles_with_owner_total`
  * passes".
@@ -21,11 +21,11 @@
  *                                         its data-quality checks are asserted
  *
  * So the three facts §12.3 names are asserted as far as they are true, and said to be vacuous where they are:
- *   · "journal balanced after each step" — asserted after every step, AND the posting count is asserted so the
+ *   · "journal balanced after each step", asserted after every step, AND the posting count is asserted so the
  *     balance is not quietly a balance of nothing;
- *   · "statement before payout" — asserted as the M3 ordering over whatever statements and attempts exist, which
+ *   · "statement before payout", asserted as the M3 ordering over whatever statements and attempts exist, which
  *     today is none, and the emptiness is itself asserted so this test fails when money starts moving;
- *   · "Ledger freeze `reconciles_with_owner_total`" — the check is run and its verdict read, which is the fact.
+ *   · "Ledger freeze `reconciles_with_owner_total`", the check is run and its verdict read, which is the fact.
  */
 import { beforeAll, expect, it } from 'vitest';
 import { describeJourney, refusal, report, Steps, type Journey } from './_harness';
@@ -99,7 +99,7 @@ describeJourney('e2e.j3_money_flow', 'journey 3: the receivables and payables lo
     // ── §5.5: closing the cycle, then the ad-hoc run path.
     await steps.step('cycle-close', async () => {
       // The injected clock is moved past the cutoff first, so the only thing that can refuse is the command's own
-      // comparison against the DATABASE clock — which is the point of the assertion below.
+      // comparison against the DATABASE clock, which is the point of the assertion below.
       if (cycleCutoffAt !== '') {
         const gap = Date.parse(cycleCutoffAt) + 60_000 - Date.parse(j.clock.peek());
         if (gap > 0) j.clock.advance(gap);
@@ -141,14 +141,14 @@ describeJourney('e2e.j3_money_flow', 'journey 3: the receivables and payables lo
     );
   }, 1_800_000);
 
-  it('e2e.j3_money_flow — the money loops, as far as the journey runs today (32 §5, §12.3)', () => {
+  it('e2e.j3_money_flow, the money loops, as far as the journey runs today (32 §5, §12.3)', () => {
     report(`    steps reached: ${steps.all().map((s) => s.name).join(' → ')}`);
     report(`    period ${periodKey}; open cycle ${openCycleId || 'none'}; close ${closeCycleOutcome}; ad-hoc ${adHocOutcome}; approve ${approveRefusal || 'ok'}`);
     expect(steps.all().map((s) => s.name)).toEqual(['payee-account', 'accounting-period', 'cycle-opened', 'payee', 'funding', 'cycle-close', 'ad-hoc-run', 'ledger-metrics']);
     expect(periodKey, 'pay.OpenAccountingPeriod did not open a period, so nothing in §5 can post at all').toMatch(/^\d{4}-\d{2}$/);
   });
 
-  it('e2e.j3_money_flow_journal_balanced — the journal balances after every step, and the posting count says whether that means anything yet', () => {
+  it('e2e.j3_money_flow_journal_balanced, the journal balances after every step, and the posting count says whether that means anything yet', () => {
     // §12.3's first fact, summed over `pay.journal_postings` (M1), after each step rather than at the end.
     for (const s of steps.all()) {
       expect(s.journalImbalanceMinor, `after step "${s.name}" the journal was out by ${s.journalImbalanceMinor} minor units over ${s.journalLines} postings (M1, 17 §2.2.7)`).toBe('0');
@@ -163,7 +163,7 @@ describeJourney('e2e.j3_money_flow', 'journey 3: the receivables and payables lo
     ).toBe(0);
   });
 
-  it('e2e.j3_money_flow_statement_before_payout — M3: no payout attempt precedes the statement of its run', async () => {
+  it('e2e.j3_money_flow_statement_before_payout, M3: no payout attempt precedes the statement of its run', async () => {
     // §12.3's second fact. Asserted as the ORDER, over whatever exists: for every payout attempt, the statement
     // of its pay run was published no later than the attempt was created (17 §4.4, C5).
     // An attempt belongs to a pay run through its item (`pay.payout_attempts.pay_run_item_id`), which is the
@@ -181,10 +181,10 @@ describeJourney('e2e.j3_money_flow', 'journey 3: the receivables and payables lo
       expect(Date.parse(r.published_at as string) <= Date.parse(r.attempt_at), `the statement of run ${r.pay_run_id} was published at ${String(r.published_at)}, after its payout attempt at ${r.attempt_at} (M3)`).toBe(true);
     }
     // And the emptiness is asserted, so this test starts doing real work the moment a payout exists.
-    expect(rows.length, `${rows.length} payout attempts now exist; the ordering above is no longer vacuous — good — but this test must also assert that every included line is on a statement`).toBe(0);
+    expect(rows.length, `${rows.length} payout attempts now exist; the ordering above is no longer vacuous, good, but this test must also assert that every included line is on a statement`).toBe(0);
   });
 
-  it('e2e.j3_money_flow_cycle_close — §5.5\'s cycle close runs on the caller\'s clock, and emits pay.cycle.closed', () => {
+  it('e2e.j3_money_flow_cycle_close, §5.5\'s cycle close runs on the caller\'s clock, and emits pay.cycle.closed', () => {
     expect(cycleCutoffAt, 'pay.OpenCycles opened no cycle, so §5.5 has no subject').not.toBe('');
     /**
      * Worth stating because it contradicts a recorded defect: `tooling/seed`'s `slice` profile notes that
@@ -199,27 +199,27 @@ describeJourney('e2e.j3_money_flow', 'journey 3: the receivables and payables lo
     report(`    pay.CloseCycle → ${closeCycleOutcome}`);
   });
 
-  it('e2e.j3_money_flow_no_payable_items — the ad-hoc run exists but cannot be approved: there is nothing payable, which is the correct refusal', () => {
+  it('e2e.j3_money_flow_no_payable_items, the ad-hoc run exists but cannot be approved: there is nothing payable, which is the correct refusal', () => {
     // §5.5's checks are the thing being asserted: a run with no payable items must not pass them. The refusal is
     // read from the command, so a run that starts passing this check fails this test.
     expect(adHocOutcome, 'pay.CreateAdHocPayRun produced nothing at all').not.toBe('');
     if (approveRefusal === '') {
-      expect.fail(`pay.ApprovePayRun was accepted for a run built from no payable items (${adHocOutcome}); either a pay line now exists — extend this suite through §5.5 and §5.6 — or the run checks of 17 §4.3 passed on an empty run, which is a defect`);
+      expect.fail(`pay.ApprovePayRun was accepted for a run built from no payable items (${adHocOutcome}); either a pay line now exists, extend this suite through §5.5 and §5.6, or the run checks of 17 §4.3 passed on an empty run, which is a defect`);
     }
     expect(approveRefusal, 'the run was refused for a reason other than having nothing payable; report the new refusal').toMatch(/RUN_CHECKS_FAILED|no_payable_items|NOT_READY|PAY\./);
     report(`    pay.ApprovePayRun → ${approveRefusal}`);
   });
 
-  it('e2e.j3_money_flow_funding_blocked — §5.2\'s funding leg has no provider account, and no command creates one', () => {
+  it('e2e.j3_money_flow_funding_blocked, §5.2\'s funding leg has no provider account, and no command creates one', () => {
     // The only hand-off between the receivables and payables loops (§5.2). It is configuration, not a journey
-    // step — `pay.provider_accounts` carries the Stripe/Wise account ids — and `02` §3 records that no Stripe or
+    // step, `pay.provider_accounts` carries the Stripe/Wise account ids, and `02` §3 records that no Stripe or
     // Wise credentials exist yet, so there is nothing to seed it from either.
     expect(fundingRefusal, 'pay.RecordFunding succeeded, so §5.2\'s funding leg is now reachable and this suite must assert the 1040-from-1010 and 1020-from-1040 entries').not.toBe('');
     report(`    [BLOCKED] ${fundingRefusal}`);
   });
 
-  it('e2e.j3_money_flow_ledger_checks — §5.7\'s data-quality checks run and report a verdict, including reconciles_with_owner_total', () => {
-    // §12.3's third fact. The check is 20's own; what this asserts is that it RAN and what it said — not that a
+  it('e2e.j3_money_flow_ledger_checks, §5.7\'s data-quality checks run and report a verdict, including reconciles_with_owner_total', () => {
+    // §12.3's third fact. The check is 20's own; what this asserts is that it RAN and what it said, not that a
     // frozen quarter exists, which needs a settled run.
     report(`    ledger.ComputeMetrics → ${computeOutcome}`);
     report(`    data-quality checks: ${dataQualityChecks.map((c) => `${c.metric}/${c.check}=${c.status}`).join(', ') || 'none'}`);
@@ -245,7 +245,7 @@ describeJourney('e2e.j3_money_flow', 'journey 3: the receivables and payables lo
    * `j1_practitioner_lifecycle.test.ts`.
    */
   it.skip(
-    'e2e.j3_money_flow_accrual_onward — §5.3, §5.4, §5.6 and the Ledger freeze (accrual, acceptance, inclusion, payout, reconciliation, reconciles_with_owner_total) — BLOCKED BY no pay line being creatable: vetting.ConvertApplicationIntent (VETTING.C1_STEP_TEMPLATE_INVALID) and staffing.ComposeOffer (offer_facts_unsourced) leave no work to pay for',
+    'e2e.j3_money_flow_accrual_onward, §5.3, §5.4, §5.6 and the Ledger freeze (accrual, acceptance, inclusion, payout, reconciliation, reconciles_with_owner_total), BLOCKED BY no pay line being creatable: vetting.ConvertApplicationIntent (VETTING.C1_STEP_TEMPLATE_INVALID) and staffing.ComposeOffer (offer_facts_unsourced) leave no work to pay for',
     () => {
       expect.fail('unreachable: see e2e.j1_practitioner_lifecycle_application_blocked and e2e.j1_practitioner_lifecycle_offer_blocked');
     },

@@ -47,11 +47,11 @@ It owns *access*, not professional identity: names, credentials and pseudonyms b
 
 | Commitment | Hard control in this module | Test name | Ledger metric |
 |---|---|---|---|
-| C5 Paid in Full | `ScheduleAccountDeletion` and `ExecuteAccountDeletion` call `pay.GetPayOwed` inside the command; any owed amount > 0 sets status `blocked`; a failed or timed-out query also blocks (fail closed, AP11). No other code path sets `status = 'executing'` | `iam.closure_blocked_while_pay_owed`, `iam.closure_fails_closed_when_pay_unknown`, `iam.execute_rechecks_pay_owed` | Proposed `LG-CLOSED-OWED` "accounts closed with pay outstanding" (target 0; playbook proof table) — to be defined in A-26 |
+| C5 Paid in Full | `ScheduleAccountDeletion` and `ExecuteAccountDeletion` call `pay.GetPayOwed` inside the command; any owed amount > 0 sets status `blocked`; a failed or timed-out query also blocks (fail closed, AP11). No other code path sets `status = 'executing'` | `iam.closure_blocked_while_pay_owed`, `iam.closure_fails_closed_when_pay_unknown`, `iam.execute_rechecks_pay_owed` | Proposed `LG-CLOSED-OWED` "accounts closed with pay outstanding" (target 0; playbook proof table), to be defined in A-26 |
 | C15 Your Data Stays Yours | Sign-up collects an email only; phone is optional unless a stated requirement exists and is never an auth factor; `RequestDataExport` starts a 48 h `due_at`; deletion runs after the cooling-off, checks `platform.IsUnderLegalHold`, writes a deletion receipt, and the closure reaches `closed` only when every registered eraser has a receipt (R-122, R-123); logs and events carry typed IDs only | `iam.signup_collects_email_only`, `iam.phone_not_auth_factor`, `iam.export_due_within_48h`, `iam.deletion_writes_receipt` | Internal: export on-time rate (A-26 candidate) |
-| C16 Referee Standard (labs) | Every `access_grants` row has `expires_at` ≤ `starts_at + iam.staff_grant_max_days`; client and field scope required; grants above `read` need a second approver who differs from granter and grantee; staff RLS requires `aal2`; every grant, revoke, break-glass and PII reveal writes an audit row with `client_visibility = 'visible'` for the scoped tenants (L-19; `35` R-003) | `iam.grant_requires_expiry`, `iam.grant_above_read_requires_two_people`, `iam.staff_rls_requires_aal2`, `iam.grant_mirrors_to_client_audit` | — (L-19 justification coverage, target 100%) |
-| C4 Good Standing (D-04) | The limited-access shell is a route allowlist evaluated from `users.status = 'limited'`; Pay, Standing, Help, Data and Delete routes are always on the allowlist and the list is a constant, not a flag | `iam.limited_shell_keeps_pay_and_standing` | — |
-| C1 Whole-Time Pay (supporting, S-10) | Session expiry never clears server state; re-authentication returns to the same route with `next` preserved; the pre-expiry warning offers extension | `iam.reauth_preserves_next` | — |
+| C16 Referee Standard (labs) | Every `access_grants` row has `expires_at` ≤ `starts_at + iam.staff_grant_max_days`; client and field scope required; grants above `read` need a second approver who differs from granter and grantee; staff RLS requires `aal2`; every grant, revoke, break-glass and PII reveal writes an audit row with `client_visibility = 'visible'` for the scoped tenants (L-19; `35` R-003) | `iam.grant_requires_expiry`, `iam.grant_above_read_requires_two_people`, `iam.staff_rls_requires_aal2`, `iam.grant_mirrors_to_client_audit` |, (L-19 justification coverage, target 100%) |
+| C4 Good Standing (D-04) | The limited-access shell is a route allowlist evaluated from `users.status = 'limited'`; Pay, Standing, Help, Data and Delete routes are always on the allowlist and the list is a constant, not a flag | `iam.limited_shell_keeps_pay_and_standing` | – |
+| C1 Whole-Time Pay (supporting, S-10) | Session expiry never clears server state; re-authentication returns to the same route with `next` preserved; the pre-expiry warning offers extension | `iam.reauth_preserves_next` | – |
 
 ## 2. Entities
 
@@ -485,20 +485,20 @@ Built-in lab role matrix (L-21; other modules may add permissions to these roles
 
 | Permission | lab_admin | lab_project_manager | lab_researcher | lab_engineer | lab_security_reviewer | lab_finance | lab_signer | lab_guest | lab_auditor (v1) |
 |---|---|---|---|---|---|---|---|---|---|
-| `org:configure` (members, SSO, policy) | ✓ | — | — | — | — | — | — | — | — |
-| `members:read` | ✓ | ✓ | — | — | ✓ | — | — | — | ✓ |
+| `org:configure` (members, SSO, policy) | ✓ | – | – | – | – | – | – | – | – |
+| `members:read` | ✓ | ✓ | – | – | ✓ | – | – | – | ✓ |
 | `projects:read` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | scoped | scoped | ✓ |
-| `projects:write` | ✓ | ✓ | — | — | — | — | — | — | — |
-| `content:read` (items, verdict text) | ✓ | ✓ | ✓ | — | — | — | — | scoped | — |
-| `standards:write` | ✓ | ✓ | ✓ | — | — | — | — | — | — |
-| `deliveries:read` | ✓ | ✓ | ✓ | ✓ | — | — | — | — | — |
-| `quality:read` | ✓ | ✓ | ✓ | ✓ | — | — | — | scoped | ✓ |
-| `sow:approve` (sign) | ✓ | — | — | — | — | — | ✓ | scoped | — |
-| `billing:read` | ✓ | — | — | — | — | ✓ | — | — | — |
-| `audit:read` | ✓ | — | — | — | ✓ | — | — | — | ✓ |
-| `audit:export` | ✓ | — | — | — | ✓ | — | — | — | ✓ |
-| `security:read` (L-20) | ✓ | ✓ | — | ✓ | ✓ | — | — | — | ✓ |
-| `api_keys:configure` | ✓ | — | — | ✓ | — | — | — | — | — |
+| `projects:write` | ✓ | ✓ | – | – | – | – | – | – | – |
+| `content:read` (items, verdict text) | ✓ | ✓ | ✓ | – | – | – | – | scoped | – |
+| `standards:write` | ✓ | ✓ | ✓ | – | – | – | – | – | – |
+| `deliveries:read` | ✓ | ✓ | ✓ | ✓ | – | – | – | – | – |
+| `quality:read` | ✓ | ✓ | ✓ | ✓ | – | – | – | scoped | ✓ |
+| `sow:approve` (sign) | ✓ | – | – | – | – | – | ✓ | scoped | – |
+| `billing:read` | ✓ | – | – | – | – | ✓ | – | – | – |
+| `audit:read` | ✓ | – | – | – | ✓ | – | – | – | ✓ |
+| `audit:export` | ✓ | – | – | – | ✓ | – | – | – | ✓ |
+| `security:read` (L-20) | ✓ | ✓ | – | ✓ | ✓ | – | – | – | ✓ |
+| `api_keys:configure` | ✓ | – | – | ✓ | – | – | – | – | – |
 | requires_mfa (`35` R-080) | yes | yes | yes | yes | yes | nudged (no) | yes | only when granted `content:read` | yes |
 
 API key scopes are permissions with `actor_kind = 'api_key'`: `items:write`, `deliveries:read`, `quality:read`, `standards:read` (L-17).
@@ -883,7 +883,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects (writes, events, DR, SLA clock, notifications) |
 |---|---|---|---|---|
-| — | active | `CompleteSignIn` | OTP, OAuth or SSO assertion verified by Supabase Auth; no `iam.users` row yet | Insert `users`, primary `contact_points` (verified), `session_contexts`; emit `iam.user.created`; audit `login` |
+| – | active | `CompleteSignIn` | OTP, OAuth or SSO assertion verified by Supabase Auth; no `iam.users` row yet | Insert `users`, primary `contact_points` (verified), `session_contexts`; emit `iam.user.created`; audit `login` |
 | active | limited | `standing.status.changed` | `standing.GetStandingStatus` reports an active `account`-scope restriction | Set `access_limited_at`; audit; no DR here (the DR is 18's restriction DR) |
 | limited | active | `standing.status.changed` | No active account-scope restriction | Clear `access_limited_at` |
 | active, limited | deletion_scheduled | `ScheduleAccountDeletion` | Closure created in status `scheduled` (§3.11) | Derived by trigger from the closure |
@@ -906,10 +906,10 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | unverified | `AddContactPoint` (E-09 "Send code") | Value not verified on another account (`IAM.CONTACT_POINT_IN_USE` routes to E-53); phone not VoIP where detectable; throttle | Insert row and a `contact_point_challenges` row; send code through `SmsPort` (v1 provider, D-52) outside the transaction |
+| – | unverified | `AddContactPoint` (E-09 "Send code") | Value not verified on another account (`IAM.CONTACT_POINT_IN_USE` routes to E-53); phone not VoIP where detectable; throttle | Insert row and a `contact_point_challenges` row; send code through `SmsPort` (v1 provider, D-52) outside the transaction |
 | unverified | verified | `VerifyContactPoint` | Code hash matches; `attempt_count < iam.otp_max_attempts`; not expired | Set `verified_at`, consents; emit `iam.contact_point.verified`; audit |
 | verified | removed | `RemoveContactPoint` | Not the user's only verified email; not required by an active engagement's recovery rule | Audit; emit none (22 re-reads on next send) |
-| any | erased | `ExecuteAccountDeletion` or retention | — | Null `value_normalised`; deletion receipt counted by the closure |
+| any | erased | `ExecuteAccountDeletion` or retention | – | Null `value_normalised`; deletion receipt counted by the closure |
 
 ### 3.3 session_contexts
 
@@ -930,7 +930,7 @@ States here are derived (`actor_kind = 'pending'`; `revoked_at`; expiry columns)
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
 | pending | live | `CompleteSignIn` | Host `ops`: active `staff_members` row and a **verified** Cloudflare Access JWT (`Cf-Access-Jwt-Assertion` signature against the team JWKS, audience, issuer, expiry) whose email is bound to that staff user (`35` R-082); host `labs`: at least one active membership or a pending invitation token; host `app`: any user | Set `actor_kind`, `lab_org_id`, expiries; force token refresh so claims carry the actor kind; new-device check; audit `login` (client-visible for lab sessions) |
-| live | revoked | `RevokeSession`, `RevokeOtherSessions`, `ReportUnrecognisedSignIn`, `SuspendLabMember`, `RevokeStaffAccess` (when no grant remains), `ops.protective_lock.applied`, `ExecuteAccountDeletion`, ops middleware Access-JWT mismatch (R-082) | — | Set `revoked_at`, `revoked_reason`; call `AuthAdminPort.signOut(session)` after commit; audit |
+| live | revoked | `RevokeSession`, `RevokeOtherSessions`, `ReportUnrecognisedSignIn`, `SuspendLabMember`, `RevokeStaffAccess` (when no grant remains), `ops.protective_lock.applied`, `ExecuteAccountDeletion`, ops middleware Access-JWT mismatch (R-082) | – | Set `revoked_at`, `revoked_reason`; call `AuthAdminPort.signOut(session)` after commit; audit |
 | live | expired | `GetActorContext` | `now() >= idle_expires_at` or `>= absolute_expires_at` | Returns `unauthenticated`; the UI shows S-10 in place |
 
 ### 3.4 lab_memberships
@@ -952,7 +952,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | invited | `InviteLabMember` | Actor has `org:configure`; role is a lab role; guest kind sets `expires_at ≤ now + guest_max_days` | Insert membership + invitation; emit `iam.lab_member.invited` (22 sends the invite); tenant audit |
+| – | invited | `InviteLabMember` | Actor has `org:configure`; role is a lab role; guest kind sets `expires_at ≤ now + guest_max_days` | Insert membership + invitation; emit `iam.lab_member.invited` (22 sends the invite); tenant audit |
 | invited | active | `AcceptLabInvitation` | Invitation `pending`, unexpired, signed-in user's verified email hash equals `email_sha256` | Set `user_id`, `joined_at`; add `lab_member` to `actor_kinds_held`; emit `iam.lab_member.joined` |
 | active | active | `ChangeLabMemberRole` | `org:configure`; last-admin trigger | Emit `iam.lab_member.role_changed`; revoke the member's live lab sessions if the new role requires MFA and the session is `aal1` |
 | active | suspended | `SuspendLabMember` or guest expiry job | Last-admin trigger | Revoke member's lab sessions and the API keys they created only if the admin chooses; emit `iam.lab_member.suspended` |
@@ -1041,9 +1041,9 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | active | `InvokeBreakGlass` | Actor is `active` staff with `aal2`; reason code from family `ACCESS/break_glass`; incident ref; no second approver required up front | Grant ≤ `iam.break_glass_max_hours`; DR; emit `iam.break_glass.invoked` (25 opens the post-hoc review; client notified per contract via 22); start clock `SLA-BREAK-GLASS-REVIEW` (seeded by 26, `35` R-136) |
+| – | active | `InvokeBreakGlass` | Actor is `active` staff with `aal2`; reason code from family `ACCESS/break_glass`; incident ref; no second approver required up front | Grant ≤ `iam.break_glass_max_hours`; DR; emit `iam.break_glass.invoked` (25 opens the post-hoc review; client notified per contract via 22); start clock `SLA-BREAK-GLASS-REVIEW` (seeded by 26, `35` R-136) |
 | active | revoked | `RevokeStaffAccess` | `staff_access:approve`, or the grantee themselves (self-relinquish) | Revocation row; DR `ACCESS/revoke`; emit `iam.staff_access.revoked`; revoke ops sessions if no active grant remains |
-| active | expired | `iam.expire_grants` job (event only; access already ends at `expires_at` because `app.staff_can` reads the clock) | — | Emit `iam.staff_access.expired`; client-visible audit row |
+| active | expired | `iam.expire_grants` job (event only; access already ends at `expires_at` because `app.staff_can` reads the clock) | – | Emit `iam.staff_access.expired`; client-visible audit row |
 | active | superseded | `ConfirmAccessReviewItem` | Reviewer ≠ grantee | New grant row with fresh `expires_at`; DR `ACCESS/confirm` |
 
 ### 3.9 access_review_items
@@ -1062,7 +1062,7 @@ stateDiagram-v2
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
 | pending | confirmed | `ConfirmAccessReviewItem` | Reviewer ≠ grantee | Superseding grant (3.8) |
-| pending | revoked | `RevokeAccessReviewItem` | — | Revocation `kind = 'review_not_confirmed'`; DR |
+| pending | revoked | `RevokeAccessReviewItem` | – | Revocation `kind = 'review_not_confirmed'`; DR |
 | pending | lapsed | job | `now() > access_reviews.due_at` | Revocation `kind = 'review_not_confirmed'` by system; DR with actor `system`, job name (A-29 "unconfirmed grants expire") |
 
 The parent `access_reviews` row goes `open` → `closed` when no item is `pending` (`CloseAccessReview`, system).
@@ -1081,9 +1081,9 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | active | `CreateApiKey` | `api_keys:configure`; flag `iam.lab_api` on (L-17 is v1); `expires_at ≤ now + iam.api_key_max_days` | Secret returned once in the command result, never stored or logged; emit `iam.api_key.created`; tenant audit |
-| active | active | `RotateApiKey` | — | New row with `rotated_from_id`; old row `expires_at = min(expires_at, now + iam.api_key_rotation_overlap_hours)`; emit `iam.api_key.created` (`rotated_from` in payload) |
-| active | revoked | `RevokeApiKey`, `RemoveLabMember` (creator's keys, if chosen), security incident | — | Emit `iam.api_key.revoked`; greyed row kept (L-17) |
+| – | active | `CreateApiKey` | `api_keys:configure`; flag `iam.lab_api` on (L-17 is v1); `expires_at ≤ now + iam.api_key_max_days` | Secret returned once in the command result, never stored or logged; emit `iam.api_key.created`; tenant audit |
+| active | active | `RotateApiKey` | – | New row with `rotated_from_id`; old row `expires_at = min(expires_at, now + iam.api_key_rotation_overlap_hours)`; emit `iam.api_key.created` (`rotated_from` in payload) |
+| active | revoked | `RevokeApiKey`, `RemoveLabMember` (creator's keys, if chosen), security incident | – | Emit `iam.api_key.revoked`; greyed row kept (L-17) |
 | active | expired | job | `now() >= expires_at` | Emit `iam.api_key.revoked` with `reason = 'expired'`; 14-day warning notice earlier (L-17) |
 
 ### 3.11 account_closures
@@ -1106,8 +1106,8 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | blocked | `ScheduleAccountDeletion` | `pay.GetPayOwed` > 0 (everything not yet paid that could become payable: submitted, accepted and held lines, `35` R-114), **or the call fails** (AP11), or an active placement exists (`staffing.ListActivePlacements`, R-070) | Store blockers; emit `iam.account_deletion.scheduled` with `blocked = true` (17 learns a closure is pending; 14 excludes the person from matching, R-059); E-51 shows "We'll delete your account automatically once your last pay lands on [date]"; a held amount shows "Pay held aside while AR-… is open, review by <date>"; an active engagement shows a link to end it |
-| — | scheduled | `ScheduleAccountDeletion` | No blockers; `iam.RequireRecentMfa` within `iam.step_up_max_age_seconds` (R-081); typed confirmation "delete" | `cooling_off_ends_at`; user status `deletion_scheduled`; emit `iam.account_deletion.scheduled`; banner on every page (E-51) |
+| – | blocked | `ScheduleAccountDeletion` | `pay.GetPayOwed` > 0 (everything not yet paid that could become payable: submitted, accepted and held lines, `35` R-114), **or the call fails** (AP11), or an active placement exists (`staffing.ListActivePlacements`, R-070) | Store blockers; emit `iam.account_deletion.scheduled` with `blocked = true` (17 learns a closure is pending; 14 excludes the person from matching, R-059); E-51 shows "We'll delete your account automatically once your last pay lands on [date]"; a held amount shows "Pay held aside while AR-… is open, review by <date>"; an active engagement shows a link to end it |
+| – | scheduled | `ScheduleAccountDeletion` | No blockers; `iam.RequireRecentMfa` within `iam.step_up_max_age_seconds` (R-081); typed confirmation "delete" | `cooling_off_ends_at`; user status `deletion_scheduled`; emit `iam.account_deletion.scheduled`; banner on every page (E-51) |
 | blocked | scheduled | `pay.balance.settled` / daily `ReevaluateAccountClosure` | All blockers cleared | If `cooling_off_ends_at` already passed, execution runs at the next hourly job |
 | scheduled | executing | `ExecuteAccountDeletion` (system) | `now() >= cooling_off_ends_at`; `pay.GetPayOwed = 0` re-checked in the same command; `platform.IsUnderLegalHold(practitioner)` checked (R-122) | Revoke sessions; erase IAM PII not under hold; DR `ACCOUNT/delete_on_request`; emit `iam.account_deletion.completed` with `closure_id` ("IAM has executed the deletion; erasure fan-out begins", R-123); queue the after-commit `deleteUser` |
 | executing | erasing | `CompleteAccountDeletion` (system) | Supabase user deleted; IAM's own receipt written via `platform.RecordDeletionReceipt(kind = 'account_deletion', closure_id, module = 'iam', status)` | `deletion_receipt_id`, `erasing_at`; signed-out page shows the receipt ref and per-category receipts and scheduled dates as erasers report (D-08) |
@@ -1130,7 +1130,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | requested | `RequestDataExport` | One open request per user; throttle `iam.data_export_min_interval_hours` | `due_at = now + 48 h`; emit `iam.data_export.requested` (added, starts the workflow); E-49 shows "Preparing, ready by [time]" |
+| – | requested | `RequestDataExport` | One open request per user; throttle `iam.data_export_min_interval_hours` | `due_at = now + 48 h`; emit `iam.data_export.requested` (added, starts the workflow); E-49 shows "Preparing, ready by [time]" |
 | preparing | ready | Workflow step `FinaliseDataExport` | Every registered exporter returned | `platform.RegisterUpload` + `FinaliseUpload`; emit `iam.data_export.ready` (22 notifies; 24 closes any linked privacy request) |
 | preparing | failed | Workflow | Exporter failed `iam.data_export_max_attempts` times | Ops alert; if `due_at` will be missed, the user sees the honest state and a support route (E-53) |
 | ready | ready | `DownloadDataExport` | `iam.RequireRecentMfa` within `iam.step_up_max_age_seconds` (R-081); link unexpired | `platform.IssueSignedUrl` (TTL `platform.signed_url_ttl_seconds`); `download_count++`; audit `export` |
@@ -1554,12 +1554,12 @@ All commands validate input with zod, run inside `db.withActor`, and write throu
 | `EnrollMfaFactor` | any user | factorId (Supabase), confirm | Factor verified (session `aal2`) | New recovery batch (old superseded); `users.mfa_enrolled_at`; `iam.mfa_factor.enrolled`; audit | `IAM.MFA_NOT_VERIFIED` | factorId | S-04, E-50 |
 | `RemoveMfaFactor` | any user | factorId | Recent step-up; not allowed when policy requires MFA and it is the last factor | `AuthAdminPort.deleteFactor`; `iam.mfa_factor.removed`; audit | `IAM.MFA_REQUIRED_BY_POLICY` (412), `IAM.REAUTH_REQUIRED` (401) | factorId | E-50 |
 | `UseRecoveryCode` | anonymous (aal1 session) | code | Throttle `recovery:user`; code live | Mark used; delete factors via `AuthAdminPort`; force enrolment; `iam.mfa_factor.removed` (`reason = recovery_code`); staff: security alert | `IAM.CODE_INVALID`, `IAM.RATE_LIMITED` | code hash | S-04 |
-| `RegenerateRecoveryCodes` | any user | — | `aal2`; recent step-up | New batch, old superseded; audit | `IAM.REAUTH_REQUIRED` | per request key | E-50 |
+| `RegenerateRecoveryCodes` | any user | – | `aal2`; recent step-up | New batch, old superseded; audit | `IAM.REAUTH_REQUIRED` | per request key | E-50 |
 | `ResetMfaForUser` | security_admin | userId, ticketRef, reasonCode | Identity re-verified (11 IDV result referenced); actor ≠ subject | Delete factors; revoke sessions; DR `ACCESS/mfa_reset`; audit | `IAM.SELF_ACTION` (412) | ticketRef | E-53 follow-up |
 | `RevokeSession` | owner; security_admin | sessionContextId | Own session or staff permission | `revoked_at`; `AuthAdminPort.signOut` after commit; audit | `IAM.NOT_FOUND` | natural | E-50 |
-| `RevokeOtherSessions` | owner | — | — | Revoke all but current; audit | — | natural | E-50, S-10 |
-| `ReportUnrecognisedSignIn` | owner | sessionContextId | Event is the user's own | Revoke **all** sessions incl. current; delete factors only on user confirmation; `iam.unrecognised_sign_in.reported` (25 may open a protective lock) | — | sessionContextId | E-50 |
-| `ExtendSession` | any user | — | Policy is sliding; absolute expiry not exceeded | New `idle_expires_at` | `IAM.SESSION_NOT_EXTENDABLE` | natural | S-10 |
+| `RevokeOtherSessions` | owner | – | – | Revoke all but current; audit | – | natural | E-50, S-10 |
+| `ReportUnrecognisedSignIn` | owner | sessionContextId | Event is the user's own | Revoke **all** sessions incl. current; delete factors only on user confirmation; `iam.unrecognised_sign_in.reported` (25 may open a protective lock) | – | sessionContextId | E-50 |
+| `ExtendSession` | any user | – | Policy is sliding; absolute expiry not exceeded | New `idle_expires_at` | `IAM.SESSION_NOT_EXTENDABLE` | natural | S-10 |
 | `AddContactPoint` | practitioner | kind, value, channel, consents | Not verified elsewhere; flag `iam.phone_verification` for phones; throttle | Row `unverified` + challenge; send code after commit | `IAM.CONTACT_POINT_IN_USE` (409), `IAM.VOIP_NOT_ACCEPTED` (422), `IAM.RATE_LIMITED` | value hash | E-09 |
 | `VerifyContactPoint` | practitioner | contactPointId, code | Attempts under limit; unexpired | `verified`; `iam.contact_point.verified`; audit | `IAM.CODE_INVALID`, `IAM.CODE_EXPIRED` | challenge id | E-09 |
 | `RemoveContactPoint` | practitioner | contactPointId | Not the last verified email | `removed`; audit | `IAM.LAST_EMAIL` (412) | natural | E-50 |
@@ -1576,7 +1576,7 @@ All commands validate input with zod, run inside `db.withActor`, and write throu
 | `SetSsoEnforcement` / `DisableSso` | lab_admin | connectionId, enforced | Admin SSO sign-in within 24 h | Update; revoke non-SSO non-guest sessions; `iam.sso_connection.changed` | `IAM.SSO_UNTESTED` (412) | lock_version | L-21 |
 | `CreateApiKey` | lab_admin, lab_engineer | name, scopes, projectIds, expiresAt, ipAllowlist | `api_keys:configure`; flag `iam.lab_api`; expiry ≤ max | Row `active`; secret returned once; `iam.api_key.created`; client audit | `IAM.EXPIRY_REQUIRED`, `IAM.EXPIRY_TOO_LONG` (422) | Idempotency-Key | L-17 |
 | `RotateApiKey` | lab_admin, lab_engineer | apiKeyId | `active` | New key; old key overlap expiry; `iam.api_key.created` | `IAM.INVALID_STATE` | Idempotency-Key | L-17 |
-| `RevokeApiKey` | lab_admin, lab_engineer; security_admin (incident) | apiKeyId, reason | — | `revoked`; `iam.api_key.revoked`; client audit | — | natural | L-17 |
+| `RevokeApiKey` | lab_admin, lab_engineer; security_admin (incident) | apiKeyId, reason | – | `revoked`; `iam.api_key.revoked`; client audit | – | natural | L-17 |
 | `AuthenticateApiKey` | api caller | bearer key, ip | Prefix found; hash match; active; unexpired; IP allowed | Returns `ActorContext`; throttled `last_used_at`; denied attempts audited | `UNAUTHENTICATED` (401) | n/a (read-mostly) | `/api/v1/*` |
 | `CreateStaffMember` | security_admin | userId, displayName, team, isExternal, fieldIds, managerId, githubLogin? | User exists; not already staff; `githubLogin` unique (R-089) | Row `active`; `actor_kinds_held` += `staff`; audit (no grant yet) | `IAM.ALREADY_STAFF` | userId | A-29 |
 | `OffboardStaffMember` | security_admin | staffMemberId, endedOn | Actor ≠ subject | Revoke all grants (DR `ACCESS/revoke` each), revoke sessions, `offboarded` | `IAM.SELF_ACTION` | natural | A-29 |
@@ -1584,42 +1584,42 @@ All commands validate input with zod, run inside `db.withActor`, and write throu
 | `WithdrawStaffAccessRequest` | requester | requestId | `requested` | `withdrawn` | `IAM.INVALID_STATE` | natural | A-29 |
 | `GrantStaffAccess` | security_admin, manager with `staff_access:approve` | requestId, overrides (narrower only) | Approver ≠ requester; may narrow, never widen | Read-only role: grant + DR `ACCESS/grant` + `iam.staff_access.granted` + client audit; two-person role: `awaiting_second_approval` | `IAM.SELF_GRANT` (412), `IAM.WIDEN_NOT_ALLOWED` (422) | requestId | A-29 |
 | `ApproveStaffAccessSecond` | `staff_access:approve`, different person (and team where required) | requestId | Differs from requester and first approver; conflict exclusions | Grant with `second_approver_staff_member_id`; DR `ACCESS/grant`; event; client audit | `IAM.SAME_APPROVER` (412) | requestId | A-29 |
-| `DenyStaffAccess` | approver | requestId, note | `requested` or `awaiting_second_approval` | `denied`; audit | — | requestId | A-29 |
+| `DenyStaffAccess` | approver | requestId, note | `requested` or `awaiting_second_approval` | `denied`; audit | – | requestId | A-29 |
 | `RevokeStaffAccess` | security_admin; grantee (self-relinquish) | grantId, reasonCode | Grant active | Revocation row; DR `ACCESS/revoke`; `iam.staff_access.revoked`; client audit; revoke ops sessions if no grant remains | `IAM.NOT_ACTIVE` | grantId | A-29 |
 | `InvokeBreakGlass` | any active staff with aal2 | roleCode, labOrgIds, reasonCode, incidentRef, hours | Hours ≤ `iam.break_glass_max_hours`; role in `iam.break_glass_roles` | Grant `is_break_glass`; DR `ACCESS/break_glass`; `iam.break_glass.invoked`; clock `SLA-BREAK-GLASS-REVIEW` started via `platform.StartClock`; client audit | `IAM.BREAK_GLASS_NOT_ALLOWED` (412) | incidentRef + actor | A-29 |
-| `OpenQuarterlyAccessReview` | system (cron) | periodLabel | No review for period | Review + items; `iam.access_review.opened` | — | periodLabel | A-29 |
+| `OpenQuarterlyAccessReview` | system (cron) | periodLabel | No review for period | Review + items; `iam.access_review.opened` | – | periodLabel | A-29 |
 | `ConfirmAccessReviewItem` / `RevokeAccessReviewItem` | reviewer | itemId, days? / reasonCode | Reviewer ≠ grantee; item `pending` | Superseding grant (DR `ACCESS/confirm`) or revocation (DR `ACCESS/revoke`); client audit | `IAM.SELF_ACTION`, `IAM.INVALID_STATE` | itemId | A-29 |
-| `RequestDataExport` | practitioner (any user) | — | No open request; min interval | Request `requested`, `due_at`; `iam.data_export.requested` | `IAM.EXPORT_IN_PROGRESS` (409), `IAM.RATE_LIMITED` | open-request unique index | E-49, E-51 |
-| `MarkDataExportReady` / `MarkDataExportFailed` | system (workflow) | requestId, fileId, sha256 / failureCode | `preparing` | `ready` + `iam.data_export.ready` / `failed` + alert | — | requestId + step key | E-49 |
+| `RequestDataExport` | practitioner (any user) | – | No open request; min interval | Request `requested`, `due_at`; `iam.data_export.requested` | `IAM.EXPORT_IN_PROGRESS` (409), `IAM.RATE_LIMITED` | open-request unique index | E-49, E-51 |
+| `MarkDataExportReady` / `MarkDataExportFailed` | system (workflow) | requestId, fileId, sha256 / failureCode | `preparing` | `ready` + `iam.data_export.ready` / `failed` + alert | – | requestId + step key | E-49 |
 | `DownloadDataExport` | owner | requestId | Recent step-up; `ready`; unexpired | Signed URL; `download_count`; audit `export` | `IAM.REAUTH_REQUIRED`, `IAM.LINK_EXPIRED` (410 as `precondition`) | n/a | E-49 |
 | `ScheduleAccountDeletion` | owner | reasonChoice?, reasonText?, confirmText | Recent step-up; `confirmText = 'delete'`; sync `pay.GetPayOwed` (submitted, accepted and held, R-114); active placements check (`staffing.ListActivePlacements`) | Closure `blocked` or `scheduled`; `iam.account_deletion.scheduled` | `IAM.CONFIRMATION_MISMATCH` (422), `IAM.REAUTH_REQUIRED` | open-closure unique index | E-51 |
 | `CancelAccountDeletion` | owner; support_agent on request | closureId | `blocked` or `scheduled` | `cancelled`; user status re-derived; `iam.account_deletion.cancelled` | `IAM.INVALID_STATE` | natural | E-51, every page banner |
-| `ReevaluateAccountClosure` | system (event, daily job) | closureId | `blocked` or `scheduled` | Re-run blockers; may move `blocked` ↔ `scheduled` | — | closureId + day | E-51 |
-| `ExecuteAccountDeletion` | system (hourly) | closureId | `scheduled`; cooling-off ended; `GetPayOwed = 0`; `platform.IsUnderLegalHold(practitioner)` read (R-122) | `executing`; revoke sessions; erase IAM PII not under hold (held rows deferred with a `held` receipt); DR `ACCOUNT/delete_on_request`; `iam.account_deletion.completed` with `closure_id` (R-123) | `IAM.CLOSURE_BLOCKED_PAY_OWED` (412, moves back to `blocked`) | closureId | — |
-| `CompleteAccountDeletion` | system | closureId | Supabase user deleted (after-commit step succeeded) | `erasing`; `users.deleted_at`; `platform.RecordDeletionReceipt(kind = 'account_deletion', closure_id, module = 'iam', status)` | — | closureId | E-51 confirmation |
-| `ConfirmAccountErasures` | system (job `iam.confirm_account_erasures`) | — | Closures in `erasing` | Per closure: every module in the eraser registry has a receipt → `closed`, `iam.account_deletion.erasure_confirmed`; missing after `iam.erasure_confirmation_alert_hours` → alert `data_owner`, C15 incident through 26, `erasure_alerted_at` (`35` R-123) | — | closureId + run | E-51 receipt page |
-| `SetAccessLimited` | system (event) | userId or practitionerId, limited, sourceEventId | From `standing.status.changed`, after re-reading `standing.GetStandingStatus` | Set or clear `access_limited_at` (`limited: false` is the clear; one command, because the two are the same write and a stale "limited" is a C4 harm either way); audit | — | consumer receipt | limited-access shell |
+| `ReevaluateAccountClosure` | system (event, daily job) | closureId | `blocked` or `scheduled` | Re-run blockers; may move `blocked` ↔ `scheduled` | – | closureId + day | E-51 |
+| `ExecuteAccountDeletion` | system (hourly) | closureId | `scheduled`; cooling-off ended; `GetPayOwed = 0`; `platform.IsUnderLegalHold(practitioner)` read (R-122) | `executing`; revoke sessions; erase IAM PII not under hold (held rows deferred with a `held` receipt); DR `ACCOUNT/delete_on_request`; `iam.account_deletion.completed` with `closure_id` (R-123) | `IAM.CLOSURE_BLOCKED_PAY_OWED` (412, moves back to `blocked`) | closureId | – |
+| `CompleteAccountDeletion` | system | closureId | Supabase user deleted (after-commit step succeeded) | `erasing`; `users.deleted_at`; `platform.RecordDeletionReceipt(kind = 'account_deletion', closure_id, module = 'iam', status)` | – | closureId | E-51 confirmation |
+| `ConfirmAccountErasures` | system (job `iam.confirm_account_erasures`) | – | Closures in `erasing` | Per closure: every module in the eraser registry has a receipt → `closed`, `iam.account_deletion.erasure_confirmed`; missing after `iam.erasure_confirmation_alert_hours` → alert `data_owner`, C15 incident through 26, `erasure_alerted_at` (`35` R-123) | – | closureId + run | E-51 receipt page |
+| `SetAccessLimited` | system (event) | userId or practitionerId, limited, sourceEventId | From `standing.status.changed`, after re-reading `standing.GetStandingStatus` | Set or clear `access_limited_at` (`limited: false` is the clear; one command, because the two are the same write and a stale "limited" is a C4 harm either way); audit | – | consumer receipt | limited-access shell |
 | `DeclareConflict` / `EndConflictDeclaration` | staff; practitioner acting as Panel Lead or Referee | subjectType, subjectId, kind, note? / declarationId | Subject exists (owner query); declarer is the actor | Append `conflict_declarations` row; audit (R-085) | `VALIDATION`, `IAM.NOT_FOUND` | Idempotency-Key | A-29, E-45 |
-| `MarkContactPointBouncing` | system (event) | contactPointId, sourceEventId | From `comms.message.bounced` | `is_bouncing = true`, `bouncing_since`; audit (R-049) | — | consumer receipt | E-50 |
-| `RecordProtectiveLockRequirements` | system (event) | userId, lockId, requirements | From `ops.protective_lock.reviewed` | Stores the recovery requirements checked by `CompleteSignIn` after release (R-043) | — | consumer receipt | S-01, S-04 |
-| `RecordAuthEmailSent` *(added in build, 37)* | system `iam.send_auth_email` (Send Email Hook, after the provider accepted the email) | userId?, attemptId, templateVersionId, providerMessageId | — | `iam.auth_email.sent` (template version and provider message id, never the code; 22 records the p0 message and counts the send budget, `35` R-165) | — | attemptId | S-01, S-02 |
-| `RecordActorKindHeld` *(added in build, 37)* | system (event) | userId, actorKind | From `profile.practitioner.created` (§5.4), membership activation, staff-member creation | `users.actor_kinds_held` += kind; no change when already held | — | natural (set membership) | — |
-| `ExpireGrants` (job) *(added in build, 37)* | system `iam.expire_grants` | batchSize | Grants past `expires_at` with no `iam.staff_access.expired` event yet | Per grant: `iam.staff_access.expired`; audit `permission_change` per tenant in scope, client-visible (C16, I-10-15) | — | the expired event per grant | A-29 |
-| `ExpireLabInvitations` (job) *(added in build, 37)* | system `iam.expire_invitations` | batchSize | Invitations past `expires_at` still `pending` | Invitation `expired`; the pending membership `removed`; S-05 then says "ask the admin" (§3.5) | — | natural | L-21, S-05 |
-| `ExpireGuestMemberships` (job) *(added in build, 37)* | system `iam.expire_guest_memberships` | batchSize | Guest memberships past `expires_at` still `active` | Membership `suspended`; lab sessions revoked; client-visible audit `guest_expired` (a guest's access always ends, L-03) | — | natural | L-21, L-03 |
-| `ExpireApiKeys` (job) *(added in build, 37)* | system `iam.expire_api_keys` | batchSize | Keys past `expires_at` still `active` | Status `expired`; `iam.api_key.revoked` with `reason = 'expired'`; client-visible audit (I-10-12: keys always expire) | — | natural | L-17 |
-| `CountContactCodeAttempt` *(added in build, 37)* | practitioner | contactPointId | Own contact point; a live challenge exists | `contact_point_challenges.attempt_count` += 1. Separate from `VerifyContactPoint` because a refused command rolls its own transaction back (37 §2) and an uncounted attempt would make the five-try limit unenforceable | — | natural | E-09 |
-| `ProvisionLabOrgAccess` *(added in build, 37)* | system (event) | labOrgId | From `labs.lab_org.created` (§5.4) | Default `lab_access_policies` row for the tenant (email link on, Google off per `35` R-084); reports whether `labs.GetLabOrgSetup` could name the first admin to invite | — | consumer receipt | L-21 |
-| `ApplyProtectiveLock` *(added in build, 37)* | system (event) | userId or practitionerId, lockId | From `ops.protective_lock.applied` (§5.4, `35` R-043) | `users.protective_lock_id`; revoke every session (`protective_lock`); audit | — | consumer receipt | S-01 |
-| `ReleaseProtectiveLock` *(added in build, 37)* | system (event) | userId or practitionerId, lockId? | From `ops.protective_lock.released` (§5.4, `35` R-043) | Clear `users.protective_lock_id`; sign-in allowed again subject to `lock_recovery_requirements`; audit | — | consumer receipt | S-01 |
-| `RecordSecurityEvent` *(added in build, 37)* | system (event) | userId or practitionerId, kind, occurredAt? | From `pay.payout_method.changed` (§5.4, `35` R-049) | Audit row on the user object with the change name only, never account details (E-50 "Recent security events") | — | consumer receipt | E-50 |
-| `ReevaluateAccountClosures` (job) *(added in build, 37)* | system `iam.reevaluate_account_closures` | batchSize | Every `blocked` or `scheduled` closure | Per closure: re-run the blockers (`pay.GetPayOwed`, `staffing.ListActivePlacements`); may move `blocked` ↔ `scheduled`. The daily backstop behind `pay.balance.settled` and `staffing.placement.ended` | — | closure id + day | E-51 |
-| `ExecuteAccountDeletions` (job) *(added in build, 37)* | system `iam.execute_account_deletions` | batchSize | Closures `scheduled` past `cooling_off_ends_at` | Per closure: the `ExecuteAccountDeletion` guard and effects; `CLOSURE_BLOCKED_PAY_OWED` is a normal outcome and returns the closure to `blocked` (C5) | — | closure id | — |
-| `ExpireAccessRequests` (job) *(added in build, 37)* | system `iam.expire_access_requests` | batchSize | `requested` or `awaiting_second_approval` past `expires_at` | Status `expired`; the requester is notified | — | request id | A-29 |
-| `LapseUnconfirmedReviewItems` (job) *(added in build, 37)* | system `iam.lapse_unconfirmed_review_items` | batchSize | `pending` items past the review's `due_at` | Items `lapsed`; each grant revoked (`review_not_confirmed`) with DR `ACCESS/revoke` by the job; closes the review when nothing is pending (A-29 "unconfirmed grants expire") | — | item id | A-29 |
-| `StartDataExport` *(added in build, 37)* | system (`DataExportWorkflow` step 1) | requestId | Request `requested` or `failed` | Status `preparing`; `attempt_count` += 1 | — | requestId + attempt | E-49 |
-| `ExpireDataExportLinks` (job) *(added in build, 37)* | system `iam.expire_data_export_links` | batchSize | `ready` past `link_expires_at` | Status `expired`; the file itself follows 26's `data_export` retention policy | — | request id | E-49 |
-| `PurgeEphemeral` (job) *(added in build, 37)* | system `iam.purge_ephemeral` | batchSize | — | Hard-deletes expired `auth_throttles` and `sign_in_attempts`, consumed or expired `contact_point_challenges`, superseded `mfa_recovery_codes` and ended `session_contexts` past `iam.session_context_retention_days` (C15: a code hash has no reason to exist after it stops working) | — | table + hour | — |
+| `MarkContactPointBouncing` | system (event) | contactPointId, sourceEventId | From `comms.message.bounced` | `is_bouncing = true`, `bouncing_since`; audit (R-049) | – | consumer receipt | E-50 |
+| `RecordProtectiveLockRequirements` | system (event) | userId, lockId, requirements | From `ops.protective_lock.reviewed` | Stores the recovery requirements checked by `CompleteSignIn` after release (R-043) | – | consumer receipt | S-01, S-04 |
+| `RecordAuthEmailSent` *(added in build, 37)* | system `iam.send_auth_email` (Send Email Hook, after the provider accepted the email) | userId?, attemptId, templateVersionId, providerMessageId | – | `iam.auth_email.sent` (template version and provider message id, never the code; 22 records the p0 message and counts the send budget, `35` R-165) | – | attemptId | S-01, S-02 |
+| `RecordActorKindHeld` *(added in build, 37)* | system (event) | userId, actorKind | From `profile.practitioner.created` (§5.4), membership activation, staff-member creation | `users.actor_kinds_held` += kind; no change when already held | – | natural (set membership) | – |
+| `ExpireGrants` (job) *(added in build, 37)* | system `iam.expire_grants` | batchSize | Grants past `expires_at` with no `iam.staff_access.expired` event yet | Per grant: `iam.staff_access.expired`; audit `permission_change` per tenant in scope, client-visible (C16, I-10-15) | – | the expired event per grant | A-29 |
+| `ExpireLabInvitations` (job) *(added in build, 37)* | system `iam.expire_invitations` | batchSize | Invitations past `expires_at` still `pending` | Invitation `expired`; the pending membership `removed`; S-05 then says "ask the admin" (§3.5) | – | natural | L-21, S-05 |
+| `ExpireGuestMemberships` (job) *(added in build, 37)* | system `iam.expire_guest_memberships` | batchSize | Guest memberships past `expires_at` still `active` | Membership `suspended`; lab sessions revoked; client-visible audit `guest_expired` (a guest's access always ends, L-03) | – | natural | L-21, L-03 |
+| `ExpireApiKeys` (job) *(added in build, 37)* | system `iam.expire_api_keys` | batchSize | Keys past `expires_at` still `active` | Status `expired`; `iam.api_key.revoked` with `reason = 'expired'`; client-visible audit (I-10-12: keys always expire) | – | natural | L-17 |
+| `CountContactCodeAttempt` *(added in build, 37)* | practitioner | contactPointId | Own contact point; a live challenge exists | `contact_point_challenges.attempt_count` += 1. Separate from `VerifyContactPoint` because a refused command rolls its own transaction back (37 §2) and an uncounted attempt would make the five-try limit unenforceable | – | natural | E-09 |
+| `ProvisionLabOrgAccess` *(added in build, 37)* | system (event) | labOrgId | From `labs.lab_org.created` (§5.4) | Default `lab_access_policies` row for the tenant (email link on, Google off per `35` R-084); reports whether `labs.GetLabOrgSetup` could name the first admin to invite | – | consumer receipt | L-21 |
+| `ApplyProtectiveLock` *(added in build, 37)* | system (event) | userId or practitionerId, lockId | From `ops.protective_lock.applied` (§5.4, `35` R-043) | `users.protective_lock_id`; revoke every session (`protective_lock`); audit | – | consumer receipt | S-01 |
+| `ReleaseProtectiveLock` *(added in build, 37)* | system (event) | userId or practitionerId, lockId? | From `ops.protective_lock.released` (§5.4, `35` R-043) | Clear `users.protective_lock_id`; sign-in allowed again subject to `lock_recovery_requirements`; audit | – | consumer receipt | S-01 |
+| `RecordSecurityEvent` *(added in build, 37)* | system (event) | userId or practitionerId, kind, occurredAt? | From `pay.payout_method.changed` (§5.4, `35` R-049) | Audit row on the user object with the change name only, never account details (E-50 "Recent security events") | – | consumer receipt | E-50 |
+| `ReevaluateAccountClosures` (job) *(added in build, 37)* | system `iam.reevaluate_account_closures` | batchSize | Every `blocked` or `scheduled` closure | Per closure: re-run the blockers (`pay.GetPayOwed`, `staffing.ListActivePlacements`); may move `blocked` ↔ `scheduled`. The daily backstop behind `pay.balance.settled` and `staffing.placement.ended` | – | closure id + day | E-51 |
+| `ExecuteAccountDeletions` (job) *(added in build, 37)* | system `iam.execute_account_deletions` | batchSize | Closures `scheduled` past `cooling_off_ends_at` | Per closure: the `ExecuteAccountDeletion` guard and effects; `CLOSURE_BLOCKED_PAY_OWED` is a normal outcome and returns the closure to `blocked` (C5) | – | closure id | – |
+| `ExpireAccessRequests` (job) *(added in build, 37)* | system `iam.expire_access_requests` | batchSize | `requested` or `awaiting_second_approval` past `expires_at` | Status `expired`; the requester is notified | – | request id | A-29 |
+| `LapseUnconfirmedReviewItems` (job) *(added in build, 37)* | system `iam.lapse_unconfirmed_review_items` | batchSize | `pending` items past the review's `due_at` | Items `lapsed`; each grant revoked (`review_not_confirmed`) with DR `ACCESS/revoke` by the job; closes the review when nothing is pending (A-29 "unconfirmed grants expire") | – | item id | A-29 |
+| `StartDataExport` *(added in build, 37)* | system (`DataExportWorkflow` step 1) | requestId | Request `requested` or `failed` | Status `preparing`; `attempt_count` += 1 | – | requestId + attempt | E-49 |
+| `ExpireDataExportLinks` (job) *(added in build, 37)* | system `iam.expire_data_export_links` | batchSize | `ready` past `link_expires_at` | Status `expired`; the file itself follows 26's `data_export` retention policy | – | request id | E-49 |
+| `PurgeEphemeral` (job) *(added in build, 37)* | system `iam.purge_ephemeral` | batchSize | – | Hard-deletes expired `auth_throttles` and `sign_in_attempts`, consumed or expired `contact_point_challenges`, superseded `mfa_recovery_codes` and ended `session_contexts` past `iam.session_context_retention_days` (C15: a code hash has no reason to exist after it stops working) | – | table + hour | – |
 
 ### 5.2 Queries
 
@@ -1643,7 +1643,7 @@ All commands validate input with zod, run inside `db.withActor`, and write throu
 | `ListStaffGrants` | staff with `staff_access:read` | People, roles, scopes, last access, expiry, derived state | Staff only | A-29 |
 | `ListAccessRequests` | approvers | Pending requests with requester, scope, justification | `staff_access:approve` | A-29 |
 | `GetAccessReview` | reviewers, security_admin | Items assigned, progress, due date | Reviewer's items; `security_admin` all | A-29 |
-| `ListTenantsWithoutAdmin` *(added in build, 37)* | system | Tenants with a provisioned policy but no active member and no live invitation — nobody can get in | System only | — |
+| `ListTenantsWithoutAdmin` *(added in build, 37)* | system | Tenants with a provisioned policy but no active member and no live invitation, nobody can get in | System only | – |
 | `GetRecoveryStatus` *(added in build, 19)* | staff (`accounts:read`), system | What the reviewer required after a protective lock and what 10 can confirm is done; the payout confirmation is 17's, so it answers `null` and stays outstanding (fail closed) | Staff only | A-21 |
 | `GetRolesMatrix` | lab users, staff | Roles × permissions with scope notes | Lab roles to lab members; staff roles to staff | L-21, A-29 |
 | `ListEligibleStaff` | 18 (`AssignAppealReviewer`), 16, 12 | Staff holding a permission in a client and field scope, active, aal2-capable | System and staff callers | A-24, A-14 |
@@ -1720,29 +1720,29 @@ Columns: `prac` practitioner; `l_adm` lab_admin; `l_eng` lab_engineer; `l_sec` l
 
 | Action | prac | l_adm | l_eng | l_sec | l_oth | sup | sec | mgr | stf | system |
 |---|---|---|---|---|---|---|---|---|---|---|
-| RequestSignIn, CompleteSignIn | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — |
-| Enroll/RemoveMfaFactor, RegenerateRecoveryCodes, RevokeSession, ListSessions, GetSecurityEvents | own | own | own | own | own | own | own | own | own | — |
-| ResetMfaForUser | — | — | — | — | — | — | ✓ | — | — | — |
-| Add/Verify/RemoveContactPoint | own | own | own | own | own | — | — | — | — | — |
-| InviteLabMember, ChangeLabMemberRole, Suspend/Reinstate/RemoveLabMember, SetLabAccessPolicy, SSO commands | — | ✓ | — | — | — | — | — | — | — | first admin invite only |
-| ListLabMembers | — | ✓ | — | ✓ | PM only | scoped (masked) | scoped | — | — | — |
-| ListStaffWithTenantAccess | — | ✓ | — | ✓ | — | — | ✓ | — | — | — |
-| Create/Rotate/RevokeApiKey, ListApiKeys | — | ✓ | ✓ | — | — | — | revoke (incident) | — | — | expire |
-| CreateStaffMember, OffboardStaffMember | — | — | — | — | — | — | ✓ | — | — | — |
-| RequestStaffAccess, WithdrawStaffAccessRequest | — | — | — | — | — | own | own | own | own | — |
-| GrantStaffAccess | — | — | — | — | — | — | ✓ (not own) | ✓ (not own) | — | — |
-| ApproveStaffAccessSecond | — | — | — | — | — | — | 2p | 2p | — | — |
-| RevokeStaffAccess | — | — | — | — | — | own (relinquish) | ✓ | ✓ | own (relinquish) | lapse |
-| InvokeBreakGlass | — | — | — | — | — | — | ✓ | — | listed roles | — |
-| Confirm/RevokeAccessReviewItem | — | — | — | — | — | — | ✓ (not own) | ✓ (not own) | — | lapse |
-| ListStaffGrants, GetRolesMatrix (staff) | — | — | — | — | — | — | ✓ | ✓ | own grants | ✓ |
-| RequestDataExport, DownloadDataExport | own | own | own | own | own | — | — | — | — | — |
-| Schedule/CancelAccountDeletion | own | own | own | own | own | cancel on request | — | — | — | — |
-| Execute/CompleteAccountDeletion, ReevaluateAccountClosure, ConfirmAccountErasures | — | — | — | — | — | — | — | — | — | ✓ |
-| GetAccountClosureStatus | own | own | own | own | own | masked | masked | — | — | ✓ |
-| ListEligibleStaff, GetDeliveryAddress, GetContactPointConsents, FindUserByContactHash | — | — | — | — | — | — | — | — | — | ✓ |
-| GetReportingLine, ListDeclaredConflicts | — | — | — | — | — | — | ✓ | ✓ | — | ✓ |
-| DeclareConflict, EndConflictDeclaration | own (Panel Lead, Referee) | — | — | — | — | own | own | own | own | — |
+| RequestSignIn, CompleteSignIn | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
+| Enroll/RemoveMfaFactor, RegenerateRecoveryCodes, RevokeSession, ListSessions, GetSecurityEvents | own | own | own | own | own | own | own | own | own | – |
+| ResetMfaForUser | – | – | – | – | – | – | ✓ | – | – | – |
+| Add/Verify/RemoveContactPoint | own | own | own | own | own | – | – | – | – | – |
+| InviteLabMember, ChangeLabMemberRole, Suspend/Reinstate/RemoveLabMember, SetLabAccessPolicy, SSO commands | – | ✓ | – | – | – | – | – | – | – | first admin invite only |
+| ListLabMembers | – | ✓ | – | ✓ | PM only | scoped (masked) | scoped | – | – | – |
+| ListStaffWithTenantAccess | – | ✓ | – | ✓ | – | – | ✓ | – | – | – |
+| Create/Rotate/RevokeApiKey, ListApiKeys | – | ✓ | ✓ | – | – | – | revoke (incident) | – | – | expire |
+| CreateStaffMember, OffboardStaffMember | – | – | – | – | – | – | ✓ | – | – | – |
+| RequestStaffAccess, WithdrawStaffAccessRequest | – | – | – | – | – | own | own | own | own | – |
+| GrantStaffAccess | – | – | – | – | – | – | ✓ (not own) | ✓ (not own) | – | – |
+| ApproveStaffAccessSecond | – | – | – | – | – | – | 2p | 2p | – | – |
+| RevokeStaffAccess | – | – | – | – | – | own (relinquish) | ✓ | ✓ | own (relinquish) | lapse |
+| InvokeBreakGlass | – | – | – | – | – | – | ✓ | – | listed roles | – |
+| Confirm/RevokeAccessReviewItem | – | – | – | – | – | – | ✓ (not own) | ✓ (not own) | – | lapse |
+| ListStaffGrants, GetRolesMatrix (staff) | – | – | – | – | – | – | ✓ | ✓ | own grants | ✓ |
+| RequestDataExport, DownloadDataExport | own | own | own | own | own | – | – | – | – | – |
+| Schedule/CancelAccountDeletion | own | own | own | own | own | cancel on request | – | – | – | – |
+| Execute/CompleteAccountDeletion, ReevaluateAccountClosure, ConfirmAccountErasures | – | – | – | – | – | – | – | – | – | ✓ |
+| GetAccountClosureStatus | own | own | own | own | own | masked | masked | – | – | ✓ |
+| ListEligibleStaff, GetDeliveryAddress, GetContactPointConsents, FindUserByContactHash | – | – | – | – | – | – | – | – | – | ✓ |
+| GetReportingLine, ListDeclaredConflicts | – | – | – | – | – | – | ✓ | ✓ | – | ✓ |
+| DeclareConflict, EndConflictDeclaration | own (Panel Lead, Referee) | – | – | – | – | own | own | own | own | – |
 
 Staff role → IAM permission mapping: `security_admin` holds `staff_access:approve`, `staff_access:configure`, `accounts:reveal_pii`, `accounts:write`; `support_agent` holds `accounts:read_masked`, `accounts:write` (cancel deletion on request, resend invitation), `lab_members:read` (scoped); every staff role holds `staff_access:write` and `staff_access:read` for their own grants. A manager receives `staff_access:approve` through a grant like any other permission (time-bound).
 
@@ -1756,7 +1756,7 @@ Every table: `enable row level security` and `force row level security`. These p
 | iam.users | users__select__staff | select | authenticated | `(select app.staff_can('accounts:read_masked'))` (columns masked by the query layer) |
 | iam.users | users__update__owner_prefs | update | authenticated | `id = (select app.uid())` with check limited by column grant to (`locale`, `time_zone`) |
 | iam.contact_points | contact_points__select__owner | select | authenticated | `user_id = (select app.uid())` |
-| iam.contact_points | contact_points__select__staff | select | authenticated | `(select app.staff_can('accounts:reveal_pii'))` — reading `value_normalised` goes through `RevealPii` (26 audit) |
+| iam.contact_points | contact_points__select__staff | select | authenticated | `(select app.staff_can('accounts:reveal_pii'))`, reading `value_normalised` goes through `RevealPii` (26 audit) |
 | iam.contact_point_challenges | contact_point_challenges__select__none | select | authenticated | `false` (system only) |
 | iam.session_contexts | session_contexts__select__owner | select | authenticated | `user_id = (select app.uid())` |
 | iam.session_contexts | session_contexts__select__auth_hook | select | supabase_auth_admin | `true` (column grant: `session_id`, `actor_kind`, `lab_org_id`, `revoked_at`) |
@@ -1775,7 +1775,7 @@ Every table: `enable row level security` and `force row level security`. These p
 | iam.api_keys, iam.api_key_projects | `<table>__select__tenant` | select | authenticated | `(select app.has_lab_permission(lab_org_id, 'api_keys:configure'))`; `secret_sha256` has no column grant to `authenticated` |
 | iam.api_keys | api_keys__select__staff | select | authenticated | `(select app.staff_can('lab_members:read', lab_org_id))` |
 | iam.staff_members | staff_members__select__staff | select | authenticated | `(select app.actor_kind()) = 'staff'` (staff directory is visible to staff) |
-| iam.staff_members | staff_members__select__tenant_view | select | authenticated | `exists (active grant covering a tenant where app.has_lab_permission(tenant, 'audit:read'))` — exposes only `display_name`, `team`, `is_external` through the `ListStaffWithTenantAccess` view (D-82) |
+| iam.staff_members | staff_members__select__tenant_view | select | authenticated | `exists (active grant covering a tenant where app.has_lab_permission(tenant, 'audit:read'))`, exposes only `display_name`, `team`, `is_external` through the `ListStaffWithTenantAccess` view (D-82) |
 | iam.access_requests | access_requests__select__own | select | authenticated | `requester_staff_member_id = app.staff_member_id()` |
 | iam.access_requests | access_requests__select__approver | select | authenticated | `(select app.staff_can('staff_access:approve'))` |
 | iam.access_grants, iam.access_grant_revocations | `<table>__select__own` / `__select__approver` | select | authenticated | own `staff_member_id`, or `staff_access:read` |
@@ -1812,7 +1812,7 @@ All jobs run as actor `system` through IAM commands (`01` §8 schedule path), ar
 | `iam.confirm_account_erasures` | `*/15 * * * *` | closure id + run | `ConfirmAccountErasures`: `erasing` → `closed` when every registered eraser has a receipt; emits `iam.account_deletion.erasure_confirmed` (`35` R-123) | Missing receipts after `iam.erasure_confirmation_alert_hours` (24) alert `data_owner` and open a C15 incident; covered by heartbeat H3 as commitment-critical |
 | `iam.after_commit_auth_calls` | queue `iam-after-commit` | outbox event id | `signOut(session)`, `deleteFactor`, SSO provider changes requested by committed commands | Retry; until it succeeds, `app.actor_kind()` already treats revoked sessions as anonymous |
 | `iam.data_export` (`DataExportWorkflow`) | event `iam.data_export.requested` | request id + exporter step key | Calls every registered exporter (R-125), zips, registers file, `MarkDataExportReady` | Per-step retry; `MarkDataExportFailed` after `iam.data_export_max_attempts`; alert |
-| `iam.watch_data_export_due` | `*/15 * * * *` | request id | Alerts ops 6 h before `due_at` for any request not `ready` | — |
+| `iam.watch_data_export_due` | `*/15 * * * *` | request id | Alerts ops 6 h before `due_at` for any request not `ready` | – |
 | `iam.expire_data_export_links` | `35 * * * *` | request id | `ready` past `link_expires_at` → `expired` (file deletion is 26's retention policy `data_export`) | Retry |
 | `iam.verify_sso_domains` | `41 * * * *` | domain id + hour | Re-checks DNS for domains in `verifying`, up to 72 h | Stops after 72 h with an admin notice |
 | `iam.prune_unconfirmed_auth_users` | `17 3 * * *` | auth user id | Deletes Supabase users unconfirmed for > `iam.unconfirmed_auth_user_ttl_hours` (S-01 no orphan accounts) | Retry next day |
@@ -1836,12 +1836,12 @@ All jobs run as actor `system` through IAM commands (`01` §8 schedule path), ar
 | Cloudflare Access (ops host) | in | Edge middleware JWT verification | `Cf-Access-Jwt-Assertion` for `ops.` and previews, verified against the team JWKS (signature, audience, issuer, expiry) and bound to the staff user's email (`35` R-082); MVP login is a one-time PIN to an allowlisted address plus Supabase TOTP (R-083) | Missing, invalid or mismatched assertion → session revoked on `ops.` | Free up to 50 users [3P] (`02` row 4); ADR-0011. Hardware keys when the second staff member joins; IdP (Google Workspace) at the first hire |
 | DNS over HTTPS (Cloudflare 1.1.1.1) | out | `DnsPort` | TXT lookups for SSO domain verification | Retry hourly for 72 h | Free |
 | SMS / WhatsApp provider (v1) | out | `SmsPort` | Phone verification codes | Flag off until contracted; E-09 step hidden or optional | Pay-per-use, chosen by ADR (`02` row 34, D-52) |
-| 17 Pay | sync query | `pay.GetPayOwed` | Owed amount, currency, expected pay date | Error or timeout → closure `blocked` (fail closed, C5) | — |
-| 18 Standing | sync query + kernel | `standing.GetStandingStatus`, `standing.RecordDecision` | Account-scope restriction flag; DRs for `ACCESS/*`, `ACCOUNT/*` | Kernel failure aborts the command | — |
-| 13 Labs | sync query | `labs.GetLabOrgSetup` (13 §5.2, `35` R-070), `labs.ListProjects` | First admin contact; project list for scope pickers | Retry on event; L-21 shows projects unavailable | — |
-| 14 Staffing | sync query | `staffing.ListActivePlacements` (14 §5.2, `35` R-070) | Active placement count for closure blockers and MFA tier rule | Error → blocker `engagements_unknown` (fail closed) | — |
-| 22 Communications | sync query | `comms.PreviewTemplate` | Rendered sign-in email | Template missing → fallback plain template compiled into the app, logged | — |
-| 26 Platform | kernel | `RecordAudit`, `RegisterUpload`, `FinaliseUpload`, `IssueSignedUrl`, `StartClock`, `RecordDeletionReceipt`, `IsUnderLegalHold`, `CheckRateLimit`, `getParameter` | Audit rows, export files, signed URLs, break-glass clock, receipts, legal-hold checks before erasure (R-122), parameters | Kernel failure aborts the command | — |
+| 17 Pay | sync query | `pay.GetPayOwed` | Owed amount, currency, expected pay date | Error or timeout → closure `blocked` (fail closed, C5) | – |
+| 18 Standing | sync query + kernel | `standing.GetStandingStatus`, `standing.RecordDecision` | Account-scope restriction flag; DRs for `ACCESS/*`, `ACCOUNT/*` | Kernel failure aborts the command | – |
+| 13 Labs | sync query | `labs.GetLabOrgSetup` (13 §5.2, `35` R-070), `labs.ListProjects` | First admin contact; project list for scope pickers | Retry on event; L-21 shows projects unavailable | – |
+| 14 Staffing | sync query | `staffing.ListActivePlacements` (14 §5.2, `35` R-070) | Active placement count for closure blockers and MFA tier rule | Error → blocker `engagements_unknown` (fail closed) | – |
+| 22 Communications | sync query | `comms.PreviewTemplate` | Rendered sign-in email | Template missing → fallback plain template compiled into the app, logged | – |
+| 26 Platform | kernel | `RecordAudit`, `RegisterUpload`, `FinaliseUpload`, `IssueSignedUrl`, `StartClock`, `RecordDeletionReceipt`, `IsUnderLegalHold`, `CheckRateLimit`, `getParameter` | Audit rows, export files, signed URLs, break-glass clock, receipts, legal-hold checks before erasure (R-122), parameters | Kernel failure aborts the command | – |
 
 ## 9. Page mapping
 
@@ -1860,14 +1860,14 @@ All jobs run as actor `system` through IAM commands (`01` §8 schedule path), ar
 | L-17 | API keys and integrations | v1 | Primary (webhooks section → 22, bucket connections → 21) | `ListApiKeys` | `CreateApiKey`, `RotateApiKey`, `RevokeApiKey` |
 | L-21 | Access control (users, roles, SSO) | MVP | Primary | `ListLabMembers`, `GetLabAccessSettings`, `GetRolesMatrix`, `ListStaffWithTenantAccess` | `InviteLabMember`, `ResendLabInvitation`, `RevokeLabInvitation`, `ChangeLabMemberRole`, `SuspendLabMember`, `ReinstateLabMember`, `RemoveLabMember`, `SetLabAccessPolicy`, SSO commands |
 | A-29 | Staff access and audit | MVP | Primary (Access log tab reads 26's `GetAuditLog`) | `ListStaffGrants`, `ListAccessRequests`, `GetAccessReview`, `GetRolesMatrix`, `platform.GetAuditLog` | `RequestStaffAccess`, `GrantStaffAccess`, `ApproveStaffAccessSecond`, `DenyStaffAccess`, `RevokeStaffAccess`, `InvokeBreakGlass`, `ConfirmAccessReviewItem`, `RevokeAccessReviewItem`, `CreateStaffMember`, `OffboardStaffMember`, `ResetMfaForUser` |
-| E-05 | Application status (phone step row) | MVP | Contributes | contact point state via `GetMfaStatus`/consents | — |
+| E-05 | Application status (phone step row) | MVP | Contributes | contact point state via `GetMfaStatus`/consents | – |
 | E-15 and all app pages | Home and shell | MVP | Contributes (deletion banner, limited shell) | `GetActorContext`, `GetAccountClosureStatus` | `CancelAccountDeletion` |
-| L-03 | SOW and approval | MVP | Contributes (guest signer membership) | — | `InviteLabMember` (kind guest) |
-| L-19 | Audit log | MVP | Contributes (grant, revoke, break-glass and login rows) | `ListStaffWithTenantAccess` | — |
-| L-20 | Security and data handling | MVP | Contributes (MFA and SSO policy line) | `GetLabAccessSettings` | — |
-| A-01 | Ops home | MVP | Contributes (grants expiring, access requests waiting) | `ListAccessRequests` counts | — |
-| D-66 "Settings index" | Settings index | MVP candidate | Primary | `GetMfaStatus`, `GetAccountClosureStatus` | — |
-| D-66 "Limited-access shell" | Limited-access shell | MVP candidate | Primary (shell), 18 (content) | `GetActorContext` | — |
+| L-03 | SOW and approval | MVP | Contributes (guest signer membership) | – | `InviteLabMember` (kind guest) |
+| L-19 | Audit log | MVP | Contributes (grant, revoke, break-glass and login rows) | `ListStaffWithTenantAccess` | – |
+| L-20 | Security and data handling | MVP | Contributes (MFA and SSO policy line) | `GetLabAccessSettings` | – |
+| A-01 | Ops home | MVP | Contributes (grants expiring, access requests waiting) | `ListAccessRequests` counts | – |
+| D-66 "Settings index" | Settings index | MVP candidate | Primary | `GetMfaStatus`, `GetAccountClosureStatus` | – |
+| D-66 "Limited-access shell" | Limited-access shell | MVP candidate | Primary (shell), 18 (content) | `GetActorContext` | – |
 
 ## 10. Invariants and edge cases
 

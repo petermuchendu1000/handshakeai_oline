@@ -47,7 +47,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         {d.lines.length === 0 ? <EmptyState title={t('A-18.lines.empty')} /> : (
           <Table caption={t('A-18.lines.title')} captionHidden density="compact">
             <thead><tr><Th>{t('A-18.lines.date')}</Th><Th>{t('A-18.lines.type')}</Th><Th>{t('A-18.lines.amount')}</Th><Th>{t('A-18.lines.status')}</Th></tr></thead>
-            <tbody>{d.lines.slice(0, 100).map((l) => <tr key={l.payLineId}><Td>{when(l.workDateOn)}</Td><Td>{l.lineType}</Td><Td><MoneyAmount amountMinor={l.amountMinor} currency={l.currency} font="mono" /></Td><Td>{l.status ?? '—'}</Td></tr>)}</tbody>
+            <tbody>{d.lines.slice(0, 100).map((l) => <tr key={l.payLineId}><Td>{when(l.workDateOn)}</Td><Td>{l.lineType}</Td><Td><MoneyAmount amountMinor={l.amountMinor} currency={l.currency} font="mono" /></Td><Td>{l.status ?? '–'}</Td></tr>)}</tbody>
           </Table>
         )}
       </Card>

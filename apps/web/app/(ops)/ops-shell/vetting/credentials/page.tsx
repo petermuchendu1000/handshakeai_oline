@@ -30,7 +30,7 @@ export default async function Page({ searchParams }: { searchParams: Params }) {
   if (view.aal !== 'aal2') redirect(`/auth/mfa${view.mfaEnrolled ? '' : '/setup'}?next=${encodeURIComponent('/vetting/credentials')}`);
   const params = await searchParams;
   const tab: Tab = TABS.includes(params['tab'] as Tab) ? (params['tab'] as Tab) : 'queue';
-  const when = (iso: string | null) => (iso ? formatDate(iso, { timeZone: actor.timeZone }) : '—');
+  const when = (iso: string | null) => (iso ? formatDate(iso, { timeZone: actor.timeZone }) : '–');
   const title = t('A-04.header.title');
 
   const tabs = TABS.map((key) => ({ href: `/vetting/credentials?tab=${key}`, label: t(`A-04.tabs.${key}`), current: key === tab }));
@@ -73,7 +73,7 @@ async function QueueTab({ actor, when }: { actor: Parameters<typeof runQuery>[1]
               <tr key={r.credentialId}>
                 <Td>{r.typeLabel}</Td>
                 <Td>{r.issuerName}</Td>
-                <Td>{r.jurisdictionCode ?? '—'}</Td>
+                <Td>{r.jurisdictionCode ?? '–'}</Td>
                 <Td>{methodLabel(r.method)}</Td>
                 <Td>{r.subjectRef}</Td>
                 <Td>{when(r.slaDueAt)}</Td>
@@ -162,7 +162,7 @@ async function CoverageTab({ actor }: { actor: Parameters<typeof runQuery>[1] })
           <div className="pa-profile-scroll">
             <Table caption={t('A-04.coverage.rows')} captionHidden density="compact">
               <thead><tr><Th>{t('A-04.coverage.type')}</Th><Th>{t('A-04.coverage.jurisdiction')}</Th><Th>{t('A-04.coverage.method')}</Th><Th>{t('A-04.coverage.turnaround')}</Th><Th>{t('A-04.coverage.default')}</Th></tr></thead>
-              <tbody>{rows.map((r) => (<tr key={r.coverageId}><Td>{r.credentialTypeLabel}</Td><Td>{r.jurisdictionCode}</Td><Td>{methodLabel(r.method)}</Td><Td>{r.expectedTurnaroundHours ?? '—'}</Td><Td>{r.isDefault ? '✓' : ''}</Td></tr>))}</tbody>
+              <tbody>{rows.map((r) => (<tr key={r.coverageId}><Td>{r.credentialTypeLabel}</Td><Td>{r.jurisdictionCode}</Td><Td>{methodLabel(r.method)}</Td><Td>{r.expectedTurnaroundHours ?? '–'}</Td><Td>{r.isDefault ? '✓' : ''}</Td></tr>))}</tbody>
             </Table>
           </div>
         )}

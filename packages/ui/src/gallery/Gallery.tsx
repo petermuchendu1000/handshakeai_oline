@@ -221,7 +221,7 @@ export function Gallery({ theme, themeHrefs, shellHref, environment }: GalleryPr
           <Section
             id="type"
             title="Typography"
-            lede="Source Serif 4 for display and headings, Public Sans for UI and body, JetBrains Mono for figures and IDs."
+            lede="Noto Serif for display and headings, Mulish for UI and body, the two Walden brand faces, with JetBrains Mono for figures and IDs."
           >
             <div className="g-stack">
               <p className="pa-eyebrow">Eyebrow in small caps</p>

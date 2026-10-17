@@ -87,7 +87,7 @@ Storage: append-only, hash-chained per day, with a daily root hash written to an
 | `SLA-RELEASE` | Successful review / dispute | Held funds in next pay run or ad-hoc payment | N bd [rec. 2 bd] | C5 | E-43 |
 | `SLA-DISPUTE` | Pay dispute opened | Decision DR | N bd [rec. 5 bd] | C5 | E-32 |
 | `SLA-WELFARE` | Protected Assignment step-away or counselling request | Acknowledged + referral made | N hours [rec. 24 h] | C14 | E-56 |
-| `SLA-SUPPORT-HUMAN` | Contact-a-person ticket | First human reply | N hours [rec. 1 bd] | — | E-53 |
+| `SLA-SUPPORT-HUMAN` | Contact-a-person ticket | First human reply | N hours [rec. 1 bd] | – | E-53 |
 
 Every clock's on-time rate is a Ledger input (A-26). A clock definition can only change through A-27 with a commitment-owner sign-off, and the change is shown on M-20 as a method note.
 
@@ -167,7 +167,7 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
 
 **Patterns combined.**
 - Status list with counts from Labelbox data rows (`alignerr/34`, left rail To label 13 / In review 1 / In rework 1 / Done 0), promoted here to a cross-queue table.
-- KPI tile row from Handshake's payments dashboard (`handshake/60_payments_dashboard_total_paid.png`) and the "Data refreshes every hour" stamp from Mercor earnings (`mercor/67_earnings_over_time_desktop.png`) — every tile gets its as-of time.
+- KPI tile row from Handshake's payments dashboard (`handshake/60_payments_dashboard_total_paid.png`) and the "Data refreshes every hour" stamp from Mercor earnings (`mercor/67_earnings_over_time_desktop.png`), every tile gets its as-of time.
 - **Different:** the home is organised by *commitment at risk*, not by throughput. Competitor admin views measure work done; ours measures promises kept.
 
 **Differentiators surfaced.** C2, C4, C5, C8, C10 as SLA tiles; Open Ledger inputs visible to staff daily, so Ledger figures are never a quarterly surprise.
@@ -201,7 +201,7 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
 4. **Queue table** (9 col): pseudonym · field · applied to (engagement or panel) · steps complete (e.g. 4/4, with the paid-step ticks) · credential state (verified / pending / unable) · qualification band (if done) · days in queue · SLA clock · assigned to. Default sort: SLA due, then demand of the applied engagement.
 5. **Bulk bar** (only non-consequential): assign, reassign, request missing document (template), move to waitlist for a field at capacity (creates one DR per applicant with code `APP-DECLINE/panel-capacity` → waitlist, not decline).
 
-**States.** Empty: "No applications ready for decision in Clinical Medicine. 14 are waiting on credential checks (A-04)." Loading: table skeleton with header. Error: queue service down → read-only cache with "as of" stamp, no actions. Edge: an applicant applied to two engagements → one row, both listed; one decision DR per engagement. Edge: an applicant waiting > SLA because *they* owe a document — the clock is paused with reason "waiting for applicant" and the row shows the pause, so the breach rate isn't gamed by silent pauses (pauses are themselves reported).
+**States.** Empty: "No applications ready for decision in Clinical Medicine. 14 are waiting on credential checks (A-04)." Loading: table skeleton with header. Error: queue service down → read-only cache with "as of" stamp, no actions. Edge: an applicant applied to two engagements → one row, both listed; one decision DR per engagement. Edge: an applicant waiting > SLA because *they* owe a document, the clock is paused with reason "waiting for applicant" and the row shows the pause, so the breach rate isn't gamed by silent pauses (pauses are themselves reported).
 
 **Patterns combined.**
 - Data-row queue with status counts and reservation/assignment (`alignerr/34`; `alignerr/31_labelbox_project_queue_settings.png` "Reserved by" and "Clear reservations"), applied to people instead of items.
@@ -215,7 +215,7 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
 
 **Instrument.** Applications decided per reviewer-hour; median days in queue by field; share admitted vs waitlisted vs declined, by field and by country (feeds C6 "time to first engagement" and a fairness check by country, C17); pauses per 100 applications.
 
-**Open questions.** Should "panel at capacity" decisions be automatic (rule) or human per applicant? C8 says a human makes or reviews every accept/decline — recommendation: rule proposes, a human confirms in bulk with a reviewed list, one DR each.
+**Open questions.** Should "panel at capacity" decisions be automatic (rule) or human per applicant? C8 says a human makes or reviews every accept/decline, recommendation: rule proposes, a human confirms in bulk with a reviewed list, one DR each.
 
 ---
 
@@ -238,7 +238,7 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
    - **Credentials**: each with method and state from A-04 ("Medical licence, GMC register lookup, verified 6 Oct, by system + J. Ortiz").
    - **Paid qualification results**: score per criterion vs threshold, the qualification's standard version, the qualification Referee's notes, time taken vs estimate (and whether actual time was paid, C1).
    - **Screening conversation** (v1, if any): transcript first, recording behind a reveal (purpose logged; C15 deletion date shown: "Recording deleted on 12 Jan 2027").
-   - **AI-assist summary** in a bordered well labelled **"AI-generated summary. Check it against the evidence above. It does not decide."** Each claim in the summary is footnoted to the evidence item it came from; unsourced claims are not shown. The summary collapses by default for the first 3 decisions a reviewer makes each day (to avoid anchoring — open question below).
+   - **AI-assist summary** in a bordered well labelled **"AI-generated summary. Check it against the evidence above. It does not decide."** Each claim in the summary is footnoted to the evidence item it came from; unsourced claims are not shown. The summary collapses by default for the first 3 decisions a reviewer makes each day (to avoid anchoring, open question below).
 3. **Context rail (4)**: panel demand for this field (from A-05), similar decided applicants (counts only, for calibration: "Last 30 days in this sub-field: 41 admitted, 12 waitlisted, 9 declined"), applicant's accommodation requests, notes thread (internal).
 4. **Decision panel** (bottom of the rail, sticky): outcome radio (Admit to panel · Admit to waitlist · Decline · Need more information) → reason code (filtered by outcome) → **score band** (auto-filled from qualification; reviewer can't change the band, only add a reason) → reasoning (≥ 2 sentences for decline) → "what would change this" field (mandatory for decline/waitlist: e.g. "A verified board certification", "the panel reopens, expected week of 19 Oct") → **Decide**.
 5. **Preview sheet**: E-14/E-05 and S-25 rendered with the band, reasons and the "ask for a review" route.
@@ -255,7 +255,7 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
 
 **Accessibility.** Tabs follow WAI-ARIA tab pattern; transcript is the primary medium (recording optional) so deaf/hard-of-hearing reviewers are fully served; decision panel errors are announced inline.
 
-**Instrument.** Time per decision; AI-summary open rate; reviewer–AI disagreement rate (assist calibration); decline reasons distribution; share of declines later overturned on review (E-14 "ask for a review" → A-14/A-24) — the key quality metric for vetting.
+**Instrument.** Time per decision; AI-summary open rate; reviewer–AI disagreement rate (assist calibration); decline reasons distribution; share of declines later overturned on review (E-14 "ask for a review" → A-14/A-24), the key quality metric for vetting.
 
 **Open questions.** Default-collapse the AI summary (anti-anchoring) or show it (speed)? Recommend an A/B within ops measured by overturn rate. · Is a second reviewer needed for declines in high-stakes fields (medicine, law)? Recommend yes in MVP.
 
@@ -277,7 +277,7 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
 1. **Queue table** (full width, split view at ≥ 1280px): credential type (licence, degree, board certification, bar admission, employment) · issuer · jurisdiction · method available (registry API / registry manual lookup / issuer email / document review only) · submitted · SLA · assigned.
 2. **Side panel (5 col)** for the selected credential:
    - *Claim*: as entered by the applicant (E-03).
-   - *Registry result*: for API-backed registries, the raw response (name, number, status, expiry, discipline flags) with match scoring per field (name, number, dates) — and the registry's own timestamp.
+   - *Registry result*: for API-backed registries, the raw response (name, number, status, expiry, discipline flags) with match scoring per field (name, number, dates), and the registry's own timestamp.
    - *Manual evidence*: uploaded document (masked by default), issuer correspondence log, screenshot of a manual registry lookup with URL and time (captured by the tool, not uploaded by staff, so it is tamper-evident).
    - *Result*: Verified · Verified with note (e.g. name change) · Unable to verify (with what we tried) · Suspected forgery (→ T&S, two-person rule). Method is mandatory and is what the applicant sees on E-07 ("Checked with the State Bar register on 6 Oct").
 3. **Registry coverage table** (separate tab): every registry we support per country and field, with method and expected turnaround. This table feeds M-37 "credential mix verified against primary records" and E-03 (per-credential method shown before submission).
@@ -318,7 +318,7 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
    - *Honest-state copy preview*: the W-07 / E-19 sentence that will show to practitioners ("No briefs this week in Clinical Medicine. Expected next: week of 19 Oct.").
 3. **Idle practitioners list**: admitted, active, not offered work in 14+ days, with "notify of next brief" and a check that we are not opening intake while these people wait.
 
-**States.** No forecast data: intake defaults to "Waitlist only" — the system fails closed against over-admission. Pipeline-only demand (no SOW): places capped at a configured fraction. Edge: client pauses (cf. `alignerr/30f_labelbox_project_labeling_paused_modal.png`) → planner shows the drop and prompts a review of open intake and of A-10 wind-downs.
+**States.** No forecast data: intake defaults to "Waitlist only", the system fails closed against over-admission. Pipeline-only demand (no SOW): places capped at a configured fraction. Edge: client pauses (cf. `alignerr/30f_labelbox_project_labeling_paused_modal.png`) → planner shows the drop and prompts a review of open intake and of A-10 wind-downs.
 
 **Patterns combined.** Labelbox managed-services phase stepper (`alignerr/69`) for the pipeline stage of each demand source. **New** otherwise: no competitor shows capacity-vs-demand; the market's #1 complaint at Outlier is idle time ("EQ", ≈11% of sampled posts, [VE §4]).
 
@@ -330,7 +330,7 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
 
 **Instrument.** Forecast accuracy (forecast vs actual hours, by horizon); idle-practitioner count; times intake was opened above recommendation; published wait vs realised wait (error must be reported on M-19).
 
-**Open questions.** Probability weights for pipeline deals — Sales or Finance owns them? · Do we notify waitlisted applicants when the expected wait slips by > 7 days? Recommend yes, automatically.
+**Open questions.** Probability weights for pipeline deals, Sales or Finance owns them? · Do we notify waitlisted applicants when the expected wait slips by > 7 days? Recommend yes, automatically.
 
 ---
 ## A-06 Projects list
@@ -386,11 +386,11 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
    - *Obligations timeline* (12 col): a horizontal two-lane timeline for the next 30 days. Lane 1 "To practitioners": standards grace dates, engagement end dates, notice deadlines (the last day a notice can be sent and still meet N days), pay run dates. Lane 2 "To client": delivery batches, pilot go/no-go, SOW milestones. This is the ops twin of the practitioner Standing timeline.
    - *Health tiles* (4 × 3 col): throughput vs plan · κ vs expert ceiling · Referee reversal rate · Work log estimate accuracy (actual/estimate median; if > 1.2, briefs are under-estimated and C1 pays the actual time, so the estimate must be fixed).
    - *Alerts list* (8 col) and *Staffing summary* (4 col: active, onboarding, invited, notice given).
-4. **Workflow tab** (v1 editing; MVP read-only): node canvas — Author → Referee review → Approved → Done / Rework loop → Escalate to second Referee (pattern from `alignerr/64`), with live counts on each node and median dwell time on each edge.
+4. **Workflow tab** (v1 editing; MVP read-only): node canvas, Author → Referee review → Approved → Done / Rework loop → Escalate to second Referee (pattern from `alignerr/64`), with live counts on each node and median dwell time on each edge.
 4a. **Deliveries tab** (MVP; per `35_integration_resolutions.md` R-160): the delivery lead prepares, releases and supersedes batches here, using the Delivery module's `ListDeliveries` and its commands. Rows: batch ID, scheduled date, items, status (Preparing · Ready · Delivered · Accepted · Rework requested · Superseded · Cancelled), SOW criterion results, datasheet link. Actions follow status: Prepare batch, Exclude item (with reason), Mark ready, Deliver, Supersede, Cancel. Someone must release MVP batches, so this tab is the only place batches move.
 5. **Notices tab**: every practitioner-facing notice sent for this project (standards changes, endings, rate *increases*), with DR links and delivery/read receipts.
 
-**States.** Pilot phase: quality tiles compare against client gold (L-10). Client paused: banner "Client paused on 8 Oct. Practitioners keep pay for accepted work. Decide by 10 Oct: resume date or start wind-down (A-10)" — a pause can't sit open-ended, since an indefinite pause is the market's most common silent ending [VE §4 "sudden project cancellation / pause"]. Edge: estimate accuracy > 1.5 → alert to re-estimate briefs; the Work log keeps paying actual time up to the published cap.
+**States.** Pilot phase: quality tiles compare against client gold (L-10). Client paused: banner "Client paused on 8 Oct. Practitioners keep pay for accepted work. Decide by 10 Oct: resume date or start wind-down (A-10)", a pause can't sit open-ended, since an indefinite pause is the market's most common silent ending [VE §4 "sudden project cancellation / pause"]. Edge: estimate accuracy > 1.5 → alert to re-estimate briefs; the Work log keeps paying actual time up to the published cap.
 
 **Patterns combined.** Labelbox project tabs and workflow canvas (`alignerr/34`, `64`), re-skinned with semantic colour only (Part 1 §1.4 risk "saturated node colours"); Mercor's payout-cycle table (`mercor/64`) for the Pay tab. **Different:** the obligations timeline puts practitioner promises on the same plane as client deliveries.
 
@@ -426,11 +426,11 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
    - Hours/week, expected length, **notice days** (minimum from policy; can be increased), wind-down pay formula (auto), monitoring policy (C9; proctoring only if pre-disclosed on the listing), client sector label, required documents.
    - **Terms chip row preview** exactly as E-17 renders it: Notice 14 days · Rate Lock · Paid qualification · Output-only Work log · Client: frontier lab.
    - "New engagement pays less than the practitioner's last on this project family?" check: if yes, the offer carries a mandatory `Pays less than your previous engagement` label (C3).
-4. **Accepted roster** (full width below): practitioners with accepted offers; **rate field shows a lock icon and "Locked 3 Oct (DR-…)"** — no edit control exists for decreases. Increases go through a finance approval.
+4. **Accepted roster** (full width below): practitioners with accepted offers; **rate field shows a lock icon and "Locked 3 Oct (DR-…)"**, no edit control exists for decreases. Increases go through a finance approval.
 
 **States.** No candidates: "No admitted practitioners meet these requirements. Panel intake for Cardiology is closed; open places in A-05." Offer expiry: offers time out after N days and the candidate is told, not left pending. Edge: candidate's minimum > rate → excluded from bulk send with a count ("3 not offered: rate below their private minimum").
 
-**Patterns combined.** Mercor 2024 client "My team" rows and talent search chips (`mercor/84`, `82`) for roster and filters; Mercor's "Rate locked" chip and payout policy acknowledgement (`mercor/27`, `53`) as precedent for the lock. **Different:** the rate lock is structural (no decrease path in the UI or API), and the "pays less" label is automatic — answering Mercor's $21 → $16 re-offer pattern [VE §4].
+**Patterns combined.** Mercor 2024 client "My team" rows and talent search chips (`mercor/84`, `82`) for roster and filters; Mercor's "Rate locked" chip and payout policy acknowledgement (`mercor/27`, `53`) as precedent for the lock. **Different:** the rate lock is structural (no decrease path in the UI or API), and the "pays less" label is automatic, answering Mercor's $21 → $16 re-offer pattern [VE §4].
 
 **Differentiators.** C3 Rate Lock; C2 notice days set at offer time; C9; C13; C14; C17.
 
@@ -506,7 +506,7 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
 
 **States.** Default end date = today + notice days (never earlier). Picking an earlier date shows the wind-down pay line growing live. Edge: an account review (C4) already open for a practitioner → the ending waits on the review, or proceeds with that practitioner's pay held aside only for the disputed items. Edge: practitioner ends voluntarily → no wind-down pay, still final-pay and record entries. Error: pay calculation failure blocks send (we don't send a notice with a wrong number).
 
-**Patterns combined.** Mercor's payout-cycle table (`mercor/64`) extended into a calculator. Anti-pattern explicitly designed out: Mercor's generic "decision to conclude your involvement… scope changes, shifting team needs, or performance" email (`mercor/81`) — three possible reasons, none specific, no pay figure, no contact.
+**Patterns combined.** Mercor's payout-cycle table (`mercor/64`) extended into a calculator. Anti-pattern explicitly designed out: Mercor's generic "decision to conclude your involvement… scope changes, shifting team needs, or performance" email (`mercor/81`), three possible reasons, none specific, no pay figure, no contact.
 
 **Differentiators.** C2 Notice and Wind-Down Pay; C5 Paid in Full (final pay date shown); C4 for quality-based endings; C11 Practice Record entries.
 
@@ -516,7 +516,7 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
 
 **Instrument.** Notice compliance rate (C6 Ledger metric "notice-period compliance", certified in A-26); wind-down pay as share of project billing; ending reasons distribution; questions per ending notice (copy clarity).
 
-**Open questions.** Expected-hours basis for wind-down pay (contracted vs trailing average) — Finance + Legal · Can the client be billed for wind-down pay? (Commercial; affects SOW L-03.)
+**Open questions.** Expected-hours basis for wind-down pay (contracted vs trailing average), Finance + Legal · Can the client be billed for wind-down pay? (Commercial; affects SOW L-03.)
 
 ---
 ## A-11 QA overview
@@ -536,7 +536,7 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
 2. **Headline Ledger figures** (4 tiles, each with n, method, as-of): inter-rater agreement (κ) vs expert ceiling · gold-set accuracy · Referee reversal rate (second Referee overturns first) · challenge rate and challenge success rate.
 3. **Matrix** (12 col): rows = projects, columns = fields; cell = κ with a small bar vs ceiling, colour only in the four semantic tokens; click → project/field detail.
 4. **Detail panel**: κ over time with standard-version markers (so a drop after a release is visible), gold accuracy by criterion, per-Referee agreement with the panel, items with highest disagreement (→ sample inspector shared with L-13).
-5. **Review fairness panel**: rework % and approval % by practitioner cohort (field, country, level) to detect a Referee or a rule that disadvantages a group — pseudonymised (pattern from `alignerr/60` labeling/reviewing tables).
+5. **Review fairness panel**: rework % and approval % by practitioner cohort (field, country, level) to detect a Referee or a rule that disadvantages a group, pseudonymised (pattern from `alignerr/60` labeling/reviewing tables).
 
 **States.** Low n: cells with n below a threshold show "n = 18, too few to report" instead of a number (P3). Error: stale data shows as-of time in `notice`.
 
@@ -550,7 +550,7 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
 
 **Instrument.** QA lead drill-downs; correlation between release dates and κ drops; cohort disparity alerts.
 
-**Open questions.** Choice of κ statistic per brief type (Cohen vs Fleiss vs Krippendorff) and how the "expert ceiling" is estimated — Research to define; this sets the M-33 method note.
+**Open questions.** Choice of κ statistic per brief type (Cohen vs Fleiss vs Krippendorff) and how the "expert ceiling" is estimated, Research to define; this sets the M-33 method note.
 
 ---
 
@@ -602,7 +602,7 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
 **Layout.**
 1. **Set list**: project · standard version · items · source (client gold / our adjudicated / mixed) · last validated · in use (yes/no).
 2. **Set detail table**: item · reference verdict · rationale (required; it is what practitioners see in calibration results E-22) · adjudicated by (≥ 2 qualified Referees + Standards Author) · agreement among adjudicators · practitioner accuracy on item · **disputed** flag (many qualified practitioners disagree with the reference).
-3. **Dispute view**: for items where accuracy is low among high-agreement Referees, prompt re-adjudication — the reference may be wrong. Re-adjudication result can *retroactively remove* the item from everyone's gold scores (never retroactively penalise).
+3. **Dispute view**: for items where accuracy is low among high-agreement Referees, prompt re-adjudication, the reference may be wrong. Re-adjudication result can *retroactively remove* the item from everyone's gold scores (never retroactively penalise).
 
 **States.** Client-provided gold below our adjudication: the item shows both and a client-discussion thread (L-14). Edge: gold item leaks (seen in community) → retire and replace; retirement is a DR.
 
@@ -666,19 +666,19 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
 | **Audience** | QA + T&S investigators |
 | **Priority** | v1 |
 | **Entry** | Signals (process evidence anomalies, client flags, Referee pins "possible AI substitution"); A-11 |
-| **Exits** | Cleared (DR, practitioner may never know if no action taken — recommend: no notice when nothing happens and nothing was restricted); Rework request; escalation to A-22 T&S case when a restriction is proposed |
+| **Exits** | Cleared (DR, practitioner may never know if no action taken, recommend: no notice when nothing happens and nothing was restricted); Rework request; escalation to A-22 T&S case when a restriction is proposed |
 
 **Goal.** Protect labs' "human means human" requirement [VL §1.6] without punishing people on detector scores alone (C16). **Primary action:** "Record finding".
 
 **Layout.**
 1. **Signals queue**: signal type (paste pattern, time-on-brief vs length anomaly, stylistic shift vs the practitioner's own baseline, near-duplicate with model output, client flag) · strength · project · practitioner pseudonym · count of corroborating signals.
-2. **Investigation view**: timeline of the brief session from the Work log (C9-compliant: output-level events like edits, pastes, timing — *no* screen or keystroke capture), the submission, comparison text, and the AI-use policy for that project.
+2. **Investigation view**: timeline of the brief session from the Work log (C9-compliant: output-level events like edits, pastes, timing, *no* screen or keystroke capture), the submission, comparison text, and the AI-use policy for that project.
 3. **Evidence standard checklist** (must be met before proposing a restriction): ≥ 2 independent signals, at least one non-detector; a qualified human's written analysis; the practitioner was asked for their account (an interview or written explanation request is a step, with the template), unless doing so would prejudice an active fraud investigation (Legal approval).
 4. **Outcomes**: Cleared · Coaching/rework (no restriction, paid as normal) · Propose restriction (→ A-22 with evidence bundle).
 
 **States.** Detector-only signal: case cannot advance past "Needs corroboration". Edge: project policy allowed grammar tools → signals from them are suppressed.
 
-**Patterns combined.** Labelbox's optional AI critic (`alignerr/46`, `47`) shows the opposite case — our workspace logs whether the labelled AI critic was used, so authorised use is never mistaken for substitution. Context: OpenAI/Mercor Project Lily removals, where the project itself warned that AI detectors are unreliable [VL §1.6].
+**Patterns combined.** Labelbox's optional AI critic (`alignerr/46`, `47`) shows the opposite case, our workspace logs whether the labelled AI critic was used, so authorised use is never mistaken for substitution. Context: OpenAI/Mercor Project Lily removals, where the project itself warned that AI detectors are unreliable [VL §1.6].
 
 **Differentiators.** C16 published authenticity controls; C4 (evidence before restriction); C9 (no keystroke logging).
 
@@ -709,7 +709,7 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
 3. **On-time panel** (4 col): on-time rate last 13 weeks (Ledger figure), late runs and their compensation totals, open rail failures.
 4. **Pre-run checks list** for the next run: unresolved holds (each must be inside its SLA, or the run lists them for release); missing payout setup (practitioners notified, and amounts carried, never forfeited); FX rates locked at time; sanctions screening complete.
 
-**States.** Late (past scheduled date): status `restricted` "Late"; the system automatically creates late-compensation lines (E-34) per the published formula and posts to the status page. The practitioner email (S-27) states the delay, the cause in plain words, the new date and the compensation — contrast `mercor/71` "delayed… You don't need to do anything" without a date or remedy. Edge: rail outage in one country → partial send with that country's lines retried and compensated.
+**States.** Late (past scheduled date): status `restricted` "Late"; the system automatically creates late-compensation lines (E-34) per the published formula and posts to the status page. The practitioner email (S-27) states the delay, the cause in plain words, the new date and the compensation, contrast `mercor/71` "delayed… You don't need to do anything" without a date or remedy. Edge: rail outage in one country → partial send with that country's lines retried and compensated.
 
 **Patterns combined.** Mercor payout-cycle table (`mercor/64`) and schedule acknowledgement (`mercor/53`); Handshake KPI tiles (`handshake/60`). **New:** automatic late compensation.
 
@@ -739,7 +739,7 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
 
 **Layout.**
 1. **Header**: run ID, cycle, scheduled date, status, preparer, approver slot, totals by currency.
-2. **Line-type summary** (Pay statement table component, shared with E-30): brief time · qualification time (C1) · calibration/training (C1) · Referee reviews · wind-down pay (C2) · late compensation (C5) · released holds (C5) · adjustments (each with DR) — count and amount per type.
+2. **Line-type summary** (Pay statement table component, shared with E-30): brief time · qualification time (C1) · calibration/training (C1) · Referee reviews · wind-down pay (C2) · late compensation (C5) · released holds (C5) · adjustments (each with DR), count and amount per type.
 3. **Practitioner lines table**: pseudonym · country · rail · gross by type · held (with reason and SLA) · net · status. Filters by type, exception, country.
 4. **Exceptions panel**: lines that need a decision (e.g. Work log time edited by practitioner over a threshold, `handshake/24` edit-with-reason precedent; amount > 3× practitioner median). Exceptions can be **paid** or **sent to dispute** (A-19); they cannot be silently dropped.
 5. **Approval bar**: checklist (all exceptions resolved; holds inside SLA; totals match the funding transfer) → Approve and send.
@@ -756,7 +756,7 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
 
 **Instrument.** Exceptions per run; time preparer → approver; statement publication lag (target 0).
 
-**Open questions.** Minimum payout threshold (if any) and whether carry-over is allowed — must never delay pay owed at account closure (C5).
+**Open questions.** Minimum payout threshold (if any) and whether carry-over is allowed, must never delay pay owed at account closure (C5).
 
 ---
 
@@ -791,7 +791,7 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
 
 **Instrument.** Adjustments per 1,000 lines; hold age distribution; closures blocked by owed pay.
 
-**Open questions.** Retention period for pay records (tax law) vs C15 deletion schedule — Legal.
+**Open questions.** Retention period for pay records (tax law) vs C15 deletion schedule, Legal.
 
 ---
 
@@ -811,7 +811,7 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
 1. **Tabs**: Disputes (opened by practitioners) · Holds (opened by us).
 2. **Table**: ID · type · practitioner · amount · reason code · linked case/review · opened · SLA (`SLA-DISPUTE` or `SLA-HOLD-REVIEW`) · status.
 3. **Detail**: the specific lines in dispute (not the whole balance), the practitioner's statement, Work log evidence, reviewer notes; decision panel (Pay in full · Pay part, with reasons · Uphold hold pending case) and the preview sheet for E-32.
-4. **Hold rules** (enforced, shown as a side note): a hold covers only disputed lines; undisputed pay continues in normal runs; a hold may not outlive the review it waits on; release of held funds within `SLA-RELEASE` after a successful review; a hold converts to a deduction only after a human fraud finding (A-22, two-person) — the only exception in C5.
+4. **Hold rules** (enforced, shown as a side note): a hold covers only disputed lines; undisputed pay continues in normal runs; a hold may not outlive the review it waits on; release of held funds within `SLA-RELEASE` after a successful review; a hold converts to a deduction only after a human fraud finding (A-22, two-person), the only exception in C5.
 
 **States.** Hold without a linked case is impossible to create. Hold at SLA → automatic escalation to finance lead, and the A-01 "holds older than review" tile goes `restricted`.
 
@@ -879,7 +879,7 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
 3. **Open cases table**: case ID · type (fraud · impersonation · account sharing · undisclosed AI use · confidentiality · harassment) · stage (Investigating · Proposed restriction · Notice sent · Under review (appeal) · Closed) · practitioner informed? · pay held? · SLA clocks.
 4. **Restrictions active** list: every live restriction with its notice DR, appeal status and expiry/review date. Nothing restricted is invisible here.
 
-**States.** Automated rule suggests "suspend": **no automated restriction exists**; rules create signals only. The single exception — immediate *protective* lock in a confirmed account takeover — protects the practitioner, notifies them within 1 h, and a human reviews within 1 bd.
+**States.** Automated rule suggests "suspend": **no automated restriction exists**; rules create signals only. The single exception, immediate *protective* lock in a confirmed account takeover, protects the practitioner, notifies them within 1 h, and a human reviews within 1 bd.
 
 **Patterns combined.** None from competitors to adopt; Handshake's account-under-review modal (`handshake/65`) and Alignerr's account-removed screen (`alignerr/51`) are the outputs this queue must never produce.
 
@@ -891,7 +891,7 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
 
 **Instrument.** Signals → cases → restrictions → appeals → overturns funnel (Ledger: removals, appeals, outcomes); rule precision per rule ID.
 
-**Open questions.** Thresholds for when a practitioner is told an investigation exists (vs after a finding) — balance of C4 with fraud investigations; Legal.
+**Open questions.** Thresholds for when a practitioner is told an investigation exists (vs after a finding), balance of C4 with fraud investigations; Legal.
 
 ---
 
@@ -911,7 +911,7 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
 1. **Case header**: ID, type, stage, practitioner pseudonym, Standing chip, clocks, conflict panel.
 2. **Evidence locker** (8 col): immutable items (hash, captured by, time, source), each with a *practitioner-visible?* toggle and, if hidden, a mandatory redaction reason (e.g. "would reveal another person's data"). Default is visible.
 3. **Findings** (structured): what happened · which rule (agreement clause / community rule, linked) · evidence items supporting each finding · practitioner's account (requested/received).
-4. **Proposed action panel**: restriction scope (one engagement · all new briefs · account access) — choose the least restrictive that addresses the risk; duration or review date; pay effect (hold specific lines → A-19; *fraud finding* is a separate, two-person decision required before any deduction); notice template.
+4. **Proposed action panel**: restriction scope (one engagement · all new briefs · account access), choose the least restrictive that addresses the risk; duration or review date; pay effect (hold specific lines → A-19; *fraud finding* is a separate, two-person decision required before any deduction); notice template.
 5. **Preview sheet** of E-41: specific reason + evidence + what is restricted + pay held aside + "Ask for a review" + the N-day SLA + DR ID.
 6. **Context rail**: practitioner's history (prior cases, review record summary), linked engagements and their delivery leads (excluded from deciding), audit drawer.
 
@@ -944,8 +944,8 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
 **Goal.** Sensitive work stays opt-in, premium-paid, capped and supported, and stepping away carries no penalty (C14). **Primary action:** "Acknowledge and refer".
 
 **Layout.**
-1. **Requests queue**: step-away, counselling request, harmful-content report from W-08 — each with `SLA-WELFARE`.
-2. **Exposure monitor** (aggregate, per project): practitioners on Protected briefs; hours of exposure per practitioner per week vs cap; cap breaches (system blocks further assignment at cap, and this shows any overrides — which should be zero).
+1. **Requests queue**: step-away, counselling request, harmful-content report from W-08, each with `SLA-WELFARE`.
+2. **Exposure monitor** (aggregate, per project): practitioners on Protected briefs; hours of exposure per practitioner per week vs cap; cap breaches (system blocks further assignment at cap, and this shows any overrides, which should be zero).
 3. **No-penalty audit**: compares review records, offers and pay of practitioners who stepped away vs those who didn't, to prove stepping away has no penalty.
 4. **Individual view** (welfare lead only, strictly need-to-know): opt-in status, exposure, referrals made (not content of counselling).
 
@@ -980,12 +980,12 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
 **Layout.**
 1. **Header**: SLA performance (Ledger figure: decided within N bd, last 90 days), open count, at-risk count.
 2. **Table**: appeal ID · original decision type (restriction · ending · application decline · level withdrawal) · field · submitted · `SLA-APPEAL` clock · pay held amount · assigned · **eligibility**: the conflict check result for the viewer ("You are eligible" / "Excluded: you approved DR-…").
-3. **Filters**: decision type, field, SLA state, pay held (yes/no — appeals with held pay sort first).
+3. **Filters**: decision type, field, SLA state, pay held (yes/no, appeals with held pay sort first).
 4. **Assignment rule**: "Take next eligible" skips cases where the viewer is excluded; reviewers cannot see excluded cases' content at all (only that they exist).
 
 **States.** No eligible reviewer (e.g. all excluded) → automatic escalation to the appeals lead to bring an external reviewer; clock continues. Edge: practitioner adds new evidence → clock does not restart (it can be extended by up to N bd only with the practitioner's agreement, recorded).
 
-**Patterns combined.** Queue pattern from `alignerr/34`. **New** otherwise: "There is no appeal process" (Handshake via BI) and "This decision is final" (Alignerr, Outlier) [VE §4] — the market default is no queue at all.
+**Patterns combined.** Queue pattern from `alignerr/34`. **New** otherwise: "There is no appeal process" (Handshake via BI) and "This decision is final" (Alignerr, Outlier) [VE §4], the market default is no queue at all.
 
 **Differentiators.** C4 (independent human, N days); C5 (held pay prioritised); C6 (appeal counts and outcomes).
 
@@ -1012,7 +1012,7 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
 **Goal.** Decide with written reasoning that is published to the practitioner verbatim. **Primary action:** "Publish decision".
 
 **Layout (8 + 4).**
-1. **Original decision**: the DR as recorded, including the practitioner-visible snapshot (what they were told), evidence (all of it, including items hidden from the practitioner, with redaction reasons — the reviewer judges whether redaction was justified).
+1. **Original decision**: the DR as recorded, including the practitioner-visible snapshot (what they were told), evidence (all of it, including items hidden from the practitioner, with redaction reasons, the reviewer judges whether redaction was justified).
 2. **Practitioner's statement and attachments** (E-42), in full.
 3. **Reviewer workspace**: notes (internal); ability to request more information from the practitioner or the original team (clock rules as A-24).
 4. **Decision panel**: Upheld · Partly upheld (e.g. restriction narrowed) · Overturned. Remedies auto-listed by outcome: release held pay (amount, date), restore access/level/record entries, remove review from record, compensation for late release. **Reasoning** (required; practitioner-facing, shown verbatim; linter blocks "final", "no appeal" and other §5.2 words); "what happens next" (for upheld: what the practitioner can do, e.g. the restriction's review date, data download).
@@ -1081,7 +1081,7 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
 
 **Layout.**
 1. **Register table** (C1–C22): commitment · owner · policy (doc link + version) · enforcing system (the A-pages and rules, e.g. C4 → A-22, A-24, A-25, preview sheet rule) · metric (A-26 ID, value, status) · Ops / Legal / Finance sign-off ticks · **public status** (Not claimable · Claimable · Claimed on N pages) · last breach.
-2. **Commitment detail**: parameter values (e.g. N = 10 bd for appeals) with change history; enforcement test results (automated tests that prove the control exists — e.g. "attempt to send restriction without evidence → blocked: pass"); breaches in the last 90 days with reasons; public pages that state the claim (from the CMS).
+2. **Commitment detail**: parameter values (e.g. N = 10 bd for appeals) with change history; enforcement test results (automated tests that prove the control exists, e.g. "attempt to send restriction without evidence → blocked: pass"); breaches in the last 90 days with reasons; public pages that state the claim (from the CMS).
 3. **Revoke claimability**: if a control fails or breaches exceed a threshold, any sign-off holder can revoke; the CMS swaps the gated copy to its fallback (e.g. "We publish what we commit to and when" instead of the claim).
 
 **States.** Parameter not set (N) → public status locked to "Not claimable". Edge: Legal hasn't confirmed "guarantee" wording → gated copy uses the non-guarantee variant (playbook §7.1, §10.2).
@@ -1150,7 +1150,7 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
 1. **Tabs**: Requests · Roles · People · Access log · Reviews (quarterly access review).
 2. **Roles matrix**: roles × permissions (read masked / reveal PII / decide / approve / export), with field and client scopes.
 3. **People**: staff, roles, client scopes, last access, expiry (time-bound grants by default, e.g. 90 days).
-4. **Access log**: every PII reveal and client-data view, with purpose; filters by client — the client-relevant slice syncs to L-19 so a lab's security team sees our staff access to their data.
+4. **Access log**: every PII reveal and client-data view, with purpose; filters by client, the client-relevant slice syncs to L-19 so a lab's security team sees our staff access to their data.
 5. **Quarterly review**: managers confirm or revoke each grant; unconfirmed grants expire.
 
 **States.** Break-glass access (incident) → allowed with mandatory post-hoc review within 24 h, notifying the client per contract.
@@ -1165,7 +1165,7 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
 
 **Instrument.** Grants open > 90 days; break-glass events; access reviews on time.
 
-**Open questions.** SOC 2 control mapping per permission — Security.
+**Open questions.** SOC 2 control mapping per permission, Security.
 
 ---
 
@@ -1203,7 +1203,7 @@ Queue table · Saved view tabs · Filter rail with counts (pattern from `aligner
 
 **Instrument.** Lint failures by rule; template versions per quarter; practitioner reply/question rate per template (clarity).
 
-**Open questions.** Localisation workflow (Alignerr's machine-translated failures, `teardowns/alignerr.md` localisation section) — recommend human-reviewed translations for C2/C4/C5 templates before launching any locale.
+**Open questions.** Localisation workflow (Alignerr's machine-translated failures, `teardowns/alignerr.md` localisation section), recommend human-reviewed translations for C2/C4/C5 templates before launching any locale.
 
 ---
 

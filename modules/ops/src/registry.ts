@@ -57,11 +57,11 @@ export { subscribers } from './subscribers';
 export { jobs, type JobDeclaration } from './jobs';
 
 // Command definitions the web app's Server Actions dispatch through `runCommand` (apps/web is the app, not another
-// module — 25 §5.4; precedent: @pantheons/profile re-exports its desk commands for the vetting pages).
+// module, 25 §5.4; precedent: @pantheons/profile re-exports its desk commands for the vetting pages).
 export { OptIntoProtectedAssignments, UpdateProtectedSettings, StepAwayFromProtected } from './commands/protected';
 export { OpenWelfareRequest, AcknowledgeWelfareRequest, AttestCounsellingAttendance } from './commands/welfare';
 
-// 25's two CI endpoints (25 §4.10, §7; 33 §7.2 "Reporting to A-27"; 35 R-090). They carry no schedule row — nothing
-// dispatches them, `main.yml`'s `report` job calls them — so `jobs.ts` cannot declare them and the jobs route has
+// 25's two CI endpoints (25 §4.10, §7; 33 §7.2 "Reporting to A-27"; 35 R-090). They carry no schedule row, nothing
+// dispatches them, `main.yml`'s `report` job calls them, so `jobs.ts` cannot declare them and the jobs route has
 // to name the definitions. `apps/web/src/server/job-endpoints.ts` is the only caller.
 export { ListEnforcementTests, RecordEnforcementTests } from './commands/jobs';

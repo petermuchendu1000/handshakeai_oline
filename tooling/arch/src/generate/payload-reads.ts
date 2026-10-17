@@ -164,7 +164,7 @@ interface HelperFacts {
   readonly reads: { line: number; path: string[]; guard: ReadGuard }[];
   readonly opaque: { line: number; reason: string }[];
   /**
-   * A read whose key is one of this helper's own parameters — `payload(e)[sourceKey]` in a factory such as pay's
+   * A read whose key is one of this helper's own parameters, `payload(e)[sourceKey]` in a factory such as pay's
    * `fixedUnit(sourceType, paySubject, sourceKey)`. The key is a string literal at the call site, so it resolves
    * there rather than being written off as unreadable.
    */
@@ -226,7 +226,7 @@ function scanFile(module: string, file: string, source: ts.SourceFile, descripto
   const lineOf = (n: ts.Node): number => source.getLineAndCharacterOfPosition(n.getStart(source)).line + 1;
 
   /**
-   * Local one-liners that turn an `unknown` payload value into a value or null — `const id = (v: unknown) => typeof
+   * Local one-liners that turn an `unknown` payload value into a value or null, `const id = (v: unknown) => typeof
    * v === 'string' && v.length > 0 ? toUuid(v) : null`. A read through one of these is guarded; the test is the
    * helper's own body, not its name, so a helper that only coerces (`String`, `Number`) is not counted.
    */
@@ -281,7 +281,7 @@ function scanFile(module: string, file: string, source: ts.SourceFile, descripto
     const classify = (expr: ts.Expression): Root | null => {
       const n = stripWrappers(expr);
       if (ts.isIdentifier(n)) return roots.get(n.text) ?? null;
-      // `payload(e)` / `payloadOf(event)` — a local accessor that returns `e.payload`.
+      // `payload(e)` / `payloadOf(event)`, a local accessor that returns `e.payload`.
       if (ts.isCallExpression(n) && n.arguments.length >= 1 && ts.isIdentifier(n.expression) && /^payload/i.test(n.expression.text)) {
         const arg = n.arguments[0];
         return arg !== undefined && ts.isExpression(arg) && classify(arg) === 'event' ? 'payload' : null;
@@ -313,7 +313,7 @@ function scanFile(module: string, file: string, source: ts.SourceFile, descripto
         if (ts.isTypeOfExpression(parent) || ts.isPrefixUnaryExpression(parent)) return 'tested';
         if (ts.isConditionalExpression(parent) && parent.condition === node) return 'tested';
         if (ts.isIfStatement(parent) && parent.expression === node) return 'tested';
-        // `const origin = p['origin']; if (origin === null || …) return …` — the guard is a later statement, so the
+        // `const origin = p['origin']; if (origin === null || …) return …`, the guard is a later statement, so the
         // binding's own name is looked for in a test inside the same function. Textual, and deliberately generous:
         // this decides a warning, never an error.
         if (ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name)) {
@@ -411,7 +411,7 @@ function scanFile(module: string, file: string, source: ts.SourceFile, descripto
         if (nested !== undefined) record(node, nested);
       }
       if (ts.isPropertyAccessExpression(node) && node.name.text === 'payload' && classify(node.expression) === 'event') record(node, []);
-      // `payload(e)['key']` — the accessor call is itself the payload object.
+      // `payload(e)['key']`, the accessor call is itself the payload object.
       if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && /^payload/i.test(node.expression.text) && classify(node) === 'payload') record(node, []);
       // A nested function (a factory's returned handler, a `.map` callback, a plan builder) sees the enclosing
       // roots, so the walk continues in the same scope; its own envelope/payload parameters are added to them.
@@ -595,9 +595,20 @@ export function scanPayloadReads(): PayloadReadScan {
 
 /**
  * The undeclared payload reads that existed when check 11 was written, as a **shrinking backlog**: each is a key a
- * subscriber reads that the owning module's generated descriptor does not declare, so `.passthrough()` hands the
- * handler `undefined`. Each is reported as a warning rather than failing the build, because fixing one is the
- * owning module's call — sometimes a renamed key, sometimes a field the producer genuinely does not publish and the
+ * subscriber reads that the owning module's generated descriptor does not declare.
+ *
+ * WHAT "NOT DECLARED" DOES AND DOES NOT MEAN. An undeclared read hands the handler `undefined` only when the
+ * producer does not SEND the key. `payload` is `.passthrough()` and the envelope carries `parsed.data`, so a key the
+ * producer emits without declaring arrives at the consumer intact and the read works (checked against this repo's
+ * zod 4.6.5, not assumed). The two cases are opposite in consequence and were conflated when this list was triaged
+ * by hand: one is a dead handler, the other is a contract that merely understates itself. Check 14 is what tells
+ * them apart, and it now reports ZERO emitted-but-undeclared keys, so every entry below really is a key its
+ * producer does not send, with one coverage limit worth naming: check 14 reads `ctx.emit(…)` call sites under each
+ * module's `src`, so events emitted by a DATABASE function (26's SLA clock events through `_emit_clock_event`) are
+ * outside it and still need the eye.
+ *
+ * Each is reported as a warning rather than failing the build, because fixing one is the
+ * owning module's call, sometimes a renamed key, sometimes a field the producer genuinely does not publish and the
  * consumer has to query for instead. A *new* undeclared read is an error, and an entry that no longer matches any
  * read is itself a warning, so fixing one never breaks the build. **Nothing is added to this list.**
  *
@@ -606,29 +617,41 @@ export function scanPayloadReads(): PayloadReadScan {
  * Triaged on 11 October 2026 against each owner's §5.3 table. The verdicts, by what the fix is:
  *
  * *A renamed or mis-numbered key; the value is there under another name.*
- *   `content|ops.commitment.claimability_changed|*`  25 publishes `commitment_code, from, to, event_kind`. 23 reads
- *     `commitment_id ?? code` and `claimability ?? status`, so `code` is always `''`, the `^C(1–22)$` test fails and
- *     **the commitment claimability cache is never written** — M-01's claim chips have no source.
+ *   `content|ops.commitment.claimability_changed|*`  FIXED, and the verdict recorded here was true when written and
+ *     is not any more. It read: 23 reads `commitment_id ?? code` and `claimability ?? status`, so `code` is always
+ *     `''`, the `^C(1–22)$` test fails and **the commitment claimability cache is never written**. 23 now reads 25's
+ *     own `commitment_code` and `to` FIRST, so the cache is written and M-01's claim chips have their source; the
+ *     four old spellings were left as fallbacks for a while and are now deleted, because no producer has ever sent
+ *     one (`ops/commands/register.ts` emits the four declared keys and nothing else). All four entries gone.
  *   `content|labs.engagement.opened|field_id`        13 publishes `field_ids` (plural, an array).
  *   `work|staffing.placement.started|locked_rate.unit` 14 publishes the unit beside it, as `rate_unit`.
- *   `pay|work.work_session.closed|brief_id` and `field_id`, `project_id`, `estimate_*`, `rate_quote_id`, and
+ *   `pay|work.work_session.closed|brief_id` and `field_id`, `project_id`, `rate_quote_id`, and
  *     `pay|work.brief.submitted|field_id`            deliberate forward reads, already explained in 17's handler:
  *     15 holds none of them (R-021) and `AccrueWorkTime` resolves the field from 14 and the quote from 17's own
  *     card lookup. Harmless, and the clearest example of what `.passthrough()` buys; left as written, on the list so
  *     the next reader does not have to rediscover that they are intentional (ADR-0041).
+ *     `estimate_min_seconds` and `estimate_max_seconds` were on this line too, and did not belong: 15 DOES hold
+ *     them and `emitSessionClosed` has always sent them. The cell simply said "estimate range" in prose the
+ *     generator cannot read, so 17 was reading two values the contract denied. Declared, and both entries gone.
  *
  * *A key no producer publishes; the consumer needs a query or the owner needs to publish it.*
- *   `delivery|quality.agreement.computed|scope_kind`, `delivery_batch_id`  16 publishes `run_id, project_id, as_of`.
- *     `scope_kind === 'batch'` is never true, so **`delivery.ResumeBatchAgreement` has never run**: a batch paused
- *     for agreement is never resumed by this path.
+ *   `delivery|quality.agreement.computed|scope_kind`, `delivery_batch_id`  RESOLVED, and the verdict recorded here
+ *     was wrong. It read: "`scope_kind === 'batch'` is never true, so **`delivery.ResumeBatchAgreement` has never
+ *     run**". 16 emits both keys (`compute-core.ts` sets `scopeKind = run.batchId ? 'batch' : …` and spreads
+ *     `delivery_batch_id` beside it); only the §5.3 cell, "scopes summary", left them out of the descriptor, and
+ *     passthrough carried them to the handler the whole time. Nothing was dead: the guard is reachable whenever a
+ *     batch-scoped run completes. The cell now names all six keys, so the contract agrees with the wire.
  *   `content|quality.agreement.computed|snapshot_id`, `supersedes_snapshot_id`  same event; the stale-ceiling audit
  *     note is never written.
  *   `labs|delivery.batch.*|project_id`, `engagement_id`; `labs|quality.item.finalised|*`  21 and 16 publish
  *     `batch_id` / `item_id` only; 13 has to resolve the project and engagement from those.
  *   `labs|quality.lab_issue.resolved|clause_key`, `summary`; `platform|*|lab_org_id`;
  *     `iam|comms.message.bounced|recipient_address_sha256`, `contact_point_id`;
- *     `ops|ledger.metric_computation.completed|breach_rate_bps`; `standing|pay.late_compensation.issued|remedy_id`;
- *     `profile|staffing.offer.accepted|requires_background_check`; `work|quality.*|*`;
+ *     `ops|ledger.metric_computation.completed|breach_rate_bps` (now `25` §11 Q-25-18 and `20` §11 Q-20.14: 20
+ *     publishes no figure at all, so the A-27 breach-rate alert has never fired);
+ *     `standing|pay.late_compensation.issued|remedy_id`;
+ *     `profile|staffing.offer.accepted|requires_background_check` (now `13` §11 Q-25: nothing anywhere stores or
+ *     publishes the fact, and 12's checklist hard-codes `false` on the same gap); `work|quality.*|*`;
  *     `work|standing.restriction.imposed|in_flight_policy`; `support|iam.lab_member.suspended|user_id`;
  *     `comms|iam.auth_email.sent|email_action_type`  all the same shape: the handler's condition can never be met,
  *     or it calls its command with a missing argument. `profile|staffing.offer.accepted` and
@@ -645,14 +668,8 @@ export const KNOWN_UNDECLARED_PAYLOAD_READS: readonly string[] = [
   'comms|iam.auth_email.sent|email_action_type',
   'content|labs.engagement.closed|field_id',
   'content|labs.engagement.opened|field_id',
-  'content|ops.commitment.claimability_changed|claimability',
-  'content|ops.commitment.claimability_changed|code',
-  'content|ops.commitment.claimability_changed|commitment_id',
-  'content|ops.commitment.claimability_changed|status',
   'content|quality.agreement.computed|snapshot_id',
   'content|quality.agreement.computed|supersedes_snapshot_id',
-  'delivery|quality.agreement.computed|delivery_batch_id',
-  'delivery|quality.agreement.computed|scope_kind',
   'iam|comms.message.bounced|contact_point_id',
   'iam|comms.message.bounced|recipient_address_sha256',
   'iam|staffing.placement.ended|practitioner_id',
@@ -670,8 +687,6 @@ export const KNOWN_UNDECLARED_PAYLOAD_READS: readonly string[] = [
   'ops|work.work_session.closed|brief_id',
   'pay|work.brief.submitted|field_id',
   'pay|work.work_session.closed|brief_id',
-  'pay|work.work_session.closed|estimate_max_seconds',
-  'pay|work.work_session.closed|estimate_min_seconds',
   'pay|work.work_session.closed|field_id',
   'pay|work.work_session.closed|project_id',
   'pay|work.work_session.closed|rate_quote_id',
@@ -688,9 +703,12 @@ export const KNOWN_UNDECLARED_PAYLOAD_READS: readonly string[] = [
   'vetting|work.brief.voided|practitioner_id',
   'work|quality.challenge.assigned|referee_practitioner_id',
   'work|quality.review.started|engagement_id',
-  'work|staffing.placement.rate_raised|locked_rate',
-  'work|staffing.placement.rate_raised|rate',
-  'work|staffing.placement.started|locked_rate.unit',
-  'work|staffing.placement.started|rate',
+  // The four `work|staffing.placement.*` entries are gone: check 11 reported them stale ("no subscriber reads it
+  // any more"), and the reads really have been fixed. `modules/work/src/subscribers.ts` now reads `locked_rate`
+  // as the declared `{ amount_minor, currency }` sibling of `rate_unit` instead of the nested `locked_rate.unit`
+  // that found nothing on every placement, and `staffing.placement.rate_raised` passes `rate: null` and reads
+  // nothing at all, because that payload carries `old_rate`/`new_rate` and no unit, so there is no complete rate
+  // in it to read and `RaiseEligibilityRate` queries 14 for one. The reasoning is in that file's own comment at
+  // the `rateFrom` helper; this note only records why four entries left the list.
   'work|standing.restriction.imposed|in_flight_policy',
 ];

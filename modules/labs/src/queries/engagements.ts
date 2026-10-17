@@ -75,7 +75,7 @@ export const getEngagementTerms = defineQuery(GetEngagementTerms, {
       // secret from the system that enforces the cap, so 14's offer composer, the tenant, staff and a practitioner
       // already on the engagement read the real count, and only a caller reading because the listing is live or
       // closed sees the listing's own answer. The flag says which case a null is, so "the lab stated no cap" is
-      // never confused with "the lab withheld it from the listing" — the first must refuse an offer, the second
+      // never confused with "the lab withheld it from the listing", the first must refuse an offer, the second
       // must not.
       placesCount: listingOnly && listing !== null && !listing.showPlacesCount ? null : e.placesCount,
       placesCountWithheldFromListing: listing !== null && !listing.showPlacesCount,
@@ -93,7 +93,7 @@ export const getEngagementTerms = defineQuery(GetEngagementTerms, {
  * model they do, so its audience is theirs. It is the narrower surface that `vetting.StartApplicationIntent`
  * needed: that command is anonymous by 12 §5.1 and §6.1, it was calling `GetEngagementTerms`, and the kernel runs
  * a callee with the caller's actor, so every E-01 apply refused with `LABS.UNAUTHENTICATED` and the seeded Apply
- * path died at step 11. Widening the terms guard was not the cure — the terms require `labOrgId`, `projectId`,
+ * path died at step 11. Widening the terms guard was not the cure, the terms require `labOrgId`, `projectId`,
  * `rateCardId` and `rateMethodVersionId`, and the `anon` role has no select on any of them
  * (`…410200_labs_create_engagements.sql:437`), so an admitted anonymous caller would have met
  * `permission denied for table engagements` instead.

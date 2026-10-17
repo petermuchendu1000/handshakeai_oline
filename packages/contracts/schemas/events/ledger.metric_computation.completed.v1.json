@@ -15,7 +15,11 @@
       "kind": {},
       "status": {},
       "period": {},
-      "as_of": {}
+      "as_of": {},
+      "computations": {
+        "type": "array",
+        "items": {}
+      }
     },
     "required": [
       "computation_id",
@@ -24,7 +28,8 @@
       "kind",
       "status",
       "period",
-      "as_of"
+      "as_of",
+      "computations"
     ],
     "additionalProperties": {},
     "$defs": {

@@ -253,7 +253,7 @@ export const CreditOutageTime = defineCommand({
         const dr = await ctx.recordDecision({
           action: 'TIME-CREDIT/outage',
           // `FAMILY/code`: `standing._record_decision` splits the reason code on `/` to resolve it in the published
-          // taxonomy (18 §2.2), so `TIME-CREDIT-OUTAGE` could never resolve — and the taxonomy cannot even hold it
+          // taxonomy (18 §2.2), so `TIME-CREDIT-OUTAGE` could never resolve, and the taxonomy cannot even hold it
           // (`ck_reason_codes__code` is `^[a-z][a-z0-9_]{1,63}$`).
           reasonCode: 'TIME-CREDIT/outage',
           reasoning: `Work log credit for time lost to platform incident ${input.incidentRef}.`,

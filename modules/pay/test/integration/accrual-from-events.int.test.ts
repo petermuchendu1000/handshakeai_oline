@@ -4,7 +4,7 @@
  *
  * 1. `pay_subject` is on the payload, so the handler prices the session straight away instead of dropping it for
  *    the nightly re-accrual.
- * 2. `field_id` and `rate_quote_id` are **not** on the payload and never will be — 15 holds neither and may not
+ * 2. `field_id` and `rate_quote_id` are **not** on the payload and never will be, 15 holds neither and may not
  *    read 14's (R-021). 17 resolves the field from `staffing.GetPlacementSummary` and fails closed when the
  *    placement cannot be read, rather than pricing a field-rated subject off the generic card (AP11, C3).
  */

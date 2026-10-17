@@ -13,13 +13,13 @@ export const sql = sqlOf;
 /**
  * A domain id on its way into a `uuid` column or a `::uuid` cast (00 §3.2, §9.1).
  *
- * Typed ids (`dcr_01J…`) are the currency of the command layer — `ctx.recordDecision` returns one — while the
+ * Typed ids (`dcr_01J…`) are the currency of the command layer, `ctx.recordDecision` returns one, while the
  * database stores uuids, so every `${id}::uuid` is a conversion point. Writing the typed id straight in fails
  * the cast with `22P02`, which aborts the whole transaction and reaches the caller as an opaque `25P02` with the
  * cause only in the Postgres log: a value the TypeScript types accept, rejected at run time.
  *
  * Applied at the SINK rather than at each call site on purpose. There are far more callers than columns, so the
- * next field added to the same insert cannot be the one that was missed — which is how `decision_record_id`
+ * next field added to the same insert cannot be the one that was missed, which is how `decision_record_id`
  * came to be cast raw in four separate places here.
  */
 export function uuidOf(value: string | null | undefined): string | null {

@@ -10,7 +10,7 @@
  *
  *  1. **No addresses are hard-coded here.** A persona's address comes from the environment
  *     (`E2E_PERSONA_<KEY>_EMAIL`). An absent one throws `MissingPersona`, which names the persona, the
- *     variable and the seed profile — so a suite run against an unseeded stack says what is missing
+ *     variable and the seed profile, so a suite run against an unseeded stack says what is missing
  *     instead of failing on a selector thirty lines later. No credential of any kind is in this repo.
  *  2. **The suite produces `storageState`, not the seeder.** §3.5's phrase "stored login states" is
  *     read as the seeder guaranteeing stable identities, not as it writing Playwright state files: a
@@ -94,7 +94,7 @@ export const PERSONAS: Readonly<Record<PersonaKey, PersonaSpec>> = {
     totp: false,
     goldenAction: 'accept a delivery (L-?? delivery batch acceptance)',
     world: [
-      'tenant admin of exactly one tenant — "Example Lab A" as `minimal` names it, never both tenants, so cross-tenant reads stay testable',
+      'tenant admin of exactly one tenant, "Example Lab A" as `minimal` names it, never both tenants, so cross-tenant reads stay testable',
       'one project in delivery with one batch awaiting acceptance',
       'a panel of at least two practitioners visible to the tenant, one of them the `practitioner` persona, so the canary scan has something to find if pseudonymity breaks',
     ],
@@ -116,7 +116,7 @@ export const PERSONAS: Readonly<Record<PersonaKey, PersonaSpec>> = {
     goldenAction: 'approve a pay run (second half; a different person, 25 §4.12 separation of duties)',
     world: [
       'staff with the pay-approver role and a seeded TOTP secret',
-      'a DIFFERENT natural person from `ops_pay_preparer` — the same account for both would make the separation-of-duties assertion vacuous',
+      'a DIFFERENT natural person from `ops_pay_preparer`, the same account for both would make the separation-of-duties assertion vacuous',
     ],
   },
   ops_standards: {
@@ -153,7 +153,7 @@ function envName(key: PersonaKey, suffix: string): string {
 }
 
 /**
- * The persona's sign-in address. Never constructed — the seeder's dotenv or a real environment
+ * The persona's sign-in address. Never constructed, the seeder's dotenv or a real environment
  * variable, and nothing else, because the address carries a per-run seed tag
  * (`canary-<key>-<seedtag>@example.test`) that this package cannot know.
  */
@@ -165,7 +165,7 @@ export function personaEmail(key: PersonaKey): string {
 }
 
 /**
- * A staff persona's TOTP secret, if one was supplied — and usually none is, by design.
+ * A staff persona's TOTP secret, if one was supplied, and usually none is, by design.
  *
  * §7.9 says staff "complete TOTP with their seeded secret", but there is nowhere in our schema to
  * seed one: MFA factors belong to Supabase Auth (10 §1 lists it as an upstream the system does not

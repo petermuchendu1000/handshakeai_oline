@@ -2,7 +2,7 @@
  * The rule behind `iam.CheckPermission` (10 §5.2), pure: facts in, an answer out. No I/O, no clock.
  *
  * `allowed` is **never decided here**. It is whatever `app.staff_can` / `app.has_lab_permission` answered, so
- * the query can never drift from the RLS policies it is supposed to mirror — the one failure mode that would
+ * the query can never drift from the RLS policies it is supposed to mirror, the one failure mode that would
  * make this query dangerous (a page that shows a control the database then refuses, or worse, the other way
  * round). What this file decides is only **which requirement is missing**, so a caller can say something
  * useful: offer a step-up, send the person to the right tenant, or say plainly that the access is not theirs.
@@ -36,7 +36,7 @@ export interface PermissionFacts {
   /**
    * Lab member: the membership's project scope covers the project asked about. True when the membership's
    * scope is `all`, and true for actor kinds that have no project scope. A `selected`-scope membership covers
-   * nothing while no project is in context, because `app.has_lab_permission` fails closed there — so this is
+   * nothing while no project is in context, because `app.has_lab_permission` fails closed there, so this is
    * false rather than true when no project was named, which is the gap the caller can actually act on.
    */
   readonly projectScopeCovers: boolean;
@@ -48,8 +48,8 @@ export interface PermissionFacts {
 
 /**
  * Which requirement is missing. The order is the order a caller can act on: everything that cannot be fixed
- * from the browser comes first, and `aal2` — the only gap a person can close themselves, by passing the second
- * step — is reported last, so "step up and you are in" is only ever said when it is true.
+ * from the browser comes first, and `aal2`, the only gap a person can close themselves, by passing the second
+ * step, is reported last, so "step up and you are in" is only ever said when it is true.
  */
 export function permissionGap(facts: PermissionFacts): PermissionGap {
   if (facts.allowed) return 'none';

@@ -15,12 +15,12 @@ in a CI-local Supabase stack, not a third project (`35` R-130).
 
 ## 1. First five minutes
 
-1. `curl -s https://app.pantheonsai.com/api/health/deep | jq` (or the staging host) — `db` false with
+1. `curl -s https://app.pantheonsai.com/api/health/deep | jq` (or the staging host), `db` false with
    everything else unreachable is the signature.
 2. Supabase dashboard: is the project `paused`? If it is `active` and still failing, this is RB-08
    (provider outage) or RB-04.
 3. Which project? Staging pausing is expected and acceptable. **Production pausing means the Pro upgrade
-   was missed** — see §3.3.
+   was missed**, see §3.3.
 
 ## 2. Diagnosis
 
@@ -38,8 +38,8 @@ in a CI-local Supabase stack, not a third project (`35` R-130).
    right to apply usage caps and throttling, and a keep-alive is an attempt to defeat a stated plan
    limit. This is a decided point, not a preference.
 3. **If it was production:** upgrade to Pro ($25/month) now, record the paid-upgrade trigger in
-   `docs/architecture/02_stack_and_services.md`, and note that Pro does not pause and adds daily backups
-   — which does not replace our own backups (`33` §10).
+   `docs/architecture/02_stack_and_services.md`, and note that Pro does not pause and adds daily backups,
+   which does not replace our own backups (`33` §10).
 4. After restore, let the dispatcher catch up and check the schedules that were missed while it was down
    (RB-02 §3.4).
 
@@ -56,7 +56,7 @@ in a CI-local Supabase stack, not a third project (`35` R-130).
 
 - Staging: none needed; note it in the ops log so the frequency is visible.
 - Production: S-12 incident with the window, and `work_log_credit` on the incident if practitioners lost
-  focused time (D-35) — their time is paid either way (C1, C9).
+  focused time (D-35), their time is paid either way (C1, C9).
 
 ## 6. Record
 
@@ -66,4 +66,4 @@ in a CI-local Supabase stack, not a third project (`35` R-130).
 
 ## Missing tooling
 
-None — restoring is a dashboard action by design. There is deliberately no automation to build here.
+None, restoring is a dashboard action by design. There is deliberately no automation to build here.

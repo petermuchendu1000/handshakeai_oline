@@ -109,7 +109,9 @@
   width: 200px;
   height: 200px;
   align-self: center;
-  background: #fff;
+  /* theme-independent: a QR quiet zone has to stay white in both moods. On `--pa-surface` the
+     dark mood would paint it #001c2a and most authenticator apps would fail to read the code. */
+  background: #ffffff;
 }
 .pa-auth__codes {
   list-style: none;

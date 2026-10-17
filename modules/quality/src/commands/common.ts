@@ -16,8 +16,8 @@ export const plain = (id: string): string => toUuid(id);
  *
  * The function splits `reasonCode` on '/' and looks the family and the code up separately in the published
  * taxonomy (`20261008200100_standing_create_kernel_commands.sql` step 2), then checks the family against the
- * action's `allowed_families`. Every reason code in this module was BARE — `publish`, `qualified`, `upheld`,
- * `field_match`, `no_substitution_found` — so each resolved to a family of that name and the EMPTY code, matched
+ * action's `allowed_families`. Every reason code in this module was BARE, `publish`, `qualified`, `upheld`,
+ * `field_match`, `no_substitution_found`, so each resolved to a family of that name and the EMPTY code, matched
  * nothing, and the command failed `STANDING.REASON_CODE_NOT_CURRENT`: eight of 16's consequential commands could
  * not write at all, among them publishing a gold set version, publishing an agreement method, qualifying a
  * referee and deciding a challenge. The codes were right and published; only the prefix was missing.

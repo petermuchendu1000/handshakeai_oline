@@ -11,7 +11,7 @@ import { uuidOf } from '../commands/shared';
  *
  * The staff check is a second lock on the same door, not the only one: the `standing.evidence_items` select policy
  * already requires `app.staff_can('evidence:read', lab_org_id)` (18 §6.1), so a staff member without the grant was
- * never shown a row. Without the explicit check that reads back as `null` — "no such evidence" — which tells a
+ * never shown a row. Without the explicit check that reads back as `null`, "no such evidence", which tells a
  * reviewer who has lost a grant that the item is gone rather than that they may not see it. `evidence:read` belongs
  * to ts_investigator, ts_lead, appeals_reviewer, appeals_lead and legal_approver.
  */
@@ -37,13 +37,13 @@ export const getEvidenceItem = defineQuery(GetEvidenceItem, {
  *
  * The permission comes from the case type, not from one hard-coded name
  * (`standing.conflict_case_types.read_permissions`, 18 §4.4). It used to be `appeals:read` for every type, and a
- * vetting reviewer holds none, so 12's whole conflict check was answered `FORBIDDEN` — `dependency` in 12, which
+ * vetting reviewer holds none, so 12's whole conflict check was answered `FORBIDDEN`, `dependency` in 12, which
  * refuses the decision. Registering 12's case types without this would have moved the refusal from 18's input
  * validation to 18's authorisation and changed nothing a reviewer can see.
  *
  * A **practitioner** caller reads only the rows that exclude themselves: 12's Referee grader issues a
  * qualification result as a practitioner actor and all it may ask is "am I excluded from this case". The other
- * names on a case are staff-scoped (18 §4.4 step 4, principle 4) — the RLS policy enforces the same split, so
+ * names on a case are staff-scoped (18 §4.4 step 4, principle 4), the RLS policy enforces the same split, so
  * this is a second lock on the same door, not the only one.
  */
 export const getConflictExclusions = defineQuery(GetConflictExclusions, {

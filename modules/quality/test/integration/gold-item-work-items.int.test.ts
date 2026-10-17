@@ -8,7 +8,7 @@
  * reference verdict kept being served as a gold check.
  *
  * The controls are: the answer is the mapping and the gold item's own state and nothing else (no reference values,
- * no rationale — those are `GetGoldSets`, staff-scoped); an unknown id is absent rather than an error; and only
+ * no rationale, those are `GetGoldSets`, staff-scoped); an unknown id is absent rather than an error; and only
  * the system caller may read it.
  */
 import { ListGoldItemWorkItems } from '@pantheons/contracts/quality';

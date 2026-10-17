@@ -59,7 +59,7 @@ export async function seedWaitlistParameters(h: Harness): Promise<void> {
 /**
  * A country for the waitlist FK. The code is `QY`, from the ISO 3166-1 user-assigned range (`QM`–`QZ`), which is
  * reserved for private use and is never a real country, so this row cannot collide with a real one that a
- * migration, the seeder or a pgTAP fixture creates — `platform.countries` is shared, and `supabase/tests/database`
+ * migration, the seeder or a pgTAP fixture creates, `platform.countries` is shared, and `supabase/tests/database`
  * owns `QX` (platform/countries.test.sql) and `GB` (staffing/00_fixtures.test.sql). The insert is inside
  * `withRollback`'s transaction and is undone with it; the non-colliding code is the second defence, for the day
  * something commits here by accident.

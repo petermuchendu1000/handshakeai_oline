@@ -1,16 +1,16 @@
 /**
- * Profile `e2e` — "`demo` plus fixed personas with stored login states for Playwright" (33 §3.5 Profiles row),
+ * Profile `e2e`, "`demo` plus fixed personas with stored login states for Playwright" (33 §3.5 Profiles row),
  * which `main.yml` line 116 already asks for by name (`pnpm run --if-present seed --profile=e2e`) inside the step
  * that runs `apps/e2e`.
  *
  * Two readings of that row, and this profile takes a definite line on each:
  *
- *   · **"fixed personas" — yes, all seven.** The keys are `apps/e2e/src/personas.ts`'s, which resolves every
+ *   · **"fixed personas", yes, all seven.** The keys are `apps/e2e/src/personas.ts`'s, which resolves every
  *     persona from `E2E_PERSONA_<KEY>_EMAIL` and throws `MissingPersona` naming the variable and the golden
  *     action it blocks when one is absent. The two sides meet at those strings and nowhere else: no address is
  *     written in either file. Addresses carry a tag derived from the run seed alone, so the same `--seed` names
  *     the same people on every machine.
- *   · **"stored login states" — NOT written here.** A Playwright `storageState` holds a short-lived access token,
+ *   · **"stored login states", NOT written here.** A Playwright `storageState` holds a short-lived access token,
  *     so a file written at seed time is stale before the suite runs. §7.9 is explicit about where it comes from:
  *     "personas sign in once per run through Supabase's admin `generateLink` (local service key) and reuse stored
  *     `storageState`". The seeder owes stable identities and the world behind them.
@@ -19,8 +19,8 @@
  * identity is cheap and an absent one makes `apps/e2e` fail at `MissingPersona` instead of on the product. What
  * cannot be built yet is the *world* some golden actions need, and each of those is a step that FAILS naming the
  * fixtures it owes and the defect that blocks it (`runSteps` keeps going after a failure, so one blocked persona
- * does not hide the rest). That way a blocked test fails on the real defect — `ComposeOffer` refusing for want of
- * twelve engagement terms nothing can fill, say — rather than on a missing address or, worse, a selector.
+ * does not hide the rest). That way a blocked test fails on the real defect, `ComposeOffer` refusing for want of
+ * twelve engagement terms nothing can fill, say, rather than on a missing address or, worse, a selector.
  *
  * **No TOTP secret is written, and that is settled rather than owed.** §7.9 says "staff personas complete TOTP
  * with their seeded secret", but a factor is not ours to write: 10 §1 lists Supabase Auth as the upstream owning
@@ -33,7 +33,7 @@
  * first sign-in (10 §8), so the harness reads the shared secret off S-04, enrols, collects the recovery codes and
  * keeps the secret in memory for the run. Two things fall out of that being the owner: the enrolment path is
  * exercised instead of bypassed, and S-04's "ten recovery codes" claim is asserted on every CI run. So this
- * profile owes the three `ops_*` personas their accounts, roles and grants — and no factor.
+ * profile owes the three `ops_*` personas their accounts, roles and grants, and no factor.
  */
 import type { SeedRuntime } from '../composition';
 import { stableId } from '../determinism';
@@ -71,8 +71,8 @@ const E2E_PERSONAS: readonly E2ePersonaSpec[] = [
     goldenAction: 'apply (E-01)',
     world: 'a confirmed address and no application yet; one published engagement listing (M-05) open to applications whose eligibility it meets; the engagement\'s panel open in its declared country',
     reuses: null,
-    // The world itself now exists — `slice` opens the engagement with a `live` public listing and a signed SOW as
-    // of 21da79f — and the account is created below. What fails is the action, on a real defect, which is exactly
+    // The world itself now exists, `slice` opens the engagement with a `live` public listing and a signed SOW as
+    // of 21da79f, and the account is created below. What fails is the action, on a real defect, which is exactly
     // what the test should report.
     worldBlockedBy: null,
   },
@@ -83,7 +83,7 @@ const E2E_PERSONAS: readonly E2ePersonaSpec[] = [
     world: 'vetted, in Good Standing, placed on one engagement; one brief assigned and unanswered of a brief type whose workspace renders; the engagement\'s Standards release published and the training module complete',
     reuses: null,
     worldBlockedBy:
-      '`staffing.ComposeOffer` answers `STAFFING.DEPENDENCY_UNAVAILABLE {"cause":"offer_facts_unsourced"}` for twelve engagement terms no command in the system can fill — six of them need founder decisions (§4h of the decisions file). No offer means no placement, so no brief is ever assigned.',
+      '`staffing.ComposeOffer` answers `STAFFING.DEPENDENCY_UNAVAILABLE {"cause":"offer_facts_unsourced"}` for twelve engagement terms no command in the system can fill, six of them need founder decisions (§4h of the decisions file). No offer means no placement, so no brief is ever assigned.',
   },
   {
     key: 'referee',
@@ -100,7 +100,7 @@ const E2E_PERSONAS: readonly E2ePersonaSpec[] = [
     world: 'tenant admin of exactly ONE tenant ("Example Lab A"), never both; one project in delivery with one batch awaiting acceptance; a panel of at least two practitioners visible to the tenant, one of them `practitioner`',
     reuses: null,
     worldBlockedBy:
-      'downstream of `practitioner`: no placement means no worked items and so no delivery batch, and no panel of two visible practitioners — which the harness wants because without them the `privacy` project\'s canary scan would pass vacuously.',
+      'downstream of `practitioner`: no placement means no worked items and so no delivery batch, and no panel of two visible practitioners, which the harness wants because without them the `privacy` project\'s canary scan would pass vacuously.',
   },
   {
     key: 'ops_pay_preparer',
@@ -153,7 +153,7 @@ export function e2eSteps(rt: SeedRuntime): { steps: readonly Step[]; world: E2eW
       run: async (ctx) => {
         const tenantA = world.tenants.find((t) => t.name === 'Example Lab A');
         // The harness is explicit that `lab_admin` must administer exactly ONE tenant, "never both, so
-        // cross-tenant reads stay testable" — which is also the only way its `privacy` project can show that a
+        // cross-tenant reads stay testable", which is also the only way its `privacy` project can show that a
         // foreign tenant reads nothing.
         if (!tenantA) throw new StepFailure('no "Example Lab A" tenant in the world (minimal step 02 failed), so the lab_admin persona has no tenant to administer');
 
@@ -181,7 +181,7 @@ export function e2eSteps(rt: SeedRuntime): { steps: readonly Step[]; world: E2eW
           ctx.note(`${spec.key} → ${key} (${persona.email})`);
         }
 
-        // `lab_admin` must hold a membership of exactly one tenant. No MVP command creates a lab membership —
+        // `lab_admin` must hold a membership of exactly one tenant. No MVP command creates a lab membership,
         // the same reason `minimal` step 03 and `slice` step 03-lab write theirs as raw SQL.
         const labAdmin = world.personas['e2e-lab_admin'];
         if (!labAdmin) throw new StepFailure('the lab_admin identity was not created');

@@ -115,8 +115,15 @@ export const onItemFinalised = subscribe<typeof QualityItemFinalised, CommandEnv
 /** `work.work_session.closed` → hours on per-hour SOWs; rework at our cost is a zero-cost line (R-094). */
 export const onWorkSessionClosed = subscribe<typeof WorkWorkSessionClosed, CommandEnvironment>(WorkWorkSessionClosed, 'labs.on_work_session_closed', opts, async (env, event) => {
   if (event.payload.lab_org_id === null) return ok();
-  const e = await getEngagement(env.tx, toUuid(event.payload.engagement_id));
-  if (!e) return labsFail('NOT_FOUND', { engagementId: event.payload.engagement_id });
+  // `engagement_id` is nullable too (15 §5.3), and a lab org does not imply an engagement: `work.OpenReviewSession`
+  // takes an optional `engagementId` and a lab-org review session can carry none. `toUuid(null)` THROWS, which
+  // would fail the delivery into the dead letter rather than return an error, so this is guarded before the read.
+  // Nothing is billable without an engagement, so the consumer acknowledges and writes nothing, the same answer
+  // 25 reached for a session with no lab org.
+  const engagementId = event.payload.engagement_id;
+  if (engagementId === null || engagementId === undefined) return ok();
+  const e = await getEngagement(env.tx, toUuid(engagementId));
+  if (!e) return labsFail('NOT_FOUND', { engagementId });
   const signed = await signedVersionForProject(env.tx, e.projectId);
   const lineType = sessionLineType(event.payload.is_rework, signed?.terms.rework_at_our_cost ?? true);
   return done(await executeCommand(RecordUsage, env, {

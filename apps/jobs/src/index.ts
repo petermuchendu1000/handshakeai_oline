@@ -7,7 +7,7 @@
  *   the Sentry cron monitor misses its check-in.
  *
  *   Until this landed the tick only called `GET /api/health` ("for now each tick logs a heartbeat"), so none of
- *   the 171 declared jobs could fire in any environment — sixty of them commitment-critical — and nothing said
+ *   the 171 declared jobs could fire in any environment, sixty of them commitment-critical, and nothing said
  *   so. The web health check is kept as a second signal, but it no longer stands in for dispatching.
  * - fetch(): `GET /health` (33 §8.6).
  */

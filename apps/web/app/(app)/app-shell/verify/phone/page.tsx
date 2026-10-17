@@ -69,7 +69,7 @@ export default async function Page({ searchParams }: { searchParams: Params }) {
           <Banner tone="notice" title={t('E-09.unavailable.title')}>{t('E-09.unavailable.body')}</Banner>
         ) : pending !== null ? (
           <Card title={t('E-09.sent.title')} headingLevel={2}>
-            <p>{t('E-09.sent.body', { number: pending.valueMasked, expiresAt: '—' })}</p>
+            <p>{t('E-09.sent.body', { number: pending.valueMasked, expiresAt: '–' })}</p>
             <form action={verifyPhoneCodeAction}>
               <input type="hidden" name="contactPointId" value={pending.contactPointId} />
               <Field label={t('E-09.code.label')} required>

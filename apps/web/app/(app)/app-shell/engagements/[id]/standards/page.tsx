@@ -11,7 +11,7 @@ import { Clause, DiffRow, Outcome, Unavailable, clauseBodyLines, type Search } f
 
 /**
  * E-24 Standards viewer, `/engagements/:id/standards` (13 §4.6, §4.7). The version the practitioner is judged by,
- * clause by clause with stable anchors, and — when a change is announced — the redline with the reason written for
+ * clause by clause with stable anchors, and, when a change is announced, the redline with the reason written for
  * practitioners, the notice date, the effective date and the grace period. Work already submitted is judged on the
  * version in force when it was submitted; that is a product rule, not a promise, so it is stated plainly, while
  * the Rule Lock claim itself stays behind its commitment gate until the Ledger metric is live.

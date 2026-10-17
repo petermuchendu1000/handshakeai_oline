@@ -62,7 +62,7 @@ export async function findMembership(tx: DbTransaction, membershipId: string): P
   return r === undefined ? null : toMembership(r);
 }
 
-/** A live (not removed) membership of this person in this tenant, if any — the `ALREADY_MEMBER` check. */
+/** A live (not removed) membership of this person in this tenant, if any, the `ALREADY_MEMBER` check. */
 export async function findLiveMembershipByEmailHash(tx: DbTransaction, labOrgId: string, emailSha256: string): Promise<MembershipRow | null> {
   const rows = await sqlOf(tx)<MembershipDbRow[]>`
     select m.id, m.lab_org_id, m.user_id, m.role_id, r.code as role_code, r.name as role_name, r.requires_mfa, m.project_scope,

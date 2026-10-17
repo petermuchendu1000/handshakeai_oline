@@ -7,7 +7,7 @@ import { MarketingSite } from '../../_components/site';
 /**
  * M-36 Services: Environments and verifiers, `/labs/environments`.
  *
- * The service itself is v1; the blueprint (M §M-36) asks for the pre-launch variant now — the method and a
+ * The service itself is v1; the blueprint (M §M-36) asks for the pre-launch variant now, the method and a
  * "Register interest" CTA to M-43, with no promised delivery. No quarter is named anywhere, and the decision
  * register has build-vs-partner for the sandbox runtime still open (D-83), so the page says it is not open and
  * does not name a date. Nothing here is written in the present tense about work we have done, because we have

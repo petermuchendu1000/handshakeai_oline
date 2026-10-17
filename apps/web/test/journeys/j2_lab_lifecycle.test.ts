@@ -1,5 +1,5 @@
 /**
- * `e2e.j2_lab_lifecycle` — journey 2 of `32` §4, the suite `32` §12.3 and `33` §7.9 name.
+ * `e2e.j2_lab_lifecycle`, journey 2 of `32` §4, the suite `32` §12.3 and `33` §7.9 name.
  *
  * §12.3: "Lead to complete: phases in order; invoice lines equal usage; deletion certificate on L-20 after
  * retention".
@@ -22,7 +22,7 @@
  *                                         over delivered content that does not exist
  *
  * The phase machine is the one part of journey 2 that can be asserted end to end today, and it is asserted from
- * `labs.project_phase_changes` — the append-only record — not from the project's current phase.
+ * `labs.project_phase_changes`, the append-only record, not from the project's current phase.
  */
 import { beforeAll, expect, it } from 'vitest';
 import * as labs from '@pantheons/labs';
@@ -93,14 +93,14 @@ describeJourney('e2e.j2_lab_lifecycle', 'journey 2: a lab lead to a completed pr
     );
   }, 1_800_000);
 
-  it('e2e.j2_lab_lifecycle — lead to complete: how far the journey runs today (32 §4, §12.3)', () => {
+  it('e2e.j2_lab_lifecycle, lead to complete: how far the journey runs today (32 §4, §12.3)', () => {
     report(`    phase changes: ${phases.map((r) => `${r.from_phase ?? '∅'}→${r.to_phase}`).join(', ')}`);
     report(`    ${panelSpecNote}`);
     report(`    usage records: ${usageCount}; invoice: ${invoiceRefusal || 'issued'}; non-account deletion receipts: ${certificateCount}`);
     expect(phases.length, 'the project recorded no phase change at all, so journey 2 did not start').toBeGreaterThan(0);
   });
 
-  it('e2e.j2_lab_lifecycle_phases_in_order — §4.1\'s phase machine ran in order, and every change is contiguous with the one before it', () => {
+  it('e2e.j2_lab_lifecycle_phases_in_order, §4.1\'s phase machine ran in order, and every change is contiguous with the one before it', () => {
     // §12.3's "phases in order", asserted on the append-only record: each change starts where the last one ended.
     // `labs.CreateProject` starts the project in `scoping` and records no change for it, so the first RECORDED
     // change leaves `scoping`.
@@ -114,7 +114,7 @@ describeJourney('e2e.j2_lab_lifecycle', 'journey 2: a lab lead to a completed pr
   });
 
   it.each(ROWS.map((r) => [r.n, r.events.join(' / '), r] as const))(
-    'e2e.j2_lab_lifecycle_handoff_%i — %s reaches the consumers §4.11 names that are registered, and the ones it names that are broken are still broken',
+    'e2e.j2_lab_lifecycle_handoff_%i, %s reaches the consumers §4.11 names that are registered, and the ones it names that are broken are still broken',
     async (_n, label, row) => {
       const all = await j.receipts();
       const forRow = all.filter((r) => row.events.includes(r.eventType));
@@ -134,9 +134,9 @@ describeJourney('e2e.j2_lab_lifecycle', 'journey 2: a lab lead to a completed pr
         const processed = forRow.filter((r) => r.consumer.startsWith(broken.prefix) && r.status === 'processed').length;
         expect(
           processed,
-          `${broken.prefix}* now processes ${label}, so the gap this row records is closed — delete it and update §4.11. Recorded as: ${broken.why}`,
+          `${broken.prefix}* now processes ${label}, so the gap this row records is closed, delete it and update §4.11. Recorded as: ${broken.why}`,
         ).toBe(0);
-        report(`    row ${row.n}: ${broken.prefix}* still broken — ${broken.why.slice(0, 110)}…`);
+        report(`    row ${row.n}: ${broken.prefix}* still broken, ${broken.why.slice(0, 110)}…`);
       }
     },
   );
@@ -151,13 +151,13 @@ describeJourney('e2e.j2_lab_lifecycle', 'journey 2: a lab lead to a completed pr
    * §4.11 row 5 belongs to a lab-authoring suite rather than the lifecycle one.
    */
   it.skip(
-    'e2e.j2_lab_lifecycle_handoff_5 — §4.11 row 5 (labs.workflow_version.saved → 16 onWorkflowSaved) — NOT DRIVEN: the world authors no workflow version, and no document states the workflow content a journey should save (OWED to 32 §4.4)',
+    'e2e.j2_lab_lifecycle_handoff_5, §4.11 row 5 (labs.workflow_version.saved → 16 onWorkflowSaved), NOT DRIVEN: the world authors no workflow version, and no document states the workflow content a journey should save (OWED to 32 §4.4)',
     () => {
       expect.fail('not driven: no workflow version content is specified');
     },
   );
 
-  it('e2e.j2_lab_lifecycle_rule_lock — the Standard release is effective and a brief configuration is pinned to a validated version (C3)', async () => {
+  it('e2e.j2_lab_lifecycle_rule_lock, the Standard release is effective and a brief configuration is pinned to a validated version (C3)', async () => {
     const [release] = await j.sql<{ status: string; effective_at: string | null }>(
       `select status, effective_at::text from labs.standard_releases where id = $1`,
       [world.standardReleaseId],
@@ -173,7 +173,7 @@ describeJourney('e2e.j2_lab_lifecycle', 'journey 2: a lab lead to a completed pr
     expect(config?.validated_standard_version_id, 'the production brief configuration is pinned to no Standard version, so C3 Rule Lock has nothing to hold').toBe(world.standardVersionId);
   });
 
-  it('e2e.j2_lab_lifecycle_invoice_lines_equal_usage — with no usage there is no invoice, and the equality §12.3 asserts has nothing to compare', async () => {
+  it('e2e.j2_lab_lifecycle_invoice_lines_equal_usage, with no usage there is no invoice, and the equality §12.3 asserts has nothing to compare', async () => {
     // §12.3's "invoice lines equal usage". Asserted in the only direction the data allows, and the zero is
     // asserted rather than assumed: if usage appears, this test fails and the real comparison must be written.
     expect(usageCount, `labs.usage_records now holds ${usageCount} rows for this tenant; journey 2 can reach §4.8 and this test must compare invoice lines with usage allocations instead of asserting the absence`).toBe(0);
@@ -183,7 +183,7 @@ describeJourney('e2e.j2_lab_lifecycle', 'journey 2: a lab lead to a completed pr
     report(`    ${invoiceRefusal}`);
   });
 
-  it('e2e.j2_lab_lifecycle_deletion_certificate — no content-retention certificate exists yet, because no delivered content does', () => {
+  it('e2e.j2_lab_lifecycle_deletion_certificate, no content-retention certificate exists yet, because no delivered content does', () => {
     // §12.3's "deletion certificate on L-20 after retention" and §4.11 row 18. `platform.execute_retention`
     // writes the receipt the L-20 certificate renders; it erases delivered batch content, and there is none.
     expect(certificateCount, `platform.deletion_receipts now holds ${certificateCount} non-account receipts; journey 2 reaches §4.10 and this test must assert the certificate's content instead of its absence`).toBe(0);
@@ -191,7 +191,7 @@ describeJourney('e2e.j2_lab_lifecycle', 'journey 2: a lab lead to a completed pr
 
   /**
    * §4.6 Production, §4.7 the delivery batch and its acceptance, §4.8 the invoice, §4.10 close-out and the L-20
-   * certificate — journey 2's whole second half.
+   * certificate, journey 2's whole second half.
    *
    * BLOCKED BY: `staffing.ComposeOffer` → `STAFFING.DEPENDENCY_UNAVAILABLE {"cause":"offer_facts_unsourced"}` over
    * twelve `14` §4.7 `OfferTerms` fields no command can fill (asserted in
@@ -202,7 +202,7 @@ describeJourney('e2e.j2_lab_lifecycle', 'journey 2: a lab lead to a completed pr
    * retention to erase.
    */
   it.skip(
-    'e2e.j2_lab_lifecycle_production_onward — §4.6–§4.8 and §4.10 (production, delivery batch, acceptance, invoice, close-out, L-20 deletion certificate) — BLOCKED BY staffing.ComposeOffer (offer_facts_unsourced, twelve unfillable OfferTerms fields) and vetting.ConvertApplicationIntent (VETTING.C1_STEP_TEMPLATE_INVALID): no placement, so no worked item, so no batch, no usage and no invoice',
+    'e2e.j2_lab_lifecycle_production_onward, §4.6–§4.8 and §4.10 (production, delivery batch, acceptance, invoice, close-out, L-20 deletion certificate), BLOCKED BY staffing.ComposeOffer (offer_facts_unsourced, twelve unfillable OfferTerms fields) and vetting.ConvertApplicationIntent (VETTING.C1_STEP_TEMPLATE_INVALID): no placement, so no worked item, so no batch, no usage and no invoice',
     () => {
       expect.fail('unreachable: see e2e.j1_practitioner_lifecycle_offer_blocked and e2e.j1_practitioner_lifecycle_application_blocked');
     },
@@ -217,7 +217,7 @@ describeJourney('e2e.j2_lab_lifecycle', 'journey 2: a lab lead to a completed pr
    * one is missing from 14 or §4.5 means a spec that `onSowSigned` writes. OWED to `14`/`32` §4.5: which.
    */
   it.skip(
-    'e2e.j2_lab_lifecycle_handoff_3 — §4.11 row 3 (staffing.panel_spec.confirmed → 13 pilot guard) — BLOCKED BY no command in 14 creating a staffing.panel_specs row, so ConfirmPanelSpec has nothing to confirm (OWED: 14 adds the proposing command, or 32 §4.5 names the one that writes the spec)',
+    'e2e.j2_lab_lifecycle_handoff_3, §4.11 row 3 (staffing.panel_spec.confirmed → 13 pilot guard), BLOCKED BY no command in 14 creating a staffing.panel_specs row, so ConfirmPanelSpec has nothing to confirm (OWED: 14 adds the proposing command, or 32 §4.5 names the one that writes the spec)',
     () => {
       expect.fail('unreachable: no panel spec can be created');
     },

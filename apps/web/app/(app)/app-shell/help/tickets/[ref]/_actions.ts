@@ -3,7 +3,7 @@
  * E-54 Server Actions (24 §3.1, §5.1). Post/redirect/get so the thread works without JavaScript (37 §10).
  *
  * The requester's own actions only: reply, mark resolved, reopen inside the window, rate, and decline an
- * escalation. Nothing here can change an SLA clock by itself — the commands do that, and only a real staff reply
+ * escalation. Nothing here can change an SLA clock by itself, the commands do that, and only a real staff reply
  * stops one (24 §4.4, I-3).
  */
 import { redirect } from 'next/navigation';

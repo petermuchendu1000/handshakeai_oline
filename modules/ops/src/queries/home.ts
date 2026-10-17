@@ -81,7 +81,7 @@ export const getOpsHome = defineQuery(GetOpsHome, {
       next: next ? toView(next, defs, me) : null,
       incomingLoad: asUpstream(load.available ? { available: true as const, value: load.value } : load, ctx.now),
       // A-01's upcoming irreversible events. 17's run summaries carry only `scheduledPayOn`, a civil date, so the
-      // instant this strip needs is the cycle cutoff 17 publishes on the schedule — after it a run is prepared and
+      // instant this strip needs is the cycle cutoff 17 publishes on the schedule, after it a run is prepared and
       // the money moves. [reported to 17: a run summary carries no instant.]
       upcoming: asUpstream(
         runs.available

@@ -1,5 +1,5 @@
 /**
- * Profile `demo` — "full demo world for local and staging" (33 §3.5 Profiles row), whose six areas §3.5 then
+ * Profile `demo`, "full demo world for local and staging" (33 §3.5 Profiles row), whose six areas §3.5 then
  * lists fixture by fixture. It is a superset of `minimal`, not a parallel world: `minimal`'s steps run first and
  * supply the reference-data assertions, the two §3.5 tenants and the canary practitioner, and the areas below add
  * the people, the work, the money and the platform state the demo row asks for.
@@ -7,7 +7,7 @@
  * **It is also the scorecard.** `runSteps` keeps going after a failure "so that one broken hand-off does not hide
  * the next ten", and this profile leans on that deliberately: an area that cannot be built yet FAILS, naming the
  * §3.5 fixtures it owes and the defect that stops it, rather than quietly seeding less than it claims. A profile
- * that reported success while seeding four of six areas would be the defect this codebase is full of — a gate
+ * that reported success while seeding four of six areas would be the defect this codebase is full of, a gate
  * that looks connected and does nothing. So `pnpm seed --profile=demo` is read as "how much of the world holds
  * today", and its exit code is 1 until all of it does.
  *
@@ -110,7 +110,7 @@ export interface DemoWorld extends MinimalWorld {
 
 /**
  * An area of §3.5's `demo` table that is not built yet. It fails with the fixtures it owes and, where one is
- * known, the defect that stops it — so the summary line names the work rather than hiding it.
+ * known, the defect that stops it, so the summary line names the work rather than hiding it.
  */
 function owed(id: string, title: string, fixtures: string, blocker: string): Step {
   return {
@@ -160,7 +160,7 @@ export function demoSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Dem
         const missing = MVP_FIELD_SLUGS.filter((s) => !world.mvpFieldIds[s]);
         // A scoped grant with no field ids is refused by `ck_access_grants__field_ids`, so this is not cosmetic:
         // without the taxonomy there is no "scoped" grant to seed and the Staff row cannot be met at all.
-        if (missing.length > 0) throw new StepFailure(`profile.fields has no active row for: ${missing.join(', ')} — the taxonomy migration did not run, so no scoped grant can name a field`);
+        if (missing.length > 0) throw new StepFailure(`profile.fields has no active row for: ${missing.join(', ')}, the taxonomy migration did not run, so no scoped grant can name a field`);
         ctx.note(`MVP root fields: ${MVP_FIELD_SLUGS.map((s) => `${s}=${world.mvpFieldIds[s]?.slice(0, 8)}`).join(', ')}`);
       },
     },
@@ -177,7 +177,7 @@ export function demoSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Dem
         const fieldIds = Object.values(world.mvpFieldIds);
 
         // `security_admin` comes first, because 25 §4.12's `staff_access.grant_above_read` rule makes it the actor
-        // on `iam.GrantStaffAccess` — so it is the granter of every grant below rather than a grantee like the
+        // on `iam.GrantStaffAccess`, so it is the granter of every grant below rather than a grantee like the
         // others. Its own grant is the one 10 §4 line 1351 allows to come from the bootstrap pair, and it keeps
         // `all`/`all` because a `listed` client scope would stop it administering a tenant it is not listed
         // against. Everything else is `listed`.
@@ -222,8 +222,8 @@ export function demoSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Dem
 
         // `legal_approver` is second, for the same reason `security_admin` was first: it is the second approver on
         // every grant after it. 25 §4.12 gives the second approver on `staff_access.grant_above_read` as "manager
-        // of grantee" with "Different team: yes", and `demo` seeds no manager hierarchy —
-        // `iam.staff_members.manager_staff_member_id` is null for every persona here — so it cannot supply that
+        // of grantee" with "Different team: yes", and `demo` seeds no manager hierarchy,
+        // `iam.staff_members.manager_staff_member_id` is null for every persona here, so it cannot supply that
         // person. `legal_approver` is the nearest real stand-in: a distinct human on a different team from the
         // granter and from every grantee but itself. Seeding the hierarchy is the honest fix and is owed; the step
         // records that below rather than leaving it implied.
@@ -283,7 +283,7 @@ export function demoSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Dem
             rt,
             // `team: 'external'`, not the role's own team: `ck_staff_members__team` carries an `external` value
             // for exactly these people, and it is what lets a contracted approver satisfy a rule 25 §4.12 marks
-            // "Different team: yes" — the external QA/Standards approver sits in `external` while the internal
+            // "Different team: yes", the external QA/Standards approver sits in `external` while the internal
             // `qa_lead` sits in `qa`, which is what C3's `standards.publish` rule needs.
             { key: ext.key, displayName: `external ${ext.role.replace(/_/g, ' ')}`, host: 'ops', staffRoles: [ext.role], team: 'external', isExternal: true, externalAffiliation: ext.affiliation, grant },
             corr(),
@@ -348,19 +348,19 @@ export function demoSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Dem
       'd8-platform-maintenance-window',
       '§3.5 Platform: a maintenance window in the future',
       'one future maintenance window, announced the configured notice ahead of its start',
-      '`platform.ScheduleMaintenanceWindow` answers `PLATFORM.DEPENDENCY_UNAVAILABLE {"query":"pay.ListPayRuns","error":"PAY.FORBIDDEN"}`. It reads that query to honour its own `maintenanceOverlapsPayRun` rule; the kernel runs a callee with the CALLER`s actor; and 17 §5.2 line 2383 gives `pay.ListPayRuns``s audience as "staff `pay:read`; 25 (`ops.GetOpsHome`, A-01 tiles, A-27 evidence)" — 26 is not a listed caller, and `security_admin`, the one role `ScheduleMaintenanceWindow` authorises, does not hold `pay:read`. So no maintenance window can be scheduled by the role meant to schedule it. The same defect class as `GetPanelFacts` and `GetEngagementTerms`: a published query whose audience omits the caller that needs it. OWED: does 17 add 26 to that query`s callers (and the guard admit it), or does 26 get the pay-run overlap fact another way?',
+      '`platform.ScheduleMaintenanceWindow` answers `PLATFORM.DEPENDENCY_UNAVAILABLE {"query":"pay.ListPayRuns","error":"PAY.FORBIDDEN"}`. It reads that query to honour its own `maintenanceOverlapsPayRun` rule; the kernel runs a callee with the CALLER`s actor; and 17 §5.2 line 2383 gives `pay.ListPayRuns``s audience as "staff `pay:read`; 25 (`ops.GetOpsHome`, A-01 tiles, A-27 evidence)", 26 is not a listed caller, and `security_admin`, the one role `ScheduleMaintenanceWindow` authorises, does not hold `pay:read`. So no maintenance window can be scheduled by the role meant to schedule it. The same defect class as `GetPanelFacts` and `GetEngagementTerms`: a published query whose audience omits the caller that needs it. OWED: does 17 add 26 to that query`s callers (and the guard admit it), or does 26 get the pay-run overlap fact another way?',
     ),
     owed(
       'd8-platform-clock-states',
       '§3.5 Platform: SLA clocks at risk and breached',
       'SLA clocks in the `at_risk` and `breached` states (the `running` ones are built by `d8-platform`)',
-      '`platform.sweep_clocks` reads `pg_catalog.now()` (`20261008100400_platform_kernel_functions.sql:1127`), not the command`s injected clock, and a clock`s `due_at` is computed forward from that same database clock — so advancing `--at` can neither age a clock nor move the sweep`s idea of now. Reaching these states needs a database whose clock is ahead of the due date, or a direct write to `platform.sla_clocks`, which 33 §3.5`s "through commands" rule forbids. A legitimate design for a commitment clock, and a real limit on what a deterministic seeder can build.',
+      '`platform.sweep_clocks` reads `pg_catalog.now()` (`20261008100400_platform_kernel_functions.sql:1127`), not the command`s injected clock, and a clock`s `due_at` is computed forward from that same database clock, so advancing `--at` can neither age a clock nor move the sweep`s idea of now. Reaching these states needs a database whose clock is ahead of the due date, or a direct write to `platform.sla_clocks`, which 33 §3.5`s "through commands" rule forbids. A legitimate design for a commitment clock, and a real limit on what a deterministic seeder can build.',
     ),
     owed(
       'd8-platform-worklog-credit',
       '§3.5 Platform: the credited Work log time of the resolved incident',
       'the Work log credit of the resolved incident, as credited seconds on a practitioner’s sessions',
-      '`d8-platform` below declares the incident with `workLogCredit: true`, which is the fact 26 records and S-12 publishes. Actually CREDITING time needs a `work.work_sessions` row, which is downstream of d6 (no brief can be worked until `staffing.ComposeOffer` has its twelve engagement terms). SECOND blocker, independent of d6 and visible in this profile today: `work.CreditOutageTime` records `TIME-CREDIT/outage`, and `TIME-CREDIT` is not one of the 41 families in `standing.decision_action_types`, so the command answers `STANDING.UNKNOWN_ACTION` and no DR — therefore no credit — can be written. 22 decision actions used by module commands are missing from that catalogue; see the commit that bound this consumer.',
+      '`d8-platform` below declares the incident with `workLogCredit: true`, which is the fact 26 records and S-12 publishes. Actually CREDITING time needs a `work.work_sessions` row, which is downstream of d6 (no brief can be worked until `staffing.ComposeOffer` has its twelve engagement terms). SECOND blocker, independent of d6 and visible in this profile today: `work.CreditOutageTime` records `TIME-CREDIT/outage`, and `TIME-CREDIT` is not one of the 41 families in `standing.decision_action_types`, so the command answers `STANDING.UNKNOWN_ACTION` and no DR, therefore no credit, can be written. 22 decision actions used by module commands are missing from that catalogue; see the commit that bound this consumer.',
     ),
 
     // ── Platform ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -374,7 +374,7 @@ export function demoSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Dem
 
         // ── Clocks in three states ───────────────────────────────────────────────────────────────────────────
         //  Nothing in demo's world starts an SLA clock (measured: `platform.sla_clocks` was empty), and the clock
-        //  commands are platform KERNEL functions a module calls inside its own transaction — not commands a
+        //  commands are platform KERNEL functions a module calls inside its own transaction, not commands a
         //  seeder may call. So the clocks are started the way production starts them: `labs.SubmitLead` opens
         //  `SLA-LEAD-REPLY`, which is `active` and owned by labs (the only lead-side clock that is).
         //
@@ -410,7 +410,7 @@ export function demoSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Dem
           ctx.note(`lead ${n}: reply by ${lead.replyBy ?? '(no clock)'} (submitted ${hoursAgo}h before the newest)`);
         }
         const started = await rt.sql<{ n: string }>(`select count(*)::text as n from platform.sla_clocks where clock_code = 'SLA-LEAD-REPLY'`);
-        if (Number(started[0]?.n ?? '0') < 3) throw new StepFailure(`expected 3 SLA-LEAD-REPLY clocks from the three leads, found ${started[0]?.n} — SubmitLead did not open one`);
+        if (Number(started[0]?.n ?? '0') < 3) throw new StepFailure(`expected 3 SLA-LEAD-REPLY clocks from the three leads, found ${started[0]?.n}, SubmitLead did not open one`);
 
         // Past the oldest lead's due date, so the sweep has all three states to assign.
         rt.clock.advance(14 * 24 * 3_600_000);
@@ -423,11 +423,11 @@ export function demoSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Dem
         );
         ctx.note(`SLA-LEAD-REPLY clocks: ${states.map((s) => `${s.n} ${s.bucket}`).join(', ')}`);
         const buckets = new Set(states.map((s) => s.bucket));
-        // Only `running` is asserted, and the other two states of §3.5's row are owed — see
+        // Only `running` is asserted, and the other two states of §3.5's row are owed, see
         // `d8-platform-clock-states` below for why a deterministic seeder cannot reach them.
         if (!buckets.has('running')) throw new StepFailure(`no SLA clock is running after three leads and a sweep; got ${states.map((s) => `${s.n} ${s.bucket}`).join(', ') || 'none'}`);
         if (!buckets.has('at_risk') || !buckets.has('breached')) {
-          ctx.note('owed: no clock is at_risk or breached — `platform.sweep_clocks` compares against `pg_catalog.now()`, not the injected clock, so `--at` cannot age one (see d8-platform-clock-states)');
+          ctx.note('owed: no clock is at_risk or breached, `platform.sweep_clocks` compares against `pg_catalog.now()`, not the injected clock, so `--at` cannot age one (see d8-platform-clock-states)');
         }
 
         /**
@@ -439,7 +439,7 @@ export function demoSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Dem
          * `"lab_org_id": null`. 26 §5.3 now marks the field nullable and the regenerated descriptor accepts it.
          *
          * The status is `processed`. The first version of this check asked for `status = 'delivered'`, which
-         * `platform.consumer_receipts` never holds — its vocabulary is `processed`, `failing`, `dead` — so the
+         * `platform.consumer_receipts` never holds, its vocabulary is `processed`, `failing`, `dead`, so the
          * check reported all three as undeliverable whatever the truth, including after they were fixed. A gate
          * that can only return one answer is worse than none, hence the assertion.
          */
@@ -461,7 +461,7 @@ export function demoSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Dem
         // ── A dead-lettered event ────────────────────────────────────────────────────────────────────────────
         //  26's own ops tooling does this: `MarkConsumerDead` retires one consumer's delivery of one event after
         //  it has exhausted its attempts. A real event from this world is used, never a synthetic row.
-        //  The pair must be one that actually HAS a receipt in a failing state — a real retry that has given up,
+        //  The pair must be one that actually HAS a receipt in a failing state, a real retry that has given up,
         //  which is the only thing a human retires. Naming an arbitrary event and an unrelated consumer made
         //  `MarkConsumerDead` answer `ok` having done nothing (it has no receipt to retire), which is itself worth
         //  knowing: the command is a silent no-op for a pair that does not exist.
@@ -484,10 +484,10 @@ export function demoSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Dem
         //  `PLATFORM.DEPENDENCY_UNAVAILABLE {"query":"pay.ListPayRuns","error":"PAY.FORBIDDEN"}`. It must read
         //  that query to honour its own `maintenanceOverlapsPayRun` rule, the kernel runs a callee with the
         //  CALLER's actor, and 17 §5.2 line 2383 documents `pay.ListPayRuns`'s audience as "staff `pay:read`;
-        //  25 (`ops.GetOpsHome`, A-01 tiles, A-27 evidence)" — 26 is not a listed caller and `security_admin`,
+        //  25 (`ops.GetOpsHome`, A-01 tiles, A-27 evidence)", 26 is not a listed caller and `security_admin`,
         //  the role `ScheduleMaintenanceWindow` itself authorises, does not hold `pay:read`. So **no maintenance
         //  window can be scheduled by the role meant to schedule it.** See `d8-platform-maintenance-window`.
-        ctx.note('owed: no maintenance window — platform.ScheduleMaintenanceWindow needs pay.ListPayRuns and 17 §5.2 does not list 26 as a caller (see d8-platform-maintenance-window)');
+        ctx.note('owed: no maintenance window, platform.ScheduleMaintenanceWindow needs pay.ListPayRuns and 17 §5.2 does not list 26 as a caller (see d8-platform-maintenance-window)');
 
         // ── A resolved incident, with Work log credit recorded ───────────────────────────────────────────────
         //  Declared, updated and resolved through 26's own commands, so S-12 has a real timeline to publish.

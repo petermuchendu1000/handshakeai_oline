@@ -7,7 +7,7 @@
  * `deploy-production.yml` post it with `--body-file release-manifest.json` to `platform.release_preflight` and
  * `platform.release_sync`, and both resolve to `path: 'workflow'` in
  * `apps/web/src/server/job-dispatch.ts`, where `apps/web/app/api/jobs/[...job]/route.ts` calls
- * `resolved.run(run.correlationId)` — the parsed `payload` is never handed to the flow. The platform runtime says
+ * `resolved.run(run.correlationId)`, the parsed `payload` is never handed to the flow. The platform runtime says
  * so in its own words ("the job door passes no request body to a flow",
  * `apps/web/src/server/platform-runtime.ts`). So the shape below is NOT invented either: every part is named by
  * 33 §11.3 and every field inside a part is copied verbatim from the declaration the owning module already holds
@@ -24,7 +24,7 @@
  *   | `briefTypes`         | "brief-type plugin hashes (15)"| `BriefTypePlugin` (`@pantheons/work/client` `PLUGINS`)          |
  *   | `notificationTypes`  | "notification types (22)"     | `comms.CATALOGUE_ROWS[]` (`@pantheons/comms`)                   |
  *   | `contactRoutes`      | "contact routes (24)"         | `support.CONTACT_ROUTES[]` (`@pantheons/support`)               |
- *   | `unbound`            | —                             | `UnboundCatalogue` (`apps/web/src/server/platform-runtime.ts`)  |
+ *   | `unbound`            |,                             | `UnboundCatalogue` (`apps/web/src/server/platform-runtime.ts`)  |
  *
  * WHAT IS DELIBERATELY NOT HERE.
  *   - `environment`. One manifest is built once in `main.yml`'s `build-test` job and posted to BOTH staging and
@@ -152,7 +152,7 @@ function duplicates(values: readonly string[]): string[] {
  * "Build fails on an internally inconsistent manifest" (33 §11.3). Inconsistent means one of three things, and
  * nothing else is asserted here:
  *
- *   1. a part the owning command would refuse — every rule below is that command's own zod rule or the kernel's
+ *   1. a part the owning command would refuse, every rule below is that command's own zod rule or the kernel's
  *      `defineFlags` rule, quoted in the message;
  *   2. a duplicate primary key inside a part, which would make the sync's upsert order decide the result;
  *   3. an EMPTY part. `runReleasePreflight` in `modules/platform/src/flows/release.ts` treats a release with no

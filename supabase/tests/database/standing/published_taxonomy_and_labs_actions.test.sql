@@ -14,8 +14,8 @@ select plan(24);
 -- 1. A fresh database has a published taxonomy (the D0 defect).
 -- ---------------------------------------------------------------------------------------
 -- NOT "version 1": `standing.seed_reason_codes` (20261010590000) is the designed way for a later reference
--- migration to add a code to a frozen taxonomy — it copies the published version into the next one, publishes
--- that and supersedes the old — and 20261011000000 uses it for 26's four codes. So a fresh database legitimately
+-- migration to add a code to a frozen taxonomy, it copies the published version into the next one, publishes
+-- that and supersedes the old, and 20261011000000 uses it for 26's four codes. So a fresh database legitimately
 -- serves version 2 today and version n tomorrow. What must hold is that exactly one version is published, it is
 -- the highest, and nothing is left in `draft` (a draft left behind is the D0 defect itself).
 select is((select count(*)::int from standing.reason_code_versions where status = 'published'), 1,
@@ -46,7 +46,7 @@ select is((select count(*)::int from standing.reason_codes c
           'standing.restrict_codes_carry_scopes_and_in_flight_policy: pretext codes are stand-alone banned');
 -- Scoped to the published version, like the two assertions above it. Unscoped this counted every version's copy
 -- of each code (6 per version, so 12 once 20261011000000 published version 2) and would equally have passed on
--- six rows that are only in a superseded version — which is the opposite of what it is checking.
+-- six rows that are only in a superseded version, which is the opposite of what it is checking.
 select is((select count(*)::int from standing.reason_codes c
              join standing.reason_code_versions v on v.id = c.reason_code_version_id
             where v.status = 'published' and c.family = 'RESTRICT'

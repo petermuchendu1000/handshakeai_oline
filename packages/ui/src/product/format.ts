@@ -108,7 +108,7 @@ export function formatDate(
   const d = new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso);
   if (Number.isNaN(d.getTime())) throw new RangeError(`Invalid date: ${iso}`);
   // `Intl` throws `RangeError: Invalid time zone specified` for a zone it cannot resolve, and this function is
-  // called from server-rendered pages — so one stale stored zone used to take out a whole page for one
+  // called from server-rendered pages, so one stale stored zone used to take out a whole page for one
   // person, with no client error and nothing to reproduce from another account. A date in the wrong zone is a
   // small wrong answer; a page that will not render is a large one. The callers validate at their own
   // boundaries; this is the backstop that keeps a bad value from reaching the reader as a crash.

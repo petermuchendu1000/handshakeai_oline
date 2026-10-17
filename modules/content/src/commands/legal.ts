@@ -98,12 +98,12 @@ export const PublishLegalDocumentVersion = defineCommand({
       });
       if (!dr.ok) return dr;
       // `ctx.recordDecision` answers the **typed** id `dcr_…` (00 §9.1) and Postgres rejects `'dcr_…'::uuid`
-      // outright. Converted once, here, so only one form of the id exists below — two forms of one id inside a
+      // outright. Converted once, here, so only one form of the id exists below, two forms of one id inside a
       // single function is how a missed conversion survives a reading. Two of the sinks reject the typed form
       // outright: `legal_document_versions.decision_record_id` (a uuid column, and the failure arrives as an
       // opaque `25P02` from the aborted transaction) and this command's `z.uuid()` output. The audit row and the
-      // outbox envelope happen to tolerate either form today — `packages/db/src/audit.ts` `uuidOrNull` and
-      // `app.any_id_to_uuid` inside `platform.append_outbox_envelope` both normalise — but they are uuid sinks
+      // outbox envelope happen to tolerate either form today, `packages/db/src/audit.ts` `uuidOrNull` and
+      // `app.any_id_to_uuid` inside `platform.append_outbox_envelope` both normalise, but they are uuid sinks
       // all the same and are fed the uuid form rather than relying on that. The event *payload* is the one place
       // that wants the typed id, and it says so at the point of use by calling `typed.dr(...)`.
       decisionRecordId = toUuid(dr.value.decisionRecordId);

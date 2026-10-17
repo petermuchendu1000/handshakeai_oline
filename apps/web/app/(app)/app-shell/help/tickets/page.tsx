@@ -15,7 +15,7 @@ import { TicketStatus, slaLine } from '../../_support/thread';
  *
  * One row per issue with the columns the blueprint names: reference, topic, subject, status, last update and the
  * reply-by instant. Status says "Waiting on you" when that is true, and an overdue ticket says so and names the
- * role it escalated to — the SLA is shown per ticket, honestly, whether or not it was met (24 §4.7 item 2).
+ * role it escalated to, the SLA is shown per ticket, honestly, whether or not it was met (24 §4.7 item 2).
  */
 export const pageId = 'E-54';
 export const dynamic = 'force-dynamic';
@@ -74,7 +74,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   </Td>
                   <Td>{dateTime(ticket.updatedAt, actor.timeZone)}</Td>
                   <Td>
-                    {slaLine(ticket, actor.timeZone) ?? '—'}
+                    {slaLine(ticket, actor.timeZone) ?? '–'}
                   </Td>
                 </tr>
               ))}

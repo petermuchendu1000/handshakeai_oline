@@ -2,7 +2,7 @@
  * Lab access rules (10 §2.2, §3.4–§3.6, §3.10, §4.4, §4.6; L-17, L-21), pure. No clock, no I/O.
  *
  * The ones that matter:
- *   · a tenant always keeps at least one active `lab_admin` (I-10-08) — a database trigger as well as this;
+ *   · a tenant always keeps at least one active `lab_admin` (I-10-08), a database trigger as well as this;
  *   · a guest membership always expires, within the organisation's own cap (L-03 guest signers);
  *   · enforcing SSO cannot lock a tenant out (I-10-17): an admin must have signed in through the IdP first;
  *   · an API key always expires and never carries a scope outside the four L-17 scopes (I-10-12).

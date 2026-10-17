@@ -63,7 +63,7 @@ export const LOCAL_DATABASE_URL = 'postgresql://postgres:postgres@127.0.0.1:5432
 /**
  * Every module whose commands, queries and subscribers the seeder may drive.
  *
- * `platform` was missing — all sixteen others were here and the seventeenth was not, because this file imports
+ * `platform` was missing, all sixteen others were here and the seventeenth was not, because this file imports
  * `@pantheons/platform` for its INFRASTRUCTURE (the outbox writer, the parameter reader, `deliverEvent`) and
  * nobody noticed it was absent as a module. The effect: **no seed profile could drive a single platform command**
  * (`SweepClocks`, `DeclareIncident`, `ScheduleMaintenanceWindow`, `MarkConsumerDead`, `ExecuteRetention` …), and
@@ -96,7 +96,7 @@ export interface SeedRuntime {
   command<TIn extends z.ZodType, TOut>(definition: CommandDefinition<string, TIn, TOut>, actor: ActorContext, input: z.input<TIn>): Promise<Result<TOut>>;
   query<D extends AnyQueryDescriptor>(descriptor: D, actor: ActorContext, input: z.input<D['input']>): Promise<Result<z.output<D['output']>>>;
   /**
-   * Raw SQL as the seeder's own login role — never with `SET ROLE`, which only `@pantheons/db`'s
+   * Raw SQL as the seeder's own login role, never with `SET ROLE`, which only `@pantheons/db`'s
    * `withActor`/`asWriter` may issue (30 §4.5, ADR-0016). Used only for rows no Pantheons command owns
    * (`auth.users`, `iam.staff_members` and grants, `iam.lab_memberships`, reference rows a migration owns) and
    * for read-back assertions.

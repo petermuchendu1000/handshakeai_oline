@@ -1,4 +1,4 @@
-# db:lint baseline — violations in migrations already merged to `main` (33 §6.2 "Immutable once merged").
+# db:lint baseline, violations in migrations already merged to `main` (33 §6.2 "Immutable once merged").
 #
 # `pr.yml` fails any pull request that modifies, renames or deletes a file under `supabase/migrations`, so these
 # five files cannot be corrected in place: their headers are wrong and must stay wrong. Each line here is a

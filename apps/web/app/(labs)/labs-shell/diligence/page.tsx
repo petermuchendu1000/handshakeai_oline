@@ -14,7 +14,7 @@ import { requestDiligenceDocumentsAction, subscribeOwnershipAction } from './_ac
  * L-26 Diligence pack, `/diligence` on the labs host (23 §9).
  *
  * Three things, in the order a procurement or security reviewer needs them:
- *   1. the document library, every row with its TRUE status in words and how to get it — public documents open
+ *   1. the document library, every row with its TRUE status in words and how to get it, public documents open
  *      straight away, `signed_in_lab` rows are listed for any active lab member, `nda_request` rows say so, and a
  *      pending row says when it is expected (C16, D-14). Nothing here claims a certification we do not hold: the
  *      `UploadDiligenceDocument` guard refuses a status line the Commitment Register does not support (CNT-9).
@@ -227,7 +227,7 @@ function DocumentTable({ items, zone }: { items: readonly { diligenceDocumentId:
             <Td>
               <StatusChip tone={item.accessMode === 'public' ? 'standing' : 'review'}>{t(ACCESS_LABEL[item.accessMode])}</StatusChip>
             </Td>
-            <Td>{item.documentOn === null ? '—' : formatDate(item.documentOn, { timeZone: zone })}</Td>
+            <Td>{item.documentOn === null ? '–' : formatDate(item.documentOn, { timeZone: zone })}</Td>
           </tr>
         ))}
       </tbody>
@@ -237,7 +237,7 @@ function DocumentTable({ items, zone }: { items: readonly { diligenceDocumentId:
 
 /** The date we answer by, for the "request received" line; blank when the list could not be read. */
 function dueLine(requests: Awaited<ReturnType<typeof runQuery<typeof ListDocumentRequests>>>, ref: string, zone: string): string {
-  if (!requests.ok) return '—';
+  if (!requests.ok) return '–';
   const found = requests.value.items.find((r) => r.ref === ref);
-  return found === undefined ? '—' : formatDate(found.dueAt, { timeZone: zone });
+  return found === undefined ? '–' : formatDate(found.dueAt, { timeZone: zone });
 }

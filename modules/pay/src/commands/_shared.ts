@@ -239,11 +239,11 @@ export async function practitionerOfUser(tx: Tx, userId: string | null): Promise
 }
 
 /**
- * The request actor's own grant for a permission (`app.staff_can`, 00 §5.3 — the permission column of 17 §6.1).
+ * The request actor's own grant for a permission (`app.staff_can`, 00 §5.3, the permission column of 17 §6.1).
  *
  * 17's convention is that a role set in `domain/authz.ts` mirrors `iam.role_permissions` and RLS carries the row
  * check, so a query needs no permission call. That holds only while every permission a command names is also the
- * one its tables' policies test. Where it is not — `pay:reveal_pii`, which no policy tests — the role literal is
+ * one its tables' policies test. Where it is not, `pay:reveal_pii`, which no policy tests, the role literal is
  * the whole enforcement, and it keeps passing after the permission is withdrawn from the role. This asks the
  * grant itself, which also brings the `aal2` requirement that `actor.staffRoles` does not carry.
  */

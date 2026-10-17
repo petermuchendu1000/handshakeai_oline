@@ -101,7 +101,7 @@ export function withParameters(values: Readonly<Record<string, unknown>>, effect
  * It keeps the three answers the real function gives, because a fake that only ever says "claimed" would let a
  * replay or a reuse bug through: a live `completed` row with the same request replays its stored response, the
  * same key with a DIFFERENT request is `PLATFORM.IDEMPOTENCY_KEY_REUSED` (PLT-24), and a key still
- * `in_progress` is a conflict. The request hash is `JSON.stringify` rather than sha256 — the kernel never reads
+ * `in_progress` is a conflict. The request hash is `JSON.stringify` rather than sha256, the kernel never reads
  * it, so only equality matters.
  */
 export class FakeIdempotencyStore implements IdempotencyStore {

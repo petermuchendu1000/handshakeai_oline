@@ -23,7 +23,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const result = await runQuery(GetQualificationResult, actor, { attemptId: id });
   const data = result.ok ? result.value : null;
   const tz = actor.timeZone;
-  const when = (iso: string | null) => (iso ? formatDate(iso, { timeZone: tz }) : '—');
+  const when = (iso: string | null) => (iso ? formatDate(iso, { timeZone: tz }) : '–');
 
   if (!data) {
     return (
@@ -62,7 +62,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                 <thead><tr><Th>{' '}</Th><Th>{t('E-14.criteria.band')}</Th><Th>{t('E-14.criteria.reason')}</Th></tr></thead>
                 <tbody>
                   {r.criteria.map((c) => (
-                    <tr key={c.key}><Td>{c.label}</Td><Td>{c.bandLabel ?? c.bandCode}</Td><Td>{c.reason ?? '—'}</Td></tr>
+                    <tr key={c.key}><Td>{c.label}</Td><Td>{c.bandLabel ?? c.bandCode}</Td><Td>{c.reason ?? '–'}</Td></tr>
                   ))}
                 </tbody>
               </Table>

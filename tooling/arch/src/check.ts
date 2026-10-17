@@ -19,6 +19,7 @@ import { KNOWN_LOCAL_UPSTREAM_DESCRIPTORS, localUpstreamDescriptors, publishedQu
 import { KNOWN_UNDECLARED_PAYLOAD_READS, scanPayloadReads } from './generate/payload-reads.js';
 import { KNOWN_UNCATALOGUED_DECISION_ACTIONS, registeredDecisionActions, templatedDecisionActions, usedDecisionActions } from './generate/decision-actions.js';
 import { KNOWN_MALFORMED_REASON_CODES, decisionActionFamilies, recordedReasonCodes } from './generate/reason-codes.js';
+import { declaredEvents, emitSites, KNOWN_UNDECLARED_EMITTED_KEYS } from './generate/emitted-keys.js';
 import { runChecks, type Finding } from './checks.js';
 
 async function loadManifests(): Promise<ModuleManifest[]> {
@@ -42,6 +43,7 @@ const findings: Finding[] = runChecks(manifests, {
   payloadReads: { scan: scanPayloadReads(), known: KNOWN_UNDECLARED_PAYLOAD_READS },
   decisionActions: { registered: registeredDecisionActions(), used: usedDecisionActions(), known: KNOWN_UNCATALOGUED_DECISION_ACTIONS, templated: templatedDecisionActions() },
   reasonCodes: { recorded: recordedReasonCodes(), families: decisionActionFamilies(), known: KNOWN_MALFORMED_REASON_CODES },
+  emittedKeys: { declared: declaredEvents(), sites: emitSites().sites, unreadable: emitSites().unreadable, known: KNOWN_UNDECLARED_EMITTED_KEYS },
 });
 
 const errors = findings.filter((f) => f.severity === 'error');

@@ -22,7 +22,7 @@ const money = z.object({ amountMinor: minor, currency: z.string().regex(/^[A-Z]{
  * A time zone in a query **output** coerces to UTC rather than refusing (`timeZoneOrUtcSchema`), which is the
  * opposite of the rule a chosen input gets. Checked against the registry before deciding: `executeQuery`
  * (`packages/kernel/src/query.ts`) runs `descriptor.output.safeParse(result.value)` and returns `output.data`,
- * so a transform in an output is not cosmetic — the reader is handed the coerced value and no renderer can be
+ * so a transform in an output is not cosmetic, the reader is handed the coerced value and no renderer can be
  * passed a zone `Intl.DateTimeFormat` throws on. A refusal there becomes `outputInvalid`, which fails the whole
  * query for a reader that did not write the row and cannot fix it, over one stored string that only decides how
  * a date reads. Inputs are where a zone is refused; the owning module does that at the write.
@@ -267,7 +267,7 @@ export type PlacementRole = (typeof PLACEMENT_ROLES)[number];
  * `GetPlacementSummary` (19 in-process): facts for Record finalisation; pseudonymous.
  *
  * `role` is derived from `staffing.candidate_features.level` (14's own mirror of 19's level, kept by
- * `RefreshCandidateFeatures`), mapped onto 19's role enum — `senior_practitioner` is a practitioner role. 14 holds no
+ * `RefreshCandidateFeatures`), mapped onto 19's role enum, `senior_practitioner` is a practitioner role. 14 holds no
  * separate role column, so a practitioner with no mirrored level reads as `practitioner`
  * [decided in build: derive from the mirrored level rather than leave 19 defaulting].
  *
@@ -308,14 +308,14 @@ export const GetPanelField = queryDescriptor({
  * `GetPanelFacts` (12 sync; 14 §5.2): a panel's own facts **by id, or by the field it serves**, for a caller that
  * is not the practitioner whose memberships `GetPanelOutlook` answers.
  *
- * 14 published a panel's name and published expected date on two surfaces only — `GetPanelOutlook`, which takes no
- * input and is `authorize: isPractitioner`, and `GetPanelStatus`, keyed by slug — so 12, whose applications carry a
+ * 14 published a panel's name and published expected date on two surfaces only, `GetPanelOutlook`, which takes no
+ * input and is `authorize: isPractitioner`, and `GetPanelStatus`, keyed by slug, so 12, whose applications carry a
  * panel **id** and whose staff and system callers are not practitioners, could reach neither. The E-05 lede showed
  * no panel name and the capacity-waitlist draft could not state the date the applicant is waiting for, which is
  * the one fact that notice is about (12 §4.1, C7).
  *
  * `fieldId` as an alternative input is what an **engagement**-target application needs: the panel an admitted
- * applicant joins is the field panel for the engagement's field, and a panel is 14's entity — 13 holds no panel
+ * applicant joins is the field panel for the engagement's field, and a panel is 14's entity, 13 holds no panel
  * column and no event gives it one, so an engagement's terms cannot answer it (R-021).
  *
  * The facts are the ones `GetPanelStatus` already publishes publicly, plus the field and the as-of time of the
@@ -410,8 +410,8 @@ export const GetInvite = queryDescriptor({
 /**
  * `GetWaitlistContact` (22, system): the address and the one-click tokens of a subscription at send time.
  *
- * This is a **facts query** — `notification_types.facts_query` for `staffing.waitlist_confirm` (M-19) and
- * `staffing.waitlist_opening` (M-04), both `visitor`/`requester` — so it answers 22's facts contract and nothing
+ * This is a **facts query**, `notification_types.facts_query` for `staffing.waitlist_confirm` (M-19) and
+ * `staffing.waitlist_opening` (M-04), both `visitor`/`requester`, so it answers 22's facts contract and nothing
  * else: 22 parses every facts query with `factsQueryOutputSchema` and a different shape is `FACTS_UNAVAILABLE`
  * (`cause: OUTPUT_SHAPE`), which means no email is rendered or sent at all. A `requester` type reads the visitor's
  * address here, never from the event (22 §3.6), so the answer carries `recipients` as well as `facts`.

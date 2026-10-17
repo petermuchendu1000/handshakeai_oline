@@ -53,14 +53,14 @@ It does **not** own: the Work log or time corrections (15), review outcomes (16)
 |---|---|---|---|
 | C1 Whole-Time Pay | Every `work.work_session.closed` for a paid subject accrues exactly one line set (idempotent key); paid seconds = min(credited seconds, published cap); qualification, training and calibration lines are accepted on accrual regardless of result; the nightly Work-log-vs-lines reconciliation re-accrues any gap | `pay.c1.every_closed_session_accrues_lines` · `pay.c1.overrun_paid_to_cap` · `pay.c1.qualification_paid_regardless_of_result` · `pay.c1.reconcile_reaccrues_missing` | LG-QUAL-PAID, LG-EST-ACT, LG-PAY-MED |
 | C2 Notice and Wind-Down Pay | `CalculateWindDown` is deterministic and returns a calculation hash; `AccrueWindDown` accrues max(promised, recomputed) and never less than the amount in the notice | `pay.c2.wind_down_accrued_for_short_notice` · `pay.c2.never_below_promised_amount` | notice-period compliance (owned by 20 from 14 + 17 views) |
-| C3 Rate Lock | A line whose rate source is a placement is rejected if its rate is below `staffing.GetPlacementTerms(...).locked_rate` at accrual; rate-method publication cannot lower any existing placement's rate | `pay.c3.line_rate_never_below_locked_rate` · `pay.c3.method_publish_cannot_lower_placements` | — |
+| C3 Rate Lock | A line whose rate source is a placement is rejected if its rate is below `staffing.GetPlacementTerms(...).locked_rate` at accrual; rate-method publication cannot lower any existing placement's rate | `pay.c3.line_rate_never_below_locked_rate` · `pay.c3.method_publish_cannot_lower_placements` | – |
 | C5 Paid in Full, On Time | No `adjustment_debit` or forfeiture without a fraud-finding DR (DB check + domain guard); holds require a basis and two people; a hold auto-releases when its basis closes without a finding; account closure blocked while owed > 0; late incidents auto-credited; statements published in the approval transaction, before any payout is sent; pay never waits on lab payment | `pay.c5.no_negative_without_fraud_finding` · `pay.c5.hold_requires_basis_and_two_people` · `pay.c5.no_hold_outlives_basis` · `pay.c5.closure_blocked_while_owed` · `pay.c5.late_credit_auto_issued` · `pay.c5.statement_before_money` · `pay.c5.pay_independent_of_invoice` | LG-ONTIME, LG-LATE-COMP; proposed: hold age, dispute decision SLA |
 | C6 Open Ledger | Pay figures come only from versioned reporting views over the journal and lines; statement totals are re-derived nightly and must hash-match | `pay.c6.statement_rederivation_matches` · `pay.c6.views_are_reproducible` | LG-ONTIME, LG-PAY-MED, LG-LATE-COMP |
-| C14 Protected Assignments | Protected briefs accrue a separate `protected_premium` line at the method's premium bps | `pay.c14.premium_line_accrued` | — |
-| C15 Your Data Stays Yours | Payout and tax identity live at the provider; only provider tokens and a display hint are stored; W-8BEN is a signed file, never parsed into columns | `pay.c15.no_bank_or_tin_columns` (schema lint) | — |
-| C17 Pay-Setting Method | A rate card is usable only from a `published` method version; drafts never quote | `pay.c17.draft_method_never_quotes` | — |
+| C14 Protected Assignments | Protected briefs accrue a separate `protected_premium` line at the method's premium bps | `pay.c14.premium_line_accrued` | – |
+| C15 Your Data Stays Yours | Payout and tax identity live at the provider; only provider tokens and a display hint are stored; W-8BEN is a signed file, never parsed into columns | `pay.c15.no_bank_or_tin_columns` (schema lint) | – |
+| C17 Pay-Setting Method | A rate card is usable only from a `published` method version; drafts never quote | `pay.c17.draft_method_never_quotes` | – |
 | C18 Levels with Pay | Rate cards carry a level dimension; the quote uses the practitioner's level at reservation from 19 | `pay.c18.level_step_applied` | LG-PAY-MED by level (D-30) |
-| C20 Classification Review | Contracting entity, rails and tax form type are per-country data; no country branches in code | `pay.c20.rails_from_table_only` (lint) | — |
+| C20 Classification Review | Contracting entity, rails and tax form type are per-country data; no country branches in code | `pay.c20.rails_from_table_only` (lint) | – |
 
 ## 2. Entities
 
@@ -400,7 +400,7 @@ erDiagram
 | `txd` | tax document | `adj` | adjustment | `wdc` | wind-down calculation |
 | `lpi` | late pay incident | `pri` | pay run item | `pyt` | payout attempt |
 | `gla` | GL account | `jre` | journal entry | `rcn` | reconciliation run |
-| `rex` | reconciliation exception | `prl` | provider report line | — | — |
+| `rex` | reconciliation exception | `prl` | provider report line | – | – |
 
 **Retention categories** (values set by D-08): `pay_tax_records` (lines, events, journal, statements, tax forms: the statutory period of the contracting entity's jurisdiction, assumed 7 years after the tax year), `pay_operational` (attempts, report lines, reconciliation: same as `pay_tax_records`), `pay_dispute_text` (dispute message bodies: erasable on account deletion after the statutory period for related records; the hash stays), `pay_reference` (method, rails: permanent, public).
 
@@ -1013,7 +1013,7 @@ One instruction to a provider for a run item. Mutable aggregate (guarded transit
 | failed_at | timestamptz | yes | | |
 | returned_at | timestamptz | yes | | |
 
-Partial unique `uq_payout_attempts__one_live (pay_run_item_id) where status not in ('failed','cancelled')` — at most one attempt that could still move money. Index `ix_payout_attempts__status_retry (status, next_retry_at)`.
+Partial unique `uq_payout_attempts__one_live (pay_run_item_id) where status not in ('failed','cancelled')`, at most one attempt that could still move money. Index `ix_payout_attempts__status_retry (status, next_retry_at)`.
 
 ##### pay.payout_attempt_events
 **Append-only** provider-facing history of an attempt (command, webhook, poll, reconciliation).
@@ -1125,7 +1125,7 @@ The journal is the module's books for practitioner pay: a chart of accounts with
 2. **Positive amounts, explicit side.** `amount_minor > 0` with `direction` `debit` or `credit` (§7.1 "signs by type").
 3. **One path in.** Only `pay.post_journal_entry(entry jsonb, postings jsonb)` (security definer, owned by `pay_journal_owner`) inserts entries and postings. `writer_pay` has `EXECUTE` on it and no `INSERT` on the journal tables. The function validates balance per currency, account currency, account status, period status, non-negative rules, and idempotency; it updates `gl_account_balances` in the same transaction with row locks taken in `gl_account_id` order (deadlock-free).
 4. **Immutability.** Entries and postings are append-only (trigger `platform.forbid_mutation()`, no update/delete grants or policies).
-5. **Corrections by reversal.** A wrong entry is never edited: `reverse_journal_entry(entry_id, reason)` posts the mirror image with `reverses_entry_id` set (unique: an entry is reversed at most once; a reversal is never itself reversed — the correct entry is posted fresh). Line-level corrections (supersession, §4.11) reverse the line's current position and post the replacement.
+5. **Corrections by reversal.** A wrong entry is never edited: `reverse_journal_entry(entry_id, reason)` posts the mirror image with `reverses_entry_id` set (unique: an entry is reversed at most once; a reversal is never itself reversed, the correct entry is posted fresh). Line-level corrections (supersession, §4.11) reverse the line's current position and post the replacement.
 6. **No backdating into closed periods.** `effective_at` must fall in an `open` accounting period; corrections of closed periods post in the current period with `corrects_period_key` set.
 7. **Practitioner balances never go negative.** Accounts flagged `allow_negative = false` (all practitioner liabilities) reject postings that would overdraw them; the domain must order events so they never do.
 8. **Hash per entry; chain in v1.** `row_sha256` = SHA-256 of the canonical entry + postings JSON. In v1 `prev_sha256` links entries in a daily chain anchored with the DR chain (`00` §8.2 item 4, ADR-0013).
@@ -1158,17 +1158,17 @@ The journal is the module's books for practitioner pay: a chart of accounts with
 | Line accrued awaiting acceptance (`submitted`) | `E(type)` | 2010 | `accrual` |
 | Line accrued already accepted (first event `accepted`) | `E(type)` | 2020 | `accrual` |
 | `accepted` from `submitted` | 2010 | 2020 | `acceptance` |
-| `accepted` while `held` | — (no entry; flag only) | — | — |
+| `accepted` while `held` |, (no entry; flag only) | – | – |
 | `held` from `accepted`/`released`/`carried_forward` | 2020 | 2030 | `hold` |
 | `held` from `submitted` | 2010 | 2030 | `hold` |
 | `released`, line accepted | 2030 | 2020 | `release` |
 | `released`, line not yet accepted (→ `submitted`) | 2030 | 2010 | `release` |
 | `included` (credit line, run approved) | 2020 | 2040 | `inclusion` |
 | `included` (debit line, fraud offset) | 2040 | 5900 | `inclusion` |
-| `adjustment_debit` accrued (first event `accepted`, offset) | — no entry until inclusion (it only reduces the item net) | — | — |
+| `adjustment_debit` accrued (first event `accepted`, offset) |, no entry until inclusion (it only reduces the item net) | – | – |
 | Payout attempt `in_transit` (provider debited our balance) | 1030 | 1020 | `payout_sent` |
 | Payout attempt `paid` (line event `paid` for every line in the item) | 2040 | 1030 | `payout_settled` |
-| Attempt `failed` before any debit | — cash; lines `carried_forward`: 2040 → 2020 | — | `payout_failed` |
+| Attempt `failed` before any debit |, cash; lines `carried_forward`: 2040 → 2020 | – | `payout_failed` |
 | Attempt `failed` after debit (funds back to balance) | 1020 | 1030; plus 2040 → 2020 | `payout_failed` |
 | Attempt `returned` after `paid` (liability revives) | 1020 | 2020 | `payout_returned` |
 | `forfeited` (fraud finding, two-person) | 2030 | 5900 | `forfeiture` |
@@ -1408,17 +1408,17 @@ Guard S (supersession, §4.11): the line is not `held`, `included` or `paid`; an
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | submitted | `AccrueWorkTime` (`work.work_session.closed`, subject brief), `AccrueUnitPay` (`work.brief.submitted`) | Placement active at work time; rate ≥ locked rate (C3); policy `pay.submitted_time_payable_policy = on_acceptance` | Line + event + JE accrual (Dr E(type), Cr 2010); `pay.pay_line.accrued` |
-| — | accepted | Accrual of qualification, training, calibration, review, screening, standby, premium (follows its base), wind-down, late credit, referral bonus, adjustment credit; brief time when policy = `on_submission` | As above | JE accrual (Dr E(type), Cr 2020); `pay.pay_line.accrued` + `pay.pay_line.accepted` |
+| – | submitted | `AccrueWorkTime` (`work.work_session.closed`, subject brief), `AccrueUnitPay` (`work.brief.submitted`) | Placement active at work time; rate ≥ locked rate (C3); policy `pay.submitted_time_payable_policy = on_acceptance` | Line + event + JE accrual (Dr E(type), Cr 2010); `pay.pay_line.accrued` |
+| – | accepted | Accrual of qualification, training, calibration, review, screening, standby, premium (follows its base), wind-down, late credit, referral bonus, adjustment credit; brief time when policy = `on_submission` | As above | JE accrual (Dr E(type), Cr 2020); `pay.pay_line.accrued` + `pay.pay_line.accepted` |
 | submitted | accepted | `MarkLinesAccepted` on `quality.submission.accepted`, `quality.challenge.decided` (overturn of rework), `work.brief.voided` (time paid), or cutoff policy | Line not superseded | JE 2010→2020; `pay.pay_line.accepted` (carries `lab_org_id`, `billable_class` for 13) |
 | submitted, accepted, released, carried_forward | held | `ApproveHold` | Hold `proposed` → `active` with basis; approver ≠ proposer; line not in an approved run | JE to 2030; hold SLA clock started; `pay.hold.created` |
-| held | held | `MarkLinesAccepted` | — | `accepted` event, `is_accepted = true`, no JE |
+| held | held | `MarkLinesAccepted` | – | `accepted` event, `is_accepted = true`, no JE |
 | held | released / submitted | `ReleaseHold` (staff, or system when the basis closes without a fraud finding) | Hold `active` | JE 2030→2020 or →2010; `SLA-RELEASE` clock; late incident if past the date it would have been paid (D-28); `pay.hold.released` |
 | held | forfeited | `ForfeitHeldLines` | Fraud finding recorded (`ops.case.fraud_finding_recorded`) covering these lines; DR with second approver | JE 2030→5900; `pay.hold.forfeited` |
 | accepted, released, carried_forward | included | `ApprovePayRun` | Line in the run's bound input set (`inputs_sha256`); no active hold | JE 2020→2040 |
 | included | paid | `ApplyPayoutResult` (`paid`) | Attempt for the line's item `paid` | JE 2040→1030; statement status derived Paid |
-| included | carried_forward | `ApplyPayoutResult` (`failed`, definitive or retries exhausted) | — | JE 2040→2020 (+ cash reversal if debited); practitioner notified; `pay.payout.failed` |
-| paid | carried_forward | `ApplyPayoutResult` (`returned`) | — | JE 1020→2020; `pay.payout.returned`; late incident cause per failure class |
+| included | carried_forward | `ApplyPayoutResult` (`failed`, definitive or retries exhausted) | – | JE 2040→2020 (+ cash reversal if debited); practitioner notified; `pay.payout.failed` |
+| paid | carried_forward | `ApplyPayoutResult` (`returned`) | – | JE 1020→2020; `pay.payout.returned`; late incident cause per failure class |
 | submitted, accepted, released, carried_forward | superseded | `SupersedePayLine` | Guard S | Reversal JE; replacement line (revision + 1) accrued in the same transaction; `pay.pay_line.superseded` |
 
 ### 3.2 Pay cycle
@@ -1433,7 +1433,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | open | `OpenCycle` (job keeps 6 cycles ahead, A-16 schedule strip) | Exactly one `open` cycle; no overlap | Row; schedule visible on M-10, E-29, A-16 |
+| – | open | `OpenCycle` (job keeps 6 cycles ahead, A-16 schedule strip) | Exactly one `open` cycle; no overlap | Row; schedule visible on M-10, E-29, A-16 |
 | open | closed | `CloseCycle` (job) | `now() ≥ cutoff_at` | Next cycle opened in the same transaction (lines accrued after cutoff land in it); `pay.cycle.closed` triggers `PreparePayRun` |
 | closed | paid | Run status change | Scheduled run `sent`, `partially_failed` or `settled` | `paid_at` |
 
@@ -1454,13 +1454,13 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | proposed | `CreateHold` (finance with basis `ts_case` before `ProposeRestriction`, G8; or system from `standing.account_review.opened` when the review states a pay effect and carries no `linked_hold_ids`, `35` R-095) | `basis_type` + `basis_id` resolve to an open case, review or dispute (`PAY.HOLD_REQUIRES_CASE`); lines belong to the practitioner and are unpaid; lines only, never "the whole balance" (A-19 hold rules) | DR `PAY-HOLD/*` (proposal); A-19 queue item |
+| – | proposed | `CreateHold` (finance with basis `ts_case` before `ProposeRestriction`, G8; or system from `standing.account_review.opened` when the review states a pay effect and carries no `linked_hold_ids`, `35` R-095) | `basis_type` + `basis_id` resolve to an open case, review or dispute (`PAY.HOLD_REQUIRES_CASE`); lines belong to the practitioner and are unpaid; lines only, never "the whole balance" (A-19 hold rules) | DR `PAY-HOLD/*` (proposal); A-19 queue item |
 | proposed | active | `ApproveHold` | Second person with `pay_holds:approve`; differs from proposer; not in 18's conflict exclusions for the basis | Line events `held`; `SLA-HOLD-REVIEW` started (target ≤ the basis's own SLA); DR with second approver; `pay.hold.created`; practitioner notice via 22 (E-32/E-41 "held aside") |
 | proposed | rejected | `RejectHold` | Approver role | DR; lines untouched |
-| active | active / resolved | `ReleaseHold` | — | Line events `released`; `SLA-RELEASE` clock (release in next run, or an ad-hoc run if the next run is later than the SLA); `pay.hold.released` |
+| active | active / resolved | `ReleaseHold` | – | Line events `released`; `SLA-RELEASE` clock (release in next run, or an ad-hoc run if the next run is later than the SLA); `pay.hold.released` |
 | active | resolved | `ForfeitHeldLines` | Fraud finding DR in 25 for this practitioner and these lines (D-05); `standing.appeal.decided` `upheld` or `partly_upheld` covering the lines (`PAY.FORFEIT_APPEAL_PENDING`, `35` R-097); two-person | Line events `forfeited`; DR; `pay.hold.forfeited` |
 | active | resolved | `standing.account_review.decided` / `standing.appeal.decided` / `pay.dispute.decided` / `ops.case.closed` without a fraud finding | Basis is closed | System `ReleaseHold` with DR (X4 "no hold outlives its review") |
-| active | active | `platform.sla_clock.breached` for `SLA-HOLD-REVIEW` | — | Escalation to `finance_approver` and A-01 tile; `C5.hold_breach_action = auto_release_unless_renewed`: system `ReleaseHold` with DR unless a `finance_approver` renewed once with a DR citing new evidence (`35` R-106) |
+| active | active | `platform.sla_clock.breached` for `SLA-HOLD-REVIEW` | – | Escalation to `finance_approver` and A-01 tile; `C5.hold_breach_action = auto_release_unless_renewed`: system `ReleaseHold` with DR unless a `finance_approver` renewed once with a DR citing new evidence (`35` R-106) |
 | active | resolved | `pay.enforce_hold_limits`: a `ts_case` hold with no account review open after `C5.hold_max_unnotified_hours` (default 24) | No `standing.account_review.opened` linked the hold | System `ReleaseHold` with DR (`35` R-095) |
 | active | active (re-linked) | `standing.account_review.opened` with `linked_hold_ids` | Hold basis `ts_case` | Basis re-linked to the account review; `SLA-HOLD-REVIEW` aligned with `SLA-APPEAL` (R-095) |
 
@@ -1486,14 +1486,14 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | received | `OpenPayDispute` | Lines belong to the practitioner; ≤ `C5.dispute_max_open_per_practitioner` open; within `C5.dispute_window_days` of the statement | `SLA-DISPUTE` started; ack due; `pay.dispute.opened`; no line is held by opening a query (§10.2) |
+| – | received | `OpenPayDispute` | Lines belong to the practitioner; ≤ `C5.dispute_max_open_per_practitioner` open; within `C5.dispute_window_days` of the statement | `SLA-DISPUTE` started; ack due; `pay.dispute.opened`; no line is held by opening a query (§10.2) |
 | received | with_finance | `AcknowledgePayDispute` | Staff `pay_disputes:decide` | `pay.dispute.acknowledged`; E-32 timeline node |
 | with_finance | needs_input | `RequestDisputeInformation` | Pause reason `waiting_for_practitioner` (allowed in the clock definition) | Clock paused (DR per §12.2); `pay.dispute.information_requested`; E-55 action item |
 | needs_input | with_finance | `AddDisputeInformation` | Practitioner owner | Clock resumed |
 | with_finance / in_second_review | resolved | `DecidePayDispute` | Level 2 decider ≠ level 1 decider; decider not conflict-excluded | DR; outcome; `CreateAdjustment` (credit) or `ReleaseHold` in the same transaction; clock stopped; `pay.dispute.decided` (18 history; 22 notice) |
 | resolved | in_second_review | `RequestDisputeSecondReview` | Before `second_review_window_ends_at`; decision level 1 | Clock restarted for level 2 |
 | resolved | escalated | `standing.appeal.submitted` (subject `pay_dispute`) | Level 2 decided | `appeal_id` set |
-| escalated | resolved | `standing.appeal.decided` | — | Remedies (`release_pay`, `compensation`) applied via `CreateAdjustment` / `ReleaseHold` (system, DR referencing 18's DR) |
+| escalated | resolved | `standing.appeal.decided` | – | Remedies (`release_pay`, `compensation`) applied via `CreateAdjustment` / `ReleaseHold` (system, DR referencing 18's DR) |
 | received, with_finance, needs_input | withdrawn | `WithdrawPayDispute` | Practitioner owner | Clock stopped (reason withdrawn) |
 
 ### 3.5 Pay run
@@ -1522,13 +1522,13 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | draft | `PreparePayRun` (on `pay.cycle.closed`; ad hoc via `CreateAdHocPayRun`) | Scheduled: one per cycle | Items `proposed`; exceptions; checks; funding requirement; FX locked; `SLA-PAY-RUN` started (due end of `scheduled_pay_on`); `pay.pay_run.prepared` |
+| – | draft | `PreparePayRun` (on `pay.cycle.closed`; ad hoc via `CreateAdHocPayRun`) | Scheduled: one per cycle | Items `proposed`; exceptions; checks; funding requirement; FX locked; `SLA-PAY-RUN` started (due end of `scheduled_pay_on`); `pay.pay_run.prepared` |
 | draft / ready | draft | `PreparePayRun` | Not yet approved | Recompute; `ready` drops back if `inputs_sha256` changed |
 | draft / late | ready | `MarkPayRunReady` | Actor `finance_preparer` (human); all `blocking` exceptions resolved | `ready_by` |
 | ready / late | approved | `ApprovePayRun` | Actor `finance_approver`, ≠ `ready_by`; `inputs_sha256` unchanged since ready; holds inside SLA; funding covered per provider account; no open blocking reconciliation exception on the run's provider accounts; Work log reconciliation clean | Line events `included` + JEs; items `included`; **statements published** (§4.4); DR `PAY-RUN/approve` with second approver; `pay.pay_run.approved`, `pay.statement.published` |
-| approved / late | sending | `SendPayRun` (Workflow step at `send_not_before_at`, or immediately if later) | — | One `payout_attempts` row per item (status `created`) in one transaction; then provider calls outside it (§4.5) |
-| sending | sent | Last item reaches `in_transit` or `paid` | — | `sent_at`; `SLA-PAY-RUN` stopped; `pay.pay_run.sent`; S-12 run status |
-| sending | partially_failed | Any item `failed` definitively | — | Lines carried forward; `pay.pay_run.sent` with failure counts |
+| approved / late | sending | `SendPayRun` (Workflow step at `send_not_before_at`, or immediately if later) | – | One `payout_attempts` row per item (status `created`) in one transaction; then provider calls outside it (§4.5) |
+| sending | sent | Last item reaches `in_transit` or `paid` | – | `sent_at`; `SLA-PAY-RUN` stopped; `pay.pay_run.sent`; S-12 run status |
+| sending | partially_failed | Any item `failed` definitively | – | Lines carried forward; `pay.pay_run.sent` with failure counts |
 | draft, ready, approved, sending | late | `DetectLatePay` | End of `scheduled_pay_on` in the reference zone passed with unsent items | `was_late = true`; late incidents per unsent item; `pay.pay_run.late`; S-12 incident; S-27 "delayed" email |
 | sent / partially_failed | settled | `ReconcilePayRun` | Every attempt `paid`, `failed` or `returned` and matched to a provider report line | `settled_at`; `pay.pay_run.settled` (new) |
 
@@ -1555,15 +1555,15 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | proposed | `PreparePayRun` | Net > 0 | |
+| – | proposed | `PreparePayRun` | Net > 0 | |
 | proposed | excluded | `PreparePayRun` / `ResolveRunException` (`exclude_carry`) | Reason from the list; `below_minimum` never applies when the payee is `closure_pending` (D-29) | Lines remain payable for the next run; E-29 strip explains why |
-| proposed | included | `ApprovePayRun` | — | `pay_run_item_lines` written |
+| proposed | included | `ApprovePayRun` | – | `pay_run_item_lines` written |
 | included | sending | `SendPayRun` | Payout method `ready` and `now ≥ eligible_from_at` re-checked | Attempt `created` |
 | sending | sending | `ApplyPayoutResult` retryable | `attempt_no < pay.payout_max_attempts` | Next attempt scheduled (`next_retry_at`, exponential) |
 | sending / in_transit | failed | `ApplyPayoutResult` | Definitive or exhausted | Line events `carried_forward`; `pay.payout.failed`; method `needs_attention` if `practitioner_action` |
-| sending | in_transit | `ApplyPayoutResult` | — | `pay.payout.succeeded` is **not** yet emitted |
-| in_transit | paid | `ApplyPayoutResult` | — | Line events `paid`; `pay.payout.succeeded` |
-| paid | returned | `ApplyPayoutResult` | — | Line events `carried_forward`; `pay.payout.returned` |
+| sending | in_transit | `ApplyPayoutResult` | – | `pay.payout.succeeded` is **not** yet emitted |
+| in_transit | paid | `ApplyPayoutResult` | – | Line events `paid`; `pay.payout.succeeded` |
+| paid | returned | `ApplyPayoutResult` | – | Line events `carried_forward`; `pay.payout.returned` |
 
 ### 3.7 Payout attempt
 
@@ -1590,14 +1590,14 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | created | `SendPayRun` | No other live attempt for the item (partial unique index) | Row committed **before** the provider call |
+| – | created | `SendPayRun` | No other live attempt for the item (partial unique index) | Row committed **before** the provider call |
 | created | submitting | `ExecutePayoutAttempt` | Row locked `for update skip locked` | Provider call made after commit |
-| submitting | submitted / failed / unknown | Provider response or timeout | — | Store refs; synchronous rejection → `failed` with class |
+| submitting | submitted / failed / unknown | Provider response or timeout | – | Store refs; synchronous rejection → `failed` with class |
 | unknown | submitted / failed | `ResolveUnknownPayout` (job) | Lookup by our reference at the provider (Stripe: same idempotency key replay within 24 h, else list transfers by `transfer_group`/metadata; Wise: list transfers by `customerTransactionId`) | A new attempt is created only after `failed` is confirmed |
-| submitted | in_transit | Webhook / poll | — | JE `payout_sent`; item `in_transit`; `SLA-PAY-RUN` met for the item |
-| in_transit | paid | Webhook / poll | — | JE `payout_settled`; line events `paid` |
-| in_transit / submitted | failed | Webhook / poll | — | JE back to balance if debited; item per §3.6 |
-| paid | returned | Webhook / report | — | JE `payout_returned`; lines `carried_forward` |
+| submitted | in_transit | Webhook / poll | – | JE `payout_sent`; item `in_transit`; `SLA-PAY-RUN` met for the item |
+| in_transit | paid | Webhook / poll | – | JE `payout_settled`; line events `paid` |
+| in_transit / submitted | failed | Webhook / poll | – | JE back to balance if debited; item per §3.6 |
+| paid | returned | Webhook / report | – | JE `payout_returned`; lines `carried_forward` |
 
 ### 3.8 Payout method
 
@@ -1620,11 +1620,11 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | pending_setup | `SetupPayoutMethod` | Country has an `active` rail; ≤ 2 non-removed methods | Provider account/recipient created by the adapter before the transaction; onboarding URL returned |
-| pending_setup / needs_attention | verifying | `ApplyPayeeStatus` (Stripe `account.updated`, Global Payouts recipient update, Wise recipient check) | — | `provider_requirements` updated |
+| – | pending_setup | `SetupPayoutMethod` | Country has an `active` rail; ≤ 2 non-removed methods | Provider account/recipient created by the adapter before the transaction; onboarding URL returned |
+| pending_setup / needs_attention | verifying | `ApplyPayeeStatus` (Stripe `account.updated`, Global Payouts recipient update, Wise recipient check) | – | `provider_requirements` updated |
 | verifying | ready | `ApplyPayeeStatus` | Provider reports payouts enabled | `changed_at`, `eligible_from_at = changed_at + pay.method_change_hold_hours`; `pay.payout_method.changed` (security notice, E-50); `pay.payout_method.ready` emitted by job when `eligible_from_at` passes |
-| ready | needs_attention | Provider requirements due, or `invalid_account` return | — | E-29 action strip; `pay.payout_method.needs_attention` |
-| ready / needs_attention | disabled | Provider disabled, rail `retired` | — | Notice 30 days ahead when we retire a rail (E-33) |
+| ready | needs_attention | Provider requirements due, or `invalid_account` return | – | E-29 action strip; `pay.payout_method.needs_attention` |
+| ready / needs_attention | disabled | Provider disabled, rail `retired` | – | Notice 30 days ahead when we retire a rail (E-33) |
 | any | removed | `RemovePayoutMethod` | Not the only usable method while owed > 0 (E-33 "Removal is blocked…") | `removed_at` |
 
 ### 3.9 Tax profile
@@ -1646,10 +1646,10 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | submitted | `SubmitTaxForm` (in-app W-8BEN) or `ApplyTaxFormStatus` (Stripe W-9) | Form type matches the payee's entity rules | File registered (26), typed-signature DR over the hash; `pay.tax_form.submitted` |
-| submitted | validating → valid / invalid | `ApplyTaxFormStatus` (Stripe status, or in-app completeness and name-match checks) | — | `pay.tax_form.status_changed` (new) |
+| – | submitted | `SubmitTaxForm` (in-app W-8BEN) or `ApplyTaxFormStatus` (Stripe W-9) | Form type matches the payee's entity rules | File registered (26), typed-signature DR over the hash; `pay.tax_form.submitted` |
+| submitted | validating → valid / invalid | `ApplyTaxFormStatus` (Stripe status, or in-app completeness and name-match checks) | – | `pay.tax_form.status_changed` (new) |
 | valid | expiring / expired | `pay.tax_form_expiry_notices` | 60 and 14 days ahead (E-33) | Notices via 22; never blocks earning, only the first payout after expiry (D-29) |
-| valid / expiring | superseded | New submission becomes `valid` | — | |
+| valid / expiring | superseded | New submission becomes `valid` | – | |
 
 ### 3.10 Rate method version
 
@@ -1665,7 +1665,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | draft | `DraftRateMethodVersion` | Finance editor | Mutable while draft; never quotes (C17) |
+| – | draft | `DraftRateMethodVersion` | Finance editor | Mutable while draft; never quotes (C17) |
 | draft | in_review | `SubmitRateMethodForApproval` | Lint: no "up to", all cards positive | Hash frozen; diff on A-20 |
 | in_review | published | `PublishRateMethodVersion` | Two approvals: `finance_approver` + `legal_approver`, both ≠ editor; parameter snapshot equals current 25 values; impact simulation shows no existing placement below its locked rate (C3) | Previous version `superseded`; `effective_from_at`; M-10 changelog; DR `RATE/publish`; `pay.rate_method.published` |
 
@@ -1682,9 +1682,9 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | active | `EnsurePayee` | — | Entity, country, currency from 11's declaration and the rail table |
-| active | closure_pending | `iam.account_deletion.scheduled` | — | Minimum-payout exclusion disabled for this payee; ad-hoc `closure_final_pay` run scheduled if the next run is later than the cooling-off end (D-23) |
-| closure_pending | active | `iam.account_deletion.cancelled` | — | |
+| – | active | `EnsurePayee` | – | Entity, country, currency from 11's declaration and the rail table |
+| active | closure_pending | `iam.account_deletion.scheduled` | – | Minimum-payout exclusion disabled for this payee; ad-hoc `closure_final_pay` run scheduled if the next run is later than the cooling-off end (D-23) |
+| closure_pending | active | `iam.account_deletion.cancelled` | – | |
 | closure_pending | closed | `SettlePayeeBalance` (job, after each settlement) | `GetPayOwed = 0`, no open query, no active hold | `pay.balance.settled` (10 unblocks deletion); payout methods `removed` |
 
 ### 3.12 Late pay incident
@@ -1702,7 +1702,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | open | `DetectLatePay` (item unsent at the end of its published date) or `ReleaseHold` (released hold paid after the date it would have been paid, if `C5.late_credit_applies_to_released_holds`) | — | Default `compensable = true`; cause from the failure class; `pay.late_pay.detected` (new; drives S-27 "delayed") |
+| – | open | `DetectLatePay` (item unsent at the end of its published date) or `ReleaseHold` (released hold paid after the date it would have been paid, if `C5.late_credit_applies_to_released_holds`) | – | Default `compensable = true`; cause from the failure class; `pay.late_pay.detected` (new; drives S-27 "delayed") |
 | open | credited | `IssueLateCompensation` | Item reached `in_transit` (or the hold release was sent) | `late_credit` line (accepted) paid in the next run or the same ad-hoc run; `pay.late_compensation.issued` |
 | open | not_compensable | `ClassifyLateIncident` | Cause `practitioner_details` (returned for wrong details) or `fraud_hold_with_finding`; DR | E-34 row "not compensated, see why" with a query route |
 | not_compensable | credited | `ClassifyLateIncident` (after `pay.dispute.decided` or appeal) | DR reversing the classification | Credit line |
@@ -1720,7 +1720,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | open | `OpenAccountingPeriod` (job, 1st of month) | — | |
+| – | open | `OpenAccountingPeriod` (job, 1st of month) | – | |
 | open | closing → closed | `CloseAccountingPeriod` (`finance_approver`) | Month ended; no blocking reconciliation exception with `effective_at` in the period; trial balance per currency balances | Journal CSV export to R2; `trial_balance_sha256`; DR |
 
 ### 3.14 Reconciliation exception
@@ -1738,9 +1738,9 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | open | Reconciliation run | `dedupe_key` new | `pay.reconciliation.exception_raised` (new) → ops alert (Better Stack/Sentry via 26) |
+| – | open | Reconciliation run | `dedupe_key` new | `pay.reconciliation.exception_raised` (new) → ops alert (Better Stack/Sentry via 26) |
 | open | investigating | `AssignReconciliationException` | `pay_reconciliation:decide` | |
-| open / explained | resolved | Next run matches (`auto_matched`) | — | |
+| open / explained | resolved | Next run matches (`auto_matched`) | – | |
 | investigating | resolved | `ResolveReconciliationException` with `journal_correction_posted` | Correction JE (or reversal) with DR; two-person when it moves money between practitioner and company accounts | |
 | investigating | explained | `ResolveReconciliationException` (`timing_difference`, `provider_claim_opened`, `explained_other`) | Note required | Blocking exceptions stay blocking until `resolved`, except `timing_difference` with an expected date |
 
@@ -1840,7 +1840,7 @@ sequenceDiagram
 
 1. `CloseCycle` runs at `cutoff_at`; lines accrued after it belong to the next cycle.
 2. `PreparePayRun` selects lines in `accepted`, `released` or `carried_forward` (any earlier cycle), not held, not in another live item. It groups by practitioner × currency × payout method (primary if `ready` and past `eligible_from_at`, else backup, else excluded `no_ready_method` / `method_change_hold`). Debit lines offset credits in the same item; an item whose net would be ≤ 0 is excluded and its debit waits.
-3. Pre-run checks (A-16 §4), each stored in `checks`: unresolved holds inside SLA (holds at risk become `hold_sla_at_risk` exceptions); payout methods; tax profile `valid` before the first pay date (D-29: never before work starts) → `tax_profile_missing` excludes the item, money waits; minimum payout (`pay.minimum_payout_minor`, skipped for `closure_pending`); FX locked (`fx_rates` row per pair); Work log reconciliation for the cycle (`work_log_vs_lines` clean, else `work_log_mismatch` blocking — A-17 "Mismatch … blocks approval"); exception rules: practitioner time edits above `pay.exception_time_edit_threshold_seconds`, item net > `pay.exception_amount_median_multiple_bps` × practitioner's trailing median; `rate_below_lock`; funding: required per provider account vs available balance (`funding_shortfall`, blocking).
+3. Pre-run checks (A-16 §4), each stored in `checks`: unresolved holds inside SLA (holds at risk become `hold_sla_at_risk` exceptions); payout methods; tax profile `valid` before the first pay date (D-29: never before work starts) → `tax_profile_missing` excludes the item, money waits; minimum payout (`pay.minimum_payout_minor`, skipped for `closure_pending`); FX locked (`fx_rates` row per pair); Work log reconciliation for the cycle (`work_log_vs_lines` clean, else `work_log_mismatch` blocking, A-17 "Mismatch … blocks approval"); exception rules: practitioner time edits above `pay.exception_time_edit_threshold_seconds`, item net > `pay.exception_amount_median_multiple_bps` × practitioner's trailing median; `rate_below_lock`; funding: required per provider account vs available balance (`funding_shortfall`, blocking).
 4. The Workflow refreshes the draft daily until approval; each refresh recomputes `inputs_sha256`. A `ready` run whose inputs change drops back to `draft` (approval binds to exactly what was reviewed).
 5. Exceptions are resolved one by one: `pay` (DR), `hold_for_review` (opens a staff pay query as the basis, then `CreateHold`, DR), `exclude_carry` (lines wait), `explained` (warnings only). They cannot be dropped (A-17).
 6. Failure paths: provider balance API down → funding check `unknown` → blocking until it succeeds or finance records a manual balance with evidence (DR); preparation not finished by `pay.prepare_deadline_hours` before `send_not_before_at` → page the founder (Better Stack heartbeat, `02` §3.2).
@@ -2099,7 +2099,7 @@ sequenceDiagram
 ```
 
 1. `CalculateWindDown` is pure given its inputs and `as_of`: notice days required (placement terms), notice days given (end date − notice date), shortfall, hours reduction share (D-03), expected hours per `C2.wind_down_expected_hours_rule` (default `higher_of` offer hours and the trailing 28-day average of this placement's paid seconds), locked hourly rate. It returns `calculation_sha256` so 14 can quote the exact figure (E-40 "Expected 10 h/week × 2 weeks × $56/hr = $1,120").
-2. `AccrueWindDown` recomputes with the same inputs; a hash mismatch (for example a late-arriving line changed the trailing average) sets `mismatch = true` and raises an alert. The notice amount is a floor (C2, `35` R-102): 17 accrues at least the notice amount; a higher recomputation adds a top-up `wind_down` line; a lower one changes nothing — never less than the practitioner was told.
+2. `AccrueWindDown` recomputes with the same inputs; a hash mismatch (for example a late-arriving line changed the trailing average) sets `mismatch = true` and raises an alert. The notice amount is a floor (C2, `35` R-102): 17 accrues at least the notice amount; a higher recomputation adds a top-up `wind_down` line; a lower one changes nothing, never less than the practitioner was told.
 3. The line is `accepted` immediately, `billable_class` from `labs.engagements.wind_down_billing` (`absorbed` or `billed_at_cost`; default `absorbed` until D-33 is decided; the SOW and L-22 show whichever is true, `35` R-104), `work_date_on` = the end date, and is paid in the run for the cycle containing the end date (E-40 "Wind-down pay … in the statement paying 6 Nov").
 4. `staffing.placement.ending_notice_amended` / `.ending_notice_withdrawn`: an amendment that increases the amount accrues a delta line; a reduction or withdrawal supersedes the unpaid `wind_down` line only when the event carries `practitioner_agreement_dr_id` (null unless the practitioner agreed); otherwise the notice stands (§10.2, `35` R-060).
 5. Estimates before any notice exists use `CalculateWindDown` with `mode = 'projection'` (SOW "Ending early" clause: planned panel size, expected hours, planned rate, shortfall days) or `mode = 'example'` (one placement, for offers); both return amounts labelled "estimate"; `mode = 'notice'` is the only input to a notice (`35` R-103).
@@ -2300,66 +2300,66 @@ flowchart LR
 |---|---|---|---|---|---|---|---|
 | `pay.AccrueWorkTime` | system (on `work.work_session.closed`) | `workSessionId`, totals, `rateQuoteId`, placement/engagement/project/lab, `pay_subject`, `protected` | Payee exists (`EnsurePayee`); rate = higher of the session's rate snapshot and the placement's locked rate at `closed_at` (C3, `35` R-046); published method version | Line(s) `brief_time`/`qualification_time`/`review_time` (sessions with `subject_type = review`, R-038)/…, `overrun_top_up`, `protected_premium`; first event; JE accrual; `pay.pay_line.accrued` (+`accepted`) | `PAY.RATE_BELOW_LOCK` (internal alert, priced at lock), `DEPENDENCY` on 14 query | `(work_session, id, line_type, 0)` | E-29, E-30, E-31, W-06 |
 | `pay.AccrueUnitPay` *(new)* | system (on `work.brief.submitted`) | `briefId`, `submissionId`, units, rate quote | Card `rate_unit` in (`brief`,`item`) | `brief_unit` line; JE; event | as above | `(brief, id, brief_unit, 0)` | E-30 |
-| `pay.MarkLinesAccepted` | system | `lineIds` or source refs, `causeEventId` | Lines `submitted` or `held` | Events `accepted`; JE 2010→2020 (none while held); `pay.pay_line.accepted` | — | `accept:<line>:<cause>` | E-29 |
+| `pay.MarkLinesAccepted` | system | `lineIds` or source refs, `causeEventId` | Lines `submitted` or `held` | Events `accepted`; JE 2010→2020 (none while held); `pay.pay_line.accepted` | – | `accept:<line>:<cause>` | E-29 |
 | `pay.SupersedePayLine` *(new)* | system (time correction, wind-down amendment); `finance_preparer` (staff correction, DR [`PAY-ADJ`]) | `lineId`, new quantities/amount, `reason`, `fraudFindingId?` | Guard S (§3.1) | Event `superseded`; reversal JE; replacement line revision+1; `pay.pay_line.superseded` | `PAY.LINE_NOT_SUPERSEDABLE`, `PAY.NEGATIVE_ADJUSTMENT_REQUIRES_FRAUD_FINDING` | `supersede:<line>:<cause>` | E-30, E-31, A-18 |
-| `pay.AccrueWindDown` | system (on `staffing.placement.ending_notice_issued` / `_amended`) | `endingNoticeId`, `placementId`, promised amount, `calculationSha256`, `asOf`, `billing`, `practitionerAgreementDrId?` | Notice active; a reduction or withdrawal applies only when `practitionerAgreementDrId` is present (`35` R-060) | `wind_down_calculations` row; `wind_down` line (accepted) at the notice amount, which is a floor: a higher recomputation adds a top-up `wind_down` line and an alert, a lower one changes nothing (`35` R-102); JE | — | `(ending_notice, id, wind_down, revision)` | E-40, E-30, A-10 |
-| `pay.AccrueReferralBonus` (v1) | system (on `staffing.referral.qualified`) | `referralId`, amount | Programme active (D-56); C20 review (D-17) | `referral_bonus` line accepted | — | `(referral, id, referral_bonus, 0)` | E-44 |
+| `pay.AccrueWindDown` | system (on `staffing.placement.ending_notice_issued` / `_amended`) | `endingNoticeId`, `placementId`, promised amount, `calculationSha256`, `asOf`, `billing`, `practitionerAgreementDrId?` | Notice active; a reduction or withdrawal applies only when `practitionerAgreementDrId` is present (`35` R-060) | `wind_down_calculations` row; `wind_down` line (accepted) at the notice amount, which is a floor: a higher recomputation adds a top-up `wind_down` line and an alert, a lower one changes nothing (`35` R-102); JE | – | `(ending_notice, id, wind_down, revision)` | E-40, E-30, A-10 |
+| `pay.AccrueReferralBonus` (v1) | system (on `staffing.referral.qualified`) | `referralId`, amount | Programme active (D-56); C20 review (D-17) | `referral_bonus` line accepted | – | `(referral, id, referral_bonus, 0)` | E-44 |
 | `pay.CreateAdjustment` | `finance_preparer`; system (dispute/appeal remedy) | `practitionerId`, direction, amount, `reasonCode`, `relatedLineId?`, `disputeId?`, `remedyId?`, `fraudFindingId?` | Credit: reason ≥ 1 sentence; 2p above `pay.adjustment_two_person_threshold_minor`. Debit: fraud finding for this practitioner + 2p; amount ≤ unpaid credit balance | `adjustments` row + line; JE; DR [`PAY-ADJ`] | `PAY.NEGATIVE_ADJUSTMENT_REQUIRES_FRAUD_FINDING`, `PAY.SECOND_APPROVER_REQUIRED`, `PAY.DEBIT_EXCEEDS_UNPAID_BALANCE` | client key | A-18, A-19 |
 | `pay.CreateHold` | `finance_preparer`, `ts_lead` (basis `ts_case`, before `ProposeRestriction`, G8); system (from `standing.account_review.opened` when no T&S case links holds, `35` R-095) | `practitionerId`, `basisType`, `basisId`, `lineIds`, `reasonCode`, reasoning | Basis open; lines unpaid, not in an approved run, not already held | Hold `proposed`; DR [`PAY-HOLD`]; a `ts_case` hold auto-releases with a DR if no account review opens within `C5.hold_max_unnotified_hours` | `PAY.HOLD_REQUIRES_CASE`, `PAY.LINE_ALREADY_HELD`, `PAY.LINE_IN_APPROVED_RUN` | `(basis, lineIds)` hash | A-19, A-22 |
 | `pay.ApproveHold` *(new; 2p half of `CreateHold`)* | `finance_approver` | `holdId` | ≠ proposer; not conflict-excluded | Hold `active`; events `held`; JE; `SLA-HOLD-REVIEW` start; DR [`PAY-HOLD`] 2p; `pay.hold.created` | `PAY.SECOND_APPROVER_REQUIRED`, `CONFLICT` | `holdId` | A-19 |
-| `pay.RejectHold` *(new)* | `finance_approver` | `holdId`, reasoning | `proposed` | `rejected`; DR [`PAY-HOLD`] | — | `holdId` | A-19 |
-| `pay.ReleaseHold` | `finance_preparer`, `finance_approver`; system (basis closed, appeal remedy) | `holdId`, `lineIds?` (default all) | Hold `active` | Events `released`; JE; `SLA-HOLD-REVIEW` stop, `SLA-RELEASE` start; late incident if due; DR [`PAY-HOLD`]; `pay.hold.released` | — | `release:<hold>:<lines hash>` | A-19, E-32, E-41, E-43 |
+| `pay.RejectHold` *(new)* | `finance_approver` | `holdId`, reasoning | `proposed` | `rejected`; DR [`PAY-HOLD`] | – | `holdId` | A-19 |
+| `pay.ReleaseHold` | `finance_preparer`, `finance_approver`; system (basis closed, appeal remedy) | `holdId`, `lineIds?` (default all) | Hold `active` | Events `released`; JE; `SLA-HOLD-REVIEW` stop, `SLA-RELEASE` start; late incident if due; DR [`PAY-HOLD`]; `pay.hold.released` | – | `release:<hold>:<lines hash>` | A-19, E-32, E-41, E-43 |
 | `pay.ForfeitHeldLines` | `finance_approver` + 2p (`ts_lead` or `legal_approver`) | `holdId`, `lineIds`, `fraudFindingId` | `ops.case.fraud_finding_recorded` received for this practitioner and scope with its DR (D-05) **and** `standing.appeal.decided` with outcome `upheld` or `partly_upheld` whose findings cover the lines (guard `PAY.FORFEIT_APPEAL_PENDING`, `35` R-097) | Events `forfeited`; JE 2030→5900; hold resolved; DR [`PAY-HOLD/forfeit`] 2p; `pay.hold.forfeited` | `PAY.FORFEIT_REQUIRES_FRAUD_FINDING`, `PAY.FORFEIT_APPEAL_PENDING` | `forfeit:<hold>:<lines hash>` | A-19, A-22, E-41 |
 | `pay.OpenPayDispute` | practitioner (own lines); `finance_preparer` (staff-opened from a run exception, or from a support escalation) | `lineIds`, `category`, `expectedAmount?`, description, attachments (≤ 5), `origin? {module, ref}` (optional, echoed in `pay.dispute.opened` so 24 can close the escalated ticket, `35` R-162) | Lines owned; within `C5.dispute_window_days` of publication; open count < limit | Dispute `received`, `ref`; message; `SLA-DISPUTE`; `pay.dispute.opened` | `VALIDATION`, `RATE_LIMITED` | client key | E-30, E-31, E-32 |
-| `pay.AcknowledgePayDispute` *(new)* | `finance_preparer` | `disputeId` | `received` | `with_finance`, `assigned_to`; `pay.dispute.acknowledged` | — | state | A-19 |
-| `pay.RequestDisputeInformation` *(new)* | `finance_preparer` | `disputeId`, message | `with_finance` | `needs_input`; clock paused (DR [`CLOCK`]); `pay.dispute.information_requested` | — | client key | A-19, E-32 |
-| `pay.AddDisputeInformation` *(new)* | practitioner | `disputeId`, message, attachments | Owner; not resolved | Message; `with_finance` if `needs_input`; clock resumed | — | client key | E-32 |
-| `pay.WithdrawPayDispute` *(new)* | practitioner | `disputeId` | Not resolved | `withdrawn`; clock stopped | — | state | E-32 |
+| `pay.AcknowledgePayDispute` *(new)* | `finance_preparer` | `disputeId` | `received` | `with_finance`, `assigned_to`; `pay.dispute.acknowledged` | – | state | A-19 |
+| `pay.RequestDisputeInformation` *(new)* | `finance_preparer` | `disputeId`, message | `with_finance` | `needs_input`; clock paused (DR [`CLOCK`]); `pay.dispute.information_requested` | – | client key | A-19, E-32 |
+| `pay.AddDisputeInformation` *(new)* | practitioner | `disputeId`, message, attachments | Owner; not resolved | Message; `with_finance` if `needs_input`; clock resumed | – | client key | E-32 |
+| `pay.WithdrawPayDispute` *(new)* | practitioner | `disputeId` | Not resolved | `withdrawn`; clock stopped | – | state | E-32 |
 | `pay.DecidePayDispute` | `finance_preparer` (level 1), `finance_approver` (level 2) | `disputeId`, outcome, reasoning, amounts | Level 2 decider ≠ level 1; not conflict-excluded | `resolved`; adjustments / release in same transaction; clock stop; DR [`PAY-ADJ`] (code `dispute_outcome`; `PAY-DISPUTE` is not a seeded family, integration round 3); `pay.dispute.decided` | `PAY.SECOND_REVIEWER_REQUIRED` | client key | A-19, E-32 |
 | `pay.RequestDisputeSecondReview` *(new)* | practitioner | `disputeId`, statement | Inside window; level 1 decided | `in_second_review`; clock restart | `PAY.REVIEW_WINDOW_CLOSED` | state | E-32 |
-| `pay.OpenCycle` *(new)* | system | schedule parameter version | No overlap | Cycle `open` | — | `pay_on` date | A-16 |
-| `pay.CloseCycle` | system (job) | `cycleId` | `now ≥ cutoff_at` | `closed`; next opened; `pay.cycle.closed` | — | state | A-16, E-29 |
+| `pay.OpenCycle` *(new)* | system | schedule parameter version | No overlap | Cycle `open` | – | `pay_on` date | A-16 |
+| `pay.CloseCycle` | system (job) | `cycleId` | `now ≥ cutoff_at` | `closed`; next opened; `pay.cycle.closed` | – | state | A-16, E-29 |
 | `pay.PreparePayRun` | system (job); `finance_preparer` (refresh) | `cycleId` or ad-hoc run id, balances, FX | Run not approved | Draft run, items, checks, exceptions, `inputs_sha256`; `SLA-PAY-RUN` start; `pay.pay_run.prepared` | `DEPENDENCY` (balances) | `cycleId` | A-16, A-17 |
-| `pay.CreateAdHocPayRun` *(new)* | `finance_preparer`; system (release SLA, closure, retry) | purpose, `lineIds` or practitioner | Lines payable | Ad-hoc draft run | — | purpose + inputs hash | A-16 |
-| `pay.ResolveRunException` *(new)* | `finance_preparer` | `exceptionId`, resolution, note | Exception `open` | `resolved`; for `pay` / `hold_for_review` DR [`PAY-RUN`]; may call `OpenPayDispute` (staff) + `CreateHold` | — | `exceptionId` | A-17 |
+| `pay.CreateAdHocPayRun` *(new)* | `finance_preparer`; system (release SLA, closure, retry) | purpose, `lineIds` or practitioner | Lines payable | Ad-hoc draft run | – | purpose + inputs hash | A-16 |
+| `pay.ResolveRunException` *(new)* | `finance_preparer` | `exceptionId`, resolution, note | Exception `open` | `resolved`; for `pay` / `hold_for_review` DR [`PAY-RUN`]; may call `OpenPayDispute` (staff) + `CreateHold` | – | `exceptionId` | A-17 |
 | `pay.MarkPayRunReady` *(new)* | `finance_preparer` (human) | `payRunId` | No open blocking exception | `ready`, `ready_by` | `PAY.RUN_HAS_BLOCKING_EXCEPTIONS` | state | A-17 |
 | `pay.ApprovePayRun` | `finance_approver` | `payRunId`, `inputsSha256` | ≠ `ready_by`; hash unchanged; checks pass; funding covered; no blocking recon exception | `approved`; events `included`; JEs; statements published; DR [`PAY-RUN`] 2p; `pay.pay_run.approved`, `pay.statement.published` | `PAY.SECOND_APPROVER_REQUIRED`, `PAY.RUN_INPUTS_CHANGED`, `PAY.RUN_CHECKS_FAILED` | client key | A-16, A-17 |
 | `pay.SendPayRun` | system (Workflow) | `payRunId` | `approved` or `late`; `now ≥ send_not_before_at`; flag `pay.payouts_enabled` on (`35` R-119) | `sending`; attempts `created` | `PAY.PAYOUTS_PAUSED` (run waits; late-pay compensation still applies) | state | A-16 |
 | `pay.ExecutePayoutAttempt` *(new, internal)* | system | `payoutAttemptId` | `created`; method still ready and not frozen (R-043); flag `pay.payouts_enabled` on (R-119) | `submitting`; provider call after commit; the provider's actual FX rate is stored on the attempt (R-153) | `DEPENDENCY`, `PAY.PAYOUTS_PAUSED`, `PAY.PAYOUT_METHOD_FROZEN` | attempt key | A-17 |
-| `pay.ApplyPayoutResult` | system (ACL from webhook, poll, recon) | attempt ref, provider status, refs, fees, FX | Valid transition path | Attempt/item/line transitions; JEs; `pay.payout.succeeded` / `failed` / `returned`; run `sent` / `partially_failed` | — | provider event ID | A-16, A-17, E-29 |
+| `pay.ApplyPayoutResult` | system (ACL from webhook, poll, recon) | attempt ref, provider status, refs, fees, FX | Valid transition path | Attempt/item/line transitions; JEs; `pay.payout.succeeded` / `failed` / `returned`; run `sent` / `partially_failed` | – | provider event ID | A-16, A-17, E-29 |
 | `pay.ResolveUnknownPayout` *(new)* | system | `payoutAttemptId` | `unknown` or stale `submitting` | `submitted` or `failed` (confirmed) | `DEPENDENCY` | attempt | A-17 |
 | `pay.RetryPayout` *(new)* | system; `finance_preparer` | `payRunItemId` | Last attempt `failed`, attempts left | New attempt `created` | `PAY.RETRIES_EXHAUSTED` | `(item, attempt_no)` | A-17 |
-| `pay.DetectLatePay` *(new)* | system (job) | date | — | Run `late`; incidents; `pay.pay_run.late`, `pay.late_pay.detected` | — | `(run, date)` | A-16, E-34 |
-| `pay.IssueLateCompensation` | system | `incidentId` | Incident `open`, compensable, item sent | `late_credit` line; `credited`; `pay.late_compensation.issued` | — | `incidentId` | E-34, E-30 |
-| `pay.ClassifyLateIncident` *(new)* | `finance_approver` | `incidentId`, compensable, cause, reasoning | — | Status; DR [`PAY-RUN`] (`PAY-RUN/late_classify`; `PAY-LATE` is not a seeded family, integration round 3) | — | client key | A-16, E-34 |
-| `pay.PublishStatements` | system (inside `ApprovePayRun`) | `payRunId` | — | Statements + lines; `pay.statement.published` | — | `(run, practitioner, currency)` | E-30 |
-| `pay.RenderStatementDocuments` *(new)* | system | `statementId` | — | PDF/CSV files; `statement_documents` | `DEPENDENCY` (retry) | `(statement, format, renderer)` | E-30 |
-| `pay.ReconcilePayRun` *(new)* | system | `payRunId` | All attempts final and matched | `settled`; `pay.pay_run.settled` | — | state | A-16 |
+| `pay.DetectLatePay` *(new)* | system (job) | date | – | Run `late`; incidents; `pay.pay_run.late`, `pay.late_pay.detected` | – | `(run, date)` | A-16, E-34 |
+| `pay.IssueLateCompensation` | system | `incidentId` | Incident `open`, compensable, item sent | `late_credit` line; `credited`; `pay.late_compensation.issued` | – | `incidentId` | E-34, E-30 |
+| `pay.ClassifyLateIncident` *(new)* | `finance_approver` | `incidentId`, compensable, cause, reasoning | – | Status; DR [`PAY-RUN`] (`PAY-RUN/late_classify`; `PAY-LATE` is not a seeded family, integration round 3) | – | client key | A-16, E-34 |
+| `pay.PublishStatements` | system (inside `ApprovePayRun`) | `payRunId` | – | Statements + lines; `pay.statement.published` | – | `(run, practitioner, currency)` | E-30 |
+| `pay.RenderStatementDocuments` *(new)* | system | `statementId` | – | PDF/CSV files; `statement_documents` | `DEPENDENCY` (retry) | `(statement, format, renderer)` | E-30 |
+| `pay.ReconcilePayRun` *(new)* | system | `payRunId` | All attempts final and matched | `settled`; `pay.pay_run.settled` | – | state | A-16 |
 | `pay.EnsurePayee` *(new)* | system | `practitionerId` | Work authorisation declared (11) | Payee row | `PAY.NO_CONTRACTING_ENTITY` (country not eligible) | `practitionerId` | E-33 |
 | `pay.SetupPayoutMethod` | practitioner | `railId`, `priority` | Active rail for payee country; ≤ 2 methods | Method `pending_setup` with provider token; hosted onboarding URL | `PAY.RAIL_NOT_AVAILABLE`, `DEPENDENCY` | client key | E-33, E-20 |
-| `pay.ApplyPayeeStatus` *(new)* | system (ACL) | provider payee ref, status, requirements | — | Method transitions; `pay.payout_method.changed` / `.needs_attention` | — | provider event ID | E-33, E-29 |
-| `pay.SetPrimaryPayoutMethod` *(new)* | practitioner | `payoutMethodId` | Method `ready` | Priorities swapped; counts as a change (48 h hold) | — | state | E-33 |
+| `pay.ApplyPayeeStatus` *(new)* | system (ACL) | provider payee ref, status, requirements | – | Method transitions; `pay.payout_method.changed` / `.needs_attention` | – | provider event ID | E-33, E-29 |
+| `pay.SetPrimaryPayoutMethod` *(new)* | practitioner | `payoutMethodId` | Method `ready` | Priorities swapped; counts as a change (48 h hold) | – | state | E-33 |
 | `pay.RemovePayoutMethod` *(new)* | practitioner | `payoutMethodId` | Not the only usable method while owed > 0 | `removed` | `PAY.LAST_METHOD_WITH_PAY_OWED` | state | E-33 |
 | `pay.SubmitTaxForm` | practitioner | form type, typed signature, rendered document hash | Form type required for payee's entity | Tax profile `submitted`; file; DR [`SIGN`] (signature); `pay.tax_form.submitted` | `VALIDATION` | client key | E-33 |
-| `pay.ApplyTaxFormStatus` *(new)* | system (ACL / validation) | profile, status | — | Transition; `pay.tax_form.status_changed` | — | provider event ID | E-33 |
-| `pay.RecordTaxDocument` (v1) *(new)* | system | year, form, provider ref, file | — | `tax_documents` row; `pay.tax_document.ready` (S-27.7, `35` R-066) | — | `(practitioner, year, form)` | E-57 |
-| `pay.DraftRateMethodVersion` *(new)* | `finance_preparer` (editor) | body, cards | — | Draft | `VALIDATION` | client key | A-20 |
+| `pay.ApplyTaxFormStatus` *(new)* | system (ACL / validation) | profile, status | – | Transition; `pay.tax_form.status_changed` | – | provider event ID | E-33 |
+| `pay.RecordTaxDocument` (v1) *(new)* | system | year, form, provider ref, file | – | `tax_documents` row; `pay.tax_document.ready` (S-27.7, `35` R-066) | – | `(practitioner, year, form)` | E-57 |
+| `pay.DraftRateMethodVersion` *(new)* | `finance_preparer` (editor) | body, cards | – | Draft | `VALIDATION` | client key | A-20 |
 | `pay.SubmitRateMethodForApproval` *(new)* | editor | `versionId` | Lint passes | `in_review`, hash | `PAY.METHOD_LINT_FAILED` | state | A-20 |
 | `pay.PublishRateMethodVersion` | `finance_approver` + `legal_approver` | `versionId` | Two distinct approvers ≠ editor; snapshot current; C3 simulation clean | `published`; DR [`RATE`] 2p; `pay.rate_method.published` | `PAY.METHOD_WOULD_LOWER_LOCKED_RATE`, `PAY.PARAMETER_SNAPSHOT_STALE` | state | A-20, M-10 |
-| `pay.SetPayRail` *(new)* | `finance_approver` + `legal_approver` | rail row | Retiring requires `retire_on ≥ today + C5.rail_change_notice_days` | Row; DR [`TERMS-CHANGE`]; notices via event `pay.pay_rail.changed` *(new)* | — | client key | A-20, E-33, M-10, M-13 |
-| `pay.RecordFunding` *(new)* | `finance_preparer` | provider account, amount, bank ref | — | JE `funding` 1040←1010 | — | client key | A-16 |
-| `pay.IngestProviderReport` *(new)* | system | provider account, window | — | `provider_report_lines` | `DEPENDENCY` | `(account, external_id)` | A-16 |
-| `pay.ReconcileProviderAccount` *(new)* | system | provider account, window | Ingest done | Matches, fee JEs, snapshot, exceptions; `pay.reconciliation.exception_raised` | — | window + attempt | A-16 |
-| `pay.ReconcileInternal` *(new)* | system | kind, window | — | Exceptions; auto re-accrual for missing lines | — | window + attempt | A-16, A-18 |
-| `pay.ResolveReconciliationException` *(new)* | `finance_preparer`; 2p for money-moving corrections | `exceptionId`, resolution, correction entry | — | Status; correction/reversal JE; DR [`PAY-ADJ`] | — | client key | A-16 |
+| `pay.SetPayRail` *(new)* | `finance_approver` + `legal_approver` | rail row | Retiring requires `retire_on ≥ today + C5.rail_change_notice_days` | Row; DR [`TERMS-CHANGE`]; notices via event `pay.pay_rail.changed` *(new)* | – | client key | A-20, E-33, M-10, M-13 |
+| `pay.RecordFunding` *(new)* | `finance_preparer` | provider account, amount, bank ref | – | JE `funding` 1040←1010 | – | client key | A-16 |
+| `pay.IngestProviderReport` *(new)* | system | provider account, window | – | `provider_report_lines` | `DEPENDENCY` | `(account, external_id)` | A-16 |
+| `pay.ReconcileProviderAccount` *(new)* | system | provider account, window | Ingest done | Matches, fee JEs, snapshot, exceptions; `pay.reconciliation.exception_raised` | – | window + attempt | A-16 |
+| `pay.ReconcileInternal` *(new)* | system | kind, window | – | Exceptions; auto re-accrual for missing lines | – | window + attempt | A-16, A-18 |
+| `pay.ResolveReconciliationException` *(new)* | `finance_preparer`; 2p for money-moving corrections | `exceptionId`, resolution, correction entry | – | Status; correction/reversal JE; DR [`PAY-ADJ`] | – | client key | A-16 |
 | `pay.ReverseJournalEntry` *(new)* | `finance_approver` + 2p | `journalEntryId`, reasoning | Not a line-event entry (those reverse via supersession); not already reversed | Mirror entry; DR [`PAY-ADJ/journal_correction`] | `PAY.ENTRY_ALREADY_REVERSED` | `entryId` | A-18 |
 | `pay.CloseAccountingPeriod` *(new)* | `finance_approver` | `periodKey` | Recon clean for the period | `closed`; export; DR [`PAY-ADJ`] (`PAY-ADJ/period_close`) | `PAY.PERIOD_HAS_EXCEPTIONS` | state | A-16 |
 | `pay.RevealPayoutDetail` *(new)* | `finance_approver` (`pay:reveal_pii`) | `payoutMethodId` or `taxProfileId`, `purposeCode` | Purpose from the list; not own record | Returns the unmasked hint / provider ref, or streams the W-8BEN through the decrypting route `platform.StreamDecryptedFile` (no signed URL to ciphertext, `35` R-078); `platform.record_audit` with purpose; no state change. Listed as a public read-only surface by `35` R-070 | `FORBIDDEN` | none (read with audit) | A-18 |
-| `pay.SettlePayeeBalance` *(new)* | system | `practitionerId` | `closure_pending`; owed = 0; no open query/hold | `closed`; `pay.balance.settled` | — | state | E-51, A-18 |
-| `pay.AccrueOutageCredit` *(new)* | system (on `work.work_session.credited`) | `workSessionId`, credited seconds, rate snapshot | Session accrued; credit not already accrued at this revision | `outage_credit` line (accepted); JE; `pay.pay_line.accrued` (C1, D-35, `35` R-046) | — | `(work_session, id, outage_credit, revision)` | E-30, E-31 |
-| `pay.FreezeRecentPayoutMethods` *(new)* | system (on `ops.protective_lock.applied`) | `practitionerId`, `lockId` | — | Payout methods changed within `pay.method_change_hold_hours` (the parameter `35` calls `pay.method_change_hold_hours`) get `frozen_by_lock_id`; attempts to them wait; earlier methods keep paying (`35` R-043) | — | `(lockId, payoutMethodId)` | E-33, A-18 |
-| `pay.ResumePayoutMethods` *(new)* | system (on `ops.protective_lock.released`) | `practitionerId`, `lockId` | Methods frozen by this lock | Freeze cleared; waiting attempts proceed; late-pay rules apply if a pay date passed (R-043) | — | `lockId` | E-33 |
-| `pay.RestoreForfeitedLines` *(new)* | system (on `ops.case.fraud_finding_reversed`) | `fraudFindingId` | Lines forfeited under this finding | Credit line (`adjustment_credit`, reason `remedy_compensation`) for the forfeited amount with a DR [`PAY-ADJ`] citing the reversal; late incident with cause `released_hold` (`35` R-046, R-067) | — | `fraudFindingId` | E-30, E-34, A-19 |
+| `pay.SettlePayeeBalance` *(new)* | system | `practitionerId` | `closure_pending`; owed = 0; no open query/hold | `closed`; `pay.balance.settled` | – | state | E-51, A-18 |
+| `pay.AccrueOutageCredit` *(new)* | system (on `work.work_session.credited`) | `workSessionId`, credited seconds, rate snapshot | Session accrued; credit not already accrued at this revision | `outage_credit` line (accepted); JE; `pay.pay_line.accrued` (C1, D-35, `35` R-046) | – | `(work_session, id, outage_credit, revision)` | E-30, E-31 |
+| `pay.FreezeRecentPayoutMethods` *(new)* | system (on `ops.protective_lock.applied`) | `practitionerId`, `lockId` | – | Payout methods changed within `pay.method_change_hold_hours` (the parameter `35` calls `pay.method_change_hold_hours`) get `frozen_by_lock_id`; attempts to them wait; earlier methods keep paying (`35` R-043) | – | `(lockId, payoutMethodId)` | E-33, A-18 |
+| `pay.ResumePayoutMethods` *(new)* | system (on `ops.protective_lock.released`) | `practitionerId`, `lockId` | Methods frozen by this lock | Freeze cleared; waiting attempts proceed; late-pay rules apply if a pay date passed (R-043) | – | `lockId` | E-33 |
+| `pay.RestoreForfeitedLines` *(new)* | system (on `ops.case.fraud_finding_reversed`) | `fraudFindingId` | Lines forfeited under this finding | Credit line (`adjustment_credit`, reason `remedy_compensation`) for the forfeited amount with a DR [`PAY-ADJ`] citing the reversal; late incident with cause `released_hold` (`35` R-046, R-067) | – | `fraudFindingId` | E-30, E-34, A-19 |
 | `pay.AccrueFixedUnit` (v1) *(new)* | system (on `profile.background_check.completed`, `record.letter.signed` / `.declined`, `ops.welfare_request.referred` plus the practitioner's attendance attestation, `content.contribution.accepted`) | source type and id, `pay_subject` | Rate card exists for the `pay_subject` (`background_check`, `reference_letter`, `counselling_session`, `contribution`) | `fixed_unit` line (accepted) priced from the card; JE (C1, `35` R-111). `AccrueCounsellingSession` is this command with `pay_subject = counselling_session` (R-046) | `rate_card_missing` alert, never zero | `(source_type, source_id, fixed_unit, 0)` | E-30 |
 
 ### 5.2 Queries
@@ -2391,7 +2391,7 @@ flowchart LR
 | `pay.ListBillableCost` *(new)* | 13 (L-22 reconciliation check) | Aggregated cost by project, line type, period, billable class | System; never per practitioner. A reconciliation check on L-22, **not** an invoice source: 13 bills hours from `work.work_session.closed` and wind-down from `pay.pay_line.accepted` with `line_type = wind_down` (`35` R-094) | L-22 (via 13) |
 | `pay.ListAnnualTaxDocuments` (v1) *(new)* | practitioner | Tax documents per year | Own | E-57 (`35` R-158) |
 | `pay.GetRateCard(pay_subject, field_id, level, pay_location_group, at)` *(new; requested by 14 Q-5)* | 12 (qualification pay), 13 (`DefineEngagement`, L24), 14 (offers), 15 (cap and rate at reservation) | The one card that applies in the published version at an instant, with cap and estimate range. The single resolution path for every rate snapshot; `GetRateTables` is the A-20 table view only (`35` R-100, R-070) | System; public data | A-08, E-17, W-01 |
-| `pay.GetReferenceFxRate` *(new; requested by 14)* | 14 (matching floor comparison), 22 (display) | Latest `ecb_reference` rate for a pair with `fetched_at` | System; ECB daily reference rates (free) for display and estimates only; never used to price a line; the provider's actual rate is stored on each payout attempt (`35` R-153, R-070) | — |
+| `pay.GetReferenceFxRate` *(new; requested by 14)* | 14 (matching floor comparison), 22 (display) | Latest `ecb_reference` rate for a pair with `fetched_at` | System; ECB daily reference rates (free) for display and estimates only; never used to price a line; the provider's actual rate is stored on each payout attempt (`35` R-153, R-070) | – |
 | `pay.GetBriefPayStatus` *(new; requested by 16 Q-6)* | 16 (`GetReviewDetail`, E-27 right rail) | Paid minutes, amount, line status and statement ref for one brief of the caller | Own (runs under the practitioner's actor) | E-27 |
 | `pay.CalculateWindDown` `mode = 'projection'` / `mode = 'example'` *(extension)* | 13 (`DraftSowVersion`, SOW "Ending early" clause), 14 (offers, E-17 worked example) | Same formula: `projection` takes planned panel size, expected hours, planned rate and shortfall days; `example` takes one placement's terms; both return amounts labelled "estimate", flagged `projection = true`, never accrued and never input to a notice (`35` R-103). Per-unit placements show the hourly equivalent = locked unit rate × 3600 ÷ midpoint of the card's estimate range (R-105) | System | L-03, E-17 |
 | `pay.ExportPractitionerData(practitioner_id)` *(new)* | 10 (exporter registry, E-49) | `34` §9.4 parts: payee, payout methods (masked hints only), tax profiles (status; the W-8BEN as an encrypted part or a separate short-lived download), pay lines with events, adjustments, holds, disputes with messages, statements, late incidents | Read-only; system; the 48-hour export promise depends on it (`35` R-125) | E-49 |
@@ -2408,13 +2408,13 @@ All payloads are IDs and facts (`pii: pseudonymous`); money per `00` §7.1. The 
 | `pay.hold.created` | 1 | Hold active | `hold_id`, `basis_type`, `basis_id`, `amount`, `line_count`, `dr_id`, `sla_due_on` | 22 (S-27/S-28 held-aside notice, sent once the account review is open, R-095), 18 (history); 25 struck: A-01 reads `pay.ListDisputesAndHolds` (`35` R-035) |
 | `pay.hold.released` | 1 | Lines released | `hold_id`, `amount_released`, `release_due_on` | 22, 18; (20) reporting view `rv_holds` |
 | `pay.hold.forfeited` | 1 | Lines forfeited | `hold_id`, `amount`, `fraud_finding_id`, `dr_id` | 22 (type `pay.hold_forfeited`, p1, rights-locked C5, `35` R-045); (20) reporting view `rv_holds`; 18 struck (no handler, R-032) |
-| `pay.dispute.opened` | 1 | Query opened | `pay_dispute_id`, `ref`, `category`, `amount_in_question?`, `decide_by_on` (null until the C5 dispute-decision SLA parameter is seeded — "we will publish the date" is honest, an invented date is not), `origin? {module, ref}` (`35` R-162) | 22 (acknowledgement), 24 (handler exists, R-032; closes an escalated ticket when `origin` echoes it); 25 struck: A-01 reads `pay.ListDisputesAndHolds` (R-035) |
+| `pay.dispute.opened` | 1 | Query opened | `pay_dispute_id`, `ref`, `category`, `amount_in_question?`, `decide_by_on` (null until the C5 dispute-decision SLA parameter is seeded, "we will publish the date" is honest, an invented date is not), `origin? {module, ref}` (`35` R-162) | 22 (acknowledgement), 24 (handler exists, R-032; closes an escalated ticket when `origin` echoes it); 25 struck: A-01 reads `pay.ListDisputesAndHolds` (R-035) |
 | `pay.dispute.acknowledged` *(new)* | 1 | Finance owns it | `pay_dispute_id` | 22 (trigger of type `pay.dispute_update`, `35` R-045) |
 | `pay.dispute.information_requested` *(new)* | 1 | Needs input | `pay_dispute_id` | 22 (E-55 action needed; trigger of type `pay.dispute_update`, R-045) |
 | `pay.dispute.decided` | 1 | Decision at any level | `pay_dispute_id`, `level`, `outcome`, `amount_changed`, `dr_id` | 18 (history, second-level route), 22; (20) reporting view `rv_pay_disputes` |
 | `pay.cycle.closed` | 1 | Cutoff passed | `cycle_id`, `scheduled_pay_on` | 17 (Workflow start), 22 (optional "cycle closed") |
 | `pay.pay_run.prepared` | 1 | Draft ready for review | `pay_run_id`, `exceptions`, `funding_shortfall?` | 26 (S-12 status, R-025); ops alert if shortfall; 25 struck: A-01 reads `pay.ListPayRuns` (`35` R-035) |
-| `pay.pay_run.approved` | 1 | Approved | `pay_run_id`, totals per currency, `dr_id` | 26 (S-12 status), audit |
+| `pay.pay_run.approved` | 1 | Approved | `pay_run_id`, `totals[]` (one entry per currency, the `pay.pay_runs.totals` jsonb value passed through as stored, whose entries carry `currency` and `amountMinor`), `dr_id` | 26 (S-12 status), audit |
 | `pay.pay_run.sent` | 1 | All items sent or failed | `pay_run_id`, `sent_count`, `failed_count`, `was_late` | 26 (S-12); (20) reporting view `rv_pay_runs`; 25 struck (R-035) |
 | `pay.pay_run.late` | 1 | Pay day ended unsent | `pay_run_id`, `unsent_count`, `cause` | 26 (S-12 incident), 22; 25 struck: the A-01 restricted tile reads `pay.ListPayRuns` (R-035) |
 | `pay.pay_run.settled` *(new)* | 1 | Reconciled | `pay_run_id` | (20) reporting view `rv_pay_runs`; audit/analytics only, no subscriber (26 struck in integration round 3: 26 §5.4, normative per R-032, handles `pay.pay_run.approved`, `.sent` and `.late` only) |
@@ -2431,7 +2431,7 @@ All payloads are IDs and facts (`pii: pseudonymous`); money per `00` §7.1. The 
 | `pay.tax_form.status_changed` *(new)* | 1 | Valid / invalid / expiring / expired | `tax_profile_id`, `status`, `valid_until_on?` | 22 (`pay.tax_form_status`, 60/14-day notices) |
 | `pay.rate_method.published` | 1 | Method published | `rate_method_version_id`, `version_no`, `effective_from_at` | 19 (handler exists, R-032); 23, 13 and 14 struck (no handler; M-10 reads `GetPublicPaySheet`, offers read `GetRateCard` at use time, R-032, R-100); 20 reads the published method through queries (R-033) |
 | `pay.pay_rail.changed` *(new)* | 1 | Rail status/fees change | `pay_rail_id`, `country_code`, `status`, `retire_on?` | 22 (`pay.pay_rail_changed`, 30-day notices to payees on the rail through `pay.ListPayeesOnRail`); 23 and 12 struck (no handler; M-10 and `CheckEligibility` read `ListRailsForCountry`, R-032) |
-| `pay.reconciliation.exception_raised` *(new)* | 1 | New exception | `exception_id`, `type`, `severity`, `provider_account_id?` | 22 (staff type `staff.reconciliation_exception` → `finance_approver`, `35` R-050); A-01 tile reads `pay.GetReconciliationStatus`; 25 and 26 struck (R-035, R-050) |
+| `pay.reconciliation.exception_raised` *(new)* | 1 | New exception | `exception_id`, `type`, `severity`, `provider_account_id?`, `practitioner_id?` (only when the exception names a practitioner) | 22 (staff type `staff.reconciliation_exception` → `finance_approver`, `35` R-050); A-01 tile reads `pay.GetReconciliationStatus`; 25 and 26 struck (R-035, R-050) |
 | `pay.balance.settled` | 1 | Closure-pending payee owed reaches 0 | `practitioner_id`, `settled_at` | 10 (unblock deletion) |
 | `pay.tax_document.ready` *(new; requested by 22)* (v1) | 1 | Annual tax document recorded | `tax_document_id`, `tax_year`, `form` | 22 (S-27.7); producer row confirmed by `35` R-066 |
 
@@ -2446,7 +2446,7 @@ All payloads are IDs and facts (`pii: pseudonymous`); money per `00` §7.1. The 
 | `work.time_correction.decided` | 15 | `SupersedePayLine` / `CreateAdjustment` (system) | §4.11 | Retry; if the line is held/included, queued in `pay_line_events`-driven follow-up |
 | `work.training.completed` | 15 | No-op for pay (time comes from the session); verifies a training line exists | Exception if missing | Recon |
 | `quality.submission.accepted` | 16 | `MarkLinesAccepted` | Acceptance | Retry |
-| `quality.challenge.decided` | 16 | `MarkLinesAccepted` when the outcome accepts the submission; records "effect on pay" | — | Retry |
+| `quality.challenge.decided` | 16 | `MarkLinesAccepted` when the outcome accepts the submission; records "effect on pay" | – | Retry |
 | `quality.calibration_round.completed` | 16 | Verifies calibration lines accepted; fixed-amount rounds accrue here | Line | Retry |
 | `quality.submission.not_accepted` | 16 | `ApplySubmittedTimePolicy` | Applies `pay.submitted_time_payable_policy`: default `on_submission` changes no money (R-101); under `on_acceptance` lines stay `submitted` pending the appeal path (`35` R-039) | Retry |
 | `staffing.placement.ending_notice_issued` | 14 | `AccrueWindDown` | Wind-down line | Retry; mismatch alert |
@@ -2459,13 +2459,13 @@ All payloads are IDs and facts (`pii: pseudonymous`); money per `00` §7.1. The 
 | `ops.case.fraud_finding_recorded` | 25 | Record the finding condition for `ForfeitHeldLines` / debit adjustments (no automatic forfeiture: still a two-person command, and forfeiture also waits for the appeal decision, guard `PAY.FORFEIT_APPEAL_PENDING`, `35` R-097) | Enables | Retry |
 | `ops.case.closed` *(add to 03)* | 25 | `ReleaseHold` for holds with basis `ts_case` and no finding | Release | Retry |
 | `iam.account_deletion.scheduled` | 10 | Payee `closure_pending`; plan final pay | §4.15 | Retry |
-| `iam.account_deletion.cancelled` *(add to 03)* | 10 | Payee `active` | — | Retry |
+| `iam.account_deletion.cancelled` *(add to 03)* | 10 | Payee `active` | – | Retry |
 | `profile.work_authorisation.declared` *(add to 03)* | 11 | `EnsurePayee` / update pay country (method re-setup if the rail changes) | Payee | Retry |
 | `platform.sla_clock.breached` / `at_risk` *(add to 03)* | 26 | Escalate holds, queries, runs; on `SLA-HOLD-REVIEW` breach apply `C5.hold_breach_action = auto_release_unless_renewed` (`35` R-106) | Alerts; A-01 reads them through queries | Retry |
 | `staffing.placement.ending_notice_withdrawn` *(add to 03)* | 14 | `SupersedePayLine` (system) on the unpaid `wind_down` line, only when the event carries `practitioner_agreement_dr_id` (14 §3 `WithdrawEndingNotice`, `35` R-060) | Wind-down line superseded to zero; paid lines untouched | Retry; if the line is `included`/`paid`, nothing is reversed (no clawback) |
 | `ops.case.fraud_finding_reversed` *(registered by `35` R-067)* | 25 | `RestoreForfeitedLines`: removes forfeiture eligibility; for lines already forfeited, a credit line (`CreateAdjustment` system, reason `remedy_compensation`) with a DR citing the reversal, plus a late incident with cause `released_hold` (`35` R-046) | Money restored | Retry; idempotent by finding ID |
 | `ops.commitment.parameter_changed` | 25 | Marks the published method's `parameter_snapshot` stale (A-20 "re-publish required"); refreshes cached C1/C2/C5 values | Flag | Retry |
-| `iam.account_deletion.completed` | 10 | Payee keeps the pseudonymous ID; payout methods `removed`; dispute texts become erasable when D-08 allows | — | Retry |
+| `iam.account_deletion.completed` | 10 | Payee keeps the pseudonymous ID; payout methods `removed`; dispute texts become erasable when D-08 allows | – | Retry |
 | `ops.protective_lock.applied` | 25 | `FreezeRecentPayoutMethods` | Methods changed within `pay.method_change_hold_hours` frozen; attempts to them wait (`35` R-043) | Retry; idempotent per lock |
 | `ops.protective_lock.released` | 25 | `ResumePayoutMethods` | Freeze cleared; waiting attempts proceed (R-043) | Retry |
 | `ops.welfare_request.referred` (v1) | 25 | `AccrueCounsellingSession` (= `AccrueFixedUnit`, `pay_subject = counselling_session`) | `fixed_unit` line once the practitioner's attendance attestation is recorded (`35` R-046, R-111) | Retry |
@@ -2497,50 +2497,50 @@ Permissions introduced by this module (to add to the catalogue in `00_convention
 | `pay_journal:export` | Export journal and trial balance | `finance_approver`, `external_auditor` |
 | `pay_reconciliation:decide` | Assign and resolve reconciliation exceptions | finance roles |
 
-Labs have no pay permission: lab users never read `pay.*` (`lab_org_id` on pay lines is a billing attribute, not a tenant key); L-22 gets aggregated cost through 13. Cells: `✓` allowed, `own` own rows only, `scoped` within grant scope and not conflict-excluded, `masked` through masked views, `2p` requires a second approver, `—` not allowed.
+Labs have no pay permission: lab users never read `pay.*` (`lab_org_id` on pay lines is a billing attribute, not a tenant key); L-22 gets aggregated cost through 13. Cells: `✓` allowed, `own` own rows only, `scoped` within grant scope and not conflict-excluded, `masked` through masked views, `2p` requires a second approver, `–` not allowed.
 
 | Action | practitioner | anon | support_agent | finance_preparer | finance_approver | legal_approver | ts_lead | appeals_reviewer | delivery_lead | external_auditor | system |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| `AccrueWorkTime`, `AccrueUnitPay`, `MarkLinesAccepted`, `AccrueWindDown`, `AccrueReferralBonus` | — | — | — | — | — | — | — | — | — | — | ✓ |
-| `SupersedePayLine` | — | — | — | ✓ (DR; decrease only under guard S) | ✓ | — | — | — | — | — | ✓ (time correction, notice change) |
-| `CreateAdjustment` credit | — | — | — | ✓ (2p above threshold) | ✓ | — | — | — | — | — | ✓ (remedies, dispute outcomes) |
-| `CreateAdjustment` debit (fraud offset) | — | — | — | proposes | 2p | — | — | — | — | — | — |
-| `CreateHold` | — | — | — | ✓ | ✓ | — | scoped (own cases) | — | — | — | ✓ (proposal from account review) |
-| `ApproveHold`, `RejectHold` | — | — | — | — | 2p (≠ proposer) | — | — | — | — | — | — |
-| `ReleaseHold` | — | — | — | ✓ | ✓ | — | — | — | — | — | ✓ (basis closed, remedy) |
-| `ForfeitHeldLines` | — | — | — | — | ✓ actor | 2p | 2p | — | — | — | — |
-| `OpenPayDispute` | own | — | — | ✓ (staff-opened from a run exception) | ✓ | — | — | — | — | — | — |
-| `AddDisputeInformation`, `WithdrawPayDispute`, `RequestDisputeSecondReview` | own | — | — | — | — | — | — | — | — | — | — |
-| `AcknowledgePayDispute`, `RequestDisputeInformation` | — | — | — | ✓ | ✓ | — | — | — | — | — | — |
-| `DecidePayDispute` level 1 / level 2 | — | — | — | L1 | L1, L2 (≠ L1 decider) | — | — | — | — | — | — |
-| `OpenCycle`, `CloseCycle` | — | — | — | — | — | — | — | — | — | — | ✓ |
-| `PreparePayRun`, `CreateAdHocPayRun` | — | — | — | ✓ | ✓ | — | — | — | — | — | ✓ |
-| `ResolveRunException`, `MarkPayRunReady` | — | — | — | ✓ (human) | ✓ (then cannot approve) | — | — | — | — | — | — |
-| `ApprovePayRun` | — | — | — | — | 2p (≠ `ready_by`) | — | — | — | — | — | — |
-| `SendPayRun`, `ExecutePayoutAttempt`, `ApplyPayoutResult`, `ResolveUnknownPayout`, `ReconcilePayRun` | — | — | — | — | — | — | — | — | — | — | ✓ |
-| `RetryPayout` | — | — | — | ✓ | ✓ | — | — | — | — | — | ✓ |
-| `DetectLatePay`, `IssueLateCompensation`, `PublishStatements`, `RenderStatementDocuments` | — | — | — | — | — | — | — | — | — | — | ✓ |
-| `ClassifyLateIncident` | — | — | — | — | ✓ (DR) | — | — | — | — | — | — |
-| `EnsurePayee`, `SettlePayeeBalance`, `ApplyPayeeStatus`, `ApplyTaxFormStatus`, `RecordTaxDocument` | — | — | — | — | — | — | — | — | — | — | ✓ |
-| `SetupPayoutMethod`, `SetPrimaryPayoutMethod`, `RemovePayoutMethod`, `SubmitTaxForm` | own | — | — | — | — | — | — | — | — | — | — |
-| `DraftRateMethodVersion`, `SubmitRateMethodForApproval` | — | — | — | ✓ | ✓ | — | — | — | — | — | — |
-| `PublishRateMethodVersion`, `SetPayRail` | — | — | — | — | ✓ (≠ editor) | 2p | — | — | — | — | — |
-| `RecordFunding` | — | — | — | ✓ | ✓ | — | — | — | — | — | — |
-| `IngestProviderReport`, `ReconcileProviderAccount`, `ReconcileInternal` | — | — | — | ✓ (manual re-run) | ✓ | — | — | — | — | — | ✓ |
-| `ResolveReconciliationException` | — | — | — | ✓ (no money moved) | 2p (money moved) | — | — | — | — | — | ✓ (`auto_matched`) |
-| `ReverseJournalEntry` | — | — | — | proposes | 2p | — | — | — | — | — | — |
-| `CloseAccountingPeriod` | — | — | — | — | ✓ (DR) | — | — | — | — | — | — |
-| `RevealPayoutDetail` | — | — | — | — | ✓ (purpose, audit) | — | — | — | — | — | — |
-| `GetPayOverview`, `ListStatements`, `GetStatement`, `GetPaySetup`, `GetLateCompensationLog`, `ListPayDisputes`, `GetPayDispute`, `ListAnnualTaxDocuments` | own | — | masked | ✓ | ✓ | — | masked, scoped | scoped (case subject) | — | — | ✓ |
-| `GetPayTile`, `GetWorkLogPayAnnotations`, `GetBriefPayStatus` (called by 14, 15, 16 under the practitioner's actor) | own | — | — | — | — | — | — | — | — | — | ✓ |
+| `AccrueWorkTime`, `AccrueUnitPay`, `MarkLinesAccepted`, `AccrueWindDown`, `AccrueReferralBonus` | – | – | – | – | – | – | – | – | – | – | ✓ |
+| `SupersedePayLine` | – | – | – | ✓ (DR; decrease only under guard S) | ✓ | – | – | – | – | – | ✓ (time correction, notice change) |
+| `CreateAdjustment` credit | – | – | – | ✓ (2p above threshold) | ✓ | – | – | – | – | – | ✓ (remedies, dispute outcomes) |
+| `CreateAdjustment` debit (fraud offset) | – | – | – | proposes | 2p | – | – | – | – | – | – |
+| `CreateHold` | – | – | – | ✓ | ✓ | – | scoped (own cases) | – | – | – | ✓ (proposal from account review) |
+| `ApproveHold`, `RejectHold` | – | – | – | – | 2p (≠ proposer) | – | – | – | – | – | – |
+| `ReleaseHold` | – | – | – | ✓ | ✓ | – | – | – | – | – | ✓ (basis closed, remedy) |
+| `ForfeitHeldLines` | – | – | – | – | ✓ actor | 2p | 2p | – | – | – | – |
+| `OpenPayDispute` | own | – | – | ✓ (staff-opened from a run exception) | ✓ | – | – | – | – | – | – |
+| `AddDisputeInformation`, `WithdrawPayDispute`, `RequestDisputeSecondReview` | own | – | – | – | – | – | – | – | – | – | – |
+| `AcknowledgePayDispute`, `RequestDisputeInformation` | – | – | – | ✓ | ✓ | – | – | – | – | – | – |
+| `DecidePayDispute` level 1 / level 2 | – | – | – | L1 | L1, L2 (≠ L1 decider) | – | – | – | – | – | – |
+| `OpenCycle`, `CloseCycle` | – | – | – | – | – | – | – | – | – | – | ✓ |
+| `PreparePayRun`, `CreateAdHocPayRun` | – | – | – | ✓ | ✓ | – | – | – | – | – | ✓ |
+| `ResolveRunException`, `MarkPayRunReady` | – | – | – | ✓ (human) | ✓ (then cannot approve) | – | – | – | – | – | – |
+| `ApprovePayRun` | – | – | – | – | 2p (≠ `ready_by`) | – | – | – | – | – | – |
+| `SendPayRun`, `ExecutePayoutAttempt`, `ApplyPayoutResult`, `ResolveUnknownPayout`, `ReconcilePayRun` | – | – | – | – | – | – | – | – | – | – | ✓ |
+| `RetryPayout` | – | – | – | ✓ | ✓ | – | – | – | – | – | ✓ |
+| `DetectLatePay`, `IssueLateCompensation`, `PublishStatements`, `RenderStatementDocuments` | – | – | – | – | – | – | – | – | – | – | ✓ |
+| `ClassifyLateIncident` | – | – | – | – | ✓ (DR) | – | – | – | – | – | – |
+| `EnsurePayee`, `SettlePayeeBalance`, `ApplyPayeeStatus`, `ApplyTaxFormStatus`, `RecordTaxDocument` | – | – | – | – | – | – | – | – | – | – | ✓ |
+| `SetupPayoutMethod`, `SetPrimaryPayoutMethod`, `RemovePayoutMethod`, `SubmitTaxForm` | own | – | – | – | – | – | – | – | – | – | – |
+| `DraftRateMethodVersion`, `SubmitRateMethodForApproval` | – | – | – | ✓ | ✓ | – | – | – | – | – | – |
+| `PublishRateMethodVersion`, `SetPayRail` | – | – | – | – | ✓ (≠ editor) | 2p | – | – | – | – | – |
+| `RecordFunding` | – | – | – | ✓ | ✓ | – | – | – | – | – | – |
+| `IngestProviderReport`, `ReconcileProviderAccount`, `ReconcileInternal` | – | – | – | ✓ (manual re-run) | ✓ | – | – | – | – | – | ✓ |
+| `ResolveReconciliationException` | – | – | – | ✓ (no money moved) | 2p (money moved) | – | – | – | – | – | ✓ (`auto_matched`) |
+| `ReverseJournalEntry` | – | – | – | proposes | 2p | – | – | – | – | – | – |
+| `CloseAccountingPeriod` | – | – | – | – | ✓ (DR) | – | – | – | – | – | – |
+| `RevealPayoutDetail` | – | – | – | – | ✓ (purpose, audit) | – | – | – | – | – | – |
+| `GetPayOverview`, `ListStatements`, `GetStatement`, `GetPaySetup`, `GetLateCompensationLog`, `ListPayDisputes`, `GetPayDispute`, `ListAnnualTaxDocuments` | own | – | masked | ✓ | ✓ | – | masked, scoped | scoped (case subject) | – | – | ✓ |
+| `GetPayTile`, `GetWorkLogPayAnnotations`, `GetBriefPayStatus` (called by 14, 15, 16 under the practitioner's actor) | own | – | – | – | – | – | – | – | – | – | ✓ |
 | `GetPublicPaySheet`, `ListRailsForCountry` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `ListPayRuns`, `GetPayRun` | — | — | — | ✓ | ✓ | — | — | — | — | scoped (sample) | ✓ |
-| `GetPractitionerPayLedger` | — | — | masked | ✓ | ✓ (+ reveal) | — | masked, scoped | scoped (case subject) | — | scoped (sample) | ✓ |
-| `ListDisputesAndHolds` | — | — | — | ✓ | ✓ | — | scoped (holds on own cases) | scoped | — | — | ✓ |
-| `GetJournal`, `GetReconciliationStatus` | — | — | — | ✓ | ✓ | — | — | — | — | ✓ | ✓ |
-| `GetRateTables`, `GetRateCard` | — | — | — | ✓ | ✓ | ✓ | — | — | ✓ (read) | — | ✓ (13, 14, 15) |
-| `CalculateWindDown`, `GetPayOwed` | own (`GetPayOwed` via E-51) | — | — | ✓ | ✓ | — | — | — | ✓ (A-10) | — | ✓ (10, 13, 14, 18) |
-| `GetBriefRateQuote`, `GetPayeeReadiness`, `ListBillableCost`, `GetReferenceFxRate` | — | — | — | — | — | — | — | — | — | — | ✓ |
+| `ListPayRuns`, `GetPayRun` | – | – | – | ✓ | ✓ | – | – | – | – | scoped (sample) | ✓ |
+| `GetPractitionerPayLedger` | – | – | masked | ✓ | ✓ (+ reveal) | – | masked, scoped | scoped (case subject) | – | scoped (sample) | ✓ |
+| `ListDisputesAndHolds` | – | – | – | ✓ | ✓ | – | scoped (holds on own cases) | scoped | – | – | ✓ |
+| `GetJournal`, `GetReconciliationStatus` | – | – | – | ✓ | ✓ | – | – | – | – | ✓ | ✓ |
+| `GetRateTables`, `GetRateCard` | – | – | – | ✓ | ✓ | ✓ | – | – | ✓ (read) | – | ✓ (13, 14, 15) |
+| `CalculateWindDown`, `GetPayOwed` | own (`GetPayOwed` via E-51) | – | – | ✓ | ✓ | – | – | – | ✓ (A-10) | – | ✓ (10, 13, 14, 18) |
+| `GetBriefRateQuote`, `GetPayeeReadiness`, `ListBillableCost`, `GetReferenceFxRate` | – | – | – | – | – | – | – | – | – | – | ✓ |
 
 Separation of duties (Ops §0.5, `00` §5.5) is enforced in the domain layer and recorded on the DR: `ready_by ≠ approved_by` on runs, `proposed_by ≠ approved_by` on holds, `requested_by ≠ approved_by` on adjustments, level-2 dispute decider ≠ level-1 decider, rate-method editor ∉ {finance approver, legal approver}, and no staff member acts on their own pay (`actor.userId` never equals the subject practitioner's user) or on a practitioner in their conflict exclusions (18).
 
@@ -2584,7 +2584,7 @@ Helper functions live in schema `app`, owned and migrated by 26 like every RLS h
 | holds, hold_lines | `<table>__select__staff` | select | authenticated | `(select pay.staff_full()) or (select app.staff_can('pay_holds:write')) or (select pay.staff_case(practitioner_id))` |
 | pay_disputes, pay_dispute_lines | `<table>__select__owner` | select | authenticated | `(select pay.is_own(practitioner_id))` (lines via dispute owner) |
 | pay_disputes, pay_dispute_lines | `<table>__select__staff` | select | authenticated | `(select pay.staff_full()) or (select pay.staff_case(practitioner_id))` |
-| pay_disputes | `pay_disputes__insert__owner` | insert | — | none: practitioners open queries only through `OpenPayDispute` (writer); no self-service insert policy |
+| pay_disputes | `pay_disputes__insert__owner` | insert | – | none: practitioners open queries only through `OpenPayDispute` (writer); no self-service insert policy |
 | pay_dispute_messages | `pay_dispute_messages__select__owner` | select | authenticated | `(select pay.dispute_owner(pay_dispute_id)) = (select app.practitioner_id())` |
 | pay_dispute_messages | `pay_dispute_messages__select__staff` | select | authenticated | `(select pay.staff_full())` (masked readers see metadata only through `pay.pay_dispute_messages_masked_v`) |
 | pay_dispute_message_texts | `pay_dispute_message_texts__select__owner_or_staff` | select | authenticated | `exists (select 1 from pay.pay_dispute_messages m where m.body_sha256 = body_sha256 and (pay.dispute_owner(m.pay_dispute_id) = (select app.practitioner_id()) or (select pay.staff_full())))` |
@@ -2636,7 +2636,7 @@ All schedules are rows in `platform.schedules` run by 26's single minute dispatc
 | `pay.rebuild_projections` | `0 3 * * 0` | `date` | Rebuilds `pay_line_states` and `gl_account_balances` into shadow tables, compares, swaps only when equal; otherwise raises `projection_drift` | Alert; never swaps a drifting projection silently |
 | `pay.settle_payee_balances` | `pay.payout.succeeded` for `closure_pending` payees; `30 5 * * *` | `practitioner_id + date` | `SettlePayeeBalance` | Retry; 10's daily re-evaluation is the second backstop |
 | `pay.open_accounting_period` | `5 0 1 * *` | `period_key` | `OpenAccountingPeriod` for the new month | Retry |
-| `pay.period_close_reminder` | `0 9 3 * *` | `period_key` | Reminds finance approver to `CloseAccountingPeriod` for last month; lists blocking exceptions | — |
+| `pay.period_close_reminder` | `0 9 3 * *` | `period_key` | Reminds finance approver to `CloseAccountingPeriod` for last month; lists blocking exceptions | – |
 | `pay.export_journal` | on `CloseAccountingPeriod` | `period_key` | Journal and trial balance CSV to R2 (`02` row 8); `export_file_id` | Retry; alert |
 | `pay.issue_annual_tax_documents` (v1) | `0 6 10 1 *` | `practitioner_id + tax_year + form` | Annual pay summary PDFs for non-US payees; 1099 status from Stripe webhooks (`RecordTaxDocument`) | Retry; alert before the statutory deadline (31 Jan for 1099-NEC) |
 
@@ -2666,23 +2666,23 @@ interface PayoutRail {
 | Stripe Global Payouts | out, in (webhooks) | `PayoutRail` `stripe-global-payouts` | Recipient IDs, outbound payments from our financial account, statuses, returns | As above; country removed from Stripe's list → rail `retiring` with 30-day notice (E-33) | $1.50 per payout + 0.25–1.25% cross-border + 1% FX (row 22); requires US or UK Stripe account (D-02, ADR-0015) |
 | Wise Business | out, in (webhooks, signature by Wise public key) | `PayoutRail` `wise` | Recipient IDs, quotes, transfers keyed by `customerTransactionId`, balance statements | API funding blocked by strong customer authentication → batch group funded in the Wise UI, still keyed (runbook `33`) | One-time $31 setup, fees from 0.23% (row 22). Opened only when the first practitioner in a gap country is engaged |
 | ECB euro foreign exchange reference rates | out (HTTP GET, daily) | `FxReferencePort.fetch(pairs)` | Reference rates for display and estimates only | Unavailable → last rate kept with as-of; > 3 business days stale → `fx_missing` at prepare | Free, no key; recorded as a row in `02` §1 (`35` R-153). Display and estimates only; the provider's actual rate is stored on each payout attempt |
-| Business bank account | manual | `RecordFunding` (finance enters bank reference); v1 bank CSV import | Top-ups to provider balances | Missing top-up → `funding_shortfall` blocks approval; `pay.fund_check` alerts a day ahead | — (`02` §5 row 14) |
-| 26 Platform | in-transaction, events | outbox, `consumer_receipts`, `webhook_inbox`, `StartClock`/`PauseClock`/`ResumeClock`/`StopClock`, `RegisterUpload`, `IssueSignedUrl`, `StreamDecryptedFile` (W-8BEN reads, R-078), `platform.schedules`, `getParameter`, `platform.feature_flags` (`pay.payouts_enabled`), `platform.business_calendars` | Events, clocks `SLA-PAY-RUN`, `SLA-HOLD-REVIEW`, `SLA-RELEASE`, `SLA-DISPUTE`, files. Maintenance windows: 26 enforces "no pay run inside a maintenance window" in `ScheduleMaintenanceWindow` (it owns windows); Finance owns the pay calendar; an override is a two-person change with a DR. 17 does not subscribe to `platform.maintenance_window.changed` (`35` R-148, R-063, R-046) | Same database | — |
+| Business bank account | manual | `RecordFunding` (finance enters bank reference); v1 bank CSV import | Top-ups to provider balances | Missing top-up → `funding_shortfall` blocks approval; `pay.fund_check` alerts a day ahead |, (`02` §5 row 14) |
+| 26 Platform | in-transaction, events | outbox, `consumer_receipts`, `webhook_inbox`, `StartClock`/`PauseClock`/`ResumeClock`/`StopClock`, `RegisterUpload`, `IssueSignedUrl`, `StreamDecryptedFile` (W-8BEN reads, R-078), `platform.schedules`, `getParameter`, `platform.feature_flags` (`pay.payouts_enabled`), `platform.business_calendars` | Events, clocks `SLA-PAY-RUN`, `SLA-HOLD-REVIEW`, `SLA-RELEASE`, `SLA-DISPUTE`, files. Maintenance windows: 26 enforces "no pay run inside a maintenance window" in `ScheduleMaintenanceWindow` (it owns windows); Finance owns the pay calendar; an override is a two-person change with a DR. 17 does not subscribe to `platform.maintenance_window.changed` (`35` R-148, R-063, R-046) | Same database | – |
 | Cloudflare Workflows, Queues, Cron (via 26) | in | `PayRunWorkflow`, queue consumers, minute dispatcher | Long-running pay run with sleeps and per-attempt steps | Step retries; heartbeat; manual runbook | Workflows 500,000 steps/month included in Workers Paid; a run uses about 6 steps per item, so the trigger is ~80,000 payout items/month (`02` row 12) |
 | Supabase Storage (`statements`, `tax-forms` buckets; staff path for raw provider reports) | out | `platform.RegisterUpload` | Statement PDF/CSV, signed W-8BEN PDFs, raw report rows | Upload failure → retry; E-30 renders on demand | Free 1 GB; Supabase Pro is required before the first pay run anyway (ADR-0002) |
 | Cloudflare R2 | out | `platform` export store | Monthly journal and trial-balance exports | Retry | 10 GB free (`02` row 8) |
 | PDF renderer (26) | out | `PdfRenderer` port in 26 (adapter: Cloudflare Browser Rendering from a Workflow step; fallback `pdf-lib` for tabular documents), signed with `ArtifactSigner` (`35` R-152) | Statement and W-8BEN HTML → tagged PDF; the W-8BEN is `age`-encrypted before upload (R-078) | Unavailable → E-30 serves the HTML statement (canonical content, same hash) | Browser Rendering included time on Workers Paid **[verify]** (`02` §1) |
-| Better Stack, Sentry (via 26) | out | heartbeats, alerts | Heartbeat **H2** (pay day, from `pay.prepare_deadline_check`); every **critical** job is covered by the composite **H3** (`platform.check_critical_schedules`), not its own monitor; P1 reconciliation alerts become staff type `staff.reconciliation_exception` in 22 (`35` R-138, R-050) | — | Free plans (`02` rows 15, 17); 7 of 10 Better Stack slots used platform-wide (ADR-0030) |
+| Better Stack, Sentry (via 26) | out | heartbeats, alerts | Heartbeat **H2** (pay day, from `pay.prepare_deadline_check`); every **critical** job is covered by the composite **H3** (`platform.check_critical_schedules`), not its own monitor; P1 reconciliation alerts become staff type `staff.reconciliation_exception` in 22 (`35` R-138, R-050) | – | Free plans (`02` rows 15, 17); 7 of 10 Better Stack slots used platform-wide (ADR-0030) |
 | Doppler | in (deploy) | env vars | Provider API keys and webhook secrets named by `provider_accounts.secrets_ref` | Missing secret → adapter refuses to start; no payout attempted | Free (`02` row 19) |
-| 14 Staffing | sync query, events in/out | `staffing.GetPlacementTerms`; we serve `CalculateWindDown`, `GetPayeeReadiness`, `GetPayTile`, `GetRateCard`, `GetReferenceFxRate`, `GetPayOwed` | Locked rate, notice terms; wind-down amounts; readiness | Query down → accrual retries (never priced on a guess, AP11); our `CalculateWindDown` failing makes 14 fail closed (X8) | — |
-| 15 Work Execution | events in, sync query | `work.work_session.closed` (including `review` sessions with `review_kind`, R-038), `work.work_session.credited`, `work.brief.submitted`, `work.brief.voided`, `work.time_correction.decided`; `work.ListClosedSessions`; we serve `GetBriefRateQuote`, `GetRateCard` (R-100), `GetWorkLogPayAnnotations`, `GetPayOverview` | Credited seconds, estimates, rate quote IDs | Missed events → nightly `work_log_vs_lines` re-accrual | — |
-| 16 Quality | events in; we serve `GetBriefPayStatus` | `quality.submission.accepted`, `quality.submission.not_accepted` (R-039), `quality.challenge.decided`, `quality.calibration_round.completed` | Acceptance facts | Retry; on-submission policy makes acceptance non-blocking | — |
-| 18 Standing | kernel calls, events in/out | `RecordDecision`, `AttachEvidence`; `standing.account_review.*`, `standing.appeal.*`; we serve `GetPayOverview`, `ListDisputesAndHolds`, `GetStatement` | DRs for every consequential pay action; hold bases; remedies | Kernel failure rolls back the pay transaction (no DR, no action) | — |
-| 25 Ops, T&S | events in, sync query | `ops.GetCommitmentParameter`, `ops.case.fraud_finding_recorded` / `_reversed`, `ops.case.closed`, `ops.commitment.parameter_changed`, `ops.protective_lock.applied` / `.released` (R-043), `ops.welfare_request.referred` (v1, R-111) | C1/C2/C5 values; fraud findings (the only forfeiture gateway) | Parameter missing → fail closed (`precondition`) | — |
-| 19 Practice Record | sync query | `record.GetLevel(practitioner_id, field_id)` (levels are per field; the headline level is the highest across fields, `35` R-028) | Field level at reservation for the C18 card lookup | Unavailable → quote fails closed (reservation retried by 15) | — |
-| 10 IAM, 11 Profile | events in; we serve `GetPayOwed` | `iam.account_deletion.*`, `profile.work_authorisation.declared` | Closure state; residence and tax residence country | Retry | — |
-| 13 Labs | out (events, query) | `pay.pay_line.accepted` with `line_type = wind_down` only, when the engagement's `wind_down_billing = billed_at_cost` (R-094, R-104); `ListBillableCost` (L-22 reconciliation check), `GetRateCard`, `CalculateWindDown` (`projection`, R-103) | Aggregated billable cost; never per practitioner; pay never reads invoice status (one C5 test, `pay.c5.pay_independent_of_invoice`, owned by 17, R-120) | — | Lab collection fees are 13's (`02` row 24) |
-| 20 Open Ledger | out (reporting views) | `pay.rv_pay_lines`, `pay.rv_pay_runs`, `pay.rv_pay_cycles`, `pay.rv_late_incidents`, `pay.rv_holds`, `pay.rv_pay_disputes` | See below | Contract tests in CI (20's `dry_run`) | — |
+| 14 Staffing | sync query, events in/out | `staffing.GetPlacementTerms`; we serve `CalculateWindDown`, `GetPayeeReadiness`, `GetPayTile`, `GetRateCard`, `GetReferenceFxRate`, `GetPayOwed` | Locked rate, notice terms; wind-down amounts; readiness | Query down → accrual retries (never priced on a guess, AP11); our `CalculateWindDown` failing makes 14 fail closed (X8) | – |
+| 15 Work Execution | events in, sync query | `work.work_session.closed` (including `review` sessions with `review_kind`, R-038), `work.work_session.credited`, `work.brief.submitted`, `work.brief.voided`, `work.time_correction.decided`; `work.ListClosedSessions`; we serve `GetBriefRateQuote`, `GetRateCard` (R-100), `GetWorkLogPayAnnotations`, `GetPayOverview` | Credited seconds, estimates, rate quote IDs | Missed events → nightly `work_log_vs_lines` re-accrual | – |
+| 16 Quality | events in; we serve `GetBriefPayStatus` | `quality.submission.accepted`, `quality.submission.not_accepted` (R-039), `quality.challenge.decided`, `quality.calibration_round.completed` | Acceptance facts | Retry; on-submission policy makes acceptance non-blocking | – |
+| 18 Standing | kernel calls, events in/out | `RecordDecision`, `AttachEvidence`; `standing.account_review.*`, `standing.appeal.*`; we serve `GetPayOverview`, `ListDisputesAndHolds`, `GetStatement` | DRs for every consequential pay action; hold bases; remedies | Kernel failure rolls back the pay transaction (no DR, no action) | – |
+| 25 Ops, T&S | events in, sync query | `ops.GetCommitmentParameter`, `ops.case.fraud_finding_recorded` / `_reversed`, `ops.case.closed`, `ops.commitment.parameter_changed`, `ops.protective_lock.applied` / `.released` (R-043), `ops.welfare_request.referred` (v1, R-111) | C1/C2/C5 values; fraud findings (the only forfeiture gateway) | Parameter missing → fail closed (`precondition`) | – |
+| 19 Practice Record | sync query | `record.GetLevel(practitioner_id, field_id)` (levels are per field; the headline level is the highest across fields, `35` R-028) | Field level at reservation for the C18 card lookup | Unavailable → quote fails closed (reservation retried by 15) | – |
+| 10 IAM, 11 Profile | events in; we serve `GetPayOwed` | `iam.account_deletion.*`, `profile.work_authorisation.declared` | Closure state; residence and tax residence country | Retry | – |
+| 13 Labs | out (events, query) | `pay.pay_line.accepted` with `line_type = wind_down` only, when the engagement's `wind_down_billing = billed_at_cost` (R-094, R-104); `ListBillableCost` (L-22 reconciliation check), `GetRateCard`, `CalculateWindDown` (`projection`, R-103) | Aggregated billable cost; never per practitioner; pay never reads invoice status (one C5 test, `pay.c5.pay_independent_of_invoice`, owned by 17, R-120) | – | Lab collection fees are 13's (`02` row 24) |
+| 20 Open Ledger | out (reporting views) | `pay.rv_pay_lines`, `pay.rv_pay_runs`, `pay.rv_pay_cycles`, `pay.rv_late_incidents`, `pay.rv_holds`, `pay.rv_pay_disputes` | See below | Contract tests in CI (20's `dry_run`) | – |
 | 22 Communications | out (events), sync query | `pay.*` events; facts via `GetStatement`, `GetLateCompensationLog`, `GetPaySetup` | S-27 set, security notice, held-aside notice | Send failures handled in 22; rights-locked templates (C5) | Resend limits in 22 |
 
 **Reporting views for 20** (versioned, pseudonymous, replayable, `00` §9 and 20 §2.3 contract; each has a contract test). They are row-grain and keep 17's names and columns; `34` §6.3 is the canonical catalogue and 20 adopts `pay_run_id`, `in_transit_at` and `paid_at` (`35` R-008):
@@ -2699,7 +2699,7 @@ interface PayoutRail {
 
 | Page ID | Page | Priority | This module's role (primary or contributes) | Queries used | Commands issued |
 |---|---|---|---|---|---|
-| E-29 | Pay overview | MVP | Primary | `GetPayOverview`, `ListStatements`, `GetPaySetup` (action strip) | — (links to E-32, E-33) |
+| E-29 | Pay overview | MVP | Primary | `GetPayOverview`, `ListStatements`, `GetPaySetup` (action strip) |, (links to E-32, E-33) |
 | E-30 | Pay statements (per cycle) | MVP | Primary | `GetStatement`, `ListStatements` | `OpenPayDispute` (query panel); download via signed URL |
 | E-32 | Pay disputes | MVP | Primary | `ListPayDisputes`, `GetPayDispute` | `OpenPayDispute`, `AddDisputeInformation`, `WithdrawPayDispute`, `RequestDisputeSecondReview` |
 | E-33 | Payout methods and tax | MVP | Primary | `GetPaySetup`, `ListRailsForCountry` | `SetupPayoutMethod`, `SetPrimaryPayoutMethod`, `RemovePayoutMethod`, `SubmitTaxForm` |
@@ -2709,34 +2709,34 @@ interface PayoutRail {
 | A-18 | Practitioner pay ledger | MVP | Primary | `GetPractitionerPayLedger`, `GetJournal`, `GetPayOwed` | `CreateAdjustment`, `SupersedePayLine`, `CreateHold`, `ReverseJournalEntry`, `RevealPayoutDetail` |
 | A-19 | Disputes and holds | MVP | Primary | `ListDisputesAndHolds`, `GetPayDispute` | `AcknowledgePayDispute`, `RequestDisputeInformation`, `DecidePayDispute`, `CreateHold`, `ApproveHold`, `RejectHold`, `ReleaseHold`, `ForfeitHeldLines`, `CreateAdjustment` |
 | A-20 | Rate tables and pay method | v1 (MVP for the first published version, created by migration and approved by DR) | Primary | `GetRateTables` | `DraftRateMethodVersion`, `SubmitRateMethodForApproval`, `PublishRateMethodVersion`, `SetPayRail` |
-| M-10 | Pay sheet and method | MVP | Contributes (data; page owned by 23) | `GetPublicPaySheet`, `ListRailsForCountry` | — |
-| M-13 | Eligibility / "Can I work from…?" | MVP | Contributes (rails, fees, speed per country) | `ListRailsForCountry` | — |
-| M-05 | Engagement listing (public) | MVP | Contributes (rate card reference, Pay sheet version) | `GetPublicPaySheet` | — |
-| E-15 | Home (dashboard) | MVP | Contributes (pay tile via 14) | `GetPayTile` | — |
-| E-17 | Engagement offer | MVP | Contributes (rate card and wind-down worked example via 14) | `GetRateCard`, `CalculateWindDown` (example mode) | — |
+| M-10 | Pay sheet and method | MVP | Contributes (data; page owned by 23) | `GetPublicPaySheet`, `ListRailsForCountry` | – |
+| M-13 | Eligibility / "Can I work from…?" | MVP | Contributes (rails, fees, speed per country) | `ListRailsForCountry` | – |
+| M-05 | Engagement listing (public) | MVP | Contributes (rate card reference, Pay sheet version) | `GetPublicPaySheet` | – |
+| E-15 | Home (dashboard) | MVP | Contributes (pay tile via 14) | `GetPayTile` | – |
+| E-17 | Engagement offer | MVP | Contributes (rate card and wind-down worked example via 14) | `GetRateCard`, `CalculateWindDown` (example mode) | – |
 | E-20 | Engagement onboarding wizard | MVP | Contributes ("Pay setup" step) | `GetPayeeReadiness`, `GetPaySetup` | `SetupPayoutMethod`, `SubmitTaxForm` (E-33 flow embedded) |
-| E-23 | Engagement overview | MVP | Contributes (rate and Pay sheet version via 14/13) | `GetRateCard` | — |
-| E-27 | Review detail and evidence | MVP | Contributes (pay status rail via 16) | `GetBriefPayStatus` | — |
+| E-23 | Engagement overview | MVP | Contributes (rate and Pay sheet version via 14/13) | `GetRateCard` | – |
+| E-27 | Review detail and evidence | MVP | Contributes (pay status rail via 16) | `GetBriefPayStatus` | – |
 | E-31 | Work log | MVP | Contributes (paid seconds, cap, statement links; primary 15) | `GetWorkLogPayAnnotations` | `OpenPayDispute` ("Query this line" after cutoff) |
-| E-40 | Engagement ending notice | MVP | Contributes (wind-down amount and pay date; primary 14) | `CalculateWindDown` (via 14), `GetPayOverview` | — |
-| E-41 | Account review notice | MVP | Contributes (held-aside card; primary 18) | `GetPayOverview`, `ListDisputesAndHolds` (via 18) | — |
-| E-43 | Review outcome | MVP | Contributes (released pay and its date; primary 18) | `GetPayOverview` | — |
-| E-44 | Referrals | v1 | Contributes (bonus line status) | `GetPayOverview` | — |
-| E-50 | Settings: security | MVP | Contributes (payout-method change security event, via 10/22) | — | — |
-| E-51 | Delete account | MVP | Contributes (closure guard, owed amount; primary 10) | `GetPayOwed` | — |
-| E-55 | Notifications centre | MVP | Contributes (pay group items, via 22) | — | — |
-| W-01 | Brief workspace shell | MVP | Contributes (rate, estimate range, cap shown before start) | `GetBriefRateQuote` (via 15) | — |
-| W-06 | Submission confirmation | MVP | Contributes ("All N min are paid", pending pay) | `GetPayOverview`, `GetWorkLogPayAnnotations` (via 15) | — |
-| L-03 | Statement of work and approval | MVP | Contributes (wind-down projection; primary 13) | `CalculateWindDown` (projection) | — |
-| L-22 | Billing and invoices | MVP | Contributes (aggregated cost; primary 13) | `ListBillableCost` (via 13) | — |
-| A-01 | Ops home | MVP | Contributes (next run, late items, holds at risk, open queries, reconciliation exceptions) | `ListPayRuns`, `ListDisputesAndHolds`, `GetReconciliationStatus` (counts) | — |
-| A-08 | Staffing and offers | MVP | Contributes (rate cards for offers; primary 14) | `GetRateTables`, `GetRateCard` | — |
-| A-10 | Engagement wind-down planner | MVP | Contributes (wind-down calculator, owed pay; primary 14) | `CalculateWindDown`, `GetPayOwed` | — |
+| E-40 | Engagement ending notice | MVP | Contributes (wind-down amount and pay date; primary 14) | `CalculateWindDown` (via 14), `GetPayOverview` | – |
+| E-41 | Account review notice | MVP | Contributes (held-aside card; primary 18) | `GetPayOverview`, `ListDisputesAndHolds` (via 18) | – |
+| E-43 | Review outcome | MVP | Contributes (released pay and its date; primary 18) | `GetPayOverview` | – |
+| E-44 | Referrals | v1 | Contributes (bonus line status) | `GetPayOverview` | – |
+| E-50 | Settings: security | MVP | Contributes (payout-method change security event, via 10/22) | – | – |
+| E-51 | Delete account | MVP | Contributes (closure guard, owed amount; primary 10) | `GetPayOwed` | – |
+| E-55 | Notifications centre | MVP | Contributes (pay group items, via 22) | – | – |
+| W-01 | Brief workspace shell | MVP | Contributes (rate, estimate range, cap shown before start) | `GetBriefRateQuote` (via 15) | – |
+| W-06 | Submission confirmation | MVP | Contributes ("All N min are paid", pending pay) | `GetPayOverview`, `GetWorkLogPayAnnotations` (via 15) | – |
+| L-03 | Statement of work and approval | MVP | Contributes (wind-down projection; primary 13) | `CalculateWindDown` (projection) | – |
+| L-22 | Billing and invoices | MVP | Contributes (aggregated cost; primary 13) | `ListBillableCost` (via 13) | – |
+| A-01 | Ops home | MVP | Contributes (next run, late items, holds at risk, open queries, reconciliation exceptions) | `ListPayRuns`, `ListDisputesAndHolds`, `GetReconciliationStatus` (counts) | – |
+| A-08 | Staffing and offers | MVP | Contributes (rate cards for offers; primary 14) | `GetRateTables`, `GetRateCard` | – |
+| A-10 | Engagement wind-down planner | MVP | Contributes (wind-down calculator, owed pay; primary 14) | `CalculateWindDown`, `GetPayOwed` | – |
 | A-22 | Case detail | MVP | Contributes (pay effect of a proposed restriction; primary 25) | `GetPractitionerPayLedger` (masked) | `CreateHold` (proposal) |
-| S-12 | Status page | v1 | Contributes (pay-run status and incidents, via 26) | — (events `pay.pay_run.*`) | — |
-| S-27 | Email set: pay | MVP | Contributes (facts; primary 22) | `GetStatement`, `GetLateCompensationLog`, `GetPaySetup` | — |
-| S-28 | Email set: Standing | MVP | Contributes (held-aside and release facts) | `GetPayOverview` | — |
-| E-57 | Annual tax documents (`/pay/tax-documents`; provisional ID, D-85, `35` R-158) | v1 | Primary | `ListAnnualTaxDocuments` | — |
+| S-12 | Status page | v1 | Contributes (pay-run status and incidents, via 26) |, (events `pay.pay_run.*`) | – |
+| S-27 | Email set: pay | MVP | Contributes (facts; primary 22) | `GetStatement`, `GetLateCompensationLog`, `GetPaySetup` | – |
+| S-28 | Email set: Standing | MVP | Contributes (held-aside and release facts) | `GetPayOverview` | – |
+| E-57 | Annual tax documents (`/pay/tax-documents`; provisional ID, D-85, `35` R-158) | v1 | Primary | `ListAnnualTaxDocuments` | – |
 
 ## 10. Invariants and edge cases
 
@@ -2839,7 +2839,7 @@ interface PayoutRail {
 | Q-PAY-17 | Accounting system integration | `02`, A-16 export | Monthly CSV export to R2 at MVP; accounting connector when an accountant asks (paid trigger to record in `02`) | No |
 | Q-PAY-18 | Payout returned after account deletion: unclaimed funds | D-08, E-51 | Keep liability on the pseudonymous payee; Legal defines the escheat route per jurisdiction | No |
 | Q-PAY-19 | Page ID and route for "Annual tax documents" | D-66 | Number it E-57 (`/pay/tax-documents`) **Resolved by `35` R-158:** provisional **E-57** Annual tax documents (`/pay/tax-documents`, v1); D-85 records it for D-66. | No (v1) |
-| Q-PAY-20 | Cross-module alignment with `03_domain_model.md` and sibling docs | `03` §3.8, §6.5; ADR-0004; 13, 14, 15, 16, 18, 20, 22 | (a) Add `superseded` to the `pay_line_events` list and `revision` to the idempotent accrual key (`03` §6.5); (b) add run status `settled` and the item/attempt statuses; (c) ADR-0004 names the rail table `pay.rails`; this module uses `pay.pay_rails` (table names must be unique across schemas, `00` §6) — amend the ADR text; (d) add the events, commands and queries marked *(new)* / *(add to 03)*, including 14's `GetRateCard`, `GetReferenceFxRate` and wind-down example mode, 13's projection mode, 16's `GetBriefPayStatus`, 22's `pay.tax_document.ready`, 20's reporting views; (e) 18 must expose `standing.is_assigned_to_subject` for case-scoped pay reads; (f) 19 must expose a current-level query (`record.GetCurrentLevel`, assumed) **Resolved by `35`:** (a) R-024; (b) R-024; (c) R-002 (ADR-0004 reworded to `pay.pay_rails`); (d) R-031, R-070, R-103, R-066; (e) R-086: `app.is_assigned_to_case(subject_type, subject_id)` replaces `standing.is_assigned_to_subject`; (f) R-028: `record.GetLevel(practitioner_id, field_id)`, levels per field (§8). | No (documentation) |
+| Q-PAY-20 | Cross-module alignment with `03_domain_model.md` and sibling docs | `03` §3.8, §6.5; ADR-0004; 13, 14, 15, 16, 18, 20, 22 | (a) Add `superseded` to the `pay_line_events` list and `revision` to the idempotent accrual key (`03` §6.5); (b) add run status `settled` and the item/attempt statuses; (c) ADR-0004 names the rail table `pay.rails`; this module uses `pay.pay_rails` (table names must be unique across schemas, `00` §6), amend the ADR text; (d) add the events, commands and queries marked *(new)* / *(add to 03)*, including 14's `GetRateCard`, `GetReferenceFxRate` and wind-down example mode, 13's projection mode, 16's `GetBriefPayStatus`, 22's `pay.tax_document.ready`, 20's reporting views; (e) 18 must expose `standing.is_assigned_to_subject` for case-scoped pay reads; (f) 19 must expose a current-level query (`record.GetCurrentLevel`, assumed) **Resolved by `35`:** (a) R-024; (b) R-024; (c) R-002 (ADR-0004 reworded to `pay.pay_rails`); (d) R-031, R-070, R-103, R-066; (e) R-086: `app.is_assigned_to_case(subject_type, subject_id)` replaces `standing.is_assigned_to_subject`; (f) R-028: `record.GetLevel(practitioner_id, field_id)`, levels per field (§8). | No (documentation) |
 | Q-PAY-21 | Reference FX source | §7.1 of `00`, `02` | ECB daily reference rates (free) for display and estimates only; provider actual rate on the attempt; add a row to `02` **Resolved by `35` R-153:** as proposed; the row is added to `02` §1 (§8). | No |
 | Q-PAY-22 | Pay-share disclosure from billable cost | D-32, L-03, E-23 | `rv_pay_lines` plus 13's invoice lines give 20 the inputs; disclosure format decided by D-32 | No |
 | Q-PAY-23 | Optional qualifications not tied to an engagement | D-36, E-11 | Paid via the `qualification` card in every case (C1) | No |

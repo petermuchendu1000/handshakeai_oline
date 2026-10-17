@@ -15,8 +15,8 @@ export type WaitlistOrderRule = 'first_come' | 'sub_field_need';
  * `staffing.availability_factor_min_n` have no value in any document and are deliberately not seeded
  * (`supabase/migrations/20261009000600…` and `…20261010400300…` both say so), so a reader that demands all of
  * them up front fails `PLATFORM.PARAMETER_MISSING` on every run and no forecast is ever computed. Each is needed
- * only on the branch that uses it, so the caller reads it only there — `needsPipelineOnlyFraction` and
- * `hasMeasuredAvailability` say which branch is live — and passes `null` otherwise. Passing `null` on a branch
+ * only on the branch that uses it, so the caller reads it only there, `needsPipelineOnlyFraction` and
+ * `hasMeasuredAvailability` say which branch is live, and passes `null` otherwise. Passing `null` on a branch
  * that does need the value throws rather than substituting a number nobody decided.
  */
 export interface ForecastParameters {
@@ -80,8 +80,8 @@ function median(values: number[]): number | null {
 
 /**
  * Whether any member carries the actual ÷ declared history α is measured from (§4.2). With none, α is the
- * default by definition — `staffing.availability_factor_floor_bps` has nothing to clamp and
- * `staffing.availability_factor_min_n` nothing to compare — so the caller need not read either.
+ * default by definition, `staffing.availability_factor_floor_bps` has nothing to clamp and
+ * `staffing.availability_factor_min_n` nothing to compare, so the caller need not read either.
  */
 export function hasMeasuredAvailability(members: readonly MemberCapacity[]): boolean {
   return members.some((m) => m.actualOverDeclaredBps !== null);
@@ -119,12 +119,12 @@ export function computeForecast(inputs: ForecastInputs, p: ForecastParameters): 
   const declaredMedian = median(inputs.members.map((m) => m.declaredWeeklySeconds));
   /**
    * h_med (§4.2): "median worked weekly hours per active member, trailing 8 weeks (fallback α × median
-   * declared)". A panel with no worked history AND no declared member hours — every new panel — has neither, so
+   * declared)". A panel with no worked history AND no declared member hours, every new panel, has neither, so
    * h_med is unknown. This used to read `Math.max(1, … ?? 0)`, substituting ONE SECOND, which turns
    * N(w) = (D(w) − C(w)) ÷ h_med into the gap expressed in seconds: measured on the seeded world, 20 hours a
    * week of signed demand on an empty panel recommended 72,000 places, and A-05 would have put that number in
-   * front of supply ops as "recommended". §4.2 fails closed — "a recommendation is never above zero without a
-   * forecast" — and no document gives an assumed hours-per-practitioner for a panel with no history, so with no
+   * front of supply ops as "recommended". §4.2 fails closed, "a recommendation is never above zero without a
+   * forecast", and no document gives an assumed hours-per-practitioner for a panel with no history, so with no
    * basis for h_med there is no basis for places: N(w) is 0, h_med is recorded as unknown rather than as a
    * number nobody computed, and opening places runs through the second approver holding `intake:approve` that
    * §3.1 and §4.2 already require above the recommendation. The demand, capacity and published-wait figures are

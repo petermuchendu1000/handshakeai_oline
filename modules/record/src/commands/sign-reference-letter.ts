@@ -41,7 +41,7 @@ export const SignReferenceLetter = defineCommand({
     const body = l.draft_body;
     const claims = claimsForBody(body, l.claims);
     // A signed letter must state at least one claim: `ck_reference_letters__signed` requires
-    // `jsonb_array_length(claims) >= 1`. `claimsForBody` can legitimately answer none — the basis sentence is
+    // `jsonb_array_length(claims) >= 1`. `claimsForBody` can legitimately answer none, the basis sentence is
     // excluded by name and every digit-bearing sentence is excluded from `signer_opinion`, so a body that is only
     // the basis sentence, or only figures matching no stored claim, yields an empty list. Writing it violated the
     // constraint, aborting the transaction so the signer saw `RECORD.INTERNAL {"sqlstate":"25P02"}` rather than

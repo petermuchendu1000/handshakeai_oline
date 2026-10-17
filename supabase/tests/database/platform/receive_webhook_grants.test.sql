@@ -1,5 +1,5 @@
 -- platform.receive_webhook grants (26 §3, 00 §14): exactly the writer roles of the modules that terminate a
--- provider webhook may store a raw delivery — and they can actually store one. Every other writer role, and the
+-- provider webhook may store a raw delivery, and they can actually store one. Every other writer role, and the
 -- request roles, are refused: the raw payload inbox is not a general-purpose table.
 begin;
 create extension if not exists pgtap with schema extensions;

@@ -4,7 +4,7 @@
 -- (modules/staffing/test/integration/fixtures.ts seedCountry) commit a GB row into the same local database, so
 -- whether a real country is present depends on what ran before pgTAP. This test therefore uses the ISO 3166-1
 -- user-assigned range (QM–QZ, XA–XZ), reserved for private use and never a real country, and asserts that its
--- own row is readable instead of counting the whole table — a test about RLS must not depend on cardinality.
+-- own row is readable instead of counting the whole table, a test about RLS must not depend on cardinality.
 begin;
 select plan(4);
 

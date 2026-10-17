@@ -1,6 +1,6 @@
 /**
  * getParameter(key, at) (00 §12.3, 26 §4.8 item 3), the single reader every module's `ctx.getParameter` goes
- * through — for BOTH kinds of parameter:
+ * through, for BOTH kinds of parameter:
  *
  *   operational (`platform.…`, `staffing.…`)  → `platform.get_parameter`, 26's own versioned table
  *   commitment (`C<n>.…`)                     → `platform.get_commitment_parameter`, a thin wrapper over 25's
@@ -14,7 +14,7 @@
  *
  * No module-to-module import is involved: `ops.get_commitment_parameter` is a SQL function, exactly like the
  * `platform.get_parameter` call beside it. The wrapper exists because 25's function fails closed by RAISING,
- * which would abort the caller's transaction — and a commitment parameter the founder has not approved yet is
+ * which would abort the caller's transaction, and a commitment parameter the founder has not approved yet is
  * the normal case, not an error. `PARAMETER_MISSING` stays the answer for an unset commitment parameter, which
  * is what keeps a pre-live commitment pre-live.
  *

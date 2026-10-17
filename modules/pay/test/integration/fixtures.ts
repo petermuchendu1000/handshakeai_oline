@@ -92,7 +92,7 @@ export async function reference(h: Harness): Promise<Reference> {
   // `pay.get_rate_card` resolves across every active method, and this canary card shares its dimensions
   // (`qualification`, no field, no level, `global`, `hour`) with any card the reference seed plants on the shared
   // database. Identical dimensions tie all the way down to `c.id`, so whichever id sorts first wins and the suite
-  // would price against someone else's rate — it did, reading 9500 where the canary says 6000. The id is pinned to
+  // would price against someone else's rate, it did, reading 9500 where the canary says 6000. The id is pinned to
   // the lowest possible value so this card wins that tie whatever else is in force.
   const card = one(await h.sql<{ id: string }>('writer_pay', `insert into pay.rate_cards (id, rate_method_version_id, pay_subject, pay_location_group, rate_minor, rate_unit, currency, estimate_min_seconds, estimate_max_seconds, cap_seconds)
     values ('00000000-0000-7000-8000-000000000001', $1, 'qualification', 'global', 6000, 'hour', 'GBP', 1800, 3600, 7200)

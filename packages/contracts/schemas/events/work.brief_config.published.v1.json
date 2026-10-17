@@ -12,15 +12,21 @@
       "brief_type": {},
       "change_class": {},
       "standard_release_id": {
-        "$ref": "#/$defs/EntityId"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/EntityId"
+          },
+          {
+            "type": "null"
+          }
+        ]
       }
     },
     "required": [
       "config_version_id",
       "scope",
       "brief_type",
-      "change_class",
-      "standard_release_id"
+      "change_class"
     ],
     "additionalProperties": {},
     "$defs": {

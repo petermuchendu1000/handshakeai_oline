@@ -46,14 +46,14 @@ Quality decides whether a practitioner's verdict meets the Standard, and measure
 |---|---|---|---|
 | C10 Peer Review | `StartReview` and `AssignSecondReferee` require an active `referee_qualifications` row in the item's field (or its taxonomy parent with a disclosed fallback); the second Referee is never the original Referee, the author, or anyone in the case's conflict exclusions; every decisive review has a challenge route open for `C10.challenge_window_days`; `SLA-CHALLENGE` started on submit; `DecideChallenge` must give an outcome for every challenged point | `quality.c10.referee_must_be_field_qualified`, `quality.c10.second_referee_differs_and_is_unconflicted`, `quality.c10.every_decisive_review_is_challengeable`, `quality.c10.decision_addresses_every_point` | LG-REF-REV |
 | C16 Referee Standard | Every lab-facing agreement figure is an `agreement_snapshots` row with coefficient, CI, n units, n raters, ceiling and method version, or an explicit `insufficient_n` / `not_computable` state; reference-verdict accuracy reported per project; `RecordInvestigationFinding` with outcome `restriction_proposed` fails unless the evidence standard (§4.10) is met | `quality.c16.lab_figure_has_ci_n_ceiling`, `quality.c16.restriction_proposal_requires_evidence_standard` | LG-IAA, LG-GOLD |
-| C3 Rule Lock | A review, its issues, the gold items it is compared with and the challenge all use the submission's pinned `standard_version_id`; an issue's clause must belong to that version; gold accuracy compares only against a gold set version bound to the same Standard version | `quality.c3.clause_must_belong_to_pinned_version`, `quality.c3.gold_comparison_same_standard_version` | — |
-| C5 Paid in full | `submission_assessments.status = accepted` is terminal: no transition leaves it; challenge outcomes can only move an assessment towards acceptance; this module emits no event that reduces pay | `quality.c5.accepted_is_terminal`, `quality.c5.challenge_never_moves_away_from_acceptance` | — |
+| C3 Rule Lock | A review, its issues, the gold items it is compared with and the challenge all use the submission's pinned `standard_version_id`; an issue's clause must belong to that version; gold accuracy compares only against a gold set version bound to the same Standard version | `quality.c3.clause_must_belong_to_pinned_version`, `quality.c3.gold_comparison_same_standard_version` | – |
+| C5 Paid in full | `submission_assessments.status = accepted` is terminal: no transition leaves it; challenge outcomes can only move an assessment towards acceptance; this module emits no event that reduces pay | `quality.c5.accepted_is_terminal`, `quality.c5.challenge_never_moves_away_from_acceptance` | – |
 | C1 Whole-Time Pay | Every review, challenge decision, adjudication, ceiling rating and calibration brief carries a `work_session_id` (15 opens it; 17 prices it); rework requests state that rework time is paid | `quality.c1.referee_work_has_work_session` | LG-QUAL-PAID |
 | C4 Good Standing | No command in this module calls `ImposeRestriction` or `OpenAccountReview`; calibration flags, low agreement, low accuracy and authenticity signals create signals or human-decided proposals only; a review record below target never triggers anything automatically | `quality.c4.module_never_restricts` (static import check + runtime) | LG-REMOVALS (indirect) |
-| C9 Output, not keystrokes | Authenticity signal types come from an allowlist (§4.10); `insertion_burst` is disabled unless parameter `D06.insertion_signal_enabled` is true; no signal reads anything but submissions, Work log totals and human reports | `quality.c9.signal_sources_allowlisted` | — |
-| C20 / C15 / X10 | Lab-facing queries return pseudonyms only, never `practitioner_id`; no per-person time; cells below `quality.lab_min_cell_n` suppressed; no lab command targets an individual practitioner (L-14 routes to the Referee) | `quality.x10.lab_reads_pseudonymous_and_suppressed`, `quality.c20.no_lab_command_targets_individual` | — |
+| C9 Output, not keystrokes | Authenticity signal types come from an allowlist (§4.10); `insertion_burst` is disabled unless parameter `D06.insertion_signal_enabled` is true; no signal reads anything but submissions, Work log totals and human reports | `quality.c9.signal_sources_allowlisted` | – |
+| C20 / C15 / X10 | Lab-facing queries return pseudonyms only, never `practitioner_id`; no per-person time; cells below `quality.lab_min_cell_n` suppressed; no lab command targets an individual practitioner (L-14 routes to the Referee) | `quality.x10.lab_reads_pseudonymous_and_suppressed`, `quality.c20.no_lab_command_targets_individual` | – |
 | C6 Open Ledger | Every snapshot stores `input_sha256` and `method_version_id`; recomputation from the same observations reproduces the value and CI bit for bit (seeded PRNG) | `quality.c6.agreement_run_is_reproducible` | LG-IAA, LG-GOLD, LG-REF-REV |
-| C18 Levels | `QualifyReferee` requires `record.GetLevel` ≥ `referee`; this module never lowers a level | `quality.c18.referee_requires_level` | — |
+| C18 Levels | `QualifyReferee` requires `record.GetLevel` ≥ `referee`; this module never lowers a level | `quality.c18.referee_requires_level` | – |
 
 ## 2. Entities
 
@@ -1147,19 +1147,19 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects (writes, events, DR, SLA clock, notifications) |
 |---|---|---|---|---|
-| — | awaiting_review | `SampleSubmission` (handler of `work.brief.submitted` / `work.brief.resubmitted`) | draw u < π (§4.8.12) or a forced stratum applies | insert assessment with sampling columns; upsert rating observations; `quality.submission.sampled` |
-| — | accepted | `AutoAcceptSubmission` | not sampled; purpose ≠ qualification | `accepted_via = auto_accept`; `quality.submission.accepted`; triggers `FinaliseItemVerdict` check |
-| — | accepted | `RecordCalibrationResult` (system) | purpose in (`calibration`, `gold_check`) | auto-scored, never Referee-gated; `accepted_via = calibration_scored`; `quality.submission.accepted` |
-| — | escalated | `SampleSubmission` | `rework_round > review_policies.rework_round_cap` | escalation review requested (`escalation_reason = rework_cap_reached`) for a second Referee; `quality.review.escalated` |
+| – | awaiting_review | `SampleSubmission` (handler of `work.brief.submitted` / `work.brief.resubmitted`) | draw u < π (§4.8.12) or a forced stratum applies | insert assessment with sampling columns; upsert rating observations; `quality.submission.sampled` |
+| – | accepted | `AutoAcceptSubmission` | not sampled; purpose ≠ qualification | `accepted_via = auto_accept`; `quality.submission.accepted`; triggers `FinaliseItemVerdict` check |
+| – | accepted | `RecordCalibrationResult` (system) | purpose in (`calibration`, `gold_check`) | auto-scored, never Referee-gated; `accepted_via = calibration_scored`; `quality.submission.accepted` |
+| – | escalated | `SampleSubmission` | `rework_round > review_policies.rework_round_cap` | escalation review requested (`escalation_reason = rework_cap_reached`) for a second Referee; `quality.review.escalated` |
 | awaiting_review | in_review | `StartReview` | Referee field-qualified, unconflicted, under load cap, not the author | review row `in_progress`; `quality.review.started`, on which 15 runs `OpenReviewSession` (subject `review`, `review_kind = review`; `35` R-038) |
 | in_review | awaiting_review | `ReleaseReview` / job `quality.release_stale_reviews` | reservation expired or Referee releases | review `released`; time already logged stays paid |
 | in_review | accepted | `ApproveSubmission` | no `must_fix` issue in `draft`/`open`/`replied`/`addressed`; band set | drafts → `open`; `quality.review.approved`, `quality.submission.accepted`; challenge window starts; notification to author (S-30 "A Referee reviewed your brief") |
 | in_review | rework_requested | `RequestRework` | ≥ 1 `must_fix`; `rework_round < cap` | `quality.review.rework_requested` (15 reopens the brief for paid rework); challenge window starts |
 | in_review | escalated | `EscalateReview`, or `RequestRework` at cap | reason required | `quality.review.escalated`; queued for second Referee or Standards Author |
 | escalated | accepted / not_accepted / rework_requested | decision on the `escalation` review | `not_accepted` requires every `must_fix` issue to stay open with a reason; DR `REVIEW/not_accepted` | `quality.submission.accepted` or `quality.submission.not_accepted` (17 applies D-26); challenge window starts |
-| rework_requested | superseded | `work.brief.resubmitted` | — | new assessment for the new revision, `rework_round + 1`, `sampling_reason = rework_resubmission` (π = 1), same Referee preferred |
+| rework_requested | superseded | `work.brief.resubmitted` | – | new assessment for the new revision, `rework_round + 1`, `sampling_reason = rework_resubmission` (π = 1), same Referee preferred |
 | rework_requested, not_accepted | accepted | `DecideChallenge` | outcome withdraws all must-fix points or overturns the outcome | `accepted_via = challenge_outcome`; `quality.submission.accepted` (17 pays per D-26 / C5); item verdict re-evaluated |
-| awaiting_review, in_review, rework_requested | excluded | `ExcludeAssessment` (handlers of `work.problem_report.submitted` on that brief, `work.brief.voided`) | — | observations `excluded = true`; open review `voided`; time stays paid (15/17) |
+| awaiting_review, in_review, rework_requested | excluded | `ExcludeAssessment` (handlers of `work.problem_report.submitted` on that brief, `work.brief.voided`) | – | observations `excluded = true`; open review `voided`; time stays paid (15/17) |
 
 `accepted` is terminal (C5, trigger `submission_assessments__accepted_terminal`). A later challenge on an accepted submission can change the band and the Review record, never acceptance.
 
@@ -1178,11 +1178,11 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | in_progress | `StartReview` | see §5.1; if `blind_first`, the author's verdict is withheld from the response until `RecordOwnVerdict` | `reserved_until = now() + quality.review_reservation_minutes`; `quality.review.started` |
+| – | in_progress | `StartReview` | see §5.1; if `blind_first`, the author's verdict is withheld from the response until `RecordOwnVerdict` | `reserved_until = now() + quality.review_reservation_minutes`; `quality.review.started` |
 | in_progress | in_progress | `RecordOwnVerdict` | blind-first; before reveal | sets `own_verdict`, `own_verdict_recorded_at`, `revealed_at`; observation with `is_independent = true` |
 | in_progress | decided | decision commands | decision-specific guards (§5.1) | decision columns frozen; events per decision |
-| in_progress | released | `ReleaseReview`, job | — | assessment back to `awaiting_review`; draft issues soft-deleted |
-| in_progress | voided | `ExcludeAssessment` | — | — |
+| in_progress | released | `ReleaseReview`, job | – | assessment back to `awaiting_review`; draft issues soft-deleted |
+| in_progress | voided | `ExcludeAssessment` | – | – |
 
 ### 3.3 Review issue (`quality.review_issues.status`)
 
@@ -1211,8 +1211,8 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | draft | `RaiseReviewIssue` | review `in_progress`; category in policy list; clause in pinned version; must-fix comment ≥ 15 words; tone lint passes (banned words, unqualified judgments without a clause) | issue row; draft may be edited or soft-deleted until decision |
-| draft | open | review decided | — | visible to author (E-27) and on L-13 after the item clears review |
+| – | draft | `RaiseReviewIssue` | review `in_progress`; category in policy list; clause in pinned version; must-fix comment ≥ 15 words; tone lint passes (banned words, unqualified judgments without a clause) | issue row; draft may be edited or soft-deleted until decision |
+| draft | open | review decided | – | visible to author (E-27) and on L-13 after the item clears review |
 | open, replied | replied | `ReplyToIssue` | author, Referee or second Referee | `issue_messages` row (append-only, edits visible) |
 | open, replied | addressed | `MarkIssueAddressed` | author; assessment `rework_requested` | re-review shows "Changed since your review" |
 | addressed | resolved / open | `ResolveIssue` / `ReopenIssue` | same review chain, next round | reopen carries the issue forward (`carried_from_issue_id`) |
@@ -1240,7 +1240,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | draft | `SaveChallengeDraft` | subject is a decisive review, a qualification result or a calibration reference; practitioner is its author | draft autosaved; persists until the window closes |
+| – | draft | `SaveChallengeDraft` | subject is a decisive review, a qualification result or a calibration reference; practitioner is its author | draft autosaved; persists until the window closes |
 | draft | submitted | `SubmitChallenge` | `now() < window_closes_at`; ≥ 1 point; statement ≥ 50 words, ≤ 5,000 chars; no other open challenge on the subject | `StartClock(SLA-CHALLENGE, business days = C10.challenge_sla_business_days)`; challenged issues → `challenged`; `quality.challenge.submitted`; auto-assignment attempted in the same transaction |
 | draft | expired | job `quality.expire_challenge_drafts` | window closed | none to the practitioner beyond E-28's closed-window copy |
 | submitted | assigned | `AssignSecondReferee` | eligible set (§4.3) non-empty; candidate not in `conflict_exclusions` | `quality.challenge.assigned` (Referee ID and decision date to the practitioner); work session for the challenge review |
@@ -1270,7 +1270,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | proposed | `ProposeRefereeQualification` (handler of `record.level.changed` to ≥ `referee`, or QA lead) | field credential verified (`profile.GetVerificationStatus`) | paid Referee calibration round scheduled |
+| – | proposed | `ProposeRefereeQualification` (handler of `record.level.changed` to ≥ `referee`, or QA lead) | field credential verified (`profile.GetVerificationStatus`) | paid Referee calibration round scheduled |
 | proposed | active | `QualifyReferee` | `record.GetLevel ≥ referee`; latest `referee_calibration` round `calibrated`; actor `qa_lead` field-qualified | DR `REFEREE/qualify`; `quality.referee.qualified` |
 | active | calibration_required | `SetRefereeStatus` | human QA lead decision citing a flag; DR `REFEREE/calibration_required` (pauses new assignments, does not end any engagement or lower any level) | `quality.referee.status_changed`; paid round scheduled; open reviews finish normally |
 | calibration_required | active | `quality.calibration_round.completed` (own) | outcome `calibrated` | `quality.referee.status_changed` |
@@ -1290,7 +1290,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | draft | `CreateGoldSet` / `DraftGoldSetVersion` | gold set's Standard version exists; D-09 guard on qualification-derived items | — |
+| – | draft | `CreateGoldSet` / `DraftGoldSetVersion` | gold set's Standard version exists; D-09 guard on qualification-derived items | – |
 | draft | published | `PublishGoldSetVersion` | every non-retired item `active`, adjudicated by ≥ `quality.min_adjudicators` (default 2, D-63 per field) plus a Standards Author resolution where they disagreed; rationale present; actor `qa_lead` or Standards Author with `gold_sets:approve`, different from the only adjudicator of any item | `content_sha256`; DR `GOLD/publish`; `quality.gold_set.published`; previous published version → `superseded` |
 
 ### 3.7 Gold item (`quality.gold_items.status`)
@@ -1309,9 +1309,9 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | candidate | `AddGoldCandidate` | item is in scope; not a qualification answer while D-09 = `never` | — |
+| – | candidate | `AddGoldCandidate` | item is in scope; not a qualification answer while D-09 = `never` | – |
 | candidate | active | `AdjudicateGoldItem` | ≥ min adjudicators submitted independently; consensus rule (§4.5) or Standards Author resolution | `reference_values`, `rationale`, `adjudication_agreement_bps` |
-| active | disputed | `FlagGoldDispute` (job rule §4.5, upheld `calibration_reference` challenge, or L-10 `reference_wrong`) | — | excluded from new scoring immediately; affected calibration results get `pending_dispute_count`; `quality.gold_item.disputed` |
+| active | disputed | `FlagGoldDispute` (job rule §4.5, upheld `calibration_reference` challenge, or L-10 `reference_wrong`) | – | excluded from new scoring immediately; affected calibration results get `pending_dispute_count`; `quality.gold_item.disputed` |
 | disputed | active | `AdjudicateGoldItem` (`re_adjudication`) | ≥ min fresh adjudicators who did not set the original reference | scoring resumes |
 | any | retired | `RetireGoldItem` | DR `GOLD/retire` | `quality.gold_item.retired`; recalculation job removes it from every score it was in, never lowering a pass (§10.1) |
 
@@ -1332,10 +1332,10 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | issued | `StartCalibrationRound` (handler of `work.training.completed` when calibration is required, D-45, `35` R-099; handler of `record.promotion.submitted` for `referee_calibration`, R-058; or `SetRefereeStatus`; or practitioner "Start another round") | active gold set version with ≥ `calibration_round_size` active items the practitioner has not seen | `quality.calibration_round.issued` (15 issues the paid calibration briefs) |
-| issued, in_progress | in_progress, scoring | `work.brief.submitted` (calibration) | — | per-brief `RecordCalibrationResult` |
+| – | issued | `StartCalibrationRound` (handler of `work.training.completed` when calibration is required, D-45, `35` R-099; handler of `record.promotion.submitted` for `referee_calibration`, R-058; or `SetRefereeStatus`; or practitioner "Start another round") | active gold set version with ≥ `calibration_round_size` active items the practitioner has not seen | `quality.calibration_round.issued` (15 issues the paid calibration briefs) |
+| issued, in_progress | in_progress, scoring | `work.brief.submitted` (calibration) | – | per-brief `RecordCalibrationResult` |
 | scoring | completed | `RecordCalibrationResult` | all briefs scored or excluded | outcome = `calibrated` iff `matched_count ≥ threshold_count` scaled per §4.6; `quality.calibration_round.completed` (14 onboarding step, 17 pay, Referee status) |
-| completed | completed | `ReviseCalibrationResult` (system, after a reference correction) | — | new result versions; outcome may only improve; notification "reference corrected" (E-22 banner) |
+| completed | completed | `ReviseCalibrationResult` (system, after a reference correction) | – | new result versions; outcome may only improve; notification "reference corrected" (E-22 banner) |
 | issued, in_progress | cancelled | `CancelCalibrationRound` | placement ended or engagement closed | time already worked stays paid |
 
 ### 3.9 Pilot round (`quality.pilot_rounds.status`)
@@ -1354,11 +1354,11 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | planned | `StartPilotRound` (delivery lead) | project phase `pilot` (`labs.project.phase_changed`); policy with `dual_author_rate_bps = 10000` and `authors_per_overlap_item ≥ 3` | review policy version for the pilot |
-| planned | in_progress | `work.brief.reserved` on a pilot item | — | L-10 progress state |
+| – | planned | `StartPilotRound` (delivery lead) | project phase `pilot` (`labs.project.phase_changed`); policy with `dual_author_rate_bps = 10000` and `authors_per_overlap_item ≥ 3` | review policy version for the pilot |
+| planned | in_progress | `work.brief.reserved` on a pilot item | – | L-10 progress state |
 | in_progress | results_ready | `ComputeAgreement` (trigger `pilot_results`) | all pilot items finalised, or the pilot end date passed with ≥ `quality.agreement_min_units` units | `pilot_criterion_results` evaluated; notification to lab (S-30 "Pilot results ready") |
 | results_ready | decided | `DecidePilot` | lab member with `pilots:decide`; note ≥ 20 chars | DR `PILOT/go`, `PILOT/revise` or `PILOT/stop`; `quality.pilot.decided` (13 changes phase; `stop` triggers wind-down in 14 per SOW) |
-| planned, in_progress | cancelled | `CancelPilotRound` | project paused or stopped | — |
+| planned, in_progress | cancelled | `CancelPilotRound` | project paused or stopped | – |
 
 ### 3.10 Authenticity signal (`quality.authenticity_signals.status`)
 
@@ -1375,11 +1375,11 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | recorded | `RecordAuthenticitySignal` | signal type allowlisted and enabled (C9) | `quality.authenticity.signal_recorded`; submission forced into review if not yet reviewed |
-| — | suppressed | same | project AI-use policy allows the detected tool | kept for audit; never shown |
-| recorded | linked | `OpenInvestigation` / `LinkSignal` | — | — |
+| – | recorded | `RecordAuthenticitySignal` | signal type allowlisted and enabled (C9) | `quality.authenticity.signal_recorded`; submission forced into review if not yet reviewed |
+| – | suppressed | same | project AI-use policy allows the detected tool | kept for audit; never shown |
+| recorded | linked | `OpenInvestigation` / `LinkSignal` | – | – |
 | recorded | closed | `CloseSignal` | staff with `authenticity:decide`; reason | audit entry; no practitioner notice (nothing happened) |
-| linked | closed | finding recorded | — | — |
+| linked | closed | finding recorded | – | – |
 
 ### 3.11 Authenticity investigation (`quality.authenticity_investigations.status`)
 
@@ -1399,10 +1399,10 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | open | `OpenInvestigation` | ≥ 1 linked signal; staff `authenticity:decide` | — |
+| – | open | `OpenInvestigation` | ≥ 1 linked signal; staff `authenticity:decide` | – |
 | open | needs_corroboration | automatic on link | all linked signals are `detector` class | A-15 "Needs corroboration"; cannot reach `restriction_proposed` |
-| open | awaiting_account | `RequestInvestigationAccount` | — | message to the practitioner via 22 using a Legal-approved template; response window `quality.investigation_account_days` (default 7) |
-| open | analysis | waiver | Legal approver recorded (prejudice to an active fraud investigation) | — |
+| open | awaiting_account | `RequestInvestigationAccount` | – | message to the practitioner via 22 using a Legal-approved template; response window `quality.investigation_account_days` (default 7) |
+| open | analysis | waiver | Legal approver recorded (prejudice to an active fraud investigation) | – |
 | analysis, open, needs_corroboration | decided | `RecordInvestigationFinding` | `restriction_proposed` requires the evidence standard (§4.10); DR `AUTH/cleared`, `AUTH/coaching` or `AUTH/restriction_proposed` | `quality.investigation.finding_recorded` (25 opens a T&S case when proposed); coaching → paid rework via a Referee issue; cleared → no notice |
 
 ### 3.12 Agreement run (`quality.agreement_runs.status`)
@@ -1419,10 +1419,10 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | queued | `ComputeAgreement` (schedule, event or manual) | one queued or running run per (project, trigger) | — |
-| queued | running | job | — | `input_sha256` computed over the frozen observation set |
-| running | completed | job | — | snapshots inserted; `quality.agreement.computed`; alert evaluation (§4.8.10) |
-| running | failed | job | — | `error_code`; retried with backoff; after 3 failures an ops alert; L-11 shows the previous snapshot with its as-of time |
+| – | queued | `ComputeAgreement` (schedule, event or manual) | one queued or running run per (project, trigger) | – |
+| queued | running | job | – | `input_sha256` computed over the frozen observation set |
+| running | completed | job | – | snapshots inserted; `quality.agreement.computed`; alert evaluation (§4.8.10) |
+| running | failed | job | – | `error_code`; retried with backoff; after 3 failures an ops alert; L-11 shows the previous snapshot with its as-of time |
 
 ### 3.13 Lab issue (`quality.lab_issues.status`)
 
@@ -1440,11 +1440,11 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | open | `RaiseLabIssue` | `lab_issues:write`; linked items in tenant | owner routed (§4.11); `quality.lab_issue.raised` |
-| open | in_progress | `ReplyToLabIssue` (owner) | — | first-response time recorded |
-| in_progress | awaiting_lab | `RequestLabClarification` | — | L-01 decision row for the lab |
+| – | open | `RaiseLabIssue` | `lab_issues:write`; linked items in tenant | owner routed (§4.11); `quality.lab_issue.raised` |
+| open | in_progress | `ReplyToLabIssue` (owner) | – | first-response time recorded |
+| in_progress | awaiting_lab | `RequestLabClarification` | – | L-01 decision row for the lab |
 | open, in_progress | resolved | `ResolveLabIssue` | resolution type required; `items_reworked` requires a count; `standard_clarified` requires a Standard version | `quality.lab_issue.resolved` (13 may draft a clarification) |
-| resolved | in_progress | `ReopenLabIssue` | lab, within `quality.lab_issue_reopen_days` (default 14) | — |
+| resolved | in_progress | `ReopenLabIssue` | lab, within `quality.lab_issue_reopen_days` (default 14) | – |
 
 ### 3.14 Review policy and Referee assignment
 
@@ -1747,8 +1747,8 @@ Execution: the job `quality.compute_agreement` runs as a Cloudflare Workflow (AD
 | `referee_author_agreement` | Blind-first Referee vs the author's first revision | α (2 values per unit) | P_o | BCa bootstrap |
 | `adjudicator_agreement` | Gold adjudication | α | Cohen's κ (quadratic weights for ordinal) when exactly two fixed adjudicators rated every item | BCa bootstrap |
 | `gold_accuracy` | Rater × unit with a reference | Proportion matching | Confusion matrix counts | Project and field: bootstrap over items (percentile); one practitioner: Wilson |
-| `observed_agreement` | Per clause or criterion (L-10 disagreement map) | 1 − P_o (disagreement rate) | — | Bootstrap over items |
-| `review_outcome_rate`, `challenge_rate`, `reversal_rate`, `realism_share` | Counts | Proportion; Hájek-weighted when inclusion probabilities differ | — | Wilson; Wilson with Kish n_eff when weighted |
+| `observed_agreement` | Per clause or criterion (L-10 disagreement map) | 1 − P_o (disagreement rate) | – | Bootstrap over items |
+| `review_outcome_rate`, `challenge_rate`, `reversal_rate`, `realism_share` | Counts | Proportion; Hájek-weighted when inclusion probabilities differ | – | Wilson; Wilson with Kish n_eff when weighted |
 
 Why α is primary: it handles any number of raters, missing values from sampled overlap, and nominal, ordinal and interval data in one framework, so the panel figure and the expert ceiling are measured with the same statistic on the same scale (D-60). UI labels show the coefficient actually used ("Agreement α = 0.71"). UI and LG-IAA say "agreement coefficient (α)"; κ appears only where Cohen's or Fleiss' κ is the statistic actually shown. D-60 may change the method only by publishing a new method version, never by relabelling (`35` R-013; §11 Q-1).
 
@@ -2081,61 +2081,61 @@ Error codes are `QUALITY.<REASON>` (`00_conventions.md` §11). "DR" means the co
 | Command | Actor(s) | Input (key fields) | Preconditions and guards | Effects (state, events, DR, clocks) | Errors | Idempotency | Pages |
 |---|---|---|---|---|---|---|---|
 | `ActivateReviewPolicy` | system (on `labs.workflow_version.saved`), delivery lead | engagementId, workflowVersionId?, overrides | values within ranges (§2.2); challenge path present (L-06 validation); rework cap ≥ 1 | new `review_policies` version `active`, previous `superseded`; audit | `POLICY_OUT_OF_RANGE`, `NO_CHALLENGE_PATH` | (engagement, workflowVersionId) | L-06, A-07 |
-| `SampleSubmission` | system | submissionId | not yet assessed | assessment `awaiting_review` or `escalated`; observations; `quality.submission.sampled` | `SUBMISSION_NOT_FOUND` (retry) | event ID + unique submission_id | — |
-| `AutoAcceptSubmission` | system | submissionId | not sampled; purpose allows | `accepted`; `quality.submission.accepted` | — | unique submission_id | — |
-| `ExcludeAssessment` | system | submissionId, reason | not terminal | `excluded`; observations excluded; open review voided | — | (submission, reason) | W-08 |
+| `SampleSubmission` | system | submissionId | not yet assessed | assessment `awaiting_review` or `escalated`; observations; `quality.submission.sampled` | `SUBMISSION_NOT_FOUND` (retry) | event ID + unique submission_id | – |
+| `AutoAcceptSubmission` | system | submissionId | not sampled; purpose allows | `accepted`; `quality.submission.accepted` | – | unique submission_id | – |
+| `ExcludeAssessment` | system | submissionId, reason | not terminal | `excluded`; observations excluded; open review voided | – | (submission, reason) | W-08 |
 | `StartReview` | referee; second Referee; Standards Author for escalations | engagementId? or assessmentId, kind | active qualification in field (or parent with fallback); assignment to project; not author; not excluded; under load cap; no other open decisive review on the assessment | review `in_progress`; assessment `in_review`; `quality.review.started` (15 `OpenReviewSession`, `review_kind = review`; R-038) | `REFEREE_NOT_QUALIFIED`, `CONFLICT_OF_INTEREST`, `SELF_REVIEW`, `REVIEW_LOAD_CAP`, `QUEUE_EMPTY` | idempotency key | W-05, E-45, A-14 |
 | `RecordOwnVerdict` | referee | reviewId, answers | blind-first; not yet revealed | own verdict stored; reveal; independent observation | `ALREADY_REVEALED` | reviewId | W-05 |
-| `ReleaseReview` | referee, system | reviewId | `in_progress` | `released`; assessment back to queue | — | reviewId | W-05 |
+| `ReleaseReview` | referee, system | reviewId | `in_progress` | `released`; assessment back to queue | – | reviewId | W-05 |
 | `RaiseReviewIssue` / `UpdateDraftIssue` / `DeleteDraftIssue` | referee | reviewId, anchor, categoryKey, clauseId, severity, comment, suggestedCorrection | review `in_progress`; clause in pinned version (C3); category in policy; must-fix ≥ 15 words; tone lint | issue `draft` (or soft-deleted) | `CLAUSE_NOT_IN_PINNED_VERSION`, `UNKNOWN_CATEGORY`, `COMMENT_TOO_SHORT`, `TONE_LINT` | client key | W-05 |
 | `ReplyToIssue` | author, referee, second Referee | issueId, body | issue visible to actor; not `withdrawn` | `issue_messages` row; issue `replied` | `ISSUE_CLOSED` | client key | W-05, E-27 |
 | `MarkIssueAddressed` | author | issueId | assessment `rework_requested`; issue must_fix | `addressed` | `NOT_IN_REWORK` | issueId | W-01, E-27 |
-| `AcceptIssue` | author | issueId | `open` or `replied` | `accepted` | — | issueId | E-27 |
-| `ResolveIssue` / `ReopenIssue` | referee (re-review) | issueId | issue `addressed`; same chain | `resolved` / `open` with carry-forward | — | issueId | W-05 |
+| `AcceptIssue` | author | issueId | `open` or `replied` | `accepted` | – | issueId | E-27 |
+| `ResolveIssue` / `ReopenIssue` | referee (re-review) | issueId | issue `addressed`; same chain | `resolved` / `open` with carry-forward | – | issueId | W-05 |
 | `WithdrawIssue` | referee | issueId, reason | not `challenged`; reason ≥ 10 chars | `withdrawn` | `ISSUE_UNDER_CHALLENGE` | issueId | W-05 |
-| `ReportIssueComment` | author | messageId, reason | — | pending report for QA lead; possible `comment_reported` flag | — | (messageId, actor) | E-27, A-12 |
+| `ReportIssueComment` | author | messageId, reason | – | pending report for QA lead; possible `comment_reported` flag | – | (messageId, actor) | E-27, A-12 |
 | `ApproveSubmission` | referee, escalation reviewer | reviewId, band, exemplary? | no open must_fix; band required | review `decided/approved`; assessment `accepted`; drafts → `open`; `quality.review.approved`, `quality.submission.accepted`; double-blind draw | `MUST_FIX_OPEN`, `BAND_REQUIRED` | reviewId | W-05 |
 | `RequestRework` | referee, escalation reviewer | reviewId, band, coverMessage | ≥ 1 must_fix; round < cap (else converts to escalation) | `rework_requested`; `quality.review.rework_requested` | `REWORK_REQUIRES_MUST_FIX` | reviewId | W-05 |
-| `EscalateReview` | referee | reviewId, reason, to | reason in list | `escalated`; `quality.review.escalated` | — | reviewId | W-05 |
+| `EscalateReview` | referee | reviewId, reason, to | reason in list | `escalated`; `quality.review.escalated` | – | reviewId | W-05 |
 | `DecideEscalatedReview` | second Referee, Standards Author | reviewId, decision, band, reasoning | escalation review; `not_accepted` keeps every must-fix open with reasoning | outcome per §3.1; `not_accepted` → DR `REVIEW/not_accepted` (C1, C5 noted), `quality.submission.not_accepted` | `INVALID_DECISION` | reviewId | W-05 |
-| `SubmitDoubleBlindReview` | referee | reviewId, answers, decision | kind `double_blind` | `decided`; observations | — | reviewId | W-05 |
+| `SubmitDoubleBlindReview` | referee | reviewId, answers, decision | kind `double_blind` | `decided`; observations | – | reviewId | W-05 |
 | `SaveChallengeDraft` | practitioner (author) | subject, points, statement, attachments | actor is the subject's author; window open | `draft` | `NOT_SUBJECT_AUTHOR`, `CHALLENGE_WINDOW_CLOSED` | client key | E-28, E-14, E-22 |
 | `SubmitChallenge` | practitioner | challengeId | window open; ≥ 1 point; statement ≥ 50 words; no open challenge on subject | `submitted`; `StartClock(SLA-CHALLENGE)`; issues `challenged`; `quality.challenge.submitted`; `AssignSecondReferee` attempted | `CHALLENGE_WINDOW_CLOSED`, `CHALLENGE_ALREADY_OPEN`, `STATEMENT_TOO_SHORT` | challengeId | E-28 |
-| `WithdrawChallenge` | practitioner | challengeId | not decided | `withdrawn`; `StopClock` | — | challengeId | E-28 |
+| `WithdrawChallenge` | practitioner | challengeId | not decided | `withdrawn`; `StopClock` | – | challengeId | E-28 |
 | `AssignSecondReferee` | system, QA lead | challengeId, practitionerId? | eligible (§4.3); not excluded; field-locked or disclosed fallback | `assigned`; exclusions stored; `quality.challenge.assigned` (15 `OpenReviewSession`, `review_kind = challenge`; R-038) | `NO_ELIGIBLE_SECOND_REFEREE` (QA alert; clock continues) | challengeId + attempt | A-14 |
-| `DeclineChallengeAssignment` | second Referee | challengeId, reason | assigned to actor | back to `submitted`; reassign | — | challengeId | A-14, E-45 |
+| `DeclineChallengeAssignment` | second Referee | challengeId, reason | assigned to actor | back to `submitted`; reassign | – | challengeId | A-14, E-45 |
 | `DecideChallenge` | assigned second Referee | challengeId, overall, points[{id, outcome, reasoning}], newBand?, newDecision? | every point decided; reasoning ≥ 1 sentence; decider ≠ original Referee and author (X6) | decision row; DR `REVIEW/<outcome>` (C10, C5 if acceptance changes); `StopClock`; effects §4.3; `quality.challenge.decided` | `DECISION_MUST_ADDRESS_EVERY_POINT`, `CONFLICT_OF_INTEREST` | challengeId | A-14, W-05 |
 | `ProposeRefereeQualification` | system, QA lead | practitionerId, fieldId | level ≥ referee; verified field credential | `proposed`; accepts a completed `referee_calibration` round within `quality.referee_calibration_valid_days` (for example the one 19 requested before the level decision) and schedules a new paid round only when none exists (`35` R-057) | `LEVEL_TOO_LOW` | (practitioner, field) | A-12 |
 | `QualifyReferee` | QA lead (field-qualified) | qualificationId | calibrated; level ≥ referee (C18) | `active`; DR `REFEREE/qualify`; `quality.referee.qualified` | `NOT_CALIBRATED`, `LEVEL_TOO_LOW` | qualificationId | A-12 |
 | `SetRefereeStatus` | QA lead | qualificationId, status (`calibration_required` or `active`), flagIds, reasoning | human decision citing ≥ 1 flag or a self-request | status change; DR `REFEREE/calibration_required` or `REFEREE/reinstate`; `quality.referee.status_changed`; paid round | `FLAG_REQUIRED` | (qualificationId, lock_version) | A-12 |
-| `WithdrawRefereeQualification` | the Referee | qualificationId | — | `withdrawn`; assignments ended | — | qualificationId | E-45 |
+| `WithdrawRefereeQualification` | the Referee | qualificationId | – | `withdrawn`; assignments ended | – | qualificationId | E-45 |
 | `AssignRefereeToProject` / `EndRefereeAssignment` | QA lead, delivery lead | qualificationId, projectId, engagementId?, adjacentReason? | field match, or adjacent with QA lead + reason (A-12) | assignment `active` / `ended`; DR `REFEREE/assign_adjacent` when adjacent | `FIELD_MISMATCH` | (qualification, project) | A-12, A-07 |
-| `FlagRefereeCalibration` | system | qualificationId, kind, metrics | rule fired (§4.12) | `referee_calibration_flags` row; `quality.referee.calibration_flagged` | — | (qualification, kind, window_end) | A-12 |
-| `CreateGoldSet` / `DraftGoldSetVersion` | QA lead, Standards Author | fieldId, briefType, source, purpose, standardVersionId | Standard version exists | set and `draft` version | — | client key | A-13 |
+| `FlagRefereeCalibration` | system | qualificationId, kind, metrics | rule fired (§4.12) | `referee_calibration_flags` row; `quality.referee.calibration_flagged` | – | (qualification, kind, window_end) | A-12 |
+| `CreateGoldSet` / `DraftGoldSetVersion` | QA lead, Standards Author | fieldId, briefType, source, purpose, standardVersionId | Standard version exists | set and `draft` version | – | client key | A-13 |
 | `AddGoldCandidate` | QA lead, Standards Author, lab researcher (client set via L-10) | versionId, itemIds, labReference? | D-09 guard; item in scope | `candidate` items; `lab_reference` adjudication when supplied | `QUALIFICATION_ANSWERS_NOT_GOLD` | (version, item) | A-13, L-10 |
 | `AssignGoldAdjudicators` | system, QA lead | goldItemId, round, practitionerIds | each adjudicator field-qualified; fresh adjudicators for re-adjudication; not the item's original reference setter | assignment recorded; `quality.adjudication.assigned` per adjudicator (15 opens the paid `adjudication` work session; `35` R-038) | `ADJUDICATOR_NOT_ELIGIBLE` | (item, adjudicator, round) | A-13 |
 | `AdjudicateGoldItem` | referee (field-qualified), Standards Author | goldItemId, values, rationale, round | independent (adjudicator cannot see others' values before submitting); fresh adjudicators for re-adjudication | `adjudications` row; consensus → `active`; `quality.gold_item.adjudicated` (closes the adjudicator's work session, R-038) | `ADJUDICATOR_NOT_ELIGIBLE` | (item, adjudicator, round) | A-13 |
 | `PublishGoldSetVersion` | QA lead, Standards Author with `gold_sets:approve` | versionId | §3.6 guards | `published`; DR `GOLD/publish`; `quality.gold_set.published` | `ADJUDICATORS_INSUFFICIENT` | versionId | A-13, A-09 |
-| `FlagGoldDispute` | system, QA lead | goldItemId, source | item `active` | `disputed`; `quality.gold_item.disputed` | — | (item, source) | A-13 |
-| `RetireGoldItem` | QA lead | goldItemId, reason, reasoning | — | `retired`; DR `GOLD/retire`; `quality.gold_item.retired`; recalculation | — | goldItemId | A-13 |
+| `FlagGoldDispute` | system, QA lead | goldItemId, source | item `active` | `disputed`; `quality.gold_item.disputed` | – | (item, source) | A-13 |
+| `RetireGoldItem` | QA lead | goldItemId, reason, reasoning | – | `retired`; DR `GOLD/retire`; `quality.gold_item.retired`; recalculation | – | goldItemId | A-13 |
 | `StartCalibrationRound` | system (on `work.training.completed`, R-099; on `record.promotion.submitted` with `requires_calibration`, R-058), practitioner (another round), QA lead | practitionerId, engagementId?, purpose | enough unseen active gold items | `issued`; `quality.calibration_round.issued` | `GOLD_SET_EXHAUSTED` | (practitioner, scope, round_no) | E-20, E-22, A-12 |
-| `RecordCalibrationResult` | system | submissionId | calibration brief of the round | result row; round completion; `quality.calibration_round.completed` | — | (round, gold item, version) | E-22 |
-| `ReviseCalibrationResult` | system | roundId, goldItemId | reference changed | new result version; outcome only improves | — | (round, item, version) | E-22 |
-| `CancelCalibrationRound` | system | roundId | placement ended | `cancelled` | — | roundId | — |
+| `RecordCalibrationResult` | system | submissionId | calibration brief of the round | result row; round completion; `quality.calibration_round.completed` | – | (round, gold item, version) | E-22 |
+| `ReviseCalibrationResult` | system | roundId, goldItemId | reference changed | new result version; outcome only improves | – | (round, item, version) | E-22 |
+| `CancelCalibrationRound` | system | roundId | placement ended | `cancelled` | – | roundId | – |
 | `StartPilotRound` / `CancelPilotRound` | delivery lead | projectId, size, policy overrides | project phase `pilot` | `planned` / `cancelled`; pilot policy version | `PHASE_NOT_PILOT` | (project, round_no) | A-07, L-10 |
-| `ActOnReferenceDisagreement` | lab researcher (`content:read`) | goldItemId, action, note | item disagreement shown on L-10 | action row; `reference_wrong` → `FlagGoldDispute`; `clarify_standard` → `quality.reference_disagreement.acted` (shown to Standards staff on A-13; no 13 subscriber, R-032) | — | (item, action, actor) | L-10 |
+| `ActOnReferenceDisagreement` | lab researcher (`content:read`) | goldItemId, action, note | item disagreement shown on L-10 | action row; `reference_wrong` → `FlagGoldDispute`; `clarify_standard` → `quality.reference_disagreement.acted` (shown to Standards staff on A-13; no 13 subscriber, R-032) | – | (item, action, actor) | L-10 |
 | `DecidePilot` | lab member with `pilots:decide` | pilotRoundId, decision, note | `results_ready`; note ≥ 20 chars | `decided`; DR `PILOT/<decision>`; `quality.pilot.decided` | `PILOT_NOT_READY` | pilotRoundId | L-10 |
 | `ComputeAgreement` | system, QA lead, data owner | scope, trigger | method version active | run and snapshots; `quality.agreement.computed`; alerts | `RUN_IN_PROGRESS` | (project, trigger, as_of) | A-11, L-11 |
 | `StartCeilingMeasurement` | system, QA lead | projectId, standardVersionId | ≥ 5 eligible raters in field | sample; `quality.ceiling_sample.requested` | `INSUFFICIENT_CEILING_RATERS` | (project, version, as_of date) | A-11 |
 | `PublishAgreementMethodVersion` | data owner (Research) | spec, summary | spec validates; tests pass on vectors | new active method; DR `METHOD/publish` (C6); `quality.method.published` | `SPEC_INVALID` | spec_sha256 | A-26, M-33 |
-| `RegisterCeilingReference` | data owner | label, citation, statistic, value | citation present | reference row | — | (label, citation) | A-11 |
-| `FinaliseItemVerdict` | system; Referee or Standards Author via adjudication review | itemId | §4.4 trigger | `item_verdicts` version; `quality.item.finalised` | — | (item, version) | L-13 |
+| `RegisterCeilingReference` | data owner | label, citation, statistic, value | citation present | reference row | – | (label, citation) | A-11 |
+| `FinaliseItemVerdict` | system; Referee or Standards Author via adjudication review | itemId | §4.4 trigger | `item_verdicts` version; `quality.item.finalised` | – | (item, version) | L-13 |
 | `RecordAuthenticitySignal` | system, referee (pin), lab member (L-13 flag) | subject, type, strength, details | type allowlisted and enabled (C9) | `recorded` or `suppressed`; forces review; `quality.authenticity.signal_recorded` | `SIGNAL_TYPE_DISABLED` | (rule_id, submission) or client key | W-05, L-13, A-15 |
-| `CloseSignal` / `LinkSignal` / `OpenInvestigation` | staff `authenticity:decide` | signalIds, reason | — | statuses per §3.10–3.11 | — | client key | A-15 |
-| `RequestInvestigationAccount` / `RecordInvestigationAccount` | staff | investigationId, templateVersion / accountText | Legal-approved template | `awaiting_account` / `analysis`; message via 22 | — | investigationId | A-15 |
+| `CloseSignal` / `LinkSignal` / `OpenInvestigation` | staff `authenticity:decide` | signalIds, reason | – | statuses per §3.10–3.11 | – | client key | A-15 |
+| `RequestInvestigationAccount` / `RecordInvestigationAccount` | staff | investigationId, templateVersion / accountText | Legal-approved template | `awaiting_account` / `analysis`; message via 22 | – | investigationId | A-15 |
 | `RecordInvestigationFinding` | staff `authenticity:decide` | investigationId, outcome, analysis, evidenceFileIds | `restriction_proposed` requires `AE-1` | `decided`; `AttachEvidence`; DR `AUTH/<outcome>`; `quality.investigation.finding_recorded` | `EVIDENCE_STANDARD_NOT_MET`, `DETECTOR_ONLY` | investigationId | A-15 |
 | `RaiseLabIssue` | lab researcher, lab PM (`lab_issues:write`); system (`onBatchReworkRequested`, `35` R-041); support staff (escalation) | projectId, category, title, description, itemIds, clauseId?, pseudonym?, origin? `{module, ref}` (optional, echoed in `quality.lab_issue.raised`, `35` R-162) | items in tenant; no command targets a practitioner directly (pseudonym only routes) | `open`; routing; `quality.lab_issue.raised` | `ITEM_NOT_IN_PROJECT` | client key | L-14, L-12, L-13 |
-| `ReplyToLabIssue` / `RequestLabClarification` / `ReopenLabIssue` | lab, owner | issueId, body, visibility | — | message; status per §3.13 | — | client key | L-14 |
+| `ReplyToLabIssue` / `RequestLabClarification` / `ReopenLabIssue` | lab, owner | issueId, body, visibility | – | message; status per §3.13 | – | client key | L-14 |
 | `ResolveLabIssue` | owner (Referee, delivery lead, Standards Author) | issueId, resolutionType, note, counts | §3.13 guards | `resolved`; `quality.lab_issue.resolved` | `RESOLUTION_INCOMPLETE` | issueId | L-14 |
 
 ### 5.2 Queries
@@ -2160,14 +2160,14 @@ Error codes are `QUALITY.<REASON>` (`00_conventions.md` §11). "DR" means the co
 | `ListLabIssues` / `GetLabIssue` | lab, owners | issues, threads (lab-visible messages), affected items | tenant; internal messages hidden from lab | L-14 |
 | `GetQualityHeadline` | 13 (`GetProject`) | agreement, accuracy figures with CI, ceiling, n | tenant `quality:read` | L-04 |
 | `GetBatchQualitySummary` | 21 (`GenerateDatasheet`) | batch agreement by criterion, reference accuracy, rework rate, challenge outcomes, authenticity counts, known limitations | system | L-16 |
-| `GetOverlapPlan` | 15 (`ImportItems`) | required authorings per item (HMAC overlap draw) | system | — |
-| `GetGoldInjection` | 15 (`ReserveNextBrief`) | whether to serve a gold check, which gold item (unseen, unexposed beyond cap) | system | — |
-| `GetCeilingEligibility` | 15 (ceiling brief reservation) | whether a Referee may take a ceiling brief for an item | system | — |
+| `GetOverlapPlan` | 15 (`ImportItems`) | required authorings per item (HMAC overlap draw) | system | – |
+| `GetGoldInjection` | 15 (`ReserveNextBrief`) | whether to serve a gold check, which gold item (unseen, unexposed beyond cap) | system | – |
+| `GetCeilingEligibility` | 15 (ceiling brief reservation) | whether a Referee may take a ceiling brief for an item | system | – |
 | `GetReviewOutcomesForAttempt` | 12 (`IssueQualificationResult`) | per-criterion bands, reasons, clauses, Referee roles for a qualification attempt | system | E-14, A-03 |
 | `GetMethod` | anyone | active method spec, plain summary, version history | public | M-33, M-21, L-11 |
 | `GetRefereeEligibilityForField` | 12, 19 | count of active Referees per field (for capacity and letters) | system | A-05 |
 | `GetRecordReviewFacts` | 19 (Record entries, E-35) | per practitioner and engagement: decisive review counts, band distribution, challenge outcomes, Referee activity counts | system; pseudonymous toward labs (`35` R-070) | E-35 |
-| `GetLevelCriteriaFacts` | 19 (`record.evaluate_level_criteria`) | agreement, gold accuracy and review-band facts per practitioner and field for level criteria | system (`35` R-070, R-141) | — |
+| `GetLevelCriteriaFacts` | 19 (`record.evaluate_level_criteria`) | agreement, gold accuracy and review-band facts per practitioner and field for level criteria | system (`35` R-070, R-141) | – |
 | `ListDeliverableVerdicts` | 21 (batch preparation and supersession) | current item verdict versions for the items of a deliverable, with `how_reached` and version | system (`35` R-041, R-070) | L-16 |
 | `ListRefereeRelationships` | 18 (`ComputeConflictExclusions`), 24 (Advocate assignment) | pairs (Referee, author) with recent decisive reviews or challenge decisions between them, within the conflict look-back window | system (`35` R-085) | A-14 |
 | `ListOpenChallenges` | 18, 24 | open challenges by practitioner (as challenger or as Referee of the subject) | system (`35` R-085) | A-14 |
@@ -2197,7 +2197,7 @@ Error codes are `QUALITY.<REASON>` (`00_conventions.md` §11). "DR" means the co
 | `quality.calibration_round.completed` | 1 | round completed or outcome revised | round_id, practitioner_id, engagement_id, purpose, outcome, matched_count, scored_count | 14 (onboarding), 17 (pay), 19 (Referee promotion, `35` R-058), own Referee status, 22 (`quality.calibration_result`) |
 | `quality.pilot.decided` | 1 | pilot decided | pilot_round_id, project_id, decision, decision_record_id | 13 (phase), 14 (stop → wind-down), 22 |
 | `quality.reference_disagreement.acted` | 1 | L-10 row action | gold_item_id, action, clause_id? | analytics only; 13 struck (no handler, `35` R-032): the `clarify_standard` action is visible to Standards staff on A-13 and L-10 |
-| `quality.agreement.computed` | 1 | run completed | run_id, project_id?, scopes summary, as_of | 21 (datasheet), 23 (handler exists, R-032); (20) reporting view `rv_project_agreement` (R-033); 13 struck (L-04 reads `GetQualityHeadline`, R-032) |
+| `quality.agreement.computed` | 1 | run completed | run_id, project_id (null when the run is not project-scoped), as_of, scope_kind, delivery_batch_id (null when the run is not batch-scoped), snapshot_count | 21 (datasheet), 23 (handler exists, R-032); (20) reporting view `rv_project_agreement` (R-033); 13 struck (L-04 reads `GetQualityHeadline`, R-032) |
 | `quality.quality_alert.raised` | 1 | alert rule fired | project_id, metric_kind, snapshot_id, consecutive_days | 22 (S-30 lab alert and QA lead, D-82; 22 subscribes to this exact name, `35` R-044); 13 struck (L-01 reads queries, R-032) |
 | `quality.quality_alert.recovered` | 1 | alert condition cleared | project_id, metric_kind, snapshot_id, consecutive_days, recovered_at | 22 (S-30.2 follow-up and webhook `state`, `35` R-044) |
 | `quality.ceiling_sample.requested` | 1 | ceiling measurement started | run_id, project_id, standard_version_id, item_ids, raters_per_item, field_id | 15 (`IssueCeilingBriefs`, role `ceiling_rater`, purpose `ceiling`, R-047) |
@@ -2246,41 +2246,41 @@ This table is normative for 16's subscriptions (`35` R-032). Producers that list
 
 ## 6. Permissions and RLS policies
 
-Permissions introduced (`00_conventions.md` §5.5): lab — `quality:read` (aggregates, statuses), `practitioner_quality:read` (v1, L-12 pseudonymous rows), `pilots:decide`, `lab_issues:write`, plus the existing `content:read` for item-level verdicts and rationales; staff — `quality:read`, `quality:decide` (challenge assignment, Referee status, assignments), `gold_sets:write`, `gold_sets:approve`, `authenticity:read`, `authenticity:decide`, `quality_methods:approve`. Practitioner capabilities come from levels and `quality.referee_qualifications` (checked with `app.is_referee_for(field_id)`), never from permissions.
+Permissions introduced (`00_conventions.md` §5.5): lab, `quality:read` (aggregates, statuses), `practitioner_quality:read` (v1, L-12 pseudonymous rows), `pilots:decide`, `lab_issues:write`, plus the existing `content:read` for item-level verdicts and rationales; staff, `quality:read`, `quality:decide` (challenge assignment, Referee status, assignments), `gold_sets:write`, `gold_sets:approve`, `authenticity:read`, `authenticity:decide`, `quality_methods:approve`. Practitioner capabilities come from levels and `quality.referee_qualifications` (checked with `app.is_referee_for(field_id)`), never from permissions.
 
 ### 6.1 Role × action matrix
 
-Cells: `✓` allowed, `own` own rows only, `scoped` within field qualification, project assignment or grant scope, `2p` requires a second approver, `—` not allowed. "Author" is the practitioner whose work is concerned.
+Cells: `✓` allowed, `own` own rows only, `scoped` within field qualification, project assignment or grant scope, `2p` requires a second approver, `–` not allowed. "Author" is the practitioner whose work is concerned.
 
 | Action | Author (practitioner) | Referee | Standards Author | Lab researcher | Lab PM | Lab security reviewer | QA lead | Delivery lead | T&S investigator | Data owner | system |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| `StartReview`, decisions, issues | — | scoped (never own work) | scoped (escalations) | — | — | — | — | — | — | — | — |
-| `ReplyToIssue`, `AcceptIssue`, `MarkIssueAddressed`, `ReportIssueComment` | own | own reviews | own reviews | — | — | — | — | — | — | — | — |
-| `SaveChallengeDraft`, `SubmitChallenge`, `WithdrawChallenge` | own | — | — | — | — | — | — | — | — | — | — |
-| `AssignSecondReferee` | — | — | — | — | — | — | scoped | — | — | — | ✓ |
-| `DecideChallenge` | — | scoped (assigned only) | scoped (assigned fallback) | — | — | — | — | — | — | — | — |
-| `ProposeRefereeQualification` | — | — | — | — | — | — | scoped | — | — | — | ✓ |
-| `QualifyReferee`, `SetRefereeStatus` | — | — | — | — | — | — | scoped | — | — | — | — |
-| `AssignRefereeToProject` | — | — | — | — | — | — | scoped | scoped (same field only) | — | — | — |
-| `CreateGoldSet`, `AddGoldCandidate` | — | — | scoped | own tenant (client sets) | — | — | scoped | — | — | — | — |
-| `AdjudicateGoldItem` | — | scoped | scoped | own tenant (`lab_reference`) | — | — | — | — | — | — | — |
-| `PublishGoldSetVersion`, `RetireGoldItem` | — | — | scoped (publish) | — | — | — | scoped | — | — | — | — |
-| `StartCalibrationRound` | own (another round) | own (Referee round) | — | — | — | — | scoped | — | — | — | ✓ |
-| `StartPilotRound` | — | — | — | — | — | — | — | scoped | — | — | — |
-| `DecidePilot`, `ActOnReferenceDisagreement` | — | — | — | ✓ | — (grantable) | — | — | — | — | — | — |
-| `ComputeAgreement`, `StartCeilingMeasurement` | — | — | — | — | — | — | scoped | — | — | ✓ | ✓ |
-| `PublishAgreementMethodVersion`, `RegisterCeilingReference` | — | — | — | — | — | — | — | — | — | ✓ | — |
-| `RecordAuthenticitySignal` | — | scoped (pin) | — | ✓ (client flag) | ✓ (client flag) | — | — | — | — | — | ✓ |
-| Investigations and `RecordInvestigationFinding` | — | — | — | — | — | — | scoped | — | scoped | — | — |
-| `RaiseLabIssue` | — | — | — | ✓ | ✓ | — | — | — | — | — | — |
-| `ResolveLabIssue` | — | scoped (owner) | scoped (owner) | — | — | — | — | scoped (owner) | — | — | — |
-| `GetReviewRecord`, `GetReviewDetail`, `GetCalibrationResults` | own | own (as author) | own (as author) | — | — | — | — | — | — | — | — |
-| `GetReviewWorkspace`, `GetRefereeQueue` | — | scoped | scoped | — | — | — | — | — | — | — | — |
-| `GetQualityDashboard`, `GetPilot` | — | — | — | ✓ | ✓ | ✓ (aggregates only) | scoped | scoped | — | ✓ | — |
-| `GetSample` (item content and rationales) | — | — | — | ✓ (`content:read`) | if `content:read` | — | scoped | scoped | — | — | — |
-| `GetPerformanceTables` (v1) | — | — | — | ✓ (`practitioner_quality:read`) | ✓ | — | scoped | scoped | — | — | — |
-| `GetQaOverview`, `GetRefereeRoster`, `GetGoldSets`, `GetChallengeQueue` | — | — | own field (gold) | — | — | — | scoped | read | — | ✓ | — |
-| `GetInvestigations` | — | — | — | — | — | — | scoped | — | scoped | — | — |
+| `StartReview`, decisions, issues | – | scoped (never own work) | scoped (escalations) | – | – | – | – | – | – | – | – |
+| `ReplyToIssue`, `AcceptIssue`, `MarkIssueAddressed`, `ReportIssueComment` | own | own reviews | own reviews | – | – | – | – | – | – | – | – |
+| `SaveChallengeDraft`, `SubmitChallenge`, `WithdrawChallenge` | own | – | – | – | – | – | – | – | – | – | – |
+| `AssignSecondReferee` | – | – | – | – | – | – | scoped | – | – | – | ✓ |
+| `DecideChallenge` | – | scoped (assigned only) | scoped (assigned fallback) | – | – | – | – | – | – | – | – |
+| `ProposeRefereeQualification` | – | – | – | – | – | – | scoped | – | – | – | ✓ |
+| `QualifyReferee`, `SetRefereeStatus` | – | – | – | – | – | – | scoped | – | – | – | – |
+| `AssignRefereeToProject` | – | – | – | – | – | – | scoped | scoped (same field only) | – | – | – |
+| `CreateGoldSet`, `AddGoldCandidate` | – | – | scoped | own tenant (client sets) | – | – | scoped | – | – | – | – |
+| `AdjudicateGoldItem` | – | scoped | scoped | own tenant (`lab_reference`) | – | – | – | – | – | – | – |
+| `PublishGoldSetVersion`, `RetireGoldItem` | – | – | scoped (publish) | – | – | – | scoped | – | – | – | – |
+| `StartCalibrationRound` | own (another round) | own (Referee round) | – | – | – | – | scoped | – | – | – | ✓ |
+| `StartPilotRound` | – | – | – | – | – | – | – | scoped | – | – | – |
+| `DecidePilot`, `ActOnReferenceDisagreement` | – | – | – | ✓ |, (grantable) | – | – | – | – | – | – |
+| `ComputeAgreement`, `StartCeilingMeasurement` | – | – | – | – | – | – | scoped | – | – | ✓ | ✓ |
+| `PublishAgreementMethodVersion`, `RegisterCeilingReference` | – | – | – | – | – | – | – | – | – | ✓ | – |
+| `RecordAuthenticitySignal` | – | scoped (pin) | – | ✓ (client flag) | ✓ (client flag) | – | – | – | – | – | ✓ |
+| Investigations and `RecordInvestigationFinding` | – | – | – | – | – | – | scoped | – | scoped | – | – |
+| `RaiseLabIssue` | – | – | – | ✓ | ✓ | – | – | – | – | – | – |
+| `ResolveLabIssue` | – | scoped (owner) | scoped (owner) | – | – | – | – | scoped (owner) | – | – | – |
+| `GetReviewRecord`, `GetReviewDetail`, `GetCalibrationResults` | own | own (as author) | own (as author) | – | – | – | – | – | – | – | – |
+| `GetReviewWorkspace`, `GetRefereeQueue` | – | scoped | scoped | – | – | – | – | – | – | – | – |
+| `GetQualityDashboard`, `GetPilot` | – | – | – | ✓ | ✓ | ✓ (aggregates only) | scoped | scoped | – | ✓ | – |
+| `GetSample` (item content and rationales) | – | – | – | ✓ (`content:read`) | if `content:read` | – | scoped | scoped | – | – | – |
+| `GetPerformanceTables` (v1) | – | – | – | ✓ (`practitioner_quality:read`) | ✓ | – | scoped | scoped | – | – | – |
+| `GetQaOverview`, `GetRefereeRoster`, `GetGoldSets`, `GetChallengeQueue` | – | – | own field (gold) | – | – | – | scoped | read | – | ✓ | – |
+| `GetInvestigations` | – | – | – | – | – | – | scoped | – | scoped | – | – |
 
 The two-person rule (Ops §0.5) does not apply to any Quality command directly: the restriction a finding may lead to is two-person in 18/25, and a gold-set publish is single-actor with the adjudication itself requiring ≥ 2 independent experts. Separation of duties is enforced by the conflict and "not the same person" guards (X6).
 
@@ -2379,20 +2379,20 @@ Cron jobs run from the `pantheons-jobs` Worker and call `/api/jobs/<job>` (ADR-0
 
 | External system or module | Direction | Port (interface) | Data exchanged | Failure mode and fallback | Free-tier limit / upgrade trigger (ref `02`) |
 |---|---|---|---|---|---|
-| 15 Work Execution | in (events), sync queries both ways | `work.GetSubmissionForReview`, `work.GetItemContent`, `work.GetEngagementTimeStats`; 15 calls `GetOverlapPlan`, `GetGoldInjection`, `GetCeilingEligibility` | submissions, items, Work log totals (aggregate), plans | retry via outbox; overlap plan failure → 15 imports with 1 author and logs a coverage gap | — |
-| 13 Labs | in | `labs.GetStandardVersion`, `labs.GetPinnedStandard`, `labs.GetSow`, `labs.GetProject` | clauses, scales, quality targets, exit criteria, phases | command fails closed (no clause validation → no issue saved) | — |
-| 18 Standing | out (kernel) / in (events, queries) | `RecordDecision`, `AttachEvidence`; queries `standing.GetConflictRules()` and `standing.GetConflictExclusions(caseType, caseId)` used by `AssignSecondReferee`, which keeps its computed list on `challenges.conflict_exclusions` (`ComputeConflictExclusions` stays an 18 command, `35` R-085) | DRs, evidence, conflict rules | kernel failure aborts the command transaction; conflict query failure → assignment fails closed, clock continues, QA alert | — |
-| 19 Record | in | `record.GetLevel` | level for Referee eligibility | fail closed (`LEVEL_TOO_LOW`) | — |
-| 11 Profile | in | `profile.GetTaxonomy`, `profile.GetPseudonymousProfile` (batch), `profile.GetVerificationStatus`, `profile.GetCohortAttributes` | field tree, pseudonyms, cohort attributes | lab page section fails independently ("unavailable since hh:mm") | — |
-| 14 Staffing | in | `staffing.ListReferralLinks` (conflicts), events | referral pairs, placements | conflict lookup failure → assignment deferred, clock continues, QA alert | — |
-| 17 Pay | in | `pay.GetBriefPayStatus` (E-27 right rail) | paid minutes and amount for a brief | rail shows "pay status unavailable", never a guess | — |
-| 20 Open Ledger | out (reporting views) / in (`GetLedgerFigure`) | `quality.rv_*` views | per-project agreement, accuracy, challenge counts | 20 keeps last frozen figure | — |
-| 21 Delivery | out | `GetBatchQualitySummary`, `quality.agreement.computed` | batch quality section | datasheet waits; batch not marked ready without it | — |
+| 15 Work Execution | in (events), sync queries both ways | `work.GetSubmissionForReview`, `work.GetItemContent`, `work.GetEngagementTimeStats`; 15 calls `GetOverlapPlan`, `GetGoldInjection`, `GetCeilingEligibility` | submissions, items, Work log totals (aggregate), plans | retry via outbox; overlap plan failure → 15 imports with 1 author and logs a coverage gap | – |
+| 13 Labs | in | `labs.GetStandardVersion`, `labs.GetPinnedStandard`, `labs.GetSow`, `labs.GetProject` | clauses, scales, quality targets, exit criteria, phases | command fails closed (no clause validation → no issue saved) | – |
+| 18 Standing | out (kernel) / in (events, queries) | `RecordDecision`, `AttachEvidence`; queries `standing.GetConflictRules()` and `standing.GetConflictExclusions(caseType, caseId)` used by `AssignSecondReferee`, which keeps its computed list on `challenges.conflict_exclusions` (`ComputeConflictExclusions` stays an 18 command, `35` R-085) | DRs, evidence, conflict rules | kernel failure aborts the command transaction; conflict query failure → assignment fails closed, clock continues, QA alert | – |
+| 19 Record | in | `record.GetLevel` | level for Referee eligibility | fail closed (`LEVEL_TOO_LOW`) | – |
+| 11 Profile | in | `profile.GetTaxonomy`, `profile.GetPseudonymousProfile` (batch), `profile.GetVerificationStatus`, `profile.GetCohortAttributes` | field tree, pseudonyms, cohort attributes | lab page section fails independently ("unavailable since hh:mm") | – |
+| 14 Staffing | in | `staffing.ListReferralLinks` (conflicts), events | referral pairs, placements | conflict lookup failure → assignment deferred, clock continues, QA alert | – |
+| 17 Pay | in | `pay.GetBriefPayStatus` (E-27 right rail) | paid minutes and amount for a brief | rail shows "pay status unavailable", never a guess | – |
+| 20 Open Ledger | out (reporting views) / in (`GetLedgerFigure`) | `quality.rv_*` views | per-project agreement, accuracy, challenge counts | 20 keeps last frozen figure | – |
+| 21 Delivery | out | `GetBatchQualitySummary`, `quality.agreement.computed` | batch quality section | datasheet waits; batch not marked ready without it | – |
 | 22 Communications | out (events) | outbox | notifications (S-30, E-55) | 22's retries | Resend 100/day free cap: challenge and review notifications are in-app first; email per preferences (`02` row 9) |
-| 25 Ops, T&S | out | `quality.investigation.finding_recorded` | findings, evidence IDs | outbox retry | — |
-| 26 Platform | out (kernel) | clocks, `RegisterUpload`, `RecordAudit`, `getParameter`, job runs | SLA, files, audit, parameters | kernel failure aborts the command | — |
+| 25 Ops, T&S | out | `quality.investigation.finding_recorded` | findings, evidence IDs | outbox retry | – |
+| 26 Platform | out (kernel) | clocks, `RegisterUpload`, `RecordAudit`, `getParameter`, job runs | SLA, files, audit, parameters | kernel failure aborts the command | – |
 | Cloudflare Workflows and Cron (job runtime) | out | job port `/api/jobs/quality.*` | compute steps | step retry; previous snapshot shown | Included in Workers Paid: 500k steps/month; expected < 5k/month at 50 projects. CPU per invocation: Paid default 30 s (assumption, configurable to 5 min); each step is one project, split by scope if a project exceeds 50k items |
-| Supabase Postgres | storage | — | ≈ 6 observation rows per submission | — | Pro trigger at DB > 350 MB (`02` row 5); `rating_observations` is the largest table; archive frozen quarters' observations to R2 as JSON lines (hash kept) when > 5M rows |
+| Supabase Postgres | storage | – | ≈ 6 observation rows per submission | – | Pro trigger at DB > 350 MB (`02` row 5); `rating_observations` is the largest table; archive frozen quarters' observations to R2 as JSON lines (hash kept) when > 5M rows |
 | Secret store (Doppler → Workers secrets) | in | `QUALITY_SAMPLING_KEY_V<n>` | HMAC keys | missing key → sampling falls back to π = 1 for all (fail closed toward more review) and alerts | Doppler free (`02` row 19) |
 | Detector vendor or LLM (v1 only) | out | `AuthenticityDetectorPort` | rationale text of a flagged submission | off at MVP; when enabled, failure = no signal | ADR required; Anthropic API pricing `02` row 29; never decides (C8, C16) |
 
@@ -2402,7 +2402,7 @@ Cron jobs run from the `pantheons-jobs` Worker and call `/api/jobs/<job>` (ADR-0
 |---|---|---|---|---|---|
 | W-05 | Referee review mode | MVP | primary | `GetReviewWorkspace`, `GetChallenge` (challenge header) | `StartReview`, `RecordOwnVerdict`, `RaiseReviewIssue`, `UpdateDraftIssue`, `DeleteDraftIssue`, `ApproveSubmission`, `RequestRework`, `EscalateReview`, `DecideEscalatedReview`, `SubmitDoubleBlindReview`, `ResolveIssue`, `ReopenIssue`, `WithdrawIssue`, `ReplyToIssue`, `DecideChallenge`, `ReleaseReview`, `RecordAuthenticitySignal` |
 | E-22 | Calibration round results | v1 (MVP summary in E-20) | primary | `GetCalibrationResults` | `StartCalibrationRound`, `SaveChallengeDraft`/`SubmitChallenge` (calibration reference) |
-| E-26 | Review record | MVP | primary | `GetReviewRecord` | — |
+| E-26 | Review record | MVP | primary | `GetReviewRecord` | – |
 | E-27 | Review detail and evidence | MVP | primary | `GetReviewDetail` (+ 17 `GetBriefPayStatus`) | `ReplyToIssue`, `AcceptIssue`, `MarkIssueAddressed`, `ReportIssueComment` |
 | E-28 | Challenge a review | MVP | primary | `GetChallenge` | `SaveChallengeDraft`, `SubmitChallenge`, `WithdrawChallenge` |
 | E-45 | Referee workspace entry | v1 | primary | `GetRefereeQueue` | `StartReview`, `StartCalibrationRound` (Referee), `DeclineChallengeAssignment`, `WithdrawRefereeQualification` |
@@ -2411,9 +2411,9 @@ Cron jobs run from the `pantheons-jobs` Worker and call `/api/jobs/<job>` (ADR-0
 | L-12 | Performance tables | v1 | primary | `GetPerformanceTables` | `RaiseLabIssue` ("Raise with Referee") |
 | L-13 | Sample inspector | MVP | primary | `GetSample` | `RaiseLabIssue` (v1), `RecordAuthenticitySignal` (client flag) |
 | L-14 | Issues and feedback to practitioners | v1 | primary | `ListLabIssues`, `GetLabIssue` | `RaiseLabIssue`, `ReplyToLabIssue`, `ReopenLabIssue` |
-| L-23 | Ablation results | v2 | primary (deferred tables) | — (v2) | — (v2) |
-| L-24 | Model-error findings | v2 | primary (deferred tables) | — (v2) | — (v2) |
-| M-44 | Blind ablation request | v2 | primary (intake; MVP routes to M-43) | — | — (v2) |
+| L-23 | Ablation results | v2 | primary (deferred tables) |, (v2) |, (v2) |
+| L-24 | Model-error findings | v2 | primary (deferred tables) |, (v2) |, (v2) |
+| M-44 | Blind ablation request | v2 | primary (intake; MVP routes to M-43) | – |, (v2) |
 | A-11 | QA overview | MVP | primary | `GetQaOverview` | `ComputeAgreement` (manual), `StartCeilingMeasurement` |
 | A-12 | Referee management | v1 | primary | `GetRefereeRoster` | `ProposeRefereeQualification`, `QualifyReferee`, `SetRefereeStatus`, `AssignRefereeToProject`, `EndRefereeAssignment` |
 | A-13 | Gold set manager | MVP | primary | `GetGoldSets` | `CreateGoldSet`, `DraftGoldSetVersion`, `AddGoldCandidate`, `AdjudicateGoldItem`, `PublishGoldSetVersion`, `FlagGoldDispute`, `RetireGoldItem` |
@@ -2421,11 +2421,11 @@ Cron jobs run from the `pantheons-jobs` Worker and call `/api/jobs/<job>` (ADR-0
 | A-15 | Authenticity investigations | v1 | primary | `GetInvestigations` | `OpenInvestigation`, `LinkSignal`, `CloseSignal`, `RequestInvestigationAccount`, `RecordInvestigationAccount`, `RecordInvestigationFinding` |
 | E-14 | Qualification result | MVP | contributes (12 primary) | `GetReviewOutcomesForAttempt`, `GetChallenge` | `SubmitChallenge` (qualification scope) |
 | E-20 | Engagement onboarding wizard | MVP | contributes (14 primary): calibration step | `GetCalibrationResults` (summary) | `StartCalibrationRound` |
-| E-35 | My Practice Record | MVP | contributes (19 primary) via `quality.review.approved`, `quality.challenge.decided`, `quality.referee.qualified` | — | — |
-| L-04 | Project overview | MVP | contributes (13 primary) | `GetQualityHeadline` | — |
+| E-35 | My Practice Record | MVP | contributes (19 primary) via `quality.review.approved`, `quality.challenge.decided`, `quality.referee.qualified` | – | – |
+| L-04 | Project overview | MVP | contributes (13 primary) | `GetQualityHeadline` | – |
 | L-06 | Workflow designer | v1 (MVP read-only) | contributes (13 primary): sampling inspector maths (§4.8.13) | `GetMethod`, review policy | `ActivateReviewPolicy` (on save) |
-| L-16 | Delivery detail and datasheet | MVP | contributes (21 primary) | `GetBatchQualitySummary` | — |
-| M-33 | The Referee Standard | MVP | contributes (23 primary): method text and, once live, distributions via 20 | `GetMethod` | — |
+| L-16 | Delivery detail and datasheet | MVP | contributes (21 primary) | `GetBatchQualitySummary` | – |
+| M-33 | The Referee Standard | MVP | contributes (23 primary): method text and, once live, distributions via 20 | `GetMethod` | – |
 
 ## 10. Invariants and edge cases
 
@@ -2506,3 +2506,5 @@ Cron jobs run from the `pantheons-jobs` Worker and call `/api/jobs/<job>` (ADR-0
 | Q-17 | Individual reviews are not Decision Records (only `not_accepted`, challenge decisions, Referee status, gold publish and retire, pilot decisions, method changes and authenticity findings are). Confirm this reading of "consequential" | Ops §0.2, `00` §12.1 | Reviews are peer judgments with full evidence in this module, challengeable, and (with D-26) do not change pay; a DR per review would add volume without accountability gain **Resolved by `35` R-027:** confirmed; `00` §12.1 carries this list as its example. | No |
 | Q-18 | Lab-internal reviewers as a workflow node | D-80, L-06, L-11 | Separate `rater_role`, reported separately, never pooled | No (v1) |
 | Q-19 | Calibration learning versus herding: may practitioners see peers' calibration verdicts? | D-65, E-22 | Not at MVP; revisit with the `above` ceiling-status data | No |
+| Q-20 | `GetReviewOutcomesForAttempt` does not answer what §5.2 says it answers, and 12 cannot grade a qualification without it. §5.2 lists it as "per-criterion bands, reasons, clauses, Referee roles for a qualification attempt" for 12's `IssueQualificationResult`; the published descriptor takes `{submissionIds}` and answers per-submission `decision`, `band`, `outcomeType` and `issues`. 12 holds no submission ids at that point and needs the criterion bands by brief with the Referee who gave them, to copy into `qualification_brief_grades.criterion_bands` (`12` §4.3 item 3, §5.2, the `CriterionBandsV1` column). Measured: every call from `modules/vetting/src/infra/upstream.ts` fails input validation inside 16 and `RecordQualificationGrade` refuses with `dependency`, so the qualification-grading path is closed. Underneath it, this module stores no per-criterion band on a review at all, `quality.reviews` has one overall `band`, and `criterion_key` appears only on `review_issues.anchor_kind`, `challenge_points` and `pilot_criterion_results`. | `12` §4.3, §5.2, `12` §2 `qualification_brief_grades`, E-14, A-03 | Two decisions, in order: whether a decisive review CAPTURES per-criterion bands (a schema and reviewer-surface change here, not a query change), and then the attempt-scoped shape to publish. Proposal: add `quality.review_criterion_bands` (review_id, criterion_key, band_code) written by the decisive review on a qualification brief, and publish an attempt-scoped overload reading it through the briefs of the attempt; keep the submission-scoped answer for its existing callers. Not built in this pass, a query cannot answer a fact nothing records. | Yes for qualification grading (E-14, A-03) |
+| Q-21 | `GetRefereeEligibilityForField` answers a count where 12 asks about a person. §5.2 lists it for 12 and 19 as "count of active Referees per field (for capacity and letters)", and the implementation answers `{activeReferees}` accordingly. 12 needs "is THIS practitioner an active Referee in this field or its parent" to admit a grader (`AssignQualificationGrader`, `IssueQualificationResult`); today that fact is only inside the staff-facing `GetRefereeRoster`, which carries load caps, flags and challenge statistics that 12 may not read, so both call sites fail closed. | `12` §5.2, A-05, X10 | Proposal: publish a narrow `quality.GetRefereeEligibility({practitionerId, fieldId})` answering `{eligible, levelLabel}` from `quality.referee_qualifications` including the field's parent, and leave `GetRefereeEligibilityForField` as the capacity count it is documented to be. Two names, two questions, collapsing them is what produced the mismatch. | Yes for qualification grading |

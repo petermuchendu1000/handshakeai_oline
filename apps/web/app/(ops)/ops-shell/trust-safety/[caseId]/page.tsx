@@ -92,7 +92,7 @@ export default async function Page({ params }: { params: Promise<{ caseId: strin
                 <tr key={f.id}>
                   <Td>{f.findingNo}</Td>
                   <Td>{f.category}</Td>
-                  <Td>{f.ruleRef ?? '—'}</Td>
+                  <Td>{f.ruleRef ?? '–'}</Td>
                   <Td>
                     {f.evidenceCount} ({f.nonRuleOutputEvidenceCount})
                   </Td>
@@ -124,9 +124,9 @@ export default async function Page({ params }: { params: Promise<{ caseId: strin
                   <Td>
                     {e.isPractitionerVisible
                       ? t('A-22.evidence.visible')
-                      : t('A-22.evidence.hidden', { reason: e.redactionReasonCode ?? '—' })}
+                      : t('A-22.evidence.hidden', { reason: e.redactionReasonCode ?? '–' })}
                   </Td>
-                  <Td>{e.isDetectorOutput ? t('A-22.evidence.detector') : '—'}</Td>
+                  <Td>{e.isDetectorOutput ? t('A-22.evidence.detector') : '–'}</Td>
                 </tr>
               ))}
             </tbody>
@@ -185,7 +185,7 @@ export default async function Page({ params }: { params: Promise<{ caseId: strin
                     <MoneyAmount amountMinor={f.amountMinor} currency={f.currency as 'USD'} />
                   </Td>
                   <Td>{f.status}</Td>
-                  <Td>{f.approvedAt ? when(f.approvedAt) : '—'}</Td>
+                  <Td>{f.approvedAt ? when(f.approvedAt) : '–'}</Td>
                 </tr>
               ))}
             </tbody>

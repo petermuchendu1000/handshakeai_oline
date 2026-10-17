@@ -1,9 +1,9 @@
 /**
- * quality.CountAcceptedSubmissions (16 §5.2 via 35 R-070): the one fact 14 needs from Quality for referrals —
+ * quality.CountAcceptedSubmissions (16 §5.2 via 35 R-070): the one fact 14 needs from Quality for referrals,
  * how many of a practitioner's submissions a Referee accepted. 14's `CreateReferralLink` gates the link on it and
  * `QualifyReferral` qualifies an invitee with it; both call as `app_system`.
  *
- * "Accepted" is a decisive, decided review banded `meets` or `exceeds` — the same definition `GetRecordReviewFacts`
+ * "Accepted" is a decisive, decided review banded `meets` or `exceeds`, the same definition `GetRecordReviewFacts`
  * uses for the Record's `briefs_accepted`, so the two never disagree. A count only: no review, item or lab leaves
  * this query.
  */

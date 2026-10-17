@@ -190,7 +190,7 @@
   "A-03.missingEvidence": "Still needed before a decision: {items}",
   "S-11.header.title": "Not open in your region yet",
   "S-11.header.deck": "We can only take people on where we have a contracting entity and a way to pay you properly.",
-  "S-11.eligible.title": "Good news — we are open where you are",
+  "S-11.eligible.title": "Good news: we are open where you are",
   "S-11.eligible.body": "You can apply from {country}.",
   "S-11.eligible.action": "See open engagements",
   "S-11.notYet.title": "Not open in {country} yet",

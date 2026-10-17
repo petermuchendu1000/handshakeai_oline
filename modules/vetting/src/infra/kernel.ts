@@ -107,7 +107,7 @@ export async function readClock(tx: DbTransaction, clockId: string): Promise<Clo
 // ---- Rate limits, legal holds, files, receipts -----------------------------------------------------------------
 
 /**
- * The policies this module registers with 26. A policy key is `<module>.<policy>` — exactly **one** dot
+ * The policies this module registers with 26. A policy key is `<module>.<policy>`, exactly **one** dot
  * (`ck_rate_limit_counters__policy_key`, `^[a-z_]+\.[a-z0-9_]+$`; 26 §2.2 `platform.rate_limit_counters` states
  * the same check and gives `api.requests_per_key`, `ledger.project_export`, `record.verify_lookup`,
  * `platform.search_anon` as the registered examples). 12 §5.1 asks `StartApplicationIntent` for a "rate limit per
@@ -118,7 +118,7 @@ export type VettingRateLimitPolicy = 'vetting.intent_email' | 'vetting.intent_ip
 /** A subject is `<kind>:<id or keyed hash>` (`ck_rate_limit_counters__subject_key`); never a raw IP or email. */
 export interface RateLimitSubject {
   readonly kind: 'email' | 'ip';
-  /** Peppered sha256 of the address or IP — hashed by the route, so the raw value never reaches this module. */
+  /** Peppered sha256 of the address or IP, hashed by the route, so the raw value never reaches this module. */
   readonly hash: string;
 }
 
@@ -128,7 +128,7 @@ export interface RateLimitSubject {
  * Policy and subject are **typed** rather than taken as two strings, which is how this went wrong: the call passed
  * `'vetting.intent.email'` (two dots) and a bare sha256 with no `<kind>:` prefix, so the kernel's insert violated
  * `ck_rate_limit_counters__policy_key` (23514) before any counter existed. That aborted the command transaction,
- * so **every** attempt to start an engagement application — E-01's Apply path, and seed steps 09 and 11 — died as
+ * so **every** attempt to start an engagement application, E-01's Apply path, and seed steps 09 and 11, died as
  * `VETTING.INTERNAL` with the real cause hidden. Same class of defect, and the same cure, as `claimIdempotencyKey`
  * in `modules/platform/src/infra/request-pipeline.ts`: make the malformed key unrepresentable at the call site.
  */
@@ -192,7 +192,7 @@ export async function recordDeletionReceipt(
 // ---- 18 Standing: the conflict-exclusion kernel (18 §4.4, 35 R-085) ---------------------------------------------
 
 /**
- * `standing.compute_conflict_exclusions(case_type, case_id, facts, job)` — 18's OHS kernel function, called from
+ * `standing.compute_conflict_exclusions(case_type, case_id, facts, job)`, 18's OHS kernel function, called from
  * `writer_vetting` exactly as 25 calls it for `ts_case` (12 §1 lists it among the 18 calls this module makes).
  * Exclusions only grow, and the unique key `(case_type, case_id, excluded_user_id, rule)` makes a re-run a no-op,
  * so this is safe to call before every assignment and every decision (18 §4.4 step 2). Returns the rows added.
@@ -215,7 +215,7 @@ export async function computeConflictExclusions(
 /**
  * The case subject's user id, for the `is_subject` exclusion. 12 holds only `practitioner_id` (no foreign key
  * crosses a module schema, R-021), so this goes through the shared kernel helper
- * `app.practitioner_user_facts`, which `writer_vetting` alone may execute — the mapping is never readable from
+ * `app.practitioner_user_facts`, which `writer_vetting` alone may execute, the mapping is never readable from
  * the actor's own role.
  */
 export async function subjectUserId(writer: DbTransaction, practitionerId: string): Promise<string | null> {

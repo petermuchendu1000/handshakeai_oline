@@ -12,8 +12,8 @@ import { openPrivacyRequestAction, withdrawPrivacyRequestAction } from './_actio
 /**
  * E-49 Settings: privacy and data, `/settings/privacy` (24 §4.10; C15).
  *
- * This build covers module 24's part of the page: the tracked **requests** — correct, restrict, object, access and
- * erase — each with its reference, status and the date a response is statutorily due, and the self-service routes
+ * This build covers module 24's part of the page: the tracked **requests**, correct, restrict, object, access and
+ * erase, each with its reference, status and the date a response is statutorily due, and the self-service routes
  * that come first for an account holder (export and deletion are 10's, so they are links, not buttons that would
  * do nothing).
  *
@@ -51,7 +51,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <PageHeader title={title} lede={t('E-49.header.lede')} />
 
       {notice === 'submitted' && noticeRef !== null ? (
-        <Banner tone="standing">{t('E-49.requests.submitted', { ref: noticeRef, when: noticeDue !== null ? day(noticeDue) : '—' })}</Banner>
+        <Banner tone="standing">{t('E-49.requests.submitted', { ref: noticeRef, when: noticeDue !== null ? day(noticeDue) : '–' })}</Banner>
       ) : null}
       {notice === 'withdrawn' ? <Banner tone="standing">{t('E-49.requests.withdrawn')}</Banner> : null}
       {errorCode !== null ? <Banner tone="restricted">{errorText(errorCode, errorRef)}</Banner> : null}
@@ -119,7 +119,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                         </Button>
                       </form>
                     ) : (
-                      '—'
+                      '–'
                     )}
                   </Td>
                 </tr>

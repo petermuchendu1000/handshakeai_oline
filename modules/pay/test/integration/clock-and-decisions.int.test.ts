@@ -3,7 +3,7 @@
  *
  * 1. Decision records: `standing.record_decision` refuses a DR whose `commitments` drop any commitment declared by
  *    the action type or the reason code (`STANDING.COMMITMENTS_REMOVED`). Naming the wrong action is therefore fatal
- *    at runtime and invisible at compile time — `pay.PublishRateMethodVersion` named `RATE/rail_change` (C20) with
+ *    at runtime and invisible at compile time, `pay.PublishRateMethodVersion` named `RATE/rail_change` (C20) with
  *    C3/C17/C18, so no rate method could ever be published. This test reads every `ctx.recordDecision` call in the
  *    module and asserts the subset rule against the seeded catalogues, so a wrong action fails here, not in a seeder.
  * 2. Clocks: a command judges due-ness by `ctx.now`, never the database's `now()` (00 §7.2). `pay.CloseCycle` read

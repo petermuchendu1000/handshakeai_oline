@@ -273,8 +273,8 @@ Separation of duties (Ops §0.5) is enforced in the domain layer: two-person act
 | Access view (masking or narrowing) | `<name>_v`, created `with (security_invoker = true, security_barrier = true)`, so RLS applies to the caller and predicates cannot leak through functions (per `35` R-007) | `vetting.my_decisions_v`, `profile.identities_masked_v`, `platform.audit_log_tenant_v` |
 | Lab-scoped definer view (the only exception to `security_invoker = true`, integration round 2) | `<name>_v`, created `with (security_invoker = false, security_barrier = true)`, allowed only for a lab-facing read model over tables labs have no policy on (C20, D-07). Conditions, all required: (1) an explicit lab-scoping predicate inside the view, `lab_org_id` from the row plus `(select app.has_lab_permission(lab_org_id, '<permission>'))`; (2) owned by a dedicated non-login role `<schema>_lab_reader` that has `select` on exactly the base tables the view reads and a `<table>__select__lab_reader` policy on each (it owns nothing else, so forced RLS still applies to every other path); (3) `select` granted to `authenticated` only; (4) listed in the CI allowlist `views.definer_allowlist`, which fails any other `security_invoker = false` view; (5) a pgTAP test proving that a member of another tenant and a member of the same tenant without the permission read zero rows, plus the read-model contract test that no `practitioner_id`, per-person time or `pii:direct` column is exposed | `work.lab_submission_v` |
 | Column | `snake_case`; PK `id`; FK `<entity>_id`; tenant `lab_org_id`; instants `<verb>_at`; civil dates `<noun>_on`; booleans `is_…`/`has_…`; money `<name>_minor` + `currency`; durations `<name>_seconds`; counts `<name>_count`; ratios `<name>_bps` (basis points); hashes `<name>_sha256` (lowercase hex `char(64)`); human ref `ref` | `submitted_at`, `effective_on`, `amount_minor`, `logged_seconds`, `sample_rate_bps` |
-| Audit columns (mutable tables) | `created_at`, `created_by`, `updated_at`, `updated_by`, `lock_version int` (optimistic concurrency) | — |
-| Audit columns (append-only tables) | `recorded_at`, `recorded_by` | — |
+| Audit columns (mutable tables) | `created_at`, `created_by`, `updated_at`, `updated_by`, `lock_version int` (optimistic concurrency) | – |
+| Audit columns (append-only tables) | `recorded_at`, `recorded_by` | – |
 | Document versions | `version_no int` + `status`, never `lock_version` | `standard_versions.version_no` |
 | Enum-like columns | `text` + `check (col in (…))`, values `snake_case`; no Postgres enum types | `status text check (status in ('draft','sent','signed'))` |
 | Constraints and indexes | `pk_<table>`, `fk_<table>__<column>`, `uq_<table>__<cols>`, `ck_<table>__<rule>`, `ix_<table>__<cols>` | `uq_briefs__ref` |
@@ -455,7 +455,7 @@ Each module doc lists its events (published and consumed) with payload fields. `
 | **Postgres functions (RPC)** | RLS helpers, hash-chain append, set-based metric computation, retention redaction | Not a general API; called only from server code inside `db.withActor`, never from the browser (no schema is exposed to PostgREST) |
 | **Supabase Realtime** | Push of notifications, autosave conflicts, queue counts | Private channels only (§5.3), subscribed with the publishable key and the user's JWT; broadcasts via `realtime.send()` on commit. Signals only; the page re-reads the truth through a query |
 | **Supabase Storage** | Uploads and downloads | Browsers use only server-issued signed URLs (§4); sensitive objects stream through `platform.StreamDecryptedFile` |
-| **No GraphQL, no tRPC** | — | The module function surface is the internal API |
+| **No GraphQL, no tRPC** | – | The module function surface is the internal API |
 
 Command definition (illustrative):
 
@@ -704,7 +704,7 @@ sequenceDiagram
 
 ### 6.1 Role × action matrix
 
-Rows are commands and queries; columns are the roles from `00_conventions.md` §5.5 that matter to this module, plus `system`. Cells: `✓` allowed, `own` own rows only, `scoped` within grant scope, `2p` requires a second approver, `—` not allowed.
+Rows are commands and queries; columns are the roles from `00_conventions.md` §5.5 that matter to this module, plus `system`. Cells: `✓` allowed, `own` own rows only, `scoped` within grant scope, `2p` requires a second approver, `–` not allowed.
 
 | Action | <role> | <role> | … | system |
 |---|---|---|---|---|

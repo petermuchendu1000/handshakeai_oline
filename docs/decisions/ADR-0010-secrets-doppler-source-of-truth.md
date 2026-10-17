@@ -1,4 +1,4 @@
-# ADR-0010: Secrets — Doppler as the source of truth, one secret per purpose
+# ADR-0010: Secrets, Doppler as the source of truth, one secret per purpose
 
 - **Status:** Proposed (8 Oct 2026). Becomes Accepted when the founder signs off. Delivery mechanics are in ADR-0031.
 - **Deciders:** Founder (architecture), with Claude

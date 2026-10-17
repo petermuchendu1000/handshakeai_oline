@@ -26,7 +26,7 @@ const PROFILES: Readonly<Record<string, ProfileFactory>> = { minimal: minimalSte
 
 /**
  * Specified in 33 §3.5 but not built; named here so an unknown-profile message tells the whole truth. All four
- * profiles now exist, so it is empty — kept because the next profile the documents specify should land here
+ * profiles now exist, so it is empty, kept because the next profile the documents specify should land here
  * before it lands in `PROFILES`, rather than answering "unknown profile" as if the documents had never named it.
  *
  * `demo` and `e2e` are only partly built, which is deliberate and visible rather than quiet: the areas and
@@ -99,12 +99,12 @@ console.log(`\nworld written to ${outPath}`);
 
 /**
  * `e2e` also writes the dotenv `apps/e2e` reads. The harness resolves every persona from
- * `E2E_PERSONA_<KEY>_EMAIL` and throws `MissingPersona` — naming the persona, the variable and the golden action
- * it blocks — when one is absent, so a partial file is a legible outcome on its side and an informative one:
+ * `E2E_PERSONA_<KEY>_EMAIL` and throws `MissingPersona`, naming the persona, the variable and the golden action
+ * it blocks, when one is absent, so a partial file is a legible outcome on its side and an informative one:
  * a test whose persona exists fails on the product, and a test whose persona does not says which it needed.
  *
  * Addresses only. No `storageState` (it holds a short-lived token, so one written here is stale before the suite
- * runs — §7.9 has the harness sign each persona in per run through admin `generateLink`) and no TOTP secret
+ * runs, §7.9 has the harness sign each persona in per run through admin `generateLink`) and no TOTP secret
  * (a factor belongs to Supabase Auth, 10 §1, and `iam` has no column for one).
  */
 if (profile === 'e2e') {
@@ -113,13 +113,13 @@ if (profile === 'e2e') {
   console.log(`persona addresses written to ${envPath}`);
 }
 /**
- * Non-zero on a FAILED step only — never on a SKIP.
+ * Non-zero on a FAILED step only, never on a SKIP.
  *
  * A skip is a gap this profile already knows about and names (a §3.5 `demo` area or an `e2e` persona blocked on a
  * defect or a founder decision); a failure is the seeder breaking. Exiting 1 on a skip conflated the two, and it
  * broke CI rather than informing it: the `e2e` job of `pr.yml` runs `seed --profile=e2e` inside a `bash -e` step,
  * so a scorecard exit of 1 aborted the step before Playwright ran and the job died reporting that
- * `.enforcement/playwright.json` was missing — a confusing symptom two steps away from its cause.
+ * `.enforcement/playwright.json` was missing, a confusing symptom two steps away from its cause.
  *
  * The summary still carries every skip and its blocker, so nothing is hidden; what changed is that the exit code
  * now answers one question, "did the seeder do what it can do", which is the only question a caller can act on.

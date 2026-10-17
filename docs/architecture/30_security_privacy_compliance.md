@@ -329,7 +329,7 @@ Containers are those of `01` §7.1, plus the edge, control plane, backups and br
 | I | Backup theft | `age` encryption to two recipients: the founder's offline identity and a drill key in Doppler `backup` (whose readers can already read the live database); application-encrypted columns stay ciphertext because KEKs are escrowed only to the offline identity | §6.6 |
 | I | Erased data returns after a restore | Deletion replay log (`pantheons-backups/deletion-replay/`, 400 days) replayed as `app_retention` before a restored database reopens; a drill without replay fails | `35` R-130; `34` §5.2 |
 | D | Backups deleted | 30 daily + 12 monthly copies; bucket lock; the workflow token cannot delete locked objects | `02` R2 |
-| E | n/a | — | — |
+| E | n/a | – | – |
 
 #### 3.4.14 Control plane (GitHub, Actions, Doppler, dashboards)
 
@@ -348,9 +348,9 @@ Containers are those of `01` §7.1, plus the edge, control plane, backups and br
 |---|---|---|---|
 | S | Another account on the same browser reads drafts | Device key bound to the auth session ID; switching account deletes it | `15` §4.3 |
 | T | Tampered local outbox replays edits | Server applies `base_rev` checks; conflicts shown, never silent | `15` §4.2 |
-| R | n/a | — | — |
+| R | n/a | – | – |
 | I | Lab content cached on disk | `allow_device_cache = false` on Restricted tier; no service-worker caching of item content | `15` §2.2 |
-| D | n/a | — | — |
+| D | n/a | – | – |
 | E | Third-party script reads DOM | CSP blocks third-party scripts on `app.`, `labs.`, `ops.`; analytics proxied and schema-checked | §3.5 |
 
 ### 3.5 Baseline web hardening (all hosts)
@@ -505,12 +505,12 @@ flowchart LR
 |---|---|---|---|---|
 | `app_server` | yes (Hyperdrive) | `authenticated`, `anon`, `writer_<schema>`, `app_system`, `app_retention` via `set local role` inside a transaction | owner roles, `service_role`, `postgres`; no `CREATE` on any schema; not a table owner | 15 s (`authenticated`), 120 s (`app_system`, `app_retention`) |
 | `migrator` | yes (CI migration step only) | owner roles | used by any Worker; password stored anywhere but Doppler `prd`/`preview`, read by the CI migration step through its service token (`35` R-073, R-151) | none during migration |
-| `backup_reader` | yes (`backup.yml` workflow only) | — (`LOGIN`, `BYPASSRLS`, `select` on all schemas; no write grant) | used by any Worker or migration; password anywhere but Doppler `backup` **[verify `BYPASSRLS` on Supabase; fallback: the `postgres` password in Doppler `backup` only]** (`35` R-073, R-130) | none (dump) |
-| `platform_owner`, `<schema>_owner` | no | — | login | — |
-| `service_role` | API key only | bypasses RLS through Supabase APIs | used over a SQL connection by application code | — |
-| `postgres` | Supabase dashboard | everything | used by application code or CI | — |
+| `backup_reader` | yes (`backup.yml` workflow only) |, (`LOGIN`, `BYPASSRLS`, `select` on all schemas; no write grant) | used by any Worker or migration; password anywhere but Doppler `backup` **[verify `BYPASSRLS` on Supabase; fallback: the `postgres` password in Doppler `backup` only]** (`35` R-073, R-130) | none (dump) |
+| `platform_owner`, `<schema>_owner` | no | – | login | – |
+| `service_role` | API key only | bypasses RLS through Supabase APIs | used over a SQL connection by application code | – |
+| `postgres` | Supabase dashboard | everything | used by application code or CI | – |
 
-The `db.withActor` wrapper (`00` §5.2) is the only code that issues `set local role`; a lint rule forbids the string anywhere else. `app_system` and `app_retention` are reachable only from code paths whose `ActorContext.kind = 'system'` (job token verified) — a unit test asserts that a session-bound request cannot reach them. This narrows but does not remove RR1: code execution in the Worker could still assume these roles.
+The `db.withActor` wrapper (`00` §5.2) is the only code that issues `set local role`; a lint rule forbids the string anywhere else. `app_system` and `app_retention` are reachable only from code paths whose `ActorContext.kind = 'system'` (job token verified), a unit test asserts that a session-bound request cannot reach them. This narrows but does not remove RR1: code execution in the Worker could still assume these roles.
 
 ### 4.6 Service-role key, Supabase API keys and the browser surface
 
@@ -520,7 +520,7 @@ The `db.withActor` wrapper (`00` §5.2) is the only code that issues `set local 
 |---|---|---|---|---|
 | Auth admin | `AuthAdminPort` (10) | `deleteUser`, `mfa.deleteFactor`, `signOut`, SSO provider CRUD | After-commit queue `iam-after-commit`, Send Email Hook handler | `RecordAudit` per call, action `permission_change` or `delete` |
 | Storage admin | `StorageAdminPort` (26, implements `ObjectStore`; adopted per `35` R-072) | `createSignedUploadUrl`, `createSignedUrl`, `HEAD`, stream for hash and scan, move to `quarantine/`, delete | `RegisterUpload`, `FinaliseUpload`, `ScanFile`, `IssueSignedUrl`, `DeleteFileObject` | Already audited by 26 (`download`, `upload`, `delete`) |
-| Never | — | PostgREST queries, RPC calls, SQL, Realtime broadcast | — | — |
+| Never | – | PostgREST queries, RPC calls, SQL, Realtime broadcast | – | – |
 
 Technical guards:
 
@@ -634,7 +634,7 @@ The dashboards are more powerful than any application role, so they get their ow
 | Job token | jobs → web | HMAC-SHA-256 over job name, run ID, expiry; `JOB_TOKEN_SECRET` | Expiry ≤ 5 min; run ID must exist in `job_runs` | Quarterly or on compromise |
 | Lab webhook signing | out | Per-endpoint secret, envelope-encrypted (`22` `webhook_endpoints`) | Lab verifies `webhook-signature` | `comms.webhook_secret_overlap_hours` overlap |
 | Lab bucket credentials | out | Role ARN with external ID (preferred) or envelope-encrypted HMAC/SAS secret (`21`) | Destination verification write | Lab-driven; re-verify on change |
-| Supabase admin keys | out | Doppler; §4.6 | — | §6.7 |
+| Supabase admin keys | out | Doppler; §4.6 | – | §6.7 |
 | Backup URL token | `backup.yml` → web Worker | HMAC token, `BACKUP_JOB_TOKEN_SECRET` in Doppler `backup` only; accepted only for `platform.issue_backup_urls` (§4.6, integration round 2) | Expiry ≤ 5 min; job name must match | With the `backup_reader` password, quarterly, and on any Doppler `backup` access change |
 
 ### 4.11 MFA requirement matrix
@@ -645,14 +645,14 @@ Consolidates `01` §3.1, `10` §2.2 and D-12; the last column is the rule adopte
 |---|---|---|---|---|
 | All staff, external reviewers | Required | Required (`aal2` in `app.staff_can`) | Required | Required |
 | `lab_admin`, `lab_signer`, `lab_security_reviewer` | Required | Required | Required | Required |
-| `lab_researcher` (content) | — | Required | Required | Required |
-| `lab_auditor` (v1) | — | Required | Required | Required |
-| `lab_engineer` | — | Not required | Required | **Required** (holds `api_keys:configure` and `deliveries:read`; `21` already needs MFA recency for destinations) |
-| `lab_project_manager` | — | Not required | Required | **Required** (holds `content:read`, `projects:write`, `standards:write`) |
-| `lab_finance` | — | Not required | Required | Nudged; required when org policy says so |
-| `lab_guest` | — | Not required | Required | Not required (time-boxed, single project); required if granted `content:read` |
+| `lab_researcher` (content) | – | Required | Required | Required |
+| `lab_auditor` (v1) | – | Required | Required | Required |
+| `lab_engineer` | – | Not required | Required | **Required** (holds `api_keys:configure` and `deliveries:read`; `21` already needs MFA recency for destinations) |
+| `lab_project_manager` | – | Not required | Required | **Required** (holds `content:read`, `projects:write`, `standards:write`) |
+| `lab_finance` | – | Not required | Required | Nudged; required when org policy says so |
+| `lab_guest` | – | Not required | Required | Not required (time-boxed, single project); required if granted `content:read` |
 | Practitioner on a `restricted` project | Required | Required | Required | Required |
-| Practitioner who is a Referee | — | — | — | Required (`35` R-080) |
+| Practitioner who is a Referee | – | – | – | Required (`35` R-080) |
 | Other practitioners | Nudged | Nudged | Nudged | Nudged |
 
 ---
@@ -854,11 +854,11 @@ stateDiagram-v2
 | Delivery batches (`21`) | Verdicts with pseudonyms | Standard: provider at rest; Restricted: `age` to lab recipient keys or lab-owned SSE-KMS (mandatory, DLV-5) | Signed URL (TTL 300 s, 120 s Restricted) or PUT to lab bucket over TLS with checksum | Signed manifest, per-file SHA-256 | Per SOW retention, then deletion certificate |
 | Open Ledger artefacts (`20`) | Public aggregates | R2 `ledger-exports` | Public | Ed25519 + `SHA256SUMS` | Permanent |
 | Deletion certificates (`26`) | Receipt facts, no PII | `certificates`, tenant prefix | Signed URL | Ed25519 | Permanent (receipt) |
-| Security pack (L-20) | Diligence documents and the release SBOM (`35` R-147) | Generated on demand | Signed URL, audited | — | 7 days |
+| Security pack (L-20) | Diligence documents and the release SBOM (`35` R-147) | Generated on demand | Signed URL, audited | – | 7 days |
 | Nightly database dumps | Whole database (`pg_dump -Fc`) plus a role dump, taken by GitHub Actions `backup.yml` at 03:17 UTC as `backup_reader` and before every production migration (`db/predeploy/<sha>/`, 30 days) | R2 `pantheons-backups/`, `age`-encrypted to two recipients (founder offline identity, drill key in Doppler `backup`), 30-day bucket lock **[verify]** | Never downloaded except for restores and drills (monthly unattended into a CI-local Supabase stack, quarterly by the founder) | SHA-256 per dump; heartbeat H4 after verification | 30 daily + 12 monthly (`35` R-130, ADR-0028) |
 | Storage object copies | Per-object copies of the non-rebuildable buckets `evidence`, `statements`, `tax-forms`, `record-documents`, `certificates`, `diligence`, `cv-documents`; objects whose `platform.files.deleted_at` is set are removed from the copy in the same run | R2 `pantheons-backups/`, `age` as above (sensitive objects stay `age`-encrypted to `FILES_AGE_IDENTITY_V<n>` inside) | Restore only | SHA-256 per object | As the dumps (`35` R-130) |
-| Deletion replay log | One JSON line per committed deletion receipt (receipt id, target, erase function, pseudonymous ids or object keys, `executed_at`), written by `platform.mirror_deletion_receipt` | R2 `pantheons-backups/deletion-replay/YYYY/MM/DD/` | Replayed as `app_retention` before any restored database or drill reopens; a drill without replay fails | — | 400 days (category `deletion_replay`) |
-| Outbox archive (> 400 days, `00` §9.2) | Pseudonymous event payloads | R2, JSON lines, `age`-encrypted to the backup recipient (**proposed**) | — | SHA-256 per file | Per retention category `outbox_event` |
+| Deletion replay log | One JSON line per committed deletion receipt (receipt id, target, erase function, pseudonymous ids or object keys, `executed_at`), written by `platform.mirror_deletion_receipt` | R2 `pantheons-backups/deletion-replay/YYYY/MM/DD/` | Replayed as `app_retention` before any restored database or drill reopens; a drill without replay fails | – | 400 days (category `deletion_replay`) |
+| Outbox archive (> 400 days, `00` §9.2) | Pseudonymous event payloads | R2, JSON lines, `age`-encrypted to the backup recipient (**proposed**) | – | SHA-256 per file | Per retention category `outbox_event` |
 
 ### 6.7 Transport and at-rest baseline
 
@@ -886,8 +886,8 @@ stateDiagram-v2
 | Tenant confidential | `tenant:confidential` | `tenant_confidential` | Item content, Standards, verdict text, deliveries, lab audit rows | Tenant-prefixed, RLS tenant policies | IDs only | **No** at MVP (§5.2) | Lab's own exports only | Grant listing the tenant; audited and visible in L-19 |
 | Personal, indirect | `pii:indirect` | `pii_indirect` (added to 26's enum, `35` R-023) | Time zone, coarse region, display hints, original file names, free text that may mention a person | Owner or staff RLS | Typed IDs and pseudonyms only | Only after the scrubber (`24` §4.3) | Practitioner export | Masked by default |
 | Personal, direct | `pii:direct` | `pii_direct` | Names, emails, phones, postal address, CV content, message bodies | Erasable tables or companion tables (`00` §8.4) | Never | Only where a feature states it and the DPA allows (CV parse, `11`) | Practitioner export | Masked; `RevealPii` with purpose |
-| Personal, sensitive | `pii:sensitive` | `pii_sensitive` | ID verification results, date of birth, credential and tax numbers, tax forms, screening recordings and transcripts, welfare data, Protected opt-ins, background checks | Allow-listed tables only (CI); application-layer encryption (§6.3, §6.4) | Never | Never, except screening transcripts to the AI-assist summary job when flag `vetting.ai_assist` is on (`12`) — a DPIA item (§8.6) | Practitioner export (own data) | Reveal with purpose, two-person where the module says so |
-| Secret | (not stored as data) | — | Keys, peppers, tokens | Doppler only; hashes or ciphertext in the database | Never | Never | Never | Founder via Doppler |
+| Personal, sensitive | `pii:sensitive` | `pii_sensitive` | ID verification results, date of birth, credential and tax numbers, tax forms, screening recordings and transcripts, welfare data, Protected opt-ins, background checks | Allow-listed tables only (CI); application-layer encryption (§6.3, §6.4) | Never | Never, except screening transcripts to the AI-assist summary job when flag `vetting.ai_assist` is on (`12`), a DPIA item (§8.6) | Practitioner export (own data) | Reveal with purpose, two-person where the module says so |
+| Secret | (not stored as data) | – | Keys, peppers, tokens | Doppler only; hashes or ciphertext in the database | Never | Never | Never | Founder via Doppler |
 
 CI rules (`33`): a column in a table holding personal data must carry one tag (`00` §14); `pii:sensitive` columns are allowed only in tables on the allow-list below (`11` `profile.c15_no_biometric_storage` generalised); a new allow-list entry needs a DPIA reference (§8.6).
 
@@ -977,7 +977,7 @@ flowchart LR
 | Data set | Our role | Counterparty role | Contract |
 |---|---|---|---|
 | Practitioner, applicant, visitor and staff data | Controller | Sub-processors (§11) process for us | Privacy notices S-14 (and the practitioner-specific notice), practitioner agreement S-15 |
-| Lab user account data (names, emails, sessions, audit) | Controller | — | Client terms S-16 |
+| Lab user account data (names, emails, sessions, audit) | Controller | – | Client terms S-16 |
 | Lab-supplied item content and anything personal inside it | Processor | Lab is controller | DPA S-16 (`content.legal_documents` key `dpa`); example uploads refused until accepted (`13` `LABS.DPA_REQUIRED`) |
 | Delivered datasets (pseudonymous verdicts) | Processor for the lab's project; controller for the practitioner's pseudonym mapping | Lab | SOW and DPA; pseudonym mapping never delivered |
 | Google OAuth sign-in | Controller of what we receive | Google is an independent controller | Google's terms; we receive email and name only |
@@ -989,11 +989,11 @@ flowchart LR
 |---|---|---|---|
 | EU GDPR | Practitioners or lab users in the EEA (Art. 3(2): offering services, monitoring behaviour) | Lawful basis, transparency, rights within one month (+2), DPIAs, records of processing, breach notice to the authority within 72 h, Art. 22 limits, transfer mechanisms, EU representative (Art. 27) if no EU establishment | §7.3 bases; S-14 rendered from `retention_policies`; `support.privacy_requests` with `SLA-PRIVACY-RESPONSE`; DPIA register §8.6; ROPA generated from §7.3 and `retention_policies` (§8.5); §12 breach flow; AP4; §8.4; representative is a D-02 item |
 | UK GDPR and DPA 2018 | UK residents | As GDPR; ICO; UK representative if no UK establishment; IDTA or UK addendum for transfers | Same flows; `regime = uk_gdpr` drives clock parameters (`24`) |
-| CCPA as amended by CPRA | Once thresholds are met (annual revenue threshold, or 100,000 consumers or households, or half of revenue from selling or sharing) — likely not at MVP, built to anyway | Notice at collection, right to know, delete, correct, limit use of sensitive personal information, opt out of sale or sharing, no retaliation; covers contractor and B2B data since 2023 | No sale or sharing for cross-context behavioural advertising (no ad trackers, `01` §3.3), so no opt-out link is needed but Global Privacy Control is honoured as an analytics opt-out; sensitive PI used only for the purposes listed in §7.2; `regime = ccpa_cpra` 45-day clock |
+| CCPA as amended by CPRA | Once thresholds are met (annual revenue threshold, or 100,000 consumers or households, or half of revenue from selling or sharing), likely not at MVP, built to anyway | Notice at collection, right to know, delete, correct, limit use of sensitive personal information, opt out of sale or sharing, no retaliation; covers contractor and B2B data since 2023 | No sale or sharing for cross-context behavioural advertising (no ad trackers, `01` §3.3), so no opt-out link is needed but Global Privacy Control is honoured as an analytics opt-out; sensitive PI used only for the purposes listed in §7.2; `regime = ccpa_cpra` 45-day clock |
 | Other US state privacy laws (Virginia, Colorado, Connecticut, Texas, others) | Thresholds per state | Similar rights; some exempt B2B or employment data | Same request flow; regime `other` with the strictest default clock |
 | Biometric laws: Illinois BIPA, Texas CUBI, Washington | Practitioners resident there and face geometry processed by Didit on our behalf | Written release before collection, published retention and destruction schedule, no sale | E-06 consent step with the BIPA-style written release and the published `C15.idv_vendor_retention_days`; vendor deletion job `profile.purge_vendor_identity_data` |
 | EU Platform Work Directive (Directive (EU) 2024/2831) | Transposition due 2 December 2026; likely applies to us as a digital labour platform for practitioners in the EU, including the self-employed for its data-protection chapter | Limits on automated monitoring and decision systems, information to workers, human oversight and review, DPIA | §9.2 |
-| EU AI Act | AI systems used for recruitment, selection, task allocation, monitoring or evaluation of workers are high-risk (Annex III point 4); the Annex III obligations' start date was subject to an EU proposal to defer it — confirm the current date | Risk management, human oversight, logging, transparency, deployer duties | AI-assisted screening (D-76) and AI summaries (`12`) stay off for EU applicants until Legal confirms the duty set; labelled output; humans decide (AP4) |
+| EU AI Act | AI systems used for recruitment, selection, task allocation, monitoring or evaluation of workers are high-risk (Annex III point 4); the Annex III obligations' start date was subject to an EU proposal to defer it, confirm the current date | Risk management, human oversight, logging, transparency, deployer duties | AI-assisted screening (D-76) and AI summaries (`12`) stay off for EU applicants until Legal confirms the duty set; labelled output; humans decide (AP4) |
 
 ### 8.3 Privacy-by-default settings
 
@@ -1083,11 +1083,11 @@ flowchart TB
 | Access and portability | Art. 15, 20 | Right to know | `RequestDataExport` (JSON + PDFs, machine-readable) | 10 with every module's `ExportPractitionerData` | Must include screening transcript and recording if held, and AI summaries (conflict C-11) |
 | Rectification | Art. 16 | Right to correct | Owning module's correction path, referenced from the request | 11, 19, others | Legal-name changes reviewed by a person (`11`) |
 | Erasure | Art. 17 | Right to delete | `ScheduleAccountDeletion` → fan-out on `iam.account_deletion.completed` | 10 + all | Exceptions: pay and tax records (legal obligation), DR hashes, legal holds (`26`); issued letters verify as "valid at issue" (D-08) |
-| Restriction | Art. 18 | Limit use of sensitive PI | Processing flag in the owning module; legal hold if the data is disputed | Owning module, 26 | — |
+| Restriction | Art. 18 | Limit use of sensitive PI | Processing flag in the owning module; legal hold if the data is disputed | Owning module, 26 | – |
 | Objection | Art. 21 | Opt out of profiling (some states) | Owning module flag; T&S rules respect it only where the basis is legitimate interest and no overriding ground exists **[Legal]** | 25, 26 | Integrity signals may continue under a documented balancing test |
 | Not subject to solely automated decisions | Art. 22 | ADMT rules (where adopted) | AP4: no adverse decision without a named human | All deciding modules | §8.8 |
-| Withdraw consent | Art. 7(3) | — | Analytics consent, public Record, Protected opt-in, notifications | 26, 19, 25, 22 | Withdrawal as easy as giving |
-| Complain | Art. 77 | — | Every refusal or partial DR states the supervisory authority and how | 24 | — |
+| Withdraw consent | Art. 7(3) | – | Analytics consent, public Record, Protected opt-in, notifications | 26, 19, 25, 22 | Withdrawal as easy as giving |
+| Complain | Art. 77 | – | Every refusal or partial DR states the supervisory authority and how | 24 | – |
 
 Erasure inside append-only data follows `00` §8.4: append-only rows hold hashes; erasable companion tables (`standing.decision_record_texts`, `vetting.vetting_texts`, `quality` texts, `pay_dispute_message_texts`, `record.record_texts`, `work.submission_payloads`, `support.ticket_messages` bodies) are deleted or redacted by `app_retention` with a deletion receipt, and hash chains stay verifiable.
 
@@ -1125,13 +1125,13 @@ Time that counts is focused time on an open brief, closed at the last input inst
 |---|---|---|---|
 | EU Platform Work Directive 2024/2831 (transposition due 2 Dec 2026) | No processing of emotional or psychological state, private conversations, data while not working, predictions about exercising fundamental rights, inferences of special-category data, or biometric identification against a database; information on automated monitoring and decision systems; human oversight; human review and explanation of significant decisions; DPIA | Work log collects nothing outside an open brief; no content or behavioural capture; IDV is one-to-one document-to-selfie verification; AP4 and C4 give human review with written reasons; M-11 and the signal catalogue disclose every input; DPIA-03 | Confirm Didit duplicate detection uses document data only, never one-to-many face search for EU practitioners (`25` `duplicate_identity_document`); add a per-practitioner "systems that affect you" view to M-11/E-49 listing active rules by input (v1); confirm which articles apply to self-employed practitioners |
 | GDPR Art. 5, 6, 35, 88 and national employee-monitoring rules | Proportionality, transparency, DPIA; Art. 88 national rules if practitioners are employees (EOR under D-02) | Minimum collection; published policy; DPIA-03 | If D-02 introduces employment via an EOR, re-check national rules (works councils, CNIL, BDSG) before that country launches |
-| UK ICO guidance on monitoring workers (2023) | Necessity and proportionality, transparency, DPIA, no covert monitoring | Same; no covert collection exists | — |
+| UK ICO guidance on monitoring workers (2023) | Necessity and proportionality, transparency, DPIA, no covert monitoring | Same; no covert collection exists | – |
 | EU AI Act, Annex III point 4 | High-risk obligations for AI used in selection, task allocation, monitoring or evaluation | AI only drafts labelled summaries; matching is a published, deterministic tier ordering with no learned weights (`14` §4.5.4); AI-assisted screening off (D-76) | Keep AI assist off for EU applicants until the obligations and dates are confirmed; log every AI output with sources (`12`, `24`) |
 | US state electronic-monitoring notice laws (New York Civil Rights Law §52-c, Connecticut, Delaware) | Written notice and acknowledgement of electronic monitoring of employees | Practitioners are contractors at MVP (D-02); every listing and offer already carries the engagement's monitoring policy (`13` L9, `14` I-9) | Add an explicit acknowledgement of the M-11 policy version at offer acceptance (**proposed** for `14`); confirm whether an EOR model triggers these laws |
-| CCPA/CPRA (contractor data) | Notice at collection covering monitoring data | S-14 and M-11 | — |
+| CCPA/CPRA (contractor data) | Notice at collection covering monitoring data | S-14 and M-11 | – |
 | Illinois Artificial Intelligence Video Interview Act | Notice, explanation and consent before AI analysis of video interviews; deletion on request | AI-assisted screening is off (D-76); live-person screening recordings are never analysed by AI | Gate D-76 on this for Illinois applicants |
 | NYC Local Law 144 and the Colorado AI Act | Bias audits and notices for automated employment decision tools; duties for high-risk AI in consequential decisions | AI output is labelled advice to a human reviewer, not a decision (AP4) | Legal to confirm whether staff AI summaries count as "substantially assisting"; if so, bias audit before enabling for those applicants |
-| Biometric laws (BIPA and others) | Consent and retention schedule | §8.2 | — |
+| Biometric laws (BIPA and others) | Consent and retention schedule | §8.2 | – |
 | C9 client-required proctoring | Disclosed before applying, scoped, switched off afterwards | `labs.engagements.monitoring_policy`, flag `labs.proctored_engagements` (off, D-72); the Work module has no capture capability (`15` Q-11) | Any proctoring would be a separate module with an ADR and its own DPIA |
 
 ### 9.3 Mechanisms that keep the boundary
@@ -1234,10 +1234,10 @@ The public list is S-18 (`content.legal_documents` key `subprocessors`, structur
 | PostHog EU Cloud | Product analytics only (16); feature flags are `platform.feature_flags`, server-evaluated (`35` R-144, ADR-0029) | Keyed distinct IDs, event names and registered properties; no IP | P, L | Replay, autocapture and IP capture off; reverse proxy; only keyed hashes and registered properties leave | Vendor DPA | EU hosting (ADR-0008, `35` R-155); revisit only if D-43 finds a contractual blocker | Optional (consent) |
 | Sentry | Error monitoring (15) | Scrubbed errors, typed IDs, user agent family | All | Server-side PII scrubbing, replay off, DOM input breadcrumbs off on `/w/*` | Vendor DPA | SCCs / DPF | Required |
 | Better Stack | Uptime, heartbeats, status page (17) | Status subscribers' emails (if enabled); no app data | V | Heartbeats carry no payload | Vendor DPA | SCCs | Required |
-| Doppler | Secrets (19) | No personal data (secrets only) | — | MFA; least-privilege service tokens | Vendor DPA (security relevance, not PII) | — | Required |
+| Doppler | Secrets (19) | No personal data (secrets only) | – | MFA; least-privilege service tokens | Vendor DPA (security relevance, not PII) | – | Required |
 | GitHub | Code, CI (20) | Staff identities; no production data (seed data is fictional, `02` §4) | S | gitleaks in CI; push protection where available **[verify]** (`35` R-151) | Customer agreement DPA | SCCs / DPF | Required |
 | Zoho Mail | Staff mailboxes (11) | Mail to `privacy@`, `security@`, `press@`; the public `support@pantheonsai.com` is an alias forwarding to the Resend inbound route **[verify Zoho Mail Free forwarding]** (fallback: MX for `help.pantheonsai.com` at Resend inbound) | All | MFA | Vendor DPA | SCCs (data-centre region selectable) | Required |
-| ~~Help Scout~~ | Removed: no third-party helpdesk at MVP; support is the built-in desk (A-31) with inbound mail through Resend (`35` R-149, ADR-0021). Runner-up for v1 live chat: Chatwoot behind a `ChatPort` (D-53) | — | — | — | — | — | Not used |
+| ~~Help Scout~~ | Removed: no third-party helpdesk at MVP; support is the built-in desk (A-31) with inbound mail through Resend (`35` R-149, ADR-0021). Runner-up for v1 live chat: Chatwoot behind a `ChatPort` (D-53) | – | – | – | – | – | Not used |
 | Cal.com | Scheduling (26) | Names, emails of people booking calls | L, V, P (v1 screening) | Minimal booking fields | Vendor DPA | SCCs / DPF | Required for M-43 |
 | Documenso Cloud | Lab SOW and MSA signatures (25) | Signer names, emails, signatures | L | Lab documents only | Vendor DPA | SCCs (EU-based vendor **[verify]**) | Required for first SOW |
 | LiveKit Cloud | Screening rooms (30, v1) | Audio and video of screening conversations; recordings via egress | P, S | Egress to our staging prefix only (§6.4) | Vendor DPA | SCCs / DPF | v1 |
@@ -1290,7 +1290,7 @@ Availability incidents and status communication are owned by 26 (`platform.incid
 | Second pair of eyes | Contracted external reviewer (K4) for decisions about notification and for two-person actions | Second `security_admin` |
 | Legal and regulator contact | External counsel (`legal_approver` grant) | In-house Legal |
 | Communications | Founder using 22 templates and S-12 | `comms_editor` |
-| Scribe and evidence | Incident timeline in `platform.incident_updates` plus the breach assessment (§12.6) | — |
+| Scribe and evidence | Incident timeline in `platform.incident_updates` plus the breach assessment (§12.6) | – |
 
 ### 12.3 Lifecycle
 
@@ -1333,7 +1333,7 @@ flowchart TB
 | Audience | Duty **[Legal]** | Clock | Mechanism |
 |---|---|---|---|
 | EU supervisory authority | Art. 33 GDPR: without undue delay and within 72 h of becoming aware, unless unlikely to result in risk | `SLA-BREACH-AUTHORITY` (operational parameter `platform.breach_authority_notice_hours`, 72, statutory default; seeded per `35` R-131, R-136) | Lead authority depends on EU establishment or representative (D-02) |
-| UK ICO | UK GDPR Art. 33: same 72 h | same clock, regime `uk_gdpr` | — |
+| UK ICO | UK GDPR Art. 33: same 72 h | same clock, regime `uk_gdpr` | – |
 | Affected people | Art. 34: without undue delay when high risk; C15 promises a published window | `SLA-BREACH-NOTICE` with target `C15.breach_notice_hours` (value: D-84) | 22 template family `security.breach_notice` (rights-like priority, email plus in-app); E-50 security events entry |
 | Labs | Contractual (DPA S-16) and C16 | `C16.lab_breach_notice_hours` (value: D-84), never longer than any signed DPA term | 22 type `platform.tenant_incident_notice` to lab security contacts (`lab_security`), triggered by `platform.incident.updated` with `affects_tenant_data = true` (`35` R-064); L-20 incident state from `platform.tenant_security_profiles.incident_state` |
 | US state regulators and residents | State breach laws differ by state and data type (for example SSN or TIN, financial account, biometric) | Per state **[Legal]** | Tax and payout data live at Stripe; our exposure is mainly W-8BEN files (encrypted, §6.4) |
@@ -1380,7 +1380,7 @@ All adopted by `35` R-131 (ADR-0019); 26 owns the tables and commands, 25 the co
 |---|---|---|
 | `platform.incidents.kind` | `text check in ('availability','security','personal_data_breach')`, default `availability` | One incident record for status and security |
 | `platform.breach_assessments` | Append-only: `incident_id`, `assessed_at`, `aware_at`, `data_categories text[]`, `classification_max`, `subject_counts jsonb` (by subject kind, no IDs), `affected_lab_org_ids uuid[]`, `risk_level` (`unlikely`,`risk`,`high_risk`), `authority_notified_at`, `authority_reference`, `subjects_notified_at`, `labs_notified_at`, `decision_record_id`; companion text table for reasoning (`00` §8.4) | GDPR Art. 33(5) requires documenting every breach, notified or not; SOC 2 CC7.4 evidence |
-| Commands | `DeclareIncident(kind)`, `RecordBreachAssessment`, `RecordBreachNotification` | — |
+| Commands | `DeclareIncident(kind)`, `RecordBreachAssessment`, `RecordBreachNotification` | – |
 | Clocks | `SLA-BREACH-AUTHORITY`, `SLA-BREACH-NOTICE` in the `31` §9.7 catalogue, seeded by 26 (`35` R-136) | Breaches cannot be silenced, only explained (`00` §12.2) |
 | Reason family | `BREACH` (`notify_authority`, `no_authority_notice`, `notify_subjects`, `no_subject_notice`), a seeded row of 18's `standing.reason_code_families` (`35` R-112) | Notification decisions are consequential and must be re-explainable |
 
@@ -1394,7 +1394,7 @@ All adopted by `35` R-131 (ADR-0019); 26 owns the tables and commands, 25 the co
 | Storage admin key exposed | Revoke key; issue new; list objects accessed in Storage logs (export before free retention expires); treat `pii:sensitive` buckets as protected only by §6.4 encryption; assess breach |
 | Staff or lab admin account compromised | `RevokeOtherSessions` and protective lock (`25`); revoke grants or suspend membership; reset MFA through `ResetMfaForUser`; review that account's audit trail; notify the lab (L-19 shows the trail) |
 | Cross-tenant exposure found | Feature flag off or maintenance window on the affected path; identify rows and viewers from `audit_log`; add the failing case to the tenant isolation suite before fixing; breach assessment |
-| DR chain mismatch | Freeze consequential commands that write DRs (kill-switch flag through a change proposal); compare with anchored roots and the latest backup; never "repair" rows — a correction is a new DR (`00` §12.1) |
+| DR chain mismatch | Freeze consequential commands that write DRs (kill-switch flag through a change proposal); compare with anchored roots and the latest backup; never "repair" rows, a correction is a new DR (`00` §12.1) |
 | Payout redirection | Stripe/Wise hold on the destination; `pay` hold through a case (`17`, C5 rules); protective lock; restore the practitioner's pay through the remedy path |
 | Malicious upload | `QuarantineFile`; check who downloaded it (audit); notify recipients |
 | Database destroyed or encrypted by an attacker | RB-06 (`33`): restore the latest `age`-encrypted dump into a new project; replay every deletion-replay entry with `executed_at` after the dump time as `app_retention`; run retention once; verify the DR chain against anchors, the pay journal and the frozen Ledger; resume the relay (`DeliverEvent` treats an unknown event id as a no-op); RPO 24 h (`01` §3.4; `35` R-130) |
@@ -1507,7 +1507,7 @@ Each row is a disagreement between documents on a security or privacy point. Non
 | C-5 | **Signing keys.** `19` keeps Record keys in `record.signing_keys`, secret `RECORD_SIGNING_KEY_<key_ref>`, published at `/r/keys.json`, with rotation and compromise flows. `20`, `21` and `26` use one `ARTIFACT_SIGNING_KEY` with no version in its name, published at `/.well-known/pantheons-signing-keys.json`, with no registry, rotation or compromise flow (`20` Q-20.9 defers rotation to `30`) | `19` §2.2, §4.11; `20` §8, Q-20.9; `21` §4, Q-21.12; `26` §8, Q-26-7 | Two families, one publication: keep `record.signing_keys`; add `platform.signing_keys` (same shape plus `purpose`) for artifacts; rename the secret to `ARTIFACT_SIGNING_KEY_<key_ref>`; `/.well-known/pantheons-signing-keys.json` lists both families with `purpose`; `/r/keys.json` stays as the Record view; shared state machine and compromise runbook (§6.5). **Resolved by `35` R-079** with one registry `platform.signing_keys` for both purposes (19 drops `record.signing_keys`; ADR-0018) | No |
 | C-6 | **"KMS" and "module KEK" without a KMS.** `22` stores `secret_key_id` as a "KMS key reference"; `21` encrypts with "the module KEK"; `02` chooses no KMS | `21` §4.1, `22` §2.2, `00` §14, `02` | Doppler-held, versioned KEK families `KEK_PII_V<n>` and `KEK_SECRETS_V<n>` with AES-KW-wrapped per-value DEKs and AAD binding (§6.3); `secret_key_id` holds the KEK id; a re-wrap job rotates; escrowed offline. ADR-0017 proposed. **Resolved by `35` R-077** (ADR-0017) | Yes (first encrypted column) |
 | C-7 | **Sensitive files stored in plaintext.** `00` §14 requires tax IDs to be encrypted at the application layer, but `17` stores the signed W-8BEN (foreign TIN, address, date of birth) as a plain object in `tax-forms`, and `12` stores screening recordings and transcripts as plain objects in `screening` | `00` §14, `17` §2.2 tax profiles, `12` §2.2 screening conversations | Application-layer `age` encryption for every object in a `pii:sensitive` bucket, with a decrypting download route that audits like `IssueSignedUrl` (§6.4); `17` and `12` change their read paths accordingly. **Resolved by `35` R-078** | Yes for `tax-forms` (first non-US payout); v1 for `screening` |
-| C-8 | **Which roles need MFA.** `01` §3.1: staff plus lab Admin, Signer, Security reviewer. `10` role matrix: also researcher and auditor, but not project manager (who holds `content:read`) or engineer — inconsistent with `10`'s own text "content roles". D-12 recommends all lab and ops roles. `21` and `26` require MFA recency for engineer actions (destinations) that `10` does not require MFA for | `01` §3.1, `10` §2.2 role matrix and §1.1, D-12, `21` §3.3, `26` §4.6 | Matrix in §4.11: add `lab_project_manager` and `lab_engineer` to `requires_mfa`; `lab_finance` nudged; guests only with `content:read`. Update `01` §3.1 and `10`; D-12 to confirm. **Resolved by `35` R-080** (also Referees) | Yes (D-12) |
+| C-8 | **Which roles need MFA.** `01` §3.1: staff plus lab Admin, Signer, Security reviewer. `10` role matrix: also researcher and auditor, but not project manager (who holds `content:read`) or engineer, inconsistent with `10`'s own text "content roles". D-12 recommends all lab and ops roles. `21` and `26` require MFA recency for engineer actions (destinations) that `10` does not require MFA for | `01` §3.1, `10` §2.2 role matrix and §1.1, D-12, `21` §3.3, `26` §4.6 | Matrix in §4.11: add `lab_project_manager` and `lab_engineer` to `requires_mfa`; `lab_finance` nudged; guests only with `content:read`. Update `01` §3.1 and `10`; D-12 to confirm. **Resolved by `35` R-080** (also Referees) | Yes (D-12) |
 | C-9 | **Step-up recency windows differ.** `10` export download: re-auth within 10 minutes. `21`: `delivery.restricted_reauth_max_age_seconds` = 900 and destination configuration "MFA within 15 min". `26`: audit export "MFA ≤ 15 min" | `10` §4.8, `21` §3.3 and §5.1, `26` §4.6 | One parameter `iam.step_up_max_age_seconds` (600) read through `iam.RequireRecentMfa`; module parameters may only be shorter; `21` keeps its key as an override capped by the IAM value. **Resolved by `35` R-081** | No |
 | C-10 | **Which commitment owns the breach window.** `01` §3.1 ties breach notice to C15 and L-20; `26` §4.13 says the window "comes from a commitment parameter (C16)"; no parameter exists in any document | `01` §3.1, `26` §4.13, playbook C15 | Two parameters: `C15.breach_notice_hours` (practitioners) and `C16.lab_breach_notice_hours` (labs, never longer than a signed DPA); clocks `SLA-BREACH-AUTHORITY` and `SLA-BREACH-NOTICE` (§12.5–§12.6). **Resolved by `35` R-131** (values: D-84) | Yes (C15 copy) |
 | C-11 | **Screening data and the right of access.** `12` withholds `transcript_file_id` and `recording_file_id` from the practitioner by column grant, and `10`'s exporter list names "12 applications and results" only; GDPR access covers the transcript, the recording while held, and the AI summary (which `12` already says is exported) | `12` §2.2, §6.2; `10` §4.8 | `vetting.ExportPractitionerData` includes the transcript, the recording if not yet deleted (as an encrypted part of the export or a separate short-lived download), and AI summaries; the column grant stays for in-app reads. **Resolved by `35` R-125** | No (v1) |

@@ -6,7 +6,7 @@ import type { DbTransaction, Instant } from '@pantheons/kernel';
 import { sqlOf } from './sql';
 
 /**
- * The rate-limit policies this module registers with 26. A policy key is `<module>.<policy>` — exactly **one**
+ * The rate-limit policies this module registers with 26. A policy key is `<module>.<policy>`, exactly **one**
  * dot (`ck_rate_limit_counters__policy_key`, `^[a-z_]+\.[a-z0-9_]+$`; 26 §2.2 `platform.rate_limit_counters`
  * states the same check and gives `api.requests_per_key`, `ledger.project_export`, `record.verify_lookup` and
  * `platform.search_anon` as the registered examples, all two-segment).
@@ -15,7 +15,7 @@ import { sqlOf } from './sql';
  * chosen in the documented shape rather than taken from a document.
  *
  * **Owed, and not invented here:** 26 §2.2 and §4.9 step 2 put a policy's limit and window in
- * `platform.rate_limit.<policy_key>.limit` and `.window_seconds`, and no migration seeds either for any policy —
+ * `platform.rate_limit.<policy_key>.limit` and `.window_seconds`, and no migration seeds either for any policy,
  * there is no registry of valid policy keys at all, which is why two malformed ones survived. 13 keeps reading its
  * own `labs.lead_submissions_per_ip_per_hour` until that registry exists; the window stays the hour 13 §4.1 names.
  */
@@ -24,7 +24,7 @@ export type LabsRateLimitPolicy = 'labs.submit_lead_ip';
 /** A subject is `<kind>:<id or keyed hash>` (`ck_rate_limit_counters__subject_key`); never a raw IP or e-mail. */
 export interface RateLimitSubject {
   readonly kind: 'ip';
-  /** Keyed sha256 of the IP — hashed by the flow, so the address never reaches this module. */
+  /** Keyed sha256 of the IP, hashed by the flow, so the address never reaches this module. */
   readonly hash: string;
 }
 
@@ -35,8 +35,8 @@ export interface RateLimitSubject {
  * passed `'labs.submit_lead.ip'` (two dots) and a bare sha256 with no `<kind>:` prefix, so the kernel's
  * `insert … on conflict` violated `ck_rate_limit_counters__policy_key` and
  * `ck_rate_limit_counters__subject_key` (23514) before any counter existed. That aborted the command
- * transaction, so **every** genuine submission of the M-43 lead form — any `SubmitLead` carrying an
- * `ipSha256`, which is every real one — died as `LABS.INTERNAL` instead of being counted and, at the limit,
+ * transaction, so **every** genuine submission of the M-43 lead form, any `SubmitLead` carrying an
+ * `ipSha256`, which is every real one, died as `LABS.INTERNAL` instead of being counted and, at the limit,
  * answered `LABS.LEAD_RATE_LIMITED`. Same defect and same cure as `vetting.StartApplicationIntent` (commit
  * `fe31436`): make the malformed key unrepresentable at the call site.
  */

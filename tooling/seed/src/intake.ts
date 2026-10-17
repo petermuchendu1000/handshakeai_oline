@@ -11,14 +11,14 @@
  *    refuses `STAFFING.FORECAST_NOT_CURRENT`.
  * 2. **A second approver holding `intake:approve`, who is not the actor.** A panel with no members has no
  *    `h_med` (14 §4.2), so the forecast recommends 0 places and any `places_set > 0` is above the
- *    recommendation — which 14 §3.1 and §4.2 route through a second approver. Without one the command refuses
+ *    recommendation, which 14 §3.1 and §4.2 route through a second approver. Without one the command refuses
  *    `STAFFING.SECOND_APPROVER_REQUIRED`. This is the real control, not a seeding artefact: the first intake
  *    decision on a brand-new panel is a two-person judgement, because nothing has yet measured how many hours
  *    one practitioner works.
  * 3. **That approver must be MFA-enrolled.** `iam.eligible_staff_rows` requires `iam.users.mfa_enrolled_at`,
  *    because staff permissions never apply below `aal2` (10 §4.1, I-10-05), so a staff member who cannot reach
  *    `aal2` is not an eligible approver. No seeded persona had it, which made EVERY two-person control that
- *    goes through `iam.ListEligibleStaff` unsatisfiable in a seeded world — the second-approver refusal then
+ *    goes through `iam.ListEligibleStaff` unsatisfiable in a seeded world, the second-approver refusal then
  *    carries no `details`, which is how to tell it apart from refusal 2.
  *
  * `enrolStaffMfa` and `openPanelIntake` below are the two calls a profile needs. Both drive real commands.

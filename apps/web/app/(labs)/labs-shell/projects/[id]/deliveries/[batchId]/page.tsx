@@ -93,7 +93,7 @@ export default async function Page({ params }: { params: Promise<{ id: string; b
             </div>
             <div>
               <dt className="pa-q-tile__label">{t('L-15.col.briefTypes')}</dt>
-              <dd>{batch.briefTypes.length === 0 ? '—' : batch.briefTypes.join(', ')}</dd>
+              <dd>{batch.briefTypes.length === 0 ? '–' : batch.briefTypes.join(', ')}</dd>
             </div>
             <div>
               <dt className="pa-q-tile__label">{t('L-15.col.tier')}</dt>
@@ -111,7 +111,7 @@ export default async function Page({ params }: { params: Promise<{ id: string; b
             </div>
             <div>
               <dt className="pa-q-tile__label">{t('L-15.col.date')}</dt>
-              <dd>{batch.deliveredAt === null ? '—' : <time dateTime={batch.deliveredAt}>{when(batch.deliveredAt)}</time>}</dd>
+              <dd>{batch.deliveredAt === null ? '–' : <time dateTime={batch.deliveredAt}>{when(batch.deliveredAt)}</time>}</dd>
             </div>
           </dl>
           <p className="pa-q-meta">{t('L-16.retention', { on: batch.retentionUntil })}</p>
@@ -136,9 +136,9 @@ export default async function Page({ params }: { params: Promise<{ id: string; b
                     <tr key={c.criterionKey}>
                       <Td>{c.criterionKey.replace(/_/g, ' ')}</Td>
                       <Td>
-                        {c.operator} {c.thresholdInt ?? '—'}
+                        {c.operator} {c.thresholdInt ?? '–'}
                       </Td>
-                      <Td>{c.measuredInt ?? '—'}</Td>
+                      <Td>{c.measuredInt ?? '–'}</Td>
                       <Td>
                         <StatusChip tone={criterionTone(c.met ? 'met' : 'not_met')}>
                           {c.met ? t('L-16.criteria.met') : t('L-16.criteria.notMet')}
@@ -176,7 +176,7 @@ export default async function Page({ params }: { params: Promise<{ id: string; b
                         {f.role.replace(/_/g, ' ')}
                         {f.briefType === null ? '' : ` · ${f.briefType}`}
                       </Td>
-                      <Td>{f.rowCount ?? '—'}</Td>
+                      <Td>{f.rowCount ?? '–'}</Td>
                       <Td>{formatBytes(f.sizeBytes)}</Td>
                     </tr>
                   ))}

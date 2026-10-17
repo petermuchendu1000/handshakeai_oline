@@ -4,7 +4,7 @@
  * `session_contexts.lab_org_id` changes and the assurance level is untouched.
  *
  * Data minimisation (principle 4): the membership check answers with an id or nothing. The command never reads
- * the tenant's name, the member's role or anything else about either side — a switcher needs to know "yes, this
+ * the tenant's name, the member's role or anything else about either side, a switcher needs to know "yes, this
  * person is a member here", and that is all it is told.
  */
 import { defineCommand, fail, ok } from '@pantheons/kernel';

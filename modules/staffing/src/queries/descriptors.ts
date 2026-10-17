@@ -8,7 +8,7 @@ import { z } from 'zod';
 
 /**
  * The batches the issuing pass still owes work, with the pending notices of each. One row per batch, in the order
- * the batches were prepared, so the oldest ending notice — the one whose notice period is running out first — is
+ * the batches were prepared, so the oldest ending notice, the one whose notice period is running out first, is
  * attempted first (C2).
  */
 export const ListEndingNoticeWork = queryDescriptor({

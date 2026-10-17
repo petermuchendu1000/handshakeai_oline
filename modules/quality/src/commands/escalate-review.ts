@@ -1,6 +1,6 @@
 /**
  * quality.EscalateReview (16 §5.1, §3.1; W-05): to a second Referee or a Standards Author with a reason (Standard
- * gap, outside sub-specialty, conflict of interest — never counted against the Referee, overlap disagreement).
+ * gap, outside sub-specialty, conflict of interest, never counted against the Referee, overlap disagreement).
  */
 import { defineCommand, ok } from '@pantheons/kernel';
 import { z } from 'zod';

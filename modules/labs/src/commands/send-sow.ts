@@ -34,8 +34,8 @@ export const SendSow = defineCommand({
     const t = version.terms;
     // C2's minimum notice is two parameters and the SOW's planned length selects one (13 §4.8 item 1, D-39).
     // Only the selected one is read. `C2.min_notice_days.short` has no decided value and is deliberately not
-    // seeded (`docs/founder_decisions_needed.md` §4, §4g item 1), so reading both — as this did, to take the
-    // larger as "the conservative reading" — refused EVERY SendSow with `PLATFORM.PARAMETER_MISSING`, whatever
+    // seeded (`docs/founder_decisions_needed.md` §4, §4g item 1), so reading both, as this did, to take the
+    // larger as "the conservative reading", refused EVERY SendSow with `PLATFORM.PARAMETER_MISSING`, whatever
     // the SOW's length. That is the whole contracting path: the phase machine moves `scoping → contracting`
     // only inside SendSow and `contracting → panel_forming` only on full execution (13 §3.4), so no project
     // could reach a phase in which an engagement may be opened, and `OpenEngagement` answered

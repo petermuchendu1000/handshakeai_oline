@@ -1,6 +1,6 @@
 /**
  * FX for matching and the offer composer (14 §4.5.3 G8, §4.6). 17 `GetReferenceFxRate` answers `rate` as a **decimal
- * string** — units of quote per one unit of base, e.g. `"1.1823"` — deliberately not a number and not parts per
+ * string**, units of quote per one unit of base, e.g. `"1.1823"`, deliberately not a number and not parts per
  * million, so no consumer loses precision (00 §7.3, 17 §5.2). Staffing compares money in parts per million with
  * integer arithmetic (`belowPrivateMinimum`), so the string is converted here, exactly: no `Number(rate) * 1e6`,
  * which is the float round-trip the string exists to prevent.

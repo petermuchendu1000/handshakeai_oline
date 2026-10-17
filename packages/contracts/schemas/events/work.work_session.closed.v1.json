@@ -14,7 +14,14 @@
       },
       "review_kind": {},
       "engagement_id": {
-        "$ref": "#/$defs/EntityId"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/EntityId"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "lab_org_id": {
         "anyOf": [
@@ -45,7 +52,14 @@
         "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
       },
       "placement_id": {
-        "$ref": "#/$defs/EntityId"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/EntityId"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "protected_category": {},
       "close_reason": {},
@@ -67,10 +81,62 @@
         "minimum": 0,
         "maximum": 9007199254740991
       },
+      "estimate_min_seconds": {
+        "anyOf": [
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "estimate_max_seconds": {
+        "anyOf": [
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
       "cap_seconds": {
-        "type": "integer",
-        "minimum": 0,
-        "maximum": 9007199254740991
+        "anyOf": [
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "purpose": {},
+      "rate": {
+        "type": "object",
+        "properties": {
+          "amount_minor": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "unit": {}
+        },
+        "required": [
+          "amount_minor",
+          "currency",
+          "unit"
+        ],
+        "additionalProperties": {}
       }
     },
     "required": [
@@ -87,8 +153,7 @@
       "protected_category",
       "close_reason",
       "paused_seconds",
-      "held_seconds",
-      "cap_seconds"
+      "held_seconds"
     ],
     "additionalProperties": {},
     "$defs": {

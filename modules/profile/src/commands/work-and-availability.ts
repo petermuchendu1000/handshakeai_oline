@@ -88,7 +88,7 @@ export const SetAvailability = defineCommand({
     hoursBand: z.enum(HOURS_BANDS).nullable(),
     // The practitioner's own availability zone, chosen in E-04 and corrigible on the same screen, so it is
     // refused rather than coerced: UTC would silently move the working windows they just drew. Two checks, not
-    // one — this rule is what `Intl` can resolve for every renderer, and `isKnownTimeZone` below is what
+    // one, this rule is what `Intl` can resolve for every renderer, and `isKnownTimeZone` below is what
     // Postgres can resolve for `at time zone`; neither set is a superset of the other.
     timeZone: timeZoneSchema,
     startOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().default(null),

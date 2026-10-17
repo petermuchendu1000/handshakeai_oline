@@ -1,5 +1,5 @@
 /**
- * pay.ExportPractitionerData (17 §5.2; E-56/D-08 self-serve export): the caller's pay facts as JSON parts — payee,
+ * pay.ExportPractitionerData (17 §5.2; E-56/D-08 self-serve export): the caller's pay facts as JSON parts, payee,
  * lines, statements, holds, disputes, late incidents, methods (masked), tax profiles (no file contents). Read via RLS.
  */
 import { ExportPractitionerData } from '@pantheons/contracts/pay';

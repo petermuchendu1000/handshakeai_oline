@@ -57,10 +57,14 @@ export const RequestTimeCorrection = defineCommand({
         cycleCutoffAt: session.payCycleCutoffAt,
       });
       const meta = { aggregateId: c.id, tenantId: c.labOrgId, subjectPractitionerId: pid };
+      // Both carry the signed delta. It is only ever positive on the `pending` branch, `classifyCorrection`
+      // auto-accepts every `delta <= 0`, which is why this used to clamp it to zero to satisfy a contract that
+      // typed `delta_seconds` non-negative. The contract now types it signed (C5 lets a practitioner lower their
+      // own time), so the clamp is gone rather than left to imply a case that cannot reach here.
       const emitted =
         status === 'auto_accepted'
           ? await ctx.emit(WorkTimeCorrectionDecided, { correction_id: typed.correction(c.id), session_id: typed.session(session.id), submission_id: typed.submission(submission.id), outcome: 'auto_accepted', delta_seconds: c.deltaSeconds }, meta)
-          : await ctx.emit(WorkTimeCorrectionRequested, { correction_id: typed.correction(c.id), session_id: typed.session(session.id), delta_seconds: Math.max(0, c.deltaSeconds), review_due_at: reviewDueAt as string }, meta);
+          : await ctx.emit(WorkTimeCorrectionRequested, { correction_id: typed.correction(c.id), session_id: typed.session(session.id), delta_seconds: c.deltaSeconds, review_due_at: reviewDueAt as string }, meta);
       if (!emitted.ok) return emitted;
       await ctx.recordAudit({ action: 'create', objectType: 'time_correction', objectId: c.id, labOrgId: c.labOrgId, subjectPractitionerId: pid, details: { status, delta_seconds: c.deltaSeconds } });
       return ok({ correctionId: c.id, status, reviewDueAt, deltaSeconds: c.deltaSeconds });
@@ -94,7 +98,7 @@ export const DecideTimeCorrection = defineCommand({
    * `reasonCode` follows the outcome, as the action does.
    *
    * It defaulted to the single literal `'TIME-CORR-REVIEWED'`, which `standing.record_decision` splits on '/'
-   * into the family `TIME-CORR-REVIEWED` and the empty code — nothing matches, so every decision failed
+   * into the family `TIME-CORR-REVIEWED` and the empty code, nothing matches, so every decision failed
    * `STANDING.REASON_CODE_NOT_CURRENT` and no correction could be accepted or rejected at all. The taxonomy
    * could not hold that string either: `ck_reason_codes__code` is `^[a-z][a-z0-9_]{1,63}$`. It also said nothing
    * about which way the decision went, so a reason and its action could disagree. Omitting the field now takes

@@ -19,7 +19,7 @@ import { executeRetentionFlow, type RetentionFlowOutcome, type RetentionFlowRunt
 export interface PlatformRuntime {
   readonly retention: RetentionFlowRuntime;
   /**
-   * The release catalogues, in order, bound by the composition root — it holds the registry, and a command may
+   * The release catalogues, in order, bound by the composition root, it holds the registry, and a command may
    * not import another module's command (00 §4). `flows/release.ts` owns the order, the stop-on-failure rule
    * and the report; the steps themselves are each module's own sync command.
    */

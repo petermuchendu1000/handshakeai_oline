@@ -6,7 +6,7 @@ import { toUuid, type AuditRecord, type AuditRecorder, type DbTransaction } from
 import { sqlOf } from './with-actor';
 
 /**
- * `platform.record_audit` takes every id as `uuid`, but a caller holds the **typed** form of some of them —
+ * `platform.record_audit` takes every id as `uuid`, but a caller holds the **typed** form of some of them,
  * `ctx.recordDecision` answers `dcr_01M4K…`, and typed ids are what event payloads and command outputs carry
  * (00 §9.1). Passing one raises `invalid input syntax for type uuid`, which aborts the command's transaction; the
  * caller then sees `<MODULE>.INTERNAL {"sqlstate":"25P02"}` for the aborted transaction, not the type error, so the

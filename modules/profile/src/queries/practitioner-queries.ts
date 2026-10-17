@@ -265,7 +265,7 @@ export const getReusableSteps = defineQuery(GetReusableSteps, {
        * declaration: `profile.pool_counts` counts the available bucket as
        * `p.is_looking and p.hours_band is not null`
        * (`20261008700000_profile_create_profile_credentials.sql:1134`). Nothing but `profile.SetAvailability`
-       * ever sets `hours_band` — it has no column default, while `createPractitioner` inserts the row with
+       * ever sets `hours_band`, it has no column default, while `createPractitioner` inserts the row with
        * only a time zone (`infra/practitioner-repo.ts:71`) and `time_zone` defaults to `'UTC'`. So the row's
        * existence, and its time zone, say nothing; `hours_band` is the one field that means a person answered.
        *

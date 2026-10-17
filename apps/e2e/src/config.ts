@@ -38,8 +38,8 @@ export const WEB_SERVER: WebServerMode = webServerMode();
 /**
  * Chromium binary to launch, when the installed browser does not match the `playwright` version this
  * package pins. Playwright 1.63 resolves chromium build 1243; a container that has only an older build
- * sets `E2E_CHROMIUM_PATH=/opt/pw-browsers/chromium` and Playwright uses it as given. Unset — which is
- * the case in CI, where `playwright install` has run — Playwright resolves the browser itself.
+ * sets `E2E_CHROMIUM_PATH=/opt/pw-browsers/chromium` and Playwright uses it as given. Unset, which is
+ * the case in CI, where `playwright install` has run, Playwright resolves the browser itself.
  */
 export const CHROMIUM_PATH = process.env['E2E_CHROMIUM_PATH'];
 

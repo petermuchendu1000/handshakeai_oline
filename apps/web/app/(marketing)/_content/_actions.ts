@@ -14,7 +14,7 @@
  *
  * The bot check is a real verification, not the presence of a form field: the Turnstile token is posted to the
  * provider through 23's `BotCheck` port (23 §8). A token that is absent or forged fails, and a check that cannot
- * be RUN at all — no `TURNSTILE_SECRET_KEY`, so the port is null — refuses the submission with its own outcome
+ * be RUN at all, no `TURNSTILE_SECRET_KEY`, so the port is null, refuses the submission with its own outcome
  * rather than passing by default. Each outcome gets its own redirect value so the page can say which happened.
  */
 import { headers } from 'next/headers';

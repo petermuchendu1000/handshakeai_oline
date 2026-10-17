@@ -51,16 +51,16 @@ It does not decide admission (12 decides; this module only applies capacity), do
 | C2 Notice and Wind-Down Pay | `IssueEndingNotices` calls `pay.CalculateWindDown` in the same transaction and refuses to issue (`STAFFING.WIND_DOWN_UNAVAILABLE`) if it fails; `end_on` defaults to issue date + notice days; shortfall > 0 requires a wind-down amount > 0 and a second approver; amendments may only extend `end_on` or raise the amount | `staffing.ending_notice_fails_closed_without_wind_down`, `staffing.ending_amendment_never_worsens_terms` | LG-NOTICE |
 | C3 Rate Lock | `placements.locked_rate_minor` can only increase: domain guard, trigger `placements__rate_never_decreases`, column-level `UPDATE` grant only to the `RaisePlacementRate` function | `staffing.placement_rate_never_decreases` | LG-RATE-CHG |
 | C3 "pays less" label | `SendOffers` computes `pays_less` against the practitioner's most recent placement in the same field and rate unit; the flag and comparison are stored on the offer revision and cannot be cleared | `staffing.offer_pays_less_label_mandatory` | LG-RATE-CHG (footnote) |
-| C3 offer revisions | `ReviseOffer` rejects any revision that lowers rate, notice days or maximum wind-down, or removes a document summary | `staffing.offer_revision_never_lowers_terms` | — |
+| C3 offer revisions | `ReviseOffer` rejects any revision that lowers rate, notice days or maximum wind-down, or removes a document summary | `staffing.offer_revision_never_lowers_terms` | – |
 | C7 Work-First Intake | `AdmitToPanel` takes a row lock on the panel and converts an admit beyond `places_remaining` into `waitlisted`; no current forecast ⇒ intake forced to `waitlist_only`; published expected wait `>=` computed wait (check constraint) | `staffing.admit_beyond_intake_becomes_waitlist`, `staffing.no_forecast_forces_waitlist_only`, `staffing.published_wait_never_shorter` | LG-WAIT, LG-OFFERED |
-| C7 referrals | `CreateReferralLink` only for panels with intake `open` or an open engagement; links pause automatically when intake closes | `staffing.referral_only_into_panels_with_work` | — |
+| C7 referrals | `CreateReferralLink` only for panels with intake `open` or an open engagement; links pause automatically when intake closes | `staffing.referral_only_into_panels_with_work` | – |
 | C13 Client Clarity | Offer terms schema requires `sector_label`; `SendOffers` rejects a terms snapshot without it | `staffing.offer_requires_sector_label` | LG-SECTOR (13's `labs.rv_engagements`) |
-| C14 Protected Assignments | Matching gate G9: Protected engagements only match practitioners with an active opt-in for the category and no step-away | `staffing.protected_requires_opt_in` | — |
+| C14 Protected Assignments | Matching gate G9: Protected engagements only match practitioners with an active opt-in for the category and no step-away | `staffing.protected_requires_opt_in` | – |
 | C17 Pay-Setting Method | Offer rate equals the rate card amount for (brief type, field, level) or more; overrides below the card are rejected; location differences only through the published method version | `staffing.offer_rate_not_below_rate_card` | LG-PAY-MED (input) |
-| C20 / AP12 Labs direct work, not people | No lab-callable command takes a practitioner ID except v1 shortlist under a named-panel contract (D-78); lab read models return pseudonyms and suppressed counts only | `staffing.lab_commands_never_target_individuals`, `staffing.lab_read_models_pseudonymous` | — |
-| C9 Output, not keystrokes | Offer terms carry the engagement's monitoring policy; a proctoring term not disclosed on the listing is rejected | `staffing.offer_monitoring_matches_listing` | — |
+| C20 / AP12 Labs direct work, not people | No lab-callable command takes a practitioner ID except v1 shortlist under a named-panel contract (D-78); lab read models return pseudonyms and suppressed counts only | `staffing.lab_commands_never_target_individuals`, `staffing.lab_read_models_pseudonymous` | – |
+| C9 Output, not keystrokes | Offer terms carry the engagement's monitoring policy; a proctoring term not disclosed on the listing is rejected | `staffing.offer_monitoring_matches_listing` | – |
 | C4 Reasons and Review | `ENG-END/quality` endings must reference evidence and open an account review through the 18 kernel in the same transaction | `staffing.quality_ending_opens_account_review` | LG-REMOVALS (input) |
-| C19 Plain Contract | A signature row stores the SHA-256 of the exact rendered text and the plain-summary version; signing a document whose hash changed since the offer revision is rejected | `staffing.signature_binds_document_hash` | — |
+| C19 Plain Contract | A signature row stores the SHA-256 of the exact rendered text and the plain-summary version; signing a document whose hash changed since the offer revision is rejected | `staffing.signature_binds_document_hash` | – |
 
 ## 2. Entities
 
@@ -988,7 +988,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects (writes, events, DR, SLA clock, notifications) |
 |---|---|---|---|---|
-| — | `waitlist_only` | `CreatePanel` | Field exists in published taxonomy | Panel row; `forecast_status = none`; no event consumers yet beyond audit |
+| – | `waitlist_only` | `CreatePanel` | Field exists in published taxonomy | Panel row; `forecast_status = none`; no event consumers yet beyond audit |
 | `waitlist_only` / `closed` | `open` | `SetPanelIntake` | `forecast_status = current`; `places_set > 0`; second approver if above recommendation; `idle_override_reason` if idle practitioners exist | New `intake_settings` version; `places_remaining = places_set`; DR `INTAKE/set`; `staffing.panel.intake_changed`; promotion of waitlisted members (§4.2) before any new applicant; waitlist subscribers notified (§4.3) |
 | `open` | `waitlist_only` | `AdmitToPanel` consuming the last place | `places_remaining = 0` after decrement | `staffing.panel.intake_changed` (`reason = places_filled`); 12 converts pending admits to waitlist |
 | `open` | `waitlist_only` | `staffing.compute_demand_forecasts` sets `forecast_status` to `none`/`stale` | Forecast older than `C7.forecast_max_age_days` or no demand source | System DR `INTAKE/forecast_lapsed` (rule ID + version); event; ops alert (fail closed, AP11) |
@@ -1010,8 +1010,8 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | `admitted` | `AdmitToPanel` (subscriber of `vetting.application.decided`, outcome `admit`) | Row lock on panel; `intake_status = open`; `places_remaining > 0` | Decrement; DR `PANEL/admit` (actor = the vetting decider, rule = capacity version); `staffing.panel_membership.admitted`; `candidate_features` refresh; match runs for open engagements in the field (§4.5) |
-| — | `waitlisted` | `AdmitToPanel` with no place, or `WaitlistForPanel` (outcome `waitlist`, C7 capacity decline confirmed by a human, D-47) | — | Position by order rule; `expected_admission_on`; DR `PANEL/waitlist`; `staffing.panel_membership.waitlisted`; 22 tells the practitioner "You're in line for the next opening, expected …" (never "waiting list") |
+| – | `admitted` | `AdmitToPanel` (subscriber of `vetting.application.decided`, outcome `admit`) | Row lock on panel; `intake_status = open`; `places_remaining > 0` | Decrement; DR `PANEL/admit` (actor = the vetting decider, rule = capacity version); `staffing.panel_membership.admitted`; `candidate_features` refresh; match runs for open engagements in the field (§4.5) |
+| – | `waitlisted` | `AdmitToPanel` with no place, or `WaitlistForPanel` (outcome `waitlist`, C7 capacity decline confirmed by a human, D-47) | – | Position by order rule; `expected_admission_on`; DR `PANEL/waitlist`; `staffing.panel_membership.waitlisted`; 22 tells the practitioner "You're in line for the next opening, expected …" (never "waiting list") |
 | `waitlisted` | `admitted` | `PromoteFromWaitlist` (system, after `SetPanelIntake` opens places) | Published order rule; still `active` in 11; not `offer_restricted` is **not** a guard (restriction scope is 18's, admission is not an offer) | DR (system actor, rule `waitlist-order` version, causation = intake DR); event `admitted` with `from_waitlist = true`; realised wait recorded for the Ledger |
 | `admitted`/`waitlisted` | `inactive` | `LeavePanel` (practitioner) or `iam.account_deletion.completed` | Practitioner's own choice only; staff cannot make a member inactive (that would be a removal, C4) | DR `PANEL/leave` (actor practitioner or system); open offers on that panel's engagements stay valid until expiry |
 | `inactive` | `admitted`/`waitlisted` | `RejoinPanel` from a new `vetting.application.decided` | New human decision | As first admission |
@@ -1031,8 +1031,8 @@ stateDiagram-v2
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
 | `none`/`stale` | `current` | Job `staffing.compute_demand_forecasts` | At least one signed-SOW or weighted pipeline source in horizon | `demand_forecasts` rows; recommended places; `computed_expected_on`; `staffing.panel.forecast_computed` |
-| `current` | `stale` | Job sees `forecast_as_of` older than `C7.forecast_max_age_days` | — | Intake forced to `waitlist_only` if `open` (§3.1); A-05 banner "Forecast stale since …" |
-| `current`/`stale` | `none` | Job finds no demand | — | Intake forced to `waitlist_only`; M-19/E-19 show "No forecast yet" |
+| `current` | `stale` | Job sees `forecast_as_of` older than `C7.forecast_max_age_days` | – | Intake forced to `waitlist_only` if `open` (§3.1); A-05 banner "Forecast stale since …" |
+| `current`/`stale` | `none` | Job finds no demand | – | Intake forced to `waitlist_only`; M-19/E-19 show "No forecast yet" |
 
 ### 3.4 Waitlist subscription (`waitlist_subscriptions.status`)
 
@@ -1050,10 +1050,10 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | `pending_confirmation` | `SubscribeToWaitlist` (anonymous, M-19) | Turnstile token valid; rate limit; consent box ticked; not already `confirmed` for the same panel and email (then "You're already on this list") | Token hash; `staffing.waitlist.subscribed` → 22 sends the double opt-in email |
+| – | `pending_confirmation` | `SubscribeToWaitlist` (anonymous, M-19) | Turnstile token valid; rate limit; consent box ticked; not already `confirmed` for the same panel and email (then "You're already on this list") | Token hash; `staffing.waitlist.subscribed` → 22 sends the double opt-in email |
 | `pending_confirmation` | `confirmed` | `ConfirmWaitlistSubscription` | Token matches, `confirm_expires_at > now()` | `staffing.waitlist.confirmed`; counted in A-05 demand signal |
 | `pending_confirmation` | deleted | `staffing.purge_unconfirmed_waitlist` (`app_retention`) | Older than TTL | Deletion receipt |
-| `confirmed` | `unsubscribed` | `UnsubscribeFromWaitlist` (token link) | — | Email kept only as HMAC for suppression until retention end |
+| `confirmed` | `unsubscribed` | `UnsubscribeFromWaitlist` (token link) | – | Email kept only as HMAC for suppression until retention end |
 | `confirmed` | `suppressed` | `comms.message.bounced` / `comms.message.complained` | Recipient HMAC matches | No further sends |
 
 ### 3.5 Panel spec version (`panel_specs.status`)
@@ -1068,9 +1068,9 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | `draft` | `DraftPanelSpec` (lab PM) or `RequestPanelSpecChange` (copies the confirmed version) | Project phase ∈ (`contracting`,`panel_forming`,`pilot`,`production`) | Row; editable by lab users with `panel_specs:write` |
+| – | `draft` | `DraftPanelSpec` (lab PM) or `RequestPanelSpecChange` (copies the confirmed version) | Project phase ∈ (`contracting`,`panel_forming`,`pilot`,`production`) | Row; editable by lab users with `panel_specs:write` |
 | `draft` | `confirmed` | `ConfirmPanelSpec` | ≥ 1 `must` row of kind `field`; every `must` row maps to a requirement published in the engagement terms (13), otherwise `STAFFING.SPEC_MUST_NOT_ON_LISTING` (a hidden must-have would make the public listing untrue); composition shares ≤ 100% | `staffing.panel_spec.confirmed` (13 moves phase to `panel_forming`); match runs for the project's open engagements; A-08 requirement bar refreshes |
-| `confirmed` | `superseded` | Confirmation of a newer version | — | In-flight offers keep their terms; new runs use the new version |
+| `confirmed` | `superseded` | Confirmation of a newer version | – | In-flight offers keep their terms; new runs use the new version |
 
 ### 3.6 Matching policy version (`matching_policy_versions.status`)
 
@@ -1083,9 +1083,9 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | `draft` | `DraftMatchingPolicy` (`data_owner`) | — | — |
+| – | `draft` | `DraftMatchingPolicy` (`data_owner`) | – | – |
 | `draft` | `published` | `PublishMatchingPolicy` | Publisher `data_owner`, approver `supply_ops` with `matching:approve`, different people; public summary content key exists and is published (23); no tier refers to a forbidden factor (§4.5.5) | DR; `staffing.matching_policy.published`; E-16/M-06 method text changes; the version ID appears on every later match run |
-| `published` | `superseded` | Next publish | — | Old runs remain explainable under their version |
+| `published` | `superseded` | Next publish | – | Old runs remain explainable under their version |
 
 ### 3.7 Match run (`match_runs.status`)
 
@@ -1100,8 +1100,8 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | `running` | `ComputeMatches` (job or `delivery_lead`) | Engagement `open` (13); no other `running` run for it | Snapshot hash |
-| `running` | `completed` | Same command | — | Candidate rows; `staffing.match_run.completed`; previous `completed` run → `superseded`; its `proposed` candidates → `lapsed` |
+| – | `running` | `ComputeMatches` (job or `delivery_lead`) | Engagement `open` (13); no other `running` run for it | Snapshot hash |
+| `running` | `completed` | Same command | – | Candidate rows; `staffing.match_run.completed`; previous `completed` run → `superseded`; its `proposed` candidates → `lapsed` |
 | `running` | `failed` | Same command | Spec/listing mismatch, stale features beyond `staffing.features_max_age_hours`, query failure | `error_code`; ops alert; previous run stays `completed` |
 
 ### 3.8 Match candidate (`match_candidates.status`)
@@ -1117,10 +1117,10 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | `proposed` | `ComputeMatches` | — | Ineligible rows are written too (for "why not" explanations) but never move past `proposed` |
+| – | `proposed` | `ComputeMatches` | – | Ineligible rows are written too (for "why not" explanations) but never move past `proposed` |
 | `proposed` | `offered` | `SendOffers` | `eligibility = eligible` (or manual offer with reason) | `offer_id` set |
 | `proposed` | `skipped` | `SendOffers` that offers a lower-ranked eligible candidate first | `skip_reason_code` from `MATCH-SKIP/*` (`practitioner_asked_to_pause`, `start_date_conflict_confirmed`, `composition_target`, `language_variant_needed`, `other_with_note`) | Audit event; counted in the override-rate metric (§4.5.6 F9) |
-| `proposed`/`skipped` | `lapsed` | Newer run or `labs.engagement.closed` | — | — |
+| `proposed`/`skipped` | `lapsed` | Newer run or `labs.engagement.closed` | – | – |
 
 ### 3.9 Offer (`offers.status`)
 
@@ -1143,11 +1143,11 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | `draft` | `ComposeOffer` (A-08 composer) | Engagement `open`; terms from `labs.GetEngagementTerms` and `pay` rate card | Draft revision 1 |
+| – | `draft` | `ComposeOffer` (A-08 composer) | Engagement `open`; terms from `labs.GetEngagementTerms` and `pay` rate card | Draft revision 1 |
 | `draft` | `sent` | `SendOffers` | Terms schema valid incl. `sector_label` (C13), monitoring matches listing (C9), rate ≥ rate card (C17), notice days ≥ minimum (C2); a free place exists (I-7); practitioner eligible or manual reason; not below private minimum unless override reason | `place_reserved = true`; `pays_less` computed; `expires_at`; `candidate_features.last_offered_at`; `staffing.offer.sent` → 22 (S-26 offer email, E-15 Action needed) |
 | `sent` | `sent` | `ReviseOffer` | New revision does not lower rate, notice days or wind-down example; reason given | `staffing.offer.revised`; practitioner must re-read; `accepted_revision_no` must match the new number |
 | `sent` | `accepted` | `AcceptOffer` (practitioner) | `revision_no = current_revision_no`; not expired; still eligible on hard gates G3, G5, G11 (re-checked) | `staffing.offer.accepted` → 11 starts client-required checks (E-10); signing deadline = `expires_at` (unchanged) |
-| `sent` | `declined` | `DeclineOffer` | — | Place released; optional reasons stored; `staffing.offer.declined`; copy "This doesn't affect your standing or future offers" |
+| `sent` | `declined` | `DeclineOffer` | – | Place released; optional reasons stored; `staffing.offer.declined`; copy "This doesn't affect your standing or future offers" |
 | `sent`/`accepted` | `expired` | `ExpireOffer` (job) | `now() > expires_at`; extended automatically by `staffing.signing_outage_extension_hours` when the signing failure is ours (E-18) | Place released; `staffing.offer.expired`; practitioner told (A-08: "told, not left pending"); E-17 "This offer closed on …" |
 | `sent`/`accepted` | `withdrawn` | `WithdrawOffer` (`delivery_lead`) | Reason code; if `accepted`, only for `engagement_closed` and the practitioner is told; never to replace with worse terms (use a new offer labelled "pays less") | Place released; `staffing.offer.withdrawn` |
 | `accepted` | (placement) | `StartPlacement` | All required `practitioner` signatures present for `offer_terms_sha256` of the accepted revision | Placement created (§3.10) |
@@ -1169,7 +1169,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | `onboarding` | `StartPlacement` (system, on last signature) | Offer `accepted`; signatures complete; engagement still `open` | Rate locked from accepted revision; onboarding steps created with reuse (§4.8); DR `PLACEMENT/start`; offer `place_reserved` → placement holds the place; `staffing.placement.started` → 15 (allow training/calibration briefs), 19 (Record entry `in_progress`), 16 (calibration need); 17 reads terms through `GetPlacementTerms` and does not subscribe (`35` R-046) |
+| – | `onboarding` | `StartPlacement` (system, on last signature) | Offer `accepted`; signatures complete; engagement still `open` | Rate locked from accepted revision; onboarding steps created with reuse (§4.8); DR `PLACEMENT/start`; offer `place_reserved` → placement holds the place; `staffing.placement.started` → 15 (allow training/calibration briefs), 19 (Record entry `in_progress`), 16 (calibration need); 17 reads terms through `GetPlacementTerms` and does not subscribe (`35` R-046) |
 | `onboarding` | `active` | `MarkPlacementReady` (system, step events) | All `before_first_brief` steps `done`/`reused`/`not_required`; `start_on <= today` in placement time zone | `ready_at`; `staffing.placement.ready` → 15 issues production briefs |
 | `onboarding`/`active` | `ending` | `IssueEndingNotices` | §4.10 guards (wind-down computed, two-person when short) | Notice issued; `SLA-NOTICE` clock started; `staffing.placement.ending_notice_issued` |
 | `active` | `active` | `RaisePlacementRate` | `new > old`; finance approval for individual raises; automatic for `labs.engagement.rate_raised` | Rate change row; DR; `staffing.placement.rate_raised` |
@@ -1193,9 +1193,9 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | `reused` | `StartPlacement` | e.g. identity verification passed (11 `GetReusableSteps`), training already completed on the same Standard version | `reused_from_on` |
-| `locked` | `not_started` | `CompleteOnboardingStep` on the prerequisite | Order: documents → verification → training → calibration | — |
-| `not_started` | `in_progress` | `work.training.started` (if published), calibration brief opened, `profile.background_check.started` (`client_checks`) | — | — |
+| – | `reused` | `StartPlacement` | e.g. identity verification passed (11 `GetReusableSteps`), training already completed on the same Standard version | `reused_from_on` |
+| `locked` | `not_started` | `CompleteOnboardingStep` on the prerequisite | Order: documents → verification → training → calibration | – |
+| `not_started` | `in_progress` | `work.training.started` (if published), calibration brief opened, `profile.background_check.started` (`client_checks`) | – | – |
 | any open | `done` | `CompleteOnboardingStep` (system) from `work.training.completed`, `quality.calibration_round.completed` with `result = calibrated`, `pay.payout_method.ready`, `profile.identity_verification.passed`, `iam.mfa_factor.enrolled`, `profile.background_check.completed` with status `clear` (v1, `client_checks`, integration round 2) | Subject matches the placement's engagement | `MarkPlacementReady` re-evaluated; E-20 updates |
 
 A calibration round below threshold leaves the step `in_progress` and offers another paid round (E-20); it never ends the placement without the C4 route.
@@ -1218,7 +1218,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | `draft` | `PrepareEndingNotices` (A-10) | Placements in scope are `onboarding`/`active`; reason code valid | Calculator rows (`ending_notices.status = pending`) with wind-down from `pay.CalculateWindDown` |
+| – | `draft` | `PrepareEndingNotices` (A-10) | Placements in scope are `onboarding`/`active`; reason code valid | Calculator rows (`ending_notices.status = pending`) with wind-down from `pay.CalculateWindDown` |
 | `draft` | `approved` / `pending_approval` | `IssueEndingNotices` | Preview checklist (Ops §0.7) passed; quality reason ⇒ evidence and `qa_lead` field qualification | DR `ENG-END/approve_batch` when approved |
 | `pending_approval` | `approved` | `ApproveEndingNotices` (`finance_approver`, or `qa_lead` for quality) | Different person; not in conflict exclusions | DR with `second_approver_id` |
 | `approved` | `issuing` → `issued` / `partially_blocked` | `IssueEndingNoticesWorkflow` (job `staffing.issue_ending_notices`, `35` R-134) | Each notice re-computes wind-down at issue time and fails closed | Per-notice DR and events |
@@ -1239,11 +1239,11 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | `pending` | `PrepareEndingNotices` | — | Calculator snapshot |
+| – | `pending` | `PrepareEndingNotices` | – | Calculator snapshot |
 | `pending` | `blocked` | `IssueEndingNotice` | `pay.CalculateWindDown` error, missing trailing hours, or amount 0 with shortfall > 0 | `blocked_error_code`; A-10 shows it; nothing is sent (X8) |
 | `pending` | `issued` | `IssueEndingNotice` (workflow step, system actor carrying the batch approval DR as causation) | Batch `approved`; placement still `onboarding`/`active`; quality reason ⇒ `standing.OpenAccountReview` succeeds in the same transaction | DR `ENG-END/<code>` with practitioner snapshot; `platform.StartClock('SLA-NOTICE')`; placement → `ending`; `staffing.placement.ending_notice_issued` → 17 accrues wind-down, 18 Standing `notice`, 15 `work_eligibility.ends_on`, 22 S-26 + E-40 Action needed (13 bills wind-down from `pay.pay_line.accepted`, `35` R-094) |
 | `issued` | `issued` | `AmendEndingNotice` | `new_end_on >= old_end_on`; `new_wind_down_minor >= old_wind_down_minor` (a reduction is possible only by withdrawal with the practitioner's agreement, `35` R-060) | Amendment row; DR; `staffing.placement.ending_notice_amended` with `practitioner_agreement_dr_id`; E-40 version banner |
-| `issued` | `issued` | `AcknowledgeEndingNotice` (practitioner) | — | `acknowledged_at`; no effect on pay (E-40) |
+| `issued` | `issued` | `AcknowledgeEndingNotice` (practitioner) | – | `acknowledged_at`; no effect on pay (E-40) |
 | `issued` | `effective` | `EndPlacement` | `end_on` passed | Clock stopped `met` |
 | `issued` | `withdrawn` | `WithdrawEndingNotice` | Practitioner agreement recorded (E-40 "Keep my engagement"); otherwise the notice stands | Clock stopped `withdrawn`; DR; event carries `practitioner_agreement_dr_id`; 17 supersedes the unpaid wind-down line only when that field is present (`35` R-060) |
 
@@ -1260,10 +1260,10 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | `active` | `CreateReferralLink` | Referrer eligible (D-56, Q-4.1); target panel `open` or engagement `open` (C7) | `staffing.referral_link.created` |
-| `active` | `paused` | `staffing.panel.intake_changed` to not open, `labs.engagement.closed` | — | M-18 shows "This brief closed… here's what's open"; E-44 "Not accepting referrals: panel full" |
-| `paused` | `active` | Intake reopens | — | — |
-| any | `revoked` | Referrer or `supply_ops` (spam) | — | — |
+| – | `active` | `CreateReferralLink` | Referrer eligible (D-56, Q-4.1); target panel `open` or engagement `open` (C7) | `staffing.referral_link.created` |
+| `active` | `paused` | `staffing.panel.intake_changed` to not open, `labs.engagement.closed` | – | M-18 shows "This brief closed… here's what's open"; E-44 "Not accepting referrals: panel full" |
+| `paused` | `active` | Intake reopens | – | – |
+| any | `revoked` | Referrer or `supply_ops` (spam) | – | – |
 
 ### 3.15 Referral (`referrals.status`, v1)
 
@@ -1284,9 +1284,9 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | `invited` | `SendReferralInvite` (email) or M-18 visit with code | Code `active`; monthly cap not exceeded | Email via 22 under the referrer's name |
+| – | `invited` | `SendReferralInvite` (email) or M-18 visit with code | Code `active`; monthly cap not exceeded | Email via 22 under the referrer's name |
 | `invited` | `signed_up` | `AttributeReferral` (subscriber of `iam.user.created` with `ref` attribution) | Within `staffing.referral_attribution_days`; first touch wins; invitee ≠ referrer | `staffing.referral.attributed` |
-| … | `admitted`, `started` | Own events | — | Status tiles on E-44 |
+| … | `admitted`, `started` | Own events | – | Status tiles on E-44 |
 | `started` | `qualified` | `QualifyReferral` (system) | Invitee has `staffing.referral_bonus_condition_accepted_briefs` accepted submissions (from `quality.submission.accepted`) | DR `REFERRAL/qualify`; `staffing.referral.qualified` → 17 `AccrueReferralBonus` |
 | any open | `not_eligible` | `DisqualifyReferral` (`supply_ops`) | Human; reason code (`REFERRAL/self_referral`, `REFERRAL/spam`, `REFERRAL/outside_window`); self-referral signals are only signals | DR; reason shown to the referrer on E-44; never affects the invitee's application or anyone's Standing |
 
@@ -1471,7 +1471,7 @@ Design rules, from the blueprint and commitments:
 | Engagement | field and sub-fields; must-have credentials, years, current practice, languages; accepted qualifications and threshold band; brief types; expected and max weekly hours; start and planned end; eligible countries; places; Protected category; rate card ID, rate, unit, currency; security tier; monitoring policy; conflict policy flags | `labs.GetEngagementTerms` | Hash in `input_sha256` |
 | Panel spec | must rows (subset of the listing), preferred rows, composition targets | own `panel_specs` (confirmed) | ID on run |
 | Candidate features | per §2.2 `candidate_features` | own projection, refreshed from 10, 11, 12, 15, 16, 18, 19, 25 queries | `refreshed_at` ≤ `staffing.features_max_age_hours` or the run fails |
-| Commitments in flight | committed weekly hours, open offers per practitioner | own `placements`, `offers` | — |
+| Commitments in flight | committed weekly hours, open offers per practitioner | own `placements`, `offers` | – |
 | Policy | gates, tiers, parameters | own `matching_policy_versions` (published) | ID on run |
 | Jurisdiction | country eligibility | `vetting.CheckEligibility` | per country, cached per run |
 | FX (only when currencies differ) | indicative rate | `pay.GetReferenceFxRate` | per run |
@@ -1561,11 +1561,11 @@ Enforced by type (the evaluator's `MatchInput` type has no such fields), by a CI
 | F1 | Work-share rotation: idle-first (T3) and longest-waiting (T6) inside each requirement band | `staffing.idle_priority_days` | Ordering |
 | F2 | No hoarding: max open offers per practitioner; committed hours (placements + open offers) never exceed declared availability | `staffing.max_open_offers_per_practitioner` (3), `staffing.overcommit_factor_bps` (10000) | Gates G7, G12 |
 | F3 | Idle floor: a published minimum share of each run's offers goes to practitioners waiting longest | `staffing.idle_floor_share_bps` (2500) | Selection step 2 |
-| F4 | One place per offer: open offers + placements never exceed places, so an acceptance never loses a race ("after that the place goes to the next practitioner", E-15) | — | Invariant I-7 |
-| F5 | Neutral declines (see §4.5.5) | — | Type allowlist |
-| F6 | Private minimum is a gate, never a sort key | — | Type allowlist |
-| F7 | Human sends offers at MVP; overriding the order needs a `MATCH-SKIP/*` reason | — | `SendOffers` guard |
-| F8 | Labs specify requirements only, never individuals (C20); spec must rows must be public on the listing | — | `ConfirmPanelSpec` guard |
+| F4 | One place per offer: open offers + placements never exceed places, so an acceptance never loses a race ("after that the place goes to the next practitioner", E-15) | – | Invariant I-7 |
+| F5 | Neutral declines (see §4.5.5) | – | Type allowlist |
+| F6 | Private minimum is a gate, never a sort key | – | Type allowlist |
+| F7 | Human sends offers at MVP; overriding the order needs a `MATCH-SKIP/*` reason | – | `SendOffers` guard |
+| F8 | Labs specify requirements only, never individuals (C20); spec must rows must be public on the listing | – | `ConfirmPanelSpec` guard |
 | F9 | Override monitoring: share of offers sent out of order, per delivery lead and per panel, shown on A-08 and A-01 | `staffing.override_rate_alert_bps` (2000) | Weekly job |
 | F10 | Offer-parity monitoring: per panel and cohort (country group, level, admission month, referred or not, primary language), offer rate among eligible candidates; flag when a cohort's rate is below `staffing.parity_ratio_floor_bps` (8000, the four-fifths rule) of the panel rate and the cohort has ≥ `staffing.parity_min_n` eligible candidates | as named | `staffing.compute_offer_parity` → `staffing.offer_parity.flagged` → 25 records a T&S-free governance signal for `data_owner`; never an automatic correction |
 
@@ -1653,7 +1653,7 @@ export function selectForPlaces(sorted: Ranked[], k: number, targets: Compositio
 | Practitioner, private facts | Below private minimum: "Hidden because it pays below your private minimum. Show it". Restriction: "New offers are paused while account review AR-… is open" | Gates G5, G8 | Shown to anyone else |
 | Staff, A-08 candidate table | Per row: pseudonym, level, match reason text ("Board-certified cardiology; qualification band A; waiting 21 days; 2 of 4 steps done"), availability, private minimum met yes/no, already qualified tick, Protected opt-in, last offered; header shows gate failure counts ("3 not offered: rate below their private minimum") | `GetStaffing` | A numeric score; the private minimum amount; identity unless revealed with purpose (Ops §0.8) |
 | Lab, L-07 | Funnel counts by must row, forming stages, ramp forecast, all `suppressSmallN(5)` | `GetPanelBuilder` | Any per-practitioner match fact (X10, C20) |
-| Auditor / data owner | Replay of any run with identical output, policy version, input hash | `ReplayMatchRun` | — |
+| Auditor / data owner | Replay of any run with identical output, policy version, input hash | `ReplayMatchRun` | – |
 
 Matching outcomes are not consequential decisions (no access, money, level, record or terms change), so they are not DRs; a practitioner who believes a fact is wrong fixes it at the source page, and can ask a person (E-53), whose answer comes from the stored explanation. Excluding a person through a restriction remains a C4 decision in 18.
 
@@ -1937,21 +1937,21 @@ Every command validates with its zod schema, authorises in the domain layer (§6
 | `CreatePanel` | supply_ops | fieldId, parentPanelId?, slug | Field in published taxonomy; one panel per field | Panel `waitlist_only`; audit | `STAFFING.PANEL_EXISTS` | natural key field_id | A-05 |
 | `SetPanelIntake` | supply_ops (+ second approver with `intake:approve`) | panelId, intakeStatus, placesSet, waitlistOrderRule, reasoning, idleOverrideReason?, secondApproverId? | Forecast `current` to open; approver if above recommendation; idle reason if idle > 0 | New `intake_settings` version; panel status; promotions (§4.2); **DR `INTAKE/set`**; `staffing.panel.intake_changed` | `STAFFING.FORECAST_NOT_CURRENT`, `STAFFING.SECOND_APPROVER_REQUIRED`, `STAFFING.IDLE_OVERRIDE_REASON_REQUIRED`, `conflict` | idempotency_key | A-05 |
 | `PublishExpectedWait` | supply_ops; system (daily) | panelId, publishedExpectedOn?, reasoning? | `published >= computed`; lengthening by staff needs a reason | `expected_wait_publications` row; panel cache; DR `INTAKE/publish_wait` when staff lengthen; `staffing.panel.expected_wait_published` | `STAFFING.PUBLISHED_WAIT_SHORTER_THAN_COMPUTED` | (panel, computed_on, published_on) | A-05, M-19, E-05, E-19, W-07 |
-| `ComputeDemandForecasts` | system (`staffing.compute_demand_forecasts`) | runId | — | `demand_forecasts` rows; `forecast_status`; forced `waitlist_only` when none/stale (system **DR `INTAKE/forecast_lapsed`**); `staffing.panel.forecast_computed` | `dependency` (retry) | run id | A-05 |
-| `AdmitToPanel` | system (from `vetting.application.decided` admit) | applicationId, vettingDecisionId, panelId, practitionerId, deciderId | Row lock; places > 0 else waitlist | Membership; straight admit: no DR of its own, `admitted` carries 12's `APP/admit` DR id; capacity race: **DR `PANEL/waitlist`** (capacity rule version, `related_dr_id` = 12's DR) (`35` R-098); events `admitted`/`waitlisted`, maybe `intake_changed` | — | (panel, practitioner, vetting_decision_id) | E-05, E-14 |
-| `WaitlistForPanel` | system (from `vetting.application.decided` waitlist) | as above | — | Membership `waitlisted`; **DR `PANEL/waitlist`**; `staffing.panel_membership.waitlisted` | — | as above | E-05 |
-| `PromoteFromWaitlist` | system | panelId, intakeSettingId | Places available; order rule | `admitted`; **DR `PANEL/admit_from_waitlist`** (system, rule version, causation = intake DR); `admitted` with `from_waitlist` | — | (membership, intake_setting) | E-05, E-19 |
+| `ComputeDemandForecasts` | system (`staffing.compute_demand_forecasts`) | runId | – | `demand_forecasts` rows; `forecast_status`; forced `waitlist_only` when none/stale (system **DR `INTAKE/forecast_lapsed`**); `staffing.panel.forecast_computed` | `dependency` (retry) | run id | A-05 |
+| `AdmitToPanel` | system (from `vetting.application.decided` admit) | applicationId, vettingDecisionId, panelId, practitionerId, deciderId | Row lock; places > 0 else waitlist | Membership; straight admit: no DR of its own, `admitted` carries 12's `APP/admit` DR id; capacity race: **DR `PANEL/waitlist`** (capacity rule version, `related_dr_id` = 12's DR) (`35` R-098); events `admitted`/`waitlisted`, maybe `intake_changed` | – | (panel, practitioner, vetting_decision_id) | E-05, E-14 |
+| `WaitlistForPanel` | system (from `vetting.application.decided` waitlist) | as above | – | Membership `waitlisted`; **DR `PANEL/waitlist`**; `staffing.panel_membership.waitlisted` | – | as above | E-05 |
+| `PromoteFromWaitlist` | system | panelId, intakeSettingId | Places available; order rule | `admitted`; **DR `PANEL/admit_from_waitlist`** (system, rule version, causation = intake DR); `admitted` with `from_waitlist` | – | (membership, intake_setting) | E-05, E-19 |
 | `LeavePanel` | practitioner (own) | panelId | Member | `inactive`; DR `PANEL/leave` (practitioner actor); `staffing.panel_membership.left` | `not_found` | membership | E-19 |
 | `SubscribeToWaitlist` | anonymous | panelSlug or fieldFreeText, email, subFieldIds, countryCode, hoursBand?, consents, turnstileToken | Turnstile; rate limit `staffing.waitlist_subscribe_rate`; consent ticked | `pending_confirmation`; `staffing.waitlist.subscribed` | `validation`, `rate_limited`, `STAFFING.ALREADY_SUBSCRIBED` (soft) | (panel, email_hmac) | M-19, M-03, M-04, M-05, M-13 |
 | `ConfirmWaitlistSubscription` | anonymous (token) | token | Valid, unexpired | `confirmed`; `staffing.waitlist.confirmed` | `STAFFING.TOKEN_INVALID` | token | M-19 |
-| `UnsubscribeFromWaitlist` | anonymous (token) | token | — | `unsubscribed` | — | token | M-19 |
-| `NotifyWaitlist` | system | triggerType, triggerRef, panelId, countryCodes | Trigger is an opening | `waitlist_notifications`; `staffing.waitlist.notified` per subscription | — | (subscription, trigger_ref) | — |
+| `UnsubscribeFromWaitlist` | anonymous (token) | token | – | `unsubscribed` | – | token | M-19 |
+| `NotifyWaitlist` | system | triggerType, triggerRef, panelId, countryCodes | Trigger is an opening | `waitlist_notifications`; `staffing.waitlist.notified` per subscription | – | (subscription, trigger_ref) | – |
 | `DraftPanelSpec` / `SavePanelSpecDraft` | lab_project_manager, lab_admin, lab_researcher | projectId, rows, compositionTargets, placesNeeded | Project phase allows; draft only | Draft version | `validation`, `conflict` | lock_version | L-07 |
 | `ConfirmPanelSpec` | lab_project_manager, lab_admin | panelSpecId | §3.5 guards | `confirmed`; previous `superseded`; `staffing.panel_spec.confirmed` | `STAFFING.SPEC_MUST_NOT_ON_LISTING`, `STAFFING.SPEC_NEEDS_FIELD` | spec id | L-07 |
-| `RequestPanelSpecChange` | lab_project_manager, lab_admin | panelSpecId, note | Confirmed exists | New draft copy; note to delivery lead (22) | — | idempotency_key | L-07 |
-| `DraftMatchingPolicy` | data_owner | gates, tiers, parameters, publicSummaryKey | — | Draft | `validation` | lock_version | A-08 (method tab) |
+| `RequestPanelSpecChange` | lab_project_manager, lab_admin | panelSpecId, note | Confirmed exists | New draft copy; note to delivery lead (22) | – | idempotency_key | L-07 |
+| `DraftMatchingPolicy` | data_owner | gates, tiers, parameters, publicSummaryKey | – | Draft | `validation` | lock_version | A-08 (method tab) |
 | `PublishMatchingPolicy` | data_owner + supply_ops approver | policyVersionId, secondApproverId, reasoning | Two people; allow-listed factors only; public summary published | `published`; **DR `MATCH-POLICY/publish`**; `staffing.matching_policy.published` | `STAFFING.FORBIDDEN_FACTOR`, `STAFFING.SECOND_APPROVER_REQUIRED` | version id | A-08, E-16, M-06 |
-| `RefreshCandidateFeatures` | system | practitionerId, causationEventId | — | Upsert projection row from source queries | `dependency` (retry, row marked stale) | (practitioner, event id) | — |
+| `RefreshCandidateFeatures` | system | practitionerId, causationEventId | – | Upsert projection row from source queries | `dependency` (retry, row marked stale) | (practitioner, event id) | – |
 | `ComputeMatches` | system; delivery_lead | engagementId, trigger | Engagement `open`; no run running; features fresh | Run + candidates (§4.5); `staffing.match_run.completed` | `STAFFING.SPEC_MUST_NOT_ON_LISTING`, `STAFFING.FEATURES_STALE`, `dependency` | (engagement, trigger, minute) | A-08 |
 | `ComposeOffer` | delivery_lead | engagementId, candidateIds or practitionerId + manualReasonCode, term overrides | Engagement `open` | Draft offers | `validation` | lock_version | A-08 |
 | `SendOffers` | delivery_lead | offerIds, skipReasons[] | §4.6 guards; places; skip reasons for out-of-order | `sent`; place reserved; `pays_less`; candidates `offered`/`skipped`; `staffing.offer.sent` | `STAFFING.PLACES_EXCEEDED`, `STAFFING.SECTOR_LABEL_REQUIRED`, `STAFFING.RATE_BELOW_RATE_CARD`, `STAFFING.NOTICE_BELOW_MINIMUM`, `STAFFING.MONITORING_NOT_ON_LISTING`, `STAFFING.SKIP_REASON_REQUIRED`, `STAFFING.BELOW_MINIMUM_REASON_REQUIRED` | idempotency_key | A-08 |
@@ -1959,33 +1959,33 @@ Every command validates with its zod schema, authorises in the domain layer (§6
 | `WithdrawOffer` | delivery_lead; system (engagement closed) | offerId, reasonCode | §3.9 | `withdrawn`; place released; `staffing.offer.withdrawn` | `precondition` | offer id | A-08, E-17 |
 | `AcceptOffer` | practitioner (own) | offerId, revisionNo, monitoringPolicyVersionRef | §3.9 | `accepted`; `monitoring_policy_ack_version_ref` recorded (`35` R-161); `staffing.offer.accepted` | `conflict` (stale revision), `STAFFING.OFFER_CLOSED`, `STAFFING.NO_LONGER_ELIGIBLE` | offer id | E-17 |
 | `DeclineOffer` | practitioner (own) | offerId, reasonCodes? | `sent` | `declined`; place released; `staffing.offer.declined` | `STAFFING.OFFER_CLOSED` | offer id | E-17 |
-| `ExpireOffer` | system | offerId | `expires_at` passed | `expired`; `staffing.offer.expired` | — | offer id | E-17, E-15 |
+| `ExpireOffer` | system | offerId | `expires_at` passed | `expired`; `staffing.offer.expired` | – | offer id | E-17, E-15 |
 | `SignEngagementDocuments` | practitioner (own) | offerId, [{documentKind, documentSha256, typedName, profileConfirmation?}] | Offer `accepted`; hashes equal the accepted revision; name matches legal name | Signature rows; **DR `SIGN/engagement_document`** each; triggers `StartPlacement` after the last | `STAFFING.DOCUMENT_CHANGED`, `STAFFING.NAME_MISMATCH`, `STAFFING.OFFER_CLOSED` | (offer, document_kind, sha256) | E-18 |
-| `CountersignDocument` | system | signatureId | Practitioner signature exists | Company signature row | — | (offer, kind) | E-18 |
+| `CountersignDocument` | system | signatureId | Practitioner signature exists | Company signature row | – | (offer, kind) | E-18 |
 | `StartPlacement` | system | offerId | Signatures complete; engagement open | Placement `onboarding`; steps; **DR `PLACEMENT/start`** (rate lock); `staffing.placement.started` | `STAFFING.ENGAGEMENT_CLOSED` | offer id (unique placement) | E-18, E-20, A-08 |
-| `CompleteOnboardingStep` | system | placementId, kind, subjectRef, sourceEventId | Subject matches | Step `done`; maybe `MarkPlacementReady` | — | (placement, kind, event id) | E-20 |
-| `MarkPlacementReady` | system | placementId | §3.10 | `active`; `staffing.placement.ready` | — | placement id | E-20, E-23 |
+| `CompleteOnboardingStep` | system | placementId, kind, subjectRef, sourceEventId | Subject matches | Step `done`; maybe `MarkPlacementReady` | – | (placement, kind, event id) | E-20 |
+| `MarkPlacementReady` | system | placementId | §3.10 | `active`; `staffing.placement.ready` | – | placement id | E-20, E-23 |
 | `RaisePlacementRate` | system (engagement raise); finance_approver + delivery_lead (individual) | placementId, newRateMinor, effectiveOn, sourceDrId? | `new > old`; individual raise is two-person | Rate change row; **DR `PLACEMENT/rate_raise`**; `staffing.placement.rate_raised` | `STAFFING.RATE_DECREASE_FORBIDDEN` | (placement, new rate, effective_on) | A-08, E-23, E-25 |
 | `ReducePlacementHours` | delivery_lead + finance_approver | placementId, newExpectedWeeklySeconds, effectiveOn, reasonCode, reasoning | Notice or wind-down on lost hours (D-03) | Hours-reduction notice (via §4.10 path); rate-change row (`hours_reduction`); **DR `ENG-END/hours_reduced`** | `STAFFING.WIND_DOWN_UNAVAILABLE` | idempotency_key | A-08, A-10, E-40 |
 | `ExtendPlacement` | delivery_lead | placementId, newPlannedEndOn | Later only | `planned_end_on`; DR `PLACEMENT/extend`; `staffing.placement.extended`; amends a live planned-end notice | `STAFFING.END_DATE_EARLIER` | idempotency_key | A-07, E-23 |
-| `RequestPlacementEnd` | practitioner (own); delivery_lead recording a practitioner's request | placementId, endOn | — | Notice `practitioner_request`, no wind-down; DR `ENG-END/practitioner_request` | — | idempotency_key | E-23 |
+| `RequestPlacementEnd` | practitioner (own); delivery_lead recording a practitioner's request | placementId, endOn | – | Notice `practitioner_request`, no wind-down; DR `ENG-END/practitioner_request` | – | idempotency_key | E-23 |
 | `PrepareEndingNotices` | delivery_lead | projectId, scope, criterion, placementIds?, reasonCode, reasoning, endOn, contactStaffId, templateVersionId | Placements live; reason valid | Batch `draft`; notices `pending` with calculator values | `STAFFING.WIND_DOWN_UNAVAILABLE` (row-level, shown), `validation` | idempotency_key | A-10 |
 | `IssueEndingNotices` | delivery_lead | batchId | Preview checklist passed; quality ⇒ evidence and `qa_lead` | `approved` (DR `ENG-END/approve_batch`) or `pending_approval`; starts workflow | `STAFFING.PREVIEW_CHECKLIST_FAILED`, `STAFFING.EVIDENCE_REQUIRED` | batch id | A-10 |
 | `ApproveEndingNotices` / `RejectEndingNotices` | finance_approver; qa_lead (quality) | batchId, reasoning | Approver ≠ preparer; not excluded | `approved` + **DR** `ENG-END/approve_batch` with second approver / back to `draft` | `STAFFING.SECOND_APPROVER_CONFLICT` | batch id | A-10 |
 | `IssueEndingNotice` (workflow step) | system | endingNoticeId | §3.13 | Notice `issued`; placement `ending`; **DR `ENG-END/<code>`**; `SLA-NOTICE` started; quality ⇒ `OpenAccountReview`; `staffing.placement.ending_notice_issued` | `STAFFING.WIND_DOWN_UNAVAILABLE` (→ `blocked`) | notice id | E-40 |
 | `RetryBlockedNotices` | delivery_lead | batchId | Blocked notices exist | Re-run step | as above | batch id | A-10 |
-| `CancelEndingNotices` | delivery_lead | batchId | `draft`/`pending_approval` | `cancelled` | — | batch id | A-10 |
+| `CancelEndingNotices` | delivery_lead | batchId | `draft`/`pending_approval` | `cancelled` | – | batch id | A-10 |
 | `AmendEndingNotice` | delivery_lead | endingNoticeId, newEndOn, reasoning, practitionerAgreementDrId? | Later date, amount not lower (check constraints); any change that reduces the notice goes only through `WithdrawEndingNotice` with the practitioner's agreement (`35` R-060); `practitionerAgreementDrId` is carried on the event when given | Amendment; **DR `ENG-END/amend`**; `staffing.placement.ending_notice_amended` | `STAFFING.AMENDMENT_WORSENS_TERMS` | (notice, amendment_no) | A-10, E-40 |
-| `AcknowledgeEndingNotice` | practitioner (own) | endingNoticeId | `issued` | `acknowledged_at` | — | notice id | E-40 |
+| `AcknowledgeEndingNotice` | practitioner (own) | endingNoticeId | `issued` | `acknowledged_at` | – | notice id | E-40 |
 | `WithdrawEndingNotice` | delivery_lead with practitioner agreement | endingNoticeId, practitionerAgreementDrId | Agreement recorded as a DR (`35` R-060) | `withdrawn`; placement `active`; clock stopped; **DR `ENG-END/withdraw`**; `staffing.placement.ending_notice_withdrawn` | `STAFFING.PRACTITIONER_AGREEMENT_REQUIRED` | notice id | A-10, E-40 |
-| `EndPlacement` | system | placementId | `end_on` passed | `ended`; notice `effective`; clock stopped; `staffing.placement.ended` | — | placement id | E-40 |
-| `IssuePlannedEndNotices` | system | date | §4.11 | Planned-end notices with system **DR `ENG-END/engagement_complete`** | — | (placement, planned_end_on) | E-40, A-06 |
+| `EndPlacement` | system | placementId | `end_on` passed | `ended`; notice `effective`; clock stopped; `staffing.placement.ended` | – | placement id | E-40 |
+| `IssuePlannedEndNotices` | system | date | §4.11 | Planned-end notices with system **DR `ENG-END/engagement_complete`** | – | (placement, planned_end_on) | E-40, A-06 |
 | `CreateReferralLink` (v1) | practitioner (eligible) | panelId or engagementId, referrerDisplay, note? | C7 target check; eligibility (D-56) | Code `active`; `staffing.referral_link.created` | `STAFFING.REFERRAL_TARGET_HAS_NO_WORK`, `STAFFING.REFERRER_NOT_ELIGIBLE` | (referrer, target) | E-44 |
-| `RevokeReferralLink` (v1) | practitioner (own); supply_ops | codeId | — | `revoked` | — | code id | E-44 |
+| `RevokeReferralLink` (v1) | practitioner (own); supply_ops | codeId | – | `revoked` | – | code id | E-44 |
 | `SendReferralInvite` (v1) | practitioner (own) | codeId, inviteeEmail, message | Monthly cap; no contact import | Referral `invited`; 22 sends | `rate_limited` | (code, email_hmac) | E-44 |
-| `AttributeReferral` (v1) | system | userId, code | Window; first touch; not self | `signed_up`; `staffing.referral.attributed` | — | invitee | M-18 |
-| `QualifyReferral` (v1) | system | referralId | Condition met | `qualified`; **DR `REFERRAL/qualify`**; `staffing.referral.qualified` | — | referral id | E-44 |
-| `DisqualifyReferral` (v1) | supply_ops | referralId, reasonCode, reasoning | Human | `not_eligible`; **DR `REFERRAL/disqualify`**; `staffing.referral.not_eligible` | — | referral id | E-44 |
+| `AttributeReferral` (v1) | system | userId, code | Window; first touch; not self | `signed_up`; `staffing.referral.attributed` | – | invitee | M-18 |
+| `QualifyReferral` (v1) | system | referralId | Condition met | `qualified`; **DR `REFERRAL/qualify`**; `staffing.referral.qualified` | – | referral id | E-44 |
+| `DisqualifyReferral` (v1) | supply_ops | referralId, reasonCode, reasoning | Human | `not_eligible`; **DR `REFERRAL/disqualify`**; `staffing.referral.not_eligible` | – | referral id | E-44 |
 
 ### 5.2 Queries
 
@@ -2003,11 +2003,11 @@ Every command validates with its zod schema, authorises in the domain layer (§6
 | `ListActivePlacements` (renamed from `ListLivePlacements`, `35` R-070) | 10, 15, 17, 25 (in-process); delivery_lead | Placements by engagement or practitioner with status (`onboarding`, `active`, `ending`) | System / staff scoped | A-07, E-51 (via 10) |
 | `GetPlacementSummary` | 19 (in-process) | Role, field, engagement, start and end dates, end kind, ending reason category, for Record finalisation | System only; pseudonymous | E-38 (via 19) |
 | `CountDirectoryViews` (v1) | 19 (in-process) | Count of lab directory views of a practitioner's card per period (no viewer identities) | System only | E-38 (via 19) |
-| `ListReferralLinks` | 16 (conflict checks), 19 (decider exclusions) | Referrer and invitee pairs (`referrer_practitioner_id`, `invitee_practitioner_id`, status) | System only | — |
+| `ListReferralLinks` | 16 (conflict checks), 19 (decider exclusions) | Referrer and invitee pairs (`referrer_practitioner_id`, `invitee_practitioner_id`, status) | System only | – |
 | `ExportPractitionerData` | 10 (exporter registry) | Read-only `34` §9.4 parts for one practitioner: memberships, waitlist links, offers and revisions, signatures (texts included), placements, rate changes, onboarding steps, ending notices and amendments, referrals (`35` R-125) | `app_system`; actor-scoped to the requesting practitioner | E-49 (via 10) |
 | `GetEndingNotice` | practitioner (own); delivery_lead; support_agent (masked) | Notice with key facts, timeline, wind-down formula inputs, reason category and text, amendments, Record preview line read through 19's `record.GetRecord` (14 does not subscribe to `record.entry.finalised`, `35` R-065), next-work cards (via `ListBoardForPractitioner`) | Own; staff scoped | E-40 |
 | `GetCapacityPlanner` | supply_ops; delivery_lead (read); comms_editor (published waits) | Field table (active, admitted never offered, forecast 4/12 weeks, hours per active, utilisation, intake, published wait), field detail (forecast series by source, capacity line, gap), recommendation, idle list (pseudonyms), copy preview | Staff with `panels:read`; idle list masked | A-05 |
-| `GetPanelCapacity` | 12 (sync) | intake_status, places_remaining, as_of | System | — |
+| `GetPanelCapacity` | 12 (sync) | intake_status, places_remaining, as_of | System | – |
 | `GetStaffing` | delivery_lead, supply_ops | Requirement bar, places needed vs filled, latest run candidates with reasons and factor words, gate failure counts, composer defaults, accepted roster with lock DRs | Staff scoped to client (A-29); pseudonyms | A-08 |
 | `ReplayMatchRun` | data_owner; external_auditor | Re-evaluated run and diff (must be empty) | Staff | A-08 (method tab) |
 | `GetWindDownPlan` | delivery_lead, finance_approver, qa_lead | Calculator rows (start, notice days, proposed end, given, shortfall, expected hours basis, rate, wind-down, outstanding accepted pay and holds from 17 `GetPayOwed`, final pay date), summary rail, earliest full-notice date, preview | Staff scoped | A-10 |
@@ -2016,7 +2016,7 @@ Every command validates with its zod schema, authorises in the domain layer (§6
 | `GetDirectory` (v1) | lab users with `network:read` | Pseudonymous cards (11 `GetPseudonymousProfile`, 19 `GetRecordSummary`) and aggregate strip; at MVP lab directory cards are aggregates only via 11's `CountVerifiedPool` (`35` R-165) | Named-panel contract only (D-78); `suppressSmallN(5)`; no country by default | L-08, L-09 |
 | `GetReferrals` (v1) | practitioner (own) | Open targets with bonus terms and Terms chips, link and cap, status tiles, table with bonus status (17 lines by source `referral`) | Own; invitee names as given by the referrer | E-44 |
 | `GetInvite` (v1) | anonymous | Referrer display, target status and terms, bonus disclosure, state (valid, expired, closed, invalid) | Public; never the invitee's data | M-18 |
-| `GetWaitlistContact` | 22 (system) | Email for a subscription ID at send time | `app_system` only | — |
+| `GetWaitlistContact` | 22 (system) | Email for a subscription ID at send time | `app_system` only | – |
 
 ### 5.3 Events published
 
@@ -2027,18 +2027,18 @@ All payloads carry IDs and facts only (`pii: pseudonymous`); money per `00` §7.
 | Event | Version | Emitted when | Payload (key fields) | Consumers |
 |---|---|---|---|---|
 | `staffing.panel.intake_changed` | 1 | Intake status or places change | panel_id, field_id, intake_status, places_remaining, reason (`set`, `places_filled`, `forecast_lapsed`), intake_setting_id | 12 (admit → waitlist at capacity); own (`staffing.notify_waitlist`, referral codes) |
-| `staffing.panel.forecast_computed` | 1 | Forecast run per panel | panel_id, run_id, forecast_status, places_recommended, computed_expected_on | — (own A-05 refresh, no subscription; analytics); audit/analytics only, no subscriber |
+| `staffing.panel.forecast_computed` | 1 | Forecast run per panel | panel_id, run_id, forecast_status, places_recommended, computed_expected_on |, (own A-05 refresh, no subscription; analytics); audit/analytics only, no subscriber |
 | `staffing.panel.expected_wait_published` | 1 | Published wait changes | panel_id, published_expected_on, computed_expected_on | (20) reporting view `staffing.rv_expected_waits`; audit/analytics only, no subscriber (22 struck: S-26.8 fires on `staffing.panel_membership.expected_wait_slipped`, `35` R-054) |
 | `staffing.panel_membership.admitted` | 1 | Member admitted | membership_id, panel_id, practitioner_id, from_waitlist, decision_record_id (12's `APP/admit` DR on a straight admit; 14's `PANEL/admit_from_waitlist` DR on promotion, `35` R-098) | 22 (S-25.5, `35` R-036), 19 (qualification entry context), 12 (application closed as admitted); (20) reporting view `staffing.rv_panel_memberships`; own matching |
 | `staffing.panel_membership.waitlisted` | 1 | Member waitlisted | membership_id, panel_id, expected_admission_on | 22 (S-25.7, `35` R-036); (20) reporting view `staffing.rv_panel_memberships` |
 | `staffing.panel_membership.expected_wait_slipped` | 1 | Expected date later by more than the threshold or now unknown | membership_id, old_on, new_on | 22 (D-41 notification; 22 applies no threshold of its own, `35` R-054) |
 | `staffing.panel_membership.left` | 1 | Member leaves | membership_id, panel_id | (20) reporting view `staffing.rv_panel_memberships`; 22 (`staffing.panel_left`, v1) |
 | `staffing.waitlist.subscribed` | 1 | M-19 submit | subscription_id, panel_id | 22 (double opt-in) |
-| `staffing.waitlist.confirmed` | 1 | Opt-in confirmed | subscription_id, panel_id, country_code | — (analytics only) |
+| `staffing.waitlist.confirmed` | 1 | Opt-in confirmed | subscription_id, panel_id, country_code |, (analytics only) |
 | `staffing.waitlist.notified` | 1 | Opening notification due | subscription_id, trigger_type, trigger_ref, scheduled_for | 22 (`staffing.waitlist_opening`, the M-19 email; integration round 2) |
-| `staffing.waitlist.demand_signal` | 1 | Free-text field | subscription_id, field_free_text_sha256 | — (analytics only) |
+| `staffing.waitlist.demand_signal` | 1 | Free-text field | subscription_id, field_free_text_sha256 |, (analytics only) |
 | `staffing.panel_spec.confirmed` | 1 | Spec confirmed | panel_spec_id, project_id, version_no, places_needed | 13 (phase `panel_forming`), own matching |
-| `staffing.matching_policy.published` | 1 | Policy published | policy_version_id, version_no, decision_record_id | — (audit; 23 and 20 struck) |
+| `staffing.matching_policy.published` | 1 | Policy published | policy_version_id, version_no, decision_record_id |, (audit; 23 and 20 struck) |
 | `staffing.match_run.completed` | 1 | Run completed | match_run_id, engagement_id, eligible_n, places_open | Audit/analytics only; A-08 refresh |
 | `staffing.offer.sent` | 1 | Offer sent | offer_id, engagement_id, practitioner_id, revision_no, expires_at, pays_less | 22 (S-26 offer, E-15 Action needed), 11; (20) reporting view `staffing.rv_offers` |
 | `staffing.offer.revised` | 1 | New revision | offer_id, revision_no, changed_fields | 22 (re-read notice) |
@@ -2048,8 +2048,8 @@ All payloads carry IDs and facts only (`pii: pseudonymous`); money per `00` §7.
 | `staffing.offer.withdrawn` | 1 | Withdrawn | offer_id, reason_code | (20) reporting view `staffing.rv_offers`; 22 (`staffing.offer_withdrawn`; resolves `staffing.offer`) |
 | `staffing.placement.started` | 1 | Placement created, rate locked | placement_id, engagement_id, practitioner_id, locked_rate {amount_minor, currency}, rate_unit, notice_days, start_on, decision_record_id | 15 (training and calibration access), 16 (calibration need), 19 (Record entry); (20) reporting view `staffing.rv_placements`. 17 struck (`35` R-046); 23 does not consume it (23 §5.4) |
 | `staffing.placement.ready` | 1 | Ready for production briefs | placement_id, ready_at | 15 (production pools require `ready_at`, `35` R-040), 22 (S-26.3) |
-| `staffing.placement.rate_raised` | 1 | Rate up | placement_id, old/new rate, effective_on, decision_record_id | 15 (rate snapshot on new briefs), 22; (20) reporting view `staffing.rv_rate_changes`. 17 struck: it prices each time line at the higher of the session snapshot and the placement's locked rate at `closed_at` (`35` R-046) |
-| `staffing.placement.extended` | 1 | Planned end later | placement_id, old/new planned_end_on | 19; 22 (`staffing.placement_extended`) |
+| `staffing.placement.rate_raised` | 1 | Rate up | placement_id, old_rate {amount_minor, currency}, new_rate {amount_minor, currency}, effective_on, decision_record_id | 15 (rate snapshot on new briefs), 22; (20) reporting view `staffing.rv_rate_changes`. 17 struck: it prices each time line at the higher of the session snapshot and the placement's locked rate at `closed_at` (`35` R-046) |
+| `staffing.placement.extended` | 1 | Planned end later | placement_id, old_planned_end_on, new_planned_end_on | 19; 22 (`staffing.placement_extended`) |
 | `staffing.placement.ending_notice_issued` | 1 | Notice issued | ending_notice_id, placement_id, kind, reason_code, notice_on (the date the notice was issued in the placement's time zone, `issued_on`), end_on, notice_days_required, notice_days_given, shortfall_days, wind_down {amount_minor, currency}, wind_down_calc_sha256, decision_record_id | 17 (accrue wind-down), 18 (history, status `notice`), 22 (S-26 + E-40), 15 (`work_eligibility.ends_on`, `35` R-047); (20) reporting view `staffing.rv_placement_endings`. 13 struck (`35` R-094) |
 | `staffing.placement.ending_notice_amended` | 1 | Amended | ending_notice_id, placement_id, notice_on (the issue date of the notice being amended, unchanged by an amendment), old_end_on, new_end_on, old_wind_down {amount_minor, currency}, new_wind_down {amount_minor, currency}, practitioner_agreement_dr_id (null unless the practitioner agreed, `35` R-060) | 17 (top-up line), 18, 22. 13 struck (`35` R-094) |
 | `staffing.placement.ending_notice_withdrawn` | 1 | Withdrawn with agreement | ending_notice_id, placement_id, decision_record_id, practitioner_agreement_dr_id (`35` R-060) | 17, 22 (`staffing.ending_notice_withdrawn`, `35` R-045). 13 struck (`35` R-094) |
@@ -2126,44 +2126,44 @@ Columns: **Prac** practitioner · **LAdm** lab_admin · **LPM** lab_project_mana
 
 | Action | Prac | LAdm | LPM | LRes | SOps | DL | FinA | QA | DO | Sup | Anon | Sys |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `CreatePanel` | — | — | — | — | ✓ | — | — | — | — | — | — | — |
-| `SetPanelIntake` | — | — | — | — | ✓ (2p above recommendation) | — | — | — | — | — | — | — |
-| `PublishExpectedWait` | — | — | — | — | ✓ (lengthen only) | — | — | — | — | — | — | ✓ |
-| `ComputeDemandForecasts` | — | — | — | — | — | — | — | — | — | — | — | ✓ |
-| `AdmitToPanel`, `WaitlistForPanel`, `PromoteFromWaitlist` | — | — | — | — | — | — | — | — | — | — | — | ✓ |
-| `LeavePanel` | own | — | — | — | — | — | — | — | — | — | — | ✓ (account closed) |
-| `SubscribeToWaitlist`, `Confirm…`, `Unsubscribe…` | — | — | — | — | — | — | — | — | — | — | ✓ | — |
-| `NotifyWaitlist` | — | — | — | — | — | — | — | — | — | — | — | ✓ |
-| `DraftPanelSpec`, `SavePanelSpecDraft` | — | ✓ | ✓ | ✓ | — | ✓ (on lab's behalf, audited) | — | — | — | — | — | — |
-| `ConfirmPanelSpec`, `RequestPanelSpecChange` | — | ✓ | ✓ | — | — | — | — | — | — | — | — | — |
-| `DraftMatchingPolicy` | — | — | — | — | — | — | — | — | ✓ | — | — | — |
-| `PublishMatchingPolicy` | — | — | — | — | 2p approver | — | — | — | ✓ 2p | — | — | — |
-| `ComputeMatches` | — | — | — | — | ✓ | ✓ scoped | — | — | — | — | — | ✓ |
-| `ComposeOffer`, `SendOffers`, `ReviseOffer`, `WithdrawOffer` | — | — | — | — | scoped | scoped | — | — | — | — | — | ✓ (withdraw on close) |
-| `AcceptOffer`, `DeclineOffer`, `SignEngagementDocuments` | own | — | — | — | — | — | — | — | — | — | — | — |
-| `ExpireOffer`, `CountersignDocument`, `StartPlacement`, `CompleteOnboardingStep`, `MarkPlacementReady` | — | — | — | — | — | — | — | — | — | — | — | ✓ |
-| `RaisePlacementRate` (individual) | — | — | — | — | — | proposes | 2p approves | — | — | — | — | ✓ (engagement raise) |
-| `ReducePlacementHours` | — | — | — | — | — | ✓ 2p | 2p approves | — | — | — | — | — |
-| `ExtendPlacement` | — | — | — | — | — | scoped | — | — | — | — | — | — |
-| `RequestPlacementEnd` | own | — | — | — | — | records on behalf | — | — | — | — | — | — |
-| `PrepareEndingNotices`, `IssueEndingNotices`, `RetryBlockedNotices`, `CancelEndingNotices`, `AmendEndingNotice` | — | — | — | — | — | scoped | — | — | — | — | — | — |
-| `ApproveEndingNotices` / `RejectEndingNotices` | — | — | — | — | — | — | 2p | 2p (quality, field-qualified) | — | — | — | — |
-| `IssueEndingNotice` (step), `EndPlacement`, `IssuePlannedEndNotices` | — | — | — | — | — | — | — | — | — | — | — | ✓ |
-| `WithdrawEndingNotice` | agrees | — | — | — | — | scoped | — | — | — | — | — | — |
-| `AcknowledgeEndingNotice` | own | — | — | — | — | — | — | — | — | — | — | — |
-| `CreateReferralLink`, `SendReferralInvite`, `RevokeReferralLink` (v1) | own | — | — | — | revoke | — | — | — | — | — | — | — |
-| `AttributeReferral`, `QualifyReferral` (v1) | — | — | — | — | — | — | — | — | — | — | — | ✓ |
-| `DisqualifyReferral` (v1) | — | — | — | — | ✓ | — | — | — | — | — | — | — |
-| `GetPractitionerHome`, `ListBoardForPractitioner`, `GetOffer`, `GetSigningDocuments`, `GetOnboarding`, `GetEndingNotice`, `GetReferrals` | own | — | — | — | scoped | scoped | — | — | — | masked | — | — |
-| `GetMatchExplanation` | own | — | — | — | scoped | scoped | — | — | ✓ | masked | — | — |
+| `CreatePanel` | – | – | – | – | ✓ | – | – | – | – | – | – | – |
+| `SetPanelIntake` | – | – | – | – | ✓ (2p above recommendation) | – | – | – | – | – | – | – |
+| `PublishExpectedWait` | – | – | – | – | ✓ (lengthen only) | – | – | – | – | – | – | ✓ |
+| `ComputeDemandForecasts` | – | – | – | – | – | – | – | – | – | – | – | ✓ |
+| `AdmitToPanel`, `WaitlistForPanel`, `PromoteFromWaitlist` | – | – | – | – | – | – | – | – | – | – | – | ✓ |
+| `LeavePanel` | own | – | – | – | – | – | – | – | – | – | – | ✓ (account closed) |
+| `SubscribeToWaitlist`, `Confirm…`, `Unsubscribe…` | – | – | – | – | – | – | – | – | – | – | ✓ | – |
+| `NotifyWaitlist` | – | – | – | – | – | – | – | – | – | – | – | ✓ |
+| `DraftPanelSpec`, `SavePanelSpecDraft` | – | ✓ | ✓ | ✓ | – | ✓ (on lab's behalf, audited) | – | – | – | – | – | – |
+| `ConfirmPanelSpec`, `RequestPanelSpecChange` | – | ✓ | ✓ | – | – | – | – | – | – | – | – | – |
+| `DraftMatchingPolicy` | – | – | – | – | – | – | – | – | ✓ | – | – | – |
+| `PublishMatchingPolicy` | – | – | – | – | 2p approver | – | – | – | ✓ 2p | – | – | – |
+| `ComputeMatches` | – | – | – | – | ✓ | ✓ scoped | – | – | – | – | – | ✓ |
+| `ComposeOffer`, `SendOffers`, `ReviseOffer`, `WithdrawOffer` | – | – | – | – | scoped | scoped | – | – | – | – | – | ✓ (withdraw on close) |
+| `AcceptOffer`, `DeclineOffer`, `SignEngagementDocuments` | own | – | – | – | – | – | – | – | – | – | – | – |
+| `ExpireOffer`, `CountersignDocument`, `StartPlacement`, `CompleteOnboardingStep`, `MarkPlacementReady` | – | – | – | – | – | – | – | – | – | – | – | ✓ |
+| `RaisePlacementRate` (individual) | – | – | – | – | – | proposes | 2p approves | – | – | – | – | ✓ (engagement raise) |
+| `ReducePlacementHours` | – | – | – | – | – | ✓ 2p | 2p approves | – | – | – | – | – |
+| `ExtendPlacement` | – | – | – | – | – | scoped | – | – | – | – | – | – |
+| `RequestPlacementEnd` | own | – | – | – | – | records on behalf | – | – | – | – | – | – |
+| `PrepareEndingNotices`, `IssueEndingNotices`, `RetryBlockedNotices`, `CancelEndingNotices`, `AmendEndingNotice` | – | – | – | – | – | scoped | – | – | – | – | – | – |
+| `ApproveEndingNotices` / `RejectEndingNotices` | – | – | – | – | – | – | 2p | 2p (quality, field-qualified) | – | – | – | – |
+| `IssueEndingNotice` (step), `EndPlacement`, `IssuePlannedEndNotices` | – | – | – | – | – | – | – | – | – | – | – | ✓ |
+| `WithdrawEndingNotice` | agrees | – | – | – | – | scoped | – | – | – | – | – | – |
+| `AcknowledgeEndingNotice` | own | – | – | – | – | – | – | – | – | – | – | – |
+| `CreateReferralLink`, `SendReferralInvite`, `RevokeReferralLink` (v1) | own | – | – | – | revoke | – | – | – | – | – | – | – |
+| `AttributeReferral`, `QualifyReferral` (v1) | – | – | – | – | – | – | – | – | – | – | – | ✓ |
+| `DisqualifyReferral` (v1) | – | – | – | – | ✓ | – | – | – | – | – | – | – |
+| `GetPractitionerHome`, `ListBoardForPractitioner`, `GetOffer`, `GetSigningDocuments`, `GetOnboarding`, `GetEndingNotice`, `GetReferrals` | own | – | – | – | scoped | scoped | – | – | – | masked | – | – |
+| `GetMatchExplanation` | own | – | – | – | scoped | scoped | – | – | ✓ | masked | – | – |
 | `GetPanelOutlook`, `GetPanelStatus`, `GetInvite` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ (public subset) | ✓ |
-| `GetCapacityPlanner` | — | — | — | — | ✓ | read | — | — | ✓ | — | — | — |
-| `GetStaffing` | — | — | — | — | scoped | scoped | — | — | read | — | — | — |
-| `ReplayMatchRun` | — | — | — | — | — | — | — | — | ✓ | — | — | — |
-| `GetWindDownPlan` | — | — | — | — | — | scoped | scoped | scoped | — | — | — | — |
-| `GetPanelBuilder`, `GetEngagementStaffingCounts` | — | own tenant | own tenant | own tenant | scoped | scoped | — | — | — | — | — | ✓ |
-| `GetDirectory` (v1) | — | contract | contract | contract | — | — | — | — | — | — | — | — |
-| `GetPanelCapacity`, `GetPlacementTerms`, `ListActivePlacements`, `GetPlacementSummary`, `CountDirectoryViews`, `ListReferralLinks`, `ExportPractitionerData`, `GetWaitlistContact` | own (`GetPlacementTerms`) | — | — | — | scoped | scoped | — | — | — | — | — | ✓ |
+| `GetCapacityPlanner` | – | – | – | – | ✓ | read | – | – | ✓ | – | – | – |
+| `GetStaffing` | – | – | – | – | scoped | scoped | – | – | read | – | – | – |
+| `ReplayMatchRun` | – | – | – | – | – | – | – | – | ✓ | – | – | – |
+| `GetWindDownPlan` | – | – | – | – | – | scoped | scoped | scoped | – | – | – | – |
+| `GetPanelBuilder`, `GetEngagementStaffingCounts` | – | own tenant | own tenant | own tenant | scoped | scoped | – | – | – | – | – | ✓ |
+| `GetDirectory` (v1) | – | contract | contract | contract | – | – | – | – | – | – | – | – |
+| `GetPanelCapacity`, `GetPlacementTerms`, `ListActivePlacements`, `GetPlacementSummary`, `CountDirectoryViews`, `ListReferralLinks`, `ExportPractitionerData`, `GetWaitlistContact` | own (`GetPlacementTerms`) | – | – | – | scoped | scoped | – | – | – | – | – | ✓ |
 
 "Scoped" means the staff grant's client scope covers the row's `lab_org_id` (A-29). No lab role can call any command that takes a practitioner ID (C20).
 
@@ -2177,13 +2177,13 @@ Every table: `enable` and `force row level security`. Writer policies (`for inse
 | `panels` | `panels__select__staff` | select | authenticated | `(select app.staff_can('panels:read'))` |
 | `panel_memberships` | `panel_memberships__select__owner` | select | authenticated | `practitioner_id = (select app.practitioner_id())` |
 | `panel_memberships` | `panel_memberships__select__staff` | select | authenticated | `(select app.staff_can('panels:read'))` |
-| `panel_memberships` | `panel_memberships__update__owner_leave` | — | — | None: `LeavePanel` runs as writer after domain authorisation |
+| `panel_memberships` | `panel_memberships__update__owner_leave` | – | – | None: `LeavePanel` runs as writer after domain authorisation |
 | `intake_settings`, `demand_forecasts`, `expected_wait_publications` | `<table>__select__staff` | select | authenticated | `(select app.staff_can('panels:read'))` |
 | `waitlist_subscriptions` | `waitlist_subscriptions__select__staff` | select | authenticated | `(select app.staff_can('waitlist:read_masked'))`; the `email` column is revoked from `authenticated` (column grant) and read only by `app_system` |
 | `waitlist_notifications` | `waitlist_notifications__select__staff` | select | authenticated | `(select app.staff_can('waitlist:read_masked'))` |
 | `panel_specs`, `panel_spec_requirements`, `panel_spec_composition_targets` | `<table>__select__tenant` | select | authenticated | `(select app.has_lab_permission(lab_org_id, 'panel_specs:read'))` |
 | same | `<table>__select__staff` | select | authenticated | `(select app.staff_can('matching:read', lab_org_id))` |
-| same | `<table>__update__tenant_draft` | — | — | None: drafts are saved through `SavePanelSpecDraft` as writer (lab self-service through a command keeps the immutability trigger the single source of truth) |
+| same | `<table>__update__tenant_draft` | – | – | None: drafts are saved through `SavePanelSpecDraft` as writer (lab self-service through a command keeps the immutability trigger the single source of truth) |
 | `matching_policy_versions` | `matching_policy_versions__select__public` | select | anon, authenticated | `status in ('published','superseded')` |
 | `matching_policy_versions` | `matching_policy_versions__select__staff` | select | authenticated | `(select app.staff_can('matching:read'))` |
 | `candidate_features` | `candidate_features__select__system` | select | app_system | `true` (no `authenticated` policy: staff and practitioners see derived, masked facts through queries) |
@@ -2196,12 +2196,12 @@ Every table: `enable` and `force row level security`. Writer policies (`for inse
 | `document_signatures` | `document_signatures__select__staff` | select | authenticated | `(select app.staff_can('offers:read', lab_org_id))`; `typed_name` masked unless revealed (Ops §0.8) |
 | `placements`, `placement_rate_changes`, `placement_onboarding_steps` | `<table>__select__owner` | select | authenticated | `practitioner_id = (select app.practitioner_id())` (steps and changes through the parent placement) |
 | same | `<table>__select__staff` | select | authenticated | `(select app.staff_can('placements:read', lab_org_id))` |
-| `placements` | `placements__select__tenant` | — | — | None: labs read `GetEngagementStaffingCounts` (aggregate, suppressed) only (X10) |
+| `placements` | `placements__select__tenant` | – | – | None: labs read `GetEngagementStaffingCounts` (aggregate, suppressed) only (X10) |
 | `ending_notice_batches` | `ending_notice_batches__select__staff` | select | authenticated | `(select app.staff_can('placements:read', lab_org_id))` |
 | `ending_notices`, `ending_notice_amendments` | `<table>__select__owner` | select | authenticated | `practitioner_id = (select app.practitioner_id())` |
 | same | `<table>__select__staff` | select | authenticated | `(select app.staff_can('placements:read', lab_org_id))` |
 | `referral_codes` | `referral_codes__select__owner` | select | authenticated | `referrer_practitioner_id = (select app.practitioner_id())` |
-| `referral_codes` | `referral_codes__select__public_code` | — | — | None: `GetInvite` runs a `security definer` lookup by code, rate-limited, returning display fields only |
+| `referral_codes` | `referral_codes__select__public_code` | – | – | None: `GetInvite` runs a `security definer` lookup by code, rate-limited, returning display fields only |
 | `referrals` | `referrals__select__referrer` | select | authenticated | `exists (select 1 from staffing.referral_codes c where c.id = referral_code_id and c.referrer_practitioner_id = (select app.practitioner_id()))`; `invitee_email` column not granted |
 | `referrals` | `referrals__select__staff` | select | authenticated | `(select app.staff_can('referrals:decide'))` |
 
@@ -2248,7 +2248,7 @@ Every schedule below is a `platform.schedules` row declared in 14's `jobs.ts`; 2
 | `staffing.issue_ending_notices` | `IssueEndingNoticesWorkflow` on batch `approved` (`35` R-134) | (batch, notice) | One step per notice in its own transaction (§4.10) | Blocked notices listed; batch `partially_blocked`; alert |
 | `staffing.end_placements` | `25 * * * *` | (placement, end_on) | `EndPlacement` after `end_on` in the placement time zone | Retry; A-07 alert if a placement is past end and still `ending` |
 | `staffing.remind_unacknowledged_notices` | `0 9 * * *` | notice id | One reminder after `C2.ending_ack_reminder_days` | Skip on failure (acknowledgement never gates pay) |
-| `staffing.check_client_pauses` | Retired: replaced by the handler for `labs.project.pause_deadline_reached` (§5.4), so the decide-by rule lives only in 13 (`35` R-052) | — | — | — |
+| `staffing.check_client_pauses` | Retired: replaced by the handler for `labs.project.pause_deadline_reached` (§5.4), so the decide-by rule lives only in 13 (`35` R-052) | – | – | – |
 | `staffing.notify_waitlist` | `staffing.panel.intake_changed` (to open), `labs.engagement.opened`; drain `50 7 * * *` | (subscription, trigger_ref) | Schedules and emits `staffing.waitlist.notified` within the daily budget | Retry; budget overflow rolls to next day |
 | `staffing.purge_unconfirmed_waitlist` | `35 1 * * *` (as `app_retention`) | date | Hard-deletes unconfirmed subscriptions past TTL and expired confirmed ones; deletion receipts | Alert on failure (retention ≤ 7 days late, `01` §3.3) |
 | `staffing.expire_referral_attributions` (v1) | `45 1 * * *` | referral id | `expired`; erases invitee email | Retry |
@@ -2260,48 +2260,48 @@ Every schedule below is a `platform.schedules` row declared in 14's `jobs.ts`; 2
 
 | External system or module | Direction | Port (interface) | Data exchanged | Failure mode and fallback | Free-tier limit / upgrade trigger (ref `02`) |
 |---|---|---|---|---|---|
-| 11 Profile | in (queries, events) | `profile.GetProfile`, `GetReusableSteps`, `CountVerifiedPool`, `GetPseudonymousProfile`, `GetTaxonomy` | Features, pool counts, pseudonyms | Stale rows fail match runs closed; board shows "unavailable since" | — |
-| 12 Vetting | in/out | `vetting.CheckEligibility`; events; we serve `GetPanelCapacity` | Decisions, eligibility | Admission events retried; never lost (dead-letter alert) | — |
-| 13 Labs | in | `labs.GetEngagementTerms`, `ListEngagementListings`, `ListDemandSchedule` (`35` R-070), `GetProject` | Terms, listings, demand | Offers cannot be composed without terms (fail closed) | — |
-| 15 Work | in | `work.GetWeeklyHoursByField` (`35` R-070), events | Actual hours, training completion | Forecast falls back to declared × default α, flagged in method note | — |
-| 16 Quality | in | events | Calibration, Referee qualification | Onboarding step stays open | — |
-| 17 Pay | in (sync) | `pay.CalculateWindDown` (`mode = 'example'` and `'notice'`, `35` R-103), `GetRateCard`, `GetReferenceFxRate` (new), `GetPayOwed`, `GetPayOverview` | Wind-down, rates, FX | **Fail closed**: no notice without a computed amount (X8); no offer without a rate card | — |
-| 18 Standing | out (kernel), in (events) | `RecordDecision`, `OpenAccountReview`, `GetStandingStatus` | DRs, reviews, restrictions | Kernel failure aborts the transaction | — |
+| 11 Profile | in (queries, events) | `profile.GetProfile`, `GetReusableSteps`, `CountVerifiedPool`, `GetPseudonymousProfile`, `GetTaxonomy` | Features, pool counts, pseudonyms | Stale rows fail match runs closed; board shows "unavailable since" | – |
+| 12 Vetting | in/out | `vetting.CheckEligibility`; events; we serve `GetPanelCapacity` | Decisions, eligibility | Admission events retried; never lost (dead-letter alert) | – |
+| 13 Labs | in | `labs.GetEngagementTerms`, `ListEngagementListings`, `ListDemandSchedule` (`35` R-070), `GetProject` | Terms, listings, demand | Offers cannot be composed without terms (fail closed) | – |
+| 15 Work | in | `work.GetWeeklyHoursByField` (`35` R-070), events | Actual hours, training completion | Forecast falls back to declared × default α, flagged in method note | – |
+| 16 Quality | in | events | Calibration, Referee qualification | Onboarding step stays open | – |
+| 17 Pay | in (sync) | `pay.CalculateWindDown` (`mode = 'example'` and `'notice'`, `35` R-103), `GetRateCard`, `GetReferenceFxRate` (new), `GetPayOwed`, `GetPayOverview` | Wind-down, rates, FX | **Fail closed**: no notice without a computed amount (X8); no offer without a rate card | – |
+| 18 Standing | out (kernel), in (events) | `RecordDecision`, `OpenAccountReview`, `GetStandingStatus` | DRs, reviews, restrictions | Kernel failure aborts the transaction | – |
 | 22 Communications (Resend) | out (events) | `Notify` via event consumers | Offer, revision, expiry, admission, waitlist, ending-notice, slip, referral messages | Per-day budget: C2 notices take priority over waitlist mail; waitlist drains over days | Resend Free 100/day, 3,000/month: **Resend Pro ($20/month) before the first engagement with more than 60 practitioners or the first waitlist larger than 80 confirmed subscribers per field** (`02` row 9, R5) |
-| 26 Platform | out | `StartClock`/`StopClock` (`SLA-NOTICE`), `RecordAudit`, outbox, config parameters | Clocks, audit | Kernel; aborts on failure | — |
-| 25 Ops | in/out | `GetProtectedSettings`, `GetCommitmentParameter`; event `offer_parity.flagged` | Opt-ins, C-parameters | Missing parameter ⇒ command fails with `precondition` | — |
-| 20 Open Ledger | out (reporting views) | `staffing.rv_offers`, `rv_panel_memberships`, `rv_placements`, `rv_placement_endings`, `rv_rate_changes`, `rv_expected_waits` (§2.2; `35` R-008 replaced `rv_offers_weekly`, `rv_wait_published_vs_realised`, `rv_ending_notice_compliance`, `rv_time_to_first_engagement`, `rv_sector_disclosure`) | LG-OFFERED, LG-WAIT, LG-NOTICE, LG-TTFE, LG-RATE-CHG (LG-SECTOR moves to 13's `labs.rv_engagements`) | Views are read-only; schema changes versioned | — |
+| 26 Platform | out | `StartClock`/`StopClock` (`SLA-NOTICE`), `RecordAudit`, outbox, config parameters | Clocks, audit | Kernel; aborts on failure | – |
+| 25 Ops | in/out | `GetProtectedSettings`, `GetCommitmentParameter`; event `offer_parity.flagged` | Opt-ins, C-parameters | Missing parameter ⇒ command fails with `precondition` | – |
+| 20 Open Ledger | out (reporting views) | `staffing.rv_offers`, `rv_panel_memberships`, `rv_placements`, `rv_placement_endings`, `rv_rate_changes`, `rv_expected_waits` (§2.2; `35` R-008 replaced `rv_offers_weekly`, `rv_wait_published_vs_realised`, `rv_ending_notice_compliance`, `rv_time_to_first_engagement`, `rv_sector_disclosure`) | LG-OFFERED, LG-WAIT, LG-NOTICE, LG-TTFE, LG-RATE-CHG (LG-SECTOR moves to 13's `labs.rv_engagements`) | Views are read-only; schema changes versioned | – |
 | Cloudflare Turnstile | in | `BotCheck.verify(token)` | M-19, M-18 form tokens | Fail closed with "try again" (no silent accept) | Free, unlimited (`02` row 14) |
 | Cloudflare Workers Rate Limiting + Postgres counters | in | `RateLimiter` | Subscribe, invite lookups, referral sends | Postgres exact counter is authoritative | Included in Workers Paid (`02` row 13) |
 | Cloudflare Cron Triggers, Queues, Workflows | in | job runner port (ADR-0020) | Schedules in §7 as `platform.schedules` rows, `IssueEndingNoticesWorkflow` | Missed slot re-runs idempotently; Workflow resumes | One platform Cron Trigger for all modules (`35` R-140); this module adds ~20 schedule rows, not crons; 1 M queue ops, 500k Workflow steps/month (`02` row 12) |
-| Supabase Postgres | — | — | All tables | — | Free 500 MB; `candidate_features` and `match_candidates` are the largest tables here: estimate ≈ 2 KB per candidate row; prune runs older than 2 years (summaries kept) |
+| Supabase Postgres | – | – | All tables | – | Free 500 MB; `candidate_features` and `match_candidates` are the largest tables here: estimate ≈ 2 KB per candidate row; prune runs older than 2 years (summaries kept) |
 
 ## 9. Page mapping
 
 | Page ID | Page | Priority | This module's role (primary or contributes) | Queries used | Commands issued |
 |---|---|---|---|---|---|
-| E-15 | Home (dashboard) | MVP | Primary (composite) | `GetPractitionerHome`, `GetPanelOutlook` | — (links to E-17, E-20, E-40) |
-| E-16 | Briefs board (signed-in) | MVP | Primary | `ListBoardForPractitioner`, `GetMatchExplanation`, `GetPanelOutlook` | — (Apply goes to 12 `StartApplication`) |
+| E-15 | Home (dashboard) | MVP | Primary (composite) | `GetPractitionerHome`, `GetPanelOutlook` |, (links to E-17, E-20, E-40) |
+| E-16 | Briefs board (signed-in) | MVP | Primary | `ListBoardForPractitioner`, `GetMatchExplanation`, `GetPanelOutlook` |, (Apply goes to 12 `StartApplication`) |
 | E-17 | Engagement offer | MVP | Primary | `GetOffer` | `AcceptOffer`, `DeclineOffer` |
 | E-18 | Sign documents | MVP | Primary | `GetSigningDocuments` | `SignEngagementDocuments` |
 | E-19 | Panel outlook | v1 | Primary | `GetPanelOutlook`, `GetMatchExplanation` | `LeavePanel` |
-| E-20 | Engagement onboarding wizard | MVP | Primary | `GetOnboarding` | — (steps complete through other modules' events) |
+| E-20 | Engagement onboarding wizard | MVP | Primary | `GetOnboarding` |, (steps complete through other modules' events) |
 | E-40 | Engagement ending notice | MVP | Primary | `GetEndingNotice`, `ListBoardForPractitioner` (next work) | `AcknowledgeEndingNotice`, `WithdrawEndingNotice` (agreement) |
 | E-44 | Referrals | v1 | Primary | `GetReferrals` | `CreateReferralLink`, `SendReferralInvite`, `RevokeReferralLink` |
-| M-18 | Referral invite landing | v1 | Primary | `GetInvite`, `GetPanelStatus` | — (attribution on sign-up) |
+| M-18 | Referral invite landing | v1 | Primary | `GetInvite`, `GetPanelStatus` |, (attribution on sign-up) |
 | M-19 | Panel waitlist / notify me | MVP | Primary | `GetPanelStatus` | `SubscribeToWaitlist`, `ConfirmWaitlistSubscription`, `UnsubscribeFromWaitlist` |
 | L-07 | Expert sourcing: panel builder | MVP | Primary | `GetPanelBuilder` | `DraftPanelSpec`, `SavePanelSpecDraft`, `ConfirmPanelSpec`, `RequestPanelSpecChange` |
-| L-08 | Practitioner directory (anonymised) | v1 | Primary (aggregates MVP inside L-07) | `GetDirectory` | — (shortlist v1, Q-6) |
-| L-09 | Practitioner profile (client view) | v1 | Primary (shell; credentials from 11, record from 19) | `GetDirectory` | — |
+| L-08 | Practitioner directory (anonymised) | v1 | Primary (aggregates MVP inside L-07) | `GetDirectory` |, (shortlist v1, Q-6) |
+| L-09 | Practitioner profile (client view) | v1 | Primary (shell; credentials from 11, record from 19) | `GetDirectory` | – |
 | A-05 | Panel capacity planner | MVP | Primary | `GetCapacityPlanner` | `SetPanelIntake`, `PublishExpectedWait`, `CreatePanel` |
 | A-08 | Staffing and offers | MVP | Primary | `GetStaffing`, `ReplayMatchRun` | `ComputeMatches`, `ComposeOffer`, `SendOffers`, `ReviseOffer`, `WithdrawOffer`, `RaisePlacementRate`, `ReducePlacementHours`, `PublishMatchingPolicy` (method tab) |
 | A-10 | Engagement wind-down planner | MVP | Primary | `GetWindDownPlan` | `PrepareEndingNotices`, `IssueEndingNotices`, `ApproveEndingNotices`, `RejectEndingNotices`, `RetryBlockedNotices`, `CancelEndingNotices`, `AmendEndingNotice` |
-| E-05 | Application status (waiting room) | MVP | Contributes (panel outlook, "in line for the next opening, expected …") | `GetPanelOutlook` | — |
+| E-05 | Application status (waiting room) | MVP | Contributes (panel outlook, "in line for the next opening, expected …") | `GetPanelOutlook` | – |
 | E-23 | Engagement overview | MVP | Contributes (facts header, terms, ending banner) | `GetPlacementTerms`, `GetEndingNotice` | `RequestPlacementEnd` |
-| W-07 | No briefs available state | MVP | Contributes (outlook card, terms during the gap) | `GetPanelOutlook`, `GetPlacementTerms` | — |
-| L-04 | Project overview | MVP | Contributes (panel status card) | `GetEngagementStaffingCounts`, `GetPanelBuilder` (forming status) | — |
-| M-03 | Field landing | MVP | Contributes (panel status card, LG-WAIT) | `GetPanelStatus` | — |
-| M-04 | Open briefs board (public) | MVP | Contributes (panel teaser, empty-state expected date, places) | `GetPanelStatus`, `GetEngagementStaffingCounts` | — |
+| W-07 | No briefs available state | MVP | Contributes (outlook card, terms during the gap) | `GetPanelOutlook`, `GetPlacementTerms` | – |
+| L-04 | Project overview | MVP | Contributes (panel status card) | `GetEngagementStaffingCounts`, `GetPanelBuilder` (forming status) | – |
+| M-03 | Field landing | MVP | Contributes (panel status card, LG-WAIT) | `GetPanelStatus` | – |
+| M-04 | Open briefs board (public) | MVP | Contributes (panel teaser, empty-state expected date, places) | `GetPanelStatus`, `GetEngagementStaffingCounts` | – |
 
 ## 10. Invariants and edge cases
 

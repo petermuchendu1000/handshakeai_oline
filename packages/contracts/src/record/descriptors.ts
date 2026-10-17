@@ -300,7 +300,7 @@ export const GetLevel = queryDescriptor({
 
 /**
  * `ListLevels` (16 sync, system and staff only): the batch form of `GetLevel`, so a caller that holds many
- * practitioners — 16's `quality.cohort_fairness`, which needs a `level:` cohort — reads their levels in one query
+ * practitioners, 16's `quality.cohort_fairness`, which needs a `level:` cohort, reads their levels in one query
  * instead of one round trip each, or dropping the cohort. One row per practitioner that has a current level in
  * scope; a practitioner with none is simply absent, as in `profile.GetCohortAttributes`. Pseudonymous: a level and
  * a field, never a name. `capabilities` is left to `GetLevel`, which answers for one person in their own context.

@@ -85,8 +85,8 @@ export const UpsertCalendarHolidays = defineCommand({
 });
 
 /**
- * ExplainBreach (26 §5.1, §4.5 step 6, C6). The outcome stays `missed` — a breach is never silenced, only
- * explained — and the note is linted so the Ledger footnote can carry no personal data.
+ * ExplainBreach (26 §5.1, §4.5 step 6, C6). The outcome stays `missed`, a breach is never silenced, only
+ * explained, and the note is linted so the Ledger footnote can carry no personal data.
  */
 export const ExplainBreach = defineCommand({
   name: 'platform.ExplainBreach',

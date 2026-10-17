@@ -69,7 +69,7 @@ export default async function Page() {
             <tbody>
               {data.grants.map((g) => (
                 <tr key={g.grantId}>
-                  <Td>{g.displayName ?? '—'}</Td>
+                  <Td>{g.displayName ?? '–'}</Td>
                   <Td>{g.roleName}</Td>
                   <Td>{g.clientScope === 'all' ? t('A-29.grants.allClients') : t('A-29.grants.listedClients', { count: g.clientCount })}</Td>
                   <Td>{g.fieldScope === 'all' ? t('A-29.grants.allFields') : t('A-29.grants.listedFields')}</Td>

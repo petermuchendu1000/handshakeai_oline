@@ -50,8 +50,8 @@ export async function completeTotpChallenge(
 }
 
 /**
- * E-50 "Turn off two-step sign-in". The provider's factor list decides whether this is the last factor — the
- * database holds no factor rows — and the deletion itself is the after-commit step (00 §10): the command has
+ * E-50 "Turn off two-step sign-in". The provider's factor list decides whether this is the last factor, the
+ * database holds no factor rows, and the deletion itself is the after-commit step (00 §10): the command has
  * already lowered the session to `aal1` and superseded the recovery codes, so a failed provider call leaves an
  * account that is *less* trusted than before, never more.
  */

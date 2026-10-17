@@ -132,7 +132,7 @@ export default async function Page() {
                     <code className="pa-mono">{q.fieldId}</code> · {q.status.replace(/_/g, ' ')}
                   </p>
                   <p className="pa-q-meta">
-                    {q.lastCalibratedAt === null ? '—' : t('E-45.qualifications.calibrated', { at: when(q.lastCalibratedAt) })}
+                    {q.lastCalibratedAt === null ? '–' : t('E-45.qualifications.calibrated', { at: when(q.lastCalibratedAt) })}
                   </p>
                 </li>
               ))}

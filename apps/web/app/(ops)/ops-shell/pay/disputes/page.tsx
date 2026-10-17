@@ -34,7 +34,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           {!d || d.disputes.length === 0 ? <EmptyState title={t('A-19.disputes.empty')} /> : (
             <Table caption={t('A-19.disputes.title')} captionHidden density="compact">
               <thead><tr><Th>{t('A-19.disputes.ref')}</Th><Th>{t('A-19.disputes.category')}</Th><Th>{t('A-19.disputes.status')}</Th><Th>{t('A-19.disputes.decideBy')}</Th></tr></thead>
-              <tbody>{d.disputes.map((q) => <tr key={q.disputeId}><Td>{q.ref}</Td><Td>{q.category}</Td><Td><StatusChip tone={payQueryTone(q.status)}>{q.status}</StatusChip></Td><Td>{q.decideByOn ? when(q.decideByOn) : '—'}</Td></tr>)}</tbody>
+              <tbody>{d.disputes.map((q) => <tr key={q.disputeId}><Td>{q.ref}</Td><Td>{q.category}</Td><Td><StatusChip tone={payQueryTone(q.status)}>{q.status}</StatusChip></Td><Td>{q.decideByOn ? when(q.decideByOn) : '–'}</Td></tr>)}</tbody>
             </Table>
           )}
         </Card>

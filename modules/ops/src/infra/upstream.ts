@@ -29,7 +29,7 @@ export { ListRecentDecisions, GetDecisionTrail, GetDecisionRecord } from '@panth
  * `GetActiveRestrictions`), not from a `standing.ListRestrictions` of ops's own: that name is not registered
  * anywhere, so the panel answered `STANDING.QUERY_NOT_REGISTERED` and read "unavailable since" forever while the
  * query that answers it sat beside it in 18's contract. 18 answers every field ops reads, and `accountReviewRef`
- * besides — which is the `caseRef` this panel had been filling with null.
+ * besides, which is the `caseRef` this panel had been filling with null.
  */
 export { ListActiveRestrictions as ListRestrictions } from '@pantheons/contracts/standing';
 export { ListStaffGrants, GetRecoveryStatus } from '@pantheons/contracts/iam';

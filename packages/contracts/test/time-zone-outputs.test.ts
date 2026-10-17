@@ -6,7 +6,7 @@
  *
  * These outputs coerce rather than refuse, and the registry is why: `executeQuery`
  * (`packages/kernel/src/query.ts`) runs `descriptor.output.safeParse(result.value)` and returns `output.data`,
- * so a transform in an output actually reaches the caller — and a refusal becomes `outputInvalid`, failing the
+ * so a transform in an output actually reaches the caller, and a refusal becomes `outputInvalid`, failing the
  * whole query for a reader that did not write the row and cannot fix it. The owning module refuses at the write
  * (`labs.DefineEngagement`, `support.SetAccountTeamMember`, `profile.SetAvailability`); an answer that only
  * describes what is stored coerces. These tests pin both halves.

@@ -138,7 +138,7 @@ export async function DeliveriesSection({ actor, projectId }: { actor: ActorCont
                 </p>
                 {e.revisedOn === null ? null : (
                   <p className="pa-q-meta">
-                    {t('L-04.delivery.revised', { on: e.revisedOn, reason: e.revisionReason ?? '—' })}
+                    {t('L-04.delivery.revised', { on: e.revisedOn, reason: e.revisionReason ?? '–' })}
                   </p>
                 )}
                 <p className="pa-q-meta">{e.status.replace(/_/g, ' ')}</p>

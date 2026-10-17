@@ -107,7 +107,7 @@ export const PublishStandardRelease = defineCommand({
       // `recordDecision` answers the canonical typed id (`dcr_01M4K…`); every decision-record column in the schema
       // is `uuid`, so anything bound into SQL takes the database form. Writing the typed form raises
       // `invalid input syntax for type uuid`, which aborts the transaction and then surfaces as the abort
-      // (`25P02`) rather than as the type error — the real cause hidden behind its own consequence. Events keep the
+      // (`25P02`) rather than as the type error, the real cause hidden behind its own consequence. Events keep the
       // typed form (00 §9.1), and `recordAudit` accepts either since the shared fix in `packages/db/src/audit.ts`.
       const decisionRecordId = toUuid(dr.value.decisionRecordId);
       const releaseId = await newId(w);

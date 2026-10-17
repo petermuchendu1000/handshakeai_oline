@@ -22,7 +22,7 @@
  * §7.2 "Warnings": test IDs in code with no document row (docs drift); legacy spellings in documents.
  *
  * The split is deliberate and this file does not widen it. A gate that failed on documentation drift on its
- * first run would be switched off by the next person, and the check would be back where it started — a step whose
+ * first run would be switched off by the next person, and the check would be back where it started, a step whose
  * name promises something it does not do. So a documented ID with no test is an ERROR only while its module's
  * manifest says `built`, and a WARNING while the manifest says `skeleton`; the counts are reported separately and
  * both are always printed.
@@ -368,7 +368,7 @@ export interface CodeScan {
   readonly tests: readonly CodeTest[];
   readonly malformed: readonly MalformedCodeId[];
   /**
-   * Every title examined — the denominator the report prints, and what tells a documented ID that NO test
+   * Every title examined, the denominator the report prints, and what tells a documented ID that NO test
    * mentions from one a test mentions in the middle of its title (so A-27 will never see a result for it).
    */
   readonly examined: readonly ExaminedTitle[];
@@ -406,7 +406,7 @@ const VITEST_NAME_SEPARATOR = ' > ';
 
 /**
  * The call names Vitest's own collector declares a test or a suite with. Anything else at an entry's reported
- * location is NOT a test, whatever `vitest list` says it is — see `scanVitestList`.
+ * location is NOT a test, whatever `vitest list` says it is, see `scanVitestList`.
  */
 const TEST_CALLEES = new Set(['it', 'test', 'describe', 'suite', 'bench', 'fit', 'xit', 'fdescribe', 'xdescribe']);
 
@@ -443,7 +443,7 @@ export interface PhantomVitestEntry {
  *   - it is a DIFFERENT identifier → EXCLUDED and returned in `phantoms`. 17 of them: `testIdOf` (8),
  *     `tester` (8, `RuleTester.run` in the ESLint plugin's suite) and `testCommandEnvironment` (1);
  *   - there is NO identifier there (the character is `(`, `]` or `)`) → kept. That is the `test.each([…])('%s →
- *     %s', …)` shape, where Vitest points at the title's argument list rather than at the callee — 16 of them,
+ *     %s', …)` shape, where Vitest points at the title's argument list rather than at the callee, 16 of them,
  *     every one a real test. Rejecting those would have cost six `describe`-title mentions.
  * Excluding rather than keeping a wrong-identifier entry is the deliberate direction: a false "this control is
  * covered" hides a gap silently, while a false "no test carries it" is a loud warning.
@@ -553,7 +553,7 @@ export function scanPlaywrightList(report: unknown, repoRoot: string, rootDirFal
  * WHY A RUN AND NOT THE `.sql` FILES, MEASURED RATHER THAN ASSUMED. Reading the files statically was tried first,
  * because it needs no database and would let this gate run in `pr.yml`'s `verify` job. It does not work, in both
  * directions, against the 231 files and 4,072 assertions of this repository:
- *   - it MISSES 689 IDs the run carries, because many descriptions are built at run time — the `sec.cross_tenant_*`
+ *   - it MISSES 689 IDs the run carries, because many descriptions are built at run time, the `sec.cross_tenant_*`
  *     family is generated per table by the fixtures of 30 §5.3, and every `<schema>.<table>.append_only.*`
  *     assertion is generated inside `tests.assert_append_only`;
  *   - it INVENTS about 419, because a `'<schema>.<name>'` literal in a pgTAP file is far more often a table name
@@ -668,7 +668,7 @@ export interface RegistryInput {
    * Source names the caller has waived. 33 §7.2 has no waiver; the CLI's `--allow-uncollected` does, for the one
    * job that genuinely cannot hold the source (`pr.yml`'s `verify` has no database, so no pgTAP run). A waived
    * source is still printed as NOT COLLECTED and still stops the "documented ID with no test" check from running
-   * at all — it is never read as "nothing missing".
+   * at all, it is never read as "nothing missing".
    */
   readonly waived: readonly string[];
   /** `manifest.status` per module schema (33 §7.2 first error clause). */
@@ -704,7 +704,7 @@ export function buildRegistry(input: RegistryInput): RegistryResult {
 
   // An uncollected source is an ERROR, not an empty set. 33 §7.2's whole point is that absent evidence must not
   // read as passing evidence, and `cli-collect.ts` already refuses to write an empty report for the same reason.
-  // A source the caller waived is a warning instead — and either way the missing-test check below does not run.
+  // A source the caller waived is a warning instead, and either way the missing-test check below does not run.
   for (const source of input.sources) {
     if (source.collected) continue;
     const waived = input.waived.includes(source.name);
@@ -751,21 +751,21 @@ export function buildRegistry(input: RegistryInput): RegistryResult {
         severity: 'error',
         code: 'non_canonical_id_in_code',
         id: null,
-        message: `${bad.file}: ${bad.kind} test carries the legacy spelling \`${bad.written}\` (normalises to \`${normaliseTestId(bad.written)}\`); 33 §7.2 and §16 OBS-C1 say code uses the canonical form only — "${bad.title}"`,
+        message: `${bad.file}: ${bad.kind} test carries the legacy spelling \`${bad.written}\` (normalises to \`${normaliseTestId(bad.written)}\`); 33 §7.2 and §16 OBS-C1 say code uses the canonical form only, "${bad.title}"`,
       });
     } else {
       findings.push({
         severity: 'warning',
         code: 'id_shaped_title_in_code',
         id: null,
-        message: `${bad.file}: ${bad.kind} title starts with \`${bad.written}\`, which is ID-shaped but not canonical; it is most likely a command name used as a title, not a malformed ID (33 §7.2 gives no rule to tell them apart) — "${bad.title}"`,
+        message: `${bad.file}: ${bad.kind} title starts with \`${bad.written}\`, which is ID-shaped but not canonical; it is most likely a command name used as a title, not a malformed ID (33 §7.2 gives no rule to tell them apart), "${bad.title}"`,
       });
     }
   }
 
   // 33 §7.2 / §16 OBS-C2: "two tests in different modules claiming one control". After canonicalisation that is
   // one ID carried by tests under two different modules' trees. Files with no module attribution
-  // (`_catalogue`, `apps/e2e`, `tooling/arch`, `packages/*`) do not count as a claim — see `moduleOfPath`.
+  // (`_catalogue`, `apps/e2e`, `tooling/arch`, `packages/*`) do not count as a claim, see `moduleOfPath`.
   for (const [id, tests] of byId) {
     const modules = [...new Set(tests.map((t) => t.module).filter((m): m is string => m !== null))].sort();
     if (modules.length > 1) {
@@ -781,8 +781,8 @@ export function buildRegistry(input: RegistryInput): RegistryResult {
   // 33 §7.2 first error clause: a documented ID whose module is marked built, with no test carrying it.
   //
   // IT DOES NOT RUN AT ALL on an incomplete set of sources. With (say) no pgTAP run, every control whose only
-  // test is a pgTAP assertion — 38 of the 57 seeded into `ops.enforcement_controls`, per
-  // `tooling/release/sh/pgtap-tap.sh` — would be reported as having no test. A check that is wrong in that many
+  // test is a pgTAP assertion, 38 of the 57 seeded into `ops.enforcement_controls`, per
+  // `tooling/release/sh/pgtap-tap.sh`, would be reported as having no test. A check that is wrong in that many
   // places is worse than one that says it did not run.
   let documentedWithoutTest = 0;
   if (!missingTestCheckPerformed) {
@@ -803,7 +803,7 @@ export function buildRegistry(input: RegistryInput): RegistryResult {
     // A DIFFERENT DEFECT WITH THE SAME COUNT: the ID is in a test title, but not where 33 §7.2 says to put it
     // ("the test or `describe` title starts with the ID"). When this check was first run it found seven, among
     // them `test('iam.grant_above_read_requires_two_people, iam.grant_mirrors_to_client_audit and
-    // iam.grant_requires_expiry', …)`, which named three controls in one title and carried NONE of them —
+    // iam.grant_requires_expiry', …)`, which named three controls in one title and carried NONE of them,
     // only the LEADING token is the ID, and the comma after the first made even that non-canonical. Neither
     // this registry nor the A-27 reporter (`parseVitest`, same `testIdOf`) produces a result for such an ID, so
     // 25 records it as `error` and revokes its commitment: three of the seven were registered in
@@ -954,10 +954,10 @@ export function owedNotes(measurements: {
         '33 §7.2 Errors, second half of the first clause: "An ID named in a document whose module is marked built '
         + '(`manifest.status = \'built\'`) or whose command exists in a manifest, with no test carrying it."',
       whyUnsettled:
-        'The relative clause has two readings and §7.2 settles neither. (A) it qualifies the MODULE — a module is '
+        'The relative clause has two readings and §7.2 settles neither. (A) it qualifies the MODULE, a module is '
         + 'strict once any of its commands is in a manifest; every one of the 17 manifests already lists its full '
         + 'command set (they are generated from the documents by `tooling/arch`), so reading A makes all 17 modules '
-        + 'strict immediately and `manifest.status` pointless. (B) it qualifies the ROW — a documented test row whose '
+        + 'strict immediately and `manifest.status` pointless. (B) it qualifies the ROW, a documented test row whose '
         + '"Enforced by" column names a command that exists in a manifest. Reading B is the only one under which '
         + '`status` still means anything, but it still fires on rows whose command is declared and not yet written.',
       implemented:
@@ -971,7 +971,7 @@ export function owedNotes(measurements: {
         '§7.2 gives one canonical regex and no placeholder syntax, while 30 §5.3 and 13 §1.3 deliberately name '
         + 'families generated per table ("generated for every table with `lab_org_id`"). Expanding the family needs the '
         + 'table list, which is a database question, and 30 §5.3 already says "a migration that adds a table with '
-        + '`lab_org_id` and no generated test fails the RLS linter" — a different gate.',
+        + '`lab_org_id` and no generated test fails the RLS linter", a different gate.',
       implemented: 'Counted and listed as a warning; never matched against a test and never demanded.',
       measured: `${measurements.templated} templated IDs in the documents`,
     },
@@ -987,7 +987,7 @@ export function owedNotes(measurements: {
         '§7.2 "Collection" names the catalogue tests (§6.4, §6.5) and the drill tests (§10.3) of 33 and nothing else; '
         + '§7.4\'s column is headed "Property ID (module document ID where one exists)", and most of its rows repeat a '
         + 'module §10.1 row.',
-      implemented: 'Not collected — the column header is not an ID column.',
+      implemented: 'Not collected, the column header is not an ID column.',
       measured: `${measurements.propertyIdColumnRows} rows in that table`,
     },
     {
@@ -995,7 +995,7 @@ export function owedNotes(measurements: {
       whyUnsettled:
         '§7.2 warns on every one, but §6.5 GENERATES a per-table suite for every module (`<schema>.rls.<table>_…`, '
         + '`<schema>.<table>.append_only.…`, `sec.cross_tenant_*_<schema>_<table>`) and no document enumerates those '
-        + 'rows — §6.5 says so itself ("generated from the manifest; IDs per module"). So the count measures the size '
+        + 'rows, §6.5 says so itself ("generated from the manifest; IDs per module"). So the count measures the size '
         + 'of the generated suites far more than it measures drift, and the handful of real drift cases are lost in it.',
       implemented: 'Warned on every one, as §7.2 says, and the full list is in test-ids.json rather than the log.',
       measured: `${measurements.docsDrift} ids in code with no document row`,
@@ -1003,7 +1003,7 @@ export function owedNotes(measurements: {
     {
       question: 'May one test title carry several IDs, and may an ID appear anywhere but at the start?',
       whyUnsettled:
-        '§7.2 says the title "starts with the ID" and that "several cases may share one ID" — the converse (one case, '
+        '§7.2 says the title "starts with the ID" and that "several cases may share one ID", the converse (one case, '
         + 'several IDs) is not provided for, and `testIdOf` in `enforcement.ts` reads the leading token only, so a '
         + 'title naming three controls carries none of them. The same is true of the A-27 reporter, which is the '
         + 'consequence: 25 records each as `error` and revokes the commitment. The seven such titles this check '

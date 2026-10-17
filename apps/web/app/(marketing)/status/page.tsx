@@ -54,7 +54,7 @@ export default async function Page() {
           {/*
             * A component is shown as unaffected because no incident is open against it, not because anything has
             * just checked it. `tone="standing"` on that absence of evidence put a green tick beside every part of
-            * the service on the strength of nobody having reported a problem — a reassurance we had not measured.
+            * the service on the strength of nobody having reported a problem, a reassurance we had not measured.
             * The neutral chip and "No incident open" say exactly what the data supports; `restricted` still marks
             * a component an open incident names, because that one IS measured.
             */}
@@ -92,7 +92,7 @@ export default async function Page() {
                     <ul className="mk-list">
                       {i.updates.map((u) => (
                         <li key={u.recordedAt}>
-                          <time dateTime={u.recordedAt}>{when(u.recordedAt)}</time> — {u.body}
+                          <time dateTime={u.recordedAt}>{when(u.recordedAt)}</time>, {u.body}
                         </li>
                       ))}
                     </ul>

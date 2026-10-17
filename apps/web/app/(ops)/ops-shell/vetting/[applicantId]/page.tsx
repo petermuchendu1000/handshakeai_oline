@@ -12,7 +12,7 @@ import { aiSummaryTone, applicationTone } from '../_lib/tones';
 
 /**
  * A-03 Applicant case and decision, `/vetting/:applicationId` (ops). The file a reviewer reads: steps, credentials,
- * qualification results, the screening conversation, and the AI-assist summary — labelled as model-written, citing
+ * qualification results, the screening conversation, and the AI-assist summary, labelled as model-written, citing
  * its evidence, and deciding nothing (12 §2.2). The decision itself is made through the decision commands; this
  * build renders the case read-only and states that.
  */
@@ -27,7 +27,7 @@ export default async function Page({ params }: { params: Promise<{ applicantId: 
   const result = await runQuery(GetApplicantCase, actor, { applicationId: applicantId });
   const c = result.ok ? result.value : null;
   const tz = actor.timeZone;
-  const when = (iso: string | null) => (iso ? formatDate(iso, { timeZone: tz }) : '—');
+  const when = (iso: string | null) => (iso ? formatDate(iso, { timeZone: tz }) : '–');
 
   if (!c) {
     return (
@@ -102,7 +102,7 @@ export default async function Page({ params }: { params: Promise<{ applicantId: 
 
       {c.decisions.length > 0 ? (
         <Card title={t('E-05.detail.decisionTitle')} headingLevel={2}>
-          <ul>{c.decisions.map((d) => <li key={d.decisionId}><OutcomeChip outcome={d.outcome} /> {d.reasonCode}{d.whatWouldChange ? ` — ${d.whatWouldChange}` : ''}</li>)}</ul>
+          <ul>{c.decisions.map((d) => <li key={d.decisionId}><OutcomeChip outcome={d.outcome} /> {d.reasonCode}{d.whatWouldChange ? `, ${d.whatWouldChange}` : ''}</li>)}</ul>
         </Card>
       ) : null}
 

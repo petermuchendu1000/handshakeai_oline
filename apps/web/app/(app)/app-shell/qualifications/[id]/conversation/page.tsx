@@ -9,8 +9,8 @@ import { t, tDynamic } from '../../../_vetting/messages';
 
 /**
  * E-13 Screening conversation (v1), `/qualifications/:attemptId/conversation`. A paid conversation with an
- * experienced practitioner: the formats on offer, the booking, an adjustment request, and — when a recording is
- * taken — the honest note that it is encrypted and deleted on a stated date (C15; no worker spyware, P §3).
+ * experienced practitioner: the formats on offer, the booking, an adjustment request, and, when a recording is
+ * taken, the honest note that it is encrypted and deleted on a stated date (C15; no worker spyware, P §3).
  */
 export const pageId = 'E-13';
 export const dynamic = 'force-dynamic';

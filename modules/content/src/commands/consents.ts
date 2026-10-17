@@ -5,7 +5,7 @@
  * own action, needs no reason, and does the whole withdrawal inside one transaction: the consent is revoked with
  * its `withdrawal_due_at`, the document versions that rely on it are withdrawn, their documents are retired `gone`
  * (410 "This story was withdrawn at the practitioner's request"), the media assets are withdrawn for retention to
- * delete, and the caches are revalidated. Downstream modules need no handler — revocation is read-time only for 19
+ * delete, and the caches are revalidated. Downstream modules need no handler, revocation is read-time only for 19
  * and 25 (23 §5.3 note, Q-CNT-13).
  */
 import { defineCommand, ok } from '@pantheons/kernel';

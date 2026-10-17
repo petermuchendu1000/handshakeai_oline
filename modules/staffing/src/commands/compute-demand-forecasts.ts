@@ -34,7 +34,7 @@ export const ComputeDemandForecasts = defineCommand({
     // `PLATFORM.PARAMETER_MISSING` before the first panel was looked at: no forecast was ever computed, every
     // panel stayed `forecast_status = none`, and `SetPanelIntake` refused `STAFFING.FORECAST_NOT_CURRENT` for
     // ever. Each of the four is now read on the branch that uses it, and the branch fails closed and loud if
-    // the value it genuinely needs is still unset — the same correction `labs.SendSow` had (5d8272f).
+    // the value it genuinely needs is still unset, the same correction `labs.SendSow` had (5d8272f).
     const params = await readNumbers(ctx, ['C7.forecast_horizon_weeks', 'C7.intake_lookahead_weeks']);
     if (!params.ok) return params;
     const horizonWeeks = params.value['C7.forecast_horizon_weeks'];

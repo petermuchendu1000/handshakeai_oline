@@ -201,7 +201,7 @@ describe('catalogue', () => {
   /**
    * The assurance the generated file's header has always claimed and nothing enforced: the catalogue in code and
    * the notification-type migrations hold the same rows. Without it, a forward migration adding a type drifts from
-   * `CATALOGUE_ROWS` silently — and `comms.notify_from_catalogue` subscribes from the code side, so the drift
+   * `CATALOGUE_ROWS` silently, and `comms.notify_from_catalogue` subscribes from the code side, so the drift
    * decides what actually gets sent.
    */
   test('catalogue.matches_seed: the generated catalogue is what the migrations say', () => {

@@ -105,8 +105,8 @@ export function isValidTimeZone(timeZone: string): boolean {
  * specified` rather than returning anything. A zone that only fails validation at render time takes out a
  * whole server-rendered page, for one person, with no way to reproduce it from another account.
  *
- * Use this where a time zone is **chosen** — a project's working calendar, availability, team hours, quiet
- * hours — so a bad one is refused at the point someone can still fix it. Use `timeZoneOrUtcSchema` where the
+ * Use this where a time zone is **chosen**, a project's working calendar, availability, team hours, quiet
+ * hours, so a bad one is refused at the point someone can still fix it. Use `timeZoneOrUtcSchema` where the
  * value is **incidental**, such as a browser's guess at sign-in, where refusing is a worse answer than UTC.
  */
 export const timeZoneSchema = z

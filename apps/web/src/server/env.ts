@@ -50,7 +50,7 @@ export const serverEnvSchema = z.object({
    * public and is rendered into the widget on public forms (`(marketing)/_components/bot-check.tsx`).
    *
    * Both are optional, and deliberately so: no Turnstile widget exists on the Cloudflare account yet
-   * (`docs/founder_decisions_needed.md`). Absent they fail CLOSED, never open — with no site key there is no
+   * (`docs/founder_decisions_needed.md`). Absent they fail CLOSED, never open, with no site key there is no
    * widget and so no token, and with no secret the verification reports `unavailable`; either way every command
    * that requires the check refuses the submission (14 §8, 23 §8). The forms say so on the page rather than
    * accepting details they cannot store. Setting both turns the check on with no other change.

@@ -1,5 +1,10 @@
 import type { ElementType, ReactNode } from 'react';
-import type { LedgerFigure as LedgerFigureData, LedgerFigureState, LedgerPeriodType, LedgerValueKind } from '@pantheons/contracts/ledger';
+import type {
+  LedgerFigure as LedgerFigureData,
+  LedgerFigureState,
+  LedgerPeriodType,
+  LedgerValueKind,
+} from '@pantheons/contracts/ledger';
 import { Icon } from '../icons/Icon';
 import { cx } from '../internal/cx';
 import { msg } from '../messages';
@@ -16,7 +21,7 @@ import {
 /**
  * The figure contract returned by `ledger.GetLedgerFigure` (20 §4.7). `@pantheons/contracts/ledger` owns it
  * (`ledgerFigureSchema`); this package re-exports it under the name the components and the gallery already use, so
- * there is one definition instead of a structural mirror that can drift. The import is types only — nothing from
+ * there is one definition instead of a structural mirror that can drift. The import is types only, and nothing from
  * contracts (or `zod`) reaches the client bundle. `test/ledger-figure-contract.test.ts` keeps the two assignable.
  */
 export type { LedgerFigureData, LedgerFigureState, LedgerPeriodType, LedgerValueKind };

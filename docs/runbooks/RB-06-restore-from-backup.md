@@ -5,7 +5,7 @@ verified against the repository on 16 October 2026.*
 
 | | |
 |---|---|
-| Trigger | Data loss or corruption; AL-13 (no verified backup in 27 h, or restore drill failed/overdue > 35 days) means the *ability* to do this is broken — fix that first |
+| Trigger | Data loss or corruption; AL-13 (no verified backup in 27 h, or restore drill failed/overdue > 35 days) means the *ability* to do this is broken, fix that first |
 | Severity | P1 |
 | Commitments at risk | C5 (money), C15 and C16 (erased data must not come back), C6 (Ledger reproducibility); SLO-15 (RPO 24 h, RTO 8 h) has a zero error budget |
 | Who | Founder, with the offline `age` key (quarterly drill proves it works, `33` §10.3) |
@@ -25,7 +25,7 @@ citing the incident (`33` §10.4 item 2).
 4. Choose the restore point: the newest `db/daily/YYYY/MM/DD/` with a `manifest.json`, or a
    `db/predeploy/<sha>/` dump if the damage came from a migration.
 
-## 2. Diagnosis — is the backup good?
+## 2. Diagnosis, is the backup good?
 
 Read the chosen `manifest.json` from R2 before relying on it: file names and SHA-256 of each encrypted
 file, row counts of every append-only table, `max(recorded_at)` per ledger, the last sealed DR day and
@@ -37,7 +37,7 @@ aws --endpoint-url "$R2_ENDPOINT" s3 ls --recursive s3://pantheons-backups/db/da
 aws --endpoint-url "$R2_ENDPOINT" s3 cp s3://pantheons-backups/<prefix>/manifest.json .
 ```
 
-## 3. Fix — the restore, in this order (R-130)
+## 3. Fix, the restore, in this order (R-130)
 
 1. **Fetch and decrypt.** For each file in the manifest: copy it, check its SHA-256 against the
    manifest, then `age --decrypt -i <identity> <file> | zstd -d -c > <file without .zst.age>`. Use the
@@ -57,16 +57,16 @@ aws --endpoint-url "$R2_ENDPOINT" s3 cp s3://pantheons-backups/<prefix>/manifest
 5. **Erasure is re-applied before anything reopens.** Replay every `deletion-replay/` entry whose
    `executed_at` is after the dump's snapshot, as role `app_retention`, then run
    `platform.execute_retention` once with `as_of = now` (C15, C16; `34` §5.2 item 2). See
-   **Missing tooling** — the replay function and the log's writer are not implemented yet, so state in
+   **Missing tooling**, the replay function and the log's writer are not implemented yet, so state in
    the incident exactly what was and was not replayed.
 6. **Money.** Keep `pay.payouts_enabled` off until every provider transfer since the dump time is
    matched: `pay.IngestProviderReport` and `ReconcileProviderAccount` for the gap (`17` §4); unmatched
    provider lines become reconciliation exceptions resolved by finance with a DR. **Never re-send a pay
    run whose attempts might exist at a provider** (Stripe idempotency keys expire after 24 h; Wise
-   dedupes on `customerTransactionId`) — `33` §10.4 item 1.
+   dedupes on `customerTransactionId`), `33` §10.4 item 1.
 7. **Inbound gaps.** Replay provider webhooks for the gap from the providers' event APIs, re-fetch Didit
    results by vendor reference, and find storage objects without `platform.files` rows (quarantine them;
-   never auto-delete) — `33` §10.4 item 4.
+   never auto-delete), `33` §10.4 item 4.
 8. **Queues and Workflows.** Terminate Workflow instances created after the dump time before the
    dispatcher goes back on; an unknown event ID in a queued message is a no-op by design (`33` §10.4
    item 5).
@@ -84,7 +84,7 @@ aws --endpoint-url "$R2_ENDPOINT" s3 cp s3://pantheons-backups/<prefix>/manifest
 - `pay.reconcile_ledger_integrity` and `pay.rederive_statements` pass (RB-12 if not).
 - `ledger.verify_frozen_snapshots` passes.
 - `/api/health/deep` all true; three staff read pages render.
-- Elapsed time from download to app boot recorded — the RTO measurement (SLO-15 target 8 h).
+- Elapsed time from download to app boot recorded, the RTO measurement (SLO-15 target 8 h).
 - Storage objects: a sample decrypts and matches `platform.files.sha256` (the quarterly drill's check).
 
 ## 5. Communication
@@ -94,12 +94,12 @@ aws --endpoint-url "$R2_ENDPOINT" s3 cp s3://pantheons-backups/<prefix>/manifest
   assessment if personal data was exposed rather than lost (`33` §10.4 item 6).
 - Disclosure wording about erased data surviving in encrypted backups until they age out is owned by
   `34` and rendered from the backup-age parameters (E-49, S-14, L-20). Do not write new wording here;
-  the legal period is D-08, still open — see `docs/founder_decisions_needed.md`.
+  the legal period is D-08, still open, see `docs/founder_decisions_needed.md`.
 
 ## 6. Record
 
 - Every re-recorded decision is a **new** Decision Record citing the incident, with the evidence that
-  survived outside the database (Resend's 30-day log, provider records) — `33` §10.4 item 2.
+  survived outside the database (Resend's 30-day log, provider records), `33` §10.4 item 2.
 - Reconciliation exceptions resolved with a DR each.
 - The restore itself: `platform.record_restore_drill` is for drills; a real restore is recorded in the
   incident and the ops log. Post-incident review within 5 business days.
@@ -121,7 +121,7 @@ aws --endpoint-url "$R2_ENDPOINT" s3 cp s3://pantheons-backups/<prefix>/manifest
   (`workflow_dispatch`, inputs `mode` and `sha`).
 - **The deletion-replay log has no writer.** `platform.mirror_deletion_receipt` (the 26 consumer that
   writes one JSON line per deletion receipt) exists only in the generated manifest, and
-  `platform.replay_deletion_entry(jsonb)` does not exist in the schema — `restore-drill.sh` fails the
+  `platform.replay_deletion_entry(jsonb)` does not exist in the schema, `restore-drill.sh` fails the
   `platform.drill.deletion_replay_applied` check explicitly when entries exist without that function,
   and passes with "0 entries" today. Step 3.5 therefore cannot be carried out as written; until both are
   built, a restore must state that erasure could not be replayed, and C15/C16 depend on it.

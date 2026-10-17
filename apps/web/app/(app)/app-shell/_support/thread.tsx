@@ -6,7 +6,7 @@
  *     (24 §4.3 item 4; A-30's rule that AI-written practitioner replies are labelled);
  *   - an internal note is drawn apart and labelled, so it can never be read as something the requester was sent;
  *   - the SLA line states the absolute reply-by instant or, when it has passed, that it is overdue and which role
- *     it went to (24 §4.7 item 2) — never a countdown (P5).
+ *     it went to (24 §4.7 item 2), never a countdown (P5).
  */
 import type { GetTicket } from '@pantheons/contracts/support';
 import { Card, EmptyState, StatusChip } from '@pantheons/ui';

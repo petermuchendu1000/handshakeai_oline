@@ -9,7 +9,14 @@
         "$ref": "#/$defs/EntityId"
       },
       "engagement_id": {
-        "$ref": "#/$defs/EntityId"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/EntityId"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "reason_code": {}
     },

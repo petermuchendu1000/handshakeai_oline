@@ -1,5 +1,5 @@
 /**
- * `e2e.handoff_*` — the hand-off contract suite of `32` §12.3 and `33` §7.9.
+ * `e2e.handoff_*`, the hand-off contract suite of `32` §12.3 and `33` §7.9.
  *
  * `32` §12.3: "every hand-off row in §3.12, §4.11 and §11 becomes `e2e.handoff_<nn>`, asserting that the consumer
  * is registered and that the payload carries the fields it reads." `32` §11's header says the same and adds the
@@ -8,7 +8,7 @@
  * composition root is the only package allowed to load every module.
  *
  * It lives below the browser: it loads `src/server/composition.ts` and reads `subscriptions`, the array the
- * outbox relay dispatches through (`26` §4.1). No database, no network, no clock, no environment variables — the
+ * outbox relay dispatches through (`26` §4.1). No database, no network, no clock, no environment variables, the
  * `CommandEnvironment` handed to each handler throws on first property access, so nothing can reach I/O.
  *
  * ---------------------------------------------------------------------------------------------------------------
@@ -24,7 +24,7 @@
  *
  * Neither ID needs registering in `ops.enforcement_controls`: `main.yml`'s `report` job passes `--known` to
  * `pnpm release:enforcement` (`.github/workflows/main.yml`), and `splitByRegistered` in
- * `tooling/release/src/enforcement.ts` drops unregistered names before the file is written — exactly because
+ * `tooling/release/src/enforcement.ts` drops unregistered names before the file is written, exactly because
  * `ops.RecordEnforcementTests` fails the WHOLE batch on one unregistered name
  * (`modules/ops/src/commands/jobs.ts`, `OPS.UNKNOWN_TEST_NAME`). These IDs are journey test IDs, not commitment
  * controls: `33` §7.10 registers the module §1.3 / §10.1 rows, which these are not.
@@ -137,7 +137,7 @@ const ROWS_J1: readonly Row[] = [
   {
     id: 'j1_15', label: 'work.brief.submitted', events: ['work.brief.submitted'],
     consumers: [{ module: 16, handler: 'sampling' }, { module: 17, handler: 'AccrueUnitPay' }],
-    notAssertable: ['the row\'s third consumer, 13 usage, was struck by CF-01 (§10, 35 R-051): 13 bills hours from work.work_session.closed, not work.brief.submitted — asserted as part of e2e.handoff_14 instead'],
+    notAssertable: ['the row\'s third consumer, 13 usage, was struck by CF-01 (§10, 35 R-051): 13 bills hours from work.work_session.closed, not work.brief.submitted, asserted as part of e2e.handoff_14 instead'],
   },
   { id: 'j1_16', label: 'work.work_session.closed', events: ['work.work_session.closed'], consumers: [{ module: 17, handler: 'AccrueWorkTime' }, { module: 25, handler: 'exposure' }, { module: 16, handler: 'time anomaly' }] },
   { id: 'j1_17', label: 'quality.review.started', events: ['quality.review.started'], consumers: [{ module: 15, handler: 'OpenReviewSession (HO-03, R-038)' }] },
@@ -150,7 +150,7 @@ const ROWS_J1: readonly Row[] = [
   {
     id: 'j1_24', label: 'record.level.changed', events: ['record.level.changed'],
     consumers: [{ module: 16, handler: 'Referee proposal' }, { module: 14, handler: 'features' }, { module: 18, handler: 'history' }, { module: 22, handler: 'notice (HO-10)' }],
-    notAssertable: ['the row marks 17 "(via GetLevel)" — a synchronous read through 19\'s query surface (03 §2.6 rule 2), not a subscription, so there is nothing in the registry to assert'],
+    notAssertable: ['the row marks 17 "(via GetLevel)", a synchronous read through 19\'s query surface (03 §2.6 rule 2), not a subscription, so there is nothing in the registry to assert'],
   },
 ];
 
@@ -198,7 +198,7 @@ const ROWS_J2: readonly Row[] = [
   },
   {
     id: 'j2_17', label: 'record.description.proposed', events: ['record.description.proposed'], consumers: [],
-    gaps: [{ module: 22, handler: 'to lab approvers (C11)', consequence: 'the descriptor exists (packages/contracts/src/record/events.ts) but NO module subscribes to record.description.proposed. HO-10 names it one of the three rows that block MVP ("Yes for rework, description approval and extension requests") and marks itself "Resolved by 35 R-034, R-045" — the resolution did not land for this event: a lab is never asked to approve a Record description, so C11 cannot be claimed. Owner: 22' }],
+    gaps: [{ module: 22, handler: 'to lab approvers (C11)', consequence: 'the descriptor exists (packages/contracts/src/record/events.ts) but NO module subscribes to record.description.proposed. HO-10 names it one of the three rows that block MVP ("Yes for rework, description approval and extension requests") and marks itself "Resolved by 35 R-034, R-045", the resolution did not land for this event: a lab is never asked to approve a Record description, so C11 cannot be claimed. Owner: 22' }],
   },
   { id: 'j2_18', label: 'platform.retention.executed, delivery.batch.content_deleted', events: ['platform.retention.executed', 'delivery.batch.content_deleted'], consumers: [{ module: 15, handler: 'MarkContentDeleted' }, { module: 26, handler: 'RefreshTenantSecurityProfile' }] },
 ];
@@ -215,7 +215,7 @@ const ROWS_HO: readonly Row[] = [
     consumers: [{ module: 15, handler: 'OpenReviewSession' }],
     payload: [{ event: 'quality.review.started', keys: ['referee_practitioner_id'] }],
     notAssertable: [
-      'the registration landed for BOTH events but the payload did not: quality.challenge.assigned declares only challenge_id, assignment_rule and decision_due_at (16 §5.3), so work.on_challenge_assigned (which gates on referee_practitioner_id === undefined) opens nothing and the second Referee\'s challenge time is never logged or paid — the C1 breach HO-03 says R-038 resolved, and Q-INV-19 in 16 §7 depends on it. 16 §5.2 says the event carries "Referee ID and decision date"; 16 §5.3 omits it. The two halves of 16 disagree, so the field is NOT asserted here and the conflict is reported.',
+      'the registration landed for BOTH events but the payload did not: quality.challenge.assigned declares only challenge_id, assignment_rule and decision_due_at (16 §5.3), so work.on_challenge_assigned (which gates on referee_practitioner_id === undefined) opens nothing and the second Referee\'s challenge time is never logged or paid, the C1 breach HO-03 says R-038 resolved, and Q-INV-19 in 16 §7 depends on it. 16 §5.2 says the event carries "Referee ID and decision date"; 16 §5.3 omits it. The two halves of 16 disagree, so the field is NOT asserted here and the conflict is reported.',
     ],
   },
   { id: '04', label: 'quality.submission.not_accepted (R-039)', events: ['quality.submission.not_accepted'], consumers: [{ module: 15, handler: 'MarkBriefNotAccepted' }, { module: 17, handler: 'D-26' }, { module: 22, handler: 'notification type' }] },
@@ -228,9 +228,9 @@ const ROWS_HO: readonly Row[] = [
     id: '10', label: 'notifications promised by producers with no row in 22 §5.4 (R-034, R-045)',
     events: ['quality.review.rework_requested', 'standing.appeal.extension_requested'],
     consumers: [{ module: 22, handler: 'a subscriber per event' }],
-    gaps: [{ module: 22, handler: 'record.description.proposed subscriber', event: 'record.description.proposed', consequence: 'the third of the three events HO-10 marks MVP-blocking has no subscriber in any module — see e2e.handoff_j2_17. Owner: 22' }],
+    gaps: [{ module: 22, handler: 'record.description.proposed subscriber', event: 'record.description.proposed', consequence: 'the third of the three events HO-10 marks MVP-blocking has no subscriber in any module, see e2e.handoff_j2_17. Owner: 22' }],
     notAssertable: [
-      'HO-10\'s fix is a disjunction — "22 adds a subscriber per event OR the producer changes its consumer column to in-app via query only" — so the seven non-MVP-blocking events it lists (record.level.changed, record.entry.created/.finalised, pay.late_pay.detected, pay.hold.forfeited, pay.payout_method.needs_attention, labs.invoice.overdue, standing.account_review.response_due_soon) cannot be asserted either way from the registry; only the three the row marks "Yes" are. record.level.changed is covered by e2e.handoff_j1_24.',
+      'HO-10\'s fix is a disjunction, "22 adds a subscriber per event OR the producer changes its consumer column to in-app via query only", so the seven non-MVP-blocking events it lists (record.level.changed, record.entry.created/.finalised, pay.late_pay.detected, pay.hold.forfeited, pay.payout_method.needs_attention, labs.invoice.overdue, standing.account_review.response_due_soon) cannot be asserted either way from the registry; only the three the row marks "Yes" are. record.level.changed is covered by e2e.handoff_j1_24.',
     ],
   },
   { id: '11', label: 'record.promotion.submitted (R-058)', events: ['record.promotion.submitted'], consumers: [{ module: 16, handler: 'StartCalibrationRound(referee_calibration)' }] },
@@ -252,7 +252,7 @@ const ROWS_HO: readonly Row[] = [
   {
     id: '16', label: 'pay.pay_run.prepared / .sent / .late, pay.payout.failed / .returned, pay.late_pay.detected, pay.reconciliation.exception_raised, pay.hold.created, pay.dispute.opened (R-035)',
     events: [], consumers: [],
-    notAssertable: ['R-035\'s fix is explicitly a choice not yet made — "Decide one source: either 25 consumes the pay events, or 17 drops 25 from its columns and A-01 reads pay.ListPayRuns / ListDisputesAndHolds". Neither branch is a registration this suite can require. Today no ops. consumer is registered for any of the nine events, which is the second branch; it becomes assertable once 17 §5.3\'s consumer column is settled.'],
+    notAssertable: ['R-035\'s fix is explicitly a choice not yet made, "Decide one source: either 25 consumes the pay events, or 17 drops 25 from its columns and A-01 reads pay.ListPayRuns / ListDisputesAndHolds". Neither branch is a registration this suite can require. Today no ops. consumer is registered for any of the nine events, which is the second branch; it becomes assertable once 17 §5.3\'s consumer column is settled.'],
   },
   {
     id: '17', label: 'ops.case.restriction_approved, ops.case.closed (R-062)',
@@ -296,16 +296,16 @@ function titleOf(row: Row): string {
   if (row.gaps?.length) bits.push(`KNOWN GAP: ${row.gaps.map((g) => `${g.module} ${g.handler}`).join('; ')}`);
   if (row.notAssertable?.length) bits.push('partly not assertable from the registry');
   if (row.consumers.length === 0 && !row.gaps?.length) bits.push('NOT ASSERTABLE from the registry');
-  return bits.join(' — ');
+  return bits.join(', ');
 }
 
 describe('e2e.handoff', () => {
-  it('e2e.handoff_row_census — the table holds every row of 32 §3.12, §4.11 and §11, each exactly once', () => {
+  it('e2e.handoff_row_census, the table holds every row of 32 §3.12, §4.11 and §11, each exactly once', () => {
     expect(ROWS_J1.map((r) => r.id)).toEqual(Array.from({ length: 24 }, (_, i) => `j1_${String(i + 1).padStart(2, '0')}`));
     expect(ROWS_J2.map((r) => r.id)).toEqual(Array.from({ length: 18 }, (_, i) => `j2_${String(i + 1).padStart(2, '0')}`));
     expect(ROWS_HO.map((r) => r.id)).toEqual(Array.from({ length: 20 }, (_, i) => String(i + 1).padStart(2, '0')));
     expect(ROWS).toHaveLength(62);
-    // Every row is in exactly one of three states, and the three cover all 62 — no row can fall between them.
+    // Every row is in exactly one of three states, and the three cover all 62, no row can fall between them.
     const asserts = ROWS.filter((r) => r.consumers.length > 0 || (r.payload?.length ?? 0) > 0);
     const gapOnly = ROWS.filter((r) => r.consumers.length === 0 && (r.payload?.length ?? 0) === 0 && (r.gaps?.length ?? 0) > 0);
     const nothing = ROWS.filter((r) => r.consumers.length === 0 && (r.payload?.length ?? 0) === 0 && (r.gaps?.length ?? 0) === 0);
@@ -314,19 +314,19 @@ describe('e2e.handoff', () => {
     for (const r of nothing) expect(r.notAssertable?.length ?? 0, `row ${r.id} asserts nothing and gives no reason`).toBeGreaterThan(0);
     // Printed so this suite's coverage is visible in the run, not only in this file.
     report(
-      `e2e.handoff: 62 rows — ${asserts.length} assert a registration or a payload (${asserts.filter((r) => (r.gaps?.length ?? 0) > 0).length} of them also record a gap), ` +
+      `e2e.handoff: 62 rows, ${asserts.length} assert a registration or a payload (${asserts.filter((r) => (r.gaps?.length ?? 0) > 0).length} of them also record a gap), ` +
         `${gapOnly.length} record only a gap, ${nothing.length} are not assertable from the registry: ${nothing.map((r) => r.id).join(', ')}`,
     );
   });
 
   for (const row of ROWS) {
-    it(`e2e.handoff_${row.id} — ${titleOf(row)}`, () => {
+    it(`e2e.handoff_${row.id}, ${titleOf(row)}`, () => {
       for (const c of row.consumers) {
         expect(registered(row.events, c.module), `${row.label}: no ${SCHEMA[c.module] as string}. consumer (${c.module} ${c.handler}) is registered for ${row.events.join(' | ')}; registered: ${row.events.flatMap((e) => consumersFor(e)).join(', ') || '(none)'}`).toBe(true);
       }
       for (const g of row.gaps ?? []) {
         const where = g.event === undefined ? row.events : [g.event];
-        expect(registered(where, g.module), `${g.event ?? row.label}: ${SCHEMA[g.module] as string}. IS now registered — this row's gap is fixed, so update the table in handoffs.test.ts. ${g.consequence}`).toBe(false);
+        expect(registered(where, g.module), `${g.event ?? row.label}: ${SCHEMA[g.module] as string}. IS now registered, this row's gap is fixed, so update the table in handoffs.test.ts. ${g.consequence}`).toBe(false);
       }
       if (row.family) {
         const prefix = `${SCHEMA[row.family.module] as string}.`;
@@ -352,8 +352,8 @@ describe('e2e.handoff', () => {
 // The global half: "the payload carries the fields it reads" over all 529 subscriptions, not only the 62 rows.
 // -----------------------------------------------------------------------------------------------------------------
 /**
- * `32` §11 asks the hand-off test to assert "that the payload carries the fields it reads". Read literally — every
- * payload key a handler touches must be declared — that is wrong here, because a tolerant read of an absent key is
+ * `32` §11 asks the hand-off test to assert "that the payload carries the fields it reads". Read literally, every
+ * payload key a handler touches must be declared, that is wrong here, because a tolerant read of an absent key is
  * correct by design and common: `modules/standing/src/subscribers.ts` has `s(e.payload['x'])` (null when absent)
  * and `id(p['practitioner_id']) ?? subject(e)` (the envelope's `subject_practitioner_id` is the real source).
  * 53 of the 529 subscriptions read at least one undeclared key and almost all of them are those two patterns, so
@@ -368,12 +368,12 @@ describe('e2e.handoff', () => {
  *   2. DISCOVER which undeclared keys the handler reads, with a proxy that passes JS intrinsics through to the
  *      real object (so `payload.constructor`, which `comms.webhook_fanout` touches on seven events, cannot show
  *      up as a field).
- *   3. FAITHFUL run: a plain object holding exactly the declared keys — which is what the producer emits.
+ *   3. FAITHFUL run: a plain object holding exactly the declared keys, which is what the producer emits.
  *   4. FULL runs: the same object plus the undeclared keys, one value-neutral candidate at a time.
  *
  * A finding needs FAITHFUL and some FULL to end differently. Since the two runs share one generator, one envelope
  * and one fixed candidate set, and neither can reach a clock, a socket or a database, **the only difference
- * between them is the presence of the undeclared keys** — so a difference is proof that the handler depends on a
+ * between them is the presence of the undeclared keys**, so a difference is proof that the handler depends on a
  * field its producer does not promise. Anything the generator gets wrong shows up in both runs and is reported
  * in neither. That is why this cannot cry wolf.
  *
@@ -384,11 +384,11 @@ describe('e2e.handoff', () => {
  *
  * Two classes are asserted, both deterministic and offline:
  *
- *   - **required read** — FAITHFUL is refused or throws and some FULL is accepted. This is the `String(e.payload
+ *   - **required read**, FAITHFUL is refused or throws and some FULL is accepted. This is the `String(e.payload
  *     ['ending_notice_id'])` shape: an absent key becomes the literal string `"undefined"`, fails a uuid parse or
  *     a `toUuid` conversion, and the person sees `<MODULE>.INTERNAL` (`packages/kernel/src/actor.ts`), which is
  *     how this class of bug survives.
- *   - **gated read** — FAITHFUL does nothing (or is refused) while some FULL reaches the command. The handler is
+ *   - **gated read**, FAITHFUL does nothing (or is refused) while some FULL reaches the command. The handler is
  *     dead, or takes a lesser path, for every event the producer actually emits.
  *
  * KNOWN LIMITS, so the test is not read as stronger than it is (OWED, reported with this suite):
@@ -400,7 +400,7 @@ describe('e2e.handoff', () => {
  *     only a uuid column downstream rejects) is not reachable without a database.
  *   - Every descriptor is `.passthrough()` (`packages/contracts/src/<module>/events.ts`), so an undeclared key CAN reach
  *     a consumer if the producer emits one it never declared. A finding here is then "the contract is
- *     under-declared" rather than "the consumer is dead" — both are defects, and both are fixed by declaring the
+ *     under-declared" rather than "the consumer is dead", both are defects, and both are fixed by declaring the
  *     field, which is what `35` R-146 means by "the payload carries the fields it reads".
  */
 const UUID = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
@@ -549,9 +549,9 @@ const KNOWN_UNDECLARED: Readonly<Record<string, string>> = {
   'work.on_challenge_assigned|quality.challenge.assigned':
     'gated on referee_practitioner_id !== undefined; 16 §5.3 declares challenge_id, assignment_rule, decision_due_at. HO-03 claims R-038 resolved this; the handler landed, the payload did not, so the second Referee\'s challenge time is never logged or paid (C1, 16 Q-INV-19). 16 §5.2 says the event carries the Referee ID and §5.3 omits it: 16 contradicts itself. Fix belongs to 16 (declare and emit it); owner: 16.',
   'labs.on_item_finalised|quality.item.finalised':
-    'needs project_id and answers LABS.DEPENDENCY_UNAVAILABLE without it; 16 §5.3 declares item_verdict_id, item_id, version_no, how_reached, supersedes_id and names 13 a consumer "(usage)". So every per-item SOW\'s production_items usage line is lost and the event retries to the dead letter (26 §4.1), although 32 §4.11 row 9 says OK. 13\'s own batch handlers fall back to delivery.GetBatch for exactly this (labs/src/subscribers.ts batchProject), so the contained fix is the same fallback — modules/labs is owned elsewhere. OWED: 16 adds project_id, or 13 resolves it from quality.',
+    'needs project_id and answers LABS.DEPENDENCY_UNAVAILABLE without it; 16 §5.3 declares item_verdict_id, item_id, version_no, how_reached, supersedes_id and names 13 a consumer "(usage)". So every per-item SOW\'s production_items usage line is lost and the event retries to the dead letter (26 §4.1), although 32 §4.11 row 9 says OK. 13\'s own batch handlers fall back to delivery.GetBatch for exactly this (labs/src/subscribers.ts batchProject), so the contained fix is the same fallback, modules/labs is owned elsewhere. OWED: 16 adds project_id, or 13 resolves it from quality.',
   'content.on_agreement_computed|quality.agreement.computed':
-    'reads supersedes_snapshot_id ?? snapshot_id; 16 §5.3 declares run_id, project_id?, "scopes summary", as_of and 16 emits run_id, project_id?, as_of, scope_kind, delivery_batch_id?, snapshot_count — no snapshot id either way. 23 §5.4 requires the effect ("mark expert_ceiling drafts citing a superseded snapshot as stale"), so the hand-off cannot work. OWED: 16 adds the superseded snapshot ids, or 23 reads them from 16.',
+    'reads supersedes_snapshot_id ?? snapshot_id; 16 §5.3 declares run_id, project_id?, "scopes summary", as_of and 16 emits run_id, project_id?, as_of, scope_kind, delivery_batch_id?, snapshot_count, no snapshot id either way. 23 §5.4 requires the effect ("mark expert_ceiling drafts citing a superseded snapshot as stale"), so the hand-off cannot work. OWED: 16 adds the superseded snapshot ids, or 23 reads them from 16.',
   'content.on_engagement_listing_closed|labs.engagement.closed':
     '13 declares engagement_id and close_reason only, so no field page route tag can be revalidated on close; the handler still revalidates the field-independent list and sitemap tags. 23 §5.4 asks for the field pages on both events. OWED: 13 adds field_ids to .closed, or 23 resolves them from the engagement.',
 };
@@ -584,7 +584,7 @@ describe('e2e.handoff_payload_contract', () => {
       }
       const parsed = sub.descriptor.payload.safeParse(base);
       if (!parsed.success) {
-        bad.push(`${key}: the generated payload fails the descriptor's own schema — ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).slice(0, 3).join('; ')}`);
+        bad.push(`${key}: the generated payload fails the descriptor's own schema, ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).slice(0, 3).join('; ')}`);
         continue;
       }
 
@@ -622,20 +622,20 @@ describe('e2e.handoff_payload_contract', () => {
     genFailures = bad;
   }, 180_000);
 
-  it('e2e.handoff_payload_contract_probe — every subscription is exercised with a payload its own descriptor accepts', () => {
+  it('e2e.handoff_payload_contract_probe, every subscription is exercised with a payload its own descriptor accepts', () => {
     expect(genFailures, `the probe could not build a descriptor-valid payload for these, so they were NOT exercised:\n${genFailures.join('\n')}`).toEqual([]);
     expect(probes).toHaveLength(subs.length);
     report(`e2e.handoff_payload_contract: ${probes.length} subscriptions exercised, ${probes.filter((p) => p.undeclared.length > 0).length} read at least one undeclared payload key`);
   });
 
-  it('e2e.handoff_payload_contract_no_throw — no consumer throws on a payload its producer can emit', () => {
+  it('e2e.handoff_payload_contract_no_throw, no consumer throws on a payload its producer can emit', () => {
     const threw = probes.filter((p) => p.faithful.cls === 'threw').map((p) => `${p.key}: ${p.faithful.detail} (undeclared reads: ${p.undeclared.join(', ') || 'none'})`);
     // A throw escapes platform.deliver_event: the consumer receipt retries to the dead letter (A-29) and the
     // person sees <MODULE>.INTERNAL. `toUuid(String(e.payload['x']))` on an absent x throws exactly here.
     expect(threw, `consumers that throw on a descriptor-valid payload:\n${threw.join('\n')}`).toEqual([]);
   });
 
-  it('e2e.handoff_payload_contract_required_read — no consumer needs a payload field its producer does not declare', () => {
+  it('e2e.handoff_payload_contract_required_read, no consumer needs a payload field its producer does not declare', () => {
     const bad: string[] = [];
     for (const p of probes) {
       if (p.faithful.cls !== 'refused' && p.faithful.cls !== 'threw') continue;
@@ -648,7 +648,7 @@ describe('e2e.handoff_payload_contract', () => {
     expect(bad, `a required read of an undeclared field (the \`String(e.payload['x'])\` → "undefined" shape):\n${bad.join('\n')}`).toEqual([]);
   });
 
-  it('e2e.handoff_payload_contract_gated_read — no consumer is gated on a payload field its producer does not declare', () => {
+  it('e2e.handoff_payload_contract_gated_read, no consumer is gated on a payload field its producer does not declare', () => {
     const unexpected: string[] = [];
     const recorded: string[] = [];
     for (const p of probes) {
@@ -657,7 +657,7 @@ describe('e2e.handoff_payload_contract', () => {
       if (acts === undefined) continue;
       const line = `${p.key} is gated on ${p.undeclared.join(', ')}: on the payload its producer declares the handler ${p.faithful.cls === 'no-op' ? 'does nothing' : `is refused (${p.faithful.detail})`}; with ${acts.candidate} it reaches its command.`;
       if (KNOWN_UNDECLARED[p.key] === undefined) unexpected.push(line);
-      else recorded.push(`${p.key} — ${KNOWN_UNDECLARED[p.key] as string}`);
+      else recorded.push(`${p.key}, ${KNOWN_UNDECLARED[p.key] as string}`);
     }
     // Printed, not swallowed: the recorded differences are the open hand-offs this suite found.
     if (recorded.length > 0) report(`e2e.handoff_payload_contract: ${recorded.length} recorded gated reads:\n  ${recorded.join('\n  ')}`);
@@ -665,6 +665,6 @@ describe('e2e.handoff_payload_contract', () => {
     // Every recorded entry must still be reachable; a stale entry means the fix landed and the record should go.
     const live = new Set(probes.filter((p) => p.faithful.cls !== 'accepted' && p.fulls.some((f) => f.outcome.cls === 'accepted')).map((p) => p.key));
     const stale = Object.keys(KNOWN_UNDECLARED).filter((k) => !live.has(k));
-    expect(stale, `KNOWN_UNDECLARED entries the probe no longer reproduces — delete them and record the fix:\n${stale.join('\n')}`).toEqual([]);
+    expect(stale, `KNOWN_UNDECLARED entries the probe no longer reproduces, delete them and record the fix:\n${stale.join('\n')}`).toEqual([]);
   });
 });

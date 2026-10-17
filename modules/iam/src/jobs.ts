@@ -56,7 +56,7 @@ export const jobs: readonly JobDeclaration[] = [
   job('iam.lapse_unconfirmed_review_items', '11 6 * * *', LapseUnconfirmedReviewItems),
   job('iam.expire_access_requests', '7 * * * *', ExpireAccessRequests),
 
-  // Account closure (10 §7; C5, C15 — the two jobs a commitment depends on)
+  // Account closure (10 §7; C5, C15, the two jobs a commitment depends on)
   job('iam.reevaluate_account_closures', '21 5 * * *', ReevaluateAccountClosures, { isCommitmentCritical: true, maxRuntimeSeconds: 300 }),
   job('iam.execute_account_deletions', '25 * * * *', ExecuteAccountDeletions, { isCommitmentCritical: true, maxRuntimeSeconds: 300 }),
   job('iam.confirm_account_erasures', '*/15 * * * *', ConfirmAccountErasures, { isCommitmentCritical: true, maxRuntimeSeconds: 120 }),
@@ -78,7 +78,7 @@ export const jobs: readonly JobDeclaration[] = [
  * Jobs that must run **outside** a transaction because they call a provider, in the shape the composition
  * root's job dispatcher already understands (`apps/web/src/server/job-dispatch.ts`; the precedent is 11, 13
  * and 17). A `JobDeclaration` carries a command, and a command environment has no `random`, `hasher` or
- * `email` — which is exactly why the first-admin invitation could not be made from a subscriber or an
+ * `email`, which is exactly why the first-admin invitation could not be made from a subscriber or an
  * ordinary job, and why a new lab was created with nobody able to get in.
  *
  * `acceptUrlBase` is the **app** host, not the labs host: an invitee who has never signed in cannot complete
@@ -97,7 +97,7 @@ export const providerJobs: Readonly<
 };
 
 /**
- * `DataExportWorkflow` (10 §7 `iam.data_export`), in the shape the jobs route's workflow runners take — the
+ * `DataExportWorkflow` (10 §7 `iam.data_export`), in the shape the jobs route's workflow runners take, the
  * same shape 22 and 26 use. It is a flow and not a `JobDeclaration` for the reason the whole file above gives:
  * it calls fifteen other modules' export queries and then writes an object to a bucket, and one transaction
  * across all of that would roll back the first step on the last exporter's failure.

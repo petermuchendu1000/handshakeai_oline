@@ -6,7 +6,7 @@ Structure per `33` §13, adapted for a procedure. Commands verified against `14`
 
 | | |
 |---|---|
-| When it runs | A placement or a panel must end during the beta — before E-40 to E-43 exist, this is the path (`91` §4 FR4: "a rights-affecting step runs by runbook") |
+| When it runs | A placement or a panel must end during the beta, before E-40 to E-43 exist, this is the path (`91` §4 FR4: "a rights-affecting step runs by runbook") |
 | Commitments relied on | **C2** (notice and wind-down pay), C5 (pay effect stated; nothing forfeited), C1 (every minute paid) |
 | Who | Delivery lead prepares; a **second approver** (`finance_approver`; `qa_lead` when the reason is quality) approves |
 | Pages | A-10 wind-down planner → E-40 for the practitioner |
@@ -21,9 +21,9 @@ an ending notice (`35` R-103), and the whole path **fails closed**: if 17 cannot
 - Trailing hours exist for the expected-hours basis (the default rule is `higher_of`: offer hours vs the
   trailing 4-week average, D-27). Missing trailing hours blocks the notice.
 - An open account review for a practitioner in scope: A-10 warns. The ending may wait, or proceed with
-  only the disputed items held by 17 — it never proceeds by ignoring the review.
+  only the disputed items held by 17, it never proceeds by ignoring the review.
 - `C2` parameters must be approved, not `proposed`: `getParameter` fails closed on a `proposed`
-  commitment parameter (`25` §—). See Missing values.
+  commitment parameter (`25` §…). See Missing values.
 
 ## 2. The procedure (A-10)
 
@@ -61,7 +61,7 @@ an ending notice (`35` R-103), and the whole path **fails closed**: if 17 cannot
   date, the reason, the wind-down amount and the pay effect.
 - The wind-down pay line exists in 17 (`pay.pay_line.accepted` for `wind_down` lines) and is scheduled
   for the final pay date.
-- If the recomputation at pay time differs: the notice is a **floor** — a higher figure adds a top-up
+- If the recomputation at pay time differs: the notice is a **floor**, a higher figure adds a top-up
   line and alerts delivery lead and finance; a lower one changes nothing (`35` R-102).
 - `staffing.GetWindDownPlan` for the batch shows no outstanding item; A-10 shows the batch `approved`.
 - Standing history carries the ending; the practitioner keeps Pay and Standing access throughout
@@ -70,7 +70,7 @@ an ending notice (`35` R-103), and the whole path **fails closed**: if 17 cannot
 ## 4. Communication
 
 - The practitioner gets written notice **in-app and by email** through 22's template version named in
-  the batch (`91` §4 FR4). The notice states the pay effect (C5) — never a notice without it.
+  the batch (`91` §4 FR4). The notice states the pay effect (C5), never a notice without it.
 - The reason is the reason code's sentence, written for the person, not an internal label. Banned words
   and "final/no appeal" phrasing are rejected by the lint.
 - **C2 and C4 are not claimed during the beta** (`91` §4): the notice is honoured as a control, and
@@ -80,14 +80,14 @@ an ending notice (`35` R-103), and the whole path **fails closed**: if 17 cannot
 
 - DR `ENG-END/approve_batch` (second approver), plus `ENG-END/amend`, `ENG-END/withdraw` or
   `ENG-END/hours_reduced` as applicable; the placement's rate-lock DR stays untouched.
-- The practitioner-visible snapshot of the notice is stored with the decision — what was shown is part
+- The practitioner-visible snapshot of the notice is stored with the decision, what was shown is part
   of the record.
 - If the ending follows a quality finding, 14's `IssueEndingNotices` for `ENG-END/quality` also opens an
   account review in 18 (the review route; RB-FT4 covers it from there).
 
 ## Missing tooling and values
 
-- ~~`staffing.issue_ending_notices` cannot run~~ — **wired.** The flow is
+- ~~`staffing.issue_ending_notices` cannot run~~, **wired.** The flow is
   `modules/staffing/src/flows/ending-notices.ts`, bound in `apps/web/src/server/job-dispatch.ts` with
   `staffing-runtime.ts`, and it runs every ten minutes. It issues ONE NOTICE PER TRANSACTION, so what
   to expect when a pass does not go cleanly:
@@ -96,14 +96,14 @@ an ending notice (`35` R-103), and the whole path **fails closed**: if 17 cannot
     reported `succeeded`, because a blocked notice is the designed fail-closed outcome (`14` §4.10
     item 3) and a human clears it with `RetryBlockedNotices` on A-10, which the next pass then picks up.
   - the run is reported `failed` only when a step itself refused (the work listing, the batch's status
-    moves, or a notice that could not even be recorded as blocked — `unrecorded` in `output_summary`).
+    moves, or a notice that could not even be recorded as blocked, `unrecorded` in `output_summary`).
     An `unrecorded` notice is still `pending`, so the next pass retries it.
 - **No alert fires on a blocked notice.** The batch sits `partially_blocked` and A-10 lists it, as `14`
   §7 asks, but nothing pages anyone: H3 watches schedules, not batch outcomes, and the pass deliberately
   does not fail the run on a blocked notice. Until an alert exists, a blocked ending notice is found only
-  by someone looking at A-10 — check it daily during the beta.
+  by someone looking at A-10, check it daily during the beta.
 - **Notice days and the C2 minimum are not published.** `practitioner_notice_days` and
-  `lab_ending_notice_days` are per-engagement SOW terms (`13` §—) — so they come from the signed SOW —
+  `lab_ending_notice_days` are per-engagement SOW terms (`13` §…), so they come from the signed SOW,
   but the C2 **minimum** they must meet is a commitment parameter with no decided value, and
   `getParameter` fails closed on a `proposed` parameter. Not published; see
   `docs/founder_decisions_needed.md`.

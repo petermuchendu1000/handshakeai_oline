@@ -1,7 +1,7 @@
 /**
  * iam.DeclareConflict / iam.EndConflictDeclaration (10 §5.1, §2.2; `35` R-085; Ops §0.5, A-29, E-45).
  *
- * A person declares their own conflict — a staff member, a Panel Lead or a Referee saying "I must not decide
+ * A person declares their own conflict, a staff member, a Panel Lead or a Referee saying "I must not decide
  * about this person, practitioner or organisation". Nobody declares on someone else's behalf: the declarer is
  * always the actor. The rows are append-only, so ending a declaration is a new row pointing at the old one,
  * and `iam.ListDeclaredConflicts` returns only the ones still in force.

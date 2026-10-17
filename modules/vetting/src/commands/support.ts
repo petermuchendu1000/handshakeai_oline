@@ -53,7 +53,7 @@ export async function isOwnApplication(ctx: { tx: CommandContext['tx']; actor: A
  *
  * **Why the compute and not only the read.** 18 registering `application` and `qualification_attempt` makes the
  * query answerable; it does not make the answer true. With no source, every case answers an empty set, which a
- * conflict check reads as "nobody is excluded" — a fail-open that no test would notice. The facts are:
+ * conflict check reads as "nobody is excluded", a fail-open that no test would notice. The facts are:
  * `declared_conflict` from 10's `ListDeclaredConflicts` (who has declared a conflict about this applicant), and
  * `is_subject` for the applicant themself, which is what blocks a practitioner who also holds a staff grant from
  * being assigned to their own application by someone else (12 §10.2). 10 is read **before** `asWriter`, as the

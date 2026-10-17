@@ -19,7 +19,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: t('E-56.header.title') };
 
 const PATH = '/settings/protected';
-const hours = (sec: number | null): string => (sec === null ? '—' : `${Math.round((sec / 3600) * 10) / 10} h`);
+const hours = (sec: number | null): string => (sec === null ? '–' : `${Math.round((sec / 3600) * 10) / 10} h`);
 
 const NOTICES: Record<string, string> = {
   saved: 'E-56.settings.optedIn',

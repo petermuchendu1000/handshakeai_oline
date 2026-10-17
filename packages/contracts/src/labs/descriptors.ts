@@ -235,7 +235,7 @@ export const GetWorkflow = queryDescriptor({
  *
  * `credentials` carries the lab's own words (`requirement`), not a credential-type id from 11's taxonomy, and
  * `languages` carries codes with no proficiency. A consumer that gates on a typed credential or a language level
- * therefore cannot be served from here yet — that needs `EngagementRequirements` v2 and a migration, and guessing
+ * therefore cannot be served from here yet, that needs `EngagementRequirements` v2 and a migration, and guessing
  * an id would gate the wrong people.
  */
 const engagementRequirements = z.object({
@@ -252,7 +252,7 @@ const terms = z.object({
   /**
    * The field this engagement is priced and paneled on, and its sub-fields: `requirements.fieldIds` head and tail.
    * `DefineEngagement` resolves the rate card with `fieldIds[0]` (13 §4.8 item 1), so the head is the field of
-   * record — a different answer here would panel against a field the terms were not priced for. Null only when the
+   * record, a different answer here would panel against a field the terms were not priced for. Null only when the
    * requirements carry no field at all, which `DefineEngagement` does not allow.
    */
   fieldId: uuid.nullable(), subFieldIds: z.array(uuid),
@@ -273,11 +273,11 @@ const terms = z.object({
   standard: z.object({ standardId: uuid, title: z.string(), liveVersionLabel: z.string().nullable() }), reviewSampleRateBps: z.number().int().nullable(),
   /**
    * The engagement's real cap on places, for the system and for anyone entitled to it: 14's offer composer caps
-   * offers with it (I-7), so a default in either direction is wrong — "unlimited" over-offers beyond what can be
+   * offers with it (I-7), so a default in either direction is wrong, "unlimited" over-offers beyond what can be
    * honoured, and zero sends nothing. D-70 lets a lab decline to *print* the number on its public listing, which is
    * a display choice and not a secret from the system enforcing the cap: `app_system`, the tenant, staff and a
    * practitioner already on the engagement read the real count, and a caller reading only because the listing is
-   * live or closed sees what the listing shows. `placesCountWithheldFromListing` tells the two nulls apart — the
+   * live or closed sees what the listing shows. `placesCountWithheldFromListing` tells the two nulls apart, the
    * lab stated no cap (an offer must refuse) versus the lab withheld it from the listing (it must not).
    */
   placesCount: z.number().int().nullable(),
@@ -296,14 +296,14 @@ export const GetEngagementTerms = queryDescriptor({ name: 'labs.GetEngagementTer
  * L-04, and 13 §8 dashes anonymous out of that row while ticking it for `ListEngagementListings` and
  * `GetEngagementListing`. The schema says the same thing twice over: the `terms` shape above requires `labOrgId`,
  * `projectId`, `rateCardId` and `rateMethodVersionId`, and the `anon` role is granted *no* select on any of those
- * four columns — `supabase/migrations/20261008410200_labs_create_engagements.sql:437` ("anon reads listing facts
+ * four columns, `supabase/migrations/20261008410200_labs_create_engagements.sql:437` ("anon reads listing facts
  * only (column grant; never lab_org_id, project or rate-card refs); the public read model is
  * labs.public_engagement_facts"). So an anonymous read of the terms cannot be authorised *or* answered: widening
  * the guard only moves the refusal from `LABS.UNAUTHENTICATED` to `permission denied for table engagements`.
  *
  * E-01's audience is "New practitioner (no account), or a signed-out returning practitioner"
  * (`design_research/blueprint/03_practitioner_app_E01-E28.md`, E-01 "Audience"), and 12 §5.1 gives
- * `vetting.StartApplicationIntent` — an anonymous command — the single precondition "Target open". That fact is a
+ * `vetting.StartApplicationIntent`, an anonymous command, the single precondition "Target open". That fact is a
  * listing fact, so it is served here from `labs.public_engagement_facts`: the same rows, with the same
  * `listing_status in ('live','closed')` barrier, that M-04 and M-05 already publish to anyone. Nothing is
  * disclosed that a listing card does not already carry, and the tenant, project, rate-card and panel facts stay
@@ -311,7 +311,7 @@ export const GetEngagementTerms = queryDescriptor({ name: 'labs.GetEngagementTer
  *
  * `null` means "no public listing for this engagement id": the engagement may exist, but it is not one an
  * anonymous visitor may apply to. The two statuses are both answered because they close a target for different
- * reasons — the lab closed the engagement, or the listing came down — and 12 must not read one as the other.
+ * reasons, the lab closed the engagement, or the listing came down, and 12 must not read one as the other.
  */
 export const GetPublicEngagementFacts = queryDescriptor({
   name: 'labs.GetPublicEngagementFacts',
@@ -322,7 +322,7 @@ export const GetPublicEngagementFacts = queryDescriptor({
         engagementId: uuid,
         /** The listing's own state: `live` is applyable, `closed` is readable but shut (D-70 redirect window). */
         listingStatus: z.enum(['live', 'closed']),
-        /** `labs.engagements.status` — in the anon column grant, and the fact 12 §5.1 gates "Target open" on. */
+        /** `labs.engagements.status`, in the anon column grant, and the fact 12 §5.1 gates "Target open" on. */
         engagementStatus: z.string(),
         title: z.string(),
         closesOn: date.nullable(),
@@ -429,7 +429,7 @@ const demandWeek = z.object({
  *
  * `pipelineWeighting` says whether P(w) can be trusted: `weights_not_decided` means every `pipelineWeightedSeconds`
  * is 0 for want of D-38's weights, not because there is no pipeline. An empty `rows` means no project has an
- * engagement running in the window — a real absence of demand, which 14 is specified to treat as "no forecast"
+ * engagement running in the window, a real absence of demand, which 14 is specified to treat as "no forecast"
  * (X9), not as an outage.
  */
 export const ListDemandSchedule = queryDescriptor({
@@ -489,7 +489,7 @@ export const GetBillingSummary = queryDescriptor({
 /**
  * `GetLabOrgSetup` (10 system only, `35` R-070): what the first-admin invite needs about a new tenant (S-01).
  *
- * `orgName` is the lab org's own name — the one it is called in the portal, not `legalName`, which belongs on a
+ * `orgName` is the lab org's own name, the one it is called in the portal, not `legalName`, which belongs on a
  * contract, and not the first admin's name, which is a person. It is what the invitation names, so a new lab is not
  * invited to "your organisation" by a platform that appears not to know who they are.
  */

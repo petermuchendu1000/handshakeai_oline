@@ -1,6 +1,8 @@
 import type { ModuleManifest } from '@pantheons/kernel';
 import { describe, expect, test } from 'vitest';
 import { runChecks } from '../src/checks';
+import { topLevelKeys } from '../src/generate/emitted-keys';
+import type { DeclaredEvent, EmitSite, UnreadableEmit } from '../src/generate/emitted-keys';
 import type { OpaquePayloadRead, PayloadRead, PayloadShape, ReadGuard } from '../src/generate/payload-reads';
 import type { RecordedReasonCode } from '../src/generate/reason-codes';
 
@@ -324,7 +326,7 @@ describe('module manifest checks (33 §2.5)', () => {
   });
 
   // 13 guards the other half of a Decision Record. `record_decision` splits `reasonCode` on '/', so a bare code
-  // resolves to the family `<code>` and the empty code, matches nothing, and the command can never write — the
+  // resolves to the family `<code>` and the empty code, matches nothing, and the command can never write, the
   // same consequence as check 12's uncatalogued action, from a missing five-character prefix.
   describe('13: Decision Record reason codes are FAMILY/code in an allowed family', () => {
     const rc = (code: string | null, action: string | null = 'GOLD/publish', module = 'quality'): RecordedReasonCode => ({
@@ -405,5 +407,149 @@ describe('module manifest checks (33 §2.5)', () => {
         'warning|13 dr-reason-code-backlog-stale|work|work|TIME-CREDIT-OUTAGE is on the known backlog in tooling/arch/src/generate/reason-codes.ts but no recorded reason code matches it any more: delete the entry',
       ]);
     });
+  });
+
+  // 14 is check 11 read from the other end. 11 reports a SUBSCRIBER reading a key the producer does not declare;
+  // 14 reports the EMITTER sending one, which is the authoritative side, because the emit site is the truth and the
+  // descriptor is generated from a §5.3 cell that can be wrong about it. `payload` is `.passthrough()`, so the key
+  // travels, nothing fails, and every consumer is told it is not there, the defect is silent by construction,
+  // which is the whole reason it needs a gate.
+  describe('14: a command emits a payload key its own descriptor does not declare', () => {
+    const declared = (exportName: string, type: string, keys: string[]): [string, DeclaredEvent] => [exportName, { exportName, type, keys: new Set(keys) }];
+    const site = (exportName: string, keys: string[], module = 'staffing', line = 41): EmitSite => ({ module, file: `modules/${module}/src/commands/x.ts`, line, exportName, keys: new Set(keys) });
+    const withEmits = (
+      sites: EmitSite[],
+      declaredEvents: [string, DeclaredEvent][] = [declared('StaffingPlacementRateRaised', 'staffing.placement.rate_raised', ['placement_id'])],
+      known?: string[],
+      unreadable?: UnreadableEmit[],
+    ): string[] =>
+      runChecks([manifest('staffing', 14), manifest('work', 15)], {
+        ...ctx,
+        emittedKeys: {
+          declared: new Map(declaredEvents),
+          sites,
+          ...(known ? { known } : {}),
+          ...(unreadable ? { unreadable } : {}),
+        },
+      }).map((f) => `${f.severity}|${f.check}|${f.module}|${f.message}`);
+
+    test('passes when every emitted key is declared', () => {
+      expect(withEmits([site('StaffingPlacementRateRaised', ['placement_id'])])).toEqual([]);
+    });
+
+    test('errors on an emitted key the descriptor does not declare, naming what it does declare and the fix', () => {
+      const out = withEmits([site('StaffingPlacementRateRaised', ['placement_id', 'old_rate', 'new_rate'])]);
+      expect(out).toHaveLength(2);
+      expect(out[0]).toContain('error|14 emitted-key-not-declared|staffing|modules/staffing/src/commands/x.ts:41 emits `new_rate` on staffing.placement.rate_raised');
+      expect(out[0]).toContain('it declares [placement_id]');
+      expect(out[0]).toContain('`.passthrough()`');
+      expect(out[0]).toContain('§5.3 payload cell');
+      expect(out[1]).toContain('emits `old_rate`');
+    });
+
+    test('an emit of a descriptor this run did not read is left alone rather than guessed at', () => {
+      // A descriptor the generator does not own (hand-written, or in a schema whose events.ts failed to read) has
+      // no declared key set, and a check that treated "unknown" as "undeclared" would report every key it sends.
+      expect(withEmits([site('SomeHandWrittenEvent', ['anything', 'at', 'all'])])).toEqual([]);
+    });
+
+    test('the backlog downgrades the entry it names to a warning and nothing else', () => {
+      const out = withEmits(
+        [site('StaffingPlacementRateRaised', ['old_rate', 'new_rate'])],
+        [declared('StaffingPlacementRateRaised', 'staffing.placement.rate_raised', ['placement_id'])],
+        ['staffing|staffing.placement.rate_raised|old_rate'],
+      );
+      const errors = out.filter((x) => x.startsWith('error|'));
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toContain('emits `new_rate`');
+      const warnings = out.filter((x) => x.startsWith('warning|'));
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]).toContain('emits `old_rate`');
+      expect(warnings[0]).toContain('known backlog');
+    });
+
+    test('the backlog is keyed by module AND event, so it never silences the same key elsewhere', () => {
+      const out = withEmits(
+        [site('StaffingPlacementRateRaised', ['old_rate']), site('WorkSessionClosed', ['old_rate'], 'work', 88)],
+        [declared('StaffingPlacementRateRaised', 'staffing.placement.rate_raised', ['placement_id']), declared('WorkSessionClosed', 'work.work_session.closed', ['session_id'])],
+        ['staffing|staffing.placement.rate_raised|old_rate'],
+      );
+      expect(out.filter((x) => x.startsWith('error|'))).toHaveLength(1);
+      expect(out.filter((x) => x.startsWith('error|'))[0]).toContain('|work|modules/work/src/commands/x.ts:88');
+    });
+
+    test('a backlog entry no emitter sends undeclared any more warns that it is stale', () => {
+      expect(withEmits([site('StaffingPlacementRateRaised', ['placement_id'])], undefined, ['work|work.work_session.closed|rate'])).toEqual([
+        'warning|14 emitted-key-backlog-stale|work|work|work.work_session.closed|rate is on the known backlog in tooling/arch/src/generate/emitted-keys.ts but is no longer emitted undeclared: delete the entry',
+      ]);
+    });
+
+    test('an emit whose payload is not an object literal is reported as unchecked, never passed over', () => {
+      const out = withEmits([], undefined, undefined, [
+        { module: 'comms', file: 'modules/comms/src/jobs/dispatch.ts', line: 132, exportName: 'CommsMessageFailed', expression: 'payloadFor(message, failure)' },
+      ]);
+      expect(out).toHaveLength(1);
+      expect(out[0]).toContain('warning|14 emitted-payload-unreadable|comms|modules/comms/src/jobs/dispatch.ts:132 emits CommsMessageFailed');
+      expect(out[0]).toContain('payloadFor(message, failure)');
+      expect(out[0]).toContain('no static check can say which keys it sends');
+    });
+  });
+});
+
+// The scanner behind check 14. Its job is to answer one question about a `ctx.emit(D, { … })` call, which keys does
+// this payload SEND, and the two ways to get that wrong are opposite: miss a key spread in conditionally
+// (`...(x ? { k } : {})`), and so leave a real undeclared field invisible; or collect a key out of a NESTED object
+// (`rate: { amount_minor, currency }`) and report a field no event has. Both happened while this was being written.
+describe('emitted payload keys are read from the object literal (check 14 scanner)', () => {
+  test('plain keys at the top level, quoted or not', () => {
+    expect(topLevelKeys(`\n  placement_id: input.placementId,\n  'old-rate': old,\n`)).toEqual(['placement_id', 'old-rate']);
+  });
+
+  test('a nested object contributes its OWN key and none of its members', () => {
+    expect(topLevelKeys('session_id: id, rate: { amount_minor: 1200, currency: \'USD\' }')).toEqual(['session_id', 'rate']);
+  });
+
+  test('a conditional spread contributes its keys, because they ARE emitted', () => {
+    expect(topLevelKeys('run_id: r, ...(batchId ? { delivery_batch_id: batchId } : {})')).toEqual(['run_id', 'delivery_batch_id']);
+  });
+
+  test('a nested object INSIDE a conditional spread still contributes only the spread key', () => {
+    expect(topLevelKeys('id: a, ...(x ? { new_rate: { amount_minor: 1, currency: \'USD\' } } : {})')).toEqual(['id', 'new_rate']);
+  });
+
+  test('a shorthand property is a key, even with no colon to find it by', () => {
+    expect(topLevelKeys('pay_run_id: id, totals')).toEqual(['pay_run_id', 'totals']);
+  });
+
+  test('a spread of a variable adds nothing without a resolver, and does not swallow what follows', () => {
+    expect(topLevelKeys('...base, due_at: at')).toEqual(['due_at']);
+  });
+
+  test('a spread of a variable the resolver CAN see contributes that object’s keys', () => {
+    // `work.brief.resubmitted` is emitted as `{ ...base, rework_round, … }`, so without this every key of the
+    // shared submission payload was invisible to the check, which is how `pay_subject` sat undeclared.
+    const resolve = (name: string) => (name === 'base' ? ['brief_id', 'pay_subject'] : null);
+    expect(topLevelKeys('...base, rework_round: n', resolve)).toEqual(['brief_id', 'pay_subject', 'rework_round']);
+  });
+
+  test('a spread the resolver cannot resolve is not guessed at', () => {
+    expect(topLevelKeys('...fromAnotherFile, id: x', () => null)).toEqual(['id']);
+  });
+
+  test('a nested spread is resolved only where its keys would count', () => {
+    const resolve = () => ['amount_minor'];
+    expect(topLevelKeys('rate: { ...money }, id: x', resolve)).toEqual(['rate', 'id']);
+  });
+
+  test("a ternary's alternative is not a key", () => {
+    expect(topLevelKeys('outcome: met ? ok : no, stop_reason: r')).toEqual(['outcome', 'stop_reason']);
+  });
+
+  test('a colon inside a string or a comment is never read as a key', () => {
+    expect(topLevelKeys("clock_code: 'SLA:APPEAL', // note: not a key\n  subject_id: s, /* nor: this */")).toEqual(['clock_code', 'subject_id']);
+  });
+
+  test('a template literal is skipped whole', () => {
+    expect(topLevelKeys('action: `ENG-END/${reason}`, subject_type: t')).toEqual(['action', 'subject_type']);
   });
 });

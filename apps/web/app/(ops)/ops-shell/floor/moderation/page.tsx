@@ -61,7 +61,7 @@ export default async function Page() {
               {data.entries.map((e) => (
                 <tr key={e.id}>
                   <Td>{e.action}</Td>
-                  <Td>{e.rule ?? '—'}</Td>
+                  <Td>{e.rule ?? '–'}</Td>
                   <Td>{when(e.publishedAt)}</Td>
                 </tr>
               ))}

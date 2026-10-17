@@ -18,7 +18,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const query = await searchParams;
   const result = await runQuery(ListApplications, actor, {});
   const rows = result.ok ? result.value : [];
-  const when = (iso: string | null) => (iso ? formatDate(iso, { timeZone: actor.timeZone }) : '—');
+  const when = (iso: string | null) => (iso ? formatDate(iso, { timeZone: actor.timeZone }) : '–');
   const title = t('E-05.list.title');
 
   return (
@@ -43,9 +43,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               {rows.map((a) => (
                 <tr key={a.applicationId}>
                   <Td><Link href={`/applications/${a.applicationId}`}>{a.ref}</Link></Td>
-                  <Td>{a.targetTitle ?? a.fieldLabel ?? '—'}</Td>
+                  <Td>{a.targetTitle ?? a.fieldLabel ?? '–'}</Td>
                   <Td><AppStatusChip status={a.status} /></Td>
-                  <Td>{a.nextStepKind ? tDynamic(`component.vettingStep.${a.nextStepKind}`, 'component.vettingStep.decision') : '—'}</Td>
+                  <Td>{a.nextStepKind ? tDynamic(`component.vettingStep.${a.nextStepKind}`, 'component.vettingStep.decision') : '–'}</Td>
                   <Td>{when(a.decisionDueOn)}</Td>
                 </tr>
               ))}

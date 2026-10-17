@@ -55,7 +55,7 @@ const scopeInput = z.object({
  * `review_confirmed`, `review_not_confirmed`), and the function splits `reasonCode` on '/'
  * (`20261008200100_standing_create_kernel_commands.sql` step 2), so a bare code resolved to the family
  * `role_needed_for_work` and the EMPTY code, matched nothing, and every one of these commands failed
- * `STANDING.REASON_CODE_NOT_CURRENT` — no staff access could be granted, revoked, confirmed or lapsed at all.
+ * `STANDING.REASON_CODE_NOT_CURRENT`, no staff access could be granted, revoked, confirmed or lapsed at all.
  * The codes themselves were right and published under `ACCESS` all along; only the prefix was missing.
  *
  * The regex is the same guard labs, ops, profile and standing already put on their own reason codes, and it is
@@ -357,7 +357,7 @@ export const GrantStaffAccess = defineCommand({
     if (!dr.ok) return dr;
     // `ctx.recordDecision` answers the **typed** id `dcr_…` (00 §9.1), and every sink below takes a uuid:
     // `access_grants.decision_record_id`, `platform.start_clock`'s `::uuid` cast and this command's own
-    // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function — two forms
+    // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function, two forms
     // of one id inside a single function is how a missed conversion survives a reading.
     const decisionRecordId = toUuid(dr.value.decisionRecordId);
 
@@ -464,7 +464,7 @@ export const ApproveStaffAccessSecond = defineCommand({
     if (!dr.ok) return dr;
     // `ctx.recordDecision` answers the **typed** id `dcr_…` (00 §9.1), and every sink below takes a uuid:
     // `access_grants.decision_record_id`, `platform.start_clock`'s `::uuid` cast and this command's own
-    // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function — two forms
+    // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function, two forms
     // of one id inside a single function is how a missed conversion survives a reading.
     const decisionRecordId = toUuid(dr.value.decisionRecordId);
 
@@ -555,7 +555,7 @@ export const RevokeStaffAccess = defineCommand({
     if (!dr.ok) return dr;
     // `ctx.recordDecision` answers the **typed** id `dcr_…` (00 §9.1), and every sink below takes a uuid:
     // `access_grants.decision_record_id`, `platform.start_clock`'s `::uuid` cast and this command's own
-    // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function — two forms
+    // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function, two forms
     // of one id inside a single function is how a missed conversion survives a reading.
     const decisionRecordId = toUuid(dr.value.decisionRecordId);
 
@@ -638,7 +638,7 @@ export const InvokeBreakGlass = defineCommand({
     if (!dr.ok) return dr;
     // `ctx.recordDecision` answers the **typed** id `dcr_…` (00 §9.1), and every sink below takes a uuid:
     // `access_grants.decision_record_id`, `platform.start_clock`'s `::uuid` cast and this command's own
-    // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function — two forms
+    // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function, two forms
     // of one id inside a single function is how a missed conversion survives a reading.
     const decisionRecordId = toUuid(dr.value.decisionRecordId);
 
@@ -715,7 +715,7 @@ export const OffboardStaffMember = defineCommand({
       action: 'ACCESS/revoke',
       reasonCode: input.reasonCode,
       // Never "offboarding": the word is banned in every audience (playbook §5.2, lexicon `offboard`), and the
-      // recorder lints the reasoning, so the DR — and with it the revocation — was refused outright.
+      // recorder lints the reasoning, so the DR, and with it the revocation, was refused outright.
       reasoning: `This staff member's last day is ${input.endedOn}; every active grant of theirs ends with it.`,
       subject: { type: 'staff_member', id: input.staffMemberId },
       commitments: ['C16'],
@@ -724,7 +724,7 @@ export const OffboardStaffMember = defineCommand({
     if (!dr.ok) return dr;
     // `ctx.recordDecision` answers the **typed** id `dcr_…` (00 §9.1), and every sink below takes a uuid:
     // `access_grants.decision_record_id`, `platform.start_clock`'s `::uuid` cast and this command's own
-    // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function — two forms
+    // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function, two forms
     // of one id inside a single function is how a missed conversion survives a reading.
     const decisionRecordId = toUuid(dr.value.decisionRecordId);
 
@@ -849,7 +849,7 @@ export const ConfirmAccessReviewItem = defineCommand({
     if (!dr.ok) return dr;
     // `ctx.recordDecision` answers the **typed** id `dcr_…` (00 §9.1), and every sink below takes a uuid:
     // `access_grants.decision_record_id`, `platform.start_clock`'s `::uuid` cast and this command's own
-    // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function — two forms
+    // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function, two forms
     // of one id inside a single function is how a missed conversion survives a reading.
     const decisionRecordId = toUuid(dr.value.decisionRecordId);
 
@@ -925,7 +925,7 @@ export const RevokeAccessReviewItem = defineCommand({
      * commands, and §3.9 marks each "not own"). Nobody decides their own access, and here the guard also
      * keeps the reviewer able to finish: `app.staff_can` treats a grant with any revocation row as inert, so
      * revoking one's own grant mid-review silently strips `staff_access:approve` from the person doing the
-     * review — every remaining item then reads as IAM.NOT_FOUND under RLS and the review cannot be closed.
+     * review, every remaining item then reads as IAM.NOT_FOUND under RLS and the review cannot be closed.
      */
     if (reviewer.staffMemberId === grant.staffMemberId) return fail(IAM_ERRORS.selfAction);
     const grantee = await findStaffMember(ctx.tx, grant.staffMemberId);
@@ -942,7 +942,7 @@ export const RevokeAccessReviewItem = defineCommand({
     if (!dr.ok) return dr;
     // `ctx.recordDecision` answers the **typed** id `dcr_…` (00 §9.1), and every sink below takes a uuid:
     // `access_grants.decision_record_id`, `platform.start_clock`'s `::uuid` cast and this command's own
-    // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function — two forms
+    // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function, two forms
     // of one id inside a single function is how a missed conversion survives a reading.
     const decisionRecordId = toUuid(dr.value.decisionRecordId);
 
@@ -992,10 +992,10 @@ export const LapseUnconfirmedReviewItems = defineCommand({
   handler: async (ctx, input) => {
     const items = await findLapsedReviewItems(ctx.tx, input.batchSize);
     if (items.length === 0) {
-      // Nothing to decide, so no Decision Record is owed — and that is now DECLARED rather than left implicit.
+      // Nothing to decide, so no Decision Record is owed, and that is now DECLARED rather than left implicit.
       // Returning `ok` in silence made the kernel answer `IAM.DECISION_RECORD_MISSING` (`consequential` is a
       // property of the command, not of the run), so this sweep reported an internal error on every tick that
-      // had nothing to lapse — which is most of them, and which the dispatch door now correctly records as a
+      // had nothing to lapse, which is most of them, and which the dispatch door now correctly records as a
       // failed job run. The alternative, recording a Decision Record for "nothing happened", would put a false
       // entry in an append-only record to satisfy a check.
       ctx.noDecisionOwed('no access review item passed its due date, so no access was revoked and nothing was decided');
@@ -1005,7 +1005,7 @@ export const LapseUnconfirmedReviewItems = defineCommand({
       action: 'ACCESS/revoke',
       // `FAMILY/code`: `standing.record_decision` splits `reasonCode` on '/' and looks the halves up in the
       // published taxonomy, so the bare `review_not_confirmed` resolved to the family `review_not_confirmed`
-      // and the empty code — `STANDING.REASON_CODE_NOT_CURRENT`, and no access could ever be lapsed.
+      // and the empty code, `STANDING.REASON_CODE_NOT_CURRENT`, and no access could ever be lapsed.
       reasonCode: 'ACCESS/review_not_confirmed',
       reasoning: 'The quarterly access review closed without a confirmation, so the access ends (A-29).',
       subject: { type: 'access_review_item', id: items[0]?.itemId as string },
@@ -1015,7 +1015,7 @@ export const LapseUnconfirmedReviewItems = defineCommand({
     if (!dr.ok) return dr;
     // `ctx.recordDecision` answers the **typed** id `dcr_…` (00 §9.1), and every sink below takes a uuid:
     // `access_grants.decision_record_id`, `platform.start_clock`'s `::uuid` cast and this command's own
-    // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function — two forms
+    // `z.uuid()` output. Converted once, here, so only one form of the id exists in the function, two forms
     // of one id inside a single function is how a missed conversion survives a reading.
     const decisionRecordId = toUuid(dr.value.decisionRecordId);
     return ctx.asWriter('iam', async (w) => {

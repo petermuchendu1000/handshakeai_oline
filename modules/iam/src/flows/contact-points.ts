@@ -1,11 +1,11 @@
 /**
- * The E-09 phone flow (10 §4.9): everything around the two commands that is not one transaction — normalising
+ * The E-09 phone flow (10 §4.9): everything around the two commands that is not one transaction, normalising
  * and hashing the number and the code, and sending the code **after** the commit (00 §10: no provider call
  * inside a transaction).
  *
  * Two rules this file exists to keep:
  *   · the command never sees the 6-digit code, only its keyed hash (I-10-13);
- *   · a phone is a contact point, never an authentication factor (I-10-11) — nothing here touches a session,
+ *   · a phone is a contact point, never an authentication factor (I-10-11), nothing here touches a session,
  *     an assurance level or a factor.
  *
  * Until an SMS provider is contracted the runtime has no `sms` port and the flow answers

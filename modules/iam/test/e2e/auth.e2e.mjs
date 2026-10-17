@@ -25,7 +25,7 @@ mkdirSync(SHOTS, { recursive: true });
 const results = [];
 function check(id, ok, detail = '') {
   results.push({ id, ok, detail });
-  console.log(`${ok ? 'PASS' : 'FAIL'} ${id}${detail ? ` — ${detail}` : ''}`);
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${id}${detail ? `, ${detail}` : ''}`);
   if (!ok) process.exitCode = 1;
 }
 

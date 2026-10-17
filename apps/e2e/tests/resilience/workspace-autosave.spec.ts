@@ -1,11 +1,11 @@
 /**
- * `resilience` — weekly. 33 §7.9: "Workspace autosave with `context.setOffline(true)` mid-answer,
+ * `resilience`, weekly. 33 §7.9: "Workspace autosave with `context.setOffline(true)` mid-answer,
  * reload, recovery from the IndexedDB mirror: 0 lost verdicts, ≤ 1 field lost (01 §3.4); Work log time
  * does not count while offline beyond the heartbeat timeout."
  *
  * Blocked on `staffing.ComposeOffer` answering `STAFFING.DEPENDENCY_UNAVAILABLE
- * {"cause":"offer_facts_unsourced"}` — twelve engagement terms an offer must state that no command can
- * fill, so no practitioner is ever placed and no brief is ever open at `/w/*` — and on the workspace's
+ * {"cause":"offer_facts_unsourced"}`, twelve engagement terms an offer must state that no command can
+ * fill, so no practitioner is ever placed and no brief is ever open at `/w/*`, and on the workspace's
  * IndexedDB mirror existing in `apps/web`. The bodies are the real tests.
  */
 import { expect, test } from '../../src/fixtures.js';

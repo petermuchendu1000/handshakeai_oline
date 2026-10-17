@@ -69,7 +69,7 @@ export default async function Page() {
                     </Link>
                   </Td>
                   <Td>{r.hasOwner ? r.ownerFunction : t('A-27.table.noOwner')}</Td>
-                  <Td>{r.versionNo !== null ? t('A-27.table.version', { n: r.versionNo }) : '—'}</Td>
+                  <Td>{r.versionNo !== null ? t('A-27.table.version', { n: r.versionNo }) : '–'}</Td>
                   <Td>
                     {t('A-27.table.controlsOk', { passing: r.controls.passing, total: r.controls.total })}
                     {r.controls.failing > 0 ? ` · ${t('A-27.table.controlsFailing', { failing: r.controls.failing })}` : ''}
@@ -83,7 +83,7 @@ export default async function Page() {
                     <StatusChip tone={CLAIM_TONE[r.claimability]}>{t(`A-27.status.${r.claimability}`)}</StatusChip>
                     {r.claimability === 'claimed' && r.claimedOnPages > 0 ? ` · ${t('A-27.table.claimedPages', { count: r.claimedOnPages })}` : ''}
                   </Td>
-                  <Td>{r.lastBreachAt ? when(r.lastBreachAt) : '—'}</Td>
+                  <Td>{r.lastBreachAt ? when(r.lastBreachAt) : '–'}</Td>
                 </tr>
               ))}
             </tbody>
@@ -117,10 +117,10 @@ export default async function Page() {
                           {t('A-27.sod.short', { eligible: rule.eligibleApprovers ?? 0, minimum: rule.minimum ?? 0 })}
                         </StatusChip>
                       ) : (
-                        (rule.eligibleApprovers ?? '—')
+                        (rule.eligibleApprovers ?? '–')
                       )}
                     </Td>
-                    <Td>{rule.minimum ?? '—'}</Td>
+                    <Td>{rule.minimum ?? '–'}</Td>
                   </tr>
                 );
               })}

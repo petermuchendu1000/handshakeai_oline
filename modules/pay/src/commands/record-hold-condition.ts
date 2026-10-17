@@ -7,8 +7,8 @@
  *
  * Which facts come from where matters, because neither 18 nor 25 carries a fraud finding's *entity* id to pay:
  * `standing.appeal.decided` carries `fraud_finding_dr_id` (18 §5.3; the Decision Record is 18's own currency) and
- * `standing.account_review.decided` / `ops.case.closed` carry no fraud key at all. Pay already holds the join —
- * `pay.on_fraud_finding_recorded` writes the finding id, its DR id and the lines it covers — so the finding is
+ * `standing.account_review.decided` / `ops.case.closed` carry no fraud key at all. Pay already holds the join,
+ * `pay.on_fraud_finding_recorded` writes the finding id, its DR id and the lines it covers, so the finding is
  * resolved here, out of pay's own append-only table, rather than guessed from a payload key that does not exist.
  */
 import { defineCommand, ok } from '@pantheons/kernel';

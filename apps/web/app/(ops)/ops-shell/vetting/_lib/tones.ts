@@ -16,7 +16,7 @@ type Tone = StatusTone | 'neutral';
 
 /**
  * Application status (`in_progress`, `under_review`, `information_requested`, `decided`, `withdrawn`).
- * `information_requested` is the applicant's to act on, and `decided` says only that there is an outcome — the
+ * `information_requested` is the applicant's to act on, and `decided` says only that there is an outcome, the
  * outcome chip next to it says which.
  */
 export function applicationTone(status: string): Tone {

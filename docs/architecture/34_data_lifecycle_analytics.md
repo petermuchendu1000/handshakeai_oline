@@ -191,7 +191,7 @@ Retention of processor copies is part of the C15 promise and is shown on S-18 (s
 | Sentry | Errors with scrubbed bodies | Plan default | Age-out; no PII by policy | US |
 | Didit | ID documents, liveness, face match | Vendor policy; we request deletion on `vendor_data_delete_on` | API deletion (11) | Vendor |
 | Stripe, Wise | Payee onboarding, payouts, tax forms | Statutory (their obligations) | Not erasable by us; disclosed on E-49 | Vendor |
-| ~~Help Scout~~ | Removed: no third-party helpdesk at MVP; support mail lands in 24's own tickets through 22's inbound route (ADR-0021, `35` R-149) | — | — | — |
+| ~~Help Scout~~ | Removed: no third-party helpdesk at MVP; support mail lands in 24's own tickets through 22's inbound route (ADR-0021, `35` R-149) | – | – | – |
 | Anthropic API | Prompts for labelled AI assist (CV import, summaries, support answers) | Per API terms; no training (D-43) | Not stored by us beyond our tables | US |
 
 ---
@@ -589,7 +589,7 @@ Every Postgres table across the 17 module schemas, grouped by schema. Helper fun
 | `consents` | 23 CNT | M | O+S | D | `consent_record` | 23:407 |
 | `media_assets` | 23 CNT | M | S+Pub | N | `consent_record` | 23:436 |
 | `article_feedback` | 23 CNT | **A** | S | Ps | `content_feedback` | 23:454 |
-| ~~`cookie_consents`~~ (dropped: one store `platform.analytics_consents`, `35` R-127) | 23 CNT | — | — | — | — | 23:471 |
+| ~~`cookie_consents`~~ (dropped: one store `platform.analytics_consents`, `35` R-127) | 23 CNT | – | – | – | – | 23:471 |
 | `update_subscriptions` | 23 CNT | M | O+S | D | `subscriber_contact` | 23:487 |
 | `benchmarks` | 23 CNT | M | Pub | N | `permanent` | 23:505 |
 | `benchmark_versions` | 23 CNT | **V** | Pub | N | `permanent` | 23:523 |
@@ -611,7 +611,7 @@ Every Postgres table across the 17 module schemas, grouped by schema. Helper fun
 | `ticket_ratings` | 24 SUP | **A** | O+S | I | `support_ticket_metadata` | 24:424 |
 | `ticket_escalations` | 24 SUP | **A** | O+S | N | `support_ticket_metadata` | 24:440 |
 | `ai_answers` | 24 SUP | **A·e** | O+S | D | `support_ai_answer` | 24:463 |
-| ~~`helpdesk_conversations`~~ (dropped with the third-party helpdesk, `35` R-149, R-024) | 24 SUP | — | — | — | — | 24:493 |
+| ~~`helpdesk_conversations`~~ (dropped with the third-party helpdesk, `35` R-149, R-024) | 24 SUP | – | – | – | – | 24:493 |
 | `account_teams` | 24 SUP | M | T+S | T | `operational` | 24:516 |
 | `account_team_members` | 24 SUP | M | T+S | Ps | `operational` | 24:531 |
 | `advocate_assignments` | 24 SUP | **A** | O+S | Ps | `permanent` | 24:562 |
@@ -730,10 +730,10 @@ The codes below are the canonical `platform.retention_policies.category_code` va
 | Account and access | `account_core` | 8 | account_deleted | Life of account; at deletion PII columns nulled, pseudonymous row kept for the life of the platform | redact | E-49 | 10, 11 (`00` §8.3) |
 | Account and access | `account_pii` | 9 | account_deleted (or removal) | Erased at account deletion or when the practitioner removes the item | delete / redact | E-49 | 10, 11, 22, 19 |
 | Account and access | `session_context` | 1 | created (session end) | `iam.session_context_retention_days` (90) | delete | E-49 | 10; 26 example code |
-| Account and access | `ephemeral` | 16 | created (TTL counted from expiry) | Per-table TTL parameter, never more than 90 days (codes 24 h, idempotency 24 h, drafts 7–30 days, share links 90 days); the period is set per target, so 19's former 90-day `ephemeral` is this code (`35` R-121) | delete | — | every module |
-| Account and access | `invitation` | 1 | decision (terminal state) | 90 days, then email erased | redact | — | 10 |
+| Account and access | `ephemeral` | 16 | created (TTL counted from expiry) | Per-table TTL parameter, never more than 90 days (codes 24 h, idempotency 24 h, drafts 7–30 days, share links 90 days); the period is set per target, so 19's former 90-day `ephemeral` is this code (`35` R-121) | delete | – | every module |
+| Account and access | `invitation` | 1 | decision (terminal state) | 90 days, then email erased | redact | – | 10 |
 | Account and access | `access_history` | 5 | decision | `iam.access_history_retention_years` (7, SOC 2 evidence, D-14) | delete | L-19 slice | 10 |
-| Account and access | `staff_record` | 1 | decision (contract end) | `iam.staff_record_retention_years` | redact | — | 10 |
+| Account and access | `staff_record` | 1 | decision (contract end) | `iam.staff_record_retention_years` | redact | – | 10 |
 | Account and access | `api_credential` | 2 | decision (revocation or expiry) | 2 years | delete | L-17 | 10 |
 | Account and access | `closure_record` | 1 | decision (deletion completed) | `iam.closure_record_retention_years`; no PII after completion | delete | E-51 | 10 |
 | Account and access | `data_export` | 1 | created | File: 7-day link (`iam.data_export_link_days`); request row 90 days after link expiry | object_delete / delete | E-49 | 10; 26 example code |
@@ -743,7 +743,7 @@ The codes below are the canonical `platform.retention_policies.category_code` va
 | Supply and vetting | `applicant_evidence` | 8 | decision | `vetting.application_retention_days` after decision (provisional 365 days for reasoning on non-admitted applicants, `35` R-132), then reasoning texts erased; counts and hashes kept | redact | E-49 | 12 |
 | Supply and vetting | `screening_recording` | 1 | decision | Provisional 30 days (`35` R-132; D-08 pending Legal); deletion date shown to the owner | object_delete | E-14, E-49 | 12; 26 example code |
 | Supply and vetting | `qualification_answer` | 2 | decision | D-08 (pending Legal); results that became Record facts move to `record_core` | redact | E-49 | 12, 15; 26 example code |
-| Tenant and contract | `lead_data` | 1 | last_activity | `labs.lead_retention_days` for unconverted leads | delete | — | 13 |
+| Tenant and contract | `lead_data` | 1 | last_activity | `labs.lead_retention_days` for unconverted leads | delete | – | 13 |
 | Tenant and contract | `tenant_content` | 13 | sow_retention_end | SOW retention (C16, L-20): content redacted, metadata kept, deletion certificate issued | redact + object_delete | L-20, L-15 | 13, 14, 15, 20, 25 |
 | Tenant and contract | `item_content` | 1 | sow_retention_end | As `tenant_content`; items marked `content_deleted` | redact + object_delete | L-20 | 15; 26 example code |
 | Tenant and contract | `brief_submission` | 1 | sow_retention_end / decision | Tenant items: SOW retention; qualification payloads: D-08 | delete | L-20, E-49 | 15; 26 example code |
@@ -752,60 +752,60 @@ The codes below are the canonical `platform.retention_policies.category_code` va
 | Tenant and contract | `finance_records` | 6 | statutory_period_end | `labs.finance_retention_years` (tax law) | redact | L-22 | 13 |
 | Tenant and contract | `operational` | 22 | decision (tenant offboarded) | Life of the tenant (+ stated grace: destinations 400 days, webhook endpoints 1 year, account teams 2 years) | delete | L-20 | 10, 13, 21, 22, 24, 26 |
 | Staffing and work | `placement_record` | 11 | placement_ended | 7 years after the placement ends (offers never accepted: 2 years) | redact | E-49 | 14, 15 |
-| Staffing and work | `staffing_forecast` | 2 | created | 3 years | delete | — | 14 |
+| Staffing and work | `staffing_forecast` | 2 | created | 3 years | delete | – | 14 |
 | Staffing and work | `subscriber_contact` | 3 | last_activity (unsubscribe or last confirmation) | Waitlist: `staffing.waitlist_retention_months`; unconfirmed `staffing.waitlist_unconfirmed_ttl_hours`; content subscriptions 30 days after unsubscribe | delete | M-19, S-17 | 14, 23 |
-| Staffing and work | `match_run` | 2 | created | 2 years, then summarised | delete | — | 14 |
+| Staffing and work | `match_run` | 2 | created | 2 years, then summarised | delete | – | 14 |
 | Staffing and work | `work_log` | 4 | statutory_period_end | Same period as `pay_tax_records` (the Work log is pay evidence) | redact (notes, reasons) | E-31, E-49 | 15; 26 example code |
-| Staffing and work | `provenance_metadata` | 2 | — | Life of the platform, pseudonymous IDs only, no content | — | — | 15 |
+| Staffing and work | `provenance_metadata` | 2 | – | Life of the platform, pseudonymous IDs only, no content | – | – | 15 |
 | Quality | `quality_tenant` | 18 | sow_retention_end | Follows the tenant content; metadata kept | redact | L-20 | 16 |
 | Quality | `quality_practitioner` | 10 | account_deleted | Life of account + legal period; texts erased at deletion | redact | E-49 | 16 |
-| Quality | `quality_method` | 4 | — | Permanent (public method record) | — | M-33, L-11 | 16 |
+| Quality | `quality_method` | 4 | – | Permanent (public method record) | – | M-33, L-11 | 16 |
 | Pay | `pay_tax_records` | 26 | statutory_period_end | Statutory period of the contracting entity; assumed 7 years after the tax year | redact | E-49 | 17, 25 |
-| Pay | `pay_operational` | 8 | statutory_period_end | As `pay_tax_records` | delete | — | 17 |
+| Pay | `pay_operational` | 8 | statutory_period_end | As `pay_tax_records` | delete | – | 17 |
 | Pay | `pay_dispute_text` | 1 | account_deleted | Erasable on account deletion once the statutory period for related records allows; hash stays | delete | E-49 | 17 |
-| Pay | `pay_reference` | 7 | — | Permanent, public | — | M-10 | 17 |
-| Standing and Record | `standing_ledger` | 8 | — | Life of the platform; pseudonymous by construction | — | E-41 (own DRs) | 18 |
+| Pay | `pay_reference` | 7 | – | Permanent, public | – | M-10 | 17 |
+| Standing and Record | `standing_ledger` | 8 | – | Life of the platform; pseudonymous by construction | – | E-41 (own DRs) | 18 |
 | Standing and Record | `standing_text` | 1 | account_deleted | Legal-defence period after account deletion (D-08), then erased; chain stays verifiable (`00` §8.4) | delete | E-49 | 18 |
 | Standing and Record | `standing_evidence` | 1 | decision | D-08 (pending) | object_delete | E-41 | 18 |
 | Standing and Record | `standing_case` | 14 | decision | D-08 (pending) | redact | E-41 | 18 |
-| Standing and Record | `ephemeral_draft` | 1 | created | `standing.appeal_draft_retention_days` (30) | delete | — | 18 |
+| Standing and Record | `ephemeral_draft` | 1 | created | `standing.appeal_draft_retention_days` (30) | delete | – | 18 |
 | Standing and Record | `record_core` | 11 | account_deleted | Life of account; pseudonymous rows kept after deletion (§4.9 of 19) | redact | E-35, E-49 | 12, 19 |
 | Standing and Record | `record_text` | 1 | account_deleted | Erased at account deletion | delete | E-49 | 19 |
 | Standing and Record | `record_documents` | 2 | account_deleted | Erased at account deletion; letters after deletion verify as "valid at issue" with the signer role only (provisional, `35` R-132; D-08) | object_delete | E-36, E-49 | 19 |
-| Publication and service | `ledger_permanent` | 10 | — | Permanent (public method record, freezes, publications) | — | M-20, M-21 | 20 |
-| Publication and service | `ledger_live` | 3 | created | `live` and `project` computations: `ledger.live_value_retention_days` (35); freeze, checkpoint and restatement computations permanent | delete | — | 20 |
-| Publication and service | `delivery_metadata` | 8 | — | Accepted and superseded batches permanent; schedules project lifetime + `delivery.metadata_retention_years` | — | L-15 | 21 |
+| Publication and service | `ledger_permanent` | 10 | – | Permanent (public method record, freezes, publications) | – | M-20, M-21 | 20 |
+| Publication and service | `ledger_live` | 3 | created | `live` and `project` computations: `ledger.live_value_retention_days` (35); freeze, checkpoint and restatement computations permanent | delete | – | 20 |
+| Publication and service | `delivery_metadata` | 8 | – | Accepted and superseded batches permanent; schedules project lifetime + `delivery.metadata_retention_years` | – | L-15 | 21 |
 | Publication and service | `message_evidence` | 2 | created | Metadata 7 years for categories `pay`, `standing`, `engagements` (evidence of notice, D-08) | delete | E-55 | 22 |
 | Publication and service | `message` | 2 | created | 13 months (bodies; in-app items after resolution); erased at account deletion | delete | E-48, E-55 | 22; 26 example code |
-| Publication and service | `suppression` | 1 | decision (lift) | 3 years after lift; address hash kept after account deletion | delete | — | 22 |
+| Publication and service | `suppression` | 1 | decision (lift) | 3 years after lift; address hash kept after account deletion | delete | – | 22 |
 | Publication and service | `webhook_delivery_log` | 2 | created | 90 days | delete | L-17 | 22 |
 | Publication and service | `consent_record` | 2 | decision (revocation or expiry) | Life of consent + 3 years; external contacts erased at revocation | redact | E-49 | 23 |
-| Publication and service | `content_feedback` | 1 | created | 13 months | delete | — | 23 |
-| Publication and service | `contact_request` | 3 | decision (closure) | Document requests 3 years, press requests 2 years; prospect contacts erased after 12 months | redact | — | 23 |
+| Publication and service | `content_feedback` | 1 | created | 13 months | delete | – | 23 |
+| Publication and service | `contact_request` | 3 | decision (closure) | Document requests 3 years, press requests 2 years; prospect contacts erased after 12 months | redact | – | 23 |
 | Publication and service | `support_ticket_metadata` | 5 | decision (resolution) | Provisional 36 months after resolution (`35` R-132; D-08) | redact | E-54 | 24 |
 | Publication and service | `support_ticket_body` | 1 | decision (resolution) | Provisional 13 months after resolution (R-132); earlier on account deletion | redact | E-54, E-49 | 24 |
-| Publication and service | `support_ai_answer` | 1 | created | Provisional 90 days if not attached to a ticket (R-132); else as the ticket body | delete | — | 24 |
+| Publication and service | `support_ai_answer` | 1 | created | Provisional 90 days if not attached to a ticket (R-132); else as the ticket body | delete | – | 24 |
 | Publication and service | `privacy_request_record` | 2 | decision (closure) | Provisional 3 years after closure (evidence of compliance, R-132) | redact | E-49 | 24 |
-| Trust and safety | `ts_signal` | 1 | decision | Proposed 2 years after closure of the linked case; 180 days if dismissed | delete | — | 25 |
-| Trust and safety | `ts_case` | 8 | decision | Cases with a fraud finding follow `pay_tax_records` (`35` R-129); otherwise proposed 2 years after closure | redact | — | 25 |
+| Trust and safety | `ts_signal` | 1 | decision | Proposed 2 years after closure of the linked case; 180 days if dismissed | delete | – | 25 |
+| Trust and safety | `ts_case` | 8 | decision | Cases with a fraud finding follow `pay_tax_records` (`35` R-129); otherwise proposed 2 years after closure | redact | – | 25 |
 | Trust and safety | `welfare` | 4 | decision | D-08 (pending); individual rows readable only by the Welfare lead | delete | E-49 | 25 |
 | Trust and safety | `security_event` | 1 | decision | D-08 (pending) | delete | E-50 | 25 |
-| Kernel | `outbox_event` | 1 | created | 400 days (`00` §9.2.5), then archived to R2 as JSON lines with a receipt | drop_partition / delete | — | 26; 26 example code |
-| Kernel | `operational_log_400d` | 11 | created | 400 days (Ledger audit window). Target `noop_short_cadence`: runs of jobs with a cadence under one hour that did no work (`skipped`, or `succeeded` with `output_summary.items = 0`) are kept 7 days, then rolled into `platform.job_run_daily_counts`; failed, timed-out and non-empty runs keep 400 days (`35` R-139) | delete | — | 12, 15, 21, 22, 25, 26 |
-| Kernel | `webhook_payload_<provider>` | 1 | created | Per provider; Didit follows the IDV evidence rule (D-08) | delete | — | 26; 26 example code |
+| Kernel | `outbox_event` | 1 | created | 400 days (`00` §9.2.5), then archived to R2 as JSON lines with a receipt | drop_partition / delete | – | 26; 26 example code |
+| Kernel | `operational_log_400d` | 11 | created | 400 days (Ledger audit window). Target `noop_short_cadence`: runs of jobs with a cadence under one hour that did no work (`skipped`, or `succeeded` with `output_summary.items = 0`) are kept 7 days, then rolled into `platform.job_run_daily_counts`; failed, timed-out and non-empty runs keep 400 days (`35` R-139) | delete | – | 12, 15, 21, 22, 25, 26 |
+| Kernel | `webhook_payload_<provider>` | 1 | created | Per provider; Didit follows the IDV evidence rule (D-08) | delete | – | 26; 26 example code |
 | Kernel | `audit_log` | 2 | created | `platform.audit_retention_years` (provisional 7 years, `35` R-132), regardless of content deletion (L-19) | drop_partition | L-19 | 26; 26 example code |
 | Kernel | `analytics_event` | 1 | created | Buffer 7 days after forwarding (`platform.analytics_buffer_days`); PostHog keeps 1 year | delete | S-17 | 26; 26 example code |
 | Kernel | `analytics_consent` | 1 | created | 3 years after the last row; on account deletion the rows are kept only until that evidence period ends. One store, `platform.analytics_consents` (keyed hash, surfaces `marketing`, `app`, `labs`, `ops`, with `gpc_signal` and `expires_at`, re-prompt after `content.cookie_consent_months` = 12); `content.cookie_consents` is dropped (`35` R-127) | delete | S-17, E-50 | 26 (23 calls `platform.RecordAnalyticsConsent`) |
-| Kernel | `sla_history` | 2 | decision (clock stopped) | 7 years (appeals history, Ledger audit) | delete | — | 26 |
+| Kernel | `sla_history` | 2 | decision (clock stopped) | 7 years (appeals history, Ledger audit) | delete | – | 26 |
 | Kernel | `security_record` | 3 | created | 7 years | delete | L-20 (summaries) | 26 |
 | Kernel | `incident_record` | 3 | created | 3 years | delete | S-12 | 26 |
-| Kernel | `legal_hold_record` | 2 | decision (release) | 7 years after release (holds and `retention_deferrals`) | delete | — | 26 |
-| Kernel | `per_owner_policy` | 1 | — | `platform.files` rows follow the owning row's category through `retention_policy_id` | object_delete | — | 26 |
-| Structural | `reference` | 27 | — | Life of the system; no personal data | — | — | all |
-| Structural | `permanent` | 34 | — | Life of the system (business, method and governance records) | — | — | all |
-| Structural | `projection` | 18 | — | Rebuilt from its sources; erased whenever the source is erased | rebuild | — | all |
-| Backup | `deletion_replay` | 0 (R2 objects) | created | 400 days: one JSON line per deletion receipt under `pantheons-backups/deletion-replay/YYYY/MM/DD/` (`35` R-130) | object_delete | — | 26 |
-| Structural | `unspecified` | 0 | — | Build-time placeholder only; CI (DQ-S4) fails a production migration that uses it (`35` R-121) | — | — | — |
+| Kernel | `legal_hold_record` | 2 | decision (release) | 7 years after release (holds and `retention_deferrals`) | delete | – | 26 |
+| Kernel | `per_owner_policy` | 1 | – | `platform.files` rows follow the owning row's category through `retention_policy_id` | object_delete | – | 26 |
+| Structural | `reference` | 27 | – | Life of the system; no personal data | – | – | all |
+| Structural | `permanent` | 34 | – | Life of the system (business, method and governance records) | – | – | all |
+| Structural | `projection` | 18 | – | Rebuilt from its sources; erased whenever the source is erased | rebuild | – | all |
+| Backup | `deletion_replay` | 0 (R2 objects) | created | 400 days: one JSON line per deletion receipt under `pantheons-backups/deletion-replay/YYYY/MM/DD/` (`35` R-130) | object_delete | – | 26 |
+| Structural | `unspecified` | 0 | – | Build-time placeholder only; CI (DQ-S4) fails a production migration that uses it (`35` R-121) | – | – | – |
 
 Totals: 78 categories (plus `deletion_replay` for the R2 replay log) cover 414 tables, net of the two dropped tables and the two added kernel tables. The six formerly `unspecified` tables are assigned by `35` R-121: `staffing.referral_codes` → `account_core`; `staffing.referrals` → `placement_record` (invitee email hash erased under `subscriber_contact`); `ops.decision_samples`, `ops.decision_sample_items` → `standing_case`; `ops.moderation_*` (v2) → `ts_case`. Periods stay `is_provisional` until D-08.
 
@@ -834,8 +834,8 @@ stateDiagram-v2
 | active | erasure_requested | `iam.account_deletion.completed`, `support` privacy request `erase`, owner command (E-49 "delete my CV") | Closure guard passed (C5: no pay owed, 10 §4.7) | Owner handler runs in its own transaction |
 | due, erasure_requested | held | `platform.IsUnderLegalHold(scope)` finds a `platform.legal_holds` row covering practitioner, lab org, project, object or category (`35` R-122) | `status = active` | Not erased; receipt with `status = 'held'` (counts only, no matter reference) and a `platform.retention_deferrals` row; E-49 and L-20 show "Deletion on hold" without the matter reference |
 | due, erasure_requested | erased | `erase_function` (`delete`, `redact`, `object_delete`, `drop_partition`) | No covering hold | `deletion_receipts` row; `platform.retention.executed`; 15 marks items `content_deleted`, 21 marks batches, 22 notifies labs |
-| erased | in_backup_only | — | — | After the receipt commits, consumer `platform.mirror_deletion_receipt` writes the deletion's IDs to the off-site deletion replay log (§5.1, `35` R-130) |
-| in_backup_only | purged | Backup age-out (30 daily, 12 monthly) | — | Replay log entries age out after 400 days (category `deletion_replay`) |
+| erased | in_backup_only | – | – | After the receipt commits, consumer `platform.mirror_deletion_receipt` writes the deletion's IDs to the off-site deletion replay log (§5.1, `35` R-130) |
+| in_backup_only | purged | Backup age-out (30 daily, 12 monthly) | – | Replay log entries age out after 400 days (category `deletion_replay`) |
 
 ### 4.4 Account deletion: who erases what
 
@@ -935,7 +935,7 @@ Ownership (`35` R-130, ADR-0028): **34 owns** what is backed up, how long copies
 | Storage objects that cannot be rebuilt (`evidence`, `statements`, `tax-forms`, `record-documents`, `certificates`, `diligence`, `cv-documents` as a whole bucket) | Incremental per-object copy of objects listed in `platform.files`; objects whose `platform.files.deleted_at` is set are removed from the copy in the same run | Same run as the dump | Same ages as dumps | `age` (two recipients, as above) | R2 `pantheons-backups/storage/` | `33` (runner), 34 (scope) |
 | Outbox archive (rows older than 400 days) | JSON lines per month, receipt `kind = outbox_archive` | Monthly | As `audit_log` (7 years provisional) | R2 server-side | R2 `pantheons-backups/outbox/` | 26 |
 | Deletion replay log | After every deletion receipt commits, consumer `platform.mirror_deletion_receipt` writes one JSON line (receipt id, target, erase function, pseudonymous ids or object keys, `executed_at`), retried like any consumer | Written with every receipt | 400 days (category `deletion_replay`) | `age` | R2 `pantheons-backups/deletion-replay/YYYY/MM/DD/` | 26 |
-| Not backed up, by design | `item-content`, `deliveries`, `screening`, `data-exports`, `ledger-exports`, `audit-exports`, `support-attachments`, analytics buffer, ephemeral tables | — | — | — | — | Re-supplied by the lab, rebuilt from source, or deliberately unrecoverable |
+| Not backed up, by design | `item-content`, `deliveries`, `screening`, `data-exports`, `ledger-exports`, `audit-exports`, `support-attachments`, analytics buffer, ephemeral tables | – | – | – | – | Re-supplied by the lab, rebuilt from source, or deliberately unrecoverable |
 
 Free-tier fit: R2's 10 GB-month allowance covers the dumps and object copies until the database passes about 350 MB (`02` row 5 trigger, ADR-0002's Pro trigger). Paid-upgrade trigger (recorded in `02`): R2 storage alert at 7 GB; > 10 GB → $0.015/GB-month (`35` R-150); PITR only when a lab contract requires RPO < 24 h (ADR-0002 decision 7).
 
@@ -1056,8 +1056,8 @@ Status: **declared** = specified in the owner's document; **required** = 20 need
 | `staffing.rv_placement_endings` | 14 | rename (14: `rv_ending_notice_compliance`, non-row) | ended placement | yes | `LG-NOTICE` | M-20, L-18 |
 | `staffing.rv_rate_changes` | 14 | declared | locked-rate change | no | `LG-RATE-CHG` | M-20, L-18 |
 | `staffing.rv_expected_waits` | 14 | rename (14: `rv_wait_published_vs_realised`, non-row) | publication | no | `LG-WAIT`, wait accuracy | M-19, M-20 |
-| `staffing.rv_time_to_first_engagement` | 14 | declared, non-row; drop | — | — | duplicates `LG-TTFE` (20 joins 12 and 17) | — |
-| `staffing.rv_sector_disclosure` | 14 | declared; drop | — | — | duplicates `labs.rv_engagements` | — |
+| `staffing.rv_time_to_first_engagement` | 14 | declared, non-row; drop | – | – | duplicates `LG-TTFE` (20 joins 12 and 17) | – |
+| `staffing.rv_sector_disclosure` | 14 | declared; drop | – | – | duplicates `labs.rv_engagements` | – |
 | `work.rv_work_sessions` | 15 | required | work session | yes | `LG-QUAL-PAID`, `LG-EST-ACT` | M-20, A-26 |
 | `work.rv_brief_reservations` | 15 | required | reservation | yes | `LG-OFFERED` numerator | 20 |
 | `quality.rv_project_agreement` | 16 | rename (20: `rv_agreement_snapshots`) | snapshot | no | `LG-IAA` | M-20, M-33, L-11, L-18 |
@@ -1148,7 +1148,7 @@ flowchart TB
 | `marketing` | Cloudflare Web Analytics page views; registered events as `aggregate_only` | Keyed events | `aggregate_only` | S-17 banner only if a cookie is set (D-22 aims for none) |
 | `app` (practitioner, incl. `/w/*`) | `aggregate_only` | Keyed events; workspace lifecycle allowlist only | `aggregate_only` | S-17, E-50 privacy settings |
 | `labs` | `aggregate_only` | Keyed events | `aggregate_only` | S-17 on `labs.` host, L-21 member settings |
-| `ops` | `aggregate_only` always | — | — | None (no person-level staff analytics) |
+| `ops` | `aggregate_only` always | – | – | None (no person-level staff analytics) |
 | `system` (S pages) | `aggregate_only` | Keyed if the session's surface consented | `aggregate_only` | Inherits |
 
 GPC or DNT signals force `denied` (`platform.analytics_consents.gpc_signal`). There is one consent store, `platform.analytics_consents` (keyed hash, surfaces `marketing`, `app`, `labs`, `ops`, `expires_at` with a re-prompt after `content.cookie_consent_months` = 12); 23's S-17 page calls `platform.RecordAnalyticsConsent` and `content.cookie_consents` is dropped. Marketing uses cookieless Cloudflare Web Analytics (no banner); product analytics in the app only after opt-in; the workspace sends lifecycle events only (`35` R-127, §11 X-3).
@@ -1186,9 +1186,9 @@ Registry rows (initial version). "From" is the blueprint source; "Basis" is the 
 | `workspace.panel.toggled` | W §0.14 `ws_panel_toggled` | `panel` (enum), `state` | consented | Layout defaults |
 | `workspace.autosave.failed` | W §0.14 `ws_autosave_failed` | `error_code` | aggregate_only | Reliability (with Sentry) |
 | `workspace.offline_queue.reported` | W §0.14 `ws_offline_queue_size` | `size_bucket` | aggregate_only | Offline resilience |
-| `workspace.autosave_conflict.shown` | 26 §4.11 | — | aggregate_only | Multi-tab conflicts |
+| `workspace.autosave_conflict.shown` | 26 §4.11 | – | aggregate_only | Multi-tab conflicts |
 | `workspace.submit.blocked` | W §0.14 `ws_submit_attempt_blocked` | `missing_count_bucket` | consented | Form clarity |
-| `labs.page.viewed` | L §0.5 | — | consented | Portal navigation |
+| `labs.page.viewed` | L §0.5 | – | consented | Portal navigation |
 | `labs.figure.inspected` | L §0.5 "Inspect" drill-down | `metric_key` | aggregate_only | Buyers checking our numbers |
 | `labs.export.clicked` | L §0.5 export clicks | `export_kind` (`project_ledger`, `audit_log`, `datasheet`, `delivery_files`) | consented | Export demand |
 | `labs.support_contact.opened` | L §0.5 | `route_key` | aggregate_only | Help demand |
@@ -1272,10 +1272,10 @@ Not registered (blueprint asks, this taxonomy refuses, §11 X-2): M §0.5 scroll
 | C16 Referee Standard (labs) | `LG-IAA`, `LG-GOLD`, `LG-CRED-VER`, `LG-DLV-REWORK`, `LG-TENANT-DELETE-CERT` | Agreement vs ceiling; reference accuracy; credentials verified at primary source; rework at our cost; tenant deletions certified on time | `quality.rv_project_agreement`, `quality.rv_project_gold_accuracy`, `profile.rv_credentials`, `delivery.rv_batch_timeliness`, `platform.rv_deletion_receipts` | Catalogue; `LG-TENANT-DELETE-CERT` proposed here |
 | C17 Pay-Setting Method | `LG-PAY-MED`, `LG-PAY-RANGE` by `region_group` | Realised pay by country group under the published method version | `pay.rv_pay_lines`, `profile.rv_practitioner_dimensions` | Catalogue |
 | C18 Levels with Pay | `LG-LEVELS`, `LG-PROMO-SLA`, `LG-PAY-MED` by level | Practitioners per level (M-08); promotion decisions within `SLA-PROMOTION`; pay by level | `record.rv_levels`, `record.rv_promotions`, `pay.rv_pay_lines` | Proposed here (19 §1.3); M-08 public counts |
-| C19 Plain Contract | — (check DQ-X9) | Every application started under a published practitioner agreement version | `content.legal_document_versions`, `vetting.applications` | Control check, no metric |
-| C20 Classification Review | — | Opinions per jurisdiction are documents (23 diligence), not figures | — | No metric |
+| C19 Plain Contract |, (check DQ-X9) | Every application started under a published practitioner agreement version | `content.legal_document_versions`, `vetting.applications` | Control check, no metric |
+| C20 Classification Review | – | Opinions per jurisdiction are documents (23 diligence), not figures | – | No metric |
 | C21 Open Door for Press | `LG-PRESS-FORWARDED` | Press requests forwarded to opted-in practitioners within the stated time | `content.press_requests` (needs `content.rv_press_requests`) | Proposed here; internal. C21's metric is `LG-PRESS-FORWARDED`. `LG-SUPPORT-SLA` carries no commitment tag (the support SLA has no C-ID, Ops §0.4); the contrast line "a human answers when you write in" is a `copy_gate` that goes live only when A-27 signs the `SLA-SUPPORT-HUMAN` target and the metric is `live_internal` (`35` R-017, §11 X-15) |
-| C22 Independent Outcomes Study | — | External study; publication is a document | — | No metric |
+| C22 Independent Outcomes Study | – | External study; publication is a document | – | No metric |
 
 ### 8.4 Data-platform health metrics (internal, A-01 / A-26)
 

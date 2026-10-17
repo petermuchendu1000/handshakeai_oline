@@ -3,7 +3,7 @@
  * the referral flow run the provider call (Turnstile) and keyed hashing outside the commands, so the pepper never
  * reaches a command. Every port fails closed when its configuration is missing, never insecure: no Turnstile secret
  * → the bot check reports `unavailable`, and `SubscribeToWaitlist` REFUSES (`STAFFING.BOT_CHECK_FAILED`), because
- * 14 §8 is explicit for M-19 and M-18 — "fail closed with 'try again' (no silent accept)" — and 23 §8 says the same
+ * 14 §8 is explicit for M-19 and M-18, "fail closed with 'try again' (no silent accept)", and 23 §8 says the same
  * for 23's public forms. The accept-with-a-stricter-throttle rule in the docs belongs to 10 §8 (`RequestSignIn`) and
  * 13 §8 (`SubmitLead`), where losing a sign-in or a sales lead costs more than a junk row; it was never 14's rule,
  * and an earlier version of this comment claimed it was. The site key is the browser half of the same check

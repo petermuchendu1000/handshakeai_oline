@@ -72,8 +72,8 @@ export function one(sp: Record<string, string | string[] | undefined>, name: str
  * labs query comes back refused and the page would otherwise claim it could not load. When the actor view says
  * MFA is required, send the member to enrol or to the challenge, keeping `next`, as the ops console does.
  *
- * `iam.GetActorContext` does not yet read the lab role's `requires_mfa` — it reports every lab member as
- * `nudged` (its own comment says the lab-role facts arrive later) — so this gate cannot fire today. `stepUpHref`
+ * `iam.GetActorContext` does not yet read the lab role's `requires_mfa`, it reports every lab member as
+ * `nudged` (its own comment says the lab-role facts arrive later), so this gate cannot fire today. `stepUpHref`
  * below covers that gap from the refusal itself, and the page offers the step-up rather than a dead end.
  */
 export async function requireLabActor(path: string): Promise<SignedInActor> {

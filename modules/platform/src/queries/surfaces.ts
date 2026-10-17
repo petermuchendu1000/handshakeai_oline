@@ -152,8 +152,8 @@ export const listSigningKeys = defineQuery(ListSigningKeys, {
 /**
  * GetTenantSecurity (26 §5.2, §4.13). The composite L-20 renders. Project tiers, attestation documents, the
  * subprocessor list and policy documents stay owned by 13 and 23: L-20's page composes them beside this result,
- * so Platform never reads another schema. `labBreachNoticeHours` is null until C16's parameter is approved in 25
- * — the page then renders the pre-live copy variant rather than stating a window we have not set (D-14).
+ * so Platform never reads another schema. `labBreachNoticeHours` is null until C16's parameter is approved in 25,
+ * the page then renders the pre-live copy variant rather than stating a window we have not set (D-14).
  */
 export const getTenantSecurity = defineQuery(GetTenantSecurity, {
   handler: async (ctx, input) => {

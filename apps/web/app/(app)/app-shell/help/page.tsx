@@ -12,7 +12,7 @@ import { errorText, t, tDynamic, targetText } from '../_support/messages';
  * E-52 Help centre, `/help` (24 §4.1).
  *
  * Search, the "popular for you" chips the practitioner's own state produces, the category grid and a contact line
- * that always states the human response time from the same parameter E-53 uses — so the page never promises a
+ * that always states the human response time from the same parameter E-53 uses, so the page never promises a
  * speed it has not read (00 §12.3). Search is a plain GET form, so it works without JavaScript; results come from
  * 23's published articles, and when no content is published the page says so rather than showing an empty grid.
  */

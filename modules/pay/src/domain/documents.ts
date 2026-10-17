@@ -14,7 +14,7 @@ function pdfEscape(text: string): string {
   const mapped = text
     .replace(/[‘’]/g, "'")
     .replace(/[“”]/g, '"')
-    .replace(/[–—]/g, '-')
+    .replace(/[\u2013\u2014]/g, '-')
     .replace(/•/g, '*')
     .replace(/[^\x20-\x7E]/g, '?');
   return mapped.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');

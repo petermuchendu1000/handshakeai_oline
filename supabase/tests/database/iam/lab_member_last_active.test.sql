@@ -1,7 +1,7 @@
 -- iam.lab_member_last_active (10 §5.2 ListLabMembers; L-21 "Last active").
 --
 -- The control that matters: a lab admin reading a colleague's row gets the real timestamp, not the empty
--- read RLS would give them on iam.session_contexts — an empty read renders as "never signed in", which is a
+-- read RLS would give them on iam.session_contexts, an empty read renders as "never signed in", which is a
 -- lie about a colleague who signs in every day.
 begin;
 select plan(5);
@@ -27,7 +27,7 @@ select is(
   timestamptz '2026-10-05 11:30:00+00',
   'returns the most recent last_seen_at for that member on the labs host');
 
--- 2. A member who has never signed in reads as null, which L-21 renders as "—", not as a date.
+-- 2. A member who has never signed in reads as null, which L-21 renders as "–", not as a date.
 select is(
   iam.lab_member_last_active(:'lab', :'engineer'),
   null::timestamptz,

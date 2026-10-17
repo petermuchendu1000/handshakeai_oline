@@ -111,7 +111,7 @@ Page view, time to first meaningful paint, export clicks, "Inspect" drill-downs 
 6. **Your account team (cols 9–12).** Named delivery lead and security contact with SLA ("Replies within 4 business hours"). Links to L-25.
 
 **Components and states.**
-- Loading: skeleton rows with fixed heights (no layout shift); figures show "—" with "Loading" sr-only text.
+- Loading: skeleton rows with fixed heights (no layout shift); figures show "–" with "Loading" sr-only text.
 - Empty (new org, no projects): replaces sections 2–5 with a three-step "How a project starts" strip (Scope → Pilot → Production), each with typical duration ranges taken from our Ledger (time to first delivery, median and range), and the primary button "Scope a project". No invented figures: if fewer than N completed projects exist, show "We'll publish typical durations once we have 10 completed projects" (honest-empty pattern, Part 1 §3.3).
 - Error: per-module error with retry; the projects table renders server-side even if figures fail.
 - Quality alert state: row Alerts cell shows `restricted`-tinted pill "Agreement below target 3 days" → L-11.

@@ -49,8 +49,8 @@ export default async function Page() {
                   <Td numeric>{p.placesRemaining}</Td>
                   <Td numeric>{p.admitted}</Td>
                   <Td numeric>{p.waitlisted}</Td>
-                  <Td numeric>{p.idle ?? '—'}</Td>
-                  <Td numeric>{p.placesRecommended ?? '—'}</Td>
+                  <Td numeric>{p.idle ?? '–'}</Td>
+                  <Td numeric>{p.placesRecommended ?? '–'}</Td>
                   <Td>
                     {p.forecastStatus === 'stale' && p.forecastAsOf ? t('A-05.staleForecast', { date: p.forecastAsOf.slice(0, 10) }) : p.publishedExpectedOn ?? t('A-05.noForecast')}
                   </Td>

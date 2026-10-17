@@ -34,7 +34,7 @@ Contents: 1 Summary · 2 Sequencing principles · 3 Phase 0: setup · 4 Mileston
 | M9 | Communications, support and privacy | Full notification catalogue, support desk, settings, data export, deletion and retention | 3 | 4 Jul 2027 |
 | M10 | Public site, legal and trust surfaces | Marketing and legal pages, ops home, lab audit and security pages, every commitment behind its copy gate | 3 | 25 Jul 2027 |
 | M11 | Launch readiness and private beta | Hardening, restore drill, legal and commitment sign-offs, one lab and one paid engagement in private beta | 4 | 22 Aug 2027 |
-| — | **Public MVP launch** | Applications open; C1–C5 claimed only where A-27 says `claimed` | — | **about 23 Aug 2027** |
+| – | **Public MVP launch** | Applications open; C1–C5 claimed only where A-27 says `claimed` | – | **about 23 Aug 2027** |
 
 **MVP duration estimate: about 45 calendar weeks (P50) from a start on Monday 12 October 2026**, which is roughly 10.5 months, with a plausible range of 36 to 56 weeks (§6.1 states the assumptions). The schedule is driven by founder review and decision bandwidth, not by typing speed: 132 MVP pages, 17 module packages, about 400 tables and 43 MVP-blocking business decisions.
 
@@ -378,7 +378,7 @@ Critical path: M0 → M1 → M2 → M3 → M4 → M5 → M6 → M7 → M8 → M9
 | A1 | The founder gives about 45 focused hours a week; from M5 the business track (first lab, counsel, entity, contractors) takes about a quarter of that | Each 10% less founder time adds about 4 weeks to the MVP |
 | A2 | Claude drafts about 80–90% of migrations, code, tests and copy from the module documents; the founder reviews every pull request, answers decisions and tests on staging. **Review and decision bandwidth, not code generation, is the constraint** | If review throughput halves, M3–M10 stretch by about 50% |
 | A3 | The `35` edit plan (B1–B6) lands in the documents before the milestone that builds each file; residual drift costs about 10% and is inside the buffers | A milestone that starts on an unedited document spends its first week reconciling it |
-| A4 | Each milestone carries about 20% buffer; one holiday week at the end of December | — |
+| A4 | Each milestone carries about 20% buffer; one holiday week at the end of December | – |
 | A5 | Vendors behave as recorded in `02` on 8 Oct 2026; the longest external wait is Stripe Global Payouts access (assumed under 6 weeks) | Rail delays push M11, not the build: the private beta can start with Stripe Connect countries only |
 | A6 | No hires before launch; contracted external reviewers part-time from M8; counsel engaged by April 2027 | Without two eligible humans per two-person control, C4 and C5 stay pre-live at launch (R-087) |
 | A7 | Decision owners answer each batch by the dates in §9; a late answer delays launch copy, not code (SP5, R-166) | Late MVP-blocking answers move the launch date one-for-one once M11 starts |
@@ -454,17 +454,17 @@ That nine modules (11, 12, 13, 14, 15, 16, 17, 22, 26, with 10 and 18 underneath
 
 | # | Step | Pages | Commands (module) | Events | Tables written | Proof |
 |---|---|---|---|---|---|---|
-| 1 | Read the listing | M-05 | `GetEngagementListing` (13), `GetRateCard` (17), expected wait (14); read only | — | — | `js-off` render of M-05; `labs.c13_listing_requires_sector` |
+| 1 | Read the listing | M-05 | `GetEngagementListing` (13), `GetRateCard` (17), expected wait (14); read only | – | – | `js-off` render of M-05; `labs.c13_listing_requires_sector` |
 | 2 | Sign up and apply | S-01, S-02, E-01, E-05 | Email-code sign-in (10); practitioner created on `iam.user.created` (11, R-069); `StartApplicationIntent`, step completion, `MarkApplicationComplete` (12) | `iam.user.created`, `profile.practitioner.created`, `vetting.application.started`, `.completed` | `iam.users`, `profile.practitioners`, `vetting.application_intents`, `applications`, `application_steps`, `application_events`, `platform.sla_clocks` (`SLA-APP-DECIDE`) | E-05 shows the deciding role and a due date from `platform.PreviewDueAt` (R-137); S-25.1 sent through the catalogue engine |
 | 3 | Paid qualification brief | E-11, E-12 in W-01/W-02 | Invite and start attempt (12); `ReserveNextBrief` with `standing.GetActiveRestrictions` in the same transaction (15, R-096); autosave; `SubmitBrief` (15) | `vetting.qualification.invited`, `vetting.qualification_attempt.started`, `work.brief.reserved`, `work.brief.submitted`, `work.work_session.closed`, `vetting.qualification_attempt.submitted`, `pay.pay_line.accrued` | `work.briefs`, `brief_drafts`, `brief_draft_answers`, `submissions`, `submission_payloads`, `work_log_events`, `work_sessions`; `pay.pay_lines`, `pay_line_events`, `journal_entries`, `journal_postings` | `pay.c1.qualification_paid_regardless_of_result`; `work.c9_no_content_columns`; `platform.csp_blocks_third_party_on_workspace` |
 | 4 | Referee grades the qualification | W-05, E-14 | Assessment and review (16); `OpenReviewSession` on `quality.review.started` (15, R-038); grades recorded and result issued with DR `QUAL-RESULT/*` (12) | `quality.review.started`, `quality.review.approved`, `work.work_session.closed` (`subject_type = review`), `vetting.qualification_result.issued` (R-001), `pay.pay_line.accrued` (Referee review time) | `quality.submission_assessments`, `referee_assignments`, `reviews`, `review_issues`; `vetting.qualification_brief_grades`, `qualification_results`; `standing.decision_records` | `quality.c1.referee_work_has_work_session`; `quality.c10.referee_must_be_field_qualified`; `quality.d09.qualification_answers_not_gold`; E-14 shows the band (D-61 default) |
 | 5 | Ops admits | A-02, A-03 | `DecideApplication` by a human actor, reading `staffing.GetPanelCapacity` (12); `AdmitToPanel` on `vetting.application.decided` (14) | `vetting.application.decided`, `staffing.panel_membership.admitted` | `vetting.vetting_decisions`, `standing.decision_records` (one DR, R-098), `staffing.panel_memberships`; clock stopped | `vetting.c8_decision_requires_human_actor`; `vetting.c7_admit_blocked_at_capacity`; S-25.5 sent on the staffing event, not the vetting one (R-036) |
-| 6 | Placement (commands only) | — (E-17, E-18, E-20 arrive in M5) | The seeder calls `SendOffers`, `AcceptOffer`, `StartPlacement`, `MarkPlacementReady` (14) as the personas | `staffing.offer.sent`, `.accepted`, `staffing.placement.started`, `.ready` | `staffing.offers`, `placements`, `placement_onboarding_steps`; `work.work_eligibility.ready_at` (R-040) | Production pool refuses a reservation before `ready_at` |
+| 6 | Placement (commands only) |, (E-17, E-18, E-20 arrive in M5) | The seeder calls `SendOffers`, `AcceptOffer`, `StartPlacement`, `MarkPlacementReady` (14) as the personas | `staffing.offer.sent`, `.accepted`, `staffing.placement.started`, `.ready` | `staffing.offers`, `placements`, `placement_onboarding_steps`; `work.work_eligibility.ready_at` (R-040) | Production pool refuses a reservation before `ready_at` |
 | 7 | Production brief | W-01, W-02, W-06 | `ReserveNextBrief` on the production pool, Standard version pinned (15); `SubmitBrief`; time accrues at submission (17, R-101) | `work.brief.reserved`, `work.brief.submitted`, `work.work_session.closed`, `pay.pay_line.accrued` | as step 3, plus the brief's pinned `standard_version_id` | `work.c3_brief_pin_immutable`; `work.c1_every_terminal_path_closes_session`; W-06 shows paid time and what happens next |
 | 8 | Referee review | W-05 | Sampling and review (16); review session (15) | `quality.submission.sampled`, `quality.review.started`, `.approved`, `quality.submission.accepted`, `quality.item.finalised`, `pay.pay_line.accepted` | `quality.reviews`, `item_verdicts`; `pay.pay_line_events` | `quality.item_verdict.append_only`; `quality.c5.accepted_is_terminal` |
 | 9 | Cycle close and two-person pay run | A-16, A-17 | `pay.close_cycle` job; `PayRunWorkflow`: `PreparePayRun`, two approvals by distinct finance personas, statements, `SendPayRun` in test mode (17) | `pay.cycle.closed`, `pay.pay_run.prepared`, `.approved`, `pay.statement.published`, `pay.payout.succeeded`, `pay.pay_run.sent` | `pay.pay_cycles`, `pay_runs`, `pay_run_items`, `pay_run_item_lines`, `statements`, `statement_lines`, `payout_attempts`, `payout_attempt_events`, journal | `pay.c5.statement_before_money`; `pay.payout.crash_after_call_does_not_duplicate`; a single approver is refused; H2 pings |
-| 10 | Read the statement | E-30, E-29 (thin) | `GetStatement` (17); read only | — | — | `pay.c6.statement_rederivation_matches`; every line shows rate snapshot, minutes and its Work log session; renders with JS off |
-| 11 | Close the day | — | `standing.seal_chain_day`, `anchor_chain_day`, `verify_chain` | `standing.chain.anchored` | `standing.decision_chain_days`, `decision_chain_anchors`, `decision_chain_verifications` | `standing.dr_chain_verifies` |
+| 10 | Read the statement | E-30, E-29 (thin) | `GetStatement` (17); read only | – | – | `pay.c6.statement_rederivation_matches`; every line shows rate snapshot, minutes and its Work log session; renders with JS off |
+| 11 | Close the day | – | `standing.seal_chain_day`, `anchor_chain_day`, `verify_chain` | `standing.chain.anchored` | `standing.decision_chain_days`, `decision_chain_anchors`, `decision_chain_verifications` | `standing.dr_chain_verifies` |
 
 ```mermaid
 sequenceDiagram
@@ -667,7 +667,7 @@ V1-B is pinned to the calendar: the first Open Ledger covers the first full quar
 
 | Track | Weeks [est] | Pages | Commitments made true | Decisions first | Notes and triggers |
 |---|---|---|---|---|---|
-| V1-0 Stabilise | 4 | — | — | — | Fix-forward, support load, quota watch; first public cohort |
+| V1-0 Stabilise | 4 | – | – | – | Fix-forward, support load, quota watch; first public cohort |
 | V1-A Practice Record and levels | 6 | E-35 (full), E-36, E-37, E-38, E-45, M-08, M-09, A-12 | C11, C18 | D-17, D-18, D-57 | Public `/r/:handle` and `/r/verify/:code` (D-66); R-058 promotion calibration by event; R-159 lab approval of Record descriptions on L-01 and L-04; signed PDFs through `PdfRenderer` (R-152); clock `SLA-PROMOTION` |
 | V1-B Open Ledger, first quarter | 5 | M-20, M-21, A-26, L-18 | C6 | D-64, D-60 | `ledger.freeze_quarter` and `ledger.render_publication` Workflows; two-person freeze sign-off; `34` §6.3 reporting views complete; clock `SLA-LEDGER-PUBLISH` |
 | V1-C Scale to 10+ engagements | 8 | E-19, E-22, E-34, E-54, W-04, L-06, L-08, L-09, L-12, L-14, L-17, A-15, A-20, S-08, S-09, S-12, S-29, S-30, plus E-57 and L-27 (provisional) | C17 published method on A-20 and M-10 | D-59, D-68, D-78, D-81, D-82 | Lab API keys and SIEM pull API (R-165); outbound webhooks; S-12 status page on Better Stack; push notifications; first hire likely here (triggers: Sentry Team, Doppler 4th user, GitHub Pro, Google Workspace, hardware keys for the second staff member, R-083) |
@@ -681,10 +681,10 @@ v1 ends about May 2028 at the current pace [est]. Count: 8 + 4 + 18 + 4 + 16 = 5
 | Track | Pages | Commitments | Notes |
 |---|---|---|---|
 | V2-A Open Floor | M-17, A-28 | C12 | Moderation rules and DR family `MODERATE`; D-80 |
-| V2-B Research products | M-44, L-23, L-24 | — | Blind ablation and model-error findings; D-79, D-83 |
+| V2-B Research products | M-44, L-23, L-24 | – | Blind ablation and model-error findings; D-79, D-83 |
 | V2-C Standards authoring | E-46 | C18 (Standards Author step) | Level-gated authoring with D-44 governance |
-| V2-D Brand kit | S-23 | — | — |
-| V2 platform | — | C16 attestations | SAML SSO and SCIM (Supabase Pro SSO MAU pricing), native app or PWA push (D-81), self-serve billing extracted from 13, SOC 2 with Comp AI or a vendor (D-14), Meilisearch when search passes its trigger, AWS KMS when a contract needs HSM-backed keys (R-077) |
+| V2-D Brand kit | S-23 | – | – |
+| V2 platform | – | C16 attestations | SAML SSO and SCIM (Supabase Pro SSO MAU pricing), native app or PWA push (D-81), self-serve billing extracted from 13, SOC 2 with Comp AI or a vendor (D-14), Meilisearch when search passes its trigger, AWS KMS when a contract needs HSM-backed keys (R-077) |
 
 ---
 
@@ -721,7 +721,7 @@ All figures come from `02` §1 and §6 (checked 8 Oct 2026) unless marked; nothi
 
 | Stage | When (P50) | Monthly [`02` §6.2] | What changes | Trigger (`02` row) |
 |---|---|---|---|---|
-| Build | M0–M2, Oct–Dec 2026 | ~$0.92 (domain amortised) | Everything on free plans | — |
+| Build | M0–M2, Oct–Dec 2026 | ~$0.92 (domain amortised) | Everything on free plans | – |
 | Preview with real SSR | likely from M3, Dec 2026 | ~$6 | Workers Paid $5 | First "exceeded CPU" error 1102 in preview, or public launch at the latest (row 1) |
 | AI assist in development | M4, Jan 2027 | + a few dollars of Anthropic usage under a spend limit | CV import and staff summaries on staging | Spend over $50/month triggers per-route evals, caching and Batches (row 29) |
 | Entity and live payments | M7, Apr–May 2027 | unchanged monthly | One-off: Stripe Atlas $500 if Delaware through Atlas (row 13); Wise $31 only for the first gap-country practitioner (row 22); payout fees from margin (§6.3 of `02`) | ADR-0015 before Phase 1 |
@@ -776,7 +776,7 @@ Each MVP page appears in exactly one milestone: the one that first builds it. La
 | M9 | E-48, E-49, E-51, E-52, E-53, E-55, L-25, A-30 | 8 |
 | M10 | M-01, M-02, M-03, M-06, M-07, M-10, M-11, M-12, M-16, M-24, M-30, M-31, M-32, M-33, M-34, M-35, M-37, S-13, S-14, S-15, S-16, S-17, S-18, S-21, L-19, L-20, A-01 | 27 |
 | **MVP total** | M 22 · E 42 · W 7 · L 16 · A 24 · S 21 | **132** |
-| Outside the 132 | A-31, A-32 (M9, provisional, D-85); limited-access shell (M8, D-66); E-35 basic engagement list (M8, thin, read from 14's `GetPlacementSummary`; the full page is V1-A) | — |
+| Outside the 132 | A-31, A-32 (M9, provisional, D-85); limited-access shell (M8, D-66); E-35 basic engagement list (M8, thin, read from 14's `GetPlacementSummary`; the full page is V1-A) | – |
 | v1 | V1-A 8 · V1-B 4 · V1-C 18 · V1-D 4 · V1-E 16 (§10.2) | 50 |
 | v2 | M-17, M-44, E-46, L-23, L-24, A-28, S-23 | 7 |
 

@@ -363,7 +363,7 @@ export const ListAnnualTaxDocuments = queryDescriptor({
  * location group and unit. `paySubject` is the only required input and there is deliberately no default: a card is
  * found by what the work is, never by a card id (a caller holding a `rateCardId` already has the card, and asking
  * by id would skip the effective-from window and the field/level fallback). A caller that wants a priced figure for
- * one practitioner — the lock honoured, the premium applied — wants `GetBriefRateQuote` instead.
+ * one practitioner, the lock honoured, the premium applied, wants `GetBriefRateQuote` instead.
  */
 export const GetRateCard = queryDescriptor({
   name: 'pay.GetRateCard',
@@ -425,7 +425,7 @@ export const ListBillableCost = queryDescriptor({
 
 /**
  * `GetReferenceFxRate` (13, 14 in-process; M-10): the day's ECB reference rate, or null when none is stored.
- * `rate` is a **decimal string** — units of `quote` per one unit of `base`, e.g. `"1.1823"` — not minor units, not
+ * `rate` is a **decimal string**, units of `quote` per one unit of `base`, e.g. `"1.1823"`, not minor units, not
  * parts per million, and not a number: it is a string so no consumer loses precision parsing it (00 §7.3).
  */
 export const GetReferenceFxRate = queryDescriptor({

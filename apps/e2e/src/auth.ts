@@ -92,7 +92,7 @@ async function adminLink(email: string): Promise<AdminLink> {
 
 /**
  * Signs `persona` in on `page` and leaves it on whatever the product redirects to. Waits for visible
- * state at every step — never sleeps (33 §7.9).
+ * state at every step, never sleeps (33 §7.9).
  */
 export async function signIn(page: Page, persona: PersonaKey): Promise<void> {
   const spec = PERSONAS[persona];
@@ -120,8 +120,8 @@ export async function signIn(page: Page, persona: PersonaKey): Promise<void> {
  * Enrolment lives here rather than in the seeder on purpose. MFA factors are GoTrue's
  * (`auth.mfa_factors`), which 10 §1 lists as an upstream the system does not own, so there is no
  * column for the seeder to write and a "seeded secret" could only ever be a value that does not
- * work. The product already has the one correct path — S-04, which staff are *forced* through on
- * first sign-in (10 §8) — so the suite walks it, keeps the secret for the run, and gets the enrolment
+ * work. The product already has the one correct path, S-04, which staff are *forced* through on
+ * first sign-in (10 §8), so the suite walks it, keeps the secret for the run, and gets the enrolment
  * path exercised instead of bypassed.
  *
  * The selectors are the product's own and are the ones `modules/iam/test/e2e/auth.e2e.mjs` already

@@ -1,7 +1,7 @@
 /**
  * `ExecuteRetentionWorkflow` as a flow (26 §4.7, 31 §9.3). The jobs route now refuses a `kind: 'workflow'` job
  * with no registered flow, which is the right failure: before that, `platform.execute_retention` returned 200
- * while running a cross-module deletion sweep **inside a single transaction** — one long-held transaction over
+ * while running a cross-module deletion sweep **inside a single transaction**, one long-held transaction over
  * every module's erase function, where a failure in the last batch rolled back deletions the earlier batches had
  * already reported in their receipts.
  *

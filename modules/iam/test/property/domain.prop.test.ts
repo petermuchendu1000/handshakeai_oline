@@ -149,7 +149,7 @@ describe('the rest of module 10 (10 §10.1 invariants as properties)', () => {
         const gap = permissionGap(f);
         // `none` means "nothing is missing", which may only ever be said when the database allowed it.
         expect(gap === 'none').toBe(f.allowed);
-        // And `aal2` — the one gap a person can close themselves — is never offered as the way in unless every
+        // And `aal2`, the one gap a person can close themselves, is never offered as the way in unless every
         // other requirement is already met. Otherwise the product would tell someone to pass a second step
         // that cannot help them.
         if (gap === 'aal2') {

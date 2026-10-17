@@ -101,7 +101,7 @@ function mayWriteConfigs(actor: ActorContext): boolean {
 }
 
 /**
- * The scope half of `mayWriteConfigs`, for both actor kinds — `items.ts` `canWriteItems` is the same shape.
+ * The scope half of `mayWriteConfigs`, for both actor kinds, `items.ts` `canWriteItems` is the same shape.
  *
  * `mayWriteConfigs` tests `actor.staffRoles`, which `activeStaffRoleCodes` builds without reading `client_scope`
  * or the session's `aal`, so a `delivery_lead` scoped to one lab satisfied it for every lab: `labOrgId` is

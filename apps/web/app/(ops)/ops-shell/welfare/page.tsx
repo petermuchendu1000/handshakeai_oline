@@ -21,7 +21,7 @@ export const metadata: Metadata = { title: t('A-23.header.title') };
 
 const hours = (sec: number): string => `${Math.round((sec / 3600) * 10) / 10}`;
 const capLabel = (daily: number | null, weekly: number | null): string =>
-  [daily != null ? `${hours(daily)}/d` : null, weekly != null ? `${hours(weekly)}/wk` : null].filter(Boolean).join(' · ') || '—';
+  [daily != null ? `${hours(daily)}/d` : null, weekly != null ? `${hours(weekly)}/wk` : null].filter(Boolean).join(' · ') || '–';
 
 export default async function Page() {
   const { actor, view } = await requireActor('/welfare');
@@ -60,7 +60,7 @@ export default async function Page() {
                     <Td>{r.kind}</Td>
                     <Td>{r.subjectPseudonym}</Td>
                     <Td><StatusChip tone={welfareRequestTone(r.status)}>{r.status}</StatusChip></Td>
-                    <Td>{r.dueAt ? when(r.dueAt) : '—'}</Td>
+                    <Td>{r.dueAt ? when(r.dueAt) : '–'}</Td>
                   </tr>
                 ))}
               </tbody>

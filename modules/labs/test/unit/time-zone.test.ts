@@ -1,6 +1,6 @@
 /**
- * The defect these pin (13 §5.1.1, §5.1.2): a time zone validated only as a non-empty string — or only by
- * shape — is a value the type system accepts and `Intl` rejects. `Intl.DateTimeFormat` **throws `RangeError`**
+ * The defect these pin (13 §5.1.1, §5.1.2): a time zone validated only as a non-empty string, or only by
+ * shape, is a value the type system accepts and `Intl` rejects. `Intl.DateTimeFormat` **throws `RangeError`**
  * rather than returning anything, so one unresolvable zone takes out a whole server-rendered page for the
  * single person who holds it. In labs it is worse than a misread date: the project calendar is what closing
  * dates, C2 notice arithmetic (`civilDateIn`) and `now() at time zone time_zone` in `engagements-repo` are all
@@ -8,8 +8,8 @@
  *
  * Every zone below is exercised against `Intl`, never reasoned about. `Europe/Kyiv_Oblast` is a plausible
  * rename that never existed; `Mars/Olympus_Mons` and `Atlantis` are not places. All three passed the regex
- * `src/domain/enums.ts` used to carry — which is still the shape `ck_projects__time_zone` and
- * `ck_engagements__time_zone` check — which is why the regex only *looked* like validation.
+ * `src/domain/enums.ts` used to carry, which is still the shape `ck_projects__time_zone` and
+ * `ck_engagements__time_zone` check, which is why the regex only *looked* like validation.
  */
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
@@ -24,7 +24,7 @@ const DEAD_ZONES = ['Europe/Kyiv_Oblast', 'Mars/Olympus_Mons', 'Atlantis'] as co
 /** The rule this module used to carry, and the one both check constraints still spell. */
 const REPLACED_REGEX = /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)*$/;
 
-/** Which fields a command's input objects to — the rest of the object may be missing; only `timeZone` is read. */
+/** Which fields a command's input objects to, the rest of the object may be missing; only `timeZone` is read. */
 function issuePaths(schema: z.ZodType, timeZone: string): string[] {
   const parsed = schema.safeParse({ timeZone });
   return parsed.success ? [] : parsed.error.issues.map((i) => i.path.join('.'));

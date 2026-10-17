@@ -140,7 +140,7 @@ export const listOwnConflictDeclarations = defineQuery(ListOwnConflictDeclaratio
  * iam.GetRecoveryStatus (10 §4.11; A-21 release panel, called by 19).
  *
  * What the reviewer required after a protective lock, and what 10 can confirm has been done. Two of the
- * three facts are 10's own; the payout confirmation is 17's, so it answers `null` — "not confirmed here" —
+ * three facts are 10's own; the payout confirmation is 17's, so it answers `null`, "not confirmed here",
  * and stays in `outstanding`. A release panel that gated on a `false` we invented, or on a `true` nobody
  * checked, would let an account back in on an unverified fact; failing closed is the only safe default
  * for a control that exists because the account may have been taken over.

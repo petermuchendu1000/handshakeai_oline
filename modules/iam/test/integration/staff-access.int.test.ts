@@ -94,7 +94,7 @@ const SAMPLE_TENANT = '0192f3a0-0000-7000-8000-00000000a001';
 
 /**
  * Requests a role and takes it all the way to a grant. Every staff role in the seeded catalogue is
- * `is_two_person_grant`, so this always needs two distinct approvers — which is the point of C16.
+ * `is_two_person_grant`, so this always needs two distinct approvers, which is the point of C16.
  */
 async function grantRole(
   h: Harness,
@@ -187,7 +187,7 @@ describe('iam.RequestStaffAccess and iam.GrantStaffAccess (C16)', () => {
 
   // 33 §7.2 "Carrying the ID": only the LEADING token of a title is read. This case once named all three of
   // `iam.grant_above_read_requires_two_people`, `iam.grant_mirrors_to_client_audit` and `iam.grant_requires_expiry`
-  // in one title and carried NONE of them — not even the first, because the comma after it made the leading token
+  // in one title and carried NONE of them, not even the first, because the comma after it made the leading token
   // non-canonical. A-27 therefore recorded all three as never run. One case per control, each title starting with
   // its own ID; the arrangement they share (a request above `read`, approved by two distinct people) is here.
   const grantAboveRead = async (h: Harness) => {
@@ -450,7 +450,7 @@ describe('the quarterly access review (A-29; 10 §3.9, §4.5 item 5)', () => {
        * The self-action actor has to be a **reviewer** acting on their **own** grant (10 §5.1 "Reviewer ≠
        * grantee"). The requester is not one: `access_review_items__select__reviewer` asks for
        * `staff_access:approve`, which only `security_admin` holds, so a requester cannot see the item at all
-       * and correctly gets IAM.NOT_FOUND — which would never reach the guard under test. `first` holds the
+       * and correctly gets IAM.NOT_FOUND, which would never reach the guard under test. `first` holds the
        * bootstrap `security_admin` grant, so the review contains an item for `first`'s own grant.
        */
       const ownGrantId = (

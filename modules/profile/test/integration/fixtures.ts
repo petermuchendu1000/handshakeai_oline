@@ -15,7 +15,7 @@ const recorder: DecisionRecorder = {
     // The REAL recorder answers a typed id (`standing/src/infra/decision-recorder.ts:105` returns
     // `formatTypedId('dcr', …)`), so this fake must too. A fake that answers a bare uuid has already done the
     // conversion the production code owes, and the suite then proves nothing about the uuid sinks the id
-    // reaches — the column, the audit row, the outbox envelope and the command's own `z.uuid()` output.
+    // reaches, the column, the audit row, the outbox envelope and the command's own `z.uuid()` output.
     const id = formatTypedId('dcr', crypto.randomUUID());
     return ok({ decisionRecordId: id, ref: `DR-2026-10-09-${id.slice(4, 10)}` });
   },
@@ -67,7 +67,7 @@ export const system = (job: `profile.${string}` = 'profile.int_test') => dbActor
  *
  * It used to insert its own definition `on conflict do nothing`, with
  * `allowed_pause_reasons = {waiting_for_practitioner,…}`. Once the catalogue migration seeded the same
- * `(clock_code, version_no)`, that insert became a silent no-op — and because the invented list was the only
+ * `(clock_code, version_no)`, that insert became a silent no-op, and because the invented list was the only
  * thing that ever allowed `waiting_for_practitioner`, it had been hiding a real defect: the module passed a
  * reason this clock does not allow, so `needs_attention` failed with 22023 against any seeded database.
  * Asserting the catalogue row keeps the test measuring production's definition, and makes a catalogue change

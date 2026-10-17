@@ -104,7 +104,7 @@ jobs:
           du -sh apps/web/.open-next apps/jobs/dist
       # The journey and hand-off suites of 32 §12.3 / 33 §7.9 (`apps/web/test/journeys/`, `e2e.j1_…`–`e2e.j7_…`
       # and `e2e.handoff_<nn>`). They run BELOW the browser on the L5 harness, so they need no Supabase, no
-      # browser, no seed and no secrets — about 15 s.
+      # browser, no seed and no secrets, about 15 s.
       #
       # WHY ITS OWN STEP. `apps/web/vitest.config.ts` excludes `test/journeys/**` from the default set, so
       # `test:unit` in "Full fast suite" above does not run them; until this step existed NOTHING ran them, while
@@ -120,7 +120,7 @@ jobs:
       - name: Journey and hand-off suites (32 §12.3, 33 §7.9; no database, no browser)
         run: pnpm --filter @pantheons/web run test:journeys
       # This step's body used to be wrapped in `if [[ -f apps/e2e/package.json ]]`, with an `else` that
-      # printed a `::notice::` and exited 0 — so on every `main` build it ran nothing and said so in a
+      # printed a `::notice::` and exited 0, so on every `main` build it ran nothing and said so in a
       # line nobody reads, while the job went green and the `e2e.*` controls of 33 §7.9 reported nothing
       # to A-27. The harness exists; a missing one is a failure now, not a notice.
       - name: e2e smoke (Chromium, JS-off, axe and the canary scan)
@@ -140,7 +140,7 @@ jobs:
           pnpm run --if-present seed --profile=e2e
           mkdir -p .enforcement
           # Addresses from the committed configuration, not from `supabase status` (whose output format is
-          # not part of any contract — tooling/release/sh/pgtap-tap.sh says so); only the generated
+          # not part of any contract, tooling/release/sh/pgtap-tap.sh says so); only the generated
           # service-role key has no other source. The two E2E_* names are deliberately not the product's
           # own admin-key names, so ADR-0016's `pantheons/admin-client-fence` stays intact.
           api_port="$(awk '/^\[api\]/{s=1;next} /^\[/{s=0} s && /^[[:space:]]*port[[:space:]]*=/{gsub(/[^0-9]/,"");print;exit}' supabase/config.toml)"
@@ -177,7 +177,7 @@ jobs:
           jq -r '.stats | "e2e: expected=\(.expected) unexpected=\(.unexpected) flaky=\(.flaky) skipped=\(.skipped)"' "$report" >> "$GITHUB_STEP_SUMMARY"
           exit $status
       # The test-ID registry of 33 §7.2, with all four of its sources: the ID columns of the documents, the
-      # Vitest and Playwright suite listings (`vitest list`, `playwright test --list` — nothing is executed) and
+      # Vitest and Playwright suite listings (`vitest list`, `playwright test --list`, nothing is executed) and
       # the raw pgTAP capture the database step wrote. No `--allow-uncollected` here, unlike `pr.yml`'s `verify`:
       # on `main` every source is present, so an uncollected one is a failure. It also writes
       # `.enforcement/test-ids.json`, which the release artefact below carries (33 §7.2 "Output").
@@ -261,11 +261,11 @@ jobs:
           echo "::error::staging /api/health does not report ${GITHUB_SHA:0:7} (got '${release:-nothing}')"
           exit 1
 
-  # The ONLY job that reaches production. It owns the two halves that need the CI token — asking
-  # `ops.list_enforcement_tests` which controls are registered, and posting the results — because `build-test`,
+  # The ONLY job that reaches production. It owns the two halves that need the CI token, asking
+  # `ops.list_enforcement_tests` which controls are registered, and posting the results, because `build-test`,
   # which runs the test code, must not hold a production secret (33 §4.3 item 4, §5.1). It therefore also owns
   # running the reporter: without the registered list the file cannot be filtered, and one unregistered name
-  # makes `ops.RecordEnforcementTests` reject the whole batch (OPS.UNKNOWN_TEST_NAME, 35 R-146) — this build's
+  # makes `ops.RecordEnforcementTests` reject the whole batch (OPS.UNKNOWN_TEST_NAME, 35 R-146), this build's
   # suites yield 172 such names, measured.
   # `needs: [build-test]` with no `if` means a red build never reports: a failed suite already blocks the deploy
   # (33 §7.10 item 4), and posting a run whose suites never finished would record every control it did not reach
@@ -283,7 +283,7 @@ jobs:
         with:
           persist-credentials: false
       # The reporter validates the file against `ops.RecordEnforcementTests.input`, the zod schema of the command
-      # that ingests it, so it imports @pantheons/ops and needs the workspace installed — setup-node alone is not
+      # that ingests it, so it imports @pantheons/ops and needs the workspace installed, setup-node alone is not
       # enough any more.
       - uses: ./.github/actions/setup
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -292,7 +292,7 @@ jobs:
           path: .
       # `build-test` succeeded, so it ran `pnpm release:vitest --require-ids`, so the merged Vitest report exists
       # and carries test IDs; pgTAP ran unless its results were reused from the PR (lever 2, 33 §5.5). An absent
-      # source is therefore a broken pipeline, not an empty build — the old step printed a notice and exited 0
+      # source is therefore a broken pipeline, not an empty build, the old step printed a notice and exited 0
       # here, which made "no evidence" indistinguishable from "every control passed".
       - name: Enforcement sources from the build
         run: |

@@ -166,7 +166,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                       <Td>
                         <Status value={row.status} />
                       </Td>
-                      <Td>{row.sentAt ? formatDate(row.sentAt) : '—'}</Td>
+                      <Td>{row.sentAt ? formatDate(row.sentAt) : '–'}</Td>
                       <Td>
                         <Link href={`${path}?version=${row.sowVersionId}`}>{t('L-03.versions.view')}</Link>
                         {row.sowVersionId !== v.sowVersionId ? (

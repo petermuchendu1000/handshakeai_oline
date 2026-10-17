@@ -156,7 +156,7 @@ export const currencySchema = z.string().regex(/^[A-Z]{3}$/);
  * `ck_projects__time_zone` and `ck_engagements__time_zone` check) accepted `Europe/Kyiv_Oblast`,
  * `Mars/Olympus_Mons` and `Atlantis`: all three shape-valid, all three a `RangeError` the first time
  * `Intl.DateTimeFormat` sees them. A project's calendar drives delivery dates, closing dates and notice
- * arithmetic, so a zone that only looks validated is worse here than a misread date — and the name also
+ * arithmetic, so a zone that only looks validated is worse here than a misread date, and the name also
  * collided with the kernel's, so two spellings of "a time zone" were in scope in the same module. Every one of
  * the 418 zones `Intl` resolves still satisfies both check constraints (longest is 30 characters), so this is
  * strictly narrower than the regex and needs no migration.

@@ -12,7 +12,7 @@ import { signalSeverityTone } from '../../_lib/tones';
 
 /**
  * A-21 Trust & safety, `/trust-safety` (25 §5.3). The T&S console: untriaged signals, open cases, active
- * restrictions, protective locks and recently closed cases. A rule never restricts, locks or dismisses anyone — it
+ * restrictions, protective locks and recently closed cases. A rule never restricts, locks or dismisses anyone, it
  * only raises a signal for a person to review (AP4). Practitioners and labs are pseudonymous here; a report's text
  * stays hidden until a staff member reveals it for a stated purpose (C9, C16). Nothing restricted is invisible.
  */
@@ -151,8 +151,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   <tr key={r.restrictionId}>
                     <Td>{r.scope}</Td>
                     <Td>{r.kind}</Td>
-                    <Td>{r.reviewOn ?? '—'}</Td>
-                    <Td>{r.caseRef ?? '—'}</Td>
+                    <Td>{r.reviewOn ?? '–'}</Td>
+                    <Td>{r.caseRef ?? '–'}</Td>
                   </tr>
                 ))}
               </tbody>
@@ -182,7 +182,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     <Td>{l.subjectPseudonym}</Td>
                     <Td>{l.trigger}</Td>
                     <Td>{l.status}</Td>
-                    <Td>{l.reviewDueAt ? when(l.reviewDueAt) : '—'}</Td>
+                    <Td>{l.reviewDueAt ? when(l.reviewDueAt) : '–'}</Td>
                     <Td>{l.notified ? t('A-21.cases.yes') : t('A-21.cases.no')}</Td>
                   </tr>
                 ))}

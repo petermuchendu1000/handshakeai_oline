@@ -7,7 +7,7 @@ import { t, tDynamic } from '../../_comms/messages';
  * The human half of one-click unsubscribe, `/unsubscribe/confirm` (22 §4.9 item 3).
  *
  * Signed out, no JavaScript, no personal data: the signed token in the link is the whole authority, and the page
- * shows only the category it names. A GET changes nothing — the form posts back to `/unsubscribe`, which is the
+ * shows only the category it names. A GET changes nothing, the form posts back to `/unsubscribe`, which is the
  * URL RFC 8058 requires the provider's own button to POST to as well.
  *
  * What the page is careful to say: turning off an email never turns off the message. It still appears in the app,

@@ -94,7 +94,7 @@ else
   replay_failed=0
   while IFS= read -r entry; do
     # Through stdin, not `-c`: psql substitutes `:'var'` only in a script it reads, so with `-c` the server got
-    # the three characters `:'e` and answered `syntax error at or near ":"` — every entry would have failed and
+    # the three characters `:'e` and answered `syntax error at or near ":"`, every entry would have failed and
     # the check would have reported a sound database as `failed`. Measured on psql 16.15, both forms.
     printf "set role app_retention;\nselect platform.replay_deletion_entry(:'entry'::jsonb);\nreset role;\n" \
       | "${db[@]}" -v entry="$entry" -f - > /dev/null || replay_failed=$((replay_failed + 1))
@@ -113,15 +113,20 @@ while IFS=$'\t' read -r test_id requires sql; do
     record "$test_id" skipped "not_in_schema: $requires"
     continue
   fi
-  if ! out="$("${db[@]}" -c "$sql;" < /dev/null 2>&1)" || [[ "$out" != "t" ]]; then
-    record "$test_id" failed "$(head -c 500 <<< "$out")"
-    continue
-  fi
-  # 33 §10.3 gives this one test ID a second clause the SQL cannot answer: "AND the last day root equals the
-  # manifest". A function inside the restored database cannot see manifest.json, so the comparison is the
-  # runner's, against the same platform.backup_manifest_facts() backup.sh recorded at dump time. Without it the
-  # check would pass on a database whose chain is internally consistent but is not the chain that was backed up —
-  # exactly what a restore can get wrong.
+  # For this ONE test ID the manifest is read BEFORE the SQL answer is judged, because the two disagree about
+  # the state every young system is in. `standing.drill_verify_chain()` returns FALSE when decision records
+  # exist and no chain day has been sealed (its stranded-records branch), and the branch just below was written
+  # to record that same state `skipped`, reason "no DR chain yet". Judged in the old order the skip was
+  # unreachable whenever a single decision record existed, so the first restore drill after launch reported
+  # `failed` for a database that had lost nothing. A system in its first day has records and no sealed day BY
+  # DESIGN: `standing.SealChainDay` refuses a day that has not ended (`STANDING.CHAIN_DAY_NOT_ENDED`), so
+  # nothing can be sealed until the day is over. Measured on a seeded database: 53 decision records, 0 rows in
+  # `standing.decision_chain_days`, check reported `failed`.
+  #
+  # Nothing is weakened. Once the manifest names a sealed day the SQL must still answer `t` before the day-root
+  # comparison below runs, and a database whose chain is genuinely broken still fails, the backup it came from
+  # would have named a sealed day. The only change is that the drill reads `incomplete` rather than `failed`
+  # while no day has ever been sealed, which is what `33` §10.3 means by a check that cannot yet run.
   if [[ "$test_id" == standing.drill.dr_chain_verifies ]]; then
     want="$(jq -r '.facts.dr_chain // {} | [(.day_root_sha256 // "none"), (.last_sealed_day // "none")] | @tsv' "$work/manifest.json")"
     if [[ "$want" == $'none\tnone' ]]; then
@@ -130,6 +135,17 @@ while IFS=$'\t' read -r test_id requires sql; do
       record "$test_id" skipped "the manifest names no sealed chain day (no DR chain yet, or platform.backup_manifest_facts() was absent at dump time)"
       continue
     fi
+  fi
+  if ! out="$("${db[@]}" -c "$sql;" < /dev/null 2>&1)" || [[ "$out" != "t" ]]; then
+    record "$test_id" failed "$(head -c 500 <<< "$out")"
+    continue
+  fi
+  # 33 §10.3 gives this one test ID a second clause the SQL cannot answer: "AND the last day root equals the
+  # manifest". A function inside the restored database cannot see manifest.json, so the comparison is the
+  # runner's, against the same platform.backup_manifest_facts() backup.sh recorded at dump time. Without it the
+  # check would pass on a database whose chain is internally consistent but is not the chain that was backed up,
+  # exactly what a restore can get wrong.
+  if [[ "$test_id" == standing.drill.dr_chain_verifies ]]; then
     got="$("${db[@]}" -c "select coalesce(platform.backup_manifest_facts() -> 'dr_chain' ->> 'day_root_sha256', 'none') || E'\t' || coalesce(platform.backup_manifest_facts() -> 'dr_chain' ->> 'last_sealed_day', 'none');" < /dev/null 2>&1 || true)"
     if [[ "$got" != "$want" ]]; then
       record "$test_id" failed "chain verifies but the last day root is not the manifest's: manifest ${want//$'\t'/ @ }, restored ${got//$'\t'/ @ }"

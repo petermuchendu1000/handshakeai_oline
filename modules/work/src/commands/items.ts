@@ -33,8 +33,8 @@ function mayImport(actor: ActorContext): boolean {
  * (`source = 'api' or source_file_id is not null`).
  *
  * The command therefore refuses a mismatch itself, with the codes §5.1 declares for `ImportItems`. Before this
- * guard a lab PM or delivery lead who named `source = 'api'` — no API key on a user session, so `api_key_id`
- * null — tripped `ck_item_imports__api` inside the writer, and the caller got `WORK.INTERNAL {sqlstate 23514}`
+ * guard a lab PM or delivery lead who named `source = 'api'`, no API key on a user session, so `api_key_id`
+ * null, tripped `ck_item_imports__api` inside the writer, and the caller got `WORK.INTERNAL {sqlstate 23514}`
  * on L-04 and A-07 instead of a reason.
  */
 function channelMismatch(actor: ActorContext, source: 'upload' | 'api' | 'bucket', fileId: string | null): 'not_on_api' | 'no_file' | null {
@@ -149,8 +149,8 @@ export const ImportItems = defineCommand({
       // `work.item_imports.idempotency_key`, whose own `ck_item_imports__idempotency_key` is
       // `char_length between 1 and 200`. Measured on the live cluster: `'abc'` passes that check and fails
       // `ck_idempotency_keys__key` (>= 8). Raising the floor to 8 would reject keys this table accepts and
-      // narrow the lab import API (L-17), so the floor stays and the key stays out of `platform.idempotency_keys`
-      // — see `idempotency: 'handler'` below.
+      // narrow the lab import API (L-17), so the floor stays and the key stays out of `platform.idempotency_keys`,
+      // see `idempotency: 'handler'` below.
       idempotencyKey: z.string().min(1).max(200),
     })
     .refine((v) => v.fileId !== null || v.rows !== null, { message: 'a file or rows' }),
@@ -159,7 +159,7 @@ export const ImportItems = defineCommand({
   /**
    * This command's retry guard is its own NATURAL key, not `platform.idempotency_keys`:
    * `uq_item_imports__idem (lab_org_id, idempotency_key)` plus the `findImportByKey` replay below. That is the
-   * stronger guard here — it is scoped to the TENANT, which is what a lab API key needs (two users of one lab
+   * stronger guard here, it is scoped to the TENANT, which is what a lab API key needs (two users of one lab
    * retrying the same import must collide, and a user-scoped platform claim would not make them), it survives the
    * platform table's 24-hour TTL, and it admits the 1–200 range the column allows. Letting the kernel claim as
    * well would push a 1–7 character key into `ck_idempotency_keys__key` and abort the transaction (`25P02`).
@@ -182,7 +182,7 @@ export const ImportItems = defineCommand({
       /**
        * Five distinct failures used to collapse into a bare `WORK.CONFIG_NOT_PUBLISHED`, and that cost real time:
        * the deep seed's qualification step failed with `WORK.CONFIG_NOT_PUBLISHED` for a configuration that WAS
-       * published — the unmet condition was `scope_type = 'engagement'`, because a qualification pool is not this
+       * published, the unmet condition was `scope_type = 'engagement'`, because a qualification pool is not this
        * command's business at all (it is `work.AddQualificationItems`). A precondition error that names the wrong
        * precondition is how that gap stayed hidden for a fortnight.
        *

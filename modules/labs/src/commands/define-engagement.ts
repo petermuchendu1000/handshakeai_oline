@@ -96,7 +96,7 @@ export const DefineEngagement = defineCommand({
     // (`minimumNoticeDays`, 13 §4.8 item 1, D-39). Only that one is read. `C2.min_notice_days.short` has no
     // decided value yet (`docs/founder_decisions_needed.md` §4, deliberately not seeded by
     // `20261009000600_ops_seed_commitment_parameter_proposals.sql`), and reading it here regardless refused
-    // EVERY engagement of every length with PLATFORM.PARAMETER_MISSING — including the long ones whose minimum
+    // EVERY engagement of every length with PLATFORM.PARAMETER_MISSING, including the long ones whose minimum
     // it does not govern. A short engagement still fails closed on it, which is the correct answer until the
     // founder sets it.
     const minimumNotice = await numberParam(ctx, lengthDays > threshold.value.value ? 'C2.min_notice_days.long' : 'C2.min_notice_days.short');

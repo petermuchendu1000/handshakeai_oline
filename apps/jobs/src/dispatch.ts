@@ -3,7 +3,7 @@
  * job token for `platform.dispatch_due_jobs` and calls `POST /api/dispatch` on the web Worker through the
  * service binding, which is where the database and the job registry are.
  *
- * Until now the tick only called `GET /api/health`, so nothing scheduled in Pantheons could fire — including
+ * Until now the tick only called `GET /api/health`, so nothing scheduled in Pantheons could fire, including
  * sixty commitment-critical jobs. Two rules follow from that:
  *   - A tick that cannot dispatch THROWS, so the cron invocation is recorded as failed in Workers Logs and the
  *     Sentry cron monitor misses its check-in. Silence is what hid the gap for a week.
@@ -56,11 +56,11 @@ function base64url(bytes: Uint8Array): string {
  *
  *     v1.<b64url(JSON{job, run_id, iss, iat, exp})>.<b64url(HMAC-SHA256(secret, "v1." + payloadB64))>
  *
- * THREE dot-separated parts, with the issuer inside the payload — not a separate segment. This used to emit
+ * THREE dot-separated parts, with the issuer inside the payload, not a separate segment. This used to emit
  * `v1.jobs.<payload>.<sig>`, four parts, and sign that string: `verifyJobToken` refuses anything that is not
  * three parts, and `peekIssuer` reads part 1 as the payload, so it decoded the literal `jobs` and answered
  * null. Every tick the Cron Trigger fired was therefore rejected by `/api/dispatch` with
- * PLATFORM.UNAUTHENTICATED before any job could run — the minute dispatcher could not authenticate at all.
+ * PLATFORM.UNAUTHENTICATED before any job could run, the minute dispatcher could not authenticate at all.
  *
  * Minted here rather than imported from `@pantheons/platform`, because this Worker must not pull in the
  * module's database dependencies; `modules/platform/src/domain/job-token.ts` holds the verifier and the same

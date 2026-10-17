@@ -203,7 +203,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                       <span className="pa-labs-meta">{tDynamic(`component.rateUnit.${e.rateUnit}`, 'component.rateUnit.other')}</span>
                     </Td>
                     <Td>{t('L-04.engagements.noticeDays', { days: e.noticeDays })}</Td>
-                    <Td>{e.listingStatus ? <Status value={e.listingStatus} /> : '—'}</Td>
+                    <Td>{e.listingStatus ? <Status value={e.listingStatus} /> : '–'}</Td>
                     <Td>{e.noticeCount}</Td>
                   </tr>
                 ))}
@@ -240,7 +240,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                     <Td>
                       <Status value={inv.status} />
                     </Td>
-                    <Td>{inv.dueOn ? formatDate(inv.dueOn) : '—'}</Td>
+                    <Td>{inv.dueOn ? formatDate(inv.dueOn) : '–'}</Td>
                   </tr>
                 ))}
               </tbody>

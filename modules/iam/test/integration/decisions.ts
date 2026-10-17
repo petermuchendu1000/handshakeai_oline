@@ -5,15 +5,15 @@
  * A module's tests may not import another module's package (37 §13), so IAM cannot use 18's recorder. The
  * previous fake answered a bare `crypto.randomUUID()` and accepted every input, and that one difference hid a
  * live defect: a typed `dcr_…` went into a uuid column untranslated in production while the suite was green.
- * The fake answers the canonical typed id now — and this file closes the other half of the same hole, which is
+ * The fake answers the canonical typed id now, and this file closes the other half of the same hole, which is
  * that it accepted inputs the real recorder refuses.
  *
  * It enforces, in app code, what 18 enforces in app code:
  *   · `recordDecisionInputSchema` (the kernel's);
  *   · the banned-word lint of the reasoning, with 18's own audience rules.
  *
- * And `assertDecisionsWouldBeAccepted` then replays every recorded input against the **live catalogues** —
- * `standing.decision_action_types`, `standing.reason_codes`, `standing.decision_subject_types` — which is what
+ * And `assertDecisionsWouldBeAccepted` then replays every recorded input against the **live catalogues**,
+ * `standing.decision_action_types`, `standing.reason_codes`, `standing.decision_subject_types`, which is what
  * `standing.record_decision` checks in SQL. `withRollback` in `fixtures.ts` runs it after every test body, so a
  * command that records something 18 would refuse fails the suite here rather than in production.
  */
@@ -120,7 +120,7 @@ export async function assertDecisionsWouldBeAccepted(load: CatalogueLoader, acto
     /**
      * `reasonCode` is `FAMILY/code`, and this replay must split it exactly as the function does.
      *
-     * It used to compare the WHOLE `reasonCode` against `reason_codes.code`, which is the bare code — so it
+     * It used to compare the WHOLE `reasonCode` against `reason_codes.code`, which is the bare code, so it
      * passed a bare `review_not_confirmed` (which `standing.record_decision` resolves to the family
      * `review_not_confirmed` and the EMPTY code, matching nothing) and refused the correct
      * `ACCESS/review_not_confirmed`. The gate asserted the opposite of the rule it claims to replay, which is

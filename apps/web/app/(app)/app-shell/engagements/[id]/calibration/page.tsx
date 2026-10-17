@@ -79,7 +79,7 @@ export default async function Page({
                       <Td>
                         {r.matchedCount !== null && r.scoredCount !== null
                           ? t('E-22.matched', { matched: r.matchedCount, scored: r.scoredCount })
-                          : '—'}
+                          : '–'}
                       </Td>
                       <Td>{t('E-22.threshold', { count: r.thresholdCount })}</Td>
                       <Td>
@@ -110,7 +110,7 @@ export default async function Page({
                       t('E-22.col.matched'),
                       selected.matchedCount !== null && selected.scoredCount !== null
                         ? t('E-22.matched', { matched: selected.matchedCount, scored: selected.scoredCount })
-                        : '—',
+                        : '–',
                     ],
                     [t('E-22.col.threshold'), t('E-22.threshold', { count: selected.thresholdCount })],
                     [
@@ -159,7 +159,7 @@ export default async function Page({
                           {i + 1}. {r.isMatch ? t('E-22.item.match') : t('E-22.item.miss')}
                         </Heading>
                         <p className="pa-q-meta">
-                          {t('E-22.item.clause')}: <code className="pa-mono">{r.decidingClauseId ?? '—'}</code>
+                          {t('E-22.item.clause')}: <code className="pa-mono">{r.decidingClauseId ?? '–'}</code>
                         </p>
                         {r.rationale === null ? null : (
                           <>

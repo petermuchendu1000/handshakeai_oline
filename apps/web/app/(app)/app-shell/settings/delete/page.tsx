@@ -11,8 +11,8 @@ import { t, tError } from '../../_iam/messages';
  * E-51 Delete account, `/settings/delete` (10 §3.11, §4.7, §9; C5, C15).
  *
  * The page exists to keep one promise visible: **we never delete an account while we still owe someone
- * money** (C5). So the blockers are shown as facts with amounts and dates — what is owed, what is held and
- * why, which engagement is still running — and the page says we will delete the account automatically once
+ * money** (C5). So the blockers are shown as facts with amounts and dates, what is owed, what is held and
+ * why, which engagement is still running, and the page says we will delete the account automatically once
  * the last pay lands, rather than asking the person to come back and try again.
  *
  * Everything is a plain `<form action>` on a Server Component, so it works with JavaScript off.
@@ -59,7 +59,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         });
       case 'pay_held':
         return t('E-51.blockers.payHeld', {
-          ref: typeof blocker['accountReviewRef'] === 'string' ? blocker['accountReviewRef'] : '—',
+          ref: typeof blocker['accountReviewRef'] === 'string' ? blocker['accountReviewRef'] : '–',
           reviewBy: typeof blocker['reviewBy'] === 'string' ? t('E-51.blockers.payHeld.reviewBy', { date: when(blocker['reviewBy']) }) : '',
         });
       case 'pay_unknown':

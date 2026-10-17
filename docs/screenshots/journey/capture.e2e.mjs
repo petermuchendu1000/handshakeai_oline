@@ -1,8 +1,8 @@
 // @ts-nocheck
 // Journey (90 §7) page screenshots, desktop 1440x900 and mobile 390x844, modelled on
 // docs/screenshots/marketing/capture.e2e.mjs. It photographs the pages the `slice` seed profile puts REAL data
-// behind — a listing with a real engagement, a workspace with a real brief, a vetting queue with a real
-// application, a pay run with real lines — so the founder sees populated pages rather than honest empty states.
+// behind, a listing with a real engagement, a workspace with a real brief, a vetting queue with a real
+// application, a pay run with real lines, so the founder sees populated pages rather than honest empty states.
 //
 //   pnpm seed                                   # the world these pages read
 //   BASE_PORT=<next dev port> OUT=/tmp/journey node docs/screenshots/journey/capture.e2e.mjs
@@ -10,8 +10,8 @@
 //   cp /tmp/journey/*.png docs/screenshots/journey/
 //
 // Nothing is written for a page that 4xx/5xx'd or rendered an error banner, so a half-broken run cannot be
-// mistaken for a clean one. Every id comes from `tooling/seed/.out/slice.json` or from the database — never
-// hard-coded — and ONLY=<substring> re-captures a subset.
+// mistaken for a clean one. Every id comes from `tooling/seed/.out/slice.json` or from the database, never
+// hard-coded, and ONLY=<substring> re-captures a subset.
 //
 // Hosts: the marketing surface is `pantheonsai.localhost`, the practitioner app and workspace `app.localhost`,
 // the ops console `ops.localhost` (10 §4.1: staff must hold aal2, so the run enrols a real TOTP factor and
@@ -57,7 +57,7 @@ function psql(sql) {
 const world = JSON.parse(readFileSync(new URL('../../../tooling/seed/.out/slice.json', import.meta.url).pathname, 'utf8'));
 const w = world.world;
 
-/** One row or '' — so a page whose data a failed step never produced is simply left out of the sweep. */
+/** One row or '', so a page whose data a failed step never produced is simply left out of the sweep. */
 const one = (sql) => {
   try {
     return psql(sql).split('\n')[0] ?? '';
@@ -80,7 +80,7 @@ const statementId = w.statementId ?? one(`select id from pay.statements order by
 /**
  * name -> [surface, path]. A surface is a host plus the persona signed in on it: `ops` pages are permissioned
  * per role (10 §4.1 access grants), so the vetting queue is photographed as the vetting reviewer, the pay run as
- * the finance preparer and delivery as supply ops — one signed-in context each, not one staff account that can
+ * the finance preparer and delivery as supply ops, one signed-in context each, not one staff account that can
  * see everything. The order is the journey's, and the numbers continue the ones already in this folder so a page
  * keeps its name across runs. A page whose id is empty (its step failed) is dropped rather than shot against a
  * missing row.

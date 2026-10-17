@@ -53,7 +53,7 @@ select is(app.any_id_to_uuid(app.typed_id('dcr', '11111111-2222-3333-4444-555555
 -- ---------------------------------------------------------------------------------------
 -- A commitment parameter nobody has approved is the NORMAL pre-live state, so it must be an empty result.
 -- `ops.get_commitment_parameter` raises `OPS.PARAMETER_NOT_SET` for it, and an exception inside a query aborts
--- the whole transaction — which is why the wrapper exists at all.
+-- the whole transaction, which is why the wrapper exists at all.
 select is((select count(*)::int from platform.get_commitment_parameter('C5.not_a_real_parameter', now())), 0,
           'platform.commitment_parameter.unset_returns_no_row');
 -- The transaction is still usable afterwards. Without the wrapper's exception block this next statement would
@@ -64,14 +64,14 @@ select ok((select true from platform.get_parameter('platform.audit_retention_yea
 -- the two readers must agree, which is the defect this replaced (25's own commands could read a key that
 -- `ctx.getParameter` refused outright).
 -- 25 guards the lifecycle (`a parameter version starts proposed`), so the fixture follows the real path:
--- proposed, then approved — which is also what makes this a test of the state the founder's approval produces.
+-- proposed, then approved, which is also what makes this a test of the state the founder's approval produces.
 insert into ops.commitment_parameters (param_key, commitment_id, version_no, value, value_type, is_weakening,
                                        status, effective_from, rationale_sha256, proposed_by)
 select 'C5.sample_parameter_for_tests', c.id, 1, '42'::jsonb, 'integer', false, 'proposed',
        now() - interval '1 day', repeat('a', 64), '00000000-0000-0000-0000-000000000000'
   from ops.commitments c where c.code = 'C5';
 -- `ck_commitment_parameters__approved`: an approved version names its approver, its Decision Record and an
--- effective_from at or after the approval — the shape the founder's approval actually produces.
+-- effective_from at or after the approval, the shape the founder's approval actually produces.
 update ops.commitment_parameters
    set status = 'approved', approved_at = now() - interval '2 days',
        approved_by = '00000000-0000-0000-0000-000000000001', dr_id = gen_random_uuid()

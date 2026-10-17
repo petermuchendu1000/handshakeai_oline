@@ -37,7 +37,7 @@ export async function ApiKeysSection({ actor, params }: { actor: ActorContext; p
   /**
    * `app.has_lab_permission` refuses every permission of a role that requires two-step sign-in while the
    * session is still `aal1` (35 R-086). So "Create key" would refuse with `IAM.NOT_A_MEMBER` for a genuine
-   * lab engineer who simply has not stepped up — a refusal that reads as "you are not allowed" when the
+   * lab engineer who simply has not stepped up, a refusal that reads as "you are not allowed" when the
    * truth is "not yet in this session". The section says which it is instead of hiding the difference.
    */
   const myRoleCode = (membersResult !== null && membersResult.ok ? membersResult.value.members : []).find((m) => m.userId === actor.userId)?.roleCode ?? null;
@@ -133,7 +133,7 @@ export async function ApiKeysSection({ actor, params }: { actor: ActorContext; p
                 </Td>
                 <Td>
                   {key.state !== 'active' || needsStepUp ? (
-                    '—'
+                    '–'
                   ) : (
                     <>
                       <RotateApiKey apiKeyId={key.apiKeyId} labels={labels} />

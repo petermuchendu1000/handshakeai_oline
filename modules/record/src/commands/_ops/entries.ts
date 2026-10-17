@@ -59,7 +59,7 @@ export async function gatherEngagementFacts(ctx: CommandContext, placementId: st
   const accepted = (r.bands['meets'] ?? 0) + (r.bands['exceeds'] ?? 0);
   const reversed = r.challenges.revised + r.challenges.overturned;
   // 14's summary now carries the role (from its mirror of 19's level), the notice actually given, and
-  // `upheldAfterReview` — true only for a C4 performance ending whose notice became effective. The previous
+  // `upheldAfterReview`, true only for a C4 performance ending whose notice became effective. The previous
   // derivation compared `endingReasonCategory` with `'performance_upheld'`, which no `^ENG-END/[a-z_]+$` reason
   // code can ever equal, so it was always false and no entry was ever marked upheld after review.
   const ended = s.endedOn !== null;

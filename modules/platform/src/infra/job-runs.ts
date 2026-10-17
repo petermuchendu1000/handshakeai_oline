@@ -45,13 +45,13 @@ export async function finishJobRun(
  *
  * PLT-6 still holds, through the two indexes 26 §2.2 declares rather than through anything new here:
  * `attempt` is one past the highest attempt for that key, so a CI step retried after a failure runs again, and
- * `uq_job_runs__job_name__idempotency_key__succeeded` means one SUCCESSFUL run per caller run id — which is why
+ * `uq_job_runs__job_name__idempotency_key__succeeded` means one SUCCESSFUL run per caller run id, which is why
  * this refuses up front (`null`) when that key already succeeded, instead of letting the insert pass and the
  * finish collide after the work was done.
  *
  * `trigger_kind` is `manual`: 26 §2.2's check constraint admits `cron`, `event`, `manual`, `workflow_step` and
- * `after_commit`, and has no value for a CI-token call. `manual` is the honest one of those — a production deploy
- * is dispatched by the founder (ADR-0032) — and the `ci:`/`backup:` prefix on the idempotency key is what tells
+ * `after_commit`, and has no value for a CI-token call. `manual` is the honest one of those, a production deploy
+ * is dispatched by the founder (ADR-0032), and the `ci:`/`backup:` prefix on the idempotency key is what tells
  * these runs apart in A-29 until 26 §2.2 gains a kind of its own.
  */
 export async function claimCallerJobRun(

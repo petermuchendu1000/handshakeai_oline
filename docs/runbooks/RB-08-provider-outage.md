@@ -7,7 +7,7 @@
 |---|---|
 | Trigger | A provider status page, or adapter errors in Sentry / `/api/health/deep` |
 | Severity | P1 if a commitment is at risk (pay, notices, appeals), otherwise P2 |
-| Commitments at risk | Depends on the provider — see the matrix |
+| Commitments at risk | Depends on the provider, see the matrix |
 | Who | Founder |
 
 **The rule for every row below:** show the honest state, never auto-decide against anyone, and let the
@@ -16,7 +16,7 @@ notice lapse.
 
 ## 1. First five minutes
 
-1. `curl -s https://app.pantheonsai.com/api/health/deep | jq` — which dependency is false.
+1. `curl -s https://app.pantheonsai.com/api/health/deep | jq`, which dependency is false.
 2. The provider's own status page (Cloudflare, Supabase, Stripe, Wise, Resend, Didit, Better Stack).
 3. Is a pay run due today? If yes, RB-01 is the priority runbook and this one is context.
 4. Open an S-12 incident if anything user-visible is degraded (`platform.DeclareIncident`), and an S-07
@@ -36,7 +36,7 @@ notice lapse.
 ## 3. Fix
 
 1. Contain with the feature's kill switch if the degraded path is optional (`platform.SetFeatureFlag` to
-   the safe state — `support.ai_answers`, `profile.cv_import_ai`, `comms.non_rights_email_enabled`).
+   the safe state, `support.ai_answers`, `profile.cv_import_ai`, `comms.non_rights_email_enabled`).
    Never flag off a protection, and never a rights message (`33` §12.1).
 2. Wait for the provider; our adapters retry. The jobs that catch up afterwards are
    `pay.resolve_unknown_payouts`, `pay.poll_payouts`, `comms.deliver_messages`,

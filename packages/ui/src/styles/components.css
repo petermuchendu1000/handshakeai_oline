@@ -1,18 +1,29 @@
 /* Component styles. Class prefix pa-. Only token variables; no literal colours. */
 
-/* Button ----------------------------------------------------------------------------------- */
+/* Button -----------------------------------------------------------------------------------
+ * Walden's shared rule is
+ *   `.e-btn{border-radius:3rem;font-family:"Muli Bold";min-width:8rem;padding:0.75rem 2rem}`
+ * and then two fills and one hover for all of them:
+ *   `.e-btn--primary{background-color:#fdb71a;color:#00334c}`     gold, navy label
+ *   `.e-btn--secondary{background-color:#00334c;color:#ffffff}`   navy, white label
+ *   `:hover,:active{background-color:#00a887;color:#ffffff;box-shadow:0 .25rem .5rem 0 rgba(0,0,0,.16)}`
+ * So both fills are solid, both go green on hover and both raise. Walden's own hover green is
+ * 3.02:1 against white, so `--pa-action-hover` is that hue darkened to 5.03:1 (see tokens).
+ * The horizontal padding is Walden's 2rem and the min-width its 8rem; `--sm` releases the
+ * min-width, because a 128px floor makes no sense on a table-row control. */
 .pa-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--pa-space-2);
   min-height: var(--pa-hit-target);
-  padding: 0 var(--pa-space-4);
+  min-width: 128px;
+  padding: 0 var(--pa-space-8);
   border: 1px solid transparent;
   border-radius: var(--pa-radius-button);
   font-family: var(--pa-font-sans);
   font-size: var(--pa-text-16);
-  font-weight: var(--pa-weight-semibold);
+  font-weight: var(--pa-weight-bold);
   line-height: 1.2;
   text-decoration: none;
   cursor: pointer;
@@ -20,11 +31,13 @@
   transition:
     background-color var(--pa-duration-fast) var(--pa-ease-out),
     border-color var(--pa-duration-fast) var(--pa-ease-out),
+    box-shadow var(--pa-duration-fast) var(--pa-ease-out),
     color var(--pa-duration-fast) var(--pa-ease-out);
 }
 .pa-button--sm {
   min-height: 36px;
-  padding: 0 var(--pa-space-3);
+  min-width: 0;
+  padding: 0 var(--pa-space-4);
   font-size: var(--pa-text-14);
 }
 @media (pointer: coarse) {
@@ -35,24 +48,33 @@
 .pa-button--full {
   width: 100%;
 }
+/* Walden Gold with a navy label: `.e-btn--primary`. */
 .pa-button--primary {
+  background: var(--pa-seal-fill);
+  color: var(--pa-on-seal-fill);
+}
+/* Walden navy with a white label: `.e-btn--secondary`. */
+.pa-button--secondary {
   background: var(--pa-action);
   color: var(--pa-on-action);
-}
-.pa-button--primary:hover {
-  background: var(--pa-action-hover);
-}
-.pa-button--secondary {
-  background: transparent;
-  color: var(--pa-action);
   border-color: var(--pa-action);
 }
-.pa-button--secondary:hover {
-  background: var(--pa-surface-sunk);
+.pa-button--primary:hover,
+.pa-button--primary:active,
+.pa-button--secondary:hover,
+.pa-button--secondary:active,
+.pa-button--danger:hover,
+.pa-button--danger:active {
+  background: var(--pa-action-hover);
+  color: var(--pa-on-action);
+  border-color: var(--pa-action-hover);
+  box-shadow: var(--pa-shadow-popover);
 }
+/* Walden's `.e-btn--plain`: no fill, no pill, just the label. */
 .pa-button--tertiary {
   background: transparent;
   color: var(--pa-action);
+  min-width: 0;
   padding-inline: var(--pa-space-2);
   text-decoration: underline;
   text-underline-offset: 0.2em;
@@ -1388,10 +1410,11 @@ a.pa-stepper__name {
   font-size: var(--pa-text-14);
   font-weight: var(--pa-weight-medium);
 }
+/* Selected is Walden's navy fill with a white label, the same pairing as `.e-btn--secondary`. */
 .pa-fork__seg[aria-current='true'],
 .pa-fork__seg[aria-current='page'] {
-  background: var(--pa-ink-900);
-  color: var(--pa-paper);
+  background: var(--pa-action);
+  color: var(--pa-on-action);
 }
 .pa-mshell__nav ul {
   display: flex;
@@ -1620,7 +1643,9 @@ a.pa-stepper__name {
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: var(--pa-radius-button);
+  /* The card radius, not the button pill: this mark is the favicon drawn in CSS, and
+     public/favicon.svg is a rounded square (rx 6 on a 32 viewBox, the same proportion). */
+  border-radius: var(--pa-radius-card);
   background: var(--pa-action);
   color: var(--pa-on-action);
   font-family: var(--pa-font-serif);

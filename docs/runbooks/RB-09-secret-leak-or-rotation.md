@@ -19,7 +19,7 @@ the vendor leaves the attacker's copy live.
    is `tooling/ops/worker-secrets/web.txt` and `jobs.txt` (least-privilege allow-lists, `30` §6.2).
 2. **Revoke or roll at the provider** (Cloudflare token, Supabase key, Stripe restricted key, Wise
    token, Resend key, Doppler service token…).
-3. Open the incident: `platform.DeclareIncident`; a leak is also a `30` §12 security incident — record
+3. Open the incident: `platform.DeclareIncident`; a leak is also a `30` §12 security incident, record
    the assessment with `platform.RecordBreachAssessment` if personal data could have been reached.
 4. If the finding is a gitleaks hit on `main`, assume the secret is public: the Git history is world-
    readable to anyone who cloned it.
@@ -35,13 +35,13 @@ tooling/ops/sh/gitleaks.sh origin/main --full   # the whole history
 - Vendor logs tell you whether the leaked credential was used, and from where.
 - `platform.audit_log` / A-29 Access log tab shows break-glass use (`ACCESS/db_break_glass` DR, RB-13).
 - A webhook flood with invalid signatures means the **endpoint** is being probed, not necessarily that
-  the secret leaked — check whether any request verified.
+  the secret leaked, check whether any request verified.
 
 ## 3. Fix
 
 1. **Rotate in Doppler** (the config that owns it: `prd`, `preview`, `backup`).
 2. **Push the new value to the Workers.** There are no Doppler config syncs (ADR-0031): secrets reach
-   the Workers only through a deploy. Dispatch `deploy-production.yml` with the **current** SHA — its
+   the Workers only through a deploy. Dispatch `deploy-production.yml` with the **current** SHA, its
    deploy job runs `tooling/ops/sh/worker-secrets.sh` for `web.txt` and `jobs.txt` and passes
    `--secrets-file` to `opennextjs-cloudflare deploy` / `wrangler deploy`, so the version and its
    secrets go live together. RB-17 if Actions is unavailable.
@@ -51,7 +51,7 @@ tooling/ops/sh/gitleaks.sh origin/main --full   # the whole history
    Deploy a release that accepts both old and new, then a second that drops the old (`33` §13 RB-09).
 4. **Database roles:** `backup_reader` (Doppler `backup`), `migrator` (Doppler `prd`/`preview`) and
    `app_server` passwords are rotated at Supabase and then in Doppler, in that order.
-5. **Purge from Git history only after rotation** — a purge rewrites history and invalidates clones, and
+5. **Purge from Git history only after rotation**, a purge rewrites history and invalidates clones, and
    it does nothing about a credential that still works.
 6. **Signing keys are not this runbook:** use RB-14.
 
@@ -70,7 +70,7 @@ tooling/ops/sh/gitleaks.sh origin/main --full   # the whole history
 - Tenant security contacts are told through `platform.tenant_incident_notice` / L-20 when tenant data
   could have been reached.
 - Notice windows: `C15.breach_notice_hours` and `C16.lab_breach_notice_hours` are **not published**
-  (pending Legal, D-84) — see `docs/founder_decisions_needed.md`. Never improvise a window; a signed DPA
+  (pending Legal, D-84), see `docs/founder_decisions_needed.md`. Never improvise a window; a signed DPA
   may be shorter than anything we would say here.
 
 ## 6. Record
@@ -78,7 +78,7 @@ tooling/ops/sh/gitleaks.sh origin/main --full   # the whole history
 - Decision Record for any staff action with consequences (`ACCESS/*` family for access actions).
 - `platform.RecordSecurityFinding` / `UpdateSecurityFinding` for the finding, and
   `platform.AcceptSecurityRisk` only if a residual risk is deliberately accepted.
-- Doppler keeps secret versions (`33` §10.1: no export — an exported secrets file is itself a
+- Doppler keeps secret versions (`33` §10.1: no export, an exported secrets file is itself a
   liability).
 - Post-incident review; add the scanner rule or the allow-list entry that would have caught it.
 

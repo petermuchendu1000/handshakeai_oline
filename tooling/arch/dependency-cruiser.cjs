@@ -3,8 +3,8 @@
  * dependency-cruiser rules of 33 §2.5 (boundary layer B3). Rule names are stable because the test-ID
  * registry maps some of them to commitment tests.
  *
- * Every rule here matches on **paths**. A restriction that names a *symbol* cannot be written as one —
- * `packages/contracts/src/<schema>/` is five generated files and no path is named after an export — and
+ * Every rule here matches on **paths**. A restriction that names a *symbol* cannot be written as one,
+ * `packages/contracts/src/<schema>/` is five generated files and no path is named after an export, and
  * belongs in layer B4 instead (ADR-0039). Two such rules used to live here and both were wrong:
  * `pay-independent-of-invoicing` matched paths that never existed and so could not fail, and
  * `record-no-pay` could not express its one exception and flagged the two edges REC-3 mandates. They are

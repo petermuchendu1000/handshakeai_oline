@@ -62,9 +62,9 @@ export async function upstreamTyped<D extends AnyQueryDescriptor>(query: QueryCa
 /*
  * 17's `GetRateCard`, `CalculateWindDown` and 12's `CheckEligibility` had local names and local shapes here, and the
  * card shape had drifted: it read `amountMinor`/`unit` where 17 answers `rateMinor`/`rateUnit`, so every parse of a
- * correct answer would have failed closed as a dependency outage. Nothing read them — `DefineEngagement` and the
+ * correct answer would have failed closed as a dependency outage. Nothing read them, `DefineEngagement` and the
  * wind-down and eligibility callers all go through `upstreamTyped` with the owner's descriptor from
- * `@pantheons/contracts` — so rather than correcting two field names, the duplicates are gone. A local re-declaration
+ * `@pantheons/contracts`, so rather than correcting two field names, the duplicates are gone. A local re-declaration
  * of a query whose owner publishes a typed descriptor is a defect waiting for its first caller: the registry checks
  * the answer against the owner's shape, so drift here cannot be caught by the compiler.
  */

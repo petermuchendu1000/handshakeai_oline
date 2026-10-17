@@ -60,7 +60,7 @@ export async function startPlacement(ctx: CommandContext, offerId: string): Prom
     requiresCalibration: t.requiresCalibration,
     calibratedOn: features?.calibratedStandardIds.includes(terms.data.work.standardVersionId) ? asOf : null,
     // 17 answers whether the payee is ready, not the day it became ready, so a ready payee is dated the day the
-    // check ran — an observation, like the as-of dates above, not a guessed day.
+    // check ran, an observation, like the as-of dates above, not a guessed day.
     payoutReadyOn: payee.ok && payee.value.ready ? ctx.now.slice(0, 10) : null,
   });
   const dr = await decide(ctx, {

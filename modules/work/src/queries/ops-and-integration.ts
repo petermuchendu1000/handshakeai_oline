@@ -352,7 +352,7 @@ export const getSubmissionFacts = defineQuery(GetSubmissionFacts, {
 /**
  * One practitioner's own time on one engagement (19 `hours_logged`). Deliberately not an aggregate and therefore
  * `app_system` only: no lab actor may read it (C9, C20, D-07), and 19 publishes it only on the owner's Record and
- * only when `show_hours` is on. Held and paused seconds are excluded — credited focused time only (15 §4.4).
+ * only when `show_hours` is on. Held and paused seconds are excluded, credited focused time only (15 §4.4).
  */
 export const getPractitionerEngagementTimeStats = defineQuery(GetPractitionerEngagementTimeStats, {
   authorize: (a) => isSystem(a),

@@ -19,8 +19,8 @@ export const ComputeConflictExclusions = defineCommand({
   /**
    * `challenge` (16 §4.2), `application` and `qualification_attempt` (12 §4.1) are computed from the facts 18 owns
    * for a case with a practitioner subject: that person's declared conflicts (10's `ListDeclaredConflicts`) and the
-   * person themself under `is_subject`. The owning module's own rules stay the owner's and are merged there — 16's
-   * original Referee, review chain, adjudicators and referral partners; 12's field scope — because 18 holds none
+   * person themself under `is_subject`. The owning module's own rules stay the owner's and are merged there, 16's
+   * original Referee, review chain, adjudicators and referral partners; 12's field scope, because 18 holds none
    * of them. 12 normally computes through `standing.compute_conflict_exclusions` from `writer_vetting` inside its
    * own decision transaction (the OHS kernel route, 12 §1); this command is the same computation for a job or the
    * appeals lead, and the two meet on the same rows because exclusions only grow.

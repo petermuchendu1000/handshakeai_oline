@@ -1,7 +1,7 @@
 /**
  * Export-schema PII lint (21 §3.5, §5.1 PublishExportSchema; C15, X10, D-07, D-19). A schema's row and datasheet
  * fields are checked against an allowlist of field keys and a denylist of names that would carry identity, residence,
- * device, Work-log duration or pay data — exactly the "never present" list of 21 §2.3. The lint runs before a schema
+ * device, Work-log duration or pay data, exactly the "never present" list of 21 §2.3. The lint runs before a schema
  * can be published and before every row is encoded, so no delivered row can carry a forbidden field. Pure.
  */
 

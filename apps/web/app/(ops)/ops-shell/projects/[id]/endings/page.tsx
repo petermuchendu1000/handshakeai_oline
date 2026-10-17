@@ -42,10 +42,10 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             <tbody>
               {plan.livePlacements.map((p) => (
                 <tr key={p.placementId}>
-                  <Td>{p.pseudonym ?? '—'}</Td>
+                  <Td>{p.pseudonym ?? '–'}</Td>
                   <Td><StatusChip tone={placementTone(p.status)}>{p.status}</StatusChip></Td>
                   <Td>{p.startOn}</Td>
-                  <Td>{p.plannedEndOn ?? '—'}</Td>
+                  <Td>{p.plannedEndOn ?? '–'}</Td>
                   <Td numeric>{p.noticeDays}</Td>
                   <Td>{p.earliestFullNoticeOn}</Td>
                   <Td><MoneyAmount amountMinor={p.lockedRate.amountMinor} currency={p.lockedRate.currency as 'USD'} per={p.rateUnit} /></Td>
@@ -75,7 +75,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                   {batch.notices.map((n) => (
                     <tr key={n.endingNoticeId}>
                       <Td><span className="pa-mono">{n.ref}</span></Td>
-                      <Td>{n.pseudonym ?? '—'}</Td>
+                      <Td>{n.pseudonym ?? '–'}</Td>
                       <Td><StatusChip tone={endingNoticeTone(n.status)}>{n.blockedErrorCode ?? n.status}</StatusChip></Td>
                       <Td>{n.endOn}</Td>
                       <Td><MoneyAmount amountMinor={n.windDown.amountMinor} currency={n.windDown.currency as 'USD'} /></Td>

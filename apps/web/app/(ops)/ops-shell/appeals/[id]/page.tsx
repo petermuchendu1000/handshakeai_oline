@@ -47,7 +47,7 @@ export default async function Page({ params, searchParams }: { params: Params; s
 
       {sp['notice'] === 'saved' ? <Banner tone="standing">{t('A-25.saved', { time: '' })}</Banner> : null}
       {sp['notice'] === 'published' || c.published ? <Banner tone="standing">{t('A-25.published')}</Banner> : null}
-      {sp['error'] ? <Banner tone="restricted">{t(`errors.${sp['error']}` as 'errors.standingGeneric', { ref: String(sp['ref'] ?? '—') })}</Banner> : null}
+      {sp['error'] ? <Banner tone="restricted">{t(`errors.${sp['error']}` as 'errors.standingGeneric', { ref: String(sp['ref'] ?? '–') })}</Banner> : null}
 
       <Card title={t('A-25.original.title')}>
         {c.original ? <p className="pa-muted">{c.original.ref} · {c.original.action} · {c.original.reasonCode}</p> : null}
@@ -63,7 +63,7 @@ export default async function Page({ params, searchParams }: { params: Params; s
         {c.appeal.lateReason ? <Banner tone="notice">{t('A-25.statement.late', { reason: c.appeal.lateReason })}</Banner> : null}
         {c.appeal.statement ? <p>{c.appeal.statement}</p> : null}
         <h4>{t('A-25.responses.title')}</h4>
-        <ul>{c.responses.map((r) => <li key={r.position}><strong>{t('E-43.reasoning.reason', { n: r.position })}</strong> · {r.stance}{r.text ? ` — ${r.text}` : ''}</li>)}</ul>
+        <ul>{c.responses.map((r) => <li key={r.position}><strong>{t('E-43.reasoning.reason', { n: r.position })}</strong> · {r.stance}{r.text ? `, ${r.text}` : ''}</li>)}</ul>
       </Card>
 
       {c.exclusions.length > 0 ? (
@@ -79,7 +79,7 @@ export default async function Page({ params, searchParams }: { params: Params; s
           <Card title={t('A-25.decision.title')}>
             <Field label={t('A-25.decision.outcome')}>
               <Select name="outcome" defaultValue={draft?.outcome ?? ''}>
-                <option value="">—</option>
+                <option value="">–</option>
                 <option value="upheld">{t('A-25.decision.outcome.upheld')}</option>
                 <option value="partly_upheld">{t('A-25.decision.outcome.partly_upheld')}</option>
                 <option value="overturned">{t('A-25.decision.outcome.overturned')}</option>
@@ -87,14 +87,14 @@ export default async function Page({ params, searchParams }: { params: Params; s
             </Field>
             <Field label={t('A-25.decision.grounds')}>
               <Select name="grounds" defaultValue={draft?.grounds ?? ''}>
-                <option value="">—</option>
+                <option value="">–</option>
                 <option value="merits">{t('A-25.decision.grounds.merits')}</option>
                 <option value="process">{t('A-25.decision.grounds.process')}</option>
               </Select>
             </Field>
             {reasons.map((reason) => (
               <fieldset key={reason.position} className="pa-finding">
-                <legend>{t('A-25.decision.finding', { n: reason.position })}{reason.sentence ? ` — ${reason.sentence}` : ''}</legend>
+                <legend>{t('A-25.decision.finding', { n: reason.position })}{reason.sentence ? `, ${reason.sentence}` : ''}</legend>
                 <input type="hidden" name="finding_position" value={reason.position} />
                 <Radio name={`finding_${reason.position}`} value="upheld" label={t('E-43.reasoning.finding.upheld')} defaultChecked={draft?.findings.find((f) => f.position === reason.position)?.finding === 'upheld'} />
                 <Radio name={`finding_${reason.position}`} value="not_upheld" label={t('E-43.reasoning.finding.not_upheld')} defaultChecked={draft?.findings.find((f) => f.position === reason.position)?.finding === 'not_upheld'} />

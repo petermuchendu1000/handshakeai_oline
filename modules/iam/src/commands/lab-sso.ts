@@ -1,6 +1,6 @@
 /**
  * Lab SSO (10 §3.6, §4.4, §5.1; L-21). SAML first, behind the flag `iam.lab_sso`, because it needs Supabase
- * Pro (`02` row 6, OI-2) — a lab that asks before then gets `IAM.SSO_NOT_AVAILABLE`, not a half-built screen.
+ * Pro (`02` row 6, OI-2), a lab that asks before then gets `IAM.SSO_NOT_AVAILABLE`, not a half-built screen.
  *
  * The control that matters is I-10-17: **enforcing SSO cannot lock a tenant out.** An admin must have signed
  * in through the IdP recently before enforcement can be switched on, and guests keep email-link sign-in so a

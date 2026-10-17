@@ -77,10 +77,10 @@ const PUBLIC_INCIDENT_COLUMNS =
  * `select *` here was unreadable by any human actor. 26 §6.2 grants anon and authenticated SELECT on fourteen
  * NAMED columns of `platform.incidents` (the migration's own comment: "public columns; affected_lab_org_ids
  * withheld"), which leaves `provider_incident_id`, `affected_lab_org_ids`, `created_by`, `updated_by` and
- * `lock_version` ungranted — and a `select *` touches all of them, so Postgres answers 42501
+ * `lock_version` ungranted, and a `select *` touches all of them, so Postgres answers 42501
  * `permission denied for table incidents` before RLS is even consulted. A staff actor's base role IS
  * `authenticated` (`baseRoleFor`, there is no staff database role), so every read below is privileged:
- * call them with `asWriter`'s handle, the retention handle, or a system actor's transaction — never with a
+ * call them with `asWriter`'s handle, the retention handle, or a system actor's transaction, never with a
  * command's `ctx.tx` under a human actor. `publicIncidentFacts` is the read for that case.
  */
 const ALL_INCIDENT_COLUMNS = `${PUBLIC_INCIDENT_COLUMNS}, provider_incident_id, affected_lab_org_ids, lock_version`;
@@ -112,7 +112,7 @@ export async function openIncidentOfKind(tx: DbTransaction, kind: IncidentKind, 
 /**
  * The facts about one incident that ANY actor may read, for a command precondition that runs before its writer
  * scope opens. `AssessPersonalDataBreach` needs `kind` and `ref` to refuse a non-breach incident, and it must
- * refuse BEFORE `recordDecision` writes a Decision Record — so it cannot wait for `asWriter`, and the privileged
+ * refuse BEFORE `recordDecision` writes a Decision Record, so it cannot wait for `asWriter`, and the privileged
  * reads above would fail it with 42501 for the security admin who is the only actor it authorises.
  */
 export async function publicIncidentFacts(
@@ -222,8 +222,8 @@ export async function appendIncidentUpdate(
  *
  * This read `coalesce(resolved_at, now())`, and `now()` is the transaction's database clock while `started_at`
  * was stamped from `ctx.now`. `ck_incidents__resolved_after_start` requires `resolved_at >= started_at`, so any
- * caller whose injected clock is even a second ahead of the database — which the seeder's default `--at` ALWAYS
- * is, being the next whole minute from the wall clock — could not resolve an incident it had just declared:
+ * caller whose injected clock is even a second ahead of the database, which the seeder's default `--at` ALWAYS
+ * is, being the next whole minute from the wall clock, could not resolve an incident it had just declared:
  * `PLATFORM.VALUE_INVALID` on the check constraint. It also meant the incident duration S-12 publishes was
  * measured on a clock no Decision Record or audit row refers to. Same class as `platform.sweep_clocks` reading
  * `pg_catalog.now()`. `now()` survives only as the fallback for a caller that has no instant to give.

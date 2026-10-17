@@ -1,5 +1,5 @@
 /**
- * Redirect rules (23 §2.2 `content.redirects`, invariant CNT-5). Pure: no chains and no loops — a new redirect
+ * Redirect rules (23 §2.2 `content.redirects`, invariant CNT-5). Pure: no chains and no loops, a new redirect
  * whose target is itself a redirect source is rewritten to the final target before it is written, which is what
  * the sync does and what the database trigger `redirects__no_chain` then refuses to break.
  */

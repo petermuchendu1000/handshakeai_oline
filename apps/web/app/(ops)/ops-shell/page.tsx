@@ -11,7 +11,7 @@ import { t } from '../_lib/messages';
 
 /**
  * A-01 Ops home (queues overview), `/` on the ops host (25 §5.3). The console's landing page: one "open next" action,
- * a commitment-health strip (figures are hidden, never estimated, when upstream is down — AP11), the viewer's SLA
+ * a commitment-health strip (figures are hidden, never estimated, when upstream is down, AP11), the viewer's SLA
  * queues, a rail of breaches needing an explanation, incoming load and upcoming irreversible events, and the recent
  * decisions in scope. Nothing restricted is invisible: a rule never restricts, locks or dismisses (AP4).
  */
@@ -49,7 +49,7 @@ export default async function Page() {
       {/* Commitment health strip: hidden, not estimated, when the metrics store is unavailable (AP11). */}
       <Card title={t('A-01.tiles.title')} headingLevel={2}>
         {!home || !home.tiles.available ? (
-          <EmptyState title={t('A-01.tiles.unavailable', { time: home && !home.tiles.available ? when(home.tiles.since) : '—' })} />
+          <EmptyState title={t('A-01.tiles.unavailable', { time: home && !home.tiles.available ? when(home.tiles.since) : '–' })} />
         ) : home.tiles.value.length === 0 ? (
           <EmptyState title={t('A-01.tiles.none')} />
         ) : (
@@ -57,7 +57,7 @@ export default async function Page() {
             {home.tiles.value.map((tile) => (
               <li key={tile.metricKey}>
                 <p>{tile.name}</p>
-                <p>{tile.value ?? '—'}</p>
+                <p>{tile.value ?? '–'}</p>
                 {tile.target !== null ? <p>{t('A-01.tiles.target', { target: tile.target })}</p> : null}
                 {tile.n !== null ? <p>{t('A-01.tiles.n', { n: tile.n })}</p> : null}
                 {tile.asOf !== null ? <p>{t('A-01.tiles.asOf', { time: when(tile.asOf) })}</p> : null}
@@ -100,8 +100,8 @@ export default async function Page() {
                   <Td>{q.unassigned}</Td>
                   <Td>{q.dueToday}</Td>
                   <Td>{q.breached > 0 ? <StatusChip tone="restricted">{q.breached}</StatusChip> : q.breached}</Td>
-                  <Td>{q.oldestOpenedAt ? when(q.oldestOpenedAt) : '—'}</Td>
-                  <Td>{q.medianDecisionSeconds7d !== null ? Math.round(q.medianDecisionSeconds7d / 60) : '—'}</Td>
+                  <Td>{q.oldestOpenedAt ? when(q.oldestOpenedAt) : '–'}</Td>
+                  <Td>{q.medianDecisionSeconds7d !== null ? Math.round(q.medianDecisionSeconds7d / 60) : '–'}</Td>
                 </tr>
               ))}
             </tbody>
@@ -128,7 +128,7 @@ export default async function Page() {
       {/* Incoming load and upcoming irreversible events. */}
       <Card title={t('A-01.rail.incoming')} headingLevel={2}>
         {!home || !home.incomingLoad.available ? (
-          <EmptyState title={t('A-01.tiles.unavailable', { time: home && !home.incomingLoad.available ? when(home.incomingLoad.since) : '—' })} />
+          <EmptyState title={t('A-01.tiles.unavailable', { time: home && !home.incomingLoad.available ? when(home.incomingLoad.since) : '–' })} />
         ) : home.incomingLoad.value.length === 0 ? (
           <EmptyState title={t('A-01.rail.upcomingEmpty')} />
         ) : (
@@ -145,7 +145,7 @@ export default async function Page() {
 
       <Card title={t('A-01.rail.upcoming')} headingLevel={2}>
         {!home || !home.upcoming.available ? (
-          <EmptyState title={t('A-01.tiles.unavailable', { time: home && !home.upcoming.available ? when(home.upcoming.since) : '—' })} />
+          <EmptyState title={t('A-01.tiles.unavailable', { time: home && !home.upcoming.available ? when(home.upcoming.since) : '–' })} />
         ) : home.upcoming.value.length === 0 ? (
           <EmptyState title={t('A-01.rail.upcomingEmpty')} />
         ) : (
@@ -167,7 +167,7 @@ export default async function Page() {
             <Link href="/welfare">
               {t('A-01.rail.welfareOpen', {
                 count: home.welfareOpen.open,
-                time: home.welfareOpen.oldestOpenedAt ? when(home.welfareOpen.oldestOpenedAt) : '—',
+                time: home.welfareOpen.oldestOpenedAt ? when(home.welfareOpen.oldestOpenedAt) : '–',
               })}
             </Link>
           </p>

@@ -414,7 +414,7 @@ describe('iam API keys (L-17, v1 behind iam.lab_api)', () => {
       const { labOrgId, actor } = await tenantWithAdmin(h);
       // The rows a key needs are written directly, because the command that writes them is behind a flag this
       // build keeps off; what is under test is `AuthenticateApiKey`, `RotateApiKey` and `RevokeApiKey`, none of
-      // which is flag-gated — an existing key must keep working (and keep stopping) whatever the flag says.
+      // which is flag-gated, an existing key must keep working (and keep stopping) whatever the flag says.
       const created = await h.sql<{ id: string }>(
         'writer_iam',
         `insert into iam.api_keys (lab_org_id, name, key_prefix, secret_sha256, scopes, project_scope, status, expires_at, created_by_user_id)

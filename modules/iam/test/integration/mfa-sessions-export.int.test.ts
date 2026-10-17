@@ -128,7 +128,7 @@ describe('iam.UseRecoveryCode and iam.CountRecoveryCodeAttempt (S-04; 10 §4.2 i
       expect(used.value.mustReenrol).toBe(true);
       expect(used.value.alertsSecurityAdmin).toBe(false);
       // **No** live code is left. Using one code deletes the factors (10 §4.2 item 2), and the codes go with
-      // the factors they were issued alongside — otherwise the other nine would still be ways past a second
+      // the factors they were issued alongside, otherwise the other nine would still be ways past a second
       // step that no longer exists. So `codesRemaining` is 0 and the batch is accounted for exactly: one row
       // marked `used_at` (the audit trail keeps the fact, it is not deleted) and nine marked `superseded_at`.
       expect(used.value.codesRemaining).toBe(0);
@@ -431,7 +431,7 @@ describe('the DataExportWorkflow runner (10 §4.8; C15, I-10-16)', () => {
     const { ids, actor } = await enrolledPractitioner(h);
     /*
      * 11 owns practitioners and there is no cross-schema FK (00 §4), but the join is NOT a column on
-     * `iam.users` — that column does not exist and never has. 10 derives it with a correlated subquery on
+     * `iam.users`, that column does not exist and never has. 10 derives it with a correlated subquery on
      * `profile.practitioners` (`modules/iam/src/infra/directory-repo.ts:58`), so the fixture has to create the
      * practitioner 11 owns. The old `update iam.users set practitioner_id = …` asserted a schema fact that is
      * false and failed every one of these six tests with `column "practitioner_id" of relation "users" does not

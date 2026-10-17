@@ -1,5 +1,5 @@
 /**
- * Shared pieces of the visitor list routes — the M-19 panel waitlist (14 §3.4, §4.3) and 23's topic
+ * Shared pieces of the visitor list routes, the M-19 panel waitlist (14 §3.4, §4.3) and 23's topic
  * subscriptions (23 §3.8). Both are lists a VISITOR is on: no account, no session, no cookie. The signed token in
  * the emailed link is the whole authority, so every one of these routes is signed out and works with JavaScript
  * off, and none of them needs or reads a session.

@@ -3,7 +3,7 @@
  *
  * "No" is the loudest thing a person can say about their account, so it is treated as such: **every** session
  * ends, including the one the answer was given in, and `iam.unrecognised_sign_in.reported` goes out for 25 to
- * decide whether a protective lock belongs on the account (`35` R-043 — IAM reflects locks, it never decides
+ * decide whether a protective lock belongs on the account (`35` R-043, IAM reflects locks, it never decides
  * them).
  *
  * The factors are removed only when the person asks for that as well (10 §5.1 "delete factors only on user

@@ -1,6 +1,6 @@
 /**
  * Topic subscription form (23 §3.8): M-31 and L-26 ownership changes, S-18 subprocessor changes, M-41 research.
- * Double opt-in — one confirmation email, nothing else until it is confirmed, and an unsubscribe link in every
+ * Double opt-in, one confirmation email, nothing else until it is confirmed, and an unsubscribe link in every
  * email 22 sends. Plain POST and a 303 redirect, so it works with JavaScript off.
  *
  * The automated bot check (<BotCheck>) writes the `cf-turnstile-response` field that `subscribeAction` verifies

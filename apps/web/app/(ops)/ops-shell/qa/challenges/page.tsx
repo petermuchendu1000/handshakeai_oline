@@ -108,10 +108,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
                           <StatusChip tone={slaTone(r.slaStatus)}>{r.slaStatus.replace(/_/g, ' ')}</StatusChip>
                         )}
                       </Td>
-                      <Td>{r.dueAt === null ? '—' : <time dateTime={r.dueAt}>{when(r.dueAt)}</time>}</Td>
-                      <Td>{r.secondRefereeLabel ?? '—'}</Td>
+                      <Td>{r.dueAt === null ? '–' : <time dateTime={r.dueAt}>{when(r.dueAt)}</time>}</Td>
+                      <Td>{r.secondRefereeLabel ?? '–'}</Td>
                       <Td>{r.exclusionCount}</Td>
-                      <Td>{r.outcome === null ? '—' : r.outcome.replace(/_/g, ' ')}</Td>
+                      <Td>{r.outcome === null ? '–' : r.outcome.replace(/_/g, ' ')}</Td>
                     </tr>
                   ))}
                 </tbody>

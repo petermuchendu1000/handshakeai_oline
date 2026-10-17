@@ -1,6 +1,6 @@
 /**
  * The payload fields consumers were missing (reported by the 17 Pay build). Each is now in the producing module's
- * §5.3 table and therefore in the generated descriptor, which `ctx.emit` validates — so an emitter that forgets a
+ * §5.3 table and therefore in the generated descriptor, which `ctx.emit` validates, so an emitter that forgets a
  * required field fails at emit time instead of leaving the consumer to guess.
  */
 import { describe, expect, test } from 'vitest';
@@ -27,6 +27,35 @@ describe('work pays from pay_subject (17 §5.4)', () => {
     expect(WorkWorkSessionClosed.payload.safeParse({ ...session, pay_subject: 'pairwise' }).success).toBe(true);
     expect(WorkWorkSessionClosed.payload.safeParse({ ...session, pay_subject: null }).success).toBe(true);
     expect(Object.keys(WorkWorkSessionClosed.payload.shape)).toContain('pay_subject');
+  });
+
+  /**
+   * A session is opened for a brief, a review (`work.OpenReviewSession`) or a training module, and only the brief
+   * carries a placement, an overrun cap and an estimate: `modules/work/src/commands/sessions.ts` opens the other
+   * two with `placementId`, `capSeconds`, `estimateMinSeconds` and `estimateMaxSeconds` all null, and a review
+   * session's `engagementId` is null unless the caller passes one. All four were declared non-nullable, so
+   * `emitSessionClosed` could not emit for either kind: `ctx.emit` returned WORK.EVENT_PAYLOAD_INVALID, and
+   * `closeSession` returns that error, so the whole close failed and rolled back. 17 accrues review time from this
+   * event (`35` R-038), so that path could never have run. These two cases pin it.
+   */
+  const nonBrief = { ...session, placement_id: null, cap_seconds: null, estimate_min_seconds: null, estimate_max_seconds: null };
+
+  test('a review session closes: no placement, no cap, no estimate, and no engagement', () => {
+    const review = { ...nonBrief, subject_type: 'review', review_kind: 'calibration', engagement_id: null, pay_subject: 'review' };
+    const r = WorkWorkSessionClosed.payload.safeParse(review);
+    expect(r.success, r.success ? '' : JSON.stringify(r.error.issues.map((i) => `${i.path.join('.')}:${i.code}`))).toBe(true);
+  });
+
+  test('a training session closes: a placement but no cap and no estimate', () => {
+    const training = { ...nonBrief, subject_type: 'training_module', placement_id: uuid(), close_reason: 'completed', pay_subject: null };
+    const r = WorkWorkSessionClosed.payload.safeParse(training);
+    expect(r.success, r.success ? '' : JSON.stringify(r.error.issues.map((i) => `${i.path.join('.')}:${i.code}`))).toBe(true);
+  });
+
+  test('a brief session still carries all four, and the estimate stays an integer when present', () => {
+    const brief = { ...session, estimate_min_seconds: 600, estimate_max_seconds: 1800, purpose: 'production', rate: { amount_minor: '1200', currency: 'USD', unit: 'hour' }, pay_subject: 'pairwise' };
+    expect(WorkWorkSessionClosed.payload.safeParse(brief).success).toBe(true);
+    expect(WorkWorkSessionClosed.payload.safeParse({ ...brief, estimate_min_seconds: 'ten minutes' }).success).toBe(false);
   });
 
   test('work.brief.submitted carries pay_subject', () => {
@@ -116,14 +145,14 @@ describe('`_id` names that are not entity ids (generator exception, 00 §6)', ()
     const base = { gate_key: 'open_ledger_live', variant: 'live' };
     expect(ContentCopyGateChanged.payload.safeParse({ ...base, commitment_id: 'C19' }).success).toBe(true);
     expect(ContentCopyGateChanged.payload.safeParse({ ...base, commitment_id: 'C22' }).success).toBe(true);
-    // The old `<name>_id` typing accepted a uuid and rejected every real value — the opposite of the truth.
+    // The old `<name>_id` typing accepted a uuid and rejected every real value, the opposite of the truth.
     expect(ContentCopyGateChanged.payload.safeParse({ ...base, commitment_id: uuid() }).success).toBe(false);
     expect(ContentCopyGateChanged.payload.safeParse({ ...base, commitment_id: 'C23' }).success).toBe(false);
   });
 
   test('ops.protected.stepped_away.source_page_id is a page ID, which is what the command accepts', () => {
     // The producer input is a `z.enum` of page IDs (`E-56`, `E-04`, `M-05`, `W-08`, `W-01`), none of which the
-    // `<name>_id` entity-id typing accepted — so v1 as snapshotted described a shape never emitted.
+    // `<name>_id` entity-id typing accepted, so v1 as snapshotted described a shape never emitted.
     const base = { practitioner_id: uuid() };
     expect(OpsProtectedSteppedAway.payload.safeParse({ ...base, source_page_id: 'E-56' }).success).toBe(true);
     expect(OpsProtectedSteppedAway.payload.safeParse({ ...base, source_page_id: 'W-08' }).success).toBe(true);
@@ -133,7 +162,7 @@ describe('`_id` names that are not entity ids (generator exception, 00 §6)', ()
   test('platform.sla_clock.breached.commitment_ids are C-codes too (ck_sla_definitions__commitment_ids)', () => {
     // The subject is the pair `subject_type` / `subject_id`, which is what `platform._emit_clock_event` builds
     // for all seven clock events. This read `subject: { type, id }`, the nested object 26 §5.3's payload cell
-    // named in prose and the generator turned into a required field nobody ever emitted — so this fixture
+    // named in prose and the generator turned into a required field nobody ever emitted, so this fixture
     // described a payload that has never existed, and the parse it asserts could not have run in production.
     const base = { clock_id: uuid(), clock_code: 'SLA-APPEAL', subject_type: 'appeal', subject_id: uuid(), due_at: new Date().toISOString(), breached_at: new Date().toISOString() };
     expect(PlatformSlaClockBreached.payload.safeParse({ ...base, commitment_ids: ['C6'] }).success).toBe(true);

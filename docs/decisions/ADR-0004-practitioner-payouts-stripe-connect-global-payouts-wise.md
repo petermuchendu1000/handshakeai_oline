@@ -23,7 +23,7 @@ Checked on 8 Oct 2026:
 | **Wise Business** | Broad currency list | $31 one-time | From 0.23% per currency + fixed fee per payment | None |
 | Trolley | 210+ countries and regions | Pay $49/month + Tax $150/month **[3P]** | 2% FX margin **[3P]** | W-9/W-8, 1099, 1042-S, DAC7 |
 | Deel / Remote | Global, with contracts and invoices | $49 / $29 per contractor per month | FX | Included |
-| Payoneer | Global | Fee page unreachable on 8 Oct 2026 | — | — |
+| Payoneer | Global | Fee page unreachable on 8 Oct 2026 | – | – |
 
 ## Decision
 

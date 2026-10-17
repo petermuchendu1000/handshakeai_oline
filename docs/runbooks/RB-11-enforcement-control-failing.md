@@ -6,7 +6,7 @@
 |---|---|
 | Trigger | AL-11: `ops.enforcement_test.failed` from the production probes (`ops.run_control_probes`) |
 | Severity | P1 |
-| Commitments at risk | Whichever commitment the control enforces — the alert names the control and its commitment. The platform's answer to "trust is the product" is that a commitment stops being claimable the moment its control stops passing |
+| Commitments at risk | Whichever commitment the control enforces, the alert names the control and its commitment. The platform's answer to "trust is the product" is that a commitment stops being claimable the moment its control stops passing |
 | Who | The commitment's owner (A-27), plus the founder |
 
 **The system has already protected itself.** A production probe `fail` auto-revokes claimability
@@ -16,10 +16,10 @@
 ## 1. First five minutes
 
 1. A-27 (Commitment Register): the control, its `testName`, the failing result, and the commitment's
-   state. Confirm it shows `revoked` rather than `claimed` — if it still shows `claimed`, that is a
+   state. Confirm it shows `revoked` rather than `claimed`, if it still shows `claimed`, that is a
    second, worse incident.
 2. Check the public surface: the gated copy must be on its pre-live variant. If a page still states the
-   commitment as live, that is a C-level copy problem — fix it first.
+   commitment as live, that is a C-level copy problem, fix it first.
 3. A-29 → `job_runs` for `ops.run_control_probes`; read the probe result and the CI result for the same
    test name.
 4. Open an incident (`platform.DeclareIncident`) if the failure means a protection was actually not
@@ -29,10 +29,10 @@
 
 | Finding | Meaning |
 |---|---|
-| CI `pass`, production probe `fail` | Environment or data difference — the control exists but is not effective in production. Treat as real |
+| CI `pass`, production probe `fail` | Environment or data difference, the control exists but is not effective in production. Treat as real |
 | CI `fail` too | The control is broken in code; the PR that broke it is the lead |
 | Probe result stale, not failed | Results older than `ops.enforcement_result_max_age_days` (rec. 7, pending Ops sign-off) do not satisfy the gate; this is RB-02, not a control failure |
-| Control missing a two-person rule's eligible people | Not a failure of code: the gate needs `ops.two_person_min_eligible_humans` (rec. 2) eligible humans; with one founder, C4 and C5 cannot pass (`25` §—, K4, D-73) |
+| Control missing a two-person rule's eligible people | Not a failure of code: the gate needs `ops.two_person_min_eligible_humans` (rec. 2) eligible humans; with one founder, C4 and C5 cannot pass (`25` §…, K4, D-73) |
 
 ## 3. Fix
 
@@ -43,7 +43,7 @@
    `ops.run_control_probes`.
 3. Once a `pass` exists in **both** `ci` and `production`, newer than any `fail`, the owner re-signs on
    A-27: `ops.RecomputeClaimability` runs after `SignOffCommitment`,
-   `ApproveCommitmentParameter` or `RecordEnforcementTestResult` and decides claimability itself —
+   `ApproveCommitmentParameter` or `RecordEnforcementTestResult` and decides claimability itself,
    there is no manual override.
 4. `claimable` is only "ready to announce": copy goes live again only when `ops.AnnounceCommitment`
    moves it to `claimed` (`35` R-116, D-73).

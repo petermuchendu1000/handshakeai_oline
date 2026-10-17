@@ -11,7 +11,7 @@
  *
  * 2. **Row locks only on a writer handle.** `select … for update` needs the UPDATE privilege. The actor base roles
  *    (`anon`, `authenticated`, `app_system`) hold it on almost no application table, so a lock taken on `ctx.tx`
- *    raises SQLSTATE 42501 `permission denied` — for system actors too — and the command answers a 500 with a raw
+ *    raises SQLSTATE 42501 `permission denied`, for system actors too, and the command answers a 500 with a raw
  *    driver error. Locks belong inside `ctx.asWriter`.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -88,8 +88,8 @@ describe('select … for update is only ever taken on a writer handle', () => {
 
 describe('the Topic label comes from the route, not from a key built out of the route key', () => {
   test('TICKET_COLUMNS selects contact_routes.label_key and summary passes it through', () => {
-    // `topic.${routeKey}` named no catalogue entry — it cannot even satisfy
-    // ck_contact_routes__label_key (`^[MEWLAS]-[0-9]{2}\.[a-z_]+\.[a-z_]+$`) — so every Topic cell in the ops
+    // `topic.${routeKey}` named no catalogue entry, it cannot even satisfy
+    // ck_contact_routes__label_key (`^[MEWLAS]-[0-9]{2}\.[a-z_]+\.[a-z_]+$`), so every Topic cell in the ops
     // queue and the practitioner ticket list fell back to the literal word "Topic".
     expect(stripComments(readFileSync(join(srcDir, 'infra', 'tickets-repo.ts'), 'utf8'))).toContain('r.label_key as "labelKey"');
     const q = stripComments(readFileSync(join(srcDir, 'queries', 'tickets.ts'), 'utf8'));

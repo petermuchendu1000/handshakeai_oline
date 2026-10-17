@@ -1,5 +1,5 @@
 /**
- * `e2e.j7_pay_run_incident` — journey 7 of `32` §9, the suite `32` §12.3 and `33` §7.9 name.
+ * `e2e.j7_pay_run_incident`, journey 7 of `32` §9, the suite `32` §12.3 and `33` §7.9 name.
  *
  * §12.3: "Provider fault injected: no duplicate transfer; late incident and credit; S-12 incident opened and
  * resolved".
@@ -12,13 +12,13 @@
  *   `DetectLatePay` ................. RUNS: the detector is driven and reports what it found, which is nothing
  *   S-12 incident open and resolve .. RUNS: `platform.OpenPayRunIncident` and `platform.ResolvePayRunIncident`
  *                                     are driven end to end and the public status panel is asserted
- *   §9.4 I2 (no duplicate transfer) .. asserted where §9.4 says it is enforced — the partial unique index on
- *                                     `pay.payout_attempts` — because with no attempt there is nothing to count
+ *   §9.4 I2 (no duplicate transfer) .. asserted where §9.4 says it is enforced, the partial unique index on
+ *                                     `pay.payout_attempts`, because with no attempt there is nothing to count
  *   §9.4 I6 (the Work log is not involved) asserted: a pay-run incident must not credit work time
  *
  * §7.9's "providers are fakes with injected faults" is about the pay rails, and the composition root does supply
  * one: `PAY_RAILS` unset selects the FakeRail and `pay.payouts_enabled` is off (`17` §2 and the env schema say
- * so). That is asserted as configuration — which is all that can be asserted while no attempt exists — so the
+ * so). That is asserted as configuration, which is all that can be asserted while no attempt exists, so the
  * suite states what the fake is, and the fault injection itself is the named skip.
  */
 import { beforeAll, expect, it } from 'vitest';
@@ -50,7 +50,7 @@ describeJourney('e2e.j7_pay_run_incident', 'journey 7: an incident during a pay 
     });
 
     // ── §9.2's S-12 incident. `platform.OpenPayRunIncident` takes the pay-run reference as a STRING, so the
-    //    incident half of journey 7 is reachable without a run — which is the point: C5's honest public status
+    //    incident half of journey 7 is reachable without a run, which is the point: C5's honest public status
     //    must work even when the thing it is about is broken.
     await steps.step('incident-opened', async () => {
       const opened = await j.call('platform.OpenPayRunIncident', j.systemActor('platform.open_pay_run_incident'), {
@@ -68,12 +68,12 @@ describeJourney('e2e.j7_pay_run_incident', 'journey 7: an incident during a pay 
     });
   }, 1_800_000);
 
-  it('e2e.j7_pay_run_incident — an incident during a pay run, as far as the journey runs today (32 §9, §12.3)', () => {
+  it('e2e.j7_pay_run_incident, an incident during a pay run, as far as the journey runs today (32 §9, §12.3)', () => {
     report(`    steps reached: ${steps.all().map((s) => s.name).join(' → ')}`);
     expect(steps.all().map((s) => s.name)).toEqual(['detect-late-pay', 'incident-opened', 'incident-resolved']);
   });
 
-  it('e2e.j7_pay_run_incident_detect_late_pay — the late-pay detector runs and reports nothing late, because there is no run to be late', () => {
+  it('e2e.j7_pay_run_incident_detect_late_pay, the late-pay detector runs and reports nothing late, because there is no run to be late', () => {
     // §9.1's "Pay day ends with items unsent" row. The detector running at all is the fact; what it found is
     // asserted so that this test starts doing real work when a run exists.
     expect(detectOutcome, 'pay.DetectLatePay was refused, so no late pay could ever be detected (C5, M5)').toMatch(/"runsLate"/);
@@ -81,7 +81,7 @@ describeJourney('e2e.j7_pay_run_incident', 'journey 7: an incident during a pay 
     report(`    ${detectOutcome}`);
   });
 
-  it('e2e.j7_pay_run_incident_s12_opened_and_resolved — §12.3\'s "S-12 incident opened and resolved" runs end to end', async () => {
+  it('e2e.j7_pay_run_incident_s12_opened_and_resolved, §12.3\'s "S-12 incident opened and resolved" runs end to end', async () => {
     // The one half of §12.3 that is reachable, and it is the half C5 depends on most: the public status is
     // honest and off-platform even while pay is broken (§9.4 I5).
     expect(openOutcome, 'platform.OpenPayRunIncident was refused, so a late pay run would never appear on S-12 (C5, I5)').not.toMatch(/^[A-Z]+\./);
@@ -96,9 +96,9 @@ describeJourney('e2e.j7_pay_run_incident', 'journey 7: an incident during a pay 
     expect(resolved.length, `the pay-run incident was not resolved: ${payRuns.map((r) => `${r.status}`).join(', ')}`).toBeGreaterThan(0);
   });
 
-  it('e2e.j7_pay_run_incident_no_duplicate_transfer — §9.4 I2 is enforced by a partial unique index on pay.payout_attempts, and it exists', async () => {
+  it('e2e.j7_pay_run_incident_no_duplicate_transfer, §9.4 I2 is enforced by a partial unique index on pay.payout_attempts, and it exists', async () => {
     /**
-     * §9.4 I2: "At most one provider transfer per pay run item — partial unique index on `pay.payout_attempts`;
+     * §9.4 I2: "At most one provider transfer per pay run item, partial unique index on `pay.payout_attempts`;
      * `duplicate_payout_suspected` is blocking". With no attempt in existence, the only honest way to assert the
      * invariant is to assert the thing §9.4 names as its enforcement, so the index is read from the catalogue.
      * This is NOT a substitute for the run: the skipped test below says what is still owed.
@@ -110,15 +110,15 @@ describeJourney('e2e.j7_pay_run_incident', 'journey 7: an incident during a pay 
     const live = indexes.filter((i) => i.indexdef.includes('UNIQUE') && i.indexdef.includes('WHERE') && i.indexdef.includes('pay_run_item_id'));
     expect(
       live.map((i) => i.indexname),
-      `no partial UNIQUE index on pay.payout_attempts(pay_run_item_id) exists, so two provider transfers for one item are possible — the one way §9.3 says a double payment can happen. Indexes found:\n${indexes.map((i) => i.indexdef).join('\n')}`,
+      `no partial UNIQUE index on pay.payout_attempts(pay_run_item_id) exists, so two provider transfers for one item are possible, the one way §9.3 says a double payment can happen. Indexes found:\n${indexes.map((i) => i.indexdef).join('\n')}`,
     ).not.toEqual([]);
     // And the attempts table is empty, which is why the invariant cannot be exercised yet.
     const attempts = await j.sql<{ n: string }>(`select count(*)::text as n from pay.payout_attempts`);
     expect(attempts[0]?.n, `${attempts[0]?.n ?? '?'} payout attempts now exist; §9.2's fault injection is reachable and this suite must assert "one transfer per item" over the real attempts`).toBe('0');
   });
 
-  it('e2e.j7_pay_run_incident_work_log_not_credited — §9.4 I6: a pay-run incident credits no work time', async () => {
-    // I6: "The Work log is not involved: pay-run incidents never credit work time — 15 credits only incidents
+  it('e2e.j7_pay_run_incident_work_log_not_credited, §9.4 I6: a pay-run incident credits no work time', async () => {
+    // I6: "The Work log is not involved: pay-run incidents never credit work time, 15 credits only incidents
     // with `work_log_credit = true` on workspace components (26 §4.12 step 4)". Asserted on the incident this
     // journey opened: it is on the `pay_runs` component, and no work-log credit may follow it.
     const [incident] = await j.sql<{ id: string; work_log_credit: boolean | null }>(
@@ -128,13 +128,13 @@ describeJourney('e2e.j7_pay_run_incident', 'journey 7: an incident during a pay 
     expect(incident, 'no pay-run incident exists, so I6 cannot be asserted').not.toBeUndefined();
     expect(
       incident?.work_log_credit ?? false,
-      'the pay-run incident is marked `work_log_credit`, so 15 would credit work time for a payout failure — which is exactly what §9.4 I6 forbids (C9: the Work log counts focused time on an open brief, nothing else)',
+      'the pay-run incident is marked `work_log_credit`, so 15 would credit work time for a payout failure, which is exactly what §9.4 I6 forbids (C9: the Work log counts focused time on an open brief, nothing else)',
     ).toBe(false);
     const credits = await j.sql<{ n: string }>(`select count(*)::text as n from work.work_log_events where type like '%credit%' or incident_ref is not null`);
     report(`    work-log credit events: ${credits[0]?.n}`);
   });
 
-  it('e2e.j7_pay_run_incident_payouts_disabled — the configured rail is the fake and payouts are off, which is what §7.9\'s "providers are fakes" means here', async () => {
+  it('e2e.j7_pay_run_incident_payouts_disabled, the configured rail is the fake and payouts are off, which is what §7.9\'s "providers are fakes" means here', async () => {
     // `02` §3: no Stripe or Wise credentials exist, so `PAY_RAILS` is unset and the composition root keeps the
     // FakeRail, and `pay.payouts_enabled` is off. Asserted as the declared flag default, which is what a command
     // reads when no row exists (ADR-0029, fail closed to the declaration).
@@ -152,7 +152,7 @@ describeJourney('e2e.j7_pay_run_incident', 'journey 7: an incident during a pay 
     expect(versions[0]?.rules ?? '', 'pay.payouts_enabled has a rule turning it on while no provider credentials exist, so a send would run against a fake rail and look like a provider outage').not.toContain('"enabled":true');
   });
 
-  it('e2e.j7_pay_run_incident_journal_balanced — the journal balances after every step of journey 7', () => {
+  it('e2e.j7_pay_run_incident_journal_balanced, the journal balances after every step of journey 7', () => {
     for (const s of steps.all()) {
       expect(s.journalImbalanceMinor, `after step "${s.name}" the journal was out by ${s.journalImbalanceMinor} minor units (M1)`).toBe('0');
     }
@@ -179,7 +179,7 @@ describeJourney('e2e.j7_pay_run_incident', 'journey 7: an incident during a pay 
    * injected faults": the FakeRail needs a declared fault input the composition root can pass.
    */
   it.skip(
-    'e2e.j7_pay_run_incident_send_loop — §9.2\'s send loop with an injected provider fault, the retry, the late credit and "no duplicate transfer" — BLOCKED BY no payable pay run (PAY.RUN_CHECKS_FAILED no_payable_items, downstream of VETTING.C1_STEP_TEMPLATE_INVALID and offer_facts_unsourced) and by the FakeRail taking no fault configuration (OWED to 33 §7.9)',
+    'e2e.j7_pay_run_incident_send_loop, §9.2\'s send loop with an injected provider fault, the retry, the late credit and "no duplicate transfer", BLOCKED BY no payable pay run (PAY.RUN_CHECKS_FAILED no_payable_items, downstream of VETTING.C1_STEP_TEMPLATE_INVALID and offer_facts_unsourced) and by the FakeRail taking no fault configuration (OWED to 33 §7.9)',
     () => {
       expect.fail('unreachable: see e2e.j3_money_flow_no_payable_items');
     },

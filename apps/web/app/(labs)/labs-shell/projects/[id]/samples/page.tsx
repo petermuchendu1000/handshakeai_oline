@@ -110,7 +110,7 @@ export default async function Page({
 
               <p className="pa-q-tile__label">{t('L-13.detail.standard')}</p>
               <p>
-                <code className="pa-mono">{detail.standardVersionId ?? '—'}</code>
+                <code className="pa-mono">{detail.standardVersionId ?? '–'}</code>
               </p>
 
               <p className="pa-q-tile__label">{t('L-13.detail.versions')}</p>

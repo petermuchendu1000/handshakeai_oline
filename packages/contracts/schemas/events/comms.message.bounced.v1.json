@@ -12,13 +12,15 @@
         "$ref": "#/$defs/EntityId"
       },
       "bounce_type": {},
-      "type_key": {}
+      "type_key": {},
+      "priority_class": {}
     },
     "required": [
       "message_id",
       "recipient_user_id",
       "bounce_type",
-      "type_key"
+      "type_key",
+      "priority_class"
     ],
     "additionalProperties": {},
     "$defs": {

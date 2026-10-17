@@ -3,7 +3,7 @@
  * `ListDocumentRequests` (L-26 and the staff console), `ListPressRequests` (M-23 staff route, A-01 tile).
  *
  * Visibility is RLS: public rows reach anyone, every other row's metadata reaches a lab member, and the file
- * itself is never handed out here — `isFileReadable` says whether a link may be offered at all, and a private file
+ * itself is never handed out here, `isFileReadable` says whether a link may be offered at all, and a private file
  * still needs a request and a signed URL (CNT-10).
  */
 import { defineQuery, ok } from '@pantheons/kernel';

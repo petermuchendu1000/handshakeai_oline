@@ -108,12 +108,12 @@ export const getLabAccessSettings = defineQuery(GetLabAccessSettings, {
 /**
  * iam.ListStaffWithTenantAccess (10 §5.2; L-19, L-21). D-82: a lab sees, read-only, which Pantheons AI staff
  * can reach its data, under which role, from when to when, and whether it was break-glass. The staff-written
- * justification text never appears — only the reference the lab can quote back at us (C16).
+ * justification text never appears, only the reference the lab can quote back at us (C16).
  *
  * The read goes through `iam.tenant_staff_access_rows`, a narrow `security definer` helper, because
  * `iam.access_grants` and `iam.staff_members` are *our* staff records and RLS hides them from a lab member.
  * Read directly the query came back empty, and L-21 renders empty as "No Pantheons AI staff currently hold
- * access to your data" — the opposite of the truth, on the page we offer as proof of C16.
+ * access to your data", the opposite of the truth, on the page we offer as proof of C16.
  */
 export const listStaffWithTenantAccess = defineQuery(ListStaffWithTenantAccess, {
   authorize: (actor) => inTenant(actor) || isStaff(actor) || isSystem(actor),

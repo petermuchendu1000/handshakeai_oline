@@ -332,13 +332,13 @@ export const GetEvidenceItem = queryDescriptor({
  * The cases 18 records conflict exclusions for (18 §4.4; `challenge` is 16's, 16 §4.2; `application` and
  * `qualification_attempt` are 12's, 12 §4.1). The list is mirrored as data in `standing.conflict_case_types`,
  * which also names the staff permissions that may read a case type's exclusion set and carries the foreign key
- * `standing.conflict_exclusions.case_type` references — a new case type is one registry row, not an edit to a
+ * `standing.conflict_exclusions.case_type` references, a new case type is one registry row, not an edit to a
  * check constraint 18 owns (the 35 R-112 pattern, as for `reason_code_families` and `decision_subject_types`).
  *
  * `application` and `qualification_attempt` were missing until 11 October 2026, and because the conflict check
- * fails closed in the caller, their absence refused every human decision of module 12 — `DraftVettingDecision`,
+ * fails closed in the caller, their absence refused every human decision of module 12, `DraftVettingDecision`,
  * `DecideApplication`, `ApproveVettingDecision`, `RequestMoreInformation`, `AssignApplication`,
- * `ConfirmCapacityWaitlist` and `IssueQualificationResult` — with `dependency`: no application could be decided
+ * `ConfirmCapacityWaitlist` and `IssueQualificationResult`, with `dependency`: no application could be decided
  * and no qualification result issued. The call failed 18's own **input** validation, before any data was read.
  */
 export const CONFLICT_CASE_TYPES = ['account_review', 'appeal', 'promotion_application', 'ts_case', 'challenge', 'application', 'qualification_attempt'] as const;
@@ -350,7 +350,7 @@ export type ConflictCaseType = (typeof CONFLICT_CASE_TYPES)[number];
  *
  * Staff read the whole set when they hold one of the case type's registered read permissions
  * (`standing.conflict_case_types.read_permissions`). A **practitioner** caller gets only the rows that exclude
- * themselves — 12's Referee grader issues a qualification result as a practitioner actor
+ * themselves, 12's Referee grader issues a qualification result as a practitioner actor
  * (`vetting.IssueQualificationResult`), and all it may ask is "am I excluded from this case"; the other names on
  * a case are staff-scoped (18 §4.4 step 4, principle 4).
  */

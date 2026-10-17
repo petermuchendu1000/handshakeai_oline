@@ -12,6 +12,9 @@
       "severity": {},
       "provider_account_id": {
         "$ref": "#/$defs/EntityId"
+      },
+      "practitioner_id": {
+        "$ref": "#/$defs/EntityId"
       }
     },
     "required": [

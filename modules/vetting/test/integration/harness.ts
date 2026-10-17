@@ -74,7 +74,7 @@ export interface Harness {
    * `authorize` restates the **owner's** published gate, and a fake that states one refuses exactly where the owner
    * would. Without it a fake answers every actor (`executeQuery` treats an absent `authorize` as allow-all,
    * `packages/kernel/src/query.ts:84`), so a module test can pass a call the real registry would refuse with
-   * FORBIDDEN — the same false green as a call nothing registered, one layer in. Pass it for any upstream whose
+   * FORBIDDEN, the same false green as a call nothing registered, one layer in. Pass it for any upstream whose
    * owner gates by actor kind, and cite the owner's file:line so the restatement is checkable.
    */
   fake<D extends AnyQueryDescriptor>(
@@ -128,7 +128,7 @@ export async function withRollback(fn: (h: Harness) => Promise<void>, seed: Part
         // Every typed id in the envelope becomes a uuid, exactly as `PgOutboxWriter` does in production
         // (`modules/platform/src/infra/outbox.ts` `uuidOrNull`). `decision_record_id` belongs in that list: the
         // kernel stamps the command's last decision record onto the envelope and the recorder answers a typed
-        // `dcr_…`, so leaving it out would fail `append_outbox_envelope` in tests only — a fake harder than the
+        // `dcr_…`, so leaving it out would fail `append_outbox_envelope` in tests only, a fake harder than the
         // real thing, which is as misleading as one that is easier.
         const asUuid = (v: string | null | undefined): string | null => (v === null || v === undefined ? null : toUuid(v));
         const envelope = { ...e, aggregate: { type: e.aggregate.type, id: toUuid(e.aggregate.id) }, actor: { ...e.actor, id: asUuid(e.actor.id) }, subject_practitioner_id: asUuid(e.subject_practitioner_id), decision_record_id: asUuid(e.decision_record_id), tenant_id: asUuid(e.tenant_id), causation_id: asUuid(e.causation_id) };

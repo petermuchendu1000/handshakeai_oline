@@ -96,8 +96,8 @@ export default async function Page({
   // This is the one GET on these surfaces that writes, and the house rule it is allowed under is narrow: a GET
   // may write an audit row and nothing else, never domain state, and only behind an authenticated staff session
   // at aal2 (checked above). What would break it is link prefetching: a `<Link>` to this URL that a browser
-  // fetches on hover would mint audit rows for reveals nobody performed. There is no such link — the control is a
-  // form POST that redirects here — and any future link to `?reveal=` must set `prefetch={false}`.
+  // fetches on hover would mint audit rows for reveals nobody performed. There is no such link, the control is a
+  // form POST that redirects here, and any future link to `?reveal=` must set `prefetch={false}`.
   const reveal =
     data !== null && revealParam !== null && (PURPOSES as readonly string[]).includes(revealParam)
       ? await runCommand(RevealTicketRequester, actor, { ticketId: data.ticket.id, purposeCode: revealParam as (typeof PURPOSES)[number] })

@@ -23,5 +23,5 @@ export function tDynamic(key: string, fallback: StandingMessageKey, values: Read
 
 /** The text for an error code from a command, or the generic text with the reference. */
 export function errorText(code: string, ref: string | null): string {
-  return hasKey(`errors.${code}`) ? t(`errors.${code}` as StandingMessageKey) : t('errors.standingGeneric', { ref: ref ?? '—' });
+  return hasKey(`errors.${code}`) ? t(`errors.${code}` as StandingMessageKey) : t('errors.standingGeneric', { ref: ref ?? '–' });
 }

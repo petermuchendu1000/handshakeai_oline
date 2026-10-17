@@ -33,7 +33,7 @@ const allFiles = [...listJson('pages'), ...legalFiles, ...messageFiles, 'metrics
 /**
  * Shared component defaults (`@pantheons/ui`). They are rendered on every surface, so the same
  * rules apply, but they are a TypeScript module rather than a JSON catalogue and were outside
- * this guard's scope until 10 October 2026 — which is how `component.ledgerFigure.ci` came to
+ * this guard's scope until 10 October 2026, which is how `component.ledgerFigure.ci` came to
  * hard-code a confidence level over an interval whose level is configurable (ADR-0032 open
  * question). A gate cannot be expressed here at all, so every string is read as un-gated: a
  * commitment promise does not belong in a component default.
@@ -115,7 +115,7 @@ describe('content catalogues', () => {
    * The four E-39 Standing-centre gates that shipped their live wording whether or not A-27 had
    * claimed the commitment, because the page passed one catalogue entry to both of `<Gate>`'s
    * props (ADR-0032). `<Gate>` now refuses that outright (`packages/ui/test/product.test.tsx`);
-   * this pins the catalogue side — that each of the four really does have its own wording.
+   * this pins the catalogue side, that each of the four really does have its own wording.
    */
   const SHIPPED_LIVE_UNCLAIMED: readonly (readonly [string, string])[] = [
     ['component.standing.rights.notice', 'component.standing.rights.noticePrelive'],
@@ -228,7 +228,7 @@ describe('GatedSchema refuses variants that say the same thing (CNT-GATE)', () =
  * because a Worker has no filesystem to enumerate `content/legal/` at run time. So an eleventh
  * legal document would be shipped and served by nothing: `GetLegalDocumentText` would return null
  * for a document a practitioner can be shown, or asked to sign. This test makes that impossible by
- * reading the catalogue as text — the one file whose shape is fixed by that constraint.
+ * reading the catalogue as text, the one file whose shape is fixed by that constraint.
  */
 describe('legal catalogue', () => {
   const runtime = readFileSync(join(root, '../src/server/content-runtime.ts'), 'utf8');

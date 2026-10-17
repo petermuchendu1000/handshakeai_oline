@@ -22,7 +22,7 @@
  *   - 33 §7.2 says the reporter "asks production for the registered control test names
  *     (`GET /api/jobs/ops.list_enforcement_tests`)" and posts a registered name that did not run as `error`. That
  *     fill-in is already done by the command, which computes `missing` from `ops.enforcement_controls` and records
- *     each as `error` — so this reporter does no network call and invents no row for a test it never saw. It
+ *     each as `error`, so this reporter does no network call and invents no row for a test it never saw. It
  *     reports only what the three result files actually contain.
  *
  * ONE DERIVATION IS NOT IN ANY DOCUMENT and is called out rather than hidden: 33 §7.2 allows several cases to
@@ -74,7 +74,7 @@ export const MAX_RESULTS = 5000;
 /**
  * The test ID a title carries, or null. 33 §7.2 "Carrying the ID": a Vitest test or `describe` title, a pgTAP
  * assertion description and a Playwright title all START with the ID, and a pgTAP description may continue
- * `: detail`. So the candidate is the leading token up to the first whitespace or colon — nothing is searched for
+ * `: detail`. So the candidate is the leading token up to the first whitespace or colon, nothing is searched for
  * inside a sentence, because a title that merely mentions an ID is not a test carrying it.
  */
 export function testIdOf(title: string): string | null {
@@ -182,7 +182,7 @@ export function tapAssertion(line: string): TapAssertion | null {
 
 /**
  * TAP 13 result lines only. A `# SKIP` or `# TODO` directive makes the assertion `skipped` whatever the `ok`
- * says — a skipped assertion asserted nothing, and counting it as a pass would claim coverage that did not run.
+ * says, a skipped assertion asserted nothing, and counting it as a pass would claim coverage that did not run.
  */
 export function parseTap(tap: string): EnforcementResult[] {
   const out: EnforcementResult[] = [];
@@ -265,7 +265,7 @@ export interface RegisteredSplit {
  * `ops.RecordEnforcementTests` fails the WHOLE batch on the first unknown name ("Unknown names are rejected
  * loudly … nothing counts as coverage", `modules/ops/src/commands/jobs.ts`, `OPS.UNKNOWN_TEST_NAME`, 35 R-146).
  * One ordinary unit test whose title happens to begin with a `<schema>.<word>` token is enough to record zero
- * coverage for the run — `modules/platform/test/unit/cron.test.ts` alone yields `platform.cron.parses`,
+ * coverage for the run, `modules/platform/test/unit/cron.test.ts` alone yields `platform.cron.parses`,
  * `platform.cron.next` and `platform.cron.slot`, none of which is one of the 59 controls
  * `ops.enforcement_controls` is seeded with.
  *

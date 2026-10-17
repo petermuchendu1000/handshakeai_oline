@@ -4,8 +4,8 @@ import { actorContextSchema, isValidTimeZone, timeZoneOrUtc, timeZoneSchema } fr
 /**
  * A time zone validated only as a non-empty string is a value the type system accepts and `Intl` rejects:
  * `Intl.DateTimeFormat` throws `RangeError` rather than returning anything, so a stale zone took out a whole
- * server-rendered page for the one person who had it. These tests pin both halves of the answer — refuse
- * where a zone is chosen, coerce where it is inherited — because the difference decides whether a person
+ * server-rendered page for the one person who had it. These tests pin both halves of the answer, refuse
+ * where a zone is chosen, coerce where it is inherited, because the difference decides whether a person
  * sees a date in the wrong zone or cannot load the page at all.
  */
 const NEVER_EXISTED = 'Europe/Kyiv_Oblast';

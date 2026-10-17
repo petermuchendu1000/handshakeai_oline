@@ -3,7 +3,7 @@
 -- `20261016170100_standing_seed_work_decision_actions.sql`; `35` R-112).
 --
 -- The sibling of `published_taxonomy_and_labs_actions.test.sql` section 2-3 and `vetting/decision_actions.test.sql`:
--- a catalogue row is not the claim worth testing — the claim is that the Decision Record each command records now
+-- a catalogue row is not the claim worth testing, the claim is that the Decision Record each command records now
 -- WRITES, through the real `standing.record_decision`, with the action, reason code, commitments and actor kind
 -- that command actually passes. Before these migrations all fourteen answered
 -- `STANDING.UNKNOWN_ACTION`, and because no `consequential` command may write without its DR (14 §8, 15 §5.1),
@@ -32,17 +32,29 @@ select is((select count(*)::int from standing.decision_action_types
           'standing.work_decision_actions_seeded: both actions of 15 §3.4 and §5.1 are catalogued to work');
 
 -- `is_adverse` is the flag that decides whether a `system` actor needs a human's authorising DR (18 §2.2, X6).
--- Three of 14's and 15's actions are adverse to the practitioner: the partial ending that takes contracted hours
--- (14 §3.10, §4.9, D-03), the human-only referral disqualification (14 §3.15, §4.12), and the rejection of a
--- correction to the practitioner's own Work log, whose route to contest it is 17's pay query from E-31
--- (15 §3.7, `20261016170200`). An exact enumeration on purpose: a fourth that appears without being argued for
--- here is a flag someone set by analogy.
+-- SIX of 14's and 15's actions are adverse to the practitioner. Three were here from the start: the partial
+-- ending that takes contracted hours (14 §3.10, §4.9, D-03), the human-only referral disqualification
+-- (14 §3.15, §4.12), and the rejection of a correction to the practitioner's own Work log, whose route to
+-- contest it is 17's pay query from E-31 (15 §3.7, `20261016170200`).
+--
+-- Three more arrived with `20261016180100`, which catalogued the per-notice ending actions 14 builds at run time:
+-- `ENG-END/client_paused`, `ENG-END/client_scope_reduced` and `ENG-END/quality`. They are adverse for the same
+-- reason `hours_reduced` is, and they travel the same `_endings.ts` code path: each takes work away from the
+-- practitioner, the first two for the client's reasons and the third as a judgement about them. The two that are
+-- NOT adverse are the two that take nothing away, `ENG-END/engagement_complete` is the planned end date
+-- arriving (like `project_complete`, already false) and `ENG-END/practitioner_request` is the practitioner's own
+-- request. That migration's header argues each one from 14 §3.9, §4.11, §4.13 and §9.1.
+--
+-- The enumeration stays exact on purpose: a SEVENTH that appears without being argued for in a migration header
+-- is a flag someone set by analogy, which is exactly what this assertion exists to catch, it caught these three
+-- the moment they landed.
 select results_eq(
   $$ select action from standing.decision_action_types
       where owning_module in ('staffing','work') and is_adverse and action not like 'INTAKE/%' and action not like 'PANEL/%'
       order by action $$,
-  $$ values ('ENG-END/hours_reduced'), ('REFERRAL/disqualify'), ('TIME-CORR/reject') $$,
-  'standing.staffing_demand_decision_actions_seeded: only the hours reduction, the referral disqualification and the rejected time correction are adverse');
+  $$ values ('ENG-END/client_paused'), ('ENG-END/client_scope_reduced'), ('ENG-END/hours_reduced'),
+            ('ENG-END/quality'), ('REFERRAL/disqualify'), ('TIME-CORR/reject') $$,
+  'standing.staffing_demand_decision_actions_seeded: exactly the four endings that take work away, the referral disqualification and the rejected time correction are adverse');
 
 -- `requires_second_approver` is true only where the document makes the two-person rule UNCONDITIONAL on the
 -- transition that records the DR: 14 §3.6 (two approvers, always) and 15 §5.1/§6.1 + D-44. 14's other two-person
@@ -56,7 +68,7 @@ select results_eq(
 
 -- `is_c4`, `is_c10`, `requires_snapshot` and `requires_field_qualification` make the kernel demand evidence, a
 -- review route, a rendered snapshot or a field qualification ON THE DR (18 §4.1 step 2). No staffing or work
--- command passes any of them — `modules/staffing/src/commands/_shared.ts` `DrInput` has no such field — so a true
+-- command passes any of them, `modules/staffing/src/commands/_shared.ts` `DrInput` has no such field, so a true
 -- flag would refuse the command outright. 14 §1.3 claims C4 for `ENG-END/quality` alone, which is not seeded.
 select ok((select bool_and(not is_c4 and not is_c10 and not requires_snapshot and not requires_field_qualification)
              from standing.decision_action_types where owning_module in ('staffing','work')),
@@ -151,7 +163,7 @@ select matches(pg_temp.dr('staffing', 'ENG-END/approve_batch', 'ENG-END/quality'
                           jsonb_build_object('labOrgId', :'lab'::uuid, 'secondApproverUserId', :'fin'::uuid)),
                :'DRREF', 'standing.staffing_demand_decision_actions_seeded: ENG-END/approve_batch records a quality batch with its second approver and no evidence on the approval (14 §4.10 item 4)');
 
--- 14 §3.10, §4.9 ReducePlacementHours: adverse, so a human actor — the `finance_approver` who approves.
+-- 14 §3.10, §4.9 ReducePlacementHours: adverse, so a human actor, the `finance_approver` who approves.
 select matches(pg_temp.dr('staffing', 'ENG-END/hours_reduced', 'ENG-END/client_scope_reduced', 'placement',
                           jsonb_build_object('kind', 'staff', 'userId', :'fin'::uuid, 'role', 'finance_approver'),
                           array['C2'], 'Client cut the scope of this engagement.',

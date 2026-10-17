@@ -4,11 +4,11 @@
  *
  * Every response is PARSED, never cast. `call` used to end `return { ok: true, value: json as T }`, which made the
  * declared return type a claim rather than a check: TypeScript is obliged to believe an assertion, so the client
- * and the command could disagree indefinitely. They did — `openBrief` was declared as returning `meterState` and
+ * and the command could disagree indefinitely. They did, `openBrief` was declared as returning `meterState` and
  * `totalSeconds`, `work.OpenBrief` returns `{ briefId, sessionId, seq, reopened }`, and the client read two fields
  * that were never in the body. One went to `formatDuration`, which correctly refused it and took the whole brief
  * page down; the other left the meter `undefined`, and because the tick is gated on it the work log would have sat
- * at zero and never moved — on the surface that decides what someone is paid for, and without announcing itself.
+ * at zero and never moved, on the surface that decides what someone is paid for, and without announcing itself.
  *
  * So each helper carries a schema and the TYPE IS DERIVED FROM IT (`z.output`), which makes the two impossible to
  * drift apart: there is one description of the shape, and it is the one that runs. A body that does not match is a
@@ -16,8 +16,8 @@
  * field paths in `details`, so the next mismatch is loud at the boundary instead of silent until something
  * downstream chokes on an `undefined` it was promised would never arrive.
  *
- * The schemas are declared here rather than imported from the commands because `modules/work` is server code — it
- * reaches the database and imports `server-only` — and `packages/contracts/src/work` carries command names, not
+ * The schemas are declared here rather than imported from the commands because `modules/work` is server code, it
+ * reaches the database and imports `server-only`, and `packages/contracts/src/work` carries command names, not
  * route output shapes. A shared client-safe schema for these six routes would be better than a careful copy, and
  * is worth adding when 15 next touches them. [reported]
  */

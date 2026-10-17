@@ -3,7 +3,7 @@
  *
  * Open Door forwards the request summary to practitioners who hold an active `open_door_press` consent in the
  * field; **they** decide whether to contact the journalist. We never attend, never review quotes and never record
- * who replied — the data model has no reply column, and `ForwardOpenDoorRequest` records only how many people the
+ * who replied, the data model has no reply column, and `ForwardOpenDoorRequest` records only how many people the
  * summary went to.
  */
 import { defineCommand, newRefCode, ok, webCryptoRandom } from '@pantheons/kernel';

@@ -73,7 +73,7 @@ describe('queries still awaiting an owners descriptor', () => {
     ['ops.GetProtectedOptIn', () => import('@pantheons/contracts/ops')],
     ['labs.GetOnboardingEstimates', () => import('@pantheons/contracts/labs')],
     ['vetting.ListQualificationResults', () => import('@pantheons/contracts/vetting')],
-  ])('%s is not published yet — import it and drop the local copy once it is', async (name, load) => {
+  ])('%s is not published yet, import it and drop the local copy once it is', async (name, load) => {
     const owner = (await load()) as Record<string, unknown>;
     const published = Object.values(owner).filter(
       (v): v is { name: string } => typeof v === 'object' && v !== null && 'name' in v && typeof (v as { name: unknown }).name === 'string',
@@ -123,7 +123,7 @@ describe('pay.GetReferenceFxRate answers a decimal string, not parts per million
   });
 });
 
-describe('pay.CalculateWindDown — the C2 surface', () => {
+describe('pay.CalculateWindDown, the C2 surface', () => {
   test('neither of the old inputs is accepted', () => {
     // notice mode sent `issuedOn`/`lostWeeklySeconds` where 17 takes `noticeOn`/`hoursReductionBps`.
     expect(PayCalculateWindDown.input.safeParse({ mode: 'notice', placementId: '00000000-0000-4000-8000-000000000001', issuedOn: '2026-01-01', endOn: '2026-02-01', lostWeeklySeconds: 3600 }).success).toBe(false);
@@ -190,7 +190,7 @@ describe('pay readiness and owed', () => {
   });
 });
 
-describe('labs.GetEngagementTerms — what 13 publishes, and what is still owed elsewhere', () => {
+describe('labs.GetEngagementTerms, what 13 publishes, and what is still owed elsewhere', () => {
   const ID = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
   const requirements = { fieldIds: [ID(6)], credentials: [], minYearsInPractice: 3, currentPracticeRequired: true, languages: [] };
   const published = {
@@ -233,7 +233,7 @@ describe('labs.GetEngagementTerms — what 13 publishes, and what is still owed 
     }
     // Every unsourced field carries an owner, so nothing is reported without somewhere to take it.
     expect(Object.keys(owedBy).sort()).toEqual([...missing].sort());
-    // Everything 13 publishes is mapped, so none of it may appear — including the keys 13 has just added, and
+    // Everything 13 publishes is mapped, so none of it may appear, including the keys 13 has just added, and
     // the two 14 derives for itself rather than demanding of 13 (`windDownRuleVersion` comes from 17 inside
     // `composeTerms`; `hourlyEquivalentMinor` is the rate itself on an hourly card, `35` R-105).
     for (const field of ['labOrgId', 'fieldId', 'subFieldIds', 'securityTier', 'standardVersionId', 'engagementLeadStaffId', 'mustRequirements', 'places', 'monitoringPolicy', 'title', 'startOn', 'windDownRuleVersion', 'hourlyEquivalentMinor']) {
@@ -255,13 +255,13 @@ describe('labs.GetEngagementTerms — what 13 publishes, and what is still owed 
     const missing = r.ok ? [] : String((r.error.details as { missing?: string }).missing ?? '').split(',');
     expect(missing).not.toContain('monitoringPolicy');
     // C9: the offer must state the monitoring the listing stated, so an unrecognised value is never defaulted to
-    // the gentler policy — it refuses.
+    // the gentler policy, it refuses.
     const bad = engagementTermsFrom(parse({ monitoringPolicy: 'something_new' }));
     expect(bad.ok).toBe(false);
     if (!bad.ok) expect(String((bad.error.details as { missing: string }).missing).split(',')).toContain('monitoringPolicy');
   });
 
-  test('no cap stated refuses, naming places — neither unlimited nor zero', () => {
+  test('no cap stated refuses, naming places, neither unlimited nor zero', () => {
     // `placesAvailable` is the I-7 cap, so 14 cannot send offers without it: "unlimited" over-offers beyond what
     // can be honoured and zero sends nothing. No query can invent a cap the lab never set.
     const r = engagementTermsFrom(parse({ placesCount: null, placesCountWithheldFromListing: false }));
@@ -271,7 +271,7 @@ describe('labs.GetEngagementTerms — what 13 publishes, and what is still owed 
 
   test('withheld-from-listing is a different failure from no cap stated', () => {
     // D-70 is a display choice, and 14 is a system caller, so 13 serves it the real count. A null with the flag
-    // set means 14 was served the listing's answer — an entitlement problem, not an engagement without a cap.
+    // set means 14 was served the listing's answer, an entitlement problem, not an engagement without a cap.
     const r = engagementTermsFrom(parse({ placesCount: null, placesCountWithheldFromListing: true }));
     expect(r.ok).toBe(false);
     if (r.ok) return;
@@ -326,7 +326,7 @@ describe('labs.GetEngagementTerms — what 13 publishes, and what is still owed 
   });
 });
 
-describe('labs.ListDemandSchedule — unknown demand must never read as zero', () => {
+describe('labs.ListDemandSchedule, unknown demand must never read as zero', () => {
   const mine = '00000000-0000-4000-8000-000000000001';
   const other = '00000000-0000-4000-8000-000000000002';
   const week = (fieldId: string, signedSowSeconds: number) => ({
@@ -354,7 +354,7 @@ describe('labs.ListDemandSchedule — unknown demand must never read as zero', (
 
   test('weights_not_decided with only pipeline hours is unavailable, because a zero P(w) would close intake', () => {
     // D-38 owns the probability weights. Until then an UNSIGNED row's pipelineWeightedSeconds is 0 for want of a
-    // weight, not for want of a pipeline — forecasting on it understates demand and lapses an open panel
+    // weight, not for want of a pipeline, forecasting on it understates demand and lapses an open panel
     // against C7. With no signed hours to stand on, 14 declines to compute and the previous forecast ages out.
     expect(demandWeeksForField(answer('weights_not_decided', [week(mine, 0)], false), mine)).toBeNull();
     // Another field's pipeline is not this field's problem.
@@ -362,7 +362,7 @@ describe('labs.ListDemandSchedule — unknown demand must never read as zero', (
   });
 
   test('a real absence of demand is [], not unavailable', () => {
-    // X9: no demand in the horizon is "no forecast", an honest outcome — not an outage leaving a stale forecast.
+    // X9: no demand in the horizon is "no forecast", an honest outcome, not an outage leaving a stale forecast.
     expect(demandWeeksForField(answer('available', []), mine)).toStrictEqual([]);
     expect(demandWeeksForField(answer('available', [week(other, 99)]), mine)).toStrictEqual([]);
   });

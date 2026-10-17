@@ -15,14 +15,14 @@
  *   1. **Query endpoints** (`GET`). `platform.deploy_guard` ("CI token, query") and
  *      `ops.list_enforcement_tests` (33 §7.2: "asks production for the registered control test names,
  *      `GET /api/jobs/ops.list_enforcement_tests`"). Read-only: no run row, no writes, no audit of a write, and
- *      nothing to finish. The read-only part is mechanical, not a promise — see `readOnly` below.
+ *      nothing to finish. The read-only part is mechanical, not a promise, see `readOnly` below.
  *   2. **Command endpoints** (`POST`). `ops.record_enforcement_tests` (33 §5.3 step 6, §7.2) writes, so it is a
  *      command with a `platform.job_runs` row like every other job; the row is opened by the door, because the
  *      caller is a GitHub Actions workflow that cannot open one (`claimCallerJobRun`, 26 §4.4).
  *
  * **Token binding with no run row.** Verification is unchanged: the issuer selects the secret, `verifyJobToken`
  * still enforces the v1 encoding, `JOB_TOKEN_MAX_TTL_SECONDS` (300 s), the ±30 s skew, `expectedJob` and the
- * issuer allow-list (36 §3, 35 R-090), and `x-run-id` must still equal the token's `run_id` — so a token minted
+ * issuer allow-list (36 §3, 35 R-090), and `x-run-id` must still equal the token's `run_id`, so a token minted
  * for one job and run cannot be replayed for another. What a GET drops is only the *database* half of the POST
  * check (30 §6.2 "the run ID must exist in `platform.job_runs`"), because a read-only query starts no run and
  * must write nothing to be allowed to read. The run id a CI token carries is the caller's `GITHUB_RUN_ID`, never
@@ -56,7 +56,7 @@ export interface JobQueryEndpoint {
    * Runs the read and returns its Result. The route serialises `value` **unwrapped**: `deploy-production.yml`
    * reads `jq '[.windows[]? | select(.blocking == true)] | length'` from the response body, so an envelope of
    * the POST door's shape (`{run_id, status, output}`) would make every `windows[]` unreadable and every deploy
-   * read as "no blocking window" — the exact failure the guard exists to prevent.
+   * read as "no blocking window", the exact failure the guard exists to prevent.
    */
   readonly run: (actor: ActorContext, params: URLSearchParams) => Promise<JobQueryResult>;
 }
@@ -72,7 +72,7 @@ export interface JobCommandEndpoint {
  * A transaction that cannot become a writer. `asWriter` and `asRetention` are the only ways module code reaches a
  * role that may write (00 §5.2), so refusing both is what makes "a GET door is read-only" a property of the door
  * rather than a claim about the handler: a command that tried to write through this would throw before any
- * statement ran, and the request would fail — never write.
+ * statement ran, and the request would fail, never write.
  *
  * It stays the same `PgTransaction` underneath (a Proxy keeps `instanceof`, which `sqlOf` checks), so module
  * `infra/` SQL still works and RLS still applies as `app_system`.
@@ -93,7 +93,7 @@ function readOnly(tx: PgTransaction): DbTransaction {
 /**
  * Runs a command that only reads, on a door that may not write. `ops.ListEnforcementTests` is such a command
  * (26 §7 and 25 §7 both call it a CI endpoint; `consequential: false`, its handler only selects), and giving it a
- * second identity as a query would be two names for one thing — the kind of drift this repository keeps paying
+ * second identity as a query would be two names for one thing, the kind of drift this repository keeps paying
  * for. So it runs as the command it is, fenced by `readOnly`.
  */
 function runReadOnlyCommand<TIn extends z.ZodType, TOut>(
@@ -135,7 +135,7 @@ export const JOB_QUERY_ENDPOINTS: Readonly<Record<string, JobQueryEndpoint>> = {
 
 /**
  * `POST /api/jobs/<job>` for CI-token commands that no `jobs.ts` declares. `platform.release_preflight` and
- * `platform.release_sync` are NOT here: they are already registered flows, and `resolveJob` finds them — all they
+ * `platform.release_sync` are NOT here: they are already registered flows, and `resolveJob` finds them, all they
  * lacked was the run row the door now opens. `platform.record_restore_drill` and `platform.issue_backup_urls`
  * are not here either, because 26 has no command for them yet (26 §7 declares both; nothing implements them).
  */

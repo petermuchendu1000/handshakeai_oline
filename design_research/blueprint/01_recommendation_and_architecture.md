@@ -371,10 +371,10 @@ Journey: sign-up → verification → assessment → matching → onboarding →
 | S-04 | MFA setup and challenge | `/auth/mfa` | All | MVP | Recovery codes (`alignerr/03`, `04`) |
 | S-05 | Gated route with context | `/auth?next=…` | All | MVP | Contextual banner slot + preview of what's behind the wall (`mercor_work.md §3`) |
 | S-06 | 404 | `*` | All | MVP | Search + links to Briefs / Help |
-| S-07 | 500 / something broke | — | All | MVP | Branded, incident link to status, retry |
-| S-08 | Maintenance | — | All | v1 | |
-| S-09 | Offline / poor connection (workspace) | — | Practitioner | v1 | Autosave status; Work log paused, not lost |
-| S-10 | Session expired mid-brief | — | Practitioner | MVP | Work preserved; time preserved |
+| S-07 | 500 / something broke | – | All | MVP | Branded, incident link to status, retry |
+| S-08 | Maintenance | – | All | v1 | |
+| S-09 | Offline / poor connection (workspace) | – | Practitioner | v1 | Autosave status; Work log paused, not lost |
+| S-10 | Session expired mid-brief | – | Practitioner | MVP | Work preserved; time preserved |
 | S-11 | Region not supported | `/unavailable` | Visitors | MVP | Links to M-13 waitlist (`alignerr/02_signup_location_denied.png`) |
 | S-12 | Status page | `status.company.com` | All | v1 | Including payout-run status |
 | S-13 | Terms of service | `/legal/terms` | All | MVP | One legal template with TOC and plain summaries (`mercor_core_2.md` implications) |
@@ -388,13 +388,13 @@ Journey: sign-up → verification → assessment → matching → onboarding →
 | S-21 | Responsible disclosure | `/security/disclosure` | Researchers | MVP | |
 | S-22 | Careers (staff roles) | `/careers` | Job seekers | v1 | Practitioner-deflection bar (`mercor_core_1.md §3`) |
 | S-23 | Brand / press kit | `/brand` | Press | v2 | (`mercor_core_1.md §2` rail + preview + format chips) |
-| S-24 | Email: transactional template system | — | All | MVP | One email shell; every email links to an in-app page holding the full facts |
-| S-25 | Email set: application (received, needs action, decision with reasons) | — | Applicants | MVP | Decision emails include a score band and a review route (C8) |
-| S-26 | Email set: engagement (offer, standards change notice, ending notice) | — | Practitioners | MVP | Notice emails state days and wind-down pay (C2, C3) |
-| S-27 | Email set: pay (statement ready, paid, delayed + compensation) | — | Practitioners | MVP | Contrast with `mercor/71` |
-| S-28 | Email set: Standing (account review, review outcome) | — | Practitioners | MVP | |
-| S-29 | Push / SMS notification catalogue | — | Practitioners | v1 | |
-| S-30 | Lab notifications (delivery ready, quality alert) | — | Labs | v1 | |
+| S-24 | Email: transactional template system | – | All | MVP | One email shell; every email links to an in-app page holding the full facts |
+| S-25 | Email set: application (received, needs action, decision with reasons) | – | Applicants | MVP | Decision emails include a score band and a review route (C8) |
+| S-26 | Email set: engagement (offer, standards change notice, ending notice) | – | Practitioners | MVP | Notice emails state days and wind-down pay (C2, C3) |
+| S-27 | Email set: pay (statement ready, paid, delayed + compensation) | – | Practitioners | MVP | Contrast with `mercor/71` |
+| S-28 | Email set: Standing (account review, review outcome) | – | Practitioners | MVP | |
+| S-29 | Push / SMS notification catalogue | – | Practitioners | v1 | |
+| S-30 | Lab notifications (delivery ready, quality alert) | – | Labs | v1 | |
 
 ### 2.8 Sitemap size
 
@@ -464,6 +464,17 @@ Observations that shape our foundation:
 - **Small meta type fails AA in practice**: `#9CA3AF` on white (`mercor_core_1.md §1`), the `#CF6325` eyebrow at about 3.9:1 (`outlier.md §1`), Alignerr's 74% alpha. We set a hard floor of 4.5:1 for all text, including meta.
 
 ### 3.3 Proposed foundation
+
+> **Superseded for colour and typeface by ADR-0043 (16 Oct 2026).** The brand to follow is
+> Walden's, read from Walden University's live `wal_base_2024` CSS, and the built palette lives in
+> `packages/ui/src/tokens/`. The faces are Noto Serif and Mulish, not Source Serif 4 and Public
+> Sans; the navy is Walden's `#00334c`, not "Ledger Navy" `#1F3355`; the brass is Walden Gold
+> `#fdb71a` and is a fill, never text. The colour table and the face table below are **history**:
+> do not build from them. What survives, because it is about USE rather than value, is everything
+> under "Rules" that is not a hex, status colours carry the four Good Standing meanings, no
+> gradients on UI, meta never below 12 and only at weight 500 with ink-600 or darker, tabular
+> numerals wherever money or time appears, no all-caps headings, no session replay on any surface,
+> and the data-viz palette goes through the validator before build.
 
 **Typography**
 

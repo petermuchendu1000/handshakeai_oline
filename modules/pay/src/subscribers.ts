@@ -145,7 +145,7 @@ export const onEndingNoticeIssued = on(staffing.StaffingPlacementEndingNoticeIss
  * `new_wind_down` (14 §5.3). This handler read `end_on` and `hours_reduction_bps`, neither of which the event has
  * ever carried: `endOn` arrived at `AccrueWindDown` as null against a `^\d{4}-\d{2}-\d{2}$` input, so every
  * amendment failed input validation and dead-lettered, and no top-up ever accrued. 14's §5.3 and 31 §3 wrote the
- * four fields as "old/new end_on" and "old/new wind_down", which the contract generator cannot read as names — it
+ * four fields as "old/new end_on" and "old/new wind_down", which the contract generator cannot read as names, it
  * recorded them under "Unparsed payload notes" and left them out of the descriptor; they are spelled out now.
  */
 export const onEndingNoticeAmended = on(staffing.StaffingPlacementEndingNoticeAmended, 'pay.on_ending_notice_amended', async (env, e) => {
@@ -167,7 +167,7 @@ export const onEndingNoticeWithdrawn = on(staffing.StaffingPlacementEndingNotice
  *
  * 14 §5.3 carries `referral_id, referrer_practitioner_id, bonus_terms_version_ref, decision_record_id`: the terms
  * version the invitee was shown, deliberately **not** a money amount. This handler read `p['amount']` and bailed
- * when it was missing, so no referral bonus has ever accrued — and because the key does not exist, nothing in the
+ * when it was missing, so no referral bonus has ever accrued, and because the key does not exist, nothing in the
  * pay ledger records that one was skipped. Pricing the bonus means reading the amount out of the S-20 terms version
  * the event names, which needs 23's legal-document query and the open programme decision D-56; until both exist 17
  * must not invent a figure (`AccrueReferralBonus` fails closed by design), so the handler acknowledges and says
@@ -214,7 +214,7 @@ export const onAccountReviewOpened = on(standing.StandingAccountReviewOpened, 'p
  * `standing.account_review.decided` → the basis closed (17 §5.4). 18's payload is `account_review_id, outcome,
  * appeal_id, dr_id, revises_dr_id` (18 §5.3) and its outcomes are `cleared`, `partly_upheld`, `upheld`, `withdrawn`
  * and `information_confirmed`: there is no fraud finding on it, and asking for one is how this handler used to
- * decide — `str(p['finding']) === 'fraud' || p['fraud_finding_id']` read two keys 18 has never carried, both
+ * decide, `str(p['finding']) === 'fraud' || p['fraud_finding_id']` read two keys 18 has never carried, both
  * silently `undefined` behind `.passthrough()`, so every review closed as "no finding" and
  * `pay.hold_basis_closed` auto-released the money a finding was meant to hold. Whether a finding covers the lines
  * is pay's own fact, written by `pay.on_fraud_finding_recorded`, and `RecordHoldCondition` reads it there.

@@ -27,6 +27,14 @@ const NON_ENTITY_ID_FIELDS: Readonly<Record<string, string>> = {
   commitment_id: COMMITMENT_CODE,
   /** `platform.sla_definitions.commitment_ids` is `text[]` of C-codes (`ck_sla_definitions__commitment_ids`). */
   commitment_ids: `z.array(${COMMITMENT_CODE})`,
+  /**
+   * `<name>_seconds` is non-negative by the §6 rule, and a time correction's delta is the one exception: it is
+   * `requested − logged`, and negative is the case the rule exists for, a practitioner LOWERING their own time
+   * (C5, 15 §5.1 `time_corrections.delta_seconds` "negative allowed"). Only 15's two time-correction events carry
+   * the name. Typing it non-negative is what made 15 widen the descriptor locally rather than emit a value the
+   * contract would reject.
+   */
+  delta_seconds: 'z.number().int()',
 };
 
 /** Field schema by the column naming rules of 00 §6; anything the rules do not type stays `z.unknown()`. */

@@ -3,7 +3,7 @@
  *
  * The case this file exists for: a job declared `kind: 'workflow'` whose module registers no flow is REFUSED
  * (`workflow_flow_missing` → `PLATFORM.DEPENDENCY_UNAVAILABLE`), so while a flow is missing the job is not slow or
- * degraded — it is dead. `staffing.issue_ending_notices` and `standing.anchor_chain_day` were both in that state
+ * degraded, it is dead. `staffing.issue_ending_notices` and `standing.anchor_chain_day` were both in that state
  * and both commitment-critical: no ending notice reached a practitioner (C2's notice period) and no Decision
  * Record chain day was anchored (C6, C21). These tests fail the moment either flow is unbound again.
  */
@@ -55,7 +55,7 @@ describe('resolveJob', () => {
 /**
  * `/api/dispatch` holds the crons and reads `errorCode` off the object a flow returns; it does not unwrap a
  * kernel `Result`. A Result-returning flow therefore has to be flattened before it reaches either door, or a
- * failed run is stored as `succeeded` — the same false green the header of job-dispatch.ts was written about.
+ * failed run is stored as `succeeded`, the same false green the header of job-dispatch.ts was written about.
  */
 describe('flattenResult', () => {
   test('a successful run keeps its summary and says there was no error', async () => {
@@ -84,7 +84,7 @@ describe('flattenResult', () => {
 describe('jobFlowOutcome', () => {
   const UNAVAILABLE = 'PLATFORM.DEPENDENCY_UNAVAILABLE';
 
-  test('a kernel Result failure fails the run — the case the dispatch door used to report as a success', () => {
+  test('a kernel Result failure fails the run, the case the dispatch door used to report as a success', () => {
     const outcome = jobFlowOutcome({ ok: false, error: { code: 'COMMS.PROVIDER_UNAVAILABLE' } }, UNAVAILABLE);
     expect(outcome.failure).toBe('COMMS.PROVIDER_UNAVAILABLE');
     // The old dispatch reading: `errorCode` off the object. A Result carries none, which is exactly the defect.

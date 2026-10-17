@@ -64,7 +64,7 @@ const legalCatalogue: LegalCatalogue = {
 };
 
 /**
- * HMAC-SHA-256 of `<kind>:<value>` under the shared pepper — the same construction 10 uses (R-070) and 22 uses for
+ * HMAC-SHA-256 of `<kind>:<value>` under the shared pepper, the same construction 10 uses (R-070) and 22 uses for
  * bounce suppression, so one email address hashes identically everywhere and the hashes can be matched across
  * modules. Built lazily so an isolate that never hashes never imports a key.
  */

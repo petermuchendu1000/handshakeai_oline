@@ -2,7 +2,7 @@
  * Consents, subscribers, health and the export (23 §5.2).
  *
  * `GetConsents` answers the subject: their consents, what each covers, and whether they may withdraw it themselves
- * (any time, no reason needed — C11). `ListTopicSubscribers` is `app_system` only and never returns an address.
+ * (any time, no reason needed, C11). `ListTopicSubscribers` is `app_system` only and never returns an address.
  * `GetContentHealth` is the A-01 tile and the `ops./content/health` route.
  */
 import { defineQuery, ok } from '@pantheons/kernel';

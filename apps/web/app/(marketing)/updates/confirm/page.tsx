@@ -8,7 +8,7 @@ import { CORRELATION_HEADER, uuidV7 } from '@/server/correlation';
 import { ListResultPage, one } from '../../_lib/lists';
 
 /**
- * `/updates/confirm?s=<subscription id>&t=<token>` — the double opt-in link for 23's topic subscriptions (23 §3.8;
+ * `/updates/confirm?s=<subscription id>&t=<token>`, the double opt-in link for 23's topic subscriptions (23 §3.8;
  * M-31 ownership, S-18 subprocessors, M-41 research, legal changes).
  *
  * `content.ConfirmSubscription` had no caller anywhere in `apps/`, so a topic subscription could never leave

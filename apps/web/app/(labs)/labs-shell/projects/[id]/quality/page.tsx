@@ -156,7 +156,7 @@ export default async function Page({
                         high: pct(d.reviewActivity.reworkRate.high),
                       })}`}
                 </Td>
-                <Td>{d.reviewActivity.reworkRate === null ? '—' : Math.round(d.reviewActivity.reworkRate.nEff)}</Td>
+                <Td>{d.reviewActivity.reworkRate === null ? '–' : Math.round(d.reviewActivity.reworkRate.nEff)}</Td>
               </tr>
               <tr>
                 <Td>{t('L-11.review.challengeRate')}</Td>
@@ -168,7 +168,7 @@ export default async function Page({
                         high: pct(d.reviewActivity.challengeRate.high),
                       })}`}
                 </Td>
-                <Td>{d.reviewActivity.challengeRate === null ? '—' : d.reviewActivity.challengeRate.n}</Td>
+                <Td>{d.reviewActivity.challengeRate === null ? '–' : d.reviewActivity.challengeRate.n}</Td>
               </tr>
               <tr>
                 <Td>{t('L-11.review.reversalRate')}</Td>
@@ -180,7 +180,7 @@ export default async function Page({
                         high: pct(d.reviewActivity.reversalRate.high),
                       })}`}
                 </Td>
-                <Td>{d.reviewActivity.reversalRate === null ? '—' : d.reviewActivity.reversalRate.n}</Td>
+                <Td>{d.reviewActivity.reversalRate === null ? '–' : d.reviewActivity.reversalRate.n}</Td>
               </tr>
             </tbody>
           </Table>

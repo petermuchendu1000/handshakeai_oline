@@ -1,7 +1,7 @@
 /**
  * W-8BEN submission flow (17 §4.13; C5, C15, R-078): render the form in our tokens, seal it to the files age
  * recipient, upload it to the `tax-forms` bucket, then record the tax profile with SubmitTaxForm. The PDF is the only
- * copy of its contents — no column holds the TIN or address.
+ * copy of its contents, no column holds the TIN or address.
  */
 import { fail } from '@pantheons/kernel';
 import type { ActorContext, Result } from '@pantheons/kernel';

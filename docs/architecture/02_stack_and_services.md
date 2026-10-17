@@ -64,7 +64,7 @@ This document picks a vendor for every capability the platform needs, at zero or
 | 31 | Timestamp anchor for the daily DR chain root (`01` §3.2) | **FreeTSA.org** (RFC 3161) **+ OpenTimestamps** calendars | Both free; OpenTimestamps needs no registration or API key | Two independent anchors at $0 | Commercial TSA | A lab requires a qualified (eIDAS) timestamp → paid trust service provider |
 | 32 | SOC 2 tooling (M-32, D-14) | **Comp AI open source** (AGPL), self-hosted only when needed; M-32 says "SOC 2: not started" until true | Free (self-host) | Policies and control tracking without a subscription | Vanta / Drata / Comp AI cloud (quote-only, no public price) | First lab that requires a SOC 2 report → platform + auditor quotes, ADR |
 | 33 | Legal templates | **Common Paper** standards (CC BY 4.0: mutual NDA, cloud service agreement, DPA) for the lab side; **Termly Free** for cookie banner basics; practitioner agreement (S-15, C19) drafted with a lawyer | Free | Lawyer-maintained, free to adapt | Generators only (not enough for C19/C20) | Lawyer review of S-13–S-16 before launch (quote) |
-| 34 | Deferred (v1+) | Background checks (E-10): client-paid per check; SMS (S-29): pay-per-use vendor, never for authentication; web push: free | — | Not MVP | — | Chosen by ADR when the v1 page is scheduled |
+| 34 | Deferred (v1+) | Background checks (E-10): client-paid per check; SMS (S-29): pay-per-use vendor, never for authentication; web push: free | – | Not MVP | – | Chosen by ADR when the v1 page is scheduled |
 | 35 | PDF rendering (pay statements, notices, Record and Ledger PDFs) | **Cloudflare Browser Rendering** (headless Chromium from a Worker, called from a Workflow step) behind 26's `PdfRenderer` port, rendering our own HTML templates; fallback adapter `pdf-lib` for simple tabular documents (`35` R-152) | Included browser time on Workers Paid **[verify]** | Same runtime, no new vendor, one template source; HTML is canonical, PDFs are signed with `ArtifactSigner` (R-079) | `pdf-lib` only (no HTML layout) | Included browser time exceeded → Browser Rendering usage pricing **[verify]** |
 | 36 | Reference FX rates (display and estimates only) | **ECB daily euro reference rates** (`35` R-153) | Free, public | Free, citable source; the provider's actual rate is stored on each payout attempt, so the reference rate never sets pay | Provider quote APIs (Stripe, Wise) | None expected |
 
@@ -299,8 +299,8 @@ Rules:
 | Emails per month | ~0 | ~1,100 | ~10,600 | ~89,000 |
 | Database size | < 50 MB | < 200 MB | ~1.5 GB | ~15 GB |
 | PostHog events (app only; marketing uses Cloudflare Web Analytics) | ~0 | ~20k | ~150k | ~1 M |
-| LLM per applicant (Opus 5.5) | — | CV import ~$0.08 + staff summary ~$0.08 | same | same |
-| LLM per support answer | — | ~$0.05 (50/month) | 200/month | 1,500/month |
+| LLM per applicant (Opus 5.5) | – | CV import ~$0.08 + staff summary ~$0.08 | same | same |
+| LLM per support answer | – | ~$0.05 (50/month) | 200/month | 1,500/month |
 
 LLM unit costs come from the Opus 5.5 rates in row 29. A CV import is about 6.5k input tokens plus 2.5k output and thinking tokens: 6.5k × $4/M + 2.5k × $20/M ≈ $0.076.
 
@@ -345,7 +345,7 @@ Per practitioner paid **$1,200 in a month in two payouts** (bi-weekly; weekly do
 | Stripe Connect, US platform to UK/EEA/CA/CH | as above + cross-border fee from 0.25% of volume + FX conversion | ≥ $8.50 | ≥ 0.71% + FX |
 | Stripe Global Payouts, India (0.75% cross-border) | 2 × $1.50 + 0.75% + 1% FX | $24.00 | 2.0% |
 | Stripe Global Payouts, Philippines (1.00%) | 2 × $1.50 + 1.00% + 1% FX | $27.00 | 2.25% |
-| Wise Business (gap countries) | per-currency fee from 0.23%, plus fixed fee per payment | check per currency | — |
+| Wise Business (gap countries) | per-currency fee from 0.23%, plus fixed fee per payment | check per currency | – |
 
 Reference FX rates shown to practitioners (estimates only) come from the ECB daily reference rates (row 36); the provider's actual rate is stored on each payout attempt (`35` R-153).
 
@@ -393,7 +393,7 @@ Needs: **Card** = payment card required; **Entity** = a registered business (and
 
 | # | Account | Card | Entity | Domain | What to do |
 |---|---|---|---|---|---|
-| 13 | **Business entity** (D-02). If Delaware: Stripe Atlas, $500 one-time (includes state fees and first-year registered agent; refunded if $5,000 is deposited in Stripe Treasury within 90 days; registered agent renews yearly after year 1) | Yes | — | No | Produces the EIN needed by Stripe, Wise and most vendor contracts |
+| 13 | **Business entity** (D-02). If Delaware: Stripe Atlas, $500 one-time (includes state fees and first-year registered agent; refunded if $5,000 is deposited in Stripe Treasury within 90 days; registered agent renews yearly after year 1) | Yes | – | No | Produces the EIN needed by Stripe, Wise and most vendor contracts |
 | 14 | Business bank account | No | Yes | No | Holds the payout float; pay runs are funded from it |
 | 15 | Cloudflare **Workers Paid** ($5/month) | Yes | No | No | At public launch (§1 row 1) |
 | 16 | Stripe (live) | No (fees netted) | Yes | Yes (statement descriptor, support URL) | Enable Connect (Express, platform pricing), request **Global Payouts** access, enable Invoicing and ACH Direct Debit, enable 1099 tax reporting |
@@ -420,14 +420,14 @@ Ranked by value for this stack and by how realistic approval is. Credits are a b
 | **PostHog for Startups** | **Yes** | $50,000 PostHog credits for 12 months + ~$12k partner perks | < 2 years old and < $5 M raised (official page) | Create the PostHog account, then the 2-minute form at posthog.com/startups |
 | **Stripe Atlas perks** | **Yes**, if Atlas is used for the entity | $2,500 Stripe product credits for the first year + "over $50,000" in partner discounts | Incorporate through Atlas ($500) (official page) | Part of Atlas onboarding |
 | **AWS Activate Founders** | **Yes** | $1,000 credits, up to $5,000 for selected companies **[3P: AWS pages disagree]** | Self-funded, pre-Series B, founded < 10 years, AWS account on a paid tier plan | Builder ID → Activate Founders form; 5–10 business days. Useful for Claude on Bedrock (confirm coverage) and SES as an email fallback |
-| **Didit** | Already free | 500 KYC/month permanently | None | — |
+| **Didit** | Already free | 500 KYC/month permanently | None | – |
 | **Google for Startups Cloud, Start tier** | Probably | Up to $2,000 over 1 year **[3P]** | Not equity-funded yet, founded within 24 months, MVP and business model **[3P]** | cloud.google.com/startup; little use in this stack |
 | **Microsoft for Startups (Founders Hub)** | Probably | Self-service up to $5,000 Azure credits **[3P]**; first $1,000 reported valid 90 days **[3P]** | Idea stage accepted **[3P]** | Low value for this stack; skip unless a need appears |
 | **Cloudflare for Startups** | Maybe | Bootstrapped tier $5k–$10k **[3P, sources conflict]**; larger tiers need an affiliated investor; 1-year expiry; R2 credit capped **[3P]** | Website, business email, LinkedIn **[3P]** | cloudflare.com/startups. At ~$5–7/month Cloudflare spend, low priority |
 | **Persona Startup Program** | Yes, as an IDV fallback | 500 verifications/month for up to 12 months | Eligibility terms apply; deactivated after 12 months unless paid **[3P]** | Only if Didit fails our evaluation (ADR-0005) |
 | **Neon for Startups** | Not needed | Up to $100k credits (official pricing page) | Early-stage | Only if ADR-0002 is reversed |
 | **Anthropic for Startups** | **Not now** | API credits and priority rate limits | Official page: available through Anthropic's VC partners | Revisit after joining an accelerator or raising |
-| **Sentry for Startups** | Unknown | Not verified (page did not render) | — | Check sentry.io/for/startups when Team is needed |
+| **Sentry for Startups** | Unknown | Not verified (page did not render) | – | Check sentry.io/for/startups when Team is needed |
 
 ---
 
@@ -484,7 +484,7 @@ Short matrices for the choices in §1. Prices are monthly unless stated.
 | Cloudflare Email Service | Send to verified addresses only | Included in Workers Paid: 3,000/month, then $0.35/1k | Beta; cheapest at volume; revisit at 10,000 practitioners |
 | Postmark | 100/month (testing) | Basic $15 / 10k | Strong deliverability |
 | Amazon SES | Free-tier terms not captured | $0.10 / 1,000 | Cheapest; more setup |
-| Brevo | 300/day | — | Marketing-oriented |
+| Brevo | 300/day | – | Marketing-oriented |
 
 ### 10.4 Background jobs
 
@@ -494,7 +494,7 @@ Short matrices for the choices in §1. Prices are monthly unless stated.
 | Inngest | 50k executions, 5 concurrent steps | $99 | Excellent DX; price cliff |
 | Trigger.dev | $5 usage credit, 20 concurrent runs, 10 schedules, 1-day logs | $10 (Hobby) | Good for long-running tasks |
 | Upstash QStash | 1,000 messages/day | $1 per 100k messages | HTTP push only; no durable steps |
-| Supabase `pg_cron` + Queues (pgmq) | Included | — | Used for in-database maintenance only; external calls stay out of the database |
+| Supabase `pg_cron` + Queues (pgmq) | Included | – | Used for in-database maintenance only; external calls stay out of the database |
 
 ### 10.5 Identity verification
 
@@ -515,7 +515,7 @@ Short matrices for the choices in §1. Prices are monthly unless stated.
 | **Wise Business** | Broad currency list | $31 setup; from 0.23% per transfer | None |
 | Trolley | 210+ countries and regions | Pay $49 + Tax $150 per month **[3P]**; 2% FX margin **[3P]** | W-9/W-8, 1099, 1042-S, DAC7 |
 | Deel / Remote (contractor management) | Global | $49 / $29 per contractor per month | Included |
-| Payoneer | Global | Fee page unreachable on 8 Oct 2026 | — |
+| Payoneer | Global | Fee page unreachable on 8 Oct 2026 | – |
 
 ### 10.7 Analytics, errors, uptime, logs
 

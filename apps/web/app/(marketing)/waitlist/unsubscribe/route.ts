@@ -1,9 +1,9 @@
 /**
- * `/waitlist/unsubscribe?token=…` — one click off the M-19 panel waitlist (14 §3.4 "Unsubscribe one click";
+ * `/waitlist/unsubscribe?token=…`, one click off the M-19 panel waitlist (14 §3.4 "Unsubscribe one click";
  * RFC 8058).
  *
  * `unsubscribeWaitlist` was exported from `@pantheons/staffing` and called from nowhere, so there was no way for a
- * waitlist subscriber — a visitor with no account and no settings page — to leave the list at all.
+ * waitlist subscriber, a visitor with no account and no settings page, to leave the list at all.
  * `staffing.GetWaitlistContact` mints the link as `/waitlist/unsubscribe?token=…`; this is the other end of it.
  *
  *   GET   changes nothing and shows the confirm page, so a link scanner or a prefetch cannot take anyone off a

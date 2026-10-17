@@ -1,6 +1,6 @@
 /**
  * Shared plumbing for the workspace API routes (15 §4.2): session-authenticated JSON endpoints for autosave, the
- * offline flush, Work log events and heartbeats. Unlike a page these never redirect — an anonymous or expired
+ * offline flush, Work log events and heartbeats. Unlike a page these never redirect, an anonymous or expired
  * request gets a JSON 401, so the client shell can re-auth in place (S-10) without losing the draft.
  */
 import { NextResponse } from 'next/server';

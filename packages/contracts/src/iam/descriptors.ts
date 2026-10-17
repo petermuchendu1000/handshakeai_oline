@@ -225,7 +225,7 @@ export const FindUserByContactHash = queryDescriptor({
  * (Ops §0.5; the caller passes the people it must not pick, e.g. the first approver and the requester).
  *
  * **Every separation-of-duties input is optional in the schema and mandatory in practice.** Omitting one
- * does not widen the list safely — it removes an exclusion, so the query happily returns the very person the
+ * does not widen the list safely, it removes an exclusion, so the query happily returns the very person the
  * caller must not pick, and nothing raises. A caller that is choosing a *reviewer, approver, assignee or
  * advocate* must pass the subject it is choosing for (`subjectUserId` / `subjectPractitionerId` / `labOrgId`)
  * and everyone already involved (`excludeUserIds`, and `excludeTeams` where a whole team is conflicted).
@@ -306,7 +306,7 @@ export const ListLabMembers = queryDescriptor({
   }),
 });
 
-/** `GetReportingLine` (10 §5.2; 18 `ComputeConflictExclusions`, 16, 19 — 35 R-085): the manager chain. */
+/** `GetReportingLine` (10 §5.2; 18 `ComputeConflictExclusions`, 16, 19, 35 R-085): the manager chain. */
 export const GetReportingLine = queryDescriptor({
   name: 'iam.GetReportingLine',
   input: z.object({ userId: uuid.optional(), staffMemberId: uuid.optional() }),
@@ -314,7 +314,7 @@ export const GetReportingLine = queryDescriptor({
 });
 
 /**
- * `ListDeclaredConflicts` (10 §5.2; 18, 16, 19 — 35 R-085). Kinds only: the note text never leaves 10.
+ * `ListDeclaredConflicts` (10 §5.2; 18, 16, 19, 35 R-085). Kinds only: the note text never leaves 10.
  * `userId` asks "what has this person declared", a subject (`practitionerId`, `subjectUserId`,
  * `subjectLabOrgId`) asks "who has declared a conflict about this subject". Only declarations still in force
  * (no later row ends them) are returned.
@@ -588,7 +588,7 @@ export const GetAccessReview = queryDescriptor({
  * This query answers, for the release panel, **what was required and what 10 can confirm has been done**.
  *
  * `met` is deliberately three-valued. 10 owns the MFA fact and the contact-point fact and answers those
- * truthfully; the payout-method confirmation belongs to 17, so 10 answers `null` — "not confirmed here" —
+ * truthfully; the payout-method confirmation belongs to 17, so 10 answers `null`, "not confirmed here",
  * rather than `false`, which would read as "they have not done it", or `true`, which would release a lock on
  * a fact nobody checked. `outstanding` is the fail-closed reading the panel should gate on: a requirement
  * that was set and is not positively confirmed is outstanding (G8).
@@ -599,7 +599,7 @@ export const GetRecoveryStatus = queryDescriptor({
     userId: uuid.optional(),
     practitionerId: uuid.optional(),
     /**
-     * Only count a step done **after** this instant — the moment the lock was applied. Without it an
+     * Only count a step done **after** this instant, the moment the lock was applied. Without it an
      * authenticator the attacker enrolled before the takeover was noticed would read as "MFA re-enrolled",
      * and the lock would release on the attacker's own factor. Omitted means "ever", which is weaker, so
      * callers releasing a lock always pass the lock's `applied_at`.
@@ -720,7 +720,7 @@ export const GetLabAccessSettings = queryDescriptor({
 
 /**
  * `ListTenantsWithoutAdmin` (10 §4.4 item 1): tenants that have been provisioned but have nobody who can get
- * in — no active member and no invitation still pending. System only; the job that invites the first admin
+ * in, no active member and no invitation still pending. System only; the job that invites the first admin
  * reads it. A tenant that appears here cannot be used by the customer at all, so it is a defect, not a state.
  */
 export const ListTenantsWithoutAdmin = queryDescriptor({
@@ -729,7 +729,7 @@ export const ListTenantsWithoutAdmin = queryDescriptor({
   output: z.object({ labOrgIds: z.array(uuid) }),
 });
 
-/** `ListStaffWithTenantAccess` (10 §5.2; L-19, L-21 — D-82: a lab sees which of our staff can reach its data). */
+/** `ListStaffWithTenantAccess` (10 §5.2; L-19, L-21, D-82: a lab sees which of our staff can reach its data). */
 export const ListStaffWithTenantAccess = queryDescriptor({
   name: 'iam.ListStaffWithTenantAccess',
   input: z.object({ labOrgId: uuid, limit: z.number().int().min(1).max(200).default(50) }),

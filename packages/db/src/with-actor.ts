@@ -59,21 +59,21 @@ export class PgTransaction implements DbTransaction {
   }
 
   /**
-   * Awaits the body, puts the base role back, and — this is the whole point — never lets the restore's own
+   * Awaits the body, puts the base role back, and, this is the whole point, never lets the restore's own
    * failure replace the body's error.
    *
    * This used to be a `finally` that awaited `set local role` unconditionally. When the body failed, the
    * transaction was already aborted, so that statement raised `25P02 in_failed_sql_transaction`, and a throw
    * inside `finally` REPLACES the exception in flight. Every unexpected failure inside a writer block therefore
    * arrived at the caller as `25P02 / set local role …` with the real cause gone. Measured: four of module 18's
-   * integration tests reported `STANDING.INTERNAL { sqlstate: 25P02 }`, and the actual error —
-   * `PLATFORM.DEFINITION_MISSING: SLA-APPEAL` from `platform.start_clock` — had to be read out of the Postgres
+   * integration tests reported `STANDING.INTERNAL { sqlstate: 25P02 }`, and the actual error,
+   * `PLATFORM.DEFINITION_MISSING: SLA-APPEAL` from `platform.start_clock`, had to be read out of the Postgres
    * server log to be seen at all. In production that is every writer block in every module losing its cause.
    *
    * Swallowing it when the body failed is safe rather than lazy: the role is transaction-local, and a body that
    * threw makes `transaction()` roll the whole transaction back, so there is no state left for the base role to
    * matter to. When the body SUCCEEDED, a failed restore is a real fault and is thrown, because the transaction
-   * would otherwise continue under `writer_<schema>` — exactly the privilege leak this restore exists to prevent.
+   * would otherwise continue under `writer_<schema>`, exactly the privilege leak this restore exists to prevent.
    */
   async #restoringRole<T>(body: Promise<T>): Promise<T> {
     let value: T;

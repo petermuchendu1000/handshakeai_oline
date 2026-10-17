@@ -112,7 +112,7 @@ export const actorContextSchema = z
     locale: z.string().min(2),
     /**
      * Coerced, not refused. Every page formats dates with this value, and `Intl` throws on a zone it cannot
-     * resolve — so a stale one used to take out a whole server-rendered page for one person. IANA renames and
+     * resolve, so a stale one used to take out a whole server-rendered page for one person. IANA renames and
      * removes zones, so a value that was valid when stored can stop being valid later; refusing the actor
      * would turn a misread date into a lockout. The data boundaries that read and write it validate too.
      */
@@ -187,7 +187,7 @@ export function baseRoleFor(actor: ActorContext): BaseDbRole {
  * `user:<uuid>`, `api_key:<uuid>` or the literal `system`.
  *
  * It is a formatter and not a bare id on purpose. A bare uuid, the word `anonymous`, or a system actor's job name
- * (`ops.recompute_claimability` — a name, never the literal `system`) all fail the check constraint; the insert
+ * (`ops.recompute_claimability`, a name, never the literal `system`) all fail the check constraint; the insert
  * then aborts the command's transaction and the caller sees `<MODULE>.INTERNAL {"sqlstate":"25P02"}` for the
  * aborted transaction rather than the constraint, which is why the same mistake survived in two modules at once.
  *

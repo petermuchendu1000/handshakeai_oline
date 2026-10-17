@@ -1,7 +1,7 @@
 -- iam.tenant_staff_access_rows (10 §5.2 ListStaffWithTenantAccess; D-82, C16).
 --
 -- The control: a lab member reading L-21 must see the staff grants that cover their tenant. Through RLS the
--- read is empty — those are our staff records — and L-21 renders an empty read as "No Pantheons AI staff
+-- read is empty, those are our staff records, and L-21 renders an empty read as "No Pantheons AI staff
 -- currently hold access to your data", which would be the opposite of the truth on the page we offer as
 -- proof of C16. These tests fix the scope: this tenant's grants, no other tenant's, and nothing revoked.
 begin;

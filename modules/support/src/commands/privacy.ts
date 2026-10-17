@@ -63,7 +63,7 @@ export const OpenPrivacyRequest = defineCommand({
       if (!target.ok) return target;
       const started = await startClock(w, { clockCode: 'SLA-PRIVACY-RESPONSE', subjectType: 'privacy_request', subjectId: privacyRequestId, targetValue: target.value, parameterVersionRef: `${REGIME_PARAM[regime]}@1`, labOrgId: null, practitionerId: input.subjectPractitionerId ?? ctx.actor.practitionerId ?? null, dueAt, actor: ctx.actor });
       if (!started.ok) return started;
-      // The companion conversation ticket (route `privacy`, no ticket clock — the statutory clock is the one that runs).
+      // The companion conversation ticket (route `privacy`, no ticket clock, the statutory clock is the one that runs).
       const ticket = await openTicketCore(ctx, w, {
         route, audience: ctx.actor.kind === 'lab_member' ? 'lab' : ctx.actor.kind === 'anonymous' ? 'visitor' : 'practitioner', originChannel: ctx.actor.kind === 'anonymous' ? 'public_form' : 'in_app', originPageId: ctx.actor.kind === 'anonymous' ? 'S-14' : 'E-49',
         requesterUserId, requesterPractitionerId: ctx.actor.practitionerId ?? null, requesterEmail: ctx.actor.kind === 'anonymous' ? input.requesterEmail ?? null : null, requesterEmailSha256: null,

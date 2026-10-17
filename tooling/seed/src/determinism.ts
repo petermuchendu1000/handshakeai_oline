@@ -5,7 +5,7 @@
  */
 import { instantFromEpochMs, toEpochMs, uuidV7FromParts, type Clock, type Instant } from '@pantheons/kernel';
 
-/** xoshiro128** — small, fast, and stable across Node versions (Math.random is not reproducible). */
+/** xoshiro128**, small, fast, and stable across Node versions (Math.random is not reproducible). */
 export class SeededPrng {
   private s: [number, number, number, number];
 
@@ -85,7 +85,7 @@ export class SeedClock implements Clock {
 /**
  * A **stable** id for a named thing (a persona, mostly): UUIDv7-shaped, derived only from the run seed and the
  * name, never from the clock. `newId()` is fine for rows a run creates fresh, but anything the seeder has to find
- * again in a database another agent half-wiped needs an id that is the same on every run — otherwise the second
+ * again in a database another agent half-wiped needs an id that is the same on every run, otherwise the second
  * run inserts a second row and collides on whatever natural key the table has (`auth.users.email`).
  */
 export function stableId(seed: string, name: string): string {

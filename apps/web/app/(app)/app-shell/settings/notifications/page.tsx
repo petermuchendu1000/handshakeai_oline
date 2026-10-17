@@ -129,7 +129,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                         const cell = cells.get(channel);
                         const key = `${category.category}:${channel}`;
                         const label = `${tDynamic(`E-48.category.${category.category}`, 'E-48.matrix.category')} · ${t(CHANNEL_LABEL[channel])}`;
-                        if (cell === undefined) return <Td key={channel}>—</Td>;
+                        if (cell === undefined) return <Td key={channel}>–</Td>;
                         if (cell.isLocked)
                           return (
                             <Td key={channel}>
@@ -154,7 +154,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                         {category.digestible ? (
                           <Select name={`digest:${category.category}`} defaultValue={digest} aria-label={`${t('E-48.digest.title')} · ${tDynamic(`E-48.category.${category.category}`, 'E-48.matrix.category')}`} options={DIGESTS.map((d) => ({ value: d, label: t(`E-48.digest.${d}`) }))} />
                         ) : (
-                          '—'
+                          '–'
                         )}
                       </Td>
                     </tr>

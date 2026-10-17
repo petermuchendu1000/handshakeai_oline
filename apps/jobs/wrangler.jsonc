@@ -14,8 +14,8 @@
   "preview_urls": false,
   "triggers": { "crons": ["* * * * *"] },
   // `JOB_TOKEN_SECRET` is the `jobs` issuer's job-token secret (36 §3): without it the tick logs
-  // `dispatch.not_configured` and throws, so nothing scheduled in Pantheons runs. Declared, never valued here
-  // — secrets live in the secrets manager (CLAUDE.md, ADR-0031) and reach the Worker through
+  // `dispatch.not_configured` and throws, so nothing scheduled in Pantheons runs. Declared, never valued here,
+  // secrets live in the secrets manager (CLAUDE.md, ADR-0031) and reach the Worker through
   // `wrangler deploy --secrets-file` from Doppler (`tooling/ops/worker-secrets/jobs.txt`). This declaration is
   // not inherited by named environments, so it is repeated in each; it also makes `wrangler dev` warn when the
   // value is missing instead of failing at the first tick.

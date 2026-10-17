@@ -12,7 +12,7 @@ import { t, tDynamic } from '../../../_platform/messages';
  * Where this tenant's data is held, whether an open incident affects it, what we keep and for how long, and
  * every deletion receipt. Honest status is the whole point (D-14): an attestation we do not have renders as
  * "not recorded yet", never as silence, and the breach-notice window is stated only when 25 has approved its
- * commitment parameter — otherwise the page says we have not published it. The deletion-certificate list that
+ * commitment parameter, otherwise the page says we have not published it. The deletion-certificate list that
  * module 21 owns lives at `/security/deletion-certificates` and is linked, not duplicated.
  */
 export const pageId = 'L-20';
@@ -198,7 +198,7 @@ export default async function Page() {
                       </Td>
                       <Td>{k.purpose}</Td>
                       <Td>{k.status}</Td>
-                      <Td>{k.activatedAt === null ? '—' : <time dateTime={k.activatedAt}>{when(k.activatedAt)}</time>}</Td>
+                      <Td>{k.activatedAt === null ? '–' : <time dateTime={k.activatedAt}>{when(k.activatedAt)}</time>}</Td>
                     </tr>
                   ))}
                 </tbody>
@@ -209,7 +209,7 @@ export default async function Page() {
 
         <Card title={t('L-20.breach.title')} headingLevel={2}>
           {/* The window is a commitment parameter owned by 25 (C16, D-84). Until it is approved we say we have
-              not published it — we never state a window we have not committed to. */}
+              not published it, we never state a window we have not committed to. */}
           <p>{v.labBreachNoticeHours === null ? t('L-20.breach.notSet') : t('L-20.breach.window', { hours: v.labBreachNoticeHours })}</p>
         </Card>
 

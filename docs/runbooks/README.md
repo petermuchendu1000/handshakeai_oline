@@ -91,7 +91,7 @@ node tooling/ops/src/job-call.ts --job <job.name> --issuer jobs \
 
 Two preconditions, both enforced in `apps/web/app/api/jobs/[...job]/route.ts`:
 
-1. **A `platform.job_runs` row must already exist** for `--run-id`, be `running` and name that job —
+1. **A `platform.job_runs` row must already exist** for `--run-id`, be `running` and name that job,
    for an `issuer jobs` token. Create it with `platform.TriggerJobManually` from A-29's Platform tab
    (staff `jobs:write`, `26` §4.4 item 6); the dispatcher's door executes it on its next tick, and the
    call above is only needed when the dispatcher itself is down.

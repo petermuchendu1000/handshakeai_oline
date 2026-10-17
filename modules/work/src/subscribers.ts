@@ -93,14 +93,14 @@ function on<D extends AnyEventDescriptor>(descriptor: D, plan: (e: DomainEvent<D
 const cmd = (c: unknown) => c as AnyCommandDefinition;
 /**
  * The locked rate out of `staffing.placement.started`, whose contract declares the unit as a SIBLING of the
- * amount — `locked_rate: { amount_minor, currency }` beside `rate_unit` — which is what 14 emits
+ * amount, `locked_rate: { amount_minor, currency }` beside `rate_unit`, which is what 14 emits
  * (`modules/staffing/src/commands/_placement-start.ts:89`). Reading `locked_rate.unit` found nothing, so this
  * returned null on every placement and the handler's owner-query fallback answered every single one; the rate was
  * right in the payload. `.passthrough()` on the payload is why neither `tsc` nor the event schema saw it, and
  * `pnpm arch:graph` is what did.
  *
  * `staffing.placement.rate_raised` deliberately gets nothing from here. It carries `old_rate` and `new_rate`
- * (`raise-placement-rate.ts:57`) and no unit at all — the unit does not change on a raise — so there is no
+ * (`raise-placement-rate.ts:57`) and no unit at all, the unit does not change on a raise, so there is no
  * complete rate in that payload to read, and `RaiseEligibilityRate` keeps querying 14 for it. That is the
  * alternative the check names ("query the owner for what the event does not carry"), not a gap: a field is never
  * added to an event to make a consumer compile.
@@ -170,7 +170,7 @@ export const subscribers = [
    * The expert-ceiling sample (16 §4.9.1, `35` R-047). The payload is `run_id, project_id, standard_version_id,
    * item_ids, raters_per_item, field_id` (16 §5.3, normative): no practitioners, because 16 §5.2 gives 15
    * `GetCeilingEligibility` ("whether a Referee may take a ceiling brief for an item", caller "15 (ceiling brief
-   * reservation)") and the payload the two parameters that question needs — the field and how many raters an
+   * reservation)") and the payload the two parameters that question needs, the field and how many raters an
    * item takes. 15 proposes from its own placements, 16 decides; `ceilingRaterAssignments` is that exchange.
    *
    * This handler used to gate on `practitioner_ids`, a key no producer has ever declared or sent, so it answered

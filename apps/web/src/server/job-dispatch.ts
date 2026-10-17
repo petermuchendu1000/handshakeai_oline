@@ -1,7 +1,7 @@
 /**
  * One answer to "how does this job run", for both doors into module job code: `POST /api/jobs/<job>` (a single job
  * by name) and `POST /api/dispatch` (the minute tick claiming due slots). Having each door decide for itself is
- * what let `comms.deliver_messages` be dispatchable as a plain command — it would have reported `succeeded` while
+ * what let `comms.deliver_messages` be dispatchable as a plain command, it would have reported `succeeded` while
  * sending no mail at all, because its provider flow was never called (26 §4.4, ADR-0020).
  *
  * Resolution order, and why it is this order:
@@ -13,8 +13,8 @@
  *   3. declared `kind: 'workflow'` with no flow registered → `workflow_flow_missing`, refused rather than run.
  *      No job is in that state any more. `platform.execute_retention` left it when 26's `workflows` were bound
  *      below (retention deletes across every module's tables, so it may never hold one transaction), and
- *      `staffing.issue_ending_notices` and `standing.anchor_chain_day` left it when 14's and 18's flows were bound
- *      — both commitment-critical, and both dead while refused: no ending notice was delivered (C2's notice
+ *      `staffing.issue_ending_notices` and `standing.anchor_chain_day` left it when 14's and 18's flows were bound,
+ *      both commitment-critical, and both dead while refused: no ending notice was delivered (C2's notice
  *      period, `docs/runbooks/RB-FT3-ending-notice.md`) and no Decision Record chain day was anchored (C6, C21).
  *      The clause stays because the next `kind: 'workflow'` declaration without a flow must still be refused
  *      rather than run as one long transaction.
@@ -60,7 +60,7 @@ export type ResolvedJob =
  * 26's own registered flows (`platform.workflows`), bound to one `PlatformRuntime`: the retention sweep and both
  * phases of the two-phase release (ADR-0032). They belong in this map like every other module's, and until they
  * were here `platform.execute_retention` was refused as `workflow_flow_missing` at `POST /api/jobs/<job>` and the
- * dispatch route carried a private overlay of its own — an overlay that duplicates the real map is the next thing
+ * dispatch route carried a private overlay of its own, an overlay that duplicates the real map is the next thing
  * to drift, so it is gone.
  *
  * The release outcome is returned with `unboundCatalogues` appended: the flow reports the steps it ran, and this
@@ -81,8 +81,8 @@ function platformFlow(name: string, fn: (rt: platform.PlatformRuntime) => Promis
  * A flow that answers with a kernel `Result`, flattened to the plain `{ …summary, errorCode }` shape.
  *
  * Why here, and why it is not cosmetic: only ONE of the two doors unwraps a Result. `POST /api/jobs/<job>` does
- * (`isResultLike`), and `POST /api/dispatch` — the minute tick that actually holds every cron, including
- * `standing.anchor_chain_day`'s — does not: it reads `errorCode` off the returned object. So a failed anchoring
+ * (`isResultLike`), and `POST /api/dispatch`, the minute tick that actually holds every cron, including
+ * `standing.anchor_chain_day`'s, does not: it reads `errorCode` off the returned object. So a failed anchoring
  * run would have been stored as `{ ok: false, error: … }` with status `succeeded`, which is the same false green
  * `comms.deliver_messages` taught this file about. Flattening in the one place that answers "how does this job
  * run" for both doors makes them agree without giving 18 a second return shape, and keeps the summary: the error's
@@ -102,7 +102,7 @@ function isResultLike(v: unknown): v is { ok: boolean; value?: unknown; error?: 
  * `failed`. Both doors call this, and that is the point.
  *
  * The two doors used to decide it separately. `POST /api/jobs/<job>` unwrapped a kernel `Result`;
- * `POST /api/dispatch` — the minute tick that holds EVERY cron — did not. It spread the returned object and read
+ * `POST /api/dispatch`, the minute tick that holds EVERY cron, did not. It spread the returned object and read
  * `errorCode` off it, and a `Result` failure is `{ ok: false, error: … }` with no `errorCode`, so `failure` stayed
  * null and `FinishJobRun` recorded **`succeeded`**. Every Result-returning flow was therefore reported as a
  * success on the only door that actually runs it on a schedule: comms' (including `comms.deliver_messages`,
@@ -122,7 +122,7 @@ export function jobFlowOutcome(result: unknown, unavailableCode: string): { outp
   const output = (result ?? {}) as Record<string, unknown>;
   /*
    * A flow that reports its own failure inside its summary (the release phases: `allPassed: false` with an
-   * `errorCode`) must fail the RUN, not just say so in the body — CI decides on the HTTP status and
+   * `errorCode`) must fail the RUN, not just say so in the body, CI decides on the HTTP status and
    * `deploy-production.yml` rolls back only when the sync step fails.
    */
   const errorCode = (output as { errorCode?: unknown }).errorCode;
@@ -143,7 +143,7 @@ const flows: Readonly<Record<string, JobFlow>> = {
   ...Object.fromEntries(Object.entries(comms.workflows).map(([name, fn]) => [name, (c: string) => (fn as (rt: ReturnType<typeof commsRuntime>, c: string) => Promise<unknown>)(commsRuntime(), c)])),
   /*
    * 14's `IssueEndingNoticesWorkflow` (14 §4.10, §7, R-134) and 18's anchoring Workflow (18 §4.7, 31 §6.4). Both
-   * are `kind: 'workflow'` declarations that had no flow, so both were refused — which is why no ending notice
+   * are `kind: 'workflow'` declarations that had no flow, so both were refused, which is why no ending notice
    * reached a practitioner and no chain day was anchored. Each takes its module's runtime, exactly as comms' and
    * pay's do: the flow holds the ORDER of the steps and the per-item isolation, the runtime holds the one
    * transaction per step (`runCommand` / `runQuery`) and the provider ports.

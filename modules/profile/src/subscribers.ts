@@ -63,7 +63,12 @@ export const onOfferSent = subscribe<typeof StaffingOfferSent, CommandEnvironmen
 
 /**
  * `staffing.offer.accepted` → RequireBackgroundCheck (v1) when the engagement requires one. The event does not yet say
- * so (reported to 14): a check is required only when the payload carries `requires_background_check: true`.
+ * so: a check is required only when the payload carries `requires_background_check: true`, and nothing produces that
+ * fact anywhere, not 14, which would publish it, and not 13, which would own it on the engagement's versioned
+ * requirements. So this handler returns on every delivery and `profile.background_check.required` is never emitted,
+ * which also leaves 14's own onboarding-step subscriber with nothing to consume. Recorded as `13` §11 Q-25, which
+ * owes the ADR; `12`'s checklist hard-codes the same `false` for the same reason. Inert in the safe direction, but
+ * for an engagement sold as requiring a check it is a compliance gap, so it is written down rather than implied.
  */
 export const onOfferAccepted = subscribe<typeof StaffingOfferAccepted, CommandEnvironment>(StaffingOfferAccepted, 'profile.on_offer_accepted', { version: 1, ordered: false, maxAttempts: 10 }, async (env, event) => {
   if ((event.payload as Record<string, unknown>)['requires_background_check'] !== true) return ok();

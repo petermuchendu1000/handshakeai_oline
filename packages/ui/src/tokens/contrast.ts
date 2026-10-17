@@ -22,7 +22,10 @@ export function contrastRatio(a: string, b: string): number {
 export type ContrastRequirement = {
   fg: ColorTokenName;
   bg: ColorTokenName;
-  /** 4.5 for text (including meta, blueprint §3.2), 3 for UI boundaries and glyphs (WCAG 1.4.11). */
+  /**
+   * 4.5 for text (including meta, blueprint §3.2); 3 for UI boundaries and glyphs
+   * (WCAG 1.4.11) and for large text only, meaning 24px up, or 18.66px bold up (WCAG 1.4.3).
+   */
   min: 4.5 | 3;
   use: string;
 };
@@ -30,11 +33,13 @@ export type ContrastRequirement = {
 const grounds = ['paper', 'surface', 'surface-sunk'] as const satisfies readonly ColorTokenName[];
 const textOnGround = [
   'ink-900',
+  'heading',
   'ink-700',
   'ink-600',
   'ink-500',
   'action',
   'action-hover',
+  'brand-text',
   'standing',
   'notice',
   'review',
@@ -44,9 +49,10 @@ const statuses = ['standing', 'notice', 'review', 'restricted'] as const;
 
 /**
  * Every foreground/background pairing the components use. Components must not
- * place a token on a background that is not listed here. Notably: brass `seal` text
- * is only allowed on paper and surface (4.43:1 on surface-sunk fails), and never on
- * `seal-fill` (3.6:1), which carries `on-seal-fill` instead.
+ * place a token on a background that is not listed here. Notably: Walden Gold darkened to
+ * `seal` is only allowed as text on paper and surface (4.30:1 on surface-sunk fails), and
+ * never on `seal-fill`, which is Walden Gold itself (2.72:1) and carries `on-seal-fill` instead,
+ * which is Walden's own navy-on-gold `.e-btn--primary` pairing.
  */
 export const contrastRequirements: readonly ContrastRequirement[] = [
   ...textOnGround.flatMap((fg) =>
@@ -55,6 +61,11 @@ export const contrastRequirements: readonly ContrastRequirement[] = [
   { fg: 'seal', bg: 'paper', min: 4.5, use: 'brass seal text on paper' },
   { fg: 'seal', bg: 'surface', min: 4.5, use: 'brass seal text on surface' },
   { fg: 'on-seal-fill', bg: 'seal-fill', min: 4.5, use: 'text on brass seal fill' },
+  { fg: 'on-brand', bg: 'brand', min: 4.5, use: 'type on a brand teal band' },
+  // Walden's own brighter teal carries white at 3.86:1, which is under the 4.5 body text needs
+  // and over the 3 large text needs. It is declared at 3 so the gate holds it to display sizes
+  // and fails the build if the hue is ever touched; body copy belongs on `brand` (7.07:1).
+  { fg: 'on-brand', bg: 'brand-bright', min: 3, use: 'display type on the brighter teal band' },
   { fg: 'on-action', bg: 'action', min: 4.5, use: 'primary button label' },
   { fg: 'on-action', bg: 'action-hover', min: 4.5, use: 'primary button label, hover' },
   { fg: 'on-restricted', bg: 'restricted', min: 4.5, use: 'destructive button label' },
@@ -70,6 +81,12 @@ export const contrastRequirements: readonly ContrastRequirement[] = [
       bg: `${s}-bg` as ColorTokenName,
       min: 4.5 as const,
       use: `banner body on ${s} tint`,
+    },
+    {
+      fg: 'heading' as const,
+      bg: `${s}-bg` as ColorTokenName,
+      min: 4.5 as const,
+      use: `banner heading on ${s} tint`,
     },
     {
       fg: 'ink-700' as const,

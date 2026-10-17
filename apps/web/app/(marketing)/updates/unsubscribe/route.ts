@@ -1,5 +1,5 @@
 /**
- * `/updates/unsubscribe` — one click off a list a VISITOR is on, for the two kinds of link that can reach it
+ * `/updates/unsubscribe`, one click off a list a VISITOR is on, for the two kinds of link that can reach it
  * (22 §4.9 item 3; 23 §3.8; RFC 8058).
  *
  *   ?s=<subscription id>&t=<token>   a 23 topic subscription: `content.Unsubscribe`, which had no caller anywhere

@@ -1,7 +1,7 @@
 /**
  * Server helpers shared by module 17's practitioner pages and their Server Actions: form readers, the outcome
  * redirect (`?notice=` / `?error=CODE&ref=`), and the pseudonymous practitioner reference the pay flows put in
- * provider metadata and in the W-8BEN footer (17 §4.13; §4 principle 4 — never the practitioner's name).
+ * provider metadata and in the W-8BEN footer (17 §4.13; §4 principle 4, never the practitioner's name).
  * Same shape as `standing/_lib/server.ts` and `_profile/server.ts`.
  */
 import 'server-only';

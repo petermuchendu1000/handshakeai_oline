@@ -72,8 +72,8 @@ export interface PersonaSpec {
   readonly skipSignIn?: boolean;
   readonly labOrgId?: string;
   /**
-   * `true` leaves `iam.CompleteSignIn` to the caller, so an application intent can exist BEFORE the account does
-   * — which is journey 1's order (`32` §3.2) and the only order in which the conversion hand-off can run. See
+   * `true` leaves `iam.CompleteSignIn` to the caller, so an application intent can exist BEFORE the account does,
+   * which is journey 1's order (`32` §3.2) and the only order in which the conversion hand-off can run. See
    * `signIn` below.
    */
   readonly deferSignIn?: boolean;
@@ -163,7 +163,7 @@ export async function createPersona(j: Journey, spec: PersonaSpec, tag: string):
 }
 
 /**
- * The real `iam.CompleteSignIn`, which is what emits `iam.user.created` — §3.12 row 1's producer. Held back for a
+ * The real `iam.CompleteSignIn`, which is what emits `iam.user.created`, §3.12 row 1's producer. Held back for a
  * practitioner persona so the journey can run in `32` §3.2's order: intent first, account second, conversion by
  * the `profile.practitioner.created` hand-off.
  */
@@ -362,7 +362,7 @@ async function buildWorld(): Promise<World> {
     if (ok.ok) approved += 1;
     else paramFailures.push(`ApproveCommitmentParameter(${row.param_key}) → ${ok.error.code}${ok.error.details ? ` ${JSON.stringify(ok.error.details)}` : ''}`);
   }
-  // The approved values are effective a little ahead, so the injected clock moves past the latest one — read back
+  // The approved values are effective a little ahead, so the injected clock moves past the latest one, read back
   // out of the DATABASE, never computed from the Node clock (working agreement, hazard 1).
   const latest = await j.sql<{ epoch: string | null }>(`select extract(epoch from max(effective_from))::text as epoch from ops.commitment_parameters where status = 'approved'`);
   if (latest[0]?.epoch != null) {
@@ -762,7 +762,7 @@ async function buildWorld(): Promise<World> {
  * The 19 level ladder (`32` §3.11): a Referee must hold the `referee` level in the field before 16 will qualify
  * them, and the only route there is panel membership → initial level → promotion to Senior Practitioner →
  * an application for Referee decided by a `qa_lead`. Each Referee therefore walks journey 1 as far as admission
- * first — which is also the only reason the suites have a reviewer at all.
+ * first, which is also the only reason the suites have a reviewer at all.
  *
  * Reported, never asserted here: `j1_practitioner_lifecycle.test.ts` owns the assertions on rows 23 and 24.
  */
@@ -802,13 +802,13 @@ async function buildReferees(world: World): Promise<void> {
     }
     /**
      * DEFECT, recorded rather than thrown. `record.PublishLevelCriteria` writes the Decision Record id the kernel
-     * handed it into `record.level_criteria_versions.published_dr_id`, which is `uuid` — but the kernel returns a
+     * handed it into `record.level_criteria_versions.published_dr_id`, which is `uuid`, but the kernel returns a
      * TYPED id (`formatTypedId('dcr', …)`, `modules/standing/src/infra/decision-recorder.ts:105`), so the update
      * is `22P02 invalid input syntax for type uuid` and the command answers `RECORD.INTERNAL`.
      *
      * It cannot succeed for ANY level, so `record.level_criteria_versions` never holds a published row, so
      * `record.PromoteLevel` and `record.DecidePromotion` have no criteria version to promote against, so nobody
-     * can hold a level above the one `AssignInitialLevel` gives — and 16 then refuses every referee qualification
+     * can hold a level above the one `AssignInitialLevel` gives, and 16 then refuses every referee qualification
      * `QUALITY.LEVEL_TOO_LOW`. Nothing in the system can be reviewed by anybody. OWED by 19.
      */
     world.blockers['levelLadder'] = `record.PublishLevelCriteria(${levelCode}) → ${published.error.code}${published.error.details ? ` ${JSON.stringify(published.error.details)}` : ''}`;
@@ -895,7 +895,7 @@ async function buildReferees(world: World): Promise<void> {
     `select practitioner_id, level_code from record.level_assignments where ended_at is null and field_id = $1`,
     [FIELD_INTERNAL_MEDICINE],
   );
-  report(`  world: levels held — ${levels.map((l) => `${l.practitioner_id.slice(0, 8)}:${l.level_code}`).join(', ') || 'none'}`);
+  report(`  world: levels held, ${levels.map((l) => `${l.practitioner_id.slice(0, 8)}:${l.level_code}`).join(', ') || 'none'}`);
 }
 
 /** Scope → SOW → both signatures. Returns the SOW version id. */
@@ -1010,7 +1010,7 @@ export async function importItems(
  *
  * That order is load-bearing, and finding it was the main discovery of this suite. `vetting.ConvertApplicationIntent`
  * resolves the engagement's panel through `staffing.GetPanelFacts`, whose gate is
- * `either(isSystemActor, staff(...))` — no `isPractitioner` — so calling it AS THE PRACTITIONER is refused
+ * `either(isSystemActor, staff(...))`, no `isPractitioner`, so calling it AS THE PRACTITIONER is refused
  * `VETTING.DEPENDENCY_UNAVAILABLE {query: staffing.GetPanelFacts, code: STAFFING.FORBIDDEN}`. The subscriber
  * `vetting.on_practitioner_created` runs as a SYSTEM actor and passes the same gate, so the journey only works
  * when the intent is already there to convert.
@@ -1048,7 +1048,7 @@ export async function applyFromListing(
   if (application) return { persona, intentId: intent.intentId, applicationId: application.id, refusal: '' };
   /**
    * The hand-off failed. The relay records only the error CODE on the receipt, so the same conversion is called
-   * again as the same system actor the subscriber used, purely to read the error's `details` — which is where the
+   * again as the same system actor the subscriber used, purely to read the error's `details`, which is where the
    * module says what is wrong (`violations`, `query`, `cause`). Reported, not swallowed: a journey that cannot
    * create an application has to say why in the command's own words.
    */

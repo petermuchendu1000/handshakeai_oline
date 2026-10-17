@@ -4,7 +4,7 @@
  * These are NOT fixtures. They are the reference catalogues that modules declare in code and mirror into the
  * database through the two-phase release sync (ADR-0032, `35` R-143): in production `platform.release_preflight`
  * validates them before the traffic switch and `platform.release_sync` applies them after it. On a fresh database
- * nothing has run that sync, so the tables are empty — and an empty catalogue is not a quiet degradation:
+ * nothing has run that sync, so the tables are empty, and an empty catalogue is not a quiet degradation:
  *
  *   * `comms.templates` empty means EVERY notification type has a catalogue row and no words to render, so not a
  *     single message of any kind can be sent to anyone. 22's own deploy check `comms.catalogue_complete` is meant
@@ -17,7 +17,7 @@
  * code production runs. In particular `comms.SyncCatalogue` installs each template's version 1 through the same
  * path A-30 uses: authored by the release, linted by the real A-30 lint rules with the result and rule version
  * recorded, content hash frozen exactly as `SubmitTemplateVersion` freezes it, and left `in_review`. It publishes
- * nothing — a comms editor (Legal for rights templates) still publishes in A-30, and the database enforces that
+ * nothing, a comms editor (Legal for rights templates) still publishes in A-30, and the database enforces that
  * with `ck_template_versions__second_person` (`published_by <> created_by`). Seeding must not be a back door
  * around the lint gate or the two-person rule, and this is not one.
  *
@@ -45,7 +45,7 @@ export function bootstrapSteps(rt: SeedRuntime): readonly Step[] {
         ctx.note(`templates installed ${String(out['templatesInstalled'])}, submitted for review ${String(out['templatesSubmitted'])}`);
         // The gaps are the honest state, not a failure: every type now has a template version waiting for the
         // two-person publish in A-30, and until someone publishes it the type cannot send. Saying so here is the
-        // point — a silent zero would read as "ready".
+        // point, a silent zero would read as "ready".
         const gaps = (out['gaps'] ?? []) as readonly unknown[];
         ctx.note(`${gaps.length} type/channel pairs still have no PUBLISHED version: they are installed and in review, and A-30 publishes them`);
       },

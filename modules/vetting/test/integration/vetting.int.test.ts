@@ -97,13 +97,13 @@ function upstream(h: Harness, steps: 'done' | 'open', target: Target = { engagem
   // `isLabOrStaff(a) || isPractitioner(a) || isSystemActor(a)`). Without it this fake answered **every** actor,
   // which is exactly how the anonymous half of E-01 stayed green here while it was dead in production: the
   // seeded Apply path refused at `StartApplicationIntent` with `LABS.UNAUTHENTICATED` on both of its steps. The
-  // restatement is not a policy choice this module may relax — 13 §5.2 and §8 keep anonymous off the terms, and
+  // restatement is not a policy choice this module may relax, 13 §5.2 and §8 keep anonymous off the terms, and
   // the `anon` role has no select on the four columns the published shape requires
   // (`…410200_labs_create_engagements.sql:437`), so an admitted anonymous caller would meet
   // `permission denied for table engagements` instead.
   }), (a) => a.kind === 'lab_member' || a.kind === 'staff' || a.kind === 'practitioner' || a.kind === 'system');
   // 13's narrower published query for exactly that caller (13 §5.2, E-01/M-05): the apply gate from
-  // `labs.public_engagement_facts`, which M-04 and M-05 publish to anyone, so it carries no `authorize` — as
+  // `labs.public_engagement_facts`, which M-04 and M-05 publish to anyone, so it carries no `authorize`, as
   // `getPublicEngagementFacts` does not.
   h.fake(GetPublicEngagementFacts, () => ({
     facts: { engagementId: target.engagementId, listingStatus: 'live' as const, engagementStatus: 'open', title: 'Sample engagement', closesOn: null, closedAt: null, workAuthorisationRequired: true },
@@ -122,7 +122,7 @@ function upstream(h: Harness, steps: 'done' | 'open', target: Target = { engagem
    * `refreshExclusions` (`src/commands/support.ts:68`) asks 10 "who has declared a conflict about this
    * applicant" while a decision is drafted. 10 registers this query in production
    * (`modules/iam/src/registry.ts:218`); unfaked here it answered `IAM.QUERY_NOT_REGISTERED` and the two C8
-   * decision tests failed as `VETTING.DEPENDENCY_UNAVAILABLE` — visible only once the suite started printing
+   * decision tests failed as `VETTING.DEPENDENCY_UNAVAILABLE`, visible only once the suite started printing
    * `error.details`. Empty is the honest answer for a freshly created applicant nobody has declared anything
    * about, and the exclusion rules themselves are asserted by the conflict tests that fake it non-empty.
    */
@@ -139,7 +139,7 @@ function upstream(h: Harness, steps: 'done' | 'open', target: Target = { engagem
     isArchive: false, supersededAt: null, pendingVersion: null, changeStrip: [], ownAcceptance: null,
   }));
   h.fake(GetIdentitySummary, () => ({ hasLegalName: true, legalNameLocked: false, residenceCountry: null, taxResidenceCountry: null, identityStatus: 'passed' as const, eligibilityStatus: 'eligible' as const }));
-  // 11 answers a bare array. `availability` is in it now — 11 added the step kind to `GetReusableSteps` because
+  // 11 answers a bare array. `availability` is in it now, 11 added the step kind to `GetReusableSteps` because
   // 12 plans the step as `required` and nothing could mark it done, which is what kept these four tests red and
   // made `under_review` unreachable in production. `phone` is still absent: it is optional, and 12 learns it from
   // `iam.contact_point.verified` rather than from 11.
@@ -156,7 +156,7 @@ function upstream(h: Harness, steps: 'done' | 'open', target: Target = { engagem
  * 26 now seeds `SLA-APP-DECIDE` v1 as `active` (in `business_days` on a `contracting_entity` calendar), and
  * `uq_sla_definitions__active` is a partial unique index on `clock_code where status = 'active'`. So the blind
  * insert this used to do failed with `duplicate key value violates unique constraint
- * "uq_sla_definitions__active"` from the moment that seed landed — a fixture that could only pass on a database
+ * "uq_sla_definitions__active"` from the moment that seed landed, a fixture that could only pass on a database
  * nobody else had touched. It steps the active definition aside instead, which
  * `sla_definitions__immutable_after_active` permits (`active -> superseded` is its one allowed transition), and
  * takes the next free `version_no` rather than a fixed 99 so it cannot collide with
@@ -187,7 +187,7 @@ describe('StartApplication and the C1 guard', () => {
       const r = await h.command(StartApplication, p.actor, startInput(t));
       expect(r.ok).toBe(false);
       // The code, not just the refusal: this asserted `ok === false` alone, and so passed for a year on the
-      // unrelated `no_panel` dead end in `resolveTarget` — a green test for a path it never reached. `C1.…` is a
+      // unrelated `no_panel` dead end in `resolveTarget`, a green test for a path it never reached. `C1.…` is a
       // commitment parameter, which the harness's reader fails closed as `PgParameterReader` does (25 owns them).
       if (!r.ok) expect(r.error.code).toBe('PLATFORM.PARAMETER_MISSING');
     }));
@@ -240,7 +240,7 @@ describe('StartApplication and the C1 guard', () => {
 
   /**
    * **A tripwire, not a happy path.** The fakes above answer every actor, because a fake with no `authorize` is
-   * allow-all (`packages/kernel/src/query.ts:84`) — which is how a module test can pass a call the real registry
+   * allow-all (`packages/kernel/src/query.ts:84`), which is how a module test can pass a call the real registry
    * refuses with FORBIDDEN. This test states 14's **published** gate instead of hiding it, so the gap is asserted
    * rather than silently papered over by a permissive fake.
    *
@@ -250,8 +250,8 @@ describe('StartApplication and the C1 guard', () => {
    * engagement application at all, and this pins that.
    *
    * **Owed by 14**: `isPractitioner` on `getPanelFacts` (and on `getPanelField`, which is `isSystemActor` only, and
-   * `getPanelCapacity`, for the panel-target branch of `resolveTarget`). It discloses nothing new — 14's own note
-   * on the query says the facts are "the ones `staffing.public_panels_v` already publishes to anyone" — and 13
+   * `getPanelCapacity`, for the panel-target branch of `resolveTarget`). It discloses nothing new, 14's own note
+   * on the query says the facts are "the ones `staffing.public_panels_v` already publishes to anyone", and 13
    * settled the identical question for the identical journey by admitting the applicant to `GetEngagementTerms`
    * (`modules/labs/src/queries/engagements.ts:32`).
    *
@@ -295,8 +295,8 @@ describe('StartApplication and the C1 guard', () => {
  * real database by any test: the signed-in `StartApplication` above has no rate-limit call, so the suite was green
  * while the anonymous path was dead for every visitor.
  *
- * What it was dead on: the two `platform.check_rate_limit` calls passed `vetting.intent.email` / `vetting.intent.ip`
- * — **two** dots — and the kernel's insert violated `ck_rate_limit_counters__policy_key` (`^[a-z_]+\.[a-z0-9_]+$`,
+ * What it was dead on: the two `platform.check_rate_limit` calls passed `vetting.intent.email` / `vetting.intent.ip`,
+ * **two** dots, and the kernel's insert violated `ck_rate_limit_counters__policy_key` (`^[a-z_]+\.[a-z0-9_]+$`,
  * one dot; 26 §2.2). Postgres 23514 aborted the command transaction, so the visitor got `VETTING.INTERNAL` and no
  * intent was ever written. The subject keys were a bare sha256 with no `<kind>:` prefix, which
  * `ck_rate_limit_counters__subject_key` refuses next. Both shapes are asserted here, from the counter rows the
@@ -353,7 +353,7 @@ describe('StartApplicationIntent: E-01 anonymous apply (12 §5.1)', () => {
    * **The second defect of this one path, found the day after the first.** With the rate-limit policy key fixed
    * (commit `fe31436`) the command got as far as its target check and died there instead:
    * `VETTING.DEPENDENCY_UNAVAILABLE {query: labs.GetEngagementTerms, code: LABS.UNAUTHENTICATED}`, on seed steps
-   * `09-referee-levels` and `11-apply` both. The actor is anonymous — the only actor 12 §5.1 and §6.1 admit here —
+   * `09-referee-levels` and `11-apply` both. The actor is anonymous, the only actor 12 §5.1 and §6.1 admit here,
    * and the kernel runs a callee with the caller's actor, so the terms were being asked for as `anon`.
    *
    * This test is what was missing: it drives the real command as the real anonymous actor and asserts the row
@@ -376,7 +376,7 @@ describe('StartApplicationIntent: E-01 anonymous apply (12 §5.1)', () => {
       if (!r.ok) return;
 
       // 12 §3.1 and `ck_application_intents__target`: an engagement intent carries the engagement and no panel.
-      // The panel is `StartApplication`'s to resolve, as the practitioner or as system — both may ask 14.
+      // The panel is `StartApplication`'s to resolve, as the practitioner or as system, both may ask 14.
       const rows = await h.sql<{ engagement_id: string | null; panel_id: string | null; target_type: string }>(
         'postgres',
         `select engagement_id, panel_id, target_type from vetting.application_intents where id = $1`,
@@ -427,17 +427,17 @@ describe('StartApplicationIntent: E-01 anonymous apply (12 §5.1)', () => {
  *
  * `underReview` needs `StartApplication` to reach `under_review`, which `commands/start-application.ts` does only
  * when `isApplicantWorkDone(plan.steps)` holds: every `required`/`client_required` step `done` or `not_required`
- * (`domain/application.ts:248`). `commands/checklist.ts:141` plans `availability` as `required` — correctly: the
+ * (`domain/application.ts:248`). `commands/checklist.ts:141` plans `availability` as `required`, correctly: the
  * blueprint's onboarding stepper is "Profile · Credentials · Availability"
  * (`design_research/blueprint/03_practitioner_app_E01-E28.md:157`) and 12 §3.1 lists the kind.
  *
  * Nothing can mark it done. 11 owns availability (`profile.availability`, `profile.SetAvailability`, 11 §5.2
- * `GetAvailability`, which 11 publishes to the owner, the system and 14 — not to 12), and
+ * `GetAvailability`, which 11 publishes to the owner, the system and 14, not to 12), and
  * `profile.GetReusableSteps`, the query 11 publishes *for* 12, enumerates its step kinds as
  * `['profile', 'credentials', 'identity', 'work_authorisation', 'background_check']`
  * (`packages/contracts/src/profile/descriptors.ts:160`). So `gatherFacts` never receives an `availability` fact,
  * the step stays `not_started` for ever, `isApplicantWorkDone` is never true, and **no application can reach
- * `under_review` at all** — which makes the whole human decision path (`DraftVettingDecision`,
+ * `under_review` at all**, which makes the whole human decision path (`DraftVettingDecision`,
  * `RequestMoreInformation`, `DecideApplication`, C8) unreachable in production, not only here.
  *
  * Measured, not assumed: with every other step faked `done`, the written checklist is
@@ -447,7 +447,7 @@ describe('StartApplicationIntent: E-01 anonymous apply (12 §5.1)', () => {
  *
  * **Owed by 11**: `availability` in `profile.GetReusableSteps`' step kinds (its doc calls that query "reuse facts
  * per step kind (12, 14 sync)", so that is its home), or `GetAvailability` opened to 12. A `profile.availability.
- * changed` subscriber alone is not enough — 12 also needs the state at plan time for a practitioner who set
+ * changed` subscriber alone is not enough, 12 also needs the state at plan time for a practitioner who set
  * availability before applying, and an event only fires on change. 12's `phone` row has exactly that pair already
  * (`subscribers.ts:98` hints `phone` done from `iam.contact_point.verified`), which is the shape to copy.
  */
@@ -475,7 +475,7 @@ describe('the human decision (C8)', () => {
     withRollback(async (h) => {
       // The property is "no clock definition means no `under_review`", so the test establishes that premise itself
       // rather than relying on 26 not having seeded `SLA-APP-DECIDE` yet. It has since seeded it, and this test
-      // then asserted the opposite of what the code now does — a test that could only pass before that migration
+      // then asserted the opposite of what the code now does, a test that could only pass before that migration
       // landed. The supersede rolls back with the transaction (`active -> superseded` is the one change
       // `sla_definitions__immutable_after_active` allows).
       await h.sql('postgres', `update platform.sla_definitions set status = 'superseded' where clock_code = 'SLA-APP-DECIDE' and status = 'active'`);

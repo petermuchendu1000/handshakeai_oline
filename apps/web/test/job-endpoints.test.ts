@@ -126,7 +126,7 @@ describe('the GET door (26 §7 "CI token, query")', () => {
 
 /**
  * The route itself. `/api/jobs/[...job]/route.ts` exported only POST, so `GET /api/jobs/platform.deploy_guard`
- * answered 405 and `tooling/ops/src/job-call.ts` exited 1 — the deploy guard step could never pass. These two
+ * answered 405 and `tooling/ops/src/job-call.ts` exited 1, the deploy guard step could never pass. These two
  * calls reach the real handlers; both refuse before any database or secret is touched, so they need neither.
  */
 describe('the route handler (apps/web/app/api/jobs/[...job]/route.ts)', () => {
@@ -173,7 +173,7 @@ describe('the POST door for CI-token commands (33 §5.3 step 6, §7.2)', () => {
 
 /**
  * Every job the CI token may be minted for (35 R-090) must have a door. Two still do not, because their owning
- * module has no command or query for them at all — not a missing declaration, a missing implementation:
+ * module has no command or query for them at all, not a missing declaration, a missing implementation:
  *
  *   - `platform.record_restore_drill`: 26 §7 and 36 §3 specify `RecordRestoreDrill` and its request body;
  *     `restore-drill.yml` already posts to it. 26 implements nothing.

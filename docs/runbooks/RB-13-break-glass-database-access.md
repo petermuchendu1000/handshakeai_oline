@@ -4,12 +4,12 @@
 
 | | |
 |---|---|
-| Trigger | A fix that is impossible through module commands — in practice a failed migration or a corrupt row that blocks every application path |
+| Trigger | A fix that is impossible through module commands, in practice a failed migration or a corrupt row that blocks every application path |
 | Severity | P1 while open; use of break-glass itself raises AL-17 |
 | Commitments at risk | All of them: this bypasses every domain rule, RLS and actor check that the commitments rest on |
 | Who | Founder only (Supabase dashboard SQL editor, hardware key or TOTP, `30` §4.9) |
 
-**Two hard limits.** (1) Never `update` or `delete` a ledger table — the append-only triggers fire for
+**Two hard limits.** (1) Never `update` or `delete` a ledger table, the append-only triggers fire for
 `postgres` too, and **disabling a trigger is itself a SEV-1 event**. (2) This is not the application
 break-glass: `iam.InvokeBreakGlass` (a time-boxed grant) is the only application path (`35` R-074).
 
@@ -18,14 +18,14 @@ break-glass: `iam.InvokeBreakGlass` (a time-boxed grant) is the only application
 1. Exhaust the ordinary paths: a module command, a forward-fix migration (`33` §11.4), a feature flag,
    a job re-run (RB-02). Break-glass is for when the application cannot run at all.
 2. Open the incident **first**: `platform.DeclareIncident`, and record the intent in
-   `platform.incidents` — what you are about to do, why, and what you expect to change.
+   `platform.incidents`, what you are about to do, why, and what you expect to change.
 3. Write the script. Every statement you will run, reviewed before it runs, saved with the incident.
    No ad-hoc typing in the editor.
 4. Take a dump first if the change is destructive and time allows: dispatch `backup.yml`
    (`workflow_dispatch`, `mode: predeploy`, `sha:` the serving SHA) so there is a restore point
    (RB-06).
 
-## 2. Diagnosis — is this really break-glass?
+## 2. Diagnosis, is this really break-glass?
 
 | Situation | Right path |
 |---|---|
@@ -65,7 +65,7 @@ break-glass: `iam.InvokeBreakGlass` (a time-boxed grant) is the only application
 
 ## 6. Record
 
-- DR `ACCESS/db_break_glass` within 24 h — non-negotiable.
+- DR `ACCESS/db_break_glass` within 24 h, non-negotiable.
 - The reviewed script, attached to the incident as evidence.
 - **The follow-up is part of the runbook:** add the regression test or the migration that makes this
   path unnecessary, in the next PR (`33` §13 RB-13). An incident that closes without it is not closed.

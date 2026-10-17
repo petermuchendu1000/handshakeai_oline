@@ -1,5 +1,5 @@
 /**
- * `js-off` — 01 §3.5 AP8: "Renders without faith. Facts are server-rendered and work with JavaScript
+ * `js-off`, 01 §3.5 AP8: "Renders without faith. Facts are server-rendered and work with JavaScript
  * off." 33 §7.9 splits it in two: "every MVP read page renders its facts; every MVP form posts
  * without JS".
  *
@@ -33,10 +33,10 @@ test.describe('every MVP read page renders its facts', () => {
   /**
    * The five public MVP read pages that read the database: M-10 /pay, M-13 /eligibility, M-32 /trust,
    * M-20 /ledger, S-12 /status. Each answers 500 with `CONFIG_INVALID: DATABASE_URL is not set` and
-   * nothing else — so they are unconfigured here, not broken, and this is not a product defect.
+   * nothing else, so they are unconfigured here, not broken, and this is not a product defect.
    *
    * Still `test.fixme`, and the reason is narrow: CI does start a local Supabase and the workflows now
-   * export DATABASE_URL to the web server, so this ought to pass there — but it has never been run,
+   * export DATABASE_URL to the web server, so this ought to pass there, but it has never been run,
    * and arming a gate with an assertion nobody has seen pass is the mirror image of the defect this
    * suite exists to remove. The first person to run the suite against the local stack should delete
    * the `.fixme` (one line) and keep whatever it then says: if these five really do 500 with a
@@ -54,17 +54,19 @@ test.describe('every MVP read page renders its facts', () => {
   );
 });
 
-test('e2e.js_off.m01_audience_fork_works_without_javascript', async ({ page }) => {
+/**
+ * M-01 is being rebuilt a section at a time and is the hero alone today, so the audience fork that
+ * used to be the golden action here is gone with the two blocks of content it switched between.
+ * What is left to prove with scripting off is that the hero is server-rendered: the sample item is
+ * static markup, so it must be readable in full with no script at all.
+ */
+test('e2e.js_off.m01_hero_renders_without_javascript', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('[data-ledger-key="LG-GOLD"]')).toHaveCount(0);
-  await page
-    .getByRole('navigation', { name: 'Choose your view' })
-    .getByRole('link', { name: 'I work at an AI lab' })
-    .click();
-  await expect(page).toHaveURL(/\?for=labs$/);
-  await expect(page.locator('[data-ledger-key="LG-GOLD"]').first()).toBeVisible();
-  // The server rendered the swap: the live region says which view is showing, with no script to set it.
-  await expect(page.getByText('Showing the AI lab view')).toBeAttached();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Become the expert AI answers to.');
+  const item = page.getByRole('figure', { name: 'What one piece of work looks like' });
+  await expect(item).toBeVisible();
+  await expect(item).toContainText('Not accepted');
+  await expect(item).toContainText('An example of the work. Not medical advice.');
 });
 
 /**
@@ -73,7 +75,7 @@ test('e2e.js_off.m01_audience_fork_works_without_javascript', async ({ page }) =
  * and the server's answer must still reach the person.
  *
  * The case asserted is the refusal, on purpose and for two reasons: it needs no database, and it is
- * the one that proves the round trip rather than the happy path — a client-side validator would have
+ * the one that proves the round trip rather than the happy path, a client-side validator would have
  * stopped the submission before it left the browser, so a server-rendered "the first box has to be
  * ticked" can only have come from the POST.
  */
@@ -85,7 +87,7 @@ test('e2e.js_off.m19_waitlist_form_posts_without_javascript', async ({ page }) =
   await expect(form).toHaveAttribute('action', '/forms/waitlist');
 
   // Every required field is filled, because with scripting off the browser's own constraint
-  // validation is what stops an incomplete submission — a test that left one blank would never
+  // validation is what stops an incomplete submission, a test that left one blank would never
   // reach the server and would be testing the browser rather than the product.
   await form.getByRole('textbox', { name: /^Email/ }).fill('sample-practitioner@example.test');
   await form.getByRole('textbox', { name: /^Your field/ }).fill('Clinical medicine');

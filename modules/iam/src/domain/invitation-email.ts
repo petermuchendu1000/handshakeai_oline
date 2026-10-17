@@ -4,7 +4,7 @@
  * **Why 10 sends this one and 22 does not.** 22 owns every other message, and 22 renders the
  * `iam.lab_invitation` notice. But the accept link carries a one-time secret, and I-10-13 says that secret
  * exists in plain form exactly once, in the result of the call that made it. Handing it to 22 would mean
- * putting it either in the event payload — which the outbox stores and can replay — or in a query 22 can
+ * putting it either in the event payload, which the outbox stores and can replay, or in a query 22 can
  * call back on, which means storing it in clear. Both break the invariant. So the token stays inside 10 and
  * 10 sends the link, the same way it already sends sign-in links (10 §8, the one existing carve-out).
  * [decided in build: reported to 22 and 26 with the alternative spec, should they prefer to route it.]

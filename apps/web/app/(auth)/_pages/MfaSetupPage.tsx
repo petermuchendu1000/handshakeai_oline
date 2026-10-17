@@ -11,12 +11,12 @@ import { param, type SearchParams } from './shared';
  * to the step that created them (Server Actions through useActionState), never in a URL or a stored page.
  *
  * An account that already has an authenticator is not offered the wizard's first step: Supabase refuses a
- * second TOTP enrolment, so "Set up an authenticator app" was a button that could never finish — it returned
+ * second TOTP enrolment, so "Set up an authenticator app" was a button that could never finish, it returned
  * an error the person could do nothing with and the page sat on step one.
  *
  * `alreadyEnrolled` is handed to the wizard rather than used to replace it, and the wizard applies it only on
  * step one. It must not short-circuit the later steps: the moment the factor is confirmed this page re-renders
- * with `mfaEnrolled` true, and a guard here would replace step three — the one render in which the recovery
+ * with `mfaEnrolled` true, and a guard here would replace step three, the one render in which the recovery
  * codes exist. Losing those silently leaves someone with a factor and no way back in if the device is lost.
  */
 export async function MfaSetupPage({ searchParams }: { searchParams: SearchParams }) {

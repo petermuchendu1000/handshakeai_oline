@@ -1,5 +1,5 @@
 /**
- * staffing.ListEndingNoticeWork (14 §4.10, §7): step 0 of the IssueEndingNoticesWorkflow — what the pass has to do,
+ * staffing.ListEndingNoticeWork (14 §4.10, §7): step 0 of the IssueEndingNoticesWorkflow, what the pass has to do,
  * read in its own read-only transaction so the per-notice steps that follow each get a short one of their own
  * (00 §10, 26 §4.6). System-only, and only this job's system actor: no page reads it.
  */
@@ -19,7 +19,7 @@ export const listEndingNoticeWork = defineQuery(ListEndingNoticeWork, {
       /*
        * `approved` and `issuing` are always returned: an approved batch has a pass owing, and an `issuing` one is
        * where a pass stopped mid-batch, so it needs settling even with nothing pending left. A `partially_blocked`
-       * batch with nothing pending is already settled — returning it would move it to `issuing` and straight back
+       * batch with nothing pending is already settled, returning it would move it to `issuing` and straight back
        * every ten minutes, writing a status round trip that says nothing happened.
        */
       if (pending.length === 0 && batch.status === 'partially_blocked') continue;

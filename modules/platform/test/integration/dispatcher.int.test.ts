@@ -3,7 +3,7 @@
  *
  * A verification pass found that none of the declared jobs could fire in any environment: `platform.schedules`
  * held zero rows, nothing advanced `next_due_at`, and `platform.check_critical_schedules` answered
- * `{"allPass": true, "schedules": []}` — the one control meant to notice a stopped commitment-critical job was
+ * `{"allPass": true, "schedules": []}`, the one control meant to notice a stopped commitment-critical job was
  * actively reassuring because the table it reads was empty. These tests run the real commands against Postgres.
  */
 import { afterAll, expect, test } from 'vitest';
@@ -124,7 +124,7 @@ test('platform.dispatcher.catch_up_runs_the_latest_missed_slot_only: an outage c
     if (!tick.ok) return;
     expect(tick.value.unschedulableCount).toBe(0);
 
-    // Everything below compares values that came from ONE clock — the database's. `next_due_at` is set from
+    // Everything below compares values that came from ONE clock, the database's. `next_due_at` is set from
     // `now()` in Postgres while `tickAt` comes from the Node process, and in this container those two drift
     // apart by minutes at a time, so comparing across them would make the assertion about clock skew rather
     // than about dispatch. The rule itself needs no wall clock: it is about how far a schedule MOVED.
@@ -149,7 +149,7 @@ test('platform.dispatcher.catch_up_runs_the_latest_missed_slot_only: an outage c
     expect(sweep.stillBehind).toBe(false);
 
     // Retention did NOT walk: it claimed the oldest missed slot, three days back, and advanced by exactly one
-    // of its own daily slots — so it is still behind and the next tick picks up the next missed day. Under the
+    // of its own daily slots, so it is still behind and the next tick picks up the next missed day. Under the
     // latest-only rule it would have jumped straight to tomorrow and two days of due deletions would never
     // have been executed, which for C15 is the one failure that must not be possible.
     expect(slotOf('platform.execute_retention'), 'retention was claimed').not.toBeNull();
@@ -164,9 +164,9 @@ test('platform.dispatcher.manual_trigger_is_blocked_by_an_empty_schedule_table: 
     const ids = { userId: crypto.randomUUID(), sessionId: crypto.randomUUID(), correlationId: crypto.randomUUID() };
     const staff = dbActors.staff(ids, ['security_admin']);
 
-    // `TriggerJobManually` starts with a schedule lookup, so with no row there was no way to run ANY job — not
+    // `TriggerJobManually` starts with a schedule lookup, so with no row there was no way to run ANY job, not
     // on a schedule and not by hand. This is the consequence that made the missing dispatcher total.
-    // (`writer_platform` has no DELETE on `schedules` — only `app_retention` deletes platform rows, 26 §6.2 —
+    // (`writer_platform` has no DELETE on `schedules`, only `app_retention` deletes platform rows, 26 §6.2,
     //  so the absent row is simulated by asking for a job name no release declares.)
     const before = await h.command(TriggerJobManually, staff, { jobName: 'platform.not_a_declared_job', reason: 'proving the gap' });
     expect(before.ok).toBe(false);
@@ -185,7 +185,7 @@ test('platform.dispatcher.manual_trigger_is_blocked_by_an_empty_schedule_table: 
 test('platform.dispatcher.critical_check_fails_closed_on_an_empty_table: an absent schedule is not a healthy one', async () => {
   await withRollback(async (h) => {
     // The state the verification pass measured: nothing for the check to watch. Reproduced by clearing the
-    // criticality flag rather than deleting rows, because the check reads only commitment-critical schedules —
+    // criticality flag rather than deleting rows, because the check reads only commitment-critical schedules,
     // and that is exactly the condition under which it used to answer `allPass: true`.
     await h.sql('writer_platform', 'update platform.schedules set is_commitment_critical = false');
     const empty = await h.command(CheckCriticalSchedules, system('platform.check_critical_schedules'), { expectedCriticalJobs: [] });
@@ -254,11 +254,11 @@ test('platform.dispatcher.relay_claims_and_confirms: an unconfirmed event is nev
 
     /*
      * The claim is `order by p.available_at limit batchSize` (`src/commands/dispatch.ts:298-301`), so this
-     * event — appended a moment ago — is the LAST due row. A fixed `batchSize: 50` therefore only ever reached
+     * event, appended a moment ago, is the LAST due row. A fixed `batchSize: 50` therefore only ever reached
      * it on a database with fewer than 50 rows already pending: once the `minimal` seed ran, 112 were, the
      * claim took the oldest 50, and the assertion failed on an event the relay had simply not got to yet.
      * `platform.outbox_pending` is shared, so the batch size is derived from it rather than fixed, and claimed
-     * in rounds — a claim sets `claimed_until`, so each round takes the next oldest. The batch size this test
+     * in rounds, a claim sets `claimed_until`, so each round takes the next oldest. The batch size this test
      * uses was never the point: what it asserts is that a claimed-but-unconfirmed event is not dropped.
      */
     const claimedIds: string[] = [];

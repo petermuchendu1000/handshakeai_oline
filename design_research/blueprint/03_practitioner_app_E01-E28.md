@@ -41,7 +41,7 @@ Left rail at 4 columns (≈340px), centre task card at 8 columns, sticky Back / 
 | Slot | Content | Rule |
 |---|---|---|
 | Status glyph | not started ○ · in progress ◐ · done ✓ · locked 🔒 · needs attention ! | Never colour alone: glyph plus text label |
-| Step name | Sentence case, verb first ("Add your credentials") | — |
+| Step name | Sentence case, verb first ("Add your credentials") | – |
 | Requirement | `Required` or `Optional` chip | Optional steps never block Continue |
 | Effort | "About 3 min" (a range when the variance is high: "20–30 min") | Every row, no exceptions |
 | Pay | `Paid · $X/hr` (standing tint) or `Unpaid · under 2 min` | **C1**: any step over 2 minutes that we require is paid. An unpaid step over 2 minutes fails design review |

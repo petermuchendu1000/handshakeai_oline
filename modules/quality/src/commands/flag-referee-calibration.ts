@@ -1,6 +1,6 @@
 /**
  * quality.FlagRefereeCalibration (16 §5.1, §4.12; system job `quality.scan_referee_calibration`, or a QA lead for
- * `comment_reported` / `self_requested`): records a calibration flag — a signal, never a sanction (C4).
+ * `comment_reported` / `self_requested`): records a calibration flag, a signal, never a sanction (C4).
  */
 import { defineCommand, isSystem, ok } from '@pantheons/kernel';
 import { QualityRefereeCalibrationFlagged } from '@pantheons/contracts/quality';

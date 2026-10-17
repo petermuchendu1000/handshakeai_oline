@@ -1,5 +1,5 @@
 /**
- * `e2e.j4_good_standing` — journey 4 of `32` §6, the suite `32` §12.3 and `33` §7.9 name.
+ * `e2e.j4_good_standing`, journey 4 of `32` §6, the suite `32` §12.3 and `33` §7.9 name.
  *
  * §12.3: "Restriction only with evidence and two people; notice sent; held lines only; release within
  * `SLA-RELEASE`; forfeiture refused before the appeal decision".
@@ -12,7 +12,7 @@
  *                                         through 18's kernel, with its notice and its SLA clock
  *   §6.2 Restriction .................... BLOCKED at `ops.DraftProposal`: a proposal needs at least one
  *                                         `standing.evidence_items` id and a `comms.template_versions` id, and
- *                                         nothing in the system can produce either — no command attaches evidence
+ *                                         nothing in the system can produce either, no command attaches evidence
  *                                         outside a module's own flow, and `comms.template_versions` is empty
  *                                         after the release sync
  *   §6.3 Fan-out of a restriction ....... UNREACHABLE (no restriction); the fan-out of the ACCOUNT REVIEW is
@@ -23,7 +23,7 @@
  *                                         created over lines that do not exist, and `pay.ForfeitHeldLines` is
  *                                         refused with no fraud finding and no decided appeal (M7, C5)
  *
- * The C16 half of §12.3 — "restriction only with evidence" — is asserted as the guard refusing, which is the only
+ * The C16 half of §12.3, "restriction only with evidence", is asserted as the guard refusing, which is the only
  * way to assert it without a restriction: `ops.DraftProposal` with an evidence id that is not an evidence item
  * must not produce a proposal.
  */
@@ -176,7 +176,7 @@ describeJourney('e2e.j4_good_standing', 'journey 4: a signal to a remedy, with p
 
   }, 1_800_000);
 
-  it('e2e.j4_good_standing — a signal to a remedy, as far as the journey runs today (32 §6, §12.3)', () => {
+  it('e2e.j4_good_standing, a signal to a remedy, as far as the journey runs today (32 §6, §12.3)', () => {
     report(`    steps reached: ${steps.all().map((s) => s.name).join(' → ')}`);
     report(`    signal ${signalId}, case ${caseId}, account review ${accountReviewId} respond by ${respondByAt}`);
     report(`    comms.template_versions: ${templateVersionCount}; standing.evidence_items: ${evidenceItemCount}`);
@@ -188,22 +188,22 @@ describeJourney('e2e.j4_good_standing', 'journey 4: a signal to a remedy, with p
     if (signalBlocker === '') expect(accountReviewId, 'no account review was opened, so §6.2 did not run').toMatch(/^[0-9a-f-]{36}$/);
   });
 
-  it('e2e.j4_good_standing_signal_blocked — §6.1\'s first step runs, or this is exactly the refusal that stops it', () => {
+  it('e2e.j4_good_standing_signal_blocked, §6.1\'s first step runs, or this is exactly the refusal that stops it', () => {
     if (signalBlocker === '') {
       report('    ops.RecordSignal ran: §6.1 is reachable');
       expect(signalId).toMatch(/^[0-9a-f-]{36}$/);
       return;
     }
     /**
-     * DEFECT, found by running this and NOT yet diagnosed to a line — reported with what is known rather than
+     * DEFECT, found by running this and NOT yet diagnosed to a line, reported with what is known rather than
      * with a guess. `ops.RecordSignal` answers `OPS.INTERNAL {"sqlstate":"42501"}`: a Postgres
      * `insufficient_privilege` carrying NO `relation` and NO `constraint`, which `driverErrorDetails`
-     * (`packages/kernel/src/command.ts`) would have included for a table or constraint — so it is a SCHEMA or
+     * (`packages/kernel/src/command.ts`) would have included for a table or constraint, so it is a SCHEMA or
      * FUNCTION privilege, not a table grant or an RLS policy.
      *
      * What was checked, so the owner does not repeat it: `writer_ops` holds INSERT, SELECT and UPDATE on
      * `ops.ts_signals`; the `ts_signals__insert__writer` RLS policy is `with check (true)` for `writer_ops`; the
-     * exact INSERT the command issues — including `on conflict (dedupe_key) do nothing returning id` — succeeds
+     * exact INSERT the command issues, including `on conflict (dedupe_key) do nothing returning id`, succeeds
      * as `writer_ops` under the same `request.jwt.claims` the command sets; `platform.record_audit`,
      * `platform.start_clock` and `platform.scope_digest` are all SECURITY DEFINER and executable by
      * `writer_ops`. `writer_ops` has NO `USAGE` on schema `profile`, which is the one privilege gap found, and
@@ -217,7 +217,7 @@ describeJourney('e2e.j4_good_standing', 'journey 4: a signal to a remedy, with p
     report(`    [BLOCKED] ops.RecordSignal → ${signalBlocker}`);
   });
 
-  it('e2e.j4_good_standing_review_has_notice_and_clock — an account review starts a response window and a Standing event, and the practitioner is told (C4)', async () => {
+  it('e2e.j4_good_standing_review_has_notice_and_clock, an account review starts a response window and a Standing event, and the practitioner is told (C4)', async () => {
     // §6.2: `standing.account_review.opened` with `SLA-APPEAL`/response window, and 22's S-28.1 notice. "Notice
     // sent" is asserted as the notice ROW the comms module wrote, not as a command's return value.
     if (signalBlocker !== '') {
@@ -242,7 +242,7 @@ describeJourney('e2e.j4_good_standing', 'journey 4: a signal to a remedy, with p
     expect(Number(clocks[0]?.n ?? '0'), 'the account review started no SLA clock, so there is no promise to keep (C4)').toBeGreaterThan(0);
   });
 
-  it('e2e.j4_good_standing_review_fanout — every consumer §6.3 names for standing.account_review.opened either processed it or is recorded as broken', async () => {
+  it('e2e.j4_good_standing_review_fanout, every consumer §6.3 names for standing.account_review.opened either processed it or is recorded as broken', async () => {
     // §6.3's table: 22 (S-28.1), 17 (hold proposal, CF-02), 19 (ApplyRecordSharingPause), 24 (Advocate).
     if (signalBlocker !== '') {
       const none = (await j.receipts()).filter((r) => r.eventType === 'standing.account_review.opened');
@@ -262,14 +262,14 @@ describeJourney('e2e.j4_good_standing', 'journey 4: a signal to a remedy, with p
     }
   });
 
-  it('e2e.j4_good_standing_restriction_requires_evidence — a restriction cannot be proposed on an id that is not an evidence item (C16)', () => {
+  it('e2e.j4_good_standing_restriction_requires_evidence, a restriction cannot be proposed on an id that is not an evidence item (C16)', () => {
     // §12.3's "restriction only with evidence". The guard is asserted by giving the command an evidence id that
     // is not an evidence item: it must refuse. C16 also says detector output alone is not evidence, which is the
     // `detectorOnlyEvidence` guard in the same command.
     if (signalBlocker !== '') {
       // The guard cannot be exercised without a case to propose against, and the reason is named.
       expect(proposalRefusal, `a restriction proposal was drafted although no case could be opened (${signalBlocker})`).toBe('');
-      report(`    C16's guard is unreachable: no case exists — ${signalBlocker}`);
+      report(`    C16's guard is unreachable: no case exists, ${signalBlocker}`);
       return;
     }
     expect(
@@ -279,14 +279,14 @@ describeJourney('e2e.j4_good_standing', 'journey 4: a signal to a remedy, with p
     report(`    ops.DraftProposal → ${proposalRefusal}`);
   });
 
-  it('e2e.j4_good_standing_held_lines_only — a hold cannot be created over a line that does not exist, so no pay can be held that is not named (C5)', () => {
+  it('e2e.j4_good_standing_held_lines_only, a hold cannot be created over a line that does not exist, so no pay can be held that is not named (C5)', () => {
     // §12.3's "held lines only": a hold names its lines, and 17 refuses a hold whose lines it cannot find. That
     // is the assertion available without a pay line; the "everything else is paid in normal runs" half needs one.
     expect(holdRefusal, 'pay.CreateHold accepted a line id that is not a pay line, so a hold could be created over pay nobody named (C5)').not.toBe('');
     report(`    pay.CreateHold → ${holdRefusal}`);
   });
 
-  it('e2e.j4_good_standing_forfeiture_refused — forfeiture is refused with no fraud finding and no decided appeal (M7, C5, CF-05)', () => {
+  it('e2e.j4_good_standing_forfeiture_refused, forfeiture is refused with no fraud finding and no decided appeal (M7, C5, CF-05)', () => {
     // §12.3's last clause, and §5.8 M7: "Forfeiture only with a fraud-finding DR from 25 and after the appeal is
     // decided". Asserted on the command, with a fraud-finding id that is not a fraud finding.
     expect(
@@ -296,7 +296,7 @@ describeJourney('e2e.j4_good_standing', 'journey 4: a signal to a remedy, with p
     report(`    pay.ForfeitHeldLines → ${forfeitRefusal}`);
   });
 
-  it('e2e.j4_good_standing_standing_status — the subject\'s Standing status reflects the open review (18 §2 precedence)', async () => {
+  it('e2e.j4_good_standing_standing_status, the subject\'s Standing status reflects the open review (18 §2 precedence)', async () => {
     const rows = await j.sql<{ status: string }>(`select status from standing.standing_statuses where practitioner_id = $1`, [subject.practitionerId ?? '']);
     report(`    standing status: ${rows.map((r) => r.status).join(', ') || 'no row'}`);
     // §6.6: `good_standing → review : standing.account_review.opened`, with precedence
@@ -309,7 +309,7 @@ describeJourney('e2e.j4_good_standing', 'journey 4: a signal to a remedy, with p
     expect(rows.map((r) => r.status), 'an open account review did not move the Standing status to `review` (§6.6), so E-41 and 10\'s limited-access shell read the wrong state').toEqual(['review']);
   });
 
-  it('e2e.j4_good_standing_decision_records — the case and the review are each recorded as a decision with reasons (C4, C8)', () => {
+  it('e2e.j4_good_standing_decision_records, the case and the review are each recorded as a decision with reasons (C4, C8)', () => {
     const counts = steps.all().map((s) => `${s.name}=${s.decisionRecords}`);
     report(`    DR per step: ${counts.join(', ')}`);
     if (signalBlocker !== '') {
@@ -327,11 +327,11 @@ describeJourney('e2e.j4_good_standing', 'journey 4: a signal to a remedy, with p
     expect(steps.of('signal').decisionRecords, 'recording a signal wrote a Decision Record; AP4 says 25 records signals only, and a signal is not a decision about anybody').toBe(0);
   });
 
-  it('e2e.j4_good_standing_journal_balanced — the journal balances after every step of journey 4, and no pay moved', () => {
+  it('e2e.j4_good_standing_journal_balanced, the journal balances after every step of journey 4, and no pay moved', () => {
     for (const s of steps.all()) {
       expect(s.journalImbalanceMinor, `after step "${s.name}" the journal was out by ${s.journalImbalanceMinor} minor units (M1)`).toBe('0');
     }
-    // §6.5's first row: "Signal, case open — nothing; all lines keep flowing". With no lines, the assertion is
+    // §6.5's first row: "Signal, case open, nothing; all lines keep flowing". With no lines, the assertion is
     // that nothing posted at all.
     const last = steps.all()[steps.all().length - 1];
     expect(last?.journalLines ?? 0, 'journey 4 posted to the journal although nothing should move before a hold (§6.5)').toBe(0);
@@ -354,7 +354,7 @@ describeJourney('e2e.j4_good_standing', 'journey 4: a signal to a remedy, with p
    * though the restriction is not.
    */
   it.skip(
-    'e2e.j4_good_standing_restriction_onward — §6.2\'s restriction, §6.3\'s fan-out and §6.4–§6.5\'s appeal, remedies and release within SLA-RELEASE — BLOCKED BY ops.DraftProposal needing a standing.evidence_items id no command can create for a T&S case, and a comms.template_versions id in a table the release sync leaves empty',
+    'e2e.j4_good_standing_restriction_onward, §6.2\'s restriction, §6.3\'s fan-out and §6.4–§6.5\'s appeal, remedies and release within SLA-RELEASE, BLOCKED BY ops.DraftProposal needing a standing.evidence_items id no command can create for a T&S case, and a comms.template_versions id in a table the release sync leaves empty',
     () => {
       expect.fail('unreachable: no evidence item and no notice template can be created');
     },

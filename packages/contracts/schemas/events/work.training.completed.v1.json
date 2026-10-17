@@ -15,10 +15,24 @@
         "$ref": "#/$defs/EntityId"
       },
       "engagement_id": {
-        "$ref": "#/$defs/EntityId"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/EntityId"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "placement_id": {
-        "$ref": "#/$defs/EntityId"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/EntityId"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "session_id": {
         "$ref": "#/$defs/EntityId"
@@ -29,7 +43,6 @@
       "training_module_id",
       "standard_version_id",
       "engagement_id",
-      "placement_id",
       "session_id"
     ],
     "additionalProperties": {},

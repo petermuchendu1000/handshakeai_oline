@@ -13,7 +13,14 @@
       },
       "purpose": {},
       "engagement_id": {
-        "$ref": "#/$defs/EntityId"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/EntityId"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "qualification_attempt_id": {
         "$ref": "#/$defs/EntityId"

@@ -43,12 +43,12 @@ A cut is allowed only if all five hold. Anything that fails a rule stays in scop
 | Brief families | Pairwise, ranked and rubric (W-03) | Pairwise and ranked only. W-03 moves to v1 | 1 week | The first lab must fit pairwise or ranked work (`90` §6.3) |
 | Payout rails | Stripe Connect, Global Payouts and Wise | Stripe Connect countries only. M-13 says so from the rail table | 1 week | Narrower supply until v1 |
 | Identity and credentials | Didit, registry lookups, AI CV import in M4 | Beta: Stripe Connect's own KYC for payees; credentials checked by staff on A-04 with method and evidence; profile typed in by hand. Didit and CV import arrive for public MVP | 2 weeks before the beta | More staff time per applicant; fine for 25 people. Removes Didit and Anthropic contracts (D-43) from the beta path |
-| Matching | Match runs, allowlisted factors and parity checks in M5 | Beta: staff hand-pick the panel on A-08 (capacity rule C7 still enforced by `vetting.c7_admit_blocked_at_capacity`). Match runs arrive for public MVP | 1 week before the beta | — |
+| Matching | Match runs, allowlisted factors and parity checks in M5 | Beta: staff hand-pick the panel on A-08 (capacity rule C7 still enforced by `vetting.c7_admit_blocked_at_capacity`). Match runs arrive for public MVP | 1 week before the beta | – |
 | Quality depth | Gold sets, calibration, pilot and agreement statistics in M6 | Beta: Referee review, rework and challenges (C10). Gold, calibration and agreement statistics arrive for public MVP | 2 weeks before the beta | No agreement figures shown to the lab during the beta |
 | Endings, Standing and appeals (E-40 to E-43, A-21 to A-25) | Full self-serve flows in M8 | Beta: the kernel commands (`OpenAccountReview`, `ImposeRestriction`, ending notices with `CalculateWindDown`) exist and are run by staff under runbooks; notices reach the person by email and in-app; appeals come in through support and are decided by the external reviewer as a DR. Pages arrive for public MVP. C2 and C4 stay pre-live throughout | 3 weeks before the beta | More manual work if an ending or restriction happens in the beta, which is unlikely at 25 people |
 | Template manager (A-30) | M9 | Templates edited in code until v1 | 1 week | Each notice copy change needs a deploy |
 | Marketing (M-03 and others) | 17 pages in M10, M-03 for three fields | Beta: invite-only, with no public marketing. Public MVP: pages that carry commitments, legal pages and one field for M-03 | 1 week | Weaker acquisition at launch |
-| Private beta in M11 | 2 weeks at the end | Replaced by the 12-week Founding Beta; M11 keeps 2 weeks of hardening | 2 weeks | — |
+| Private beta in M11 | 2 weeks at the end | Replaced by the 12-week Founding Beta; M11 keeps 2 weeks of hardening | 2 weeks | – |
 
 ## 4. Founding Beta scope
 
@@ -94,11 +94,11 @@ A-27 decides which of these move to `claimed` for the beta. That needs counsel's
 | F4 | Beta supply, demand and work | 6 | 21 Feb 2027 | Offers, signatures and onboarding (E-17 to E-21); A-04 to A-09 for staff-run lab setup; Standards with Rule Lock; Referee review, rework and challenges; delivery batches without the lab UI |
 | F5 | Beta money, notices and support | 3 | 14 Mar 2027 | Stripe Connect live behind `pay.payouts_enabled`; E-29 to E-33; A-16, A-17; S-24 to S-28; support desk A-31 and E-53; the five runbooks |
 | F6 | Beta hardening | 2 | 28 Mar 2027 | `90` §8 security and money items; restore drill; RB-01 rehearsal; legal pages S-13 to S-16 signed by counsel |
-| — | **Founding Beta opens** | — | **29 Mar 2027** | — |
+| – | **Founding Beta opens** | – | **29 Mar 2027** | – |
 | F7 | Public-MVP supply and quality depth | 6 | 9 May 2027 | Didit, CV import, credential registries, matching runs, gold, calibration, pilot and agreement statistics; lab read pages |
 | F8 | Public-MVP Standing, privacy and site | 4 | 6 Jun 2027 | E-40 to E-43, A-21 to A-25; data export and deletion; retention; marketing and trust pages |
 | F9 | Launch hardening | 2 | 20 Jun 2027 | `90` §8 in full; A-27 sign-off |
-| — | **Public MVP launch** | — | **about 21 Jun 2027** | — |
+| – | **Public MVP launch** | – | **about 21 Jun 2027** | – |
 
 ```mermaid
 gantt

@@ -94,7 +94,7 @@ export function formatBytes(bytes: number, locale = 'en-GB'): string {
 
 /** A SHA-256 shown short but copyable in full: the first 12 characters, with the whole digest as the title. */
 export function Checksum({ sha256 }: { sha256: string | null }) {
-  if (sha256 === null) return <span>—</span>;
+  if (sha256 === null) return <span>–</span>;
   return (
     <code className="pa-mono" title={sha256}>
       {sha256.slice(0, 12)}…

@@ -1,17 +1,17 @@
 /**
  * Fixtures the projects share.
  *
- *  - `traffic`  — every request the page made and the body of every text-ish response, which is what
+ *  - `traffic`, every request the page made and the body of every text-ish response, which is what
  *                 the `privacy` project asserts over ("the HTML and every response body contain no
  *                 canary token"; "every network request goes to our hosts only", 33 §7.9).
- *  - `axe`      — an `@axe-core/playwright` run bound to the current page with the WCAG tags 01 §3.7
+ *  - `axe`, an `@axe-core/playwright` run bound to the current page with the WCAG tags 01 §3.7
  *                 names, for the `a11y` project.
- *  - `as`       — signs a seeded persona in on the current page (33 §7.9).
+ *  - `as`, signs a seeded persona in on the current page (33 §7.9).
  *
  * Response bodies are read as the responses arrive, not at assertion time: by then the page may have
  * navigated and the body is gone. Each read is a promise collected into a list and awaited once, so a
  * body that cannot be read (a redirect, a cached response) is recorded as unreadable rather than
- * silently dropped — a privacy scan that quietly skipped bodies would be the kind of gate this suite
+ * silently dropped, a privacy scan that quietly skipped bodies would be the kind of gate this suite
  * exists to remove.
  */
 import AxeBuilder from '@axe-core/playwright';

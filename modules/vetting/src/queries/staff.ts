@@ -145,7 +145,7 @@ export const getApplicantCase = defineQuery(GetApplicantCase, {
       steps: await stepViews(ctx, steps),
       // A-03 reviews an applicant's practice, so the card carries the practice facts and nothing else. 11 masks
       // its own answer for staff (`identity` null, `masked` set), and this projection keeps the rest of 11's
-      // answer — CV parse state, links, pseudonyms, the owner-only identity block — out of 12's payload (X10,
+      // answer, CV parse state, links, pseudonyms, the owner-only identity block, out of 12's payload (X10,
       // PRF-6, principle 4). The local descriptor this replaces invented `headline`, `yearsOfPractice` and
       // `currentRole`, and typed `fields` and `languages` as string arrays, so 11's answer failed the re-parse
       // and this card showed no profile at all.

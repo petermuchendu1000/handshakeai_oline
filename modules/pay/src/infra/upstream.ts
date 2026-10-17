@@ -1,6 +1,6 @@
 /**
  * Queries 17 calls in other modules (17 §8). Where the owning contract now declares the descriptor, 17 imports and
- * re-exports it, so the shape 17 reads is the shape the owner validates — the registry resolves by name and checks
+ * re-exports it, so the shape 17 reads is the shape the owner validates, the registry resolves by name and checks
  * the output against the *owner's* descriptor, so a local copy that has drifted is a runtime defect, not a type
  * error. Only `work.ListClosedSessions` has no contract yet (37 §18), so 17 declares what 15 §4.12 promises; until
  * 15 registers it the call returns `WORK.QUERY_NOT_REGISTERED` and the work-log reconciliation reports nothing
@@ -49,7 +49,7 @@ export const WorkListClosedSessions = queryDescriptor({
 });
 
 /**
- * 11: the practitioner's declared residence and tax residence country — the pay country for a payee row (§3.11)
+ * 11: the practitioner's declared residence and tax residence country, the pay country for a payee row (§3.11)
  * and the tax form that follows from it. Owner, staff or system may call it, which covers accrual (system), E-33
  * (the practitioner) and ops.
  *
@@ -57,7 +57,7 @@ export const WorkListClosedSessions = queryDescriptor({
  * carries identity (document country, failure codes, handoff state, manual-review reasons), credentials and
  * background checks. 17 reading that would hand the pay module identity-verification detail it has no business
  * holding, so the gap stays open on **data-minimisation** grounds (C15; a module reads the least it needs), not
- * because the wide query is unavailable — it is available, and is the wrong contract.
+ * because the wide query is unavailable, it is available, and is the wrong contract.
  *
  * Until 11 registers it the call answers `PROFILE.QUERY_NOT_REGISTERED` and both callers degrade rather than
  * guess: an accrual still accrues and the payee is created later (§3.11 "Pay never waits for it"), and E-33 shows

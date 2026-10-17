@@ -126,7 +126,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
                   <Td>
                     <Status value={inv.status} />
                   </Td>
-                  <Td>{inv.dueOn ? formatDate(inv.dueOn) : '—'}</Td>
+                  <Td>{inv.dueOn ? formatDate(inv.dueOn) : '–'}</Td>
                 </tr>
               ))}
             </tbody>

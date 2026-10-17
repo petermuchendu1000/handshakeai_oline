@@ -17,7 +17,7 @@ const staff = (roles: readonly ('data_owner' | 'security_admin')[]) =>
  * A harness staff actor carries roles in its claims but NO real grant row in 10's tables, so `app.staff_can`
  * answers false for it and every staff-scoped select policy returns nothing. That is the policies working, not a
  * defect: a staff session without a grant must see nothing. It does mean this harness cannot exercise a command
- * whose own reads go through a staff policy — `@pantheons/testing/db` has no IAM grant fixture for modules other
+ * whose own reads go through a staff policy, `@pantheons/testing/db` has no IAM grant fixture for modules other
  * than 10. Where a command also admits the system actor, the test uses that; where it does not (ApproveChange is
  * deliberately two humans), the test asserts the half it can and the staff half stays covered by pgTAP.
  */
@@ -26,7 +26,7 @@ const systemActorFor = (job: `platform.${string}`) => dbActors.system(job);
 test('platform.business_days_are_holiday_aware: the reader 17 Pay was missing', async () => {
   await withRollback(async (h) => {
     // Thu 24 Dec 2026 + 2 business days skips Christmas Day and the Boxing Day substitute (28 Dec), so the two
-    // business days are Tue 29 and Wed 30 and the deadline is the END of Wed 30 — which `add_business_time`
+    // business days are Tue 29 and Wed 30 and the deadline is the END of Wed 30, which `add_business_time`
     // returns as the exclusive boundary, 31 Dec 00:00 London (the convention platform/business_calendars
     // already asserts). A weekday-only count, which is what 17 Pay had to do in its own domain, would answer
     // Mon 28 Dec: two whole days earlier than the promise.

@@ -1,4 +1,4 @@
-# ADR-0012: LLM use — CV parsing and AI assist on Cloudflare Workers AI
+# ADR-0012: LLM use, CV parsing and AI assist on Cloudflare Workers AI
 
 - **Status:** Accepted (10 Oct 2026). Live use of any model is still gated on D-43 (vendor terms signed off).
 - **Deciders:** Founder, with Claude

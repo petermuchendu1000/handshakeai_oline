@@ -749,7 +749,7 @@ Tables, state machines and the relay SQL are specified in `26_platform.md` §2.2
 | 6 | Several Cron Triggers (relay, clock sweep, backup, anchor, retention, pay-run kickoff) | **One** Cron Trigger `* * * * *` on `pantheons-jobs` runs `RelayOutbox` and `DispatchDueJobs`; every schedule is a row in **`platform.schedules`** declared in code (`jobs.ts`) and synced at deploy | Fits the 5-cron Workers Free limit, adding a job needs no Worker redeploy, every run lands in `job_runs`, and two-person rules apply to critical schedules (`26` PLT-7) |
 | 7 | DLQ "alerts through Sentry and Better Stack" | DLQ consumer runs `MarkConsumerDead` (receipt `dead` per subscriber without a `processed` receipt), alerts, raises the A-01 tile, pages the founder for commitment-critical consumers; staff replay with `RequestEventReplay` | Dead letters must be visible per consumer and replayable without touching consumers that succeeded |
 | 8 | Pay-run heartbeat only | **Six** Better Stack heartbeats: dispatcher (also covers relay lag), pay run, `platform.sweep_clocks`, DR anchoring, `platform.execute_retention`, nightly backup (`26` §4.4 step 5; heartbeat naming fixed in §11 X-13) | Each commitment-critical job must page when silent, not only when failing |
-| 9 | — | **After-commit nudge**: events marked `is_urgent` trigger one relay pass through the `RELAY` service binding right after commit | Sign-in follow-ups, protective locks and payout failures should not wait up to a minute; losing the nudge only costs that minute |
+| 9 | – | **After-commit nudge**: events marked `is_urgent` trigger one relay pass through the `RELAY` service binding right after commit | Sign-in follow-ups, protective locks and payout failures should not wait up to a minute; losing the nudge only costs that minute |
 | 10 | Four Workflows | Workflows are named after the job that starts them (§9.3); 26 adds `DataExportWorkflow`, `AuditExportWorkflow`, `RetentionWorkflow`, `SecurityPackWorkflow` | One naming rule for jobs and Workflows (§11 X-15) |
 
 ### 5.2 The pipeline at a glance
@@ -904,7 +904,7 @@ Rules added here:
 
 | State | Meaning | Who moves it | Visible where |
 |---|---|---|---|
-| (no row) | Not yet delivered to this consumer, or filtered out | — | — |
+| (no row) | Not yet delivered to this consumer, or filtered out | – | – |
 | `processed` | The consumer's writes committed with this receipt | `DeliverEvent` | A-29 per event |
 | `failing` | Last attempt failed; `attempts`, `last_error_code`, `last_error_ref` (ERR-…) set | `DeliverEvent` | A-29, A-01 platform tile when older than 15 min |
 | `dead` | Gave up (max attempts, poison, or queue DLQ) | `MarkConsumerDead` | A-01, A-29, Sentry, Better Stack; founder paged when the consumer is `critical` |
@@ -1233,23 +1233,23 @@ From the module documents' table classes (8 October 2026). Hash-chained tables i
 
 | Module | Append-only ledgers | Erasable companions |
 |---|---|---|
-| 10 IAM | `access_grants`, `access_grant_revocations` | — |
-| 11 Profile | `credential_verifications`, `work_authorisations` | — |
+| 10 IAM | `access_grants`, `access_grant_revocations` | – |
+| 11 Profile | `credential_verifications`, `work_authorisations` | – |
 | 12 Vetting | `application_events`, `vetting_decisions`, `qualification_results`, `qualification_result_criteria`, `qualification_brief_grades`, `jurisdiction_eligibility` | `vetting_texts` |
 | 13 Labs | `project_phase_changes`, `sow_signatures`, `standard_version_approvals`, `engagement_notice_acknowledgements`, `usage_records`, `usage_allocations`, `invoice_payments` | `sow_signature_texts` |
-| 14 Staffing | `intake_settings`, `demand_forecasts`, `expected_wait_publications`, `waitlist_notifications`, `offers`, `offer_revisions`, `document_signatures`, `placements`, `placement_rate_changes`, `ending_notice_amendments` | — |
+| 14 Staffing | `intake_settings`, `demand_forecasts`, `expected_wait_publications`, `waitlist_notifications`, `offers`, `offer_revisions`, `document_signatures`, `placements`, `placement_rate_changes`, `ending_notice_amendments` | – |
 | 15 Work | `submissions`, `submission_payloads`, `work_log_events`, `work_process_events`, `skips` | `work_log_notes` (erasable by retention) |
 | 16 Quality | `issue_messages`, `lab_issue_messages`, `challenge_decisions`, `referee_calibration_flags`, `adjudications`, `calibration_results`, `reference_disagreement_actions`, `agreement_snapshots`, `item_verdicts` | `quality_texts` |
 | 17 Pay | `pay_lines`, `pay_line_events`, `adjustments`, `wind_down_calculations`, `tax_documents`, `hold_lines`, `pay_dispute_lines`, `pay_dispute_messages`, `pay_run_item_lines`, `payout_attempt_events`, `fx_rates`, `statements`, `statement_lines`, `statement_documents`, **`journal_entries`** (v1 chain), `journal_postings`, `provider_report_lines`, `reconciliation_matches`, `provider_balance_snapshots` | dispute texts (erasable per D-08) |
 | 18 Standing | **`decision_records`**, `decision_chain_days` (status-guarded), `decision_chain_anchors`, `decision_chain_verifications`, `evidence_items`, `evidence_citations`, `conflict_exclusions`, `account_review_reasons`, `appeal_reason_responses`, `appeal_attachments`, `appeal_messages`, `outcome_feedback`, `standing_events` | `decision_record_texts` |
 | 19 Record | `level_assignments`, `share_link_items`, `record_snapshots` | `record_texts` |
-| 20 Ledger | `metric_computations`, `metric_values`, `data_quality_results`, `freeze_signoffs`, `publications`, `publication_artifacts`, `published_figures`, `restatements`, `project_ledger_exports` | — |
-| 21 Delivery | `delivery_batches`, `batch_items`, `batch_item_exclusions`, `delivery_files`, `batch_criterion_results`, `batch_acceptances`, `batch_rework_items` | — |
+| 20 Ledger | `metric_computations`, `metric_values`, `data_quality_results`, `freeze_signoffs`, `publications`, `publication_artifacts`, `published_figures`, `restatements`, `project_ledger_exports` | – |
+| 21 Delivery | `delivery_batches`, `batch_items`, `batch_item_exclusions`, `delivery_files`, `batch_criterion_results`, `batch_acceptances`, `batch_rework_items` | – |
 | 22 Comms | `message_deliveries`, `message_bodies`, `webhook_delivery_attempts` | message bodies (13 months) |
-| 23 Content | `legal_acceptances`, `article_feedback`, `benchmark_results` (`cookie_consents` dropped: one consent store `platform.analytics_consents`, `35` R-127) | — |
+| 23 Content | `legal_acceptances`, `article_feedback`, `benchmark_results` (`cookie_consents` dropped: one consent store `platform.analytics_consents`, `35` R-127) | – |
 | 24 Support | `ticket_events`, `ticket_ratings`, `ticket_escalations`, `advocate_assignments`, `privacy_request_events` | ticket bodies (`support_ticket_body` category) |
 | 25 Ops | `case_signals`, `case_findings`, `case_evidence_links`, `protected_consents`, `exposure_session_entries`, `no_penalty_audits`, `enforcement_test_results`, `commitment_signoffs`, `commitment_status_events`, `decision_samples` | `case_texts` |
-| 26 Platform | `outbox_events`, `webhook_inbox`, `audit_log` (partitioned), `deletion_receipts`, `sla_clock_events`, flag and parameter versions, `analytics_consents`, `incident_updates`; `job_runs` is append-mostly (one update at finish) | — |
+| 26 Platform | `outbox_events`, `webhook_inbox`, `audit_log` (partitioned), `deletion_receipts`, `sla_clock_events`, flag and parameter versions, `analytics_consents`, `incident_updates`; `job_runs` is append-mostly (one update at finish) | – |
 
 **Append-only, retention-deletable** (`00` §8.1, `35` R-126): `pay.tax_documents`, `ops.protected_consents`, `ops.exposure_session_entries`, `platform.webhook_inbox` are insert-only and never edited, but `app_retention` deletes whole rows with a receipt at the end of their retention period. Typed signature names and declaration details move to companion text tables (`staffing.document_signature_texts`, `profile.work_authorisation_texts`).
 
@@ -1321,7 +1321,7 @@ Every job declared in a module's §7, in module order (260 entries on 8 October 
 | `iam.confirm_account_erasures` | 10 | `*/15 * * * *` | cron | S | Moves `account_closures.status` `erasing` → `closed` and emits `iam.account_deletion.erasure_confirmed` when every registered eraser has a receipt; a missing receipt after `iam.erasure_confirmation_alert_hours` (24) alerts `data_owner` and opens a C15 incident (`35` R-123) |
 | `iam.after_commit_auth_calls` | 10 | queue `iam-after-commit` | queue | S | Retry; until it succeeds, `app.actor_kind()` already treats revoked sessions as anonymous |
 | `DataExportWorkflow` | 10 | event `iam.data_export.requested` | workflow + event | S | Per-step retry; `MarkDataExportFailed` after `iam.data_export_max_attempts`; alert |
-| `iam.watch_data_export_due` | 10 | `*/15 * * * *` | cron | B | — |
+| `iam.watch_data_export_due` | 10 | `*/15 * * * *` | cron | B | – |
 | `iam.expire_data_export_links` | 10 | `35 * * * *` | cron | S | Retry |
 | `iam.verify_sso_domains` | 10 | `41 * * * *` | cron | S | Stops after 72 h with an admin notice |
 | `iam.prune_unconfirmed_auth_users` | 10 | `17 3 * * *` | cron | S | Retry next day |
@@ -1397,7 +1397,7 @@ Every job declared in a module's §7, in module order (260 entries on 8 October 
 | `work.sync_brief_type_registry` | 15 | On deploy (post-migration step) | deploy/CI | S | Hash change for an existing version fails the deploy |
 | `work.credit_outage_time` | 15 | `platform.incident.updated` (resolved) | event | S | Retry; alert on DR failure (credit not applied without its DR) |
 | `work.expire_problem_report_slas` | 15 | Via 26 SLA clocks (`SLA-PROBLEM-ACK`) | event | S | Breaches recorded, never silenced (AP13) |
-| `work.estimate_accuracy_alert` | 15 | `0 6 * * *` | cron | B | — |
+| `work.estimate_accuracy_alert` | 15 | `0 6 * * *` | cron | B | – |
 | `quality.release_stale_reviews` | 16 | `*/15 * * * *` | cron | S | retried next tick; alert if > 50 stale |
 | `quality.expire_challenge_drafts` | 16 | `5 * * * *` | cron | S | next tick |
 | `quality.compute_agreement` (daily) | 16 | `20 2 * * *`, Workflow fan-out, one step per active project | cron + workflow | S | step retries ×3 with backoff; run `failed` → ops alert; pages keep the previous snapshot with its as-of |
@@ -1436,7 +1436,7 @@ Every job declared in a module's §7, in module order (260 entries on 8 October 
 | `pay.rebuild_projections` | 17 | `0 3 * * 0` | cron | S | Alert; never swaps a drifting projection silently |
 | `pay.settle_payee_balances` | 17 | `pay.payout.succeeded` for `closure_pending` payees; `30 5 * * *` | cron + event | S | Retry; 10's daily re-evaluation is the second backstop |
 | `pay.open_accounting_period` | 17 | `5 0 1 * *` | cron | S | Retry |
-| `pay.period_close_reminder` | 17 | `0 9 3 * *` | cron | B | — |
+| `pay.period_close_reminder` | 17 | `0 9 3 * *` | cron | B | – |
 | `pay.export_journal` | 17 | on `CloseAccountingPeriod` | event | S | Retry; alert |
 | `pay.issue_annual_tax_documents` (v1) | 17 | `0 6 10 1 *` | cron | S | Retry; alert before the statutory deadline (31 Jan for 1099-NEC) |
 | `standing.seal_chain_day` | 18 | `15 0 * * *` | cron | C ★ | Retry every 5 min; alert if a day is unsealed at 01:00 |
@@ -1474,7 +1474,7 @@ Every job declared in a module's §7, in module order (260 entries on 8 October 
 | `ledger.open_quarter` | 20 | `5 0 1 1,4,7,10 *` | cron | S | alert on failure |
 | `ledger.start_freeze` | 20 | `15 4 * * *` (daily check) | cron | S | alert |
 | `ledger.freeze_quarter` | 20 | Workflow, started by `StartFreezeComputation` / `RecomputeFreeze` | workflow | S | per-step retries (5, exponential); persistent failure leaves checklist false |
-| `ledger.freeze_reminders` | 20 | `0 13 * * 1-5` | cron | B | — |
+| `ledger.freeze_reminders` | 20 | `0 13 * * 1-5` | cron | B | – |
 | `ledger.render_publication` | 20 | Workflow on `ledger.quarter.frozen` / `ledger.metric.restated` | workflow + event | S | retries; hash mismatch → stop and alert |
 | `ledger.publish_scheduled` | 20 | `* * * * *` piggybacks on the outbox relay tick | cron + event | S | alert if late by > 5 min |
 | `ledger.activate_definition_versions` | 20 | `10 0 1 1,4,7,10 *` | cron | S | alert |
@@ -1487,14 +1487,14 @@ Every job declared in a module's §7, in module order (260 entries on 8 October 
 | `delivery.push_to_destination` | 21 | Workflow from `DeliverBatch` / `RetryDelivery` | workflow | S | attempt `failed` with `next_retry_at` |
 | `delivery.retry_failed_deliveries` | 21 | `10 * * * *` | cron | S | then destination `failed`, notify lab and delivery lead |
 | `delivery.reverify_destinations` | 21 | `45 4 * * *` | cron | S | two failures → `failed` |
-| `delivery.acceptance_reminders` | 21 | `0 14 * * 1-5` | cron | B | — |
+| `delivery.acceptance_reminders` | 21 | `0 14 * * 1-5` | cron | B | – |
 | `delivery.auto_accept_batches` | 21 | `20 * * * *` | cron | S | alert on failure (billing depends on it) |
-| `delivery.flag_late_schedules` | 21 | `5 1 * * *` | cron | B | — |
+| `delivery.flag_late_schedules` | 21 | `5 1 * * *` | cron | B | – |
 | `delivery.expire_batch_downloads` | 21 | `35 3 * * *` | cron | S | retry next day; alert if a batch is > 7 days past retention with files (`01` §3.3 target) |
 | `delivery.retire_export_schemas` | 21 | `55 3 * * *` | cron | S | flag otherwise |
 | `comms.notify` (subscribers) | 22 | Outbox events in §5.4 via `domain-events` queue | queue + event | S | Backoff, dead letter after 8 attempts; rights types → P1 alert |
 | `comms.deliver_messages` | 22 | `email` queue; plus `* * * * *` sweep of `queued` with `scheduled_for <= now()` | cron + queue | S | Provider outage → retries; > 15 min outage → Better Stack alert; status page not affected |
-| `comms.sweep_deferred` | 22 | `* * * * *` | cron | B | — |
+| `comms.sweep_deferred` | 22 | `* * * * *` | cron | B | – |
 | `comms.run_scheduled_notifications` | 22 | `*/5 * * * *` | cron | S | Condition query error → retry next run; 3 errors → cancel + alert |
 | `comms.send_digests` | 22 | `5 * * * *` (hourly; sends to users whose local 07:30 fell in the last hour) | cron | B | Skip and retry next hour |
 | `comms.apply_provider_status` | 22 | `webhooks` queue (Resend events) | queue + event | S | Dead letter → alert |
@@ -1502,10 +1502,10 @@ Every job declared in a module's §7, in module order (260 entries on 8 October 
 | `comms.deliver_webhooks` | 22 | `webhooks-out` messages on the `webhooks` queue + `* * * * *` retry sweep | cron + queue | S | Per-endpoint backoff; auto-disable; never blocks other tenants (one consumer invocation per delivery) |
 | `comms.reconcile_provider_status` | 22 | `17 * * * *` | cron | S | Leaves status; alerts if > 5% unknown |
 | `comms.budget_monitor` | 22 | `*/15 * * * *` and `1 0 * * *` (create next day row; `1 0 1 * *` month row) | cron | S | Alert to Better Stack + A-01 |
-| `comms.rights_delivery_watch` | 22 | `*/10 * * * *` | cron | B | — |
-| `comms.lint_drift` | 22 | `23 3 * * *` | cron | B | — |
+| `comms.rights_delivery_watch` | 22 | `*/10 * * * *` | cron | B | – |
+| `comms.lint_drift` | 22 | `23 3 * * *` | cron | B | – |
 | `comms.sync_catalogue` | 22 | Deploy hook | deploy/CI | S | Deploy blocked |
-| `comms.expire_reply_routes` | 22 | `41 2 * * *` | cron | B | — |
+| `comms.expire_reply_routes` | 22 | `41 2 * * *` | cron | B | – |
 | Retention (26 executor) | 22 | Daily (platform) | event | S | Receipt in `platform.deletion_receipts` |
 | `content.sync_release` | 23 | Post-deploy hook `/api/jobs/content.sync_release` | deploy/CI | S | Retry ×5; release marked `content_unsynced`; next deploy blocked; Sentry alert |
 | `content.preflight` | 23 | CI call per PR | deploy/CI | S | CI fails closed if unreachable |
@@ -1513,12 +1513,12 @@ Every job declared in a module's §7, in module order (260 entries on 8 October 
 | `content.legal_effective` | 23 | `5 0 * * *` in the entity zone (expressed in UTC by `CRON_TZ`) | cron | S | Alert to Legal on failure; pages keep showing the pending banner until it runs |
 | `content.render_legal_pdf` | 23 | `content.legal_document.published` | event | S | Retry; page shows "PDF being prepared" |
 | `content.reconcile_gates` | 23 | `30 2 * * *` | cron | S | Alert on any drift found |
-| `content.review_due` | 23 | `0 7 * * 1` | cron | B | — |
-| `content.expire_consents` | 23 | `15 3 * * *` | cron | B | — |
+| `content.review_due` | 23 | `0 7 * * 1` | cron | B | – |
+| `content.expire_consents` | 23 | `15 3 * * *` | cron | B | – |
 | `content.withdrawal_watch` | 23 | `0 * * * *` | cron | S | P2 alert |
-| `content.document_request_sla` | 23 | `0 * * * *` | cron | B | — |
-| `content.press_ack_watch` | 23 | `0 * * * *` | cron | B | — |
-| `content.reindex_search` | 23 | `content.document.published` | event | B | — |
+| `content.document_request_sla` | 23 | `0 * * * *` | cron | B | – |
+| `content.press_ack_watch` | 23 | `0 * * * *` | cron | B | – |
+| `content.reindex_search` | 23 | `content.document.published` | event | B | – |
 | Retention (26 executor) | 23 | Daily | event | S | Receipts |
 | `support.sync_contact_routes` | 24 | Deploy (post-migration) | deploy/CI | S | Deploy blocked |
 | `support.auto_resolve_waiting` | 24 | `17 * * * *` (hourly) | cron | S | Retry next hour; counts in desk health |
@@ -1584,15 +1584,15 @@ Workflows are used where a job waits (hours to weeks) or has many externally vis
 | `delivery.prepare_batch` | 21 | `PrepareBatch` (from `delivery.plan_batches` or size trigger) | Assemble content → `delivery.batch.prepared` → wait for `quality.agreement.computed` (batch scope) → criteria → `MarkBatchReady` | batch ID | `DatasetExportWorkflow` |
 | `delivery.push_to_destination` | 21 | `DeliverBatch`, `RetryDelivery` | Push files to the lab destination; attempts with `next_retry_at` | (batch, attempt) | `DatasetExportWorkflow` |
 | `ledger.freeze_quarter` | 20 | `StartFreezeComputation`, `RecomputeFreeze` | One step per metric version × scope → `CompleteFreezeComputation` | (freeze, run) | `LedgerFreezeWorkflow` |
-| `ledger.render_publication` | 20 | `ledger.quarter.frozen`, `ledger.metric.restated` (own) | Figures, CSV, JSON, PDF, signature → `MarkPublicationReady` | (publication, revision) | — |
-| `standing.anchor_chain_day` | 18 | After `standing.seal_chain_day` | FreeTSA and OTS requests → store receipts → sleep 6 h and upgrade OTS until attested | chain day | — (26 calls its heartbeat `standing.anchor_dr_chain`) |
+| `ledger.render_publication` | 20 | `ledger.quarter.frozen`, `ledger.metric.restated` (own) | Figures, CSV, JSON, PDF, signature → `MarkPublicationReady` | (publication, revision) | – |
+| `standing.anchor_chain_day` | 18 | After `standing.seal_chain_day` | FreeTSA and OTS requests → store receipts → sleep 6 h and upgrade OTS until attested | chain day |, (26 calls its heartbeat `standing.anchor_dr_chain`) |
 | `platform.execute_retention` | 26 | `17 2 * * *` | Per policy, target, as-of day and batch; legal-hold check; receipts | (policy, target, day) | `RetentionWorkflow` |
 | `ExportAuditLogWorkflow` (`platform.export_audit_log`, adopted in integration round 2) | 26 | `ExportAuditLog` (L-19) | Page `platform.audit_log_tenant_v` → file → sign → audit row | export ID | `AuditExportWorkflow` (retired, `35` R-134) |
 | `BuildSecurityPackWorkflow` (`platform.build_security_pack`, adopted in integration round 2) | 26 | L-20 "Download security pack" | Zip 23's diligence documents and the tenant's certificates | request ID | `SecurityPackWorkflow` (retired, `35` R-134) |
-| `quality.compute_agreement` (daily, weekly) | 16 | Cron fan-out | One step per active project, 3 retries | (project, schedule, date) | — |
-| `profile.parse_cv` | 11 | `platform.file.scanned` (clean CV) | Signed URL → `CvParser.parse` → `ApplyCvParseResult` | (cv, parser version) | — |
-| `work.process_item_import` (large files) | 15 | `ImportItems` | Per chunk, 5 retries | (import, chunk) | — |
-| `record.resign_codes` | 19 | `MarkSigningKeyCompromised` | Batches of `record.resign_batch_size` | (code, new key) | — |
+| `quality.compute_agreement` (daily, weekly) | 16 | Cron fan-out | One step per active project, 3 retries | (project, schedule, date) | – |
+| `profile.parse_cv` | 11 | `platform.file.scanned` (clean CV) | Signed URL → `CvParser.parse` → `ApplyCvParseResult` | (cv, parser version) | – |
+| `work.process_item_import` (large files) | 15 | `ImportItems` | Per chunk, 5 retries | (import, chunk) | – |
+| `record.resign_codes` | 19 | `MarkSigningKeyCompromised` | Batches of `record.resign_batch_size` | (code, new key) | – |
 
 Rule (adopted by `35` R-134, §11 X-15): the Workflow class is the PascalCase of its job name (the schema prefix is dropped, as in `35` R-134's example `staffing.issue_ending_notices` → `IssueEndingNoticesWorkflow`; so `ledger.freeze_quarter` → `FreezeQuarterWorkflow`), and ADR-0003's names (`WindDownWorkflow`, `DatasetExportWorkflow`, `LedgerFreezeWorkflow`) are retired. `PayRunWorkflow` and `DataExportWorkflow` keep their names as aliases because 17 and 10 use them throughout.
 
@@ -1678,9 +1678,9 @@ At one `job_runs` row per execution this is about 18,500 rows a day [est] before
 | `SLA-APP-DECIDE` | 12 | Ops §0.4 | D-39 (proposed 10 business days) | yes | yes |
 | `SLA-QUAL-RESULT` | 12 | Ops §0.4 | D-39 (proposed 5 business days) | yes | yes |
 | `SLA-CRED-VERIFY` | 11 | Ops §0.4 | per 11; pause reason `referred_to_trust_and_safety` (a DR, reported separately; R-136) | yes | yes |
-| `SLA-IDV-REVIEW` | 11 | — | `profile.idv_manual_review_business_days` | no | seed (R-136) |
+| `SLA-IDV-REVIEW` | 11 | – | `profile.idv_manual_review_business_days` | no | seed (R-136) |
 | `SLA-CHALLENGE` | 16 | C10 | per 16 | yes | yes |
-| `SLA-LAB-ISSUE` (v1) | 16 | — | operational, hours | no | seed (R-136) |
+| `SLA-LAB-ISSUE` (v1) | 16 | – | operational, hours | no | seed (R-136) |
 | `SLA-APPEAL` | 18 | C4 | `C4.appeal_sla_business_days` | yes | yes |
 | `SLA-RELEASE` | 17 (with 18 remedies) | C5 | `C5.release_sla_business_days` | yes | yes |
 | `SLA-HOLD-REVIEW` | 17 | C5 | `C5.hold_review_sla_business_days` | yes | yes |
@@ -1688,18 +1688,18 @@ At one `job_runs` row per execution this is about 18,500 rows a day [est] before
 | `SLA-PAY-RUN` | 17 | C5 | explicit `due_at` end of `scheduled_pay_on` | yes | yes |
 | `SLA-NOTICE` | 14 | C2 | per 14 | yes | yes |
 | `SLA-RULE-GRACE` | 13 | C3 | explicit `due_at` (release `effective_at`) | yes | yes |
-| `SLA-LEAD-REPLY`, `SLA-SOW-DRAFT` | 13 | — | operational | no | seed (R-136) |
-| `SLA-PROBLEM-ACK` | 15 | — | per 15 §11 Q-C3 | no | seed (R-136) |
+| `SLA-LEAD-REPLY`, `SLA-SOW-DRAFT` | 13 | – | operational | no | seed (R-136) |
+| `SLA-PROBLEM-ACK` | 15 | – | per 15 §11 Q-C3 | no | seed (R-136) |
 | `SLA-PROMOTION` (v1) | 19 | C18 | `C18.promotion_decision_business_days` (10) | no | seed (R-136) |
 | `SLA-WELFARE` | 25 | C14 | per 25 | yes | yes |
-| `SLA-TS-TRIAGE`, `SLA-LOCK-NOTIFY`, `SLA-LOCK-REVIEW` | 25 | — | operational | no | seed (R-136) |
-| `SLA-BREAK-GLASS-REVIEW` | 10 | — | operational | no | seed (R-136) |
-| `SLA-SUPPORT-HUMAN` | 24 | — | E-53 (1 business day) | yes | yes |
-| `SLA-SUPPORT-URGENT` | 24 | — | `support.urgent_reply_business_hours` (4) | no | seed (R-136) |
-| `SLA-SUPPORT-LAB-P1` … `-P4` | 24 | — (L-25) | `support.lab_p1_response_hours` (1 in hours; out of hours `support.lab_p1_out_of_hours_target`, MVP "next 8 hours, best effort", `35` R-163), P2 4, P3 8, P4 16 business hours | no | seed (R-136) |
+| `SLA-TS-TRIAGE`, `SLA-LOCK-NOTIFY`, `SLA-LOCK-REVIEW` | 25 | – | operational | no | seed (R-136) |
+| `SLA-BREAK-GLASS-REVIEW` | 10 | – | operational | no | seed (R-136) |
+| `SLA-SUPPORT-HUMAN` | 24 | – | E-53 (1 business day) | yes | yes |
+| `SLA-SUPPORT-URGENT` | 24 | – | `support.urgent_reply_business_hours` (4) | no | seed (R-136) |
+| `SLA-SUPPORT-LAB-P1` … `-P4` | 24 |, (L-25) | `support.lab_p1_response_hours` (1 in hours; out of hours `support.lab_p1_out_of_hours_target`, MVP "next 8 hours, best effort", `35` R-163), P2 4, P3 8, P4 16 business hours | no | seed (R-136) |
 | `SLA-PRIVACY-RESPONSE`, `SLA-PRIVACY-EXTENSION` | 24 | C15 | statutory (regime-specific) | no | seed (R-136) |
 | `SLA-LEDGER-PUBLISH` (v1) | 20 | C6 | open question in 20 | no | seed (R-136) |
-| `SLA-BREACH-AUTHORITY` | 26 with 25 | — (statutory) | `platform.breach_authority_notice_hours` (72) | no | seed (R-131, R-136) |
+| `SLA-BREACH-AUTHORITY` | 26 with 25 |, (statutory) | `platform.breach_authority_notice_hours` (72) | no | seed (R-131, R-136) |
 | `SLA-BREACH-NOTICE` | 26 with 25 | C15, C16 | `C15.breach_notice_hours`, `C16.lab_breach_notice_hours` (D-84) | no | seed (R-131, R-136) |
 
 Twelve codes (counting `-P1` to `-P4` separately) were used by modules with no definition in 26, beyond the six 26 already listed in Q-26-11; without a definition `StartClock` fails closed (§11 X-28). **Resolved by `35` R-136:** every code above is seeded by 26 (v1 rows for `SLA-LAB-ISSUE`, `SLA-PROMOTION`, `SLA-LEDGER-PUBLISH`), plus the breach clocks of R-131.
@@ -1712,7 +1712,7 @@ Twelve codes (counting `-P1` to `-P4` separately) were used by modules with no d
 
 | Layer | What fails | Retry | Gives up after | Then | Alert |
 |---|---|---|---|---|---|
-| Command transaction | Any error inside the producer's transaction | None inside; the caller retries with its `idempotency_key` (24 h, `platform.idempotency_keys`) or the Workflow step retries | — | Rollback: no state, no DR, no event (`26` PLT-1) | `ERR-…` reference to the user (S-07) |
+| Command transaction | Any error inside the producer's transaction | None inside; the caller retries with its `idempotency_key` (24 h, `platform.idempotency_keys`) or the Workflow step retries | – | Rollback: no state, no DR, no event (`26` PLT-1) | `ERR-…` reference to the user (S-07) |
 | After-commit nudge | Service-binding call to the relay | None (fire and forget) | 1 attempt | Next minute tick relays the event | None |
 | Relay hand-off | `sendBatch` to `domain-events` | `available_at = now + min(2^n, 300) s` | Never gives up | Event stays in `outbox_pending` | `relay_attempts >= 5`; oldest pending > 300 s withholds the dispatcher heartbeat |
 | Event delivery | Any subscriber of the message failed or was deferred | `message.retry`, delay `min(30 × 2^attempts, 3600) s` | 10 queue attempts (about 9 h), or the consumer's `maxAttempts` | DLQ → `MarkConsumerDead` for each subscriber without a `processed` receipt | Sentry + Better Stack; A-01 tile; founder paged for `critical` consumers |
@@ -1720,7 +1720,7 @@ Twelve codes (counting `-P1` to `-P4` separately) were used by modules with no d
 | Poison handler error | Payload parse failure, unknown version, invariant breach | No back-off | `platform.poison_max_attempts` (**proposed** 3) | `dead` immediately, without burning 9 hours of retries | As dead letter, tagged `poison` |
 | Inbound webhook | Provider ACL failed | As event delivery, on `webhooks-in` | 10 | `webhooks-in-dlq`; `platform.requeue_webhooks` re-enqueues inbox rows without a receipt after 2 min | Alert if unprocessed > 15 min |
 | Scheduled job | Handler error | New `job_runs` row with `attempt + 1` | `platform.job_max_attempts` (5) | Run stays `failed`; next slot runs normally | Alert; critical jobs also miss their heartbeat |
-| Stuck job | Running beyond `max_runtime_seconds` | — | — | `timed_out` by `platform.sweep_stuck_job_runs` (5 min) | Alert |
+| Stuck job | Running beyond `max_runtime_seconds` | – | – | `timed_out` by `platform.sweep_stuck_job_runs` (5 min) | Alert |
 | Workflow step | Step threw | Per step: exponential, limit per Workflow (3 to 5 in module docs) | Step limit | Workflow `errored`; `job_runs` failed; the next trigger or a manual run resumes from the failed step (instance ID is deterministic) | Alert; pay run pages |
 | Provider call inside a step | Timeout or unknown result | Never blind: resolve the unknown first (`pay.resolve_unknown_payouts`) and repeat only with the same provider idempotency key | `pay.unknown_max_lookups` | Manual resolution on A-16 | Alert |
 | Outbound lab webhook | Lab endpoint non-2xx | Per endpoint back-off (22 §4.6) | 22's attempt limit | Delivery `failed`; endpoint auto-disabled after repeated failures; `comms.webhook_endpoint.disabled` | Lab admins notified (S-30.7); 24 opens a system ticket |
@@ -1772,7 +1772,7 @@ A poison message is one that will fail the same way however often it is retried.
 | Payload fails the consumer's zod parse; unknown `version` | Poison | Producer shipped version 2 without dual-publishing | Dead after `platform.poison_max_attempts`; alert names producer and version |
 | Domain invariant breach the consumer declares impossible | Poison | 12's `RejectQualificationRework` (rework on a qualification brief, cap 0) | Dead and alert the owner (12 already specifies this) |
 | Precondition that cannot become true by waiting | Poison | 13's `onPilotDecided` when the project is paused | Dead with an A-07 alert; never a silent skip (13 already specifies this) |
-| Handler bug (unexpected exception) | Retryable until the limit | — | Normal dead letter, fix, replay |
+| Handler bug (unexpected exception) | Retryable until the limit | – | Normal dead letter, fix, replay |
 
 The ordering guard treats a `dead` receipt as "done" for later events (`26` PLT-4), so one poison event cannot stall its aggregate for longer than the poison limit.
 

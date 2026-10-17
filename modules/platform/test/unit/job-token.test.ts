@@ -47,7 +47,7 @@ describe('platform job tokens', () => {
 /**
  * The jobs Worker mints tick tokens with its OWN copy of this encoding (it must not pull in the module's
  * database dependencies), and this module verifies them. Two implementations of one wire format, in two
- * packages, with nothing between them — so the round trip is the only thing that keeps them honest.
+ * packages, with nothing between them, so the round trip is the only thing that keeps them honest.
  *
  * It did not, once: `mintTickToken` emitted `v1.<issuer>.<payload>.<sig>`, four parts, while `verifyJobToken`
  * and 36 §3 both specify three with the issuer INSIDE the payload. `peekIssuer` read part 1 as the payload,
@@ -61,7 +61,7 @@ describe('the jobs Worker mint against this verifier', () => {
 
   test('a tick token minted in the Worker verifies here', async () => {
     const token = await mintTickToken({ job: DISPATCH_JOB, runId: RUN_ID, secret: SECRET, nowSeconds: NOW });
-    // 36 §3: `v1.<payload b64url>.<hmac b64url>` — the issuer lives in the payload, not in a segment of its own.
+    // 36 §3: `v1.<payload b64url>.<hmac b64url>`, the issuer lives in the payload, not in a segment of its own.
     expect(token.split('.')).toHaveLength(3);
     expect(peekIssuer(token)).toBe('jobs');
     const v = await verifyJobToken({ token, secret: SECRET, expectedJob: DISPATCH_JOB, nowSeconds: NOW + 10 });

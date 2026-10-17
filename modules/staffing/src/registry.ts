@@ -245,7 +245,7 @@ export { jobs } from './jobs';
 /**
  * Jobs of kind `workflow`: the flow the jobs door runs, each of whose steps opens its own transaction (00 §10).
  * `staffing.issue_ending_notices` is declared `kind: 'workflow'` in `jobs.ts`, and until this map existed the door
- * refused it as `workflow_flow_missing` — so no ending notice was ever delivered, and C2's notice period could not
+ * refused it as `workflow_flow_missing`, so no ending notice was ever delivered, and C2's notice period could not
  * be kept (`docs/runbooks/RB-FT3-ending-notice.md`).
  */
 export const workflows = { 'staffing.issue_ending_notices': runIssueEndingNotices } as const;

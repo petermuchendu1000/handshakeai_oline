@@ -23,7 +23,7 @@ export function tDynamic(key: string, fallback: ProfileMessageKey, values: Reado
 
 /** The text for an error code from a command or query (`errors.<CODE>`), or the generic text with the reference. */
 export function errorText(code: string, ref: string | null): string {
-  return hasKey(`errors.${code}`) ? t(`errors.${code}` as ProfileMessageKey) : t('component.profileError.generic', { ref: ref ?? '—' });
+  return hasKey(`errors.${code}`) ? t(`errors.${code}` as ProfileMessageKey) : t('component.profileError.generic', { ref: ref ?? '–' });
 }
 
 /** SHA-256 (hex) of the exact copy shown, recorded with declarations and consents (E-08, E-10). */

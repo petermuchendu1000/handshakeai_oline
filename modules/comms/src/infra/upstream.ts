@@ -4,7 +4,7 @@
  * Every one of these is now published by its owner in `@pantheons/contracts/<owner>`, so 22 imports and re-exports
  * the owner's descriptor rather than mirroring it: the query registry resolves by **name** and validates the answer
  * against the **owner's** descriptor (`QueryRegistry.caller` → `executeQuery`), so a local copy is never checked
- * against anything — it only decides the type 22 sees. A local copy that drifts is therefore a run-time defect and
+ * against anything, it only decides the type 22 sees. A local copy that drifts is therefore a run-time defect and
  * not a type error. (The mirrors that stood here until now had drifted: the local `content.GetCopyGate` variant enum
  * read `pre_live` where 23 answers `prelive`, so a gate that is not live would have failed every `=== 'pre_live'`
  * test; `iam.GetContactPointConsents` was missing the two consent instants, and `iam.ListEligibleStaff` could not

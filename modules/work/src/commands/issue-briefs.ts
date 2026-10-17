@@ -122,15 +122,15 @@ export const IssueQualificationBriefs = defineCommand({
  * and the cap comes from 17's rate card for subject `calibration`.
  *
  * **The input is gold item ids, not work item ids**, because that is what `quality.calibration_round.issued`
- * carries (`gold_item_ids`; 16 §5.3 line 2196) and what 15 §5.2 line 1106 describes — "Briefs over the round's
+ * carries (`gold_item_ids`; 16 §5.3 line 2196) and what 15 §5.2 line 1106 describes, "Briefs over the round's
  * **gold items**". They are different id spaces, exactly as in `RefreshGoldCheckPool` below, so the mapping is
  * asked for through 16's published `ListGoldItemWorkItems` and the command fails closed when 16 cannot answer.
  *
  * It did not do that, and the consequence was silent: the ids went straight to `lockItemsById`, which looks up
  * `work.items.id`, so it matched nothing, the loop never ran, and the command returned
- * `ok({ briefIds: [], created: 0 })` — **no calibration brief was ever issued on E-20 or E-22**, with no error
- * anywhere. The `[decided in build]` note that used to sit here asserted the premise that made it look right —
- * that the round's `gold_item_ids` "are read as the work items 16 copies into the calibration pool" — and that
+ * `ok({ briefIds: [], created: 0 })`, **no calibration brief was ever issued on E-20 or E-22**, with no error
+ * anywhere. The `[decided in build]` note that used to sit here asserted the premise that made it look right,
+ * that the round's `gold_item_ids` "are read as the work items 16 copies into the calibration pool", and that
  * premise is false: nothing copies items into a calibration pool, and `pool_type = 'calibration'` is admitted by
  * the enum and reached by no path at all.
  */
@@ -216,7 +216,7 @@ export const IssueCalibrationBriefs = defineCommand({
  * ceiling sample and 15 could offer it to nobody" is a real outcome of the hand-off and has to be loud. 16 only
  * starts a measurement with ≥ 5 eligible raters in the field (`StartCeilingMeasurement`,
  * `INSUFFICIENT_CEILING_RATERS`), so an empty answer here means those Referees are not placed on the engagements
- * the sampled items belong to — which 16 cannot see and nobody would otherwise be told.
+ * the sampled items belong to, which 16 cannot see and nobody would otherwise be told.
  *
  * Idempotency is `(sample_request_id, item_id, practitioner_id)` (15 §5.1), carried in the database by
  * `uq_briefs__item_practitioner`: a `ceiling_rater` brief that already exists for a requested pairing counts as
@@ -303,8 +303,8 @@ export const IssueCeilingBriefs = defineCommand({
  * needs no action here.
  *
  * The input is **gold item** ids, not work item ids, because that is what `quality.gold_item.retired` carries
- * (`gold_item_id, reason, decision_record_id`; 16 §5.3). The two are different id spaces — the gold item is 16's
- * reference verdict, the work item is 15's copy of the content it refers to — and the mapping
+ * (`gold_item_id, reason, decision_record_id`; 16 §5.3). The two are different id spaces, the gold item is 16's
+ * reference verdict, the work item is 15's copy of the content it refers to, and the mapping
  * (`quality.gold_items.item_id`) is in 16's schema, which 15 may not read (`00` §4). So it is asked for through
  * 16's published `ListGoldItemWorkItems` (16 §5.2 via `35` R-070) and the command fails closed when 16 cannot
  * answer, rather than passing an id of the wrong space to `setItemStatus`, where it would match nothing on a good
