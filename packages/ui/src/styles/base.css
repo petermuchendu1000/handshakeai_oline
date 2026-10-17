@@ -43,9 +43,9 @@ video {
 }
 
 /* Typography roles -----------------------------------------------------------------------
- * Walden sets ONE rule for all six heading levels —
+ * Walden sets ONE rule for all six heading levels,
  *   `h1,h2,h3,h4,h5,h6,.h1..{color:#00334c;font-style:normal;font-weight:normal}`
- * — and then gives each level a named serif face (`"Noto Serif Bold"`, `"Noto Serif Semibold"`).
+ * and then gives each level a named serif face (`"Noto Serif Bold"`, `"Noto Serif Semibold"`).
  * So in this theme every heading is navy and serif, and the weight comes from the face, which
  * for a variable font means 700 (Bold) or 600 (Semibold). `--pa-heading` carries the navy; body
  * copy stays on `--pa-ink-900`, as it is in Walden's own theme. */
@@ -58,8 +58,8 @@ video {
  * reaching for `!important`.
  *
  * Stating it per class is what let the navy go missing from the most visible headings on the
- * site. Fifteen bespoke heading rules — `.mk-hero__title`, `.mk-section__title`,
- * `.pa-card__title`, `.pa-dialog__title` and the rest — set the serif face and then INHERITED
+ * site. Fifteen bespoke heading rules (`.mk-hero__title`, `.mk-section__title`,
+ * `.pa-card__title`, `.pa-dialog__title` and the rest) set the serif face and then INHERITED
  * their colour from body, so they rendered in body ink and no amount of changing a token could
  * have reached them. A heading element is now navy because it is a heading.
  */
@@ -91,7 +91,7 @@ video {
   font-weight: var(--pa-weight-bold);
   line-height: var(--pa-leading-heading);
   /* `--pa-leading-heading` is 1.33, measured off waldenu.edu's rendered `h2` (48px/64px). It was
-     1.5 — Walden's SMALL h2 rule — which at display sizes is half a line too airy. `.pa-h3` and
+     1.5, Walden's SMALL h2 rule, which at display sizes is half a line too airy. `.pa-h3` and
      `.pa-h4` take `--pa-leading-subhead`, which is that 1.5, because at 20px and 16px it is the
      ratio Walden actually uses. */
   font-optical-sizing: auto;
@@ -128,10 +128,13 @@ video {
 .pa-eyebrow {
   font-family: var(--pa-font-sans);
   font-size: 0.8125rem;
-  font-weight: var(--pa-weight-semibold);
-  font-variant-caps: small-caps;
+  font-weight: var(--pa-weight-bold);
+  /* Uppercase with tracking, not small-caps: small-caps leaves real capitals at full height, so a
+     label containing "AI" rendered with two letters towering over the rest. Walden sets its own
+     labels and nav in plain uppercase with letter-spacing, which is what this now matches. */
+  text-transform: uppercase;
   letter-spacing: var(--pa-tracking-eyebrow);
-  color: var(--pa-ink-700);
+  color: var(--pa-brand-text);
   margin: 0;
 }
 

@@ -16,7 +16,12 @@ import type {
 import { t } from '@/i18n/messages';
 import { Blocks, T } from './text';
 
-export function Hero({ hero, aside }: { hero: ContentHero; aside?: ReactNode }) {
+/**
+ * `children` render inside the text column, after the lede. M-01 passes its audience fork there so
+ * the action sits in the fold beside the aside, rather than below the hero where it left the text
+ * column short against a tall aside.
+ */
+export function Hero({ hero, aside, children }: { hero: ContentHero; aside?: ReactNode; children?: ReactNode }) {
   return (
     <header className={aside ? 'mk-hero mk-hero--split' : 'mk-hero'}>
       <div className="mk-hero__text">
@@ -49,6 +54,7 @@ export function Hero({ hero, aside }: { hero: ContentHero; aside?: ReactNode }) 
             <T value={hero.microline} />
           </p>
         ) : null}
+        {children}
       </div>
       {aside ? <div className="mk-hero__aside">{aside}</div> : null}
     </header>

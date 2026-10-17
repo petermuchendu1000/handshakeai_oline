@@ -44,6 +44,52 @@ function Fork({ audience }: { audience: Audience }) {
   );
 }
 
+/**
+ * The hero's right-hand element: one piece of the actual work, in place of the stat bar every
+ * competitor puts here ("$112/hr", "$80/hr average", "1K+ hired weekly").
+ *
+ * It earns the position for three reasons. It makes the headline literal, since the reader is
+ * watching a model be answered to. It shows the standard as machinery rather than as an adjective.
+ * And the flagged error is a reasoning failure rather than a number, so a litigator or a security
+ * engineer recognises the same shape in their own field without the example being in it.
+ *
+ * Marked as illustrative on the face of the card: it is a sample, not a published verdict, and it
+ * is not clinical guidance.
+ */
+function SampleItem() {
+  return (
+    <figure className="mk-item" aria-labelledby="item-caption">
+      <figcaption className="mk-item__head">
+        <span id="item-caption">{s['item.caption']}</span>
+        <span className="mk-item__field">{s['item.field']}</span>
+      </figcaption>
+      <div className="mk-item__q">
+        <span className="mk-item__label">{s['item.question.label']}</span>
+        {s['item.question']}
+      </div>
+      <div className="mk-item__a">
+        <span className="mk-item__label">{s['item.answer.label']}</span>
+        {s['item.answer.before']}
+        <mark>{s['item.answer.flagged']}</mark>
+        {s['item.answer.after']}
+      </div>
+      <div className="mk-item__verdict">
+        <span className="mk-item__pill">{s['item.verdict']}</span>
+        <p>{s['item.reason']}</p>
+      </div>
+      <p className="mk-item__clause">{s['item.clause']}</p>
+      <footer className="mk-item__foot">
+        <span>{s['item.reviewer']}</span>
+        <span aria-hidden="true">·</span>
+        <span>{s['item.agreement']}</span>
+        <span aria-hidden="true">·</span>
+        <span className="pa-tabular">{s['item.minutes']}</span>
+      </footer>
+      <p className="mk-item__caveat">{s['item.caveat']}</p>
+    </figure>
+  );
+}
+
 function ProofCard({ audience }: { audience: Audience }) {
   return (
     <aside className="mk-panel" aria-labelledby="proof-title">
@@ -87,11 +133,14 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
   return (
     <MarketingSite audience={audience} currentHref="/">
       <div className="mk-page" data-page-id={pageId}>
-        <Hero hero={page.hero} aside={<ProofCard audience={audience} />} />
-        <Fork audience={audience} />
+        <Hero hero={page.hero} aside={<SampleItem />}>
+          <Fork audience={audience} />
+        </Hero>
         <p className="pa-visually-hidden">
           {audience === 'labs' ? s['fork.status.labs'] : s['fork.status.practitioners']}
         </p>
+        {/* Proof sits after the fork rather than in the hero: claim first, receipt second. */}
+        <ProofCard audience={audience} />
         {audience === 'labs' ? (
           <Section section={section('lab-gates')} />
         ) : (

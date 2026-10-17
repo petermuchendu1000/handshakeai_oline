@@ -81,7 +81,7 @@
   "component.leaveList.invalidBody": "We could not read this link, so nothing changed. Write to us and a person will take the address off the list.",
   "component.leaveList.contact": "Contact a person",
   "component.legal.eyebrow": "Legal",
-  "component.legal.draftTitle": "Draft — not yet in force; pending legal review",
+  "component.legal.draftTitle": "Draft: not yet in force; pending legal review",
   "component.legal.draftBody": "This document is a working draft published so you can read it early. It does not apply to anyone yet. It will change after review by counsel, and the version that takes effect will be announced here with its effective date.",
   "component.legal.metaVersion": "Version",
   "component.legal.metaUpdated": "Last updated",

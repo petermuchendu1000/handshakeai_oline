@@ -80,7 +80,9 @@ export type PayLineRowProps = {
 /** One statement line (E-30): Date · Line type · Item · Estimate · Logged · Paid time · Rate · Amount · Query. */
 export function PayLineRow({ line, locale = 'en-GB', linkAs, queryLabel }: PayLineRowProps) {
   const A: ElementType = linkAs ?? 'a';
-  const dash = <span aria-label="not applicable">—</span>;
+  // An en dash, not an em dash: the em dash is banned house-wide (lexicon `em_dash`), and an
+  // empty numeric cell still needs a glyph. The accessible name carries the meaning.
+  const dash = <span aria-label="not applicable">–</span>;
   return (
     <>
       <tr

@@ -40,6 +40,13 @@ function words(phrase: string, flags = 'i'): RegExp {
 }
 
 export const BANNED_TERMS: readonly BannedTerm[] = [
+  /**
+   * House rule, founder's instruction (17 October 2026): the em dash is banned outright in every
+   * string this system produces, with no exception and no audience carve-out. It is the one entry
+   * here that is not drawn from a competitor teardown: it is ours, and it is absolute. En dashes
+   * stay legal because number ranges need them.
+   */
+  { id: 'em_dash', display: 'em dash', pattern: /\u2014/u, scope: 'all', useInstead: 'A comma, a colon, a semicolon, brackets or a full stop', sources: ['house rule'] },
   { id: 'contributor', display: 'contributor', pattern: words('contributors?'), scope: 'all', useInstead: 'Practitioner', sources: ['PB §5.2', '22', 'M §0', 'E §0', 'L §0'] },
   { id: 'tasker', display: 'tasker', pattern: words('taskers?'), scope: 'all', useInstead: 'Practitioner', sources: ['PB §5.2', '22', 'M §0', 'E §0', 'L §0'] },
   { id: 'labeler', display: 'labeler', pattern: /(?<![\p{L}\p{N}])label(?:l)?ers?(?![\p{L}\p{N}])/iu, scope: 'all', useInstead: 'Practitioner', sources: ['PB §5.2', '22', 'M §0', 'E §0', 'L §0'] },

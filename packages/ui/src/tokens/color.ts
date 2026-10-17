@@ -1,10 +1,10 @@
 /**
- * Colour tokens — the Walden brand palette.
+ * Colour tokens: the Walden brand palette.
  *
  * SOURCE OF TRUTH: Walden University's live theme `wal_base_2024`, read from the served
  * stylesheets of waldenu.edu (1.41 MB + 56.8 KB of CSS, extracted 2026-10-16). Every value below
  * is either
- *   (a) a LITERAL from that CSS — quoted with the rule it comes from, or
+ *   (a) a LITERAL from that CSS, quoted with the rule it comes from, or
  *   (b) a DERIVATION, marked `[derived]`: the same HSL hue and saturation as a named Walden
  *       colour, with lightness walked in 0.002 steps until the pairing it has to carry reaches
  *       WCAG 2.2 AA. The measured ratio is recorded on the line.
@@ -16,8 +16,8 @@
  * #aaaaaa (45) #008ea9 (45) #666666 (22) #5a5d66 (17) #1a1a1a (15) #8c0606 (11) #51a351 (9)
  * #003b4c (9) #00657c (6).
  *
- * THREE PLACES WALDEN'S OWN VALUES FAIL WCAG 2.2 AA, and what we do instead:
- *   1. Every Walden button turns green on hover — `background-color:#00a887;color:#ffffff` — which
+ * FOUR PLACES WALDEN'S OWN VALUES FAIL WCAG 2.2 AA, and what we do instead:
+ *   1. Every Walden button turns green on hover, `background-color:#00a887;color:#ffffff`, which
  *      measures 3.02:1 against the 4.5 AA needs for text. `action-hover` keeps the green hue and
  *      darkens it to the first point that carries white (5.03:1).
  *   2. Walden's form-control border is `input{border:1px solid #b0aeb0}` (2.2:1) and its hairline
@@ -25,8 +25,12 @@
  *      control boundary. `line-strong` darkens #aaaaaa to 3.03:1. Walden's #cccccc hairline is
  *      kept as `line`, which is decoration and carries no requirement.
  *   3. Walden Gold #fdb71a is 1.76:1 on white, so it cannot be text. It is kept exactly where
- *      Walden uses it — as a FILL with navy on top (`.e-btn--primary`, 7.58:1) — and `seal`,
+ *      Walden uses it, as a FILL with navy on top (`.e-btn--primary`, 7.58:1), and `seal`,
  *      `notice` are the same gold darkened until they can be read as text.
+ *   4. Walden's utility bar puts white on its brighter teal #008ea9, which measures 3.86:1: over
+ *      the 3:1 WCAG 1.4.3 needs for large text, under the 4.5:1 for body. `brand-bright` keeps the
+ *      literal and ./contrast.ts declares the pairing at 3, so the gate holds it to display sizes.
+ *      Body copy on a teal band belongs on `brand` #006580, which carries white at 6.62:1.
  *
  * WALDEN HAS NO DARK MODE. Its CSS contains no `prefers-color-scheme` block at all, so the whole
  * dark scale is derived: the ground is Walden navy #00334c taken down to a near-black, and every
@@ -51,6 +55,7 @@ export const colorTokenNames = [
   'on-action',
   'brand',
   'brand-bright',
+  'brand-text',
   'on-brand',
   'focus',
   'seal',
@@ -83,12 +88,13 @@ export const color: Readonly<Record<ThemeName, ColorScale>> = {
     paper: '#FAF8F6', // Walden literal: the page ground
     surface: '#FFFFFF', // Walden literal
     'surface-sunk': '#EEF4F5', // Walden literal: the pale blue-grey band
-    action: '#00334C', // Walden literal: `.e-btn--secondary{background-color:#00334c}` — the brand navy
+    action: '#00334C', // Walden literal: `.e-btn--secondary{background-color:#00334c}`: the brand navy
     'action-hover': '#007E65', // [derived] Walden hover green #00a887 darkened until white reads on it (5.03)
     'on-action': '#FFFFFF', // Walden literal: `.e-btn--secondary{color:#ffffff}` (13.31:1)
-    brand: '#006580', // Walden literal: the brand teal — utility bar, teal bands, active tab (125 uses, 2nd only to navy)
+    brand: '#006580', // Walden literal: the brand teal, utility bar, teal bands, active tab (125 uses, 2nd only to navy)
     'brand-bright': '#008EA9', // Walden literal: the brighter teal of the utility bar's APPLY NOW block
-    'on-brand': '#FFFFFF', // Walden literal: white on both teals (7.07:1 and 4.56:1)
+    'brand-text': '#006580', // Walden literal: the same teal where it is TYPE rather than a ground
+    'on-brand': '#FFFFFF', // Walden literal: white on `brand` 6.62:1; on `brand-bright` 3.86:1, display sizes only
     focus: '#00334C', // [derived] = action. Walden's theme sets no brand focus colour: every
     // `:focus` rule in its CSS is an inherited Drupal/jQuery-UI/Bootstrap
     // default (`outline:thin dotted #333`, `box-shadow:0 0 4px 3px blue`).
@@ -109,7 +115,7 @@ export const color: Readonly<Record<ThemeName, ColorScale>> = {
     // Walden ships no dark mode, so every value here is derived from a Walden hue (see the header).
     'ink-900': '#FAF8F6', // [derived] Walden's paper literal, inverted into the ink role
     heading: '#0098E2', // [derived] Walden navy lightened until it clears the ground and all four
-    // banner tints — a navy heading is impossible on a navy ground
+    // banner tints: a navy heading is impossible on a navy ground
     'ink-700': '#E5DBD1', // [derived]
     'ink-600': '#9498A1', // [derived] Walden #5a5d66 lightened; held a step above ink-500, as in light
     'ink-500': '#8A8A8A', // [derived] Walden #666666 lightened
@@ -124,8 +130,11 @@ export const color: Readonly<Record<ThemeName, ColorScale>> = {
     // The two brand teals are kept at their Walden literals in BOTH moods, which is the one place
     // the dark scale needs no derivation: they are band grounds, not text, and a teal band sits on
     // the near-black paper as readably as on white while carrying its own white type.
-    brand: '#006580', // Walden literal: white on it 7.07:1
-    'brand-bright': '#008EA9', // Walden literal: white on it 4.56:1
+    brand: '#006580', // Walden literal: white on it 6.62:1
+    'brand-bright': '#008EA9', // Walden literal: white on it 3.86:1, so display sizes only (see light)
+    // The one teal that CANNOT stay at its literal in the dark mood: as type on the near-black
+    // paper #006580 measures 2.86:1, so it is lightened until it carries the dark grounds.
+    'brand-text': '#00A1CC', // [derived] Walden teal lightened for type on the dark grounds
     'on-brand': '#FFFFFF', // Walden literal
     focus: '#00ABCC', // [derived] = action, as in light
     seal: '#CA8C02', // [derived] Walden Gold lightened to 4.5 on the dark grounds

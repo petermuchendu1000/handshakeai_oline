@@ -28,7 +28,7 @@
   font-family: var(--pa-font-serif);
   font-weight: var(--pa-weight-bold);
   font-size: var(--pa-text-38);
-  line-height: var(--pa-leading-tight);
+  line-height: var(--pa-leading-display);
   margin: var(--pa-space-2) 0 var(--pa-space-4);
   font-optical-sizing: auto;
 }
@@ -817,4 +817,115 @@
 .mk-page,
 .mk-hero > * {
   min-width: 0;
+}
+
+/* One item, as it arrives: the hero's right-hand element (M-01 block 3).
+   Mobile first. On a phone it is a full-width card under the hero text; the split only happens
+   at 1024px, where `.mk-hero--split` gives it its own column. */
+.mk-item {
+  margin: 0;
+  background: var(--pa-surface);
+  border: 1px solid var(--pa-line);
+  border-radius: var(--pa-radius-card);
+  box-shadow: var(--pa-shadow-popover);
+  overflow: hidden;
+}
+.mk-item__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pa-space-1) var(--pa-space-4);
+  align-items: baseline;
+  justify-content: space-between;
+  padding: var(--pa-space-3) var(--pa-space-4);
+  border-bottom: 1px solid var(--pa-line);
+  font-size: var(--pa-text-12);
+  font-weight: var(--pa-weight-bold);
+  letter-spacing: var(--pa-tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--pa-ink-600);
+}
+.mk-item__field {
+  color: var(--pa-brand-text);
+  background: var(--pa-surface-sunk);
+  border-radius: var(--pa-radius-chip);
+  padding: var(--pa-space-1) var(--pa-space-2);
+}
+.mk-item__label {
+  display: block;
+  font-size: var(--pa-text-12);
+  font-weight: var(--pa-weight-bold);
+  letter-spacing: var(--pa-tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--pa-ink-600);
+  margin-bottom: var(--pa-space-1);
+}
+.mk-item__q {
+  padding: var(--pa-space-4) var(--pa-space-4) var(--pa-space-2);
+  font-weight: var(--pa-weight-semibold);
+  line-height: var(--pa-leading-body);
+}
+.mk-item__a {
+  margin: 0 var(--pa-space-4);
+  padding: var(--pa-space-3);
+  background: var(--pa-surface-sunk);
+  border-radius: var(--pa-radius-chip);
+  font-size: var(--pa-text-14);
+  line-height: var(--pa-leading-body);
+  color: var(--pa-ink-700);
+}
+/* The flagged span: Walden gold as a highlight, which is the one place gold may carry text,
+   because the ink stays on the page colour and the gold sits behind it. */
+.mk-item__a mark {
+  background: rgba(253, 183, 26, 0.32);
+  color: inherit;
+  box-shadow: inset 0 -2px 0 var(--pa-seal-fill);
+  padding: 0 1px;
+}
+.mk-item__verdict {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pa-space-2);
+  align-items: center;
+  padding: var(--pa-space-4) var(--pa-space-4) 0;
+}
+.mk-item__verdict p {
+  margin: 0;
+  flex: 1 1 14rem;
+  min-width: 0;
+  font-size: var(--pa-text-14);
+  line-height: var(--pa-leading-body);
+}
+.mk-item__pill {
+  background: var(--pa-heading);
+  color: var(--pa-surface);
+  font-size: var(--pa-text-12);
+  font-weight: var(--pa-weight-bold);
+  letter-spacing: var(--pa-tracking-eyebrow);
+  text-transform: uppercase;
+  padding: var(--pa-space-1) var(--pa-space-2);
+  border-radius: var(--pa-radius-chip);
+}
+.mk-item__clause {
+  margin: var(--pa-space-2) var(--pa-space-4) 0;
+  padding-inline-start: var(--pa-space-3);
+  border-inline-start: 3px solid var(--pa-seal-fill);
+  font-size: var(--pa-text-14);
+  line-height: var(--pa-leading-body);
+  color: var(--pa-ink-600);
+}
+.mk-item__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pa-space-1) var(--pa-space-2);
+  margin-top: var(--pa-space-4);
+  padding: var(--pa-space-3) var(--pa-space-4);
+  background: var(--pa-surface-sunk);
+  border-top: 1px solid var(--pa-line);
+  font-size: var(--pa-text-12);
+  color: var(--pa-ink-600);
+}
+.mk-item__caveat {
+  margin: var(--pa-space-2) 0 0;
+  font-size: var(--pa-text-12);
+  color: var(--pa-ink-600);
 }

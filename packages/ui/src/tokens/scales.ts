@@ -1,5 +1,5 @@
 /**
- * Type, spacing, radius, elevation, motion and layout tokens — the Walden brand theme.
+ * Type, spacing, radius, elevation, motion and layout tokens: the Walden brand theme.
  *
  * Source: Walden University's live `wal_base_2024` CSS (see ./color.ts for how it was read).
  * Values quoted as `[Walden]` are literals from that stylesheet; the rest are marked and say
@@ -9,14 +9,14 @@
 
 export const fontFamily = {
   /**
-   * Display and headings only; never UI controls. [Walden] `"Noto Serif Bold", Times, serif` —
+   * Display and headings only; never UI controls. [Walden] `"Noto Serif Bold", Times, serif`:
    * every `h1..h6` in the theme is a Noto Serif face. We load the variable cut and keep
    * Walden's own `Times, serif` fallback behind it.
    */
   serif: "'Noto Serif Variable', 'Noto Serif', Times, serif",
   /**
    * All app UI, body copy, forms, tables. [Walden] `"Muli Bold"/"Muli Semibold"/"Muli Regular",
-   * Helvetica, Arial, sans-serif` — 168 of the theme's font-family declarations. Muli was
+   * Helvetica, Arial, sans-serif`, 168 of the theme's font-family declarations. Muli was
    * renamed Mulish upstream and is the same typeface; we load the variable cut and keep
    * Walden's own `Helvetica, Arial, sans-serif` fallback.
    */
@@ -45,7 +45,7 @@ export const fontSize = {
 } as const;
 
 /**
- * [Walden] ships three named cuts of each family — Regular, Semibold and Bold — so 400, 600 and
+ * [Walden] ships three named cuts of each family (Regular, Semibold and Bold), so 400, 600 and
  * 700 are the brand's weights and `bold` is what its headings and buttons use
  * (`font-family:"Noto Serif Bold"`, `font-family:"Muli Bold"`). 500 is not a Walden weight; it
  * is kept because the app's dense tables and 12px meta rows need a step between 400 and 600
@@ -54,7 +54,7 @@ export const fontSize = {
 export const fontWeight = { regular: 400, medium: 500, semibold: 600, bold: 700 } as const;
 
 /**
- * Every ratio here is a [Walden] size/line-height pair — but MEASURED OFF THE RENDERED PAGE, not
+ * Every ratio here is a [Walden] size/line-height pair, but MEASURED OFF THE RENDERED PAGE, not
  * read from one CSS rule, because Walden tightens its headings as they grow and a single ratio
  * gets the big ones wrong. On waldenu.edu's landing page, computed:
  *   `h1` 56px/72px = 1.286   ·   `h2` 48px/64px = 1.333   ·   `p` 16px/24px = 1.5
@@ -63,13 +63,13 @@ export const fontWeight = { regular: 400, medium: 500, semibold: 600, bold: 700 
  * did not read as Walden's.
  */
 export const lineHeight = {
-  /** [Walden] measured `h1` 56px/72px — display sizes tighten. */
+  /** [Walden] measured `h1` 56px/72px; display sizes tighten. */
   display: 1.29,
   /** [Walden] desktop `h3{font-size:2.625rem;line-height:3.5rem}`. */
   tight: 1.33,
   /** [Walden] measured `h2` 48px/64px. */
   heading: 1.33,
-  /** [Walden] `h2{font-size:2rem;line-height:3rem}` — the SMALL h2 only, at 32px and below. */
+  /** [Walden] `h2{font-size:2rem;line-height:3rem}`: the SMALL h2 only, at 32px and below. */
   subhead: 1.5,
   /** [Walden] body text is `1rem/1.5rem`; `line-height:1.5rem` is its commonest declaration. */
   body: 1.5,

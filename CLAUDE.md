@@ -9,12 +9,12 @@ tiers first, and record every paid-upgrade trigger in `docs/architecture/02_stac
 
 ## Where things are
 
-- `docs/working_agreement.md` — how we work (maximum concurrency, zero guesswork, screenshots for every UI change), decided business facts, and which services are connected. Read it first.
-- `docs/architecture/` — the system architecture (source of truth for how the system is built). Start at its `README.md`.
-- `docs/decisions/` — architecture decision records (ADR-NNNN). Add one for every significant choice.
-- `design_research/blueprint/` — product blueprint: 189 page specs with IDs (M marketing, E practitioner app, W workspace, L lab portal, A ops, S system) and `09_decision_register.md` (open business decisions).
-- `competitor_research/Positioning and messaging playbook.md` — positioning, lexicon, the 22 commitments (C1–C22). UI copy must follow its lexicon and never state a commitment as live until it is.
-- `reports/`, `research_notes/`, `competitor_research/analysis/` — background research. Reference only.
+- `docs/working_agreement.md`: how we work (maximum concurrency, zero guesswork, screenshots for every UI change), decided business facts, and which services are connected. Read it first.
+- `docs/architecture/`: the system architecture (source of truth for how the system is built). Start at its `README.md`.
+- `docs/decisions/`: architecture decision records (ADR-NNNN). Add one for every significant choice.
+- `design_research/blueprint/`: product blueprint: 189 page specs with IDs (M marketing, E practitioner app, W workspace, L lab portal, A ops, S system) and `09_decision_register.md` (open business decisions).
+- `competitor_research/Positioning and messaging playbook.md`: positioning, lexicon, the 22 commitments (C1–C22). UI copy must follow its lexicon and never state a commitment as live until it is.
+- `reports/`, `research_notes/`, `competitor_research/analysis/`: background research. Reference only.
 
 ## Non-negotiable product principles
 
@@ -23,6 +23,16 @@ tiers first, and record every paid-upgrade trigger in `docs/architecture/02_stac
 3. No worker spyware: no screenshots, webcam, keystroke logging. Work time counts only focused time on an open brief.
 4. Labs see practitioners pseudonymously by default.
 5. Never invent statistics, testimonials, logos or quotes in UI copy.
+
+## House rules (never broken)
+
+1. **No em dashes. Anywhere.** Not in UI copy, not in documents, not in code comments, not in commit
+   messages, not in replies. Use a comma, a colon, a semicolon, brackets or a full stop. The rule is
+   enforced, not remembered: `em_dash` is in `packages/lexicon/src/banned.ts`, so `pnpm run copy:lint`
+   fails on one. En dashes stay legal for number ranges.
+2. **Mobile first.** Design and write the CSS for 390px first, then add complexity upward with
+   `min-width` queries. A layout that starts at desktop and collapses is the wrong way round: it
+   leaves the phone with whatever survived, and the phone is where practitioners read.
 
 ## Engineering rules
 

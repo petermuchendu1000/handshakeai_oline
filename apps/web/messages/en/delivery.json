@@ -46,7 +46,7 @@
   "L-16.header.lede": "What is in this batch, who produced it, and how it was judged.",
   "L-16.unavailable": "The datasheet isn't available right now. Please check back shortly.",
   "L-16.notFound": "This datasheet isn't available.",
-  "L-16.status.draft": "Draft — final at delivery",
+  "L-16.status.draft": "Draft: final at delivery",
   "L-16.status.final": "Final",
   "L-16.correctionBanner": "This datasheet was corrected on {on}. The delivered record (and its signed manifest) is unchanged.",
   "L-16.section.header": "Header",

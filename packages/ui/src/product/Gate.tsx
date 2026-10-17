@@ -27,7 +27,7 @@ export function resolveGateVariant(state: {
  * The words a variant puts on the page, normalised for comparison: whitespace collapsed and
  * case folded. It walks `children`, so a variant wrapped in markup (`<p>{t('…')}</p>`) is
  * compared by what it says rather than by element identity. A variant whose words cannot be
- * read here — a component that renders its own text — yields `''`, which the caller treats as
+ * read here, in a component that renders its own text, yields `''`, which the caller treats as
  * "cannot tell", never as "the same".
  */
 export function gateVariantText(node: ReactNode): string {
