@@ -94,13 +94,18 @@ export const onProblemReport = subscribe<typeof WorkProblemReportSubmitted, Comm
  * and the delivery failed input validation ten times into the dead letter. There is nothing to attribute the
  * exposure to without a lab org: the consumer acknowledges and writes nothing. Reported for 25's owners — if
  * non-lab protected sessions must be counted, `labOrgId` has to become nullable in the command and the table.
+ *
+ * `engagement_id` is the same shape and is guarded the same way: 15 declares it nullable (a lab-org review session
+ * can carry no engagement), `RecordExposure` requires `engagementId: uuid`, and `String(null)` would again hand it
+ * `"null"`. Same answer, same reason to report it rather than invent an engagement.
  */
 export const onWorkSessionClosed = subscribe<typeof WorkWorkSessionClosed, CommandEnvironment>(WorkWorkSessionClosed, 'ops.on_work_session_closed', OPTS, (env, e) => {
   const categories = (e.payload.protected_category as string[] | string | null) ?? null;
   const keys = Array.isArray(categories) ? categories : typeof categories === 'string' ? [categories] : [];
   const labOrgId = e.tenant_id ?? str(e.payload.lab_org_id);
-  if (keys.length === 0 || !e.subject_practitioner_id || labOrgId === undefined) return Promise.resolve(done);
-  return run(RecordExposure as unknown as AnyCommandDefinition, env, { workSessionId: String(e.payload.work_session_id), practitionerId: e.subject_practitioner_id, engagementId: String(e.payload.engagement_id), labOrgId, ...(str(e.payload.brief_id) ? { briefId: String(e.payload.brief_id) } : {}), categoryKeys: keys, focusedSeconds: Number(e.payload.focused_seconds ?? 0), startedAt: str(e.payload.closed_at) ?? e.occurred_at, correction: false });
+  const engagementId = str(e.payload.engagement_id);
+  if (keys.length === 0 || !e.subject_practitioner_id || labOrgId === undefined || engagementId === undefined) return Promise.resolve(done);
+  return run(RecordExposure as unknown as AnyCommandDefinition, env, { workSessionId: String(e.payload.work_session_id), practitionerId: e.subject_practitioner_id, engagementId, labOrgId, ...(str(e.payload.brief_id) ? { briefId: String(e.payload.brief_id) } : {}), categoryKeys: keys, focusedSeconds: Number(e.payload.focused_seconds ?? 0), startedAt: str(e.payload.closed_at) ?? e.occurred_at, correction: false });
 });
 
 export const onTimeCorrection = subscribe<typeof WorkTimeCorrectionDecided, CommandEnvironment>(WorkTimeCorrectionDecided, 'ops.on_time_correction', OPTS, (env, e) =>

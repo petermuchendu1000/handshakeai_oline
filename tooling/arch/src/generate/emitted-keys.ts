@@ -354,46 +354,43 @@ export function emitSites(): { readonly sites: EmitSite[]; readonly unreadable: 
 }
 
 /**
- * The backlog this check was introduced against: `<module>|<export>|<key>` emitted and not declared when the
- * check landed. WARNINGS so the check can exist today; anything new is an error.
+ * Entries here — `<module>|<event type>|<key>` — are emitted-and-undeclared keys this check reports as WARNINGS
+ * instead of errors. It exists so the check could land against a repository that already had findings.
  *
- * Each needs its owner's §5.3 payload cell corrected and `pnpm --filter @pantheons/arch generate` re-run — never
- * a hand edit to a generated file, and never a key removed from the emitter to make the check pass: the emitter
- * is the truth, the cell is the thing that is wrong. A field the emitter spreads conditionally
- * (`...(x ? { k } : {})`) is written in the cell with a parenthetical containing "null" and "when", which is what
- * makes the generated field `.nullable().optional()` (`tooling/arch/src/generate/registry.ts`).
+ * It is empty, and an entry is only ever added to let a NEW owner's fix land in its own commit, never to keep one.
  */
 export const KNOWN_UNDECLARED_EMITTED_KEYS: readonly string[] = [
-  // Seven of the eighteen this check found on its first run are already gone, fixed in the same commit, because
-  // their §5.3 cells said the payload in PROSE the generator cannot read — `old/new rate`, `old/new
-  // planned_end_on`, `scopes summary` — so the fields were simply absent from the contract:
-  //   staffing.placement.rate_raised  old_rate, new_rate      (cell said "old/new rate")
-  //   staffing.placement.extended     old_planned_end_on, new_planned_end_on
-  //   quality.agreement.computed      scope_kind, delivery_batch_id, snapshot_count
-  // That `staffing.placement.rate_raised` one explains a finding on the OTHER side of the contract:
-  // `modules/work/src/subscribers.ts` reads `rate` from it and finds nothing, which is on check 11's list, and
-  // the producer has always sent `old_rate`/`new_rate` instead. The two halves were the same defect seen twice.
+  // EMPTY, and it should stay that way. The backlog existed for one commit. All 20 findings of the first runs are
+  // fixed, every one of them a §5.3 payload cell that said the payload in PROSE the generator cannot read, so the
+  // field was simply absent from the contract while the producer had been sending it all along:
   //
-  // Two more were found and fixed when the scanner learned to read shorthand properties, named spreads and a
-  // payload bound to a local name — each of which had been hiding keys from it rather than reporting them:
-  //   pay.pay_run.approved      totals       (a shorthand property; cell said "totals per currency" in prose)
-  //   work.brief.resubmitted    pay_subject  (spread in via `...base`, which the scan could not see into)
+  //   staffing.placement.rate_raised   old_rate, new_rate                 ("old/new rate")
+  //   staffing.placement.extended      old_planned_end_on, new_...on      ("old/new planned_end_on")
+  //   quality.agreement.computed       scope_kind, delivery_batch_id, snapshot_count   ("scopes summary")
+  //   work.work_session.closed         estimate_min_seconds, estimate_max_seconds, rate, purpose  ("estimate
+  //                                      range", "rate snapshot")
+  //   pay.pay_run.approved             totals                             ("totals per currency")
+  //   work.brief.resubmitted           pay_subject                        (listed every other key of `...base`)
+  //   comms.message.bounced            priority_class
+  //   comms.message.failed             subject_type, subject_id
+  //   comms.send_budget.threshold_reached  period_start
+  //   ledger.metric_computation.completed  computations
+  //   pay.reconciliation.exception_raised  practitioner_id
+  //   standing.account_review.decided  release_hold_ids
   //
-  // The eleven below are the same shape and are warnings so this check can exist today; anything NEW is an
-  // error. Each needs its owner's §5.3 payload cell corrected and `pnpm --filter @pantheons/arch generate`
-  // re-run. Two are emitted conditionally and so need the "(null when …)" parenthetical that makes the field
-  // `.nullable().optional()`; the rest are sent on every path of their single emit site.
-  'comms|comms.message.bounced|priority_class',
-  'comms|comms.message.failed|subject_id',
-  'comms|comms.message.failed|subject_type',
-  'comms|comms.send_budget.threshold_reached|period_start',
-  'ledger|ledger.metric_computation.completed|computations',
-  // Conditional: one of the two emit sites sends it.
-  'pay|pay.reconciliation.exception_raised|practitioner_id',
-  // Conditional: one of the three emit sites sends it.
-  'standing|standing.account_review.decided|release_hold_ids',
-  'work|work.work_session.closed|estimate_max_seconds',
-  'work|work.work_session.closed|estimate_min_seconds',
-  'work|work.work_session.closed|purpose',
-  'work|work.work_session.closed|rate',
+  // Three of those reached further than their own module. `staffing.placement.rate_raised` emits `old_rate`/
+  // `new_rate` while `modules/work/src/subscribers.ts` reads `rate` — check 11 and check 14 reporting the same
+  // defect from opposite ends. `work.work_session.closed`'s estimates were on check 11's backlog as a "deliberate
+  // forward read 15 does not hold", which was wrong: 15 holds them and sends them. And
+  // `comms.send_budget.threshold_reached`'s dedupe query reads `payload ->> 'period_start'` on its own event, a
+  // key the contract said was not there.
+  //
+  // So the rule, for the next cell that is wrong: correct the owner's §5.3 cell and re-run
+  // `pnpm --filter @pantheons/arch generate`. Never hand-edit a generated file, and never remove a key from the
+  // emitter to quieten the check — the emitter is the truth, the cell is the thing that is wrong. A field spread
+  // conditionally (`...(x ? { k } : {})`) is written with a parenthetical containing "only" or "when" (optional) or
+  // "null" (nullable), per `tooling/arch/src/generate/registry.ts`. Two cell-grammar traps cost a cycle each and
+  // are worth knowing: a part is split on commas and semicolons, so a field followed by a prose SENTENCE ends up
+  // prose itself (use a semicolon before the sentence), and a part is cut at its last COLON, so a parenthetical
+  // may not contain one.
 ];

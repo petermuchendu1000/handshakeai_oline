@@ -20,7 +20,14 @@
         "$ref": "#/$defs/EntityId"
       },
       "engagement_id": {
-        "$ref": "#/$defs/EntityId"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/EntityId"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "brief_type_code": {},
       "purpose": {},
@@ -47,9 +54,16 @@
         "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
       },
       "client_submitted_at": {
-        "type": "string",
-        "format": "date-time",
-        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+        "anyOf": [
+          {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "is_offline_queued": {
         "type": "boolean"
@@ -59,10 +73,24 @@
       },
       "rework_round": {},
       "supersedes_submission_id": {
-        "$ref": "#/$defs/EntityId"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/EntityId"
+          },
+          {
+            "type": "null"
+          }
+        ]
       },
       "rework_review_id": {
-        "$ref": "#/$defs/EntityId"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/EntityId"
+          },
+          {
+            "type": "null"
+          }
+        ]
       }
     },
     "required": [
@@ -75,12 +103,9 @@
       "purpose",
       "standard_version_id",
       "submitted_at",
-      "client_submitted_at",
       "is_offline_queued",
       "is_late_offline",
-      "rework_round",
-      "supersedes_submission_id",
-      "rework_review_id"
+      "rework_round"
     ],
     "additionalProperties": {},
     "$defs": {

@@ -1277,16 +1277,16 @@ No Comms command is consequential under `00` §12.1: Comms changes no one's acce
 |---|---|---|---|---|
 | `comms.message.sent` | 1 | Provider accepted, or in-app created | `message_id`, `channel`, `type_key`, `recipient_user_id`, `subject_type`, `subject_id`, `decision_record_id?` | 18 (notice delivery on the DR), 25 (stops `SLA-LOCK-NOTIFY` for `ops.protective_lock_applied`, `35` R-043), (20) reporting view `rv_rights_notice_delivery`, analytics |
 | `comms.message.delivered` | 1 | Provider delivered | `message_id`, `channel`, `type_key`, `delivered_at` | (20) reporting view `rv_rights_notice_delivery`, analytics |
-| `comms.message.bounced` | 1 | Hard or soft bounce | `message_id`, `recipient_user_id`, `bounce_type`, `type_key` | 24 (contact follow-up for rights messages), 10 (`contact_points.is_bouncing`, `35` R-049), 14 (candidate contactability) |
+| `comms.message.bounced` | 1 | Hard or soft bounce | `message_id`, `recipient_user_id`, `bounce_type`, `type_key`, `priority_class` | 24 (contact follow-up for rights messages), 10 (`contact_points.is_bouncing`, `35` R-049), 14 (candidate contactability) |
 | `comms.message.complained` | 1 | Spam complaint | `message_id`, `recipient_user_id`, `type_key` | 14 (candidate contactability), analytics (24 struck, `35` R-032) |
-| `comms.message.failed` | 1 (registered, `35` R-066) | Permanent failure | `message_id`, `priority_class`, `type_key`, `reason` | 24 (system ticket for rights messages, `35` R-048); A-01 reads it through `ListMessagesForSubject` (25 struck, `35` R-035) |
+| `comms.message.failed` | 1 (registered, `35` R-066) | Permanent failure | `message_id`, `priority_class`, `type_key`, `reason`, `subject_type` (null when the message has no subject), `subject_id` (null when the message has no subject) | 24 (system ticket for rights messages, `35` R-048); A-01 reads it through `ListMessagesForSubject` (25 struck, `35` R-035) |
 | `comms.notification.resolved` | 1 | Action item resolved | `notification_id`, `resolve_key`, `resolved_by_event_id` | analytics (time to resolve) |
 | `comms.template.published` | 1 | Version published | `template_id`, `template_version_id`, `type_key`, `commitments`, `approver_role` | audit/analytics (25 struck: A-27 reads `ListTemplates`, `35` R-032, R-035) |
 | `comms.webhook.delivered` | 1 | 2xx | `delivery_id`, `endpoint_id`, `event_type` (tenant) | analytics (L-17 failure rate) |
 | `comms.webhook.failed` | 1 | Exhausted | `delivery_id`, `endpoint_id`, `last_status_code` (tenant) | analytics (24 subscribes to `comms.webhook_endpoint.disabled` instead, `35` R-056) |
 | `comms.webhook_endpoint.disabled` | 1 (registered, `35` R-066) | Auto or manual disable | `endpoint_id`, `reason` (tenant) | 22 own catalogue (S-30.7 notice to lab admins), 24 (lab ticket, `35` R-056) (26 struck, `35` R-032) |
 | `comms.inbound_reply.received` | 1 (registered, `35` R-066) | Routed inbound email | `inbound_message_id`, `target_type` (`ticket`, `support_inbox`), `target_id?`, `thread_key?`, `recipient_user_id?`, `received_at` | 24 (`ReplyToTicket` or `OpenTicketFromEmail`, `35` R-149) |
-| `comms.send_budget.threshold_reached` | 1 (registered, `35` R-066) | 70% or upgrade trigger | `provider`, `period`, `used`, `limit`, `kind` (`alert_70`,`upgrade_trigger`,`exhausted`) | 22 own catalogue (`staff.send_budget_threshold` → `data_owner`, `35` R-050); A-01 reads `GetSendCapacity` (25 and 26 struck) |
+| `comms.send_budget.threshold_reached` | 1 (registered, `35` R-066) | 70% or upgrade trigger | `provider`, `period`, `period_start`, `used`, `limit`, `kind` (`alert_70`,`upgrade_trigger`,`exhausted`) | 22 own catalogue (`staff.send_budget_threshold` → `data_owner`, `35` R-050); A-01 reads `GetSendCapacity` (25 and 26 struck) |
 
 The Consumers column is informational and regenerated from consumers' subscriber registries (`35` R-032); 20 appears only as "(20) reporting view" (`35` R-033).
 

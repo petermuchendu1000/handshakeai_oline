@@ -595,8 +595,19 @@ export function scanPayloadReads(): PayloadReadScan {
 
 /**
  * The undeclared payload reads that existed when check 11 was written, as a **shrinking backlog**: each is a key a
- * subscriber reads that the owning module's generated descriptor does not declare, so `.passthrough()` hands the
- * handler `undefined`. Each is reported as a warning rather than failing the build, because fixing one is the
+ * subscriber reads that the owning module's generated descriptor does not declare.
+ *
+ * WHAT "NOT DECLARED" DOES AND DOES NOT MEAN. An undeclared read hands the handler `undefined` only when the
+ * producer does not SEND the key. `payload` is `.passthrough()` and the envelope carries `parsed.data`, so a key the
+ * producer emits without declaring arrives at the consumer intact and the read works (checked against this repo's
+ * zod 4.6.5, not assumed). The two cases are opposite in consequence and were conflated when this list was triaged
+ * by hand: one is a dead handler, the other is a contract that merely understates itself. Check 14 is what tells
+ * them apart, and it now reports ZERO emitted-but-undeclared keys, so every entry below really is a key its
+ * producer does not send — with one coverage limit worth naming: check 14 reads `ctx.emit(…)` call sites under each
+ * module's `src`, so events emitted by a DATABASE function (26's SLA clock events through `_emit_clock_event`) are
+ * outside it and still need the eye.
+ *
+ * Each is reported as a warning rather than failing the build, because fixing one is the
  * owning module's call — sometimes a renamed key, sometimes a field the producer genuinely does not publish and the
  * consumer has to query for instead. A *new* undeclared read is an error, and an entry that no longer matches any
  * read is itself a warning, so fixing one never breaks the build. **Nothing is added to this list.**
@@ -611,16 +622,22 @@ export function scanPayloadReads(): PayloadReadScan {
  *     **the commitment claimability cache is never written** — M-01's claim chips have no source.
  *   `content|labs.engagement.opened|field_id`        13 publishes `field_ids` (plural, an array).
  *   `work|staffing.placement.started|locked_rate.unit` 14 publishes the unit beside it, as `rate_unit`.
- *   `pay|work.work_session.closed|brief_id` and `field_id`, `project_id`, `estimate_*`, `rate_quote_id`, and
+ *   `pay|work.work_session.closed|brief_id` and `field_id`, `project_id`, `rate_quote_id`, and
  *     `pay|work.brief.submitted|field_id`            deliberate forward reads, already explained in 17's handler:
  *     15 holds none of them (R-021) and `AccrueWorkTime` resolves the field from 14 and the quote from 17's own
  *     card lookup. Harmless, and the clearest example of what `.passthrough()` buys; left as written, on the list so
  *     the next reader does not have to rediscover that they are intentional (ADR-0041).
+ *     `estimate_min_seconds` and `estimate_max_seconds` were on this line too, and did not belong: 15 DOES hold
+ *     them and `emitSessionClosed` has always sent them. The cell simply said "estimate range" in prose the
+ *     generator cannot read, so 17 was reading two values the contract denied. Declared, and both entries gone.
  *
  * *A key no producer publishes; the consumer needs a query or the owner needs to publish it.*
- *   `delivery|quality.agreement.computed|scope_kind`, `delivery_batch_id`  16 publishes `run_id, project_id, as_of`.
- *     `scope_kind === 'batch'` is never true, so **`delivery.ResumeBatchAgreement` has never run**: a batch paused
- *     for agreement is never resumed by this path.
+ *   `delivery|quality.agreement.computed|scope_kind`, `delivery_batch_id`  RESOLVED, and the verdict recorded here
+ *     was wrong. It read: "`scope_kind === 'batch'` is never true, so **`delivery.ResumeBatchAgreement` has never
+ *     run**". 16 emits both keys (`compute-core.ts` sets `scopeKind = run.batchId ? 'batch' : …` and spreads
+ *     `delivery_batch_id` beside it); only the §5.3 cell — "scopes summary" — left them out of the descriptor, and
+ *     passthrough carried them to the handler the whole time. Nothing was dead: the guard is reachable whenever a
+ *     batch-scoped run completes. The cell now names all six keys, so the contract agrees with the wire.
  *   `content|quality.agreement.computed|snapshot_id`, `supersedes_snapshot_id`  same event; the stale-ceiling audit
  *     note is never written.
  *   `labs|delivery.batch.*|project_id`, `engagement_id`; `labs|quality.item.finalised|*`  21 and 16 publish
@@ -651,8 +668,6 @@ export const KNOWN_UNDECLARED_PAYLOAD_READS: readonly string[] = [
   'content|ops.commitment.claimability_changed|status',
   'content|quality.agreement.computed|snapshot_id',
   'content|quality.agreement.computed|supersedes_snapshot_id',
-  'delivery|quality.agreement.computed|delivery_batch_id',
-  'delivery|quality.agreement.computed|scope_kind',
   'iam|comms.message.bounced|contact_point_id',
   'iam|comms.message.bounced|recipient_address_sha256',
   'iam|staffing.placement.ended|practitioner_id',
@@ -670,8 +685,6 @@ export const KNOWN_UNDECLARED_PAYLOAD_READS: readonly string[] = [
   'ops|work.work_session.closed|brief_id',
   'pay|work.brief.submitted|field_id',
   'pay|work.work_session.closed|brief_id',
-  'pay|work.work_session.closed|estimate_max_seconds',
-  'pay|work.work_session.closed|estimate_min_seconds',
   'pay|work.work_session.closed|field_id',
   'pay|work.work_session.closed|project_id',
   'pay|work.work_session.closed|rate_quote_id',

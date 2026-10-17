@@ -21,6 +21,7 @@ export const StandingAccountReviewDecided = defineEvent({
     appeal_id: f.entityId.nullable().optional(),
     dr_id: f.entityId,
     revises_dr_id: f.entityId.nullable(),
+    release_hold_ids: f.entityIds.optional(),
   }).passthrough(),
   payloadSpecified: true,
   auditOnly: false,

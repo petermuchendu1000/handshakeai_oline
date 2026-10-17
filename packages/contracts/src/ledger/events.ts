@@ -43,6 +43,7 @@ export const LedgerMetricComputationCompleted = defineEvent({
     status: z.unknown(),
     period: z.unknown(),
     as_of: z.unknown(),
+    computations: z.array(z.unknown()),
   }).passthrough(),
   payloadSpecified: true,
   auditOnly: false,

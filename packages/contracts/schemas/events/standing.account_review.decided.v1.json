@@ -31,6 +31,12 @@
             "type": "null"
           }
         ]
+      },
+      "release_hold_ids": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/EntityId"
+        }
       }
     },
     "required": [

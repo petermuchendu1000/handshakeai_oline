@@ -519,6 +519,7 @@ export const PayReconciliationExceptionRaised = defineEvent({
     type: z.unknown(),
     severity: z.unknown(),
     provider_account_id: f.entityId.optional(),
+    practitioner_id: f.entityId.optional(),
   }).passthrough(),
   payloadSpecified: true,
   auditOnly: false,

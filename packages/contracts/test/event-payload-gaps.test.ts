@@ -29,6 +29,35 @@ describe('work pays from pay_subject (17 §5.4)', () => {
     expect(Object.keys(WorkWorkSessionClosed.payload.shape)).toContain('pay_subject');
   });
 
+  /**
+   * A session is opened for a brief, a review (`work.OpenReviewSession`) or a training module, and only the brief
+   * carries a placement, an overrun cap and an estimate: `modules/work/src/commands/sessions.ts` opens the other
+   * two with `placementId`, `capSeconds`, `estimateMinSeconds` and `estimateMaxSeconds` all null, and a review
+   * session's `engagementId` is null unless the caller passes one. All four were declared non-nullable, so
+   * `emitSessionClosed` could not emit for either kind: `ctx.emit` returned WORK.EVENT_PAYLOAD_INVALID, and
+   * `closeSession` returns that error, so the whole close failed and rolled back. 17 accrues review time from this
+   * event (`35` R-038), so that path could never have run. These two cases pin it.
+   */
+  const nonBrief = { ...session, placement_id: null, cap_seconds: null, estimate_min_seconds: null, estimate_max_seconds: null };
+
+  test('a review session closes: no placement, no cap, no estimate, and no engagement', () => {
+    const review = { ...nonBrief, subject_type: 'review', review_kind: 'calibration', engagement_id: null, pay_subject: 'review' };
+    const r = WorkWorkSessionClosed.payload.safeParse(review);
+    expect(r.success, r.success ? '' : JSON.stringify(r.error.issues.map((i) => `${i.path.join('.')}:${i.code}`))).toBe(true);
+  });
+
+  test('a training session closes: a placement but no cap and no estimate', () => {
+    const training = { ...nonBrief, subject_type: 'training_module', placement_id: uuid(), close_reason: 'completed', pay_subject: null };
+    const r = WorkWorkSessionClosed.payload.safeParse(training);
+    expect(r.success, r.success ? '' : JSON.stringify(r.error.issues.map((i) => `${i.path.join('.')}:${i.code}`))).toBe(true);
+  });
+
+  test('a brief session still carries all four, and the estimate stays an integer when present', () => {
+    const brief = { ...session, estimate_min_seconds: 600, estimate_max_seconds: 1800, purpose: 'production', rate: { amount_minor: '1200', currency: 'USD', unit: 'hour' }, pay_subject: 'pairwise' };
+    expect(WorkWorkSessionClosed.payload.safeParse(brief).success).toBe(true);
+    expect(WorkWorkSessionClosed.payload.safeParse({ ...brief, estimate_min_seconds: 'ten minutes' }).success).toBe(false);
+  });
+
   test('work.brief.submitted carries pay_subject', () => {
     expect(Object.keys(WorkBriefSubmitted.payload.shape)).toContain('pay_subject');
     expect(
