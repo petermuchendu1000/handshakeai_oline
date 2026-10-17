@@ -1504,3 +1504,61 @@
 .mk-brief-does ul > li {
   margin-bottom: var(--pa-space-1);
 }
+
+/* The board's pager. Plain links carrying the filter, so it works with JavaScript off and a page
+   can be bookmarked or shared. Mobile first: the numbers wrap and the steps sit above them. */
+.mk-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pa-space-3);
+  margin-top: var(--pa-space-8);
+  padding-top: var(--pa-space-6);
+  border-top: 1px solid var(--pa-line);
+}
+.mk-pager__list {
+  order: -1;
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pa-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mk-pager__page,
+.mk-pager__step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--pa-hit-target);
+  min-height: var(--pa-hit-target);
+  padding-inline: var(--pa-space-3);
+  border: 1px solid var(--pa-line-strong);
+  border-radius: var(--pa-radius-button);
+  color: var(--pa-ink-900);
+  font-size: var(--pa-text-16);
+  text-decoration: none;
+}
+.mk-pager__page[aria-current='page'] {
+  background: var(--pa-action);
+  border-color: var(--pa-action);
+  color: var(--pa-on-action);
+  font-weight: var(--pa-weight-medium);
+}
+.mk-pager__page:hover,
+.mk-pager__step:hover {
+  background: var(--pa-surface-sunk);
+}
+.mk-pager__step[aria-disabled='true'] {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .mk-pager__list {
+    order: 0;
+    flex-basis: auto;
+  }
+}

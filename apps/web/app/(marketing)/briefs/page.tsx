@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Button, EmptyState, Field, Input, Select } from '@pantheons/ui';
 import { PanelRatesSchema, definePage } from '../../../content/schema';
-import { band } from '../../../content/rates';
+import { band, money } from '../../../content/rates';
 import json from '../../../content/pages/m-04-briefs.json';
 import panelRates from '../../../content/panel-rates.json';
 import { Closing, Hero, Section, firstParam, type SearchParams } from '../_components/sections';
@@ -23,6 +23,9 @@ export const metadata: Metadata = { title: page.meta.title, description: page.me
 const CATALOGUE = PanelRatesSchema.parse(panelRates);
 const FIELDS = CATALOGUE.fields.map((f) => f.slug);
 
+/** Enough to fill four rows of three, which is one screen of scroll and no more. */
+const PER_PAGE = 24;
+
 function str(key: string): string {
   return s[key] ?? '';
 }
@@ -31,23 +34,52 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
   const params = await searchParams;
   const q = firstParam(params.q) ?? '';
   const field = firstParam(params.field) ?? '';
-  const commitment = firstParam(params.commitment) ?? '';
-  const basis = firstParam(params.basis) ?? '';
-  const sort = firstParam(params.sort) ?? 'newest';
-  const filtered = Boolean(q || field || commitment || basis);
+  const rate = firstParam(params.rate) ?? '';
+  const sort = firstParam(params.sort) ?? 'rate';
+  const filtered = Boolean(q || field || rate);
   const fieldValid = FIELDS.includes(field);
+  const floor = /^\d+$/.test(rate) ? Number(rate) : 0;
+  const page_ = Math.max(1, Number(firstParam(params.page) ?? '1') || 1);
   /**
    * No brief is published yet, so what the board lists is the roles we are opening panels for,
    * each with the band it will pay and its own page. The search matches the role and its field.
    * The empty state is kept for a filter that matches nothing.
    */
   const needle = q.trim().toLowerCase();
-  const shown = CATALOGUE.roles.filter((r) => {
+  const matched = CATALOGUE.roles.filter((r) => {
     if (fieldValid && r.field !== field) return false;
+    if (floor && r.high < floor) return false;
     if (!needle) return true;
     const home = CATALOGUE.fields.find((f) => f.slug === r.field);
     return `${r.name} ${r.bar} ${home?.name ?? ''}`.toLowerCase().includes(needle);
   });
+  const fieldOrder = new Map(CATALOGUE.fields.map((f, i) => [f.slug, i]));
+  const sorted = [...matched].sort((a, b) => {
+    if (sort === 'rateLow') return a.low - b.low || a.name.localeCompare(b.name);
+    if (sort === 'name') return a.name.localeCompare(b.name);
+    if (sort === 'field') {
+      return (
+        (fieldOrder.get(a.field) ?? 0) - (fieldOrder.get(b.field) ?? 0) ||
+        b.high - a.high ||
+        a.name.localeCompare(b.name)
+      );
+    }
+    return b.high - a.high || b.low - a.low || a.name.localeCompare(b.name);
+  });
+  const pages = Math.max(1, Math.ceil(sorted.length / PER_PAGE));
+  const current = Math.min(page_, pages);
+  const shown = sorted.slice((current - 1) * PER_PAGE, current * PER_PAGE);
+  /** The filter, minus `page`, so a page link keeps the filter and nothing else. */
+  const queryFor = (n: number): string => {
+    const next = new URLSearchParams();
+    if (q) next.set('q', q);
+    if (fieldValid) next.set('field', field);
+    if (floor) next.set('rate', String(floor));
+    if (sort !== 'rate') next.set('sort', sort);
+    if (n > 1) next.set('page', String(n));
+    const query = next.toString();
+    return query ? `/briefs?${query}` : '/briefs';
+  };
   const notifySection = page.sections.find((x) => x.id === 'notify');
   return (
     <MarketingSite audience="practitioners" currentHref="/briefs">
@@ -72,26 +104,17 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
               ]}
             />
           </Field>
-          <Field label={str('filters.commitment')}>
+          <Field label={str('filters.rate')}>
             <Select
-              name="commitment"
-              defaultValue={commitment}
+              name="rate"
+              defaultValue={rate}
               options={[
-                { value: '', label: str('filters.commitmentAny') },
-                { value: 'low', label: str('filters.commitmentLow') },
-                { value: 'mid', label: str('filters.commitmentMid') },
-                { value: 'high', label: str('filters.commitmentHigh') },
-              ]}
-            />
-          </Field>
-          <Field label={str('filters.basis')}>
-            <Select
-              name="basis"
-              defaultValue={basis}
-              options={[
-                { value: '', label: str('filters.basisAny') },
-                { value: 'hourly', label: str('filters.basisHourly') },
-                { value: 'brief', label: str('filters.basisBrief') },
+                { value: '', label: str('filters.rateAny') },
+                // The figure is formatted from the catalogue's currency, never typed into copy.
+                ...[50, 80, 100].map((floorValue) => ({
+                  value: String(floorValue),
+                  label: `${money(floorValue)} ${str('filters.rateFrom')}`,
+                })),
               ]}
             />
           </Field>
@@ -100,9 +123,10 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
               name="sort"
               defaultValue={sort}
               options={[
-                { value: 'newest', label: str('filters.sortNewest') },
-                { value: 'closing', label: str('filters.sortClosing') },
                 { value: 'rate', label: str('filters.sortRate') },
+                { value: 'rateLow', label: str('filters.sortRateLow') },
+                { value: 'name', label: str('filters.sortName') },
+                { value: 'field', label: str('filters.sortField') },
               ]}
             />
           </Field>
@@ -121,8 +145,8 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
               {str('results.title')}
             </h2>
             <p className="mk-meta" role="status">
-              {shown.length > 0
-                ? `${str('results.openCount')} ${shown.length}`
+              {sorted.length > 0
+                ? `${sorted.length} ${str('results.openCount')} ${str('results.page')} ${current} ${str('results.of')} ${pages}`
                 : str('results.count')}
             </p>
           </div>
@@ -157,6 +181,38 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
               }
             />
           )}
+          {pages > 1 ? (
+            <nav className="mk-pager" aria-label={str('results.pagerLabel')}>
+              <a
+                href={queryFor(current - 1)}
+                className="mk-pager__step"
+                {...(current === 1 ? { 'aria-disabled': true, tabIndex: -1 } : {})}
+              >
+                {str('results.previous')}
+              </a>
+              <ol className="mk-pager__list">
+                {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
+                  <li key={n}>
+                    <a
+                      href={queryFor(n)}
+                      className="mk-pager__page"
+                      aria-current={n === current ? 'page' : undefined}
+                    >
+                      <span className="pa-visually-hidden">{str('results.pageWord')} </span>
+                      {n}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+              <a
+                href={queryFor(current + 1)}
+                className="mk-pager__step"
+                {...(current === pages ? { 'aria-disabled': true, tabIndex: -1 } : {})}
+              >
+                {str('results.pagerNext')}
+              </a>
+            </nav>
+          ) : null}
         </section>
         {notifySection ? <Section section={notifySection} /> : null}
         {page.closing ? <Closing closing={page.closing} /> : null}

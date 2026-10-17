@@ -67,6 +67,10 @@ const SKIPPED_DIRS = [
   '.enforcement/',
 ] as const;
 
+/**
+ * Binary files. The rule is about text somebody wrote: compressed image bytes contain the three
+ * bytes of U+2014 by chance often enough that scanning them only produces false reports.
+ */
 const SKIPPED_EXTENSIONS = [
   '.png',
   '.jpg',
@@ -74,6 +78,10 @@ const SKIPPED_EXTENSIONS = [
   '.gif',
   '.ico',
   '.svg',
+  '.webp',
+  '.avif',
+  '.mp4',
+  '.webm',
   '.woff',
   '.woff2',
   '.ttf',

@@ -4,6 +4,15 @@ import { findEmDashes, scanned } from '../src/house-lint.ts';
 /** U+2014, written as an escape so this test file does not fail the rule it tests. */
 const EM = '\u2014';
 
+
+describe('binary files', () => {
+  it('skips the image and media formats whose bytes can hold the sequence by chance', () => {
+    for (const file of ['apps/web/public/briefs/x.webp', 'apps/web/public/a.avif', 'apps/web/public/b.mp4']) {
+      expect(scanned(file)).toBe(false);
+    }
+  });
+});
+
 describe('house:lint HOUSE-EM-DASH', () => {
   it('finds one, and names its line', () => {
     const found = findEmDashes('a.ts', `const a = 1;\n// a note ${EM} and its aside\n`);

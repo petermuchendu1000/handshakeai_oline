@@ -14,6 +14,11 @@ export const rates: PanelRates = PanelRatesSchema.parse(json);
 
 const SYMBOL: Record<PanelRates['currency'], string> = { USD: '$', GBP: '£', EUR: '€' };
 
+/** "$50", in the catalogue's currency. A figure is formatted here, never typed into copy. */
+export function money(amount: number): string {
+  return `${SYMBOL[rates.currency]}${amount}`;
+}
+
 /** "$120 to $150 an hour". Both ends, always: a ceiling on its own tells a specialist nothing. */
 export function band(role: Pick<PanelRate, 'low' | 'high'>): string {
   const unit = SYMBOL[rates.currency];
