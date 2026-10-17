@@ -63,7 +63,7 @@ export function PostForm({
       <input type="hidden" name="return" value={returnPath} />
       {children}
       <BotCheck action={form} />
-      <p className="mk-form__note">{note ?? t('component.notOpen.formNote')}</p>
+      {note ? <p className="mk-form__note">{note}</p> : null}
       <div className="mk-form__actions">
         <Button type="submit">{submitLabel}</Button>
       </div>

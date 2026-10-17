@@ -114,7 +114,7 @@
       "title": "Questions about evaluations",
       "layout": "faq",
       "faq": [
-        { "id": "ownership", "q": "Do we own the suite afterwards?", "a": ["That is our intended default: the client owns the deliverables. The draft client terms say so, pending legal review."], "governedBy": { "href": "/legal/client-terms", "label": "Client terms (draft)" } },
+        { "id": "ownership", "q": "Do we own the suite afterwards?", "a": ["That is our intended default: the client owns the deliverables. The draft client terms say so, pending legal review."], "governedBy": { "href": "/legal/client-terms", "label": "Client terms" } },
         { "id": "own-standards", "q": "Can you use our standards?", "a": ["Yes. We expect to start from yours and help audit them."] },
         { "id": "gaming", "q": "How do you prevent standards being gamed?", "a": ["Criteria are written to reward substance a practitioner would check, reviewed by Referees, and probed for answers that score well without being right."] },
         { "id": "cost", "q": "What does it cost?", "a": ["Scoped per project, and discussed on the scoping call."] }

@@ -57,7 +57,7 @@
         ] }
       ],
       "links": [
-        { "href": "/legal/subprocessors", "label": "Subprocessors (draft)" },
+        { "href": "/legal/subprocessors", "label": "Subprocessors" },
         { "href": "/security/disclosure", "label": "Responsible disclosure" }
       ]
     },

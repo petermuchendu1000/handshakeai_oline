@@ -193,7 +193,7 @@
         { "title": "Payment providers", "body": ["Receive the details needed to pay you in your country."] },
         { "title": "Email delivery", "body": ["Receives your email address and the messages we send you."] }
       ],
-      "links": [{ "href": "/legal/subprocessors", "label": "Subprocessors (draft)" }]
+      "links": [{ "href": "/legal/subprocessors", "label": "Subprocessors" }]
     },
     {
       "id": "after",

@@ -74,7 +74,7 @@
       "faq": [
         { "id": "sensitive", "q": "How will you handle sensitive content?", "a": [{ "gate": ["C14"], "key": "M-35.faq.sensitive", "live": "Only with opt-in practitioners on Protected Assignment terms: premium pay, capped exposure, paid counselling and stepping away without penalty.", "prelive": "Planned for a later release: only opt-in practitioners on Protected Assignment terms, with premium pay, capped exposure, paid counselling and stepping away without penalty." }] },
         { "id": "volume", "q": "What volumes can you commit to?", "a": ["Per field, at scoping. We'd rather ramp slower than dilute the signal, and we admit practitioners only as work requires."] },
-        { "id": "ownership", "q": "Who owns the data?", "a": ["Our intended default is that the client owns the deliverables, as the draft client terms say, pending legal review."], "governedBy": { "href": "/legal/client-terms", "label": "Client terms (draft)" } }
+        { "id": "ownership", "q": "Who owns the data?", "a": ["Our intended default is that the client owns the deliverables, as the draft client terms say, pending legal review."], "governedBy": { "href": "/legal/client-terms", "label": "Client terms" } }
       ]
     }
   ],

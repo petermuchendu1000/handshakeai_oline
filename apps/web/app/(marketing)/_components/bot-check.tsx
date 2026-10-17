@@ -67,7 +67,6 @@ export async function BotCheck({ action }: { action: string }) {
         data-size="normal"
         data-retry="auto"
       />
-      <p className="mk-form__note">{t('component.botCheck.note')}</p>
       <noscript>
         <p className="mk-form__note">{t('component.botCheck.noscript')}</p>
       </noscript>

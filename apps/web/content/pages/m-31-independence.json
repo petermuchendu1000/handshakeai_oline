@@ -73,7 +73,7 @@
       "blocks": [
         { "p": "Our intent is to tell clients before any change in ownership or board composition closes, where the law allows, and to give them the right to end their contract if it affects neutrality. The notice period and the termination right will be written into the client terms after legal review." }
       ],
-      "links": [{ "href": "/legal/client-terms", "label": "Client terms (draft)" }]
+      "links": [{ "href": "/legal/client-terms", "label": "Client terms" }]
     },
     {
       "id": "diligence",
