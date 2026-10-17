@@ -101,7 +101,6 @@
     "results.next": "No panel is open yet, so there are no briefs to show. We will not show placeholder briefs.",
     "results.action": "Get notified for your field",
     "results.count": "No briefs to show",
-    "results.openCount": "roles.",
     "results.see": "See brief",
     "filters.rate": "Rate",
     "filters.rateAny": "Any rate",
@@ -114,6 +113,8 @@
     "results.pagerLabel": "More roles",
     "results.previous": "Previous",
     "results.pagerNext": "Next",
-    "filters.rateFrom": "an hour and up"
+    "filters.rateFrom": "an hour and up",
+    "results.role": "role",
+    "results.roles": "roles"
   }
 }

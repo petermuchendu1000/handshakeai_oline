@@ -85,3 +85,93 @@ const roleDetail = BriefRolesSchema.parse(roleWork);
 export function roleBrief(slug: string): BriefRole | undefined {
   return roleDetail.roles[slug];
 }
+
+/**
+ * What a search looks at for a role: the words a specialist would actually type. The role name
+ * and its field are not enough. Somebody in the job types the tool they use ("SCADA"), the
+ * workflow they run ("switching"), or the title on their own contract ("Attending physician"),
+ * and all three are already written down for every role.
+ */
+export function roleMatches(role: PanelRate, needle: string): boolean {
+  if (!needle) return true;
+  const detail = roleDetail.roles[role.slug];
+  const home = rates.fields.find((f) => f.slug === role.field);
+  const haystack = [
+    role.name,
+    role.bar,
+    home?.name ?? '',
+    ...(detail ? [...detail.titles, ...detail.tools, ...detail.workflows, detail.domain] : []),
+  ]
+    .join(' ')
+    .toLowerCase();
+  return haystack.includes(needle);
+}
+
+/** How many roles a page of the board holds: four rows of three, one screen of scroll. */
+export const PER_PAGE = 24;
+
+export type RoleQuery = {
+  readonly q?: string | undefined;
+  readonly field?: string | undefined;
+  readonly rate?: string | undefined;
+  readonly sort?: string | undefined;
+  readonly page?: string | undefined;
+};
+
+export type RoleSelection = {
+  readonly roles: readonly PanelRate[];
+  readonly total: number;
+  readonly pages: number;
+  readonly current: number;
+  readonly field: string;
+  readonly floor: number;
+  readonly sort: string;
+  readonly filtered: boolean;
+};
+
+/**
+ * The board's whole answer to a query: which roles, in what order, on which page.
+ *
+ * It lives here rather than in the page so it can be tested against the catalogue. A page number
+ * past the end lands on the last page, because an empty grid with a pager above it reads as a
+ * fault rather than as the end of the list.
+ */
+export function selectRoles(query: RoleQuery): RoleSelection {
+  const needle = (query.q ?? '').trim().toLowerCase();
+  const field = rates.fields.some((f) => f.slug === query.field) ? (query.field ?? '') : '';
+  const floor = /^\d+$/.test(query.rate ?? '') ? Number(query.rate) : 0;
+  const sort = ['rate', 'rateLow', 'name', 'field'].includes(query.sort ?? '')
+    ? (query.sort ?? 'rate')
+    : 'rate';
+  const asked = Math.max(1, Number(query.page ?? '1') || 1);
+
+  const matched = rates.roles.filter(
+    (r) =>
+      (!field || r.field === field) && (!floor || r.high >= floor) && roleMatches(r, needle),
+  );
+  const order = new Map(rates.fields.map((f, i) => [f.slug, i]));
+  const sorted = [...matched].sort((a, b) => {
+    if (sort === 'rateLow') return a.low - b.low || a.name.localeCompare(b.name);
+    if (sort === 'name') return a.name.localeCompare(b.name);
+    if (sort === 'field') {
+      return (
+        (order.get(a.field) ?? 0) - (order.get(b.field) ?? 0) ||
+        b.high - a.high ||
+        a.name.localeCompare(b.name)
+      );
+    }
+    return b.high - a.high || b.low - a.low || a.name.localeCompare(b.name);
+  });
+  const pages = Math.max(1, Math.ceil(sorted.length / PER_PAGE));
+  const current = Math.min(asked, pages);
+  return {
+    roles: sorted.slice((current - 1) * PER_PAGE, current * PER_PAGE),
+    total: sorted.length,
+    pages,
+    current,
+    field,
+    floor,
+    sort,
+    filtered: Boolean(needle || field || floor),
+  };
+}

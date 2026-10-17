@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Button, EmptyState, Field, Input, Select } from '@pantheons/ui';
 import { PanelRatesSchema, definePage } from '../../../content/schema';
-import { band, money } from '../../../content/rates';
+import { band, money, selectRoles } from '../../../content/rates';
 import json from '../../../content/pages/m-04-briefs.json';
 import panelRates from '../../../content/panel-rates.json';
 import { Closing, Hero, Section, firstParam, type SearchParams } from '../_components/sections';
@@ -16,15 +16,12 @@ const s = page.strings;
 export const metadata: Metadata = { title: page.meta.title, description: page.meta.description };
 
 /**
- * The panels, from the one catalogue that holds them (`content/panel-rates.json`), so the board's
- * field filter and M-01's panel cards can never drift apart. Before this the board paired three
- * slugs against the notify cards by array index, which broke the moment either list changed.
+ * The fields, from the one catalogue that holds them (`content/panel-rates.json`), so the board's
+ * filter and M-01's cards can never drift apart. Before this the board paired three hardcoded
+ * slugs against its notify cards by array index, which broke the moment either list changed.
+ * The filtering itself is `selectRoles`, which lives in the catalogue module so it can be tested.
  */
 const CATALOGUE = PanelRatesSchema.parse(panelRates);
-const FIELDS = CATALOGUE.fields.map((f) => f.slug);
-
-/** Enough to fill four rows of three, which is one screen of scroll and no more. */
-const PER_PAGE = 24;
 
 function str(key: string): string {
   return s[key] ?? '';
@@ -33,42 +30,15 @@ function str(key: string): string {
 export default async function Page({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const q = firstParam(params.q) ?? '';
-  const field = firstParam(params.field) ?? '';
-  const rate = firstParam(params.rate) ?? '';
-  const sort = firstParam(params.sort) ?? 'rate';
-  const filtered = Boolean(q || field || rate);
-  const fieldValid = FIELDS.includes(field);
-  const floor = /^\d+$/.test(rate) ? Number(rate) : 0;
-  const page_ = Math.max(1, Number(firstParam(params.page) ?? '1') || 1);
-  /**
-   * No brief is published yet, so what the board lists is the roles we are opening panels for,
-   * each with the band it will pay and its own page. The search matches the role and its field.
-   * The empty state is kept for a filter that matches nothing.
-   */
-  const needle = q.trim().toLowerCase();
-  const matched = CATALOGUE.roles.filter((r) => {
-    if (fieldValid && r.field !== field) return false;
-    if (floor && r.high < floor) return false;
-    if (!needle) return true;
-    const home = CATALOGUE.fields.find((f) => f.slug === r.field);
-    return `${r.name} ${r.bar} ${home?.name ?? ''}`.toLowerCase().includes(needle);
+  const selection = selectRoles({
+    q,
+    field: firstParam(params.field),
+    rate: firstParam(params.rate),
+    sort: firstParam(params.sort),
+    page: firstParam(params.page),
   });
-  const fieldOrder = new Map(CATALOGUE.fields.map((f, i) => [f.slug, i]));
-  const sorted = [...matched].sort((a, b) => {
-    if (sort === 'rateLow') return a.low - b.low || a.name.localeCompare(b.name);
-    if (sort === 'name') return a.name.localeCompare(b.name);
-    if (sort === 'field') {
-      return (
-        (fieldOrder.get(a.field) ?? 0) - (fieldOrder.get(b.field) ?? 0) ||
-        b.high - a.high ||
-        a.name.localeCompare(b.name)
-      );
-    }
-    return b.high - a.high || b.low - a.low || a.name.localeCompare(b.name);
-  });
-  const pages = Math.max(1, Math.ceil(sorted.length / PER_PAGE));
-  const current = Math.min(page_, pages);
-  const shown = sorted.slice((current - 1) * PER_PAGE, current * PER_PAGE);
+  const { roles: shown, total, pages, current, field, floor, sort, filtered } = selection;
+  const fieldValid = field !== '';
   /** The filter, minus `page`, so a page link keeps the filter and nothing else. */
   const queryFor = (n: number): string => {
     const next = new URLSearchParams();
@@ -107,7 +77,7 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
           <Field label={str('filters.rate')}>
             <Select
               name="rate"
-              defaultValue={rate}
+              defaultValue={floor ? String(floor) : ''}
               options={[
                 { value: '', label: str('filters.rateAny') },
                 // The figure is formatted from the catalogue's currency, never typed into copy.
@@ -145,8 +115,15 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
               {str('results.title')}
             </h2>
             <p className="mk-meta" role="status">
-              {sorted.length > 0
-                ? `${sorted.length} ${str('results.openCount')} ${str('results.page')} ${current} ${str('results.of')} ${pages}`
+              {total > 0
+                ? [
+                    `${total} ${total === 1 ? str('results.role') : str('results.roles')}.`,
+                    pages > 1
+                      ? `${str('results.page')} ${current} ${str('results.of')} ${pages}.`
+                      : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')
                 : str('results.count')}
             </p>
           </div>
@@ -154,6 +131,9 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
             <ul className="mk-briefs__grid mk-board__grid">
               {shown.map((r) => (
                 <li key={r.slug} className="mk-brief">
+                  <p className="mk-brief__field">
+                    {CATALOGUE.fields.find((f) => f.slug === r.field)?.name}
+                  </p>
                   <h3 className="mk-brief__title">{r.name}</h3>
                   <p className="mk-brief__rate">{band(r)}</p>
                   <div className="mk-brief__foot">
