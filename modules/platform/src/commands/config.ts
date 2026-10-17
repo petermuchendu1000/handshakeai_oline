@@ -4,7 +4,7 @@
  *
  * The shape of §4.8 in code: `SetConfigParameter` applies a one-person change directly, and turns a
  * two-person change into a `ProposeChange`; `ApproveChange` applies it in one transaction with the Decision
- * Record and the audit row. A C-prefixed key is always refused — commitment parameters change only in 25 with
+ * Record and the audit row. A C-prefixed key is always refused, commitment parameters change only in 25 with
  * A-27 sign-off (`PLATFORM.COMMITMENT_PARAMETER_IN_25`).
  */
 import { defineCommand, isCommitmentParameterKey, isSystem, ok, type CommandContext, type Instant, type Result } from '@pantheons/kernel';
@@ -67,7 +67,7 @@ function valueMatchesType(value: unknown, valueType: string): boolean {
 
 /**
  * A two-person change is two PEOPLE (26 §4.8). `SetConfigParameter`, `SetFeatureFlag` and `SetScheduleEnabled`
- * all admit a system actor, because the one-person path is how a job corrects an operational limit — but a
+ * all admit a system actor, because the one-person path is how a job corrects an operational limit, but a
  * system actor has no `userId`, and `platform.change_proposals.proposed_by_user_id` is NOT NULL precisely so a
  * proposal always names the person who made it. Without this guard the insert died with sqlstate 23502 and the
  * caller saw PLATFORM.INTERNAL, which says nothing; found by `kernel.int.test.ts` on a clean database.

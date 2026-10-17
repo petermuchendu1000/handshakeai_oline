@@ -111,9 +111,9 @@ export const subscriptions: readonly SubscriberRegistration[] = [
 
 /**
  * Job name → declaration (module `jobs.ts`). 26's own twelve dispatcher jobs belong here too: the jobs route
- * special-cases only `platform.deliver_event`, so until they were added every one of them — including the
+ * special-cases only `platform.deliver_event`, so until they were added every one of them, including the
  * commitment-critical `platform.sweep_clocks`, `platform.check_critical_schedules` and
- * `platform.execute_retention` — answered PLATFORM.NOT_FOUND at `POST /api/jobs/<job>` instead of running.
+ * `platform.execute_retention`, answered PLATFORM.NOT_FOUND at `POST /api/jobs/<job>` instead of running.
  * (26's queries and subscribers are still not registered; reported separately, module 26 is in flight.)
  */
 export const jobs: ReadonlyMap<string, iam.JobDeclaration> = new Map([...iam.jobs, ...profile.jobs, ...work.jobs, ...standing.jobs, ...vetting.jobs, ...ops.jobs, ...labs.jobs, ...comms.jobs, ...staffing.jobs, ...support.jobs, ...record.jobs, ...ledger.jobs, ...quality.jobs, ...delivery.jobs, ...pay.jobs, ...content.jobs, ...platformJobs].map((j) => [j.jobName, j]));
@@ -139,13 +139,13 @@ let analyticsHmacKey: Promise<CryptoKey> | undefined;
  * `distinct_sha256 = HMAC(ANALYTICS_ID_PEPPER, user_id)` (26 §4.11 item 5, §2043; 34 §4.4 item 4; ADR-0008), the
  * only identifier analytics ever carries. A command may not compute it, because the pepper is a secret the
  * runtime holds, so `platform.on_account_deletion_completed` asks the environment for this port and refuses with
- * `PLATFORM.DEPENDENCY_UNAVAILABLE` when it is absent — which is correct and must stay correct: the subscriber
+ * `PLATFORM.DEPENDENCY_UNAVAILABLE` when it is absent, which is correct and must stay correct: the subscriber
  * retries, so the erasure is deferred and never silently skipped (C15). Returning `undefined` without the pepper
  * is therefore the fail-closed path, not a gap; a guessed key would write a hash that matches no analytics
  * subject and report the erasure as done.
  *
  * Construction, defined once here because nothing else in the system produces one yet: raw HMAC-SHA-256 of the
- * user id under the pepper, lower-case hex — exactly what 34 and 26 state, and deliberately NOT 10's keyed hash
+ * user id under the pepper, lower-case hex, exactly what 34 and 26 state, and deliberately NOT 10's keyed hash
  * of `<kind>:<value>` (R-070), whose domain separation would make a different digest.
  */
 function analyticsSubjectHash(): ((userId: string) => Promise<string>) | undefined {

@@ -2,8 +2,8 @@
  * Harness variants the rest of module 10 needs (37 §13): the same rolled-back-transaction harness, plus
  *
  *   · fakes for the two upstream queries the closure guard reads (`pay.GetPayOwed`,
- *     `staffing.ListActivePlacements`), so a test can say "pay is owed", "nothing is owed" or — by leaving
- *     them unregistered — "we could not find out", which is the fail-closed case C5 depends on;
+ *     `staffing.ListActivePlacements`), so a test can say "pay is owed", "nothing is owed" or, by leaving
+ *     them unregistered, "we could not find out", which is the fail-closed case C5 depends on;
  *   · a Decision Recorder, because the staff-access commands are consequential and fail closed with
  *     `STANDING.KERNEL_NOT_WIRED` without one (37 §5).
  */

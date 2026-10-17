@@ -1,5 +1,5 @@
 /**
- * pay.PreparePayRun (17 §4.3; A-16, A-17): builds or refreshes the draft run for a cycle — selects payable lines,
+ * pay.PreparePayRun (17 §4.3; A-16, A-17): builds or refreshes the draft run for a cycle, selects payable lines,
  * groups items, names exclusions and exceptions, computes funding and `inputs_sha256`, starts SLA-PAY-RUN. The
  * balances per provider account and the FX rows come from the Workflow (provider adapters); unknown balances make
  * funding `blocking`. Not consequential (the DRs are recorded when exceptions are resolved and at approval).

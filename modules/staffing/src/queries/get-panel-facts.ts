@@ -10,7 +10,7 @@
  * the panel an admitted applicant joins: panels are 14's entity and 13 holds no panel column (R-021).
  *
  * The facts are the ones `staffing.public_panels_v` already publishes to anyone, so the only gate is that the
- * caller is the system or staff — a panel is network data, not tenant data, and this answer names no person.
+ * caller is the system or staff, a panel is network data, not tenant data, and this answer names no person.
  */
 import { defineQuery, fail, ok } from '@pantheons/kernel';
 import { GetPanelFacts } from '@pantheons/contracts/staffing';

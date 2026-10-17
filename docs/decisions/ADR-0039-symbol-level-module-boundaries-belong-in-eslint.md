@@ -23,7 +23,7 @@ depend on that file**; its whole vocabulary is `path`, `pathNot` and `dependency
 
 Two rules in `tooling/arch/dependency-cruiser.cjs` stated restrictions on **symbols** and were
 written as **paths**. Neither could work, because `packages/contracts/src/<schema>/` is five
-generated files — `commands.ts`, `descriptors.ts`, `events.ts`, `index.ts`, `queries.ts` — and
+generated files, `commands.ts`, `descriptors.ts`, `events.ts`, `index.ts`, `queries.ts`, and
 `index.ts` re-exports all of them from one barrel. Every cross-module import therefore resolves to
 exactly one path, `packages/contracts/src/<schema>/index.ts`, and no path is ever named after an
 export. The two rules failed in opposite directions.
@@ -59,7 +59,7 @@ from: { path: '^modules/pay/' },
 to: { path: '^packages/contracts/src/labs/(invoices|billing)' },
 ```
 
-There is no `packages/contracts/src/labs/invoices` and no `.../billing`, and there never has been —
+There is no `packages/contracts/src/labs/invoices` and no `.../billing`, and there never has been,
 13's invoicing surface is three query descriptors and four events inside the same five generated
 files as everything else 13 owns. The rule's `to` matched nothing in the repository, so it reported
 zero violations on every run since it was written and would have reported zero had module 17 imported
@@ -71,8 +71,8 @@ that half of C5 ("Paid in Full, On Time"), owned by 17 (17 §1.3, PAY-I19) and c
 `35` R-120. 17 §4.16 item 3 states the control as "Pay never consumes `labs.invoice.paid`,
 `labs.invoice.overdue` or any receivable state", and PAY-I19 names the mechanism as "module-boundary
 lint". CLAUDE.md principle 5 forbids stating a commitment as live until it is; the commitments
-playbook says the same of C1–C22. A control that cannot fail is a false green — it reports the
-commitment as enforced while enforcing nothing — and that is worse than an absent control, because it
+playbook says the same of C1–C22. A control that cannot fail is a false green, it reports the
+commitment as enforced while enforcing nothing, and that is worse than an absent control, because it
 is trusted. `pay.c5.pay_independent_of_invoice` was unenforceable from the day it was written.
 
 A further gap sat underneath both defects: a *path* rule cannot see a cross-module query **call** at
@@ -95,9 +95,9 @@ are registered once for every package in `@pantheons/eslint-config` rather than 
 `@pantheons/contracts/pay` and errors on every other name. `PayRateMethodPublished` is the real export
 for `pay.rate_method.published`, read from `packages/contracts/src/pay/events.ts` rather than guessed.
 
-`pantheons/pay-independent-of-invoicing` errors on 13's seven real invoicing and billing exports —
+`pantheons/pay-independent-of-invoicing` errors on 13's seven real invoicing and billing exports,
 `ListInvoices`, `GetInvoice`, `GetBillingSummary`, `LabsInvoiceIssued`, `LabsInvoiceOverdue`,
-`LabsInvoicePaid`, `LabsBillingAccountChanged` — read from `packages/contracts/src/labs/`. It also
+`LabsInvoicePaid`, `LabsBillingAccountChanged`, read from `packages/contracts/src/labs/`. It also
 errors on the three billing query *names* as string literals (`labs.ListInvoices`, `labs.GetInvoice`,
 `labs.GetBillingSummary`), which is the only way to cover L19's "calls no billing query", and on the
 `labs.invoice.*` and `labs.billing_account.*` event types as literals. 13's invoice and billing

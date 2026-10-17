@@ -1,5 +1,5 @@
 /**
- * Datasheet assembly (21 §4.4; L-16). The datasheet JSON is the canonical artefact — Markdown, PDF and the L-16 HTML
+ * Datasheet assembly (21 §4.4; L-16). The datasheet JSON is the canonical artefact, Markdown, PDF and the L-16 HTML
  * all render from it, so the four cannot drift. Every figure carries a `definition_ref` (X11, 35 R-030):
  * `ledger:<LG-key>@v<n>` where a Ledger metric defines it, else `export_schema:<version>#datasheet.<field_key>`.
  * Small cells are merged into "fewer than k" / "Other" via `suppressSmallN`. Pure.
@@ -78,13 +78,13 @@ export function buildDatasheet(input: DatasheetInput): Record<string, unknown> {
 /** The human-readable DATASHEET.md rendered from the canonical JSON (21 §2.3). */
 export function datasheetMarkdown(doc: Record<string, unknown>): string {
   const lines: string[] = [];
-  lines.push(`# Datasheet — ${doc.batch_ref as string}`, '');
+  lines.push(`# Datasheet, ${doc.batch_ref as string}`, '');
   lines.push(`Project: ${doc.project as string}`, `Items: ${doc.item_count as number}`, `Created: ${doc.created_at as string}`, '');
   for (const section of (doc.sections as { key: string; title: string; text?: string; figures: { label: string; value: unknown; n: number | null; suppressed: boolean; definition_ref: string }[] }[])) {
     lines.push(`## ${section.title}`, '');
     if (section.text) lines.push(section.text, '');
     for (const f of section.figures) {
-      const v = f.suppressed ? 'fewer than k' : f.value === null ? '—' : String(f.value);
+      const v = f.suppressed ? 'fewer than k' : f.value === null ? '–' : String(f.value);
       lines.push(`- ${f.label}: ${v}${f.n !== null && !f.suppressed ? ` (n=${f.n})` : ''}  _[${f.definition_ref}]_`);
     }
     lines.push('');

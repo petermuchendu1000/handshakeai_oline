@@ -49,7 +49,7 @@ async function run<TIn extends z.ZodType, TOut>(def: CommandDefinition<string, T
 }
 
 /**
- * `iam.GetContactEmailHash` (10 §5.2): the verified primary email hash of a user, for intent conversion — 10's own
+ * `iam.GetContactEmailHash` (10 §5.2): the verified primary email hash of a user, for intent conversion, 10's own
  * descriptor, re-exported under the name this file already used. It is the one descriptor in this sweep whose
  * local copy matched the owner's contract field for field; it is imported anyway, so that 10's next change to it
  * is a build break here and not a silent `undefined`.

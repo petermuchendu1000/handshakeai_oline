@@ -253,14 +253,14 @@ export const ExecuteRetention = defineCommand({
         const run = await runRetentionBatch(ctx.tx, { policyId: policy.policyId, target, asOf });
         if (!run.ok) return run;
         /**
-         * The event is withheld only when there is no receipt to name — a batch that erased nothing.
+         * The event is withheld only when there is no receipt to name, a batch that erased nothing.
          *
          * It used to be withheld unless `lab_org_id` AND `subject_practitioner_id` were both set, because the
          * generated contract typed both as required `entityId`. A deletion receipt is a tenant's or a
          * practitioner's and never both (`platform.deletion_receipts` declares both columns nullable, and 26 §5.3
          * says "when single-subject"), so that condition was NEVER true: `platform.retention.executed` was never
          * emitted at all, and 15's `MarkContentDeleted`, 21's batch marking and 22's lab notice therefore never
-         * ran — C15 erasure stopped at 26's own receipt. 26 §5.3 now marks both fields nullable and the
+         * ran, C15 erasure stopped at 26's own receipt. 26 §5.3 now marks both fields nullable and the
          * regenerated descriptor accepts them, so the event is emitted for every receipt.
          */
         let eventEmitted = false;

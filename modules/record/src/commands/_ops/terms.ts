@@ -2,8 +2,8 @@
  * 13's engagement terms as 19 needs them (19 §4.1 item 4, §3.1). Its own file so both the description operations
  * and the entry operations can use it without importing each other.
  *
- * Everything here is derived from the owners' published contracts — `labs.GetEngagementTerms`, `labs.GetProject`
- * and 11's taxonomy — never from a local restatement of them.
+ * Everything here is derived from the owners' published contracts, `labs.GetEngagementTerms`, `labs.GetProject`
+ * and 11's taxonomy, never from a local restatement of them.
  */
 import { fail, ok, type CommandContext, type Result } from '@pantheons/kernel';
 import { RECORD_ERRORS } from '../../domain/errors';
@@ -26,7 +26,7 @@ export interface EngagementTermsView {
  * Built from what 13 and 11 publish, not from a local restatement of 13's contract: `labOrgId` comes from the
  * engagement's project (`labs.GetProject`), `clientNames` is the one client name 13 answers, and
  * `standardVersionLabels` is the live label of the engagement's Standard. `fieldLabel` is 11's label for the field
- * the caller already holds, and is null when the caller has no field — `sectorDefaultTitle` then leaves the field
+ * the caller already holds, and is null when the caller has no field, `sectorDefaultTitle` then leaves the field
  * out of the title rather than inventing one.
  */
 export async function engagementTerms(ctx: CommandContext, engagementId: string, fieldId: string | null = null): Promise<Result<EngagementTermsView>> {

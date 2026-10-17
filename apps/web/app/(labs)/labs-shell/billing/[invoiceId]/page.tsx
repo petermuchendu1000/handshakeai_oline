@@ -125,7 +125,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                   <Td>
                     <Money minor={l.amountMinor} currency={invoice.currency} />
                   </Td>
-                  <Td>{l.sowClauseKey ?? '—'}</Td>
+                  <Td>{l.sowClauseKey ?? '–'}</Td>
                 </tr>
               ))}
             </tbody>

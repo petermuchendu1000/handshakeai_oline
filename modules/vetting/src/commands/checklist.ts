@@ -46,7 +46,7 @@ export async function resolveTarget(ctx: Pick<CommandContext, 'query' | 'tx'>, t
     if (v.fieldId === null) return vfail('dependencyUnavailable', { query: 'labs.GetEngagementTerms', reason: 'no_field' });
     // 12 §3.1 `applications.panel_id`: "Always set: the engagement's field panel, or the panel applied to", and
     // `vetting.applications.panel_id` is `not null`. 13 holds no panel column and no event gives it one (R-021), so
-    // the panel of an engagement target is 14's `GetPanelFacts` **by field** — the input 14 published for exactly
+    // the panel of an engagement target is 14's `GetPanelFacts` **by field**, the input 14 published for exactly
     // this call ("`fieldId` as an alternative input is what an engagement-target application needs",
     // `packages/contracts/src/staffing/descriptors.ts` `GetPanelFacts`).
     //
@@ -54,7 +54,7 @@ export async function resolveTarget(ctx: Pick<CommandContext, 'query' | 'tx'>, t
     // engagement: `apps/web/app/(app)/app-shell/_vetting/actions.ts` hardcodes `panelId: null`, `flows/apply.ts`
     // `applySignedIn` sends the target id as `panelId` only for a panel target, and an engagement intent stores
     // none. So every engagement application refused with `VETTING.DEPENDENCY_UNAVAILABLE` and the E-01 card
-    // (`queries/applications.ts` `getApplyCard`) rendered `status: 'unavailable'` — the whole Apply path, for the
+    // (`queries/applications.ts` `getApplyCard`) rendered `status: 'unavailable'`, the whole Apply path, for the
     // one target type the listing offers. A caller-supplied panel still wins, which is how the stored `panel_id`
     // of an existing application keeps its panel on every later refresh (`refreshChecklist` below).
     let panelId = t.panelId;
@@ -81,7 +81,7 @@ export async function resolveTarget(ctx: Pick<CommandContext, 'query' | 'tx'>, t
   // 14's published `GetPanelOutlook` takes no input and answers the calling practitioner's own memberships
   // (`authorize: isPractitioner`), so a panel's facts by id come from `GetPanelField` (system) and
   // `GetPanelCapacity` (system, supply_ops, delivery_lead, vetting_reviewer). 14 publishes no human panel name by
-  // id — only a `displayNameKey` on the practitioner-facing answer — so the title stays null rather than render a
+  // id, only a `displayNameKey` on the practitioner-facing answer, so the title stays null rather than render a
   // lexicon key to an applicant. Gap reported to 14.
   const field = await callUpstream(ctx.query, ctx.tx, GetPanelField, { panelId: t.panelId });
   if (!field.available) return vfail('dependencyUnavailable', { query: 'staffing.GetPanelField', code: field.code });

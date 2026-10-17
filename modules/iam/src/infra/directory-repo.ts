@@ -29,7 +29,7 @@ const iso = (d: Date | null): string | null => (d === null ? null : d.toISOStrin
 /**
  * The person a message is addressed to, resolved from whichever id the caller holds. `preferKind` is the id
  * the caller used, so a staff alert is addressed as staff even when the same person is also a practitioner
- * (one person, several actor kinds — `00` §5.1, D-17).
+ * (one person, several actor kinds, `00` §5.1, D-17).
  */
 export async function findRecipient(
   tx: DbTransaction,

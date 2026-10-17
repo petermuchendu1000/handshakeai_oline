@@ -8,7 +8,7 @@
  * fans out across about twenty packages and `pnpm turbo run test:int` across fourteen more, each running its own
  * Vitest, so a build leaves dozens of reports (`<package>/.enforcement/vitest-<task>.json`, written by the shared
  * preset in `packages/tooling/vitest-config/index.js`). `mergeResults` is per-ID and idempotent, so calling the
- * reporter once per file into separate outputs and merging those would give the same rows — but it would also
+ * reporter once per file into separate outputs and merging those would give the same rows, but it would also
  * repeat the `--known` filter, the `ops.RecordEnforcementTests` validation and the "no rows" decision dozens of
  * times, and the merge of the OUTPUTS would have to re-implement `mergeOutcome` outside the package that owns it.
  * Merging the INPUTS instead needs no new semantics at all: `parseVitest` reads nothing but

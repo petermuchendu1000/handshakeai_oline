@@ -29,7 +29,7 @@ const NON_ENTITY_ID_FIELDS: Readonly<Record<string, string>> = {
   commitment_ids: `z.array(${COMMITMENT_CODE})`,
   /**
    * `<name>_seconds` is non-negative by the §6 rule, and a time correction's delta is the one exception: it is
-   * `requested − logged`, and negative is the case the rule exists for — a practitioner LOWERING their own time
+   * `requested − logged`, and negative is the case the rule exists for, a practitioner LOWERING their own time
    * (C5, 15 §5.1 `time_corrections.delta_seconds` "negative allowed"). Only 15's two time-correction events carry
    * the name. Typing it non-negative is what made 15 widen the descriptor locally rather than emit a value the
    * contract would reject.

@@ -71,7 +71,7 @@ function specifierName(id) {
  * `named` lists each symbol under the name the *source* module exports it as (so
  * `import { A as B }` and `export { A as B } from` both report `A`), with the node to report.
  * `wildcard` is the node of an `import * as ns` or `export *`, which names no symbol at all and so
- * puts the source module's whole surface out of a symbol rule's reach — a rule that bans particular
+ * puts the source module's whole surface out of a symbol rule's reach, a rule that bans particular
  * symbols has to treat it as a violation rather than as nothing to check.
  *
  * @param {import('estree').ImportDeclaration | import('estree').ExportNamedDeclaration | import('estree').ExportAllDeclaration} node

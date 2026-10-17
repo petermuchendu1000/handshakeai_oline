@@ -1,5 +1,5 @@
 // @ts-nocheck: plain Node script run outside the TypeScript build (Playwright is not a dependency of this package).
-// Screenshots for module 10's lab-portal pages — L-21 Access control and 10's API-keys section of L-17 —
+// Screenshots for module 10's lab-portal pages, L-21 Access control and 10's API-keys section of L-17,
 // against `next dev` and the local Supabase stack, desktop 1440x900 and mobile 390x844, into
 // docs/screenshots/iam/.
 //   BASE_PORT=3210 node modules/iam/test/e2e/lab-pages.e2e.mjs
@@ -158,7 +158,7 @@ function colleague(roleCode, status, joinedDaysAgo, expiresInDays) {
 const researcher = colleague('lab_researcher', 'active', 30, null);
 colleague('lab_engineer', 'suspended', 18, null);
 colleague('lab_guest', 'active', 2, 12);
-// One labs session for the researcher, so "Last active" shows a real date rather than "—".
+// One labs session for the researcher, so "Last active" shows a real date rather than "–".
 psql(`insert into iam.session_contexts (session_id, user_id, actor_kind, host, lab_org_id, auth_method, aal,
                                         last_seen_at, idle_expires_at, absolute_expires_at)
       values (gen_random_uuid(), '${researcher}', 'lab_member', 'labs', '${labOrgId}', 'email_link', 'aal1',
@@ -247,7 +247,7 @@ async function shoot(name, path) {
 setFlag('iam.lab_api', true);
 await shoot('L-21-step-up-needed', '/settings/members');
 
-// Now complete the step-up for real — enrol TOTP and answer a challenge — rather than editing the session.
+// Now complete the step-up for real, enrol TOTP and answer a challenge, rather than editing the session.
 await page.goto(`${LABS}/auth/mfa/setup`);
 await page.getByRole('button', { name: 'Set up an authenticator app' }).click();
 const secret = await page.getByTestId('totp-secret').textContent({ timeout: 30_000 });

@@ -48,10 +48,10 @@ It does not own Decision Records, evidence items, reason codes, conflict exclusi
 | C5 Paid in Full | Only an `approved` fraud finding emits `ops.case.fraud_finding_recorded`; approval needs a different person holding a role in `C5.fraud_approver_roles`, an open account review, the practitioner's account or elapsed window, and named pay lines | `ops.c5.fraud_finding_two_person`, `ops.c5.forfeit_requires_fraud_finding` (with 17) | LG on-time payment rate; held pay released vs forfeited |
 | C9 Output, Not Keystrokes | `ts_rules.inputs` validated by trigger against `signal_input_catalogue`; `forbidden` inputs rejected; `disclosure_required` inputs rejected unless `disclosed_on_m11_version` is set | `ops.c9.rule_inputs_allowed_only`, `ops.c9.forbidden_inputs_seeded` | LG proctored briefs (via 15/13); none here |
 | C14 Protected Assignments | `GetExposureAllowance` returns `allowed = false` without a current opt-in for the category or when logged + in-flight estimate exceeds the effective cap; engagement overrides can only lower the cap (DB check against the parameter); step-away writes no DR and emits no Standing, level or matching penalty event; `SLA-WELFARE` started on every welfare request | `ops.c14.cap_blocks_reservation`, `ops.c14.opt_in_required`, `ops.c14.override_only_lowers`, `ops.c14.step_away_no_penalty` | LG exposure vs cap; step-away rate; welfare acknowledgement on time |
-| C15 Your Data Stays Yours | Welfare tables readable individually only with `welfare:read_individual` (Welfare lead); delivery leads get suppressed aggregates (n ≥ `ops.welfare_small_n`) | `ops.c15.welfare_individual_rls` | — |
+| C15 Your Data Stays Yours | Welfare tables readable individually only with `welfare:read_individual` (Welfare lead); delivery leads get suppressed aggregates (n ≥ `ops.welfare_small_n`) | `ops.c15.welfare_individual_rls` | – |
 | C16 Referee Standard (authenticity) | Case type `undisclosed_ai_use` needs ≥ 2 independent signals with ≥ 1 non-detector, plus a written human analysis finding, before `ProposeRestriction` | `ops.c16.detector_only_cannot_advance` | LG authenticity overturn rate (via 16) |
 | C1–C22 (AP1, D-73) | Copy goes live only at `claimed`, which is a human announce decision; `claimable` means "ready to announce" (`35` R-116). Claimability becomes `claimable` only when owner set, effective version, all required controls have a passing production probe and CI result within `ops.enforcement_result_max_age_days`, metric live in 20, every parameter key approved, Ops/Legal/Finance sign-offs by ≥ `ops.signoff_min_distinct_people` people, and (two-person commitments) ≥ `ops.two_person_min_eligible_humans` eligible people per control, counting external contracted staff accounts (`iam.staff_members.is_external = true`, `35` R-087) | `ops.register.claimability_gate`, `ops.register.auto_revoke_on_failed_probe`, `ops.register.staffing_sufficiency` | LG commitments claimable vs claimed (internal; public v1, D-64) |
-| C6 Open Ledger | Every approved parameter change emits `ops.commitment.parameter_changed`; 20 shows it as a method note on M-20 | `ops.c6.parameter_change_method_note` | — |
+| C6 Open Ledger | Every approved parameter change emits `ops.commitment.parameter_changed`; 20 shows it as a method note on M-20 | `ops.c6.parameter_change_method_note` | – |
 | C12 Open Floor (v2) | `DecideModerationReport` with action `remove` requires a rule in (legal, safety, confidentiality, harassment), a conflict check, and publishes a log entry | `ops.c12.removal_requires_rule` | LG removal rate by rule (v2) |
 
 ---
@@ -426,7 +426,7 @@ Seed (initial version, MVP):
 | `reports.conduct_report` | allowed | 24/25 | A person's report |
 | `quality.investigation_finding` | allowed | 16 | Human finding from A-15 |
 | `work.paste_event_count` | disclosure_required | 15 | Count only, never content; usable only if D-06 keeps it and M-11 lists it (W-04 open question 1) |
-| `screen.capture`, `screen.screenshot`, `media.webcam`, `media.microphone`, `input.keystrokes`, `input.keystroke_timing`, `input.pointer_movement`, `input.clipboard_content`, `browser.other_tabs`, `device.installed_apps`, `device.fingerprint_canvas`, `location.precise` | forbidden | — | C9, W §0.4 "What it never collects", M-11 table |
+| `screen.capture`, `screen.screenshot`, `media.webcam`, `media.microphone`, `input.keystrokes`, `input.keystroke_timing`, `input.pointer_movement`, `input.clipboard_content`, `browser.other_tabs`, `device.installed_apps`, `device.fingerprint_canvas`, `location.precise` | forbidden | – | C9, W §0.4 "What it never collects", M-11 table |
 
 Indexes: `uq_signal_input_catalogue__input_key`; `ix_signal_input_catalogue__c9_class`. PII: none.
 
@@ -951,12 +951,12 @@ Initial parameter keys owned or read by this module (values pending the cited de
 | `C5.fraud_approver_roles` | list with amount threshold | `legal_approver` above a threshold, `ts_lead` below (build default, `35` R-108) | D-05 |
 | `C5.hold_max_unnotified_hours` | hours | 24: a case-linked hold with no open account review auto-releases with a DR (`35` R-095) | D-05 |
 | `C5.hold_breach_action` | enum | `auto_release_unless_renewed` (a `finance_approver` may renew once with a DR citing new evidence; `35` R-106) | D-05 |
-| `C15.breach_notice_hours` | hours | — (Legal) | D-84 (`35` R-131) |
-| `C16.lab_breach_notice_hours` | hours | — (never longer than a signed DPA) | D-84 (`35` R-131) |
-| `C14.default_daily_exposure_cap_seconds` | seconds | — | D-54, Q-5.9 |
-| `C14.default_weekly_exposure_cap_seconds` | seconds | — | D-54, Q-5.9 |
+| `C15.breach_notice_hours` | hours |, (Legal) | D-84 (`35` R-131) |
+| `C16.lab_breach_notice_hours` | hours |, (never longer than a signed DPA) | D-84 (`35` R-131) |
+| `C14.default_daily_exposure_cap_seconds` | seconds | – | D-54, Q-5.9 |
+| `C14.default_weekly_exposure_cap_seconds` | seconds | – | D-54, Q-5.9 |
 | `C14.welfare_ack_hours` | hours | 24 | Ops §0.4 `SLA-WELFARE` |
-| `C14.counselling_sessions_offered` | integer | — | D-54 |
+| `C14.counselling_sessions_offered` | integer | – | D-54 |
 
 #### 2.2.25 `ops.commitment_signoffs`
 
@@ -1079,21 +1079,21 @@ Deferred to v2 with M-17 and A-28; columns fixed now so the public log is stable
 | Prefix | Entity | Ref code |
 |---|---|---|
 | `cas` (exists) | `ts_cases` | `TS-XXXXXX` (staff only) |
-| `tss` (declared `sig`; `sig` is 13's SOW signature, `00` §3.2) | `ts_signals` | — |
-| `tsr` | `ts_rules` | — |
-| `fnd` | `case_findings` | — |
-| `pac` | `proposed_actions` | — |
-| `frf` | `fraud_findings` | — |
-| `plk` | `protective_locks` | — |
-| `pcs` | `protected_consents` | — |
+| `tss` (declared `sig`; `sig` is 13's SOW signature, `00` §3.2) | `ts_signals` | – |
+| `tsr` | `ts_rules` | – |
+| `fnd` | `case_findings` | – |
+| `pac` | `proposed_actions` | – |
+| `frf` | `fraud_findings` | – |
+| `plk` | `protective_locks` | – |
+| `pcs` | `protected_consents` | – |
 | `wfr` | `welfare_requests` | `WF-XXXXXX` (practitioner-facing) |
-| `csr` (declared `crf`; `crf` is 16's ceiling reference) | `counselling_referrals` | — |
+| `csr` (declared `crf`; `crf` is 16's ceiling reference) | `counselling_referrals` | – |
 | `cmt` | `commitments` | the `C#` code |
-| `cpv` | `commitment_parameters` | — |
-| `cso` | `commitment_signoffs` | — |
-| `etr` | `enforcement_test_results` | — |
-| `dsm` | `decision_samples` | — |
-| `mrp` | `moderation_reports` (v2) | — |
+| `cpv` | `commitment_parameters` | – |
+| `cso` | `commitment_signoffs` | – |
+| `etr` | `enforcement_test_results` | – |
+| `dsm` | `decision_samples` | – |
+| `mrp` | `moderation_reports` (v2) | – |
 
 **Entity count:** 34 tables in `ops`: 32 at MVP/v1 (including the companion `case_texts` and the child tables `ts_rule_inputs` and `decision_sample_items`) plus 2 deferred to v2 (`moderation_reports`, `moderation_actions`).
 
@@ -1118,7 +1118,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | new | `RecordSignal` (rule job, consumer, staff, report intake; optional `origin {module, ref}` echoed in the event, `35` R-162) | `dedupe_key` unique; rule version `active`; rule inputs pass C9 check | Insert; `ops.signal.recorded`; queue item via a 26 clock `SLA-TS-TRIAGE` (operational target `ops.signal_triage_business_days`, no C-ID; seeded by 26, `35` R-136) |
+| – | new | `RecordSignal` (rule job, consumer, staff, report intake; optional `origin {module, ref}` echoed in the event, `35` R-162) | `dedupe_key` unique; rule version `active`; rule inputs pass C9 check | Insert; `ops.signal.recorded`; queue item via a 26 clock `SLA-TS-TRIAGE` (operational target `ops.signal_triage_business_days`, no C-ID; seeded by 26, `35` R-136) |
 | new | triaged_to_case | `OpenCase` / `AttachSignalToCase` | Actor `ts_investigator`; not in subject's conflict exclusions | `case_id` set; `case_signals` row; triage clock stopped |
 | new | dismissed | `DismissSignal` (bulk allowed for `low` severity) | Reason code `TS-SIGNAL/*`; one DR per signal | DR [TS-SIGNAL]; `ops.signal.dismissed`; clock stopped |
 | new | merged | `MergeSignal` | Target is `new` or `triaged_to_case`, same subject | `merged_into_signal_id`; clock stopped |
@@ -1141,14 +1141,14 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | investigating | `OpenCase` | Actor `ts_investigator` (or system consumer for `quality.investigation.finding_recorded` with `restriction_proposed`, which opens the case unassigned); ≥ 1 signal or origin ref; subject not the actor | Insert; 18 `ComputeConflictExclusions` stored as `conflict_exclusion_set_id`; DR [TS-CASE/open]; `ops.case.opened`; if `C4.investigation_disclosure_mode = at_opening` then `RequestPractitionerAccount` is required before any other step |
+| – | investigating | `OpenCase` | Actor `ts_investigator` (or system consumer for `quality.investigation.finding_recorded` with `restriction_proposed`, which opens the case unassigned); ≥ 1 signal or origin ref; subject not the actor | Insert; 18 `ComputeConflictExclusions` stored as `conflict_exclusion_set_id`; DR [TS-CASE/open]; `ops.case.opened`; if `C4.investigation_disclosure_mode = at_opening` then `RequestPractitionerAccount` is required before any other step |
 | investigating | investigating | `AssignCase`, `AddFinding`, `WithdrawFinding`, `LinkCaseEvidence`, `RequestPractitionerAccount`, `WaiveAccountRequest` | Assignee not excluded; waiver needs `legal_approver` second person | Findings and links appended; account request calls 18 `OpenAccountReview` with `kind = information_request` (no restriction) so the practitioner sees it on E-41; waiver DR [TS-CASE/account_waiver] |
 | investigating | restriction_proposed | `ProposeRestriction` | See §4.2 guard list (G1–G9) | `proposed_actions.status = proposed`; `ops.case.restriction_proposed`; approver queue item |
 | restriction_proposed | investigating | `RejectProposal` (approver) / `WithdrawProposal` (proposer) | Rejection reason ≥ 1 sentence | Proposal `rejected`/`withdrawn`; audit |
 | restriction_proposed | notice_sent | `ApproveRestriction` | Approver holds `ts_cases:approve`; ≠ proposer; not excluded; G1–G9 re-checked at approval time; holds exist when `pay_effect = hold_lines` | In one transaction: 18 `OpenAccountReview` with `linked_hold_ids` = the proposal's `hold_ids` (or reuse the information-request review; `35` R-095), `AttachEvidence` for any locker items not yet evidence, `ImposeRestriction` (two-person fields set), DR [RESTRICT/impose] with practitioner snapshot and review route + `SLA-APPEAL` clock; `ops.case.restriction_approved`; `practitioner_informed_at` |
-| notice_sent | under_review | `standing.appeal.submitted` (subject = the case's account review) | — | Stage set; queue item moves to appeals (18) |
+| notice_sent | under_review | `standing.appeal.submitted` (subject = the case's account review) | – | Stage set; queue item moves to appeals (18) |
 | notice_sent | closed | `CloseCase` | Appeal window elapsed with no appeal, or `standing.restriction.lifted` received | Outcome `restriction_upheld` or `restriction_lifted`; DR [TS-CASE/close] |
-| under_review | closed | `standing.appeal.decided` | — | Outcome from appeal: `upheld`→`restriction_upheld`, `overturned`→`restriction_overturned`; overturn also reverses any approved fraud finding (§3.4); DR [TS-CASE/close] written by system with the appeal DR as cause; `ops.case.closed` |
+| under_review | closed | `standing.appeal.decided` | – | Outcome from appeal: `upheld`→`restriction_upheld`, `overturned`→`restriction_overturned`; overturn also reverses any approved fraud finding (§3.4); DR [TS-CASE/close] written by system with the appeal DR as cause; `ops.case.closed` |
 | investigating | closed | `CloseCase` | Outcome in (`no_action`,`coaching`,`referred_to_ending`,`withdrawn`); if an information-request account review is open, 18 closes it with "no action" text via the case-close DR | DR [TS-CASE/close]; signals stay linked; `ops.case.closed` |
 
 ### 3.3 `proposed_actions.status`
@@ -1170,7 +1170,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | draft | `DraftProposal` | Case `investigating` | Insert `version_no = max + 1` |
+| – | draft | `DraftProposal` | Case `investigating` | Insert `version_no = max + 1` |
 | draft | proposed | `ProposeRestriction` | G1–G9 (§4.2); preview rendered and checklist stored | Immutable from here; case stage `restriction_proposed` |
 | proposed | approved | `ApproveRestriction` | Two-person, conflict-checked, G1–G9 re-run | Kernel calls; `decision_dr_id`, `account_review_id`, `restriction_id` set |
 | proposed | rejected | `RejectProposal` | Approver; reason | Case back to `investigating` |
@@ -1194,10 +1194,10 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | proposed | `RecordFraudFinding` | Case type any; ≥ 1 active finding of category `payment`, `conduct` or `authenticity`; account review open (`account_review_id`); practitioner's account received or window elapsed or waived; every `affected_pay_line_id` is in an active 17 hold linked to this case (sync `pay.ListHoldsForCase`); standard of proof parameter resolved | Insert; queue item for approvers; audit |
+| – | proposed | `RecordFraudFinding` | Case type any; ≥ 1 active finding of category `payment`, `conduct` or `authenticity`; account review open (`account_review_id`); practitioner's account received or window elapsed or waived; every `affected_pay_line_id` is in an active 17 hold linked to this case (sync `pay.ListHoldsForCase`); standard of proof parameter resolved | Insert; queue item for approvers; audit |
 | proposed | approved | `ApproveFraudFinding` | Approver role in `C5.fraud_approver_roles`; ≠ proposer; not excluded; holds still active | DR [FRAUD/find] with `second_approver_id`, evidence IDs, `C5` commitment; `ops.case.fraud_finding_recorded` (17 may forfeit only after `standing.appeal.decided` with outcome `upheld` or `partly_upheld` whose findings cover the lines, guard `PAY.FORFEIT_APPEAL_PENDING`; silence at window close opens a default review, so every account review reaches an appeal decision); 18 account review receives the finding as a reason via the DR; S-28 outcome notice through 22 |
 | proposed | rejected / withdrawn | `RejectFraudFinding` / `WithdrawFraudFinding` | Approver / proposer | Audit |
-| approved | reversed | `standing.appeal.decided` (overturned or partly upheld removing the fraud reason) or `ReverseFraudFinding` (`ts_lead` + `legal_approver`) | — | DR [FRAUD/reverse] with `reverses_dr_id`; `ops.case.fraud_finding_reversed`; 17 `RestoreForfeitedLines` writes credit lines with a DR citing the reversal (`35` R-046) |
+| approved | reversed | `standing.appeal.decided` (overturned or partly upheld removing the fraud reason) or `ReverseFraudFinding` (`ts_lead` + `legal_approver`) | – | DR [FRAUD/reverse] with `reverses_dr_id`; `ops.case.fraud_finding_reversed`; 17 `RestoreForfeitedLines` writes credit lines with a DR citing the reversal (`35` R-046) |
 
 ### 3.5 `protective_locks.status`
 
@@ -1212,7 +1212,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | active | `ApplyProtectiveLock` | Actor is the practitioner (self-report from E-50 or the S-24 "Not you?" link) or `ts_investigator` with a `takeover_suspected` signal; never `system` | DR [PROTECT/lock]; start `SLA-LOCK-NOTIFY` (`C4.protective_lock_notify_minutes`) and `SLA-LOCK-REVIEW` (`C4.protective_lock_review_business_days`); `ops.protective_lock.applied` (10 revokes all sessions and requires recovery sign-in; 17 `FreezeRecentPayoutMethods` for methods changed within `pay.method_change_hold_hours`, never pay owed; 15 suspends reservations, in-flight briefs keep their time, paid; 22 sends `ops.protective_lock_applied` to verified contact points not changed in the last 72 h; `35` R-043) |
+| – | active | `ApplyProtectiveLock` | Actor is the practitioner (self-report from E-50 or the S-24 "Not you?" link) or `ts_investigator` with a `takeover_suspected` signal; never `system` | DR [PROTECT/lock]; start `SLA-LOCK-NOTIFY` (`C4.protective_lock_notify_minutes`) and `SLA-LOCK-REVIEW` (`C4.protective_lock_review_business_days`); `ops.protective_lock.applied` (10 revokes all sessions and requires recovery sign-in; 17 `FreezeRecentPayoutMethods` for methods changed within `pay.method_change_hold_hours`, never pay owed; 15 suspends reservations, in-flight briefs keep their time, paid; 22 sends `ops.protective_lock_applied` to verified contact points not changed in the last 72 h; `35` R-043) |
 | active | confirmed | `ReviewProtectiveLock` | `ts_lead`; reviewer ≠ applier | DR [PROTECT/review]; stop review clock; `recovery_requirements` set; `ops.protective_lock.reviewed` (10 sets the recovery requirements, `35` R-043) |
 | active | released | `ReviewProtectiveLock` (`no_takeover`) | Same | DR [PROTECT/review]; `ops.protective_lock.released` |
 | confirmed | released | `ReleaseProtectiveLock` | All recovery requirements met (11 identity re-verification, 10 MFA reset, 17 payout confirmation, read by sync queries) | DR [PROTECT/release]; `ops.protective_lock.released` (10 allows sign-in, 15 resumes reservations, 17 `ResumePayoutMethods`; `35` R-043) |
@@ -1250,7 +1250,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | open | `OpenWelfareRequest` (practitioner via E-56, E-53; system from `work.problem_report.submitted` with category `harmful_content`) | — | Insert; `SLA-WELFARE` clock (`C14.welfare_ack_hours`, hours); `ops.welfare_request.opened` (the A-01 `welfare` queue shows it at once; 22 alerts the Welfare lead through `staff.welfare_request_opened`, integration round 2; 24 links an escalation by `origin`; 15 already hid the content) |
+| – | open | `OpenWelfareRequest` (practitioner via E-56, E-53; system from `work.problem_report.submitted` with category `harmful_content`) | – | Insert; `SLA-WELFARE` clock (`C14.welfare_ack_hours`, hours); `ops.welfare_request.opened` (the A-01 `welfare` queue shows it at once; 22 alerts the Welfare lead through `staff.welfare_request_opened`, integration round 2; 24 links an escalation by `origin`; 15 already hid the content) |
 | open | acknowledged | `AcknowledgeWelfareRequest` | `welfare_lead`; allowed on mobile | Stop clock; `ops.welfare_request.acknowledged` (22 tells the practitioner who will follow up) |
 | acknowledged | referred | `RecordCounsellingReferral` | `welfare_lead`; provider or manual path | `counselling_referrals` row; `ops.welfare_request.referred` (17 `AccrueCounsellingSession`: a fixed paid `counselling_session` unit from its rate card once the practitioner attests attendance, no work session, v1; C1, `35` R-111) |
 | acknowledged or referred | closed | `CloseWelfareRequest` | `welfare_lead` | Close reason |
@@ -1270,8 +1270,8 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | referred / provider_unavailable | `RecordCounsellingReferral` | `welfare_lead` | Provider reference encrypted; nothing about content stored |
-| provider_unavailable | referred | `RecordCounsellingReferral` (`mode = manual`) | — | Manual path (A-23 state) |
+| – | referred / provider_unavailable | `RecordCounsellingReferral` | `welfare_lead` | Provider reference encrypted; nothing about content stored |
+| provider_unavailable | referred | `RecordCounsellingReferral` (`mode = manual`) | – | Manual path (A-23 state) |
 | referred | declined_by_practitioner | `RecordReferralDeclined` | Practitioner or `welfare_lead` on their word | No effect on anything else |
 
 ### 3.9 `commitments.claimability`
@@ -1292,9 +1292,9 @@ stateDiagram-v2
 |---|---|---|---|---|
 | not_claimable | claimable | `RecomputeClaimability` (after `SignOffCommitment`, `ApproveCommitmentParameter`, `RecordEnforcementTestResult`, `iam.staff_access.*`) | **Gate:** owner set; current version `effective`; every `parameter_keys` entry has an approved, effective value; every required control has a `pass` in `ci` and a `pass` in `production` (for `prod_probe`/`both`) newer than `ops.enforcement_result_max_age_days`, and no newer `fail`; metric keys `live_internal` or `published` in 20 (sync `ledger.GetMetricStatus`); Ops, Legal, Finance sign-offs valid for the current parameter set, by ≥ `ops.signoff_min_distinct_people` distinct people; if `requires_two_person_controls`, every SoD rule the commitment's controls name has ≥ `ops.two_person_min_eligible_humans` eligible people (sync `iam.ListStaffGrants`) | `commitment_status_events` (`signoff_complete`); DR [COMMIT/claimable]; `ops.commitment.claimability_changed`. `claimable` means "ready to announce" on A-27: copy gates stay on their pre-live variants (`35` R-116, D-73). Eligible people for two-person rules include external contracted staff (`iam.staff_members.is_external = true`, scoped grants, MFA; `35` R-087) |
 | claimable | claimed | `AnnounceCommitment` (commitment owner, with a sign-off holder of another function; announcing is a decision, not a side effect, `35` R-116) | Gate still passes; D-73 lists the commitment for launch | Status event `announced`; DR [COMMIT/announce]; `ops.commitment.claimability_changed` (23 switches the commitment's gates to live variants); `content.copy_gate.changed` later upserts `commitment_claims` (`claim_detected`, no DR) |
-| claimed | claimable | `WithdrawCommitmentAnnouncement` (owner) | — | Status event `announcement_withdrawn`; DR [COMMIT/announce]; `ops.commitment.claimability_changed` (23 swaps to pre-live variants) |
+| claimed | claimable | `WithdrawCommitmentAnnouncement` (owner) | – | Status event `announcement_withdrawn`; DR [COMMIT/announce]; `ops.commitment.claimability_changed` (23 swaps to pre-live variants) |
 | claimable or claimed | revoked | `RevokeClaimability` (any sign-off holder or owner, reason required) or system auto-revocation on: production probe `fail`; required parameter withdrawn; two-person staffing below minimum | Reason required; auto cases cite the rule ID | DR [COMMIT/revoke] (actor system with rule ID for auto cases, AP4 does not apply: this protects practitioners from untrue claims); `ops.commitment.claimability_changed` (23 swaps to `fallback_copy_key` variants); owner sees it on A-27 and A-01 (22 alerts the owner through `staff.claimability_changed` from v1) |
-| claimable | not_claimable | Sign-off withdrawn, or an approved parameter change alters the signed parameter set | — | Status event `signoff_withdrawn`; claimability event emitted |
+| claimable | not_claimable | Sign-off withdrawn, or an approved parameter change alters the signed parameter set | – | Status event `signoff_withdrawn`; claimability event emitted |
 | revoked | claimable | `RecomputeClaimability` | Full gate again, with new sign-offs dated after the revocation | Status event `re_signed`; DR [COMMIT/claimable] |
 
 A breach-rate alert (`ledger.metric_computation.completed` over `ops.claim_breach_alert_threshold_bps`) records `breach_threshold_alert` and notifies holders; revocation for breach rate is a human decision (A-27 §3).
@@ -1313,11 +1313,11 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | draft | `DraftCommitmentVersion` | Owner or `data_owner` | — |
+| – | draft | `DraftCommitmentVersion` | Owner or `data_owner` | – |
 | draft | in_signoff | `SubmitCommitmentVersionForSignoff` | `policy_sha256` set; ≥ 1 metric key; parameter keys exist | Immutable from here |
 | in_signoff | draft | `ReturnCommitmentVersion` | Any sign-off holder with reason | Sign-offs on that version void |
 | in_signoff | effective | third valid `SignOffCommitment` | Distinct-people rule | Previous effective version → `superseded`; `RecomputeClaimability` |
-| effective | superseded | Next version effective | — | Claimability recomputed against the new version (a claimable commitment stays claimable only if the new version passes the gate) |
+| effective | superseded | Next version effective | – | Claimability recomputed against the new version (a claimable commitment stays claimable only if the new version passes the gate) |
 
 ### 3.11 `commitment_parameters.status`
 
@@ -1334,9 +1334,9 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | proposed | `SetCommitmentParameter` | Holds `commitment_parameters:configure`; value validates against `value_type` and `allowed_values`; `is_weakening` computed; weakening `effective_from` ≥ now + `ops.weakening_notice_days` | Insert; approver queue item |
+| – | proposed | `SetCommitmentParameter` | Holds `commitment_parameters:configure`; value validates against `value_type` and `allowed_values`; `is_weakening` computed; weakening `effective_from` ≥ now + `ops.weakening_notice_days` | Insert; approver queue item |
 | proposed | approved | `ApproveCommitmentParameter` | Approver ≠ proposer; approver is the commitment owner, or (owner proposed) a sign-off holder of another function | DR [COMMIT/parameter] (consequential: it changes notice, SLA or cap promises); `ops.commitment.parameter_changed` (17 refreshes parameter-dependent pay rules; 20 shows the method note on M-20 by reading the parameter history, it does not subscribe; 23 and 26 read `getParameter(key, at)` at render or clock start, so they need no subscriber; `35` R-032, R-033); `RecomputeClaimability` |
-| proposed | rejected / withdrawn | Reject / Withdraw | — | Audit |
+| proposed | rejected / withdrawn | Reject / Withdraw | – | Audit |
 
 An approved value is never edited; a change is a new version. `getParameter(key, at)` returns the approved version with the greatest `effective_from ≤ at`; with none it returns `PARAMETER_NOT_SET`, which every consuming command treats as a fail-closed precondition (AP11).
 
@@ -1357,9 +1357,9 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | open | `platform.sla_clock.started` (26's own clock events; filter by `clock_code` declared in `subscribers.ts`, `35` R-135) | Clock definition maps to a queue in `queue_definitions` | Insert |
+| – | open | `platform.sla_clock.started` (26's own clock events; filter by `clock_code` declared in `subscribers.ts`, `35` R-135) | Clock definition maps to a queue in `queue_definitions` | Insert |
 | open | at_risk / breached | `platform.sla_clock.at_risk` / `.breached` | `last_event_id` ordering | `breached_at`; if commitment `claimed`, `claimed_publicly = true` |
-| any open state | done | `platform.sla_clock.stopped` | — | Row kept 30 days for A-01 "median time to decision", then deleted by the projection job |
+| any open state | done | `platform.sla_clock.stopped` | – | Row kept 30 days for A-01 "median time to decision", then deleted by the projection job |
 
 ### 3.13 `ts_rules.status`
 
@@ -1373,7 +1373,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | draft | `DefineTsRule` | `ts_lead` | — |
+| – | draft | `DefineTsRule` | `ts_lead` | – |
 | draft | active | `ActivateTsRule` | Trigger `ts_rules__inputs_allowed`; previous active version of the key retired in the same transaction | Audit; rule becomes evaluable |
 | active | retired | `RetireTsRule` | `ts_lead`; reason (e.g. low precision) | Audit; open signals from it stay |
 
@@ -1388,7 +1388,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | open | `ReportFloorPost` (23 surface) | — | Insert |
+| – | open | `ReportFloorPost` (23 surface) | – | Insert |
 | open | decided | `DecideModerationReport` | Moderator not mentioned in the post; `remove`/`redact` cites `legal`, `safety`, `confidentiality` or `harassment` | `moderation_actions` row; DR [MODERATE/*]; `ops.moderation.action_published` (M-17 reads the public log through `ops.GetModerationLog`; 23 is struck from the event, `35` R-032) |
 
 ---
@@ -1847,14 +1847,14 @@ flowchart TB
 | `signal_input.reclassify` | `ops.SetSignalInputClass` | `data_owner` | `legal_approver` | yes | no |
 | `pay.hold` | `pay.CreateHold` | `finance_preparer` | `finance_approver` | no | no |
 | `pay.run` | `pay.ApprovePayRun` | `finance_preparer` | `finance_approver` | no | no |
-| `pay.clawback` | `pay.ForfeitHeldLines` | `finance_approver` | (requires approved fraud finding) | — | no |
+| `pay.clawback` | `pay.ForfeitHeldLines` | `finance_approver` | (requires approved fraud finding) | – | no |
 | `standards.publish` | `labs.PublishStandardRelease` | lab approver | `standards_author` (ours) | yes | yes |
 | `engagement.end_early` | `staffing.IssueEndingNotices` (early) | `delivery_lead` | `supply_ops` lead | yes | no (yes when reason is quality) |
 | `ledger.freeze` | `ledger.FreezeQuarter` | `data_owner` | Legal + Finance sign-off | yes | no |
 | `staff_access.grant_above_read` | `iam.GrantStaffAccess` | `security_admin` | manager of grantee | yes | no |
 | `vetting.decide` | `vetting.DecideApplication` | `vetting_reviewer` | second reviewer in medicine and law (D-47) | no | yes |
-| `challenge.decide` | `quality.DecideChallenge` | second Referee | — | — | yes |
-| `appeal.decide` | `standing.PublishAppealDecision` | `appeals_reviewer` | — (independence via exclusions) | — | where quality-based |
+| `challenge.decide` | `quality.DecideChallenge` | second Referee | – | – | yes |
+| `appeal.decide` | `standing.PublishAppealDecision` | `appeals_reviewer` |, (independence via exclusions) | – | where quality-based |
 
 ### 4.13 A client asks for a practitioner to be removed
 
@@ -1888,7 +1888,7 @@ Names follow `03` §3.16, with three refinements that keep the two-person rule e
 | `ops.SetSignalInputClass` | data_owner + legal_approver (2p) | inputKey, c9Class, disclosedOnM11Version, decisionRef | Downgrade from `forbidden` impossible for seeded spyware keys | Catalogue row updated; DR [COMMIT/monitoring_input]; active rules using a newly `forbidden` input are retired in the same transaction | `OPS.SPYWARE_INPUT_IMMUTABLE`, `OPS.SECOND_APPROVER_REQUIRED` | key | A-27 (C9 detail) |
 | `ops.RecordSignal` | system (rule job, consumers), ts_investigator, support_agent (report from a ticket) | sourceKind, ruleId?, signalType, severity, subjectPractitionerId, labOrgId?, facts, reporter?, reportText?, dedupeKey, `origin {module, ref}?` (echoed in `ops.signal.recorded`, `35` R-162) | Rule active if `rule`; subject exists (sync `profile.GetProfile`) | `ts_signals` new; triage clock; `ops.signal.recorded` | `OPS.RULE_INACTIVE` | `dedupe_key` | A-21, E-53 (via 24) |
 | `ops.DismissSignal` | ts_investigator | signalIds[] (bulk only if all `low`), reasonCode, reasoning | Status `new`; actor not excluded | dismissed; DR [TS-SIGNAL/dismiss] per signal; `ops.signal.dismissed` | `OPS.BULK_DISMISS_SEVERITY` | key | A-21 |
-| `ops.ReopenSignal` | ts_lead | signalId, reasoning | Dismissed | new; DR [TS-SIGNAL] reversing dismissal | — | key | A-21 |
+| `ops.ReopenSignal` | ts_lead | signalId, reasoning | Dismissed | new; DR [TS-SIGNAL] reversing dismissal | – | key | A-21 |
 | `ops.MergeSignal` | ts_investigator | signalId, intoSignalId | Same subject | merged | `OPS.MERGE_SUBJECT_MISMATCH` | natural | A-21 |
 
 **Cases**
@@ -1897,21 +1897,21 @@ Names follow `03` §3.16, with three refinements that keep the two-person rule e
 |---|---|---|---|---|---|---|---|
 | `ops.OpenCase` | ts_investigator; system (from 16 finding, 11 forgery) | caseType, signalIds[] or originRef, labOrgId?, caseGroupId? | Actor not the subject; signals `new` | `ts_cases` investigating; signals triaged; 18 `ComputeConflictExclusions`; DR [TS-CASE/open]; `ops.case.opened`; if disclosure `at_opening`, requires `RequestPractitionerAccount` in same request | `OPS.ACTOR_EXCLUDED`, `OPS.SIGNAL_NOT_OPEN` | key | A-21, A-15 |
 | `ops.AssignCase` | ts_lead, ts_investigator (take next) | caseId, assigneeId | Assignee not excluded; holds `ts_cases:write` scoped to `lab_org_id` | assignee set; exclusions recomputed; audit | `OPS.ACTOR_EXCLUDED` | natural | A-21, A-22 |
-| `ops.AttachSignalToCase` | ts_investigator | caseId, signalId, isIndependent | Case not closed | `case_signals`; signal triaged | — | natural | A-22 |
+| `ops.AttachSignalToCase` | ts_investigator | caseId, signalId, isIndependent | Case not closed | `case_signals`; signal triaged | – | natural | A-22 |
 | `ops.LinkCaseEvidence` | ts_investigator | caseId, findingId?, fileId or existing evidenceItemId, role, isDetectorOutput, practitionerVisible, redactionReason? | File registered (26 `RegisterUpload`) | 18 `AttachEvidence` kernel (immutable hashed copy); `case_evidence_links` link | `STANDING.REDACTION_REASON_REQUIRED` | key | A-22 |
 | `ops.UnlinkCaseEvidence` | ts_investigator | caseId, evidenceItemId, reasonCode | Case `investigating` | unlink row (evidence item itself stays) | `CONFLICT` | key | A-22 |
 | `ops.AddFinding` | ts_investigator | caseId, category, ruleRefKind, ruleRef, statement | Case `investigating` | `case_findings` assert; text in `case_texts` | `VALIDATION` | key | A-22 |
 | `ops.WithdrawFinding` | ts_investigator | findingId, reason | Not cited by an approved proposal | withdraw row | `OPS.FINDING_IN_APPROVED_ACTION` | key | A-22 |
 | `ops.RequestPractitionerAccount` | ts_investigator | caseId, questions (template version) | No open request | 18 `OpenAccountReview` kind `information_request`; `account_request_status = requested`; due date from `C4.account_response_window_days`; practitioner sees E-41 | `PLATFORM.PARAMETER_NOT_SET` | key | A-22, E-41 |
 | `ops.WaiveAccountRequest` | ts_lead + legal_approver (2p) | caseId, reasoning | Case type in (`fraud`,`account_sharing`,`impersonation`) | `waived`; DR [TS-CASE/account_waiver] | `OPS.SECOND_APPROVER_REQUIRED` | key | A-22 |
-| `ops.DraftProposal` | ts_investigator | caseId, scope, engagementId?, isInterim, reviewOn, reasonCode, reasoning, evidenceItemIds, payEffect, holdIds, templateVersionId | Case `investigating` | `proposed_actions` draft | — | key | A-22 |
+| `ops.DraftProposal` | ts_investigator | caseId, scope, engagementId?, isInterim, reviewOn, reasonCode, reasoning, evidenceItemIds, payEffect, holdIds, templateVersionId | Case `investigating` | `proposed_actions` draft | – | key | A-22 |
 | `ops.ProposeRestriction` | ts_investigator | proposalId, previewChecklist, practitionerSnapshotSha256 | G1–G9 | proposed; case `restriction_proposed`; `ops.case.restriction_proposed` | see §4.2 | natural | A-22 |
 | `ops.WithdrawProposal` / `ops.RejectProposal` | proposer / approver | proposalId, reason | proposed or draft | withdrawn / rejected; case `investigating` | `CONFLICT` | natural | A-22 |
 | `ops.ApproveRestriction` | ts_lead or legal_approver (2p) | proposalId | G1–G10 | approved; 18 `OpenAccountReview` (if none; carries `linked_hold_ids`, `35` R-095) + `ImposeRestriction`; DR [RESTRICT/impose] with second approver, snapshot, review route, `SLA-APPEAL`; case `notice_sent`; `ops.case.restriction_approved` | §4.2; any 18 kernel error | natural | A-22 |
 | `ops.RecordFraudFinding` | ts_investigator | caseId, basisFindingIds, payLineIds, reasoning | §3.4 | proposed | `OPS.LINES_NOT_HELD_FOR_CASE`, `OPS.ACCOUNT_REVIEW_REQUIRED`, `OPS.PRACTITIONER_ACCOUNT_MISSING` | key | A-22 |
 | `ops.ApproveFraudFinding` | legal_approver or ts_lead (2p, per `C5.fraud_approver_roles`) | fraudFindingId | §3.4 | approved; DR [FRAUD/find]; `ops.case.fraud_finding_recorded` | `OPS.SECOND_APPROVER_REQUIRED`, `OPS.APPROVER_ROLE_NOT_PERMITTED` | natural | A-22 |
-| `ops.RejectFraudFinding` / `ops.WithdrawFraudFinding` | approver / proposer | fraudFindingId, reason | proposed | rejected / withdrawn | — | natural | A-22 |
-| `ops.ReverseFraudFinding` | system (appeal consumer); ts_lead + legal_approver (2p) | fraudFindingId, causeDrId or reasoning | approved | reversed; DR [FRAUD/reverse]; `ops.case.fraud_finding_reversed` | — | natural | A-22, A-25 |
+| `ops.RejectFraudFinding` / `ops.WithdrawFraudFinding` | approver / proposer | fraudFindingId, reason | proposed | rejected / withdrawn | – | natural | A-22 |
+| `ops.ReverseFraudFinding` | system (appeal consumer); ts_lead + legal_approver (2p) | fraudFindingId, causeDrId or reasoning | approved | reversed; DR [FRAUD/reverse]; `ops.case.fraud_finding_reversed` | – | natural | A-22, A-25 |
 | `ops.CloseCase` | ts_investigator, ts_lead; system (appeal consumer) | caseId, outcome, reasoning | §3.2 | closed; DR [TS-CASE/close]; `ops.case.closed`; closes an information-only account review through 18 | `OPS.CASE_HAS_OPEN_PROPOSAL` | natural | A-22 |
 
 **Protective locks**
@@ -1928,22 +1928,22 @@ Names follow `03` §3.16, with three refinements that keep the two-person rule e
 |---|---|---|---|---|---|---|---|
 | `ops.OptIntoProtectedAssignments` | practitioner | categories[], personalCaps?, warnBeforeEach, consentDocumentVersionId, sourcePageId | Eligible (training); categories active | consent row `opted_in`; `ops.protected.opted_in` | `OPS.PROTECTED_NOT_ELIGIBLE`, `OPS.CONSENT_VERSION_STALE` | key | E-56, E-04, M-05 |
 | `ops.UpdateProtectedSettings` | practitioner | categories[], personalCaps, warnBeforeEach | Opted in; caps ≤ effective default | consent row `update`; `ops.protected.settings_changed` | `OPS.PERSONAL_CAP_ABOVE_DEFAULT` | key | E-56 |
-| `ops.StepAwayFromProtected` | practitioner | sourcePageId, talkToSomeone? | Opted in | consent row `step_away`; `ops.protected.stepped_away`; optional welfare request | — | natural | E-56, W-08, W-01 |
+| `ops.StepAwayFromProtected` | practitioner | sourcePageId, talkToSomeone? | Opted in | consent row `step_away`; `ops.protected.stepped_away`; optional welfare request | – | natural | E-56, W-08, W-01 |
 | `ops.ProposeExposureCapOverride` / `ops.ApproveExposureCapOverride` | delivery_lead / welfare_lead (2p) | engagementId, categoryKey?, caps, effectiveFrom, rationale | Engagement `protected`; caps ≤ default | override approved; DR [WELFARE/cap_override] | `OPS.CAP_OVERRIDE_ABOVE_DEFAULT` | key | A-23, A-07 |
-| `ops.RecordExposure` | system (consumer of `work.work_session.closed`, `work.time_correction.decided`) | workSessionId, practitionerId, engagementId, categoryKeys, focusedSeconds, startedAt | Session is Protected | entry + counters; `ops.protected.cap_reached` when crossing | — | `work_session_id` unique | — |
-| `ops.OpenWelfareRequest` | practitioner; system (W-08 consumer); support staff from a ticket | kind, sourcePageId, problemReportId?, briefId?, message?, `origin {module, ref}?` (echoed in `ops.welfare_request.opened`, `35` R-162) | — | open; `SLA-WELFARE`; `ops.welfare_request.opened` | `PLATFORM.PARAMETER_NOT_SET` | key / `problem_report_id` | E-56, E-53, W-08 |
+| `ops.RecordExposure` | system (consumer of `work.work_session.closed`, `work.time_correction.decided`) | workSessionId, practitionerId, engagementId, categoryKeys, focusedSeconds, startedAt | Session is Protected | entry + counters; `ops.protected.cap_reached` when crossing | – | `work_session_id` unique | – |
+| `ops.OpenWelfareRequest` | practitioner; system (W-08 consumer); support staff from a ticket | kind, sourcePageId, problemReportId?, briefId?, message?, `origin {module, ref}?` (echoed in `ops.welfare_request.opened`, `35` R-162) | – | open; `SLA-WELFARE`; `ops.welfare_request.opened` | `PLATFORM.PARAMETER_NOT_SET` | key / `problem_report_id` | E-56, E-53, W-08 |
 | `ops.AcknowledgeWelfareRequest` | welfare_lead | welfareRequestId, note? | open | acknowledged; stop clock; `ops.welfare_request.acknowledged` | `CONFLICT` | natural | A-23, A-01 |
-| `ops.RecordCounsellingReferral` | welfare_lead | welfareRequestId, providerKey, mode, providerReference? | acknowledged | referral; request `referred`; `ops.welfare_request.referred` | — | key | A-23 |
+| `ops.RecordCounsellingReferral` | welfare_lead | welfareRequestId, providerKey, mode, providerReference? | acknowledged | referral; request `referred`; `ops.welfare_request.referred` | – | key | A-23 |
 | `ops.AttestCounsellingAttendance` (v1) | practitioner | referralId, sessionNo | referred | `attendance_attested_at`; the attestation is part of 17's paid `counselling_session` source (`35` R-111) | `CONFLICT` | natural | E-56 |
-| `ops.RecordReferralDeclined` | practitioner, welfare_lead | referralId | referred | declined | — | natural | E-56, A-23 |
-| `ops.CloseWelfareRequest` | welfare_lead; practitioner (withdraw) | welfareRequestId, closeReason | not closed | closed | — | natural | A-23, E-56 |
+| `ops.RecordReferralDeclined` | practitioner, welfare_lead | referralId | referred | declined | – | natural | E-56, A-23 |
+| `ops.CloseWelfareRequest` | welfare_lead; practitioner (withdraw) | welfareRequestId, closeReason | not closed | closed | – | natural | A-23, E-56 |
 
 **Commitment Register**
 
 | Command | Actor(s) | Input (key fields) | Preconditions and guards | Effects (state, events, DR, clocks) | Errors | Idempotency | Pages |
 |---|---|---|---|---|---|---|---|
 | `ops.DefineCommitment` | data_owner | code, nameKey, phase, ownerFunction, fallbackCopyKey | Code unused | commitment `not_claimable` | `CONFLICT` | natural (code) | A-27 |
-| `ops.SetCommitmentOwner` | data_owner + exec sign-off holder (2p) | commitmentId, ownerStaffId | Owner holds a staff grant | owner set; DR [COMMIT/owner]; recompute | — | key | A-27 |
+| `ops.SetCommitmentOwner` | data_owner + exec sign-off holder (2p) | commitmentId, ownerStaffId | Owner holds a staff grant | owner set; DR [COMMIT/owner]; recompute | – | key | A-27 |
 | `ops.DraftCommitmentVersion` / `ops.SubmitCommitmentVersionForSignoff` / `ops.ReturnCommitmentVersion` | owner, data_owner | commitmentId, policyDocumentVersionId, metricKeys, parameterKeys, enforcingPages | §3.10 | version state changes | `OPS.METRIC_UNKNOWN` (sync `ledger.GetMetricStatus`) | key | A-27 |
 | `ops.DefineEnforcementControl` | data_owner | commitmentId, controlKey, testName, enforcingModule, commandName, probeKind, twoPersonRuleKey? | Test name unique | control active | `CONFLICT` | natural | A-27 |
 | `ops.SetCommitmentParameter` | holder of `commitment_parameters:configure` (owner, ops, finance) | paramKey, value, effectiveFrom, rationale, decisionRef | §3.11 | proposed | `OPS.PARAMETER_TYPE_INVALID`, `OPS.WEAKENING_NOTICE_TOO_SHORT` | key | A-27 |
@@ -1951,16 +1951,16 @@ Names follow `03` §3.16, with three refinements that keep the two-person rule e
 | `ops.SignOffCommitment` / `ops.WithdrawSignOff` | ops lead (`data_owner`), `legal_approver`, `finance_approver` | commitmentVersionId, function | Signer holds the function's role; version `in_signoff` or `effective` | sign-off row; DR [COMMIT/signoff]; recompute | `OPS.SIGNER_ROLE_MISMATCH` | natural (version, function, signer) | A-27 |
 | `ops.AnnounceCommitment` / `ops.WithdrawCommitmentAnnouncement` | commitment owner + a sign-off holder of another function (2p) / owner | commitmentId, reasoning | `claimable` (announce) or `claimed` (withdraw); gate re-checked | `claimed` / `claimable`; DR [COMMIT/announce]; `ops.commitment.claimability_changed` (23 switches gates live or back to pre-live). Announcing is a decision, not a side effect (`35` R-116) | `OPS.NOT_CLAIMABLE` | natural | A-27 |
 | `ops.RevokeClaimability` | any sign-off holder, owner; system (auto) | commitmentId, reason | claimable or claimed | revoked; DR [COMMIT/revoke]; `ops.commitment.claimability_changed` | `CONFLICT` | natural | A-27, A-01 |
-| `ops.RecomputeClaimability` | system | commitmentId | — | §4.9; may emit `ops.commitment.claimability_changed` | — | natural (pure recompute) | — |
+| `ops.RecomputeClaimability` | system | commitmentId | – | §4.9; may emit `ops.commitment.claimability_changed` | – | natural (pure recompute) | – |
 | `ops.RecordEnforcementTestResult` | system (CI job endpoint with `CI_JOB_TOKEN_SECRET`, probe job) | testName (canonical `<owner>.<segments>`, `35` R-146), environment, runKind, commitSha, outcome, runAt | Test name registered | result row; on `fail` in production: recompute (auto-revoke) and `ops.enforcement_test.failed` | `OPS.UNKNOWN_TEST_NAME` | `(test_name, environment, commit_sha, run_at)` | A-27 |
 
 **Queues, QA-of-ops, moderation**
 
 | Command | Actor(s) | Input (key fields) | Preconditions and guards | Effects (state, events, DR, clocks) | Errors | Idempotency | Pages |
 |---|---|---|---|---|---|---|---|
-| `ops.ApplyClockEventToQueue` | system (consumer of 26's clock events only) | clock event | Clock maps to a queue | upsert `queue_items` | — | `last_event_id` ordering | A-01 |
-| `ops.EraseOnAccountDeletion` | system (`ops.on_account_deleted`, registered eraser, `35` R-123, R-124) | practitionerId, closureId | `platform.IsUnderLegalHold(practitioner)` first; held rows get a `held` receipt | Deletes welfare requests and counselling referrals per the `welfare` policy, protected consents and exposure entries (retention-deletable rows, whole-row delete); case records kept under `ts_case`; `platform.RecordDeletionReceipt(kind = 'account_deletion', closure_id, module = 'ops', status)` | — | `closure_id` | E-51 |
-| `ops.DrawDecisionSample` | any `*_lead` role | scope, size | — | sample + items (seeded random from 18 `ListRecentDecisions`) | — | key | A-01 |
+| `ops.ApplyClockEventToQueue` | system (consumer of 26's clock events only) | clock event | Clock maps to a queue | upsert `queue_items` | – | `last_event_id` ordering | A-01 |
+| `ops.EraseOnAccountDeletion` | system (`ops.on_account_deleted`, registered eraser, `35` R-123, R-124) | practitionerId, closureId | `platform.IsUnderLegalHold(practitioner)` first; held rows get a `held` receipt | Deletes welfare requests and counselling referrals per the `welfare` policy, protected consents and exposure entries (retention-deletable rows, whole-row delete); case records kept under `ts_case`; `platform.RecordDeletionReceipt(kind = 'account_deletion', closure_id, module = 'ops', status)` | – | `closure_id` | E-51 |
+| `ops.DrawDecisionSample` | any `*_lead` role | scope, size | – | sample + items (seeded random from 18 `ListRecentDecisions`) | – | key | A-01 |
 | `ops.RecordSampleReview` | lead | itemId, verdict, note | Reviewer not the DR actor or approver | verdict set once; `reversal_recommended` opens a queue item for the owning lead | `OPS.ACTOR_EXCLUDED` | natural | A-01 |
 | `ops.DecideModerationReport` (v2) | community moderator; legal_approver for legal removals | reportId, action, rule, publicSummary | §3.14 | action; DR [MODERATE/<action>]; `ops.moderation.action_published` | `OPS.REMOVAL_REQUIRES_RULE`, `OPS.ACTOR_EXCLUDED` | natural | A-28 |
 
@@ -2059,45 +2059,45 @@ Columns: INV `ts_investigator`, LEAD `ts_lead`, LEG `legal_approver`, WEL `welfa
 
 | Action | INV | LEAD | LEG | WEL | DLV | OPSO | FIN | OWN | STF | PRC | SYS |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| GetOpsHome / ListQueueItems / GetNextQueueItem | scoped | scoped | scoped | scoped | scoped | scoped | scoped | scoped | scoped | — | — |
-| DefineTsRule / ActivateTsRule / RetireTsRule | — | ✓ | — | — | — | — | — | — | — | — | — |
-| SetSignalInputClass | — | — | 2p | — | — | ✓ | — | — | — | — | — |
-| RecordSignal | ✓ | ✓ | — | — | — | — | — | — | support_agent | — | ✓ |
-| DismissSignal / MergeSignal | scoped | scoped | — | — | — | — | — | — | — | — | — |
-| ReopenSignal | — | ✓ | — | — | — | — | — | — | — | — | — |
-| ListSignalsAndCases / GetCase | scoped | scoped | scoped | — | — | — | — | — | appeals_reviewer read (A-25) | — | — |
-| OpenCase / AssignCase / AddFinding / LinkCaseEvidence / RequestPractitionerAccount | scoped | scoped | — | — | — | — | — | — | — | — | OpenCase only |
-| WaiveAccountRequest | — | ✓ | 2p | — | — | — | — | — | — | — | — |
-| DraftProposal / ProposeRestriction | scoped | scoped | — | — | — | — | — | — | — | — | — |
-| ApproveRestriction | — | 2p | 2p | — | — | — | — | — | — | — | — |
-| RecordFraudFinding | scoped | scoped | — | — | — | — | — | — | — | — | — |
-| ApproveFraudFinding | — | 2p | 2p | — | — | — | — | — | — | — | — |
-| ReverseFraudFinding | — | 2p | 2p | — | — | — | — | — | — | — | ✓ (appeal) |
-| CloseCase | scoped | scoped | — | — | — | — | — | — | — | — | ✓ (appeal) |
-| ApplyProtectiveLock | ✓ | ✓ | — | — | — | — | — | — | — | own | — |
-| ReviewProtectiveLock / ReleaseProtectiveLock | — | ✓ (not applier) | — | — | — | — | — | — | — | — | Release only |
-| GetProtectiveLockStatus | ✓ | ✓ | — | — | — | — | — | — | support_agent masked | own | ✓ |
-| Opt in / Update / StepAway / GetProtectedSettings | — | — | — | read | — | — | — | — | — | own | — |
-| GetExposureAllowance | — | — | — | ✓ | — | — | — | — | — | own | ✓ |
-| ProposeExposureCapOverride | — | — | — | ✓ | scoped | — | — | — | — | — | — |
-| ApproveExposureCapOverride | — | — | — | 2p | — | — | — | — | — | — | — |
-| OpenWelfareRequest | — | — | — | ✓ | — | — | — | — | — | own | ✓ |
-| Acknowledge / Refer / Close welfare request | — | — | — | ✓ | — | — | — | — | — | own (withdraw, decline, attest attendance) | — |
-| EraseOnAccountDeletion / ExportPractitionerData | — | — | — | — | — | — | — | — | — | — | ✓ |
-| GetWelfareOverview (individual) | — | — | — | ✓ | — | — | — | — | — | — | — |
-| GetWelfareOverview (aggregate, n-suppressed) | — | ✓ | — | ✓ | scoped | ✓ | — | C14 owner | — | — | — |
-| GetCommitmentRegister / Detail | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ |
-| DefineCommitment / DefineEnforcementControl / Draft version | — | — | — | — | — | ✓ | — | ✓ | — | — | — |
-| SetCommitmentOwner | — | — | — | — | — | 2p | — | — | exec holder 2p | — | — |
-| SetCommitmentParameter | — | — | ✓ | ✓ (C14) | — | ✓ | ✓ | ✓ | — | — | — |
-| ApproveCommitmentParameter | — | — | 2p | — | — | 2p | 2p | 2p | — | — | — |
-| SignOffCommitment / WithdrawSignOff | — | — | ✓ (legal) | — | — | ✓ (ops) | ✓ (finance) | — | — | — | — |
-| AnnounceCommitment / WithdrawCommitmentAnnouncement | — | — | 2p | — | — | 2p | 2p | ✓ (owner) | — | — | — |
-| RevokeClaimability | — | — | ✓ | — | — | ✓ | ✓ | ✓ | — | — | ✓ (auto) |
-| RecordEnforcementTestResult / RecomputeClaimability | — | — | — | — | — | — | — | — | — | — | ✓ |
+| GetOpsHome / ListQueueItems / GetNextQueueItem | scoped | scoped | scoped | scoped | scoped | scoped | scoped | scoped | scoped | – | – |
+| DefineTsRule / ActivateTsRule / RetireTsRule | – | ✓ | – | – | – | – | – | – | – | – | – |
+| SetSignalInputClass | – | – | 2p | – | – | ✓ | – | – | – | – | – |
+| RecordSignal | ✓ | ✓ | – | – | – | – | – | – | support_agent | – | ✓ |
+| DismissSignal / MergeSignal | scoped | scoped | – | – | – | – | – | – | – | – | – |
+| ReopenSignal | – | ✓ | – | – | – | – | – | – | – | – | – |
+| ListSignalsAndCases / GetCase | scoped | scoped | scoped | – | – | – | – | – | appeals_reviewer read (A-25) | – | – |
+| OpenCase / AssignCase / AddFinding / LinkCaseEvidence / RequestPractitionerAccount | scoped | scoped | – | – | – | – | – | – | – | – | OpenCase only |
+| WaiveAccountRequest | – | ✓ | 2p | – | – | – | – | – | – | – | – |
+| DraftProposal / ProposeRestriction | scoped | scoped | – | – | – | – | – | – | – | – | – |
+| ApproveRestriction | – | 2p | 2p | – | – | – | – | – | – | – | – |
+| RecordFraudFinding | scoped | scoped | – | – | – | – | – | – | – | – | – |
+| ApproveFraudFinding | – | 2p | 2p | – | – | – | – | – | – | – | – |
+| ReverseFraudFinding | – | 2p | 2p | – | – | – | – | – | – | – | ✓ (appeal) |
+| CloseCase | scoped | scoped | – | – | – | – | – | – | – | – | ✓ (appeal) |
+| ApplyProtectiveLock | ✓ | ✓ | – | – | – | – | – | – | – | own | – |
+| ReviewProtectiveLock / ReleaseProtectiveLock | – | ✓ (not applier) | – | – | – | – | – | – | – | – | Release only |
+| GetProtectiveLockStatus | ✓ | ✓ | – | – | – | – | – | – | support_agent masked | own | ✓ |
+| Opt in / Update / StepAway / GetProtectedSettings | – | – | – | read | – | – | – | – | – | own | – |
+| GetExposureAllowance | – | – | – | ✓ | – | – | – | – | – | own | ✓ |
+| ProposeExposureCapOverride | – | – | – | ✓ | scoped | – | – | – | – | – | – |
+| ApproveExposureCapOverride | – | – | – | 2p | – | – | – | – | – | – | – |
+| OpenWelfareRequest | – | – | – | ✓ | – | – | – | – | – | own | ✓ |
+| Acknowledge / Refer / Close welfare request | – | – | – | ✓ | – | – | – | – | – | own (withdraw, decline, attest attendance) | – |
+| EraseOnAccountDeletion / ExportPractitionerData | – | – | – | – | – | – | – | – | – | – | ✓ |
+| GetWelfareOverview (individual) | – | – | – | ✓ | – | – | – | – | – | – | – |
+| GetWelfareOverview (aggregate, n-suppressed) | – | ✓ | – | ✓ | scoped | ✓ | – | C14 owner | – | – | – |
+| GetCommitmentRegister / Detail | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |
+| DefineCommitment / DefineEnforcementControl / Draft version | – | – | – | – | – | ✓ | – | ✓ | – | – | – |
+| SetCommitmentOwner | – | – | – | – | – | 2p | – | – | exec holder 2p | – | – |
+| SetCommitmentParameter | – | – | ✓ | ✓ (C14) | – | ✓ | ✓ | ✓ | – | – | – |
+| ApproveCommitmentParameter | – | – | 2p | – | – | 2p | 2p | 2p | – | – | – |
+| SignOffCommitment / WithdrawSignOff | – | – | ✓ (legal) | – | – | ✓ (ops) | ✓ (finance) | – | – | – | – |
+| AnnounceCommitment / WithdrawCommitmentAnnouncement | – | – | 2p | – | – | 2p | 2p | ✓ (owner) | – | – | – |
+| RevokeClaimability | – | – | ✓ | – | – | ✓ | ✓ | ✓ | – | – | ✓ (auto) |
+| RecordEnforcementTestResult / RecomputeClaimability | – | – | – | – | – | – | – | – | – | – | ✓ |
 | GetCommitmentStatus / GetCommitmentParameter (public keys) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| DrawDecisionSample / RecordSampleReview | — | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — | any `*_lead` | — | — |
-| DecideModerationReport (v2) | — | — | legal removals | — | — | — | — | — | moderator | — | — |
+| DrawDecisionSample / RecordSampleReview | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | any `*_lead` | – | – |
+| DecideModerationReport (v2) | – | – | legal removals | – | – | – | – | – | moderator | – | – |
 
 "scoped" means the grant's client scope covers `lab_org_id` when set (and field scope where the case is field-bound). Conflict exclusions apply on top of every cell: an excluded person is refused regardless of role. A user who is both practitioner and staff (D-17) can never act on their own case, lock or welfare request.
 
@@ -2159,7 +2159,7 @@ Every job is a `platform.schedules` row declared in `jobs.ts`, dispatched by 26'
 | `ops.rebuild_queue_items` | `27 2 * * *` | run date | Re-derives `queue_items` from 26 `ListAtRiskClocks` (`35` R-035); deletes `done` rows older than 30 days | Projection; on failure A-01 keeps last good projection and shows its as-of time |
 | `ops.recompute_claimability` | `37 4 * * *` | run date | `RecomputeClaimability` for C1–C22 (catches expired test results, expired staff grants) | Any auto-revocation shows on A-27 and A-01 (22 alerts the owner through `staff.claimability_changed` from v1) |
 | `ops.run_control_probes` | `47 1 * * *` | `(control_id, release_sha, run_date)` | §4.10 production probes in rolled-back transactions | A `fail` triggers auto-revocation and `ops.enforcement_test.failed`; schedule health covered by H3 (`platform.check_critical_schedules`, `35` R-138) |
-| `ops.list_enforcement_tests` | Job endpoint called by CI with `CI_JOB_TOKEN_SECRET` before reporting (`35` R-090, R-146) | commit sha | Returns the registered canonical test names CI must report | — |
+| `ops.list_enforcement_tests` | Job endpoint called by CI with `CI_JOB_TOKEN_SECRET` before reporting (`35` R-090, R-146) | commit sha | Returns the registered canonical test names CI must report | – |
 | `ops.record_enforcement_tests` | Job endpoint called by GitHub Actions on `main` and release tags with `CI_JOB_TOKEN_SECRET` | `(test_name, environment, commit_sha)` | Ingests CI results; a registered test missing from the run is recorded `error` (`35` R-146) | Unknown test names rejected loudly; missing results simply age out and block claimability |
 | `ops.compute_rule_precision` | `57 5 * * 1` (Mondays) | ISO week | Precision per rule version (signals that led to findings ÷ signals triaged); writes a reporting view for A-21 and 20 | Analytics only |
 | `ops.draw_weekly_decision_sample` | `3 6 * * 1` | ISO week | Suggests a sample per lead (`DrawDecisionSample`, seeded) and notifies | Non-critical; retry next hour |
@@ -2174,19 +2174,19 @@ Every job is a `platform.schedules` row declared in `jobs.ts`, dispatched by 26'
 
 | External system or module | Direction | Port (interface) | Data exchanged | Failure mode and fallback | Free-tier limit / upgrade trigger (ref `02`) |
 |---|---|---|---|---|---|
-| 18 Standing kernel | out (sync, same transaction) | `standing` kernel functions | `RecordDecision`, `AttachEvidence`, `OpenAccountReview` (with `linked_hold_ids`, `kind = information_request`), `ImposeRestriction`, `ComputeConflictExclusions`; queries `GetConflictExclusions`, `ListRecentDecisions`, `GetEvidenceVisibility` | Any error rolls back our transaction; nothing half-done | — |
-| 17 Pay | in (sync queries), out (events) | `pay.ListHoldsForCase`, `pay.GetPayoutFingerprintMatches`, `GetRateTables` | Hold IDs and line totals; fingerprint equality booleans | Query failure → command fails closed (`DEPENDENCY`) | — |
-| 15 Work | in (sync, they call us) | `ops.GetExposureAllowance` | Allowance tuple | 15 refuses Protected reservation on error (X12) | — |
-| 20 Ledger | in | `GetCommitmentHealthTiles`, `GetMetricStatus` | Tiles, metric status | A-01 shows "unavailable since"; claimability recompute treats unknown as not live (fail closed) | — |
+| 18 Standing kernel | out (sync, same transaction) | `standing` kernel functions | `RecordDecision`, `AttachEvidence`, `OpenAccountReview` (with `linked_hold_ids`, `kind = information_request`), `ImposeRestriction`, `ComputeConflictExclusions`; queries `GetConflictExclusions`, `ListRecentDecisions`, `GetEvidenceVisibility` | Any error rolls back our transaction; nothing half-done | – |
+| 17 Pay | in (sync queries), out (events) | `pay.ListHoldsForCase`, `pay.GetPayoutFingerprintMatches`, `GetRateTables` | Hold IDs and line totals; fingerprint equality booleans | Query failure → command fails closed (`DEPENDENCY`) | – |
+| 15 Work | in (sync, they call us) | `ops.GetExposureAllowance` | Allowance tuple | 15 refuses Protected reservation on error (X12) | – |
+| 20 Ledger | in | `GetCommitmentHealthTiles`, `GetMetricStatus` | Tiles, metric status | A-01 shows "unavailable since"; claimability recompute treats unknown as not live (fail closed) | – |
 | 22 Communications | out (events), in (`PreviewTemplate`) | Template preview port | Rendered preview; lint result | Preview failure blocks `ProposeRestriction` (G9) | Resend 100/day free cap (`02` row 9): T&S and welfare messages are low volume; lock notifications are priority messages |
-| 23 Content | in/out | `ListCopyGates`, events | Copy gate state | Nightly reconcile | — |
+| 23 Content | in/out | `ListCopyGates`, events | Copy gate state | Nightly reconcile | – |
 | 26 Platform | SK | Clock commands, outbox, audit, files, config, `IsUnderLegalHold`, `RecordDeletionReceipt`, `ListAtRiskClocks` | Clocks `SLA-WELFARE`, `SLA-LOCK-NOTIFY`, `SLA-LOCK-REVIEW`, `SLA-TS-TRIAGE`, `SLA-BREACH-AUTHORITY`, `SLA-BREACH-NOTICE` (seeded from the `31` §9.7 catalogue, `35` R-136; breach clocks with 26, `35` R-131) | Owned by 26 | Cloudflare Workers Paid ($5) covers cron/queues (`02` row 12) |
 | GitHub Actions | in | `POST /api/jobs/ops.list_enforcement_tests` and `ops.record_enforcement_tests` with `CI_JOB_TOKEN_SECRET` (never valid for `pay.*`, `standing.*` or retention jobs, `35` R-090) | Canonical test IDs and results JSON (`35` R-146) | Missing results age out (fail closed) | 2,000 min/month (`02` row 20) |
 | Counselling provider (v1, D-54) | out | `CounsellingReferralPort` with `manual` adapter at launch (single-consumer adapter in the module's `infra/`, `35` R-145) | Referral made, sessions offered; never content; sessions are paid to the practitioner as fixed `counselling_session` units by 17 (`35` R-111) | Provider down → manual path; status `provider_unavailable` | Procurement; paid per session (not infrastructure). Trigger: first Protected engagement (C14 copy gated until contracted, D-43/D-54) |
-| Identity verification (Didit) | in (via 11 events) | — | Duplicate-document flag | 11's ACL | 500 checks/month free (`02` row 21) |
-| Stripe Connect (via 17) | in (via 17 query) | — | Destination fingerprint equality | 17's ACL | Variable only (`02` row 22) |
-| Sentry, Better Stack | out | Observability | Job failures; no 25 heartbeat of its own (probes and rule jobs are covered by H3, `35` R-138) | — | Sentry 5k errors; Better Stack 7 of 10 monitors allocated (ADR-0030, `02` rows 15, 17) |
-| LLM provider | none | — | **Not used** in T&S, welfare or the register: no model output may become a signal or a finding (AP4); revisit only with a labelled-summary ADR | — | — |
+| Identity verification (Didit) | in (via 11 events) | – | Duplicate-document flag | 11's ACL | 500 checks/month free (`02` row 21) |
+| Stripe Connect (via 17) | in (via 17 query) | – | Destination fingerprint equality | 17's ACL | Variable only (`02` row 22) |
+| Sentry, Better Stack | out | Observability | Job failures; no 25 heartbeat of its own (probes and rule jobs are covered by H3, `35` R-138) | – | Sentry 5k errors; Better Stack 7 of 10 monitors allocated (ADR-0030, `02` rows 15, 17) |
+| LLM provider | none | – | **Not used** in T&S, welfare or the register: no model output may become a signal or a finding (AP4); revisit only with a labelled-summary ADR | – | – |
 
 ---
 
@@ -2202,22 +2202,22 @@ Every job is a `platform.schedules` row declared in `jobs.ts`, dispatched by 26'
 | A-28 | Community moderation log | v2 | Primary | `GetModerationLog` | `DecideModerationReport` |
 | E-56 | Protected Assignments settings | v1 | Primary | `GetProtectedSettings` | `OptIntoProtectedAssignments`, `UpdateProtectedSettings`, `StepAwayFromProtected`, `OpenWelfareRequest` (counselling, talk to someone), `RecordReferralDeclined`, `AttestCounsellingAttendance` |
 | E-04 | Profile preferences (Protected opt-in card) | MVP | Contributes (11 primary) | `GetProtectedSettings` | `OptIntoProtectedAssignments` |
-| E-41 | Account review notice | MVP | Contributes (18 primary): reviews and restrictions opened by `ApproveRestriction` and `RequestPractitionerAccount`; fraud finding named | — | — |
+| E-41 | Account review notice | MVP | Contributes (18 primary): reviews and restrictions opened by `ApproveRestriction` and `RequestPractitionerAccount`; fraud finding named | – | – |
 | E-50 | Sessions and security | MVP | Contributes (10 primary): "This wasn't me" self-lock, lock status | `GetProtectiveLockStatus` | `ApplyProtectiveLock` (self) |
-| E-49, E-51 | Privacy and data, delete account | MVP | Contributes (10 primary): ops exporter and eraser (`35` R-124, R-125) | `ExportPractitionerData` | — |
-| E-53 | Contact a person | MVP | Contributes (24 primary): safety and welfare route | — | `OpenWelfareRequest`; conduct reports become `RecordSignal` via support staff |
+| E-49, E-51 | Privacy and data, delete account | MVP | Contributes (10 primary): ops exporter and eraser (`35` R-124, R-125) | `ExportPractitionerData` | – |
+| E-53 | Contact a person | MVP | Contributes (24 primary): safety and welfare route | – | `OpenWelfareRequest`; conduct reports become `RecordSignal` via support staff |
 | W-01 | Brief workspace shell | MVP | Contributes (15 primary): Protected disclosure band, exposure counter, step-away | `GetExposureAllowance`, `GetProtectedSettings` | `StepAwayFromProtected` |
-| W-08 | Report a problem | MVP | Contributes (15 primary): harmful content → welfare | — | (via `work.problem_report.submitted`) `OpenWelfareRequest`; `StepAwayFromProtected` |
-| A-15 | Authenticity investigations | v1 | Contributes (16 primary): escalation opens a case | — | `OpenCase` (system consumer) |
-| A-19 | Disputes and holds | MVP | Contributes (17 primary): holds linked to a case show the case ref | `GetCase` (header only) | — |
-| A-24, A-25 | Appeals queue, appeal decision | MVP | Contributes (18 primary): case context for the reviewer, read-only | `GetCase` | — |
-| A-26 | Ledger metrics console | MVP | Contributes (20 primary): parameter change method notes, register links | `GetCommitmentDetail` | — |
-| A-29 | Staff access and audit | MVP | Contributes (10 primary): SoD catalogue, eligible-people counts | `ListSeparationOfDutiesRules` | — |
-| M-07 | Good Standing | MVP | Contributes (23 primary): only `claimed` C2, C4, C5 switch copy to live (`35` R-116); parameter values rendered | `GetCommitmentStatus`, `GetCommitmentParameter` | — |
-| M-11 | Monitoring policy | MVP | Contributes (23 primary): "captured / never captured" rows agree with the signal-input catalogue | `GetSignalInputCatalogue` | — |
-| M-17 | Open Floor | v2 | Contributes (23 primary): public moderation log | `GetModerationLog` | — |
-| M-20 | Open Ledger | v1 | Contributes (20 primary): parameter-change method notes; public register summary (D-64) | `GetCommitmentStatus` | — |
-| All gated copy | Any page with a `copy_gate` | MVP | Contributes: claimability | `GetCommitmentStatus` | — |
+| W-08 | Report a problem | MVP | Contributes (15 primary): harmful content → welfare | – | (via `work.problem_report.submitted`) `OpenWelfareRequest`; `StepAwayFromProtected` |
+| A-15 | Authenticity investigations | v1 | Contributes (16 primary): escalation opens a case | – | `OpenCase` (system consumer) |
+| A-19 | Disputes and holds | MVP | Contributes (17 primary): holds linked to a case show the case ref | `GetCase` (header only) | – |
+| A-24, A-25 | Appeals queue, appeal decision | MVP | Contributes (18 primary): case context for the reviewer, read-only | `GetCase` | – |
+| A-26 | Ledger metrics console | MVP | Contributes (20 primary): parameter change method notes, register links | `GetCommitmentDetail` | – |
+| A-29 | Staff access and audit | MVP | Contributes (10 primary): SoD catalogue, eligible-people counts | `ListSeparationOfDutiesRules` | – |
+| M-07 | Good Standing | MVP | Contributes (23 primary): only `claimed` C2, C4, C5 switch copy to live (`35` R-116); parameter values rendered | `GetCommitmentStatus`, `GetCommitmentParameter` | – |
+| M-11 | Monitoring policy | MVP | Contributes (23 primary): "captured / never captured" rows agree with the signal-input catalogue | `GetSignalInputCatalogue` | – |
+| M-17 | Open Floor | v2 | Contributes (23 primary): public moderation log | `GetModerationLog` | – |
+| M-20 | Open Ledger | v1 | Contributes (20 primary): parameter-change method notes; public register summary (D-64) | `GetCommitmentStatus` | – |
+| All gated copy | Any page with a `copy_gate` | MVP | Contributes: claimability | `GetCommitmentStatus` | – |
 
 ---
 
@@ -2298,4 +2298,4 @@ Every job is a `platform.schedules` row declared in `jobs.ts`, dispatched by 26'
 | Q-25-15 | Retention of signals, cases, welfare data and security sign-in metadata used by rules | D-08, C15 | **Resolved by `35` R-121, R-129, R-132** (canonical categories; fraud-finding cases follow `pay_tax_records`; periods provisional until D-08). Proposed categories in §2.2 (`ts_signal`, `ts_case`, `welfare`, `security_event`); Legal to set periods | Yes (E-49, M-11 retention lines) |
 | Q-25-16 | Typed prefixes and the `TS-` / `WF-` reference codes need registering in `00` §3.2–3.3 | `00` §3 | Registration is done in `00` §3.2–3.3 by `35` R-018. Register as listed in §2.3 | No |
 | Q-25-17 | After `35` R-032, 22's catalogue has no type for the Welfare-lead alert on `ops.welfare_request.opened` (an `SLA-WELFARE` promise, C14), the approver alert on `ops.case.restriction_proposed`, `critical` signal alerts, the practitioner's step-away and cap-reached confirmations, protective-lock review and release notices, or the owner alert on claimability changes | C14, C4, `35` R-032, R-034, R-050 | **Resolved in integration round 2:** 22 adds `staff.welfare_request_opened` (`p1_rights`, ignores quiet hours, resolved by `ops.welfare_request.acknowledged`) and `ops.protective_lock_update` (lock review and release, `p0`) at MVP, and `staff.restriction_approval_needed`, `staff.critical_signal`, `ops.protected_status` (in-app) and `staff.claimability_changed` at v1 (`22` §2.2). C14's Welfare-lead alert dependency is met once the type's template is published | Yes for the Welfare-lead alert before C14 is claimed (now covered) |
-| Q-25-18 | The A-27 breach-rate alert cannot fire. `ops.on_metric_computed` runs `RecordMetricComputed`, whose first line returns `{alerted: []}` unless the event carries `breach_rate_bps` — and `ledger.metric_computation.completed` has never declared or emitted that key (measured: the descriptor declares `as_of, computation_id, definition_version_id, kind, metric_key, period, status, computations`, and 20's emitter sends no figure of any kind). A computation's figures live in `ledger.metric_values`, one row per scope and component, so there is no single scalar on the computation to send. The handler is therefore wired and inert: it has never written a `breach_threshold_alert` status event and holders have never been notified, while `ops.claim_breach_alert_threshold_bps` (rec. 500) reads as a live control. | A-27 §3, C-codes, `20` Q-20.14 | Needs a decision 20 and 25 own jointly, because it sets what the alert MEANS: which metric key counts as a commitment's breach rate, at which scope (network, lab, project) and in which unit. Proposal — 25's handler queries the NETWORK-scope value for each metric key on the commitment's effective version and converts by the metric's own unit, rather than 20 publishing one scalar that would be wrong for every other scope; alerting on a per-lab figure would page the owner for one lab's run. Deliberately not built: choosing the metric and the scope is the decision, not the code. | Yes before any commitment is claimed — A-27 §3 makes the alert part of claimability |
+| Q-25-18 | The A-27 breach-rate alert cannot fire. `ops.on_metric_computed` runs `RecordMetricComputed`, whose first line returns `{alerted: []}` unless the event carries `breach_rate_bps`, and `ledger.metric_computation.completed` has never declared or emitted that key (measured: the descriptor declares `as_of, computation_id, definition_version_id, kind, metric_key, period, status, computations`, and 20's emitter sends no figure of any kind). A computation's figures live in `ledger.metric_values`, one row per scope and component, so there is no single scalar on the computation to send. The handler is therefore wired and inert: it has never written a `breach_threshold_alert` status event and holders have never been notified, while `ops.claim_breach_alert_threshold_bps` (rec. 500) reads as a live control. | A-27 §3, C-codes, `20` Q-20.14 | Needs a decision 20 and 25 own jointly, because it sets what the alert MEANS: which metric key counts as a commitment's breach rate, at which scope (network, lab, project) and in which unit. Proposal, 25's handler queries the NETWORK-scope value for each metric key on the commitment's effective version and converts by the metric's own unit, rather than 20 publishing one scalar that would be wrong for every other scope; alerting on a per-lab figure would page the owner for one lab's run. Deliberately not built: choosing the metric and the scope is the decision, not the code. | Yes before any commitment is claimed, A-27 §3 makes the alert part of claimability |

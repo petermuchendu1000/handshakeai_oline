@@ -119,7 +119,7 @@ describe('executeCommand claims a declared idempotency key (26 §4.9 item 3)', (
 
   /**
    * The fail-closed path. `CommandEnvironment.idempotency` is optional so that adding the port does not break
-   * every environment builder in the repo, but an absent store must not mean "run without the guard" — that is
+   * every environment builder in the repo, but an absent store must not mean "run without the guard", that is
    * the original defect. It refuses, and names why.
    */
   test('an environment with no store refuses a command that carries a key, rather than running it unguarded', async () => {

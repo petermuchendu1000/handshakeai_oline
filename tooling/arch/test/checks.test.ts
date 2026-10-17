@@ -326,7 +326,7 @@ describe('module manifest checks (33 §2.5)', () => {
   });
 
   // 13 guards the other half of a Decision Record. `record_decision` splits `reasonCode` on '/', so a bare code
-  // resolves to the family `<code>` and the empty code, matches nothing, and the command can never write — the
+  // resolves to the family `<code>` and the empty code, matches nothing, and the command can never write, the
   // same consequence as check 12's uncatalogued action, from a missing five-character prefix.
   describe('13: Decision Record reason codes are FAMILY/code in an allowed family', () => {
     const rc = (code: string | null, action: string | null = 'GOLD/publish', module = 'quality'): RecordedReasonCode => ({
@@ -412,7 +412,7 @@ describe('module manifest checks (33 §2.5)', () => {
   // 14 is check 11 read from the other end. 11 reports a SUBSCRIBER reading a key the producer does not declare;
   // 14 reports the EMITTER sending one, which is the authoritative side, because the emit site is the truth and the
   // descriptor is generated from a §5.3 cell that can be wrong about it. `payload` is `.passthrough()`, so the key
-  // travels, nothing fails, and every consumer is told it is not there — the defect is silent by construction,
+  // travels, nothing fails, and every consumer is told it is not there, the defect is silent by construction,
   // which is the whole reason it needs a gate.
   describe('14: a command emits a payload key its own descriptor does not declare', () => {
     const declared = (exportName: string, type: string, keys: string[]): [string, DeclaredEvent] => [exportName, { exportName, type, keys: new Set(keys) }];
@@ -496,8 +496,8 @@ describe('module manifest checks (33 §2.5)', () => {
   });
 });
 
-// The scanner behind check 14. Its job is to answer one question about a `ctx.emit(D, { … })` call — which keys does
-// this payload SEND — and the two ways to get that wrong are opposite: miss a key spread in conditionally
+// The scanner behind check 14. Its job is to answer one question about a `ctx.emit(D, { … })` call, which keys does
+// this payload SEND, and the two ways to get that wrong are opposite: miss a key spread in conditionally
 // (`...(x ? { k } : {})`), and so leave a real undeclared field invisible; or collect a key out of a NESTED object
 // (`rate: { amount_minor, currency }`) and report a field no event has. Both happened while this was being written.
 describe('emitted payload keys are read from the object literal (check 14 scanner)', () => {
@@ -527,7 +527,7 @@ describe('emitted payload keys are read from the object literal (check 14 scanne
 
   test('a spread of a variable the resolver CAN see contributes that object’s keys', () => {
     // `work.brief.resubmitted` is emitted as `{ ...base, rework_round, … }`, so without this every key of the
-    // shared submission payload was invisible to the check — which is how `pay_subject` sat undeclared.
+    // shared submission payload was invisible to the check, which is how `pay_subject` sat undeclared.
     const resolve = (name: string) => (name === 'base' ? ['brief_id', 'pay_subject'] : null);
     expect(topLevelKeys('...base, rework_round: n', resolve)).toEqual(['brief_id', 'pay_subject', 'rework_round']);
   });

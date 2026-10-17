@@ -40,13 +40,13 @@ It does not own the verifications themselves (11), the work items and Work log b
 | Commitment | Hard control in this module | Test name | Ledger metric |
 |---|---|---|---|
 | C8 Human-decided screening | `DecideApplication` and `IssueQualificationResult` reject actor kinds other than `staff` (or a field-qualified Referee practitioner for results); DB check requires `decided_by` and a DR on every `vetting_decisions` and `qualification_results` row; AI-assist output has no write path to either table | `vetting.c8_decision_requires_human_actor`, `vetting.c8_ai_summary_cannot_decide` | `LG-APP-SLA` |
-| C8 Reason or score band | Every decision row requires `reason_code` and reasoning text; a decision on an application with a qualification result copies the band and cannot change it; declines and waitlists require "what would change this" | `vetting.c8_decline_has_reason_band_and_change` | — |
-| C8 Field qualification | The decider's grant field scope (or Referee qualification) must cover the application's field (A §0.5) | `vetting.c8_decider_field_qualified` | — |
+| C8 Reason or score band | Every decision row requires `reason_code` and reasoning text; a decision on an application with a qualification result copies the band and cannot change it; declines and waitlists require "what would change this" | `vetting.c8_decline_has_reason_band_and_change` | – |
+| C8 Field qualification | The decider's grant field scope (or Referee qualification) must cover the application's field (A §0.5) | `vetting.c8_decider_field_qualified` | – |
 | C7 Work-First Intake | `DecideApplication(admit)` calls `staffing.GetPanelCapacity` in the transaction; zero places or no forecast fails with `VETTING.PANEL_AT_CAPACITY` and the reviewer chooses `waitlist` (X9) | `vetting.c7_admit_blocked_at_capacity`, `vetting.c7_no_forecast_waitlist_only` | `LG-WAIT` |
 | C1 Whole-Time Pay labels | Checklist builder fails closed: a required step whose `estimate_max_seconds` exceeds `C1.unpaid_step_max_seconds` and `is_paid = false` cannot be snapshotted (D-01); qualification versions cannot publish without a rate card ref | `vetting.c1_required_steps_over_threshold_paid` | `LG-QUAL-PAID`, `LG-EST-ACT` |
 | C10 Second qualified reviewer | Every result has `challenge_deadline_on`; a revised result can only be written from `quality.challenge.decided` or `standing.appeal.decided` and carries that DR | `vetting.c10_result_revision_only_from_challenge_or_appeal` | `LG-REF-REV` |
 | C4 Review route on declines | A decline cannot be issued without `review_route = appeal` and its deadline in the practitioner snapshot (Q-4: band disputes go to 16, declines to 18) | `vetting.c4_decline_has_review_route` | `LG-APPEALS` |
-| C15 Screening data | Recording files carry `recording_delete_on`; the retention job deletes them and writes receipts; no lab-facing query selects screening data; D-09: qualification answers are not exported to gold sets | `vetting.c15_recording_deleted_on_schedule`, `vetting.c15_screening_not_lab_visible` | — |
+| C15 Screening data | Recording files carry `recording_delete_on`; the retention job deletes them and writes receipts; no lab-facing query selects screening data; D-09: qualification answers are not exported to gold sets | `vetting.c15_recording_deleted_on_schedule`, `vetting.c15_screening_not_lab_visible` | – |
 
 ## 2. Entities
 
@@ -589,13 +589,13 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects (writes, events, DR, SLA clock, notifications) |
 |---|---|---|---|---|
-| — | `in_progress` | `StartApplication` (practitioner, or system from an intent on `profile.practitioner.created`) | Target open (engagement `open` or panel intake not `closed`); no active application for the same target | Build checklist (§4.2); `application_events(applied)`; emit `vetting.application.started` (22 sends S-25.1 with the expected decision date) |
+| – | `in_progress` | `StartApplication` (practitioner, or system from an intent on `profile.practitioner.created`) | Target open (engagement `open` or panel intake not `closed`); no active application for the same target | Build checklist (§4.2); `application_events(applied)`; emit `vetting.application.started` (22 sends S-25.1 with the expected decision date) |
 | `in_progress` | `under_review` | `MarkApplicationComplete` (system, from `RefreshApplicationChecklist`) | Every `required` and `client_required` step is `done`, or a step is blocked with `blocked_reason` (jurisdiction, credential unverifiable) so a person must decide | `completed_at`; `StartClock('SLA-APP-DECIDE')` the first time, or `ResumeClock` if the checklist was reopened; `decision_due_on`; emit `vetting.application.completed`; optional `GenerateAiAssistSummary` |
 | `under_review` | `information_requested` | `RequestMoreInformation` (staff) | One named item per request; reason code in family `APP` (`request_info`, `35` R-112) | `vetting_decisions(need_info)`; **DR** `APP/request_info`; `PauseClock(reason = waiting_for_applicant)`; emit `vetting.application.information_requested` (S-25.2 variant) |
 | `information_requested` | `under_review` | `ProvideRequestedInformation` (practitioner) or the matching step event (e.g. `profile.credential.verified`) | Requested item satisfied | `ResumeClock`; `application_events(information_provided)` |
 | `under_review` | `decided` | `DecideApplication` / `ApproveVettingDecision` / `ConfirmCapacityWaitlist` | §3.4 guards; C7 capacity check for `admit` | `vetting_decisions` row; **DR** (`APP/admit`, `APP/waitlist`, `APP/decline`); `StopClock`; emit `vetting.application.decided` (outcome in payload) |
 | `under_review` | `in_progress` | `RefreshApplicationChecklist` (system) | A requirement was added to the target before decision (e.g. client-required background check) | `checklist_version + 1`; clock **paused** with reason `requirements_changed` (DR) rather than stopped, so elapsed time still counts; notify |
-| `in_progress`, `under_review`, `information_requested` | `withdrawn` | `WithdrawApplication` (practitioner; system on `profile.practitioner.closed`) | — | `StopClock(reason = withdrawn)`; open attempts linked to the application stay open (paid, optional); emit `vetting.application.withdrawn` |
+| `in_progress`, `under_review`, `information_requested` | `withdrawn` | `WithdrawApplication` (practitioner; system on `profile.practitioner.closed`) | – | `StopClock(reason = withdrawn)`; open attempts linked to the application stay open (paid, optional); emit `vetting.application.withdrawn` |
 | `decided` | `decided` | `ApplyAppealOutcome` (system on `standing.appeal.decided` with remedy `reinstate_application`); or `DecideApplication` / `ApproveVettingDecision` on a draft with origin `appeal_remedy` (`reconsider_application`) or `result_revision` (a revised qualification result, `ProposeDecisionAfterResultRevision`) | Reinstatement: the appeal DR is human (18, C8) and the C7 check still runs; reconsideration and result revision: a human decides through §3.4 | New `vetting_decisions` row (`cause = appeal_outcome` or `result_revision`, `supersedes_decision_id` set, `remedy_id` when from 18); emit `vetting.application.decided` |
 
 ### 3.2 Application step
@@ -619,14 +619,14 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | `locked`/`not_started`/`done` | `RefreshApplicationChecklist` | `profile.GetReusableSteps` says reusable and fresh enough for the target | `reused_done_at` set for reused steps; `done` rows show "Done for a previous application on …" |
-| `not_started` | `in_progress` | `profile.cv.parsed`, `profile.profile.updated` (unconfirmed), `profile.identity_verification.manual_review_requested`, `vetting.qualification_attempt.started`, `iam.contact_point.verified` (pending) | — | — |
-| `in_progress` | `waiting_on_us` | `profile.credential.added`, `vetting.qualification_attempt.submitted`, `profile.identity_verification.manual_review_requested` | — | `waiting_detail_key` ("Checking with the registry · usually 1 business day") |
+| – | `locked`/`not_started`/`done` | `RefreshApplicationChecklist` | `profile.GetReusableSteps` says reusable and fresh enough for the target | `reused_done_at` set for reused steps; `done` rows show "Done for a previous application on …" |
+| `not_started` | `in_progress` | `profile.cv.parsed`, `profile.profile.updated` (unconfirmed), `profile.identity_verification.manual_review_requested`, `vetting.qualification_attempt.started`, `iam.contact_point.verified` (pending) | – | – |
+| `in_progress` | `waiting_on_us` | `profile.credential.added`, `vetting.qualification_attempt.submitted`, `profile.identity_verification.manual_review_requested` | – | `waiting_detail_key` ("Checking with the registry · usually 1 business day") |
 | `waiting_on_us` | `done` | `profile.credential.verified`, `profile.identity_verification.passed`, `vetting.qualification_result.issued` (qualified) | Meets the target requirement | `done_at`; `application_events(step_done)`; may trigger `MarkApplicationComplete` |
-| `waiting_on_us` | `needs_attention` | `profile.credential.needs_attention`, `profile.identity_verification.failed` | — | `application_events(step_needs_attention)`; 22 notifies from 11's own event (no second event from 12) |
-| `waiting_on_us` | `done` (blocked) | `profile.credential.unverifiable`, `vetting.qualification_result.issued` (not qualified) | — | Step `done` with `blocked_reason` on the application; the application still completes and a person decides |
+| `waiting_on_us` | `needs_attention` | `profile.credential.needs_attention`, `profile.identity_verification.failed` | – | `application_events(step_needs_attention)`; 22 notifies from 11's own event (no second event from 12) |
+| `waiting_on_us` | `done` (blocked) | `profile.credential.unverifiable`, `vetting.qualification_result.issued` (not qualified) | – | Step `done` with `blocked_reason` on the application; the application still completes and a person decides |
 | `done` | `needs_attention` | `profile.credential.expired`, `profile.credential.withdrawn` (before decision) | Application not decided | Application returns to `in_progress` if it was `under_review` (clock paused, DR) |
-| any | `not_required` | requirement removed from the target | — | — |
+| any | `not_required` | requirement removed from the target | – | – |
 
 ### 3.3 Qualification attempt
 
@@ -646,10 +646,10 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | `in_progress` | `StartQualificationAttempt` (practitioner) | Version `published`; attempts counted < `max_attempts`; cool-off passed; no open attempt for the same qualification; practitioner has no restriction on `new_briefs` (`standing.GetStandingStatus`) | Insert attempt (pinned version); emit `vetting.qualification_attempt.started`; 15's `IssueQualificationBriefs` consumes it and reads `vetting.GetQualificationRunSpec` to issue the N briefs (§4.3) |
+| – | `in_progress` | `StartQualificationAttempt` (practitioner) | Version `published`; attempts counted < `max_attempts`; cool-off passed; no open attempt for the same qualification; practitioner has no restriction on `new_briefs` (`standing.GetStandingStatus`) | Insert attempt (pinned version); emit `vetting.qualification_attempt.started`; 15's `IssueQualificationBriefs` consumes it and reads `vetting.GetQualificationRunSpec` to issue the N briefs (§4.3) |
 | `in_progress` | `submitted` | `SubmitQualificationAttempt` (practitioner) | All briefs submitted or excluded; authenticity attestation given | `StartClock('SLA-QUAL-RESULT')`; `result_due_on`; emit `vetting.qualification_attempt.submitted` |
 | `in_progress` | `expired` | `ExpireQualificationAttempt` (job) | `now() > resume_by` | `counts_toward_limit = false`; logged time is already paid by 15/17 (C1); emit `vetting.qualification_attempt.expired`; notify |
-| `in_progress` | `withdrawn` | `WithdrawQualificationAttempt` (practitioner) | — | `counts_toward_limit = false`; time paid |
+| `in_progress` | `withdrawn` | `WithdrawQualificationAttempt` (practitioner) | – | `counts_toward_limit = false`; time paid |
 | `submitted` | `graded` | `RecordQualificationGrade` (system, consumer of `quality.review.approved`; and of `work.brief.voided` / `work.brief.reported` for exclusions) | Every included brief has a current grade | Compute `proposed_band_code` (§4.3); route the issue task to `grader_id` |
 | `graded` | `result_issued` | `IssueQualificationResult` (Referee in field, or staff `qualification_results:decide`) | Human actor; not excluded; reasons per criterion; override reason if band differs | `qualification_results` + criteria; **DR** `QUAL-RESULT/issue`; `StopClock`; emit `vetting.qualification_result.issued`; step `done` |
 | `result_issued` | `result_issued` | `ReviseQualificationResult` (system, on `quality.challenge.decided` with `revised`/`overturned`, or `standing.appeal.decided`) | Source DR present | New result (`cause = challenge_outcome` or `appeal_outcome`), DR ID from 16 or 18; emit `vetting.qualification_result.issued` (with `supersedes_result_id`) |
@@ -674,12 +674,12 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | `drafting` | `DraftVettingDecision` (staff), `ProposeCapacityWaitlist` / `ProposeEligibilityDecline` (system rule), `ApplyAppealOutcome` (`reconsider_application`), `ProposeDecisionAfterResultRevision` (system) | Application `under_review`, or `decided` for origins `appeal_remedy` and `result_revision`; one open draft per application | Rule and remedy drafts carry `rule_version` or `remedy_id` and have no `prepared_by` until a human adopts them; a reconsideration excludes the original decider |
+| – | `drafting` | `DraftVettingDecision` (staff), `ProposeCapacityWaitlist` / `ProposeEligibilityDecline` (system rule), `ApplyAppealOutcome` (`reconsider_application`), `ProposeDecisionAfterResultRevision` (system) | Application `under_review`, or `decided` for origins `appeal_remedy` and `result_revision`; one open draft per application | Rule and remedy drafts carry `rule_version` or `remedy_id` and have no `prepared_by` until a human adopts them; a reconsideration excludes the original decider |
 | `drafting` | `issued` | `DecideApplication` | Actor staff with `applications:decide` covering `field_id`; not in `standing.ComputeConflictExclusions`; reason code from the outcome's family; reasoning (≥ 2 sentences for decline); `what_would_change` for decline/waitlist; band copied unchanged; preview rendered (A §0.7 checklist passes); for `admit`: `staffing.GetPanelCapacity` places > 0 and a forecast exists (C7); no open T&S hold on the applicant unless a `ts_lead` co-signs | `vetting_decisions` row; **DR** with practitioner snapshot = the preview; `StopClock`; emit `vetting.application.decided` |
 | `drafting` | `awaiting_second_review` | `DecideApplication` | `requires_second_review` (decline in a D-47 field, or a T&S flag) | Two-person banner on A-03; queue item for eligible second reviewers |
 | `awaiting_second_review` | `issued` | `ApproveVettingDecision` | Approver ≠ preparer; field-qualified; not excluded; for T&S-flagged cases the approver is `ts_lead` | As above, with `second_approver_id` on the DR |
 | `awaiting_second_review` | `drafting` | `ReturnVettingDecision` | Comment required | Audit; preparer notified |
-| `drafting`, `awaiting_second_review` | `superseded` | application withdrawn, information requested, checklist reopened | — | — |
+| `drafting`, `awaiting_second_review` | `superseded` | application withdrawn, information requested, checklist reopened | – | – |
 
 ### 3.5 Qualification version and score-band scheme
 
@@ -693,9 +693,9 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | `draft` | `DraftQualificationVersion` (staff `qualifications:configure`) | — | — |
+| – | `draft` | `DraftQualificationVersion` (staff `qualifications:configure`) | – | – |
 | `draft` | `published` | `PublishQualificationVersion` | Rate card ref valid (`pay.GetRateCard`, `35` R-100); Standard version `live` or `scheduled` (13); band scheme published; criteria 2–6 with clause IDs; estimate range set; `approved_by` (qa_lead) ≠ `published_by` | Immutable; **DR** `QUAL-DEF/publish` (it changes how practitioners are judged, Ops §0.2 "changes a Standard"); emit `vetting.qualification.published` |
-| `published` | `superseded` | next publish | — | Attempts in flight keep their pinned version (Rule Lock applied to qualifications) |
+| `published` | `superseded` | next publish | – | Attempts in flight keep their pinned version (Rule Lock applied to qualifications) |
 
 `score_band_schemes` follows the same three states with `PublishScoreBandScheme` (Research owner, D-61), DR `QUAL-DEF/band_scheme`. Retiring a qualification (`RetireQualification`) sets `qualifications.status = retired`; results stay valid for engagements that accepted them (E-11 "Retired, still valid").
 
@@ -720,12 +720,12 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | `booked` | `ScheduleScreeningConversation` | Cal.com slot booked (webhook) | Reminder (22) |
-| — | `ready` | `ChooseScreeningFormat` | Written always available; `ai_assisted` only when flag `vetting.ai_screening` is on (D-76) | — |
-| `in_progress` | `interrupted` → `in_progress` | room events | — | Time preserved; resume at `current_question_no` |
-| `in_progress` | `completed` | `CompleteScreeningConversation` | — | Transcript and recording registered (`RegisterUpload`); `recording_delete_on`; attempt → `submitted` (§3.3) |
-| `in_progress` | `flagged` | `FlagScreeningConversation` (practitioner: "a question seemed inappropriate", accommodation) | — | Human review before grading; accommodation switches format with no penalty |
-| `booked`, `ready` | `cancelled` | `CancelScreeningConversation` or format switch | — | No attempt counted |
+| – | `booked` | `ScheduleScreeningConversation` | Cal.com slot booked (webhook) | Reminder (22) |
+| – | `ready` | `ChooseScreeningFormat` | Written always available; `ai_assisted` only when flag `vetting.ai_screening` is on (D-76) | – |
+| `in_progress` | `interrupted` → `in_progress` | room events | – | Time preserved; resume at `current_question_no` |
+| `in_progress` | `completed` | `CompleteScreeningConversation` | – | Transcript and recording registered (`RegisterUpload`); `recording_delete_on`; attempt → `submitted` (§3.3) |
+| `in_progress` | `flagged` | `FlagScreeningConversation` (practitioner: "a question seemed inappropriate", accommodation) | – | Human review before grading; accommodation switches format with no penalty |
+| `booked`, `ready` | `cancelled` | `CancelScreeningConversation` or format switch | – | No attempt counted |
 
 ### 3.7 AI-assist summary and jurisdiction eligibility
 
@@ -742,9 +742,9 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | `queued` | `GenerateAiAssistSummary` (system on `vetting.application.completed`, or staff) | Flag `vetting.ai_assist` on; evidence bundle exists | Enqueue `vetting.generate_ai_summary` |
+| – | `queued` | `GenerateAiAssistSummary` (system on `vetting.application.completed`, or staff) | Flag `vetting.ai_assist` on; evidence bundle exists | Enqueue `vetting.generate_ai_summary` |
 | `generating` | `ready` | `ApplyAiAssistSummary` | Every stored claim has ≥ 1 evidence ref; unsourced claims removed | A-03 shows the labelled well; no event other than analytics |
-| `ready` | `superseded` | input digest changed (new credential result, new qualification result) | — | New summary queued |
+| `ready` | `superseded` | input digest changed (new credential result, new qualification result) | – | New summary queued |
 
 Jurisdiction eligibility rows have two states, `current` and `superseded`; `SetJurisdictionEligibility` (staff `legal_approver`) inserts a new `current` version and supersedes the previous one in the same transaction, then emits `vetting.jurisdiction.eligibility_changed`.
 
@@ -1057,7 +1057,7 @@ Application and decision commands:
 | `vetting.StartApplication` | practitioner; system (from an intent) | target, `source`, `idempotency_key` | Target open; no active application for the same target (`uq_applications__active_target`); practitioner not closed; not restricted from `applications` scope (`standing.GetStandingStatus`) | Application `in_progress`; checklist built (§4.2) with C1 check; jurisdiction from `vetting.CheckEligibility` on the declared residence (if any) sets `blocked_reason`; `application_events(applied)`; emit `vetting.application.started` | `VETTING.TARGET_CLOSED`, `VETTING.ALREADY_APPLIED` (returns the existing `AP-` ref), `VETTING.C1_STEP_TEMPLATE_INVALID` (internal, alerts supply ops) | `idempotency_key`; natural key active target | E-01, E-16, M-05 |
 | `vetting.WithdrawApplication` | practitioner (own); system (on `profile.practitioner.closed`) | `application_id`, `reason_key?` | Status in (`in_progress`,`under_review`,`information_requested`) | `withdrawn`; `StopClock(withdrawn)`; open drafts `superseded`; emit `vetting.application.withdrawn` | `VETTING.INVALID_STATE` (conflict) | `lock_version` | E-05 |
 | `vetting.RefreshApplicationChecklist` | system | `application_id` or `practitioner_id`, `cause_event_id` | Application not `decided` or `withdrawn` | Recompute step statuses from 11, 12, 13, 14, 15 queries; add steps (`checklist_version + 1`) but never remove a `done` step; on a new required step while `under_review` → `in_progress`, `PauseClock(requirements_changed)` with DR `CLOCK/pause`, emit `vetting.application.checklist_reopened`; when the qualification step unlocks emit `vetting.qualification.invited`; may call `MarkApplicationComplete` | `VETTING.C1_UNPAID_STEP_OVER_THRESHOLD` (fails closed; alert; step template blocked) | (`application_id`, `cause_event_id`) | E-05 |
-| `vetting.MarkApplicationComplete` | system | `application_id`, `checklist_version` | Every `required`/`client_required` step `done` or blocked | `under_review`; first time `StartClock('SLA-APP-DECIDE')`, else `ResumeClock`; `decision_due_on`; emit `vetting.application.completed` | — | (`application_id`, `checklist_version`) | E-05, A-02 |
+| `vetting.MarkApplicationComplete` | system | `application_id`, `checklist_version` | Every `required`/`client_required` step `done` or blocked | `under_review`; first time `StartClock('SLA-APP-DECIDE')`, else `ResumeClock`; `decision_due_on`; emit `vetting.application.completed` | – | (`application_id`, `checklist_version`) | E-05, A-02 |
 | `vetting.AssignApplication` | vetting_reviewer (`applications:assign` for others; self-claim with `applications:decide`) | `application_id`, `assignee_id` or "review next" | Assignee field-scoped for the application; not in conflict exclusions | `assigned_to`; audit (non-consequential) | `VETTING.ASSIGNEE_NOT_FIELD_QUALIFIED`, `VETTING.ACTOR_EXCLUDED_BY_CONFLICT` | `lock_version` | A-02, A-03 |
 | `vetting.AddCaseNote` | vetting_reviewer, ts_lead, qa_lead | `application_id`, `body` | Staff can read the application | `case_notes` row; audit | validation | `idempotency_key` | A-03 |
 | `vetting.RequestMoreInformation` | vetting_reviewer (field-scoped) | `application_id`, `reason_code` (family `APP`, `request_info` codes), `requested_item` (one named item, zod `InformationRequestV1`), `reasoning` | `under_review`; decider field-qualified; not conflicted | `vetting_decisions(need_info)`; **DR `APP/request_info`**; `PauseClock(waiting_for_applicant)` with DR `CLOCK/pause`; open drafts `superseded`; `information_requested`; emit `vetting.application.information_requested` | `VETTING.ONE_ITEM_PER_REQUEST`, `VETTING.DECIDER_NOT_FIELD_QUALIFIED`, `VETTING.ACTOR_EXCLUDED_BY_CONFLICT`, `VETTING.INVALID_STATE` | `idempotency_key` | A-03 |
@@ -1066,12 +1066,12 @@ Application and decision commands:
 | `vetting.DecideApplication` | vetting_reviewer (`applications:decide`, field-scoped) | `draft_id`, `preview_snapshot_sha256`, `lock_version` | §3.4 guards: human staff actor; field-qualified; not conflicted; reason family matches outcome; decline reasoning ≥ 2 sentences; `what_would_change` for decline and waitlist; band unchanged; evidence present; preview not stale; for `admit` `intake_status = open` and `places_remaining > 0` (14 opens intake only with a current forecast, so no forecast means waitlist, C7); T&S flag → `ts_lead` co-sign | Without second review: `vetting_decisions` row; **DR `APP/admit`, `APP/waitlist` or `APP/decline`** (practitioner snapshot = preview, review route); `StopClock(met or missed)`; `decided`; emit `vetting.application.decided`. With second review: draft `awaiting_second_review` | `VETTING.PANEL_AT_CAPACITY`, `VETTING.EVIDENCE_PENDING` (missing items), `VETTING.REASON_REQUIRED`, `VETTING.WHAT_WOULD_CHANGE_REQUIRED`, `VETTING.BAND_MISMATCH`, `VETTING.PREVIEW_STALE`, `VETTING.DECIDER_NOT_FIELD_QUALIFIED`, `VETTING.ACTOR_EXCLUDED_BY_CONFLICT`, `VETTING.TS_COSIGN_REQUIRED` (all precondition) | `draft_id` | A-03 |
 | `vetting.ApproveVettingDecision` | vetting_reviewer (second, field-qualified) or ts_lead (T&S-flagged) | `draft_id`, `lock_version` | Draft `awaiting_second_review`; approver ≠ preparer; not conflicted | As `DecideApplication` with `second_approver_id` on the decision and the DR (`APP/<outcome>`) | `VETTING.SAME_PERSON_CANNOT_APPROVE`, plus the `DecideApplication` set | `draft_id` | A-03 |
 | `vetting.ReturnVettingDecision` | second reviewer | `draft_id`, `comment` | `awaiting_second_review` | Draft `drafting`; preparer notified (in-app); audit | `VETTING.COMMENT_REQUIRED` | `lock_version` | A-03 |
-| `vetting.DiscardVettingDecisionDraft` | preparer, vetting_reviewer | `draft_id` | `drafting` | `discarded`; audit | — | `lock_version` | A-03 |
-| `vetting.ProposeCapacityWaitlist` | system (on `staffing.panel.intake_changed` to `waitlist_only` or `closed`) | `panel_id`, `intake_setting_id` | Applications `under_review` in the panel's field with a current qualification result that meets the threshold | Drafts `origin = capacity_rule`, reason code `panel_capacity` (family `APP`), `what_would_change` rendered from 14's published expected wait | — | (`application_id`, `intake_setting_id`) | A-02 |
+| `vetting.DiscardVettingDecisionDraft` | preparer, vetting_reviewer | `draft_id` | `drafting` | `discarded`; audit | – | `lock_version` | A-03 |
+| `vetting.ProposeCapacityWaitlist` | system (on `staffing.panel.intake_changed` to `waitlist_only` or `closed`) | `panel_id`, `intake_setting_id` | Applications `under_review` in the panel's field with a current qualification result that meets the threshold | Drafts `origin = capacity_rule`, reason code `panel_capacity` (family `APP`), `what_would_change` rendered from 14's published expected wait | – | (`application_id`, `intake_setting_id`) | A-02 |
 | `vetting.ConfirmCapacityWaitlist` | vetting_reviewer (field-scoped) | `draft_ids[]` (≤ `vetting.bulk_confirm_max`), `confirmation_text_hash` | Each draft `capacity_rule`, still `drafting`; reviewer field-qualified and not conflicted for each | Per applicant: `vetting_decisions(waitlist)`, **one DR `APP/waitlist` each**, `StopClock`, emit `vetting.application.decided`; excluded drafts `discarded` | `VETTING.BULK_LIMIT_EXCEEDED`, per-item failures returned in `details` | (`draft_id`) per item | A-02 |
-| `vetting.ProposeEligibilityDecline` | system (on `vetting.jurisdiction.eligibility_changed` or at completion with `blocked_reason = jurisdiction`) | `application_id`, `eligibility_id` | Eligibility `not_possible` for the declared residence | Draft `origin = eligibility_rule`, outcome `decline` (or `waitlist` when `not_yet` and waitlist allowed); a human must adopt it | — | (`application_id`, `eligibility_id`) | A-02, A-03 |
+| `vetting.ProposeEligibilityDecline` | system (on `vetting.jurisdiction.eligibility_changed` or at completion with `blocked_reason = jurisdiction`) | `application_id`, `eligibility_id` | Eligibility `not_possible` for the declared residence | Draft `origin = eligibility_rule`, outcome `decline` (or `waitlist` when `not_yet` and waitlist allowed); a human must adopt it | – | (`application_id`, `eligibility_id`) | A-02, A-03 |
 | `vetting.ApplyAppealOutcome` | system (on `standing.appeal.decided`, subject `application_decision`) | `appeal_id`, `outcome`, `remedies[]`, `dr_id` | Remedy targets a decision of this module | `reinstate_application`: new decision `admit` (or front-of-order `waitlist` when 14 reports no place) with `cause = appeal_outcome`, `decided_by` = appeal reviewer from 18's Decision Record, `decision_record_id` = 18's appeal Decision Record (no DR of its own, §4.7 step 2), `remedy_id`; `reconsider_application`: draft `origin = appeal_remedy` for a different reviewer, new `SLA-APP-DECIDE` clock; emit `vetting.application.decided` with `remedy_id` | `VETTING.REMEDY_TARGET_UNKNOWN` (dead-letter, alert appeals lead) | `remedy_id` | E-14, A-25 |
-| `vetting.ProposeDecisionAfterResultRevision` | system (on a revised `vetting.qualification_result.issued`) | `application_id`, `result_id` | Application `decided` with outcome `decline` or `waitlist`, and the new band meets the threshold (or `under_review`: the open draft is superseded) | Draft `origin = result_revision` for a human; never an automatic change (C8) | — | (`application_id`, `result_id`) | A-02 |
+| `vetting.ProposeDecisionAfterResultRevision` | system (on a revised `vetting.qualification_result.issued`) | `application_id`, `result_id` | Application `decided` with outcome `decline` or `waitlist`, and the new band meets the threshold (or `under_review`: the open draft is superseded) | Draft `origin = result_revision` for a human; never an automatic change (C8) | – | (`application_id`, `result_id`) | A-02 |
 
 Qualification and screening commands:
 
@@ -1081,20 +1081,20 @@ Qualification and screening commands:
 | `vetting.PublishQualificationVersion` | publisher (`qualifications:configure`) + approver qa_lead (`qualifications:approve`) | `version_id`, `approved_by` | §3.5 guards: rate card valid (`pay.GetRateCard(pay_subject, field_id, level, pay_location_group, at)`, `35` R-100), Standard version `live`/`scheduled`, band scheme published, 2–6 criteria with clauses, estimate range, approver ≠ publisher, `proctoring = none` unless D-72 allows | `published`; previous `superseded`; `qualifications.current_version_id`; **DR `QUAL-DEF/publish`** (2p); emit `vetting.qualification.published` | `VETTING.RATE_CARD_REQUIRED` (C1), `VETTING.STANDARD_VERSION_NOT_LIVE`, `VETTING.CRITERIA_INVALID`, `VETTING.SAME_PERSON_CANNOT_APPROVE` | `version_id` | A-13 |
 | `vetting.RetireQualification` | qa_lead | `qualification_id`, `reasoning` | No open attempts started in the last `vetting.qualification_resume_days` | `retired`; results remain valid for linked engagements; **DR `QUAL-DEF/retire`**; emit `vetting.qualification.retired` | `VETTING.ATTEMPTS_IN_FLIGHT` | `qualification_id` | E-11 |
 | `vetting.LinkQualificationToEngagement` / `UnlinkQualificationFromEngagement` | delivery_lead, supply_ops | `qualification_id`, `lab_org_id`, `engagement_id`, `accepted_band_code` | Engagement exists in that tenant (`labs.GetEngagementTerms`); band in scheme | Link row; refresh checklists of open applications to that engagement | `VETTING.ENGAGEMENT_NOT_FOUND` (404 cross-tenant) | (`qualification_id`, `engagement_id`) | L-05 (via 13), E-11 |
-| `vetting.PublishScoreBandScheme` | data_owner (Research) + qa_lead approver | scheme fields | ≥ 2 bands, ranks unique; approver ≠ publisher | `published`; **DR `QUAL-DEF/band_scheme`**; never changes issued results | `VETTING.BAND_SCHEME_INVALID` | `version_id` | — |
+| `vetting.PublishScoreBandScheme` | data_owner (Research) + qa_lead approver | scheme fields | ≥ 2 bands, ranks unique; approver ≠ publisher | `published`; **DR `QUAL-DEF/band_scheme`**; never changes issued results | `VETTING.BAND_SCHEME_INVALID` | `version_id` | – |
 | `vetting.StartQualificationAttempt` | practitioner | `qualification_id`, `application_id?`, `idempotency_key` | §3.3 guards: version published; counted attempts < `max_attempts`; cool-off passed; no open attempt; not restricted from `new_briefs` | Attempt `in_progress` (pinned version, `resume_by`); emit `vetting.qualification_attempt.started` (15 issues briefs) | `VETTING.QUALIFICATION_RETIRED`, `VETTING.ATTEMPTS_EXHAUSTED`, `VETTING.COOLOFF_ACTIVE` (with retake date), `VETTING.ATTEMPT_ALREADY_OPEN`, `VETTING.RESTRICTED` | `idempotency_key` | E-11, E-14 (retake) |
 | `vetting.SubmitQualificationAttempt` | practitioner | `attempt_id`, `attestation_copy_sha256` | `in_progress`; every brief `submitted`, `set_aside` or `voided` (`work.GetQualificationRun`); attestation given (C16) | `submitted`; `StartClock('SLA-QUAL-RESULT')`; `result_due_on`; emit `vetting.qualification_attempt.submitted` | `VETTING.BRIEFS_OUTSTANDING`, `VETTING.ATTESTATION_REQUIRED` | `attempt_id` | E-12 (final screen) |
 | `vetting.WithdrawQualificationAttempt` | practitioner | `attempt_id` | `in_progress` | `withdrawn`, `counts_toward_limit = false`; emit `vetting.qualification_attempt.withdrawn` (15 returns briefs, time paid) | `VETTING.INVALID_STATE` | `attempt_id` | E-11 |
-| `vetting.ExpireQualificationAttempt` | system (`vetting.expire_qualification_attempts`) | `attempt_id` | `in_progress` and `now() > resume_by` | `expired`, not counted; emit `vetting.qualification_attempt.expired` | — | `attempt_id` | E-11 |
-| `vetting.RecordQualificationGrade` | system (on `quality.review.approved`, `quality.challenge.decided` for a brief, `work.brief.voided`, `work.brief.reported`) | `attempt_id`, `brief_id`, `review_id?` | Brief belongs to the attempt; review purpose `qualification` | `qualification_brief_grades` row (`graded` or `excluded`); when all included briefs are graded: `graded`, `proposed_band_code` (§4.3), grader task | `VETTING.REWORK_ON_QUALIFICATION` (dead-letter, alert QA lead) | (`attempt_id`, `brief_id`, `review_id`) | — |
+| `vetting.ExpireQualificationAttempt` | system (`vetting.expire_qualification_attempts`) | `attempt_id` | `in_progress` and `now() > resume_by` | `expired`, not counted; emit `vetting.qualification_attempt.expired` | – | `attempt_id` | E-11 |
+| `vetting.RecordQualificationGrade` | system (on `quality.review.approved`, `quality.challenge.decided` for a brief, `work.brief.voided`, `work.brief.reported`) | `attempt_id`, `brief_id`, `review_id?` | Brief belongs to the attempt; review purpose `qualification` | `qualification_brief_grades` row (`graded` or `excluded`); when all included briefs are graded: `graded`, `proposed_band_code` (§4.3), grader task | `VETTING.REWORK_ON_QUALIFICATION` (dead-letter, alert QA lead) | (`attempt_id`, `brief_id`, `review_id`) | – |
 | `vetting.AssignQualificationGrader` | qa_lead; system (`vetting.grader_handover`) | `attempt_id`, `grader_id` | Grader is a Referee in the field (`app.is_referee_for`) or staff with `qualification_results:decide`; not conflicted | `grader_id`; audit | `VETTING.GRADER_NOT_FIELD_QUALIFIED`, `VETTING.ACTOR_EXCLUDED_BY_CONFLICT` | `lock_version` | A-02 (results queue) |
 | `vetting.IssueQualificationResult` | grader: Referee practitioner in field, or staff `qualification_results:decide` | `attempt_id`, `criteria[{key, band_code, reason, evidence_submission_id, evidence_anchor, clause_id}]`, `summary`, `band_code`, `band_override_reason?` | `graded`; human actor (never `system`); one reason per criterion; override reason when band ≠ proposed; not conflicted | `qualification_results` + criteria; **DR `QUAL-RESULT/issue`** (snapshot = rendered E-14, route `challenge`); `StopClock`; `result_issued`; step update; emit `vetting.qualification_result.issued` | `VETTING.NOT_GRADED`, `VETTING.CRITERION_REASON_REQUIRED`, `VETTING.BAND_OVERRIDE_REASON_REQUIRED`, `VETTING.GRADER_NOT_FIELD_QUALIFIED`, `VETTING.ACTOR_EXCLUDED_BY_CONFLICT` | `attempt_id` + `cause` | W-05 (result form), A-03 |
 | `vetting.ReviseQualificationResult` | system (on `quality.challenge.decided` with outcome `revised`/`overturned` and subject `qualification_result`; on `standing.appeal.decided` remedy for a result) | `result_id`, source `decision_record_id`, `new_band`, criteria changes | Source DR present; result is current | New result row (`cause = challenge_outcome` or `appeal_outcome`, `supersedes_result_id`), decision reference (`QUAL-RESULT/revise`) = the source Decision Record, 16's challenge decision or 18's appeal decision (no DR of its own, §4.7 step 1); emit `vetting.qualification_result.issued` | `VETTING.SOURCE_DR_REQUIRED` | source DR ID | E-14 |
 | `vetting.ChooseScreeningFormat` (v1) | practitioner | `attempt_id`, `format`, `accommodation_requested?` | Attempt `in_progress`, conversation format; `ai_assisted` only with flag `vetting.ai_screening` (D-76) | Conversation `ready` (written, AI-assisted) or booking link (live person) | `VETTING.FORMAT_UNAVAILABLE` | `attempt_id` | E-13 |
 | `vetting.ScheduleScreeningConversation` (v1) | system (Cal.com webhook) | `attempt_id`, `booking_ref`, `scheduled_at`, `interviewer_staff_id` | Signature valid; attempt `in_progress` | `booked`; emit `vetting.screening_conversation.booked` (22 reminders) | `VETTING.BOOKING_UNKNOWN` | `booking_ref` | E-13 |
 | `vetting.StartScreeningConversation` / `CompleteScreeningConversation` (v1) | practitioner, interviewer; system (room events) | `conversation_id` | Device check passed; state machine §3.6 | LiveKit room token issued outside the transaction; on complete: files registered (`platform.RegisterUpload`, bucket `screening`), `recording_delete_on`, attempt `submitted` via `SubmitQualificationAttempt` | `VETTING.INVALID_STATE`, dependency | `conversation_id` + state | E-13 |
-| `vetting.FlagScreeningConversation` / `ResolveScreeningFlag` (v1) | practitioner / vetting_reviewer | `conversation_id`, `flagged_reason` / resolution | `in_progress` / `flagged` | `flagged` → human review; accommodation switches format, nothing counted | — | `conversation_id` | E-13, A-03 |
-| `vetting.CancelScreeningConversation` (v1) | practitioner; system (Cal.com cancel) | `conversation_id` | `booked` or `ready` | `cancelled`; no attempt counted | — | `conversation_id` | E-13 |
+| `vetting.FlagScreeningConversation` / `ResolveScreeningFlag` (v1) | practitioner / vetting_reviewer | `conversation_id`, `flagged_reason` / resolution | `in_progress` / `flagged` | `flagged` → human review; accommodation switches format, nothing counted | – | `conversation_id` | E-13, A-03 |
+| `vetting.CancelScreeningConversation` (v1) | practitioner; system (Cal.com cancel) | `conversation_id` | `booked` or `ready` | `cancelled`; no attempt counted | – | `conversation_id` | E-13 |
 | `vetting.RevealScreeningRecording` (v1) | staff `screening:reveal_pii` | `conversation_id`, `purpose` | Recording not deleted | Stream through 26's decrypting route `platform.StreamDecryptedFile` (64 KiB chunks; the same `download` audit row as `IssueSignedUrl`), never a signed URL to the `age` ciphertext (`35` R-078); `platform.RecordAudit` with purpose | `VETTING.RECORDING_DELETED` | none (each reveal audited) | A-03 |
 | `vetting.GenerateAiAssistSummary` | system (on `vetting.application.completed`); vetting_reviewer (regenerate) | `application_id` | Flag `vetting.ai_assist`; evidence bundle exists | Summary `queued`; enqueue job | `VETTING.AI_ASSIST_DISABLED` | (`application_id`, `input_digest_sha256`) | A-03 |
 | `vetting.ApplyAiAssistSummary` | system (`vetting.generate_ai_summary`) | `summary_id`, claims, model, prompt version | `generating`; zod valid | Unsourced claims dropped; `ready` or `failed`; no domain event | `VETTING.AI_OUTPUT_INVALID` | `summary_id` | A-03 |
@@ -1105,7 +1105,7 @@ Qualification and screening commands:
 | Query | Caller(s) | Returns | Visibility rule | Pages |
 |---|---|---|---|---|
 | `vetting.GetApplyCard` | anonymous, practitioner | Target summary, checklist preview (step kinds, estimate ranges, paid/unpaid labels with rate from 17), decision window from the `SLA-APP-DECIDE` definition, agreement version link, eligibility prompt, closed state with M-19 link | Public (no personal data); signed-in variant marks reused steps | E-01, M-05, E-16 |
-| `vetting.GetPendingApplicationIntent` | 11 (sync, `CreatePractitioner`) | Display name, LinkedIn URL, registry URL, target for an email hash | System only | — |
+| `vetting.GetPendingApplicationIntent` | 11 (sync, `CreatePractitioner`) | Display name, LinkedIn URL, registry URL, target for an email hash | System only | – |
 | `vetting.GetApplicationStatus` | practitioner (own); 22 (send conditions, S-25 facts); 18 (`GetStandingCentre` applicant variant) | Header (ref, target, decision-by date, overdue state, pauses), step groups with status, labels, reuse dates, waiting text, timeline from `application_events`, current decision (outcome, reason label, band, what would change, decider role and level per D-40, review route and deadline), panel membership state from 14 | Owner; system | E-05, E-39, S-25 |
 | `vetting.ListApplications` | practitioner (own) | Applications with status and next step | Owner | E-05 (list), E-15 tile |
 | `vetting.ListQualifications` | practitioner; 19 (sync, Record entries); anonymous (public subset) | Available, in progress, results (band, valid until, retake from), "used by N engagements", estimate, pay label | Owner for attempts and results; public for definitions | E-11, E-35 (via 19) |
@@ -1178,34 +1178,34 @@ Permissions introduced by this module: `applications:read`, `applications:assign
 
 | Action | anon | practitioner | referee (field) | vetting_reviewer | qa_lead | supply_ops | ts_lead | legal_approver | data_owner | support_agent | appeals_reviewer | system |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| StartApplicationIntent | ✓ | — | — | — | — | — | — | — | — | — | — | — |
-| StartApplication, WithdrawApplication, ProvideRequestedInformation | — | own | own | — | — | — | — | — | — | — | — | ✓ (from intent, closure) |
-| RefreshApplicationChecklist, MarkApplicationComplete | — | — | — | — | — | — | — | — | — | — | — | ✓ |
-| AssignApplication | — | — | — | scoped | — | — | scoped | — | — | — | — | ✓ (handover) |
-| AddCaseNote | — | — | — | scoped | scoped | — | scoped | — | — | — | — | — |
-| RequestMoreInformation, DraftVettingDecision | — | — | — | scoped | — | — | scoped | — | — | — | — | — |
-| DecideApplication (admit, waitlist; decline outside D-47 fields) | — | — | — | scoped | — | — | — | — | — | — | — | — |
-| DecideApplication (decline in D-47 fields, or T&S-flagged) | — | — | — | 2p | — | — | 2p (T&S) | — | — | — | — | — |
-| ApproveVettingDecision, ReturnVettingDecision | — | — | — | scoped (≠ preparer) | — | — | scoped (T&S) | — | — | — | — | — |
-| ProposeCapacityWaitlist, ProposeEligibilityDecline, ProposeDecisionAfterResultRevision | — | — | — | — | — | — | — | — | — | — | — | ✓ (draft only) |
-| ConfirmCapacityWaitlist | — | — | — | scoped | — | — | — | — | — | — | — | — |
-| ApplyAppealOutcome | — | — | — | — | — | — | — | — | — | — | (decides in 18) | ✓ |
-| Draft/PublishQualificationVersion, RetireQualification | — | — | — | — | 2p (approver) | ✓ (draft, publish) | — | — | — | — | — | — |
-| LinkQualificationToEngagement | — | — | — | — | ✓ | ✓ | — | — | — | — | — | — |
-| PublishScoreBandScheme | — | — | — | — | 2p (approver) | — | — | — | ✓ | — | — | — |
-| Start/Submit/WithdrawQualificationAttempt | — | own | own | — | — | — | — | — | — | — | — | — |
-| ExpireQualificationAttempt, RecordQualificationGrade, ReviseQualificationResult | — | — | — | — | — | — | — | — | — | — | — | ✓ |
-| AssignQualificationGrader | — | — | — | — | scoped | — | — | — | — | — | — | ✓ (handover) |
-| IssueQualificationResult | — | — | assigned grader | scoped (`qualification_results:decide`) | scoped | — | — | — | — | — | — | — |
-| Screening: Choose/Start/Complete/Flag/Cancel (v1) | — | own | own | conduct (interviewer) | — | — | — | — | — | — | — | ✓ (webhooks) |
-| RevealScreeningRecording (v1) | — | — | — | scoped (with purpose) | — | — | scoped | — | — | — | — | — |
-| GenerateAiAssistSummary | — | — | — | scoped | — | — | — | — | — | — | — | ✓ |
-| SetJurisdictionEligibility | — | — | — | — | — | — | — | ✓ | — | — | — | — |
+| StartApplicationIntent | ✓ | – | – | – | – | – | – | – | – | – | – | – |
+| StartApplication, WithdrawApplication, ProvideRequestedInformation | – | own | own | – | – | – | – | – | – | – | – | ✓ (from intent, closure) |
+| RefreshApplicationChecklist, MarkApplicationComplete | – | – | – | – | – | – | – | – | – | – | – | ✓ |
+| AssignApplication | – | – | – | scoped | – | – | scoped | – | – | – | – | ✓ (handover) |
+| AddCaseNote | – | – | – | scoped | scoped | – | scoped | – | – | – | – | – |
+| RequestMoreInformation, DraftVettingDecision | – | – | – | scoped | – | – | scoped | – | – | – | – | – |
+| DecideApplication (admit, waitlist; decline outside D-47 fields) | – | – | – | scoped | – | – | – | – | – | – | – | – |
+| DecideApplication (decline in D-47 fields, or T&S-flagged) | – | – | – | 2p | – | – | 2p (T&S) | – | – | – | – | – |
+| ApproveVettingDecision, ReturnVettingDecision | – | – | – | scoped (≠ preparer) | – | – | scoped (T&S) | – | – | – | – | – |
+| ProposeCapacityWaitlist, ProposeEligibilityDecline, ProposeDecisionAfterResultRevision | – | – | – | – | – | – | – | – | – | – | – | ✓ (draft only) |
+| ConfirmCapacityWaitlist | – | – | – | scoped | – | – | – | – | – | – | – | – |
+| ApplyAppealOutcome | – | – | – | – | – | – | – | – | – | – | (decides in 18) | ✓ |
+| Draft/PublishQualificationVersion, RetireQualification | – | – | – | – | 2p (approver) | ✓ (draft, publish) | – | – | – | – | – | – |
+| LinkQualificationToEngagement | – | – | – | – | ✓ | ✓ | – | – | – | – | – | – |
+| PublishScoreBandScheme | – | – | – | – | 2p (approver) | – | – | – | ✓ | – | – | – |
+| Start/Submit/WithdrawQualificationAttempt | – | own | own | – | – | – | – | – | – | – | – | – |
+| ExpireQualificationAttempt, RecordQualificationGrade, ReviseQualificationResult | – | – | – | – | – | – | – | – | – | – | – | ✓ |
+| AssignQualificationGrader | – | – | – | – | scoped | – | – | – | – | – | – | ✓ (handover) |
+| IssueQualificationResult | – | – | assigned grader | scoped (`qualification_results:decide`) | scoped | – | – | – | – | – | – | – |
+| Screening: Choose/Start/Complete/Flag/Cancel (v1) | – | own | own | conduct (interviewer) | – | – | – | – | – | – | – | ✓ (webhooks) |
+| RevealScreeningRecording (v1) | – | – | – | scoped (with purpose) | – | – | scoped | – | – | – | – | – |
+| GenerateAiAssistSummary | – | – | – | scoped | – | – | – | – | – | – | – | ✓ |
+| SetJurisdictionEligibility | – | – | – | – | – | – | – | ✓ | – | – | – | – |
 | GetApplyCard, GetQualification, CheckEligibility, ListJurisdictionEligibility | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| GetApplicationStatus, ListApplications, GetQualificationResult | — | own | own | scoped | scoped | — | scoped | — | — | status only (masked) | case-linked | ✓ |
-| GetApplicantQueue, GetApplicantCase | — | — | — | scoped | read | read (counts) | scoped | — | — | — | case-linked | — |
-| GetResultIssueForm | — | — | assigned grader | scoped | scoped | — | — | — | — | — | — | — |
-| GetQualificationRunSpec, GetPendingApplicationIntent, GetVettingQueueCounts, ExportPractitionerData | — | — | — | — | — | — | — | — | — | — | — | ✓ |
+| GetApplicationStatus, ListApplications, GetQualificationResult | – | own | own | scoped | scoped | – | scoped | – | – | status only (masked) | case-linked | ✓ |
+| GetApplicantQueue, GetApplicantCase | – | – | – | scoped | read | read (counts) | scoped | – | – | – | case-linked | – |
+| GetResultIssueForm | – | – | assigned grader | scoped | scoped | – | – | – | – | – | – | – |
+| GetQualificationRunSpec, GetPendingApplicationIntent, GetVettingQueueCounts, ExportPractitionerData | – | – | – | – | – | – | – | – | – | – | – | ✓ |
 
 `appeals_reviewer` "case-linked" means read access only to the application and result that are the subject of an appeal assigned to them, through 18's case view (A-25). Lab actors have no access to any vetting table or query (L-09: labs never see screening or applicant data; C15).
 
@@ -1228,7 +1228,7 @@ Every table: `enable` and `force row level security`. Writer role `writer_vettin
 | same | `<table>__select__staff` | select | authenticated | `(select app.staff_can('qualifications:configure'))` (drafts) |
 | same | `<table>__insert__writer`, `__update__writer` | insert, update | writer_vetting | `true`; trigger `qualification_versions__immutable_after_publish` |
 | qualification_engagements | `qualification_engagements__select__staff` | select | authenticated | `(select app.staff_can('qualifications:configure', lab_org_id))` |
-| qualification_engagements | (no lab or public row policy) | — | — | Public "used by N engagements" comes from `vetting.qualification_usage_counts(qualification_id)` `security definer`, counts only |
+| qualification_engagements | (no lab or public row policy) | – | – | Public "used by N engagements" comes from `vetting.qualification_usage_counts(qualification_id)` `security definer`, counts only |
 | qualification_attempts | `qualification_attempts__select__owner` | select | authenticated | owner pattern |
 | qualification_attempts | `qualification_attempts__select__staff` | select | authenticated | `(select app.staff_can('applications:read'))` joined to version field via `vetting.attempt_field_id(id)` |
 | qualification_attempts | `qualification_attempts__select__grader` | select | authenticated | `grader_id = (select app.practitioner_id())` |
@@ -1324,17 +1324,17 @@ Parameters (`00` §12.3; commitment parameters in `ops.commitment_parameters`, o
 | Cal.com (E-13 live-person booking, v1) | out (embed) / in (webhook) | `Scheduling` (`bookingLink`, `handleWebhook`, `getBooking`) | Event type, slot, booking ref, cancellation | Down → written format offered; reconcile job | Free for individuals; round-robin across staff needs Teams (`02` row 26) |
 | LiveKit Cloud (E-13 room, v1) | out | `ScreeningRoom` (`createRoom`, `issueToken`, `startRecording`, `stopRecording`, `handleWebhook`) | Room, tokens, recording file to our storage | Dropped connection → `interrupted`, resume at the same question; outage → written format, no penalty | 5,000 WebRTC min and 1,000 agent min per month free; > 80% for two months → paid plan (`02` row 30) |
 | Cloudflare Turnstile | in | Server Action token check | Token | Fail → "try again" with the form kept in the browser | Free (`02` row 14) |
-| 10 Identity & Access | in-process | `RequestSignIn` (called by the E-01 route), events | Email, sign-in; contact point verified | — | — |
-| 11 Practitioner Profile | in-process queries + events | `GetReusableSteps`, `EvaluateCredentialRequirements`, `GetVerificationStatus`, `GetIdentitySummary`, `GetProfile`; we serve `CheckEligibility`, `GetPendingApplicationIntent` | Step facts, verification status | Query failure → checklist refresh retried; E-05 shows last known status with as-of | — |
-| 13 Labs & Engagements | in-process | `labs.GetEngagementTerms`; events | Requirements, open/closed, Standard versions | Fail closed: application not started | — |
-| 14 Panels & Staffing | in-process | sync `staffing.GetPanelCapacity`, `GetPanelOutlook`; events both ways | Capacity, outlook, membership outcome | Capacity unavailable → `DecideApplication(admit)` fails `dependency`; reviewer may still waitlist or decline | — |
-| 15 Work Execution | in-process | we serve `GetQualificationRunSpec`; consume brief events; read `work.GetQualificationRun` | Briefs, submissions, voids | Pool exhausted → alert; attempt deadline extended | — |
-| 16 Quality | in-process | `quality.GetReviewOutcomesForAttempt`; events | Criterion bands, challenge outcomes | Retry; result waits (clock keeps running) | — |
-| 17 Pay | in-process | `pay.GetRateCard(pay_subject, field_id, level, pay_location_group, at)` (`35` R-100; `pay.GetRateTables` is the A-20 table view only), `pay.GetStatement` (E-14 pay line), `GetPublicPaySheet` (labels) | Rate labels; paid time for qualification and screening subjects | Publish blocked without a rate card (C1) | — |
-| 18 Standing | in-process kernel | `RecordDecision`, `AttachEvidence`, `ComputeConflictExclusions`, `GetStandingStatus`; events | DRs (§5 families), exclusions, appeal outcomes | Kernel failure aborts the command | — |
+| 10 Identity & Access | in-process | `RequestSignIn` (called by the E-01 route), events | Email, sign-in; contact point verified | – | – |
+| 11 Practitioner Profile | in-process queries + events | `GetReusableSteps`, `EvaluateCredentialRequirements`, `GetVerificationStatus`, `GetIdentitySummary`, `GetProfile`; we serve `CheckEligibility`, `GetPendingApplicationIntent` | Step facts, verification status | Query failure → checklist refresh retried; E-05 shows last known status with as-of | – |
+| 13 Labs & Engagements | in-process | `labs.GetEngagementTerms`; events | Requirements, open/closed, Standard versions | Fail closed: application not started | – |
+| 14 Panels & Staffing | in-process | sync `staffing.GetPanelCapacity`, `GetPanelOutlook`; events both ways | Capacity, outlook, membership outcome | Capacity unavailable → `DecideApplication(admit)` fails `dependency`; reviewer may still waitlist or decline | – |
+| 15 Work Execution | in-process | we serve `GetQualificationRunSpec`; consume brief events; read `work.GetQualificationRun` | Briefs, submissions, voids | Pool exhausted → alert; attempt deadline extended | – |
+| 16 Quality | in-process | `quality.GetReviewOutcomesForAttempt`; events | Criterion bands, challenge outcomes | Retry; result waits (clock keeps running) | – |
+| 17 Pay | in-process | `pay.GetRateCard(pay_subject, field_id, level, pay_location_group, at)` (`35` R-100; `pay.GetRateTables` is the A-20 table view only), `pay.GetStatement` (E-14 pay line), `GetPublicPaySheet` (labels) | Rate labels; paid time for qualification and screening subjects | Publish blocked without a rate card (C1) | – |
+| 18 Standing | in-process kernel | `RecordDecision`, `AttachEvidence`, `ComputeConflictExclusions`, `GetStandingStatus`; events | DRs (§5 families), exclusions, appeal outcomes | Kernel failure aborts the command | – |
 | 22 Communications | events | S-25 templates from our events and `GetApplicationStatus` / `GetQualificationResult` facts | Notifications | Outbox retry; decline path is rights-locked | Resend 100/day free (`02` row 9) |
-| 25 Ops, Trust & Safety | in-process | `ops.GetCommitmentStatus` (copy gates C1, C7, C8, C10), queue counts, T&S flag query | Gates, flags | Gate unknown → prelive copy | — |
-| 26 Platform | in-process | SLA clocks, `RegisterUpload` (bucket `screening`, categories `screening_recording`, `qualification_answer`; screening objects `age`-encrypted before upload and read through `platform.StreamDecryptedFile`, `35` R-078), `IsUnderLegalHold`, `RecordDeletionReceipt`, `getParameter`, audit, flags | Clocks, files, params | — | Storage 1 GB on Free; recordings are the largest item → Pro trigger when screening launches (`02` row 7) |
+| 25 Ops, Trust & Safety | in-process | `ops.GetCommitmentStatus` (copy gates C1, C7, C8, C10), queue counts, T&S flag query | Gates, flags | Gate unknown → prelive copy | – |
+| 26 Platform | in-process | SLA clocks, `RegisterUpload` (bucket `screening`, categories `screening_recording`, `qualification_answer`; screening objects `age`-encrypted before upload and read through `platform.StreamDecryptedFile`, `35` R-078), `IsUnderLegalHold`, `RecordDeletionReceipt`, `getParameter`, audit, flags | Clocks, files, params | – | Storage 1 GB on Free; recordings are the largest item → Pro trigger when screening launches (`02` row 7) |
 
 ## 9. Page mapping
 
@@ -1348,17 +1348,17 @@ Parameters (`00` §12.3; commitment parameters in `ops.commitment_parameters`, o
 | E-14 | Qualification result | MVP | primary | `GetQualificationResult`, `GetApplicationStatus` (decision card) | `StartQualificationAttempt` (retake); challenge via 16 `SaveChallengeDraft`; appeal via 18 `SubmitAppeal` |
 | A-02 | Applicant queue | MVP | primary | `GetApplicantQueue`, 14 `GetPanelCapacity` (demand banner) | `AssignApplication`, `ConfirmCapacityWaitlist`, `AssignQualificationGrader` |
 | A-03 | Applicant review | MVP | primary | `GetApplicantCase`, 11 `GetProfile` / `GetVerificationStatus`, 18 `ComputeConflictExclusions` | `DraftVettingDecision`, `DecideApplication`, `ApproveVettingDecision`, `ReturnVettingDecision`, `RequestMoreInformation`, `AddCaseNote`, `GenerateAiAssistSummary`, `RevealScreeningRecording`, `IssueQualificationResult` (staff grader) |
-| M-13 | Eligibility / "Can I work from…?" | MVP | primary | `CheckEligibility`, `ListJurisdictionEligibility` | — (notify-me goes to 14 `SubscribeToWaitlist`) |
-| S-11 | Region not supported | MVP | primary | `CheckEligibility` | — (14 `SubscribeToWaitlist` where `waitlist_allowed`) |
-| S-25 | Email set: application | MVP | contributes (22 primary) | `GetApplicationStatus`, `GetQualificationResult` | — |
-| M-05 | Engagement listing (public) | MVP | contributes (apply card) | `GetApplyCard` | — |
+| M-13 | Eligibility / "Can I work from…?" | MVP | primary | `CheckEligibility`, `ListJurisdictionEligibility` |, (notify-me goes to 14 `SubscribeToWaitlist`) |
+| S-11 | Region not supported | MVP | primary | `CheckEligibility` |, (14 `SubscribeToWaitlist` where `waitlist_allowed`) |
+| S-25 | Email set: application | MVP | contributes (22 primary) | `GetApplicationStatus`, `GetQualificationResult` | – |
+| M-05 | Engagement listing (public) | MVP | contributes (apply card) | `GetApplyCard` | – |
 | E-16 | Briefs board (signed-in) | MVP | contributes (Apply) | `GetApplyCard` | `StartApplication` |
 | W-05 | Referee review mode | MVP | contributes (result step for qualification attempts) | `GetResultIssueForm` | `IssueQualificationResult` |
-| A-01 | Ops home | MVP | contributes (queue counts) | `GetVettingQueueCounts` | — |
-| E-28 | Challenge a review | MVP | contributes (scoped to a qualification result) | `GetQualificationResult` | — (16 owns the challenge) |
-| E-08 | Work authorisation and tax residency | MVP | contributes (eligibility answer) | `CheckEligibility` | — |
-| E-39 | Standing centre | MVP | contributes (applicant variant) | `GetApplicationStatus` | — |
-| E-49 | Settings: privacy and data | MVP | contributes (data export includes applications, results, AI summaries and screening data about the practitioner; deletion dates, provisional until D-08) | `ExportPractitionerData` (`35` R-125) | — |
+| A-01 | Ops home | MVP | contributes (queue counts) | `GetVettingQueueCounts` | – |
+| E-28 | Challenge a review | MVP | contributes (scoped to a qualification result) | `GetQualificationResult` |, (16 owns the challenge) |
+| E-08 | Work authorisation and tax residency | MVP | contributes (eligibility answer) | `CheckEligibility` | – |
+| E-39 | Standing centre | MVP | contributes (applicant variant) | `GetApplicationStatus` | – |
+| E-49 | Settings: privacy and data | MVP | contributes (data export includes applications, results, AI summaries and screening data about the practitioner; deletion dates, provisional until D-08) | `ExportPractitionerData` (`35` R-125) | – |
 
 ## 10. Invariants and edge cases
 

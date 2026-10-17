@@ -24,5 +24,5 @@ export function tDynamic(key: string, fallback: LabsMessageKey, values: Readonly
 
 /** The text for an error code from a command (`errors.<CODE>`), or the generic text with the reference. */
 export function errorText(code: string, ref: string | null): string {
-  return hasKey(`errors.${code}`) ? t(`errors.${code}` as LabsMessageKey) : t('component.labsError.generic', { ref: ref ?? '—' });
+  return hasKey(`errors.${code}`) ? t(`errors.${code}` as LabsMessageKey) : t('component.labsError.generic', { ref: ref ?? '–' });
 }

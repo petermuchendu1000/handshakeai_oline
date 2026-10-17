@@ -2,7 +2,7 @@
  * Delivery's runtime ports, configured once by the composition root (`apps/web/src/server/delivery-runtime.ts`):
  * object storage for batch files and signed URLs (26 `StorageAdminPort`), the Ed25519 `ArtifactSigner` over the
  * canonical manifest (26, ADR-0018), the tagged-PDF renderer, and the age encryptor for `lab_key` batches. A port
- * that is not wired fails the command closed with `DELIVERY.PORT_UNWIRED` — it is never stubbed with a fake result.
+ * that is not wired fails the command closed with `DELIVERY.PORT_UNWIRED`, it is never stubbed with a fake result.
  */
 import type { ArtifactSigner, ObjectStore, PdfRenderer } from '@pantheons/kernel';
 

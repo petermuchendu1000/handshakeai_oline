@@ -37,7 +37,7 @@ export const SetJurisdictionEligibility = defineCommand({
     if (refusal !== null) return vfail('invalidState', { reason: 'invalid_input' });
     // A Decision Record's `subject_id` is a uuid (18 §2.2, `standing.record_decision`), so the subject is the
     // eligibility VERSION this command is about to write, not the jurisdiction's code. `GB` was passed here
-    // before, and `toUuid` threw `TypeError: Not a typed ID: GB` out of the kernel conversion — so this command
+    // before, and `toUuid` threw `TypeError: Not a typed ID: GB` out of the kernel conversion, so this command
     // could never list a single country, which is why `vetting.jurisdiction_eligibility` was empty on every
     // database and `labs.DefineEngagement` refused every engagement with `COUNTRY_NOT_ELIGIBLE`. The id is
     // minted first so the row the DR names is the row that gets written; the country and region are in `facts`.

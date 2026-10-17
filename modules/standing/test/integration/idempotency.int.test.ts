@@ -2,10 +2,10 @@
  * Retry safety for 18's commands that take an `idempotency_key` (26 §4.9 item 3, §3.3; 00 §8.5).
  *
  * `standing.AddAppealInformation` declared `idempotencyKey` in its input schema and never referenced it again.
- * It is a pure append — `insertMessage` with no natural key — and the only guards it has (decision published,
+ * It is a pure append, `insertMessage` with no natural key, and the only guards it has (decision published,
  * thread withdrawn) are states IT DOES NOT CHANGE, so unlike its neighbour `AcceptFinding` there was nothing
  * else standing between a retried request and a second row. A double-submitted "Add information" form on E-41
- * therefore posted the practitioner's message twice onto a C4 appeal thread — a record the practitioner reads
+ * therefore posted the practitioner's message twice onto a C4 appeal thread, a record the practitioner reads
  * back verbatim, and one of the three things the Open Ledger publishes.
  *
  * `standing.RecordPractitionerResponse` is the same shape (append, with a status guard that admits the status it
@@ -73,7 +73,7 @@ describe('standing retry safety (26 §4.9 item 3)', () => {
         attachments: [],
         // A bare uuid, not a readable `retry-…` label: this command is one of the 52 that still declare
         // `z.uuid()`, which is NARROWER than 26 §2.2's `char_length(key) between 8 and 255`. A readable key
-        // is refused here with `STANDING.INPUT_INVALID` — the same drift `tooling/seed` ran into.
+        // is refused here with `STANDING.INPUT_INVALID`, the same drift `tooling/seed` ran into.
         idempotencyKey: crypto.randomUUID(),
       };
 

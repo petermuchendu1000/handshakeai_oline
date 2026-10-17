@@ -231,7 +231,7 @@ type PaySubject = (typeof PAY_SUBJECTS)[number] | 'referee_review';
 
 /**
  * A `ceiling` brief prices under `referee_review`, not under a subject of its own. 16 §4.9.1 step 3 is one line
- * long and settles it — "Paid at the Referee rate through ordinary briefs (C1)" — and the Referee rate is 17's
+ * long and settles it, "Paid at the Referee rate through ordinary briefs (C1)", and the Referee rate is 17's
  * `referee_review` card (17 §2.2: "`referee_review` is hourly ... with the C1 overrun cap per brief type"). There
  * is no `ceiling` in 17's `pay_subject` check constraint (17 §2.2) and none is needed. Without this mapping
  * `rateCard` answered `PAY.FACT_UNAVAILABLE:pay_subject:ceiling`, so `IssueCeilingBriefs` refused

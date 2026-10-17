@@ -8,8 +8,8 @@
 # container (`supabase/pg_prove:3.36`) with no verbosity flag and no way to pass one, and a non-verbose pg_prove
 # prints only TAP::Harness's per-file summary: measured on pg_prove 3.36, the whole output of a two-file,
 # five-assertion run holds the lines "… .. ok", "# Failed test 1: …" and "Result: FAIL" and NOT ONE "ok 1 - …"
-# line. `parseTap` finds zero assertions in it, so every control whose only test is a pgTAP assertion — 38 of the
-# 57 seeded into `ops.enforcement_controls` — would be reported as never run and A-27 would revoke its
+# line. `parseTap` finds zero assertions in it, so every control whose only test is a pgTAP assertion, 38 of the
+# 57 seeded into `ops.enforcement_controls`, would be reported as never run and A-27 would revoke its
 # commitment's claimability. `pg_prove --verbose` echoes the raw TAP verbatim, directives included
 # ("ok 3 # SKIP …", which `parseTap` must see to count the assertion as skipped rather than passed).
 #

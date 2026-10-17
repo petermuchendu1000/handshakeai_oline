@@ -5,7 +5,7 @@
  * It answers **22's facts contract** (`factsQueryOutputSchema`): `recipients` because both types are `visitor` /
  * `requester` and a requester's address is read here rather than carried in the event (22 §3.6), and `facts` for
  * the variables the templates name. Anything else is `COMMS.FACTS_UNAVAILABLE (OUTPUT_SHAPE)` at the subscriber,
- * which sends nothing — so the shape is the feature.
+ * which sends nothing, so the shape is the feature.
  *
  * The confirm and unsubscribe tokens are keyed MACs of the subscription id (the pepper never leaves the server
  * runtime), so a token lives only in the email and the database keeps its hash (§2.2 `confirm_token_sha256`). They
@@ -46,7 +46,7 @@ export function makeGetWaitlistContact(tokens: () => WaitlistTokens) {
             select null::text as slug, null::uuid as field_id, email_hmac from staffing.waitlist_subscriptions where id = ${subscriptionId}`)[0];
       if (!panel) return ok({ facts: {}, stillRelevant: false });
 
-      // The panel's human name is its field's label in 11's published taxonomy — staffing stores a copy key
+      // The panel's human name is its field's label in 11's published taxonomy, staffing stores a copy key
       // (`panels.display_name_key`), which is not something to put in an email. 11 unavailable ⇒ the slug, which is
       // at least the visitor's own words from the form; never an invented label.
       const taxonomy = await ctx.query(ProfileGetTaxonomy, ctx.tx, {});

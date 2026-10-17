@@ -34,8 +34,8 @@ export function pantheons(options = {}) {
         'pantheons/no-public-env': 'error',
         'pantheons/no-set-role-outside-db': ['error', { allow: ['packages/db/src/with-actor.ts'] }],
         'pantheons/admin-client-fence': 'error',
-        // Symbol-level module boundaries (33 §2.5; ADR-0039). Both scope themselves by path —
-        // `modules/record/**` and `modules/pay/**` — and are no-ops everywhere else, so they are on
+        // Symbol-level module boundaries (33 §2.5; ADR-0039). Both scope themselves by path,
+        // `modules/record/**` and `modules/pay/**`, and are no-ops everywhere else, so they are on
         // for every package rather than relying on each module's own config to opt in.
         'pantheons/record-no-pay': 'error',
         'pantheons/pay-independent-of-invoicing': 'error',

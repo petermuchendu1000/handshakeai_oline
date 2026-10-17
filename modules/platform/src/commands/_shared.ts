@@ -41,7 +41,7 @@ export function userIdOf(actor: ActorContext): string | null {
 }
 
 /**
- * 26 §6.1: the roles holding each configure permission. Platform has no permission table of its own in code —
+ * 26 §6.1: the roles holding each configure permission. Platform has no permission table of its own in code,
  * the database's `app.staff_can` is authoritative for reads; these lists are the actor-level gate commands apply
  * before any SQL runs (37 §2 "actor-level check; row-level is RLS").
  */
@@ -71,7 +71,7 @@ async function sha256Of(tx: DbTransaction, text: string): Promise<string> {
  * used to pass `ctx.actor.userId ?? ctx.actor.job ?? 'anonymous'`, so all three branches were wrong: a signed-in
  * actor wrote a bare uuid, a job wrote a job NAME, and an anonymous caller wrote `anonymous`. Each failed the
  * check constraint, which aborted the transaction and surfaced as an opaque `25P02` with the cause only in the
- * Postgres log — so EVERY platform command taking an `idempotencyKey` failed for a signed-in actor. The same
+ * Postgres log, so EVERY platform command taking an `idempotencyKey` failed for a signed-in actor. The same
  * line exists in `modules/ops/src/commands/support.ts`; `platform.normalise_idempotency_scope` (migration
  * 20261010400500) is the upstream fix that stops any caller getting it wrong again.
  *
@@ -86,7 +86,7 @@ export function idempotencyScope(actor: ActorContext): Result<string> {
 }
 
 /**
- * Runs a write group once per idempotency key (26 §4.9, §3.3) — now by letting the kernel do it.
+ * Runs a write group once per idempotency key (26 §4.9, §3.3), now by letting the kernel do it.
  *
  * `executeCommand` claims the command's declared `idempotencyKey` before the handler and completes it after
  * (ADR-0042), which is what 26 §4.9 item 3 actually asks for: "first in the command transaction ... and
@@ -94,8 +94,8 @@ export function idempotencyScope(actor: ActorContext): Result<string> {
  * in place would claim twice in one transaction: the second claim finds the first still `in_progress` and raises
  * `CONFLICT: idempotency key still processing`, failing every command that uses it.
  *
- * It stays as the wrapper its ~25 call sites expect, and still means exactly what its name says — the group runs
- * once per key — but the guarantee now comes from the door. The kernel's version is also strictly wider: it
+ * It stays as the wrapper its ~25 call sites expect, and still means exactly what its name says, the group runs
+ * once per key, but the guarantee now comes from the door. The kernel's version is also strictly wider: it
  * covers the whole command rather than one write group, and the response it stores is the command's validated
  * output, so a replay returns what the first caller was handed (26 §3.3).
  */

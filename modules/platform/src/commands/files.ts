@@ -5,8 +5,8 @@
  * that owning modules call inside their own transactions, so they are not commands here.
  *
  * What IS here is every transition Platform decides on its own: expiring an abandoned upload, quarantining a
- * file, and resolving a quarantine. The three that must talk to Supabase Storage — `ScanFile`, `IssueSignedUrl`
- * / `StreamDecryptedFile` and `DeleteFileObject` — are NOT here: they need `StorageAdminPort`, which is the only
+ * file, and resolving a quarantine. The three that must talk to Supabase Storage, `ScanFile`, `IssueSignedUrl`
+ * / `StreamDecryptedFile` and `DeleteFileObject`, are NOT here: they need `StorageAdminPort`, which is the only
  * holder of the Storage admin key (ADR-0016) and is not wired in this build. Writing them against a port that
  * does not exist would mean a command that reports success without deleting an object, which for a deletion
  * receipt is the one failure C15 cannot tolerate.
@@ -121,7 +121,7 @@ export const QuarantineFile = defineCommand({
 /**
  * ResolveQuarantine (26 §5.1, §3.4). Releasing a quarantined file back to `available` takes two people: the
  * `security_admin` who resolves it and a second approver, because a release is a decision to serve a file our
- * own scan refused. Rejecting it needs only one — refusing is the safe direction.
+ * own scan refused. Rejecting it needs only one, refusing is the safe direction.
  */
 export const ResolveQuarantine = defineCommand({
   name: 'platform.ResolveQuarantine',

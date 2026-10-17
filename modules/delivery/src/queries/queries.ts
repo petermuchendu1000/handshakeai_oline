@@ -1,7 +1,7 @@
 /**
  * Delivery queries (21 §5.2). Reads run in the caller's transaction as the caller (RLS decides rows: tenant
  * `deliveries:read`/`projects:read`, staff `deliveries:read` scoped, system for `GetBatchItemIds`). Lab-facing rows
- * carry only batch metadata, checksums and statuses — never practitioner identity.
+ * carry only batch metadata, checksums and statuses, never practitioner identity.
  */
 import { defineQuery, fail, isSystem, ok, type QueryContext } from '@pantheons/kernel';
 import { GetBatch, GetBatchItemIds, GetDatasheet, GetDeliveryControlRoom, GetDeliverySchedule, GetNextDeliveries, ListDeletionCertificates, ListDeliveries, ListDestinations } from '@pantheons/contracts/delivery';

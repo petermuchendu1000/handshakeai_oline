@@ -3,9 +3,9 @@
  * schema ships at MVP so `ActorKind = 'api_key'` is real from day one.
  *
  * Three rules this file keeps:
- *   · **every key expires** and carries only the four L-17 scopes (I-10-12) — there is no "never expires";
+ *   · **every key expires** and carries only the four L-17 scopes (I-10-12), there is no "never expires";
  *   · the secret is shown **once**, in the command result, and is stored only as a keyed hash (I-10-13);
- *   · a failed authentication is audited and counted, but never revokes the key automatically — an automated
+ *   · a failed authentication is audited and counted, but never revokes the key automatically, an automated
  *     adverse decision against a customer is exactly what AP4 forbids; the admin is notified instead.
  */
 import { defineCommand, fail, formatTypedId, isSystem, ok } from '@pantheons/kernel';
@@ -114,7 +114,7 @@ export const CreateApiKey = defineCommand({
 
 /**
  * iam.RotateApiKey (10 §3.10, §5.1). A new row, and the old key's expiry pulled in to a short overlap so a
- * running pipeline is never cut off mid-call — but the old key does stop, on a date the lab can see.
+ * running pipeline is never cut off mid-call, but the old key does stop, on a date the lab can see.
  */
 export const RotateApiKey = defineCommand({
   name: 'iam.RotateApiKey',
@@ -125,7 +125,7 @@ export const RotateApiKey = defineCommand({
   authorize: isSignedIn,
   handler: async (ctx, input) => {
     // Not gated on `iam.lab_api`: 10 §3.10 puts the flag on `CreateApiKey` alone (§5.1 lists it for Create and
-    // for neither Rotate nor Revoke). A key that exists must stay rotatable whatever the flag says — with the
+    // for neither Rotate nor Revoke). A key that exists must stay rotatable whatever the flag says, with the
     // flag off, a customer with a suspected-leaked key would otherwise have only revocation, which cuts their
     // pipeline off instead of handing it a new secret with an overlap (L-17).
     const existing = await findApiKey(ctx.tx, input.apiKeyId);
@@ -226,7 +226,7 @@ export const RevokeApiKey = defineCommand({
 /**
  * iam.AuthenticateApiKey (10 §4.6, §5.1; `/api/v1/*`). The flow has already parsed the presented key and
  * hashed its secret; this command does the lookup, the constant-time comparison against the stored hash, the
- * clock and IP checks, and the audit row — including for a **denied** attempt, which L-19 shows.
+ * clock and IP checks, and the audit row, including for a **denied** attempt, which L-19 shows.
  *
  * A key inherits no user's role: its permissions are its scopes, narrowed to its listed projects.
  */

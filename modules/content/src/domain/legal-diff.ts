@@ -4,7 +4,7 @@
  * 23 §4.4 says the diff is computed from the two sources and shipped as a static artefact, and that the database
  * stores only hashes. Sections carry stable anchors (`s7-pay`), so the comparison is by anchor rather than by
  * position: moving a section is not a change to its terms, and renaming an anchor is an added section plus a
- * removed one, which is the honest reading — a deep link to the old anchor no longer resolves.
+ * removed one, which is the honest reading, a deep link to the old anchor no longer resolves.
  */
 import { canonicalLegalText, plainText, type LegalSource } from './legal-render';
 

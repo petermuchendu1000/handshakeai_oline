@@ -3,7 +3,7 @@
  * with the pepper and verified the bot check; the raw address never reaches this command. No event (personal
  * data); 10's RequestSignIn is called by the route after this commits.
  *
- * Because the actor is anonymous, every upstream read here must be one an anonymous caller is entitled to make —
+ * Because the actor is anonymous, every upstream read here must be one an anonymous caller is entitled to make,
  * the kernel runs a callee with the caller's actor. That is why the engagement target is gated on 13's
  * `GetPublicEngagementFacts` and not on `GetEngagementTerms`; see `engagementIsOpen` below.
  */
@@ -26,13 +26,13 @@ import { errorsOf, vfail } from './support';
  * staff and modules 12, 14 and 19 as **system**, 13 §8 dashes anonymous out of the row, and the terms' output
  * requires four columns the `anon` role has no select on at all (`…410200_labs_create_engagements.sql:437`). Since
  * the kernel runs a callee with the caller's actor, every anonymous Apply refused with
- * `VETTING.DEPENDENCY_UNAVAILABLE {query: labs.GetEngagementTerms, code: LABS.UNAUTHENTICATED}` — E-01's first
+ * `VETTING.DEPENDENCY_UNAVAILABLE {query: labs.GetEngagementTerms, code: LABS.UNAUTHENTICATED}`, E-01's first
  * command, for the only target type the public listing offers. 13 now publishes the gate itself
  * (`labs.GetPublicEngagementFacts`, 13 §5.2) from the public read model behind M-04 and M-05.
  *
  * The panel and the field are deliberately not resolved here. `vetting.application_intents` has no field column,
  * and `ck_application_intents__target` wants `engagement_id` for an engagement target while this command stores
- * `panel_id` as null for one — so the panel `resolveTarget` used to compute was discarded on the way to the insert.
+ * `panel_id` as null for one, so the panel `resolveTarget` used to compute was discarded on the way to the insert.
  * It is `StartApplication` that must have one (`vetting.applications.panel_id` is `not null`), and that command
  * runs as the practitioner or as system, both of which may ask 14.
  */
@@ -88,7 +88,7 @@ export const StartApplicationIntent = defineCommand({
 
     // An engagement target is gated on 13's public facts; a panel target still goes through `resolveTarget`, which
     // asks 14 for the panel's field and intake state. 14 gates `GetPanelField` and `GetPanelCapacity` on
-    // `isSystemActor`, so the panel half of E-01 (M-19 sign-ups) still refuses an anonymous caller — reported to 14.
+    // `isSystemActor`, so the panel half of E-01 (M-19 sign-ups) still refuses an anonymous caller, reported to 14.
     let engagementId: string | null = null;
     let isOpen: boolean;
     let closedOn: string | null;

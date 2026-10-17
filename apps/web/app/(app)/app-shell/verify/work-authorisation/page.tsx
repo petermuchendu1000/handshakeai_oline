@@ -13,7 +13,7 @@ import { loadProgress } from '../../_profile/server';
 /**
  * E-08 Work authorisation and tax residency (11 §2.2, §4.6; blueprint 03). The declaration (three required items, each
  * recorded with the hash of the exact copy shown) decides eligibility and the pay rail; tax forms come later. The
- * legal name is locked after identity verification — a change is requested here and needs a fresh verification.
+ * legal name is locked after identity verification, a change is requested here and needs a fresh verification.
  */
 export const pageId = 'E-08';
 export const dynamic = 'force-dynamic';
@@ -43,7 +43,7 @@ export default async function Page({ searchParams }: { searchParams: Params }) {
           {wa?.status === 'current' ? (
             <Card headingLevel={2}>
               <StatusChip tone="standing">{t('component.profileStatus.verified')}</StatusChip>
-              <p>{t('E-08.current', { residence: countryName(wa.residenceCountry) ?? '—', tax: countryName(wa.taxResidenceCountry) ?? '—', date: wa.declaredAt ? formatDate(wa.declaredAt, { timeZone: actor.timeZone }) : '—' })}</p>
+              <p>{t('E-08.current', { residence: countryName(wa.residenceCountry) ?? '–', tax: countryName(wa.taxResidenceCountry) ?? '–', date: wa.declaredAt ? formatDate(wa.declaredAt, { timeZone: actor.timeZone }) : '–' })}</p>
               {wa.eligibilityStatus ? <Banner tone={wa.eligibilityStatus === 'eligible' ? 'standing' : 'notice'}>{t(`E-08.eligibility.${wa.eligibilityStatus}`)}</Banner> : null}
             </Card>
           ) : null}
@@ -52,7 +52,7 @@ export default async function Page({ searchParams }: { searchParams: Params }) {
             <Card title={t('E-08.legalName')} headingLevel={2}>
               {legalLocked ? (
                 <>
-                  <p>{identity?.legalName ?? '—'}</p>
+                  <p>{identity?.legalName ?? '–'}</p>
                   <p className="pa-profile-muted">{t('E-08.legalNameLocked')}</p>
                 </>
               ) : (

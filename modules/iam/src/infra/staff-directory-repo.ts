@@ -6,7 +6,7 @@
  * `20261010100400_iam_system_read_helpers.sql` (37 §3), because the callers are other modules' commands
  * running as a *staff* actor whose own grants do not include `staff_access:read` (19's letter and level
  * decisions, 18's appeal assignment, 24's advocate exclusions). Under RLS those callers would read an empty
- * set, and an empty set is indistinguishable from "no conflict" — a silent false negative in a commitment
+ * set, and an empty set is indistinguishable from "no conflict", a silent false negative in a commitment
  * control (C16, Ops §0.5). The helpers return only the fields the contracts name: no notes, no addresses.
  */
 import { sqlOf } from '@pantheons/db';
@@ -141,7 +141,7 @@ export async function readStepUpAt(tx: DbTransaction, sessionId: string): Promis
  *
  * Why a helper and not a query here: the two facts that separate "you do not have this permission" from "you
  * have it, but not for this project" live in `iam.lab_membership_projects` and `iam.lab_access_policies`, and
- * neither is readable by an ordinary lab member — both policies ask for `members:read`, which is exactly the
+ * neither is readable by an ordinary lab member, both policies ask for `members:read`, which is exactly the
  * sort of permission a caller may be asking about. Read as the actor those rows come back empty and the answer
  * would be a confident wrong one.
  *

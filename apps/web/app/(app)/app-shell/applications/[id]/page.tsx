@@ -24,7 +24,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const result = await runQuery(GetApplicationStatus, actor, { applicationId: id });
   const app = result.ok ? result.value : null;
   const tz = actor.timeZone;
-  const when = (iso: string | null) => (iso ? formatDate(iso, { timeZone: tz }) : '—');
+  const when = (iso: string | null) => (iso ? formatDate(iso, { timeZone: tz }) : '–');
 
   if (!app) {
     return (

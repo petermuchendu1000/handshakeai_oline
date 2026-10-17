@@ -1,5 +1,5 @@
 /**
- * `pnpm test:ids` — the test-ID registry check of 33 §7.2, and the `test-ids.json` artefact it names.
+ * `pnpm test:ids`, the test-ID registry check of 33 §7.2, and the `test-ids.json` artefact it names.
  *
  *   pnpm test:ids [--out .enforcement/test-ids.json] [--tap .enforcement/pgtap.tap]
  *                 [--vitest <file>] [--playwright <file>] [--json] [--quiet] [--max-list <n>]
@@ -18,7 +18,7 @@
  * and `--if-present` made its absence look like success. So every source's state is printed, and a source that
  * could not be collected fails the gate with the reason, rather than quietly contributing no IDs.
  *
- * EXIT STATUS: 0 when there is no error (warnings do not fail — 33 §7.2 is explicit that documentation drift is a
+ * EXIT STATUS: 0 when there is no error (warnings do not fail, 33 §7.2 is explicit that documentation drift is a
  * warning), 1 when there is at least one error, 2 when the tool itself could not run.
  */
 import { spawn } from 'node:child_process';
@@ -74,8 +74,8 @@ function fail(message: string): never {
  * A path argument, resolved against the REPOSITORY ROOT rather than the working directory.
  *
  * `pnpm test:ids` is `pnpm --filter @pantheons/release test-ids`, and pnpm runs a filtered script with the
- * PACKAGE as its working directory. So `pnpm run test:ids --tap .enforcement/pgtap.tap` — which is what both
- * workflows pass, pointing at the file `pnpm test:db:tap` wrote at the root — looked for
+ * PACKAGE as its working directory. So `pnpm run test:ids --tap .enforcement/pgtap.tap`, which is what both
+ * workflows pass, pointing at the file `pnpm test:db:tap` wrote at the root, looked for
  * `tooling/release/.enforcement/pgtap.tap` and exited 2. Every path this CLI takes is written by someone standing
  * at the root, so that is what a relative one means here. An absolute path is untouched.
  */
@@ -147,7 +147,7 @@ function listInvocationsOf(packageDir: string, scripts: Readonly<Record<string, 
   for (const [name, command] of Object.entries(scripts)) {
     if (!name.startsWith('test')) continue;
     const { env, rest } = splitEnvPrefix(command);
-    // `pantheons-db-lock vitest run …` — the lock serialises real database runs; listing touches no database.
+    // `pantheons-db-lock vitest run …`, the lock serialises real database runs; listing touches no database.
     const stripped = rest.replace(/^pantheons-db-lock\s+/, '');
     if (!/^vitest\s/.test(stripped)) continue;
     const config = /--config\s+(\S+)/.exec(stripped)?.[1] ?? null;
@@ -280,7 +280,7 @@ async function collectVitest(): Promise<{ scan: CodeScan; state: SourceState; ph
       state: {
         name: 'vitest',
         collected: false,
-        detail: `${failures.length} of ${invocations.length} \`vitest list --json\` invocation(s) failed, so the collected set is incomplete — ${failures.join('; ')}`,
+        detail: `${failures.length} of ${invocations.length} \`vitest list --json\` invocation(s) failed, so the collected set is incomplete, ${failures.join('; ')}`,
         idCount: ids,
         titleCount: examined.length,
       },
@@ -571,7 +571,7 @@ async function main(): Promise<void> {
   // --- The human report -----------------------------------------------------------------------------------------
   log('sources (33 §7.2 "Collection"):');
   for (const source of artefact.sources) {
-    log(`  ${source.collected ? 'collected    ' : 'NOT COLLECTED'} ${source.name.padEnd(11)} ${String(source.idCount).padStart(4)} id(s) from ${source.titleCount} title(s) — ${source.detail}`);
+    log(`  ${source.collected ? 'collected    ' : 'NOT COLLECTED'} ${source.name.padEnd(11)} ${String(source.idCount).padStart(4)} id(s) from ${source.titleCount} title(s), ${source.detail}`);
   }
   if (documents.otherTokens > 0) log(`  documents: ${documents.otherTokens} token(s) in ID columns were neither an ID nor a template (prose such as \`wrk\` RLS tests)`);
   if (vitest.phantoms.length > 0) {
@@ -580,7 +580,7 @@ async function main(): Promise<void> {
     // location it reported (see `scanVitestList`). They are printed because a helper-generated suite would land
     // here too, and that WOULD be a real gap.
     log(`  vitest: ${vitest.phantoms.length} listed entr(y/ies) were not a test call at the location vitest reported, so they are NOT in the registry:`);
-    for (const phantom of vitest.phantoms.slice(0, maxList)) log(`    ${phantom.file}:${phantom.line} callee \`${phantom.callee ?? 'unreadable'}\` — "${phantom.title.slice(0, 120)}"`);
+    for (const phantom of vitest.phantoms.slice(0, maxList)) log(`    ${phantom.file}:${phantom.line} callee \`${phantom.callee ?? 'unreadable'}\`, "${phantom.title.slice(0, 120)}"`);
     if (vitest.phantoms.length > maxList) log(`    … and ${vitest.phantoms.length - maxList} more (all of them are in ${relative(REPO_ROOT, out)})`);
   }
   const controlTagged = playwright.scan.tests.filter((t) => t.tags.includes('@control')).length;
@@ -605,7 +605,7 @@ async function main(): Promise<void> {
       for (const finding of group.slice(0, maxList)) log(`  ${finding.message}`);
       if (group.length > maxList) log(`  … and ${group.length - maxList} more (all of them are in ${relative(REPO_ROOT, out)})`);
     }
-    log('owed — questions 33 §7.2 does not settle, reported rather than guessed:');
+    log('owed, questions 33 §7.2 does not settle, reported rather than guessed:');
     for (const note of owed) {
       log(`  Q: ${note.question}`);
       log(`     why unsettled: ${note.whyUnsettled}`);
@@ -616,7 +616,7 @@ async function main(): Promise<void> {
 
   log(`${relative(REPO_ROOT, out)} written: ${registry.entries.length} id(s), ${c.errors} error(s), ${c.warnings} warning(s)`);
   if (c.errors > 0) {
-    log(`${c.errors} error(s) — 33 §7.2 "Errors". Warnings (${c.warnings}) do not fail this gate.`);
+    log(`${c.errors} error(s), 33 §7.2 "Errors". Warnings (${c.warnings}) do not fail this gate.`);
     process.exit(1);
   }
   log(`no errors. ${c.warnings} warning(s), which 33 §7.2 does not fail the gate on.`);

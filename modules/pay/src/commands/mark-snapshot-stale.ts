@@ -1,6 +1,6 @@
 /**
  * pay.MarkSnapshotStale (17 §4.14, §5.4; A-20): on `ops.commitment.parameter_changed` the published method's
- * parameter snapshot is stale — A-20 shows "re-publish required" and M-10 renders values from 25 (the source of
+ * parameter snapshot is stale, A-20 shows "re-publish required" and M-10 renders values from 25 (the source of
  * truth), so copy never shows a wrong number. The flag is derived (snapshot version vs live), so this is a no-op
  * marker command that records the fact for audit; GetPublicPaySheet / GetRateTables compute staleness live.
  */

@@ -1,6 +1,6 @@
 /**
  * pay.ExecutePayoutAttempt (17 §4.5; internal): moves a `created` attempt to `submitting` and returns the instruction
- * the flow sends to the rail after commit (intent before action — the attempt is committed first, so a replay of the
+ * the flow sends to the rail after commit (intent before action, the attempt is committed first, so a replay of the
  * same attempt never creates a second transfer). Re-checks the kill switch and the method freeze.
  */
 import { defineCommand, isSystem, ok } from '@pantheons/kernel';

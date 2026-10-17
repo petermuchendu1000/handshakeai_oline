@@ -135,11 +135,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   </Td>
                   <Td>{routeLabel(ticket.routeKey, ticket.labelKey)}</Td>
                   <Td>{ticket.subject}</Td>
-                  <Td>{ticket.priority !== null ? t(`L-25.priority.${ticket.priority}`) : '—'}</Td>
+                  <Td>{ticket.priority !== null ? t(`L-25.priority.${ticket.priority}`) : '–'}</Td>
                   <Td>
                     <TicketStatus ticket={ticket} />
                   </Td>
-                  <Td>{slaLine(ticket, actor.timeZone) ?? '—'}</Td>
+                  <Td>{slaLine(ticket, actor.timeZone) ?? '–'}</Td>
                 </tr>
               ))}
             </tbody>

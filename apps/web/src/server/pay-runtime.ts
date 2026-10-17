@@ -175,7 +175,7 @@ function toAccount(row: ProviderAccountRow): PayRuntimeAccount {
 
 /**
  * The provider account a webhook delivery belongs to (17 §4.5 item 5), for the routes. Resolution order, all of it
- * fail-closed — nothing is guessed and nothing from the body is trusted beyond matching an account we already hold:
+ * fail-closed, nothing is guessed and nothing from the body is trusted beyond matching an account we already hold:
  *
  *   1. the account id the route was given (`?account=`, or `PAY_{STRIPE,WISE}_PROVIDER_ACCOUNT_ID`);
  *   2. the provider's own account reference found in the raw payload, matched against `external_account_ref`;

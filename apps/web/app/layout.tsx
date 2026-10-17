@@ -39,7 +39,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body>
         {/*
           The strip is a direct child of <body>, so without a landmark every page in a non-production
-          environment reports an axe `region` violation on it — one false positive on every page, which is how a
+          environment reports an axe `region` violation on it, one false positive on every page, which is how a
           real violation gets missed. <aside> is the landmark that fits (tangential, site-level, not the page's
           own content) and it cannot collide with the shells' own <header>/banner landmark. It is labelled rather
           than left anonymous so the landmark list names it.

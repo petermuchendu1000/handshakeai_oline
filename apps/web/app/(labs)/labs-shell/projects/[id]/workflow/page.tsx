@@ -151,8 +151,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                         <Td>
                           <Status value={v.status} />
                         </Td>
-                        <Td>{v.activatedAt ? formatDate(v.activatedAt) : '—'}</Td>
-                        <Td>{v.changeNote ?? '—'}</Td>
+                        <Td>{v.activatedAt ? formatDate(v.activatedAt) : '–'}</Td>
+                        <Td>{v.changeNote ?? '–'}</Td>
                       </tr>
                     ))}
                   </tbody>

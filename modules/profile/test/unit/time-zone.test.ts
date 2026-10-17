@@ -5,7 +5,7 @@
  * unresolvable one is refused: `Intl.DateTimeFormat` **throws `RangeError`** rather than returning anything, and
  * coercing to UTC would silently move the working windows they had just drawn.
  *
- * `CreatePractitioner` is a zone **inherited** from `iam.user.created` — the browser's guess at sign-up, with
+ * `CreatePractitioner` is a zone **inherited** from `iam.user.created`, the browser's guess at sign-up, with
  * nobody on a screen to correct it. Refusing it would mean no practitioner record at all, so it becomes UTC.
  * That asymmetry is the whole point of there being two rules, and this file is where 11 pins it.
  */

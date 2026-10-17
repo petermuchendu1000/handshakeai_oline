@@ -58,7 +58,7 @@
   max-width: 75ch;
 }
 /* Protected-category content sits behind a deliberate reveal (see _components/Artefact.tsx). The earlier
-   `filter: blur(8px)` hid it from sighted practitioners only — a screen reader still read it straight out — and
+   `filter: blur(8px)` hid it from sighted practitioners only, a screen reader still read it straight out, and
    nothing anywhere could un-hide it, so the brief could not be worked at all. */
 .pa-ws-artefact--protected {
   border-color: var(--pa-notice);

@@ -117,8 +117,8 @@ export default async function Page({ searchParams }: { searchParams: Params }) {
               <tr key={`${h.occurredAt}-${i}`}>
                 <Td>{when(h.occurredAt)}</Td>
                 <Td>{tDynamic(`E-39.history.event.${h.eventType}`, 'E-39.history.event')}</Td>
-                <Td>{h.outcomeCode ?? '—'}</Td>
-                <Td>{h.drRef ?? '—'}</Td>
+                <Td>{h.outcomeCode ?? '–'}</Td>
+                <Td>{h.drRef ?? '–'}</Td>
                 <Td>{h.link ? <a href={h.link}>{t('E-39.history.link')}</a> : null}</Td>
               </tr>
             ))}

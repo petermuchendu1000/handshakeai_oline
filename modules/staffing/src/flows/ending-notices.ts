@@ -1,5 +1,5 @@
 /**
- * `staffing.issue_ending_notices` — the IssueEndingNoticesWorkflow (14 §4.10, §7, `35` R-134) as a flow. 14 §7 says
+ * `staffing.issue_ending_notices`, the IssueEndingNoticesWorkflow (14 §4.10, §7, `35` R-134) as a flow. 14 §7 says
  * the shape outright: "One step per notice in its own transaction (§4.10)", and §4.10's sequence loops "workflow
  * step per notice, own transaction". This runs OUTSIDE any transaction and opens a short one per command
  * (00 §10, 26 §4.6); `staffing.RunEndingNoticeBatches`, the declaration's command, does the same work inside ONE
@@ -8,7 +8,7 @@
  * Why that matters here and not only in principle: issuing one notice recomputes wind-down through 17, records a
  * Decision Record, opens an account review through 18 for a quality ending, starts an SLA-NOTICE clock in 26 and
  * appends an event. Holding all of that open for every notice of every batch means one practitioner's failure
- * rolls back the notices already issued to everyone before them — and an ending notice is a C2 promise
+ * rolls back the notices already issued to everyone before them, and an ending notice is a C2 promise
  * ("notice, reasons, human review, full pay before removal"): a notice reported as issued and then rolled back is
  * the one failure this module may not have.
  *
@@ -26,7 +26,7 @@
  *   - a refused batch step (begin, settle) or a notice that cannot even be recorded as blocked leaves the rest of
  *     the pass running and sets `errorCode`. The jobs route reads `errorCode` off a plain summary and fails the run
  *     (`apps/web/app/api/jobs/[...job]/route.ts`, the `path === 'workflow'` branch), so the operator sees a cause
- *     AND the full account of what the pass did — which returning a failed `Result` would throw away.
+ *     AND the full account of what the pass did, which returning a failed `Result` would throw away.
  */
 import { systemActor, type ActorContext } from '@pantheons/kernel';
 import { BeginEndingNoticeBatch, BlockEndingNotice, SettleEndingNoticeBatch } from '../commands/ending-notice-pass';

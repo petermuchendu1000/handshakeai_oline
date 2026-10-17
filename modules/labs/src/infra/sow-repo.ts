@@ -316,7 +316,7 @@ export interface DemandSowRow {
 
 /**
  * Demand sources for 14's capacity forecast (`ListDemandSchedule`; 13 §5.2): one row per project with a SOW still
- * in play — `signed` is S(w), `negotiating` is the pipeline — with the project's live engagements and the field each
+ * in play, `signed` is S(w), `negotiating` is the pipeline, with the project's live engagements and the field each
  * one draws on.
  *
  * The field comes from the engagement's Standard (`labs.standards.field_id`), and the hours from the engagement's

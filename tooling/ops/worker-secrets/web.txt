@@ -7,7 +7,7 @@
 JOB_TOKEN_SECRET
 # The database handle every server page needs (apps/web/src/server/db.ts, ADR-0016). 33 §4.3 item 1 and 02 §3.1
 # want a Hyperdrive binding for login role `app_server`; no Hyperdrive config exists and 36 §4 has no step that
-# creates one, so until it does, a deployed Worker reaches Postgres only through this secret — without it every
+# creates one, so until it does, a deployed Worker reaches Postgres only through this secret, without it every
 # database-backed page throws CONFIG_INVALID. Optional so a marketing-only release still deploys.
 DATABASE_URL?
 SUPABASE_URL?

@@ -47,13 +47,13 @@ It does not own engagement listings (13 owns M-04 and M-05 state), Ledger values
 |---|---|---|---|
 | C6 / AP7 (X11, as amended by `35` R-030: every published figure resolves to a Ledger metric definition version, a published benchmark result row with method version, n and CI, or an export-schema datasheet field definition, and carries `definition_ref`) | CI lint `CNT-RAW-NUMBER` fails a build with a statistic outside `<LedgerFigure>` / `<BenchmarkTable>`; the sync rejects a version whose embedded metric keys do not resolve to a published or live-internal metric definition in 20, or whose figures lack a `definition_ref` | `content.no_raw_statistics`, `content.embedded_metrics_resolve` | All figures (via 20) |
 | All C1–C22 gated copy (D-73) | CI lint `CNT-GATE` fails when a commitment phrase sits outside a `<Gate>`; `GetCopyGate` returns pre-live unless 25 reports `claimed`; unknown status renders pre-live (AP11) | `content.gated_copy_requires_gate`, `content.gate_fails_closed_to_prelive` | Commitments live (A-27) |
-| C19 Plain Contract | Practitioner agreement versions are immutable, archived and diffable; a material change needs `effective_on >= published_at + C19.terms_change_notice_days`; acceptance records pin the version | `content.legal_versions_immutable`, `content.material_change_needs_notice` | — |
-| C3 (agreement changes never retroactive) | Running placements stay on the version they signed (14 pins `document_signatures`); content shows "You signed v3.2" and "Compare with current" | `content.signed_version_shown` | — |
-| C11, C21 | `CNT-CONSENT` lint: every named person, portrait, quote or video references an active consent; revocation retires the documents and assets within `content.consent_withdrawal_days` | `content.named_person_requires_consent`, `content.revocation_retires_content` | — |
+| C19 Plain Contract | Practitioner agreement versions are immutable, archived and diffable; a material change needs `effective_on >= published_at + C19.terms_change_notice_days`; acceptance records pin the version | `content.legal_versions_immutable`, `content.material_change_needs_notice` | – |
+| C3 (agreement changes never retroactive) | Running placements stay on the version they signed (14 pins `document_signatures`); content shows "You signed v3.2" and "Compare with current" | `content.signed_version_shown` | – |
+| C11, C21 | `CNT-CONSENT` lint: every named person, portrait, quote or video references an active consent; revocation retires the documents and assets within `content.consent_withdrawal_days` | `content.named_person_requires_consent`, `content.revocation_retires_content` | – |
 | C13 | `CNT-CLIENT-NAME`: a client name or logo appears only with an active `case_study_naming` or `client_logo` consent from that lab | `content.client_name_requires_consent` | LG-SECTOR (via 13) |
-| C15 | Cookie preferences have no advertising category; GPC/DNT recorded and honoured; no consent banner where only essential cookies are used | `content.cookie_categories_minimal`, `content.gpc_honoured` | — |
-| C16 | Diligence documents carry their true status (`pending` with expected date); benchmark datasets flagged `uses_client_data` cannot be published as downloadable without client consent (D-80) | `content.client_data_dataset_requires_consent` | — |
-| C22 | A research item tagged `outcomes_study` cannot be retired or hidden from M-41 except through a correction notice | `content.outcomes_study_not_hideable` | — |
+| C15 | Cookie preferences have no advertising category; GPC/DNT recorded and honoured; no consent banner where only essential cookies are used | `content.cookie_categories_minimal`, `content.gpc_honoured` | – |
+| C16 | Diligence documents carry their true status (`pending` with expected date); benchmark datasets flagged `uses_client_data` cannot be published as downloadable without client consent (D-80) | `content.client_data_dataset_requires_consent` | – |
+| C22 | A research item tagged `outcomes_study` cannot be retired or hidden from M-41 except through a correction notice | `content.outcomes_study_not_hideable` | – |
 
 ## 2. Entities
 
@@ -687,8 +687,8 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | scheduled | `SyncContentRelease` → `DraftDocument` | `publish_at > now()`; CI lint passed for the commit | Registry row; route reserved; not in sitemap; returns 404 publicly until published |
-| — / scheduled | published | `PublishDocument` (sync or scheduled job) | Lint passed; embedded metric keys resolve in 20; gate keys exist; consents active; slug unused | `document_versions` row; `current_version_id`; outbox `content.document.published`; revalidate cache tags `route:<route>`, listing tags (`list:stories` …), sitemap |
+| – | scheduled | `SyncContentRelease` → `DraftDocument` | `publish_at > now()`; CI lint passed for the commit | Registry row; route reserved; not in sitemap; returns 404 publicly until published |
+|, / scheduled | published | `PublishDocument` (sync or scheduled job) | Lint passed; embedded metric keys resolve in 20; gate keys exist; consents active; slug unused | `document_versions` row; `current_version_id`; outbox `content.document.published`; revalidate cache tags `route:<route>`, listing tags (`list:stories` …), sitemap |
 | published | published | `PublishDocument` (new commit changes the source hash) | same | Previous version `superseded`; same event with `version_no` |
 | published / scheduled | retired | `RetireDocument` | `retire_mode = redirect` needs a published successor; C22 outcomes-study items cannot retire (only correct) | `redirects` row (301 or 410); outbox `content.document.retired`; sitemap and listings revalidated |
 
@@ -706,9 +706,9 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | published | `PublishDocument` | §3.1 | — |
-| published | superseded | `PublishDocument` of the next version | — | Old version remains viewable only through version links where the type allows (legal documents use their own table) |
-| published / superseded | withdrawn | `content.consent.revoked` handler or `RetireDocument` (reason `legal`) | — | Version no longer served; search excludes it; if it was current, the document is retired with `gone` |
+| – | published | `PublishDocument` | §3.1 | – |
+| published | superseded | `PublishDocument` of the next version | – | Old version remains viewable only through version links where the type allows (legal documents use their own table) |
+| published / superseded | withdrawn | `content.consent.revoked` handler or `RetireDocument` (reason `legal`) | – | Version no longer served; search excludes it; if it was current, the document is retired with `gone` |
 
 ### 3.3 Legal document version (`content.legal_document_versions.status`)
 
@@ -725,11 +725,11 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | scheduled | `PublishLegalDocumentVersion` | actor `legal_approver`; if `is_material`: `effective_on >= today + C19.terms_change_notice_days` (default 30; S-13 "at least 30 days before"); plain summary 1–8 bullets; change summary present; for practitioner-facing documents a DR (`TERMS-CHANGE/publish`, §11 Q-CNT-3) | `pending_version_id`; PDF/DOCX generation job; outbox `content.legal_document.published` (22 sends change notices to the audience; S-13/S-15 pending banner) |
-| — | in_force | `PublishLegalDocumentVersion` | first version, or `is_material = false` with `non_material_reason` | `current_version_id`; previous `superseded`; event as above |
+| – | scheduled | `PublishLegalDocumentVersion` | actor `legal_approver`; if `is_material`: `effective_on >= today + C19.terms_change_notice_days` (default 30; S-13 "at least 30 days before"); plain summary 1–8 bullets; change summary present; for practitioner-facing documents a DR (`TERMS-CHANGE/publish`, §11 Q-CNT-3) | `pending_version_id`; PDF/DOCX generation job; outbox `content.legal_document.published` (22 sends change notices to the audience; S-13/S-15 pending banner) |
+| – | in_force | `PublishLegalDocumentVersion` | first version, or `is_material = false` with `non_material_reason` | `current_version_id`; previous `superseded`; event as above |
 | scheduled | in_force | `content.legal_effective` (daily 00:05 in the entity's zone) | `effective_on` reached | Current pointer moves; previous version `superseded`; outbox `content.legal_document.effective` *(proposed)*; next sign-in asks for `change_acknowledgement` where the document requires acceptance |
 | scheduled | withdrawn | `WithdrawLegalDocumentVersion` | before `effective_on`; `legal_approver` | Pending banner removed; 22 sends a correction notice to everyone who received the change notice |
-| in_force | superseded | next version in force | — | Archive link stays live (`?v=3.1`) with the "older version, in force 2 Mar–7 Oct 2026" banner |
+| in_force | superseded | next version in force | – | Archive link stays live (`?v=3.1`) with the "older version, in force 2 Mar–7 Oct 2026" banner |
 
 The practitioner agreement never changes for a running placement: 14 pins the signed version on `document_signatures`, and a new version applies only to new offers or after the practitioner accepts it (C3, S-15).
 
@@ -746,8 +746,8 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | active | `RecordConsent` | subject authenticated (practitioner in app, lab admin in portal) or signed form evidence for external persons; consent text hash recorded | Outbox `content.consent.recorded` *(proposed; audit/analytics only)* |
-| active | revoked | `RevokeConsent` by the subject (any time, no reason needed) or staff on the subject's written request | — | `withdrawal_due_at`; outbox `content.consent.revoked`; dependent document versions → `withdrawn`, documents retired `gone` (410 "This story was withdrawn at the practitioner's request"), media assets → `withdrawn` and files deleted by retention; Open Door: no further press requests forwarded |
+| – | active | `RecordConsent` | subject authenticated (practitioner in app, lab admin in portal) or signed form evidence for external persons; consent text hash recorded | Outbox `content.consent.recorded` *(proposed; audit/analytics only)* |
+| active | revoked | `RevokeConsent` by the subject (any time, no reason needed) or staff on the subject's written request | – | `withdrawal_due_at`; outbox `content.consent.revoked`; dependent document versions → `withdrawn`, documents retired `gone` (410 "This story was withdrawn at the practitioner's request"), media assets → `withdrawn` and files deleted by retention; Open Door: no further press requests forwarded |
 | active | expired | daily job | `expires_on < today` | Same effects as revocation, with a 14-day owner warning beforehand |
 
 `content.media_assets.status` moves `active → withdrawn` only as a side effect of its consent leaving `active`, or by `RetireMediaAsset` (licence expiry); it has no other states.
@@ -764,7 +764,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | draft | `DefineBenchmark` | `data_owner` | — |
+| – | draft | `DefineBenchmark` | `data_owner` | – |
 | draft | published | `PublishBenchmark` (first version) | §3.6 guards | Outbox `content.benchmark.published` *(proposed)* |
 | published | retired | `RetireBenchmark` | `data_owner`; a retirement note | Leaderboard page stays read-only with "Retired on …"; dataset download kept if licence allows |
 
@@ -784,10 +784,10 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | draft | `DraftBenchmarkVersion` | `data_owner` | — |
+| – | draft | `DraftBenchmarkVersion` | `data_owner` | – |
 | draft | draft | `RecordBenchmarkResults` | metric keys in `scoring_spec`; CI bounds valid; `n_items >= min_n_items`; expert rows with `n_raters >= 5` | `benchmark_results` rows |
 | draft | published | `PublishBenchmark` | method document published; `if uses_client_data and is_dataset_public` then client consents present (D-80); a second `data_owner` (or external reader, M-42 peer-review question) recorded as reviewer, different from the author | Version immutable; `benchmarks.current_version_id`; outbox `content.benchmark.published`; revalidate `benchmark:<slug>` |
-| published | superseded | next version published | — | Old leaderboard viewable by version |
+| published | superseded | next version published | – | Old leaderboard viewable by version |
 | published / superseded | retracted | `RetractBenchmarkVersion` | `retraction_note`; two people | Leaderboard shows the retraction banner, rows struck but visible; research article gets a correction note (M-41 "Corrected DD Mon") |
 
 ### 3.7 Diligence document (`content.diligence_documents.status`)
@@ -806,8 +806,8 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | pending | `UploadDiligenceDocument` | `expected_on` set; status line states the truth ("Classification opinion for Canada: expected Jan 2027") | L-26 checklist row shows the expected date |
-| — / pending | current | `UploadDiligenceDocument` | file scanned clean; owner set; category `security_attestation` status line matches A-27/M-32 status (D-14) | Previous `current` in the series → `superseded`; outbox `content.diligence_document.published` *(proposed)*; category `ownership` also triggers the ownership-change notice (§4.8) |
+| – | pending | `UploadDiligenceDocument` | `expected_on` set; status line states the truth ("Classification opinion for Canada: expected Jan 2027") | L-26 checklist row shows the expected date |
+|, / pending | current | `UploadDiligenceDocument` | file scanned clean; owner set; category `security_attestation` status line matches A-27/M-32 status (D-14) | Previous `current` in the series → `superseded`; outbox `content.diligence_document.published` *(proposed)*; category `ownership` also triggers the ownership-change notice (§4.8) |
 | current / pending | withdrawn | `WithdrawDiligenceDocument` | reason | Removed from L-26 and M-32 |
 
 ### 3.8 Update subscription (`content.update_subscriptions.status`)
@@ -823,9 +823,9 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | pending_confirmation | `Subscribe` | Turnstile passed (anonymous) | 22 sends a double opt-in email (p4) |
-| pending_confirmation | active | `ConfirmSubscription` | token valid | — |
-| pending_confirmation / active | unsubscribed | `Unsubscribe` or token expiry | — | Row deleted 30 days later by retention |
+| – | pending_confirmation | `Subscribe` | Turnstile passed (anonymous) | 22 sends a double opt-in email (p4) |
+| pending_confirmation | active | `ConfirmSubscription` | token valid | – |
+| pending_confirmation / active | unsubscribed | `Unsubscribe` or token expiry | – | Row deleted 30 days later by retention |
 
 ### 3.9 Document request (`content.document_requests.status`)
 
@@ -848,7 +848,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | submitted | `RequestDocument` | lab member with `diligence:request`, or prospect with Turnstile + verified email | `ref`, `due_at`; outbox `content.document_request.submitted` (22 acknowledges with ref and due date; staff task) |
+| – | submitted | `RequestDocument` | lab member with `diligence:request`, or prospect with Turnstile + verified email | `ref`, `due_at`; outbox `content.document_request.submitted` (22 acknowledges with ref and due date; staff task) |
 | submitted | nda_pending | `AssignDocumentRequest` | an item has `access_mode = nda_request` and no NDA for the org/lead | Documenso envelope sent (mutual NDA from Common Paper, `02` row 33) |
 | nda_pending | in_progress | `RecordNdaSigned` (from the Documenso webhook via 26) | envelope completed | `nda_status = signed` |
 | in_progress | fulfilled | `FulfilDocumentRequest` | each item `current`; questionnaire answer uploaded if type questionnaire | Signed URLs (7-day) per item; `RecordAudit` per release (mirrored to the lab's L-19 when the requester is a tenant member); outbox `content.document_request.fulfilled` *(proposed)* |
@@ -873,13 +873,13 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | submitted | `SubmitPressRequest` | Turnstile; required fields | `ref`, `ack_due_at`; outbox `content.press_request.submitted` (22 auto-acknowledges with ref and expected reply date) |
+| – | submitted | `SubmitPressRequest` | Turnstile; required fields | `ref`, `ack_due_at`; outbox `content.press_request.submitted` (22 auto-acknowledges with ref and expected reply date) |
 | submitted | acknowledged | `AcknowledgePressRequest` | `comms_editor` | Human reply recorded (A-01 shows overdue acknowledgements) |
-| acknowledged | matching | (kind `open_door`) | — | — |
+| acknowledged | matching | (kind `open_door`) | – | – |
 | matching | forwarded | `ForwardOpenDoorRequest` | ≥ 1 active `open_door_press` consent covering the field | 22 sends the request summary (outlet, topic, deadline, journalist's contact) to those practitioners; `forwarded_count`; no record of who replies (C21) |
 | matching | closed | `ClosePressRequest` | none opted in | Journalist told plainly that no practitioner in that field has opted in yet |
-| acknowledged / forwarded | closed | `ClosePressRequest` | — | — |
-| submitted / acknowledged | declined | `DeclinePressRequest` | reason from a fixed list (out of scope, duplicate, spam); never "unfavourable outlet" | — |
+| acknowledged / forwarded | closed | `ClosePressRequest` | – | – |
+| submitted / acknowledged | declined | `DeclinePressRequest` | reason from a fixed list (out of scope, duplicate, spam); never "unfavourable outlet" | – |
 
 ## 4. Key workflows
 
@@ -1031,11 +1031,11 @@ Rules:
   > `20261009000600_ops_seed_commitment_parameter_proposals.sql`) and `content.terms_change_notice_days` in
   > `platform.config_parameters` (23 seeded it in `20261010230000_content_seed_parameters_and_legal_hub.sql`).
   > **Which wins:** `content.terms_change_notice_days` wins today, because `PublishLegalDocumentVersion` reads it and
-  > `getParameter('C19.terms_change_notice_days')` fails closed while 25's parameter is `proposed` — so without the
+  > `getParameter('C19.terms_change_notice_days')` fails closed while 25's parameter is `proposed`, so without the
   > stopgap no legal version could be published at all. `C19.terms_change_notice_days` is the authoritative key and
   > wins the moment it is approved: it is commitment-gated (A-27, two people, `00` §12.3), the stopgap is not.
   > **When the stopgap goes:** at the A-27 approval of `C19.terms_change_notice_days` (25 §3.11). That approval is the
-  > trigger for three changes in one step — 23 reads `C19.terms_change_notice_days` (falling back to the stopgap only
+  > trigger for three changes in one step, 23 reads `C19.terms_change_notice_days` (falling back to the stopgap only
   > while the commitment parameter is unapproved), a reference migration retires
   > `content.terms_change_notice_days` (superseded, never deleted, `00` §8.3), and this note is removed. Until then the
   > two values are kept identical at 30 days; a change to one without the other is a drift bug.
@@ -1175,29 +1175,29 @@ One consent store (`35` R-127): choices are recorded in 26's `platform.analytics
 | Command | Actor(s) | Input (key fields) | Preconditions and guards | Effects (state, events, DR, clocks) | Errors | Idempotency | Pages |
 |---|---|---|---|---|---|---|---|
 | `content.SyncContentRelease` | system (post-deploy hook) | `release`, `gitCommitSha`, `manifest[]` | Job token; manifest signature from CI | Calls the commands below per entry; marks release synced | `CONTENT.MANIFEST_INVALID` (validation), `CONTENT.APPROVER_UNKNOWN` (precondition) | `(release)` | all content pages |
-| `content.DraftDocument` | system (sync); `content_designer` once a CMS exists | `type`, `route`, `slug`, `ownerStaffId`, `publishAt?` | Route free; slug format | `documents` scheduled | `CONTENT.ROUTE_TAKEN` (conflict) | `source_path` | — |
+| `content.DraftDocument` | system (sync); `content_designer` once a CMS exists | `type`, `route`, `slug`, `ownerStaffId`, `publishAt?` | Route free; slug format | `documents` scheduled | `CONTENT.ROUTE_TAKEN` (conflict) | `source_path` | – |
 | `content.PublishDocument` | system (sync, scheduled job) | `documentId`, `version` facts from manifest | Lint pass recorded; metric keys resolve; gate keys exist; consents active; approver mapped | §3.1; outbox `content.document.published` | `CONTENT.METRIC_UNKNOWN`, `CONTENT.CONSENT_INACTIVE`, `CONTENT.GATE_UNKNOWN` (precondition) | `(document_id, source_sha256)` | all |
 | `content.RetireDocument` | system (sync: file removed), `content_designer`, `comms_editor` | `documentId`, `mode`, `successorId?`, `reason` | §3.1 guards; C22 guard | Redirect; outbox `content.document.retired` | `CONTENT.SUCCESSOR_REQUIRED`, `CONTENT.OUTCOMES_STUDY_NOT_RETIRABLE` (precondition) | state check | all |
 | `content.CreateRedirect` | system (sync), `content_designer` | `fromPath`, `toPath?`, `statusCode`, `reason` | No chain, no loop | `redirects` | `CONTENT.REDIRECT_LOOP` (validation) | `from_path` | M §0.4 |
 | `content.PublishLegalDocumentVersion` | `legal_approver` (via sync on merge; approver must hold the role) | `legalDocumentKey`, `versionLabel`, `effectiveOn`, `isMaterial`, `nonMaterialReason?`, `plainSummary`, `changeSummary` | §3.3; for practitioner-facing documents with `isMaterial`: DR | §3.3; outbox `content.legal_document.published`; **DR** (`TERMS-CHANGE/publish`, commitments C19, C3) for practitioner-facing material changes | `CONTENT.NOTICE_TOO_SHORT`, `CONTENT.LEGAL_APPROVER_REQUIRED` | `(document, version_label)` | S-13–S-21, M-11, M-12 |
 | `content.WithdrawLegalDocumentVersion` | `legal_approver` | `versionId`, `reason` | `scheduled` | `withdrawn`; event `content.legal_document.withdrawn` *(proposed)*; DR `TERMS-CHANGE/withdraw` reversal if one was recorded | `CONTENT.ALREADY_IN_FORCE` | state check | S-13–S-21 |
-| `content.RecordLegalAcceptance` | practitioner, lab member (self) | `legalDocumentVersionId`, `context`, `pageId`, `textSha256` | Version `in_force` or `scheduled` | `legal_acceptances` | — | unique (user, version, context) | S-01, M-43, E-25, L-01 |
+| `content.RecordLegalAcceptance` | practitioner, lab member (self) | `legalDocumentVersionId`, `context`, `pageId`, `textSha256` | Version `in_force` or `scheduled` | `legal_acceptances` | – | unique (user, version, context) | S-01, M-43, E-25, L-01 |
 | `content.RecordConsent` | practitioner (self), `lab_admin` (lab org), `comms_editor` (external person with signed evidence) | `consentType`, `subject`, `scope`, `consentTextSha256`, `evidenceFileId?`, `expiresOn?`, `isPaidContribution` | Subject authenticated or evidence attached | `consents` active | `CONTENT.CONSENT_EVIDENCE_REQUIRED` | idempotency key | M-14, M-15, M-23, M-39, M-40, M-41 |
-| `content.RevokeConsent` | subject (any time); `comms_editor` on the subject's written request | `consentId`, `reason?` | `active` | §3.4; outbox `content.consent.revoked` | — | state check | E-47 (consent list), M-15 |
+| `content.RevokeConsent` | subject (any time); `comms_editor` on the subject's written request | `consentId`, `reason?` | `active` | §3.4; outbox `content.consent.revoked` | – | state check | E-47 (consent list), M-15 |
 | `content.RecordArticleFeedback` | anyone (Turnstile on public) | `documentVersionId`, `isHelpful`, `comment?`, `surface` | One per session per version | `article_feedback` | `rate_limited` | session hash | E-52, M-16, M-22 |
-| ~~`content.RecordCookieConsent`~~ | — | — | — | Dropped: S-17 calls 26's `platform.RecordAnalyticsConsent` (`35` R-127) | — | — | S-17 |
+| ~~`content.RecordCookieConsent`~~ | – | – | – | Dropped: S-17 calls 26's `platform.RecordAnalyticsConsent` (`35` R-127) | – | – | S-17 |
 | `content.Subscribe` / `ConfirmSubscription` / `Unsubscribe` | anyone | `topic`, `email` or session | Turnstile | §3.8 | `rate_limited` | `(topic, email_sha256)` | M-41, S-18, L-26 |
 | `content.DefineBenchmark`, `DraftBenchmarkVersion`, `RecordBenchmarkResults` | `data_owner` | spec, rows | §3.5–§3.6 | rows | `CONTENT.N_TOO_SMALL`, `CONTENT.CI_INVALID` (validation) | idempotency key | M-41, M-42 |
 | `content.PublishBenchmark` | `data_owner` ≠ the version author | `benchmarkVersionId` | §3.6 | outbox `content.benchmark.published` | `CONTENT.CLIENT_DATA_CONSENT_REQUIRED`, `CONTENT.METHOD_UNPUBLISHED` | state check | M-41, M-42 |
-| `content.RetractBenchmarkVersion` | two `data_owner` actors | `benchmarkVersionId`, `note` | published or superseded | `retracted`; correction note | — | state check | M-42 |
+| `content.RetractBenchmarkVersion` | two `data_owner` actors | `benchmarkVersionId`, `note` | published or superseded | `retracted`; correction note | – | state check | M-42 |
 | `content.UploadDiligenceDocument` | `security_admin` (security categories), `legal_approver` (legal, classification, litigation, ownership), `delivery_lead` (policy prefill) | file, category, access mode, status line, `expectedOn?` | §3.7; file scanned | §3.7 | `CONTENT.STATUS_LINE_MISMATCH` (precondition: security status line differs from A-27 / M-32) | idempotency key | L-26, M-32 |
-| `content.WithdrawDiligenceDocument` | same | `id`, `reason` | — | `withdrawn` | — | state check | L-26 |
+| `content.WithdrawDiligenceDocument` | same | `id`, `reason` | – | `withdrawn` | – | state check | L-26 |
 | `content.RequestDocument` | lab member with `diligence:request`; prospect (Turnstile, verified email) | items, `requestType`, questionnaire file | §3.9 | outbox `content.document_request.submitted` | `rate_limited` | idempotency key | L-26, M-32 |
 | `content.AssignDocumentRequest`, `RecordNdaSigned`, `FulfilDocumentRequest`, `DeclineDocumentRequest` | `security_admin`, `delivery_lead`, `legal_approver`; system for `RecordNdaSigned` | `requestId`, … | §3.9 | §3.9; `RecordAudit` per release | `CONTENT.NDA_REQUIRED` | state check | L-26 (staff route `ops./content/document-requests`, `35` R-158) |
-| `content.SubmitPressRequest` | anyone (Turnstile) | name, outlet, email, topic, field, deadline, kind | — | outbox `content.press_request.submitted` | `rate_limited` | idempotency key | M-23 |
-| `content.AcknowledgePressRequest`, `ForwardOpenDoorRequest`, `ClosePressRequest`, `DeclinePressRequest` | `comms_editor` | `requestId` | §3.10 | §3.10; forward → event `content.open_door.forwarded` *(proposed)* for 22 | — | state check | M-23 (staff route) |
+| `content.SubmitPressRequest` | anyone (Turnstile) | name, outlet, email, topic, field, deadline, kind | – | outbox `content.press_request.submitted` | `rate_limited` | idempotency key | M-23 |
+| `content.AcknowledgePressRequest`, `ForwardOpenDoorRequest`, `ClosePressRequest`, `DeclinePressRequest` | `comms_editor` | `requestId` | §3.10 | §3.10; forward → event `content.open_door.forwarded` *(proposed)* for 22 | – | state check | M-23 (staff route) |
 | `content.AcceptContribution` (v1) | `comms_editor` | `documentId`, `practitionerId`, `consentId`, `contributionKind` (`story_interview`, `guide`, `press_interview`) | Active consent with `is_paid_contribution = true` | outbox `content.contribution.accepted`; 17 accrues a fixed `contribution` unit (`35` R-111) | `CONTENT.CONSENT_INACTIVE` | `(document_id, practitioner_id)` | M-14, M-22, M-23 |
-| `content.PostToFloor` | practitioner | v2 | v2 | v2 | — | — | M-17 (v2) |
+| `content.PostToFloor` | practitioner | v2 | v2 | v2 | – | – | M-17 (v2) |
 
 ### 5.2 Queries
 
@@ -1230,9 +1230,9 @@ One consent store (`35` R-127): choices are recorded in 26's `platform.analytics
 | `content.document.published` | 1 | New document or version | `document_id`, `version_id`, `type`, `route`, `field_id?`, `help_category?` | 24 (help home cache); 22 (`content.research_update` for `research_article`, v1; integration round 2); analytics. 26 struck: indexing is the synchronous kernel `platform.IndexDocument` (`35` R-035) |
 | `content.document.retired` | 1 | Retired | `document_id`, `route`, `mode`, `successor_route?` | 24; analytics. 26 struck (`35` R-035) |
 | `content.legal_document.published` | 1 | Version scheduled or in force | `legal_document_key`, `version_id`, `version_label`, `effective_on`, `is_material`, `audience`, `decision_record_id?` | 22 (change notices, `content.legal_change_notice`; `content.subprocessors_update` to subprocessor subscribers, integration round 2). 14, 13 struck (no handler: they read the version in force when composing); 10 struck (`35` R-049: acknowledgement prompts are v1) |
-| `content.legal_document.effective` | 1 *(proposed)* | Pointer moves on `effective_on` | `legal_document_key`, `version_id` | — (14, 13, 10 struck; readers query `GetLegalDocument`) |
+| `content.legal_document.effective` | 1 *(proposed)* | Pointer moves on `effective_on` | `legal_document_key`, `version_id` |, (14, 13, 10 struck; readers query `GetLegalDocument`) |
 | `content.copy_gate.changed` | 1 | Cached claimability changes a gate's variant | `gate_key`, `commitment_id`, `variant` | 25 (claim detection for A-27); own cache revalidation. 22 struck: templates read `GetCopyGate` at render |
-| `content.consent.revoked` | 1 | Consent revoked or expired | `consent_id`, `consent_type`, `subject_kind`, `subject_practitioner_id?`, `lab_org_id?` | — (19 and 25 need no handler: revocation is read-time only, see note and §11 Q-CNT-13); analytics |
+| `content.consent.revoked` | 1 | Consent revoked or expired | `consent_id`, `consent_type`, `subject_kind`, `subject_practitioner_id?`, `lab_org_id?` |, (19 and 25 need no handler: revocation is read-time only, see note and §11 Q-CNT-13); analytics |
 | `content.press_request.submitted` | 1 | Press or Open Door request | `press_request_id`, `request_kind`, `field_id?`, `deadline_on?` | 22 (acknowledgement, staff task) |
 | `content.subscription.pending` **new** | 1 | `Subscribe` records a subscription awaiting its double opt-in; the address is never in the payload (00 §9.1), 22 reads it from the facts query at send time | `subscription_id`, `topic` | 22 (`content.subscription_confirm`: the one confirmation email, facts from `content.GetSubscriptionContact`) |
 | `content.document_request.submitted` | 1 | Diligence request | `document_request_id`, `lab_org_id?`, `request_type`, `due_at` | 22 (acknowledgement, staff task). 24 struck (`35` R-061): requests live in 23's staff content console and L-26; L-25 links there |
@@ -1253,7 +1253,7 @@ One consent store (`35` R-127): choices are recorded in 26's `platform.analytics
 | `labs.engagement.opened` / `labs.engagement.closed` | 13 | `content.on_engagement_listing_changed` | Revalidate field pages (M-03), hubs with brief chips (M-02, M-22, M-15), sitemap | Retry |
 | `quality.agreement.computed` | 16 | `content.on_agreement_computed` | Mark benchmark `expert_ceiling` drafts that cite a superseded snapshot as stale (warning to the data owner) | Retry |
 | `iam.account_deletion.completed` | 10 | `content.on_account_deleted` (registered in 10's eraser registry, `35` R-123) | Calls `platform.IsUnderLegalHold(practitioner)` first (held rows are deferred with a `held` receipt, `35` R-122); revokes the person's consents (withdrawal path), deletes subscriptions and feedback user links; keeps `legal_acceptances` for the `contract_records` period (pseudonymous user ID only); then `platform.RecordDeletionReceipt(kind = 'account_deletion', closure_id, module = 'content', status in ('erased','scheduled','held'), scheduled_for)` | Retry; a missing receipt keeps the closure in `erasing` until 10's `iam.confirm_account_erasures` alerts `data_owner` after `iam.erasure_confirmation_alert_hours` (`35` R-123; replaces "blocks 26 deletion receipt") |
-| `staffing.placement.started` | 14 | — | Not consumed: the practitioner agreement version is pinned by 14 itself | — |
+| `staffing.placement.started` | 14 | – | Not consumed: the practitioner agreement version is pinned by 14 itself | – |
 
 ## 6. Permissions and RLS policies
 
@@ -1264,22 +1264,22 @@ Permissions introduced: staff `content_records:read` (written `content:read` in 
 | Action | anonymous | practitioner | lab_admin | other lab roles | content_designer | comms_editor | legal_approver | data_owner | security_admin | delivery_lead | system |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | `GetPageByRoute`, `ListDocuments`, `GetLegalDocument(Diff)`, `GetCopyGate`, `SearchHelpArticles`, `GetHelpArticle`, `GetLeaderboard`, `GetSitemap` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Merge MDX (approver of record for `PublishDocument`) | — | — | — | — | ✓ | ✓ | ✓ (legal docs) | ✓ (research) | — | — | ✓ (sync) |
-| `PublishLegalDocumentVersion`, `WithdrawLegalDocumentVersion` | — | — | — | — | — | — | ✓ | — | — | — | ✓ (sync, with approver of record) |
-| `RetireDocument`, `CreateRedirect` | — | — | — | — | ✓ | ✓ | ✓ (legal) | — | — | — | ✓ |
-| `RecordLegalAcceptance` | — | own | own | own | — | — | — | — | — | — | — |
-| `RecordConsent`, `RevokeConsent` | — | own | own (lab org consents) | — | — | ✓ (external persons, on request) | — | — | — | — | ✓ (expiry) |
-| `GetConsents` | — | own | own (lab org) | — | ✓ | ✓ | ✓ | — | — | — | ✓ |
-| `RecordArticleFeedback`, `Subscribe` (cookie choices: 26 `RecordAnalyticsConsent`, `35` R-127) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — |
-| `DefineBenchmark`, `DraftBenchmarkVersion`, `RecordBenchmarkResults` | — | — | — | — | — | — | — | ✓ | — | — | — |
-| `PublishBenchmark`, `RetractBenchmarkVersion` | — | — | — | — | — | — | — | 2p | — | — | — |
-| `UploadDiligenceDocument`, `WithdrawDiligenceDocument` | — | — | — | — | — | — | ✓ (legal categories) | — | ✓ (security categories) | ✓ (policy prefill) | — |
-| `ListDiligenceDocuments` | public subset | — | ✓ | ✓ (`diligence:read`) | ✓ | ✓ | ✓ | — | ✓ | ✓ | ✓ |
-| `RequestDocument` | ✓ (prospect) | — | ✓ | ✓ (`diligence:request`: `lab_security_reviewer`, `lab_finance`, `lab_project_manager`) | — | — | — | — | — | — | — |
-| `Assign/Fulfil/DeclineDocumentRequest` | — | — | — | — | — | — | ✓ | — | ✓ | scoped (own labs) | ✓ (`RecordNdaSigned`) |
-| `SubmitPressRequest` | ✓ | ✓ | ✓ | ✓ | — | — | — | — | — | — | — |
-| `Acknowledge/Forward/Close/DeclinePressRequest`, `ListPressRequests` | — | — | — | — | ✓ | ✓ | — | — | — | — | — |
-| `GetContentHealth` | — | — | — | — | ✓ | ✓ | ✓ | ✓ | — | — | ✓ |
+| Merge MDX (approver of record for `PublishDocument`) | – | – | – | – | ✓ | ✓ | ✓ (legal docs) | ✓ (research) | – | – | ✓ (sync) |
+| `PublishLegalDocumentVersion`, `WithdrawLegalDocumentVersion` | – | – | – | – | – | – | ✓ | – | – | – | ✓ (sync, with approver of record) |
+| `RetireDocument`, `CreateRedirect` | – | – | – | – | ✓ | ✓ | ✓ (legal) | – | – | – | ✓ |
+| `RecordLegalAcceptance` | – | own | own | own | – | – | – | – | – | – | – |
+| `RecordConsent`, `RevokeConsent` | – | own | own (lab org consents) | – | – | ✓ (external persons, on request) | – | – | – | – | ✓ (expiry) |
+| `GetConsents` | – | own | own (lab org) | – | ✓ | ✓ | ✓ | – | – | – | ✓ |
+| `RecordArticleFeedback`, `Subscribe` (cookie choices: 26 `RecordAnalyticsConsent`, `35` R-127) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
+| `DefineBenchmark`, `DraftBenchmarkVersion`, `RecordBenchmarkResults` | – | – | – | – | – | – | – | ✓ | – | – | – |
+| `PublishBenchmark`, `RetractBenchmarkVersion` | – | – | – | – | – | – | – | 2p | – | – | – |
+| `UploadDiligenceDocument`, `WithdrawDiligenceDocument` | – | – | – | – | – | – | ✓ (legal categories) | – | ✓ (security categories) | ✓ (policy prefill) | – |
+| `ListDiligenceDocuments` | public subset | – | ✓ | ✓ (`diligence:read`) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ |
+| `RequestDocument` | ✓ (prospect) | – | ✓ | ✓ (`diligence:request`: `lab_security_reviewer`, `lab_finance`, `lab_project_manager`) | – | – | – | – | – | – | – |
+| `Assign/Fulfil/DeclineDocumentRequest` | – | – | – | – | – | – | ✓ | – | ✓ | scoped (own labs) | ✓ (`RecordNdaSigned`) |
+| `SubmitPressRequest` | ✓ | ✓ | ✓ | ✓ | – | – | – | – | – | – | – |
+| `Acknowledge/Forward/Close/DeclinePressRequest`, `ListPressRequests` | – | – | – | – | ✓ | ✓ | – | – | – | – | – |
+| `GetContentHealth` | – | – | – | – | ✓ | ✓ | ✓ | ✓ | – | – | ✓ |
 
 ### 6.2 RLS policies
 
@@ -1321,12 +1321,12 @@ Storage: bucket `public-assets` (public read, R2) for published media and datase
 | `content.legal_effective` | `5 0 * * *` in the entity zone (expressed in UTC by `CRON_TZ`) | `(version_id)` | Move legal pointers on `effective_on` | Alert to Legal on failure; pages keep showing the pending banner until it runs |
 | `content.render_legal_pdf` | `content.legal_document.published` | `(version_id, format)` | Tagged PDF and DOCX from the same source | Retry; page shows "PDF being prepared" |
 | `content.reconcile_gates` | `30 2 * * *` | `(gate_id, date)` | Compare cached claimability with 25; repair and revalidate | Alert on any drift found |
-| `content.review_due` | `0 7 * * 1` | `(document_id, week)` | Owner tasks for overdue `review_by_on`; A-01 tile count | — |
-| `content.expire_consents` | `15 3 * * *` | `(consent_id)` | Expiry warnings at −14 days; expire | — |
+| `content.review_due` | `0 7 * * 1` | `(document_id, week)` | Owner tasks for overdue `review_by_on`; A-01 tile count | – |
+| `content.expire_consents` | `15 3 * * *` | `(consent_id)` | Expiry warnings at −14 days; expire | – |
 | `content.withdrawal_watch` | `0 * * * *` | `(consent_id)` | Revoked consents past `withdrawal_due_at` without `withdrawal_completed_at` → alert | P2 alert |
-| `content.document_request_sla` | `0 * * * *` | `(request_id, due_at)` | Requests past `due_at` → A-01 tile and staff reminder | — |
-| `content.press_ack_watch` | `0 * * * *` | `(press_request_id)` | Unacknowledged past `ack_due_at` → A-01 tile | — |
-| `content.reindex_search` | `content.document.published` | `version_id` | Nothing to do (generated `search_tsv`); refreshes the trigram index stats weekly via `pg_cron` | — |
+| `content.document_request_sla` | `0 * * * *` | `(request_id, due_at)` | Requests past `due_at` → A-01 tile and staff reminder | – |
+| `content.press_ack_watch` | `0 * * * *` | `(press_request_id)` | Unacknowledged past `ack_due_at` → A-01 tile | – |
+| `content.reindex_search` | `content.document.published` | `version_id` | Nothing to do (generated `search_tsv`); refreshes the trigram index stats weekly via `pg_cron` | – |
 | Retention (26 executor) | Daily | policy + row | Article feedback 13 months; withdrawn media files (cookie consents moved to 26's `analytics_consent` category, `35` R-127); prospect contact data; subscriptions 30 days after unsubscribe | Receipts |
 
 ## 8. Integrations
@@ -1334,68 +1334,68 @@ Storage: bucket `public-assets` (public read, R2) for published media and datase
 | External system or module | Direction | Port (interface) | Data exchanged | Failure mode and fallback | Free-tier limit / upgrade trigger (ref `02`) |
 |---|---|---|---|---|---|
 | Git repository + GitHub Actions | in | `ContentSourcePort` (MDX adapter; Payload adapter later) | MDX sources, manifest with hashes, lint report | CI down → no publish (fail closed); production keeps serving | GitHub Free, 2,000 Linux minutes/month (`02` row 20); MDX build minutes counted |
-| Payload CMS (future) | in | `ContentSourcePort` | Same manifest | — | `02` row 27: when a non-developer editor joins, $0 inside the same app |
+| Payload CMS (future) | in | `ContentSourcePort` | Same manifest | – | `02` row 27: when a non-developer editor joins, $0 inside the same app |
 | Cloudflare Workers + OpenNext (static build, ISR tag cache) | out | `CacheRevalidator.revalidateTags(tags)` | Cache tags | Revalidation failure → pages expire on their max-age (short for gated and figure pages) | Workers Paid included; bundle size within the Workers limit (`02` §2 trap 3): large media never bundled |
 | Cloudflare R2 (`public-assets`) | out | `PublicAssetStore` | Portraits, videos, datasets, Ledger snapshot | Missing asset → text fallback (M-15 transcript) | 10 GB free; then $0.015/GB-month (`02` row 8) |
-| Supabase Storage (`diligence`) | out | `platform.RegisterUpload`, `IssueSignedUrl` | NDA documents | — | Free 1 GB (`02` row 7) |
-| Postgres FTS + `pg_trgm` | — | `HelpSearch` | Help and FAQ text | — | `02` row 28: > 200k documents or typo-tolerant faceting → Meilisearch |
+| Supabase Storage (`diligence`) | out | `platform.RegisterUpload`, `IssueSignedUrl` | NDA documents | – | Free 1 GB (`02` row 7) |
+| Postgres FTS + `pg_trgm` | – | `HelpSearch` | Help and FAQ text | – | `02` row 28: > 200k documents or typo-tolerant faceting → Meilisearch |
 | Documenso | both | `NdaEnvelopePort` | Mutual NDA envelopes, completion webhook | Webhook missing → staff marks NDA received with the PDF as evidence | Free 5 documents/month (`02` row 25); > 5/month → Teams $40/month |
 | Cloudflare Turnstile | in | `BotCheck` | Token on public forms | Fail → form shows retry, never silently drops | Free (`02` row 14) |
-| PostHog / Cloudflare Web Analytics | out | `Analytics.track` (via 26) | Consent-gated events (zero-result searches, FAQ opens) | — | `02` row 16 |
-| 20 Open Ledger | in | `GetLedgerFigure` | Figures with definition, as-of, n | Fallback to build snapshot (§4.3) | — |
-| 25 Ops | in | `GetCommitmentStatus`, claimability events | Claimability | Unknown → pre-live | — |
-| 13, 17, 11, 12 | in | `ListEngagementListings`, `GetPublicPaySheet`, `CountVerifiedPool`, `GetTaxonomy`, `CheckEligibility` | Listing chips, pay sheet, network counts, eligibility | Section-level error boundary with "unavailable since hh:mm" | — |
-| 22 Communications | out (events) | — | Acknowledgements, change notices, subscriber mail | 22's budget may defer p4 newsletter mail | Resend quota shared (`02` row 9) |
+| PostHog / Cloudflare Web Analytics | out | `Analytics.track` (via 26) | Consent-gated events (zero-result searches, FAQ opens) | – | `02` row 16 |
+| 20 Open Ledger | in | `GetLedgerFigure` | Figures with definition, as-of, n | Fallback to build snapshot (§4.3) | – |
+| 25 Ops | in | `GetCommitmentStatus`, claimability events | Claimability | Unknown → pre-live | – |
+| 13, 17, 11, 12 | in | `ListEngagementListings`, `GetPublicPaySheet`, `CountVerifiedPool`, `GetTaxonomy`, `CheckEligibility` | Listing chips, pay sheet, network counts, eligibility | Section-level error boundary with "unavailable since hh:mm" | – |
+| 22 Communications | out (events) | – | Acknowledgements, change notices, subscriber mail | 22's budget may defer p4 newsletter mail | Resend quota shared (`02` row 9) |
 
 ## 9. Page mapping
 
 | Page ID | Page | Priority | This module's role (primary or contributes) | Queries used | Commands issued |
 |---|---|---|---|---|---|
 | M-01 | Home (audience fork) | MVP | Primary | `GetPageByRoute`, `GetCopyGate`; 20 `GetLedgerFigure`; 13 `ListEngagementListings` (chips) | 26 `platform.RecordAnalyticsConsent` (only where a choice is needed, `35` R-127) |
-| M-02 | For practitioners | MVP | Primary | `GetPageByRoute`, `GetCopyGate`, 20 figures, 13 listings | — |
-| M-03 | Field landing (template) | MVP (3 fields) | Primary | `GetPageByRoute` (field_page), 11 `GetTaxonomy`, 13 `ListEngagementListings`, 14 `GetPanelOutlook` (public wait), 20 figures | — |
-| M-06 | How it works | MVP | Primary | `GetPageByRoute`, `GetCopyGate` | — |
-| M-07 | Good Standing | MVP | Primary | `GetPageByRoute`, `GetCopyGate` (C2/C4/C5), 20 figures (LG-NOTICE, LG-APPEALS) | — |
-| M-08 | Levels and Referees | v1 | Primary | `GetPageByRoute`, 19 `record.GetLevelLadder` (public ladder; not `GetLevel`, `35` R-028), 17 level steps | — |
-| M-09 | The Practice Record | v1 | Primary; verify-code copy reads "Codes are not case-sensitive; check with the practitioner" (`00` §3.3 stands, `35` R-015) | `GetPageByRoute`, `GetCopyGate` (C11) | — |
-| M-10 | Pay sheet and method | MVP | Primary (page), data from 17 | `GetPageByRoute`, 17 `GetPublicPaySheet`, 20 figures | — |
-| M-11 | Monitoring policy | MVP | Primary | `GetLegalDocument` (`work_log_policy`) | — |
-| M-12 | Practitioner agreement (plain contract) | MVP | Primary | `GetLegalDocument` (`practitioner_agreement`, marketing-framed template) | — |
-| M-14 | Practitioner stories | v1 | Primary | `ListDocuments(type=story)` | — |
+| M-02 | For practitioners | MVP | Primary | `GetPageByRoute`, `GetCopyGate`, 20 figures, 13 listings | – |
+| M-03 | Field landing (template) | MVP (3 fields) | Primary | `GetPageByRoute` (field_page), 11 `GetTaxonomy`, 13 `ListEngagementListings`, 14 `GetPanelOutlook` (public wait), 20 figures | – |
+| M-06 | How it works | MVP | Primary | `GetPageByRoute`, `GetCopyGate` | – |
+| M-07 | Good Standing | MVP | Primary | `GetPageByRoute`, `GetCopyGate` (C2/C4/C5), 20 figures (LG-NOTICE, LG-APPEALS) | – |
+| M-08 | Levels and Referees | v1 | Primary | `GetPageByRoute`, 19 `record.GetLevelLadder` (public ladder; not `GetLevel`, `35` R-028), 17 level steps | – |
+| M-09 | The Practice Record | v1 | Primary; verify-code copy reads "Codes are not case-sensitive; check with the practitioner" (`00` §3.3 stands, `35` R-015) | `GetPageByRoute`, `GetCopyGate` (C11) | – |
+| M-10 | Pay sheet and method | MVP | Primary (page), data from 17 | `GetPageByRoute`, 17 `GetPublicPaySheet`, 20 figures | – |
+| M-11 | Monitoring policy | MVP | Primary | `GetLegalDocument` (`work_log_policy`) | – |
+| M-12 | Practitioner agreement (plain contract) | MVP | Primary | `GetLegalDocument` (`practitioner_agreement`, marketing-framed template) | – |
+| M-14 | Practitioner stories | v1 | Primary | `ListDocuments(type=story)` | – |
 | M-15 | Story detail | v1 | Primary | `GetPageByRoute`, 13 listings (chips), 20 field figure | `RevokeConsent` (from the practitioner's own consent link) |
 | M-16 | FAQ (practitioners) | MVP | Primary | `ListDocuments(type=faq_entry)`, `SearchHelpArticles`, 24 `GetContactOptions` (signed-out human SLA) | `RecordArticleFeedback` |
 | M-17 | Open Floor | v2 | Primary | v2 | `PostToFloor` |
 | M-22 | Guides | v1 | Primary | `ListDocuments(type=guide)`, `GetPageByRoute`, 13 listings | `RecordArticleFeedback` |
 | M-23 | Press / newsroom | v1 | Primary | `ListDocuments(type=press_release)`, 20 figures (fact sheet) | `SubmitPressRequest` |
-| M-24 | About / independence | MVP | Primary | `GetPageByRoute`, `ownership_disclosure` document, 25 `GetCommitmentRegister` (count live) | — |
-| M-30 | For AI labs | MVP | Primary | `GetPageByRoute`, 20 figures (with pre-live until n ≥ 3 projects, D-60) | — |
+| M-24 | About / independence | MVP | Primary | `GetPageByRoute`, `ownership_disclosure` document, 25 `GetCommitmentRegister` (count live) | – |
+| M-30 | For AI labs | MVP | Primary | `GetPageByRoute`, 20 figures (with pre-live until n ≥ 3 projects, D-60) | – |
 | M-31 | Independence and ownership | MVP | Primary | `ownership_disclosure`, `ListDiligenceDocuments(category=ownership)` | `Subscribe(ownership)` |
 | M-32 | Security and trust centre | MVP | Primary | `ListDiligenceDocuments` (policy library, attestation status), 26 `GetTenantSecurity` public subset, S-12 incident badge | `RequestDocument` |
-| M-33 | The Referee Standard | MVP | Primary | `GetPageByRoute`, 20 figures (LG-IAA, LG-GOLD, LG-REF-REV) | — |
-| M-34, M-35, M-36 | Services pages | MVP, MVP, v1 | Primary | `GetPageByRoute` (service_page) | — |
-| M-37 | Practitioner network | MVP | Primary (page), counts from 11 | 11 `CountVerifiedPool` (suppressed), 20 LG-CRED-VER | — |
-| M-38 | Enterprise | v1 | Primary | `GetPageByRoute`, `CNT-CLAIMS` lint applies | — |
-| M-39 | Case studies index | v1 | Primary | `ListDocuments(type=case_study)` (hidden from nav below 3 cases) | — |
-| M-40 | Case study detail | v1 | Primary | `GetPageByRoute`, `GetLeaderboard` / figures for the stat strip, consents for naming | — |
+| M-33 | The Referee Standard | MVP | Primary | `GetPageByRoute`, 20 figures (LG-IAA, LG-GOLD, LG-REF-REV) | – |
+| M-34, M-35, M-36 | Services pages | MVP, MVP, v1 | Primary | `GetPageByRoute` (service_page) | – |
+| M-37 | Practitioner network | MVP | Primary (page), counts from 11 | 11 `CountVerifiedPool` (suppressed), 20 LG-CRED-VER | – |
+| M-38 | Enterprise | v1 | Primary | `GetPageByRoute`, `CNT-CLAIMS` lint applies | – |
+| M-39 | Case studies index | v1 | Primary | `ListDocuments(type=case_study)` (hidden from nav below 3 cases) | – |
+| M-40 | Case study detail | v1 | Primary | `GetPageByRoute`, `GetLeaderboard` / figures for the stat strip, consents for naming | – |
 | M-41 | Research hub | v1 | Primary | `ListDocuments(type=research_article)`, `ListBenchmarks` | `Subscribe(research)` |
-| M-42 | Research article | v1 | Primary | `GetPageByRoute`, `GetLeaderboard` | — |
-| S-13 | Terms of service | MVP | Primary | `GetLegalDocument`, `GetLegalDocumentDiff` | — |
-| S-14 | Privacy notice | MVP | Primary | `GetLegalDocument` (`privacy`, `privacy_practitioners`); rights form posts to 24 `OpenPrivacyRequest` | — |
+| M-42 | Research article | v1 | Primary | `GetPageByRoute`, `GetLeaderboard` | – |
+| S-13 | Terms of service | MVP | Primary | `GetLegalDocument`, `GetLegalDocumentDiff` | – |
+| S-14 | Privacy notice | MVP | Primary | `GetLegalDocument` (`privacy`, `privacy_practitioners`); rights form posts to 24 `OpenPrivacyRequest` | – |
 | S-15 | Practitioner agreement (legal copy) | MVP | Primary | `GetLegalDocument`; 14 signed version for the "You signed v3.2" chip | `RecordLegalAcceptance` (acknowledgement path) |
-| S-16 | Client terms and DPA | MVP | Primary | `GetLegalDocument` (`client_terms`, `dpa`); 13 org's signed DPA version for lab users | — |
+| S-16 | Client terms and DPA | MVP | Primary | `GetLegalDocument` (`client_terms`, `dpa`); 13 org's signed DPA version for lab users | – |
 | S-17 | Cookie policy and preferences | MVP | Primary | `GetLegalDocument` (`cookies`), cookie registry from code | 26 `platform.RecordAnalyticsConsent` (`35` R-127) |
 | S-18 | Subprocessors | MVP | Primary | `GetLegalDocument` (`subprocessors`, structured table frontmatter; Help Scout removed: support is the built-in desk, `35` R-149, ADR-0021) | `Subscribe(subprocessors)` |
-| S-19 | Accessibility statement | v1 | Primary | `GetLegalDocument`; accommodation form posts to 24 `OpenTicket(topic=accessibility)` | — |
-| S-20 | Referral programme terms | v1 | Primary | `GetLegalDocument` | — |
-| S-21 | Responsible disclosure | MVP | Primary | `GetLegalDocument`; report form posts to 24 `OpenTicket(topic=security_report)`; `/.well-known/security.txt` generated at build | — |
-| S-22 | Careers | v1 | Primary | `ListDocuments(type=page, tag careers)`; ATS roles rendered server-side with cached as-of | — |
-| S-23 | Brand / press kit | v2 | Primary | `GetPageByRoute`, 20 figures | — |
+| S-19 | Accessibility statement | v1 | Primary | `GetLegalDocument`; accommodation form posts to 24 `OpenTicket(topic=accessibility)` | – |
+| S-20 | Referral programme terms | v1 | Primary | `GetLegalDocument` | – |
+| S-21 | Responsible disclosure | MVP | Primary | `GetLegalDocument`; report form posts to 24 `OpenTicket(topic=security_report)`; `/.well-known/security.txt` generated at build | – |
+| S-22 | Careers | v1 | Primary | `ListDocuments(type=page, tag careers)`; ATS roles rendered server-side with cached as-of | – |
+| S-23 | Brand / press kit | v2 | Primary | `GetPageByRoute`, 20 figures | – |
 | L-26 | Diligence pack | v1 (MVP: document set by account team) | Primary | `ListDiligenceDocuments`, `ListDocumentRequests`, `ownership_disclosure` | `RequestDocument`, `Subscribe(ownership)` |
 | E-52 | Help centre (in app) | MVP | Contributes (articles, search, candid questions and contextual help via `is_candid` and `context_page_ids`, `35` R-161) | `SearchHelpArticles`, `GetHelpArticle`, `ListDocuments` | `RecordArticleFeedback` |
-| L-25 | Support and account team | MVP | Contributes: lab help articles (`lab_*` help categories, `35` R-161); links to L-26 for document requests (`35` R-061) | `SearchHelpArticles`, `ListDocuments(audience = lab)` | — |
+| L-25 | Support and account team | MVP | Contributes: lab help articles (`lab_*` help categories, `35` R-161); links to L-26 for document requests (`35` R-061) | `SearchHelpArticles`, `ListDocuments(audience = lab)` | – |
 | (unnumbered) | Staff content console `ops./content/*` | MVP (content health only) | Primary: content health; press, document-request and consent queues (v1) (`35` R-158) | `GetContentHealth`, `ListPressRequests`, `ListDocumentRequests` | Press and document-request commands |
-| M-04, M-05 | Briefs board, listing | MVP | Contributes (sitemap, redirects, FAQ teasers) | `GetSitemap` | — |
-| M-20, M-21 | Open Ledger, figure detail | v1 | Contributes (method prose pages); "Get the first edition by email" is a 22 topic subscription with double opt-in, not a 23 `update_subscriptions` topic (`35` R-161) | `GetPageByRoute` | — |
+| M-04, M-05 | Briefs board, listing | MVP | Contributes (sitemap, redirects, FAQ teasers) | `GetSitemap` | – |
+| M-20, M-21 | Open Ledger, figure detail | v1 | Contributes (method prose pages); "Get the first edition by email" is a 22 topic subscription with double opt-in, not a 23 `update_subscriptions` topic (`35` R-161) | `GetPageByRoute` | – |
 | S-01, E-15, L-01 | Sign-in, home | MVP | Contributes (legal acceptance) | `GetLegalAcceptanceStatus` | `RecordLegalAcceptance` |
 | E-47, L-21 | Profile, access | MVP | Contributes (consents list) | `GetConsents` | `RevokeConsent`, `RecordConsent` |
 
@@ -1427,11 +1427,11 @@ Storage: bucket `public-assets` (public read, R2) for published media and datase
 | A commitment is revoked after being claimed | Gates flip to pre-live; affected pages get a dated correction line; 22 renders new messages with pre-live text | AP13, D-73 |
 | A practitioner withdraws consent for a story already cited by press | Story returns 410 with the withdrawal note; press copies outside our control are out of scope, but the M-23 announcement linking it is updated | M-15 states |
 | A legal change must take effect immediately (court order, regulator) | Published as non-material with reason only if meaning is unchanged; otherwise effective after notice, with an interim notice explaining the situation; Legal decides | S-13, D-11 |
-| Two legal versions scheduled for the same document | Rejected: only one `pending_version_id`; the later one must withdraw or replace the pending one | — |
+| Two legal versions scheduled for the same document | Rejected: only one `pending_version_id`; the later one must withdraw or replace the pending one | – |
 | MDX file deleted on main | Sync retires the document with reason `replaced` and requires a redirect entry in the manifest, else the CI check `CNT-SLUG` fails | M §0.4 |
 | A help article references an account panel the practitioner has no data for | Panel renders its empty state ("No pay date yet: your first statement appears after your first accepted brief") | E-52 |
 | Help search query in another language | English-only FTS at v1; trigram fallback on titles; zero-result logged | `00` §13 |
-| Benchmark subject model renamed by its vendor | New result rows in a new version; old version keeps the original name as published | — |
+| Benchmark subject model renamed by its vendor | New result rows in a new version; old version keeps the original name as published | – |
 | Prospect requests NDA documents before a lab org exists | Request carries `lead_id`; NDA via Documenso; contact data erased 12 months after closure if no org is created | L-26 open question, D-80 |
 | Field page for a field with no open engagements | 13's listing query returns none; the page shows the honest empty state with LG-WAIT and "Get notified" (M-19 is 14's) | M §0.2 |
 | Careers ATS unavailable | Last known list with as-of time | S-22 |

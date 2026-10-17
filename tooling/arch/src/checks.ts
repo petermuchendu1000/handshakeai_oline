@@ -73,7 +73,7 @@ export interface CheckContext {
   };
   /**
    * Optional, for check 14: the payload keys each `ctx.emit(Descriptor, { … })` call sends, and the keys that
-   * descriptor declares. The producer side of check 11 — and the authoritative one, because the emit site is
+   * descriptor declares. The producer side of check 11, and the authoritative one, because the emit site is
    * where the truth is and the descriptor is generated from a document that can be wrong about it.
    */
   readonly emittedKeys?: {
@@ -325,7 +325,7 @@ export function runChecks(manifests: readonly ModuleManifest[], ctx: CheckContex
   // 11. Every payload key a subscriber reads exists in the owning module's generated descriptor for that event.
   //     `packages/contracts/src/<owner>/events.ts` is generated from 31 §3 and the producer's §5.3 table, and every
   //     payload object ends in `.passthrough()` because those tables list key fields only (31 §2.1). Passthrough is
-  //     deliberate — a producer may add a field without breaking its consumers (ADR-0041) — and it is also what
+  //     deliberate, a producer may add a field without breaking its consumers (ADR-0041), and it is also what
   //     turns a renamed or misspelled key from a validation failure into a silent `undefined`. Most subscribers
   //     widen the envelope to `Record<string, unknown>` before indexing it, so `tsc` sees nothing either, and the
   //     handler then takes the wrong branch, or calls its command with a missing argument and dead-letters. This has
@@ -391,7 +391,7 @@ export function runChecks(manifests: readonly ModuleManifest[], ctx: CheckContex
           add(
             '11 payload-key-is-declared-by-the-owner',
             e.module,
-            `${e.file}:${e.line} reads \`${missing}\` from ${eventType}, which declares [${declares}]. The payload schema is \`.passthrough()\`, so the read is a silent \`undefined\` rather than a validation error and \`tsc\` cannot see it: fix the key, or query the owner for what the event does not carry. Never add a field to an event to make a consumer compile — the field goes in the owner's §5.3 table and \`pnpm --filter @pantheons/arch generate\` writes the contract${backlogged ? ' (on the known backlog in tooling/arch/src/generate/payload-reads.ts; delete the entry once it is fixed)' : ''}`,
+            `${e.file}:${e.line} reads \`${missing}\` from ${eventType}, which declares [${declares}]. The payload schema is \`.passthrough()\`, so the read is a silent \`undefined\` rather than a validation error and \`tsc\` cannot see it: fix the key, or query the owner for what the event does not carry. Never add a field to an event to make a consumer compile, the field goes in the owner's §5.3 table and \`pnpm --filter @pantheons/arch generate\` writes the contract${backlogged ? ' (on the known backlog in tooling/arch/src/generate/payload-reads.ts; delete the entry once it is fixed)' : ''}`,
             backlogged ? 'warning' : 'error',
           );
         }
@@ -409,7 +409,7 @@ export function runChecks(manifests: readonly ModuleManifest[], ctx: CheckContex
   // 12. Every Decision Record action a module records is in `standing.decision_action_types` (18 §2.2).
   //     The sibling of check 9, which does this for subject types. `RecordDecision` validates `action` against
   //     that catalogue and answers `STANDING.UNKNOWN_ACTION` for anything else; no consequential command may write
-  //     without its DR, so an uncatalogued action does not degrade the command — it makes it impossible. The
+  //     without its DR, so an uncatalogued action does not degrade the command, it makes it impossible. The
   //     failure arrives at run time, often inside a subscriber or a job, as a code naming neither the action nor
   //     the catalogue, which is how 22 of them went unnoticed. They are the warning backlog below; a new one is an
   //     error, because a catalogue row is cheap to add at the time the action is written and archaeology later is
@@ -448,7 +448,7 @@ export function runChecks(manifests: readonly ModuleManifest[], ctx: CheckContex
       add(
         '12 dr-action-unreadable',
         t.module,
-        `${t.file}:${t.line} records \`action: ${t.expression}\`, built at run time. ${t.family === null ? 'Which action it records is NOT checked against standing.decision_action_types' : `Only the family \`${t.family}\` is fixed; which \`${t.family}/*\` actions it records is NOT checked against standing.decision_action_types`} — list them in the owning module's reference migration and they become checkable`,
+        `${t.file}:${t.line} records \`action: ${t.expression}\`, built at run time. ${t.family === null ? 'Which action it records is NOT checked against standing.decision_action_types' : `Only the family \`${t.family}\` is fixed; which \`${t.family}/*\` actions it records is NOT checked against standing.decision_action_types`}, list them in the owning module's reference migration and they become checkable`,
         'warning',
       );
     }
@@ -457,7 +457,7 @@ export function runChecks(manifests: readonly ModuleManifest[], ctx: CheckContex
   // 13. Every Decision Record reason code is `FAMILY/code`, and its family is one the action admits (18 §2.2).
   //     `standing.record_decision` splits `reasonCode` on `/` and looks the halves up in the published taxonomy,
   //     then checks the family against the action's `allowed_families`. A code without its family splits to an
-  //     empty code, matches nothing, and the command fails `STANDING.REASON_CODE_NOT_CURRENT` — it cannot write
+  //     empty code, matches nothing, and the command fails `STANDING.REASON_CODE_NOT_CURRENT`, it cannot write
   //     at all, exactly as with an uncatalogued action, and the error names the string without saying what is
   //     wrong with it. Five literals were in that state. Whether the code EXISTS in the taxonomy is left to a
   //     database-backed check; see the header of `generate/reason-codes.ts` for why.
@@ -485,7 +485,7 @@ export function runChecks(manifests: readonly ModuleManifest[], ctx: CheckContex
        * A DEFAULT is judged more loosely than a value at the call, on purpose.
        *
        * At a `recordDecision` call the string goes to the recorder as written, so it must be `FAMILY/code`. A
-       * default may instead be the bare code that its recording site composes a family onto — 16's commands do
+       * default may instead be the bare code that its recording site composes a family onto, 16's commands do
        * exactly that through `reasonIn(action, code)`, so `'qualified'` there is correct and prefixing it would
        * produce `REFEREE/REFEREE/qualified`. Which of the two a given default is cannot be decided statically.
        * What CAN be decided is that a value which is neither a valid bare code nor a valid `FAMILY/code` is
@@ -531,7 +531,7 @@ export function runChecks(manifests: readonly ModuleManifest[], ctx: CheckContex
   // 14. A command emits a payload key its own descriptor does not declare (producer side of check 11).
   //
   // The descriptors are generated from each module's §5.3 payload cell, so a cell that is wrong about its own
-  // emitter produces a contract that is wrong about it too — and `payload` is `.passthrough()`, so the key
+  // emitter produces a contract that is wrong about it too, and `payload` is `.passthrough()`, so the key
   // travels and nothing anywhere fails. The consumer is simply told the key is not there, and writes a fallback
   // for a value that already arrived. That is what put six reads of the SLA clock events on check 11's list
   // while `platform._emit_clock_event` had been sending all of them since it was written.
@@ -555,7 +555,7 @@ export function runChecks(manifests: readonly ModuleManifest[], ctx: CheckContex
         add(
           '14 emitted-key-not-declared',
           site.module,
-          `${site.file}:${site.line} emits \`${key}\` on ${declared.type}, which its own descriptor does not declare (it declares [${[...declared.keys].sort().join(', ')}]). The payload is \`.passthrough()\`, so the key travels and nothing fails — every consumer is simply told it is not there. Correct the owner's §5.3 payload cell and re-run \`pnpm --filter @pantheons/arch generate\`; never drop the key from the emitter and never hand-edit a generated file${backlogged ? ' (on the known backlog in tooling/arch/src/generate/emitted-keys.ts; delete the entry once the cell is fixed)' : ''}`,
+          `${site.file}:${site.line} emits \`${key}\` on ${declared.type}, which its own descriptor does not declare (it declares [${[...declared.keys].sort().join(', ')}]). The payload is \`.passthrough()\`, so the key travels and nothing fails, every consumer is simply told it is not there. Correct the owner's §5.3 payload cell and re-run \`pnpm --filter @pantheons/arch generate\`; never drop the key from the emitter and never hand-edit a generated file${backlogged ? ' (on the known backlog in tooling/arch/src/generate/emitted-keys.ts; delete the entry once the cell is fixed)' : ''}`,
           backlogged ? 'warning' : 'error',
         );
       }

@@ -40,8 +40,8 @@ export interface CeilingAssignment {
  * **The population 15 proposes from** is its own: the practitioners with an active placement and a locked rate on
  * the item's engagement (`work.work_eligibility`), which is exactly what `IssueCeilingBriefs` requires before it
  * will issue a brief, so nobody is offered an item the command would then refuse. Every *quality* condition of
- * 16 §4.9.1 step 2 — an active Referee qualification in the field, not having authored, reviewed or adjudicated
- * the item, and the per-rater share cap — is 16's answer, asked per (practitioner, item) and failing closed.
+ * 16 §4.9.1 step 2, an active Referee qualification in the field, not having authored, reviewed or adjudicated
+ * the item, and the per-rater share cap, is 16's answer, asked per (practitioner, item) and failing closed.
  *
  * **Two orderings, neither of them a policy.** Raters already holding a `ceiling_rater` brief for an item keep it
  * and fill the item's quota first, so a redelivered event re-selects the same people instead of paying a second
@@ -50,7 +50,7 @@ export interface CeilingAssignment {
  * the mechanical way to spread one sample over as many raters as it has, which is what 16 §4.9.1 step 2's
  * "at least 5 distinct raters across the set, and no rater on more than `quality.ceiling_max_rater_share_bps` of
  * items" asks for. (16's own cap test counts submitted `rating_observations`, which are all zero at issue time,
- * so it cannot bind here — reported to 16; see the subscriber's note.)
+ * so it cannot bind here, reported to 16; see the subscriber's note.)
  *
  * Items with no eligible rater are returned as nothing rather than as an empty rater list: the caller turns an
  * entirely empty answer into `WORK.NOT_ELIGIBLE` so the hand-off fails loudly instead of silently again.

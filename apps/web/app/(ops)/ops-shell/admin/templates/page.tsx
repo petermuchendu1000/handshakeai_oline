@@ -20,7 +20,7 @@ import { lintTone, templateStatusTone } from '../../../../(app)/app-shell/_suppo
  * A rights template is marked as one, because it needs Legal to publish.
  *
  * The "Needs review" tab is the queue: versions in review waiting for a second person. The list shows the lint
- * state as the lint run found it — passing, warnings or errors — and never as a summary that flatters it.
+ * state as the lint run found it, passing, warnings or errors, and never as a summary that flatters it.
  */
 export const pageId = 'A-30';
 export const dynamic = 'force-dynamic';
@@ -91,8 +91,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   </Td>
                   <Td>{tDynamic(`A-30.channel.${row.channel}`, 'A-30.list.channel')}</Td>
                   <Td>{row.linkedPageId}</Td>
-                  <Td>{row.commitments.length === 0 ? '—' : row.commitments.join(', ')}</Td>
-                  <Td numeric>{row.currentVersionNo ?? '—'}</Td>
+                  <Td>{row.commitments.length === 0 ? '–' : row.commitments.join(', ')}</Td>
+                  <Td numeric>{row.currentVersionNo ?? '–'}</Td>
                   <Td>
                     <StatusChip tone={templateStatusTone(row.latestStatus)}>
                       {tDynamic(`A-30.status.${row.latestStatus ?? 'draft'}`, 'A-30.status.draft')}
@@ -100,14 +100,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   </Td>
                   <Td>
                     {row.lintStatus === null ? (
-                      '—'
+                      '–'
                     ) : (
                       <StatusChip tone={lintTone(row.lintStatus)}>
                         {tDynamic(`A-30.lint.${row.lintStatus}`, 'A-30.lint.pass')}
                       </StatusChip>
                     )}
                   </Td>
-                  <Td>{row.lastSentAt !== null ? dateTime(row.lastSentAt, actor.timeZone) : '—'}</Td>
+                  <Td>{row.lastSentAt !== null ? dateTime(row.lastSentAt, actor.timeZone) : '–'}</Td>
                 </tr>
               ))}
             </tbody>

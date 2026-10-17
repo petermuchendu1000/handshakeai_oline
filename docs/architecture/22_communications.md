@@ -48,8 +48,8 @@ It does not decide anything. It never chooses whether a practitioner is notified
 | C3 Rate Lock and Rule Lock | `labs.standards_change_notice` and `labs.engagement_notice` locked on; lint requires effective date, grace period, reason, CTA to E-24/E-25 | `comms.lint_requires_standards_change_facts` | Rule changes with full grace (via 13) |
 | C4 Reasons and Review | `standing.*` types locked on; account-review templates require reason category, what is restricted, pay effect, review route + SLA date, DR reference; push and SMS bodies for these types are lock-screen private | `comms.lint_requires_restriction_facts`, `comms.push_standing_lock_screen_private` | LG-APPEALS (delivery input) |
 | C5 Paid in Full, On Time | `pay.pay_delayed` locked on; lint requires cause, new date and compensation; budget class `p1_rights` cannot be starved by nudges | `comms.lint_requires_delay_facts`, `comms.budget_reserves_rights_headroom` | LG-ONTIME, LG-LATE-COMP (via 17) |
-| C2/C4/C5 two-channel rule (S-29) | `Notify` always creates the in-app notification for rights types, even when email fails or is deferred; a rights email still undelivered after `comms.rights_email_alert_minutes` raises an ops alert | `comms.rights_message_always_in_app`, `comms.rights_email_failure_alerts` | — |
-| C9 / C15 minimal data | Provider open and click tracking disabled per domain; templates may not contain remote images other than the wordmark from our own host; first-party CTA click only | `comms.no_tracking_pixels`, `comms.provider_tracking_disabled` | — |
+| C2/C4/C5 two-channel rule (S-29) | `Notify` always creates the in-app notification for rights types, even when email fails or is deferred; a rights email still undelivered after `comms.rights_email_alert_minutes` raises an ops alert | `comms.rights_message_always_in_app`, `comms.rights_email_failure_alerts` | – |
+| C9 / C15 minimal data | Provider open and click tracking disabled per domain; templates may not contain remote images other than the wordmark from our own host; first-party CTA click only | `comms.no_tracking_pixels`, `comms.provider_tracking_disabled` | – |
 | C13 Client Clarity | Practitioner templates may reference `{client_sector}`; `{client_name}` is available only when 13's `GetEngagementTerms` returns `client_name_releasable = true` | `comms.client_name_requires_release_flag` | LG-SECTOR (via 13) |
 
 ## 2. Entities
@@ -749,12 +749,12 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects (writes, events, DR, SLA clock, notifications) |
 |---|---|---|---|---|
-| — | draft | `SaveTemplateDraft` (new) | actor holds `templates:write` | Insert version `version_no = max + 1`; lint snapshot; audit `comms.template_version.drafted` |
+| – | draft | `SaveTemplateDraft` (new) | actor holds `templates:write` | Insert version `version_no = max + 1`; lint snapshot; audit `comms.template_version.drafted` |
 | draft | draft | `SaveTemplateDraft` | `lock_version` matches | Update content; re-lint |
 | draft | in_review | `SubmitTemplateVersion` | `lint_status <> 'errors'`; required variables of the type present; one CTA; links only to allowed hosts | Set `submitted_at`, `content_sha256`; trigger now blocks content edits; in-app notice to approvers (`staff.template_review_requested`) |
 | in_review | draft | `RequestTemplateChanges` | actor is an eligible approver | New draft row copying content with `change_note`; the in-review row becomes `superseded` without ever being published |
 | in_review | published | `PublishTemplateVersion` | `published_by <> created_by`; if `is_rights_template` then approver holds `legal_approver`; if lint warnings, `warnings_note` present; every `copy_gate_keys` exists in 23 | Previous published row → `superseded`; `templates.current_version_id` set; outbox `comms.template.published`; `RecordAudit` with both actors. Not a Decision Record (no practitioner, money, Standard, rate, Ledger figure or permission changes), but two-person by rule |
-| published | superseded | `PublishTemplateVersion` (newer) | — | `superseded_at` set; messages already rendered keep pointing to the old version |
+| published | superseded | `PublishTemplateVersion` (newer) | – | `superseded_at` set; messages already rendered keep pointing to the old version |
 | published | retired | `RetireTemplate` | notification type `retired` or replaced | Producers' events of that type now fail closed to the category fallback template (§10.2) |
 
 ### 3.2 Message (`comms.messages.status`)
@@ -790,19 +790,19 @@ In-app messages go straight from `queued` to `delivered` inside `Notify` (provid
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | queued | `Notify` | published template version exists; recipient resolved; channel allowed by type and preference, or locked | Body rendered and hashed; for in-app also `in_app_notifications` row and Realtime signal; reply route if the type accepts replies |
-| — | suppressed | `Notify` | active suppression for the address, or no verified contact point | `status_reason`; for rights types the in-app copy is still created and the user sees the E-47 banner "We couldn't reach your email"; outbox `comms.message.bounced` is **not** emitted (no send happened); A-01 tile counts it |
+| – | queued | `Notify` | published template version exists; recipient resolved; channel allowed by type and preference, or locked | Body rendered and hashed; for in-app also `in_app_notifications` row and Realtime signal; reply route if the type accepts replies |
+| – | suppressed | `Notify` | active suppression for the address, or no verified contact point | `status_reason`; for rights types the in-app copy is still created and the user sees the E-47 banner "We couldn't reach your email"; outbox `comms.message.bounced` is **not** emitted (no send happened); A-01 tile counts it |
 | queued | deferred | `DeliverMessage` | `respects_quiet_hours` and recipient-local time is inside quiet hours → `quiet_hours`; budget refuses the class → `budget_day`/`budget_month`; digest setting → `digest` | `scheduled_for` = quiet-hours end, next UTC day start, or digest time; `send_budgets.deferred_count += 1` |
-| deferred | queued | `comms.sweep_deferred` | `scheduled_for <= now()` | — |
+| deferred | queued | `comms.sweep_deferred` | `scheduled_for <= now()` | – |
 | queued/deferred | cancelled | `DeliverMessage` re-check, or event in `cancel_on_events`, or `iam.account_deletion.completed` | nudge condition false; newer message with same `dedupe_key` family; recipient closed | `status_reason` set |
 | queued/deferred | digested | `SendDigest` | type `digestible` and user digest ≠ off | `digest_message_id` set |
 | queued | sending | `DeliverMessage` | `ReserveSendBudget` succeeded (§4.4) | `attempt_count += 1`; contact address resolved from 10 and its hash stored |
-| sending | sent | provider 2xx | — | `provider_message_id`, `sent_at`; `message_deliveries` row `queued`; outbox `comms.message.sent` |
+| sending | sent | provider 2xx | – | `provider_message_id`, `sent_at`; `message_deliveries` row `queued`; outbox `comms.message.sent` |
 | sending | queued | provider 429/5xx/timeout | `attempt_count < comms.max_send_attempts` (5) | Budget slot released; `scheduled_for` = backoff (1, 5, 15, 60 min) |
-| sending | failed | 4xx validation, or attempts exhausted | — | outbox `comms.message.failed`; for `p1_rights` 24 opens a system ticket from that event (`35` R-048) and A-01 lists it through `ListMessagesForSubject` (query, `35` R-035) |
+| sending | failed | 4xx validation, or attempts exhausted | – | outbox `comms.message.failed`; for `p1_rights` 24 opens a system ticket from that event (`35` R-048) and A-01 lists it through `ListMessagesForSubject` (query, `35` R-035) |
 | sent | delivered | `ApplyProviderStatus` (`email.delivered`) | provider event not seen before | `delivered_at`; outbox `comms.message.delivered` |
-| sent | bounced | `ApplyProviderStatus` (`email.bounced`) | — | hard bounce → `suppressions` row; outbox `comms.message.bounced`; E-47 banner |
-| sent/delivered | complained | `ApplyProviderStatus` (`email.complained`) | — | suppression scope `all_non_rights`; outbox `comms.message.complained` |
+| sent | bounced | `ApplyProviderStatus` (`email.bounced`) | – | hard bounce → `suppressions` row; outbox `comms.message.bounced`; E-47 banner |
+| sent/delivered | complained | `ApplyProviderStatus` (`email.complained`) | – | suppression scope `all_non_rights`; outbox `comms.message.complained` |
 
 `clicked` is recorded as a `message_deliveries` event and `first_clicked_at`; it does not change status.
 
@@ -822,10 +822,10 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | unread | `Notify` (in-app channel) | — | Realtime signal; badge count +1 |
+| – | unread | `Notify` (in-app channel) | – | Realtime signal; badge count +1 |
 | unread | read | `MarkNotificationRead` / `MarkAllNotificationsRead` | owner; `MarkAll` skips `in_app_group = 'action_needed'` (E-55) | `read_at`; an action-needed item stays pinned |
-| unread/read | resolved | event in the type's `resolve_on_events` whose subject matches `resolve_key`, or `ResolveActionNotification` by the owner where the type allows manual resolution (e.g. "dismiss payout-setup reminder" after setup elsewhere) | — | `resolved_at`, `resolved_by_event_id`; outbox `comms.notification.resolved` |
-| unread/read | withdrawn | `staffing.offer.revised` (old offer item), target deleted, lab membership removed | — | `withdrawn_reason`; E-55 shows "This item is no longer available" with the reason |
+| unread/read | resolved | event in the type's `resolve_on_events` whose subject matches `resolve_key`, or `ResolveActionNotification` by the owner where the type allows manual resolution (e.g. "dismiss payout-setup reminder" after setup elsewhere) | – | `resolved_at`, `resolved_by_event_id`; outbox `comms.notification.resolved` |
+| unread/read | withdrawn | `staffing.offer.revised` (old offer item), target deleted, lab membership removed | – | `withdrawn_reason`; E-55 shows "This item is no longer available" with the reason |
 
 ### 3.4 Webhook endpoint (`comms.webhook_endpoints.status`)
 
@@ -843,7 +843,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | pending_verification | `RegisterWebhookEndpoint` | `webhooks:configure` on the tenant; https; public host; ≤ `comms.webhook_endpoints_per_lab` (10) | Secret generated, encrypted, returned once; audit mirrored to L-19 (`RecordAudit` with tenant) |
+| – | pending_verification | `RegisterWebhookEndpoint` | `webhooks:configure` on the tenant; https; public host; ≤ `comms.webhook_endpoints_per_lab` (10) | Secret generated, encrypted, returned once; audit mirrored to L-19 (`RecordAudit` with tenant) |
 | pending_verification | active | `VerifyWebhookEndpoint` | signed `ping` event answered 2xx within 10 s | `verified_at`; outbox `comms.webhook_endpoint.verified` (audit/analytics only) |
 | active | disabled | delivery job | `failure_streak >= comms.webhook_disable_after_failures` (default 20 consecutive failures spanning ≥ 24 h), or a 410 response | Pending deliveries → `cancelled`; outbox `comms.webhook_endpoint.disabled`; email + in-app to lab members with `webhooks:configure` (S-30.7 class) |
 | active | disabled | `DisableWebhookEndpoint` | lab admin or `security_admin` staff | as above, reason `lab_request` or `security` |
@@ -870,13 +870,13 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | pending | consumer of a catalogue source event | endpoint `active`, subscribed to the type, project in scope | Payload built from the source module's query; unique per (endpoint, event) |
+| – | pending | consumer of a catalogue source event | endpoint `active`, subscribed to the type, project in scope | Payload built from the source module's query; unique per (endpoint, event) |
 | pending/retrying | delivering | `comms.deliver_webhooks` | endpoint still `active` | `webhook_delivery_attempts` row |
-| delivering | succeeded | 2xx | — | `failure_streak = 0`; outbox `comms.webhook.delivered` |
+| delivering | succeeded | 2xx | – | `failure_streak = 0`; outbox `comms.webhook.delivered` |
 | delivering | retrying | 429, 5xx, timeout | `attempt_count < comms.webhook_max_attempts` (8) | Backoff 30 s, 2 m, 10 m, 30 m, 1 h, 3 h, 6 h, 12 h; `failure_streak += 1` |
-| delivering/retrying | failed | other 4xx, or exhausted | — | outbox `comms.webhook.failed`; L-17 shows the row with "Replay" |
+| delivering/retrying | failed | other 4xx, or exhausted | – | outbox `comms.webhook.failed`; L-17 shows the row with "Replay" |
 | failed | pending | `ReplayWebhookDelivery` | lab `webhooks:configure` | Same `webhook-id` header so the receiver can dedupe |
-| pending/retrying | cancelled | endpoint `disabled` or `revoked` | — | — |
+| pending/retrying | cancelled | endpoint `disabled` or `revoked` | – | – |
 
 ### 3.6 Scheduled notification (`comms.scheduled_notifications.status`)
 
@@ -892,9 +892,9 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | pending | `ScheduleNotification` (from a comms subscriber, e.g. on `staffing.offer.sent` schedule S-26.2 at respond-by − 48 h) | one pending per (type, subject) | — |
+| – | pending | `ScheduleNotification` (from a comms subscriber, e.g. on `staffing.offer.sent` schedule S-26.2 at respond-by − 48 h) | one pending per (type, subject) | – |
 | pending | fired | `comms.run_scheduled_notifications` | `condition_query` returns `still_relevant = true` | `Notify` with dedupe key `<type>:<subject>:<due_at>` |
-| pending | cancelled | event in `cancel_on_events`, or condition false at fire time | — | — |
+| pending | cancelled | event in `cancel_on_events`, or condition false at fire time | – | – |
 | fired | pending | same job | `repeat_every_seconds` not null and condition still true | `due_at += repeat` (S-25.4 every 14 days) |
 
 ## 4. Key workflows
@@ -1223,31 +1223,31 @@ sequenceDiagram
 | Command | Actor(s) | Input (key fields) | Preconditions and guards | Effects (state, events, DR, clocks) | Errors | Idempotency | Pages |
 |---|---|---|---|---|---|---|---|
 | `comms.Notify` | system (`comms.notify_from_catalogue` only) | `event`, `notificationTypeKey`, `recipients[]` (from `recipient_rule`), `factsRef` | Type `active`; published template per channel; recipient not closed | Messages, bodies, in-app notifications, reply routes; outbox `comms.message.sent` (in-app); enqueue email | `COMMS.TEMPLATE_MISSING` (dependency), `COMMS.FACTS_UNAVAILABLE` (dependency) | Unique (`recipient_user_id`, `channel`, `dedupe_key`) | S-24–S-30, E-55 |
-| `comms.ScheduleNotification` | system | `typeKey`, `recipientUserId`, `subject`, `dueAt`, `conditionQuery`, `cancelOnEvents`, `repeatEverySeconds?` | One pending per type and subject | `scheduled_notifications` pending | — | Unique (type, subject) pending | S-25.2, S-25.4, S-26.2, S-27.4 |
-| `comms.DeliverMessage` | system job | `messageIds[]` | Status `queued`; budget reserved | §3.2 transitions; outbox `comms.message.sent` / `comms.message.failed` | `COMMS.BUDGET_EXHAUSTED` (internal → defer), `COMMS.PROVIDER_UNAVAILABLE` (dependency → retry) | Provider idempotency key = message ID | — |
-| `comms.RecordAuthEmailDelivery` | system (on `iam.auth_email.sent`; replaces `SendAuthEmail`, the send itself is 10's hook handler, `35` R-165) | `eventId`, `userId?`, `actionType` (`magic_link`,`otp`,`email_change`,`reauthentication`), `templateVersionId`, `providerMessageId`, `redactedBodySha256` | Event from 10 | Message `p0_auth_security` with `status = sent` and the token-redacted body; `send_budgets.used_count += 1` | — | `event_id` receipt | S-01, S-02, S-03, S-04 |
-| `comms.ApplyProviderStatus` | system (ACL) | `webhookInboxId`, provider event | Signature verified at ingress | `message_deliveries`; status; suppressions; outbox `comms.message.delivered/bounced/complained` | — | `provider_event_id` unique | S-24 states |
-| `comms.ReceiveInboundEmail` | system (ACL) | `webhookInboxId` | Signature verified | `inbound_messages` (per-message route, or static route `support@in.pantheonsai.com` with `thread_key`, `35` R-149); outbox `comms.inbound_reply.received` when routed | — | `webhook_inbox_id` unique | E-54 (MVP email thread), A-31 |
+| `comms.ScheduleNotification` | system | `typeKey`, `recipientUserId`, `subject`, `dueAt`, `conditionQuery`, `cancelOnEvents`, `repeatEverySeconds?` | One pending per type and subject | `scheduled_notifications` pending | – | Unique (type, subject) pending | S-25.2, S-25.4, S-26.2, S-27.4 |
+| `comms.DeliverMessage` | system job | `messageIds[]` | Status `queued`; budget reserved | §3.2 transitions; outbox `comms.message.sent` / `comms.message.failed` | `COMMS.BUDGET_EXHAUSTED` (internal → defer), `COMMS.PROVIDER_UNAVAILABLE` (dependency → retry) | Provider idempotency key = message ID | – |
+| `comms.RecordAuthEmailDelivery` | system (on `iam.auth_email.sent`; replaces `SendAuthEmail`, the send itself is 10's hook handler, `35` R-165) | `eventId`, `userId?`, `actionType` (`magic_link`,`otp`,`email_change`,`reauthentication`), `templateVersionId`, `providerMessageId`, `redactedBodySha256` | Event from 10 | Message `p0_auth_security` with `status = sent` and the token-redacted body; `send_budgets.used_count += 1` | – | `event_id` receipt | S-01, S-02, S-03, S-04 |
+| `comms.ApplyProviderStatus` | system (ACL) | `webhookInboxId`, provider event | Signature verified at ingress | `message_deliveries`; status; suppressions; outbox `comms.message.delivered/bounced/complained` | – | `provider_event_id` unique | S-24 states |
+| `comms.ReceiveInboundEmail` | system (ACL) | `webhookInboxId` | Signature verified | `inbound_messages` (per-message route, or static route `support@in.pantheonsai.com` with `thread_key`, `35` R-149); outbox `comms.inbound_reply.received` when routed | – | `webhook_inbox_id` unique | E-54 (MVP email thread), A-31 |
 | `comms.SaveTemplateDraft` | `comms_editor`, `content_designer` | `templateId`, content fields, `lockVersion` | Version `draft` | Lint snapshot | `COMMS.NOT_DRAFT` (conflict) | `lock_version` | A-30 |
 | `comms.SubmitTemplateVersion` | `comms_editor`, `content_designer` | `templateVersionId` | No lint errors | `in_review`; content hash | `COMMS.LINT_ERRORS` (precondition) | state check | A-30 |
-| `comms.RequestTemplateChanges` | eligible approver | `templateVersionId`, `note` | `in_review` | New draft | — | state check | A-30 |
+| `comms.RequestTemplateChanges` | eligible approver | `templateVersionId`, `note` | `in_review` | New draft | – | state check | A-30 |
 | `comms.PublishTemplateVersion` | `comms_editor` (≠ author); `legal_approver` for rights templates | `templateVersionId`, `warningsNote?` | §3.1 guards | `published`; previous `superseded`; outbox `comms.template.published`; `RecordAudit` | `COMMS.APPROVER_INELIGIBLE` (forbidden), `COMMS.GATE_UNKNOWN` (precondition), `COMMS.WARNINGS_NOTE_REQUIRED` (validation) | state check | A-30 |
 | `comms.RetireTemplate` | `comms_editor` + `legal_approver` for rights | `templateId`, `replacementTemplateId?` | Type retired or replacement published | `retired` | `COMMS.TEMPLATE_IN_USE` (precondition) | state check | A-30 |
 | `comms.SendTestMessage` | `comms_editor`, `content_designer`, `legal_approver` | `templateVersionId`, `sampleDataSet` | Recipient = the actor's own staff address only | Message with `status_reason = test`, class p4 | `COMMS.TEST_RECIPIENT_NOT_SELF` (forbidden) | per request | A-30 |
 | `comms.MarkNotificationRead` | owner | `notificationId` | Owner | `read` | `not_found` | idempotent | E-55 |
-| `comms.MarkAllNotificationsRead` | owner | `group?` | — | All `unread` except action-needed → `read` | — | idempotent | E-55 |
+| `comms.MarkAllNotificationsRead` | owner | `group?` | – | All `unread` except action-needed → `read` | – | idempotent | E-55 |
 | `comms.ResolveActionNotification` | system (resolving events), owner where the type allows | `notificationId` or `resolveKey` | `is_action_needed` | `resolved`; outbox `comms.notification.resolved` | `COMMS.NOT_MANUALLY_RESOLVABLE` (precondition) | idempotent | E-55 |
 | `comms.SetNotificationPreferences` | owner (practitioner, lab member, staff); `support_agent` on request (`source = staff_support`, audited) | `changes[] {category, channel, isEnabled, digest?, projectId?}` | Locked cells unchanged; SMS needs verified phone; lab project in scope | Upsert rows | `COMMS.CHANNEL_LOCKED` (precondition), `COMMS.CHANNEL_UNVERIFIED` (precondition) | last write wins per cell with `lock_version` | E-48, lab settings |
-| `comms.SetQuietHours` | owner | `isEnabled`, `startLocal`, `endLocal`, `timeZone?` | Valid IANA zone | Upsert | validation | — | E-48 |
+| `comms.SetQuietHours` | owner | `isEnabled`, `startLocal`, `endLocal`, `timeZone?` | Valid IANA zone | Upsert | validation | – | E-48 |
 | `comms.Unsubscribe` | anonymous with signed token | `token` | Token valid (HMAC over user, category, channel); category not rights | Preference off, `source = unsubscribe_link` | `COMMS.CANNOT_UNSUBSCRIBE_RIGHTS` (precondition) | idempotent | E-48 (deep link) |
-| `comms.LiftSuppression` | `support_agent`, `comms_editor` | `suppressionId`, `reason` | Requester confirmed address in E-47 | `lifted_at`; audit | — | state check | A-30 (deliverability tab) |
+| `comms.LiftSuppression` | `support_agent`, `comms_editor` | `suppressionId`, `reason` | Requester confirmed address in E-47 | `lifted_at`; audit | – | state check | A-30 (deliverability tab) |
 | `comms.RegisterWebhookEndpoint` | lab member with `webhooks:configure` (`lab_admin`, `lab_engineer`) | `url`, `eventTypes[]`, `projectIds[]` | §3.4 | `pending_verification`; secret returned once; `RecordAudit` (tenant) | `COMMS.URL_NOT_ALLOWED`, `COMMS.ENDPOINT_LIMIT` | idempotency key | L-17 |
-| `comms.VerifyWebhookEndpoint` | same | `endpointId` | Ping 2xx | `active` | `COMMS.VERIFY_FAILED` (dependency) | — | L-17 |
-| `comms.RotateWebhookSecret` | same | `endpointId` | `active` or `disabled` | New secret returned once; previous valid 24 h; audit | — | idempotency key | L-17 |
-| `comms.DisableWebhookEndpoint` / `EnableWebhookEndpoint` / `RevokeWebhookEndpoint` | same; `security_admin` staff (disable, revoke) | `endpointId`, `reason` | §3.4 | Status; audit mirrored to L-19 | — | state check | L-17 |
-| `comms.ReplayWebhookDelivery` | lab `webhooks:configure` | `deliveryId` | `failed`; age ≤ 90 days | `pending` | — | state check | L-17 |
-| `comms.DeliverWebhook` | system job | `deliveryIds[]` | Endpoint `active` | §3.5 | — | delivery ID | — |
-| `comms.SendDigest` | system job | `userId`, `period` | Digest setting on; ≥ 1 digestible item | One `email_digest` message; items `digested` | — | (`user`, `period_start`) | E-48 |
+| `comms.VerifyWebhookEndpoint` | same | `endpointId` | Ping 2xx | `active` | `COMMS.VERIFY_FAILED` (dependency) | – | L-17 |
+| `comms.RotateWebhookSecret` | same | `endpointId` | `active` or `disabled` | New secret returned once; previous valid 24 h; audit | – | idempotency key | L-17 |
+| `comms.DisableWebhookEndpoint` / `EnableWebhookEndpoint` / `RevokeWebhookEndpoint` | same; `security_admin` staff (disable, revoke) | `endpointId`, `reason` | §3.4 | Status; audit mirrored to L-19 | – | state check | L-17 |
+| `comms.ReplayWebhookDelivery` | lab `webhooks:configure` | `deliveryId` | `failed`; age ≤ 90 days | `pending` | – | state check | L-17 |
+| `comms.DeliverWebhook` | system job | `deliveryIds[]` | Endpoint `active` | §3.5 | – | delivery ID | – |
+| `comms.SendDigest` | system job | `userId`, `period` | Digest setting on; ≥ 1 digestible item | One `email_digest` message; items `digested` | – | (`user`, `period_start`) | E-48 |
 
 No Comms command is consequential under `00` §12.1: Comms changes no one's access, money, level, record, terms or notice. The consequential decision and its DR belong to the module that decided; Comms carries its notice.
 
@@ -1312,127 +1312,127 @@ The Consumers column is informational and regenerated from consumers' subscriber
 | `vetting.application.decided` | 12 | outcome `decline` → `vetting.decision_declined` (S-25.6, rights-locked: C4/C8, sp); outcomes `admit` and `waitlist` send nothing here and only resolve the S-25.2/S-25.4 schedules (`35` R-036) | Facts from `vetting.GetQualificationResult` / `GetApplicationStatus`; DR snapshot path §4.2 | Rights path alert |
 | `staffing.panel_membership.admitted` | 14 | `vetting.decision_admitted` (S-25.5, sp) (`35` R-036: 14 owns the final capacity outcome) | Facts `vetting.GetApplicationStatus`, `staffing.GetPractitionerHome` | Retry |
 | `staffing.panel_membership.waitlisted` | 14 | `vetting.decision_waitlisted` (S-25.7, sp) (`35` R-036) | Facts `vetting.GetApplicationStatus`, `staffing.GetPanelOutlook` | Retry |
-| `quality.challenge.decided`, `standing.appeal.decided` (subject application) | 16, 18 | `vetting.decision_review_outcome` (S-25.8, sp) | — | Retry |
-| `staffing.offer.sent` | 14 | `staffing.offer` (S-26.1, action needed, sp; resolve on accepted/declined/expired) + schedule `staffing.offer_reminder` (S-26.2, respond-by − 48 h, condition: offer open and not opened) | — | Retry |
-| `staffing.offer.revised` | 14 | Withdraw previous offer notification; new `staffing.offer` | — | Retry |
-| `staffing.offer.accepted` / `declined` / `expired` | 14 | Resolve the offer item; cancel reminder | — | Retry |
-| `staffing.placement.ready` | 14 | `staffing.engagement_starts` (S-26.3, sp) | — | Retry |
+| `quality.challenge.decided`, `standing.appeal.decided` (subject application) | 16, 18 | `vetting.decision_review_outcome` (S-25.8, sp) | – | Retry |
+| `staffing.offer.sent` | 14 | `staffing.offer` (S-26.1, action needed, sp; resolve on accepted/declined/expired) + schedule `staffing.offer_reminder` (S-26.2, respond-by − 48 h, condition: offer open and not opened) | – | Retry |
+| `staffing.offer.revised` | 14 | Withdraw previous offer notification; new `staffing.offer` | – | Retry |
+| `staffing.offer.accepted` / `declined` / `expired` | 14 | Resolve the offer item; cancel reminder | – | Retry |
+| `staffing.placement.ready` | 14 | `staffing.engagement_starts` (S-26.3, sp) | – | Retry |
 | `labs.standard_release.published` | 13 | `labs.standards_change_notice` (S-26.4, rights-locked C3) to practitioners placed on affected engagements (`staffing` query) (lab researchers: next row) | Facts `labs.GetStandardDiff` | Rights path alert |
 | `labs.standard_release.effective` | 13 | `lab.standards_change` (S-30.5, tr) to the lab's researchers (split from the `.published` row in integration round 3) | Facts `labs.GetStandardDiff` | Retry |
 | `labs.standard_release.withdrawn` | 13 | `labs.standards_change_withdrawn` (p1, C3, sp) (`35` R-045) | Facts `labs.GetStandardDiff` | Rights path alert |
-| `labs.engagement_notice.issued`, `staffing.placement.rate_raised` | 13, 14 | `labs.engagement_notice` (S-26.5, rights-locked C3, sp) | — | Rights path alert |
-| `labs.engagement_notice.withdrawn` | 13 | `labs.engagement_notice_withdrawn` (p1, C3, sp) (`35` R-045) | — | Rights path alert |
-| `labs.invoice.overdue` | 13 | `labs.invoice_overdue` (lab, `tenant_role:lab_finance`, category `lab_billing`) (`35` R-045) | — | Retry |
+| `labs.engagement_notice.issued`, `staffing.placement.rate_raised` | 13, 14 | `labs.engagement_notice` (S-26.5, rights-locked C3, sp) | – | Rights path alert |
+| `labs.engagement_notice.withdrawn` | 13 | `labs.engagement_notice_withdrawn` (p1, C3, sp) (`35` R-045) | – | Rights path alert |
+| `labs.invoice.overdue` | 13 | `labs.invoice_overdue` (lab, `tenant_role:lab_finance`, category `lab_billing`) (`35` R-045) | – | Retry |
 | `staffing.placement.ending_notice_issued`, `.ending_notice_amended` | 14 | `staffing.ending_notice` / `staffing.ending_notice_amended` (S-26.6, rights-locked C2/C4, sp) | §4.2 snapshot path; facts `staffing.GetEndingNotice` | Rights path alert |
 | `staffing.placement.ending_notice_withdrawn` | 14 | `staffing.ending_notice_withdrawn` (p1, C2, sp) (`35` R-045) | Facts `staffing.GetEndingNotice` | Rights path alert |
 | `staffing.placement.ended` | 14 | `staffing.engagement_ended` (S-26.7, sp) | Facts `pay.GetStatement` (final) | Retry |
 | `staffing.panel_membership.expected_wait_slipped` | 14 | `staffing.panel_outlook_changed` (S-26.8, p3 nudge, sp); the slip threshold (D-41) lives in 14 and `comms.wait_slip_notify_days` is deleted (`35` R-054) | p3 nudge | Retry |
-| `staffing.waitlist.subscribed` | 14 | `staffing.waitlist_confirm` (M-19 double opt-in; visitor) | — | Retry |
+| `staffing.waitlist.subscribed` | 14 | `staffing.waitlist_confirm` (M-19 double opt-in; visitor) | – | Retry |
 | `pay.statement.published` | 17 | `pay.statement_ready` (S-27.1, sp) | Facts `pay.GetStatement` | Retry |
-| `pay.payout.succeeded` | 17 | `pay.paid` (S-27.2, sp) | — | Retry |
+| `pay.payout.succeeded` | 17 | `pay.paid` (S-27.2, sp) | – | Retry |
 | `pay.pay_run.late`, `pay.late_compensation.issued`, `pay.late_pay.detected` | 17 | `pay.pay_delayed` (S-27.3, rights-locked C5, sp; trigger `pay.late_pay.detected` added by `35` R-045) | Facts `pay.GetLateCompensationLog` | Rights path alert |
-| `pay.cycle.closed` | 17 | Schedule `pay.payout_setup_needed` (S-27.4) when `pay.GetPaySetup` shows no ready method before the pay date | — | Retry |
-| `pay.payout.failed`, `pay.payout.returned` | 17 | `pay.payout_failed` (S-27.5, action needed, sp, resolved on `pay.payout_method.ready`) | — | Retry |
-| `pay.payout_method.needs_attention` | 17 | `pay.payout_method_needs_attention` (action needed, sp, resolved by `pay.payout_method.ready`) (`35` R-045) | — | Retry |
-| `pay.dispute.opened`, `pay.dispute.acknowledged`, `pay.dispute.information_requested`, `pay.dispute.decided`, `pay.hold.created`, `pay.hold.released` | 17 | `pay.dispute_update` (S-27.6, sp; holds rights-locked C5; `.acknowledged` and `.information_requested` added by `35` R-045) | — | Retry |
+| `pay.cycle.closed` | 17 | Schedule `pay.payout_setup_needed` (S-27.4) when `pay.GetPaySetup` shows no ready method before the pay date | – | Retry |
+| `pay.payout.failed`, `pay.payout.returned` | 17 | `pay.payout_failed` (S-27.5, action needed, sp, resolved on `pay.payout_method.ready`) | – | Retry |
+| `pay.payout_method.needs_attention` | 17 | `pay.payout_method_needs_attention` (action needed, sp, resolved by `pay.payout_method.ready`) (`35` R-045) | – | Retry |
+| `pay.dispute.opened`, `pay.dispute.acknowledged`, `pay.dispute.information_requested`, `pay.dispute.decided`, `pay.hold.created`, `pay.hold.released` | 17 | `pay.dispute_update` (S-27.6, sp; holds rights-locked C5; `.acknowledged` and `.information_requested` added by `35` R-045) | – | Retry |
 | `pay.hold.forfeited` | 17 | `pay.hold_forfeited` (p1, rights-locked C5, sp) (`35` R-045) | Facts `pay.ListDisputesAndHolds` | Rights path alert |
-| `pay.tax_document.ready` | 17 (added to 17's §5.3 by `35` R-066; v1) | `pay.tax_document_ready` (S-27.7, sp) | — | Retry |
-| `pay.payout_method.changed` | 17 | `security.payout_method_changed` (p0, all channels, sp) | — | Retry |
+| `pay.tax_document.ready` | 17 (added to 17's §5.3 by `35` R-066; v1) | `pay.tax_document_ready` (S-27.7, sp) | – | Retry |
+| `pay.payout_method.changed` | 17 | `security.payout_method_changed` (p0, all channels, sp) | – | Retry |
 | `pay.reconciliation.exception_raised` | 17 | `staff.reconciliation_exception` (staff alert, `staff_role:finance_approver`) (`35` R-050) | Mirrored as an A-01 query tile | Retry |
 | `standing.account_review.opened` | 18 | `standing.account_review_opened` (S-28.1, rights-locked C4/C5, lock-screen private, sp; `dedupe_key = account_review:<id>`) | §4.2 snapshot path; facts `standing.GetAccountReview` | Rights path alert |
 | `standing.restriction.imposed` | 18 | `standing.restriction_imposed` (rights-locked C4, p1, lock-screen private, sp; deduplicated for 1 h with S-28.1 on the same `account_review_id`, `dedupe_key = account_review:<id>`) (`35` R-042) | Facts `standing.GetAccountReview` | Rights path alert |
-| `standing.account_review.information_requested` | 18 (added to 18's §5.3 by `35` R-066) | `standing.information_requested` (S-28.2, action needed, sp) | — | Rights path alert |
-| `standing.account_review.response_due_soon` | 18 | `standing.response_due_soon` (p1, C4, sp) (`35` R-045) | — | Rights path alert |
-| `standing.appeal.submitted` | 18 | `standing.review_request_received` (S-28.3, sp) | — | Retry |
-| `standing.appeal.extension_requested` | 18 | `standing.appeal_extension_requested` (action needed, p1, sp; resolved by `standing.appeal.deadline_extended`) (`35` R-045) | — | Rights path alert |
+| `standing.account_review.information_requested` | 18 (added to 18's §5.3 by `35` R-066) | `standing.information_requested` (S-28.2, action needed, sp) | – | Rights path alert |
+| `standing.account_review.response_due_soon` | 18 | `standing.response_due_soon` (p1, C4, sp) (`35` R-045) | – | Rights path alert |
+| `standing.appeal.submitted` | 18 | `standing.review_request_received` (S-28.3, sp) | – | Retry |
+| `standing.appeal.extension_requested` | 18 | `standing.appeal_extension_requested` (action needed, p1, sp; resolved by `standing.appeal.deadline_extended`) (`35` R-045) | – | Rights path alert |
 | `standing.appeal.decided`, `standing.account_review.decided` | 18 | `standing.review_outcome` (S-28.4, rights-locked, sp) | Reasoning verbatim from `standing.GetAppealOutcome` | Rights path alert |
 | `standing.restriction.lifted`, `standing.status.changed` (to `good_standing`) | 18 | `standing.standing_restored` (S-28.5, sp) | Dedupe within 1 h across both events | Retry |
-| `platform.sla_clock.breached` (clock `SLA-APPEAL`) | 26 | `standing.review_late` (S-28.6, sp) | — | Retry |
-| `quality.challenge.decided` (review subject) | 16 | `quality.challenge_decided` (S-29 row, sp) | — | Retry |
-| `quality.review.rework_requested` | 16 | `quality.rework_requested` (action needed, sp; resolved by `work.brief.resubmitted`) (`35` R-045) | — | Retry |
+| `platform.sla_clock.breached` (clock `SLA-APPEAL`) | 26 | `standing.review_late` (S-28.6, sp) | – | Retry |
+| `quality.challenge.decided` (review subject) | 16 | `quality.challenge_decided` (S-29 row, sp) | – | Retry |
+| `quality.review.rework_requested` | 16 | `quality.rework_requested` (action needed, sp; resolved by `work.brief.resubmitted`) (`35` R-045) | – | Retry |
 | `quality.submission.not_accepted` | 16 | `quality.submission_not_accepted` (in-app + email, p2, sp) (`35` R-039) | Facts `quality.GetReviewDetail` | Retry |
-| `record.letter.signed`, `record.letter.declined` | 19 | `record.letter_update` (sp) | — | Retry |
+| `record.letter.signed`, `record.letter.declined` | 19 | `record.letter_update` (sp) | – | Retry |
 | `record.level.changed` | 19 | `record.level_changed` (p2, sp) (`35` R-045) | Facts `record.GetLevelProgress` | Retry |
 | `record.entry.finalised` | 19 | `record.entry_finalised` (in-app only, p3, sp) (`35` R-045) | Facts `record.GetRecord` | Retry |
 | `record.description.proposed` | 19 | `record.description_approval_needed` (lab, `tenant_role:lab_admin` and `lab_signer` holding `record_descriptions:approve`, action needed; resolved by `record.description.approved`, `.declined`, `.lapsed`; v1 with `35` R-159) (`35` R-045) | Links to L-04 "Record descriptions" | Retry |
-| `iam.lab_member.invited` | 10 | `iam.lab_invitation` (email only, p2) | — | Retry |
-| `iam.sign_in.new_device` | 10 | `security.new_sign_in` (p0, all verified channels, S-29, cp) (`35` R-044: producer's name) | — | Retry |
+| `iam.lab_member.invited` | 10 | `iam.lab_invitation` (email only, p2) | – | Retry |
+| `iam.sign_in.new_device` | 10 | `security.new_sign_in` (p0, all verified channels, S-29, cp) (`35` R-044: producer's name) | – | Retry |
 | `iam.data_export.ready` | 10 | `iam.data_export_ready` (sp) | Download link points to E-49, never a file link in email | Retry |
-| `iam.account_deletion.scheduled` / `.cancelled` | 10 | `iam.account_deletion_update` (sp) | — | Retry |
-| `iam.account_deletion.completed` | 10 | `comms.on_account_deleted` (registered eraser, not a notification): `platform.IsUnderLegalHold` first; cancel queued messages, delete preferences, quiet hours, in-app notifications and message bodies; keep message metadata with hashes; keep suppression hashes; then `platform.RecordDeletionReceipt(kind = 'account_deletion', closure_id, module = 'comms', status in ('erased','scheduled','held'))` | — | Retry; a missing receipt is reported by 10's `iam.confirm_account_erasures` after `iam.erasure_confirmation_alert_hours` (`35` R-123) |
+| `iam.account_deletion.scheduled` / `.cancelled` | 10 | `iam.account_deletion_update` (sp) | – | Retry |
+| `iam.account_deletion.completed` | 10 | `comms.on_account_deleted` (registered eraser, not a notification): `platform.IsUnderLegalHold` first; cancel queued messages, delete preferences, quiet hours, in-app notifications and message bodies; keep message metadata with hashes; keep suppression hashes; then `platform.RecordDeletionReceipt(kind = 'account_deletion', closure_id, module = 'comms', status in ('erased','scheduled','held'))` | – | Retry; a missing receipt is reported by 10's `iam.confirm_account_erasures` after `iam.erasure_confirmation_alert_hours` (`35` R-123) |
 | `iam.auth_email.sent` | 10 | `comms.RecordAuthEmailDelivery` (not a notification): records the p0 message and counts it against the send budget (`35` R-165) | Token never stored | Retry |
-| `iam.lab_member.suspended`, `iam.lab_member.role_changed` | 10 | Withdraw notifications the member may no longer see; `lab.security_event` (S-30.7) to lab admins (tr) | — | Retry |
+| `iam.lab_member.suspended`, `iam.lab_member.role_changed` | 10 | Withdraw notifications the member may no longer see; `lab.security_event` (S-30.7) to lab admins (tr) | – | Retry |
 | `delivery.batch.delivered` | 21 | `lab.delivery_ready` (S-30.1, tr) + webhook `delivery.ready` (`35` R-055) | Facts `delivery.GetBatch` | Retry |
-| `delivery.batch.ready` | 21 | `staff.batch_ready` (staff alert, `staff_role:delivery_lead@project`) (`35` R-055) | — | Retry |
-| `quality.quality_alert.raised` / `quality.quality_alert.recovered` | 16 | `lab.quality_alert` (S-30.2, tr; dedupe per metric per 24 h; "it recovered" follow-up on `.recovered`) + webhook `quality.alert` (`35` R-044) | — | Retry |
+| `delivery.batch.ready` | 21 | `staff.batch_ready` (staff alert, `staff_role:delivery_lead@project`) (`35` R-055) | – | Retry |
+| `quality.quality_alert.raised` / `quality.quality_alert.recovered` | 16 | `lab.quality_alert` (S-30.2, tr; dedupe per metric per 24 h; "it recovered" follow-up on `.recovered`) + webhook `quality.alert` (`35` R-044) | – | Retry |
 | `quality.investigation.finding_recorded` | 16 | `lab.authenticity_summary` (S-30.3, aggregate per project per day, tr) | No practitioner identifiers | Retry |
-| `quality.pilot.decided` | 16 | `lab.pilot_results` (S-30.4, tr) | — | Retry |
-| `labs.invoice.issued` | 13 | `lab.invoice_ready` (S-30.8, Finance role, tr) | — | Retry |
-| `support.ticket.replied` (staff reply) | 24 | `support.ticket_reply` (with reply route) | — | Retry |
-| `support.ticket.resolved` | 24 | `support.ticket_resolved` (rating ask, reopen window) | — | Retry |
+| `quality.pilot.decided` | 16 | `lab.pilot_results` (S-30.4, tr) | – | Retry |
+| `labs.invoice.issued` | 13 | `lab.invoice_ready` (S-30.8, Finance role, tr) | – | Retry |
+| `support.ticket.replied` (staff reply) | 24 | `support.ticket_reply` (with reply route) | – | Retry |
+| `support.ticket.resolved` | 24 | `support.ticket_resolved` (rating ask, reopen window) | – | Retry |
 | `content.legal_document.published` | 23 | `content.legal_change_notice` to the document's audience when `effective_on` is in the future (S-13 "at least 30 days before") | p2, digest not allowed | Retry |
-| `content.press_request.submitted`, `content.document_request.submitted` | 23 | Acknowledgement to the requester (visitor or lab) and staff in-app task | — | Retry |
-| `ops.welfare_request.acknowledged` | 25 | `ops.welfare_acknowledged` (lock-screen private, sp) | — | Retry |
+| `content.press_request.submitted`, `content.document_request.submitted` | 23 | Acknowledgement to the requester (visitor or lab) and staff in-app task | – | Retry |
+| `ops.welfare_request.acknowledged` | 25 | `ops.welfare_acknowledged` (lock-screen private, sp) | – | Retry |
 | `ops.protective_lock.applied` | 25 | `ops.protective_lock_applied` (`p0_auth_security`, `recipient_rule = contact_point:verified`, never to a contact point changed in the last 72 h); its `comms.message.sent` stops 25's `SLA-LOCK-NOTIFY` (`35` R-043) | Lock-screen private | P1 alert on dead letter |
 | `ops.enforcement_test.failed` | 25 | `staff.enforcement_test_failed` (staff alert, `staff_role:` the commitment owner) (`35` R-050) | Mirrored as an A-01 query tile | Retry |
-| `comms.send_budget.threshold_reached` | 22 | `staff.send_budget_threshold` (staff alert, `staff_role:data_owner`) (`35` R-050) | — | Retry |
-| `comms.webhook_endpoint.disabled` | 22 | `lab.webhook_endpoint_disabled` (S-30.7, `tenant_role:lab_admin` and `lab_engineer`) | — | Retry |
-| `platform.maintenance_window.changed` | 26 | `platform.maintenance_scheduled` (`recipient_query:work.ListPractitionersWithWorkInWindow`: practitioners holding reservations or due dates inside the window, 15 §5.2, Q-COM-12 resolved in integration round 2; S-08 subscribers are notified by Better Stack) (`35` R-063) | — | Retry |
-| `platform.incident.updated` (`affects_tenant_data = true`) | 26 | `platform.tenant_incident_notice` (lab security contacts, `tenant_role:lab_security_reviewer`, category `lab_security`; timing from `C16.lab_breach_notice_hours`, `35` R-131) (`35` R-064) | — | P1 alert on dead letter |
+| `comms.send_budget.threshold_reached` | 22 | `staff.send_budget_threshold` (staff alert, `staff_role:data_owner`) (`35` R-050) | – | Retry |
+| `comms.webhook_endpoint.disabled` | 22 | `lab.webhook_endpoint_disabled` (S-30.7, `tenant_role:lab_admin` and `lab_engineer`) | – | Retry |
+| `platform.maintenance_window.changed` | 26 | `platform.maintenance_scheduled` (`recipient_query:work.ListPractitionersWithWorkInWindow`: practitioners holding reservations or due dates inside the window, 15 §5.2, Q-COM-12 resolved in integration round 2; S-08 subscribers are notified by Better Stack) (`35` R-063) | – | Retry |
+| `platform.incident.updated` (`affects_tenant_data = true`) | 26 | `platform.tenant_incident_notice` (lab security contacts, `tenant_role:lab_security_reviewer`, category `lab_security`; timing from `C16.lab_breach_notice_hours`, `35` R-131) (`35` R-064) | – | P1 alert on dead letter |
 | `iam.mfa_factor.enrolled`, `iam.mfa_factor.removed` | 10 | `security.mfa_changed` (p0, cp; integration round 2) | Locked in-app + email | Retry |
 | `iam.unrecognised_sign_in.reported` | 10 | `security.unrecognised_sign_in` (p0, cp; round 2) | Locked in-app + email | Retry |
-| `iam.lab_member.joined`, `iam.api_key.created`, `iam.api_key.revoked`, `iam.sso_connection.changed` | 10 | `lab.security_event` (S-30.7, `tenant_role:lab_admin`; round 2) | — | Retry |
+| `iam.lab_member.joined`, `iam.api_key.created`, `iam.api_key.revoked`, `iam.sso_connection.changed` | 10 | `lab.security_event` (S-30.7, `tenant_role:lab_admin`; round 2) | – | Retry |
 | `iam.break_glass.invoked` | 10 | `lab.break_glass_access` (p1, `tenant_role:lab_security_reviewer`; round 2) | Locked in-app + email | Rights path alert |
 | `iam.staff_access.granted`, `.revoked`, `.expired`; `iam.access_request.submitted`; `iam.access_review.opened` | 10 | `staff.access_changed` (`event_user:staff_member_id`); `staff.access_request`, `staff.access_review_opened` (`staff_role:security_admin`) (round 2) | A-29 | Retry |
-| `profile.cv.parse_failed` | 11 | `profile.cv_parse_failed` (sp, condition: left E-02; round 2) | — | Retry |
+| `profile.cv.parse_failed` | 11 | `profile.cv_parse_failed` (sp, condition: left E-02; round 2) | – | Retry |
 | `profile.credential.verified`, `.unverifiable`, `.expired`, `.needs_attention`, `.withdrawn`; `profile.identity_verification.passed`, `.manual_review_requested` | 11 | `profile.verification_update` (sp); `.needs_attention` → `profile.credential_needs_attention` (action needed, resolved by `.verified`, `.withdrawn`) (round 2) | Facts `profile.GetVerificationStatus` | Retry |
 | `profile.background_check.required`, `.started`, `.declined`, `.completed`, `.expired` (v1) | 11 | `profile.background_check_update` (sp; `.required` is action needed, resolved by `.started`, `.declined`) (round 2) | E-10 | Retry |
 | `vetting.application.checklist_reopened` | 12 | `vetting.checklist_reopened` (action needed, sp; resolved by `vetting.application.completed`, `.withdrawn`) (round 2) | In-app | Retry |
-| `vetting.application.completed`, `vetting.application.information_provided`, `vetting.application.withdrawn` | 12 | Resolve only: `.completed` resolves S-25.2 and `vetting.information_requested`; `.information_provided` resolves `vetting.information_requested`; `.withdrawn` cancels the S-25.2/S-25.4 schedules (round 2) | — | Retry |
+| `vetting.application.completed`, `vetting.application.information_provided`, `vetting.application.withdrawn` | 12 | Resolve only: `.completed` resolves S-25.2 and `vetting.information_requested`; `.information_provided` resolves `vetting.information_requested`; `.withdrawn` cancels the S-25.2/S-25.4 schedules (round 2) | – | Retry |
 | `vetting.qualification_attempt.submitted`, `.expired`, `.withdrawn`; `vetting.qualification_result.issued` | 12 | `vetting.qualification_submitted`, `vetting.qualification_ended`, `vetting.qualification_result` (sp; round 2) | Facts `vetting.GetQualificationResult` | Retry |
-| `vetting.screening_conversation.booked`, `.completed` (v1) | 12 | `vetting.screening_update` (sp, reminder 24 h before; round 2) | — | Retry |
+| `vetting.screening_conversation.booked`, `.completed` (v1) | 12 | `vetting.screening_update` (sp, reminder 24 h before; round 2) | – | Retry |
 | `labs.lead.submitted` | 13 | `labs.lead_received` (visitor, `requester`) + `staff.lab_lead_submitted` (`staff_role:delivery_lead`) (round 2) | Facts `labs.GetLead` | Retry |
-| `labs.project_scope.submitted`, `labs.project_scope.returned`, `labs.sow.changes_requested`, `labs.sow.sent` | 13 | `staff.scope_submitted`; `lab.scope_returned` (action needed, `tenant_role:lab_project_manager`); `staff.sow_changes_requested`; `.sow.sent` resolves only (round 2) | — | Retry |
+| `labs.project_scope.submitted`, `labs.project_scope.returned`, `labs.sow.changes_requested`, `labs.sow.sent` | 13 | `staff.scope_submitted`; `lab.scope_returned` (action needed, `tenant_role:lab_project_manager`); `staff.sow_changes_requested`; `.sow.sent` resolves only (round 2) | – | Retry |
 | `labs.standard_version.submitted`, `labs.standard_version.approved` | 13 | `staff.standard_approval_needed` (`staff_role:qa_lead@tenant`) and `lab.standard_approval_needed` (`tenant_role:lab_researcher`), each when its side has not approved; `.approved` resolves both and sends `lab.standard_version_approved` (round 2) | Facts `labs.GetStandardVersion` | Retry |
 | `labs.training_module.published` | 13 | `labs.training_required` (`recipient_query:staffing.ListActivePlacements`, condition `is_required`; resolved by `work.training.completed`) (round 2) | Action needed | Retry |
-| `labs.engagement_notice.acknowledged` | 13 | Resolve only: the practitioner's `labs.engagement_notice` item (round 2) | — | Retry |
-| `labs.invoice.paid` | 13 | `lab.invoice_paid` (`tenant_role:lab_finance`); resolves `labs.invoice_overdue` (round 2) | — | Retry |
-| `labs.project.paused`, `labs.project.resumed`, `labs.project.pause_deadline_reached`, `labs.project.phase_changed` | 13 | `lab.project_paused` (`tenant_role:lab_admin`); `lab.pause_deadline_reached` + `staff.pause_deadline_reached` (action needed; resolved by `.resumed` or `.phase_changed`) (round 2) | — | Retry |
+| `labs.engagement_notice.acknowledged` | 13 | Resolve only: the practitioner's `labs.engagement_notice` item (round 2) | – | Retry |
+| `labs.invoice.paid` | 13 | `lab.invoice_paid` (`tenant_role:lab_finance`); resolves `labs.invoice_overdue` (round 2) | – | Retry |
+| `labs.project.paused`, `labs.project.resumed`, `labs.project.pause_deadline_reached`, `labs.project.phase_changed` | 13 | `lab.project_paused` (`tenant_role:lab_admin`); `lab.pause_deadline_reached` + `staff.pause_deadline_reached` (action needed; resolved by `.resumed` or `.phase_changed`) (round 2) | – | Retry |
 | `staffing.waitlist.notified` | 14 | `staffing.waitlist_opening` (visitor, `requester`; M-19) (round 2) | Facts `staffing.GetWaitlistContact` | Retry |
-| `staffing.offer.withdrawn` | 14 | `staffing.offer_withdrawn` (sp); resolves `staffing.offer`, cancels the reminder (round 2) | — | Retry |
-| `staffing.placement.extended`, `staffing.panel_membership.left` | 14 | `staffing.placement_extended`; `staffing.panel_left` (v1) (sp; round 2) | — | Retry |
-| `staffing.referral.attributed`, `.qualified`, `.not_eligible` (v1) | 14 | `staffing.referral_update` (`recipient_query:staffing.GetReferrals`; round 2) | — | Retry |
+| `staffing.offer.withdrawn` | 14 | `staffing.offer_withdrawn` (sp); resolves `staffing.offer`, cancels the reminder (round 2) | – | Retry |
+| `staffing.placement.extended`, `staffing.panel_membership.left` | 14 | `staffing.placement_extended`; `staffing.panel_left` (v1) (sp; round 2) | – | Retry |
+| `staffing.referral.attributed`, `.qualified`, `.not_eligible` (v1) | 14 | `staffing.referral_update` (`recipient_query:staffing.GetReferrals`; round 2) | – | Retry |
 | `work.item_import.completed`, `work.item_import.failed` | 15 | `lab.item_import_result` (v1, `tenant_role:lab_project_manager`; round 2) | Facts `work.GetItemImport` | Retry |
-| `work.brief.returned`, `work.brief.voided` | 15 | `work.brief_returned` (v1, in-app, sp; round 2) | — | Retry |
-| `work.time_correction.requested`, `work.time_correction.decided` | 15 | `staff.time_correction_review` (`staff_role:delivery_lead@tenant`, resolved by `.decided`); `work.time_correction_decided` (sp, not for `auto_accepted`) (round 2) | — | Retry |
+| `work.brief.returned`, `work.brief.voided` | 15 | `work.brief_returned` (v1, in-app, sp; round 2) | – | Retry |
+| `work.time_correction.requested`, `work.time_correction.decided` | 15 | `staff.time_correction_review` (`staff_role:delivery_lead@tenant`, resolved by `.decided`); `work.time_correction_decided` (sp, not for `auto_accepted`) (round 2) | – | Retry |
 | `work.problem_report.submitted`, `.acknowledged`, `.resolved` | 15 | `work.problem_report_update` (sp, lock-screen private; W-08 acknowledgement) (round 2) | Facts `work.ListProblemReports` | Retry |
-| `work.brief.resubmitted`, `work.training.completed` | 15 | Resolve only: `quality.rework_requested` (`35` R-045); `labs.training_required` (round 2) | — | Retry |
-| `quality.review.approved`, `quality.review.escalated` | 16 | `quality.review_completed` (sp, in-app, not for `purpose = qualification`); `staff.review_escalated` (`staff_role:qa_lead@project`) (round 2) | — | Retry |
+| `work.brief.resubmitted`, `work.training.completed` | 15 | Resolve only: `quality.rework_requested` (`35` R-045); `labs.training_required` (round 2) | – | Retry |
+| `quality.review.approved`, `quality.review.escalated` | 16 | `quality.review_completed` (sp, in-app, not for `purpose = qualification`); `staff.review_escalated` (`staff_role:qa_lead@project`) (round 2) | – | Retry |
 | `quality.challenge.submitted`, `quality.challenge.assigned` | 16 | `quality.challenge_update` (sp; round 2) | Facts `quality.GetChallenge` | Retry |
-| `quality.calibration_round.completed`, `quality.gold_item.disputed` | 16 | `quality.calibration_result` (sp); `staff.gold_item_disputed` (`staff_role:qa_lead`) (round 2) | — | Retry |
-| `quality.referee.qualified`, `quality.referee.status_changed`, `quality.referee.calibration_flagged`, `quality.lab_issue.raised`, `quality.lab_issue.resolved` (v1) | 16 | `quality.referee_status` (sp); `staff.referee_calibration_flagged`; `quality.lab_issue_raised` (`recipient_query:quality.GetLabIssue`); `lab.lab_issue_resolved` (round 2) | — | Retry |
-| `pay.tax_form.status_changed`, `pay.tax_form.submitted` | 17 | `pay.tax_form_status` (action needed, sp; resolved by `.submitted`) (round 2) | — | Retry |
-| `pay.pay_rail.changed` | 17 | `pay.pay_rail_changed` (`recipient_query:pay.ListPayeesOnRail`; round 2) | — | Retry |
-| `standing.appeal.escalated`, `standing.appeal.information_added`, `standing.appeal.withdrawn` | 18 | `staff.appeal_escalated` (`staff_role:appeals_lead`); `staff.appeal_information_added` (`recipient_query:standing.GetAppealCase`); `.withdrawn` resolves `standing.appeal_extension_requested` (round 2) | — | Retry |
-| `standing.chain.verification_failed` | 18 | `staff.chain_verification_failed` (p0, `staff_role:security_admin`; round 2; 26 opens the incident, `35` R-050) | — | P1 alert on dead letter |
-| `record.letter.signer_assigned` (v1) | 19 | `record.letter_signer_task` (action needed, `event_user:signer_user_id`; resolved by `record.letter.signed`, `.declined`) (round 2) | — | Retry |
+| `quality.calibration_round.completed`, `quality.gold_item.disputed` | 16 | `quality.calibration_result` (sp); `staff.gold_item_disputed` (`staff_role:qa_lead`) (round 2) | – | Retry |
+| `quality.referee.qualified`, `quality.referee.status_changed`, `quality.referee.calibration_flagged`, `quality.lab_issue.raised`, `quality.lab_issue.resolved` (v1) | 16 | `quality.referee_status` (sp); `staff.referee_calibration_flagged`; `quality.lab_issue_raised` (`recipient_query:quality.GetLabIssue`); `lab.lab_issue_resolved` (round 2) | – | Retry |
+| `pay.tax_form.status_changed`, `pay.tax_form.submitted` | 17 | `pay.tax_form_status` (action needed, sp; resolved by `.submitted`) (round 2) | – | Retry |
+| `pay.pay_rail.changed` | 17 | `pay.pay_rail_changed` (`recipient_query:pay.ListPayeesOnRail`; round 2) | – | Retry |
+| `standing.appeal.escalated`, `standing.appeal.information_added`, `standing.appeal.withdrawn` | 18 | `staff.appeal_escalated` (`staff_role:appeals_lead`); `staff.appeal_information_added` (`recipient_query:standing.GetAppealCase`); `.withdrawn` resolves `standing.appeal_extension_requested` (round 2) | – | Retry |
+| `standing.chain.verification_failed` | 18 | `staff.chain_verification_failed` (p0, `staff_role:security_admin`; round 2; 26 opens the incident, `35` R-050) | – | P1 alert on dead letter |
+| `record.letter.signer_assigned` (v1) | 19 | `record.letter_signer_task` (action needed, `event_user:signer_user_id`; resolved by `record.letter.signed`, `.declined`) (round 2) | – | Retry |
 | `record.promotion.submitted`, `.assigned`, `.withdrawn`, `.decided`; `record.entry.superseded` (v1) | 19 | `record.promotion_update` (in-app); `record.promotion_decided` (not for `promoted`); `record.entry_updated` (in-app) (sp; round 2) | Facts `record.GetPromotionApplication`, `record.GetRecord` | Retry |
 | `platform.sla_clock.at_risk` (`SLA-PROMOTION`; support clocks) | 26 | `staff.promotion_decision_at_risk` (`staff_role:qa_lead`, v1); `staff.ticket_at_risk` (`staff_role:support_agent`, v1) (round 2) | Condition on `clock_code` / `owner_module` | Retry |
 | `ledger.quarter.published` (v1) | 20 | `ledger.first_edition` (`topic:ledger_first_edition`, `p4_bulk`, first publication only; round 2) | Facts `ledger.GetPublicLedger` | Retry |
-| `delivery.batch.accepted`, `.rework_requested`, `.superseded` | 21 | Resolve the S-30.1 acceptance item; `decision = auto_accepted` → `lab.batch_auto_accepted` (v1); `.rework_requested` → `staff.batch_rework_requested` (`staff_role:delivery_lead@project`) (round 2; no lab-side notice, §2.2 review list) | — | Retry |
-| `delivery.destination.failed`, `delivery.schedule.revised`, `delivery.datasheet.generated` (`version_no > 1`), `delivery.batch.content_deleted` | 21 | `lab.delivery_destination_failed` (`lab_engineer`); `lab.delivery_schedule_changed` (`lab_project_manager`); `lab.datasheet_corrected` (`lab_researcher`); `lab.batch_content_deleted` (`lab_security_reviewer`) (round 2) | — | Retry |
+| `delivery.batch.accepted`, `.rework_requested`, `.superseded` | 21 | Resolve the S-30.1 acceptance item; `decision = auto_accepted` → `lab.batch_auto_accepted` (v1); `.rework_requested` → `staff.batch_rework_requested` (`staff_role:delivery_lead@project`) (round 2; no lab-side notice, §2.2 review list) | – | Retry |
+| `delivery.destination.failed`, `delivery.schedule.revised`, `delivery.datasheet.generated` (`version_no > 1`), `delivery.batch.content_deleted` | 21 | `lab.delivery_destination_failed` (`lab_engineer`); `lab.delivery_schedule_changed` (`lab_project_manager`); `lab.datasheet_corrected` (`lab_researcher`); `lab.batch_content_deleted` (`lab_security_reviewer`) (round 2) | – | Retry |
 | `support.ticket.opened` | 24 | `support.ticket_acknowledged` (`requester`, not for the privacy route or system tickets); lab `p1` → `staff.lab_p1_page` (`staff_role:delivery_lead@tenant`) and, on `lab_security`, `staff.lab_p1_security_page` (`staff_role:security_admin`) (round 2) | Facts `support.GetTicketNotificationFacts` | P1 alert on dead letter (paging) |
-| `support.ticket.overdue`, `support.ticket.assigned`, `support.ticket.escalated` | 24 | `support.ticket_overdue` (`requester`); `staff.ticket_overdue` (v1); `staff.ticket_assigned` (v1); `staff.ticket_escalated` (v1) (round 2) | — | Retry |
+| `support.ticket.overdue`, `support.ticket.assigned`, `support.ticket.escalated` | 24 | `support.ticket_overdue` (`requester`); `staff.ticket_overdue` (v1); `staff.ticket_assigned` (v1); `staff.ticket_escalated` (v1) (round 2) | – | Retry |
 | `support.privacy_request.opened`, `support.privacy_request.decided` | 24 | `support.privacy_request_received`; `support.privacy_request_decided` (`p1_rights`, locked) (`requester`; round 2) | Facts `support.GetPrivacyRequest` | Rights path alert |
-| `support.advocate.assigned`, `support.advocate.case_notified`, `support.account_team.changed` (v1) | 24 | `support.advocate_assigned` (sp, in-app); `staff.advocate_case_opened` (`event_user:advocate_staff_member_id`); `lab.account_team_changed` (`tenant_role:lab_admin`) (round 2) | — | Retry |
+| `support.advocate.assigned`, `support.advocate.case_notified`, `support.account_team.changed` (v1) | 24 | `support.advocate_assigned` (sp, in-app); `staff.advocate_case_opened` (`event_user:advocate_staff_member_id`); `lab.account_team_changed` (`tenant_role:lab_admin`) (round 2) | – | Retry |
 | `content.diligence_document.published` (`category = ownership`), `content.legal_document.published` (`subprocessors`), `content.document.published` (`research_article`), `content.benchmark.published` | 23 | `content.ownership_update` (`topic:ownership`) and `lab.ownership_change` (v1, all lab admins); `content.subprocessors_update` (`topic:subprocessors`); `content.research_update` (v1, `topic:research`) (round 2) | Subscribers from `content.ListTopicSubscribers` | Retry |
-| `content.document_request.fulfilled`, `content.open_door.forwarded` (v1) | 23 | `content.document_request_fulfilled` (`requester`); `content.open_door_request` (`event_user:practitioner_ids`, C21) (round 2) | — | Retry |
-| `content.subscription.pending` | 23 | `content.subscription_confirm` (`requester`; the one double-opt-in confirmation email, 23 §5.3) | Facts `content.GetSubscriptionContact` — address and confirm token are read at send time, never carried in the event; `stillRelevant: false` on an already-confirmed address cancels the send | Retry |
+| `content.document_request.fulfilled`, `content.open_door.forwarded` (v1) | 23 | `content.document_request_fulfilled` (`requester`); `content.open_door_request` (`event_user:practitioner_ids`, C21) (round 2) | – | Retry |
+| `content.subscription.pending` | 23 | `content.subscription_confirm` (`requester`; the one double-opt-in confirmation email, 23 §5.3) | Facts `content.GetSubscriptionContact`, address and confirm token are read at send time, never carried in the event; `stillRelevant: false` on an already-confirmed address cancels the send | Retry |
 | `ops.welfare_request.opened` | 25 | `staff.welfare_request_opened` (`p1_rights`, `staff_role:welfare_lead`, ignores quiet hours, lock-screen private; resolved by `ops.welfare_request.acknowledged`) (round 2; C14) | Facts `ops.GetWelfareOverview` | P1 alert on dead letter |
 | `ops.protective_lock.reviewed`, `ops.protective_lock.released` | 25 | `ops.protective_lock_update` (p0, cp; round 2) | Lock-screen private | P1 alert on dead letter |
-| `ops.case.restriction_proposed`, `ops.signal.recorded` (`critical`), `ops.commitment.claimability_changed`, `ops.protected.stepped_away`, `ops.protected.cap_reached` (v1) | 25 | `staff.restriction_approval_needed` (`staff_role:ts_lead`); `staff.critical_signal` (`staff_role:ts_lead`); `staff.claimability_changed` (commitment owner); `ops.protected_status` (sp, in-app) (round 2) | — | Retry |
-| `pay.payout_method.ready`, `standing.appeal.deadline_extended`, `record.description.approved` / `.declined` / `.lapsed` | 17, 18, 19 | Resolve only: `pay.payout_failed` and `pay.payout_method_needs_attention` (on `pay.payout_method.ready`); `standing.appeal_extension_requested` (on `standing.appeal.deadline_extended`); `record.description_approval_needed` (on the three description events). These are `resolve_on_events` of the types above, listed as their own row in integration round 3 so the generated subscriber covers them | — | Retry |
-| Every event in §5.3.1's "Source event" column | various | `comms.webhook_fanout` (not a notification): §4.6 | — | Retry |
+| `ops.case.restriction_proposed`, `ops.signal.recorded` (`critical`), `ops.commitment.claimability_changed`, `ops.protected.stepped_away`, `ops.protected.cap_reached` (v1) | 25 | `staff.restriction_approval_needed` (`staff_role:ts_lead`); `staff.critical_signal` (`staff_role:ts_lead`); `staff.claimability_changed` (commitment owner); `ops.protected_status` (sp, in-app) (round 2) | – | Retry |
+| `pay.payout_method.ready`, `standing.appeal.deadline_extended`, `record.description.approved` / `.declined` / `.lapsed` | 17, 18, 19 | Resolve only: `pay.payout_failed` and `pay.payout_method_needs_attention` (on `pay.payout_method.ready`); `standing.appeal_extension_requested` (on `standing.appeal.deadline_extended`); `record.description_approval_needed` (on the three description events). These are `resolve_on_events` of the types above, listed as their own row in integration round 3 so the generated subscriber covers them | – | Retry |
+| Every event in §5.3.1's "Source event" column | various | `comms.webhook_fanout` (not a notification): §4.6 | – | Retry |
 
 ## 6. Permissions and RLS policies
 
@@ -1442,23 +1442,23 @@ Permissions introduced (added to the role catalogue in 10): `templates:read`, `t
 
 | Action | practitioner | lab_admin | lab_engineer | other lab roles | comms_editor | content_designer | legal_approver | support_agent | security_admin | system |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `ListNotifications`, `MarkNotificationRead`, `MarkAllNotificationsRead` | own | own | own | own | own | own | own | own | own | — |
-| `ResolveActionNotification` | own (where allowed) | own | own | own | — | — | — | — | — | ✓ |
-| `Get/SetNotificationPreferences`, `SetQuietHours` | own | own | own | own | own | own | own | scoped (on request, audited) | — | — |
-| `Unsubscribe` (token) | own | own | own | own | — | — | — | — | — | — |
-| `GetDeliverabilityStatus` | own | own | own | own | ✓ | — | — | ✓ | — | ✓ |
-| `ListTemplates`, `PreviewTemplate` | — | — | — | — | ✓ | ✓ | ✓ | ✓ | — | ✓ |
-| `SaveTemplateDraft`, `SubmitTemplateVersion` | — | — | — | — | ✓ | ✓ | — | — | — | — |
-| `PublishTemplateVersion` (non-rights) | — | — | — | — | 2p | — | 2p | — | — | — |
-| `PublishTemplateVersion` (rights C2/C3/C4/C5) | — | — | — | — | — | — | 2p | — | — | — |
-| `SendTestMessage` | — | — | — | — | ✓ (self) | ✓ (self) | ✓ (self) | — | — | — |
-| `GetMessageSnapshot`, `ListMessagesForSubject` | own | — | — | — | ✓ | — | ✓ | ✓ | — | ✓ |
-| `LiftSuppression` | — | — | — | — | ✓ | — | — | ✓ | — | — |
-| `GetSendCapacity` | — | — | — | — | ✓ | — | — | — | ✓ | ✓ (any staff page preflight) |
-| `Register/Verify/Rotate/Enable/ReplayWebhook…` | — | ✓ | ✓ | — | — | — | — | — | — | — |
-| `DisableWebhookEndpoint`, `RevokeWebhookEndpoint` | — | ✓ | ✓ | — | — | — | — | — | ✓ | ✓ (auto-disable) |
-| `ListWebhookEndpoints`, `ListWebhookDeliveries` | — | ✓ | ✓ | `lab_security_reviewer` ✓ | — | — | — | scoped | ✓ | ✓ |
-| `Notify`, `DeliverMessage`, `DeliverWebhook`, `SendDigest`, `ApplyProviderStatus`, `ReceiveInboundEmail`, `RecordAuthEmailDelivery` | — | — | — | — | — | — | — | — | — | ✓ |
+| `ListNotifications`, `MarkNotificationRead`, `MarkAllNotificationsRead` | own | own | own | own | own | own | own | own | own | – |
+| `ResolveActionNotification` | own (where allowed) | own | own | own | – | – | – | – | – | ✓ |
+| `Get/SetNotificationPreferences`, `SetQuietHours` | own | own | own | own | own | own | own | scoped (on request, audited) | – | – |
+| `Unsubscribe` (token) | own | own | own | own | – | – | – | – | – | – |
+| `GetDeliverabilityStatus` | own | own | own | own | ✓ | – | – | ✓ | – | ✓ |
+| `ListTemplates`, `PreviewTemplate` | – | – | – | – | ✓ | ✓ | ✓ | ✓ | – | ✓ |
+| `SaveTemplateDraft`, `SubmitTemplateVersion` | – | – | – | – | ✓ | ✓ | – | – | – | – |
+| `PublishTemplateVersion` (non-rights) | – | – | – | – | 2p | – | 2p | – | – | – |
+| `PublishTemplateVersion` (rights C2/C3/C4/C5) | – | – | – | – | – | – | 2p | – | – | – |
+| `SendTestMessage` | – | – | – | – | ✓ (self) | ✓ (self) | ✓ (self) | – | – | – |
+| `GetMessageSnapshot`, `ListMessagesForSubject` | own | – | – | – | ✓ | – | ✓ | ✓ | – | ✓ |
+| `LiftSuppression` | – | – | – | – | ✓ | – | – | ✓ | – | – |
+| `GetSendCapacity` | – | – | – | – | ✓ | – | – | – | ✓ | ✓ (any staff page preflight) |
+| `Register/Verify/Rotate/Enable/ReplayWebhook…` | – | ✓ | ✓ | – | – | – | – | – | – | – |
+| `DisableWebhookEndpoint`, `RevokeWebhookEndpoint` | – | ✓ | ✓ | – | – | – | – | – | ✓ | ✓ (auto-disable) |
+| `ListWebhookEndpoints`, `ListWebhookDeliveries` | – | ✓ | ✓ | `lab_security_reviewer` ✓ | – | – | – | scoped | ✓ | ✓ |
+| `Notify`, `DeliverMessage`, `DeliverWebhook`, `SendDigest`, `ApplyProviderStatus`, `ReceiveInboundEmail`, `RecordAuthEmailDelivery` | – | – | – | – | – | – | – | – | – | ✓ |
 
 `2p` here means author and publisher must be different people (§3.1). Staff `own` rows are ops-host notifications (`audience_host = 'ops'`).
 
@@ -1504,7 +1504,7 @@ Every cron job below is a `platform.schedules` row declared in `jobs.ts` and dis
 |---|---|---|---|---|
 | `comms.notify_from_catalogue` (the generic subscriber) | Outbox events in §5.4 (union of catalogue `trigger_events` and `resolve_on_events`) via the `domain-events` queue | `(consumer, event_id)` receipt | `Notify` / `ScheduleNotification` / `ResolveActionNotification` | Backoff, dead letter after 8 attempts (`maxAttempts` in the subscriber registry, `35` R-134); rights types → P1 alert |
 | `comms.deliver_messages` | `email` queue; plus `* * * * *` sweep of `queued` with `scheduled_for <= now()` | message ID (provider idempotency key) | §4.3 with budget | Provider outage → retries; > 15 min outage → Better Stack alert; status page not affected |
-| `comms.sweep_deferred` | `* * * * *` | message ID | `deferred` → `queued` when due | — |
+| `comms.sweep_deferred` | `* * * * *` | message ID | `deferred` → `queued` when due | – |
 | `comms.run_scheduled_notifications` | `*/5 * * * *` | `(scheduled_id, due_at)` | Re-check condition, fire or cancel | Condition query error → retry next run; 3 errors → cancel + alert |
 | `comms.send_digests` | `5 * * * *` (hourly; sends to users whose local 07:30 fell in the last hour) | `(user_id, period_start)` | Build digest messages | Skip and retry next hour |
 | `comms.apply_provider_status` | `webhooks-in` queue (Resend events) | `provider_event_id` | `ApplyProviderStatus` | Dead letter → alert |
@@ -1512,10 +1512,10 @@ Every cron job below is a `platform.schedules` row declared in `jobs.ts` and dis
 | `comms.deliver_webhooks` | `webhooks-out` queue (declared by 26, `35` R-134) + retry sweep as a `platform.schedules` row every minute | delivery ID + attempt no | §4.6 | Per-endpoint backoff; auto-disable; never blocks other tenants (one consumer invocation per delivery) |
 | `comms.reconcile_provider_status` | `17 * * * *` | message ID | `sent` > 24 h → query Resend | Leaves status; alerts if > 5% unknown |
 | `comms.budget_monitor` | `*/15 * * * *` and `1 0 * * *` (create next day row; `1 0 1 * *` month row) | `(provider, period, period_start)` | 70% and upgrade-trigger alerts (`staff.send_budget_threshold`, `35` R-050); daily usage metric read by 26's `platform.check_quota_usage` (`35` R-150) | Alert to `data_owner` through the catalogue + A-01 query tile |
-| `comms.rights_delivery_watch` | `*/10 * * * *` | message ID | Rights emails not `sent` after `comms.rights_email_alert_minutes` (60) → P1 alert with message ref | — |
-| `comms.lint_drift` | `23 3 * * *` | `(template_version_id, lint_rule_version)` | Re-lint published versions against the current rule version; warnings to A-30 | — |
+| `comms.rights_delivery_watch` | `*/10 * * * *` | message ID | Rights emails not `sent` after `comms.rights_email_alert_minutes` (60) → P1 alert with message ref | – |
+| `comms.lint_drift` | `23 3 * * *` | `(template_version_id, lint_rule_version)` | Re-lint published versions against the current rule version; warnings to A-30 | – |
 | `comms.sync_catalogue` | Two-phase release sync (ADR-0032, `35` R-143): validated by `platform.release_preflight` before the traffic switch, applied by `platform.release_sync` after it | catalogue version | Preflight runs `comms.catalogue_complete` (active type without a published template, or a person-notifying event with no type) and can fail the deploy cleanly; the apply step upserts `notification_types`, and a failure there rolls the Worker back | Deploy blocked (preflight) or Worker rolled back (apply) |
-| `comms.expire_reply_routes` | `41 2 * * *` | route ID | Mark expired; retention deletes after 30 days | — |
+| `comms.expire_reply_routes` | `41 2 * * *` | route ID | Mark expired; retention deletes after 30 days | – |
 | Retention (26 executor) | Daily (platform) | policy + row | Message bodies after 13 months, inbound after 90 days, deliveries after 90 days, scheduled after 30 days | Receipt in `platform.deletion_receipts` |
 
 ## 8. Integrations
@@ -1528,15 +1528,15 @@ Every cron job below is a `platform.schedules` row declared in `jobs.ts` and dis
 | Supabase Auth Send Email Hook | in (to 10's handler) | 10's `AuthEmailHook` at `/api/hooks/auth-email` uses 22's `comms.RenderAuthEmail` and `EmailPort`; 22 records the send from `iam.auth_email.sent` (`35` R-165) | User, email, action type, token data | Our error → Supabase shows failure, user retries (S-02/S-03) | Auth Hooks available on Free (`02` row 6) |
 | Supabase Realtime | out | `NotificationSignal.publish(userId)` | Signal only (no payload facts) | Missed signal → client re-reads on focus/reconnect | Free: concurrency and message caps **[assumption: 200 concurrent connections, 2 M messages/month; verify]**; Pro at the DB upgrade (`02` row 5) |
 | Cloudflare Queues (`domain-events`, `email`, `webhooks-in`, `webhooks-out`, declared by 26 with their DLQs) | both | `EventBus`, `JobScheduler` (ADR-0020, which supersedes ADR-0003; `35` R-134) | Event, message and delivery IDs only | Dead-letter queue → `MarkConsumerDead`, alert | Included in Workers Paid: 1 M ops/month |
-| Lab webhook receivers | out | `WebhookSender.post(endpoint, body, signature)` | §5.3.1 catalogue | Retries, auto-disable, replay | — |
-| SMS / WhatsApp provider | out | `SmsSender` (v1) | Lock-screen-safe text, links only to `app.` | — | Deferred; pay-per-use vendor chosen by ADR (`02` row 34, D-52) |
-| Web Push | out | `PushSender` (v1) | VAPID-signed push | — | Free; PWA (D-81) |
-| 10 IAM | in (queries) | `iam.GetActorContext`, contact points, `ListLabMembers`, `CheckPermission` | Recipient, verified addresses, roles | Query failure → retry the consumer | — |
-| 23 Content | in (query) | `content.GetCopyGate` | Live / pre-live variant text keys | Unknown gate → publish blocked; render uses pre-live (fail closed, AP11) | — |
-| 25 Ops | in (query) | `ops.GetCommitmentStatus` | Claimability per C-ID | Unknown → pre-live | — |
-| Producing modules | in (queries) | Target-page queries listed in §5.4 | Facts | Failure → retry; never render without facts | — |
-| 18 Standing | out (query consumer) | `comms.RenderPractitionerNotice` called by deciding modules; `standing.GetDecisionRecord` read by Comms | Snapshot text and template version | Drift → send stored snapshot (§4.2) | — |
-| 26 Platform | SK | Outbox, receipts, `RecordAudit`, `getParameter`, `IssueSignedUrl`, `webhook_inbox` | — | — | — |
+| Lab webhook receivers | out | `WebhookSender.post(endpoint, body, signature)` | §5.3.1 catalogue | Retries, auto-disable, replay | – |
+| SMS / WhatsApp provider | out | `SmsSender` (v1) | Lock-screen-safe text, links only to `app.` | – | Deferred; pay-per-use vendor chosen by ADR (`02` row 34, D-52) |
+| Web Push | out | `PushSender` (v1) | VAPID-signed push | – | Free; PWA (D-81) |
+| 10 IAM | in (queries) | `iam.GetActorContext`, contact points, `ListLabMembers`, `CheckPermission` | Recipient, verified addresses, roles | Query failure → retry the consumer | – |
+| 23 Content | in (query) | `content.GetCopyGate` | Live / pre-live variant text keys | Unknown gate → publish blocked; render uses pre-live (fail closed, AP11) | – |
+| 25 Ops | in (query) | `ops.GetCommitmentStatus` | Claimability per C-ID | Unknown → pre-live | – |
+| Producing modules | in (queries) | Target-page queries listed in §5.4 | Facts | Failure → retry; never render without facts | – |
+| 18 Standing | out (query consumer) | `comms.RenderPractitionerNotice` called by deciding modules; `standing.GetDecisionRecord` read by Comms | Snapshot text and template version | Drift → send stored snapshot (§4.2) | – |
+| 26 Platform | SK | Outbox, receipts, `RecordAudit`, `getParameter`, `IssueSignedUrl`, `webhook_inbox` | – | – | – |
 
 ## 9. Page mapping
 
@@ -1545,7 +1545,7 @@ Every cron job below is a `platform.schedules` row declared in `jobs.ts` and dis
 | E-48 | Settings: notifications | MVP | Primary | `GetNotificationPreferences`, `GetDeliverabilityStatus`; 11 `GetProfile` (looking-for-work state); 10 contact points | `SetNotificationPreferences`, `SetQuietHours`; 11 `PauseLookingForWork` / `ResumeLookingForWork` |
 | E-55 | Notifications centre | MVP | Primary | `ListNotifications` | `MarkNotificationRead`, `MarkAllNotificationsRead`, `ResolveActionNotification` |
 | A-30 | Notification template manager | MVP | Primary | `ListTemplates`, `PreviewTemplate`, `GetSendCapacity` (deliverability tab), 23 `GetCopyGate` | `SaveTemplateDraft`, `SubmitTemplateVersion`, `RequestTemplateChanges`, `PublishTemplateVersion`, `RetireTemplate`, `SendTestMessage`, `LiftSuppression` |
-| S-24 | Email: transactional template system | MVP | Primary (shell and rules) | `PreviewTemplate` | — (system) |
+| S-24 | Email: transactional template system | MVP | Primary (shell and rules) | `PreviewTemplate` |, (system) |
 | S-25 | Email set: application | MVP | Primary | Facts: 12 `GetApplicationStatus`, `GetQualificationResult` | `Notify`, `ScheduleNotification` |
 | S-26 | Email set: engagement | MVP | Primary | Facts: 14 `GetOffer`, `GetEndingNotice`, `GetOnboarding`; 13 `GetStandardDiff`, `ListEngagementNotices` | `Notify`, `ScheduleNotification` |
 | S-27 | Email set: pay | MVP | Primary | Facts: 17 `GetStatement`, `GetPayOverview`, `GetLateCompensationLog`, `ListPayDisputes`, `GetPaySetup` | `Notify`, `ScheduleNotification` |
@@ -1553,14 +1553,14 @@ Every cron job below is a `platform.schedules` row declared in `jobs.ts` and dis
 | S-29 | Push / SMS catalogue | v1 | Primary (catalogue live at MVP for in-app and email cells) | `ListNotifications` | `Notify` |
 | S-30 | Lab notifications | v1 | Primary | Facts: 21 `GetBatch`; 16 `GetQualityDashboard`, `GetPilot`; 13 `ListInvoices`; 26 `GetAuditLog` | `Notify`, `DeliverWebhook` |
 | L-17 | API keys and integrations | v1 | Contributes (webhooks section; keys are 10) | `ListWebhookEndpoints`, `ListWebhookDeliveries`, `GetWebhookCatalogue` | `RegisterWebhookEndpoint`, `VerifyWebhookEndpoint`, `RotateWebhookSecret`, `Disable/Enable/RevokeWebhookEndpoint`, `ReplayWebhookDelivery` |
-| E-47 | Settings: profile | MVP | Contributes (bounce banner) | `GetDeliverabilityStatus` | — |
-| E-15 and every app, lab and ops shell | Bell and badge | MVP | Contributes | `ListNotifications` (counts) | — |
+| E-47 | Settings: profile | MVP | Contributes (bounce banner) | `GetDeliverabilityStatus` | – |
+| E-15 and every app, lab and ops shell | Bell and badge | MVP | Contributes | `ListNotifications` (counts) | – |
 | S-01, S-02, S-03, S-04 | Sign-in, code sent, link expired, MFA | MVP | Contributes (template version, `EmailPort`, delivery record; 10's hook handler sends, `35` R-165) | `RenderAuthEmail` | `RecordAuthEmailDelivery` (on `iam.auth_email.sent`) |
-| A-01 | Ops home | MVP | Contributes (quota tile, failed rights messages) | `GetSendCapacity`, `ListMessagesForSubject` | — |
-| A-10, A-16 | Wind-down planner, pay runs | MVP | Contributes (send-capacity preflight, notice delivery state) | `GetSendCapacity`, `ListMessagesForSubject` | — |
-| E-40, E-41, E-43 | Ending notice, account review, outcome | MVP | Contributes ("the email we sent you" link) | `GetMessageSnapshot` | — |
+| A-01 | Ops home | MVP | Contributes (quota tile, failed rights messages) | `GetSendCapacity`, `ListMessagesForSubject` | – |
+| A-10, A-16 | Wind-down planner, pay runs | MVP | Contributes (send-capacity preflight, notice delivery state) | `GetSendCapacity`, `ListMessagesForSubject` | – |
+| E-40, E-41, E-43 | Ending notice, account review, outcome | MVP | Contributes ("the email we sent you" link) | `GetMessageSnapshot` | – |
 | L-27 (provisional, D-85; `35` R-158) | Lab notification settings `labs.…/settings/notifications` (a section of L-21 until v1) | v1 | Primary | `GetNotificationPreferences` | `SetNotificationPreferences` |
-| A-31 | Support desk (provisional, D-85) | MVP | Contributes (inbound support mail routed to 24 tickets, `35` R-149, R-158) | `GetInboundMessage` (through 24) | — |
+| A-31 | Support desk (provisional, D-85) | MVP | Contributes (inbound support mail routed to 24 tickets, `35` R-149, R-158) | `GetInboundMessage` (through 24) | – |
 
 ## 10. Invariants and edge cases
 
@@ -1600,7 +1600,7 @@ Every cron job below is a `platform.schedules` row declared in `jobs.ts` and dis
 | Account deleted with messages queued | Queued and deferred messages cancelled; bodies, preferences and notifications erased; message metadata and suppression hashes kept | E-51, D-08 |
 | Lab member loses project access | Notifications for that project withdrawn; future S-30 messages skip them | L-21 |
 | Webhook receiver slow (> 10 s) | Treated as timeout → retry; receivers advised to acknowledge fast and process asynchronously | L-17 |
-| Duplicate provider webhook | Deduped by `provider_event_id` | — |
+| Duplicate provider webhook | Deduped by `provider_event_id` | – |
 | Standing email detail level | Email facts box shows the reason **category**; full reasons only in-app, with an opt-in per-user setting for full text by email once Legal decides | D-10, S-24 open question |
 | Locale other than `en` requested | v1 renders `en`; no locale ships until C2/C4/C5 templates are human-translated | D-58 |
 | Inbound reply from a different address than the recipient | Rejected (`sender_mismatch`), one automatic reply pointing to the in-app thread | E-54 |

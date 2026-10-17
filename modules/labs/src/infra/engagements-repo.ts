@@ -340,7 +340,7 @@ export interface PublicApplyFactsRow {
 /**
  * The apply gate of a public engagement, by engagement id (`GetPublicEngagementFacts`; E-01, M-05).
  *
- * Every column is one `labs.public_engagement_facts` publishes and the `anon` column grant admits — the view's own
+ * Every column is one `labs.public_engagement_facts` publishes and the `anon` column grant admits, the view's own
  * `listing_status in ('live','closed')` is the barrier, so an unlisted engagement answers no row rather than a
  * refusal. `engagement_status` is read because 12 §5.1 gates on the engagement being open, not on the listing
  * merely existing; `PCOLS` above does not carry it, because a listing card does not print it.

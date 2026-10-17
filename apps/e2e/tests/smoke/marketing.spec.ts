@@ -1,10 +1,10 @@
 /**
- * `smoke` — the marketing surface and the sign-in page of each shell.
+ * `smoke`, the marketing surface and the sign-in page of each shell.
  *
  * 33 §7.9 asks `smoke` for "each MVP surface loads for its persona; one golden action per surface".
  * This file covers what needs no persona: the public surface, and the one page of each shell that is
  * open to an anonymous visitor (S-01). The golden action here is M-01's audience fork, which the page
- * implements as two links precisely so it works with JavaScript off (01 §3.5 AP8) — so the same action
+ * implements as two links precisely so it works with JavaScript off (01 §3.5 AP8), so the same action
  * is asserted again in the `js-off` project, and the two assertions together are the proof that the
  * fork is server-rendered rather than hydrated.
  *

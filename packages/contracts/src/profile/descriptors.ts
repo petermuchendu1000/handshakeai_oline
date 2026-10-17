@@ -163,7 +163,7 @@ export const GetVerificationStatus = queryDescriptor({
  * 12 §3.1 lists the kind) and 11 owns the fact. Without it nothing could ever mark that step done, so no
  * application could reach `under_review` and the whole C8 human decision path was unreachable.
  * `GetReusableSteps` is the home rather than opening `GetAvailability` to 12 because 11 §5.2 describes this
- * query as "reuse facts per step kind (12, 14 sync)" — one fact per step, not the availability aggregate
+ * query as "reuse facts per step kind (12, 14 sync)", one fact per step, not the availability aggregate
  * (which carries the private minimum rate, PRF-13, and is published to the owner, the system and 14 only).
  */
 const stepKind = z.enum(['profile', 'credentials', 'identity', 'work_authorisation', 'availability', 'background_check']);
@@ -294,7 +294,7 @@ export const ListRecordCredentials = queryDescriptor({
 /**
  * `GetRecordHolder` (19 sync; 35 R-070): the Record holder's user id and the name the Practice Record masthead and
  * the signed verify payload may carry. `verifiedName` is the D-69 professional name when the holder set one; the
- * legal name is returned only to the holder themself (`profile.practitioner_identities` RLS admits no other reader —
+ * legal name is returned only to the holder themself (`profile.practitioner_identities` RLS admits no other reader,
  * permitted staff use the audited `RevealPii` path, never this query). When no name may be shown, `verifiedName` is
  * null and the caller renders `recordRef` (the `prc_…` Record reference) instead, so a lab or an unpermitted staff
  * reader never learns a name (PRF-6, C15, X10).

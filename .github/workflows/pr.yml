@@ -55,7 +55,7 @@ jobs:
     # 25, not 15, for the fully-cold case. 33 §5.1 budgets this job at ~3 billed minutes and that still holds for
     # the typical PR: `--affected` plus a warm `.turbo` restore. But a PR that touches `turbo.json`, the lockfile or
     # anything else in turbo's global hash invalidates every task, and the whole repo cold measured **13m07s for
-    # 112 of 115 tasks** on `ubuntu-24.04` with `Cached: 0 cached, 115 total` — the run was cut off at 15 minutes
+    # 112 of 115 tasks** on `ubuntu-24.04` with `Cached: 0 cached, 115 total`, the run was cut off at 15 minutes
     # with `@pantheons/web`, `@pantheons/seed` and `@pantheons/release` typecheck still going, and nothing had
     # failed. Those three are the repository's three composition roots: each typechecks the whole ~2300-module
     # graph, and each needs `--max-old-space-size=8192` to do it (a0633c2, 2281f03, b1e95c2).
@@ -88,7 +88,7 @@ jobs:
       # It is the three composition roots that force this: `apps/web`, `tooling/seed` and `tooling/release` each
       # typecheck the whole ~2300-module graph and each needs `--max-old-space-size=8192` (4096 exits 134, so the
       # ceiling cannot simply be lowered). Three of those plus turbo's other parallel tasks do not fit in 15 GB.
-      # Serialising the whole task is blunt — the twenty module typechecks are cheap and lose their parallelism —
+      # Serialising the whole task is blunt, the twenty module typechecks are cheap and lose their parallelism,
       # and it is what the measurement supports; narrowing it needs the graph itself to get cheaper
       # (`tsc --generateTrace` over the generated contract descriptors).
       - name: Typecheck (serialised; the three composition roots do not fit in memory together)
@@ -97,21 +97,22 @@ jobs:
         run: pnpm turbo run lint test:unit test:prop test:contract --affected
       # NO `--if-present` ON ANY OF THESE FOUR, and that is the point of the step rather than a tidy-up.
       # `pnpm run --if-present test:ids` stood here while NO `test:ids` script existed anywhere in the
-      # repository — not in the root package.json, not in turbo.json, not in any package; the only occurrence of
+      # repository, not in the root package.json, not in turbo.json, not in any package; the only occurrence of
       # the string in the whole repository was this line. So the test-ID registry check of 33 §7.2 had never run
       # once, and the step reported success while doing two of the three things its name claims. All four scripts
       # exist in the root package.json now, and a missing one must fail here instead of vanishing.
       #
       # `test:ids` waives ONE source: `verify` has no database, so there is no pgTAP run to read, and the `.sql`
       # files are not a substitute (measured: 689 run-time-generated descriptions missed, ~419 invented from
-      # table names and flag keys — `tooling/release/src/test-ids.ts`). The waiver is loud, not silent: the
+      # table names and flag keys, `tooling/release/src/test-ids.ts`). The waiver is loud, not silent: the
       # source prints as NOT COLLECTED and the "documented ID with no test" check does not run AT ALL rather
       # than run on a partial set. The `db` job below runs the complete check with `--tap`.
-      - name: Architecture, copy and test-ID checks
+      - name: Architecture, copy, house-rule and test-ID checks
         run: |
           pnpm run arch:deps
           pnpm run arch:graph
           pnpm run copy:lint
+          pnpm run house:lint
           pnpm run test:ids --allow-uncollected pgtap
       - name: Migration lint and contract schema diff
         run: |
@@ -132,7 +133,7 @@ jobs:
         run: pnpm audit --prod --audit-level=critical
       # Reviewer evidence, not a gate. Every suite above wrote `<package>/.enforcement/vitest-<task>.json`
       # (the shared preset in packages/tooling/vitest-config), and this merges them so a reviewer can see which
-      # control tests this branch changes the outcome of — 33 §7.12: a commitment-control test can never be
+      # control tests this branch changes the outcome of, 33 §7.12: a commitment-control test can never be
       # quarantined, so its outcome has to be visible before the merge, not after.
       # It does NOT gate and it does NOT post: `--affected` runs a subset of the packages, so neither "no reports"
       # nor "no test IDs" is evidence of a defect here, and a partial run posted to A-27 would record every
@@ -180,7 +181,7 @@ jobs:
           pnpm turbo run test:int --affected
       # NO `--if-present` AND NO DIRECTORY GUARD, for the same reason the `verify` job's four checks carry none:
       # `pnpm run --if-present db:types` stood here while NO `db:types` script existed in the root or in any
-      # workspace `package.json` — the only occurrence of the string in the whole repository was this line. So
+      # workspace `package.json`, the only occurrence of the string in the whole repository was this line. So
       # the generated-types drift check of 33 §6.6 had never run once, the step reported success while doing
       # nothing, and `packages/db/src/database.types.ts` was still its placeholder. The script exists now
       # (`tooling/release/sh/db-types.sh`, which records the two deviations from §2.6's literal command and the
@@ -192,7 +193,7 @@ jobs:
       # The complete test-ID registry check of 33 §7.2, which `verify` cannot run: with the pgTAP capture from
       # the step above in hand all four sources are present, so the "an ID named in a document with no test
       # carrying it" check runs for real instead of being skipped. It reads that TAP and lists the Vitest and
-      # Playwright suites itself (`vitest list`, `playwright test --list` — no browser, nothing executed).
+      # Playwright suites itself (`vitest list`, `playwright test --list`, no browser, nothing executed).
       # Last in the job on purpose: a registry finding must not stop the database suites from reporting.
       - name: Test-ID registry, complete (33 §7.2, all four sources)
         run: pnpm run test:ids --tap .enforcement/pgtap.tap
@@ -275,7 +276,7 @@ jobs:
       - uses: ./.github/actions/setup
       # There used to be a "Skip until the e2e package exists" step here that answered `run=false` and
       # printed a `::notice::` when `apps/e2e/package.json` was absent, which made this job report GREEN
-      # while running nothing — and with it the `e2e.*` controls of 33 §7.9 reported nothing to A-27.
+      # while running nothing, and with it the `e2e.*` controls of 33 §7.9 reported nothing to A-27.
       # The package exists. A missing harness is now a failure, loudly, and nothing downstream is
       # conditional on its presence.
       - name: The e2e harness exists
@@ -321,7 +322,7 @@ jobs:
           pnpm --filter @pantheons/e2e run test:e2e \
             --project=smoke --project=js-off --project=a11y --project=privacy
       # The guard that makes "green" mean something. Playwright exits non-zero on a failure, but it also
-      # exits zero on a run where every test was skipped — which is exactly what this job did for months.
+      # exits zero on a run where every test was skipped, which is exactly what this job did for months.
       # So: the enforcement source must exist, and EVERY project named above must have run at least one
       # test that was not skipped.
       - name: Every e2e project actually ran something

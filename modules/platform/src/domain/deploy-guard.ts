@@ -41,7 +41,7 @@ export interface PayRunFact {
   readonly sendNotBeforeAt: Instant | null;
 }
 
-/** One upcoming cycle from `pay.ListPayRuns`'s `schedule.upcoming` — a pay date with no run row yet. */
+/** One upcoming cycle from `pay.ListPayRuns`'s `schedule.upcoming`, a pay date with no run row yet. */
 export interface PayCycleFact {
   readonly scheduledPayOn: string;
   readonly sendNotBeforeAt: Instant;
@@ -142,7 +142,7 @@ function dayStartMs(day: string): number | null {
  * `platform.deploy_freeze_before_pay_hours`.
  *
  * "Within `prepare_deadline_hours` of its `send_not_before_at`" is read as the window that OPENS that many hours
- * before `send_not_before_at` and stays open until the run is sent — 33 §11.2 spells the same window out as "from
+ * before `send_not_before_at` and stays open until the run is sent, 33 §11.2 spells the same window out as "from
  * `pay.prepare_deadline_hours` before a run's `send_not_before_at` **until the run is `sent`**". A `late` run is
  * therefore inside it, which is the C5 reading: a run that is late still owes money and must not meet a new
  * release.

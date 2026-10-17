@@ -19,7 +19,7 @@ export function StandingTimeline({ nodes, timeZone }: { nodes: readonly Timeline
           <li key={n.node} aria-current={n.state === 'current' ? 'step' : undefined}>
             <span className="pa-standing-timeline__label">{t(NODE_KEY[n.node])}</span>
             <span className="pa-standing-timeline__meta">
-              {n.date ? formatDate(n.date, { timeZone }) : n.state === 'current' ? t('component.standing.timeline.current') : '—'}
+              {n.date ? formatDate(n.date, { timeZone }) : n.state === 'current' ? t('component.standing.timeline.current') : '–'}
             </span>
           </li>
         ))}
@@ -72,7 +72,7 @@ export function EvidenceCard({ reason }: { reason: EvidenceReason }) {
               </li>
             ) : (
               <li key={e.evidenceItemId}>
-                <StatusChip tone="neutral">{t('component.standing.evidence.hidden', { reason: e.redactionReasonCode ?? '—' })}</StatusChip>
+                <StatusChip tone="neutral">{t('component.standing.evidence.hidden', { reason: e.redactionReasonCode ?? '–' })}</StatusChip>
               </li>
             ),
           )}

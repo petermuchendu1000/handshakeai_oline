@@ -26,8 +26,8 @@ export const ENFORCEMENT_DIR = '.enforcement';
  *
  * WHY THE FILE NAME CARRIES THE TASK: `test:unit`, `test:prop` and `test:contract` all load this same
  * `vitest.config.js` (they differ only in the path filter on the command line), so one fixed name would make the
- * last task overwrite the evidence of the first — `test:prop` would erase `test:unit`'s file, and the unit-only
- * controls with it. pnpm (and Turborepo, which runs each script through pnpm — measured) sets
+ * last task overwrite the evidence of the first, `test:prop` would erase `test:unit`'s file, and the unit-only
+ * controls with it. pnpm (and Turborepo, which runs each script through pnpm, measured) sets
  * `npm_lifecycle_event` to the script name, so that is the discriminator; a bare `vitest run` with no script
  * falls back to the layer the config belongs to.
  *

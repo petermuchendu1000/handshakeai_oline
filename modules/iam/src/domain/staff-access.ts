@@ -2,7 +2,7 @@
  * The staff-access rules (10 §2.2, §4.5, §5.1; C16, I-10-02, I-10-03), pure. These are the rules A-27 points
  * at when it says C16 is claimable, so they live in one readable file with no I/O.
  *
- *   · every grant expires — there is no permanent option (I-10-02);
+ *   · every grant expires, there is no permanent option (I-10-02);
  *   · anything above reading needs two distinct people, neither of them the grantee (I-10-03);
  *   · client scope `all` is only for roles that read nothing but masked data, or for `security_admin`
  *     (`IAM.SCOPE_TOO_BROAD`);
@@ -39,8 +39,8 @@ export function needsTwoPeople(permissions: readonly string[], roleFlag: boolean
  *
  * `support:reveal_pii` is deliberately not on this list: it reveals the details of the person who wrote a
  * support ticket (24's own data), not a tenant's, which is why 10 §4.5 item 2 names `support_agent` as a role
- * that may legitimately hold client scope `all` "for routing". `accounts:reveal_pii` — 10's own contact
- * points — is on it. [decided in build: the doc names the rule, not the permission codes.]
+ * that may legitimately hold client scope `all` "for routing". `accounts:reveal_pii`, 10's own contact
+ * points, is on it. [decided in build: the doc names the rule, not the permission codes.]
  */
 export const CLIENT_SCOPE_ALL_FORBIDDEN_PERMISSIONS = ['content:read', 'accounts:reveal_pii'] as const;
 

@@ -1,6 +1,6 @@
 /**
  * pay.SendPayRun (17 §4.5; A-16, R-119): at `send_not_before_at` the Workflow moves an approved (or late) run to
- * `sending` and creates one `created` payout attempt per included item. No provider call here — the attempt row is
+ * `sending` and creates one `created` payout attempt per included item. No provider call here, the attempt row is
  * committed first (intent before action). The `pay.payouts_enabled` kill switch pauses sending; the run waits and
  * late-pay compensation still applies.
  */

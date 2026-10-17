@@ -2,7 +2,7 @@
  * 26's deletion-receipt and legal-hold kernel surface, as module 10 uses it (10 §4.7 item 3; `35` R-122, R-123).
  *
  * `platform.deletion_receipts` has no `closure_id` column, so a closure is identified by
- * `platform.scope_digest(array[closure_id])` in `scope_digest_sha256` — a stable, non-personal key every
+ * `platform.scope_digest(array[closure_id])` in `scope_digest_sha256`, a stable, non-personal key every
  * eraser can compute from the `closure_id` the event carries, and which `ConfirmAccountErasures` matches on.
  * [decided in build: 10 §3.11 names `closure_id` on the receipt; 26's table keys the scope by digest, and a
  * schema change in another module's table is not ours to make. Reported to 26.]

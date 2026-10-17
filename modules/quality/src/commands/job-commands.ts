@@ -284,7 +284,7 @@ export const ComputeCohortFairness = defineCommand({
           if (!a) continue;
           // Cohorts from what 11 publishes in batch (field, sub-field, region group, practice setting) plus the
           // practitioner's headline level from 19's `ListLevels`. A practitioner 19 has no level for contributes to
-          // the other cohorts but to no `level:` cohort — an absent level is not a cohort of its own.
+          // the other cohorts but to no `level:` cohort, an absent level is not a cohort of its own.
           const level = levelOf.get(r.author) ?? null;
           for (const key of [
             `region_group:${a.regionGroup ?? 'unknown'}`,

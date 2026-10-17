@@ -9,7 +9,7 @@
  *
  * `staffing.IssueEndingNotice` is the fourth step and the only consequential one: it records the per-notice
  * Decision Record, starts SLA-NOTICE and moves the placement. These three record no Decision Record because they
- * decide nothing about a practitioner — they are the batch's own progress, and the batch's approval DR already
+ * decide nothing about a practitioner, they are the batch's own progress, and the batch's approval DR already
  * authorises the issuing (`ck_ending_notice_batches__approved`).
  *
  * `BlockEndingNotice` has to be a command of its own because a command's refusal ROLLS ITS TRANSACTION BACK
@@ -51,7 +51,7 @@ export const BeginEndingNoticeBatch = defineCommand({
 /**
  * Records a refused notice as `blocked` with the code that refused it (§4.10 item 3): A-10 lists it with retry, the
  * practitioner is told nothing, and the batch settles to `partially_blocked`. Nothing is ever sent with a wrong or
- * missing number (X8). The notice's terms are untouched — only `status` and `blocked_error_code` move, which is
+ * missing number (X8). The notice's terms are untouched, only `status` and `blocked_error_code` move, which is
  * what `staffing.ending_notices_guard()` allows from `pending`.
  */
 export const BlockEndingNotice = defineCommand({

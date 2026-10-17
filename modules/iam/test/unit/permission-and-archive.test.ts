@@ -1,6 +1,6 @@
 /**
  * The two pure rules the second half of module 10 added (L1; 33 §7.3): which access requirement is missing
- * (`iam.CheckPermission`, 10 §5.2) and the E-49 archive bytes (10 §4.8). Literals only — no clock, no database.
+ * (`iam.CheckPermission`, 10 §5.2) and the E-49 archive bytes (10 §4.8). Literals only, no clock, no database.
  */
 import { describe, expect, test } from 'vitest';
 import { ARCHIVE_README, archiveEntries, buildZipArchive, crc32, isSafeArchiveName } from '../../src/domain/archive';
@@ -21,7 +21,7 @@ const allowedStaff: PermissionFacts = {
 describe('permissionGap (10 §5.2 CheckPermission)', () => {
   test('an allowed answer is never given a missing requirement', () => {
     expect(permissionGap(allowedStaff)).toBe('none');
-    // Even a nonsensical combination — allowed by the database but every fact false — reports `none`, because
+    // Even a nonsensical combination, allowed by the database but every fact false, reports `none`, because
     // `allowed` is the database's answer and this function never overrides it.
     expect(
       permissionGap({ ...allowedStaff, permissionHeld: false, clientScopeCovers: false, fieldScopeCovers: false, assuranceSatisfied: false }),

@@ -3,7 +3,7 @@
  *
  * Search runs under the caller's RLS: `platform.search_documents` has a policy per visibility, so a query needs
  * no tenant filter of its own and cannot leak a document the actor may not see (§4.10 item 2). Indexing is the
- * synchronous kernel command owning modules call (`IndexDocument`, 35 R-026, R-035) — Platform subscribes to
+ * synchronous kernel command owning modules call (`IndexDocument`, 35 R-026, R-035), Platform subscribes to
  * nothing for it.
  *
  * Analytics: `TrackEvent` validates the name and properties against the registry in `domain/analytics.ts`

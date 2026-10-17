@@ -15,7 +15,7 @@ import { fieldLabels } from './_views';
 /**
  * The level ladder. `_fieldId` is the caller's field: the only field-dependent line of the ladder is the pay step,
  * and 17 publishes no step key or label per level (gap reported), so nothing narrows by field today. 17's
- * `GetPublicPaySheet` takes no input either — the local descriptor's `fieldId` was stripped by 17's own input
+ * `GetPublicPaySheet` takes no input either, the local descriptor's `fieldId` was stripped by 17's own input
  * parse, so the field filter never narrowed anything even before that.
  */
 async function ladder(ctx: QueryContext, _fieldId: string | undefined) {

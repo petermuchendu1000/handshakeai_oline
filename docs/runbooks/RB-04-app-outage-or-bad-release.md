@@ -12,7 +12,7 @@
 ## 1. First five minutes
 
 1. Is it us or a provider? Cloudflare status, Supabase status (`33` §8.8). If a provider is down, go to
-   RB-08 — rolling back our code will not help.
+   RB-08, rolling back our code will not help.
 2. `curl -s https://app.pantheonsai.com/api/health` → the `release` field tells you which SHA is
    serving. `curl -s https://app.pantheonsai.com/api/health/deep | jq` tells you which dependency is
    false (`db`, `auth`, `storage`, `relay`, `dispatcher`).
@@ -27,14 +27,14 @@
 | Errors start exactly at a release | Bad release → roll back (§3.1) |
 | `db` false, everything else true | Database or Hyperdrive: Supabase status, connection limits (RB-08) |
 | One route failing | Contain with its kill switch or release flag before rolling back everything |
-| `/api/jobs/pay.*` or `standing.*` in the Sentry issue | P1 regardless of volume (AL-19) — money and Standing |
+| `/api/jobs/pay.*` or `standing.*` in the Sentry issue | P1 regardless of volume (AL-19), money and Standing |
 | 5xx only on the marketing host (U1) | Marketing is a separate surface; SLO-02, lower blast radius |
 
 ## 3. Fix
 
 1. **Contain with a flag if one fits.** `platform.SetFeatureFlag` from A-29 to the flag's safe state
    (`pay.payouts_enabled`, `iam.signups_enabled`, `support.ai_answers`, `profile.cv_import_ai`,
-   `comms.non_rights_email_enabled` — `33` §12.1). A flag switches a feature off, never a protection
+   `comms.non_rights_email_enabled`, `33` §12.1). A flag switches a feature off, never a protection
    off; rights messages are never behind a flag.
 2. **Roll back the code** when a release caused it:
    ```sh
@@ -64,7 +64,7 @@
   `platform.PostIncidentUpdate` as it moves, `platform.ResolveIncident` at the end. Name components and
   say what it means for the person reading.
 - If the workspace was affected, mark the incident `work_log_credit` (D-35) so focused time lost to our
-  outage is credited — C1 and C9 require that time be paid.
+  outage is credited, C1 and C9 require that time be paid.
 - Lab-visible? L-20 incident status for affected tenants.
 - Status page fallback on R2 if Better Stack itself is down (`26` §4.12 item 7).
 

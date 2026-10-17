@@ -3,19 +3,19 @@
  *
  * **Where the owner publishes a typed descriptor, staffing imports and re-exports it** rather than restating the
  * shape (37 §18; the pattern 17 uses in its own `infra/upstream.ts`). The registry resolves a query by name and
- * validates the answer against the *owner's* descriptor, so a local copy that has drifted is not a type error — it
+ * validates the answer against the *owner's* descriptor, so a local copy that has drifted is not a type error, it
  * is a runtime failure on a live surface, which is how `GetRateCard`, `CalculateWindDown` and `GetReferenceFxRate`
  * came to be called with inputs 17 rejects outright. Importing makes the next drift a build break instead.
  *
  * A call to an unregistered query, or an answer that does not parse, fails closed (00 §10, AP11): no notice without
  * a computed wind-down (X8), no match run without engagement terms, no offer without the terms it is composed from.
- * The offer's C17 floor is the engagement's own card-backed rate, not a second resolution of the card — see
+ * The offer's C17 floor is the engagement's own card-backed rate, not a second resolution of the card, see
  * `ListingFacts.rateCard` in `domain/offers.ts` for why 17 cannot answer that question from what 14 holds.
  *
  * **Still awaiting an owner's descriptor** (requested under `35` R-070; declared below as the shape staffing needs,
  * and only these): 11 `GetMatchingFacts`; 12 `ListQualificationResults`; 13 `GetOnboardingEstimates`;
  * 18 `GetOfferRestriction`; 25 `GetProtectedOptIn` (25 publishes `GetProtectedSettings`, which answers the
- * signed-in practitioner only — matching needs another person's opt-in).
+ * signed-in practitioner only, matching needs another person's opt-in).
  */
 import { fail, ok, queryDescriptor, timeZoneOrUtcSchema, type AnyQueryDescriptor, type DbTransaction, type ErrorCode, type QueryCaller, type Result } from '@pantheons/kernel';
 import { z } from 'zod';
@@ -62,13 +62,13 @@ export const criterionSchema = z.discriminatedUnion('kind', [
  * The engagement facts the offer composer and a match run need (14 §4.5.1, §4.6). `publishedTermsFacts` maps every
  * fact 13 publishes into these names and units; the keys it cannot fill are reported by `engagementTermsFrom`.
  *
- * 13 now publishes the staffing facts it owns — `labOrgId`, `fieldId`, `subFieldIds`, `securityTier`,
+ * 13 now publishes the staffing facts it owns, `labOrgId`, `fieldId`, `subFieldIds`, `securityTier`,
  * `rateMethodVersionId`, `standardVersionId`, `engagementLeadStaffId`, and `EngagementRequirements` typed rather
  * than an untyped record. Measured against a seeded world (`labs.GetEngagementTerms` for a defined engagement),
  * what is still unfilled is owned elsewhere, and 13 was right not to invent it: see `OWED_BY` below, which names
  * the owner and the surface for each one, and is what the refusal reports. 13 §5.2 and `35` R-070 list what
  * `GetEngagementTerms` must carry, and none of these are on that list, so "13's contract is incomplete" was the
- * wrong diagnosis — the fields are owed by 17, 12, 23, 24 and 14 itself.
+ * wrong diagnosis, the fields are owed by 17, 12, 23, 24 and 14 itself.
  *
  * Two keys that **were** in this list are not owed by anyone and are filled here, because demanding them of 13
  * refused every caller for nothing:
@@ -78,7 +78,7 @@ export const criterionSchema = z.discriminatedUnion('kind', [
  *   `EngagementTerms.windDownRuleVersion`, so requiring it of 13 was dead weight on the only gate.
  * - `hourlyEquivalentMinor` is 14's own derivation (`35` R-105). For an hourly card it *is* the rate, which 13
  *   publishes; for a per-unit card it is the locked unit rate × 3600 ÷ the midpoint of the card's estimate range,
- *   which needs 17's range, so it stays `null` — and `belowPrivateMinimum` already counts a `null` as below the
+ *   which needs 17's range, so it stays `null`, and `belowPrivateMinimum` already counts a `null` as below the
  *   practitioner's minimum (G8 "ambiguity counts as below"), so the per-unit case fails closed rather than
  *   quietly comparing against nothing.
  *
@@ -145,32 +145,32 @@ export type EngagementTerms = z.infer<typeof engagementTermsSchema>;
  */
 const OWED_BY: Readonly<Record<string, string>> = {
   acceptedQualifications:
-    '12 — `vetting.qualification_engagements` holds the link (LinkQualification), but no query publishes the accepted qualifications and bands of one engagement; `35` R-070 lists `ListQualificationResults` as still owed',
+    '12, `vetting.qualification_engagements` holds the link (LinkQualification), but no query publishes the accepted qualifications and bands of one engagement; `35` R-070 lists `ListQualificationResults` as still owed',
   acceptsParentField:
-    '14 — the pool rule of 14 §4.5 (`poolPanels`), with no stored setting anywhere: no table in any schema has the column',
+    '14, the pool rule of 14 §4.5 (`poolPanels`), with no stored setting anywhere: no table in any schema has the column',
   documents:
-    '23 and 14 — `content.GetLegalDocumentText` serves one version’s text and sha256, but three of the four kinds of 14 §4.7 (`engagement_terms`, `confidentiality`, `ip_assignment`) are not `content.LEGAL_DOCUMENT_KEYS`, no surface records `pages` or `summaryVersionRef`, and no command composes the list at compose time',
+    '23 and 14, `content.GetLegalDocumentText` serves one version’s text and sha256, but three of the four kinds of 14 §4.7 (`engagement_terms`, `confidentiality`, `ip_assignment`) are not `content.LEGAL_DOCUMENT_KEYS`, no surface records `pages` or `summaryVersionRef`, and no command composes the list at compose time',
   excludeConcurrentTaskFamily:
-    '13 — gate G13 (14 §4.5.3) reads "if the engagement sets `exclude_concurrent_task_family`"; `labs.engagements` has no such column and 13 §2.2 does not define one',
+    '13, gate G13 (14 §4.5.3) reads "if the engagement sets `exclude_concurrent_task_family`"; `labs.engagements` has no such column and 13 §2.2 does not define one',
   overrunCapBps:
-    '17 — `pay.rate_method_versions` holds `overrun_cap_kind` and `overrun_cap_multiple_bps` (17 §2.2), reachable from the `rateMethodVersionId` 13 publishes, but no query answers by method version; and one bps field cannot carry the `fixed_per_subject` kind at all, so `OfferTerms.pay.overrunCapBps` needs its own shape before it can be filled',
+    '17, `pay.rate_method_versions` holds `overrun_cap_kind` and `overrun_cap_multiple_bps` (17 §2.2), reachable from the `rateMethodVersionId` 13 publishes, but no query answers by method version; and one bps field cannot carry the `fixed_per_subject` kind at all, so `OfferTerms.pay.overrunCapBps` needs its own shape before it can be filled',
   paidActivities:
-    '17 — the `paySubject` of every `pay.rate_cards` row of the engagement’s rate method version is the list (C1), and 13 publishes `rateMethodVersionId`, but `GetRateCard` answers by pay subject and has no by-method-version form',
+    '17, the `paySubject` of every `pay.rate_cards` row of the engagement’s rate method version is the list (C1), and 13 publishes `rateMethodVersionId`, but `GetRateCard` answers by pay subject and has no by-method-version form',
   payoutSchedule:
-    '17 — the schedule is decided and parameterised (`pay.cycle_cadence`, `pay.cycle_cutoff_weekday`, `pay.pay_day_offset_business_days`; Q-PAY-02 settled bi-weekly per `35` R-166), but no query publishes it, and 14 may not read another module’s parameters (`00` §12.3)',
+    '17, the schedule is decided and parameterised (`pay.cycle_cadence`, `pay.cycle_cutoff_weekday`, `pay.pay_day_offset_business_days`; Q-PAY-02 settled bi-weekly per `35` R-166), but no query publishes it, and 14 may not read another module’s parameters (`00` §12.3)',
   requiresCalibration:
-    '14 and 19 — `record.level_criteria_versions.requires_calibration` is per level, not per engagement; the placement onboarding step of 14 §4.8 has no stored setting',
+    '14 and 19, `record.level_criteria_versions.requires_calibration` is per level, not per engagement; the placement onboarding step of 14 §4.8 has no stored setting',
   requiresClientChecks:
-    '14 — 14 §4.7 starts "client-required checks if any" on acceptance; nothing records whether this engagement has any',
-  requiresIdentityVerification: '14 — the verification onboarding step of 14 §4.8, with no stored setting on the engagement or the panel',
+    '14, 14 §4.7 starts "client-required checks if any" on acceptance; nothing records whether this engagement has any',
+  requiresIdentityVerification: '14, the verification onboarding step of 14 §4.8, with no stored setting on the engagement or the panel',
   supportRoute:
-    '24 — `support.contact_routes` exists as release-synced reference data (24 §3.6, `35` R-143), but no query publishes which route an engagement’s practitioners use',
+    '24, `support.contact_routes` exists as release-synced reference data (24 §3.6, `35` R-143), but no query publishes which route an engagement’s practitioners use',
   taskFamily:
-    '13 — the other half of G13; `quality.ceiling_references.task_family` is 16’s measurement concept, not an engagement term, and `labs.engagements` has no column',
+    '13, the other half of G13; `quality.ceiling_references.task_family` is 16’s measurement concept, not an engagement term, and `labs.engagements` has no column',
 };
 
 // ------------------------------------------------------------------------------------------------------------------
-// 13 Labs — the owner publishes these typed, so staffing imports the owner's descriptor.
+// 13 Labs, the owner publishes these typed, so staffing imports the owner's descriptor.
 // ------------------------------------------------------------------------------------------------------------------
 
 /** 13 §5.2: one engagement's terms (`35` R-070). See `engagementTermsSchema` above for what 13 does not yet carry. */
@@ -178,8 +178,8 @@ export const LabsGetEngagementTerms = LabsContract.GetEngagementTerms;
 
 /**
  * 13's monitoring vocabulary ⇒ 14's. **14 maps, decided here.** Both sides pin their own spelling in a check
- * constraint — `ck_engagements__monitoring_policy` allows `output_only`/`proctored_disclosed` (13 §2.2), and
- * `ck_offer_revisions__monitoring` allows `output_only_work_log`/`client_proctoring` on the offer's terms jsonb —
+ * constraint, `ck_engagements__monitoring_policy` allows `output_only`/`proctored_disclosed` (13 §2.2), and
+ * `ck_offer_revisions__monitoring` allows `output_only_work_log`/`client_proctoring` on the offer's terms jsonb,
  * so whichever side changed its words would need a migration and a backfill of live rows, while a boundary rename
  * needs neither. 14 maps because 14 is the consumer, and because this file already does exactly this for 17's
  * `expectedHoursRule`. An unrecognised value maps to `null` and fails the parse: C9 says the offer must state the
@@ -195,7 +195,7 @@ const MONITORING_POLICY: Readonly<Record<string, 'output_only_work_log' | 'clien
  *
  * `fieldIds`, `minYearsInPractice` and `currentPracticeRequired` map exactly. `credentials` and `languages` do not:
  * 13 stores the lab's own words and a bare language code, with no credential-type id from 11's taxonomy and no
- * proficiency, and says so in its own contract — that needs `EngagementRequirements` v2. 14 therefore **refuses**
+ * proficiency, and says so in its own contract, that needs `EngagementRequirements` v2. 14 therefore **refuses**
  * rather than map the three it understands: G2 only checks the criteria in this list, so dropping a stated must
  * would silently match people who do not meet it, which is worse than no match run at all (C20).
  */
@@ -218,7 +218,7 @@ function publishedTermsFacts(t: z.output<typeof LabsContract.GetEngagementTerms.
     sectorLabel: t.sectorLabel,
     clientName: t.clientName,
     /**
-     * The field the engagement was priced and paneled on — 13's `fieldId`, which is `requirements.fieldIds[0]`,
+     * The field the engagement was priced and paneled on, 13's `fieldId`, which is `requirements.fieldIds[0]`,
      * the id `DefineEngagement` resolved the rate card with (13 §4.8 item 1). Not the Standard's field: panelling
      * on a different one would staff work these terms were not priced for.
      */
@@ -231,7 +231,7 @@ function publishedTermsFacts(t: z.output<typeof LabsContract.GetEngagementTerms.
     mustRequirements: mustCriteriaFrom(t.requirements),
     /**
      * The engagement's cap on places. 14 is a system caller, so 13 serves it the **real** count even when the lab
-     * has declined to print the number on its listing (D-70) — the display choice is not a secret from the module
+     * has declined to print the number on its listing (D-70), the display choice is not a secret from the module
      * enforcing the cap. A `null` therefore means the lab stated no cap at all, which `engagementTermsFrom`
      * refuses on: `placesAvailable` is the I-7 cap, and both defaults are wrong, since "unlimited" over-offers
      * beyond what can be honoured and zero sends nothing.
@@ -267,7 +267,7 @@ function publishedTermsFacts(t: z.output<typeof LabsContract.GetEngagementTerms.
  * 13's answer as the engagement facts 14 needs, or a dependency failure **naming the fields 13 still owes**.
  *
  * The mapping above is every field 13 publishes, renamed and converted. The rest of `engagementTermsSchema` is not
- * renamed — it is absent — so this cannot succeed until 13 publishes it, and the failure says exactly which keys
+ * renamed, it is absent, so this cannot succeed until 13 publishes it, and the failure says exactly which keys
  * are missing rather than reporting a generic shape mismatch. Nothing is defaulted: a fabricated `documents` list
  * would put unsigned documents on an offer (C19), a guessed `securityTier` would place someone on restricted work,
  * and an invented `fieldId` would match against the wrong field. The missing list comes from zod's own issues, so
@@ -277,11 +277,11 @@ export function engagementTermsFrom(t: z.output<typeof LabsContract.GetEngagemen
   /**
    * The two nulls behind `placesCount` are different failures and must not collapse into one (D-70):
    *
-   * - **withheld from the listing** — the number exists, and a system caller is entitled to it, so 14 receiving
+   * - **withheld from the listing**, the number exists, and a system caller is entitled to it, so 14 receiving
    *   `null` here means it was served the listing's answer rather than the system's. That is an entitlement
    *   problem to fix, not an engagement without a cap, and saying "the lab stated no cap" would send whoever
    *   reads the error looking in the wrong place.
-   * - **no cap stated** — genuinely unfillable, since no query can invent a cap the lab never set. The generic
+   * - **no cap stated**, genuinely unfillable, since no query can invent a cap the lab never set. The generic
    *   path below names `places`, and the offer refuses until the engagement has one.
    */
   if (t.placesCount === null && t.placesCountWithheldFromListing) {
@@ -335,7 +335,7 @@ export type DemandWeek = z.output<typeof LabsContract.ListDemandSchedule.output>
  * The distinction is the whole point of this function, and there are three wrong answers, not two:
  *
  * - **No weeks ⇒ `[]`, not `null`.** An empty answer means no project has an engagement on this field in the
- *   window. That is a real absence, which 14 is specified to treat as "no forecast" (X9) — the honest outcome,
+ *   window. That is a real absence, which 14 is specified to treat as "no forecast" (X9), the honest outcome,
  *   and not an outage to be papered over by leaving a stale forecast in place.
  * - **Unweighable pipeline hours ⇒ `null`.** With `pipelineWeighting = 'weights_not_decided'` every
  *   `pipelineWeightedSeconds` of an UNSIGNED row is 0 for want of D-38's probability weights, not because there is
@@ -345,15 +345,15 @@ export type DemandWeek = z.output<typeof LabsContract.ListDemandSchedule.output>
  *   **Weight `pipelineSeconds` here when D-38 lands.**
  * - **Signed hours ⇒ never discarded, whatever `pipelineWeighting` says.** This used to return `null` for the
  *   whole answer whenever the weighting was unavailable, and 13 hard-codes `weights_not_decided` until D-38
- *   settles — so S(w) was thrown away on every run of every panel, `forecast_status` could never leave `none`,
+ *   settles, so S(w) was thrown away on every run of every panel, `forecast_status` could never leave `none`,
  *   and `SetPanelIntake` refused `STAFFING.FORECAST_NOT_CURRENT` for ever: no panel could open intake at all,
  *   which is C7's Work-First Intake refusing to admit anyone *because* there is work. S(w) carries no undecided
  *   weight: 13 states (`modules/labs/src/domain/demand.ts`) that a signed row's `pipelineWeightedSeconds` is 0
- *   "because it is a fact that a signed SOW contributes nothing to the pipeline — not because the pipeline is
+ *   "because it is a fact that a signed SOW contributes nothing to the pipeline, not because the pipeline is
  *   unknown", the hours being places × hours-per-week off the signed terms. So the signed rows are kept and the
  *   unweighable pipeline rows are dropped. The result is a forecast on exact signed demand that may *understate*
- *   it; 14 §3.1 and §4.2 already answer that case — `places_set > places_recommended` needs a second approver
- *   with `intake:approve` — whereas "no current forecast" has no override anywhere in the specification.
+ *   it; 14 §3.1 and §4.2 already answer that case, `places_set > places_recommended` needs a second approver
+ *   with `intake:approve`, whereas "no current forecast" has no override anywhere in the specification.
  *
  * `engagementsWithUnknownPlaces` on a week marks demand whose hours 13 could not count (D-70 withholding), so the
  * seconds are a floor, never the whole number. It is passed through untouched for the forecast to carry.
@@ -372,7 +372,7 @@ export function demandWeeksForField(answer: z.output<typeof LabsContract.ListDem
 export const LabsGetProject = LabsContract.GetProject;
 
 // ------------------------------------------------------------------------------------------------------------------
-// 17 Pay — the owner publishes these typed, so staffing imports the owner's descriptor (see the file header).
+// 17 Pay, the owner publishes these typed, so staffing imports the owner's descriptor (see the file header).
 // ------------------------------------------------------------------------------------------------------------------
 
 /** 17 §5.2: the wind-down formula in all three modes (`35` R-103). `notice` is the only input to a notice (X8). */
@@ -402,7 +402,7 @@ export async function nextPayCutoffAt(ctx: { readonly query: QueryCaller; readon
 /**
  * The wind-down facts staffing stores on `staffing.ending_notices` and puts on the notice event. These are 17's
  * numbers, renamed once here, at the boundary, to the spellings the table's check constraints already pin
- * (`expected_hours_basis in ('offer_hours','trailing_4w_avg','higher_of')`) — so adopting 17's contract needs no
+ * (`expected_hours_basis in ('offer_hours','trailing_4w_avg','higher_of')`), so adopting 17's contract needs no
  * migration. 17 returns the per-notice inputs nested under `inputs` and calls the formula `formulaVersion`.
  */
 export interface WindDownResult {
@@ -442,7 +442,7 @@ export function windDownView(v: z.output<typeof PayContract.CalculateWindDown.ou
 }
 
 /**
- * `mode = 'notice'` — the only input to a notice (X8, `35` R-103). 17 reads the placement itself, so staffing passes
+ * `mode = 'notice'`, the only input to a notice (X8, `35` R-103). 17 reads the placement itself, so staffing passes
  * the placement and the two dates; an hours reduction is expressed as a **reduction in basis points**, which is how
  * 17 takes it (staffing stores the lost seconds, so `hoursReductionBps` converts at the call site).
  */
@@ -455,7 +455,7 @@ export async function windDownForNotice(
 }
 
 /**
- * `mode = 'example'` — the worked example on an offer, labelled "estimate" and never accrued (`35` R-103). The
+ * `mode = 'example'`, the worked example on an offer, labelled "estimate" and never accrued (`35` R-103). The
  * example covers the **whole** notice period, so nothing is given against what is required (`noticeDaysGiven = 0`,
  * shortfall = the full notice), which is the figure the offer shows under "if we end this early".
  */
@@ -473,8 +473,8 @@ export async function windDownExample(
 }
 
 /**
- * `GetReferenceFxRate` in the unit G8 compares in. `null` means "no usable rate" — the pair is not stored, or 17 is
- * unavailable — and the caller must treat that as below the private minimum, never as parity. Same currency is
+ * `GetReferenceFxRate` in the unit G8 compares in. `null` means "no usable rate", the pair is not stored, or 17 is
+ * unavailable, and the caller must treat that as below the private minimum, never as parity. Same currency is
  * `PPM` (1:1) without a call, because 17 answers `null` for that pair by design.
  */
 export async function fxPpm(ctx: { readonly query: QueryCaller; readonly tx: DbTransaction }, base: string, quote: string): Promise<number | null> {
@@ -488,7 +488,7 @@ export const matchingFactsSchema = z.object({
   practitionerId: uuid,
   status: z.enum(['active', 'closed']),
   countryCode: z.string().regex(/^[A-Z]{2}$/).nullable(),
-  // 11's stored availability zone. `null` means "not stated" and must stay `null` — `refresh-candidate-features`
+  // 11's stored availability zone. `null` means "not stated" and must stay `null`, `refresh-candidate-features`
   // copies it into `candidate_features.time_zone`, where UTC would be a claim nobody made. Non-null is coerced:
   // `time_zone` is a FORBIDDEN_FACTOR, so this can never rank or exclude anyone, and a stale zone must not stop a
   // match run that does not read it.

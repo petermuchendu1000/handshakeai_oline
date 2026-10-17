@@ -28,8 +28,17 @@ tiers first, and record every paid-upgrade trigger in `docs/architecture/02_stac
 
 1. **No em dashes. Anywhere.** Not in UI copy, not in documents, not in code comments, not in commit
    messages, not in replies. Use a comma, a colon, a semicolon, brackets or a full stop. The rule is
-   enforced, not remembered: `em_dash` is in `packages/lexicon/src/banned.ts`, so `pnpm run copy:lint`
-   fails on one. En dashes stay legal for number ranges.
+   enforced, not remembered, by two gates: `em_dash` is in `packages/lexicon/src/banned.ts`, so
+   `pnpm run copy:lint` fails on one in a message catalogue or a page's content, and
+   `pnpm run house:lint` reads the bytes of every tracked file under `apps/`, `packages/`,
+   `modules/`, `tooling/`, `supabase/tests/`, `.github/`, `docs/`, the blueprint and the repo root,
+   so a comment, a CSS file, a JSX text node, a spec table or a test fixture cannot hide one. It has
+   no waiver list: where a program must match the character (the lexicon's own pattern, the W-8BEN
+   PDF's WinAnsi mapper) it writes `\u2014`, which is not the character. Four paths are out of its
+   reach on purpose, and only these: `competitor_research/`, `research_notes/`, `reports/` and
+   `design_research/teardowns/` plus `app_screens/`, which quote third-party copy to the character,
+   so editing them would falsify a source; and `supabase/migrations/`, which `33` §6.2 forbids
+   editing once merged. En dashes stay legal, for number ranges and as the glyph in an empty cell.
 2. **Mobile first.** Design and write the CSS for 390px first, then add complexity upward with
    `min-width` queries. A layout that starts at desktop and collapses is the wrong way round: it
    leaves the phone with whatever survived, and the phone is where practitioners read.

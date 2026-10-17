@@ -164,7 +164,7 @@ export const TEMPLATE_CONTENT: Readonly<Record<string, TemplateContent>> = {
     'You have left the {panel_name} panel', 'You left {panel_name}', 'Your membership of {panel_name} has ended.', 'Your Practice Record stays yours.',
     [['Panel', 'panel_name'], ['Ended on', 'ended_on', 'date']], 'Go to home', '/home'),
   // Double opt-in (14 §3.4): the CTA is the confirm ROUTE, which is the only thing that moves the subscription out
-  // of pending_confirmation. It used to point at /panels/{field_slug}/notify — the form itself — so the link could
+  // of pending_confirmation. It used to point at /panels/{field_slug}/notify, the form itself, so the link could
   // never confirm anything and every subscription was deleted by staffing.purge_unconfirmed_waitlist.
   // `confirm_token` is the keyed MAC of the subscription id; `staffing.GetWaitlistContact` mints it at send time.
   'staffing.waitlist_confirm': c(
@@ -492,7 +492,7 @@ export const TEMPLATE_CONTENT: Readonly<Record<string, TemplateContent>> = {
    *
    * `topic` is the stored topic key ('research', 'subprocessors', 'ownership', 'legal_changes'), because that is
    * what `content.GetSubscriptionContact` returns today. A `topic_label` fact would let this name the list in
-   * words, as `content.open_door_request` already does with `topic_label` — asked of 23.
+   * words, as `content.open_door_request` already does with `topic_label`, asked of 23.
    */
   'content.subscription_confirm': c(
     'Confirm your email address', 'Confirm your email',

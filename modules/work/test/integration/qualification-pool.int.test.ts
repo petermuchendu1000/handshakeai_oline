@@ -3,7 +3,7 @@
  * C15; E-12, E-14). Every test is one transaction, always rolled back.
  *
  * THE DEFECT THESE TESTS PIN. `work.items.pool_type` admits `qualification` and
- * `work.IssueQualificationBriefs` reads exactly that pool, but `insertItem` had one caller in the repository —
+ * `work.IssueQualificationBriefs` reads exactly that pool, but `insertItem` had one caller in the repository,
  * `ingestRows` inside `work.ImportItems`, which requires an engagement-scoped configuration, a matching tenant
  * and an `api_key` actor on the `api` channel. So no qualification pool could be created, every attempt met
  * `WORK.POOL_EXHAUSTED`, and E-12 (sit a qualification) and E-14 (retake) were unreachable. The first test below
@@ -11,8 +11,8 @@
  *
  * The acceptance path is the real one, not a shortcut: a staff actor publishes a `qualification`-scoped
  * configuration through `work.DraftBriefConfigVersion` / `work.PublishBriefConfigVersion`, authors the item set
- * through `work.AddQualificationItems`, and then the real `vetting.qualification_attempt.started` envelope —
- * shaped exactly as 12 §5.3 declares it — goes through the registered `work.on_qualification_attempt_started`
+ * through `work.AddQualificationItems`, and then the real `vetting.qualification_attempt.started` envelope,
+ * shaped exactly as 12 §5.3 declares it, goes through the registered `work.on_qualification_attempt_started`
  * subscriber, which runs `IssueQualificationBriefs` as the system actor.
  */
 import { formatTypedId, ok, type DomainEvent, type QueryDefinition } from '@pantheons/kernel';
@@ -155,7 +155,7 @@ async function attempt(h: Harness, qualificationId: string, briefCount: number):
 }
 
 describe('the qualification item pool was uncreatable (15 §5.1, §4.12; E-12, E-14)', () => {
-  test('with no pool, IssueQualificationBriefs answers POOL_EXHAUSTED — the state every attempt was in', async () => {
+  test('with no pool, IssueQualificationBriefs answers POOL_EXHAUSTED, the state every attempt was in', async () => {
     await withRollback(async (h) => {
       await registerPlugins(h);
       const qualificationId = crypto.randomUUID();
@@ -178,7 +178,7 @@ describe('the qualification item pool was uncreatable (15 §5.1, §4.12; E-12, E
 
       // The lab import, pointed at a published qualification configuration: exactly what the deep seed's
       // `07-qualification` step did. It used to answer a bare `WORK.CONFIG_NOT_PUBLISHED` for a configuration
-      // that WAS published — the §5.1 code is unchanged, but the unmet condition is now in `details`.
+      // that WAS published, the §5.1 code is unchanged, but the unmet condition is now in `details`.
       const r = await h.command(ImportItems, staff, {
         engagementId: qualificationId,
         projectId: crypto.randomUUID(),
@@ -268,7 +268,7 @@ describe('work.AddQualificationItems (15 §3.1, §5.1; C15)', () => {
 
       const first = await h.command(AddQualificationItems, staff, { qualificationId, briefConfigVersionId: configId, rows, idempotencyKey: `sample-dedupe-a-${qualificationId}` });
       expect(first.ok, JSON.stringify(first)).toBe(true);
-      // A DIFFERENT idempotency key, so the kernel claim cannot be what makes this idempotent — the content hash is.
+      // A DIFFERENT idempotency key, so the kernel claim cannot be what makes this idempotent, the content hash is.
       const second = await h.command(AddQualificationItems, staff, { qualificationId, briefConfigVersionId: configId, rows, idempotencyKey: `sample-dedupe-b-${qualificationId}` });
       expect(second.ok, JSON.stringify(second)).toBe(true);
       if (!first.ok || !second.ok) return;

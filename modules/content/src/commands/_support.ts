@@ -73,7 +73,7 @@ export async function param(ctx: Pick<CommandContext, 'getParameter' | 'now'>, k
  * (30 days, the period S-13 publishes) and reads it only when the commitment parameter is not yet readable.
  *
  * The fallback is explicit on purpose: the day A-27 marks C19's parameter current, the commitment value starts
- * winning here with no code change — the approval becomes a configuration event. Until then the two values must
+ * winning here with no code change, the approval becomes a configuration event. Until then the two values must
  * not drift; changing one without the other is recorded as a known bug in 23 §4.4 and cross-referenced in 25.
  */
 export async function commitmentParam(

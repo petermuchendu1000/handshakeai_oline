@@ -1,6 +1,6 @@
 /**
  * The two 16 → 15 hand-offs that were dead, driven end to end against real Postgres through the registered
- * subscribers, with payloads shaped exactly as 16 §5.3 declares them and `modules/quality` emits them — no key
+ * subscribers, with payloads shaped exactly as 16 §5.3 declares them and `modules/quality` emits them, no key
  * more, no key fewer. Both defects survived because nothing ever did that: each handler read a payload key its
  * producer does not declare, so the key was `undefined`, the gate never opened, and the handler answered `ok()`.
  *
@@ -291,7 +291,7 @@ describe('work.on_gold_item_retired (16 §3.7, 35 R-047)', () => {
 /**
  * `work.on_calibration_round_issued` (HO-02, `35` R-037). The third instance in this file of one mistake: the
  * event carries 16's **gold item** ids and the handler used to pass them straight to a `work.items.id` lookup, so
- * nothing matched, the loop never ran, and the command answered `ok({ briefIds: [], created: 0 })` — no
+ * nothing matched, the loop never ran, and the command answered `ok({ briefIds: [], created: 0 })`, no
  * calibration brief was ever issued on E-20 or E-22, with no error anywhere. The command's input is now named
  * `goldItemIds` and resolves through 16's `ListGoldItemWorkItems`, exactly as `RefreshGoldCheckPool` does.
  */
@@ -328,7 +328,7 @@ describe('work.on_calibration_round_issued (16 §5.3, 35 R-037)', () => {
       await registerPlugins(h);
       const e = await makeEngagement(h, 1);
       const [person] = await placed(h, e, 1);
-      // 16 names a gold item it has no work item for — which is what every call looked like before the fix,
+      // 16 names a gold item it has no work item for, which is what every call looked like before the fix,
       // because a gold item id was being used as a work item id.
       const env = await h.environment(system('work.on_calibration_round_issued'));
       const r = await subscriberFor('work.on_calibration_round_issued').handle(

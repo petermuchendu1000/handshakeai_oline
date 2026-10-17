@@ -52,7 +52,7 @@ export const ExportProjectLedger = defineCommand({
       const live = fig?.state === 'live';
       lines.push({
         section: def.group_key, metricKey: key, name: def.name, versionNo: 1, component: fig?.component ?? 'value',
-        value: live ? (fig!.band_label ?? fig!.value_int ?? fig!.value_dec ?? '—') : 'fewer than k', n: live && fig!.n !== null ? String(fig!.n) : '—',
+        value: live ? (fig!.band_label ?? fig!.value_int ?? fig!.value_dec ?? '–') : 'fewer than k', n: live && fig!.n !== null ? String(fig!.n) : '–',
         asOf: fig?.as_of ?? ctx.now, reconciliation: 'see method',
       });
       csvRows.push({ metric_key: key, version_no: 1, scope_type: 'project', scope_key: `project:${input.projectId}`, period_type: input.periodType, period_start: input.periodStart, period_end: input.periodEnd, component: fig?.component ?? 'value', value: live ? (fig!.value_int ?? fig!.value_dec ?? null) : null, currency: live ? (fig!.currency ?? null) : null, unit: '', n: live ? fig!.n : null, state: fig?.state ?? 'not_applicable', as_of: fig?.as_of ?? ctx.now, definition_url: `/ledger/${def.slug}`, restated_from: null });

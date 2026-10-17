@@ -7,10 +7,10 @@
 |---|---|
 | Trigger | Scheduled rotation (yearly per purpose) or suspicion of compromise |
 | Severity | P1 for a compromise; planned work otherwise |
-| Commitments at risk | C11 (the Practice Record's verifiable codes) and C6 (signed Ledger artefacts) — anyone verifying a record or an export must keep being able to |
+| Commitments at risk | C11 (the Practice Record's verifiable codes) and C6 (signed Ledger artefacts), anyone verifying a record or an export must keep being able to |
 | Who | Founder; a compromise needs two people (`security_admin` + `legal_approver`) |
 
-One registry, `platform.signing_keys`, with two purposes — `record` and `artifact` — and exactly one
+One registry, `platform.signing_keys`, with two purposes, `record` and `artifact`, and exactly one
 `active` key per purpose. A retired key stays **published** so old signatures still verify.
 
 ## 1. First five minutes (compromise only)
@@ -26,7 +26,7 @@ One registry, `platform.signing_keys`, with two purposes — `record` and `artif
 
 1. Add the new private key to Doppler as `RECORD_SIGNING_KEY_<key_ref>` or
    `ARTIFACT_SIGNING_KEY_<key_ref>` in the `prd` config.
-2. **Deploy** — secrets reach the Workers only through a deploy (ADR-0031): dispatch
+2. **Deploy**, secrets reach the Workers only through a deploy (ADR-0031): dispatch
    `deploy-production.yml` with the current SHA (RB-17 if Actions is unavailable).
 3. Run `platform.RotateSigningKey(purpose)`. It probe-signs and verifies **before** activation and emits
    `platform.signing_key.rotated`; the old key becomes `retired` and stays published.
@@ -34,20 +34,20 @@ One registry, `platform.signing_keys`, with two purposes — `record` and `artif
 
 ## 3. Compromise
 
-1. `platform.MarkSigningKeyCompromised(key_ref)` — two-person (`security_admin` + `legal_approver`),
+1. `platform.MarkSigningKeyCompromised(key_ref)`, two-person (`security_admin` + `legal_approver`),
    Decision Record, emits `platform.signing_key.compromised`.
 2. Re-signing then happens per purpose:
    - `purpose = record`: 19 runs `record.resign_codes` on the event (a declared job,
      `modules/record/src/jobs.ts`), and 21 re-signs current delivery manifests.
-   - `purpose = artifact`: start 20's `ledger.ResignArtifacts(key_ref)` from A-29 — a **command call**,
-     because 20 never subscribes to events (`35` R-033) — and wait for its completion count.
+   - `purpose = artifact`: start 20's `ledger.ResignArtifacts(key_ref)` from A-29, a **command call**,
+     because 20 never subscribes to events (`35` R-033), and wait for its completion count.
 3. Rotate in a new key as in §2, so there is an `active` key again.
 4. Tenants' security contacts are told through `platform.tenant_incident_notice`.
 
 ## 4. Verification
 
 - `/.well-known/pantheons-signing-keys.json` lists every key with its `purpose` and status.
-- `/r/keys.json` — the permanent filtered alias for `purpose = record`, the URL printed on PDFs —
+- `/r/keys.json`, the permanent filtered alias for `purpose = record`, the URL printed on PDFs,
   resolves and contains the new key plus the retired one.
 - A record code issued **before** the rotation still verifies; one issued after verifies with the new
   key.
@@ -58,7 +58,7 @@ One registry, `platform.signing_keys`, with two purposes — `record` and `artif
 
 - Planned rotation: no user-facing message. Published keys are the contract, and they stay published.
 - Compromise: S-12 incident, `30` breach assessment, and the lab notice path above. Anyone holding a
-  verification URL must still be able to verify — say so explicitly rather than letting a holder think
+  verification URL must still be able to verify, say so explicitly rather than letting a holder think
   their certificate is void.
 
 ## 6. Record
@@ -77,4 +77,4 @@ signing-key file. `ledger.ResignArtifacts` and `record.resign_codes` **do** exis
 built, there is no safe rotation path: adding a key to Doppler and deploying changes nothing by itself,
 because nothing activates it. A compromise today would have to be handled as a `30` §12 incident plus
 RB-09 (secret rotation) with the re-signing jobs run by hand, and the published key list corrected
-manually — record that in the incident rather than claiming a rotation happened.
+manually, record that in the incident rather than claiming a rotation happened.

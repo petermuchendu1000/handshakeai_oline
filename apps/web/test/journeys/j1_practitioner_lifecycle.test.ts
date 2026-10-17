@@ -1,5 +1,5 @@
 /**
- * `e2e.j1_practitioner_lifecycle` — journey 1 of `32` §3, the suite `32` §12.3 and `33` §7.9 name.
+ * `e2e.j1_practitioner_lifecycle`, journey 1 of `32` §3, the suite `32` §12.3 and `33` §7.9 name.
  *
  * §12.3: "Listing to promoted level: every hand-off in §3.12 fires once; DR count per step; pay lines exist for
  * qualification, training, calibration, brief and review time; Record entry final with a verify code".
@@ -9,7 +9,7 @@
  *
  *   §3.2 Discover and apply ........ RUNS  (rows 1, 2, 3)
  *   §3.3 Checks .................... RUNS  (row 4; identity and credential verification are provider-backed and
- *                                          are not driven here — see `notes` below)
+ *                                          are not driven here, see `notes` below)
  *   §3.4 Paid qualification ........ RUNS  (rows 5, 6, 7, and rows 15, 16, 17, 19 on the qualification briefs)
  *   §3.5 Admission ................. RUNS  (rows 8, 9)
  *   §3.6 Offer and placement ....... BLOCKED on `staffing.ComposeOffer`
@@ -26,7 +26,7 @@
  * THE ONE THING THIS SUITE CHANGES ABOUT HOW THE JOURNEY IS DRIVEN, and why it matters:
  *
  * The intent is started by the VISITOR before any account exists, and the application is created by the
- * `profile.practitioner.created` hand-off — `32` §3.2's order exactly. Driven the other way round (account first,
+ * `profile.practitioner.created` hand-off, `32` §3.2's order exactly. Driven the other way round (account first,
  * then `vetting.ConvertApplicationIntent` called as the practitioner, which is what `tooling/seed`'s `slice`
  * profile does) the journey cannot get past apply at all: `ConvertApplicationIntent` resolves the engagement's
  * panel through `staffing.GetPanelFacts`, whose gate is `either(isSystemActor, staff(…))`
@@ -231,10 +231,10 @@ describeJourney('e2e.j1_practitioner_lifecycle', 'journey 1: a public listing to
     // journey that closed it here would break whichever file vitest runs next.
   });
 
-  it('e2e.j1_practitioner_lifecycle — listing to promoted level: how far the journey runs today (32 §3, §12.3)', () => {
+  it('e2e.j1_practitioner_lifecycle, listing to promoted level: how far the journey runs today (32 §3, §12.3)', () => {
     // The suite's own ID, so `pnpm test:ids` and the A-27 evidence file record journey 1 itself and not only its
     // parts (`testIdOf` reads the LEADING token of a title, and `idFromTitles` lets a test's own ID override its
-    // `describe`'s — so without a test named for the suite the suite ID would never be reported).
+    // `describe`'s, so without a test named for the suite the suite ID would never be reported).
     const names = steps.all().map((s) => s.name);
     report(`    steps reached: ${names.join(' → ')}`);
     report(`    blockers: application=${applicationBlocker || 'none'}; levelLadder=${refereeBlocker || 'none'}; offer=${composeOfferRefusal || 'none'}`);
@@ -251,7 +251,7 @@ describeJourney('e2e.j1_practitioner_lifecycle', 'journey 1: a public listing to
     expect(composeOfferRefusal, 'journey 1 now reaches an offer; extend this suite through §3.7–§3.11').not.toBe('');
   });
 
-  it('e2e.j1_practitioner_lifecycle_application_blocked — §3.2\'s application is created, or the seeded step templates breach the seeded C1 threshold', () => {
+  it('e2e.j1_practitioner_lifecycle_application_blocked, §3.2\'s application is created, or the seeded step templates breach the seeded C1 threshold', () => {
     if (applicationBlocker === '') {
       report('    the application hand-off ran: §3.4 and §3.5 were reachable');
       expect(applicationId).toMatch(/^[0-9a-f-]{36}$/);
@@ -276,7 +276,7 @@ describeJourney('e2e.j1_practitioner_lifecycle', 'journey 1: a public listing to
     report(`    [BLOCKED] ${applicationBlocker}`);
   });
 
-  it('e2e.j1_practitioner_lifecycle_conversion_gate — the application is created by the profile.practitioner.created hand-off, and the same conversion called as the practitioner is refused by 14\'s gate on GetPanelFacts', () => {
+  it('e2e.j1_practitioner_lifecycle_conversion_gate, the application is created by the profile.practitioner.created hand-off, and the same conversion called as the practitioner is refused by 14\'s gate on GetPanelFacts', () => {
     // The gate half. This is NOT a nice-to-have: driven account-first the whole journey stops here, which is
     // where `tooling/seed`'s `slice` profile stops today.
     expect(
@@ -286,7 +286,7 @@ describeJourney('e2e.j1_practitioner_lifecycle', 'journey 1: a public listing to
   });
 
   it.each(REACHED.map((r) => [r.n, r.event, r] as const))(
-    'e2e.j1_practitioner_lifecycle_handoff_%i — %s reaches every consumer §3.12 names, exactly once per event',
+    'e2e.j1_practitioner_lifecycle_handoff_%i, %s reaches every consumer §3.12 names, exactly once per event',
     (_n, event, row) => {
       const emitted = steps.eventsFor(event);
       const blocker = row.needs === undefined ? '' : blockerFor(row.needs);
@@ -310,12 +310,12 @@ describeJourney('e2e.j1_practitioner_lifecycle', 'journey 1: a public listing to
         // The hand-off fires and the consumer FAILS, which is a dead-lettering hand-off, not a missing one. The
         // receipt exists with status `failing`, so the count is asserted against the failure instead.
         expect(why, `${c.prefix}* consumer of ${event} is blocked; the refusal must be the recorded one`).not.toBe('');
-        report(`    row ${row.n}: ${c.prefix}* consumer of ${event} fails — ${why}`);
+        report(`    row ${row.n}: ${c.prefix}* consumer of ${event} fails, ${why}`);
       }
       for (const absent of row.knownAbsent ?? []) {
         expect(
           steps.receiptsFor(absent.prefix, event),
-          `${absent.prefix}* now consumes ${event}. The gap this row records is closed — update REACHED and §3.12. Recorded as: ${absent.why}`,
+          `${absent.prefix}* now consumes ${event}. The gap this row records is closed, update REACHED and §3.12. Recorded as: ${absent.why}`,
         ).toBe(0);
       }
     },
@@ -326,7 +326,7 @@ describeJourney('e2e.j1_practitioner_lifecycle', 'journey 1: a public listing to
     return needs === 'application' ? applicationBlocker : applicationBlocker !== '' ? applicationBlocker : refereeBlocker;
   }
 
-  it('e2e.j1_practitioner_lifecycle_level_ladder — the 19 level ladder can be published, or this is exactly the defect that stops it', () => {
+  it('e2e.j1_practitioner_lifecycle_level_ladder, the 19 level ladder can be published, or this is exactly the defect that stops it', () => {
     if (refereeBlocker === '') {
       report('    the level ladder published: a Referee exists and §3.4\'s review ran');
       return;
@@ -342,7 +342,7 @@ describeJourney('e2e.j1_practitioner_lifecycle', 'journey 1: a public listing to
     report(`    [BLOCKED] ${refereeBlocker}`);
   });
 
-  it('e2e.j1_practitioner_lifecycle_handoff_06_07_17_19 — the Referee rows of §3.12 fire once each, or are unreachable for the one named reason', () => {
+  it('e2e.j1_practitioner_lifecycle_handoff_06_07_17_19, the Referee rows of §3.12 fire once each, or are unreachable for the one named reason', () => {
     const refereeRows: readonly Row[] = [
       { n: 6, event: 'quality.review.approved', consumers: ['vetting.'] },
       { n: 7, event: 'vetting.qualification_result.issued', consumers: ['record.', 'staffing.', 'comms.'] },
@@ -351,7 +351,7 @@ describeJourney('e2e.j1_practitioner_lifecycle', 'journey 1: a public listing to
     ];
     if (applicationBlocker !== '' || refereeBlocker !== '') {
       // Not "not implemented": these four rows are unreachable because no Referee can exist. The assertion still
-      // bites — if any of them fires, the world is further along than the ladder blocker says and this test and
+      // bites, if any of them fires, the world is further along than the ladder blocker says and this test and
       // `REACHED` must be updated.
       for (const row of refereeRows) {
         expect(steps.eventsFor(row.event), `§3.12 row ${row.n} (${row.event}) fired although the journey is blocked (${applicationBlocker || refereeBlocker}); move the row into REACHED`).toBe(0);
@@ -368,7 +368,7 @@ describeJourney('e2e.j1_practitioner_lifecycle', 'journey 1: a public listing to
     }
   });
 
-  it('e2e.j1_practitioner_lifecycle_decision_records — every step that decides something records Decision Records, and the steps that decide nothing record none', () => {
+  it('e2e.j1_practitioner_lifecycle_decision_records, every step that decides something records Decision Records, and the steps that decide nothing record none', () => {
     const counts = steps.all().map((s) => `${s.name}=${s.decisionRecords}`);
     report(`    DR per step: ${counts.join(', ')}`);
     // 18 §2.2: a DR is written by a *consequential* command. These are the steps of journey 1 that take a
@@ -380,17 +380,17 @@ describeJourney('e2e.j1_practitioner_lifecycle', 'journey 1: a public listing to
     if (decidingSteps.length === 0) {
       // Honest about the gap: journey 1 reaches no decision about the practitioner at all while the application
       // cannot be created, so there is no DR count per step to assert beyond "none was removed".
-      report(`    no step of journey 1 decides anything about the practitioner yet — ${applicationBlocker}`);
+      report(`    no step of journey 1 decides anything about the practitioner yet, ${applicationBlocker}`);
     }
     // And the whole journey's DRs are append-only: no step may reduce the count.
     for (const s of steps.all()) expect(s.decisionRecords, `step "${s.name}" removed Decision Records, which principle 2 forbids`).toBeGreaterThanOrEqual(0);
   });
 
-  it('e2e.j1_practitioner_lifecycle_relay_clean — every hand-off that dead-letters while the world is built and journey 1 runs is one of the eleven recorded here', async () => {
+  it('e2e.j1_practitioner_lifecycle_relay_clean, every hand-off that dead-letters while the world is built and journey 1 runs is one of the eleven recorded here', async () => {
     /**
      * Read from `platform.consumer_receipts`, not from a drain's return value: a drain that happened inside a
      * helper reported its failures to the helper. A receipt that is not `processed` is a hand-off that retries to
-     * the dead letter (26 §4.1, A-29) and a person seeing <MODULE>.INTERNAL — the opposite of §3.12's "OK".
+     * the dead letter (26 §4.1, A-29) and a person seeing <MODULE>.INTERNAL, the opposite of §3.12's "OK".
      *
      * This is the census of what composing the modules actually breaks, and it is the most useful thing these
      * suites produce. Each entry is `<consumer>|<event>|<error>`; a new one fails this test, and a fixed one fails
@@ -400,11 +400,11 @@ describeJourney('e2e.j1_practitioner_lifecycle', 'journey 1: a public listing to
      * the envelope never reached the consumer at all: the PRODUCER emitted null into a field its own descriptor
      * types non-nullable, so the fix is the producer's §5.3 row and a regenerate. Every other code is the
      * consumer's own command refusing what it was given. The receipt status vocabulary is
-     * `processed` / `failing` / `dead` — there is no `delivered`.
+     * `processed` / `failing` / `dead`, there is no `delivered`.
      */
     // NOT in this census, and recorded here rather than dropped: on a database that had reached a qualification
     // attempt, `work.on_qualification_attempt_started` on `vetting.qualification_attempt.started` was observed
-    // dead-lettering with `WORK.INTERNAL` — §3.12 row 5. This journey cannot start an attempt (no application),
+    // dead-lettering with `WORK.INTERNAL`, §3.12 row 5. This journey cannot start an attempt (no application),
     // so it cannot reproduce it, and an entry that does not reproduce would fail the `fixed` assertion below.
     /**
      * `fromWorld: true` means the world build itself produces it, so EVERY run must reproduce it whatever order
@@ -458,13 +458,13 @@ describeJourney('e2e.j1_practitioner_lifecycle', 'journey 1: a public listing to
     const fixed = Object.entries(KNOWN).filter(([k, v]) => v.fromWorld && !seen.has(k)).map(([k]) => k).sort();
     expect(
       fixed,
-      `recorded dead letters that the world build no longer reproduces. Either the hand-off is fixed (delete the entry and say so) or the world no longer emits the event:\n${fixed.map((k) => `${k} — ${(KNOWN[k] as { why: string }).why}`).join('\n')}`,
+      `recorded dead letters that the world build no longer reproduces. Either the hand-off is fixed (delete the entry and say so) or the world no longer emits the event:\n${fixed.map((k) => `${k}, ${(KNOWN[k] as { why: string }).why}`).join('\n')}`,
     ).toEqual([]);
     const notSeen = Object.entries(KNOWN).filter(([k, v]) => !v.fromWorld && !seen.has(k)).map(([k]) => k);
     if (notSeen.length > 0) report(`    recorded dead letters this run did not reach (their journey had not run yet in this worker): ${notSeen.join(', ')}`);
   });
 
-  it('e2e.j1_practitioner_lifecycle_qualification_pay — qualification time is paid from the Work log whatever the result (C1)', async () => {
+  it('e2e.j1_practitioner_lifecycle_qualification_pay, qualification time is paid from the Work log whatever the result (C1)', async () => {
     const lines = await j.sql<{ n: string; secs: string; sessions: string }>(
       `select count(*)::text as n, coalesce(sum(paid_seconds), 0)::text as secs, count(*) filter (where source_type = 'work_session')::text as sessions
          from pay.pay_lines where practitioner_id = $1`,
@@ -475,7 +475,7 @@ describeJourney('e2e.j1_practitioner_lifecycle', 'journey 1: a public listing to
       // No application → no qualification attempt → no brief → no Work log → no pay line. Asserted as zero so
       // that the day the application works this test turns red and the real C1 assertion below takes over.
       expect(Number(row?.n ?? '0'), `a pay line exists although no application could be created (${applicationBlocker})`).toBe(0);
-      report(`    no qualification pay: §3.4 is unreachable — ${applicationBlocker}`);
+      report(`    no qualification pay: §3.4 is unreachable, ${applicationBlocker}`);
       return;
     }
     expect(Number(row?.n ?? '0'), 'no pay line accrued for the qualification briefs (work.work_session.closed → 17, R-101 / pay.c1)').toBeGreaterThan(0);
@@ -489,7 +489,7 @@ describeJourney('e2e.j1_practitioner_lifecycle', 'journey 1: a public listing to
     report(`    qualification pay: ${row?.n} lines, ${row?.secs}s paid, ${row?.sessions} from a work session`);
   });
 
-  it('e2e.j1_practitioner_lifecycle_record_entry — the qualification result creates a Practice Record entry with a verify code (C11)', async () => {
+  it('e2e.j1_practitioner_lifecycle_record_entry, the qualification result creates a Practice Record entry with a verify code (C11)', async () => {
     const entries = await j.sql<{ id: string; status: string; entry_type: string }>(
       `select id, status, entry_type from record.record_entries where practitioner_id = $1 order by created_at`,
       [subject.practitionerId ?? ''],
@@ -497,7 +497,7 @@ describeJourney('e2e.j1_practitioner_lifecycle', 'journey 1: a public listing to
     if (applicationBlocker !== '' || refereeBlocker !== '') {
       // §3.4's entry follows the qualification RESULT, which follows the Referee grade, which needs a Referee.
       expect(entries.length, `a Record entry exists although the qualification result was refused (${qualificationResultRefusal || applicationBlocker}); update this test`).toBe(0);
-      report(`    no Record entry: the qualification result is unreachable — ${applicationBlocker || refereeBlocker}`);
+      report(`    no Record entry: the qualification result is unreachable, ${applicationBlocker || refereeBlocker}`);
       return;
     }
     expect(entries.length, 'vetting.qualification_result.issued created no record.record_entries row (§3.12 row 7, 19 onQualificationResult)').toBeGreaterThan(0);
@@ -509,7 +509,7 @@ describeJourney('e2e.j1_practitioner_lifecycle', 'journey 1: a public listing to
     report(`    record entries: ${entries.map((e) => `${e.entry_type}:${e.status}`).join(', ')}, ${codes[0]?.n} verify codes`);
   });
 
-  it('e2e.j1_practitioner_lifecycle_offer_blocked — §3.6 onward is unreachable: staffing.ComposeOffer cannot source twelve OfferTerms fields', () => {
+  it('e2e.j1_practitioner_lifecycle_offer_blocked, §3.6 onward is unreachable: staffing.ComposeOffer cannot source twelve OfferTerms fields', () => {
     expect(
       composeOfferRefusal,
       'staffing.ComposeOffer was ACCEPTED for an admitted practitioner on an open engagement. The journey can now go further than this suite does: delete this test and extend the suite through §3.7–§3.11 (placement, training, calibration, production brief, review, pay run, final Record entry, promotion).',
@@ -523,7 +523,7 @@ describeJourney('e2e.j1_practitioner_lifecycle', 'journey 1: a public listing to
    * BLOCKED BY: `staffing.ComposeOffer` → `STAFFING.DEPENDENCY_UNAVAILABLE {"cause":"offer_facts_unsourced"}` for
    * `acceptedQualifications, acceptsParentField, documents, excludeConcurrentTaskFamily, overrunCapBps,
    * paidActivities, payoutSchedule, requiresCalibration, requiresClientChecks, requiresIdentityVerification,
-   * supportRoute, taskFamily` — `14` §4.7's `OfferTerms`. The refusal names an owner for each field; six of the
+   * supportRoute, taskFamily`, `14` §4.7's `OfferTerms`. The refusal names an owner for each field; six of the
    * twelve need a founder decision (`docs/founder_decisions_needed.md` §4h) and the rest need a query or a column
    * that does not exist (`labs.engagements` has no `exclude_concurrent_task_family` or `task_family` column at
    * all; `pay.GetRateCard` has no by-method-version form; no query publishes an engagement's accepted
@@ -533,7 +533,7 @@ describeJourney('e2e.j1_practitioner_lifecycle', 'journey 1: a public listing to
    * the twelve fields can be sourced that test goes red and this one is the work list.
    */
   it.skip(
-    'e2e.j1_practitioner_lifecycle_placement_onward — §3.12 rows 10–14, 18, 20–24 and §3.7–§3.11 (placement, onboarding, production brief, Referee review, rework, challenge, pay run, final Record entry, promotion) — BLOCKED BY staffing.ComposeOffer: STAFFING.DEPENDENCY_UNAVAILABLE {"cause":"offer_facts_unsourced"} over twelve 14 §4.7 OfferTerms fields no command can fill, six of them founder decisions',
+    'e2e.j1_practitioner_lifecycle_placement_onward, §3.12 rows 10–14, 18, 20–24 and §3.7–§3.11 (placement, onboarding, production brief, Referee review, rework, challenge, pay run, final Record entry, promotion), BLOCKED BY staffing.ComposeOffer: STAFFING.DEPENDENCY_UNAVAILABLE {"cause":"offer_facts_unsourced"} over twelve 14 §4.7 OfferTerms fields no command can fill, six of them founder decisions',
     () => {
       expect.fail('unreachable: see e2e.j1_practitioner_lifecycle_offer_blocked');
     },
@@ -552,13 +552,13 @@ describeJourney('e2e.j1_practitioner_lifecycle', 'journey 1: a public listing to
    * the below-the-browser suite.
    */
   it.skip(
-    'e2e.j1_practitioner_lifecycle_identity_checks — §3.3 identity verification and credential checks — BLOCKED BY no declared fake for 11\'s Didit and registry ports: profile-runtime.ts reads them from process.env and fails closed, so no verification can pass below the browser (OWED to 33 §7.9, which declares fakes only for the pay rails)',
+    'e2e.j1_practitioner_lifecycle_identity_checks, §3.3 identity verification and credential checks, BLOCKED BY no declared fake for 11\'s Didit and registry ports: profile-runtime.ts reads them from process.env and fails closed, so no verification can pass below the browser (OWED to 33 §7.9, which declares fakes only for the pay rails)',
     () => {
       expect.fail('unreachable: 11 has no injectable provider fake in the composition root');
     },
   );
 
-  it('e2e.j1_practitioner_lifecycle_journal_balanced — the journal balances after every step of journey 1', () => {
+  it('e2e.j1_practitioner_lifecycle_journal_balanced, the journal balances after every step of journey 1', () => {
     for (const s of steps.all()) {
       expect(s.journalImbalanceMinor, `after step "${s.name}" the journal was out by ${s.journalImbalanceMinor} minor units over ${s.journalLines} postings (M1)`).toBe('0');
     }
@@ -566,20 +566,20 @@ describeJourney('e2e.j1_practitioner_lifecycle', 'journey 1: a public listing to
     if (applicationBlocker !== '') {
       // Honest about being vacuous: with no pay line there is no posting, so "balanced" above says nothing yet.
       expect(last?.journalLines ?? 0, `the journal has postings although no pay line could accrue (${applicationBlocker})`).toBe(0);
-      report(`    the journal balance assertion is vacuous while §3.4 is unreachable — ${applicationBlocker}`);
+      report(`    the journal balance assertion is vacuous while §3.4 is unreachable, ${applicationBlocker}`);
       return;
     }
     expect(last?.journalLines ?? 0, 'journey 1 posted nothing to the journal, so the balance assertion above is vacuous: the qualification pay lines should each have posted an accrual entry').toBeGreaterThan(0);
   });
 
-  it('e2e.j1_practitioner_lifecycle_field_is_the_panel_field — the subject was admitted to the panel of the engagement\'s field, not another', async () => {
+  it('e2e.j1_practitioner_lifecycle_field_is_the_panel_field, the subject was admitted to the panel of the engagement\'s field, not another', async () => {
     const rows = await j.sql<{ panel_id: string; field_id: string }>(
       `select m.panel_id, p.field_id from staffing.panel_memberships m join staffing.panels p on p.id = m.panel_id where m.practitioner_id = $1`,
       [subject.practitionerId ?? ''],
     );
     if (applicationBlocker !== '') {
       expect(rows, `the subject holds a panel membership although no application could be created (${applicationBlocker})`).toEqual([]);
-      report(`    no panel membership: §3.5 is unreachable — ${applicationBlocker}`);
+      report(`    no panel membership: §3.5 is unreachable, ${applicationBlocker}`);
       return;
     }
     expect(rows.map((r) => r.field_id)).toEqual([FIELD_INTERNAL_MEDICINE]);

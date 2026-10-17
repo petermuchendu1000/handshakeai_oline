@@ -6,7 +6,7 @@
 |---|---|
 | Trigger | AL-16: retention lag over limit, or a file deletion pending > 24 h |
 | Severity | P2 |
-| Commitments at risk | C15 and C16 (data is deleted when it is due); SLO-13 (due deletions executed within `platform.retention_max_lag_days`, 7 — `33` §9.1 PLT-18) has a zero error budget |
+| Commitments at risk | C15 and C16 (data is deleted when it is due); SLO-13 (due deletions executed within `platform.retention_max_lag_days`, 7, `33` §9.1 PLT-18) has a zero error budget |
 | Who | Founder |
 
 **Never delete by hand outside the executor.** Deletion runs as role `app_retention`, and every manual
@@ -17,7 +17,7 @@ ledger, a SEV-1 event (`30` §4.9).
 
 1. A-29 Platform tab → `job_runs` for `platform.execute_retention` (nightly, 02:17 in `31` §9.5's
    window): is it failing, skipped, or not running at all?
-2. If it is not running at all, this is RB-02 — the dispatcher or the schedule, not retention.
+2. If it is not running at all, this is RB-02, the dispatcher or the schedule, not retention.
 3. Read the executor's error. The common ones are a **legal hold** blocking a deletion, a foreign key
    from a row that should have gone first, and a storage object whose delete call failed.
 4. Check pending file deletions: `platform.files` rows with `deleted_at` set whose objects are still
@@ -28,7 +28,7 @@ ledger, a SEV-1 event (`30` §4.9).
 | Finding | Meaning |
 |---|---|
 | Legal hold on the object (`platform.legal_holds`, `object` scope, `35` R-122) | Correct behaviour: the hold wins. Record why the deletion is deferred; it is not a lag to "fix" |
-| Executor error on one policy | One retention category is broken; the rest may still be executing — fix forward |
+| Executor error on one policy | One retention category is broken; the rest may still be executing, fix forward |
 | Executor never completes | Retention deletes across every module's tables, so it must run as a flow outside one transaction (`apps/web/src/server/job-dispatch.ts`); a long single transaction is the symptom of it being run the wrong way |
 | Storage delete failed, database row gone | Object orphaned: quarantine, never auto-delete (`33` §10.4 item 4) |
 
@@ -53,12 +53,12 @@ ledger, a SEV-1 event (`30` §4.9).
 ## 5. Communication
 
 - Normally none: this is an internal lag. It becomes user-facing if a person's erasure request is
-  overdue — then tell them, and record the delay.
+  overdue, then tell them, and record the delay.
 - A lab whose tenant content should have been deleted is told through L-20 if the delay is material.
 
 ## 6. Record
 
-- Deletion receipts are the record (`26` §4.7) — append-only, never edited.
+- Deletion receipts are the record (`26` §4.7), append-only, never edited.
 - A deferred deletion caused by a legal hold is recorded with the hold's reference.
 - An SLO-13 miss is a P1 incident with a post-incident review within 5 business days (`33` §9.1), even
   though the alert itself is P2.

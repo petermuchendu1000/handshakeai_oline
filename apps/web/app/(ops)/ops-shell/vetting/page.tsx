@@ -65,8 +65,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               {data.rows.map((r) => (
                 <tr key={r.applicationId}>
                   <Td>{r.ref}</Td>
-                  <Td>{r.pseudonym ?? '—'}</Td>
-                  <Td>{r.fieldLabel ?? '—'}</Td>
+                  <Td>{r.pseudonym ?? '–'}</Td>
+                  <Td>{r.fieldLabel ?? '–'}</Td>
                   <Td>{r.stepsDone}/{r.stepsTotal}</Td>
                   <Td>
                     {r.isOverdue ? <StatusChip tone="restricted">{t('A-02.queue.overdue')}</StatusChip> : null}
@@ -91,7 +91,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           <ul>
             {data.demand.map((d) => (
               <li key={d.panelId}>
-                {d.fieldLabel ?? '—'} · {d.available && d.intakeStatus ? `${tDynamic(DEMAND_KEY[d.intakeStatus], 'A-02.demand.open')}${d.placesRemaining !== null ? ` · ${t('A-02.demand.places', { places: d.placesRemaining })}` : ''}` : t('A-02.demand.unavailable')}
+                {d.fieldLabel ?? '–'} · {d.available && d.intakeStatus ? `${tDynamic(DEMAND_KEY[d.intakeStatus], 'A-02.demand.open')}${d.placesRemaining !== null ? ` · ${t('A-02.demand.places', { places: d.placesRemaining })}` : ''}` : t('A-02.demand.unavailable')}
               </li>
             ))}
           </ul>

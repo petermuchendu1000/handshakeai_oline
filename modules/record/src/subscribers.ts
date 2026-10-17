@@ -243,7 +243,7 @@ export const onRateMethodPublished = subscribe<typeof PayRateMethodPublished, Co
  * The promotion application a clock is about, from the `subject_type` / `subject_id` pair every
  * `platform.sla_clock.*` payload carries (`platform._emit_clock_event`). It used to read a nested `subject`
  * object, which no clock event has ever emitted, so it returned null for every event and `PromotionClockWatch`
- * never ran — A-12's promotion-clock alerts were silent even once the events became deliverable.
+ * never ran, A-12's promotion-clock alerts were silent even once the events became deliverable.
  */
 function promotionSubject(subjectType: unknown, subjectId: unknown): string | null {
   return subjectType === 'promotion_application' ? str(subjectId) : null;

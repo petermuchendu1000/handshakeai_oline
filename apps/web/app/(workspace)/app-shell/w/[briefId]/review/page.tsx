@@ -10,7 +10,7 @@ import { ArtefactPane } from '../../../../_components/Artefact';
 import { formatAnswer } from '../../../../_components/answers';
 
 /**
- * W-05 Referee review mode — the UI shell only (15 §2.3.8: "the renderer serves the Referee review surface too").
+ * W-05 Referee review mode, the UI shell only (15 §2.3.8: "the renderer serves the Referee review surface too").
  * The review decision, issue pins and the rework loop are module 16's (E-45 Referee console). This page shows the
  * author's verdict and the same artefacts, pseudonymously, read-only, and points to the console for the decision.
  */

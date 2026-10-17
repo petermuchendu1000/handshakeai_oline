@@ -4,8 +4,8 @@
  *
  * Why this exists rather than a bare `try`/`catch` around the statement: catching a `PostgresError` in
  * JavaScript does not un-abort the **Postgres** transaction. The command then returns a tidy `fail(...)`, and
- * the very next statement — `asWriter`'s own `set local role` restore, which only runs when the body
- * *succeeded* (`packages/db/src/with-actor.ts:81`) — raises `25P02 in_failed_sql_transaction` and the caller
+ * the very next statement, `asWriter`'s own `set local role` restore, which only runs when the body
+ * *succeeded* (`packages/db/src/with-actor.ts:81`), raises `25P02 in_failed_sql_transaction` and the caller
  * receives `IAM.INTERNAL {"sqlstate":"25P02"}` with the real code gone. Measured on
  * `iam.ChangeLabMemberRole`: the I-10-08 last-admin guard arrived as `IAM.INTERNAL`, and on a direct SQL
  * write it escaped the command entirely as an uncaught `PostgresError: IAM.LAST_ADMIN`.

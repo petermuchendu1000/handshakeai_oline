@@ -71,7 +71,7 @@ export async function unsubscribe(w: DbTransaction, id: string): Promise<boolean
 
 /**
  * `ListTopicSubscribers` (integration round 2): confirmed subscribers of one topic. The address itself never leaves
- * the module — a signed-in subscriber is a user id, anyone else a send handle 22 resolves inside its send step.
+ * the module, a signed-in subscriber is a user id, anyone else a send handle 22 resolves inside its send step.
  */
 export async function listTopicSubscribers(tx: DbTransaction, topic: SubscriptionTopic, limit: number): Promise<{ subscriptionId: string; userId: string | null; labOrgId: string | null; sendHandle: string | null; confirmedAt: string }[]> {
   const s = sql(tx);

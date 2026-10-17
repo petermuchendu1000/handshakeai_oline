@@ -18,7 +18,7 @@ import { disableEndpointAction, enableEndpointAction, replayDeliveryAction, revo
  * The page is titled after the blueprint page, not after either section.
  *
  * Endpoints with their status and failure streak, the event catalogue with its signature scheme and API version,
- * and the recent deliveries with the response code each attempt got — including the failures, with "Replay" where
+ * and the recent deliveries with the response code each attempt got, including the failures, with "Replay" where
  * a replay is still allowed. Nothing is smoothed over: an endpoint we disabled says why.
  */
 export const pageId = 'L-17';
@@ -108,7 +108,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     {endpoint.failureStreak > 0 ? <p>{t('L-17.failureStreak', { count: endpoint.failureStreak })}</p> : null}
                   </Td>
                   <Td>
-                    {endpoint.lastDeliveryAt !== null ? dateTime(endpoint.lastDeliveryAt, actor.timeZone) : '—'}
+                    {endpoint.lastDeliveryAt !== null ? dateTime(endpoint.lastDeliveryAt, actor.timeZone) : '–'}
                     {endpoint.lastStatusCode !== null ? ` · ${endpoint.lastStatusCode}` : ''}
                   </Td>
                   <Td>
@@ -195,7 +195,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                         </Button>
                       </form>
                     ) : (
-                      '—'
+                      '–'
                     )}
                   </Td>
                 </tr>

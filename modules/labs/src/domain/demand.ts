@@ -9,7 +9,7 @@
  *   week, so the weekly seconds it commits to a field are arithmetic, not an estimate.
  * - **P(w)** is Σ probability × hours over pipeline deals, and the probability weights are owned "per D-38", which
  *   is still an open decision (who owns them, Sales or Finance). So 13 publishes the *unweighted* pipeline hours it
- *   really holds — an unsigned SOW's engagements — and says the weighting is unavailable, rather than inventing a
+ *   really holds, an unsigned SOW's engagements, and says the weighting is unavailable, rather than inventing a
  *   weight. A made-up weight would move `new_places_forecast`, and a made-up zero would read as "this panel needs
  *   nobody" and close intake against C7 (Work-First Intake).
  *
@@ -71,7 +71,7 @@ function runsInWeek(e: DemandEngagement, weekOn: string): boolean {
  * The weekly demand one project's engagements place on each field.
  *
  * `signed` says whether the project's SOW is signed: signed hours are S(w), everything else is pipeline. A signed
- * row's `pipelineWeightedSeconds` is 0 because it is a fact that a signed SOW contributes nothing to the pipeline —
+ * row's `pipelineWeightedSeconds` is 0 because it is a fact that a signed SOW contributes nothing to the pipeline,
  * not because the pipeline is unknown.
  */
 export function demandWeeks(engagements: readonly DemandEngagement[], weeks: readonly string[], signed: boolean): DemandWeekRow[] {

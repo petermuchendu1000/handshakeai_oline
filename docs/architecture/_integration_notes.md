@@ -10,7 +10,7 @@
 
 ## From 17 Pay & Payouts (see its Q-PAY-20)
 - 03: pay line events missing `superseded`; accrual key needs a `revision` column; pay run statuses missing `settled`. **Resolved by `35` R-024.**
-- ADR-0004 says `pay.rails`; 17 uses `pay.pay_rails` (table names unique across schemas) — align ADR-0004. **Resolved by `35` R-002.**
+- ADR-0004 says `pay.rails`; 17 uses `pay.pay_rails` (table names unique across schemas), align ADR-0004. **Resolved by `35` R-002.**
 - 17 now provides `GetRateCard` (resolves 12's gap), `GetReferenceFxRate`, `GetBriefPayStatus`, `RevealPayoutDetail`. **Resolved by `35` R-070.**
 - 18 must provide a case-scoped pay-read helper; 19 a current-level query. **Resolved by `35` R-086, R-028.**
 
@@ -36,9 +36,9 @@
 - Q-15: M-09 copy says verify codes are case-sensitive; `00` §3.3 says case-insensitive. Fix M-09 copy (23). **Resolved by `35` R-015.**
 
 ## From 24 Support
-- Help Scout Free reportedly has no API/webhooks and ~100 contacts/month (third-party 2026 summaries) — 02 row 10 omits this. 24 keeps Postgres as system of record with email-copy bridge (forwarding + Auto Bcc), unconfirmed on Free (Q-24-1). Re-evaluate helpdesk choice (Chatwoot Free / build-in-house). **Resolved by `35` R-149.**
+- Help Scout Free reportedly has no API/webhooks and ~100 contacts/month (third-party 2026 summaries), 02 row 10 omits this. 24 keeps Postgres as system of record with email-copy bridge (forwarding + Auto Bcc), unconfirmed on Free (Q-24-1). Re-evaluate helpdesk choice (Chatwoot Free / build-in-house). **Resolved by `35` R-149.**
 - 03 §3.15 under-lists entities/consumed events; new PV- prefix for privacy requests in 00 §3.3. **Resolved by `35` R-024, R-018.**
-- 20 tags LG-SUPPORT-SLA as C21 (press access) — likely wrong. **Resolved by `35` R-017.**
+- 20 tags LG-SUPPORT-SLA as C21 (press access), likely wrong. **Resolved by `35` R-017.**
 - 26 needs six new SLA clock codes + PreviewDueAt query; 18 needs PRIVACY reason family + GetConflictExclusions; 22 needs fixed inbound address; 23 needs help-drawer page tags, candid-question flag, lab help categories; 25/17/16 commands should echo originating ticket ref. **Resolved by `35` R-136, R-137, R-112, R-085, R-149, R-161, R-162.**
 - Blueprint has no staff support desk or privacy desk page (D-66 candidates). **Resolved by `35` R-158.**
 
@@ -58,10 +58,10 @@ Broken hand-offs (producer → consumer). BLOCKS MVP marked.
 - HO-12: 14 doesn't consume `iam.account_deletion.scheduled/.cancelled`. HO-13: 14's amended/withdrawn ending-notice payloads lack the practitioner-agreement field 17 needs. HO-14: 13 doesn't consume ending-notice amended/withdrawn. HO-15: 24 doesn't consume `content.document_request.submitted`. HO-16: 25 named consumer of many pay events, consumes none. HO-17: 16 doesn't consume `ops.case.restriction_approved/closed`. HO-18: 17/22 don't consume `platform.maintenance_window.changed`. HO-19: 22 doesn't consume `platform.incident.updated` (tenant breach notices, C16). HO-20: `labs.engagement.requirements_changed` still unpublished by 13. **Resolved by `35` HO-12 R-059; HO-13 R-060; HO-14 R-060, R-094; HO-15 R-061; HO-16 R-035; HO-17 R-062; HO-18 R-063; HO-19 R-064, R-131; HO-20 R-053.**
 Cross-module conflicts (proposed resolutions in 32 §10):
 - CF-01 BLOCKS MVP: lab billing usage source (13 uses `work.brief.submitted` without seconds; 17 says `pay.pay_line.accepted`). Proposed: hours from `work.work_session.closed`, wind-down from `pay.pay_line.accepted`. **Resolved by `35` R-094, R-051.**
-- CF-02 BLOCKS MVP: hold path — 17 proposes on `standing.account_review.opened`; 18/25 create it earlier against the T&S case (G8). **Resolved by `35` R-095.**
+- CF-02 BLOCKS MVP: hold path, 17 proposes on `standing.account_review.opened`; 18/25 create it earlier against the T&S case (G8). **Resolved by `35` R-095.**
 - CF-03 BLOCKS MVP: 18 expects 15 to call `standing.GetActiveRestrictions` synchronously; 15 reads a projection. **Resolved by `35` R-096.**
 - CF-04: two DRs per admission (12 `APP/admit` + 14 `PANEL-admit`). **Resolved by `35` R-098.**
-- CF-05 BLOCKS MVP: forfeiture timing — add `PAY.FORFEIT_APPEAL_PENDING` guard. **Resolved by `35` R-097.**
+- CF-05 BLOCKS MVP: forfeiture timing, add `PAY.FORFEIT_APPEAL_PENDING` guard. **Resolved by `35` R-097.**
 - CF-07: 16 starts onboarding calibration on `placement.started`; 14's order puts training first. **Resolved by `35` R-099.**
 - CF-08 BLOCKS MVP: account-deletion completion vs per-module erasure receipts (no aggregation in 10/26). **Resolved by `35` R-123.**
 - CF-09: held pay blocks deletion (17) though 10/E-51 say open reviews don't. **Resolved by `35` R-114.**
@@ -69,11 +69,11 @@ Cross-module conflicts (proposed resolutions in 32 §10):
 
 ## From 34 Data lifecycle and analytics (see its §11)
 - Data map generated from module docs: 414 tables / 17 schemas; 105 tables state no retention on their own line, 6 have no inferable category (`staffing.referral_codes`, `staffing.referrals`, `ops.decision_samples`, `ops.decision_sample_items`, `ops.moderation_*`) (X-14). **Resolved by `35` R-121.**
-- X-1 BLOCKS MVP: retention category codes — 26's example list (`pay_record`, `tax_record`, `evidence_item`, `identity_document`…) vs module codes (`pay_tax_records`, `standing_evidence`…); 21 `tenant_delivery_content` vs 26 `delivery_content`. 34 §4.2 is the canonical catalogue (78 codes). **Resolved by `35` R-121.**
+- X-1 BLOCKS MVP: retention category codes, 26's example list (`pay_record`, `tax_record`, `evidence_item`, `identity_document`…) vs module codes (`pay_tax_records`, `standing_evidence`…); 21 `tenant_delivery_content` vs 26 `delivery_content`. 34 §4.2 is the canonical catalogue (78 codes). **Resolved by `35` R-121.**
 - X-5 BLOCKS MVP: in-command erasure (10 account deletion, 24 privacy erase) skips the legal-hold check; propose kernel query `platform.IsUnderLegalHold`. X-4: `standing.evidence_items.is_legal_hold` duplicates `platform.legal_holds` on an append-only table. **Resolved by `35` R-122.**
 - X-6 BLOCKS MVP: 25 has no `iam.account_deletion.completed` handler or exporter for sensitive welfare data; 10's consumer list omits 12, 14, 15, 16, 18, 23. **Resolved by `35` R-124, R-123.**
-- X-7 BLOCKS MVP: reporting views — 20's names/grain vs 14 (`rv_offers_weekly` etc., pre-aggregated), 16 (`rv_project_agreement` vs `rv_agreement_snapshots`…), 22 (`v_rights_notice_delivery`), 11 (no practitioner IDs vs 20's need); 13 and 15 define none; 17 `pay_run_id`/`in_transit_at` vs 20 `run_id`/`sent_at`. Catalogue in 34 §6.3. **Resolved by `35` R-008, R-007.**
-- X-11 / X-21 BLOCK MVP: Storage objects are in no backup (ADR-0002 is pg_dump only); deletion receipts keep only a digest, so a restore would resurrect erased data — propose off-site deletion replay log. **Resolved by `35` R-130.**
+- X-7 BLOCKS MVP: reporting views, 20's names/grain vs 14 (`rv_offers_weekly` etc., pre-aggregated), 16 (`rv_project_agreement` vs `rv_agreement_snapshots`…), 22 (`v_rights_notice_delivery`), 11 (no practitioner IDs vs 20's need); 13 and 15 define none; 17 `pay_run_id`/`in_transit_at` vs 20 `run_id`/`sent_at`. Catalogue in 34 §6.3. **Resolved by `35` R-008, R-007.**
+- X-11 / X-21 BLOCK MVP: Storage objects are in no backup (ADR-0002 is pg_dump only); deletion receipts keep only a digest, so a restore would resurrect erased data, propose off-site deletion replay log. **Resolved by `35` R-130.**
 - X-3: two consent stores (`content.cookie_consents` vs `platform.analytics_consents`). X-2/X-19: blueprint W §0.14 and M §0.5 events conflict with C9 / 26 registry (34 §7.4 refusal list). X-10: 23's `help.search` (two-part name, free text) for zero-result searches. **Resolved by `35` X-3 R-127; X-2/X-19 R-128; X-10 R-019.**
 - X-13: six append-only tables hold D/S data against 00 §8.4 (`profile.work_authorisations`, `staffing.document_signatures`, `pay.tax_documents`, `ops.protected_consents`, `ops.exposure_session_entries`, `platform.webhook_inbox`). **Resolved by `35` R-126.**
 - X-20 BLOCKS MVP: only 19 and 24 specify `ExportPractitionerData`; 10 expects it from 11, 12, 14, 15, 16, 17, 18, 22. **Resolved by `35` R-125.**

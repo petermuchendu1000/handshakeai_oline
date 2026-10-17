@@ -177,7 +177,7 @@ Pay is the top motive [VE §6.6] and the place where Whole-Time Pay (C1) and Pai
 
 | State | Behaviour |
 |---|---|
-| **First visit, nothing earned** | The KPI tiles show "—" with labels kept (no $0.00 wall, unlike `alignerr/52_earnings_overview_mobile_chart.jpg`). The chart area becomes an honest empty state: "No pay yet. Your first paid item will be your qualification time, which we pay at $X/hr whether or not you're accepted." *(gated by C1)* The action strip prompts pay setup only if a pay date is within 14 days |
+| **First visit, nothing earned** | The KPI tiles show "–" with labels kept (no $0.00 wall, unlike `alignerr/52_earnings_overview_mobile_chart.jpg`). The chart area becomes an honest empty state: "No pay yet. Your first paid item will be your qualification time, which we pay at $X/hr whether or not you're accepted." *(gated by C1)* The action strip prompts pay setup only if a pay date is within 14 days |
 | **Pay method missing** | Action strip (notice) with "Add a pay method". The next-pay tile shows "Ready to pay once you add a method". Money is never shown as forfeitable |
 | **Loading** | Skeleton tiles keep their sizes. SSR means numbers usually arrive with the HTML; skeletons show only for client filter changes. No toast errors on a blank skeleton (contrast `mercor/79_error_fetching_user_data_home.png`) |
 | **Error (pay service down)** | An inline card in the chart area: "We can't load your pay history right now. Your pay schedule is not affected." Includes Retry, a status page link (S-12) and the last good snapshot with its timestamp |
@@ -1960,7 +1960,7 @@ Settings (E-47–E-51, E-56) · Help (E-52 ─▶ E-53 ─▶ E-54) · E-55 Noti
 | "What's restricted / what's not" table | E-41 | Restricted banner on all pages |
 | Record entry + brass seal + verify code | E-35 | E-36, E-37, public Record |
 | Level ladder with pay steps | E-38 | M-08 |
-| Channel × category matrix with locked rights rows | E-48 | — |
+| Channel × category matrix with locked rights rows | E-48 | – |
 | Data lifecycle table (what / why / who / deleted on) | E-49 | E-51, M-11 |
 | "Contact a person" card with SLA | E-53 | E-39, E-41, E-43, every error state |
 

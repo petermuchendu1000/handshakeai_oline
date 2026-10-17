@@ -3,14 +3,14 @@
  *
  * Eleven commands across four modules declared `idempotencyKey` in their input schema and never referenced it
  * again. The key was validated by zod and discarded: an input that looks like it provides retry safety and does
- * nothing. Nothing failed, because nothing asserted retry safety — so the class survived in eleven places at once
+ * nothing. Nothing failed, because nothing asserted retry safety, so the class survived in eleven places at once
  * while each individual command looked fine on review.
  *
  * This file is worth more than the eleven fixes, because it is the thing that would have caught all eleven. It
  * lives in `apps/web/test` because this is the only package that imports every module (the composition root), and
  * it asserts three properties over EVERY registered command in the system:
  *
- *   1. A command that declares `idempotencyKey` is honoured by someone — the kernel by default, or its own
+ *   1. A command that declares `idempotencyKey` is honoured by someone, the kernel by default, or its own
  *      natural key if and only if it is on the closed list below.
  *   2. That list is closed: a new opt-out fails here until it is added with a reason, so a dead key cannot
  *      reappear by someone copying `idempotency: 'handler'` from a neighbour.
@@ -87,7 +87,7 @@ describe('every declared idempotencyKey is honoured (26 §4.9 item 3)', () => {
     for (const name of Object.keys(HANDLER_OWNED)) {
       const command = byName.get(name);
       expect(command, `${name} is on the handler-owned list but is not a registered command`).toBeDefined();
-      expect(command?.idempotency, `${name} is on the handler-owned list but no longer opts out — remove the row`).toBe('handler');
+      expect(command?.idempotency, `${name} is on the handler-owned list but no longer opts out, remove the row`).toBe('handler');
       expect(command?.declaresIdempotencyKey, `${name} is on the handler-owned list but declares no idempotencyKey`).toBe(true);
     }
   });
@@ -100,7 +100,7 @@ describe('every declared idempotencyKey is honoured (26 §4.9 item 3)', () => {
 
   /**
    * The declared format, against its authority: 26 §2.2 defines the column as
-   * `key text check (char_length(key) between 8 and 255)` — text, not uuid. A schema that accepts a key the table
+   * `key text check (char_length(key) between 8 and 255)`, text, not uuid. A schema that accepts a key the table
    * refuses aborts the transaction on the check (`25P02`, reaching the caller as `<MODULE>.INTERNAL`); a schema
    * that refuses a key the table accepts narrows a published contract, which already bit the seeder.
    */
@@ -124,12 +124,12 @@ describe('every declared idempotencyKey is honoured (26 §4.9 item 3)', () => {
       const tooShort = declaring()
         .filter((c) => c.idempotency !== 'handler' && accepts(c, 'x'.repeat(IDEMPOTENCY_KEY_MIN_LENGTH - 1)))
         .map((c) => c.name);
-      expect(tooShort, `these accept fewer than ${IDEMPOTENCY_KEY_MIN_LENGTH} characters, which ck_idempotency_keys__key refuses — the claim would abort the transaction with 25P02`).toEqual([]);
+      expect(tooShort, `these accept fewer than ${IDEMPOTENCY_KEY_MIN_LENGTH} characters, which ck_idempotency_keys__key refuses, the claim would abort the transaction with 25P02`).toEqual([]);
     });
 
     /**
      * Reported, not enforced. Several commands declare `z.uuid()`, which is NARROWER than 26 §2.2 and refuses
-     * keys the table accepts — `tooling/seed/src/profiles/slice.ts` carries a comment that a readable `seed-…`
+     * keys the table accepts, `tooling/seed/src/profiles/slice.ts` carries a comment that a readable `seed-…`
      * label is refused by `work.ReserveNextBrief` with `WORK.INPUT_INVALID`. Widening them is safe for callers
      * (a uuid stays valid) but it is a published-contract change across modules other agents own, so it is owed
      * rather than taken here. This test records the list so the debt is visible and shrinking.

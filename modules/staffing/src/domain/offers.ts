@@ -25,7 +25,7 @@ export const offerTermsSchema = z.object({
   }),
   hours: z.object({ expectedWeeklySeconds: z.number().int().positive(), maxWeeklySeconds: z.number().int().positive() }),
   /**
-   * The zone `startOn` and `plannedEndOn` are counted in — and the zone every notice date in the placement is
+   * The zone `startOn` and `plannedEndOn` are counted in, and the zone every notice date in the placement is
    * later counted in (`todayIn`, `_endings`). Refused rather than coerced, and for a second reason on top of
    * "someone can still fix it": the terms are a hashed, append-only snapshot (`terms_sha256` over
    * `standing.jcs(terms)`), and `offerTermsSchema` is also what reads one back (`accept-offer`,
@@ -64,7 +64,7 @@ export interface ListingFacts {
    * 14 does not re-resolve the card from 17: `pay.GetRateCard` answers by **pay subject**, field, level and
    * location group and deliberately refuses lookup by `rateCardId` (a caller holding an id already has the card,
    * and asking by id would skip the effective-from window and the field/level fallback). 14 holds neither a pay
-   * subject nor the engagement's field, so any such call would have to guess which card to compare against — and a
+   * subject nor the engagement's field, so any such call would have to guess which card to compare against, and a
    * comparison against the wrong card is worse than no second check. The guard is unchanged: an override still
    * cannot take an offer below the card, in the same unit and currency.
    */

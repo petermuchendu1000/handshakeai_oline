@@ -51,7 +51,7 @@ export const CreatePractitioner = defineCommand({
   name: 'profile.CreatePractitioner',
   // `timeZone` is **inherited**, not chosen: it arrives from `iam.user.created` (the browser's guess at sign-up),
   // nobody is on a screen to correct it, and refusing it would stop a practitioner record from existing at all.
-  // UTC, then, matching `isKnownTimeZone` below — which stays, because the row is used by Postgres `at time zone`
+  // UTC, then, matching `isKnownTimeZone` below, which stays, because the row is used by Postgres `at time zone`
   // and `pg_timezone_names` is not the same set as `Intl`'s.
   input: z.object({ userId: anyId, locale: z.string().min(2).default('en'), timeZone: timeZoneOrUtcSchema.default('UTC') }),
   output: z.object({ practitionerId: z.uuid(), created: z.boolean() }),

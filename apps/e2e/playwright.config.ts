@@ -1,5 +1,5 @@
 /**
- * Playwright configuration for `@pantheons/e2e` — the projects of 33 §7.9.
+ * Playwright configuration for `@pantheons/e2e`, the projects of 33 §7.9.
  *
  * | project               | browsers                        | runs                       | proves |
  * |---|---|---|---|
@@ -17,9 +17,9 @@
  *
  * REPORTERS. `pr.yml` and `main.yml` used to pass `--reporter=list,json` with
  * `PLAYWRIGHT_JSON_OUTPUT_NAME` on the command line, with a comment saying the reporter "belongs to
- * `apps/e2e`'s own config, which does not exist yet". It exists now, so the JSON file — the third
+ * `apps/e2e`'s own config, which does not exist yet". It exists now, so the JSON file, the third
  * enforcement source of 33 §7.2, which `cli-enforcement.ts --playwright` reads and the workflows
- * upload — is written from here, at the repository root under `.enforcement/playwright.json`. The env
+ * upload, is written from here, at the repository root under `.enforcement/playwright.json`. The env
  * variable still wins if it is set, so a caller can redirect it.
  *
  * No project has an empty test set. Playwright exits non-zero on `--project` naming an unknown project
@@ -47,7 +47,7 @@ const jsonOutput =
 const chromiumLaunch = CHROMIUM_PATH === undefined ? {} : { launchOptions: { executablePath: CHROMIUM_PATH } };
 
 const devCommand = `pnpm --filter @pantheons/web exec next dev --port ${PORT}`;
-/** 33 §7.9's target runtime. Wired, not yet verified — see `src/config.ts`. */
+/** 33 §7.9's target runtime. Wired, not yet verified, see `src/config.ts`. */
 const previewCommand = `pnpm --filter @pantheons/web run preview:worker -- --port ${PORT}`;
 
 const webServer =
@@ -141,7 +141,7 @@ export default defineConfig({
       dependencies: ['warmup'],
       use: { ...devices['Desktop Chrome'], ...chromiumLaunch },
     },
-    // The warm-up runs in Chromium, which is all these need — it warms the server, not the browser.
+    // The warm-up runs in Chromium, which is all these need, it warms the server, not the browser.
     // Note for whoever first runs these: Chromium and Firefox resolve `*.localhost` to loopback
     // themselves, which is how the suite reaches the three shell hosts without a hosts-file entry.
     // WebKit's behaviour here is untested; if `app.localhost` does not resolve, the three

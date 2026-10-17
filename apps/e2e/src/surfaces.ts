@@ -11,9 +11,9 @@
  * need a signed-in persona and a seeded world. The inventory below is therefore split by what it
  * actually takes to open the page, so the gap is countable instead of invisible:
  *
- *   ANONYMOUS_READ_PAGES  — open to anybody, render with no database. Covered today.
- *   DATABASE_READ_PAGES   — open to anybody, but 500 without `DATABASE_URL`. Need local Supabase.
- *   PERSONA_PAGES         — need a signed-in persona from the `e2e` seed profile, which does not
+ *   ANONYMOUS_READ_PAGES, open to anybody, render with no database. Covered today.
+ *   DATABASE_READ_PAGES, open to anybody, but 500 without `DATABASE_URL`. Need local Supabase.
+ *   PERSONA_PAGES, need a signed-in persona from the `e2e` seed profile, which does not
  *                           exist yet (33 §3.5 defines it; `tooling/seed` has `minimal` and `slice`).
  *
  * Page IDs and routes are the blueprint's (`design_research/blueprint/00_README.md` §5); every

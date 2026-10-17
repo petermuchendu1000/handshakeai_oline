@@ -2,7 +2,7 @@
  * work.GetPractitionerEngagementTimeStats (15 §5.2 via 35 R-070): the per-practitioner variant 19 needs so a
  * Practice Record entry can show `hours_logged` instead of null. The controls are C20/C9/D-07: the figure is one
  * person's own credited time on one engagement, so the query must answer the system caller and refuse every
- * request actor — above all a lab member, who may never see per-person time.
+ * request actor, above all a lab member, who may never see per-person time.
  */
 import { GetPractitionerEngagementTimeStats, GetSubmissionFacts } from '@pantheons/contracts/work';
 import { createDbHarness, dbActors, fixtureIds, type Harness } from '@pantheons/testing/db';

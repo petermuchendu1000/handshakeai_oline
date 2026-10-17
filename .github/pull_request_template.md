@@ -2,7 +2,7 @@
 Title: Conventional Commit with the module scope, e.g. feat(pay): approve pay run with two people.
 Open as a draft while iterating (cheap CI); mark ready once `pnpm check` and `pnpm test:db` pass locally.
 Labels: `preview` uploads a preview version, `e2e` runs the Playwright smoke.
-A box that does not apply is ticked with "n/a — reason". Items marked CI are enforced by pr.yml.
+A box that does not apply is ticked with "n/a, reason". Items marked CI are enforced by pr.yml.
 This template is 33 §14 (Definition of Done) followed by 30 §13 (security checklist), verbatim.
 -->
 

@@ -1,6 +1,6 @@
 /**
  * quality.DecideEscalatedReview (16 §5.1, §3.1; W-05): the second Referee or Standards Author decides an escalation:
- * approve, request rework (unless the cap was the reason), or not accept — which keeps every must-fix issue open with
+ * approve, request rework (unless the cap was the reason), or not accept, which keeps every must-fix issue open with
  * reasoning and records DR `REVIEW/not_accepted` (C10; C1, C5 noted; 17 applies D-26). Approve and rework record
  * DR `REVIEW/escalation_decided` because the command is consequential (35 R-027 list). [decided in build: the action
  * name; seeded by 20261009160900.]

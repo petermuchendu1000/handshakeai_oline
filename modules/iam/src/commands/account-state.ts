@@ -93,7 +93,7 @@ export const ApplyProtectiveLock = defineCommand({
 
 /**
  * iam.RecordProtectiveLockRequirements (10 §5.1, §5.4 `onProtectiveLockReviewed`): what the reviewer decided
- * the person must do before they are back in — re-enrol MFA, re-verify a contact point. `CompleteSignIn`
+ * the person must do before they are back in, re-enrol MFA, re-verify a contact point. `CompleteSignIn`
  * checks these after the lock is released and clears them when they are met. Until this succeeds the lock
  * stays applied (fail closed).
  */
@@ -169,7 +169,7 @@ export const ReleaseProtectiveLock = defineCommand({
 
 /**
  * iam.RecordSecurityEvent (10 §5.4 `onPayoutMethodChanged`, `35` R-049): 17 changed a payout method, and
- * E-50's "Recent security events" must show it. IAM stores no account details — only that a change happened,
+ * E-50's "Recent security events" must show it. IAM stores no account details, only that a change happened,
  * on the user object, through the audit trail 26 owns.
  */
 export const RecordSecurityEvent = defineCommand({

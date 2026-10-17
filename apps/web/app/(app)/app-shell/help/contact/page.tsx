@@ -79,7 +79,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       {/* Sent state: the reference and the reply-by date, from the command, never guessed. */}
       {sent !== null && sentRef !== null ? (
         <Card title={t('E-53.sent.title')} headingLevel={2}>
-          <p>{t('E-53.sent.body', { ref: sentRef, when: sentDue !== null ? when(sentDue) : '—' })}</p>
+          <p>{t('E-53.sent.body', { ref: sentRef, when: sentDue !== null ? when(sentDue) : '–' })}</p>
           {sent === 'welfare' ? (
             <p>{t('E-53.redirect.welfare_request')}</p>
           ) : (

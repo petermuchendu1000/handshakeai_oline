@@ -6,7 +6,7 @@
  * resolves a call by name and validates the answer against the owner's descriptor (`QueryRegistry.caller` →
  * `executeQuery`), so a local restatement is never checked against anything: it only decides the type this module
  * sees. When the two disagree the call still "succeeds" and `callUpstream` then re-parses the owner's answer
- * against the local shape and reports a healthy owner as unavailable — a run-time refusal that neither `tsc` nor a
+ * against the local shape and reports a healthy owner as unavailable, a run-time refusal that neither `tsc` nor a
  * test with a fake can catch. `pay.GetRateCard` cost this module its whole qualification-publish path once already
  * (a local `unit` key where 17 answers `rateUnit`), so the five descriptors still declared here are the only ones
  * the owner cannot serve as published, and each says why.
@@ -48,7 +48,7 @@ export const ListDeclaredConflicts = IamListDeclaredConflicts;
  * wrapped them in `{ steps, residenceCountryCode }`, so the re-parse failed on every answer: the checklist kept
  * 11's rows frozen ("profile unavailable"), `ReevaluateJurisdiction` skipped every application, and
  * `proposeEligibilityDraft` always answered `residence_unknown`. The invented `residenceCountryCode` is 11's
- * `GetIdentitySummary.residenceCountry` (a query 11 publishes for 12 — 11 §5.2), which is why that descriptor is
+ * `GetIdentitySummary.residenceCountry` (a query 11 publishes for 12, 11 §5.2), which is why that descriptor is
  * imported here too. 11's step statuses are `attention` / `with_a_person`, not the local copy's `needs_attention` /
  * `waiting`, and 11 answers no `waitingDetailKey`; `domain/application.ts` maps them (`reusableStepFact`).
  */
@@ -57,7 +57,7 @@ export const GetIdentitySummary = ProfileGetIdentitySummary;
 
 /**
  * `GetTaxonomy`: the local copy declared `versionNo` as an optional **number**, where 11 answers
- * `number | null` — the first answer with no published version in force would have failed the re-parse and read as
+ * `number | null`, the first answer with no published version in force would have failed the re-parse and read as
  * "11 unavailable", which in `support.ts` means no field labels anywhere in 12's staff pages.
  */
 export const GetTaxonomy = ProfileGetTaxonomy;
@@ -65,7 +65,7 @@ export const GetTaxonomy = ProfileGetTaxonomy;
 /**
  * `GetProfile` (A-03, 12 §8 "11 GetProfile / GetVerificationStatus"). The local copy invented `headline`,
  * `yearsOfPractice` and `currentRole`, which 11 does not answer at all, and declared `fields` and `languages` as
- * arrays of strings where 11 answers arrays of objects — so the re-parse failed and the A-03 applicant case showed
+ * arrays of strings where 11 answers arrays of objects, so the re-parse failed and the A-03 applicant case showed
  * no profile at all. 11 masks the answer for staff callers itself (`identity` null, `masked` set), and
  * `queries/staff.ts` forwards an explicit projection rather than the owner's whole answer (X10, PRF-6).
  */
@@ -81,7 +81,7 @@ export const GetProfile = ProfileGetProfile;
  * module boundary instead of travelling into an AI prompt.
  *
  * The field names are 11's (`credentialId`, `typeLabel`, `verifiedAt`): the local copy said `id`, `label` and
- * `verifiedOn`, so every answer failed the re-parse and both call sites read 11 as unavailable — A-03 showed
+ * `verifiedOn`, so every answer failed the re-parse and both call sites read 11 as unavailable, A-03 showed
  * "no credentials" for every applicant and the evidence bundle carried none.
  */
 export const GetVerificationStatus = queryDescriptor({
@@ -98,7 +98,7 @@ export const GetVerificationStatus = queryDescriptor({
  * 13's own descriptor. The local copy drifted five ways: `fieldId` was required where 13 answers
  * `uuid | null` (an answer with no field failed the re-parse), `requirementVersionNo` is 13's
  * `requirementsSchemaVersion`, `closedOn` is `closesOn` / `closedAt`, and `panelId`, `backgroundCheckRequired` and
- * `phoneRequired` are not on 13's surface at all — they read `undefined` behind optional types, so a
+ * `phoneRequired` are not on 13's surface at all, they read `undefined` behind optional types, so a
  * client-required background check was silently dropped from the checklist and an engagement application fell back
  * to the application's own `panel_id` for its panel. Those three are reported to 13 as gaps.
  */
@@ -110,10 +110,10 @@ export const GetEngagementTerms = LabsGetEngagementTerms;
  * `GetEngagementTerms` is not readable by an anonymous caller and never could be: 13 §5.2 gives it to "engaged
  * practitioners (offer or placement), lab `projects:read`, staff, 14, 12 and 19 (system)", 13 §8 dashes anonymous
  * out of that row, and 13's published output shape requires `labOrgId`, `projectId`, `rateCardId` and
- * `rateMethodVersionId` — four columns the `anon` role is granted no select on at all
+ * `rateMethodVersionId`, four columns the `anon` role is granted no select on at all
  * (`supabase/migrations/20261008410200_labs_create_engagements.sql:437`: "anon reads listing facts only (column
  * grant; never lab_org_id, project or rate-card refs)"). The kernel runs a callee with the **caller's** actor
- * (`QueryRegistry.caller`), so `StartApplicationIntent` — anonymous by 12 §5.1 and §6.1 — was asking for the terms
+ * (`QueryRegistry.caller`), so `StartApplicationIntent`, anonymous by 12 §5.1 and §6.1, was asking for the terms
  * as `anon` and every E-01 apply died on `LABS.UNAUTHENTICATED`. Admitting anonymous to the terms would only have
  * moved the refusal to `permission denied for table engagements`, so 13 published this narrower query instead
  * (13 §5.2, E-01 and M-05): the apply gate from `labs.public_engagement_facts`, which M-04 and M-05 already
@@ -138,7 +138,7 @@ export const GetStandardVersion = LabsGetStandardVersion;
  * that had not drifted). `GetPanelField` replaces part of the local `staffing.GetPanelOutlook`: 14's published
  * `GetPanelOutlook` takes no input and answers the **calling practitioner's** memberships plus the listed panels
  * (`authorize: isPractitioner`), so 12's system, staff and anonymous calls for one panel by id could only ever
- * answer FORBIDDEN or fail the re-parse — panel-target applications could not be started at all. The panel's field
+ * answer FORBIDDEN or fail the re-parse, panel-target applications could not be started at all. The panel's field
  * comes from `GetPanelField` and its intake state from `GetPanelCapacity`; the panel's display name and published
  * expected date are not reachable by a non-practitioner caller and are reported to 14 as a gap.
  */
@@ -148,7 +148,7 @@ export const GetPanelField = StaffingGetPanelField;
 /**
  * 14's own descriptor. `GetPanelFacts` answers a panel by id **or by the field it serves**, and 14 published that
  * second input for this module: "`fieldId` as an alternative input is what an engagement-target application needs:
- * the panel an admitted applicant joins is the field panel for the engagement's field, and a panel is 14's entity —
+ * the panel an admitted applicant joins is the field panel for the engagement's field, and a panel is 14's entity,
  * 13 holds no panel column and no event gives it one, so an engagement's terms cannot answer it (R-021)."
  * `commands/checklist.ts` `resolveTarget` calls it, because 12 §3.1 requires every application to carry a panel and
  * `vetting.applications.panel_id` is `not null`.
@@ -173,7 +173,7 @@ export const GetPanelFacts = StaffingGetPanelFacts;
  * `issues`) as its answer. 12 holds no submission ids at this point, and needs what 12 §4.3 item 3 says it needs:
  * the **criterion bands** of the review, by brief, with the Referee who gave them, to copy into
  * `qualification_brief_grades`. Until 16 answers that, every call here fails input validation inside 16 and
- * `RecordQualificationGrade` refuses with `dependency` — the shape below is the documented one (12 §5.2, 16 §5.2),
+ * `RecordQualificationGrade` refuses with `dependency`, the shape below is the documented one (12 §5.2, 16 §5.2),
  * kept so the call site is honest about what it needs.
  */
 export const GetReviewOutcomesForAttempt = queryDescriptor({
@@ -196,10 +196,10 @@ export const GetReviewOutcomesForAttempt = queryDescriptor({
 /**
  * **Owner gap, now recorded in 16's own document as §11 Q-21.** 16 publishes
  * `quality.GetRefereeEligibilityForField` with `{ fieldId }` as its
- * input and `{ activeReferees }` as its answer — a count for the A-05 planner, not an answer about a person. 12
+ * input and `{ activeReferees }` as its answer, a count for the A-05 planner, not an answer about a person. 12
  * needs "is this practitioner an active Referee in this field (or its parent)" to admit a grader
  * (`AssignQualificationGrader`, `IssueQualificationResult`), which 16 answers today only inside the staff-facing
- * `GetRefereeRoster` (load caps, flags, challenge statistics) — far more than 12 may read. Both call sites fail
+ * `GetRefereeRoster` (load caps, flags, challenge statistics), far more than 12 may read. Both call sites fail
  * closed while the gap is open.
  */
 export const GetRefereeEligibilityForField = queryDescriptor({
@@ -220,10 +220,10 @@ export const GetQualificationRun = WorkGetQualificationRun;
 // ---- 17 Pay -----------------------------------------------------------------------------------------------------
 
 /**
- * 17 §5.2 `GetRateCard(pay_subject, field_id, level, pay_location_group, at)` (35 R-100) — **17's own descriptor**.
+ * 17 §5.2 `GetRateCard(pay_subject, field_id, level, pay_location_group, at)` (35 R-100), **17's own descriptor**.
  *
  * The local copy this replaced required a `unit` key. 17 answers `rateUnit`, so every answer failed the re-parse
- * and `PublishQualificationVersion` refused with `VETTING.RATE_CARD_REQUIRED` however good the card was — the
+ * and `PublishQualificationVersion` refused with `VETTING.RATE_CARD_REQUIRED` however good the card was, the
  * published global card for `qualification` matches 17's resolution exactly. Nothing here read `unit` (all three
  * call sites hardcode `'hour'`), so the key only ever existed to be wrong.
  */
@@ -245,8 +245,8 @@ export const ListReasonCodes = StandingListReasonCodes;
  * **Owner gap, reported to 18; narrowed on purpose until it is closed.** 18's published `GetConflictExclusions`
  * takes `caseType` from `CONFLICT_CASE_TYPES` (`account_review`, `appeal`, `promotion_application`, `ts_case`,
  * `challenge`). 12 decides on `application` and `qualification_attempt` cases (12 §4.1, 18 §4.4 step 0), neither of
- * which 18 registers, so every call here fails input validation inside 18 and — because the conflict check fails
- * closed — `DraftVettingDecision`, `DecideApplication`, `ApproveVettingDecision`, `RequestMoreInformation`,
+ * which 18 registers, so every call here fails input validation inside 18 and, because the conflict check fails
+ * closed, `DraftVettingDecision`, `DecideApplication`, `ApproveVettingDecision`, `RequestMoreInformation`,
  * `AssignApplication`, `ConfirmCapacityWaitlist` and `IssueQualificationResult` all refuse with `dependency`. That
  * is the whole human decision path of module 12. 18 owes the two case types.
  *

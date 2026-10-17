@@ -1,8 +1,8 @@
 /**
- * Profile `minimal` — "reference data, two tenants, one persona per actor kind (CI integration)"
+ * Profile `minimal`, "reference data, two tenants, one persona per actor kind (CI integration)"
  * (33 §3.5 Profiles row). The precondition the `db` job of `pr.yml` and `main.yml` seeds before
  * `turbo run test:int`: the smallest world in which a module integration run has a real tenant, a real staff
- * actor, a real practitioner and a real lab member to point at. It is NOT a journey — nothing applies, no brief
+ * actor, a real practitioner and a real lab member to point at. It is NOT a journey, nothing applies, no brief
  * exists, no money moves; `slice` is the vertical slice and `demo` is the world.
  *
  * Every Seeder rule of §3.5 is met here, and the four that bite are met like this:
@@ -11,8 +11,8 @@
  *     persona; the practitioner comes from `iam.CompleteSignIn` → the real `iam.user.created` →
  *     `profile.CreatePractitioner` hand-off, driven by the real outbox relay; every direct identifier is written
  *     by `profile.UpdateProfile`, `profile.DeclareWorkAuthorisation` and `iam.AddContactPoint`. Raw SQL is used
- *     only where no Pantheons command owns the row — `auth.users`, `iam.users`, `iam.staff_members` and their
- *     access grants, `iam.session_contexts` (all in `personas.ts`) and `iam.lab_memberships` (step 03) — and for
+ *     only where no Pantheons command owns the row, `auth.users`, `iam.users`, `iam.staff_members` and their
+ *     access grants, `iam.session_contexts` (all in `personas.ts`) and `iam.lab_memberships` (step 03), and for
  *     read-backs.
  *   · **Deterministic**, as far as the commands allow, which is less far than §3.5 claims and is worth stating
  *     exactly. Every id the seeder itself mints is reproducible: persona user and session ids come from
@@ -22,8 +22,8 @@
  *     `app.uuid_v7()` in a column default, which is random and beyond `--seed`'s reach. Measured: the same
  *     `--seed` and `--at` against a FRESH database reproduced all four persona user ids and changed all five
  *     command-minted ids. What a re-run does reproduce exactly is a world that is already there: every step
- *     below **adopts** what it finds — a tenant by its §3.5 name, a persona by its stable id, a work
- *     authorisation by being current, a phone by existing — so a second run writes the same `.out/minimal.json`
+ *     below **adopts** what it finds, a tenant by its §3.5 name, a persona by its stable id, a work
+ *     authorisation by being current, a phone by existing, so a second run writes the same `.out/minimal.json`
  *     rather than a second tenant beside the first. Closing the gap for real needs commands that accept
  *     `ctx.ids`, which is 37's business and not a seeder's.
  *   · **Fictional only / canary values.** Two tenants named exactly "Example Lab A" and "Example Lab B",
@@ -32,7 +32,7 @@
  *     professional name, preferred name, legal name, residence city, postal code and e-mail. Two more
  *     identifiers cannot hold a token at all, and carry a value that cannot be a real person's instead:
  *     residence is `QY`, from the ISO 3166-1 user-assigned range `QM`–`QZ` that is never a real country, and the
- *     phone is in Ofcom's drama range (`+44 7700 900xxx`), never allocated to a subscriber — the same number
+ *     phone is in Ofcom's drama range (`+44 7700 900xxx`), never allocated to a subscriber, the same number
  *     shape `modules/iam/test/integration/contact-points.int.test.ts` uses. Step 04 reads all eight back out of
  *     the tagged columns and fails if any one of them is not what this says.
  *   · **No invented figures shown as real.** Nothing here states a figure at all: no pay, no ledger value, no
@@ -43,7 +43,7 @@
  * (00 §5.5) and they are not all personas: `iam.users.actor_kinds_held` admits exactly `practitioner`,
  * `lab_member` and `staff` (`ck_users__actor_kinds_held`), `iam.roles.actor_kind` only `lab_member` and `staff`,
  * and `iam.permissions.actor_kind` adds `api_key`. So minimal seeds the three user kinds. `system` holds no user
- * row and is exercised rather than seeded — the bootstrap catalogue syncs and every relay consumer below run as
+ * row and is exercised rather than seeded, the bootstrap catalogue syncs and every relay consumer below run as
  * `systemActor`. `api_key` is a credential, not a person: `iam.CreateApiKey` refuses unless the v1 flag
  * `iam.lab_api` is on (L-17), and turning a v1 feature on in CI to hold a seeded row is not minimal.
  *
@@ -85,14 +85,14 @@ const CANARIES = {
  * The commitment parameters minimal's own writes need, and nothing else. The migrations seed every commitment
  * parameter `proposed` and nothing approves them (25 §3.9 makes approval a two-person, cross-function control),
  * so on a fresh database every command and consumer that reads one fails `PLATFORM.PARAMETER_MISSING`. This list
- * is therefore the smallest set that keeps minimal's own world from dead-lettering — not a convenience: each
+ * is therefore the smallest set that keeps minimal's own world from dead-lettering, not a convenience: each
  * entry names the code path that reads it, and step 01b fails if an entry stops being needed or starts being
  * one of many.
  */
 const NEEDED_COMMITMENT_PARAMETERS = [
   {
     paramKey: 'C1.unpaid_step_max_seconds',
-    readBy: 'vetting.RefreshApplicationChecklist — the vetting.on_profile_updated and vetting.on_work_authorisation_declared consumers run it when step 04 writes the practitioner\'s identifiers',
+    readBy: 'vetting.RefreshApplicationChecklist, the vetting.on_profile_updated and vetting.on_work_authorisation_declared consumers run it when step 04 writes the practitioner\'s identifiers',
   },
 ] as const;
 
@@ -230,8 +230,8 @@ export function minimalSteps(rt: SeedRuntime): { steps: readonly Step[]; world: 
 
     // ── 1b. The commitment parameters minimal's own writes read ────────────────────────────────────────────────
     //       Reference data in the same sense step 00's catalogues are: an operational parameter the migrations
-    //       proposed and nobody approved. The value approved here is the value ALREADY IN the proposed row — the
-    //       seeder never invents a number (CLAUDE.md principle 5) — and only the effective date is the seeder's,
+    //       proposed and nobody approved. The value approved here is the value ALREADY IN the proposed row, the
+    //       seeder never invents a number (CLAUDE.md principle 5), and only the effective date is the seeder's,
     //       so the world is usable from the moment it is seeded.
     //       [a value proposed by a migration, approved by SYNTHETIC staff on a local database: not a real sign-off]
     {
@@ -254,8 +254,8 @@ export function minimalSteps(rt: SeedRuntime): { steps: readonly Step[]; world: 
           }
           // The owner must be of the commitment's own sign-off function; the approver must not be the proposer.
           // With two staff personas the second person on the APPOINTMENT can only be the appointee (the ops
-          // persona names them and they counter-sign); the control that guards the value itself — proposer and
-          // approver being two different people — is genuinely two people below.
+          // persona names them and they counter-sign); the control that guards the value itself, proposer and
+          // approver being two different people, is genuinely two people below.
           const ownerKey = row.owner_function === 'finance' ? 'staff-finance' : row.owner_function === 'ops' ? 'staff' : null;
           if (!ownerKey) throw new StepFailure(`${row.code} is owned by the ${row.owner_function} function, for which minimal seeds no persona: either seed one or stop needing ${needed.paramKey}`);
           if (!row.owner_staff_id) {
@@ -316,7 +316,7 @@ export function minimalSteps(rt: SeedRuntime): { steps: readonly Step[]; world: 
     // ── 2. The two tenants ─────────────────────────────────────────────────────────────────────────────────────
     //      `labs.CreateProject` is the only command that inserts a `labs.lab_orgs` row outside the lead path
     //      (`insertLabOrg` has exactly two callers), and it creates the tenant's first project in the same
-    //      transaction — so a tenant seeded through commands comes with one project, which is what a
+    //      transaction, so a tenant seeded through commands comes with one project, which is what a
     //      project-scoped read needs anyway.
     {
       id: '02-tenants',
@@ -356,7 +356,7 @@ export function minimalSteps(rt: SeedRuntime): { steps: readonly Step[]; world: 
 
     // ── 3. The lab-member persona ──────────────────────────────────────────────────────────────────────────────
     //      The third user actor kind. No MVP command creates a lab membership (an invitation flow does it in
-    //      production, 10 §3.9), so the membership row is raw SQL — the `personas.ts` header's exception — and
+    //      production, 10 §3.9), so the membership row is raw SQL, the `personas.ts` header's exception, and
     //      the role it points at is the catalogue's own `lab_admin`.
     {
       id: '03-lab-member',
@@ -432,12 +432,12 @@ export function minimalSteps(rt: SeedRuntime): { steps: readonly Step[]; world: 
               legalName: CANARIES.legalName,
             }) as never,
           ) as { versionNo: number; eligibilityStatus: string };
-          // `QY` is listed nowhere, so the snapshot is `not_yet` — recorded, never refused (11 §4.6 item 2).
+          // `QY` is listed nowhere, so the snapshot is `not_yet`, recorded, never refused (11 §4.6 item 2).
           ctx.note(`work authorisation v${declared.versionNo}, eligibility snapshot "${declared.eligibilityStatus}" for ${CANARIES.residenceCountry}`);
         }
 
         // The phone (`iam.contact_points.value_normalised` is `pii:direct`). Unverified, with the challenge the
-        // command creates — E-09 verifies it, and nothing here pretends it did.
+        // command creates, E-09 verifies it, and nothing here pretends it did.
         const phones = await rt.sql<{ id: string }>(`select id from iam.contact_points where user_id = $1 and kind = 'phone'`, [practitioner.userId]);
         if (phones[0]) {
           ctx.note(`a phone contact point already exists (${phones[0].id}); nothing to add`);

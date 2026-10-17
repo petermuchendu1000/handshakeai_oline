@@ -8,7 +8,7 @@
  *   - `passed`      the provider verified this token.
  *   - `failed`      the token was absent, forged, or the provider rejected it. The form shows its retry state.
  *   - `unavailable` no `BotCheck` port is configured, or the call itself threw. The submission is refused and the
- *                   caller is told the check could not be run — a different thing from being told they look like a
+ *                   caller is told the check could not be run, a different thing from being told they look like a
  *                   bot, and a different HTTP class (dependency, not validation).
  *
  * `unavailable` is deliberately NOT a pass. A port is null when `TURNSTILE_SECRET_KEY` is unset, and treating an

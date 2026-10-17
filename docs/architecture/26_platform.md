@@ -51,9 +51,9 @@ Platform makes no business decisions. It never decides what a clock's target is 
 | C4 (and C2, C3, C5, C7, C8, C10, C14 through their clocks) | `PauseClock` requires a `decision_record_id` and a reason in the definition's `allowed_pause_reasons`; no command moves a clock out of `breached` except `StopClock` (outcome `missed`); `ExplainBreach` adds an explanation but never changes the outcome | `platform.pause_requires_dr_and_allowed_reason`, `platform.breach_cannot_be_cleared`, `platform.explain_keeps_outcome_missed` | LG-APPEALS (appeal decided within SLA), LG-NOTICE, LG-ONTIME; every clock's on-time rate via `rv_sla_clock_history` |
 | C5 Paid in Full, On Time | Pay-run schedules are `is_commitment_critical`: disabling needs two people and an audit row; they are watched by the pay-day heartbeat H2 and the composite heartbeat H3 (ADR-0030); `ScheduleMaintenanceWindow` fails closed if it overlaps a scheduled pay run | `platform.critical_schedule_disable_requires_two_people`, `platform.maintenance_cannot_overlap_pay_run` | LG-ONTIME, LG-LATE-COMP |
 | C6 Open Ledger | Clock history is append-only and exposed through one reporting view; S-12's "share paid on time" is rendered through `GetLedgerFigure`, never computed here | `platform.clock_events_append_only`, `platform.status_page_uses_ledger_definition` | (all clock-based LG metrics) |
-| C9 Output, Not Keystrokes | `TrackEvent` accepts only registered event names with zod property schemas that reject free text, keystroke, pointer and timing-per-keystroke fields; PostHog replay and autocapture are off at project level and on `/w/*`; no third-party script in the workspace CSP | `platform.analytics_rejects_unregistered_properties`, `platform.no_replay_config` | — |
+| C9 Output, Not Keystrokes | `TrackEvent` accepts only registered event names with zod property schemas that reject free text, keystroke, pointer and timing-per-keystroke fields; PostHog replay and autocapture are off at project level and on `/w/*`; no third-party script in the workspace CSP | `platform.analytics_rejects_unregistered_properties`, `platform.no_replay_config` | – |
 | C15 Your Data Stays Yours | Every retention category has a published policy; the executor deletes due data within `platform.retention_max_lag_days` (7) and writes a receipt for every run; analytics requires consent; analytics IDs are keyed hashes, never emails | `platform.retention_executes_within_lag`, `platform.every_deletion_has_receipt`, `platform.analytics_requires_consent` | Proposed internal metric "deletions executed on time" (A-26) |
-| C16 Referee Standard (labs) | Storage paths and `files.lab_org_id` agree by check constraint; file reads require the same RLS helpers as tables; staff access to tenant data is a `client_visible` audit row in the same transaction; L-20 tenant status from live data | `platform.storage_prefix_matches_tenant`, `platform.signed_url_requires_rls_read`, `platform.staff_tenant_access_visible_in_l19` | — (L-19 justification coverage target 100%) |
+| C16 Referee Standard (labs) | Storage paths and `files.lab_org_id` agree by check constraint; file reads require the same RLS helpers as tables; staff access to tenant data is a `client_visible` audit row in the same transaction; L-20 tenant status from live data | `platform.storage_prefix_matches_tenant`, `platform.signed_url_requires_rls_read`, `platform.staff_tenant_access_visible_in_l19` |, (L-19 justification coverage target 100%) |
 
 ## 2. Entities
 
@@ -1374,8 +1374,8 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects (writes, events, DR, SLA clock, notifications) |
 |---|---|---|---|---|
-| — | processed | `DeliverEvent` | Handler transaction commits; receipt inserted in that same transaction | `processed_at`; a concurrent duplicate delivery hits `uq_consumer_receipts__consumer__event_id` and rolls back as "already processed" |
-| — / failing / replay_requested | failing | `DeliverEvent` | Handler threw or returned a non-retryable `Result` error | Separate short transaction: upsert `attempts + 1`, `last_error_code`, `last_error_ref`, `first_failed_at`; Sentry event tagged with consumer and event ID |
+| – | processed | `DeliverEvent` | Handler transaction commits; receipt inserted in that same transaction | `processed_at`; a concurrent duplicate delivery hits `uq_consumer_receipts__consumer__event_id` and rolls back as "already processed" |
+|, / failing / replay_requested | failing | `DeliverEvent` | Handler threw or returned a non-retryable `Result` error | Separate short transaction: upsert `attempts + 1`, `last_error_code`, `last_error_ref`, `first_failed_at`; Sentry event tagged with consumer and event ID |
 | failing | dead | `MarkConsumerDead` (DLQ consumer) | `attempts >=` the consumer's `maxAttempts` (≤ `platform.consumer_max_attempts` = 10, declared in `subscribers.ts` and enforced by `DeliverEvent`; 22's `comms.notify` uses 8; `35` R-134) or the queue gave up | `dead_at`; Better Stack and Sentry alert naming the consumer; A-01 platform tile; for commitment-critical consumers (`pay.*`, `standing.*`, `comms.notify` for C2/C4/C5 templates) the alert pages the founder |
 | dead | replay_requested | `RequestEventReplay` (staff `outbox:write`) | Root cause recorded in `reason` | `replay_requested_by/at`; re-insert `outbox_pending` for the event (only consumers without a `processed` receipt act); audit `config_change` |
 | replay_requested | processed / failing | `DeliverEvent` | as above | as above |
@@ -1397,10 +1397,10 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | running | Any job start | Insert succeeds on `uq_job_runs__job_name__idempotency_key__attempt` | `started_at`, `correlation_id`; schedule `last_run_id` |
-| — | skipped | Any job start | A `succeeded` run with the same `job_name` and `idempotency_key` exists, or the running release does not register the job (`output_summary.reason = 'not_in_release'`, `35` R-143) | Row recorded so the dispatcher's history shows the duplicate trigger; no-op runs of short-cadence jobs are rolled into `job_run_daily_counts` after 7 days (R-139) |
-| running | succeeded | Handler `ok` | — | `finished_at`, `duration_ms`, `output_summary`; schedule `last_succeeded_at` (read by the composite heartbeat H3); a Better Stack ping only for the schedules with a `heartbeat_ref` (H1 dispatcher, H2 pay day; ADR-0030) |
-| running | failed | Handler error | — | `error_code`, `error_ref`; a retry is a new row with `attempt + 1`; after `platform.job_max_attempts` (5) alert |
+| – | running | Any job start | Insert succeeds on `uq_job_runs__job_name__idempotency_key__attempt` | `started_at`, `correlation_id`; schedule `last_run_id` |
+| – | skipped | Any job start | A `succeeded` run with the same `job_name` and `idempotency_key` exists, or the running release does not register the job (`output_summary.reason = 'not_in_release'`, `35` R-143) | Row recorded so the dispatcher's history shows the duplicate trigger; no-op runs of short-cadence jobs are rolled into `job_run_daily_counts` after 7 days (R-139) |
+| running | succeeded | Handler `ok` | – | `finished_at`, `duration_ms`, `output_summary`; schedule `last_succeeded_at` (read by the composite heartbeat H3); a Better Stack ping only for the schedules with a `heartbeat_ref` (H1 dispatcher, H2 pay day; ADR-0030) |
+| running | failed | Handler error | – | `error_code`, `error_ref`; a retry is a new row with `attempt + 1`; after `platform.job_max_attempts` (5) alert |
 | running | timed_out | `SweepStuckJobRuns` | `now() > started_at + max_runtime_seconds` | Alert; the next slot proceeds (handlers are idempotent) |
 
 ### 3.3 idempotency_keys
@@ -1415,7 +1415,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | in_progress | `ClaimIdempotencyKey` | No row for (`scope`, `command`, `key`); if a row exists with a different `request_sha256` → `PLATFORM.IDEMPOTENCY_KEY_REUSED` (422); if `in_progress` → `CONFLICT` (409, "still processing") | Row inside the command's transaction, so a rollback removes it |
+| – | in_progress | `ClaimIdempotencyKey` | No row for (`scope`, `command`, `key`); if a row exists with a different `request_sha256` → `PLATFORM.IDEMPOTENCY_KEY_REUSED` (422); if `in_progress` → `CONFLICT` (409, "still processing") | Row inside the command's transaction, so a rollback removes it |
 | in_progress | completed | `CompleteIdempotencyKey` | Same transaction as the command's writes | `response`, `response_status`, `completed_at`; later calls with the same key and hash return the stored `Result` |
 
 ### 3.4 files
@@ -1440,15 +1440,15 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | pending_upload | `RegisterUpload` (kernel, owner module) | Bucket allowed for the owner; declared MIME in the bucket's allowlist; declared size ≤ `platform.max_upload_bytes.<bucket>`; path built by Platform from scope | Row; signed upload URL valid `platform.upload_url_ttl_seconds` (600) |
+| – | pending_upload | `RegisterUpload` (kernel, owner module) | Bucket allowed for the owner; declared MIME in the bucket's allowlist; declared size ≤ `platform.max_upload_bytes.<bucket>`; path built by Platform from scope | Row; signed upload URL valid `platform.upload_url_ttl_seconds` (600) |
 | pending_upload | uploaded | `FinaliseUpload` | Storage object exists at `object_path`; actual size ≤ `max_size_bytes` | `size_bytes`, `sha256` (streamed), `sniffed_mime_type`; enqueue `platform.scan_file` |
 | pending_upload | rejected | `ExpireAbandonedUploads` | `upload_expires_at` + 1 h passed | Object (if any) deleted; no receipt (nothing was accepted) |
-| uploaded | scanning | `ScanFile` | — | `scan_engine` |
+| uploaded | scanning | `ScanFile` | – | `scan_engine` |
 | scanning | available | `ScanFile` | All structural checks pass; sniffed type matches declared family | `scan_status = clean`, `available_at`; emit `platform.file.scanned` (`result = clean`) |
 | scanning | quarantined | `ScanFile` | Any check fails | `scan_status = blocked`, `scan_detail_code`; object moved to `quarantine/` prefix of the same bucket (no signed URL can be issued); emit `platform.file.scanned` (`result = blocked`) |
 | available | quarantined | `QuarantineFile` | `security_admin`; a report or new detection names the file | Object moved under `quarantine/`; already issued signed URLs lapse within their TTL (≤ 300 s); emit `platform.file.scanned` (`result = blocked`, `detail_code = reported`) |
 | quarantined | available | `ResolveQuarantine(release)` | `security_admin` + second approver; documented false positive | Audit; event re-emitted with `result = clean` |
-| quarantined | rejected | `ResolveQuarantine(reject)` or lapse after `platform.quarantine_hold_hours` (72) | — | Object kept until retention deletes it (evidence for S-21 style reports) |
+| quarantined | rejected | `ResolveQuarantine(reject)` or lapse after `platform.quarantine_hold_hours` (72) | – | Object kept until retention deletes it (evidence for S-21 style reports) |
 | available, rejected | deletion_pending | `RequestFileDeletion` (owner module) or `ExecuteRetention` | `platform.IsUnderLegalHold` false for the file's object, owner, practitioner, tenant and category (`35` R-122) | `retain_until` ignored for explicit owner deletions (account deletion, lab-requested deletion) |
 | available | available (held) | `RequestFileDeletion` or `ExecuteRetention` | A hold covers the file | Not erased: `held` deletion receipt (counts only) and a `retention_deferrals` row; erased when the hold is released (R-122) |
 | deletion_pending | deleted | `DeleteFileObject` (job) | Storage delete returned success or 404 | `deleted_at`, `deletion_receipt_id`; `original_filename` nulled |
@@ -1466,7 +1466,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | draft | `DraftRetentionPolicy` (`legal_approver`, `data_owner`) | Category registered in `retention_targets` or a new category with its target migration merged | Row `version_no = max + 1` |
+| – | draft | `DraftRetentionPolicy` (`legal_approver`, `data_owner`) | Category registered in `retention_targets` or a new category with its target migration merged | Row `version_no = max + 1` |
 | draft | published | `PublishRetentionPolicy` | Publisher `legal_approver`; `second_approver` `data_owner`, different people; `legal_basis` filled; a shortening change gives at least `platform.retention_shortening_notice_days` (30) before `effective_from` if practitioner-visible | Previous version `superseded`; **DR** `RETENTION/publish` (it changes how long practitioner records live); `RecomputeRetainUntil` job for the category; E-49/L-20/S-14 revalidated; `is_provisional` may be cleared only here |
 
 ### 3.6 legal_holds
@@ -1480,7 +1480,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | active | `PlaceLegalHold` | `legal_approver`; `reference` present | Audit; the retention executor skips every candidate the hold covers from the next run; no event (holds are confidential; audit only) |
+| – | active | `PlaceLegalHold` | `legal_approver`; `reference` present | Audit; the retention executor skips every candidate the hold covers from the next run; no event (holds are confidential; audit only) |
 | active | released | `ReleaseLegalHold` | `legal_approver` | Audit; overdue data becomes due at the next daily run (its lag clock starts at release, so C15's lag metric is not falsely breached); the executor erases this hold's `retention_deferrals` and writes normal receipts citing them (`35` R-122) |
 
 ### 3.7 sla_definitions
@@ -1519,14 +1519,14 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | running | `StartClock` (owner module's command, kernel) | Caller's writer role = definition `owner_module`; no open clock for (`clock_code`, `subject_type`, `subject_id`); target resolved by `getParameter(target_parameter_key, now)` (or explicit `due_at` when `allows_explicit_due_at`) | Clock row (target snapshot, `parameter_version_ref`, calendar), `sla_clock_events(started)`; emit `platform.sla_clock.started` |
+| – | running | `StartClock` (owner module's command, kernel) | Caller's writer role = definition `owner_module`; no open clock for (`clock_code`, `subject_type`, `subject_id`); target resolved by `getParameter(target_parameter_key, now)` (or explicit `due_at` when `allows_explicit_due_at`) | Clock row (target snapshot, `parameter_version_ref`, calendar), `sla_clock_events(started)`; emit `platform.sla_clock.started` |
 | running | paused | `PauseClock` | `reason_code ∈ allowed_pause_reasons`; `decision_record_id` of the caller's DR present (`00` §12.2); never for an empty list | `paused_at`, `paused_reason`; event row with DR; emit `platform.sla_clock.paused` |
 | paused | running | `ResumeClock` | DR present | `paused_total_seconds += business time paused`; `due_at` recomputed; event row; emit `platform.sla_clock.resumed` |
 | running | running (extended) | `ExtendClock(clock_id, new_due_at, reason, dr_id)` (kernel, owner module) | `reason ∈ allowed_extension_reasons`; `new_due_at > due_at`; DR present; for `SLA-APPEAL` the DR is the practitioner's agreement (`standing.appeal.deadline_extended`) (`35` R-113) | `due_at = new_due_at`; `sla_clock_events(extended)` with DR; breach time is measured against the extended date, so the record shows the extension rather than a pause |
 | running | running (flag) | `SweepClocks` | `elapsed ≥ target × at_risk_fraction_bps / 10000` and not yet flagged | `is_at_risk`, `at_risk_at`; event row; emit `platform.sla_clock.at_risk` |
 | running | breached | `SweepClocks` | `now() > due_at` | `breached_at`; event row; emit `platform.sla_clock.breached` (24, 25, 17 consume; practitioner-facing "late" copy comes from the owning module) |
 | running, paused | stopped | `StopClock` | Caller is owner module | `stopped_at`, `outcome = met`, `stop_reason`; event row; emit `platform.sla_clock.stopped` |
-| breached | stopped | `StopClock` | — | `outcome = missed` (the check `ck_sla_clocks__missed_if_breached` makes `met` impossible) |
+| breached | stopped | `StopClock` | – | `outcome = missed` (the check `ck_sla_clocks__missed_if_breached` makes `met` impossible) |
 | breached, stopped (missed) | same | `ExplainBreach` | Staff of the owner module's queue; `reason_code` from `sla_breach_explanation` codes; `note` ≤ 500 | `breach_explanation_code`, `breach_explained_at`; event row; emit `platform.sla_clock.breach_explained`; outcome unchanged |
 
 A clock that breaches while `paused` cannot exist: the sweep only reads `running` clocks, and a paused clock's `due_at` is extended on resume. A `running` clock whose subject is withdrawn is stopped with `stop_reason = withdrawn`; its outcome is still computed (met if before `due_at`) and 20 decides whether withdrawn subjects count (`ledger_metric_key` method).
@@ -1548,7 +1548,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | investigating | `DeclareIncident` (staff `incidents:write`), `ApplyStatusProviderUpdate` (Better Stack webhook), `pay.pay_run.late` (system, `kind = pay_run`), or `standing.chain.verification_failed` (system, `kind = integrity`, P1, `35` R-050) | `what_it_means` filled (S-12 "What this means for you"); components from the S-12 list | `INC-` ref; first `incident_updates` row; emit `platform.incident.updated`; push to Better Stack when declared here (one place to read, `ref` cross-linked) |
+| – | investigating | `DeclareIncident` (staff `incidents:write`), `ApplyStatusProviderUpdate` (Better Stack webhook), `pay.pay_run.late` (system, `kind = pay_run`), or `standing.chain.verification_failed` (system, `kind = integrity`, P1, `35` R-050) | `what_it_means` filled (S-12 "What this means for you"); components from the S-12 list | `INC-` ref; first `incident_updates` row; emit `platform.incident.updated`; push to Better Stack when declared here (one place to read, `ref` cross-linked) |
 | any open | any open | `PostIncidentUpdate` | Body ≤ 2,000 chars; no personal or tenant data (lint) | Update row; emit `platform.incident.updated` |
 | any open | any open | `RecordBreachAssessment` (`security_admin`, approved by `legal_approver`) | Incident `kind = personal_data_breach` | `breach_assessments` row with DR [BREACH]; starts `SLA-BREACH-AUTHORITY` from `detected_at` and, when notifying, `SLA-BREACH-NOTICE`; notices through 22 (`35` R-131, R-064) |
 | any open | resolved | `ResolveIncident` | `resolved_at ≥ started_at` | `resolved_at`; emit `platform.incident.updated` (`status = resolved`; 15 credits Work log time when `work_log_credit`, D-35); post-incident summary required within `platform.postmortem_days` (5) when duration > 30 min (S-12) |
@@ -1569,11 +1569,11 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | scheduled | `ScheduleMaintenanceWindow` (`security_admin`) | `starts_at - now() ≥ platform.maintenance_notice_hours` (72); `affected_hosts` never includes the public site; **no `pay.ListUpcomingPayRuns` run date or send window overlaps** (C5, S-08; fail closed if 17 is unreachable; Platform owns the rule, Finance owns the pay calendar, an override is a two-person change proposal with a DR; `35` R-148) | Emit `platform.maintenance_window.changed` (15 `ShiftDeadlinesForMaintenance` moves reservation expiries and due dates past the window, R-047; 22 sends notification type `platform.maintenance_scheduled`, R-063); S-08 banner from `announce_from` |
-| scheduled | in_progress | `StartMaintenanceWindow` (job or staff) | — | KV key `maintenance:<host>` written so the edge serves S-08 even if Postgres is the thing under maintenance; Work log counting suspended by 15 via the event |
+| – | scheduled | `ScheduleMaintenanceWindow` (`security_admin`) | `starts_at - now() ≥ platform.maintenance_notice_hours` (72); `affected_hosts` never includes the public site; **no `pay.ListUpcomingPayRuns` run date or send window overlaps** (C5, S-08; fail closed if 17 is unreachable; Platform owns the rule, Finance owns the pay calendar, an override is a two-person change proposal with a DR; `35` R-148) | Emit `platform.maintenance_window.changed` (15 `ShiftDeadlinesForMaintenance` moves reservation expiries and due dates past the window, R-047; 22 sends notification type `platform.maintenance_scheduled`, R-063); S-08 banner from `announce_from` |
+| scheduled | in_progress | `StartMaintenanceWindow` (job or staff) | – | KV key `maintenance:<host>` written so the edge serves S-08 even if Postgres is the thing under maintenance; Work log counting suspended by 15 via the event |
 | in_progress | overrunning | `SweepMaintenance` or `ExtendMaintenanceWindow` | `now() > ends_at` | `expected_end_at` (S-08 "New estimate 05:00"); event; if a pay run now falls inside, page the founder (manual runbook) |
-| in_progress, overrunning | completed | `CompleteMaintenanceWindow` | — | KV key removed; "We're back" banner for 1 h; event |
-| scheduled | cancelled | `CancelMaintenanceWindow` | — | Event (15 restores deadlines that had been moved) |
+| in_progress, overrunning | completed | `CompleteMaintenanceWindow` | – | KV key removed; "We're back" banner for 1 h; event |
+| scheduled | cancelled | `CancelMaintenanceWindow` | – | Event (15 restores deadlines that had been moved) |
 
 ### 3.11 security_findings
 
@@ -1591,7 +1591,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | open | `RecordSecurityFinding` (`security_admin`; S-21 disclosure intake) | Title contains no tenant data | `due_on` from `platform.vuln_fix_days_<severity>`; recompute affected `tenant_security_profiles.open_findings_count` |
+| – | open | `RecordSecurityFinding` (`security_admin`; S-21 disclosure intake) | Title contains no tenant data | `due_on` from `platform.vuln_fix_days_<severity>`; recompute affected `tenant_security_profiles.open_findings_count` |
 | open | mitigated, resolved | `UpdateSecurityFinding` | Evidence note | Count recomputed; overdue findings appear on A-27 (C16 evidence) |
 | open | accepted | `AcceptSecurityRisk` | Two people: `security_admin` + `legal_approver`; never for `critical` | Count still shows the finding to affected tenants as "accepted risk" on L-20 (never hidden) |
 
@@ -1612,9 +1612,9 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | pending | `ProposeChange` | Proposer holds the target's configure permission; no other pending proposal for the target | Audit `config_change` (`details.phase = proposed`) |
+| – | pending | `ProposeChange` | Proposer holds the target's configure permission; no other pending proposal for the target | Audit `config_change` (`details.phase = proposed`) |
 | pending | approved | `ApproveChange` | Approver ≠ proposer, holds the configure permission, not excluded; target's current version = `base_version_no` | Applies the change in the same transaction (new parameter/flag version with `second_approver_user_id`, or schedule update); **DR** `CONFIG/change` when the parameter `is_consequential` or the schedule is commitment-critical; audit |
-| pending | rejected / withdrawn / expired | `RejectChange` / `WithdrawChange` / `ExpireChangeProposals` | — | Audit |
+| pending | rejected / withdrawn / expired | `RejectChange` / `WithdrawChange` / `ExpireChangeProposals` | – | Audit |
 
 ### 3.13 schedules (enabled flag)
 
@@ -1636,7 +1636,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | active | `RotateSigningKey(purpose)` (`security_admin`) | The new private key is in Doppler under `<PURPOSE>_SIGNING_KEY_<key_ref>`; a probe signature verifies against the registered public key | Previous `active` key of that purpose becomes `retired` (still published for verification); DR [ACCESS]; audit; emit `platform.signing_key.rotated`; publication files regenerated |
+| – | active | `RotateSigningKey(purpose)` (`security_admin`) | The new private key is in Doppler under `<PURPOSE>_SIGNING_KEY_<key_ref>`; a probe signature verifies against the registered public key | Previous `active` key of that purpose becomes `retired` (still published for verification); DR [ACCESS]; audit; emit `platform.signing_key.rotated`; publication files regenerated |
 | active, retired | compromised | `MarkSigningKeyCompromised(key_ref)` | Two people: `security_admin` + `legal_approver`; DR | `compromised_at`; emit `platform.signing_key.compromised` (19 runs `record.resign_codes` for `purpose = record`; 21 re-signs current manifests; 20 does not subscribe (`35` R-033): RB-14 step 3 starts 20's job `ledger.resign_artifacts` for `purpose = artifact`, a command call, integration round 2); a compromised active key needs a `RotateSigningKey` in the same change; `30` incident; runbook RB-14 (`33`) |
 
 ## 4. Key workflows
@@ -1829,7 +1829,7 @@ flowchart TB
 8. **Stuck runs.** `SweepStuckJobRuns` (every 5 minutes) marks `running` rows past `max_runtime_seconds` as `timed_out` and alerts.
 9. **Queues.** Platform owns the one queue declaration (`35` R-134): `domain-events`, `iam-after-commit`, `email`, `webhooks-in`, `webhooks-out`, each with its own DLQ; every enqueue is backed by a sweepable database fact (a pending outbox row, an inbox row without a receipt, a job run).
 10. **Deploy guard.** `platform.deploy_guard` (CI token) refuses deploys inside pay-run and Ledger-freeze windows, maintenance windows and open `critical` incidents (ADR-0032, R-143).
-11. **CI-token endpoints** (ADR-0041, added in build). The rows of §7 whose trigger is a CI token are not schedules, so they are not in `jobs.ts` and the dispatcher's resolution never finds them; the door carries its own registry of them (`apps/web/src/server/job-endpoints.ts`). Two shapes: a **query endpoint** is `GET /api/jobs/<job>` (`platform.deploy_guard`, `ops.list_enforcement_tests`) with no `job_runs` row, no write and the query's own JSON as the body; a **command endpoint** is a `POST` like any job, except that the door opens the `job_runs` row itself (`<issuer>:<run id>`, `trigger_kind = manual`, one past the highest attempt) because a GitHub Actions workflow cannot — its `x-run-id` is a GitHub run id, not a `job_runs` id. Token verification is unchanged in both (§4.4 step 4, `36` §3, `35` R-090); what a GET drops is only `30` §6.2's run-row lookup, which a read has no reason to create. One successful run per caller run id (PLT-6): a re-post of a run id that already succeeded answers `PLATFORM.CONFLICT`.
+11. **CI-token endpoints** (ADR-0041, added in build). The rows of §7 whose trigger is a CI token are not schedules, so they are not in `jobs.ts` and the dispatcher's resolution never finds them; the door carries its own registry of them (`apps/web/src/server/job-endpoints.ts`). Two shapes: a **query endpoint** is `GET /api/jobs/<job>` (`platform.deploy_guard`, `ops.list_enforcement_tests`) with no `job_runs` row, no write and the query's own JSON as the body; a **command endpoint** is a `POST` like any job, except that the door opens the `job_runs` row itself (`<issuer>:<run id>`, `trigger_kind = manual`, one past the highest attempt) because a GitHub Actions workflow cannot, its `x-run-id` is a GitHub run id, not a `job_runs` id. Token verification is unchanged in both (§4.4 step 4, `36` §3, `35` R-090); what a GET drops is only `30` §6.2's run-row lookup, which a read has no reason to create. One successful run per caller run id (PLT-6): a re-post of a run id that already succeeded answers `PLATFORM.CONFLICT`.
 
 ### 4.5 SLA clocks
 
@@ -2117,36 +2117,36 @@ Realtime is the only browser channel to Supabase besides Storage signed URLs and
 
 | Command | Actor(s) | Input (key fields) | Preconditions and guards | Effects (state, events, DR, clocks) | Errors | Idempotency | Pages |
 |---|---|---|---|---|---|---|---|
-| `AppendOutbox` (kernel) | any writer role | envelope fields (§2.2) | Registered `type`/`version`; payload passes its zod schema; `pii ≠ personal` | `outbox_events` + `outbox_pending`; `aggregate_seq` allocated | `PLATFORM.EVENT_SCHEMA_INVALID`, `PLATFORM.PII_IN_EVENT` | Event `id` | — |
-| `RelayOutbox` (job) | system `platform.relay_outbox` | batch size | — | Claims, sends to `domain-events`, deletes pending rows | `DEPENDENCY` (queue) → backoff | `claim_token` | — |
-| `DeliverEvent` (job) *(added)* | system `platform.deliver_event` | `eventId` | Event exists | Runs each subscriber in its own transaction with receipt (§4.1) | per subscriber | receipt unique index | — |
-| `MarkConsumerDead` (job) *(added)* | system (DLQ consumer) | `eventId` | — | Receipts `dead`; alert | — | receipt status | A-01 tile |
-| `RecordConsumerFailure` *(added in build, 37)* | system (`platform.deliver_event`) | `consumer`, event (id, aggregate), `errorCode` | The subscriber's own transaction rolled back | In a separate short transaction: receipt `failing`, `attempts + 1`, `last_error_code`, `first_failed_at` kept (§4.1 step 7) | — | (consumer, event id) | — |
-| `FinishJobRun` *(added in build, 37)* | system (the `/api/jobs/<job>` handler) | `runId`, `status` (`succeeded`/`failed`), `outputSummary`, `errorCode?`, `errorRef?` | A `running` `job_runs` row for the run | `job_runs` row finished: status, `finished_at`, `duration_ms`, output summary, error code and `ERR-` ref (§4.4 step 4) | — | only a `running` row changes | — |
+| `AppendOutbox` (kernel) | any writer role | envelope fields (§2.2) | Registered `type`/`version`; payload passes its zod schema; `pii ≠ personal` | `outbox_events` + `outbox_pending`; `aggregate_seq` allocated | `PLATFORM.EVENT_SCHEMA_INVALID`, `PLATFORM.PII_IN_EVENT` | Event `id` | – |
+| `RelayOutbox` (job) | system `platform.relay_outbox` | batch size | – | Claims, sends to `domain-events`, deletes pending rows | `DEPENDENCY` (queue) → backoff | `claim_token` | – |
+| `DeliverEvent` (job) *(added)* | system `platform.deliver_event` | `eventId` | Event exists | Runs each subscriber in its own transaction with receipt (§4.1) | per subscriber | receipt unique index | – |
+| `MarkConsumerDead` (job) *(added)* | system (DLQ consumer) | `eventId` | – | Receipts `dead`; alert | – | receipt status | A-01 tile |
+| `RecordConsumerFailure` *(added in build, 37)* | system (`platform.deliver_event`) | `consumer`, event (id, aggregate), `errorCode` | The subscriber's own transaction rolled back | In a separate short transaction: receipt `failing`, `attempts + 1`, `last_error_code`, `first_failed_at` kept (§4.1 step 7) | – | (consumer, event id) | – |
+| `FinishJobRun` *(added in build, 37)* | system (the `/api/jobs/<job>` handler) | `runId`, `status` (`succeeded`/`failed`), `outputSummary`, `errorCode?`, `errorRef?` | A `running` `job_runs` row for the run | `job_runs` row finished: status, `finished_at`, `duration_ms`, output summary, error code and `ERR-` ref (§4.4 step 4) | – | only a `running` row changes | – |
 | `RequestEventReplay` *(added)* | staff `outbox:write` | `eventIds[]` or `consumer` + range, `reason` | Receipts `dead` or `failing` | `replay_requested`; pending rows re-inserted; audit | `PLATFORM.NOTHING_TO_REPLAY` | `idempotencyKey` | A-29 Platform tab |
-| `ReceiveWebhook` | provider (unauthenticated route) | provider, raw body, headers | Signature verified first | `webhook_inbox` row (Didit payload allowlisted, `35` R-092); enqueue `webhooks-in` | 401 invalid signature | `provider_event_id` | — |
-| `ProcessWebhook` (job) *(added)* | system | `inboxId` | `signature_valid` | Owning module's ACL command; receipt `<module>.webhook.<provider>` | per ACL | receipt | — |
-| `SyncSchedules` *(added)* | system (step of `platform.release_sync`) | schedules from code, release | Production: all schedules; staging: `environment_scope = 'all'` only; never in preview (`35` R-140) | Upsert `schedules`; removed ones disabled; audit | — | release SHA | — |
-| `ReleasePreflight` / `ReleaseSync` *(added)* | CI token (`platform.release_preflight`, `platform.release_sync`) | release manifest, SHA | Preflight before the traffic switch, read-only; sync after it | Preflight validates every catalogue (brief types, metric consumers, notification types, contact routes, schedules, flags, content) against production and can fail the deploy cleanly; sync applies them in order, and a failure rolls the Worker back (ADR-0032, `35` R-143) | `PLATFORM.RELEASE_PREFLIGHT_FAILED` | release SHA | — |
-| `DeployGuard` *(added, query endpoint; implemented as the **query** `platform.DeployGuard` in §5.2, ADR-0041 — it writes nothing and §7 calls it a query, so it never was a command)* | CI token (`platform.deploy_guard`) | — | — | Returns blocking windows: pay runs near or in flight, Ledger freeze, maintenance, open `critical` incident (R-143) | — | — | — |
-| `RecordRestoreDrill` *(added)* | CI token (`platform.record_restore_drill`) | drill results | Called by `restore-drill.yml` | `job_runs` row for `platform.restore_drill`; H3 breaks when no successful drill in 35 days (`35` R-130) | — | run id | A-29 |
-| `DispatchDueJobs` (job) *(added)* | system (minute cron) | — | — | `job_runs` claims; calls or Workflow starts; `next_due_at` advanced | — | slot key | — |
+| `ReceiveWebhook` | provider (unauthenticated route) | provider, raw body, headers | Signature verified first | `webhook_inbox` row (Didit payload allowlisted, `35` R-092); enqueue `webhooks-in` | 401 invalid signature | `provider_event_id` | – |
+| `ProcessWebhook` (job) *(added)* | system | `inboxId` | `signature_valid` | Owning module's ACL command; receipt `<module>.webhook.<provider>` | per ACL | receipt | – |
+| `SyncSchedules` *(added)* | system (step of `platform.release_sync`) | schedules from code, release | Production: all schedules; staging: `environment_scope = 'all'` only; never in preview (`35` R-140) | Upsert `schedules`; removed ones disabled; audit | – | release SHA | – |
+| `ReleasePreflight` / `ReleaseSync` *(added)* | CI token (`platform.release_preflight`, `platform.release_sync`) | release manifest, SHA | Preflight before the traffic switch, read-only; sync after it | Preflight validates every catalogue (brief types, metric consumers, notification types, contact routes, schedules, flags, content) against production and can fail the deploy cleanly; sync applies them in order, and a failure rolls the Worker back (ADR-0032, `35` R-143) | `PLATFORM.RELEASE_PREFLIGHT_FAILED` | release SHA | – |
+| `DeployGuard` *(added, query endpoint; implemented as the **query** `platform.DeployGuard` in §5.2, ADR-0041, it writes nothing and §7 calls it a query, so it never was a command)* | CI token (`platform.deploy_guard`) | – | – | Returns blocking windows: pay runs near or in flight, Ledger freeze, maintenance, open `critical` incident (R-143) | – | – | – |
+| `RecordRestoreDrill` *(added)* | CI token (`platform.record_restore_drill`) | drill results | Called by `restore-drill.yml` | `job_runs` row for `platform.restore_drill`; H3 breaks when no successful drill in 35 days (`35` R-130) | – | run id | A-29 |
+| `DispatchDueJobs` (job) *(added)* | system (minute cron) | – | – | `job_runs` claims; calls or Workflow starts; `next_due_at` advanced | – | slot key | – |
 | `TriggerJobManually` *(added)* | staff `jobs:write` | `jobName`, `slot?`, `reason` | Job registered; slot jobs need a slot | `job_runs` (`manual`); audit | `PLATFORM.JOB_UNKNOWN` | slot or `manual:<uuid>` | A-29 Platform tab |
 | `SetScheduleEnabled` *(added)* | staff `jobs:configure`; 2p via `ProposeChange` when critical | `jobName`, `isEnabled`, `reason` | Critical → proposal | `schedules.is_enabled`; audit; DR [CONFIG] when critical | `PLATFORM.TWO_PERSON_REQUIRED` | `lock_version` | A-29 |
-| `SweepStuckJobRuns` (job) *(added)* | system | — | — | `timed_out`; alert | — | run id | — |
-| `ClaimIdempotencyKey` / `CompleteIdempotencyKey` (kernel) | any command | `scope`, `command`, `key`, `requestSha256`; result | §3.3 | Row in caller's transaction | `PLATFORM.IDEMPOTENCY_KEY_REUSED` (422), `CONFLICT` (409) | — | — |
+| `SweepStuckJobRuns` (job) *(added)* | system | – | – | `timed_out`; alert | – | run id | – |
+| `ClaimIdempotencyKey` / `CompleteIdempotencyKey` (kernel) | any command | `scope`, `command`, `key`, `requestSha256`; result | §3.3 | Row in caller's transaction | `PLATFORM.IDEMPOTENCY_KEY_REUSED` (422), `CONFLICT` (409) | – | – |
 | `CheckRateLimit` (kernel) *(added)* | any request path | `policyKey`, `subjectKey` | Policy registered | Counter upsert | `RATE_LIMITED` (429) with `retry_at` | window key | all |
-| `CheckCriticalSchedules` (job) *(added)* | system `platform.check_critical_schedules` | — | Every 5 minutes | Pings Better Stack H3 only when every `is_commitment_critical` schedule's latest due slot succeeded within its `grace_seconds` and no critical consumer is `dead`; otherwise A-01/A-29 show which one broke it (ADR-0030, `35` R-138) | — | slot | A-01, A-29 |
-| `RollupNoopJobRuns` (job) *(added)* | system `platform.rollup_noop_job_runs` | day | Runs older than 7 days | Inserts `job_run_daily_counts`, deletes the rolled-up no-op runs as `app_retention` with a receipt (`35` R-139) | — | (job, day) | — |
-| `RecordErrorReference` *(added)* | any request path, own transaction | `correlationId`, `errorCode`, `pageId`, `component`, `httpStatus` | — | `reference_codes` row | — (falls back to log-only code) | correlation id | S-07, every page |
+| `CheckCriticalSchedules` (job) *(added)* | system `platform.check_critical_schedules` | – | Every 5 minutes | Pings Better Stack H3 only when every `is_commitment_critical` schedule's latest due slot succeeded within its `grace_seconds` and no critical consumer is `dead`; otherwise A-01/A-29 show which one broke it (ADR-0030, `35` R-138) | – | slot | A-01, A-29 |
+| `RollupNoopJobRuns` (job) *(added)* | system `platform.rollup_noop_job_runs` | day | Runs older than 7 days | Inserts `job_run_daily_counts`, deletes the rolled-up no-op runs as `app_retention` with a receipt (`35` R-139) | – | (job, day) | – |
+| `RecordErrorReference` *(added)* | any request path, own transaction | `correlationId`, `errorCode`, `pageId`, `component`, `httpStatus` | – | `reference_codes` row |, (falls back to log-only code) | correlation id | S-07, every page |
 
 **Audit**
 
 | Command | Actor(s) | Input (key fields) | Preconditions and guards | Effects | Errors | Idempotency | Pages |
 |---|---|---|---|---|---|---|---|
-| `RecordAudit` (kernel) | any module; queries in a short own transaction | actor, `action`, object, `labOrgId?`, `subjectPractitionerId?`, `purposeCode?`, `justificationRef?`, `result`, `details` | `details` matches the registered schema; `reveal_pii` needs a purpose | `audit_log` row with computed `client_visibility` | `PLATFORM.AUDIT_DETAILS_INVALID` (aborts caller) | — (append) | L-19, A-29, audit drawer, E-50 |
+| `RecordAudit` (kernel) | any module; queries in a short own transaction | actor, `action`, object, `labOrgId?`, `subjectPractitionerId?`, `purposeCode?`, `justificationRef?`, `result`, `details` | `details` matches the registered schema; `reveal_pii` needs a purpose | `audit_log` row with computed `client_visibility` | `PLATFORM.AUDIT_DETAILS_INVALID` (aborts caller) |, (append) | L-19, A-29, audit drawer, E-50 |
 | `ExportAuditLog` | lab `audit:export` (recent MFA, `iam.step_up_max_age_seconds` = 600, `35` R-081); staff `audit_log:export` | filters, format (`csv`, `jsonl`) | Range ≤ `platform.audit_export_max_days` (366); rate limit `platform.audit_export` | `ExportAuditLogWorkflow`; file in `audit-exports`; audit `export` | `RATE_LIMITED`, `PLATFORM.EXPORT_RANGE_TOO_LARGE` | `idempotencyKey` | L-19, A-29 |
-| `RollupAuditDaily` (job) *(added)* | system | day | Day closed | Upsert `audit_daily_rollups` (projection) | — | day | L-19 |
+| `RollupAuditDaily` (job) *(added)* | system | day | Day closed | Upsert `audit_daily_rollups` (projection) | – | day | L-19 |
 
 **Files**
 
@@ -2154,15 +2154,15 @@ Realtime is the only browser channel to Supabase besides Storage signed URLs and
 |---|---|---|---|---|---|---|---|
 | `RegisterUpload` (kernel) | owning module | bucket, scope ids, owner, classification, `accessPermission`, declared MIME and size, filename | MIME allowed for bucket; size ≤ limit; owner exists (caller's responsibility) | `files` row `pending_upload`; signed upload URL | `PLATFORM.FILE_TYPE_NOT_ALLOWED` (422), `PLATFORM.FILE_TOO_LARGE` (422) | owner + client upload id | every upload page (E-02, E-03, E-06, E-49, L-04, L-15, A-22…) |
 | `FinaliseUpload` (kernel) | owning module or upload route | `fileId` | Status `pending_upload`; object present; size ≤ max | `uploaded`, hash, sniffed type; enqueue scan | `PLATFORM.UPLOAD_MISSING`, `PLATFORM.FILE_TOO_LARGE` | status check | same |
-| `ScanFile` (job) *(added)* | system | `fileId` | Status `uploaded` | `available` or `quarantined`; `platform.file.scanned` | `DEPENDENCY` → retry | file id | — |
-| `QuarantineFile` *(added)* | `security_admin` | `fileId`, `reason` | Status `available` | `quarantined`; `platform.file.scanned` (`blocked`); audit | — | status check | A-29 Platform tab |
+| `ScanFile` (job) *(added)* | system | `fileId` | Status `uploaded` | `available` or `quarantined`; `platform.file.scanned` | `DEPENDENCY` → retry | file id | – |
+| `QuarantineFile` *(added)* | `security_admin` | `fileId`, `reason` | Status `available` | `quarantined`; `platform.file.scanned` (`blocked`); audit | – | status check | A-29 Platform tab |
 | `ResolveQuarantine` *(added)* | `security_admin` + second approver (release) | `fileId`, `decision`, `reason` | Status `quarantined` | `available` (re-emit clean) or `rejected`; audit | `PLATFORM.TWO_PERSON_REQUIRED` | status check | A-29 Platform tab |
-| `IssueSignedUrl` (kernel) | owning module query path | `fileId`, `purpose`, `disposition` | Status `available`; permission re-check for lab and staff actors; not for objects with `age_identity_ref` | Signed URL (60 s; 300 s delivery files; 120 s Restricted tier, `35` R-071) via `StorageAdminPort`; `RecordAudit(download)` | `NOT_FOUND` (404, also for no access), `PLATFORM.FILE_NOT_AVAILABLE` (409, scanning) | — | every download |
-| `StreamDecryptedFile` (kernel) *(added; Route Handler; kernel list in `03` §2.6 since integration round 3, ADR-0033)* | owning module query path | `fileId`, `purpose` | As `IssueSignedUrl`; object has `age_identity_ref` | Streams and decrypts in 64 KiB chunks; same `download` audit row; no signed URL to ciphertext is ever issued to a browser (`35` R-078) | as `IssueSignedUrl` | — | E-33 (W-8BEN), A-22 evidence |
-| `RequestFileDeletion` (kernel) *(added)* | owning module | `fileId` or owner, `kind` | `platform.IsUnderLegalHold` checked first (`35` R-122) | Not held: `deletion_pending`. Held: no deletion; `held` receipt (counts only) and a `retention_deferrals` row; returns `deferred` so the page can say the file is kept under a legal obligation | — | status check | E-51, L-15 |
-| `DeleteFileObject` (job) *(added)* | system as `app_retention` | `fileId` | `deletion_pending` | Storage delete; `deleted`; receipt (batched) | `DEPENDENCY` → retry | file id | — |
-| `ExpireAbandonedUploads` (job) *(added)* | system | — | `upload_expires_at` + 1 h passed | `rejected`; partial object deleted | — | file id | — |
-| `SetFileRetention` (kernel) *(added)* | owning module | `fileId` or owner, `triggerAt` | Policy published | `retain_until` recomputed | — | — | — |
+| `IssueSignedUrl` (kernel) | owning module query path | `fileId`, `purpose`, `disposition` | Status `available`; permission re-check for lab and staff actors; not for objects with `age_identity_ref` | Signed URL (60 s; 300 s delivery files; 120 s Restricted tier, `35` R-071) via `StorageAdminPort`; `RecordAudit(download)` | `NOT_FOUND` (404, also for no access), `PLATFORM.FILE_NOT_AVAILABLE` (409, scanning) | – | every download |
+| `StreamDecryptedFile` (kernel) *(added; Route Handler; kernel list in `03` §2.6 since integration round 3, ADR-0033)* | owning module query path | `fileId`, `purpose` | As `IssueSignedUrl`; object has `age_identity_ref` | Streams and decrypts in 64 KiB chunks; same `download` audit row; no signed URL to ciphertext is ever issued to a browser (`35` R-078) | as `IssueSignedUrl` | – | E-33 (W-8BEN), A-22 evidence |
+| `RequestFileDeletion` (kernel) *(added)* | owning module | `fileId` or owner, `kind` | `platform.IsUnderLegalHold` checked first (`35` R-122) | Not held: `deletion_pending`. Held: no deletion; `held` receipt (counts only) and a `retention_deferrals` row; returns `deferred` so the page can say the file is kept under a legal obligation | – | status check | E-51, L-15 |
+| `DeleteFileObject` (job) *(added)* | system as `app_retention` | `fileId` | `deletion_pending` | Storage delete; `deleted`; receipt (batched) | `DEPENDENCY` → retry | file id | – |
+| `ExpireAbandonedUploads` (job) *(added)* | system | – | `upload_expires_at` + 1 h passed | `rejected`; partial object deleted | – | file id | – |
+| `SetFileRetention` (kernel) *(added)* | owning module | `fileId` or owner, `triggerAt` | Policy published | `retain_until` recomputed | – | – | – |
 
 **Retention**
 
@@ -2170,12 +2170,12 @@ Realtime is the only browser channel to Supabase besides Storage signed URLs and
 |---|---|---|---|---|---|---|---|
 | `DraftRetentionPolicy` *(added)* | `legal_approver`, `data_owner` | category, texts, `retainDays`, `triggerBasis`, `legalBasis`, visibility flags | Category registered | `draft` version | `PLATFORM.CATEGORY_UNKNOWN` | `lock_version` | (ops settings) |
 | `PublishRetentionPolicy` *(added)* | `legal_approver` + `data_owner` (2p) | `policyId`, `effectiveFrom` | §3.5 guards | `published`; previous `superseded`; **DR** [RETENTION]; recompute job | `PLATFORM.TWO_PERSON_REQUIRED`, `PLATFORM.NOTICE_TOO_SHORT` | status check | E-49, L-20, S-14 |
-| `PlaceLegalHold` / `ReleaseLegalHold` *(added)* | `legal_approver` | scope, categories, reason, reference | — | Hold row; audit | — | `lock_version` | (ops legal tools) |
-| `ExecuteRetention` (job) | system as `app_retention` | `asOf` | — | §4.7; `IsUnderLegalHold` per candidate, `held` receipts and deferrals; releases erase deferrals; receipts; `platform.retention.executed` | per target, retried | (policy, target, as-of day, batch) | E-49, L-20 |
-| `MirrorDeletionReceipt` (job) *(added)* | system `platform.mirror_deletion_receipt` | `receiptId` | Receipt committed | One JSON line to R2 `pantheons-backups/deletion-replay/YYYY/MM/DD/` (ADR-0028, `35` R-130) | `DEPENDENCY` → retry; sweep re-sends unmirrored receipts | receipt id | — |
-| `RecordDeletionReceipt` (kernel) | writer roles, `app_retention` | kind, category, counts, digest, subject or tenant, visibility flags | — | Receipt with `DEL-` ref | — | caller's natural key | E-49, E-51, L-15, L-20 |
+| `PlaceLegalHold` / `ReleaseLegalHold` *(added)* | `legal_approver` | scope, categories, reason, reference | – | Hold row; audit | – | `lock_version` | (ops legal tools) |
+| `ExecuteRetention` (job) | system as `app_retention` | `asOf` | – | §4.7; `IsUnderLegalHold` per candidate, `held` receipts and deferrals; releases erase deferrals; receipts; `platform.retention.executed` | per target, retried | (policy, target, as-of day, batch) | E-49, L-20 |
+| `MirrorDeletionReceipt` (job) *(added)* | system `platform.mirror_deletion_receipt` | `receiptId` | Receipt committed | One JSON line to R2 `pantheons-backups/deletion-replay/YYYY/MM/DD/` (ADR-0028, `35` R-130) | `DEPENDENCY` → retry; sweep re-sends unmirrored receipts | receipt id | – |
+| `RecordDeletionReceipt` (kernel) | writer roles, `app_retention` | kind, category, counts, digest, subject or tenant, visibility flags | – | Receipt with `DEL-` ref | – | caller's natural key | E-49, E-51, L-15, L-20 |
 | `IssueDeletionCertificate` *(added)* | system | `receiptId` | Receipt `is_lab_visible` | Pre-allocates the receipt ID and `DEL-` ref, renders and signs the PDF, registers it in `certificates` (`owner_type = deletion_receipt`), then inserts the receipt with `certificate_file_id` in the same step. If rendering fails the receipt is inserted without it and the certificate is attached later as a file owned by the receipt (L-20 reads files by owner; receipts stay append-only) | `DEPENDENCY` (signer) → retry | receipt id | L-20, L-15 |
-| `CheckLegalHold` (kernel) *(added in build, 37)* | owning module's erasure path; `legal_approver`, `data_owner` | scope type, `scopeId?`, `categoryCode?` | — | None: the same answer as `IsUnderLegalHold`, as a command, for the erasure paths that already run inside another module's transaction and cannot open a query of their own | — | read-only | E-49, L-20 |
+| `CheckLegalHold` (kernel) *(added in build, 37)* | owning module's erasure path; `legal_approver`, `data_owner` | scope type, `scopeId?`, `categoryCode?` | – | None: the same answer as `IsUnderLegalHold`, as a command, for the erasure paths that already run inside another module's transaction and cannot open a query of their own | – | read-only | E-49, L-20 |
 
 **SLA clocks and calendars**
 
@@ -2187,46 +2187,46 @@ Realtime is the only browser channel to Supabase besides Storage signed URLs and
 | `ResumeClock` (kernel) | owner module | `clockId`, `decisionRecordId` | `paused` | `running`; `due_at` extended; `platform.sla_clock.resumed` | `CONFLICT` | status check | same |
 | `StopClock` (kernel) | owner module | `clockId` or subject, `stopReason` | Not `stopped` | `stopped`, computed outcome; `platform.sla_clock.stopped` | `CONFLICT` | status check | same |
 | `ExplainBreach` | staff of the owner's queue (`<owner>:decide`); `qa_lead`, `appeals_lead`, `finance_approver`… | `clockId`, `reasonCode`, `note` | `breached_at` set; note lint passes | Explanation fields; event row; `platform.sla_clock.breach_explained` | `PLATFORM.NOT_BREACHED`, `PLATFORM.NOTE_CONTAINS_PERSONAL_DATA` | `lock_version` | A-01, A-14, A-24, E-28 |
-| `SweepClocks` (job) *(added)* | system | — | — | at-risk and breach events (§4.5) | — | (clock, event type) | A-01 |
+| `SweepClocks` (job) *(added)* | system | – | – | at-risk and breach events (§4.5) | – | (clock, event type) | A-01 |
 | `ActivateSlaDefinition` *(added)* | migration seed; `data_owner` for non-C clocks | `definitionId`, `signoffRef?` | §3.7 | `active`; previous `superseded`; audit | `PLATFORM.SIGNOFF_REQUIRED` | status check | A-27 |
-| `UpsertCalendarHolidays` *(added)* | `data_owner`; migration | `calendarCode`, year, dates, source | Year complete | Holiday rows; audit | — | (calendar, date) | — |
-| `CheckCalendarCoverage` (job) *(added in build, 37)* | system `platform.check_calendar_coverage` | `year?` (default: next year) | Runs on 1 November, before clocks in that year would need it | Lists active calendars with no holidays for that year; a clock in that year fails closed until they are filled, so this is the warning that comes first | — | read-only | A-29 |
+| `UpsertCalendarHolidays` *(added)* | `data_owner`; migration | `calendarCode`, year, dates, source | Year complete | Holiday rows; audit | – | (calendar, date) | – |
+| `CheckCalendarCoverage` (job) *(added in build, 37)* | system `platform.check_calendar_coverage` | `year?` (default: next year) | Runs on 1 November, before clocks in that year would need it | Lists active calendars with no holidays for that year; a clock in that year fails closed until they are filled, so this is the warning that comes first | – | read-only | A-29 |
 
 **Flags, configuration and change proposals**
 
 | Command | Actor(s) | Input (key fields) | Preconditions and guards | Effects | Errors | Idempotency | Pages |
 |---|---|---|---|---|---|---|---|
 | `SetFeatureFlag` | staff `flags:configure` (owner module's lead or founder) | `key`, `rules`, `reason` | Rules pass `FlagRulesV1`; turning off a protective kill switch → proposal | New version; audit `flag_change`; `platform.feature_flag.changed` | `PLATFORM.FLAG_RULES_INVALID`, `PLATFORM.TWO_PERSON_REQUIRED` | `current_version_no` | A-29 Platform tab |
-| `ArchiveFeatureFlag` *(added)* | staff `flags:configure` | `key` | No reference in code (CI check) | `archived_at` | — | — | — |
+| `ArchiveFeatureFlag` *(added)* | staff `flags:configure` | `key` | No reference in code (CI check) | `archived_at` | – | – | – |
 | `SetConfigParameter` | staff `config:configure` | `key`, `value`, `effectiveFrom`, `reason` | Not C-prefixed; value valid; two-person → proposal | New version; audit; DR [CONFIG] if consequential; `platform.config_parameter.changed` | `PLATFORM.COMMITMENT_PARAMETER_IN_25`, `PLATFORM.VALUE_INVALID` | `current_version_no` | A-29, A-27 (read) |
 | `ProposeChange` / `ApproveChange` / `RejectChange` / `WithdrawChange` *(added)* | staff with the target's configure permission; approver ≠ proposer | `targetKind`, `targetKey`, `proposedChange`, `reason`; `proposalId` | §3.12 | Apply on approval; DR [CONFIG] if consequential; audit | `PLATFORM.SELF_APPROVAL`, `CONFLICT` (base moved) | status check | A-29 |
-| `ExpireChangeProposals` (job) *(added in build, 37)* | system `platform.expire_change_proposals` | — | Proposal still `pending` past its `expires_at` (§3.12) | `expired`; the target is left exactly as it was, so a lapsed proposal is never applied by default | — | status check | A-29 |
+| `ExpireChangeProposals` (job) *(added in build, 37)* | system `platform.expire_change_proposals` | – | Proposal still `pending` past its `expires_at` (§3.12) | `expired`; the target is left exactly as it was, so a lapsed proposal is never applied by default | – | status check | A-29 |
 
 **Search, analytics, incidents, security**
 
 | Command | Actor(s) | Input (key fields) | Preconditions and guards | Effects | Errors | Idempotency | Pages |
 |---|---|---|---|---|---|---|---|
 | `IndexDocument` / `RemoveDocument` (kernel) | owning module commands, synchronously (`35` R-026, R-035) | §4.10 fields | `body_text` contains no personal data (owner's contract test) | Upsert or delete `search_documents` | `PLATFORM.SEARCH_DOC_INVALID` | `source_version` | S-06, M-04, M-16, E-52… |
-| `RecordAnalyticsConsent` *(added)* | anonymous, any user; called by 23's S-17 page | `surface`, `state`, `policyDocumentVersionId`, `gpcSignal` | — | Consent row with `expires_at` (`35` R-127) | — | (subject, recorded second) | S-17 banner, E-50 privacy settings |
-| `TrackEvent` | any page (server or beacon) | `name`, `pageId`, `properties` | Registered schema; consent | Buffered event or drop | — (always 204) | client event id | every page |
-| `ForwardAnalytics` (job) *(added)* | system | — | — | PostHog batch; `forwarded_at` | `DEPENDENCY` → retry; drop after buffer | batch id | — |
+| `RecordAnalyticsConsent` *(added)* | anonymous, any user; called by 23's S-17 page | `surface`, `state`, `policyDocumentVersionId`, `gpcSignal` | – | Consent row with `expires_at` (`35` R-127) | – | (subject, recorded second) | S-17 banner, E-50 privacy settings |
+| `TrackEvent` | any page (server or beacon) | `name`, `pageId`, `properties` | Registered schema; consent | Buffered event or drop |, (always 204) | client event id | every page |
+| `ForwardAnalytics` (job) *(added)* | system | – | – | PostHog batch; `forwarded_at` | `DEPENDENCY` → retry; drop after buffer | batch id | – |
 | `DeclareIncident` / `PostIncidentUpdate` / `ResolveIncident` *(added)* | staff `incidents:write`; system for pay-run and integrity incidents | `kind`, title, components, impact, `whatItMeans`, `workLogCredit`, `affectsTenantData`, `affectedLabOrgIds` | Text lint (no personal or tenant data) | §3.9; `platform.incident.updated`; Better Stack sync after commit | `PLATFORM.COMPONENT_UNKNOWN` | `lock_version` | S-07, S-12, L-20 |
 | `RecordBreachAssessment` *(added)* | `security_admin`, approved by `legal_approver` | `incidentId`, risk level, regimes, categories, counts, notify decisions, rationale | Incident `kind = personal_data_breach` | Append `breach_assessments`; **DR** [BREACH]; starts `SLA-BREACH-AUTHORITY` and, when notifying, `SLA-BREACH-NOTICE`; notices through 22 (`35` R-131, R-064) | `PLATFORM.TWO_PERSON_REQUIRED` | (incident, version) | A-29 |
-| `ApplyStatusProviderUpdate` *(added)* | system (Better Stack ACL) | provider incident or maintenance payload | Signature valid | Upsert incident, update, window; events | — | provider IDs | S-12 |
+| `ApplyStatusProviderUpdate` *(added)* | system (Better Stack ACL) | provider incident or maintenance payload | Signature valid | Upsert incident, update, window; events | – | provider IDs | S-12 |
 | `ScheduleMaintenanceWindow` / `ExtendMaintenanceWindow` / `CancelMaintenanceWindow` *(added)* | `security_admin` | times, hosts, components, `deadlineShiftSeconds` | §3.10 (notice, no pay-run overlap; override only by a two-person change proposal with DR, `35` R-148) | Window; `platform.maintenance_window.changed` | `PLATFORM.MAINTENANCE_OVERLAPS_PAY_RUN` (412), `PLATFORM.NOTICE_TOO_SHORT` (412) | `lock_version` | S-08, S-12 |
-| `StartMaintenanceWindow` / `CompleteMaintenanceWindow` *(added)* | system (job) or `security_admin` | `windowId` | §3.10 | KV key set or cleared; event | — | status check | S-08 |
-| `SetTenantSecurityProfile` *(added)* | `security_admin` | region, contact, last review date | — | Profile; audit (client-visible) | — | `lock_version` | L-20 |
-| `RotateSigningKey` *(added)* | `security_admin` | `purpose` | New key in Doppler; probe sign and verify | §3.14; `platform.signing_key.rotated`; publication regenerated (`35` R-079) | `PLATFORM.SIGNING_PROBE_FAILED` | (purpose, key_ref) | — |
-| `MarkSigningKeyCompromised` *(added)* | `security_admin` + `legal_approver` (2p) | `keyRef`, reason | Key `active` or `retired` | §3.14; **DR** [ACCESS]; `platform.signing_key.compromised` | `PLATFORM.TWO_PERSON_REQUIRED` | key_ref | — |
-| `RewrapCiphertexts` (job) *(added)* | system `platform.rewrap_ciphertexts` | KEK family, target version | New KEK version present | Re-wraps every DEK in registered columns; old KEK destroyed after 30 days with DR `ACCESS/key_destroyed` (`35` R-077) | `DEPENDENCY` → retry; resumable by cursor | (column, row id, version) | — |
-| `EvaluateSlos` (job) *(added)* | system `platform.evaluate_slos` | hour | — | Append `slo_measurements` (`35` R-147) | retry | (slo, window) | A-01, A-29 |
+| `StartMaintenanceWindow` / `CompleteMaintenanceWindow` *(added)* | system (job) or `security_admin` | `windowId` | §3.10 | KV key set or cleared; event | – | status check | S-08 |
+| `SetTenantSecurityProfile` *(added)* | `security_admin` | region, contact, last review date | – | Profile; audit (client-visible) | – | `lock_version` | L-20 |
+| `RotateSigningKey` *(added)* | `security_admin` | `purpose` | New key in Doppler; probe sign and verify | §3.14; `platform.signing_key.rotated`; publication regenerated (`35` R-079) | `PLATFORM.SIGNING_PROBE_FAILED` | (purpose, key_ref) | – |
+| `MarkSigningKeyCompromised` *(added)* | `security_admin` + `legal_approver` (2p) | `keyRef`, reason | Key `active` or `retired` | §3.14; **DR** [ACCESS]; `platform.signing_key.compromised` | `PLATFORM.TWO_PERSON_REQUIRED` | key_ref | – |
+| `RewrapCiphertexts` (job) *(added)* | system `platform.rewrap_ciphertexts` | KEK family, target version | New KEK version present | Re-wraps every DEK in registered columns; old KEK destroyed after 30 days with DR `ACCESS/key_destroyed` (`35` R-077) | `DEPENDENCY` → retry; resumable by cursor | (column, row id, version) | – |
+| `EvaluateSlos` (job) *(added)* | system `platform.evaluate_slos` | hour | – | Append `slo_measurements` (`35` R-147) | retry | (slo, window) | A-01, A-29 |
 | `RecordSecurityAssessment` / `RecordSecurityFinding` / `UpdateSecurityFinding` / `AcceptSecurityRisk` *(added)* | `security_admin` (+ `legal_approver` to accept) | §2.2 fields | §3.11 | Rows; profile counts | `PLATFORM.CANNOT_ACCEPT_CRITICAL` | `lock_version` | L-20, A-27 |
 | `EraseAnalyticsSubject` *(added in build, 37)* | system (`platform.on_account_deletion_completed`) | `subjectSha256` | The hash is HMAC(`ANALYTICS_ID_PEPPER`, user id), which only the runtime can compute, so the subscriber refuses without that port rather than erasing nothing (§4.11 item 5, C15) | Deletes the subject's `analytics_consents` and `analytics_events`; deletion receipt; audit `delete` | `PLATFORM.DEPENDENCY_UNAVAILABLE` (no hash port) → retried | subject hash | E-49, E-51 |
-| `BumpConfigStamp` *(added in build, 37)* | system (the §5.4 handler for 26's own config and flag events) | `kind`, `key`, `versionNo` | — | Returns the KV version stamp its consumer flow writes; a command may not call KV itself (00 §10), and `platform.config_cache_seconds` bounds the staleness until the stamp is wired (§4.8 item 5) | — | (kind, key, version) | A-29 |
-| `OpenPayRunIncident` / `ResolvePayRunIncident` *(added in build, 37)* | system (on `pay.pay_run.late` and `pay.pay_run.sent`) | `payRunId` | One open `pay_run` incident at a time; public text names the component only, never a run, a person or an amount (§5.1 "Text lint", C16) | Opens or resolves the S-12 incident with its first update; `platform.incident.updated` | — | the open incident of that kind | S-12 |
-| `OpenIntegrityIncident` *(added in build, 37)* | system (on `standing.chain.verification_failed`) | `detail?` | One open `integrity` incident at a time (§4.12 item 4a, `35` R-050) | A `critical` incident on `public_site` saying recorded decisions are unchanged and the check itself is under investigation; `platform.incident.updated` | — | the open incident of that kind | S-12 |
-| `SweepMaintenance` (job) *(added in build, 37)* | system `platform.sweep_maintenance` | — | §3.10 | Due windows started, overrunning ones marked, ended ones completed; `platform.maintenance_window.changed` | — | `lock_version` | S-08, S-12 |
-| `RefreshTenantSecurityProfile` *(added in build, 37)* | system (the §5.4 handler for `platform.incident.updated`; every tenant on the nightly run) | `labOrgId?` (null = every tenant) | — | Recomputes the L-20 tenant security projection | — | (lab org) | L-20 |
+| `BumpConfigStamp` *(added in build, 37)* | system (the §5.4 handler for 26's own config and flag events) | `kind`, `key`, `versionNo` | – | Returns the KV version stamp its consumer flow writes; a command may not call KV itself (00 §10), and `platform.config_cache_seconds` bounds the staleness until the stamp is wired (§4.8 item 5) | – | (kind, key, version) | A-29 |
+| `OpenPayRunIncident` / `ResolvePayRunIncident` *(added in build, 37)* | system (on `pay.pay_run.late` and `pay.pay_run.sent`) | `payRunId` | One open `pay_run` incident at a time; public text names the component only, never a run, a person or an amount (§5.1 "Text lint", C16) | Opens or resolves the S-12 incident with its first update; `platform.incident.updated` | – | the open incident of that kind | S-12 |
+| `OpenIntegrityIncident` *(added in build, 37)* | system (on `standing.chain.verification_failed`) | `detail?` | One open `integrity` incident at a time (§4.12 item 4a, `35` R-050) | A `critical` incident on `public_site` saying recorded decisions are unchanged and the check itself is under investigation; `platform.incident.updated` | – | the open incident of that kind | S-12 |
+| `SweepMaintenance` (job) *(added in build, 37)* | system `platform.sweep_maintenance` | – | §3.10 | Due windows started, overrunning ones marked, ended ones completed; `platform.maintenance_window.changed` | – | `lock_version` | S-08, S-12 |
+| `RefreshTenantSecurityProfile` *(added in build, 37)* | system (the §5.4 handler for `platform.incident.updated`; every tenant on the nightly run) | `labOrgId?` (null = every tenant) | – | Recomputes the L-20 tenant security projection | – | (lab org) | L-20 |
 
 ### 5.2 Queries
 
@@ -2239,9 +2239,9 @@ Realtime is the only browser channel to Supabase besides Storage signed URLs and
 | `GetClock` / `ListClocksForSubject` | owning modules; pages via owners | Clock with due date, pause history, outcome | Owner module's subject rule; practitioner own subjects; tenant own | E-05, E-14, E-28, E-32, E-41, E-42 |
 | `ListAtRiskClocks` | staff (queue permission) | Running clocks at risk or breached, by queue | Staff scope by `lab_org_id` | A-01 |
 | `GetSlaDefinition` *(added)* | any authenticated | Active definition text for "how this clock works" copy | Public fields | E-41, E-42, A-27 |
-| `ComputeDueAt` *(added, pure)* | any module | Due instant for (calendar, start, amount, unit) | — | E-05 "decision by" previews |
-| `PreviewDueAt(clock_code, at, jurisdiction?)` *(added, pure; `35` R-137, R-070)* | any module, pages | Due instant a clock of that code would get if started at `at`, by the same business calendar; no writes | — | E-53 "Reply by Mon 09:00 your time", E-05, E-14 |
-| `IsUnderLegalHold(scope)` *(added, kernel read helper; `35` R-122, R-070)* | every erasure path; staff | Whether an active hold covers the scope (`practitioner`, `lab_org`, `project`, `object`, `category`); never the matter reference | System and staff only | — |
+| `ComputeDueAt` *(added, pure)* | any module | Due instant for (calendar, start, amount, unit) | – | E-05 "decision by" previews |
+| `PreviewDueAt(clock_code, at, jurisdiction?)` *(added, pure; `35` R-137, R-070)* | any module, pages | Due instant a clock of that code would get if started at `at`, by the same business calendar; no writes | – | E-53 "Reply by Mon 09:00 your time", E-05, E-14 |
+| `IsUnderLegalHold(scope)` *(added, kernel read helper; `35` R-122, R-070)* | every erasure path; staff | Whether an active hold covers the scope (`practitioner`, `lab_org`, `project`, `object`, `category`); never the matter reference | System and staff only | – |
 | `GetTenantSecurity` | lab `security:read`; public subset for M-32 | §4.13 composite | Tenant own; public subset has no tenant data | L-20, M-32, portal footer |
 | `ListRetentionPolicies` | public (`is_practitioner_visible` or `is_lab_visible`), staff | Published policies with provisional flags | Public read of published visible fields | E-49, L-20, S-14 |
 | `ListDeletionReceipts` / `GetDeletionReceipt` | practitioner (own), lab `security:read` (own tenant), staff | Receipts with refs and counts | `is_practitioner_visible` own / `is_lab_visible` tenant | E-49, E-51, L-15, L-20 |
@@ -2256,12 +2256,12 @@ Realtime is the only browser channel to Supabase besides Storage signed URLs and
 | `ListJobRuns` / `ListSchedules` / `ListDeadLetters` *(added)* | staff `jobs:read`, `outbox:read` | Runs, schedules, failing and dead receipts | Staff | A-29 Platform tab, A-01 tile |
 | `GetReferenceData` *(added)* | any | Countries, currencies with minor units, languages, calendars | Public | every form with a country or currency |
 | `GetAnalyticsConsent` *(added)* | own subject | Current consent per surface | Own | S-17 banner, E-50 |
-| `BusinessDaysBetween(calendar, from, to)` *(added in build, 37; pure read)* | owner modules; any page that states a working-day promise | Whole business days between two instants, in the calendar's own zone | — | E-42, A-24 |
+| `BusinessDaysBetween(calendar, from, to)` *(added in build, 37; pure read)* | owner modules; any page that states a working-day promise | Whole business days between two instants, in the calendar's own zone | – | E-42, A-24 |
 | `ListSlaDefinitions` *(added in build, 37)* | staff; the A-27 catalogue and the clock-health tile | Every clock definition with code, version, status, name, unit and target parameter key | Reference data; no tenant or personal fields | A-01, A-27 |
 | `ListIncidents` *(added in build, 37)* | anon, any user | Recent incidents, newest first, public fields only | Public columns only, as `GetServiceStatus`; never a person, a pay run or an amount | S-12 |
 | `ListConfigParameters` *(added in build, 37)* | staff `config:read` | A-29's parameter table: key, owner module, value type, unit, description, public flag, current version | Staff only; the public ones are also readable through `GetConfig` | A-29 |
 | `ListChangeProposals` *(added in build, 37)* | staff `config:read` | Two-person change proposals and their state (§3.12, §4.8) | Staff only | A-29 |
-| `DeployGuard` *(moved here in build, ADR-0041)* | CI token (`platform.deploy_guard`), `GET /api/jobs/platform.deploy_guard` | `windows[]` with `kind`, `blocking`, `ref`, `title`, `reason`, end time and `unavailable`, for the four freeze windows of `33` §11.2; a fact it cannot read is reported `unavailable` **and** blocking | System actor for that job only; no person, amount or tenant in any field. Reads pay runs through 17's queries and the freeze through 20's, never across schemas | — (the `deploy-production.yml` gate, `33` §5.4) |
+| `DeployGuard` *(moved here in build, ADR-0041)* | CI token (`platform.deploy_guard`), `GET /api/jobs/platform.deploy_guard` | `windows[]` with `kind`, `blocking`, `ref`, `title`, `reason`, end time and `unavailable`, for the four freeze windows of `33` §11.2; a fact it cannot read is reported `unavailable` **and** blocking | System actor for that job only; no person, amount or tenant in any field. Reads pay runs through 17's queries and the freeze through 20's, never across schemas |, (the `deploy-production.yml` gate, `33` §5.4) |
 
 ### 5.3 Events published
 
@@ -2311,52 +2311,52 @@ Columns: `anon` anonymous; `prac` practitioner; `l_sec` lab_admin, lab_security_
 
 | Action | anon | prac | l_sec | l_oth | sup | sec | dat | leg | own | mod | system |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| AppendOutbox, RecordAudit, ClaimIdempotencyKey, CheckRateLimit | — | — | — | — | — | — | — | — | — | ✓ | ✓ |
-| RelayOutbox, DeliverEvent, MarkConsumerDead, DispatchDueJobs, SweepStuckJobRuns, SweepClocks, ExecuteRetention, ScanFile, ForwardAnalytics, CheckCriticalSchedules, RollupNoopJobRuns, MirrorDeletionReceipt, RewrapCiphertexts, EvaluateSlos | — | — | — | — | — | — | — | — | — | — | ✓ |
-| ReleasePreflight, ReleaseSync, DeployGuard, RecordRestoreDrill | — | — | — | — | — | — | — | — | — | — | CI token only (`35` R-090) |
-| RequestEventReplay | — | — | — | — | — | ✓ | — | — | — | — | — |
-| TriggerJobManually | — | — | — | — | — | ✓ | ✓ (non-critical) | — | — | — | — |
-| SetScheduleEnabled (critical) | — | — | — | — | — | 2p | 2p | — | — | — | — |
-| ReceiveWebhook | provider signature | — | — | — | — | — | — | — | — | — | — |
-| RegisterUpload, FinaliseUpload, IssueSignedUrl, StreamDecryptedFile, RequestFileDeletion, SetFileRetention | — | via owner | via owner | via owner | via owner | via owner | — | — | via owner | ✓ | ✓ |
-| IsUnderLegalHold | — | — | — | — | — | ✓ | ✓ | ✓ | — | ✓ | ✓ |
-| QuarantineFile | — | — | — | — | — | ✓ | — | — | — | — | — |
-| ResolveQuarantine | — | — | — | — | — | 2p | — | — | — | — | lapse |
-| ExportAuditLog | — | — | ✓ (own tenant) | — | — | ✓ | — | ✓ | — | — | — |
-| GetAuditLog, GetAuditSummary | — | — | ✓ (own tenant) | — | scoped (masked) | ✓ | — | ✓ | — | — | ✓ |
-| GetAuditTrail | — | own account events | — | — | scoped | ✓ | — | ✓ | scoped | — | ✓ |
-| DraftRetentionPolicy | — | — | — | — | — | — | ✓ | ✓ | — | — | — |
-| PublishRetentionPolicy | — | — | — | — | — | — | 2p | 2p | — | — | — |
-| PlaceLegalHold, ReleaseLegalHold | — | — | — | — | — | — | — | ✓ | — | — | — |
-| ListRetentionPolicies | ✓ (visible) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ |
-| ListDeletionReceipts | — | own | own tenant | — | masked | ✓ | ✓ | ✓ | — | — | ✓ |
-| StartClock, PauseClock, ResumeClock, ExtendClock, StopClock | — | — | — | — | — | — | — | — | — | ✓ (owner module only) | ✓ |
+| AppendOutbox, RecordAudit, ClaimIdempotencyKey, CheckRateLimit | – | – | – | – | – | – | – | – | – | ✓ | ✓ |
+| RelayOutbox, DeliverEvent, MarkConsumerDead, DispatchDueJobs, SweepStuckJobRuns, SweepClocks, ExecuteRetention, ScanFile, ForwardAnalytics, CheckCriticalSchedules, RollupNoopJobRuns, MirrorDeletionReceipt, RewrapCiphertexts, EvaluateSlos | – | – | – | – | – | – | – | – | – | – | ✓ |
+| ReleasePreflight, ReleaseSync, DeployGuard, RecordRestoreDrill | – | – | – | – | – | – | – | – | – | – | CI token only (`35` R-090) |
+| RequestEventReplay | – | – | – | – | – | ✓ | – | – | – | – | – |
+| TriggerJobManually | – | – | – | – | – | ✓ | ✓ (non-critical) | – | – | – | – |
+| SetScheduleEnabled (critical) | – | – | – | – | – | 2p | 2p | – | – | – | – |
+| ReceiveWebhook | provider signature | – | – | – | – | – | – | – | – | – | – |
+| RegisterUpload, FinaliseUpload, IssueSignedUrl, StreamDecryptedFile, RequestFileDeletion, SetFileRetention | – | via owner | via owner | via owner | via owner | via owner | – | – | via owner | ✓ | ✓ |
+| IsUnderLegalHold | – | – | – | – | – | ✓ | ✓ | ✓ | – | ✓ | ✓ |
+| QuarantineFile | – | – | – | – | – | ✓ | – | – | – | – | – |
+| ResolveQuarantine | – | – | – | – | – | 2p | – | – | – | – | lapse |
+| ExportAuditLog | – | – | ✓ (own tenant) | – | – | ✓ | – | ✓ | – | – | – |
+| GetAuditLog, GetAuditSummary | – | – | ✓ (own tenant) | – | scoped (masked) | ✓ | – | ✓ | – | – | ✓ |
+| GetAuditTrail | – | own account events | – | – | scoped | ✓ | – | ✓ | scoped | – | ✓ |
+| DraftRetentionPolicy | – | – | – | – | – | – | ✓ | ✓ | – | – | – |
+| PublishRetentionPolicy | – | – | – | – | – | – | 2p | 2p | – | – | – |
+| PlaceLegalHold, ReleaseLegalHold | – | – | – | – | – | – | – | ✓ | – | – | – |
+| ListRetentionPolicies | ✓ (visible) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ |
+| ListDeletionReceipts | – | own | own tenant | – | masked | ✓ | ✓ | ✓ | – | – | ✓ |
+| StartClock, PauseClock, ResumeClock, ExtendClock, StopClock | – | – | – | – | – | – | – | – | – | ✓ (owner module only) | ✓ |
 | PreviewDueAt, ComputeDueAt | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| ExplainBreach | — | — | — | — | — | — | — | — | ✓ | — | — |
-| ListAtRiskClocks | — | — | — | — | scoped | ✓ | ✓ | — | scoped | — | ✓ |
-| GetClock | — | own subjects | own tenant | own tenant (`projects:read`) | scoped | ✓ | ✓ | — | scoped | ✓ | ✓ |
-| ActivateSlaDefinition | — | — | — | — | — | — | ✓ (non-C; C needs 25 sign-off) | — | — | — | migration |
-| UpsertCalendarHolidays | — | — | — | — | — | — | ✓ | — | — | — | migration |
-| SetFeatureFlag | — | — | — | — | — | ✓ | ✓ | — | — | — | — |
-| SetConfigParameter, ProposeChange | — | — | — | — | — | ✓ | ✓ | — | — | — | — |
-| ApproveChange | — | — | — | — | — | 2p (not own) | 2p (not own) | — | — | — | — |
+| ExplainBreach | – | – | – | – | – | – | – | – | ✓ | – | – |
+| ListAtRiskClocks | – | – | – | – | scoped | ✓ | ✓ | – | scoped | – | ✓ |
+| GetClock | – | own subjects | own tenant | own tenant (`projects:read`) | scoped | ✓ | ✓ | – | scoped | ✓ | ✓ |
+| ActivateSlaDefinition | – | – | – | – | – | – | ✓ (non-C; C needs 25 sign-off) | – | – | – | migration |
+| UpsertCalendarHolidays | – | – | – | – | – | – | ✓ | – | – | – | migration |
+| SetFeatureFlag | – | – | – | – | – | ✓ | ✓ | – | – | – | – |
+| SetConfigParameter, ProposeChange | – | – | – | – | – | ✓ | ✓ | – | – | – | – |
+| ApproveChange | – | – | – | – | – | 2p (not own) | 2p (not own) | – | – | – | – |
 | EvaluateFlags, getParameter | ✓ (public) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| IndexDocument, RemoveDocument | — | — | — | — | — | — | — | — | — | ✓ | ✓ |
-| Search | ✓ (public) | ✓ | ✓ (tenant) | ✓ (tenant) | ✓ (staff docs) | ✓ | ✓ | ✓ | ✓ | — | — |
-| RecordAnalyticsConsent, TrackEvent | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — | — |
-| DeclareIncident, PostIncidentUpdate, ResolveIncident | — | — | — | — | — | ✓ | — | — | — | — | pay-run incidents |
-| Schedule/Extend/CancelMaintenanceWindow | — | — | — | — | — | ✓ | — | — | — | — | — |
+| IndexDocument, RemoveDocument | – | – | – | – | – | – | – | – | – | ✓ | ✓ |
+| Search | ✓ (public) | ✓ | ✓ (tenant) | ✓ (tenant) | ✓ (staff docs) | ✓ | ✓ | ✓ | ✓ | – | – |
+| RecordAnalyticsConsent, TrackEvent | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – |
+| DeclareIncident, PostIncidentUpdate, ResolveIncident | – | – | – | – | – | ✓ | – | – | – | – | pay-run incidents |
+| Schedule/Extend/CancelMaintenanceWindow | – | – | – | – | – | ✓ | – | – | – | – | – |
 | GetServiceStatus | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| GetTenantSecurity | public subset | — | ✓ | ✓ (`security:read`) | scoped | ✓ | ✓ | ✓ | — | — | ✓ |
-| SetTenantSecurityProfile, RecordSecurityFinding, UpdateSecurityFinding | — | — | — | — | — | ✓ | — | — | — | — | — |
-| AcceptSecurityRisk | — | — | — | — | — | 2p | — | 2p | — | — | — |
-| RecordBreachAssessment | — | — | — | — | — | ✓ (assesses) | — | ✓ (approves) | — | — | — |
-| RotateSigningKey | — | — | — | — | — | ✓ | — | — | — | — | — |
-| MarkSigningKeyCompromised | — | — | — | — | — | 2p | — | 2p | — | — | — |
+| GetTenantSecurity | public subset | – | ✓ | ✓ (`security:read`) | scoped | ✓ | ✓ | ✓ | – | – | ✓ |
+| SetTenantSecurityProfile, RecordSecurityFinding, UpdateSecurityFinding | – | – | – | – | – | ✓ | – | – | – | – | – |
+| AcceptSecurityRisk | – | – | – | – | – | 2p | – | 2p | – | – | – |
+| RecordBreachAssessment | – | – | – | – | – | ✓ (assesses) | – | ✓ (approves) | – | – | – |
+| RotateSigningKey | – | – | – | – | – | ✓ | – | – | – | – | – |
+| MarkSigningKeyCompromised | – | – | – | – | – | 2p | – | 2p | – | – | – |
 | ListSigningKeys | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| GetOpsHealth | — | — | — | — | — | ✓ | ✓ | — | — | — | ✓ |
-| LookupErrorReference | — | — | — | — | ✓ | ✓ | — | — | — | — | — |
-| ListJobRuns, ListSchedules, ListDeadLetters | — | — | — | — | — | ✓ | ✓ | — | — | — | ✓ |
+| GetOpsHealth | – | – | – | – | – | ✓ | ✓ | – | – | – | ✓ |
+| LookupErrorReference | – | – | – | – | ✓ | ✓ | – | – | – | – | – |
+| ListJobRuns, ListSchedules, ListDeadLetters | – | – | – | – | – | ✓ | ✓ | – | – | – | ✓ |
 
 "via owner" means the actor never calls the file command directly: the owning module's command or query authorises them and then calls the kernel function. Staff permissions introduced by this module (added to `iam.permissions` by 26's migration, mapped to roles by 10): `audit_log:read`, `audit_log:export`, `outbox:read`, `outbox:write`, `jobs:read`, `jobs:write`, `jobs:configure`, `webhook_inbox:read`, `retention:read`, `retention:configure`, `legal_holds:write`, `flags:configure`, `config:read`, `config:configure`, `incidents:write`, `security:configure`, `analytics:read`, `support:read`. Mapping: `security_admin` holds all except `retention:configure` and `legal_holds:write`; `data_owner` holds `retention:configure`, `config:*`, `flags:configure`, `jobs:*`, `analytics:read`; `legal_approver` holds `retention:configure`, `legal_holds:write`, `audit_log:read`, `audit_log:export`; `support_agent` holds `support:read` and `audit_log:read` (masked, scoped). Lab permissions used: `audit:read`, `audit:export`, `security:read` (defined in 10). API key scope added in v1: `audit:read` (§4.6 step 6). CI calls only the allowlisted job endpoints with a `CI_JOB_TOKEN_SECRET` token, never `pay.*`, `standing.*` or retention jobs (`35` R-090).
 
@@ -2386,7 +2386,7 @@ Browsers never query these tables: the Data API exposes no schema, and the Stora
 | files | files__select__tenant | select | authenticated | `path_scope = 'tenant' and (select app.has_lab_permission(lab_org_id, access_permission))` |
 | files | files__select__staff | select | authenticated | `(select app.staff_can(access_permission, lab_org_id))` |
 | files | files__select__public | select | anon, authenticated | `path_scope = 'public' and status = 'available'` |
-| storage.objects (private buckets) | objects__select__none | select | anon, authenticated | `false` — private objects are reachable only through signed URLs issued by `IssueSignedUrl` |
+| storage.objects (private buckets) | objects__select__none | select | anon, authenticated | `false`, private objects are reachable only through signed URLs issued by `IssueSignedUrl` |
 | storage.objects (private buckets) | objects__insert__signed | insert | authenticated | Upload only with a signed upload token whose path equals a `pending_upload` row for the caller (`app.upload_token_matches(name)`) |
 | storage.objects (`public-assets`) | objects__select__public | select | anon | `bucket_id = 'public-assets'` |
 | retention_policies | retention_policies__select__public | select | anon, authenticated | `status in ('published','superseded') and (is_practitioner_visible or is_lab_visible)` |
@@ -2455,7 +2455,7 @@ All jobs below are registered in `platform.schedules` (or are queue consumers) a
 | `platform.reconcile_files` | `3 5 * * 0` | week | Storage objects without `files` rows and rows without objects | Report; never auto-deletes tenant objects |
 | `platform.release_preflight` | CI token, before the traffic switch | release SHA | Validates every catalogue against production (ADR-0032, `35` R-143) | Deploy stops before any traffic moves; a critical schedule removed without a change proposal fails here |
 | `platform.release_sync` (includes `platform.sync_schedules`) | CI token, after the traffic switch | release SHA | Applies schedules, flags and module catalogues in order (§4.4 step 2) | Failure rolls the Worker back (content keeps 23's "blocks the next deploy") |
-| `platform.deploy_guard` | CI token, query | — | Blocking windows for deploys (R-143) | Deploy refused with the window and its end time |
+| `platform.deploy_guard` | CI token, query | – | Blocking windows for deploys (R-143) | Deploy refused with the window and its end time |
 | `platform.record_restore_drill` | CI token, from `restore-drill.yml` | run id | Records the drill result as a `job_runs` row for `platform.restore_drill` (R-130) | H3 breaks when no successful drill in 35 days |
 | `platform.issue_backup_urls` *(integration round 2)* | Backup token (`BACKUP_JOB_TOKEN_SECRET`), from `backup.yml` | request id | Read-only: for up to 500 file IDs in the seven backed-up buckets (`35` R-130) returns signed download URLs (TTL 900 s) through `IssueSignedUrl` and `StorageAdminPort`; one `download` audit entry per batch, actor `ci:backup`; refuses any other bucket. Replaces a Storage S3 key in CI (`30` §4.6 item 3) | Refusal or error fails that night's object copy; H4 is not sent, so the backup heartbeat alerts |
 
@@ -2479,13 +2479,13 @@ All jobs below are registered in `platform.schedules` (or are queue consumers) a
 | `ArtifactSigner` (Ed25519; registry `platform.signing_keys`, private keys in Doppler) | internal | `ArtifactSigner.sign(purpose, canonicalPayload)` | Signatures for Record codes and PDFs (19, `record`), Ledger artefacts (20), delivery manifests (21), audit exports, deletion certificates and PDFs (`artifact`) | Signing failure blocks the export or certificate, retried | $0 (home: Platform; ADR-0018, `35` R-079) |
 | Envelope encryption (Doppler-held KEKs) | internal | `KeyWrapPort`; registry `encryptedFields.ts` | DEKs wrapped with AES-KW under `KEK_PII_V<n>` / `KEK_SECRETS_V<n>` | KEK missing → command fails closed; rotation by `platform.rewrap_ciphertexts` | $0; HSM-backed keys required by a lab or SOC 2 control → AWS KMS behind the same port (`02` row 19; ADR-0017, `35` R-077) |
 | Supabase Realtime | out | `RealtimePort` (`realtime.send()` in the writer transaction) | IDs and status on private topics (§4.14) | Delivery is best effort; pages re-read facts | Included in the Supabase plan (`02` row 5) |
-| 25 Ops | sync query | `ops.GetCommitmentParameter` | C-prefixed parameter values and versions for `getParameter` | Missing or unreachable → fail closed (`PLATFORM.PARAMETER_MISSING`) | — |
-| 17 Pay | sync query + events | `pay.ListUpcomingPayRuns`; `pay.pay_run.*` | Run dates and windows for the maintenance guard; S-12 panel | Unreachable → `ScheduleMaintenanceWindow` refuses (fail closed); S-12 panel shows "unavailable" with as-of | — |
-| 20 Open Ledger | sync query + view | `GetLedgerFigure`; reads `rv_sla_clock_history` | S-12 "share paid on time"; clock outcomes | Figure unavailable → the cell shows "—" with the definition link, never a computed number | — |
-| 13 Labs | sync query | `labs.ListProjects` | Project tiers for L-20 | L-20 shows tiers unavailable | — |
-| 23 Content | sync query | diligence documents, subprocessors, `legal_document_versions`, copy gates | L-20 cards, consent policy version, S-12 gated copy | Fallback to pre-live copy variant | — |
-| 10 IAM | sync query | `GetActorContext`, staff display names for L-19, `app.*` helpers | Actor, grants | Fail closed | — |
-| 18 Standing | kernel | `RecordDecision` | DRs for consequential config, retention publish and critical schedule changes | Kernel failure aborts the command | — |
+| 25 Ops | sync query | `ops.GetCommitmentParameter` | C-prefixed parameter values and versions for `getParameter` | Missing or unreachable → fail closed (`PLATFORM.PARAMETER_MISSING`) | – |
+| 17 Pay | sync query + events | `pay.ListUpcomingPayRuns`; `pay.pay_run.*` | Run dates and windows for the maintenance guard; S-12 panel | Unreachable → `ScheduleMaintenanceWindow` refuses (fail closed); S-12 panel shows "unavailable" with as-of | – |
+| 20 Open Ledger | sync query + view | `GetLedgerFigure`; reads `rv_sla_clock_history` | S-12 "share paid on time"; clock outcomes | Figure unavailable → the cell shows "–" with the definition link, never a computed number | – |
+| 13 Labs | sync query | `labs.ListProjects` | Project tiers for L-20 | L-20 shows tiers unavailable | – |
+| 23 Content | sync query | diligence documents, subprocessors, `legal_document_versions`, copy gates | L-20 cards, consent policy version, S-12 gated copy | Fallback to pre-live copy variant | – |
+| 10 IAM | sync query | `GetActorContext`, staff display names for L-19, `app.*` helpers | Actor, grants | Fail closed | – |
+| 18 Standing | kernel | `RecordDecision` | DRs for consequential config, retention publish and critical schedule changes | Kernel failure aborts the command | – |
 
 ## 9. Page mapping
 
@@ -2495,22 +2495,22 @@ All jobs below are registered in `platform.schedules` (or are queue consumers) a
 | L-20 | Security and data handling | MVP | Primary | `GetTenantSecurity`, `ListRetentionPolicies`, `ListDeletionReceipts`, `ListSigningKeys`; 13 `ListProjects`; 21 `ListDeletionCertificates`; 23 diligence and subprocessors | `IssueSignedUrl` (certificates, pack), security pack workflow; "Request under NDA" is 23's `RequestDocument` |
 | S-06 | 404 | MVP | Primary | `SuggestForMissingRoute`, `Search` | `TrackEvent` (`system.not_found.broken_link_reported`, aggregate-only, rate-limited) |
 | S-07 | 500 / something broke | MVP | Primary | `GetServiceStatus(component)` | `RecordErrorReference`, `TrackEvent` (safety line variant shown) |
-| S-08 | Maintenance | v1 | Primary | `GetServiceStatus` (banner from `announce_from`, page during window from KV) | — (subscribe is Better Stack's subscription) |
+| S-08 | Maintenance | v1 | Primary | `GetServiceStatus` (banner from `announce_from`, page during window from KV) |, (subscribe is Better Stack's subscription) |
 | S-12 | Status page | v1 | Primary | Better Stack page + `GetPayRunStatusPanel` (17 runs, 20 figure) | `DeclareIncident`, `PostIncidentUpdate`, `ResolveIncident`, `ApplyStatusProviderUpdate` (ops side) |
 | A-01 | Ops home (queues overview) | MVP | Contributes (at-risk clocks, platform health tile: relay lag, dead letters, failed critical jobs) | `ListAtRiskClocks`, `ListDeadLetters`, `ListJobRuns`, `GetOpsHealth` | `ExplainBreach` |
 | A-29 | Staff access and audit | MVP | Contributes (Access log tab; Platform tab for jobs, dead letters, flags, parameters, proposals) | `GetAuditLog`, `ListJobRuns`, `ListSchedules`, `ListDeadLetters` | `RequestEventReplay`, `TriggerJobManually`, `SetFeatureFlag`, `SetConfigParameter`, `ProposeChange`, `ApproveChange` |
 | A-27 | Commitment Register status | MVP | Contributes (operational parameter log, clock definitions and sign-off refs, overdue security findings) | `GetSlaDefinition`, `getParameter` | `ActivateSlaDefinition` (after 25 sign-off) |
-| A-26 | Ledger metrics console | MVP | Contributes (internal metric "deletions executed on time") | `ListDeletionReceipts`, retention lag | — |
-| E-49 | Settings: privacy and data | MVP | Contributes (retention schedule, deletion receipts) | `ListRetentionPolicies`, `ListDeletionReceipts` | — |
+| A-26 | Ledger metrics console | MVP | Contributes (internal metric "deletions executed on time") | `ListDeletionReceipts`, retention lag | – |
+| E-49 | Settings: privacy and data | MVP | Contributes (retention schedule, deletion receipts) | `ListRetentionPolicies`, `ListDeletionReceipts` | – |
 | E-50 | Settings: security (MFA, sessions) | MVP | Contributes (security events, analytics consent) | `GetAuditTrail(object = user)`, `GetAnalyticsConsent` | `RecordAnalyticsConsent` |
 | E-51 | Delete account | MVP | Contributes (receipt shown after deletion) | `GetDeletionReceipt` | `RecordDeletionReceipt` (by 10) |
-| M-32 | Security and trust centre | MVP | Contributes (public subset of tenant security, incident badge) | `GetTenantSecurity` public subset, `GetServiceStatus` | — |
+| M-32 | Security and trust centre | MVP | Contributes (public subset of tenant security, incident badge) | `GetTenantSecurity` public subset, `GetServiceStatus` | – |
 | S-17 | Cookie policy and preferences | MVP | Contributes (consent records) | `GetAnalyticsConsent` | `RecordAnalyticsConsent` |
-| Ops detail pages (A-03, A-14, A-17, A-22, A-24…) | Audit trail drawer (Ops §0.3) | MVP | Contributes | `GetAuditTrail` (merged with 18's `GetDecisionTrail`) | — |
-| E-05, E-14, E-28, E-32, E-41, E-42, E-53 | Pages stating a clock's due date | MVP | Contributes (due dates, pause and extension history through the owning module's query; previews before a clock exists) | `GetClock`, `ComputeDueAt`, `PreviewDueAt` | — |
-| Lab and ops headers, M-04, M-16, E-16, E-52 | Global and section search | MVP | Contributes | `Search` | — |
+| Ops detail pages (A-03, A-14, A-17, A-22, A-24…) | Audit trail drawer (Ops §0.3) | MVP | Contributes | `GetAuditTrail` (merged with 18's `GetDecisionTrail`) | – |
+| E-05, E-14, E-28, E-32, E-41, E-42, E-53 | Pages stating a clock's due date | MVP | Contributes (due dates, pause and extension history through the owning module's query; previews before a clock exists) | `GetClock`, `ComputeDueAt`, `PreviewDueAt` | – |
+| Lab and ops headers, M-04, M-16, E-16, E-52 | Global and section search | MVP | Contributes | `Search` | – |
 | Every page | Flags, parameters in copy, error references, incident card | MVP | Contributes | `EvaluateFlags`, `getParameter`, `GetServiceStatus` | `TrackEvent`, `RecordErrorReference` |
-| Every upload or download | Files | MVP | Contributes | — | `RegisterUpload`, `FinaliseUpload`, `IssueSignedUrl` (through owners) |
+| Every upload or download | Files | MVP | Contributes | – | `RegisterUpload`, `FinaliseUpload`, `IssueSignedUrl` (through owners) |
 
 ## 10. Invariants and edge cases
 

@@ -22,9 +22,9 @@ describe('queries 17 calls that no owner publishes yet', () => {
    * identity (document country, failure codes, handoff state, manual-review reasons), credentials and background
    * checks. 17 needs two declared countries. Reading the wide query would hand the pay module
    * identity-verification detail it has no reason to hold, so the gap stays open on data-minimisation grounds
-   * (C15) — the wide query is available, and is the wrong contract.
+   * (C15), the wide query is available, and is the wrong contract.
    */
-  test('profile.GetWorkAuthorisation — 11 owes a narrow query; do not switch to the wide one', () => {
+  test('profile.GetWorkAuthorisation, 11 owes a narrow query; do not switch to the wide one', () => {
     expect(names(Profile)).not.toContain('profile.GetWorkAuthorisation');
     expect(ProfileGetWorkAuthorisation.name).toBe('profile.GetWorkAuthorisation');
     // 17 asks for the two countries and nothing else. If this ever grows, say why in the descriptor's comment.
@@ -34,7 +34,7 @@ describe('queries 17 calls that no owner publishes yet', () => {
     expect(ProfileGetWorkAuthorisation).not.toBe(Profile.GetVerificationStatus);
   });
 
-  test('work.ListClosedSessions — 15 owes it; the work-log reconciliation reports nothing until then', () => {
+  test('work.ListClosedSessions, 15 owes it; the work-log reconciliation reports nothing until then', () => {
     expect(names(Work)).not.toContain('work.ListClosedSessions');
     expect(WorkListClosedSessions.name).toBe('work.ListClosedSessions');
   });

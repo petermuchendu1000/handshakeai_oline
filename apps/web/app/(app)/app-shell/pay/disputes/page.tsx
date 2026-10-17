@@ -34,7 +34,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   <Td><a href={`/pay/disputes/${q.disputeId}`}>{q.ref}</a></Td>
                   <Td>{q.category}</Td>
                   <Td><StatusChip tone={payQueryTone(q.status)}>{q.status}</StatusChip></Td>
-                  <Td>{q.decideByOn ? when(q.decideByOn) : '—'}</Td>
+                  <Td>{q.decideByOn ? when(q.decideByOn) : '–'}</Td>
                 </tr>
               ))}
             </tbody>

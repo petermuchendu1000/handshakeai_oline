@@ -2,7 +2,7 @@
  * The C5 closure guard, pure (10 §3.11, §4.7; `35` R-114; I-10-01). No clock, no I/O: the caller passes the
  * facts it read from 17 and 14, and this file decides whether a deletion may be scheduled.
  *
- * The rule is "no account is closed while pay is owed or unknown" — **fail closed** (AP11). A query that
+ * The rule is "no account is closed while pay is owed or unknown", **fail closed** (AP11). A query that
  * errored or timed out produces a `pay_unknown` blocker, which blocks exactly as a known amount does, and the
  * daily re-evaluation tries again. Deletion never forfeits pay.
  */

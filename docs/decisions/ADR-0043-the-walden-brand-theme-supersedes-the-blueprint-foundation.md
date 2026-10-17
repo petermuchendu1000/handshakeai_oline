@@ -2,7 +2,7 @@
 
 - **Status:** Accepted (16 Oct 2026). Implemented in `packages/ui/src/tokens/` and proved by
   `packages/ui/test/tokens.test.ts` and `apps/web/test/design-tokens.test.ts`.
-- **Deciders:** the founder (instruction: _"We need to follow the walden brand theme — everywhere —
+- **Deciders:** the founder (instruction: _"We need to follow the walden brand theme, everywhere,
   end to end"_, with the brand source named as _"go to walden university website - check for dom,
   and all stylings and typography"_), recorded for everyone who touches a colour afterwards
 - **Related:** `packages/ui/src/tokens/color.ts`, `packages/ui/src/tokens/scales.ts`,
@@ -28,18 +28,18 @@ The theme was read from `waldenu.edu`: the live `wal_base_2024` theme, 1.41 MB +
 stylesheets, plus the rendered DOM.
 
 The published alternative was checked and rejected on the evidence. The two Walden LibGuides
-branding pages — [waldenadminguide/branding](https://academicguides.waldenu.edu/waldenadminguide/branding)
-and [waldenstyleguide/branding](https://academicguides.waldenu.edu/waldenstyleguide/branding) —
+branding pages, [waldenadminguide/branding](https://academicguides.waldenu.edu/waldenadminguide/branding)
+and [waldenstyleguide/branding](https://academicguides.waldenu.edu/waldenstyleguide/branding),
 are **library page-styling guides, not the university palette**. Both state the same short list:
 Brown `#574319` for H2 box headers, Grey `#DDDDDD` for box borders, White `#FFF`, Black `#000`,
 Red `#FF0000`, and `#ECDBAC` for footer links. For the actual colour requirements both point at an
 image (`styleguide_colors.jpg`), which is not machine-readable, so neither page can serve as a
 source at all. Measured against the live theme: `#574319` appears **0 times**, `#ECDBAC` 0 times,
-`#DDDDDD` once. The one value these pages and the live CSS share in spirit is the teal — `#00657c`
-occurs twice in the current theme — and it is the brand teal we take as `review`.
+`#DDDDDD` once. The one value these pages and the live CSS share in spirit is the teal, `#00657c`
+occurs twice in the current theme, and it is the brand teal we take as `review`.
 
 So the served CSS is not merely preferred over a style guide; for colour it is the only source
-that exists in a readable form. Where the two could differ, **the served CSS wins** — it is what
+that exists in a readable form. Where the two could differ, **the served CSS wins**, it is what
 the brand looks like today.
 
 **2. Every token is a literal or a measured derivation, and says which it is.**
@@ -47,12 +47,12 @@ the brand looks like today.
 A token either quotes the Walden rule it came from, or is marked `[derived]` and names the Walden
 colour it came from, the requirement that forced the change, and the ratio it reaches. The
 derivation is mechanical: same HSL hue and saturation, lightness walked in 0.002 steps until the
-pairing it has to carry reaches WCAG 2.2 AA. There is no third category — nothing in the palette is
+pairing it has to carry reaches WCAG 2.2 AA. There is no third category, nothing in the palette is
 a judgement call about what "looks Walden".
 
 **3. Where Walden fails WCAG 2.2 AA, accessibility wins and the departure is recorded.**
 
-Walden's own CSS fails AA in three places, and this is not a defect in Walden's taste — it is what
+Walden's own CSS fails AA in three places, and this is not a defect in Walden's taste, it is what
 a marketing site can get away with and a product that pays people cannot:
 
 | Walden's value                                                | Measured        | Requirement     | What we ship                                                                                                           |
@@ -61,7 +61,7 @@ a marketing site can get away with and a product that pays people cannot:
 | `input{border:1px solid #b0aeb0}`, hairline `#aaaaaa`         | 2.2:1, 2.09:1   | 3 (WCAG 1.4.11) | `#aaaaaa` darkened to `#8C8C8C`, 3.03:1                                                                                |
 | Walden Gold `#fdb71a` as text                                 | 1.76:1 on white | 4.5 (text)      | gold stays a FILL carrying navy, as `.e-btn--primary` already does (7.58:1); `seal` and `notice` are the gold darkened |
 
-The alternative — shipping Walden's literal hover green — would have put 3.02:1 text on every
+The alternative, shipping Walden's literal hover green, would have put 3.02:1 text on every
 primary action in the product. For a platform whose product is trust, and whose practitioners
 include people using assistive technology, that is not a trade we can make silently. 134/134 pairs
 now pass in both moods; the lowest text ratio is 4.50:1.
@@ -74,7 +74,7 @@ Walden hue lightened until it clears that ground. Every dark token carries `[der
 
 **5. `heading` is a new token, because Walden's headings are not its body ink.**
 
-Walden sets one rule for all six levels — `h1,h2,h3,h4,h5,h6,.h1..{color:#00334c}` — and then gives
+Walden sets one rule for all six levels, `h1,h2,h3,h4,h5,h6,.h1..{color:#00334c}`, and then gives
 each level a named serif face. Reproducing that needs a heading colour distinct from the ink ramp,
 which the 25-token set did not have. Collapsing the two (making `ink-900` navy) would have turned
 every paragraph in the product navy, which is not what Walden does.
@@ -90,7 +90,7 @@ app's dense tables and 12px meta rows need a step Walden, a marketing site, neve
 **7. A `var(--pa-*)` name that nothing defines fails the build.**
 
 This is the half of the decision that is not about Walden at all. Eight custom-property names in the
-web app were names the token generator has never emitted — `--pa-color-surface`,
+web app were names the token generator has never emitted, `--pa-color-surface`,
 `--pa-color-surface-sunk`, `--pa-color-line`, `--pa-color-ink-700`, `--pa-color-ink-500`,
 `--pa-color-review-surface`, `--pa-border` and `--pa-font-meta` (the generator emits `--pa-surface`,
 `--pa-line`, `--pa-ink-700`: there is no `color` segment). CSS cannot report a misspelt custom
@@ -116,7 +116,7 @@ quiet zone, which must stay white in both moods or authenticator apps cannot rea
   wherever money or time appears, no all-caps headings.
 - Two assertions in `packages/ui/test/tokens.test.ts` that pinned blueprint ratios (navy on paper
   "about 12:1", brass on white "5.1:1") now pin the Walden values (12.56:1 and 4.78:1), and one
-  also pins Walden Gold's 1.76:1 on white — the measurement that makes it a fill and never text.
+  also pins Walden Gold's 1.76:1 on white, the measurement that makes it a fill and never text.
 - The button system changes shape as well as colour: Walden's `border-radius:3rem` makes every
   button a pill, `input{border-radius:0}` makes every field square, and `--primary` is now the gold
   fill with a navy label while `--secondary` is the navy fill with a white one. Both raise to

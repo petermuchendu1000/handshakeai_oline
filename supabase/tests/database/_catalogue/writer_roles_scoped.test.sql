@@ -1,5 +1,5 @@
 -- platform.catalogue.writer_roles_scoped (33 §6.4, 00 §2, §5.2): writer_<schema> holds table privileges only on
--- its own schema's tables — with one named exception, SELECT on platform.sla_clocks, which every clock-owning module
+-- its own schema's tables, with one named exception, SELECT on platform.sla_clocks, which every clock-owning module
 -- needs to read back the `due_at` the kernel computed and which is itself scoped by RLS to the writer's own module
 -- (26 §3.4). Writers execute functions of other schemas only in the kernel namespaces (platform, standing, app).
 -- No privilege is granted to service_role (MIG-NO-SERVICE-ROLE).

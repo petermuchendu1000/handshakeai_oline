@@ -49,10 +49,10 @@
 | **Step rail (marketing version)** | Numbered steps; each row shows step name · what you do · est. time · **paid / unpaid** · third party involved (named) · real-screen thumbnail | collapsed / expanded; conditional step shown as "Only if the brief requires it" inside the numbering, never outside it | M-02, M-05, M-06 |
 | **Real-screen frame** | A rendered (coded) mock of the actual product page at reduced scale, with a caption naming the screen and its ID ("Your application status page, E-05") | Static SSR image fallback with alt text describing the screen; coded version enhances; no autoplay | M-02, M-06, M-07, M-09, M-10 |
 | **Evidence card** (marketing variant) | Reason · evidence excerpt · standard clause · decided by (role, level) · "Ask for a review" | illustrative only on marketing; labelled "Example" | M-07, M-08, M-33 |
-| **Section header** | Small-caps eyebrow (13px, +4% tracking, `ink-700`) → H2 (Source Serif 4, 38/30) → one-line lede (18px) | — | All |
-| **Closing CTA band** | H2 restating the page promise + the audience's single CTA + one secondary text link | — | Every page (fixes hero-only CTAs, `mercor_core_2.md` worst 8) |
+| **Section header** | Small-caps eyebrow (13px, +4% tracking, `ink-700`) → H2 (Source Serif 4, 38/30) → one-line lede (18px) | – | All |
+| **Closing CTA band** | H2 restating the page promise + the audience's single CTA + one secondary text link | – | Every page (fixes hero-only CTAs, `mercor_core_2.md` worst 8) |
 | **FAQ block** | Grouped accordion; one icon style (chevron down, rotates); first item open; deep-link anchor per question; "Still unsure? Ask a person" link with stated human SLA | collapsed, expanded, deep-linked (auto-open + scroll), search empty state | Most pages |
-| **Honest empty state** | "No open briefs in [field] this week. Expected next: week of DD Mon." + LG-WAIT figure + "Get notified" | — | M-03, M-04 |
+| **Honest empty state** | "No open briefs in [field] this week. Expected next: week of DD Mon." + LG-WAIT figure + "Get notified" | – | M-03, M-04 |
 
 ### 0.3 Layout and type defaults
 - 12-column grid, max content 1200, gutters 24 desktop / 16 mobile; section gaps 96 desktop / 64 mobile (Part 1 §3.3).
@@ -125,7 +125,7 @@
    - Eyebrow (small caps): "Expert judgment for AI, on professional terms".
    - H1 (Source Serif 4, 60, 2 lines). Direction: the core idea [PB §1.2] compressed. Working options from the tagline set, e.g. "Judgment, held to a standard." Must not open with "Expert judgment" as the H1 head phrase (competitor signature, [PB §1.2]).
    - Lede (18, 2–3 lines): one sentence for each side, e.g. "Verified for the labs that depend on it. Paid and protected for the practitioners who supply it. Measured in numbers anyone can check." (boilerplate [PB §2.6], gated: C1–C6, C16).
-   - **Audience segmented control** (large, 56px tall, two segments with a one-line sublabel each): "I'm a practitioner — find briefs in my field" | "I work at an AI lab — scope a project". Pattern: Labelbox hero fork (`labelbox.md §1`, best 1; `screenshots/alignerr/labelbox_com__desktop.jpg`). Selecting a segment swaps block 3 below and the header CTA, without a page load (`aria-controls` region). Default: practitioner (supply-side traffic dominates); if the visitor arrived from a lab-side URL or `?for=labs`, default to labs.
+   - **Audience segmented control** (large, 56px tall, two segments with a one-line sublabel each): "I'm a practitioner, find briefs in my field" | "I work at an AI lab, scope a project". Pattern: Labelbox hero fork (`labelbox.md §1`, best 1; `screenshots/alignerr/labelbox_com__desktop.jpg`). Selecting a segment swaps block 3 below and the header CTA, without a page load (`aria-controls` region). Default: practitioner (supply-side traffic dominates); if the visitor arrived from a lab-side URL or `?for=labs`, default to labs.
 3. **Right column (cols 9–12): the "proof card"** that sits beside the hero. Three Ledger figures stacked, separated by hairlines, each with its definition visible as a one-line caption (not only in a popover):
    - Practitioner segment: LG-ACTIVE ("practitioners paid in the last 30 days"), LG-PAY-MED ("median realised hourly pay, all required time included"), LG-ONTIME ("pay runs on the published date").
    - Lab segment: LG-IAA (median κ across projects vs the expert ceiling), LG-CRED-VER, and an ownership fact ("No lab or hyperscaler holds equity", gated: C16).
@@ -1475,7 +1475,7 @@ Same template, with:
 3. **Left value column** (kept on mobile as 3 bullets above the form; contrast Mercor `/partner` dropping all value on mobile, `mercor_core_2.md §G`): the three gates in one line each with links (independent, secure, measured), "What happens next" (a scoping call within 2 business days with a research lead, not only sales), and response SLA.
 4. **Form (progressive, 4 short steps with a labelled progress indicator "Step 1 of 4")**:
    - Step 1: Work email (labelled field above input; domain enrichment for company name, editable) → Continue. Microline: "Takes about 2 minutes. We'll never share your details."
-   - Step 2: Name · Role · Organisation type (select: Frontier lab / AI product company / Enterprise (regulated) / Research institution / Other) — the **qualifying select** (pattern `handshake_ai.md §7`).
+   - Step 2: Name · Role · Organisation type (select: Frontier lab / AI product company / Enterprise (regulated) / Research institution / Other), the **qualifying select** (pattern `handshake_ai.md §7`).
    - Step 3: What do you need? (multi-select chips: Evaluations and rubrics / Expert preference or SFT data / Environments and verifiers / A pilot / A rubric audit / Not sure) · Fields needed (combobox, multi) · Timeline (select) · Security tier needed (select: standard / your environment / air-gapped request).
    - Step 4: "Anything we should know?" (optional textarea) · consent line · "Send".
    - No budget field at step 1–3 (friction for early leads, `labelbox.md §20`); budget asked on the call.

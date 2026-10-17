@@ -31,7 +31,7 @@ Sequence diagrams use the module codes from `03_domain_model.md` §1 (the three-
 | `A->>B: GetX` or `query GetX` | A synchronous read through B's public query surface | `03` §2.6 rule 2 |
 | `A->>OB: event` then `OB-->>B: Handler` | The producer commits; the relay delivers at least once; B handles the event in its own transaction with a `platform.consumer_receipts` row | `00` §9.2, `26` §4.1 |
 | `X->>PLT: webhook` | A provider callback stored raw in `platform.webhook_inbox` and mapped by the owning module's anticorruption layer | `26` §4.2 |
-| `Note: HO-nn` | The step depends on a hand-off that is broken today (§11) | — |
+| `Note: HO-nn` | The step depends on a hand-off that is broken today (§11) | – |
 
 Every event in this document is delivered through the outbox path in `26_platform.md` §4.1 (claim, `sendBatch` to Cloudflare Queues, `platform.deliver_event`, per-consumer receipt, per-aggregate ordering guard, retries, dead letter to A-29). That machinery is not repeated in the journey diagrams. Every consequential command writes a Decision Record through `RecordDecision` in the same transaction (`00` §12.1); diagrams show the DR only where it is the point of the step.
 
@@ -141,13 +141,13 @@ flowchart LR
 
 | Journey | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| §3 Practitioner lifecycle | ● | ● | ● | ○ | ● | ● | ● | ● | ● | ● | ○ | — | ● | ○ | — | ○ | ● |
+| §3 Practitioner lifecycle | ● | ● | ● | ○ | ● | ● | ● | ● | ● | ● | ○ | – | ● | ○ | – | ○ | ● |
 | §4 Lab lifecycle | ● | ○ | ○ | ● | ● | ● | ● | ○ | ● | ● | ● | ● | ● | ● | ● | ○ | ● |
-| §5 Money flow | — | ○ | — | ● | ○ | ○ | ○ | ● | ● | — | ● | ○ | ● | ○ | — | ○ | ● |
-| §6 Good Standing | ● | ○ | ● | — | ● | ● | ● | ● | ● | ● | ● | ○ | ● | — | ● | ● | ● |
-| §7 Wind-down | — | — | — | ● | ● | ● | ● | ● | ● | ● | ● | ○ | ● | — | — | — | ● |
-| §8 Deletion and export | ● | ● | ● | — | ● | ● | ● | ● | ● | ● | — | — | ● | ● | ● | — | ● |
-| §9 Pay-run incident | — | — | — | — | — | ● | — | ● | — | — | ● | — | ● | ○ | ● | ○ | ● |
+| §5 Money flow | – | ○ | – | ● | ○ | ○ | ○ | ● | ● | – | ● | ○ | ● | ○ | – | ○ | ● |
+| §6 Good Standing | ● | ○ | ● | – | ● | ● | ● | ● | ● | ● | ● | ○ | ● | – | ● | ● | ● |
+| §7 Wind-down | – | – | – | ● | ● | ● | ● | ● | ● | ● | ● | ○ | ● | – | – | – | ● |
+| §8 Deletion and export | ● | ● | ● | – | ● | ● | ● | ● | ● | ● | – | – | ● | ● | ● | – | ● |
+| §9 Pay-run incident | – | – | – | – | – | ● | – | ● | – | – | ● | – | ● | ○ | ● | ○ | ● |
 
 ---
 
@@ -179,7 +179,7 @@ flowchart LR
 | Checks | `profile.credentials`, `profile.identity_verifications`, `profile.work_authorisations` (E-07) | `SLA-CRED-VERIFY` | `profile.credential_verifications`, `standing.evidence_items` |
 | Qualification | `vetting.qualification_attempts`, `vetting.qualification_results` (E-14) | `SLA-QUAL-RESULT` | `work.work_log_events`, `pay.pay_lines`, DR `QUAL-RESULT/*` |
 | Admission | `vetting.vetting_decisions`, `staffing.panel_memberships` (E-05, E-19) | `SLA-APP-DECIDE` stops | DR `APP/*` (12) and DR `PANEL-*` (14, §10 CF-04) |
-| Placement | `staffing.offers`, `staffing.placements`, `staffing.placement_onboarding_steps` (E-17, E-20) | — | `staffing.document_signatures`, DR `PLACEMENT/start` |
+| Placement | `staffing.offers`, `staffing.placements`, `staffing.placement_onboarding_steps` (E-17, E-20) | – | `staffing.document_signatures`, DR `PLACEMENT/start` |
 | Briefs and review | `work.briefs`, `quality.submission_assessments`, `quality.reviews` (W-06, E-26, E-27) | `SLA-CHALLENGE` on a challenge | `work.submissions`, `quality.issue_messages`, DR `REVIEW/*` |
 | Pay | `pay.pay_lines`, `pay.statements` (E-29, E-30) | `SLA-PAY-RUN` | `pay.pay_line_events`, `pay.journal_entries`, `pay.statements` |
 | Record and level | `record.record_entries`, `record.level_assignments` (E-35, E-38) | `SLA-PROMOTION` † (19) | `record.level_assignments`, verify codes |
@@ -1497,9 +1497,9 @@ sequenceDiagram
 | Change | Command (14) | Event | 17 effect | 18 effect | 13 effect |
 |---|---|---|---|---|---|
 | Later end date or higher amount | `AmendEndingNotice` | `staffing.placement.ending_notice_amended` | Delta line (`AccrueWindDown` revision) | End date updated | Should re-bill; not consumed (HO-14) |
-| Lower amount | `AmendEndingNotice` with the practitioner's acknowledgement | same | Supersede the unpaid line only if the event carries the agreement; otherwise the promised amount stands | — | as above |
+| Lower amount | `AmendEndingNotice` with the practitioner's acknowledgement | same | Supersede the unpaid line only if the event carries the agreement; otherwise the promised amount stands | – | as above |
 | Withdraw with agreement | `WithdrawEndingNotice` | `staffing.placement.ending_notice_withdrawn` | `SupersedePayLine` to zero on the unpaid line only with the agreement; paid lines untouched (no clawback) | Status recomputed | as above |
-| Extend the engagement | `ExtendPlacement` (later only) | `staffing.placement.extended` | — | — | — (19 `RefreshEntryFacts`) |
+| Extend the engagement | `ExtendPlacement` (later only) | `staffing.placement.extended` | – | – |, (19 `RefreshEntryFacts`) |
 
 The agreement flag that 17 needs is not in 14's event payloads (§11 HO-13). The failure mode is safe for the practitioner (the promised amount is paid), but a withdrawn notice would still pay wind-down.
 
@@ -1647,10 +1647,10 @@ A pay run is the one operation where a platform or provider failure turns direct
 | Provider timeout after the call | Attempt stays `submitting` or `unknown` | Lookup by `our_reference` and idempotency key; never a second transfer for the same attempt | Alert after N lookups | "Processing" |
 | Provider or rail outage (one country) | `ApplyPayoutResult` failed, class `retryable` | Next attempt at `next_retry_at`; other items unaffected | Finance watches A-17 | "Processing", then S-27.3 if late |
 | Platform balance short | `insufficient_platform_balance` | Retryable; our cause, so late credit is due | `RecordFunding`, top-up | S-27.3 if late |
-| Invalid or closed payout account | `practitioner_action` failure | Item failed, lines `carried_forward`, method `needs_attention` | — | E-29 strip, S-27.5 |
+| Invalid or closed payout account | `practitioner_action` failure | Item failed, lines `carried_forward`, method `needs_attention` | – | E-29 strip, S-27.5 |
 | Pay day ends with items unsent | `DetectLatePay` at end of `scheduled_pay_on` | Run `late`, `pay.late_pay.detected`, incident on S-12, credit accrues daily | `ClassifyLateIncident` only for non-compensable causes | S-27.3 with cause and new date; E-34 credit |
 | Duplicate payout suspected | `provider_transactions` reconciliation | Blocking exception; remaining sends stop | Runbook: provider reversal; never deduct from the practitioner | Nothing changes for them |
-| Planned maintenance | `ScheduleMaintenanceWindow` | Refused if it overlaps a pay run (C5, D-58) | Choose another window | — |
+| Planned maintenance | `ScheduleMaintenanceWindow` | Refused if it overlaps a pay run (C5, D-58) | Choose another window | – |
 
 ### 9.2 Sequence: outage on pay day
 

@@ -16,7 +16,7 @@
  * only when no window blocks, so a guard that cannot see a freeze must never answer "clear".
  *
  * Read-only by construction: a `QueryContext` has no `asWriter`, so the GET door (`apps/web/app/api/jobs`) runs
- * this without a `platform.job_runs` row and writes nothing — not even an audit row (26 §4.6 audits writes).
+ * this without a `platform.job_runs` row and writes nothing, not even an audit row (26 §4.6 audits writes).
  */
 import { DeployGuard } from '@pantheons/contracts/platform';
 import { GetPayRun, ListPayRuns } from '@pantheons/contracts/pay';

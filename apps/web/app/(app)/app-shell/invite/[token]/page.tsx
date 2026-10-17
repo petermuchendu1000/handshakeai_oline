@@ -11,7 +11,7 @@ import { t, tError } from '../../_iam/messages';
  * S-05 invitation accept, `/invite/<token>` on the **app** host (10 §3.4, §4.4; L-21, L-03 guest signers).
  *
  * It lives on the app host on purpose. An invitee may have no account at all, and `CompleteSignIn` refuses a
- * labs sign-in for someone with no membership on that tenant (10 §4.1 step 8) — their membership is still
+ * labs sign-in for someone with no membership on that tenant (10 §4.1 step 8), their membership is still
  * `invited`, so a link to the labs host would bounce them off a sign-in page that cannot let them in. The app
  * host lets anyone sign in; `requireActor` carries the token through in `next`, and C1
  * (`iam.reauth_preserves_next`) brings them back here afterwards.

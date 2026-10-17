@@ -1,7 +1,7 @@
 /**
  * Practitioner method management (17 §4.13; E-33): SetPrimaryPayoutMethod swaps priorities (a change, so the new
  * primary waits its hold); RemovePayoutMethod removes a method unless it is the only usable one while pay is owed
- * (PAY.LAST_METHOD_WITH_PAY_OWED). Destinations are never edited — a changed destination is a new method (the DB
+ * (PAY.LAST_METHOD_WITH_PAY_OWED). Destinations are never edited, a changed destination is a new method (the DB
  * guard enforces this), so a swap only moves priorities.
  */
 import { defineCommand, ok } from '@pantheons/kernel';

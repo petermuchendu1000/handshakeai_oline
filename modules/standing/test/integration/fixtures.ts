@@ -51,8 +51,8 @@ export async function publishTaxonomy(h: Harness): Promise<void> {
  * `status = 'active'`, 26 §…; 35 R-136).
  *
  * 26's clock catalogue (`20261010400000_platform_calendar_readers_and_clock_catalogue.sql`) now seeds
- * `SLA-APPEAL` v1 as **`draft`** — every C-linked clock stays draft until A-27 signs its commitment parameter
- * off — so the blind `insert … on conflict (clock_code, version_no) do nothing` this used to do became a
+ * `SLA-APPEAL` v1 as **`draft`**, every C-linked clock stays draft until A-27 signs its commitment parameter
+ * off, so the blind `insert … on conflict (clock_code, version_no) do nothing` this used to do became a
  * silent no-op from the moment that seed landed, and `start_clock` then raised
  * `PLATFORM.DEFINITION_MISSING: SLA-APPEAL` inside every appeal command. It supersedes the active definition
  * if there is one (`sla_definitions__immutable_after_active` allows `active -> superseded` and nothing else)

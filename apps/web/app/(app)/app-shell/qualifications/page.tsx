@@ -19,7 +19,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const result = await runQuery(ListQualifications, actor, {});
   const data = result.ok ? result.value : { available: [], requiredForApplications: [], attempts: [] };
   const tz = actor.timeZone;
-  const when = (iso: string | null) => (iso ? formatDate(iso, { timeZone: tz }) : '—');
+  const when = (iso: string | null) => (iso ? formatDate(iso, { timeZone: tz }) : '–');
   const requiredBy = new Map(data.requiredForApplications.map((r) => [r.qualificationId, r.applicationRef]));
   const title = t('E-11.header.title');
 

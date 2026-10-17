@@ -104,7 +104,7 @@ export async function setApiKeyProjects(writer: DbTransaction, labOrgId: string,
 /**
  * One key by id, read **as the actor** by `RotateApiKey` and `RevokeApiKey`. It must not name
  * `secret_sha256`: no caller needs it, and `authenticated` has no privilege on that column, so naming it
- * turned every tenant-side rotate and revoke into `IAM.INTERNAL {"sqlstate":"42501"}` — a leaked key the
+ * turned every tenant-side rotate and revoke into `IAM.INTERNAL {"sqlstate":"42501"}`, a leaked key the
  * customer could not revoke from L-17.
  */
 export async function findApiKey(tx: DbTransaction, apiKeyId: string): Promise<ApiKeyRow | null> {
@@ -120,7 +120,7 @@ export async function findApiKey(tx: DbTransaction, apiKeyId: string): Promise<A
 
 /**
  * The authentication read: by prefix only. The secret is compared in the domain, in constant time, against
- * the keyed hash — never in SQL, so a timing difference in the database cannot leak it (10 §4.6 item 1).
+ * the keyed hash, never in SQL, so a timing difference in the database cannot leak it (10 §4.6 item 1).
  */
 export async function findApiKeyByPrefix(tx: DbTransaction, keyPrefix: string): Promise<ApiKeySecretRow | null> {
   const rows = await sqlOf(tx)<(ApiKeyDbRow & { secret_sha256: string })[]>`

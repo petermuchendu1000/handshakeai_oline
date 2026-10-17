@@ -4,7 +4,7 @@
  * These two commands declared `idempotencyKey` in their input schema and never referenced it again: the key was
  * validated by zod and discarded, so a double-submitted form, a retried Server Action or a lab client's retry wrote
  * a second row. `support.OpenTicket` has no natural key and no state guard that this command changes (the only
- * guard is the per-requester open-ticket cap), and `support.OpenPrivacyRequest` has none at all — so a retry also
+ * guard is the per-requester open-ticket cap), and `support.OpenPrivacyRequest` has none at all, so a retry also
  * started a SECOND statutory clock against the same C15 obligation.
  *
  * Both now go through the kernel's claim/complete (ADR-0042): the first call claims the key, the second replays the

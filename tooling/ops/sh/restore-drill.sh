@@ -94,7 +94,7 @@ else
   replay_failed=0
   while IFS= read -r entry; do
     # Through stdin, not `-c`: psql substitutes `:'var'` only in a script it reads, so with `-c` the server got
-    # the three characters `:'e` and answered `syntax error at or near ":"` — every entry would have failed and
+    # the three characters `:'e` and answered `syntax error at or near ":"`, every entry would have failed and
     # the check would have reported a sound database as `failed`. Measured on psql 16.15, both forms.
     printf "set role app_retention;\nselect platform.replay_deletion_entry(:'entry'::jsonb);\nreset role;\n" \
       | "${db[@]}" -v entry="$entry" -f - > /dev/null || replay_failed=$((replay_failed + 1))
@@ -124,7 +124,7 @@ while IFS=$'\t' read -r test_id requires sql; do
   # `standing.decision_chain_days`, check reported `failed`.
   #
   # Nothing is weakened. Once the manifest names a sealed day the SQL must still answer `t` before the day-root
-  # comparison below runs, and a database whose chain is genuinely broken still fails — the backup it came from
+  # comparison below runs, and a database whose chain is genuinely broken still fails, the backup it came from
   # would have named a sealed day. The only change is that the drill reads `incomplete` rather than `failed`
   # while no day has ever been sealed, which is what `33` §10.3 means by a check that cannot yet run.
   if [[ "$test_id" == standing.drill.dr_chain_verifies ]]; then
@@ -143,7 +143,7 @@ while IFS=$'\t' read -r test_id requires sql; do
   # 33 §10.3 gives this one test ID a second clause the SQL cannot answer: "AND the last day root equals the
   # manifest". A function inside the restored database cannot see manifest.json, so the comparison is the
   # runner's, against the same platform.backup_manifest_facts() backup.sh recorded at dump time. Without it the
-  # check would pass on a database whose chain is internally consistent but is not the chain that was backed up —
+  # check would pass on a database whose chain is internally consistent but is not the chain that was backed up,
   # exactly what a restore can get wrong.
   if [[ "$test_id" == standing.drill.dr_chain_verifies ]]; then
     got="$("${db[@]}" -c "select coalesce(platform.backup_manifest_facts() -> 'dr_chain' ->> 'day_root_sha256', 'none') || E'\t' || coalesce(platform.backup_manifest_facts() -> 'dr_chain' ->> 'last_sealed_day', 'none');" < /dev/null 2>&1 || true)"

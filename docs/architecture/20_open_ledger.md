@@ -43,8 +43,8 @@ It does not own the facts it measures. Pay lines belong to 17, appeals to 18, ag
 | C6 | A computation refuses to run when the installed function's definition hash differs from the definition version's `query_sha256` | `ledger.computation_refuses_hash_mismatch` | All |
 | C6 | Definition versions are immutable from `in_review`; published figures and frozen values are append-only; corrections are restatements that supersede, never edit | `ledger.definition_version_immutable_after_review`, `ledger.restatement_never_edits_published_row` | All |
 | C6 | Every figure on any surface resolves through `GetLedgerFigure`; CI fails on a figure component with an unknown metric key or a raw number in content (shared with 23) | `ledger.no_unregistered_figure_keys` | All |
-| C15, C20 | Suppression is applied when audience tables are written: no public row with fewer than `C6.public_min_n` contributors, no lab row with fewer than `ledger.project_min_n`, no money sum with a dominant contributor; anon and lab roles have no `SELECT` on raw `metric_values` | `ledger.public_figures_never_below_min_n`, `ledger.lab_figures_never_below_min_n`, `ledger.raw_values_not_readable_by_anon_or_lab` | — |
-| C15 | Complementary suppression closes differencing attacks across breakdown cells and nested periods | `ledger.complementary_suppression_blocks_differencing` | — |
+| C15, C20 | Suppression is applied when audience tables are written: no public row with fewer than `C6.public_min_n` contributors, no lab row with fewer than `ledger.project_min_n`, no money sum with a dominant contributor; anon and lab roles have no `SELECT` on raw `metric_values` | `ledger.public_figures_never_below_min_n`, `ledger.lab_figures_never_below_min_n`, `ledger.raw_values_not_readable_by_anon_or_lab` | – |
+| C15 | Complementary suppression closes differencing attacks across breakdown cells and nested periods | `ledger.complementary_suppression_blocks_differencing` | – |
 | C1, C2, C3, C4, C5, C7, C8, C10, C13, C16, C17 | Measured only; the control lives in the owning module. Each has a metric whose target breach is listed in the mandatory "Where we fell short" notes before freeze | `ledger.freeze_requires_shortfall_note_for_missed_target` | See §2.3 catalogue |
 
 ---
@@ -239,7 +239,7 @@ One row per metric key; the aggregate root of the registry. Class: mutable aggre
 | retired_reason | text | yes | `char_length <= 1000`; required when `status = 'retired'` (check) | public on M-21 |
 | successor_definition_id | uuid | yes | FK self | M-21 "retired (reason, last value, successor)" |
 | display_order | int | no | default 100 | |
-| created_at, created_by, updated_at, updated_by, lock_version | — | no | `00` §6 | |
+| created_at, created_by, updated_at, updated_by, lock_version | – | no | `00` §6 | |
 
 Indexes: `ix_metric_definitions__status`, `ix_metric_definitions__group_key__display_order`. Trigger `metric_definitions__no_unretire` blocks `retired → *`. PII: none.
 
@@ -282,9 +282,9 @@ One immutable version of a metric's definition and computation. Class: versioned
 | submitted_by, submitted_at | uuid, timestamptz | yes | | |
 | approved_by, second_approver_id, approved_at | uuid, uuid, timestamptz | yes | `ck_…__two_person` `approved_by <> second_approver_id` | |
 | decision_record_id | uuid | yes | FK `standing.decision_records(id)` | set on approval |
-| created_at, created_by, updated_at, updated_by | — | no | | versioned documents use `version_no`, not `lock_version` |
+| created_at, created_by, updated_at, updated_by | – | no | | versioned documents use `version_no`, not `lock_version` |
 
-Indexes: `uq_metric_definition_versions__one_active` partial unique on (`metric_definition_id`) where `status = 'active'` — except during a dual-run quarter, which is represented by the superseded version keeping `superseded_after_quarter` (column below) ≥ the current quarter. Additional column: `superseded_after_quarter text null` (last quarter in which the old version is still computed; set when a newer version activates mid-quarter, §10.2). `ix_metric_definition_versions__status`. PII: none.
+Indexes: `uq_metric_definition_versions__one_active` partial unique on (`metric_definition_id`) where `status = 'active'`, except during a dual-run quarter, which is represented by the superseded version keeping `superseded_after_quarter` (column below) ≥ the current quarter. Additional column: `superseded_after_quarter text null` (last quarter in which the old version is still computed; set when a newer version activates mid-quarter, §10.2). `ix_metric_definition_versions__status`. PII: none.
 
 #### ledger.method_versions
 
@@ -301,8 +301,8 @@ The module-wide methodology document (M-20 §7 "Method summary", the Method PDF)
 | pdf_file_id | uuid | yes | FK `platform.files(id)` | rendered at publication |
 | effective_from_quarter | text | no | | |
 | change_note | text | yes | required when `version_no > 1` | |
-| approved_by, second_approver_id, approved_at, decision_record_id | — | yes | two-person (data_owner + legal_approver) | |
-| created_at, created_by, updated_at, updated_by | — | no | | |
+| approved_by, second_approver_id, approved_at, decision_record_id | – | yes | two-person (data_owner + legal_approver) | |
+| created_at, created_by, updated_at, updated_by | – | no | | |
 
 Trigger `method_versions__freeze_on_review`. PII: none.
 
@@ -328,7 +328,7 @@ One execution of one definition version over one period, as of one instant. Clas
 | status | text | no | check in (`succeeded`, `checks_failed`, `failed`) | final outcome |
 | started_at, finished_at | timestamptz | no | | |
 | error_code | text | yes | `LEDGER.*` | |
-| recorded_at, recorded_by | — | no | | |
+| recorded_at, recorded_by | – | no | | |
 
 Note: a computation row is inserted once, at the end of the run, with its final status (a running run is tracked in `platform.job_runs`), which keeps the table insert-only. Indexes: `ix_metric_computations__definition_version_id__period_start`, `ix_metric_computations__quarter_freeze_id`, `ix_metric_computations__kind__as_of`. Trigger `metric_computations__append_only`. PII: none.
 
@@ -346,7 +346,7 @@ Per-computation check outcomes (A-26 "data-quality checks (pass/fail)"). Class: 
 | observed | text | yes | `<= 500` | no PII; counts and IDs only |
 | expected | text | yes | `<= 500` | |
 | details | jsonb | yes | zod `DqDetails.v1` | |
-| recorded_at, recorded_by | — | no | | |
+| recorded_at, recorded_by | – | no | | |
 
 UK (`computation_id`, `check_key`). Trigger `data_quality_results__append_only`.
 
@@ -364,7 +364,7 @@ Raw computed values, one row per (computation, scope, component). Class: append-
 | scope_key | text | no | `network` → `'all'`; `field` → field typed ID; `region_group` → code; `level` → level code; `panel` → panel typed ID; `project` → project typed ID | |
 | lab_org_id | uuid | yes | required when `scope_type in ('project','lab')` (check) | `tenant:confidential` |
 | project_id | uuid | yes | required when `scope_type = 'project'` | |
-| period_type, period_start, period_end, as_of | — | no | copied from the computation | |
+| period_type, period_start, period_end, as_of | – | no | copied from the computation | |
 | component | text | no | must exist in the version's `components` | `value` for single-component metrics |
 | value_kind | text | no | value_kind enum | |
 | value_int | bigint | yes | exactly one of `value_int`, `value_dec` non-null unless `not_applicable` | counts, bps, minor units, seconds |
@@ -378,7 +378,7 @@ Raw computed values, one row per (computation, scope, component). Class: append-
 | max_single_tenant_n | int | yes | `<= n` | largest single-tenant share of `n`, for the cross-audience differencing rule (§4.3 rule 7) |
 | public_disclosure | text | no | disclosure enum | result of §4.3 for the public audience |
 | lab_disclosure | text | no | disclosure enum | result of §4.3 for the lab audience |
-| recorded_at, recorded_by | — | no | | |
+| recorded_at, recorded_by | – | no | | |
 
 UK `uq_metric_values__cell` (`computation_id`, `scope_type`, `scope_key`, `component`). Indexes: `ix_metric_values__metric__scope__period` (`metric_definition_id`, `scope_type`, `scope_key`, `period_type`, `period_end desc`); `ix_metric_values__lab_org_id__project_id` partial where `lab_org_id is not null`. Trigger `metric_values__append_only`. PII: none direct; `lab_org_id` tagged `tenant:confidential`.
 
@@ -395,11 +395,11 @@ Suppressed, audience-ready projection for live audiences (`public_live`, `lab_pr
 | scope_type, scope_key | text | no | | |
 | lab_org_id | uuid | yes | required when `audience = 'lab_project'` | tenant |
 | project_id | uuid | yes | required when `audience = 'lab_project'` | composite FK not possible across schemas; validated by the computation function |
-| period_type, period_start, period_end, as_of | — | no | | |
+| period_type, period_start, period_end, as_of | – | no | | |
 | component | text | no | | |
 | state | text | no | check in (`live`, `suppressed`, `not_applicable`) | |
 | suppression_reason | text | yes | disclosure enum minus `ok`; required when `suppressed` | |
-| value_int, value_dec, currency, ci_low_dec, ci_high_dec | — | yes | **all null when `state = 'suppressed'`** (check `ck_audience_figures__suppressed_has_no_value`) | |
+| value_int, value_dec, currency, ci_low_dec, ci_high_dec | – | yes | **all null when `state = 'suppressed'`** (check `ck_audience_figures__suppressed_has_no_value`) | |
 | n | int | yes | null when suppressed (UI shows "fewer than k") | |
 | display_mode | text | no | check in (`value`, `band`); default `value` | LG-PAY-SHARE per D-32 |
 | band_label | text | yes | required when `display_mode = 'band'` | e.g. "55–65%" |
@@ -431,7 +431,7 @@ The quarterly freeze aggregate. Class: mutable aggregate until `frozen`, then im
 | public_snapshot_sha256 | char(64) | yes | set at `frozen` | hash of canonical JSON of the post-suppression public figures |
 | frozen_at, frozen_by | timestamptz, uuid | yes | | |
 | decision_record_id | uuid | yes | FK | `LEDGER/freeze` |
-| created_at, created_by, updated_at, updated_by, lock_version | — | no | | |
+| created_at, created_by, updated_at, updated_by, lock_version | – | no | | |
 
 Canonical JSON: keys sorted, numbers as decimal strings, one object per value ordered by (`metric key`, `scope_type`, `scope_key`, `component`, `period_start`), UTF-8, no whitespace. The serialiser is a pure function in `domain/` shared by freeze, publication and verification.
 
@@ -448,9 +448,9 @@ Sign-offs by Data, Legal and Finance (A-26 "Freeze quarter (Data + Legal + Finan
 | user_id | uuid | no | FK `iam.users(id)` | |
 | decision | text | no | check in (`approved`, `rejected`) | |
 | comment | text | yes | `<= 2000`; required when `rejected` | staff-only, no PII by policy (lint for emails/names is best effort) |
-| recorded_at, recorded_by | — | no | | |
+| recorded_at, recorded_by | – | no | | |
 
-UK (`quarter_freeze_id`, `computation_run_id`, `signoff_role`, `recorded_at`); `uq_freeze_signoffs__user_per_run` (`quarter_freeze_id`, `computation_run_id`, `user_id`) where `decision = 'approved'` — one person cannot approve in two roles for the same run. Trigger `freeze_signoffs__append_only`.
+UK (`quarter_freeze_id`, `computation_run_id`, `signoff_role`, `recorded_at`); `uq_freeze_signoffs__user_per_run` (`quarter_freeze_id`, `computation_run_id`, `user_id`) where `decision = 'approved'`, one person cannot approve in two roles for the same run. Trigger `freeze_signoffs__append_only`.
 
 #### ledger.shortfall_notes
 
@@ -466,7 +466,7 @@ UK (`quarter_freeze_id`, `computation_run_id`, `signoff_role`, `recorded_at`); `
 | what_changes | text | no | `<= 1000` | the remediation sentence |
 | author_id, approved_by | uuid | no / yes | approver ≠ author | approver role `legal_approver` or `data_owner` |
 | approved_at | timestamptz | yes | | |
-| created_at, created_by, updated_at, updated_by, lock_version | — | no | | |
+| created_at, created_by, updated_at, updated_by, lock_version | – | no | | |
 
 #### ledger.publications
 
@@ -485,7 +485,7 @@ One per quarter: the public report. Class: mutable aggregate (status, revision),
 | publish_at | timestamptz | yes | required when `scheduled` | embargo support (D-64) |
 | published_at, published_by | timestamptz, uuid | yes | | |
 | decision_record_id | uuid | yes | FK | `LEDGER/publish` |
-| created_at, created_by, updated_at, updated_by, lock_version | — | no | | |
+| created_at, created_by, updated_at, updated_by, lock_version | – | no | | |
 
 #### ledger.publication_artifacts
 
@@ -500,7 +500,7 @@ Files rendered for a publication revision. Class: append-only ledger. Scope: pub
 | signing_key_ref | text | yes | FK `platform.signing_keys(key_ref)`; not null when `kind = 'signature'` | Per `35` R-079 |
 | file_id | uuid | no | FK `platform.files(id)` | public assets go to R2 `public/ledger/<quarter>/r<rev>/…` |
 | sha256 | char(64) | no | | |
-| recorded_at, recorded_by | — | no | | |
+| recorded_at, recorded_by | – | no | | |
 
 UK (`publication_id`, `revision_no`, `kind`). Trigger `publication_artifacts__append_only`.
 
@@ -515,13 +515,13 @@ The public, post-suppression figures of a publication revision. Class: append-on
 | revision_no | int | no | | first revision in which this row is current |
 | metric_definition_id, definition_version_id | uuid | no | FK | |
 | metric_value_id | uuid | no | FK `metric_values(id)` | not readable by anon; provenance for staff |
-| scope_type, scope_key, period_type, period_start, period_end, as_of, component | — | no | | |
+| scope_type, scope_key, period_type, period_start, period_end, as_of, component | – | no | | |
 | state | text | no | check in (`published`, `suppressed`, `not_applicable`, `restated`) | `restated` marks the superseding row |
 | suppression_reason | text | yes | required when `suppressed` | |
-| value_int, value_dec, currency, ci_low_dec, ci_high_dec, n | — | yes | all null when `suppressed` | |
+| value_int, value_dec, currency, ci_low_dec, ci_high_dec, n | – | yes | all null when `suppressed` | |
 | supersedes_id | uuid | yes | FK self | set on restatement rows |
 | restatement_id | uuid | yes | FK | |
-| recorded_at, recorded_by | — | no | | |
+| recorded_at, recorded_by | – | no | | |
 
 UK `uq_published_figures__cell_rev` (`publication_id`, `metric_definition_id`, `scope_type`, `scope_key`, `component`, `revision_no`). Index `ix_published_figures__metric__scope` (`metric_definition_id`, `scope_type`, `scope_key`, `period_end desc`). Trigger `published_figures__append_only`. The current figure for a cell is the row with the highest `revision_no`.
 
@@ -546,7 +546,7 @@ A correction of a published figure (M-20 "restated" state, change log). Class: m
 | rejection_reason | text | yes | required when `rejected` | |
 | decision_record_id | uuid | yes | FK | `LEDGER/restate` |
 | published_at | timestamptz | yes | | |
-| created_at, created_by, updated_at, updated_by, lock_version | — | no | | |
+| created_at, created_by, updated_at, updated_by, lock_version | – | no | | |
 
 #### ledger.metric_consumers
 
@@ -574,14 +574,14 @@ Signed exports of a project Ledger (L-18 primary action). Class: append-only led
 | id | uuid | no | PK | `ple` |
 | lab_org_id | uuid | no | | tenant |
 | project_id | uuid | no | | validated through `labs.GetProject` |
-| period_type, period_start, period_end | — | no | | |
+| period_type, period_start, period_end | – | no | | |
 | format | text | no | check in (`csv`, `pdf`) | |
 | file_id | uuid | no | FK `platform.files(id)`; path `t/<lab_org_id>/ledger/project_ledger_exports/<id>/…` | |
 | sha256 | char(64) | no | | |
 | signature | text | no | base64 Ed25519 over `sha256` | verifiable with the key published on L-20 |
 | signing_key_ref | text | no | FK `platform.signing_keys(key_ref)` (kernel table, allowed by `35` R-021, R-079) | Key used; replaces the free-text `signing_key_id` |
 | requested_by | uuid | no | FK `iam.users` | |
-| recorded_at, recorded_by | — | no | | |
+| recorded_at, recorded_by | – | no | | |
 
 Trigger `project_ledger_exports__append_only`. Every export also writes `platform.audit_log` (mirrored to L-19).
 
@@ -591,21 +591,21 @@ The blueprint list (M §0.6) is canonical for keys. Each row becomes a `metric_d
 
 | Key | Metric | Components (value kind) | Numerator / rule | Denominator / population | Privacy unit · Pub k | Scopes | Target | Proves |
 |---|---|---|---|---|---|---|---|---|
-| LG-ACTIVE | Practitioners paid in the last 30 days | `value` (count) | Distinct practitioners with ≥ 1 pay line `paid` in (`period_end` − 29 d, `period_end`] | — | practitioner · 30 | network, field, region_group, level | none | C6 |
+| LG-ACTIVE | Practitioners paid in the last 30 days | `value` (count) | Distinct practitioners with ≥ 1 pay line `paid` in (`period_end` − 29 d, `period_end`] | – | practitioner · 30 | network, field, region_group, level | none | C6 |
 | LG-OFFERED | Share of available panel members offered work | `value` (ratio_bps) | Members with ≥ 1 offer sent or ≥ 1 brief reserved in the week | Practitioners with an `admitted` panel membership during the week who had not paused looking for work (see Q-20.4) | practitioner · 30 | network, field, region_group | none | C6, C7 |
 | LG-HRS-MED | Median paid hours per active practitioner per week | `value` (seconds) | Median over practitioner-weeks of paid seconds | Practitioner-weeks with > 0 paid seconds | practitioner · 30 | network, field, level | none | C6 |
 | LG-PAY-MED | Median realised hourly pay, including all required time | `value` (money_minor_per_hour) | Per practitioner: Σ amount of work-time and per-unit lines incl. qualification, training, calibration and Referee review lines, excluding wind-down, referral, late credit and adjustments; converted at each run's locked FX | ÷ Σ paid seconds of the same lines (unpaid required time counts in the denominator); median across practitioners with ≥ `ledger.pay_med_min_paid_seconds` | practitioner · 30 | network, field, region_group, level, engagement_length_band | none | C6, C1, C17 |
 | LG-PAY-RANGE | Interquartile range of realised hourly pay | `p25`, `p75` (money_minor_per_hour) | As LG-PAY-MED, 25th and 75th percentiles | As LG-PAY-MED | practitioner · 30 | field | none | C6, C17 |
 | LG-TTFE | Median days from application to first paid engagement | `value` (days) | Days from `vetting.application.started` to the first `paid` pay line on a placement | Practitioners whose first paid placement line was paid in the period | practitioner · 30 | network, field | none | C6, C7 |
-| LG-WAIT | Expected wait to first brief, per panel | `value` (days) | Published expected wait (14) | — (forecast) | — · n/a | panel | none | C7 |
+| LG-WAIT | Expected wait to first brief, per panel | `value` (days) | Published expected wait (14) |, (forecast) |, · n/a | panel | none | C7 |
 | LG-ONTIME | Share of pay runs paid on the published date | `value` (ratio_bps) | Pay runs whose payouts were all `sent` by the cycle's scheduled pay date (rail delays count, D-28 recommendation) | Pay runs scheduled in the period | pay_run · 1 | network | ≥ 10000 | C5 |
-| LG-LATE-COMP | Late-payment compensation paid | `amount` (money_minor), `lines` (count) | Σ and count of `late_credit` lines paid in the period | — | practitioner · 30, dominance | network | none | C5 |
+| LG-LATE-COMP | Late-payment compensation paid | `amount` (money_minor), `lines` (count) | Σ and count of `late_credit` lines paid in the period | – | practitioner · 30, dominance | network | none | C5 |
 | LG-QUAL-PAID | Share of required qualification, training and calibration time paid | `value` (ratio_bps) | Paid seconds on lines for those subjects | Logged seconds on those work sessions, up to the published cap | practitioner · 30 | network, field | ≥ 10000 | C1 |
 | LG-EST-ACT | Actual ÷ estimated time on required steps | `value` (coefficient) | Median of logged seconds ÷ estimate midpoint per completed required step | Completed qualification, training and calibration sessions | practitioner · 30 | network, field | none | C1 |
 | LG-NOTICE | Notice-period compliance | `value` (ratio_bps) | Ended placements with notice days given ≥ placement notice days, or with a wind-down line equal to the calculation | Placements ended in the period | practitioner · 30 | network, field | ≥ 10000 | C2 |
 | LG-REMOVALS | Account restrictions | `count` (count), `rate_per_1000` (coefficient) | Restrictions imposed in the period, by scope and interim/final | ÷ LG-ACTIVE at period end × 1000 | practitioner · 30 | network | none | C4 |
 | LG-APPEALS | Reviews requested, decided within SLA, reversed | `requested` (count), `decided_in_sla` (ratio_bps), `reversed` (ratio_bps) | Appeals submitted; decided before `SLA-APPEAL` due without breach; outcome `overturned` or `partly_upheld` | Appeals decided in the period (for the two shares) | case · 30 | network | `decided_in_sla` ≥ `C4.appeal_sla_target_bps` | C4 |
-| LG-RATE-CHG | Mid-engagement rate reductions | `value` (count) | Locked-rate decreases recorded on placements | — | engagement · 1 | network | = 0 | C3 |
+| LG-RATE-CHG | Mid-engagement rate reductions | `value` (count) | Locked-rate decreases recorded on placements | – | engagement · 1 | network | = 0 | C3 |
 | LG-IAA | Project-level inter-rater agreement vs expert ceiling, labelled "agreement coefficient (α)" under method `AGR-1` (κ only where Cohen's or Fleiss' κ is the statistic computed; a method change is a new method version, never a relabel; per `35` R-013) | `median_coefficient`, `median_ceiling` (coefficient) | Median across projects of the latest project-scope agreement snapshot in the period | Projects in production with a snapshot | project · `C6.public_min_projects` | network, field | none | C16 |
 | LG-GOLD | Reference-verdict accuracy, median by project | `value` (ratio_bps) | Median across projects of reference accuracy | Projects with a published gold set | project · `C6.public_min_projects` | network, field | none | C16 |
 | LG-REF-REV | Referee review challenge and reversal rates | `challenged` (ratio_bps), `reversed` (ratio_bps) | Reviews challenged ÷ reviews decided; challenge decisions `revised` or `overturned` ÷ challenges decided | As stated | case · 30 | network, field | none | C10 |
@@ -623,9 +623,9 @@ Registered additions (needed by A-01, L-01, L-18, E-53, A-26; not in M §0.6). *
 | LG-DLV-ONTIME | On-time delivery rate | `value` (ratio_bps) | Batches `delivered` by the scheduled date (21) ÷ batches due | batch · 1 | lab_project, staff | C6 |
 | LG-DLV-REWORK | Rework at our cost | `value` (ratio_bps) | Batches with rework requested ÷ batches delivered | batch · 1 | lab_project, staff | C16 |
 | LG-PAY-SHARE | Practitioner pay share of project spend | `value` (ratio_bps) | Practitioner pay lines on the project ÷ invoiced amount (13) | project · 1 | staff (internal, per `35` R-029); lab_project value or band only once D-32 decides | C17 |
-| LG-ITEMS-ACC | Items accepted | `value` (count) | Items in accepted batches | item · 1 | lab_project, staff | — |
-| LG-SUPPORT-SLA | First human reply within SLA | `value` (ratio_bps) | Tickets with a human reply before `SLA-SUPPORT-HUMAN` due ÷ tickets | case · 30 | public_live, staff | — (no commitment tag: the support SLA has no C-ID, Ops §0.4; per `35` R-017). The contrast line "a human answers when you write in" is a `copy_gate` that goes live only when A-27 signs the `SLA-SUPPORT-HUMAN` target and this metric is `live_internal` |
-| LG-TTFD | Time to first delivery | `median`, `p25`, `p75` (days) | Days from SOW signature to first `delivered` batch | project · `C6.public_min_projects` | public_live (L-01 empty state, after 10 completed projects), staff | — |
+| LG-ITEMS-ACC | Items accepted | `value` (count) | Items in accepted batches | item · 1 | lab_project, staff | – |
+| LG-SUPPORT-SLA | First human reply within SLA | `value` (ratio_bps) | Tickets with a human reply before `SLA-SUPPORT-HUMAN` due ÷ tickets | case · 30 | public_live, staff |, (no commitment tag: the support SLA has no C-ID, Ops §0.4; per `35` R-017). The contrast line "a human answers when you write in" is a `copy_gate` that goes live only when A-27 signs the `SLA-SUPPORT-HUMAN` target and this metric is `live_internal` |
+| LG-TTFD | Time to first delivery | `median`, `p25`, `p75` (days) | Days from SOW signature to first `delivered` batch | project · `C6.public_min_projects` | public_live (L-01 empty state, after 10 completed projects), staff | – |
 | LG-DELETE-ONTIME | Deletions on time | `value` (ratio_bps), `oldest_overdue` (days) | Share of due retention candidates deleted within `platform.retention_max_lag_days`; age of the oldest overdue candidate (`platform.rv_deletion_receipts`) | case · 1 (staff only) | staff (public from v1 per `34` Q-34-7) | C15 |
 | LG-EXPORT-ONTIME | Data exports on time | `value` (ratio_bps) | E-49 exports ready by `due_at` ÷ exports due (`iam.rv_data_export_requests`) | case · 30 | staff (public from v1 per `34` Q-34-7) | C15 |
 | LG-PRESS-FORWARDED | Press requests forwarded in time | `value` (ratio_bps) | Press requests forwarded to opted-in practitioners within the stated time ÷ requests received (`content.rv_press_requests`) | case · 1 (staff only) | staff | C21 (the C21 metric, per `35` R-017) |
@@ -698,7 +698,7 @@ stateDiagram-v2
 | in_review | draft | `ReturnDefinitionVersion` | Reason | A new draft row is created as a copy (immutability preserved); the returned row is marked `superseded` with `change_note` "returned" |
 | in_review | approved | `ApproveDefinitionVersion` | `approved_by` ≠ `second_approver_id`; roles data_owner and (legal_approver or finance_approver for pay metrics) | DR `LEDGER/definition`; `ledger.metric_definition.revised` |
 | approved | active | `ActivateDefinitionVersion` (job at quarter start, or immediately if `effective_from_quarter` is current) | Effective quarter has started | Previous `active` version → `superseded`; if activation is mid-quarter, the previous version's `superseded_after_quarter` = current quarter so both are computed and published with a method note (A-26 state) |
-| active | superseded | as above | — | Consumers notified via event; 23 revalidates M-21 |
+| active | superseded | as above | – | Consumers notified via event; 23 revalidates M-21 |
 
 Note on "returned": because a version is immutable from `in_review`, returning it to the author creates a fresh `draft` (`version_no` + 1) and closes the returned row as `superseded`. The diagram's `in_review --> draft` edge denotes that net effect.
 
@@ -717,7 +717,7 @@ stateDiagram-v2
 |---|---|---|---|---|
 | draft | in_review | `SubmitMethodVersion` | Banned-word lint, token lint (no hand-typed figures or parameters) | Immutable |
 | in_review | published | `PublishMethodVersion` | Two-person (data_owner + legal_approver) | DR `LEDGER/method`; PDF rendered to `public/ledger/method/v<N>.pdf`; event `ledger.metric_definition.revised` with `method_version_id` (one event type for all methodology changes) |
-| published | superseded | `PublishMethodVersion` (newer) | — | Old PDF stays at its URL |
+| published | superseded | `PublishMethodVersion` (newer) | – | Old PDF stays at its URL |
 
 ### 3.4 Metric computation (`metric_computations.status`)
 
@@ -754,7 +754,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | open | `OpenQuarter` (job on the first day of each quarter) | Previous quarter exists or first quarter configured | Row with `settle_on`, `due_on` from parameters |
+| – | open | `OpenQuarter` (job on the first day of each quarter) | Previous quarter exists or first quarter configured | Row with `settle_on`, `due_on` from parameters |
 | open | computing | `StartFreezeComputation` (job on `settle_on`, or data_owner earlier never) | `today >= settle_on` | `as_of = now()`; `method_version_id` = latest published; Workflow `ledger.freeze_quarter` starts |
 | computing | in_review | Workflow completion (`CompleteFreezeComputation`, system) | All required computations inserted (any status) | Checklist booleans evaluated; `current_run_id` set; sign-off owners notified (22) |
 | in_review | computing | `RecomputeFreeze` | data_owner; reason | New `as_of`; previous sign-offs no longer count (bound to the old run) |
@@ -779,11 +779,11 @@ stateDiagram-v2
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
 | preparing | ready | Workflow `ledger.render_publication` (`MarkPublicationReady`, system) | CSV, snapshot JSON and method PDF rendered; `published_figures` inserted; their canonical hash equals `public_snapshot_sha256` | Artefacts stored (R2 public prefix, not yet linked) |
-| preparing | preparing | render failure | — | Retry with backoff; alert after 3 failures (`LEDGER.PUBLICATION_RENDER_FAILED`) |
+| preparing | preparing | render failure | – | Retry with backoff; alert after 3 failures (`LEDGER.PUBLICATION_RENDER_FAILED`) |
 | ready | scheduled | `SchedulePublication` | comms_editor; `publish_at > now()` | none public |
 | ready | published | `PublishQuarter` | comms_editor + data_owner (two-person); C6 claimability read from 25 for the audit chip copy | DR `LEDGER/publish`; `ledger.quarter.published`; 23 revalidates M-20/M-21 and every consumer page |
-| scheduled | published | job at `publish_at` (`PublishQuarter` as system on behalf of the scheduling DR) | — | as above; DR references the scheduling approval |
-| published | published | `Restate` (published) | — | `revision_no` + 1; new artefacts; `ledger.metric.restated` |
+| scheduled | published | job at `publish_at` (`PublishQuarter` as system on behalf of the scheduling DR) | – | as above; DR references the scheduling approval |
+| published | published | `Restate` (published) | – | `revision_no` + 1; new artefacts; `ledger.metric.restated` |
 
 ### 3.7 Restatement (`restatements.status`)
 
@@ -799,7 +799,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | proposed | `ProposeRestatement` | data_owner; target figures belong to a `published` publication; cause and reason given | `restatement` computation run at a new `as_of` |
+| – | proposed | `ProposeRestatement` | data_owner; target figures belong to a `published` publication; cause and reason given | `restatement` computation run at a new `as_of` |
 | proposed | approved | `Restate` | legal_approver ≠ proposer; recomputation `succeeded` | DR `LEDGER/restate`; new `published_figures` rows with `state = 'restated'`, `supersedes_id`; Workflow re-renders artefacts at `revision_no` + 1 |
 | proposed | rejected | `RejectRestatement` | Reason | Audit only |
 | approved | published | Workflow completion | Artefacts re-hash | `ledger.metric.restated`; M-20 asterisk and change log |
@@ -816,7 +816,7 @@ stateDiagram-v2
 
 | From | To | Command or event | Guard | Side effects |
 |---|---|---|---|---|
-| — | draft | `WriteShortfallNote` | Metric missed its target in the freeze run, or author chooses to add one | — |
+| – | draft | `WriteShortfallNote` | Metric missed its target in the freeze run, or author chooses to add one | – |
 | draft | approved | `ApproveShortfallNote` | Approver ≠ author; lint | Re-evaluates `check_shortfalls_written` |
 | approved | draft | `EditShortfallNote` | Freeze not `frozen` | Re-evaluates checklist |
 
@@ -1119,28 +1119,28 @@ The PDF and CSV carry the period, as-of, definitions (version numbers), the reco
 | `ledger.DefineMetric` | data_owner | key, slug, name, group_key, commitment_ids, v1 fields | Key unused; lint | `metric_definitions` `draft` + version 1 `draft` | `LEDGER.KEY_TAKEN`, `LEDGER.LINT_FAILED` | idempotency key | A-26 |
 | `ledger.ReviseMetricDefinition` | data_owner | metricId, version fields | Metric not `retired`; no other `draft`/`in_review` version | New `draft` version | `LEDGER.DRAFT_EXISTS` | idempotency key | A-26 |
 | `ledger.SubmitDefinitionVersion` | data_owner | versionId | Function installed; hash; dry run succeeded; change note when `version_no > 1` | `in_review` | `LEDGER.FUNCTION_MISSING`, `LEDGER.DRY_RUN_FAILED` | state check | A-26 |
-| `ledger.ReturnDefinitionVersion` | data_owner, legal_approver, finance_approver | versionId, reason | `in_review` | Closes row, new draft | — | state check | A-26 |
+| `ledger.ReturnDefinitionVersion` | data_owner, legal_approver, finance_approver | versionId, reason | `in_review` | Closes row, new draft | – | state check | A-26 |
 | `ledger.ApproveDefinitionVersion` | second approver (data_owner + legal or finance) | versionId | Approver ≠ submitter; conflict check | `approved`; **DR** `LEDGER/definition`; `ledger.metric_definition.revised` | `LEDGER.SAME_APPROVER` | state check | A-26 |
-| `ledger.ActivateDefinitionVersion` | system | versionId | Effective quarter reached | `active`; old `superseded` (dual run if mid-quarter) | — | state check | — |
+| `ledger.ActivateDefinitionVersion` | system | versionId | Effective quarter reached | `active`; old `superseded` (dual run if mid-quarter) | – | state check | – |
 | `ledger.PublishMetric` | data_owner + legal_approver | metricId | `live_internal`; active version; method published | `published`; **DR** `LEDGER/publish_metric` | `LEDGER.METHOD_NOT_PUBLISHED` | state check | A-26 |
 | `ledger.RetireMetric` | data_owner + legal_approver | metricId, reason, successorId? | Not during `in_review` freeze | `retired`; **DR** `LEDGER/retire`; event `ledger.metric_definition.revised` | `LEDGER.FREEZE_IN_REVIEW` | state check | A-26, M-21 |
 | `ledger.SubmitMethodVersion` / `ledger.PublishMethodVersion` | data_owner / + legal_approver | body, change note | Lint; two-person | `published`; **DR** `LEDGER/method`; PDF render | `LEDGER.LINT_FAILED` | state check | A-26, M-20 |
-| `ledger.ComputeMetrics` | system | kind, versions?, period, as_of | §4.2 | computation, values, DQ, projection; `ledger.metric_computation.completed` | `LEDGER.QUERY_HASH_MISMATCH`, `LEDGER.COMPUTATION_TIMEOUT` | (`definition_version_id`, `kind`, `period_start`, `as_of`) unique | — |
-| `ledger.RunDataQualityChecks` | system, data_owner (manual re-check) | computationId | — | DQ rows for added checks | — | (`computation_id`, `check_key`) | A-26 |
-| `ledger.OpenQuarter` | system | quarter | Not exists | `open` | — | UK quarter | — |
+| `ledger.ComputeMetrics` | system | kind, versions?, period, as_of | §4.2 | computation, values, DQ, projection; `ledger.metric_computation.completed` | `LEDGER.QUERY_HASH_MISMATCH`, `LEDGER.COMPUTATION_TIMEOUT` | (`definition_version_id`, `kind`, `period_start`, `as_of`) unique | – |
+| `ledger.RunDataQualityChecks` | system, data_owner (manual re-check) | computationId | – | DQ rows for added checks | – | (`computation_id`, `check_key`) | A-26 |
+| `ledger.OpenQuarter` | system | quarter | Not exists | `open` | – | UK quarter | – |
 | `ledger.StartFreezeComputation` | system | quarter | `today >= settle_on` | `computing`; Workflow | `LEDGER.TOO_EARLY` | state check | A-26 |
-| `ledger.RecomputeFreeze` | data_owner | freezeId, reason | `in_review` | `computing`; sign-offs stale | — | state check | A-26 |
+| `ledger.RecomputeFreeze` | data_owner | freezeId, reason | `in_review` | `computing`; sign-offs stale | – | state check | A-26 |
 | `ledger.WriteShortfallNote` / `EditShortfallNote` / `ApproveShortfallNote` | data_owner, comms_editor / legal_approver, data_owner | freezeId, metricId, body, what_changes | Freeze not `frozen`; lint; approver ≠ author | note state | `LEDGER.LINT_FAILED` | UK (freeze, metric) | A-26 |
 | `ledger.SignOffFreeze` | data_owner, legal_approver, finance_approver | freezeId, runId, role, decision, comment | `in_review`; run = `current_run_id`; user not already approved for this run | `freeze_signoffs` row | `LEDGER.STALE_RUN`, `LEDGER.ALREADY_SIGNED` | (freeze, run, role, user) | A-26 |
 | `ledger.FreezeQuarter` | data_owner | freezeId | Checklist complete; three distinct approvals | `frozen`; hashes; **DR** `LEDGER/freeze`; publication `preparing`; `ledger.quarter.frozen` | `LEDGER.CHECKLIST_INCOMPLETE` (details list items) | state check | A-26 |
-| `ledger.MarkPublicationReady` | system | publicationId, artefact hashes | Hash equals `public_snapshot_sha256` | `ready` | `LEDGER.PUBLICATION_HASH_MISMATCH` | state check | — |
-| `ledger.SchedulePublication` / `UnschedulePublication` | comms_editor | publicationId, publish_at | `ready` | `scheduled` / `ready` | — | state check | A-26 |
+| `ledger.MarkPublicationReady` | system | publicationId, artefact hashes | Hash equals `public_snapshot_sha256` | `ready` | `LEDGER.PUBLICATION_HASH_MISMATCH` | state check | – |
+| `ledger.SchedulePublication` / `UnschedulePublication` | comms_editor | publicationId, publish_at | `ready` | `scheduled` / `ready` | – | state check | A-26 |
 | `ledger.PublishQuarter` | comms_editor + data_owner; system at `publish_at` | publicationId | `ready` or `scheduled` | `published`; **DR** `LEDGER/publish`; `ledger.quarter.published` | `LEDGER.NOT_READY` | state check | A-26, M-20 |
 | `ledger.ProposeRestatement` | data_owner | figure IDs, cause, reason | Publication `published` | `proposed`; restatement computation | `LEDGER.RECOMPUTATION_FAILED` | idempotency key | A-26 |
 | `ledger.Restate` | legal_approver | restatementId | ≠ proposer; recomputation succeeded | `approved`; new published rows; **DR** `LEDGER/restate`; `ledger.metric.restated` | `LEDGER.SAME_APPROVER` | state check | A-26, M-20, M-21 |
-| `ledger.RejectRestatement` | legal_approver | restatementId, reason | `proposed` | `rejected` | — | state check | A-26 |
+| `ledger.RejectRestatement` | legal_approver | restatementId, reason | `proposed` | `rejected` | – | state check | A-26 |
 | `ledger.ExportProjectLedger` | lab_admin, lab_project_manager, lab_researcher, lab_auditor | projectId, period, format | `project_ledger:export` | `project_ledger_exports` row; file; audit (L-19) | `LEDGER.EXPORT_RATE_LIMITED` | idempotency key | L-18 |
-| `ledger.SyncMetricConsumers` | system (deploy) | manifest | Every key in manifest registered | Rebuild `metric_consumers` | `LEDGER.UNKNOWN_KEY` (fails `platform.release_preflight` before the traffic switch, R-143) | release SHA | — |
+| `ledger.SyncMetricConsumers` | system (deploy) | manifest | Every key in manifest registered | Rebuild `metric_consumers` | `LEDGER.UNKNOWN_KEY` (fails `platform.release_preflight` before the traffic switch, R-143) | release SHA | – |
 | `ledger.ResignArtifacts` *(integration round 2)* | `security_admin` (from RB-14, through job `ledger.resign_artifacts`) | `keyRef` (a `compromised` key of purpose `artifact`) | `platform.signing_keys` shows `keyRef` `compromised` and a new `active` artifact key (read through 26's `ListSigningKeys`) | Re-signs the current quarter's publication artefacts and every unexpired project Ledger export signed with `keyRef` through `ArtifactSigner.sign('artifact', …)`; the new signature is appended beside the old one (the old signature and `signing_key_ref` stay as history); audit `permission_change` | `LEDGER.KEY_NOT_COMPROMISED` | (`keyRef`, artefact id) | A-26 |
 
 DR reason-code family `LEDGER` (`LEDGER/definition`, `LEDGER/method`, `LEDGER/publish_metric`, `LEDGER/retire`, `LEDGER/freeze`, `LEDGER/publish`, `LEDGER/restate`) must be added to `standing.reason_codes` (18). These DRs have no `subject_practitioner_id`; their subject is the metric or quarter.
@@ -1164,7 +1164,7 @@ DR reason-code family `LEDGER` (`LEDGER/definition`, `LEDGER/method`, `LEDGER/pu
 
 | Event | Version | Emitted when | Payload (key fields) | Consumers |
 |---|---|---|---|---|
-| `ledger.metric_computation.completed` | 1 | each computation inserted | `computation_id`, `metric_key`, `definition_version_id`, `kind`, `status`, `period`, `as_of`, `computations[]` (the run's computations, one entry each carrying `computationId`, `metricKey` and `status` — camelCase as the command builds them; the scalar `computation_id` and `metric_key` beside it describe the run, not a metric, and are the first entry's id and the literal `run` prefixed to the run kind) | 25 (commitment health, A-27 claimability evidence); batch-coalesced per run (one event per run with a list) to save queue operations. 26 struck (job health is read from `platform.job_runs`; `35` R-032, R-035) |
+| `ledger.metric_computation.completed` | 1 | each computation inserted | `computation_id`, `metric_key`, `definition_version_id`, `kind`, `status`, `period`, `as_of`, `computations[]` (the run's computations, one entry each carrying `computationId`, `metricKey` and `status`, camelCase as the command builds them; the scalar `computation_id` and `metric_key` beside it describe the run, not a metric, and are the first entry's id and the literal `run` prefixed to the run kind) | 25 (commitment health, A-27 claimability evidence); batch-coalesced per run (one event per run with a list) to save queue operations. 26 struck (job health is read from `platform.job_runs`; `35` R-032, R-035) |
 | `ledger.metric_definition.revised` | 1 | version approved or activated, metric published or retired, method version published | `metric_key?`, `definition_version_id?`, `method_version_id?`, `change` (`approved`, `activated`, `published`, `retired`, `method_published`) | a/a only: 23 and 25 read definitions through `GetLedgerFigure` and queries; both struck from this column (no §5.4 handler; `35` R-032, R-035) |
 | `ledger.quarter.frozen` | 1 | `FreezeQuarter` | `quarter_freeze_id`, `quarter`, `snapshot_sha256`, `public_snapshot_sha256`, `decision_record_id` | own (render Workflow). 25 and 22 struck (no §5.4 handler; C6 evidence is read through queries, `35` R-032, R-035) |
 | `ledger.quarter.published` | 1 | `PublishQuarter` | `publication_id`, `quarter`, `revision_no`, `published_at` | 23 (revalidate), 22 (`ledger.first_edition`, the M-20 "first edition by email" topic subscription, v1, `35` R-161; integration round 2); 25 struck (`35` R-035) |
@@ -1189,20 +1189,20 @@ Permissions introduced: `ledger_metrics:read`, `ledger_metrics:write`, `ledger_m
 
 | Action | data_owner | legal_approver | finance_approver | comms_editor | external_auditor | other staff | lab_admin / lab_project_manager / lab_researcher | lab_auditor (v1) | lab_finance | lab_security_reviewer, lab_guest | anon / practitioner | system |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| DefineMetric, ReviseMetricDefinition, SubmitDefinitionVersion | ✓ | — | — | — | — | — | — | — | — | — | — | — |
-| ApproveDefinitionVersion | 2p | 2p | 2p (pay metrics) | — | — | — | — | — | — | — | — | — |
-| PublishMetric, RetireMetric, PublishMethodVersion | 2p | 2p | — | — | — | — | — | — | — | — | — | — |
-| ComputeMetrics, OpenQuarter, StartFreezeComputation, ActivateDefinitionVersion | — | — | — | — | — | — | — | — | — | — | — | ✓ |
-| RecomputeFreeze | ✓ | — | — | — | — | — | — | — | — | — | — | — |
-| Write/Approve ShortfallNote | ✓ / ✓ | — / ✓ | — | ✓ / — | — | — | — | — | — | — | — | — |
-| SignOffFreeze | ✓ data | ✓ legal | ✓ finance | — | — | — | — | — | — | — | — | — |
-| FreezeQuarter | ✓ | — | — | — | — | — | — | — | — | — | — | — |
-| Schedule/PublishQuarter | 2p | — | — | 2p | — | — | — | — | — | — | — | ✓ at publish_at |
-| ProposeRestatement / Restate | ✓ / — | — / 2p | — | — | — | — | — | — | — | — | — | — |
-| GetMetricsConsole, GetFreezePanel | ✓ | ✓ | ✓ | ✓ | ✓ read (year two) | read due date only | — | — | — | — | — | ✓ |
-| GetCommitmentHealthTiles | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | — | — | — | ✓ |
-| GetProjectLedger | scoped | scoped | scoped | — | — | delivery_lead scoped | ✓ own tenant | ✓ | ✓ (pay share band only, D-32) | — | — | ✓ |
-| ExportProjectLedger | — | — | — | — | — | — | ✓ | ✓ | — | — | — | — |
+| DefineMetric, ReviseMetricDefinition, SubmitDefinitionVersion | ✓ | – | – | – | – | – | – | – | – | – | – | – |
+| ApproveDefinitionVersion | 2p | 2p | 2p (pay metrics) | – | – | – | – | – | – | – | – | – |
+| PublishMetric, RetireMetric, PublishMethodVersion | 2p | 2p | – | – | – | – | – | – | – | – | – | – |
+| ComputeMetrics, OpenQuarter, StartFreezeComputation, ActivateDefinitionVersion | – | – | – | – | – | – | – | – | – | – | – | ✓ |
+| RecomputeFreeze | ✓ | – | – | – | – | – | – | – | – | – | – | – |
+| Write/Approve ShortfallNote | ✓ / ✓ |, / ✓ | – | ✓ /, | – | – | – | – | – | – | – | – |
+| SignOffFreeze | ✓ data | ✓ legal | ✓ finance | – | – | – | – | – | – | – | – | – |
+| FreezeQuarter | ✓ | – | – | – | – | – | – | – | – | – | – | – |
+| Schedule/PublishQuarter | 2p | – | – | 2p | – | – | – | – | – | – | – | ✓ at publish_at |
+| ProposeRestatement / Restate | ✓ /, |, / 2p | – | – | – | – | – | – | – | – | – | – |
+| GetMetricsConsole, GetFreezePanel | ✓ | ✓ | ✓ | ✓ | ✓ read (year two) | read due date only | – | – | – | – | – | ✓ |
+| GetCommitmentHealthTiles | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | – | – | ✓ |
+| GetProjectLedger | scoped | scoped | scoped | – | – | delivery_lead scoped | ✓ own tenant | ✓ | ✓ (pay share band only, D-32) | – | – | ✓ |
+| ExportProjectLedger | – | – | – | – | – | – | ✓ | ✓ | – | – | – | – |
 | GetPublicLedger, GetMetricDetail, GetLedgerFigure (public) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 `2p`: the command needs two different people from the listed roles, checked against conflict exclusions (`00` §5.5). `scoped`: staff with a client-scoped grant covering the tenant.
@@ -1219,7 +1219,7 @@ All tables: `enable` + `force row level security`. Writer role `writer_ledger`. 
 | metric_definition_versions | `metric_definition_versions__select__staff` | select | authenticated | `(select app.staff_can('ledger_metrics:read'))` |
 | method_versions | `method_versions__select__public` | select | anon, authenticated | `status in ('published','superseded')` |
 | metric_computations, data_quality_results | `<t>__select__staff` | select | authenticated | `(select app.staff_can('ledger_metrics:read'))` |
-| metric_values | `metric_values__select__staff` | select | authenticated | `(select app.staff_can('ledger_metrics:read')) and (lab_org_id is null or (select app.staff_can('ledger_metrics:read', lab_org_id)))` — **no anon or lab policy** |
+| metric_values | `metric_values__select__staff` | select | authenticated | `(select app.staff_can('ledger_metrics:read')) and (lab_org_id is null or (select app.staff_can('ledger_metrics:read', lab_org_id)))`, **no anon or lab policy** |
 | audience_figures | `audience_figures__select__public` | select | anon, authenticated | `audience = 'public_live'` |
 | audience_figures | `audience_figures__select__tenant` | select | authenticated | `audience = 'lab_project' and (select app.has_lab_permission(lab_org_id, 'project_ledger:read'))` |
 | audience_figures | `audience_figures__select__staff` | select | authenticated | `(select app.staff_can('ledger_metrics:read', lab_org_id))` or any staff for `audience = 'staff'` |
@@ -1266,7 +1266,7 @@ create trigger published_figures__append_only
 | `ledger.open_quarter` | `5 0 1 1,4,7,10 *` | quarter | `OpenQuarter` | alert on failure |
 | `ledger.start_freeze` | `15 4 * * *` (daily check) | quarter | `StartFreezeComputation` when `today >= settle_on` and status `open` | alert |
 | `ledger.freeze_quarter` | Workflow `FreezeQuarterWorkflow` (PascalCase of the job name; ADR-0003's `LedgerFreezeWorkflow` is retired, `35` R-134), started by `StartFreezeComputation` / `RecomputeFreeze` | (`freeze`, run) | Steps per metric version × scope; then `CompleteFreezeComputation` | per-step retries (5, exponential); persistent failure leaves checklist false |
-| `ledger.freeze_reminders` | `0 13 * * 1-5` | (freeze, date) | Notifies sign-off owners and A-01 when `due_on` is within `ledger.signoff_reminder_business_days` or passed | — |
+| `ledger.freeze_reminders` | `0 13 * * 1-5` | (freeze, date) | Notifies sign-off owners and A-01 when `due_on` is within `ledger.signoff_reminder_business_days` or passed | – |
 | `ledger.render_publication` | Workflow `RenderPublicationWorkflow` (R-134) on `ledger.quarter.frozen` / `ledger.metric.restated` | (publication, revision) | Builds published figures, CSV, JSON snapshot, PDF, signature; `MarkPublicationReady` / `MarkRestatementPublished` | retries; hash mismatch → stop and alert |
 | `ledger.publish_scheduled` | `* * * * *` piggybacks on the outbox relay tick | publication | Publishes when `publish_at <= now()` | alert if late by > 5 min |
 | `ledger.activate_definition_versions` | `10 0 1 1,4,7,10 *` | version | `ActivateDefinitionVersion` for `approved` versions whose quarter starts | alert |
@@ -1285,19 +1285,19 @@ Every schedule above is a `platform.schedules` row declared in 20's `jobs.ts` an
 
 | External system or module | Direction | Port (interface) | Data exchanged | Failure mode and fallback | Free-tier limit / upgrade trigger (ref `02`) |
 |---|---|---|---|---|---|
-| Source modules 11–19, 21, 24 | in (read) | Reporting views `<schema>.rv_*` (§8.2) | Pseudonymous facts with event time and `recorded_at` | View missing or changed → hash/dry-run fail → computation `failed`, previous projection stays | — |
-| 26 Platform | in/out | `platform.rv_sla_clock_history`, `RegisterUpload`, `RecordAudit`, `IssueSignedUrl`, `getParameter`, job runs | Breaches and explanations; files; audit | Kernel calls in-transaction; failure aborts the command | — |
-| 18 Standing | out | `standing.RecordDecision` (kernel) | DRs for definition, method, freeze, publish, restate | Fails the command (atomic) | — |
-| 25 Ops | in | `ops.GetCommitmentParameter`, `ops.GetCommitmentStatus` | Parameters, C6 claimability, audit status | Parameter read failure → command fails closed (AP11) | — |
-| 23 Content | out | `GetLedgerFigure`; event `ledger.quarter.published` | Figures for MDX embeds; revalidation | 23 renders last static snapshot | — |
+| Source modules 11–19, 21, 24 | in (read) | Reporting views `<schema>.rv_*` (§8.2) | Pseudonymous facts with event time and `recorded_at` | View missing or changed → hash/dry-run fail → computation `failed`, previous projection stays | – |
+| 26 Platform | in/out | `platform.rv_sla_clock_history`, `RegisterUpload`, `RecordAudit`, `IssueSignedUrl`, `getParameter`, job runs | Breaches and explanations; files; audit | Kernel calls in-transaction; failure aborts the command | – |
+| 18 Standing | out | `standing.RecordDecision` (kernel) | DRs for definition, method, freeze, publish, restate | Fails the command (atomic) | – |
+| 25 Ops | in | `ops.GetCommitmentParameter`, `ops.GetCommitmentStatus` | Parameters, C6 claimability, audit status | Parameter read failure → command fails closed (AP11) | – |
+| 23 Content | out | `GetLedgerFigure`; event `ledger.quarter.published` | Figures for MDX embeds; revalidation | 23 renders last static snapshot | – |
 | 22 Communications | out | events | Sign-off reminders, subscriber and lab emails | 22's retry | Resend 100/day on Free (`02` row 9): quarterly subscriber email is the trigger to move to Pro before first publication |
 | Cloudflare Workflows and Cron (`02` row 12) | runtime | job runner | Freeze and render Workflows | Workflow retries; manual runbook to run `/api/jobs/ledger.*` | 500k steps/month included |
 | Cloudflare R2 (`02` row 8) | out | `PublicAssetStore` | CSV, snapshot JSON, method PDF, signatures under `public/ledger/` | Write retry; publication stays `preparing` | 10 GB free; artefacts are KB–MB |
 | Supabase Storage (`02` row 7) | out | `FileStore` via `RegisterUpload` | L-18 exports (tenant path) | retry | 1 GB Free; Pro at first pay run |
 | PDF renderer | out | `PdfRenderer` port in 26 (library, no table; shared with 17 statements and 21 datasheets) with one adapter, Cloudflare Browser Rendering rendering our own HTML templates from a Workflow step, and a `pdf-lib` fallback for simple tabular documents (per `35` R-152) | Method PDF, L-18 PDF | HTML is canonical; HTML and CSV remain available (M-20, L-16 pattern) | **[verify the Workers Paid included browser time]** (ADR-0001 spike) |
 | Artefact signer | out | `ArtifactSigner.sign('artifact', canonicalPayload)` in 26 returns `{key_ref, signature}`; keys in the one registry `platform.signing_keys` (purpose `artifact`), private keys in Doppler as `ARTIFACT_SIGNING_KEY_<key_ref>`, all public keys at `/.well-known/pantheons-signing-keys.json` and L-20 (per `35` R-079, ADR-0018) | Signatures for CSV, PDFs | Signing failure blocks publication; on `platform.signing_key.compromised` (purpose `artifact`) current artefacts are re-signed | $0 |
-| Timestamping (`02` row 31) | indirect | via 18's daily DR chain anchor | Freeze DR carries both snapshot hashes, so FreeTSA and OpenTimestamps anchor them daily | — | free |
-| Static build / ISR cache | out | Next.js on Workers | Per-quarter immutable M-20 build | Serves last snapshot when DB down (`01` §3.4) | — |
+| Timestamping (`02` row 31) | indirect | via 18's daily DR chain anchor | Freeze DR carries both snapshot hashes, so FreeTSA and OpenTimestamps anchor them daily | – | free |
+| Static build / ISR cache | out | Next.js on Workers | Per-quarter immutable M-20 build | Serves last snapshot when DB down (`01` §3.4) | – |
 
 ### 8.2 Reporting view contract (required from source modules)
 
@@ -1340,16 +1340,16 @@ Views needed at v1 (names per `34` §6.3, resolved by `35` R-008):
 
 | Page ID | Page | Priority | This module's role (primary or contributes) | Queries used | Commands issued |
 |---|---|---|---|---|---|
-| M-20 | Open Ledger (public report) | v1 (interim MVP) | Primary | `GetPublicLedger`, `ListPublications`, `GetPublicationArtifact`; 25 `GetCommitmentStatus` for §8; interim: definitions + `first_published_quarter` | — |
-| M-21 | Ledger figure detail | v1 | Primary | `GetMetricDetail`, `GetPublicationArtifact` | — |
+| M-20 | Open Ledger (public report) | v1 (interim MVP) | Primary | `GetPublicLedger`, `ListPublications`, `GetPublicationArtifact`; 25 `GetCommitmentStatus` for §8; interim: definitions + `first_published_quarter` | – |
+| M-21 | Ledger figure detail | v1 | Primary | `GetMetricDetail`, `GetPublicationArtifact` | – |
 | L-18 | Open Ledger: project view | v1 | Primary | `GetProjectLedger` | `ExportProjectLedger` |
 | A-26 | Ledger metrics console | v1 (MVP: definitions and live computation) | Primary | `GetMetricsConsole`, `GetFreezePanel` | all registry, freeze, publication and restatement commands |
-| A-01 | Ops home | MVP | Contributes (commitment health strip; freeze date in "upcoming irreversible events") | `GetCommitmentHealthTiles`, `GetFreezePanel` | — |
-| A-27 | Commitment Register | MVP | Contributes (metric per commitment, enforcement evidence) | `GetLedgerFigures`, `GetCommitmentHealthTiles` | — |
-| M-01, M-02, M-03, M-07, M-10, M-37 and every M-page footer strip | Marketing | MVP/v1 | Contributes (figures; pre-live states until first publication) | `GetLedgerFigure(s)` | — |
-| E-05, E-11, E-19, E-39, E-53 | Practitioner app | MVP | Contributes (decision-time medians, LG-WAIT forecast, appeal SLA, support SLA) | `GetLedgerFigure` | — |
-| L-01 | Organisation home | MVP | Contributes (on-time delivery rate, items accepted, LG-TTFD empty state) | `GetLedgerFigure` (lab_project / public_live) | — |
-| L-04, L-11, L-15 | Lab project pages | MVP | Contributes (figures rendered through the Ledger figure component; quality figures themselves come from 16) | `GetLedgerFigure` | — |
+| A-01 | Ops home | MVP | Contributes (commitment health strip; freeze date in "upcoming irreversible events") | `GetCommitmentHealthTiles`, `GetFreezePanel` | – |
+| A-27 | Commitment Register | MVP | Contributes (metric per commitment, enforcement evidence) | `GetLedgerFigures`, `GetCommitmentHealthTiles` | – |
+| M-01, M-02, M-03, M-07, M-10, M-37 and every M-page footer strip | Marketing | MVP/v1 | Contributes (figures; pre-live states until first publication) | `GetLedgerFigure(s)` | – |
+| E-05, E-11, E-19, E-39, E-53 | Practitioner app | MVP | Contributes (decision-time medians, LG-WAIT forecast, appeal SLA, support SLA) | `GetLedgerFigure` | – |
+| L-01 | Organisation home | MVP | Contributes (on-time delivery rate, items accepted, LG-TTFD empty state) | `GetLedgerFigure` (lab_project / public_live) | – |
+| L-04, L-11, L-15 | Lab project pages | MVP | Contributes (figures rendered through the Ledger figure component; quality figures themselves come from 16) | `GetLedgerFigure` | – |
 
 ---
 

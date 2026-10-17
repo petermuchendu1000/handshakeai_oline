@@ -3,12 +3,12 @@
 -- The control is twofold.
 --
 --   1. **No drift.** `allowed` must be `app.staff_can` / `app.has_lab_permission` itself. A second copy of an
---      authorisation rule drifts, and a page that offers a control the database then refuses — or hides one it
---      would have allowed — is worse than no query at all. Every case below asserts the two together.
+--      authorisation rule drifts, and a page that offers a control the database then refuses, or hides one it
+--      would have allowed, is worse than no query at all. Every case below asserts the two together.
 --   2. **The fence.** The facts that separate "not your permission" from "not for this project" live in
 --      `iam.lab_membership_projects` and `iam.lab_access_policies`, which an ordinary member cannot read: both
 --      policies ask for `members:read`. The helper must answer correctly for a member who reads zero rows of
---      them, and must return nothing but booleans about that caller's own access — no role code, no grant id,
+--      them, and must return nothing but booleans about that caller's own access, no role code, no grant id,
 --      no other person's data (CLAUDE.md principle 4, 35 R-085).
 begin;
 select plan(26);
@@ -37,7 +37,7 @@ insert into iam.lab_membership_projects (lab_org_id, membership_id, project_id)
 select :'lab_a', m.id, :'prj_in' from iam.lab_memberships m where m.lab_org_id = :'lab_a' and m.user_id = :'signer';
 select tests.reset_actor();
 
--- 1. The shape of the answer: seven booleans and nothing else. This is the data-minimisation gate — a column
+-- 1. The shape of the answer: seven booleans and nothing else. This is the data-minimisation gate, a column
 --    carrying a role code, a grant id or a tenant name would fail here.
 set local role postgres;
 select set_eq($$

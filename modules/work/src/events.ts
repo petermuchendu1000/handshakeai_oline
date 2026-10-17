@@ -1,5 +1,5 @@
 /**
- * The events Work emits. Straight re-exports of `@pantheons/contracts/work` — no local widening.
+ * The events Work emits. Straight re-exports of `@pantheons/contracts/work`, no local widening.
  *
  * [was decided in build, now closed] This file used to re-declare ten of Work's events with `engagement_id`,
  * `placement_id`, `cap_seconds`, `session_id`, `client_submitted_at`, `supersedes_submission_id`,
@@ -12,7 +12,7 @@
  * Work emits and this layer has nothing left to do.
  *
  * Collapsing it is not cosmetic. `widen()` returned `EventDescriptor<type, z.ZodType<Record<string, unknown>>>`
- * through an `as unknown as` cast, which erased the payload shape — so `ctx.emit`'s `payload: z.input<D['payload']>`
+ * through an `as unknown as` cast, which erased the payload shape, so `ctx.emit`'s `payload: z.input<D['payload']>`
  * checked NOTHING for these ten events, and a wrong or missing field would have been caught only at run time, by
  * `EVENT_PAYLOAD_INVALID` on the emit. Importing the descriptors directly puts that compile-time check back.
  */

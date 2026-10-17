@@ -37,7 +37,7 @@ select is((select count(*)::int from platform.deletion_receipts d
 
 -- 4. Receipts stay append-only: the new column opens no update path. `writer_platform` has no UPDATE privilege
 -- on the table at all (26 §6.2 "written only through the kernel functions"), so the refusal is 42501 before the
--- append-only trigger is even reached — the stronger of the two answers.
+-- append-only trigger is even reached, the stronger of the two answers.
 select tests.act_as_writer('platform');
 select throws_ok(
   format($$ update platform.deletion_receipts set closure_id = null where id = %L $$, :'receipt_with_closure'),

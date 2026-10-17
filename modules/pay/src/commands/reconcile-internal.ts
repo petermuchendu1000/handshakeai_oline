@@ -1,5 +1,5 @@
 /**
- * pay.ReconcileInternal (17 §4.12; nightly and at prepare): internal integrity checks that need no provider — ledger
+ * pay.ReconcileInternal (17 §4.12; nightly and at prepare): internal integrity checks that need no provider, ledger
  * balance per entry, sub-ledger balances vs line sums, Work log vs lines, and statement re-derivation (C6). Each kind
  * opens exceptions by dedupe key; `work_log_missing_accrual` is re-accrued by the subscriber and resolves.
  */

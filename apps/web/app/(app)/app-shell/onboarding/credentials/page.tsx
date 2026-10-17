@@ -11,7 +11,7 @@ import { loadProgress } from '../../_profile/server';
 
 /**
  * E-03 Profile: fields and credentials (11 §2.2, §4.3; blueprint 03). Each credential shows how it will be checked
- * (C16: a primary-source method, before it is added), its status, and — when the desk needs the practitioner —
+ * (C16: a primary-source method, before it is added), its status, and, when the desk needs the practitioner,
  * a "Needs attention" resolver. Years in practice are computed from experience unless entered (D-69).
  */
 export const pageId = 'E-03';
@@ -68,7 +68,7 @@ export default async function Page({ searchParams }: { searchParams: Params }) {
                       {c.issuedOn ? (<><dt>{t('E-03.card.issued')}</dt><dd>{when(c.issuedOn)}</dd></>) : null}
                       {c.expiresOn ? (<><dt>{t('E-03.card.expires')}</dt><dd>{when(c.expiresOn)}</dd></>) : null}
                       <dt>{t('component.whyBox.what')}</dt>
-                      <dd>{c.registryName ? t('E-03.card.methodRegistry', { registry: c.registryName, hours: '—' }) : c.method ? t('E-03.card.method', { method: methodLabel(c.method) }) : t('E-03.card.documentOnly')}</dd>
+                      <dd>{c.registryName ? t('E-03.card.methodRegistry', { registry: c.registryName, hours: '–' }) : c.method ? t('E-03.card.method', { method: methodLabel(c.method) }) : t('E-03.card.documentOnly')}</dd>
                     </dl>
                     {c.status === 'verified' ? <p className="pa-profile-muted">{t('E-03.card.recordPreview')}</p> : null}
                     {c.status === 'expired' ? <p className="pa-profile-muted">{t('E-03.card.expiredNote')}</p> : null}

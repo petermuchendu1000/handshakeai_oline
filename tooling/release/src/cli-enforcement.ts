@@ -14,7 +14,7 @@
  * `splitByRegistered` in `enforcement.ts`). The flag is still a flag rather than a fetch, because this generator
  * makes no network call; `main.yml`'s `report` job gets the list with the same `job-call.ts` it posts with.
  *
- * Every source file is optional and a missing one contributes nothing — the three suites run in different jobs and
+ * Every source file is optional and a missing one contributes nothing, the three suites run in different jobs and
  * on different triggers (33 §7.1 L1–L7). The file is validated against `ops.RecordEnforcementTests.input`, the
  * schema of the command that ingests it, before it is written.
  *
@@ -22,7 +22,7 @@
  * "no enforcement results were produced by this build" and exits 0 when the file is absent, so an absent file is
  * indistinguishable from a build whose control tests all passed. An empty `results` array posted to
  * `ops.RecordEnforcementTests` records every registered control as `error` (its handler fills `missing`), which is
- * 33 §7.2's rule — "a registered name that did not run is posted as `error`, never omitted".
+ * 33 §7.2's rule, "a registered name that did not run is posted as `error`, never omitted".
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
@@ -34,7 +34,7 @@ import { buildResultsFile, checkResultsFile, splitByRegistered } from './enforce
 /**
  * The schema the file is posted into. `ops.RecordEnforcementTests` is not re-exported by name from
  * `@pantheons/ops` (its registry exports only the `commands` array and the few commands the ops pages dispatch),
- * so it is looked up in that array — which is the same object the composition root registers.
+ * so it is looked up in that array, which is the same object the composition root registers.
  */
 const RECORD_ENFORCEMENT_TESTS = 'ops.RecordEnforcementTests';
 

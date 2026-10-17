@@ -68,11 +68,11 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
               return (
                 <tr key={row.sessionId}>
                   <Td>{formatDate(row.openedAt, { timeZone: actor.timeZone })}</Td>
-                  <Td><code className="pa-mono">{row.briefRef ?? '—'}</code></Td>
+                  <Td><code className="pa-mono">{row.briefRef ?? '–'}</code></Td>
                   <Td>{meterText}</Td>
                   <Td className="pa-mono">{formatDuration(row.totalSeconds)}</Td>
                   <Td>{row.pauseCount}</Td>
-                  <Td>{row.briefStatus && STATUS_KEY[row.briefStatus] ? <StatusChip tone="review">{t(STATUS_KEY[row.briefStatus] as MessageKey)}</StatusChip> : '—'}</Td>
+                  <Td>{row.briefStatus && STATUS_KEY[row.briefStatus] ? <StatusChip tone="review">{t(STATUS_KEY[row.briefStatus] as MessageKey)}</StatusChip> : '–'}</Td>
                 </tr>
               );
             })}

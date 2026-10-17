@@ -26,7 +26,7 @@ import {
  * was extended and on what ground, and what the outcome was. Each stage is its own command, so the clock can only
  * move in the ways the regime allows.
  *
- * Refusing or partly fulfilling is two-person — the data owner plus a Legal second approver, named in the form —
+ * Refusing or partly fulfilling is two-person, the data owner plus a Legal second approver, named in the form,
  * and the outcome is a Decision Record whose response text is what the person is told, including how to complain
  * to the supervisory authority. Correction is never done here: the owning module corrects its own data and the
  * reference is recorded (24 §4.10 item 4).
@@ -135,7 +135,7 @@ export default async function Page({
                     {request.timeline.map((entry, index) => (
                       <tr key={`${entry.eventType}-${index}`}>
                         <Td>{tDynamic(`A-32.event.${entry.eventType}`, 'A-32.timeline.event')}</Td>
-                        <Td>{entry.toStatus !== null ? tDynamic(`E-49.requests.state.${entry.toStatus}`, 'E-49.requests.status') : '—'}</Td>
+                        <Td>{entry.toStatus !== null ? tDynamic(`E-49.requests.state.${entry.toStatus}`, 'E-49.requests.status') : '–'}</Td>
                         <Td>{dateTime(entry.recordedAt, actor.timeZone)}</Td>
                       </tr>
                     ))}

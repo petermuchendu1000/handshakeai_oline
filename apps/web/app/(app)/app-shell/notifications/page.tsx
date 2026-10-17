@@ -19,7 +19,7 @@ import { markAllNotificationsReadAction, markNotificationReadAction } from './_a
  * Action-needed items stay pinned until the resolving event arrives, so "Mark all as read" never covers them and
  * the page offers no way to dismiss one (22 §3.3). A withdrawn item says it is no longer available and why
  * (`withdrawn_reason`), rather than disappearing. Times are absolute in the reader's time zone, never countdowns
- * (P5). Every string comes from the catalogue; no counts or figures are invented — they come from the query.
+ * (P5). Every string comes from the catalogue; no counts or figures are invented, they come from the query.
  */
 export const pageId = 'E-55';
 export const dynamic = 'force-dynamic';

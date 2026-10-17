@@ -737,7 +737,7 @@
     "font": "16px 400"
    },
    {
-    "text": "Stanford Youth Study — US Parents & Kids",
+    "text": "Stanford Youth Study, US Parents & Kids",
     "bg": "rgb(255, 255, 255)",
     "color": "rgb(0, 0, 0)",
     "radius": "8px",
@@ -806,7 +806,7 @@
    },
    {
     "tag": "H3",
-    "text": "Stanford Youth Study — US Parents & Kids (Age 9–13)",
+    "text": "Stanford Youth Study, US Parents & Kids (Age 9–13)",
     "size": "16px",
     "font": "Inter"
    },
@@ -1292,7 +1292,7 @@
    },
    {
     "tag": "H2",
-    "text": "Specialty Materials Chemist — Pyrotechnics or Propulsion",
+    "text": "Specialty Materials Chemist, Pyrotechnics or Propulsion",
     "size": "16px",
     "font": "Inter"
    },

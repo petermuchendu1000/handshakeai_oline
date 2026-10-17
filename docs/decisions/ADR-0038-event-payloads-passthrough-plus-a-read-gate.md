@@ -21,12 +21,12 @@ takes a branch nobody intended. A sweep of all seventeen `src/subscribers.ts` fi
 
 - `pay.on_appeal_decided` read `fraud_finding_id` from `standing.appeal.decided`. The field is
   `fraud_finding_dr_id`. `withFraudFinding` was therefore always `false` and the forfeiture branch was
-  unreachable — a pay decision that is supposed to follow a fraud finding, never taken, with nothing in the
+  unreachable, a pay decision that is supposed to follow a fraud finding, never taken, with nothing in the
   append-only record to say it had been skipped (CLAUDE.md principle 2).
 - `pay.on_account_review_decided` read `finding` and `fraud_finding_id` from
   `standing.account_review.decided`, which carries neither. The guard never fired, so every closed account
   review wrote a `basis_closed` condition with `with_fraud_finding = false` and `pay.hold_basis_closed`
-  auto-released held pay that a fraud finding was meant to keep held — the same defect pointing the other
+  auto-released held pay that a fraud finding was meant to keep held, the same defect pointing the other
   way, at money.
 - `delivery.on_agreement_computed` tests `scope_kind === 'batch'` on an event with no `scope_kind`, so
   `ResumeBatchAgreement` has never run.
@@ -42,7 +42,7 @@ every lab-member and staff closure, and one had never run at all.
 
 **`.passthrough()` stays.** It earns its keep: a producer adding a field to its §5.3 table must not break
 every consumer on the next deploy, and the documents are explicitly non-exhaustive, so strictness here would
-reject correct events. Two live reads depend on it on purpose — `pay.on_work_session_closed` reads
+reject correct events. Two live reads depend on it on purpose, `pay.on_work_session_closed` reads
 `field_id` and `rate_quote_id` "only if a payload ever carries them" (R-021), and falls back to 14 and to
 17's own card lookup.
 
@@ -51,7 +51,7 @@ reject correct events. Two live reads depend on it on purpose — `pay.on_work_s
 reads, and compares it with the key tree the owner's generated descriptor declares.
 
 - A key no event reaching that expression declares is an **error**.
-- A key only *some* of a shared handler's events declare is a **warning** — a polymorphic read behind a
+- A key only *some* of a shared handler's events declare is a **warning**, a polymorphic read behind a
   fallback is legitimate (12's `practitionerOf` falls back to the envelope subject).
 - A **nullable or optional** declared field read where nothing tests it is a **warning**, because the guard
   test is syntactic and cannot see every shape of guard.

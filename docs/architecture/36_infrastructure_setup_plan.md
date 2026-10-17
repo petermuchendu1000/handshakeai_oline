@@ -60,7 +60,7 @@ The workflows needed a few interfaces the documents name but do not specify. Eac
 | Drill result body for `platform.record_restore_drill` | `{format, run_id, restore_point, backup_release_sha, started_at, finished_at, elapsed_seconds, deletion_replay_entries, status: passed|failed|incomplete, tests: [{id, status, detail}]}` with the test IDs of `33` §10.3 | `restore-drill.sh` | 26 |
 | Enforcement results file | The test reporter writes `.enforcement/results.json`; `main.yml` posts it to `ops.record_enforcement_tests` | `main.yml` job `report` | 25, `tooling/release` |
 | Release manifest file | The build writes `release-manifest.json` at the repository root (script `release:manifest`); CI posts it to `platform.release_preflight` and `platform.release_sync` | `main.yml`, `deploy-production.yml` | ADR-0032 owners |
-| Worker secrets | Selected per Worker from the Doppler config by an allow-list (`tooling/ops/worker-secrets/web.txt`, `jobs.txt`) and shipped with the version through `wrangler deploy --secrets-file` (Wrangler 4.149), so code and secrets switch together | `tooling/ops/sh/worker-secrets.sh` | — |
+| Worker secrets | Selected per Worker from the Doppler config by an allow-list (`tooling/ops/worker-secrets/web.txt`, `jobs.txt`) and shipped with the version through `wrangler deploy --secrets-file` (Wrangler 4.149), so code and secrets switch together | `tooling/ops/sh/worker-secrets.sh` | – |
 | Login-role passwords | Never in migrations. Migrations create `migrator`, `backup_reader` and `app_server` (`30` §4.5) as `NOLOGIN` with their grants; SB-9 turns on `LOGIN` with a password from Doppler | SB-9 | 26 (migrations) |
 
 ---
@@ -103,9 +103,9 @@ The workflows needed a few interfaces the documents name but do not specify. Eac
 
 | ID | Call | Body (secrets as names) | Reversible |
 |---|---|---|---|
-| CF-1 | `GET /user/tokens/permission_groups` | — (read the ids of: *Workers R2 Storage Bucket Item Write*, *Workers Scripts Write*, *Workers Routes Write*, *DNS Write*, *DNS Read*, *Account Settings Read*) | Read-only |
+| CF-1 | `GET /user/tokens/permission_groups` |, (read the ids of: *Workers R2 Storage Bucket Item Write*, *Workers Scripts Write*, *Workers Routes Write*, *DNS Write*, *DNS Read*, *Account Settings Read*) | Read-only |
 | CF-2 | `POST /accounts/$CF_ACCOUNT/r2/buckets` (× 3) | `{"name":"pantheons-artifacts"}`; `{"name":"public-assets"}`; `{"name":"pantheons-web-opennext-cache"}` (no location hint: catalogue data, re-creatable) | Yes: `DELETE /accounts/$CF_ACCOUNT/r2/buckets/<name>` while empty |
-| CF-3 | — | Founder confirms §2 item 2 | — |
+| CF-3 | – | Founder confirms §2 item 2 | – |
 | CF-4 | `POST /accounts/$CF_ACCOUNT/r2/buckets` | `{"name":"pantheons-backups","locationHint":"weur"}` (or `"enam"`) | **Location not reversible**; bucket deletable while empty |
 | CF-5 | `PUT /accounts/$CF_ACCOUNT/r2/buckets/pantheons-backups/lifecycle` | `{"rules":[{"id":"db-daily-31d","enabled":true,"conditions":{"prefix":"db/daily/"},"deleteObjectsTransition":{"condition":{"type":"Age","maxAge":2678400}}},{"id":"db-predeploy-31d","enabled":true,"conditions":{"prefix":"db/predeploy/"},"deleteObjectsTransition":{"condition":{"type":"Age","maxAge":2678400}}},{"id":"db-monthly-366d","enabled":true,"conditions":{"prefix":"db/monthly/"},"deleteObjectsTransition":{"condition":{"type":"Age","maxAge":31622400}}},{"id":"deletion-replay-400d","enabled":true,"conditions":{"prefix":"deletion-replay/"},"deleteObjectsTransition":{"condition":{"type":"Age","maxAge":34560000}}},{"id":"repo-90d","enabled":true,"conditions":{"prefix":"repo/"},"deleteObjectsTransition":{"condition":{"type":"Age","maxAge":7776000}}},{"id":"config-366d","enabled":true,"conditions":{"prefix":"config/"},"deleteObjectsTransition":{"condition":{"type":"Age","maxAge":31622400}}}]}` (body shape as Wrangler 4.149 sends it) | Yes: `PUT` with `{"rules":[]}` |
 | CF-6 | `PUT /accounts/$CF_ACCOUNT/r2/buckets/pantheons-backups/lock` | `{"rules":[{"id":"db-30d","enabled":true,"prefix":"db/","condition":{"type":"Age","maxAgeSeconds":2592000}},{"id":"storage-30d","enabled":true,"prefix":"storage/","condition":{"type":"Age","maxAgeSeconds":2592000}},{"id":"deletion-replay-30d","enabled":true,"prefix":"deletion-replay/","condition":{"type":"Age","maxAgeSeconds":2592000}}]}`. Lock rules win over lifecycle rules and over `backup.sh`'s nightly removal of copies of deleted files: such removals wait until the object is 30 days old and are retried every night (`pending_deletes` in the manifest) | Yes for the rules (`PUT` with fewer rules); objects already written stay locked for their 30 days |
@@ -143,13 +143,13 @@ The workflows needed a few interfaces the documents name but do not specify. Eac
 | ID | Call | Body | Reversible |
 |---|---|---|---|
 | RS-1 | `PATCH /domains/beac6590-52c2-4539-874b-e272f8296bf5` | `{"capabilities":{"sending":"enabled","receiving":"disabled"}}` (stops the failing MX requirement; sending is unaffected) | Yes: `PATCH` with `"receiving":"enabled"` |
-| RS-2 | `GET /domains/beac6590-52c2-4539-874b-e272f8296bf5` | — (expect `status: verified`) | Read-only |
+| RS-2 | `GET /domains/beac6590-52c2-4539-874b-e272f8296bf5` |, (expect `status: verified`) | Read-only |
 | RS-3 | `POST /domains` | `{"name":"mail.pantheonsai.com","region":"eu-west-1","capabilities":{"sending":"enabled","receiving":"disabled"},"open_tracking":false,"click_tracking":false}` → copy the returned `records` into CF-10 | Yes: `DELETE /domains/<id>` |
 | RS-4 | `POST /domains` | `{"name":"in.pantheonsai.com","region":"eu-west-1","capabilities":{"sending":"disabled","receiving":"enabled"}}` → MX for CF-10 | Yes: `DELETE /domains/<id>` |
-| RS-5 | `POST /domains/<mail id>/verify`, `POST /domains/<in id>/verify` | — (after CF-10; poll `GET /domains/<id>` until `verified`) | Read-mostly |
+| RS-5 | `POST /domains/<mail id>/verify`, `POST /domains/<in id>/verify` |, (after CF-10; poll `GET /domains/<id>` until `verified`) | Read-mostly |
 | RS-6 | `POST /api-keys` (× 3) | `{"name":"supabase-smtp-staging","permission":"sending_access","domain_id":"<mail id>"}` → Doppler `preview` `RESEND_SMTP_API_KEY`; `{"name":"app-staging","permission":"full_access"}` → Doppler `preview` `RESEND_API_KEY`; `{"name":"app-production","permission":"full_access"}` → Doppler `prd` `RESEND_API_KEY` (full access is needed to read received mail, `22` §4.8; Resend has no receive-only permission **[verify]**) | Yes: `DELETE /api-keys/<id>` |
 | RS-7 | Later, when the endpoints exist (`22`): `POST /webhooks` (per environment) | `{"endpoint":"https://staging-app.pantheonsai.com/api/webhooks/resend","events":["email.sent","email.delivered","email.delivery_delayed","email.bounced","email.complained"]}` and `{"endpoint":"https://staging-app.pantheonsai.com/api/webhooks/resend-inbound","events":["email.received"]}` → signing secret to Doppler `RESEND_WEBHOOK_SECRET`. Staging endpoints sit behind Access (CF-11): add a bypass Access application for `/api/webhooks/*` on the staging hosts, since webhooks authenticate by signature (`30` §3.4.6) | Yes: `DELETE /webhooks/<id>` |
-| RS-8 | After the app sends from `mail.` in production: `DELETE /domains/beac6590-52c2-4539-874b-e272f8296bf5`, then CF-10 deletes the apex `send`, `rsend` and `resend._domainkey` records | — | **Not reversible** for the DKIM key (a re-added domain gets a new key); the domain itself can be re-added |
+| RS-8 | After the app sends from `mail.` in production: `DELETE /domains/beac6590-52c2-4539-874b-e272f8296bf5`, then CF-10 deletes the apex `send`, `rsend` and `resend._domainkey` records | – | **Not reversible** for the DKIM key (a re-added domain gets a new key); the domain itself can be re-added |
 
 ### 4.3 Supabase
 
@@ -194,13 +194,13 @@ The workflows needed a few interfaces the documents name but do not specify. Eac
 
 | ID | Call | Body | Reversible |
 |---|---|---|---|
-| SB-1 | `PATCH /v1/projects/$REF/postgrest` | `{"db_schema":"","db_extra_search_path":""}` — the API equivalent of turning "Enable Data API" off **[verify that an empty value is accepted; otherwise turn the Data API off in the dashboard, Integrations → Data API]** | Yes: `PATCH` with `{"db_schema":"public,graphql_public","db_extra_search_path":"public, extensions"}` |
+| SB-1 | `PATCH /v1/projects/$REF/postgrest` | `{"db_schema":"","db_extra_search_path":""}`, the API equivalent of turning "Enable Data API" off **[verify that an empty value is accepted; otherwise turn the Data API off in the dashboard, Integrations → Data API]** | Yes: `PATCH` with `{"db_schema":"public,graphql_public","db_extra_search_path":"public, extensions"}` |
 | SB-2 | `POST /v1/projects/$REF/api-keys?reveal=true` (× 2) | `{"type":"secret","name":"auth_admin","description":"AuthAdminPort only (ADR-0016)"}` → Doppler `preview` `SUPABASE_AUTH_ADMIN_KEY`; `{"type":"secret","name":"storage_admin","description":"StorageAdminPort only (ADR-0016)"}` → `SUPABASE_STORAGE_ADMIN_KEY` | Yes: `DELETE /v1/projects/$REF/api-keys/<id>` |
-| SB-3 | `GET /v1/projects/$REF/api-keys?reveal=true` | — → the publishable `default` key to Doppler `preview` `SUPABASE_PUBLISHABLE_KEY`; `SUPABASE_URL` = `https://$REF.supabase.co` | Read-only |
+| SB-3 | `GET /v1/projects/$REF/api-keys?reveal=true` |, → the publishable `default` key to Doppler `preview` `SUPABASE_PUBLISHABLE_KEY`; `SUPABASE_URL` = `https://$REF.supabase.co` | Read-only |
 | SB-4 | `PATCH /v1/projects/$REF/config/auth` | `{"site_url":"https://staging.pantheonsai.com","uri_allow_list":"https://staging.pantheonsai.com/**,https://staging-app.pantheonsai.com/**,https://staging-labs.pantheonsai.com/**,https://staging-ops.pantheonsai.com/**,https://pantheons-web-staging.mitasafi89.workers.dev/**,https://*-pantheons-web-staging.mitasafi89.workers.dev/**","external_email_enabled":true,"external_phone_enabled":false,"external_anonymous_users_enabled":false,"mailer_autoconfirm":false,"mailer_otp_exp":900,"mailer_otp_length":6,"jwt_exp":600,"mfa_totp_enroll_enabled":true,"mfa_totp_verify_enabled":true,"mfa_phone_enroll_enabled":false,"mfa_phone_verify_enabled":false,"security_captcha_enabled":false}` | Yes: `PATCH` back to the values in "Current state" |
 | SB-5 | `PATCH /v1/projects/$REF/config/auth` (after RS-5 verifies `mail.`) | `{"smtp_host":"smtp.resend.com","smtp_port":"465","smtp_user":"resend","smtp_pass":"$RESEND_SMTP_API_KEY","smtp_admin_email":"no-reply@mail.pantheonsai.com","smtp_sender_name":"Pantheons AI","smtp_max_frequency":60,"rate_limit_email_sent":30}`. `rate_limit_email_sent = 30` per hour is Supabase's starting value with custom SMTP (`02` trap 4); Resend Free's 100 per day is the binding limit (`02` row 9) | Yes: `PATCH` with the SMTP fields `null` (returns to the built-in mailer) |
-| SB-6 | — | Founder confirms §2 item 7 | — |
-| SB-7 | `GET /v1/projects/$REF/config/auth/signing-keys/legacy`, `POST /v1/projects/$REF/config/auth/signing-keys/legacy` | — (imports the current JWT secret as the `in_use` legacy signing key) | Yes until SB-11 |
+| SB-6 | – | Founder confirms §2 item 7 | – |
+| SB-7 | `GET /v1/projects/$REF/config/auth/signing-keys/legacy`, `POST /v1/projects/$REF/config/auth/signing-keys/legacy` |, (imports the current JWT secret as the `in_use` legacy signing key) | Yes until SB-11 |
 | SB-8 | `POST /v1/projects/$REF/config/auth/signing-keys` | `{"algorithm":"ES256","status":"standby"}` (schema checked against the Management API OpenAPI document, 8 Oct 2026) | Yes: `DELETE` while in standby |
 | SB-9 | `POST /v1/projects/$REF/database/query` (after the migrations that create the three roles have reached staging through `main.yml`) | `{"query":"alter role migrator with login password '<MIGRATOR_PASSWORD>'; alter role backup_reader with login password '<BACKUP_READER_PASSWORD>'; alter role app_server with login password '<APP_SERVER_PASSWORD>';"}` built with `jq --arg` from freshly generated values (`openssl rand -base64 32`), never echoed; then Doppler `preview` `MIGRATOR_DATABASE_URL` = `postgresql://migrator.$REF:<pw>@aws-0-eu-west-1.pooler.supabase.com:5432/postgres` (session mode, IPv4, `02` R15); Doppler `backup` `BACKUP_READER_DATABASE_URL` likewise for `backup_reader` (§2 item 1 note) | Yes: `alter role … nologin` |
 | SB-10 | `PATCH /v1/projects/$REF/config/auth/signing-keys/<new id>` | `{"status":"in_use"}` (rotates signing to ES256; the legacy key becomes `previously_used`, so tokens it signed stay valid until they expire, `jwt_exp` 600 s) | Yes: set the legacy key back to `in_use` |
@@ -221,7 +221,7 @@ Storage buckets (ADR-0007 catalogue) are created by 26's migrations, not by this
 | ID | Call | Body | Reversible |
 |---|---|---|---|
 | PH-1 | `PATCH /api/projects/298862/` | `{"name":"Pantheons AI","autocapture_opt_out":true,"session_recording_opt_in":false,"heatmaps_opt_in":false,"capture_dead_clicks":false,"capture_console_log_opt_in":false,"capture_performance_opt_in":false,"autocapture_web_vitals_opt_in":false,"surveys_opt_in":false,"anonymize_ips":true}` | Yes: `PATCH` with the "Current state" values |
-| PH-2 | `GET /api/projects/298862/` | — (confirm the values) | Read-only |
+| PH-2 | `GET /api/projects/298862/` |, (confirm the values) | Read-only |
 
 The project API key (`phc_…`) is public by design; it goes to Doppler `preview` and `prd` as `POSTHOG_PROJECT_API_KEY`. The app's SDK init must also set these off client-side (`34` §7, `30` §13 "No spyware"); this project setting is the server-side backstop.
 
@@ -272,10 +272,10 @@ Until the production project exists (§2 item 1), `backup`'s `BACKUP_READER_DATA
 
 | ID | Call | Body | Reversible |
 |---|---|---|---|
-| SE-1 | `GET /organizations/pantheonsai/teams/` | — (team slug, expected `pantheonsai`) | Read-only |
+| SE-1 | `GET /organizations/pantheonsai/teams/` |, (team slug, expected `pantheonsai`) | Read-only |
 | SE-2 | `POST /teams/pantheonsai/<team>/projects/` (× 2) | `{"name":"pantheons-web","slug":"pantheons-web","platform":"javascript-nextjs"}`; `{"name":"pantheons-jobs","slug":"pantheons-jobs","platform":"node"}` **[verify the platform slug for Workers once the SDK choice in `33` §8.4 is made; it only changes onboarding hints]** | Yes: `DELETE /projects/pantheonsai/<slug>/` |
 | SE-3 | `PUT /projects/pantheonsai/<slug>/` (× 2); `GET /projects/pantheonsai/<slug>/keys/` | `{"dataScrubber":true,"dataScrubberDefaults":true,"scrubIPAddresses":true,"sensitiveFields":["email","phone","name","address","authorization","cookie","token","secret","password"]}`; the key's `dsn.public` → Doppler `preview` and `prd` `SENTRY_DSN` (web) | Yes: `PUT` with the previous values |
-| SE-4 | `PUT /projects/pantheonsai/<slug>/filters/browser-extensions/` `{"active":true}`; `PUT …/filters/web-crawlers/` `{"active":true}`; `POST /organizations/pantheonsai/spike-protections/` `{"projects":["$all"]}` | — | Yes |
+| SE-4 | `PUT /projects/pantheonsai/<slug>/filters/browser-extensions/` `{"active":true}`; `PUT …/filters/web-crawlers/` `{"active":true}`; `POST /organizations/pantheonsai/spike-protections/` `{"projects":["$all"]}` | – | Yes |
 | SE-5 | Later (production go-live): cron monitor for the dispatcher and uptime monitor for `https://app.pantheonsai.com/api/health/deep` | Created with the SDK's monitor config or in the UI; the free plan has one of each (`02` row 15) | Yes |
 
 `SENTRY_AUTH_TOKEN` for `deploy-production.yml` releases is the existing CI-scoped org token (Doppler `prd`). Repository variables `SENTRY_ORG=pantheonsai`, `SENTRY_PROJECT=pantheons-web`, `SENTRY_URL=https://de.sentry.io/`.
@@ -291,9 +291,9 @@ Until the production project exists (§2 item 1), `backup`'s `BACKUP_READER_DATA
 | GH-1 | `gh secret set <NAME> --repo petermuchendu1000/handshakeai_oline` (value on stdin) for `DOPPLER_TOKEN_PREVIEW`, `DOPPLER_TOKEN_PRD`, `DOPPLER_TOKEN_BACKUP`; optionally `CI_JOB_TOKEN_SECRET_PRD` (lets `main.yml` post enforcement results to production A-27, §6 item 6) | Equivalent API: `GET /repos/{o}/{r}/actions/secrets/public-key`, then `PUT /repos/{o}/{r}/actions/secrets/<NAME>` `{"encrypted_value":"<sealed box>","key_id":"…"}` | Yes: `gh secret delete` |
 | GH-2 | `POST /repos/{o}/{r}/actions/variables` (× 7) | `{"name":"RELEASE_APPROVERS","value":"petermuchendu1000"}` (§2 item 9); `STAGING_BASE_URL=https://staging.pantheonsai.com`; `PRODUCTION_BASE_URL=https://app.pantheonsai.com`; `PG_MAJOR=17`; `SENTRY_ORG=pantheonsai`; `SENTRY_PROJECT=pantheons-web`; `SENTRY_URL=https://de.sentry.io/` | Yes: `DELETE …/actions/variables/<name>` |
 | GH-3 | `PUT /repos/{o}/{r}/actions/permissions/workflow` | `{"default_workflow_permissions":"read","can_approve_pull_request_reviews":false}` (each workflow asks for what it needs) | Yes |
-| GH-4 | `PUT /repos/{o}/{r}/vulnerability-alerts`; `PUT /repos/{o}/{r}/automated-security-fixes` | — (Dependabot alerts and security updates; version updates come from `.github/dependabot.yml`) | Yes: `DELETE` the same endpoints |
+| GH-4 | `PUT /repos/{o}/{r}/vulnerability-alerts`; `PUT /repos/{o}/{r}/automated-security-fixes` |, (Dependabot alerts and security updates; version updates come from `.github/dependabot.yml`) | Yes: `DELETE` the same endpoints |
 | GH-5 | `POST /repos/{o}/{r}/labels` (× 4) | `{"name":"preview","color":"0e8a16"}`, `{"name":"e2e","color":"1d76db"}`, `{"name":"dependencies","color":"0366d6"}`, `{"name":"security","color":"b60205"}` | Yes |
-| GH-6 | Founder check: Actions spending limit stays $0 until `02` row 20's trigger; Settings → Billing | — | — |
+| GH-6 | Founder check: Actions spending limit stays $0 until `02` row 20's trigger; Settings → Billing | – | – |
 
 What the workflows read: `pr.yml` → `DOPPLER_TOKEN_PREVIEW` (preview upload only); `main.yml` → `DOPPLER_TOKEN_PREVIEW`, optional `CI_JOB_TOKEN_SECRET_PRD`; `deploy-production.yml` → `DOPPLER_TOKEN_PRD`, `DOPPLER_TOKEN_BACKUP` (through `backup.yml`); `backup.yml` and `restore-drill.yml` → `DOPPLER_TOKEN_BACKUP`. Variables: `RELEASE_APPROVERS`, `STAGING_BASE_URL`, `PRODUCTION_BASE_URL`, `PG_MAJOR`, `SENTRY_*`.
 
@@ -305,15 +305,15 @@ Each phase can start when the previous one is done; steps inside a phase run top
 
 | Phase | Steps | Gate | Done when |
 |---|---|---|---|
-| A. Secrets home | DP-1, DP-2, then DP-3 for the generated values (peppers, `JOB_TOKEN_SECRET`, `CI_JOB_TOKEN_SECRET`, `BACKUP_JOB_TOKEN_SECRET`, `SUPABASE_AUTH_HOOK_SECRET`, KEKs, `FILES_AGE_IDENTITY_V1`, the drill age key) | — | `doppler secrets --project pantheons --config preview` lists the names (values not shown) |
-| B. Analytics off | PH-1, PH-2 | — | PostHog shows autocapture, heatmaps, console and performance capture off; replay off |
-| C. Email | RS-1, RS-2 (apex stops failing), RS-3, RS-4, CF-10 (Resend records and DMARC `p=none`), RS-5, RS-6 → DP-3 | — | `mail.` and `in.` verified in Resend; apex domain `verified` |
-| D. Supabase staging | SB-1, SB-2, SB-3 → DP-3, SB-4, SB-5 (after phase C), SB-15 (optional) | — | `GET /v1/projects/$REF/config/auth` matches §4.3 target; a sign-in email to an allow-listed address arrives from `no-reply@mail.pantheonsai.com` |
+| A. Secrets home | DP-1, DP-2, then DP-3 for the generated values (peppers, `JOB_TOKEN_SECRET`, `CI_JOB_TOKEN_SECRET`, `BACKUP_JOB_TOKEN_SECRET`, `SUPABASE_AUTH_HOOK_SECRET`, KEKs, `FILES_AGE_IDENTITY_V1`, the drill age key) | – | `doppler secrets --project pantheons --config preview` lists the names (values not shown) |
+| B. Analytics off | PH-1, PH-2 | – | PostHog shows autocapture, heatmaps, console and performance capture off; replay off |
+| C. Email | RS-1, RS-2 (apex stops failing), RS-3, RS-4, CF-10 (Resend records and DMARC `p=none`), RS-5, RS-6 → DP-3 | – | `mail.` and `in.` verified in Resend; apex domain `verified` |
+| D. Supabase staging | SB-1, SB-2, SB-3 → DP-3, SB-4, SB-5 (after phase C), SB-15 (optional) | – | `GET /v1/projects/$REF/config/auth` matches §4.3 target; a sign-in email to an allow-listed address arrives from `no-reply@mail.pantheonsai.com` |
 | E. Cloudflare | CF-1, CF-2, CF-3/CF-4 (gate), CF-5, CF-6, CF-7 → DP-3, CF-8 → DP-3, CF-9 → DP-3, CF-11 (gate) → DP-3 | §2 items 2, 10 | Buckets, rules and tokens listed; staging asks for Access |
 | F. Monitoring | BS-1, BS-2 → DP-3, BS-3 (gate), BS-4, BS-5, CF-10 (`status` CNAME); SE-1…SE-4 (gate) → DP-3 | §2 items 6, 8 | Better Stack shows U1–U3 and H1–H4 (paused where the target is not live); `SENTRY_DSN` in Doppler |
 | G. CI wiring | DP-4 → GH-1, GH-2, GH-3, GH-4, GH-5, GH-6 | §2 item 9 | A PR runs `pr.yml` green; merging runs `main.yml`, which migrates and deploys staging |
 | H. Roles and keys (after the role migrations reach staging) | SB-9 → DP-3, SB-6 (gate), SB-7, SB-8, SB-10, then SB-11 once the apps use only the new keys | §2 item 7 | `backup.yml` dispatched by hand produces a verified dump (H4 still paused); `restore-drill.yml` reports `passed` or `incomplete` with only module checks skipped; unpause H4 |
-| I. When the app endpoints exist | SB-12, SB-13, RS-7 | — | Sign-in email comes through the hook with a `MSG-…` reference (`22` §4.7) |
+| I. When the app endpoints exist | SB-12, SB-13, RS-7 | – | Sign-in email comes through the hook with a `MSG-…` reference (`22` §4.7) |
 | J. Production go-live | SB-14 (gate), DP-3 for `prd`, CF-12 (gate), first `deploy-production.yml` with `bootstrap: true`, BS-1 (keyword), unpause U2, U3, H1–H3, SE-5, RS-8 | §2 items 1, 3, 4 | U1–U3 green, H1–H4 green, Sentry release recorded |
 
 ---
@@ -332,7 +332,7 @@ Each phase can start when the previous one is done; steps inside a phase run top
 | 8 | `30` §6.6 lists Open Ledger artefacts in "R2 `ledger-exports`", while ADR-0007 and `34` §2.4 make `ledger-exports` a private Supabase Storage bucket and public artefacts R2 `public-assets` | Correct `30` §6.6 to `public-assets` | 30 |
 | 9 | `34` §2.5 and `02` §3.1 place Supabase in `us-east-1` **[assumption]**; the live project is `eu-west-1` | §2 item 1 | 02, 34 |
 | 10 | `33` §10.3's domain drill checks name jobs (`standing.verify_chain`, `pay.rederive_statements`, `ledger.verify_frozen_snapshots`) that run inside the app; the drill restores into a bare database | Owners provide the SQL functions in §3 (or the drill boots the release artefact, check `platform.drill.app_boots`, still `skipped` at MVP) | 18, 17, 20, 26 |
-| 11 | The staging Workers answer publicly; `33` §4.1 requires Access on staging and previews | CF-11 | — |
+| 11 | The staging Workers answer publicly; `33` §4.1 requires Access on staging and previews | CF-11 | – |
 | 12 | `docs/architecture/README.md` does not index this document | Add a row under the cross-cutting documents | README owner |
 | 13 | `33` §8.7 asks U2 every minute; the free-plan interval is unconfirmed | §2 item 8 | 33 |
 

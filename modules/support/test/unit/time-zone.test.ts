@@ -1,8 +1,8 @@
 /**
  * Account-team working hours (24 §3.5, L-25). The zone is **chosen**: a staff member sets it on a named
  * member's hours, a lab reads `hours` and `timeZone` on the account-team card, and `availableNow` is computed
- * in it. A zone validated only as a non-empty string is a value the type system accepts and `Intl` rejects —
- * `Intl.DateTimeFormat` **throws `RangeError`** rather than returning anything — so it is refused at the point
+ * in it. A zone validated only as a non-empty string is a value the type system accepts and `Intl` rejects,
+ * `Intl.DateTimeFormat` **throws `RangeError`** rather than returning anything, so it is refused at the point
  * the person who typed it can still correct it. Coercing to UTC would quietly move a liaison's working day.
  */
 import { describe, expect, test } from 'vitest';

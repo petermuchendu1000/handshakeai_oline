@@ -502,7 +502,7 @@ export const GetCeilingEligibility = queryDescriptor({
  * only place the mapping exists is 16's schema, and 15 may not read `quality.*` (`00` §4, enforced by the
  * module-boundary lint), so `quality.gold_item.retired` (payload `gold_item_id, reason, decision_record_id`,
  * 16 §5.3) cannot be acted on without asking 16. This is that question, and nothing else: no reference values,
- * no rationale, no adjudication — those stay behind `GetGoldSets`, which is staff-scoped.
+ * no rationale, no adjudication, those stay behind `GetGoldSets`, which is staff-scoped.
  */
 export const ListGoldItemWorkItems = queryDescriptor({
   name: 'quality.ListGoldItemWorkItems',
@@ -595,7 +595,7 @@ export const ListOpenChallenges = queryDescriptor({
 
 /**
  * `CountAcceptedSubmissions` (14 referral eligibility and qualification, 35 R-070): how many of this practitioner's
- * submissions a Referee accepted — decisive, decided reviews banded `meets` or `exceeds`. System only (14 calls it
+ * submissions a Referee accepted, decisive, decided reviews banded `meets` or `exceeds`. System only (14 calls it
  * for `CreateReferralLink` and `QualifyReferral`); a count, never the reviews themselves.
  */
 export const CountAcceptedSubmissions = queryDescriptor({

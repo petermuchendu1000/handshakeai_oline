@@ -64,7 +64,7 @@ async function stepUpIsRecent(ctx: {
  * iam.RemoveMfaFactor (10 §5.1; E-50 "Turn off two-step sign-in"). Refused when the policy requires two-step
  * sign-in and this is the last factor: a staff member or a lab member under an MFA policy cannot opt out of it
  * from a settings page (`35` R-080). `isLastFactor` comes from the provider's factor list, which the flow has
- * just read — the database holds no factor rows.
+ * just read, the database holds no factor rows.
  */
 export const RemoveMfaFactor = defineCommand({
   name: 'iam.RemoveMfaFactor',
@@ -122,7 +122,7 @@ export const UseRecoveryCode = defineCommand({
   output: z.object({
     userId: z.uuid(),
     /**
-     * Live codes left — always 0, and deliberately so: the factors go, and the rest of the batch goes with
+     * Live codes left, always 0, and deliberately so: the factors go, and the rest of the batch goes with
      * them (`clearMfaEnrolment`), because a code issued alongside a factor must not outlive it. Kept in the
      * output because S-04 shows the number back to the person, and read from the database rather than
      * hard-coded so it stays honest if that rule ever changes.
@@ -239,7 +239,7 @@ export const RegenerateRecoveryCodes = defineCommand({
 
 /**
  * iam.ResetMfaForUser (10 §4.2 item 4, §5.1; the E-53 follow-up). A human has re-verified the person's
- * identity through 11's IDV before this runs, and the reset changes who can get into an account — so it is
+ * identity through 11's IDV before this runs, and the reset changes who can get into an account, so it is
  * **consequential** and writes a Decision Record `ACCESS/mfa_reset` with the ticket and the verification it
  * rests on. Nobody resets their own: that would be a way to shed one's own second factor.
  */
@@ -252,8 +252,8 @@ export const ResetMfaForUser = defineCommand({
      * `ACCESS/identity_reverified` is the seeded reason code for this decision (`standing.reason_codes`); there
      * is no `mfa_reset` code, and an unseeded code is refused by the recorder.
      *
-     * `FAMILY/code` is the only shape `standing.record_decision` resolves — it splits on '/' and looks the
-     * halves up in the published taxonomy — so the bare `identity_reverified` this defaulted to resolved to the
+     * `FAMILY/code` is the only shape `standing.record_decision` resolves, it splits on '/' and looks the
+     * halves up in the published taxonomy, so the bare `identity_reverified` this defaulted to resolved to the
      * family `identity_reverified` and the empty code and failed `STANDING.REASON_CODE_NOT_CURRENT`: no MFA
      * factor could be reset by staff at all. The regex stops the next bare default from compiling.
      */

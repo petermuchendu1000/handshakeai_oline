@@ -14,7 +14,7 @@ import { privacyClockTone, privacyStatusTone } from '../../../(app)/app-shell/_s
 /**
  * A-32 Ops privacy desk, `/privacy-requests` (24 §4.10; C15).
  *
- * Every request with its regime, its identity state and the statutory date a response is due — in calendar days,
+ * Every request with its regime, its identity state and the statutory date a response is due, in calendar days,
  * because statutory periods run in calendar time. The due date is shown as an absolute date and the days left are
  * stated as a fact, not as a countdown that pressures anyone.
  *

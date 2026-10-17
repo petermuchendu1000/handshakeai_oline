@@ -20,5 +20,5 @@ export function tDynamic(key: string, fallback: StandingOpsMessageKey, values: R
 }
 
 export function errorText(code: string, ref: string | null): string {
-  return hasKey(`errors.${code}`) ? t(`errors.${code}` as StandingOpsMessageKey) : t('errors.standingGeneric', { ref: ref ?? '—' });
+  return hasKey(`errors.${code}`) ? t(`errors.${code}` as StandingOpsMessageKey) : t('errors.standingGeneric', { ref: ref ?? '–' });
 }

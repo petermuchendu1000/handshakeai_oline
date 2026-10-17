@@ -1,5 +1,5 @@
 /**
- * `e2e.j6_deletion_export` — journey 6 of `32` §8, the suite `32` §12.3 and `33` §7.9 name.
+ * `e2e.j6_deletion_export`, journey 6 of `32` §8, the suite `32` §12.3 and `33` §7.9 name.
  *
  * §12.3: "Export within the due time; deletion blocked while pay is owed; every registered eraser has a receipt
  * (`erased`, `scheduled` or `held`) before `iam.confirm_account_erasures` moves the closure to `closed` and emits
@@ -16,8 +16,8 @@
  * The one half of §12.3 it cannot assert is "deletion blocked while pay is owed": a pay line cannot be made to
  * exist, because the application hand-off is broken (see `j1_practitioner_lifecycle.test.ts`), so `GetPayOwed`
  * answers zero for every practitioner in the world and the `blocked` branch of §8.5 has no input. The suite
- * asserts the guard RAN and reported no blockers rather than pretending the branch was covered —
- * `e2e.j6_deletion_export_pay_guard` — and the blocked branch is the one named skip.
+ * asserts the guard RAN and reported no blockers rather than pretending the branch was covered,
+ * `e2e.j6_deletion_export_pay_guard`, and the blocked branch is the one named skip.
  *
  * `providers are fakes` (§7.9) matters once here: `iam.CompleteAccountDeletion` takes `providerUserDeleted`,
  * which in production is the result of `AuthAdminPort.deleteUser`. There is no GoTrue in this harness, so the
@@ -31,7 +31,7 @@ import { createPersona, getWorld, signIn, type Persona, type World } from './_wo
 /**
  * `35` R-123 / `modules/iam/src/domain/registries.ts`: the code-declared registries. Spelled out here rather
  * than imported, so that a module quietly dropping off either list fails this suite instead of making a
- * deletion "complete" without erasing or an export "ready" without a part — which is the exact reason 10 gives
+ * deletion "complete" without erasing or an export "ready" without a part, which is the exact reason 10 gives
  * for the lists being code.
  */
 const ERASER_MODULES = ['iam', 'profile', 'vetting', 'labs', 'staffing', 'work', 'quality', 'pay', 'standing', 'record', 'comms', 'content', 'support', 'ops', 'platform'] as const;
@@ -85,7 +85,7 @@ describeJourney('e2e.j6_deletion_export', 'journey 6: data export and account de
       void at;
       // Measured from the row's OWN `requested_at`, not from the harness clock. `iam.RequestDataExport` writes
       // `requested_at` and `due_at` with the DATABASE clock, while `ctx.now` is the caller's, so the two differ
-      // by however far a journey has advanced its clock — measuring against the injected clock would be
+      // by however far a journey has advanced its clock, measuring against the injected clock would be
       // measuring skew, not the promise (the working agreement's hazard 1).
       const [row] = await j.sql<{ hours: string }>(
         `select (extract(epoch from (due_at - requested_at)) / 3600)::text as hours from iam.data_export_requests where id = $1`,
@@ -129,13 +129,13 @@ describeJourney('e2e.j6_deletion_export', 'journey 6: data export and account de
      * `ScheduleAccountDeletion` runs as the practitioner and reads `staffing.ListActivePlacements` for the
      * "active engagement" half of the guard. 14 gates that query `either(isSystemActor, staff('delivery_lead',
      * 'supply_ops', 'finance_preparer', 'finance_approver'))` (`modules/staffing/src/queries/
-     * list-active-placements.ts:12`) — no `isPractitioner` — so the read is refused, `readBlockerFacts` returns
+     * list-active-placements.ts:12`), no `isPractitioner`, so the read is refused, `readBlockerFacts` returns
      * `available: false`, and `closureBlockers` adds `engagements_unknown`. Failing closed is right (AP11), but
      * the fact is knowable: it is the subject's own placement list. Exactly the same shape as 14's gate on
      * `GetPanelFacts` (see `j1_practitioner_lifecycle.test.ts`). OWED by 14.
      *
      * §8.5's own `blocked → scheduled : ReevaluateAccountClosure` is the production route out, and it runs as a
-     * system actor, so the journey continues through it rather than stopping — and both facts are asserted.
+     * system actor, so the journey continues through it rather than stopping, and both facts are asserted.
      */
     const reevaluated = await j.command(iam.ReevaluateAccountClosure, j.systemActor('iam.reevaluate_account_closures'), { closureId });
     reevaluateStatus = reevaluated.ok ? ((reevaluated.value as { status: string | null }).status ?? 'null') : refusal('iam.ReevaluateAccountClosure', reevaluated);
@@ -184,7 +184,7 @@ describeJourney('e2e.j6_deletion_export', 'journey 6: data export and account de
     finalStatus = closure?.status ?? 'missing';
   }, 1_800_000);
 
-  it('e2e.j6_deletion_export — export and deletion, as far as the journey runs today (32 §8, §12.3)', () => {
+  it('e2e.j6_deletion_export, export and deletion, as far as the journey runs today (32 §8, §12.3)', () => {
     report(`    steps reached: ${steps.all().map((s) => s.name).join(' → ')}`);
     report(`    closure ${closureId} ${closureStatus} → execute ${executeStatus} → ${finalStatus}; confirm ${JSON.stringify(confirmOutcome)}`);
     expect(steps.all().map((s) => s.name)).toEqual(
@@ -194,17 +194,17 @@ describeJourney('e2e.j6_deletion_export', 'journey 6: data export and account de
     );
   });
 
-  it('e2e.j6_deletion_export_cooling_off_clock — §8.2 cannot be executed below the browser: the command waits on ctx.now and the write waits on the DATABASE clock', () => {
+  it('e2e.j6_deletion_export_cooling_off_clock, §8.2 cannot be executed below the browser: the command waits on ctx.now and the write waits on the DATABASE clock', () => {
     if (executeStatus === 'executing') {
       report('    the deletion executed: the two clocks agree');
       return;
     }
     /**
      * DEFECT, found by running this. `iam.ExecuteAccountDeletion` checks the cooling-off twice: once with
-     * `mayExecute(status, coolingOffEndsAt, ctx.now)` — the command's own clock — and once inside
+     * `mayExecute(status, coolingOffEndsAt, ctx.now)`, the command's own clock, and once inside
      * `markClosureExecuting`, whose UPDATE is `... and cooling_off_ends_at <= now()`
      * (`modules/iam/src/infra/account-repo.ts:234`), the DATABASE clock. An injected clock moves the first and
-     * not the second, so the update matches no row and the command answers `IAM.INVALID_STATE` — the same code
+     * not the second, so the update matches no row and the command answers `IAM.INVALID_STATE`, the same code
      * it gives for a cancelled or already-executing closure, with nothing to say the clock is the reason.
      *
      * Consequence: no test, seeder or journey can execute a deletion without waiting the real cooling-off days,
@@ -217,20 +217,20 @@ describeJourney('e2e.j6_deletion_export', 'journey 6: data export and account de
     report(`    [BLOCKED] iam.ExecuteAccountDeletion → ${executeStatus} with the closure \`scheduled\`, no blockers, and the injected clock past cooling-off`);
   });
 
-  it('e2e.j6_deletion_export_due_time — the export promises a due instant, and it is the published number of hours away, not a guess', () => {
+  it('e2e.j6_deletion_export_due_time, the export promises a due instant, and it is the published number of hours away, not a guess', () => {
     expect(exportRequestId).toMatch(/^[0-9a-f-]{36}$/);
     expect(exportDueHours, 'no value for `iam.data_export_due_hours` is published, so the 48-hour promise of §8.1 is not a number the command can state').toBeGreaterThan(0);
     const hours = exportDueHoursMeasured;
     report(`    export due at ${exportDueAt}, ${hours.toFixed(2)}h after the row's own requested_at; published due hours ${exportDueHours}`);
     // The due instant is computed from the command's own clock, so it is the published hours ahead of the
-    // instant the request was made — within the few seconds the journey's clock ticks on each read.
+    // instant the request was made, within the few seconds the journey's clock ticks on each read.
     expect(hours, `the export's due_at is ${hours.toFixed(2)}h after its requested_at, but the published promise is ${exportDueHours}h`).toBe(exportDueHours);
   });
 
-  it('e2e.j6_deletion_export_exporter_registry — every module on 10\'s exporter registry has its ExportPractitionerData query registered in the composition root', () => {
+  it('e2e.j6_deletion_export_exporter_registry, every module on 10\'s exporter registry has its ExportPractitionerData query registered in the composition root', () => {
     // §8.1: "a registered exporter that fails blocks `ready`: the 48-hour promise is a promise about the WHOLE
-    // archive". A module whose query the composition root never registered cannot fail — it answers
-    // QUERY_NOT_REGISTERED — so the archive would silently miss a part. Asserted against the real registry.
+    // archive". A module whose query the composition root never registered cannot fail, it answers
+    // QUERY_NOT_REGISTERED, so the archive would silently miss a part. Asserted against the real registry.
     const missing = EXPORTER_MODULES.filter((m) => !j.registry.has(`${m}.ExportPractitionerData`));
     report(`    exporter queries registered: ${EXPORTER_MODULES.length - missing.length}/${EXPORTER_MODULES.length}${missing.length === 0 ? '' : `; missing ${missing.join(', ')}`}`);
     /**
@@ -250,12 +250,12 @@ describeJourney('e2e.j6_deletion_export', 'journey 6: data export and account de
     expect(fixed, `these exporters are now registered; delete them from KNOWN_MISSING: ${fixed.join(', ')}`).toEqual([]);
   });
 
-  it('e2e.j6_deletion_export_pay_guard — a practitioner closing their own account is blocked `engagements_unknown`, because 14 refuses them their own placement list', () => {
+  it('e2e.j6_deletion_export_pay_guard, a practitioner closing their own account is blocked `engagements_unknown`, because 14 refuses them their own placement list', () => {
     report(`    schedule → ${closureStatus} blockers ${JSON.stringify(closureBlockers)}; reevaluate as system → ${reevaluateStatus}`);
     const kinds = closureBlockers.map((b) => String(b['kind'])).sort();
     if (closureStatus === 'scheduled') {
       expect(kinds, 'the closure is scheduled but reports blockers').toEqual([]);
-      report('    14 now admits the practitioner to ListActivePlacements; the defect below is fixed — delete the branch');
+      report('    14 now admits the practitioner to ListActivePlacements; the defect below is fixed, delete the branch');
       return;
     }
     /**
@@ -267,16 +267,16 @@ describeJourney('e2e.j6_deletion_export', 'journey 6: data export and account de
      * OWED by 14.
      *
      * §8.5's `blocked → scheduled : ReevaluateAccountClosure` is the way out and runs as a system actor, which is
-     * why the journey continues — asserted, so the workaround is visible as one.
+     * why the journey continues, asserted, so the workaround is visible as one.
      */
     expect(kinds, 'the closure is blocked for a reason other than the unreadable placement list; report the new blocker').toEqual(['engagements_unknown']);
     expect(reevaluateStatus, 'iam.ReevaluateAccountClosure as a system actor did not clear the blocker, so there is no route out of `blocked` at all').toBe('scheduled');
-    // And §12.3's own half — "deletion blocked while pay is owed" — is NOT what happened here: pay was readable
+    // And §12.3's own half, "deletion blocked while pay is owed", is NOT what happened here: pay was readable
     // and zero. The blocked branch this journey exercises is the wrong one, and the skipped test below says so.
     expect(kinds, 'this run blocked on pay, which would make the skipped test below wrong').not.toContain('pay_owed');
   });
 
-  it('e2e.j6_deletion_export_cooling_off — a scheduled closure cannot execute before its cooling-off ends', () => {
+  it('e2e.j6_deletion_export_cooling_off, a scheduled closure cannot execute before its cooling-off ends', () => {
     expect(
       earlyExecuteRefusal,
       'iam.ExecuteAccountDeletion ran before the cooling-off period ended, so D-23\'s cooling-off is not enforced by the command',
@@ -284,7 +284,7 @@ describeJourney('e2e.j6_deletion_export', 'journey 6: data export and account de
     report(`    early execute refused: ${earlyExecuteRefusal}`);
   });
 
-  it('e2e.j6_deletion_export_erasure_receipts — a closure reaches `closed` only when EVERY registered eraser has a receipt (35 R-123, I-10-18)', () => {
+  it('e2e.j6_deletion_export_erasure_receipts, a closure reaches `closed` only when EVERY registered eraser has a receipt (35 R-123, I-10-18)', () => {
     const outstanding = ERASER_MODULES.filter((m) => !receiptModulesBeforeConfirm.includes(m));
     report(`    receipts before confirmation: ${receiptModulesBeforeConfirm.join(', ') || 'none'}`);
     report(`    outstanding erasers: ${outstanding.join(', ') || 'none'}`);
@@ -306,7 +306,7 @@ describeJourney('e2e.j6_deletion_export', 'journey 6: data export and account de
       return;
     }
     // The rule, asserted in the direction that matters: NOT closed while an eraser is outstanding. This is the
-    // C15 half — "deleted" is never claimed on a module's silence.
+    // C15 half, "deleted" is never claimed on a module's silence.
     expect(finalStatus, `the closure is \`${finalStatus}\` although ${outstanding.length} registered erasers have written no receipt (${outstanding.join(', ')}). R-123 and I-10-18 require \`erasing\` until every one has.`).not.toBe('closed');
     expect(confirmOutcome.closed, 'iam.ConfirmAccountErasures closed a closure with outstanding erasers').toBe(0);
     expect(confirmOutcome.stillErasing, 'iam.ConfirmAccountErasures neither closed nor kept the closure erasing, so it did not see it at all').toBeGreaterThan(0);
@@ -316,7 +316,7 @@ describeJourney('e2e.j6_deletion_export', 'journey 6: data export and account de
     if (reported !== undefined) expect([...reported].sort()).toEqual([...outstanding].sort());
   });
 
-  it('e2e.j6_deletion_export_contact_values_erased — the practitioner\'s contact values are gone from iam once the closure is executed (C15)', async () => {
+  it('e2e.j6_deletion_export_contact_values_erased, the practitioner\'s contact values are gone from iam once the closure is executed (C15)', async () => {
     const rows = await j.sql<{ n: string; with_value: string }>(
       `select count(*)::text as n, count(*) filter (where value_sha256 is not null)::text as with_value
          from iam.contact_points where user_id = $1`,
@@ -334,7 +334,7 @@ describeJourney('e2e.j6_deletion_export', 'journey 6: data export and account de
     expect(rows[0]?.with_value, 'a contact point still carries its hashed value after the account was deleted (C15, 10 §4.7)').toBe('0');
   });
 
-  it('e2e.j6_deletion_export_sessions_revoked — every session of the deleted account is revoked', async () => {
+  it('e2e.j6_deletion_export_sessions_revoked, every session of the deleted account is revoked', async () => {
     const rows = await j.sql<{ n: string; live: string }>(
       `select count(*)::text as n, count(*) filter (where revoked_at is null)::text as live from iam.session_contexts where user_id = $1`,
       [subject.userId],
@@ -348,7 +348,7 @@ describeJourney('e2e.j6_deletion_export', 'journey 6: data export and account de
     expect(rows[0]?.live, 'a session of the deleted account is still live (§8.2 "revoke sessions")').toBe('0');
   });
 
-  it('e2e.j6_deletion_export_journal_balanced — the journal balances after every step of journey 6', () => {
+  it('e2e.j6_deletion_export_journal_balanced, the journal balances after every step of journey 6', () => {
     for (const s of steps.all()) {
       expect(s.journalImbalanceMinor, `after step "${s.name}" the journal was out by ${s.journalImbalanceMinor} minor units over ${s.journalLines} postings (M1)`).toBe('0');
     }
@@ -361,14 +361,14 @@ describeJourney('e2e.j6_deletion_export', 'journey 6: data export and account de
    * BLOCKED BY: no pay line can exist for any practitioner in this world. `vetting.ConvertApplicationIntent`
    * answers `VETTING.C1_STEP_TEMPLATE_INVALID` for every first checklist (the seeded `vetting.step_templates`
    * exceed the seeded `C1.unpaid_step_max_seconds`; see `e2e.j1_practitioner_lifecycle_application_blocked`), so
-   * no application, no qualification brief, no Work log, no pay line — and `pay.GetPayOwed` answers zero for
+   * no application, no qualification brief, no Work log, no pay line, and `pay.GetPayOwed` answers zero for
    * everybody. `pay.CreateAdjustment` could not be used instead without inventing an amount nobody owes.
    *
    * `e2e.j6_deletion_export_pay_guard` above asserts the guard ran and reported nothing, so the gap is visible
    * rather than implied.
    */
   it.skip(
-    'e2e.j6_deletion_export_blocked_while_owed — §8.5\'s blocked closure and its release on pay.balance.settled — BLOCKED BY no pay line being creatable in any world: vetting.ConvertApplicationIntent answers VETTING.C1_STEP_TEMPLATE_INVALID {"violations":["profile:240>120","credentials:300>120","identity:180>120"]}, so GetPayOwed is zero for every practitioner',
+    'e2e.j6_deletion_export_blocked_while_owed, §8.5\'s blocked closure and its release on pay.balance.settled, BLOCKED BY no pay line being creatable in any world: vetting.ConvertApplicationIntent answers VETTING.C1_STEP_TEMPLATE_INVALID {"violations":["profile:240>120","credentials:300>120","identity:180>120"]}, so GetPayOwed is zero for every practitioner',
     () => {
       expect.fail('unreachable: see e2e.j1_practitioner_lifecycle_application_blocked');
     },
@@ -383,7 +383,7 @@ describeJourney('e2e.j6_deletion_export', 'journey 6: data export and account de
    * statement that the file half of §8.1 belongs to the browser `journeys` project.
    */
   it.skip(
-    'e2e.j6_deletion_export_download — §8.1\'s re-authenticated download and signed URL — BLOCKED BY no declared fake for 26\'s storage port: the R2 credentials come from process.env and the port fails closed, so no archive file can be registered below the browser (OWED to 33 §7.9)',
+    'e2e.j6_deletion_export_download, §8.1\'s re-authenticated download and signed URL, BLOCKED BY no declared fake for 26\'s storage port: the R2 credentials come from process.env and the port fails closed, so no archive file can be registered below the browser (OWED to 33 §7.9)',
     () => {
       expect.fail('unreachable: 26 has no injectable storage fake in the composition root');
     },

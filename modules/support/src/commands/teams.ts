@@ -77,7 +77,7 @@ export const SetAccountTeamMember = defineCommand({
     const accountTeamId = team?.id ?? null;
     if (accountTeamId === null) return fail(SUPPORT_ERRORS.notFound);
     return ctx.asWriter('support', async (w) => {
-      // Replace the active holder of the slot (same project scope) — the trigger enforces the unique slot.
+      // Replace the active holder of the slot (same project scope), the trigger enforces the unique slot.
       for (const m of await membersOf(w, input.labOrgId, true)) {
         if (m.slot === input.slot && !m.isDeputy && (m.projectId ?? null) === (input.projectId ?? null)) await endMember(w, m.id);
       }
@@ -198,7 +198,7 @@ export async function assignAdvocateCore(ctx: CommandContext, input: { scopeKind
       for (const caseId of await openCasesOf(ctx.tx, caseType, input.practitionerId)) {
         const ex = await ctx.query(GetConflictExclusions, ctx.tx, { caseType, caseId });
         if (!ex.ok) return fail({ ...SUPPORT_ERRORS.advocateExcluded, details: { reason: 'exclusions_unavailable' } });
-        // The exclusions name user ids; the advocate's staff member maps to a user — fail closed if excluded.
+        // The exclusions name user ids; the advocate's staff member maps to a user, fail closed if excluded.
         const { advocateUserId } = await import('../infra/cases');
         const userId = await advocateUserId(ctx.tx, input.advocateStaffMemberId);
         if (userId !== null && ex.value.some((e) => e.userId === userId)) return fail({ ...SUPPORT_ERRORS.advocateExcluded, details: { caseId } });

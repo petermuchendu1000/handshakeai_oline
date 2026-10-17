@@ -5,15 +5,15 @@
 -- The sibling of `staffing_demand_and_work_actions.test.sql`, and for the same reason: a catalogue row is not the
 -- claim worth testing. The claim is that the Decision Record each command records now WRITES, through the real
 -- `standing.record_decision`, with the action, reason code, commitments, subject type and actor kind that command
--- actually passes. No module integration harness can prove this — every one of them stubs the `DecisionRecorder`,
+-- actually passes. No module integration harness can prove this, every one of them stubs the `DecisionRecorder`,
 -- which is how twenty-six uncatalogued actions sat under green suites.
 --
 -- Before these two migrations all sixteen answered `STANDING.UNKNOWN_ACTION`, and since no `consequential`
 -- command may write without its DR, not one of them could complete:
---   * 11 — identity verification on every path (the vendor webhook could not record a pass, so a practitioner who
+--   * 11, identity verification on every path (the vendor webhook could not record a pass, so a practitioner who
 --     verified successfully stayed `processing` for ever), credential verification on every outcome, the
 --     two-person forgery referral, credential expiry, and background-check clears;
---   * 14 — every ending notice issued under `client_paused`, `client_scope_reduced`, `engagement_complete`,
+--   * 14, every ending notice issued under `client_paused`, `client_scope_reduced`, `engagement_complete`,
 --     `practitioner_request` or `quality`, which is five of the seven reasons, so C2 Notice and Wind-Down Pay had
 --     no path at all.
 --
@@ -32,7 +32,7 @@ select is((select count(*)::int from standing.decision_action_types
                                       'IDV/refer_ts','IDV/name_change','BGC/clear'])), 11,
           'standing.profile_decision_actions_seeded: all eleven actions of 11 sections 3.3, 3.4, 3.6 and 9.1 are catalogued to profile');
 
--- Three of these eleven are invisible to the module-graph check's literal scan — `profile.decisionActionFor()`
+-- Three of these eleven are invisible to the module-graph check's literal scan, `profile.decisionActionFor()`
 -- returns them, so they reach `recordDecision` as a bare identifier and appeared on no backlog.
 select is((select count(*)::int from standing.decision_action_types
             where owning_module = 'profile'
@@ -64,7 +64,7 @@ select results_eq(
 
 -- `is_c4` makes the kernel demand BOTH an evidence citation and a review route. Not one of the sixteen commands
 -- passes `reviewRoute`, and `reviewRoute` is `{type, slaCode}` with both required while NO account-review SLA
--- definition exists — so a true flag would refuse the very commands these rows exist to unblock. Both migration
+-- definition exists, so a true flag would refuse the very commands these rows exist to unblock. Both migration
 -- headers report that gap and name what closes it. This assertion pins the deliberate state, so flipping a flag
 -- without the route fails here rather than in production.
 select is((select count(*)::int from standing.decision_action_types
@@ -317,7 +317,7 @@ select throws_like($$ select pg_temp.dr('profile', 'IDV/refer_ts', 'IDV/suspecte
                    'standing.profile_decision_actions_seeded: IDV/refer_ts is refused without its second approver (11 section 3.4)');
 
 -- X6: an adverse ending from a job with no human approval behind it. This is why `is_adverse` is true on the
--- three endings that take work away — the flag, not the command, is what makes the rule hold in the kernel.
+-- three endings that take work away, the flag, not the command, is what makes the rule hold in the kernel.
 select throws_like($$ select pg_temp.dr('staffing', 'ENG-END/client_scope_reduced', 'ENG-END/client_scope_reduced', 'ending_notice',
                         jsonb_build_object('kind', 'system', 'systemJob', 'staffing.run_ending_notice_batches'),
                         array['C2'], 'A job ended the placement with no approved batch behind it.') $$,

@@ -87,7 +87,7 @@ export const StartFreezeComputation = defineCommand({
    * there is nothing to start. Asking for a quarter is a sweep and reports a clean no-op in that case, the way
    * `pay.close_cycle` answers `{ closedCycleId: null }`: a commitment-critical job that fails every day would
    * bury the one real failure. Asking for a specific `freezeId` is an exact request and still fails when that
-   * freeze does not exist. A missing published method is never skipped — once a freeze is open and due, that is a
+   * freeze does not exist. A missing published method is never skipped, once a freeze is open and due, that is a
    * real failure of a C6 commitment (20 §4.4).
    */
   handler: async (ctx, input) => {

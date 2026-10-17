@@ -299,7 +299,7 @@ export const CreateRedirect = defineCommand({
 
 /**
  * `SyncContentRelease` (§4.1, §5.1): the post-deploy hook. One transaction per command, not per manifest; a
- * failure leaves the registry stale and the release `content_unsynced` — the site keeps serving the new bundle and
+ * failure leaves the registry stale and the release `content_unsynced`, the site keeps serving the new bundle and
  * the deploy pipeline retries (§4.1 step 6, ADR-0032, 35 R-143).
  */
 export const SyncContentRelease = defineCommand({

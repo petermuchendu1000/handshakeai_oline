@@ -4,7 +4,7 @@
  * (the read `deploy-production.yml` gates on, 33 §5.4).
  *
  * The guard test is also the fail-closed proof with a real database behind it: 26's own harness registers 26's
- * queries only, so 17's `pay.ListPayRuns` and 20's `ledger.GetFreezePanel` answer `queryNotRegistered` here —
+ * queries only, so 17's `pay.ListPayRuns` and 20's `ledger.GetFreezePanel` answer `queryNotRegistered` here,
  * exactly what a release that dropped a module's registration would do in production. The guard must then report
  * those windows `unavailable` AND blocking, never an empty `windows[]`.
  */
@@ -28,7 +28,7 @@ test('platform.ci_caller_opens_its_own_job_run: one row per attempt, one success
 
     const first = await claim();
     expect(first).not.toBeNull();
-    // A retried CI step after a failure must run again, as attempt 2 — not collide on the unique index.
+    // A retried CI step after a failure must run again, as attempt 2, not collide on the unique index.
     const second = await claim();
     expect(second).not.toBeNull();
     const rows = await h.sql<{ attempt: number; status: string; trigger_kind: string }>(

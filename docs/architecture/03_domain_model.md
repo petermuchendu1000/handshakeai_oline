@@ -826,14 +826,14 @@ One name per concept. **Code name** is the identifier used in tables, events and
 | Applicant | A practitioner whose admission to a panel is not yet decided; a status, not a separate entity | `application.status` | "Applicant" on pre-admission pages | candidate (to practitioners) |
 | Level | A step on the published ladder: Practitioner → Senior Practitioner → Referee → Standards Author → Panel Lead (C18) | `level` (`practitioner`, `senior_practitioner`, `referee`, `standards_author`, `panel_lead`) | Level names as written | rank, tier, badge |
 | Referee | A practitioner at Referee level or above, qualified in a field, who reviews peers' work (C10) | `referee_qualification` | "Referee"; shown to practitioners as role + level + stable pseudonymous Referee ID (D-40) | QM, reviewer (alone), grader |
-| Second Referee | A different field-qualified Referee who decides a challenge | `challenge.second_referee_id` | "a second Referee in your field" | — |
+| Second Referee | A different field-qualified Referee who decides a challenge | `challenge.second_referee_id` | "a second Referee in your field" | – |
 | Standards Author | Level that drafts and versions Standards with labs | `level = standards_author` | "Standards Author" | rubric writer |
 | Panel Lead | Top level; leads a field panel, signs reference letters | `level = panel_lead` | "Panel Lead" | manager, supervisor |
 | Lab | A client organisation; the tenant | `lab_org` | Practitioners see the **sector** ("Frontier AI lab") unless the client may be named (C13, D-74) | customer (in practitioner UI) |
-| Lab user | A person acting for a lab, with a lab role | `lab_membership` | Role names per L-21 | — |
+| Lab user | A person acting for a lab, with a lab role | `lab_membership` | Role names per L-21 | – |
 | Staff | A person acting for Pantheons AI in the ops console, with time-bound grants | `staff_member` | Role names per A-29 ("Delivery lead", "Vetting reviewer"…) | "our team" in classification-sensitive copy (playbook §10.2) |
-| Independent reviewer | Staff (possibly external) eligible to decide an appeal because they were not involved | `staff_member` with `appeals_reviewer` grant | "a person who was not involved in the original decision" | — |
-| Practitioner Advocate | Named staff role who helps practitioners and never decides their case (D-49) | `advocate_assignment` | "Practitioner Advocate" | — |
+| Independent reviewer | Staff (possibly external) eligible to decide an appeal because they were not involved | `staff_member` with `appeals_reviewer` grant | "a person who was not involved in the original decision" | – |
+| Practitioner Advocate | Named staff role who helps practitioners and never decides their case (D-49) | `advocate_assignment` | "Practitioner Advocate" | – |
 | Actor | Whoever performs a command: practitioner, lab member, staff, API key, system | `actor` | not shown | user (ambiguous) |
 | Pseudonym | Stable per-audience code standing in for a practitioner's identity | `pseudonym` | `P-7Q2K` for labs; `RF-…` Referee ID for practitioners | initials avatars |
 
@@ -841,11 +841,11 @@ One name per concept. **Code name** is the identifier used in tables, events and
 
 | Term | Definition | Code name | UI label and notes | Avoid |
 |---|---|---|---|---|
-| Project | A lab's contracted body of work, governed by a SOW, with a phase | `project` | Labs see "Project"; practitioners never see the word | — |
+| Project | A lab's contracted body of work, governed by a SOW, with a phase | `project` | Labs see "Project"; practitioners never see the word | – |
 | Engagement | A staffed offering of work within a project, with stated terms: rate and unit, hours/week, expected length, notice days, monitoring policy, sector; a project has one or more | `engagement` | "Engagement" to practitioners, always with length and notice terms | project (to practitioners), job, gig, role |
 | Engagement listing | The public page for an open engagement (M-05) | `engagement_listing` | Marketing board and cards are labelled "Open briefs" (blueprint M-04); see open question Q-1 | job post |
 | Panel | A field-based pool of admitted practitioners; opens only when forecast work supports it (C7) | `panel` | "Panel" | talent pool, network (for the pool), waiting list |
-| Panel spec | A project's requirements for its practitioners (L-07) | `panel_spec` | "Panel requirements" | — |
+| Panel spec | A project's requirements for its practitioners (L-07) | `panel_spec` | "Panel requirements" | – |
 | Project panel | The practitioners placed on a project's engagements; derived from placements, not stored | (query) | "Panel" in the lab portal | team |
 | Admission | Acceptance into a panel (or onto its waitlist) by a human decision (C8) | `vetting_decision` (`admit`, `waitlist`) | "admitted", "in line for the next opening" | approved, hired |
 | Waitlist | Ordered admitted-but-waiting entries when a panel is at capacity, or pre-account subscriptions (M-19) | `panel_membership.status = waitlisted`; `waitlist_subscription` | "You're in line for the next opening" / "Notify me" | "waiting list" (banned), empty queue |
@@ -855,15 +855,15 @@ One name per concept. **Code name** is the identifier used in tables, events and
 | Brief | One item issued to one practitioner in one role, with its estimate, rate and pinned Standard version (`BR-…`); the brief *is* the assignment | `brief` | "Brief" | task (to practitioners), job, HIT, assignment |
 | Brief type | The kind of judgment: pairwise, ranked, rubric grading, rubric authoring, reference response, code; the purpose of a brief (production, qualification, calibration, training, ceiling, realism, gold check) is `briefs.purpose` | `brief_type` (`pairwise`, `ranked`, `rubric_grade`, `rubric_author`, `reference_response`, `code`) | "Pairwise preference", "Standard grading", …. The codes are canonical in schema and code; blueprint W-02–W-04 route names map to them in 15 §2.3.7 (per `35` R-009) | "rubric" in UI labels |
 | Verdict | A practitioner's judgment on a specific output: the answers to a brief's questions | `submission.answers` | "Verdict" | label, rating |
-| Submission | An immutable revision of a brief's verdict at the moment it was submitted (rework creates a new revision) | `submission` | "Submitted" | — |
+| Submission | An immutable revision of a brief's verdict at the moment it was submitted (rework creates a new revision) | `submission` | "Submitted" | – |
 | Item verdict | The final accepted verdict for an item, and how it was reached | `item_verdict` | Labs: "accepted verdict" | final label |
 | Work log | The output-based record of time on a brief or other paid subject (C9) | `work_session`, `work_log_event` | "Work log" | timer, time tracking, monitoring, activity |
 | Hold (Work log) | Automatic stop of the Work log after idle, recoverable with "Add time" | `work_log_event.type = held_idle` | "Work log held" | idle penalty |
-| Skip | Leaving a brief unanswered with a reason; never scored; time paid | `skip` | "Skip brief" | — |
+| Skip | Leaving a brief unanswered with a reason; never scored; time paid | `skip` | "Skip brief" | – |
 | Problem report | A practitioner's report that a brief is broken, unclear, harmful or inaccessible (W-08) | `problem_report` | "Report a problem" | ticket (it is not support) |
 | Standard | The lab's versioned, clause-structured guideline and scoring scheme | `standard`, `standard_version`, `standard_clause` | "Standard v3.2", clauses shown as "§4.2" | rubric (in UI), guidelines (alone), instructions |
 | Standard release | Publishing a new Standard version with reason, effective date and grace (C3) | `standard_release` | "Standards change notice" | silent update |
-| Rule Lock | Work is judged against the Standard version it started under; changes need notice, reason and grace (C3) | rule, enforced in 13/15/16 | "Rule Lock" | — |
+| Rule Lock | Work is judged against the Standard version it started under; changes need notice, reason and grace (C3) | rule, enforced in 13/15/16 | "Rule Lock" | – |
 | Training module | Paid lesson and knowledge check on a Standard (E-21) | `training_module` | "Standards training" | course |
 | Workflow | The routing graph from authoring to acceptance (L-06) | `workflow_version` | "Workflow" | pipeline (of people) |
 
@@ -878,9 +878,9 @@ One name per concept. **Code name** is the identifier used in tables, events and
 | Review record | A practitioner's history of Referee review outcomes with evidence (E-26) | (query over `reviews`) | "Review record" | quality score, performance |
 | Reference verdict | An adjudicated correct verdict used for accuracy and calibration | `gold_item` | "Reference verdict"; "gold set" allowed only in method notes | golden answer, ground truth (in UI) |
 | Calibration round | A paid set of briefs comparing a practitioner's verdicts with reference verdicts | `calibration_round` | "Calibration round" | test, exam |
-| Pilot | A lab's calibration batch with a go/no-go decision (L-10) | `pilot_round` | "Pilot" | — |
+| Pilot | A lab's calibration batch with a go/no-go decision (L-10) | `pilot_round` | "Pilot" | – |
 | Agreement | Inter-rater agreement with CI and n, reported against the expert ceiling; method `AGR-1` computes Krippendorff's α | `agreement_snapshot` | "Agreement coefficient (α)"; κ only where Cohen's or Fleiss' κ is the statistic actually shown; always with ceiling, n and method (per `35` R-013) | accuracy (when meaning agreement), "κ" for an α figure |
-| Expert ceiling | Human–human agreement on the same task, the reference line for agreement (16 §4.9 definition; per `35` R-012) | `agreement_snapshot.ceiling`, `ceiling_references` | "Expert ceiling" | — |
+| Expert ceiling | Human–human agreement on the same task, the reference line for agreement (16 §4.9 definition; per `35` R-012) | `agreement_snapshot.ceiling`, `ceiling_references` | "Expert ceiling" | – |
 | Authenticity signal | A non-decisive indicator of possible AI substitution or fraud | `authenticity_signal` | Not shown to practitioners unless it becomes evidence in an account review | detector result, "irregular activity" |
 | Lab issue | Lab feedback routed through Referees (L-14) | `lab_issue` | "Issue" in the lab portal | complaint |
 
@@ -890,34 +890,34 @@ One name per concept. **Code name** is the identifier used in tables, events and
 |---|---|---|---|---|
 | Pay | Money owed and paid to practitioners | `pay_line`, `payout` | "Pay" | payout (in UI), earnings opportunity, "up to $X" |
 | Pay sheet | The published pay-setting method and rates (C17) | `rate_method_version`, `rate_card` | "Pay sheet" | rate card (in UI) |
-| Rate Lock | No rate reduction during a placement (C3) | `placement.locked_rate` | "Rate Lock" | — |
-| Whole-Time Pay | Every required minute is paid, overrun included up to a published cap (C1) | rule in 17 | "Whole-Time Pay" | — |
-| Pay line | An append-only entitlement line of a given type | `pay_line` | Statement "line" (Brief · Paid qualification · Standards training · Calibration · Referee review · Wind-down · Late-pay credit · Adjustment · Held aside) | — |
-| Pending | Pay accrued but not yet in a sent run; sub-states "Submitted (awaiting review)" and "Accepted (will be paid)" (D-26) | `pay_line_event` status | "Pending" with sub-state | — |
+| Rate Lock | No rate reduction during a placement (C3) | `placement.locked_rate` | "Rate Lock" | – |
+| Whole-Time Pay | Every required minute is paid, overrun included up to a published cap (C1) | rule in 17 | "Whole-Time Pay" | – |
+| Pay line | An append-only entitlement line of a given type | `pay_line` | Statement "line" (Brief · Paid qualification · Standards training · Calibration · Referee review · Wind-down · Late-pay credit · Adjustment · Held aside) | – |
+| Pending | Pay accrued but not yet in a sent run; sub-states "Submitted (awaiting review)" and "Accepted (will be paid)" (D-26) | `pay_line_event` status | "Pending" with sub-state | – |
 | Hold / held aside | Specific disputed lines kept aside, never forfeited without a human fraud finding (C5) | `hold` | "Held aside" | withheld, frozen, clawed back |
 | Pay query | A practitioner's dispute about specific statement lines | `pay_dispute` | "Pay query" (`PQ-…`) | dispute (in UI), complaint |
-| Pay cycle | A period with a published cutoff and pay date | `pay_cycle` | "Pay cycle" | — |
+| Pay cycle | A period with a published cutoff and pay date | `pay_cycle` | "Pay cycle" | – |
 | Pay run | The batch that sends a cycle's pay; two-person approval | `pay_run` | Staff only | payroll (classification risk) |
 | Statement | The immutable per-cycle document of a practitioner's lines | `statement` | "Pay statement" | invoice (practitioners are not invoicing at MVP) |
 | Wind-down pay | Pay in lieu of the notice shortfall: shortfall days × expected hours × locked rate (C2, D-27) | `pay_line.type = wind_down` | "Wind-down pay" | severance (D-11) |
-| Late-pay credit | Automatic compensation when pay misses the published date (C5, D-28) | `pay_line.type = late_credit` | "Late-pay credit" | — |
+| Late-pay credit | Automatic compensation when pay misses the published date (C5, D-28) | `pay_line.type = late_credit` | "Late-pay credit" | – |
 
 ### 5.5 Standing and accountability
 
 | Term | Definition | Code name | UI label and notes | Avoid |
 |---|---|---|---|---|
-| Good Standing | The due-process package: Notice · Reasons · Review · Paid in full (C2, C4, C5); also the default status | `standing_status = good_standing` | "Good Standing" (not "guarantee" until counsel confirms, playbook §7.1) | — |
-| Standing status | Projection with four states matching the four colours | `standing_status` | `good_standing` (standing), `notice` (notice), `review` (review), `restricted` (restricted) | — |
+| Good Standing | The due-process package: Notice · Reasons · Review · Paid in full (C2, C4, C5); also the default status | `standing_status = good_standing` | "Good Standing" (not "guarantee" until counsel confirms, playbook §7.1) | – |
+| Standing status | Projection with four states matching the four colours | `standing_status` | `good_standing` (standing), `notice` (notice), `review` (review), `restricted` (restricted) | – |
 | Ending notice | Notice that a placement ends, with days, wind-down amount, reason and contact (C2) | `ending_notice` | "Engagement notice" / "Your engagement ends on …" | offboarding, termination, deactivation |
-| Change notice | Notice of a Standard, rate (up) or timeline change on an engagement (E-25) | `engagement_notice` | "Notice" with date and reason | — |
+| Change notice | Notice of a Standard, rate (up) or timeline change on an engagement (E-25) | `engagement_notice` | "Notice" with date and reason | – |
 | Account review | A case shown to the practitioner with specific reasons, evidence, scope and pay effect (C4) | `account_review` | "Account review" (`AR-…`) | investigation (to practitioners), suspension, "irregular activity" |
 | Restriction | A scoped limit on access, the least restrictive that addresses the risk | `restriction` | "What's restricted / what's not" | ban, removal, deactivation |
 | Appeal | A practitioner's request for an independent human to review a decision (C4) | `appeal` | "Request a review" / "Ask for a review" | appeal (in UI headings is allowed but prefer the lexicon), final decision, no appeal |
-| Decision Record (DR) | The append-only, hash-chained record of a consequential action (`DR-…`) | `decision_record` | "Decision reference DR-…" | — |
-| Evidence item | An immutable, hashed artefact supporting a decision, visible to the practitioner unless a redaction reason applies | `evidence_item` | "Evidence" | — |
+| Decision Record (DR) | The append-only, hash-chained record of a consequential action (`DR-…`) | `decision_record` | "Decision reference DR-…" | – |
+| Evidence item | An immutable, hashed artefact supporting a decision, visible to the practitioner unless a redaction reason applies | `evidence_item` | "Evidence" | – |
 | Reason code | A controlled code with a practitioner label; never a stand-alone "quality" or "fit" | `reason_code` | The practitioner label | quality (alone), fit, calibration drift, irregular activity, performance (alone) |
-| T&S case | An internal integrity investigation that may propose a restriction | `ts_case` | Staff only; practitioners see the resulting account review | — |
-| Fraud finding | A two-person human finding; the only exception to C5 | `fraud_finding` | Named in the account review when it exists | — |
+| T&S case | An internal integrity investigation that may propose a restriction | `ts_case` | Staff only; practitioners see the resulting account review | – |
+| Fraud finding | A two-person human finding; the only exception to C5 | `fraud_finding` | Named in the account review when it exists | – |
 | SLA clock | A visible timer on a promise, in business days or hours | `sla_clock` | "Decision by Fri 25 Oct" (dates, not countdowns) | countdown |
 
 ### 5.6 Record, Ledger, governance, communications
@@ -926,20 +926,20 @@ One name per concept. **Code name** is the identifier used in tables, events and
 |---|---|---|---|---|
 | Practice Record | The practitioner's verified, portable, NDA-safe record (C11) | `record_entry` set | "Practice Record", "Record" | profile, CV, portfolio |
 | Record entry | One fact on the Record (engagement, qualification, level, letter) | `record_entry` | "Entry" | badge, achievement |
-| Verify code | A code that lets anyone verify an entry or letter without an account | `verify_code` | `R7K-2QM-9XD` | — |
+| Verify code | A code that lets anyone verify an entry or letter without an account | `verify_code` | `R7K-2QM-9XD` | – |
 | Reference letter | A letter drafted from Record facts and signed by a field Panel Lead or Referee | `reference_letter` | "Reference letter" | recommendation |
 | Open Ledger | The published, quarterly set of metrics (C6) | `ledger` module | "The Open Ledger" | transparency report, "transparent" |
 | Ledger metric | A defined, versioned figure; canonical IDs are `LG-*` only (blueprint M §0.6); A-26 `LED-*` examples map 1:1; the registry is `20` §2.3 (per `35` R-016) | `metric_definition.key` | Ledger figure with definition, as-of and n | KPI (in public UI), `LED-*` IDs |
-| Ledger figure | The UI component rendering a metric value with definition, as-of and n | (component) | — | hand-typed numbers |
+| Ledger figure | The UI component rendering a metric value with definition, as-of and n | (component) | – | hand-typed numbers |
 | Commitment | One of C1–C22 | `commitment` | Named commitment ("Rate Lock and Rule Lock") | promise (vague) |
-| Commitment Register | Status of each commitment: owner, policy, enforcing system, metric, sign-offs, claimability | `commitments` (25) | Staff (A-27); public summary v1 (D-64) | — |
-| Copy gate | A string variant switched by a commitment's claimability | `copy_gate` | Pre-live vs live copy | — |
+| Commitment Register | Status of each commitment: owner, policy, enforcing system, metric, sign-offs, claimability | `commitments` (25) | Staff (A-27); public summary v1 (D-64) | – |
+| Copy gate | A string variant switched by a commitment's claimability | `copy_gate` | Pre-live vs live copy | – |
 | Protected Assignment | Opt-in sensitive work, premium-paid, exposure-capped, with counselling (C14) | `engagement.protected`, `protected_consent` | "Protected Assignment" | harmful tasks |
-| Notification | An in-app message in the centre (E-55) | `in_app_notification` | Groups: Action needed · Pay · Standing · Engagements | — |
-| Message | Any outbound email, SMS, push or in-app copy rendered from a template version | `message` | — | — |
-| Template | A versioned, linted message definition | `template_version` | Staff only (A-30) | — |
-| Tenant | A lab organisation as the unit of data segregation | `lab_org_id` | Labs see "tenant `<id>`" on L-20 | — |
-| Security tier | Standard, Restricted, Isolated (L-02) | `project.security_tier` | Tier names | — |
+| Notification | An in-app message in the centre (E-55) | `in_app_notification` | Groups: Action needed · Pay · Standing · Engagements | – |
+| Message | Any outbound email, SMS, push or in-app copy rendered from a template version | `message` | – | – |
+| Template | A versioned, linted message definition | `template_version` | Staff only (A-30) | – |
+| Tenant | A lab organisation as the unit of data segregation | `lab_org_id` | Labs see "tenant `<id>`" on L-20 | – |
+| Security tier | Standard, Restricted, Isolated (L-02) | `project.security_tier` | Tier names | – |
 
 ---
 

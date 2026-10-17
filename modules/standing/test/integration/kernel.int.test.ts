@@ -38,8 +38,8 @@ const RecordWithdraw = defineCommand({
  * Same DR, but with a reason code no taxonomy version holds. `record_decision` joins only the **published**
  * version, so an unknown code and a code that exists only in a draft fail identically
  * (`STANDING.REASON_CODE_NOT_CURRENT`). The control is stated this way because whether a taxonomy is published is
- * ambient state of the shared database — migration 20261010590000 publishes version 1 on every fresh reset, and a
- * seeded world publishes one too — so asserting "the taxonomy is a draft" was a test that passed or failed
+ * ambient state of the shared database, migration 20261010590000 publishes version 1 on every fresh reset, and a
+ * seeded world publishes one too, so asserting "the taxonomy is a draft" was a test that passed or failed
  * depending on what else had run.
  */
 const RecordUnknownReason = defineCommand({

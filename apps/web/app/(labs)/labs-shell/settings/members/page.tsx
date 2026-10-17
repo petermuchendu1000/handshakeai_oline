@@ -30,7 +30,7 @@ import { t, tDynamic, tError } from '../../_iam/messages';
  *   · **requiring single sign-on cannot lock you out** (I-10-17). The toggle explains that we need an admin
  *     to have signed in through the identity provider first, and refuses with `IAM.SSO_UNTESTED` otherwise.
  *   · **our own staff are listed** (D-82, C16). A lab reads, by name, which Pantheons AI staff can reach its
- *     data, under which role and until when — the same facts the audit log shows, without asking us.
+ *     data, under which role and until when, the same facts the audit log shows, without asking us.
  *
  * The roles matrix is rendered from `iam.GetRolesMatrix`, i.e. from the seeded catalogue the database
  * enforces, never from hand-written copy: a matrix that drifts from the permissions is worse than none.
@@ -76,7 +76,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
   /**
    * Whether this session may change access. The settings query needs `org:configure`, so a refusal there is
-   * the honest signal that the person cannot act — better than showing forms that refuse on submit.
+   * the honest signal that the person cannot act, better than showing forms that refuse on submit.
    *
    * But "cannot act" has two very different causes, and saying the wrong one sends the person to the wrong
    * place. `app.has_lab_permission` returns false for **every** permission of a role that requires two-step
@@ -144,14 +144,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     {member.expiresAt === null ? null : <p>{t('L-21.members.expires', { date: when(member.expiresAt) })}</p>}
                   </Td>
                   <Td>{member.projectScope === 'all' ? t('L-21.members.projects.all') : t('L-21.members.projects.selected', { count: member.projectIds.length })}</Td>
-                  <Td>{member.joinedAt === null ? '—' : when(member.joinedAt)}</Td>
-                  <Td>{member.lastActiveAt === null ? '—' : when(member.lastActiveAt)}</Td>
+                  <Td>{member.joinedAt === null ? '–' : when(member.joinedAt)}</Td>
+                  <Td>{member.lastActiveAt === null ? '–' : when(member.lastActiveAt)}</Td>
                   <Td>
                     <StatusChip tone={STATUS_TONE[member.status] ?? 'notice'}>{tDynamic(`L-21.status.${member.status}`, 'L-21.status.active')}</StatusChip>
                   </Td>
                   <Td>
                     {!mayConfigure ? (
-                      '—'
+                      '–'
                     ) : (
                       <>
                         <form action={changeLabMemberRoleAction}>
@@ -226,7 +226,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   </Td>
                   <Td>
                     {!mayConfigure ? (
-                      '—'
+                      '–'
                     ) : (
                       <>
                         <form action={resendLabInvitationAction}>
@@ -457,7 +457,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   <Td>{person.roleName}</Td>
                   <Td>{when(person.startsAt)}</Td>
                   <Td>{when(person.expiresAt)}</Td>
-                  <Td>{person.justificationRef ?? '—'}</Td>
+                  <Td>{person.justificationRef ?? '–'}</Td>
                 </tr>
               ))}
             </tbody>

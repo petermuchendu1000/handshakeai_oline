@@ -3,7 +3,7 @@ import { Gallery } from '@pantheons/ui/gallery';
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-/** /ui-gallery?theme=light|dark — every @pantheons/ui component in one mood. */
+/** /ui-gallery?theme=light|dark, every @pantheons/ui component in one mood. */
 export default async function UiGalleryPage({ searchParams }: { searchParams: SearchParams }) {
   const { theme } = await searchParams;
   return (

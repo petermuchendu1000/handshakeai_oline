@@ -8,8 +8,8 @@
  *   4. For anchored days with a pending OTS proof: upgrade and UpgradeOtsReceipt (confirmed when Bitcoin-attested)
  *
  * Per-day failure isolation (00 §10): steps 2–4 run once PER CHAIN DAY, so a day whose results could not be
- * recorded no longer takes the rest of the run down with it. Each day that did record stays recorded — its
- * transaction committed — and the run ends with the first failure's code so an operator sees a cause
+ * recorded no longer takes the rest of the run down with it. Each day that did record stays recorded, its
+ * transaction committed, and the run ends with the first failure's code so an operator sees a cause
  * (`docs/runbooks/RB-05-dr-chain-mismatch.md`). A day left `anchor_pending` is picked up again by the next run
  * after `STALE_PENDING_MS`, and a day left `anchor_failed` on the next attempt number: the chain is never reported
  * as anchored without a receipt (C21), and never silently left unanchored either (C6 reproducibility).

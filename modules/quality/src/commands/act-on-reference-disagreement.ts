@@ -1,6 +1,6 @@
 /**
  * quality.ActOnReferenceDisagreement (16 §5.1, §4.7 step 5; L-10; lab researcher with `pilots:decide`): row actions on
- * items where practitioners disagree with the lab's reference — `reference_wrong` disputes the gold item (re-adjudication),
+ * items where practitioners disagree with the lab's reference, `reference_wrong` disputes the gold item (re-adjudication),
  * `clarify_standard` is shown to Standards staff (no 13 subscriber, R-032), `practitioners_wrong` marks a calibration
  * example candidate.
  */

@@ -32,7 +32,7 @@ export default async function Page() {
         <Card title={t('E-35.section.levels')}>
           {/*
             * A level is an attained standing on the Record, not a status with an outstanding/settled axis, and
-            * `StatusChip tone="standing"` gave every level — `practitioner` included — the success tick while the
+            * `StatusChip tone="standing"` gave every level, `practitioner` included, the success tick while the
             * label varied. Status colour stays reserved for Standing meaning (E-30), so the level renders as the
             * brass seal the blueprint specifies for Record entries (01 §"Record entry + seal").
             */}

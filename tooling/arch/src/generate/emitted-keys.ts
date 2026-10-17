@@ -1,21 +1,21 @@
 /**
- * What each command EMITS, against what its own descriptor declares — check 14.
+ * What each command EMITS, against what its own descriptor declares, check 14.
  *
  * Check 11 reads the consumer side: a subscriber reading a key the producer does not declare. This is the
  * producer side, and it is the authoritative one, because the emit site is where the truth is. The descriptors
  * are generated from each module's §5.3 payload cell, so a cell that is wrong about its own emitter produces a
- * contract that is wrong about it too — and nothing in the build notices, because `payload` is `.passthrough()`.
+ * contract that is wrong about it too, and nothing in the build notices, because `payload` is `.passthrough()`.
  *
  * TWO DIRECTIONS, AND THEY FAIL DIFFERENTLY.
  *
- *   emitted but NOT declared — the document UNDERSTATES the emitter. `.passthrough()` carries the key, so
+ *   emitted but NOT declared, the document UNDERSTATES the emitter. `.passthrough()` carries the key, so
  *     nothing is rejected and nothing looks wrong; every consumer is simply told the key is not there. This is
  *     what put six reads of `platform.sla_clock.*` on check 11's list while the producer had been sending all of
  *     them since `_emit_clock_event` was written, and what made `quality.agreement.computed` declare three of
  *     the six keys it sends. Quiet, and it spreads: a consumer that believes the contract writes a fallback for
  *     a value that is already there.
  *
- *   declared but NEVER emitted — the document OVERSTATES the emitter, which is the loud one. Zod treats
+ *   declared but NEVER emitted, the document OVERSTATES the emitter, which is the loud one. Zod treats
  *     `z.unknown()` as NON-optional inside an object, so a declared key no emitter sends makes every delivery
  *     fail `PLATFORM.EVENT_PAYLOAD_INVALID`, retry to `maxAttempts` and dead-letter. That is exactly what one
  *     word of prose ("subject") did to five of the seven SLA clock events, and it is why this half is reported
@@ -45,7 +45,7 @@ function sourceFiles(dir: string): string[] {
 
 /**
  * The payload keys a generated descriptor declares, by its EXPORT name (`PayHoldReleased`), plus the event type.
- * Read from `packages/contracts/src/<schema>/events.ts`, which the generator writes — so this is the contract as
+ * Read from `packages/contracts/src/<schema>/events.ts`, which the generator writes, so this is the contract as
  * it actually stands, not as a document describes it.
  */
 export interface DeclaredEvent {
@@ -97,12 +97,12 @@ function balanced(src: string, from: number, open: string, close: string): strin
 }
 
 /**
- * Keys of an object literal's own level, plus the keys of any object inside a spread at that level — because
+ * Keys of an object literal's own level, plus the keys of any object inside a spread at that level, because
  * `...(cond ? { k: v } : {})` is how every optional payload field in this codebase is written, and those keys
  * ARE emitted. Strings and comments are skipped so a colon inside either is never read as a key.
  *
- * Exported for its own unit tests: this is the one piece of check 14 that can be quietly wrong in both directions
- * — missing a conditionally spread key leaves a real undeclared field invisible, and collecting a nested object's
+ * Exported for its own unit tests: this is the one piece of check 14 that can be quietly wrong in both directions,
+ * missing a conditionally spread key leaves a real undeclared field invisible, and collecting a nested object's
  * member invents a field no event sends. Both happened while it was being written.
  */
 export function topLevelKeys(body: string, resolve?: (name: string) => readonly string[] | null): string[] {
@@ -113,7 +113,7 @@ export function topLevelKeys(body: string, resolve?: (name: string) => readonly 
   // anything deeper is a NESTED object's key and is not a payload key of its own. Without that bound the scan
   // reported `amount_minor` and `currency` out of a money object as if the event emitted them.
   let spreadAt: number | null = null;
-  // The last SIGNIFICANT character — the last one that was not whitespace and not inside a comment. A key may only
+  // The last SIGNIFICANT character, the last one that was not whitespace and not inside a comment. A key may only
   // follow an opener or a comma; `met ? ok : no` would otherwise make `ok` a key. Carried forward as the scan goes
   // rather than looked for backwards, because a look-behind over raw text reads the tail of a `// comment` as an
   // expression and so loses the first key after any commented line.
@@ -148,7 +148,7 @@ export function topLevelKeys(body: string, resolve?: (name: string) => readonly 
         prev = 'v';
         continue;
       }
-      // A SHORTHAND property — `{ …, status }` — is a key with no colon to find it by, and `profile`'s background
+      // A SHORTHAND property, `{ …, status }`, is a key with no colon to find it by, and `profile`'s background
       // check helper writes `status` exactly that way. Only at a key position, so the `ok` of `x ? ok : no` and
       // any other bare identifier in a value is never taken for one.
       const short = /^([A-Za-z_$][\w$]*)\s*(?=[,}]|$)/.exec(rest);
@@ -181,7 +181,7 @@ export function topLevelKeys(body: string, resolve?: (name: string) => readonly 
       spreadAt = depth;
       i += 3;
       prev = '.';
-      // `{ ...base, rework_round }` — the spread of a NAMED object. Its keys are emitted just as surely as the
+      // `{ ...base, rework_round }`, the spread of a NAMED object. Its keys are emitted just as surely as the
       // literal ones, and with no resolver they were simply invisible: `work.brief.resubmitted` spreads the whole
       // shared submission payload that way, so every key of it went unchecked against the descriptor.
       if (collectable && resolve) {
@@ -263,8 +263,8 @@ function skipTrivia(src: string, from: number): number {
  *
  * Deliberately file-local and deliberately shallow: a payload composed across files or built in a branch stays
  * unreadable and is REPORTED as such, which is the honest answer. Resolving these three turns seven of the eight
- * events that reported "payload not an object literal" — six of them `profile`'s background checks, whose payload
- * is one shared arrow — into payloads the check can actually read.
+ * events that reported "payload not an object literal", six of them `profile`'s background checks, whose payload
+ * is one shared arrow, into payloads the check can actually read.
  */
 function localObjectLiteral(src: string, name: string, before?: number): string | null {
   // The NEAREST binding above the use, not the first in the file: `base` is a local inside a handler and a file may
@@ -328,8 +328,8 @@ export function emitSites(): { readonly sites: EmitSite[]; readonly unreadable: 
           return obj === null ? null : topLevelKeys(obj);
         };
       for (const hit of src.matchAll(EMIT_CALL)) {
-        // A comment can sit between the descriptor and the payload — `staffing`'s waitlist emit explains its date
-        // handling right there — so trivia is skipped before asking whether the payload is a literal at all.
+        // A comment can sit between the descriptor and the payload, `staffing`'s waitlist emit explains its date
+        // handling right there, so trivia is skipped before asking whether the payload is a literal at all.
         const at = skipTrivia(src, (hit.index ?? 0) + hit[0].length);
         const line = src.slice(0, at).split('\n').length;
         const exportName = hit[1] as string;
@@ -354,7 +354,7 @@ export function emitSites(): { readonly sites: EmitSite[]; readonly unreadable: 
 }
 
 /**
- * Entries here — `<module>|<event type>|<key>` — are emitted-and-undeclared keys this check reports as WARNINGS
+ * Entries here, `<module>|<event type>|<key>`, are emitted-and-undeclared keys this check reports as WARNINGS
  * instead of errors. It exists so the check could land against a repository that already had findings.
  *
  * It is empty, and an entry is only ever added to let a NEW owner's fix land in its own commit, never to keep one.
@@ -379,7 +379,7 @@ export const KNOWN_UNDECLARED_EMITTED_KEYS: readonly string[] = [
   //   standing.account_review.decided  release_hold_ids
   //
   // Three of those reached further than their own module. `staffing.placement.rate_raised` emits `old_rate`/
-  // `new_rate` while `modules/work/src/subscribers.ts` reads `rate` — check 11 and check 14 reporting the same
+  // `new_rate` while `modules/work/src/subscribers.ts` reads `rate`, check 11 and check 14 reporting the same
   // defect from opposite ends. `work.work_session.closed`'s estimates were on check 11's backlog as a "deliberate
   // forward read 15 does not hold", which was wrong: 15 holds them and sends them. And
   // `comms.send_budget.threshold_reached`'s dedupe query reads `payload ->> 'period_start'` on its own event, a
@@ -387,7 +387,7 @@ export const KNOWN_UNDECLARED_EMITTED_KEYS: readonly string[] = [
   //
   // So the rule, for the next cell that is wrong: correct the owner's §5.3 cell and re-run
   // `pnpm --filter @pantheons/arch generate`. Never hand-edit a generated file, and never remove a key from the
-  // emitter to quieten the check — the emitter is the truth, the cell is the thing that is wrong. A field spread
+  // emitter to quieten the check, the emitter is the truth, the cell is the thing that is wrong. A field spread
   // conditionally (`...(x ? { k } : {})`) is written with a parenthetical containing "only" or "when" (optional) or
   // "null" (nullable), per `tooling/arch/src/generate/registry.ts`. Two cell-grammar traps cost a cycle each and
   // are worth knowing: a part is split on commas and semicolons, so a field followed by a prose SENTENCE ends up

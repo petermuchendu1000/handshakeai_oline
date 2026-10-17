@@ -21,7 +21,7 @@ and `platform/src/worker.ts`, so all seven were errors and `verify` could not pa
 Three facts settle it, and they were measured rather than argued:
 
 1. **`index.ts` is the one file the browser must never reach.** Line 13 is `import 'server-only';`, and
-   `33` §2.3 says that is the point — "so a client component that reaches it fails the build". Its
+   `33` §2.3 says that is the point, "so a client component that reaches it fails the build". Its
    transitive closure is 46 files including nine `src/infra/` and `@pantheons/db` → `postgres`.
    `client.ts`'s closure is 12 files, all under `src/domain/`, whose only externals are `zod` and
    `@pantheons/kernel`. Routing the workspace's imports through `index.ts` means importing the tripwire.
@@ -29,7 +29,7 @@ Three facts settle it, and they were measured rather than argued:
    and pure; the same function runs in the browser (pre-submit checklist, W §0.9) and on the server". §4.6
    step 1 has the client compute `answers_sha256` so that "what the practitioner saw is exactly what is
    submitted". Neither is built yet, and both need value imports a `server-only` graph would refuse.
-3. **`index.ts` does not export the symbols anyway** — only `manifest`, `* from './registry'` and
+3. **`index.ts` does not export the symbols anyway**, only `manifest`, `* from './registry'` and
    `WORK_ERRORS`. `answersSha256`, `baseConfigSchema`, `contentManifestSchema`, `seededOrder`, `Question`
    and `Artefact` are unreachable from it, and `@pantheons/contracts/work` has none of them either.
 
@@ -53,7 +53,7 @@ ADR, not a filename.
   from that table entirely, which is how the drift survived.
 - The duplication this averts is already a recorded cost: `apps/web/.../work-api.ts` hand-copies six route
   schemas and says a shared client-safe schema "would be better than a careful copy", tagged `[reported]`,
-  after a copy once left the Work-log meter "at zero and never moving — on the surface that decides what
+  after a copy once left the Work-log meter "at zero and never moving, on the surface that decides what
   someone is paid for". A third canonicalisation of RFC 8785 would risk the same against
   `WORK.STALE_DRAFT_HASH`, which fails a submission on one byte of disagreement.
 - The purity of `client.ts` is not self-enforcing. It holds today because the closure is `zod` and

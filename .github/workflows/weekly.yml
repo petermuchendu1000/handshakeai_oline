@@ -2,8 +2,8 @@
 #
 # 33 §5.1 lists this workflow as "Full e2e on Chromium, Firefox, WebKit and JS-off; browser journeys;
 # property tests at 10,000 runs; sandbox provider tests; dependency audit; docs drift report". It did not
-# exist, which mattered more than it looked: four of the seven Playwright projects of §7.9 — `js-off`'s
-# full pass, `resilience`, `journeys` and `cross-browser` — are "weekly" in that table and had no runner
+# exist, which mattered more than it looked: four of the seven Playwright projects of §7.9, `js-off`'s
+# full pass, `resilience`, `journeys` and `cross-browser`, are "weekly" in that table and had no runner
 # at all, so building them without this file would have been seven projects of which three ran nowhere.
 #
 # This file covers the parts that exist today and names the parts that do not, rather than inventing

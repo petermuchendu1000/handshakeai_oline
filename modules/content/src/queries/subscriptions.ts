@@ -2,7 +2,7 @@
  * `content.GetSubscriptionContact` (22, system): the facts behind the content subscription notices.
  *
  * 22 cannot send a confirmation email without this. A `visitor` recipient has no account, so the address is read
- * here at send time rather than carried in the event (22 §3.6, 00 §9.1) — `content.subscription.pending` carries
+ * here at send time rather than carried in the event (22 §3.6, 00 §9.1), `content.subscription.pending` carries
  * only the subscription id and the topic.
  *
  * Two things this deliberately does NOT do. It does not build an absolute URL: it returns the confirm and

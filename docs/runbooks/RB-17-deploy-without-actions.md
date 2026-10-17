@@ -7,7 +7,7 @@
 |---|---|
 | Trigger | GitHub Actions minutes exhausted (spending limit $0, `33` §5.5) or GitHub down, while a fix must ship |
 | Severity | P2 on its own; it exists to serve a P1 |
-| Commitments at risk | The gates this bypasses are what protect C3, C5 and C6 — the deploy freeze windows exist so a release cannot meet a pay run or a Ledger freeze mid-flight |
+| Commitments at risk | The gates this bypasses are what protect C3, C5 and C6, the deploy freeze windows exist so a release cannot meet a pay run or a Ledger freeze mid-flight |
 | Who | Founder, from the founder's machine (the approver is the local Doppler identity) |
 
 **First ask whether you can wait.** The ordinary path keeps an artefact that was tested on `main`, a
@@ -39,7 +39,7 @@ git merge-base --is-ancestor "$SHA" origin/main
 git checkout "$SHA"
 pnpm install --frozen-lockfile
 pnpm run db:lint --classify          # every new migration must classify as expand (33 §6.2)
-pnpm run check                       # lint, typecheck, unit tests — the PR gate, locally
+pnpm run check                       # lint, typecheck, unit tests, the PR gate, locally
 
 # 2. Pre-migration backup (the same script backup.yml runs).
 export DOPPLER_TOKEN=<backup service token>
@@ -96,7 +96,7 @@ curl -sf "$JOBS_BASE_URL/api/health/deep" | jq
 
 ## 5. Communication
 
-- Tell nobody nothing extra if it is clean — but record that a manual deploy happened, because the
+- Tell nobody nothing extra if it is clean, but record that a manual deploy happened, because the
   normal evidence trail (workflow run, artefact, tag) is thinner.
 - If it served a P1, the S-12 incident carries the deploy note.
 

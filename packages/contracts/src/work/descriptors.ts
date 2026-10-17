@@ -593,7 +593,7 @@ export const GetSubmissionFacts = queryDescriptor({
  * `GetEngagementTimeStats`, so a Practice Record entry can show `hours_logged` instead of null.
  *
  * C20 / C9 / D-07: this is **never** reachable by a lab member. The query is `app_system` only, the Work log is not
- * lab-readable at all, and nothing here is aggregated across people — which is exactly why it must stay off every
+ * lab-readable at all, and nothing here is aggregated across people, which is exactly why it must stay off every
  * lab surface. The owner-facing figure 19 renders is the practitioner's own time, and 19 shows it only when the
  * holder has `show_hours` on.
  */

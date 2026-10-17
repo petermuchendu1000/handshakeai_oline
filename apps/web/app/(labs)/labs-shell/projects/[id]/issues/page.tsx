@@ -12,7 +12,7 @@ import { t, tDynamic } from '../../../../../_quality/messages';
  * L-14 Issues, `/projects/:id/issues` (16 §5.2 `quality.ListLabIssues` + `quality.GetLabIssue`), with the open
  * issue in `?issue=`. An issue is routed to a Referee, the delivery lead or the Standards Author; the lab sees
  * the owner's role and the lab-visible thread. Internal messages stay internal, and no practitioner identity
- * ever appears (C9, C20) — the page states that owners and authors are roles.
+ * ever appears (C9, C20), the page states that owners and authors are roles.
  */
 export const pageId = 'L-14';
 export const dynamic = 'force-dynamic';
@@ -136,7 +136,7 @@ export default async function Page({
               <p className="pa-q-tile__label">{t('L-14.detail.items')}</p>
               <p>
                 {issue.itemIds.length === 0
-                  ? '—'
+                  ? '–'
                   : issue.itemIds.map((i) => i.slice(0, 8)).join(', ')}
               </p>
 

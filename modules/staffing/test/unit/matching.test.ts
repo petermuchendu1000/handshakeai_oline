@@ -22,7 +22,7 @@ const gate = (results: GateResult[], code: string) => results.find((g) => g.gate
 
 describe('hash', () => {
   test('sha256Hex equals node:crypto for ASCII and UTF-8 input', () => {
-    for (const text of ['', 'abc', 'é ü — 漢字', 'x'.repeat(1000)]) {
+    for (const text of ['', 'abc', 'é ü, 漢字', 'x'.repeat(1000)]) {
       expect(sha256Hex(text)).toBe(createHash('sha256').update(text, 'utf8').digest('hex'));
     }
   });

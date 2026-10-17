@@ -41,7 +41,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
                   <Td><span className="pa-mono">{m.key}</span></Td>
                   <Td>{m.name}</Td>
                   <Td><StatusChip tone={metricStatusTone(m.status)}>{m.status}</StatusChip></Td>
-                  <Td className="pa-mono">{m.currentValue ?? '—'}</Td>
+                  <Td className="pa-mono">{m.currentValue ?? '–'}</Td>
                 </tr>
               ))}
             </tbody>

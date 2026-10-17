@@ -1,5 +1,5 @@
 /**
- * `a11y` — `@axe-core/playwright` with the WCAG 2.0/2.1/2.2 A and AA tags on every page the suite
+ * `a11y`, `@axe-core/playwright` with the WCAG 2.0/2.1/2.2 A and AA tags on every page the suite
  * visits: 0 violations (01 §3.7, 33 §7.9).
  *
  * One test per page rather than one loop, so a violation names the page in the report instead of

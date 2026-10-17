@@ -19,7 +19,7 @@ rewriting it destroys the evidence. CLAUDE.md principle 2 applies without except
 2. Identify the **day** and the **first mismatching row**: `standing.verify_chain` reports the day whose
    recomputed root does not match the stored root (`18` §7).
 3. Freeze nothing automatically, but stop any work that would write more DRs for that day if you can do
-   so without blocking a commitment (you usually cannot and should not — keep going).
+   so without blocking a commitment (you usually cannot and should not, keep going).
 4. Open the incident immediately: `platform.OpenIntegrityIncident` (`modules/platform/src/commands/status.ts`).
 
 ## 2. Diagnosis
@@ -28,7 +28,7 @@ Compare three independent copies of the truth:
 
 | Source | What it gives you |
 |---|---|
-| The **external anchors** for that day (`18` §7, two timestamping services) | What root existed at anchoring time — this is the authority |
+| The **external anchors** for that day (`18` §7, two timestamping services) | What root existed at anchoring time, this is the authority |
 | The latest **backup manifests** in R2 (`manifest.json` carries the last sealed DR day and its root hash, `33` §10.2) | What root existed at each nightly dump |
 | The live database | What the chain says now |
 
@@ -41,7 +41,7 @@ Compare three independent copies of the truth:
 ## 3. Fix
 
 1. **Scheduling failure:** run the missed slot through `platform.TriggerJobManually`
-   (`standing.seal_chain_day`, then `standing.verify_chain`) — see RB-02 §3.2.
+   (`standing.seal_chain_day`, then `standing.verify_chain`), see RB-02 §3.2.
 2. **Genuine mismatch:** do not touch the rows. Record a **finding** describing the day, the first
    mismatching row, the three roots and the evidence you used. The missing or mismatching chain days are
    recorded as a finding and published in the Ledger audit trail per `18`; the external anchors prove
@@ -62,7 +62,7 @@ Compare three independent copies of the truth:
 
 - S-12 incident; `30` §12.3 for the security track. If personal data was exposed rather than lost,
   `30`'s breach assessment and its notice timings apply.
-- C15/C16 breach notice hours are **not published** (`25` §— lists `C15.breach_notice_hours` and
+- C15/C16 breach notice hours are **not published** (`25` §… lists `C15.breach_notice_hours` and
   `C16.lab_breach_notice_hours` as pending Legal, D-84). Do not promise a window: see
   `docs/founder_decisions_needed.md`.
 - Affected tenants are told through `platform.tenant_incident_notice` / L-20.
@@ -75,7 +75,7 @@ Compare three independent copies of the truth:
 
 ## Missing tooling
 
-- ~~`standing.anchor_chain_day` has no registered flow~~ — **wired.** The flow
+- ~~`standing.anchor_chain_day` has no registered flow~~, **wired.** The flow
   (`modules/standing/src/flows/chain-anchoring.ts`) is bound in `apps/web/src/server/job-dispatch.ts`
   through `apps/web/src/server/standing-runtime.ts`, so the job runs and the anchor comparison in §2 has
   something to compare against. Two properties to know when reading a failed run:

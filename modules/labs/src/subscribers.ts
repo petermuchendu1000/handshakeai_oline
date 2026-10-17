@@ -118,7 +118,7 @@ export const onWorkSessionClosed = subscribe<typeof WorkWorkSessionClosed, Comma
   // `engagement_id` is nullable too (15 §5.3), and a lab org does not imply an engagement: `work.OpenReviewSession`
   // takes an optional `engagementId` and a lab-org review session can carry none. `toUuid(null)` THROWS, which
   // would fail the delivery into the dead letter rather than return an error, so this is guarded before the read.
-  // Nothing is billable without an engagement, so the consumer acknowledges and writes nothing — the same answer
+  // Nothing is billable without an engagement, so the consumer acknowledges and writes nothing, the same answer
   // 25 reached for a session with no lab org.
   const engagementId = event.payload.engagement_id;
   if (engagementId === null || engagementId === undefined) return ok();

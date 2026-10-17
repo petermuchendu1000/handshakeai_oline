@@ -298,7 +298,7 @@ export const ExecuteAccountDeletion = defineCommand({
 
 /**
  * iam.CompleteAccountDeletion (10 §3.11, §5.1; the after-commit queue, once the Supabase user is deleted).
- * Writes IAM's own deletion receipt — the `ref` the signed-out confirmation page shows (D-08) — and moves the
+ * Writes IAM's own deletion receipt, the `ref` the signed-out confirmation page shows (D-08), and moves the
  * closure to `erasing`, where it waits for every registered eraser.
  */
 export const CompleteAccountDeletion = defineCommand({

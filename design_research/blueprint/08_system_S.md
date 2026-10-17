@@ -103,7 +103,7 @@ Flow position: `company.com` CTA / email link / deep link → **S-01** (or S-05 
 **Competitor patterns combined.**
 - Take the passwordless email + Google card and the attachable context slot from Mercor (`mercor_work.md §3`; `screenshots/mercor/work_mercor_com_login__desktop.jpg`).
 - Take enterprise SSO from Mercor `/verify-ip` (Google + Okta) but make it consistent across routes.
-- Take 6-digit code fallback from Handshake's legacy passwordless flow (`app_screens/handshake/40_legacy2025_enter_code.png`) — see S-02.
+- Take 6-digit code fallback from Handshake's legacy passwordless flow (`app_screens/handshake/40_legacy2025_enter_code.png`), see S-02.
 - **Deliberately different:** one Continue button; no animated gradient; no glow background; reassurance + human route on the card; legal links include the practitioner agreement, not only ToS/Privacy.
 
 **Differentiators surfaced (as commitments).** C19 Plain Contract (agreement linked before you start); C1 and C2/C4 in the reassurance strip [gated]; C15 implied by the "minimum data" sign-up (email only).
@@ -211,7 +211,7 @@ Flow position: `company.com` CTA / email link / deep link → **S-01** (or S-05 
 
 **Layout: challenge.** Card heading "Confirm it's you"; 6-digit field or passkey button; "Remember this device for 30 days" checkbox (not offered on ops or where org policy forbids); links "Use a recovery code" · "Use another method".
 
-**States.** Wrong code (inline, count not shown; lockout after 10 for 15 min with stated time) · clock drift tolerance handled server-side · last recovery code used → banner after sign-in "You have no recovery codes left. Create new ones" · forced enrolment interstitial: explains *why* ("The engagement you joined handles confidential client material, so two-step sign-in is required. It takes about 2 minutes.") and offers "Set up now"; work is not blocked mid-brief — the requirement applies from next sign-in · recovery request submitted: "A person will review this within 1 business day. For your security we'll ask you to verify your identity again." (SLA shown).
+**States.** Wrong code (inline, count not shown; lockout after 10 for 15 min with stated time) · clock drift tolerance handled server-side · last recovery code used → banner after sign-in "You have no recovery codes left. Create new ones" · forced enrolment interstitial: explains *why* ("The engagement you joined handles confidential client material, so two-step sign-in is required. It takes about 2 minutes.") and offers "Set up now"; work is not blocked mid-brief, the requirement applies from next sign-in · recovery request submitted: "A person will review this within 1 business day. For your security we'll ask you to verify your identity again." (SLA shown).
 
 **Patterns.** Alignerr/Labelbox QR + code + recovery-code gate (`app_screens/alignerr/03`, `04`). **Different:** passkeys first, no SMS factor, all ten codes visible, time estimate per step, a human recovery path with SLA (lockout is a Standing-relevant harm: a practitioner locked out cannot be paid on time).
 
@@ -302,7 +302,7 @@ All use the Error / state shell (§0.1): the domain's own chrome stays; content 
 
 **Instrument.** 404 by path pattern and referrer (fix top-20 weekly), search-from-404 success, retired-brief 404 → M-19 conversion, broken-link reports.
 
-**Open questions.** Keep retired brief pages live as "closed" (410-style page with facts) instead of 404 for SEO and Ledger history? Recommendation: yes — closed briefs stay as read-only M-05 pages marked "Closed", which makes this 404 rarer.
+**Open questions.** Keep retired brief pages live as "closed" (410-style page with facts) instead of 404 for SEO and Ledger history? Recommendation: yes, closed briefs stay as read-only M-05 pages marked "Closed", which makes this 404 rarer.
 
 ---
 
@@ -320,7 +320,7 @@ All use the Error / state shell (§0.1): the domain's own chrome stays; content 
 
 **Layout (full-page variant).**
 1. 24px icon (`restricted` outline), serif H1 direction "Something broke on our side". (Mercor's toast "Error fetching user data, contact support" over a stuck skeleton, `app_screens/mercor/79_error_fetching_user_data_home.png`, gives no state of the user's data.)
-2. **Safety line** (status line component, `standing` colour) — always present and always truthful, chosen by context:
+2. **Safety line** (status line component, `standing` colour), always present and always truthful, chosen by context:
    - Workspace: "Your draft was saved at 14:21. Your Work log is paused, not lost."
    - Pay pages: "This is a display problem. Your pay schedule is not affected."
    - Submission POST failed: "Your submission did **not** go through. Your answers are still here." (never claim safety we can't verify)
@@ -358,7 +358,7 @@ All use the Error / state shell (§0.1): the domain's own chrome stays; content 
 
 **Goal.** Tell people when it will be back and what it means for their work and pay. **Primary action:** "Get notified when we're back".
 
-**Layout.** H1 direction "We're doing planned maintenance". Facts list (Ledger-figure style, mono times, user's time zone + UTC): *Started* · *Expected back* · *What's affected* (e.g. "Workspace and Pay pages. Help and public pages are available."). Safety line: "Work log time is not counted during maintenance, and no brief deadlines fall inside this window — we've moved them." Subscribe (email/push) · Status page link.
+**Layout.** H1 direction "We're doing planned maintenance". Facts list (Ledger-figure style, mono times, user's time zone + UTC): *Started* · *Expected back* · *What's affected* (e.g. "Workspace and Pay pages. Help and public pages are available."). Safety line: "Work log time is not counted during maintenance, and no brief deadlines fall inside this window, we've moved them." Subscribe (email/push) · Status page link.
 
 **Advance banner (in-app, 72 h → start).** `notice` banner at the top of app pages: "Planned maintenance Sat 11 Oct, 02:00–04:00 your time. Brief deadlines in that window move by 2 hours." Dismissible per session; repeated on the day. Also on W-01 before starting a brief that cannot finish before the window.
 
@@ -366,7 +366,7 @@ All use the Error / state shell (§0.1): the domain's own chrome stays; content 
 
 **Patterns.** Status-page linking from Labelbox (`app_screens/alignerr/50_…`). No competitor evidence of maintenance UX; ours. **Different:** deadlines automatically shifted and said so; pay schedule protection stated.
 
-**Differentiators.** C5 on-time pay ("payout runs never fall inside maintenance windows") [gated by C5]; C3 Rule Lock spirit — no deadline changes without notice.
+**Differentiators.** C5 on-time pay ("payout runs never fall inside maintenance windows") [gated by C5]; C3 Rule Lock spirit, no deadline changes without notice.
 
 **Mobile / a11y.** Banner is a `region` with label, not an `alert`; times in text, not only icons.
 
@@ -386,12 +386,12 @@ All use the Error / state shell (§0.1): the domain's own chrome stays; content 
 | **Entry** | `navigator.onLine=false`, failed autosave, or > 5 s request latency |
 | **Exits** | Automatic recovery when online; "Keep working offline" (default); "Download a copy of my draft" |
 
-**Goal.** Let the practitioner keep working with no fear of losing work or paid time. **Primary action:** none needed — "Keep working" is the default; the UI informs.
+**Goal.** Let the practitioner keep working with no fear of losing work or paid time. **Primary action:** none needed, "Keep working" is the default; the UI informs.
 
 **Layout.**
 1. **Connection pill** in the workspace header next to the Work log meter: states *Saved* (ink-500, check) → *Saving…* → *Offline: saved on this device* (`notice`) → *Reconnecting…* → *Synced* (`standing`, fades after 3 s). Never red, never flashing (P5).
-2. **Inline bar** under the header after 10 s offline: "You're offline. Your answers are saved on this device and will sync when you reconnect. Your Work log is paused at 00:41:12 and resumes when you're back — the paused time is noted, not lost." Link "What counts as Work log time?" (M-11).
-3. **Submit button** while offline: label changes to "Submit when online" — it queues the submission with a visible "Queued" chip; on reconnection we validate and submit, then show W-06. If the brief's deadline passes while offline, the queued submission is still accepted with its local timestamp (server checks plausibility).
+2. **Inline bar** under the header after 10 s offline: "You're offline. Your answers are saved on this device and will sync when you reconnect. Your Work log is paused at 00:41:12 and resumes when you're back, the paused time is noted, not lost." Link "What counts as Work log time?" (M-11).
+3. **Submit button** while offline: label changes to "Submit when online", it queues the submission with a visible "Queued" chip; on reconnection we validate and submit, then show W-06. If the brief's deadline passes while offline, the queued submission is still accepted with its local timestamp (server checks plausibility).
 4. **Conflict state** (same brief edited on two devices): side-by-side choice "Keep this device's version / Keep the other / Compare".
 
 **States.** Online · flaky (slow saves: pill says "Saving is slow; we'll keep trying") · offline < 10 s (pill only) · offline ≥ 10 s (bar) · reconnecting · synced · conflict · storage full (rare: "Download a copy" becomes primary).
@@ -460,7 +460,7 @@ All use the Error / state shell (§0.1): the domain's own chrome stays; content 
 
 **Layout (Error shell on marketing chrome; 8/12 column).**
 1. Serif H1 direction "We can't engage practitioners in [Country] yet".
-2. **Reason, specifically** (one of): *We don't yet have a legal entity or payment rail there* (+ "We've had 412 requests from [Country]; we publish the list of countries we're working on" — Ledger figure, as-of date) · *Local rules on contractor classification are under review* (C20) · *Sanctions law prevents us from working there* (plain, non-negotiable; no waitlist offered; region named precisely, e.g. "Crimea, and the so-called DNR and LNR regions of Ukraine" — not the whole country, contrast `outlier.md §5` page notes).
+2. **Reason, specifically** (one of): *We don't yet have a legal entity or payment rail there* (+ "We've had 412 requests from [Country]; we publish the list of countries we're working on", Ledger figure, as-of date) · *Local rules on contractor classification are under review* (C20) · *Sanctions law prevents us from working there* (plain, non-negotiable; no waitlist offered; region named precisely, e.g. "Crimea, and the so-called DNR and LNR regions of Ukraine", not the whole country, contrast `outlier.md §5` page notes).
 3. **Waitlist card**: email (pre-filled if known), field of practice, "Tell me when [Country] opens" button; note "We'll email you once, when we open, plus at most one update a quarter." (C7 published expected timing where we have it: "Expected: Q2 2027" or "No date yet").
 4. "Already moved, or travelling?" disclosure: we use country of *residence* for tax and contracts; working while travelling rules link to the practitioner agreement section.
 5. List of currently supported countries (column-major A–Z, searchable) as a collapsed disclosure, linking to M-13 (fixes Mercor's row-major unsearchable list, `mercor_core_2.md §I`).
@@ -491,12 +491,12 @@ All use the Error / state shell (§0.1): the domain's own chrome stays; content 
 | **Entry** | S-07/S-08 links; footer "Status"; help centre; emails during incidents |
 | **Exits** | Subscribe (email / RSS / webhook for labs) · incident detail · back to app · Contact |
 
-**Goal.** One honest, current view of whether things work — **including whether pay runs are on time**. **Primary action:** "Subscribe to updates".
+**Goal.** One honest, current view of whether things work, **including whether pay runs are on time**. **Primary action:** "Subscribe to updates".
 
 **Layout (Document shell variant, single column 880px, no marketing nav).**
 1. **Overall banner**: "All systems working" (`standing`) / "Some systems affected" (`notice`) / "Major outage" (`restricted`), with last-checked time.
 2. **Component list** grouped: *Practitioner app* (Sign-in, Briefs and workspace, Work log, Pay pages, Notifications) · *Pay runs* (see 3) · *Client portal* (Projects, Deliveries API, Data downloads) · *Public site*. Each row: name · status chip · 90-day uptime bar (daily cells, accessible as a table toggle) · uptime % (Ledger-figure style with definition).
-3. **Pay runs panel** (new; no competitor publishes this; **signed-in only until A-27 marks C5 live**, then public, per `35_integration_resolutions.md` R-164): table of the next 2 and last 6 scheduled runs — *Run date* · *Covers period* · *Status* (Scheduled / Sent on time / Late by N hours / Partially late) · *Share paid on time* · *Late-payment compensation applied* (Yes/N/A). Note: "Arrival time depends on your bank or payout provider after we send." Links to M-10 pay method and E-34 late-payment log (signed-in).
+3. **Pay runs panel** (new; no competitor publishes this; **signed-in only until A-27 marks C5 live**, then public, per `35_integration_resolutions.md` R-164): table of the next 2 and last 6 scheduled runs, *Run date* · *Covers period* · *Status* (Scheduled / Sent on time / Late by N hours / Partially late) · *Share paid on time* · *Late-payment compensation applied* (Yes/N/A). Note: "Arrival time depends on your bank or payout provider after we send." Links to M-10 pay method and E-34 late-payment log (signed-in).
 4. **Active incidents** at top when present: title, affected components, timeline of updates (time-stamped, newest first), plain "What this means for you" line (e.g. "Pay is not affected" / "Work log time lost will be credited").
 5. **Past incidents** (90 days) with post-incident summaries for anything over 30 min.
 6. **Scheduled maintenance** list (feeds S-08 banner).
@@ -540,7 +540,7 @@ S-13–S-21 all use the **legal document template (§0.3)** inside the legal hub
 **Goal.** State the general rules of using [Company]'s site and app, readably. **Primary action:** none (reading); secondary "Download PDF".
 
 **Page-specific layout.**
-- **Plain summary** bullets (direction): who we are (legal entity); which document applies to you ("Practitioners: the Practitioner agreement also applies. Labs: the Client terms also apply" — two audience chips that link out); acceptable use; account security; how disputes are handled; how we tell you about changes ("At least 30 days before a change takes effect, by email and in-app notice" [gated: counsel]).
+- **Plain summary** bullets (direction): who we are (legal entity); which document applies to you ("Practitioners: the Practitioner agreement also applies. Labs: the Client terms also apply", two audience chips that link out); acceptable use; account security; how disputes are handled; how we tell you about changes ("At least 30 days before a change takes effect, by email and in-app notice" [gated: counsel]).
 - **Order-of-precedence callout** near the top: Practitioner agreement / Client terms > these Terms > policies.
 - **Dispute resolution section** rendered with a left-ruled callout and plain-language aside; if arbitration applies, an "Opt-out" sub-section with the exact steps and deadline, and the opt-out form linked (not buried in caps).
 - **Changes section** mirrors the C3 spirit: no retroactive change; notice period stated.
@@ -590,7 +590,7 @@ S-13–S-21 all use the **legal document template (§0.3)** inside the legal hub
 
 | | |
 |---|---|
-| **Route** | `/legal/practitioner-agreement` (canonical legal text) — M-12 `/agreement` is the marketing-framed view of the same source |
+| **Route** | `/legal/practitioner-agreement` (canonical legal text), M-12 `/agreement` is the marketing-framed view of the same source |
 | **Audience** | Prospective and active practitioners |
 | **Priority** | MVP |
 | **Entry / exits** | S-01 consent line, E-01 "Read the agreement" beside Apply, E-17/E-18 offer signing, E-20 onboarding Documents step; exits back to the step via "Return to your application" |
@@ -605,7 +605,7 @@ S-13–S-21 all use the **legal document template (§0.3)** inside the legal hub
 
 **States.** Signed-in practitioner sees "You signed v3.2 on 4 Sept 2026" chip + "Compare with current" if newer. Pending change banner with effective date and an in-app acknowledgement path (E-25).
 
-**Patterns.** Mercor inline contract PDFs in onboarding (`app_screens/mercor/32_terms_of_work_signing.png`); Alignerr's scroll-to-accept contract viewer is the anti-pattern (Accept grey until scrolled, generated tickets; `app_screens/alignerr/16_contract_agreement_scroll_to_accept.png`) — we never gate acceptance on scroll; Handshake publishes the contractor agreement in its hub (`handshake_other.md §7`). **Different:** published before application, clause-aligned plain column, key-terms chips.
+**Patterns.** Mercor inline contract PDFs in onboarding (`app_screens/mercor/32_terms_of_work_signing.png`); Alignerr's scroll-to-accept contract viewer is the anti-pattern (Accept grey until scrolled, generated tickets; `app_screens/alignerr/16_contract_agreement_scroll_to_accept.png`), we never gate acceptance on scroll; Handshake publishes the contractor agreement in its hub (`handshake_other.md §7`). **Different:** published before application, clause-aligned plain column, key-terms chips.
 
 **Differentiators.** C19 Plain Contract, plus C1–C5, C9 as linked terms [all gated].
 
@@ -628,13 +628,13 @@ S-13–S-21 all use the **legal document template (§0.3)** inside the legal hub
 
 **Page-specific layout.**
 - Dark "lab" mood (P8), same template.
-- **Summary for procurement** box: data ownership (client owns deliverables), segregation per client, no resale without consent, no training our own models on client data, breach notification SLA, audit rights, SCCs/UK addendum included, subprocessor change notice period — each line [gated by C16] where it states a commitment.
+- **Summary for procurement** box: data ownership (client owns deliverables), segregation per client, no resale without consent, no training our own models on client data, breach notification SLA, audit rights, SCCs/UK addendum included, subprocessor change notice period, each line [gated by C16] where it states a commitment.
 - DPA annexes (processing details, TOMs, subprocessors) as anchored sections; the TOMs annex links to M-32 controls with their *true status* ("SOC 2 Type II: in progress" if so; playbook §10.1).
 - "Download formats" chip row: PDF · DOCX · plain text (pattern: Mercor brand-page format chips, `mercor_core_1.md §2`).
 
 **States.** Signed-in lab user (from `labs.`) sees "Your organisation signed DPA v2.0 on 12 Aug 2026" and the countersigned copy link (L-20).
 
-**Patterns.** Labelbox trust centre lists policy names with no access path (`labelbox.md §8`) — we give downloads and a request path; Outlier's DPA has no TOC (`outlier.md §5`). **Different:** procurement summary, DOCX for redlines, live link to true compliance status.
+**Patterns.** Labelbox trust centre lists policy names with no access path (`labelbox.md §8`), we give downloads and a request path; Outlier's DPA has no TOC (`outlier.md §5`). **Different:** procurement summary, DOCX for redlines, live link to true compliance status.
 
 **Differentiators.** C16 Referee Standard (segregation, no resale, independence) [gated by C16].
 
@@ -661,7 +661,7 @@ S-13–S-21 all use the **legal document template (§0.3)** inside the legal hub
 - Mobile: a bottom bar max 30% of a 390×844 viewport (≈ 250px), buttons side by side, page content padded so the hero CTA remains visible and tappable above it.
 - No banner at all if we only use essential cookies on a page set (recommended for app domains: no analytics cookies in the app; first-party, cookieless analytics only).
 
-**Preferences page layout.** Policy summary → **toggles per category** (Essential: always on, explained; Analytics; no Advertising category exists — say so) → table of each cookie (name, provider, purpose, duration) generated from the tag registry, never hand-maintained (Outlier's stale IE browser list and raw `[cookie-preferences]` shortcode, `outlier.md §5`) → "Save choices" → confirmation toast with what's now on.
+**Preferences page layout.** Policy summary → **toggles per category** (Essential: always on, explained; Analytics; no Advertising category exists, say so) → table of each cookie (name, provider, purpose, duration) generated from the tag registry, never hand-maintained (Outlier's stale IE browser list and raw `[cookie-preferences]` shortcode, `outlier.md §5`) → "Save choices" → confirmation toast with what's now on.
 
 **States.** No choice yet · choice saved (banner gone; "Cookie preferences" in footer) · GPC/DNT signal honoured (banner shows "We've applied your browser's privacy signal"), · consent expiry after 12 months.
 
@@ -688,7 +688,7 @@ S-13–S-21 all use the **legal document template (§0.3)** inside the legal hub
 
 **Goal.** Show every subprocessor, what data it touches, and where. **Primary action:** "Get notified of changes" (email; webhook/RSS for labs).
 
-**Layout.** Template header → **filterable table**: *Subprocessor* · *Purpose* (ID verification, payouts, email delivery, hosting…) · *Data categories* · *Whose data* (Practitioners / Client data / Both) · *Location(s)* · *Transfer mechanism* · *Added on*. Filters: whose data, purpose, region. Above the table: **"Client data" callout** — which subprocessors can ever touch client content (aim: hosting only) [gated by C16]. Below: change log (added/removed with dates) and the notice period before a new subprocessor gets client data.
+**Layout.** Template header → **filterable table**: *Subprocessor* · *Purpose* (ID verification, payouts, email delivery, hosting…) · *Data categories* · *Whose data* (Practitioners / Client data / Both) · *Location(s)* · *Transfer mechanism* · *Added on*. Filters: whose data, purpose, region. Above the table: **"Client data" callout**, which subprocessors can ever touch client content (aim: hosting only) [gated by C16]. Below: change log (added/removed with dates) and the notice period before a new subprocessor gets client data.
 
 **States.** Pending addition (row with `notice` chip "From 1 Nov 2026", objection window shown) · removed (struck, kept 12 months) · subscribed confirmation.
 
@@ -723,7 +723,7 @@ S-13–S-21 all use the **legal document template (§0.3)** inside the legal hub
 
 **Mobile/a11y.** This page must itself be the most accessible page on the site (audit first). **Instrument.** Requests by type, time to resolution, known-issue burn-down.
 
-**Open questions.** Third-party audit vendor and cadence; legal exposure of publishing known issues (recommendation: publish — it's the credibility play).
+**Open questions.** Third-party audit vendor and cadence; legal exposure of publishing known issues (recommendation: publish, it's the credibility play).
 
 ---
 
@@ -785,9 +785,9 @@ S-13–S-21 all use the **legal document template (§0.3)** inside the legal hub
 **Goal.** Recruit employees, and send practitioners to the right place in one click. **Primary action:** "See open roles" (anchor).
 
 **Layout (marketing light mood).**
-1. **Practitioner-deflection bar** above the nav (`surface-sunk`, 14px): direction "Looking for paid expert work as a practitioner? That's not here — see open briefs →" (pattern from Mercor careers announcement bar, `mercor_core_1.md §3`; shortened on mobile as Mercor does). This is important for classification hygiene too: practitioner work is never presented as employment (playbook §10.2).
+1. **Practitioner-deflection bar** above the nav (`surface-sunk`, 14px): direction "Looking for paid expert work as a practitioner? That's not here, see open briefs →" (pattern from Mercor careers announcement bar, `mercor_core_1.md §3`; shortened on mobile as Mercor does). This is important for classification hygiene too: practitioner work is never presented as employment (playbook §10.2).
 2. **Hero**: serif H1 about the mission in our own words (no superlatives; Mercor's unsourced "fastest-growing", `mercor_core_1.md §3`), lede, "See open roles".
-3. **Why work here**: 3 short blocks tied to the playbook (we build the systems that make Good Standing true; we publish our numbers; we're independent) — framed for employees.
+3. **Why work here**: 3 short blocks tied to the playbook (we build the systems that make Good Standing true; we publish our numbers; we're independent), framed for employees.
 4. **How we hire**: numbered steps **with a one-line summary always visible** (Labelbox's collapsed accordion hides the process, `labelbox.md §5`), each with typical duration; "We reply to every applicant."
 5. **Benefits**: real detail per tile (not label-only; `labelbox.md §5`, `handshake_other.md §3`).
 6. **Open roles**: filters (Department, Location, Remote/Hybrid) with live counts; rows grouped by department: *Title · Department · Location · Type · Salary band* (Mercor's salary band on every row, `mercor_core_1.md §3`, with a rule that bands are no wider than ±25% of the midpoint) · *Posted date*. Server-rendered list (Handshake's careers page rendered blank on both viewports, `handshake_other.md §3`).
@@ -795,7 +795,7 @@ S-13–S-21 all use the **legal document template (§0.3)** inside the legal hub
 
 **States.** No open roles in a filter ("No roles in Design right now. Get an email when one opens") · ATS down (SSR cache shows last known list with "as of" time) · role closed (role page stays with "This role is filled").
 
-**Patterns.** Mercor deflection bar + salary bands (`mercor_core_1.md §3`; `screenshots/mercor/www_mercor_com_careers__desktop.jpg`); Handshake separates staff vs trainer roles with tabs (`handshake_other.md §3`) — we deliberately **don't** list practitioner briefs here, we deflect, so the two relationships never blur.
+**Patterns.** Mercor deflection bar + salary bands (`mercor_core_1.md §3`; `screenshots/mercor/www_mercor_com_careers__desktop.jpg`); Handshake separates staff vs trainer roles with tabs (`handshake_other.md §3`), we deliberately **don't** list practitioner briefs here, we deflect, so the two relationships never blur.
 
 **Differentiators.** Ledger-style honesty (no superlatives); salary bands published.
 
@@ -814,7 +814,7 @@ S-13–S-21 all use the **legal document template (§0.3)** inside the legal hub
 
 **Goal.** Self-serve correct assets and facts. **Primary action:** "Download brand kit (.zip)".
 
-**Layout.** Centred hero (H1, one-line lede, primary download + "Browse assets") → **label-rail + preview tile + format chips** rows (pattern from Mercor `/brand`, `mercor_core_1.md §2`): Wordmark (light/dark, assets exported on transparent backgrounds — Mercor's dark logo carries a baked-in square), Symbol, **Colours** (Ledger Navy, Brass, Paper, Ink with hex/RGB in mono and **one-click copy**, which Mercor lacks), **Type** (Source Serif 4, Public Sans, JetBrains Mono with licence links), **Usage** (clear space, minimum size, do/don't — shown, not promised; Mercor promises guidelines it doesn't show) → **Fact sheet**: 5 Ledger figures with definitions and as-of dates (from the Ledger API, never typed) → **Press contact** block (role address + response time; Mercor's brand page dead-ends without one).
+**Layout.** Centred hero (H1, one-line lede, primary download + "Browse assets") → **label-rail + preview tile + format chips** rows (pattern from Mercor `/brand`, `mercor_core_1.md §2`): Wordmark (light/dark, assets exported on transparent backgrounds, Mercor's dark logo carries a baked-in square), Symbol, **Colours** (Ledger Navy, Brass, Paper, Ink with hex/RGB in mono and **one-click copy**, which Mercor lacks), **Type** (Source Serif 4, Public Sans, JetBrains Mono with licence links), **Usage** (clear space, minimum size, do/don't, shown, not promised; Mercor promises guidelines it doesn't show) → **Fact sheet**: 5 Ledger figures with definitions and as-of dates (from the Ledger API, never typed) → **Press contact** block (role address + response time; Mercor's brand page dead-ends without one).
 
 **States.** Asset updated (version + date on each row). **Patterns** as cited; **different:** facts from the Ledger, copy buttons, real usage guidance, press contact.
 
@@ -842,13 +842,13 @@ Flow position: an event in the product or ops console (A-08 offer, A-09 standard
 
 **Shell anatomy (600px max, single column, light by default with a proper dark-mode variant via `prefers-color-scheme`).**
 1. **Preheader** (hidden preview text) = the one-sentence fact ("Your pay statement for 1–15 Oct is ready: €1,240.50").
-2. **Header**: wordmark (SVG + PNG fallback, alt text "[Company]"), right-aligned **category label** in the Standing colours: *Action needed* (`notice`), *Pay* (`standing`), *Standing* (`review` for notices / reviews; never `restricted` red in an inbox — the content is serious, the chrome stays calm), *Engagement*, *Application*.
+2. **Header**: wordmark (SVG + PNG fallback, alt text "[Company]"), right-aligned **category label** in the Standing colours: *Action needed* (`notice`), *Pay* (`standing`), *Standing* (`review` for notices / reviews; never `restricted` red in an inbox, the content is serious, the chrome stays calm), *Engagement*, *Application*.
 3. **Headline** (serif 24px): the fact, specific, never a thank-you headline (contrast "Thank your for your contributions to Project Nova", `app_screens/mercor/81_email_project_concluded_offboarding.png`).
 4. **Facts box** (`surface-sunk`, 1px `line`): 2–5 label/value rows in mono numerals (e.g. *Engagement* · *Notice period* · *Last working day* · *Wind-down pay*). This is what makes the email useful offline and what in-app pages repeat identically.
 5. **Body**: ≤ 120 words, plain sentences, lexicon only.
 6. **One CTA button** (Ledger Navy, 44px tall, bulletproof HTML button) → in-app page; the full URL also printed below the button as text for anyone who prefers to type or verify it.
 7. **"Is this email genuine?" line** (every email): "We'll never ask for your password, bank details or ID documents by email. You can always reach this information by signing in at app.company.com." (phishing pressure from email-dependent flows, `app_screens/handshake/_manifest.md` pain points).
-8. **Human line**: "Questions? Reply to this email — a person reads replies" (if true; else "Contact a person" link with SLA). Signed by a role or a named person when the message is about the recipient's Standing (playbook: named humans).
+8. **Human line**: "Questions? Reply to this email, a person reads replies" (if true; else "Contact a person" link with SLA). Signed by a role or a named person when the message is about the recipient's Standing (playbook: named humans).
 9. **Footer**: reference code (`MSG-…`) · why you're receiving it ("Because you have an active engagement") · preferences link (E-48) · legal entity and address. **Transactional Standing and pay emails cannot be unsubscribed** (stated), but their channel can be changed; marketing emails are separate and opt-in.
 
 **System rules.**
@@ -896,7 +896,7 @@ Flow position: an event in the product or ops console (A-08 offer, A-09 standard
 | 25.7 | Decision: waitlisted (capacity) | Qualified but panel at intake cap | "You qualified; the [Panel] panel is full this month" | Score band · Expected opening (date or "no date yet") | C7 language: we don't admit more than work supports | "See expected wait" → E-05 |
 | 25.8 | Review of decision outcome | E-14 review resolved | "Outcome of your review" | Original band · Outcome · Reviewed by (role, not involved originally) | Reasoning verbatim from reviewer | "Read the outcome" → E-14 |
 
-**Patterns combined.** Mercor "hear back within 4 weeks" explicit SLAs and the rejection email that re-engages with recommended roles (`app_screens/mercor/25_email_rejection_recommended_roles.jpg`) — we keep "other panels you qualify for" as a *secondary* link, but lead with reasons, not with flattery ("Your background suggests significant potential"). Alignerr approval email's numbered next steps (`app_screens/alignerr/57_email_application_approved.jpg`). **Different:** score band + reasons + named decider + review route in every decline (C8); paid/unpaid labels on every step (C1); no contradictory nudges (`alignerr/58`).
+**Patterns combined.** Mercor "hear back within 4 weeks" explicit SLAs and the rejection email that re-engages with recommended roles (`app_screens/mercor/25_email_rejection_recommended_roles.jpg`), we keep "other panels you qualify for" as a *secondary* link, but lead with reasons, not with flattery ("Your background suggests significant potential"). Alignerr approval email's numbered next steps (`app_screens/alignerr/57_email_application_approved.jpg`). **Different:** score band + reasons + named decider + review route in every decline (C8); paid/unpaid labels on every step (C1); no contradictory nudges (`alignerr/58`).
 
 **Differentiators.** C1, C4, C7, C8 [all gated].
 
@@ -923,17 +923,17 @@ Flow position: an event in the product or ops console (A-08 offer, A-09 standard
 | 26.3 | Engagement starts | Onboarding complete | "[Engagement] starts [date]" | Start · First brief available · Contacts · Standards version | | "Open the engagement" → E-23 |
 | 26.4 | **Standards change notice** | A-09 release | "Notice: [Engagement] standards change on [date]" | Effective date · **Grace period** · Reason · What changes (3 bullets) · Affects past work? ("No") [C3] | Changes never apply retroactively; old version applies until effective date | "See what changed" → E-24 diff |
 | 26.5 | Rate or hours change | A-08 change (only upward rates mid-engagement; hours changes with notice) | "Change to your hours on [Engagement] from [date]" | Old → new · Effective date · Notice days · Reason | Rate reductions are not possible mid-engagement [C3]; if a *new* engagement pays less it's labelled as such | "See the notice" → E-25 |
-| 26.6 | **Ending notice** | A-10 wind-down | "Notice: [Engagement] ends on [date]" | **Last working day** · **Notice: N days** · **Wind-down pay: amount, paid on [date]** · Reason category (scope ended / client paused / your review record — the last only with evidence) · Contact (named person) | If reason concerns the practitioner's work: link to evidence and "You can ask for a review" [C4]; Practice Record entry is written [C11] | "Read your notice" → E-40 |
+| 26.6 | **Ending notice** | A-10 wind-down | "Notice: [Engagement] ends on [date]" | **Last working day** · **Notice: N days** · **Wind-down pay: amount, paid on [date]** · Reason category (scope ended / client paused / your review record, the last only with evidence) · Contact (named person) | If reason concerns the practitioner's work: link to evidence and "You can ask for a review" [C4]; Practice Record entry is written [C11] | "Read your notice" → E-40 |
 | 26.7 | Engagement ended (on last day) | End date reached | "[Engagement] has ended: your final pay and record" | Final pay amount + date · Wind-down pay · Record entry added | No "thank you for your contributions" boilerplate; one sincere line from the Panel Lead allowed | "See your final statement" → E-30 |
 | 26.8 | Brief availability change | Panel outlook changes materially | "No briefs on [Panel] this week; expected next: [date]" | Expected next · Ledger utilisation figure | Honest empty-state language (playbook §5.3) | "See panel outlook" → E-19 |
 
-**Patterns combined.** Mercor offer email "expires in 14 days" + View offer (`app_screens/mercor/26_email_instant_work_offer.jpg`) — users called it vague, so we put the full terms in the facts box. Handshake invite email with rate and summary (`app_screens/handshake/63_…`). **Anti-pattern:** Mercor's conclusion email (`app_screens/mercor/81_…`): a thank-you headline, a vague list of possible reasons ("scope changes, shifting team needs, or performance-related…"), no days, no pay, no in-product page. 26.6 is its deliberate inverse.
+**Patterns combined.** Mercor offer email "expires in 14 days" + View offer (`app_screens/mercor/26_email_instant_work_offer.jpg`), users called it vague, so we put the full terms in the facts box. Handshake invite email with rate and summary (`app_screens/handshake/63_…`). **Anti-pattern:** Mercor's conclusion email (`app_screens/mercor/81_…`): a thank-you headline, a vague list of possible reasons ("scope changes, shifting team needs, or performance-related…"), no days, no pay, no in-product page. 26.6 is its deliberate inverse.
 
 **Differentiators.** C2 Notice and Wind-Down Pay, C3 Rate Lock and Rule Lock, C4, C9, C11, C13 [all gated]. Copy uses "ending an engagement", never "offboarding" or "concluding your involvement".
 
 **Mobile / a11y / instrument.** Shell rules. Instrument: offer open → accept rate; notice-period compliance (Ledger C6 metric: days between 26.6 send and last day ≥ N); standards-change notices sent with grace ≥ policy; 26.6 → review request rate.
 
-**Open questions.** Can a client-driven *immediate* stop happen (e.g. legal hold)? If so, 26.6 must state wind-down pay in lieu of notice [C2] — needs Finance sign-off on the formula. Should 26.6 be preceded by a call for long engagements?
+**Open questions.** Can a client-driven *immediate* stop happen (e.g. legal hold)? If so, 26.6 must state wind-down pay in lieu of notice [C2], needs Finance sign-off on the formula. Should 26.6 be preceded by a call for long engagements?
 
 ---
 
@@ -957,13 +957,13 @@ Flow position: an event in the product or ops console (A-08 offer, A-09 standard
 | 27.6 | Dispute update | E-32 status changes | "Update on your pay dispute [ref]" | Amount held aside [C5] · Status · Decided by (role) · Release date if won | Reasoning in-app | "See the dispute" → E-32 |
 | 27.7 | Tax document ready | Year-end | "Your [year] tax document is ready" | Document type · Year · Total | | "Download" → E-33 |
 
-**Patterns combined.** Alignerr's withdrawal summary facts (method, amount, estimated arrival; `app_screens/alignerr/54_withdrawal_summary_email.jpg`) and weekly "invoice pending" with hours and amount (`app_screens/alignerr/56_email_invoice_pending_track_payment.png` — but its "0 unit of work" string shows why facts must come from typed data, not templates). **Contrast with Mercor's delay email** (`app_screens/mercor/71_email_payout_delayed.jpg`): amount only, "an issue with our payment processor", "as soon as possible", "updates as appropriate", no new date, no compensation, no in-app page. 27.3 adds the new date, specific reason, compensation and a tracking page.
+**Patterns combined.** Alignerr's withdrawal summary facts (method, amount, estimated arrival; `app_screens/alignerr/54_withdrawal_summary_email.jpg`) and weekly "invoice pending" with hours and amount (`app_screens/alignerr/56_email_invoice_pending_track_payment.png`, but its "0 unit of work" string shows why facts must come from typed data, not templates). **Contrast with Mercor's delay email** (`app_screens/mercor/71_email_payout_delayed.jpg`): amount only, "an issue with our payment processor", "as soon as possible", "updates as appropriate", no new date, no compensation, no in-app page. 27.3 adds the new date, specific reason, compensation and a tracking page.
 
 **Differentiators.** C5 Paid in Full, On Time (schedule, compensation, held-aside disputes); C1 line types on statements [gated].
 
 **Mobile / a11y / instrument.** Shell rules; amounts in tabular mono with currency code. Instrument: on-time payment rate (C6 Ledger metric), delayed emails per run, compensation paid, payout failures by rail/country, 27.4 conversion before first pay date.
 
-**Open questions.** Compensation formula for late pay (flat + per day?) — Finance; do we email for every payment or allow a "monthly digest" setting for small amounts (keep 27.3 and 27.5 always immediate)?
+**Open questions.** Compensation formula for late pay (flat + per day?), Finance; do we email for every payment or allow a "monthly digest" setting for small amounts (keep 27.3 and 27.5 always immediate)?
 
 ---
 
@@ -975,7 +975,7 @@ Flow position: an event in the product or ops console (A-08 offer, A-09 standard
 | **Priority** | MVP |
 | **Landing pages** | E-39 Standing centre, E-41 Account review notice, E-42 Request a review, E-43 Review outcome |
 
-**Goal.** Deliver the most consequential messages we send with reasons, evidence route, what's restricted, what happens to pay, and the review path — calmly and in writing. **Primary action:** "Read the notice" (and from there, "Ask for a review").
+**Goal.** Deliver the most consequential messages we send with reasons, evidence route, what's restricted, what happens to pay, and the review path, calmly and in writing. **Primary action:** "Read the notice" (and from there, "Ask for a review").
 
 | # | Message | Trigger | Subject direction | Facts box | Body essentials | CTA → destination |
 |---|---|---|---|---|---|---|
@@ -986,7 +986,7 @@ Flow position: an event in the product or ops console (A-08 offer, A-09 standard
 | 28.5 | Standing restored | Restriction lifted (any route) | "Your account is in Good Standing" | Effective date · Pay released | Short, specific | "Go to Standing" → E-39 |
 | 28.6 | Due-date slip | Reviewer misses SLA | "Your review is taking longer than promised" | Original due date · New date · Reason | Our miss is recorded and reported in the Ledger [C6] | "See your request" → E-42 |
 
-**Patterns combined.** Handshake's under-review modal lists acceptable documents (`app_screens/handshake/65_…`) — we keep the "what you can provide" list but add the specific reason, pay status, deadline and an in-app secure upload. **Anti-patterns:** Alignerr "account removed due to timer misuse or bad labeling" with only a support widget (`app_screens/alignerr/51_account_removed_timer_misuse.jpg`); the market's "decision is final" ([VE] §4 "Opaque offboarding", Key finding 1).
+**Patterns combined.** Handshake's under-review modal lists acceptable documents (`app_screens/handshake/65_…`), we keep the "what you can provide" list but add the specific reason, pay status, deadline and an in-app secure upload. **Anti-patterns:** Alignerr "account removed due to timer misuse or bad labeling" with only a support widget (`app_screens/alignerr/51_account_removed_timer_misuse.jpg`); the market's "decision is final" ([VE] §4 "Opaque offboarding", Key finding 1).
 
 **Differentiators.** C4 Reasons and Review, C5 Paid in Full, C6 (removals, appeals and outcomes reported), C11 (record stays) [all gated]. Copy: "account review", never "deactivation", "suspension", "ban".
 
@@ -1006,33 +1006,33 @@ Flow position: an event in the product or ops console (A-08 offer, A-09 standard
 
 **Goal.** Short, useful nudges for time-sensitive events, governed by the same facts and preferences as email. **Primary action:** tap → in-app page.
 
-**Catalogue (channels: P = push, S = SMS/WhatsApp, E = email, I = in-app centre E-55; ● default on, ○ opt-in, — never).**
+**Catalogue (channels: P = push, S = SMS/WhatsApp, E = email, I = in-app centre E-55; ● default on, ○ opt-in, never).**
 
 | Event (source set) | Example text direction (≤ 90 chars, no emoji) | P | S | E | I |
 |---|---|---|---|---|---|
 | Offer received (26.1) | "Offer: Clinical review, €95/h, 14-day notice. Open to review." | ● | ○ | ● | ● |
-| Offer expiring in 24 h (26.2) | "Your offer is open until tomorrow 18:00." | ● | — | ● | ● |
-| Standards change notice (26.4) | "Standards change on 1 Nov for Clinical review. See what changed." | ● | — | ● | ● |
+| Offer expiring in 24 h (26.2) | "Your offer is open until tomorrow 18:00." | ● | – | ● | ● |
+| Standards change notice (26.4) | "Standards change on 1 Nov for Clinical review. See what changed." | ● | – | ● | ● |
 | Ending notice (26.6) | "You have a notice about Clinical review. Open to read." (no details on lock screen) | ● | ○ | ● | ● |
-| Briefs available on your panel | "New briefs on Clinical Medicine: est. 40 h this week." | ○ | ○ | — | ● |
+| Briefs available on your panel | "New briefs on Clinical Medicine: est. 40 h this week." | ○ | ○ | – | ● |
 | Paid (27.2) | "Paid: €1,240.50 sent today." (amount hideable via setting) | ● | ○ | ● | ● |
 | Pay delayed (27.3) | "Your pay is late. New date: 17 Oct, with compensation." | ● | ○ | ● | ● |
 | Payout method problem (27.5) | "We couldn't pay into your account. Update your details." | ● | ○ | ● | ● |
 | Account review opened (28.1) | "You have a notice about your account. Open to read." | ● | ○ | ● | ● |
 | Review outcome (28.4) | "The outcome of your review is ready." | ● | ○ | ● | ● |
-| Review of your verdict challenged / resolved (E-28) | "Your challenge on brief #A12 has been decided." | ● | — | ○ | ● |
+| Review of your verdict challenged / resolved (E-28) | "Your challenge on brief #A12 has been decided." | ● | – | ○ | ● |
 | Sign-in from a new device (security) | "New sign-in on Chrome, Lisbon. Not you? Secure your account." | ● | ● | ● | ● |
-| Marketing / referrals | — (never by push or SMS) | — | — | ○ | — |
+| Marketing / referrals |, (never by push or SMS) | – | – | ○ | – |
 
 **Rules.**
-- **Lock-screen privacy**: anything Standing- or notice-related says only "You have a notice" — details only after unlock and sign-in. Pay amounts can be hidden (setting).
+- **Lock-screen privacy**: anything Standing- or notice-related says only "You have a notice", details only after unlock and sign-in. Pay amounts can be hidden (setting).
 - **Quiet hours**: default 21:00–08:00 local for everything except security alerts; never send "briefs available" pushes designed to create urgency (P5; no "first come, first served" framing).
 - **Frequency cap**: max 3 non-security pushes/day; "briefs available" max 1/day per panel.
 - **SMS/WhatsApp**: only the categories the user opted into at E-09, informational and promotional consents kept separate (`app_screens/handshake/02_apply_phone_verification.png`); sender ID registered; "Reply STOP" honoured; no links in SMS except to `app.company.com` (anti-phishing).
 - Every notification is mirrored in E-55, grouped Action needed / Pay / Standing / Engagements ([01] E-55).
 - Settings live in E-48 (channels × categories grid, plus pause looking for work: pattern from `app_screens/mercor/76_settings_communications_preferences.png`, `77_settings_pause_looking_for_work.png`).
 
-**Patterns.** Mercor per-channel toggles and snooze (`mercor/76`, `77`); Handshake split SMS consents (`handshake/02`); Alignerr "We will notify you… via email or text" empty state (`app_screens/alignerr/30e_labelbox_annotate_no_projects.jpg`) shows notifications substituting for information — we always pair them with an in-app outlook. **Different:** lock-screen privacy for Standing; no urgency pushes; quiet hours default on.
+**Patterns.** Mercor per-channel toggles and snooze (`mercor/76`, `77`); Handshake split SMS consents (`handshake/02`); Alignerr "We will notify you… via email or text" empty state (`app_screens/alignerr/30e_labelbox_annotate_no_projects.jpg`) shows notifications substituting for information, we always pair them with an in-app outlook. **Different:** lock-screen privacy for Standing; no urgency pushes; quiet hours default on.
 
 **Differentiators.** P5 Unhurried; C2/C4/C5 messages always reach the user through at least two channels (email + in-app) [gated].
 
@@ -1077,7 +1077,7 @@ Flow position: an event in the product or ops console (A-08 offer, A-09 standard
 
 **Instrument.** Alert precision (alerts followed by client action or our fix), time from alert to client view, delivery-to-download latency, webhook failure rate, notification mute rate per type.
 
-**Open questions.** Should clients set their own thresholds at MVP or v1? Do quality alerts go to the client before or simultaneously with our internal QA response (recommendation: simultaneously — Pillar 1 and 4 credibility)?
+**Open questions.** Should clients set their own thresholds at MVP or v1? Do quality alerts go to the client before or simultaneously with our internal QA response (recommendation: simultaneously, Pillar 1 and 4 credibility)?
 
 ---
 

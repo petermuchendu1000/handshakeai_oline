@@ -14,7 +14,7 @@ const instant = instantSchema;
  * A time zone in a query **output** coerces to UTC rather than refusing (`timeZoneOrUtcSchema`), which is the
  * opposite of the rule a chosen input gets. Checked against the registry before deciding: `executeQuery`
  * (`packages/kernel/src/query.ts`) runs `descriptor.output.safeParse(result.value)` and returns `output.data`,
- * so a transform in an output is not cosmetic — the reader is handed the coerced value and no renderer can be
+ * so a transform in an output is not cosmetic, the reader is handed the coerced value and no renderer can be
  * passed a zone `Intl.DateTimeFormat` throws on. A refusal there becomes `outputInvalid`, which fails the whole
  * query for a reader that did not write the row and cannot fix it, over one stored string that only decides how
  * a date reads. Inputs are where a zone is refused; the owning module does that at the write.
@@ -364,7 +364,7 @@ const maintenanceWindow = z.object({
 
 /**
  * `GetServiceStatus(component?, lab_org_id?)` (26 §5.2; 35 R-137, R-070): open incidents by component, upcoming
- * and active maintenance. With `labOrgId`, whether an open incident affects that tenant — only for that
+ * and active maintenance. With `labOrgId`, whether an open incident affects that tenant, only for that
  * tenant's own members and staff.
  */
 export const GetServiceStatus = queryDescriptor({

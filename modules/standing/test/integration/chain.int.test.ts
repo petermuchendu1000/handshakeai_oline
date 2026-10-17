@@ -38,7 +38,7 @@ const runtime = (h: Harness, freetsa: TimestampAnchorPort = fakeTsa): StandingRu
  *
  * It used to assert that the first seal always includes yesterday, which is only true of a database whose Decision
  * Records all predate today. `daysToSeal` (src/domain/chain.ts) starts the chain at `earliestDrDay` when that is
- * later than yesterday — the chain begins at the first day that actually has a Decision Record — and the latest
+ * later than yesterday, the chain begins at the first day that actually has a Decision Record, and the latest
  * sealable day is yesterday, so on a database whose only DRs were recorded today (any database a seed run has
  * touched) `sealed` is correctly empty. The old assertion therefore passed on a freshly reset database and failed
  * on a seeded one, with `expected [] to include '<yesterday>'`, and would have failed again on any other day for
@@ -46,7 +46,7 @@ const runtime = (h: Harness, freetsa: TimestampAnchorPort = fakeTsa): StandingRu
  */
 async function seal(h: Harness): Promise<string | null> {
   // `value` and `version_no` are columns of `platform.config_parameter_versions`, not of
-  // `platform.config_parameters` — the parameter row carries only its declaration (key, owner, type, unit,
+  // `platform.config_parameters`, the parameter row carries only its declaration (key, owner, type, unit,
   // constraints). Read without the join this threw `column "value" does not exist`, which is not a missing row
   // the `?? 10` below could cover: it failed the helper, and with it all three chain tests including
   // `standing.dr_chain_verifies`, a registered C6 control. Same shape as the canonical read at

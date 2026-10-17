@@ -16,7 +16,7 @@
  *      `platform.files` row is created with the real size and finalised with the real sha256.
  *   3. **No storage port, no `ready`.** `ArchiveStorePort` is the only thing that can put the bytes in the
  *      bucket; without it the run fails with `archive_store_unavailable`. Reporting `ready` for an archive that
- *      was never written is the one outcome C15 cannot tolerate — the person would be handed a dead link and
+ *      was never written is the one outcome C15 cannot tolerate, the person would be handed a dead link and
  *      told their data was waiting.
  *   4. **The attempt counter decides when to stop.** Under `iam.data_export_max_attempts` a failure leaves the
  *      request `failed` so the next sweep retries it; at the limit it stays `failed` and E-49 shows the honest
@@ -35,7 +35,7 @@ export interface ArchiveStorePort {
 
 /**
  * One module's part of the archive. The composition root binds these, because a flow may not import another
- * module's query descriptor (00 §4) — the same shape 26's release workflow uses for its per-module catalogues.
+ * module's query descriptor (00 §4), the same shape 26's release workflow uses for its per-module catalogues.
  */
 export interface RegisteredExporter {
   readonly module: ExporterModule;
@@ -66,7 +66,7 @@ async function sha256Hex(bytes: Uint8Array): Promise<string> {
 
 /**
  * One request, from `preparing` to `ready` or `failed`. Returns the failure code, or null when the archive is
- * ready. Every exit either marks the request or says why it could not be marked — a request left silently in
+ * ready. Every exit either marks the request or says why it could not be marked, a request left silently in
  * `preparing` would sit until its promise expired with nobody told.
  */
 async function prepareOne(
@@ -126,7 +126,7 @@ export async function runDataExportWorkflow(rt: DataExportWorkflowRuntime, corre
   let requestsReady = 0;
   let requestsFailed = 0;
   // Every request this run has claimed. A failed one stays startable (that is the retry), so without this the
-  // claim — ordered by `due_at` — hands back the request that just failed and the sweep spends the whole
+  // claim, ordered by `due_at`, hands back the request that just failed and the sweep spends the whole
   // `iam.data_export_max_attempts` budget on one transient cause instead of leaving the retry to the next run.
   const attempted: string[] = [];
 

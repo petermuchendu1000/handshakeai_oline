@@ -14,8 +14,8 @@ import { replyLabTicketAction, resolveLabTicketAction } from '../_actions';
  * L-25 thread, `/support/:ref` on the labs host (24 §4.6, §5.2 `GetTicket`).
  *
  * The lab's own thread with its priority, its tier target and its SLA state. A lab ticket carries no
- * practitioner identity at all — there is none on the row, and `RevealTicketRequester` is never available for one
- * (24 §4.4 item 2) — so nothing on this page can disclose who worked on anything. A priority a staff member
+ * practitioner identity at all, there is none on the row, and `RevealTicketRequester` is never available for one
+ * (24 §4.4 item 2), so nothing on this page can disclose who worked on anything. A priority a staff member
  * changed shows as an event with its reason, because the lab is told when its promise changed (24 §4.6 item 2).
  */
 export const pageId = 'L-25';

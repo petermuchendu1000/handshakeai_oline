@@ -1,7 +1,7 @@
 /**
  * The bodies of pay's provider-calling jobs (17 §4.5, §4.12, §7; 00 §10, 26 §4.6). Each flow runs **outside** any
  * transaction: it reads its work list through one short command, makes the provider calls, and applies each answer
- * through another short command. A Stripe, Wise or ECB round trip — with its retries and timeouts — must never sit
+ * through another short command. A Stripe, Wise or ECB round trip, with its retries and timeouts, must never sit
  * inside an open Postgres transaction, least of all on the money path.
  *
  * These are the flows the jobs route runs for the job names in `providerJobs`; the single-command path is for the

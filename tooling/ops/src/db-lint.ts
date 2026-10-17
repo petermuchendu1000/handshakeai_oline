@@ -1,5 +1,5 @@
 /**
- * `pnpm db:lint` — migration lint and the expand-only classifier (33 §6.2, §6.3).
+ * `pnpm db:lint`, migration lint and the expand-only classifier (33 §6.2, §6.3).
  *
  *   node tooling/ops/src/db-lint.ts [--classify] [file.sql ...]
  *
@@ -19,7 +19,7 @@
  * **Rules 33 §6.3 also specifies, not implemented.** They need the Postgres parser output rather than statement
  * text, and a regex standing in for a security rule is worse than a named gap: MIG-RLS, MIG-POLICY-NAME,
  * MIG-APPEND-ONLY (cross-migration), MIG-TYPES, MIG-PK, MIG-DEFINER, MIG-PII, MIG-TENANT, and the Squawk rule set.
- * Adding them is tracked work, not a silent omission — `--classify` does not depend on any of them.
+ * Adding them is tracked work, not a silent omission, `--classify` does not depend on any of them.
  *
  * **The baseline.** `db-lint-baseline.tsv` grandfathers violations in migrations already on `main`, which 33 §6.2
  * ("Immutable once merged") forbids editing. A baselined line needs a reason; anything new fails.
@@ -31,7 +31,7 @@ const ROOT = resolve(import.meta.dirname, '../../..');
 const MIGRATIONS = join(ROOT, 'supabase/migrations');
 const BASELINE = join(import.meta.dirname, '../db-lint-baseline.tsv');
 
-/** 33 §6.2 "Header". `forward-fix` is a field of its own, never a class — two migrations once used it as one. */
+/** 33 §6.2 "Header". `forward-fix` is a field of its own, never a class, two migrations once used it as one. */
 const CLASSES = ['expand', 'contract', 'data', 'reference'] as const;
 type MigrationClass = (typeof CLASSES)[number];
 
@@ -77,7 +77,7 @@ export function statements(sql: string): string {
 
 /**
  * The statement shapes 33 §6.2 puts under `contract`: "Drops, renames by copy-and-drop, `set not null` after
- * backfill, removal of old policies". `drop not null` is the opposite — it widens — and stays expand. `truncate`
+ * backfill, removal of old policies". `drop not null` is the opposite, it widens, and stays expand. `truncate`
  * is matched only at the start of a statement, because `forbid_mutation_truncate before truncate on …` is a
  * trigger on 45 migrations and is not a truncation.
  */
@@ -120,8 +120,8 @@ function loadBaseline(): Set<string> {
 /**
  * The one message both modes use for a missing or invalid `class:`, so a baseline line written for the lint also
  * exempts the classifier. The two read the same defect, and the four merged migrations that carry it cannot be
- * corrected (33 §6.2 "Immutable once merged"), so a first deploy — whose diff is against the empty tree and
- * therefore covers every migration — depends on one exemption covering both.
+ * corrected (33 §6.2 "Immutable once merged"), so a first deploy, whose diff is against the empty tree and
+ * therefore covers every migration, depends on one exemption covering both.
  */
 function classMessage(header: Header): string | null {
   if (header.class === null) return `no "-- class:" line; one of ${CLASSES.join(' | ')} (33 §6.2)`;
@@ -173,7 +173,7 @@ export function lintFile(file: string, sql: string): Violation[] {
 
 /**
  * `--classify`: the production gate (33 §5.4). Every migration it is given must be classified, and must not be
- * `contract` — expand-only. A `contract` release is allowed by 33 §6.2 only once its `contract-after` release has
+ * `contract`, expand-only. A `contract` release is allowed by 33 §6.2 only once its `contract-after` release has
  * been in production for `platform.contract_min_days`, with no reader left, which this script cannot see; so it
  * refuses and names the precondition rather than guessing.
  */

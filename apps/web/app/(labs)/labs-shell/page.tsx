@@ -104,7 +104,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
                       <Td>{phaseLabel(p.phase)}</Td>
                       <Td>{p.standardVersionLabel ?? t('L-01.projects.noStandard')}</Td>
                       <Td>{p.engagementsOpen}</Td>
-                      <Td>{p.scopeStatus ? <Status value={p.scopeStatus} /> : '—'}</Td>
+                      <Td>{p.scopeStatus ? <Status value={p.scopeStatus} /> : '–'}</Td>
                     </tr>
                   ))}
                 </tbody>

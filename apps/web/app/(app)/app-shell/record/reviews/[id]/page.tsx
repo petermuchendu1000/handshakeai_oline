@@ -11,7 +11,7 @@ import { t } from '../../../../../_quality/messages';
 /**
  * E-27 Review detail and evidence, `/record/reviews/:id` (16 §5.2 `quality.GetReviewDetail`). The evidence is
  * the page: the Referee's reason, the clause applied, the Standard version in force when the work was
- * submitted (C3), and each issue with its severity and thread (P2 — every verdict carries its evidence).
+ * submitted (C3), and each issue with its severity and thread (P2, every verdict carries its evidence).
  * The Referee appears as a field-qualified label, never a personal name.
  *
  * The challenge route (C10) is given the same weight as reading the review: while the window is open,
@@ -74,7 +74,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             label={t('E-27.evidence.title')}
             rows={[
               [t('E-27.outcome'), review.outcomeType === null ? review.decision.replace(/_/g, ' ') : review.outcomeType.replace(/_/g, ' ')],
-              [t('E-26.band'), review.band === null ? '—' : bandLabel(review.band, 0)],
+              [t('E-26.band'), review.band === null ? '–' : bandLabel(review.band, 0)],
               [t('E-27.evidence.decidedBy'), t('E-27.evidence.referee', { label: review.refereeLabel })],
               [t('E-27.evidence.field'), <code className="pa-mono" key="field">{review.fieldId}</code>],
               [t('E-27.evidence.version'), <code className="pa-mono" key="std">{review.standardVersionId}</code>],

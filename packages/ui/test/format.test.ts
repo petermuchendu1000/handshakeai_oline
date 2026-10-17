@@ -59,7 +59,7 @@ describe('other formats', () => {
     expect(() => formatDate('not a date')).toThrow(RangeError);
   });
   /**
-   * A zone `Intl` cannot resolve throws `RangeError`, and this runs on server-rendered pages — one stale
+   * A zone `Intl` cannot resolve throws `RangeError`, and this runs on server-rendered pages, one stale
    * stored zone used to take out a whole page for the one person who had it. A date in the wrong zone is a
    * small wrong answer; a page that will not render is a large one.
    */

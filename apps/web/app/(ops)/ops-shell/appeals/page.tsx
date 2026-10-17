@@ -90,7 +90,7 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
                 <Td>{when(row.submittedAt)}</Td>
                 <Td>{when(row.decisionDueAt)}</Td>
                 <Td><StatusChip tone={appealClockTone(row.clockState)}>{t(`A-24.clock.${row.clockState}`)}</StatusChip></Td>
-                <Td>{row.heldAmountMinor !== null && row.heldCurrency !== null ? <StatusChip tone="notice"><MoneyAmount amountMinor={row.heldAmountMinor} currency={row.heldCurrency as 'USD'} /></StatusChip> : '—'}</Td>
+                <Td>{row.heldAmountMinor !== null && row.heldCurrency !== null ? <StatusChip tone="notice"><MoneyAmount amountMinor={row.heldAmountMinor} currency={row.heldCurrency as 'USD'} /></StatusChip> : '–'}</Td>
                 <Td>{row.assignedToMe ? t('A-24.assigned.me') : row.assigned ? t('A-24.assigned.yes') : t('A-24.assigned.no')}</Td>
                 <Td><a href={`/appeals/${row.appealId}`}>{t('A-24.eligibility.open')}</a></Td>
               </tr>

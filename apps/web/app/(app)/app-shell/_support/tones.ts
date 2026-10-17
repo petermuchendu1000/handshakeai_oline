@@ -1,8 +1,8 @@
 /**
  * Status-chip and banner tones for modules 22 and 24 (E-48–E-55, L-17, L-25, A-30–A-32).
  *
- * `StatusChip` and `Banner` take their glyph from the tone — `standing` is a green check, `notice` an amber clock,
- * `review` an info mark, `restricted` an alert, `neutral` "not started" — so the tone *is* the claim. Nothing here
+ * `StatusChip` and `Banner` take their glyph from the tone, `standing` is a green check, `notice` an amber clock,
+ * `review` an info mark, `restricted` an alert, `neutral` "not started", so the tone *is* the claim. Nothing here
  * returns `standing` unless the thing it labels needs nothing further from anyone. A ticket still awaiting a reply,
  * a statutory clock that is running, and a template version that is not published all read as outstanding.
  *
@@ -15,7 +15,7 @@ export type Tone = StatusTone | 'neutral';
 
 /**
  * Ticket status (24 §3.1). Only a resolved ticket is done. An overdue ticket is `notice`, which is the colour the
- * blueprint names for "Overdue, escalated to [role]" (E-54 states) — late, stated plainly, and never a tick.
+ * blueprint names for "Overdue, escalated to [role]" (E-54 states), late, stated plainly, and never a tick.
  */
 export function ticketTone(status: string, isOverdue: boolean): Tone {
   if (isOverdue) return 'notice';

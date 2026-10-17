@@ -5,7 +5,7 @@
  * a cold server being hit by several Playwright workers at once can answer 404 for a dynamic route it
  * is still compiling: M-19 (`/panels/[field]/notify`) answered 404 exactly once, on a fresh server
  * under two workers, and answers 200 every time on a warm one. That is a property of the dev server,
- * not of the product — so it is absorbed here, once, in a place that says so, rather than by making
+ * not of the product, so it is absorbed here, once, in a place that says so, rather than by making
  * every test tolerant of a 404. The tests themselves assert `toBe(200)` with no retry, and a page that
  * is genuinely missing fails here with its page ID and the status it kept returning.
  *

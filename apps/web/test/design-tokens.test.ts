@@ -4,9 +4,9 @@
  *
  * A `var()` fallback makes a misspelled custom property invisible: the browser has no way to know
  * the name is wrong, so it silently renders the fallback and the page looks fine. Seven such names
- * were live in this app — `--pa-color-surface`, `--pa-color-surface-sunk`, `--pa-color-line`,
+ * were live in this app, `--pa-color-surface`, `--pa-color-surface-sunk`, `--pa-color-line`,
  * `--pa-color-ink-700`, `--pa-color-ink-500`, `--pa-color-review-surface`, `--pa-border` and
- * `--pa-font-meta` — none of which the token generator has ever emitted (it emits `--pa-surface`,
+ * `--pa-font-meta`, none of which the token generator has ever emitted (it emits `--pa-surface`,
  * `--pa-line`, `--pa-ink-700` and so on, with no `color` segment). The whole workspace surface and
  * both Good Standing pages were therefore painted in hardcoded hex from a palette we had already
  * replaced, and `[data-theme='dark']` could not reach any of them, because the name it sets was
@@ -40,9 +40,9 @@ function sources(dir: string, exts: readonly string[]): string[] {
   return out;
 }
 
-/** `--pa-foo: value` — a definition. */
+/** `--pa-foo: value`, a definition. */
 const DEFINED = /(--pa-[a-z0-9-]+)\s*:/g;
-/** `var(--pa-foo` — a reference, with or without a fallback. */
+/** `var(--pa-foo`, a reference, with or without a fallback. */
 const REFERENCED = /var\(\s*(--pa-[a-z0-9-]+)/g;
 
 function namesIn(re: RegExp, text: string): string[] {
@@ -82,7 +82,7 @@ describe('design tokens are referenced by the names that exist', () => {
 
   it('reads the real generated token file, so the check cannot pass on an empty set', () => {
     // Guards the check itself: if the path above ever stops resolving, `defined` would be empty
-    // and every reference would fail — but if the SCAN broke instead, nothing would fail at all.
+    // and every reference would fail, but if the SCAN broke instead, nothing would fail at all.
     expect(defined.size).toBeGreaterThan(70);
     expect(defined.has('--pa-heading')).toBe(true);
     expect(files.length).toBeGreaterThan(20);
@@ -114,7 +114,7 @@ describe('design tokens are referenced by the names that exist', () => {
   it('leaves no hardcoded colour in the app stylesheets', () => {
     // A var() fallback is how the wrong names hid; a stylesheet with no hex cannot hide one.
     // The one exemption is a declaration marked `theme-independent`, for a colour that must NOT
-    // follow the mood — today just the QR quiet zone, which has to stay white to be scannable.
+    // follow the mood, today just the QR quiet zone, which has to stay white to be scannable.
     // The marker has to sit in the declaration's own block, so the exemption is always argued.
     const offenders: string[] = [];
     for (const file of sources(join(WEB, 'app'), ['.css'])) {

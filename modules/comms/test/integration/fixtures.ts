@@ -31,7 +31,7 @@ export async function makeStaff(h: Harness, roles: readonly StaffRole[]): Promis
  *
  * Adopts the row when one is already there, because `comms.templates` is one per
  * `(notification_type_id, channel)` (`uq_templates__notification_type_id_channel`) and the release-sync
- * catalogue installs one for every type — 311 of them on a database the seeder has bootstrapped. The
+ * catalogue installs one for every type, 311 of them on a database the seeder has bootstrapped. The
  * unconditional insert this used to be collided with that and failed all three template-lifecycle tests. What
  * they are about is the VERSION lifecycle (draft → submit → publish by a second person), which is additive, so
  * an adopted template serves them exactly as a fresh one did.

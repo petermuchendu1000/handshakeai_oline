@@ -1,7 +1,7 @@
 /**
  * Escalation hand-offs (24 §3.3, §4.5, §5.1): support records that it routed the matter and where; the decision and
- * its clock live in the target module (D-53). 24 never calls another module's command — the Ops console issues that
- * command as its own Server Action — so EscalateTicket only records the hand-off and posts the requester line;
+ * its clock live in the target module (D-53). 24 never calls another module's command, the Ops console issues that
+ * command as its own Server Action, so EscalateTicket only records the hand-off and posts the requester line;
  * LinkEscalationResult attaches the result when the target event echoes the origin ref or staff link it.
  */
 import { SupportTicketEscalated } from '@pantheons/contracts/support';

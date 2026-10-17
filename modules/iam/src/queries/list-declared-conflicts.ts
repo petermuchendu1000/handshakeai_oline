@@ -1,7 +1,7 @@
 /**
  * iam.ListDeclaredConflicts (10 §5.2; 35 R-085): declarations still in force, either by a declarer
  * (`userId`) or about a subject (`practitionerId`, `subjectUserId`, `subjectLabOrgId`). Kinds and subjects
- * only — the declarer's note never leaves 10, and is never shown to the subject (10 §2.2).
+ * only, the declarer's note never leaves 10, and is never shown to the subject (10 §2.2).
  */
 import { defineQuery, isStaff, isSystem, ok } from '@pantheons/kernel';
 import { ListDeclaredConflicts } from '@pantheons/contracts/iam';

@@ -3,7 +3,7 @@
  * `GetPublishedEntry` (14 `PublishMatchingPolicy` checks its public summary is published).
  *
  * Visibility is RLS: `documents__select__public` restricts anonymous and signed-in readers to published rows, so
- * none of these queries filters by audience for permission reasons — only for the listing the page asked for.
+ * none of these queries filters by audience for permission reasons, only for the listing the page asked for.
  */
 import { defineQuery, ok } from '@pantheons/kernel';
 import { GetPageByRoute, GetPublishedEntry, GetSitemap, ListDocuments } from '@pantheons/contracts/content';

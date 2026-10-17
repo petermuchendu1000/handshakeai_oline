@@ -1,5 +1,5 @@
 /**
- * `privacy` — the browser-level half of CLAUDE.md principle 4 ("Labs see practitioners pseudonymously
+ * `privacy`, the browser-level half of CLAUDE.md principle 4 ("Labs see practitioners pseudonymously
  * by default") and of C9/C15.
  *
  * 33 §7.9 asks this project for three things:
@@ -16,7 +16,7 @@
  *
  * Note what is deliberately NOT a leak: the practitioner's pseudonym. `tooling/seed` leaves it
  * canary-free on purpose because it is exactly what a lab is meant to see (C20, D-07), so the scan is
- * on the `CANARY-`/`canary-` prefixes only — see `src/canaries.ts`.
+ * on the `CANARY-`/`canary-` prefixes only, see `src/canaries.ts`.
  */
 import { canaryHits } from '../../src/canaries.js';
 import { ANONYMOUS_READ_PAGES, origin, url } from '../../src/surfaces.js';
@@ -26,8 +26,8 @@ import { expect, test } from '../../src/fixtures.js';
  * (3) No analytics before consent. Runnable today, and worth running on the public surface: the
  * marketing site is where a visitor arrives before any consent exists, and the CSP allows no
  * third-party origin at all except Cloudflare Turnstile's challenge host
- * (`apps/web/src/server/security-headers.ts`). So the assertion is the strict one — an anonymous first
- * visit must make no cross-origin request whatsoever — which catches an analytics snippet, a font CDN
+ * (`apps/web/src/server/security-headers.ts`). So the assertion is the strict one, an anonymous first
+ * visit must make no cross-origin request whatsoever, which catches an analytics snippet, a font CDN
  * and a pixel alike, rather than only the hosts someone remembered to list.
  *
  * Carries the registered control name of 33 §7.9 and the `@control` tag of §7.10.
@@ -56,7 +56,7 @@ test('e2e.privacy.no_analytics_identifier_before_consent', async ({ page }) => {
 /**
  * (1) The canary scan. The body is the real scan; it waits on the `e2e` seed profile, which does not
  * exist (33 §3.5; `tooling/seed` has `minimal` and `slice`, and `main.yml`'s `seed --profile=e2e` is a
- * silent no-op). `minimal` already seeds the canaries this reads for — what is missing is a lab
+ * silent no-op). `minimal` already seeds the canaries this reads for, what is missing is a lab
  * persona with a panel to look at.
  */
 test.fixme(

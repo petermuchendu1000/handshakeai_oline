@@ -4,12 +4,12 @@
  *
  * 1. **jsonb is never pre-stringified.** postgres.js resolves a parameter's type from the statement (the `::jsonb`
  *    cast, or the target column when there is no cast) and encodes the value itself, so a `JSON.stringify` first
- *    lands a JSON *string* — rejected where a `jsonb_typeof` check exists, stored corrupt where none does.
+ *    lands a JSON *string*, rejected where a `jsonb_typeof` check exists, stored corrupt where none does.
  *    Delivery passes its one jsonb patch (`diff_summary`) through `sql.json`, which is the correct form.
  *
  * 2. **Row locks only on a writer handle.** `select … for update` needs the UPDATE privilege. The actor base roles
  *    (`anon`, `authenticated`, `app_system`) hold it on almost no application table, so a lock taken on `ctx.tx`
- *    raises SQLSTATE 42501 `permission denied` — for system actors too — and the command answers a 500 with a raw
+ *    raises SQLSTATE 42501 `permission denied`, for system actors too, and the command answers a 500 with a raw
  *    driver error. `scheduleById` and `batchById` therefore default to no lock and are asked for one only inside
  *    `ctx.asWriter`.
  */

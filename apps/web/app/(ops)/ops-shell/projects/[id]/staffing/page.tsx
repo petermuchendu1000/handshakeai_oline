@@ -8,7 +8,7 @@ import { OpsSurfaceShell } from '@/shells/surface-shells';
 import { t } from '@/i18n/staffing';
 import { candidateEligibilityTone, offerTone, placementTone } from '../../_lib/tones';
 
-/** A-08 Staffing: per engagement of a project — places, the latest run with ranked candidates, offers and the roster. */
+/** A-08 Staffing: per engagement of a project, places, the latest run with ranked candidates, offers and the roster. */
 export const pageId = 'A-08';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: t('A-08.header.title') };
@@ -59,7 +59,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                 <tbody>
                   {e.candidates.map((c) => (
                     <tr key={c.matchCandidateId}>
-                      <Td numeric>{c.rankPosition ?? '—'}</Td>
+                      <Td numeric>{c.rankPosition ?? '–'}</Td>
                       <Td>{c.pseudonym ?? t('A-08.anon')}</Td>
                       <Td><StatusChip tone={candidateEligibilityTone(c.eligibility)}>{c.eligibility}</StatusChip></Td>
                       <Td>{c.status}</Td>

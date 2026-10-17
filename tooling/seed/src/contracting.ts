@@ -9,11 +9,11 @@
  * project and then defines an engagement therefore leaves the project in `scoping` with no SOW, and every
  * engagement it defines is unopenable. `DefineEngagement` also copies `wind_down_billing` from the signed SOW
  * version (13 §4.8 item 1, `35` R-104), so the SOW must be signed *before* the engagement is defined, not merely
- * before it is opened — otherwise the engagement silently carries the `absorbed` default whatever the lab agreed.
+ * before it is opened, otherwise the engagement silently carries the `absorbed` default whatever the lab agreed.
  *
  * Every row here is a command's output, as 90 §7.2 requires. Raw SQL is used only to read back the scope id and
  * the per-step `lock_version` that `SaveScopeStep` demands (L-02 co-editing, 13 §4.2 item 1) and the content hash
- * a signature is bound to — reads, never writes.
+ * a signature is bound to, reads, never writes.
  *
  * The clause text is deliberately plain and obviously synthetic (33 §3.5 "Fictional only"). It must also survive
  * `SendSow`'s banned-word and placeholder lint (13 §4.3 item 2, `@pantheons/lexicon`), so it carries no bracketed
@@ -108,7 +108,7 @@ export interface ContractProjectInput {
   readonly labActor: ActorContext;
   /** Staff `delivery_lead` (`projects:write`, `sow:write`). */
   readonly deliveryLeadActor: ActorContext;
-  /** Staff `legal_approver` (`sow:approve`) — the company signatory, who signs last (13 §4.3 items 4–5). */
+  /** Staff `legal_approver` (`sow:approve`), the company signatory, who signs last (13 §4.3 items 4–5). */
   readonly companySignatoryActor: ActorContext;
   /** The 11 taxonomy field ids the panel is drawn from (scope step `fields_credentials`). */
   readonly fieldIds: readonly string[];

@@ -1,6 +1,6 @@
 /**
  * The pure rules of the rest of module 10 (L1; 33 §7.3): phone contact points, the C5 closure guard, the C16
- * staff-access rules and the two code-declared registries. Literals only — no clock, no database.
+ * staff-access rules and the two code-declared registries. Literals only, no clock, no database.
  */
 import { describe, expect, test } from 'vitest';
 import { closureBlockers, closureStatusFor, confirmationMatches, mayExecute } from '../../src/domain/closure';
@@ -22,7 +22,7 @@ const NOW = '2026-10-16T09:00:00.000Z';
 
 describe('phone contact points (E-09; I-10-11)', () => {
   test('iam.phone_not_auth_factor: the phone module exposes no authentication path at all', async () => {
-    // A phone number can be normalised, masked, challenged and checked — and nothing here returns a session,
+    // A phone number can be normalised, masked, challenged and checked, and nothing here returns a session,
     // a factor or an assurance level. If this ever changes, the export list below changes with it.
     const phone = await import('../../src/domain/phone');
     expect(Object.keys(phone).sort()).toEqual(

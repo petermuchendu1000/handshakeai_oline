@@ -116,7 +116,7 @@ pantheons/
 
 | Package | Kind | May depend on | Must not depend on | Notes |
 |---|---|---|---|---|
-| `@pantheons/web` (`apps/web`) | app | everything below | — | Only place that imports module packages (composition root, pages, actions, route handlers) |
+| `@pantheons/web` (`apps/web`) | app | everything below | – | Only place that imports module packages (composition root, pages, actions, route handlers) |
 | `@pantheons/jobs` (`apps/jobs`) | app | `kernel`, `adapters`, `observability`, `@pantheons/platform/worker` | any other module package, `ui` | All domain logic stays in the web app; the jobs Worker relays, dispatches and calls `/api/jobs/*` (ADR-0020, `01` §8) |
 | `@pantheons/e2e` (`apps/e2e`) | test app | `testing`, `contracts` (types) | module packages | Drives the browser only |
 | `@pantheons/<schema>` × 17 | module | `contracts`, `kernel`, `db`, `lexicon`, `observability`, `zod` | another `@pantheons/<schema>`, `adapters` (ports are injected), `ui`, `next` | `server-only` import at the top of `src/index.ts` so a client component that reaches it fails the build |
@@ -126,7 +126,7 @@ pantheons/
 | `@pantheons/adapters` | shared | `kernel`, `observability`, provider SDKs | modules | Wired by the apps; single-consumer provider adapters live in the owning module's `infra/` (for example `pay/infra/rails` per `17`, Didit in `profile/infra`) |
 | `@pantheons/observability` | shared | `kernel` | modules | Logger, correlation, Sentry wrappers |
 | `@pantheons/ui` | shared | `kernel` (types), `lexicon` | modules, `db`, `adapters` | Client-safe |
-| `@pantheons/lexicon` | shared | — | — | `banned.ts` is the single banned-word source named by `22` and `23` (`src/lexicon/banned.ts` in their text) |
+| `@pantheons/lexicon` | shared | – | – | `banned.ts` is the single banned-word source named by `22` and `23` (`src/lexicon/banned.ts` in their text) |
 | `@pantheons/testing` | dev | `kernel`, `contracts`, `db` | modules (tests import their own module directly) | Fixtures, fakes, arbitraries |
 
 **Path mapping from the module documents.** Module documents use the illustrative `00` §2 paths. They map one-to-one:
@@ -134,9 +134,9 @@ pantheons/
 | Module documents say | Repository path | Import name for other modules |
 |---|---|---|
 | `src/modules/<schema>/index.ts` | `modules/<schema>/src/index.ts` | none: other modules import `@pantheons/contracts` (`<schema>` sub-namespace), never the module package |
-| `src/modules/<schema>/domain/…`, `infra/…`, `jobs.ts`, `subscribers.ts` | `modules/<schema>/src/domain/…` etc. | — |
+| `src/modules/<schema>/domain/…`, `infra/…`, `jobs.ts`, `subscribers.ts` | `modules/<schema>/src/domain/…` etc. | – |
 | `src/modules/ops/index.ts` exporting `sodPolicy` (`25` §4.12) | `packages/contracts/src/ops/policy.ts` | `import { sodPolicy } from '@pantheons/contracts/ops'` |
-| `src/modules/comms/catalogue.ts`, `src/modules/support/routes.ts`, `src/modules/work/brief-types/` | `modules/comms/src/catalogue.ts`, `modules/support/src/routes.ts`, `modules/work/src/brief-types/` | — |
+| `src/modules/comms/catalogue.ts`, `src/modules/support/routes.ts`, `src/modules/work/brief-types/` | `modules/comms/src/catalogue.ts`, `modules/support/src/routes.ts`, `modules/work/src/brief-types/` | – |
 | `src/lexicon/banned.ts` (`22`, `23`) | `packages/lexicon/src/banned.ts` | `@pantheons/lexicon` |
 
 ### 2.4 How a module calls another module
@@ -198,7 +198,7 @@ Six layers; each one fails CI on its own.
 | # | Layer | Mechanism | Catches |
 |---|---|---|---|
 | B1 | Package manager | pnpm strict `node_modules` (no hoisting, `.npmrc`: `shamefully-hoist=false`, `strict-peer-dependencies=true`); a package can import only what its `package.json` declares | A module importing a package it did not declare |
-| B2 | Package exports | Every module's `exports` map lists `"."`, plus a declared browser-safe entry point only where a module document requires one: `platform` adds `"./worker"` (ADR-0020) and `work` adds `"./client"` (ADR-0040 — the pure brief-type plugins, the RFC 8785 hash and the Work-log meter rules that `15` §2.3.2 and §4.6 require to run identically in the browser and on the server; its import graph is `zod` and `@pantheons/kernel` only, so it never reaches `server-only` or `@pantheons/db`). Contracts exports `"./<schema>"` sub-paths. A new module entry point needs an ADR | Deep imports such as `@pantheons/pay/src/domain/x` |
+| B2 | Package exports | Every module's `exports` map lists `"."`, plus a declared browser-safe entry point only where a module document requires one: `platform` adds `"./worker"` (ADR-0020) and `work` adds `"./client"` (ADR-0040, the pure brief-type plugins, the RFC 8785 hash and the Work-log meter rules that `15` §2.3.2 and §4.6 require to run identically in the browser and on the server; its import graph is `zod` and `@pantheons/kernel` only, so it never reaches `server-only` or `@pantheons/db`). Contracts exports `"./<schema>"` sub-paths. A new module entry point needs an ADR | Deep imports such as `@pantheons/pay/src/domain/x` |
 | B3 | dependency-cruiser (`.dependency-cruiser.cjs`, run by `pnpm arch:deps`) | Rules below | Cross-module imports, impure domain code, forbidden module edges named in module docs, cycles |
 | B4 | ESLint (`eslint-plugin-pantheons`) | Custom rules below | Code-level patterns lint can see and dependency rules cannot |
 | B5 | Module manifest architecture tests (`tooling/arch`, run by `pnpm arch:graph`) | Each module's `manifest.ts` is loaded and checked as a graph | Event, query and job wiring rules from `00` and `03` |
@@ -236,7 +236,7 @@ ESLint custom rules (`eslint-plugin-pantheons`):
 | `pantheons/no-set-role-outside-db` | The strings `set role` / `set local role` appear only in `@pantheons/db`'s `withActor`/`asWriter` (`30` §4.5) |
 | `pantheons/admin-client-fence` | The Supabase admin client constructor and the admin key names appear only in `AuthAdminPort` and `StorageAdminPort` adapters (`30` §4.6 item 3) |
 | `pantheons/record-no-pay` (import half of `record.no_pay_on_record`, REC-3) | In `modules/record/**`, the only symbols importable from `@pantheons/contracts/pay` are `GetPublicPaySheet` (the ladder's pay steps, REC-3's P4 exception) and `PayRateMethodPublished` (that exception's event); a namespace import or `export *` is itself an error, since it names no symbol. The subscription half is manifest check 7 below; the facts half is the key regex in `modules/record/src/domain/facts.ts` |
-| `pantheons/pay-independent-of-invoicing` (test ID `pay.c5.pay_independent_of_invoice`, PAY-I19; also `13` L19) | In `modules/pay/**`: no import from `@pantheons/contracts/labs` of `ListInvoices`, `GetInvoice`, `GetBillingSummary`, `LabsInvoiceIssued`, `LabsInvoiceOverdue`, `LabsInvoicePaid` or `LabsBillingAccountChanged` (13's real invoicing exports), no namespace import of that barrel, and no literal naming a billing query (`labs.ListInvoices`, `labs.GetInvoice`, `labs.GetBillingSummary`) or a `labs.invoice.*` / `labs.billing_account.*` event — the registry resolves a query by name, so L19's "calls no billing query" has no import to inspect. 17 subscribing to such an event is manifest check 7 below |
+| `pantheons/pay-independent-of-invoicing` (test ID `pay.c5.pay_independent_of_invoice`, PAY-I19; also `13` L19) | In `modules/pay/**`: no import from `@pantheons/contracts/labs` of `ListInvoices`, `GetInvoice`, `GetBillingSummary`, `LabsInvoiceIssued`, `LabsInvoiceOverdue`, `LabsInvoicePaid` or `LabsBillingAccountChanged` (13's real invoicing exports), no namespace import of that barrel, and no literal naming a billing query (`labs.ListInvoices`, `labs.GetInvoice`, `labs.GetBillingSummary`) or a `labs.invoice.*` / `labs.billing_account.*` event, the registry resolves a query by name, so L19's "calls no billing query" has no import to inspect. 17 subscribing to such an event is manifest check 7 below |
 
 Module manifest checks (`pnpm arch:graph`):
 
@@ -250,7 +250,7 @@ Module manifest checks (`pnpm arch:graph`):
 8. **Docs drift report** (warning, not failure): commands, events and jobs in manifests compared with the tables in each module document's §5 and §7; the diff is uploaded as a CI artefact weekly so documents and code converge.
 9. Every Decision Record subject type a module passes is registered in `standing.decision_subject_types` (`18` §2.2); without it the failure is a foreign-key violation inside `record_decision`, which reads as an unrelated internal error.
 10. No module declares its own descriptor for a query another module owns (`35` R-021, `37` §18): the registry resolves by name and validates the answer against the **owner's** descriptor, so a local copy that drifts is a run-time defect and not a type error. Warning for the shrinking backlog in `tooling/arch/src/generate/local-descriptors.ts`.
-11. Every payload key a subscriber reads exists in the owning module's generated descriptor for that event (`31` §3 and the producer's §5.3). Event payloads are `.passthrough()` on purpose (ADR-0038: the §5.3 tables list key fields only, `31` §2.1), so a renamed or misspelled key is a silent `undefined` rather than a validation error, and the handlers that widen the envelope to `Record<string, unknown>` defeat `tsc` as well. Errors on a key no event reaching the read declares; warnings on a key only some of a shared handler's events carry, on a nullable field read with nothing testing it, on the shrinking backlog in `tooling/arch/src/generate/payload-reads.ts`, and on any read shape the scan cannot name — it never counts an unreadable call site as checked.
+11. Every payload key a subscriber reads exists in the owning module's generated descriptor for that event (`31` §3 and the producer's §5.3). Event payloads are `.passthrough()` on purpose (ADR-0038: the §5.3 tables list key fields only, `31` §2.1), so a renamed or misspelled key is a silent `undefined` rather than a validation error, and the handlers that widen the envelope to `Record<string, unknown>` defeat `tsc` as well. Errors on a key no event reaching the read declares; warnings on a key only some of a shared handler's events carry, on a nullable field read with nothing testing it, on the shrinking backlog in `tooling/arch/src/generate/payload-reads.ts`, and on any read shape the scan cannot name, it never counts an unreadable call site as checked.
 
 ### 2.6 Root configuration (scaffold verbatim, then adjust)
 
@@ -314,12 +314,12 @@ Root `package.json` scripts (the commands used in this document):
 | Tool | Why | Install |
 |---|---|---|
 | Node.js 24 LTS + Corepack | Tooling runtime; Corepack provides the pinned pnpm | `.node-version` read by fnm, nvm or Volta |
-| Docker (Docker Desktop, OrbStack, Colima or Podman) | `supabase start` runs Postgres, Auth, Storage, Realtime and the mail catcher in containers | — |
+| Docker (Docker Desktop, OrbStack, Colima or Podman) | `supabase start` runs Postgres, Auth, Storage, Realtime and the mail catcher in containers | – |
 | Supabase CLI | Local stack, migrations, pgTAP, type generation | Dev dependency (`pnpm exec supabase`), so CI and laptops share one version |
 | Wrangler | Local workerd for the jobs Worker and the OpenNext preview | Dev dependency |
 | Doppler CLI | Secrets for the `dev` config (`02` row 19) | `doppler login`, then `doppler setup` in the repo (project `pantheons`, config `dev`) |
 | Stripe CLI (optional) | Forward Stripe test-mode webhooks | `stripe listen --forward-to http://localhost:3000/api/webhooks/stripe` |
-| age (optional) | Only for the founder's quarterly restore drill (§10.3) | — |
+| age (optional) | Only for the founder's quarterly restore drill (§10.3) | – |
 
 No provider keys are needed to run the app locally: every port has a **fake adapter** and `ADAPTER_MODE=fake` is the `dev` default (§3.5). A developer who wants a sandbox (Didit sandbox, Stripe test mode, Resend test) sets that one adapter to `sandbox` in Doppler `dev`.
 
@@ -425,12 +425,12 @@ Extends `02` §4 with the CI environment and a named staging deploy. Preview ver
 | Migrations | `pnpm db:reset` | Applied from scratch every job | None (staging only receives migrations from `main`, `02` §4) | Applied by the main pipeline before deploy | Applied by the production pipeline after a fresh backup |
 | Data | `demo` seed | `minimal` or `e2e` seed | Staging data | `demo` seed; reset weekly by `staging-reset.yml` (§5.1) | Real |
 | Hosts | `*.localhost:3000` | `*.localhost:8787` inside the runner | `pr-<n>-pantheons-web-preview.<account>.workers.dev` with surface chooser (§4.2) | `staging.pantheonsai.com`, `staging-app.`, `staging-labs.`, `staging-ops.` | `pantheonsai.com`, `app.`, `labs.`, `ops.` |
-| Access | Developer machine | — | Cloudflare Access (staff and named reviewers); `noindex` | Cloudflare Access; `noindex` | Public; `ops.` behind Access + Supabase MFA |
+| Access | Developer machine | – | Cloudflare Access (staff and named reviewers); `noindex` | Cloudflare Access; `noindex` | Public; `ops.` behind Access + Supabase MFA |
 | Adapters | Fakes (sandbox opt-in) | Fakes | Sandbox: Didit sandbox, Stripe test mode, Resend with allowlisted recipients only | Sandbox, as preview | Live |
 | Errors and analytics | Sentry and PostHog off (fakes) | Off | Sentry `environment=preview`; PostHog `environment=preview` | Sentry `environment=staging`; PostHog `environment=preview` (one PostHog project, `02` trap 9) | `environment=production` |
 | Flags | Code defaults; override file `flags.local.json` | Code defaults; per-test overrides | Staging flag table | Staging flag table | Production flag table |
 | Secrets | Doppler `dev` | Doppler `ci` (fakes need almost none) | Doppler `preview` | Doppler `preview` | Doppler `prd` |
-| Banner | "Local · synthetic data" | — | "Preview of PR #n · synthetic data" | "Staging · synthetic data" | none |
+| Banner | "Local · synthetic data" | – | "Preview of PR #n · synthetic data" | "Staging · synthetic data" | none |
 
 ### 4.2 Hosts, TLS and the preview surface chooser
 
@@ -496,7 +496,7 @@ gitGraph
 | `restore-drill.yml` | `schedule` `23 5 3 * *` (monthly); `workflow_dispatch` | Restore the latest dump into an ephemeral local Supabase and run the drill checks (§10.3) | `DOPPLER_TOKEN_BACKUP` | 10 |
 | `weekly.yml` | `schedule` `41 4 * * 0` | Full e2e on Chromium, Firefox, WebKit and JS-off; browser journeys; property tests at 10,000 runs; sandbox provider tests; dependency audit; docs drift report | `DOPPLER_TOKEN_PREVIEW` (sandbox keys) | 20 |
 | `staging-reset.yml` | `schedule` `11 2 * * 1`; `workflow_dispatch` | Reset staging (guarded by project ref) and run `pnpm seed --profile=demo` against it | `DOPPLER_TOKEN_PREVIEW` | 3 |
-| Dependabot | Weekly, grouped | Version updates grouped into one PR per ecosystem per week (npm, GitHub Actions); security updates immediately | — | (counts as `ci.yml` runs) |
+| Dependabot | Weekly, grouped | Version updates grouped into one PR per ecosystem per week (npm, GitHub Actions); security updates immediately | – | (counts as `ci.yml` runs) |
 
 All workflows set `permissions:` to the minimum (`contents: read` by default), `concurrency:` per ref with `cancel-in-progress: true` (except `deploy-production.yml` and `backup.yml`, which never cancel), `timeout-minutes` per job, and pin third-party actions by commit SHA.
 
@@ -523,7 +523,7 @@ flowchart TB
 
 | Step | Command | Fails on |
 |---|---|---|
-| Checkout, Node, pnpm, restore pnpm store and `.turbo` caches | `actions/checkout`, `actions/setup-node`, `pnpm/action-setup`, `actions/cache` | — |
+| Checkout, Node, pnpm, restore pnpm store and `.turbo` caches | `actions/checkout`, `actions/setup-node`, `pnpm/action-setup`, `actions/cache` | – |
 | Install | `pnpm install --frozen-lockfile` | Lockfile drift |
 | Affected tasks | `pnpm turbo run lint typecheck test:unit test:prop test:contract --affected` (`FC_NUM_RUNS=100`) | Any error; coverage thresholds (§7.11) |
 | Architecture | `pnpm arch:deps && pnpm arch:graph` | Boundary rules (§2.5) |
@@ -700,13 +700,13 @@ jobs:
 
 | Control | Implementation | Target (`01` §3.1) |
 |---|---|---|
-| Lockfile pinned | `pnpm install --frozen-lockfile` everywhere; `packageManager` pinned; Renovate-style grouping via Dependabot `groups` | — |
+| Lockfile pinned | `pnpm install --frozen-lockfile` everywhere; `packageManager` pinned; Renovate-style grouping via Dependabot `groups` | – |
 | Vulnerability alerts | Dependabot alerts and security updates (free on private repositories); `pnpm audit --prod` in `verify`; weekly full audit in `weekly.yml` | Critical ≤ 72 h, high ≤ 14 days, tracked as issues labelled `security` |
 | Secret scanning | gitleaks in `verify` and as a pre-commit hook (`lefthook`); full-history scan weekly | 0 secrets in the repository |
 | SBOM | CycloneDX SBOM generated per production release (Syft via `anchore/sbom-action`), attached to the GitHub release and uploaded to R2 `pantheons-artifacts/sbom/<sha>.cdx.json`; 26's security pack includes it for L-20 (§17 R-6) | SBOM per release, downloadable from L-20 |
-| Actions hygiene | Third-party actions pinned by full SHA; `permissions` minimal; no `pull_request_target`; OIDC not needed (no cloud IAM) | — |
-| Runtime compatibility | A denylist of packages that need native modules or the filesystem (Workers runtime, ADR-0001); new runtime dependencies need a line in the PR description saying why | — |
-| Licences | Allowlist (MIT, Apache-2.0, BSD, ISC, MPL-2.0 for unmodified use); copyleft licences fail `verify` for shipped code | — |
+| Actions hygiene | Third-party actions pinned by full SHA; `permissions` minimal; no `pull_request_target`; OIDC not needed (no cloud IAM) | – |
+| Runtime compatibility | A denylist of packages that need native modules or the filesystem (Workers runtime, ADR-0001); new runtime dependencies need a line in the PR description saying why | – |
+| Licences | Allowlist (MIT, Apache-2.0, BSD, ISC, MPL-2.0 for unmodified use); copyleft licences fail `verify` for shipped code | – |
 
 ---
 
@@ -897,7 +897,7 @@ flowchart TB
 | L5 Integration | Vitest + local Supabase | `modules/*/test/integration/*.int.test.ts` | non-draft PRs that touch DB or modules; `main` | < 3 min affected | Commands end to end inside Postgres, outbox, receipts, DRs, clocks (§7.6) |
 | L6 Worker runtime | `@cloudflare/vitest-pool-workers` (Miniflare) | `apps/jobs/test` | PRs touching `apps/jobs` or `platform/src/worker`; `main` | < 1 min | Cron, queue and Workflow semantics (§7.7) |
 | L7 E2E | Playwright | `apps/e2e` | `main` (smoke), labelled PRs, `weekly.yml` (full) | smoke < 4 min | User-visible promises (§7.9) |
-| L8 Probes | 25's `ops.run_control_probes`, Better Stack, post-deploy smoke | production | continuous | — | Controls exist in the running system (§7.10) |
+| L8 Probes | 25's `ops.run_control_probes`, Better Stack, post-deploy smoke | production | continuous | – | Controls exist in the running system (§7.10) |
 
 ### 7.2 Test IDs and the registry
 
@@ -985,9 +985,9 @@ sequenceDiagram
 | Kernel commands | 18 and 26 test `RecordDecision`, `ImposeRestriction`, `AppendOutbox`, clock commands etc. against their schemas and guards | Every consequential command: the generic integration test in §7.6 |
 | Schema compatibility | `pnpm contracts:check` regenerates `packages/contracts/schemas/events/<type>.v<n>.json` (zod's JSON Schema output) and diffs against the committed files. Removing or renaming a field, narrowing a type, or making a field required is **breaking**: allowed only as a new `v<n+1>` file while the old version stays published for one release (`00` §9.1) | Consumers declare the versions they read; `arch:graph` fails if a consumer reads a version no longer published |
 | Read-model privacy (X10) | Lab-facing and public query output schemas are scanned: no field whose zod metadata says `pii:direct`, no names `email`, `name`, `country`, `photo`, per-person time fields (D-07) | Integration test `<schema>.lab_read_models_have_no_direct_identifiers` per module with lab queries: runs each lab-facing query on the `demo` seed and fails if any response contains a canary token (§3.5) |
-| Lab API (v1) | OpenAPI document generated from the zod route schemas, snapshotted and diffed like events | — |
+| Lab API (v1) | OpenAPI document generated from the zod route schemas, snapshotted and diffed like events | – |
 | Event registry (`35` R-031, ADR-0022) | `31` §3 is the canonical event registry; in code it is the union of each module's `events.ts` (a zod schema per version), and `pnpm events:catalogue` regenerates `31` §3 and the "Publishes"/"Consumes" lines of `03` §3 from code. CI `events_schema_matches_producer` fails when a module emits an event outside its registered schema; in a name mismatch the producer's name wins | CI `events_subscribers_resolve` fails when a `subscribers.ts` entry names an event type or version that no producer registry contains. The consumer's subscriber registry is normative and producers' "Consumers" columns are informational (R-032); CI `events_consumer_columns_match` warns on documentation drift |
-| Journey hand-offs (`32` Q-32-1) | — | One generated test per row of `32` §3.12, §4.11 and the fan-out tables: the named consumer has a registered subscriber for the event type and version, and every payload field the handler reads exists in the producer's schema. Test IDs `e2e.handoff_<nn>`; runs in `verify` from `subscribers.ts` registrations, no database |
+| Journey hand-offs (`32` Q-32-1) | – | One generated test per row of `32` §3.12, §4.11 and the fan-out tables: the named consumer has a registered subscriber for the event type and version, and every payload field the handler reads exists in the producer's schema. Test IDs `e2e.handoff_<nn>`; runs in `verify` from `subscribers.ts` registrations, no database |
 
 ### 7.6 Integration tests against real Postgres
 
@@ -1164,7 +1164,7 @@ Every log line is one JSON object written with the `@pantheons/observability` lo
 | Fingerprint | `AppError.code` + route | One issue per fault, not per message |
 | PII | `sendDefaultPii: false`; `beforeSend` drops request bodies, cookies, query strings and all headers except an allowlist; user context is `{ id: typed user ID }` only; server-side data scrubbing on in the project (`02` §7 step 7) | `00` §14 |
 | Browser SDK | Errors only; no replay integration loaded (C9, `02` row 15); UI-click and console breadcrumbs disabled (they can capture element text); `sampleRate` 0.5 for browser errors in production | C9, quota |
-| Source maps | Uploaded in the deploy job with `SENTRY_AUTH_TOKEN`, then removed from the artefact so they are never served | — |
+| Source maps | Uploaded in the deploy job with `SENTRY_AUTH_TOKEN`, then removed from the artefact so they are never served | – |
 | Quota guard | Spike protection on; inbound filters for browser extensions and bots; `platform.check_quota_usage` alerts at 70% (3,500 errors) | `02` row 15 trigger: > 4k/month for two months → Team |
 | Second channel | Sentry's one free cron monitor watches the dispatcher (`26` §8); its one free uptime monitor watches `app.pantheonsai.com/api/health/deep` | Alerts still arrive if Better Stack is down |
 
@@ -1204,7 +1204,7 @@ There is no metrics database. Each SLI is read from the system that already hold
 | H2 | Heartbeat | Pay day: pinged daily by `pay.prepare_deadline_check` when no run is due today, and on a pay day only when every run due today is `sent` | Every 24 h by 10:00 in `pay.reference_time_zone`, grace 1 h | P1, runbook RB-01 |
 | H3 | Heartbeat | Composite critical-schedules heartbeat `platform.check_critical_schedules` (`31` §9.4, X-25; ADR-0030): pings every 5 minutes only when every `is_commitment_critical` schedule's latest due slot succeeded within its `graceSeconds` and no critical consumer is `dead` (covers `platform.sweep_clocks`, `standing.seal_chain_day`, `standing.anchor_chain_day`, `standing.verify_chain` (which succeeds only if yesterday is sealed and anchored, `31` X-13), `platform.execute_retention`, `pay.close_cycle`, `pay.resolve_unknown_payouts`, `pay.detect_late_pay`, `pay.enforce_hold_limits`, `ops.run_control_probes`, the restore drill record, and any other schedule marked `is_commitment_critical` such as `comms.rights_delivery_watch`). `support.helpdesk_bridge_probe` no longer exists: there is no helpdesk bridge (ADR-0021, `35` R-149) | Every 5 min, grace 10 min | P1; A-01 and A-29 show which schedule broke it |
 | H4 | Heartbeat | Nightly backup (`backup.yml`, after verification) | Every 24 h, grace 3 h | P2 |
-| — | spare | v1 lab API host, status-page fallback writer, SIEM endpoint | — | — |
+| – | spare | v1 lab API host, status-page fallback writer, SIEM endpoint | – | – |
 
 Every other job records its outcome in `platform.job_runs`; a failure raises an A-01 alert and, for P2 and above, an email. `31` §9.4 (X-25) reaches the same allocation of heartbeats independently; this section adds the uptime monitors and the spare slots. Sentry's free cron monitor also watches the dispatcher and its uptime monitor watches U2's target, as the second alert channel (R-138). The paid trigger stays the 11th monitor or a lab 24×7 SLA (responder licence, `02` row 17).
 
@@ -1234,7 +1234,7 @@ Internal objectives, not public promises (`01` §3.4). Commitment-backed objecti
 | SLO-03 | App read latency | Server time of page requests (Sentry) | p95 ≤ 500 ms, p99 ≤ 1.5 s | 7 days | `01` §3.5 |
 | SLO-04 | Autosave | Round trip of `PATCH /api/work/briefs/:id/draft` | p95 ≤ 300 ms; failure < 0.1% | 7 days | `01` §3.5, W §0.5 |
 | SLO-05 | Lab dashboards | Server time of L-11/L-12 class pages | p95 ≤ 2 s | 7 days | `01` §3.5 |
-| SLO-06 | Server errors | `internal` + `dependency` responses ÷ requests | < 0.5% per hour | 1 h and 30 days | — |
+| SLO-06 | Server errors | `internal` + `dependency` responses ÷ requests | < 0.5% per hour | 1 h and 30 days | – |
 | SLO-07 | Event delivery | Events processed by every subscriber within 15 min of `recorded_at`; relay lag p99 | 99.9%; ≤ 120 s; 0 dead letters for critical consumers | 30 days | `26` §4.1 |
 | SLO-08 | Transactional email | Accepted by Resend ≤ 60 s after the triggering event | 95% | 30 days | `01` §3.5 |
 | SLO-09 | Rights messages (C2, C4, C5 templates) | Sent within `comms.rights_email_alert_minutes` (60) | 100% (zero budget) | per message | `22` §7 |
@@ -1245,7 +1245,7 @@ Internal objectives, not public promises (`01` §3.4). Commitment-backed objecti
 | SLO-14 | Data export | Ready within 48 h of request | 100% | per request | E-49 |
 | SLO-15 | Backups | Verified dump age ≤ 26 h (RPO 24 h); restore drill passes monthly within 8 h (RTO) | 100% | per day / month | `01` §3.4, ADR-0002 |
 | SLO-16 | Audit visibility | Client-relevant audit rows visible in L-19 | ≤ 5 min | 30 days | `01` §3.2 |
-| SLO-17 | Workspace data loss | Lost verdicts | 0 (zero budget) | — | `01` §3.4 |
+| SLO-17 | Workspace data loss | Lost verdicts | 0 (zero budget) | – | `01` §3.4 |
 
 **Error budget policy.** When SLO-01 to SLO-08 exhaust their 30-day budget, merges pause except for fixes and reliability work until the 7-day rate is back under target, and the decision is noted in the ops log. A miss of a zero-budget SLO (SLO-09, -10, -12, -13, -14, -15, -17) opens a P1 incident, a post-incident review within 5 business days, and whatever the commitment requires (late-pay compensation for SLO-10, Ledger-visible breach records through the SLA clocks, `26` §4.5).
 
@@ -1318,8 +1318,8 @@ flowchart LR
 | Deletion replay log | After every deletion receipt commits, 26's consumer `platform.mirror_deletion_receipt` writes one JSON line (receipt id, target, erase function, pseudonymous ids or object keys, `executed_at`), retried like any consumer (`34` §5.1, R-130) | R2 `pantheons-backups/deletion-replay/YYYY/MM/DD/` | 400 days (retention category `deletion_replay`) | Read by every restore and every drill before reopening (§10.4) |
 | Repository | Weekly `git bundle --all` (this document) | R2 `pantheons-backups/repo/` | 90 days | Insurance against GitHub account loss |
 | Cloudflare DNS zone | Monthly zone export through the API (this document) | R2 `pantheons-backups/config/` | 12 months | Everything else on Cloudflare is code (`wrangler.jsonc`) |
-| Secrets | Doppler keeps versions; no export (an exported secrets file is a liability) | — | — | Rotation runbook RB-09; key escrow per `30` §6 |
-| R2-only data (outbox archive, SBOMs, status fallback) | Not copied to a second provider at MVP; R2 is itself the off-platform copy | — | — | Trigger: SOC 2 work or a lab contract requiring a second provider (§15) |
+| Secrets | Doppler keeps versions; no export (an exported secrets file is a liability) | – | – | Rotation runbook RB-09; key escrow per `30` §6 |
+| R2-only data (outbox archive, SBOMs, status fallback) | Not copied to a second provider at MVP; R2 is itself the off-platform copy | – | – | Trigger: SOC 2 work or a lab contract requiring a second provider (§15) |
 
 **Not backed up:** Workers Logs, Sentry, PostHog and Better Stack data. None of them is a record (DV7). (There is no helpdesk vendor: support tickets live in Postgres, ADR-0021.)
 
@@ -1541,7 +1541,7 @@ Starter kill switches (owners add theirs in `flags.ts`):
 |---|---|---|---|
 | `pay.payouts_enabled` | `false` | `SendPayRun` and `ExecutePayoutAttempt` refuse with `PAY.PAYOUTS_PAUSED`; runs wait (late-pay compensation still applies, C5) | 17 to honour it (§17 R-10) |
 | `iam.signups_enabled` | `false` | New sign-ups show a waitlist message; existing users unaffected | 10 |
-| `support.ai_answers` | `false` | Already defined by `24` §7 (`support.ai_spend_check` turns it off at the hard cap) | — |
+| `support.ai_answers` | `false` | Already defined by `24` §7 (`support.ai_spend_check` turns it off at the hard cap) | – |
 | `profile.cv_import_ai` | `false` | E-02 falls back to manual entry | 11 |
 | `comms.non_rights_email_enabled` | `false` | Non-rights emails deferred; rights messages (C2, C4, C5) are never behind a flag (COM-2) | 22 |
 
@@ -1615,7 +1615,7 @@ Runbooks live in `docs/runbooks/RB-NN-<slug>.md` (created when the repository is
 
 ## 14. Definition of Done for every pull request
 
-`.github/pull_request_template.md` is this checklist. A box that does not apply is ticked with "n/a — reason". CI enforces what it can (marked **CI**); the rest is the author's and the reviewer's job.
+`.github/pull_request_template.md` is this checklist. A box that does not apply is ticked with "n/a, reason". CI enforces what it can (marked **CI**); the rest is the author's and the reviewer's job.
 
 **Scope and traceability**
 - [ ] One concern; title in Conventional Commit form with the module scope (`feat(pay): …`).
@@ -1667,14 +1667,14 @@ Recorded here and copied into `02_stack_and_services.md` §1 and §6.4 (CLAUDE.m
 | Service | Free limit in play | Our use | Alert | Paid-upgrade trigger and cost |
 |---|---|---|---|---|
 | GitHub Actions (private repo) | 2,000 Linux minutes/month; 500 MB artefacts; 10 GB cache | ≈ 1,450 min/month after levers (§5.5); ~10 release artefacts | 70% of minutes (1,400) via `platform.check_quota_usage` | > 1,800 minutes in two consecutive months, or any month in which workflows stop → set an Actions spending limit of $10/month (overage $0.006/minute) |
-| GitHub plan | Free private repositories lack protected branches, rulesets, environment secrets and environment reviewers **[verify]** | Gates enforced inside workflows (§5.4) | — | Second human with write access, or a lab security review that asks for branch-protection evidence → GitHub Pro or Team (~$4 per user/month **[verify]**). Environment required reviewers would need Enterprise or a public repository; not planned |
+| GitHub plan | Free private repositories lack protected branches, rulesets, environment secrets and environment reviewers **[verify]** | Gates enforced inside workflows (§5.4) | – | Second human with write access, or a lab security review that asks for branch-protection evidence → GitHub Pro or Team (~$4 per user/month **[verify]**). Environment required reviewers would need Enterprise or a public repository; not planned |
 | Better Stack | 10 monitors and heartbeats | 7 (§8.7) | 9 used | 11th monitor, or phone paging for a lab SLA (24×7 P1, `24` §4.6) → responder licence ($29/month annual, `02` row 17) |
 | Sentry Developer | 5k errors, 5 M spans, 1 cron monitor, 1 uptime monitor | Errors only for `internal`/`dependency`; 10% traces | 3,500 errors; 3.5 M spans | As `02` row 15 (second engineer, or > 4k errors/month for two months → Team $26/month) |
 | Workers Logs | 20 M events/month, 7-day retention (Paid) | ~3 lines per request | 70% of events | Searchable retention > 7 days for SOC 2 evidence → Logpush or Axiom (`02` row 18) |
 | R2 (backups) | 10 GB-month free | 31 daily + 12 monthly dumps, storage mirror, deletion replay log (R-130) | 7 GB | > 10 GB → $0.015/GB-month (`02` row 8); a second provider for R2-only data when SOC 2 or a lab contract requires it |
-| Doppler | 5 config syncs; non-human identities free | 0 syncs; 4 service tokens | — | Unchanged from `02` row 19 (4th human user) |
+| Doppler | 5 config syncs; non-human identities free | 0 syncs; 4 service tokens | – | Unchanged from `02` row 19 (4th human user) |
 | Turborepo cache | GitHub Actions cache (10 GB) | `.turbo` per lockfile | Cache hit rate < 50% for a month | Self-hosted remote cache on R2 (free tier), not Vercel |
-| Supabase projects | 2 active projects | staging + prod; drills use a local stack in CI (R-130) | — | Unchanged (ADR-0002); PITR only with its own ADR |
+| Supabase projects | 2 active projects | staging + prod; drills use a local stack in CI (R-130) | – | Unchanged (ADR-0002); PITR only with its own ADR |
 | Supabase database | 500 MB (Free) | Job-run no-op rollup into `platform.job_run_daily_counts` keeps run history small (`35` R-139) | 350 MB (`pg_database_size`, daily) | 350 MB is ADR-0002's Pro trigger (`02` row 5) |
 | Resend | 100/day and 3,000/month; sign-in emails and inbound support mail count | 22's per-day send budget (per email per UTC day **[verify]**) | 70/day; 2,100/month | Any day > 80 sends, a month > 2,400, or sign-in emails > 50/day for 3 days → Pro (`02` row 9, R-150) |
 

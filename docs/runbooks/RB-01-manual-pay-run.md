@@ -37,21 +37,21 @@ late-pay compensation applies automatically (C5, D-28)."
 
 | Symptom | Where to look |
 |---|---|
-| Run stuck in `draft` | A-16 exception list; `17` §3.5 — every **blocking** exception must be resolved before `MarkPayRunReady` |
+| Run stuck in `draft` | A-16 exception list; `17` §3.5, every **blocking** exception must be resolved before `MarkPayRunReady` |
 | Run `ready` but not `approved` | `ApprovePayRun` needs a `finance_approver` who is **not** `ready_by` and an unchanged `inputs_sha256` (`17` §3.5) |
 | Run `approved` but not `sending`/`sent` | The send is a PayRunWorkflow step at `send_not_before_at`; look for the workflow in Cloudflare and for `job_runs` of `pay.execute_due_attempts` on A-29 |
-| Attempts created, nothing settling | `pay.poll_payouts` (`*/15`), `pay.resolve_unknown_payouts` (`*/10`) — see RB-02 to run a missed slot |
+| Attempts created, nothing settling | `pay.poll_payouts` (`*/15`), `pay.resolve_unknown_payouts` (`*/10`), see RB-02 to run a missed slot |
 | Heartbeat missed but run fine | H2 is pinged by `pay.prepare_deadline_check` (hourly) only when every run due today is `sent`; a missed H2 with a `sent` run is a dispatcher problem → RB-02 |
 
 ## 3. Fix
 
 1. **Blocking exception** (funding shortfall, Work log mismatch, hold inside SLA): resolve through 17's
-   commands with the two required people — `pay.ResolveRunException`, then `pay.MarkPayRunReady`
+   commands with the two required people, `pay.ResolveRunException`, then `pay.MarkPayRunReady`
    (`finance_preparer`), then `pay.ApprovePayRun` (`finance_approver` ≠ preparer). Approval publishes the
    statements and writes DR `PAY-RUN/approve`; money never moves before the statement (C5).
 2. **Send the run**: `pay.SendPayRun` for the run (A-16). One `payout_attempts` row per item is committed
    before any provider call, and a partial unique index makes a second attempt for the same item
-   impossible — re-running the send cannot double-pay (`17` §3.5, §4.5).
+   impossible, re-running the send cannot double-pay (`17` §3.5, §4.5).
 3. **Dispatcher or jobs Worker down** (the send happened but nothing progresses): follow RB-02, then run
    the missed slots of `pay.execute_due_attempts` and `pay.poll_payouts` by hand with the job-call recipe
    in `docs/runbooks/README.md`.
@@ -67,7 +67,7 @@ late-pay compensation applies automatically (C5, D-28)."
 - Heartbeat H2 green in Better Stack on the next hourly `pay.prepare_deadline_check`.
 - Statements exist for every included item and re-derive: `pay.rederive_statements` (04:00) passes, or
   run its slot by hand.
-- No new AL-09 (pay integrity) — if there is one, go to RB-12.
+- No new AL-09 (pay integrity), if there is one, go to RB-12.
 
 ## 5. Communication
 
@@ -92,7 +92,7 @@ late-pay compensation applies automatically (C5, D-28)."
 
 - `ops:job` is not a script in any `package.json`. The tool that exists is
   `node tooling/ops/src/job-call.ts` (see `docs/runbooks/README.md`); it has no `--run` or `--env`
-  flag — it takes `--job`, `--issuer`, `--secret-env`, `--base-url`, `--run-id`.
+  flag, it takes `--job`, `--issuer`, `--secret-env`, `--base-url`, `--run-id`.
 - There is **no `pay.send_pay_run` job**. `modules/pay/src/jobs.ts` declares 25 pay jobs and this is not
   one of them; sending is the `pay.SendPayRun` *command* (a PayRunWorkflow step), and
   `POST /api/jobs/<job>` refuses an undeclared job with `not_declared`

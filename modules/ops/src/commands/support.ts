@@ -50,7 +50,7 @@ export function userIdOf(actor: ActorContext): string {
 export const LEAD_ROLES: readonly StaffRole[] = ['ts_lead', 'appeals_lead', 'welfare_lead', 'qa_lead', 'delivery_lead', 'data_owner', 'legal_approver', 'finance_approver'];
 
 /**
- * Runs a write group once per idempotency key — now by letting the kernel do it.
+ * Runs a write group once per idempotency key, now by letting the kernel do it.
  *
  * `executeCommand` claims the command's declared `idempotencyKey` before the handler and completes it after
  * (ADR-0042), which is what 26 §4.9 item 3 asks for: "first in the command transaction ... and
@@ -59,7 +59,7 @@ export const LEAD_ROLES: readonly StaffRole[] = ['ts_lead', 'appeals_lead', 'wel
  * `CONFLICT: idempotency key still processing`, failing every ops command that uses it.
  *
  * It stays as the wrapper its call sites expect and still means what its name says, but the guarantee now comes
- * from the door, with one scope rule in one place — which is the point. The scope bug this helper carried (a bare
+ * from the door, with one scope rule in one place, which is the point. The scope bug this helper carried (a bare
  * `ctx.actor.userId` where `ck_idempotency_keys__scope` wants `user:<uuid>`, which aborted the transaction and
  * surfaced as an opaque `OPS.INTERNAL {"sqlstate":"25P02"}`) existed in two copies, here and in 26, because the
  * rule was written twice.

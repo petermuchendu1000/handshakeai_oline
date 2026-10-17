@@ -13,7 +13,7 @@
 
 Every part of that existed except the calling. `platform.idempotency_keys` was there with its constraints,
 `platform.claim_idempotency_key` and `platform.complete_idempotency_key` were there and are already declared
-kernel commands in `packages/kernel/src/kernel-commands.ts` — but **the kernel claimed nothing automatically**, so
+kernel commands in `packages/kernel/src/kernel-commands.ts`, but **the kernel claimed nothing automatically**, so
 honouring the key was left to each handler. Three places in the whole repo called the claim functions.
 
 An audit of every command declaring `idempotencyKey` in its input schema found **eleven that declared it and never
@@ -24,8 +24,8 @@ the real commands twice:
 
 | Command | What a retry did |
 |---|---|
-| `support.OpenTicket` | `tickets=2`, `idempotency_key_rows=0` — two tickets, no claim row |
-| `support.OpenPrivacyRequest` | `privacy_requests=2`, `statutory_clocks=2`, `companion_tickets=2` — one C15 statutory obligation carried two live deadlines |
+| `support.OpenTicket` | `tickets=2`, `idempotency_key_rows=0`, two tickets, no claim row |
+| `support.OpenPrivacyRequest` | `privacy_requests=2`, `statutory_clocks=2`, `companion_tickets=2`, one C15 statutory obligation carried two live deadlines |
 | `standing.AddAppealInformation` | Two messages on a C4 appeal thread, with two different message ids |
 | `standing.RecordPractitionerResponse` | Same shape: an append whose status guard admits the status it sets |
 | `vetting.AddCaseNote` | A duplicate case note |
@@ -36,9 +36,9 @@ places at once while each command looked fine on its own review.
 The format was drifting at the same time. `z.uuid()` in work, standing and platform; `min(8).max(100)` in vetting;
 `min(8).max(120)` in pay; `min(1).max(200)` in `work.ImportItems`; and `max(100)` with **no minimum at all** in
 `support.OpenTicket` and `support.OpenPrivacyRequest`. Measured across all seventeen modules: **52 commands narrowed
-the declared format to `z.uuid()`** (49 after the three work commands above moved to their own natural key). The drift was already costing real callers — `tooling/seed/src/profiles/slice.ts`
+the declared format to `z.uuid()`** (49 after the three work commands above moved to their own natural key). The drift was already costing real callers, `tooling/seed/src/profiles/slice.ts`
 carries a comment that a readable `seed-…` label is refused by `work.ReserveNextBrief` with
-`WORK.INPUT_INVALID {idempotencyKey, invalid_format}` — and the two support commands with no floor were a latent
+`WORK.INPUT_INVALID {idempotencyKey, invalid_format}`, and the two support commands with no floor were a latent
 `25P02`: a 1–7 character key passed zod and then failed `ck_idempotency_keys__key` inside the claim, aborting the
 transaction and reaching the caller as an opaque `SUPPORT.INTERNAL`.
 
@@ -48,12 +48,12 @@ transaction and reaching the caller as an opaque `SUPPORT.INTERNAL`.
 
 The kernel claims a declared `idempotencyKey` before the handler and completes it after, for every command whose
 parsed input carries one. This is one rule about every command, so it belongs with the kernel guards every module
-already gets for free — input validation, authorisation, writer-role fencing, the Decision Record rule. Fixing
+already gets for free, input validation, authorisation, writer-role fencing, the Decision Record rule. Fixing
 eleven handlers would have left the twelfth to be written wrong.
 
 `packages/kernel` may not reach a database (`kernel-has-no-io` in `tooling/arch/dependency-cruiser.cjs`: it depends
 on zod only), so the claim is a **port**, `IdempotencyStore`, that the composition root wires to 26's
-`security definer` functions — the same shape as `DecisionRecorder` and `AuditRecorder`. No new cross-module
+`security definer` functions, the same shape as `DecisionRecorder` and `AuditRecorder`. No new cross-module
 dependency: idempotency keys are already a permitted platform kernel write inside the caller's transaction
 (`00` §2, `03` §2.6 rule 3) and `ClaimIdempotencyKey`/`CompleteIdempotencyKey` are already declared kernel
 commands. The request hash is computed in the implementation, not the kernel, with the same SQL expression 26's
@@ -70,18 +70,18 @@ absent (`<MODULE>.INTERNAL`, `reason: idempotency_store_not_wired`).
 
 A required property was the first design and it is the weaker one. Required is only checked where TypeScript sees
 the literal, so an environment widened with `as never`, built in JavaScript, or spread from a partial still slips
-through — and the failure mode is the original defect, silently running without the guard. Failing closed catches
+through, and the failure mode is the original defect, silently running without the guard. Failing closed catches
 every one of them at run time and names the cause. It is also the smaller change in a repo several agents edit at
 once: a required field breaks every environment builder, of which there are seven.
 
 ### 3. A refusal travels as an exception, not an error `Result`
 
-`claim_idempotency_key` reports both refusals by `raise exception` — a key reused with a different request
+`claim_idempotency_key` reports both refusals by `raise exception`, a key reused with a different request
 (`PLATFORM.IDEMPOTENCY_KEY_REUSED`, 22023, PLT-24) and a key still in progress (`CONFLICT`, 40001). A raised
 exception aborts the transaction, and catching it in TypeScript does not un-abort it. Because the claim runs
 inside `asWriter`, whose `#restoringRole` puts the base role back on the SUCCESS path and throws if that fails, a
 body that swallowed the refusal and returned a tidy `Result` looked successful, the restore then hit
-`25P02 in_failed_sql_transaction`, and postgres.js replayed its cached error over ours — so the refusal reached
+`25P02 in_failed_sql_transaction`, and postgres.js replayed its cached error over ours, so the refusal reached
 the caller as an unhandled `PostgresError` instead of a 422.
 
 `#restoringRole`'s error path exists precisely to preserve the body's cause. So a refusal is thrown as
@@ -109,21 +109,21 @@ Only a module-local **natural** key qualifies: a unique index or a derived prima
 unrepresentable rather than merely detected. "The handler reads the key somewhere" does not qualify.
 
 The list of commands allowed to say it is closed, held in `apps/web/test/idempotency-declared.test.ts`. Adding a
-row is a deliberate, reviewed act — the eleven dead inputs were not a decision anybody made, and an omission must
+row is a deliberate, reviewed act, the eleven dead inputs were not a decision anybody made, and an omission must
 not be able to look like this list.
 
 Four commands are on it today, and the list earned its keep immediately: running the work integration suite
 caught `work.SubmitBrief` because a kernel claim broke its **output contract**. `submitOutput` carries a
 `replayed` boolean whose job is to tell the workspace the submission already existed, and a kernel replay returns
-the FIRST call's stored response (`26` §3.3), in which `replayed` is false — so the flag could never be true
+the FIRST call's stored response (`26` §3.3), in which `replayed` is false, so the flag could never be true
 again and the output would be lying. `work.SubmitBrief`, `work.ResubmitBrief` and `work.ReportProblem` each have a
 real unique index on the key (`uq_submissions__idem`, `uq_problem_reports__idempotency_key`), which also has no
 24-hour TTL, so it still refuses a duplicate after the platform key is purged.
 
 `work.ImportItems` keeps `min(1).max(200)` and claims nothing in
 `platform.idempotency_keys`: its guard is `uq_item_imports__idem (lab_org_id, idempotency_key)` plus a
-`findImportByKey` replay, which is **scoped to the tenant** — what a lab API key needs, since two users of one lab
-retrying the same import must collide and a user-scoped platform claim would not make them — survives the platform
+`findImportByKey` replay, which is **scoped to the tenant**, what a lab API key needs, since two users of one lab
+retrying the same import must collide and a user-scoped platform claim would not make them, survives the platform
 table's 24-hour TTL, and admits the range its own column allows. Measured: `'abc'` passes
 `ck_item_imports__idempotency_key` (1–200) and fails `ck_idempotency_keys__key` (≥ 8), so routing it to the
 platform table would have narrowed the lab import contract (L-17) and created a `25P02`.
@@ -135,8 +135,8 @@ claim would claim twice in one transaction and the second claim would raise
 `CONFLICT: idempotency key still processing`. Both become documented pass-throughs, keeping the wrapper their ~25
 call sites expect. The kernel's version is strictly wider: it covers the whole command rather than one write
 group, and the response it stores is the command's validated output, so a replay returns what the first caller was
-handed (`26` §3.3). The scope bug both copies carried — a bare `ctx.actor.userId` where
-`ck_idempotency_keys__scope` wants `user:<uuid>` — existed in two places because the rule was written twice; now
+handed (`26` §3.3). The scope bug both copies carried, a bare `ctx.actor.userId` where
+`ck_idempotency_keys__scope` wants `user:<uuid>`, existed in two places because the rule was written twice; now
 it is written once.
 
 ## Consequences

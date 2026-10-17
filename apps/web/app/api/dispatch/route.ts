@@ -1,5 +1,5 @@
 /**
- * `POST /api/dispatch` — the minute dispatcher's door (26 §4.4, ADR-0020). The jobs Worker's single
+ * `POST /api/dispatch`, the minute dispatcher's door (26 §4.4, ADR-0020). The jobs Worker's single
  * `* * * * *` Cron Trigger calls this once a minute through the service binding; everything scheduled in
  * Pantheons happens because of this request.
  *
@@ -8,7 +8,7 @@
  * run rows. It is the one job that cannot have one beforehand, so it authenticates on the job token alone.
  *
  * A verification pass found this layer entirely missing: `apps/jobs` only pinged `/api/health`,
- * `platform.schedules` held no rows, and so none of the declared jobs could fire — and because
+ * `platform.schedules` held no rows, and so none of the declared jobs could fire, and because
  * `platform.TriggerJobManually` starts with a schedule lookup, none could be run by hand either.
  *
  * How a job runs is NOT decided here. `resolveJob` (`@/server/job-dispatch`) answers that once for both doors,

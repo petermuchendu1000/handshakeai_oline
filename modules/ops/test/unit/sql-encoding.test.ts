@@ -12,7 +12,7 @@
  *
  * 2. **Row locks only on a writer handle.** `select … for update` needs the UPDATE privilege. The actor base roles
  *    (`anon`, `authenticated`, `app_system`) hold it on almost no application table, so a lock taken on `ctx.tx`
- *    raises SQLSTATE 42501 `permission denied` — for system actors too — and the command answers a 500 with a raw
+ *    raises SQLSTATE 42501 `permission denied`, for system actors too, and the command answers a 500 with a raw
  *    driver error. Locks belong inside `ctx.asWriter`.
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -92,7 +92,7 @@ describe('an idempotency scope is formatted, never a bare id', () => {
   test('ops claims no idempotency key of its own, so it formats no scope', () => {
     // `ck_idempotency_keys__scope` accepts only `user:<uuid>`, `api_key:<uuid>` or `system`. A bare uuid, the word
     // `anonymous`, and a system actor's job name all fail it, aborting the transaction so the caller saw
-    // `OPS.INTERNAL {"sqlstate":"25P02"}` instead of the constraint — and ops had its own copy of that bug
+    // `OPS.INTERNAL {"sqlstate":"25P02"}` instead of the constraint, and ops had its own copy of that bug
     // because it had its own copy of the rule.
     //
     // Since ADR-0042 the kernel claims a declared `idempotencyKey` around the whole command (26 §4.9 item 3), so

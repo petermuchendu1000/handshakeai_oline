@@ -31,7 +31,7 @@ export async function currentActor() {
  * Where a re-auth bounce should send the person back to. Callers pass their own path constant,
  * which carries no query string, so a `?notice=` is lost on every bounce and the confirmation of
  * whatever they just did never appears. The middleware sets the real request target; we prefer it,
- * but only when it starts with the caller's own path — so the header can restore a query string
+ * but only when it starts with the caller's own path, so the header can restore a query string
  * and can never redirect someone to a different page.
  */
 async function returnTarget(path: string): Promise<string> {

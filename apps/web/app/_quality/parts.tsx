@@ -117,7 +117,7 @@ export function toLedgerFigure(
 
 /**
  * A quality figure with its ceiling line. The ceiling is stated as a figure of its own when one was measured,
- * and as the honest "no ceiling measured yet" line when it was not — never implied.
+ * and as the honest "no ceiling measured yet" line when it was not, never implied.
  */
 export function Figure({
   figure,

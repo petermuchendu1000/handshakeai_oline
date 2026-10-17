@@ -19,7 +19,7 @@ describe('design tokens', () => {
     // Walden navy #00334c on Walden paper #faf8f6, both literals from its `wal_base_2024` CSS.
     expect(contrastRatio(color.light.action, color.light.paper)).toBeCloseTo(12.56, 1);
     // `seal` is Walden Gold #fdb71a darkened to the first point that reads on white (4.78:1).
-    // Gold itself is 1.76:1 there, which is why it is a fill and never text — see color.ts.
+    // Gold itself is 1.76:1 there, which is why it is a fill and never text, see color.ts.
     expect(contrastRatio('#FDB71A', color.light.surface)).toBeCloseTo(1.76, 1);
     expect(contrastRatio(color.light.seal, color.light.surface)).toBeCloseTo(4.78, 1);
   });
@@ -69,7 +69,7 @@ describe('design tokens', () => {
       'utf8',
     );
     // Comments are stripped first: a rule may not carry a literal colour, but a comment SHOULD
-    // quote the Walden declaration a token came from — that citation is how the palette stays
+    // quote the Walden declaration a token came from, that citation is how the palette stays
     // checkable against its source, and it is not something the browser ever paints.
     const literals = css.replace(/\/\*[\s\S]*?\*\//g, '').match(/#[0-9a-fA-F]{3,8}\b/g) ?? [];
     expect(literals).toEqual([]);

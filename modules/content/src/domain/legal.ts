@@ -1,5 +1,5 @@
 /**
- * Legal hub rules (23 §3.3, §4.4; C19, C3; invariants CNT-3, CNT-4). Pure: no clock, no I/O — the caller passes
+ * Legal hub rules (23 §3.3, §4.4; C19, C3; invariants CNT-3, CNT-4). Pure: no clock, no I/O, the caller passes
  * today's civil date in the contracting entity's zone (`legal.entity_time_zone`).
  */
 import type { LegalDocumentKey } from '@pantheons/contracts/content';

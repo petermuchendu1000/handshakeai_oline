@@ -14,7 +14,7 @@
  * WHY HERE AND NOT IN 12. 15 owns `work.items` (§2.2) and 12 says so itself: "Qualification items, briefs,
  * drafts, submissions, Work log: **15**" (12 §1 "Out of scope", `12_vetting_qualification.md` line 31). 12 holds
  * only the reference (`item_set_ref`) and names no command of its own for the set. 15 §2.2 `brief_config_versions`
- * says the configured question set for "a platform qualification" is "what Ops sets for a qualification" — the
+ * says the configured question set for "a platform qualification" is "what Ops sets for a qualification", the
  * two halves of that act are the configuration (`work.DraftBriefConfigVersion` / `work.PublishBriefConfigVersion`,
  * which already accept `scope_type = qualification` with a null tenant) and the items. This command is the second
  * half and is authorised the same way as the first: staff holding `brief_configs:write`, checked through
@@ -22,7 +22,7 @@
  * `catalogue.ts` `mayWriteScope`).
  *
  * WHY NOT A WIDER `ImportItems`. Its engagement scope, its tenant match and its `api_key`-only `api` channel are
- * all correct for what it is — the lab import of L-17 and A-07 — and C15 puts the qualification set on the other
+ * all correct for what it is, the lab import of L-17 and A-07, and C15 puts the qualification set on the other
  * side of a line, not merely in a different scope: "qualification-set items carry no tenant and are excluded from
  * delivery projections" (15 §1.3, control `work.c15_qualification_items_not_exportable`). A command that is two
  * commands would have to be read twice to see which half ran.
@@ -37,8 +37,8 @@
  *     `refreshQueueCounts` selects `where pool_type = 'engagement'` (§2.2 `work.brief_queue_counts`): a
  *     qualification pool has no engagement and no lab queue view to feed. E-12's count is the attempt's
  *     `brief_count` from 12, not a queue projection.
- *   - **No outbox event.** `work.item_import.completed` carries `import_id, project_id, engagement_id` (§5.3) —
- *     all three absent here — and 15 publishes no event for items entering a pool. An invented event would also
+ *   - **No outbox event.** `work.item_import.completed` carries `import_id, project_id, engagement_id` (§5.3),
+ *     all three absent here, and 15 publishes no event for items entering a pool. An invented event would also
  *     fail `tooling/arch` check 2 (`published-event-has-consumer`). The act is recorded in the audit log, which
  *     is where §5.1 puts `DraftBriefConfigVersion`'s own trail.
  */
@@ -53,8 +53,8 @@ import { isStaffWith } from './_shared';
 
 /**
  * The staff roles that may hold `brief_configs:write` (`20261008509000_iam_seed_staffing_work_permissions.sql`
- * grants it to `delivery_lead`). The coarse gate only; the grant itself — with its client scope and its `aal2`
- * requirement — is asked of `app.staff_can` below, exactly as `catalogue.ts` does for the same permission.
+ * grants it to `delivery_lead`). The coarse gate only; the grant itself, with its client scope and its `aal2`
+ * requirement, is asked of `app.staff_can` below, exactly as `catalogue.ts` does for the same permission.
  */
 function mayAuthorQualificationItems(actor: ActorContext): boolean {
   return isStaffWith(actor, ['delivery_lead']);
@@ -62,7 +62,7 @@ function mayAuthorQualificationItems(actor: ActorContext): boolean {
 
 /**
  * A null `labOrgId` satisfies the scope clause of `app.staff_can` for any holder of the permission, as it does in
- * the RLS policies — so this is the platform scope, asked rather than assumed (see `catalogue.ts` `mayWriteScope`,
+ * the RLS policies, so this is the platform scope, asked rather than assumed (see `catalogue.ts` `mayWriteScope`,
  * whose comment records what a caller-supplied tenant let through before).
  */
 async function mayWritePlatformSet(ctx: CommandContext): Promise<boolean> {
@@ -96,7 +96,7 @@ export const AddQualificationItems = defineCommand({
     /**
      * The three conditions are reported apart, because collapsing them is what hid this defect: the deep seed's
      * `work.ImportItems(qual)` answered `WORK.CONFIG_NOT_PUBLISHED` for a configuration that WAS published, and
-     * the unmet condition — the scope type — was nowhere in the error (see `items.ts`, fixed the same way).
+     * the unmet condition, the scope type, was nowhere in the error (see `items.ts`, fixed the same way).
      */
     if (!config) return fail({ ...WORK_ERRORS.configNotPublished, details: { unmet: 'config_not_found', configVersionId: input.briefConfigVersionId } });
     if (config.status !== 'published') return fail({ ...WORK_ERRORS.configNotPublished, details: { unmet: 'status', status: config.status } });

@@ -3,7 +3,7 @@
  * writes SQL itself, and each runs in its own transaction as `systemActor('content.on_…')` with
  * `platform.claim_consumer_receipt` first, so a redelivery is a no-op.
  *
- * Note what is deliberately absent: `content.consent.revoked` has no consumer in 19 or 25 — revocation is
+ * Note what is deliberately absent: `content.consent.revoked` has no consumer in 19 or 25, revocation is
  * read-time only (23 §5.3 note, Q-CNT-13), and 23 itself withdraws the dependent versions inside `RevokeConsent`.
  */
 import { auditRecordFor, executeCommand, ok, subscribe, toUuid, type AnyCommandDefinition, type CommandEnvironment, type Result } from '@pantheons/kernel';
@@ -34,7 +34,7 @@ export const onClaimabilityChanged = subscribe<typeof OpsCommitmentClaimabilityC
     // 25 §5.3 is normative for this payload and `ops/commands/register.ts` emits exactly it: `commitment_code`,
     // `from`, `to`, `event_kind`, all four required. Reading `commitment_id`/`code` and `claimability`/`status`
     // FIRST is what made every event fail the C-code test below, so no gate ever left its pre-live variant; those
-    // spellings are now gone rather than left as fallbacks, because no producer has ever sent them — a fallback to
+    // spellings are now gone rather than left as fallbacks, because no producer has ever sent them, a fallback to
     // a key nobody emits reads as a contract to the next person and is just dead code.
     const code = String(event.payload['commitment_code'] ?? '');
     const claimability = String(event.payload['to'] ?? 'unknown');

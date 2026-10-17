@@ -16,7 +16,7 @@
     "db:types": "tooling/release/sh/db-types.sh",
     "db:lint": "node tooling/ops/src/db-lint.ts",
     "seed": "pnpm --filter @pantheons/seed seed",
-    "check": "turbo run lint typecheck test:unit",
+    "check": "pnpm run house:lint && turbo run lint typecheck test:unit",
     "dev:jobs": "pnpm --filter @pantheons/jobs dev",
     "preview:worker": "pnpm --filter @pantheons/web preview:worker",
     "deploy:staging": "pnpm --filter @pantheons/web deploy:staging && pnpm --filter @pantheons/jobs deploy:staging",
@@ -27,6 +27,7 @@
     "arch:deps": "pnpm --filter @pantheons/arch deps",
     "arch:graph": "pnpm --filter @pantheons/arch check",
     "copy:lint": "pnpm --filter @pantheons/web copy:lint",
+    "house:lint": "node tooling/ops/src/house-lint.ts",
     "contracts:check": "pnpm --filter @pantheons/contracts contracts:check"
   },
   "devDependencies": {

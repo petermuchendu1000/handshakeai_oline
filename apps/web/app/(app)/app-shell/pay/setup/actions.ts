@@ -39,7 +39,7 @@ export async function setupPayMethodAction(formData: FormData): Promise<void> {
 
 /**
  * E-33 "Sign and submit": pay.submitTaxFormFlow renders the W-8BEN, seals it to the files age recipient and records
- * the tax profile. Nothing typed here is stored in a column — the sealed PDF is the only copy (C15, R-078) — so with
+ * the tax profile. Nothing typed here is stored in a column, the sealed PDF is the only copy (C15, R-078), so with
  * no `FILES_AGE_RECIPIENT_V<n>` configured the sealer rejects and the practitioner is told, rather than the form
  * being stored in the clear.
  */

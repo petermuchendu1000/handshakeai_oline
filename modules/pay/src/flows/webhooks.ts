@@ -1,7 +1,7 @@
 /**
  * Provider webhook handlers (17 §4.5 item 5): the route hands the raw body and headers here; the adapter verifies the
  * signature before parsing (throws WebhookSignatureError), and the normalised event is mapped to a command through
- * the ACL — ApplyPayoutResult (deduped by provider event id), ApplyPayeeStatus, or RecordTaxDocument. The raw payload
+ * the ACL, ApplyPayoutResult (deduped by provider event id), ApplyPayeeStatus, or RecordTaxDocument. The raw payload
  * is stored in 26's webhook inbox by the route; this maps it. No credentials exist yet, so these run only once a
  * provider account is configured (02 §3).
  */

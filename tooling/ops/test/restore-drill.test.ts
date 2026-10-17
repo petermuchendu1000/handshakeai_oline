@@ -5,15 +5,15 @@
  * `standing.drill.dr_chain_verifies` is the one row of `drill-checks.tsv` whose verdict the runner
  * does not take from the SQL alone: `33` §10.3 adds "AND the last day root equals the manifest",
  * which a function inside the restored database cannot answer. That makes the ORDER of the two
- * guards load-bearing, and getting it wrong is invisible — the drill still runs, still reports, and
+ * guards load-bearing, and getting it wrong is invisible, the drill still runs, still reports, and
  * is simply wrong about a state nobody is looking at yet.
  *
  * What went wrong: `standing.drill_verify_chain()` returns FALSE when decision records exist and no
  * chain day has been sealed. The runner's manifest branch was written to record exactly that state
  * `skipped` ("no DR chain yet"), but sat AFTER the generic "SQL did not answer t → failed" branch,
  * so it was unreachable whenever a single decision record existed. A system in its first day has
- * records and no sealed day by design — `standing.SealChainDay` refuses a day that has not ended
- * (`STANDING.CHAIN_DAY_NOT_ENDED`) — so the first restore drill after launch reported `failed` for
+ * records and no sealed day by design, `standing.SealChainDay` refuses a day that has not ended
+ * (`STANDING.CHAIN_DAY_NOT_ENDED`), so the first restore drill after launch reported `failed` for
  * a database that had lost nothing. Measured on a seeded database: 53 decision records, 0 rows in
  * `standing.decision_chain_days`, check reported `failed`.
  *

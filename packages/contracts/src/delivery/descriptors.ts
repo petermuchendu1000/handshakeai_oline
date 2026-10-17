@@ -1,7 +1,7 @@
 /**
  * Module 21 Delivery & Datasets: typed query descriptors (21 §5.2). Other modules call these through the kernel
  * QueryRegistry; the implementations live in `@pantheons/delivery` (queries/). Lab-facing shapes carry no
- * practitioner identity — only batch metadata, checksums and statuses.
+ * practitioner identity, only batch metadata, checksums and statuses.
  */
 import { queryDescriptor } from '@pantheons/kernel';
 import { z } from 'zod';

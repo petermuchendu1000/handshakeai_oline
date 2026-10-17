@@ -33,12 +33,12 @@ system being built, so they belong here rather than in the architecture.
    or roll back. **Re-measured on 11 October 2026:** all five integration harnesses (`@pantheons/testing/db` and
    the content, labs, standing and vetting copies) wrap every test in `sql.begin` and throw `Rollback`, and running
    all fourteen module `test:int` suites back to back moved not one row in any of the 450 tables of the product
-   schemas, `platform.countries` included — so nothing commits today. `seedCountry()` now seeds `QY` anyway, as the
+   schemas, `platform.countries` included, so nothing commits today. `seedCountry()` now seeds `QY` anyway, as the
    second defence, because the colliding value is one accident away from coming back.
 5. **A pgTAP file on `no_plan()` can lose its whole tail and still report "all subtests passed".** One un-trapped
    error (a query as `anon` or another non-privileged actor outside `throws_ok`, a constraint violation in a
    fixture insert) aborts the transaction, so every later assertion and `finish()` produce nothing. Without a
-   count there is no "planned 41 but ran 36" to read — only `Parse errors: No plan found in TAP output` under a
+   count there is no "planned 41 but ran 36" to read, only `Parse errors: No plan found in TAP output` under a
    reassuring subtest line. Every file carries an explicit `plan(n)` (37 §15); get `n` by running the file.
 6. **Locks are shared and long-held:** `flock /tmp/git.lock` for commits, `flock /tmp/supabase-db.lock` for anything
    touching the database, `flock /tmp/pnpm-install.lock` for installs. Take the database lock once and hold it for a
@@ -49,7 +49,7 @@ system being built, so they belong here rather than in the architecture.
 | Decision | Answer | Register |
 |---|---|---|
 | Contracting entity and jurisdiction | Limited liability company in the United Kingdom (England and Wales private company limited by shares, "Ltd", is the UK form; the founder said "LLC, UK") | D-02, ADR-0015 |
-| Product name and domain | Pantheons AI, `pantheonsai.com` | — |
+| Product name and domain | Pantheons AI, `pantheonsai.com` | – |
 
 ## Services provided by the founder
 
@@ -60,14 +60,14 @@ Credentials are never stored in the repository. In a session they live only in a
 | Cloudflare (Workers, Workers AI, R2, DNS) | Hosting, AI inference, object storage, DNS for `pantheonsai.com` | mitasafi89@gmail.com | Verified: user token, Workers AI token, account token, global key, R2 S3 keys. Zone `pantheonsai.com` active on Cloudflare |
 | Namecheap | Domain registrar | cosialm@gmail.com | API needs the caller's IP whitelisted; not needed day to day because DNS is on Cloudflare |
 | Supabase | Postgres, Auth, Storage, Realtime (project `pantheonsai`, eu-west-1, Postgres 17) | petermuch@gmail.com | Verified through the Management API. The pooler hostname does not resolve from cloud sessions; SQL runs through the Management API |
-| Resend | Email | — | Verified. Domain `pantheonsai.com`: DKIM and SPF verified, receiving MX failing |
-| Sentry | Error monitoring (org `pantheonsai`, EU region) | — | Org token valid for releases and source maps (CI scope). A DSN is still needed |
+| Resend | Email | – | Verified. Domain `pantheonsai.com`: DKIM and SPF verified, receiving MX failing |
+| Sentry | Error monitoring (org `pantheonsai`, EU region) | – | Org token valid for releases and source maps (CI scope). A DSN is still needed |
 | PostHog | Product analytics (EU Cloud, project 298862) | cosialm22@gmail.com | Verified. Autocapture and replay must be turned off (ADR-0008) |
 | Better Stack | Uptime checks | cosialm22@gmail.com | Verified |
-| Doppler | Secrets manager | — | Verified |
+| Doppler | Secrets manager | – | Verified |
 | Didit | Identity verification | cosialm22@gmail.com | Verified |
-| Cal.com | Scheduling (lab scoping calls) | — | Verified |
-| LiveKit Cloud | Live video (screening, counselling; v1) | — | Host reachable. The API secret is still needed |
+| Cal.com | Scheduling (lab scoping calls) | – | Verified |
+| LiveKit Cloud | Live video (screening, counselling; v1) | – | Host reachable. The API secret is still needed |
 
 ## Still needed from the founder
 

@@ -98,7 +98,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
    * wrong guess costs real time: `standardClauseId` was absent while every earlier step had PASSED, because
    * `labs.SaveStandardClause` answers `{ clauseKey, result }` and the seed read `clauseId` through an `as` cast,
    * so the assignment stored `undefined`. A step that passes while writing nothing is the likelier cause of the
-   * two, since `ctx.expect` already fails a step whose command refused — so the message names both and says
+   * two, since `ctx.expect` already fails a step whose command refused, so the message names both and says
    * which to check first.
    */
   const need = <K extends keyof SliceWorld>(k: K): NonNullable<SliceWorld[K]> => {
@@ -145,7 +145,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
          * Staff permissions never apply below `aal2` (10 §4.1, I-10-05), and `iam.eligible_staff_rows` enforces
          * it with `u.mfa_enrolled_at is not null` (`20261010100400_iam_system_read_helpers.sql:61`). `personas.ts`
          * writes staff rows and access grants as SQL and enrols no factor, so `mfa_enrolled_at` was null for
-         * every staff persona and `iam.ListEligibleStaff` returned an empty list **for every permission** — which
+         * every staff persona and `iam.ListEligibleStaff` returned an empty list **for every permission**, which
          * breaks `approverHolds` for everyone and so blocks every two-person control in the seeded world.
          *
          * `enrolStaffMfa` runs the real `iam.EnrollMfaFactor`. The TOTP secret itself is Supabase Auth's (10 §1)
@@ -207,7 +207,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
     //        commands rather than writing the row: the commitment's owner proposes the value ALREADY IN
     //        `ops.commitment_parameters` (the seeder never invents a number) and a second persona from a
     //        different sign-off function approves it.
-    //        [these are PROPOSED values approved by SYNTHETIC staff on a local database — not a real sign-off]
+    //        [these are PROPOSED values approved by SYNTHETIC staff on a local database, not a real sign-off]
     {
       id: '01b-commitment-parameters',
       title: 'ops: commitment owners set, then every proposed parameter approved by two people from different functions',
@@ -258,7 +258,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
           const approverKey = approverFor[row.owner_function];
           if (!ownerKey || !approverKey) {
             // Reported, never silent: this guard used to `continue` quietly, so the step printed
-            // "approved 34/39" with no failure line and the five rows it never tried were invisible — which
+            // "approved 34/39" with no failure line and the five rows it never tried were invisible, which
             // is exactly the shape of a seeder hiding its own gaps. They are all C6's (`research`).
             skipped.push(`${row.param_key} (owner function ${row.owner_function} has no seeded ${!ownerKey ? 'owner' : 'approver'} persona)`);
             continue;
@@ -288,7 +288,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         }
         // `checkEffectiveFrom` refuses a date at or before `ctx.now`, so every value is proposed effective a
         // little ahead and the injected clock then has to move past it, or every later step reads the
-        // parameter as missing — which is exactly what `PLATFORM.PARAMETER_MISSING` meant here before.
+        // parameter as missing, which is exactly what `PLATFORM.PARAMETER_MISSING` meant here before.
         //
         // The instant to move past is READ BACK OUT OF THE DATABASE, not computed from the Node clock. A blind
         // `advance(10 * 60_000)` happened to be enough, but it was arithmetic on one clock about a row written
@@ -379,13 +379,13 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
     },
 
     // ── 0e. Jurisdiction eligibility (12 §3.7, §4.9). `vetting.jurisdiction_eligibility` is empty on a fresh
-    //        database and `resolveEligibility` reports an unlisted country `not_yet` — correctly, since nothing
+    //        database and `resolveEligibility` reports an unlisted country `not_yet`, correctly, since nothing
     //        has been published about it. The consequence is absolute: `labs.DefineEngagement` refuses
     //        `LABS.COUNTRY_NOT_ELIGIBLE` for EVERY country, so no engagement, listing, application, placement,
     //        brief or pay line can exist at all until a legal approver lists one country. No migration seeds a
     //        country (90 §M4: "never hard-coded countries"), so the seeder sets the single jurisdiction the
-    //        founder has decided on — the United Kingdom, where the contracting entity is incorporated (D-02,
-    //        ADR-0015) — through the real command, as the legal_approver persona.
+    //        founder has decided on, the United Kingdom, where the contracting entity is incorporated (D-02,
+    //        ADR-0015), through the real command, as the legal_approver persona.
     //        [a SYNTHETIC legal approver on a local database; a real listing needs the C20 classification
     //         opinion for the jurisdiction, recorded in `docs/founder_decisions_needed.md`]
     {
@@ -438,7 +438,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
             securityTier: 'standard',
             timeZone: 'UTC',
             // No MVP command adds a scope to a project that already exists (`CreateProjectScope` creates its own
-            // project), and `DraftSowVersion` for an initial SOW refuses without one (13 §3.3, §3.6) — so the
+            // project), and `DraftSowVersion` for an initial SOW refuses without one (13 §3.3, §3.6), so the
             // scope has to come from here, or step `03c-contract` can never draft the SOW the engagement needs.
             withScope: true,
           }) as never,
@@ -476,7 +476,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
           }) as never,
         ) as { clauseKey: string; result: 'inserted' | 'updated' };
         /**
-         * `labs.SaveStandardClause` answers `{ clauseKey, result }` — it does NOT return the clause's id. The
+         * `labs.SaveStandardClause` answers `{ clauseKey, result }`, it does NOT return the clause's id. The
          * seed read `clause.clauseId` through an `as { clauseId: string }` cast, so `standardClauseId` was
          * silently `undefined` and step `07-qualification` died on "standardClauseId is missing (an earlier step
          * failed)" while every earlier step had in fact passed. The cast is what hid it from `tsc`; the id is
@@ -675,7 +675,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         /**
          * Intake cannot simply be set: `14 §3.1` admits `waitlist_only → open` only while
          * `panels.forecast_status = 'current'`, and `14 §3.3` makes the job
-         * `staffing.compute_demand_forecasts` the ONLY transition into `current` — a new panel waits for the
+         * `staffing.compute_demand_forecasts` the ONLY transition into `current`, a new panel waits for the
          * daily cron, because `CreatePanel` triggers no recompute and `staffing.on_sow_signed` fired before this
          * panel existed. So the seeder runs the job itself, which is what `openPanelIntake` does before setting
          * intake, and why this step previously died on
@@ -754,7 +754,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
             // No tenant: C15 (15 §1.3) is "qualification-set items carry no tenant", and 12 §2.2 sets
             // `lab_org_id` "only when the item set is client-provided (Q-3, D-09)", which is undecided and which
             // `work.AddQualificationItems` therefore refuses. `DraftBriefConfigVersion` requires a tenant for
-            // `engagement` scope only, so this was never needed — it just quietly marked the seeded qualification
+            // `engagement` scope only, so this was never needed, it just quietly marked the seeded qualification
             // as client-provided.
             labOrgId: null,
             briefTypeVersionId: need('briefTypeVersionId'),
@@ -779,7 +779,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
 
         // 15 §5.1 `work.AddQualificationItems`, not `ImportItems`: `ImportItems` is the lab's engagement-scoped,
         // tenant-matched, API-key import (L-17, A-07) and refuses a `qualification`-scoped configuration with
-        // `WORK.CONFIG_NOT_PUBLISHED {unmet: 'scope_type', hint: 'work.AddQualificationItems'}` — which is the
+        // `WORK.CONFIG_NOT_PUBLISHED {unmet: 'scope_type', hint: 'work.AddQualificationItems'}`, which is the
         // error this step used to die on, naming the wrong precondition. A qualification item carries no tenant
         // at all (C15), so the actor is staff holding `brief_configs:write` (`supply-ops` holds `delivery_lead`),
         // not an API key; there is no `item_imports` row, so nothing to drain, and no `external_ref` (its unique
@@ -1044,7 +1044,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
         const lines = await rt.sql<{ n: string; secs: string }>(`select count(*)::text as n, coalesce(sum(credited_seconds),0)::text as secs from pay.pay_lines where practitioner_id = $1 and pay_subject = 'qualification'`,
           [applicant.practitionerId],
         );
-        ctx.note(`qualification pay lines: ${lines[0]?.n} (${lines[0]?.secs}s) — pay.c1 qualification paid regardless of result`);
+        ctx.note(`qualification pay lines: ${lines[0]?.n} (${lines[0]?.secs}s), pay.c1 qualification paid regardless of result`);
         if (lines[0]?.n === '0') throw new StepFailure('no pay.pay_lines accrued for the qualification briefs (work.work_session.closed → 17 hand-off, R-101 / pay.c1)');
       },
     },
@@ -1344,7 +1344,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
 
   /**
    * One active lab API key with the L-17 `items:write` scope for the sample lab, written directly: `iam.CreateApiKey`
-   * is behind the v1 flag `iam.lab_api` (10 §3.10), so no MVP command mints one — the same reason the lab membership
+   * is behind the v1 flag `iam.lab_api` (10 §3.10), so no MVP command mints one, the same reason the lab membership
    * in step `03-lab` is raw SQL.
    */
   async function labApiKey(tag: string): Promise<string> {
@@ -1395,7 +1395,7 @@ export function sliceSteps(rt: SeedRuntime): { steps: readonly Step[]; world: Sl
 
   /**
    * Works one brief the way the workspace does: OpenBrief (opens the work session and the Work log), real draft
-   * answers, real work-log pause/resume, then SubmitBrief — so the credited seconds on the pay line come from
+   * answers, real work-log pause/resume, then SubmitBrief, so the credited seconds on the pay line come from
    * work_log_events, not from a number the seeder made up.
    */
   async function workOneBrief(ctx: StepContext, persona: Persona, briefId: string): Promise<string> {

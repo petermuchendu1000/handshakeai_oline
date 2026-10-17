@@ -400,7 +400,7 @@ export const ExtendMaintenanceWindow = defineCommand({
   authorize: (actor) => isStaffWith(actor, ROLES.securityAdmin) || isSystem(actor),
   handler: async (ctx, input) =>
     // Precondition read inside the writer scope: `windowById` reads `lock_version`, which 26 §6.2 withholds from
-    // `authenticated` — and a security admin's base role IS `authenticated` (see `WINDOW_COLUMNS_WITH_LOCK`).
+    // `authenticated`, and a security admin's base role IS `authenticated` (see `WINDOW_COLUMNS_WITH_LOCK`).
     ctx.asWriter('platform', async (w) => {
       const window = await windowById(w, input.windowId);
       if (window === null) return pfail('notFound', { windowId: input.windowId });
@@ -711,7 +711,7 @@ export const RecordBreachAssessment = defineCommand({
   authorize: (actor) => isStaffWith(actor, ROLES.securityAdmin),
   handler: async (ctx, input) => {
     // `publicIncidentFacts`, not `incidentById`: this precondition must refuse BEFORE `recordDecision` writes a
-    // Decision Record, so it cannot wait for the writer scope — and `incidentById` reads columns 26 §6.2
+    // Decision Record, so it cannot wait for the writer scope, and `incidentById` reads columns 26 §6.2
     // withholds from `authenticated`, which is a security admin's base role. `kind` is a public column.
     const incident = await publicIncidentFacts(ctx.tx, input.incidentId);
     if (incident === null) return pfail('notFound', { incidentId: input.incidentId });

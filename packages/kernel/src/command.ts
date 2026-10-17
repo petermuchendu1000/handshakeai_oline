@@ -29,20 +29,20 @@ export interface CommandContext {
   readonly emit: EmitFn;
   recordDecision(input: RecordDecisionInput): Promise<Result<RecordedDecision>>;
   /**
-   * Declare that this run of a `consequential` command decided nothing, and why — for a sweep that found an
+   * Declare that this run of a `consequential` command decided nothing, and why, for a sweep that found an
    * empty set and therefore wrote nothing.
    *
    * `consequential` is a property of the command, not of the run: it means "when this command acts, it makes a
    * decision that must be recorded". A sweep job that finds nothing has not acted. The kernel cannot see that
    * for itself (it cannot know what was written), so without this the only way to pass its check is to invent a
-   * Decision Record for "nothing happened" — which would put a false entry in an append-only record that
+   * Decision Record for "nothing happened", which would put a false entry in an append-only record that
    * CLAUDE.md principle 2 makes permanent, to satisfy a check.
    *
    * **Silence is still an error.** This is not a way to opt out of the DR rule: it is a positive statement, with
    * a reason, that nothing was owed. A command that simply forgets to record one still fails.
    *
    * Found because `iam.LapseUnconfirmedReviewItems` returned `ok({ lapsed: 0 })` on its idle run and the kernel
-   * answered `IAM.DECISION_RECORD_MISSING` — so the quarterly-access-review sweep reported an internal error on
+   * answered `IAM.DECISION_RECORD_MISSING`, so the quarterly-access-review sweep reported an internal error on
    * every tick that had nothing to lapse, which is most of them.
    */
   noDecisionOwed(reason: string): void;
@@ -81,7 +81,7 @@ export interface CommandEnvironment {
    * Optional on the interface, but NOT optional in effect: when a command carries an `idempotencyKey` and this is
    * absent, `executeCommand` refuses the command rather than running it without its retry guard. That is the
    * stronger of the two designs. A required property is only checked where TypeScript can see the literal, so an
-   * environment widened with `as never`, built in JavaScript, or spread from a partial still slips through — while
+   * environment widened with `as never`, built in JavaScript, or spread from a partial still slips through, while
    * failing closed catches every one of them at run time and names the cause. Silently dropping the guard is the
    * exact defect this port closes (ADR-0042), so it must not be reachable by forgetting to wire a field.
    */
@@ -134,12 +134,12 @@ function issues(error: z.ZodError): { path: string; code: string }[] {
 
 /**
  * A driver error that escaped a command handler. A `raise exception` from a guard, a denied privilege, a broken
- * constraint — postgres.js throws them with a five-character SQLSTATE in `code`, and a thrown error leaves the
+ * constraint, postgres.js throws them with a five-character SQLSTATE in `code`, and a thrown error leaves the
  * request with no `Result` at all: the page 500s and the real cause (for example `permission denied for table
  * vetting.score_band_schemes`, a `select … for update` taken in the actor's base role instead of the module's
  * writer role) never reaches the error catalogue. Expected database refusals are mapped to the module's own codes
  * inside `infra/` (quality's and platform's `guarded`); anything that reaches here is a bug, so it comes back as
- * `<MODULE>.INTERNAL` — category `internal`, which 33 §8.4 sends to Sentry and 26 §4.9 gives an `ERR-` reference —
+ * `<MODULE>.INTERNAL`, category `internal`, which 33 §8.4 sends to Sentry and 26 §4.9 gives an `ERR-` reference,
  * and the runner rolls the transaction back exactly as it does for any other error Result (37 §2, PLT-1).
  * The detail names the SQLSTATE, the constraint and the relation, because without the constraint name a broken
  * check looks like an unrelated internal error in every module (that is how the Decision Record subject-type gap

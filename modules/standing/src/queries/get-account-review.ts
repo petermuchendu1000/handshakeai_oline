@@ -10,7 +10,7 @@ import { accountReviewView } from './views';
  *
  * The staff check is a second lock on the same door, as in `get-standing-status.ts` and `get-active-restrictions.ts`:
  * `account_reviews__select__staff` already requires `app.staff_can('account_reviews:read')`, so a staff member
- * without the grant was never shown the row — but that reads back as `null`, "no such review", and a reviewer whose
+ * without the grant was never shown the row, but that reads back as `null`, "no such review", and a reviewer whose
  * grant lapsed mid-case would see an open review as deleted. The check is grant-only on purpose: conflict exclusion
  * must keep answering `null`, because an excluded reviewer may not learn the case exists at all.
  */

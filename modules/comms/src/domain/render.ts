@@ -331,7 +331,7 @@ export function wrapEmail(input: ShellInput): { html: string; text: string } {
   // Outlook's Word engine drops `var()` outright and several clients rewrite colours they cannot
   // resolve. Each value below is the hex of a named token in `@pantheons/ui` (tokens/color.ts,
   // which records where each one comes from in Walden's own CSS), and
-  // `apps/web/test/design-tokens.test.ts` fails if any of them stops matching its token — before
+  // `apps/web/test/design-tokens.test.ts` fails if any of them stops matching its token, before
   // this change the email shell carried a THIRD palette that matched neither the product nor
   // Walden (`#f6f4ef` paper, `#1d3557` buttons, `#d9d4c7` borders), and nothing could notice.
   // The face stacks are Walden's own fallbacks (`Helvetica, Arial` and `Times`): Mulish and Noto

@@ -39,7 +39,7 @@ Mercor is the primary reference system (weighted score 73.6/100, against Handsha
 | `06_lab_portal_L.md` | Lab / client portal: projects, standards, panels, quality, deliveries, security, billing | 26 | 16 | 8 | 2 |
 | `07_ops_admin_A.md` | Internal ops console: vetting, projects, QA, pay, T&S, appeals, governance | 30 | 24 | 5 | 1 |
 | `08_system_S.md` | Auth, errors and service states, legal pages, email and notification systems | 30 | 21 | 8 | 1 |
-| `09_decision_register.md` | Every open question from 01–08, deduplicated, with owner, options, recommendation and MVP blocking flag | — | — | — | — |
+| `09_decision_register.md` | Every open question from 01–08, deduplicated, with owner, options, recommendation and MVP blocking flag | – | – | – | – |
 | **Total (02–08)** | | **189** | **132** | **50** | **7** |
 
 Notes:
@@ -49,7 +49,7 @@ Notes:
 
 ## 5. Master page index
 
-Hosts: M- pages and most S- pages live on `company.com` (S-12 on `status.company.com`; S-24–S-30 are emails and notifications with no route); E- and W- pages on `app.company.com`; L- pages on `labs.company.com`; A- pages on `ops.company.com` (SSO only). Routes are as in `01` §2. Each spec block is the heading `## <ID>` or `### <ID>` in the named file. Four provisional IDs adopted by the architecture (`docs/architecture/35_integration_resolutions.md` R-158, decision D-85) are listed with the spec file "—": E-57, L-27, A-31 and A-32. They are not counted in the totals of §4 until D-66 confirms them.
+Hosts: M- pages and most S- pages live on `company.com` (S-12 on `status.company.com`; S-24–S-30 are emails and notifications with no route); E- and W- pages on `app.company.com`; L- pages on `labs.company.com`; A- pages on `ops.company.com` (SSO only). Routes are as in `01` §2. Each spec block is the heading `## <ID>` or `### <ID>` in the named file. Four provisional IDs adopted by the architecture (`docs/architecture/35_integration_resolutions.md` R-158, decision D-85) are listed with the spec file "–": E-57, L-27, A-31 and A-32. They are not counted in the totals of §4 until D-66 confirms them.
 
 | ID | Page | Route | Priority | Spec file |
 |---|---|---|---|---|
@@ -148,7 +148,7 @@ Hosts: M- pages and most S- pages live on `company.com` (S-12 on `status.company
 | E-54 | Support tickets | `/help/tickets`, `/help/tickets/:id` | v1 | `04_practitioner_app_E29-E56.md` |
 | E-55 | Notifications centre | `/notifications` | MVP | `04_practitioner_app_E29-E56.md` |
 | E-56 | Protected Assignments settings | `/settings/protected` | v1 | `04_practitioner_app_E29-E56.md` |
-| E-57 | Annual tax documents | `/pay/tax-documents` | v1 | — (provisional ID, D-85; no spec block yet: `docs/architecture/35_integration_resolutions.md` R-158) |
+| E-57 | Annual tax documents | `/pay/tax-documents` | v1 |, (provisional ID, D-85; no spec block yet: `docs/architecture/35_integration_resolutions.md` R-158) |
 | W-01 | Brief workspace: general shell | `/w/:briefId` | MVP | `05_workspace_W.md` |
 | W-02 | Brief type: pairwise / ranked preference | `/w/:briefId` (type) | MVP | `05_workspace_W.md` |
 | W-03 | Brief type: rubric authoring and grading | `/w/:briefId` (type) | MVP | `05_workspace_W.md` |
@@ -183,7 +183,7 @@ Hosts: M- pages and most S- pages live on `company.com` (S-12 on `status.company
 | L-24 | Model-error findings ("where models agree and are wrong") | `/projects/:id/findings` | v2 | `06_lab_portal_L.md` |
 | L-25 | Support and account team | `/support` | MVP | `06_lab_portal_L.md` |
 | L-26 | Diligence pack | `/diligence` | v1 | `06_lab_portal_L.md` |
-| L-27 | Lab notification settings (a section of L-21 until v1) | `/settings/notifications` | v1 | — (provisional ID, D-85; no spec block yet: `docs/architecture/35_integration_resolutions.md` R-158) |
+| L-27 | Lab notification settings (a section of L-21 until v1) | `/settings/notifications` | v1 |, (provisional ID, D-85; no spec block yet: `docs/architecture/35_integration_resolutions.md` R-158) |
 | A-01 | Ops home (queues overview) | `/` | MVP | `07_ops_admin_A.md` |
 | A-02 | Applicant queue | `/vetting` | MVP | `07_ops_admin_A.md` |
 | A-03 | Applicant review | `/vetting/:applicantId` | MVP | `07_ops_admin_A.md` |
@@ -214,18 +214,18 @@ Hosts: M- pages and most S- pages live on `company.com` (S-12 on `status.company
 | A-28 | Community moderation log | `/floor/moderation` | v2 | `07_ops_admin_A.md` |
 | A-29 | Staff access and audit | `/admin/access` | MVP | `07_ops_admin_A.md` |
 | A-30 | Notification template manager | `/admin/templates` | MVP | `07_ops_admin_A.md` |
-| A-31 | Support desk | `/support`, `/support/:ref` | MVP | — (provisional ID, D-85; no spec block yet: `docs/architecture/35_integration_resolutions.md` R-158) |
-| A-32 | Privacy desk | `/privacy-requests` | MVP | — (provisional ID, D-85; no spec block yet: `docs/architecture/35_integration_resolutions.md` R-158) |
+| A-31 | Support desk | `/support`, `/support/:ref` | MVP |, (provisional ID, D-85; no spec block yet: `docs/architecture/35_integration_resolutions.md` R-158) |
+| A-32 | Privacy desk | `/privacy-requests` | MVP |, (provisional ID, D-85; no spec block yet: `docs/architecture/35_integration_resolutions.md` R-158) |
 | S-01 | Sign in / sign up (single entry) | `/auth` | MVP | `08_system_S.md` |
 | S-02 | Magic link / code sent | `/auth/check-email` | MVP | `08_system_S.md` |
 | S-03 | Link expired or used | `/auth/link-expired` | MVP | `08_system_S.md` |
 | S-04 | MFA setup and challenge | `/auth/mfa` | MVP | `08_system_S.md` |
 | S-05 | Gated route with context | `/auth?next=…` | MVP | `08_system_S.md` |
 | S-06 | 404 | `*` | MVP | `08_system_S.md` |
-| S-07 | 500 / something broke | — | MVP | `08_system_S.md` |
-| S-08 | Maintenance | — | v1 | `08_system_S.md` |
-| S-09 | Offline / poor connection (workspace) | — | v1 | `08_system_S.md` |
-| S-10 | Session expired mid-brief | — | MVP | `08_system_S.md` |
+| S-07 | 500 / something broke | – | MVP | `08_system_S.md` |
+| S-08 | Maintenance | – | v1 | `08_system_S.md` |
+| S-09 | Offline / poor connection (workspace) | – | v1 | `08_system_S.md` |
+| S-10 | Session expired mid-brief | – | MVP | `08_system_S.md` |
 | S-11 | Region not supported | `/unavailable` | MVP | `08_system_S.md` |
 | S-12 | Status page | `status.company.com` | v1 | `08_system_S.md` |
 | S-13 | Terms of service | `/legal/terms` | MVP | `08_system_S.md` |
@@ -239,13 +239,13 @@ Hosts: M- pages and most S- pages live on `company.com` (S-12 on `status.company
 | S-21 | Responsible disclosure | `/security/disclosure` | MVP | `08_system_S.md` |
 | S-22 | Careers (staff roles) | `/careers` | v1 | `08_system_S.md` |
 | S-23 | Brand / press kit | `/brand` | v2 | `08_system_S.md` |
-| S-24 | Email: transactional template system | — | MVP | `08_system_S.md` |
-| S-25 | Email set: application (received, needs action, decision with reasons) | — | MVP | `08_system_S.md` |
-| S-26 | Email set: engagement (offer, standards change notice, ending notice) | — | MVP | `08_system_S.md` |
-| S-27 | Email set: pay (statement ready, paid, delayed + compensation) | — | MVP | `08_system_S.md` |
-| S-28 | Email set: Standing (account review, review outcome) | — | MVP | `08_system_S.md` |
-| S-29 | Push / SMS notification catalogue | — | v1 | `08_system_S.md` |
-| S-30 | Lab notifications (delivery ready, quality alert) | — | v1 | `08_system_S.md` |
+| S-24 | Email: transactional template system | – | MVP | `08_system_S.md` |
+| S-25 | Email set: application (received, needs action, decision with reasons) | – | MVP | `08_system_S.md` |
+| S-26 | Email set: engagement (offer, standards change notice, ending notice) | – | MVP | `08_system_S.md` |
+| S-27 | Email set: pay (statement ready, paid, delayed + compensation) | – | MVP | `08_system_S.md` |
+| S-28 | Email set: Standing (account review, review outcome) | – | MVP | `08_system_S.md` |
+| S-29 | Push / SMS notification catalogue | – | v1 | `08_system_S.md` |
+| S-30 | Lab notifications (delivery ready, quality alert) | – | v1 | `08_system_S.md` |
 
 ## 6. Design order: the first 10 pages
 

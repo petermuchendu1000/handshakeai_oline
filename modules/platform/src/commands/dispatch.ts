@@ -3,7 +3,7 @@
  *
  * This is the layer a verification pass found entirely absent: `platform.schedules` held no rows, nothing
  * advanced `next_due_at`, and the jobs Worker's tick only pinged `/api/health`, so none of the declared jobs
- * could fire — and, because `TriggerJobManually` starts with a schedule lookup, none could be run by hand
+ * could fire, and, because `TriggerJobManually` starts with a schedule lookup, none could be run by hand
  * either.
  *
  * The division of labour that makes it work without a command calling a provider (00 §10):
@@ -149,14 +149,14 @@ export const SyncSchedules = defineCommand({
  *
  * The distinction is real work, not bookkeeping: a pay cycle's close and a retention batch each have their own
  * day's rows, so skipping a slot loses that day; a per-minute sweep has nothing of its own in a past minute, so
- * replaying 500 missed minutes would do 500 times the work to reach the same state — and, for the minute
+ * replaying 500 missed minutes would do 500 times the work to reach the same state, and, for the minute
  * dispatcher itself, would never catch up.
  *
  * [decided in build] 26 §4.6 names the two FAMILIES but no list of job names, and `platform.schedules` has no
  * column for it, so the rule is a prefix test written here where it can be reviewed: every `pay.` job (the whole
  * pay-run pipeline, each slot a distinct cycle or deadline) and every job whose name contains `retention`
  * (`platform.execute_retention` today). A schedule that needs the every-slot rule and is not matched here
- * replays only its latest missed slot, which is the safe direction for everything except pay and retention —
+ * replays only its latest missed slot, which is the safe direction for everything except pay and retention,
  * so this list is the thing to extend, and a `catches_up_every_slot` column on `platform.schedules` is the
  * forward fix if a third family appears.
  */
@@ -215,7 +215,7 @@ export const DispatchDueJobs = defineCommand({
       for (const row of due) {
         if (row.cron_expression === null) {
           // `schedules.cron_expression` and `next_due_at` are both NOT NULL, so this is unreachable for a real
-          // row — but writing a null `next_due_at` would abort the whole tick, so the row is left alone and
+          // row, but writing a null `next_due_at` would abort the whole tick, so the row is left alone and
           // counted instead of taking every other due job down with it.
           unschedulable += 1;
           continue;

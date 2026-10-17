@@ -1,6 +1,6 @@
 /**
  * The public-form bot check (23 §8). The rule under test is that nothing but an actual verification lets a public
- * write through — a forged token, an absent token and an unconfigured provider are all refused, and each is
+ * write through, a forged token, an absent token and an unconfigured provider are all refused, and each is
  * distinguishable so the form can say which happened rather than silently dropping the submission.
  */
 import { describe, expect, test, vi } from 'vitest';

@@ -4,7 +4,7 @@
  *   · **allowed** is `app.staff_can` / `app.has_lab_permission` itself, called through
  *     `iam.permission_check`. Re-implementing the rule in TypeScript is the one thing this query must never
  *     do: a second copy of an authorisation rule drifts, and a page that offers a control the database then
- *     refuses — or hides one it would have allowed — is worse than no query at all.
+ *     refuses, or hides one it would have allowed, is worse than no query at all.
  *   · **missing** is `permissionGap` in `domain/permission.ts`: pure, unit- and property-tested, and unable to
  *     answer `none` for anything the database refused.
  *
@@ -18,7 +18,7 @@ import { STEP_UP_PATH } from '../domain/step-up';
 import { probePermission } from '../infra/staff-directory-repo';
 
 export const checkPermission = defineQuery(CheckPermission, {
-  /** Anyone may ask about their own access, including an anonymous caller — the answer is then "not signed in". */
+  /** Anyone may ask about their own access, including an anonymous caller, the answer is then "not signed in". */
   authorize: () => true,
   handler: async (ctx, input) => {
     if (ctx.actor.kind === 'system') return ok({ allowed: true, missing: 'none' as const, stepUpPath: null });

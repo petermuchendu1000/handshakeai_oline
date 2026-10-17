@@ -1,5 +1,5 @@
 /**
- * pay.CreateAdHocPayRun (17 §4.3, §5.1; A-16): a draft run outside the cycle schedule — hold releases, retries,
+ * pay.CreateAdHocPayRun (17 §4.3, §5.1; A-16): a draft run outside the cycle schedule, hold releases, retries,
  * closure final pay, late remediation. Selects payable lines for the named practitioners (or all when none are
  * named), prices to the pay date offset from now. Not consequential.
  */

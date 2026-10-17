@@ -66,7 +66,7 @@ const twoBatches: Work[] = [
 ];
 
 describe('staffing.issue_ending_notices flow', () => {
-  test('one step per notice, in its own call: list, begin, a command per notice, settle — per batch', async () => {
+  test('one step per notice, in its own call: list, begin, a command per notice, settle, per batch', async () => {
     const { rt, log } = harness({ work: ok(twoBatches) });
     const summary = await runIssueEndingNotices(rt, 'c-1');
     expect(log).toEqual([

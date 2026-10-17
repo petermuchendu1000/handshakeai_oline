@@ -8,11 +8,11 @@ import { t } from '@/i18n/messages';
  * The shapes match `answerSchemaFor` in `@pantheons/work/client`, so the server validates exactly what is drawn.
  *
  * Every kind the registered brief types use now has a real control. Before, only five did and the rest fell to a
- * raw JSON textarea, which meant a rubric grading brief — whose entire purpose is scoring criterion by criterion —
+ * raw JSON textarea, which meant a rubric grading brief, whose entire purpose is scoring criterion by criterion,
  * asked a practising clinician to hand-write `{"scores":{"c1":{"value":3,…}}}`. The controls here are deliberately
  * plain (radios, selects, native inputs): they are keyboard-operable, screen-reader legible and need no drag and
- * drop. The richer affordances the blueprint describes for v1/v2 — synced-scroll compare panes, highlight-to-cite,
- * drag ranking, in-browser test runners — layer on top of these shapes without changing them.
+ * drop. The richer affordances the blueprint describes for v1/v2, synced-scroll compare panes, highlight-to-cite,
+ * drag ranking, in-browser test runners, layer on top of these shapes without changing them.
  *
  * `optionKeys` are the artefact keys of the brief (A, B, …): the kinds that rank or rate the responses need to
  * name them, and the question schema does not carry them. `optionLabels` are those artefacts' own labels, so a
@@ -56,7 +56,7 @@ export function QuestionControl({
     case 'preference_strength': {
       const current = (value as { value?: number } | null)?.value ?? 0;
       return (
-        <ChoiceGroup legend={`${question.label} — ${question.left_label} … ${question.right_label}`} required={question.required} hint={question.help}>
+        <ChoiceGroup legend={`${question.label}, ${question.left_label} … ${question.right_label}`} required={question.required} hint={question.help}>
           {Array.from({ length: question.points }, (_, i) => i + 1).map((n) => (
             <Radio key={n} name={question.key} label={String(n)} checked={current === n} onChange={() => onChange({ value: n })} />
           ))}

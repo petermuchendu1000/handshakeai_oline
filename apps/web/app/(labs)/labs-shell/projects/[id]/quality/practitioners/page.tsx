@@ -10,7 +10,7 @@ import { t } from '../../../../../../_quality/messages';
 /**
  * L-12 Practitioner quality, `/projects/:id/quality/practitioners` (16 §5.2 `quality.GetPerformanceTables`).
  * Pseudonymous rows only: a stable pseudonym, the share accepted on first review and reference accuracy, each
- * with its interval and n. No names, no identities, and no per-person time — a lab directs the work, not the
+ * with its interval and n. No names, no identities, and no per-person time, a lab directs the work, not the
  * people (C9, C20).
  *
  * The whole panel is withheld when it holds fewer practitioners than the minimum, and a single cell is

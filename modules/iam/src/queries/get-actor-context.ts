@@ -34,7 +34,7 @@ export const getActorContext = defineQuery(GetActorContext, {
       aal: row.aal,
       mfaEnrolled: row.mfaEnrolled,
       // 10 §4.2 item 3 / 35 R-080. Staff are always required; a lab member is required when their role or
-      // their organisation's policy says so — which is the same fact `app.has_lab_permission` refuses on, so
+      // their organisation's policy says so, which is the same fact `app.has_lab_permission` refuses on, so
       // answering `nudged` here left an un-enrolled lab member refused by RLS everywhere with nothing to do
       // about it. The practitioner facts (Restricted-tier engagement, Referee) arrive with 14 and 16.
       mfaRequirement: mfaRequirement({ actorKind: expected, labRoleRequiresMfa: row.labMfaRequired }).requirement,

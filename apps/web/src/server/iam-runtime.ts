@@ -92,7 +92,7 @@ export function iamRuntime(): IamRuntime {
  *
  * **26 is absent, and that is the current honest state:** `platform.ExportPractitionerData` does not exist yet,
  * so every run reports `exporter_not_registered:platform` and no export reaches `ready`. That is the designed
- * failure — the 48-hour promise is about the whole archive, and 26 holds the audit and consent rows (10 §4.8
+ * failure, the 48-hour promise is about the whole archive, and 26 holds the audit and consent rows (10 §4.8
  * item 1). Reported to 26.
  */
 const EXPORT_DESCRIPTORS = {
@@ -129,7 +129,7 @@ function exporters(): RegisteredExporter[] {
 /**
  * The runtime `iam.data_export` runs with. `archiveStore` is deliberately **absent**: putting the archive in the
  * bucket needs `StorageAdminPort`, the only holder of the Storage admin key (ADR-0016), and it is not wired in
- * this build. The workflow therefore fails with `archive_store_unavailable` and E-49 shows that honestly —
+ * this build. The workflow therefore fails with `archive_store_unavailable` and E-49 shows that honestly,
  * reporting `ready` for an archive nobody wrote would hand a person a dead link and tell them their data was
  * waiting, which is the one failure C15 cannot tolerate.
  */

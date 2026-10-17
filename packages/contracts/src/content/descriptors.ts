@@ -596,7 +596,7 @@ export const ExportPractitionerData = queryDescriptor({
 /**
  * `GetSubscriptionContact` (22, system): the subscriber's address and the confirm token at send time.
  *
- * This is a **facts query** — `notification_types.facts_query` for the content subscription notices — so it answers
+ * This is a **facts query**, `notification_types.facts_query` for the content subscription notices, so it answers
  * 22's facts contract and nothing else: 22 parses every facts query with `factsQueryOutputSchema`, and a different
  * shape is `FACTS_UNAVAILABLE (OUTPUT_SHAPE)`, which renders and sends nothing. The recipient is a `visitor`, so
  * the address is read here rather than carried in the event (22 §3.6, 00 §9.1), and 22 resolves the public origin
@@ -604,7 +604,7 @@ export const ExportPractitionerData = queryDescriptor({
  *
  * The facts are **tokens, not URLs**: the template owns the link (`ctaRoute`, filled with the facts and prefixed
  * with the origin 22 picked), so the confirm link lands on the public host without 23 having to know that host.
- * Only 23 can mint the token — `subscriptionToken()` computes it from 23's keyed hasher port.
+ * Only 23 can mint the token, `subscriptionToken()` computes it from 23's keyed hasher port.
  *
  * `stillRelevant: false` cancels the send: an address that is already confirmed never gets a second confirmation
  * email, which is also what keeps "already subscribed" from being observable (the page answers the same either way).

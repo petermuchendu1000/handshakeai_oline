@@ -1,5 +1,5 @@
 // @ts-nocheck: plain Node script run outside the TypeScript build (Playwright is not a dependency of this package).
-// Screenshots for module 26's lab-portal security surfaces — L-20 Security overview and L-19 Access log —
+// Screenshots for module 26's lab-portal security surfaces, L-20 Security overview and L-19 Access log,
 // against `next dev` and the local Supabase stack, desktop 1440x900 and mobile 390x844, into
 // docs/screenshots/platform/.
 //   BASE_PORT=3417 node modules/platform/test/e2e/security-pages.e2e.mjs
@@ -42,7 +42,7 @@ function psql(sql) {
 /**
  * The same statement, but as the module's writer role. `platform.record_deletion_receipt` refuses any caller
  * that is not `writer_<owner_module>` or `app_retention` (26 §6.2), so a receipt cannot be forged from outside
- * the module that owns the data — including by a superuser at a psql prompt. The seed therefore becomes the
+ * the module that owns the data, including by a superuser at a psql prompt. The seed therefore becomes the
  * writer for one transaction rather than inserting the row behind the function's back, so what is photographed
  * is a receipt written exactly the way the retention executor writes one.
  */
@@ -175,7 +175,7 @@ audit({ actorKind: 'staff', userId: staffUserId, staffMemberId, action: 'export'
 audit({ actorKind: 'staff', userId: staffUserId, staffMemberId, action: 'view', objectType: 'item', result: 'denied', denialCode: 'PROJECT_SCOPE', purpose: 'project_support', visibility: 'visible', hoursAgo: 49 });
 audit({ actorKind: 'system', job: 'platform.execute_retention', action: 'retention_execute', objectType: 'retention_batch', result: 'success', visibility: 'visible', hoursAgo: 73 });
 audit({ actorKind: 'system', job: 'platform.refresh_tenant_security', action: 'edit', objectType: 'security_profile', result: 'success', visibility: 'visible', hoursAgo: 220 });
-// Practitioner work on this tenant's items: `aggregate_only`, so L-19 can be photographed proving D-19 — the
+// Practitioner work on this tenant's items: `aggregate_only`, so L-19 can be photographed proving D-19, the
 // lab sees how much work happened, never which individual did it.
 for (let i = 0; i < 7; i += 1) {
   audit({ actorKind: 'practitioner', action: 'edit', objectType: 'brief', result: 'success', visibility: 'aggregate_only', hoursAgo: 3 + i * 5 });
@@ -188,14 +188,14 @@ for (let i = 0; i < 7; i += 1) {
 function mintJobToken(job, runId, secret) {
   const now = Math.floor(Date.now() / 1000);
   // THREE parts, with the issuer inside the payload: `v1.<payload b64url>.<hmac b64url>`. The four-part form
-  // this first used is what `verifyJobToken` refuses as malformed — the same mistake the jobs Worker was making.
+  // this first used is what `verifyJobToken` refuses as malformed, the same mistake the jobs Worker was making.
   const message = `v1.${Buffer.from(JSON.stringify({ job, run_id: runId, iss: 'jobs', iat: now, exp: now + 120 })).toString('base64url')}`;
   return `${message}.${createHmac('sha256', secret).update(message).digest('base64url')}`;
 }
 
 /**
  * Run ONE named job through `POST /api/jobs/<job>`, the way `TriggerJobManually` and the dispatcher both do: a
- * `running` `job_runs` row first, then a token minted for that run. Deliberately not a dispatcher tick — a tick
+ * `running` `job_runs` row first, then a token minted for that run. Deliberately not a dispatcher tick, a tick
  * claims every due slot, and this local stack is shared with other agents, so a screenshot run must not set the
  * retention executor or a pay job going against their data.
  */
@@ -220,7 +220,7 @@ async function runJob(jobName, secret) {
 }
 
 // The aggregated practitioner card reads `platform.audit_daily_rollups`, which `platform.rollup_audit_daily`
-// fills — nothing reads raw `audit_log` rows for it, because D-19's whole point is that the lab sees counts that
+// fills, nothing reads raw `audit_log` rows for it, because D-19's whole point is that the lab sees counts that
 // were computed, not lines that were hidden. So the run drives that one job through the real route and the card
 // is photographed with the numbers production would put there.
 const jobSecret = process.env.JOB_TOKEN_SECRET;
@@ -233,7 +233,7 @@ if (jobSecret) {
 // ------------------------------------------------------------------------------------------------------ the shots
 await signInByLink(page, LABS, email);
 
-// Complete the step-up for real — enrol TOTP and answer a challenge — rather than editing the session.
+// Complete the step-up for real, enrol TOTP and answer a challenge, rather than editing the session.
 await page.goto(`${LABS}/auth/mfa/setup`);
 await page.waitForLoadState('domcontentloaded');
 const setUp = page.getByRole('button', { name: 'Set up an authenticator app' });

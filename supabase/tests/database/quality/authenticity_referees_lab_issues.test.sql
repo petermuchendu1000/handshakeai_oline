@@ -119,7 +119,7 @@ select throws_like(format($$ select pg_temp.propose(%L, 2, true, true, false) $$
 select throws_like(format($$ select pg_temp.propose(%L, 1, true, true, true) $$, :'inv'), '%ck_authenticity_investigations__evidence_standard%',
                    'quality.c16.restriction_proposal_requires_evidence_standard: two independent signals are recorded');
 select lives_ok(format($$ select pg_temp.propose(%L, 2, true, true, true) $$, :'inv'),
-                'quality.c16.restriction_proposal_requires_evidence_standard: AE-1 met — the proposal goes to 25 and 18 decides (C4)');
+                'quality.c16.restriction_proposal_requires_evidence_standard: AE-1 met, the proposal goes to 25 and 18 decides (C4)');
 select pg_temp.investigation() as inv3 \gset
 select throws_like(format($$ update quality.authenticity_investigations set account_request_waived = true where id = %L $$, :'inv3'),
                    '%ck_authenticity_investigations__waiver%', 'quality.authenticity_investigations.waiver_needs_legal_approver');

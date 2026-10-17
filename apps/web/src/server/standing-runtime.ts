@@ -1,18 +1,18 @@
 /**
  * Module 18's runtime (standing flows/runtime.ts) assembled from configuration (37 §5, §8), for the one flow 18
  * has: `standing.anchor_chain_day` (18 §4.7 steps 1–4, 31 §6.4). Until this file existed, job-dispatch's header
- * said it plainly — "Standing's and vetting's are not here: their runtimes are still pending" — so the job was
+ * said it plainly, "Standing's and vetting's are not here: their runtimes are still pending", so the job was
  * refused as `workflow_flow_missing`, no Decision Record chain day was ever anchored, and `standing.verify_chain`,
  * `VerifyChainDay` and the restore-drill check `standing.drill_verify_chain()` had nothing external to verify
  * against (C6 reproducibility, C21).
  *
- * There is NO SECRET here to fail closed on: both anchors are free and keyless (02 row 31 — "OpenTimestamps needs
+ * There is NO SECRET here to fail closed on: both anchors are free and keyless (02 row 31, "OpenTimestamps needs
  * no registration or API key"; FreeTSA needs none either), which is why no `STANDING_*` variable is read and none
  * is owed to Doppler. What fails closed instead is the ENVIRONMENT (decided in build): the real providers are bound
  * only in staging and production, so neither a developer's machine nor CI nor a preview Worker posts a day root to
  * freetsa.org or the public OpenTimestamps calendars. Everywhere else both ports answer `provider_not_configured`
  * (18's own `unavailableAnchor`), `RecordChainAnchorResults` leaves the day `anchor_failed`, and the next run
- * retries — a chain is never reported as anchored without a receipt (C21).
+ * retries, a chain is never reported as anchored without a receipt (C21).
  *
  * A provider that is bound and unreachable behaves the same way by construction: `FreeTsaAnchor` and
  * `OpenTimestampsAnchor` turn every network error into `{ ok: false, failureReason }` rather than throwing, and

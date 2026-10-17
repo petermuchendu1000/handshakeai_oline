@@ -8,10 +8,10 @@ import { headers } from 'next/headers';
 import { ListResultPage, one } from '../../_lib/lists';
 
 /**
- * `/waitlist/confirm?token=…` — the double opt-in link in the M-19 confirmation email (14 §3.4, §4.3).
+ * `/waitlist/confirm?token=…`, the double opt-in link in the M-19 confirmation email (14 §3.4, §4.3).
  *
  * This is the step that was missing: `staffing.ConfirmWaitlistSubscription` had no caller anywhere in `apps/`, and
- * the confirmation email's own button pointed at `/panels/:field/notify` — the form the person had just filled in.
+ * the confirmation email's own button pointed at `/panels/:field/notify`, the form the person had just filled in.
  * So no subscription could ever leave `pending_confirmation`, and `staffing.purge_unconfirmed_waitlist` deleted
  * every one of them when its TTL ran out. `staffing.GetWaitlistContact` already mints the link as
  * `/waitlist/confirm?token=…`; this page is the other end of it.
@@ -20,8 +20,8 @@ import { ListResultPage, one } from '../../_lib/lists';
  * then checks the stored SHA-256 and the expiry. Only the hash is ever stored, so a database reader cannot forge a
  * confirmation. Nothing here reads a session or sets a cookie.
  *
- * It acts on GET on purpose: the click is the confirmation. `ConfirmWaitlistSubscription` is idempotent — an
- * already-confirmed subscription answers `alreadyConfirmed` and changes nothing — so a second open, a prefetch or
+ * It acts on GET on purpose: the click is the confirmation. `ConfirmWaitlistSubscription` is idempotent, an
+ * already-confirmed subscription answers `alreadyConfirmed` and changes nothing, so a second open, a prefetch or
  * a mail client that follows the link twice is harmless.
  */
 export const pageId = 'M-19';

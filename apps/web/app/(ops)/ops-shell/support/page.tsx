@@ -20,7 +20,7 @@ import { TicketStatus, slaLine } from '../../../(app)/app-shell/_support/thread'
  * staff own, and the health figures as the reporting view computed them.
  *
  * Requester identity is masked here by default; the case page has the separate, audited reveal with a purpose
- * (24 §4.4 item 2). A breached clock is shown as breached — the desk's job is to explain it, not to re-describe
+ * (24 §4.4 item 2). A breached clock is shown as breached, the desk's job is to explain it, not to re-describe
  * it (24 §4.7 item 3), so the health card names how many breaches are still unexplained.
  */
 export const pageId = 'A-31';
@@ -102,7 +102,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     <TicketStatus ticket={ticket} />
                     {ticket.priority !== null ? <StatusChip tone="neutral">{t(`L-25.priority.${ticket.priority}`)}</StatusChip> : null}
                   </Td>
-                  <Td>{slaLine(ticket, actor.timeZone) ?? '—'}</Td>
+                  <Td>{slaLine(ticket, actor.timeZone) ?? '–'}</Td>
                 </tr>
               ))}
             </tbody>

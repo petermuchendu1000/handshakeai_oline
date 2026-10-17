@@ -10,7 +10,7 @@
  * [decided in build: 10 §4.4 names the flow; the split between policy and invitation is ours.]
  *
  * This file used to declare its own local descriptor for 13's query, naming `firstAdminEmail`, `signerEmail`
- * and `contactEmail` — none of which 13 answers — and all three `.optional()`. The registry resolves a query
+ * and `contactEmail`, none of which 13 answers, and all three `.optional()`. The registry resolves a query
  * by **name** and validates the answer against the **owner's** schema, so the parse succeeded and every
  * field read `undefined` forever: a new tenant never got its first-admin invitation and nothing ever raised.
  * A local descriptor for someone else's published query is a static-typing fiction; always import theirs.

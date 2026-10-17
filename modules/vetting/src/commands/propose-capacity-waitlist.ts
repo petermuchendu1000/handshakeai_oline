@@ -32,7 +32,7 @@ export const ProposeCapacityWaitlist = defineCommand({
     }
     // "What would change" would name 14's published expected opening date, but 14 answers it only on
     // `GetPanelOutlook`, which takes no input and answers the **calling practitioner's** memberships
-    // (`authorize: isPractitioner`) — unreachable for this system job, which holds a panel id. The local
+    // (`authorize: isPractitioner`), unreachable for this system job, which holds a panel id. The local
     // descriptor this replaces asked that query for one panel by id, so the answer never parsed and the text was
     // always the no-date fallback below. Gap reported to 14 (a panel's published expected date by id).
     const whatWouldChange = 'The panel reopens to new members when there is forecast work. No date yet.';

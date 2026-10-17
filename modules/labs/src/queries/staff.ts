@@ -121,13 +121,13 @@ export const getControlRoom = defineQuery(GetControlRoom, {
  * This used to answer one row per signed SOW carrying that version's free-form `delivery_schedule` jsonb, which the
  * schema constrains only to an array or an object and which holds planned batches of items, never hours per field.
  * Its one consumer needs signed and pipeline seconds per field per week, so it had to guess and then fall back to
- * "unavailable". The hours are now computed from the terms the lab actually signed — each live engagement's places
+ * "unavailable". The hours are now computed from the terms the lab actually signed, each live engagement's places
  * × hours per week, attributed to its Standard's field for every week it runs.
  *
  * `pipelineWeighting` is `weights_not_decided` because the probability weights for pipeline deals are owned per
  * D-38, which is still open; the unweighted pipeline hours are published as themselves so nothing is invented and
  * nothing is lost. An empty answer means no engagement is running in the window, which is an absence of demand and
- * not an outage — the difference matters, because 14 closes intake on "no demand".
+ * not an outage, the difference matters, because 14 closes intake on "no demand".
  */
 export const listDemandSchedule = defineQuery(ListDemandSchedule, {
   authorize: (a) => isSystemActor(a),

@@ -42,7 +42,7 @@ export default async function Page({ searchParams }: { searchParams: Params }) {
       <div className="pa-profile-layout pa-profile-layout--rail">
         <div className="pa-profile-main">
           <PageHeader title={title} lede={t('E-06.header.facts')} />
-          <Outcome params={params} notices={{ phone: t('E-06.phone.body'), review_requested: t('E-06.state.inReview', { date: '—' }) }} />
+          <Outcome params={params} notices={{ phone: t('E-06.phone.body'), review_requested: t('E-06.state.inReview', { date: '–' }) }} />
 
           <Card title={t('component.whyBox.title')} headingLevel={2}>
             <dl className="pa-profile-why">

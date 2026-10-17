@@ -164,7 +164,7 @@ interface HelperFacts {
   readonly reads: { line: number; path: string[]; guard: ReadGuard }[];
   readonly opaque: { line: number; reason: string }[];
   /**
-   * A read whose key is one of this helper's own parameters — `payload(e)[sourceKey]` in a factory such as pay's
+   * A read whose key is one of this helper's own parameters, `payload(e)[sourceKey]` in a factory such as pay's
    * `fixedUnit(sourceType, paySubject, sourceKey)`. The key is a string literal at the call site, so it resolves
    * there rather than being written off as unreadable.
    */
@@ -226,7 +226,7 @@ function scanFile(module: string, file: string, source: ts.SourceFile, descripto
   const lineOf = (n: ts.Node): number => source.getLineAndCharacterOfPosition(n.getStart(source)).line + 1;
 
   /**
-   * Local one-liners that turn an `unknown` payload value into a value or null — `const id = (v: unknown) => typeof
+   * Local one-liners that turn an `unknown` payload value into a value or null, `const id = (v: unknown) => typeof
    * v === 'string' && v.length > 0 ? toUuid(v) : null`. A read through one of these is guarded; the test is the
    * helper's own body, not its name, so a helper that only coerces (`String`, `Number`) is not counted.
    */
@@ -281,7 +281,7 @@ function scanFile(module: string, file: string, source: ts.SourceFile, descripto
     const classify = (expr: ts.Expression): Root | null => {
       const n = stripWrappers(expr);
       if (ts.isIdentifier(n)) return roots.get(n.text) ?? null;
-      // `payload(e)` / `payloadOf(event)` — a local accessor that returns `e.payload`.
+      // `payload(e)` / `payloadOf(event)`, a local accessor that returns `e.payload`.
       if (ts.isCallExpression(n) && n.arguments.length >= 1 && ts.isIdentifier(n.expression) && /^payload/i.test(n.expression.text)) {
         const arg = n.arguments[0];
         return arg !== undefined && ts.isExpression(arg) && classify(arg) === 'event' ? 'payload' : null;
@@ -313,7 +313,7 @@ function scanFile(module: string, file: string, source: ts.SourceFile, descripto
         if (ts.isTypeOfExpression(parent) || ts.isPrefixUnaryExpression(parent)) return 'tested';
         if (ts.isConditionalExpression(parent) && parent.condition === node) return 'tested';
         if (ts.isIfStatement(parent) && parent.expression === node) return 'tested';
-        // `const origin = p['origin']; if (origin === null || …) return …` — the guard is a later statement, so the
+        // `const origin = p['origin']; if (origin === null || …) return …`, the guard is a later statement, so the
         // binding's own name is looked for in a test inside the same function. Textual, and deliberately generous:
         // this decides a warning, never an error.
         if (ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name)) {
@@ -411,7 +411,7 @@ function scanFile(module: string, file: string, source: ts.SourceFile, descripto
         if (nested !== undefined) record(node, nested);
       }
       if (ts.isPropertyAccessExpression(node) && node.name.text === 'payload' && classify(node.expression) === 'event') record(node, []);
-      // `payload(e)['key']` — the accessor call is itself the payload object.
+      // `payload(e)['key']`, the accessor call is itself the payload object.
       if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && /^payload/i.test(node.expression.text) && classify(node) === 'payload') record(node, []);
       // A nested function (a factory's returned handler, a `.map` callback, a plan builder) sees the enclosing
       // roots, so the walk continues in the same scope; its own envelope/payload parameters are added to them.
@@ -603,12 +603,12 @@ export function scanPayloadReads(): PayloadReadScan {
  * zod 4.6.5, not assumed). The two cases are opposite in consequence and were conflated when this list was triaged
  * by hand: one is a dead handler, the other is a contract that merely understates itself. Check 14 is what tells
  * them apart, and it now reports ZERO emitted-but-undeclared keys, so every entry below really is a key its
- * producer does not send — with one coverage limit worth naming: check 14 reads `ctx.emit(…)` call sites under each
+ * producer does not send, with one coverage limit worth naming: check 14 reads `ctx.emit(…)` call sites under each
  * module's `src`, so events emitted by a DATABASE function (26's SLA clock events through `_emit_clock_event`) are
  * outside it and still need the eye.
  *
  * Each is reported as a warning rather than failing the build, because fixing one is the
- * owning module's call — sometimes a renamed key, sometimes a field the producer genuinely does not publish and the
+ * owning module's call, sometimes a renamed key, sometimes a field the producer genuinely does not publish and the
  * consumer has to query for instead. A *new* undeclared read is an error, and an entry that no longer matches any
  * read is itself a warning, so fixing one never breaks the build. **Nothing is added to this list.**
  *
@@ -638,7 +638,7 @@ export function scanPayloadReads(): PayloadReadScan {
  *   `delivery|quality.agreement.computed|scope_kind`, `delivery_batch_id`  RESOLVED, and the verdict recorded here
  *     was wrong. It read: "`scope_kind === 'batch'` is never true, so **`delivery.ResumeBatchAgreement` has never
  *     run**". 16 emits both keys (`compute-core.ts` sets `scopeKind = run.batchId ? 'batch' : …` and spreads
- *     `delivery_batch_id` beside it); only the §5.3 cell — "scopes summary" — left them out of the descriptor, and
+ *     `delivery_batch_id` beside it); only the §5.3 cell, "scopes summary", left them out of the descriptor, and
  *     passthrough carried them to the handler the whole time. Nothing was dead: the guard is reachable whenever a
  *     batch-scoped run completes. The cell now names all six keys, so the contract agrees with the wire.
  *   `content|quality.agreement.computed|snapshot_id`, `supersedes_snapshot_id`  same event; the stale-ceiling audit
@@ -707,7 +707,7 @@ export const KNOWN_UNDECLARED_PAYLOAD_READS: readonly string[] = [
   // any more"), and the reads really have been fixed. `modules/work/src/subscribers.ts` now reads `locked_rate`
   // as the declared `{ amount_minor, currency }` sibling of `rate_unit` instead of the nested `locked_rate.unit`
   // that found nothing on every placement, and `staffing.placement.rate_raised` passes `rate: null` and reads
-  // nothing at all, because that payload carries `old_rate`/`new_rate` and no unit — so there is no complete rate
+  // nothing at all, because that payload carries `old_rate`/`new_rate` and no unit, so there is no complete rate
   // in it to read and `RaiseEligibilityRate` queries 14 for one. The reasoning is in that file's own comment at
   // the `rateFrom` helper; this note only records why four entries left the list.
   'work|standing.restriction.imposed|in_flight_policy',

@@ -536,6 +536,7 @@ export const manifest = defineManifest({
       "C6.public_min_n",
       "C6.public_min_projects",
       "C6.publish_due_business_days",
+      "ops.on_metric_computed",
       "platform.rv_sla_clock_history"
     ]
   },

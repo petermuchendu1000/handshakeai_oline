@@ -1,5 +1,5 @@
 /**
- * `e2e.j5_wind_down` — journey 5 of `32` §7, the suite `32` §12.3 and `33` §7.9 name.
+ * `e2e.j5_wind_down`, journey 5 of `32` §7, the suite `32` §12.3 and `33` §7.9 name.
  *
  * §12.3: "Notice blocked when `CalculateWindDown` fails; accrued amount ≥ promised; placement ended; Record entry
  * final".
@@ -18,7 +18,7 @@
  * ONE THING §12.3 ASKS FOR THAT IS ALREADY TRUE, and asserted: `pay.CalculateWindDown` in PROJECTION mode is
  * what `labs.DraftSowVersion` calls for the C2 "ending early" estimate, and `labs.SendSow` is blocked without it
  * (`13` §4.3 item 1). The world's SOW carries that estimate, so the "notice blocked when `CalculateWindDown`
- * fails" rule is asserted at the one place it is already enforced — the SOW — rather than claimed for the notice
+ * fails" rule is asserted at the one place it is already enforced, the SOW, rather than claimed for the notice
  * path that cannot run.
  */
 import { beforeAll, expect, it } from 'vitest';
@@ -59,7 +59,7 @@ describeJourney('e2e.j5_wind_down', 'journey 5: ending an engagement with notice
       const advanced = await j.command(labs.AdvanceProjectPhase, p('supply-ops').actor, {
         projectId: world.projectId,
         toPhase: 'winding_down',
-        // `ENG-END/*` is not a current reason code in `standing.reason_codes` — the taxonomy the migrations
+        // `ENG-END/*` is not a current reason code in `standing.reason_codes`, the taxonomy the migrations
         // publish has no ENG-END family at all, so every code is refused STANDING.REASON_CODE_NOT_CURRENT. The
         // phase change takes a nullable reason code, so the trigger itself is still driven, and the gap is
         // asserted in `e2e.j5_wind_down_eng_end_reason_codes`.
@@ -70,7 +70,7 @@ describeJourney('e2e.j5_wind_down', 'journey 5: ending an engagement with notice
       report(`    · labs.AdvanceProjectPhase(winding_down) → ${phaseOutcome}`);
     });
 
-    // ── §7.2 step 1: prepare the ending notices. There is no placement, so this must refuse — and the refusal is
+    // ── §7.2 step 1: prepare the ending notices. There is no placement, so this must refuse, and the refusal is
     //    the fact, because §7.2's whole design is "fail closed, a notice is never sent with a wrong number".
     await steps.step('prepare-notices', async () => {
       const [staff] = await j.sql<{ id: string }>(`select id from iam.staff_members where user_id = $1`, [p('supply-ops').userId]);
@@ -95,19 +95,19 @@ describeJourney('e2e.j5_wind_down', 'journey 5: ending an engagement with notice
     });
   }, 1_800_000);
 
-  it('e2e.j5_wind_down — ending an engagement, as far as the journey runs today (32 §7, §12.3)', () => {
+  it('e2e.j5_wind_down, ending an engagement, as far as the journey runs today (32 §7, §12.3)', () => {
     report(`    steps reached: ${steps.all().map((s) => s.name).join(' → ')}`);
     report(`    placements in the world: ${placementCount}; SOW wind-down estimate ${String(windDownEstimateMinor)}; practitioner notice ${practitionerNoticeDays} days`);
     expect(steps.all().map((s) => s.name)).toEqual(['phase-winding-down', 'prepare-notices']);
   });
 
-  it('e2e.j5_wind_down_calculation_gates_the_promise — the signed SOW carries a C2 wind-down estimate, which is the one place CalculateWindDown already gates a promise', () => {
+  it('e2e.j5_wind_down_calculation_gates_the_promise, the signed SOW carries a C2 wind-down estimate, which is the one place CalculateWindDown already gates a promise', () => {
     /**
      * §12.3's "notice blocked when `CalculateWindDown` fails" is about `staffing.IssueEndingNotices`, which cannot
      * run without a placement. The SAME rule is already enforced one step earlier and IS reachable:
      * `labs.DraftSowVersion` calls `pay.CalculateWindDown` in projection mode and `labs.SendSow` is blocked when
      * the estimate is null (`13` §4.3 item 1, `35` R-103). The world's SOW was sent and signed, so the estimate
-     * exists — asserted here, because if it were null the SOW could not have been sent and the whole world would
+     * exists, asserted here, because if it were null the SOW could not have been sent and the whole world would
      * not exist.
      */
     expect(windDownEstimateMinor, 'the signed SOW carries no C2 wind-down estimate, so labs.SendSow should have been blocked and this world should not exist (13 §4.3 item 1)').not.toBeNull();
@@ -118,11 +118,11 @@ describeJourney('e2e.j5_wind_down', 'journey 5: ending an engagement with notice
     report(`    the SOW's C2 estimate is ${String(windDownEstimateMinor)} minor units against ${practitionerNoticeDays} days of notice`);
   });
 
-  it('e2e.j5_wind_down_eng_end_reason_codes — every ENG-END reason code 14 accepts is missing from the published Standing taxonomy, so no ending can carry a reason (C4)', async () => {
+  it('e2e.j5_wind_down_eng_end_reason_codes, every ENG-END reason code 14 accepts is missing from the published Standing taxonomy, so no ending can carry a reason (C4)', async () => {
     /**
      * DEFECT. `staffing.ENDING_REASON_CODES` names six `ENG-END/*` codes and `labs.AdvanceProjectPhase` takes one,
      * but `standing.reason_codes` has NO published `ENG-END` code at all: the migrations' taxonomy does not
-     * include the family. Any ending that names its reason — which C4 requires of every ending — is refused
+     * include the family. Any ending that names its reason, which C4 requires of every ending, is refused
      * `STANDING.REASON_CODE_NOT_CURRENT`, and a `consequential` command in 14 cannot write its Decision Record.
      *
      * Consequence: §7.1's triggers can only move a phase with a NULL reason code, and §7.2's
@@ -141,7 +141,7 @@ describeJourney('e2e.j5_wind_down', 'journey 5: ending an engagement with notice
     ).toEqual([]);
   });
 
-  it('e2e.j5_wind_down_phase_prompts_a10 — moving the project to winding_down emits labs.project.phase_changed and 14 picks it up (§7.1 T1)', () => {
+  it('e2e.j5_wind_down_phase_prompts_a10, moving the project to winding_down emits labs.project.phase_changed and 14 picks it up (§7.1 T1)', () => {
     if (!phaseOutcome.includes('"toPhase":"winding_down"')) {
       /**
        * §7.1's trigger T1 cannot be pulled at all, and the two halves of the reason are both asserted:
@@ -165,7 +165,7 @@ describeJourney('e2e.j5_wind_down', 'journey 5: ending an engagement with notice
     expect(steps.of('phase-winding-down').relayFailures, `consumers that dead-lettered on the phase change:\n${steps.of('phase-winding-down').relayFailures.join('\n')}`).toEqual([]);
   });
 
-  it('e2e.j5_wind_down_no_placement_no_notice — with no placement, no ending notice can be prepared, and nothing was written (§7.2 fails closed)', async () => {
+  it('e2e.j5_wind_down_no_placement_no_notice, with no placement, no ending notice can be prepared, and nothing was written (§7.2 fails closed)', async () => {
     // §7.2's design is to fail closed: "If `CalculateWindDown` fails at issue time the notice is `blocked`,
     // nothing is sent". The same must hold a step earlier: with nothing to give notice to, nothing is written.
     expect(placementCount, `staffing.placements now holds ${placementCount} rows; journey 5 is reachable and this suite must drive §7.2 end to end instead`).toBe(0);
@@ -175,14 +175,14 @@ describeJourney('e2e.j5_wind_down', 'journey 5: ending an engagement with notice
     report(`    ${prepareRefusal}; staffing.ending_notices rows: ${notices[0]?.n}`);
   });
 
-  it('e2e.j5_wind_down_no_wind_down_pay_line — no wind_down pay line exists, so §7.2\'s "accrued ≥ promised" has nothing to compare', async () => {
+  it('e2e.j5_wind_down_no_wind_down_pay_line, no wind_down pay line exists, so §7.2\'s "accrued ≥ promised" has nothing to compare', async () => {
     // §12.3's "accrued amount ≥ promised" is `AccrueWindDown` recomputing and taking the higher of the two
     // (`17` §4.10 step 2). Asserted as the absence, with the direction that makes this test start working.
     const lines = await j.sql<{ n: string }>(`select count(*)::text as n from pay.pay_lines where line_type = 'wind_down'`);
     expect(lines[0]?.n, `a wind_down pay line now exists; §12.3's "accrued amount ≥ promised" is assertable and this test must compare pay.pay_lines.amount_minor with the notice's promised amount`).toBe('0');
   });
 
-  it('e2e.j5_wind_down_journal_balanced — the journal balances after every step of journey 5', () => {
+  it('e2e.j5_wind_down_journal_balanced, the journal balances after every step of journey 5', () => {
     for (const s of steps.all()) {
       expect(s.journalImbalanceMinor, `after step "${s.name}" the journal was out by ${s.journalImbalanceMinor} minor units (M1)`).toBe('0');
     }
@@ -195,7 +195,7 @@ describeJourney('e2e.j5_wind_down', 'journey 5: ending an engagement with notice
    * BLOCKED BY: there is no placement. `staffing.ComposeOffer` answers
    * `STAFFING.DEPENDENCY_UNAVAILABLE {"cause":"offer_facts_unsourced"}` over twelve `14` §4.7 `OfferTerms` fields
    * no command can fill (asserted in `e2e.j1_practitioner_lifecycle_offer_blocked`), and nothing else in the
-   * system creates one — `staffing.StartPlacement` takes an `offerId`. Without a placement there is nothing to
+   * system creates one, `staffing.StartPlacement` takes an `offerId`. Without a placement there is nothing to
    * give notice to, nothing to accrue wind-down pay for, nothing to end and no Record entry to finalise.
    *
    * A second blocker sits behind it: `staffing.PrepareEndingNotices` also requires a `templateVersionId`, and
@@ -203,7 +203,7 @@ describeJourney('e2e.j5_wind_down', 'journey 5: ending an engagement with notice
    * so even with a placement the batch could not be prepared. OWED by 22.
    */
   it.skip(
-    'e2e.j5_wind_down_notice_onward — §7.2 from IssueEndingNotices, §7.3, §7.4 and §12.3\'s "accrued ≥ promised, placement ended, Record entry final" — BLOCKED BY staffing.ComposeOffer (offer_facts_unsourced): no offer, so no placement to give notice to; and by comms.template_versions being empty, so no notice template exists to prepare a batch with',
+    'e2e.j5_wind_down_notice_onward, §7.2 from IssueEndingNotices, §7.3, §7.4 and §12.3\'s "accrued ≥ promised, placement ended, Record entry final", BLOCKED BY staffing.ComposeOffer (offer_facts_unsourced): no offer, so no placement to give notice to; and by comms.template_versions being empty, so no notice template exists to prepare a batch with',
     () => {
       expect.fail('unreachable: see e2e.j1_practitioner_lifecycle_offer_blocked');
     },

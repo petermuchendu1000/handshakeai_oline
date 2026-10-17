@@ -4,9 +4,9 @@
  * (19 REC-3). Facts never contain pay, so module 19 may name exactly two symbols from
  * `@pantheons/contracts/pay`:
  *
- * - `GetPublicPaySheet` — the published level ladder's pay steps (REC-3's P4 exception; 19 states
+ * - `GetPublicPaySheet`, the published level ladder's pay steps (REC-3's P4 exception; 19 states
  *   17's text and never computes an amount, 19 §4.12).
- * - `PayRateMethodPublished` — the `pay.rate_method.published` event of that same exception, whose
+ * - `PayRateMethodPublished`, the `pay.rate_method.published` event of that same exception, whose
  *   handler `onRateMethodPublished` only checks ladder coverage and revalidates E-38 and M-08.
  *   The *subscription* half is module-graph check 7's `REC3_LADDER_EXCEPTIONS`
  *   (`tooling/arch/src/checks.ts`); this rule is what stops any other pay symbol reaching 19's code.

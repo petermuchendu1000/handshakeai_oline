@@ -115,7 +115,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                         <Status value={v.status} />
                       </Td>
                       <Td>{tDynamic(`component.actorKind.${v.authorActorKind}`, 'component.actorKind.other')}</Td>
-                      <Td>{v.effectiveAt ? formatDate(v.effectiveAt) : '—'}</Td>
+                      <Td>{v.effectiveAt ? formatDate(v.effectiveAt) : '–'}</Td>
                       <Td>
                         {[v.approvals.lab ? t('A-09.versions.lab') : null, v.approvals.platform ? t('A-09.versions.platform') : null, v.approvals.legal ? t('A-09.versions.legal') : null]
                           .filter((x) => x !== null)

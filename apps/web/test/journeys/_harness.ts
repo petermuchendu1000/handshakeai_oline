@@ -18,8 +18,8 @@
  *     `effective_from` at or before `ctx.now`, so every parameter is proposed slightly ahead and nothing can read
  *     it until that instant passes; `record.PublishLevelCriteria` takes an `effectiveFrom`; a work session's
  *     credited seconds come from the gap between two `ctx.now` reads). This file therefore rebuilds the same
- *     environment — same parameter reader, same outbox writer, same Standing decision recorder, same flags client,
- *     same idempotency store, same audit recorder — around a `JourneyClock`. Everything else is identical, and the
+ *     environment, same parameter reader, same outbox writer, same Standing decision recorder, same flags client,
+ *     same idempotency store, same audit recorder, around a `JourneyClock`. Everything else is identical, and the
  *     difference is recorded as OWED to `33`: the composition root needs a clock port for §7.9's "L5 harness" to
  *     be literally true. (`tooling/seed/src/composition.ts` has the same shape for the same reason.)
  *  3. **`drainOutbox()`**, the synchronous relay: the real `platform.deliver_event` over the real subscriber
@@ -28,7 +28,7 @@
  *
  * **A real Postgres is required** (DV4: "Real Postgres for anything that touches data"). A journey asserts journal
  * balance, receipts, pay lines and Decision Records, none of which exist without one. `DATABASE_URL` selects it;
- * when it is absent every journey suite skips with that named reason rather than passing vacuously — see
+ * when it is absent every journey suite skips with that named reason rather than passing vacuously, see
  * `describeJourney`.
  */
 import { createDb, pgAuditRecorder, sqlOf, transaction, withActor, type Db } from '@pantheons/db';
@@ -96,7 +96,7 @@ export function report(line: string): void {
  * The one reason a journey suite may be skipped wholesale: there is no database to run it against.
  *
  * `main.yml`'s "Journey and hand-off suites" step runs `pnpm --filter @pantheons/web run test:journeys` with no
- * `DATABASE_URL` and its comment says the suites "need no Supabase, no browser, no seed and no secrets" — true of
+ * `DATABASE_URL` and its comment says the suites "need no Supabase, no browser, no seed and no secrets", true of
  * `handoffs.test.ts`, which reads only the subscription registry, and false of `e2e.j1_…`–`e2e.j7_…`, which
  * `33` §7.9 defines as commands called as personas with the outbox drained. OWED to the founder: that step needs
  * the local Supabase (it is already started two steps earlier, for the database suite) and `DATABASE_URL`
@@ -109,10 +109,10 @@ export const NO_DATABASE_REASON =
 /** `describe` for a journey suite: present and reported even with no database, never silently absent. */
 export function describeJourney(id: string, title: string, body: () => void): void {
   if (DATABASE_URL === '') {
-    describe.skip(`${id} — ${title} [SKIPPED: ${NO_DATABASE_REASON}]`, body);
+    describe.skip(`${id}, ${title} [SKIPPED: ${NO_DATABASE_REASON}]`, body);
     return;
   }
-  describe(`${id} — ${title}`, body);
+  describe(`${id}, ${title}`, body);
 }
 
 // ---- The clock ------------------------------------------------------------------------------------------------
@@ -219,7 +219,7 @@ export async function sha256Hex(text: string): Promise<string> {
  * Several modules (pay, quality) export only a `commands` array and not each definition, so a journey cannot
  * import `pay.ApprovePayRun` by name. The composition root exports no command lookup either (it needs none: a
  * route holds the definition it calls), so the harness builds one from the same `commands` arrays. These are the
- * SAME module instances the composition root loaded — one process, one module registry — so nothing is composed
+ * SAME module instances the composition root loaded, one process, one module registry, so nothing is composed
  * twice and `queryRegistry`/`subscriptions` below still come from `src/server/composition.ts`.
  */
 const MODULES = { iam, profile, work, standing, vetting, ops, labs, comms, staffing, support, record, ledger, quality, delivery, pay, content, platform };
@@ -278,7 +278,7 @@ export interface Journey {
 
 /**
  * Builds a journey runtime. `queryRegistry` and `subscriptions` come from the composition root, loaded here (all
- * seventeen modules, measured at ~13 s on a cold cache — callers give `beforeAll` a long timeout).
+ * seventeen modules, measured at ~13 s on a cold cache, callers give `beforeAll` a long timeout).
  */
 export async function createJourney(options: { seed: string; databaseUrl?: string }): Promise<Journey> {
   const composition = (await import('../../src/server/composition')) as unknown as {
@@ -448,8 +448,8 @@ export async function createJourney(options: { seed: string; databaseUrl?: strin
 
 /**
  * One journey step: the per-step facts of `32` §12.3 are asserted *per step*, so a step is the unit the harness
- * counts over. `Steps` records what each step produced — Decision Records written, receipts written, journal
- * balance — and the suites assert over that record rather than over a command's return value.
+ * counts over. `Steps` records what each step produced, Decision Records written, receipts written, journal
+ * balance, and the suites assert over that record rather than over a command's return value.
  */
 export interface StepFacts {
   readonly name: string;
@@ -579,7 +579,7 @@ function diff(before: Map<string, number>, after: Map<string, number>): Map<stri
   return out;
 }
 
-/** Unwraps a Result, throwing with the module's own code and details — never a bare "undefined". */
+/** Unwraps a Result, throwing with the module's own code and details, never a bare "undefined". */
 export function must<T>(label: string, result: Result<T>): T {
   if (!result.ok) {
     throw new Error(`${label} → ${result.error.code}${result.error.details ? ` ${JSON.stringify(result.error.details)}` : ''}`);

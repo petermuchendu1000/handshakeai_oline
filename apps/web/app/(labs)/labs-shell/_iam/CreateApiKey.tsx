@@ -2,7 +2,7 @@
 /**
  * L-17 "Create key" and "Rotate" (10 §3.10, §4.6; I-10-12, I-10-13).
  *
- * An API key exists in plain form exactly once — in the answer to the command that made it. We store a keyed
+ * An API key exists in plain form exactly once, in the answer to the command that made it. We store a keyed
  * hash and nothing else, so we cannot show it twice and cannot recover it for a lab that loses it. That is
  * why these two controls are the only client island in 10's part of L-17: `useActionState` hands the key
  * straight from the action to the screen, with no URL, no cookie and no second read (37 §10). The table, the

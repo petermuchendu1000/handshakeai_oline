@@ -1,7 +1,7 @@
 /**
  * `src/cli-collect.ts` (`pnpm release:vitest`): the merge of the per-package Vitest reports into the one
  * `--vitest` file `cli-enforcement.ts` takes. The CLI is run as a child process, because what matters about it is
- * the behaviour at its edges — which files it picks up, and that it fails instead of writing an empty report.
+ * the behaviour at its edges, which files it picks up, and that it fails instead of writing an empty report.
  */
 import { execFile } from 'node:child_process';
 import { mkdtemp, mkdir, readFile, writeFile } from 'node:fs/promises';

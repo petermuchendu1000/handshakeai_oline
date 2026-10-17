@@ -90,7 +90,7 @@ export function SetupWizard({ next, alreadyEnrolled = false, alreadyOn }: { next
   }
 
   // Step one only. A factor that already exists cannot be enrolled a second time, so the begin button is
-  // replaced by the truth and a way onward — never by a control that will fail.
+  // replaced by the truth and a way onward, never by a control that will fail.
   if (alreadyEnrolled && alreadyOn !== undefined) {
     return (
       <>

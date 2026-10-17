@@ -19,14 +19,14 @@
 4. If the dead consumer is a rights-notice consumer (C2/C4/C5), treat the practitioner-facing effect
    first: check 22's delivery state for the affected messages and whether the notice clocks started
    (`22` §10.2). An in-app notification is always created for rights types even when email fails
-   (`22` §—, COM-2) — confirm it exists.
+   (`22` §…, COM-2), confirm it exists.
 
 ## 2. Diagnosis
 
 | Finding | Meaning |
 |---|---|
 | One consumer `dead`, others fine | A bug in that handler; the event is intact and replayable |
-| Many consumers failing | Usually the relay or the database, not the handlers — check `/api/health/deep` and Supabase status (RB-08) |
+| Many consumers failing | Usually the relay or the database, not the handlers, check `/api/health/deep` and Supabase status (RB-08) |
 | Relay lag high, no dead letters | Backlog: H1 is withheld while lag is over threshold (`33` §8.7), so AL-02 may fire too → RB-02 |
 | `unknown_event` skips in the log | Expected after a restore: `DeliverEvent` treats an unknown event ID as a no-op (`33` §10.4 item 5, ADR-0028) |
 
@@ -36,11 +36,11 @@
    pipeline (a one-line fix still goes through `pr.yml` → `main.yml` → `deploy-production.yml`); a
    kill switch is the only legitimate shortcut (`33` §11.4).
 2. **Replay** once the fix is live, by consumer and time range:
-   `platform.RequestEventReplay` from A-29 (`26` §4.1 step 9) — it accepts `eventIds` (≤ 500) or a
+   `platform.RequestEventReplay` from A-29 (`26` §4.1 step 9), it accepts `eventIds` (≤ 500) or a
    `consumer`, and only `dead` or `failing` receipts may be replayed; the pending row is re-inserted so
    the relay picks the event up again.
 3. **Confirm receipts** move to `processed` in A-29. A consumer still marked `dead` is not re-enabled by
-   the replay alone — re-check the tile after the relay's next pass.
+   the replay alone, re-check the tile after the relay's next pass.
 4. **Rights notices:** if a C2/C4/C5 message was never sent, the clock still runs from issuance
    (`22` §10.2). Follow RB-10 for the delivery side and record the delay; do not re-issue the decision.
 
@@ -48,7 +48,7 @@
 
 - Dead-letter count back to zero for critical consumers (SLO-07 allows none).
 - Relay lag p99 under `platform.relay_lag_alert_seconds`; `/api/health/deep` `relay` true.
-- The business effect actually happened: the pay line, the Standing event, the notification exists —
+- The business effect actually happened: the pay line, the Standing event, the notification exists,
   not just a `processed` receipt.
 
 ## 5. Communication

@@ -7,7 +7,7 @@
  *
  * TWO MIRRORS, named here because a mirror is the thing that drifts:
  *   1. `collectSchedules()` unions the SAME two declaration sites as `jobDeclarations()` in
- *      `apps/web/src/server/job-dispatch.ts` — the 17 modules' `jobs.ts` (the composition root's registry,
+ *      `apps/web/src/server/job-dispatch.ts`, the 17 modules' `jobs.ts` (the composition root's registry,
  *      `composition.ts`: `[...iam.jobs, ...profile.jobs, …, ...platformJobs]`) and the provider-only maps that
  *      carry their own cron. Reading only the first site leaves seven provider jobs with no schedule row, which
  *      is the defect that file's header describes. The stand-ins for a provider-only entry

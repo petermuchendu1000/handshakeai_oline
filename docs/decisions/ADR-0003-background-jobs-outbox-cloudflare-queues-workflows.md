@@ -29,7 +29,7 @@ Options checked on 8 Oct 2026:
 | Inngest | 50k executions/month, 5 concurrent steps, 24 h traces | **$99/month** | Excellent developer experience; price cliff |
 | Trigger.dev | $5 usage credit, 20 concurrent runs, 10 schedules, 1-day logs | $10/month | Good; another vendor and secret surface |
 | Upstash QStash | 1,000 messages/day | $1 per 100k | HTTP delivery only, no durable steps |
-| Supabase `pg_cron` + Queues (pgmq) | Included | — | Good for in-database work; puts external calls inside the database |
+| Supabase `pg_cron` + Queues (pgmq) | Included | – | Good for in-database work; puts external calls inside the database |
 
 ## Decision
 

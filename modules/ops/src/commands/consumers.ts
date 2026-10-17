@@ -241,12 +241,12 @@ export const UpsertCommitmentClaim = defineCommand({
  * (revoking stays human).
  *
  * INERT TODAY, and the reason is a gap, not a bug in this file: the first line returns on an absent
- * `breachRateBps`, and 20's event carries no figure at all — not `breach_rate_bps`, not any value — because a
+ * `breachRateBps`, and 20's event carries no figure at all, not `breach_rate_bps`, not any value, because a
  * computation's figures live in `ledger.metric_values`, one row per scope and component. So this command has never
  * written an alert, and `ops.claim_breach_alert_threshold_bps` reads as a live control while nothing consults it.
  * Which metric key counts as a commitment's breach rate, at which scope and in which unit, is the decision that
  * has to land first: 25 §11 Q-25-18 and 20 §11 Q-20.14. It is left wired, because the day that figure arrives this
- * is what consumes it — but it is said here so the next reader does not take the subscription for an alert.
+ * is what consumes it, but it is said here so the next reader does not take the subscription for an alert.
  */
 export const RecordMetricComputed = defineCommand({
   name: 'ops.RecordMetricComputed',

@@ -195,7 +195,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                       <Td>
                         <Status value={v.status} />
                       </Td>
-                      <Td>{v.effectiveAt ? formatDate(v.effectiveAt) : '—'}</Td>
+                      <Td>{v.effectiveAt ? formatDate(v.effectiveAt) : '–'}</Td>
                     </tr>
                   ))}
                 </tbody>

@@ -132,7 +132,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
                         {inv.independentSignalCount}
                         {inv.hasNonDetectorSignal ? '' : ` · ${t('A-15.signal.class.detector')}`}
                       </Td>
-                      <Td>{inv.outcome === null ? '—' : t(OUTCOME_LABEL[inv.outcome] ?? 'A-15.outcome.cleared')}</Td>
+                      <Td>{inv.outcome === null ? '–' : t(OUTCOME_LABEL[inv.outcome] ?? 'A-15.outcome.cleared')}</Td>
                     </tr>
                   ))}
                 </tbody>

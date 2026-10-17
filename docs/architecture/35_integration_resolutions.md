@@ -357,14 +357,14 @@ All are **Proposed** (8 Oct 2026) and become Accepted on founder sign-off, like 
 
 | ADR | Decision | Supersedes or amends | Resolutions |
 |---|---|---|---|
-| [ADR-0007](../decisions/ADR-0007-object-storage-split-and-bucket-catalogue.md) | Private RLS objects in Supabase Storage behind signed URLs and the decrypting route; R2 for backups, exports, ISR cache and public assets; canonical bucket catalogue | — (`02` §11 topic) | R-005, R-076, R-078, R-091 |
-| [ADR-0008](../decisions/ADR-0008-analytics-consent-and-posthog-region.md) | PostHog EU Cloud without replay, cookieless marketing, one consent store, surface-first event names, refusal list | — (`02` §11 topic) | R-019, R-127, R-128, R-155 |
-| [ADR-0010](../decisions/ADR-0010-secrets-doppler-source-of-truth.md) | Doppler is the source of truth; one secret per purpose; versioned names for keys that protect data or signatures | — (`02` §11 topic) | R-072, R-077, R-079, R-090 |
-| [ADR-0011](../decisions/ADR-0011-ops-console-access-mfa-and-step-up.md) | Cloudflare Access with verified JWT plus Supabase TOTP for ops; MFA role matrix; one step-up window | — (`02` §11 topic) | R-080, R-081, R-082, R-083, R-084 |
+| [ADR-0007](../decisions/ADR-0007-object-storage-split-and-bucket-catalogue.md) | Private RLS objects in Supabase Storage behind signed URLs and the decrypting route; R2 for backups, exports, ISR cache and public assets; canonical bucket catalogue |, (`02` §11 topic) | R-005, R-076, R-078, R-091 |
+| [ADR-0008](../decisions/ADR-0008-analytics-consent-and-posthog-region.md) | PostHog EU Cloud without replay, cookieless marketing, one consent store, surface-first event names, refusal list |, (`02` §11 topic) | R-019, R-127, R-128, R-155 |
+| [ADR-0010](../decisions/ADR-0010-secrets-doppler-source-of-truth.md) | Doppler is the source of truth; one secret per purpose; versioned names for keys that protect data or signatures |, (`02` §11 topic) | R-072, R-077, R-079, R-090 |
+| [ADR-0011](../decisions/ADR-0011-ops-console-access-mfa-and-step-up.md) | Cloudflare Access with verified JWT plus Supabase TOTP for ops; MFA role matrix; one step-up window |, (`02` §11 topic) | R-080, R-081, R-082, R-083, R-084 |
 | [ADR-0016](../decisions/ADR-0016-database-access-model-and-admin-keys.md) | Server-only database access, no exposed schemas, login roles, admin keys only in two ports, Realtime private channels | Amends `00` §5.2, §5.3, §10 | R-071, R-072, R-073, R-074, R-075 |
 | [ADR-0017](../decisions/ADR-0017-application-layer-encryption-and-key-management.md) | No cloud KMS: Doppler KEK families, per-value DEKs, `age` for sensitive objects, rotation and escrow | Amends `00` §14 | R-077, R-078 |
-| [ADR-0018](../decisions/ADR-0018-signing-key-registry.md) | One Ed25519 key registry with purposes `record` and `artifact`, one publication, one rotation and compromise flow | — | R-079 |
-| [ADR-0019](../decisions/ADR-0019-incident-and-breach-notification.md) | Breach parameters, clocks, assessments and tenant notices | — | R-131, R-064 |
+| [ADR-0018](../decisions/ADR-0018-signing-key-registry.md) | One Ed25519 key registry with purposes `record` and `artifact`, one publication, one rotation and compromise flow | – | R-079 |
+| [ADR-0019](../decisions/ADR-0019-incident-and-breach-notification.md) | Breach parameters, clocks, assessments and tenant notices | – | R-131, R-064 |
 | [ADR-0020](../decisions/ADR-0020-outbox-relay-jobs-and-run-records.md) | Insert-only outbox with pending table, consumer-side ordering, one cron and dispatcher, queue topology, run-record retention | **Supersedes ADR-0003** | R-133, R-134, R-135, R-139, R-140, R-020 |
 | [ADR-0021](../decisions/ADR-0021-built-in-support-desk.md) | Built-in support desk; no third-party helpdesk at MVP; Chatwoot is the runner-up for live chat | Amends `02` row 10 | R-149 |
 | [ADR-0022](../decisions/ADR-0022-event-registry-and-consumer-contract.md) | `31` §3 is the canonical registry; consumers' subscriber lists are normative; 20 never subscribes; 22 is catalogue-driven | Amends `00` §9.3 | R-031, R-032, R-033, R-034, R-035 |
@@ -372,7 +372,7 @@ All are **Proposed** (8 Oct 2026) and become Accepted on founder sign-off, like 
 | [ADR-0024](../decisions/ADR-0024-conventions-amendments-integration-round-1.md) | The remaining `00` and `03` amendments: kernel list, cross-schema references, view naming, classification tags, prefixes, analytics names, reason-code families as data, TRUNCATE guard | Amends `00`, `03` | R-007, R-018, R-019, R-021, R-023, R-024, R-026, R-030, R-112, R-115 |
 | [ADR-0025](../decisions/ADR-0025-identity-verification-data-minimisation.md) | No identity-document images stored; manual review through vendor flows or unrecorded video; webhook allowlist | **Amends ADR-0005** | R-091, R-092 |
 | [ADR-0026](../decisions/ADR-0026-monorepo-and-module-packages.md) | pnpm + Turborepo, one package per bounded context, `@pantheons/contracts` as the only cross-module import, adapter placement | Amends `00` §2 | R-145 |
-| [ADR-0027](../decisions/ADR-0027-test-ids-as-evidence.md) | Canonical test IDs, registry check, CI evidence to A-27 | — | R-146, R-120 |
+| [ADR-0027](../decisions/ADR-0027-test-ids-as-evidence.md) | Canonical test IDs, registry check, CI evidence to A-27 | – | R-146, R-120 |
 | [ADR-0028](../decisions/ADR-0028-backups-restore-drills-and-deletion-replay.md) | GitHub Actions backups of Postgres and Storage to R2, two-recipient `age`, deletion replay log, drills in a CI-local stack | **Supersedes ADR-0002 decision 4** | R-130 |
 | [ADR-0029](../decisions/ADR-0029-feature-flags-in-platform.md) | Feature flags only in `platform.feature_flags`; PostHog for analytics only | Amends `02` row 16 | R-144 |
 | [ADR-0030](../decisions/ADR-0030-monitoring-allocation.md) | Three uptime monitors, four heartbeats including a composite, Sentry as second channel | Amends ADR-0003 decision 7 (via ADR-0020) | R-138, R-150 |

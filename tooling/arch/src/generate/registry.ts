@@ -112,7 +112,7 @@ export function parsePayloadCell(cell: string): ParsedPayload {
   const fields: PayloadField[] = [];
   const prose: string[] = [];
   const text = cell.replace(/\*\(new\)\*/g, '').trim();
-  if (text === '' || text === '—' || text === '-') return { fields, prose };
+  if (text === '' || text === '–' || text === '-') return { fields, prose };
   const parts = splitTopLevel(text, ';').flatMap((p) => splitTopLevel(p, ','));
   for (const rawPart of parts) {
     // "`35` R-051 contract: work_session_id" → the field after the label.

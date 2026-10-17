@@ -24,7 +24,7 @@ export interface ResolvedSessionRow {
   /**
    * Whether this lab member's role, or their organisation's policy, requires two-step sign-in (10 §4.2 item 3).
    * Read through `iam.lab_member_mfa_required`, a definer: `iam.lab_access_policies` needs `org:configure`,
-   * which `app.has_lab_permission` withholds until the session is `aal2` — so the fact that would tell the
+   * which `app.has_lab_permission` withholds until the session is `aal2`, so the fact that would tell the
    * person to enrol is otherwise unreadable exactly while they have not enrolled. False for other kinds.
    */
   readonly labMfaRequired: boolean;
@@ -63,7 +63,7 @@ export async function resolveSession(tx: DbTransaction, sessionId: string): Prom
     // The read boundary, and the one that matters for rows already stored. IANA renames and removes zones, so
     // a value that was valid when it was written can stop being valid; `Intl` then throws rather than
     // returning anything, and the throw lands in whichever page next formatted a date. Degrading here means a
-    // person whose zone was deprecated sees UTC, not a crashed page — and never a refused session.
+    // person whose zone was deprecated sees UTC, not a crashed page, and never a refused session.
     timeZone: timeZoneOrUtc(r.time_zone),
     mfaEnrolled: r.mfa_enrolled_at !== null,
     labMfaRequired: r.lab_mfa_required,

@@ -2,7 +2,7 @@
  * Pay's job declarations (17 §7). The point of these checks is the provider boundary: a job whose body calls Stripe,
  * Wise or the ECB must run as a flow outside any transaction (`kind: 'workflow'`, body in `providerJobs`), because
  * the jobs route otherwise runs the job's command inside one open transaction and an HTTP round trip would hold
- * locks and a connection for the whole provider timeout — on the money path.
+ * locks and a connection for the whole provider timeout, on the money path.
  */
 import { describe, expect, test } from 'vitest';
 import { jobs, providerJobs } from '../../src/jobs';

@@ -125,7 +125,7 @@ describe('labs lead lifecycle (M-43 → tenant)', () => {
 /**
  * The fixture these two tests share: a tenant whose SOW is signed, with one open engagement that runs across the
  * current week and a live listing that withholds the number of places (D-70). Rows go in through `postgres` in the
- * states the guard triggers allow — drafts first, then the transitions — because the point here is the query's
+ * states the guard triggers allow, drafts first, then the transitions, because the point here is the query's
  * behaviour, not the commands that build the chain.
  */
 async function signedEngagement(h: Harness, opts: { showPlacesCount: boolean; places: number | null }): Promise<{ labOrgId: string; projectId: string; engagementId: string; fieldId: string }> {
@@ -243,13 +243,13 @@ describe('labs.GetEngagementTerms places count follows who is asking (D-70, 14 I
  *
  * `vetting.StartApplicationIntent` is anonymous (12 §5.1, §6.1) and its one precondition is "Target open". It read
  * `labs.GetEngagementTerms` for that, and the kernel runs a callee with the **caller's** actor, so every E-01 apply
- * came back `VETTING.DEPENDENCY_UNAVAILABLE {query: labs.GetEngagementTerms, code: LABS.UNAUTHENTICATED}` — proven
+ * came back `VETTING.DEPENDENCY_UNAVAILABLE {query: labs.GetEngagementTerms, code: LABS.UNAUTHENTICATED}`, proven
  * on a seeded database at steps `09-referee-levels` and `11-apply`.
  *
  * The guard was right and the caller was wrong, which these tests pin from both ends: 13 §5.2 gives the terms to
  * engaged practitioners, the tenant, staff and modules 12, 14 and 19 as system, 13 §8 dashes anonymous out of that
  * row, and the `anon` role has no select on `lab_org_id`, `project_id`, `rate_card_id` or `rate_method_version_id`
- * at all (`…410200_labs_create_engagements.sql:437`) — four columns the published `terms` shape requires. So the
+ * at all (`…410200_labs_create_engagements.sql:437`), four columns the published `terms` shape requires. So the
  * refusal is not a policy that could simply be relaxed: these run under the real `anon` role, where admitting the
  * actor would only trade `LABS.UNAUTHENTICATED` for `permission denied for table engagements`.
  */
@@ -343,7 +343,7 @@ describe('labs decision records reach SQL in database form (00 §10)', () => {
 
       // `recordDecision` answers the canonical typed id, and three destinations here are `uuid`: the phase change,
       // the notice, and the outbox envelope (cast `::uuid` by `platform.append_outbox_envelope`). An unconverted id
-      // aborts the transaction, and the abort is what gets reported — so this asserts on the rows, not the message.
+      // aborts the transaction, and the abort is what gets reported, so this asserts on the rows, not the message.
       const paused = await h.command(PauseProject, del, {
         projectId: f.projectId, pauseReason: 'client_request', expectedResumeOn: null,
         reasoning: 'Sample reason: the client has asked us to hold delivery while they re-plan the quarter.',

@@ -115,7 +115,7 @@ export function sqlParameterReader(sql: TransactionSql): ParameterReader {
 
 /**
  * 26's `ClaimIdempotencyKey` / `CompleteIdempotencyKey` (26 §4.9 item 3) over raw SQL, because a module test may
- * not import another module (33 §2.5 `no-module-to-module`) — the same reason the outbox and audit are wired with
+ * not import another module (33 §2.5 `no-module-to-module`), the same reason the outbox and audit are wired with
  * SQL here. `request_sha256` is hashed in the database so the harness and production agree byte for byte, and the
  * scope is derived exactly as `ck_idempotency_keys__scope` requires (26 §2.2: `user:<uuid>`, `api_key:<uuid>` or
  * `system`); `platform.normalise_idempotency_scope` refuses anything else by name.

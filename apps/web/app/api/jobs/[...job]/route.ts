@@ -2,20 +2,20 @@
  * `/api/jobs/<job>[/<step>]` (26 §4.4 step 4, ADR-0020): the only door from the jobs Worker (and CI, and the
  * backup workflow) into module code. Two methods, because 26 §7 names two kinds of endpoint.
  *
- * `POST` — every job that does work. Skeleton of the contract:
+ * `POST`, every job that does work. Skeleton of the contract:
  *
  *   1. `Authorization: Bearer <job token>` (36 §3 encoding) verified with the secret its issuer names; CI and
  *      backup tokens only for their allow-lists (35 R-090); `x-run-id` must equal the token's run id.
- *   2. The run must exist in `platform.job_runs`, be `running` and name this job (30 §6.2) — unless the caller is
+ *   2. The run must exist in `platform.job_runs`, be `running` and name this job (30 §6.2), unless the caller is
  *      the one kind that cannot have claimed one. A CI or backup token comes from a GitHub Actions workflow whose
  *      `x-run-id` is its own `GITHUB_RUN_ID`, not a `job_runs` id, so for those issuers the door OPENS the row
  *      (`claimCallerJobRun`, keyed `<issuer>:<run id>`) instead of looking one up. Until it did, every CI-token
- *      POST in 26 §7 — both release phases included — answered 401 however good its token was.
+ *      POST in 26 §7, both release phases included, answered 401 however good its token was.
  *   3. The handler runs as `systemActor(<job>)` with the run's correlation id, through module commands only
  *      (01 §8: never raw SQL that bypasses domain rules).
  *   4. `platform.FinishJobRun` records the outcome.
  *
- * `GET` — the query endpoints of 26 §7 (`platform.deploy_guard` "CI token, query";
+ * `GET`, the query endpoints of 26 §7 (`platform.deploy_guard` "CI token, query";
  * `ops.list_enforcement_tests`, 33 §7.2). Read-only: no run row, no writes, no audit, nothing to finish, and the
  * query's own value is the response body (`deploy-production.yml` reads `.windows[]` from it). The gate, the
  * registry and the reasoning about how a token is bound when there is no run row live in
@@ -59,8 +59,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ jo
 
   /*
    * Step 2. The dispatcher claims the run row before it calls, so for a `jobs` token the row must already be
-   * there, `running`, and name this job (30 §6.2). CI and the backup workflow have no way to insert one — they
-   * reach this endpoint and nothing else — so for those issuers the door opens the row itself, keyed on the
+   * there, `running`, and name this job (30 §6.2). CI and the backup workflow have no way to insert one, they
+   * reach this endpoint and nothing else, so for those issuers the door opens the row itself, keyed on the
    * caller's own run id. `claimCallerJobRun` returns null when that key already has a SUCCEEDED run, which is
    * PLT-6 ("one successful run per slot") applied to a CI step re-posting work it already posted.
    */
@@ -153,14 +153,14 @@ export async function POST(request: NextRequest, context: { params: Promise<{ jo
 }
 
 /**
- * `GET /api/jobs/<job>` — the query endpoints of 26 §7 (`platform.deploy_guard` "CI token, query";
+ * `GET /api/jobs/<job>`, the query endpoints of 26 §7 (`platform.deploy_guard` "CI token, query";
  * `ops.list_enforcement_tests`, 33 §7.2). Everything POST checks about the token still holds; what a read-only
  * door drops is the `platform.job_runs` lookup, because a query starts no run (`@/server/job-endpoints` holds the
  * gate and says why that keeps the binding sound).
  *
  * The body is the query's OWN value, not the POST envelope: `deploy-production.yml` reads
  * `jq '[.windows[]? | select(.blocking == true)] | length'` straight off the response, and an `{output: …}`
- * wrapper would make that count 0 for every answer — a guard that always reports "clear". An error result is a
+ * wrapper would make that count 0 for every answer, a guard that always reports "clear". An error result is a
  * non-2xx, which `tooling/ops/src/job-call.ts` exits 1 on, so the deploy fails closed.
  */
 export async function GET(request: NextRequest, context: { params: Promise<{ job: string[] }> }): Promise<NextResponse> {

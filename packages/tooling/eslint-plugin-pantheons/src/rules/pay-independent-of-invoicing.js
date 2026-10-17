@@ -1,23 +1,23 @@
 // @ts-check
 /**
- * pantheons/pay-independent-of-invoicing (33 §2.5 layer B4) — test ID
+ * pantheons/pay-independent-of-invoicing (33 §2.5 layer B4), test ID
  * `pay.c5.pay_independent_of_invoice` (C5; PAY-I19 "the `pay` module imports nothing from 13's
  * invoicing surface, module-boundary lint"; `13` L19 "17 subscribes to no `labs.invoice.*` event
  * and calls no billing query"; 17 §2291 "pay never consumes … or any receivable state").
  *
  * L19 has three halves and each needs a different mechanism:
  *
- * 1. **Imports** — this rule: module 17 may not name any of 13's invoicing or billing symbols from
+ * 1. **Imports**, this rule: module 17 may not name any of 13's invoicing or billing symbols from
  *    `@pantheons/contracts/labs`. The symbol names below are the real exports of
  *    `packages/contracts/src/labs/{descriptors,events}.ts`; `index.ts` re-exports all of them from
  *    one barrel, which is why the dependency-cruiser rule this replaces could never fire: it matched
  *    the *paths* `packages/contracts/src/labs/(invoices|billing)`, and no such path has ever existed
  *    (ADR-0039).
- * 2. **Calls** — this rule: the registry resolves a cross-module query by *name*, so a billing query
+ * 2. **Calls**, this rule: the registry resolves a cross-module query by *name*, so a billing query
  *    can be called from a string with no import at all. The three billing query names are banned as
  *    literals anywhere in module 17, as are the `labs.invoice.*` and `labs.billing_account.*` event
  *    types, which no import would show either.
- * 3. **Subscriptions** — module-graph check 7 (`tooling/arch/src/checks.ts`), which reads 17's
+ * 3. **Subscriptions**, module-graph check 7 (`tooling/arch/src/checks.ts`), which reads 17's
  *    manifest and already rejects any consumed event whose type starts `labs.invoice.`.
  */
 import { isModuleSource, moduleSource, moduleSymbols, pathMatchesAny, staticText } from '../util.js';

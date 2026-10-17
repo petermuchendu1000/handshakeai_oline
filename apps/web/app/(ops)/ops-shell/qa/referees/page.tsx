@@ -78,7 +78,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
                           {r.status.replace(/_/g, ' ')}
                         </StatusChip>
                       </Td>
-                      <Td>{r.lastCalibratedAt === null ? '—' : <time dateTime={r.lastCalibratedAt}>{when(r.lastCalibratedAt)}</time>}</Td>
+                      <Td>{r.lastCalibratedAt === null ? '–' : <time dateTime={r.lastCalibratedAt}>{when(r.lastCalibratedAt)}</time>}</Td>
                       <Td>
                         {r.reviewsLast24h}
                         {r.loadCapPerDay === null ? '' : ` / ${r.loadCapPerDay}`}

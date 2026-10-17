@@ -4,9 +4,9 @@
  *
  * Who calls what:
  *   subscribeToWaitlist         `/forms/waitlist` (M-19 and the other pages that carry the form)
- *   confirmWaitlist             `/waitlist/confirm?token=…` — the double opt-in link in the confirmation email
- *   unsubscribeWaitlist         `/waitlist/unsubscribe?token=…` — the one-click link in every waitlist email
- *   unsubscribeWaitlistByEmail  `/updates/unsubscribe?token=…` — 22's RFC 8058 header for visitor mail, which
+ *   confirmWaitlist             `/waitlist/confirm?token=…`, the double opt-in link in the confirmation email
+ *   unsubscribeWaitlist         `/waitlist/unsubscribe?token=…`, the one-click link in every waitlist email
+ *   unsubscribeWaitlistByEmail  `/updates/unsubscribe?token=…`, 22's RFC 8058 header for visitor mail, which
  *                               knows the address it sent to but not which subscription it belongs to
  */
 import { fail, ok, type ActorContext, type Result } from '@pantheons/kernel';

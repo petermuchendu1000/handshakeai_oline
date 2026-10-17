@@ -44,7 +44,7 @@ export default async function Page({ params }: { params: Promise<{ cId: string }
   const { row } = detail;
   const when = (iso: string) => formatDate(iso, { timeZone: actor.timeZone });
   const name = hasKey(row.nameKey) ? t(row.nameKey) : cId;
-  const valueOf = (v: unknown) => (v === null || v === undefined ? '—' : typeof v === 'string' ? v : JSON.stringify(v));
+  const valueOf = (v: unknown) => (v === null || v === undefined ? '–' : typeof v === 'string' ? v : JSON.stringify(v));
 
   return (
     <OpsSurfaceShell environment={getServerEnv().ENVIRONMENT} currentHref="/commitments">
@@ -66,7 +66,7 @@ export default async function Page({ params }: { params: Promise<{ cId: string }
                 {g.passes ? t('A-27.detail.gate.pass') : t('A-27.detail.gate.fail')}
               </StatusChip>{' '}
               {g.condition}
-              {g.detail ? ` — ${g.detail}` : ''}
+              {g.detail ? `, ${g.detail}` : ''}
             </li>
           ))}
         </ul>
@@ -90,7 +90,7 @@ export default async function Page({ params }: { params: Promise<{ cId: string }
                 <tr key={v.id}>
                   <Td>{t('A-27.table.version', { n: v.versionNo })}</Td>
                   <Td>{v.status}</Td>
-                  <Td>{v.effectiveAt ? when(v.effectiveAt) : '—'}</Td>
+                  <Td>{v.effectiveAt ? when(v.effectiveAt) : '–'}</Td>
                 </tr>
               ))}
             </tbody>
@@ -156,7 +156,7 @@ export default async function Page({ params }: { params: Promise<{ cId: string }
                   <Td>{c.probeKind}</Td>
                   <Td>
                     {c.latest.length === 0
-                      ? '—'
+                      ? '–'
                       : c.latest.map((l) => (
                           <span key={l.environment}>
                             <StatusChip tone={l.outcome === 'pass' ? 'standing' : 'restricted'}>

@@ -14,7 +14,7 @@ import { MarketingSite } from '../../_components/site';
  * M-31 Independence and ownership, `/labs/independence`. No ownership facts are stated until documented.
  *
  * Data wiring (module 23): the ownership and governance documents come from `content.ListDiligenceDocuments`, so the
- * page states whatever the library truly holds — a published disclosure with its date, or plainly that it is not
+ * page states whatever the library truly holds, a published disclosure with its date, or plainly that it is not
  * published yet (C16, M-24). "Get told when the ownership disclosure changes" is `content.Subscribe(ownership)`
  * with double opt-in; 22 sends `content.ownership_update` to those subscribers and `lab.ownership_change` to every
  * lab admin when a new `ownership` document becomes current (23 §4.8).

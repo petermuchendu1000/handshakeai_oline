@@ -79,7 +79,7 @@ export function endingBatchTone(status: string): Tone {
 
 /**
  * Ending-notice status (`pending`, `blocked`, `issued`, `effective`, `withdrawn`). `blocked` carries
- * `blocked_error_code` and means the notice could not be issued — usually a missing wind-down amount (X8), so the
+ * `blocked_error_code` and means the notice could not be issued, usually a missing wind-down amount (X8), so the
  * practitioner has had neither notice nor the pay that goes with it.
  */
 export function endingNoticeTone(status: string): Tone {

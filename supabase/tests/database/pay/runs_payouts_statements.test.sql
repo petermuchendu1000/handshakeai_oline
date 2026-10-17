@@ -5,7 +5,7 @@
 -- `ops.c5.lock_never_withholds_pay_owed`. That control is 25's: `25` §10.1 OTS-7 lists it, and
 -- `_integration_notes.md` names an ops unit test as its proof. Two modules claiming one control is the §16 OBS-C2
 -- error that ADR-0027 item 2 forbids ("one control, one test, one owner"), and the new `pnpm test:ids` registry
--- caught this file and `modules/ops/test/unit/domain.test.ts` both claiming it — the single error on its first run.
+-- caught this file and `modules/ops/test/unit/domain.test.ts` both claiming it, the single error on its first run.
 -- 33 §7.10 item 2 is the rule that applies instead: the invariant is owned by the module named there and "the
 -- other module named in `Enforced at` contributes a contract test", which is what this is, under its own id in
 -- the shape this file's sibling assertions already use (`pay.payout_method.change_hold_respected`,

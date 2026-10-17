@@ -11,7 +11,7 @@ import { t, tDynamic } from '../../_platform/messages';
  *
  * In a window the edge serves this page for the affected hosts; outside one it is the advance notice, readable
  * from `announce_from` (72 h by `platform.maintenance_notice_hours`). It states facts and only facts: the window,
- * the hosts affected, and whether brief deadlines inside it have moved — because `deadline_shift_seconds` is a
+ * the hosts affected, and whether brief deadlines inside it have moved, because `deadline_shift_seconds` is a
  * number on the window, not a promise in copy. Marketing, help and legal pages are never in a window (S-08), and
  * `ScheduleMaintenanceWindow` refuses a window that overlaps a pay run, so this page never has to explain one.
  */

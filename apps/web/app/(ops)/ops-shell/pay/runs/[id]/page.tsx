@@ -10,7 +10,7 @@ import { exceptionTone, runTone } from '../../_lib/tones';
 import { t } from '../../_lib/messages';
 
 /** A-17 Pay run, `/pay/runs/[id]` (17 §4.3, §4.4, §5.2 GetPayRun; C5, two-person). Items, exceptions and the
- *  approval state. Exceptions cannot be dropped — each is resolved before the run is ready. Staff with pay:read. */
+ *  approval state. Exceptions cannot be dropped, each is resolved before the run is ready. Staff with pay:read. */
 export const pageId = 'A-17';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: t('A-17.header.title') };
@@ -33,7 +33,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         {d.exceptions.length === 0 ? <EmptyState title={t('A-17.exceptions.empty')} /> : (
           <Table caption={t('A-17.exceptions.title')} captionHidden density="compact">
             <thead><tr><Th>{t('A-17.exceptions.type')}</Th><Th>{t('A-17.exceptions.severity')}</Th><Th>{t('A-17.exceptions.status')}</Th><Th>{t('A-17.exceptions.resolution')}</Th></tr></thead>
-            <tbody>{d.exceptions.map((e) => <tr key={e.exceptionId}><Td>{e.type}</Td><Td><StatusChip tone={exceptionTone(e.severity, e.status)}>{e.severity}</StatusChip></Td><Td>{e.status}</Td><Td>{e.resolution ?? '—'}</Td></tr>)}</tbody>
+            <tbody>{d.exceptions.map((e) => <tr key={e.exceptionId}><Td>{e.type}</Td><Td><StatusChip tone={exceptionTone(e.severity, e.status)}>{e.severity}</StatusChip></Td><Td>{e.status}</Td><Td>{e.resolution ?? '–'}</Td></tr>)}</tbody>
           </Table>
         )}
       </Card>
@@ -41,7 +41,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         {d.items.length === 0 ? <EmptyState title={t('A-17.items.empty')} /> : (
           <Table caption={t('A-17.items.title')} captionHidden density="compact">
             <thead><tr><Th>{t('A-17.items.practitioner')}</Th><Th>{t('A-17.items.net')}</Th><Th>{t('A-17.items.status')}</Th><Th>{t('A-17.items.attempt')}</Th></tr></thead>
-            <tbody>{d.items.map((i) => <tr key={i.payRunItemId}><Td>{i.practitionerRef}</Td><Td><MoneyAmount amountMinor={i.netMinor} currency={i.currency} font="mono" /></Td><Td>{i.status}</Td><Td>{i.attemptStatus ?? '—'}</Td></tr>)}</tbody>
+            <tbody>{d.items.map((i) => <tr key={i.payRunItemId}><Td>{i.practitionerRef}</Td><Td><MoneyAmount amountMinor={i.netMinor} currency={i.currency} font="mono" /></Td><Td>{i.status}</Td><Td>{i.attemptStatus ?? '–'}</Td></tr>)}</tbody>
           </Table>
         )}
       </Card>

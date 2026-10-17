@@ -396,7 +396,7 @@ export const WorkTrainingCompleted = defineEvent({
 /**
  * `work.work_session.closed` v1. Ordering key: `work_session_id`.
  * Payload source: producer §5.3. Consumers (31 §3, informational): 13, 16, 17, (20), 25.
- * Unparsed payload notes: facts only; no PII — the practitioner is the envelope's `subject_practitioner_id`.
+ * Unparsed payload notes: facts only; no PII; the practitioner is the envelope's `subject_practitioner_id`.
  */
 export const WorkWorkSessionClosed = defineEvent({
   type: 'work.work_session.closed',

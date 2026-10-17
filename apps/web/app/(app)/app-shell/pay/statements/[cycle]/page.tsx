@@ -51,7 +51,7 @@ export default async function Page({ params }: { params: Promise<{ cycle: string
               {d.lines.map((l) => (
                 <tr key={l.payLineId}>
                   <Td>{l.lineType}</Td>
-                  <Td>{l.paidSeconds != null ? formatDuration(l.paidSeconds) : '—'}</Td>
+                  <Td>{l.paidSeconds != null ? formatDuration(l.paidSeconds) : '–'}</Td>
                   <Td><MoneyAmount amountMinor={l.amountMinor} currency={s.currency} font="mono" /></Td>
                   <Td><StatusChip tone={lineTone(l.status)}>{l.status}</StatusChip></Td>
                 </tr>

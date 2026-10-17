@@ -9,7 +9,7 @@ import { t } from '../_lib/messages';
 import { setupPayMethodAction, submitTaxFormAction } from './actions';
 
 /** E-33 Pay setup, `/pay/setup` (17 §4.13, §5.2 GetPaySetup; C15, C20, D-29). Pick a rail, add a pay method and
- *  the tax form. Setup is never a precondition for earning — pay waits for you. The method and tax forms post to the
+ *  the tax form. Setup is never a precondition for earning, pay waits for you. The method and tax forms post to the
  *  `setupPayMethodAction` / `submitTaxFormAction` Server Actions (pay.setupPayoutMethodFlow and
  *  pay.submitTaxFormFlow). Both work JS-off. */
 export const pageId = 'E-33';

@@ -37,7 +37,7 @@ select throws_like(format('update work.briefs set practitioner_id = %L where id 
                    'work.c3_brief_pin_immutable: the brief never changes hands');
 -- The disallowed purpose is DERIVED from this brief type's own `allowed_purposes` rather than written in.
 -- It used to be the literal `'ceiling'`, and that expired: `20261016160000_work_brief_types_allow_ceiling_purpose`
--- added `ceiling` to every type holding production work (16 §4.9.1 step 1), so the insert stopped throwing — and
+-- added `ceiling` to every type holding production work (16 §4.9.1 step 1), so the insert stopped throwing, and
 -- because `throws_like` then let the row land, the three later count assertions in this file saw two briefs where
 -- they wanted one. One migration, four failures, only one of them its own. Asserting the TRIGGER rather than a
 -- particular purpose cannot expire that way: the value is whatever `ck_brief_types__purposes` admits and this

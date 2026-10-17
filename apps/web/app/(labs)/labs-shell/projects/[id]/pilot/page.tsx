@@ -11,7 +11,7 @@ import { t } from '../../../../../_quality/messages';
 /**
  * L-10 Pilot, `/projects/:id/pilot` (16 §5.2 `quality.GetPilot`). The pilot round against the exit criteria
  * in the lab's statement of work: each criterion with its target, what was observed (value, interval, n) and
- * whether it is met, not measurable, or not met — never a verdict without the numbers behind it.
+ * whether it is met, not measurable, or not met, never a verdict without the numbers behind it.
  *
  * Every figure renders through `<LedgerFigure>` with its definition, n and as-of date, and the disagreement
  * map is a table with the n per cell, so a cell the method cannot report reads as such. Nothing on this page
@@ -193,7 +193,7 @@ export default async function Page({
                         {round.disagreementMap.map((d, i) => (
                           <tr key={`${d.clauseId ?? d.unitKey ?? 'cell'}-${i}`}>
                             <Td>
-                              <code className="pa-mono">{d.unitKey ?? d.clauseId ?? '—'}</code>
+                              <code className="pa-mono">{d.unitKey ?? d.clauseId ?? '–'}</code>
                             </Td>
                             <Td>
                               {d.reportingState === 'reportable' && d.disagreement !== null

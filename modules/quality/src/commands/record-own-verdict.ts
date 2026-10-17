@@ -1,5 +1,5 @@
 /**
- * quality.RecordOwnVerdict (16 §5.1, §3.2; W-05): blind-first — the Referee records their own verdict before the
+ * quality.RecordOwnVerdict (16 §5.1, §3.2; W-05): blind-first, the Referee records their own verdict before the
  * author's is revealed; it becomes an independent observation (16 §4.8.3 rule 2).
  */
 import { defineCommand, ok } from '@pantheons/kernel';

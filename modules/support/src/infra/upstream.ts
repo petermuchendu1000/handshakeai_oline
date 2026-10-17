@@ -8,7 +8,7 @@
  * stood here had drifted badly:
  *   - `content.SearchHelpArticles` asked for `documentVersionId`, `slug` and `score`, none of which 23 returns
  *     (it answers `documentId`, `versionId`, `route`, `rank`), and sent `audience: 'public'`, which is not one of
- *     23's audiences (`practitioner`, `lab`, `everyone`) — the help search and the AI answer's grounding set would
+ *     23's audiences (`practitioner`, `lab`, `everyone`), the help search and the AI answer's grounding set would
  *     have read nothing at all.
  *   - `content.GetHelpArticle` was keyed on `slug`, which 23's input does not name, so the key was stripped and both
  *     of 23's optional selectors defaulted to null: E-52 would have shown "article not found" for every article.

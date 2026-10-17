@@ -12,7 +12,7 @@ import { loadProgress } from '../../_profile/server';
 
 /**
  * E-02 Profile builder: CV import (11 §4.1; blueprint 03). Upload a CV (route handler), then check and correct the
- * parsed values — everything is labelled "From your CV" until the practitioner confirms it (C8 AI-assisted, editable).
+ * parsed values, everything is labelled "From your CV" until the practitioner confirms it (C8 AI-assisted, editable).
  * All forms post without JavaScript; the parse state is read on each load (no polling). Experience, education and
  * language inputs render each existing row plus blank slots, so rows can be added without client JavaScript.
  */
@@ -35,7 +35,7 @@ export default async function Page({ searchParams }: { searchParams: Params }) {
   ]);
   const p = profile.ok ? profile.value : null;
   const fields = taxonomy.ok ? taxonomy.value.fields.filter((f) => f.status === 'active') : [];
-  const fieldOptions = fields.map((f) => ({ value: f.id, label: '— '.repeat(Math.max(0, f.depth)) + f.label }));
+  const fieldOptions = fields.map((f) => ({ value: f.id, label: '– '.repeat(Math.max(0, f.depth)) + f.label }));
   const limit = maxBytes ? `${Math.round(maxBytes / (1024 * 1024))} MB` : '20 MB';
   const title = t('E-02.header.title');
   const cv = p?.cv ?? null;

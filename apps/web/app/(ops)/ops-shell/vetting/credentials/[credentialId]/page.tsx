@@ -15,7 +15,7 @@ import { verificationResultTone } from '../../_lib/tones';
 /**
  * A-04 credential case (11 §4.4). The claim as entered, the check history with match text (documents masked), the SLA
  * clock, and the result/forgery/reveal controls. The reveal of identity details runs on load when `?reveal=<purpose>`
- * is present and the officer has the permission — each view is an audited, purpose-bound reveal; the legal name is
+ * is present and the officer has the permission, each view is an audited, purpose-bound reveal; the legal name is
  * never put in the URL. Recording a result posts to the `record` route handler (evidence may exceed 1 MB).
  */
 export const pageId = 'A-04';
@@ -37,7 +37,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const result = await runQuery(GetCredentialCase, actor, { credentialId });
   if (!result.ok) notFound();
   const c = result.value;
-  const when = (iso: string | null) => (iso ? formatDate(iso, { timeZone: actor.timeZone }) : '—');
+  const when = (iso: string | null) => (iso ? formatDate(iso, { timeZone: actor.timeZone }) : '–');
 
   const purpose = query['reveal'];
   let revealed: { legalName: string | null } | null = null;
@@ -67,7 +67,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       </Card>
 
       <Card headingLevel={2} title={t('A-04.reveal.title')}>
-        {revealed ? <Banner tone="review" live="polite">{t('A-04.reveal.legalName', { name: revealed.legalName ?? '—' })}</Banner> : null}
+        {revealed ? <Banner tone="review" live="polite">{t('A-04.reveal.legalName', { name: revealed.legalName ?? '–' })}</Banner> : null}
         <form action={revealIdentityAction} className="pa-profile-form">
           <input type="hidden" name="credentialId" value={credentialId} />
           <Field label={t('A-04.reveal.purpose')}><Select name="purpose" options={PURPOSES.map((p) => ({ value: p, label: t(`A-04.reveal.purpose.${p}`) }))} /></Field>
@@ -86,7 +86,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                   <span>{when(h.recordedAt)}</span>
                   <span className="pa-profile-muted">{h.decidedByKind}</span>
                 </div>
-                {h.matchSummary ? <p className="pa-profile-muted">{t('A-04.case.match', { name: String((h.matchSummary as Record<string, unknown>).name ?? '—'), number: String((h.matchSummary as Record<string, unknown>).number ?? '—'), dates: String((h.matchSummary as Record<string, unknown>).dates ?? '—'), status: String((h.matchSummary as Record<string, unknown>).status ?? '—') })}</p> : null}
+                {h.matchSummary ? <p className="pa-profile-muted">{t('A-04.case.match', { name: String((h.matchSummary as Record<string, unknown>).name ?? '–'), number: String((h.matchSummary as Record<string, unknown>).number ?? '–'), dates: String((h.matchSummary as Record<string, unknown>).dates ?? '–'), status: String((h.matchSummary as Record<string, unknown>).status ?? '–') })}</p> : null}
               </li>
             ))}
           </ul>

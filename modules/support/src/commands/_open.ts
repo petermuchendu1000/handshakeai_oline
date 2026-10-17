@@ -1,5 +1,5 @@
 /**
- * The shared body of OpenTicket, OpenPublicTicket, OpenSystemTicket and OpenTicketFromEmail (24 §3.1 "— → open"):
+ * The shared body of OpenTicket, OpenPublicTicket, OpenSystemTicket and OpenTicketFromEmail (24 §3.1, the first row of the state table: nothing to open):
  * start the tier clock first (I-1: an open ticket always has its clock; the ticket references it), then insert the
  * ticket, its first message(s), links and the `opened` event, and emit `support.ticket.opened`. One transaction;
  * a missing clock definition or parameter rolls everything back (24 §4.2 item 7).

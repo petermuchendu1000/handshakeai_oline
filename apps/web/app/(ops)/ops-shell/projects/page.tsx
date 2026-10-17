@@ -82,7 +82,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
                       <Status value={l.status} />
                     </Td>
                     <Td>
-                      {l.replyDueAt ? formatDate(l.replyDueAt) : '—'}
+                      {l.replyDueAt ? formatDate(l.replyDueAt) : '–'}
                       {l.clockStatus === 'breached' ? <StatusChip tone="restricted">{t('A-06.leads.overdue')}</StatusChip> : null}
                     </Td>
                     <Td>

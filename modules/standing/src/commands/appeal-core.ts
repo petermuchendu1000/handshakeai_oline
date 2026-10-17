@@ -1,5 +1,5 @@
 /**
- * Opening an appeal (18 §3.3 row — → submitted), shared by SubmitAppeal, OpenDefaultReview, AcceptFinding and
+ * Opening an appeal (18 §3.3 row, → submitted), shared by SubmitAppeal, OpenDefaultReview, AcceptFinding and
  * SubmitFurtherReview: the appeal row, SLA-APPEAL started in the same transaction (STD-7), conflict exclusions,
  * Standing event, status and `standing.appeal.submitted`. Runs inside `ctx.asWriter('standing')`.
  */

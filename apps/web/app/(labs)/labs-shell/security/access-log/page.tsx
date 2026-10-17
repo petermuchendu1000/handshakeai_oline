@@ -11,7 +11,7 @@ import { t, tDynamic } from '../../../../_platform/messages';
  *
  * Every time our staff or a system job touched this tenant's data, with the reason they gave. Practitioner
  * activity appears only as aggregated counts (D-19), never as individual lines, because a lab may see what we
- * did with its data and how much work happened — not watch individuals.
+ * did with its data and how much work happened, not watch individuals.
  *
  * Read-only and server-rendered, so it works with JavaScript off; the filters are a plain GET form.
  */
@@ -80,7 +80,7 @@ export default async function Page({ searchParams }: { searchParams: Params }) {
           <form method="get" action={path} className="pa-filters">
             <label htmlFor="l19-result">{t('L-19.col.result')}</label>
             <select id="l19-result" name="result" defaultValue={sp.result ?? ''}>
-              <option value="">—</option>
+              <option value="">–</option>
               <option value="success">{t('L-19.result.success')}</option>
               <option value="denied">{t('L-19.result.denied')}</option>
             </select>
@@ -111,7 +111,7 @@ export default async function Page({ searchParams }: { searchParams: Params }) {
                       <Td>{row.actorRole ?? tDynamic(`L-19.actor.${row.actorKind}`, 'L-19.actor.system')}</Td>
                       <Td>{row.action}</Td>
                       <Td>{row.objectType}</Td>
-                      <Td>{row.purposeCode ?? '—'}</Td>
+                      <Td>{row.purposeCode ?? '–'}</Td>
                       <Td>
                         <StatusChip tone={row.result === 'denied' ? 'restricted' : 'standing'}>
                           {t(row.result === 'denied' ? 'L-19.result.denied' : 'L-19.result.success')}

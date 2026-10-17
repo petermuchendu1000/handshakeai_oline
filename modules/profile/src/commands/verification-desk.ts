@@ -138,7 +138,7 @@ export async function recordVerification(ctx: CommandContext, input: RecordInput
         // (`20261010400000_platform_calendar_readers_and_clock_catalogue.sql:280`; 26 §2.2 gives it as the
         // example). `waiting_for_practitioner` is `SLA-PAY-DISPUTE`'s reason and `platform.pause_clock`
         // refuses it here with `PLATFORM.PAUSE_REASON_NOT_ALLOWED` (22023), which rolled the whole command
-        // back — so no credential could ever enter `needs_attention` and the E-03/E-07 loop was dead.
+        // back, so no credential could ever enter `needs_attention` and the E-03/E-07 loop was dead.
         if (c.slaClockId && drId) await pauseClock(w, c.slaClockId, 'waiting_for_practitioner_documents', drId, ca);
         break;
       case 'unverifiable':

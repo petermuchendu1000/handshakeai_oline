@@ -10,7 +10,7 @@
  * commit CI says it is building and nothing else. Exit 0 when the manifest is written, 1 when it is internally
  * inconsistent (33 §11.3 "Build fails on an internally inconsistent manifest"), 2 on a usage error.
  *
- * On top of `checkManifest`, each part is parsed by the zod schema of the command that owns it — the only real
+ * On top of `checkManifest`, each part is parsed by the zod schema of the command that owns it, the only real
  * check that the sync would accept it. `platform.SyncSchedules.input` needs an `environment`, which the manifest
  * deliberately does not carry (one artefact is promoted to both staging and production), so `production` is used
  * for the validation alone: it is the strictest value, because it is the one that keeps every declaration.

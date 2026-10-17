@@ -1,6 +1,6 @@
 /**
  * The application services around the lab-access commands (10 §4.4, §4.6; L-17, L-21): everything that is not
- * one transaction — generating and hashing invitation tokens and API-key secrets, and the DNS lookup that
+ * one transaction, generating and hashing invitation tokens and API-key secrets, and the DNS lookup that
  * proves a tenant owns a domain.
  *
  * Two values exist exactly once in their plain form, in the return value of the call that made them: the
@@ -39,7 +39,7 @@ export interface InvitationSent {
   readonly expiresAt: string | null;
   /**
    * Whether the invitation email actually went out. False means the row exists and the person has no way to
-   * use it — the caller shows that rather than reporting a send that did not happen.
+   * use it, the caller shows that rather than reporting a send that did not happen.
    */
   readonly delivered: boolean;
 }
@@ -47,7 +47,7 @@ export interface InvitationSent {
 /**
  * Sends the accept link. 10 sends this one itself rather than handing it to 22: see
  * `domain/invitation-email.ts` for why the token cannot leave the module. A send failure is returned, never
- * thrown and never swallowed — an invitation nobody receives is the whole bug this path exists to fix.
+ * thrown and never swallowed, an invitation nobody receives is the whole bug this path exists to fix.
  */
 async function sendInvitation(
   rt: IamRuntime,
@@ -91,7 +91,7 @@ async function sendInvitation(
  * Read as `system`, not as the inviting admin: 13 answers `GetLabOrgSetup` to system callers only, and this
  * is 10 looking up a tenant fact in order to address its own outbound message, not a lab member reading 13's
  * data. A failure falls back to null and the template describes the organisation rather than naming it
- * wrongly — a wrong name in the first message a new lab gets from us is worse than a general one.
+ * wrongly, a wrong name in the first message a new lab gets from us is worse than a general one.
  */
 async function organisationName(rt: IamRuntime, correlationId: string, labOrgId: string): Promise<string | null> {
   const setup = await rt.query(GetLabOrgSetup, systemActor('iam.send_invitation', correlationId), { labOrgId });
@@ -179,13 +179,13 @@ export async function resendLabInvitation(
  * nobody able to get into it.
  *
  * `ProvisionLabOrgAccess` creates the tenant's policy on `labs.lab_org.created` and reports whether 13 could
- * name a first admin — but it cannot invite one, because an invitation needs a token, and minting a token
+ * name a first admin, but it cannot invite one, because an invitation needs a token, and minting a token
  * needs `random` and `hasher`, which a command environment does not have. A flow does. So the invitation is
  * made here, as a recurring sweep rather than a one-shot on the event: if 13 had not registered the first
  * admin by the time the event arrived, nothing would ever come back for that tenant.
  *
- * A tenant appears in `ListTenantsWithoutAdmin` only while **nobody** can reach it — no active member and no
- * live invitation — so the sweep is idempotent: once the invitation exists the tenant stops being listed.
+ * A tenant appears in `ListTenantsWithoutAdmin` only while **nobody** can reach it, no active member and no
+ * live invitation, so the sweep is idempotent: once the invitation exists the tenant stops being listed.
  */
 export async function inviteFirstAdmins(
   rt: IamRuntime,

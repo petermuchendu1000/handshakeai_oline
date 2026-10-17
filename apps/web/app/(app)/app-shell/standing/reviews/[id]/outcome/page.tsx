@@ -46,7 +46,7 @@ export default async function Page({ params, searchParams }: { params: Params; s
           <div>
             <p className="pa-eyebrow">{t('E-43.header.eyebrow', { ref: latest.ref })}</p>
             <h1 className="pa-h1">{t(HERO[latest.outcome])}</h1>
-            <p className="pa-page-header__lede">{t('E-43.hero.subline', { date: when(latest.decidedAt), role: latest.decidedByRole ?? '—' })}</p>
+            <p className="pa-page-header__lede">{t('E-43.hero.subline', { date: when(latest.decidedAt), role: latest.decidedByRole ?? '–' })}</p>
           </div>
         </div>
       </div>

@@ -1,5 +1,5 @@
 /**
- * `smoke` — the six persona golden actions of 33 §7.9.
+ * `smoke`, the six persona golden actions of 33 §7.9.
  *
  * Every test here is written against the persona it needs and is marked `test.fixme` with its blocker
  * named, not stubbed out and not conditionally skipped. The bodies are real: removing the `fixme` once
@@ -13,10 +13,10 @@
  *       overrunCapBps, requiresIdentityVerification, requiresCalibration, requiresClientChecks,
  *       taskFamily, excludeConcurrentTaskFamily, acceptsParentField), six of which need founder
  *       decisions. No offer means no placement, no brief, no review, no delivery batch and nothing
- *       payable — so it blocks four of the six golden actions here, and the `privacy` and `resilience`
+ *       payable, so it blocks four of the six golden actions here, and the `privacy` and `resilience`
  *       projects with them. This is the deepest blocker in the system.
  *   B2  `vetting.StartApplicationIntent` answers `VETTING.DEPENDENCY_UNAVAILABLE
- *       {"query":"labs.GetEngagementTerms","code":"LABS.UNAUTHENTICATED"}` — module 13's query
+ *       {"query":"labs.GetEngagementTerms","code":"LABS.UNAUTHENTICATED"}`, module 13's query
  *       refusing the applicant. The rest of E-01's world now exists (the engagement opens with a
  *       `live` public listing and a signed SOW), so this is the last thing between the suite and a
  *       real apply.
@@ -24,7 +24,7 @@
  *       Supabase Auth (10 §1 lists it as an upstream the system does not own). This container has no
  *       Docker, so the local `auth` schema is a stub with `auth.users` only and there is no factor to
  *       enrol or challenge. CI runs the real GoTrue through `supabase start`, where `src/auth.ts`
- *       enrols the factor through S-04 itself — so B3 is a local blocker, not a seeder one.
+ *       enrols the factor through S-04 itself, so B3 is a local blocker, not a seeder one.
  *   B4  `pay.run` answers `PAY.RUN_CHECKS_FAILED {"reason":"no_payable_items"}`, downstream of B1:
  *       nothing is payable until a brief has been worked.
  *

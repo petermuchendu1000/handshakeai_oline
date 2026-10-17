@@ -92,7 +92,7 @@ export const onProblemReport = subscribe<typeof WorkProblemReportSubmitted, Comm
  * `lab_org_id` is nullable (15 §5.3: a qualification, training or calibration session belongs to no lab) and
  * `ops.RecordExposure` requires `labOrgId: uuid`, so `String(e.payload.lab_org_id)` handed it the string `"null"`
  * and the delivery failed input validation ten times into the dead letter. There is nothing to attribute the
- * exposure to without a lab org: the consumer acknowledges and writes nothing. Reported for 25's owners — if
+ * exposure to without a lab org: the consumer acknowledges and writes nothing. Reported for 25's owners, if
  * non-lab protected sessions must be counted, `labOrgId` has to become nullable in the command and the table.
  *
  * `engagement_id` is the same shape and is guarded the same way: 15 declares it nullable (a lab-org review session
@@ -121,8 +121,8 @@ export const onAppealSubmitted = subscribe<typeof StandingAppealSubmitted, Comma
  * `standing.appeal.decided` → the case follows the review (25 §4.1). `fraud_finding_dr_id` is nullable in the
  * contract and 18's producer emits the **NIL UUID** when the decision carries no fraud finding, so
  * `Boolean(e.payload.fraud_finding_dr_id)` was true for every appeal: on a `partly_upheld` outcome
- * `ApplyAppealDecided` reversed every approved fraud finding on the case — a consequential, DR-recording reversal
- * that restores held pay — whether or not the decision cited one. A nullable id is tested against the NIL UUID,
+ * `ApplyAppealDecided` reversed every approved fraud finding on the case, a consequential, DR-recording reversal
+ * that restores held pay, whether or not the decision cited one. A nullable id is tested against the NIL UUID,
  * never for truthiness.
  */
 export const onAppealDecided = subscribe<typeof StandingAppealDecided, CommandEnvironment>(StandingAppealDecided, 'ops.on_appeal_decided', OPTS, (env, e) => {
@@ -161,8 +161,8 @@ export const onCopyGateChanged = subscribe<typeof ContentCopyGateChanged, Comman
 /**
  * `ledger.metric_computation.completed` → the A-27 breach-rate alert, which cannot fire yet: `breach_rate_bps` is
  * read here and 20 publishes no figure, so `RecordMetricComputed` returns on its first line every time (25 §11
- * Q-25-18, 20 §11 Q-20.14). `metric_key` and `computation_id` describe the RUN, not a metric — the emitter sends
- * `run:<kind>` and the first entry's id, with the per-metric list in `computations` — so neither is a metric this
+ * Q-25-18, 20 §11 Q-20.14). `metric_key` and `computation_id` describe the RUN, not a metric, the emitter sends
+ * `run:<kind>` and the first entry's id, with the per-metric list in `computations`, so neither is a metric this
  * could threshold on either. Left subscribed so the alert works the day that figure lands.
  */
 export const onMetricComputed = subscribe<typeof LedgerMetricComputationCompleted, CommandEnvironment>(LedgerMetricComputationCompleted, 'ops.on_metric_computed', OPTS, (env, e) =>
@@ -188,7 +188,7 @@ export const onBreakGlass = subscribe<typeof IamBreakGlassInvoked, CommandEnviro
  * of them by one helper, `platform._emit_clock_event`. There is no `subject` object and never was.
  *
  * 26 §5.3 and 31 §3 used to write the word "subject" in the payload cell of five of the seven rows, meaning the
- * pair in prose — and the contract generator read it as a FIELD, so the descriptors required a `subject` key the
+ * pair in prose, and the contract generator read it as a FIELD, so the descriptors required a `subject` key the
  * producer does not emit. Zod treats `z.unknown()` as non-optional inside an object, so `.at_risk`, `.breached`,
  * `.paused`, `.resumed` and `.stopped` were ALL rejected at delivery with `PLATFORM.EVENT_PAYLOAD_INVALID`, and
  * this consumer never ran for any of them: the A-01 queue had a clock's start and nothing else, and
@@ -196,7 +196,7 @@ export const onBreakGlass = subscribe<typeof IamBreakGlassInvoked, CommandEnviro
  * now name the pair, and the regenerated descriptors accept what the helper emits.
  *
  * The old fallback to a nested `subject` is gone with them: no descriptor declares that key, so check 11 reports
- * reading it as a silent `undefined` the owner never promised — which is exactly what it was.
+ * reading it as a silent `undefined` the owner never promised, which is exactly what it was.
  */
 function clockEvent(kind: string) {
   return (env: CommandEnvironment, e: DomainEvent): Promise<Result<void>> => {

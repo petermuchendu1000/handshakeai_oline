@@ -1,8 +1,8 @@
 /**
  * One-click unsubscribe tokens for VISITOR recipients (22 §4.9 item 3; RFC 8058).
  *
- * `domain/tokens.ts` signs a claim over a user id, which only an account holder has. A visitor — someone on the
- * M-19 panel waitlist or a 23 topic list — has no account and no user id, so until now `composeEmail` attached no
+ * `domain/tokens.ts` signs a claim over a user id, which only an account holder has. A visitor, someone on the
+ * M-19 panel waitlist or a 23 topic list, has no account and no user id, so until now `composeEmail` attached no
  * unsubscribe link and no `List-Unsubscribe` header to their mail at all. That is a promise we make in copy and a
  * marketing-email requirement (RFC 8058), so a visitor needs a token of their own.
  *

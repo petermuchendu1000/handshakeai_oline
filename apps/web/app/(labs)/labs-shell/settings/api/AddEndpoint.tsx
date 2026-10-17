@@ -3,7 +3,7 @@
  * L-17 "Add endpoint" and "Rotate secret" (22 §3.5).
  *
  * The signing secret exists in plaintext exactly once, in the answer to the command that created it: we hold the
- * sealed form only (22 §2.2). So these two controls are the one client island on the page — `useActionState`
+ * sealed form only (22 §2.2). So these two controls are the one client island on the page, `useActionState`
  * hands the secret straight from the action to the screen, without a URL, a cookie or a second read (37 §10).
  * Everything else on L-17 is a server-rendered form that works with JavaScript off.
  */

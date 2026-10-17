@@ -4,7 +4,7 @@
  * (18 §4.7 steps 1–4, 31 §6.4), whose FreeTSA and OpenTimestamps calls happen between transactions (00 §10).
  *
  * An unknown job name is not an error: the door may hold job names of modules whose flows are not wired yet, and a
- * failure here would retry for ever. A known job whose anchors are not configured still runs — the anchor ports
+ * failure here would retry for ever. A known job whose anchors are not configured still runs, the anchor ports
  * answer `unavailable`, the day stays `anchor_failed`, and the next run retries (C21: the chain is never silently
  * reported as anchored).
  */

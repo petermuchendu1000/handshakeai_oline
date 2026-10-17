@@ -38,7 +38,7 @@ function whyFor(category: Category): string {
 
 /**
  * The host a recipient's links open on. A VISITOR has no account on the app host, so their links belong on the
- * public site — the same choice notify-core makes when it renders their CTA (`APP_ORIGINS.public`), so the body
+ * public site, the same choice notify-core makes when it renders their CTA (`APP_ORIGINS.public`), so the body
  * and the shell now agree instead of pointing at two different hosts.
  */
 function originFor(rt: CommsRuntime, kind: Sendable['recipientKind']): string {
@@ -74,7 +74,7 @@ export async function composeEmail(rt: CommsRuntime, s: Sendable): Promise<Compo
     /*
      * A visitor (M-19 waitlist, 23 topic lists, M-23/M-32 acknowledgements) has no user id, so the account-holder
      * token cannot be signed for them. Until this branch existed, marketing email to non-account holders carried
-     * neither an unsubscribe link nor the RFC 8058 header — a promise broken in copy and a marketing-email
+     * neither an unsubscribe link nor the RFC 8058 header, a promise broken in copy and a marketing-email
      * compliance problem. The visitor token is signed over the delivery address and the category, and the public
      * route it names stops further email to that address (22 §4.9 item 3).
      */

@@ -1,6 +1,6 @@
 /**
  * pay.ApplyPayoutResult (17 §4.5, §4.6): the ACL from a verified webhook, a poll or reconciliation applies a provider
- * status to an attempt — transitions in order, cash journal entries posted once by key, item and line moves, run
+ * status to an attempt, transitions in order, cash journal entries posted once by key, item and line moves, run
  * status, late incidents, `pay.payout.succeeded`/`failed`/`returned`. Idempotent by `providerEventRef`.
  */
 import { defineCommand, isSystem } from '@pantheons/kernel';

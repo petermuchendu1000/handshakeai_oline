@@ -139,8 +139,8 @@ export default async function Page() {
                           <code className="pa-mono">{r.itemId.slice(0, 8)}</code>
                         </Link>
                       </Td>
-                      <Td>{r.outcomeType === null ? '—' : r.outcomeType.replace(/_/g, ' ')}</Td>
-                      <Td>{r.band === null ? '—' : bandLabel(r.band, record.minReviewsForBand)}</Td>
+                      <Td>{r.outcomeType === null ? '–' : r.outcomeType.replace(/_/g, ' ')}</Td>
+                      <Td>{r.band === null ? '–' : bandLabel(r.band, record.minReviewsForBand)}</Td>
                       <Td>
                         {r.challengeStatus === null ? (
                           <Link href={`/record/reviews/${r.reviewId}/challenge`}>{t('E-26.reviews.challenge')}</Link>
