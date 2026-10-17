@@ -31,11 +31,13 @@ async function run(def: AnyCommandDefinition, env: CommandEnvironment, input: un
 export const onClaimabilityChanged = subscribe<typeof OpsCommitmentClaimabilityChanged, CommandEnvironment>(
   OpsCommitmentClaimabilityChanged, 'content.on_claimability_changed', OPTS,
   async (env, event) => {
-    // 25 §5.3 is normative for this payload: `commitment_code`, `from`, `to`, `event_kind`. The older
-    // `commitment_id`/`code` and `claimability`/`status` spellings are kept as fallbacks only; reading them
-    // first made every event fail the C-code test below, so no gate ever left its pre-live variant.
-    const code = String(event.payload['commitment_code'] ?? event.payload['commitment_id'] ?? event.payload['code'] ?? '');
-    const claimability = String(event.payload['to'] ?? event.payload['claimability'] ?? event.payload['status'] ?? 'unknown');
+    // 25 §5.3 is normative for this payload and `ops/commands/register.ts` emits exactly it: `commitment_code`,
+    // `from`, `to`, `event_kind`, all four required. Reading `commitment_id`/`code` and `claimability`/`status`
+    // FIRST is what made every event fail the C-code test below, so no gate ever left its pre-live variant; those
+    // spellings are now gone rather than left as fallbacks, because no producer has ever sent them — a fallback to
+    // a key nobody emits reads as a contract to the next person and is just dead code.
+    const code = String(event.payload['commitment_code'] ?? '');
+    const claimability = String(event.payload['to'] ?? 'unknown');
     if (!/^C([1-9]|1[0-9]|2[0-2])$/.test(code)) return ok(undefined);
     const known = ['not_claimable', 'claimable', 'claimed', 'revoked', 'unknown'];
     return run(CacheCommitmentClaimability as unknown as AnyCommandDefinition, env, {

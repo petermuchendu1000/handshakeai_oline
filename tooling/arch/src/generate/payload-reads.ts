@@ -617,9 +617,12 @@ export function scanPayloadReads(): PayloadReadScan {
  * Triaged on 11 October 2026 against each owner's §5.3 table. The verdicts, by what the fix is:
  *
  * *A renamed or mis-numbered key; the value is there under another name.*
- *   `content|ops.commitment.claimability_changed|*`  25 publishes `commitment_code, from, to, event_kind`. 23 reads
- *     `commitment_id ?? code` and `claimability ?? status`, so `code` is always `''`, the `^C(1–22)$` test fails and
- *     **the commitment claimability cache is never written** — M-01's claim chips have no source.
+ *   `content|ops.commitment.claimability_changed|*`  FIXED, and the verdict recorded here was true when written and
+ *     is not any more. It read: 23 reads `commitment_id ?? code` and `claimability ?? status`, so `code` is always
+ *     `''`, the `^C(1–22)$` test fails and **the commitment claimability cache is never written**. 23 now reads 25's
+ *     own `commitment_code` and `to` FIRST, so the cache is written and M-01's claim chips have their source; the
+ *     four old spellings were left as fallbacks for a while and are now deleted, because no producer has ever sent
+ *     one (`ops/commands/register.ts` emits the four declared keys and nothing else). All four entries gone.
  *   `content|labs.engagement.opened|field_id`        13 publishes `field_ids` (plural, an array).
  *   `work|staffing.placement.started|locked_rate.unit` 14 publishes the unit beside it, as `rate_unit`.
  *   `pay|work.work_session.closed|brief_id` and `field_id`, `project_id`, `rate_quote_id`, and
@@ -644,8 +647,11 @@ export function scanPayloadReads(): PayloadReadScan {
  *     `batch_id` / `item_id` only; 13 has to resolve the project and engagement from those.
  *   `labs|quality.lab_issue.resolved|clause_key`, `summary`; `platform|*|lab_org_id`;
  *     `iam|comms.message.bounced|recipient_address_sha256`, `contact_point_id`;
- *     `ops|ledger.metric_computation.completed|breach_rate_bps`; `standing|pay.late_compensation.issued|remedy_id`;
- *     `profile|staffing.offer.accepted|requires_background_check`; `work|quality.*|*`;
+ *     `ops|ledger.metric_computation.completed|breach_rate_bps` (now `25` §11 Q-25-18 and `20` §11 Q-20.14: 20
+ *     publishes no figure at all, so the A-27 breach-rate alert has never fired);
+ *     `standing|pay.late_compensation.issued|remedy_id`;
+ *     `profile|staffing.offer.accepted|requires_background_check` (now `13` §11 Q-25: nothing anywhere stores or
+ *     publishes the fact, and 12's checklist hard-codes `false` on the same gap); `work|quality.*|*`;
  *     `work|standing.restriction.imposed|in_flight_policy`; `support|iam.lab_member.suspended|user_id`;
  *     `comms|iam.auth_email.sent|email_action_type`  all the same shape: the handler's condition can never be met,
  *     or it calls its command with a missing argument. `profile|staffing.offer.accepted` and
@@ -662,10 +668,6 @@ export const KNOWN_UNDECLARED_PAYLOAD_READS: readonly string[] = [
   'comms|iam.auth_email.sent|email_action_type',
   'content|labs.engagement.closed|field_id',
   'content|labs.engagement.opened|field_id',
-  'content|ops.commitment.claimability_changed|claimability',
-  'content|ops.commitment.claimability_changed|code',
-  'content|ops.commitment.claimability_changed|commitment_id',
-  'content|ops.commitment.claimability_changed|status',
   'content|quality.agreement.computed|snapshot_id',
   'content|quality.agreement.computed|supersedes_snapshot_id',
   'iam|comms.message.bounced|contact_point_id',
