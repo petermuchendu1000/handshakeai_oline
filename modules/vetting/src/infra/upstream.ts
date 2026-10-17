@@ -167,7 +167,8 @@ export const GetPanelFacts = StaffingGetPanelFacts;
 // ---- 16 Quality -------------------------------------------------------------------------------------------------
 
 /**
- * **Owner gap, reported to 16; not replaceable by 16's published `GetReviewOutcomesForAttempt`.** 16 publishes that
+ * **Owner gap, now recorded in 16's own document as §11 Q-20; not replaceable by 16's published
+ * `GetReviewOutcomesForAttempt`.** 16 publishes that
  * name with `{ submissionIds }` as its input and a per-submission summary (`decision`, `band`, `outcomeType`,
  * `issues`) as its answer. 12 holds no submission ids at this point, and needs what 12 §4.3 item 3 says it needs:
  * the **criterion bands** of the review, by brief, with the Referee who gave them, to copy into
@@ -193,7 +194,8 @@ export const GetReviewOutcomesForAttempt = queryDescriptor({
 });
 
 /**
- * **Owner gap, reported to 16.** 16 publishes `quality.GetRefereeEligibilityForField` with `{ fieldId }` as its
+ * **Owner gap, now recorded in 16's own document as §11 Q-21.** 16 publishes
+ * `quality.GetRefereeEligibilityForField` with `{ fieldId }` as its
  * input and `{ activeReferees }` as its answer — a count for the A-05 planner, not an answer about a person. 12
  * needs "is this practitioner an active Referee in this field (or its parent)" to admit a grader
  * (`AssignQualificationGrader`, `IssueQualificationResult`), which 16 answers today only inside the staff-facing
