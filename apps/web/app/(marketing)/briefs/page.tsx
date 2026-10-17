@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Button, EmptyState, Field, Input, Select } from '@pantheons/ui';
 import { PanelRatesSchema, definePage } from '../../../content/schema';
+import { band } from '../../../content/rates';
 import json from '../../../content/pages/m-04-briefs.json';
 import panelRates from '../../../content/panel-rates.json';
 import { Closing, Hero, Section, firstParam, type SearchParams } from '../_components/sections';
@@ -35,12 +36,29 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
   const sort = firstParam(params.sort) ?? 'newest';
   const filtered = Boolean(q || field || commitment || basis);
   const fieldValid = FIELDS.includes(field);
+  /**
+   * No brief is published yet, so what the board lists is the roles we are opening panels for,
+   * each with the band it will pay and its own page. The search matches the role and its field.
+   * The empty state is kept for a filter that matches nothing.
+   */
+  const needle = q.trim().toLowerCase();
+  const shown = CATALOGUE.roles.filter((r) => {
+    if (fieldValid && r.field !== field) return false;
+    if (!needle) return true;
+    const home = CATALOGUE.fields.find((f) => f.slug === r.field);
+    return `${r.name} ${r.bar} ${home?.name ?? ''}`.toLowerCase().includes(needle);
+  });
   const notifySection = page.sections.find((x) => x.id === 'notify');
   return (
     <MarketingSite audience="practitioners" currentHref="/briefs">
       <div className="mk-page" data-page-id={pageId}>
         <Hero hero={page.hero} />
-        <form method="get" action="/briefs" className="mk-form mk-filters" aria-label={str('filters.legend')}>
+        <form
+          method="get"
+          action="/briefs"
+          className="mk-form mk-filters"
+          aria-label={str('filters.legend')}
+        >
           <Field label={str('filters.search')}>
             <Input name="q" type="search" defaultValue={q} />
           </Field>
@@ -103,19 +121,42 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
               {str('results.title')}
             </h2>
             <p className="mk-meta" role="status">
-              {str('results.count')}
+              {shown.length > 0
+                ? `${str('results.openCount')} ${shown.length}`
+                : str('results.count')}
             </p>
           </div>
-          <EmptyState
-            title={filtered ? str('results.emptyFiltered') : str('results.empty')}
-            next={str('results.next')}
-            headingLevel={3}
-            action={
-              <Button href={fieldValid ? `/panels/${field}/notify` : '#notify'} variant="secondary">
-                {str('results.action')}
-              </Button>
-            }
-          />
+          {shown.length > 0 ? (
+            <ul className="mk-briefs__grid mk-board__grid">
+              {shown.map((r) => (
+                <li key={r.slug} className="mk-brief">
+                  <h3 className="mk-brief__title">{r.name}</h3>
+                  <p className="mk-brief__rate">{band(r)}</p>
+                  <div className="mk-brief__foot">
+                    <p className="mk-brief__who">{r.bar}</p>
+                    <a href={`/briefs/${r.slug}`} className="mk-brief__action">
+                      <span className="pa-visually-hidden">{r.name}: </span>
+                      {str('results.see')}
+                    </a>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState
+              title={filtered ? str('results.emptyFiltered') : str('results.empty')}
+              next={str('results.next')}
+              headingLevel={3}
+              action={
+                <Button
+                  href={fieldValid ? `/panels/${field}/notify` : '#notify'}
+                  variant="secondary"
+                >
+                  {str('results.action')}
+                </Button>
+              }
+            />
+          )}
         </section>
         {notifySection ? <Section section={notifySection} /> : null}
         {page.closing ? <Closing closing={page.closing} /> : null}

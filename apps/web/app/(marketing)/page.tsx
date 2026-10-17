@@ -135,7 +135,7 @@ function Work({ task }: { task: Task }) {
  *
  * Eleven roles from eleven fields, out of the 127 in `content/panel-rates.json`, then Handshake's
  * last tile: "View all opportunities", which completes the twelfth cell and carries the visitor to
- * the whole board. Each role card goes to the board filtered to its field (M-04).
+ * the whole board. Each role card goes to that role's brief (M-05).
  */
 const rates = PanelRatesSchema.parse(panelRates);
 const TRENDING = rates.roles.filter((r) => r.trending);
@@ -160,7 +160,7 @@ function Briefs() {
             <p className="mk-brief__rate">{band(role)}</p>
             <div className="mk-brief__foot">
               <p className="mk-brief__who">{role.bar}</p>
-              <a href={`/briefs?field=${role.field}`} className="mk-brief__action">
+              <a href={`/briefs/${role.slug}`} className="mk-brief__action">
                 <span className="pa-visually-hidden">{role.name}: </span>
                 {s['briefs.action']}
               </a>

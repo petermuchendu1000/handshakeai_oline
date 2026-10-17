@@ -5,12 +5,23 @@
  * 8 Oct 2026 it records every commitment C1–C22 as not claimable. Until the module exists this
  * function answers `not_claimable` for every ID, so every gate renders its pre-live variant.
  * When 25 lands, this is the one place to replace with the cached `content.copy_gates` read.
+ *
+ * One exception, for building and reviewing the site before any of it is live: a build may set
+ * `COMMITMENT_GATES=claimed` to render every live variant, so the pages can be seen whole rather
+ * than as a page of "planned" prefixes. It is refused outright when `ENVIRONMENT=production`,
+ * because a production page claiming a commitment the register has not claimed is the exact thing
+ * the gate exists to prevent. Nothing else reads it, and the default is unchanged.
  */
 import type { Claimability } from '@pantheons/ui';
 import type { Commitment } from '../../../content/schema';
 
+function demoGatesOn(): boolean {
+  if (process.env.COMMITMENT_GATES !== 'claimed') return false;
+  return process.env.ENVIRONMENT !== 'production';
+}
+
 export function commitmentClaimability(_commitment: Commitment): Claimability {
-  return 'not_claimable';
+  return demoGatesOn() ? 'claimed' : 'not_claimable';
 }
 
 /** A gate over several commitments is live only when every one of them is claimed. */

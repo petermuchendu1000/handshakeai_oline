@@ -1,0 +1,1148 @@
+{
+  "_source": "One freely licensed photograph per role, sourced from Openverse under CC0, the public domain mark or CC BY, which allow commercial use and modification. Each entry records the creator, the licence and the page it came from, so every credit on the site can be checked. Rebuilt by scripts/brief-images.mjs.",
+  "images": {
+    "practising-physician": {
+      "query": "doctor examining patient",
+      "title": "Doctor examining patient her home",
+      "creator": "libraryofcongress",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://www.rawpixel.com/image/12176081/image-person-art-vintage",
+      "provider": "rawpixel"
+    },
+    "surgeon": {
+      "query": "surgeon operating theatre",
+      "title": "MEDITERRANEAN SEA (July 11, 2017)",
+      "creator": "Unknown",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://www.rawpixel.com/image/3393497/free-photo-image-aircraft-carrier-cc0-creative-commons",
+      "provider": "rawpixel"
+    },
+    "emergency-physician": {
+      "query": "emergency room doctor",
+      "title": "Pictured: Emergency Room",
+      "creator": "U.S. Department of Agriculture",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://www.rawpixel.com/image/3306162/free-photo-image-hospital-room-emergency",
+      "provider": "rawpixel"
+    },
+    "psychiatrist": {
+      "query": "psychiatry consultation room",
+      "title": "Institute Medical Psychology, London: laboratory",
+      "creator": "Unknown",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://www.rawpixel.com/image/13974465/image-person-living-room-hospitals",
+      "provider": "rawpixel"
+    },
+    "dentist": {
+      "query": "dentist treating patient",
+      "title": "File:OPD VISIT - 10-09-2011 (6135308367).jpg",
+      "creator": "AMISOM Public Information",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=41586872",
+      "provider": "wikimedia"
+    },
+    "pharmacist": {
+      "query": "pharmacist dispensing medicine",
+      "title": "AVI volunteer Pharmacist Danielle Deidun and Ward Attendant Steven Chalusa dispense medicine to Yanko Nkoma at St Michae",
+      "creator": "Department of Foreign Affairs and Trade",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=32167951",
+      "provider": "wikimedia"
+    },
+    "veterinarian": {
+      "query": "veterinarian examining animal",
+      "title": "Dr. Getahun Muluneh, Ethiopian veterinarian",
+      "creator": "U.S. Forest Service (source)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://www.rawpixel.com/image/8742445/photo-image-public-domain-person-animal",
+      "provider": "rawpixel"
+    },
+    "epidemiologist": {
+      "query": "public health laboratory research",
+      "title": "U.S. Sailors assigned to Fleet",
+      "creator": "U.S. Navy Medicine",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://www.rawpixel.com/image/3393878/free-photo-image-covid19-test-swab-medical-research",
+      "provider": "rawpixel"
+    },
+    "registered-nurse": {
+      "query": "nurse hospital ward",
+      "title": "File:Lady Hardinge Medical College and Hospital, Delhi; nurses on Wellcome V0029215.jpg",
+      "creator": "Unknown",
+      "license": "BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=36594936",
+      "provider": "wikimedia"
+    },
+    "paramedic": {
+      "query": "paramedic ambulance crew",
+      "title": "Oops! (5021471720)",
+      "creator": "Michael from Calgary, AB, Canada",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=70192008",
+      "provider": "wikimedia"
+    },
+    "policy-and-political-analyst": {
+      "query": "parliament chamber debate",
+      "title": "Hungarian Chamber (6002651590)",
+      "creator": "Alex Proimos from Sydney, Australia",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=25649983",
+      "provider": "wikimedia"
+    },
+    "elections-forecaster": {
+      "query": "election results board",
+      "title": "Ravi Parmar, BC NDP candidate for Langford-Juan de Fuca - 52895310339",
+      "creator": "BC NDP",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=133552592",
+      "provider": "wikimedia"
+    },
+    "political-risk-analyst": {
+      "query": "government building briefing",
+      "title": "McGuire Building, Sylva, NC (46586937852)",
+      "creator": "Warren LeMay from Cincinnati, OH, United States",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=77928750",
+      "provider": "wikimedia"
+    },
+    "diplomat-or-foreign-policy-adviser": {
+      "query": "diplomatic conference delegates",
+      "title": "WIPO Member States Approve Diplomatic Conferences for Two Proposed Accords by 900 delegates from WIPO’s 193 Member State",
+      "creator": "WIPO | OMPI",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=145347825",
+      "provider": "wikimedia"
+    },
+    "regulatory-policy-adviser": {
+      "query": "regulatory hearing committee",
+      "title": "Senate Environment and Public Works Committee Hearing - 10 7 2015 (22165522795)",
+      "creator": "Nuclear Regulatory Commission from US",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=70026565",
+      "provider": "wikimedia"
+    },
+    "local-government-officer": {
+      "query": "city council meeting",
+      "title": "City Council meeting, June 9",
+      "creator": "Unknown",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://www.rawpixel.com/image/9658714/image-people-woman-public-domain",
+      "provider": "rawpixel"
+    },
+    "campaign-strategist": {
+      "query": "political campaign rally",
+      "title": "Gubernatorial candidate Jerry Brown speaking at political rally, 1974",
+      "creator": "Los Angeles Times",
+      "license": "BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=126769212",
+      "provider": "wikimedia"
+    },
+    "public-affairs-officer": {
+      "query": "press conference briefing",
+      "title": "Dr Amir Hamoudi Al Saadi (03010865)",
+      "creator": "IAEA Imagebank",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=88921774",
+      "provider": "wikimedia"
+    },
+    "research-physicist": {
+      "query": "physics laboratory experiment",
+      "title": "File:Rutherford Quote.jpg",
+      "creator": "Phillip Capper from Wellington, New Zealand",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=3629058",
+      "provider": "wikimedia"
+    },
+    "research-chemist": {
+      "query": "chemistry laboratory researcher",
+      "title": "GlaxoSmithKline Carbon Neutral Building. Nottingham University Jubilee Campus",
+      "creator": "Michael Thomas",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=116119796",
+      "provider": "wikimedia"
+    },
+    "materials-scientist": {
+      "query": "materials science laboratory",
+      "title": "IMW Rigaku Lab",
+      "creator": "Yevgenia Chvertko",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=145953549",
+      "provider": "wikimedia"
+    },
+    "astronomer-or-astrophysicist": {
+      "query": "observatory telescope astronomer",
+      "title": "HIP 13044 b",
+      "creator": "ESO/L. Calçada",
+      "license": "BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=12096353",
+      "provider": "wikimedia"
+    },
+    "molecular-biologist": {
+      "query": "molecular biology laboratory",
+      "title": "Robert P. Gale in his laboratory",
+      "creator": "Mel Melcon, Los Angeles Times",
+      "license": "BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=130737566",
+      "provider": "wikimedia"
+    },
+    "analytical-chemist": {
+      "query": "analytical chemistry instruments",
+      "title": "<div class='fn'> Osterland Blowpipe Analysis Kit</div>",
+      "creator": "Osterland, Carl",
+      "license": "BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=158333399",
+      "provider": "wikimedia"
+    },
+    "microbiologist": {
+      "query": "microbiology microscope laboratory",
+      "title": "Photomicrograph Brachiopod (1904 - 1906)",
+      "creator": "museumofnewzealand",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://www.rawpixel.com/image/13029822/photomicrograph-brachiopod-1904-1906-james-mcdonald",
+      "provider": "rawpixel"
+    },
+    "environmental-scientist": {
+      "query": "environmental field sampling",
+      "title": "Champs de nodules polymétaliques observés lors de la campagne EDEN (Ifremer 00956-106831 - 54943)",
+      "creator": "Florian Besson (Ifremer Centre Bretagne, REM-GEOOCEAN-ANTIPOD - ZI de la Pointe ",
+      "license": "BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=171384934",
+      "provider": "wikimedia"
+    },
+    "electrical-engineer": {
+      "query": "electrical engineer control panel",
+      "title": "Image from page 234 of 'American engineer and railroad journal' (1893)",
+      "creator": "Internet Archive Book Images",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=183212088",
+      "provider": "wikimedia"
+    },
+    "power-systems-engineer": {
+      "query": "electrical substation engineer",
+      "title": "IEEE Milestone plaque - Star of Laufenburg Interconnection 1958",
+      "creator": "Patrik Tschudin",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=63943096",
+      "provider": "wikimedia"
+    },
+    "mechanical-engineer": {
+      "query": "mechanical engineer workshop",
+      "title": "Mechanical engineering workshop at Arusha Technical College, Tanzania",
+      "creator": "Hilda Raphael",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=190632691",
+      "provider": "wikimedia"
+    },
+    "civil-or-structural-engineer": {
+      "query": "civil engineer construction site",
+      "title": "Summit Bridge - Wolverhampton Level - BCN Old Main Line - Roebuck Lane, Smethwick (7372714458)",
+      "creator": "Elliott Brown from Birmingham, United Kingdom",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=22465295",
+      "provider": "wikimedia"
+    },
+    "aerospace-engineer": {
+      "query": "aerospace engineering assembly",
+      "title": "Ball Aerospace Engineer Larkin Carey Connects Fiber Optic Cables (37768428806)",
+      "creator": "NASA's James Webb Space Telescope from Greenbelt, MD, USA",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=132761446",
+      "provider": "wikimedia"
+    },
+    "chemical-or-process-engineer": {
+      "query": "chemical plant process engineer",
+      "title": "Pueblo Chemical Agent-Destruction Pilot Plant Agent Processing Building (13427888514)",
+      "creator": "PEO ACWA",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=80268782",
+      "provider": "wikimedia"
+    },
+    "manufacturing-engineer": {
+      "query": "manufacturing production line",
+      "title": "002 Production line - car assembly line in General Motors Manufacturing Poland - Gliwice, Poland",
+      "creator": "Marek Ślusarczyk (Tupungato) Photo portfolio",
+      "license": "BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=116381370",
+      "provider": "wikimedia"
+    },
+    "building-services-engineer": {
+      "query": "building services plant room",
+      "title": "The Church of St Mary the Virgin, Twyford, Hampshire (5867317109)",
+      "creator": "Robert Cutts from Bristol, England, UK",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=43766995",
+      "provider": "wikimedia"
+    },
+    "practising-lawyer": {
+      "query": "lawyer office documents",
+      "title": "File:Olyphant PA former PO.jpg",
+      "creator": "Smallbones",
+      "license": "CC0 1.0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=42267350",
+      "provider": "wikimedia"
+    },
+    "patent-attorney": {
+      "query": "patent documents drawings",
+      "title": "Swift & Son's new patent",
+      "creator": "Unknown",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://www.rawpixel.com/image/13962661/swift-sons-new-patent-microscope",
+      "provider": "rawpixel"
+    },
+    "tax-lawyer": {
+      "query": "tax documents desk",
+      "title": "President Coolidge signing tax bill",
+      "creator": "libraryofcongress",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://www.rawpixel.com/image/7003569/president-coolidge-signing-the-tax-bill",
+      "provider": "rawpixel"
+    },
+    "immigration-lawyer": {
+      "query": "immigration office documents",
+      "title": "Officers U.S. Customs Border Protection",
+      "creator": "Unknown",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://www.rawpixel.com/image/8723835/photo-image-public-domain-person-stamp",
+      "provider": "rawpixel"
+    },
+    "paralegal": {
+      "query": "legal research law books",
+      "title": "RS3J5348 (7160087407)",
+      "creator": "Miller Center",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=68585630",
+      "provider": "wikimedia"
+    },
+    "investment-banker": {
+      "query": "investment banking meeting",
+      "title": "Werner Hoyer, European Investment Bank President at the Supporting Syria conference (24697790782)",
+      "creator": "DFID - UK Department for International Development",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=138090295",
+      "provider": "wikimedia"
+    },
+    "equity-research-analyst": {
+      "query": "stock market analysis charts",
+      "title": "Stocks Graph",
+      "creator": "50Fish",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://stocksnap.io/photo/stocks-graph-MEDIALY3UV",
+      "provider": "stocksnap"
+    },
+    "tax-adviser": {
+      "query": "tax advice meeting",
+      "title": "DSC 0595 (4155618861)",
+      "creator": "House GOP Leader",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=85161073",
+      "provider": "wikimedia"
+    },
+    "credit-risk-analyst": {
+      "query": "credit risk analysis",
+      "title": "SS Waratah Algoa Bay",
+      "creator": "John Pons",
+      "license": "BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=162971884",
+      "provider": "wikimedia"
+    },
+    "financial-controller": {
+      "query": "financial reporting office",
+      "title": "Robert F. Hale, the Defense Department's comptroller and chief financial officer, and Jessica L. Wright, acting undersec",
+      "creator": "Secretary of Defense",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=25046462",
+      "provider": "wikimedia"
+    },
+    "software-engineer": {
+      "query": "software developer code screen",
+      "title": "Computer Code",
+      "creator": "One Idea LLC",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://stocksnap.io/photo/computer-code-AWXC4NOFZN",
+      "provider": "stocksnap"
+    },
+    "site-reliability-engineer": {
+      "query": "server room monitoring",
+      "title": "File:Gooi & Vecht Studio, Audio 1 control room with Nuendo 6.5.jpg",
+      "creator": "Marco Raaphorst from The Hague, The Netherlands",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=35149407",
+      "provider": "wikimedia"
+    },
+    "mobile-engineer": {
+      "query": "mobile app development",
+      "title": "Grand Canyon National Park Launches Free Mobile Park App - August 29, 2019 - 48644421647",
+      "creator": "Grand Canyon NPS",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=88936396",
+      "provider": "wikimedia"
+    },
+    "qa-and-test-engineer": {
+      "query": "software testing screen",
+      "title": "Rubin Ready for First Look Observations (iotw2538a)",
+      "creator": "NSF–DOE Vera C. Rubin Observatory/NOIRLab/SLAC/NSF/DOE/AURA/P. Horálek (Institut",
+      "license": "BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=175207098",
+      "provider": "wikimedia"
+    },
+    "statistician": {
+      "query": "statistics charts analysis",
+      "title": "Over- and underrepresentation of information on human deaths in the news media coverage, US media, 2023, OWID chart",
+      "creator": "Our World in Data",
+      "license": "BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=176479267",
+      "provider": "wikimedia"
+    },
+    "operations-researcher": {
+      "query": "operations research modelling",
+      "title": "MAGSCA flight model",
+      "creator": "A. Pollinger",
+      "license": "BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=97438665",
+      "provider": "wikimedia"
+    },
+    "quantitative-analyst": {
+      "query": "quantitative analysis screens",
+      "title": "Flow chart for selection of articles relating olive oil with cardiovascular disease, cancer, type 2 diabetes or all-caus",
+      "creator": "Authors of the study: Miguel A. Martínez-González Carmen Sayón-Orea Vanessa Bull",
+      "license": "BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=143552082",
+      "provider": "wikimedia"
+    },
+    "energy-or-grid-engineer": {
+      "query": "power grid transmission tower",
+      "title": "<div class='fn'> Power Cable</div>",
+      "creator": "Claudio Saraceno",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=71412883",
+      "provider": "wikimedia"
+    },
+    "renewable-energy-engineer": {
+      "query": "wind turbine engineer",
+      "title": "Wind turbines mountains",
+      "creator": "Unknown",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://www.rawpixel.com/image/3282289/free-photo-image-wind-blue-sky-cc0",
+      "provider": "rawpixel"
+    },
+    "solar-design-engineer": {
+      "query": "solar panel array installation",
+      "title": "Hubble solar arrays after Servicing Mission 3B",
+      "creator": "NASA/ESA",
+      "license": "BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=7409403",
+      "provider": "wikimedia"
+    },
+    "transmission-planner": {
+      "query": "electricity transmission lines",
+      "title": "Thailand electricity transmission line ,anime paint , ระบบสายส่งกระแสไฟฟ้าในประเทศไทย ภาพวาดอนิเมะลงสี png",
+      "creator": "Pui108108",
+      "license": "BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=42754308",
+      "provider": "wikimedia"
+    },
+    "pre-construction-manager": {
+      "query": "construction site planning",
+      "title": "Sunset Cerro Armazones",
+      "creator": "ESO/S. Brunier",
+      "license": "BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=12796047",
+      "provider": "wikimedia"
+    },
+    "mining-or-petroleum-engineer": {
+      "query": "oil refinery engineer",
+      "title": "Refinery storage tanks along Houston",
+      "creator": "Carol M Highsmith",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://www.rawpixel.com/image/582587/carol-highsmiths-texas-photograph",
+      "provider": "rawpixel"
+    },
+    "distribution-operations-analyst": {
+      "query": "utility control room",
+      "title": "53 foot reefer home",
+      "creator": "Wikideas1",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=147578963",
+      "provider": "wikimedia"
+    },
+    "maintenance-planner": {
+      "query": "industrial maintenance planning",
+      "title": "File:Hawaii-Based Boeing C-17A Globemaster III Flying Low Over Randolph Road (Rockville, MD) (1352835158).jpg",
+      "creator": "takomabibelot",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=3317423",
+      "provider": "wikimedia"
+    },
+    "water-and-wastewater-engineer": {
+      "query": "water treatment plant",
+      "title": "Weather Station at Feilding Waste Water Treatment Plant",
+      "creator": "William Demchick (Kiwi128)",
+      "license": "BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=20113160",
+      "provider": "wikimedia"
+    },
+    "field-technician": {
+      "query": "field technician equipment",
+      "title": "Campagne GHASS2 - Le navire océanographique Pourquoi pas ? en mer Noire (Ifremer 00737-84912 - 41347)",
+      "creator": "Stephane Lesbats",
+      "license": "BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=160574863",
+      "provider": "wikimedia"
+    },
+    "professor": {
+      "query": "university lecture hall professor",
+      "title": "Hajime Izumi 20241214",
+      "creator": "内閣官房拉致問題対策本部事務局",
+      "license": "BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=179802581",
+      "provider": "wikimedia"
+    },
+    "associate-professor": {
+      "query": "university seminar teaching",
+      "title": "Summer vocational training programs (14888511997)",
+      "creator": "University of the Fraser Valley",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=54109232",
+      "provider": "wikimedia"
+    },
+    "senior-researcher": {
+      "query": "researcher laboratory work",
+      "title": "Crs4 Research Center Scientific Park of Sardinia Polaris 2",
+      "creator": "Pietro Zanarini",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=28107892",
+      "provider": "wikimedia"
+    },
+    "postdoctoral-researcher": {
+      "query": "postdoctoral research laboratory",
+      "title": "Samuel Romes (right), Senior Research",
+      "creator": "usdoe",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://www.rawpixel.com/image/11072889/photo-image-person-public-domain-technology",
+      "provider": "rawpixel"
+    },
+    "lecturer": {
+      "query": "lecturer classroom university",
+      "title": "Auditorium interior",
+      "creator": "Unknown",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://www.rawpixel.com/image/6041588/photo-image-public-domain-room-interior",
+      "provider": "rawpixel"
+    },
+    "research-assistant": {
+      "query": "research assistant laboratory",
+      "title": "<div class='fn'> Diorama showing a chemical laboratory in the early 1700s</div>",
+      "creator": "Unknown",
+      "license": "BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=36207076",
+      "provider": "wikimedia"
+    },
+    "teacher": {
+      "query": "teacher classroom students",
+      "title": "Sustainable Portable Classroom - The Learning Kit",
+      "creator": "Drexel University Design Charrette",
+      "license": "BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=5974089",
+      "provider": "wikimedia"
+    },
+    "subject-tutor": {
+      "query": "tutor student one to one",
+      "title": "Sunset over frozen Lake Nagog - Flickr - Muffet",
+      "creator": "liz west from Boxborough, MA, USA",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=91800070",
+      "provider": "wikimedia"
+    },
+    "vocational-trainer": {
+      "query": "vocational training workshop",
+      "title": "Disability training workshop 2 (10692393155)",
+      "creator": "Department of Foreign Affairs and Trade",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=32167310",
+      "provider": "wikimedia"
+    },
+    "teaching-assistant": {
+      "query": "teaching assistant classroom",
+      "title": "Fulbright Foreign Language Teaching Assistant (FLTA) Mid-Year Conference 2017 (24125825917)",
+      "creator": "Exchanges Photos",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=68982390",
+      "provider": "wikimedia"
+    },
+    "voice-evaluator": {
+      "query": "audio recording headphones studio",
+      "title": "Office Work",
+      "creator": "Vilmos Vagyoczki",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://stocksnap.io/photo/office-work-A4XAPP3ZTK",
+      "provider": "stocksnap"
+    },
+    "general-practitioner": {
+      "query": "medical clinic",
+      "title": "Hard Work at Medical Clinic in Nicaragua",
+      "creator": "DVIDSHUB",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/28650594@N03/2781797739",
+      "provider": "flickr"
+    },
+    "anaesthetist": {
+      "query": "operating theatre",
+      "title": "Nurses in the operating theatre, Royal Brisbane Hospital, August 1969",
+      "creator": "Queensland State Archives",
+      "license": "PDM 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "source": "https://www.flickr.com/photos/60455048@N02/34196999400",
+      "provider": "flickr"
+    },
+    "paediatrician": {
+      "query": "children hospital",
+      "title": "First Lady Melania Trump at the Monroe Carell Jr. Children’s Hospital",
+      "creator": "The White House",
+      "license": "PDM 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "source": "https://www.flickr.com/photos/148748355@N05/42917845974",
+      "provider": "flickr"
+    },
+    "radiologist": {
+      "query": "x-ray scan",
+      "title": "X-ray scan of my mouth",
+      "creator": "on_the_wings",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/33091969@N08/6126897078",
+      "provider": "flickr"
+    },
+    "oncologist": {
+      "query": "hospital treatment room",
+      "title": "Plugged into dialysis",
+      "creator": "newslighter",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/51035571242@N01/523392",
+      "provider": "flickr"
+    },
+    "cardiologist": {
+      "query": "heart monitor",
+      "title": "Heart Monitor",
+      "creator": "Rennett Stowe",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/10393601@N08/2714401733",
+      "provider": "flickr"
+    },
+    "clinical-psychologist": {
+      "query": "counselling office",
+      "title": "Independent-Counsel-Office-Group",
+      "creator": "Unknown authorUnknown author",
+      "license": "BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=72406707",
+      "provider": "wikimedia"
+    },
+    "midwife": {
+      "query": "maternity ward",
+      "title": "Maternity Ward Chad",
+      "creator": "Unknown",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=1843918",
+      "provider": "wikimedia"
+    },
+    "physiotherapist": {
+      "query": "physical therapy",
+      "title": "Toe Physical Therapy",
+      "creator": "emily_hammie",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/23029802@N00/3331705375",
+      "provider": "flickr"
+    },
+    "dietitian": {
+      "query": "healthy food plate",
+      "title": "Beans and Bacon",
+      "creator": "coolmikeol",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/44094498@N03/6632181545",
+      "provider": "flickr"
+    },
+    "legislative-drafter": {
+      "query": "parliament building",
+      "title": "Hungarian Parliament Building by Night",
+      "creator": "Cost3l",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/11473706@N03/11211744594",
+      "provider": "flickr"
+    },
+    "economist-public-policy": {
+      "query": "economy graph",
+      "title": "20110502-NodeXL-Twitter-economy graph",
+      "creator": "Marc_Smith",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/49503165485@N01/5682696838",
+      "provider": "flickr"
+    },
+    "parliamentary-researcher": {
+      "query": "library archive",
+      "title": "brandeis library/archives.",
+      "creator": "k_hargrav",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/86391402@N00/1415524116",
+      "provider": "flickr"
+    },
+    "neuroscientist": {
+      "query": "brain scan",
+      "title": "A computed tomography brain scan showing bilateral basal ganglia calcification",
+      "creator": "Abu-Amero KK, Al-Dhalaan H, Bohlega S, Hellani A, Taylor RW.",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=9099497",
+      "provider": "wikimedia"
+    },
+    "geologist-or-earth-scientist": {
+      "query": "rock formation field",
+      "title": "Pyritized brachiopods (Silica Formation, Middle Devonian; quarry in Sylvania area, Lucas County, northwestern Ohio, USA)",
+      "creator": "James St. John",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/47445767@N05/15522841836",
+      "provider": "flickr"
+    },
+    "laboratory-scientist": {
+      "query": "laboratory bench",
+      "title": "Laboratory Bench Sheet",
+      "creator": "XericX",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/32861178@N00/17147423301",
+      "provider": "flickr"
+    },
+    "control-systems-engineer": {
+      "query": "control room",
+      "title": "In the Control Room",
+      "creator": "NASA Goddard Photo and Video",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/24662369@N07/8665952824",
+      "provider": "flickr"
+    },
+    "automation-and-robotics-engineer": {
+      "query": "robot factory",
+      "title": "Invalid Robot Factory",
+      "creator": "Aleksi Pihkanen",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/61171798@N00/4467056230",
+      "provider": "flickr"
+    },
+    "electrical-design-technician": {
+      "query": "electrical wiring",
+      "title": "Electrical wire",
+      "creator": "blmurch",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/82439748@N00/3261767892",
+      "provider": "flickr"
+    },
+    "barrister-or-litigator": {
+      "query": "courtroom",
+      "title": "Courtroom",
+      "creator": "srqpix",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/85549619@N00/4312159033",
+      "provider": "flickr"
+    },
+    "corporate-and-m-and-a-lawyer": {
+      "query": "business meeting",
+      "title": "TriCounty Council for Southern Maryland's Business Meeting",
+      "creator": "MDGovpics",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/64018555@N03/8434513189",
+      "provider": "flickr"
+    },
+    "compliance-officer": {
+      "query": "office documents",
+      "title": "Comparing Office document renderings",
+      "creator": "Kai Hendry",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/16105436@N00/188626785",
+      "provider": "flickr"
+    },
+    "in-house-counsel": {
+      "query": "law books",
+      "title": "law books",
+      "creator": "j3net",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/10799299@N00/6902576564",
+      "provider": "flickr"
+    },
+    "employment-lawyer": {
+      "query": "office desk meeting",
+      "title": "New office",
+      "creator": "Phillie Casablanca",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/19451080@N00/3344142642",
+      "provider": "flickr"
+    },
+    "data-protection-officer": {
+      "query": "server room",
+      "title": "Centaur server room",
+      "creator": "viagallery.com",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/15932083@N05/2293424530",
+      "provider": "flickr"
+    },
+    "qualified-accountant": {
+      "query": "calculator spreadsheet",
+      "title": "Accounting Finance",
+      "creator": "Wilfred Iven",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://stocksnap.io/photo/accounting-finance-JONMP7TPGK",
+      "provider": "stocksnap"
+    },
+    "quantitative-finance-researcher": {
+      "query": "stock charts",
+      "title": "the accidental missionary",
+      "creator": "greg westfall.",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/37129284@N02/3874341367",
+      "provider": "flickr"
+    },
+    "actuary": {
+      "query": "insurance paperwork",
+      "title": "Project 365 #189: 080709 Big Brother Got Something Right",
+      "creator": "comedy_nose",
+      "license": "PDM 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "source": "https://www.flickr.com/photos/23408922@N07/3701849492",
+      "provider": "flickr"
+    },
+    "portfolio-manager": {
+      "query": "financial district",
+      "title": "New York City, Lower Manhattan, Financial District, 26 Wall Street : Federal Hall National Memorial, J.Q.A. Ward's 1882 ",
+      "creator": "(vincent desjardins)",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/44613506@N07/5421578112",
+      "provider": "flickr"
+    },
+    "auditor": {
+      "query": "paperwork review",
+      "title": "Hand Made 3D",
+      "creator": "Criterion",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/95411052@N00/4520860331",
+      "provider": "flickr"
+    },
+    "bookkeeper": {
+      "query": "accounting ledger",
+      "title": "Account Ledger of Haji Najaf bin Ghalib 1909 - 1916 ، ١٣٢٧ - ١٣٣٥ هـ دفتر حساب الحاج نجف بن غالب",
+      "creator": "Binghalib0",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=172982925",
+      "provider": "wikimedia"
+    },
+    "machine-learning-engineer": {
+      "query": "computer workstation",
+      "title": "SMBND Peter Parker Apartment - Computer Workstation",
+      "creator": "Favre1fan93",
+      "license": "BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=194885354",
+      "provider": "wikimedia"
+    },
+    "data-scientist": {
+      "query": "data visualisation",
+      "title": "'The BBC is an incredible bargain' (lo-fi) data visualisation",
+      "creator": "Ste and Jo",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/28225379@N00/4408874847",
+      "provider": "flickr"
+    },
+    "security-engineer": {
+      "query": "computer security",
+      "title": "Computer security old school",
+      "creator": "sridgway",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/68132273@N00/5695096585",
+      "provider": "flickr"
+    },
+    "distributed-systems-engineer": {
+      "query": "data center",
+      "title": "Data Center Network Core",
+      "creator": "motleypixel",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/16894864@N05/6239564720",
+      "provider": "flickr"
+    },
+    "front-end-engineer": {
+      "query": "web design",
+      "title": "sketchbook(web) web design",
+      "creator": "vladocar",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/44877747@N00/3273456654",
+      "provider": "flickr"
+    },
+    "data-engineer": {
+      "query": "computer code",
+      "title": "Computer Code",
+      "creator": "One Idea LLC",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://stocksnap.io/photo/computer-code-AWXC4NOFZN",
+      "provider": "stocksnap"
+    },
+    "database-administrator": {
+      "query": "server rack",
+      "title": "Google early server rack",
+      "creator": "leokoivulehto",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/41664750@N00/2437695125",
+      "provider": "flickr"
+    },
+    "technical-writer": {
+      "query": "writing desk computer",
+      "title": "Always Writing",
+      "creator": "mrsdkrebs",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/56041749@N02/6812988091",
+      "provider": "flickr"
+    },
+    "mathematician": {
+      "query": "blackboard equations",
+      "title": "Students study an equation on a chalk board",
+      "creator": "simpleinsomnia",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/95329455@N02/11125348744",
+      "provider": "flickr"
+    },
+    "cryptographer": {
+      "query": "encryption code",
+      "title": "Code",
+      "creator": "Anonymous Account",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/37053322@N00/2291139919",
+      "provider": "flickr"
+    },
+    "biostatistician": {
+      "query": "medical research data",
+      "title": "ESO publication statistics compared to other observatories",
+      "creator": "European Southern Observatory",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/51207680@N04/5612784687",
+      "provider": "flickr"
+    },
+    "econometrician": {
+      "query": "economic charts",
+      "title": "September Jobs Report - Private Sector Jobs",
+      "creator": "Speaker Nancy Pelosi",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/11461909@N06/6220560872",
+      "provider": "flickr"
+    },
+    "data-analyst": {
+      "query": "dashboard analytics",
+      "title": "Working/sketching during frustrating meeting",
+      "creator": "juhansonin",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/38869431@N00/475528035",
+      "provider": "flickr"
+    },
+    "principal-investigator": {
+      "query": "research laboratory",
+      "title": "RDECOM leaders tour Army Research Laboratory facilities",
+      "creator": "U.S. Army Combat Capabilities Development Command",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/34402227@N03/8170069548",
+      "provider": "flickr"
+    },
+    "doctoral-researcher": {
+      "query": "student studying",
+      "title": "Student studying",
+      "creator": "UBC Learning Commons",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/56866338@N06/8726823600",
+      "provider": "flickr"
+    },
+    "examiner-or-assessor": {
+      "query": "exam hall",
+      "title": "exam hall",
+      "creator": "michael pollak",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/22294215@N06/14399457767",
+      "provider": "flickr"
+    },
+    "curriculum-designer": {
+      "query": "school books",
+      "title": "Texas School Book Depository, Dealey Paza, Dallas, Texas 1309301131",
+      "creator": "Patrick Feller",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/32345848@N07/10994118783",
+      "provider": "flickr"
+    },
+    "test-preparation-instructor": {
+      "query": "classroom lecture",
+      "title": "Classroom lecture in Santiago, Dominican Republic",
+      "creator": "Ken_Mayer",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/14529688@N08/3519982628",
+      "provider": "flickr"
+    },
+    "translator": {
+      "query": "dictionary books",
+      "title": "Spanish dictionary pages up into the air",
+      "creator": "Horia Varlan",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/10361931@N06/4268897748",
+      "provider": "flickr"
+    },
+    "interpreter": {
+      "query": "conference headset",
+      "title": "Headset",
+      "creator": "rainerstropek@yahoo.com",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/76164541@N06/10571417615",
+      "provider": "flickr"
+    },
+    "subtitler-or-localiser": {
+      "query": "video editing",
+      "title": "Post-interview video editing with Final Cut Pro 应用Final Cut Pro软件对采访视频的后期编辑",
+      "creator": "mobilechina2007",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/8049856@N03/532594871",
+      "provider": "flickr"
+    },
+    "terminologist": {
+      "query": "reference books",
+      "title": "my old schoolbooks, phrenology, reference books",
+      "creator": "Muffet",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/53133240@N00/8972804",
+      "provider": "flickr"
+    },
+    "copy-editor-or-proofreader": {
+      "query": "editing manuscript",
+      "title": "Mr. William Shakespeares Comedies, Histories & Tragedies [Title page]",
+      "creator": "Boston Public Library",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/24029425@N06/4604377899",
+      "provider": "flickr"
+    },
+    "transcriptionist": {
+      "query": "typing keyboard",
+      "title": "Touch-typing keyboard finger layout - QWERTY",
+      "creator": "eugeniurotari",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://www.flickr.com/photos/147382244@N06/49884000896",
+      "provider": "flickr"
+    }
+  }
+}

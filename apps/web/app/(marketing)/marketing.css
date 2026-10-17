@@ -1198,3 +1198,309 @@
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+/* M-05 brief, per role -------------------------------------------------------------------- */
+
+/* Walden's page shape: a photograph under a navy wash with white serif over it, then bands of
+   paper and pale teal down the page, 64px of air each, square corners on every image.
+
+   Handshake runs the same company video at the top of all sixteen of their roles. This band
+   carries a photograph of the work itself, freely licensed, credited at the foot of the page.
+   Mobile first: the band is 320px tall at 390px and 420px from 768px up. */
+.mk-brief-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  min-height: 320px;
+  margin-bottom: var(--pa-space-12);
+  padding: var(--pa-space-8) var(--pa-space-6);
+  background: var(--pa-brand);
+  color: var(--pa-on-brand);
+}
+.mk-brief-hero__image {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+}
+.mk-brief-hero__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* The wash is what makes white type legible over any photograph the catalogue happens to hold,
+     and what stops a hundred different pictures reading as a hundred different brands. */
+  opacity: 0.32;
+}
+/* Two scrims: one up from the foot for the rate and the action, one in from the side the text
+   starts on. Together they hold white above 4.5:1 whatever the photograph is doing underneath. */
+.mk-brief-hero__image::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, var(--pa-brand) 10%, transparent 70%),
+    linear-gradient(to right, var(--pa-brand) 15%, transparent 85%);
+}
+.mk-brief-hero__text {
+  max-width: 34rem;
+}
+.mk-brief-hero__eyebrow {
+  margin: 0 0 var(--pa-space-2);
+  font-size: var(--pa-text-14);
+  font-weight: var(--pa-weight-medium);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+/* The page's own heading colour would put navy on a navy band, so every line in here takes the
+   band's colour explicitly. */
+.mk-brief-hero__title {
+  margin: 0;
+  color: inherit;
+  font-family: var(--pa-font-serif);
+  font-weight: var(--pa-weight-bold);
+  font-size: var(--pa-text-30);
+  line-height: var(--pa-leading-tight);
+}
+.mk-brief-hero p {
+  color: inherit;
+}
+.mk-brief-hero__stakes {
+  margin: var(--pa-space-3) 0 0;
+  font-size: var(--pa-text-18);
+  line-height: var(--pa-leading-body);
+}
+.mk-brief-hero__rate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--pa-space-3);
+  margin: var(--pa-space-6) 0 0;
+}
+.mk-brief-hero__rate-figure {
+  font-size: var(--pa-text-24);
+  font-weight: var(--pa-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+.mk-brief-hero__rate-link {
+  color: inherit;
+  font-size: var(--pa-text-16);
+  text-underline-offset: 3px;
+}
+.mk-brief-hero__status {
+  margin: var(--pa-space-2) 0 var(--pa-space-6);
+  font-size: var(--pa-text-16);
+}
+.mk-brief-hero__action {
+  align-self: flex-start;
+}
+
+.mk-brief-work {
+  margin-bottom: var(--pa-space-12);
+}
+.mk-brief-work__title,
+.mk-brief-who__title,
+.mk-brief-more__title {
+  font-family: var(--pa-font-serif);
+  font-weight: var(--pa-weight-bold);
+  font-size: var(--pa-text-30);
+  line-height: var(--pa-leading-tight);
+  margin: 0 0 var(--pa-space-6);
+}
+.mk-brief-work__list {
+  display: grid;
+  gap: var(--pa-space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+.mk-brief-work__list > li {
+  padding-top: var(--pa-space-4);
+  border-top: 1px solid var(--pa-line-strong);
+}
+.mk-brief-work__n {
+  margin: 0 0 var(--pa-space-2);
+  color: var(--pa-brand-text);
+  font-size: var(--pa-text-14);
+  font-weight: var(--pa-weight-medium);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}
+.mk-brief-work__name {
+  margin: 0 0 var(--pa-space-2);
+  font-size: var(--pa-text-20);
+  font-weight: var(--pa-weight-medium);
+  line-height: var(--pa-leading-subhead);
+}
+.mk-brief-work__body {
+  margin: 0;
+  font-size: var(--pa-text-17);
+  line-height: var(--pa-leading-body);
+  color: var(--pa-ink-700);
+}
+
+.mk-brief-who {
+  display: grid;
+  gap: var(--pa-space-8);
+  margin-bottom: var(--pa-space-12);
+  padding: var(--pa-space-8) var(--pa-space-6);
+  background: var(--pa-surface-sunk);
+}
+.mk-brief-who__title {
+  font-size: var(--pa-text-24);
+  margin-bottom: var(--pa-space-3);
+}
+.mk-brief-who__bar {
+  margin: 0;
+  font-size: var(--pa-text-20);
+  line-height: var(--pa-leading-subhead);
+}
+.mk-brief-who__note {
+  margin: var(--pa-space-2) 0 0;
+  font-size: var(--pa-text-16);
+  color: var(--pa-ink-600);
+}
+
+.mk-brief-more {
+  margin-top: var(--pa-space-12);
+}
+.mk-brief-credit {
+  margin: var(--pa-space-8) 0 0;
+  font-size: var(--pa-text-14);
+  color: var(--pa-ink-600);
+}
+
+@media (min-width: 768px) {
+  .mk-brief-hero {
+    min-height: 420px;
+    padding: var(--pa-space-12) var(--pa-space-8);
+  }
+  .mk-brief-hero__title {
+    font-size: var(--pa-text-48);
+  }
+  .mk-brief-work__list {
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--pa-space-6);
+  }
+  .mk-brief-who {
+    grid-template-columns: 1fr 1fr;
+    padding: var(--pa-space-12) var(--pa-space-8);
+  }
+}
+
+/* The hero sits above the two-column split, so it gets the full content width rather than the
+   two thirds the main column would leave it. Walden gives a programme page the same treatment. */
+.mk-brief-hero + .mk-listing {
+  margin-top: 0;
+}
+/* Siblings share the brief card, but inside the main column, which is narrower than the home
+   grid: let the cards decide how many fit rather than forcing three. */
+.mk-brief-more .mk-briefs__grid {
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+}
+
+/* Handshake put the facts in a thin icon rail beside the body. They belong in the band, next to
+   the rate, where the first glance lands. */
+.mk-brief-hero__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pa-space-2) var(--pa-space-4);
+  margin: var(--pa-space-3) 0 var(--pa-space-6);
+  padding: 0;
+  list-style: none;
+  font-size: var(--pa-text-16);
+}
+.mk-brief-hero__facts > li + li::before {
+  content: '·';
+  margin-right: var(--pa-space-4);
+}
+.mk-brief-overview {
+  margin-bottom: var(--pa-space-12);
+  max-width: var(--pa-reading-measure);
+}
+.mk-brief-overview__p {
+  margin: 0 0 var(--pa-space-4);
+  font-size: var(--pa-text-18);
+  line-height: var(--pa-leading-reading);
+}
+.mk-brief-who__list,
+.mk-brief-pay__list {
+  margin: var(--pa-space-3) 0 0;
+  padding-left: var(--pa-space-4);
+  font-size: var(--pa-text-17);
+  line-height: var(--pa-leading-body);
+}
+.mk-brief-who__list > li,
+.mk-brief-pay__list > li {
+  margin-bottom: var(--pa-space-2);
+}
+.mk-brief-pay {
+  margin-bottom: var(--pa-space-12);
+  max-width: var(--pa-reading-measure);
+}
+.mk-brief-pay__list {
+  padding-left: var(--pa-space-6);
+}
+.mk-brief-steps {
+  margin-bottom: var(--pa-space-12);
+}
+.mk-brief-steps__list {
+  display: grid;
+  gap: var(--pa-space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mk-brief-steps__list > li {
+  padding: var(--pa-space-4) var(--pa-space-4) var(--pa-space-6);
+  background: var(--pa-surface);
+  border: 1px solid var(--pa-line);
+}
+.mk-brief-steps__name {
+  margin: 0 0 var(--pa-space-2);
+  font-size: var(--pa-text-18);
+  font-weight: var(--pa-weight-medium);
+  line-height: var(--pa-leading-subhead);
+}
+
+@media (min-width: 768px) {
+  .mk-brief-steps__list {
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--pa-space-4);
+  }
+}
+.mk-brief-does {
+  margin: 0;
+  padding-left: var(--pa-space-6);
+  font-size: var(--pa-text-17);
+  line-height: var(--pa-leading-body);
+  max-width: var(--pa-reading-measure);
+}
+.mk-brief-does > li {
+  margin-bottom: var(--pa-space-3);
+}
+
+/* Handshake's header: the pay, the hedge under it, the education levels, then the chip row. */
+.mk-brief-hero__qualifier {
+  margin: 0;
+  font-size: var(--pa-text-16);
+  opacity: 0.85;
+}
+.mk-brief-hero__education {
+  margin: var(--pa-space-4) 0 0;
+  font-size: var(--pa-text-16);
+}
+.mk-brief-quals,
+.mk-brief-auth {
+  margin-bottom: var(--pa-space-12);
+  max-width: var(--pa-reading-measure);
+}
+.mk-brief-does ul {
+  margin: var(--pa-space-2) 0 0;
+  padding-left: var(--pa-space-6);
+  list-style: circle;
+}
+.mk-brief-does ul > li {
+  margin-bottom: var(--pa-space-1);
+}

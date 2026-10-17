@@ -8,8 +8,13 @@
     "eyebrow": "Brief",
     "title": "No brief is published at this address",
     "status": "Not open · No briefs have been published yet",
-    "lede": ["When a brief is published here, every fact you need to decide will sit above its description: rate and unit, hours, length, notice period, qualification pay, eligibility, Work log policy and client sector."],
-    "secondary": { "href": "/briefs", "label": "Open briefs" }
+    "lede": [
+      "When a brief is published here, every fact you need to decide will sit above its description: rate and unit, hours, length, notice period, qualification pay, eligibility, Work log policy and client sector."
+    ],
+    "secondary": {
+      "href": "/briefs",
+      "label": "Open briefs"
+    }
   },
   "sections": [
     {
@@ -20,15 +25,77 @@
       "blocks": [
         {
           "dl": [
-            { "term": "Rate", "def": "The rate and its unit, with a link to how it was set." },
-            { "term": "Hours", "def": "Expected hours a week." },
-            { "term": "Length", "def": "Expected length of the engagement." },
-            { "term": "Notice", "def": { "gate": ["C2"], "key": "M-05.facts.notice", "live": "The notice period, or wind-down pay for it.", "prelive": "Planned: the notice period, or wind-down pay for it. A shorter period is shown with its reason." } },
-            { "term": "Rate Lock", "def": { "gate": ["C3"], "key": "M-05.facts.rate-lock", "live": "This rate cannot go down during the engagement.", "prelive": "Planned: the rate will not go down during the engagement." } },
-            { "term": "Qualification", "def": { "gate": ["C1"], "key": "M-05.facts.qualification", "live": "Paid, with the estimate, the rate and the cap.", "prelive": "Planned: paid, with the estimate, the rate and the cap shown." } },
-            { "term": "Eligibility", "def": "Countries, and whether work authorisation is required." },
-            { "term": "Work log", "def": { "gate": ["C9"], "key": "M-05.facts.work-log", "live": "Output only. No screen, audio or keystroke capture, unless proctoring is disclosed here.", "prelive": "Planned: output only, with no screen, audio or keystroke capture; any client-required proctoring disclosed here." } },
-            { "term": "Client", "def": { "gate": ["C13"], "key": "M-05.facts.client", "live": "The client's sector, and the name as soon as contracts allow.", "prelive": "Planned: the client's sector, and the name as soon as contracts allow." } }
+            {
+              "term": "Rate",
+              "def": "The rate and its unit, with a link to how it was set."
+            },
+            {
+              "term": "Hours",
+              "def": "Expected hours a week."
+            },
+            {
+              "term": "Length",
+              "def": "Expected length of the engagement."
+            },
+            {
+              "term": "Notice",
+              "def": {
+                "gate": [
+                  "C2"
+                ],
+                "key": "M-05.facts.notice",
+                "live": "The notice period, or wind-down pay for it.",
+                "prelive": "Planned: the notice period, or wind-down pay for it. A shorter period is shown with its reason."
+              }
+            },
+            {
+              "term": "Rate Lock",
+              "def": {
+                "gate": [
+                  "C3"
+                ],
+                "key": "M-05.facts.rate-lock",
+                "live": "This rate cannot go down during the engagement.",
+                "prelive": "Planned: the rate will not go down during the engagement."
+              }
+            },
+            {
+              "term": "Qualification",
+              "def": {
+                "gate": [
+                  "C1"
+                ],
+                "key": "M-05.facts.qualification",
+                "live": "Paid, with the estimate, the rate and the cap.",
+                "prelive": "Planned: paid, with the estimate, the rate and the cap shown."
+              }
+            },
+            {
+              "term": "Eligibility",
+              "def": "Countries, and whether work authorisation is required."
+            },
+            {
+              "term": "Work log",
+              "def": {
+                "gate": [
+                  "C9"
+                ],
+                "key": "M-05.facts.work-log",
+                "live": "Output only. No screen, audio or keystroke capture, unless proctoring is disclosed here.",
+                "prelive": "Planned: output only, with no screen, audio or keystroke capture; any client-required proctoring disclosed here."
+              }
+            },
+            {
+              "term": "Client",
+              "def": {
+                "gate": [
+                  "C13"
+                ],
+                "key": "M-05.facts.client",
+                "live": "The client's sector, and the name as soon as contracts allow.",
+                "prelive": "Planned: the client's sector, and the name as soon as contracts allow."
+              }
+            }
           ]
         }
       ]
@@ -44,13 +111,32 @@
           "list": [
             "Start: name, email and a professional profile link. Unpaid, a minute or two.",
             "Profile and credentials: done once, reused for every brief.",
-            { "gate": ["C1"], "key": "M-05.checklist.qualification", "live": "Paid qualification: at the stated rate, actual time up to the cap.", "prelive": "Paid qualification: planned to be paid at the stated rate, actual time up to the cap." },
-            { "gate": ["C8"], "key": "M-05.checklist.decision", "live": "Decision: a person decides, and you get a reason or a score band either way.", "prelive": "Decision: planned to be made by a person, with a reason or a score band either way." }
+            {
+              "gate": [
+                "C1"
+              ],
+              "key": "M-05.checklist.qualification",
+              "live": "Paid qualification: at the stated rate, actual time up to the cap.",
+              "prelive": "Paid qualification: planned to be paid at the stated rate, actual time up to the cap."
+            },
+            {
+              "gate": [
+                "C8"
+              ],
+              "key": "M-05.checklist.decision",
+              "live": "Decision: a person decides, and you get a reason or a score band either way.",
+              "prelive": "Decision: planned to be made by a person, with a reason or a score band either way."
+            }
           ],
           "ordered": true
         }
       ],
-      "links": [{ "href": "/how-it-works", "label": "What each step involves" }]
+      "links": [
+        {
+          "href": "/how-it-works",
+          "label": "What each step involves"
+        }
+      ]
     },
     {
       "id": "contract",
@@ -60,14 +146,21 @@
       "blocks": [
         {
           "p": {
-            "gate": ["C19"],
+            "gate": [
+              "C19"
+            ],
             "key": "M-05.contract.read-first",
             "live": "Read the full agreement before you apply.",
             "prelive": "The practitioner agreement is published as a draft so you can read it before applying. It is pending legal review."
           }
         }
       ],
-      "links": [{ "href": "/agreement", "label": "Read the draft agreement" }]
+      "links": [
+        {
+          "href": "/agreement",
+          "label": "Read the draft agreement"
+        }
+      ]
     }
   ],
   "strings": {
@@ -80,6 +173,58 @@
     "rail.consent": "Applying will mean agreeing to the practitioner agreement and the privacy notice. Both are drafts today; read them first.",
     "rail.submit": "Apply",
     "rail.agreement": "Practitioner agreement (draft)",
-    "rail.privacy": "Privacy notice (draft)"
+    "rail.privacy": "Privacy notice (draft)",
+    "role.who.title": "Who you are",
+    "role.who.note": "We check the credential against the register that holds it, not against a CV.",
+    "role.tools.title": "What you already use",
+    "role.tools.note": "You are never asked to buy a tool, or to use ours instead of yours.",
+    "role.similar.title": "Other roles in this field",
+    "role.see": "See brief",
+    "role.credit": "Photograph by",
+    "role.creditSource": "source",
+    "role.creditAnon": "Photograph:",
+    "role.facts.remote": "Remote",
+    "role.facts.hours": "Part-time",
+    "role.facts.basis": "Flexible hours",
+    "role.facts.contract": "Contract, not employment",
+    "role.overview.title": "Overview",
+    "role.overview.2": "This is ongoing, brief-based work that can be done alongside",
+    "role.steps.title": "The application process",
+    "role.steps.1": "Apply in three fields",
+    "role.steps.1b": "Name, email and one link. Two minutes.",
+    "role.steps.2": "We check your credential",
+    "role.steps.2b": "Against the register that holds it, not against a CV.",
+    "role.steps.3": "Qualify on a real brief",
+    "role.steps.3b": "Paid, at the rate, from the first minute.",
+    "role.steps.4": "Join the panel",
+    "role.steps.4b": "Take briefs in your field as they open.",
+    "role.apply": "Apply now",
+    "role.who.years": "years or more in",
+    "role.who.yearsIn": ", in current practice.",
+    "role.who.titles": "In a post such as",
+    "role.who.titlesEnd": ", or the equivalent.",
+    "role.who.bar": "Qualified:",
+    "role.rate.qualifier": "Depending on the brief",
+    "role.facts.where": "Open worldwide",
+    "role.overview.1a": "Pantheons AI is looking for",
+    "role.overview.1b": "to judge what AI models say about their field, through flexible, hourly contract work. This is not a traditional job. You read AI-generated answers and say where they would be",
+    "role.details.title": "Details",
+    "role.details.1a": "The work is judging and writing. You read model answers on",
+    "role.details.1b": "against the real procedure and say which is better and exactly why, or you write the standard the model is measured against. Real work, such as producing",
+    "role.details.1c": "and",
+    "role.details.1d": ", in a structured, brief-based format.",
+    "role.details.2": "Fully remote with a flexible, asynchronous schedule and no minimum hour requirement. Most people work approximately 5 to 15 hours a week while on an active brief.",
+    "role.details.3": "Placement depends on the briefs open in your panel, with consideration for future briefs as they are published.",
+    "role.quals.title": "Qualifications",
+    "role.quals.years": "At least",
+    "role.quals.yearsIn": "years of professional experience",
+    "role.quals.rolesSuch": ", in roles such as:",
+    "role.quals.tools": "Ability to work from one or more of the following:",
+    "role.quals.workflows": "Ability to independently complete workflows such as:",
+    "role.quals.education": "Degree or professional qualification required, as listed at the top of this brief.",
+    "role.quals.soft": "Strong written communication skills, attention to detail, and the ability to work independently and asynchronously.",
+    "role.auth.title": "Work authorization information",
+    "role.auth.body": "You work as an independent contractor, not an employee, and you are responsible for your own tax and for your right to take contract work where you live. We pay in every country our payment provider reaches. We do not sponsor visas. Holding a student visa does not by itself stop you taking a brief, but your institution may have its own rules, so check with them first.",
+    "role.auth.link": "Where we can pay, and who can apply"
   }
 }

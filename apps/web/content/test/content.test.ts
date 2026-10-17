@@ -143,6 +143,49 @@ describe('content catalogues', () => {
       expect(fields).toEqual([...new Set(fields)]);
     });
 
+    it('writes the brief copy once per field, not once per role', () => {
+      const brief = read('brief-fields.json') as { fields: Record<string, { stakes: string; work: Record<string, string>; tools: string }> };
+      const missing = rates.fields.filter((f) => !brief.fields[f.slug]);
+      expect(missing.map((f) => f.slug)).toEqual([]);
+      for (const [slug, entry] of Object.entries(brief.fields)) {
+        expect(entry.stakes.length, slug).toBeGreaterThan(20);
+        expect(Object.keys(entry.work).sort(), slug).toEqual(['judge', 'question', 'standard']);
+        expect(entry.tools.length, slug).toBeGreaterThan(10);
+      }
+    });
+
+    // Every photograph on the site is somebody's work, used under a licence that allows it. The
+    // page credits each one, so each one has to carry a licence and the page it came from.
+    it('credits every photograph with a licence and a source', () => {
+      const images = read('brief-images.json') as { images: Record<string, { license: string; licenseUrl: string; source: string }> };
+      const bad = Object.entries(images.images).filter(
+        ([, v]) => !/^(CC0|PDM|BY)\b/i.test(v.license) || !v.licenseUrl.startsWith('http') || !v.source.startsWith('http'),
+      );
+      expect(bad.map(([k]) => k)).toEqual([]);
+    });
+
+    it('files every photograph under a role in the catalogue', () => {
+      const images = read('brief-images.json') as { images: Record<string, unknown> };
+      const slugs = new Set(rates.roles.map((r) => r.slug));
+      expect(Object.keys(images.images).filter((k) => !slugs.has(k))).toEqual([]);
+    });
+
+    it('writes what the work is for every role, not one template for all of them', () => {
+      const detail = read('brief-roles.json') as {
+        roles: Record<string, { lede: string; titles: string[]; tools: string[]; workflows: string[]; outputs: string[] }>;
+      };
+      expect(Object.keys(detail.roles).sort()).toEqual(rates.roles.map((r) => r.slug).sort());
+      // Two roles sharing a lede would mean a template wrote it rather than somebody in the field.
+      const ledes = Object.values(detail.roles).map((r) => r.lede);
+      expect(ledes).toEqual([...new Set(ledes)]);
+      for (const [slug, r] of Object.entries(detail.roles)) {
+        for (const list of [r.titles, r.tools, r.workflows, r.outputs]) {
+          expect(list.length, slug).toBeGreaterThan(1);
+          expect(list.every((x) => x.trim().length > 2), slug).toBe(true);
+        }
+      }
+    });
+
     // A posted band is a decision about what we will pay. A Ledger figure is a measurement of what
     // was paid. Reading one as the other is the misreading this catalogue exists to prevent.
     it('never cites one of our own figures as the source of a band', () => {

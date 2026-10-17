@@ -1,0 +1,3307 @@
+{
+  "_source": "What each role actually does, one entry per role. Written against the shape the market uses for a listing (Handshake AI name the tools and the equivalent job titles, Alignerr split the page into what you will do and who you are), so a specialist can tell in ten seconds whether the brief is for them. `lede` is the one line that only somebody in the role would write. `titles` are the posts a person in this role holds. `tools` are what they already use; owning any of them is never a condition. `workflows` are the pieces of the job a brief is built from, and `outputs` what the work produces. `years` is the minimum time in practice.",
+  "roles": {
+    "practising-physician": {
+      "lede": "You see patients whose presentation does not match the textbook, and you know which confident answer would have hurt them.",
+      "years": 3,
+      "titles": [
+        "Consultant physician",
+        "Attending physician",
+        "Specialty registrar"
+      ],
+      "tools": [
+        "NICE and specialty guidelines",
+        "The BNF or your national formulary",
+        "Your trust's clinical pathways"
+      ],
+      "workflows": [
+        "Differential diagnosis and investigation",
+        "Prescribing and interaction checks",
+        "Discharge and follow-up advice"
+      ],
+      "outputs": [
+        "reference answers to clinical questions",
+        "safety-netting wording"
+      ],
+      "who": "doctors in current clinical practice",
+      "domain": "in clinical practice",
+      "equivalent": "Or equivalent posts in a hospital, clinic or health system"
+    },
+    "general-practitioner": {
+      "lede": "You take undifferentiated problems in ten minutes and decide which of them cannot wait.",
+      "years": 3,
+      "titles": [
+        "GP partner",
+        "Salaried GP",
+        "Family physician"
+      ],
+      "tools": [
+        "NICE CKS",
+        "Your practice's referral criteria",
+        "Shared decision aids"
+      ],
+      "workflows": [
+        "Undifferentiated presentation triage",
+        "Two-week-wait referral decisions",
+        "Long-term condition review"
+      ],
+      "outputs": [
+        "ten-minute consultation answers",
+        "red-flag lists"
+      ],
+      "who": "GPs and family doctors seeing undifferentiated patients",
+      "domain": "in general or family practice",
+      "equivalent": "Or equivalent posts in primary care"
+    },
+    "surgeon": {
+      "lede": "You know which complication a confident summary leaves out, because you have had to manage it.",
+      "years": 3,
+      "titles": [
+        "Consultant surgeon",
+        "Attending surgeon",
+        "Surgical registrar"
+      ],
+      "tools": [
+        "Operative notes and logbooks",
+        "The WHO surgical safety checklist",
+        "Enhanced recovery protocols"
+      ],
+      "workflows": [
+        "Consent and risk discussion",
+        "Theatre list planning",
+        "Post-operative complication review"
+      ],
+      "outputs": [
+        "pre-operative assessments",
+        "operative plans"
+      ],
+      "who": "surgeons with an operating list",
+      "domain": "in surgical practice",
+      "equivalent": "Or equivalent surgical posts"
+    },
+    "anaesthetist": {
+      "lede": "You work in the margin between a dose that holds a patient still and a dose that stops them breathing.",
+      "years": 3,
+      "titles": [
+        "Consultant anaesthetist",
+        "Anesthesiologist",
+        "Anaesthetic registrar"
+      ],
+      "tools": [
+        "Difficult airway guidelines",
+        "Drug dosing and infusion calculators",
+        "Perioperative monitoring records"
+      ],
+      "workflows": [
+        "Pre-operative risk assessment",
+        "Airway management planning",
+        "Perioperative drug calculation"
+      ],
+      "outputs": [
+        "airway and induction plans",
+        "dosing checks"
+      ],
+      "who": "anaesthetists working theatre and critical care lists",
+      "domain": "in anaesthesia or perioperative care",
+      "equivalent": "Or equivalent anaesthetic posts"
+    },
+    "emergency-physician": {
+      "lede": "You decide in minutes, on incomplete information, and you know which shortcut kills.",
+      "years": 3,
+      "titles": [
+        "Consultant in emergency medicine",
+        "Attending, emergency department",
+        "EM registrar"
+      ],
+      "tools": [
+        "Triage and early warning scores",
+        "Resuscitation algorithms",
+        "Departmental escalation protocols"
+      ],
+      "workflows": [
+        "Triage and initial resuscitation",
+        "Time-critical imaging decisions",
+        "Admit or discharge calls"
+      ],
+      "outputs": [
+        "triage decisions",
+        "disposition advice"
+      ],
+      "who": "emergency physicians working a department rota",
+      "domain": "in emergency medicine",
+      "equivalent": "Or equivalent posts in emergency or acute care"
+    },
+    "paediatrician": {
+      "lede": "You work in weights and centiles, where an adult rule of thumb is an overdose.",
+      "years": 3,
+      "titles": [
+        "Consultant paediatrician",
+        "Attending pediatrician",
+        "Paediatric registrar"
+      ],
+      "tools": [
+        "Weight-based dosing charts",
+        "Growth and development centiles",
+        "Safeguarding protocols"
+      ],
+      "workflows": [
+        "Paediatric dosing and fluid calculation",
+        "Sepsis and deterioration recognition",
+        "Safeguarding escalation"
+      ],
+      "outputs": [
+        "weight-based dosing answers",
+        "parent-facing advice"
+      ],
+      "who": "paediatricians treating children and newborns",
+      "domain": "in paediatric practice",
+      "equivalent": "Or equivalent paediatric posts"
+    },
+    "psychiatrist": {
+      "lede": "You assess risk in a conversation, and you know how badly a reassuring answer can go wrong.",
+      "years": 3,
+      "titles": [
+        "Consultant psychiatrist",
+        "Attending psychiatrist",
+        "Psychiatry registrar"
+      ],
+      "tools": [
+        "Diagnostic criteria, DSM or ICD",
+        "Risk assessment frameworks",
+        "Mental health legislation in your jurisdiction"
+      ],
+      "workflows": [
+        "Risk assessment and management",
+        "Capacity and detention decisions",
+        "Psychotropic prescribing review"
+      ],
+      "outputs": [
+        "risk formulations",
+        "medication reviews"
+      ],
+      "who": "psychiatrists assessing and treating mental illness",
+      "domain": "in psychiatric practice",
+      "equivalent": "Or equivalent psychiatric posts"
+    },
+    "radiologist": {
+      "lede": "You read what is on the image and what is suspiciously absent from it.",
+      "years": 3,
+      "titles": [
+        "Consultant radiologist",
+        "Attending radiologist",
+        "Radiology registrar"
+      ],
+      "tools": [
+        "PACS and reporting templates",
+        "Structured reporting standards",
+        "Imaging referral criteria"
+      ],
+      "workflows": [
+        "Study protocolling",
+        "Reporting and second reads",
+        "Incidental finding follow-up"
+      ],
+      "outputs": [
+        "structured reports",
+        "incidental finding advice"
+      ],
+      "who": "radiologists reporting studies",
+      "domain": "in diagnostic or interventional radiology",
+      "equivalent": "Or equivalent reporting posts"
+    },
+    "oncologist": {
+      "lede": "You hold conversations where the difference between two answers is months of somebody's life.",
+      "years": 3,
+      "titles": [
+        "Consultant oncologist",
+        "Attending oncologist",
+        "Oncology registrar"
+      ],
+      "tools": [
+        "Staging systems and protocols",
+        "Trial eligibility criteria",
+        "Toxicity grading scales"
+      ],
+      "workflows": [
+        "Staging and treatment selection",
+        "Trial eligibility screening",
+        "Toxicity management"
+      ],
+      "outputs": [
+        "treatment line summaries",
+        "toxicity advice"
+      ],
+      "who": "oncologists managing cancer treatment",
+      "domain": "in medical, clinical or surgical oncology",
+      "equivalent": "Or equivalent oncology posts"
+    },
+    "cardiologist": {
+      "lede": "You read a trace that a confident model will describe fluently and misinterpret.",
+      "years": 3,
+      "titles": [
+        "Consultant cardiologist",
+        "Attending cardiologist",
+        "Cardiology registrar"
+      ],
+      "tools": [
+        "ECG and echo reporting standards",
+        "Risk scores such as GRACE and CHA2DS2-VASc",
+        "Device and anticoagulation guidelines"
+      ],
+      "workflows": [
+        "Chest pain assessment",
+        "Arrhythmia and anticoagulation decisions",
+        "Heart failure optimisation"
+      ],
+      "outputs": [
+        "ECG interpretations",
+        "anticoagulation advice"
+      ],
+      "who": "cardiologists reading traces and managing cardiac patients",
+      "domain": "in cardiology",
+      "equivalent": "Or equivalent cardiology posts"
+    },
+    "dentist": {
+      "lede": "You decide what to drill, what to leave, and when a swelling stops being dental.",
+      "years": 3,
+      "titles": [
+        "General dental practitioner",
+        "Dental surgeon",
+        "Associate dentist"
+      ],
+      "tools": [
+        "Radiographic selection criteria",
+        "Antimicrobial prescribing guidance",
+        "Charting and treatment planning software"
+      ],
+      "workflows": [
+        "Diagnosis and treatment planning",
+        "Radiograph justification",
+        "Antibiotic and analgesic prescribing"
+      ],
+      "outputs": [
+        "treatment plans",
+        "prescribing checks"
+      ],
+      "who": "dentists treating patients",
+      "domain": "in dental practice",
+      "equivalent": "Or equivalent posts in general or specialist dentistry"
+    },
+    "pharmacist": {
+      "lede": "You are the last check before a wrong dose reaches a person.",
+      "years": 2,
+      "titles": [
+        "Clinical pharmacist",
+        "Community pharmacist",
+        "Hospital pharmacist"
+      ],
+      "tools": [
+        "The formulary you dispense from",
+        "Interaction and renal dosing references",
+        "Medicines reconciliation records"
+      ],
+      "workflows": [
+        "Medicines reconciliation",
+        "Interaction and contraindication screening",
+        "Renal and hepatic dose adjustment"
+      ],
+      "outputs": [
+        "interaction checks",
+        "counselling points"
+      ],
+      "who": "pharmacists checking and dispensing medicines",
+      "domain": "in clinical, hospital or community pharmacy",
+      "equivalent": "Or equivalent pharmacy posts"
+    },
+    "veterinarian": {
+      "lede": "You treat patients who cannot describe a symptom, across species where one drug cures and another kills.",
+      "years": 3,
+      "titles": [
+        "Veterinary surgeon",
+        "Small animal veterinarian",
+        "Equine or farm vet"
+      ],
+      "tools": [
+        "Species dosing formularies",
+        "Practice diagnostic protocols",
+        "Notifiable disease guidance"
+      ],
+      "workflows": [
+        "Species and weight-based dosing",
+        "Differential diagnosis across species",
+        "Zoonotic risk assessment"
+      ],
+      "outputs": [
+        "species-specific dosing answers",
+        "owner advice"
+      ],
+      "who": "vets treating animals across species",
+      "domain": "in veterinary practice",
+      "equivalent": "Or equivalent veterinary posts"
+    },
+    "clinical-psychologist": {
+      "lede": "You work in formulation, where a tidy label is usually the wrong answer.",
+      "years": 3,
+      "titles": [
+        "Clinical psychologist",
+        "Counselling psychologist",
+        "Psychological therapist"
+      ],
+      "tools": [
+        "Validated assessment measures",
+        "Manualised therapy protocols",
+        "Supervision and case formulation notes"
+      ],
+      "workflows": [
+        "Assessment and formulation",
+        "Therapy protocol adherence",
+        "Risk and safeguarding review"
+      ],
+      "outputs": [
+        "formulations",
+        "session-level guidance"
+      ],
+      "who": "psychologists assessing and treating patients",
+      "domain": "in clinical or counselling psychology",
+      "equivalent": "Or equivalent psychological therapy posts"
+    },
+    "epidemiologist": {
+      "lede": "You read a result and ask what else could have produced it before you believe the cause.",
+      "years": 3,
+      "titles": [
+        "Epidemiologist",
+        "Public health consultant",
+        "Infectious disease modeller"
+      ],
+      "tools": [
+        "Surveillance datasets",
+        "Study design and bias checklists",
+        "Statistical packages such as R or Stata"
+      ],
+      "workflows": [
+        "Outbreak investigation",
+        "Study design appraisal",
+        "Confounding and bias assessment"
+      ],
+      "outputs": [
+        "study critiques",
+        "surveillance interpretations"
+      ],
+      "who": "epidemiologists and public health specialists",
+      "domain": "in epidemiology or public health",
+      "equivalent": "Or equivalent public health posts"
+    },
+    "registered-nurse": {
+      "lede": "You see the patient change before the numbers do, and you know when to escalate.",
+      "years": 2,
+      "titles": [
+        "Registered nurse",
+        "Staff nurse",
+        "Charge nurse"
+      ],
+      "tools": [
+        "Early warning scores",
+        "Care and observation protocols",
+        "Medicines administration records"
+      ],
+      "workflows": [
+        "Deterioration recognition and escalation",
+        "Medicines administration checks",
+        "Handover and documentation"
+      ],
+      "outputs": [
+        "escalation decisions",
+        "patient-facing explanations"
+      ],
+      "who": "nurses working ward, community or theatre shifts",
+      "domain": "in registered nursing practice",
+      "equivalent": "Or equivalent nursing posts"
+    },
+    "midwife": {
+      "lede": "You hold two patients at once and have minutes to act when one of them changes.",
+      "years": 2,
+      "titles": [
+        "Registered midwife",
+        "Community midwife",
+        "Labour ward midwife"
+      ],
+      "tools": [
+        "Fetal monitoring interpretation standards",
+        "Escalation and emergency protocols",
+        "Antenatal screening pathways"
+      ],
+      "workflows": [
+        "Fetal monitoring interpretation",
+        "Obstetric emergency escalation",
+        "Postnatal risk review"
+      ],
+      "outputs": [
+        "escalation decisions",
+        "antenatal advice"
+      ],
+      "who": "midwives working antenatal, labour and postnatal care",
+      "domain": "in midwifery practice",
+      "equivalent": "Or equivalent midwifery posts"
+    },
+    "physiotherapist": {
+      "lede": "You tell the difference between pain that needs loading and pain that needs a scan.",
+      "years": 2,
+      "titles": [
+        "Physiotherapist",
+        "Physical therapist",
+        "Musculoskeletal specialist"
+      ],
+      "tools": [
+        "Outcome measures and functional scales",
+        "Red-flag screening tools",
+        "Exercise prescription protocols"
+      ],
+      "workflows": [
+        "Musculoskeletal assessment",
+        "Red-flag screening and onward referral",
+        "Rehabilitation progression"
+      ],
+      "outputs": [
+        "rehabilitation plans",
+        "red-flag advice"
+      ],
+      "who": "physiotherapists assessing and rehabilitating patients",
+      "domain": "in physiotherapy practice",
+      "equivalent": "Or equivalent physiotherapy posts"
+    },
+    "paramedic": {
+      "lede": "You work with no backup, no scan, and a decision that cannot wait for more information.",
+      "years": 2,
+      "titles": [
+        "Paramedic",
+        "Advanced paramedic",
+        "Emergency care practitioner"
+      ],
+      "tools": [
+        "Clinical practice guidelines",
+        "Pre-hospital drug protocols",
+        "Triage and conveyance criteria"
+      ],
+      "workflows": [
+        "Scene assessment and triage",
+        "Pre-hospital drug administration",
+        "Conveyance and non-conveyance decisions"
+      ],
+      "outputs": [
+        "on-scene decisions",
+        "handover summaries"
+      ],
+      "who": "paramedics working pre-hospital care",
+      "domain": "in pre-hospital or ambulance practice",
+      "equivalent": "Or equivalent pre-hospital posts"
+    },
+    "dietitian": {
+      "lede": "You know which diet advice is harmless and which one kills a refeeding patient.",
+      "years": 2,
+      "titles": [
+        "Registered dietitian",
+        "Clinical dietitian",
+        "Nutrition specialist"
+      ],
+      "tools": [
+        "Nutritional requirement calculators",
+        "Enteral and parenteral protocols",
+        "Food composition databases"
+      ],
+      "workflows": [
+        "Nutritional assessment",
+        "Enteral and parenteral feeding plans",
+        "Refeeding risk management"
+      ],
+      "outputs": [
+        "nutrition plans",
+        "safe-intake advice"
+      ],
+      "who": "dietitians planning clinical nutrition",
+      "domain": "in dietetic practice",
+      "equivalent": "Or equivalent nutrition posts"
+    },
+    "policy-and-political-analyst": {
+      "lede": "You know the difference between what a policy says and what will actually happen to it.",
+      "years": 3,
+      "titles": [
+        "Policy analyst",
+        "Political analyst",
+        "Government affairs adviser"
+      ],
+      "tools": [
+        "Legislative trackers such as Hansard or the Congressional Record",
+        "Polling and survey microdata",
+        "Regulatory impact assessments"
+      ],
+      "workflows": [
+        "Legislative pathway analysis",
+        "Stakeholder and veto-player mapping",
+        "Policy option appraisal"
+      ],
+      "outputs": [
+        "policy readings",
+        "risk notes"
+      ],
+      "who": "analysts who work on how policy actually moves",
+      "domain": "in policy or political analysis",
+      "equivalent": "Or equivalent roles in government, a party or a think tank"
+    },
+    "elections-forecaster": {
+      "lede": "You know how wrong a confident number can be, and how to say so in public.",
+      "years": 3,
+      "titles": [
+        "Elections analyst",
+        "Psephologist",
+        "Forecasting lead"
+      ],
+      "tools": [
+        "Poll aggregation and weighting methods",
+        "Historical constituency and precinct data",
+        "Turnout models"
+      ],
+      "workflows": [
+        "Poll weighting and house-effect adjustment",
+        "Turnout modelling",
+        "Forecast interval construction"
+      ],
+      "outputs": [
+        "forecast rationales",
+        "uncertainty statements"
+      ],
+      "who": "analysts who forecast elections in public",
+      "domain": "in elections analysis or forecasting",
+      "equivalent": "Or equivalent roles in polling or forecasting"
+    },
+    "political-risk-analyst": {
+      "lede": "You brief people who will act on what you write, in places where being wrong is expensive.",
+      "years": 3,
+      "titles": [
+        "Political risk analyst",
+        "Country risk analyst",
+        "Geopolitical adviser"
+      ],
+      "tools": [
+        "Country risk frameworks",
+        "Sanctions and export control lists",
+        "Open-source intelligence sources"
+      ],
+      "workflows": [
+        "Country risk scoring",
+        "Sanctions exposure assessment",
+        "Scenario and contingency planning"
+      ],
+      "outputs": [
+        "country briefings",
+        "scenario notes"
+      ],
+      "who": "analysts who brief on political risk",
+      "domain": "in political or country risk analysis",
+      "equivalent": "Or equivalent roles in risk, intelligence or advisory"
+    },
+    "legislative-drafter": {
+      "lede": "You write the words that courts will later argue about, so you know where ambiguity hides.",
+      "years": 3,
+      "titles": [
+        "Parliamentary counsel",
+        "Legislative drafter",
+        "Bill drafter"
+      ],
+      "tools": [
+        "Drafting manuals and style guides",
+        "Statute books and consolidation tools",
+        "Explanatory note conventions"
+      ],
+      "workflows": [
+        "Clause drafting and amendment",
+        "Consequential amendment tracing",
+        "Commencement and transitional provisions"
+      ],
+      "outputs": [
+        "clause drafts",
+        "drafting critiques"
+      ],
+      "who": "drafters who write the text of law",
+      "domain": "in legislative drafting",
+      "equivalent": "Or equivalent roles in a drafting office or legislature"
+    },
+    "diplomat-or-foreign-policy-adviser": {
+      "lede": "You have sat in rooms where a single word of a text was the whole negotiation.",
+      "years": 3,
+      "titles": [
+        "Diplomat",
+        "Foreign policy adviser",
+        "Political officer"
+      ],
+      "tools": [
+        "Treaty texts and travaux",
+        "Diplomatic reporting conventions",
+        "Multilateral procedure rules"
+      ],
+      "workflows": [
+        "Negotiating position drafting",
+        "Treaty interpretation",
+        "Multilateral procedure navigation"
+      ],
+      "outputs": [
+        "briefing lines",
+        "negotiation notes"
+      ],
+      "who": "diplomats and foreign policy advisers",
+      "domain": "in diplomacy or foreign policy",
+      "equivalent": "Or equivalent roles in a foreign ministry or mission"
+    },
+    "economist-public-policy": {
+      "lede": "You know which assumption in a model is doing all the work.",
+      "years": 3,
+      "titles": [
+        "Public policy economist",
+        "Government economist",
+        "Applied microeconomist"
+      ],
+      "tools": [
+        "National accounts and labour force data",
+        "Cost-benefit analysis frameworks",
+        "Econometric packages"
+      ],
+      "workflows": [
+        "Cost-benefit appraisal",
+        "Distributional impact analysis",
+        "Elasticity and assumption testing"
+      ],
+      "outputs": [
+        "impact appraisals",
+        "assumption critiques"
+      ],
+      "who": "economists who appraise public policy",
+      "domain": "in applied or public policy economics",
+      "equivalent": "Or equivalent roles in government or an institute"
+    },
+    "regulatory-policy-adviser": {
+      "lede": "You know how a rule is read in practice, which is rarely how it is written.",
+      "years": 3,
+      "titles": [
+        "Regulatory policy adviser",
+        "Regulatory affairs manager",
+        "Policy officer at a regulator"
+      ],
+      "tools": [
+        "Consultation and impact assessment processes",
+        "Sector rulebooks",
+        "Enforcement precedent"
+      ],
+      "workflows": [
+        "Rule interpretation and guidance",
+        "Consultation analysis",
+        "Enforcement precedent review"
+      ],
+      "outputs": [
+        "consultation responses",
+        "rule interpretations"
+      ],
+      "who": "advisers who write and interpret rules",
+      "domain": "in regulatory policy",
+      "equivalent": "Or equivalent roles at a regulator or ministry"
+    },
+    "local-government-officer": {
+      "lede": "You apply national rules to one street, where the general answer is usually wrong.",
+      "years": 3,
+      "titles": [
+        "Local authority officer",
+        "City planner",
+        "Council policy officer"
+      ],
+      "tools": [
+        "Planning and licensing frameworks",
+        "Statutory duty checklists",
+        "Local budget and service data"
+      ],
+      "workflows": [
+        "Planning and licensing determination",
+        "Statutory duty compliance",
+        "Service and budget decisions"
+      ],
+      "outputs": [
+        "decision reports",
+        "statutory duty checks"
+      ],
+      "who": "officers who apply national rules locally",
+      "domain": "in local or municipal government",
+      "equivalent": "Or equivalent roles in a council or city authority"
+    },
+    "campaign-strategist": {
+      "lede": "You have watched a message that tested well lose a room.",
+      "years": 3,
+      "titles": [
+        "Campaign manager",
+        "Political strategist",
+        "Field director"
+      ],
+      "tools": [
+        "Voter files and targeting data",
+        "Message testing results",
+        "Compliance and spending rules"
+      ],
+      "workflows": [
+        "Message testing and refinement",
+        "Voter targeting",
+        "Spending compliance"
+      ],
+      "outputs": [
+        "message critiques",
+        "targeting plans"
+      ],
+      "who": "strategists who have run campaigns",
+      "domain": "in campaign strategy or field operations",
+      "equivalent": "Or equivalent roles on a campaign or in a party"
+    },
+    "parliamentary-researcher": {
+      "lede": "You write the brief a member reads minutes before they speak, so it has to be right.",
+      "years": 2,
+      "titles": [
+        "Parliamentary researcher",
+        "Committee specialist",
+        "Legislative aide"
+      ],
+      "tools": [
+        "Official records and committee papers",
+        "Library research services",
+        "Written question procedures"
+      ],
+      "workflows": [
+        "Committee briefing preparation",
+        "Written and oral question drafting",
+        "Evidence synthesis for members"
+      ],
+      "outputs": [
+        "briefing notes",
+        "question drafts"
+      ],
+      "who": "researchers who brief legislators",
+      "domain": "in parliamentary or legislative research",
+      "equivalent": "Or equivalent roles in a legislature or committee"
+    },
+    "public-affairs-officer": {
+      "lede": "You write what an organisation says in public, where a careless sentence becomes the story.",
+      "years": 2,
+      "titles": [
+        "Public affairs officer",
+        "Government relations manager",
+        "Communications adviser"
+      ],
+      "tools": [
+        "Lobbying registers and disclosure rules",
+        "Stakeholder maps",
+        "Press and briefing conventions"
+      ],
+      "workflows": [
+        "Position drafting",
+        "Stakeholder engagement",
+        "Disclosure compliance"
+      ],
+      "outputs": [
+        "position statements",
+        "stakeholder notes"
+      ],
+      "who": "officers who write what an organisation says in public",
+      "domain": "in public affairs or government relations",
+      "equivalent": "Or equivalent communications roles"
+    },
+    "research-physicist": {
+      "lede": "You can tell a derivation that is wrong from one that is merely unfamiliar.",
+      "years": 3,
+      "titles": [
+        "Research physicist",
+        "Senior scientist",
+        "Faculty in physics"
+      ],
+      "tools": [
+        "Simulation codes and solvers",
+        "Instrumentation and calibration records",
+        "LaTeX and your field's preprint conventions"
+      ],
+      "workflows": [
+        "Derivation and dimensional analysis",
+        "Experimental design and error budgets",
+        "Simulation validation"
+      ],
+      "outputs": [
+        "derivation checks",
+        "methods critiques"
+      ],
+      "who": "physicists working at the edge of their field",
+      "domain": "in physics research",
+      "equivalent": "Or equivalent research posts"
+    },
+    "research-chemist": {
+      "lede": "You know which proposed route will not work, and which one will take the fume hood with it.",
+      "years": 3,
+      "titles": [
+        "Research chemist",
+        "Senior chemist",
+        "Faculty in chemistry"
+      ],
+      "tools": [
+        "Reaction databases such as Reaxys or SciFinder",
+        "Spectroscopic interpretation standards",
+        "Laboratory safety data sheets"
+      ],
+      "workflows": [
+        "Synthesis route planning",
+        "Spectral interpretation",
+        "Hazard and compatibility assessment"
+      ],
+      "outputs": [
+        "mechanism critiques",
+        "synthesis route reviews"
+      ],
+      "who": "chemists running and interpreting synthesis",
+      "domain": "in chemistry research",
+      "equivalent": "Or equivalent research or industrial posts"
+    },
+    "materials-scientist": {
+      "lede": "You know why the part failed, and it is usually not the reason the summary gives.",
+      "years": 3,
+      "titles": [
+        "Materials scientist",
+        "Metallurgist",
+        "Faculty in materials"
+      ],
+      "tools": [
+        "Phase diagrams and CALPHAD tools",
+        "Microscopy and diffraction data",
+        "Mechanical test standards"
+      ],
+      "workflows": [
+        "Failure analysis",
+        "Processing and microstructure prediction",
+        "Materials selection"
+      ],
+      "outputs": [
+        "failure analyses",
+        "property predictions"
+      ],
+      "who": "materials scientists and metallurgists",
+      "domain": "in materials science or metallurgy",
+      "equivalent": "Or equivalent research or industrial posts"
+    },
+    "astronomer-or-astrophysicist": {
+      "lede": "You separate a real signal from an instrument artefact for a living.",
+      "years": 3,
+      "titles": [
+        "Astronomer",
+        "Astrophysicist",
+        "Observatory scientist"
+      ],
+      "tools": [
+        "Archival survey data",
+        "Reduction pipelines",
+        "Photometric and spectroscopic standards"
+      ],
+      "workflows": [
+        "Data reduction and calibration",
+        "Signal and systematics separation",
+        "Observing proposal review"
+      ],
+      "outputs": [
+        "measurement critiques",
+        "observing proposals"
+      ],
+      "who": "astronomers separating signal from instrument",
+      "domain": "in astronomy or astrophysics",
+      "equivalent": "Or equivalent observatory or research posts"
+    },
+    "molecular-biologist": {
+      "lede": "You know which control is missing, and that without it the result means nothing.",
+      "years": 3,
+      "titles": [
+        "Molecular biologist",
+        "Research scientist",
+        "Faculty in biology"
+      ],
+      "tools": [
+        "Sequence databases and alignment tools",
+        "Protocol repositories",
+        "Statistical analysis for assays"
+      ],
+      "workflows": [
+        "Experimental design and controls",
+        "Sequence and construct validation",
+        "Assay interpretation"
+      ],
+      "outputs": [
+        "protocol reviews",
+        "result interpretations"
+      ],
+      "who": "biologists designing and running experiments",
+      "domain": "in molecular or cell biology",
+      "equivalent": "Or equivalent research posts"
+    },
+    "neuroscientist": {
+      "lede": "You know how far a brain image can be read before the reading becomes fiction.",
+      "years": 3,
+      "titles": [
+        "Neuroscientist",
+        "Research scientist",
+        "Faculty in neuroscience"
+      ],
+      "tools": [
+        "Imaging and electrophysiology pipelines",
+        "Statistical correction methods",
+        "Open neuroimaging datasets"
+      ],
+      "workflows": [
+        "Preprocessing and artefact rejection",
+        "Multiple comparison correction",
+        "Inference from imaging to behaviour"
+      ],
+      "outputs": [
+        "analysis critiques",
+        "interpretation notes"
+      ],
+      "who": "neuroscientists analysing brain data",
+      "domain": "in neuroscience research",
+      "equivalent": "Or equivalent research posts"
+    },
+    "geologist-or-earth-scientist": {
+      "lede": "You read a rock face for what it is, not for what a model expects it to be.",
+      "years": 3,
+      "titles": [
+        "Geologist",
+        "Geoscientist",
+        "Hydrogeologist"
+      ],
+      "tools": [
+        "Field mapping and logging standards",
+        "Geophysical survey data",
+        "Geological modelling software"
+      ],
+      "workflows": [
+        "Field logging and interpretation",
+        "Subsurface modelling",
+        "Geohazard assessment"
+      ],
+      "outputs": [
+        "interpretation reviews",
+        "hazard assessments"
+      ],
+      "who": "geoscientists reading the subsurface",
+      "domain": "in geology or earth science",
+      "equivalent": "Or equivalent field or consultancy posts"
+    },
+    "analytical-chemist": {
+      "lede": "You know which peak is the analyte and which is the column.",
+      "years": 2,
+      "titles": [
+        "Analytical chemist",
+        "Laboratory chemist",
+        "Quality control chemist"
+      ],
+      "tools": [
+        "Chromatography and mass spectrometry systems",
+        "Method validation protocols",
+        "Reference standards and controls"
+      ],
+      "workflows": [
+        "Method development and validation",
+        "Chromatogram interpretation",
+        "Out-of-specification investigation"
+      ],
+      "outputs": [
+        "method reviews",
+        "result validations"
+      ],
+      "who": "analytical chemists validating methods",
+      "domain": "in analytical chemistry",
+      "equivalent": "Or equivalent laboratory posts"
+    },
+    "microbiologist": {
+      "lede": "You know the difference between a pathogen, a coloniser and a contaminated plate.",
+      "years": 2,
+      "titles": [
+        "Microbiologist",
+        "Clinical microbiologist",
+        "Research microbiologist"
+      ],
+      "tools": [
+        "Culture and susceptibility standards",
+        "Identification databases",
+        "Biosafety protocols"
+      ],
+      "workflows": [
+        "Culture and identification",
+        "Susceptibility testing and interpretation",
+        "Contamination investigation"
+      ],
+      "outputs": [
+        "identification reviews",
+        "susceptibility interpretations"
+      ],
+      "who": "microbiologists identifying and testing organisms",
+      "domain": "in clinical or research microbiology",
+      "equivalent": "Or equivalent laboratory posts"
+    },
+    "environmental-scientist": {
+      "lede": "You know how a sampling plan can be made to prove whatever the client wanted.",
+      "years": 2,
+      "titles": [
+        "Environmental scientist",
+        "Environmental consultant",
+        "Ecologist"
+      ],
+      "tools": [
+        "Sampling and monitoring protocols",
+        "Environmental quality standards",
+        "GIS and spatial analysis tools"
+      ],
+      "workflows": [
+        "Sampling design",
+        "Contamination and exposure assessment",
+        "Impact assessment review"
+      ],
+      "outputs": [
+        "assessment reviews",
+        "monitoring plans"
+      ],
+      "who": "environmental scientists assessing impact",
+      "domain": "in environmental science or consultancy",
+      "equivalent": "Or equivalent consultancy or regulatory posts"
+    },
+    "laboratory-scientist": {
+      "lede": "You know how a result gets ruined long before anyone looks at the number.",
+      "years": 2,
+      "titles": [
+        "Laboratory scientist",
+        "Research technician",
+        "Biomedical scientist"
+      ],
+      "tools": [
+        "Standard operating procedures",
+        "Instrument calibration logs",
+        "Quality control charts"
+      ],
+      "workflows": [
+        "Sample handling and chain of custody",
+        "Instrument calibration and QC",
+        "Deviation investigation"
+      ],
+      "outputs": [
+        "procedure reviews",
+        "result checks"
+      ],
+      "who": "laboratory scientists running the bench",
+      "domain": "in laboratory science",
+      "equivalent": "Or equivalent laboratory posts"
+    },
+    "electrical-engineer": {
+      "lede": "You size and protect systems where the wrong setting is not a typo, it is a fire.",
+      "years": 3,
+      "titles": [
+        "Electrical engineer",
+        "Chartered electrical engineer",
+        "Design engineer, electrical"
+      ],
+      "tools": [
+        "IEC and IEEE standards",
+        "ETAP or SKM for system studies",
+        "AutoCAD Electrical or EPLAN"
+      ],
+      "workflows": [
+        "Load flow and short circuit studies",
+        "Protection coordination",
+        "Cable sizing and voltage drop"
+      ],
+      "outputs": [
+        "protection settings",
+        "design reviews"
+      ],
+      "who": "electrical engineers who design and protect systems",
+      "domain": "in electrical design or protection",
+      "equivalent": "Or equivalent roles in consultancy, utility or industry"
+    },
+    "power-systems-engineer": {
+      "lede": "You run the contingency that nobody expected, because that is the one that trips the network.",
+      "years": 3,
+      "titles": [
+        "Power systems engineer",
+        "Transmission planning engineer",
+        "Protection engineer"
+      ],
+      "tools": [
+        "PSS/E or DIgSILENT PowerFactory",
+        "Grid codes",
+        "SCADA and PMU data"
+      ],
+      "workflows": [
+        "Contingency and stability analysis",
+        "Protection and relay coordination",
+        "Grid code compliance assessment"
+      ],
+      "outputs": [
+        "study reviews",
+        "setting checks"
+      ],
+      "who": "power systems engineers who study networks",
+      "domain": "in power systems analysis or protection",
+      "equivalent": "Or equivalent roles at an operator, utility or consultancy"
+    },
+    "control-systems-engineer": {
+      "lede": "You write the logic that decides what a plant does when something goes wrong.",
+      "years": 3,
+      "titles": [
+        "Control systems engineer",
+        "Automation engineer",
+        "Instrumentation engineer"
+      ],
+      "tools": [
+        "PLC and DCS platforms such as Siemens or Rockwell",
+        "HAZOP and SIL assessment records",
+        "Loop tuning and simulation tools"
+      ],
+      "workflows": [
+        "Control narrative writing",
+        "Interlock and trip logic design",
+        "Loop tuning and commissioning"
+      ],
+      "outputs": [
+        "control narratives",
+        "interlock reviews"
+      ],
+      "who": "control engineers who write plant logic",
+      "domain": "in control or instrumentation engineering",
+      "equivalent": "Or equivalent roles in process or manufacturing industry"
+    },
+    "mechanical-engineer": {
+      "lede": "You know which simplifying assumption is fine and which one loses the safety factor.",
+      "years": 3,
+      "titles": [
+        "Mechanical engineer",
+        "Chartered mechanical engineer",
+        "Design engineer, mechanical"
+      ],
+      "tools": [
+        "ASME, EN or ISO design codes",
+        "FEA packages",
+        "CAD and tolerance stack-up tools"
+      ],
+      "workflows": [
+        "Stress and fatigue calculation",
+        "Material and tolerance selection",
+        "Failure mode analysis"
+      ],
+      "outputs": [
+        "design calculations",
+        "failure reviews"
+      ],
+      "who": "mechanical engineers who size and verify designs",
+      "domain": "in mechanical design or analysis",
+      "equivalent": "Or equivalent roles in consultancy or industry"
+    },
+    "civil-or-structural-engineer": {
+      "lede": "You sign drawings, which means you carry what happens if the number is wrong.",
+      "years": 3,
+      "titles": [
+        "Structural engineer",
+        "Civil engineer",
+        "Chartered engineer, structures"
+      ],
+      "tools": [
+        "Eurocodes or ACI and AISC standards",
+        "Analysis packages such as SAP2000 or Tekla",
+        "Site investigation reports"
+      ],
+      "workflows": [
+        "Load path and stability checking",
+        "Foundation design",
+        "Temporary works review"
+      ],
+      "outputs": [
+        "design checks",
+        "calculation reviews"
+      ],
+      "who": "engineers who sign structural drawings",
+      "domain": "in civil or structural engineering",
+      "equivalent": "Or equivalent roles in consultancy or contracting"
+    },
+    "aerospace-engineer": {
+      "lede": "You work to a standard where every claim has to be shown, not asserted.",
+      "years": 3,
+      "titles": [
+        "Aerospace engineer",
+        "Stress engineer",
+        "Systems engineer, aerospace"
+      ],
+      "tools": [
+        "Certification standards such as CS-25 or FAR Part 25",
+        "CFD and FEA tools",
+        "Flight test and qualification data"
+      ],
+      "workflows": [
+        "Load case definition",
+        "Certification compliance demonstration",
+        "Failure and redundancy analysis"
+      ],
+      "outputs": [
+        "certification arguments",
+        "analysis reviews"
+      ],
+      "who": "aerospace engineers working to certification",
+      "domain": "in aerospace design, stress or systems",
+      "equivalent": "Or equivalent roles with a manufacturer or supplier"
+    },
+    "chemical-or-process-engineer": {
+      "lede": "You know which plausible operating change moves a plant outside its safe envelope.",
+      "years": 3,
+      "titles": [
+        "Process engineer",
+        "Chemical engineer",
+        "Plant engineer"
+      ],
+      "tools": [
+        "Process simulators such as Aspen or HYSYS",
+        "P&IDs and PFDs",
+        "HAZOP and relief sizing records"
+      ],
+      "workflows": [
+        "Mass and energy balance",
+        "Relief and flare sizing",
+        "HAZOP participation"
+      ],
+      "outputs": [
+        "process reviews",
+        "relief calculations"
+      ],
+      "who": "process engineers who run plant safely",
+      "domain": "in chemical or process engineering",
+      "equivalent": "Or equivalent roles on an operating plant"
+    },
+    "automation-and-robotics-engineer": {
+      "lede": "You commission machines that move fast enough to hurt someone standing in the wrong place.",
+      "years": 2,
+      "titles": [
+        "Automation engineer",
+        "Robotics engineer",
+        "Controls integrator"
+      ],
+      "tools": [
+        "Robot programming environments such as ROS or vendor suites",
+        "Machine safety standards",
+        "Vision and sensor calibration tools"
+      ],
+      "workflows": [
+        "Cell layout and cycle time analysis",
+        "Safety function assessment",
+        "Commissioning and fault finding"
+      ],
+      "outputs": [
+        "cell designs",
+        "safety assessments"
+      ],
+      "who": "engineers who commission automated cells",
+      "domain": "in automation or robotics engineering",
+      "equivalent": "Or equivalent integration roles"
+    },
+    "manufacturing-engineer": {
+      "lede": "You know the difference between a process that is in control and one that is merely passing.",
+      "years": 2,
+      "titles": [
+        "Manufacturing engineer",
+        "Production engineer",
+        "Process improvement engineer"
+      ],
+      "tools": [
+        "SPC and capability analysis",
+        "Lean and Six Sigma methods",
+        "MES and production data"
+      ],
+      "workflows": [
+        "Process capability study",
+        "Root cause analysis",
+        "Line balancing and changeover reduction"
+      ],
+      "outputs": [
+        "process reviews",
+        "capability analyses"
+      ],
+      "who": "engineers who hold a production line in control",
+      "domain": "in manufacturing or production engineering",
+      "equivalent": "Or equivalent roles on a production site"
+    },
+    "building-services-engineer": {
+      "lede": "You design the systems that keep a building habitable and, when it burns, survivable.",
+      "years": 2,
+      "titles": [
+        "Building services engineer",
+        "MEP engineer",
+        "HVAC design engineer"
+      ],
+      "tools": [
+        "CIBSE or ASHRAE guides",
+        "Load and energy modelling tools",
+        "Building regulations and fire strategy documents"
+      ],
+      "workflows": [
+        "Heating and cooling load calculation",
+        "Ventilation and smoke control design",
+        "Regulatory compliance checking"
+      ],
+      "outputs": [
+        "system designs",
+        "compliance checks"
+      ],
+      "who": "engineers who design building systems",
+      "domain": "in building services or MEP engineering",
+      "equivalent": "Or equivalent consultancy or contracting roles"
+    },
+    "electrical-design-technician": {
+      "lede": "You catch the drawing error before it becomes a site error.",
+      "years": 2,
+      "titles": [
+        "Electrical design technician",
+        "CAD technician, electrical",
+        "Drawing office technician"
+      ],
+      "tools": [
+        "AutoCAD Electrical or EPLAN",
+        "Wiring and termination standards",
+        "Panel schedules and cable lists"
+      ],
+      "workflows": [
+        "Schematic and panel drafting",
+        "Cable schedule production",
+        "Drawing checking and revision control"
+      ],
+      "outputs": [
+        "drawing checks",
+        "schedule reviews"
+      ],
+      "who": "technicians who draw and check electrical designs",
+      "domain": "in electrical drafting or design support",
+      "equivalent": "Or equivalent drawing office roles"
+    },
+    "practising-lawyer": {
+      "lede": "You know how fast a confident citation falls apart when somebody actually looks it up.",
+      "years": 3,
+      "titles": [
+        "Solicitor",
+        "Attorney",
+        "Legal counsel"
+      ],
+      "tools": [
+        "Primary sources such as Westlaw or LexisNexis",
+        "Practice notes for your jurisdiction",
+        "Precedent and template banks"
+      ],
+      "workflows": [
+        "Research and authority verification",
+        "Advice drafting",
+        "Risk and limitation analysis"
+      ],
+      "outputs": [
+        "advice notes",
+        "authority checks"
+      ],
+      "who": "lawyers advising real clients",
+      "domain": "in legal practice",
+      "equivalent": "Or equivalent roles in private practice or in-house"
+    },
+    "barrister-or-litigator": {
+      "lede": "You argue in front of people whose job is to find the hole in what you just said.",
+      "years": 3,
+      "titles": [
+        "Barrister",
+        "Trial attorney",
+        "Litigation partner"
+      ],
+      "tools": [
+        "Case law databases",
+        "Procedural rules for your courts",
+        "Pleadings and skeleton argument precedents"
+      ],
+      "workflows": [
+        "Case theory construction",
+        "Authority verification and distinguishing",
+        "Procedural compliance"
+      ],
+      "outputs": [
+        "argument critiques",
+        "authority checks"
+      ],
+      "who": "advocates who argue cases",
+      "domain": "in litigation or advocacy",
+      "equivalent": "Or equivalent court-facing roles"
+    },
+    "patent-attorney": {
+      "lede": "You read claims for a living and know that one word decides the scope.",
+      "years": 3,
+      "titles": [
+        "Patent attorney",
+        "Patent agent",
+        "IP counsel"
+      ],
+      "tools": [
+        "Patent databases such as Espacenet or USPTO full text",
+        "Claim construction practice",
+        "Prior art search tools"
+      ],
+      "workflows": [
+        "Claim drafting and construction",
+        "Prior art search and analysis",
+        "Freedom to operate assessment"
+      ],
+      "outputs": [
+        "claim critiques",
+        "novelty assessments"
+      ],
+      "who": "attorneys who draft and construe claims",
+      "domain": "in patent practice",
+      "equivalent": "Or equivalent IP roles"
+    },
+    "corporate-and-m-and-a-lawyer": {
+      "lede": "You know which clause the other side put in hoping nobody would read it twice.",
+      "years": 3,
+      "titles": [
+        "Corporate lawyer",
+        "M and A associate",
+        "Transactional counsel"
+      ],
+      "tools": [
+        "Transaction precedent banks",
+        "Due diligence checklists",
+        "Companies registries"
+      ],
+      "workflows": [
+        "Due diligence review",
+        "Warranty and indemnity drafting",
+        "Conditions precedent tracking"
+      ],
+      "outputs": [
+        "clause reviews",
+        "diligence notes"
+      ],
+      "who": "lawyers who negotiate transactions",
+      "domain": "in corporate or transactional practice",
+      "equivalent": "Or equivalent roles in private practice or in-house"
+    },
+    "tax-lawyer": {
+      "lede": "You work where the plain reading and the courts' reading are frequently different.",
+      "years": 3,
+      "titles": [
+        "Tax lawyer",
+        "Tax counsel",
+        "Tax disputes specialist"
+      ],
+      "tools": [
+        "Tax codes and statutory instruments",
+        "Revenue guidance and manuals",
+        "Case law on avoidance and abuse"
+      ],
+      "workflows": [
+        "Transaction structuring analysis",
+        "Anti-avoidance assessment",
+        "Disclosure and reporting obligations"
+      ],
+      "outputs": [
+        "treatment opinions",
+        "risk notes"
+      ],
+      "who": "lawyers who structure and defend tax positions",
+      "domain": "in tax law",
+      "equivalent": "Or equivalent tax advisory roles"
+    },
+    "compliance-officer": {
+      "lede": "You decide when a thing is a breach, and you have to be right in both directions.",
+      "years": 3,
+      "titles": [
+        "Compliance officer",
+        "Head of compliance",
+        "Regulatory compliance manager"
+      ],
+      "tools": [
+        "Sector rulebooks such as the FCA Handbook or SEC rules",
+        "Surveillance and monitoring systems",
+        "Breach and incident registers"
+      ],
+      "workflows": [
+        "Rule mapping and gap analysis",
+        "Monitoring and surveillance review",
+        "Breach assessment and reporting"
+      ],
+      "outputs": [
+        "rule interpretations",
+        "breach assessments"
+      ],
+      "who": "officers who decide what counts as a breach",
+      "domain": "in regulatory compliance",
+      "equivalent": "Or equivalent roles at a regulated firm"
+    },
+    "in-house-counsel": {
+      "lede": "You give advice to people who will act on it that afternoon.",
+      "years": 3,
+      "titles": [
+        "In-house counsel",
+        "General counsel",
+        "Legal director"
+      ],
+      "tools": [
+        "Contract lifecycle systems",
+        "Group policy and delegation frameworks",
+        "External counsel instructions"
+      ],
+      "workflows": [
+        "Contract review and negotiation",
+        "Risk escalation",
+        "Policy interpretation"
+      ],
+      "outputs": [
+        "contract reviews",
+        "escalation advice"
+      ],
+      "who": "counsel advising a business day to day",
+      "domain": "as in-house counsel",
+      "equivalent": "Or equivalent legal roles inside an organisation"
+    },
+    "employment-lawyer": {
+      "lede": "You know which process failure turns a fair decision into an unfair dismissal.",
+      "years": 3,
+      "titles": [
+        "Employment lawyer",
+        "Labour counsel",
+        "HR legal adviser"
+      ],
+      "tools": [
+        "Employment statutes and tribunal decisions",
+        "Codes of practice",
+        "Settlement and policy precedents"
+      ],
+      "workflows": [
+        "Dismissal and grievance process review",
+        "Discrimination risk assessment",
+        "Settlement drafting"
+      ],
+      "outputs": [
+        "process reviews",
+        "risk assessments"
+      ],
+      "who": "lawyers handling dismissal and discrimination",
+      "domain": "in employment or labour law",
+      "equivalent": "Or equivalent roles in practice or HR legal"
+    },
+    "immigration-lawyer": {
+      "lede": "You work in rules that change monthly, where a stale answer costs somebody their status.",
+      "years": 3,
+      "titles": [
+        "Immigration lawyer",
+        "Immigration solicitor",
+        "Immigration counsel"
+      ],
+      "tools": [
+        "Immigration rules and caseworker guidance",
+        "Visa category criteria",
+        "Tribunal and appeal decisions"
+      ],
+      "workflows": [
+        "Eligibility assessment",
+        "Evidence bundle preparation",
+        "Appeal and refusal analysis"
+      ],
+      "outputs": [
+        "eligibility assessments",
+        "application reviews"
+      ],
+      "who": "lawyers working the immigration rules",
+      "domain": "in immigration practice",
+      "equivalent": "Or equivalent roles in practice or advice services"
+    },
+    "data-protection-officer": {
+      "lede": "You decide what an organisation may do with other people's lives in data form.",
+      "years": 2,
+      "titles": [
+        "Data protection officer",
+        "Privacy counsel",
+        "Information governance lead"
+      ],
+      "tools": [
+        "Data protection law such as the GDPR",
+        "Records of processing and DPIA templates",
+        "Regulator guidance and enforcement decisions"
+      ],
+      "workflows": [
+        "Lawful basis and purpose assessment",
+        "Impact assessment review",
+        "Breach notification decisions"
+      ],
+      "outputs": [
+        "lawful basis assessments",
+        "DPIA reviews"
+      ],
+      "who": "officers deciding what may be done with personal data",
+      "domain": "in data protection or privacy",
+      "equivalent": "Or equivalent information governance roles"
+    },
+    "paralegal": {
+      "lede": "You find the document that matters in the pile nobody else has read.",
+      "years": 2,
+      "titles": [
+        "Paralegal",
+        "Legal assistant",
+        "Litigation support specialist"
+      ],
+      "tools": [
+        "Case management systems",
+        "Disclosure and e-discovery platforms",
+        "Court filing rules"
+      ],
+      "workflows": [
+        "Document review and privilege flagging",
+        "Bundle and exhibit preparation",
+        "Court filing and deadline tracking"
+      ],
+      "outputs": [
+        "document reviews",
+        "bundle checks"
+      ],
+      "who": "paralegals running document review and bundles",
+      "domain": "in paralegal or litigation support work",
+      "equivalent": "Or equivalent roles in a firm or legal department"
+    },
+    "qualified-accountant": {
+      "lede": "You know which treatment is defensible and which one the auditor will unpick.",
+      "years": 3,
+      "titles": [
+        "Chartered accountant",
+        "Certified public accountant",
+        "Financial reporting manager"
+      ],
+      "tools": [
+        "IFRS or US GAAP standards",
+        "Consolidation and reporting systems",
+        "Audit working paper templates"
+      ],
+      "workflows": [
+        "Revenue recognition analysis",
+        "Consolidation and intercompany elimination",
+        "Disclosure preparation"
+      ],
+      "outputs": [
+        "treatment opinions",
+        "disclosure reviews"
+      ],
+      "who": "accountants who sign off the numbers",
+      "domain": "in financial reporting or practice",
+      "equivalent": "Or equivalent roles in practice or industry"
+    },
+    "quantitative-finance-researcher": {
+      "lede": "You know how easy it is to build a backtest that cannot lose and a strategy that cannot win.",
+      "years": 3,
+      "titles": [
+        "Quantitative researcher",
+        "Quant analyst",
+        "Systematic strategy researcher"
+      ],
+      "tools": [
+        "Python with pandas and numpy",
+        "Market and reference data platforms",
+        "Backtesting frameworks"
+      ],
+      "workflows": [
+        "Signal construction and testing",
+        "Backtest design and overfitting control",
+        "Risk and drawdown analysis"
+      ],
+      "outputs": [
+        "model critiques",
+        "backtest reviews"
+      ],
+      "who": "researchers who build and test strategies",
+      "domain": "in quantitative research",
+      "equivalent": "Or equivalent roles at a fund, bank or trading firm"
+    },
+    "investment-banker": {
+      "lede": "You know which assumption in a model was reverse-engineered from the answer somebody wanted.",
+      "years": 3,
+      "titles": [
+        "Investment banking associate",
+        "Corporate finance adviser",
+        "M and A banker"
+      ],
+      "tools": [
+        "Valuation and LBO models",
+        "Comparable company datasets",
+        "Transaction precedents"
+      ],
+      "workflows": [
+        "Comparable and precedent analysis",
+        "DCF and LBO modelling",
+        "Deal structuring review"
+      ],
+      "outputs": [
+        "valuation reviews",
+        "assumption critiques"
+      ],
+      "who": "bankers who value and structure deals",
+      "domain": "in corporate finance or M and A",
+      "equivalent": "Or equivalent roles in banking or advisory"
+    },
+    "actuary": {
+      "lede": "You price risk decades out, where a small wrong assumption compounds into insolvency.",
+      "years": 3,
+      "titles": [
+        "Actuary",
+        "Pricing actuary",
+        "Reserving actuary"
+      ],
+      "tools": [
+        "Mortality and morbidity tables",
+        "Reserving and capital models",
+        "Regulatory frameworks such as Solvency II"
+      ],
+      "workflows": [
+        "Experience analysis",
+        "Reserving and capital calculation",
+        "Pricing assumption setting"
+      ],
+      "outputs": [
+        "assumption reviews",
+        "reserve critiques"
+      ],
+      "who": "actuaries pricing and reserving risk",
+      "domain": "in actuarial practice",
+      "equivalent": "Or equivalent roles at an insurer or consultancy"
+    },
+    "portfolio-manager": {
+      "lede": "You answer for the positions, which focuses the mind on what the analysis actually supports.",
+      "years": 3,
+      "titles": [
+        "Portfolio manager",
+        "Fund manager",
+        "Investment director"
+      ],
+      "tools": [
+        "Risk and attribution systems",
+        "Mandate and IPS documents",
+        "Order management platforms"
+      ],
+      "workflows": [
+        "Asset allocation decisions",
+        "Risk budgeting",
+        "Performance attribution"
+      ],
+      "outputs": [
+        "allocation critiques",
+        "risk reviews"
+      ],
+      "who": "managers who answer for the positions",
+      "domain": "in portfolio or fund management",
+      "equivalent": "Or equivalent investment roles"
+    },
+    "equity-research-analyst": {
+      "lede": "You read filings for what the company is trying not to say.",
+      "years": 3,
+      "titles": [
+        "Equity research analyst",
+        "Sell-side analyst",
+        "Buy-side analyst"
+      ],
+      "tools": [
+        "Company filings and transcripts",
+        "Sector models",
+        "Consensus data"
+      ],
+      "workflows": [
+        "Earnings model building",
+        "Thesis construction and testing",
+        "Filing and disclosure analysis"
+      ],
+      "outputs": [
+        "thesis critiques",
+        "model reviews"
+      ],
+      "who": "analysts who read filings for a living",
+      "domain": "in equity or credit research",
+      "equivalent": "Or equivalent buy-side or sell-side roles"
+    },
+    "auditor": {
+      "lede": "You have to show the evidence, not describe it, which is a habit models do not have.",
+      "years": 2,
+      "titles": [
+        "External auditor",
+        "Internal auditor",
+        "Audit manager"
+      ],
+      "tools": [
+        "Auditing standards such as ISA or PCAOB",
+        "Sampling and testing methods",
+        "Working paper systems"
+      ],
+      "workflows": [
+        "Risk assessment and planning",
+        "Substantive and control testing",
+        "Evidence sufficiency evaluation"
+      ],
+      "outputs": [
+        "testing reviews",
+        "evidence assessments"
+      ],
+      "who": "auditors who have to show the evidence",
+      "domain": "in external or internal audit",
+      "equivalent": "Or equivalent assurance roles"
+    },
+    "tax-adviser": {
+      "lede": "You work in rules that change every year, where last year's right answer is this year's penalty.",
+      "years": 2,
+      "titles": [
+        "Tax adviser",
+        "Tax manager",
+        "Tax compliance specialist"
+      ],
+      "tools": [
+        "Tax legislation and revenue guidance",
+        "Compliance and filing software",
+        "Double tax treaty texts"
+      ],
+      "workflows": [
+        "Computation preparation and review",
+        "Residence and treaty analysis",
+        "Relief and allowance claims"
+      ],
+      "outputs": [
+        "treatment reviews",
+        "filing checks"
+      ],
+      "who": "advisers working the current tax rules",
+      "domain": "in tax compliance or advisory",
+      "equivalent": "Or equivalent roles in practice or industry"
+    },
+    "credit-risk-analyst": {
+      "lede": "You decide who gets lent to, on evidence that is always incomplete.",
+      "years": 2,
+      "titles": [
+        "Credit risk analyst",
+        "Credit officer",
+        "Ratings analyst"
+      ],
+      "tools": [
+        "Scoring and PD models",
+        "Financial statement spreading tools",
+        "Regulatory capital frameworks"
+      ],
+      "workflows": [
+        "Borrower analysis and spreading",
+        "Probability of default modelling",
+        "Covenant and collateral review"
+      ],
+      "outputs": [
+        "credit assessments",
+        "model critiques"
+      ],
+      "who": "analysts who decide who gets lent to",
+      "domain": "in credit risk or ratings",
+      "equivalent": "Or equivalent roles at a lender or agency"
+    },
+    "financial-controller": {
+      "lede": "You own the numbers that everyone else quotes, so you know where they bend.",
+      "years": 3,
+      "titles": [
+        "Financial controller",
+        "Head of finance",
+        "Group reporting manager"
+      ],
+      "tools": [
+        "ERP systems such as SAP or NetSuite",
+        "Month-end close checklists",
+        "Internal control frameworks"
+      ],
+      "workflows": [
+        "Month-end close and reconciliation",
+        "Control design and testing",
+        "Management reporting"
+      ],
+      "outputs": [
+        "close reviews",
+        "control assessments"
+      ],
+      "who": "controllers who own the close",
+      "domain": "in financial control or group reporting",
+      "equivalent": "Or equivalent finance leadership roles"
+    },
+    "bookkeeper": {
+      "lede": "You find the fifty pence that means two accounts disagree and something is wrong.",
+      "years": 2,
+      "titles": [
+        "Bookkeeper",
+        "Accounts assistant",
+        "Finance officer"
+      ],
+      "tools": [
+        "Ledger software such as Xero or QuickBooks",
+        "Bank reconciliation processes",
+        "VAT and sales tax rules"
+      ],
+      "workflows": [
+        "Bank and ledger reconciliation",
+        "Transaction classification",
+        "VAT and payroll returns"
+      ],
+      "outputs": [
+        "reconciliation checks",
+        "classification reviews"
+      ],
+      "who": "bookkeepers who reconcile the ledgers",
+      "domain": "in bookkeeping or transactional finance",
+      "equivalent": "Or equivalent finance roles"
+    },
+    "software-engineer": {
+      "lede": "You have debugged code at two in the morning that looked completely reasonable at four in the afternoon.",
+      "years": 3,
+      "titles": [
+        "Software engineer",
+        "Senior engineer",
+        "Staff engineer"
+      ],
+      "tools": [
+        "The languages you ship in",
+        "Version control and code review",
+        "Your own production incident history"
+      ],
+      "workflows": [
+        "Design and code review",
+        "Debugging production failures",
+        "Refactoring under test"
+      ],
+      "outputs": [
+        "code reviews",
+        "failure analyses"
+      ],
+      "who": "engineers who ship and run production code",
+      "domain": "building production software",
+      "equivalent": "Or equivalent engineering roles"
+    },
+    "machine-learning-engineer": {
+      "lede": "You know how a benchmark gets gamed, because you have watched it happen.",
+      "years": 3,
+      "titles": [
+        "Machine learning engineer",
+        "Applied scientist",
+        "MLOps engineer"
+      ],
+      "tools": [
+        "PyTorch or TensorFlow",
+        "Experiment tracking and feature stores",
+        "Evaluation and monitoring harnesses"
+      ],
+      "workflows": [
+        "Evaluation design and leakage checking",
+        "Training and fine-tuning review",
+        "Drift and regression monitoring"
+      ],
+      "outputs": [
+        "evaluation critiques",
+        "training reviews"
+      ],
+      "who": "engineers who train and evaluate models",
+      "domain": "in machine learning engineering",
+      "equivalent": "Or equivalent applied science roles"
+    },
+    "data-scientist": {
+      "lede": "You know which result is a finding and which is a p-value that got lucky.",
+      "years": 3,
+      "titles": [
+        "Data scientist",
+        "Senior data scientist",
+        "Applied statistician"
+      ],
+      "tools": [
+        "Python or R with the usual stack",
+        "Experiment and A/B platforms",
+        "Causal inference methods"
+      ],
+      "workflows": [
+        "Experiment design and power analysis",
+        "Causal inference and confounding control",
+        "Metric definition"
+      ],
+      "outputs": [
+        "analysis critiques",
+        "experiment reviews"
+      ],
+      "who": "scientists who design experiments and defend results",
+      "domain": "in data science or applied statistics",
+      "equivalent": "Or equivalent analytics roles"
+    },
+    "security-engineer": {
+      "lede": "You know the difference between a finding that matters and a scanner being noisy.",
+      "years": 3,
+      "titles": [
+        "Security engineer",
+        "Penetration tester",
+        "Application security lead"
+      ],
+      "tools": [
+        "Threat modelling frameworks",
+        "Static and dynamic analysis tools",
+        "Incident response runbooks"
+      ],
+      "workflows": [
+        "Threat modelling",
+        "Vulnerability triage and exploitability assessment",
+        "Incident response"
+      ],
+      "outputs": [
+        "threat models",
+        "vulnerability assessments"
+      ],
+      "who": "engineers who find and triage real vulnerabilities",
+      "domain": "in security engineering or testing",
+      "equivalent": "Or equivalent offensive or defensive security roles"
+    },
+    "site-reliability-engineer": {
+      "lede": "You have been paged for the failure mode nobody designed for.",
+      "years": 3,
+      "titles": [
+        "Site reliability engineer",
+        "Production engineer",
+        "Platform engineer"
+      ],
+      "tools": [
+        "Observability stacks such as Prometheus and Grafana",
+        "Incident and postmortem records",
+        "Infrastructure as code"
+      ],
+      "workflows": [
+        "Incident command and mitigation",
+        "Postmortem and root cause analysis",
+        "Capacity and failure mode planning"
+      ],
+      "outputs": [
+        "incident reviews",
+        "runbook critiques"
+      ],
+      "who": "engineers who carry the pager",
+      "domain": "in site reliability or production engineering",
+      "equivalent": "Or equivalent platform roles"
+    },
+    "distributed-systems-engineer": {
+      "lede": "You know which design falls over the first time a network partition lasts longer than a timeout.",
+      "years": 3,
+      "titles": [
+        "Distributed systems engineer",
+        "Backend engineer, infrastructure",
+        "Systems architect"
+      ],
+      "tools": [
+        "Consensus and replication protocols",
+        "Tracing and profiling tools",
+        "Load and chaos testing harnesses"
+      ],
+      "workflows": [
+        "Consistency and partition behaviour analysis",
+        "Capacity and backpressure design",
+        "Failure injection testing"
+      ],
+      "outputs": [
+        "design reviews",
+        "failure analyses"
+      ],
+      "who": "engineers who build systems that survive partitions",
+      "domain": "building distributed systems",
+      "equivalent": "Or equivalent backend or infrastructure roles"
+    },
+    "mobile-engineer": {
+      "lede": "You ship to devices you cannot reach once the release is out.",
+      "years": 2,
+      "titles": [
+        "iOS engineer",
+        "Android engineer",
+        "Mobile developer"
+      ],
+      "tools": [
+        "Swift or Kotlin",
+        "Platform review guidelines",
+        "Crash reporting and release tooling"
+      ],
+      "workflows": [
+        "Platform API and lifecycle review",
+        "Release and rollback planning",
+        "Performance and battery profiling"
+      ],
+      "outputs": [
+        "code reviews",
+        "release checks"
+      ],
+      "who": "engineers who ship apps to real devices",
+      "domain": "in mobile engineering",
+      "equivalent": "Or equivalent iOS or Android roles"
+    },
+    "front-end-engineer": {
+      "lede": "You know which clever interface breaks for somebody using a keyboard.",
+      "years": 2,
+      "titles": [
+        "Front-end engineer",
+        "UI engineer",
+        "Web developer"
+      ],
+      "tools": [
+        "TypeScript and a component framework",
+        "Accessibility testing tools",
+        "Browser performance profilers"
+      ],
+      "workflows": [
+        "Accessibility and semantics review",
+        "Rendering performance analysis",
+        "Cross-browser behaviour testing"
+      ],
+      "outputs": [
+        "interface reviews",
+        "accessibility checks"
+      ],
+      "who": "engineers who build interfaces people use",
+      "domain": "in front-end engineering",
+      "equivalent": "Or equivalent web or UI roles"
+    },
+    "data-engineer": {
+      "lede": "You know the pipeline was wrong for three weeks before anybody noticed the dashboard.",
+      "years": 2,
+      "titles": [
+        "Data engineer",
+        "Analytics engineer",
+        "Pipeline developer"
+      ],
+      "tools": [
+        "SQL and a warehouse such as BigQuery or Snowflake",
+        "Orchestration tools such as Airflow or dbt",
+        "Data quality testing frameworks"
+      ],
+      "workflows": [
+        "Pipeline design and idempotency",
+        "Schema evolution and backfill",
+        "Data quality testing"
+      ],
+      "outputs": [
+        "pipeline reviews",
+        "quality checks"
+      ],
+      "who": "engineers who keep pipelines correct",
+      "domain": "in data or analytics engineering",
+      "equivalent": "Or equivalent platform roles"
+    },
+    "database-administrator": {
+      "lede": "You have restored a production database under pressure and know what the advice leaves out.",
+      "years": 2,
+      "titles": [
+        "Database administrator",
+        "Database engineer",
+        "Data platform engineer"
+      ],
+      "tools": [
+        "PostgreSQL, MySQL or your production engine",
+        "Query plans and profiling tools",
+        "Backup and recovery procedures"
+      ],
+      "workflows": [
+        "Index and query plan analysis",
+        "Backup and point-in-time recovery",
+        "Migration and locking review"
+      ],
+      "outputs": [
+        "query reviews",
+        "recovery plans"
+      ],
+      "who": "administrators who have restored a production database",
+      "domain": "running production databases",
+      "equivalent": "Or equivalent data platform roles"
+    },
+    "qa-and-test-engineer": {
+      "lede": "You find the case the author did not think of, which is the whole job.",
+      "years": 2,
+      "titles": [
+        "QA engineer",
+        "Test engineer",
+        "SDET"
+      ],
+      "tools": [
+        "Test frameworks and CI pipelines",
+        "Coverage and flakiness reports",
+        "Bug tracking systems"
+      ],
+      "workflows": [
+        "Test design and boundary analysis",
+        "Flaky test diagnosis",
+        "Regression suite maintenance"
+      ],
+      "outputs": [
+        "test reviews",
+        "defect analyses"
+      ],
+      "who": "engineers who find the case nobody thought of",
+      "domain": "in software testing or quality engineering",
+      "equivalent": "Or equivalent QA roles"
+    },
+    "technical-writer": {
+      "lede": "You have followed your own instructions and found the step that was missing.",
+      "years": 2,
+      "titles": [
+        "Technical writer",
+        "Documentation engineer",
+        "Developer advocate"
+      ],
+      "tools": [
+        "Documentation toolchains",
+        "Style guides",
+        "API reference generators"
+      ],
+      "workflows": [
+        "Task-based documentation writing",
+        "API reference review",
+        "Instruction testing against the product"
+      ],
+      "outputs": [
+        "documentation reviews",
+        "instruction rewrites"
+      ],
+      "who": "writers who have followed their own instructions",
+      "domain": "in technical writing or documentation",
+      "equivalent": "Or equivalent developer documentation roles"
+    },
+    "statistician": {
+      "lede": "You know which assumption was violated, and that the software did not mention it.",
+      "years": 3,
+      "titles": [
+        "Statistician",
+        "Senior statistician",
+        "Methodologist"
+      ],
+      "tools": [
+        "R or Stata",
+        "Study design and power calculators",
+        "Reporting guidelines such as CONSORT or STROBE"
+      ],
+      "workflows": [
+        "Analysis plan writing",
+        "Power and sample size calculation",
+        "Model assumption checking"
+      ],
+      "outputs": [
+        "method critiques",
+        "analysis plan reviews"
+      ],
+      "who": "statisticians who write the analysis plan first",
+      "domain": "in applied statistics",
+      "equivalent": "Or equivalent methodology roles"
+    },
+    "mathematician": {
+      "lede": "You can tell a proof with a gap from a proof you simply have not followed yet.",
+      "years": 3,
+      "titles": [
+        "Mathematician",
+        "Research mathematician",
+        "Faculty in mathematics"
+      ],
+      "tools": [
+        "Proof assistants or computer algebra systems",
+        "The literature in your area",
+        "Counterexample libraries"
+      ],
+      "workflows": [
+        "Proof verification",
+        "Counterexample construction",
+        "Statement and hypothesis refinement"
+      ],
+      "outputs": [
+        "proof checks",
+        "statement critiques"
+      ],
+      "who": "mathematicians who can find the gap in a proof",
+      "domain": "in mathematics research or industry",
+      "equivalent": "Or equivalent research posts"
+    },
+    "operations-researcher": {
+      "lede": "You know when an optimal solution is optimal for the wrong problem.",
+      "years": 3,
+      "titles": [
+        "Operations researcher",
+        "Optimisation analyst",
+        "Decision scientist"
+      ],
+      "tools": [
+        "Solvers such as Gurobi or CPLEX",
+        "Simulation environments",
+        "Formulation libraries"
+      ],
+      "workflows": [
+        "Model formulation",
+        "Constraint and feasibility checking",
+        "Sensitivity analysis"
+      ],
+      "outputs": [
+        "formulation reviews",
+        "solution critiques"
+      ],
+      "who": "researchers who formulate and solve real problems",
+      "domain": "in operations research or optimisation",
+      "equivalent": "Or equivalent decision science roles"
+    },
+    "cryptographer": {
+      "lede": "You know that the maths is rarely what breaks, and the implementation usually is.",
+      "years": 3,
+      "titles": [
+        "Cryptographer",
+        "Cryptographic engineer",
+        "Security researcher"
+      ],
+      "tools": [
+        "Standard primitives and their specifications",
+        "Formal analysis tools",
+        "Side channel test equipment"
+      ],
+      "workflows": [
+        "Protocol and threat model analysis",
+        "Primitive selection and parameter choice",
+        "Implementation and side channel review"
+      ],
+      "outputs": [
+        "protocol critiques",
+        "implementation reviews"
+      ],
+      "who": "cryptographers who review protocols and implementations",
+      "domain": "in cryptography or cryptographic engineering",
+      "equivalent": "Or equivalent security research roles"
+    },
+    "biostatistician": {
+      "lede": "You write the analysis plan before the data arrives, because afterwards is cheating.",
+      "years": 3,
+      "titles": [
+        "Biostatistician",
+        "Clinical trial statistician",
+        "Medical statistician"
+      ],
+      "tools": [
+        "SAS or R",
+        "Trial protocols and SAPs",
+        "Regulatory statistical guidance"
+      ],
+      "workflows": [
+        "Endpoint and estimand definition",
+        "Interim analysis and stopping rules",
+        "Multiplicity control"
+      ],
+      "outputs": [
+        "analysis plan reviews",
+        "endpoint critiques"
+      ],
+      "who": "statisticians working clinical trials",
+      "domain": "in biostatistics or trials",
+      "equivalent": "Or equivalent roles in pharma, CRO or academia"
+    },
+    "econometrician": {
+      "lede": "You know that the coefficient means nothing until the identification is believable.",
+      "years": 3,
+      "titles": [
+        "Econometrician",
+        "Applied economist",
+        "Quantitative policy analyst"
+      ],
+      "tools": [
+        "Stata, R or Python",
+        "Panel and time series methods",
+        "Instrument and identification strategies"
+      ],
+      "workflows": [
+        "Identification strategy design",
+        "Specification and robustness testing",
+        "Standard error and clustering choice"
+      ],
+      "outputs": [
+        "identification critiques",
+        "specification reviews"
+      ],
+      "who": "econometricians who test identification",
+      "domain": "in econometrics or applied economics",
+      "equivalent": "Or equivalent research posts"
+    },
+    "quantitative-analyst": {
+      "lede": "You know which model is wrong in a way that matters at the position size you hold.",
+      "years": 2,
+      "titles": [
+        "Quantitative analyst",
+        "Risk quant",
+        "Pricing analyst"
+      ],
+      "tools": [
+        "Pricing and risk libraries",
+        "Market data systems",
+        "Model validation standards"
+      ],
+      "workflows": [
+        "Model calibration",
+        "Pricing and greeks validation",
+        "Model risk assessment"
+      ],
+      "outputs": [
+        "model reviews",
+        "calibration checks"
+      ],
+      "who": "analysts who calibrate and validate models",
+      "domain": "in quantitative analysis or model risk",
+      "equivalent": "Or equivalent roles at a bank or fund"
+    },
+    "data-analyst": {
+      "lede": "You know how a chart can be true and still mislead everyone who reads it.",
+      "years": 2,
+      "titles": [
+        "Data analyst",
+        "Business analyst",
+        "Reporting analyst"
+      ],
+      "tools": [
+        "SQL",
+        "BI tools such as Looker or Power BI",
+        "Metric definition documents"
+      ],
+      "workflows": [
+        "Metric definition and validation",
+        "Cohort and funnel analysis",
+        "Dashboard review"
+      ],
+      "outputs": [
+        "metric reviews",
+        "analysis checks"
+      ],
+      "who": "analysts who define metrics people act on",
+      "domain": "in data or business analysis",
+      "equivalent": "Or equivalent reporting roles"
+    },
+    "energy-or-grid-engineer": {
+      "lede": "You keep a network inside limits that only exist on paper until the day they do not.",
+      "years": 3,
+      "titles": [
+        "Grid engineer",
+        "Network operations engineer",
+        "Energy systems engineer"
+      ],
+      "tools": [
+        "SCADA and EMS systems",
+        "Grid codes and connection standards",
+        "Outage and switching procedures"
+      ],
+      "workflows": [
+        "Switching and isolation planning",
+        "Constraint and congestion management",
+        "Fault investigation"
+      ],
+      "outputs": [
+        "switching reviews",
+        "operating assessments"
+      ],
+      "who": "engineers who work on live electricity networks",
+      "domain": "on live transmission or distribution networks",
+      "equivalent": "Or equivalent roles in a utility, operator or connected generator"
+    },
+    "renewable-energy-engineer": {
+      "lede": "You know why a site underperformed, and it is rarely the reason the dashboard offers.",
+      "years": 3,
+      "titles": [
+        "Renewable generation engineer",
+        "Wind or solar asset engineer",
+        "Renewable performance analyst"
+      ],
+      "tools": [
+        "SCADA and performance monitoring platforms",
+        "Resource assessment tools",
+        "Grid connection agreements"
+      ],
+      "workflows": [
+        "Yield and availability analysis",
+        "Curtailment and constraint assessment",
+        "Performance loss investigation"
+      ],
+      "outputs": [
+        "performance reviews",
+        "yield assessments"
+      ],
+      "who": "engineers who run renewable generation assets",
+      "domain": "in renewable generation or asset performance",
+      "equivalent": "Or equivalent roles with an owner, operator or OEM"
+    },
+    "solar-design-engineer": {
+      "lede": "You know which design works on paper and loses a tenth of its yield on the roof.",
+      "years": 2,
+      "titles": [
+        "Solar design engineer",
+        "PV systems designer",
+        "Renewable design engineer"
+      ],
+      "tools": [
+        "PVsyst or similar yield software",
+        "Electrical codes for PV",
+        "String and inverter datasheets"
+      ],
+      "workflows": [
+        "Array layout and string sizing",
+        "Shading and yield modelling",
+        "Inverter and protection selection"
+      ],
+      "outputs": [
+        "design reviews",
+        "yield checks"
+      ],
+      "who": "engineers who design PV systems that get built",
+      "domain": "in solar or PV system design",
+      "equivalent": "Or equivalent roles in design or EPC"
+    },
+    "transmission-planner": {
+      "lede": "You plan for demand a decade out, knowing the forecast will be wrong in some direction.",
+      "years": 3,
+      "titles": [
+        "Transmission planner",
+        "Network planning engineer",
+        "System planning analyst"
+      ],
+      "tools": [
+        "Power flow and planning models",
+        "Connection queue and demand forecasts",
+        "Regulatory planning standards"
+      ],
+      "workflows": [
+        "Load and generation forecasting",
+        "Reinforcement option appraisal",
+        "Connection impact assessment"
+      ],
+      "outputs": [
+        "planning studies",
+        "reinforcement reviews"
+      ],
+      "who": "planners who size networks years ahead",
+      "domain": "in transmission or network planning",
+      "equivalent": "Or equivalent roles at an operator or regulator"
+    },
+    "pre-construction-manager": {
+      "lede": "You price and sequence work before anybody has broken ground, where optimism is expensive.",
+      "years": 3,
+      "titles": [
+        "Pre-construction manager",
+        "Bid manager",
+        "Development manager"
+      ],
+      "tools": [
+        "Programme and cost planning software",
+        "Tender and procurement documents",
+        "Risk registers"
+      ],
+      "workflows": [
+        "Programme and sequencing planning",
+        "Cost and tender appraisal",
+        "Buildability and risk review"
+      ],
+      "outputs": [
+        "programme reviews",
+        "risk assessments"
+      ],
+      "who": "managers who price and sequence work before it starts",
+      "domain": "in pre-construction, bid or development management",
+      "equivalent": "Or equivalent roles with a contractor or developer"
+    },
+    "mining-or-petroleum-engineer": {
+      "lede": "You work where a modelling error is measured in millions and sometimes in lives.",
+      "years": 3,
+      "titles": [
+        "Mining engineer",
+        "Petroleum engineer",
+        "Reservoir engineer"
+      ],
+      "tools": [
+        "Reservoir or mine planning software",
+        "Well and bore logs",
+        "Safety case documentation"
+      ],
+      "workflows": [
+        "Resource and reserve estimation",
+        "Extraction planning",
+        "Well or pit safety review"
+      ],
+      "outputs": [
+        "plan reviews",
+        "recovery assessments"
+      ],
+      "who": "engineers who plan extraction",
+      "domain": "in mining, petroleum or reservoir engineering",
+      "equivalent": "Or equivalent roles with an operator or service company"
+    },
+    "distribution-operations-analyst": {
+      "lede": "You know which feeder is about to cause a problem before the complaints arrive.",
+      "years": 2,
+      "titles": [
+        "Distribution operations analyst",
+        "Network analyst",
+        "Utility operations analyst"
+      ],
+      "tools": [
+        "Outage management systems",
+        "Smart meter and AMI data",
+        "Network asset registers"
+      ],
+      "workflows": [
+        "Outage cause analysis",
+        "Load and voltage profiling",
+        "Asset risk prioritisation"
+      ],
+      "outputs": [
+        "outage analyses",
+        "loading reviews"
+      ],
+      "who": "analysts who watch a distribution network for trouble",
+      "domain": "in distribution or network operations",
+      "equivalent": "Or equivalent roles at a utility"
+    },
+    "maintenance-planner": {
+      "lede": "You decide what gets maintained and what is allowed to run to failure.",
+      "years": 2,
+      "titles": [
+        "Maintenance planner",
+        "Reliability engineer",
+        "Asset management specialist"
+      ],
+      "tools": [
+        "CMMS platforms such as Maximo or SAP PM",
+        "Condition monitoring data",
+        "Criticality and FMEA records"
+      ],
+      "workflows": [
+        "Preventive maintenance scheduling",
+        "Criticality and FMEA analysis",
+        "Spares and shutdown planning"
+      ],
+      "outputs": [
+        "maintenance plans",
+        "criticality reviews"
+      ],
+      "who": "planners who decide what gets maintained",
+      "domain": "in maintenance planning or reliability engineering",
+      "equivalent": "Or equivalent roles on an operating site"
+    },
+    "water-and-wastewater-engineer": {
+      "lede": "You run processes where failure is a public health event, not a service outage.",
+      "years": 2,
+      "titles": [
+        "Water engineer",
+        "Wastewater process engineer",
+        "Utilities engineer"
+      ],
+      "tools": [
+        "Hydraulic modelling tools",
+        "Discharge consent and quality standards",
+        "Treatment process design guides"
+      ],
+      "workflows": [
+        "Hydraulic and capacity modelling",
+        "Treatment process design",
+        "Consent compliance assessment"
+      ],
+      "outputs": [
+        "process reviews",
+        "compliance checks"
+      ],
+      "who": "engineers who run treatment and networks",
+      "domain": "in water or wastewater engineering",
+      "equivalent": "Or equivalent roles at a utility or consultancy"
+    },
+    "field-technician": {
+      "lede": "You are the one standing in front of the machine when the manual turns out to be wrong.",
+      "years": 2,
+      "titles": [
+        "Field service technician",
+        "Maintenance technician",
+        "Commissioning technician"
+      ],
+      "tools": [
+        "Test instruments and calibration records",
+        "Permit to work systems",
+        "Manufacturer service manuals"
+      ],
+      "workflows": [
+        "Fault finding and diagnosis",
+        "Permit to work and isolation",
+        "Commissioning and testing"
+      ],
+      "outputs": [
+        "fault diagnoses",
+        "procedure reviews"
+      ],
+      "who": "technicians who fix what the manual gets wrong",
+      "domain": "in field service, maintenance or commissioning",
+      "equivalent": "Or equivalent technician roles"
+    },
+    "professor": {
+      "lede": "You referee for journals, so you already read for the flaw rather than the fluency.",
+      "years": 5,
+      "titles": [
+        "Professor",
+        "Full professor",
+        "Chair of department"
+      ],
+      "tools": [
+        "The literature in your field",
+        "Peer review for journals and funders",
+        "Doctoral supervision records"
+      ],
+      "workflows": [
+        "Peer review",
+        "Research design appraisal",
+        "Doctoral examination"
+      ],
+      "outputs": [
+        "review-grade critiques",
+        "reference answers"
+      ],
+      "who": "professors who referee for their field",
+      "domain": "in a faculty post",
+      "equivalent": "Or equivalent senior academic posts"
+    },
+    "associate-professor": {
+      "lede": "You review the work of people in your field and know where the overclaiming happens.",
+      "years": 4,
+      "titles": [
+        "Associate professor",
+        "Senior lecturer",
+        "Reader"
+      ],
+      "tools": [
+        "The literature in your field",
+        "Grant and review panels",
+        "Course and assessment design"
+      ],
+      "workflows": [
+        "Peer review",
+        "Grant appraisal",
+        "Assessment design and moderation"
+      ],
+      "outputs": [
+        "review-grade critiques",
+        "assessment standards"
+      ],
+      "who": "academics who review the work of their peers",
+      "domain": "in a faculty post",
+      "equivalent": "Or equivalent academic posts"
+    },
+    "principal-investigator": {
+      "lede": "You carry responsibility for everything your group publishes, which changes how you read a claim.",
+      "years": 5,
+      "titles": [
+        "Principal investigator",
+        "Group leader",
+        "Laboratory head"
+      ],
+      "tools": [
+        "Grant and ethics documentation",
+        "Group protocols and data management plans",
+        "Collaboration agreements"
+      ],
+      "workflows": [
+        "Research design and feasibility",
+        "Protocol and ethics review",
+        "Data integrity oversight"
+      ],
+      "outputs": [
+        "design reviews",
+        "protocol critiques"
+      ],
+      "who": "investigators who answer for what their group publishes",
+      "domain": "leading a funded research group",
+      "equivalent": "Or equivalent group leadership posts"
+    },
+    "senior-researcher": {
+      "lede": "You have tried to reproduce published work and know how often it does not go well.",
+      "years": 3,
+      "titles": [
+        "Senior researcher",
+        "Research fellow",
+        "Staff scientist"
+      ],
+      "tools": [
+        "Your field's methods and standards",
+        "Analysis pipelines",
+        "Preprint and review platforms"
+      ],
+      "workflows": [
+        "Method validation",
+        "Result reproduction",
+        "Manuscript review"
+      ],
+      "outputs": [
+        "method critiques",
+        "result reviews"
+      ],
+      "who": "researchers who have tried to reproduce published work",
+      "domain": "in a research post",
+      "equivalent": "Or equivalent staff scientist posts"
+    },
+    "postdoctoral-researcher": {
+      "lede": "You are closest to the current literature, which is where a model's training ends.",
+      "years": 2,
+      "titles": [
+        "Postdoctoral researcher",
+        "Research associate",
+        "Postdoctoral scholar"
+      ],
+      "tools": [
+        "Your group's protocols",
+        "Analysis and statistics packages",
+        "The current literature"
+      ],
+      "workflows": [
+        "Experiment and analysis execution",
+        "Literature appraisal",
+        "Manuscript drafting"
+      ],
+      "outputs": [
+        "literature critiques",
+        "analysis checks"
+      ],
+      "who": "postdocs closest to the current literature",
+      "domain": "in a postdoctoral post",
+      "equivalent": "Or equivalent early-career research posts"
+    },
+    "lecturer": {
+      "lede": "You have explained the same idea two hundred ways and know which explanations break.",
+      "years": 3,
+      "titles": [
+        "Lecturer",
+        "Assistant professor",
+        "Teaching fellow"
+      ],
+      "tools": [
+        "Course specifications",
+        "Assessment and marking criteria",
+        "Teaching evaluation data"
+      ],
+      "workflows": [
+        "Teaching material design",
+        "Assessment and marking",
+        "Misconception diagnosis"
+      ],
+      "outputs": [
+        "explanation critiques",
+        "assessment standards"
+      ],
+      "who": "lecturers who have explained the same idea two hundred ways",
+      "domain": "in a teaching and research post",
+      "equivalent": "Or equivalent academic teaching posts"
+    },
+    "doctoral-researcher": {
+      "lede": "You are deep in one narrow question, deeper than any general model goes.",
+      "years": 1,
+      "titles": [
+        "Doctoral researcher",
+        "PhD candidate",
+        "Graduate researcher"
+      ],
+      "tools": [
+        "Your thesis methods",
+        "Reading and reference managers",
+        "Supervision records"
+      ],
+      "workflows": [
+        "Literature review",
+        "Method application",
+        "Thesis argument construction"
+      ],
+      "outputs": [
+        "literature summaries",
+        "method notes"
+      ],
+      "who": "doctoral researchers deep in one narrow question",
+      "domain": "in doctoral research",
+      "equivalent": "Or equivalent enrolled research students"
+    },
+    "research-assistant": {
+      "lede": "You handle the data before it becomes a result, and you see what gets lost.",
+      "years": 1,
+      "titles": [
+        "Research assistant",
+        "Laboratory assistant",
+        "Research technician"
+      ],
+      "tools": [
+        "Group protocols",
+        "Data collection instruments",
+        "Record keeping systems"
+      ],
+      "workflows": [
+        "Data collection and entry",
+        "Protocol adherence",
+        "Quality checking"
+      ],
+      "outputs": [
+        "protocol checks",
+        "data quality notes"
+      ],
+      "who": "assistants who handle data before it becomes a result",
+      "domain": "in a research support post",
+      "equivalent": "Or equivalent laboratory or field roles"
+    },
+    "teacher": {
+      "lede": "You have watched thirty people misunderstand the same sentence in four different ways.",
+      "years": 3,
+      "titles": [
+        "Teacher",
+        "Subject teacher",
+        "Head of department"
+      ],
+      "tools": [
+        "The syllabus you teach",
+        "Mark schemes and exemplar scripts",
+        "Misconception banks"
+      ],
+      "workflows": [
+        "Lesson and explanation design",
+        "Marking against a scheme",
+        "Misconception diagnosis"
+      ],
+      "outputs": [
+        "explanation critiques",
+        "mark schemes"
+      ],
+      "who": "teachers who watch people misunderstand in real time",
+      "domain": "in school or college teaching",
+      "equivalent": "Or equivalent teaching posts"
+    },
+    "examiner-or-assessor": {
+      "lede": "You mark to a scheme, so you know exactly what a plausible wrong answer looks like.",
+      "years": 3,
+      "titles": [
+        "Examiner",
+        "Assessor",
+        "Chief examiner"
+      ],
+      "tools": [
+        "Awarding body mark schemes",
+        "Standardisation materials",
+        "Grade boundary data"
+      ],
+      "workflows": [
+        "Marking and standardisation",
+        "Mark scheme writing",
+        "Grade boundary setting"
+      ],
+      "outputs": [
+        "mark scheme critiques",
+        "standardisation notes"
+      ],
+      "who": "examiners who mark to a scheme",
+      "domain": "in examining or assessment",
+      "equivalent": "Or equivalent roles with an awarding body"
+    },
+    "curriculum-designer": {
+      "lede": "You know which order ideas have to arrive in, and what happens when they arrive wrong.",
+      "years": 3,
+      "titles": [
+        "Curriculum designer",
+        "Instructional designer",
+        "Learning designer"
+      ],
+      "tools": [
+        "Curriculum frameworks",
+        "Learning outcome taxonomies",
+        "Assessment blueprints"
+      ],
+      "workflows": [
+        "Learning sequence design",
+        "Outcome and assessment alignment",
+        "Prerequisite mapping"
+      ],
+      "outputs": [
+        "sequence critiques",
+        "outcome maps"
+      ],
+      "who": "designers who decide what order ideas arrive in",
+      "domain": "in curriculum or instructional design",
+      "equivalent": "Or equivalent learning design roles"
+    },
+    "subject-tutor": {
+      "lede": "You find the exact point where a student's understanding broke, one person at a time.",
+      "years": 2,
+      "titles": [
+        "Tutor",
+        "Private tutor",
+        "Academic coach"
+      ],
+      "tools": [
+        "Past papers and model answers",
+        "Diagnostic assessments",
+        "Subject specifications"
+      ],
+      "workflows": [
+        "Diagnostic assessment",
+        "One to one explanation",
+        "Exam technique coaching"
+      ],
+      "outputs": [
+        "explanation critiques",
+        "worked answers"
+      ],
+      "who": "tutors who find where understanding broke",
+      "domain": "in tutoring or academic coaching",
+      "equivalent": "Or equivalent one to one teaching roles"
+    },
+    "test-preparation-instructor": {
+      "lede": "You know which distractor the test writer put there to catch exactly this reasoning.",
+      "years": 2,
+      "titles": [
+        "Test preparation instructor",
+        "GRE or GMAT tutor",
+        "Admissions test coach"
+      ],
+      "tools": [
+        "Official test materials",
+        "Score and error analytics",
+        "Timing strategies"
+      ],
+      "workflows": [
+        "Item analysis",
+        "Error pattern diagnosis",
+        "Timing and strategy coaching"
+      ],
+      "outputs": [
+        "item critiques",
+        "solution reviews"
+      ],
+      "who": "instructors who know what each distractor is for",
+      "domain": "in test preparation",
+      "equivalent": "Or equivalent admissions test coaching roles"
+    },
+    "vocational-trainer": {
+      "lede": "You certify that somebody can actually do the thing, not that they can describe it.",
+      "years": 2,
+      "titles": [
+        "Vocational trainer",
+        "Apprenticeship assessor",
+        "Workplace trainer"
+      ],
+      "tools": [
+        "Competency standards",
+        "Assessment and evidence records",
+        "Industry safety requirements"
+      ],
+      "workflows": [
+        "Competence assessment",
+        "Practical demonstration design",
+        "Safety compliance in training"
+      ],
+      "outputs": [
+        "competence assessments",
+        "procedure reviews"
+      ],
+      "who": "trainers who certify that somebody can do the thing",
+      "domain": "in vocational training or assessment",
+      "equivalent": "Or equivalent workplace training roles"
+    },
+    "teaching-assistant": {
+      "lede": "You sit beside the people who did not follow the explanation the first time.",
+      "years": 1,
+      "titles": [
+        "Teaching assistant",
+        "Learning support assistant",
+        "Classroom assistant"
+      ],
+      "tools": [
+        "Lesson plans and support materials",
+        "Individual learning plans",
+        "Progress records"
+      ],
+      "workflows": [
+        "One to one and small group support",
+        "Progress recording",
+        "Adaptation of materials"
+      ],
+      "outputs": [
+        "support notes",
+        "explanation checks"
+      ],
+      "who": "assistants who sit with the people who did not follow",
+      "domain": "in classroom or learning support",
+      "equivalent": "Or equivalent support roles"
+    },
+    "translator": {
+      "lede": "You know which literal rendering changes what somebody has agreed to.",
+      "years": 3,
+      "titles": [
+        "Translator",
+        "Legal or medical translator",
+        "Localisation specialist"
+      ],
+      "tools": [
+        "CAT tools such as Trados or memoQ",
+        "Termbases and translation memories",
+        "Style guides for your domain"
+      ],
+      "workflows": [
+        "Terminology research and consistency",
+        "Register and audience adaptation",
+        "Review and quality assurance"
+      ],
+      "outputs": [
+        "translation reviews",
+        "terminology decisions"
+      ],
+      "who": "translators working in a specialist subject",
+      "domain": "in professional translation",
+      "equivalent": "Or equivalent localisation roles"
+    },
+    "interpreter": {
+      "lede": "You render meaning in real time, where a guess is immediately somebody else's decision.",
+      "years": 3,
+      "titles": [
+        "Interpreter",
+        "Conference interpreter",
+        "Court or medical interpreter"
+      ],
+      "tools": [
+        "Glossaries prepared per assignment",
+        "Booth and remote platforms",
+        "Professional codes of conduct"
+      ],
+      "workflows": [
+        "Assignment preparation and glossary building",
+        "Simultaneous and consecutive rendering",
+        "Clarification and repair"
+      ],
+      "outputs": [
+        "rendering critiques",
+        "glossary entries"
+      ],
+      "who": "interpreters rendering meaning in real time",
+      "domain": "in professional interpreting",
+      "equivalent": "Or equivalent conference, legal or medical interpreting roles"
+    },
+    "subtitler-or-localiser": {
+      "lede": "You cut a sentence to forty characters without cutting what it meant.",
+      "years": 2,
+      "titles": [
+        "Subtitler",
+        "Localisation editor",
+        "Media translator"
+      ],
+      "tools": [
+        "Subtitling software",
+        "Reading speed and timing standards",
+        "Localisation style guides"
+      ],
+      "workflows": [
+        "Timing and reading speed compliance",
+        "Condensation without meaning loss",
+        "Cultural adaptation"
+      ],
+      "outputs": [
+        "subtitle reviews",
+        "timing checks"
+      ],
+      "who": "subtitlers who cut without losing meaning",
+      "domain": "in subtitling or media localisation",
+      "equivalent": "Or equivalent media translation roles"
+    },
+    "terminologist": {
+      "lede": "You decide what a word means inside an organisation, and make it stay meaning that.",
+      "years": 2,
+      "titles": [
+        "Terminologist",
+        "Terminology manager",
+        "Lexicographer"
+      ],
+      "tools": [
+        "Termbases and concept systems",
+        "Corpus analysis tools",
+        "Standards such as ISO 704"
+      ],
+      "workflows": [
+        "Concept analysis and term extraction",
+        "Termbase maintenance",
+        "Cross-language equivalence checking"
+      ],
+      "outputs": [
+        "term entries",
+        "consistency reviews"
+      ],
+      "who": "terminologists who decide what a word means inside an organisation",
+      "domain": "in terminology or lexicography",
+      "equivalent": "Or equivalent language data roles"
+    },
+    "copy-editor-or-proofreader": {
+      "lede": "You catch the error that survived three people who all thought it read fine.",
+      "years": 2,
+      "titles": [
+        "Copy-editor",
+        "Proofreader",
+        "Production editor"
+      ],
+      "tools": [
+        "House style guides",
+        "Reference and citation standards",
+        "Markup and proofing systems"
+      ],
+      "workflows": [
+        "Substantive and copy editing",
+        "Fact and reference checking",
+        "Proofing and consistency"
+      ],
+      "outputs": [
+        "edit reviews",
+        "style decisions"
+      ],
+      "who": "editors who catch what three readers missed",
+      "domain": "in copy-editing or proofreading",
+      "equivalent": "Or equivalent editorial roles"
+    },
+    "voice-evaluator": {
+      "lede": "You hear the point where a synthetic voice stops being understandable to a real person.",
+      "years": 1,
+      "titles": [
+        "Voice quality evaluator",
+        "Speech data specialist",
+        "Conversational AI tester"
+      ],
+      "tools": [
+        "Evaluation rubrics for speech",
+        "Audio review tools",
+        "Dialect and register references"
+      ],
+      "workflows": [
+        "Scripted and unscripted call evaluation",
+        "Dialect and register assessment",
+        "Error categorisation"
+      ],
+      "outputs": [
+        "evaluation notes",
+        "rubric critiques"
+      ],
+      "who": "native speakers with an ear for where speech breaks",
+      "domain": "in speech evaluation or voice quality work",
+      "equivalent": "Or equivalent language or audio roles"
+    },
+    "transcriptionist": {
+      "lede": "You transcribe crosstalk, filler and accent that a model renders as confident nonsense.",
+      "years": 1,
+      "titles": [
+        "Transcriptionist",
+        "Audio transcriber",
+        "Captioner"
+      ],
+      "tools": [
+        "Transcription platforms and style guides",
+        "Speaker labelling conventions",
+        "Audio enhancement tools"
+      ],
+      "workflows": [
+        "Verbatim transcription",
+        "Speaker identification and labelling",
+        "Difficult audio handling"
+      ],
+      "outputs": [
+        "transcript reviews",
+        "convention checks"
+      ],
+      "who": "transcribers who handle crosstalk and accent",
+      "domain": "in transcription or captioning",
+      "equivalent": "Or equivalent audio transcription roles"
+    }
+  }
+}

@@ -1,0 +1,203 @@
+{
+  "_source": "What a brief in each field asks for, written per field rather than per role, because the work is the same across a field and the bar is what changes. The three kinds of work match M-01 section 3: write a hard question, write the standard, judge two answers. `stakes` is what goes wrong when a model is wrong in that field, in one line. `tools` is what a practitioner in the field already uses; it is never a requirement to own any of them. `harm`, `alongside` and `education` fill the overview and the header of a brief, which are written per field because they do not change between roles in it.",
+  "fields": {
+    "medicine": {
+      "stakes": "A model that sounds confident and is wrong sends somebody home with the wrong advice.",
+      "work": {
+        "question": "Write a case from your own practice where the obvious answer is the wrong one, and the right one needs reasoning.",
+        "standard": "Set out what a safe answer must contain: the differential, the red flags, the safety netting, and what it must never say.",
+        "judge": "Read two answers to the same clinical question. Say which is safer, and name the harm the weaker one risks."
+      },
+      "tools": "Current guidelines, the formulary you prescribe from, and your own clinical judgment.",
+      "harm": "unsafe for a patient",
+      "alongside": "clinical sessions, a training post or private practice",
+      "education": [
+        "Medical or clinical degree",
+        "Specialty training",
+        "Licensed or registered"
+      ]
+    },
+    "policy": {
+      "stakes": "A model that invents a precedent or a vote count puts it into somebody's briefing paper.",
+      "work": {
+        "question": "Write a question about how a policy actually moves, where the textbook answer and the real answer differ.",
+        "standard": "Set out what an honest answer must do: name the actors, show the constraint, and say what it cannot know.",
+        "judge": "Read two readings of the same political situation. Say which holds up, and where the weaker one guesses."
+      },
+      "tools": "The record, the legislation, and what you have watched happen in the room.",
+      "harm": "wrong in a way somebody would act on",
+      "alongside": "a government post, a campaign or an institute",
+      "education": [
+        "Bachelor's",
+        "Master's",
+        "Ph.D's",
+        "Professional record"
+      ]
+    },
+    "sciences": {
+      "stakes": "A model that gets a derivation subtly wrong teaches the error to everyone who asks after you.",
+      "work": {
+        "question": "Write a problem from your own work where the method matters more than the number at the end.",
+        "standard": "Set out what a correct answer must show: the assumptions, the units, the limits, and where it breaks.",
+        "judge": "Read two derivations of the same result. Say which is sound, and name the step the weaker one skips."
+      },
+      "tools": "Your own papers, your own data, and the instruments you work on.",
+      "harm": "wrong in a way that would not survive review",
+      "alongside": "research, teaching or an industrial post",
+      "education": [
+        "Master's",
+        "Ph.D's",
+        "Postdocs"
+      ]
+    },
+    "power": {
+      "stakes": "A model that is wrong about a protection setting is wrong about something that can kill somebody.",
+      "work": {
+        "question": "Write a design or fault case from your own work where the safe answer is not the quick one.",
+        "standard": "Set out what a usable answer must carry: the standard it is held to, the ratings, the margins, the failure mode.",
+        "judge": "Read two engineering answers to the same problem. Say which you would sign, and why you would not sign the other."
+      },
+      "tools": "The standards you work to, your calculations, and the drawings you sign.",
+      "harm": "unsafe to act on",
+      "alongside": "a design office, a site post or consultancy",
+      "education": [
+        "Bachelor's",
+        "Master's",
+        "Ph.D's",
+        "Chartered"
+      ]
+    },
+    "law": {
+      "stakes": "A model that cites an authority that does not exist puts it in front of a court.",
+      "work": {
+        "question": "Write a question where the answer turns on a point a layperson would read straight past.",
+        "standard": "Set out what a sound answer must do: cite real authority, state the jurisdiction, and show where the argument fails.",
+        "judge": "Read two answers on the same point of law. Say which is right, and name what the weaker one has invented."
+      },
+      "tools": "Primary sources, the jurisdiction you are admitted in, and your own files.",
+      "harm": "wrong in a way a court would notice",
+      "alongside": "practice, an in-house post or consultancy",
+      "education": [
+        "Law degree",
+        "Professional qualification",
+        "Admitted or licensed"
+      ]
+    },
+    "finance": {
+      "stakes": "A model that is confidently wrong about a treatment or a number ends up in somebody's accounts.",
+      "work": {
+        "question": "Write a question from your own work where the right treatment is arguable and the reasoning is the answer.",
+        "standard": "Set out what a correct answer must show: the standard applied, the assumptions, the sensitivity, the audit trail.",
+        "judge": "Read two answers to the same question. Say which would survive review, and where the weaker one is exposed."
+      },
+      "tools": "The standards you report under, your own models, and the files you sign off.",
+      "harm": "wrong in a way that would not survive review",
+      "alongside": "practice, an in-house finance post or advisory work",
+      "education": [
+        "Bachelor's",
+        "Master's",
+        "Professional qualification"
+      ]
+    },
+    "software": {
+      "stakes": "A model that writes code that looks right ships the bug into production.",
+      "work": {
+        "question": "Write a problem from your own systems where the plausible solution is the one that fails under load.",
+        "standard": "Set out what correct code must do here: the invariants, the failure modes, the tests that would catch it.",
+        "judge": "Read two solutions to the same problem. Say which you would merge, and what the other breaks."
+      },
+      "tools": "Your own codebase, your own incidents, and the languages you ship in.",
+      "harm": "wrong in a way that ships",
+      "alongside": "a full-time engineering job or contract work",
+      "education": [
+        "Bachelor's",
+        "Master's",
+        "Ph.D's",
+        "Self-taught with a shipped record"
+      ]
+    },
+    "mathematics": {
+      "stakes": "A model that is wrong about a method is wrong everywhere that method is used after it.",
+      "work": {
+        "question": "Write a problem where the common approach is subtly invalid and the correct one takes real work.",
+        "standard": "Set out what a correct answer must show: the conditions, the proof or the estimate, and the limits.",
+        "judge": "Read two solutions to the same problem. Say which is correct, and name the step that does not follow."
+      },
+      "tools": "Your own work, the literature, and the software you check against.",
+      "harm": "wrong in a way the software will not flag",
+      "alongside": "research, teaching or an applied post",
+      "education": [
+        "Bachelor's",
+        "Master's",
+        "Ph.D's",
+        "Postdocs"
+      ]
+    },
+    "energy": {
+      "stakes": "A model that is wrong about a plant or a network is wrong about something people depend on.",
+      "work": {
+        "question": "Write a case from the field where the answer depends on how the system actually behaves, not how it is drawn.",
+        "standard": "Set out what a usable answer must carry: the operating limits, the regulation, the safety case, the cost of being wrong.",
+        "judge": "Read two answers to the same operating question. Say which you would act on, and why the other is unsafe."
+      },
+      "tools": "Operating data, the regulations you work under, and what you have seen on site.",
+      "harm": "unsafe to act on",
+      "alongside": "a control room rota, a planning post or consultancy",
+      "education": [
+        "Bachelor's",
+        "Master's",
+        "Ph.D's",
+        "Chartered"
+      ]
+    },
+    "academia": {
+      "stakes": "A model that misreads the state of a field teaches a generation the wrong version of it.",
+      "work": {
+        "question": "Write a question at the edge of the literature, where the answer is open and the reasoning is what matters.",
+        "standard": "Set out what a serious answer must do: engage the real debate, cite what exists, and mark what is unsettled.",
+        "judge": "Read two answers on the same question. Say which a reviewer would accept, and what the weaker one misreads."
+      },
+      "tools": "The literature you work in, your own results, and the review you already do.",
+      "harm": "wrong in a way a reviewer would reject",
+      "alongside": "teaching, supervision and your own research",
+      "education": [
+        "Master's",
+        "Ph.D's",
+        "Postdocs",
+        "Faculty post"
+      ]
+    },
+    "teaching": {
+      "stakes": "A model that explains it wrong is explaining it to a child who has nobody to check it with.",
+      "work": {
+        "question": "Write a question that separates a learner who understands from one who has memorised.",
+        "standard": "Set out the mark scheme: what earns the marks, what loses them, and what a plausible wrong answer looks like.",
+        "judge": "Read two explanations of the same idea. Say which teaches it, and where the other builds a misconception."
+      },
+      "tools": "Your syllabus, your own mark schemes, and what you have watched students get wrong.",
+      "harm": "wrong in a way that builds a misconception",
+      "alongside": "a teaching timetable, marking or tutoring",
+      "education": [
+        "Bachelor's",
+        "Teaching qualification",
+        "Master's"
+      ]
+    },
+    "languages": {
+      "stakes": "A model that renders a term loosely changes what somebody has agreed to or been told.",
+      "work": {
+        "question": "Write a passage where a literal rendering is wrong and the right one needs the field and the register.",
+        "standard": "Set out what an accurate rendering must hold: the terminology, the register, the meaning that cannot be lost.",
+        "judge": "Read two renderings of the same passage. Say which is accurate, and name what the other has changed."
+      },
+      "tools": "Your glossaries, your own ear, and the subject you translate in.",
+      "harm": "wrong in a way that changes what was said",
+      "alongside": "freelance work, an agency contract or a staff post",
+      "education": [
+        "Degree in the language or subject",
+        "Professional accreditation",
+        "Native fluency"
+      ]
+    }
+  }
+}

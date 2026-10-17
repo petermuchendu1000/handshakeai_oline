@@ -301,3 +301,27 @@ export const PanelRatesSchema = z
     message: 'every role belongs to a field in the same catalogue',
   });
 export type PanelRates = z.infer<typeof PanelRatesSchema>;
+
+/* What each role does (M-05) ------------------------------------------------------------- */
+
+export const BriefRoleSchema = z.strictObject({
+  /** The one line only somebody in the role would write. */
+  lede: z.string().min(20),
+  /** "engineers who work on live electricity networks", for the overview's first sentence. */
+  who: z.string().min(10),
+  /** "on live transmission or distribution networks", for the experience line. */
+  domain: z.string().min(5),
+  /** The last entry in the list of equivalent posts. */
+  equivalent: z.string().min(10),
+  years: z.number().int().min(1).max(10),
+  titles: z.array(z.string().min(2)).min(2),
+  tools: z.array(z.string().min(2)).min(2),
+  workflows: z.array(z.string().min(2)).min(2),
+  outputs: z.array(z.string().min(2)).min(2),
+});
+export type BriefRole = z.infer<typeof BriefRoleSchema>;
+
+export const BriefRolesSchema = z.strictObject({
+  _source: z.string().min(1),
+  roles: z.record(z.string().regex(SLUG), BriefRoleSchema),
+});
