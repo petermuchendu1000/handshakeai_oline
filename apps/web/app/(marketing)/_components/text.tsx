@@ -8,6 +8,25 @@ import type { ReactNode } from 'react';
 import type { Block, Gated, Text } from '../../../content/schema';
 import { combinedClaimability } from '../_lib/commitments';
 
+/**
+ * `**like this**` inside a catalogue string renders as `<strong>`.
+ *
+ * The words stay in the catalogue and only the emphasis is markup (`00` §13: every UI string lives
+ * in a catalogue, never in JSX), so putting a phrase in bold is a copy change and not a code
+ * change. M-01's hero is the first to need it: its lede states a fact in plain weight and the two
+ * promises that follow in bold, inside one flowing sentence, which two paragraphs cannot do.
+ *
+ * `Gate` reads a variant's words by walking its children, so a gated string keeps working: the
+ * CNT-GATE check still compares what each variant says, markers or not.
+ */
+export function emphasise(text: string): ReactNode {
+  if (!text.includes('**')) return text;
+  // An odd index is what sat between a pair of markers; an unpaired marker stays literal text.
+  return text
+    .split(/\*\*(.+?)\*\*/gs)
+    .map((part, i) => (i % 2 === 1 ? <strong key={i}>{part}</strong> : part));
+}
+
 export function CopyGate({ value, as = 'span' }: { value: Gated; as?: 'span' | 'div' }) {
   const [first] = value.gate;
   if (!first) return null;
@@ -16,8 +35,8 @@ export function CopyGate({ value, as = 'span' }: { value: Gated; as?: 'span' | '
       commitment={first}
       gateKey={value.key}
       claimability={combinedClaimability(value.gate)}
-      live={value.live}
-      prelive={value.prelive}
+      live={emphasise(value.live)}
+      prelive={emphasise(value.prelive)}
       as={as}
     />
   );
@@ -26,13 +45,13 @@ export function CopyGate({ value, as = 'span' }: { value: Gated; as?: 'span' | '
 /** Inline text: a plain string or a gated string. */
 export function T({ value }: { value: Text | undefined }): ReactNode {
   if (value === undefined) return null;
-  if (typeof value === 'string') return value;
+  if (typeof value === 'string') return emphasise(value);
   return <CopyGate value={value} />;
 }
 
 /** Plain-text form of a value for attributes and metadata: always the pre-live variant. */
 export function plainText(value: Text): string {
-  return typeof value === 'string' ? value : value.prelive;
+  return (typeof value === 'string' ? value : value.prelive).replace(/\*\*/g, '');
 }
 
 function blockKey(block: Block, index: number): string {

@@ -1,37 +1,29 @@
 {
   "pageId": "M-01",
   "meta": {
-    "title": "Become the expert AI answers to",
-    "description": "You know where AI gets your field wrong. Pantheons AI is where specialists say so, in writing, and get paid for it."
+    "title": "Specialist review of frontier AI",
+    "description": "Specialists decide where frontier models get their field wrong. Reviewed by peers. Paid at a rate published before you accept."
   },
   "hero": {
-    "eyebrow": "For doctors, lawyers, engineers and other specialists",
+    "eyebrow": "Specialist review of frontier AI",
     "title": "Become the expert AI answers to.",
     "lede": [
       {
         "gate": ["C1", "C3", "C10"],
         "key": "M-01.hero.lede",
-        "live": "You already know where AI gets your field wrong. This is where you say so, in writing, and the next model learns from it. Another specialist checks your work, and the pay is on the brief before you say yes.",
-        "prelive": "You already know where AI gets your field wrong. This is where you say so, in writing, and the next model learns from it. We are still building. When it opens, another specialist will check your work, and the pay will be on the brief before you say yes."
+        "live": "Specialists decide where frontier models get their field wrong. **Reviewed by peers. Paid at a rate published before you accept.**",
+        "prelive": "Specialists decide where frontier models get their field wrong. **Review by peers. A rate published before you accept.** We are building both. Neither is running yet."
       }
-    ]
+    ],
+    "primary": {
+      "href": "/briefs",
+      "label": "Join a panel"
+    },
+    "secondary": {
+      "href": "/labs/scope",
+      "label": "I'm at an AI lab: have a model reviewed"
+    }
   },
   "sections": [],
-  "strings": {
-    "item.caption": "What one piece of work looks like",
-    "item.field": "Paediatrics",
-    "item.question.label": "The question",
-    "item.question": "First-line management for a six-week-old with suspected bronchiolitis.",
-    "item.answer.label": "The model's answer",
-    "item.answer.before": "Management is largely supportive. Bronchodilators are commonly used and ",
-    "item.answer.flagged": "may be dosed as in adults where weight permits",
-    "item.answer.after": ", with review if symptoms worsen.",
-    "item.verdict": "Not accepted",
-    "item.reason": "It puts an adult dose on a six-week-old baby. The age is the whole question.",
-    "item.clause": "Standard 4.2: if the question is about a child, the answer has to say so.",
-    "item.reviewer": "Checked by a consultant paediatrician",
-    "item.agreement": "two referees agreed",
-    "item.minutes": "11 min",
-    "item.caveat": "An example of the work. Not medical advice."
-  }
+  "strings": {}
 }

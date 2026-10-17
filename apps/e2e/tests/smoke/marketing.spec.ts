@@ -29,12 +29,10 @@ test.describe('M-01 home', () => {
       'Become the expert AI answers to.',
     );
 
-    // The sample item is the page's whole claim to being evidence-led, and it is an invented
-    // example, so CLAUDE.md principle "Never invent statistics" means it must say so on its face
-    // rather than read as a published verdict. Assert the caveat, not just the card.
-    const item = page.getByRole('figure', { name: 'What one piece of work looks like' });
-    await expect(item).toBeVisible();
-    await expect(item).toContainText('An example of the work. Not medical advice.');
+    // The hero's two actions are the audience fork now: one for each side of the network, both
+    // plain links so they work with scripting off (01 §3.5 AP8).
+    await expect(page.getByRole('link', { name: 'Join a panel' }).last()).toBeVisible();
+    await expect(page.getByRole('link', { name: /have a model reviewed/ })).toBeVisible();
 
     // Nothing on the page states a Ledger figure while the Ledger is unpublished. The hero's lede
     // is gated instead, and 23 §4.2 renders the pre-live variant until 25 says the commitment is

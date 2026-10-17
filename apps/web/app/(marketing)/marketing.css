@@ -24,6 +24,14 @@
 .mk-hero__text {
   max-width: 46rem;
 }
+/* A hero with no aside keeps the column the aside used to leave it. 46rem of 18px lede runs to
+   about 95 characters a line, past the measure anything is comfortable to read, and the display
+   title needs the narrower column to break where the M-01 mock breaks it ("Become the expert / AI
+   answers to."): 38rem fits "Become the expert" at 60px and refuses the next word. Below 608px the
+   phone is narrower than this anyway, so it bites on desktop only. */
+.mk-hero:not(.mk-hero--split) .mk-hero__text {
+  max-width: 38rem;
+}
 .mk-hero__title {
   font-family: var(--pa-font-serif);
   font-weight: var(--pa-weight-bold);

@@ -55,18 +55,15 @@ test.describe('every MVP read page renders its facts', () => {
 });
 
 /**
- * M-01 is being rebuilt a section at a time and is the hero alone today, so the audience fork that
- * used to be the golden action here is gone with the two blocks of content it switched between.
- * What is left to prove with scripting off is that the hero is server-rendered: the sample item is
- * static markup, so it must be readable in full with no script at all.
+ * M-01 is being rebuilt a section at a time and is the hero alone today. Its two actions are the
+ * audience fork now, and they are plain links for the same reason the fork was: with no script at
+ * all the page must still say what it is and offer both ways in.
  */
 test('e2e.js_off.m01_hero_renders_without_javascript', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Become the expert AI answers to.');
-  const item = page.getByRole('figure', { name: 'What one piece of work looks like' });
-  await expect(item).toBeVisible();
-  await expect(item).toContainText('Not accepted');
-  await expect(item).toContainText('An example of the work. Not medical advice.');
+  await expect(page.getByRole('link', { name: 'Join a panel' }).last()).toHaveAttribute('href', '/briefs');
+  await expect(page.getByRole('link', { name: /have a model reviewed/ })).toHaveAttribute('href', '/labs/scope');
 });
 
 /**
