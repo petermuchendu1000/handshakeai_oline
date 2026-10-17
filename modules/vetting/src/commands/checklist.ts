@@ -71,7 +71,8 @@ export async function resolveTarget(ctx: Pick<CommandContext, 'query' | 'tx'>, t
       isOpen: v.status === 'open', closedOn: v.closedAt !== null ? v.closedAt.slice(0, 10) : v.closesOn,
       // 13 publishes neither `background_check_required` nor `phone_required` on its terms (only
       // `workAuthorisationRequired`): both read false until 13 answers them, so a client-required background check
-      // is missing from the checklist. Gap reported to 13.
+      // is missing from the checklist. Recorded in 13's own document as §11 Q-25, with the proposal that it joins
+      // the versioned `engagementRequirements`; 11's `on_offer_accepted` is inert on the same missing fact.
       backgroundCheckRequired: false,
       phoneRequired: false, workAuthorisationRequired: v.workAuthorisationRequired,
     });
