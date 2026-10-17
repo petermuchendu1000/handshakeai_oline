@@ -53,12 +53,24 @@ export const fontSize = {
  */
 export const fontWeight = { regular: 400, medium: 500, semibold: 600, bold: 700 } as const;
 
-/** Every ratio here is a [Walden] size/line-height pair from its own heading and body rules. */
+/**
+ * Every ratio here is a [Walden] size/line-height pair — but MEASURED OFF THE RENDERED PAGE, not
+ * read from one CSS rule, because Walden tightens its headings as they grow and a single ratio
+ * gets the big ones wrong. On waldenu.edu's landing page, computed:
+ *   `h1` 56px/72px = 1.286   ·   `h2` 48px/64px = 1.333   ·   `p` 16px/24px = 1.5
+ * The earlier `heading: 1.5` came from `h2{font-size:2rem;line-height:3rem}`, which is the SMALL
+ * h2; applied to a 48px display heading it is half a line too airy, and it is why our headings
+ * did not read as Walden's.
+ */
 export const lineHeight = {
+  /** [Walden] measured `h1` 56px/72px — display sizes tighten. */
+  display: 1.29,
   /** [Walden] desktop `h3{font-size:2.625rem;line-height:3.5rem}`. */
   tight: 1.33,
-  /** [Walden] `h2{font-size:2rem;line-height:3rem}` — the theme's headings are airy, not tight. */
-  heading: 1.5,
+  /** [Walden] measured `h2` 48px/64px. */
+  heading: 1.33,
+  /** [Walden] `h2{font-size:2rem;line-height:3rem}` — the SMALL h2 only, at 32px and below. */
+  subhead: 1.5,
   /** [Walden] body text is `1rem/1.5rem`; `line-height:1.5rem` is its commonest declaration. */
   body: 1.5,
   /** [Walden] longform copy is `1.125rem/1.75rem`. */

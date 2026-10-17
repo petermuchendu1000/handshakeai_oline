@@ -71,7 +71,7 @@ video {
   font-family: var(--pa-font-serif);
   font-weight: var(--pa-weight-bold);
   font-size: var(--pa-text-38);
-  line-height: var(--pa-leading-tight);
+  line-height: var(--pa-leading-display);
   color: var(--pa-heading);
   font-optical-sizing: auto;
   margin: 0;
@@ -90,6 +90,10 @@ video {
   font-family: var(--pa-font-serif);
   font-weight: var(--pa-weight-bold);
   line-height: var(--pa-leading-heading);
+  /* `--pa-leading-heading` is 1.33, measured off waldenu.edu's rendered `h2` (48px/64px). It was
+     1.5 — Walden's SMALL h2 rule — which at display sizes is half a line too airy. `.pa-h3` and
+     `.pa-h4` take `--pa-leading-subhead`, which is that 1.5, because at 20px and 16px it is the
+     ratio Walden actually uses. */
   font-optical-sizing: auto;
   margin: 0;
   color: var(--pa-heading);
@@ -105,6 +109,7 @@ video {
 
 .pa-h3 {
   font-size: var(--pa-text-20);
+  line-height: var(--pa-leading-subhead);
 }
 
 /* Walden's h4 is a serif face too (`"Noto Serif Semibold"` at its desktop size). */
@@ -112,7 +117,7 @@ video {
   font-family: var(--pa-font-serif);
   font-size: var(--pa-text-16);
   font-weight: var(--pa-weight-semibold);
-  line-height: var(--pa-leading-heading);
+  line-height: var(--pa-leading-subhead);
   color: var(--pa-heading);
   font-optical-sizing: auto;
   margin: 0;

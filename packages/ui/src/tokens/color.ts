@@ -49,6 +49,9 @@ export const colorTokenNames = [
   'action',
   'action-hover',
   'on-action',
+  'brand',
+  'brand-bright',
+  'on-brand',
   'focus',
   'seal',
   'seal-fill',
@@ -83,6 +86,9 @@ export const color: Readonly<Record<ThemeName, ColorScale>> = {
     action: '#00334C', // Walden literal: `.e-btn--secondary{background-color:#00334c}` — the brand navy
     'action-hover': '#007E65', // [derived] Walden hover green #00a887 darkened until white reads on it (5.03)
     'on-action': '#FFFFFF', // Walden literal: `.e-btn--secondary{color:#ffffff}` (13.31:1)
+    brand: '#006580', // Walden literal: the brand teal — utility bar, teal bands, active tab (125 uses, 2nd only to navy)
+    'brand-bright': '#008EA9', // Walden literal: the brighter teal of the utility bar's APPLY NOW block
+    'on-brand': '#FFFFFF', // Walden literal: white on both teals (7.07:1 and 4.56:1)
     focus: '#00334C', // [derived] = action. Walden's theme sets no brand focus colour: every
     // `:focus` rule in its CSS is an inherited Drupal/jQuery-UI/Bootstrap
     // default (`outline:thin dotted #333`, `box-shadow:0 0 4px 3px blue`).
@@ -115,6 +121,12 @@ export const color: Readonly<Record<ThemeName, ColorScale>> = {
     action: '#00ABCC', // [derived] Walden cyan #008ea9 lightened to 4.5 on the dark grounds
     'action-hover': '#00CCA4', // [derived] Walden hover green #00a887 lightened
     'on-action': '#00131C', // [derived] = dark paper
+    // The two brand teals are kept at their Walden literals in BOTH moods, which is the one place
+    // the dark scale needs no derivation: they are band grounds, not text, and a teal band sits on
+    // the near-black paper as readably as on white while carrying its own white type.
+    brand: '#006580', // Walden literal: white on it 7.07:1
+    'brand-bright': '#008EA9', // Walden literal: white on it 4.56:1
+    'on-brand': '#FFFFFF', // Walden literal
     focus: '#00ABCC', // [derived] = action, as in light
     seal: '#CA8C02', // [derived] Walden Gold lightened to 4.5 on the dark grounds
     'seal-fill': '#473101', // [derived] Walden Gold at 14% lightness
