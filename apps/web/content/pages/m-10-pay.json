@@ -339,7 +339,7 @@
       "label": "Join a panel"
     },
     "secondary": {
-      "href": "/#open-ledger",
+      "href": "/ledger",
       "label": "What the Open Ledger will report"
     }
   },

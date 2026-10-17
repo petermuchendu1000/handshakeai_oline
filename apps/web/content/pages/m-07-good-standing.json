@@ -20,7 +20,7 @@
     },
     "lede": ["Four terms will apply to every engagement, from its first day to its last. This page sets them out as they are planned. None is in force until it is marked so here."],
     "primary": { "href": "/briefs", "label": "Join a panel" },
-    "secondary": { "href": "/#open-ledger", "label": "What we will publish" }
+    "secondary": { "href": "/ledger", "label": "What we will publish" }
   },
   "sections": [
     {

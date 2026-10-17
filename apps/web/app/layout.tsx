@@ -35,7 +35,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // Production (and CI) render no strip, so no empty landmark is left behind there.
   const showsEnvironmentBanner = environmentBannerText(env.ENVIRONMENT) !== null;
   return (
-    <html lang="en" className={fontVariables}>
+    /*
+      `data-theme="system"` is what turns the dark scale on: tokens.css defines the dark values
+      under `[data-theme='dark']` and under `@media (prefers-color-scheme: dark) [data-theme='system']`.
+      Until this attribute existed the second block could never match, so the device's own setting
+      did nothing and every surface rendered light. A section or shell that needs one fixed mood
+      (the lab mood) still sets `data-theme="dark"` on itself and wins by being nearer.
+    */
+    <html lang="en" data-theme="system" className={fontVariables}>
       <body>
         {/*
           The strip is a direct child of <body>, so without a landmark every page in a non-production

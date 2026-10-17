@@ -25,7 +25,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
   const r = await runQuery(GetPublicLedger, anon(), sp.q ? { quarter: sp.q } : {});
   if (!r.ok)
     return (
-      <MarketingSite audience="practitioners" currentHref="/#open-ledger">
+      <MarketingSite audience="practitioners" currentHref="/ledger">
         <div className="mk-page" data-page-id={pageId}>
           <PageHeader title={t('M-20.header.title')} />
           <EmptyState title={t('M-20.empty')} icon="info" />
@@ -34,7 +34,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
     );
   const v = r.value;
   return (
-    <MarketingSite audience="practitioners" currentHref="/#open-ledger">
+    <MarketingSite audience="practitioners" currentHref="/ledger">
       <div className="mk-page" data-page-id={pageId}>
       <PageHeader title={t('M-20.header.title')} lede={t('M-20.header.lede')} />
       {v.state === 'interim' ? (

@@ -30,7 +30,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   const r = await runQuery(GetMetricDetail, anon(), { slugOrKey: slug });
   if (!r.ok || !r.value)
     return (
-      <MarketingSite audience="practitioners" currentHref="/#open-ledger">
+      <MarketingSite audience="practitioners" currentHref="/ledger">
         <div className="mk-page" data-page-id={pageId}>
           <PageHeader title={t('M-21.notFound')} />
           <EmptyState title={t('M-21.notFound')} icon="info" />
@@ -39,7 +39,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     );
   const m = r.value;
   return (
-    <MarketingSite audience="practitioners" currentHref="/#open-ledger">
+    <MarketingSite audience="practitioners" currentHref="/ledger">
       <div className="mk-page" data-page-id={pageId}>
       <PageHeader title={m.name} eyebrow={`${t('M-21.eyebrow')} · ${m.key}`} />
       {m.status === 'retired' && m.retiredReason ? <p>{t('M-21.retired', { reason: m.retiredReason })}{m.successorSlug ? <> <Link href={`/ledger/${m.successorSlug}`}>{t('M-21.successor', { name: m.successorSlug })}</Link></> : null}</p> : null}

@@ -827,113 +827,106 @@
   min-width: 0;
 }
 
-/* One item, as it arrives: the hero's right-hand element (M-01 block 3).
-   Mobile first. On a phone it is a full-width card under the hero text; the split only happens
-   at 1024px, where `.mk-hero--split` gives it its own column. */
-.mk-item {
+/* Section 2: who the work is for (M-01).
+   Mobile first. On a phone every part is one column: head, three field cards, then the school row
+   wrapping as plain text. The 768px step puts the fields side by side; 1024px sets the head
+   against the schools. No figure anywhere in here, by design: the band answers who, not how many. */
+
+.mk-who {
+  padding: var(--pa-space-12) 0;
+  border-top: 1px solid var(--pa-line);
+}
+.mk-who__head {
+  max-width: 38rem;
+}
+.mk-who__title {
+  font-family: var(--pa-font-serif);
+  font-weight: var(--pa-weight-bold);
+  font-size: var(--pa-text-30);
+  line-height: var(--pa-leading-tight);
+  margin: var(--pa-space-2) 0 var(--pa-space-4);
+}
+.mk-who__lede {
+  font-size: var(--pa-text-18);
+  line-height: var(--pa-leading-body);
+  color: var(--pa-ink-700);
   margin: 0;
+}
+
+.mk-who__fields {
+  list-style: none;
+  margin: var(--pa-space-8) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--pa-space-4);
+}
+.mk-who__field {
+  padding: var(--pa-space-6);
   background: var(--pa-surface);
   border: 1px solid var(--pa-line);
   border-radius: var(--pa-radius-card);
-  box-shadow: var(--pa-shadow-popover);
-  overflow: hidden;
 }
-.mk-item__head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--pa-space-1) var(--pa-space-4);
-  align-items: baseline;
-  justify-content: space-between;
-  padding: var(--pa-space-3) var(--pa-space-4);
-  border-bottom: 1px solid var(--pa-line);
-  font-size: var(--pa-text-12);
+.mk-who__field-name {
+  font-family: var(--pa-font-serif);
+  font-size: var(--pa-text-20);
   font-weight: var(--pa-weight-bold);
-  letter-spacing: var(--pa-tracking-eyebrow);
-  text-transform: uppercase;
-  color: var(--pa-ink-600);
+  margin: 0 0 var(--pa-space-2);
 }
-.mk-item__field {
-  color: var(--pa-brand-text);
-  background: var(--pa-surface-sunk);
-  border-radius: var(--pa-radius-chip);
-  padding: var(--pa-space-1) var(--pa-space-2);
-}
-.mk-item__label {
-  display: block;
-  font-size: var(--pa-text-12);
-  font-weight: var(--pa-weight-bold);
-  letter-spacing: var(--pa-tracking-eyebrow);
-  text-transform: uppercase;
-  color: var(--pa-ink-600);
-  margin-bottom: var(--pa-space-1);
-}
-.mk-item__q {
-  padding: var(--pa-space-4) var(--pa-space-4) var(--pa-space-2);
-  font-weight: var(--pa-weight-semibold);
-  line-height: var(--pa-leading-body);
-}
-.mk-item__a {
-  margin: 0 var(--pa-space-4);
-  padding: var(--pa-space-3);
-  background: var(--pa-surface-sunk);
-  border-radius: var(--pa-radius-chip);
-  font-size: var(--pa-text-14);
+.mk-who__field p {
+  margin: 0;
+  font-size: var(--pa-text-16);
   line-height: var(--pa-leading-body);
   color: var(--pa-ink-700);
 }
-/* The flagged span: Walden gold as a highlight, which is the one place gold may carry text,
-   because the ink stays on the page colour and the gold sits behind it. */
-.mk-item__a mark {
-  background: rgba(253, 183, 26, 0.32);
-  color: inherit;
-  box-shadow: inset 0 -2px 0 var(--pa-seal-fill);
-  padding: 0 1px;
+
+.mk-who__schools {
+  margin-top: var(--pa-space-8);
+  padding-top: var(--pa-space-6);
+  border-top: 1px solid var(--pa-line);
 }
-.mk-item__verdict {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--pa-space-2);
-  align-items: center;
-  padding: var(--pa-space-4) var(--pa-space-4) 0;
-}
-.mk-item__verdict p {
-  margin: 0;
-  flex: 1 1 14rem;
-  min-width: 0;
-  font-size: var(--pa-text-14);
-  line-height: var(--pa-leading-body);
-}
-.mk-item__pill {
-  background: var(--pa-heading);
-  color: var(--pa-surface);
+.mk-who__schools-label {
+  margin: 0 0 var(--pa-space-4);
   font-size: var(--pa-text-12);
   font-weight: var(--pa-weight-bold);
   letter-spacing: var(--pa-tracking-eyebrow);
   text-transform: uppercase;
-  padding: var(--pa-space-1) var(--pa-space-2);
-  border-radius: var(--pa-radius-chip);
+  color: var(--pa-ink-600);
 }
-.mk-item__clause {
-  margin: var(--pa-space-2) var(--pa-space-4) 0;
-  padding-inline-start: var(--pa-space-3);
-  border-inline-start: 3px solid var(--pa-seal-fill);
+/* Names in our own serif rather than shipped logo files: we hold no licence to those marks, and a
+   wordmark wall would claim a relationship that the caveat underneath explicitly disclaims. */
+.mk-who__school-row {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pa-space-3) var(--pa-space-6);
+  font-family: var(--pa-font-serif);
+  font-size: var(--pa-text-18);
+  color: var(--pa-ink-600);
+}
+.mk-who__schools-caveat {
+  margin: var(--pa-space-6) 0 0;
+  max-width: 44rem;
   font-size: var(--pa-text-14);
   line-height: var(--pa-leading-body);
   color: var(--pa-ink-600);
 }
-.mk-item__foot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--pa-space-1) var(--pa-space-2);
-  margin-top: var(--pa-space-4);
-  padding: var(--pa-space-3) var(--pa-space-4);
-  background: var(--pa-surface-sunk);
-  border-top: 1px solid var(--pa-line);
-  font-size: var(--pa-text-12);
-  color: var(--pa-ink-600);
+
+@media (min-width: 768px) {
+  .mk-who__fields {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .mk-who__school-row {
+    gap: var(--pa-space-4) var(--pa-space-8);
+    font-size: var(--pa-text-20);
+  }
 }
-.mk-item__caveat {
-  margin: var(--pa-space-2) 0 0;
-  font-size: var(--pa-text-12);
-  color: var(--pa-ink-600);
+@media (min-width: 1024px) {
+  .mk-who {
+    padding: var(--pa-space-16) 0;
+  }
+  .mk-who__title {
+    font-size: var(--pa-text-38);
+  }
 }

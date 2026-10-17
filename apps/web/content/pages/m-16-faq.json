@@ -90,7 +90,7 @@
       "layout": "faq",
       "faq": [
         { "id": "admitted-no-briefs", "q": "What if there are no briefs when I'm admitted?", "a": [{ "gate": ["C7"], "key": "M-16.nobriefs.admitted", "live": "We only open a panel when we have work to fill it, and each panel publishes its expected wait as a forecast.", "prelive": "Planned: panels will open only when there is work to fill them, and each will publish its expected wait as a forecast." }] },
-        { "id": "how-much-work", "q": "How much work will there be?", "a": ["We can't promise briefs every week. We'd rather tell you there's less work than pretend there's more, and the Open Ledger will report how many practitioners were offered work."], "governedBy": { "href": "/#open-ledger", "label": "What the Open Ledger will contain" } }
+        { "id": "how-much-work", "q": "How much work will there be?", "a": ["We can't promise briefs every week. We'd rather tell you there's less work than pretend there's more, and the Open Ledger will report how many practitioners were offered work."], "governedBy": { "href": "/ledger", "label": "What the Open Ledger will contain" } }
       ]
     },
     {

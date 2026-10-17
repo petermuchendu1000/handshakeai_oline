@@ -60,7 +60,7 @@
         { "title": "Verification is the bottleneck", "body": ["Answers are abundant. Trustworthy verdicts are scarce, and qualified people supply them where no machine check exists."], "link": { "href": "/labs/quality", "label": "The Referee Standard" } },
         { "title": "Judge us by how the work ends", "body": ["A fair exit is a design choice. Notice, reasons, review and full pay are how we intend to be judged."], "link": { "href": "/good-standing", "label": "Good Standing" } },
         { "title": "Respect that compounds", "body": ["Practitioners should be reviewed by peers who know their field, and keep a record of their work."], "link": { "href": "/practitioners", "label": "For practitioners" } },
-        { "title": "Numbers anyone can check", "body": ["We'll tell you what we don't know, including how long this work will last."], "link": { "href": "/#open-ledger", "label": "What the Open Ledger will contain" } }
+        { "title": "Numbers anyone can check", "body": ["We'll tell you what we don't know, including how long this work will last."], "link": { "href": "/ledger", "label": "What the Open Ledger will contain" } }
       ]
     },
     {

@@ -138,8 +138,13 @@ export const color: Readonly<Record<ThemeName, ColorScale>> = {
     'on-brand': '#FFFFFF', // Walden literal
     focus: '#00ABCC', // [derived] = action, as in light
     seal: '#CA8C02', // [derived] Walden Gold lightened to 4.5 on the dark grounds
-    'seal-fill': '#473101', // [derived] Walden Gold at 14% lightness
-    'on-seal-fill': '#FDB002', // [derived] Walden Gold itself, which reads on its own dark fill
+    // The primary button is the one place the dark scale does NOT invert. These were Walden Gold
+    // darkened to 14% with gold type on it, which is token-correct and reads as a disabled
+    // control: the loudest thing on the page became the quietest. A brand's call to action is the
+    // same colour in both moods, so the literal pairing stands, and navy on gold is 7.58:1
+    // whatever the ground behind it.
+    'seal-fill': '#FDB71A', // Walden literal: `.e-btn--primary{background-color:#fdb71a}`
+    'on-seal-fill': '#00334C', // Walden literal: `.e-btn--primary{color:#00334c}` (7.58:1)
     standing: '#51A251', // [derived] Walden success green, essentially its own literal #51a351
     'standing-bg': '#123012', // [derived]
     notice: '#CA8C02', // [derived] Walden Gold; converges on `seal`, which carries the same requirement

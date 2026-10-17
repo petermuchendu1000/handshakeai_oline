@@ -17,22 +17,23 @@ import { CopyGate } from './text';
 
 export type Audience = 'practitioners' | 'labs';
 
+/**
+ * Three links, not six. A nav that lists everything makes the reader choose before they know what
+ * they are choosing between, and six links wrapped to two lines on a laptop. These three are the
+ * three questions a practitioner actually arrives with: what is this, what does it pay, and is any
+ * of it true. Everything else is still one click away in the footer.
+ */
 const practitionerNav: readonly NavItem[] = [
-  { href: '/briefs', label: t('component.mshell.nav.briefs') },
   { href: '/how-it-works', label: t('component.mshell.nav.how') },
-  { href: '/good-standing', label: t('component.mshell.nav.standing') },
   { href: '/pay', label: t('component.mshell.nav.pay') },
-  { href: '/#open-ledger', label: t('component.mshell.nav.ledger') },
-  { href: '/help/practitioners', label: t('component.mshell.nav.help') },
+  { href: '/ledger', label: t('component.mshell.nav.ledger') },
 ];
 
+/** The same cut on the lab side: what we do, how it is measured, how your data is handled. */
 const labNav: readonly NavItem[] = [
   { href: '/labs/evaluations', label: t('component.mshell.nav.evaluations') },
-  { href: '/labs/expert-data', label: t('component.mshell.nav.expertData') },
   { href: '/labs/quality', label: t('component.mshell.nav.quality') },
   { href: '/trust', label: t('component.mshell.nav.trust') },
-  { href: '/labs/network', label: t('component.mshell.nav.network') },
-  { href: '/labs/independence', label: t('component.mshell.nav.independence') },
 ];
 
 const footerColumns: readonly FooterColumn[] = [
@@ -67,7 +68,7 @@ const footerColumns: readonly FooterColumn[] = [
   },
   {
     title: t('component.mfooter.col.ledger'),
-    links: [{ href: '/#open-ledger', label: t('component.mfooter.link.ledger') }],
+    links: [{ href: '/ledger', label: t('component.mfooter.link.ledger') }],
   },
   {
     title: t('component.mfooter.col.company'),
@@ -102,7 +103,7 @@ function LedgerStrip() {
             prelive: t('component.mfooter.ledger.prelive'),
           }}
         />{' '}
-        <a href="/#open-ledger" className="pa-link pa-link--arrow">
+        <a href="/ledger" className="pa-link pa-link--arrow">
           {t('component.mfooter.ledgerLink')} <span aria-hidden="true">→</span>
         </a>
       </p>
@@ -160,7 +161,9 @@ export async function MarketingSite({
       nav={nav}
       {...(headerCta ? { cta: headerCta } : {})}
       signIn={{ href: `${app}${SIGN_IN_PATH}`, label: t('component.mshell.signIn') }}
-      theme={mood === 'lab' ? 'dark' : 'light'}
+      // Only the lab mood pins a theme. Paper pages leave the attribute off and inherit
+      // `data-theme="system"` from <html>, so the reader's own light or dark setting decides.
+      {...(mood === 'lab' ? ({ theme: 'dark' } as const) : {})}
       footer={
         <MarketingFooter
           ledgerStrip={
