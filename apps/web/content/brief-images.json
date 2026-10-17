@@ -2,40 +2,40 @@
   "_source": "One freely licensed photograph per role, sourced from Openverse under CC0, the public domain mark or CC BY, which allow commercial use and modification. Each entry records the creator, the licence and the page it came from, so every credit on the site can be checked. Rebuilt by scripts/brief-images.mjs.",
   "images": {
     "practising-physician": {
-      "query": "doctor examining patient",
-      "title": "Doctor examining patient her home",
-      "creator": "libraryofcongress",
-      "license": "CC0 1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "source": "https://www.rawpixel.com/image/12176081/image-person-art-vintage",
-      "provider": "rawpixel"
+      "query": "doctor patient consultation",
+      "title": "hGraph trends, suggestions, + consult",
+      "creator": "juhansonin",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/38869431@N00/4820659509",
+      "provider": "flickr"
     },
     "surgeon": {
-      "query": "surgeon operating theatre",
-      "title": "MEDITERRANEAN SEA (July 11, 2017)",
-      "creator": "Unknown",
-      "license": "CC0 1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "source": "https://www.rawpixel.com/image/3393497/free-photo-image-aircraft-carrier-cc0-creative-commons",
-      "provider": "rawpixel"
+      "query": "surgery operating room",
+      "title": "Clean colors",
+      "creator": "Zdenko Zivkovic",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/32257842@N05/7559803292",
+      "provider": "flickr"
     },
     "emergency-physician": {
-      "query": "emergency room doctor",
-      "title": "Pictured: Emergency Room",
-      "creator": "U.S. Department of Agriculture",
-      "license": "CC0 1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "source": "https://www.rawpixel.com/image/3306162/free-photo-image-hospital-room-emergency",
-      "provider": "rawpixel"
+      "query": "emergency department hospital",
+      "title": "Medic One unit at hospital, circa 1973",
+      "creator": "Seattle Municipal Archives",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/24256351@N04/4050328720",
+      "provider": "flickr"
     },
     "psychiatrist": {
-      "query": "psychiatry consultation room",
-      "title": "Institute Medical Psychology, London: laboratory",
-      "creator": "Unknown",
-      "license": "CC0 1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "source": "https://www.rawpixel.com/image/13974465/image-person-living-room-hospitals",
-      "provider": "rawpixel"
+      "query": "counselling session office",
+      "title": "GearUP Sessions 5+6: Legal, Financing & Fundraising",
+      "creator": "startup_mena",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/123943225@N07/15183865204",
+      "provider": "flickr"
     },
     "dentist": {
       "query": "dentist treating patient",
@@ -56,22 +56,22 @@
       "provider": "wikimedia"
     },
     "veterinarian": {
-      "query": "veterinarian examining animal",
-      "title": "Dr. Getahun Muluneh, Ethiopian veterinarian",
-      "creator": "U.S. Forest Service (source)",
-      "license": "CC0 1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "source": "https://www.rawpixel.com/image/8742445/photo-image-public-domain-person-animal",
-      "provider": "rawpixel"
+      "query": "veterinarian dog examination",
+      "title": "U.S. ARMY VETCAP",
+      "creator": "U.S. Mission Uganda",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/54621517@N08/5883947883",
+      "provider": "flickr"
     },
     "epidemiologist": {
-      "query": "public health laboratory research",
-      "title": "U.S. Sailors assigned to Fleet",
-      "creator": "U.S. Navy Medicine",
-      "license": "CC0 1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "source": "https://www.rawpixel.com/image/3393878/free-photo-image-covid19-test-swab-medical-research",
-      "provider": "rawpixel"
+      "query": "public health laboratory",
+      "title": "State Public Health Laboratory in Exton Tests for COVID-19",
+      "creator": "governortomwolf",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/130921112@N07/49627708873",
+      "provider": "flickr"
     },
     "registered-nurse": {
       "query": "nurse hospital ward",
@@ -137,13 +137,13 @@
       "provider": "wikimedia"
     },
     "local-government-officer": {
-      "query": "city council meeting",
-      "title": "City Council meeting, June 9",
-      "creator": "Unknown",
-      "license": "CC0 1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "source": "https://www.rawpixel.com/image/9658714/image-people-woman-public-domain",
-      "provider": "rawpixel"
+      "query": "council chamber meeting",
+      "title": "Council Chamber",
+      "creator": "D-Stanley",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/79721788@N00/16388670545",
+      "provider": "flickr"
     },
     "campaign-strategist": {
       "query": "political campaign rally",
@@ -218,13 +218,13 @@
       "provider": "wikimedia"
     },
     "microbiologist": {
-      "query": "microbiology microscope laboratory",
-      "title": "Photomicrograph Brachiopod (1904 - 1906)",
-      "creator": "museumofnewzealand",
-      "license": "CC0 1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "source": "https://www.rawpixel.com/image/13029822/photomicrograph-brachiopod-1904-1906-james-mcdonald",
-      "provider": "rawpixel"
+      "query": "microscope laboratory work",
+      "title": "Soldering in the avionics shops",
+      "creator": "AstroSamantha",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/65541944@N07/14738090102",
+      "provider": "flickr"
     },
     "environmental-scientist": {
       "query": "environmental field sampling",
@@ -317,31 +317,31 @@
       "provider": "wikimedia"
     },
     "patent-attorney": {
-      "query": "patent documents drawings",
-      "title": "Swift & Son's new patent",
-      "creator": "Unknown",
-      "license": "CC0 1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "source": "https://www.rawpixel.com/image/13962661/swift-sons-new-patent-microscope",
-      "provider": "rawpixel"
+      "query": "patent office documents",
+      "title": "Humble Beginning",
+      "creator": "JD Hancock",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/83346641@N00/3583038761",
+      "provider": "flickr"
     },
     "tax-lawyer": {
-      "query": "tax documents desk",
-      "title": "President Coolidge signing tax bill",
-      "creator": "libraryofcongress",
-      "license": "CC0 1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "source": "https://www.rawpixel.com/image/7003569/president-coolidge-signing-the-tax-bill",
-      "provider": "rawpixel"
+      "query": "tax forms paperwork",
+      "title": "Filing Taxes - 1040 Form",
+      "creator": "Philip Taylor PT",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/9731367@N02/6984657584",
+      "provider": "flickr"
     },
     "immigration-lawyer": {
-      "query": "immigration office documents",
-      "title": "Officers U.S. Customs Border Protection",
-      "creator": "Unknown",
+      "query": "passport documents desk",
+      "title": "Passport documents desk (Unsplash)",
+      "creator": "Alex Robert alexrobert",
       "license": "CC0 1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "source": "https://www.rawpixel.com/image/8723835/photo-image-public-domain-person-stamp",
-      "provider": "rawpixel"
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=61806677",
+      "provider": "wikimedia"
     },
     "paralegal": {
       "query": "legal research law books",
@@ -471,12 +471,12 @@
     },
     "renewable-energy-engineer": {
       "query": "wind turbine engineer",
-      "title": "Wind turbines mountains",
-      "creator": "Unknown",
-      "license": "CC0 1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "source": "https://www.rawpixel.com/image/3282289/free-photo-image-wind-blue-sky-cc0",
-      "provider": "rawpixel"
+      "title": "Aircraft Carrying IRIS Solar Observatory Takes Off",
+      "creator": "NASA Goddard Photo and Video",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/24662369@N07/9182226593",
+      "provider": "flickr"
     },
     "solar-design-engineer": {
       "query": "solar panel array installation",
@@ -506,13 +506,13 @@
       "provider": "wikimedia"
     },
     "mining-or-petroleum-engineer": {
-      "query": "oil refinery engineer",
-      "title": "Refinery storage tanks along Houston",
-      "creator": "Carol M Highsmith",
-      "license": "CC0 1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "source": "https://www.rawpixel.com/image/582587/carol-highsmiths-texas-photograph",
-      "provider": "rawpixel"
+      "query": "oil rig platform",
+      "title": "Oil Rig Platform Towed into Darwin Harbour in April 2006",
+      "creator": "kenhodge13",
+      "license": "BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "source": "https://www.flickr.com/photos/40132991@N07/25640126953",
+      "provider": "flickr"
     },
     "distribution-operations-analyst": {
       "query": "utility control room",
@@ -578,22 +578,22 @@
       "provider": "wikimedia"
     },
     "postdoctoral-researcher": {
-      "query": "postdoctoral research laboratory",
-      "title": "Samuel Romes (right), Senior Research",
-      "creator": "usdoe",
-      "license": "CC0 1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "source": "https://www.rawpixel.com/image/11072889/photo-image-person-public-domain-technology",
-      "provider": "rawpixel"
+      "query": "scientist laboratory pipette",
+      "title": "Laboratory rat",
+      "creator": "Anna Marchenkova",
+      "license": "BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://commons.wikimedia.org/w/index.php?curid=64828897",
+      "provider": "wikimedia"
     },
     "lecturer": {
-      "query": "lecturer classroom university",
-      "title": "Auditorium interior",
-      "creator": "Unknown",
+      "query": "lecture theatre university",
+      "title": "Lecture Lecture",
+      "creator": "cogdogblog",
       "license": "CC0 1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "source": "https://www.rawpixel.com/image/6041588/photo-image-public-domain-room-interior",
-      "provider": "rawpixel"
+      "source": "https://www.flickr.com/photos/37996646802@N01/6288971",
+      "provider": "flickr"
     },
     "research-assistant": {
       "query": "research assistant laboratory",

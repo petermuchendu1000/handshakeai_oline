@@ -169,7 +169,8 @@ export default async function Page({
                   </h2>
                   <ul className="mk-brief-does">
                     <li>
-                      {str('role.quals.years')} {detail.years} {str('role.quals.yearsIn')}{' '}
+                      {str('role.quals.years')} {detail.years}{' '}
+                      {detail.years === 1 ? str('role.quals.year') : str('role.quals.yearsIn')}{' '}
                       {detail.domain}
                       {str('role.quals.rolesSuch')}
                       <ul>

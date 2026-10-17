@@ -225,6 +225,7 @@
     "role.quals.soft": "Strong written communication skills, attention to detail, and the ability to work independently and asynchronously.",
     "role.auth.title": "Work authorization information",
     "role.auth.body": "You work as an independent contractor, not an employee, and you are responsible for your own tax and for your right to take contract work where you live. We pay in every country our payment provider reaches. We do not sponsor visas. Holding a student visa does not by itself stop you taking a brief, but your institution may have its own rules, so check with them first.",
-    "role.auth.link": "Where we can pay, and who can apply"
+    "role.auth.link": "Where we can pay, and who can apply",
+    "role.quals.year": "year of professional experience"
   }
 }
