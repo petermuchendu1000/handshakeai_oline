@@ -9,7 +9,11 @@
     "title": "Become the expert AI answers to.",
     "lede": [
       {
-        "gate": ["C1", "C3", "C10"],
+        "gate": [
+          "C1",
+          "C3",
+          "C10"
+        ],
         "key": "M-01.hero.lede",
         "live": "Specialists decide where frontier models get their field wrong. **Reviewed by peers. Paid at a rate published before you accept.**",
         "prelive": "Specialists decide where frontier models get their field wrong. **Review by peers. A rate published before you accept.** We are building both. Neither is running yet."
@@ -35,6 +39,25 @@
     "logos.stanford": "Stanford University",
     "logos.yale": "Yale University",
     "logos.eth": "ETH Zurich",
-    "logos.karolinska": "Karolinska Institutet"
+    "logos.karolinska": "Karolinska Institutet",
+    "work.eyebrow": "What you will do",
+    "work.title": "The work specialists do on Pantheons",
+    "work.lede": "We depend on practising doctors, lawyers and engineers to decide where models get it wrong. Here are the three things a brief can ask you to do:",
+    "work.why": "Why",
+    "work.how": "How",
+    "work.tabs.label": "What a brief can ask for",
+    "work.question.name": "Write a hard question",
+    "work.question.why": "Hard question and answer pairs are what show a model the edge of its competence.",
+    "work.question.how": "Think of a question in your field that would trip a model into a confident, wrong answer. Then write the answer that is right.",
+    "work.rubric.name": "Write the grading rubric",
+    "work.rubric.why": "A rubric sets out what a good answer has to contain, so every answer is marked the same way.",
+    "work.rubric.how": "Turn what you already know into criteria: what must be present, what must never be, and what makes an answer unsafe. A mark scheme for the model.",
+    "work.rate.name": "Rate and rank answers",
+    "work.rate.why": "Models learn from being told which answer is better, and why.",
+    "work.rate.how": "Read two answers to the same question. Say which is better on accuracy, completeness and safety, and what the weaker one got wrong.",
+    "work.checklist.title": "Question checklist",
+    "work.checklist.1": "Would a non-specialist think the wrong answer looked fine?",
+    "work.checklist.2": "Does it need reasoning, not recall?",
+    "work.checklist.3": "Is there a defensible right answer?"
   }
 }

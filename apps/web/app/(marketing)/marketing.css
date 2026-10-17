@@ -912,3 +912,146 @@
     max-width: 170px;
   }
 }
+
+/* Section 3: what a brief can ask for (M-01).
+   Walden's section shape: the pale blue-grey band `--pa-surface-sunk`, a navy serif heading, pill
+   controls from `.e-btn{border-radius:3rem}`, and a white card with a hairline on top of the band.
+   Mobile first: head, tabs wrapping, then the panel in one column. The checklist moves beside the
+   prose at 1024px, where there is room for two columns. */
+
+.mk-work {
+  padding: var(--pa-space-12) 0;
+  background: var(--pa-surface-sunk);
+  /* The band runs edge to edge while its content keeps the page gutter. */
+  margin-inline: calc(var(--pa-space-4) * -1);
+  padding-inline: var(--pa-space-4);
+}
+.mk-work__head {
+  max-width: 38rem;
+}
+.mk-work__title {
+  /* The tabs jump to this heading, and the shell header is sticky, so the landing point is held
+     clear of it. Without this the eyebrow and the top of the heading arrive underneath the bar. */
+  scroll-margin-top: var(--pa-space-16);
+  font-family: var(--pa-font-serif);
+  font-weight: var(--pa-weight-bold);
+  font-size: var(--pa-text-30);
+  line-height: var(--pa-leading-tight);
+  margin: var(--pa-space-2) 0 var(--pa-space-4);
+}
+.mk-work__lede {
+  margin: 0;
+  font-size: var(--pa-text-18);
+  line-height: var(--pa-leading-body);
+  color: var(--pa-ink-700);
+}
+
+/* Three links, not a script: the open panel is chosen on the server. */
+.mk-work__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pa-space-2);
+  margin: var(--pa-space-8) 0 var(--pa-space-6);
+}
+.mk-work__tab {
+  display: inline-block;
+  padding: var(--pa-space-3) var(--pa-space-6);
+  border: 1px solid var(--pa-line-strong);
+  border-radius: var(--pa-radius-pill);
+  background: var(--pa-surface);
+  color: var(--pa-ink-900);
+  font-size: var(--pa-text-16);
+  font-weight: var(--pa-weight-bold);
+  text-decoration: none;
+}
+.mk-work__tab:hover {
+  background: var(--pa-action-hover);
+  border-color: var(--pa-action-hover);
+  color: var(--pa-on-action);
+}
+.mk-work__tab[aria-current='true'] {
+  background: var(--pa-action);
+  border-color: var(--pa-action);
+  color: var(--pa-on-action);
+}
+
+.mk-work__panel {
+  display: grid;
+  gap: var(--pa-space-8);
+  padding: var(--pa-space-6);
+  background: var(--pa-surface);
+  border: 1px solid var(--pa-line);
+  border-radius: var(--pa-radius-card);
+}
+.mk-work__panel-title {
+  font-family: var(--pa-font-serif);
+  font-weight: var(--pa-weight-bold);
+  font-size: var(--pa-text-24);
+  line-height: var(--pa-leading-tight);
+  margin: 0 0 var(--pa-space-4);
+}
+.mk-work__label {
+  margin: 0 0 var(--pa-space-1);
+  font-size: var(--pa-text-12);
+  font-weight: var(--pa-weight-bold);
+  letter-spacing: var(--pa-tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--pa-ink-600);
+}
+.mk-work__text {
+  margin: 0 0 var(--pa-space-6);
+  font-size: var(--pa-text-18);
+  line-height: var(--pa-leading-body);
+  color: var(--pa-ink-700);
+}
+.mk-work__text:last-child {
+  margin-bottom: 0;
+}
+
+.mk-work__check {
+  padding: var(--pa-space-6);
+  background: var(--pa-surface-sunk);
+  border-radius: var(--pa-radius-card);
+}
+.mk-work__check-title {
+  margin: 0 0 var(--pa-space-4);
+  font-family: var(--pa-font-serif);
+  font-weight: var(--pa-weight-bold);
+  font-size: var(--pa-text-18);
+}
+.mk-work__check ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--pa-space-3);
+  font-size: var(--pa-text-16);
+  line-height: var(--pa-leading-body);
+  color: var(--pa-ink-700);
+}
+.mk-work__check li {
+  padding-inline-start: var(--pa-space-6);
+  position: relative;
+}
+.mk-work__check li::before {
+  content: '\2713';
+  position: absolute;
+  inset-inline-start: 0;
+  color: var(--pa-brand-text);
+  font-weight: var(--pa-weight-bold);
+}
+
+@media (min-width: 1024px) {
+  .mk-work {
+    padding: var(--pa-space-16) var(--pa-space-12);
+    margin-inline: calc(var(--pa-space-12) * -1);
+    border-radius: var(--pa-radius-card);
+  }
+  .mk-work__title {
+    font-size: var(--pa-text-38);
+  }
+  .mk-work__panel {
+    grid-template-columns: 7fr 5fr;
+    padding: var(--pa-space-8);
+  }
+}
