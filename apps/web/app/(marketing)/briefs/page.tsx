@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { Button, EmptyState, Field, Input, Select } from '@pantheons/ui';
-import { definePage } from '../../../content/schema';
+import { PanelRatesSchema, definePage } from '../../../content/schema';
 import json from '../../../content/pages/m-04-briefs.json';
+import panelRates from '../../../content/panel-rates.json';
 import { Closing, Hero, Section, firstParam, type SearchParams } from '../_components/sections';
 import { MarketingSite } from '../_components/site';
 
@@ -13,7 +14,13 @@ const s = page.strings;
 
 export const metadata: Metadata = { title: page.meta.title, description: page.meta.description };
 
-const FIELDS = ['medicine', 'law', 'software'] as const;
+/**
+ * The panels, from the one catalogue that holds them (`content/panel-rates.json`), so the board's
+ * field filter and M-01's panel cards can never drift apart. Before this the board paired three
+ * slugs against the notify cards by array index, which broke the moment either list changed.
+ */
+const CATALOGUE = PanelRatesSchema.parse(panelRates);
+const FIELDS = CATALOGUE.fields.map((f) => f.slug);
 
 function str(key: string): string {
   return s[key] ?? '';
@@ -27,7 +34,7 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
   const basis = firstParam(params.basis) ?? '';
   const sort = firstParam(params.sort) ?? 'newest';
   const filtered = Boolean(q || field || commitment || basis);
-  const fieldValid = (FIELDS as readonly string[]).includes(field);
+  const fieldValid = FIELDS.includes(field);
   const notifySection = page.sections.find((x) => x.id === 'notify');
   return (
     <MarketingSite audience="practitioners" currentHref="/briefs">
@@ -43,9 +50,7 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
               defaultValue={field}
               options={[
                 { value: '', label: str('filters.fieldAll') },
-                ...(notifySection?.cards ?? [])
-                  .slice(0, FIELDS.length)
-                  .map((c, i) => ({ value: FIELDS[i] ?? '', label: typeof c.title === 'string' ? c.title : c.title.prelive })),
+                ...CATALOGUE.fields.map((f) => ({ value: f.slug, label: f.name })),
               ]}
             />
           </Field>

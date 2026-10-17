@@ -1055,3 +1055,146 @@
     padding: var(--pa-space-8);
   }
 }
+
+/* Section 4: panel cards, one per profession, each carrying its rate band (M-01).
+   Handshake's opportunity card, measured off the real bordered element at
+   `joinhandshake.com/ai/opportunities` and rebuilt to its own numbers:
+
+     card      336x190, 16px radius, 1px hairline, 24px padding, column flex, space-between
+     title     (24,24) 288x44, 20px/400, line-height 22px, body ink
+     pay       (24,75), 16px/400, line-height 22px, the same ink at 60%
+     footer    (24,118) 288x48: requirements 198 wide on the left, action 74x40 on the right
+     action    8px radius, label 16px/500
+
+   The gaps are 7px under the title and 21px under the pay line, and the footer bottom plus the
+   24px padding is exactly the 190. Walden supplies the palette and the two faces, nothing else.
+   Mobile first: one column, two at 768px, three at 1024px. */
+
+.mk-briefs {
+  padding: var(--pa-space-12) 0;
+  border-top: 1px solid var(--pa-line);
+}
+.mk-briefs__head {
+  max-width: 38rem;
+  margin-bottom: var(--pa-space-8);
+}
+.mk-briefs__title {
+  font-family: var(--pa-font-serif);
+  font-weight: var(--pa-weight-bold);
+  font-size: var(--pa-text-30);
+  line-height: var(--pa-leading-tight);
+  margin: var(--pa-space-2) 0 var(--pa-space-4);
+}
+.mk-briefs__lede {
+  margin: 0;
+  font-size: var(--pa-text-18);
+  line-height: var(--pa-leading-body);
+  color: var(--pa-ink-700);
+}
+.mk-briefs__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--pa-space-6);
+}
+
+.mk-brief {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 190px;
+  padding: var(--pa-space-6);
+  background: var(--pa-surface);
+  border: 1px solid var(--pa-line);
+  border-radius: 16px;
+}
+.mk-brief__title {
+  font-family: var(--pa-font-sans);
+  font-weight: var(--pa-weight-regular);
+  font-size: var(--pa-text-20);
+  line-height: 22px;
+  color: var(--pa-ink-900);
+  margin: 0 0 7px;
+}
+/* Handshake sets its pay line in the body ink at 60%, which is right when the line reads
+   "Up to $80/hr" and the role title is the fact. Here the band is the fact, so it keeps their
+   size and rhythm and takes the full ink at medium weight. */
+.mk-brief__rate {
+  margin: 0;
+  font-size: var(--pa-text-16);
+  line-height: 22px;
+  font-weight: var(--pa-weight-medium);
+  color: var(--pa-ink-900);
+  font-variant-numeric: tabular-nums;
+}
+.mk-brief__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pa-space-4);
+  margin-top: 21px;
+}
+.mk-brief__who {
+  margin: 0;
+  font-size: var(--pa-text-16);
+  line-height: 22px;
+  color: var(--pa-ink-600);
+}
+.mk-brief__action {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding-inline: var(--pa-space-4);
+  border: 1px solid var(--pa-ink-900);
+  border-radius: var(--pa-radius-card);
+  color: var(--pa-ink-900);
+  font-size: var(--pa-text-16);
+  font-weight: var(--pa-weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.mk-brief__action:hover {
+  background: var(--pa-action);
+  border-color: var(--pa-action);
+  color: var(--pa-on-action);
+}
+
+/* Handshake's last tile: the same card box, centred, the whole of it the link to the board. */
+.mk-brief--all {
+  padding: 0;
+}
+.mk-brief__all {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pa-space-2);
+  padding: var(--pa-space-6);
+  border-radius: inherit;
+  color: var(--pa-ink-900);
+  font-size: var(--pa-text-20);
+  line-height: 22px;
+  text-align: center;
+  text-decoration: none;
+}
+.mk-brief__all:hover {
+  background: var(--pa-action);
+  color: var(--pa-on-action);
+}
+
+@media (min-width: 768px) {
+  .mk-briefs__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (min-width: 1024px) {
+  .mk-briefs__title {
+    font-size: var(--pa-text-38);
+  }
+  .mk-briefs__grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

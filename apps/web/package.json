@@ -14,7 +14,7 @@
     "test:journeys": "PANTHEONS_TEST_SET=journeys NODE_OPTIONS=--max-old-space-size=4096 vitest run --no-file-parallelism --poolOptions.threads.singleThread --testTimeout=1800000 --hookTimeout=1800000 --reporter=default --reporter=json --outputFile.json=.enforcement/vitest-test-journeys.json",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "lint": "eslint .",
-    "copy:lint": "pantheons-copy-lint --audience public messages/en/*.json content/pages/*.json content/legal/*.json content/metrics.json"
+    "copy:lint": "pantheons-copy-lint --audience public messages/en/*.json content/pages/*.json content/legal/*.json content/metrics.json content/panel-rates.json"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "5.3.0",

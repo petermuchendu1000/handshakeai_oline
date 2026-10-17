@@ -243,3 +243,61 @@ export const FieldsCatalogueSchema = z.strictObject({
   fields: z.record(z.string().regex(/^[a-z-]+$/), FieldEntrySchema),
 });
 export type FieldsCatalogue = z.infer<typeof FieldsCatalogueSchema>;
+
+/* Posted rate bands, one per panel (M-01 section 4) -------------------------------------- */
+
+/**
+ * A posted band is what we will pay on a brief, which is a decision we are making. It is not a
+ * measurement of what anyone has earned, so it never stands in for an Open Ledger figure: the
+ * Ledger's LG-PAY-MED is realised pay and replaces these the moment it exists.
+ *
+ * Both ends are numbers, so a page formats them and no prose figure can be smuggled in, and every
+ * band names the published market rate it was set against. Hand-typed money is otherwise banned
+ * across every catalogue (CNT-RAW-NUMBER); this file is the one declared home for it, and it is
+ * declared because the figures carry their source and their as-of date with them.
+ */
+const SLUG = /^[a-z0-9-]+$/;
+
+/** A discipline, with the band the market supports for its senior grade. */
+export const RateFieldSchema = z
+  .strictObject({
+    slug: z.string().regex(SLUG),
+    name: z.string().min(1),
+    low: z.number().int().positive(),
+    high: z.number().int().positive(),
+    from: z.string().min(10),
+  })
+  .refine((f) => f.high > f.low, { message: 'a band needs two different ends, low then high' });
+export type RateField = z.infer<typeof RateFieldSchema>;
+
+export const PanelRateSchema = z
+  .strictObject({
+    slug: z.string().regex(SLUG),
+    /** The role, which is what a card is titled: a specialist looks for themselves, not a subject. */
+    name: z.string().min(1),
+    /** The field's slug. The board filters by field; the card names the role. */
+    field: z.string().regex(SLUG),
+    bar: z.string().min(1),
+    tier: z.enum(['lead', 'core', 'support']),
+    low: z.number().int().positive(),
+    high: z.number().int().positive(),
+    from: z.string().min(10),
+    /** On the home page. One role per field, the grade a visitor is likeliest to recognise. */
+    trending: z.literal(true).optional(),
+  })
+  .refine((r) => r.high > r.low, { message: 'a band needs two different ends, low then high' });
+export type PanelRate = z.infer<typeof PanelRateSchema>;
+
+export const PanelRatesSchema = z
+  .strictObject({
+    _source: z.string().min(1),
+    asOf: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    currency: z.enum(['USD', 'GBP', 'EUR']),
+    market: z.string().min(1),
+    fields: z.array(RateFieldSchema).min(1),
+    roles: z.array(PanelRateSchema).min(1),
+  })
+  .refine((c) => c.roles.every((r) => c.fields.some((f) => f.slug === r.field)), {
+    message: 'every role belongs to a field in the same catalogue',
+  });
+export type PanelRates = z.infer<typeof PanelRatesSchema>;

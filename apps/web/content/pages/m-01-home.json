@@ -58,6 +58,9 @@
     "work.checklist.title": "Question checklist",
     "work.checklist.1": "Would a non-specialist think the wrong answer looked fine?",
     "work.checklist.2": "Does it need reasoning, not recall?",
-    "work.checklist.3": "Is there a defensible right answer?"
+    "work.checklist.3": "Is there a defensible right answer?",
+    "briefs.title": "Trending opportunities",
+    "briefs.action": "See brief",
+    "briefs.all": "View all opportunities"
   }
 }

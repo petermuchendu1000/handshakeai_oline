@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
-import { definePage } from '../../content/schema';
+import { PanelRatesSchema, definePage, type PanelRate, type PanelRates } from '../../content/schema';
 import json from '../../content/pages/m-01-home.json';
+import panelRates from '../../content/panel-rates.json';
 import { Hero, firstParam, type SearchParams } from './_components/sections';
 import { MarketingSite } from './_components/site';
 
@@ -13,8 +14,8 @@ import { MarketingSite } from './_components/site';
  * the pre-live Ledger figures appeared twice on one page, and the fork switched between two blocks
  * of content that are no longer here.
  *
- * Section 1 is the hero, the agreed mock to the word. Section 2 is the logo carousel. Section 3 is
- * `Work` below.
+ * Section 1 is the hero, the agreed mock to the word. Section 2 is the logo carousel. Section 3 is `Work`,
+ * section 4 is `Briefs`.
  */
 export const pageId = 'M-01';
 
@@ -123,6 +124,60 @@ function Work({ task }: { task: Task }) {
   );
 }
 
+/**
+ * Section 4: trending opportunities.
+ *
+ * Handshake's opportunity card, measured off `joinhandshake.com/ai/opportunities` (336x190, 1px
+ * hairline, 16px radius, 24px padding) and rebuilt in the Walden theme. Their four slots in their
+ * order: title, one line about money, then a footer row carrying the middot requirements on the
+ * left and the outlined action on the right. Theirs reads "Up to $80/hr", a ceiling with no
+ * denominator; ours names the role and gives both ends of the band.
+ *
+ * Eleven roles from eleven fields, out of the 127 in `content/panel-rates.json`, then Handshake's
+ * last tile: "View all opportunities", which completes the twelfth cell and carries the visitor to
+ * the whole board. Each role card goes to the board filtered to its field (M-04).
+ */
+const rates = PanelRatesSchema.parse(panelRates);
+const TRENDING = rates.roles.filter((r) => r.trending);
+
+/** "$120 to $150 an hour". Both ends, always: a ceiling on its own tells a specialist nothing. */
+const SYMBOL: Record<PanelRates['currency'], string> = { USD: '$', GBP: '£', EUR: '€' };
+function band(role: PanelRate): string {
+  const unit = SYMBOL[rates.currency];
+  return `${unit}${role.low} to ${unit}${role.high} an hour`;
+}
+
+function Briefs() {
+  return (
+    <section className="mk-briefs" aria-labelledby="briefs-title">
+      <h2 className="mk-briefs__title" id="briefs-title">
+        {s['briefs.title']}
+      </h2>
+      <ul className="mk-briefs__grid">
+        {TRENDING.map((role) => (
+          <li key={role.slug} className="mk-brief">
+            <h3 className="mk-brief__title">{role.name}</h3>
+            <p className="mk-brief__rate">{band(role)}</p>
+            <div className="mk-brief__foot">
+              <p className="mk-brief__who">{role.bar}</p>
+              <a href={`/briefs?field=${role.field}`} className="mk-brief__action">
+                <span className="pa-visually-hidden">{role.name}: </span>
+                {s['briefs.action']}
+              </a>
+            </div>
+          </li>
+        ))}
+        <li className="mk-brief mk-brief--all">
+          <a href="/briefs" className="mk-brief__all">
+            {s['briefs.all']}
+            <span aria-hidden="true">→</span>
+          </a>
+        </li>
+      </ul>
+    </section>
+  );
+}
+
 export default async function Page({ searchParams }: { searchParams: SearchParams }) {
   const asked = firstParam((await searchParams).do);
   const task: Task = TASKS.find((t) => t === asked) ?? 'question';
@@ -132,6 +187,7 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
         <Hero hero={page.hero} />
         <Logos />
         <Work task={task} />
+        <Briefs />
       </div>
     </MarketingSite>
   );

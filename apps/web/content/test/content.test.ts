@@ -14,6 +14,7 @@ import {
   GatedSchema,
   LegalDocumentSchema,
   PageSchema,
+  PanelRatesSchema,
   collectStrings,
 } from '../schema';
 
@@ -28,7 +29,13 @@ const pageFiles = listJson('pages').filter((f) => !f.endsWith('m-03-fields.json'
 const legalFiles = listJson('legal');
 /** The app's message catalogues (`apps/web/messages/en`): shell, marketing chrome and states. */
 const messageFiles = listJson('../messages/en');
-const allFiles = [...listJson('pages'), ...legalFiles, ...messageFiles, 'metrics.json'];
+/**
+ * The posted rate bands (M-01 section 4). The only catalogue that may carry a money amount, and
+ * the only one whose figures are numbers rather than prose: see `PanelRatesSchema`. Every other
+ * copy rule applies to it, so it is read with the rest.
+ */
+const RATES_FILE = 'panel-rates.json';
+const allFiles = [...listJson('pages'), ...legalFiles, ...messageFiles, 'metrics.json', RATES_FILE];
 
 /**
  * Shared component defaults (`@pantheons/ui`). They are rendered on every surface, so the same
@@ -89,11 +96,60 @@ describe('content catalogues', () => {
     expect(findings).toEqual([]);
   });
 
+  // The rate catalogue is exempt because it is the declared home for a money amount: its figures
+  // are numbers, not prose, and each one carries the published rate it was set against and the
+  // date it was read. Nothing else on the site may type a figure by hand.
   it('has no hand-typed statistics, money amounts or percentages in visible copy', () => {
     const statistic =
       /[$£€%]|\b\d[\d,.]*\s*(?:practitioners|experts|people|briefs|hours?\b(?! a week)|projects|countries|percent)\b/i;
-    const findings = visible.filter((s) => statistic.test(s.text)).map((s) => `${s.file}:${s.path}: ${s.text}`);
+    const findings = visible
+      .filter((s) => s.file !== RATES_FILE && statistic.test(s.text))
+      .map((s) => `${s.file}:${s.path}: ${s.text}`);
     expect(findings).toEqual([]);
+  });
+
+  describe('posted rate bands', () => {
+    const rates = PanelRatesSchema.parse(read(RATES_FILE));
+
+    it('parses, so a band without both ends or without its source fails the build', () => {
+      expect(rates.roles.length).toBeGreaterThan(0);
+    });
+
+    it('says which published rate every band was set against', () => {
+      const named = /mercor|handshake|alignerr|outlier/i;
+      const vague = [...rates.fields, ...rates.roles].filter((x) => !named.test(x.from));
+      expect(vague.map((x) => x.slug)).toEqual([]);
+    });
+
+    it('gives every role and every field its own slug', () => {
+      for (const slugs of [rates.roles.map((r) => r.slug), rates.fields.map((f) => f.slug)]) {
+        expect(slugs).toEqual([...new Set(slugs)]);
+      }
+    });
+
+    it('keeps every role inside its field band, so a step never prices above the market', () => {
+      const over = rates.roles.filter((r) => {
+        const field = rates.fields.find((f) => f.slug === r.field);
+        return !field || r.high > field.high || r.low > field.low;
+      });
+      expect(over.map((r) => r.slug)).toEqual([]);
+    });
+
+    // The home grid is eleven roles plus the "View all opportunities" tile, which is the twelfth
+    // cell. No field appears twice there, so the grid reads as a spread, not a speciality.
+    it('leads the home page with eleven roles, each from a different field', () => {
+      const fields = rates.roles.filter((r) => r.trending).map((r) => r.field);
+      expect(fields).toHaveLength(11);
+      expect(fields).toEqual([...new Set(fields)]);
+    });
+
+    // A posted band is a decision about what we will pay. A Ledger figure is a measurement of what
+    // was paid. Reading one as the other is the misreading this catalogue exists to prevent.
+    it('never cites one of our own figures as the source of a band', () => {
+      const ours = /\bLG-[A-Z]|\bour\b|\brealised\b|open ledger/i;
+      const findings = [...rates.fields, ...rates.roles].filter((x) => ours.test(x.from));
+      expect(findings.map((x) => x.slug)).toEqual([]);
+    });
   });
 
   // Metric definitions describe what is measured, not a promise, so they are exempt.

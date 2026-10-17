@@ -1,0 +1,1375 @@
+{
+  "_source": "Posted rate bands, one per role, grouped by field. These are not Open Ledger figures and never stand in for them: LG-PAY-MED is realised pay, measured from our own pay lines, and it replaces every band here the moment it exists. Each field carries the band the October 2026 market scrape supports for its senior grade. A role sits at that band when its bar is the senior one, or one fixed step under it: a core grade at 0.8 of the field band, a support grade at 0.55, rounded to the nearest 5. Academic grades are read straight off Handshake AI s board instead of stepping. The scrape, the raw data and the derivation are in research_notes/2026-10_market_rates_by_profession.md and research_notes/rates_2026-10/.",
+  "asOf": "2026-10-17",
+  "currency": "USD",
+  "market": "Mercor, Handshake AI and Alignerr, 1,255 listings carrying a rate, 92 distinct bands once the geo-cloned listings are collapsed. Outlier publishes no rate.",
+  "fields": [
+    {
+      "slug": "medicine",
+      "name": "Medicine",
+      "low": 120,
+      "high": 150,
+      "from": "Mercor, Clinicians, $120 to $150/hr"
+    },
+    {
+      "slug": "policy",
+      "name": "Public policy and politics",
+      "low": 100,
+      "high": 200,
+      "from": "Mercor, Local Political Expert, $100 to $200/hr"
+    },
+    {
+      "slug": "sciences",
+      "name": "Physical sciences",
+      "low": 80,
+      "high": 110,
+      "from": "Mercor, Condensed Matter Physicist (PhD), $80 to $110/hr"
+    },
+    {
+      "slug": "power",
+      "name": "Power and electrical engineering",
+      "low": 80,
+      "high": 120,
+      "from": "Handshake AI, Power Systems Engineer and Electrical Engineering Expert, ceilings of $80 and $120/hr"
+    },
+    {
+      "slug": "law",
+      "name": "Law and compliance",
+      "low": 70,
+      "high": 110,
+      "from": "Mercor, Compliance Officers, $70 to $110/hr"
+    },
+    {
+      "slug": "finance",
+      "name": "Finance and accounting",
+      "low": 60,
+      "high": 110,
+      "from": "Mercor, Securities and Financial Services, $70 to $110/hr; Handshake AI quant finance $50 and $150/hr"
+    },
+    {
+      "slug": "software",
+      "name": "Software engineering",
+      "low": 60,
+      "high": 100,
+      "from": "Alignerr, median of 27 distinct software bands"
+    },
+    {
+      "slug": "mathematics",
+      "name": "Mathematics and statistics",
+      "low": 60,
+      "high": 100,
+      "from": "Handshake AI, Statistical Modeling Researcher and GRE/GMAT Quantitative Instructor, ceilings of $75 and $100/hr"
+    },
+    {
+      "slug": "energy",
+      "name": "Energy and infrastructure",
+      "low": 60,
+      "high": 85,
+      "from": "Handshake AI, six energy roles, every ceiling $80 to $85/hr"
+    },
+    {
+      "slug": "academia",
+      "name": "Academic research",
+      "low": 100,
+      "high": 150,
+      "from": "Handshake AI, STEM Professor, ceiling of $150/hr; STEM PhD, ceiling of $48/hr"
+    },
+    {
+      "slug": "teaching",
+      "name": "Teaching and assessment",
+      "low": 50,
+      "high": 70,
+      "from": "Mercor, Spanish Tutors, $60 to $65/hr; Alignerr teaching bands median $47.50 to $67.50/hr"
+    },
+    {
+      "slug": "languages",
+      "name": "Languages and translation",
+      "low": 20,
+      "high": 40,
+      "from": "Alignerr, median of 8 distinct language bands"
+    }
+  ],
+  "roles": [
+    {
+      "slug": "practising-physician",
+      "name": "Practising physician",
+      "field": "medicine",
+      "bar": "Licensed · Practising within 3 years",
+      "tier": "lead",
+      "low": 120,
+      "high": 150,
+      "from": "Mercor, Clinicians, $120 to $150/hr; the field band itself",
+      "trending": true
+    },
+    {
+      "slug": "general-practitioner",
+      "name": "General practitioner",
+      "field": "medicine",
+      "bar": "Licensed · In practice",
+      "tier": "lead",
+      "low": 120,
+      "high": 150,
+      "from": "Mercor, Clinicians, $120 to $150/hr; the field band itself"
+    },
+    {
+      "slug": "surgeon",
+      "name": "Surgeon",
+      "field": "medicine",
+      "bar": "Licensed · Operating list",
+      "tier": "lead",
+      "low": 120,
+      "high": 150,
+      "from": "Mercor, Clinicians, $120 to $150/hr; the field band itself"
+    },
+    {
+      "slug": "anaesthetist",
+      "name": "Anaesthetist",
+      "field": "medicine",
+      "bar": "Licensed · In practice",
+      "tier": "lead",
+      "low": 120,
+      "high": 150,
+      "from": "Mercor, Clinicians, $120 to $150/hr; the field band itself"
+    },
+    {
+      "slug": "emergency-physician",
+      "name": "Emergency physician",
+      "field": "medicine",
+      "bar": "Licensed · On rota",
+      "tier": "lead",
+      "low": 120,
+      "high": 150,
+      "from": "Mercor, Clinicians, $120 to $150/hr; the field band itself"
+    },
+    {
+      "slug": "paediatrician",
+      "name": "Paediatrician",
+      "field": "medicine",
+      "bar": "Licensed · In practice",
+      "tier": "lead",
+      "low": 120,
+      "high": 150,
+      "from": "Mercor, Clinicians, $120 to $150/hr; the field band itself"
+    },
+    {
+      "slug": "psychiatrist",
+      "name": "Psychiatrist",
+      "field": "medicine",
+      "bar": "Licensed · In practice",
+      "tier": "lead",
+      "low": 120,
+      "high": 150,
+      "from": "Mercor, Clinicians, $120 to $150/hr; the field band itself"
+    },
+    {
+      "slug": "radiologist",
+      "name": "Radiologist",
+      "field": "medicine",
+      "bar": "Licensed · Reporting",
+      "tier": "lead",
+      "low": 120,
+      "high": 150,
+      "from": "Mercor, Clinicians, $120 to $150/hr; the field band itself"
+    },
+    {
+      "slug": "oncologist",
+      "name": "Oncologist",
+      "field": "medicine",
+      "bar": "Licensed · In practice",
+      "tier": "lead",
+      "low": 120,
+      "high": 150,
+      "from": "Mercor, Clinicians, $120 to $150/hr; the field band itself"
+    },
+    {
+      "slug": "cardiologist",
+      "name": "Cardiologist",
+      "field": "medicine",
+      "bar": "Licensed · In practice",
+      "tier": "lead",
+      "low": 120,
+      "high": 150,
+      "from": "Mercor, Clinicians, $120 to $150/hr; the field band itself"
+    },
+    {
+      "slug": "dentist",
+      "name": "Dentist",
+      "field": "medicine",
+      "bar": "Registered · In practice",
+      "tier": "core",
+      "low": 95,
+      "high": 120,
+      "from": "Mercor, Clinicians, $120 to $150/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "pharmacist",
+      "name": "Pharmacist",
+      "field": "medicine",
+      "bar": "Registered · Dispensing",
+      "tier": "core",
+      "low": 95,
+      "high": 120,
+      "from": "Mercor, Clinicians, $120 to $150/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "veterinarian",
+      "name": "Veterinarian",
+      "field": "medicine",
+      "bar": "Registered · In practice",
+      "tier": "core",
+      "low": 95,
+      "high": 120,
+      "from": "Mercor, Clinicians, $120 to $150/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "clinical-psychologist",
+      "name": "Clinical psychologist",
+      "field": "medicine",
+      "bar": "Registered · Seeing patients",
+      "tier": "core",
+      "low": 95,
+      "high": 120,
+      "from": "Mercor, Clinicians, $120 to $150/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "epidemiologist",
+      "name": "Epidemiologist",
+      "field": "medicine",
+      "bar": "Postgraduate · Public health post",
+      "tier": "core",
+      "low": 95,
+      "high": 120,
+      "from": "Mercor, Clinicians, $120 to $150/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "registered-nurse",
+      "name": "Registered nurse",
+      "field": "medicine",
+      "bar": "Registered · On shift",
+      "tier": "support",
+      "low": 65,
+      "high": 85,
+      "from": "Mercor, Clinicians, $120 to $150/hr; a support grade, one step under the field band"
+    },
+    {
+      "slug": "midwife",
+      "name": "Midwife",
+      "field": "medicine",
+      "bar": "Registered · In practice",
+      "tier": "support",
+      "low": 65,
+      "high": 85,
+      "from": "Mercor, Clinicians, $120 to $150/hr; a support grade, one step under the field band"
+    },
+    {
+      "slug": "physiotherapist",
+      "name": "Physiotherapist",
+      "field": "medicine",
+      "bar": "Registered · In practice",
+      "tier": "support",
+      "low": 65,
+      "high": 85,
+      "from": "Mercor, Clinicians, $120 to $150/hr; a support grade, one step under the field band"
+    },
+    {
+      "slug": "paramedic",
+      "name": "Paramedic",
+      "field": "medicine",
+      "bar": "Registered · On rota",
+      "tier": "support",
+      "low": 65,
+      "high": 85,
+      "from": "Mercor, Clinicians, $120 to $150/hr; a support grade, one step under the field band"
+    },
+    {
+      "slug": "dietitian",
+      "name": "Dietitian",
+      "field": "medicine",
+      "bar": "Registered · In practice",
+      "tier": "support",
+      "low": 65,
+      "high": 85,
+      "from": "Mercor, Clinicians, $120 to $150/hr; a support grade, one step under the field band"
+    },
+    {
+      "slug": "policy-and-political-analyst",
+      "name": "Policy and political analyst",
+      "field": "policy",
+      "bar": "Campaign, civil service or think tank",
+      "tier": "lead",
+      "low": 100,
+      "high": 200,
+      "from": "Mercor, Local Political Expert, $100 to $200/hr; the field band itself",
+      "trending": true
+    },
+    {
+      "slug": "elections-forecaster",
+      "name": "Elections forecaster",
+      "field": "policy",
+      "bar": "Published forecasts",
+      "tier": "lead",
+      "low": 100,
+      "high": 200,
+      "from": "Mercor, Local Political Expert, $100 to $200/hr; the field band itself"
+    },
+    {
+      "slug": "political-risk-analyst",
+      "name": "Political risk analyst",
+      "field": "policy",
+      "bar": "Country or regional desk",
+      "tier": "lead",
+      "low": 100,
+      "high": 200,
+      "from": "Mercor, Local Political Expert, $100 to $200/hr; the field band itself"
+    },
+    {
+      "slug": "legislative-drafter",
+      "name": "Legislative drafter",
+      "field": "policy",
+      "bar": "Drafted enacted law",
+      "tier": "lead",
+      "low": 100,
+      "high": 200,
+      "from": "Mercor, Local Political Expert, $100 to $200/hr; the field band itself"
+    },
+    {
+      "slug": "diplomat-or-foreign-policy-adviser",
+      "name": "Diplomat or foreign policy adviser",
+      "field": "policy",
+      "bar": "Served post",
+      "tier": "lead",
+      "low": 100,
+      "high": 200,
+      "from": "Mercor, Local Political Expert, $100 to $200/hr; the field band itself"
+    },
+    {
+      "slug": "economist-public-policy",
+      "name": "Economist, public policy",
+      "field": "policy",
+      "bar": "Postgraduate · Policy post",
+      "tier": "core",
+      "low": 80,
+      "high": 160,
+      "from": "Mercor, Local Political Expert, $100 to $200/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "regulatory-policy-adviser",
+      "name": "Regulatory policy adviser",
+      "field": "policy",
+      "bar": "Regulator or ministry",
+      "tier": "core",
+      "low": 80,
+      "high": 160,
+      "from": "Mercor, Local Political Expert, $100 to $200/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "local-government-officer",
+      "name": "Local government officer",
+      "field": "policy",
+      "bar": "Council or municipal post",
+      "tier": "core",
+      "low": 80,
+      "high": 160,
+      "from": "Mercor, Local Political Expert, $100 to $200/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "campaign-strategist",
+      "name": "Campaign strategist",
+      "field": "policy",
+      "bar": "Ran a campaign",
+      "tier": "core",
+      "low": 80,
+      "high": 160,
+      "from": "Mercor, Local Political Expert, $100 to $200/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "parliamentary-researcher",
+      "name": "Parliamentary researcher",
+      "field": "policy",
+      "bar": "Legislature or committee post",
+      "tier": "support",
+      "low": 55,
+      "high": 110,
+      "from": "Mercor, Local Political Expert, $100 to $200/hr; a support grade, one step under the field band"
+    },
+    {
+      "slug": "public-affairs-officer",
+      "name": "Public affairs officer",
+      "field": "policy",
+      "bar": "In post",
+      "tier": "support",
+      "low": 55,
+      "high": 110,
+      "from": "Mercor, Local Political Expert, $100 to $200/hr; a support grade, one step under the field band"
+    },
+    {
+      "slug": "research-physicist",
+      "name": "Research physicist",
+      "field": "sciences",
+      "bar": "PhD · Publishing",
+      "tier": "lead",
+      "low": 80,
+      "high": 110,
+      "from": "Mercor, Condensed Matter Physicist (PhD), $80 to $110/hr; the field band itself",
+      "trending": true
+    },
+    {
+      "slug": "research-chemist",
+      "name": "Research chemist",
+      "field": "sciences",
+      "bar": "PhD · Publishing",
+      "tier": "lead",
+      "low": 80,
+      "high": 110,
+      "from": "Mercor, Condensed Matter Physicist (PhD), $80 to $110/hr; the field band itself"
+    },
+    {
+      "slug": "materials-scientist",
+      "name": "Materials scientist",
+      "field": "sciences",
+      "bar": "PhD · Publishing",
+      "tier": "lead",
+      "low": 80,
+      "high": 110,
+      "from": "Mercor, Condensed Matter Physicist (PhD), $80 to $110/hr; the field band itself"
+    },
+    {
+      "slug": "astronomer-or-astrophysicist",
+      "name": "Astronomer or astrophysicist",
+      "field": "sciences",
+      "bar": "PhD · Publishing",
+      "tier": "lead",
+      "low": 80,
+      "high": 110,
+      "from": "Mercor, Condensed Matter Physicist (PhD), $80 to $110/hr; the field band itself"
+    },
+    {
+      "slug": "molecular-biologist",
+      "name": "Molecular biologist",
+      "field": "sciences",
+      "bar": "PhD · Publishing",
+      "tier": "lead",
+      "low": 80,
+      "high": 110,
+      "from": "Mercor, Condensed Matter Physicist (PhD), $80 to $110/hr; the field band itself"
+    },
+    {
+      "slug": "neuroscientist",
+      "name": "Neuroscientist",
+      "field": "sciences",
+      "bar": "PhD · Publishing",
+      "tier": "lead",
+      "low": 80,
+      "high": 110,
+      "from": "Mercor, Condensed Matter Physicist (PhD), $80 to $110/hr; the field band itself"
+    },
+    {
+      "slug": "geologist-or-earth-scientist",
+      "name": "Geologist or earth scientist",
+      "field": "sciences",
+      "bar": "Postgraduate · Field or lab post",
+      "tier": "core",
+      "low": 65,
+      "high": 90,
+      "from": "Mercor, Condensed Matter Physicist (PhD), $80 to $110/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "analytical-chemist",
+      "name": "Analytical chemist",
+      "field": "sciences",
+      "bar": "Degree · Lab post",
+      "tier": "core",
+      "low": 65,
+      "high": 90,
+      "from": "Mercor, Condensed Matter Physicist (PhD), $80 to $110/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "microbiologist",
+      "name": "Microbiologist",
+      "field": "sciences",
+      "bar": "Degree · Lab post",
+      "tier": "core",
+      "low": 65,
+      "high": 90,
+      "from": "Mercor, Condensed Matter Physicist (PhD), $80 to $110/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "environmental-scientist",
+      "name": "Environmental scientist",
+      "field": "sciences",
+      "bar": "Degree · In post",
+      "tier": "core",
+      "low": 65,
+      "high": 90,
+      "from": "Mercor, Condensed Matter Physicist (PhD), $80 to $110/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "laboratory-scientist",
+      "name": "Laboratory scientist",
+      "field": "sciences",
+      "bar": "Degree · Bench work",
+      "tier": "support",
+      "low": 45,
+      "high": 60,
+      "from": "Mercor, Condensed Matter Physicist (PhD), $80 to $110/hr; a support grade, one step under the field band"
+    },
+    {
+      "slug": "electrical-engineer",
+      "name": "Electrical engineer",
+      "field": "power",
+      "bar": "Chartered or licensed",
+      "tier": "lead",
+      "low": 80,
+      "high": 120,
+      "from": "Handshake AI, Power Systems Engineer and Electrical Engineering Expert, ceilings of $80 and $120/hr; the field band itself",
+      "trending": true
+    },
+    {
+      "slug": "power-systems-engineer",
+      "name": "Power systems engineer",
+      "field": "power",
+      "bar": "Chartered · Grid work",
+      "tier": "lead",
+      "low": 80,
+      "high": 120,
+      "from": "Handshake AI, Power Systems Engineer and Electrical Engineering Expert, ceilings of $80 and $120/hr; the field band itself"
+    },
+    {
+      "slug": "control-systems-engineer",
+      "name": "Control systems engineer",
+      "field": "power",
+      "bar": "Chartered · Plant work",
+      "tier": "lead",
+      "low": 80,
+      "high": 120,
+      "from": "Handshake AI, Power Systems Engineer and Electrical Engineering Expert, ceilings of $80 and $120/hr; the field band itself"
+    },
+    {
+      "slug": "mechanical-engineer",
+      "name": "Mechanical engineer",
+      "field": "power",
+      "bar": "Chartered or licensed",
+      "tier": "lead",
+      "low": 80,
+      "high": 120,
+      "from": "Handshake AI, Power Systems Engineer and Electrical Engineering Expert, ceilings of $80 and $120/hr; the field band itself"
+    },
+    {
+      "slug": "civil-or-structural-engineer",
+      "name": "Civil or structural engineer",
+      "field": "power",
+      "bar": "Chartered · Signing drawings",
+      "tier": "lead",
+      "low": 80,
+      "high": 120,
+      "from": "Handshake AI, Power Systems Engineer and Electrical Engineering Expert, ceilings of $80 and $120/hr; the field band itself"
+    },
+    {
+      "slug": "aerospace-engineer",
+      "name": "Aerospace engineer",
+      "field": "power",
+      "bar": "Degree · In post",
+      "tier": "lead",
+      "low": 80,
+      "high": 120,
+      "from": "Handshake AI, Power Systems Engineer and Electrical Engineering Expert, ceilings of $80 and $120/hr; the field band itself"
+    },
+    {
+      "slug": "chemical-or-process-engineer",
+      "name": "Chemical or process engineer",
+      "field": "power",
+      "bar": "Chartered · Plant work",
+      "tier": "lead",
+      "low": 80,
+      "high": 120,
+      "from": "Handshake AI, Power Systems Engineer and Electrical Engineering Expert, ceilings of $80 and $120/hr; the field band itself"
+    },
+    {
+      "slug": "automation-and-robotics-engineer",
+      "name": "Automation and robotics engineer",
+      "field": "power",
+      "bar": "Degree · Commissioning",
+      "tier": "core",
+      "low": 65,
+      "high": 95,
+      "from": "Handshake AI, Power Systems Engineer and Electrical Engineering Expert, ceilings of $80 and $120/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "manufacturing-engineer",
+      "name": "Manufacturing engineer",
+      "field": "power",
+      "bar": "Degree · On the line",
+      "tier": "core",
+      "low": 65,
+      "high": 95,
+      "from": "Handshake AI, Power Systems Engineer and Electrical Engineering Expert, ceilings of $80 and $120/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "building-services-engineer",
+      "name": "Building services engineer",
+      "field": "power",
+      "bar": "Degree · In post",
+      "tier": "core",
+      "low": 65,
+      "high": 95,
+      "from": "Handshake AI, Power Systems Engineer and Electrical Engineering Expert, ceilings of $80 and $120/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "electrical-design-technician",
+      "name": "Electrical design technician",
+      "field": "power",
+      "bar": "Qualified · Drawing office",
+      "tier": "support",
+      "low": 45,
+      "high": 65,
+      "from": "Handshake AI, Power Systems Engineer and Electrical Engineering Expert, ceilings of $80 and $120/hr; a support grade, one step under the field band"
+    },
+    {
+      "slug": "practising-lawyer",
+      "name": "Practising lawyer",
+      "field": "law",
+      "bar": "Admitted · In practice",
+      "tier": "lead",
+      "low": 70,
+      "high": 110,
+      "from": "Mercor, Compliance Officers, $70 to $110/hr; the field band itself",
+      "trending": true
+    },
+    {
+      "slug": "barrister-or-litigator",
+      "name": "Barrister or litigator",
+      "field": "law",
+      "bar": "Admitted · In court",
+      "tier": "lead",
+      "low": 70,
+      "high": 110,
+      "from": "Mercor, Compliance Officers, $70 to $110/hr; the field band itself"
+    },
+    {
+      "slug": "patent-attorney",
+      "name": "Patent attorney",
+      "field": "law",
+      "bar": "Qualified · Prosecuting",
+      "tier": "lead",
+      "low": 70,
+      "high": 110,
+      "from": "Mercor, Compliance Officers, $70 to $110/hr; the field band itself"
+    },
+    {
+      "slug": "corporate-and-m-and-a-lawyer",
+      "name": "Corporate and M and A lawyer",
+      "field": "law",
+      "bar": "Admitted · In practice",
+      "tier": "lead",
+      "low": 70,
+      "high": 110,
+      "from": "Mercor, Compliance Officers, $70 to $110/hr; the field band itself"
+    },
+    {
+      "slug": "tax-lawyer",
+      "name": "Tax lawyer",
+      "field": "law",
+      "bar": "Admitted · In practice",
+      "tier": "lead",
+      "low": 70,
+      "high": 110,
+      "from": "Mercor, Compliance Officers, $70 to $110/hr; the field band itself"
+    },
+    {
+      "slug": "compliance-officer",
+      "name": "Compliance officer",
+      "field": "law",
+      "bar": "In post · Regulated firm",
+      "tier": "lead",
+      "low": 70,
+      "high": 110,
+      "from": "Mercor, Compliance Officers, $70 to $110/hr; the field band itself"
+    },
+    {
+      "slug": "in-house-counsel",
+      "name": "In-house counsel",
+      "field": "law",
+      "bar": "Admitted · In post",
+      "tier": "lead",
+      "low": 70,
+      "high": 110,
+      "from": "Mercor, Compliance Officers, $70 to $110/hr; the field band itself"
+    },
+    {
+      "slug": "employment-lawyer",
+      "name": "Employment lawyer",
+      "field": "law",
+      "bar": "Admitted · In practice",
+      "tier": "core",
+      "low": 55,
+      "high": 90,
+      "from": "Mercor, Compliance Officers, $70 to $110/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "immigration-lawyer",
+      "name": "Immigration lawyer",
+      "field": "law",
+      "bar": "Admitted · In practice",
+      "tier": "core",
+      "low": 55,
+      "high": 90,
+      "from": "Mercor, Compliance Officers, $70 to $110/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "data-protection-officer",
+      "name": "Data protection officer",
+      "field": "law",
+      "bar": "In post · Named DPO",
+      "tier": "core",
+      "low": 55,
+      "high": 90,
+      "from": "Mercor, Compliance Officers, $70 to $110/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "paralegal",
+      "name": "Paralegal",
+      "field": "law",
+      "bar": "Qualified · In practice",
+      "tier": "support",
+      "low": 40,
+      "high": 60,
+      "from": "Mercor, Compliance Officers, $70 to $110/hr; a support grade, one step under the field band"
+    },
+    {
+      "slug": "qualified-accountant",
+      "name": "Qualified accountant",
+      "field": "finance",
+      "bar": "CPA, ACA or equivalent",
+      "tier": "lead",
+      "low": 60,
+      "high": 110,
+      "from": "Mercor, Securities and Financial Services, $70 to $110/hr; Handshake AI quant finance $50 and $150/hr; the field band itself",
+      "trending": true
+    },
+    {
+      "slug": "quantitative-finance-researcher",
+      "name": "Quantitative finance researcher",
+      "field": "finance",
+      "bar": "Postgraduate · Desk or fund",
+      "tier": "lead",
+      "low": 60,
+      "high": 110,
+      "from": "Mercor, Securities and Financial Services, $70 to $110/hr; Handshake AI quant finance $50 and $150/hr; the field band itself"
+    },
+    {
+      "slug": "investment-banker",
+      "name": "Investment banker",
+      "field": "finance",
+      "bar": "Deal record",
+      "tier": "lead",
+      "low": 60,
+      "high": 110,
+      "from": "Mercor, Securities and Financial Services, $70 to $110/hr; Handshake AI quant finance $50 and $150/hr; the field band itself"
+    },
+    {
+      "slug": "actuary",
+      "name": "Actuary",
+      "field": "finance",
+      "bar": "Qualified · In practice",
+      "tier": "lead",
+      "low": 60,
+      "high": 110,
+      "from": "Mercor, Securities and Financial Services, $70 to $110/hr; Handshake AI quant finance $50 and $150/hr; the field band itself"
+    },
+    {
+      "slug": "portfolio-manager",
+      "name": "Portfolio manager",
+      "field": "finance",
+      "bar": "Managing a book",
+      "tier": "lead",
+      "low": 60,
+      "high": 110,
+      "from": "Mercor, Securities and Financial Services, $70 to $110/hr; Handshake AI quant finance $50 and $150/hr; the field band itself"
+    },
+    {
+      "slug": "equity-research-analyst",
+      "name": "Equity research analyst",
+      "field": "finance",
+      "bar": "Published coverage",
+      "tier": "lead",
+      "low": 60,
+      "high": 110,
+      "from": "Mercor, Securities and Financial Services, $70 to $110/hr; Handshake AI quant finance $50 and $150/hr; the field band itself"
+    },
+    {
+      "slug": "auditor",
+      "name": "Auditor",
+      "field": "finance",
+      "bar": "Qualified · Signing files",
+      "tier": "core",
+      "low": 50,
+      "high": 90,
+      "from": "Mercor, Securities and Financial Services, $70 to $110/hr; Handshake AI quant finance $50 and $150/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "tax-adviser",
+      "name": "Tax adviser",
+      "field": "finance",
+      "bar": "Qualified · In practice",
+      "tier": "core",
+      "low": 50,
+      "high": 90,
+      "from": "Mercor, Securities and Financial Services, $70 to $110/hr; Handshake AI quant finance $50 and $150/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "credit-risk-analyst",
+      "name": "Credit risk analyst",
+      "field": "finance",
+      "bar": "In post · Lender or rating agency",
+      "tier": "core",
+      "low": 50,
+      "high": 90,
+      "from": "Mercor, Securities and Financial Services, $70 to $110/hr; Handshake AI quant finance $50 and $150/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "financial-controller",
+      "name": "Financial controller",
+      "field": "finance",
+      "bar": "Qualified · In post",
+      "tier": "core",
+      "low": 50,
+      "high": 90,
+      "from": "Mercor, Securities and Financial Services, $70 to $110/hr; Handshake AI quant finance $50 and $150/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "bookkeeper",
+      "name": "Bookkeeper",
+      "field": "finance",
+      "bar": "Certified · In practice",
+      "tier": "support",
+      "low": 35,
+      "high": 60,
+      "from": "Mercor, Securities and Financial Services, $70 to $110/hr; Handshake AI quant finance $50 and $150/hr; a support grade, one step under the field band"
+    },
+    {
+      "slug": "software-engineer",
+      "name": "Software engineer",
+      "field": "software",
+      "bar": "Shipped production systems",
+      "tier": "lead",
+      "low": 60,
+      "high": 100,
+      "from": "Alignerr, median of 27 distinct software bands; the field band itself",
+      "trending": true
+    },
+    {
+      "slug": "machine-learning-engineer",
+      "name": "Machine learning engineer",
+      "field": "software",
+      "bar": "Models in production",
+      "tier": "lead",
+      "low": 60,
+      "high": 100,
+      "from": "Alignerr, median of 27 distinct software bands; the field band itself"
+    },
+    {
+      "slug": "data-scientist",
+      "name": "Data scientist",
+      "field": "software",
+      "bar": "Postgraduate · Production models",
+      "tier": "lead",
+      "low": 60,
+      "high": 100,
+      "from": "Alignerr, median of 27 distinct software bands; the field band itself"
+    },
+    {
+      "slug": "security-engineer",
+      "name": "Security engineer",
+      "field": "software",
+      "bar": "In post · Offensive or defensive",
+      "tier": "lead",
+      "low": 60,
+      "high": 100,
+      "from": "Alignerr, median of 27 distinct software bands; the field band itself"
+    },
+    {
+      "slug": "site-reliability-engineer",
+      "name": "Site reliability engineer",
+      "field": "software",
+      "bar": "On call for production",
+      "tier": "lead",
+      "low": 60,
+      "high": 100,
+      "from": "Alignerr, median of 27 distinct software bands; the field band itself"
+    },
+    {
+      "slug": "distributed-systems-engineer",
+      "name": "Distributed systems engineer",
+      "field": "software",
+      "bar": "Shipped at scale",
+      "tier": "lead",
+      "low": 60,
+      "high": 100,
+      "from": "Alignerr, median of 27 distinct software bands; the field band itself"
+    },
+    {
+      "slug": "mobile-engineer",
+      "name": "Mobile engineer",
+      "field": "software",
+      "bar": "Shipped a released app",
+      "tier": "core",
+      "low": 50,
+      "high": 80,
+      "from": "Alignerr, median of 27 distinct software bands; a core grade, one step under the field band"
+    },
+    {
+      "slug": "front-end-engineer",
+      "name": "Front-end engineer",
+      "field": "software",
+      "bar": "Shipped production interfaces",
+      "tier": "core",
+      "low": 50,
+      "high": 80,
+      "from": "Alignerr, median of 27 distinct software bands; a core grade, one step under the field band"
+    },
+    {
+      "slug": "data-engineer",
+      "name": "Data engineer",
+      "field": "software",
+      "bar": "Pipelines in production",
+      "tier": "core",
+      "low": 50,
+      "high": 80,
+      "from": "Alignerr, median of 27 distinct software bands; a core grade, one step under the field band"
+    },
+    {
+      "slug": "database-administrator",
+      "name": "Database administrator",
+      "field": "software",
+      "bar": "Running production databases",
+      "tier": "core",
+      "low": 50,
+      "high": 80,
+      "from": "Alignerr, median of 27 distinct software bands; a core grade, one step under the field band"
+    },
+    {
+      "slug": "qa-and-test-engineer",
+      "name": "QA and test engineer",
+      "field": "software",
+      "bar": "Owns a test suite",
+      "tier": "support",
+      "low": 35,
+      "high": 55,
+      "from": "Alignerr, median of 27 distinct software bands; a support grade, one step under the field band"
+    },
+    {
+      "slug": "technical-writer",
+      "name": "Technical writer",
+      "field": "software",
+      "bar": "Published developer documentation",
+      "tier": "support",
+      "low": 35,
+      "high": 55,
+      "from": "Alignerr, median of 27 distinct software bands; a support grade, one step under the field band"
+    },
+    {
+      "slug": "statistician",
+      "name": "Statistician",
+      "field": "mathematics",
+      "bar": "Postgraduate · Applied work",
+      "tier": "lead",
+      "low": 60,
+      "high": 100,
+      "from": "Handshake AI, Statistical Modeling Researcher and GRE/GMAT Quantitative Instructor, ceilings of $75 and $100/hr; the field band itself",
+      "trending": true
+    },
+    {
+      "slug": "mathematician",
+      "name": "Mathematician",
+      "field": "mathematics",
+      "bar": "Postgraduate · Research or industry",
+      "tier": "lead",
+      "low": 60,
+      "high": 100,
+      "from": "Handshake AI, Statistical Modeling Researcher and GRE/GMAT Quantitative Instructor, ceilings of $75 and $100/hr; the field band itself"
+    },
+    {
+      "slug": "operations-researcher",
+      "name": "Operations researcher",
+      "field": "mathematics",
+      "bar": "Postgraduate · In post",
+      "tier": "lead",
+      "low": 60,
+      "high": 100,
+      "from": "Handshake AI, Statistical Modeling Researcher and GRE/GMAT Quantitative Instructor, ceilings of $75 and $100/hr; the field band itself"
+    },
+    {
+      "slug": "cryptographer",
+      "name": "Cryptographer",
+      "field": "mathematics",
+      "bar": "Postgraduate · In post",
+      "tier": "lead",
+      "low": 60,
+      "high": 100,
+      "from": "Handshake AI, Statistical Modeling Researcher and GRE/GMAT Quantitative Instructor, ceilings of $75 and $100/hr; the field band itself"
+    },
+    {
+      "slug": "biostatistician",
+      "name": "Biostatistician",
+      "field": "mathematics",
+      "bar": "Postgraduate · Trials work",
+      "tier": "lead",
+      "low": 60,
+      "high": 100,
+      "from": "Handshake AI, Statistical Modeling Researcher and GRE/GMAT Quantitative Instructor, ceilings of $75 and $100/hr; the field band itself"
+    },
+    {
+      "slug": "econometrician",
+      "name": "Econometrician",
+      "field": "mathematics",
+      "bar": "Postgraduate · Modelling post",
+      "tier": "core",
+      "low": 50,
+      "high": 80,
+      "from": "Handshake AI, Statistical Modeling Researcher and GRE/GMAT Quantitative Instructor, ceilings of $75 and $100/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "quantitative-analyst",
+      "name": "Quantitative analyst",
+      "field": "mathematics",
+      "bar": "Postgraduate · Desk work",
+      "tier": "core",
+      "low": 50,
+      "high": 80,
+      "from": "Handshake AI, Statistical Modeling Researcher and GRE/GMAT Quantitative Instructor, ceilings of $75 and $100/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "data-analyst",
+      "name": "Data analyst",
+      "field": "mathematics",
+      "bar": "Degree · In post",
+      "tier": "support",
+      "low": 35,
+      "high": 55,
+      "from": "Handshake AI, Statistical Modeling Researcher and GRE/GMAT Quantitative Instructor, ceilings of $75 and $100/hr; a support grade, one step under the field band"
+    },
+    {
+      "slug": "energy-or-grid-engineer",
+      "name": "Energy or grid engineer",
+      "field": "energy",
+      "bar": "Site or operator experience",
+      "tier": "lead",
+      "low": 60,
+      "high": 85,
+      "from": "Handshake AI, six energy roles, every ceiling $80 to $85/hr; the field band itself",
+      "trending": true
+    },
+    {
+      "slug": "renewable-energy-engineer",
+      "name": "Renewable energy engineer",
+      "field": "energy",
+      "bar": "Degree · Project record",
+      "tier": "lead",
+      "low": 60,
+      "high": 85,
+      "from": "Handshake AI, six energy roles, every ceiling $80 to $85/hr; the field band itself"
+    },
+    {
+      "slug": "solar-design-engineer",
+      "name": "Solar design engineer",
+      "field": "energy",
+      "bar": "Degree · Designed arrays",
+      "tier": "lead",
+      "low": 60,
+      "high": 85,
+      "from": "Handshake AI, six energy roles, every ceiling $80 to $85/hr; the field band itself"
+    },
+    {
+      "slug": "transmission-planner",
+      "name": "Transmission planner",
+      "field": "energy",
+      "bar": "Operator or utility post",
+      "tier": "lead",
+      "low": 60,
+      "high": 85,
+      "from": "Handshake AI, six energy roles, every ceiling $80 to $85/hr; the field band itself"
+    },
+    {
+      "slug": "pre-construction-manager",
+      "name": "Pre-construction manager",
+      "field": "energy",
+      "bar": "Degree · Delivered projects",
+      "tier": "lead",
+      "low": 60,
+      "high": 85,
+      "from": "Handshake AI, six energy roles, every ceiling $80 to $85/hr; the field band itself"
+    },
+    {
+      "slug": "mining-or-petroleum-engineer",
+      "name": "Mining or petroleum engineer",
+      "field": "energy",
+      "bar": "Degree · Site record",
+      "tier": "lead",
+      "low": 60,
+      "high": 85,
+      "from": "Handshake AI, six energy roles, every ceiling $80 to $85/hr; the field band itself"
+    },
+    {
+      "slug": "distribution-operations-analyst",
+      "name": "Distribution operations analyst",
+      "field": "energy",
+      "bar": "Degree · Utility post",
+      "tier": "core",
+      "low": 50,
+      "high": 70,
+      "from": "Handshake AI, six energy roles, every ceiling $80 to $85/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "maintenance-planner",
+      "name": "Maintenance planner",
+      "field": "energy",
+      "bar": "Qualified · Plant or fleet",
+      "tier": "core",
+      "low": 50,
+      "high": 70,
+      "from": "Handshake AI, six energy roles, every ceiling $80 to $85/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "water-and-wastewater-engineer",
+      "name": "Water and wastewater engineer",
+      "field": "energy",
+      "bar": "Degree · In post",
+      "tier": "core",
+      "low": 50,
+      "high": 70,
+      "from": "Handshake AI, six energy roles, every ceiling $80 to $85/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "field-technician",
+      "name": "Field technician",
+      "field": "energy",
+      "bar": "Qualified · On site",
+      "tier": "support",
+      "low": 35,
+      "high": 45,
+      "from": "Handshake AI, six energy roles, every ceiling $80 to $85/hr; a support grade, one step under the field band"
+    },
+    {
+      "slug": "professor",
+      "name": "Professor",
+      "field": "academia",
+      "bar": "Faculty post · Publishing",
+      "tier": "lead",
+      "low": 100,
+      "high": 150,
+      "from": "Handshake AI, STEM Professor, ceiling of $150/hr; STEM PhD, ceiling of $48/hr; the field band itself",
+      "trending": true
+    },
+    {
+      "slug": "associate-professor",
+      "name": "Associate professor",
+      "field": "academia",
+      "bar": "Faculty post · Publishing",
+      "tier": "lead",
+      "low": 100,
+      "high": 150,
+      "from": "Handshake AI, STEM Professor, ceiling of $150/hr; STEM PhD, ceiling of $48/hr; the field band itself"
+    },
+    {
+      "slug": "principal-investigator",
+      "name": "Principal investigator",
+      "field": "academia",
+      "bar": "Runs a funded group",
+      "tier": "lead",
+      "low": 100,
+      "high": 150,
+      "from": "Handshake AI, STEM Professor, ceiling of $150/hr; STEM PhD, ceiling of $48/hr; the field band itself"
+    },
+    {
+      "slug": "senior-researcher",
+      "name": "Senior researcher",
+      "field": "academia",
+      "bar": "Postdoc · Publishing",
+      "tier": "core",
+      "low": 60,
+      "high": 100,
+      "from": "Handshake AI, STEM Professor, ceiling of $150/hr; STEM PhD, ceiling of $48/hr; read off the same board"
+    },
+    {
+      "slug": "postdoctoral-researcher",
+      "name": "Postdoctoral researcher",
+      "field": "academia",
+      "bar": "PhD · In post",
+      "tier": "core",
+      "low": 60,
+      "high": 100,
+      "from": "Handshake AI, STEM Professor, ceiling of $150/hr; STEM PhD, ceiling of $48/hr; read off the same board"
+    },
+    {
+      "slug": "lecturer",
+      "name": "Lecturer",
+      "field": "academia",
+      "bar": "Teaching post · Publishing",
+      "tier": "core",
+      "low": 60,
+      "high": 100,
+      "from": "Handshake AI, STEM Professor, ceiling of $150/hr; STEM PhD, ceiling of $48/hr; read off the same board"
+    },
+    {
+      "slug": "doctoral-researcher",
+      "name": "Doctoral researcher",
+      "field": "academia",
+      "bar": "Enrolled · Thesis in progress",
+      "tier": "support",
+      "low": 40,
+      "high": 70,
+      "from": "Handshake AI, STEM Professor, ceiling of $150/hr; STEM PhD, ceiling of $48/hr; read off the same board"
+    },
+    {
+      "slug": "research-assistant",
+      "name": "Research assistant",
+      "field": "academia",
+      "bar": "Degree · In a group",
+      "tier": "support",
+      "low": 40,
+      "high": 70,
+      "from": "Handshake AI, STEM Professor, ceiling of $150/hr; STEM PhD, ceiling of $48/hr; read off the same board"
+    },
+    {
+      "slug": "teacher",
+      "name": "Teacher",
+      "field": "teaching",
+      "bar": "Qualified · Currently teaching",
+      "tier": "lead",
+      "low": 50,
+      "high": 70,
+      "from": "Mercor, Spanish Tutors, $60 to $65/hr; Alignerr teaching bands median $47.50 to $67.50/hr; the field band itself",
+      "trending": true
+    },
+    {
+      "slug": "examiner-or-assessor",
+      "name": "Examiner or assessor",
+      "field": "teaching",
+      "bar": "Awarding body experience",
+      "tier": "lead",
+      "low": 50,
+      "high": 70,
+      "from": "Mercor, Spanish Tutors, $60 to $65/hr; Alignerr teaching bands median $47.50 to $67.50/hr; the field band itself"
+    },
+    {
+      "slug": "curriculum-designer",
+      "name": "Curriculum designer",
+      "field": "teaching",
+      "bar": "Wrote a published course",
+      "tier": "lead",
+      "low": 50,
+      "high": 70,
+      "from": "Mercor, Spanish Tutors, $60 to $65/hr; Alignerr teaching bands median $47.50 to $67.50/hr; the field band itself"
+    },
+    {
+      "slug": "subject-tutor",
+      "name": "Subject tutor",
+      "field": "teaching",
+      "bar": "Degree · Tutoring now",
+      "tier": "core",
+      "low": 40,
+      "high": 55,
+      "from": "Mercor, Spanish Tutors, $60 to $65/hr; Alignerr teaching bands median $47.50 to $67.50/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "test-preparation-instructor",
+      "name": "Test preparation instructor",
+      "field": "teaching",
+      "bar": "Scored in the top band",
+      "tier": "core",
+      "low": 40,
+      "high": 55,
+      "from": "Mercor, Spanish Tutors, $60 to $65/hr; Alignerr teaching bands median $47.50 to $67.50/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "vocational-trainer",
+      "name": "Vocational trainer",
+      "field": "teaching",
+      "bar": "Qualified · Delivering training",
+      "tier": "core",
+      "low": 40,
+      "high": 55,
+      "from": "Mercor, Spanish Tutors, $60 to $65/hr; Alignerr teaching bands median $47.50 to $67.50/hr; a core grade, one step under the field band"
+    },
+    {
+      "slug": "teaching-assistant",
+      "name": "Teaching assistant",
+      "field": "teaching",
+      "bar": "In post",
+      "tier": "support",
+      "low": 30,
+      "high": 40,
+      "from": "Mercor, Spanish Tutors, $60 to $65/hr; Alignerr teaching bands median $47.50 to $67.50/hr; a support grade, one step under the field band"
+    },
+    {
+      "slug": "translator",
+      "name": "Translator",
+      "field": "languages",
+      "bar": "Professional · Specialist terms",
+      "tier": "lead",
+      "low": 20,
+      "high": 40,
+      "from": "Alignerr, median of 8 distinct language bands; the field band itself"
+    },
+    {
+      "slug": "interpreter",
+      "name": "Interpreter",
+      "field": "languages",
+      "bar": "Accredited · Working",
+      "tier": "lead",
+      "low": 20,
+      "high": 40,
+      "from": "Alignerr, median of 8 distinct language bands; the field band itself"
+    },
+    {
+      "slug": "subtitler-or-localiser",
+      "name": "Subtitler or localiser",
+      "field": "languages",
+      "bar": "Professional · Shipped titles",
+      "tier": "lead",
+      "low": 20,
+      "high": 40,
+      "from": "Alignerr, median of 8 distinct language bands; the field band itself"
+    },
+    {
+      "slug": "terminologist",
+      "name": "Terminologist",
+      "field": "languages",
+      "bar": "Professional · Glossary work",
+      "tier": "lead",
+      "low": 20,
+      "high": 40,
+      "from": "Alignerr, median of 8 distinct language bands; the field band itself"
+    },
+    {
+      "slug": "copy-editor-or-proofreader",
+      "name": "Copy-editor or proofreader",
+      "field": "languages",
+      "bar": "Professional · Published work",
+      "tier": "core",
+      "low": 15,
+      "high": 30,
+      "from": "Alignerr, median of 8 distinct language bands; a core grade, one step under the field band"
+    },
+    {
+      "slug": "voice-evaluator",
+      "name": "Voice evaluator",
+      "field": "languages",
+      "bar": "Native fluency · Sharp ear",
+      "tier": "core",
+      "low": 15,
+      "high": 30,
+      "from": "Alignerr, median of 8 distinct language bands; a core grade, one step under the field band"
+    },
+    {
+      "slug": "transcriptionist",
+      "name": "Transcriptionist",
+      "field": "languages",
+      "bar": "Native fluency · Accurate ear",
+      "tier": "support",
+      "low": 10,
+      "high": 20,
+      "from": "Alignerr, median of 8 distinct language bands; a support grade, one step under the field band"
+    }
+  ]
+}
