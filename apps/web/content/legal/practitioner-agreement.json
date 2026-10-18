@@ -158,7 +158,7 @@
       "id": "s14-law",
       "title": "Governing law and disputes",
       "blocks": [
-        { "callout": { "title": "Disputes", "body": ["This agreement is governed by the law of England and Wales, and the courts of England and Wales have jurisdiction. You keep any rights the mandatory law of your country gives you. This draft contains no arbitration clause and no class-action waiver."] } }
+        { "callout": { "title": "Disputes", "body": ["This agreement is governed by the law of England and Wales, and the courts of England and Wales have jurisdiction. You keep any rights the mandatory law of your country gives you. This agreement contains no arbitration clause and no class-action waiver."] } }
       ]
     },
     {

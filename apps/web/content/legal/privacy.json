@@ -29,7 +29,7 @@
       "title": "What we collect, why, and on what basis",
       "blocks": [
         { "table": {
-          "caption": "Personal data from website visitors and lab contacts (draft)",
+          "caption": "Personal data from website visitors and lab contacts",
           "head": ["Data", "Why", "Legal basis", "Kept for"],
           "rows": [
             ["Requests to the website (IP address and browser details, handled by our hosting provider)", "Delivering and protecting the site", "Legitimate interests", "Pending legal review"],

@@ -9,7 +9,7 @@
   "status": "draft",
   "lastUpdated": "2026-10-08",
   "plainSummary": [
-    "These terms cover anyone using our website or app. They are a draft and do not apply to anyone yet.",
+    "These terms cover anyone using our website or app.",
     "Practitioners also sign the practitioner agreement; labs also agree the client terms. Where those differ from these terms, they win.",
     "Use the service lawfully, keep your account secure, and don't try to break or misuse it.",
     "English law applies. You can still rely on any consumer protection the law where you live gives you.",
@@ -101,7 +101,7 @@
       "plain": "Talk to us first. If that doesn't work, the courts of England and Wales decide, and you keep any consumer rights you have where you live. There is no arbitration clause.",
       "blocks": [
         { "p": "Please contact us first; most problems can be fixed quickly. These terms are governed by the law of England and Wales, and the courts of England and Wales have jurisdiction. If you are a consumer living elsewhere, you keep the protection of the mandatory laws of your country and may bring proceedings there." },
-        { "p": "This draft contains no arbitration clause and no class-action waiver." }
+        { "p": "These terms contain no arbitration clause and no class-action waiver." }
       ]
     },
     {

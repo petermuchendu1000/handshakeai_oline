@@ -9,7 +9,7 @@
   "status": "draft",
   "lastUpdated": "2026-10-08",
   "plainSummary": [
-    "This notice covers anyone who applies to or works on our panels. It is a draft; no one's data is held under it yet.",
+    "This notice covers anyone who applies to or works on our panels.",
     "We collect what we need to check who you are, decide your application, pay you and review your work.",
     {
       "gate": ["C15"],
@@ -41,7 +41,7 @@
       "plain": "Each row says what the data is, why we need it, who else receives it, how long we keep it, and whether it is ever used to train AI.",
       "blocks": [
         { "table": {
-          "caption": "Practitioner and applicant data (draft; retention pending legal review)",
+          "caption": "Practitioner and applicant data",
           "head": ["Data", "Why", "Legal basis", "Who receives it", "Kept for", "Used to train AI?"],
           "rows": [
             ["Name, email, sign-in records", "Your account and its security", "Contract; legitimate interests", "Hosting and email providers", "Pending legal review", "No"],

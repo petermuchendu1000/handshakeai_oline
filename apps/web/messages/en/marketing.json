@@ -112,6 +112,7 @@
   "component.legal.toBeAdded": "[to be added on incorporation]",
   "component.legal.print": "Print",
   "component.legal.previousVersions": "Previous versions: none yet. Every version will stay available at this address once the first one takes effect.",
+  "component.legal.versionsKept": "Every version stays at this address, with the date it took effect.",
   "component.legal.plainAside": "In plain words",
   "component.faq.governedBy": "Governed by",
   "component.section.openAll": "Show all answers",
