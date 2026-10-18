@@ -20,7 +20,15 @@ export type LegalState = {
 
 export async function loadLegalState(documentKey: LegalDocumentKey, actor?: ActorContext): Promise<LegalState> {
   const anon: ActorContext = actor ?? { kind: 'anonymous', userId: null, correlationId: crypto.randomUUID(), locale: 'en', timeZone: 'UTC' };
-  const answer = await runQuery(GetLegalDocument, anon, { documentKey, versionLabel: null });
+  // No registry to read means no version is in force, which is the state these pages are already written for: the
+  // strip renders nothing and the document reads as the draft it is. `runQuery` throws while it is being called
+  // rather than from the promise it returns, so the call has to sit inside the `try` for that to work at all.
+  let answer;
+  try {
+    answer = await runQuery(GetLegalDocument, anon, { documentKey, versionLabel: null });
+  } catch {
+    return null;
+  }
   if (!answer.ok || answer.value === null) return null;
   const doc = answer.value;
   return {
