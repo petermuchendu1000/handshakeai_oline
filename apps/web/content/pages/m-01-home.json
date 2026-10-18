@@ -96,10 +96,10 @@
           "q": "Is the rate on the card the rate I am paid?",
           "a": [
             {
-              "gate": ["C3", "C6"],
+              "gate": ["C1", "C3"],
               "key": "M-01.faq.rate",
-              "live": "Yes. The band is on the brief before you apply, and it cannot go down while the engagement runs. What practitioners actually earned is in the Open Ledger.",
-              "prelive": "Planned: the band on the brief before you apply, fixed for the length of the engagement, and the realised figure published in the Open Ledger."
+              "live": "Yes. The brief names the unit, the price and how long we think it takes, before you apply. Run past the estimate and you are paid the hourly equivalent of the time it took, up to the cap on the brief.",
+              "prelive": "Planned: the brief names the unit, the price and the estimate before you apply, and work that runs past the estimate is paid at the hourly equivalent, up to the brief's cap."
             }
           ],
           "governedBy": { "href": "/pay", "label": "The pay sheet" }
@@ -122,10 +122,10 @@
           "q": "Who checks my work, and what if they get it wrong?",
           "a": [
             {
-              "gate": ["C10"],
+              "gate": ["C4", "C10"],
               "key": "M-01.faq.reviews",
-              "live": "A Referee qualified in your field, who shows you the evidence and the standard applied. Make your case in writing and a second qualified Referee reads it.",
-              "prelive": "Planned: a Referee qualified in your field, showing the evidence and the standard applied, and a written challenge that a second Referee reads."
+              "live": "A peer qualified in your field, who shows you the evidence and the standard applied. Make your case in writing and a second qualified peer reads it.",
+              "prelive": "Planned: a peer qualified in your field, showing the evidence and the standard applied, and a written challenge that a second qualified peer reads."
             }
           ]
         },
@@ -133,11 +133,12 @@
           "id": "name",
           "q": "Does the lab see my name?",
           "a": [
+            "Not by default. A brief shows a lab your field, your level and your record rather than your name.",
             {
               "gate": ["C11"],
               "key": "M-01.faq.name",
-              "live": "Not by default. A lab sees your field, your level and your record, not who you are. Named credit is yours to switch on where the client allows it.",
-              "prelive": "Planned: a lab sees your field, level and record by default rather than your name, with named credit opt-in where the client allows it."
+              "live": "Named credit is yours to switch on, where the client allows it.",
+              "prelive": "Planned: named credit you switch on yourself, where the client allows it."
             }
           ]
         },
@@ -148,8 +149,8 @@
             {
               "gate": ["C11"],
               "key": "M-01.faq.record",
-              "live": "Your Practice Record: a verified history of your engagements, levels and review outcomes, written at the level of detail NDAs allow. It goes with you.",
-              "prelive": "Planned: a verified, portable Practice Record of your engagements, levels and review outcomes, at the level of detail NDAs allow."
+              "live": "Your Practice Record: a verified history of your engagements, levels and review outcomes, written at the level of detail NDAs allow. It goes with you, and it launches after the core service.",
+              "prelive": "Planned: a verified, portable Practice Record of your engagements, levels and review outcomes, at the level of detail NDAs allow. It launches after the core service."
             }
           ]
         },
@@ -157,7 +158,7 @@
           "id": "alongside",
           "q": "Can I do this alongside my practice?",
           "a": [
-            "That is who it is for. Every brief states its hours a week and its length before you apply, and you choose which ones to take."
+            "That is who it is for. A brief states what it asks for, what it pays and roughly how long it takes, and you choose which ones to take."
           ]
         }
       ],
