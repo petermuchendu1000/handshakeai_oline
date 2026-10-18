@@ -1,5 +1,5 @@
 {
-  "_source": "Posted rate bands, one per role, grouped by field. These are not Open Ledger figures and never stand in for them: LG-PAY-MED is realised pay, measured from our own pay lines, and it replaces every band here the moment it exists. Each field carries the band the October 2026 market scrape supports for its senior grade. A role sits at that band when its bar is the senior one, or one fixed step under it: a core grade at 0.8 of the field band, a support grade at 0.55, rounded to the nearest 5. Academic grades are read straight off Handshake AI s board instead of stepping. The scrape, the raw data and the derivation are in research_notes/2026-10_market_rates_by_profession.md and research_notes/rates_2026-10/.",
+  "_source": "Posted rate bands, one per role, grouped by field. These are not Open Ledger figures and never stand in for them: LG-PAY-MED is realised pay, measured from our own pay lines, and it replaces every band here the moment it exists. Each field carries the band the October 2026 market scrape supports for its senior grade. A role sits at that band when its bar is the senior one, or one fixed step under it: a core grade at 0.8 of the field band, a support grade at 0.55, rounded to the nearest 5. Academic grades are read straight off Handshake AI s board instead of stepping. The scrape, the raw data and the derivation are in research_notes/2026-10_market_rates_by_profession.md and research_notes/rates_2026-10/. Five fields were re-anchored on 18 October 2026: medicine, policy, sciences, power and academia carried floors taken from Mercor s rotating ticker, which posts its top bands, and those floors sat above the median the wider market actually advertises. They now sit at the measured median for their category, from 2,447 advertised rates across 26 platforms. The ceilings are unchanged apart from policy, whose $200 reached past every measured distribution. Our cards carry a floor where Handshake AI and Alignerr carry a ceiling, so a floor above the market is a cost this business absorbs rather than a figure it can hold: research_notes/2026-10_lab_side_pricing.md has the margin arithmetic.",
   "asOf": "2026-10-17",
   "currency": "USD",
   "market": "Mercor, Handshake AI and Alignerr, 1,255 listings carrying a rate, 92 distinct bands once the geo-cloned listings are collapsed. Outlier publishes no rate.",
@@ -7,30 +7,30 @@
     {
       "slug": "medicine",
       "name": "Medicine",
-      "low": 120,
+      "low": 70,
       "high": 150,
-      "from": "Mercor, Clinicians, $120 to $150/hr"
+      "from": "aitraining.jobs, law/medicine/finance, median $70, ninetieth-percentile ceiling $150, 2,447 advertised rates across 26 platforms"
     },
     {
       "slug": "policy",
       "name": "Public policy and politics",
-      "low": 100,
-      "high": 200,
-      "from": "Mercor, Local Political Expert, $100 to $200/hr"
+      "low": 60,
+      "high": 150,
+      "from": "aitraining.jobs, red-teaming and safety median $55 and law/medicine/finance median $70; no measured category reaches $200"
     },
     {
       "slug": "sciences",
       "name": "Physical sciences",
-      "low": 80,
+      "low": 65,
       "high": 110,
-      "from": "Mercor, Condensed Matter Physicist (PhD), $80 to $110/hr"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Mercor, Condensed Matter Physicist (PhD), $110/hr"
     },
     {
       "slug": "power",
       "name": "Power and electrical engineering",
-      "low": 80,
+      "low": 65,
       "high": 120,
-      "from": "Handshake AI, Power Systems Engineer and Electrical Engineering Expert, ceilings of $80 and $120/hr"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Handshake AI, Electrical Engineering Expert, $120/hr"
     },
     {
       "slug": "law",
@@ -70,9 +70,9 @@
     {
       "slug": "academia",
       "name": "Academic research",
-      "low": 100,
+      "low": 65,
       "high": 150,
-      "from": "Handshake AI, STEM Professor, ceiling of $150/hr; STEM PhD, ceiling of $48/hr"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Handshake AI, STEM Professor, $150/hr"
     },
     {
       "slug": "teaching",
@@ -96,9 +96,9 @@
       "field": "medicine",
       "bar": "Licensed · Practising within 3 years",
       "tier": "lead",
-      "low": 120,
+      "low": 70,
       "high": 150,
-      "from": "Mercor, Clinicians, $120 to $150/hr; the field band itself",
+      "from": "aitraining.jobs, law/medicine/finance, median $70, ninetieth-percentile ceiling $150, 2,447 advertised rates across 26 platforms; the field band itself",
       "trending": true
     },
     {
@@ -107,9 +107,9 @@
       "field": "medicine",
       "bar": "Licensed · In practice",
       "tier": "lead",
-      "low": 120,
+      "low": 70,
       "high": 150,
-      "from": "Mercor, Clinicians, $120 to $150/hr; the field band itself"
+      "from": "aitraining.jobs, law/medicine/finance, median $70, ninetieth-percentile ceiling $150, 2,447 advertised rates across 26 platforms; the field band itself"
     },
     {
       "slug": "surgeon",
@@ -117,9 +117,9 @@
       "field": "medicine",
       "bar": "Licensed · Operating list",
       "tier": "lead",
-      "low": 120,
+      "low": 70,
       "high": 150,
-      "from": "Mercor, Clinicians, $120 to $150/hr; the field band itself"
+      "from": "aitraining.jobs, law/medicine/finance, median $70, ninetieth-percentile ceiling $150, 2,447 advertised rates across 26 platforms; the field band itself"
     },
     {
       "slug": "anaesthetist",
@@ -127,9 +127,9 @@
       "field": "medicine",
       "bar": "Licensed · In practice",
       "tier": "lead",
-      "low": 120,
+      "low": 70,
       "high": 150,
-      "from": "Mercor, Clinicians, $120 to $150/hr; the field band itself"
+      "from": "aitraining.jobs, law/medicine/finance, median $70, ninetieth-percentile ceiling $150, 2,447 advertised rates across 26 platforms; the field band itself"
     },
     {
       "slug": "emergency-physician",
@@ -137,9 +137,9 @@
       "field": "medicine",
       "bar": "Licensed · On rota",
       "tier": "lead",
-      "low": 120,
+      "low": 70,
       "high": 150,
-      "from": "Mercor, Clinicians, $120 to $150/hr; the field band itself"
+      "from": "aitraining.jobs, law/medicine/finance, median $70, ninetieth-percentile ceiling $150, 2,447 advertised rates across 26 platforms; the field band itself"
     },
     {
       "slug": "paediatrician",
@@ -147,9 +147,9 @@
       "field": "medicine",
       "bar": "Licensed · In practice",
       "tier": "lead",
-      "low": 120,
+      "low": 70,
       "high": 150,
-      "from": "Mercor, Clinicians, $120 to $150/hr; the field band itself"
+      "from": "aitraining.jobs, law/medicine/finance, median $70, ninetieth-percentile ceiling $150, 2,447 advertised rates across 26 platforms; the field band itself"
     },
     {
       "slug": "psychiatrist",
@@ -157,9 +157,9 @@
       "field": "medicine",
       "bar": "Licensed · In practice",
       "tier": "lead",
-      "low": 120,
+      "low": 70,
       "high": 150,
-      "from": "Mercor, Clinicians, $120 to $150/hr; the field band itself"
+      "from": "aitraining.jobs, law/medicine/finance, median $70, ninetieth-percentile ceiling $150, 2,447 advertised rates across 26 platforms; the field band itself"
     },
     {
       "slug": "radiologist",
@@ -167,9 +167,9 @@
       "field": "medicine",
       "bar": "Licensed · Reporting",
       "tier": "lead",
-      "low": 120,
+      "low": 70,
       "high": 150,
-      "from": "Mercor, Clinicians, $120 to $150/hr; the field band itself"
+      "from": "aitraining.jobs, law/medicine/finance, median $70, ninetieth-percentile ceiling $150, 2,447 advertised rates across 26 platforms; the field band itself"
     },
     {
       "slug": "oncologist",
@@ -177,9 +177,9 @@
       "field": "medicine",
       "bar": "Licensed · In practice",
       "tier": "lead",
-      "low": 120,
+      "low": 70,
       "high": 150,
-      "from": "Mercor, Clinicians, $120 to $150/hr; the field band itself"
+      "from": "aitraining.jobs, law/medicine/finance, median $70, ninetieth-percentile ceiling $150, 2,447 advertised rates across 26 platforms; the field band itself"
     },
     {
       "slug": "cardiologist",
@@ -187,9 +187,9 @@
       "field": "medicine",
       "bar": "Licensed · In practice",
       "tier": "lead",
-      "low": 120,
+      "low": 70,
       "high": 150,
-      "from": "Mercor, Clinicians, $120 to $150/hr; the field band itself"
+      "from": "aitraining.jobs, law/medicine/finance, median $70, ninetieth-percentile ceiling $150, 2,447 advertised rates across 26 platforms; the field band itself"
     },
     {
       "slug": "dentist",
@@ -197,9 +197,9 @@
       "field": "medicine",
       "bar": "Registered · In practice",
       "tier": "core",
-      "low": 95,
+      "low": 55,
       "high": 120,
-      "from": "Mercor, Clinicians, $120 to $150/hr; a core grade, one step under the field band"
+      "from": "aitraining.jobs, law/medicine/finance, median $70, ninetieth-percentile ceiling $150, 2,447 advertised rates across 26 platforms; a core grade, one step under the field band"
     },
     {
       "slug": "pharmacist",
@@ -207,9 +207,9 @@
       "field": "medicine",
       "bar": "Registered · Dispensing",
       "tier": "core",
-      "low": 95,
+      "low": 55,
       "high": 120,
-      "from": "Mercor, Clinicians, $120 to $150/hr; a core grade, one step under the field band"
+      "from": "aitraining.jobs, law/medicine/finance, median $70, ninetieth-percentile ceiling $150, 2,447 advertised rates across 26 platforms; a core grade, one step under the field band"
     },
     {
       "slug": "veterinarian",
@@ -217,9 +217,9 @@
       "field": "medicine",
       "bar": "Registered · In practice",
       "tier": "core",
-      "low": 95,
+      "low": 55,
       "high": 120,
-      "from": "Mercor, Clinicians, $120 to $150/hr; a core grade, one step under the field band"
+      "from": "aitraining.jobs, law/medicine/finance, median $70, ninetieth-percentile ceiling $150, 2,447 advertised rates across 26 platforms; a core grade, one step under the field band"
     },
     {
       "slug": "clinical-psychologist",
@@ -227,9 +227,9 @@
       "field": "medicine",
       "bar": "Registered · Seeing patients",
       "tier": "core",
-      "low": 95,
+      "low": 55,
       "high": 120,
-      "from": "Mercor, Clinicians, $120 to $150/hr; a core grade, one step under the field band"
+      "from": "aitraining.jobs, law/medicine/finance, median $70, ninetieth-percentile ceiling $150, 2,447 advertised rates across 26 platforms; a core grade, one step under the field band"
     },
     {
       "slug": "epidemiologist",
@@ -237,9 +237,9 @@
       "field": "medicine",
       "bar": "Postgraduate · Public health post",
       "tier": "core",
-      "low": 95,
+      "low": 55,
       "high": 120,
-      "from": "Mercor, Clinicians, $120 to $150/hr; a core grade, one step under the field band"
+      "from": "aitraining.jobs, law/medicine/finance, median $70, ninetieth-percentile ceiling $150, 2,447 advertised rates across 26 platforms; a core grade, one step under the field band"
     },
     {
       "slug": "registered-nurse",
@@ -247,9 +247,9 @@
       "field": "medicine",
       "bar": "Registered · On shift",
       "tier": "support",
-      "low": 65,
+      "low": 40,
       "high": 85,
-      "from": "Mercor, Clinicians, $120 to $150/hr; a support grade, one step under the field band"
+      "from": "aitraining.jobs, law/medicine/finance, median $70, ninetieth-percentile ceiling $150, 2,447 advertised rates across 26 platforms; a support grade, one step under the field band"
     },
     {
       "slug": "midwife",
@@ -257,9 +257,9 @@
       "field": "medicine",
       "bar": "Registered · In practice",
       "tier": "support",
-      "low": 65,
+      "low": 40,
       "high": 85,
-      "from": "Mercor, Clinicians, $120 to $150/hr; a support grade, one step under the field band"
+      "from": "aitraining.jobs, law/medicine/finance, median $70, ninetieth-percentile ceiling $150, 2,447 advertised rates across 26 platforms; a support grade, one step under the field band"
     },
     {
       "slug": "physiotherapist",
@@ -267,9 +267,9 @@
       "field": "medicine",
       "bar": "Registered · In practice",
       "tier": "support",
-      "low": 65,
+      "low": 40,
       "high": 85,
-      "from": "Mercor, Clinicians, $120 to $150/hr; a support grade, one step under the field band"
+      "from": "aitraining.jobs, law/medicine/finance, median $70, ninetieth-percentile ceiling $150, 2,447 advertised rates across 26 platforms; a support grade, one step under the field band"
     },
     {
       "slug": "paramedic",
@@ -277,9 +277,9 @@
       "field": "medicine",
       "bar": "Registered · On rota",
       "tier": "support",
-      "low": 65,
+      "low": 40,
       "high": 85,
-      "from": "Mercor, Clinicians, $120 to $150/hr; a support grade, one step under the field band"
+      "from": "aitraining.jobs, law/medicine/finance, median $70, ninetieth-percentile ceiling $150, 2,447 advertised rates across 26 platforms; a support grade, one step under the field band"
     },
     {
       "slug": "dietitian",
@@ -287,9 +287,9 @@
       "field": "medicine",
       "bar": "Registered · In practice",
       "tier": "support",
-      "low": 65,
+      "low": 40,
       "high": 85,
-      "from": "Mercor, Clinicians, $120 to $150/hr; a support grade, one step under the field band"
+      "from": "aitraining.jobs, law/medicine/finance, median $70, ninetieth-percentile ceiling $150, 2,447 advertised rates across 26 platforms; a support grade, one step under the field band"
     },
     {
       "slug": "policy-and-political-analyst",
@@ -297,9 +297,9 @@
       "field": "policy",
       "bar": "Campaign, civil service or think tank",
       "tier": "lead",
-      "low": 100,
-      "high": 200,
-      "from": "Mercor, Local Political Expert, $100 to $200/hr; the field band itself",
+      "low": 60,
+      "high": 150,
+      "from": "aitraining.jobs, red-teaming and safety median $55 and law/medicine/finance median $70; no measured category reaches $200; the field band itself",
       "trending": true
     },
     {
@@ -308,9 +308,9 @@
       "field": "policy",
       "bar": "Published forecasts",
       "tier": "lead",
-      "low": 100,
-      "high": 200,
-      "from": "Mercor, Local Political Expert, $100 to $200/hr; the field band itself"
+      "low": 60,
+      "high": 150,
+      "from": "aitraining.jobs, red-teaming and safety median $55 and law/medicine/finance median $70; no measured category reaches $200; the field band itself"
     },
     {
       "slug": "political-risk-analyst",
@@ -318,9 +318,9 @@
       "field": "policy",
       "bar": "Country or regional desk",
       "tier": "lead",
-      "low": 100,
-      "high": 200,
-      "from": "Mercor, Local Political Expert, $100 to $200/hr; the field band itself"
+      "low": 60,
+      "high": 150,
+      "from": "aitraining.jobs, red-teaming and safety median $55 and law/medicine/finance median $70; no measured category reaches $200; the field band itself"
     },
     {
       "slug": "legislative-drafter",
@@ -328,9 +328,9 @@
       "field": "policy",
       "bar": "Drafted enacted law",
       "tier": "lead",
-      "low": 100,
-      "high": 200,
-      "from": "Mercor, Local Political Expert, $100 to $200/hr; the field band itself"
+      "low": 60,
+      "high": 150,
+      "from": "aitraining.jobs, red-teaming and safety median $55 and law/medicine/finance median $70; no measured category reaches $200; the field band itself"
     },
     {
       "slug": "diplomat-or-foreign-policy-adviser",
@@ -338,9 +338,9 @@
       "field": "policy",
       "bar": "Served post",
       "tier": "lead",
-      "low": 100,
-      "high": 200,
-      "from": "Mercor, Local Political Expert, $100 to $200/hr; the field band itself"
+      "low": 60,
+      "high": 150,
+      "from": "aitraining.jobs, red-teaming and safety median $55 and law/medicine/finance median $70; no measured category reaches $200; the field band itself"
     },
     {
       "slug": "economist-public-policy",
@@ -348,9 +348,9 @@
       "field": "policy",
       "bar": "Postgraduate · Policy post",
       "tier": "core",
-      "low": 80,
-      "high": 160,
-      "from": "Mercor, Local Political Expert, $100 to $200/hr; a core grade, one step under the field band"
+      "low": 50,
+      "high": 120,
+      "from": "aitraining.jobs, red-teaming and safety median $55 and law/medicine/finance median $70; no measured category reaches $200; a core grade, one step under the field band"
     },
     {
       "slug": "regulatory-policy-adviser",
@@ -358,9 +358,9 @@
       "field": "policy",
       "bar": "Regulator or ministry",
       "tier": "core",
-      "low": 80,
-      "high": 160,
-      "from": "Mercor, Local Political Expert, $100 to $200/hr; a core grade, one step under the field band"
+      "low": 50,
+      "high": 120,
+      "from": "aitraining.jobs, red-teaming and safety median $55 and law/medicine/finance median $70; no measured category reaches $200; a core grade, one step under the field band"
     },
     {
       "slug": "local-government-officer",
@@ -368,9 +368,9 @@
       "field": "policy",
       "bar": "Council or municipal post",
       "tier": "core",
-      "low": 80,
-      "high": 160,
-      "from": "Mercor, Local Political Expert, $100 to $200/hr; a core grade, one step under the field band"
+      "low": 50,
+      "high": 120,
+      "from": "aitraining.jobs, red-teaming and safety median $55 and law/medicine/finance median $70; no measured category reaches $200; a core grade, one step under the field band"
     },
     {
       "slug": "campaign-strategist",
@@ -378,9 +378,9 @@
       "field": "policy",
       "bar": "Ran a campaign",
       "tier": "core",
-      "low": 80,
-      "high": 160,
-      "from": "Mercor, Local Political Expert, $100 to $200/hr; a core grade, one step under the field band"
+      "low": 50,
+      "high": 120,
+      "from": "aitraining.jobs, red-teaming and safety median $55 and law/medicine/finance median $70; no measured category reaches $200; a core grade, one step under the field band"
     },
     {
       "slug": "parliamentary-researcher",
@@ -388,9 +388,9 @@
       "field": "policy",
       "bar": "Legislature or committee post",
       "tier": "support",
-      "low": 55,
-      "high": 110,
-      "from": "Mercor, Local Political Expert, $100 to $200/hr; a support grade, one step under the field band"
+      "low": 35,
+      "high": 85,
+      "from": "aitraining.jobs, red-teaming and safety median $55 and law/medicine/finance median $70; no measured category reaches $200; a support grade, one step under the field band"
     },
     {
       "slug": "public-affairs-officer",
@@ -398,9 +398,9 @@
       "field": "policy",
       "bar": "In post",
       "tier": "support",
-      "low": 55,
-      "high": 110,
-      "from": "Mercor, Local Political Expert, $100 to $200/hr; a support grade, one step under the field band"
+      "low": 35,
+      "high": 85,
+      "from": "aitraining.jobs, red-teaming and safety median $55 and law/medicine/finance median $70; no measured category reaches $200; a support grade, one step under the field band"
     },
     {
       "slug": "research-physicist",
@@ -408,9 +408,9 @@
       "field": "sciences",
       "bar": "PhD · Publishing",
       "tier": "lead",
-      "low": 80,
+      "low": 65,
       "high": 110,
-      "from": "Mercor, Condensed Matter Physicist (PhD), $80 to $110/hr; the field band itself",
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Mercor, Condensed Matter Physicist (PhD), $110/hr; the field band itself",
       "trending": true
     },
     {
@@ -419,9 +419,9 @@
       "field": "sciences",
       "bar": "PhD · Publishing",
       "tier": "lead",
-      "low": 80,
+      "low": 65,
       "high": 110,
-      "from": "Mercor, Condensed Matter Physicist (PhD), $80 to $110/hr; the field band itself"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Mercor, Condensed Matter Physicist (PhD), $110/hr; the field band itself"
     },
     {
       "slug": "materials-scientist",
@@ -429,9 +429,9 @@
       "field": "sciences",
       "bar": "PhD · Publishing",
       "tier": "lead",
-      "low": 80,
+      "low": 65,
       "high": 110,
-      "from": "Mercor, Condensed Matter Physicist (PhD), $80 to $110/hr; the field band itself"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Mercor, Condensed Matter Physicist (PhD), $110/hr; the field band itself"
     },
     {
       "slug": "astronomer-or-astrophysicist",
@@ -439,9 +439,9 @@
       "field": "sciences",
       "bar": "PhD · Publishing",
       "tier": "lead",
-      "low": 80,
+      "low": 65,
       "high": 110,
-      "from": "Mercor, Condensed Matter Physicist (PhD), $80 to $110/hr; the field band itself"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Mercor, Condensed Matter Physicist (PhD), $110/hr; the field band itself"
     },
     {
       "slug": "molecular-biologist",
@@ -449,9 +449,9 @@
       "field": "sciences",
       "bar": "PhD · Publishing",
       "tier": "lead",
-      "low": 80,
+      "low": 65,
       "high": 110,
-      "from": "Mercor, Condensed Matter Physicist (PhD), $80 to $110/hr; the field band itself"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Mercor, Condensed Matter Physicist (PhD), $110/hr; the field band itself"
     },
     {
       "slug": "neuroscientist",
@@ -459,9 +459,9 @@
       "field": "sciences",
       "bar": "PhD · Publishing",
       "tier": "lead",
-      "low": 80,
+      "low": 65,
       "high": 110,
-      "from": "Mercor, Condensed Matter Physicist (PhD), $80 to $110/hr; the field band itself"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Mercor, Condensed Matter Physicist (PhD), $110/hr; the field band itself"
     },
     {
       "slug": "geologist-or-earth-scientist",
@@ -469,9 +469,9 @@
       "field": "sciences",
       "bar": "Postgraduate · Field or lab post",
       "tier": "core",
-      "low": 65,
+      "low": 50,
       "high": 90,
-      "from": "Mercor, Condensed Matter Physicist (PhD), $80 to $110/hr; a core grade, one step under the field band"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Mercor, Condensed Matter Physicist (PhD), $110/hr; a core grade, one step under the field band"
     },
     {
       "slug": "analytical-chemist",
@@ -479,9 +479,9 @@
       "field": "sciences",
       "bar": "Degree · Lab post",
       "tier": "core",
-      "low": 65,
+      "low": 50,
       "high": 90,
-      "from": "Mercor, Condensed Matter Physicist (PhD), $80 to $110/hr; a core grade, one step under the field band"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Mercor, Condensed Matter Physicist (PhD), $110/hr; a core grade, one step under the field band"
     },
     {
       "slug": "microbiologist",
@@ -489,9 +489,9 @@
       "field": "sciences",
       "bar": "Degree · Lab post",
       "tier": "core",
-      "low": 65,
+      "low": 50,
       "high": 90,
-      "from": "Mercor, Condensed Matter Physicist (PhD), $80 to $110/hr; a core grade, one step under the field band"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Mercor, Condensed Matter Physicist (PhD), $110/hr; a core grade, one step under the field band"
     },
     {
       "slug": "environmental-scientist",
@@ -499,9 +499,9 @@
       "field": "sciences",
       "bar": "Degree · In post",
       "tier": "core",
-      "low": 65,
+      "low": 50,
       "high": 90,
-      "from": "Mercor, Condensed Matter Physicist (PhD), $80 to $110/hr; a core grade, one step under the field band"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Mercor, Condensed Matter Physicist (PhD), $110/hr; a core grade, one step under the field band"
     },
     {
       "slug": "laboratory-scientist",
@@ -509,9 +509,9 @@
       "field": "sciences",
       "bar": "Degree · Bench work",
       "tier": "support",
-      "low": 45,
+      "low": 35,
       "high": 60,
-      "from": "Mercor, Condensed Matter Physicist (PhD), $80 to $110/hr; a support grade, one step under the field band"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Mercor, Condensed Matter Physicist (PhD), $110/hr; a support grade, one step under the field band"
     },
     {
       "slug": "electrical-engineer",
@@ -519,9 +519,9 @@
       "field": "power",
       "bar": "Chartered or licensed",
       "tier": "lead",
-      "low": 80,
+      "low": 65,
       "high": 120,
-      "from": "Handshake AI, Power Systems Engineer and Electrical Engineering Expert, ceilings of $80 and $120/hr; the field band itself",
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Handshake AI, Electrical Engineering Expert, $120/hr; the field band itself",
       "trending": true
     },
     {
@@ -530,9 +530,9 @@
       "field": "power",
       "bar": "Chartered · Grid work",
       "tier": "lead",
-      "low": 80,
+      "low": 65,
       "high": 120,
-      "from": "Handshake AI, Power Systems Engineer and Electrical Engineering Expert, ceilings of $80 and $120/hr; the field band itself"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Handshake AI, Electrical Engineering Expert, $120/hr; the field band itself"
     },
     {
       "slug": "control-systems-engineer",
@@ -540,9 +540,9 @@
       "field": "power",
       "bar": "Chartered · Plant work",
       "tier": "lead",
-      "low": 80,
+      "low": 65,
       "high": 120,
-      "from": "Handshake AI, Power Systems Engineer and Electrical Engineering Expert, ceilings of $80 and $120/hr; the field band itself"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Handshake AI, Electrical Engineering Expert, $120/hr; the field band itself"
     },
     {
       "slug": "mechanical-engineer",
@@ -550,9 +550,9 @@
       "field": "power",
       "bar": "Chartered or licensed",
       "tier": "lead",
-      "low": 80,
+      "low": 65,
       "high": 120,
-      "from": "Handshake AI, Power Systems Engineer and Electrical Engineering Expert, ceilings of $80 and $120/hr; the field band itself"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Handshake AI, Electrical Engineering Expert, $120/hr; the field band itself"
     },
     {
       "slug": "civil-or-structural-engineer",
@@ -560,9 +560,9 @@
       "field": "power",
       "bar": "Chartered · Signing drawings",
       "tier": "lead",
-      "low": 80,
+      "low": 65,
       "high": 120,
-      "from": "Handshake AI, Power Systems Engineer and Electrical Engineering Expert, ceilings of $80 and $120/hr; the field band itself"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Handshake AI, Electrical Engineering Expert, $120/hr; the field band itself"
     },
     {
       "slug": "aerospace-engineer",
@@ -570,9 +570,9 @@
       "field": "power",
       "bar": "Degree · In post",
       "tier": "lead",
-      "low": 80,
+      "low": 65,
       "high": 120,
-      "from": "Handshake AI, Power Systems Engineer and Electrical Engineering Expert, ceilings of $80 and $120/hr; the field band itself"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Handshake AI, Electrical Engineering Expert, $120/hr; the field band itself"
     },
     {
       "slug": "chemical-or-process-engineer",
@@ -580,9 +580,9 @@
       "field": "power",
       "bar": "Chartered · Plant work",
       "tier": "lead",
-      "low": 80,
+      "low": 65,
       "high": 120,
-      "from": "Handshake AI, Power Systems Engineer and Electrical Engineering Expert, ceilings of $80 and $120/hr; the field band itself"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Handshake AI, Electrical Engineering Expert, $120/hr; the field band itself"
     },
     {
       "slug": "automation-and-robotics-engineer",
@@ -590,9 +590,9 @@
       "field": "power",
       "bar": "Degree · Commissioning",
       "tier": "core",
-      "low": 65,
+      "low": 50,
       "high": 95,
-      "from": "Handshake AI, Power Systems Engineer and Electrical Engineering Expert, ceilings of $80 and $120/hr; a core grade, one step under the field band"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Handshake AI, Electrical Engineering Expert, $120/hr; a core grade, one step under the field band"
     },
     {
       "slug": "manufacturing-engineer",
@@ -600,9 +600,9 @@
       "field": "power",
       "bar": "Degree · On the line",
       "tier": "core",
-      "low": 65,
+      "low": 50,
       "high": 95,
-      "from": "Handshake AI, Power Systems Engineer and Electrical Engineering Expert, ceilings of $80 and $120/hr; a core grade, one step under the field band"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Handshake AI, Electrical Engineering Expert, $120/hr; a core grade, one step under the field band"
     },
     {
       "slug": "building-services-engineer",
@@ -610,9 +610,9 @@
       "field": "power",
       "bar": "Degree · In post",
       "tier": "core",
-      "low": 65,
+      "low": 50,
       "high": 95,
-      "from": "Handshake AI, Power Systems Engineer and Electrical Engineering Expert, ceilings of $80 and $120/hr; a core grade, one step under the field band"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Handshake AI, Electrical Engineering Expert, $120/hr; a core grade, one step under the field band"
     },
     {
       "slug": "electrical-design-technician",
@@ -620,9 +620,9 @@
       "field": "power",
       "bar": "Qualified · Drawing office",
       "tier": "support",
-      "low": 45,
+      "low": 35,
       "high": 65,
-      "from": "Handshake AI, Power Systems Engineer and Electrical Engineering Expert, ceilings of $80 and $120/hr; a support grade, one step under the field band"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Handshake AI, Electrical Engineering Expert, $120/hr; a support grade, one step under the field band"
     },
     {
       "slug": "practising-lawyer",
@@ -1155,9 +1155,9 @@
       "field": "academia",
       "bar": "Faculty post · Publishing",
       "tier": "lead",
-      "low": 100,
+      "low": 65,
       "high": 150,
-      "from": "Handshake AI, STEM Professor, ceiling of $150/hr; STEM PhD, ceiling of $48/hr; the field band itself",
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Handshake AI, STEM Professor, $150/hr; the field band itself",
       "trending": true
     },
     {
@@ -1166,9 +1166,9 @@
       "field": "academia",
       "bar": "Faculty post · Publishing",
       "tier": "lead",
-      "low": 100,
+      "low": 65,
       "high": 150,
-      "from": "Handshake AI, STEM Professor, ceiling of $150/hr; STEM PhD, ceiling of $48/hr; the field band itself"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Handshake AI, STEM Professor, $150/hr; the field band itself"
     },
     {
       "slug": "principal-investigator",
@@ -1176,9 +1176,9 @@
       "field": "academia",
       "bar": "Runs a funded group",
       "tier": "lead",
-      "low": 100,
+      "low": 65,
       "high": 150,
-      "from": "Handshake AI, STEM Professor, ceiling of $150/hr; STEM PhD, ceiling of $48/hr; the field band itself"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Handshake AI, STEM Professor, $150/hr; the field band itself"
     },
     {
       "slug": "senior-researcher",
@@ -1188,7 +1188,7 @@
       "tier": "core",
       "low": 60,
       "high": 100,
-      "from": "Handshake AI, STEM Professor, ceiling of $150/hr; STEM PhD, ceiling of $48/hr; read off the same board"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Handshake AI, STEM Professor, $150/hr; read off the same board"
     },
     {
       "slug": "postdoctoral-researcher",
@@ -1198,7 +1198,7 @@
       "tier": "core",
       "low": 60,
       "high": 100,
-      "from": "Handshake AI, STEM Professor, ceiling of $150/hr; STEM PhD, ceiling of $48/hr; read off the same board"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Handshake AI, STEM Professor, $150/hr; read off the same board"
     },
     {
       "slug": "lecturer",
@@ -1208,7 +1208,7 @@
       "tier": "core",
       "low": 60,
       "high": 100,
-      "from": "Handshake AI, STEM Professor, ceiling of $150/hr; STEM PhD, ceiling of $48/hr; read off the same board"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Handshake AI, STEM Professor, $150/hr; read off the same board"
     },
     {
       "slug": "doctoral-researcher",
@@ -1218,7 +1218,7 @@
       "tier": "support",
       "low": 40,
       "high": 70,
-      "from": "Handshake AI, STEM Professor, ceiling of $150/hr; STEM PhD, ceiling of $48/hr; read off the same board"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Handshake AI, STEM Professor, $150/hr; read off the same board"
     },
     {
       "slug": "research-assistant",
@@ -1228,7 +1228,7 @@
       "tier": "support",
       "low": 40,
       "high": 70,
-      "from": "Handshake AI, STEM Professor, ceiling of $150/hr; STEM PhD, ceiling of $48/hr; read off the same board"
+      "from": "aitraining.jobs, maths and STEM, median $65; ceiling from Handshake AI, STEM Professor, $150/hr; read off the same board"
     },
     {
       "slug": "teacher",

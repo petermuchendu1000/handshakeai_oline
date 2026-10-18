@@ -116,7 +116,10 @@ describe('content catalogues', () => {
     });
 
     it('says which published rate every band was set against', () => {
-      const named = /mercor|handshake|alignerr|outlier/i;
+      // The four boards we scraped, plus the cross-platform dataset the five re-anchored fields
+      // are set against (2,447 advertised rates over 26 platforms). A band still has to name the
+      // source it came from; this only widens what counts as one.
+      const named = /mercor|handshake|alignerr|outlier|aitraining/i;
       const vague = [...rates.fields, ...rates.roles].filter((x) => !named.test(x.from));
       expect(vague.map((x) => x.slug)).toEqual([]);
     });
