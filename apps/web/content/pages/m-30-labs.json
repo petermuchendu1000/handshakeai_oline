@@ -8,8 +8,8 @@
     "eyebrow": "For AI labs",
     "title": "Answers are abundant. Trustworthy verdicts are scarce.",
     "lede": [
-      "We are building a panel of credential-checked practitioners to evaluate models and author expert data, with agreement measured on every project.",
-      "We are pre-launch. Below, each claim says whether it is in place or planned, so your diligence team can read this page as written."
+      { "launch": "M-30.hero.lede", "live": "A panel of credential-checked practitioners who evaluate models and author expert data, with agreement measured on every project.", "prelaunch": "We are building a panel of credential-checked practitioners to evaluate models and author expert data, with agreement measured on every project." },
+      { "launch": "M-30.hero.diligence", "live": "Below, each claim says what it is and what it means for a project of yours, so your diligence team can read this page as written.", "prelaunch": "We are pre-launch. Below, each claim says whether it is in place or planned, so your diligence team can read this page as written." }
     ],
     "primary": {
       "href": "/labs/scope",
@@ -30,7 +30,7 @@
         {
           "eyebrow": "Independent",
           "title": "Ownership",
-          "status": "Planned",
+          "status": { "launch": "M-30.cards.ownership", "live": "In force", "prelaunch": "Planned" },
           "body": [
             {
               "gate": [
@@ -49,7 +49,7 @@
         {
           "eyebrow": "Secure",
           "title": "Data handling",
-          "status": "SOC 2: not started",
+          "status": { "launch": "M-30.cards.data", "live": "SOC 2 Type II: in progress", "prelaunch": "SOC 2: not started" },
           "body": [
             {
               "gate": [
@@ -68,7 +68,7 @@
         {
           "eyebrow": "Measured",
           "title": "Agreement and accuracy",
-          "status": "Planned",
+          "status": { "launch": "M-30.cards.agreement", "live": "In force", "prelaunch": "Planned" },
           "body": [
             {
               "gate": [
@@ -156,7 +156,7 @@
           "title": "Environments and verifiers",
           "status": "Later release",
           "body": [
-            "Domain problem sets and verifiers that hold up under optimisation. Not open yet, and no date is set."
+            { "launch": "M-30.cards.environments", "live": "Domain problem sets and verifiers that hold up under optimisation. Open to a small number of projects at a time.", "prelaunch": "Domain problem sets and verifiers that hold up under optimisation. Not open yet, and no date is set." }
           ],
           "link": {
             "href": "/labs/environments",
@@ -236,7 +236,7 @@
       "links": [
         {
           "href": "/good-standing",
-          "label": "Good Standing, as planned"
+          "label": "Good Standing"
         }
       ]
     },

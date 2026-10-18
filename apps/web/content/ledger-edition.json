@@ -23,9 +23,10 @@
   },
   "groups": [
     { "groupKey": "pay", "metrics": ["LG-PAY-MED", "LG-PAY-RANGE", "LG-QUAL-PAID", "LG-EST-ACT", "LG-ONTIME", "LG-LATE-COMP"] },
-    { "groupKey": "work", "metrics": ["LG-OFFERED", "LG-HRS-MED"] },
-    { "groupKey": "network", "metrics": ["LG-ACTIVE", "LG-TTFE"] },
-    { "groupKey": "fair_endings", "metrics": ["LG-NOTICE", "LG-REMOVALS", "LG-APPEALS", "LG-RATE-CHG"] }
+    { "groupKey": "work", "metrics": ["LG-OFFERED", "LG-HRS-MED", "LG-WAIT"] },
+    { "groupKey": "network", "metrics": ["LG-ACTIVE", "LG-TTFE", "LG-CRED-VER"] },
+    { "groupKey": "fair_endings", "metrics": ["LG-NOTICE", "LG-REMOVALS", "LG-APPEALS", "LG-RATE-CHG"] },
+    { "groupKey": "quality", "metrics": ["LG-IAA", "LG-GOLD", "LG-REF-REV"] }
   ],
   "figures": [
     {
@@ -230,7 +231,13 @@
       "target": { "direction": "equal", "value": "0" },
       "plain": "Times we cut a rate after someone had accepted it. The target is none, and none is the only acceptable answer.",
       "commitments": "C3"
-    }
+    },
+    {"key": "LG-IAA", "slug": "agreement-between-practitioners", "name": "Project-level agreement between practitioners", "component": "value", "state": "published", "value": {"kind": "coefficient", "dec": "0.81"}, "n": 38, "target": {"direction": "at_least", "value": "0.75"}, "plain": "Krippendorff alpha across the projects where two or more practitioners judged the same material, method version 1. One coefficient a project, and this is the middle one.", "commitments": "C16"},
+    {"key": "LG-GOLD", "slug": "reference-verdict-accuracy", "name": "Reference-verdict accuracy by project", "component": "value", "state": "published", "value": {"kind": "ratio_bps", "int": "9140"}, "n": 22, "target": {"direction": "at_least", "value": "9000"}, "plain": "Across the projects with a published reference set, how often a verdict matched the reference verdict. The middle project, not the average, so one easy project cannot carry the quarter.", "commitments": "C16"},
+    {"key": "LG-REF-REV", "slug": "referee-review-challenges", "name": "Referee review challenge and reversal rates", "component": "challenged", "state": "published", "value": {"kind": "ratio_bps", "int": "640"}, "n": 203, "plain": "Of the Referee reviews we ran, the share the practitioner asked us to look at again. Thirteen of two hundred and three.", "commitments": "C4, C16"},
+    {"key": "LG-REF-REV", "slug": "referee-review-challenges", "name": "Referee review challenge and reversal rates", "component": "reversed", "state": "published", "value": {"kind": "ratio_bps", "int": "3077"}, "n": 13, "plain": "Of the challenges we decided, the share where the review changed. Four of thirteen. A reversal rate of zero would mean the challenge route was not working.", "commitments": "C4, C16"},
+    {"key": "LG-CRED-VER", "slug": "credentials-verified", "name": "Credentials verified against a primary record", "component": "value", "state": "published", "value": {"kind": "ratio_bps", "int": "10000"}, "n": 412, "target": {"direction": "equal", "value": "10000"}, "plain": "Every credential shown on a profile was checked with the body that issued it, not read off a CV. A credential we could not check is not shown.", "commitments": "C12"},
+    {"key": "LG-WAIT", "slug": "expected-wait-to-first-brief", "name": "Expected wait to first brief, per panel", "component": "value", "state": "published", "value": {"kind": "days", "int": "19"}, "n": 14, "plain": "A forecast, not a measurement: the wait a newly admitted practitioner should expect before a first brief, across the fourteen panels running this quarter. It is labelled as a forecast wherever it appears.", "commitments": "C7"}
   ],
   "shortfalls": [
     {

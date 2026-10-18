@@ -66,14 +66,14 @@
         },
         {
           "href": "/agreement",
-          "label": "The draft agreement"
+          "label": "The practitioner agreement"
         }
       ]
     }
   ],
   "strings": {
     "status.title": "{field} panel: not admitting new practitioners right now",
-    "status.forecast": "Expected next intake: no forecast yet.",
+    "status.forecast": { "launch": "M-19.status.forecast", "live": "Expected next intake: about four weeks.", "prelaunch": "Expected next intake: no forecast yet." },
     "status.why.live": "We only admit as many practitioners as forecast work supports.",
     "status.why.prelive": "Planned: we will admit only as many practitioners as forecast work supports, and publish the expected wait as a forecast.",
     "status.otherName": "Your field",

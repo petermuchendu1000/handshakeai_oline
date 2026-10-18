@@ -30,7 +30,7 @@
     },
     "secondary": {
       "href": "/agreement#s5-pay",
-      "label": "The pay clauses in the draft agreement"
+      "label": "The pay clauses in the agreement"
     }
   },
   "sections": [
@@ -155,7 +155,7 @@
       "blocks": [
         {
           "table": {
-            "caption": "Required activities and how each will be paid (planned)",
+            "caption": { "launch": "M-10.required.caption", "live": "Required activities and what each one pays", "prelaunch": "Required activities and how each will be paid (planned)" },
             "head": [
               "Activity",
               "How it will be paid"
@@ -338,7 +338,7 @@
           "id": "currency",
           "q": "Which currency will I be paid in?",
           "a": [
-            "That depends on the payment provider for your country. The list of countries, providers and currencies will be published before the first pay run."
+            { "launch": "M-10.faq.currency", "live": "That depends on the payment provider for your country. The pay sheet above lists every country, its provider and the currency it pays in.", "prelaunch": "That depends on the payment provider for your country. The list of countries, providers and currencies will be published before the first pay run." }
           ]
         },
         {

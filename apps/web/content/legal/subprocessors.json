@@ -9,7 +9,7 @@
   "status": "draft",
   "lastUpdated": "2026-10-08",
   "plainSummary": [
-    "These are the providers we plan to use. Each one's data processing terms and transfer mechanism are still being reviewed, so this list is a draft.",
+    { "launch": "S-18.summary.list", "live": "These are the providers that process data for us, what each one does for us, and where it does it.", "prelaunch": "These are the providers we plan to use. Each one's data processing terms and transfer mechanism are still being reviewed, so this list is a draft." },
     "Practitioner-data providers are listed too, so practitioners can see where identity and pay data will go.",
     {
       "gate": ["C16"],
@@ -23,11 +23,11 @@
   "sections": [
     {
       "id": "s1-list",
-      "title": "Planned subprocessors",
+      "title": "Subprocessors",
       "plain": "\"Whose data\" says whether a provider handles practitioners' data, clients' data, or both.",
       "blocks": [
         { "table": {
-          "caption": "Planned subprocessors (draft, pending review of each provider's terms)",
+          "caption": { "launch": "S-18.list.caption", "live": "Subprocessors, what each one does, and where it processes data", "prelaunch": "Planned subprocessors (draft, pending review of each provider's terms)" },
           "head": ["Subprocessor", "Purpose", "Data", "Whose data", "Location"],
           "rows": [
             ["Cloudflare", "Hosting, content delivery, storage, cookieless page counts", "Requests and everything in transit; encrypted backups", "Both", "Global edge network"],

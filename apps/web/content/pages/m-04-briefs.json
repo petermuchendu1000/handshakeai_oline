@@ -2,7 +2,7 @@
   "pageId": "M-04",
   "meta": {
     "title": "Open briefs",
-    "description": "Open briefs for practising professionals, with rate, hours, notice period and client sector on every card. No panel is open yet."
+    "description": "Open briefs for practising professionals, with rate, hours, notice period and client sector on every card."
   },
   "hero": {
     "eyebrow": "Briefs",
@@ -98,7 +98,7 @@
     "results.title": "Roles we are opening panels for",
     "results.empty": "No open briefs",
     "results.emptyFiltered": "No open briefs match these filters",
-    "results.next": "No panel is open yet, so there are no briefs to show. We will not show placeholder briefs.",
+    "results.next": { "launch": "M-04.results.next", "live": "No brief matches these filters. Clear one and try again, or ask to be told when a brief in your field opens.", "prelaunch": "No panel is open yet, so there are no briefs to show. We will not show placeholder briefs." },
     "results.action": "Get notified for your field",
     "results.count": "No briefs to show",
     "results.see": "See brief",

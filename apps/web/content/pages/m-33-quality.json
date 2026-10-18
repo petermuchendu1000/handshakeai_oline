@@ -12,7 +12,7 @@
       "live": "Every score comes with its agreement rate.",
       "prelive": "How we will measure verdicts, and what we will do when they fall short"
     },
-    "lede": ["The method below is what we will run on every project. No project has run yet, so there are no results here, only the method."],
+    "lede": [{ "launch": "M-33.hero.lede", "live": "The method below is what we run on every project, and the figures beside it are the current quarter's.", "prelaunch": "The method below is what we will run on every project. No project has run yet, so there are no results here, only the method." }],
     "primary": { "href": "/labs/scope", "label": "Scope a pilot" }
   },
   "sections": [

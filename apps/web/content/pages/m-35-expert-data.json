@@ -7,7 +7,7 @@
   "hero": {
     "eyebrow": "Expert preference and SFT data",
     "title": "Preference signal from people qualified to judge",
-    "lede": ["Pairwise and ranked preferences with the practitioner's reasons, and reference responses for fine-tuning, each item carrying its provenance. Scoped per project; no project has run yet."],
+    "lede": [{ "launch": "M-35.hero.lede", "live": "Pairwise and ranked preferences with the practitioner's reasons, and reference responses for fine-tuning, each item carrying its provenance. Scoped per project.", "prelaunch": "Pairwise and ranked preferences with the practitioner's reasons, and reference responses for fine-tuning, each item carrying its provenance. Scoped per project; no project has run yet." }],
     "primary": { "href": "/labs/scope", "label": "Scope a data project" },
     "secondary": { "href": "#samples", "label": "See an illustrative sample" }
   },
@@ -74,7 +74,7 @@
       "faq": [
         { "id": "sensitive", "q": "How will you handle sensitive content?", "a": [{ "gate": ["C14"], "key": "M-35.faq.sensitive", "live": "Only with opt-in practitioners on Protected Assignment terms: premium pay, capped exposure, paid counselling and stepping away without penalty.", "prelive": "Planned for a later release: only opt-in practitioners on Protected Assignment terms, with premium pay, capped exposure, paid counselling and stepping away without penalty." }] },
         { "id": "volume", "q": "What volumes can you commit to?", "a": ["Per field, at scoping. We'd rather ramp slower than dilute the signal, and we admit practitioners only as work requires."] },
-        { "id": "ownership", "q": "Who owns the data?", "a": ["Our intended default is that the client owns the deliverables, as the draft client terms say, pending legal review."], "governedBy": { "href": "/legal/client-terms", "label": "Client terms" } }
+        { "id": "ownership", "q": "Who owns the data?", "a": [{ "launch": "M-35.faq.ownership", "live": "You do. The client owns the deliverables, as the client terms say.", "prelaunch": "Our intended default is that the client owns the deliverables, as the draft client terms say, pending legal review." }], "governedBy": { "href": "/legal/client-terms", "label": "Client terms" } }
       ]
     }
   ],

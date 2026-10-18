@@ -29,7 +29,7 @@
       "blocks": [
         {
           "table": {
-            "caption": "Work log: captured and never captured (draft policy)",
+            "caption": { "launch": "M-11.capture.caption", "live": "Work log: captured and never captured", "prelaunch": "Work log: captured and never captured (draft policy)" },
             "head": ["Item", "Captured?", "Why"],
             "rows": [
               ["Time a brief is open in the workspace", "Captured", "Your paid time is computed from it."],
@@ -93,7 +93,7 @@
       "title": "Checking work is a person's own, without spyware",
       "layout": "text",
       "blocks": [
-        { "p": "Clients need to know a verdict came from a qualified person. We plan to show that through the work itself: the draft history in the workspace, whether timing is consistent with the brief, and Referee review. Automated detectors will only ever be a weak signal, never the reason for a decision on their own." },
+        { "p": { "launch": "M-11.evidence.method", "live": "Clients need to know a verdict came from a qualified person. We show that through the work itself: the draft history in the workspace, whether timing is consistent with the brief, and Referee review. Automated detectors are only ever a weak signal, never the reason for a decision on their own.", "prelaunch": "Clients need to know a verdict came from a qualified person. We plan to show that through the work itself: the draft history in the workspace, whether timing is consistent with the brief, and Referee review. Automated detectors will only ever be a weak signal, never the reason for a decision on their own." } },
         {
           "p": {
             "gate": ["C4"],
@@ -176,6 +176,6 @@
     "title": "Read the policy against the product",
     "body": "When the workspace opens, every item above will be checkable in your own Work log.",
     "primary": { "href": "/briefs", "label": "Join a panel" },
-    "secondary": { "href": "/agreement", "label": "Read the draft agreement" }
+    "secondary": { "href": "/agreement", "label": "Read the agreement" }
   }
 }

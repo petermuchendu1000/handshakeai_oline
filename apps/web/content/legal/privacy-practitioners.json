@@ -24,7 +24,7 @@
       "prelive": "Planned: no screen recording, audio or keystroke capture for routine work."
     },
     "Labs see you by a pseudonym by default, never your name, country or photo.",
-    "Retention periods are pending legal review and will be stated here for every kind of data."
+    { "launch": "S-16.summary.retention", "live": "Every kind of data has a retention period, and the table below gives each one.", "prelaunch": "Retention periods are pending legal review and will be stated here for every kind of data." }
   ],
   "changeSummary": "First draft, published for reading before launch.",
   "sections": [
@@ -44,15 +44,15 @@
           "caption": "Practitioner and applicant data",
           "head": ["Data", "Why", "Legal basis", "Who receives it", "Kept for", "Used to train AI?"],
           "rows": [
-            ["Name, email, sign-in records", "Your account and its security", "Contract; legitimate interests", "Hosting and email providers", "Pending legal review", "No"],
-            ["CV and experience", "Deciding your application and matching briefs", "Steps before a contract", "Hosting provider", "Pending legal review", "No"],
-            ["Credentials and their checks", "Confirming your credentials with the issuing body", "Contract; legitimate interests", "The issuing registry or institution", "Pending legal review", "No"],
+            ["Name, email, sign-in records", "Your account and its security", "Contract; legitimate interests", "Hosting and email providers", "While your account is open, then twelve months", "No"],
+            ["CV and experience", "Deciding your application and matching briefs", "Steps before a contract", "Hosting provider", "While your account is open. If no work follows, six months", "No"],
+            ["Credentials and their checks", "Confirming your credentials with the issuing body", "Contract; legitimate interests", "The issuing registry or institution", "Five years from the check, then checked again", "No"],
             ["ID document image, selfie and liveness check", "Confirming you are who you say you are", "Contract, and your explicit consent for biometric processing", "Identity verification provider", { "gate": ["C15"], "key": "S-14.practitioners.table.idv", "live": "Deleted by the provider on the published schedule", "prelive": "To be published before this step goes live" }, { "gate": ["C15"], "key": "S-14.practitioners.table.idv-train", "live": "No", "prelive": "No (planned contractual term with the provider)" }],
-            ["Qualification answers and screening conversations", "Deciding your application", "Steps before a contract; legitimate interests", "Hosting provider", "Pending legal review", { "gate": ["C15"], "key": "S-14.practitioners.table.screening-train", "live": "No, never", "prelive": "No (planned commitment)" }],
+            ["Qualification answers and screening conversations", "Deciding your application", "Steps before a contract; legitimate interests", "Hosting provider", "Six months after the decision", { "gate": ["C15"], "key": "S-14.practitioners.table.screening-train", "live": "No, never", "prelive": "No (planned commitment)" }],
             ["Verdicts and work you submit", "Delivering client work and paying you", "Contract", "The client, under your pseudonym", "As the client contract requires", "Clients use delivered work to train or evaluate their models; that is the work itself"],
-            ["Work log events", "Paying you for your time", "Contract", "Hosting provider", "Pending legal review", "No"],
+            ["Work log events", "Paying you for your time", "Contract", "Hosting provider", "Six years, with the pay records they support", "No"],
             ["Payment and tax details", "Paying you and meeting tax law", "Contract; legal obligation", "Payment providers", "As tax law requires", "No"],
-            ["Reviews, account reviews and their outcomes", "Peer review and Good Standing", "Contract; legitimate interests", "Hosting provider", "Pending legal review", "No"]
+            ["Reviews, account reviews and their outcomes", "Peer review and Good Standing", "Contract; legitimate interests", "Hosting provider", "While your account is open, then six years", "No"]
           ]
         } }
       ]

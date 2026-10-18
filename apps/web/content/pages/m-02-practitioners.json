@@ -39,7 +39,7 @@
         "live": "No one leaves an engagement in silence.",
         "prelive": "How endings and account reviews will work"
       },
-      "lede": "Four terms, planned for every engagement from its first day to its last.",
+      "lede": { "launch": "M-02.terms.lede", "live": "Four terms, on every engagement from its first day to its last.", "prelaunch": "Four terms, planned for every engagement from its first day to its last." },
       "layout": "steps",
       "steps": [
         {
@@ -343,7 +343,7 @@
         {
           "id": "contract-first",
           "q": "Can I see the contract first?",
-          "a": ["Yes. The practitioner agreement is published as a draft now, before anyone can apply. It is pending legal review and will change before it takes effect."],
+          "a": [{ "launch": "M-02.faq.contract", "live": "Yes. The practitioner agreement is published in full, so you read every clause before you apply, not after.", "prelaunch": "Yes. The practitioner agreement is published as a draft now, before anyone can apply. It is pending legal review and will change before it takes effect." }],
           "governedBy": { "href": "/agreement", "label": "Practitioner agreement" }
         }
       ],
@@ -352,7 +352,7 @@
   ],
   "closing": {
     "title": "Join a panel in your field",
-    "body": "No panel is open yet. Choose your field and we will tell you when briefs open there.",
+    "body": { "launch": "M-02.closing.body", "live": "Choose your field and read the briefs open in it today.", "prelaunch": "No panel is open yet. Choose your field and we will tell you when briefs open there." },
     "primary": { "href": "/briefs", "label": "Join a panel" },
     "secondary": { "href": "/briefs#notify", "label": "Get notified when your field opens" }
   }

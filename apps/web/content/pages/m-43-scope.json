@@ -20,7 +20,7 @@
     "value.measured.live": "Measured: agreement and accuracy reported per project.",
     "value.measured.prelive": "Measured: agreement and accuracy planned to be reported per project.",
     "value.next.title": "What happens next",
-    "value.next": "We are pre-launch, so this form does not send yet. When it does, a person who understands the research will reply with a time to talk.",
+    "value.next": { "launch": "M-43.value.next", "live": "A person who understands the research reads it and replies with a time to talk, usually within two working days.", "prelaunch": "We are pre-launch, so this form does not send yet. When it does, a person who understands the research will reply with a time to talk." },
     "step1.legend": "Your work email",
     "step1.label": "Step 1 of 4",
     "step1.email": "Work email",

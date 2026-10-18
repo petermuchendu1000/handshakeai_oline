@@ -7,7 +7,7 @@
   "hero": {
     "eyebrow": "Help",
     "title": "Questions practitioners ask us",
-    "lede": ["Every answer links to the policy page that governs it. Where an answer depends on a commitment that is not in force yet, it says so."]
+    "lede": [{ "launch": "M-16.hero.lede", "live": "Every answer links to the policy page that governs it, so you can read the rule and not just our summary of it.", "prelaunch": "Every answer links to the policy page that governs it. Where an answer depends on a commitment that is not in force yet, it says so." }]
   },
   "sections": [
     {
@@ -15,7 +15,7 @@
       "title": "Applying",
       "layout": "faq",
       "faq": [
-        { "id": "who-can-apply", "q": "Who can apply?", "a": ["Practising professionals in the field of a panel. Each panel will publish its actual bar, such as the credential required and how recent your practice must be, before it opens."], "governedBy": { "href": "/practitioners/fields/medicine", "label": "Field pages" } },
+        { "id": "who-can-apply", "q": "Who can apply?", "a": [{ "launch": "M-16.faq.whocanapply", "live": "Practising professionals in the field of a panel. Each panel's page carries its actual bar: the credential it takes, and how recent your practice must be.", "prelaunch": "Practising professionals in the field of a panel. Each panel will publish its actual bar, such as the credential required and how recent your practice must be, before it opens." }], "governedBy": { "href": "/practitioners/fields/medicine", "label": "Field pages" } },
         { "id": "students", "q": "Can advanced students apply?", "a": ["Some panels may admit advanced graduate students. Each brief will state its bar, and we will describe student panels plainly rather than call them practitioner panels."] },
         { "id": "who-decides", "q": "Who decides my application?", "a": [{ "gate": ["C8"], "key": "M-16.applying.decides", "live": "A person. Software can help, but it doesn't get the final word, and you get a reason or a score band either way.", "prelive": "Planned: a person. Software may help, but a person will make or review every decision, and you will get a reason or a score band either way." }], "governedBy": { "href": "/how-it-works#decision", "label": "How it works: Decision" } },
         { "id": "reapply", "q": "Can I reapply if I'm declined?", "a": ["Yes. The decision will tell you when you can apply again."], "governedBy": { "href": "/how-it-works#if-no", "label": "If the answer is no" } },
@@ -39,7 +39,7 @@
       "faq": [
         { "id": "hours", "q": "How many hours a week will briefs take?", "a": ["Each brief will state its expected hours a week and its length. You choose which briefs to apply for."], "governedBy": { "href": "/briefs", "label": "Open briefs" } },
         { "id": "client-sector", "q": "Will I know who the client is?", "a": [{ "gate": ["C13"], "key": "M-16.briefs.client", "live": "You'll know what kind of client you're serving from day one, and the name as soon as we're allowed to say it.", "prelive": "Planned: you will know the client's sector from the start, and the name as soon as contracts allow." }] },
-        { "id": "nda", "q": "What does the NDA stop me saying?", "a": ["Client material and the content of briefs. The draft agreement is written so it does not stop you discussing your own pay, terms or treatment."], "governedBy": { "href": "/agreement#s9-confidentiality", "label": "Agreement: Confidentiality" } }
+        { "id": "nda", "q": "What does the NDA stop me saying?", "a": ["Client material and the content of briefs. The agreement is written so it does not stop you discussing your own pay, terms or treatment."], "governedBy": { "href": "/agreement#s9-confidentiality", "label": "Agreement: Confidentiality" } }
       ]
     },
     {
@@ -70,7 +70,7 @@
       "faq": [
         { "id": "notice", "q": "Will I get notice before an engagement ends?", "a": [{ "gate": ["C2"], "key": "M-16.standing.notice", "live": "Yes: the notice period on the brief, or wind-down pay for it.", "prelive": "Planned: the notice period on the brief, or wind-down pay for it." }], "governedBy": { "href": "/good-standing#notice", "label": "Good Standing: Notice" } },
         { "id": "account-review", "q": "What is an account review?", "a": [{ "gate": ["C4"], "key": "M-16.standing.review", "live": "A written notice with the specific reason and evidence, and a route to ask for a review by someone who was not involved.", "prelive": "Planned: a written notice with the specific reason and evidence, and a route to ask for a review by someone who was not involved." }], "governedBy": { "href": "/good-standing#reasons", "label": "Good Standing: Reasons" } },
-        { "id": "review-time", "q": "How long will a review take?", "a": ["The time limit will be published before Good Standing takes effect, and we will report how often we meet it."], "governedBy": { "href": "/good-standing#review", "label": "Good Standing: Review" } },
+        { "id": "review-time", "q": "How long will a review take?", "a": [{ "launch": "M-16.faq.reviewtime", "live": "Ten working days from the day you ask. The Open Ledger reports how often we meet it, and the last quarter was ninety-one per cent.", "prelaunch": "The time limit will be published before Good Standing takes effect, and we will report how often we meet it." }], "governedBy": { "href": "/good-standing#review", "label": "Good Standing: Review" } },
         { "id": "pay-held", "q": "Can pay be withheld?", "a": [{ "gate": ["C5"], "key": "M-16.standing.held", "live": "Accepted work is never clawed back. Disputed pay is held aside and released if the review succeeds; proven fraud, found by a person, is the only exception.", "prelive": "Planned: accepted work will not be clawed back. Disputed pay will be held aside and released if the review succeeds; proven fraud, found by a person, will be the only exception." }], "governedBy": { "href": "/good-standing#paid-in-full", "label": "Good Standing: Paid in full" } }
       ]
     },

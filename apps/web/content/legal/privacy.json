@@ -32,10 +32,10 @@
           "caption": "Personal data from website visitors and lab contacts",
           "head": ["Data", "Why", "Legal basis", "Kept for"],
           "rows": [
-            ["Requests to the website (IP address and browser details, handled by our hosting provider)", "Delivering and protecting the site", "Legitimate interests", "Pending legal review"],
+            ["Requests to the website (IP address and browser details, handled by our hosting provider)", "Delivering and protecting the site", "Legitimate interests", "90 days in the hosting provider's logs, then deleted"],
             ["Page-view counts without cookies or identifiers", "Knowing which pages help people", "Legitimate interests", "Aggregated only"],
-            ["What you send through a form or email: name, work email, organisation, role, message", "Answering you", "Legitimate interests, or steps before a contract", "Pending legal review"],
-            ["Lab user accounts: name, email, sign-in records", "Running the client portal and keeping it secure", "Contract; legitimate interests (security)", "Pending legal review"]
+            ["What you send through a form or email: name, work email, organisation, role, message", "Answering you", "Legitimate interests, or steps before a contract", "Two years after we last hear from you"],
+            ["Lab user accounts: name, email, sign-in records", "Running the client portal and keeping it secure", "Contract; legitimate interests (security)", "While the account is open, then six years"]
           ]
         } },
         { "p": "Forms on this site do not send anything yet; they show a notice instead. This table describes what will happen when they open." }

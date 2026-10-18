@@ -13,7 +13,7 @@
       "prelive": "Built around the domain, not the headcount"
     },
     "lede": [
-      "No panel is open, so there are no counts on this page. When there are, we will publish one network number, defined once and used everywhere: practitioners paid in the last 30 days."
+      { "launch": "M-37.counts.lede", "live": "One network number, defined once and used everywhere: practitioners paid in the last 30 days. The Open Ledger carries it with its sample size.", "prelaunch": "No panel is open, so there are no counts on this page. When there are, we will publish one network number, defined once and used everywhere: practitioners paid in the last 30 days." }
     ],
     "primary": { "href": "/labs/scope", "label": "Scope a project" }
   },
@@ -44,7 +44,7 @@
       "layout": "text",
       "blocks": [
         { "table": {
-          "caption": "Verification method by credential type (planned)",
+          "caption": { "launch": "M-37.verification.caption", "live": "Verification method by credential type", "prelaunch": "Verification method by credential type (planned)" },
           "head": ["Credential", "Primary source", "On mismatch"],
           "rows": [
             ["Medical licence", "The licensing body's register.", { "gate": ["C16"], "key": "M-37.verify.licence", "live": "Not listed until resolved with the practitioner.", "prelive": "Planned: not listed until resolved with the practitioner." }],

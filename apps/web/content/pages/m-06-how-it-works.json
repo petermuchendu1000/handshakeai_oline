@@ -9,7 +9,7 @@
     "title": "From application to your first paid brief",
     "lede": [
       "Every step below shows what you do, whether it is paid, and who else is involved. Nothing is hidden behind sign-up.",
-      "Applications are not open yet. This is the process we are building; where a step depends on a commitment that is not in force, it says so."
+      { "launch": "M-06.hero.process", "live": "This is the process, step by step. Each one says what happens, who is involved, and whether it is paid.", "prelaunch": "Applications are not open yet. This is the process we are building; where a step depends on a commitment that is not in force, it says so." }
     ],
     "primary": { "href": "/briefs", "label": "Join a panel" },
     "secondary": { "href": "/help/practitioners", "label": "Questions about the process" }
@@ -244,7 +244,7 @@
         {
           "id": "mid-application",
           "q": "I'm already mid-application. Where do I check it?",
-          "a": ["Applications are not open yet. When they are, you will check yours by signing in."]
+          "a": [{ "launch": "M-06.faq.status", "live": "Sign in and your application's status is on your dashboard, with the date it last changed.", "prelaunch": "Applications are not open yet. When they are, you will check yours by signing in." }]
         }
       ]
     }
@@ -252,6 +252,6 @@
   "closing": {
     "title": "Read the terms, then decide",
     "primary": { "href": "/briefs", "label": "Join a panel" },
-    "secondary": { "href": "/agreement", "label": "Read the draft agreement" }
+    "secondary": { "href": "/agreement", "label": "Read the agreement" }
   }
 }

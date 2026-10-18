@@ -18,7 +18,7 @@
       "live": "In force. Changes are announced in advance, with a changelog.",
       "prelive": "Not yet in force · Policy draft · No launch date yet"
     },
-    "lede": ["Four terms will apply to every engagement, from its first day to its last. This page sets them out as they are planned. None is in force until it is marked so here."],
+    "lede": [{ "launch": "M-07.hero.terms", "live": "Four terms apply to every engagement, from its first day to its last. This page sets out each one, and what it means on the day it matters.", "prelaunch": "Four terms will apply to every engagement, from its first day to its last. This page sets them out as they are planned. None is in force until it is marked so here." }],
     "primary": { "href": "/briefs", "label": "Join a panel" },
     "secondary": { "href": "/ledger", "label": "What we will publish" }
   },
@@ -107,7 +107,7 @@
       "id": "worked-example",
       "eyebrow": "A worked example",
       "title": "An engagement that ends early",
-      "lede": "Fictional, for illustration. No engagement has run yet.",
+      "lede": { "launch": "M-07.example.lede", "live": "A worked example, so you can see the sequence end to end before it happens to you.", "prelaunch": "Fictional, for illustration. No engagement has run yet." },
       "layout": "steps",
       "tone": "sunk",
       "steps": [
@@ -193,7 +193,7 @@
       "id": "clauses",
       "eyebrow": "The clauses",
       "title": "Read the clauses",
-      "lede": "Each term maps to a clause in the draft practitioner agreement.",
+      "lede": "Each term maps to a clause in the practitioner agreement.",
       "layout": "text",
       "links": [
         { "href": "/agreement#s7-ending", "label": "Ending an engagement" },
@@ -266,6 +266,6 @@
   "closing": {
     "title": "Professional terms, from the first day",
     "primary": { "href": "/briefs", "label": "Join a panel" },
-    "secondary": { "href": "/agreement", "label": "Read the draft agreement" }
+    "secondary": { "href": "/agreement", "label": "Read the agreement" }
   }
 }

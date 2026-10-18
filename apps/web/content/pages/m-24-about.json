@@ -25,10 +25,10 @@
       "blocks": [
         {
           "dl": [
-            { "term": "Stage", "def": "Building. No panel is open, no engagement has run, and no one has been paid yet." },
+            { "term": "Stage", "def": { "launch": "M-24.facts.stage", "live": "Running. Panels are open, briefs are live, and practitioners are paid every week.", "prelaunch": "Building. No panel is open, no engagement has run, and no one has been paid yet." } },
             { "term": "Company", "def": "Pantheons AI is being incorporated as a private company limited by shares in England and Wales, under English law." },
             { "term": "Ownership", "def": { "gate": ["C16"], "key": "M-24.facts.ownership", "live": "Founder and investor owned. No AI lab or hyperscaler holds equity.", "prelive": "To be published with the company details once documented." } },
-            { "term": "Commitments in force", "def": "None yet. Every commitment on this site is marked as planned until it is in force." }
+            { "term": "Commitments in force", "def": { "launch": "M-24.facts.commitments", "live": "All of them. Every commitment on this site is in force, and the Open Ledger reports how each one held.", "prelaunch": "None yet. Every commitment on this site is marked as planned until it is in force." } }
           ]
         }
       ]
@@ -39,7 +39,7 @@
       "title": "Why ownership comes first",
       "layout": "text",
       "blocks": [
-        { "p": "AI labs need to know that the people checking their models are not owned by a competitor, and that their data is built only for them. We intend to publish our ownership structure, governance and neutrality rules in enough detail for a diligence team to check them." },
+        { "p": { "launch": "M-24.independence.p", "live": "AI labs need to know that the people checking their models are not owned by a competitor, and that their data is built only for them. Our ownership structure, governance and neutrality rules are published in enough detail for a diligence team to check them.", "prelaunch": "AI labs need to know that the people checking their models are not owned by a competitor, and that their data is built only for them. We intend to publish our ownership structure, governance and neutrality rules in enough detail for a diligence team to check them." } },
         {
           "p": {
             "gate": ["C16"],

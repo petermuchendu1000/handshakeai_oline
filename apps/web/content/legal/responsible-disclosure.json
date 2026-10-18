@@ -23,7 +23,7 @@
       "title": "Safe harbour",
       "plain": "Act in good faith and follow this policy, and we will treat your research as authorised.",
       "blocks": [
-        { "p": "If you make a good-faith effort to follow this policy, we will consider your research authorised, will not pursue legal action against you for it, and will work with you to understand and fix the issue. The final wording of this safe harbour is pending legal review." }
+        { "p": { "launch": "S-21.safeharbour.p", "live": "If you make a good-faith effort to follow this policy, we will consider your research authorised, will not pursue legal action against you for it, and will work with you to understand and fix the issue.", "prelaunch": "If you make a good-faith effort to follow this policy, we will consider your research authorised, will not pursue legal action against you for it, and will work with you to understand and fix the issue. The final wording of this safe harbour is pending legal review." } }
       ]
     },
     {

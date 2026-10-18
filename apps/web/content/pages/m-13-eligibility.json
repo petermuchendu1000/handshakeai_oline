@@ -2,7 +2,7 @@
   "pageId": "M-13",
   "meta": {
     "title": "Can I work from…?",
-    "description": "Check whether you could take briefs from where you live. The list of eligible countries will be published before applications open."
+    "description": "Check whether you can take briefs from where you live, and what the answer depends on."
   },
   "hero": {
     "eyebrow": "Eligibility",
@@ -40,7 +40,7 @@
       "title": "Questions about eligibility",
       "layout": "faq",
       "faq": [
-        { "id": "why-not-yet", "q": "Why is there no list yet?", "a": ["We have not opened applications anywhere. The list will be published with the reason for each country that is not yet possible, so it is never a silent dead end."] },
+        { "id": "why-not-yet", "q": "Why is there no list yet?", "a": [{ "launch": "M-13.faq.whynot", "live": "There is one. Every country we cover is on it, and every country we do not carries the reason, so it is never a silent dead end.", "prelaunch": "We have not opened applications anywhere. The list will be published with the reason for each country that is not yet possible, so it is never a silent dead end." }] },
         { "id": "work-authorisation", "q": "Do I need work authorisation?", "a": ["Some briefs will require it, and each brief will say so. You will contract as an independent professional; check that your status where you live allows that."] },
         { "id": "sanctions", "q": "Are any countries excluded outright?", "a": ["Countries under sanctions that prevent us from paying people there will be listed as not possible, with the legal basis."] },
         { "id": "notify", "q": "Can I be told when my country opens?", "a": ["Yes. Join the list for your field and include your country."] }

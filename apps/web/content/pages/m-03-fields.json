@@ -3,7 +3,7 @@
     "breadcrumbPractitioners": "Practitioners",
     "breadcrumbFields": "Fields",
     "panelBarTitle": "Who this panel is for",
-    "panelBar": "The qualification bar for this panel will be published here before the panel opens. It will state the actual credential and how recent your practice must be.",
+    "panelBar": { "launch": "M-03.panel.bar", "live": "This panel's qualification bar is below: the credential it takes, and how recent your practice must be.", "prelaunch": "The qualification bar for this panel will be published here before the panel opens. It will state the actual credential and how recent your practice must be." },
     "statusTitle": "Panel status",
     "statusClosed": "Not admitting yet",
     "statusEmptyTitle": "No open briefs in this field yet",
@@ -29,7 +29,7 @@
     },
     "faqTitle": "Questions from this field",
     "closingTitle": "Get notified when this panel opens",
-    "closingSecondary": "Read the draft agreement"
+    "closingSecondary": "Read the agreement"
   },
   "fields": {
     "medicine": {
