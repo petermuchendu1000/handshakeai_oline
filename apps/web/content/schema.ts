@@ -372,6 +372,44 @@ export const LedgerEditionSchema = z
   });
 export type LedgerEdition = z.infer<typeof LedgerEditionSchema>;
 
+/* The seeded jurisdiction list (M-13) ----------------------------------------------------- */
+
+export const EligibilitySeedSchema = z
+  .strictObject({
+    _source: z.string().min(1),
+    asOf: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    versionNo: z.number().int().positive(),
+    rows: z
+      .array(
+        z.strictObject({
+          countryCode: z.string().regex(/^[A-Z]{2}$/),
+          countryName: z.string().min(2),
+          eligibility: z.enum(['eligible', 'not_yet', 'not_possible']),
+          reasonCategory: z.enum(['no_entity', 'no_payout_rail', 'classification_review', 'sanctions']).nullable(),
+          expectedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+          waitlistAllowed: z.boolean(),
+          publicNoteKey: z.string().nullable(),
+        }),
+      )
+      .min(1),
+  })
+  // An eligible country needs no reason; every other answer owes one. "No" without a reason is the
+  // thing this page exists to not be.
+  .refine((e) => e.rows.every((r) => (r.eligibility === 'eligible') === (r.reasonCategory === null)), {
+    message: 'every answer but eligible carries a reason, and eligible carries none',
+  })
+  // A country that is coming says when, and can be waited on. One that never will be says neither.
+  .refine((e) => e.rows.every((r) => (r.eligibility === 'not_yet') === (r.expectedOn !== null)), {
+    message: 'not_yet names the date it is expected, and nothing else does',
+  })
+  .refine((e) => e.rows.every((r) => r.waitlistAllowed === (r.eligibility === 'not_yet')), {
+    message: 'a waitlist is offered where, and only where, the answer is not yet',
+  })
+  .refine((e) => new Set(e.rows.map((r) => r.countryCode)).size === e.rows.length, {
+    message: 'a country appears once',
+  });
+export type EligibilitySeed = z.infer<typeof EligibilitySeedSchema>;
+
 /* The seeded public pay sheet (M-10) ------------------------------------------------------ */
 
 export const PaySheetSchema = z

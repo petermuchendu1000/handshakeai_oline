@@ -1,0 +1,889 @@
+{
+  "_source": "INVENTED, and reachable only in a demo build: `app/(marketing)/_lib/commitments.ts` renders it when COMMITMENT_GATES=claimed and refuses that outright when ENVIRONMENT=production. The real rows come from module 12's own jurisdiction table, and this file is deleted the day one is published. The shape and the reason categories are the contract's (`packages/contracts/src/vetting/descriptors.ts`): eligible, not_yet and not_possible, with no_entity, no_payout_rail, classification_review and sanctions. The model is Mercor's, adopted deliberately: a finite published list, and anything not on it is a no. What is ours is the middle state, because a country that is coming and a country that never will be are not the same answer, and nobody else distinguishes them. Country names are generated from ISO 3166 by `Intl.DisplayNames`, never typed by hand.",
+  "asOf": "2026-10-18",
+  "versionNo": 1,
+  "rows": [
+    {
+      "countryCode": "US",
+      "countryName": "United States",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "CA",
+      "countryName": "Canada",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "GB",
+      "countryName": "United Kingdom",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "IE",
+      "countryName": "Ireland",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "FR",
+      "countryName": "France",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "DE",
+      "countryName": "Germany",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "NL",
+      "countryName": "Netherlands",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "BE",
+      "countryName": "Belgium",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "LU",
+      "countryName": "Luxembourg",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "AT",
+      "countryName": "Austria",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "CH",
+      "countryName": "Switzerland",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "ES",
+      "countryName": "Spain",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "PT",
+      "countryName": "Portugal",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "IT",
+      "countryName": "Italy",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "SE",
+      "countryName": "Sweden",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "NO",
+      "countryName": "Norway",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "DK",
+      "countryName": "Denmark",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "FI",
+      "countryName": "Finland",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "IS",
+      "countryName": "Iceland",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "PL",
+      "countryName": "Poland",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "CZ",
+      "countryName": "Czechia",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "SK",
+      "countryName": "Slovakia",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "HU",
+      "countryName": "Hungary",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "RO",
+      "countryName": "Romania",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "BG",
+      "countryName": "Bulgaria",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "GR",
+      "countryName": "Greece",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "HR",
+      "countryName": "Croatia",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "SI",
+      "countryName": "Slovenia",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "EE",
+      "countryName": "Estonia",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "LV",
+      "countryName": "Latvia",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "LT",
+      "countryName": "Lithuania",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "CY",
+      "countryName": "Cyprus",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "MT",
+      "countryName": "Malta",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "AU",
+      "countryName": "Australia",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "NZ",
+      "countryName": "New Zealand",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "JP",
+      "countryName": "Japan",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "SG",
+      "countryName": "Singapore",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "KR",
+      "countryName": "South Korea",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "IL",
+      "countryName": "Israel",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "ZA",
+      "countryName": "South Africa",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "MX",
+      "countryName": "Mexico",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "BR",
+      "countryName": "Brazil",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "CL",
+      "countryName": "Chile",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "IN",
+      "countryName": "India",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "KE",
+      "countryName": "Kenya",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "NG",
+      "countryName": "Nigeria",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "GH",
+      "countryName": "Ghana",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "AE",
+      "countryName": "United Arab Emirates",
+      "eligibility": "eligible",
+      "reasonCategory": null,
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": null
+    },
+    {
+      "countryCode": "AR",
+      "countryName": "Argentina",
+      "eligibility": "not_yet",
+      "reasonCategory": "classification_review",
+      "expectedOn": "2026-11-30",
+      "waitlistAllowed": true,
+      "publicNoteKey": "note.classification"
+    },
+    {
+      "countryCode": "CO",
+      "countryName": "Colombia",
+      "eligibility": "not_yet",
+      "reasonCategory": "classification_review",
+      "expectedOn": "2026-11-30",
+      "waitlistAllowed": true,
+      "publicNoteKey": "note.classification"
+    },
+    {
+      "countryCode": "PE",
+      "countryName": "Peru",
+      "eligibility": "not_yet",
+      "reasonCategory": "classification_review",
+      "expectedOn": "2027-01-31",
+      "waitlistAllowed": true,
+      "publicNoteKey": "note.classification"
+    },
+    {
+      "countryCode": "UY",
+      "countryName": "Uruguay",
+      "eligibility": "not_yet",
+      "reasonCategory": "classification_review",
+      "expectedOn": "2027-01-31",
+      "waitlistAllowed": true,
+      "publicNoteKey": "note.classification"
+    },
+    {
+      "countryCode": "TH",
+      "countryName": "Thailand",
+      "eligibility": "not_yet",
+      "reasonCategory": "classification_review",
+      "expectedOn": "2026-12-31",
+      "waitlistAllowed": true,
+      "publicNoteKey": "note.classification"
+    },
+    {
+      "countryCode": "MY",
+      "countryName": "Malaysia",
+      "eligibility": "not_yet",
+      "reasonCategory": "classification_review",
+      "expectedOn": "2026-12-31",
+      "waitlistAllowed": true,
+      "publicNoteKey": "note.classification"
+    },
+    {
+      "countryCode": "PH",
+      "countryName": "Philippines",
+      "eligibility": "not_yet",
+      "reasonCategory": "classification_review",
+      "expectedOn": "2026-12-31",
+      "waitlistAllowed": true,
+      "publicNoteKey": "note.classification"
+    },
+    {
+      "countryCode": "ID",
+      "countryName": "Indonesia",
+      "eligibility": "not_yet",
+      "reasonCategory": "classification_review",
+      "expectedOn": "2027-02-28",
+      "waitlistAllowed": true,
+      "publicNoteKey": "note.classification"
+    },
+    {
+      "countryCode": "VN",
+      "countryName": "Vietnam",
+      "eligibility": "not_yet",
+      "reasonCategory": "classification_review",
+      "expectedOn": "2027-02-28",
+      "waitlistAllowed": true,
+      "publicNoteKey": "note.classification"
+    },
+    {
+      "countryCode": "TR",
+      "countryName": "Türkiye",
+      "eligibility": "not_yet",
+      "reasonCategory": "classification_review",
+      "expectedOn": "2026-12-31",
+      "waitlistAllowed": true,
+      "publicNoteKey": "note.classification"
+    },
+    {
+      "countryCode": "EG",
+      "countryName": "Egypt",
+      "eligibility": "not_yet",
+      "reasonCategory": "classification_review",
+      "expectedOn": "2027-01-31",
+      "waitlistAllowed": true,
+      "publicNoteKey": "note.classification"
+    },
+    {
+      "countryCode": "MA",
+      "countryName": "Morocco",
+      "eligibility": "not_yet",
+      "reasonCategory": "classification_review",
+      "expectedOn": "2027-01-31",
+      "waitlistAllowed": true,
+      "publicNoteKey": "note.classification"
+    },
+    {
+      "countryCode": "TN",
+      "countryName": "Tunisia",
+      "eligibility": "not_yet",
+      "reasonCategory": "classification_review",
+      "expectedOn": "2027-01-31",
+      "waitlistAllowed": true,
+      "publicNoteKey": "note.classification"
+    },
+    {
+      "countryCode": "BD",
+      "countryName": "Bangladesh",
+      "eligibility": "not_yet",
+      "reasonCategory": "classification_review",
+      "expectedOn": "2027-03-31",
+      "waitlistAllowed": true,
+      "publicNoteKey": "note.classification"
+    },
+    {
+      "countryCode": "PK",
+      "countryName": "Pakistan",
+      "eligibility": "not_yet",
+      "reasonCategory": "classification_review",
+      "expectedOn": "2027-03-31",
+      "waitlistAllowed": true,
+      "publicNoteKey": "note.classification"
+    },
+    {
+      "countryCode": "LK",
+      "countryName": "Sri Lanka",
+      "eligibility": "not_yet",
+      "reasonCategory": "classification_review",
+      "expectedOn": "2027-03-31",
+      "waitlistAllowed": true,
+      "publicNoteKey": "note.classification"
+    },
+    {
+      "countryCode": "TZ",
+      "countryName": "Tanzania",
+      "eligibility": "not_yet",
+      "reasonCategory": "classification_review",
+      "expectedOn": "2026-12-31",
+      "waitlistAllowed": true,
+      "publicNoteKey": "note.classification"
+    },
+    {
+      "countryCode": "RW",
+      "countryName": "Rwanda",
+      "eligibility": "not_yet",
+      "reasonCategory": "classification_review",
+      "expectedOn": "2026-12-31",
+      "waitlistAllowed": true,
+      "publicNoteKey": "note.classification"
+    },
+    {
+      "countryCode": "SN",
+      "countryName": "Senegal",
+      "eligibility": "not_yet",
+      "reasonCategory": "classification_review",
+      "expectedOn": "2027-02-28",
+      "waitlistAllowed": true,
+      "publicNoteKey": "note.classification"
+    },
+    {
+      "countryCode": "BW",
+      "countryName": "Botswana",
+      "eligibility": "not_yet",
+      "reasonCategory": "classification_review",
+      "expectedOn": "2027-02-28",
+      "waitlistAllowed": true,
+      "publicNoteKey": "note.classification"
+    },
+    {
+      "countryCode": "NA",
+      "countryName": "Namibia",
+      "eligibility": "not_yet",
+      "reasonCategory": "classification_review",
+      "expectedOn": "2027-02-28",
+      "waitlistAllowed": true,
+      "publicNoteKey": "note.classification"
+    },
+    {
+      "countryCode": "MU",
+      "countryName": "Mauritius",
+      "eligibility": "not_yet",
+      "reasonCategory": "classification_review",
+      "expectedOn": "2026-12-31",
+      "waitlistAllowed": true,
+      "publicNoteKey": "note.classification"
+    },
+    {
+      "countryCode": "IR",
+      "countryName": "Iran",
+      "eligibility": "not_possible",
+      "reasonCategory": "sanctions",
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": "note.sanctions"
+    },
+    {
+      "countryCode": "CU",
+      "countryName": "Cuba",
+      "eligibility": "not_possible",
+      "reasonCategory": "sanctions",
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": "note.sanctions"
+    },
+    {
+      "countryCode": "KP",
+      "countryName": "North Korea",
+      "eligibility": "not_possible",
+      "reasonCategory": "sanctions",
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": "note.sanctions"
+    },
+    {
+      "countryCode": "SY",
+      "countryName": "Syria",
+      "eligibility": "not_possible",
+      "reasonCategory": "sanctions",
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": "note.sanctions"
+    },
+    {
+      "countryCode": "RU",
+      "countryName": "Russia",
+      "eligibility": "not_possible",
+      "reasonCategory": "sanctions",
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": "note.sanctions"
+    },
+    {
+      "countryCode": "BY",
+      "countryName": "Belarus",
+      "eligibility": "not_possible",
+      "reasonCategory": "sanctions",
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": "note.sanctions"
+    },
+    {
+      "countryCode": "AF",
+      "countryName": "Afghanistan",
+      "eligibility": "not_possible",
+      "reasonCategory": "no_payout_rail",
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": "note.rail"
+    },
+    {
+      "countryCode": "YE",
+      "countryName": "Yemen",
+      "eligibility": "not_possible",
+      "reasonCategory": "no_payout_rail",
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": "note.rail"
+    },
+    {
+      "countryCode": "SS",
+      "countryName": "South Sudan",
+      "eligibility": "not_possible",
+      "reasonCategory": "no_payout_rail",
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": "note.rail"
+    },
+    {
+      "countryCode": "SO",
+      "countryName": "Somalia",
+      "eligibility": "not_possible",
+      "reasonCategory": "no_payout_rail",
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": "note.rail"
+    },
+    {
+      "countryCode": "LY",
+      "countryName": "Libya",
+      "eligibility": "not_possible",
+      "reasonCategory": "no_payout_rail",
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": "note.rail"
+    },
+    {
+      "countryCode": "VE",
+      "countryName": "Venezuela",
+      "eligibility": "not_possible",
+      "reasonCategory": "no_payout_rail",
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": "note.rail"
+    },
+    {
+      "countryCode": "MM",
+      "countryName": "Myanmar (Burma)",
+      "eligibility": "not_possible",
+      "reasonCategory": "no_payout_rail",
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": "note.rail"
+    },
+    {
+      "countryCode": "ZW",
+      "countryName": "Zimbabwe",
+      "eligibility": "not_possible",
+      "reasonCategory": "no_payout_rail",
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": "note.rail"
+    },
+    {
+      "countryCode": "ER",
+      "countryName": "Eritrea",
+      "eligibility": "not_possible",
+      "reasonCategory": "no_payout_rail",
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": "note.rail"
+    },
+    {
+      "countryCode": "CF",
+      "countryName": "Central African Republic",
+      "eligibility": "not_possible",
+      "reasonCategory": "no_payout_rail",
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": "note.rail"
+    },
+    {
+      "countryCode": "TD",
+      "countryName": "Chad",
+      "eligibility": "not_possible",
+      "reasonCategory": "no_payout_rail",
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": "note.rail"
+    },
+    {
+      "countryCode": "GN",
+      "countryName": "Guinea",
+      "eligibility": "not_possible",
+      "reasonCategory": "no_payout_rail",
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": "note.rail"
+    },
+    {
+      "countryCode": "GW",
+      "countryName": "Guinea-Bissau",
+      "eligibility": "not_possible",
+      "reasonCategory": "no_payout_rail",
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": "note.rail"
+    },
+    {
+      "countryCode": "HT",
+      "countryName": "Haiti",
+      "eligibility": "not_possible",
+      "reasonCategory": "no_payout_rail",
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": "note.rail"
+    },
+    {
+      "countryCode": "SD",
+      "countryName": "Sudan",
+      "eligibility": "not_possible",
+      "reasonCategory": "no_payout_rail",
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": "note.rail"
+    },
+    {
+      "countryCode": "BI",
+      "countryName": "Burundi",
+      "eligibility": "not_possible",
+      "reasonCategory": "no_payout_rail",
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": "note.rail"
+    },
+    {
+      "countryCode": "CD",
+      "countryName": "Congo - Kinshasa",
+      "eligibility": "not_possible",
+      "reasonCategory": "no_payout_rail",
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": "note.rail"
+    },
+    {
+      "countryCode": "ML",
+      "countryName": "Mali",
+      "eligibility": "not_possible",
+      "reasonCategory": "no_payout_rail",
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": "note.rail"
+    },
+    {
+      "countryCode": "NE",
+      "countryName": "Niger",
+      "eligibility": "not_possible",
+      "reasonCategory": "no_payout_rail",
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": "note.rail"
+    },
+    {
+      "countryCode": "MR",
+      "countryName": "Mauritania",
+      "eligibility": "not_possible",
+      "reasonCategory": "no_payout_rail",
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": "note.rail"
+    },
+    {
+      "countryCode": "CN",
+      "countryName": "China",
+      "eligibility": "not_possible",
+      "reasonCategory": "no_entity",
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": "note.entity"
+    },
+    {
+      "countryCode": "HK",
+      "countryName": "Hong Kong SAR China",
+      "eligibility": "not_possible",
+      "reasonCategory": "no_entity",
+      "expectedOn": null,
+      "waitlistAllowed": false,
+      "publicNoteKey": "note.entity"
+    }
+  ]
+}

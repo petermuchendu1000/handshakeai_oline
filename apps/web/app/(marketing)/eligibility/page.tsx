@@ -7,6 +7,7 @@ import { definePage } from '../../../content/schema';
 import json from '../../../content/pages/m-13-eligibility.json';
 import { StandardPage, firstParam, type SearchParams } from '../_components/sections';
 import { MarketingSite } from '../_components/site';
+import { demoEligibility, demoJurisdictions } from '../_lib/eligibility-demo';
 import { t } from '../../(app)/app-shell/_vetting/messages';
 
 /**
@@ -24,6 +25,21 @@ const str = (key: string): string => s[key] ?? '';
 
 const anon = (): ActorContext => ({ kind: 'anonymous', userId: null, correlationId: crypto.randomUUID(), locale: 'en', timeZone: 'UTC' });
 
+/**
+ * Run a query, or answer null when it cannot run at all.
+ *
+ * `runQuery` throws while it is being called, not from the promise it returns: with no `DATABASE_URL` the
+ * throw happens inside `getDb()` before there is a promise to attach anything to. So `.catch()` on the call
+ * never runs, and the page 500s exactly as if nothing had been written. The call has to sit inside a `try`.
+ */
+async function attempt<T>(run: () => Promise<T>): Promise<T | null> {
+  try {
+    return await run();
+  } catch {
+    return null;
+  }
+}
+
 export const metadata: Metadata = { title: page.meta.title, description: page.meta.description };
 
 const ANSWER_KEY = { eligible: 'S-11.eligible.title', not_yet: 'S-11.notYet.title', not_possible: 'S-11.notPossible.title' } as const;
@@ -34,12 +50,18 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
   const raw = firstParam((await searchParams).country);
   const country = raw && /^[A-Za-z]{2}$/.test(raw) ? raw.toUpperCase() : null;
 
+  // `runQuery` throws rather than answering when there is no database to reach, so this page could never show
+  // its own empty state: it 500ed. In a demo build the seeded jurisdiction list answers instead.
   const [list, answer] = await Promise.all([
-    runQuery(ListJurisdictionEligibility, actor, {}),
-    country ? runQuery(CheckEligibility, actor, { countryCode: country, regionCode: null, source: 'm13' }) : Promise.resolve(null),
+    attempt(() => runQuery(ListJurisdictionEligibility, actor, {})),
+    country
+      ? attempt(() => runQuery(CheckEligibility, actor, { countryCode: country, regionCode: null, source: 'm13' }))
+      : Promise.resolve(null),
   ]);
-  const data = list.ok ? list.value : { eligible: [], notYet: [], notPossible: [], countries: [] };
-  const a = answer && answer.ok ? answer.value : null;
+  const data = list?.ok
+    ? list.value
+    : (demoJurisdictions() ?? { eligible: [], notYet: [], notPossible: [], countries: [] });
+  const a = answer?.ok ? answer.value : country ? demoEligibility(country) : null;
   const countryName = (code: string) => data.countries.find((c) => c.code === code)?.name ?? code;
 
   const groups: { title: string; rows: typeof data.eligible }[] = [
