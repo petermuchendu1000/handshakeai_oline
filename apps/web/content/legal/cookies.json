@@ -5,46 +5,109 @@
   "title": "Cookie policy and preferences",
   "description": "The marketing site sets no analytics or advertising cookies, so there is no banner and nothing to accept. Draft, pending legal review.",
   "appliesTo": "Everyone",
-  "versionLabel": "v0.1",
+  "versionLabel": "v0.2",
   "status": "draft",
-  "lastUpdated": "2026-10-08",
+  "lastUpdated": "2026-10-18",
   "plainSummary": [
     "This website sets no analytics cookies and no advertising cookies, so there is no cookie banner and nothing to accept or reject.",
     "Page views are counted without cookies or identifiers.",
     "There is no advertising category at all.",
+    "Our emails carry no tracking pixels, and session replay is never used.",
     "If you sign in to the app, it uses essential cookies to keep you signed in. Product analytics there will be off unless you opt in."
   ],
-  "changeSummary": "First draft, published for reading before launch.",
+  "changeSummary": "Renamed the categories to the ones a consent banner uses, named the trackers that are not cookies, and added browser controls.",
   "sections": [
     {
       "id": "s1-this-site",
       "title": "Cookies on this website",
+      "plain": "These are the four categories a cookie banner usually asks you about. On this site only the first can ever be set.",
       "blocks": [
-        { "table": {
-          "caption": "Cookies set by pantheonsai.com (draft)",
-          "head": ["Category", "Status", "What it means"],
-          "rows": [
-            ["Essential", "Only if needed to deliver a page securely", "Set only for security or to remember a choice you make; never for tracking."],
-            ["Analytics", "Not used", "Page views are counted without cookies."],
-            ["Advertising", "Does not exist", "We do not use advertising cookies anywhere."]
-          ]
-        } }
+        {
+          "table": {
+            "caption": "Cookies set by pantheonsai.com",
+            "head": ["Category", "On this site"],
+            "rows": [
+              [
+                "Strictly necessary",
+                "Set only where a page needs one, for security or to remember a choice you made. Never used to follow you."
+              ],
+              ["Functional", "Not used. Nothing here remembers you between visits."],
+              [
+                "Performance and analytics",
+                "Not used. Page views are counted by Cloudflare Web Analytics, which sets no cookie and no identifier."
+              ],
+              [
+                "Targeting and advertising",
+                "Does not exist. We do not advertise, so there is nothing to switch off."
+              ]
+            ]
+          }
+        }
       ]
     },
     {
-      "id": "s2-preferences",
+      "id": "s2-other-ways",
+      "title": "Other ways a site can follow you",
+      "plain": "A site with no cookies can still watch you. So here are the other ways by name, and where we stand on each.",
+      "blocks": [
+        {
+          "dl": [
+            {
+              "term": "Tracking pixels in email",
+              "def": "Our emails carry none. Open and click tracking is switched off at the provider that sends them."
+            },
+            {
+              "term": "Web beacons",
+              "def": "No invisible image on this site reports back that you read a page."
+            },
+            {
+              "term": "Local storage",
+              "def": "This site writes nothing to your browser's local storage."
+            },
+            {
+              "term": "Session replay",
+              "def": "Session replay is never used, here or in the app."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s3-preferences",
       "title": "Your preferences",
       "blocks": [
-        { "p": "Because nothing optional is set on this website, there is no choice to record here. If that ever changes, this page will offer equal-weight Accept and Reject choices before anything optional is set, and we will honour your browser's Global Privacy Control signal." }
+        {
+          "p": "Because nothing optional is set on this website, there is no choice to record here. If that ever changes, this page will offer equal-weight Accept and Reject choices before anything optional is set."
+        },
+        {
+          "p": "Many sites tell you they ignore the Do Not Track signal. We honour Global Privacy Control, the signal that took its place."
+        }
       ]
     },
     {
-      "id": "s3-app",
+      "id": "s4-app",
       "title": "Cookies in the app",
       "blocks": [
-        { "p": "When you sign in, the app sets essential cookies to keep your session secure. Product analytics in the app will be off unless you opt in, and the opt-in can be withdrawn at any time. Session replay is never used." }
+        {
+          "p": "When you sign in, the app sets essential cookies to keep your session secure. Product analytics in the app will be off unless you opt in, and the opt-in can be withdrawn at any time."
+        },
+        {
+          "p": "A choice you make there is recorded in one place and applies on every host we run, so you do not have to make it twice."
+        }
+      ]
+    },
+    {
+      "id": "s5-browser",
+      "title": "Turning cookies off anyway",
+      "blocks": [
+        {
+          "p": "Your browser can block or delete cookies for any site, ours included. Look under Privacy in its settings. Blocking them here costs you nothing to read: every public page works without one. Signing in to the app needs its session cookie."
+        }
       ]
     }
   ],
-  "contact": { "role": "Privacy questions", "email": "privacy@pantheonsai.com" }
+  "contact": {
+    "role": "Privacy questions",
+    "email": "privacy@pantheonsai.com"
+  }
 }
