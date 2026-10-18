@@ -1892,3 +1892,61 @@
     font-size: var(--pa-text-38);
   }
 }
+
+/* What a brief pays for (M-05).
+
+   Walden's own device for figures a reader came for, measured off its tuition page ("Compare
+   sample savings year by year"): flat pale tiles side by side, a small bold label on top, the
+   figure under it in the serif, and no border, no hairline rows and no right-hand price column.
+   A bordered table with the price aligned right is a spreadsheet, and it was the first thing this
+   section was built as.
+
+   Mobile first: one tile a row at 390px, three across from 768px where the names still fit. */
+.mk-pays {
+  display: grid;
+  gap: var(--pa-space-4);
+  margin: var(--pa-space-4) 0 var(--pa-space-4);
+  padding: 0;
+  list-style: none;
+}
+.mk-pays__tile {
+  padding: var(--pa-space-4) var(--pa-space-6);
+  background: var(--pa-surface-sunk);
+  border-radius: var(--pa-radius-card);
+}
+.mk-pays__name {
+  margin: 0;
+  font-size: var(--pa-text-14);
+  font-weight: var(--pa-weight-bold);
+  line-height: var(--pa-leading-subhead);
+  color: var(--pa-ink-900);
+  /* Two lines of room, so a label that wraps does not drop its figure below its neighbours'. */
+  min-height: calc(2 * var(--pa-text-14) * var(--pa-leading-subhead));
+}
+.mk-pays__price {
+  margin: var(--pa-space-2) 0 var(--pa-space-2);
+  font-family: var(--pa-font-serif);
+  font-weight: var(--pa-weight-bold);
+  font-size: var(--pa-text-30);
+  line-height: var(--pa-leading-tight);
+  font-variant-numeric: tabular-nums;
+  color: var(--pa-heading);
+}
+.mk-pays__meta {
+  margin: 0;
+  font-size: var(--pa-text-14);
+  line-height: var(--pa-leading-subhead);
+  color: var(--pa-ink-600);
+}
+.mk-pays__foot {
+  margin: 0;
+  font-size: var(--pa-text-14);
+  line-height: var(--pa-leading-subhead);
+  color: var(--pa-ink-600);
+}
+
+@media (min-width: 768px) {
+  .mk-pays {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

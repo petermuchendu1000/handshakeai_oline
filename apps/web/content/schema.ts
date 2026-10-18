@@ -302,6 +302,34 @@ export const PanelRatesSchema = z
   });
 export type PanelRates = z.infer<typeof PanelRatesSchema>;
 
+/* What a brief pays for (M-05) ----------------------------------------------------------- */
+
+export const PayUnitSchema = z.strictObject({
+  slug: z.enum(['question', 'rubric', 'rating']),
+  name: z.string().min(1),
+  minMinutes: z.number().int().positive(),
+  maxMinutes: z.number().int().positive(),
+  /** The published price this estimate was inferred from. No estimate without one. */
+  from: z.string().min(1),
+});
+export type PayUnit = z.infer<typeof PayUnitSchema>;
+
+export const PayUnitsSchema = z
+  .strictObject({
+    _source: z.string().min(1),
+    asOf: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    /** What is still owed before a brief is posted, named rather than left to be discovered. */
+    owed: z.string().min(1),
+    /** `17` requires the published cap to sit above the estimate maximum, so this is above 1. */
+    overrunCapMultiple: z.number().gt(1),
+    overrunCapFrom: z.string().min(1),
+    units: z.array(PayUnitSchema).min(1),
+  })
+  .refine((c) => c.units.every((u) => u.maxMinutes > u.minMinutes), {
+    message: 'an estimate range runs from its minimum to a larger maximum',
+  });
+export type PayUnits = z.infer<typeof PayUnitsSchema>;
+
 /* What each role does (M-05) ------------------------------------------------------------- */
 
 export const BriefRoleSchema = z.strictObject({

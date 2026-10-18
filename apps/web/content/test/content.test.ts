@@ -17,6 +17,7 @@ import {
   PanelRatesSchema,
   collectStrings,
 } from '../schema';
+import { hourlyEquivalent, payUnits, pricedUnits } from '../rates';
 
 const root = new URL('..', import.meta.url).pathname;
 const read = (rel: string): unknown => JSON.parse(readFileSync(join(root, rel), 'utf8'));
@@ -113,6 +114,36 @@ describe('content catalogues', () => {
 
     it('parses, so a band without both ends or without its source fails the build', () => {
       expect(rates.roles.length).toBeGreaterThan(0);
+    });
+
+    // A unit price and an hourly band are two views of one number, related by the rule `17` states
+    // and `modules/pay/src/domain/pricing.ts` implements: hourly equivalent = unit rate × 3600 ÷
+    // the midpoint of the estimate range. If the site ever derives one from the other by some
+    // other rule, a brief page and its card disagree about what the work pays. Rounding the price
+    // to the nearest $5 is the only slack allowed, and a short unit magnifies it: half a step over
+    // half an hour is $5 an hour, over four hours it is $0.63. So the tolerance is half a step
+    // divided by the estimate's midpoint in hours, which is the largest error rounding can cause.
+    it('prices a unit so its hourly equivalent returns the band it came from', () => {
+      for (const role of rates.roles) {
+        const hourlyMid = (role.low + role.high) / 2;
+        for (const priced of pricedUnits(role)) {
+          const price = Number(priced.price.replace(/[^\d.]/g, ''));
+          const midHours = (priced.unit.minMinutes + priced.unit.maxMinutes) / 120;
+          const slack = 2.5 / midHours + 1e-9;
+          expect(Math.abs(hourlyEquivalent(price, priced.unit) - hourlyMid)).toBeLessThanOrEqual(slack);
+        }
+      }
+    });
+
+    // Every estimate names the published price it was inferred from, the same rule every band
+    // obeys, and `17` requires a published cap above the estimate maximum.
+    it('says where each estimate came from, and caps above it', () => {
+      expect(payUnits.overrunCapMultiple).toBeGreaterThan(1);
+      for (const unit of payUnits.units) {
+        expect(unit.from.length).toBeGreaterThan(20);
+        expect(unit.maxMinutes).toBeGreaterThan(unit.minMinutes);
+      }
+      expect(payUnits.owed).toMatch(/Delivery/);
     });
 
     it('says which published rate every band was set against', () => {

@@ -1,0 +1,30 @@
+{
+  "_source": "What a brief pays for, and how the hourly figure on the card is derived from it. The pay module already prices per unit: a rate card carries rate_unit of hour, brief or item, an estimate range, and an overrun cap (17 §4.1 item 3, decided per 35 R-105). On a per-unit card the unit line accrues when the brief is submitted, and if the work runs past the estimate an overrun_top_up pays the hourly equivalent up to the cap. The hourly equivalent is the rule 17 states: unit rate times 3600 divided by the midpoint of the estimate range, which is what modules/pay/src/domain/pricing.ts hourlyEquivalent computes. This file carries the same three units M-01 names, so the site states the model the system runs.",
+  "asOf": "2026-10-18",
+  "owed": "The estimate ranges are inferred from published per-task prices, not measured on our own work. Delivery replaces each one with a measured range before any brief is posted, and the prices here move with them.",
+  "overrunCapMultiple": 2,
+  "overrunCapFrom": "17 §6 rate_method_versions.overrun_cap_multiple_bps, example 20000 (2 times the estimate maximum). The column is checked greater than 10000, so a published cap always sits above the estimate.",
+  "units": [
+    {
+      "slug": "question",
+      "name": "Question and answer",
+      "minMinutes": 60,
+      "maxMinutes": 150,
+      "from": "The Verge, 20 June 2023: Socratic dialogues paid up to $300. At a senior specialist's hourly midpoint that is about two to three hours."
+    },
+    {
+      "slug": "rubric",
+      "name": "Grading rubric",
+      "minMinutes": 120,
+      "maxMinutes": 240,
+      "from": "Outlier, 11 October 2026: up to $1,350 per task, tasks typically take six to seven hours, as the upper anchor for a constructed artefact."
+    },
+    {
+      "slug": "rating",
+      "name": "Rated comparison",
+      "minMinutes": 20,
+      "maxMinutes": 45,
+      "from": "The Verge, 20 June 2023: expert ratings paid $50 or more. At a senior specialist's hourly midpoint that is about half an hour."
+    }
+  ]
+}

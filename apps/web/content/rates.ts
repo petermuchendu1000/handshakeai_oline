@@ -4,8 +4,18 @@
  * A band is a decision about what a brief will pay, not a measurement of what anyone earned. The
  * Open Ledger's realised figures replace it the moment they exist (C6).
  */
-import { BriefRolesSchema, PanelRatesSchema, type BriefRole, type PanelRate, type PanelRates } from './schema';
+import {
+  BriefRolesSchema,
+  PanelRatesSchema,
+  PayUnitsSchema,
+  type BriefRole,
+  type PanelRate,
+  type PanelRates,
+  type PayUnit,
+  type PayUnits,
+} from './schema';
 import json from './panel-rates.json';
+import unitsJson from './pay-units.json';
 import images from './brief-images.json';
 import fieldWork from './brief-fields.json';
 import roleWork from './brief-roles.json';
@@ -27,6 +37,58 @@ export function band(role: Pick<PanelRate, 'low' | 'high'>): string {
 
 export function role(slug: string): PanelRate | undefined {
   return rates.roles.find((r) => r.slug === slug);
+}
+
+/* What a brief pays for -------------------------------------------------------------------- */
+
+export const payUnits: PayUnits = PayUnitsSchema.parse(unitsJson);
+
+export type PricedUnit = {
+  readonly unit: PayUnit;
+  /** "$340", the unit price for this role. */
+  readonly price: string;
+  /** "1 to 2.5 hours", the estimate the price was built from. */
+  readonly estimate: string;
+  /** "up to 5 hours", the published cap the overrun top-up runs to. */
+  readonly cap: string;
+};
+
+/** "2.5 hours", "45 minutes": the way a person says a duration, not the way a database stores it. */
+function duration(minutes: number): string {
+  if (minutes < 60) return `${minutes} minutes`;
+  const hours = minutes / 60;
+  const shown = Number.isInteger(hours) ? String(hours) : hours.toFixed(1).replace(/\.0$/, '');
+  return `${shown} ${hours === 1 ? 'hour' : 'hours'}`;
+}
+
+/**
+ * The three units a brief can ask for, priced for one role.
+ *
+ * The price is the role's hourly midpoint over the estimate's midpoint, which is the same relation
+ * `17` states in the other direction: the hourly equivalent of a unit rate is the unit rate times
+ * 3600 over the midpoint of the estimate range (`modules/pay/src/domain/pricing.ts`,
+ * `hourlyEquivalent`, decided per `35` R-105). So the figure on a card and the figure on a brief
+ * are two views of one number, and `payUnitsRoundTrip` in the content tests proves it.
+ *
+ * Rounded to the nearest $5, as every other figure in this catalogue is.
+ */
+export function pricedUnits(r: Pick<PanelRate, 'low' | 'high'>): PricedUnit[] {
+  const hourlyMid = (r.low + r.high) / 2;
+  return payUnits.units.map((unit) => {
+    const midMinutes = (unit.minMinutes + unit.maxMinutes) / 2;
+    const price = Math.round((hourlyMid * midMinutes) / 60 / 5) * 5;
+    return {
+      unit,
+      price: money(price),
+      estimate: `${duration(unit.minMinutes)} to ${duration(unit.maxMinutes)}`,
+      cap: duration(unit.maxMinutes * payUnits.overrunCapMultiple),
+    };
+  });
+}
+
+/** The hourly equivalent of a unit price, by `17`'s rule, in whole currency. For the round trip. */
+export function hourlyEquivalent(price: number, unit: PayUnit): number {
+  return (price * 60 * 2) / (unit.minMinutes + unit.maxMinutes);
 }
 
 export function field(slug: string) {

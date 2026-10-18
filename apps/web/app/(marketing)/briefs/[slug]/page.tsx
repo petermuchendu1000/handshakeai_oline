@@ -7,6 +7,7 @@ import {
   field,
   fieldBrief,
   photo,
+  pricedUnits,
   rates,
   role,
   roleBrief,
@@ -161,6 +162,32 @@ export default async function Page({
                     <li>{str('role.details.2')}</li>
                     <li>{str('role.details.3')}</li>
                   </ul>
+                </section>
+
+                {/* What the brief pays for. The pay module has priced per unit since it was built:
+                    a rate card carries a unit, an estimate and a cap, and a brief that runs long
+                    tops up at the hourly equivalent (17 §4.1 item 3). The site said "an hour" and
+                    nothing else, so this is the model the system runs, shown where a specialist
+                    decides. */}
+                <section className="mk-brief-pays" aria-labelledby="brief-pays">
+                  <h2 className="mk-brief-work__title" id="brief-pays">
+                    {str('role.pays.title')}
+                  </h2>
+                  <ul className="mk-pays">
+                    {pricedUnits(entry).map((priced) => (
+                      <li key={priced.unit.slug} className="mk-pays__tile">
+                        <p className="mk-pays__name">{priced.unit.name}</p>
+                        <p className="mk-pays__price">{priced.price}</p>
+                        <p className="mk-pays__meta">
+                          {str('role.pays.estimate')} {priced.estimate}
+                        </p>
+                        <p className="mk-pays__meta">
+                          {str('role.pays.cap')} {priced.cap}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mk-pays__foot">{str('role.pays.foot')}</p>
                 </section>
 
                 <section className="mk-brief-quals" aria-labelledby="brief-quals">
