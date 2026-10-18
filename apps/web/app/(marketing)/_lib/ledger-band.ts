@@ -8,9 +8,9 @@
  * Two fallbacks, in order, and the order matters:
  *
  *   1. No database, or the query answers `interim`, or the metric is suppressed: no figure.
- *   2. A demo build only (`COMMITMENT_GATES=claimed`, refused in production): the seeded figures
- *      in `content/ledger-seed.json`, which exist so the band can be designed and reviewed with
- *      numbers in it. They are invented and say so.
+ *   2. A demo build only (`COMMITMENT_GATES=claimed`, refused in production): the seeded edition
+ *      in `content/ledger-edition.json`, which M-20 falls back to as well, so the band and the
+ *      page cannot say different things about a figure. It is invented and says so.
  *
  * `runQuery` throws rather than answering when `DATABASE_URL` is unset, so the call is wrapped: a
  * marketing page that cannot reach the database shows the band without figures, it does not 500.
@@ -18,8 +18,8 @@
 import { GetPublicLedger } from '@pantheons/contracts/ledger';
 import type { ActorContext } from '@pantheons/kernel';
 import { runQuery } from '@/server/composition';
-import seedJson from '../../../content/ledger-seed.json';
 import { demoBuild } from './commitments';
+import { edition } from './ledger-demo';
 
 export type BandFigure = {
   /** "$96", "78%", "3 of 11": already formatted, because the Ledger decides its own units. */
@@ -36,10 +36,30 @@ export type LedgerBand = {
   readonly seeded: boolean;
 };
 
-const seed = seedJson as {
-  period: string;
-  figures: Record<string, { value: string; unit: string; sample: string }>;
-};
+/**
+ * A figure's value as the band shows it. The Ledger stores money in minor units and shares in basis points,
+ * because that is what arithmetic on money and ratios needs; a band row is read by a person.
+ */
+function shown(value: BandValue, asCountOf: number | undefined): string {
+  const n = Number(value.int ?? value.dec ?? '0');
+  switch (value.kind) {
+    case 'money_minor_per_hour':
+    case 'money_minor':
+      return `${CURRENCY[value.currency ?? 'USD'] ?? ''}${Math.round(n / 100)}`;
+    case 'ratio_bps':
+      // "3 of 11" where a count reads better than a share, which is how an appeal outcome is spoken about.
+      return asCountOf === undefined
+        ? `${Math.round(n / 100)}%`
+        : `${Math.round((n / 10000) * asCountOf)} of ${asCountOf}`;
+    case 'seconds':
+      return `${Math.round(n / 3600)}`;
+    default:
+      return value.dec ?? value.int ?? '';
+  }
+}
+
+type BandValue = { kind: string; int?: string | undefined; dec?: string | undefined; currency?: string | undefined };
+const CURRENCY: Record<string, string> = { USD: '$', GBP: '£', EUR: '€' };
 
 /** The band's six slots, in the order they appear, against the metric each one reports. */
 const SLOTS: readonly { slot: string; key: `LG-${string}` }[] = [
@@ -63,12 +83,23 @@ export async function ledgerBand(): Promise<LedgerBand> {
   const published = await publishedFigures();
   if (published) return published;
   if (demoBuild()) {
-    const figures = Object.fromEntries(
-      Object.entries(seed.figures).map(([slot, f]) => [slot, { value: f.value, sample: f.sample }]),
-    );
-    return { figures, period: seed.period, seeded: true };
+    // The same edition M-20 falls back to, so the band and the page cannot say different things about a figure.
+    const figures: Record<string, BandFigure> = {};
+    for (const slot of edition.band) {
+      const figure = edition.figures.find((f) => f.key === slot.key && f.component === slot.component);
+      if (!figure) continue;
+      figures[slot.slot] = { value: shown(figure.value, slot.asCountOf), sample: slot.sample };
+    }
+    return { figures, period: quarterToEnd(edition.period.end), seeded: true };
   }
   return { figures: undefined, period: undefined, seeded: false };
+}
+
+/** "2026-09-30" as the band says it: "Quarter to 30 September 2026". */
+function quarterToEnd(iso: string): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  const month = d.toLocaleString('en-GB', { month: 'long', timeZone: 'UTC' });
+  return `Quarter to ${d.getUTCDate()} ${month} ${d.getUTCFullYear()}`;
 }
 
 async function publishedFigures(): Promise<LedgerBand | null> {

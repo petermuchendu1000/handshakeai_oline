@@ -1,0 +1,253 @@
+{
+  "_source": "INVENTED FIGURES, in the shape `ledger.GetPublicLedger` returns. Not measured, not real, and not reachable in production: `app/(marketing)/_lib/commitments.ts` renders them only when COMMITMENT_GATES=claimed and refuses that outright when ENVIRONMENT=production. They exist so M-20 and the M-01 band can be seen, walked through and argued about as a finished edition rather than as an empty frame, which is the whole reason this build exists. The real edition comes from module 20's own `ledger.freeze`, `compute`, `MarkPublicationReady` and `PublishQuarter` chain, and this file is deleted the day the first one lands. Until then `tooling/seed`'s `demo` profile reports `d9-ledger-first-edition` as owed and says exactly why: LG-PAY-MED reads pay lines, which are downstream of d7-pay, d6-work and d5-labs, and a quarter frozen over an empty period computes to suppressed figures, which is the correct answer and not a demo. Every key, name, component, value kind, group and target below is the real one from `docs/architecture/20_open_ledger.md` §2.3, so only the numbers are invented. They are chosen to be internally consistent (412 people paid, so 412 is the sample behind the pay figure) and to include bad news, because a ledger that only ever reports good news is a brochure: on-time pay misses its target, one appeal in three was upheld against us, and a figure from the previous quarter is restated.",
+  "quarter": "2026-Q3",
+  "revisionNo": 1,
+  "publishedAt": "2026-10-14T09:00:00.000Z",
+  "auditStatus": "unaudited",
+  "auditorName": null,
+  "methodVersionNo": 1,
+  "citation": "Pantheons AI, The Open Ledger, 2026-Q3, revision 1, published 14 October 2026.",
+  "period": { "type": "quarter", "start": "2026-07-01", "end": "2026-09-30" },
+  "artifacts": [
+    { "kind": "csv", "url": null, "sha256": "6b8fbd822bf5925313dc1167c10b074c6fc5188641233255fdf2504089f531bf" },
+    { "kind": "snapshot_json", "url": null, "sha256": "49995e1f3304850e1b95718ba06fd7a18efd798f547fe3a1534eefa1f60a9113" },
+    { "kind": "method_pdf", "url": null, "sha256": "67eb4491075516c965daa62e6b84465524e15d8d982ef7aed890cf2925f7b7da" },
+    { "kind": "signature", "url": null, "sha256": "a36cf22ee90174c71225e7c98e0420db410f8a02ec107d4c16572cc8e69f1b29" }
+  ],
+  "headline": ["LG-PAY-MED", "LG-ACTIVE", "LG-OFFERED", "LG-ONTIME"],
+  "changeVsPrevious": {
+    "LG-PAY-MED": "up $4 on 2026-Q2",
+    "LG-ACTIVE": "up 96 on 2026-Q2",
+    "LG-OFFERED": "down 4 points on 2026-Q2",
+    "LG-ONTIME": "down 3 points on 2026-Q2"
+  },
+  "groups": [
+    { "groupKey": "pay", "metrics": ["LG-PAY-MED", "LG-PAY-RANGE", "LG-QUAL-PAID", "LG-ONTIME", "LG-LATE-COMP"] },
+    { "groupKey": "work", "metrics": ["LG-OFFERED", "LG-HRS-MED"] },
+    { "groupKey": "network", "metrics": ["LG-ACTIVE", "LG-TTFE"] },
+    { "groupKey": "fair_endings", "metrics": ["LG-NOTICE", "LG-REMOVALS", "LG-APPEALS", "LG-RATE-CHG"] }
+  ],
+  "figures": [
+    {
+      "key": "LG-PAY-MED",
+      "slug": "median-realised-hourly-pay",
+      "name": "Median realised hourly pay, including all required time",
+      "component": "value",
+      "state": "published",
+      "value": { "kind": "money_minor_per_hour", "int": "9600", "currency": "USD" },
+      "n": 412,
+      "plain": "What the middle practitioner earned an hour over the quarter, with every hour we asked for counted in, paid or not: qualification, training, calibration and review time all sit in the denominator.",
+      "commitments": "C6, C1, C17"
+    },
+    {
+      "key": "LG-PAY-RANGE",
+      "slug": "hourly-pay-range",
+      "name": "Interquartile range of realised hourly pay",
+      "component": "p25",
+      "state": "published",
+      "value": { "kind": "money_minor_per_hour", "int": "7200", "currency": "USD" },
+      "n": 412,
+      "plain": "A quarter of practitioners earned less than this an hour, measured the same way as the median.",
+      "commitments": "C6, C17"
+    },
+    {
+      "key": "LG-PAY-RANGE",
+      "slug": "hourly-pay-range",
+      "name": "Interquartile range of realised hourly pay",
+      "component": "p75",
+      "state": "published",
+      "value": { "kind": "money_minor_per_hour", "int": "13100", "currency": "USD" },
+      "n": 412,
+      "plain": "A quarter of practitioners earned more than this an hour, measured the same way as the median.",
+      "commitments": "C6, C17"
+    },
+    {
+      "key": "LG-QUAL-PAID",
+      "slug": "qualification-time-paid",
+      "name": "Share of required qualification, training and calibration time paid",
+      "component": "value",
+      "state": "published",
+      "value": { "kind": "ratio_bps", "int": "10000" },
+      "n": 412,
+      "target": { "direction": "at_least", "value": "10000" },
+      "plain": "Of the time we required people to spend qualifying, training and calibrating, the share we paid for. The target is all of it.",
+      "commitments": "C1"
+    },
+    {
+      "key": "LG-ONTIME",
+      "slug": "pay-runs-on-time",
+      "name": "Share of pay runs paid on the published date",
+      "component": "value",
+      "state": "published",
+      "value": { "kind": "ratio_bps", "int": "9700" },
+      "n": 34,
+      "target": { "direction": "at_least", "value": "10000" },
+      "plain": "Pay runs whose payouts all left on the date we published, counted against every run scheduled in the quarter. A delay at the bank counts against us.",
+      "commitments": "C5"
+    },
+    {
+      "key": "LG-LATE-COMP",
+      "slug": "late-payment-compensation",
+      "name": "Late-payment compensation paid",
+      "component": "amount",
+      "state": "published",
+      "value": { "kind": "money_minor", "int": "41800", "currency": "USD" },
+      "n": 12,
+      "plain": "What we paid practitioners because we paid them late, on top of what they were owed.",
+      "commitments": "C5"
+    },
+    {
+      "key": "LG-OFFERED",
+      "slug": "share-offered-work",
+      "name": "Share of available panel members offered work",
+      "component": "value",
+      "state": "published",
+      "value": { "kind": "ratio_bps", "int": "7800" },
+      "n": 517,
+      "plain": "Of the people admitted to a panel and still looking for work, the share who were offered a brief or reserved one in the week.",
+      "commitments": "C6, C7"
+    },
+    {
+      "key": "LG-HRS-MED",
+      "slug": "median-paid-hours",
+      "name": "Median paid hours per active practitioner per week",
+      "component": "value",
+      "state": "published",
+      "value": { "kind": "seconds", "int": "23400" },
+      "n": 412,
+      "plain": "What the middle practitioner was paid for in a working week, counted over the weeks they did any paid work.",
+      "commitments": "C6"
+    },
+    {
+      "key": "LG-ACTIVE",
+      "slug": "practitioners-paid",
+      "name": "Practitioners paid in the last 30 days",
+      "component": "value",
+      "state": "published",
+      "value": { "kind": "count", "int": "412" },
+      "n": 412,
+      "plain": "People with at least one pay line paid in the 30 days to the end of the quarter. Not people who signed up, and not people who hold an account.",
+      "commitments": "C6"
+    },
+    {
+      "key": "LG-TTFE",
+      "slug": "days-to-first-paid-work",
+      "name": "Median days from application to first paid engagement",
+      "component": "value",
+      "state": "published",
+      "value": { "kind": "days", "int": "26" },
+      "n": 96,
+      "plain": "For people who first got paid this quarter, the middle wait from starting an application to that first paid line.",
+      "commitments": "C6, C7"
+    },
+    {
+      "key": "LG-NOTICE",
+      "slug": "notice-period-compliance",
+      "name": "Notice-period compliance",
+      "component": "value",
+      "state": "published",
+      "value": { "kind": "ratio_bps", "int": "10000" },
+      "n": 31,
+      "target": { "direction": "at_least", "value": "10000" },
+      "plain": "Engagements that ended with the notice we promised, or with wind-down pay equal to it. The target is all of them.",
+      "commitments": "C2"
+    },
+    {
+      "key": "LG-REMOVALS",
+      "slug": "account-restrictions",
+      "name": "Account restrictions",
+      "component": "count",
+      "state": "published",
+      "value": { "kind": "count", "int": "14" },
+      "n": 412,
+      "plain": "Restrictions we placed on accounts in the quarter, interim and final, whatever their scope.",
+      "commitments": "C4"
+    },
+    {
+      "key": "LG-REMOVALS",
+      "slug": "account-restrictions",
+      "name": "Account restrictions",
+      "component": "rate_per_1000",
+      "state": "published",
+      "value": { "kind": "coefficient", "dec": "33.98" },
+      "n": 412,
+      "plain": "Those restrictions per thousand practitioners paid in the last 30 days, so the count can be read against the size of the network.",
+      "commitments": "C4"
+    },
+    {
+      "key": "LG-APPEALS",
+      "slug": "reviews-and-appeals",
+      "name": "Reviews requested, decided within SLA, reversed",
+      "component": "requested",
+      "state": "published",
+      "value": { "kind": "count", "int": "11" },
+      "n": 11,
+      "plain": "People who asked us to look at a decision again.",
+      "commitments": "C4"
+    },
+    {
+      "key": "LG-APPEALS",
+      "slug": "reviews-and-appeals",
+      "name": "Reviews requested, decided within SLA, reversed",
+      "component": "decided_in_sla",
+      "state": "published",
+      "value": { "kind": "ratio_bps", "int": "9091" },
+      "n": 11,
+      "target": { "direction": "at_least", "value": "9500" },
+      "plain": "Of the reviews we decided, the share decided inside the time limit we published.",
+      "commitments": "C4"
+    },
+    {
+      "key": "LG-APPEALS",
+      "slug": "reviews-and-appeals",
+      "name": "Reviews requested, decided within SLA, reversed",
+      "component": "reversed",
+      "state": "published",
+      "value": { "kind": "ratio_bps", "int": "2727" },
+      "n": 11,
+      "plain": "Of the reviews we decided, the share where the first decision was overturned or partly overturned. Three of eleven.",
+      "commitments": "C4"
+    },
+    {
+      "key": "LG-RATE-CHG",
+      "slug": "mid-engagement-rate-cuts",
+      "name": "Mid-engagement rate reductions",
+      "component": "value",
+      "state": "published",
+      "value": { "kind": "count", "int": "0" },
+      "n": 188,
+      "target": { "direction": "equal", "value": "0" },
+      "plain": "Times we cut a rate after someone had accepted it. The target is none, and none is the only acceptable answer.",
+      "commitments": "C3"
+    }
+  ],
+  "shortfalls": [
+    {
+      "metricKey": "LG-ONTIME",
+      "bodyMd": "One pay run in 34 missed its published date. A bank file was submitted after the cut-off on 28 August and the payments landed the next working day. Twelve practitioners were paid late, and all twelve were paid late-payment compensation without being asked.",
+      "whatChanges": "The run is now cut four hours earlier, and the pay dashboard alerts a human when a file is still unsubmitted two hours before the deadline."
+    },
+    {
+      "metricKey": "LG-APPEALS",
+      "bodyMd": "One review in eleven was decided outside the time limit we published, at nine business days against a limit of five. It waited on a second qualified reviewer in a field where only two were available.",
+      "whatChanges": "Two more reviewers have been qualified in that field, and a review that passes day three now escalates to the Panel Lead."
+    }
+  ],
+  "restatements": [
+    {
+      "metricKey": "LG-PAY-MED",
+      "quarter": "2026-Q2",
+      "revisionNo": 2,
+      "reason": "Qualification time was left out of the denominator in the first revision, which overstated median realised pay by $3 an hour. Restated down from $95 to $92."
+    }
+  ],
+  "previousQuarters": [{ "quarter": "2026-Q2", "publishedAt": "2026-07-15T09:00:00.000Z", "revisionNo": 2 }],
+  "band": [
+    { "slot": "1", "key": "LG-PAY-MED", "component": "value", "unit": "median an hour", "sample": "412 practitioners" },
+    { "slot": "2", "key": "LG-ACTIVE", "component": "value", "unit": "paid in the last 30 days", "sample": "of 517 admitted" },
+    { "slot": "3", "key": "LG-OFFERED", "component": "value", "unit": "offered work", "sample": "of 517 available" },
+    { "slot": "4", "key": "LG-QUAL-PAID", "component": "value", "unit": "of qualification time paid", "sample": "1,840 hours" },
+    { "slot": "5", "key": "LG-ONTIME", "component": "value", "unit": "of pay runs on the day", "sample": "1 of 34 late" },
+    { "slot": "6", "key": "LG-APPEALS", "component": "reversed", "unit": "decisions reversed", "sample": "11 reviews asked for", "asCountOf": 11 }
+  ]
+}

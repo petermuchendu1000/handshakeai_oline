@@ -302,6 +302,76 @@ export const PanelRatesSchema = z
   });
 export type PanelRates = z.infer<typeof PanelRatesSchema>;
 
+/* The seeded Ledger edition (M-01 band, M-20) --------------------------------------------- */
+
+const LedgerValueSchema = z.strictObject({
+  kind: z.enum(['count', 'ratio_bps', 'money_minor', 'money_minor_per_hour', 'seconds', 'days', 'coefficient']),
+  int: z.string().regex(/^-?\d+$/).optional(),
+  dec: z.string().regex(/^-?\d+(\.\d+)?$/).optional(),
+  currency: z.string().regex(/^[A-Z]{3}$/).optional(),
+});
+
+const LedgerSeedFigureSchema = z.strictObject({
+  key: z.string().regex(/^LG-[A-Z0-9]+(-[A-Z0-9]+)*$/),
+  slug: z.string().min(1),
+  name: z.string().min(1),
+  component: z.string().min(1),
+  state: z.enum(['published', 'suppressed']),
+  value: LedgerValueSchema,
+  n: z.number().int().nonnegative(),
+  /** The plain definition M-20 shows under the figure. Every figure has one or it is not publishable. */
+  plain: z.string().min(20),
+  target: z.strictObject({ direction: z.enum(['at_least', 'at_most', 'equal', 'none']), value: z.string() }).optional(),
+  /** The commitments the metric proves, from `20` §2.3. Carried as provenance, not rendered. */
+  commitments: z.string().min(2),
+});
+
+export const LedgerEditionSchema = z
+  .strictObject({
+    _source: z.string().min(1),
+    quarter: z.string().regex(/^\d{4}-Q[1-4]$/),
+    revisionNo: z.number().int().positive(),
+    publishedAt: z.string(),
+    auditStatus: z.enum(['unaudited', 'audited']),
+    auditorName: z.string().nullable(),
+    methodVersionNo: z.number().int().positive(),
+    citation: z.string().min(10),
+    period: z.strictObject({ type: z.literal('quarter'), start: z.string(), end: z.string() }),
+    artifacts: z.array(z.strictObject({ kind: z.string(), url: z.string().nullable(), sha256: z.string().regex(/^[0-9a-f]{64}$/) })),
+    headline: z.array(z.string()).min(1),
+    changeVsPrevious: z.record(z.string(), z.string()),
+    groups: z.array(z.strictObject({ groupKey: z.string(), metrics: z.array(z.string()).min(1) })).min(1),
+    figures: z.array(LedgerSeedFigureSchema).min(1),
+    /** A published edition that reports only good news is a brochure, so a shortfall says what changed. */
+    shortfalls: z.array(z.strictObject({ metricKey: z.string(), bodyMd: z.string().min(40), whatChanges: z.string().min(20) })),
+    restatements: z.array(z.strictObject({ metricKey: z.string(), quarter: z.string(), revisionNo: z.number().int().positive(), reason: z.string().min(20) })),
+    previousQuarters: z.array(z.strictObject({ quarter: z.string(), publishedAt: z.string(), revisionNo: z.number().int().positive() })),
+    /** The six M-01 band slots, each naming the figure it shows, so the band and M-20 cannot drift. */
+    band: z
+      .array(
+        z.strictObject({
+          slot: z.string(),
+          key: z.string(),
+          component: z.string(),
+          unit: z.string().min(1),
+          sample: z.string().min(1),
+          /** Renders the ratio as "3 of 11" rather than a percentage. */
+          asCountOf: z.number().int().positive().optional(),
+        }),
+      )
+      .length(6),
+  })
+  .refine((e) => e.band.every((b) => e.figures.some((f) => f.key === b.key && f.component === b.component)), {
+    message: 'every band slot names a figure in this edition',
+  })
+  .refine((e) => e.headline.every((k) => e.figures.some((f) => f.key === k)), {
+    message: 'every headline key names a figure in this edition',
+  })
+  .refine((e) => e.groups.every((g) => g.metrics.every((k) => e.figures.some((f) => f.key === k))), {
+    message: 'every grouped key names a figure in this edition',
+  });
+export type LedgerEdition = z.infer<typeof LedgerEditionSchema>;
+
 /* What a brief pays for (M-05) ----------------------------------------------------------- */
 
 export const PayUnitSchema = z.strictObject({

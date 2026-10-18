@@ -18,6 +18,8 @@ import {
   collectStrings,
 } from '../schema';
 import { hourlyEquivalent, payUnits, pricedUnits } from '../rates';
+import { GetPublicLedger } from '@pantheons/contracts/ledger';
+import { edition, editionAsQueryAnswer } from '../../app/(marketing)/_lib/ledger-demo';
 
 const root = new URL('..', import.meta.url).pathname;
 const read = (rel: string): unknown => JSON.parse(readFileSync(join(root, rel), 'utf8'));
@@ -133,6 +135,30 @@ describe('content catalogues', () => {
           expect(Math.abs(hourlyEquivalent(price, priced.unit) - hourlyMid)).toBeLessThanOrEqual(slack);
         }
       }
+    });
+
+    // The seeded Ledger edition is the one piece of invented content a reader is meant to study, so
+    // the thing that must hold is that it could have come from the real query. Parsing the built
+    // answer with the contract's own output schema is the only check that proves it: a figure
+    // missing its definition, a value kind the Ledger does not have, a malformed quarter or a
+    // suppressed cell carrying a value all fail here rather than teaching a reviewer something
+    // false about what M-20 will look like.
+    it('seeds a Ledger edition the real query could have answered', () => {
+      expect(() => GetPublicLedger.output.parse(editionAsQueryAnswer())).not.toThrow();
+    });
+
+    // It is also the one place we invent bad news on purpose. A seeded edition that reports only
+    // good news is a brochure, and reviewing it would teach the wrong lesson about the page.
+    it('seeds an edition that reports something against us', () => {
+      expect(edition.shortfalls.length).toBeGreaterThan(0);
+      expect(edition.restatements.length).toBeGreaterThan(0);
+      for (const s of edition.shortfalls) expect(s.whatChanges.length).toBeGreaterThan(20);
+      const missed = edition.figures.filter(
+        (f) => f.target?.direction === 'at_least' && Number(f.value.int) < Number(f.target.value),
+      );
+      expect(missed.length).toBeGreaterThan(0);
+      expect(edition._source).toMatch(/COMMITMENT_GATES/);
+      expect(edition._source).toMatch(/INVENTED/);
     });
 
     // Every estimate names the published price it was inferred from, the same rule every band
@@ -255,37 +281,6 @@ describe('content catalogues', () => {
           expect(list.every((x) => x.trim().length > 2), slug).toBe(true);
         }
       }
-    });
-
-    /**
-     * The seeded Ledger figures exist so the band can be designed with numbers in it. They are
-     * invented, and a page about publishing real pay is the last place an invented number may
-     * appear in front of anybody. These three checks are what stand between the two.
-     */
-    describe('the seeded Open Ledger figures', () => {
-      const seed = read('ledger-seed.json') as {
-        _source: string;
-        figures: Record<string, { value: string; unit: string; sample: string }>;
-      };
-
-      it('says in the file that the figures are invented', () => {
-        expect(seed._source).toMatch(/INVENTED FIGURES/);
-        expect(seed._source).toMatch(/COMMITMENT_GATES/);
-      });
-
-      it('gives every figure a sample, because a figure without one says nothing', () => {
-        for (const [key, f] of Object.entries(seed.figures)) {
-          expect(f.value.trim().length, key).toBeGreaterThan(0);
-          expect(f.sample.trim().length, key).toBeGreaterThan(3);
-        }
-      });
-
-      // A ledger that only ever reports good news is a brochure. If every seeded figure were
-      // perfect, the band would be designed against a case that never happens.
-      it('includes a figure that is not perfect', () => {
-        const perfect = Object.values(seed.figures).every((f) => /^(100%|0)$/.test(f.value));
-        expect(perfect).toBe(false);
-      });
     });
 
     // A posted band is a decision about what we will pay. A Ledger figure is a measurement of what

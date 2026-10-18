@@ -1950,3 +1950,213 @@
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+/* M-20 The Open Ledger, set as a report.
+
+   A quarterly figure release is a statistical bulletin, not a page of cards: a masthead that states which
+   edition this is, the headline figures as tiles, then the body as ruled tables, metric by metric, with each
+   figure's definition under it where a reader can check it. The page rendered into `pa-figure-grid`, a class
+   that is defined nowhere, so every figure stacked in one loose column.
+
+   Mobile first: the masthead facts wrap, the tiles stack, and the tables scroll inside their own box rather
+   than pushing the page sideways. */
+.mk-led {
+  padding-bottom: var(--pa-space-12);
+}
+.mk-led__masthead {
+  padding-bottom: var(--pa-space-6);
+  border-bottom: 2px solid var(--pa-heading);
+}
+.mk-led__title {
+  margin: 0;
+  font-family: var(--pa-font-serif);
+  font-weight: var(--pa-weight-bold);
+  font-size: var(--pa-text-30);
+  line-height: var(--pa-leading-tight);
+  color: var(--pa-heading);
+}
+.mk-led__lede {
+  margin: var(--pa-space-2) 0 0;
+  max-width: 44rem;
+  font-size: var(--pa-text-18);
+  line-height: var(--pa-leading-body);
+  color: var(--pa-ink-700);
+}
+/* The edition's own facts, the way a bulletin states them: label over value, in a row across the masthead. */
+.mk-led__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pa-space-6);
+  margin: var(--pa-space-6) 0 0;
+}
+.mk-led__facts dt {
+  margin: 0;
+  font-size: var(--pa-text-12);
+  font-weight: var(--pa-weight-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pa-ink-600);
+}
+.mk-led__facts dd {
+  margin: var(--pa-space-1) 0 0;
+  font-size: var(--pa-text-17);
+  color: var(--pa-ink-900);
+  font-variant-numeric: tabular-nums;
+}
+.mk-led__interim {
+  margin: var(--pa-space-6) 0 0;
+  max-width: 44rem;
+  font-size: var(--pa-text-17);
+  line-height: var(--pa-leading-body);
+}
+.mk-led__section {
+  margin-top: var(--pa-space-12);
+}
+.mk-led__h2 {
+  margin: 0 0 var(--pa-space-4);
+  padding-bottom: var(--pa-space-2);
+  border-bottom: 1px solid var(--pa-line);
+  font-family: var(--pa-font-serif);
+  font-weight: var(--pa-weight-bold);
+  font-size: var(--pa-text-24);
+  line-height: var(--pa-leading-tight);
+  color: var(--pa-heading);
+}
+/* The headline: flat tiles, the figures a reader came for. */
+.mk-led__tiles {
+  display: grid;
+  gap: var(--pa-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mk-led__tile {
+  padding: var(--pa-space-4) var(--pa-space-6);
+  background: var(--pa-surface-sunk);
+  border-radius: var(--pa-radius-card);
+}
+.mk-led__change {
+  margin: var(--pa-space-2) 0 0;
+  font-size: var(--pa-text-14);
+  color: var(--pa-ink-600);
+}
+/* The body: one row a figure. The metric column names it, the figure column carries the value, its sample and
+   its definition, and the target column says what we were aiming at. */
+.mk-led__table {
+  width: 100%;
+}
+.mk-led__metric {
+  display: block;
+  font-weight: var(--pa-weight-medium);
+  color: var(--pa-ink-900);
+}
+.mk-led__key {
+  display: block;
+  margin-top: var(--pa-space-1);
+  font-family: var(--pa-font-mono);
+  font-size: var(--pa-text-12);
+  color: var(--pa-ink-600);
+}
+/* In a table the metric column is the label, so the figure does not repeat it. */
+.mk-led__table .pa-lf__label {
+  display: none;
+}
+.mk-led__short {
+  padding: var(--pa-space-4) 0;
+  border-bottom: 1px solid var(--pa-line);
+}
+.mk-led__short:last-child {
+  border-bottom: 0;
+}
+.mk-led__short-title {
+  margin: 0;
+  font-size: var(--pa-text-18);
+  font-weight: var(--pa-weight-bold);
+  color: var(--pa-ink-900);
+}
+.mk-led__short-body {
+  margin: var(--pa-space-2) 0 0;
+  max-width: 44rem;
+  font-size: var(--pa-text-17);
+  line-height: var(--pa-leading-body);
+  color: var(--pa-ink-700);
+}
+.mk-led__short-changes {
+  margin: var(--pa-space-3) 0 0;
+  max-width: 44rem;
+  padding: var(--pa-space-3) var(--pa-space-4);
+  background: var(--pa-surface-sunk);
+  border-radius: var(--pa-radius-card);
+  font-size: var(--pa-text-16);
+  line-height: var(--pa-leading-body);
+  color: var(--pa-ink-900);
+}
+/* A label that introduces the line it sits on, the way a bulletin labels a note. */
+.mk-led__label {
+  display: block;
+  margin-bottom: var(--pa-space-1);
+  font-size: var(--pa-text-12);
+  font-weight: var(--pa-weight-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pa-ink-600);
+}
+.mk-led__files,
+.mk-led__prev {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mk-led__files > li,
+.mk-led__prev > li {
+  padding: var(--pa-space-3) 0;
+  border-bottom: 1px solid var(--pa-line);
+  font-size: var(--pa-text-16);
+}
+.mk-led__file-name {
+  display: block;
+}
+/* The digest is the point of a signed artefact, so it is shown whole rather than truncated. */
+.mk-led__digest {
+  display: block;
+  margin-top: var(--pa-space-1);
+  font-family: var(--pa-font-mono);
+  font-size: var(--pa-text-12);
+  line-height: var(--pa-leading-subhead);
+  color: var(--pa-ink-600);
+  word-break: break-all;
+}
+.mk-led__citation {
+  margin: var(--pa-space-12) 0 0;
+  padding: var(--pa-space-4) var(--pa-space-6);
+  border-left: 3px solid var(--pa-brand);
+  background: var(--pa-surface-sunk);
+  font-size: var(--pa-text-16);
+  line-height: var(--pa-leading-body);
+}
+
+@media (min-width: 768px) {
+  .mk-led__title {
+    font-size: var(--pa-text-38);
+  }
+  .mk-led__tiles {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .mk-led__files > li,
+  .mk-led__prev > li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--pa-space-6);
+  }
+  .mk-led__digest {
+    margin-top: 0;
+    text-align: end;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mk-led__tiles {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
