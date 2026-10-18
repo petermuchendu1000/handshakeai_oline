@@ -110,25 +110,34 @@ function BlockView({ block }: { block: Block }) {
   }
   if ('table' in block) {
     const { caption, head, rows } = block.table;
+    // A row of two is a label and a sentence, so on a phone it stacks instead of squeezing into two columns.
+    // A wider row keeps its columns and scrolls: there the heading is what tells you the cell means.
+    const pairs = head.length === 2;
+    // Stacking is `display: block`, and a table laid out as blocks loses its table semantics in the browser's
+    // accessibility tree. So a stacking table says out loud the roles it already had. Each one matches the
+    // native mapping of the element it sits on, which makes them true at every width, not a mobile patch.
+    const role = (name: string) => (pairs ? { role: name } : {});
     return (
-      <Table caption={caption} className="mk-table">
-        <thead>
-          <tr>
+      <Table caption={caption} className={pairs ? 'mk-table mk-table--pairs' : 'mk-table'} {...role('table')}>
+        <thead {...role('rowgroup')}>
+          <tr {...role('row')}>
             {head.map((h) => (
-              <Th key={h}>{h}</Th>
+              <Th key={h} {...role('columnheader')}>
+                {h}
+              </Th>
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody {...role('rowgroup')}>
           {rows.map((row, ri) => (
-            <tr key={ri}>
+            <tr key={ri} {...role('row')}>
               {row.map((cell, ci) =>
                 ci === 0 ? (
-                  <Th key={ci} scope="row">
+                  <Th key={ci} scope="row" {...role('rowheader')}>
                     <T value={cell} />
                   </Th>
                 ) : (
-                  <Td key={ci}>
+                  <Td key={ci} {...role('cell')}>
                     <T value={cell} />
                   </Td>
                 ),

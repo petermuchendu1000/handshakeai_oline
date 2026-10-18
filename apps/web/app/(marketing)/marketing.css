@@ -257,8 +257,80 @@
   flex-wrap: wrap;
   gap: var(--pa-space-3) var(--pa-space-8);
 }
+/* A table of prose in a document, where each row is a label and a sentence. Two columns inside 390px leave
+   about twenty characters each, so the label wraps to three lines before the sentence beside it starts. On a
+   phone such a row reads the way a person says it: the label, then what it says, one under the other, and the
+   column headings are those two words repeated, so they are read out and not drawn. Columns come back at 768px,
+   where there is room for them. Only a two-column table stacks: in a wider one the heading tells you what the
+   cell means ("Both", "To be confirmed"), so losing it would lose the row. Those scroll in their own box. */
 .mk-table {
   font-size: var(--pa-text-16);
+}
+.mk-table--pairs,
+.mk-table--pairs > tbody,
+.mk-table--pairs > tbody > tr,
+.mk-table--pairs > tbody > tr > .pa-th,
+.mk-table--pairs > tbody > tr > .pa-td {
+  display: block;
+}
+.mk-table--pairs > thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.mk-table--pairs > tbody > tr {
+  border-bottom: 1px solid var(--pa-line);
+}
+.mk-table--pairs > tbody > tr:last-child {
+  border-bottom: 0;
+}
+.mk-table--pairs > tbody > tr > .pa-th {
+  background: none;
+  color: var(--pa-ink-900);
+  white-space: normal;
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.mk-table--pairs > tbody > tr > .pa-td {
+  border-bottom: 0;
+  padding-top: var(--pa-space-1);
+}
+@media (min-width: 768px) {
+  .mk-table--pairs {
+    display: table;
+  }
+  .mk-table--pairs > thead {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    display: table-header-group;
+  }
+  .mk-table--pairs > tbody {
+    display: table-row-group;
+  }
+  .mk-table--pairs > tbody > tr {
+    display: table-row;
+    border-bottom: 0;
+  }
+  .mk-table--pairs > tbody > tr > .pa-th,
+  .mk-table--pairs > tbody > tr > .pa-td {
+    display: table-cell;
+    border-bottom: 1px solid var(--pa-line);
+    padding-top: var(--pa-space-3);
+    padding-bottom: var(--pa-space-3);
+  }
+  .mk-table--pairs > tbody > tr > .pa-th {
+    background: var(--pa-surface-sunk);
+    color: var(--pa-ink-700);
+  }
+  .mk-table--pairs > tbody > tr:last-child > .pa-th,
+  .mk-table--pairs > tbody > tr:last-child > .pa-td {
+    border-bottom: 0;
+  }
 }
 .mk-meta {
   font-size: var(--pa-text-14);
@@ -651,12 +723,36 @@
   margin-bottom: var(--pa-space-6);
   font-size: var(--pa-text-16);
 }
+/* `display: flex` on a summary suppresses the disclosure triangle, so "What changed" read as a dead heading on
+   every legal document: a control nobody could tell was a control. It carries the FAQ's chevron instead. */
 .mk-changes summary {
   cursor: pointer;
   font-weight: var(--pa-weight-semibold);
   min-height: var(--pa-hit-target);
   display: flex;
   align-items: center;
+  gap: var(--pa-space-3);
+  list-style: none;
+}
+.mk-changes summary::-webkit-details-marker {
+  display: none;
+}
+.mk-changes summary::after {
+  content: '';
+  flex: none;
+  width: 0.5em;
+  height: 0.5em;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+.mk-changes[open] > summary::after {
+  transform: rotate(225deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mk-changes summary::after {
+    transition: transform var(--pa-duration-fast) var(--pa-ease-out);
+  }
 }
 .mk-toc {
   border-top: 1px solid var(--pa-line);
