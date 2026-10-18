@@ -9,7 +9,7 @@ import {
 } from '../../content/schema';
 import json from '../../content/pages/m-01-home.json';
 import panelRates from '../../content/panel-rates.json';
-import { Hero, firstParam, type SearchParams } from './_components/sections';
+import { FaqList, Hero, firstParam, type SearchParams } from './_components/sections';
 import { MarketingSite } from './_components/site';
 import { T } from './_components/text';
 import { ledgerBand, type LedgerBand } from './_lib/ledger-band';
@@ -294,7 +294,41 @@ function Standing({ section }: { section: ContentSection }) {
 }
 
 /**
- * Section 7: the closing band.
+ * Section 7: the questions.
+ *
+ * Walden's FAQ band, measured off its own: a serif heading, then rows of one question each with a
+ * hairline under it and a thin plus on the right. Theirs is navy; ours sits on the pale band so the
+ * navy stays the closing strip's alone, and so six answers are read on paper rather than reversed.
+ *
+ * Six questions, from the 102 the four boards publish between them (`research_notes/
+ * 2026-10_competitor_faqs.md`). Each one is either answered badly by all of them, or not asked by
+ * any of them, and each answer is a commitment, which is what makes it checkable.
+ *
+ * `<details>` and `<summary>`, so a row opens with JavaScript off (01 §3.5 AP8). Every row starts
+ * closed: six answers open at once is the wall of text the phone cannot carry.
+ */
+function Faq({ section }: { section: ContentSection }) {
+  return (
+    <section className="mk-questions" aria-labelledby="faq-title">
+      <h2 className="mk-questions__title" id="faq-title">
+        <T value={section.title} />
+      </h2>
+      {/* The site's own accordion, the one M-02 and the policy pages already use. Every row starts
+          closed: six answers open at once is the wall of text the phone cannot carry. */}
+      <FaqList faq={section.faq} openFirst={false} />
+      {section.links[0] ? (
+        <p className="mk-questions__foot">
+          <a href={section.links[0].href} className="pa-link pa-link--arrow">
+            {section.links[0].label} <span aria-hidden="true">&#8594;</span>
+          </a>
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+/**
+ * Section 8: the closing band.
  *
  * Walden's narrow navy strip, the one it drops between big blocks: a teal flag chip with a notch
  * cut out of its trailing edge, one serif line, one line of detail, and the gold pill on the
@@ -329,6 +363,7 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
         <Briefs />
         <Ledger band={band} />
         {page.sections[0] ? <Standing section={page.sections[0]} /> : null}
+        {page.sections[1] ? <Faq section={page.sections[1]} /> : null}
         <Strip />
       </div>
     </MarketingSite>

@@ -85,6 +85,83 @@
         }
       ],
       "links": [{ "href": "/good-standing", "label": "How Good Standing works" }]
+    },
+    {
+      "id": "faq",
+      "title": "What practitioners ask us first",
+      "layout": "faq",
+      "faq": [
+        {
+          "id": "rate",
+          "q": "Is the rate on the card the rate I am paid?",
+          "a": [
+            {
+              "gate": ["C3", "C6"],
+              "key": "M-01.faq.rate",
+              "live": "Yes. The band is on the brief before you apply, and it cannot go down while the engagement runs. What practitioners actually earned is in the Open Ledger.",
+              "prelive": "Planned: the band on the brief before you apply, fixed for the length of the engagement, and the realised figure published in the Open Ledger."
+            }
+          ],
+          "governedBy": { "href": "/pay", "label": "The pay sheet" }
+        },
+        {
+          "id": "watching",
+          "q": "Do you watch me while I work?",
+          "a": [
+            {
+              "gate": ["C9"],
+              "key": "M-01.faq.watching",
+              "live": "No screen recording, no camera, no keystroke logging. The log counts the time you spend working on a brief, it holds when you stop, and you can correct it with a reason. If a brief ever needs proctoring, it says so before you apply.",
+              "prelive": "Planned: no screen recording, no camera, no keystroke logging. The log will count the time you spend working on a brief, hold when you stop, and let you correct it with a reason. A brief that needs proctoring will say so before you apply."
+            }
+          ],
+          "governedBy": { "href": "/work-log-policy", "label": "The work log policy" }
+        },
+        {
+          "id": "reviews",
+          "q": "Who checks my work, and what if they get it wrong?",
+          "a": [
+            {
+              "gate": ["C10"],
+              "key": "M-01.faq.reviews",
+              "live": "A Referee qualified in your field, who shows you the evidence and the standard applied. Make your case in writing and a second qualified Referee reads it.",
+              "prelive": "Planned: a Referee qualified in your field, showing the evidence and the standard applied, and a written challenge that a second Referee reads."
+            }
+          ]
+        },
+        {
+          "id": "name",
+          "q": "Does the lab see my name?",
+          "a": [
+            {
+              "gate": ["C11"],
+              "key": "M-01.faq.name",
+              "live": "Not by default. A lab sees your field, your level and your record, not who you are. Named credit is yours to switch on where the client allows it.",
+              "prelive": "Planned: a lab sees your field, level and record by default rather than your name, with named credit opt-in where the client allows it."
+            }
+          ]
+        },
+        {
+          "id": "record",
+          "q": "What do I keep if I leave?",
+          "a": [
+            {
+              "gate": ["C11"],
+              "key": "M-01.faq.record",
+              "live": "Your Practice Record: a verified history of your engagements, levels and review outcomes, written at the level of detail NDAs allow. It goes with you.",
+              "prelive": "Planned: a verified, portable Practice Record of your engagements, levels and review outcomes, at the level of detail NDAs allow."
+            }
+          ]
+        },
+        {
+          "id": "alongside",
+          "q": "Can I do this alongside my practice?",
+          "a": [
+            "That is who it is for. Every brief states its hours a week and its length before you apply, and you choose which ones to take."
+          ]
+        }
+      ],
+      "links": [{ "href": "/help/practitioners", "label": "More questions" }]
     }
   ],
   "strings": {

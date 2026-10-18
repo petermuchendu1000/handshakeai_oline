@@ -1856,3 +1856,39 @@
     margin-bottom: 0;
   }
 }
+
+/* Section 7: the questions (M-01).
+
+   Walden's FAQ band is navy and runs into its navy footer. Ours takes the pale band instead, so
+   the navy stays the closing strip's alone and six answers are read on paper rather than reversed
+   out of it. The rows themselves are the site's own accordion (`.mk-faq`), unchanged: the home
+   page should not invent a second way to open a question.
+
+   Mobile first: one column at every width, with the heading and the band padding stepping up. */
+.mk-questions {
+  margin-top: var(--pa-space-12);
+  padding: var(--pa-space-12) var(--pa-space-6);
+  background: var(--pa-surface-sunk);
+}
+.mk-questions__title {
+  margin: 0 0 var(--pa-space-6);
+  font-family: var(--pa-font-serif);
+  font-weight: var(--pa-weight-bold);
+  font-size: var(--pa-text-30);
+  line-height: var(--pa-leading-tight);
+  color: var(--pa-heading);
+}
+.mk-questions__foot {
+  margin: var(--pa-space-6) 0 0;
+  font-size: var(--pa-text-16);
+}
+
+@media (min-width: 768px) {
+  .mk-questions {
+    padding: var(--pa-space-16) var(--pa-space-8);
+  }
+  .mk-questions__title {
+    margin-bottom: var(--pa-space-8);
+    font-size: var(--pa-text-38);
+  }
+}
