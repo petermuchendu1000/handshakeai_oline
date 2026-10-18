@@ -246,6 +246,16 @@
     gap: var(--pa-space-6);
   }
 }
+
+/* The photograph credits. A title here is somebody else's sentence, not a label, so it keeps the full width at
+   every size and the two facts about it sit under it. The list is long, so it reads at the measure. */
+.mk-credits__list {
+  max-width: var(--pa-reading-measure);
+}
+.mk-credits__list .mk-dl__row {
+  grid-template-columns: 1fr;
+  gap: var(--pa-space-1);
+}
 .mk-dl--compact {
   font-size: var(--pa-text-16);
 }

@@ -2,7 +2,7 @@
 
 *Senior Product Design · 8 October 2026 · Internal working document · Builds on `01_recommendation_and_architecture.md` (page IDs, routes and priorities unchanged)*
 
-**Scope.** All 39 public marketing pages: practitioner side M-01 to M-24 (24 pages) and lab side M-30 to M-44 (15 pages). Templates (M-03, M-05, M-15, M-40, M-42) are specified once, with their variable slots.
+**Scope.** All 40 public marketing pages: practitioner side M-01 to M-25 (25 pages) and lab side M-30 to M-44 (15 pages). Templates (M-03, M-05, M-15, M-40, M-42) are specified once, with their variable slots.
 
 **Inputs used.** Part 1 (verdict, sitemap, design direction §3); teardowns `mercor_core_1.md`, `mercor_core_2.md`, `mercor_content.md`, `mercor_work.md`, `handshake_ai.md`, `handshake_other.md`, `alignerr.md`, `labelbox.md`, `outlier.md`; `app_screens/*/_manifest.md` (used for the "show the real screen" devices); `design_tokens/computed_styles.json` (summarised in Part 1 §3.2); public screenshots under `screenshots/<company>/` (key slices viewed: Mercor `/experts`, Labelbox Terra, Alignerr Process, among others); `competitor_research/Positioning and messaging playbook.md` [PB]; `analysis/voice_experts.md` [VE]; `analysis/voice_labs.md` [VL].
 
@@ -103,7 +103,7 @@
 | LG-CRED-VER | Share of listed credentials verified against a primary record (C16) |
 
 ---
-# Part A. Practitioner side (M-01 to M-24)
+# Part A. Practitioner side (M-01 to M-25)
 
 ## M-01 Home (audience fork)
 

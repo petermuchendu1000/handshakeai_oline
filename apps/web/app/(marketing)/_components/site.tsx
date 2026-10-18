@@ -79,6 +79,9 @@ const footerColumns: readonly FooterColumn[] = [
       { href: '/about', label: t('component.mfooter.link.about') },
       { href: '/security/disclosure', label: t('component.mfooter.link.disclosure') },
       { href: '/legal/terms', label: t('component.mfooter.link.legal') },
+      // Most of the brief photographs are CC BY, so the credit has to be somewhere a reader can reach from
+      // any page. It is here rather than under each card.
+      { href: '/credits', label: t('component.mfooter.link.credits') },
     ],
   },
 ];

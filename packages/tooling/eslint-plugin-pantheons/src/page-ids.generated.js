@@ -26,6 +26,7 @@ export const BLUEPRINT_PAGE_IDS = Object.freeze([
   'M-22',
   'M-23',
   'M-24',
+  'M-25',
   'M-30',
   'M-31',
   'M-32',

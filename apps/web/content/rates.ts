@@ -121,6 +121,28 @@ const catalogue = images as {
  * only where it was checked by eye, and the twelve field photographs were each picked from a
  * shortlist. An electrical engineer's page carries a substation, never a steam locomotive.
  */
+/**
+ * Every photograph on the site, once each, for the credits page.
+ *
+ * Most of these are CC BY, which asks for the title, the author, the source and the licence wherever the work
+ * is used. Carrying all four under every brief card was four lines of someone else's paperwork under a rate, so
+ * they are collected on one page instead, which is what "reasonable to the medium" means for a site with
+ * seventy-seven of them.
+ */
+export function photographs(): { key: string; src: string; credit: BriefImage }[] {
+  // A few titles come out of the source with markup in them ("<div class='fn'> Power Cable</div>"). The title is
+  // part of the attribution, so it is kept, but the tags are not part of it.
+  const clean = (credit: BriefImage): BriefImage => ({
+    ...credit,
+    title: credit.title.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(),
+  });
+  const rows = [
+    ...Object.entries(catalogue.images).map(([slug, credit]) => ({ key: slug, src: `/briefs/${slug}.webp`, credit: clean(credit) })),
+    ...Object.entries(catalogue.fields).map(([slug, credit]) => ({ key: `field-${slug}`, src: `/briefs/field-${slug}.webp`, credit: clean(credit) })),
+  ];
+  return rows.sort((a, b) => a.credit.title.localeCompare(b.credit.title, 'en'));
+}
+
 export function photo(slug: string, fieldSlug: string): { src: string; credit: BriefImage } | null {
   const own = catalogue.images[slug];
   if (own) return { src: `/briefs/${slug}.webp`, credit: own };

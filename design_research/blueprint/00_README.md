@@ -32,7 +32,7 @@ Mercor is the primary reference system (weighted score 73.6/100, against Handsha
 | File | Scope | Pages | MVP | v1 | v2 |
 |---|---|---|---|---|---|
 | `01_recommendation_and_architecture.md` | Competitor scoring and verdict, surface ownership, risks; complete sitemap with page IDs (§2); design principles P1–P8, tokens, signature components (§3); first-10 design order (§4) | 189 (sitemap) | 132 | 50 | 7 |
-| `02_marketing_pages_M.md` | Public site: practitioner side M-01–M-24, lab side M-30–M-44 | 39 | 22 | 15 | 2 |
+| `02_marketing_pages_M.md` | Public site: practitioner side M-01–M-25, lab side M-30–M-44 | 40 | 23 | 15 | 2 |
 | `03_practitioner_app_E01-E28.md` | Sign-up, verification, paid qualification, home, briefs, offers, onboarding, engagement, review record | 28 | 24 | 4 | 0 |
 | `04_practitioner_app_E29-E56.md` | Pay, Practice Record, Good Standing and appeals, Grow, settings and support; §7 lists six unnumbered candidate pages | 28 | 18 | 9 | 1 |
 | `05_workspace_W.md` | Brief workspace shell, brief types, Referee review, submission, empty state, problem report | 8 | 7 | 1 | 0 |
@@ -77,6 +77,7 @@ Hosts: M- pages and most S- pages live on `company.com` (S-12 on `status.company
 | M-22 | Guides for practitioners | `/guides`, `/guides/:slug` | v1 | `02_marketing_pages_M.md` |
 | M-23 | Press / newsroom | `/press` | v1 | `02_marketing_pages_M.md` |
 | M-24 | About / independence | `/about` | MVP | `02_marketing_pages_M.md` |
+| M-25 | Photograph credits | `/credits` | MVP | `02_marketing_pages_M.md` |
 | M-30 | For AI labs (hub) | `/labs` | MVP | `02_marketing_pages_M.md` |
 | M-31 | Independence and ownership | `/labs/independence` | MVP | `02_marketing_pages_M.md` |
 | M-32 | Security and trust centre | `/trust` | MVP | `02_marketing_pages_M.md` |

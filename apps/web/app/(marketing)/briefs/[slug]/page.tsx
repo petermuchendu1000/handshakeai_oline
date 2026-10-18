@@ -76,11 +76,6 @@ function lower(text: string): string {
   return text.charAt(0).toLowerCase() + text.slice(1);
 }
 
-/** Openverse records an absent photographer as "Unknown", which is not a credit. */
-function named(creator: string): boolean {
-  return creator.trim() !== '' && !/^unknown$/i.test(creator.trim());
-}
-
 export default async function Page({
   params,
   searchParams,
@@ -288,26 +283,6 @@ export default async function Page({
               </section>
             ) : null}
 
-            {picture ? (
-              <p className="mk-brief-credit">
-                {/* Some of these photographs were released with no name on them. Where there is a
-                    name we use it; where there is not, the source carries the credit. */}
-                {named(picture.credit.creator)
-                  ? `${str('role.credit')} ${picture.credit.creator}, `
-                  : `${str('role.creditAnon')} `}
-                <a href={picture.credit.source} rel="nofollow noopener" className="pa-link">
-                  {str('role.creditSource')}
-                </a>
-                {', '}
-                <a
-                  href={picture.credit.licenseUrl}
-                  rel="nofollow noopener license"
-                  className="pa-link"
-                >
-                  {picture.credit.license}
-                </a>
-              </p>
-            ) : null}
           </div>
           <aside className="mk-listing__rail" aria-labelledby="apply-title">
             <h2 className="mk-panel__title" id="apply-title">
