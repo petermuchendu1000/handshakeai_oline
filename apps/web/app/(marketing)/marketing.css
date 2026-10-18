@@ -789,6 +789,61 @@
   padding-top: var(--pa-space-6);
   margin-top: var(--pa-space-8);
 }
+
+/* A legal document is an instrument, not a landing page. Tinted panels, rounded cards and coloured rules are
+   how a marketing page points at the part it wants read first, and a document has no such part: the reader is
+   holding a whole text in their head, and every box that lifts off the page takes a turn at interrupting them.
+   So inside a document the only things that carry meaning are type and hairlines. The one exception is the
+   draft notice, which says the document is not in force, and it keeps its coloured edge and loses its fill. */
+.mk-doc .mk-draft {
+  background: none;
+  border-radius: 0;
+}
+.mk-doc .mk-plain {
+  background: none;
+  border: 1px solid var(--pa-line);
+  border-inline: 0;
+  border-radius: 0;
+  padding: var(--pa-space-4) 0;
+  margin-bottom: var(--pa-space-6);
+}
+.mk-doc .mk-aside {
+  border-inline-start-color: var(--pa-line);
+}
+.mk-doc .mk-callout {
+  border: 0;
+  border-inline-start: 2px solid var(--pa-line-strong);
+  border-radius: 0;
+  background: none;
+  padding: var(--pa-space-1) var(--pa-space-4);
+}
+/* A table in a document is ruled, not boxed: a caption, a rule under the heads, a rule between rows. */
+.mk-doc .pa-table-wrap {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.mk-doc .pa-table__caption {
+  padding-inline: 0;
+  font-size: var(--pa-text-14);
+  color: var(--pa-ink-700);
+  font-weight: var(--pa-weight-medium);
+}
+.mk-doc .mk-table > thead > tr > .pa-th,
+.mk-doc .mk-table--pairs > tbody > tr > .pa-th {
+  background: none;
+}
+.mk-doc .mk-table > thead > tr > .pa-th {
+  border-bottom-color: var(--pa-line-strong);
+}
+.mk-doc .mk-table > thead > tr > .pa-th:first-child,
+.mk-doc .mk-table > tbody > tr > .pa-th:first-child,
+.mk-doc .mk-table > tbody > tr > .pa-td:first-child {
+  padding-inline-start: 0;
+}
+.mk-doc .mk-table > tbody > tr > .pa-td:last-child {
+  padding-inline-end: 0;
+}
 .mk-segments {
   display: flex;
   flex-wrap: wrap;
