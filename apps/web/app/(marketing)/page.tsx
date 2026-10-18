@@ -1,7 +1,9 @@
+import { Button } from '@pantheons/ui';
 import type { Metadata } from 'next';
 import {
   PanelRatesSchema,
   definePage,
+  type ContentSection,
   type PanelRate,
   type PanelRates,
 } from '../../content/schema';
@@ -9,6 +11,7 @@ import json from '../../content/pages/m-01-home.json';
 import panelRates from '../../content/panel-rates.json';
 import { Hero, firstParam, type SearchParams } from './_components/sections';
 import { MarketingSite } from './_components/site';
+import { T } from './_components/text';
 import { ledgerBand, type LedgerBand } from './_lib/ledger-band';
 
 /**
@@ -241,6 +244,78 @@ function Ledger({ band }: { band: LedgerBand }) {
   );
 }
 
+/**
+ * Section 6: Good Standing.
+ *
+ * The one thing none of the four boards says anything about. Handshake, Outlier and Alignerr
+ * describe how work starts and go quiet on how it ends, which is the complaint that fills their
+ * forums: deactivated with no notice, no reason and no one to ask.
+ *
+ * The blueprint's four-stop track (Notice, Reasons, Review, Paid in full), one line each, gated on
+ * C2, C4 and C5 so a build that has not claimed them states none of them as live. Vertical on a
+ * phone with the rule down the left, four columns from 768px with the rule across the top.
+ */
+function Standing({ section }: { section: ContentSection }) {
+  return (
+    <section className="mk-standing" aria-labelledby="standing-title">
+      <div className="mk-standing__head">
+        <p className="pa-eyebrow">{section.eyebrow}</p>
+        <h2 className="mk-standing__title" id="standing-title">
+          <T value={section.title} />
+        </h2>
+        <p className="mk-standing__lede">
+          <T value={section.lede} />
+        </p>
+      </div>
+      <ol className="mk-standing__track">
+        {section.steps.map((step, i) => (
+          <li key={step.id} className="mk-standing__stop">
+            <p className="mk-standing__stop-title">
+              <span className="mk-standing__n" aria-hidden="true">
+                {i + 1}
+              </span>
+              {step.title}
+            </p>
+            <p className="mk-standing__stop-body">
+              <T value={step.body[0]} />
+            </p>
+          </li>
+        ))}
+      </ol>
+      {section.links[0] ? (
+        <p className="mk-standing__foot">
+          <a href={section.links[0].href} className="pa-link pa-link--arrow">
+            {section.links[0].label} <span aria-hidden="true">&#8594;</span>
+          </a>
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+/**
+ * Section 7: the closing band.
+ *
+ * Walden's narrow navy strip, the one it drops between big blocks: a teal flag chip with a notch
+ * cut out of its trailing edge, one serif line, one line of detail, and the gold pill on the
+ * right. It is the only navy on the page, which is what makes it land after the teal Ledger band
+ * and the paper above it.
+ */
+function Strip() {
+  return (
+    <section className="mk-strip" aria-labelledby="strip-title">
+      <div className="mk-strip__text">
+        <p className="mk-flag">{s['strip.flag']}</p>
+        <h2 className="mk-strip__title" id="strip-title">
+          {s['strip.title']}
+        </h2>
+        <p className="mk-strip__body">{s['strip.body']}</p>
+      </div>
+      <Button href="/briefs">{s['strip.action']}</Button>
+    </section>
+  );
+}
+
 export default async function Page({ searchParams }: { searchParams: SearchParams }) {
   const asked = firstParam((await searchParams).do);
   const band = await ledgerBand();
@@ -253,6 +328,8 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
         <Work task={task} />
         <Briefs />
         <Ledger band={band} />
+        {page.sections[0] ? <Standing section={page.sections[0]} /> : null}
+        <Strip />
       </div>
     </MarketingSite>
   );

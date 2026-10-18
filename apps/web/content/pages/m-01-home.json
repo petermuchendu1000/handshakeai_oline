@@ -28,7 +28,65 @@
       "label": "I'm at an AI lab: have a model reviewed"
     }
   },
-  "sections": [],
+  "sections": [
+    {
+      "id": "standing",
+      "eyebrow": "Good Standing",
+      "title": "Nobody is cut off in silence",
+      "lede": "Four rules for ending work, written down before you accept any.",
+      "steps": [
+        {
+          "id": "notice",
+          "title": "Notice",
+          "body": [
+            {
+              "gate": ["C2"],
+              "key": "M-01.standing.notice",
+              "live": "Seven days before an engagement ends, or the pay those days were worth.",
+              "prelive": "Seven days before an engagement ends, or the pay those days were worth. We are still drafting the terms."
+            }
+          ]
+        },
+        {
+          "id": "reasons",
+          "title": "Reasons",
+          "body": [
+            {
+              "gate": ["C4"],
+              "key": "M-01.standing.reasons",
+              "live": "The specific reason in writing, with the evidence behind it.",
+              "prelive": "The specific reason in writing, with the evidence behind it. We are still drafting the terms."
+            }
+          ]
+        },
+        {
+          "id": "review",
+          "title": "Review",
+          "body": [
+            {
+              "gate": ["C4"],
+              "key": "M-01.standing.review",
+              "live": "A qualified person who had no part in the decision looks again.",
+              "prelive": "A qualified person who had no part in the decision looks again. We are still drafting the terms."
+            }
+          ]
+        },
+        {
+          "id": "paid",
+          "title": "Paid in full",
+          "body": [
+            {
+              "gate": ["C5"],
+              "key": "M-01.standing.paid",
+              "live": "Accepted work is never clawed back. No account closes with pay owed.",
+              "prelive": "Accepted work is never clawed back. No account closes with pay owed. We are still drafting the terms."
+            }
+          ]
+        }
+      ],
+      "links": [{ "href": "/good-standing", "label": "How Good Standing works" }]
+    }
+  ],
   "strings": {
     "logos.oxford": "University of Oxford",
     "logos.cambridge": "University of Cambridge",
@@ -72,6 +130,10 @@
     "ledger.5.name": "Whether pay ran on time",
     "ledger.6.name": "How many decisions we reversed on appeal",
     "ledger.foot": "First edition within 30 days of the first paid engagement.",
-    "ledger.link": "How each figure is measured"
+    "ledger.link": "How each figure is measured",
+    "strip.flag": "Your field, your rate",
+    "strip.title": "Find the brief that matches what you already do",
+    "strip.body": "One hundred and twenty-seven roles, each with the rate on the card.",
+    "strip.action": "Join a panel"
   }
 }

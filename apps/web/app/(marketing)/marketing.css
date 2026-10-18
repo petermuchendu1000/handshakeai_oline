@@ -1686,3 +1686,173 @@
     column-gap: var(--pa-space-8);
   }
 }
+
+/* Section 6: Good Standing (M-01).
+
+   The blueprint's four-stop track, back on paper after the teal Ledger band. One rule runs the
+   length of the track and each stop hangs off it, because the four are one sequence and not four
+   features: the order is the promise.
+
+   Mobile first: the rule is vertical down the left and the stops stack. From 768px the rule goes
+   horizontal across the top and the four stops sit side by side. */
+.mk-standing {
+  padding: var(--pa-space-12) var(--pa-space-6);
+}
+.mk-standing__head {
+  max-width: 34rem;
+}
+.mk-standing__title {
+  margin: var(--pa-space-2) 0 0;
+  font-family: var(--pa-font-serif);
+  font-weight: var(--pa-weight-bold);
+  font-size: var(--pa-text-30);
+  line-height: var(--pa-leading-tight);
+  color: var(--pa-ink-900);
+}
+.mk-standing__lede {
+  margin: var(--pa-space-3) 0 0;
+  font-size: var(--pa-text-18);
+  line-height: var(--pa-leading-body);
+  color: var(--pa-ink-700);
+}
+.mk-standing__track {
+  margin: var(--pa-space-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+/* The rule belongs to the stops, not to the track, so it runs from the first node to the last and
+   stops there. A track-length rule would carry on past "Paid in full" into nothing. */
+.mk-standing__stop {
+  padding: 0 0 var(--pa-space-6) var(--pa-space-8);
+  border-left: 1px solid var(--pa-line);
+}
+.mk-standing__stop:last-child {
+  padding-bottom: 0;
+  border-left-color: transparent;
+}
+.mk-standing__stop-title {
+  position: relative;
+  margin: 0;
+  font-weight: var(--pa-weight-bold);
+  font-size: var(--pa-text-18);
+  line-height: var(--pa-leading-subhead);
+  color: var(--pa-ink-900);
+}
+/* The node on the rule. It carries the stop's number, so the sequence reads without colour. */
+.mk-standing__n {
+  position: absolute;
+  top: 0;
+  left: calc(-1 * var(--pa-space-8));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: var(--pa-brand);
+  color: var(--pa-on-brand);
+  font-family: var(--pa-font-serif);
+  font-size: var(--pa-text-14);
+}
+.mk-standing__stop-body {
+  margin: var(--pa-space-2) 0 0;
+  font-size: var(--pa-text-17);
+  line-height: var(--pa-leading-body);
+  color: var(--pa-ink-700);
+}
+.mk-standing__foot {
+  margin: var(--pa-space-8) 0 0;
+  font-size: var(--pa-text-16);
+}
+
+@media (min-width: 768px) {
+  .mk-standing {
+    padding: var(--pa-space-16) var(--pa-space-8);
+  }
+  .mk-standing__title {
+    font-size: var(--pa-text-38);
+  }
+  /* The rule turns: across the top of the row, with each node sitting on it. */
+  .mk-standing__track {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    margin-top: var(--pa-space-12);
+  }
+  .mk-standing__stop,
+  .mk-standing__stop:last-child {
+    padding: var(--pa-space-8) var(--pa-space-8) 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--pa-line);
+  }
+  /* The last column carries no rule, so the track ends under the fourth node, not in the margin. */
+  .mk-standing__stop:last-child {
+    border-top-color: transparent;
+  }
+  .mk-standing__n {
+    top: calc(-1 * var(--pa-space-8));
+    left: 0;
+    transform: translateY(-50%);
+  }
+  .mk-standing__stop-title {
+    padding-top: var(--pa-space-1);
+  }
+}
+
+/* Section 7: the closing strip (M-01).
+
+   Walden drops a narrow navy strip between its big blocks, the shape its "3-MINUTE QUIZ" band has
+   above "Your Path to Graduation Starts Here": a teal chip with a notch cut out of its trailing
+   edge, one serif line, one line of detail, gold pill on the right. The notch is a clip-path, so
+   there is no image to load and no corner to go wrong when the text is longer in another language.
+
+   Mobile first: everything stacks and the pill goes full width; from 768px the pill moves to the
+   end of the row. */
+.mk-strip {
+  margin-top: var(--pa-space-12);
+  padding: var(--pa-space-8) var(--pa-space-6);
+  background: var(--pa-action);
+  color: var(--pa-on-action);
+}
+.mk-flag {
+  display: inline-block;
+  margin: 0 0 var(--pa-space-3);
+  padding: var(--pa-space-1) var(--pa-space-6) var(--pa-space-1) var(--pa-space-3);
+  background: var(--pa-brand-bright);
+  color: var(--pa-on-brand);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.75rem) 100%, 0 100%);
+  font-size: var(--pa-text-14);
+  font-weight: var(--pa-weight-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.mk-strip__title {
+  margin: 0;
+  color: inherit;
+  font-family: var(--pa-font-serif);
+  font-weight: var(--pa-weight-bold);
+  font-size: var(--pa-text-24);
+  line-height: var(--pa-leading-tight);
+}
+.mk-strip__body {
+  margin: var(--pa-space-2) 0 var(--pa-space-6);
+  color: inherit;
+  font-size: var(--pa-text-16);
+  line-height: var(--pa-leading-body);
+}
+
+@media (min-width: 768px) {
+  .mk-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--pa-space-8);
+    padding: var(--pa-space-8);
+  }
+  .mk-strip__title {
+    font-size: var(--pa-text-30);
+  }
+  .mk-strip__body {
+    margin-bottom: 0;
+  }
+}
